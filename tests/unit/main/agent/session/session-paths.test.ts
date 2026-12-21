@@ -1,7 +1,6 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { sessionsRoot } from '../../../../../src/main/agent/session/session_sessions_root';
 import { sessionPath } from '../../../../../src/main/agent/session/session_session_path';
 import { sessionDir } from '../../../../../src/main/agent/session/session_session_dir';
 import { messagesFilePath } from '../../../../../src/main/agent/session/session_messages_file_path';
@@ -17,15 +16,6 @@ const FAKE_ROOT = '/kucedr-session-paths-absent';
 function stateWith(sessionsPath: string, folderName: string): SessionState {
 	return { ...createSessionState(), sessionsPath, folderName };
 }
-
-describe('sessionsRoot', () => {
-	it('uses the sessions directory beside the resolved location', () => {
-		expect(sessionsRoot('/tmp/agent')).toBe('/tmp/sessions');
-	});
-	it('resolves relative locations', () => {
-		expect(sessionsRoot('agent')).toBe(path.join(path.dirname(path.resolve('agent')), 'sessions'));
-	});
-});
 
 describe('sessionPath', () => {
 	it('joins the sessions root with a UUID folder', () => {
@@ -105,13 +95,14 @@ describe('messagesFile', () => {
 describe('createSessionState', () => {
 	it('returns fresh default state', () => {
 		const s = createSessionState();
-		expect(s.maxTurns).toBe(20);
+		expect(s.maxTurns).toBe(32);
 		expect(s.numTurns).toBe(0);
 		expect(s.model).toBe('default');
 		expect(s.messages).toEqual([]);
 		expect(s.usage).toEqual({ inputTokens: 0, outputTokens: 0 });
 		expect(s.runContext).toEqual({
 			loadedSkills: [],
+			skillsTracked: false,
 			fileAccess: { readDirectories: new Set(), createdFiles: new Set() },
 			fileHistory: { operations: [] },
 		});

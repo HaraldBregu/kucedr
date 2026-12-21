@@ -1,4 +1,6 @@
 import {
+	Suspense,
+	lazy,
 	memo,
 	useCallback,
 	useEffect,
@@ -8,364 +10,142 @@ import {
 	useState,
 	type ReactElement,
 } from 'react';
-import { AnimatePresence, motion, resize } from 'motion/react';
+import { resize } from 'motion/react';
 import {
-	AlertCircle,
-	ArrowUp,
-	FileAudioIcon,
-	FileCodeIcon,
-	FileImageIcon,
-	FileTextIcon,
-	Library,
-	Mic,
-	MonitorUp,
-	Plus,
-	Square,
-	TableIcon,
-	X,
+	Bot,
+	Globe,
+	Link,
+	Puzzle,
+	Settings,
+	SquareTerminal,
 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
-import type { LibraryFile } from '../../../../shared/library_types';
-import { workspaceFileType } from '../../../../shared/workspace';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import type { TerminalProgram } from '@shared/terminal';
+import type { Editor } from '@tiptap/react';
+import { Group, Panel, Separator, useDefaultLayout, usePanelRef } from 'react-resizable-panels';
 import { PageContainer, Split } from '@/components/app/base/page';
-import { AudioPlayer } from '@/components/audio-player';
+import { ErrorBoundary } from '@/components/app/base/ErrorBoundary';
+import { PageLoadingSkeleton } from '@/components/app/base/PageLoadingSkeleton';
 import { Button } from '@/components/ui/button';
-import {
-	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuItem,
-	DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import {
-	Attachment,
-	AttachmentAction,
-	AttachmentActions,
-	AttachmentContent,
-	AttachmentDescription,
-	AttachmentGroup,
-	AttachmentMedia,
-	AttachmentTitle,
-} from '@/components/ui/attachment';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import {
 	ChatContainerContent,
 	ChatContainerRoot,
 	ChatContainerScrollAnchor,
 } from '@/components/ui/chat-container';
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty';
-import { LogoView } from '@/components/app/base/logo-view';
-import { PromptEditor } from '@/components/prompt-editor';
 import {
-	PromptInputAction,
+	Empty,
+	EmptyContent,
+	EmptyDescription,
+	EmptyHeader,
+	EmptyTitle,
+} from '@/components/ui/empty';
+import { LogoView } from '@/components/app/base/logo-view';
+import { BotAvatarView } from '@/components/app/bots/avatar';
+import type { BotAvatar } from '@shared/bot';
+import { PromptEditor } from '@/components/prompt-editor';
+import { PromptSubmit } from '@/components/prompt-submit';
+import {
 	PromptInputActions,
-	usePromptInput,
-	type PromptInputVoiceMode,
 } from '@/components/ui/prompt-input';
-import { PromptSuggestion } from '@/components/ui/prompt-suggestion';
 import { ScrollButton } from '@/components/ui/scroll-button';
-import { useChatMode, type ChatMode } from '@/contexts/chat-mode';
-import { useChatSession } from '@/contexts/chat-session';
+import { useApp } from '@/contexts';
+import { DEFAULT_CHAT_SESSION_ID, useChatSession } from '@/contexts/chat-session';
 import { cn } from '@/lib/utils';
+import { useIsMobile } from '@/hooks/use-mobile';
 import type { StickToBottomContext } from '@/hooks/use-stick-to-bottom';
+import { BrowserPane } from './browser/Pane';
+import { useBrowserTabs } from './browser/state';
 import { ReplyPreview } from './components/Reply';
+import { ActiveSkills } from './components/Skills';
+import { FollowUps } from './components/FollowUps';
 import { LibraryPicker } from './components/LibraryPicker';
 import { Messages } from './Messages';
+import { Harness } from './Harness';
+import { Fold } from './terminal/Fold';
+import { holder } from './terminal/holder';
+import { useShells } from './terminal/context';
+import { Terminal } from './terminal/Terminal';
+import { ChatOutline } from './Outline';
+import { ChatDetails } from './Details';
+import { BotPanel } from './bots/Panel';
+import { useStartedBot } from './bots/current';
+import { ChatAnonymous } from './Anonymous';
+import { ChatCoding } from './Coding';
+import { ChatBackground } from './Background';
+import { useActivity } from '@/hooks/activity';
+import { ImageViewer } from '@/components/image-viewer';
+import { libraryFileUrl } from '@/pages/library/url';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { ChatSearch } from './Search';
+import { chatLinks, type ChatLink, type WorkspaceIndex } from './components/links';
+import type { WorkspaceTreeEntry } from '@shared/agent_types';
+import { LIBRARY_DRAG_TYPE } from '@/pages/library/drag';
+import { droppedLibraryFiles } from './attachments/library';
 import { Provider, welcomeMessage } from './context';
 import {
-	useAudioRecorder,
 	useHomeAgent,
-	useRealtimeDictation,
-	useVoiceButtonMode,
-	type VoiceButtonMode,
 } from './hooks';
-import { appendTranscriptionText, fileToSttAudioInput } from './hooks/stt';
-import type { PromptAttachment } from './attachments/types';
-import { Preview } from './attachments/Preview';
-import { formatFileSize } from './attachments/size';
-import { attachmentPath } from './attachments/path';
-import { readDraftAttachments } from './attachments/read';
-import { saveDraftAttachments } from './attachments/save';
 import { HomeSidebar } from './Sidebar';
+import { ExtensionPage, type OpenExtension } from './components/ExtensionPage';
 import { Model } from './Model';
+import { Usage } from './Usage';
+import { Announcer } from './Announcer';
+import { UpdatesOffer } from './Updates';
+import { EncryptedNotice } from './Encrypted';
+import { Microphone } from './Microphone';
+import { AttachmentButton } from './attachments/Button';
+import { AttachmentTray } from './attachments/Tray';
+import { RecorderError } from './components/RecorderError';
+import { VoiceButton } from './components/VoiceButton';
+import { Talk } from './components/Talk';
+import { VoicePanel } from './Voice';
+import { useAttachments } from './hooks/useAttachments';
+import { useVoiceInput } from './hooks/useVoiceInput';
+import { useLatest } from './hooks/useLatest';
+import { useVoiceMode } from './hooks/useVoiceMode';
+import { APP_EVENTS } from '@/lib/events';
+import { useSpaces } from '@/spaces/context';
+import { workspaceFileType } from '@shared/workspace';
 
+const LibraryPage = lazy(() => import('@/pages/library/Page'));
 const StableHomeSidebar = memo(HomeSidebar);
 const StableModel = memo(Model);
 
-const promptSuggestions = [
-	{
-		label: 'Plan my day',
-		prompt: 'Every morning at 9, summarize my day and send me the highlights.',
-	},
-	{
-		label: 'Rain sound',
-		prompt: 'Create the sound of rain on a window.',
-	},
-	{
-		label: 'Create an image',
-		prompt:
-			'Create a watercolor image of a cozy workspace at sunset, with warm light and a cat sleeping on the desk.',
-	},
-	{
-		label: 'Video',
-		prompt: 'Create a five-second video of ocean waves.',
-	},
-	{
-		label: 'Brainstorm project ideas',
-		prompt:
-			'Give me ten practical ideas for a weekend project I could finish with basic tools and a small budget.',
-	},
-	{
-		label: 'Draft a thank-you',
-		prompt: 'Write a friendly reply thanking a colleague for their help.',
-	},
-] as const;
-
-function attachmentId(): string {
-	if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
-	return `attachment-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-}
-
-function formatDuration(durationMs: number): string {
-	const totalSeconds = Math.max(0, Math.floor(durationMs / 1000));
-	const hours = Math.floor(totalSeconds / 3600);
-	const minutes = Math.floor((totalSeconds % 3600) / 60);
-	const seconds = totalSeconds % 60;
-	return hours > 0
-		? `${hours}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`
-		: `${minutes}:${seconds.toString().padStart(2, '0')}`;
-}
-
-function filesToAttachments(files: File[]): PromptAttachment[] {
-	return files.map((file) => ({
-		id: attachmentId(),
-		kind: 'file',
-		file,
-		path: attachmentPath(file) || undefined,
-	}));
-}
-
-function RecorderErrorMessage({
-	message,
-	actionLabel,
-	onAction,
-}: {
-	readonly message: string | null;
-	readonly actionLabel?: string;
-	readonly onAction?: () => void;
-}): ReactElement | null {
-	if (!message) return null;
-
-	return (
-		<div className="mb-2 flex min-w-0 items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-destructive shadow-sm">
-			<AlertCircle className="size-4 shrink-0" />
-			<p className="min-w-0 flex-1 truncate text-xs font-medium">{message}</p>
-			{actionLabel && onAction ? (
-				<Button
-					type="button"
-					variant="outline"
-					size="xs"
-					className="shrink-0 border-destructive/30 bg-background/60 text-destructive hover:bg-destructive/10 hover:text-destructive"
-					onClick={onAction}
-				>
-					{actionLabel}
-				</Button>
-			) : null}
-		</div>
-	);
-}
-
-function EmptyConversation(): ReactElement {
+function EmptyConversation({ avatar }: { readonly avatar?: BotAvatar }): ReactElement {
+	const { t } = useTranslation();
+	const navigate = useNavigate();
 	const hour = new Date().getHours();
-	const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+	const greeting = hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening';
 	return (
-		<Empty className="mx-auto max-w-xl flex-none border-0 p-0">
-			<EmptyHeader className="max-w-lg gap-2">
-				<LogoView className="mx-auto size-20" />
+		<Empty className="mx-auto max-w-2xl flex-none border-0 p-0">
+			<EmptyHeader className="max-w-lg">
+				{avatar ? (
+					<BotAvatarView avatar={avatar} className="mb-2 size-16" />
+				) : (
+					<LogoView className="mb-2 size-10 !bg-current dark:!bg-current" />
+				)}
 				<EmptyTitle className="text-3xl font-bold leading-tight text-foreground">
-					{greeting}, how are you?
+					{t(`chat.empty.greeting.${greeting}`)}
 				</EmptyTitle>
-				<EmptyDescription className="max-w-lg text-sm/relaxed">
-					I&apos;m your assistant. What can I do for you?
-				</EmptyDescription>
+				<EmptyDescription>{t('chat.empty.description')}</EmptyDescription>
 			</EmptyHeader>
+			<EmptyContent className="max-w-none flex-row flex-wrap justify-center">
+				<Button type="button" variant="outline" size="sm" onClick={() => navigate('/settings')}>
+					<Settings />
+					{t('chat.empty.settings')}
+				</Button>
+				<Button type="button" variant="outline" size="sm" onClick={() => window.dispatchEvent(new Event(APP_EVENTS.newBot))}>
+					<Bot />
+					{t('chat.empty.bot')}
+				</Button>
+				<Button type="button" variant="outline" size="sm" onClick={() => navigate('/settings/plugins')}>
+					<Puzzle />
+					{t('chat.empty.plugins')}
+				</Button>
+			</EmptyContent>
 		</Empty>
-	);
-}
-
-function PromptSuggestions({
-	onUseSuggestion,
-}: {
-	readonly onUseSuggestion: (prompt: string) => void;
-}): ReactElement {
-	return (
-		<div
-			className="mx-auto flex w-full max-w-2xl justify-center gap-1.5 overflow-x-auto px-4 pb-2"
-			aria-label="Prompt suggestions"
-		>
-			{promptSuggestions.map((suggestion) => (
-				<PromptSuggestion
-					key={suggestion.label}
-					type="button"
-					variant="outline"
-					size="sm"
-					className="h-8 shrink-0 whitespace-nowrap rounded-lg border-border/70 bg-card/95 px-2.5 text-[11px] font-medium text-muted-foreground shadow-sm shadow-foreground/5 hover:bg-muted hover:text-foreground"
-					aria-label={suggestion.prompt}
-					onClick={() => onUseSuggestion(suggestion.prompt)}
-				>
-					{suggestion.label}
-				</PromptSuggestion>
-			))}
-		</div>
-	);
-}
-
-function AttachmentTray({
-	attachments,
-	onRemove,
-}: {
-	readonly attachments: readonly PromptAttachment[];
-	readonly onRemove: (id: string) => void;
-}): ReactElement | null {
-	if (attachments.length === 0) return null;
-
-	return (
-		<AttachmentGroup className="w-full" onClick={(event) => event.stopPropagation()}>
-			{attachments.map((attachment) => {
-				const isAudio = attachment.kind === 'audio';
-				const title = isAudio
-					? `Audio ${formatDuration(attachment.durationMs ?? 0)}`
-					: attachment.file.name;
-				const extension = attachment.file.name.split('.').pop()?.toUpperCase() ?? 'FILE';
-				const isImage = attachment.file.type.startsWith('image/');
-				const Icon =
-					isAudio || attachment.file.type.startsWith('audio/')
-						? FileAudioIcon
-						: isImage
-							? FileImageIcon
-							: /\.(csv|xlsx?|ods)$/i.test(attachment.file.name)
-								? TableIcon
-								: /\.(jsx?|tsx?|json|html|css|py|sh)$/i.test(attachment.file.name)
-									? FileCodeIcon
-									: FileTextIcon;
-
-				return (
-					<Attachment
-						key={attachment.id}
-						size="sm"
-						className={cn(
-							'rounded-[16px] has-data-[slot=attachment-content]:px-3 has-data-[slot=attachment-content]:py-2.5 has-data-[slot=attachment-media]:p-2.5',
-							isAudio ? 'w-80' : 'w-64'
-						)}
-					>
-						<AttachmentMedia variant={isImage ? 'image' : 'icon'}>
-							{isImage ? (
-								<Preview
-									file={attachment.file}
-									path={attachment.path}
-									name={attachment.file.name}
-									mimeType={attachment.file.type}
-								/>
-							) : (
-								<Icon />
-							)}
-						</AttachmentMedia>
-						<AttachmentContent>
-							<AttachmentTitle title={title}>{title}</AttachmentTitle>
-							<AttachmentDescription>
-								{extension} · {formatFileSize(attachment.file.size)}
-							</AttachmentDescription>
-						</AttachmentContent>
-						<AttachmentActions>
-							<AttachmentAction
-								type="button"
-								aria-label={`Remove ${title}`}
-								onClick={() => onRemove(attachment.id)}
-							>
-								<X className="size-3.5" />
-							</AttachmentAction>
-						</AttachmentActions>
-						{isAudio && attachment.url ? (
-							<AudioPlayer
-								src={attachment.url}
-								className="basis-full border-0 bg-transparent px-1 py-1"
-							/>
-						) : null}
-					</Attachment>
-				);
-			})}
-		</AttachmentGroup>
-	);
-}
-
-function AttachmentButton({
-	disabled,
-	onLibrarySelect,
-}: {
-	readonly disabled?: boolean;
-	readonly onLibrarySelect: () => void;
-}): ReactElement {
-	const { triggerFileUpload } = usePromptInput();
-	return (
-		<DropdownMenu>
-			<PromptInputAction tooltip="Add attachment">
-				<DropdownMenuTrigger asChild>
-					<Button
-						type="button"
-						variant="ghost"
-						size="icon"
-						className="size-9 rounded-full text-foreground hover:bg-muted"
-						aria-label="Add attachment"
-						disabled={disabled}
-					>
-						<Plus className="size-4" />
-					</Button>
-				</DropdownMenuTrigger>
-			</PromptInputAction>
-			<DropdownMenuContent align="start" side="top" className="w-52">
-				<DropdownMenuItem onSelect={onLibrarySelect}>
-					<Library className="size-4" />
-					From Library
-				</DropdownMenuItem>
-				<DropdownMenuItem onSelect={triggerFileUpload}>
-					<MonitorUp className="size-4" />
-					From computer
-				</DropdownMenuItem>
-			</DropdownMenuContent>
-		</DropdownMenu>
-	);
-}
-
-function VoiceButton({
-	onVoiceModeRequest,
-	disabled,
-	disabledReason,
-	mode,
-}: {
-	readonly onVoiceModeRequest: () => void;
-	readonly disabled?: boolean;
-	readonly disabledReason?: string;
-	readonly mode: VoiceButtonMode;
-}): ReactElement {
-	const label = mode === 'record' ? 'Record voice' : 'Dictate';
-	const isDisabled = disabled || mode === 'disabled';
-	const tooltip =
-		mode === 'disabled'
-			? 'Choose a speech-to-text provider and model in Settings.'
-			: (disabledReason ?? label);
-
-	return (
-		<PromptInputAction tooltip={tooltip} showTooltipWhenDisabled={isDisabled}>
-			<Button
-				type="button"
-				variant="ghost"
-				size="icon"
-				className="size-9 rounded-full text-foreground hover:bg-muted"
-				aria-label={tooltip}
-				disabled={isDisabled}
-				onClick={onVoiceModeRequest}
-			>
-				<Mic className="size-5" />
-			</Button>
-		</PromptInputAction>
 	);
 }
 
@@ -414,76 +194,23 @@ function VoiceButton({
 // 	);
 // }
 
-function SubmitButton({
-	isLoading,
-	onAction,
-}: {
-	readonly isLoading: boolean;
-	readonly onAction: () => void;
-}): ReactElement {
-	const label = isLoading ? 'Stop generation' : 'Send message';
-	const iconKey = isLoading ? 'stop' : 'send';
-	const icon = isLoading ? (
-		<Square className="size-5 fill-current" />
-	) : (
-		<ArrowUp className="size-5" />
-	);
-
-	return (
-		<PromptInputAction tooltip={label}>
-			<Button
-				type="button"
-				variant="default"
-				size="icon"
-				className="size-9 overflow-hidden rounded-full bg-foreground text-background hover:bg-foreground/90"
-				aria-label={label}
-				onClick={onAction}
-			>
-				<AnimatePresence mode="wait" initial={false}>
-					<motion.span
-						key={iconKey}
-						initial={{ opacity: 0, y: 8 }}
-						animate={{ opacity: 1, y: 0 }}
-						exit={{ opacity: 0, y: -8 }}
-						transition={{ duration: 0.14, ease: [0.4, 0, 0.2, 1] }}
-						className="flex items-center justify-center"
-					>
-						{icon}
-					</motion.span>
-				</AnimatePresence>
-			</Button>
-		</PromptInputAction>
-	);
-}
-
 function PageContent(): ReactElement {
-	const { mode, setMode } = useChatMode();
+	const voice = useVoiceMode();
+	const { voiceMode, updateMode } = voice;
 	const { sessionId: chatSessionId } = useChatSession();
+	const startedBot = useStartedBot(chatSessionId);
+	const { chatOutline } = useApp();
 	const navigate = useNavigate();
 	const workspaceRef = useRef<HTMLDivElement>(null);
 	const composerRef = useRef<HTMLDivElement>(null);
 	const chatScrollRef = useRef<StickToBottomContext>(null);
-	const [voiceMode, setVoiceMode] = useState<PromptInputVoiceMode | null>(null);
-	const [activeDictationMode, setActiveDictationMode] = useState<VoiceButtonMode | null>(null);
-	const updateMode = useCallback(
-		(nextMode: ChatMode): void => {
-			if (nextMode === 'chat') {
-				setActiveDictationMode(null);
-				setVoiceMode(null);
-			}
-			setMode(nextMode);
-		},
-		[setMode]
-	);
-	const closeVoiceUi = useCallback((): void => {
-		updateMode('chat');
-	}, [updateMode]);
 	const agent = useHomeAgent({ setMode: updateMode });
+	useLatest(chatScrollRef, chatSessionId, agent.historyLoading);
 	const [focusRequest, setFocusRequest] = useState(0);
 	useEffect(() => {
 		const requestFocus = (): void => setFocusRequest((current) => current + 1);
-		window.addEventListener('kucedr:focus-chat-input', requestFocus);
-		return () => window.removeEventListener('kucedr:focus-chat-input', requestFocus);
+		window.addEventListener(APP_EVENTS.focusChatInput, requestFocus);
+		return () => window.removeEventListener(APP_EVENTS.focusChatInput, requestFocus);
 	}, []);
 	useEffect(() => {
 		if (focusRequest === 0 || agent.historyLoading) return;
@@ -493,57 +220,192 @@ function PageContent(): ReactElement {
 		});
 		return () => window.cancelAnimationFrame(frame);
 	}, [focusRequest, chatSessionId, agent.historyLoading, updateMode]);
-	const dictation = useRealtimeDictation({
-		value: agent.input,
-		onValueChange: agent.setInput,
-	});
-	const recorder = useAudioRecorder();
-	const voiceButtonMode = useVoiceButtonMode();
-	const [attachments, setAttachments] = useState<PromptAttachment[]>([]);
+	const [editor, setEditor] = useState<Editor | null>(null);
 	const [libraryPickerOpen, setLibraryPickerOpen] = useState(false);
-	const [attachmentsSessionId, setAttachmentsSessionId] = useState<string | null>(null);
+	const [previewsFor, setPreviewsFor] = useState<string | null>(null);
+	const { t } = useTranslation();
+	const [chatSearch, setChatSearch] = useState<{ query: string; position?: number; session?: string }>({ query: '' });
+	const browser = useBrowserTabs();
+	const [browserHidden, setBrowserHidden] = useState(false);
+	const browserAlive = browser.tabs.length > 0;
+	const browserOpen = browserAlive && !browserHidden;
+	const browserCovers = useIsMobile('(max-width: 999px)');
+	const browserLayout = useDefaultLayout({
+		id: 'home-browser',
+		onlySaveAfterUserInteractions: true,
+		panelIds: browserOpen && !browserCovers ? ['home-chat', 'home-browser'] : ['home-chat'],
+	});
 	useEffect(() => {
-		let active = true;
-		setAttachments([]);
-		setAttachmentsSessionId(null);
-		void Promise.all(
-			readDraftAttachments(chatSessionId).map(async (entry): Promise<PromptAttachment | null> => {
-				try {
-					const bytes = await window.agent.readPromptFile(entry.path);
-					const file = new File([new Uint8Array(bytes)], entry.name, { type: entry.mimeType });
-					attachmentPath(file, entry.path);
-					return { id: attachmentId(), kind: 'file', file, path: entry.path };
-				} catch {
-					return null;
-				}
-			})
-		).then((restored) => {
-			if (!active) return;
-			setAttachments((current) => [
-				...restored.filter((item): item is PromptAttachment => item !== null),
-				...current,
-			]);
-			setAttachmentsSessionId(chatSessionId);
-		});
-		return () => {
-			active = false;
+		if (!browserAlive) setBrowserHidden(false);
+	}, [browserAlive]);
+	useEffect(() => {
+		const show = (event: Event): void => {
+			setBrowserHidden(false);
+			const url = event instanceof CustomEvent && typeof event.detail === 'string' ? event.detail : undefined;
+			if (url || !browserAlive)
+				void window.browserPane.command({ command: 'new', chat: chatSessionId, url }).catch(() => undefined);
 		};
-	}, [chatSessionId]);
+		window.addEventListener(APP_EVENTS.showBrowser, show);
+		return () => window.removeEventListener(APP_EVENTS.showBrowser, show);
+	}, [browserAlive, chatSessionId]);
+	const { current: space } = useSpaces();
+	const { open: shellOpen, setOpen: setShellOpen, start: startShell, full: shellWide } = useShells();
+	const terminal = agent.harness?.terminal && (!agent.readOnly || agent.harness.program) ? agent.harness : undefined;
+	const shellShown = shellOpen && !terminal;
+	// A full drawer folds the chat above it to nothing, keeping it as it is, and folds the sidebars that are open.
+	const shellFull = shellWide && shellShown;
+	const chatBody = usePanelRef();
 	useEffect(() => {
-		if (attachmentsSessionId === chatSessionId) saveDraftAttachments(chatSessionId, attachments);
-	}, [attachments, attachmentsSessionId, chatSessionId]);
-	const [planCommandActive, setPlanCommandActive] = useState(false);
-	const [goalCommandActive, setGoalCommandActive] = useState(false);
-	const [transcriptionErrorMessage, setTranscriptionErrorMessage] = useState<string | null>(null);
-	const [transcribingRecording, setTranscribingRecording] = useState(false);
-	const transcriptionRunRef = useRef(0);
+		if (shellFull) chatBody.current?.collapse();
+		else chatBody.current?.expand();
+	}, [shellFull, chatBody]);
+	// The workspace's drawer runs in its holder, which the terminal panel takes in while shown; closed, or in another
+	// workspace, its terminals run on and keep what they showed.
+	const shellHolder = holder(space);
+	useEffect(() => {
+		if (shellShown) startShell();
+	}, [shellShown, startShell]);
+	const holdShell = useCallback(
+		(node: HTMLDivElement | null): void => {
+			node?.appendChild(shellHolder);
+		},
+		[shellHolder]
+	);
+	const shellLayout = useDefaultLayout({
+		id: 'home-terminal',
+		onlySaveAfterUserInteractions: true,
+		panelIds: shellShown ? ['home-chat-body', 'home-terminal'] : ['home-chat-body'],
+	});
+	useEffect(() => {
+		const show = (): void => setShellOpen(true);
+		const toggle = (): void => setShellOpen((open) => !open);
+		const key = (event: KeyboardEvent): void => {
+			if (!event.ctrlKey || event.key !== '`') return;
+			event.preventDefault();
+			toggle();
+		};
+		window.addEventListener(APP_EVENTS.showTerminal, show);
+		window.addEventListener(APP_EVENTS.toggleTerminal, toggle);
+		window.addEventListener('keydown', key, true);
+		return () => {
+			window.removeEventListener(APP_EVENTS.showTerminal, show);
+			window.removeEventListener(APP_EVENTS.toggleTerminal, toggle);
+			window.removeEventListener('keydown', key, true);
+		};
+	}, [setShellOpen]);
+	const [modelContext, setModelContext] = useState<{ providerId: string; modelId: string; contextWindow?: number }>();
+	const files = useAttachments({ sessionId: chatSessionId, harnessId: agent.harness?.id, model: modelContext });
+	const { attachments, error: attachmentError, setError: setAttachmentError, accept: filesAccept, add: addFiles, addLibrary: addLibraryFiles, remove: removeAttachment } = files;
+	const {
+		busy: voiceBusy,
+		buttonMode: voiceButtonMode,
+		disabledReason: voiceButtonDisabledReason,
+		error: voiceErrorMessage,
+		errorAction: voiceErrorAction,
+		start: startDictation,
+		cancel: cancelDictation,
+		confirm: confirmDictation,
+		elapsedMs: activeVoiceElapsedMs,
+		muted: activeVoiceMuted,
+		stream: activeVoiceStream,
+		setMuted: activeVoiceSetMuted,
+		status: voiceStatus,
+	} = useVoiceInput({ voice, editor, loading: agent.isLoading, onSettings: () => navigate('/settings/general/media/microphone'), model: (agent.bot ?? startedBot)?.transcription });
+	const location = useLocation();
+	useEffect(() => {
+		if (!(location.state as { terminal?: boolean } | null)?.terminal) return;
+		setShellOpen(true);
+		navigate(location.pathname, { replace: true, state: null });
+	}, [location.state, location.pathname, navigate, setShellOpen]);
+	const libraryOpen = location.pathname === '/library';
+	const [openExtension, setOpenExtension] = useState<OpenExtension | null>(
+		(location.state as { openExtension?: OpenExtension } | null)?.openExtension ?? null
+	);
+	const voiceCall = (location.state as { voice?: string } | null)?.voice === chatSessionId;
+	useEffect(() => {
+		if ((location.state as { openExtension?: OpenExtension } | null)?.openExtension) {
+			navigate(location, { replace: true, state: null });
+		}
+	}, [location, navigate]);
+
+	useEffect(() => {
+		const open = (event: Event): void =>
+			setOpenExtension((event as CustomEvent<OpenExtension>).detail);
+		const close = (): void => setOpenExtension(null);
+		const show = (): void => {
+			close();
+			updateMode('chat');
+		};
+		const search = (event: Event): void => {
+			setChatSearch((event as CustomEvent<{ query: string; position: number }>).detail);
+		};
+		window.addEventListener(APP_EVENTS.openExtension, open);
+		window.addEventListener(APP_EVENTS.focusChatInput, close);
+		window.addEventListener(APP_EVENTS.showChat, show);
+		window.addEventListener(APP_EVENTS.searchChat, search);
+		return () => {
+			window.removeEventListener(APP_EVENTS.openExtension, open);
+			window.removeEventListener(APP_EVENTS.focusChatInput, close);
+			window.removeEventListener(APP_EVENTS.showChat, show);
+			window.removeEventListener(APP_EVENTS.searchChat, search);
+		};
+	}, [updateMode]);
+	const [online, setOnline] = useState(navigator.onLine);
+	useEffect(() => {
+		const update = (): void => setOnline(navigator.onLine);
+		window.addEventListener('online', update);
+		window.addEventListener('offline', update);
+		return () => {
+			window.removeEventListener('online', update);
+			window.removeEventListener('offline', update);
+		};
+	}, []);
 	const visibleMessages = useMemo(
 		() => agent.chatState.messages.filter((message) => message.id !== welcomeMessage.id),
 		[agent.chatState.messages]
 	);
+	const promptHistory = useMemo(
+		() =>
+			visibleMessages.flatMap((message) =>
+				message.role === 'user' && message.content !== '' ? [message.content] : []
+			),
+		[visibleMessages]
+	);
+	const activeSkillIds = useMemo(() => {
+		for (const message of [...agent.chatState.messages].reverse()) {
+			if (message.role === 'agent' && message.skillIds !== undefined) return message.skillIds;
+		}
+		return [];
+	}, [agent.chatState.messages]);
+	const lastMessage = agent.chatState.messages.at(-1);
 	const showEmptyConversation =
-		visibleMessages.length === 0 && !agent.isLoading && !agent.historyLoading;
-	const showPromptSuggestions = showEmptyConversation && voiceMode === null;
+		visibleMessages.length === 0 && !agent.isLoading && !agent.historyLoading && !agent.opening;
+	const [workspaceIndex, setWorkspaceIndex] = useState<WorkspaceIndex>();
+	useEffect(() => {
+		if (agent.isLoading) return;
+		let active = true;
+		// ponytail: lists the whole workspace tree after every run; watch workspace changes instead if large trees get slow
+		void Promise.all([window.agent.getWorkspaceLocation(), window.agent.listWorkspaceFiles()]).then(([root, entries]) => {
+			const kinds = new Map<string, 'file' | 'directory'>();
+			const walk = (items: readonly WorkspaceTreeEntry[]): void => items.forEach((entry) => {
+				kinds.set(entry.path.replace(/\\/g, '/'), entry.type);
+				walk(entry.children ?? []);
+			});
+			walk(entries);
+			if (active) setWorkspaceIndex({ root, kinds });
+		}).catch(() => undefined);
+		return () => {
+			active = false;
+		};
+	}, [agent.isLoading, chatSessionId]);
+	const links = useMemo(() => chatLinks(visibleMessages, workspaceIndex), [visibleMessages, workspaceIndex]);
+	useEffect(() => {
+		setChatSearch((current) => (!current.query || current.session === chatSessionId ? current : current.session === undefined ? { ...current, session: chatSessionId } : { query: '' }));
+	}, [chatSessionId]);
+	const activity = useActivity();
+	const codingSessions = useMemo(() => activity.sessions.filter((session) => session.chatId === chatSessionId), [activity.sessions, chatSessionId]);
+	const sources = (links.length > 0 || codingSessions.length > 0) && !showEmptyConversation;
+	const [sourcesPopover, setSourcesPopover] = useState(false);
 	useLayoutEffect(() => {
 		const composer = composerRef.current;
 		if (!composer) return;
@@ -554,344 +416,312 @@ function PageContent(): ReactElement {
 		};
 		updateSpacing();
 		return resize(composer, updateSpacing);
-	}, [showEmptyConversation]);
-	const hasPromptText = agent.input.trim().length > 0;
-	const hasGoalObjective = agent.input.replace(/^\/goal\s*/i, '').trim().length > 0;
-	const dictationStatus = dictation.status;
-	const cancelDictationSession = dictation.cancel;
-	const recorderStatus = recorder.status;
-	const cancelRecordingSession = recorder.cancel;
-	const dictationBusy =
-		dictationStatus === 'checking-permission' ||
-		dictationStatus === 'connecting' ||
-		dictationStatus === 'finishing';
-	const recordingBusy =
-		recorderStatus === 'checking-permission' ||
-		recorderStatus === 'stopping' ||
-		transcribingRecording;
-	const voiceBusy = dictationBusy || recordingBusy;
+	}, [showEmptyConversation, voiceCall]);
 	const attachmentDisabled = voiceMode !== null || voiceBusy;
-	const activeVoiceElapsedMs =
-		activeDictationMode === 'record' ? recorder.elapsedMs : dictation.elapsedMs;
-	const activeVoiceMuted = activeDictationMode === 'record' ? recorder.isMuted : dictation.isMuted;
-	const activeVoiceStream = activeDictationMode === 'record' ? recorder.stream : dictation.stream;
-	const activeVoiceSetMuted =
-		activeDictationMode === 'record' ? recorder.setMuted : dictation.setMuted;
-	const voiceErrorMessage =
-		transcriptionErrorMessage ?? recorder.errorMessage ?? dictation.errorMessage;
-	const voiceErrorAction = voiceErrorMessage?.toLowerCase().includes('microphone')
-		? {
-				label: 'Open Microphone settings',
-				action: () => navigate('/settings/settings/media/microphone'),
-			}
-		: undefined;
-	const voiceButtonDisabledReason =
-		voiceButtonMode === 'disabled'
-			? 'Choose a speech-to-text provider and model in Settings.'
-			: voiceBusy
-				? 'Wait for the current voice operation to finish.'
-				: agent.isLoading
-					? 'Wait for the current response to finish.'
-					: undefined;
 
-	useEffect(() => {
-		if (mode !== 'chat') return;
-		if (
-			dictationStatus === 'checking-permission' ||
-			dictationStatus === 'connecting' ||
-			dictationStatus === 'recording'
-		) {
-			void cancelDictationSession();
-		}
-		if (
-			recorderStatus === 'checking-permission' ||
-			recorderStatus === 'recording' ||
-			recorderStatus === 'stopping'
-		) {
-			void cancelRecordingSession();
-		}
-	}, [cancelDictationSession, cancelRecordingSession, dictationStatus, mode, recorderStatus]);
+	const submitPrompt = (): Promise<void> => files.send(agent, () => setChatSearch({ query: '' }));
 
-	useEffect(() => () => setMode('chat'), [setMode]);
-
-	const removeAttachment = useCallback((id: string): void => {
-		setAttachments((current) =>
-			current.filter((attachment) => {
-				if (attachment.id !== id) return true;
-				if (attachment.url) {
-					URL.revokeObjectURL(attachment.url);
-				}
-				return false;
-			})
+	const attachmentButton =
+		voiceMode === 'dictation' ? undefined : (
+			<AttachmentButton
+				disabled={attachmentDisabled || filesAccept === ''}
+				disabledReason={filesAccept === '' ? "This model doesn't accept files." : undefined}
+				onLibrarySelect={() => setLibraryPickerOpen(true)}
+				className="size-7 rounded-md"
+			/>
 		);
-	}, []);
 
-	const clearAttachments = useCallback((): void => {
-		setAttachments((current) => {
-			for (const attachment of current) {
-				if (attachment.url) URL.revokeObjectURL(attachment.url);
-			}
-			return [];
-		});
-	}, []);
+	const modelSelect = (
+		<div className="flex min-w-0 items-center text-xs text-muted-foreground">
+			{agent.harness ? <Harness harness={agent.harness} /> : <StableModel sessionId={chatSessionId} onContext={setModelContext} compact />}
+		</div>
+	);
 
-	const addLibraryFiles = useCallback((files: LibraryFile[]): void => {
-		setAttachments((current) => [
-			...current,
-			...files.map((entry) => {
-				const file = new File([], entry.name, {
-					type: workspaceFileType(entry.name).mimeType ?? '',
-				});
-				attachmentPath(file, entry.path);
-				return {
-					id: attachmentId(),
-					kind: 'file' as const,
-					file,
-					path: entry.path,
-				};
-			}),
-		]);
-	}, []);
-
-	const submitPrompt = async (): Promise<void> => {
-		if (agent.isLoading) {
-			await agent.handleSubmit();
-			return;
-		}
-		if ((planCommandActive && !hasPromptText) || (goalCommandActive && !hasGoalObjective)) return;
-		const submittedFiles = attachments.map((attachment) => attachment.file);
-		saveDraftAttachments(chatSessionId, []);
-		clearAttachments();
-		if (goalCommandActive) setGoalCommandActive(false);
-		await agent.handleSubmit(submittedFiles, planCommandActive ? 'plan' : undefined);
-	};
-
-	const returnToChat = (): void => {
-		closeVoiceUi();
-	};
-
-	const startDictation = async (): Promise<void> => {
-		setTranscriptionErrorMessage(null);
-		if (voiceButtonMode === 'disabled') {
-			setTranscriptionErrorMessage('Choose a speech-to-text provider and model in Settings.');
-			return;
-		}
-		if (voiceButtonMode === 'record') {
-			const started = await recorder.start();
-			if (!started) {
-				updateMode('chat');
-				return;
-			}
-			setActiveDictationMode('record');
-			setVoiceMode('dictation');
-			updateMode('voice');
-			return;
-		}
-
-		const started = await dictation.start();
-		if (!started) {
-			updateMode('chat');
-			return;
-		}
-		setActiveDictationMode('dictate');
-		setVoiceMode('dictation');
-		updateMode('voice');
-	};
-
-	const cancelDictation = async (): Promise<void> => {
-		transcriptionRunRef.current += 1;
-		setTranscribingRecording(false);
-		if (activeDictationMode === 'record') {
-			await recorder.cancel();
-		} else {
-			await dictation.cancel();
-		}
-		returnToChat();
-	};
-
-	const confirmDictation = async (): Promise<void> => {
-		if (activeDictationMode === 'record') {
-			const runId = transcriptionRunRef.current + 1;
-			transcriptionRunRef.current = runId;
-			setTranscribingRecording(true);
-			setTranscriptionErrorMessage(null);
-
-			try {
-				const recording = await recorder.stop();
-				if (!recording) {
-					returnToChat();
-					return;
-				}
-
-				try {
-					const result = await window.models.transcribe.transcribe({
-						audio: await fileToSttAudioInput(recording.file),
-					});
-					if (transcriptionRunRef.current === runId) {
-						agent.setInput(appendTranscriptionText(agent.input, result.text));
-					}
-				} finally {
-					if (recording.url) URL.revokeObjectURL(recording.url);
-				}
-			} catch (error) {
-				const message =
-					error instanceof Error && error.message.trim()
-						? error.message
-						: 'Speech transcription failed.';
-				if (transcriptionRunRef.current === runId) setTranscriptionErrorMessage(message);
-			} finally {
-				if (transcriptionRunRef.current === runId) {
-					setTranscribingRecording(false);
-					returnToChat();
-				}
-			}
-			return;
-		}
-
-		await dictation.finish();
-		returnToChat();
-	};
+	const voiceButton = (
+		<VoiceButton
+			onVoiceModeRequest={() => void startDictation()}
+			disabled={voiceBusy || agent.isLoading}
+			disabledReason={voiceButtonDisabledReason}
+			mode={voiceButtonMode}
+			className="size-8 rounded-full [&_svg]:size-4"
+		/>
+	);
 
 	const composer = (
 		<div
 			ref={composerRef}
 			data-slot="home-composer-shell"
-			className={cn(
-				'z-20 flex justify-center px-4',
-				showEmptyConversation ? 'w-full shrink-0' : 'absolute inset-x-0 bottom-0 pb-5 pt-3'
-			)}
+			onDragOverCapture={(event) => {
+				const types = event.dataTransfer.types;
+				if (attachmentDisabled || !(types.includes(LIBRARY_DRAG_TYPE) || types.includes('Files'))) return;
+				event.preventDefault();
+				event.stopPropagation();
+				event.dataTransfer.dropEffect = 'copy';
+			}}
+			onPasteCapture={(event) => {
+				// ponytail: rich-text pastes (Word, Excel) also carry an image; text/html keeps those as text
+				if (attachmentDisabled || event.clipboardData.files.length === 0 || event.clipboardData.types.includes('text/html')) return;
+				event.preventDefault();
+				addFiles(Array.from(event.clipboardData.files));
+			}}
+			onDropCapture={(event) => {
+				const types = event.dataTransfer.types;
+				if (!(types.includes(LIBRARY_DRAG_TYPE) || types.includes('Files'))) return;
+				event.preventDefault();
+				event.stopPropagation();
+				if (attachmentDisabled) return;
+				setAttachmentError(null);
+				if (!types.includes(LIBRARY_DRAG_TYPE)) {
+					addFiles(Array.from(event.dataTransfer.files));
+					return;
+				}
+				void droppedLibraryFiles(event.dataTransfer.getData(LIBRARY_DRAG_TYPE)).then(addLibraryFiles).catch(() => setAttachmentError('Could not attach Library files. Please try again.'));
+			}}
+			className="absolute inset-x-0 bottom-0 z-20 flex justify-center pb-2 pt-3"
 		>
-			{showEmptyConversation ? null : (
-				<div className="pointer-events-none absolute inset-x-4 bottom-0 mx-auto h-10 max-w-3xl bg-background" />
-			)}
-			<div className={cn('mx-auto w-full', showEmptyConversation ? 'max-w-2xl' : 'max-w-3xl')}>
-				<RecorderErrorMessage
+			<div className="pointer-events-none absolute inset-x-0 bottom-0 mx-auto h-10 max-w-4xl bg-background px-4 bg-clip-content" />
+			<div className="mx-auto w-full max-w-4xl px-4">
+				{online ? null : (
+					<p role="status" className="mb-2 text-xs text-muted-foreground">
+						You&apos;re offline. Local models still work; cloud models, web search and connected services
+						need a connection.
+					</p>
+				)}
+				<ChatBackground sessionId={chatSessionId} />
+				{attachmentError && <p role="alert" className="mb-2 text-xs text-destructive">{attachmentError}</p>}
+				<RecorderError
 					message={voiceErrorMessage}
 					actionLabel={voiceErrorAction?.label}
 					onAction={voiceErrorAction?.action}
 				/>
+				{agent.harness ? null : <ActiveSkills skillIds={activeSkillIds} disabled={agent.isLoading} onRemove={agent.unloadSkill} />}
+				<FollowUps followUps={agent.followUps} onRemove={agent.removeFollowUp} />
 				{attachments.length > 0 ? (
 					<div className="mb-2">
 						<AttachmentTray attachments={attachments} onRemove={removeAttachment} />
 					</div>
 				) : null}
 				<div data-slot="home-composer-container" className="relative flex flex-col bg-background">
-				{showEmptyConversation ? null : (
 					<div className="pointer-events-none absolute inset-x-0 bottom-full h-12 bg-gradient-to-b from-transparent to-background" />
-				)}
 					<PromptEditor
-						placeholder={showEmptyConversation ? 'Ask anything' : 'Send follow-up'}
+						key={showEmptyConversation ? 'empty' : 'chat'}
+						placeholder={showEmptyConversation ? 'Ask anything' : agent.isLoading ? 'Send follow-up' : 'Reply'}
 						ariaLabel="Message your assistant"
 						value={agent.input}
 						expanded={false}
 						onValueChange={agent.setInput}
-						onPlanCommandChange={(active) => {
-							setPlanCommandActive(active);
-							agent.setInteractionMode(active ? 'plan' : 'default');
-						}}
-						onGoalCommandChange={setGoalCommandActive}
+						skillIds={activeSkillIds}
+						harness={agent.harness}
+						history={promptHistory}
 						isLoading={agent.isLoading}
 						maxHeight={360}
 						onSubmit={() => void submitPrompt()}
 						textareaRef={agent.inputRef}
+						onEditorReady={setEditor}
 						header={
 							agent.replyTo ? (
 								<ReplyPreview content={agent.replyTo.content} onCancel={agent.clearReply} />
 							) : undefined
 						}
-						leadingAction={
-							voiceMode === 'dictation' ? undefined : (
-								<AttachmentButton
-									disabled={attachmentDisabled}
-									onLibrarySelect={() => setLibraryPickerOpen(true)}
-								/>
-							)
+						belowContent={
+								<div className="flex items-center justify-between pt-0.5">
+									<div className="flex items-center gap-1.5">
+										{attachmentButton}
+										<Microphone disabled={voiceBusy} />
+									</div>
+									<div className="flex min-w-0 items-center gap-1">
+										{modelSelect}
+										{modelContext?.modelId ? (
+											<Usage
+												className="h-7 rounded-md hover:bg-transparent"
+												ringOnly
+												providerId={modelContext.providerId}
+												modelId={modelContext.modelId}
+												contextWindow={modelContext.contextWindow}
+												messages={agent.chatState.messages}
+												draft={agent.input}
+												hasAttachments={attachments.length > 0}
+											/>
+										) : null}
+									</div>
+								</div>
 						}
 						voiceMode={voiceMode === 'dictation' ? voiceMode : null}
 						voiceElapsedMs={activeVoiceElapsedMs}
 						voiceMuted={activeVoiceMuted}
 						voiceMediaStream={activeVoiceStream}
 						voiceAnalyser={null}
-						voiceStatus={activeDictationMode === 'record' ? 'Recording' : 'Listening'}
-						voiceWaveformActive={true}
+						voiceStatus={voiceStatus}
+						voiceWaveformActive={!voiceBusy && !activeVoiceMuted}
 						onVoiceMutedChange={activeVoiceSetMuted}
 						onVoiceCancel={() => void cancelDictation()}
 						onVoiceConfirm={() => void confirmDictation()}
-						onFilesChange={(files) => {
-							setAttachments((current) => [...current, ...filesToAttachments(files)]);
-						}}
+						onFilesChange={addFiles}
+						filesAccept={filesAccept}
 						wrapperClassName="max-w-none"
 						detachedControls
-						footerContent={
-							<div className="flex min-w-0 items-center text-[11px] text-muted-foreground">
-								<StableModel
-									messages={agent.chatState.messages}
-									draft={agent.input}
-									hasAttachments={attachments.length > 0}
-								/>
-							</div>
-						}
 						className="w-full"
-						inputClassName={cn(
-							planCommandActive && 'plan-prompt-frame',
-							goalCommandActive && 'goal-prompt-frame'
-						)}
+						inputClassName="rounded-xl px-2"
 						trailingAction={
 							<PromptInputActions className="justify-end gap-1.5">
-								<VoiceButton
-									onVoiceModeRequest={() => void startDictation()}
-									disabled={voiceBusy || agent.isLoading}
-									disabledReason={voiceButtonDisabledReason}
-									mode={voiceButtonMode}
-								/>
-								<SubmitButton isLoading={agent.isLoading} onAction={() => void submitPrompt()} />
+								{agent.input.trim() ? <Talk disabled={voiceBusy} /> : null}
+								{voiceButton}
+								{agent.input.trim() ? null : <Talk disabled={voiceBusy} />}
+								{agent.isLoading && agent.input.trim() ? <PromptSubmit isLoading onAction={agent.stopResponse} /> : null}
+								{agent.isLoading || agent.input.trim() || attachments.length > 0 ? <PromptSubmit isLoading={agent.isLoading && !agent.input.trim()} onAction={() => void submitPrompt()} /> : null}
 							</PromptInputActions>
 						}
 					/>
-					<p
-					className={cn(
-						'relative mt-1.5 px-4 text-[11px] text-muted-foreground',
-						showEmptyConversation && 'text-center'
-					)}
-				>
-						Kucedr can make mistakes. Check important info.
-					</p>
 				</div>
 			</div>
 		</div>
 	);
 
+	const [viewerIndex, setViewerIndex] = useState<number | null>(null);
+	const images = useMemo(() => links.flatMap((link) => (link.kind === 'asset' && workspaceFileType(link.name).kind === 'image' ? [{ src: libraryFileUrl(link.path), alt: link.name }] : [])), [links]);
+	const openLink = (link: ChatLink): void => {
+		setSourcesPopover(false);
+		if (link.kind === 'asset') {
+			if (workspaceFileType(link.name).kind === 'image') setViewerIndex(images.findIndex((image) => image.alt === link.name && image.src === libraryFileUrl(link.path)));
+			else void window.app.openVideo(link.path).catch(() => undefined);
+		} else if (link.kind === 'web') {
+			setBrowserHidden(false);
+			void window.browserPane.command({ command: 'new', chat: chatSessionId, url: link.url, route: link.route }).catch(() => undefined);
+		} else if (link.kind === 'folder') {
+			void window.agent.revealWorkspaceEntry(link.path).catch(() => undefined);
+		} else {
+			navigate({ pathname: '/workspace', search: `?${new URLSearchParams({ file: link.path })}` });
+		}
+	};
+	const sourcesPopoverButton = sources && links.length > 0 && !(agent.bot ?? startedBot) ? (
+		<Popover open={sourcesPopover} onOpenChange={setSourcesPopover}>
+			<Tooltip>
+				<TooltipTrigger render={<PopoverTrigger asChild><Button type="button" variant="ghost" size="sm" className="h-8 gap-1 rounded-full px-2 text-xs tabular-nums dark:hover:bg-accent" aria-label={t('chat.sources.title')}><Link className="size-4" strokeWidth={1.8} />{links.length}</Button></PopoverTrigger>} />
+				<TooltipContent side="bottom">{t('chat.sources.title')}</TooltipContent>
+			</Tooltip>
+			<PopoverContent align="end" className="flex max-h-[min(70vh,36rem)] w-80 flex-col border-0 bg-transparent p-0 shadow-lg">
+				<ChatDetails links={links} previews={Boolean(chatSessionId) && previewsFor === chatSessionId} busy={agent.isLoading} onPreviews={() => setPreviewsFor(chatSessionId)} onOpen={openLink} />
+			</PopoverContent>
+		</Popover>
+	) : undefined;
+	// A harness bot set to use a terminal shows its agent's own program in place of the chat; so does a read-only chat opened for
+	// work handed to it, which has a program. Older read-only chats, with none, stay chats.
+	const panelButtons = (
+		<>
+			{browserCovers ? null : sourcesPopoverButton}
+			{sources && !browserCovers && codingSessions.length > 0 ? (
+				<Popover>
+					<Tooltip>
+						<TooltipTrigger render={<PopoverTrigger asChild><Button type="button" variant="ghost" size="icon" className="size-8 rounded-full dark:hover:bg-accent" aria-label={t('chat.coding.title')}><SquareTerminal className="size-4" strokeWidth={1.8} /></Button></PopoverTrigger>} />
+						<TooltipContent side="bottom">{t('chat.coding.title')}</TooltipContent>
+					</Tooltip>
+					<PopoverContent align="end" className="flex max-h-[min(70vh,36rem)] w-80 flex-col border-0 bg-transparent p-0 shadow-lg">
+						<ChatCoding sessions={codingSessions} />
+					</PopoverContent>
+				</Popover>
+			) : null}
+			{chatSessionId !== DEFAULT_CHAT_SESSION_ID && !(agent.bot ?? startedBot) ? <ChatAnonymous sessionId={chatSessionId} empty={showEmptyConversation} /> : null}
+		</>
+	);
+
 	return (
 		<PageContainer className="overflow-hidden text-foreground">
+			<Group orientation="horizontal" defaultLayout={browserLayout.defaultLayout} onLayoutChanged={browserLayout.onLayoutChanged}>
+			<Panel id="home-chat" minSize={600} className="min-w-0">
+			<div className="flex h-full min-w-0">
 			<Split
+				className="min-w-0 flex-1"
+				navigationTitle={libraryOpen ? undefined : (agent.bot ?? startedBot)?.name}
+				navigationActions={
+					libraryOpen ? undefined : (
+						<>
+							{browserCovers ? sourcesPopoverButton : undefined}
+							<div id="bot-panel-slot" className="contents" />
+						</>
+					)
+				}
 				sidebar={
 					<StableHomeSidebar
-						refreshKey={`${chatSessionId}:${visibleMessages.length}:${agent.isLoading}`}
+						refreshKey={`${chatSessionId}:${agent.isLoading}`}
+						openExtension={openExtension}
 					/>
 				}
 			>
+				<Fold when={shellFull} />
+				{libraryOpen && (
+					<div className="min-h-0 flex-1 overflow-y-auto">
+						<ErrorBoundary level="route">
+							<Suspense fallback={<PageLoadingSkeleton />}>
+								<LibraryPage />
+							</Suspense>
+						</ErrorBoundary>
+					</div>
+				)}
+				{openExtension && !libraryOpen && (
+					<ExtensionPage extension={openExtension} onClose={() => setOpenExtension(null)} />
+				)}
+				<div className={cn('flex min-h-0 min-w-0 flex-1 flex-col', (openExtension || libraryOpen) && 'hidden')}>
+				<Group orientation="vertical" defaultLayout={shellLayout.defaultLayout} onLayoutChanged={shellLayout.onLayoutChanged}>
+				<Panel id="home-chat-body" minSize={200} collapsible collapsedSize={0} panelRef={chatBody} className="flex min-h-0 min-w-0 flex-col">
 				<div
 					ref={workspaceRef}
 					data-slot="home-workspace"
-					className={cn(
-						'relative flex min-h-0 flex-1 flex-col bg-background text-foreground',
-						showEmptyConversation && 'overflow-y-auto'
-					)}
+					className="@container/chat relative isolate flex min-h-0 min-w-0 flex-1 flex-col bg-background text-foreground"
 				>
-					<span className="sr-only" role="status" aria-live="polite" aria-atomic="true">
-						{agent.isLoading ? 'Kucedr is responding' : 'Kucedr is ready'}
-					</span>
-					{showEmptyConversation ? (
-						<div className="flex min-h-[calc(50dvh+7rem)] w-full shrink-0 flex-col justify-end gap-4 pb-6 pt-10">
-							<div className="mx-auto flex w-full max-w-3xl flex-col items-center px-4">
-								<EmptyConversation />
-							</div>
-							{composer}
-							{showPromptSuggestions ? (
-								<div className="mx-auto w-full">
-									<PromptSuggestions onUseSuggestion={agent.useSuggestion} />
-								</div>
+					<Announcer key={chatSessionId} message={lastMessage} loading={agent.isLoading} />
+					<UpdatesOffer />
+					<EncryptedNotice />
+					{(!showEmptyConversation || (browserAlive && !browserOpen) || chatSessionId !== DEFAULT_CHAT_SESSION_ID) && (
+						<div className="absolute right-2 top-3 z-40 flex items-start gap-1 sm:right-3">
+							{browserAlive && !browserOpen ? (
+								<Tooltip>
+									<TooltipTrigger
+										render={
+											<Button
+												type="button"
+												variant="ghost"
+												size="icon"
+												className="rounded-full"
+												aria-label="Show browser"
+												onClick={() => setBrowserHidden(false)}
+											>
+												<Globe className="size-4" strokeWidth={1.8} />
+											</Button>
+										}
+									/>
+									<TooltipContent side="bottom">Show browser</TooltipContent>
+								</Tooltip>
 							) : null}
+							<div className="flex flex-col items-center gap-1">
+								{panelButtons}
+							</div>
+						</div>
+					)}
+					{terminal ? (
+						<div className="flex min-h-0 flex-1 flex-col">
+							<Terminal key={chatSessionId} program={(terminal.program ?? terminal.id) as TerminalProgram} cwd={terminal.folder} session={chatSessionId} bot={(agent.bot ?? startedBot)?.id} />
+						</div>
+					) : showEmptyConversation ? (
+						<div className="flex min-h-0 flex-1 overflow-y-auto pb-[var(--composer-height,7rem)]">
+							<div className="m-auto flex w-full max-w-3xl flex-col items-center px-4 py-10">
+								{agent.historyError ? (
+									<Empty role="alert" className="flex-none border-0 p-0">
+										<EmptyHeader>
+											<EmptyTitle>Could not load this chat</EmptyTitle>
+											<EmptyDescription>
+												Its messages could not be read. Try again, or start a new chat.
+											</EmptyDescription>
+										</EmptyHeader>
+										<EmptyContent>
+											<Button type="button" variant="outline" size="sm" onClick={agent.retryHistory}>
+												Try again
+											</Button>
+										</EmptyContent>
+									</Empty>
+								) : (
+									voiceCall ? null : <EmptyConversation avatar={startedBot?.avatar} />
+								)}
+							</div>
 						</div>
 					) : (
 						<>
@@ -899,31 +729,98 @@ function PageContent(): ReactElement {
 								className="min-h-0 p-0 [scrollbar-gutter:auto]"
 								contextRef={chatScrollRef}
 							>
-								<ChatContainerContent className="mx-auto min-h-full w-full max-w-3xl gap-5 px-4 pt-6">
+								<ChatContainerContent className={cn('mx-auto min-h-full w-full max-w-4xl gap-5 pt-6', chatOutline ? 'px-12' : 'px-8')}>
 									<Messages
+										sessionId={voiceMode === null ? chatSessionId : undefined}
 										messages={visibleMessages}
 										isLoading={agent.isLoading}
 										voiceMode={voiceMode !== null}
 										activeAgentId={agent.chatState.activeAgentId}
 										onEdit={agent.editUserMessage}
 										onReply={agent.replyToMessage}
-										onImplement={agent.implementPlan}
+										onRegenerate={agent.regenerate}
+										onContinue={agent.continueReply}
+										readOnly={agent.readOnly}
+										bot={agent.bot ?? startedBot}
 									/>
 									<ChatContainerScrollAnchor className="h-[calc(var(--composer-height,7rem)+3rem)]" />
 								</ChatContainerContent>
-								<div className="pointer-events-none absolute inset-x-0 bottom-[calc(var(--composer-height,7rem)+0.75rem)] z-30 flex justify-center">
-									<ScrollButton
-										type="button"
-										aria-label="Scroll to latest"
-										className="pointer-events-auto dark:bg-muted dark:hover:bg-accent"
-									/>
+								{chatOutline && <ChatOutline key={chatSessionId} messages={visibleMessages} />}
+								<div className="pointer-events-none absolute inset-x-0 bottom-[calc(var(--composer-height,7rem)+0.75rem)] z-30 px-4">
+									<div className="mx-auto flex w-full max-w-4xl justify-center">
+										<ScrollButton
+											type="button"
+											aria-label="Scroll to latest"
+											className="pointer-events-auto dark:bg-muted dark:hover:bg-accent"
+										/>
+									</div>
 								</div>
 							</ChatContainerRoot>
-							{composer}
 						</>
 					)}
+					{/* A bot-to-bot or background-task chat has no prompt and nothing below it. */}
+					{agent.readOnly || terminal || agent.opening ? null : voiceCall ? (
+						<div ref={composerRef} className="absolute inset-x-0 bottom-0 z-20">
+							<VoicePanel
+								chatSessionId={chatSessionId}
+								onClosed={() => navigate('/home', { replace: true, state: null })}
+							/>
+						</div>
+					) : (
+						composer
+					)}
+					<ImageViewer images={images} index={viewerIndex} onNavigate={setViewerIndex} onClose={() => setViewerIndex(null)} />
+					{chatSearch.query ? (
+						<div hidden><ChatSearch key={`${chatSearch.query}:${chatSearch.position}`} scroll={chatScrollRef} active refreshKey={visibleMessages} initialQuery={chatSearch.query} initialPosition={chatSearch.position} /></div>
+					) : null}
 				</div>
+				</Panel>
+				{shellShown ? (
+					<>
+						<Separator
+							aria-label="Resize terminal"
+							className="relative h-px shrink-0 bg-border outline-none after:absolute after:inset-x-0 after:-top-1 after:h-2 hover:bg-ring focus-visible:bg-ring"
+						/>
+						<Panel id="home-terminal" defaultSize="35%" minSize={120} className="flex min-h-0 min-w-0 flex-col">
+							<div ref={holdShell} className="flex min-h-0 min-w-0 flex-1" />
+						</Panel>
+					</>
+				) : null}
+				</Group>
+				</div>
+				{browserOpen && browserCovers && !libraryOpen ? (
+					<div className="absolute inset-x-0 bottom-0 top-0 z-40 bg-background">
+						<BrowserPane
+							tabs={browser.tabs}
+							acting={browser.acting}
+							chat={chatSessionId}
+							onStop={agent.stopResponse}
+							onClose={() => setBrowserHidden(true)}
+						/>
+					</div>
+				) : null}
 			</Split>
+			{!libraryOpen && <BotPanel botId={(agent.bot ?? startedBot)?.id} fold={shellFull} />}
+			</div>
+			</Panel>
+			{browserOpen && !browserCovers && !libraryOpen ? (
+				<>
+					<Separator
+						aria-label="Resize browser"
+						className="relative w-px shrink-0 bg-border outline-none after:absolute after:inset-y-0 after:-left-1 after:w-2 hover:bg-ring focus-visible:bg-ring"
+					/>
+					<Panel id="home-browser" defaultSize="45%" minSize={320} className="min-w-0">
+						<BrowserPane
+							tabs={browser.tabs}
+							acting={browser.acting}
+							chat={chatSessionId}
+							onStop={agent.stopResponse}
+							onClose={() => setBrowserHidden(true)}
+						/>
+					</Panel>
+				</>
+			) : null}
+			</Group>
 			<LibraryPicker
 				open={libraryPickerOpen}
 				onOpenChange={setLibraryPickerOpen}

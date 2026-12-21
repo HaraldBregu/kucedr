@@ -13,7 +13,7 @@ export async function downloadSkill(id: string): Promise<SkillDownloadResult | u
 		properties: ['openDirectory', 'createDirectory'],
 	});
 	if (!targets) return undefined;
-	const destination = path.join(targets[0], id);
-	fs.cpSync(folder, destination, { recursive: true });
+	const destination = path.join(targets[0], path.basename(folder));
+	fs.cpSync(folder, destination, { recursive: true, dereference: true });
 	return { id, destinationPath: destination, name: readSkill(folder, id)?.name };
 }

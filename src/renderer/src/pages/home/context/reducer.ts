@@ -1,4 +1,6 @@
 import type { AgentHistoryMessage, AgentResponseEvent, AgentToolCallStatus } from '@/lib/compat';
+import { mainCall } from '@shared/main_call';
+import { RUN_BUDGET_TOOL_PREFIX } from '@shared/agent_types';
 import type { AgentChatAction } from './actions';
 import {
 	applyAgentResponseEventToTools,
@@ -20,13 +22,21 @@ function isAgentMessage(message: HomeChatMessage): message is AgentMessage {
 	return message.role === 'agent' && message.type === 'agent';
 }
 
-function createUserMessage(id: string, content: string, attachments: readonly UserAttachment[] = []): UserMessage {
+function createUserMessage(
+	id: string,
+	content: string,
+	attachments: readonly UserAttachment[] = [],
+	followUp = false,
+	createdAtMs?: number
+): UserMessage {
 	return {
 		id,
 		role: 'user',
 		type: 'user',
 		content,
 		...(attachments.length > 0 ? { attachments } : {}),
+		...(followUp ? { followUp } : {}),
+		...(createdAtMs !== undefined ? { createdAtMs } : {}),
 	};
 }
 
@@ -121,18 +131,69 @@ function applyResponseEvent(
 	const ensured = ensureAgentForRun(state, messageRunId);
 	if (ensured.message.runId && ensured.message.runId !== messageRunId) return state;
 
+	if (event.type === 'run_budget_warning') {
+		return updateAgentMessage(ensured.state, ensured.message.id, (message) => ({
+			...message,
+			budgetWarning: { unit: event.unit, used: event.used, limit: event.limit },
+		}));
+	}
+
+	if (event.type === 'model_retry') {
+		return updateAgentMessage(ensured.state, ensured.message.id, (message) => ({
+			...message,
+			retry: { attempt: event.attempt, attempts: event.attempts },
+		}));
+	}
+
+	if (event.type === 'history_compacted') {
+		let userIndex = 0;
+		return {
+			...ensured.state,
+			messages: ensured.state.messages.map((message) =>
+				message.role === 'user' && userIndex++ === event.userIndex
+					? { ...message, compaction: { summary: event.summary } }
+					: message
+			),
+		};
+	}
+
+	if (event.type === 'follow_up') {
+		const settled = updateAgentMessage(ensured.state, ensured.message.id, (message) => ({
+			...message,
+			state: 'completed',
+			tools: settleRunningTools(message.tools),
+			completedAtMs: receivedAtMs,
+		}));
+		const agentMessage = createAgentMessage(`agent-${event.id}`, messageRunId, receivedAtMs);
+		return {
+			...settled,
+			messages: [
+				...settled.messages,
+				createUserMessage(`user-${event.id}`, event.text, [], true),
+				agentMessage,
+			],
+			activeAgentId: agentMessage.id,
+		};
+	}
+
 	if (event.type === 'run_state') {
 		return updateAgentMessage(ensured.state, ensured.message.id, (message) => ({
 			...message,
 			runId: messageRunId,
 			state: event.state,
 			errorText: event.state === 'error' ? (event.label ?? message.errorText) : message.errorText,
+			keyProvider: event.state === 'error' ? event.keyProvider : undefined,
 			startedAtMs: message.startedAtMs ?? receivedAtMs,
 			completedAtMs: isTerminalRunState(event.state) ? receivedAtMs : message.completedAtMs,
 		}));
 	}
 
-	if (event.type === 'run_started') return ensured.state;
+	if (event.type === 'run_started') {
+		return updateAgentMessage(ensured.state, ensured.message.id, (message) => ({
+			...message,
+			...(event.skillIds ? { skillIds: event.skillIds } : {}),
+		}));
+	}
 	if (event.type === 'capability_resolution_start') {
 		return updateAgentMessage(ensured.state, ensured.message.id, (message) => ({
 			...message,
@@ -178,6 +239,7 @@ function applyResponseEvent(
 					targets: event.targets,
 					reason: event.reason,
 					persistable: event.persistable,
+					timed: event.timed,
 					allowOnce: event.allowOnce,
 					expiresAt: event.expiresAt,
 				},
@@ -192,11 +254,15 @@ function applyResponseEvent(
 			ensured.message.id,
 			(message) => {
 				const tool = message.tools.find((candidate) => candidate.toolCallId === event.toolCallId);
-				const screenSource = tool?.type === 'select_screen_source';
+				const screenSource =
+					tool?.type === 'select_screen_source' ||
+					(tool?.type === 'application' &&
+						(tool.input as { action?: unknown } | null | undefined)?.action === 'record_select_source');
 				const mcpAuthorization = tool?.type === 'request_mcp_authorization';
 				return {
 					...message,
 					state: 'awaiting_input',
+					budgetWarning: event.toolCallId.startsWith(RUN_BUDGET_TOOL_PREFIX) ? undefined : message.budgetWarning,
 					tools: updateAgentToolPart(message.tools, event.toolCallId, {
 						type: mcpAuthorization ? 'request_mcp_authorization' : screenSource ? 'select_screen_source' : 'ask',
 						state: 'input-available',
@@ -243,6 +309,10 @@ function applyResponseEvent(
 		});
 	}
 
+	if (event.type === 'model_selected') {
+		return updateAgentMessage(ensured.state, ensured.message.id, (message) => ({ ...message, model: event.model }));
+	}
+
 	if (event.type === 'context_usage') {
 		return updateAgentMessage(ensured.state, ensured.message.id, (message) => ({
 			...message, contextUsage: event.context, streamedChars: 0,
@@ -263,11 +333,13 @@ function applyResponseEvent(
 	}
 
 	if (event.type === 'run_finished') {
-		if (!event.usage) return ensured.state;
+		if (!event.usage && event.stopReason !== 'max_tokens') return ensured.state;
 		return updateAgentMessage(ensured.state, ensured.message.id, (message) => ({
 			...message,
 			inputTokens: event.usage?.inputTokens ?? message.inputTokens,
 			outputTokens: event.usage?.outputTokens ?? message.outputTokens,
+			cachedTokens: event.usage?.cachedTokens ?? message.cachedTokens,
+			...(event.stopReason === 'max_tokens' ? { truncated: true } : {}),
 		}));
 	}
 
@@ -281,6 +353,7 @@ function applyResponseEvent(
 				runId: messageRunId,
 				state: 'answering',
 				toolSelection: undefined,
+				retry: undefined,
 				content: message.content + event.delta,
 				streamedChars: (message.streamedChars ?? 0) + event.delta.length,
 				startedAtMs: message.startedAtMs ?? receivedAtMs,
@@ -295,6 +368,12 @@ function applyResponseEvent(
 		receivedAtMs
 	);
 	if (!tools) return ensured.state;
+	const loaded =
+		event.type === 'tool_call_result' && mainCall(event.toolName, {}).name === 'skill'
+			? (event.output as { activated?: unknown; id?: unknown; unloaded?: unknown; ids?: unknown } | null)
+			: null;
+	const activated = loaded?.activated === true && typeof loaded.id === 'string' ? loaded.id : undefined;
+	const unloaded = loaded?.unloaded === true && Array.isArray(loaded.ids) ? (loaded.ids as unknown[]) : undefined;
 
 	return updateAgentMessage(
 		{ ...ensured.state, activeAgentId: ensured.message.id, activeRunId: messageRunId },
@@ -304,6 +383,9 @@ function applyResponseEvent(
 			runId: messageRunId,
 			state: 'using_tools',
 			tools,
+			retry: undefined,
+			...(activated ? { skillIds: [...new Set([...(message.skillIds ?? []), activated])] } : {}),
+			...(unloaded ? { skillIds: (message.skillIds ?? []).filter((id) => !unloaded.includes(id)) } : {}),
 			contextUsage: event.type === 'tool_call_result' && message.contextUsage ? {
 				...message.contextUsage,
 				inputTokens: message.contextUsage.inputTokens + Math.min(2_048, Math.ceil(new TextEncoder().encode(event.outputText).length / 3)),
@@ -370,6 +452,7 @@ function addToolResultToMessages(
 
 export function historyToChatMessages(history: AgentHistoryMessage[]): HomeChatMessage[] {
 	const out: HomeChatMessage[] = [];
+	let userCreatedAtMs: number | undefined;
 	history.forEach((message, index) => {
 	if (message.role === 'tool') {
 			const next = addToolResultToMessages(
@@ -393,12 +476,18 @@ export function historyToChatMessages(history: AgentHistoryMessage[]): HomeChatM
 		}
 
 		if (message.role === 'user') {
+			userCreatedAtMs = message.createdAtMs;
 			const content = typeof message.content === 'string' ? message.content : '';
 			const attachments = (message.contentBlocks ?? []).filter(
 				(block): block is UserAttachment => block.type === 'attachment'
 			);
 			if (content.length > 0 || attachments.length > 0)
-				out.push(createUserMessage(`user-history-${index}`, content, attachments));
+				out.push(
+					{
+						...createUserMessage(`user-history-${index}`, content, attachments, message.followUp, message.createdAtMs),
+						...(message.compaction ? { compaction: message.compaction } : {}),
+					}
+				);
 			return;
 		}
 
@@ -411,7 +500,7 @@ export function historyToChatMessages(history: AgentHistoryMessage[]): HomeChatM
 		if (content.length === 0 && tools.length === 0) return;
 
 		const last = out[out.length - 1];
-		if (last && isAgentMessage(last)) {
+		if (last && isAgentMessage(last) && last.runId === message.runId) {
 			out[out.length - 1] = {
 				...last,
 				content:
@@ -419,23 +508,40 @@ export function historyToChatMessages(history: AgentHistoryMessage[]): HomeChatM
 						? `${last.content}\n\n${content}`
 						: last.content + content,
 				tools: [...last.tools, ...tools],
+				model: message.model ?? last.model,
+				skillIds: message.skillIds ?? last.skillIds,
+				rating: message.rating ?? last.rating,
+				truncated: message.truncated,
+				completedAtMs: message.createdAtMs ?? last.completedAtMs,
 				contextUsage: message.usage?.context,
 				inputTokens: (last.inputTokens ?? 0) + (message.usage?.inputTokens ?? 0),
 				outputTokens: (last.outputTokens ?? 0) + (message.usage?.outputTokens ?? 0),
+				cachedTokens:
+					message.usage?.cachedTokens === undefined
+						? last.cachedTokens
+						: (last.cachedTokens ?? 0) + message.usage.cachedTokens,
 			};
 			return;
 		}
 
 		out.push({
 			id: `agent-history-${index}`,
+			runId: message.runId,
 			role: 'agent',
 			type: 'agent',
 			content,
 			state: 'completed',
 			tools,
+			model: message.model,
+			skillIds: message.skillIds,
+			startedAtMs: userCreatedAtMs,
+			completedAtMs: message.createdAtMs,
 			contextUsage: message.usage?.context,
 			inputTokens: message.usage?.inputTokens,
 			outputTokens: message.usage?.outputTokens,
+			cachedTokens: message.usage?.cachedTokens,
+			rating: message.rating,
+			truncated: message.truncated,
 		});
 	});
 	return out.map((message) => {
@@ -471,7 +577,7 @@ export function agentChatReducer(state: AgentChatState, action: AgentChatAction)
 				messages: [
 					...state.messages,
 					...(action.content || action.attachments?.length
-						? [createUserMessage(action.userMessageId, action.content, action.attachments)]
+						? [createUserMessage(action.userMessageId, action.content, action.attachments, false, action.submittedAtMs)]
 						: []),
 					agentMessage,
 				],
@@ -497,6 +603,7 @@ export function agentChatReducer(state: AgentChatState, action: AgentChatAction)
 				(message) => message.id === action.messageId && message.role === 'user'
 			);
 			if (index < 0) return state;
+			const existing = state.messages[index];
 			const agentMessage = createAgentMessage(
 				action.agentMessageId,
 				undefined,
@@ -505,7 +612,13 @@ export function agentChatReducer(state: AgentChatState, action: AgentChatAction)
 			return {
 				messages: [
 					...state.messages.slice(0, index),
-					createUserMessage(action.messageId, action.content),
+					createUserMessage(
+						action.messageId,
+						action.content,
+						existing.role === 'user' ? existing.attachments : undefined,
+						false,
+						action.submittedAtMs
+					),
 					agentMessage,
 				],
 				activeAgentId: agentMessage.id,
@@ -520,7 +633,7 @@ export function agentChatReducer(state: AgentChatState, action: AgentChatAction)
 							: message
 					)
 				: state.messages;
-			const userMessage = createUserMessage(action.userMessageId, action.content);
+			const userMessage = createUserMessage(action.userMessageId, action.content, [], false, action.startedAtMs);
 			const agentMessage = createAgentMessage(
 				action.agentMessageId,
 				action.runId,

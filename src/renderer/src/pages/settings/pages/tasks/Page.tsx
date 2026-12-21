@@ -6,16 +6,15 @@ import {
 	BrainCircuit,
 	ChevronRight,
 	History,
+	Inbox,
 	ListChecks,
-	ShieldCheck,
+	Plus,
 	Wrench,
 } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Item, ItemContent, ItemTitle } from '@/components/ui/item';
 import { Switch } from '@/components/ui/switch';
-import { ModelOptions } from '@/components/model-options';
-import { updateModelOptions } from '@/lib/options';
-import { modelsFor, providerIdsFor, providerModels, providers } from '@/lib/providers';
-import type { ProviderModelGroup } from '../../../start/setupTypes';
 import {
 	SettingsEmptyState,
 	SettingsLoadingRows,
@@ -27,98 +26,30 @@ import {
 	SettingsSection,
 } from '../../components';
 import { ModelProviderConfiguration } from '../../components/model-configuration';
-import { ProfileMediaModels } from '../assistant/profilemodels';
+import { useTaskModel } from './model';
+import { describeSchedule } from './schedule';
+import { describeSpend } from './spend';
 
-type Task = Awaited<ReturnType<typeof window.tasks.list>>[number];
-
-type Translate = (key: string, options?: Record<string, unknown>) => string;
-
-function describeSchedule(expression: string | undefined, t: Translate): string {
-	if (!expression) return t('settings.cron.schedule.notScheduled');
-	const fields = expression.trim().split(/\s+/);
-	if (fields.length === 6 && fields[0] === '0') fields.shift();
-	if (fields.length !== 5) return expression;
-
-	const [minute, hour, dayOfMonth, month, dayOfWeek] = fields;
-	const time =
-		hour !== '*' && minute !== '*' ? `${hour.padStart(2, '0')}:${minute.padStart(2, '0')}` : '';
-	if (minute === '*' && hour === '*' && dayOfMonth === '*' && month === '*' && dayOfWeek === '*') {
-		return t('settings.cron.schedule.everyMinute');
-	}
-	if (
-		/^\*\/\d+$/.test(minute) &&
-		hour === '*' &&
-		dayOfMonth === '*' &&
-		month === '*' &&
-		dayOfWeek === '*'
-	) {
-		return t('settings.cron.schedule.everyMinutes', { count: minute.slice(2) });
-	}
-	if (minute === '0' && hour === '*' && dayOfMonth === '*' && month === '*' && dayOfWeek === '*') {
-		return t('settings.cron.schedule.everyHour');
-	}
-	if (
-		/^\*\/\d+$/.test(hour) &&
-		minute === '0' &&
-		dayOfMonth === '*' &&
-		month === '*' &&
-		dayOfWeek === '*'
-	) {
-		return t('settings.cron.schedule.everyHours', { count: hour.slice(2) });
-	}
-	if (dayOfMonth === '1' && month === '*' && dayOfWeek === '*') {
-		return time
-			? t('settings.cron.schedule.monthlyAt', { time })
-			: t('settings.cron.schedule.monthly');
-	}
-	if (dayOfMonth === '*' && month === '*' && dayOfWeek === '*') {
-		return time ? t('settings.cron.schedule.dailyAt', { time }) : t('settings.cron.schedule.daily');
-	}
-	return expression;
-}
-
-function taskModelGroups(): ProviderModelGroup[] {
-	return providerIdsFor('llm').flatMap((providerId) => {
-		const provider = providers().find((item) => item.id === providerId);
-		const models = providerModels(providerId, 'llm');
-		return provider && models.length > 0 ? [{ provider, models }] : [];
-	});
-}
+type Task = Awaited<ReturnType<typeof window.tasks.status>>[number];
 
 const TasksPage: React.FC = () => {
-	const { t } = useTranslation();
+	const { t, i18n } = useTranslation();
 	const navigate = useNavigate();
 	const [tasks, setTasks] = useState<Task[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
 
-	const [providerId, setProviderId] = useState('');
-	const [modelId, setModelId] = useState('');
-	const [saving, setSaving] = useState(false);
-	const [saved, setSaved] = useState(false);
-	const [runtimeError, setRuntimeError] = useState<string | null>(null);
 	const [togglingTaskId, setTogglingTaskId] = useState<string | null>(null);
-	const [modelOptions, setModelOptions] = useState<Record<string, unknown>>({});
+	const taskModel = useTaskModel();
 
-	const modelGroups = taskModelGroups();
-	const model = modelsFor('llm').find(
-		(item) => item.provider.id === providerId && item.id === modelId
-	);
-	const inputs = model?.metadata?.documentationStatus === 'verified' ? model.metadata.inputs : {};
-
+	const unread = tasks.flatMap((task) => task.runs ?? []).filter((run) => run.read === false).length;
 	useEffect(() => {
 		let mounted = true;
-		void Promise.all([window.tasks.list(), window.tasks.getRuntime()])
-			.then(([list, runtime]) => {
+		void window.tasks
+			.status()
+			.then((list) => {
 				if (!mounted) return;
 				setTasks(list);
-				const groups = taskModelGroups();
-				const group = groups.find((item) => item.provider.id === runtime?.providerId) ?? groups[0];
-				const model =
-					group?.models.find((item) => item.id === runtime?.modelId) ?? group?.models[0];
-				setProviderId(group?.provider.id ?? '');
-				setModelId(model?.id ?? '');
-				setModelOptions(runtime?.options ?? {});
 			})
 			.catch((err: unknown) => {
 				if (mounted) setError(err instanceof Error ? err.message : String(err));
@@ -131,40 +62,12 @@ const TasksPage: React.FC = () => {
 		};
 	}, []);
 
-	const handleChange = async (nextProviderId: string, nextModelId: string): Promise<void> => {
-		setProviderId(nextProviderId);
-		setModelId(nextModelId);
-		setModelOptions({});
-		setSaving(true);
-		setSaved(false);
-		setRuntimeError(null);
-		try {
-			await window.tasks.setRuntime(nextProviderId, nextModelId, {});
-			setSaved(true);
-		} catch (err) {
-			setRuntimeError(
-				err instanceof Error ? err.message : t('settings.cron.runtime.errors.saveFailed')
-			);
-		} finally {
-			setSaving(false);
-		}
-	};
-
-	const saveModelOptions = (next: Record<string, unknown>): void => {
-		setModelOptions(next);
-		void window.tasks.setRuntime(providerId, modelId, next);
-	};
-
-	const updateModelOption = (path: readonly string[], value: unknown): void => {
-		saveModelOptions(updateModelOptions(modelOptions, path, value));
-	};
-
 	const handleTaskEnabledChange = async (taskId: string, enabled: boolean): Promise<void> => {
 		setTogglingTaskId(taskId);
 		setError(null);
 		try {
-			const updatedTask = await window.tasks.setEnabled(taskId, enabled);
-			setTasks((current) => current.map((task) => (task.id === taskId ? updatedTask : task)));
+			await window.tasks.setEnabled(taskId, enabled);
+			setTasks(await window.tasks.status());
 		} catch (err) {
 			setError(err instanceof Error ? err.message : String(err));
 		} finally {
@@ -181,45 +84,18 @@ const TasksPage: React.FC = () => {
 
 			<SettingsPanel>
 				<ModelProviderConfiguration
-					configState={{
-						providers: modelGroups.map((group) => group.provider),
-						modelGroups,
-						providerId,
-						modelId,
-						loading,
-						loadingModels: false,
-						saving,
-						saved,
-						error: runtimeError,
-					}}
+					configState={taskModel.configState}
 					idPrefix="task-runtime"
 					triggerTitle={t('settings.modelServices.llmModel')}
 					description={t('settings.modelServices.modelDescription')}
 					showInlineError
-					showIcon
 					icon={BrainCircuit}
-					showFieldLabel={false}
-					grouped
 					showSelectedModel
 					buttonDropdown
-					showContentSeparator={false}
-					onChange={(nextProviderId, nextModelId) => void handleChange(nextProviderId, nextModelId)}
-				>
-					<ModelOptions
-						key={`${providerId}:${modelId}`}
-						inputs={inputs}
-						values={modelOptions}
-						inlineAdvanced
-						onChange={updateModelOption}
-					/>
-				</ModelProviderConfiguration>
+					onOpen={() => navigate('/settings/tasks/llm')}
+					onChange={(providerId, modelId) => void taskModel.handleChange(providerId, modelId)}
+				/>
 			</SettingsPanel>
-
-			<SettingsSection title={t('settings.overview.groups.mlModels')}>
-				<SettingsPanel>
-					<ProfileMediaModels profileId="tasks" />
-				</SettingsPanel>
-			</SettingsSection>
 
 			{error && (
 				<SettingsNotice variant="destructive" icon={AlertTriangle}>
@@ -233,19 +109,7 @@ const TasksPage: React.FC = () => {
 						title={t('settings.modelServices.tools')}
 						description={t('settings.modelServices.toolsDescription')}
 						media={<Wrench className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />}
-						className="grid-cols-[minmax(0,1fr)_auto]"
-						actionClassName="w-auto justify-end"
-						actions={<ChevronRight className="size-4 text-muted-foreground" />}
-					/>
-				</Link>
-				<Link to="/settings/tasks/permissions" className="block hover:bg-muted/40">
-					<SettingsRow
-						title={t('settings.tabs.permissions')}
-						description={t('settings.overview.descriptions.permissions')}
-						media={
-							<ShieldCheck className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
-						}
-						className="grid-cols-[minmax(0,1fr)_auto] border-b-0"
+						className="grid-cols-[minmax(0,1fr)_auto] after:hidden"
 						actionClassName="w-auto justify-end"
 						actions={<ChevronRight className="size-4 text-muted-foreground" />}
 					/>
@@ -258,9 +122,24 @@ const TasksPage: React.FC = () => {
 						title={t('settings.cron.history.pageTitle')}
 						description={t('settings.cron.history.pageDescription')}
 						media={<History className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />}
-						className="grid-cols-[minmax(0,1fr)_auto] border-b-0"
+						className="grid-cols-[minmax(0,1fr)_auto]"
 						actionClassName="w-auto justify-end"
 						actions={<ChevronRight className="size-4 text-muted-foreground" />}
+					/>
+				</Link>
+				<Link to="/settings/tasks/inbox" className="block hover:bg-muted/40">
+					<SettingsRow
+						title={t('settings.cron.inbox.pageTitle')}
+						description={t('settings.cron.inbox.pageDescription')}
+						media={<Inbox className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />}
+						className="grid-cols-[minmax(0,1fr)_auto] after:hidden"
+						actionClassName="w-auto justify-end"
+						actions={
+							<>
+								{unread > 0 && <Badge>{t('settings.cron.inbox.unreadCount', { count: unread })}</Badge>}
+								<ChevronRight className="size-4 text-muted-foreground" />
+							</>
+						}
 					/>
 				</Link>
 			</SettingsPanel>
@@ -268,6 +147,12 @@ const TasksPage: React.FC = () => {
 			<SettingsSection
 				title={t('settings.cron.schedulesTitle')}
 				description={t('settings.cron.schedulesDescription')}
+				action={
+					<Button variant="outline" size="sm" onClick={() => navigate('/settings/tasks/new')}>
+						<Plus className="size-3" />
+						{t('settings.cron.form.newTitle')}
+					</Button>
+				}
 			>
 				<SettingsPanel>
 					{loading ? (
@@ -310,7 +195,23 @@ const TasksPage: React.FC = () => {
 											{task.name}
 										</ItemTitle>
 										<div className="ml-auto flex shrink-0 items-center gap-3">
-											<span className="max-w-[45%] truncate text-right text-[11px] text-muted-foreground sm:max-w-none">
+											{task.disarmed ? (
+												<Badge variant="destructive">{t('settings.cron.ceilings.disarmedBadge')}</Badge>
+											) : (
+												task.lastRun?.error && (
+													<Badge variant="destructive">{t('settings.cron.status.failed')}</Badge>
+												)
+											)}
+											{task.held && (
+												<Badge variant="outline">
+													{t(
+														task.held === 'month'
+															? 'settings.cron.ceilings.heldMonthBadge'
+															: 'settings.cron.ceilings.heldUnknownBadge'
+													)}
+												</Badge>
+											)}
+											<span className="max-w-[45%] truncate text-right text-xs text-muted-foreground sm:max-w-none">
 												{describeSchedule(task.cronExpression, t)}
 											</span>
 											<div
@@ -328,9 +229,22 @@ const TasksPage: React.FC = () => {
 											</div>
 										</div>
 									</div>
-									<p className="line-clamp-2 max-w-full text-[11px] leading-4 text-muted-foreground">
-										{task.description ?? task.prompt}
+									<p className="line-clamp-2 max-w-full text-xs leading-4 text-muted-foreground">
+										{task.description || task.prompt}
 									</p>
+									{(task.toolsAllow ?? []).length === 0 && (
+										<p className="flex items-center gap-1 text-xs leading-4 text-muted-foreground">
+											<AlertTriangle className="size-3 shrink-0" aria-hidden="true" />
+											{t('settings.cron.noTools')}
+										</p>
+									)}
+									{(task.spend.tokens > 0 || task.spend.unknownCalls > 0) && (
+										<p className="text-xs leading-4 text-muted-foreground">
+											{t('settings.cron.spend.thisMonth', {
+												spend: describeSpend(task.spend, t, i18n.language),
+											})}
+										</p>
+									)}
 								</ItemContent>
 							</Item>
 						))

@@ -19,6 +19,7 @@ export interface AuthState {
 	user?: AuthUser;
 	email?: string;
 	persistence: 'encrypted' | 'memory';
+	host?: string;
 }
 
 export interface AuthCredentials {
@@ -30,15 +31,17 @@ export interface SignUpInput extends AuthCredentials {
 	displayName?: string;
 }
 
-export interface AccountProfile {
-	firstName: string;
-	lastName: string;
+export interface AccountUsage {
+	monthlyTokens: number;
+	used: number;
+	remaining: number;
+	periodStart: string;
+	periodEnd: string;
+	byKind: { llm: number; tts: number; stt: number; image: number };
 }
 
 export interface AuthApi {
 	getState: () => Promise<AuthState>;
-	getProfile: () => Promise<AccountProfile>;
-	updateProfile: (profile: AccountProfile) => Promise<AccountProfile>;
 	signIn: (credentials: AuthCredentials) => Promise<AuthState>;
 	signInWithGoogle: () => Promise<void>;
 	signUp: (input: SignUpInput) => Promise<AuthState>;
@@ -46,5 +49,6 @@ export interface AuthApi {
 	requestPasswordReset: (email: string) => Promise<void>;
 	updatePassword: (password: string) => Promise<AuthState>;
 	signOut: () => Promise<AuthState>;
+	usage: () => Promise<AccountUsage | null>;
 	onStateChanged: (callback: (state: AuthState) => void) => () => void;
 }

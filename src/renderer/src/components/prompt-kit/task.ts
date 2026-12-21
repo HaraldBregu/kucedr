@@ -1,10 +1,10 @@
 export const TASK_TOOL_LABELS: Record<string, { readonly running: string; readonly done: string }> =
 	{
-		create_task: { running: 'Scheduling task', done: 'Task scheduled' },
-		update_task: { running: 'Updating task', done: 'Task updated' },
-		delete_task: { running: 'Deleting task', done: 'Task deleted' },
-		list_tasks: { running: 'Loading tasks', done: 'Tasks loaded' },
-		run_task_now: { running: 'Running task', done: 'Task started' },
+		'task:create': { running: 'Scheduling task', done: 'Task scheduled' },
+		'task:update': { running: 'Updating task', done: 'Task updated' },
+		'task:delete': { running: 'Deleting task', done: 'Task deleted' },
+		'task:list': { running: 'Loading tasks', done: 'Tasks loaded' },
+		'task:run': { running: 'Running task', done: 'Task started' },
 		create_schedule: { running: 'Scheduling task', done: 'Task scheduled' },
 		update_schedule: { running: 'Updating task', done: 'Task updated' },
 		delete_schedule: { running: 'Deleting task', done: 'Task deleted' },

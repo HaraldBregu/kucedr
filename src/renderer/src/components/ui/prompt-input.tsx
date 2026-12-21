@@ -2,18 +2,15 @@
 
 import { Textarea } from '@/components/ui/textarea';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './tooltip';
-import { BarWaveAnimation } from './bar-wave-animation';
 import { TypingLoader } from './loader';
-import type { PersonaState } from '@/components/persona';
-import { VoiceAgentVisual } from '@/components/voice-agent-visual';
-import { useApp } from '@/contexts';
 import { PromptInputControls } from './controls';
 import { PromptInputField } from './composer-field';
 import { cn } from '@/lib/utils';
-import { Check, Mic, MicOff, X } from 'lucide-react';
+import { Check, LoaderCircle, Mic, MicOff, X } from 'lucide-react';
 import { resize } from 'motion';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import React, { createContext, useContext, useLayoutEffect, useRef, useState } from 'react';
+import { BarWaveAnimation } from './bar-wave-animation';
 
 type PromptInputContextType = {
 	isLoading: boolean;
@@ -27,6 +24,7 @@ type PromptInputContextType = {
 	isExpanded: boolean;
 	adaptiveLayout: boolean;
 	triggerFileUpload: () => void;
+	filesAccept?: string;
 };
 
 const PromptInputContext = createContext<PromptInputContextType>({
@@ -67,6 +65,8 @@ export type PromptInputProps = {
 	actions?: React.ReactNode;
 	trailingAction?: React.ReactNode;
 	footerContent?: React.ReactNode;
+	belowContent?: React.ReactNode;
+	singleLine?: boolean;
 	detachedControls?: boolean;
 	disabled?: boolean;
 	textareaRef?: React.RefObject<HTMLTextAreaElement | null>;
@@ -76,7 +76,6 @@ export type PromptInputProps = {
 	voiceMediaStream?: MediaStream | null;
 	voiceAnalyser?: AnalyserNode | null;
 	voiceStatus?: string;
-	voicePersonaState?: PersonaState;
 	voiceWaveformActive?: boolean;
 	onVoiceEnd?: () => void;
 	onVoiceCancel?: () => void;
@@ -135,35 +134,6 @@ function usePromptInputExpansion({
 	return isExpanded;
 }
 
-function PromptInputVoiceWaveform({
-	muted,
-	mediaStream,
-	analyser,
-	active,
-}: {
-	muted: boolean;
-	mediaStream?: MediaStream | null;
-	analyser?: AnalyserNode | null;
-	active?: boolean;
-}) {
-	return (
-		<div
-			className={cn(
-				'min-w-0 overflow-hidden rounded-full bg-muted/70 shadow-inner',
-				muted && 'bg-muted/50'
-			)}
-			aria-hidden="true"
-		>
-			<BarWaveAnimation
-				active={active ?? !muted}
-				height={28}
-				mediaStream={mediaStream}
-				analyser={analyser}
-			/>
-		</div>
-	);
-}
-
 function formatVoiceDuration(elapsedMs: number) {
 	const totalSeconds = Math.max(0, Math.floor(elapsedMs / 1000));
 	const minutes = Math.floor(totalSeconds / 60);
@@ -204,6 +174,7 @@ function PromptInputVoicePanel({
 	const transition = usePromptInputTransition();
 	const [localMuted, setLocalMuted] = useState(false);
 	const isDictation = mode === 'dictation';
+	const recording = waveformActive ?? Boolean(mediaStream || analyser);
 	const isMuted = !isDictation && (muted ?? localMuted);
 
 	const handleButtonClick = (event: React.MouseEvent<HTMLButtonElement>, action?: () => void) => {
@@ -232,14 +203,15 @@ function PromptInputVoicePanel({
 					</div>
 				</PromptInputContext.Provider>
 			) : null}
-			{isDictation ? (
-				<div
-					className="flex size-8 shrink-0 items-center justify-center rounded-full bg-destructive/10 text-destructive"
-					aria-hidden="true"
-				>
-					<span className="block size-2.5 rounded-full bg-current" />
+			{isDictation && (
+				<div className="flex size-5 shrink-0 items-center justify-center" aria-hidden="true">
+					{recording ? (
+						<span className="size-2 rounded-full bg-destructive ring-4 ring-destructive/10" />
+					) : (
+						<LoaderCircle className="size-4 text-muted-foreground motion-safe:animate-spin" />
+					)}
 				</div>
-			) : null}
+			)}
 			<div className="flex min-w-0 flex-1 items-center gap-2">
 				{status ? (
 					<span
@@ -247,21 +219,19 @@ function PromptInputVoicePanel({
 						aria-live="polite"
 						className={cn(
 							'truncate text-xs font-medium text-muted-foreground',
-							isDictation ? 'w-20 shrink-0' : 'min-w-0 flex-1'
+							isDictation && 'text-foreground',
+							isDictation && recording ? 'min-w-0' : 'min-w-0 flex-1'
 						)}
 					>
 						{status}
 					</span>
 				) : null}
-				{isDictation ? (
-					<div className="min-w-20 flex-1">
-						<PromptInputVoiceWaveform
-							muted={isMuted}
-							mediaStream={mediaStream}
-							analyser={analyser}
-							active={waveformActive}
-						/>
-					</div>
+				{isDictation && recording ? (
+					<BarWaveAnimation
+						className="min-w-0 flex-1 basis-12 text-foreground/85 [mask-image:linear-gradient(to_right,transparent,black_12%)]"
+						mediaStream={mediaStream}
+						analyser={analyser}
+					/>
 				) : null}
 				{elapsedMs !== undefined ? (
 					<span className="w-10 shrink-0 text-right font-mono text-xs tabular-nums text-muted-foreground">
@@ -351,6 +321,8 @@ function PromptInput({
 	actions,
 	trailingAction,
 	footerContent,
+	belowContent,
+	singleLine = false,
 	detachedControls = false,
 	disabled = false,
 	textareaRef: externalTextareaRef,
@@ -360,7 +332,6 @@ function PromptInput({
 	voiceMediaStream,
 	voiceAnalyser,
 	voiceStatus,
-	voicePersonaState,
 	voiceWaveformActive,
 	onVoiceEnd,
 	onVoiceCancel,
@@ -371,7 +342,6 @@ function PromptInput({
 	onClick,
 	...props
 }: PromptInputProps) {
-	const { voiceAgentAppearance } = useApp();
 	const [internalValue, setInternalValue] = useState(value || '');
 	const internalTextareaRef = useRef<HTMLTextAreaElement>(null);
 	const fileInputRef = useRef<HTMLInputElement>(null);
@@ -429,6 +399,7 @@ function PromptInput({
 					isExpanded: isPromptExpanded,
 					adaptiveLayout: hasAdaptiveLayout,
 					triggerFileUpload,
+					filesAccept,
 				}}
 			>
 				{hasAdaptiveLayout ? (
@@ -439,7 +410,7 @@ function PromptInput({
 								height:
 									detached || transition.duration === 0 || contentHeight === undefined
 										? 'auto'
-										: contentHeight + 2,
+										: contentHeight,
 								borderRadius: detached ? 24 : isConversationMode || !isPromptExpanded ? 28 : 12,
 							}}
 							transition={transition}
@@ -447,8 +418,8 @@ function PromptInput({
 							data-expanded={isPromptExpanded}
 							data-voice-mode={voiceMode ?? undefined}
 							className={cn(
-								'relative cursor-text border border-border/60 bg-card text-foreground shadow-sm shadow-foreground/5 focus-within:ring-1 focus-within:ring-ring/25',
-								detached && 'border-transparent bg-transparent shadow-none focus-within:ring-0',
+								'relative cursor-text bg-card text-foreground shadow-sm shadow-foreground/5 focus-within:ring-1 focus-within:ring-ring/25',
+								detached && 'bg-transparent shadow-none focus-within:ring-0',
 								detached
 									? 'rounded-[24px]'
 									: isConversationMode
@@ -500,25 +471,14 @@ function PromptInput({
 											>
 												<X className="size-4" strokeWidth={2.4} />
 											</button>
-											<VoiceAgentVisual
-												appearance={voiceAgentAppearance}
-												state={voicePersonaState ?? 'idle'}
-												level={
-													voicePersonaState === 'speaking'
-														? 0.72
-														: voicePersonaState === 'listening'
-															? 0.28
-															: 0.16
-												}
-												size={176}
-											/>
 										</motion.div>
 									) : (
 										<>
 											{detached ? (
 												<PromptInputField
 													header={header}
-													className={cn('min-h-[98px]', inputClassName)}
+													className={cn(!singleLine && 'min-h-[98px]', inputClassName)}
+													singleLine={singleLine}
 													controls={
 														<PromptInputControls
 														leadingAction={isDictationMode ? undefined : leadingAction}
@@ -539,7 +499,6 @@ function PromptInput({
 																/>
 															) : trailingAction
 														}
-														isLoading={isDictationMode ? false : isLoading}
 														fillActions={isDictationMode}
 													/>
 											}
@@ -637,12 +596,13 @@ function PromptInput({
 								</div>
 							</div>
 						</motion.div>
+						{belowContent}
 					</div>
 				) : (
 					<div
 						onClick={handleClick}
 						className={cn(
-							'border-input bg-background cursor-text rounded-2xl border px-3 py-1.5 shadow-xs',
+							'bg-background cursor-text rounded-2xl px-3 py-1.5 shadow-xs',
 							disabled && 'cursor-not-allowed opacity-60',
 							className
 						)}

@@ -7,6 +7,7 @@ export interface ContextValue {
 	dispatch: Dispatch<PageAction>;
 	isMobile: boolean;
 	sidebarWidth: number;
+	minSidebarWidth: number;
 	setSidebarWidth: (width: number) => void;
 	toggleSidebar: () => void;
 }

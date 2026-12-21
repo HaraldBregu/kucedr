@@ -13,15 +13,21 @@ interface GroupProps {
 	readonly titleKey?: string;
 	readonly activePath: string;
 	readonly className?: string;
+	readonly hideIcons?: boolean;
 }
 
-export function Group({ items, titleKey, activePath, className }: GroupProps): React.JSX.Element {
+export function Group({
+	items,
+	titleKey,
+	activePath,
+	className,
+}: GroupProps): React.JSX.Element {
 	const { t } = useTranslation();
 
 	return (
 		<section data-slot="split-pane-group" className={cn('px-2 py-1', className)}>
 			{titleKey && (
-				<h2 className="flex h-7 items-center px-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-sidebar-foreground/70">
+				<h2 className="flex h-7 items-center px-2.5 text-xs font-light text-sidebar-foreground/70">
 					{t(titleKey)}
 				</h2>
 			)}
@@ -32,7 +38,7 @@ export function Group({ items, titleKey, activePath, className }: GroupProps): R
 					if (item.comingSoon) {
 						return (
 							<SidebarMenuItem key={item.path}>
-								<button type="button" disabled className={cn(SPLIT_ITEM_CLASS, 'w-full opacity-50')}>
+								<button type="button" disabled className={cn(SPLIT_ITEM_CLASS, 'h-7 w-full opacity-50')}>
 									<Icon className="size-4 shrink-0" strokeWidth={1.8} />
 									<span>{t(item.sidebarLabelKey ?? item.labelKey)}</span>
 									<Badge variant="outline" className="ml-auto">{t('appLayout.comingSoon', 'Soon')}</Badge>
@@ -50,14 +56,11 @@ export function Group({ items, titleKey, activePath, className }: GroupProps): R
 								aria-current={isActive ? 'page' : undefined}
 								className={cn(
 									SPLIT_ITEM_CLASS,
-									isActive && SPLIT_ITEM_ACTIVE_CLASS,
-									!isActive && 'group'
+									'h-7',
+									isActive ? SPLIT_ITEM_ACTIVE_CLASS : 'text-muted-foreground'
 								)}
 							>
-								<Icon
-									className="size-4 shrink-0 transition-transform duration-300 ease-in-out group-hover:delay-75 group-hover:scale-110 motion-reduce:transition-none"
-									strokeWidth={1.8}
-								/>
+								<Icon className="size-4 shrink-0" strokeWidth={1.8} />
 								<span>{t(item.sidebarLabelKey ?? item.labelKey)}</span>
 								{item.badge && (
 									<Badge variant="outline" className="ml-auto">

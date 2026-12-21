@@ -7,6 +7,7 @@ import VoicePage from '../../../src/renderer/src/pages/settings/pages/voice/Page
 import ToolsPage from '../../../src/renderer/src/pages/settings/pages/assistant/tools/Page';
 import McpToolsPage from '../../../src/renderer/src/pages/settings/pages/assistant/mcptools/Page';
 import TasksPage from '../../../src/renderer/src/pages/settings/pages/tasks/Page';
+import TaskLlmPage from '../../../src/renderer/src/pages/settings/pages/tasks/llm/Page';
 
 const mockProviders = [
 	{ id: 'openai', name: 'OpenAI', baseUrl: 'https://openai.example' },
@@ -113,6 +114,8 @@ jest.mock('react-i18next', () => {
 		'settings.modelServices.toolModels': 'Tool models',
 		'settings.modelServices.subtitle': 'Configure model assignments',
 		'settings.modelServices.imageAssistantName': 'Text to image',
+		'settings.modelServices.mediaToolName': 'Create media',
+		'settings.modelServices.mediaToolDescription': 'Images, videos, music and sound effects generated from prompts.',
 		'settings.modelServices.voiceName': 'Speech synthesis',
 		'settings.modelServices.voiceDescription': 'Realtime conversations and spoken output',
 		'settings.tabs.voice': 'Voice',
@@ -127,8 +130,6 @@ jest.mock('react-i18next', () => {
 		'settings.modelServices.agentTools.permissions.deny': 'Deny',
 		'settings.modelServices.agentTools.discovery.name': 'Discover tools',
 		'settings.modelServices.agentTools.discovery.description': 'Find and load tools when needed.',
-		'settings.modelServices.agentTools.groups.core': 'Core',
-		'settings.modelServices.agentTools.groups.system': 'System',
 		'settings.modelServices.agentTools.discovery.required': 'Required',
 		'settings.modelServices.imageModelDescription': 'Image defaults',
 		'settings.modelServices.musicModelDescription': 'Audio defaults',
@@ -216,6 +217,10 @@ beforeEach(() => {
 			setModelId: jest.fn().mockResolvedValue(true),
 			getModelOptions: jest.fn().mockResolvedValue({}),
 			setModelOptions: jest.fn().mockResolvedValue({}),
+			getModelScope: jest.fn().mockResolvedValue({ overridden: false }),
+			clearModel: jest.fn().mockResolvedValue(undefined),
+			getRunBudget: jest.fn().mockResolvedValue({}),
+			setRunBudget: jest.fn().mockImplementation(async (value) => value),
 			getCompactModel: jest.fn().mockResolvedValue({ providerId: '', modelId: '', options: {} }),
 			setCompactModel: jest.fn().mockResolvedValue({ providerId: '', modelId: '', options: {} }),
 			getToolModel: jest.fn().mockImplementation(async (kind) => toolModels[kind]),
@@ -258,7 +263,9 @@ beforeEach(() => {
 		value: {
 			list: jest
 				.fn()
-				.mockResolvedValue([{ id: 'custom', name: 'Ollama', baseUrl: 'http://localhost:11434' }]),
+				.mockResolvedValue([
+					{ id: 'custom', name: 'Custom model provider', baseUrl: 'https://models.example/v1' },
+				]),
 			listCustomModels: jest.fn().mockResolvedValue(['gemma3:4b', 'llama3.2:1b']),
 		},
 	});
@@ -294,19 +301,23 @@ beforeEach(() => {
 		configurable: true,
 		value: {
 			getSettings: jest.fn().mockResolvedValue({
-				engineId: 'brave',
+				engineId: 'brave/brave',
 				configured: { brave: true, tavily: false },
 			}),
-			selectEngine: jest.fn().mockImplementation(async (engineId: string) => ({
-				engineId,
-				configured: { brave: true, tavily: false },
-			})),
+		},
+	});
+	Object.defineProperty(window, 'services', {
+		configurable: true,
+		value: {
+			list: jest.fn().mockResolvedValue([
+				{ id: 'brave', name: 'Brave', type: 'SEARCH_ENGINE', provider: { id: 'brave', name: 'Brave' } },
+			]),
 		},
 	});
 	Object.defineProperty(window, 'tasks', {
 		configurable: true,
 		value: {
-			list: jest.fn().mockResolvedValue([]),
+			status: jest.fn().mockResolvedValue([]),
 			getRuntime: jest.fn().mockResolvedValue({ providerId: 'openai', modelId: 'gpt' }),
 			setRuntime: jest.fn().mockResolvedValue({ providerId: 'openai', modelId: 'gpt' }),
 			setEnabled: jest.fn(),
@@ -351,21 +362,9 @@ it('keeps chat, speech, and transcription configuration on the Chat page and lin
 	);
 	expect(model).toBeDefined();
 	if (!model) return;
-	expect(
-		screen
-			.getAllByRole('button', { name: /Speech/ })
-			.some((element) => element.getAttribute('data-slot') === 'collapsible-trigger')
-	).toBe(true);
-	expect(
-		screen
-			.getAllByRole('button', { name: /Transcription/ })
-			.some((element) => element.getAttribute('data-slot') === 'collapsible-trigger')
-	).toBe(true);
-	expect(
-		screen
-			.queryAllByRole('button', { name: /Voice/ })
-			.some((element) => element.getAttribute('data-slot') === 'collapsible-trigger')
-	).toBe(false);
+	expect(screen.getByRole('link', { name: /^Speech synthesis/ })).toBeInTheDocument();
+	expect(screen.getByText('Transcription')).toBeInTheDocument();
+	expect(document.querySelector('[data-slot="collapsible-trigger"]')).not.toBeInTheDocument();
 	expect(document.querySelector('.lucide-music-2')).toBeInTheDocument();
 	expect(document.querySelector('.lucide-image')).toBeInTheDocument();
 	expect(document.querySelector('.lucide-video')).toBeInTheDocument();
@@ -380,7 +379,6 @@ it('keeps chat, speech, and transcription configuration on the Chat page and lin
 });
 
 it('keeps media permissions and search configuration on Tools without model selection', async () => {
-	const user = userEvent.setup();
 	render(
 		<MemoryRouter>
 			<ToolsPage />
@@ -390,28 +388,19 @@ it('keeps media permissions and search configuration on Tools without model sele
 		screen.queryByRole('textbox', { name: 'settings.modelServices.agentTools.searchPlaceholder' })
 	).not.toBeInTheDocument();
 
-	for (const name of ['Text to image', 'Text to audio', 'Text to video']) {
+	for (const name of ['Text to image', 'Text to audio', 'Text to video'])
 		expect(screen.queryByRole('combobox', { name })).not.toBeInTheDocument();
-		const permission = await screen.findByRole('button', { name: `${name}: Always Allow` });
-		await waitFor(() => expect(permission).toBeEnabled());
-	}
-	for (const selector of ['.lucide-image', '.lucide-music-2', '.lucide-video']) {
-		expect(document.querySelector(selector)).toHaveClass('size-5', 'text-muted-foreground');
-	}
+	const permission = await screen.findByRole('button', { name: 'Create media: Always Allow' });
+	await waitFor(() => expect(permission).toBeEnabled());
+	expect(document.querySelector('.lucide-image')).toHaveClass('size-5', 'text-muted-foreground');
 	expect(
 		screen.queryByRole('link', { name: /settings\.permissions\.toolsTitle/ })
 	).not.toBeInTheDocument();
 	expect(window.agent.getToolModel).not.toHaveBeenCalled();
 	expect(window.mcp.registry).not.toHaveBeenCalled();
 
-	const searchTrigger = (await screen.findAllByRole('button', { name: /Search web/ })).find(
-		(entry) => entry.getAttribute('data-slot') === 'collapsible-trigger'
-	);
-	expect(searchTrigger).toBeDefined();
-	if (!searchTrigger) return;
-	await user.click(searchTrigger);
-	const search = await screen.findByRole('combobox', { name: 'Search web' });
-	expect(search).toHaveTextContent('Brave');
+	expect(await screen.findByText('Search web')).toBeInTheDocument();
+	expect(screen.queryByRole('combobox', { name: 'Search web' })).not.toBeInTheDocument();
 	expect(screen.queryByText('Text to speech')).not.toBeInTheDocument();
 	expect(screen.queryByText('Speech to text')).not.toBeInTheDocument();
 });
@@ -438,21 +427,17 @@ it('lists every built-in agent tool on the Tools page', async () => {
 	);
 
 	for (const tool of [
-		'List remote agents',
 		'Read file',
-		'Screen recorder',
-		'Query knowledge',
-		'Get health',
-		'Update health',
-		'Run task now',
-		'Load skill',
-		'Get goal',
+		'Application',
+		'Knowledge',
+		'Task',
+		'Skill',
 		'Request user input',
-		'Complete bootstrap',
+		'Profile',
 	]) {
 		expect(await screen.findByText(tool)).toBeInTheDocument();
 	}
-	expect(screen.getByText('Text to image')).toBeInTheDocument();
+	expect(screen.getByText('Create media')).toBeInTheDocument();
 
 	expect(document.querySelectorAll('code')).toHaveLength(0);
 	for (const removed of [
@@ -471,39 +456,17 @@ it('lists every built-in agent tool on the Tools page', async () => {
 		screen.queryByRole('button', { name: /Request user input: (Always Allow|Ask|Deny)/ })
 	).not.toBeInTheDocument();
 	expect(
-		screen.queryByRole('button', { name: /Complete bootstrap: (Always Allow|Ask|Deny)/ })
+		screen.queryByRole('button', { name: /Profile: (Always Allow|Ask|Deny)/ })
 	).not.toBeInTheDocument();
-	expect(screen.getByText('Core')).toBeInTheDocument();
-	expect(screen.queryByText('Files')).not.toBeInTheDocument();
-	expect(screen.queryByText('Commands')).not.toBeInTheDocument();
-	expect(screen.getByText('System').compareDocumentPosition(screen.getByText('Core'))).toBe(
+	expect(document.querySelectorAll('h2, h3')).toHaveLength(0);
+	expect(screen.getByText('Read file').compareDocumentPosition(screen.getByText('Subagent'))).toBe(
 		Node.DOCUMENT_POSITION_FOLLOWING
 	);
-	expect(
-		screen.getByText('Read file').compareDocumentPosition(screen.getByText('List remote agents'))
-	).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-});
-
-it('limits Health tools to file and command capabilities', async () => {
-	render(
-		<MemoryRouter>
-			<ToolsPage profile="health" />
-		</MemoryRouter>
-	);
-
-	expect(await screen.findByText('Read file')).toBeInTheDocument();
-	expect(screen.getByText('Execute command')).toBeInTheDocument();
-	expect(screen.queryByText('Search web')).not.toBeInTheDocument();
-	expect(screen.queryByText('Query knowledge')).not.toBeInTheDocument();
-	expect(screen.queryByText('Text to image')).not.toBeInTheDocument();
-	expect(window.mcp.registry).not.toHaveBeenCalled();
 });
 
 it.each([
 	['voice', false, true],
 	['tasks', false, false],
-	['health', false, false],
-	['channels', false, false],
 ] as const)(
 	'applies system tool eligibility to the %s tools page',
 	async (profile, showsAsk, showsBootstrap) => {
@@ -515,7 +478,7 @@ it.each([
 
 		expect(await screen.findByText('Read file')).toBeInTheDocument();
 		expect(screen.queryByText('Request user input') !== null).toBe(showsAsk);
-		expect(screen.queryByText('Complete bootstrap') !== null).toBe(showsBootstrap);
+		expect(screen.queryByText('Profile') !== null).toBe(showsBootstrap);
 	}
 );
 
@@ -549,12 +512,6 @@ it('shows only runtime-supported realtime models and saves model and voice toget
 		screen.getByRole('link', { name: /settings\.modelServices\.voiceHistoryTitle/ })
 	).toHaveAttribute('href', '/settings/voice/history');
 
-	const trigger = (await screen.findAllByRole('button', { name: /Voice/ })).find(
-		(element) => element.getAttribute('data-slot') === 'collapsible-trigger'
-	);
-	expect(trigger).toBeDefined();
-	if (!trigger) return;
-	await user.click(trigger);
 	const selector = (await screen.findAllByRole('button', { name: 'Voice' })).find(
 		(element) => element.getAttribute('aria-haspopup') === 'dialog'
 	);
@@ -562,6 +519,7 @@ it('shows only runtime-supported realtime models and saves model and voice toget
 	if (!selector) return;
 	await user.click(selector);
 	expect(screen.queryByRole('menuitemradio', { name: /Custom Realtime/ })).not.toBeInTheDocument();
+	await user.click(screen.getByRole('button', { name: 'xAI' }));
 	await user.click(await screen.findByRole('menuitemradio', { name: /Grok Voice/ }));
 
 	await waitFor(() => {
@@ -586,7 +544,9 @@ it('leaves Voice unselected when catalog defaults are disabled', async () => {
 	const trigger = await screen.findByRole('button', { name: /Voice/ });
 	expect(trigger).toHaveTextContent('Select model');
 	await user.click(trigger);
-	const selector = await screen.findByRole('combobox', { name: 'Voice' });
+	const selector = (await screen.findAllByRole('button', { name: 'Voice' })).find(
+		(element) => element.getAttribute('aria-haspopup') === 'dialog'
+	)!;
 	expect(selector).not.toHaveTextContent('GPT Realtime');
 	expect(realtimeSetSetup).not.toHaveBeenCalled();
 });
@@ -604,9 +564,15 @@ it('uses the Agent model picker UI and task switches', async () => {
 		sessionIds: [],
 		createdAt: '2026-09-10T00:00:00.000Z',
 		updatedAt: '2026-09-10T00:00:00.000Z',
+		running: false,
+		disarmed: false,
+		spend: { month: '2026-09', tokens: 0, costMicros: 0, unknownCalls: 0 },
 	};
-	(window.tasks.list as jest.Mock).mockResolvedValue([task]);
-	(window.tasks.setEnabled as jest.Mock).mockResolvedValueOnce({ ...task, enabled: false });
+	(window.tasks.status as jest.Mock).mockResolvedValue([task]);
+	(window.tasks.setEnabled as jest.Mock).mockImplementationOnce(async () => {
+		(window.tasks.status as jest.Mock).mockResolvedValue([{ ...task, enabled: false }]);
+		return { ...task, enabled: false };
+	});
 
 	render(
 		<MemoryRouter initialEntries={['/settings/tasks']}>
@@ -616,18 +582,10 @@ it('uses the Agent model picker UI and task switches', async () => {
 			</Routes>
 		</MemoryRouter>
 	);
-	const modelTrigger = (await screen.findAllByRole('button', { name: /LLM Model/ })).find(
-		(element) => element.getAttribute('data-slot') === 'collapsible-trigger'
-	);
-	expect(modelTrigger).toBeDefined();
-	if (!modelTrigger) return;
-	expect(modelTrigger).toHaveTextContent('Choose provider and model');
-	expect(
-		modelTrigger.parentElement?.querySelector('button[aria-haspopup="dialog"]')
-	).toBeInTheDocument();
-	await user.click(modelTrigger);
-	expect(await screen.findByRole('combobox', { name: 'Reasoning' })).toBeInTheDocument();
-	expect(screen.getByText('Task description')).toBeInTheDocument();
+	const modelRow = await screen.findByRole('link', { name: /LLM Model/ });
+	expect(modelRow).toHaveTextContent('Choose provider and model');
+	expect(modelRow.querySelector('button[aria-haspopup="dialog"]')).toBeInTheDocument();
+	expect(await screen.findByText('Task description')).toBeInTheDocument();
 	expect(screen.getByText('Every 12 minutes')).toBeInTheDocument();
 	const taskSwitch = await screen.findByRole('switch', { name: 'Disable Demo task' });
 	const taskItem = screen.getByRole('button', { name: 'Demo task' });
@@ -647,6 +605,15 @@ it('uses the Agent model picker UI and task switches', async () => {
 	expect(await screen.findByText('Task detail')).toBeInTheDocument();
 });
 
+it('shows the task model options on their own page', async () => {
+	render(
+		<MemoryRouter>
+			<TaskLlmPage />
+		</MemoryRouter>
+	);
+	expect(await screen.findByRole('combobox', { name: 'Reasoning' })).toBeInTheDocument();
+});
+
 it('announces a Voice setup save error', async () => {
 	const user = userEvent.setup();
 	realtimeSetSetup.mockRejectedValueOnce(new Error('Realtime setup could not be saved.'));
@@ -656,18 +623,13 @@ it('announces a Voice setup save error', async () => {
 		</MemoryRouter>
 	);
 
-	const trigger = (await screen.findAllByRole('button', { name: /Voice/ })).find(
-		(element) => element.getAttribute('data-slot') === 'collapsible-trigger'
-	);
-	expect(trigger).toBeDefined();
-	if (!trigger) return;
-	await user.click(trigger);
 	const selector = (await screen.findAllByRole('button', { name: 'Voice' })).find(
 		(element) => element.getAttribute('aria-haspopup') === 'dialog'
 	);
 	expect(selector).toBeDefined();
 	if (!selector) return;
 	await user.click(selector);
+	await user.click(screen.getByRole('button', { name: 'xAI' }));
 	await user.click(await screen.findByRole('menuitemradio', { name: /Grok Voice/ }));
 
 	expect(await screen.findByRole('alert')).toHaveTextContent('Realtime setup could not be saved.');

@@ -8,11 +8,12 @@ import type {
 	DataPurgePreview,
 	DataPurgeResult,
 	DataScope,
+	StorageUsage,
 } from '../../shared/data_types';
 import type { Config } from '../agent/types';
 import { memoryPath } from '../memory/path';
 import { MEMORY_FILE } from '../memory/path';
-import { sessionPath, sessionsRoot } from '../agent/session';
+import { sessionPath } from '../agent/session';
 import { purgeRagManifest } from '../agent/knowledge/rag';
 import { getRagConfiguration } from '../agent/knowledge/rag/rag_store';
 import { ragVectorStore } from '../agent/knowledge/rag/vector';
@@ -20,11 +21,14 @@ import { DataArchive } from './data_archive';
 import { purgeRemoteRagNamespaces } from './data_purge_remote';
 import { isLocalRagDatabase } from '../../shared/rag_database';
 import { ragJob } from '../agent/knowledge/rag/job';
+import { userDataLocation } from '../shared/user_data_location';
+import { readStorageUsage } from './storage_usage';
+import { settingsLocation } from '../shared/settings_location';
 
 interface AgentDataPort {
 	memory?: Pick<MemoryService, 'clear'>;
 	config: Config;
-	listSessions(): AgentSessionSummary[];
+	listSessions(category: 'all'): AgentSessionSummary[];
 	deleteSession(sessionId: string): Promise<void>;
 }
 
@@ -38,9 +42,13 @@ export class DataController {
 
 	constructor(private readonly agent: AgentDataPort) {}
 
+	getStorageUsage(): Promise<StorageUsage> {
+		return readStorageUsage(userDataLocation());
+	}
+
 	listScopes(): DataScope[] {
 		const scopes: DataScope[] = [{ kind: 'memory' }];
-		const sessionIds = this.agent.listSessions().map((session) => session.id);
+		const sessionIds = this.agent.listSessions('all').map((session) => session.id);
 		if (sessionIds.length > 0) scopes.push({ kind: 'sessions', sessionIds });
 		const rag = getRagConfiguration();
 		const store = ragVectorStore();
@@ -88,6 +96,53 @@ export class DataController {
 			scope,
 			files: archive.files(),
 		};
+		const content =
+			scope.kind === 'memory'
+				? Buffer.from(document.files[0]?.data ?? '', 'base64')
+				: `${JSON.stringify(document, null, 2)}\n`;
+		const temporaryFile = `${filePath}.${randomUUID()}.tmp`;
+		await fs.mkdir(path.dirname(filePath), { recursive: true });
+		try {
+			await fs.writeFile(temporaryFile, content, 'utf8');
+			await fs.rename(temporaryFile, filePath);
+		} finally {
+			await fs.rm(temporaryFile, { force: true });
+		}
+		return { scope, filePath, files: archive.files().length, bytes: archive.bytes() };
+	}
+
+	async exportAll(filePath: string): Promise<DataExportResult> {
+		const archive = new DataArchive();
+		await archive.addFile(memoryPath(this.agent.config.workspace), path.join('memory', MEMORY_FILE));
+		for (const session of this.agent.listSessions('all')) {
+			await archive.addTree(
+				sessionPath(this.agent.config.workspace.sessions, session.id),
+				path.join('sessions', session.id)
+			);
+		}
+		const rag = getRagConfiguration();
+		const store = ragVectorStore();
+		try {
+			const publication = store.exportIndex(rag.indexName);
+			if (publication) archive.addJson('knowledge/index.json', publication);
+		} finally {
+			store.close();
+		}
+		await archive.addTree(
+			settingsLocation(),
+			'settings',
+			// The vault key stays on the machine: it never leaves in an export.
+			(name) => name === 'vault.json'
+		);
+		await archive.addTree(path.join(userDataLocation(), 'providers'), 'providers');
+		const scope = { kind: 'all' } as const;
+		const document = {
+			version: 1,
+			exportedAt: new Date().toISOString(),
+			scope,
+			remoteDataIncluded: false,
+			files: archive.files(),
+		};
 		const temporaryFile = `${filePath}.${randomUUID()}.tmp`;
 		await fs.mkdir(path.dirname(filePath), { recursive: true });
 		try {
@@ -122,7 +177,7 @@ export class DataController {
 	}
 
 	async purge(scope: DataScope, confirmationId: string): Promise<DataPurgeResult> {
-		if (scope.kind === 'rag' && ragJob.running)
+		if (scope.kind === 'rag' && ragJob().running)
 			throw new Error(
 				'Cancel Knowledge indexing or wait for it to finish before purging its data.'
 			);
@@ -193,13 +248,16 @@ export class DataController {
 				store.close();
 			}
 		} else if (scope.kind === 'memory') {
-			await archive.addFile(memoryPath(), path.join('memory', MEMORY_FILE));
+			await archive.addFile(
+				memoryPath(this.agent.config.workspace),
+				path.join('memory', MEMORY_FILE)
+			);
 		} else {
-			const available = new Set(this.agent.listSessions().map((session) => session.id));
+			const available = new Set(this.agent.listSessions('all').map((session) => session.id));
 			for (const sessionId of scope.sessionIds) {
 				if (!available.has(sessionId)) throw new Error(`Assistant session not found: ${sessionId}`);
 				await archive.addTree(
-					sessionPath(sessionsRoot(this.agent.config.location), sessionId),
+					sessionPath(this.agent.config.workspace.sessions, sessionId),
 					path.join('sessions', sessionId)
 				);
 			}

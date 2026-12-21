@@ -28,10 +28,14 @@ These guides describe the checked-in implementation; provider availability and o
 - [Gmail MCP tool tests](GMAIL.md): prompts for exercising all 23 Gmail tools in a recorded chat.
 - [Google Calendar MCP tool tests](CALENDAR.md): prompts for exercising all nine Calendar tools in a recorded chat.
 - [Google Drive MCP tool tests](DRIVE.md): prompts for exercising all eight Drive tools in a recorded chat.
-- [Plugins](PLUGINS.md): package skills, MCP servers, apps, and providers.
+- [Plugins](PLUGINS.md): how plugins and plugin apps load, install, and run today. [Plugin system](PLUGIN_SYSTEM.md) has the full design.
 - [SDK](../packages/sdk/README.md): embedded app bridge and optional HTTP client contract.
 - [CLI](../packages/cli/README.md): desktop launch, plugin installation, and terminal interface.
 - [Terminal](TERMINAL.md): native terminal lifecycle and IPC.
+- [Roadmap](roadmap/README.md): proposed features, one file per area, with sizes and open decisions.
+- [Bot changes, 2026-12-13 to 2026-12-14](BOTS_CHANGES.md): what changed in bots on those two days, and what is still open.
+- [Multiple workspaces](WORKSPACES.md): workspaces, each a folder the user picks and shown in its own window; how they are kept apart and what was checked.
+- [Embedded agent browser plan](AGENT_BROWSER_PLAN.md): proposed browser pane inside the main window.
 - [Contributing](../CONTRIBUTING.md): repository workflow and contribution rules.
 
 ## Operate and maintain
@@ -42,8 +46,7 @@ These guides describe the checked-in implementation; provider availability and o
 - [Releasing](RELEASING.md): release entry point and deployment references.
 - [Security](../SECURITY.md): security policy and vulnerability reporting.
 - [Agent review](AGENT_REVIEW.md): engineering review of the agent runtime; consult current source before treating findings as current defects.
-- [Landing page](LANDING_PAGE.md): product website design brief; verify proposed claims against the current application guide.
 
 ## Keep documentation current
 
-Update the relevant guide with a behavior change. Verify visible labels and routes against the renderer, runtime claims against the main process, and commands against `package.json`. Link to specialist references instead of copying their configuration tables. Check relative links and format changed Markdown with the repository's Prettier installation.
+Update the relevant guide with a behavior change. Verify visible labels and routes against the renderer, runtime claims against the main process, and commands against `package.json`. Link to persona references instead of copying their configuration tables. Check relative links and format changed Markdown with the repository's Prettier installation.

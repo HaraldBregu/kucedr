@@ -6,13 +6,9 @@ jest.mock('../../../../src/main/agent/knowledge/rag/rag_store', () => ({
 	ragConfigurationStorePath: '/rag/settings.json',
 	saveRagConfiguration,
 }));
-jest.mock('../../../../src/main/models', () => ({
-	loadDatabases: () => [
-		{
-			id: 'pinecone',
-			name: 'Pinecone',
-			provider: { id: 'pinecone', name: 'Pinecone' },
-		},
+jest.mock('../../../../src/main/plugins', () => ({
+	pluginScripts: () => [
+		{ name: 'vector-db', title: 'Vector DB', plugin: { id: 'bootstrap', name: 'Bootstrap' } },
 	],
 }));
 
@@ -24,8 +20,8 @@ import {
 
 const ragConfiguration = {
 	indexName: 'kucedr',
-	databaseProviderId: 'pinecone',
-	databaseId: 'pinecone',
+	databaseProviderId: 'script',
+	databaseId: 'vector-db',
 	embeddingProviderId: 'openai',
 	embeddingModelId: 'text-embedding-3-small',
 	folders: [],
@@ -41,19 +37,19 @@ beforeEach(() => {
 it('reads and writes database selection through the RAG store', () => {
 	expect(databaseConfigurationStorePath).toBe('/rag/settings.json');
 	expect(getDatabaseConfiguration()).toEqual({
-		providerId: 'pinecone',
-		databaseId: 'pinecone',
+		providerId: 'script',
+		databaseId: 'vector-db',
 	});
 
 	saveDatabaseConfiguration({
-		providerId: 'pinecone',
-		databaseId: 'pinecone',
+		providerId: 'script',
+		databaseId: 'vector-db',
 	});
 
 	expect(saveRagConfiguration).toHaveBeenCalledWith({
 		...ragConfiguration,
-		databaseProviderId: 'pinecone',
-		databaseId: 'pinecone',
+		databaseProviderId: 'script',
+		databaseId: 'vector-db',
 	});
 });
 
@@ -71,7 +67,7 @@ it('clears remote storage consent when the user removes the database selection',
 it('preserves consent when saving the same database selection', () => {
 	const mirrorConsent = { version: 1, indexName: 'kucedr', recipient: 'same-account' };
 	getRagConfiguration.mockReturnValue({ ...ragConfiguration, mirrorConsent });
-	saveDatabaseConfiguration({ providerId: 'pinecone', databaseId: 'pinecone' });
+	saveDatabaseConfiguration({ providerId: 'script', databaseId: 'vector-db' });
 	expect(saveRagConfiguration).toHaveBeenCalledWith(expect.objectContaining({ mirrorConsent }));
 });
 

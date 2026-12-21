@@ -93,7 +93,6 @@ it('forwards trimmed reply context without modifying slash commands', async () =
 	});
 	expect(invoke).toHaveBeenCalledWith(AgentChannels.send, '/skill writer Expand this', {
 		runId: 'reply-run',
-		interactionMode: 'default',
 		replyTo: 'Earlier assistant message\nwith details',
 	});
 });
@@ -102,7 +101,6 @@ it('omits empty reply context', async () => {
 	await agent.send('Hello', { runId: 'plain-run', replyTo: ' \n ' });
 	expect(invoke).toHaveBeenCalledWith(AgentChannels.send, 'Hello', {
 		runId: 'plain-run',
-		interactionMode: 'default',
 	});
 });
 
@@ -133,4 +131,9 @@ it('queries and cancels background Knowledge indexing through typed channels', a
 	await agent.ragCancelIndex();
 	expect(invoke).toHaveBeenCalledWith(AgentChannels.ragGetStatus);
 	expect(invoke).toHaveBeenCalledWith(AgentChannels.ragCancelIndex);
+});
+
+it('forwards instant reasoning effort to the main process', async () => {
+	await agent.send('Hello', { runId: 'instant-run', effort: 'instant' });
+	expect(invoke).toHaveBeenCalledWith(AgentChannels.send, 'Hello', expect.objectContaining({ effort: 'instant' }));
 });

@@ -4,7 +4,7 @@ import {
 	type ImageRequest,
 	type ImageResult,
 } from '../../../shared/image_types';
-import { loadProviders, providerModels, supportsCapability } from '../../models';
+import { defaultProviderId, findModel, loadProviders, providerModels, supportsCapability } from '../../models';
 import { getProvider } from '../../settings_store';
 import {
 	generateImage,
@@ -14,8 +14,6 @@ import {
 } from '../adapters/tti';
 import { getModelId, getProviderId, resolveOptions } from '../selection';
 
-const DEFAULT_IMAGE_PROVIDER_ID = 'google';
-
 export async function createImage(
 	request: ImageRequest,
 	signal?: AbortSignal
@@ -24,14 +22,17 @@ export async function createImage(
 	if (!prompt) throw new ImageProviderRequestError('Prompt is required.');
 
 	const providerId = resolveProviderId(
-		request.providerId ?? getProviderId('image') ?? DEFAULT_IMAGE_PROVIDER_ID
+		request.providerId ?? getProviderId('image') ?? defaultProviderId('text-to-image') ?? ''
 	);
 	const modelId = resolveModelId(providerId, request.modelId ?? getModelId('image'));
 	const apiKey = resolveApiKey(providerId);
+	const model = findModel(providerId, 'text-to-image', modelId);
+	if (!model) throw new ImageProviderUnsupportedError(`Unknown text-to-image model: ${providerId}/${modelId}`);
+	const stored = getProvider(providerId);
+	const baseUrl = stored?.baseUrl && stored.baseUrl !== model.provider.baseUrl ? stored.baseUrl : model.url;
 	return generateImage({
-		providerId,
+		model: { ...model, url: baseUrl },
 		apiKey,
-		modelId,
 		prompt,
 		source: normalizeImageSource(request.source),
 		options: resolveOptions('image', providerId, modelId, request.options),

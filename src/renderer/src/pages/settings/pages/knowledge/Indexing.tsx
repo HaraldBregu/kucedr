@@ -1,6 +1,7 @@
 import { useEffect, useState, type JSX } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Clock3, LoaderCircle, Play, Square } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { ChevronRight, Clock3, LoaderCircle, Play, Square } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -22,6 +23,7 @@ import type { KnowledgeState } from './state';
 
 export default function Indexing({ knowledge }: { knowledge: KnowledgeState }): JSX.Element {
 	const { t, i18n } = useTranslation();
+	const navigate = useNavigate();
 	const {
 		configuration,
 		status,
@@ -67,9 +69,14 @@ export default function Indexing({ knowledge }: { knowledge: KnowledgeState }): 
 					title={t(`settings.knowledge.status.${outcome}`)}
 					description={
 						running
-							? t(`settings.knowledge.trigger.${status?.trigger ?? 'manual'}`)
+							? status?.progress?.total
+								? t('settings.knowledge.progress', status.progress)
+								: t(`settings.knowledge.trigger.${status?.trigger ?? 'manual'}`)
 							: status?.result
-								? t('settings.knowledge.indexResult', status.result)
+								? t('settings.knowledge.indexResult', {
+										files: status.result.files,
+										vectors: status.result.vectors,
+									})
 								: t('settings.knowledge.indexDescription')
 					}
 					icon={Clock3}
@@ -97,6 +104,16 @@ export default function Indexing({ knowledge }: { knowledge: KnowledgeState }): 
 						)
 					}
 				/>
+				{!running && status?.result?.skipped ? (
+					<SettingsRow
+						title={t('settings.knowledge.skippedTitle', { count: status.result.skipped })}
+						description={Object.entries(status.result.skippedReasons)
+							.map(([reason, count]) => t(`settings.knowledge.skipped.${reason}`, { count }))
+							.join(' · ')}
+						onClick={() => navigate('/settings/knowledge/skipped')}
+						actions={<ChevronRight className="size-4 text-muted-foreground" />}
+					/>
+				) : null}
 				{currentIndex && (
 					<SettingsRow
 						title={t('settings.knowledge.activeIndex')}
@@ -177,7 +194,7 @@ export default function Indexing({ knowledge }: { knowledge: KnowledgeState }): 
 							<Input
 								value={cron}
 								aria-label={t('settings.knowledge.cronExpression')}
-								className="w-64 max-w-full font-mono text-xs"
+								className="h-7 w-64 max-w-full px-2.5 font-mono text-xs md:text-xs"
 								disabled={disabled}
 								onChange={(event) => setCron(event.target.value)}
 								onBlur={() => {
@@ -197,7 +214,7 @@ export default function Indexing({ knowledge }: { knowledge: KnowledgeState }): 
 							<Input
 								value={timezone}
 								aria-label={t('settings.knowledge.timezone')}
-								className="w-64 max-w-full text-xs"
+								className="h-7 w-64 max-w-full px-2.5 text-xs md:text-xs"
 								disabled={disabled}
 								onChange={(event) => setTimezone(event.target.value)}
 								onBlur={() => {

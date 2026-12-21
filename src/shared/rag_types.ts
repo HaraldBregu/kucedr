@@ -1,4 +1,5 @@
 export const DEFAULT_RAG_INDEX_NAME = 'kucedr';
+export const RAG_INDEX_NAME_MAX = 45;
 export const LOCAL_RAG_DATABASE_PROVIDER_ID = 'local';
 export const LOCAL_RAG_DATABASE_ID = 'sqlite';
 

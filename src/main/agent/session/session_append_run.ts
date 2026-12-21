@@ -1,4 +1,5 @@
 import { appendFileSync } from 'node:fs';
+import { sealLine } from '../../vault/seal_line';
 import type { SessionState } from './session_types';
 import { ensureSession } from './session_ensure_session';
 import { runFilePath } from './session_run_file_path';
@@ -24,6 +25,6 @@ export function appendRun(state: SessionState, entry: unknown): void {
 		['run_finished', 'run_error'].includes(String((entry as Record<string, unknown>).type));
 	if (!terminal && state.runTraceBuffer.length < TRACE_BUFFER_SIZE) return;
 	ensureSession(state);
-	appendFileSync(runFilePath(state), `${state.runTraceBuffer.join('\n')}\n`, 'utf8');
+	appendFileSync(runFilePath(state), `${state.runTraceBuffer.map(sealLine).join('\n')}\n`, 'utf8');
 	state.runTraceBuffer = [];
 }

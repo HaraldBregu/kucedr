@@ -1,20 +1,39 @@
+import { harnessPromptCapabilities } from '../agent/attachments/harness';
 import { authorizeRagDisclosure } from '../agent/knowledge/rag/disclosure';
-import { BrowserWindow, dialog, ipcMain, shell, type IpcMainInvokeEvent } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, shell, type IpcMainInvokeEvent } from 'electron';
+import { readRunInsights } from '../agent/session/insights';
+import { readSpendReport } from '../agent/session/spend_report';
+import { readUsageEvents } from '../agent/session/events';
+import { summary } from '../agent/session/summary';
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
+import { watch } from 'node:fs';
 import path from 'node:path';
-import { watch } from 'chokidar';
 import { realPath } from '../shared/real_path';
+import { dropAttachment } from '../attachments/drop';
+import { attachmentsFolder } from '../attachments/folder';
+import { pickFile } from '../attachments/pick';
+import { readable } from '../attachments/readable';
+import { saveAttachment } from '../attachments/save';
+import { staged } from '../attachments/staged';
+import { unseal } from '../vault/unseal';
+import { currentWorkspace } from '../workspaces/current';
+import { sessionStarter } from '../bots/starter';
+import { isAnonymous } from '../agent/session/session_is_anonymous';
 import type { IpcModule } from './core/module';
 import type { EventBus } from '../event_bus';
 import { wrapIpcHandler } from './core/error_handler';
 import { AgentChannels } from '../../shared/ipc_channels_definitions';
 import type { Agent } from '../agent/agent';
-import type { Conversation } from '../agent/conversation';
 import type { LoggerService } from '../shared';
 import type { PublicProvider } from '../../shared/provider_types';
 import { loadProviders } from '../models';
-import { getProvider } from '../settings_store';
+import { getLanguage, getNotificationsEnabled, getProvider } from '../settings_store';
+import { loadTranslations } from '../i18n';
+import { forwardRun } from '../channels/forward';
+import { createNotifier } from '../notifications/notifier';
+import { isLocked } from '../lock/state';
+import { listSchedules } from '../tasks';
 import type {
 	AgentContextMode,
 	AgentMediaModelSettings,
@@ -24,42 +43,60 @@ import type {
 	AgentToolPermissionScope,
 	AgentUserInputAnswer,
 	AgentUserInputScope,
+	ChatCategories,
 	ModelReasoningEffort,
 	WorkspaceChangeEvent,
 	WorkspaceTreeEntry,
 } from '../../shared/agent_types';
-import type {
-	AgentToolConfiguration,
-	AgentToolProfileId,
-	AgentToolReference,
+import { CHAT_TITLE_MAX, MODEL_REASONING_EFFORTS } from '../../shared/agent_types';
+import {
+	AGENT_TOOL_PROFILE_IDS,
+	isAgentToolConfigurable,
+	type AgentToolConfiguration,
+	type AgentToolGrant,
+	type AgentToolProfileId,
+	type AgentToolReference,
 } from '../../shared/agent_tools';
 import { normalizeAgentInputFiles } from '../../shared/agent_files';
-import { requireUuidSessionId, sessionPath, sessionsRoot } from '../agent/session';
+import {
+	readCategories,
+	requireUuidSessionId,
+	resolveStoredSessionId,
+	searchSessions,
+	sessionPath,
+	writeCategories,
+} from '../agent/session';
 import { workspacePath } from '../agent/system';
+import { readWorkspaces } from '../workspaces/read';
+import { resolveWorkspace } from '../workspaces/resolve';
+import { existsSync } from 'node:fs';
+import { sendToWorkspace } from '../workspaces/send';
+import { withinWorkspace } from '../workspaces/within';
+import { CUSTOM_PROVIDER_ID } from '../../shared/providers/custom';
 import {
 	getPermissions,
+	permissionsView,
 	resetPermissions,
 	respondToolPermission,
 	setPermissions,
+	type PermissionRule,
 	type PermissionRules,
 	type PermissionsSchema,
+	type PermissionsView,
 } from '../agent/permissions';
-import {
-	getHealth,
-	getHealthSettings,
-	rescheduleHealth,
-	resetHealthSettings,
-	updateHealth,
-	updateHealthSettings,
-} from '../health';
-import type { HealthSettings } from '../health/types';
 import { resolveContextWindow } from '../models/context';
 import { getResolvedProvider } from '../settings_store';
 import {
+	AGENT_RUNTIME_TOOL_IDS,
 	getModelId,
+	clearModelOverride,
 	getModelOptions,
+	isModelOverridden,
+	getRunBudget,
+	setRunBudget,
 	getCompactModel,
 	getProviderId,
+	getToolConfiguration,
 	getToolModel,
 	getToolProfile,
 	setModelId,
@@ -69,6 +106,11 @@ import {
 	setToolProfileTool,
 	setToolModel,
 } from '../agent/agent_store';
+import { modelTools } from '../agent/tools/model/tools';
+import { listAgentProfileGrants, revokeAgentProfileGrants } from '../agent/agent_profiles';
+import { builtinCapability } from '../agent/execution/capability';
+import { capabilityScope } from '../agent/permissions/scope';
+import { readUses } from '../agent/permissions/uses';
 import {
 	getRagConfiguration,
 	runRagIndexing,
@@ -83,6 +125,8 @@ import type { RagConfiguration } from '../../shared/rag_types';
 import type { WorkspaceAsset } from '../../shared/workspace';
 import { readWorkspaceAsset } from './asset';
 import { createWorkspaceEntry } from './create';
+import { importWorkspaceAsset } from './import';
+import { cleanWorkspaceAssets } from './clean';
 import { deleteWorkspaceFile } from './delete';
 import { deleteWorkspaceDirectory } from './directory';
 import { writeWorkspaceMarkdown } from './markdown';
@@ -91,6 +135,8 @@ import { duplicateWorkspaceFile } from './duplicate';
 import { archiveWorkspaceEntry } from './archive';
 import { readWorkspaceTextFile } from './text';
 import { moveWorkspaceEntry } from './move';
+import { transferWorkspaceEntry } from './transfer';
+import { copyIntoWorkspace } from './copy';
 import { renameWorkspaceEntry } from './rename';
 import { revealWorkspaceEntry } from './reveal';
 import { readWorkspaceTree } from './tree';
@@ -106,7 +152,6 @@ type AgentSendResult = AgentInvokeChannelMap[typeof AgentChannels.send]['result'
 export interface AgentIpcDeps {
 	logger: LoggerService;
 	agent: Agent;
-	conversation: Conversation;
 	windows: WindowContextManager;
 	apps: AppRegistry;
 }
@@ -115,6 +160,7 @@ const TOOL_PERMISSION_DECISIONS: readonly AgentToolPermissionDecision[] = [
 	'approve',
 	'reject',
 	'approve_always',
+	'approve_hour',
 ];
 
 function isToolPermissionDecision(value: unknown): value is AgentToolPermissionDecision {
@@ -164,15 +210,6 @@ function toUserInputAnswers(value: unknown): AgentUserInputAnswer[] {
 	return answers;
 }
 
-const MODEL_REASONING_EFFORTS: readonly ModelReasoningEffort[] = [
-	'none',
-	'minimal',
-	'low',
-	'medium',
-	'high',
-	'xhigh',
-];
-
 function isRecord(value: unknown): value is Record<string, unknown> {
 	return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }
@@ -208,47 +245,29 @@ function toAgentMediaModelSettings(value: unknown): AgentMediaModelSettings {
 
 function toPermissionRules(value: unknown): PermissionRules {
 	if (!isRecord(value)) throw new Error('Invalid permission rules.');
-	const list = (input: unknown): string[] => {
+	const list = (input: unknown): PermissionRule[] => {
 		if (!Array.isArray(input)) throw new Error('Invalid permission rules.');
-		return [...new Set(input.map(optionalTrimmedString).filter((item): item is string => !!item))];
+		return input.map((item) => {
+			const root = isRecord(item) ? optionalTrimmedString(item.root) : undefined;
+			if (!isRecord(item) || !root || typeof item.recursive !== 'boolean')
+				throw new Error('Invalid permission rules.');
+			return { root, recursive: item.recursive };
+		});
 	};
 	return { allow: list(value.allow), deny: list(value.deny) };
 }
 
 function toPermissions(value: unknown): PermissionsSchema {
 	if (!isRecord(value)) throw new Error('Invalid permissions.');
-	const tools: Record<string, import('../agent/permissions').ToolConfiguration> | undefined =
-		value.tools === undefined
-			? undefined
-			: isRecord(value.tools)
-				? (Object.fromEntries(
-						Object.entries(value.tools).filter(
-							([, settings]) =>
-								isRecord(settings) &&
-								(settings.permission === 'ask' ||
-									settings.permission === 'allow' ||
-									settings.permission === 'deny')
-						)
-					) as Record<string, import('../agent/permissions').ToolConfiguration>)
-				: (() => {
-						throw new Error('Invalid tool permissions.');
-					})();
 	return {
 		read: toPermissionRules(value.read),
 		write: toPermissionRules(value.write),
 		exec: toPermissionRules(value.exec),
-		...(tools ? { tools } : {}),
 	};
 }
 
 function toToolProfileId(value: unknown): AgentToolProfileId {
-	if (
-		value === 'chat' ||
-		value === 'voice' ||
-		value === 'tasks' ||
-		value === 'health' ||
-		value === 'channels'
-	)
+	if (value === 'chat' || value === 'voice' || value === 'tasks')
 		return value;
 	throw new Error('Invalid tool profile.');
 }
@@ -273,7 +292,17 @@ function toToolConfiguration(value: unknown): AgentToolConfiguration {
 		(value.permission !== 'ask' && value.permission !== 'allow' && value.permission !== 'deny')
 	)
 		throw new Error('Invalid tool configuration.');
-	return { permission: value.permission };
+	if (value.permission !== 'allow' || value.expiresAt === undefined)
+		return { permission: value.permission };
+	if (typeof value.expiresAt !== 'string' || Number.isNaN(Date.parse(value.expiresAt)))
+		throw new Error('Invalid tool configuration.');
+	return { permission: value.permission, expiresAt: new Date(value.expiresAt).toISOString() };
+}
+
+function toolGrants(): Record<AgentToolProfileId, AgentToolGrant[]> {
+	return Object.fromEntries(
+		AGENT_TOOL_PROFILE_IDS.map((profileId) => [profileId, listAgentProfileGrants(profileId)])
+	) as Record<AgentToolProfileId, AgentToolGrant[]>;
 }
 
 function isModelReasoningEffort(value: unknown): value is ModelReasoningEffort {
@@ -281,14 +310,14 @@ function isModelReasoningEffort(value: unknown): value is ModelReasoningEffort {
 }
 
 function toPublicProvider(providerId: string): PublicProvider | undefined {
-	if (providerId === 'ollama') {
-		const provider = getProvider('custom', 'models');
+	if (providerId === CUSTOM_PROVIDER_ID) {
+		const provider = getProvider(CUSTOM_PROVIDER_ID, 'models');
 		return provider
 			? {
-					id: 'ollama',
+					id: CUSTOM_PROVIDER_ID,
 					name: provider.name,
 					baseUrl: provider.baseUrl,
-					capabilities: 'Local models',
+					capabilities: 'Custom models',
 				}
 			: undefined;
 	}
@@ -305,10 +334,6 @@ function toPublicProvider(providerId: string): PublicProvider | undefined {
 	};
 }
 
-function normalizeHealthSettingsPatch(value: Partial<HealthSettings>): Partial<HealthSettings> {
-	return { ...value };
-}
-
 function wrapAgentHandler<TArgs extends unknown[], TResult>(
 	access: (event: IpcMainInvokeEvent) => unknown,
 	handler: (...args: TArgs) => Promise<TResult> | TResult,
@@ -321,14 +346,12 @@ function wrapAgentHandler<TArgs extends unknown[], TResult>(
 }
 
 export function normalizeAgentSendRuntimeOptions(options: unknown): AgentRunOptions {
-	if (options === undefined || options === null) return { interactionMode: 'default' };
+	if (options === undefined || options === null) return {};
 	if (!isRecord(options)) throw new Error('Invalid assistant runtime options.');
-
 	const sessionId =
 		optionalTrimmedString(options.sessionId) ?? optionalTrimmedString(options.agentRuntime);
 	const files = normalizeAgentInputFiles(options.files);
 	return {
-		interactionMode: options.interactionMode === 'plan' ? 'plan' : 'default',
 		...(optionalTrimmedString(options.runId)
 			? { runId: optionalTrimmedString(options.runId) }
 			: {}),
@@ -370,57 +393,110 @@ export function normalizeAgentSendRuntimeOptions(options: unknown): AgentRunOpti
 export class AgentIpc implements IpcModule<AgentIpcDeps> {
 	readonly name = 'agent';
 
-	register({ logger, agent, conversation, windows, apps }: AgentIpcDeps, eventBus: EventBus): void {
+	register({ logger, agent, windows, apps }: AgentIpcDeps, eventBus: EventBus): void {
 		const renderer = new AgentRenderer(windows, apps);
 		const mainAccess = renderer.assert.bind(renderer);
 		const workspaceAccess = renderer.assertWorkspace.bind(renderer);
-		let watcherStarted = false;
+		const notifier = createNotifier({
+			enabled: getNotificationsEnabled,
+			title: (signal) =>
+				withinWorkspace(signal.workspaceId, () => {
+					const scoped = currentWorkspace();
+					if (isLocked() || scoped.case || isAnonymous(scoped.sessions, signal.sessionId)) return app.name;
+					const title =
+						signal.category === 'task'
+							? listSchedules().find((schedule) =>
+									schedule.sessionIds.includes(signal.sessionId)
+								)?.name
+							: agent.listSessions('main').find((session) => session.id === signal.sessionId)
+									?.title;
+					const workspace = readWorkspaces().find((record) => record.id === signal.workspaceId);
+					return [title || app.name, ...(workspace ? [workspace.name] : [])].join(' · ');
+				}),
+			line: (key) =>
+				(
+					loadTranslations(getLanguage(), 'main') as unknown as {
+						notifications: { run: Record<string, string> };
+					}
+				).notifications.run[key],
+			open: (windowId, sessionId, workspaceId) =>
+				eventBus.sendTo(windowId, AgentChannels.openSession, { sessionId, workspaceId }),
+			resolve: (sessionId, workspaceId) =>
+				resolveStoredSessionId(
+					sessionId,
+					resolveWorkspace(workspaceId).sessions,
+					'main',
+					workspaceId
+				),
+		});
+		agent.onRun = (signal) => {
+			notifier.run(signal);
+			forwardRun(signal);
+			// The chat lists show which chats are at work, so they reload when a chat starts and ends.
+			if (signal.category === 'main') sendToWorkspace(signal.workspaceId, AgentChannels.sessionsChanged);
+		};
+		ipcMain.handle(
+			AgentChannels.viewSession,
+			wrapIpcHandler((event, sessionId: unknown): void => {
+				notifier.view(
+					renderer.assert(event).id,
+					typeof sessionId === 'string' ? sessionId : null,
+					agent.config.workspace.id
+				);
+			}, AgentChannels.viewSession)
+		);
+		const watched = new Set<string>();
 		const startWorkspaceWatcher = (root: string): void => {
-			if (watcherStarted) return;
-			watcherStarted = true;
-			const watcher = watch(root, {
-				ignoreInitial: true,
-				awaitWriteFinish: { stabilityThreshold: 100, pollInterval: 25 },
-			});
-			for (const type of ['add', 'change', 'unlink', 'addDir', 'unlinkDir'] as const) {
-				watcher.on(type, (changedPath) => {
-					const event: WorkspaceChangeEvent = {
-						type,
-						path: path.relative(root, changedPath),
-					};
-					eventBus.broadcast(AgentChannels.workspaceChanged, event);
-				});
-			}
+			const { id } = agent.config.workspace;
+			if (watched.has(id)) return;
+			watched.add(id);
+			// ponytail: one native recursive watcher (FSEvents on macOS); chokidar opened a handle per directory and hit EMFILE
+			watch(root, { recursive: true }, (type, file) => {
+				if (type === 'change' || !file || file.split(path.sep).some((part) => part === '.git' || part === 'node_modules')) return;
+				const event: WorkspaceChangeEvent = { type, path: file };
+				sendToWorkspace(id, AgentChannels.workspaceChanged, event);
+			}).on('error', () => watched.delete(id));
 		};
 
 		ipcMain.handle(
 			AgentChannels.send,
-			wrapIpcHandler(async (event, message: string, options?: unknown): Promise<AgentSendResult> => {
-				const window = renderer.assert(event);
-				const runtimeOptions = normalizeAgentSendRuntimeOptions(options);
-				const runId = runtimeOptions.runId ?? randomUUID();
-				let finished: AgentSendResult['finished'];
-				const text = await conversation.execute({
-					type: 'text',
-					message,
-					agentId: 'main',
-					options: {
-						...runtimeOptions,
-						runId,
-						type: 'default',
-						windowId: window.id,
-						streamEvent: (responseEvent) => {
-							if (
-								responseEvent.type === 'run_finished' &&
-								responseEvent.agentId === 'main' &&
-								responseEvent.runId === runId
-							) finished = responseEvent;
-							eventBus.sendTo(window.id, AgentChannels.response, responseEvent);
-						},
-					},
-				});
-				return { text, ...(finished ? { finished } : {}) };
-			}, AgentChannels.send)
+			wrapIpcHandler(
+				async (event, message: string, options?: unknown): Promise<AgentSendResult> => {
+					const window = renderer.assert(event);
+					const runtimeOptions = normalizeAgentSendRuntimeOptions(options);
+					const runId = runtimeOptions.runId ?? randomUUID();
+					const workspaceId = isRecord(options)
+						? optionalTrimmedString(options.workspaceId)
+						: undefined;
+					let finished: AgentSendResult['finished'];
+					const send = (): Promise<string> => {
+						if (
+							runtimeOptions.sessionId &&
+							sessionStarter(currentWorkspace().sessions, runtimeOptions.sessionId) &&
+							!agent.botAsks(runtimeOptions.sessionId)
+						)
+							throw new Error("This chat is a bot's background work and cannot be written in.");
+						return agent.send(message, 'main', {
+							...runtimeOptions,
+							runId,
+							type: 'default',
+							windowId: window.id,
+							streamEvent: (responseEvent) => {
+								if (
+									responseEvent.type === 'run_finished' &&
+									responseEvent.agentId === 'main' &&
+									responseEvent.runId === runId
+								)
+									finished = responseEvent;
+								eventBus.sendTo(window.id, AgentChannels.response, responseEvent);
+							},
+						});
+					};
+					const text = await (workspaceId ? withinWorkspace(workspaceId, send) : send());
+					return { text, ...(finished ? { finished } : {}) };
+				},
+				AgentChannels.send
+			)
 		);
 
 		ipcMain.handle(
@@ -440,8 +516,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 					const modelId = getModelId() ?? '';
 					const contextWindow = await resolveContextWindow(
 						getResolvedProvider(providerId),
-						modelId,
-						getModelOptions()
+						modelId
 					);
 					return { providerId, modelId, contextWindow };
 				},
@@ -453,7 +528,15 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			AgentChannels.getPromptInputCapabilities,
 			wrapAgentHandler(
 				mainAccess,
-				() => agent.getPromptInputCapabilities(),
+				(model: unknown) => {
+					const route = model as { providerId?: unknown; modelId?: unknown; harness?: unknown } | undefined;
+					if (typeof route?.harness === 'string') return harnessPromptCapabilities(route.harness);
+					return agent.getPromptInputCapabilities(
+						typeof route?.providerId === 'string' && typeof route.modelId === 'string'
+							? { providerId: route.providerId, modelId: route.modelId }
+							: undefined
+					);
+				},
 				AgentChannels.getPromptInputCapabilities
 			)
 		);
@@ -466,6 +549,32 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 				if (!runId) throw new Error('Invalid assistant run id.');
 				return agent.cancel(runId, window.id);
 			}, AgentChannels.cancel)
+		);
+
+		ipcMain.handle(
+			AgentChannels.followUp,
+			wrapIpcHandler((event, value: unknown, followUp: unknown): boolean => {
+				const window = renderer.assert(event);
+				const runId = optionalTrimmedString(value);
+				const { id, text } = (followUp ?? {}) as { id?: unknown; text?: unknown };
+				const followUpId = optionalTrimmedString(id);
+				const followUpText = optionalTrimmedString(text);
+				if (!runId) throw new Error('Invalid assistant run id.');
+				if (!followUpId || !followUpText) throw new Error('Invalid follow-up.');
+				return agent.followUp(runId, { id: followUpId, text: followUpText }, window.id);
+			}, AgentChannels.followUp)
+		);
+
+		ipcMain.handle(
+			AgentChannels.cancelFollowUp,
+			wrapIpcHandler((event, value: unknown, id: unknown): boolean => {
+				const window = renderer.assert(event);
+				const runId = optionalTrimmedString(value);
+				const followUpId = optionalTrimmedString(id);
+				if (!runId) throw new Error('Invalid assistant run id.');
+				if (!followUpId) throw new Error('Invalid follow-up.');
+				return agent.cancelFollowUp(runId, followUpId, window.id);
+			}, AgentChannels.cancelFollowUp)
 		);
 
 		ipcMain.handle(
@@ -482,8 +591,63 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			AgentChannels.listSessions,
 			wrapAgentHandler(
 				mainAccess,
-				(includeAll: boolean = false) => agent.listSessions(includeAll ? 'all' : 'main'),
+				(includeAll: boolean = false) => (includeAll ? agent.listSessions('all') : agent.listSessions('main', null, false)),
 				AgentChannels.listSessions
+			)
+		);
+
+		ipcMain.handle(
+			AgentChannels.getSpendReport,
+			wrapAgentHandler(
+				mainAccess,
+				() => readSpendReport(agent.config.workspace.sessions, agent.listSessions('all')),
+				AgentChannels.getSpendReport
+			)
+		);
+
+		ipcMain.handle(
+			AgentChannels.getSpendSummary,
+			wrapAgentHandler(
+				mainAccess,
+				async () => {
+					const sessions = agent.listSessions('all');
+					return summary(
+						await readUsageEvents(
+							agent.config.workspace.sessions,
+							sessions.map((session) => session.id)
+						),
+						new Map(sessions.map((session) => [session.id, session.title]))
+					);
+				},
+				AgentChannels.getSpendSummary
+			)
+		);
+
+		ipcMain.handle(
+			AgentChannels.getRunInsights,
+			wrapAgentHandler(
+				mainAccess,
+				(sessionId: unknown, run: unknown) => {
+					const selector = typeof run === 'number' ? run : optionalTrimmedString(run);
+					if (!selector || (typeof selector === 'number' && (!Number.isSafeInteger(selector) || selector < 0)))
+						throw new Error('Invalid assistant run identifier.');
+					return readRunInsights(agent.config.workspace.sessions, requireUuidSessionId(sessionId), selector);
+				},
+				AgentChannels.getRunInsights
+			)
+		);
+
+		ipcMain.handle(
+			AgentChannels.searchSessions,
+			wrapAgentHandler(
+				mainAccess,
+				(query: unknown) =>
+					searchSessions(
+						agent.config.workspace.sessions,
+						typeof query === 'string' ? query : '',
+						agent.config.workspace.id
+					),
+				AgentChannels.searchSessions
 			)
 		);
 
@@ -492,7 +656,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			wrapAgentHandler(
 				mainAccess,
 				async (): Promise<void> => {
-					const root = sessionsRoot(agent.config.location);
+					const root = agent.config.workspace.sessions;
 					await fs.mkdir(root, { recursive: true });
 					const error = await shell.openPath(root);
 					if (error) throw new Error(error);
@@ -506,7 +670,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			wrapAgentHandler(
 				mainAccess,
 				async (sessionId: unknown): Promise<void> => {
-					const root = sessionsRoot(agent.config.location);
+					const root = agent.config.workspace.sessions;
 					const target = sessionPath(root, requireUuidSessionId(sessionId));
 					const error = await shell.openPath(target);
 					if (error) throw new Error(error);
@@ -521,11 +685,111 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 				mainAccess,
 				(sessionId: unknown, title: unknown): Promise<void> => {
 					const normalizedTitle = optionalTrimmedString(title);
-					if (!normalizedTitle || normalizedTitle.length > 120)
-						throw new Error('Chat title must be between 1 and 120 characters.');
+					if (!normalizedTitle || normalizedTitle.length > CHAT_TITLE_MAX)
+						throw new Error(`Chat title must be between 1 and ${CHAT_TITLE_MAX} characters.`);
 					return agent.renameSession(requireUuidSessionId(sessionId), normalizedTitle);
 				},
 				AgentChannels.renameSession
+			)
+		);
+
+		ipcMain.handle(
+			AgentChannels.pinSession,
+			wrapAgentHandler(
+				mainAccess,
+				(sessionId: unknown, pinned: unknown): Promise<void> =>
+					agent.pinSession(requireUuidSessionId(sessionId), pinned === true),
+				AgentChannels.pinSession
+			)
+		);
+
+		ipcMain.handle(
+			AgentChannels.getSessionModel,
+			wrapAgentHandler(
+				mainAccess,
+				(sessionId: unknown) => agent.getSessionModel(requireUuidSessionId(sessionId)),
+				AgentChannels.getSessionModel
+			)
+		);
+
+		ipcMain.handle(
+			AgentChannels.setSessionModel,
+			wrapAgentHandler(
+				mainAccess,
+				(sessionId: unknown, model: unknown): boolean => {
+					const route = model as { providerId?: unknown; modelId?: unknown } | null;
+					if (
+						typeof route?.providerId !== 'string' ||
+						!route.providerId.trim() ||
+						typeof route.modelId !== 'string' ||
+						!route.modelId.trim()
+					)
+						throw new Error('Invalid chat model.');
+					return agent.setSessionModel(requireUuidSessionId(sessionId), {
+						providerId: route.providerId.trim(),
+						modelId: route.modelId.trim(),
+					});
+				},
+				AgentChannels.setSessionModel
+			)
+		);
+
+		ipcMain.handle(
+			AgentChannels.moveSession,
+			wrapAgentHandler(
+				mainAccess,
+				(sessionId: unknown, workspaceId: unknown): Promise<void> =>
+					agent.moveSession(requireUuidSessionId(sessionId), String(workspaceId)),
+				AgentChannels.moveSession
+			)
+		);
+
+		ipcMain.handle(
+			AgentChannels.categorizeSession,
+			wrapAgentHandler(
+				mainAccess,
+				(sessionId: unknown, category: unknown): Promise<void> =>
+					agent.categorizeSession(requireUuidSessionId(sessionId), optionalTrimmedString(category) ?? null),
+				AgentChannels.categorizeSession
+			)
+		);
+
+		ipcMain.handle(
+			AgentChannels.getCategories,
+			wrapAgentHandler(
+				mainAccess,
+				(workspaceId: unknown): Promise<ChatCategories | null> => {
+					const workspace = optionalTrimmedString(workspaceId)
+						? resolveWorkspace(String(workspaceId))
+						: currentWorkspace();
+					return Promise.resolve(readCategories(workspace.sessions, workspace.id));
+				},
+				AgentChannels.getCategories
+			)
+		);
+
+		ipcMain.handle(
+			AgentChannels.setCategories,
+			wrapAgentHandler(
+				mainAccess,
+				(categories: unknown, workspaceId: unknown): Promise<void> => {
+					const workspace = optionalTrimmedString(workspaceId)
+						? resolveWorkspace(String(workspaceId))
+						: currentWorkspace();
+					writeCategories(workspace.sessions, workspace.id, categories as ChatCategories);
+					return Promise.resolve();
+				},
+				AgentChannels.setCategories
+			)
+		);
+
+		ipcMain.handle(
+			AgentChannels.archiveSession,
+			wrapAgentHandler(
+				mainAccess,
+				(sessionId: unknown, archived: unknown): Promise<void> =>
+					agent.archiveSession(requireUuidSessionId(sessionId), archived === true),
+				AgentChannels.archiveSession
 			)
 		);
 
@@ -568,7 +832,8 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 					if (!Number.isSafeInteger(userOffsetFromEnd) || Number(userOffsetFromEnd) < 0)
 						throw new Error('Invalid user message offset.');
 					const normalizedContent = optionalTrimmedString(content);
-					if (!normalizedContent) throw new Error('Invalid user message content.');
+					if (content !== undefined && !normalizedContent)
+						throw new Error('Invalid user message content.');
 					return agent.editUserMessage(
 						requireUuidSessionId(sessionId),
 						Number(userOffsetFromEnd),
@@ -576,6 +841,20 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 					);
 				},
 				AgentChannels.editUserMessage
+			)
+		);
+
+		ipcMain.handle(
+			AgentChannels.rateMessage,
+			wrapAgentHandler(
+				mainAccess,
+				(sessionId: unknown, runId: unknown, rating: unknown): Promise<boolean> => {
+					const normalizedRunId = optionalTrimmedString(runId);
+					if (!normalizedRunId) throw new Error('Invalid run id.');
+					if (rating !== null && rating !== 'good' && rating !== 'bad') throw new Error('Invalid rating.');
+					return agent.rateMessage(requireUuidSessionId(sessionId), normalizedRunId, rating);
+				},
+				AgentChannels.rateMessage
 			)
 		);
 
@@ -647,13 +926,51 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 				async (filePath: unknown): Promise<Uint8Array> => {
 					if (typeof filePath !== 'string' || !path.isAbsolute(filePath))
 						throw new Error('Invalid prompt file path.');
+					if (!readable(filePath, [currentWorkspace().library, workspacePath(agent.config), attachmentsFolder()]))
+						throw new Error('This file was not picked for the prompt.');
 					const stats = await fs.stat(filePath);
 					if (!stats.isFile()) throw new Error('Prompt attachment must be a file.');
-					return new Uint8Array(await fs.readFile(filePath));
+					const data = await fs.readFile(filePath);
+					return new Uint8Array(staged(filePath) ? unseal(data) : data);
 				},
 				AgentChannels.readPromptFile
 			)
 		);
+
+		ipcMain.handle(
+			AgentChannels.savePromptFile,
+			wrapAgentHandler(
+				mainAccess,
+				(name: unknown, data: unknown, sessionId: unknown): Promise<string> => {
+					if (typeof name !== 'string' || !(data instanceof Uint8Array) || typeof sessionId !== 'string')
+						throw new Error('Invalid prompt file.');
+					return saveAttachment(name, data, sessionId);
+				},
+				AgentChannels.savePromptFile
+			)
+		);
+
+		ipcMain.handle(
+			AgentChannels.dropPromptFile,
+			wrapAgentHandler(
+				mainAccess,
+				(filePath: unknown): Promise<void> => {
+					if (typeof filePath !== 'string' || !path.isAbsolute(filePath))
+						throw new Error('Invalid prompt file path.');
+					return dropAttachment(filePath);
+				},
+				AgentChannels.dropPromptFile
+			)
+		);
+
+		ipcMain.on(AgentChannels.pickPromptFile, (event, filePath: unknown) => {
+			try {
+				mainAccess(event as unknown as IpcMainInvokeEvent);
+				if (typeof filePath === 'string' && path.isAbsolute(filePath)) pickFile(filePath);
+			} catch (error) {
+				logger.warn('AgentIpc', 'Rejected picked prompt file', error);
+			}
+		});
 
 		ipcMain.handle(
 			AgentChannels.readWorkspaceAsset,
@@ -693,6 +1010,44 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 					await writeWorkspaceMarkdown(workspacePath(agent.config), normalizedFilePath, content);
 				},
 				AgentChannels.writeWorkspaceMarkdown
+			)
+		);
+
+		ipcMain.handle(
+			AgentChannels.importWorkspaceAsset,
+			wrapAgentHandler(
+				workspaceAccess,
+				async (documentPath: unknown, name: unknown, data: unknown): Promise<string> => {
+					const normalizedDocumentPath = optionalTrimmedString(documentPath);
+					if (!normalizedDocumentPath) throw new Error('Invalid workspace file path.');
+					const normalizedName = optionalTrimmedString(name);
+					if (!normalizedName) throw new Error('Invalid workspace file name.');
+					if (!(data instanceof Uint8Array)) throw new Error('Invalid workspace asset data.');
+					return importWorkspaceAsset(
+						workspacePath(agent.config),
+						normalizedDocumentPath,
+						normalizedName,
+						data
+					);
+				},
+				AgentChannels.importWorkspaceAsset
+			)
+		);
+
+		ipcMain.handle(
+			AgentChannels.cleanWorkspaceAssets,
+			wrapAgentHandler(
+				workspaceAccess,
+				async (documentPath: unknown): Promise<number> => {
+					const normalizedDocumentPath = optionalTrimmedString(documentPath);
+					if (!normalizedDocumentPath) throw new Error('Invalid workspace file path.');
+					return cleanWorkspaceAssets(
+						workspacePath(agent.config),
+						normalizedDocumentPath,
+						(filePath) => shell.trashItem(filePath)
+					);
+				},
+				AgentChannels.cleanWorkspaceAssets
 			)
 		);
 
@@ -754,12 +1109,86 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 				async (entryPath: unknown, action: unknown): Promise<string> => {
 					const normalizedEntryPath = optionalTrimmedString(entryPath);
 					if (!normalizedEntryPath) throw new Error('Invalid workspace file path.');
+					if (action === 'export-downloads' || action === 'export-choose') {
+						let exportDirectory = app.getPath('downloads');
+						if (action === 'export-choose') {
+							const window = BrowserWindow.getFocusedWindow();
+							const options = {
+								defaultPath: exportDirectory,
+								properties: ['openDirectory' as const, 'createDirectory' as const],
+							};
+							const result = await (window
+								? dialog.showOpenDialog(window, options)
+								: dialog.showOpenDialog(options));
+							if (result.canceled) return '';
+							exportDirectory = result.filePaths[0];
+						}
+						const destination = await archiveWorkspaceEntry(workspacePath(agent.config), normalizedEntryPath, 'compress', exportDirectory);
+						shell.showItemInFolder(destination);
+						return destination;
+					}
 					if (action !== 'compress' && action !== 'extract') {
 						throw new Error('Invalid workspace archive action.');
 					}
 					return archiveWorkspaceEntry(workspacePath(agent.config), normalizedEntryPath, action);
 				},
 				AgentChannels.archiveWorkspaceEntry
+			)
+		);
+
+		ipcMain.handle(
+			AgentChannels.importWorkspaceEntries,
+			wrapAgentHandler(
+				workspaceAccess,
+				async (destinationDirectoryPath: unknown, sourcePaths?: unknown): Promise<string[]> => {
+					if (typeof destinationDirectoryPath !== 'string') {
+						throw new Error('Invalid workspace destination path.');
+					}
+					if (sourcePaths !== undefined) {
+						if (!Array.isArray(sourcePaths) || !sourcePaths.every((source) => typeof source === 'string')) {
+							throw new Error('Invalid import source paths.');
+						}
+						return copyIntoWorkspace(
+							workspacePath(agent.config),
+							destinationDirectoryPath.trim(),
+							sourcePaths
+						);
+					}
+					const window = BrowserWindow.getFocusedWindow();
+					const options: Electron.OpenDialogOptions = {
+						properties: ['openFile', 'openDirectory', 'multiSelections'],
+					};
+					const result = await (window
+						? dialog.showOpenDialog(window, options)
+						: dialog.showOpenDialog(options));
+					if (result.canceled) return [];
+					return copyIntoWorkspace(
+						workspacePath(agent.config),
+						destinationDirectoryPath.trim(),
+						result.filePaths
+					);
+				},
+				AgentChannels.importWorkspaceEntries
+			)
+		);
+
+		ipcMain.handle(
+			AgentChannels.transferWorkspaceEntry,
+			wrapAgentHandler(
+				workspaceAccess,
+				async (sourcePath: unknown, workspaceId: unknown, mode: unknown, collision?: unknown): Promise<'done' | 'exists'> => {
+					const normalizedSourcePath = optionalTrimmedString(sourcePath);
+					if (!normalizedSourcePath) throw new Error('Invalid workspace source path.');
+					if (mode !== 'move' && mode !== 'copy') throw new Error('Invalid workspace transfer mode.');
+					if (collision !== undefined && collision !== 'keep' && collision !== 'replace') {
+						throw new Error('Invalid workspace transfer collision choice.');
+					}
+					const target = resolveWorkspace(String(workspaceId));
+					if (target.id === agent.config.workspace.id) throw new Error('Choose another workspace.');
+					if (!existsSync(target.files)) throw new Error('This workspace folder was not found.');
+					return transferWorkspaceEntry(workspacePath(agent.config), normalizedSourcePath, target.files, mode, collision);
+				},
+				AgentChannels.transferWorkspaceEntry
 			)
 		);
 
@@ -859,7 +1288,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 				mainAccess,
 				(provider: PublicProvider): boolean => {
 					if (!provider.id) return false;
-					setProviderId(provider.id === 'custom' ? 'ollama' : provider.id);
+					setProviderId(provider.id);
 					return true;
 				},
 				AgentChannels.setProvider
@@ -896,6 +1325,18 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			wrapAgentHandler(mainAccess, () => getModelOptions(), AgentChannels.getModelOptions)
 		);
 		ipcMain.handle(
+			AgentChannels.getModelScope,
+			wrapAgentHandler(
+				mainAccess,
+				() => ({ overridden: isModelOverridden() }),
+				AgentChannels.getModelScope
+			)
+		);
+		ipcMain.handle(
+			AgentChannels.clearModel,
+			wrapAgentHandler(mainAccess, clearModelOverride, AgentChannels.clearModel)
+		);
+		ipcMain.handle(
 			AgentChannels.setModelOptions,
 			wrapAgentHandler(
 				mainAccess,
@@ -906,6 +1347,14 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 				},
 				AgentChannels.setModelOptions
 			)
+		);
+		ipcMain.handle(
+			AgentChannels.getRunBudget,
+			wrapAgentHandler(mainAccess, getRunBudget, AgentChannels.getRunBudget)
+		);
+		ipcMain.handle(
+			AgentChannels.setRunBudget,
+			wrapAgentHandler(mainAccess, setRunBudget, AgentChannels.setRunBudget)
 		);
 		ipcMain.handle(
 			AgentChannels.getCompactModel,
@@ -957,7 +1406,28 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			AgentChannels.getToolProfile,
 			wrapAgentHandler(
 				mainAccess,
-				(profileId: unknown) => getToolProfile(toToolProfileId(profileId)),
+				(profileId: unknown) => {
+					const id = toToolProfileId(profileId);
+					const profile = getToolProfile(id);
+					return {
+						...profile,
+						tools: {
+							...Object.fromEntries(
+								[...AGENT_RUNTIME_TOOL_IDS, ...modelTools().map((tool) => tool.id)]
+									.filter((toolId) => isAgentToolConfigurable({ kind: 'builtin', id: toolId }))
+									.map((toolId) => [
+										toolId,
+										getToolConfiguration(
+											id,
+											{ kind: 'builtin', id: toolId },
+											capabilityScope(builtinCapability(toolId, {}))
+										),
+									])
+							),
+							...profile.tools,
+						},
+					};
+				},
 				AgentChannels.getToolProfile
 			)
 		);
@@ -980,8 +1450,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			AgentChannels.policyGet,
 			wrapAgentHandler(
 				mainAccess,
-				(profileId: unknown = 'chat'): PermissionsSchema =>
-					getPermissions(toToolProfileId(profileId)),
+				(): PermissionsView => permissionsView(getPermissions()),
 				AgentChannels.policyGet
 			)
 		);
@@ -990,10 +1459,10 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			AgentChannels.policySet,
 			wrapAgentHandler(
 				mainAccess,
-				async (value: unknown, profileId: unknown = 'chat'): Promise<PermissionsSchema> => {
-					const permissions = setPermissions(toPermissions(value), toToolProfileId(profileId));
-					await agent.sandbox.invalidate();
-					return permissions;
+				async (value: unknown): Promise<PermissionsView> => {
+					const permissions = setPermissions(toPermissions(value));
+					if (process.platform === 'win32') await agent.sandbox.invalidate();
+					return permissionsView(permissions);
 				},
 				AgentChannels.policySet
 			)
@@ -1003,13 +1472,35 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			AgentChannels.policyReset,
 			wrapAgentHandler(
 				mainAccess,
-				async (profileId: unknown = 'chat'): Promise<PermissionsSchema> => {
-					const permissions = resetPermissions(toToolProfileId(profileId));
-					await agent.sandbox.invalidate();
-					return permissions;
+				async (): Promise<PermissionsView> => {
+					const permissions = resetPermissions();
+					if (process.platform === 'win32') await agent.sandbox.invalidate();
+					return permissionsView(permissions);
 				},
 				AgentChannels.policyReset
 			)
+		);
+
+		ipcMain.handle(
+			AgentChannels.policyGrants,
+			wrapAgentHandler(mainAccess, toolGrants, AgentChannels.policyGrants)
+		);
+
+		ipcMain.handle(
+			AgentChannels.policyRevoke,
+			wrapAgentHandler(
+				mainAccess,
+				(profileId: unknown) => {
+					revokeAgentProfileGrants(toToolProfileId(profileId));
+					return toolGrants();
+				},
+				AgentChannels.policyRevoke
+			)
+		);
+
+		ipcMain.handle(
+			AgentChannels.policyUses,
+			wrapAgentHandler(mainAccess, () => readUses(), AgentChannels.policyUses)
 		);
 
 		ipcMain.handle(
@@ -1037,60 +1528,12 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 				mainAccess,
 				(value: unknown): string => {
 					const target = optionalTrimmedString(value);
-					if (!target || !path.isAbsolute(target) || /[*?[\]]/.test(target)) {
+					if (!target || !path.isAbsolute(target) || /[*?[\]{}]/.test(target)) {
 						throw new Error('Choose an absolute folder path without wildcard characters.');
 					}
 					return realPath(target);
 				},
 				AgentChannels.policyNormalizeDirectory
-			)
-		);
-
-		ipcMain.handle(
-			AgentChannels.healthSettings,
-			wrapAgentHandler(mainAccess, () => getHealthSettings(), AgentChannels.healthSettings)
-		);
-
-		ipcMain.handle(
-			AgentChannels.healthSaveSettings,
-			wrapAgentHandler(
-				mainAccess,
-				(request: Partial<HealthSettings>) => {
-					const next = updateHealthSettings(normalizeHealthSettingsPatch(request));
-					rescheduleHealth();
-					return next;
-				},
-				AgentChannels.healthSaveSettings
-			)
-		);
-
-		ipcMain.handle(
-			AgentChannels.healthResetSettings,
-			wrapAgentHandler(
-				mainAccess,
-				() => {
-					const next = resetHealthSettings();
-					rescheduleHealth();
-					return next;
-				},
-				AgentChannels.healthResetSettings
-			)
-		);
-
-		ipcMain.handle(
-			AgentChannels.healthData,
-			wrapAgentHandler(mainAccess, () => getHealth(agent.config), AgentChannels.healthData)
-		);
-
-		ipcMain.handle(
-			AgentChannels.healthSaveData,
-			wrapAgentHandler(
-				mainAccess,
-				(content: unknown) => {
-					if (typeof content !== 'string') throw new Error('Invalid health data content.');
-					return updateHealth(agent.config, content);
-				},
-				AgentChannels.healthSaveData
 			)
 		);
 

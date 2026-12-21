@@ -40,10 +40,14 @@ jest.mock('electron-store', () =>
 			set store(value: Record<string, unknown>) {
 				backing = value;
 				stores.set(name, value);
+				const fs = jest.requireActual('node:fs');
+				fs.mkdirSync(options.cwd, { recursive: true });
+				fs.writeFileSync(this.path, JSON.stringify(value));
 			},
 		};
 	})
 );
+jest.mock('../../../../src/main/settings_store', () => ({ getResolvedProvider: jest.fn() }));
 
 import {
 	getCompactModel,
@@ -54,10 +58,12 @@ import {
 	agentProfileStorePath,
 	getAgentProfileDocument,
 	getAgentProfileModel,
+	normalizeAgentProfiles,
 	setAgentProfileModel,
 } from '../../../../src/main/agent/agent_profiles';
 
 it('creates clean independent agent profile stores without migration metadata', () => {
+	normalizeAgentProfiles();
 	expect(getProviderId()).toBeUndefined();
 	expect(getAgentProfileModel('chat', 'textToText')).toEqual({
 		providerId: '',
@@ -88,8 +94,6 @@ it('creates clean independent agent profile stores without migration metadata', 
 	expect(agentProfileStorePath('chat')).toMatch(/chat\.json$/);
 	expect(agentProfileStorePath('voice')).toMatch(/voice\.json$/);
 	expect(agentProfileStorePath('tasks')).toMatch(/tasks\.json$/);
-	expect(agentProfileStorePath('health')).toMatch(/health\/settings\.json$/);
-	expect(agentProfileStorePath('channels')).toMatch(/channels\.json$/);
 	setAgentProfileModel('voice', 'realtimeVoice', {
 		providerId: 'openai',
 		modelId: 'gpt-realtime',
@@ -137,12 +141,17 @@ it('keeps model selections isolated between agent profiles', () => {
 	});
 	for (const [profileId, providerId, modelId] of [
 		['chat', 'openai', 'chat-image'],
-		['voice', 'google', 'voice-image'],
 		['tasks', 'xai', 'tasks-image'],
-		['channels', 'anthropic', 'channels-image'],
 	] as const) {
 		setAgentProfileModel(profileId, 'image', { providerId, modelId, options: {} });
 	}
+	expect(() =>
+		setAgentProfileModel('voice', 'image', {
+			providerId: 'google',
+			modelId: 'voice-image',
+			options: {},
+		})
+	).toThrow('Unsupported image model for voice.');
 
 	expect(getAgentProfileModel('tasks', 'textToText')).toEqual({
 		providerId: 'anthropic',
@@ -166,44 +175,5 @@ it('keeps model selections isolated between agent profiles', () => {
 	expect(getAgentProfileDocument('chat')).not.toHaveProperty('textToSpeech');
 	expect(getAgentProfileDocument('chat')).not.toHaveProperty('speechToText');
 	expect(getAgentProfileDocument('chat')).not.toHaveProperty('realtimeVoice');
-	setAgentProfileModel('health', 'textToText', {
-		providerId: 'openai',
-		modelId: 'gpt-5-mini',
-		options: {},
-	});
-	expect(getAgentProfileDocument('health')).toMatchObject({
-		llm: { providerId: 'openai', modelId: 'gpt-5-mini' },
-	});
-	expect(getAgentProfileDocument('health')).not.toHaveProperty('textToText');
-	expect(getAgentProfileDocument('health')).not.toHaveProperty('textToSpeech');
-	expect(getAgentProfileDocument('health')).not.toHaveProperty('speechToText');
-	expect(getAgentProfileDocument('health')).not.toHaveProperty('realtimeVoice');
-	setAgentProfileModel('channels', 'textToText', {
-		providerId: 'openai',
-		modelId: 'gpt-5-mini',
-		options: {},
-	});
-	setAgentProfileModel('channels', 'textToSpeech', {
-		providerId: 'openai',
-		modelId: 'gpt-4o-mini-tts',
-		options: {},
-	});
-	setAgentProfileModel('channels', 'speechToText', {
-		providerId: 'openai',
-		modelId: 'gpt-4o-transcribe',
-		options: {},
-	});
-	expect(getAgentProfileDocument('channels')).toMatchObject({
-		llm: { providerId: 'openai', modelId: 'gpt-5-mini' },
-		tts: { providerId: 'openai', modelId: 'gpt-4o-mini-tts' },
-		stt: { providerId: 'openai', modelId: 'gpt-4o-transcribe' },
-		image: { providerId: 'anthropic', modelId: 'channels-image' },
-	});
-	expect(getAgentProfileDocument('channels')).not.toHaveProperty('realtimeVoice');
-	expect(getAgentProfileDocument('voice')).toMatchObject({
-		image: { providerId: 'google', modelId: 'voice-image' },
-	});
-	expect(getAgentProfileDocument('tasks')).toMatchObject({
-		image: { providerId: 'xai', modelId: 'tasks-image' },
-	});
+
 });

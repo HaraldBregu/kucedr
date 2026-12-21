@@ -1,5 +1,6 @@
 import type { Dispatch } from 'react';
 import { useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
 	createInitialModelServiceState,
 	getErrorMessage,
@@ -9,6 +10,7 @@ import {
 import type { ModelServiceDefinition, ModelServiceId, ModelServiceState } from '../setupTypes';
 import type { SetupAction } from '../state/setupActions';
 import type { SetupState } from '../state/setupState';
+import { CUSTOM_PROVIDER_ID } from '@shared/providers/custom';
 
 export async function loadModelServiceState(
 	service: ModelServiceDefinition
@@ -17,18 +19,22 @@ export async function loadModelServiceState(
 		service.getSelection().catch(() => undefined),
 		service.loadModelGroups().catch(() => []),
 	]);
-	const selectedProviderId = selection?.providerId === 'custom' ? 'ollama' : selection?.providerId;
+	const selectedProviderId = selection?.providerId;
 	const selectedGroup = selection
 		? modelGroups.find((group) => group.provider.id === selectedProviderId)
 		: undefined;
 	const selectedModel = selectedGroup?.models.find((model) => model.id === selection?.modelId);
-	if ((selection?.providerId === 'ollama' || selection?.providerId === 'custom') && selectedGroup) {
+	if (selection?.providerId === CUSTOM_PROVIDER_ID && selectedGroup) {
 		return {
-			providerId: 'ollama',
+			providerId: CUSTOM_PROVIDER_ID,
 			modelId: 'local',
 			localModelId: selection.modelId,
 			modelGroups,
 		};
+	}
+	const fallback = modelGroups.find((group) => group.provider.id !== CUSTOM_PROVIDER_ID && group.models.length > 0);
+	if (service.id === 'assistant' && !selectedModel && fallback) {
+		return { providerId: fallback.provider.id, modelId: fallback.models[0].id, modelGroups };
 	}
 	return {
 		providerId: selectedModel ? (selectedGroup?.provider.id ?? '') : '',
@@ -38,6 +44,7 @@ export async function loadModelServiceState(
 }
 
 export function useSetupModelServices(state: SetupState, dispatch: Dispatch<SetupAction>) {
+	const { t } = useTranslation();
 	const { step, serviceStates, savingConfig } = state;
 	const modelsLoadedRef = useRef(false);
 
@@ -48,7 +55,7 @@ export function useSetupModelServices(state: SetupState, dispatch: Dispatch<Setu
 	}, [step]);
 
 	useEffect(() => {
-		if (step !== 'chat' && step !== 'voice') return;
+		if (step !== 'chat') return;
 		if (modelsLoadedRef.current) return;
 		let cancelled = false;
 
@@ -72,7 +79,7 @@ export function useSetupModelServices(state: SetupState, dispatch: Dispatch<Setu
 				dispatch({ type: 'LOAD_SERVICE_STATES', states: createInitialModelServiceState() });
 				dispatch({
 					type: 'SET_ERROR',
-					message: getErrorMessage(error, 'Could not load models.'),
+					message: getErrorMessage(error, t('start.errors.loadModels')),
 				});
 			} finally {
 				if (!cancelled) {
@@ -85,7 +92,7 @@ export function useSetupModelServices(state: SetupState, dispatch: Dispatch<Setu
 		return () => {
 			cancelled = true;
 		};
-	}, [step, dispatch]);
+	}, [step, dispatch, t]);
 
 	async function handleServiceChange(
 		serviceId: ModelServiceId,
@@ -93,7 +100,7 @@ export function useSetupModelServices(state: SetupState, dispatch: Dispatch<Setu
 		modelId: string
 	): Promise<void> {
 		dispatch({ type: 'CLEAR_ERROR' });
-		const isAssistantLocalModel = serviceId === 'assistant' && providerId === 'ollama';
+		const isAssistantLocalModel = serviceId === 'assistant' && providerId === CUSTOM_PROVIDER_ID;
 		dispatch({
 			type: 'CHANGE_SERVICE_SELECTION',
 			serviceId,
@@ -117,12 +124,12 @@ export function useSetupModelServices(state: SetupState, dispatch: Dispatch<Setu
 		dispatch({ type: 'SET_SAVING_CONFIG', saving: true });
 		try {
 			const saved = await service.saveSelection(selected.provider, selected.model);
-			if (!saved) throw new Error(`Could not save the selected ${service.title} model.`);
+			if (!saved) throw new Error(t('start.errors.saveModels'));
 		} catch (error) {
 			console.error('[useSetupModelServices] Failed to save model service config:', error);
 			dispatch({
 				type: 'SET_ERROR',
-				message: getErrorMessage(error, `Could not save the selected ${service.title} model.`),
+				message: getErrorMessage(error, t('start.errors.saveModels')),
 			});
 		} finally {
 			dispatch({ type: 'SET_SAVING_CONFIG', saving: false });
@@ -140,7 +147,7 @@ export function useSetupModelServices(state: SetupState, dispatch: Dispatch<Setu
 				if (!selected) continue;
 				const saved = await service.saveSelection(selected.provider, selected.model);
 				if (!saved) {
-					throw new Error(`Could not save the selected ${service.title} model.`);
+					throw new Error(t('start.errors.saveModels'));
 				}
 			}
 			return true;
@@ -148,7 +155,7 @@ export function useSetupModelServices(state: SetupState, dispatch: Dispatch<Setu
 			console.error('[useSetupModelServices] Failed to save model service config:', error);
 			dispatch({
 				type: 'SET_ERROR',
-				message: getErrorMessage(error, 'Could not save your model selections.'),
+				message: getErrorMessage(error, t('start.errors.saveModels')),
 			});
 			return false;
 		} finally {

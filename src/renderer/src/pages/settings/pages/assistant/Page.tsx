@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
 import {
@@ -9,17 +9,10 @@ import {
 	Layers,
 	Mic,
 	Network,
-	ShieldCheck,
-	Volume2,
 	Wrench,
 } from 'lucide-react';
-import { modelsFor, providers } from '@/lib/providers';
-import { providerIdsFor, providerModels } from '@/lib/providers';
-import { ModelOptions } from '@/components/model-options';
-import { ModelProviderSelect, toModelProviderGroups } from '@/components/model-provider-select';
-import { updateModelOptions } from '@/lib/options';
-import type { Model } from '@/lib/compat';
-import type { PublicProvider } from '../../../../../../shared';
+import { Switch } from '@/components/ui/switch';
+import { DEFAULT_WORKSPACE } from '@shared/workspaces_types';
 import {
 	SettingsNotice,
 	SettingsPageHeader,
@@ -29,221 +22,33 @@ import {
 	SettingsSection,
 } from '../../components';
 import { ModelProviderConfiguration } from '../../components/model-configuration';
-import {
-	firstErrorMessage,
-	initialModelConfigurationState,
-	type ModelConfigurationState,
-} from '../../components/model-configuration-state';
-import type { ProviderModelGroup } from '../../../start/setupTypes';
 import { AgentMediaModelConfiguration } from './media';
-import { ProfileMediaModels } from './profilemodels';
-
-type CatalogProvider = PublicProvider;
-
-function getCatalogProviderById(providerId: string): CatalogProvider | undefined {
-	return providers().find((provider) => provider.id === providerId);
-}
-
-function getProviderLlmModels(providerId: string): Model[] {
-	return providerModels(providerId, 'llm');
-}
-
-function localModelProvider(): PublicProvider {
-	return (
-		getCatalogProviderById('ollama') ?? {
-			id: 'ollama',
-			name: 'Local model provider',
-			baseUrl: '',
-		}
-	);
-}
-
-async function loadAssistantState(): Promise<ModelConfigurationState> {
-	const [storedProvider, storedModelId] = await Promise.all([
-		window.agent.getProvider(),
-		window.agent.getModelId(),
-	]);
-	const storedProviderId = storedProvider?.id === 'custom' ? 'ollama' : storedProvider?.id;
-	const providers = providerIdsFor('llm').flatMap((providerId) => {
-		const provider = getCatalogProviderById(providerId);
-		return provider && getProviderLlmModels(providerId).length > 0 ? [provider] : [];
-	});
-	const modelGroups: ProviderModelGroup[] = [...providers, localModelProvider()].map(
-		(provider) => ({
-			provider,
-			models: provider.id === 'ollama' ? [] : getProviderLlmModels(provider.id),
-		})
-	);
-	const preferredGroup =
-		modelGroups.find((group) => group.provider.id === storedProviderId) ?? modelGroups[0];
-	const preferredModel =
-		storedProviderId === 'ollama'
-			? undefined
-			: (preferredGroup?.models.find((model) => model.id === storedModelId) ??
-				preferredGroup?.models[0]);
-
-	return {
-		providers,
-		modelGroups,
-		providerId: preferredGroup?.provider.id ?? '',
-		modelId: storedProviderId === 'ollama' ? (storedModelId ?? '') : (preferredModel?.id ?? ''),
-		loading: false,
-		loadingModels: false,
-		saving: false,
-		saved: false,
-		error: null,
-	};
-}
+import { CHAT_MEDIA_MODELS, type ChatMediaModel } from './mediamodels';
+import { useChatModel } from './chatmodel';
+import { CompactSelect } from './compact';
+import { Budgets } from './budgets';
 
 const AssistantPage: React.FC = () => {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
-	const [state, setState] = useState<ModelConfigurationState>(initialModelConfigurationState);
-	const [modelOptions, setModelOptions] = useState<Record<string, unknown>>({});
-	const [localProvider, setLocalProvider] = useState<PublicProvider>();
-	const [hasLoadedLocalModels, setHasLoadedLocalModels] = useState(false);
-	const [compactModel, setCompactModel] = useState<{ providerId: string; modelId: string }>({
-		providerId: '',
-		modelId: '',
-	});
-	const model = modelsFor('llm').find(
-		(item) => item.provider.id === state.providerId && item.id === state.modelId
-	);
-	const inputs = model?.metadata?.documentationStatus === 'verified' ? model.metadata.inputs : {};
-
-	useEffect(() => {
-		let mounted = true;
-		void loadAssistantState()
-			.then((nextState) => {
-				if (mounted) setState(nextState);
-			})
-			.catch((error) => {
-				if (!mounted) return;
-				setState({
-					...initialModelConfigurationState,
-					loading: false,
-					loadingModels: false,
-					error: firstErrorMessage(error, t('settings.modelServices.loadError')),
-				});
-			});
-		return () => {
-			mounted = false;
-		};
-	}, [t]);
-	useEffect(() => {
-		void window.agent.getModelOptions().then(setModelOptions);
-	}, []);
-	useEffect(() => {
-		void window.agent.getCompactModel().then((model) => {
-			setCompactModel({ providerId: model.providerId, modelId: model.modelId });
-		});
-	}, []);
-	const saveModelOptions = (next: Record<string, unknown>): void => {
-		setModelOptions(next);
-		void window.agent.setModelOptions(next);
-	};
-	const loadLocalModels = async (): Promise<void> => {
-		try {
-			if (!window.provider) return;
-			const provider = (await window.provider.list('models')).find((item) => item.id === 'custom');
-			if (!provider) return;
-			setLocalProvider(provider);
-			const models = await window.provider.listCustomModels({
-				baseUrl: provider.baseUrl,
-				apiKey: provider.apiKey,
-			});
-			setState((current) => ({
-				...current,
-				modelGroups: current.modelGroups.map((group) =>
-					group.provider.id === 'ollama'
-						? {
-								...group,
-								provider: { ...group.provider, name: provider.name, baseUrl: provider.baseUrl },
-								models: models.map((id) => ({ id, name: id })),
-							}
-						: group
-				),
-			}));
-		} finally {
-			setHasLoadedLocalModels(true);
-		}
-	};
-	useEffect(() => {
-		if (state.loading || hasLoadedLocalModels) return;
-		void loadLocalModels().catch(() => undefined);
-	}, [hasLoadedLocalModels, state.loading]);
-
-	const updateModelOption = (path: readonly string[], value: unknown): void => {
-		saveModelOptions(updateModelOptions(modelOptions, path, value));
-	};
-
-	const handleChange = async (nextProviderId: string, nextModelId: string): Promise<void> => {
-		if (nextProviderId === 'ollama') {
-			const provider =
-				localProvider ??
-				(await window.provider?.list('models'))?.find((item) => item.id === 'custom');
-			if (!provider) return;
-			setState((current) => ({
-				...current,
-				providerId: 'ollama',
-				modelId: nextModelId,
-				saving: true,
-			}));
-			try {
-				await window.agent.setProvider({
-					id: 'ollama',
-					name: provider.name,
-					baseUrl: provider.baseUrl,
-				});
-				if (!(await window.agent.setModelId(nextModelId)))
-					throw new Error(t('settings.modelServices.saveError'));
-				setState((current) => ({ ...current, saving: false, saved: true }));
-			} catch (error) {
-				setState((current) => ({
-					...current,
-					saving: false,
-					error: firstErrorMessage(error, t('settings.modelServices.saveError')),
-				}));
-			}
-			return;
-		}
-		const group = state.modelGroups.find((item) => item.provider.id === nextProviderId);
-		const model = group?.models.find((item) => item.id === nextModelId);
-		if (!group || !model) return;
-		setModelOptions({});
-		setState((current) => ({
-			...current,
-			providerId: nextProviderId,
-			modelId: nextModelId,
-			saving: true,
-			saved: false,
-			error: null,
-		}));
-		try {
-			const didSave =
-				(await window.agent.setProvider(group.provider)) &&
-				(await window.agent.setModelId(model.id));
-			if (!didSave) throw new Error(t('settings.modelServices.saveError'));
-			await window.agent.setModelOptions({});
-			setModelOptions({});
-			setState((current) => ({ ...current, saving: false, saved: true }));
-		} catch (error) {
-			setState((current) => ({
-				...current,
-				saving: false,
-				error: firstErrorMessage(error, t('settings.modelServices.saveError')),
-			}));
-		}
-	};
- 	const handleCompactModelChange = (providerId: string, modelId: string): void => {
-		const next = { providerId, modelId, options: {} };
-		setCompactModel({ providerId, modelId });
-		void window.agent.setCompactModel(next).catch((error) => {
-			setState((current) => ({
-				...current,
-				error: firstErrorMessage(error, t('settings.modelServices.saveError')),
-			}));
-		});
+	const model = useChatModel();
+	const { state, current, overridden, refresh, handleChange } = model;
+	const mediaRow = (kind: ChatMediaModel): React.JSX.Element => {
+		const item = CHAT_MEDIA_MODELS[kind];
+		return (
+			<AgentMediaModelConfiguration
+				key={kind}
+				api={item.api()}
+				capability={item.capability}
+				idPrefix={`chat-${kind}`}
+				title={t(item.titleKey)}
+				description={t(item.descriptionKey)}
+				icon={item.icon}
+				showSelectedModel
+				buttonDropdown
+				onOpen={() => navigate(`/settings/agent/${kind}`)}
+			/>
+		);
 	};
 	return (
 		<SettingsPageShell>
@@ -259,67 +64,53 @@ const AssistantPage: React.FC = () => {
 			)}
 
 			<SettingsPanel>
+				{current !== DEFAULT_WORKSPACE && (
+					<SettingsRow
+						title={t('spaces.defaultModel')}
+						description={t('spaces.defaultModelDescription')}
+						actions={
+							<Switch
+								aria-label={t('spaces.defaultModel')}
+								checked={!overridden}
+								disabled={state.loading || state.saving}
+								onCheckedChange={(checked) =>
+									void (checked
+										? window.agent.clearModel()
+										: window.agent.setModelId(state.modelId)
+									).then(refresh)
+								}
+							/>
+						}
+					/>
+				)}
 				<ModelProviderConfiguration
 					configState={state}
 					idPrefix="assistant"
 					triggerTitle={t('settings.modelServices.llmModel')}
 					description={t('settings.modelServices.modelDescription')}
-					showIcon
 					icon={BrainCircuit}
-					showFieldLabel={false}
-					grouped
 					showSelectedModel
 					buttonDropdown
-					showContentSeparator={false}
+					onOpen={() => navigate('/settings/agent/llm')}
 					onChange={(providerId, modelId) => void handleChange(providerId, modelId)}
-				>
-					<ModelOptions
-						key={`${state.providerId}:${state.modelId}`}
-						inputs={inputs}
-						values={modelOptions}
-						inlineAdvanced
-						onChange={updateModelOption}
-					/>
-				</ModelProviderConfiguration>
+				/>
 
 				<SettingsRow
 					title={t('settings.modelServices.compactModel')}
 					icon={Layers}
 					description={t('settings.modelServices.compactModelDescription')}
+					onClick={() => navigate('/settings/agent/compaction')}
 					actions={
-						<ModelProviderSelect
-							inline
-							buttonDropdown
-							idPrefix="compact"
-							providerGroups={toModelProviderGroups(state.modelGroups)}
-							providerId={compactModel.providerId}
-							modelId={compactModel.modelId}
-							onChange={handleCompactModelChange}
-							disabled={state.loading || state.saving || state.modelGroups.length === 0}
-							showFieldLabel={false}
-							labels={{
-								label: t('settings.modelServices.compactModel'),
-								placeholder: t('settings.modelServices.compactModelDisabled'),
-							}}
-						/>
+						<>
+							<div onClick={(event) => event.stopPropagation()}>
+								<CompactSelect model={model} />
+							</div>
+							<ChevronRight className="size-4 text-muted-foreground" />
+						</>
 					}
 				/>
 
-				<AgentMediaModelConfiguration
-					api={window.models.voice}
-					capability="text-to-speech"
-					idPrefix="agent-voice"
-					title={t('settings.modelServices.voiceName')}
-					description={t('settings.modelServices.textToSpeechModelDescription')}
-					showIcon
-					icon={Volume2}
-					showFieldLabel={false}
-					grouped
-					showSelectedModel
-					buttonDropdown
-					showContentSeparator={false}
-					inlineAdvanced
-				/>
+				{mediaRow('voice')}
 
 				<AgentMediaModelConfiguration
 					api={window.models.transcribe}
@@ -335,13 +126,14 @@ const AssistantPage: React.FC = () => {
 					buttonDropdown
 					showContentSeparator={false}
 					showOptions={false}
+					collapsible={false}
 				/>
 			</SettingsPanel>
 
+			<Budgets />
+
 			<SettingsSection title={t('settings.overview.groups.mlModels')}>
-				<SettingsPanel>
-					<ProfileMediaModels profileId="chat" />
-				</SettingsPanel>
+				<SettingsPanel>{(['music', 'image', 'video'] as const).map(mediaRow)}</SettingsPanel>
 			</SettingsSection>
 
 			<SettingsPanel>
@@ -350,7 +142,7 @@ const AssistantPage: React.FC = () => {
 						title={t('settings.modelServices.tools')}
 						description={t('settings.modelServices.toolsDescription')}
 						media={<Wrench className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />}
-						className="grid-cols-[minmax(0,1fr)_auto] border-b-0"
+						className="grid-cols-[minmax(0,1fr)_auto] after:hidden"
 						actionClassName="w-auto justify-end"
 						actions={<ChevronRight className="size-4 text-muted-foreground" />}
 					/>
@@ -360,19 +152,7 @@ const AssistantPage: React.FC = () => {
 						title={t('settings.modelServices.agentTools.mcp.title')}
 						description={t('settings.modelServices.agentTools.mcp.description')}
 						media={<Network className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />}
-						className="grid-cols-[minmax(0,1fr)_auto] border-b-0"
-						actionClassName="w-auto justify-end"
-						actions={<ChevronRight className="size-4 text-muted-foreground" />}
-					/>
-				</Link>
-				<Link to="/settings/agent/permissions" className="block hover:bg-muted/40">
-					<SettingsRow
-						title={t('settings.tabs.permissions')}
-						description={t('settings.overview.descriptions.permissions')}
-						media={
-							<ShieldCheck className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
-						}
-						className="grid-cols-[minmax(0,1fr)_auto] border-b-0"
+						className="grid-cols-[minmax(0,1fr)_auto] after:hidden"
 						actionClassName="w-auto justify-end"
 						actions={<ChevronRight className="size-4 text-muted-foreground" />}
 					/>
@@ -396,7 +176,7 @@ const AssistantPage: React.FC = () => {
 						title={t('settings.chatHistory.title')}
 						media={<History className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />}
 						description={t('settings.chatHistory.description')}
-						className="grid-cols-[minmax(0,1fr)_auto] border-b-0"
+						className="grid-cols-[minmax(0,1fr)_auto] after:hidden"
 						actionClassName="w-auto justify-end"
 						actions={<ChevronRight className="size-4 text-muted-foreground" />}
 					/>

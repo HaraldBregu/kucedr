@@ -3,7 +3,6 @@ import { existsSync, readdirSync, readFileSync, watch } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import {
 	normalizeProviderId,
-	type CatalogEntryModel,
 	type CatalogEntryWebSearch,
 	type CatalogService,
 	type CatalogStorage,
@@ -20,12 +19,19 @@ import type {
 } from '../shared/model_types';
 import { userDataLocation } from './shared/user_data_location';
 import { parseProviderManifest } from '../shared/providers/validation';
-import { resourceRoot } from './shared/resource_root';
 import { resolveMcpEndpoint } from './mcp/endpoint';
+import { pluginProviders } from './plugins/plugins_providers';
+import type { PluginSource } from '../shared/plugin_types';
+import { LOCAL_FILE_URL } from '../shared/schemes';
+
+/** A discovery-only manifest entry: it serves any model its `discoveryUrl` lists. */
+export type DiscoveryModel = CatalogModel & { readonly discoveryUrl?: string };
 
 interface Catalog {
+	readonly providers: readonly PublicProvider[];
 	readonly models: readonly CatalogModel[];
-	readonly databases: readonly CatalogService[];
+	readonly discoveries: readonly DiscoveryModel[];
+	readonly vectorDatabases: readonly CatalogService[];
 	readonly webSearches: readonly CatalogWebSearch[];
 	readonly mcps: readonly CatalogService[];
 	readonly storages: readonly CatalogStorage[];
@@ -46,9 +52,9 @@ export function loadModels(): readonly CatalogModel[] {
 	return loadCatalog().models;
 }
 
-/** Every database across ~/.kucedr/providers/<id>/manifest.json. */
-export function loadDatabases(): readonly CatalogService[] {
-	return loadCatalog().databases;
+/** Every vector database across bundled, plugin, and ~/.kucedr/providers manifests. */
+export function loadVectorDatabases(): readonly CatalogService[] {
+	return loadCatalog().vectorDatabases;
 }
 
 /** Every web search provider across ~/.kucedr/providers/<id>/manifest.json. */
@@ -99,18 +105,30 @@ export function findModel(
 ): CatalogModel | undefined {
 	const normalized = normalizeProviderId(providerId);
 	const id = modelId.trim();
-	return loadModels().find(
+	const model = loadModels().find(
 		(model) => model.provider.id === normalized && model.type === type && model.id === id
 	);
+	if (model || !id || type === 'llm') return model;
+	const discovery = discoveryModel(normalized, type);
+	return discovery && { ...discovery, id, name: id, discovered: true };
+}
+
+/** A provider's discovery-only entry for a capability; any model id it lists runs through it. */
+export function discoveryModel(providerId: string, type: ModelCapability): DiscoveryModel | undefined {
+	const normalized = normalizeProviderId(providerId);
+	return loadCatalog().discoveries.find(
+		(model) => model.provider.id === normalized && model.type === type
+	);
+}
+
+export function discoveryModels(providerId: string): readonly DiscoveryModel[] {
+	const normalized = normalizeProviderId(providerId);
+	return loadCatalog().discoveries.filter((model) => model.provider.id === normalized);
 }
 
 /** One record per provider, derived from the models they serve. */
 export function loadProviders(): readonly PublicProvider[] {
-	const unique = new Map<string, PublicProvider>();
-	for (const model of loadModels()) {
-		if (!unique.has(model.provider.id)) unique.set(model.provider.id, model.provider);
-	}
-	return [...unique.values()].sort(compareByName);
+	return loadCatalog().providers;
 }
 
 export function providerModels(providerId: string, type: ModelCapability): ProviderModel[] {
@@ -126,7 +144,10 @@ export function providerIdsFor(type: ModelCapability): string[] {
 
 export function supportsCapability(providerId: string, type: ModelCapability): boolean {
 	const normalized = normalizeProviderId(providerId);
-	return loadModels().some((model) => model.provider.id === normalized && model.type === type);
+	return (
+		loadModels().some((model) => model.provider.id === normalized && model.type === type) ||
+		discoveryModel(normalized, type) !== undefined
+	);
 }
 
 /** Provider marked `default` for a capability, else the first one declaring it. */
@@ -183,6 +204,7 @@ function toProviderModel(model: CatalogModel): ProviderModel {
 		name: model.name,
 		...(model.apiTypes ? { apiTypes: model.apiTypes } : {}),
 		...(model.realtime ? { realtime: model.realtime } : {}),
+		...(model.metadata ? { metadata: model.metadata } : {}),
 	};
 }
 
@@ -201,6 +223,9 @@ function toModelCapability(type: string): ModelCapability | undefined {
 		'text-to-video-model': 'text-to-video',
 		'text-to-audio-model': 'text-to-audio',
 		'embedding-model': 'embedding',
+		'decision-model': 'decision',
+		'code-completion-model': 'code-completion',
+		'coding-agent-model': 'coding-agent',
 	};
 	return capabilities[type];
 }
@@ -209,14 +234,26 @@ function iconUrl(providerDir: string, iconPath: string | undefined): string | un
 	if (!iconPath) return undefined;
 	const filePath = path.resolve(providerDir, iconPath.replace(/^\/+/, ''));
 	if (!filePath.startsWith(`${providerDir}${path.sep}`) || !existsSync(filePath)) return undefined;
-	return `local-resource://file${pathToFileURL(filePath).pathname}`;
+	return new URL(pathToFileURL(filePath).pathname, LOCAL_FILE_URL).toString();
 }
 
-function toPublicProvider(entry: ProviderManifest, providerDir: string): PublicProvider {
+function toPublicProvider(
+	entry: ProviderManifest,
+	providerDir: string,
+	plugin: PluginSource | undefined
+): PublicProvider {
 	const baseUrl =
-		[...(entry.models ?? []), ...(entry.mcp_servers ?? []), ...(entry.databases ?? [])].find(
+		entry.baseUrl ??
+		[...(entry.models ?? []), ...(entry.mcp_servers ?? []), ...(entry.vector_databases ?? [])].find(
 			(service) => service.url?.startsWith('http')
-		)?.url ?? '';
+		)?.url ??
+		'';
+	const chatDiscovery = entry.models?.filter(
+		(model) => model.discoveryOnly && model.type === 'large-language-model'
+	);
+	const discoveryModel = chatDiscovery?.find((model) => model.metadata?.discoveryInputs);
+	const discoveryInputs = discoveryModel?.metadata?.discoveryInputs;
+	const discoveryMetadata = chatDiscovery?.[0]?.metadata;
 	const iconDarkUrl = iconUrl(providerDir, entry.icon_dark_url);
 	const iconLightUrl = iconUrl(providerDir, entry.icon_light_url);
 	return {
@@ -225,8 +262,21 @@ function toPublicProvider(entry: ProviderManifest, providerDir: string): PublicP
 		baseUrl,
 		...(entry.authentication ? { authentication: entry.authentication } : {}),
 		...(entry.apiKeyUrl ? { apiKeyUrl: entry.apiKeyUrl } : {}),
+		...(entry.modelsUrl ? { modelsUrl: entry.modelsUrl } : {}),
+		...(entry.modelUrl ? { modelUrl: entry.modelUrl } : {}),
+		...(entry.authorizeUrl ? { authorizeUrl: entry.authorizeUrl } : {}),
+		...(entry.tokenUrl ? { tokenUrl: entry.tokenUrl } : {}),
+		...(discoveryInputs ? { discoveryInputs, discoveryLabel: discoveryModel?.name } : {}),
+		...(discoveryMetadata ? { discoveryMetadata } : {}),
 		...(iconDarkUrl ? { iconDarkUrl } : {}),
 		...(iconLightUrl ? { iconLightUrl } : {}),
+		...(entry.iconFullBleed ? { iconFullBleed: true } : {}),
+		...(entry.order !== undefined ? { order: entry.order } : {}),
+		...(entry.website ? { website: entry.website } : {}),
+		...(entry.retention ? { retention: entry.retention } : {}),
+		...(entry.baseUrlSetting ? { baseUrlSetting: entry.baseUrlSetting } : {}),
+		...(plugin ? { plugin } : {}),
+		...(entry.settings ? { settings: entry.settings } : {}),
 	};
 }
 
@@ -234,62 +284,97 @@ export function providersDir(): string {
 	return path.join(userDataLocation(), 'providers');
 }
 
-function bundledProvidersDir(): string {
-	return path.join(resourceRoot(), 'resources/providers');
-}
-
 function readCatalog(): Catalog {
+	const providers: PublicProvider[] = [];
 	const models: CatalogModel[] = [];
-	const databases: CatalogService[] = [];
+	const discoveries: DiscoveryModel[] = [];
+	const vectorDatabases: CatalogService[] = [];
 	const webSearches: CatalogWebSearch[] = [];
 	const mcps: CatalogService[] = [];
 	const storages: CatalogStorage[] = [];
-	const manifests = new Map<string, { entry: ProviderManifest; providerDir: string }>();
+	const manifests = new Map<
+		string,
+		{ entry: ProviderManifest; providerDir: string; plugin?: PluginSource }
+	>();
 
-	for (const directory of [bundledProvidersDir(), providersDir()]) {
-		if (!existsSync(directory)) continue;
-		for (const dirent of readdirSync(directory, { withFileTypes: true })) {
-			if (!dirent.isDirectory()) continue;
-			try {
-				const providerDir = path.join(directory, dirent.name);
-				const manifestPath = path.join(providerDir, 'manifest.json');
-				if (!existsSync(manifestPath)) continue;
-				const entry = parseProviderManifest(JSON.parse(readFileSync(manifestPath, 'utf-8')));
-				if (!entry) continue;
-				const previous = manifests.get(normalizeProviderId(entry.providerId))?.entry;
-				const models = entry.models?.map((model) => {
-					const defaults = previous?.models?.find((item) => item.id === model.id && item.type === model.type)?.metadata;
-					if (!model.metadata || !defaults) return model;
-					return {
-						...model,
-						metadata: {
-							...model.metadata,
-							contextWindow: modelContextWindow(model.metadata) === undefined ? defaults.contextWindow : model.metadata.contextWindow,
-							maxInputTokens: model.metadata.maxInputTokens ?? (model.metadata.inputs.max_input_tokens || model.metadata.inputs.input_token_limit || model.metadata.inputs.maximum_input_tokens ? undefined : defaults.maxInputTokens),
-							contextWindowDocumentationUrl: model.metadata.contextWindowDocumentationUrl ?? defaults.contextWindowDocumentationUrl,
-						},
-					};
-				});
-				manifests.set(normalizeProviderId(entry.providerId), { entry: { ...entry, models }, providerDir });
-			} catch {
-				// ponytail: a provider dir mid-edit (malformed JSON) drops out until fixed
-			}
+	// Built-in providers are plugins; ~/.kucedr/providers loads last so user overrides win.
+	const userDir = providersDir();
+	const sources: { providerDir: string; read: () => unknown; plugin?: PluginSource }[] = [
+		...pluginProviders().map(({ directory, manifest, plugin }) => ({
+			providerDir: directory,
+			read: () => manifest,
+			plugin,
+		})),
+		...(existsSync(userDir) ? readdirSync(userDir, { withFileTypes: true }) : [])
+			.filter((dirent) => dirent.isDirectory())
+			.map((dirent) => {
+				const providerDir = path.join(userDir, dirent.name);
+				return {
+					providerDir,
+					read: () => JSON.parse(readFileSync(path.join(providerDir, 'manifest.json'), 'utf-8')),
+				};
+			}),
+	];
+	for (const { providerDir, read, plugin } of sources) {
+		try {
+			const entry = parseProviderManifest(read());
+			if (!entry) continue;
+			const previous = manifests.get(normalizeProviderId(entry.providerId))?.entry;
+			const models = entry.models?.map((model) => {
+				const defaults = previous?.models?.find(
+					(item) => item.id === model.id && item.type === model.type
+				)?.metadata;
+				if (!model.metadata || !defaults) return model;
+				return {
+					...model,
+					metadata: {
+						...model.metadata,
+						contextWindow:
+							modelContextWindow(model.metadata) === undefined
+								? defaults.contextWindow
+								: model.metadata.contextWindow,
+						maxInputTokens:
+							model.metadata.maxInputTokens ??
+							(model.metadata.inputs.max_input_tokens ||
+							model.metadata.inputs.input_token_limit ||
+							model.metadata.inputs.maximum_input_tokens
+								? undefined
+								: defaults.maxInputTokens),
+						contextWindowDocumentationUrl:
+							model.metadata.contextWindowDocumentationUrl ??
+							defaults.contextWindowDocumentationUrl,
+					},
+				};
+			});
+			manifests.set(normalizeProviderId(entry.providerId), {
+				entry: { ...entry, models },
+				providerDir,
+				plugin,
+			});
+		} catch {
+			// ponytail: a provider dir mid-edit (malformed JSON) drops out until fixed
 		}
 	}
 
-	for (const { entry, providerDir } of manifests.values()) {
-		const provider = toPublicProvider(entry, providerDir);
-		const modelEntries = (entry.models ?? []).flatMap((model): CatalogEntryModel[] => {
+	for (const { entry, providerDir, plugin } of manifests.values()) {
+		const provider = toPublicProvider(entry, providerDir, plugin);
+		if (entry.models?.length || entry.modelsUrl) providers.push(provider);
+		for (const model of entry.models ?? []) {
 			const type = toModelCapability(model.type);
-			return type ? [{ ...model, type }] : [];
-		});
-		models.push(...modelEntries.map((model) => ({ ...model, provider })));
-		databases.push(...(entry.databases ?? []).map((database) => ({ ...database, provider })));
+			if (type) (model.discoveryOnly ? discoveries : models).push({ ...model, type, provider });
+		}
+		vectorDatabases.push(
+			...(entry.vector_databases ?? []).map((database) => ({
+				...database,
+				type: 'vector',
+				provider,
+			}))
+		);
 		webSearches.push(
 			...(entry.web_search ?? []).map(
 				(search): CatalogEntryWebSearch & { provider: PublicProvider } => ({
 					...search,
-					type: 'web-search',
+					type: 'SEARCH_ENGINE',
 					provider,
 				})
 			)
@@ -307,8 +392,10 @@ function readCatalog(): Catalog {
 	}
 
 	return {
+		providers: providers.sort(compareByName),
 		models: models.sort(compareByName),
-		databases: databases.sort(compareByName),
+		discoveries,
+		vectorDatabases: vectorDatabases.sort(compareByName),
 		webSearches: webSearches.sort(compareByName),
 		mcps: mcps.sort(compareByName),
 		storages: storages.sort(compareByName),

@@ -1,10 +1,15 @@
 import type { McpRegistry, McpServerInfo } from '../../shared/mcp_types';
 import { listConfiguredMcpServers } from './mcp_configured_list';
 import { listLocalMcpServers } from './mcp_local_list';
-import { mcpLocalRoot } from './mcp_local_root';
+import { mcpServerRoots } from './mcp_server_roots';
+import { pluginServerDisabled } from './mcp_plugin_disabled';
+import { installedLocalServer } from './mcp_local_installed';
+import { getInstalledMcpServers } from './mcp_store_state';
+import { envNames } from './mcp_env_names';
 
 export function listMcpRegistry(): McpRegistry {
-	const local = listLocalMcpServers(mcpLocalRoot());
+	const local = listLocalMcpServers(mcpServerRoots());
+	const installed = getInstalledMcpServers();
 	const configured = new Map<string, McpServerInfo>();
 	for (const [id, data] of Object.entries(listConfiguredMcpServers())) {
 		configured.set(id, { id, source: 'configured', data });
@@ -18,10 +23,10 @@ export function listMcpRegistry(): McpRegistry {
 			});
 			continue;
 		}
-		configured.set(server.id, server);
+		configured.set(server.id, installedLocalServer(pluginServerDisabled(server), installed));
 	}
 	return {
-		servers: [...configured.values()].sort((a, b) => a.id.localeCompare(b.id)),
+		servers: [...configured.values()].map(envNames).sort((a, b) => a.id.localeCompare(b.id)),
 		diagnostics: local.diagnostics,
 	};
 }

@@ -29,13 +29,17 @@ const contextMenuRoles = new Set<ContextMenuRole>([
 	'delete',
 	'selectAll',
 ]);
-const maxContextMenuItems = 50;
+// Counted across submenus; enough for a bookmarks menu with its folders.
+const maxContextMenuItems = 1000;
 const maxContextMenuTextLength = 120;
 
 export interface WindowIpcDeps {
 	logger: LoggerService;
 	appRegistry: AppRegistry;
-	openVoiceConversation?: (chatSessionId: string) => void;
+	openMain?: () => void;
+	showRoute?: (route: string) => void;
+	openStart?: () => void;
+	openBots?: () => void;
 }
 
 /**
@@ -59,9 +63,12 @@ export class WindowIpc implements IpcModule<WindowIpcDeps> {
 	readonly name = 'window';
 
 	register(
-		{ logger, appRegistry, openVoiceConversation }: WindowIpcDeps,
+		{ logger, appRegistry, openMain, showRoute, openStart, openBots }: WindowIpcDeps,
 		_eventBus: EventBus
 	): void {
+		const trusted = (event: Electron.IpcMainEvent | Electron.IpcMainInvokeEvent): boolean =>
+			event.senderFrame === event.sender.mainFrame && !appRegistry.has(event.sender);
+
 		// --- Send handlers (fire-and-forget) ---
 
 		ipcMain.on(WindowChannels.minimize, (event) => {
@@ -86,16 +93,21 @@ export class WindowIpc implements IpcModule<WindowIpcDeps> {
 			if (win) win.close();
 		});
 
-		ipcMain.handle(
-			WindowChannels.openVoiceConversation,
-			wrapIpcHandler((_event, chatSessionId: string) => {
-				if (typeof chatSessionId !== 'string' || !chatSessionId.trim()) {
-					throw new Error('Invalid Voice session id.');
-				}
-				if (!openVoiceConversation) throw new Error('Voice is unavailable.');
-				openVoiceConversation(chatSessionId.trim());
-			}, 'window:open-voice-conversation')
-		);
+		ipcMain.on(WindowChannels.openMain, (event) => {
+			if (trusted(event)) openMain?.();
+		});
+
+		ipcMain.on(WindowChannels.showRoute, (event, route: unknown) => {
+			if (trusted(event) && typeof route === 'string' && /^[\w/-]{1,200}$/.test(route)) showRoute?.(route);
+		});
+
+		ipcMain.on(WindowChannels.openStart, (event) => {
+			if (trusted(event)) openStart?.();
+		});
+
+		ipcMain.on(WindowChannels.openBots, (event) => {
+			if (trusted(event)) openBots?.();
+		});
 
 		ipcMain.on(WindowChannels.popupMenu, (event) => {
 			const win = BrowserWindow.fromWebContents(event.sender);
@@ -166,6 +178,7 @@ export class WindowIpc implements IpcModule<WindowIpcDeps> {
 		ipcMain.handle(
 			WindowChannels.setSize,
 			wrapIpcHandler((event, size: WindowSize) => {
+				if (!trusted(event)) throw new Error('Privileged IPC is unavailable to this renderer.');
 				if (!Object.hasOwn(WINDOW_SIZES, size)) throw new Error('Invalid window size.');
 				const win = BrowserWindow.fromWebContents(event.sender);
 				if (!win) throw new Error('Window unavailable.');
@@ -179,22 +192,40 @@ export class WindowIpc implements IpcModule<WindowIpcDeps> {
 		ipcMain.handle(
 			WindowChannels.showContextMenu,
 			wrapIpcHandler((event, items: ContextMenuDescriptor[]) => {
+				if (!trusted(event)) throw new Error('Privileged IPC is unavailable to this renderer.');
 				const win = BrowserWindow.fromWebContents(event.sender);
 				if (!win) return null;
+				const count = (list: ContextMenuDescriptor[]): number =>
+					list.reduce(
+						(total, item) => total + 1 + (item?.type === 'submenu' && Array.isArray(item.items) ? count(item.items) : 0),
+						0
+					);
 				if (!Array.isArray(items) || items.length === 0) {
 					throw new Error('Context menu requires at least one item.');
 				}
-				if (items.length > maxContextMenuItems) {
+				if (count(items) > maxContextMenuItems) {
 					throw new Error(`Context menu supports at most ${maxContextMenuItems} items.`);
 				}
 
 				return new Promise<string | null>((resolve) => {
 					let selectedId: string | null = null;
-					const template: MenuItemConstructorOptions[] = items.map((item) => {
+					const build = (list: ContextMenuDescriptor[]): MenuItemConstructorOptions[] => list.map((item) => {
 						if (typeof item !== 'object' || item === null) {
 							throw new Error('Context menu items must be objects.');
 						}
 						if (item.type === 'separator') return { type: 'separator' };
+						if (item.type === 'submenu') {
+							if (
+								typeof item.label !== 'string' ||
+								!item.label.trim() ||
+								item.label.length > maxContextMenuTextLength ||
+								!Array.isArray(item.items) ||
+								item.items.length === 0
+							) {
+								throw new Error('Context submenus require a label and items.');
+							}
+							return { label: item.label, submenu: build(item.items) };
+						}
 						if (item.type === 'role') {
 							if (!contextMenuRoles.has(item.role)) {
 								throw new Error(`Unsupported context menu role: ${item.role}`);
@@ -253,6 +284,7 @@ export class WindowIpc implements IpcModule<WindowIpcDeps> {
 							},
 						};
 					});
+					const template = build(items);
 
 					const menu = ElectronMenu.buildFromTemplate(template);
 					menu.once('menu-will-close', () => {
@@ -266,6 +298,7 @@ export class WindowIpc implements IpcModule<WindowIpcDeps> {
 		ipcMain.handle(
 			WindowChannels.confirmSignOut,
 			wrapIpcHandler(async (event) => {
+				if (!trusted(event)) throw new Error('Privileged IPC is unavailable to this renderer.');
 				const win = BrowserWindow.fromWebContents(event.sender);
 				const result = win
 					? await dialog.showMessageBox(win, {
@@ -288,6 +321,29 @@ export class WindowIpc implements IpcModule<WindowIpcDeps> {
 						});
 				return result.response === 1;
 			}, WindowChannels.confirmSignOut)
+		);
+
+		ipcMain.handle(
+			WindowChannels.confirmDelete,
+			wrapIpcHandler(async (event, message: string, detail: string) => {
+				if (!trusted(event)) throw new Error('Privileged IPC is unavailable to this renderer.');
+				const options = { type: 'warning' as const, message, detail, buttons: ['Cancel', 'Delete'], defaultId: 0, cancelId: 0 };
+				const win = BrowserWindow.fromWebContents(event.sender);
+				const result = win ? await dialog.showMessageBox(win, options) : await dialog.showMessageBox(options);
+				return result.response === 1;
+			}, WindowChannels.confirmDelete)
+		);
+
+		ipcMain.handle(
+			WindowChannels.confirmSwitch,
+			wrapIpcHandler(async (event, message: string, detail: string, confirmLabel?: string) => {
+				if (!trusted(event)) throw new Error('Privileged IPC is unavailable to this renderer.');
+				const label = typeof confirmLabel === 'string' && confirmLabel.trim() ? confirmLabel.slice(0, 40) : 'Switch';
+				const options = { type: 'question' as const, message, detail, buttons: ['Cancel', label], defaultId: 1, cancelId: 0 };
+				const win = BrowserWindow.fromWebContents(event.sender);
+				const result = win ? await dialog.showMessageBox(win, options) : await dialog.showMessageBox(options);
+				return result.response === 1;
+			}, WindowChannels.confirmSwitch)
 		);
 
 		logger.info('WindowIpc', `Registered ${this.name} module`);

@@ -1,31 +1,35 @@
 import React from 'react';
-import { Outlet, useLocation } from 'react-router-dom';
-import { PageContainer, Split } from '@/components/app/base/page';
+import { useTranslation } from 'react-i18next';
+import { Outlet, useNavigate, useOutletContext, type To } from 'react-router-dom';
+import { PageContainer } from '@/components/app/base/page';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { SettingsBreadcrumb } from './Breadcrumb';
 import { SettingsSidebar } from './Sidebar';
 
 export function Layout(): React.JSX.Element {
-	const { pathname } = useLocation();
-	const isWorkbench = pathname === '/settings/workspace' || pathname === '/settings/code' || pathname.startsWith('/settings/code/');
-	const isSubroute = pathname.slice('/settings/'.length).includes('/');
-
+	const { t } = useTranslation();
+	const navigate = useNavigate();
+	const background = useOutletContext<To>();
 	return (
-		<PageContainer className="bg-muted/20">
-			<Split sidebar={<SettingsSidebar />}>
-				<div data-slot="settings-workspace" className={isWorkbench ? "min-h-0 flex-1 overflow-hidden" : "min-h-0 flex-1 overflow-y-auto"}>
-					<div className={isWorkbench ? "h-full" : "pb-6"}>
-						{isSubroute && !isWorkbench ? (
-							<div
-								data-slot="settings-breadcrumb-shell"
-								className="sticky top-0 z-10 bg-background/80 backdrop-blur-sm"
-							>
-								<SettingsBreadcrumb />
+		<Dialog open onOpenChange={(open) => !open && navigate(background)}>
+			<DialogContent className="flex h-[calc(100%-4rem)] w-[calc(100%-4rem)] max-w-6xl gap-0 overflow-hidden p-0 sm:max-w-6xl">
+				<DialogTitle className="sr-only">{t('settings.title')}</DialogTitle>
+				<PageContainer className="w-full flex-row bg-muted/20">
+					<aside className="flex w-64 shrink-0 flex-col border-r border-sidebar-border/60 bg-sidebar pt-3 text-sidebar-foreground">
+						<SettingsSidebar />
+					</aside>
+					<div className="flex min-w-0 flex-1 flex-col bg-background">
+						<header className="flex h-12 shrink-0 items-center border-b border-sidebar-border/60 pl-4 pr-12">
+							<SettingsBreadcrumb />
+						</header>
+						<div data-slot="settings-workspace" className="min-h-0 flex-1 overflow-y-auto">
+							<div className="pb-6 pt-6">
+								<Outlet />
 							</div>
-						) : null}
-						<Outlet />
+						</div>
 					</div>
-				</div>
-			</Split>
-		</PageContainer>
+				</PageContainer>
+			</DialogContent>
+		</Dialog>
 	);
 }

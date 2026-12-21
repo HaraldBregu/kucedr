@@ -1,10 +1,15 @@
+import { promptMemory } from '../../memory/prompt';
+import { scrubRunContext } from '../session/session_scrub_run_context';
 import type { MemoryService } from '../../../shared/memory_types';
 import { getResolvedProvider } from '../../settings_store';
-import { getToolConfiguration } from '../agent_store';
+import { isAnonymous } from '../session/session_is_anonymous';
+import { getModelId, getModelOptions, getProviderId, getRunBudget, getToolConfiguration } from '../agent_store';
 import { getAgentProfileModel } from '../agent_profiles';
 import {
 	addAssistantMessage,
 	addToolResults,
+	addRunContext,
+	addInternalMessage,
 	isExhausted,
 	recordTurn,
 	tryAppendRun,
@@ -12,85 +17,99 @@ import {
 	type SessionState,
 	persist,
 	persistSystemPrompt,
-	sessionDir,
 } from '../session';
-import { goalContext } from '../goal/context';
-import { goalTools } from '../goal/tools';
-import { readGoal } from '../goal/read';
 import { rememberSkill } from '../context';
 import {
-	buildLoadedSkillPrompt,
+	buildProfileContext,
+	buildRunContext,
 	buildSystemPrompt,
-	buildWorkspaceContext,
-	resolveContextMode,
+	IDENTITY_FILE,
+	SOUL_FILE,
+	USER_FILE,
 } from '../system';
+import { userTexts } from './run_user_texts';
+import { deliverFollowUps } from './run_follow_ups';
+import { discoveredToolIds } from './run_discovered';
 import { loadMcpTools } from '../tools/mcp/loader';
-import { requestMcpAuthorizationTool } from '../tools/mcp/authorize';
 import { testMcpServer } from '../../mcp';
-import { listSkillsTool } from '../tools/skills/list_skills';
-import { loadSkillTool } from '../tools/skills/load_skill';
-import { subagentTool, subagentsTool } from '../tools/core/subagents';
+import { skillTool } from '../tools/skills/skill';
+import { subagentTool } from '../tools/core/subagents';
 import type {
 	Config,
 	McpDiscoveryDiagnostics,
+	Message,
 	RuntimeEvent,
 	RuntimeInput,
 	Tool,
 	ToolCall,
 } from '../types';
 import { runModelTurn } from './run_model_turn';
+import { autoCompact } from '../compaction/automatic';
+import { projectHistory } from '../compaction/projection';
 import { runToolCalls } from './run_tool_calls';
 import { runMcpRecovery } from './run_mcp_recovery';
 import { mcpAuthorizationStopped } from './mcp_authorization_stopped';
 import { filterProfileTools, filterTools } from './run_tools';
 import { isAgentToolAllowedForProfile } from '../../../shared/agent_tools';
-import { selectSkillTools } from './run_skill_tools';
-import { activateSkill, createSkillRegistrySnapshot } from '../skills';
-import type { SkillLoadResult } from '../../../shared/skills_types';
+import { pinnedSkillIds } from './run_skill_ids';
+import { createSkillRegistrySnapshot, inspectSkill } from '../skills';
+import { OWN_SKILL_HARNESS, type SkillLoadResult } from '../../../shared/skills_types';
 import type { KeyedLimiter } from '../limiter';
 import type { KeyedMutex } from '../mutex';
 import type { ExecSandbox } from '../sandbox';
 import { builtinTools } from './run_builtin_tools';
-import { undoFileTool } from '../tools/core/undo';
-import { redoFileTool } from '../tools/core/redo';
-import { addPlanPrompt } from '../plan/context';
-import { isPlanOutputValid } from '../plan/output';
-import { filterPlanTools } from '../plan/tools';
+import { knowledgeCard } from '../knowledge/rag/card';
+import { warmRag } from '../knowledge/rag/warm';
 import { projectPromptAttachments, resolvePromptInputCapabilities } from '../attachments';
 import { createBackgroundBrowser } from '../tools/web/browser/background';
-import { ExecutionBudget } from '../execution/budget';
+import { ChatRunBudget, RunBudgetStopped } from '../execution/chat_budget';
+import { ExecutionBudget, ModelCallRefused } from '../execution/budget';
 import { skipToolCalls } from './skip';
 import { startsBackgroundRecorder } from './recorder';
 import { createToolSearch, TOOL_SEARCH_ID, type ToolSearch } from './run_discovery';
-import path from 'node:path';
-import { agentLocation } from '../../shared/agent_location';
-import { profileStatus } from '../system/system_profile_status';
-import { completeBootstrapTool } from '../tools/assistant/complete_bootstrap';
-import { updateIdentityTool } from '../tools/identity/update';
-import { updateSoulTool } from '../tools/soul/update';
-import { updateUserTool } from '../tools/user/update';
-import { requestsSkillTools } from './run_skill_request';
+import { MAX_TOOL_CALLS, MAX_TOOL_OUTPUT_BYTES } from './run_tool_limits';
+import { memoryTool } from '../tools/memory/memory';
+import { pluginTool } from '../tools/plugins/plugin';
+import type { BotJobs } from '../tools/bots/delegate';
+import { botTool } from '../tools/bots/bot';
+import { callerTool } from '../tools/bots/caller';
+import { setupTool } from '../tools/bots/setup';
+import type { CodingSessions } from '../../coding/background';
+import { digest } from '../../events/digest';
 import { resolveMcpServerHint } from './run_mcp_hint';
+import { resolveContextWindow } from '../../models/context';
 import { requestedTaskTools } from './run_task_request';
+import { isInternalMessage } from './run_internal';
+import { isSkillMessage } from './run_skill_message';
+import { withSkillContext } from './run_skill_context';
+import { buildBotPrompt } from '../system/system_build_bot_prompt';
+import { requestTools } from './run_request_tools';
+import { harness } from './harness';
+import { metadata } from '../../models/adapters/llm/metadata';
+import { LlmProviderAuthError } from '../../models/adapters/llm/llm_types';
+import { botToolset } from '../../bots/tools/tools';
+import { mainCall } from '../../../shared/main_call';
 
 export interface StreamOptions {
 	tools?: Tool[];
 	memory?: MemoryService;
+	coding?: CodingSessions;
+	bots?: { jobs: BotJobs; chain: string[] };
 	instructions?: string;
 	streaming?: boolean;
 	resources?: KeyedMutex;
 	providerLimiter?: KeyedLimiter;
 	subagentLimiter?: KeyedLimiter;
+	alive?: () => void;
 	budget?: ExecutionBudget;
 	modelOptions?: Record<string, unknown>;
 	sandbox?: ExecSandbox;
 	progressiveDiscovery?: boolean;
+	compactionFailed?: Set<string>;
 }
 
-const MAX_TOOL_CALLS = 100;
-const MAX_TOOL_OUTPUT_BYTES = 2_000_000;
 const MAX_PAID_TOOL_CALLS = 3;
-const MAX_BOT_WEB_TOOL_CALLS = 8;
+const PERSONAL_TOOL_IDS = new Set(['profile', 'memory']);
 export async function* stream(
 	config: Config,
 	session: SessionState,
@@ -99,20 +118,40 @@ export async function* stream(
 	options: StreamOptions = {}
 ): AsyncGenerator<RuntimeEvent> {
 	let terminal = false;
-	const browser =
-		input.type === 'background' && input.agentId !== 'channels' && input.scope?.source !== 'channel'
-			? createBackgroundBrowser()
-			: undefined;
+	const browser = input.type === 'background' ? createBackgroundBrowser() : undefined;
 	try {
-		for await (const event of loop(config, session, input, signal, options, browser?.tool)) {
+		for await (const event of input.botHarness
+			? harness(session, input, signal, options.coding, options.memory, options.bots?.jobs.permit)
+			: loop(config, session, input, signal, options, browser?.tool)) {
 			tryAppendRun(session, event);
 			yield event;
 			if (event.type === 'run_finished') terminal = true;
 		}
 	} catch (error) {
+		if (error instanceof ModelCallRefused) {
+			const content = 'Execution budget exhausted; the model was not called again.';
+			session.finalText = content;
+			const events: RuntimeEvent[] = [
+				{ type: 'model_call_delta', delta: content },
+				{ type: 'assistant_message', content, toolCalls: [] },
+			];
+			for (const event of events) {
+				tryAppendRun(session, event);
+				yield event;
+			}
+			addAssistantMessage(session, content, [], [], undefined, input.runId);
+		}
+		if (error instanceof RunBudgetStopped || error instanceof ModelCallRefused) {
+			session.stopReason = 'budget_exhausted';
+			const event = { type: 'run_finished', result: toResult(session, 'success') } as const;
+			tryAppendRun(session, event);
+			yield event;
+			return;
+		}
 		const errorEvent = {
 			type: 'run_error',
 			message: error instanceof Error ? error.message : String(error),
+			...(error instanceof LlmProviderAuthError && error.provider ? { keyProvider: error.provider } : {}),
 		} as const;
 		tryAppendRun(session, errorEvent);
 		yield errorEvent;
@@ -154,7 +193,15 @@ async function* loop(
 	const selectedModel = getAgentProfileModel(input.toolProfile ?? 'chat', 'textToText');
 	const provider = getResolvedProvider(input.providerId ?? selectedModel.providerId);
 	const modelId = input.model ?? selectedModel.modelId;
-	const modelOptions = options.modelOptions ?? structuredClone(selectedModel.options);
+	const storedModel =
+		(input.toolProfile ?? 'chat') === 'chat'
+			? { providerId: getProviderId(), modelId: getModelId(), options: getModelOptions() }
+			: selectedModel;
+	const modelOptions =
+		options.modelOptions ??
+		(storedModel.providerId === provider?.id && storedModel.modelId === modelId
+			? structuredClone(storedModel.options)
+			: {});
 	const runId = input.runId ?? session.id;
 	const budget =
 		options.budget ??
@@ -162,169 +209,169 @@ async function* loop(
 			calls: MAX_TOOL_CALLS,
 			paid: MAX_PAID_TOOL_CALLS,
 			output: MAX_TOOL_OUTPUT_BYTES,
-			...(input.agentId === 'channels' ? { web: MAX_BOT_WEB_TOOL_CALLS } : {}),
 		});
-	const toolProfile = input.toolProfile ?? 'chat';
-	let mcpServerHint: string | undefined;
-	const bootstrap =
-		!options.tools &&
-		session.category === 'main' &&
-		input.interactionMode !== 'plan' &&
-		path.resolve(config.location) === path.resolve(agentLocation()) &&
-		(await profileStatus(config.location)).missing.length > 0;
-	const bootstrapTools = new Set([
-		'update_identity',
-		'update_soul',
-		'update_user',
-		'complete_bootstrap',
-	]);
-	const channelAllowedTools = new Set(['search_web', 'fetch_web_page', 'subagent', 'subagents', 'tool_search']);
-	const filterRuntimeTools = (candidates: Tool[]): Tool[] =>
-		filterProfileTools(candidates, toolProfile).filter(
-			(tool) =>
-				isAgentToolAllowedForProfile(
-					toolProfile,
-					tool.policy ?? { kind: 'builtin', id: tool.id }
-				) &&
-				(!bootstrap || bootstrapTools.has(tool.id)) &&
-				(input.agentId !== 'channels' || channelAllowedTools.has(tool.id))
-		);
-	const profileToolEnabled = (toolId: string): boolean => {
-		const settings = getToolConfiguration(toolProfile, { kind: 'builtin', id: toolId });
-		return settings.permission !== 'deny';
+	const chatBudget = session.category === 'main' && input.task === 'chat' &&
+		input.type === 'default' && input.approvalWindowId !== undefined
+		? new ChatRunBudget(getRunBudget(), runId, input.approvalWindowId)
+		: undefined;
+	const recordCall = (event: RuntimeEvent): void => {
+		tryAppendRun(session, event);
+		if (event.type === 'model_call_end')
+			chatBudget?.record(
+				event.usage?.context ? event.usage.context.inputTokens + event.usage.context.outputTokens : 0
+			);
 	};
-	const skillToolsRequested = requestsSkillTools(input.message, input.explicitSkill);
-	const taskToolIds = requestedTaskTools(input.message);
-	const skillLoadingEnabled =
-		!bootstrap &&
-		skillToolsRequested &&
-		(input.toolsAllow === undefined || input.toolsAllow.includes('load_skill')) &&
-		!input.toolsDeny?.includes('load_skill') &&
-		profileToolEnabled('load_skill');
-	const skillListingEnabled =
-		!bootstrap &&
-		skillToolsRequested &&
-		(input.toolsAllow === undefined || input.toolsAllow.includes('list_skills')) &&
-		!input.toolsDeny?.includes('list_skills') &&
-		profileToolEnabled('list_skills');
-	const searchEnabled =
-		!bootstrap &&
-		(input.toolsAllow === undefined || input.toolsAllow.includes('tool_search')) &&
-		!input.toolsDeny?.includes('tool_search') &&
-		profileToolEnabled('tool_search');
-	const skillSnapshot =
-		skillLoadingEnabled || skillListingEnabled
-			? createSkillRegistrySnapshot({ projectRoot: config.location })
-			: { skills: [], diagnostics: [] };
+	const toolProfile = input.toolProfile ?? 'chat';
+	const ask = input.type !== 'background';
+	let mcpServerHint: string | undefined;
+	const anonymous = session.category === 'main' && isAnonymous(session.sessionsPath, session.id);
+	const bot = input.botPrompt !== undefined;
+	const filterRuntimeTools = (candidates: Tool[]): Tool[] =>
+		filterProfileTools(candidates, toolProfile, input.approvalWindowId !== undefined || (bot && !input.botRemote) || input.granted === true).filter((tool) =>
+			isAgentToolAllowedForProfile(toolProfile, tool.policy ?? { kind: 'builtin', id: tool.id })
+		);
+	const toolIdEnabled = (id: string): boolean =>
+		(input.toolsAllow === undefined || input.toolsAllow.includes(id)) &&
+		!input.toolsDeny?.includes(id) &&
+		getToolConfiguration(toolProfile, { kind: 'builtin', id }).permission !== 'deny' &&
+		isAgentToolAllowedForProfile(toolProfile, { kind: 'builtin', id });
+	const chatTexts = [input.message, ...userTexts(session.messages)];
+	const pinnedSkills = options.tools ? [] : pinnedSkillIds(session.messages);
+	const taskToolIds = [...new Set(chatTexts.flatMap(requestedTaskTools))];
+	const mcpServerHints = (servers: Array<{ serverId: string; serverName: string }>): Set<string> =>
+		new Set(chatTexts.flatMap((text) => resolveMcpServerHint(text, servers) ?? []));
+	let preloadedMcpServers = new Set<string>();
+	const skillLoadingEnabled = toolIdEnabled('skill');
+	const searchEnabled = toolIdEnabled(TOOL_SEARCH_ID);
+	const fullSnapshot = skillLoadingEnabled
+		? createSkillRegistrySnapshot(OWN_SKILL_HARNESS)
+		: { skills: [], invalid: [], diagnostics: [] };
+	const skillSnapshot = input.botSkills
+		? { ...fullSnapshot, skills: fullSnapshot.skills.filter((skill) => input.botSkills!.includes(skill.name)) }
+		: fullSnapshot;
 
-	if (!provider || !modelId) throw new Error('Agent requires a configured provider and model.');
+	if (!provider || !modelId) {
+		const providerId = input.providerId ?? selectedModel.providerId;
+		throw new Error(
+			providerId && modelId
+				? `The model provider "${providerId}" is not installed or has no API key. Choose another model.`
+				: 'Agent requires a configured provider and model.'
+		);
+	}
 	const promptCapabilities =
 		input.promptCapabilities ?? resolvePromptInputCapabilities(provider.id, modelId);
 
 	if (!options.tools && !options.sandbox) throw new Error('Agent command sandbox is unavailable.');
-	const contextMode = await resolveContextMode(
-		config,
-		input.contextMode,
-		session.category,
-		input.interactionMode,
-		options.instructions !== undefined
-	);
+	const contextMode = anonymous ? 'minimal' : input.contextMode;
 
 	let tools: Tool[] = options.tools
 		? [...options.tools]
-		: bootstrap
-			? [updateIdentityTool, updateSoulTool, updateUserTool, completeBootstrapTool]
-			: builtinTools(config, options.sandbox!, input.interactionMode);
+		: builtinTools(options.sandbox!, { ask, history: session.runContext.fileHistory, trace: recordCall });
 	if (backgroundBrowser)
 		tools = tools.map((tool) => (tool.id === backgroundBrowser.id ? backgroundBrowser : tool));
-	if (!options.tools && !bootstrap && input.interactionMode !== 'plan') {
-		tools.push(
-			undoFileTool(session.runContext.fileHistory),
-			redoFileTool(session.runContext.fileHistory)
-		);
+	if (!options.tools) {
+		if (session.category === 'main' && options.memory && !anonymous && !input.botRemote)
+			tools.push(memoryTool(options.memory, session.id));
+		if (session.category === 'main' && !bot) tools.push(pluginTool);
+		if (session.category === 'main' && options.bots && toolIdEnabled('bot') && !input.botRemote)
+			tools.push(botTool(options.bots.jobs, options.bots.chain, options.coding));
+		if (session.category === 'main' && options.bots && options.bots.chain.length > 1)
+			tools.push(callerTool(options.bots.jobs));
+		// Only with the user in the chat: what a bot reads while it works alone must not be able to reschedule it.
+		if (session.category === 'main' && bot && options.bots && input.approvalWindowId !== undefined)
+			tools.push(setupTool(options.bots.chain.at(-1)!));
+		// Another user's task runs no commands: the sandbox reads files outside the workspace, where its file tools are refused.
+		if (input.botRemote) tools = tools.filter((tool) => tool.id !== 'bash' && tool.id !== 'process');
 	}
-	if (
-		!options.tools &&
-		!bootstrap &&
-		session.category === 'main' &&
-		input.interactionMode !== 'plan' &&
-		session.folderName !== '' &&
-		readGoal(sessionDir(session))?.status === 'active'
-	) {
-		tools.push(...goalTools(sessionDir(session)));
-	}
-	tools = filterPlanTools(tools, input.interactionMode);
-	tools = filterRuntimeTools(tools);
-	const skillToolScopes: Array<string[] | undefined> = [];
+	if (anonymous) tools = tools.filter((tool) => !PERSONAL_TOOL_IDS.has(tool.id));
 	const filterEligibleTools = (candidates: Tool[]): Tool[] => {
-		let filtered = filterRuntimeTools(
-			filterPlanTools(
-				filterTools(candidates, input.toolsAllow, input.toolsDeny),
-				input.interactionMode
-			)
+		return filterRuntimeTools(
+			filterTools(candidates, input.toolsAllow, input.toolsDeny)
 		);
-		for (const allowedTools of skillToolScopes) filtered = selectSkillTools(filtered, allowedTools);
-		return filtered;
 	};
 	let search: ToolSearch | undefined;
+	let baseToolIds = new Set<string>();
+	const modelMetadata = metadata(provider.id, modelId);
+	const deferTools =
+		searchEnabled &&
+		modelMetadata?.protocol === 'messages' &&
+		modelMetadata.cache?.deferTools === true;
+	const skillTokenLimit = skillLoadingEnabled
+		? Math.floor(((await resolveContextWindow(provider, modelId)) ?? Infinity) / 4)
+		: Infinity;
 	const applyActivatedSkill = (skill: SkillLoadResult): void => {
-		skillToolScopes.push(skill.allowedTools);
+		const tokens = Math.ceil(Buffer.byteLength(skill.instructions, 'utf8') / 3);
+		if (tokens > skillTokenLimit)
+			throw new Error(
+				`Skill "${skill.name}" is about ${tokens} tokens, more than a quarter of this model's context window, so it was not loaded.`
+			);
 		rememberSkill(session.runContext, {
 			id: skill.id,
 			name: skill.name,
 			canonicalRoot: skill.canonicalRoot,
 			instructions: skill.instructions,
-			trust: skill.trust,
 			hash: skill.hash,
+			...(skill.version ? { version: skill.version } : {}),
 			resources: skill.resources,
 			warnings: skill.warnings,
+			released: false,
 		});
-		tools = filterEligibleTools(tools);
-		search?.replaceEligible(filterEligibleTools(tools));
 	};
-	if (!options.tools && skillListingEnabled) tools.push(listSkillsTool(skillSnapshot));
+	const releaseSkill = (name: string): string[] => {
+		const done = session.runContext.loadedSkills.filter((skill) => !skill.released && (skill.name === name || skill.id === name));
+		for (const skill of done) skill.released = true;
+		return done.map((skill) => skill.id);
+	};
 	if (!options.tools && skillLoadingEnabled) {
-		const activationTool = loadSkillTool(skillSnapshot, applyActivatedSkill);
+		const activationTool = skillTool(skillSnapshot, applyActivatedSkill, releaseSkill);
 		if (activationTool) tools.push(activationTool);
 	}
 
+	// A bot has only the MCP tools picked for it; a server that never listed its tools has none to pick.
+	const loadMcp = async (): ReturnType<typeof loadMcpTools> => {
+		const mcp = await loadMcpTools(signal);
+		const own = input.botMcp;
+		if (!own) return mcp;
+		const picked = (tool: Tool): boolean =>
+			tool.policy?.kind === 'mcp' &&
+			(own.includes(tool.id) || own.includes(`mcp__${tool.policy.serverId}__${tool.policy.toolName}`));
+		return { ...mcp, tools: mcp.tools.filter(picked), entries: mcp.entries.filter((entry) => picked(entry.tool)), uncataloged: [] };
+	};
 	let closeMcp: (() => Promise<void>) | undefined;
-	let unsubscribeMcp: (() => void) | undefined;
 	let mcpDiscovery: McpDiscoveryDiagnostics | undefined;
 	let mcpEntries: import('./run_discovery').DiscoveredMcpTool[] = [];
 	let uncatalogedMcp: Array<{ serverId: string; serverName: string }> = [];
 	try {
 		if (!options.tools) {
 			if (
-				!bootstrap &&
-				input.interactionMode !== 'plan' &&
+				input.botMcp?.length !== 0 &&
 				(input.toolsAllow === undefined ||
 					input.toolsAllow.some((toolId) => toolId.startsWith('mcp__')))
 			) {
-				const mcp = await loadMcpTools(signal);
+				const mcp = await loadMcp();
 				tools.push(...mcp.tools);
 				mcpEntries = mcp.entries;
 				uncatalogedMcp = mcp.uncataloged ?? [];
 				closeMcp = mcp.close;
 				mcpDiscovery = mcp.diagnostics;
-				unsubscribeMcp = mcp.onChanged((entries) => {
-					mcpEntries = entries;
-					tools = [...tools.filter((tool) => tool.policy?.kind !== 'mcp'), ...entries.map((entry) => entry.tool)];
-					search?.replaceMcpEntries(entries);
-					search?.replaceEligible(filterEligibleTools(tools));
-				});
 			}
-			mcpServerHint = resolveMcpServerHint(input.message, [
+			const mcpServers = [
 				...mcpEntries.map(({ serverId, serverName }) => ({ serverId, serverName })),
 				...uncatalogedMcp,
-			]);
-			const childTools = filterRuntimeTools(filterTools(tools, input.toolsAllow, input.toolsDeny));
+			];
+			mcpServerHint = resolveMcpServerHint(input.message, mcpServers);
+			preloadedMcpServers = mcpServerHints(mcpServers);
+			const childTools = (): Tool[] =>
+				(search?.eligible() ?? tools).filter(
+					(tool) => !(input.botAsk?.includes(tool.id) && (input.botRemote || input.approvalWindowId !== undefined))
+				);
 			const childRuntime = {
 				type: input.type,
-				interactionMode: input.interactionMode,
 				...(options.resources ? { resources: options.resources } : {}),
 				...(options.providerLimiter ? { providerLimiter: options.providerLimiter } : {}),
 				...(options.subagentLimiter ? { subagentLimiter: options.subagentLimiter } : {}),
+				...(options.alive ? { alive: options.alive } : {}),
+				...(options.coding ? { coding: options.coding } : {}),
 				budget,
 				modelOptions,
 				providerId: provider.id,
@@ -333,62 +380,103 @@ async function* loop(
 				...(promptCapabilities ? { promptCapabilities } : {}),
 				...(input.scope ? { scope: input.scope } : {}),
 				toolProfile,
+				trace: recordCall,
 			};
-			if (!bootstrap)
-				tools.push(
-					subagentTool(config, childTools, childRuntime),
-					subagentsTool(config, childTools, childRuntime, options.subagentLimiter)
-				);
+			tools.push(subagentTool(config, childTools, childRuntime));
 		}
-		if (options.tools)
-			mcpServerHint = resolveMcpServerHint(
-				input.message,
-				tools.flatMap((tool) =>
-					tool.policy?.kind === 'mcp'
-						? [{ serverId: tool.policy.serverId, serverName: tool.policy.serverId }]
-						: []
-				)
+		if (options.tools) {
+			const mcpServers = tools.flatMap((tool) =>
+				tool.policy?.kind === 'mcp'
+					? [{ serverId: tool.policy.serverId, serverName: tool.policy.serverId }]
+					: []
 			);
-		tools = filterRuntimeTools(filterTools(tools, input.toolsAllow, input.toolsDeny));
-		tools = filterPlanTools(tools, input.interactionMode);
-		if (!bootstrap && (!options.tools || options.progressiveDiscovery === true)) {
-			const taskRequest = taskToolIds.length > 0;
+			mcpServerHint = resolveMcpServerHint(input.message, mcpServers);
+			preloadedMcpServers = mcpServerHints(mcpServers);
+		}
+		// A bot has one tool per function of each main tool, split from the tools built for this run.
+		if (bot) tools = botToolset(tools);
+		tools = filterEligibleTools(tools);
+		if (!options.tools || options.progressiveDiscovery === true) {
 			const requiredIds = new Set([
-				'read', 'write', 'edit', 'patch', 'undo', 'redo', 'complete_bootstrap', 'update_identity', 'update_soul', 'update_user',
-				'subagent', 'subagents',
-				...(input.interactionMode === 'plan' ? ['ask'] : []),
-				...(skillListingEnabled ? ['list_skills'] : []),
-				...(skillLoadingEnabled ? ['load_skill'] : []),
-				'get_goal',
-				'update_goal_plan',
-				'record_goal_evidence',
-				'request_goal_completion',
-				'report_goal_blocker',
+				...taskToolIds,
+				'read',
+				'write',
+				'edit',
+				'patch',
+				'bash',
+				'search_web',
+				'fetch_web_page',
+				'knowledge',
+				'use_web_browser',
+				'process',
+				'subagent',
+				'caller',
+				'setup',
+				'bot',
+				'profile',
+				'memory',
+				'application',
+				'plugin_tool',
+				...(ask ? ['ask'] : []),
+				...(skillLoadingEnabled ? ['skill'] : []),
 			]);
+			const required = tools.filter(
+				(tool) =>
+					!searchEnabled ||
+					requiredIds.has(mainCall(tool.id, {}).name) ||
+					(tool.policy?.kind === 'mcp' &&
+						preloadedMcpServers.has(tool.policy.serverId.toLocaleLowerCase()))
+			);
+			baseToolIds = new Set([...required.map((tool) => tool.id), TOOL_SEARCH_ID]);
 			search = createToolSearch({
-				eligible: filterEligibleTools(tools),
-				required: mcpServerHint
-					? []
-					: filterEligibleTools(tools).filter((tool) =>
-							taskRequest ? taskToolIds.includes(tool.id) : requiredIds.has(tool.id)
-						),
-				discoveryEnabled: taskRequest ? false : searchEnabled,
+				eligible: tools,
+				required,
+				restored: discoveredToolIds(session.messages),
+				discoveryEnabled: searchEnabled,
 				mcpTools: mcpEntries,
-				mcpServerHint,
 				filterEligible: filterEligibleTools,
 			});
 		}
-		if (input.explicitSkill && !skillLoadingEnabled)
-			throw new Error('Skill loading is unavailable for this run.');
+		if (skillLoadingEnabled) {
+			session.runContext.skillsTracked = pinnedSkills.length > 0;
+			const unload = input.unloadSkill?.toLowerCase();
+			for (const id of pinnedSkills) {
+				if (unload && (id.toLowerCase() === unload || skillSnapshot.skills.some((skill) => skill.id === id && skill.name === unload))) continue;
+				try {
+					applyActivatedSkill(await inspectSkill(skillSnapshot, id));
+				} catch {
+					continue;
+				}
+			}
+		}
 		if (input.explicitSkill) {
-			const skill = await activateSkill(skillSnapshot, input.explicitSkill);
-			applyActivatedSkill(skill);
+			let reason = 'Skill loading is unavailable for this run.';
+			let loaded = false;
+			if (skillLoadingEnabled) {
+				try {
+					applyActivatedSkill(await inspectSkill(skillSnapshot, input.explicitSkill));
+					loaded = true;
+				} catch (error) {
+					reason = error instanceof Error ? error.message : String(error);
+				}
+			}
+			if (!loaded) {
+				const available = skillSnapshot.skills.map((entry) => entry.name).join(', ');
+				addInternalMessage(
+					session,
+					`The user asked for the "${input.explicitSkill}" skill, but it could not be loaded: ${reason}${available ? ` Available skills: ${available}.` : ''} Tell the user, then answer the request without the skill.`
+				);
+			}
+		}
+		if (session.runContext.skillsTracked) {
+			const asked = session.messages.findLast((message) => message.role === 'user' && !isInternalMessage(message));
+			if (asked) asked.skillIds = session.runContext.loadedSkills.map((skill) => skill.id);
 		}
 
 		yield {
 			type: 'run_started',
+			...(input.runId ? { runId: input.runId } : {}),
 			sessionId: session.id,
-			interactionMode: input.interactionMode,
 			model: modelId,
 			providerId: provider.id,
 			tools: (search?.active() ?? tools).map((tool) => tool.id),
@@ -397,34 +485,44 @@ async function* loop(
 				id: skill.id,
 				name: skill.name,
 				hash: skill.hash,
-				trust: skill.trust,
+				...(skill.version ? { version: skill.version } : {}),
 			})),
 			...(mcpDiscovery ? { mcpDiscovery } : {}),
 		};
 		const requestedUncatalogedMcp = uncatalogedMcp.find(
-			(server) =>
-				server.serverId.toLocaleLowerCase() === mcpServerHint ||
-				server.serverName.toLocaleLowerCase() === mcpServerHint
+			(server) => server.serverId.toLocaleLowerCase() === mcpServerHint
 		);
-		if (requestedUncatalogedMcp && input.approvalWindowId !== undefined && input.interactionMode === 'default') {
+		if (
+			requestedUncatalogedMcp &&
+			input.approvalWindowId !== undefined
+		) {
 			const authorizationCall: ToolCall = {
 				id: crypto.randomUUID(),
 				name: 'request_mcp_authorization',
 				args: { serverId: requestedUncatalogedMcp.serverId },
 			};
 			for await (const event of runToolCalls(
-				[requestMcpAuthorizationTool()],
+				[],
 				[authorizationCall],
 				signal,
 				session.runContext.fileAccess,
-				{ runId, budget, interactionMode: input.interactionMode, toolProfile, windowId: input.approvalWindowId },
+				{
+					runId,
+					budget,
+					toolProfile,
+					windowId: input.approvalWindowId,
+				},
 				options.resources,
 				session.runContext.fileHistory
-			)) yield event;
+			))
+				yield event;
 			const result = authorizationCall.result?.content;
 			let authorizationStatus: string | undefined;
 			try {
-				authorizationStatus = typeof result === 'string' ? (JSON.parse(result) as { status?: string }).status : undefined;
+				authorizationStatus =
+					typeof result === 'string'
+						? (JSON.parse(result) as { status?: string }).status
+						: undefined;
 			} catch {
 				authorizationStatus = undefined;
 			}
@@ -439,7 +537,7 @@ async function* loop(
 			}
 			if (authorizationStatus === 'authorized' || authorizationStatus === 'already_authorized') {
 				await closeMcp?.();
-				const refreshed = await loadMcpTools(signal);
+				const refreshed = await loadMcp();
 				tools = [...tools.filter((tool) => tool.policy?.kind !== 'mcp'), ...refreshed.tools];
 				mcpEntries = refreshed.entries;
 				closeMcp = refreshed.close;
@@ -447,66 +545,137 @@ async function* loop(
 				search?.replaceMcpEntries(mcpEntries);
 				search?.replaceEligible(filterEligibleTools(tools));
 				if (!mcpEntries.some((entry) => entry.serverId === requestedUncatalogedMcp.serverId))
-					throw new Error(`${requestedUncatalogedMcp.serverName} did not provide any MCP tools after authorization.`);
+					throw new Error(
+						`${requestedUncatalogedMcp.serverName} did not provide any MCP tools after authorization.`
+					);
 			}
 		}
 
 		let finalization: { instruction: string; stopReason?: string } | undefined;
+		let promptKey: string | undefined;
+		let builtPrompt = '';
+		let notedFinalization: typeof finalization;
+		let notedSynthesis = false;
+		let synthesisRetries = 1;
+		const storedMemory =
+			options.memory && session.category === 'main' && !anonymous && !input.botRemote
+				? await options.memory.read().catch(() => null)
+				: null;
+		if (storedMemory !== null) scrubRunContext(session, storedMemory);
+		const memoryContext =
+			session.category === 'main' &&
+			!anonymous &&
+			storedMemory !== null &&
+			options.memory?.getConfig().includeInPrompt
+				? promptMemory(storedMemory, input.message)
+				: '';
+		const knowledge = (search?.eligible() ?? tools).some((tool) => tool.id === 'knowledge');
+		if (knowledge) warmRag();
+		addRunContext(
+			session,
+			await buildRunContext(
+				config,
+				memoryContext,
+				options.instructions === undefined,
+				knowledge ? knowledgeCard() : '',
+				session.category === 'main' && !bot
+					? digest(session.id, config.workspace.id)
+					: (input.botNote ?? '')
+			)
+		);
+		const compactable = session.category === 'main' && input.task === 'chat';
+		let attemptCompaction = compactable && !options.compactionFailed?.has(session.id);
+		const modelHistory = (): Message[] => {
+			const history = projectHistory(session.messages).filter(
+				(message) => !isSkillMessage(message)
+			);
+			return promptCapabilities ? projectPromptAttachments(history, promptCapabilities) : history;
+		};
+		const compactHistory = async () => {
+			if (!attemptCompaction) return undefined;
+			attemptCompaction = false;
+			try {
+				const checkpoint = await autoCompact(session, options.providerLimiter, signal, recordCall);
+				return (
+					checkpoint && {
+						...checkpoint,
+						messages: withSkillContext(modelHistory(), session.runContext.loadedSkills),
+					}
+				);
+			} catch {
+				signal.throwIfAborted();
+				options.compactionFailed?.add(session.id);
+				return undefined;
+			}
+		};
 		while (true) {
 			if (signal.aborted) return;
 			const synthesisOnly = finalization !== undefined || budget.isSynthesisOnly();
-			const turnTools = synthesisOnly ? [] : (search?.active() ?? tools);
-			const eligibleTurnTools =
-				synthesisOnly || !turnTools.some((tool) => tool.id === TOOL_SEARCH_ID) ? turnTools : tools;
-			let systemPrompt = await buildSystemPrompt(
-				config,
-				turnTools,
-				session.runContext.loadedSkills,
-				options.instructions,
-				contextMode,
-				turnTools.some((tool) => tool.id === 'load_skill'),
-				eligibleTurnTools
-			);
-			const loadedSkillPrompt = buildLoadedSkillPrompt(session.runContext.loadedSkills);
-			const protectedSkillPrompt = [
-				input.interactionMode === 'plan' ? addPlanPrompt(loadedSkillPrompt) : loadedSkillPrompt,
-				finalization?.instruction,
-				synthesisOnly
-					? 'Provide a non-empty final answer using the available results. Do not call tools or claim unexecuted actions succeeded.'
-					: '',
-			]
-				.filter(Boolean)
-				.join('\n\n');
-			const activeGoalContext =
-				session.category === 'main' && input.interactionMode !== 'plan' && session.folderName !== ''
-					? goalContext(sessionDir(session))
+			const turnTools = synthesisRetries === 0 ? [] : (search?.active() ?? tools);
+			const eligibleTurnTools = !turnTools.some((tool) => tool.id === TOOL_SEARCH_ID)
+				? turnTools
+				: (search?.eligible() ?? tools);
+			const profile = bot
+				? await buildProfileContext([SOUL_FILE, USER_FILE])
+				: session.category === 'main' && !anonymous
+					? await buildProfileContext([IDENTITY_FILE, SOUL_FILE, USER_FILE])
 					: '';
-			const memoryContext =
-				session.category === 'main'
-					? ((await options.memory?.read().catch(() => '')) ?? '')
-					: '';
-			const workspaceContext = await buildWorkspaceContext(
-				config,
-				contextMode === 'workspace' || session.category === 'main' ? 'full' : 'core',
-				memoryContext
-			);
-			systemPrompt += `\n\n${workspaceContext}`;
-			const runtimeContext = activeGoalContext;
-			const messages = promptCapabilities
-				? projectPromptAttachments(session.messages, promptCapabilities)
-				: session.messages;
+			const listedTools = turnTools.some((tool) => tool.id === TOOL_SEARCH_ID)
+				? eligibleTurnTools.filter((tool) => !baseToolIds.has(tool.id))
+				: [];
+			const turnKey = [
+				...[turnTools, listedTools].map((list) => list.map((tool) => tool.id).join()),
+				profile,
+			].join('|');
+			if (turnKey !== promptKey) {
+				builtPrompt = await buildSystemPrompt(
+					config,
+					turnTools,
+					bot
+						? buildBotPrompt(input.botPrompt!, turnTools, listedTools, profile)
+						: options.instructions === undefined
+							? undefined
+							: [options.instructions, profile].filter(Boolean).join('\n\n'),
+					contextMode,
+					listedTools,
+					false,
+					profile
+				);
+				promptKey = turnKey;
+			}
+			if (finalization && finalization !== notedFinalization) {
+				addInternalMessage(session, finalization.instruction);
+				notedFinalization = finalization;
+			}
+			if (synthesisOnly && !notedSynthesis) {
+				addInternalMessage(
+					session,
+					'Provide a non-empty final answer using the available results. Do not call tools or claim unexecuted actions succeeded.'
+				);
+				notedSynthesis = true;
+			}
+			const history = withSkillContext(modelHistory(), session.runContext.loadedSkills);
 			const turn = yield* runModelTurn(
 				input,
-				provider,
+				// Read again each turn: an account provider's key is a sign-in token that is refreshed during a long run.
+				getResolvedProvider(provider.id) ?? provider,
 				modelId,
-				systemPrompt,
-				messages,
-				turnTools,
+				builtPrompt,
+				history,
+				deferTools && search && turnTools.length > 0
+					? requestTools(
+							search.eligible(),
+							baseToolIds,
+							new Set(turnTools.map((tool) => tool.id)),
+							new Set(discoveredToolIds(history)),
+							search.tool
+						)
+					: turnTools,
 				signal,
 				modelOptions,
 				undefined,
-				protectedSkillPrompt,
-				runtimeContext ? [{ role: 'user', content: runtimeContext }] : [],
+				'',
+				[],
 				options.streaming ?? true,
 				options.providerLimiter,
 				(acceptedSystemPrompt) => {
@@ -514,37 +683,47 @@ async function* loop(
 					if (input.deferPersist) persist(session);
 				},
 				budget,
-				[]
+				compactable ? compactHistory : undefined,
+				chatBudget
 			);
 
+			if (
+				turn.stopReason === 'max_tokens' &&
+				!turn.budgetCapped &&
+				turn.toolCalls.length === 0 &&
+				!turn.content.trim()
+			) {
+				recordTurn(session, turn);
+				throw new Error(
+					'The model reached its output limit before writing an answer. Lower the effort or choose a model with a larger output limit.'
+				);
+			}
 			if (synthesisOnly && (turn.toolCalls.length > 0 || !turn.content.trim())) {
 				recordTurn(session, turn);
 				if (turn.toolCalls.length > 0) {
-					addAssistantMessage(session, turn.content, turn.toolCalls, turn.providerItems);
+					addAssistantMessage(session, turn.content, turn.toolCalls, turn.providerItems, undefined, input.runId);
 					yield* skipToolCalls(
 						turn.toolCalls,
 						'Final answer required; this action was not executed.'
 					);
 					addToolResults(session, turn.toolCalls);
 				}
+				if (synthesisRetries > 0) {
+					synthesisRetries -= 1;
+					addInternalMessage(
+						session,
+						'A final answer is required now. Do not call tools; answer the user with the results above.'
+					);
+					continue;
+				}
 				throw new Error('Agent did not produce a non-empty final answer without tool calls.');
 			}
-			if (turn.toolCalls.length === 0 && !turn.content.trim() && input.interactionMode !== 'plan') {
+			if (turn.toolCalls.length === 0 && !turn.content.trim()) {
 				recordTurn(session, turn);
 				finalization = {
 					instruction: 'The previous model response was empty. Answer the user now.',
 				};
 				continue;
-			}
-			if (
-				turn.toolCalls.length === 0 &&
-				input.interactionMode === 'plan' &&
-				!isPlanOutputValid(turn.content)
-			) {
-				recordTurn(session, turn);
-				throw new Error(
-					'Plan response must contain exactly one non-empty <proposed_plan> envelope and no other text.'
-				);
 			}
 
 			if (turn.toolCalls.length === 0) {
@@ -558,7 +737,15 @@ async function* loop(
 					context: turn.usage?.context,
 					inputTokens: turn.usage?.inputTokens ?? 0,
 					outputTokens: turn.usage?.outputTokens ?? 0,
-				});
+					cachedTokens: turn.usage?.cachedTokens,
+					cacheWriteTokens: turn.usage?.cacheWriteTokens,
+				}, input.runId, turn.stopReason === 'max_tokens');
+				if (
+					!synthesisOnly &&
+					!isExhausted(session) &&
+					(yield* deliverFollowUps(session, input))
+				)
+					continue;
 				if (finalization?.stopReason) session.stopReason = finalization.stopReason;
 				const result = toResult(
 					session,
@@ -577,7 +764,9 @@ async function* loop(
 				context: turn.usage?.context,
 				inputTokens: turn.usage?.inputTokens ?? 0,
 				outputTokens: turn.usage?.outputTokens ?? 0,
-			});
+				cachedTokens: turn.usage?.cachedTokens,
+				cacheWriteTokens: turn.usage?.cacheWriteTokens,
+			}, input.runId);
 			const pendingToolCalls = turn.toolCalls;
 			const budgetExceeded = budget.wouldExceed(
 				pendingToolCalls.map((call) => ({
@@ -605,33 +794,43 @@ async function* loop(
 				continue;
 			}
 
-			if (pendingToolCalls.some((call) => call.name === 'tool_search')) {
+			if (pendingToolCalls.some((call) => call.name === TOOL_SEARCH_ID)) {
 				yield { type: 'capability_resolution_start' };
 			}
 			const security = {
 				runId,
 				...(input.scope ? { scope: input.scope } : {}),
 				budget,
-				interactionMode: input.interactionMode,
 				toolProfile,
+				...(session.category === 'subagent' ? { child: true } : {}),
 				...(input.approvalWindowId === undefined ? {} : { windowId: input.approvalWindowId }),
+				...(options.coding ? { coding: options.coding } : {}),
+				...(bot && !input.botRemote ? { fullAccess: true } : {}),
+				...(bot ? { botAsk: input.botAsk ?? [] } : {}),
+				...(input.granted ? { granted: true } : {}),
 			};
-			for await (const event of runToolCalls(
-				turnTools,
-				pendingToolCalls,
-				signal,
-				session.runContext.fileAccess,
-				security,
-				options.resources,
-				session.runContext.fileHistory
-			)) {
-				yield event;
+			try {
+				for await (const event of runToolCalls(
+					turnTools,
+					pendingToolCalls,
+					signal,
+					session.runContext.fileAccess,
+					security,
+					options.resources,
+					session.runContext.fileHistory,
+					eligibleTurnTools
+				)) {
+					yield event;
+				}
+			} catch (error) {
+				addToolResults(session, turn.toolCalls);
+				throw error;
 			}
 			const failedMcpCall = pendingToolCalls.find((call) => call.result?.authorizationRequired);
+			let recovered = false;
 			if (
 				failedMcpCall &&
-				input.approvalWindowId !== undefined &&
-				input.interactionMode === 'default'
+				input.approvalWindowId !== undefined
 			) {
 				const recovery = yield* runMcpRecovery({
 					session,
@@ -649,9 +848,8 @@ async function* loop(
 					yield { type: 'run_finished', result: toResult(session, 'success') };
 					return;
 				}
-				continue;
-			}
-			if (pendingToolCalls.some(mcpAuthorizationStopped)) {
+				recovered = true;
+			} else if (pendingToolCalls.some(mcpAuthorizationStopped)) {
 				yield* skipToolCalls(
 					pendingToolCalls.filter((call) => !call.result),
 					'Authorization was not completed; remaining tools were not run.'
@@ -661,13 +859,12 @@ async function* loop(
 				yield { type: 'run_finished', result: toResult(session, 'success') };
 				return;
 			}
-			if (pendingToolCalls.some((call) => call.name === 'tool_search')) {
+			if (pendingToolCalls.some((call) => call.name === TOOL_SEARCH_ID)) {
 				const serviceIds = new Set<string>();
 				let discoveryLatencyMs: number | undefined;
 				const selectedIds = new Set(
 					pendingToolCalls.flatMap((call) => {
-						if (call.name !== 'tool_search' || typeof call.result?.content !== 'string')
-							return [];
+						if (call.name !== TOOL_SEARCH_ID || typeof call.result?.content !== 'string') return [];
 						try {
 							const parsed = JSON.parse(call.result.content) as {
 								selectedToolIds?: unknown;
@@ -696,7 +893,7 @@ async function* loop(
 						.map((tool) => ({ id: tool.id, name: tool.name })),
 				};
 			}
-			addToolResults(session, turn.toolCalls);
+			if (!recovered) addToolResults(session, turn.toolCalls);
 			if (budget.exhausted) {
 				if (input.agentId === 'subagent') {
 					session.stopReason = 'budget_exhausted';
@@ -713,10 +910,11 @@ async function* loop(
 					instruction:
 						'Recording started in the background. Confirm its current status without waiting for completion or stopping it.',
 				};
+			} else if (!isExhausted(session)) {
+				yield* deliverFollowUps(session, input);
 			}
 		}
 	} finally {
-		unsubscribeMcp?.();
 		await closeMcp?.();
 	}
 }

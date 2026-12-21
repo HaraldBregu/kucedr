@@ -1,22 +1,34 @@
 import { useEffect, useState, type ReactElement } from 'react';
-import { ModelProviderSelect, type ModelProviderGroup } from '@/components/model-provider-select';
+import { ModelProviderSelect } from '@/components/model-provider-select';
+import { cn } from '@/lib/utils';
 import { providerIdsFor, providerModels, providers } from '@/lib/providers';
 import { modelContextWindow } from '@shared/model_context';
-import type { HomeChatMessage } from './context/state';
-import { Usage } from './Usage';
+import type { ModelReasoningEffort } from '@shared/agent_types';
+import { effortLevels as effortLevelsOf } from './effort/levels';
+import { readEffort } from './effort/read';
+import { saveEffort } from './effort/save';
+import { readPick } from './pick/read';
+import { modelGroups } from './groups';
+import { savePick } from './pick/save';
+import { DEFAULT_CHAT_SESSION_ID } from '@/contexts/chat-session';
+import type { ProviderModel } from '@shared/model_types';
+import { CUSTOM_PROVIDER_ID } from '@shared/providers/custom';
 
 export function Model({
-	messages = [],
-	draft = '',
-	hasAttachments = false,
+	onContext,
+	sessionId,
+	workspace = false,
+	compact = false,
 }: {
-	messages?: readonly HomeChatMessage[];
-	draft?: string;
-	hasAttachments?: boolean;
+	sessionId?: string;
+	workspace?: boolean;
+	compact?: boolean;
+	onContext?: (context: { providerId: string; modelId: string; contextWindow?: number }) => void;
 }): ReactElement {
-	const [groups, setGroups] = useState<ModelProviderGroup[]>([]);
+	const [groups, setGroups] = useState<{ id: string; discoveryLabel?: string; models: ProviderModel[] }[]>([]);
 	const [providerId, setProviderId] = useState('');
 	const [modelId, setModelId] = useState('');
+	const [effort, setEffort] = useState<ModelReasoningEffort>();
 	const [localProvider, setLocalProvider] =
 		useState<Awaited<ReturnType<NonNullable<typeof window.provider>['list']>>[number]>();
 	const [saving, setSaving] = useState(false);
@@ -24,15 +36,11 @@ export function Model({
 	useEffect(() => {
 		let active = true;
 		setLocalContextWindow(undefined);
-		if (providerId === 'ollama')
+		if (providerId === CUSTOM_PROVIDER_ID)
 			void window.agent
 				.getContextWindow()
 				.then((value) => {
-					if (
-						active &&
-						value.modelId === modelId &&
-						['ollama', 'custom'].includes(value.providerId)
-					)
+					if (active && value.modelId === modelId && value.providerId === CUSTOM_PROVIDER_ID)
 						setLocalContextWindow(value.contextWindow);
 				})
 				.catch(() => undefined);
@@ -46,30 +54,37 @@ export function Model({
 		let active = true;
 		const refresh = async (): Promise<void> => {
 			try {
-				const [storedProvider, storedModelId, configuredProviders] = await Promise.all([
-					window.agent.getProvider(),
-					window.agent.getModelId(),
+				const [selection, configuredProviders] = await Promise.all([
+					workspace ? window.app.getWorkspaceModel() : Promise.all([window.agent.getProvider(), window.agent.getModelId(), !sessionId ? undefined : readPick(sessionId) ?? (sessionId === DEFAULT_CHAT_SESSION_ID ? undefined : window.agent.getSessionModel(sessionId))]).then(([provider, modelId, chosen]) => chosen ?? { providerId: provider?.id ?? '', modelId: modelId ?? '' }),
 					window.provider?.list('models').catch(() => []) ?? Promise.resolve([]),
 				]);
-				const custom = configuredProviders.find((provider) => provider.id === 'custom');
-				const catalogGroups = providerIdsFor('llm').map((id) => ({
-					id,
-					models: providerModels(id, 'llm'),
-				}));
-				if (custom) {
-					const models = await window.provider
-						.listCustomModels({ baseUrl: custom.baseUrl, apiKey: custom.apiKey })
-						.catch(() => []);
-					catalogGroups.push({
-						id: 'ollama',
-						models: models.map((id) => ({ id, name: id })),
-					});
-				}
+				const custom = configuredProviders.find((provider) => provider.id === CUSTOM_PROVIDER_ID);
+				const groupIds = [
+					...new Set([
+						...providerIdsFor('llm'),
+						...providers()
+							.filter((provider) => provider.modelsUrl)
+							.map((provider) => provider.id),
+					]),
+				];
+				const discoveryLabel = (id: string): string | undefined =>
+					providers().find((provider) => provider.id === id)?.discoveryLabel;
+				if (!active) return;
+				setGroups((current) =>
+					current.length > 0
+						? current
+						: groupIds.map((id) => ({ id, discoveryLabel: discoveryLabel(id), models: providerModels(id, 'llm') }))
+				);
+				setProviderId(selection.providerId);
+				setModelId(selection.modelId);
+				setEffort(readEffort(selection.providerId, selection.modelId));
+				const catalogGroups = await modelGroups(custom);
 				if (!active) return;
 				setGroups(catalogGroups);
 				setLocalProvider(custom);
-				setProviderId(storedProvider?.id === 'custom' ? 'ollama' : (storedProvider?.id ?? ''));
-				setModelId(storedModelId ?? '');
+				setProviderId(selection.providerId);
+				setModelId(selection.modelId);
+				setEffort(readEffort(selection.providerId, selection.modelId));
 			} catch {
 				if (active) setError(true);
 			}
@@ -80,28 +95,51 @@ export function Model({
 			active = false;
 			unsubscribe();
 		};
-	}, []);
+	}, [workspace, sessionId]);
 
 	const changeModel = async (nextProviderId: string, nextModelId: string): Promise<void> => {
 		const provider =
-			nextProviderId === 'ollama' && localProvider
-				? { id: 'ollama', name: localProvider.name, baseUrl: localProvider.baseUrl }
+			nextProviderId === CUSTOM_PROVIDER_ID && localProvider
+				? { id: CUSTOM_PROVIDER_ID, name: localProvider.name, baseUrl: localProvider.baseUrl }
 				: providers().find((item) => item.id === nextProviderId);
 		if (!provider) return;
 		setSaving(true);
 		setError(false);
 		try {
-			if (!(await window.agent.setProvider(provider))) throw new Error('Provider was not saved');
-			if (!(await window.agent.setModelId(nextModelId))) throw new Error('Model was not saved');
-			if (nextProviderId !== 'ollama') await window.agent.setModelOptions({});
+			if (workspace) await window.app.setWorkspaceModel({ providerId: nextProviderId, modelId: nextModelId });
+			else if (sessionId) {
+				const pick = { providerId: nextProviderId, modelId: nextModelId };
+				const saved = sessionId !== DEFAULT_CHAT_SESSION_ID && (await window.agent.setSessionModel(sessionId, pick));
+				savePick(sessionId, saved ? undefined : pick);
+			}
+			else {
+				if (!(await window.agent.setProvider(provider))) throw new Error('Provider was not saved');
+				if (!(await window.agent.setModelId(nextModelId))) throw new Error('Model was not saved');
+				if (nextProviderId !== CUSTOM_PROVIDER_ID) await window.agent.setModelOptions({});
+			}
 			setProviderId(nextProviderId);
 			setModelId(nextModelId);
+			setEffort(readEffort(nextProviderId, nextModelId));
 		} catch {
 			setError(true);
 		} finally {
 			setSaving(false);
 		}
 	};
+
+	const { levels: effortLevels, fallback } = effortLevelsOf(groups, providerId, modelId);
+	const selectedEffort = effort && effortLevels.includes(effort) ? effort : undefined;
+	const defaultEffort = workspace ? undefined : fallback;
+
+	const contextWindow =
+		localContextWindow ??
+		modelContextWindow(
+			groups.find((group) => group.id === providerId)?.models.find((model) => model.id === modelId)
+				?.metadata
+		);
+	useEffect(() => {
+		onContext?.({ providerId, modelId, contextWindow });
+	}, [onContext, providerId, modelId, contextWindow]);
 
 	return (
 		<div className="flex min-w-0 items-center gap-1" onClick={(event) => event.stopPropagation()}>
@@ -113,29 +151,27 @@ export function Model({
 				onChange={(nextProviderId, nextModelId) => void changeModel(nextProviderId, nextModelId)}
 				disabled={saving || groups.length === 0}
 				inline
-				buttonDropdown
 				compactPopover
+				effortLevels={effortLevels}
+				effort={selectedEffort}
+				defaultEffort={defaultEffort}
+				onEffortChange={(nextEffort) => {
+					try {
+						saveEffort(providerId, modelId, nextEffort);
+						setEffort(nextEffort);
+					} catch {
+						setError(true);
+					}
+				}}
 				showFieldLabel={false}
-				buttonClassName="h-9 min-w-0 max-w-48 rounded-full px-2 text-sm text-foreground shadow-none hover:text-foreground"
+				buttonClassName={cn(
+					'h-9 min-w-0 rounded-full px-2 text-sm text-foreground shadow-none hover:text-foreground dark:hover:bg-accent',
+					compact && 'h-7 rounded-md text-xs'
+				)}
 				labels={{ label: 'Change model' }}
 			/>
-			{modelId ? (
-				<Usage
-					providerId={providerId}
-					modelId={modelId}
-					contextWindow={
-						localContextWindow ??
-						modelContextWindow(
-							providerModels(providerId, 'llm').find((model) => model.id === modelId)?.metadata
-						)
-					}
-					messages={messages}
-					draft={draft}
-					hasAttachments={hasAttachments}
-				/>
-			) : null}
 			{error ? (
-				<span role="alert" className="text-[11px] text-destructive">
+				<span role="alert" className="text-xs text-destructive">
 					Model unavailable
 				</span>
 			) : null}

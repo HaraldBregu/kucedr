@@ -1,6 +1,6 @@
 import React, { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, Bot } from 'lucide-react';
+import { AlertTriangle, Bot, ChevronRight } from 'lucide-react';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { ModelProviderSelect, toModelProviderGroups } from '@/components/model-provider-select';
 import { SettingsItemMedia } from './item-media';
@@ -31,6 +31,7 @@ interface ModelProviderConfigurationProps {
 	readonly showContentSeparator?: boolean;
 	readonly defaultOpen?: boolean;
 	readonly action?: ReactNode;
+	readonly onOpen?: () => void;
 	readonly onChange: (nextProviderId: string, nextModelId: string) => void;
 	readonly children?: ReactNode;
 }
@@ -55,6 +56,7 @@ export function ModelProviderConfiguration({
 	showContentSeparator = true,
 	defaultOpen = false,
 	action,
+	onOpen,
 	onChange,
 	children,
 }: ModelProviderConfigurationProps): React.JSX.Element {
@@ -74,8 +76,8 @@ export function ModelProviderConfiguration({
 	const collapsibleModelSelect = (
 		<ModelProviderSelect
 			inline={showSelectedModel}
-			buttonDropdown={buttonDropdown}
-			buttonClassName={buttonClassName}
+			compactPopover={buttonDropdown}
+			buttonClassName={cn('border-border dark:border-input', buttonClassName)}
 			idPrefix={idPrefix}
 			providerGroups={toModelProviderGroups(configState.modelGroups)}
 			providerId={configState.providerId}
@@ -108,24 +110,48 @@ export function ModelProviderConfiguration({
 			{children}
 
 			{configState.providers.length === 0 && (
-				<p className="text-[11px] leading-4 text-muted-foreground">
+				<p className="text-xs leading-4 text-muted-foreground">
 					{t('settings.providers.noProviders')}
 				</p>
 			)}
 			{configState.providers.length > 0 && configState.modelGroups.length === 0 && (
-				<p className="text-[11px] leading-4 text-muted-foreground">
+				<p className="text-xs leading-4 text-muted-foreground">
 					{t('settings.modelServices.noModels')}
 				</p>
 			)}
 			{configState.saved && (
 				<SettingsAutoDismiss>
-					<p className="text-[11px] leading-4 text-muted-foreground">
+					<p className="text-xs leading-4 text-muted-foreground">
 						{t('settings.modelServices.saved')}
 					</p>
 				</SettingsAutoDismiss>
 			)}
 		</div>
 	);
+
+	if (onOpen) {
+		return (
+			<>
+				{showInlineError && configState.error && (
+					<SettingsNotice variant="destructive" icon={AlertTriangle} className="mx-3 mt-3">
+						{configState.error}
+					</SettingsNotice>
+				)}
+				<SettingsRow
+				title={triggerTitle ?? providerName}
+				description={triggerDescription ?? description}
+				icon={FunctionIcon}
+				onClick={onOpen}
+				actions={
+					<>
+						<div onClick={(event) => event.stopPropagation()}>{collapsibleModelSelect}</div>
+						<ChevronRight className="size-4 text-muted-foreground" />
+					</>
+				}
+				/>
+			</>
+		);
+	}
 
 	if (!collapsible) {
 		const rowTitle = triggerTitle ?? providerName;
@@ -137,7 +163,7 @@ export function ModelProviderConfiguration({
 					</SettingsNotice>
 				)}
 				<SettingsRow
-					className={padded ? undefined : 'px-0 sm:px-0'}
+					className={padded ? undefined : 'px-0 after:inset-x-0 sm:px-0'}
 					title={rowTitle}
 					description={triggerDescription ?? description}
 					media={
@@ -157,8 +183,8 @@ export function ModelProviderConfiguration({
 					actions={
 						<ModelProviderSelect
 							inline
-							buttonDropdown={buttonDropdown}
-							buttonClassName={buttonClassName}
+							compactPopover={buttonDropdown}
+							buttonClassName={cn('border-border dark:border-input', buttonClassName)}
 							idPrefix={idPrefix}
 							providerGroups={toModelProviderGroups(configState.modelGroups)}
 							providerId={configState.providerId}
@@ -178,18 +204,18 @@ export function ModelProviderConfiguration({
 				/>
 				<div className={cn('pb-4 empty:hidden', padded && 'px-4')}>{children}</div>
 				{configState.providers.length === 0 && (
-					<p className={cn('pb-3 text-[11px] leading-4 text-muted-foreground', padded && 'px-4')}>
+					<p className={cn('pb-3 text-xs leading-4 text-muted-foreground', padded && 'px-4')}>
 						{t('settings.providers.noProviders')}
 					</p>
 				)}
 				{configState.providers.length > 0 && configState.modelGroups.length === 0 && (
-					<p className={cn('pb-3 text-[11px] leading-4 text-muted-foreground', padded && 'px-4')}>
+					<p className={cn('pb-3 text-xs leading-4 text-muted-foreground', padded && 'px-4')}>
 						{t('settings.modelServices.noModels')}
 					</p>
 				)}
 				{configState.saved && (
 					<SettingsAutoDismiss>
-						<p className={cn('pb-3 text-[11px] leading-4 text-muted-foreground', padded && 'px-4')}>
+						<p className={cn('pb-3 text-xs leading-4 text-muted-foreground', padded && 'px-4')}>
 							{t('settings.modelServices.saved')}
 						</p>
 					</SettingsAutoDismiss>
@@ -210,15 +236,12 @@ export function ModelProviderConfiguration({
 		>
 			<div
 				className={cn(
-					'flex w-full items-center gap-3 px-4 py-3.5 transition-colors hover:bg-muted/40',
+					'flex w-full items-center gap-3 px-4 py-2.5 transition-colors hover:bg-muted/40',
 					pluginItemStyle && 'rounded-2xl px-3 py-2'
 				)}
 			>
 				<CollapsibleTrigger
-					className={cn(
-						'group flex min-w-0 flex-1 items-center gap-4 text-left',
-						pluginItemStyle && 'gap-3'
-					)}
+					className="group flex min-w-0 flex-1 items-center gap-3 text-left"
 				>
 					{showIcon && (
 						<SettingsItemMedia>
@@ -240,7 +263,7 @@ export function ModelProviderConfiguration({
 					<div className="min-w-0 flex-1">
 						<div
 							className={cn(
-								'truncate text-[13px] font-medium leading-4 text-foreground',
+								'truncate text-13 font-medium leading-4 text-foreground',
 								pluginItemStyle && 'text-sm leading-tight'
 							)}
 						>
@@ -248,7 +271,7 @@ export function ModelProviderConfiguration({
 						</div>
 						<p
 							className={cn(
-								'mt-0.5 truncate text-[11px] leading-4 text-muted-foreground',
+								'mt-0.5 truncate text-xs leading-4 text-muted-foreground',
 								pluginItemStyle && 'text-xs leading-tight'
 							)}
 						>

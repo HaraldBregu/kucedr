@@ -7,9 +7,12 @@ import { validateVector } from './validate';
 import { ragRecipient } from './recipient';
 import { purgeRagManifest } from './rag_manifest_purge';
 import { isLocalRagDatabase } from '../../../../shared/rag_database';
+import type { RagSkipped } from '../../../../shared/rag_status';
 import {
+	KNOWLEDGE_EMBED_CONCURRENCY,
 	KNOWLEDGE_MAX_RECORDS,
 	KNOWLEDGE_MAX_VECTOR_VALUES,
+	KNOWLEDGE_REQUEST_TIMEOUT_MS,
 	KNOWLEDGE_TIMEOUT_MS,
 } from '../limits';
 import { SelectedEmbeddingProvider } from './embedding';
@@ -19,9 +22,17 @@ import { writeRagManifest } from './rag_manifest';
 import { getRagConfiguration } from './rag_store';
 import { chunkSpans } from './spans';
 import { ragVectorStore } from './vector';
-import type { RagIndexDependencies, RagIndexResult, VectorRecord } from './types';
+import type {
+	RagIndexDependencies,
+	RagIndexResult,
+	VectorRecord,
+	VectorReuse,
+	VectorSource,
+} from './types';
 
 const BATCH_SIZE = 64;
+const SKIPPED_LISTED = 200;
+const VERSION = 'knowledge-chunks-v4';
 
 export async function indexRag(
 	folders: readonly string[],
@@ -62,113 +73,190 @@ export async function indexRag(
 	let published = false;
 	let vectorValues = 0;
 	const records: VectorRecord[] = [];
+	const uploads: VectorRecord[] = [];
+	const reused: VectorReuse[] = [];
+	const stamps: VectorSource[] = [];
+	const known = new Map<string, { fingerprint: string; count: number }>();
+	const pending: Omit<VectorRecord, 'vector'>[] = [];
+	const sending: Promise<void>[] = [];
+	const skipped: RagSkipped[] = [];
+	const stamp = `${VERSION}\0${embeddingRecipient}`;
+	const active = vectorStore.getIndex(selectedIndexName);
+	const concurrency = Math.max(
+		1,
+		Math.trunc(embeddingProvider.concurrency?.(providerId, modelId) ?? KNOWLEDGE_EMBED_CONCURRENCY)
+	);
 	let dimensions: number | undefined;
 	let indexedFiles = 0;
+	let reusedChunks = 0;
+	let embedding = 0;
+	const result = (vectors: number): RagIndexResult => ({
+		files: indexedFiles,
+		vectors,
+		skipped: skipped.length,
+		skippedReasons: skipped.reduce<RagIndexResult['skippedReasons']>(
+			(counts, item) => ({ ...counts, [item.reason]: (counts[item.reason] ?? 0) + 1 }),
+			{}
+		),
+		skippedFiles: skipped.slice(0, SKIPPED_LISTED),
+	});
+	const embedBatch = async (batch: Omit<VectorRecord, 'vector'>[]): Promise<void> => {
+		signal.throwIfAborted();
+		assertRagConsent(configuration, providerId, modelId, selectedIndexName, true);
+		assertRagCurrent(configuration);
+		assertRagConsent(getRagConfiguration(), providerId, modelId, selectedIndexName, true);
+		const embedded = await embeddingProvider.embed(
+			{
+				texts: batch.map((record) => record.text),
+				inputType: 'document',
+				providerId,
+				modelId,
+			},
+			AbortSignal.any([signal, AbortSignal.timeout(KNOWLEDGE_REQUEST_TIMEOUT_MS)])
+		);
+		signal.throwIfAborted();
+		if (embedded.providerId !== providerId || embedded.modelId !== modelId) {
+			throw new Error('Embedding provider did not use the selected provider and model.');
+		}
+		vectorValues += embedded.embeddings.reduce((count, vector) => count + vector.length, 0);
+		if (
+			vectorValues > KNOWLEDGE_MAX_VECTOR_VALUES ||
+			embedded.dimensions < 1 ||
+			embedded.dimensions > 65_536 ||
+			embedded.embeddings.length !== batch.length ||
+			embedded.embeddings.some(
+				(vector) =>
+					vector.length !== embedded.dimensions || vector.some((value) => !Number.isFinite(value))
+			)
+		)
+			throw new Error('Invalid or excessive embedding vectors.');
+		dimensions ??= embedded.dimensions;
+		if (embedded.dimensions !== dimensions) {
+			throw new Error('Embedding dimensions changed while indexing.');
+		}
+		for (const vector of embedded.embeddings) validateVector(vector, dimensions);
+		for (const [offset, record] of batch.entries())
+			records.push({ ...record, vector: embedded.embeddings[offset] });
+	};
+	const fits = (count: number, width = dimensions): boolean => {
+		const planned = records.length + reusedChunks + embedding + pending.length + count;
+		return (
+			planned <= KNOWLEDGE_MAX_RECORDS && (!width || planned * width <= KNOWLEDGE_MAX_VECTOR_VALUES)
+		);
+	};
+	const identify = (source: string, file: string): string =>
+		createHash('sha256').update(path.resolve(source)).update('\0').update(file).digest('hex');
+	const unchanged = (source: string, file: string, size: number, modified: number): boolean => {
+		const sourceId = identify(source, file);
+		const stored = vectorStore.source(selectedIndexName, sourceId);
+		if (stored?.size !== size || stored.modified !== modified || stored.stamp !== stamp)
+			return false;
+		const count = vectorStore.reusable(
+			selectedIndexName,
+			sourceId,
+			stored.fingerprint,
+			providerId,
+			modelId
+		);
+		if (count > 0) known.set(sourceId, { fingerprint: stored.fingerprint, count });
+		return count > 0;
+	};
+	const send = async (batch: Omit<VectorRecord, 'vector'>[]): Promise<void> => {
+		embedding += batch.length;
+		const task = embedBatch(batch).finally(() => {
+			embedding -= batch.length;
+		});
+		task.catch(() => undefined);
+		sending.push(task);
+		if (sending.length >= concurrency) await sending.shift();
+	};
 
 	try {
-		for await (const { source, file, content } of collectRagSources(sources, signal)) {
+		for await (const { source, file, size, modified, segments } of collectRagSources(
+			sources,
+			skipped,
+			signal,
+			dependencies.progress,
+			unchanged
+		)) {
 			signal.throwIfAborted();
-			const chunks = chunkSpans(content);
-			if (chunks.length === 0) continue;
-			indexedFiles += 1;
-			const sourceId = createHash('sha256')
-				.update(path.resolve(source))
-				.update('\0')
-				.update(file)
-				.digest('hex');
-			const sourceFingerprint = createHash('sha256')
-				.update('knowledge-chunks-v2\0')
-				.update(embeddingRecipient)
-				.update('\0')
-				.update(content)
-				.digest('hex');
-			const reused = vectorStore.getReusableSource(
-				selectedIndexName,
-				sourceId,
-				sourceFingerprint,
-				providerId,
-				modelId
+			const shown = path.join(path.basename(source), file);
+			const sourceId = identify(source, file);
+			const chunks = (segments ?? []).flatMap((segment) =>
+				chunkSpans(segment.text).map((chunk) => ({
+					...chunk,
+					text: `${shown}${segment.label ? ` · ${segment.label}` : ''}\n\n${chunk.text}`,
+				}))
 			);
-			if (reused) {
-				for (const record of reused) {
-					validateVector(record.vector, dimensions ?? reused[0].vector.length);
+			if (segments && chunks.length === 0) continue;
+			const sourceFingerprint = segments
+				? createHash('sha256')
+						.update(`${VERSION}\0`)
+						.update(embeddingRecipient)
+						.update('\0')
+						.update(shown)
+						.update('\0')
+						.update(JSON.stringify(segments))
+						.digest('hex')
+				: (known.get(sourceId)?.fingerprint ?? '');
+			const count = segments
+				? vectorStore.reusable(selectedIndexName, sourceId, sourceFingerprint, providerId, modelId)
+				: (known.get(sourceId)?.count ?? 0);
+			if (count > 0 && active) {
+				if (!fits(count, dimensions ?? active.dimensions)) {
+					skipped.push({ path: shown, reason: 'limit' });
+					continue;
 				}
-				vectorValues += reused.reduce((count, record) => count + record.vector.length, 0);
-				if (
-					records.length + reused.length > KNOWLEDGE_MAX_RECORDS ||
-					vectorValues > KNOWLEDGE_MAX_VECTOR_VALUES
-				)
-					throw new Error('Knowledge record or vector budget exceeded.');
-				dimensions ??= reused[0].vector.length;
-				records.push(...reused);
+				vectorValues += count * active.dimensions;
+				dimensions ??= active.dimensions;
+				reusedChunks += count;
+				reused.push({ sourceId, sourceFingerprint });
+				stamps.push({ sourceId, size, modified, stamp, fingerprint: sourceFingerprint });
+				if (mirror)
+					uploads.push(
+						...(vectorStore.getReusableSource(
+							selectedIndexName,
+							sourceId,
+							sourceFingerprint,
+							providerId,
+							modelId
+						) ?? [])
+					);
+				indexedFiles += 1;
 				continue;
 			}
-
-			for (let start = 0; start < chunks.length; start += BATCH_SIZE) {
-				signal.throwIfAborted();
-				const batch = chunks.slice(start, start + BATCH_SIZE);
-				if (records.length + batch.length > KNOWLEDGE_MAX_RECORDS)
-					throw new Error('Knowledge record limit exceeded.');
-				assertRagConsent(configuration, providerId, modelId, selectedIndexName, true);
-				assertRagCurrent(configuration);
-				assertRagConsent(getRagConfiguration(), providerId, modelId, selectedIndexName, true);
-				const embedded = await embeddingProvider.embed(
-					{
-						texts: batch.map((chunk) => chunk.text),
-						inputType: 'document',
-						providerId,
-						modelId,
-					},
-					signal
-				);
-				signal.throwIfAborted();
-				if (embedded.providerId !== providerId || embedded.modelId !== modelId) {
-					throw new Error('Embedding provider did not use the selected provider and model.');
-				}
-				vectorValues += embedded.embeddings.reduce((count, vector) => count + vector.length, 0);
-				if (
-					vectorValues > KNOWLEDGE_MAX_VECTOR_VALUES ||
-					embedded.dimensions < 1 ||
-					embedded.dimensions > 65_536 ||
-					embedded.embeddings.length !== batch.length ||
-					embedded.embeddings.some(
-						(vector) =>
-							vector.length !== embedded.dimensions ||
-							vector.some((value) => !Number.isFinite(value))
-					)
-				)
-					throw new Error('Invalid or excessive embedding vectors.');
-				dimensions ??= embedded.dimensions;
-				if (embedded.dimensions !== dimensions) {
-					throw new Error('Embedding dimensions changed while indexing.');
-				}
-				for (const vector of embedded.embeddings) validateVector(vector, dimensions);
-				for (const [offset, chunk] of batch.entries()) {
-					const chunkIndex = start + offset;
-					records.push({
-						id: `${sourceId}#${chunkIndex}`,
-						sourceId,
-						sourceFingerprint,
-						path: path.join(path.basename(source), file),
-						chunkIndex,
-						lineStart: chunk.lineStart,
-						lineEnd: chunk.lineEnd,
-						text: chunk.text,
-						checksum: createHash('sha256').update(chunk.text).digest('hex'),
-						indexedAt: new Date().toISOString(),
-						vector: embedded.embeddings[offset],
-					});
-				}
+			if (!segments) continue;
+			if (!fits(chunks.length)) {
+				skipped.push({ path: shown, reason: 'limit' });
+				continue;
 			}
+			stamps.push({ sourceId, size, modified, stamp, fingerprint: sourceFingerprint });
+			indexedFiles += 1;
+			for (const [chunkIndex, chunk] of chunks.entries())
+				pending.push({
+					id: `${sourceId}#${chunkIndex}`,
+					sourceId,
+					sourceFingerprint,
+					path: shown,
+					chunkIndex,
+					lineStart: chunk.lineStart,
+					lineEnd: chunk.lineEnd,
+					text: chunk.text,
+					checksum: createHash('sha256').update(chunk.text).digest('hex'),
+					indexedAt: new Date().toISOString(),
+				});
+			while (pending.length >= BATCH_SIZE) await send(pending.splice(0, BATCH_SIZE));
 		}
+		if (pending.length > 0) await send(pending.splice(0));
+		await Promise.all(sending.splice(0));
 
-		if (!dimensions || records.length === 0) {
+		if (!dimensions || records.length + reusedChunks === 0) {
 			signal.throwIfAborted();
 			assertRagCurrent(configuration);
 			assertRagConsent(getRagConfiguration(), providerId, modelId, selectedIndexName, true);
 			vectorStore.purge(selectedIndexName);
 			purgeRagManifest(selectedIndexName);
-			return { files: indexedFiles, vectors: 0 };
+			return result(0);
 		}
 		signal.throwIfAborted();
 
@@ -177,7 +265,13 @@ export async function indexRag(
 		assertRagConsent(getRagConfiguration(), providerId, modelId, selectedIndexName, true);
 		if (mirror) {
 			uploadStarted = true;
-			await mirror.upload(selectedIndexName, generation, dimensions, records, signal);
+			await mirror.upload(
+				selectedIndexName,
+				generation,
+				dimensions,
+				[...records, ...uploads],
+				signal
+			);
 		}
 		signal.throwIfAborted();
 		assertRagConsent(configuration, providerId, modelId, selectedIndexName, true);
@@ -193,6 +287,8 @@ export async function indexRag(
 			dimensions,
 			completedAt,
 			records,
+			reused,
+			sources: stamps,
 		});
 		published = true;
 		writeRagManifest({
@@ -205,7 +301,13 @@ export async function indexRag(
 			embeddingRecipient,
 			folders: [...sources],
 		});
-		return { files: indexedFiles, vectors: records.length };
+		if (mirror && active && active.generation !== generation)
+			await mirror
+				.discard(selectedIndexName, active.generation, AbortSignal.timeout(15_000))
+				.catch((error: unknown) =>
+					console.warn('RAG', `Could not delete the previous mirrored namespace ${active.generation}`, error)
+				);
+		return result(records.length + reusedChunks);
 	} catch (error) {
 		if (mirror && uploadStarted && !published) {
 			try {

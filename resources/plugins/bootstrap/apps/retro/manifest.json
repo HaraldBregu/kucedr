@@ -1,0 +1,25 @@
+{
+	"title": "Retro",
+	"description": "Seventeen retro games from htmlgames.com, played online: Lunar Lander, Alien Invaders, Classic Frog, Dig Dig, Minesweeper and more.",
+	"mode": "window",
+	"metadata": {
+		"version": "1.0.0",
+		"category": "games",
+		"entry": "index.html",
+		"image": "icon.svg",
+		"author": "Harald Bregu"
+	},
+	"window": {
+		"width": 820,
+		"height": 540,
+		"minWidth": 480,
+		"minHeight": 360,
+		"resizable": true,
+		"maximizable": true,
+		"frame": true,
+		"transparent": false,
+		"alwaysOnTop": false,
+		"type": "normal",
+		"titleBarStyle": "hidden"
+	}
+}

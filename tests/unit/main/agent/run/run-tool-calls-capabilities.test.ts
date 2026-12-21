@@ -1,6 +1,6 @@
 import { runToolCalls } from '../../../../../src/main/agent/runner/run_tool_calls';
 import type { Tool, ToolCall } from '../../../../../src/main/agent/types';
-import { requestUserInputTool } from '../../../../../src/main/agent/tools/core/ask';
+import { requestUserInputTool } from '../../../../../src/main/agent/tools/system/ask';
 
 function fakeTool(name: string, output: string): Tool {
 	return {
@@ -39,7 +39,10 @@ describe('runToolCalls capability changes', () => {
 			if (event.toolName === 'activate') tools.splice(0, tools.length, load);
 		}
 
-		expect(outputs).toEqual(['loaded', "Error: unknown tool 'write'"]);
+		expect(outputs).toEqual([
+			'loaded',
+			"Error: tool 'write' does not exist or is not available for this agent.",
+		]);
 	});
 
 	it('stops an aborted batch after persisting an interrupted input result', async () => {
@@ -70,7 +73,7 @@ describe('runToolCalls capability changes', () => {
 			calls,
 			controller.signal,
 			undefined,
-			{ runId: 'run', windowId: 1, interactionMode: 'plan' }
+			{ runId: 'run', windowId: 1 }
 		);
 		expect((await events.next()).value).toMatchObject({ type: 'tool_call_start' });
 		expect((await events.next()).value).toMatchObject({ type: 'user_input_request' });

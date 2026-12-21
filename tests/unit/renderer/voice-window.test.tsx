@@ -1,24 +1,13 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { StrictMode } from 'react';
-import type { PersonaState } from '../../../src/renderer/src/components/persona';
-import { VoiceWindow } from '../../../src/renderer/src/components/voice-window';
+import { VoicePanel } from '../../../src/renderer/src/pages/home/Voice';
 import {
 	useRealtimeVoice,
 	type RealtimeVoiceUiStatus,
 } from '../../../src/renderer/src/pages/home/hooks/useRealtimeVoice';
 
-jest.mock('@/components/voice-agent-visual', () => ({
-	VoiceAgentVisual: ({ appearance, state }: { appearance: string; state: string }) => (
-		<div
-			aria-label="Voice Agent"
-			data-appearance={appearance}
-			data-state={state === 'listening' ? 'idle' : state}
-		/>
-	),
-}));
-
-jest.mock('@/contexts', () => ({
-	useApp: () => ({ voiceAgentAppearance: 'orb-07' }),
+jest.mock('react-router-dom', () => ({
+	useNavigate: () => jest.fn(),
 }));
 
 jest.mock('@/pages/home/hooks/useRealtimeVoice', () => ({
@@ -27,18 +16,18 @@ jest.mock('@/pages/home/hooks/useRealtimeVoice', () => ({
 
 const mockedUseRealtimeVoice = jest.mocked(useRealtimeVoice);
 
-describe('VoiceWindow', () => {
+describe('VoicePanel', () => {
 	beforeEach(() => {
 		Object.defineProperty(window, 'win', { configurable: true, value: { close: jest.fn() } });
 	});
 
-	it.each<readonly [RealtimeVoiceUiStatus, boolean, PersonaState]>([
-		['connecting', false, 'idle'],
-		['listening', false, 'idle'],
-		['listening', true, 'idle'],
-		['thinking', false, 'thinking'],
-		['speaking', false, 'speaking'],
-	])('shows the %s persona state', (status, isMuted, expectedState) => {
+	it.each<readonly [RealtimeVoiceUiStatus, boolean, string]>([
+		['connecting', false, 'Connecting…'],
+		['listening', false, 'Listening'],
+		['listening', true, 'Microphone off'],
+		['thinking', false, 'Thinking…'],
+		['speaking', false, 'Speaking'],
+	])('shows the %s listener state', (status, isMuted, expectedStatus) => {
 		mockedUseRealtimeVoice.mockReturnValue({
 			elapsedMs: 61_000,
 			end: jest.fn(),
@@ -50,14 +39,10 @@ describe('VoiceWindow', () => {
 			stream: {} as MediaStream,
 		} as ReturnType<typeof useRealtimeVoice>);
 
-		render(<VoiceWindow chatSessionId="chat-1" />);
+		render(<VoicePanel chatSessionId="chat-1" onClosed={jest.fn()} />);
 
-		expect(screen.getByLabelText('Voice Agent')).toHaveAttribute('data-state', expectedState);
-		expect(screen.getByLabelText('Voice Agent')).toHaveAttribute('data-appearance', 'orb-07');
-		expect(screen.queryByRole('status')).not.toBeInTheDocument();
-		expect(
-			screen.getByRole('button', { name: 'End Voice' }).nextElementSibling
-		).toHaveTextContent('1:01');
+		expect(screen.getByRole('status')).toHaveTextContent(expectedStatus);
+		expect(screen.getByText('1:01')).toBeInTheDocument();
 	});
 
 	it('shows startup errors inside the standalone window', () => {
@@ -72,7 +57,7 @@ describe('VoiceWindow', () => {
 			stream: null,
 		} as ReturnType<typeof useRealtimeVoice>);
 
-		render(<VoiceWindow chatSessionId="chat-1" />);
+		render(<VoicePanel chatSessionId="chat-1" onClosed={jest.fn()} />);
 
 		expect(screen.getByRole('alert')).toHaveTextContent('Microphone access was denied.');
 		expect(screen.getByRole('alert')).toHaveClass(
@@ -100,7 +85,7 @@ describe('VoiceWindow', () => {
 
 		render(
 			<StrictMode>
-				<VoiceWindow chatSessionId="chat-1" />
+				<VoicePanel chatSessionId="chat-1" onClosed={jest.fn()} />
 			</StrictMode>
 		);
 

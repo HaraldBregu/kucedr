@@ -27,7 +27,7 @@ export function SettingsPageShell({
 	return (
 		<div
 			className={cn(
-				'mx-auto flex w-full max-w-4xl flex-col gap-4 px-6 pb-8 pt-12 sm:px-10 sm:pb-10 sm:pt-14',
+				'mx-auto flex w-full max-w-4xl flex-col gap-6 px-6 pb-8 pt-2 sm:px-10 sm:pb-10 sm:pt-2',
 				className
 			)}
 		>
@@ -41,6 +41,7 @@ interface SettingsPageHeaderProps {
 	readonly description?: ReactNode;
 	readonly icon?: LucideIcon;
 	readonly iconNode?: ReactNode;
+	readonly iconPosition?: 'inline' | 'top';
 	readonly action?: ReactNode;
 }
 
@@ -49,15 +50,21 @@ export function SettingsPageHeader({
 	description,
 	icon: Icon,
 	iconNode,
+	iconPosition = 'inline',
 	action,
 }: SettingsPageHeaderProps): React.JSX.Element {
-	const renderedIcon = iconNode ?? (Icon ? <Icon className="size-3" strokeWidth={1.8} /> : null);
+	const renderedIcon = iconNode ?? (
+		Icon ? <Icon className={iconPosition === 'top' ? 'size-8' : 'size-3'} strokeWidth={1.8} /> : null
+	);
 
 	return (
-		<header className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-			<div className="flex min-w-0 items-start gap-2">
+		<header className="mb-2 flex flex-col gap-2 px-3 sm:flex-row sm:items-start sm:justify-between">
+			<div className={cn('flex min-w-0', iconPosition === 'top' ? 'flex-col gap-2' : 'items-start gap-2')}>
 				{renderedIcon && (
-					<div className="flex size-6 shrink-0 items-center justify-center rounded-md bg-muted/70 text-muted-foreground">
+					<div className={cn(
+						'flex shrink-0 items-center justify-center rounded-md bg-muted/70 text-muted-foreground',
+						iconPosition === 'top' ? 'size-14' : 'size-6'
+					)}>
 						{renderedIcon}
 					</div>
 				)}
@@ -99,16 +106,16 @@ export function SettingsSection({
 	hideTitle,
 }: SettingsSectionProps): React.JSX.Element {
 	return (
-		<section className={cn('flex flex-col gap-2', className)}>
-			<div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+		<section className={cn('flex flex-col gap-2.5', className)}>
+			<div className="flex flex-col gap-1 px-3 sm:flex-row sm:items-end sm:justify-between">
 				<div className="min-w-0">
 					{!hideTitle && (
-						<h2 className="text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+						<h2 className="text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">
 							{title}
 						</h2>
 					)}
 					{description && (
-						<p className="mt-0.5 max-w-2xl text-[10px] leading-4 text-muted-foreground">
+						<p className="mt-0.5 max-w-2xl text-xs leading-4 text-muted-foreground">
 							{description}
 						</p>
 					)}
@@ -138,6 +145,7 @@ export function SettingsPanel({ children, className }: SettingsPanelProps): Reac
 }
 
 interface SettingsRowProps {
+	readonly id?: string;
 	readonly title: ReactNode;
 	readonly description?: ReactNode;
 	readonly icon?: LucideIcon;
@@ -147,9 +155,11 @@ interface SettingsRowProps {
 	readonly className?: string;
 	readonly contentClassName?: string;
 	readonly actionClassName?: string;
+	readonly onClick?: () => void;
 }
 
 export function SettingsRow({
+	id,
 	title,
 	description,
 	icon: Icon,
@@ -159,35 +169,52 @@ export function SettingsRow({
 	className,
 	contentClassName,
 	actionClassName,
+	onClick,
 }: SettingsRowProps): React.JSX.Element {
 	const rowActions = actions ?? children;
 
 	return (
 		<div
+			id={id}
+			role={onClick ? 'link' : undefined}
+			tabIndex={onClick ? 0 : id ? -1 : undefined}
+			onClick={onClick}
+			onKeyDown={
+				onClick &&
+				((event) => {
+					if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
+						event.preventDefault();
+						onClick();
+					}
+				})
+			}
 			className={cn(
-				'grid min-h-11 items-center gap-2 border-b border-border/60 px-4 py-3 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_auto] sm:px-4',
+				'relative grid min-h-11 items-center gap-x-4 gap-y-2 px-4 py-2.5 after:pointer-events-none after:absolute after:inset-x-4 after:bottom-0 after:h-px after:bg-border/60 last:after:hidden sm:grid-cols-[minmax(0,1fr)_auto] sm:px-4',
+				onClick && 'cursor-pointer transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:outline-none',
 				className
 			)}
 		>
-			<div className={cn('flex min-w-0 items-center gap-4', contentClassName)}>
+			<div className={cn('flex min-w-0 items-center gap-3', contentClassName)}>
 				{media || Icon ? (
 					<SettingsItemMedia>
 						{media ?? (Icon ? <Icon className="size-5" aria-hidden="true" /> : null)}
 					</SettingsItemMedia>
 				) : null}
 				<div className="min-w-0 flex-1">
-					<div className="text-[13px] font-medium leading-4 tracking-normal text-foreground">
-						{title}
+					<div className="flex min-h-7 items-center">
+						<div className="min-w-0 flex-1 text-13 font-medium leading-4 tracking-normal text-foreground">
+							{title}
+						</div>
 					</div>
 					{description && (
-						<p className="mt-0.5 text-[11px] leading-4 text-muted-foreground">{description}</p>
+						<p className="-mt-1 pb-1 text-xs leading-4 text-muted-foreground">{description}</p>
 					)}
 				</div>
 			</div>
 			{rowActions && (
 				<div
 					className={cn(
-						'flex w-full min-w-0 flex-wrap items-center justify-start gap-1.5 sm:ml-auto sm:w-auto sm:justify-end',
+						'flex min-h-7 w-full min-w-0 flex-wrap items-center justify-start gap-1.5 sm:ml-auto sm:w-auto sm:justify-end',
 						actionClassName
 					)}
 				>
@@ -212,7 +239,7 @@ export function SettingsValue({
 	return (
 		<span
 			className={cn(
-				'inline-flex h-6 max-w-full items-center rounded-md border border-border/70 bg-muted/40 px-2 text-[11px] text-foreground',
+				'inline-flex h-6 max-w-full items-center rounded-md border border-border/70 bg-muted/40 px-2 text-xs text-foreground',
 				mono && 'font-mono',
 				className
 			)}
@@ -308,7 +335,7 @@ export function SettingsEmptyState({
 				)}
 				<EmptyTitle className="text-xs">{title}</EmptyTitle>
 				{description && (
-					<EmptyDescription className="text-[11px] leading-4">{description}</EmptyDescription>
+					<EmptyDescription className="text-xs leading-4">{description}</EmptyDescription>
 				)}
 			</EmptyHeader>
 			{children}
@@ -376,11 +403,11 @@ export function SettingsField({
 	return (
 		<div className={cn('grid gap-1.5', className)}>
 			<div className="grid gap-1">
-				<Label htmlFor={id} className="text-[11px] leading-4">
+				<Label htmlFor={id} className="text-xs leading-4">
 					{label}
 				</Label>
 				{description && (
-					<p id={`${id}-description`} className="text-[11px] leading-4 text-muted-foreground">
+					<p id={`${id}-description`} className="text-xs leading-4 text-muted-foreground">
 						{description}
 					</p>
 				)}

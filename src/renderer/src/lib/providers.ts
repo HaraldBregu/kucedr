@@ -11,21 +11,45 @@ import type {
 	ProviderModel,
 	SpeechToTextApiType,
 } from '@shared/model_types';
+import { mergeModels } from './merge-models';
 
 let catalog: readonly CatalogModel[] = [];
+let modelProviders: readonly PublicProvider[] = [];
 let databaseCatalog: readonly CatalogService[] = [];
 let webSearchCatalog: readonly CatalogWebSearch[] = [];
 let mcpCatalog: readonly CatalogService[] = [];
 let storageCatalog: readonly CatalogStorage[] = [];
 
+export async function loadCatalog(): Promise<void> {
+	[catalog, modelProviders, databaseCatalog, webSearchCatalog, mcpCatalog, storageCatalog] =
+		await Promise.all([
+			window.app.models(),
+			window.provider.getModelProviders(),
+			window.app.vectorDatabases(),
+			window.services.list(),
+			window.app.mcps(),
+			window.app.storages(),
+		]);
+}
+
 export async function loadModels(): Promise<void> {
-	[catalog, databaseCatalog, webSearchCatalog, mcpCatalog, storageCatalog] = await Promise.all([
-		window.app.models(),
-		window.app.databases(),
-		window.app.webSearches(),
-		window.app.mcps(),
-		window.app.storages(),
-	]);
+	const [, credentials] = await Promise.all([loadCatalog(), window.provider.list('models')]);
+	const saved = new Set(credentials.filter((entry) => entry.saved).map((entry) => entry.id));
+	const liveModels = await Promise.all(
+		modelProviders
+			.filter(
+				(provider) =>
+					provider.modelsUrl && (provider.authentication === 'none' || saved.has(provider.id))
+			)
+			.map(async (provider) =>
+				(await window.provider.listModels(provider.id).catch(() => [])).map(
+					(model): CatalogModel => ({ ...model, type: model.type ?? 'llm', location: 'remote', provider })
+				)
+			)
+	);
+	catalog = mergeModels(catalog, liveModels.flat(), (model) =>
+		JSON.stringify([model.provider.id, model.type, model.id])
+	);
 }
 
 export function models(): readonly CatalogModel[] {
@@ -46,10 +70,10 @@ function uniqueProviders(entries: readonly { provider: PublicProvider }[]): Publ
 
 /** One record per provider, derived from the models they serve. */
 export function providers(): readonly PublicProvider[] {
-	return uniqueProviders(catalog);
+	return modelProviders;
 }
 
-export function databases(): readonly CatalogService[] {
+export function vectorDatabases(): readonly CatalogService[] {
 	return databaseCatalog;
 }
 
@@ -90,10 +114,25 @@ export function providerModels(providerId: string, type: ModelCapability): Provi
 		.map((model) => ({
 			id: model.id,
 			name: model.name,
+			...(model.discovered ? { discovered: true } : {}),
 			...(model.metadata ? { metadata: model.metadata } : {}),
 			...(model.apiTypes ? { apiTypes: model.apiTypes } : {}),
 			...(model.realtime ? { realtime: model.realtime } : {}),
 		}));
+}
+
+/** Manifest models first (the defaults), then those fetched from the manifest's `modelsUrl`. */
+export async function liveProviderModels(
+	providerId: string,
+	fallback: ProviderModel[]
+): Promise<ProviderModel[]> {
+	const provider = providers().find((item) => item.id === providerId);
+	if (!provider?.modelsUrl) return fallback;
+	const models = await window.provider.listModels(providerId).catch(() => []);
+	catalog = mergeModels(catalog, models.map((model): CatalogModel => ({ ...model, type: model.type ?? 'llm', location: 'remote', provider })), (model) =>
+		JSON.stringify([model.provider.id, model.type, model.id])
+	);
+	return mergeModels(fallback, models.filter((model) => !model.type));
 }
 
 /** Provider marked `default` for a capability, else the first one declaring it. */

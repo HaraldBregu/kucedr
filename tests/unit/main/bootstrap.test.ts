@@ -1,8 +1,9 @@
+jest.mock('../../../src/main/coding/version', () => ({ packageVersion: jest.fn() }));
 jest.mock('../../../src/main/memory', () => ({ createMemory: jest.fn() }));
-jest.mock('../../../src/main/channels', () => ({ createChannelRegistry: jest.fn() }));
 jest.mock('../../../src/main/agent/sandbox', () => ({ ExecSandbox: jest.fn() }));
 
 import { cleanup, type MainServices } from '../../../src/main/bootstrap';
+import { memories } from '../../../src/main/memory/all';
 
 it('settles storage operations before cloud and auth teardown', async () => {
 	let finishStorage: (() => void) | undefined;
@@ -16,18 +17,18 @@ it('settles storage operations before cloud and auth teardown', async () => {
 	};
 	const cloudService = { destroy: jest.fn(async () => undefined) };
 	const authService = { destroy: jest.fn() };
+	const memory = { stop: jest.fn(async () => undefined) };
+	memories.set('default', memory as never);
 	const services = {
 		logger: { info: jest.fn(), destroy: jest.fn() },
 		terminalManager: { shutdown: jest.fn() },
-		agentService: { destroy: jest.fn() },
-		memoryService: { stop: jest.fn(async () => undefined) },
+		agentService: { stopTerminals: jest.fn(), destroy: jest.fn() },
 		codingService: { destroy: jest.fn() },
-		conversationService: { execute: jest.fn(async () => undefined) },
+		realtimeVoiceManager: { stopAll: jest.fn(async () => undefined) },
 		windowContextManager: { destroyAll: jest.fn(async () => undefined) },
 		storageOperations,
 		cloudService,
 		authService,
-		channelRegistry: { destroy: jest.fn(async () => undefined) },
 	} as unknown as MainServices;
 
 	const cleaning = cleanup(services);
@@ -35,7 +36,7 @@ it('settles storage operations before cloud and auth teardown', async () => {
 		await Promise.resolve();
 	}
 
-	expect(services.memoryService.stop).toHaveBeenCalledTimes(1);
+	expect(memory.stop).toHaveBeenCalledTimes(1);
 	expect(storageOperations.settle).toHaveBeenCalledTimes(1);
 	expect(cloudService.destroy).not.toHaveBeenCalled();
 	expect(authService.destroy).not.toHaveBeenCalled();

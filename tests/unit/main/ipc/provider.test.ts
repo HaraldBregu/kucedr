@@ -4,9 +4,6 @@ const getProvider = jest.fn();
 const listProviders = jest.fn();
 const setProvider = jest.fn();
 const deleteProvider = jest.fn();
-const getChannelProvider = jest.fn();
-const listChannelProviders = jest.fn();
-const setChannelProvider = jest.fn();
 const getEnabledPluginProviders = jest.fn();
 const setPluginProviderEnabled = jest.fn();
 
@@ -33,22 +30,33 @@ jest.mock('../../../../src/main/providers/providers_store', () => ({
 	setPluginProviderEnabled,
 }));
 
-jest.mock('../../../../src/main/channels', () => ({
-	getChannelProvider,
-	listChannelProviders,
-	setChannelProvider,
-	loadChannels: () => [
+jest.mock('../../../../src/main/models', () => ({
+	loadProviders: () => [
+		{ id: 'openai', name: 'OpenAI', baseUrl: 'https://api.openai.com/v1' },
 		{
-			id: 'telegram-bot',
-			provider: { id: 'telegram', name: 'Telegram', baseUrl: 'https://api.telegram.org' },
-			url: 'https://api.telegram.org',
+			id: 'openrouter',
+			name: 'OpenRouter',
+			modelsUrl: 'https://openrouter.ai/api/v1/models',
+			discoveryInputs: {
+				temperature: { type: 'number', minimum: 0, maximum: 2 },
+				top_p: { type: 'number', minimum: 0, maximum: 1 },
+				seed: { type: 'integer' },
+				reasoning: {
+					type: 'object',
+					exclusive: true,
+					properties: {
+						effort: {
+							type: 'string',
+							enum: ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'],
+						},
+						max_tokens: { type: 'integer', minimum: 0 },
+					},
+				},
+			},
 		},
 	],
-}));
-
-jest.mock('../../../../src/main/models', () => ({
-	loadProviders: () => [{ id: 'openai', name: 'OpenAI', baseUrl: 'https://api.openai.com/v1' }],
-	loadDatabases: () => [
+	discoveryModels: () => [],
+	loadVectorDatabases: () => [
 		{
 			id: 'pinecone',
 			provider: { id: 'pinecone', name: 'Pinecone', baseUrl: '' },
@@ -59,6 +67,7 @@ jest.mock('../../../../src/main/models', () => ({
 }));
 
 import type { EventBus } from '../../../../src/main/event_bus';
+import type { ModelInputSchema } from '../../../../src/shared/model_types';
 import { ProviderStoreIpc } from '../../../../src/main/ipc/provider';
 import { ProviderChannels } from '../../../../src/shared/ipc_channels_definitions';
 
@@ -69,7 +78,7 @@ function handler(registration: jest.Mock, channel: string): (...args: unknown[])
 }
 
 function register() {
-	new ProviderStoreIpc().register({ windows: {} as never, apps: {} as never }, {} as EventBus);
+	new ProviderStoreIpc().register({ windows: {} as never, apps: {} as never, logger: {} as never }, {} as EventBus);
 }
 
 beforeEach(() => {
@@ -85,7 +94,7 @@ describe('provider credential IPC boundary', () => {
 		expect(deleteProvider).toHaveBeenCalledWith('pinecone', 'databases');
 	});
 
-	it('returns API keys from get and list', async () => {
+	it('returns saved status without API keys from get and list', async () => {
 		register();
 		const provider = {
 			id: 'openai',
@@ -103,11 +112,12 @@ describe('provider credential IPC boundary', () => {
 		);
 		const listResult = await handler(registerQueryWithEvent, ProviderChannels.list)({}, 'models');
 
-		expect(getResult).toEqual(provider);
-		expect(listResult).toEqual([provider]);
+		const saved = { id: 'openai', name: 'OpenAI', baseUrl: 'https://api.openai.com/v1', saved: true, hint: '••••cret' };
+		expect(getResult).toEqual(saved);
+		expect(listResult).toEqual([saved]);
 	});
 
-	it('saves and returns the submitted API key', async () => {
+	it('saves the submitted API key and returns its saved status', async () => {
 		register();
 		const provider = {
 			id: 'openai',
@@ -135,16 +145,22 @@ describe('provider credential IPC boundary', () => {
 			},
 			'models'
 		);
-		expect(result).toEqual(provider);
+		expect(result).toEqual({
+			id: 'openai',
+			name: 'OpenAI',
+			baseUrl: 'https://api.openai.com/v1',
+			saved: true,
+			hint: '••••cret',
+		});
 	});
 
 	it('saves a custom OpenAI-compatible model provider', () => {
 		register();
 		const provider = {
 			id: 'custom',
-			name: 'Local model provider',
-			apiKey: 'ollama',
-			baseUrl: 'http://localhost:11434/api',
+			name: 'Custom model provider',
+			apiKey: 'custom-key',
+			baseUrl: 'https://models.example/v1',
 		};
 		setProvider.mockReturnValue(provider);
 
@@ -153,13 +169,19 @@ describe('provider credential IPC boundary', () => {
 			{
 				kind: 'models',
 				id: 'custom',
-				apiKey: 'ollama',
-				baseUrl: 'http://localhost:11434/api/',
+				apiKey: 'custom-key',
+				baseUrl: 'https://models.example/v1/',
 			}
 		);
 
 		expect(setProvider).toHaveBeenCalledWith(provider, 'models');
-		expect(result).toEqual(provider);
+		expect(result).toEqual({
+			id: 'custom',
+			name: 'Custom model provider',
+			baseUrl: 'https://models.example/v1',
+			saved: true,
+			hint: '••••',
+		});
 	});
 
 	it('rejects custom providers without an HTTP base URL', () => {
@@ -171,7 +193,7 @@ describe('provider credential IPC boundary', () => {
 				{
 					kind: 'models',
 					id: 'custom',
-					apiKey: 'ollama',
+					apiKey: 'custom-key',
 					baseUrl: 'file:///tmp/model',
 				}
 			)
@@ -183,38 +205,40 @@ describe('provider credential IPC boundary', () => {
 		const fetchMock = jest.fn().mockResolvedValue({
 			ok: true,
 			json: async () => ({
-				models: [{ name: 'llama3.2:3b' }, { name: 'qwen3:8b' }, { name: 'llama3.2:3b' }, {}],
+				data: [{ id: 'model-a' }, { id: 'model-b' }, { id: 'model-a' }, {}, { id: ' ' }],
 			}),
 		});
 		global.fetch = fetchMock;
 
 		const result = await handler(registerQueryWithEvent, ProviderChannels.listCustomModels)(
 			{},
-			{ baseUrl: 'http://localhost:11434/api', apiKey: 'ollama' }
+			{ baseUrl: 'https://models.example/v1', apiKey: 'custom-key' }
 		);
 
-		expect(result).toEqual(['llama3.2:3b', 'qwen3:8b']);
-		expect(fetchMock).toHaveBeenCalledWith('http://localhost:11434/api/tags', {
+		expect(result).toEqual(['model-a', 'model-b']);
+		expect(fetchMock).toHaveBeenCalledWith('https://models.example/v1/models', {
 			signal: expect.any(AbortSignal),
+			headers: { Authorization: 'Bearer custom-key' },
 		});
 	});
 
-	it('lists Ollama models without a token', async () => {
+	it('lists custom models without a token', async () => {
 		register();
 		const fetchMock = jest.fn().mockResolvedValue({
 			ok: true,
-			json: async () => ({ models: [{ name: 'llama3.2:3b' }] }),
+			json: async () => ({ data: [{ id: 'model-a' }] }),
 		});
 		global.fetch = fetchMock;
 
 		const result = await handler(registerQueryWithEvent, ProviderChannels.listCustomModels)(
 			{},
-			{ baseUrl: 'http://localhost:11434/api', apiKey: '' }
+			{ baseUrl: 'https://models.example/v1', apiKey: '' }
 		);
 
-		expect(result).toEqual(['llama3.2:3b']);
-		expect(fetchMock).toHaveBeenCalledWith('http://localhost:11434/api/tags', {
+		expect(result).toEqual(['model-a']);
+		expect(fetchMock).toHaveBeenCalledWith('https://models.example/v1/models', {
 			signal: expect.any(AbortSignal),
+			headers: {},
 		});
 	});
 
@@ -224,7 +248,7 @@ describe('provider credential IPC boundary', () => {
 
 		const result = await handler(registerQueryWithEvent, ProviderChannels.listCustomModels)(
 			{},
-			{ baseUrl: 'http://localhost:11434/api', apiKey: 'ollama' }
+			{ baseUrl: 'https://models.example/v1', apiKey: 'custom-key' }
 		);
 
 		expect(result).toEqual([]);
@@ -263,8 +287,9 @@ describe('provider credential IPC boundary', () => {
 			'databases'
 		);
 		expect(listProviders).toHaveBeenCalledWith('databases');
-		expect(saved).toEqual(provider);
-		expect(listed).toEqual([provider]);
+		const status = { id: 'pinecone', name: 'Pinecone', baseUrl: 'https://api.pinecone.io', saved: true, hint: '••••cret' };
+		expect(saved).toEqual(status);
+		expect(listed).toEqual([status]);
 		expect(() =>
 			handler(registerCommandWithEvent, ProviderChannels.set)(
 				{},
@@ -293,60 +318,69 @@ describe('provider credential IPC boundary', () => {
 			'Unknown plugin provider'
 		);
 	});
+});
 
-	it('rejects saving a channel that is absent from the supported catalog', () => {
-		register();
-
-		expect(() =>
-			handler(registerCommandWithEvent, ProviderChannels.setChannel)(
-				{},
+it('exposes OpenRouter model capabilities and exact reasoning levels from its model list', async () => {
+	register();
+	const originalFetch = global.fetch;
+	global.fetch = jest.fn().mockResolvedValue({
+		ok: true,
+		json: async () => ({
+			data: [
 				{
-					id: 'unsupported',
-					apiKey: 'bot-secret',
-				}
-			)
-		).toThrow('Unknown channel provider.');
-		expect(setChannelProvider).not.toHaveBeenCalled();
+					id: 'known',
+					name: 'Known',
+					supported_parameters: ['reasoning', 'temperature', 'top_p', 'seed', 'unknown'],
+					default_parameters: { temperature: 0.7, top_p: null, seed: 7 },
+					reasoning: {
+						mandatory: true,
+						supported_efforts: ['none', 'high', 'low'],
+						default_effort: 'high',
+						supports_max_tokens: true,
+					},
+					context_length: 8192,
+				},
+				{
+					id: 'null',
+					supported_parameters: ['reasoning_effort'],
+					reasoning: { supported_efforts: null },
+				},
+				{ id: 'missing', supported_parameters: ['reasoning'], reasoning: {} },
+				{ id: 'unsupported', supported_parameters: ['temperature'] },
+			],
+		}),
 	});
-
-	it('omits unsupported saved channels from queries without changing stored credentials', () => {
-		register();
-		listChannelProviders.mockReturnValue([
-			{ id: 'unsupported', name: 'Unsupported', baseUrl: '', apiKey: 'old-secret' },
-			{ id: 'telegram', name: 'Telegram', baseUrl: '', apiKey: 'bot-secret' },
-		]);
-
-		expect(handler(registerQueryWithEvent, ProviderChannels.listChannels)({})).toEqual([
-			{ id: 'telegram', name: 'Telegram', baseUrl: '', configured: true },
-		]);
-		expect(
-			handler(registerQueryWithEvent, ProviderChannels.getChannel)({}, 'unsupported')
-		).toBeUndefined();
-		expect(setChannelProvider).not.toHaveBeenCalled();
-	});
-
-	it('does not expose bot tokens through the split bot query', async () => {
-		register();
-		getChannelProvider.mockReturnValue({
-			id: 'telegram',
-			name: 'Telegram',
-			apiKey: 'bot-secret',
-			baseUrl: 'https://api.telegram.org',
-			dmPolicy: 'allowlist',
-		});
-
-		const result = await handler(registerQueryWithEvent, ProviderChannels.getChannel)(
+	try {
+		const models = (await handler(registerQueryWithEvent, ProviderChannels.listModels)(
 			{},
-			'telegram'
-		);
-
-		expect(result).toEqual({
-			id: 'telegram',
-			name: 'Telegram',
-			baseUrl: 'https://api.telegram.org',
-			dmPolicy: 'allowlist',
-			configured: true,
+			'openrouter'
+		)) as Array<{
+			id: string;
+			metadata: { documentationStatus: string; inputs: Record<string, ModelInputSchema> };
+		}>;
+		const known = models.find((item) => item.id === 'known')!.metadata;
+		expect(known.documentationStatus).toBe('verified');
+		expect(known.inputs).toEqual({
+			temperature: { type: 'number', minimum: 0, maximum: 2, default: 0.7 },
+			top_p: { type: 'number', minimum: 0, maximum: 1 },
+			seed: { type: 'integer', default: 7 },
+			reasoning: {
+				type: 'object',
+				exclusive: true,
+				properties: {
+					effort: { type: 'string', enum: ['low', 'high'], default: 'high' },
+					max_tokens: { type: 'integer', minimum: 0 },
+				},
+			},
 		});
-		expect(JSON.stringify(result)).not.toContain('bot-secret');
-	});
+		expect(
+			models.find((item) => item.id === 'null')!.metadata.inputs.reasoning.properties?.effort.enum
+		).toEqual(['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max']);
+		expect(models.find((item) => item.id === 'missing')!.metadata.inputs.reasoning).toBeUndefined();
+		expect(
+			models.find((item) => item.id === 'unsupported')!.metadata.inputs.reasoning
+		).toBeUndefined();
+	} finally {
+		global.fetch = originalFetch;
+	}
 });

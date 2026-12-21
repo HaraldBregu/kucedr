@@ -7,16 +7,31 @@ export interface StorageProvider {
 	accessKeyId: string;
 	forcePathStyle: boolean;
 	hasSecretAccessKey: boolean;
+	secretHint?: string;
+	hasPassphrase: boolean;
 }
 
-export type StorageProviderInput = Omit<StorageProvider, 'id' | 'hasSecretAccessKey'> & {
+export type StorageProviderInput = Omit<
+	StorageProvider,
+	'id' | 'hasSecretAccessKey' | 'secretHint' | 'hasPassphrase'
+> & {
 	id?: string;
 	secretAccessKey?: string;
+	passphrase?: string;
 };
 
+/** The most folders a user may select for backup; workspace folders included by the switch do not count. */
+export const STORAGE_MAX_FOLDERS = 32;
+
 export interface StorageSyncSettings {
+	/** Name of the STORAGE script that runs backups, e.g. `backup-s3`. */
+	serviceId?: string;
 	providerId?: string;
 	paths: string[];
+	/** Also back up the folder of every workspace other than Personal. */
+	includeWorkspaces?: boolean;
+	maxFileMb?: number;
+	excludePatterns?: string[];
 	syncEnabled: boolean;
 	syncCronExpression: string;
 }
@@ -47,6 +62,8 @@ export interface StoragePushFailure {
 
 export interface StoragePushResult {
 	uploaded: string[];
+	skipped?: string[];
+	unchanged?: number;
 	failed: StoragePushFailure[];
 }
 
@@ -58,7 +75,7 @@ export interface StoragePullResult {
 
 export type StorageOperation = 'backup' | 'restore';
 export type StorageOperationTrigger = 'manual' | 'scheduled';
-export type StorageOperationState = 'running' | 'succeeded' | 'partial' | 'failed';
+export type StorageOperationState = 'running' | 'succeeded' | 'partial' | 'failed' | 'stopped';
 
 export interface StorageOperationStatus {
 	operationId: string;
@@ -69,6 +86,7 @@ export interface StorageOperationStatus {
 	finishedAt?: string;
 	transferred: number;
 	skipped: number;
+	unchanged?: number;
 	failed: number;
 	error?: string;
 	revision: number;

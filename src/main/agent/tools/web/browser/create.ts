@@ -1,0 +1,221 @@
+import { session, WebContentsView } from 'electron';
+import type { BrowserRoute } from '../../../../../shared/browser';
+import { visit } from '../../../../browser/visit';
+import { isPrivacyEnabled } from '../../../../privacy/state';
+import { webrtc } from '../../../../shield/webrtc';
+import { cosmetic } from '../../../../shield/cosmetic';
+import { tracker } from '../../../../shield/tracker';
+import { block } from './block';
+import { resetAutofill } from './autofill';
+import { watchMouseButtons } from './buttons';
+import { drop, readCapture } from './capture';
+import { favicon } from './favicon';
+import { answerPermission } from './answer';
+import { acting, pane, paneEvents, paneShown, paneTabs, type BrowserTab } from './pane';
+import { vpnChanged } from '../../../../vpn/state';
+import { prepare, VPN_DOWN, vpnBroken } from './prepare';
+import { answerDownload } from './release';
+import { disguise } from './disguise';
+import { attachFrames } from './frames';
+import { workspaceTabs } from './local';
+import { opens } from './opens';
+import { popup } from './popup';
+import { currentWorkspace } from '../../../../workspaces/current';
+import { workspaceRoute } from '../../../../workspaces/route';
+import { workspaceScope } from '../../../../workspaces/scope';
+import { isAnonymous } from '../../../session/session_is_anonymous';
+import { CONSOLE_BUFFER_MAX } from './limits';
+
+const TABS_MAX = 50;
+let disposable = 0;
+
+// Direct tabs share the profile with the user's logins. Every other tab gets its own in-memory
+// profile (shared only with its popups), wiped when its last tab closes.
+export function createTab(
+	chat?: string,
+	owner?: string,
+	route: BrowserRoute = chat !== undefined && isAnonymous(currentWorkspace().sessions, chat) && workspaceRoute(currentWorkspace().id) === 'direct'
+		? 'private'
+		: workspaceRoute(currentWorkspace().id),
+	partition = route === 'direct' ? currentWorkspace().partition : `${route}-${++disposable}`
+): BrowserTab {
+	const workspace = currentWorkspace();
+	const prepared = prepare(partition, route);
+	const view = new WebContentsView({
+		webPreferences: {
+			partition,
+			sandbox: true,
+			contextIsolation: true,
+			nodeIntegration: false,
+			...(route === 'tor' ? { disableBlinkFeatures: 'SharedWorker' } : {}),
+		},
+	});
+	view.webContents.debugger.attach('1.3');
+	const ready =
+		route === 'tor'
+			? Promise.all([prepared, disguise(view.webContents)]).then(() => undefined)
+			: prepared;
+	view.setBounds({ x: 0, y: 0, width: pane.width, height: pane.height });
+	const tab: BrowserTab = {
+		id: `t${pane.next++}`,
+		view,
+		logs: [],
+		route,
+		partition,
+		ready,
+		blocked: [],
+		trackers: 0,
+		chat,
+		owner,
+		agent: owner !== undefined,
+		order: ++pane.order,
+		position: ++pane.position,
+		workspace,
+	};
+	// Saved passwords and form history are offered in direct tabs only, frames included.
+	if (route === 'direct') attachFrames(tab);
+	const contents = view.webContents;
+	const changed = (): void => {
+		paneEvents.emit('change');
+	};
+	tab.ready.catch((error: unknown) => {
+		tab.error = error instanceof Error ? error.message : String(error);
+		changed();
+	});
+	contents.setWebRTCIPHandlingPolicy(webrtc(isPrivacyEnabled() || route === 'tor' || route === 'proxy' || route === 'vpn'));
+	void contents.debugger
+		.sendCommand('Emulation.setFocusEmulationEnabled', { enabled: true })
+		.catch(() => undefined);
+	contents.setWindowOpenHandler(({ url }) => {
+		if (/^https?:/i.test(url) && tracker(new URL(url).hostname, 'popup', contents.getURL())) {
+			block(tab, url, 'tracker');
+		} else if (
+			opens({
+				route,
+				agent: tab.agent === true || (tab.chat !== undefined && acting.has(tab.chat)),
+				open: tab.popup !== undefined && !tab.popup.isDestroyed(),
+				touched: tab.touched,
+				top: contents.getURL(),
+				url,
+			})
+		) {
+			return { action: 'allow', createWindow: (options) => popup(tab, options) };
+		} else if (/^https?:/i.test(url) && workspaceScope.run(workspace, workspaceTabs).length >= TABS_MAX) {
+			if (!tab.blocked.some((item) => item.reason === 'popup')) block(tab, url, 'popup');
+		} else if (/^https?:/i.test(url)) {
+			const popup = workspaceScope.run(workspace, () =>
+				createTab(tab.chat, tab.owner, route, partition)
+			);
+			popup.agent = tab.agent;
+			popup.opener = contents.getURL();
+			const target = popup.view.webContents;
+			void popup.ready
+				.then(async () => {
+					if (!target.isDestroyed()) await target.loadURL(url);
+				})
+				.catch(() => undefined);
+		}
+		return { action: 'deny' };
+	});
+	contents.on('input-event', (_event, input) => {
+		if (input.type !== 'mouseMove' && input.type !== 'mouseWheel') tab.touched = Date.now();
+	});
+	contents.on('will-navigate', (event, url) => {
+		if (!/^https?:/i.test(url)) event.preventDefault();
+	});
+	contents.on('will-prevent-unload', (event) => event.preventDefault());
+	contents.on('console-message', (event) => {
+		if (workspaceScope.run(workspace, () => readCapture(tab, event.message)) || tab.filled) return;
+		tab.logs.push(`[${event.level}] ${event.message}`);
+		if (tab.logs.length > CONSOLE_BUFFER_MAX) tab.logs.shift();
+	});
+	contents.on('did-start-navigation', (event) => {
+		if (!event.isMainFrame || event.isSameDocument) return;
+		tab.blocked.length = 0;
+		tab.trackers = 0;
+		tab.danger = undefined;
+		tab.error = route === 'vpn' && vpnBroken(partition) ? VPN_DOWN : undefined;
+		tab.refused = undefined;
+		tab.icon = undefined;
+		tab.pointer = undefined;
+		resetAutofill(tab);
+		changed();
+	});
+	contents.on('page-favicon-updated', (_event, icons) => {
+		const icon = icons.find((candidate) => /^https?:|^data:/i.test(candidate));
+		if (!icon) return;
+		const page = contents.getURL();
+		void tab.ready
+			.then(() => (contents.isDestroyed() ? undefined : favicon(contents.session, icon)))
+			.then((data) => {
+				if (!data || contents.isDestroyed() || contents.getURL() !== page) return;
+				tab.icon = data;
+				changed();
+			})
+			.catch(() => undefined);
+	});
+	contents.on('did-fail-load', (_event, code, description, _url, isMainFrame) => {
+		if (!isMainFrame || code === -3) return;
+		tab.error = description || `Error ${code}`;
+		changed();
+	});
+	for (const name of [
+		'did-start-loading',
+		'did-stop-loading',
+		'did-navigate',
+		'did-navigate-in-page',
+		'page-title-updated',
+	] as const)
+		contents.on(name as 'did-stop-loading', changed);
+	// History keeps the user's own browsing in direct tabs only.
+	const user = (): boolean => route === 'direct' && !(tab.chat && (acting.has(tab.chat) || isAnonymous(workspace.sessions, tab.chat)));
+	const record = (url: string, title?: string): void =>
+		workspaceScope.run(workspace, () => visit(url, title));
+	contents.on('did-navigate', (_event, url, code) => {
+		if (/^https?:/i.test(url))
+			void contents.insertCSS(cosmetic(new URL(url).hostname), { cssOrigin: 'user' }).catch(() => undefined);
+		tab.refused = /^https?:/i.test(url) && (code === 403 || code === 429);
+		tab.granted = undefined;
+		tab.filled = false;
+		tab.scripted = false;
+		answerPermission(tab, 'dismiss');
+		if (user()) record(url);
+	});
+	contents.on('did-navigate-in-page', (_event, url, isMainFrame) => {
+		if (isMainFrame && user()) record(url);
+	});
+	contents.on('page-title-updated', (_event, title) => {
+		if (user()) record(contents.getURL(), title);
+	});
+	watchMouseButtons(contents);
+	// Alt+Left and Alt+Right move the tab when the page has the keyboard (Windows and Linux; on
+	// macOS ⌘[ and ⌘] reach the tab through the app menu).
+	contents.on('before-input-event', (event, input) => {
+		if (process.platform === 'darwin' || input.type !== 'keyDown' || !input.alt || input.control || input.meta) return;
+		const history = contents.navigationHistory;
+		if (input.key === 'ArrowLeft' && history.canGoBack()) history.goBack();
+		else if (input.key === 'ArrowRight' && history.canGoForward()) history.goForward();
+		else return;
+		event.preventDefault();
+	});
+	const vpnWatch = (): void => {
+		tab.error = vpnBroken(partition) ? VPN_DOWN : undefined;
+		changed();
+	};
+	if (route === 'vpn') vpnChanged.on('change', vpnWatch);
+	contents.once('destroyed', () => {
+		vpnChanged.off('change', vpnWatch);
+		drop(tab);
+		paneTabs.delete(tab.id);
+		for (const [sender, shown] of paneShown) if (shown === tab) paneShown.delete(sender);
+		if (tab.popup && !tab.popup.isDestroyed()) tab.popup.close();
+		if (tab.download?.state === 'asking') answerDownload(tab, 'cancel');
+		answerPermission(tab, 'dismiss');
+		if (route !== 'direct' && ![...paneTabs.values()].some((other) => other.partition === partition))
+			void session.fromPartition(partition).clearData().catch(() => undefined);
+		changed();
+	});
+	paneTabs.set(tab.id, tab);
+	changed();
+	return tab;
+}

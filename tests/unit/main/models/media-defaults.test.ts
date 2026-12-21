@@ -10,6 +10,9 @@ class ProviderError extends Error {}
 
 jest.mock('../../../../src/main/models', () => ({
 	loadProviders: () => [],
+	findModel: (providerId: string, _type: string, modelId: string) => ({
+		id: modelId, provider: { id: providerId, baseUrl: '' }, url: 'https://example.test',
+	}),
 	providerModels,
 	supportsCapability: () => true,
 }));
@@ -105,6 +108,11 @@ it('replaces a stale video model selection with the current catalog default', as
 	await createVideo({ prompt: 'sunrise' });
 
 	expect(generateVideo).toHaveBeenCalledWith(
-		expect.objectContaining({ providerId: 'video-provider', modelId: 'gen4.5' })
+		expect.objectContaining({
+			model: expect.objectContaining({
+				id: 'gen4.5',
+				provider: expect.objectContaining({ id: 'video-provider' }),
+			}),
+		})
 	);
 });

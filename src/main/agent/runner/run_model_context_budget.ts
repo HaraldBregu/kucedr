@@ -1,4 +1,9 @@
 import type { Message, Tool } from '../types';
+import { isInternalMessage } from './run_internal';
+import { isSkillMessage } from './run_skill_message';
+import { discoveredToolIds } from './run_discovered';
+import { expandRunContext } from '../session/session_expand_run_context';
+import { turnStart } from './run_turn_start';
 
 export const CONTEXT_BYTES_PER_TOKEN = 3;
 export const MAX_CONTEXT_TOOL_RESULT_TOKENS = 2_048;
@@ -6,11 +11,12 @@ export const MAX_CONTEXT_TOOL_RESULT_TOKENS = 2_048;
 export interface ModelContextBudgetInput {
 	systemPrompt?: string;
 	protectedSystemPrompt?: string;
-	requiredContextMessages?: Message[];
 	contextMessages?: Message[];
 	messages: Message[];
 	tools: Tool[];
 	maxInputTokens: number;
+	maxTurnInputTokens?: number;
+	contextWindow?: number;
 }
 
 export interface ModelContextBudgetResult {
@@ -39,37 +45,64 @@ function contextBytes(value: unknown): number {
 }
 
 export function fitModelContext(input: ModelContextBudgetInput): ModelContextBudgetResult {
-	const maxInputTokens = Math.max(256, Math.floor(input.maxInputTokens));
-	const toolView = input.tools.map((tool) => ({
-		name: tool.id,
-		description: tool.description,
-		schema: tool.schema,
-	}));
+	let maxInputTokens = Math.max(256, Math.floor(input.maxInputTokens));
+	const maxTurnInputTokens = Math.max(maxInputTokens, Math.floor(input.maxTurnInputTokens ?? 0));
+	const referenced = new Set(
+		discoveredToolIds([...(input.contextMessages ?? []), ...input.messages])
+	);
+	const toolView = input.tools
+		.filter((tool) => !tool.deferred || referenced.has(tool.id))
+		.map((tool) => ({
+			name: tool.id,
+			description: tool.description,
+			schema: tool.schema,
+		}));
 	const combinedSystemPrompt = [input.systemPrompt, input.protectedSystemPrompt]
 		.filter(Boolean)
 		.join('\n\n');
 	const contextMessages = input.contextMessages ?? [];
-	const requiredContextMessages = input.requiredContextMessages ?? [];
 	const fullTokens =
 		Math.ceil(
 			contextBytes({
 				systemPrompt: combinedSystemPrompt,
-				messages: [...requiredContextMessages, ...contextMessages, ...input.messages],
+				messages: [...contextMessages, ...input.messages],
 				tools: toolView,
 			}) / CONTEXT_BYTES_PER_TOKEN
 		) + 32;
 	if (fullTokens <= maxInputTokens) {
 		return {
 			systemPrompt: combinedSystemPrompt || undefined,
-			messages: [...requiredContextMessages, ...contextMessages, ...input.messages],
+			messages: [...contextMessages, ...input.messages],
 			tools: input.tools,
 			estimatedTokens: fullTokens,
 		};
 	}
 
-	const messages = structuredClone(input.messages);
-	for (const message of messages) {
+	const requiredContextMessages = input.messages.filter(isSkillMessage);
+	const messages = structuredClone(input.messages.filter((message) => !isSkillMessage(message)));
+	const summary = messages[0]?.role === 'summary' ? messages.shift() : undefined;
+	let latestUserIndex = -1;
+	for (let index = messages.length - 1; index >= 0; index -= 1) {
+		if (messages[index].role !== 'user' || isInternalMessage(messages[index])) continue;
+		latestUserIndex = turnStart(messages, index);
+		break;
+	}
+	if (latestUserIndex < 0) latestUserIndex = Math.max(0, messages.length - 1);
+	for (const [index, message] of messages.entries()) {
 		if (message.role !== 'assistant') continue;
+		if (
+			index > latestUserIndex &&
+			Math.ceil(
+				contextBytes({
+					systemPrompt: combinedSystemPrompt,
+					messages: [...requiredContextMessages, ...messages.slice(latestUserIndex)],
+					tools: toolView,
+				}) / CONTEXT_BYTES_PER_TOKEN
+			) +
+				32 <=
+				maxInputTokens
+		)
+			break;
 		if (Array.isArray(message.content)) {
 			message.content = message.content.map((block) => {
 				if (block.type !== 'provider_item') return block;
@@ -82,7 +115,7 @@ export function fitModelContext(input: ModelContextBudgetInput): ModelContextBud
 		message.toolCalls = message.toolCalls?.map((call) => {
 			const argsBytes = Buffer.byteLength(JSON.stringify(call.args), 'utf8');
 			const resultBytes = call.result
-				? Buffer.byteLength(JSON.stringify(call.result.content), 'utf8')
+				? contextBytes(call.result.content)
 				: 0;
 			return {
 				...call,
@@ -101,14 +134,10 @@ export function fitModelContext(input: ModelContextBudgetInput): ModelContextBud
 		});
 	}
 
-	let latestUserIndex = -1;
-	for (let index = messages.length - 1; index >= 0; index -= 1) {
-		if (messages[index].role !== 'user') continue;
-		latestUserIndex = index;
-		break;
-	}
-	if (latestUserIndex < 0) latestUserIndex = Math.max(0, messages.length - 1);
-	let selectedMessages = messages.slice(latestUserIndex);
+	let selectedMessages = expandRunContext(
+		messages.slice(0, latestUserIndex),
+		messages.slice(latestUserIndex)
+	);
 
 	const minimumSystem = (input.systemPrompt ?? '').slice(0, 1_536);
 	let systemPrompt = input.systemPrompt ?? '';
@@ -121,11 +150,18 @@ export function fitModelContext(input: ModelContextBudgetInput): ModelContextBud
 				tools: toolView,
 			}) / CONTEXT_BYTES_PER_TOKEN
 		) + 32;
-	if (mandatoryTokens > maxInputTokens) {
+	if (mandatoryTokens > maxTurnInputTokens) {
+		const parts = [
+			...(protectedSystemPrompt ? ['The mode instructions'] : []),
+			...(requiredContextMessages.length > 0 ? ['the loaded skill instructions'] : []),
+			'the workspace context, current user turn, and available tool schemas',
+		].join(', ');
 		throw new Error(
-			protectedSystemPrompt
-				? 'The active skill instructions, workspace context, current user turn, and available tool schemas exceed the model context budget.'
-				: 'The workspace context, current user turn, and available tool schemas exceed the model context budget.'
+			`${parts.charAt(0).toUpperCase()}${parts.slice(1)} ${
+				input.contextWindow
+					? `need about ${mandatoryTokens} tokens, but this model's context of ${input.contextWindow} tokens leaves ${maxTurnInputTokens} for input. Load the model with a larger context if it runs on this machine, or choose a model with a larger one.`
+					: 'exceed the model context budget.'
+			}`
 		);
 	}
 
@@ -137,8 +173,9 @@ export function fitModelContext(input: ModelContextBudgetInput): ModelContextBud
 				tools: toolView,
 			}) / CONTEXT_BYTES_PER_TOKEN
 		) + 32;
+	if (mandatoryTokens > maxInputTokens) maxInputTokens = Math.min(mandatoryTokens, maxTurnInputTokens);
 	if (mandatoryTokens > maxInputTokens) {
-		const marker = '\n\n[Additional system context omitted to fit the model context budget.]';
+		const marker ='\n\n[Additional system context omitted to fit the model context budget.]';
 		const excessCharacters = (mandatoryTokens - maxInputTokens) * CONTEXT_BYTES_PER_TOKEN;
 		systemPrompt = `${systemPrompt.slice(0, Math.max(minimumSystem.length, systemPrompt.length - excessCharacters - marker.length))}${marker}`;
 		while (
@@ -161,7 +198,7 @@ export function fitModelContext(input: ModelContextBudgetInput): ModelContextBud
 	}
 
 	const selectedTools = input.tools;
-	const optionalContextMessages = [...contextMessages];
+	const optionalContextMessages = summary ? [summary, ...contextMessages] : [...contextMessages];
 	while (optionalContextMessages.length > 0) {
 		const candidateTokens =
 			Math.ceil(
@@ -179,10 +216,17 @@ export function fitModelContext(input: ModelContextBudgetInput): ModelContextBud
 	let omittedPrior = false;
 	while (cursor > 0) {
 		let previousUserIndex = cursor - 1;
-		while (previousUserIndex > 0 && messages[previousUserIndex].role !== 'user') {
+		while (
+			previousUserIndex > 0 &&
+			(messages[previousUserIndex].role !== 'user' || isInternalMessage(messages[previousUserIndex]))
+		) {
 			previousUserIndex -= 1;
 		}
-		const candidateMessages = [...messages.slice(previousUserIndex, cursor), ...selectedMessages];
+		previousUserIndex = turnStart(messages, previousUserIndex);
+		const candidateMessages = expandRunContext(
+			messages.slice(0, previousUserIndex),
+			messages.slice(previousUserIndex)
+		);
 		const candidateTokens =
 			Math.ceil(
 				contextBytes({

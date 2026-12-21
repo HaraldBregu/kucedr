@@ -8,7 +8,7 @@ jest.mock('../../../src/renderer/src/lib/providers', () => ({
 	mcps: () => [
 		...['gmailmcp.googleapis.com', 'calendarmcp.googleapis.com', 'drivemcp.googleapis.com', 'people.googleapis.com'].map((host) => ({
 			url: `https://${host}/mcp/v1`,
-			oauth: { client_id_env: 'GOOGLE_CLIENT_ID' },
+			oauth: { client_id_setting: 'client_id' },
 		})),
 		{ url: 'https://api.githubcopilot.com/mcp/', oauth: { credentials_required: true } },
 	],
@@ -19,8 +19,9 @@ const mcpApi = {
 	get: jest.fn(),
 	save: jest.fn(),
 	upsert: jest.fn(),
-	delete: jest.fn(),
 	registry: jest.fn(),
+	catalog: jest.fn(),
+	setToolPermission: jest.fn(),
 	importLocal: jest.fn(),
 	configureLocal: jest.fn(),
 	getRoot: jest.fn(),
@@ -47,6 +48,8 @@ beforeEach(() => {
 	jest.clearAllMocks();
 	Object.defineProperty(window, 'PointerEvent', { configurable: true, value: MouseEvent });
 	Object.defineProperty(window, 'mcp', { configurable: true, value: mcpApi });
+	Object.defineProperty(window, 'app', { configurable: true, value: { mcps: jest.fn().mockResolvedValue([]) } });
+	mcpApi.catalog.mockResolvedValue(null);
 	mcpApi.registry.mockImplementation(async () => ({ servers: [server], diagnostics: [] }));
 	mcpApi.configureLocal.mockImplementation(async (_id: string, data: McpData) => {
 		server = { ...server, data };
@@ -60,14 +63,13 @@ beforeEach(() => {
 		ok: true,
 		tools: ['search', 'read'],
 		toolDetails: [
-			{ name: 'search', description: 'Search indexed documents.' },
+			{ name: 'search', description: 'Search indexed documents.', inputSchema: { type: 'object', properties: { query: { type: 'string' } }, required: ['query'] } },
 			{ name: 'read', description: 'Read a document.' },
 		],
 		toolCount: 2,
 		durationMs: 25,
 	});
 	mcpApi.oauthStatus.mockResolvedValue(false);
-	mcpApi.delete.mockResolvedValue(undefined);
 });
 
 describe('MCP details', () => {
@@ -125,7 +127,7 @@ describe('MCP details', () => {
 		expect(screen.queryByRole('button', { name: 'Remove MCP server' })).not.toBeInTheDocument();
 	});
 
-	it('tests, saves, and removes a configured remote server', async () => {
+	it('tests and saves a configured remote server, with no way to remove it', async () => {
 		const user = userEvent.setup();
 		server = {
 			id: 'remote',
@@ -142,6 +144,8 @@ describe('MCP details', () => {
 		expect(await screen.findByText('2 tools · 25 ms')).toBeInTheDocument();
 		expect(screen.getByText('search')).toBeInTheDocument();
 		expect(screen.getByText(/Search indexed documents/)).toBeInTheDocument();
+		await user.click(screen.getByText('Input schema'));
+		expect(screen.getByText(/"query":/)).toBeVisible();
 
 		const url = screen.getByLabelText('Server URL');
 		await user.clear(url);
@@ -153,11 +157,7 @@ describe('MCP details', () => {
 			)
 		);
 
-		const removeButton = screen.getByRole('button', { name: 'Remove MCP server' });
-		await user.click(removeButton);
-		await user.click(screen.getByRole('button', { name: 'Delete' }));
-		await waitFor(() => expect(mcpApi.delete).toHaveBeenCalledWith('remote'));
-		expect(await screen.findByText('MCP list')).toBeInTheDocument();
+		expect(screen.queryByRole('button', { name: 'Remove MCP server' })).not.toBeInTheDocument();
 	});
 
 	it('keeps the test result visible while retesting and after the dismissal interval', async () => {

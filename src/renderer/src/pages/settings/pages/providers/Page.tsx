@@ -5,12 +5,13 @@ import {
 	ExternalLink,
 	LoaderCircle,
 	MoreHorizontal,
+	Plug,
 	Plus,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { ProviderAvatar } from '@/components/provider-avatar';
-import ollamaDarkLogo from '@resources/providers/ollama/images/ollama-dark.svg';
-import ollamaLightLogo from '@resources/providers/ollama/images/ollama-light.svg';
+import { SignIn } from '@/components/app/SignIn';
+import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import {
@@ -27,8 +28,10 @@ import { cn } from '@/lib/utils';
 import type { StoredProviderKind } from '@shared/provider_types';
 import type { SearchEngineId, SearchSettings } from '@shared/search_types';
 import type { McpData } from '@shared/mcp_types';
+import { hint } from '@shared/hint';
 import { databaseCatalog } from './database';
-import { mcps } from '@/lib/providers';
+import { acceptsBaseUrl } from './url';
+import { mcps, modelsFor, providers } from '@/lib/providers';
 import {
 	actionableProviderCatalog,
 	actionableSearchCatalog,
@@ -46,6 +49,7 @@ import { McpCard } from './McpCard';
 import { CustomMcpCard } from '../mcp/components/CustomMcpCard';
 import { McpServerForm } from '../mcp/components/McpServerForm';
 import { useMcpServers } from '../mcp/hooks/useMcpServers';
+import { CUSTOM_PROVIDER_ID } from '@shared/providers/custom';
 
 type ProviderKind = Exclude<StoredProviderKind, 'channels'> | 'search';
 export type ProviderSetupSection = 'models' | 'search' | 'mcp' | 'databases';
@@ -57,8 +61,8 @@ const SECTION_HEADERS: Record<ProviderSetupSection, { titleKey: string; descript
 			descriptionKey: 'settings.overview.descriptions.providers',
 		},
 		search: {
-			titleKey: 'settings.tabs.searchEngines',
-			descriptionKey: 'settings.overview.descriptions.searchEngine',
+			titleKey: 'settings.tabs.services',
+			descriptionKey: 'settings.overview.descriptions.services',
 		},
 		databases: {
 			titleKey: 'settings.tabs.databases',
@@ -69,9 +73,6 @@ const SECTION_HEADERS: Record<ProviderSetupSection, { titleKey: string; descript
 			descriptionKey: 'settings.overview.descriptions.mcp',
 		},
 	};
-
-/** Providers pinned on top of the start-flow models list. */
-const FEATURED_PROVIDER_IDS = ['openai', 'anthropic', 'deepseek', 'elevenlabs'] as const;
 
 function allCatalogItems(section?: ProviderSetupSection): readonly ProviderCatalogItem[] {
 	if (section === 'databases') return databaseCatalog();
@@ -89,7 +90,6 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 		allCatalogItems(section).map((provider) => ({
 			providerId: provider.id,
 			apiKey: '',
-			savedApiKey: '',
 			apiKeySaved: false,
 			editing: false,
 		}))
@@ -97,16 +97,21 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 	const [customProvider, setCustomProvider] = useState({
 		apiKey: '',
 		baseUrl: '',
-		savedApiKey: '',
+		saved: false,
+		hint: '',
 		savedBaseUrl: '',
 		editing: false,
 	});
 	const [savingProviderId, setSavingProviderId] = useState<string | null>(null);
+	const [loaded, setLoaded] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [searchSettings, setSearchSettings] = useState<SearchSettings | null>(null);
 	const [enabledDatabaseIds, setEnabledDatabaseIds] = useState<readonly string[]>([]);
 	const [addingCustomMcp, setAddingCustomMcp] = useState(false);
 	const { servers: mcpServers, load: loadMcpServers } = useMcpServers();
+	const { state: authState, localOnly } = useAuth();
+	const signedIn = authState.status === 'signedIn' && !localOnly;
+	const [signInOpen, setSignInOpen] = useState(false);
 
 	useEffect(() => {
 		let cancelled = false;
@@ -128,34 +133,34 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 				setProviderEntries((currentEntries) =>
 					allCatalogItems(section).map((provider) => {
 						const current = currentEntries.find((entry) => entry.providerId === provider.id);
-						const savedApiKey = savedProviders.get(provider.id)?.apiKey ?? '';
 						const savedBaseUrl = savedProviders.get(provider.id)?.baseUrl ?? '';
-						const workspaceUrl = /\.maas\.aliyuncs\.com(?:\/|$)/i.test(savedBaseUrl)
-							? savedBaseUrl
-							: '';
-						const saved = Boolean(savedApiKey.trim());
+						const setting = provider.baseUrlSetting;
+						const customBaseUrl =
+							setting && acceptsBaseUrl(setting, savedBaseUrl) ? savedBaseUrl : '';
+						const saved = savedProviders.get(provider.id)?.saved ?? false;
 
 						return {
 							providerId: provider.id,
-							apiKey: current?.apiKey || savedApiKey,
-							savedApiKey,
-							...(provider.id === 'qwen'
+							apiKey: current?.apiKey ?? '',
+							...(setting
 								? {
-										baseUrl: current?.baseUrl ?? workspaceUrl,
-										savedBaseUrl: workspaceUrl,
+										baseUrl: current?.baseUrl ?? customBaseUrl,
+										savedBaseUrl: customBaseUrl,
 									}
 								: {}),
 							apiKeySaved: saved,
-							editing: saved && !current?.savedApiKey ? false : (current?.editing ?? false),
+							apiKeyHint: savedProviders.get(provider.id)?.hint,
+							editing: saved && !current?.apiKeySaved ? false : (current?.editing ?? false),
 						};
 					})
 				);
-				const custom = savedProviders.get('custom');
+				const custom = savedProviders.get(CUSTOM_PROVIDER_ID);
 				if (custom?.baseUrl) {
 					setCustomProvider({
-						apiKey: custom.apiKey,
+						apiKey: '',
 						baseUrl: custom.baseUrl,
-						savedApiKey: custom.apiKey,
+						saved: custom.saved,
+						hint: custom.hint ?? '',
 						savedBaseUrl: custom.baseUrl,
 						editing: false,
 					});
@@ -163,21 +168,24 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 			})
 			.catch((err) => {
 				if (cancelled) return;
-				setError(getErrorMessage(err, 'Could not check saved provider access.'));
+				setError(getErrorMessage(err, t('settings.providers.errors.checkAccess')));
+			})
+			.finally(() => {
+				if (!cancelled) setLoaded(true);
 			});
 		void window.search.getSettings().then(
 			(settings) => {
 				if (!cancelled) setSearchSettings(settings);
 			},
 			(err) => {
-				if (!cancelled) setError(getErrorMessage(err, 'Could not load search providers.'));
+				if (!cancelled) setError(getErrorMessage(err, t('settings.providers.errors.loadSearch')));
 			}
 		);
 
 		return () => {
 			cancelled = true;
 		};
-	}, [section]);
+	}, [section, t]);
 
 	const updateProviderEntry = (providerId: string, patch: Partial<ProviderSetupEntry>): void => {
 		setProviderEntries((currentEntries) => {
@@ -187,7 +195,6 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 					{
 						providerId,
 						apiKey: '',
-						savedApiKey: '',
 						apiKeySaved: false,
 						editing: false,
 						...patch,
@@ -215,33 +222,42 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 		kind: Exclude<StoredProviderKind, 'channels'>
 	): Promise<void> => {
 		const entry = providerEntries.find((item) => item.providerId === providerId);
-		const apiKey = entry?.apiKey.trim() || entry?.savedApiKey.trim() || '';
-		if (!entry || !apiKey) return;
+		const apiKey = entry?.apiKey.trim() ?? '';
+		if (!entry || (!apiKey && !entry.apiKeySaved)) return;
 
 		setSavingProviderId(providerId);
 		setError(null);
 		try {
-			const baseUrl = providerId === 'qwen' ? entry.baseUrl?.trim() : undefined;
-			if (baseUrl) {
-				const endpoint = new URL(baseUrl);
-				if (
-					endpoint.protocol !== 'https:' ||
-					!/^[a-z0-9][a-z0-9-]*\.(ap-southeast-1|cn-beijing|cn-hongkong)\.maas\.aliyuncs\.com$/i.test(
-						endpoint.hostname
-					)
-				)
-					throw new Error('Enter a Qwen workspace URL for Singapore, Beijing, or Hong Kong.');
-			}
+			const provider = allCatalogItems(section).find((item) => item.id === providerId);
+			const setting = provider?.baseUrlSetting;
+			const baseUrl = setting ? entry.baseUrl?.trim() : undefined;
+			if (setting && baseUrl && !acceptsBaseUrl(setting, baseUrl))
+				throw new Error(
+					setting.errorMessage ?? `Enter a valid ${provider.name} ${setting.title ?? 'base URL'}.`
+				);
 			await window.provider.set({ id: providerId, apiKey, kind, ...(baseUrl ? { baseUrl } : {}) });
 			updateProviderEntry(providerId, {
-				apiKey,
-				savedApiKey: apiKey,
+				apiKey: '',
 				apiKeySaved: true,
+				...(apiKey ? { apiKeyHint: hint(apiKey) } : {}),
 				editing: false,
-				...(providerId === 'qwen' ? { baseUrl, savedBaseUrl: baseUrl } : {}),
+				...(setting ? { baseUrl, savedBaseUrl: baseUrl } : {}),
 			});
 		} catch (err) {
-			setError(getErrorMessage(err, 'Could not save provider API key.'));
+			setError(getErrorMessage(err, t('settings.providers.errors.saveKey')));
+		} finally {
+			setSavingProviderId(null);
+		}
+	};
+
+	const signIn = async (providerId: string): Promise<void> => {
+		setSavingProviderId(providerId);
+		setError(null);
+		try {
+			const saved = await window.provider.login(providerId);
+			updateProviderEntry(providerId, { apiKeySaved: true, apiKeyHint: saved.hint });
+		} catch (err) {
+			setError(getErrorMessage(err, t('settings.providers.errors.signIn')));
 		} finally {
 			setSavingProviderId(null);
 		}
@@ -249,21 +265,21 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 
 	const saveSearchEntry = async (providerId: string): Promise<void> => {
 		const entry = providerEntries.find((item) => item.providerId === providerId);
-		const apiKey = entry?.apiKey.trim() || entry?.savedApiKey.trim() || '';
-		if (!entry || !apiKey) return;
+		const apiKey = entry?.apiKey.trim() ?? '';
+		if (!entry || (!apiKey && !entry.apiKeySaved)) return;
 
 		setSavingProviderId(providerId);
 		setError(null);
 		try {
 			setSearchSettings(await window.search.saveEngine(providerId as SearchEngineId, { apiKey }));
 			updateProviderEntry(providerId, {
-				apiKey,
-				savedApiKey: apiKey,
+				apiKey: '',
 				apiKeySaved: true,
+				...(apiKey ? { apiKeyHint: hint(apiKey) } : {}),
 				editing: false,
 			});
 		} catch (err) {
-			setError(getErrorMessage(err, 'Could not save search provider API key.'));
+			setError(getErrorMessage(err, t('settings.providers.errors.saveSearchKey')));
 		} finally {
 			setSavingProviderId(null);
 		}
@@ -278,47 +294,53 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 			} else {
 				await window.provider.remove(providerId, kind);
 			}
-			if (providerId === 'custom') {
+			if (providerId === CUSTOM_PROVIDER_ID) {
 				setCustomProvider({
 					apiKey: '',
 					baseUrl: '',
-					savedApiKey: '',
+					saved: false,
+					hint: '',
 					savedBaseUrl: '',
 					editing: false,
 				});
 			} else {
 				updateProviderEntry(providerId, {
 					apiKey: '',
-					savedApiKey: '',
 					apiKeySaved: false,
 					editing: false,
-					...(providerId === 'qwen' ? { baseUrl: '', savedBaseUrl: '' } : {}),
+					...(allCatalogItems(section).some(
+						(item) => item.id === providerId && item.baseUrlSetting
+					)
+						? { baseUrl: '', savedBaseUrl: '' }
+						: {}),
 				});
 			}
 		} catch (err) {
-			setError(getErrorMessage(err, 'Could not reset provider API key.'));
+			setError(getErrorMessage(err, t('settings.providers.errors.resetKey')));
 		} finally {
 			setSavingProviderId(null);
 		}
 	};
 
 	const saveCustomProvider = async (): Promise<void> => {
-		const apiKey = customProvider.apiKey.trim() || customProvider.savedApiKey;
+		const apiKey = customProvider.apiKey.trim();
 		const baseUrl = customProvider.baseUrl.trim();
-		if (!apiKey || !baseUrl) return;
-		setSavingProviderId('custom');
+		if ((!apiKey && !customProvider.saved) || !baseUrl) return;
+		setSavingProviderId(CUSTOM_PROVIDER_ID);
 		setError(null);
 		try {
-			await window.provider.set({ id: 'custom', kind: 'models', apiKey, baseUrl });
+			const saved = await window.provider.set({ id: CUSTOM_PROVIDER_ID, kind: 'models', apiKey, baseUrl });
+			if (!saved) return;
 			setCustomProvider({
-				apiKey,
+				apiKey: '',
 				baseUrl,
-				savedApiKey: apiKey,
+				saved: true,
+				hint: saved.hint ?? '',
 				savedBaseUrl: baseUrl,
 				editing: false,
 			});
 		} catch (err) {
-			setError(getErrorMessage(err, 'Could not save custom model provider.'));
+			setError(getErrorMessage(err, t('settings.providers.errors.saveCustom')));
 		} finally {
 			setSavingProviderId(null);
 		}
@@ -327,7 +349,9 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 	const isConnected = (provider: ProviderCatalogItem, kind: ProviderKind): boolean =>
 		kind === 'search'
 			? (searchSettings?.configured[provider.id as SearchEngineId] ?? false)
-			: (providerEntries.find((entry) => entry.providerId === provider.id)?.apiKeySaved ?? false);
+			: provider.authentication === 'account'
+				? signedIn
+				: (providerEntries.find((entry) => entry.providerId === provider.id)?.apiKeySaved ?? false);
 	const connectedFirst = (
 		catalog: readonly ProviderCatalogItem[],
 		kind: ProviderKind
@@ -338,14 +362,21 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 
 	const renderProviderCard = (
 		provider: ProviderCatalogItem,
-		kind: ProviderKind
+		kind: ProviderKind,
+		autoFocus = false
 	): React.ReactElement => {
 		const entry = providerEntries.find((item) => item.providerId === provider.id);
 		const connected = isConnected(provider, kind);
-		const editing = entry?.editing ?? false;
+		const keyless = provider.authentication === 'none';
+		const signsIn = provider.authentication === 'eulogin';
+		const account = provider.authentication === 'account';
+		const editing =
+			!signsIn &&
+			!account &&
+			((entry?.editing ?? false) || (loaded && !connected && !keyless && provider.supported));
 		const savingThisProvider = savingProviderId === provider.id;
 		const canSaveProvider =
-			!!entry && !savingThisProvider && Boolean(entry.apiKey.trim() || entry.savedApiKey.trim());
+			!!entry && !savingThisProvider && Boolean(entry.apiKey.trim() || entry.apiKeySaved);
 		return (
 			<Item
 				key={provider.id}
@@ -361,62 +392,74 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 					name={provider.name}
 					iconDarkUrl={provider.iconDarkUrl}
 					iconLightUrl={provider.iconLightUrl}
-					className="size-10 rounded-2xl border-0 bg-muted/50 p-1.5"
+					className="size-8 rounded-lg border-0 bg-muted/50 p-1"
 				/>
 				<ItemContent className="min-w-0 flex-1 flex-col items-start gap-0.5">
-					<div className="flex min-w-0 max-w-full items-center gap-1.5">
-						<ItemTitle className="min-w-0 max-w-full truncate text-sm font-medium leading-tight">
-							<h2>{provider.name}</h2>
-						</ItemTitle>
+					<ItemTitle className="min-w-0 max-w-full truncate text-sm font-medium leading-tight">
+						<h2>{provider.name}</h2>
+					</ItemTitle>
+					{connected || keyless || signsIn || account || !provider.apiConfigurationUrl ? (
+						<p className="max-w-full truncate text-xs leading-tight text-muted-foreground">
+							{t(
+								connected
+									? 'settings.providers.configured'
+									: keyless
+										? 'settings.providers.keyless'
+										: 'settings.providers.notConfigured'
+							)}
+						</p>
+					) : (
 						<Button
 							type="button"
-							variant="ghost"
-							size="icon-xs"
-							className="size-5 text-muted-foreground hover:text-foreground"
-							aria-label={`Open ${provider.name} API setup`}
+							variant="link"
+							size="xs"
+							className="h-auto p-0"
 							onClick={() => handleOpenProviderLink(provider)}
 						>
-							<ExternalLink className="size-3" />
+							{t('settings.coding.getApiKey')}
+							<ExternalLink aria-hidden="true" />
 						</Button>
-					</div>
-					<p className="max-w-full truncate text-xs leading-tight text-muted-foreground">
-						{t(connected ? 'settings.providers.configured' : 'settings.providers.notConfigured')}
-					</p>
+					)}
 				</ItemContent>
 				<ItemActions
 					className={cn(
 						'ml-auto flex-none justify-end gap-2',
-						editing && 'w-full sm:w-auto',
-						editing && provider.id === 'qwen' && 'w-full flex-wrap sm:w-full'
+						editing && 'w-full',
+						editing && provider.baseUrlSetting && 'flex-wrap'
 					)}
 				>
-					{editing && entry ? (
+					{editing ? (
 						<>
-							{provider.id === 'qwen' && (
+							{provider.baseUrlSetting && (
 								<div className="grid w-full gap-1.5">
-									<Label htmlFor="qwen-workspace-url">Workspace URL</Label>
+									<Label htmlFor={`${provider.id}-base-url`}>{provider.baseUrlSetting.title}</Label>
 									<Input
-										id="qwen-workspace-url"
-										aria-describedby="qwen-workspace-help"
+										id={`${provider.id}-base-url`}
+										aria-describedby={
+											provider.baseUrlSetting.description ? `${provider.id}-base-url-help` : undefined
+										}
 										autoComplete="off"
 										className="h-8 min-w-0 text-xs"
 										disabled={savingThisProvider}
-										placeholder="https://{workspace}.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1"
-										value={entry.baseUrl ?? ''}
+										placeholder={provider.baseUrlSetting.examples?.[0]}
+										value={entry?.baseUrl ?? ''}
 										onChange={(event) => {
 											updateProviderEntry(provider.id, { baseUrl: event.target.value });
 											setError(null);
 										}}
 									/>
-									<p id="qwen-workspace-help" className="text-xs text-muted-foreground">
-										For embeddings, replace the workspace and region with your own.
-									</p>
+									{provider.baseUrlSetting.description && (
+										<p id={`${provider.id}-base-url-help`} className="text-xs text-muted-foreground">
+											{provider.baseUrlSetting.description}
+										</p>
+									)}
 								</div>
 							)}
 							<Input
 								aria-label={`${provider.name} API key`}
 								autoComplete="off"
-								className="h-8 w-52 min-w-0 flex-1 rounded-md border-input bg-card px-2.5 text-xs font-semibold placeholder:text-muted-foreground sm:flex-none"
+								autoFocus={autoFocus}
+								className="h-8 min-w-0 flex-1 rounded-md border-input bg-card px-2.5 text-xs font-semibold placeholder:text-muted-foreground"
 								disabled={savingThisProvider}
 								onChange={(event) => handleProviderApiKeyChange(provider.id, event.target.value)}
 								onKeyDown={(event) => {
@@ -427,27 +470,29 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 									}
 								}}
 								placeholder={
-									entry.savedApiKey ? '************' : t('settings.providers.apiKeyPlaceholder')
+									entry?.apiKeySaved ? (entry.apiKeyHint ?? '************') : t('settings.providers.apiKeyPlaceholder')
 								}
 								spellCheck={false}
 								type="password"
-								value={entry.apiKey}
+								value={entry?.apiKey ?? ''}
 							/>
-							<Button
-								type="button"
-								variant="outline"
-								size="sm"
-								disabled={savingThisProvider}
-								onClick={() =>
-									updateProviderEntry(provider.id, {
-										apiKey: entry.savedApiKey,
-										baseUrl: entry.savedBaseUrl,
-										editing: false,
-									})
-								}
-							>
-								{t('common.cancel')}
-							</Button>
+							{connected ? (
+								<Button
+									type="button"
+									variant="outline"
+									size="sm"
+									disabled={savingThisProvider}
+									onClick={() =>
+										updateProviderEntry(provider.id, {
+											apiKey: '',
+											baseUrl: entry?.savedBaseUrl,
+											editing: false,
+										})
+									}
+								>
+									{t('common.cancel')}
+								</Button>
+							) : null}
 							<Button
 								type="button"
 								size="sm"
@@ -464,37 +509,50 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 						</>
 					) : !provider.supported ? (
 						<Button type="button" variant="ghost" size="sm" disabled>
-							Soon
+							{t('settings.providers.soon')}
 						</Button>
 					) : !connected ? (
-						<Button
-							type="button"
-							variant="ghost"
-							size="sm"
-							onClick={() => updateProviderEntry(provider.id, { editing: true, apiKey: '' })}
-						>
-							Connect
-						</Button>
-					) : (
+						signsIn ? (
+							<Button
+								type="button"
+								size="sm"
+								disabled={savingThisProvider}
+								onClick={() => void signIn(provider.id)}
+							>
+								{savingThisProvider && <LoaderCircle className="size-3.5 animate-spin" />}
+								{t('settings.providers.euLogin')}
+							</Button>
+						) : account ? (
+							<Button type="button" size="sm" onClick={() => setSignInOpen(true)}>
+								{t('settings.providers.accountSignIn')}
+							</Button>
+						) : null
+					) : account ? null : (
 						<DropdownMenu>
 							<DropdownMenuTrigger asChild>
 								<Button
 									variant="ghost"
 									size="icon-sm"
 									disabled={savingThisProvider}
-									aria-label={`Options for ${provider.name}`}
+									aria-label={t('settings.providers.options', { name: provider.name })}
 								>
 									<MoreHorizontal className="size-4" />
 								</Button>
 							</DropdownMenuTrigger>
 							<DropdownMenuContent align="end">
-								<DropdownMenuItem
-									onSelect={() => updateProviderEntry(provider.id, { editing: true, apiKey: '' })}
-								>
-									Edit API key
-								</DropdownMenuItem>
+								{signsIn ? (
+									<DropdownMenuItem onSelect={() => void signIn(provider.id)}>
+										{t('settings.providers.signInAgain')}
+									</DropdownMenuItem>
+								) : (
+									<DropdownMenuItem
+										onSelect={() => updateProviderEntry(provider.id, { editing: true, apiKey: '' })}
+									>
+										{t('settings.providers.editApiKey')}
+									</DropdownMenuItem>
+								)}
 								<DropdownMenuItem onSelect={() => void resetProviderEntry(provider.id, kind)}>
-									Reset
+									{t('settings.providers.reset')}
 								</DropdownMenuItem>
 							</DropdownMenuContent>
 						</DropdownMenu>
@@ -506,9 +564,9 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 
 	const renderCustomProviderCard = (): React.ReactElement => {
 		const connected = Boolean(customProvider.savedBaseUrl);
-		const saving = savingProviderId === 'custom';
+		const saving = savingProviderId === CUSTOM_PROVIDER_ID;
 		const canSave = Boolean(
-			(customProvider.apiKey.trim() || customProvider.savedApiKey) && customProvider.baseUrl.trim()
+			(customProvider.apiKey.trim() || customProvider.saved) && customProvider.baseUrl.trim()
 		);
 		return (
 			<Item
@@ -517,17 +575,15 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 				className="min-w-0 gap-3 rounded-2xl px-3 py-2 hover:bg-muted/50 focus-within:bg-muted/50"
 			>
 				<div className="w-full">
-					<div className={cn('flex min-h-10 items-center gap-3', customProvider.editing && 'pb-3')}>
+					<div className={cn('flex min-h-8 items-center gap-3', customProvider.editing && 'pb-3')}>
 						<ProviderAvatar
-							providerId="ollama"
-							name="Ollama"
-							iconDarkUrl={ollamaDarkLogo}
-							iconLightUrl={ollamaLightLogo}
-							className="size-10 rounded-2xl border-0 bg-muted/50 p-1.5"
+							providerId={CUSTOM_PROVIDER_ID}
+							name={t('settings.providers.customProvider')}
+							className="size-8 rounded-lg border-0 bg-muted/50 p-1"
 						/>
 						<ItemContent className="min-w-0 flex-1 flex-col items-start gap-0.5">
 							<ItemTitle className="min-w-0 max-w-full truncate text-sm font-medium leading-tight">
-								<h3>{t('settings.providers.localModels.model')}</h3>
+								<h3>{t('settings.providers.customProvider')}</h3>
 							</ItemTitle>
 							<p className="max-w-full truncate text-xs leading-tight text-muted-foreground">
 								{t(
@@ -552,7 +608,7 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 											variant="ghost"
 											size="icon-sm"
 											disabled={saving}
-											aria-label="Options for Ollama"
+											aria-label={t('settings.providers.options', { name: t('settings.providers.customProvider') })}
 										>
 											<MoreHorizontal className="size-4" />
 										</Button>
@@ -565,8 +621,8 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 										>
 											{t('settings.providers.localModels.edit')}
 										</DropdownMenuItem>
-										<DropdownMenuItem onSelect={() => void resetProviderEntry('custom', 'models')}>
-											Reset
+										<DropdownMenuItem onSelect={() => void resetProviderEntry(CUSTOM_PROVIDER_ID, 'models')}>
+											{t('settings.providers.reset')}
 										</DropdownMenuItem>
 									</DropdownMenuContent>
 								</DropdownMenu>
@@ -584,7 +640,7 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 									autoComplete="off"
 									className="h-8"
 									disabled={saving}
-									placeholder="http://localhost:11434/api"
+									placeholder="http://localhost:8080/v1"
 									spellCheck={false}
 									value={customProvider.baseUrl}
 									onChange={(event) =>
@@ -604,7 +660,7 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 									autoComplete="off"
 									className="h-8"
 									disabled={saving}
-									placeholder={customProvider.savedApiKey ? '************' : 'ollama'}
+									placeholder={customProvider.saved ? customProvider.hint || '************' : t('settings.providers.localModels.token')}
 									spellCheck={false}
 									type="password"
 									value={customProvider.apiKey}
@@ -625,7 +681,7 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 									onClick={() =>
 										setCustomProvider((current) => ({
 											...current,
-											apiKey: current.savedApiKey,
+											apiKey: '',
 											baseUrl: current.savedBaseUrl,
 											editing: false,
 										}))
@@ -650,13 +706,24 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 		);
 	};
 
-	const modelCatalog = actionableProviderCatalog();
-	const featuredIds = new Set<string>(FEATURED_PROVIDER_IDS);
-	const featuredProviders = FEATURED_PROVIDER_IDS.flatMap((id) =>
-		modelCatalog.filter((provider) => provider.id === id)
+	const chatProviderIds = new Set([
+		...modelsFor('llm').map((model) => model.provider.id),
+		...providers().filter((provider) => provider.modelsUrl).map((provider) => provider.id),
+	]);
+	const modelCatalog =
+		section === 'models'
+			? actionableProviderCatalog().filter((provider) => chatProviderIds.has(provider.id))
+			: actionableProviderCatalog();
+	const orderedModelProviders = connectedFirst(
+		[...modelCatalog].sort(
+			(first, second) =>
+				(first.order ?? Number.MAX_SAFE_INTEGER) - (second.order ?? Number.MAX_SAFE_INTEGER)
+		),
+		'models'
 	);
-	const otherProviders = modelCatalog.filter((provider) => !featuredIds.has(provider.id));
-	const orderedModelProviders = connectedFirst([...featuredProviders, ...otherProviders], 'models');
+	const firstToConnect = orderedModelProviders.find(
+		(provider) => provider.authentication !== 'none' && !isConnected(provider, 'models')
+	)?.id;
 	const searchCatalog = connectedFirst(actionableSearchCatalog(), 'search');
 	const databaseProviders = connectedFirst(databaseCatalog(enabledDatabaseIds), 'databases');
 	const mcpCatalog = mcps();
@@ -669,10 +736,6 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 		await window.mcp.upsert(id, entry);
 		await loadMcpServers();
 		setAddingCustomMcp(false);
-	};
-	const removeCustomMcpServer = async (id: string): Promise<void> => {
-		await window.mcp.delete(id);
-		await loadMcpServers();
 	};
 	return (
 		<SettingsPageShell className={embedded ? 'max-w-none p-0 sm:p-0' : undefined}>
@@ -691,18 +754,24 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 					{error}
 				</SettingsNotice>
 			)}
-			{(section === undefined || section === 'models') &&
-				(!embedded || modelCatalog.length > 0) && (
-					<SettingsSection title={t('settings.overview.groups.mlModels')}>
+			<SignIn open={signInOpen && !signedIn} onOpenChange={setSignInOpen} />
+			{(section === 'models' ||
+				(section === undefined && (!embedded || modelCatalog.length > 0))) && (
+				<SettingsSection title={t('settings.overview.groups.mlModels')} hideTitle>
+					{orderedModelProviders.length === 0 && embedded ? (
+						<SettingsEmptyState
+							icon={Plug}
+							title={t('settings.providers.emptyModelsTitle')}
+							description={t('settings.providers.emptyModelsDescription')}
+						/>
+					) : (
 						<div className="-mx-4 grid grid-cols-1 gap-y-3 pb-4">
-							{orderedModelProviders.map((provider) => renderProviderCard(provider, 'models'))}
-							{section === undefined && renderCustomProviderCard()}
+							{orderedModelProviders.map((provider) =>
+								renderProviderCard(provider, 'models', provider.id === firstToConnect)
+							)}
+							{!embedded && renderCustomProviderCard()}
 						</div>
-					</SettingsSection>
-				)}
-			{section === 'models' && (
-				<SettingsSection title={t('settings.modelServices.localModels')}>
-					<div className="-mx-4 grid grid-cols-1 gap-y-3 pb-4">{renderCustomProviderCard()}</div>
+					)}
 				</SettingsSection>
 			)}
 
@@ -724,7 +793,7 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 
 			{(section === undefined || section === 'search') &&
 				(!embedded || searchCatalog.length > 0) && (
-					<SettingsSection title="Search">
+					<SettingsSection title={t('settings.providers.search')}>
 						<div className="-mx-4 grid grid-cols-1 gap-y-3 pb-4">
 							{searchCatalog.map((provider) => renderProviderCard(provider, 'search'))}
 						</div>
@@ -732,7 +801,7 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 				)}
 
 			{(section === undefined || section === 'mcp') && mcpCatalog.length > 0 && (
-				<SettingsSection title="Default MCP">
+				<SettingsSection title={t('settings.providers.defaultMcp')}>
 					<div className="space-y-3 pb-4">
 						{mcpCatalog.map((service) => (
 							<McpCard key={`${service.provider.id}-${service.id}`} service={service} />
@@ -743,7 +812,7 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 
 			{section === 'mcp' && (
 				<SettingsSection
-					title="Custom MCP"
+					title={t('settings.providers.customMcp')}
 					action={
 						<Button
 							variant="outline"
@@ -752,7 +821,7 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 							onClick={() => setAddingCustomMcp(true)}
 						>
 							<Plus className="size-3.5" />
-							Add custom server
+							{t('settings.providers.addCustomServer')}
 						</Button>
 					}
 				>
@@ -766,8 +835,8 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 							</Card>
 						)}
 						{!addingCustomMcp && customMcpServers.length === 0 && (
-							<div className="px-0.5 text-[13px] text-muted-foreground">
-								No custom MCP servers configured.
+							<div className="px-0.5 text-13 text-muted-foreground">
+								{t('settings.providers.noCustomMcp')}
 							</div>
 						)}
 						{customMcpServers.map(([id, entry]) => (
@@ -775,8 +844,6 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 								key={id}
 								id={id}
 								entry={entry}
-								onSave={saveCustomMcpServer}
-								onRemove={removeCustomMcpServer}
 							/>
 						))}
 					</div>

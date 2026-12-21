@@ -6,10 +6,10 @@ import { mkdirSync } from 'node:fs';
 import { auth } from '@modelcontextprotocol/sdk/client/auth.js';
 import type { EventBus } from '../event_bus';
 import { McpChannels } from '../../shared/ipc_channels_definitions';
+import { MCP_OAUTH_PORT } from '../../shared/mcp_definitions';
 import {
 	createOAuthProvider,
 	configureLocalMcpServer,
-	deleteMcpServer,
 	getMcpOauth,
 	getMcpServers,
 	getMcpToolCatalog,
@@ -34,6 +34,12 @@ import type { AppRegistry } from '../apps/app_registry';
 import type { WindowContextManager } from '../window_context';
 import { TrustedRenderer } from './core/trusted';
 import { parseMcpUrl } from '../mcp/url';
+import { envNames } from '../mcp/mcp_env_names';
+import { getMcpOAuthRedirectUrl } from '../mcp/redirect';
+import { registeredPort } from '../mcp/port';
+import { externalUrl } from '../external';
+import { openExternal } from '../handoff';
+import { requireUnrestrictedNetwork } from '../privacy/state';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
 	return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
@@ -93,6 +99,7 @@ function isMcpEntry(value: unknown): value is McpData {
 		}
 		return (
 			(value.token === undefined || typeof value.token === 'string') &&
+			(value.settings === undefined || isStringRecord(value.settings)) &&
 			(value.client_id === undefined || typeof value.client_id === 'string') &&
 			(value.client_secret === undefined || typeof value.client_secret === 'string') &&
 			hasCommonMcpFields(value)
@@ -115,7 +122,8 @@ function normalizeMcpSettings(value: unknown): McpSettings {
 function listMcp(): McpSettings {
 	const servers = listConfiguredMcpServers();
 	const out: McpSettings = {};
-	for (const [id, entry] of Object.entries(servers)) out[id] = inferMcpType(entry);
+	for (const [id, entry] of Object.entries(servers))
+		out[id] = envNames({ id, source: 'configured', data: inferMcpType(entry) }).data;
 	return out;
 }
 
@@ -183,12 +191,6 @@ export class McpIpc implements IpcModule<McpIpcDeps> {
 			return listMcp();
 		});
 
-		registerCommandWithEvent(McpChannels.delete, (event, id: string) => {
-			trusted.assert(event);
-			const connectorId = resolveMcpId(id);
-			deleteMcpServer(connectorId);
-		});
-
 		registerQueryWithEvent(McpChannels.registry, (event) => {
 			trusted.assert(event);
 			return listMcpRegistry();
@@ -204,12 +206,13 @@ export class McpIpc implements IpcModule<McpIpcDeps> {
 				? await dialog.showOpenDialog(window, options)
 				: await dialog.showOpenDialog(options);
 			if (result.canceled) return undefined;
-			return importLocalMcpServers(result.filePaths);
+			const imported = importLocalMcpServers(result.filePaths);
+			return { ...imported, imported: imported.imported.map(envNames) };
 		});
 
 		registerCommandWithEvent(McpChannels.configureLocal, (event, id, input) => {
 			trusted.assert(event);
-			return configureLocalMcpServer(resolveMcpId(id), input);
+			return envNames(configureLocalMcpServer(resolveMcpId(id), input));
 		});
 
 		registerQueryWithEvent(McpChannels.getRoot, (event) => {
@@ -263,13 +266,23 @@ export class McpIpc implements IpcModule<McpIpcDeps> {
 			McpChannels.oauthStart,
 			async (event, id: string, force = false): Promise<McpOAuthStart> => {
 				trusted.assert(event);
+				requireUnrestrictedNetwork();
 				const server = getHttpMcpServer(id);
 				const state = randomBytes(32).toString('hex');
 				const serverUrl = parseMcpUrl(server.url).href;
 				const options = mcpOAuthOptions(serverUrl);
-				const managedCredentials = Boolean(findMcpService(serverUrl)?.oauth?.client_id_env);
+				const managedCredentials = Boolean(findMcpService(serverUrl)?.oauth?.client_id_setting);
 				this.activeOAuthCallback?.close();
-				const callback = await startOauthCallbackServer(state);
+				const stored = getMcpOauth(server.id);
+				const port =
+					managedCredentials || server.clientId || (stored.client_id && !stored.redirect_uris)
+						? MCP_OAUTH_PORT
+						: registeredPort(stored.redirect_uris);
+				const callback = await startOauthCallbackServer(
+					state,
+					undefined,
+					getMcpOAuthRedirectUrl(undefined, port)
+				);
 				this.activeOAuthCallback = callback;
 				try {
 					let authorizationUrl: string | undefined;
@@ -294,7 +307,10 @@ export class McpIpc implements IpcModule<McpIpcDeps> {
 					}
 					if (!authorizationUrl)
 						throw new Error(`MCP server "${id}" did not return an authorization URL.`);
-					await shell.openExternal(authorizationUrl);
+					const target = externalUrl(authorizationUrl);
+					if (!target)
+						throw new Error(`MCP server "${id}" returned an unsupported authorization URL.`);
+					await openExternal(target);
 					const code = await callback.code;
 					const finish = await auth(provider, { serverUrl, authorizationCode: code });
 					if (finish !== 'AUTHORIZED') throw new Error(`OAuth authorization failed for "${id}".`);

@@ -42,8 +42,8 @@ it('defaults, normalizes, and validates the configured RAG index name', () => {
 		saveRagConfiguration({
 			enabled: true,
 			indexName: ' knowledge-base ',
-			databaseProviderId: ' pinecone ',
-			databaseId: ' pinecone ',
+			databaseProviderId: ' script ',
+			databaseId: ' vector-db ',
 			embeddingProviderId: ' openai ',
 			embeddingModelId: ' text-embedding-3-small ',
 			embeddingConsent: { providerId: ' openai ', modelId: ' text-embedding-3-small ' },
@@ -55,8 +55,8 @@ it('defaults, normalizes, and validates the configured RAG index name', () => {
 		expect.objectContaining({
 			enabled: true,
 			indexName: 'knowledge-base',
-			databaseProviderId: 'pinecone',
-			databaseId: 'pinecone',
+			databaseProviderId: 'script',
+			databaseId: 'vector-db',
 			embeddingProviderId: 'openai',
 			embeddingModelId: 'text-embedding-3-small',
 			embeddingConsent: null,
@@ -76,7 +76,7 @@ it('defaults, normalizes, and validates the configured RAG index name', () => {
 			scheduleEnabled: false,
 			cronExpression: '0 3 * * *',
 		})
-	).toThrow('RAG index name must be 1-45 lowercase letters, numbers, or hyphens');
+	).toThrow('Knowledge index name must be 1-45 lowercase letters, numbers, or hyphens');
 });
 
 it('validates explicit local storage, atomic database selection, timezone, cron, and similarity settings', () => {
@@ -146,8 +146,8 @@ it('revokes copied remote consent during the save after its database, index, or 
 	const configuration = {
 		...getRagConfiguration(),
 		indexName: 'knowledge-base',
-		databaseProviderId: 'pinecone',
-		databaseId: 'pinecone',
+		databaseProviderId: 'script',
+		databaseId: 'vector-db',
 		embeddingProviderId: 'openai',
 		embeddingModelId: 'text-embedding-3-small',
 		embeddingConsent: {

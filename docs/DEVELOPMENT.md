@@ -3,9 +3,10 @@
 This is the canonical workflow for developing, testing, pushing, and deploying Kucedr from
 the monorepo.
 
-Kucedr contains three independently versioned products. The root manifest also declares a
-`website` workspace and website scripts, but this checkout has no `website` directory; those
-commands cannot be used until that workspace is supplied. `pipeline.yml` is active;
+Kucedr contains three independently versioned products. The website is a fourth, developed and
+released from its own repository, [kucedr-web](https://github.com/HaraldBregu/kucedr-web)
+(`npm run dev`, `npm run build` there); this repository has no website workspace or scripts.
+`pipeline.yml` is active;
 `npm-publish.yml.disabled` is still inactive, so npm deployments described below cannot run yet:
 
 | Product      | Manifest                    | Workspace name | Deployment destination |
@@ -63,10 +64,17 @@ Do not create lockfiles inside `packages/sdk` or `packages/cli`.
 HTTP MCP authorization runs directly between Kucedr and the authorization server discovered
 from the MCP server. It does not use Supabase.
 
-The default callback is `http://127.0.0.1:3001/oauth/callback`. For a pre-registered OAuth
-client, register this exact URL with its authorization server. Set the connector's client
-ID and optional client secret in its advanced settings. Servers supporting dynamic client
-registration receive the callback URL automatically through the MCP SDK.
+The callback port depends on where the OAuth client comes from:
+
+- Preset client (a client ID from plugin settings, such as the Google and Microsoft plugins, or
+  typed in the connector's advanced settings): the callback is
+  `http://127.0.0.1:3001/oauth/callback`. Register this exact URL with its authorization server.
+- Self-registered client (dynamic client registration): the first sign-in asks the OS for a free
+  port and registers that callback through the MCP SDK. Later sign-ins reuse the port from the
+  server's stored `redirect_uris`, so the registration and silent token refresh survive. If that
+  port is taken, the sign-in fails like an occupied fixed port.
+
+Either way the listener opens only during a sign-in.
 
 `CLIENT_REDIRECT_URL` optionally overrides the callback for all HTTP MCP connections.
 Use an HTTP loopback address with an explicit port. Prefer `127.0.0.1` or `[::1]` over
@@ -85,13 +93,14 @@ Google Workspace uses the same callback and PKCE/state flow. Each MCP server's s
 and OAuth parameters are declared in its provider manifest under `mcp_servers`. An empty
 `scopes` array leaves scope selection to the server's OAuth discovery or tool challenges.
 The seven Google MCP services always
-read their OAuth client from `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`; their settings
-pages do not accept or display credentials. For a Google Desktop app OAuth client, variable
+read their OAuth client from the Google plugin settings (**Client ID** and **Client Secret**,
+set on any Google plugin detail page and stored in `~/.kucedr/plugins/settings.json`); their MCP
+settings pages do not accept or display credentials. For a Google Desktop app OAuth client, variable
 loopback ports are supported. A Google Web application OAuth client requires the exact
 registered callback. Never reuse an account sign-in callback for an MCP connection.
 
 For Microsoft 365, follow [Microsoft MCP setup](MICROSOFT.md) to register an Entra desktop
-client, grant server permissions, and configure `MICROSOFT_TENANT_ID` and `MICROSOFT_CLIENT_ID`.
+client, grant server permissions, and set **Tenant ID** and **Client ID** in the Microsoft plugin settings.
 Microsoft Learn requires no credentials.
 
 The generic client supports pre-registered clients and dynamic client registration, with
@@ -216,14 +225,29 @@ The intended comprehensive local gate is:
 npm run quality:check
 ```
 
-It runs, in order:
+It runs, in order, and stops at the first step that fails:
 
-1. Dependency audits for the root and configured bundled app/MCP packages.
-2. App and available workspace typechecks.
-3. ESLint.
-4. Main-process and integration Jest tests.
+1. `quality:audit`: `npm audit` of the production dependencies (`scripts/audit.mjs`). It fails with
+   1 when an advisory rated high or critical is not listed as known in `scripts/advisories.json`,
+   and with 2 when the audit could not run at all (no network, a registry error), so an audit that
+   did not happen is never a pass. Known advisories that are no longer reported are named, so the
+   list can shrink.
+2. App typechecks, and the typecheck of any bundled package that has one.
+3. `quality:lint`: ESLint as a gate (`scripts/warnings.mjs`). Any error fails. Warnings are counted
+   per rule against `scripts/warnings.json`, grouped by what they can break, and a rule with more
+   warnings than recorded fails; a rule that is not recorded may have none.
+4. Main-process Jest tests.
 5. Renderer Jest tests.
-6. Available workspace tests.
+6. `test:packages`: the `test` script of each of the four bundled packages, a smoke test of the
+   built entry (`smoke.mjs`). A package without a `test` script fails the step. Build the packages
+   first (`npm run build:packages`); the log names each package that ran.
+
+Two commands only report and never fail on what they find: `npm run quality:audit:report` (every
+dependency, development ones included) and `npm run lint` (every warning with its place).
+
+When a dependency advisory is accepted for now, add it to `scripts/advisories.json` with its id.
+When warnings are fixed, lower the number in `scripts/warnings.json`; do not raise one to let a
+new warning in.
 
 Also verify formatting without rewriting files:
 
@@ -458,6 +482,55 @@ Continue only when `git status --short` has no output. This ensures the version 
 release tag are created from the current `main` branch rather than an unmerged feature
 branch.
 
+Before an Electron release, also run the performance check and compare it with the baseline in
+[Performance](roadmap/PERFORMANCE.md#performance-check-27). Quit `npm run dev` first, because the
+build rewrites `out/`:
+
+```sh
+npm run build
+npm run perf
+```
+
+Also run the clean-install network check (roadmap 22.5) on the packaged build. It needs a full
+`dist` build, the one that carries `app-update.yml`, and port 11434 free: quit Ollama first,
+because the check runs its own local model server there. On Windows the executable is
+`dist/win-unpacked/Kucedr.exe`, on Linux `dist/linux-unpacked/kucedr-desktop`:
+
+```sh
+npm run dist:mac
+node scripts/network.mjs dist/mac-arm64/Kucedr.app/Contents/MacOS/Kucedr
+```
+
+When dependencies changed since the last release, also regenerate the third-party notices that
+ship with the app and are linked from Settings → General, and commit the result:
+
+```sh
+npm run notices
+```
+
+Refresh the bundled tracker list (roadmap 13.1) and malware list (13.12) before each release and
+commit them; the app never downloads them:
+
+```sh
+curl -fsSL -o resources/shield/easyprivacy.txt https://easylist.to/easylist/easyprivacy.txt
+curl -fsSL -o resources/shield/urlhaus.txt https://malware-filter.gitlab.io/malware-filter/urlhaus-filter-domains-online.txt
+```
+
+The performance check launches the built app with a throwaway profile three times, then streams a 600-chunk reply
+from a local mock model, and prints bundle sizes, the median time to the first window and the
+first render, and the frame rate, long frames and long tasks during the stream. Keep the window
+visible while it runs; a covered window is throttled and reports a lower frame rate.
+
+The network check starts the packaged build on a new data folder, leaves it at the welcome screen
+for 30 minutes (a second argument sets the minutes), goes through setup with the local model
+server, answers "Not now" to update checks and sends one chat. It records every host from
+Chromium's net log and from the main process's Node sockets, writes `dist/network-<platform>.json`
+and exits with 1 when a host is neither loopback nor in `ALLOWED` in `scripts/network.mjs`,
+when one of the two recordings saw nothing, or when the machine slept during the run, so keep it
+awake. It does not see programs the app starts. The `build`
+job of the pipeline runs it on macOS, Windows and Linux and uploads the three reports with the
+installers.
+
 ### Release the Electron app
 
 The root manifest version and tag must match exactly.
@@ -503,9 +576,17 @@ version. It builds on native macOS, Windows, and Linux runners. After every plat
 succeeds, it creates one GitHub Release containing DMG, PKG, macOS ZIP, NSIS EXE, portable
 EXE, DEB, RPM, AppImage, and tar.gz artifacts.
 
-Releases are published as GitHub pre-releases while Kucedr is in beta. The manifest version
-and tag stay plain semantic versions; only the GitHub Release carries the beta marker. Remove
-`prerelease: true` from `pipeline.yml` for the first stable release.
+Every release is published as a GitHub pre-release, which is the beta channel. The manifest
+version and tag stay plain semantic versions; only the GitHub Release carries the beta marker.
+The app's Settings → General → Updates offers Stable (the default), Beta or Off. Stable checks
+only releases that are not marked pre-release, so a release reaches Stable users once it is
+promoted after testing:
+
+```sh
+gh release edit v1.1.0 --prerelease=false
+```
+
+Until a release is promoted, Stable users get no update.
 
 Verify:
 

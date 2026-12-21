@@ -1,7 +1,9 @@
-export function getMcpOAuthRedirectUrl(
-	value = process.env.CLIENT_REDIRECT_URL?.trim() || 'http://127.0.0.1:3001/oauth/callback'
-): string {
-	const url = new URL(value);
+import { MCP_OAUTH_PORT } from '../../shared/mcp_definitions';
+
+export function getMcpOAuthRedirectUrl(value?: string, port = MCP_OAUTH_PORT): string {
+	const url = new URL(
+		value || process.env.CLIENT_REDIRECT_URL?.trim() || `http://127.0.0.1:${port}/oauth/callback`
+	);
 	if (
 		url.protocol !== 'http:' ||
 		!['127.0.0.1', '[::1]', 'localhost'].includes(url.hostname) ||

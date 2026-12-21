@@ -1,15 +1,19 @@
 import type { SessionUsage, Tool } from '../types';
 
+export class ModelCallRefused extends Error {}
+
 export class ExecutionBudget {
 	readonly usage = { inputTokens: 0, outputTokens: 0 };
-	readonly outcomes = new Map<string, import('../types').ToolCall>();
 	calls = 0;
 	paidCalls = 0;
-	webCalls = 0;
 	outputBytes = 0;
 	unreportedModelCalls = 0;
 	estimatedTokens = 0;
+	costMicros = 0;
+	unknownCost = false;
+	monthStopped = false;
 	private reservedTokens = 0;
+	private reservedMicros = 0;
 	private synthesisOnly = false;
 	exhausted = false;
 
@@ -18,8 +22,8 @@ export class ExecutionBudget {
 			tokens?: number;
 			calls?: number;
 			paid?: number;
-			web?: number;
 			output?: number;
+			micros?: () => number | undefined;
 		} = {}
 	) {}
 
@@ -27,41 +31,38 @@ export class ExecutionBudget {
 		if (this.synthesisOnly) return true;
 		let total = this.calls;
 		let paid = this.paidCalls;
-		let web = this.webCalls;
 		for (const { tool, input } of calls) {
-			const capability =
-				typeof tool?.capability === 'function' ? tool.capability(input) : tool?.capability;
 			total += 1;
-			if (capability?.effects.includes('paid')) paid += 1;
-			if (['search_web', 'fetch_web_page', 'use_web_browser'].includes(tool?.id ?? '')) web += 1;
+			paid += this.paid(tool, input);
 		}
 		return (
-			this.exhausted ||
-			total > (this.limits.calls ?? 100) ||
-			paid > (this.limits.paid ?? 3) ||
-			web > (this.limits.web ?? Number.POSITIVE_INFINITY)
+			this.exhausted || total > (this.limits.calls ?? 100) || paid > (this.limits.paid ?? 3)
 		);
 	}
 
 	admit(tool: Tool | undefined, input: Record<string, unknown>): string | undefined {
-		const capability =
-			typeof tool?.capability === 'function' ? tool.capability(input) : tool?.capability;
-		const paid = capability?.effects.includes('paid') === true;
-		const web = ['search_web', 'fetch_web_page', 'use_web_browser'].includes(tool?.id ?? '');
+		const paid = this.paid(tool, input);
 		if (
 			this.synthesisOnly ||
 			this.exhausted ||
 			this.calls >= (this.limits.calls ?? 100) ||
-			(paid && this.paidCalls >= (this.limits.paid ?? 3)) ||
-			(web && this.webCalls >= (this.limits.web ?? Number.POSITIVE_INFINITY))
+			(paid > 0 && this.paidCalls + paid > (this.limits.paid ?? 3))
 		) {
 			this.exhausted = true;
 			return 'Execution budget exhausted; this action was not executed.';
 		}
 		this.calls += 1;
-		if (paid) this.paidCalls += 1;
-		if (web) this.webCalls += 1;
+		this.paidCalls += paid;
 		return undefined;
+	}
+
+	// Images are not capped per run; video, sound and other paid calls are.
+	private paid(tool: Tool | undefined, input: Record<string, unknown>): number {
+		if (tool?.id === 'media' && input.kind === 'image') return 0;
+		const capability =
+			typeof tool?.capability === 'function' ? tool.capability(input) : tool?.capability;
+		if (!capability?.effects.includes('paid')) return 0;
+		return typeof input.count === 'number' ? input.count : 1;
 	}
 
 	allowSynthesis(): void {
@@ -78,29 +79,37 @@ export class ExecutionBudget {
 		if (this.outputBytes >= (this.limits.output ?? 2_000_000)) this.exhausted = true;
 	}
 
-	reserveModel(inputTokens: number, outputTokens: number): (usage?: SessionUsage) => void {
-		if (this.synthesisOnly) {
-			return (usage) => {
-				if (!usage) return;
-				this.usage.inputTokens += usage.inputTokens;
-				this.usage.outputTokens += usage.outputTokens;
-			};
+	reserveModel(
+		inputTokens: number,
+		outputTokens: number,
+		micros?: number
+	): (usage?: SessionUsage, cost?: number) => void {
+		const allowance = this.limits.micros?.();
+		if (
+			allowance !== undefined &&
+			(this.unknownCost || this.costMicros + this.reservedMicros + (micros ?? 0) > allowance)
+		) {
+			this.exhausted = true;
+			this.monthStopped = true;
+			throw new Error('Monthly cost ceiling reached before model invocation.');
 		}
 		const reservation = Math.ceil(inputTokens + outputTokens);
 		const consumed = this.usage.inputTokens + this.usage.outputTokens + this.estimatedTokens;
 		if (
-			this.exhausted ||
+			(this.exhausted && !this.synthesisOnly) ||
 			consumed + this.reservedTokens + reservation >
 				(this.limits.tokens ?? Number.POSITIVE_INFINITY)
 		) {
 			this.exhausted = true;
-			throw new Error('Execution token budget exhausted before model invocation.');
+			throw new ModelCallRefused('Execution token budget exhausted before model invocation.');
 		}
 		this.reservedTokens += reservation;
+		const charge = this.charge(micros);
 		let settled = false;
-		return (usage) => {
+		return (usage, cost) => {
 			if (settled) return;
 			settled = true;
+			charge(usage, cost);
 			this.reservedTokens -= reservation;
 			if (usage) {
 				this.usage.inputTokens += usage.inputTokens;
@@ -114,6 +123,16 @@ export class ExecutionBudget {
 				(this.limits.tokens ?? Number.POSITIVE_INFINITY)
 			)
 				this.exhausted = true;
+		};
+	}
+
+	private charge(micros?: number): (usage?: SessionUsage, cost?: number) => void {
+		this.reservedMicros += micros ?? 0;
+		return (usage, cost) => {
+			this.reservedMicros -= micros ?? 0;
+			const spent = cost ?? (usage ? undefined : micros);
+			if (spent === undefined) this.unknownCost = true;
+			else this.costMicros += spent;
 		};
 	}
 }

@@ -1,13 +1,9 @@
 import fs from 'node:fs/promises';
-import { watch } from 'node:fs';
-import path from 'node:path';
-import Store from 'electron-store';
+import { openStore } from '../shared/open_store';
 import type { MemoryService } from '../../shared/memory_types';
-import type { Config } from '../agent/types';
-import { getChatbotModel } from '../agent/agent_store';
+import type { Workspace } from '../workspaces/types';
 import { LlmModel } from '../models/adapters/llm';
-import { getProvider } from '../settings_store';
-import { atomicWrite } from '../shared/atomic_write';
+import { getResolvedProvider } from '../settings_store';
 import { Memory } from './service';
 import { defaultState } from './defaults';
 import { memoryPath } from './path';
@@ -17,14 +13,20 @@ import { scanSources } from './sources';
 import { validateConfiguration } from './configuration';
 import type { MemoryState } from './types';
 import { sessionMemoryPath } from './session_path';
-import { createMemoryFile } from './file';
+import { writeMemoryFile } from './file';
+import { unseal } from '../vault/unseal';
+import { traceCall } from '../agent/session/trace';
+import { localProvider } from './local';
+import { sweepLeftovers } from './sweep';
+import { modelOutputLimit } from '../agent/runner/run_model_output_limit';
 
 export { memoryPath } from './path';
 
-export function createMemory(configuration: () => Config): MemoryService {
-	const store = new Store<MemoryState>({
+export function createMemory(workspace: Workspace): MemoryService {
+	const file = memoryPath(workspace);
+	const store = openStore<MemoryState>({
 		name: 'settings',
-		cwd: prepareMemorySettings(),
+		cwd: prepareMemorySettings(workspace),
 		accessPropertiesByDotNotation: false,
 		defaults: defaultState(),
 	});
@@ -36,79 +38,45 @@ export function createMemory(configuration: () => Config): MemoryService {
 				store.store = state;
 			},
 		},
-		selection: () => {
-			const selected = getChatbotModel('textToText');
-			return {
-				providerId: selected.providerId,
-				modelId: selected.modelId,
-				modelOptions: selected.options,
-			};
-		},
+		local: localProvider,
 		validate: validateConfiguration,
-		prepare: () => migrateWorkspaceMemory(configuration()),
-		sources: () => scanSources(),
+		prepare: () => migrateWorkspaceMemory(workspace),
+		sweep: () => sweepLeftovers(workspace.memory),
+		sources: (sessionId) => scanSources(workspace.memory, sessionId),
 		exists: () =>
 			fs
-				.access(memoryPath())
+				.access(file)
 				.then(() => true)
 				.catch((error: NodeJS.ErrnoException) => {
 					if (error.code === 'ENOENT') return false;
 					throw error;
 				}),
 		read: () =>
-			fs.readFile(memoryPath(), 'utf8').catch((error: NodeJS.ErrnoException) => {
-				if (error.code === 'ENOENT') return '';
-				throw error;
-			}),
-		write: createMemoryFile,
-		writeSession: async (sessionId, markdown) => {
-			const file = sessionMemoryPath(sessionId);
-			await fs.mkdir(path.dirname(file), { recursive: true });
-			await atomicWrite(file, markdown);
-		},
+			fs
+				.readFile(file)
+				.then((data) => unseal(data).toString('utf8'))
+				.catch((error: NodeJS.ErrnoException) => {
+					if (error.code === 'ENOENT') return '';
+					throw error;
+				}),
+		write: (markdown) => writeMemoryFile(file, markdown),
+		writeSession: (sessionId, markdown) =>
+			writeMemoryFile(sessionMemoryPath(workspace, sessionId), markdown),
 		removeSession: async (sessionId) => {
-			await fs.rm(sessionMemoryPath(sessionId), { force: true });
+			await fs.rm(sessionMemoryPath(workspace, sessionId), { force: true });
 		},
-		watchSessions: (callback) => {
-			const timers = new Map<string, NodeJS.Timeout>();
-			const watcher = watch(path.dirname(memoryPath()), (_event, filename) => {
-				const match =
-					/^([0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})\.md$/i.exec(
-						filename?.toString() ?? ''
-					);
-				if (!match) return;
-				const id = match[1].toLowerCase();
-				const current = timers.get(id);
-				if (current) clearTimeout(current);
-				timers.set(
-					id,
-					setTimeout(() => {
-						timers.delete(id);
-						callback(id);
-					}, 250)
-				);
-			});
-			return {
-				stop: () => {
-					for (const timer of timers.values()) clearTimeout(timer);
-					timers.clear();
-					watcher.close();
-				},
-			};
-		},
-		infer: async (config, systemPrompt, request, signal) => {
-			const provider = getProvider(config.providerId, 'models');
+		infer: async (config, systemPrompt, request, signal, sessionId) => {
+			const provider = getResolvedProvider(config.providerId);
 			if (!provider) throw new Error('Memory provider is not configured.');
+			const call = { purpose: 'memory', providerId: config.providerId, model: config.modelId };
+			if (sessionId)
+				traceCall(workspace.sessions, sessionId, { type: 'model_call_start', ...call });
+			const startedAt = Date.now();
 			const response = await model.generate({
-				provider: { id: config.providerId, apiKey: provider.apiKey, baseURL: provider.baseUrl },
+				provider,
 				model: config.modelId,
 				options: config.modelOptions,
-				maxTokens:
-					typeof config.modelOptions.max_output_tokens === 'number'
-						? config.modelOptions.max_output_tokens
-						: typeof config.modelOptions.max_tokens === 'number'
-							? config.modelOptions.max_tokens
-							: 4096,
+				maxTokens: modelOutputLimit(config.providerId, config.modelId, config.modelOptions),
 				signal,
 				streaming: false,
 				tools: [],
@@ -117,6 +85,14 @@ export function createMemory(configuration: () => Config): MemoryService {
 					{ role: 'user', content: request },
 				],
 			});
+			if (sessionId)
+				traceCall(workspace.sessions, sessionId, {
+					type: 'model_call_end',
+					...call,
+					stopReason: response.stopReason,
+					usage: response.usage,
+					durationMs: Date.now() - startedAt,
+				});
 			signal.throwIfAborted();
 			if (response.stopReason === 'max_tokens')
 				throw new Error('Memory model response was truncated. Increase its output tokens.');

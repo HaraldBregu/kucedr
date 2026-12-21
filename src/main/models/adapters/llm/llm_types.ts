@@ -1,6 +1,6 @@
 import type { Message, Tool, ToolCall } from '../../../agent/types';
 import type { ResolvedProvider } from '../../../../shared/provider_types';
-import type { ModelReasoningEffort } from '../../../../shared/agent_types';
+import type { AgentCost, ModelReasoningEffort } from '../../../../shared/agent_types';
 
 export interface LlmRequest {
 	messages: Message[];
@@ -13,6 +13,13 @@ export interface LlmRequest {
 	tools?: Tool[];
 	signal?: AbortSignal;
 	streaming?: boolean;
+	sessionId?: string;
+}
+
+export interface LlmPrefixHashes {
+	tools: string;
+	system: string;
+	messages: string[];
 }
 
 export interface LlmResponse {
@@ -24,16 +31,23 @@ export interface LlmResponse {
 }
 
 export type LlmEvent =
-	| { type: 'model_call_start'; model: string; effort?: ModelReasoningEffort }
+	| {
+			type: 'model_call_start';
+			model: string;
+			effort?: ModelReasoningEffort;
+			prefix?: LlmPrefixHashes;
+			purpose?: string;
+			providerId?: string;
+	  }
 	| { type: 'model_call_delta'; delta: string }
 	| {
 			type: 'model_provider_item';
-			provider: 'openai' | 'deepseek' | 'anthropic' | 'mistral';
+			provider: 'openai' | 'deepseek' | 'anthropic';
 			item: unknown;
 	  }
 	| { type: 'model_tool_call_start'; id: string; name: string }
 	| { type: 'model_tool_call_args_delta'; id: string; jsonDelta: string }
-	| { type: 'model_tool_call_end'; id: string }
+	| { type: 'model_tool_call_end'; id: string; masked?: string }
 	| {
 			type: 'model_call_end';
 			model: string;
@@ -42,17 +56,24 @@ export type LlmEvent =
 			durationMs?: number;
 			firstTokenLatencyMs?: number;
 			retryCount?: number;
+			purpose?: string;
+			providerId?: string;
 	  };
 
 export interface LlmProviderSpec {
 	id: string;
+	name?: string;
 	apiKey: string;
 	baseURL?: string;
+	authentication?: import('../../../../shared/provider_types').AuthenticationType;
 }
 
-export interface LlmUsage {
+export interface LlmUsage extends AgentCost {
 	inputTokens: number;
 	outputTokens: number;
+	cachedTokens?: number;
+	cacheWriteTokens?: number;
+	reasoningTokens?: number;
 }
 
 export type LlmProviderEvent =
@@ -60,7 +81,7 @@ export type LlmProviderEvent =
 	| { type: 'response_created'; id: string }
 	| {
 			type: 'reasoning_item';
-			provider?: 'openai' | 'deepseek' | 'anthropic' | 'mistral';
+			provider?: 'openai' | 'deepseek' | 'anthropic';
 			item: unknown;
 	  }
 	| { type: 'text_delta'; text: string }
@@ -100,8 +121,8 @@ export type LlmProviderEvent =
 
 export type LlmContentBlock =
 	| { type: 'text'; text: string }
-	| { type: 'reasoning'; provider: 'openai' | 'deepseek' | 'anthropic' | 'mistral'; item: unknown }
-	| { type: 'provider_item'; provider: 'openai' | 'anthropic' | 'mistral'; item: unknown }
+	| { type: 'reasoning'; provider: 'openai' | 'deepseek' | 'anthropic'; item: unknown }
+	| { type: 'provider_item'; provider: 'openai' | 'anthropic'; item: unknown }
 	| {
 			type: 'tool_use';
 			toolUseId: string;
@@ -147,6 +168,7 @@ export interface LlmToolSpec {
 	description: string;
 	schema: LlmJsonSchema;
 	inputExamples?: readonly Record<string, unknown>[];
+	deferred?: boolean;
 }
 
 export interface LlmStreamRequest {
@@ -161,6 +183,7 @@ export interface LlmStreamRequest {
 	maxTokens: number;
 	signal?: AbortSignal;
 	streaming?: boolean;
+	sessionId?: string;
 }
 
 export interface LlmAdapter {
@@ -175,7 +198,10 @@ export class LlmContextOverflowError extends Error {
 }
 
 export class LlmProviderAuthError extends Error {
-	constructor(message: string) {
+	constructor(
+		message: string,
+		readonly provider?: string
+	) {
 		super(message);
 		this.name = 'LlmProviderAuthError';
 	}

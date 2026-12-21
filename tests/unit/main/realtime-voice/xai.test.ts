@@ -1,5 +1,6 @@
+import { FlatRealtimeVoiceAdapter } from '../../../../src/main/models/adapters/realtime_voice/flat';
+import { realtimeVoiceProtocol } from '../../../../src/main/models/adapters/realtime_voice/realtime_voice_factory';
 import {
-	XAIRealtimeVoiceAdapter,
 	type RealtimeVoiceClientEvent,
 	type RealtimeVoiceServerEvent,
 	type RealtimeVoiceSocket,
@@ -46,49 +47,16 @@ class FakeSocket implements RealtimeVoiceSocket {
 }
 
 describe('XAIRealtimeVoiceAdapter', () => {
-	it('keeps generated context item IDs within the realtime protocol limit', async () => {
-		const socket = new FakeSocket();
-		const adapter = new XAIRealtimeVoiceAdapter(
-			{ id: 'xai', name: 'xAI', apiKey: 'key' },
-			() => socket,
-			1_000
-		);
-		const connecting = adapter.connect(
-			{
-				modelId: 'grok-voice-latest',
-				voice: 'eve',
-				instructions: '',
-				history: [],
-				tools: [],
-				contextForTurn: async () => 'Remembered context',
-			},
-			() => undefined
-		);
-		socket.open();
-		socket.event({ type: 'session.updated' });
-		await connecting;
-		socket.event({
-			type: 'conversation.item.input_audio_transcription.completed',
-			item_id: 'user-item',
-			transcript: 'What do you remember?',
-		});
-		await new Promise((resolve) => setTimeout(resolve, 0));
-
-		expect(socket.sent.at(-1)).toMatchObject({
-			type: 'conversation.item.create',
-			item: { id: expect.stringMatching(/^memory_[0-9a-f]{25}$/) },
-		});
-	});
-
 	it('uses the xAI-compatible session shape and normalizes output events', async () => {
 		const socket = new FakeSocket();
 		const socketFactory = jest.fn(() => socket);
-		const adapter = new XAIRealtimeVoiceAdapter(
+		const adapter = new FlatRealtimeVoiceAdapter(
 			{
 				id: 'xai',
 				name: 'xAI',
 				apiKey: 'xai-key',
 			},
+			{ id: 'grok-voice-latest', name: 'Grok Voice', url: 'https://api.x.ai/v1', metadata: { protocol: 'realtime-flat', documentationUrl: '', inputs: { voice: { type: 'string', default: 'eve' } } } },
 			socketFactory,
 			1_000
 		);
@@ -121,7 +89,7 @@ describe('XAIRealtimeVoiceAdapter', () => {
 		socket.open();
 		expect(socketFactory).toHaveBeenCalledWith(
 			expect.objectContaining({ id: 'xai', apiKey: 'xai-key' }),
-			'grok-voice-latest'
+			expect.objectContaining({ id: 'grok-voice-latest' })
 		);
 		expect(socket.sent[0]).toMatchObject({
 			type: 'session.update',
@@ -135,15 +103,13 @@ describe('XAIRealtimeVoiceAdapter', () => {
 				},
 				parallel_tool_calls: false,
 				audio: {
-					input: {
-						format: { type: 'audio/pcm', rate: 24_000 },
-						transcription: { model: 'grok-transcribe' },
-					},
+					input: { format: { type: 'audio/pcm', rate: 24_000 } },
 					output: { format: { type: 'audio/pcm', rate: 24_000 } },
 				},
 				tools: [{ type: 'function', name: 'read' }],
 			},
 		});
+		expect(socket.sent[0]).not.toHaveProperty('session.audio.input.transcription');
 		expect(socket.sent).toHaveLength(1);
 
 		socket.event({ type: 'session.updated' });
@@ -168,26 +134,6 @@ describe('XAIRealtimeVoiceAdapter', () => {
 		]);
 		expect(socket.sent).not.toContainEqual({ type: 'response.create' });
 		socket.event({
-			type: 'conversation.item.input_audio_transcription.completed',
-			item_id: 'user-item',
-			transcript: 'Open the current file.',
-		});
-		expect(events).toContainEqual({
-			type: 'user_transcript_final',
-			itemId: 'user-item',
-			transcript: 'Open the current file.',
-		});
-		socket.event({
-			type: 'conversation.item.input_audio_transcription.updated',
-			item_id: 'next-user-item',
-			transcript: 'Open the corrected file.',
-		});
-		expect(events).toContainEqual({
-			type: 'user_transcript_update',
-			itemId: 'next-user-item',
-			transcript: 'Open the corrected file.',
-		});
-		socket.event({
 			type: 'response.output_audio_transcript.delta',
 			response_id: 'response',
 			item_id: 'item',
@@ -203,8 +149,9 @@ describe('XAIRealtimeVoiceAdapter', () => {
 
 	it('waits for every parallel tool result before continuing once', async () => {
 		const socket = new FakeSocket();
-		const adapter = new XAIRealtimeVoiceAdapter(
+		const adapter = new FlatRealtimeVoiceAdapter(
 			{ id: 'xai', name: 'xAI', apiKey: 'key' },
+			{ id: 'grok-voice-latest', name: 'Grok Voice', url: 'https://api.x.ai/v1', metadata: { protocol: 'realtime-flat', documentationUrl: '', inputs: {} } },
 			() => socket,
 			1_000
 		);
@@ -240,25 +187,7 @@ describe('XAIRealtimeVoiceAdapter', () => {
 		expect(socket.sent.filter((event) => event.type === 'response.create')).toHaveLength(1);
 	});
 
-	it('rejects models outside the stable xAI allow-list before opening a socket', async () => {
-		const socketFactory = jest.fn(() => new FakeSocket());
-		const adapter = new XAIRealtimeVoiceAdapter(
-			{ id: 'xai', name: 'xAI', apiKey: 'key' },
-			socketFactory
-		);
-
-		await expect(
-			adapter.connect(
-				{
-					modelId: 'grok-voice-preview',
-					voice: 'eve',
-					instructions: '',
-					history: [],
-					tools: [],
-				},
-				() => undefined
-			)
-		).rejects.toThrow('not supported');
-		expect(socketFactory).not.toHaveBeenCalled();
+	it('rejects models without a supported realtime protocol', () => {
+		expect(() => realtimeVoiceProtocol({ id: 'unknown', name: 'Unknown' }, 'xAI')).toThrow('no supported protocol');
 	});
 });

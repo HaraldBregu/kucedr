@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, FolderOpen, LoaderCircle, MoreHorizontal, Trash2 } from 'lucide-react';
+import { AlertTriangle, ArchiveRestore, FolderOpen, LoaderCircle, MoreHorizontal, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useConfirmation } from '@/components/ui/confirmation';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import type { AgentSessionCategory, AgentSessionSummary } from '@/lib/compat';
 import {
@@ -12,6 +13,7 @@ import {
 	SettingsPageShell,
 	SettingsPanel,
 	SettingsRow,
+	SettingsSection,
 } from '../../../components';
 import { firstErrorMessage } from '../../../components/model-configuration-state';
 
@@ -25,6 +27,7 @@ interface ChatHistoryPageProps {
 
 const ChatHistoryPage: React.FC<ChatHistoryPageProps> = ({ category }) => {
 	const { t } = useTranslation();
+	const { confirm, dialog } = useConfirmation();
 	const [sessions, setSessions] = useState<AgentSessionSummary[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
@@ -75,7 +78,7 @@ const ChatHistoryPage: React.FC<ChatHistoryPageProps> = ({ category }) => {
 
 	const handleDelete = async (session: AgentSessionSummary): Promise<void> => {
 		const title = session.title.trim() || t('settings.chatHistory.untitled');
-		if (!window.confirm(t('settings.chatHistory.confirmDeleteSession', { title }))) return;
+		if (!(await confirm({ title, description: t('settings.chatHistory.confirmDeleteSession', { title }) }))) return;
 		setDeletingSessionId(session.id);
 		setError(null);
 		try {
@@ -88,8 +91,20 @@ const ChatHistoryPage: React.FC<ChatHistoryPageProps> = ({ category }) => {
 		}
 	};
 
+	const handleUnarchive = async (session: AgentSessionSummary): Promise<void> => {
+		setError(null);
+		try {
+			await window.agent.archiveSession(session.id, false);
+			setSessions((current) =>
+				current.map((entry) => (entry.id === session.id ? { ...entry, archived: false } : entry))
+			);
+		} catch (unarchiveError) {
+			setError(firstErrorMessage(unarchiveError, t('settings.chatHistory.errors.archive')));
+		}
+	};
+
 	const handleDeleteAll = async (): Promise<void> => {
-		if (!window.confirm(t('settings.chatHistory.confirmDelete'))) return;
+		if (!(await confirm({ title: t('settings.chatHistory.title'), description: t('settings.chatHistory.confirmDelete') }))) return;
 		setActionsOpen(false);
 		setDeletingAll(true);
 		setError(null);
@@ -113,6 +128,60 @@ const ChatHistoryPage: React.FC<ChatHistoryPageProps> = ({ category }) => {
 		}
 	};
 
+	const activeSessions = sessions.filter((session) => !session.archived);
+	const archivedSessions = sessions.filter((session) => session.archived);
+
+	const renderSession = (session: AgentSessionSummary): React.JSX.Element => {
+		const title = session.title.trim() || t('settings.chatHistory.untitled');
+		const isDeleting = deletingSessionId === session.id;
+		return (
+			<SettingsRow
+				key={session.id}
+				title={title}
+				description={
+					session.delegatedBy
+						? `${t('settings.chatHistory.botTask', 'Bot task')} · ${formatSessionDate(session.createdAtMs)}`
+						: formatSessionDate(session.createdAtMs)
+				}
+				className="grid-cols-[minmax(0,1fr)_auto]"
+				actionClassName="w-auto justify-end"
+				actions={
+					<div className="flex items-center gap-1">
+						{session.archived && (
+							<Button
+								type="button"
+								variant="outline"
+								size="icon"
+								className="size-8"
+								disabled={deletingAll || deletingSessionId !== null}
+								aria-label={`${t('settings.chatHistory.unarchive')} ${title}`}
+								title={t('settings.chatHistory.unarchive')}
+								onClick={() => void handleUnarchive(session)}
+							>
+								<ArchiveRestore className="size-3" />
+							</Button>
+						)}
+						<Button
+							type="button"
+							variant="destructive"
+							size="icon"
+							className="size-8"
+							disabled={deletingAll || deletingSessionId !== null}
+							aria-label={t('settings.chatHistory.deleteSession', { title })}
+							onClick={() => void handleDelete(session)}
+						>
+							{isDeleting ? (
+								<LoaderCircle className="size-3 animate-spin" />
+							) : (
+								<Trash2 className="size-3" />
+							)}
+						</Button>
+					</div>
+				}
+			/>
+		);
+	};
+
 	const content = (
 		<>
 			{error && (
@@ -124,49 +193,27 @@ const ChatHistoryPage: React.FC<ChatHistoryPageProps> = ({ category }) => {
 			<SettingsPanel>
 				{loading ? (
 					<SettingsLoadingRows rows={4} />
-				) : sessions.length === 0 ? (
+				) : activeSessions.length === 0 ? (
 					<SettingsEmptyState
 						title={t(emptyTitleKey)}
 						description={t(emptyDescriptionKey)}
 					/>
 				) : (
-					sessions.map((session) => {
-						const title = session.title.trim() || t('settings.chatHistory.untitled');
-						const isDeleting = deletingSessionId === session.id;
-						return (
-							<SettingsRow
-								key={session.id}
-								title={title}
-								description={formatSessionDate(session.createdAtMs)}
-								className="grid-cols-[minmax(0,1fr)_auto]"
-								actionClassName="w-auto justify-end"
-								actions={
-									<Button
-										type="button"
-										variant="destructive"
-										size="icon"
-										className="size-8"
-										disabled={deletingAll || deletingSessionId !== null}
-										aria-label={t('settings.chatHistory.deleteSession', { title })}
-										onClick={() => void handleDelete(session)}
-									>
-										{isDeleting ? (
-											<LoaderCircle className="size-3 animate-spin" />
-										) : (
-											<Trash2 className="size-3" />
-										)}
-									</Button>
-								}
-							/>
-						);
-					})
+					activeSessions.map(renderSession)
 				)}
 			</SettingsPanel>
+
+			{archivedSessions.length > 0 && (
+				<SettingsSection title={t('settings.chatHistory.archived')}>
+					<SettingsPanel>{archivedSessions.map(renderSession)}</SettingsPanel>
+				</SettingsSection>
+			)}
 		</>
 	);
 
 	return (
 		<SettingsPageShell>
+			{dialog}
 			<SettingsPageHeader
 				title={t(titleKey)}
 				description={t(descriptionKey)}

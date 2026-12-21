@@ -7,29 +7,25 @@ import type {
 	AgentPromptInputCapabilities,
 	AgentResponseEvent,
 	AgentRunOptions,
+	AgentSessionSearchResult,
 	AgentSessionSummary,
+	ChatCategories,
 	AgentToolPermissionDecision,
 	AgentToolPermissionScope,
 	AgentUserInputAnswer,
 	AgentUserInputScope,
 	ModelReasoningEffort,
 } from '../shared/agent_types';
+import { CHAT_TITLE_MAX, MAIN_AGENT_ID, MODEL_REASONING_EFFORTS } from '../shared/agent_types';
 import { normalizeAgentInputFiles } from '../shared/agent_files';
-import type { HealthSettings } from '../main/health/types';
 import type { RagIndexResult, RagMatch } from '../main/agent/knowledge/rag';
 import type { RagConfiguration } from '../shared/rag_types';
 import type { RagStatus } from '../shared/rag_status';
-import type { PermissionsSchema } from '../main/agent/permissions/permissions_types';
+import type {
+	PermissionsSchema,
+	PermissionsView,
+} from '../main/agent/permissions/permissions_types';
 import { optionalStringList, optionalTrimmedString } from './normalize';
-
-const MODEL_REASONING_EFFORTS: readonly ModelReasoningEffort[] = [
-	'none',
-	'minimal',
-	'low',
-	'medium',
-	'high',
-	'xhigh',
-];
 
 function isModelReasoningEffort(value: unknown): value is ModelReasoningEffort {
 	return MODEL_REASONING_EFFORTS.includes(value as ModelReasoningEffort);
@@ -45,6 +41,7 @@ function normalizeAgentSendRuntimeOptions(options?: AgentRunOptions): AgentRunOp
 		...(optionalTrimmedString(options.sessionId)
 			? { sessionId: optionalTrimmedString(options.sessionId) }
 			: {}),
+		...(options.reuseLastUserMessage === true ? { reuseLastUserMessage: true } : {}),
 		...(optionalTrimmedString(options.replyTo)
 			? { replyTo: optionalTrimmedString(options.replyTo) }
 			: {}),
@@ -55,7 +52,6 @@ function normalizeAgentSendRuntimeOptions(options?: AgentRunOptions): AgentRunOp
 			? { model: optionalTrimmedString(options.model) }
 			: {}),
 		...(isModelReasoningEffort(options.effort) ? { effort: options.effort } : {}),
-		interactionMode: options.interactionMode === 'plan' ? 'plan' : 'default',
 		...(options.contextMode === 'minimal' || options.contextMode === 'workspace'
 			? { contextMode: options.contextMode }
 			: typeof options.lightContext === 'boolean'
@@ -84,7 +80,7 @@ function sendAgent(
 	let finished = false;
 	const deliverEvent = (event: AgentResponseEvent): void => {
 		if (event.runId !== runId) return;
-		if (event.type === 'run_finished' && event.agentId === 'main') {
+		if (event.type === 'run_finished' && event.agentId === MAIN_AGENT_ID) {
 			if (finished) return;
 			finished = true;
 		}
@@ -110,10 +106,22 @@ export const agent: AgentApi = {
 	): Promise<string> => {
 		return sendAgent(AgentChannels.send, message, options, onEvent);
 	},
+	onResponse: (listener) => typedOn(AgentChannels.response, listener),
 	cancel: (runId: string): Promise<boolean> => {
 		const normalizedRunId = optionalTrimmedString(runId);
 		if (!normalizedRunId) throw new Error('Invalid assistant run id.');
 		return typedInvokeUnwrap(AgentChannels.cancel, normalizedRunId);
+	},
+	followUp: (runId, followUp) => {
+		const text = optionalTrimmedString(followUp?.text);
+		if (!optionalTrimmedString(runId)) throw new Error('Invalid assistant run id.');
+		if (!optionalTrimmedString(followUp?.id) || !text) throw new Error('Invalid follow-up.');
+		return typedInvokeUnwrap(AgentChannels.followUp, runId, { id: followUp.id, text });
+	},
+	cancelFollowUp: (runId, id) => {
+		if (!optionalTrimmedString(runId)) throw new Error('Invalid assistant run id.');
+		if (!optionalTrimmedString(id)) throw new Error('Invalid follow-up.');
+		return typedInvokeUnwrap(AgentChannels.cancelFollowUp, runId, id);
 	},
 	respondToolPermission: (
 		scope: AgentToolPermissionScope,
@@ -128,12 +136,24 @@ export const agent: AgentApi = {
 		return typedInvokeUnwrap(AgentChannels.respondUserInput, scope, answers);
 	},
 	getContextWindow: () => typedInvokeUnwrap(AgentChannels.getContextWindow),
-	getPromptInputCapabilities: (): Promise<AgentPromptInputCapabilities | null> => {
-		return typedInvokeUnwrap(AgentChannels.getPromptInputCapabilities);
+	getPromptInputCapabilities: (model?: { providerId: string; modelId: string } | { harness: string }): Promise<AgentPromptInputCapabilities | null> => {
+		return typedInvokeUnwrap(AgentChannels.getPromptInputCapabilities, model);
 	},
 	listSessions: (includeAll = false): Promise<AgentSessionSummary[]> => {
 		return typedInvokeUnwrap(AgentChannels.listSessions, includeAll);
 	},
+	getRunInsights: (sessionId, run) => typedInvokeUnwrap(AgentChannels.getRunInsights, sessionId, run),
+	getSpendReport: () => typedInvokeUnwrap(AgentChannels.getSpendReport),
+	getSpendSummary: () => typedInvokeUnwrap(AgentChannels.getSpendSummary),
+	searchSessions: (query: string): Promise<AgentSessionSearchResult[]> => {
+		return typedInvokeUnwrap(AgentChannels.searchSessions, query);
+	},
+	viewSession: (sessionId: string | null): Promise<void> => {
+		return typedInvokeUnwrap(AgentChannels.viewSession, sessionId);
+	},
+	onOpenSession: (listener) => typedOn(AgentChannels.openSession, listener),
+	onSessionsChanged: (listener) => typedOn(AgentChannels.sessionsChanged, listener),
+	onRunStarted: (listener) => typedOn(AgentChannels.runStarted, listener),
 	openSessionsFolder: (): Promise<void> => {
 		return typedInvokeUnwrap(AgentChannels.openSessionsFolder);
 	},
@@ -146,9 +166,39 @@ export const agent: AgentApi = {
 		const normalizedSessionId = optionalTrimmedString(sessionId);
 		const normalizedTitle = optionalTrimmedString(title);
 		if (!normalizedSessionId) throw new Error('Invalid assistant session id.');
-		if (!normalizedTitle || normalizedTitle.length > 120)
-			throw new Error('Chat title must be between 1 and 120 characters.');
+		if (!normalizedTitle || normalizedTitle.length > CHAT_TITLE_MAX)
+			throw new Error(`Chat title must be between 1 and ${CHAT_TITLE_MAX} characters.`);
 		return typedInvokeUnwrap(AgentChannels.renameSession, normalizedSessionId, normalizedTitle);
+	},
+	pinSession: (sessionId: string, pinned: boolean): Promise<void> => {
+		const normalizedSessionId = optionalTrimmedString(sessionId);
+		if (!normalizedSessionId) throw new Error('Invalid assistant session id.');
+		return typedInvokeUnwrap(AgentChannels.pinSession, normalizedSessionId, pinned);
+	},
+	getSessionModel: (sessionId: string) => {
+		return typedInvokeUnwrap(AgentChannels.getSessionModel, sessionId);
+	},
+	setSessionModel: (sessionId: string, model: { providerId: string; modelId: string }): Promise<boolean> => {
+		return typedInvokeUnwrap(AgentChannels.setSessionModel, sessionId, model);
+	},
+	moveSession: (sessionId: string, workspaceId: string): Promise<void> => {
+		const normalizedSessionId = optionalTrimmedString(sessionId);
+		if (!normalizedSessionId) throw new Error('Invalid assistant session id.');
+		return typedInvokeUnwrap(AgentChannels.moveSession, normalizedSessionId, workspaceId);
+	},
+	categorizeSession: (sessionId: string, category: string | null): Promise<void> => {
+		const normalizedSessionId = optionalTrimmedString(sessionId);
+		if (!normalizedSessionId) throw new Error('Invalid assistant session id.');
+		return typedInvokeUnwrap(AgentChannels.categorizeSession, normalizedSessionId, category);
+	},
+	getCategories: (workspaceId?: string): Promise<ChatCategories | null> =>
+		typedInvokeUnwrap(AgentChannels.getCategories, workspaceId),
+	setCategories: (categories: ChatCategories, workspaceId?: string): Promise<void> =>
+		typedInvokeUnwrap(AgentChannels.setCategories, categories, workspaceId),
+	archiveSession: (sessionId: string, archived: boolean): Promise<void> => {
+		const normalizedSessionId = optionalTrimmedString(sessionId);
+		if (!normalizedSessionId) throw new Error('Invalid assistant session id.');
+		return typedInvokeUnwrap(AgentChannels.archiveSession, normalizedSessionId, archived);
 	},
 	getLastMessages: (sessionId: string): Promise<AgentHistoryMessage[]> => {
 		const normalizedSessionId = optionalTrimmedString(sessionId);
@@ -168,20 +218,29 @@ export const agent: AgentApi = {
 	editUserMessage: (
 		sessionId: string,
 		userOffsetFromEnd: number,
-		content: string
+		content?: string
 	): Promise<boolean> => {
 		const normalizedSessionId = optionalTrimmedString(sessionId);
 		const normalizedContent = optionalTrimmedString(content);
 		if (!normalizedSessionId) throw new Error('Invalid assistant session id.');
 		if (!Number.isSafeInteger(userOffsetFromEnd) || userOffsetFromEnd < 0)
 			throw new Error('Invalid user message offset.');
-		if (!normalizedContent) throw new Error('Invalid user message content.');
+		if (content !== undefined && !normalizedContent)
+			throw new Error('Invalid user message content.');
 		return typedInvokeUnwrap(
 			AgentChannels.editUserMessage,
 			normalizedSessionId,
 			userOffsetFromEnd,
 			normalizedContent
 		);
+	},
+	rateMessage: (sessionId: string, runId: string, rating: 'good' | 'bad' | null): Promise<boolean> => {
+		const normalizedSessionId = optionalTrimmedString(sessionId);
+		const normalizedRunId = optionalTrimmedString(runId);
+		if (!normalizedSessionId) throw new Error('Invalid assistant session id.');
+		if (!normalizedRunId) throw new Error('Invalid run id.');
+		if (rating !== null && rating !== 'good' && rating !== 'bad') throw new Error('Invalid rating.');
+		return typedInvokeUnwrap(AgentChannels.rateMessage, normalizedSessionId, normalizedRunId, rating);
 	},
 	clearMessages: (sessionId: string): Promise<void> => {
 		const normalizedSessionId = optionalTrimmedString(sessionId);
@@ -212,6 +271,9 @@ export const agent: AgentApi = {
 		if (!normalizedFilePath) throw new Error('Invalid prompt file path.');
 		return typedInvokeUnwrap(AgentChannels.readPromptFile, normalizedFilePath);
 	},
+	savePromptFile: (name, data, sessionId) =>
+		typedInvokeUnwrap(AgentChannels.savePromptFile, name, data, sessionId),
+	dropPromptFile: (filePath) => typedInvokeUnwrap(AgentChannels.dropPromptFile, filePath),
 	readWorkspaceAsset: (filePath) => {
 		const normalizedFilePath = optionalTrimmedString(filePath);
 		if (!normalizedFilePath) throw new Error('Invalid workspace file path.');
@@ -229,6 +291,19 @@ export const agent: AgentApi = {
 		if (typeof content !== 'string') throw new Error('Invalid workspace file content.');
 		return typedInvokeUnwrap(AgentChannels.writeWorkspaceMarkdown, normalizedFilePath, content);
 	},
+	importWorkspaceAsset: (documentPath, name, data) => {
+		const normalizedDocumentPath = optionalTrimmedString(documentPath);
+		if (!normalizedDocumentPath) throw new Error('Invalid workspace file path.');
+		const normalizedName = optionalTrimmedString(name);
+		if (!normalizedName) throw new Error('Invalid workspace file name.');
+		if (!(data instanceof Uint8Array)) throw new Error('Invalid workspace asset data.');
+		return typedInvokeUnwrap(AgentChannels.importWorkspaceAsset, normalizedDocumentPath, normalizedName, data);
+	},
+	cleanWorkspaceAssets: (documentPath) => {
+		const normalizedDocumentPath = optionalTrimmedString(documentPath);
+		if (!normalizedDocumentPath) throw new Error('Invalid workspace file path.');
+		return typedInvokeUnwrap(AgentChannels.cleanWorkspaceAssets, normalizedDocumentPath);
+	},
 	createWorkspaceFile: (parentPath, name) => {
 		if (typeof parentPath !== 'string') throw new Error('Invalid workspace parent path.');
 		const normalizedName = optionalTrimmedString(name);
@@ -243,7 +318,7 @@ export const agent: AgentApi = {
 	archiveWorkspaceEntry: (entryPath, action) => {
 		const normalizedEntryPath = optionalTrimmedString(entryPath);
 		if (!normalizedEntryPath) throw new Error('Invalid workspace file path.');
-		if (action !== 'compress' && action !== 'extract')
+		if (action !== 'compress' && action !== 'extract' && action !== 'export-downloads' && action !== 'export-choose')
 			throw new Error('Invalid workspace archive action.');
 		return typedInvokeUnwrap(AgentChannels.archiveWorkspaceEntry, normalizedEntryPath, action);
 	},
@@ -256,6 +331,13 @@ export const agent: AgentApi = {
 			parentPath.trim(),
 			normalizedName
 		);
+	},
+	importWorkspaceEntries: (destinationDirectoryPath, sourcePaths) =>
+		typedInvokeUnwrap(AgentChannels.importWorkspaceEntries, destinationDirectoryPath.trim(), sourcePaths),
+	transferWorkspaceEntry: (sourcePath, workspaceId, mode, collision) => {
+		const normalizedSourcePath = optionalTrimmedString(sourcePath);
+		if (!normalizedSourcePath) throw new Error('Invalid workspace source path.');
+		return typedInvokeUnwrap(AgentChannels.transferWorkspaceEntry, normalizedSourcePath, workspaceId, mode, collision);
 	},
 	moveWorkspaceEntry: (sourcePath, destinationDirectoryPath) => {
 		const normalizedSourcePath = optionalTrimmedString(sourcePath);
@@ -307,12 +389,16 @@ export const agent: AgentApi = {
 	setModelId: (modelId: string): Promise<boolean> => {
 		return typedInvokeUnwrap(AgentChannels.setModelId, modelId);
 	},
+	getModelScope: () => typedInvokeUnwrap(AgentChannels.getModelScope),
+	clearModel: () => typedInvokeUnwrap(AgentChannels.clearModel),
 	getModelOptions: (): Promise<Record<string, unknown>> => {
 		return typedInvokeUnwrap(AgentChannels.getModelOptions);
 	},
 	setModelOptions: (options: Record<string, unknown>): Promise<Record<string, unknown>> => {
 		return typedInvokeUnwrap(AgentChannels.setModelOptions, options);
 	},
+	getRunBudget: () => typedInvokeUnwrap(AgentChannels.getRunBudget),
+	setRunBudget: (budget) => typedInvokeUnwrap(AgentChannels.setRunBudget, budget),
 	getCompactModel: () => typedInvokeUnwrap(AgentChannels.getCompactModel),
 	setCompactModel: (settings) => typedInvokeUnwrap(AgentChannels.setCompactModel, settings),
 	getToolModel: (kind, profileId) => {
@@ -327,35 +413,23 @@ export const agent: AgentApi = {
 	setToolProfileTool: (profileId, tool, settings) => {
 		return typedInvokeUnwrap(AgentChannels.setToolProfileTool, profileId, tool, settings);
 	},
-	policyGet: (profileId): Promise<PermissionsSchema> => {
-		return typedInvokeUnwrap(AgentChannels.policyGet, profileId);
+	policyGet: (): Promise<PermissionsView> => {
+		return typedInvokeUnwrap(AgentChannels.policyGet);
 	},
-	policySet: (permissions: PermissionsSchema, profileId): Promise<PermissionsSchema> => {
-		return typedInvokeUnwrap(AgentChannels.policySet, permissions, profileId);
+	policySet: (permissions: PermissionsSchema): Promise<PermissionsView> => {
+		return typedInvokeUnwrap(AgentChannels.policySet, permissions);
 	},
-	policyReset: (profileId): Promise<PermissionsSchema> => {
-		return typedInvokeUnwrap(AgentChannels.policyReset, profileId);
+	policyReset: (): Promise<PermissionsView> => {
+		return typedInvokeUnwrap(AgentChannels.policyReset);
 	},
+	policyGrants: () => typedInvokeUnwrap(AgentChannels.policyGrants),
+	policyRevoke: (profileId) => typedInvokeUnwrap(AgentChannels.policyRevoke, profileId),
+	policyUses: () => typedInvokeUnwrap(AgentChannels.policyUses),
 	policyPickDirectory: (): Promise<string | undefined> => {
 		return typedInvokeUnwrap(AgentChannels.policyPickDirectory);
 	},
 	policyNormalizeDirectory: (value: string): Promise<string> => {
 		return typedInvokeUnwrap(AgentChannels.policyNormalizeDirectory, value);
-	},
-	healthGetSettings: (): Promise<HealthSettings> => {
-		return typedInvokeUnwrap(AgentChannels.healthSettings);
-	},
-	healthSaveSettings: (settings: Partial<HealthSettings>): Promise<HealthSettings> => {
-		return typedInvokeUnwrap(AgentChannels.healthSaveSettings, settings);
-	},
-	healthResetSettings: (): Promise<HealthSettings> => {
-		return typedInvokeUnwrap(AgentChannels.healthResetSettings);
-	},
-	healthGetData: (): Promise<string> => {
-		return typedInvokeUnwrap(AgentChannels.healthData);
-	},
-	healthSaveData: (content: string): Promise<string> => {
-		return typedInvokeUnwrap(AgentChannels.healthSaveData, content);
 	},
 	ragIndex: (): Promise<RagIndexResult> => {
 		return typedInvokeUnwrap(AgentChannels.ragIndex);

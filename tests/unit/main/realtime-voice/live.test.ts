@@ -1,4 +1,14 @@
-import { OpenAILiveVoiceAdapter } from '../../../../src/main/models/adapters/realtime_voice';
+import { LiveVoiceAdapter } from '../../../../src/main/models/adapters/realtime_voice';
+
+const liveModel = {
+	id: 'gpt-live-1',
+	name: 'GPT Live 1',
+	metadata: {
+		protocol: 'live',
+		socketUrl: 'wss://api.openai.com/v1/live/sessions',
+		inputs: { voice: { type: 'string', default: 'marin' } },
+	},
+} as never;
 
 class FakeLiveSocket {
 	readonly bufferedAmount = 0;
@@ -29,13 +39,14 @@ class FakeLiveSocket {
 	}
 }
 
-describe('OpenAILiveVoiceAdapter', () => {
+describe('LiveVoiceAdapter', () => {
 	it('keeps long queued audio active when its transcript follows the audio chunk', async () => {
 		jest.useFakeTimers();
 		const socket = new FakeLiveSocket();
 		const events: Array<{ type: string }> = [];
-		const pending = new OpenAILiveVoiceAdapter(
+		const pending = new LiveVoiceAdapter(
 			{ id: 'openai', name: 'OpenAI', apiKey: 'key' },
+			liveModel,
 			() => socket,
 			1000
 		).connect(
@@ -66,8 +77,9 @@ describe('OpenAILiveVoiceAdapter', () => {
 	it('restores history and refreshes context from incoming transcripts outside instructions', async () => {
 		const socket = new FakeLiveSocket();
 		const contextForTurn = jest.fn(async () => 'User prefers concise answers.');
-		const adapter = new OpenAILiveVoiceAdapter(
+		const adapter = new LiveVoiceAdapter(
 			{ id: 'openai', name: 'OpenAI', apiKey: 'key' },
+			liveModel,
 			() => socket,
 			1000
 		);
@@ -113,8 +125,9 @@ describe('OpenAILiveVoiceAdapter', () => {
 		jest.useFakeTimers();
 		const socket = new FakeLiveSocket();
 		const events: Array<{ type: string; itemId?: string; transcript?: string }> = [];
-		const pending = new OpenAILiveVoiceAdapter(
+		const pending = new LiveVoiceAdapter(
 			{ id: 'openai', name: 'OpenAI', apiKey: 'key' },
+			liveModel,
 			() => socket,
 			1000
 		).connect(
@@ -147,8 +160,9 @@ describe('OpenAILiveVoiceAdapter', () => {
 		jest.useFakeTimers();
 		const socket = new FakeLiveSocket();
 		const events: Array<{ type: string }> = [];
-		const adapter = new OpenAILiveVoiceAdapter(
+		const adapter = new LiveVoiceAdapter(
 			{ id: 'openai', name: 'OpenAI', apiKey: 'key' },
+			liveModel,
 			() => socket,
 			1_000
 		);
@@ -197,8 +211,9 @@ describe('OpenAILiveVoiceAdapter', () => {
 		jest.useFakeTimers();
 		const socket = new FakeLiveSocket();
 		const events: Array<{ type: string; itemId?: string; transcript?: string }> = [];
-		const adapter = new OpenAILiveVoiceAdapter(
+		const adapter = new LiveVoiceAdapter(
 			{ id: 'openai', name: 'OpenAI', apiKey: 'key' },
+			liveModel,
 			() => socket,
 			1_000
 		);
@@ -240,8 +255,9 @@ describe('OpenAILiveVoiceAdapter', () => {
 	it('interrupts Live speech with the supported instruction command and closes after transport failure', async () => {
 		const socket = new FakeLiveSocket();
 		const events: Array<{ type: string }> = [];
-		const adapter = new OpenAILiveVoiceAdapter(
+		const adapter = new LiveVoiceAdapter(
 			{ id: 'openai', name: 'OpenAI', apiKey: 'key' },
+			liveModel,
 			() => socket,
 			1000
 		);
@@ -263,8 +279,9 @@ describe('OpenAILiveVoiceAdapter', () => {
 		expect(socket.closed).toBe(true);
 		expect(events).toContainEqual({ type: 'closed' });
 		const failing = new FakeLiveSocket();
-		const pending = new OpenAILiveVoiceAdapter(
+		const pending = new LiveVoiceAdapter(
 			{ id: 'openai', name: 'OpenAI', apiKey: 'key' },
+			liveModel,
 			() => failing,
 			1000
 		).connect(
@@ -278,8 +295,9 @@ describe('OpenAILiveVoiceAdapter', () => {
 
 	it('rejects and closes immediately when setup returns a protocol error', async () => {
 		const socket = new FakeLiveSocket();
-		const adapter = new OpenAILiveVoiceAdapter(
+		const adapter = new LiveVoiceAdapter(
 			{ id: 'openai', name: 'OpenAI', apiKey: 'key' },
+			liveModel,
 			() => socket,
 			15_000
 		);
@@ -300,8 +318,9 @@ describe('OpenAILiveVoiceAdapter', () => {
 	it('surfaces an abnormal provider close after setup', async () => {
 		const socket = new FakeLiveSocket();
 		const events: Array<{ type: string; message?: string }> = [];
-		const adapter = new OpenAILiveVoiceAdapter(
+		const adapter = new LiveVoiceAdapter(
 			{ id: 'openai', name: 'OpenAI', apiKey: 'key' },
+			liveModel,
 			() => socket,
 			1_000
 		);

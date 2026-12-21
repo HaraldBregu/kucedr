@@ -13,6 +13,12 @@ jest.mock('../../../../src/main/mcp/mcp_store', () => ({
 jest.mock('../../../../src/main/mcp/mcp_google_fetch', () => ({
 	createGoogleMcpFetch: jest.fn(() => 'google-fetch'),
 }));
+jest.mock('../../../../src/main/plugins/plugins_settings', () => ({
+	pluginSettings: () => ({ client_id: 'plugin-id', client_secret: 'plugin-secret' }),
+}));
+jest.mock('../../../../src/main/plugins/plugins_providers', () => ({
+	pluginProviders: () => jest.requireActual('./providers').mcpProviders,
+}));
 
 import { getMcpOauth } from '../../../../src/main/mcp/mcp_store';
 import { createOAuthProvider } from '../../../../src/main/mcp/mcp_oauth_create_provider';
@@ -20,22 +26,14 @@ import { createGoogleMcpFetch } from '../../../../src/main/mcp/mcp_google_fetch'
 import { buildTransport } from '../../../../src/main/mcp/mcp_client_build_transport';
 
 const originalFetch = global.fetch;
-const originalGoogleClientId = process.env.GOOGLE_CLIENT_ID;
-const originalGoogleClientSecret = process.env.GOOGLE_CLIENT_SECRET;
 
 beforeEach(() => {
 	jest.clearAllMocks();
-	process.env.GOOGLE_CLIENT_ID = 'environment-id';
-	process.env.GOOGLE_CLIENT_SECRET = 'environment-secret';
 	mockHttpTransport.mockImplementation((_url, options) => ({ options }));
 });
 
 afterAll(() => {
 	global.fetch = originalFetch;
-	if (originalGoogleClientId === undefined) delete process.env.GOOGLE_CLIENT_ID;
-	else process.env.GOOGLE_CLIENT_ID = originalGoogleClientId;
-	if (originalGoogleClientSecret === undefined) delete process.env.GOOGLE_CLIENT_SECRET;
-	else process.env.GOOGLE_CLIENT_SECRET = originalGoogleClientSecret;
 });
 
 it('rejects oversized streamed HTTP responses before the MCP SDK parses them', async () => {
@@ -92,7 +90,7 @@ it('creates local transports directly from the shared MCP configuration', () => 
 });
 
 it.each(['gmailmcp.googleapis.com', 'calendarmcp.googleapis.com', 'drivemcp.googleapis.com', 'people.googleapis.com'])(
-	'ignores persisted credentials and uses the environment for %s',
+	'ignores persisted credentials and uses the plugin settings for %s',
 	(host) => {
 		jest
 			.mocked(getMcpOauth)
@@ -104,7 +102,7 @@ it.each(['gmailmcp.googleapis.com', 'calendarmcp.googleapis.com', 'drivemcp.goog
 			client_secret: 'configured-secret',
 		});
 		expect(createOAuthProvider).toHaveBeenCalledWith(
-			expect.objectContaining({ clientId: 'environment-id', clientSecret: 'environment-secret' })
+			expect.objectContaining({ clientId: 'plugin-id', clientSecret: 'plugin-secret' })
 		);
 	}
 );

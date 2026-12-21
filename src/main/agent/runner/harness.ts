@@ -1,0 +1,133 @@
+import { promptMemory } from '../../memory/prompt';
+import type { MemoryService } from '../../../shared/memory_types';
+import { logSession } from '../../bots/log';
+import { botOthers } from '../../bots/others';
+import type { CodingSessions } from '../../coding/background';
+import type { CoderInteraction, CoderInteractionResponse } from '../../../shared/coding_types';
+import { currentWorkspace } from '../../workspaces/current';
+import { formatUploadedTextFile } from '../attachments';
+import { addAssistantMessage, recordTurn, toResult, type SessionState } from '../session';
+import { isAnonymous } from '../session/session_is_anonymous';
+import type { RuntimeEvent, RuntimeInput } from '../types';
+import { interaction } from './interaction';
+import { deliverFollowUps } from './run_follow_ups';
+
+// The run of a bot that works on a coding agent: the agent answers in place of a model, with its own tools, in the workspace's files.
+// The chat's turns are the turns of one coding session, which shows in Activity like any other. With the user in the chat the agent's
+// approvals and questions are put to them there; in a task another bot handed over they go to that bot (permit); in any other
+// background run they wait in Activity.
+// ponytail: only the agent's words reach the chat; its tool calls and commands are in the session's log in Activity.
+export async function* harness(
+	session: SessionState,
+	input: RuntimeInput,
+	signal: AbortSignal,
+	coding?: CodingSessions,
+	memory?: MemoryService,
+	permit?: (request: CoderInteraction) => Promise<CoderInteractionResponse>
+): AsyncGenerator<RuntimeEvent> {
+	const { id, modelId, effort, toolMode, ...modes } = input.botHarness!;
+	let agent = coding?.agents().find((item) => item.name === id);
+	if (coding && !agent) {
+		await coding.check(id);
+		agent = coding.agents().find((item) => item.name === id);
+	}
+	if (!coding || !agent)
+		throw new Error(`This bot runs on the coding agent "${id}", which is not signed in. Sign in under Settings > Coding.`);
+	const workspace = currentWorkspace();
+	const model = modelId ?? agent.title;
+	yield {
+		type: 'run_started',
+		...(input.runId ? { runId: input.runId } : {}),
+		sessionId: session.id,
+		model,
+		providerId: id,
+		tools: [],
+	};
+	const kept = memory && !input.botRemote && !isAnonymous(session.sessionsPath, session.id) ? memory : undefined;
+	const stored = kept?.getConfig().includeInPrompt ? await kept.read().catch(() => null) : null;
+	// The line this chat left in the memory about itself is left out: the agent has its own turns.
+	const own = `<!-- kucedr:source:${session.id.toLowerCase()} -->`;
+	const remembered = stored
+		? promptMemory(stored.split('\n').filter((line) => !(line.includes(own) && line.includes('Session on '))).join('\n'), input.message)
+		: '';
+	// Who the bot is goes into the agent's system prompt on every turn; its memory goes ahead of the chat's first message and,
+	// on later turns, only what is new in it, since it changes from turn to turn and a changed system prompt is read again in full.
+	const instructions = remembered ? `## Memory\nWhat you kept from earlier sessions. Apply it only when relevant.\n${remembered}` : '';
+	const asks = input.approvalWindowId !== undefined && input.runId ? { runId: input.runId, windowId: input.approvalWindowId } : undefined;
+	let task = input.message;
+	// The attachments go with the first message: text files as part of it, images and PDFs as they are.
+	let texts = (input.files ?? []).flatMap((file) => (file.type === 'text_file' ? [formatUploadedTextFile(file.text)] : []));
+	let files = (input.files ?? []).flatMap((file) => (file.type === 'text_file' ? [] : [{ name: file.name, mimeType: file.mimeType, base64: file.base64 }]));
+	do {
+		// Every agent starts over the same way: its session is dropped, and the next message opens a new one with the bot's instructions.
+		if (/^\/(clear|new)\s*$/.test(task)) {
+			await coding.remove(session.id);
+			const cleared = `${agent.title} starts over with an empty context from your next message.`;
+			recordTurn(session, { content: cleared, model, toolCalls: [] });
+			yield { type: 'model_call_delta', delta: cleared };
+			yield { type: 'assistant_message', content: cleared, toolCalls: [] };
+			addAssistantMessage(session, cleared, [], [], undefined, input.runId);
+			break;
+		}
+		let text = '';
+		let turn!: ReturnType<CodingSessions['turn']>;
+		const ended = new AbortController();
+		const items = new ReadableStream<string | { request: CoderInteraction; answer: (response: CoderInteractionResponse) => void }>({
+			start(controller) {
+				turn = coding.turn(
+					{
+						id: session.id,
+						name: id,
+						folder: workspace.files,
+						task: [task, ...texts].filter(Boolean).join('\n\n'),
+						files,
+						system: input.botPrompt,
+						instructions,
+						note: input.botRemote ? undefined : botOthers(coding, session.sessionsPath, session.id),
+						model: modelId,
+						effort,
+						toolMode,
+						modes,
+						workspaceId: workspace.id,
+					},
+					{
+						text: (delta) => controller.enqueue(delta),
+						...(asks ? { ask: (request) => new Promise((answer) => controller.enqueue({ request, answer })) } : permit ? { ask: permit } : {}),
+					},
+					signal
+				);
+				void turn.catch(() => undefined).then(() => {
+					controller.close();
+					ended.abort();
+				});
+			},
+		});
+		for await (const item of items) {
+			if (typeof item !== 'string') {
+				item.answer(yield* interaction(item.request, asks!.runId, asks!.windowId, AbortSignal.any([signal, ended.signal])));
+				continue;
+			}
+			text += item;
+			yield { type: 'model_call_delta', delta: item };
+		}
+		const { status, error, changedFiles } = await turn;
+		texts = [];
+		files = [];
+		recordTurn(session, { content: text, model, toolCalls: [] });
+		if (text) {
+			yield { type: 'assistant_message', content: text, toolCalls: [] };
+			addAssistantMessage(session, text, [], [], undefined, input.runId);
+			// The agent keeps nothing between chats, so each one leaves a line in the bot's memory for the next.
+			if (kept?.getConfig().enabled) await logSession(kept, session.id, task, text, changedFiles).catch(() => undefined);
+		}
+		if (status === 'failed') throw new Error(error ?? `${agent.title} failed.`);
+		if (status !== 'idle') {
+			session.stopReason = 'cancelled';
+			break;
+		}
+		const followUps = input.followUps?.() ?? [];
+		yield* deliverFollowUps(session, { ...input, followUps: () => followUps });
+		task = followUps.map((followUp) => followUp.text).join('\n\n');
+	} while (task);
+	yield { type: 'run_finished', result: toResult(session, 'success') };
+}

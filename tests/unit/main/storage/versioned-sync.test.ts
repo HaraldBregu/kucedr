@@ -55,10 +55,10 @@ it('rejects corrupt downloads before advancing the cursor or changing a local ed
 	const expected = Buffer.from('cloud version');
 	const hash = createHash('sha256').update(expected).digest('hex');
 	const cloud = {
-		changes: jest.fn().mockResolvedValue([{
+		changes: jest.fn().mockImplementation(async (_workspaceId: string, cursor: string) => cursor === '0' ? [{
 			workspace_id: scope.workspaceId, sequence: 1,
 			file_id: 'file-a', version_id: 'version-a',
-		}]),
+		}] : []),
 		version: jest.fn().mockResolvedValue({
 			id: 'version-a', file_id: 'file-a', workspace_id: scope.workspaceId,
 			kind: 'content', path: 'notes.txt', bucket: 'bucket',

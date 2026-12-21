@@ -1,0 +1,41 @@
+{
+	"id": "tts-1-hd",
+	"name": "TTS-1 HD",
+	"type": "text-to-speech-model",
+	"authentication": "account",
+	"url": "https://avlnxreqkzszsznjhphr.supabase.co/functions/v1/kucedr-ai",
+	"default": true,
+	"location": "remote",
+	"metadata": {
+		"pricing": {
+			"date": "2026-12-10",
+			"url": "https://developers.openai.com/api/docs/pricing",
+			"characters": 30
+		},
+		"protocol": "audio-speech",
+		"inputs": {
+			"voice": {
+				"type": "string",
+				"title": "Voice",
+				"default": "alloy",
+				"oneOf": [
+					{ "const": "alloy", "title": "Alloy" },
+					{ "const": "ash", "title": "Ash" },
+					{ "const": "coral", "title": "Coral" },
+					{ "const": "echo", "title": "Echo" },
+					{ "const": "fable", "title": "Fable" },
+					{ "const": "onyx", "title": "Onyx" },
+					{ "const": "nova", "title": "Nova" },
+					{ "const": "sage", "title": "Sage" },
+					{ "const": "shimmer", "title": "Shimmer" }
+				]
+			},
+			"speed": {
+				"type": "number",
+				"minimum": 0.25,
+				"maximum": 4,
+				"default": 1
+			}
+		}
+	}
+}

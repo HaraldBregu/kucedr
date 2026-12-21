@@ -1,71 +1,54 @@
 import { BrowserWindow } from 'electron';
-import { RealtimeVoiceChannels } from '../../shared/ipc_channels_definitions';
+import { AgentChannels, RealtimeVoiceChannels } from '../../shared/ipc_channels_definitions';
+import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
+import { workspaceScope } from '../workspaces/scope';
 import type { EventBus } from '../event_bus';
 import type { AppRegistry } from '../apps/app_registry';
 import type { WindowContextManager } from '../window_context';
-import type { Conversation } from '../agent/conversation';
+import type { RealtimeVoiceManager } from '../agent/realtime_voice';
 import type { IpcModule } from './core/module';
-import { openAppWindows } from '../apps/app_render';
-import { ModelRenderer } from './core/model';
+import { TrustedRenderer } from './core/trusted';
 
 export interface RealtimeVoiceIpcDependencies {
-	conversation: Conversation;
+	voice: RealtimeVoiceManager;
 	windows: WindowContextManager;
 	apps: AppRegistry;
+	openMain?: () => void;
 }
 
 export class RealtimeVoiceIpc implements IpcModule<RealtimeVoiceIpcDependencies> {
 	readonly name = 'realtime-voice';
 
 	register(
-		{ conversation, windows, apps }: RealtimeVoiceIpcDependencies,
-		_eventBus: EventBus
+		{ voice, windows, apps, openMain }: RealtimeVoiceIpcDependencies,
+		eventBus: EventBus
 	): void {
-		const trusted = new ModelRenderer(windows, apps);
+		const trusted = new TrustedRenderer(windows, apps);
 		trusted.commandWithEvent(RealtimeVoiceChannels.startSession, (event, request) =>
-			conversation.execute({
-				type: 'voice',
-				action: 'start',
-				windowId: windowId(event.sender, apps),
-				request,
-			})
+			voice.start(windowId(event.sender), request)
 		);
 		trusted.commandWithEvent(RealtimeVoiceChannels.appendAudio, (event, sessionId, audio) =>
-			conversation.execute({
-				type: 'voice',
-				action: 'append-audio',
-				windowId: windowId(event.sender, apps),
-				sessionId,
-				audio,
-			})
+			voice.appendAudio(windowId(event.sender), sessionId, audio)
 		);
 		trusted.commandWithEvent(RealtimeVoiceChannels.interruptSession, (event, sessionId) =>
-			conversation.execute({
-				type: 'voice',
-				action: 'interrupt',
-				windowId: windowId(event.sender, apps),
-				sessionId,
-			})
+			voice.interrupt(windowId(event.sender), sessionId)
 		);
+		trusted.commandWithEvent(RealtimeVoiceChannels.continueAsText, async (event, sessionId) => {
+			const chatSessionId = await voice.continueAsText(windowId(event.sender), sessionId);
+			if (!chatSessionId) return;
+			openMain?.();
+			eventBus.broadcast(AgentChannels.openSession, {
+				sessionId: chatSessionId,
+				workspaceId: workspaceScope.getStore()?.id ?? DEFAULT_WORKSPACE,
+			});
+		});
 		trusted.commandWithEvent(RealtimeVoiceChannels.stopSession, (event, sessionId) =>
-			conversation.execute({
-				type: 'voice',
-				action: 'stop',
-				windowId: windowId(event.sender, apps),
-				sessionId,
-			})
+			voice.stop(windowId(event.sender), sessionId)
 		);
 	}
 }
 
-function windowId(sender: Electron.WebContents, apps: AppRegistry): number {
-	if (apps.has(sender)) {
-		const appWindow = openAppWindows.get(apps.resolve(sender))?.window;
-		if (!appWindow || appWindow.isDestroyed()) {
-			throw new Error('Realtime voice requires an active app window.');
-		}
-		return appWindow.id;
-	}
+function windowId(sender: Electron.WebContents): number {
 	const window = BrowserWindow.fromWebContents(sender);
 	if (!window || window.isDestroyed()) throw new Error('Realtime voice requires an active window.');
 	return window.id;

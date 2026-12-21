@@ -1,10 +1,11 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { memoryPath } from './path';
+import { isUuid } from '../agent/session/session_is_uuid';
+import { unseal } from '../vault/unseal';
 import { snapshotSource } from './snapshot_source';
 import type { SourceSession } from './types';
 
-export async function scanSources(root = path.dirname(memoryPath())): Promise<SourceSession[]> {
+export async function scanSources(root: string, sessionId?: string): Promise<SourceSession[]> {
 	const entries = await fs
 		.readdir(root, { withFileTypes: true })
 		.catch((error: NodeJS.ErrnoException) => {
@@ -13,13 +14,11 @@ export async function scanSources(root = path.dirname(memoryPath())): Promise<So
 		});
 	const sources: SourceSession[] = [];
 	for (const entry of entries) {
-		const match =
-			/^([0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})\.md$/i.exec(
-				entry.name
-			);
-		if (!entry.isFile() || !match) continue;
-		const id = match[1].toLowerCase();
-		sources.push(snapshotSource(id, await fs.readFile(path.join(root, entry.name), 'utf8')));
+		const id = entry.name.slice(0, -3).toLowerCase();
+		if (!entry.isFile() || !entry.name.toLowerCase().endsWith('.md') || !isUuid(id)) continue;
+		if (sessionId && id !== sessionId) continue;
+		const content = unseal(await fs.readFile(path.join(root, entry.name))).toString('utf8');
+		sources.push(snapshotSource(id, content));
 	}
 	return sources.sort(
 		(left, right) =>

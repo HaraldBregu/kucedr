@@ -9,9 +9,14 @@ import type {
 import type { Message } from '../../../agent/types';
 import { hasAssistantPayload } from '../../../agent/session/session_has_assistant_payload';
 import { formatUploadedTextFile } from '../../../agent/attachments/text';
+import { breakpoint } from './breakpoint';
+import { references } from './references';
+import { TOOL_SEARCH_ID } from '../../../agent/runner/run_discovery';
+import type { ModelMetadata } from '../../../../shared/model_types';
 import type {
 	LlmContentBlock,
 	LlmStreamRequest,
+	LlmToolResultBlock,
 	LlmTranscriptEntry,
 	LlmUserContentBlock,
 } from './llm_types';
@@ -19,8 +24,6 @@ import type {
 type ReasoningContentBlock = Extract<LlmContentBlock, { type: 'reasoning' }>;
 
 const SUPPORTED_IMAGE_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
-
-export type LlmChatContentProfile = 'image-only' | 'reka' | 'mistral';
 
 export function llmToTranscriptEntry(message: Message): LlmTranscriptEntry[] {
 	if (message.role === 'summary') {
@@ -53,7 +56,15 @@ export function llmToTranscriptEntry(message: Message): LlmTranscriptEntry[] {
 			entries.push({
 				role: 'tool',
 				toolUseId: toolCall.id,
-				content: [{ type: 'text', text: toTextContent(result.content) }],
+				content: [
+					{ type: 'text', text: toTextContent(result.content) },
+					...(typeof result.content === 'string' ? [] : result.content).flatMap(
+						(block): LlmToolResultBlock[] =>
+							block.type === 'image' && typeof block.base64 === 'string'
+								? [{ type: 'image', mimeType: String(block.mimeType), base64: block.base64 }]
+								: []
+					),
+				],
 				isError: result.isError,
 				status: result.isError ? 'error' : 'ok',
 			});
@@ -137,9 +148,7 @@ function toAssistantContent(content: Message['content']): LlmContentBlock[] {
 				return { type: 'text', text: block.text };
 			if (
 				block.type === 'provider_item' &&
-				(block.provider === 'openai' ||
-					block.provider === 'anthropic' ||
-					block.provider === 'mistral')
+				(block.provider === 'openai' || block.provider === 'anthropic')
 			) {
 				return { type: 'provider_item', provider: block.provider, item: block.item };
 			}
@@ -173,16 +182,16 @@ export function llmParseToolArgs(argsText: string): Record<string, unknown> {
 }
 
 function toolResultText(entry: Extract<LlmTranscriptEntry, { role: 'tool' }>): string {
-	return entry.content.map((c) => (c.type === 'text' ? c.text : '[binary content]')).join('\n');
+	return entry.content.flatMap((c) => (c.type === 'text' ? [c.text] : [])).join('\n');
 }
 
-function isOpenAIReasoningBlock(
+function isResponsesReasoningBlock(
 	block: LlmContentBlock
 ): block is ReasoningContentBlock & { provider: 'openai' } {
 	return block.type === 'reasoning' && block.provider === 'openai';
 }
 
-function isDeepSeekReasoningBlock(block: LlmContentBlock): block is ReasoningContentBlock {
+function isReasoningContentBlock(block: LlmContentBlock): block is ReasoningContentBlock {
 	return block.type === 'reasoning' && block.provider === 'deepseek';
 }
 
@@ -216,7 +225,7 @@ export function llmBuildResponseInput(transcript: LlmTranscriptEntry[]): Respons
 
 			for (const block of entry.content) {
 				const item =
-					isOpenAIReasoningBlock(block) || block.type === 'provider_item'
+					isResponsesReasoningBlock(block) || block.type === 'provider_item'
 						? asResponseInputItem(block.item)
 						: null;
 				if (item) input.push(item);
@@ -243,10 +252,21 @@ export function llmBuildResponseInput(transcript: LlmTranscriptEntry[]): Respons
 			continue;
 		}
 
+		const images = entry.content.flatMap((block) =>
+			block.type === 'image' && block.base64
+				? [{
+						type: 'input_image' as const,
+						detail: 'auto' as const,
+						image_url: toDataUrl(requireSupportedImageMimeType(block.mimeType, 'tool image'), block.base64),
+					}]
+				: []
+		);
 		input.push({
 			type: 'function_call_output',
 			call_id: entry.toolUseId,
-			output: toolResultText(entry),
+			output: images.length
+				? [{ type: 'input_text', text: toolResultText(entry) }, ...images]
+				: toolResultText(entry),
 		});
 	}
 
@@ -280,13 +300,15 @@ export function llmHasFunctionCall(output: ResponseOutputItem[] | undefined): bo
 	return output?.some((item) => item.type === 'function_call') ?? false;
 }
 
-export function llmBuildAnthropicMessages(
-	transcript: LlmTranscriptEntry[]
+export function llmBuildMessages(
+	transcript: LlmTranscriptEntry[],
+	deferred: ReadonlySet<string> = new Set()
 ): Anthropic.Messages.MessageParam[] {
 	const msgs: Anthropic.Messages.MessageParam[] = [];
+	const toolNames = new Map<string, string>();
 	for (const entry of transcript) {
 		if (entry.role === 'user') {
-			msgs.push({ role: 'user', content: toAnthropicUserContent(entry.content) });
+			msgs.push({ role: 'user', content: toMessagesUserContent(entry.content) });
 			continue;
 		}
 		if (entry.role === 'assistant') {
@@ -297,6 +319,7 @@ export function llmBuildAnthropicMessages(
 				} else if (b.type === 'provider_item' && b.provider === 'anthropic') {
 					blocks.push(b.item as Anthropic.Messages.ContentBlockParam);
 				} else if (b.type === 'tool_use') {
+					toolNames.set(b.toolUseId, b.toolName);
 					blocks.push({
 						type: 'tool_use',
 						id: b.toolUseId,
@@ -315,22 +338,27 @@ export function llmBuildAnthropicMessages(
 				{
 					type: 'tool_result',
 					tool_use_id: entry.toolUseId,
-					content: entry.content.map((c) =>
-						c.type === 'text'
-							? { type: 'text' as const, text: c.text }
-							: {
-									type: 'image' as const,
-									source: {
-										type: 'base64' as const,
-										media_type: (c.mimeType ?? 'image/png') as
-											| 'image/png'
-											| 'image/jpeg'
-											| 'image/gif'
-											| 'image/webp',
-										data: c.base64 ?? '',
-									},
-								}
-					),
+					content: [
+						...entry.content.map((c) =>
+							c.type === 'text'
+								? { type: 'text' as const, text: c.text }
+								: {
+										type: 'image' as const,
+										source: {
+											type: 'base64' as const,
+											media_type: (c.mimeType ?? 'image/png') as
+												| 'image/png'
+												| 'image/jpeg'
+												| 'image/gif'
+												| 'image/webp',
+											data: c.base64 ?? '',
+										},
+									}
+						),
+						...(toolNames.get(entry.toolUseId) === TOOL_SEARCH_ID
+							? references(entry.content, deferred)
+							: []),
+					],
 					is_error: isError ? true : undefined,
 				},
 			];
@@ -340,7 +368,7 @@ export function llmBuildAnthropicMessages(
 	return msgs;
 }
 
-function toAnthropicUserContent(
+function toMessagesUserContent(
 	content: string | LlmUserContentBlock[]
 ): string | Anthropic.Messages.ContentBlockParam[] {
 	if (typeof content === 'string') return content;
@@ -368,16 +396,28 @@ function toAnthropicUserContent(
 export function llmBuildChatMessages(
 	system: string,
 	transcript: LlmTranscriptEntry[],
-	options: { includeReasoningContent?: boolean; contentProfile?: LlmChatContentProfile } = {}
+	options: {
+		includeReasoningContent?: boolean;
+		model?: ModelMetadata;
+		cacheSystem?: boolean;
+	} = {}
 ): OpenAI.ChatCompletionMessageParam[] {
 	const msgs: OpenAI.ChatCompletionMessageParam[] = [];
-	if (system) msgs.push({ role: 'system', content: system });
+	if (system) msgs.push({ role: 'system', content: breakpoint(system, options.cacheSystem) });
 
+	// Chat tool messages take only text, so a tool's images follow its replies in one user message.
+	let images: OpenAI.ChatCompletionContentPartImage[] = [];
+	const flushImages = (): void => {
+		if (images.length === 0) return;
+		msgs.push({ role: 'user', content: [{ type: 'text', text: 'Images returned by the tool calls above.' }, ...images] });
+		images = [];
+	};
 	for (const entry of transcript) {
+		if (entry.role !== 'tool') flushImages();
 		if (entry.role === 'user') {
 			msgs.push({
 				role: 'user',
-				content: toChatUserContent(entry.content, options.contentProfile ?? 'image-only'),
+				content: toChatUserContent(entry.content, options.model?.documentPart),
 			});
 			continue;
 		}
@@ -397,16 +437,9 @@ export function llmBuildChatMessages(
 				role: 'assistant',
 				content: text || null,
 			};
-			if (options.contentProfile === 'mistral') {
-				const chunks = entry.content
-					.filter((block) => block.type === 'provider_item' && block.provider === 'mistral')
-					.map((block) => (block as Extract<LlmContentBlock, { type: 'provider_item' }>).item);
-				if (chunks.length)
-					msg.content = chunks as unknown as OpenAI.ChatCompletionAssistantMessageParam['content'];
-			}
 			if (options.includeReasoningContent) {
 				const reasoningContent = entry.content
-					.filter(isDeepSeekReasoningBlock)
+					.filter(isReasoningContentBlock)
 					.map((b) => (typeof b.item === 'string' ? b.item : ''))
 					.join('');
 				if (reasoningContent) {
@@ -420,19 +453,24 @@ export function llmBuildChatMessages(
 			continue;
 		}
 		if (entry.role === 'tool') {
-			const text = entry.content
-				.map((c) => (c.type === 'text' ? c.text : '[binary content]'))
-				.join('\n');
-			msgs.push({ role: 'tool', tool_call_id: entry.toolUseId, content: text });
+			msgs.push({ role: 'tool', tool_call_id: entry.toolUseId, content: toolResultText(entry) });
+			for (const block of entry.content) {
+				if (block.type === 'image' && block.base64)
+					images.push({
+						type: 'image_url',
+						image_url: { url: toDataUrl(requireSupportedImageMimeType(block.mimeType, 'tool image'), block.base64) },
+					});
+			}
 		}
 	}
+	flushImages();
 
 	return msgs;
 }
 
 function toChatUserContent(
 	content: string | LlmUserContentBlock[],
-	profile: LlmChatContentProfile
+	documentPart: string | undefined
 ): string | OpenAI.ChatCompletionContentPart[] {
 	if (typeof content === 'string') return content;
 	return content.map((block): OpenAI.ChatCompletionContentPart => {
@@ -445,17 +483,23 @@ function toChatUserContent(
 			};
 		}
 		requirePdfDocument(block);
-		if (profile !== 'reka') {
+		if (!documentPart) {
 			throw new Error(`${block.name}: this chat adapter does not support document attachments.`);
 		}
+		if (documentPart === 'file') {
+			return {
+				type: 'file',
+				file: { filename: block.name, file_data: toDataUrl(block.mimeType, block.base64) },
+			};
+		}
 		return {
-			type: 'pdf_url',
-			pdf_url: { url: toDataUrl(block.mimeType, block.base64) },
+			type: documentPart,
+			[documentPart]: { url: toDataUrl(block.mimeType, block.base64) },
 		} as unknown as OpenAI.ChatCompletionContentPart;
 	});
 }
 
-export function llmToDeepSeekReasoningEffort(
+export function llmThinkingEffort(
 	effort: LlmStreamRequest['effort']
 ): 'high' | 'max' | undefined {
 	if (!effort || effort === 'none') return undefined;

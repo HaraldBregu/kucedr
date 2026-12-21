@@ -3,6 +3,9 @@ const mockRunModelTurn = jest.fn(async function* () {
 	return { content: 'done', model: 'test-model', toolCalls: [] };
 });
 
+jest.mock('../../../../../src/main/agent/session/session_session_dir', () => ({
+	sessionDir: () => '/nonexistent-session',
+}));
 jest.mock('../../../../../src/main/settings_store', () => ({
 	getResolvedProvider: jest.fn(() => ({ id: 'test-provider', apiKey: 'key' })),
 }));
@@ -16,6 +19,7 @@ jest.mock('../../../../../src/main/agent/skills', () => ({
 import { createSessionState } from '../../../../../src/main/agent/session';
 import { stream } from '../../../../../src/main/agent/runner/run_stream';
 import { jsonTool } from '../../../../../src/main/agent/tools/tool';
+import { buildWorkspace } from '../../../../../src/main/workspaces/build';
 
 it('distinguishes an omitted background allowlist from an explicit empty allowlist', async () => {
 	const tools = ['read', 'bash'].map((id) =>
@@ -30,7 +34,7 @@ it('distinguishes an omitted background allowlist from an explicit empty allowli
 	const run = async (toolsAllow?: string[]): Promise<string[]> => {
 		const events = [];
 		for await (const event of stream(
-			{ location: '/workspace' },
+			{ location: '/workspace', workspace: buildWorkspace('default', '/', '/workspace') },
 			createSessionState(),
 			{
 				runId: 'background-run',

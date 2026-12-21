@@ -9,7 +9,8 @@ import { resolveWorkspaceFile } from './workspace';
 export async function archiveWorkspaceEntry(
 	root: string,
 	entryPath: string,
-	action: 'compress' | 'extract'
+	action: 'compress' | 'extract',
+	exportDirectory?: string
 ): Promise<string> {
 	const resolvedRoot = await fs.realpath(root);
 	const source = await resolveWorkspaceFile(root, entryPath);
@@ -21,7 +22,7 @@ export async function archiveWorkspaceEntry(
 
 	if (action === 'compress') {
 		const sourceName = path.basename(source);
-		const destinationDirectory = path.dirname(source);
+		const destinationDirectory = exportDirectory ?? path.dirname(source);
 		let destination = path.join(destinationDirectory, `${sourceName}.zip`);
 		for (let index = 2; ; index += 1) {
 			try {
@@ -47,7 +48,7 @@ export async function archiveWorkspaceEntry(
 			}
 			void archive.finalize();
 		});
-		return relativePath(destination);
+		return exportDirectory ? destination : relativePath(destination);
 	}
 
 	if (!sourceStats.isFile() || path.extname(source).toLowerCase() !== '.zip') {

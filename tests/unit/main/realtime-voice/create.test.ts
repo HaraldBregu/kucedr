@@ -17,7 +17,6 @@ const mockWrite = {
 	capability: { effects: ['write'] },
 	run: () => 'write',
 };
-const mockBuildWorkspaceContext = jest.fn(async (..._args: unknown[]) => '');
 
 jest.mock('../../../../src/main/agent/runner/run_builtin_tools', () => ({
 	builtinTools: () => [mockRead, mockWrite],
@@ -25,7 +24,6 @@ jest.mock('../../../../src/main/agent/runner/run_builtin_tools', () => ({
 jest.mock('../../../../src/main/agent/system', () => ({
 	buildSystemPrompt: async (_config: unknown, tools: Array<{ id: string }>) =>
 		`System tools: ${tools.map((tool) => tool.id).join(', ')}`,
-	buildWorkspaceContext: (...args: unknown[]) => mockBuildWorkspaceContext(...args),
 }));
 jest.mock('../../../../src/main/agent/agent_store', () => ({
 	getPermissions: () => ({ tools: {} }),
@@ -53,9 +51,7 @@ jest.mock('../../../../src/main/models/selection', () => ({
 }));
 jest.mock('../../../../src/main/models/adapters/realtime_voice', () => ({
 	buildRealtimeVoiceAdapter: jest.fn(),
-	realtimeVoiceDefaultVoice: () => 'marin',
-	supportsRealtimeVoiceModel: () => true,
-	supportsRealtimeVoiceTools: () => true,
+	realtimeVoiceProtocol: () => ({ tools: true }),
 }));
 jest.mock('../../../../src/main/apps/app_render', () => ({ openAppWindows: new Map() }));
 
@@ -80,8 +76,7 @@ it('starts voice with every eligible built-in tool', async () => {
 	).dependencies;
 	const configuration = await dependencies.resolveConfiguration();
 
-	expect(configuration.tools.map((tool) => tool.id)).toEqual(['read', 'write']);
+	expect(configuration.tools.map((tool) => tool.id)).toEqual(['read', 'write', 'confirm_action']);
 	expect(configuration.instructions).toContain('read, write');
 	expect(configuration.options).toEqual({ workspace_id: 'workspace-1', region: 'cn-beijing' });
-	expect(mockBuildWorkspaceContext).toHaveBeenCalledWith({ location: '/workspace' }, 'full');
 });

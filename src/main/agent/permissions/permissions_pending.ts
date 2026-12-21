@@ -6,6 +6,7 @@ import type {
 export interface PendingToolApproval extends AgentToolPermissionScope {
 	expiresAtMs: number;
 	windowId?: number;
+	spoken?: boolean;
 }
 
 const pending = new Map<
@@ -69,4 +70,21 @@ export function rejectPendingToolPermissions(runId?: string): void {
 		if (runId && entry.request.runId !== runId) continue;
 		entry.settle('reject');
 	}
+}
+
+export function settleSpokenPermission(
+	approvalId: string,
+	sessionId: string,
+	decision: Extract<AgentToolPermissionDecision, 'approve' | 'reject'>
+): boolean {
+	const entry = pending.get(approvalId);
+	if (
+		!entry ||
+		!entry.request.spoken ||
+		entry.request.expiresAtMs <= Date.now() ||
+		!entry.request.runId.startsWith(`${sessionId}:`)
+	)
+		return false;
+	entry.settle(decision);
+	return true;
 }

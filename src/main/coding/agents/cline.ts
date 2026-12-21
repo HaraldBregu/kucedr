@@ -1,0 +1,314 @@
+import { execFile } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { existsSync } from 'node:fs';
+import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { promisify } from 'node:util';
+import {
+	Agent,
+	createDefaultExecutors,
+	createDefaultTools,
+	getProviderAuthHandler,
+	getProviderAuthStorageId,
+	Llms,
+	loginAndSaveProviderOAuthCredentials,
+	ProviderSettingsManager,
+	RuntimeOAuthTokenManager,
+} from '@cline/sdk';
+import type { AgentModule, HostIO, SdkAdapter } from '../host/protocol';
+import { hidden } from './hidden';
+import { skillsExecutor } from '../skills/executor';
+import { packageVersion } from '../version';
+
+const READ_ONLY = ['read_files', 'search_codebase', 'skills'];
+const OAUTH: Record<string, string> = {
+	cline: 'Cline account',
+	'openai-codex': 'ChatGPT subscription',
+	oca: 'Oracle Code Assist',
+};
+// Cline's own words for its plan mode.
+const PLAN =
+	'You are in PLAN MODE — explore, analyze, and present a plan; do not make changes. Read and search the project to inspect it, and put any change in your plan so it can run after the user switches to act mode.';
+type AgentMessage =NonNullable<ConstructorParameters<typeof Agent>[0]['initialMessages']>[number];
+
+// Every use of Cline starts here, so this is where its own folder moves from the user's ~/.cline,
+// with their settings, hooks and data, to Kucedr's data.
+const settings = (home: string): ProviderSettingsManager => {
+	process.env.CLINE_DIR = path.join(home, 'cline');
+	return new ProviderSettingsManager({ filePath: path.join(home, 'providers.json') });
+};
+
+const signedIn = (manager: ProviderSettingsManager): string[] =>
+	Object.keys(OAUTH).filter((id) => getProviderAuthHandler(id)?.isConfigured(manager.getProviderSettings(id)));
+
+const ask = async (io: HostIO, question: string, options?: readonly string[]): Promise<string> => {
+	const response = await io.ask({
+		toolName: 'login',
+		input: question,
+		kind: 'input',
+		questions: [{ id: 'answer', question, ...(options ? { options } : {}) }],
+	});
+	const answer = response.answers?.answer;
+	if (!response.approved || !answer) throw new Error('Sign-in cancelled.');
+	return answer;
+};
+
+// Signs in to a Cline account, a ChatGPT subscription or Oracle Code Assist. The tokens stay in
+// Cline's provider settings under Kucedr's data.
+const login: AgentModule['login'] = async (home, _apiKey, io) => {
+	const name = await ask(io, 'Choose the account Cline signs in with.', Object.values(OAUTH));
+	const id = Object.keys(OAUTH).find((key) => OAUTH[key] === name) ?? name;
+	await loginAndSaveProviderOAuthCredentials(settings(home), id, {
+		callbacks: {
+			onAuth: ({ url, instructions }) => io.auth({ type: 'auth-url', url, ...(instructions ? { instructions } : {}) }),
+			onPrompt: (prompt) => ask(io, prompt.message),
+			onProgress: (message) => io.auth({ type: 'progress', message }),
+		},
+	});
+	return { configured: true, type: 'oauth', source: id };
+};
+
+const logout = async (home: string, account?: string): Promise<void> => {
+	if (!account) return rm(path.join(home, 'providers.json'), { force: true });
+	const manager = settings(home);
+	const state = manager.read();
+	delete state.providers[getProviderAuthStorageId(account) ?? account];
+	if (state.lastUsedProvider === account) delete state.lastUsedProvider;
+	manager.write(state);
+};
+
+// Models of every provider Cline is signed in to, as "provider/model".
+const catalog: AgentModule['catalog'] = async (home) => {
+	const ids = signedIn(settings(home));
+	const models = await Promise.all(
+		ids.map(async (id) =>
+			Object.entries(await Llms.getModelsForProvider(id)).map(([model, info]) => ({
+				id: `${id}/${model}`,
+				name: `${OAUTH[id]} · ${info.name ?? model}`,
+				reasoning: info.capabilities?.includes('reasoning') === true,
+				contextWindow: info.contextWindow ?? 0,
+				// The reasoning efforts Cline's SDK takes, with none as off.
+				thinkingLevels: info.capabilities?.includes('reasoning')
+					? (['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'] as const)
+					: (['off'] as const),
+			}))
+		)
+	);
+	return {
+		...(ids.length ? { account: 'oauth' as const } : {}),
+		accounts: ids.map((id) => ({ id, name: OAUTH[id] })),
+		models: models.flat(),
+	};
+};
+
+const git = async (folder: string, args: string[]): Promise<string> =>
+	(await promisify(execFile)('git', ['-C', folder, ...args], { windowsHide: true })).stdout.trim();
+
+// Cline's --worktree: the session works in a detached git worktree of the folder's repository, under Kucedr's data,
+// made on its first turn and kept for the next. Changes not yet committed in the folder are not in it.
+const worktree = async (home: string, sessionId: string, cwd: string, io: HostIO): Promise<string> => {
+	const root = await git(cwd, ['rev-parse', '--show-toplevel']).catch(() => {
+		throw new Error('A worktree needs the folder to be in a git repository.');
+	});
+	const tree = path.join(home, 'worktrees', sessionId.replace(/[^\w-]/g, ''));
+	if (!existsSync(tree)) {
+		await git(root, ['worktree', 'add', '--detach', tree]);
+		io.emit({ type: 'text-delta', delta: `Working in a git worktree of its own: ${tree}\n\n` });
+	}
+	return path.join(tree, path.relative(root, cwd));
+};
+
+// Cline runs in this process with a provider it is signed in to. Its history is kept under
+// Kucedr's data, and every tool that changes or runs something asks Kucedr first.
+const runCline: SdkAdapter = async (run, io) => {
+	const manager = settings(run.home);
+	const ids = signedIn(manager);
+	if (!ids.length) throw new Error('Sign in to Cline in Settings > Coding.');
+	const [chosen, ...rest] = (run.modelId ?? '').split('/');
+	const providerId = ids.includes(chosen) ? chosen : ids[0];
+	const modelId =
+		providerId === chosen && rest.length ? rest.join('/') : (await Llms.getProvider(providerId))?.defaultModelId;
+	if (!modelId) throw new Error(`Cline has no model for ${providerId}.`);
+	const token = await new RuntimeOAuthTokenManager({ providerSettingsManager: manager }).resolveProviderApiKey({
+		providerId,
+	});
+	if (!token) throw new Error('Sign in to Cline again in Settings > Coding.');
+	const sessionId = run.sessionId ?? randomUUID();
+	const file = path.join(run.home, 'sessions', `${sessionId.replace(/[^\w-]/g, '')}.json`);
+	const history = run.sessionId
+		? await readFile(file, 'utf8')
+				.then((content) => JSON.parse(content) as AgentMessage[])
+				.catch(() => [])
+		: [];
+	const cwd = run.worktree && !run.readOnly ? await worktree(run.home, sessionId, run.cwd, io) : run.cwd;
+	const skills = run.skills ?? [];
+	// Cline's plan mode: it reads and edits nothing. Without the runtime's guard against commands that write, it runs none.
+	const edits = !run.readOnly && !run.plan;
+	const system = [run.system, run.plan ? PLAN : ''].filter(Boolean).join('\n\n');
+	const tools = createDefaultTools({
+		executors: { ...createDefaultExecutors(), skills: skillsExecutor(skills) },
+		cwd,
+		enableReadFiles: true,
+		enableSearch: true,
+		enableBash: edits,
+		enableEditor: edits,
+		enableApplyPatch: edits,
+		enableWebFetch: false,
+		enableSkills: skills.length > 0,
+		// Nobody can answer mid-turn: Cline asks its questions in its reply, which the chat agent reads.
+		enableAskQuestion: false,
+	});
+	const headers = Llms.resolveProviderRequestHeaders({
+		providerId,
+		sessionId,
+		defaultSource: 'cli',
+		coreVersion: packageVersion('@cline/core') ?? 'unknown',
+		openAiCodex: { accessToken: token.apiKey, ...(token.accountId ? { accountId: token.accountId } : {}) },
+	});
+	const steering: string[] = [];
+	const agent = new Agent({
+		providerId,
+		modelId,
+		apiKey: token.apiKey,
+		...(run.thinking === 'off' ? {} : { reasoningEffort: run.thinking }),
+		// Cline's --retries: the mistakes in a row it makes before it stops.
+		...(run.retries ? { execution: { maxConsecutiveMistakes: run.retries } } : {}),
+		...(headers ? { headers } : {}),
+		tools,
+		toolPolicies: Object.fromEntries(
+			tools.map((tool) => [tool.name, { autoApprove: false }])
+		),
+		requestToolApproval: async (request) => {
+			if (READ_ONLY.includes(request.toolName))
+				return hidden(run, request.input) ? { approved: false, reason: 'Kucedr keeps keys and sign-ins there.' } : { approved: true };
+			const input = (request.input ?? {}) as Record<string, unknown>;
+			const commands = input.commands;
+			const summary =
+				Array.isArray(commands) && commands.every((item) => typeof item === 'string')
+					? commands.join(' && ')
+					: typeof input.path === 'string'
+						? input.path
+						: typeof input.input === 'string'
+							? input.input
+							: JSON.stringify(request.input);
+			const approved = await io.approve(request.toolName, { command: summary });
+			return approved ? { approved } : { approved, reason: 'The user declined this.' };
+		},
+		consumePendingUserMessage: () => steering.splice(0).join('\n\n') || undefined,
+		...(system ? { systemPrompt: system } : {}),
+		...(history.length ? { initialMessages: history } : {}),
+	});
+	io.saveSession(sessionId);
+	// Cline takes corrections until its last turn ends; the chat agent's next one starts a new turn.
+	let accepting = true;
+	io.onSteer((text) => {
+		if (!accepting) return false;
+		steering.push(text);
+		agent.notifyPendingUserMessage();
+		return true;
+	});
+	io.signal.addEventListener('abort', () => agent.abort(new Error('Cline run cancelled.')), { once: true });
+	const paths = (input: unknown): string[] => {
+		const value = (input ?? {}) as Record<string, unknown>;
+		const found = [value.path, value.file_path, ...(Array.isArray(value.paths) ? value.paths : [])];
+		if (typeof value.input === 'string')
+			for (const match of value.input.matchAll(/^\*\*\* (?:Add|Update|Delete) File: (.+)$/gm)) found.push(match[1]);
+		return found.filter((item): item is string => typeof item === 'string').map((item) => path.resolve(cwd, item));
+	};
+	// Each turn of the loop starts a new paragraph of the session's text.
+	let spoke = false;
+	let gap = false;
+	agent.subscribe((event) => {
+		if (event.type === 'turn-started') gap = spoke;
+		else if (event.type === 'assistant-text-delta') {
+			if (gap) io.emit({ type: 'text-delta', delta: '\n\n' });
+			gap = false;
+			spoke = true;
+			io.emit({ type: 'text-delta', delta: event.text });
+		} else if (event.type === 'assistant-reasoning-delta' && !event.redacted)
+			io.emit({ type: 'thinking-delta', delta: event.text });
+		else if (event.type === 'tool-started') {
+			const { toolCallId, toolName, input } = event.toolCall;
+			const value = (input ?? {}) as Record<string, unknown>;
+			if (toolName === 'run_commands')
+				io.emit({
+					type: 'command-start',
+					commandId: toolCallId,
+					command: Array.isArray(value.commands) ? value.commands.join(' && ') : String(value.command ?? ''),
+				});
+			else io.emit({ type: 'tool-start', toolCallId, toolName });
+		} else if (event.type === 'tool-finished') {
+			const { toolCallId, toolName, input } = event.toolCall;
+			const failed = JSON.stringify(event.message.content).includes('"isError":true');
+			if (toolName === 'run_commands') {
+				const result = event.message.content.find((part) => part.type === 'tool-result');
+				const output = result?.type === 'tool-result' ? result.output : undefined;
+				if (output !== undefined && output !== '')
+					io.emit({
+						type: 'command-output',
+						commandId: toolCallId,
+						delta: typeof output === 'string' ? output : JSON.stringify(output, null, 2),
+					});
+				// Cline marks a failed or stopped command in its output, not as a tool error.
+				const commandFailed =
+					failed || (Array.isArray(output) && output.some((item) => (item as { success?: unknown }).success === false));
+				io.emit({
+					type: 'command-end',
+					commandId: toolCallId,
+					exitCode: commandFailed ? 1 : 0,
+					cancelled: io.signal.aborted,
+					truncated: false,
+				});
+			} else
+				io.emit({
+					type: 'tool-end',
+					toolCallId,
+					toolName,
+					isError: failed,
+					...((toolName === 'editor' || toolName === 'apply_patch') && !failed ? { paths: paths(input) } : {}),
+				});
+		}
+	});
+	let result = await agent.run(
+		run.files?.length
+			? {
+					id: randomUUID(),
+					role: 'user',
+					content: [
+						{ type: 'text', text: run.input },
+						...run.files.map((file) => ({ type: 'image' as const, image: file.base64, mediaType: file.mimeType })),
+					],
+					createdAt: Date.now(),
+				}
+			: run.input
+	);
+	// A correction that came as the turn ended was never picked up; it starts the next turn.
+	while (steering.length && !io.signal.aborted && result.status !== 'aborted')
+		result = await agent.continue(steering.splice(0).join('\n\n'));
+	accepting = false;
+	// The session's running totals, from what Cline notes on each of its replies; the cost is its own figure.
+	const spent = { inputTokens: 0, outputTokens: 0, cachedTokens: 0, cost: 0 };
+	for (const { metrics } of result.messages) {
+		spent.inputTokens += metrics?.inputTokens ?? 0;
+		spent.outputTokens += metrics?.outputTokens ?? 0;
+		spent.cachedTokens += metrics?.cacheReadTokens ?? 0;
+		spent.cost += metrics?.cost ?? 0;
+	}
+	const { cost, ...tokens } = spent;
+	io.emit({ type: 'usage', ...tokens, ...(cost > 0 ? { cost } : {}) });
+	await mkdir(path.dirname(file), { recursive: true });
+	await writeFile(`${file}.tmp`, JSON.stringify(result.messages), { mode: 0o600 });
+	await rename(`${file}.tmp`, file);
+	if (io.signal.aborted || result.status === 'aborted') throw new Error('Cline run cancelled.');
+	if (result.error) throw result.error;
+	return result.outputText;
+};
+
+const deleteSession: AgentModule['deleteSession'] = async (home, id) => {
+	await rm(path.join(home, 'sessions', `${id.replace(/[^\w-]/g, '')}.json`), { force: true });
+	// The session's worktree goes with it, its changes included.
+	const tree = path.join(home, 'worktrees', id.replace(/[^\w-]/g, ''));
+	if (existsSync(tree)) await git(tree, ['worktree', 'remove', '--force', tree]);
+};
+
+export default { run: runCline, login, logout, catalog, deleteSession } satisfies AgentModule;

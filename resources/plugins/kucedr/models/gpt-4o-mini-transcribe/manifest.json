@@ -1,0 +1,25 @@
+{
+	"id": "gpt-4o-mini-transcribe",
+	"name": "GPT-4o Mini Transcribe",
+	"type": "speech-to-text-model",
+	"apiTypes": ["batch"],
+	"authentication": "account",
+	"url": "https://avlnxreqkzszsznjhphr.supabase.co/functions/v1/kucedr-ai",
+	"default": true,
+	"sampleRate": 24000,
+	"location": "remote",
+	"metadata": {
+		"pricing": {
+			"date": "2026-12-10",
+			"url": "https://developers.openai.com/api/docs/pricing",
+			"audioInput": 1.25,
+			"output": 5,
+			"minute": 0.003
+		},
+		"protocol": "transcriptions",
+		"inputs": {
+			"language": { "type": "string" },
+			"prompt": { "type": "string" }
+		}
+	}
+}

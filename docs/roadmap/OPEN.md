@@ -1,0 +1,332 @@
+# Open items
+
+Part of the [Roadmap](README.md). Written 2026-11-28 from the status text of each area file, and
+every row re-checked against the code the same day. An item leaves this list when its area file
+marks it built; the area file is the source of truth. On 2026-12-02 the items of the product
+mission's three points were added, with the order below, and the code audit of that day added
+[Fixes from the code audit](FIXES.md) (26).
+
+Size: **S** a few days, **M** one to two weeks, **L** more than that or dependent on an outside
+decision.
+
+## The three pillars (added 2026-12-02)
+
+The product mission (in the product docs, kept outside this repo) puts three points before
+everything else: agent performance, privacy and cryptography. One rule covers all three: a release
+from `dev` must not be less private than v1.2.0, and the website says only what a signed release
+carries and a check shows.
+
+**Step 1: before any release from `dev`.** Small items that need no outside decision, and the
+critical and high rows of [area 26](FIXES.md). The four places where `dev` was less private than
+v1.2.0 were closed the evening of 2026-12-02 (`fd76f2f57e`, not run in the app): updates without an
+identifier (5.5), link previews only after a click with checks on every redirect (3.30; opening a
+source on the route it came from was built 2026-12-03, not run in the app), a quiet start (1.15)
+and a cache key derived on the machine (2.18).
+
+| # | Item | Pillar | Size |
+| --- | --- | --- | --- |
+| 13.16 | [Pane hygiene](SHIELD.md): a capture on Windows and Linux showing no spellcheck dictionary request (checked in the built app on macOS on all four routes 2026-12-07) | Privacy | S |
+| 22.5 | [Clean-install network check](QUALITY.md): the runs on Windows and Linux and a release that carries the three reports (run on a packaged macOS arm64 build 2026-12-07: no connection in 30 idle minutes, only the catalogue in setup, nothing off the machine in the chat) | Privacy | S–M |
+| 1.16 | [Providers asked to keep less](PRIVACY.md): the `keepLess` and `retention` manifests in the plugins repo, and one tool turn on an OpenAI reasoning model with a real key (the app side was built 2026-12-03, not run in the app) | Cryptography | S |
+| 21.14 | [Masking checked in the running app](SECURITY.md): canaries in tool arguments, voice and embeddings, the 200-document identifier set and the timing in the app (`npm run mask` passed on a built app 2026-12-07, and the two defects found that day were fixed); a restated password still goes out after a restart | Cryptography | S |
+| 1.3 | [The vault finished](PRIVACY.md): a picked file, a send with attachments and the chat deletion, in the composer with a catalogue model that takes files (a paste staged sealed and removed from a draft, the upgraded install, both answers, the conversion time and a start killed partway were checked in the built app on macOS 2026-12-07) | Cryptography | S |
+| 21.15 | [Ask before reading credential files](SECURITY.md): a decision on `.env` and key files a sandboxed command reads without naming them (checked in the built app on macOS 2026-12-07) | Cryptography | S |
+| 2.9 | [Every model call traced](PERFORMANCE.md): its check in the built app and against a provider's usage page, a decision on memory rewrites in run budgets, and the calls made with no chat (built 2026-12-03, not run in the app) | Performance | S |
+| 2.7 | [A long-chat performance check](PERFORMANCE.md): the long-chat run in the release preflight (the seeded 100-turn chat, its open time and the memory figures were built 2026-12-03 and run five times that day on a production build, not a packaged app; the baseline is recorded) | Performance | S |
+| 2.10 | [Long chats stream smoothly](PERFORMANCE.md), first part: a stream into a long chat in the built app, with the frame figures from 2.7's `npm run perf` (built 2026-12-03, not run in the app) | Performance | S |
+| 2.12 | [One effort per chat](PERFORMANCE.md): the model button and the effort slider in the built app, and the time to first token on follow-ups before and after, which needs 2.11 (built 2026-12-03, not run in the app) | Performance | S |
+| 15.6 | [Local models with a usable context](LOCAL.md), first part: its check against a real Ollama in the built app, with a model loaded at 4K and at 32K, with a model that is not loaded yet, and with a model another client loaded at 32K, which Ollama reloads for the app's call (built 2026-12-03, the lookup checked by script against a mock server, not run in the app) | Performance | S |
+| 2.17 | [Chat list and opening without full loads](PERFORMANCE.md): a chat with large attachments opened, the list benchmark of 2.7, and the watcher on Windows and Linux (the sidebar's new chat, rename, deletion and changes on disk checked in the built app on macOS 2026-12-07) | Performance | S |
+| 2.21 | [Honest output limits](PERFORMANCE.md): its check in the built app (a cut reply with its notice and Continue, the error on an empty turn, a scheduled task on a Claude model with the 128,000 cap), and in the plugins repo a maximum on the manifests that declare none, which keep 8,192 (built 2026-12-03, checked by script, not run in the app) | Performance | S |
+
+**Step 2: the release.** Signed, notarised and fused builds (6.1, 21.8); a run against a real Tor
+and a real proxy, with a net log and a capture, on a page that uses `dns-prefetch`, WebRTC and
+redirects, on macOS and Windows (Target gate 4, which decides 13.20); a recorded local-model run (gate 5); a release
+from `dev` that carries step 1, with its published clean-install check (22.5).
+
+**Step 3: after the release.**
+
+| # | Item | Pillar | Size |
+| --- | --- | --- | --- |
+| 2.11 | [Research benchmark](PERFORMANCE.md) | Performance | M |
+| 2.14 | [Compaction at any window size](PERFORMANCE.md): the seeded long chat of 2.11 that checks the 200K cap and a compaction below it (built 2026-12-03, checked by script, not run in the app) | Performance | S |
+| 2.15 | [Read-only tools run together](PERFORMANCE.md): a multi-search turn in the app, and a request rate per search engine in the plugins repo (built 2026-12-03, checked by script, not run in the app) | Performance | S |
+| 2.16 | [Cache-stable tools and skills](PERFORMANCE.md): `deferTools` on the Anthropic manifests in the plugins repo, one live Anthropic call that confirms `tool_reference` and the cache read after a load, a decision on tools preloaded by a hint in a follow-up, a decision on OpenAI, DeepSeek and xAI, and the two Targets, which need 2.11 (`subagent` preloaded, skill text at a fixed place in the history and deferred tools on the Messages protocol built 2026-12-03, checked by script, not run in the app) | Performance | S–M |
+| 2.19 | [Memory rewrite off the chat path](PERFORMANCE.md): a run in the built app (a chat on Ollama with a hosted memory model chosen, a voice session, a chat on a reasoning model), and a "Use the chat's model" switch in Settings → Memory with its Privacy centre row, which needs new strings in the locale files (idle updates, changes instead of the whole file, the chat's own model and the local guard built 2026-12-03, checked by script, not run in the app) | Performance | S |
+| 2.20 | [A smaller fixed prompt](PERFORMANCE.md): the 9K Target measured by 2.11 on new chats, and if it is still over, a decision on loading the `profile` tool on demand after onboarding (tools that cannot run left out, media, computer and case-service tools loaded on demand, shorter browser and shell schemas and rules said once built 2026-12-03, measured by script at 35,079 bytes from 44,953, not run in the app) | Performance | S |
+| 2.22 | [Fewer waits before the first call](PERFORMANCE.md) | Performance | S–M |
+| 2.10, 15.6 | The second parts: a virtualised chat list; context size and keep-alive set through Ollama's API | Performance | M |
+| 13.9 | [Local-only switch](SHIELD.md) | Privacy | M |
+| 13.8 | [Network view](SHIELD.md) | Privacy | M |
+| 13.19 | [The agent follows the tab's route](SHIELD.md) | Privacy | M |
+| 11.5 | [Separate Tor circuits](TOR.md) | Privacy | M |
+| 12.6 | [HTTPS-only routed tabs](VPN.md) | Privacy | S–M |
+| 1.17 | [Search services that keep less](PRIVACY.md) | Privacy | S–M |
+| 15.7 | [Ollama cloud models marked as remote](LOCAL.md) | Privacy | S |
+| 23.22 | [Clear cookies and site data](BROWSER.md) | Privacy | S |
+| 15.3 | [Local knowledge](LOCAL.md) | Privacy | M |
+| 21.16 | [Asynchronous keystore calls](SECURITY.md), before Electron 46 | Cryptography | M |
+| 21.20 | [Hidden values kept off the other paths](SECURITY.md) | Cryptography | M |
+| 21.17 | [Attachment metadata stripped](SECURITY.md) | Cryptography | M |
+| 1.14 | [Level 3: a key opened only by the lock passphrase](PRIVACY.md) | Cryptography | M |
+| 1.3 | [The knowledge index under a database cipher](PRIVACY.md) | Cryptography | M |
+| 1.5 | [A backup passphrase required](PRIVACY.md) | Cryptography | S |
+
+**Step 4: large or paid.** Command and plugin limits (13.4), a reproducible Linux build (6.6), an
+outside audit (6.7), built-in Tor (11.4) and a verified confidential provider (21.18).
+
+**Waits, by the mission:** new work on cases and evidence (25), computer use (24), the coding page
+(20), the terminal panel (14.2 onward), integrations (17), more browser import (23), the plugin
+catalogue and paid plugins (8), Kucedr Storage (9.1), voice approvals (19.3), more languages
+(7.2), and the consumer features: the bundled games and personal apps, the personal skills, media
+generation as a headline feature and a hosted Kucedr Cloud (added the afternoon of 2026-12-02;
+nothing is removed from the code). 25.3–25.12, 24.1–24.6, 24.9, 10.10 and parts of 23 were built on 2026-12-02 ahead of this
+order; their audit fixes are in area 26.
+
+## Added 2026-11-27 and 2026-11-28
+
+| # | Item | Left | Size |
+| --- | --- | --- | --- |
+| 1.14 | [Protection levels for personal data](PRIVACY.md) | All | L |
+
+Built 2026-11-28: the command network allow-list (21.10) the tighter app content policy (21.7), task run history (16.2) and catch-up (16.4), form history (23.12), the clean terminal
+environment (14.4), Windows Hello for the app lock (1.4). Encrypted backup (1.5) turned out to be built
+2026-11-25, and workspace delete and move (10.5) on 2026-11-27; both checked 2026-11-28.
+
+Re-checked against the code 2026-11-28 (every open row): also already built were the ad list
+(13.1, with 13.15) and workspace skills no longer overriding trusted ones (21.2); 8.1, 8.2, 13.4,
+13.9, 15.3, 16.7, 18.5, 19.3 and 19.4 were partly built, and their rows now say what is left.
+
+Built 2026-12-01: saved passwords in sign-in forms inside a frame (23.21), addresses and contact
+details (23.11), the rest of the password manager (23.14), bookmark folders (23.15), and on 2026-12-02 the primary password (23.13) and the agent signing in with a saved login
+(23.7), sign-ins import (23.5), the old agent profile (23.8) and the sealed case (10.10).
+
+Built from the same list: ads, pop-ups and cookie banners (13.15), voice control of the browser
+(19.5, not run live), drag and drop from outside (10.11) and Lock Now (1.13).
+
+## Added 2026-12-01
+
+| # | Item | Left | Size |
+| --- | --- | --- | --- |
+| 5.4 | [Runs that pick up where they stopped](RELIABILITY.md) | All | M |
+| 10.13 | [Excel files in the workspace](WORKSPACES.md) | All | M |
+| 10.14 | [Word files in the workspace](WORKSPACES.md) | All | M |
+
+Built from the same list on 2026-12-01: better file attachments (3.25), a clean empty chat (3.26), the tray menu on left click (3.27),
+the command menu that remembers its search (3.28), the composer background (3.29), the chat sources
+card (3.30), the last workspace reopened (10.15), the window size remembered (3.31) and the browser
+pane width remembered (3.32).
+
+## Added 2026-12-09
+
+Left over from the passes of 2026-12-09, which built every row below except where this table says
+otherwise; nothing they built was run in the app by hand (Playwright passed in an isolated profile).
+Rows fully built that day have left the list: 3.39, 3.41-3.44, 16.9-16.12, 18.7-18.9, 20.12, 20.14,
+21.21-21.23 and 23.23 (16.12 already worked). Each area file says what was built.
+
+| # | Item | Left | Size |
+| --- | --- | --- | --- |
+| 1.21 | [Backup that says what happened](PRIVACY.md) | The owner's steps: rebuild the script bundle, an exclude pattern that matches nested `node_modules`, a passphrase | S |
+| 2.24 | [Spend that matches the invoice](PERFORMANCE.md) | Currencies other than USD; the run in the app of the price override (the plugins branch `model-pricing` was merged on 2026-12-11) | S |
+| 3.40 | [Background work shown in the chat](EXPERIENCE.md) | Output kept after a crash or force quit | S |
+| 10.18 | [Workspace personas, the layers left](WORKSPACES.md) | Nothing to build on: personas were removed with the agent modes on 2026-12-10, and the row waits for a decision on whether they come back | M |
+| 12.7 | [VPN with a chosen location](VPN.md) | A real vendor; only the vendor-neutral side and a fake provider exist | L |
+| 16.14 | [Task details left](AUTOMATION.md) | The month's ceiling can be passed by one run | S |
+| 17.6 | [Agent-to-agent messages](INTEGRATIONS.md) | Replaced on 2026-12-11 by the bot network relay, which stores nothing; what is left is in [A2A](A2A.md), 29.1–29.12 | L |
+| 18.10 | [Memory checked with a real model](MEMORY.md) | A run with the owner's key | S |
+| 20.13 | [Several sessions collected as one](CODING.md) | The chat's own tools kept out of a held folder; sibling folders share `.git` | M |
+
+## 1. [Privacy](PRIVACY.md)
+
+| # | Item | Left | Size |
+| --- | --- | --- | --- |
+| 1.3 | Encrypted data at rest | The plain files listed in the area file (the knowledge index, media library, Chromium partitions, logs and others), a decision on converting the bot and sealed-case memory and case logs of installs that already had encryption on (the conversion covers them since 2026-12-17, not run in the app), a notice when no keystore exists, exports that open each chat's run record and the task prompts, and a run in the app of what was built 2026-12-03 (the vault on for upgraded installs with its notice, a conversion stopped partway finished at the next start, attachments and the picked-files list sealed, addresses converted). Staged attachment copies and picked paths of a paste never sent and of a cleared chat are not removed. The start-up conversion runs before the window opens, and a file that can never be read makes every start try again (26.35, 26.74). `tests/unit/renderer/home-attachments.test.tsx` needs `dropPromptFile` in its mock | L |
+| 1.4 | App lock | One run of Windows Hello on a Windows machine: the PowerShell bridge was rewritten 2026-11-30 after a read found it could never report a result, and has not been run | S |
+| 1.5 | Encrypted backup | A passphrase required for new backups; the raw vault key sent only to the bundled script (added 2026-12-02) | S |
+| 1.6 | Private chat | All | M |
+| 1.8 | Account and cloud data deletion | All | M |
+| 1.9 | Encrypted sync across devices | All | L |
+| 1.10 | App-wide Privacy Mode | The known gaps listed in the area file (loopback spellings fixed 2026-11-28; the computer-use driver and Ollama cloud models found 2026-12-02) | L |
+| 1.11 | Lost app lock passphrase | All: the lock screen and dialog do not say how to get back in (checked 2026-12-02) | S |
+| 1.16 | Providers asked to keep less | In the plugins repo: `metadata.keepLess` on the two OpenRouter model manifests, without which the Settings → Privacy switch stays hidden and no request carries "deny", and a `retention` text per catalogue provider, checked against its published policy (the bundled Ollama manifest has its own). One tool turn on an OpenAI reasoning model with a real key, to confirm `store: false` accepts resent reasoning items. The switch and the recipient view opened in the app (the app side was built 2026-12-03, not run in the app) | S |
+| 1.17 | Search services that keep less | All | S–M |
+
+## 2. [Performance](PERFORMANCE.md) and 5. [Reliability](RELIABILITY.md)
+
+| # | Item | Left | Size |
+| --- | --- | --- | --- |
+| 2.5 | Smooth streaming | A frame of 115 ms in one of five runs of the long-chat check, and that check in the release preflight (reopened 2026-12-02 because a long chat was most likely never measured; the check of 2.7 streams into a seeded 100-turn chat since 2026-12-03, and five runs that day on a production build with the first part of 2.10 gave 59–60 fps, no long task and no frame over 50 ms in the other four; the fix is 2.10) | M |
+| 2.7 | Performance check | The long-chat run in the release preflight. A list benchmark that refreshes 200 chats. Start-up measured on the window the user sees, not the hidden start window (26.20). The script has no pass or fail threshold (the long chat, its open time and the memory figures were built 2026-12-03 and run five times that day on a production build, not a packaged app, with no fix needed; the baseline is in the area file) | S |
+| 2.9 | Every model call traced | A run in the built app with a subagent, a compaction and the memory rewrite after it, read in Run insights and Settings → Usage, then the count against a provider's usage page (needs 2.11). A decision on memory rewrites in run budgets: they start after the run ends, so a per-run limit cannot count them. No pause inside a subagent or a compaction, only before the next main call. Calls with no chat are not traced: the workspace text action, realtime voice, media tools (built 2026-12-03, not run in the app) | S |
+| 2.10 | Long chats stream smoothly | First part: a stream into a long chat in the built app, with tool calls and a reply that has images, and the frame figures from 2.7's `npm run perf`. An SDK app that read `argsText` on tool-argument deltas now gets an empty string there and the whole text on `tool_call_input`. While the window is hidden, deltas wait for the next other event of the run. Still worked out once per frame: the links of the reply being streamed, the outline's list, the page around the chat and the token count. Realtime voice still sends the whole argument on each delta (built 2026-12-03, not run in the app). Second part, not started: a virtualised chat list | S, then M |
+| 2.12 | One effort per chat | The model button and the effort slider opened in the built app on a model with a saved effort, one without, a DeepSeek model (shows `low`) and an OpenRouter model (shows "Automatic"), and a level picked in Settings → Assistant shown on the button. The Settings select does not follow a level changed in the composer, and its "Provider default" entry sends `medium`. The target: task 5 of 2.11 before and after, three repeats on two providers; the "before" run needs a build older than `c6feca95a3`. The default level, which 2.11 sets. The slider's first stop shows the level's name without the word "default". Short first messages now go at `medium` instead of `none` and may start later. Every main chat now carries the `## Workspace` prompt section (built 2026-12-03, not run in the app) | S |
+| 2.13 | Failures show within 30 s | The error within 30 s and the "Retrying" notes were checked in the built app on macOS 2026-12-07. On the chat-completions protocol a provider that sends response headers and then nothing still waits for the 10-minute run timer. Calls made without streaming (compaction, scheduled tasks) and providers that need no key (Ollama) have no 20 s limit. Whether 20 s is too short for a provider that holds back its headers while a model reasons, or for a local server with a key that is loading a model. The memory rewrite and the text actions now make one attempt, not three. 26.102 was to ship with this and is still open (built 2026-12-03, checked by script, not run in the app) | S |
+| 2.17 | Chat list and opening without full loads | The sidebar in the built app: a new chat, a rename made in Settings, a deletion, a run in another window, and a chat with large attachments opened. The list benchmark of 2.7, which must seed stored titles or measure a second refresh. The watcher on Windows and Linux. A chat written before this build gets its stored title at its next message. Settings chat history, Usage and retention still go through the folder four times, and 26.15, 26.18 and 26.113 stay open (built 2026-12-03, checked by script, not run in the app) | S |
+| 2.21 | Honest output limits | The check in the built app: a reply cut at the limit with its notice and Continue, the error on a turn that ends at the limit with no text, and a scheduled task on a Claude model with the 128,000 cap. In the plugins repo: a maximum on the manifests that declare none, which keep 8,192 (six Claude models, GPT-5.4 to 5.6, every xAI, Google, Mistral, MiniMax and Reka model, four other Qwen models, IteraCompute's Qwen and OpenRouter Auto). The larger cap leaves less input, so compaction starts earlier. With a token budget a failed request is charged the full cap, now up to 128,000 (26.146). The notice names the output limit even when the budget made the cut. A tool call cut at the limit still runs with incomplete arguments. Tasks, subagents and voice get no mark. The unit tests whose rule changed were edited and not run (built 2026-12-03, checked by script, not run in the app) | S |
+| 2.14 | Compaction at any window size | The seeded long chat of 2.11 that checks the 200K cap and a compaction below it. Nothing is shown while the summary is written, and all summariser parts share one 5-minute limit, so a chat of several megabytes can still fail to compact. A current turn that alone is over 200K goes above the cap. Tasks, subagents, voice and the text actions are not capped. A failed compaction is remembered in memory only, and a short outage turns automatic compaction off for that chat until a restart, a manual compaction or a clear. 26.71 and 26.110 stay open (built 2026-12-03, checked by script, not run in the app) | S |
+| 2.15 | Read-only tools run together | A turn with several searches and page fetches in the built app, which should take about the time of the slowest call (or task timings from 2.11). In the plugins repo: a request rate or concurrency in the search manifests, which the app would then honour per engine; until then an engine with a low rate (Brave's free plan, about 1 per second) can answer 429 to all but one search of a group. Plugin hooks and case-log lines for a group come in completion order. The output-bytes budget can pass its limit by one group's other outputs (built 2026-12-03, checked by script, not run in the app) | S |
+| 2.16 | Cache-stable tools and skills | In the plugins repo: `"deferTools": true` in the `cache` block of the Anthropic manifests; until then deferral is off everywhere. One live Anthropic call: a `tool_search` load, then the next call accepted with the `tool_reference` and reporting the earlier prefix as cache read, with no server search tool in the request. On the call that compacts, tools loaded before the summary are deferred with no reference until the next call. A follow-up that brings a new hint (an MCP server name, a task word, a skill request) adds tools to the starting set, sent without deferral, so its first call misses the cache: keep the preload, or defer those tools and pay a `tool_search` turn, needs a decision. OpenAI, DeepSeek and xAI have no route: `allowed_tools` sends every eligible schema on each call (against 2.20) and needs a decision, the Responses `tool_search` items need a new round-trip, and chat-completions has no deferral. Preloading `subagent` adds about 400 tokens to every first call (2.20). The two Targets need 2.11 (built 2026-12-03, checked by script, not run in the app) | M |
+| 2.19 | Memory rewrite off the chat path | A run in the built app: a chat on Ollama with a hosted memory model chosen, a voice session, and a chat on a reasoning model, where the 4,096-token cap may still cut the reply. A "Use the chat's model" switch in Settings → Memory and a memory row in the Privacy centre for that case, which need new strings in the locale files; until then installs that ran memory before keep the copied model as their choice. With a hosted memory model chosen, a chat that alternates hosted and local turns within two minutes has its pending hosted turns marked processed too, and so do pending turns in snapshots written before this (built 2026-12-03, checked by script, not run in the app) | S |
+| 2.11, 2.20, 2.22 | Research benchmark, a smaller fixed prompt (its 9K Target, measured by 2.11; the cuts built 2026-12-03, not run in the app), fewer waits before the first call (cache settings that keep less, 2.18, built 2026-12-02) | All (added 2026-12-02); order in [the three pillars](#the-three-pillars-added-2026-12-02) | S to M each |
+
+## 3 to 7. Experience, accessibility, distribution, languages
+
+| # | Item | Left | Size |
+| --- | --- | --- | --- |
+| 3.10 | [Chat export, import and sharing](EXPERIENCE.md) | Import from other assistants, a share link (export as Markdown, HTML or PDF built 2026-11-30) | S–M |
+| 3.19 | [Library page UI](EXPERIENCE.md) | All | M |
+| 3.36 | [Activity page](EXPERIENCE.md) | Scheduled task runs on the page | S |
+| 3.30 | [Chat sources card](EXPERIENCE.md) | The check in the running app with a real Tor: the agent opens a page in a Tor tab, a click on it in the Sources card opens a Tor tab, and "Load previews" sends no direct request to it; the same for a page that tab opened as a popup. The code was built 2026-12-03, not run in the app: a source opens on the route of the tab the agent saw it in, popups and tabs the user opened included (the browser tool's `focus`, `snapshot`, `console` and `act` results now name the tab's route), and a link seen in a Tor or proxy tab gets no preview | S |
+| 3.37 | [One model per chat](EXPERIENCE.md) | The check in the built app (built 2026-12-04, not run in the app) | S |
+| 4.5 | [Accessibility checks](ACCESSIBILITY.md) | All; needs two development dependencies added (nothing blocks it) | S |
+| 6.1 | [Signed and notarised builds](DISTRIBUTION.md) | All; needs paid certificates | L |
+| 6.2 | [Website and user docs](DISTRIBUTION.md) | All | L |
+| 6.3 | [arm64 builds for Windows and Linux](DISTRIBUTION.md) | All | M |
+| 6.5 | [Published CLI and SDK](DISTRIBUTION.md) | All; evidence bundles already point their reader to the CLI's `verify` | S |
+| 6.6 | [Reproducible Linux build](DISTRIBUTION.md) | All | L |
+| 6.7 | [Outside audit](DISTRIBUTION.md) | All | L |
+| 7.1 | [Complete Italian](LANGUAGES.md) | All | M |
+| 7.2 | [More languages](LANGUAGES.md) | All | M each |
+| 7.3 | [Languages from plugins](LANGUAGES.md) | All | M |
+| 7.4 | [Role labels](LANGUAGES.md) | All; after 10.17 and 7.3 | S–M |
+
+## 8 and 9. [Plugins](PLUGINS.md) and [payments](PAYMENTS.md)
+
+| # | Item | Left | Size |
+| --- | --- | --- | --- |
+| 8.1 | Plugin catalogue | Plugin permissions, install from URL or file (catalogue, updates and the install confirmation are built) | M |
+| 8.2 | Sign-in for plugin servers | `servers.json` http entries; after uninstall, local servers copied to the user's folder and provider API keys stay (settings, secrets and server sign-ins are removed since 2026-11-30) | S |
+| 8.3 | Sign-in declared by a plugin | All | M |
+| 8.4 | Kucedr identity for plugins | All | M |
+| 8.5 | Paid plugins sold by the author | All | S |
+| 8.6 | Paid plugins sold in the catalogue | All | L |
+| 8.7 | Publisher accounts and payouts | All | L |
+| 8.8 | App bridge and settings forms | Composer insert, agent prompt, tool calls, app open, embedded-app theme, permissions, richer form fields | M |
+| 9.1 | Kucedr Storage | All | L |
+| 9.2 | Plans and checkout | All | M |
+| 9.3 | Entitlements | All | M |
+| 9.4 | Manage subscription | All | S |
+| 9.5 | Further paid services | All | L each |
+| 9.6 | Desk licence | All | M |
+
+## 10 to 13. Workspaces, Tor, VPN, shield
+
+| # | Item | Left | Size |
+| --- | --- | --- | --- |
+| 10 | [Workspaces](WORKSPACES.md#left) | The "Left" list | — |
+| 10.17 | [Workspace role](WORKSPACES.md) | All | M–L |
+| 11.4 | [Built-in Tor](TOR.md) | All | L |
+| 11.5 | [Separate Tor circuits](TOR.md) | All; after a real Tor run | M |
+| 12.3 | [Browse through a VPN profile](VPN.md) | All | L |
+| 12.5 | [Proxy profiles with login](VPN.md) | All | S–M |
+| 12.6 | [HTTPS-only routed tabs](VPN.md) | All | S–M |
+| 13.2 | [Site rules](SHIELD.md) | All | M |
+| 13.4 | [Command and plugin limits](SHIELD.md) | Plugin scripts, local connector servers, the plugin `network:` permission (commands are built, 21.10) | M |
+| 13.6 | [Browsing hygiene](SHIELD.md) | HTTPS first (left out by decision: the http fallback broke pages on Electron 44) | S |
+| 13.8 | [Network view](SHIELD.md) | All | M |
+| 13.9 | [Local-only switch](SHIELD.md) | One network setting with Normal, Through my proxy and Local only (loopback only), and its capture on three platforms; until then Privacy Mode with no proxy blocks everything, local models included | M |
+| 13.20 | [DNS hints kept on the tab's route](SHIELD.md) | All; the fix only if gate 4 shows a leak (added the afternoon of 2026-12-02) | S, then M |
+| 13.12 | [Dangerous site blocking](SHIELD.md) | The phishing list; waits on a source whose licence allows bundling | S |
+| 13.13 | [Site permission prompts](SHIELD.md) | Remembered answers per site | M |
+| 13.16 | [Pane hygiene](SHIELD.md) | A capture on Windows and Linux showing no spellcheck dictionary request. Checked 2026-12-07 in the built app on macOS on all four routes: no page, worker, service worker, header or DOM showed Kucedr or Electron; the full Chromium version in `getHighEntropyValues` is what Chrome also reports and was left | S |
+| 13.17 | [Background Chrome sandboxed](SHIELD.md) | The binary: Chrome for Testing or the headless shell, picked after a capture of each; the installed Chrome still calls `accounts.google.com`, Safe Browsing's key server and `www.google.com` by itself. The sandbox and the Autofill switch were checked 2026-12-07 on macOS, in a background run in the built app and by a net log of the same launch (no Autofill server request); Linux not run, and on Windows background Chrome does not start until 26.108 | M |
+| 13.19 | [The agent follows the tab's route](SHIELD.md) | All | M |
+
+## 14 to 18. Terminal, local models, automation, integrations, memory
+
+| # | Item | Left | Size |
+| --- | --- | --- | --- |
+| 14.1 | [Sound back end](TERMINAL.md) | The remainder | M |
+| 14.2 | [Terminal panel](TERMINAL.md) | All | M |
+| 14.3 | [Tabs and essentials](TERMINAL.md) | All | M |
+| 14.5 | [Terminal and chat](TERMINAL.md) | All | M |
+| 14.6 | [Agent commands visible](TERMINAL.md) | All | M |
+| 14.7 | [Checks](TERMINAL.md) | All | S |
+| 15.2 | [Model downloads](LOCAL.md) | All | M |
+| 15.3 | [Local knowledge](LOCAL.md) | Offer a local embedding model (the pipeline already accepts one) | M |
+| 15.5 | [Built-in runtime](LOCAL.md) | All | L |
+| 15.6 | [Local models with a usable context](LOCAL.md) | The first part's check against a real Ollama: a model loaded at 4K and at 32K, one not loaded yet, and one another client loaded at 32K, which Ollama reloads for the app's call; the check after the call is not run, by script or in the app. `metadata.loadedContext` on the Ollama plugin's copy in the plugins repo. The custom endpoint of Settings is not asked for its context (built 2026-12-03, the lookup checked by script against a mock server, not run in the app). The second part, not started: context size and keep-alive set through Ollama's API | S, then M |
+| 15.7 | [Ollama cloud models marked as remote](LOCAL.md) | All; after 13.9 | S |
+| 16.6 | [Health results](AUTOMATION.md) | All | M |
+| 16.7 | [Run while closed](AUTOMATION.md) | Start at login, tray task controls (close-to-tray and background timers exist) | M |
+| 17.1 | [One-click sign-in](INTEGRATIONS.md) | All; needs provider verification | L |
+| 17.2 | [Complete mail tools](INTEGRATIONS.md) | All | M |
+| 17.3 | [Connector management](INTEGRATIONS.md) | All | M |
+| 17.4 | [Per-workspace accounts](INTEGRATIONS.md) | All | M |
+| 17.5 | [Messaging channels](INTEGRATIONS.md) | All | L |
+| 18.5 | [Refresh while closed](MEMORY.md) | After quitting (with 16.7), other workspaces, reindex on file change (scheduled indexing exists) | M |
+
+## 19 to 22. Voice, coding, security, quality
+
+| # | Item | Left | Size |
+| --- | --- | --- | --- |
+| 19.3 | [Approvals by voice](VOICE.md) | Ask-first defaults for side-effect tools in voice, spoken yes or no (on-screen cards work) | M |
+| 19.4 | [Hand off to chat](VOICE.md) | Voice to chat (chat to voice works) | M |
+| 20.2 | [Same permission rules](CODING.md) | All | M |
+| 20.5 | [More coding harnesses](CODING.md) | A run with each real agent | S |
+| 20.8 | [Ask or Auto](CODING.md) | The approval card in the chat; Auto, after 20.2 | M |
+| 20.9 | [Steer a running coding agent](CODING.md) | All | M |
+| 21.1 | [Voice runs actions without asking](SECURITY.md) | With 19.3 | M |
+| 21.3 | [Restore can plant code](SECURITY.md) | Cloud version sync, coder harness homes | M |
+| 21.8 | [Build hardening](SECURITY.md) | All; with 6.1 | L |
+| 21.11 | [Assistant edits its own prompt](SECURITY.md) | A decision; a diff in the approval card | S |
+| 21.14 | [Sensitive data sealed before it reaches the model](SECURITY.md) | Canaries in tool arguments, voice and embeddings, the 200-document identifier set, the timing of `mask()` in the app. Keeping a restated password hidden after a restart: the values found by context are remembered in memory only, and the saved chat holds the bare value. The rest of the coverage listed in the row was built 2026-12-03, not run in the app | S |
+| 21.15 | [Ask before reading credential files](SECURITY.md) | A decision on `.env`, `*.pem` and `*.key` files a sandboxed command reads without naming them (`cat .e*`, `grep -r`), which still need no approval; `npm install` from a private registry. Checked in the built app on macOS 2026-12-07: the cards for `read`, `cat` and a patch, Deny, a scheduled task refused, `~/.npmrc` refused by the sandbox | S |
+| 21.16–21.18, 21.20 | [Asynchronous keystore calls, attachment metadata, a confidential provider, hidden values off the other paths](SECURITY.md) | All (added 2026-12-02) | S to M each |
+| 22.2 | [Coverage in CI](QUALITY.md) | All | S |
+| 22.3 | [Real-app checks](QUALITY.md) | All | M |
+| 22.4 | [Docs match the app](QUALITY.md) | Each feature doc naming its status (stale statements fixed 2026-11-28), and the statements found 2026-12-02 | S |
+| 22.5 | [Clean-install network check](QUALITY.md) | The runs on Windows and Linux, by hand or once the pipeline gets past `npm audit` (26.88); a release that carries the three reports; a decision on whether a recording inside the app is enough for Privacy T1 or a packet capture is still needed. Run on a packaged macOS arm64 build 2026-12-07, with the script brought up to date with setup | S–M |
+
+## 23 to 25. Browser, computer use, evidence
+
+| # | Item | Left | Size |
+| --- | --- | --- | --- |
+| 23 | [Browser](BROWSER.md#not-implemented-yet) | The rest of the "Not implemented yet" list | — |
+| 23.22 | [Clear cookies and site data](BROWSER.md) | All | S |
+| 24.7, 24.8, 24.10 | [Computer use](COMPUTER.md) | Screenshots to the model, provider computer tools, separate computer (24.1–24.6 and 24.9 built 2026-12-02; their audit fixes are in area 26) | L |
+| 25.4, 25.8, 25.9 | [Cases and evidence](EVIDENCE.md) | Built 2026-12-02; the gaps the audit found in the log, the bundle check and the timestamps are in area 26 | — |
+
+## 26. [Fixes from the code audit](FIXES.md)
+
+Written the afternoon of 2026-12-02: 154 rows (1 critical, 18 high, 71 medium and 64 low), besides
+69 security fixes kept out of this public repo and 30 defects that the rows of other items carry.
+The critical row and sixteen high rows were fixed the evening of 2026-12-02 (`7f9c5f2b2d` and
+`be65d7e649`, not run in the app): 26.2, 26.36–26.40, 26.64–26.67, 26.80–26.86. 26.1 was closed on
+2026-12-03 with no code change: the health check it describes was removed (16.8, `fd76f2f57e`).
+26.87 was closed on 2026-12-03 by the owner's decision (`2831b44554`, `1eb55f1011` and
+`d3cb14cc34`, not run in the app). The dialog of `b6d4823d6f` that offered to install the formerly bundled provider plugins
+was removed: the rule is the catalogue only, with no dialog, detection or migration. Built in its
+place: the setup check reads the saved provider and model, so an existing user opens Home and not
+Get started, and a chat whose provider is not installed fails in the chat with an error that names
+it, also when its key is still saved, so nothing is sent to the stored address. Voice, transcription, knowledge, web search and Coder selections that point at a provider no
+longer installed do not work until the user installs that plugin from the catalogue by hand; the
+saved keys and selections are kept and apply again then. No critical or high row is open. The low
+row 26.63 was fixed on 2026-12-03 with 3.30 (not run in the app). Two medium rows were fixed in
+part on 2026-12-03 with 1.3 (not run in the app): 26.68 (saved addresses are converted; a sealed
+case's memory and log, and each bot's memory, since 2026-12-17, checked by a unit test and not run
+in the app; an install that already had encryption on is not converted by itself, see
+[Privacy](PRIVACY.md#installs-that-had-encryption-on-before-2026-12-17)) and 26.74, which stays
+open (a conversion stopped partway is run again at the next start; a file that can never be
+opened still stops it). The medium row 26.3 was
+fixed on 2026-12-15: 64 renderer-only packages and @types/three moved to devDependencies, and
+`npm run notices` lists the ones the renderer bundles. The packaged macOS arm64 app went from 915 MB
+to 762 MB and started with no missing module; chat, Coder, the browser pane and computer use were
+not run in it. @radix-ui/react-separator, react-slider and react-tooltip, imported nowhere, were removed.
+The medium row 26.94 was fixed on 2026-12-16: when a selected folder turns up empty while its backup
+still holds files, nothing is deleted and the run fails, naming the folder (checked against a
+stand-in bucket, not run in the app). A failed S3 request now carries the provider's own error as
+its cause, so the log says what happened.
+The medium row 26.93 was fixed in part on 2026-12-16 and stays open: the skill creator, renamed
+`kucedr-skill-creator`, builds the skill in the workspace and installs, changes or removes it in
+`~/.kucedr/skills` with one elevated `bash` call the user approves (not run in the app). The
+mcp-builder and plugin-creator skills still write there directly.
+Ten browser rows were fixed on 2026-12-17, each checked with a driver or a bare Electron run outside
+the app and none run in the app: the medium rows 26.16, 26.50 and 26.98 and the low rows 26.21,
+26.31, 26.32, 26.53, 26.122, 26.123 and 26.141. 26.50 marks a deleted workspace's partition folder
+and removes it at the next start; folders orphaned before that stay. 26.98 leaves one case open: a
+large download whose bar is dismissed before its hash is done gets no hash or log entry.
+
+Fifteen rows were found in the re-check, in the work done after the audit. Most of them sit in
+uncommitted changes (the start and main windows, setup, and the provider plugins moved to the
+catalogue), where they are cheapest to fix before the changes are committed.

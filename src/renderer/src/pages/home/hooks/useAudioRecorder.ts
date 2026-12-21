@@ -1,6 +1,7 @@
 import { getMicrophoneConstraints } from '@/lib/microphone/constraints';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { MicrophonePermissionSettings } from '@shared/app_types';
+import { CLOCK_INTERVAL_MS } from './audio';
 
 export type AudioRecorderStatus = 'idle' | 'checking-permission' | 'recording' | 'stopping' | 'error';
 export type AudioRecorderPermissionState =
@@ -28,7 +29,6 @@ const AUDIO_MIME_TYPES = [
 ] as const;
 
 const RECORDING_TIMESLICE_MS = 1000;
-const CLOCK_INTERVAL_MS = 250;
 
 function canRecordAudio(): boolean {
 	const mediaDevices = navigator.mediaDevices as MediaDevices | undefined;

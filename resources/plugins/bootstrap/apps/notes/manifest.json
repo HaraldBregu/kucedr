@@ -1,0 +1,25 @@
+{
+	"title": "Notes",
+	"description": "Markdown notes saved in your workspace notes folder, with a sidebar and a rich text editor.",
+	"mode": "window",
+	"metadata": {
+		"version": "1.0.0",
+		"category": "productivity",
+		"entry": "index.html",
+		"image": "icon.svg",
+		"author": "Harald Bregu"
+	},
+	"window": {
+		"width": 820,
+		"height": 560,
+		"minWidth": 520,
+		"minHeight": 360,
+		"resizable": true,
+		"maximizable": true,
+		"frame": true,
+		"transparent": false,
+		"alwaysOnTop": false,
+		"type": "normal",
+		"titleBarStyle": "hidden"
+	}
+}

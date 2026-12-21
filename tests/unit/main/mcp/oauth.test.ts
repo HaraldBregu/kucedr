@@ -1,3 +1,9 @@
+const pluginSettings = jest.fn();
+jest.mock('../../../../src/main/plugins/plugins_settings', () => ({ pluginSettings }));
+jest.mock('../../../../src/main/plugins/plugins_providers', () => ({
+	pluginProviders: () => jest.requireActual('./providers').mcpProviders,
+}));
+
 import { mcpOAuthOptions } from '../../../../src/main/mcp/oauth_options';
 import { auth } from '@modelcontextprotocol/sdk/client/auth.js';
 import { createOAuthProvider } from '../../../../src/main/mcp/mcp_oauth_create_provider';
@@ -72,10 +78,9 @@ it.each(['gmailmcp.googleapis.com', 'calendarmcp.googleapis.com', 'drivemcp.goog
 );
 
 it('explains the Google credential requirement before attempting dynamic registration', () => {
-	delete process.env.GOOGLE_CLIENT_ID;
-	delete process.env.GOOGLE_CLIENT_SECRET;
+	pluginSettings.mockReturnValue({});
 	expect(() => mcpOAuthOptions('https://gmailmcp.googleapis.com/mcp/v1')).toThrow(
-		'GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET'
+		'Google plugin settings'
 	);
 });
 
@@ -95,20 +100,13 @@ it('leaves generic OAuth registration and authorization parameters unchanged', (
 });
 
 const originalRedirectUrl = process.env.CLIENT_REDIRECT_URL;
-const originalGoogleClientId = process.env.GOOGLE_CLIENT_ID;
-const originalGoogleClientSecret = process.env.GOOGLE_CLIENT_SECRET;
 
 beforeEach(() => {
 	process.env.CLIENT_REDIRECT_URL = 'http://127.0.0.1:3001/oauth/callback';
-	process.env.GOOGLE_CLIENT_ID = 'registered-client';
-	process.env.GOOGLE_CLIENT_SECRET = 'saved-secret';
+	pluginSettings.mockReturnValue({ client_id: 'registered-client', client_secret: 'saved-secret' });
 });
 
 afterEach(() => {
-	if (originalGoogleClientId === undefined) delete process.env.GOOGLE_CLIENT_ID;
-	else process.env.GOOGLE_CLIENT_ID = originalGoogleClientId;
-	if (originalGoogleClientSecret === undefined) delete process.env.GOOGLE_CLIENT_SECRET;
-	else process.env.GOOGLE_CLIENT_SECRET = originalGoogleClientSecret;
 	if (originalRedirectUrl === undefined) delete process.env.CLIENT_REDIRECT_URL;
 	else process.env.CLIENT_REDIRECT_URL = originalRedirectUrl;
 });
@@ -136,9 +134,9 @@ it('uses the configured redirect consistently in client metadata and OAuth', () 
 
 it('isolates Google options from generic MCP servers and requires the Google secret', () => {
 	expect(mcpOAuthOptions('https://example.com/mcp')).toEqual({});
-	delete process.env.GOOGLE_CLIENT_SECRET;
+	pluginSettings.mockReturnValue({ client_id: 'registered-client' });
 	expect(() => mcpOAuthOptions('https://gmailmcp.googleapis.com/mcp/v1')).toThrow(
-		'GOOGLE_CLIENT_SECRET'
+		'Google plugin settings'
 	);
 });
 
@@ -279,6 +277,7 @@ it('refreshes generic OAuth tokens without losing a refresh token omitted by the
 		access_token: 'renewed',
 		token_type: 'Bearer',
 		refresh_token: 'keep-refresh',
+		issuer: 'https://issuer.example',
 	});
 });
 

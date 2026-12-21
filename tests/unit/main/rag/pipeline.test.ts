@@ -13,11 +13,23 @@ jest.mock('../../../../src/main/settings_store', () => ({ getProvider: jest.fn()
 jest.mock('../../../../src/main/agent/knowledge/rag/embedding', () => ({
 	SelectedEmbeddingProvider: jest.fn(() => ({ embed })),
 }));
+jest.mock('../../../../src/main/agent/knowledge/rag/scan', () => ({
+	scanRag: async (indexName: string, vector: number[], topK: number) => {
+		const { SqliteVectorStore } = jest.requireActual('../../../../src/main/agent/knowledge/rag/sqlite');
+		const { ragVectorFile } = jest.requireActual('../../../../src/main/agent/knowledge/rag/vector_file');
+		const store = new SqliteVectorStore(ragVectorFile());
+		try {
+			return store.search(indexName, vector, topK);
+		} finally {
+			store.close();
+		}
+	},
+}));
 
 import { indexRag } from '../../../../src/main/agent/knowledge/rag/rag_index';
-import { queryKnowledgeTool } from '../../../../src/main/agent/tools/knowledge/query_knowledge';
+import { knowledgeTool } from '../../../../src/main/agent/tools/knowledge/knowledge';
 
-it('indexes local files and serves evidence through Query knowledge across persisted generations', async () => {
+it('indexes local files and serves evidence through Knowledge across persisted generations', async () => {
 	const root = await realpath(await mkdtemp(path.join(os.tmpdir(), 'kucedr-knowledge-pipeline-')));
 	const sources = path.join(root, 'sources');
 	const previousRoot = process.env.KUCEDR_E2E_DATA_ROOT;
@@ -59,32 +71,37 @@ it('indexes local files and serves evidence through Query knowledge across persi
 			'# Refunds\n\nRequest a refund within thirty days.'
 		);
 		await writeFile(path.join(sources, 'delivery.md'), '# Delivery\n\nOrders arrive in five days.');
-		await expect(indexRag([sources], 'fixture')).resolves.toEqual({ files: 2, vectors: 2 });
-		await expect(indexRag([sources], 'fixture')).resolves.toEqual({ files: 2, vectors: 2 });
-		expect(embed).toHaveBeenCalledTimes(2);
+		await expect(indexRag([sources], 'fixture')).resolves.toEqual({ files: 2, vectors: 2, skipped: 0, skippedReasons: {}, skippedFiles: [] });
+		await expect(indexRag([sources], 'fixture')).resolves.toEqual({ files: 2, vectors: 2, skipped: 0, skippedReasons: {}, skippedFiles: [] });
+		expect(embed).toHaveBeenCalledTimes(1);
 		const evidence = JSON.parse(
-			(await queryKnowledgeTool.run({ query: 'refund policy', count: 3 })) as string
+			(await knowledgeTool.run({ query: 'refund policy', count: 3 })) as string
 		);
-		expect(evidence).toMatchObject({ route: 'rag', abstain: false });
+		expect(evidence).toMatchObject({ abstain: false, limitations: [] });
 		expect(evidence.results).toEqual([
-			expect.objectContaining({
+			{
+				chunkId: expect.any(String),
 				path: 'sources/refunds.md',
-				range: { lineStart: 1, lineEnd: 3 },
+				lines: '1-3',
 				excerpt: '# Refunds\n\nRequest a refund within thirty days.',
-			}),
+			},
 		]);
+		expect(
+			JSON.parse((await knowledgeTool.run({ chunkId: evidence.results[0].chunkId })) as string)
+				.results
+		).toEqual(evidence.results);
 		await rm(path.join(sources, 'refunds.md'));
 		await indexRag([sources], 'fixture');
 		const removed = JSON.parse(
-			(await queryKnowledgeTool.run({ query: 'refund policy' })) as string
+			(await knowledgeTool.run({ query: 'refund policy' })) as string
 		);
-		expect(removed).toMatchObject({ route: 'abstain', abstain: true, results: [] });
+		expect(removed).toMatchObject({ abstain: true, results: [] });
 		await rm(path.join(sources, 'delivery.md'));
-		await expect(indexRag([sources], 'fixture')).resolves.toEqual({ files: 0, vectors: 0 });
+		await expect(indexRag([sources], 'fixture')).resolves.toEqual({ files: 0, vectors: 0, skipped: 0, skippedReasons: {}, skippedFiles: [] });
 		const requests = embed.mock.calls.length;
 		expect(
-			JSON.parse((await queryKnowledgeTool.run({ query: 'refund policy' })) as string)
-		).toMatchObject({ route: 'abstain', results: [] });
+			JSON.parse((await knowledgeTool.run({ query: 'refund policy' })) as string)
+		).toMatchObject({ abstain: true, results: [] });
 		expect(embed).toHaveBeenCalledTimes(requests);
 	} finally {
 		if (previousRoot === undefined) delete process.env.KUCEDR_E2E_DATA_ROOT;

@@ -1,15 +1,11 @@
-import type { ElementType } from 'react';
-import { CalendarIcon } from './calendar';
-import { ContactsIcon } from './contacts';
-import { DriveIcon } from './drive';
-import { GmailIcon } from './gmail';
+import { DRIVE_MCP_ID } from '@shared/drive_types';
 
-const SERVICES: Record<string, { name: string; icon: ElementType<{ className?: string }> }> = {
-	gmail: { name: 'Gmail', icon: GmailIcon },
-	'gmail-smtp': { name: 'Gmail', icon: GmailIcon },
-	'google-calendar': { name: 'Google Calendar', icon: CalendarIcon },
-	'google-drive': { name: 'Google Drive', icon: DriveIcon },
-	'google-contacts': { name: 'Google Contacts', icon: ContactsIcon },
+const SERVICES: Record<string, { name: string }> = {
+	gmail: { name: 'Gmail' },
+	'gmail-smtp': { name: 'Gmail' },
+	'google-calendar': { name: 'Google Calendar' },
+	[DRIVE_MCP_ID]: { name: 'Google Drive' },
+	'google-contacts': { name: 'Google Contacts' },
 };
 
 export function googleService(toolPart: { type: string; serviceId?: string }) {

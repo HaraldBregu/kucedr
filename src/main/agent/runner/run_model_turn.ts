@@ -10,9 +10,19 @@ import { modelOutputLimit } from './run_model_output_limit';
 import { modelInputLimit, MODEL_CONTEXT_SAFETY_TOKENS } from './run_model_input_limit';
 import { fitModelContext } from './run_model_context_budget';
 import type { KeyedLimiter } from '../limiter';
+import type { ChatRunBudget } from '../execution/chat_budget';
 import type { ExecutionBudget } from '../execution/budget';
 import { retryAfterMs } from './run_retry_after';
 import { resolveContextWindow } from '../../models/context';
+import { liveModelLimits } from '../../models/live';
+import { findModel } from '../../models';
+import { estimate } from '../../models/adapters/llm/estimate';
+import { local } from '../../models/adapters/llm/local';
+import { rates } from '../../models/adapters/llm/rates';
+import { price } from '../../models/adapters/llm/price';
+import { prefixHashes } from './run_prefix_hashes';
+import { mergeProviderItems } from '../session/session_merge_provider_items';
+import { runPluginHooks } from '../../plugins';
 
 export interface ModelTurnStream {
 	stream(request: LlmRequest): AsyncIterable<LlmEvent>;
@@ -36,23 +46,58 @@ export async function* runModelTurn(
 	providerLimiter?: KeyedLimiter,
 	onContextAccepted?: (systemPrompt: string | undefined) => void,
 	budget?: ExecutionBudget,
-	requiredContextMessages: Message[] = []
+	compactHistory?: () => Promise<
+		{ summary: string; userIndex: number; messages: Message[] } | undefined
+	>,
+	chatBudget?: ChatRunBudget
 ): AsyncGenerator<RuntimeEvent, ModelTurn> {
 	const maxRetries = 2;
-	const contextWindow = await resolveContextWindow(provider, modelId, modelOptions);
-	const outputLimit = modelOutputLimit(provider.id, modelId, modelOptions);
+	const free = local(provider.id, modelId);
+	const contextWindow = await resolveContextWindow(provider, modelId);
+	const outputLimit = modelOutputLimit(
+		provider.id,
+		modelId,
+		modelOptions,
+		findModel(provider.id, 'llm', modelId)
+			? undefined
+			: (await liveModelLimits(provider.id, modelId))?.maxOutputTokens
+	);
 	const maxTokens = contextWindow
 		? Math.min(outputLimit, Math.max(1, contextWindow - MODEL_CONTEXT_SAFETY_TOKENS - 2_048))
 		: outputLimit;
-	const context = fitModelContext({
+	const inputLimit = modelInputLimit(provider.id, modelId, maxTokens, contextWindow);
+	const maxInputTokens = compactHistory ? Math.min(inputLimit, 200_000) : inputLimit;
+	const contextInput = {
 		systemPrompt,
 		protectedSystemPrompt,
-		requiredContextMessages,
 		contextMessages,
 		messages,
 		tools,
-		maxInputTokens: modelInputLimit(provider.id, modelId, maxTokens, contextWindow),
-	});
+		maxInputTokens,
+		maxTurnInputTokens: inputLimit,
+		contextWindow,
+	};
+	let context;
+	if (compactHistory && contextWindow) {
+		context = fitModelContext({ ...contextInput, maxInputTokens: Infinity });
+		if (context.estimatedTokens >= Math.min(inputLimit * 0.8, maxInputTokens)) {
+			const fitted =
+				context.estimatedTokens > maxInputTokens ? fitModelContext(contextInput) : undefined;
+			const compacted = await compactHistory();
+			if (compacted) {
+				yield {
+					type: 'history_compacted',
+					summary: compacted.summary,
+					userIndex: compacted.userIndex,
+				};
+				context = fitModelContext({ ...contextInput, messages: compacted.messages });
+			} else if (fitted) {
+				context = fitted;
+			}
+		}
+	} else {
+		context = fitModelContext(contextInput);
+	}
 	onContextAccepted?.(context.systemPrompt);
 	const contextUsage = {
 		providerId: provider.id,
@@ -63,21 +108,45 @@ export async function* runModelTurn(
 		contextWindow,
 	};
 	yield { type: 'context_usage', context: contextUsage };
+	const hookEvent = {
+		agent: input.toolProfile ?? 'chat',
+		agentId: input.agentId,
+		runId: input.runId,
+		sessionId: input.sessionId,
+	};
+	const hookModel = {
+		id: modelId,
+		provider: provider.id,
+		effort: input.effort,
+		contextWindow,
+		maxTokens,
+		options: modelOptions,
+	};
+	await runPluginHooks('PRE_MODEL_TURN', {
+		...hookEvent,
+		model: hookModel,
+		estimatedInputTokens: context.estimatedTokens,
+		messageCount: context.messages.length,
+		toolCount: context.tools.length,
+	});
 	for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
-		const attemptStartedAt = Date.now();
-		let firstTokenAt: number | undefined;
+		let timing: { durationMs?: number; firstTokenLatencyMs?: number } = {};
 		let visibleOutput = false;
 		let content = '';
 		let model = modelId;
 		let stopReason: string | undefined;
 		let usage: ModelTurn['usage'];
 		const providerItems: MessageContentBlock[] = [];
-		const pending = new Map<string, { name: string; argsText: string }>();
+		const pending = new Map<string, { name: string; argsText: string; masked?: string }>();
+		const outputTokens = chatBudget
+			? yield* chatBudget.beforeCall(context.estimatedTokens, maxTokens, signal)
+			: maxTokens;
+		let invoked = false;
 		const lease = providerLimiter
 			? await providerLimiter.acquire(provider.id.trim().toLowerCase(), signal)
 			: undefined;
 		let retryDelay: number | undefined;
-		let settleUsage: ((usage?: import('../types').SessionUsage) => void) | undefined;
+		let settleUsage: ((usage?: import('../types').SessionUsage, cost?: number) => void) | undefined;
 		if (lease) {
 			yield {
 				type: 'provider_queue_metrics',
@@ -89,7 +158,17 @@ export async function* runModelTurn(
 
 		try {
 			signal.throwIfAborted();
-			settleUsage = budget?.reserveModel(context.estimatedTokens, maxTokens);
+			settleUsage = budget?.reserveModel(
+				context.estimatedTokens,
+				outputTokens,
+				free
+					? 0
+					: price(
+							{ inputTokens: context.estimatedTokens, outputTokens },
+							rates(provider.id, modelId).pricing
+						).costMicros
+			);
+			invoked = true;
 			for await (const event of llm.stream({
 				provider,
 				model,
@@ -97,18 +176,27 @@ export async function* runModelTurn(
 				systemPrompt: context.systemPrompt,
 				messages: context.messages,
 				tools: context.tools,
-				maxTokens,
+				maxTokens: outputTokens,
 				options: modelOptions,
 				signal,
 				streaming,
+				...(input.sessionId ? { sessionId: input.sessionId } : {}),
 			})) {
+				if (event.type === 'model_call_start') {
+					yield {
+						...event,
+						prefix: prefixHashes(context.systemPrompt, context.tools, context.messages),
+						purpose: input.task,
+						providerId: provider.id,
+					};
+					continue;
+				}
 				if (
 					event.type === 'model_call_delta' ||
 					event.type === 'model_tool_call_start' ||
 					event.type === 'model_tool_call_args_delta'
 				) {
 					visibleOutput = true;
-					firstTokenAt ??= Date.now();
 				}
 				if (event.type === 'model_call_delta') content += event.delta;
 				if (event.type === 'model_provider_item') {
@@ -125,15 +213,23 @@ export async function* runModelTurn(
 					const toolCall = pending.get(event.id);
 					if (toolCall) toolCall.argsText += event.jsonDelta;
 				}
+				if (event.type === 'model_tool_call_end' && event.masked !== undefined) {
+					const toolCall = pending.get(event.id);
+					if (toolCall) toolCall.masked = event.masked;
+				}
 				if (event.type === 'model_call_end') {
 					model = event.model;
 					stopReason = event.stopReason;
+					timing = {
+						durationMs: event.durationMs,
+						firstTokenLatencyMs: event.firstTokenLatencyMs,
+					};
+					const loadedWindow = (await resolveContextWindow(provider, modelId)) ?? contextWindow;
 					usage = {
 						...event.usage,
 						context: {
 							...contextUsage,
-							contextWindow:
-								contextWindow ?? (await resolveContextWindow(provider, modelId, modelOptions)),
+							contextWindow: loadedWindow,
 							inputTokens:
 								event.usage?.inputTokens && event.usage.inputTokens > 0
 									? event.usage.inputTokens
@@ -155,30 +251,69 @@ export async function* runModelTurn(
 							),
 						},
 					};
+					if (usage.context?.estimated) {
+						const estimated = estimate(
+							event.usage,
+							usage.context,
+							rates(provider.id, modelId).pricing,
+							local(provider.id, modelId)
+						);
+						if (estimated !== event.usage) usage = { ...estimated, context: usage.context };
+					}
 					yield {
 						...event,
 						usage,
-						durationMs: Date.now() - attemptStartedAt,
-						...(firstTokenAt ? { firstTokenLatencyMs: firstTokenAt - attemptStartedAt } : {}),
 						retryCount: attempt,
+						purpose: input.task,
+						providerId: provider.id,
 					};
+					if (
+						loadedWindow &&
+						loadedWindow !== contextWindow &&
+						context.estimatedTokens > loadedWindow
+					)
+						throw new Error(
+							`This prompt is about ${context.estimatedTokens} tokens, but the model was loaded with a context of ${loadedWindow} tokens, so the model did not see all of it and the reply was stopped. Load the model with a larger context, or send the message again.`
+						);
 					continue;
 				}
 				yield event;
 			}
 
-			return {
+			const turn: ModelTurn = {
 				content,
 				model,
 				stopReason,
+				...(outputTokens < maxTokens ? { budgetCapped: true } : {}),
 				usage,
-				providerItems,
+				providerItems: mergeProviderItems(providerItems),
 				toolCalls: [...pending].map(([id, toolCall]) => ({
 					id,
 					name: toolCall.name,
 					args: parseToolArgs(toolCall.argsText),
+					...(toolCall.masked !== undefined ? { masked: parseToolArgs(toolCall.masked) } : {}),
 				})),
 			};
+			void runPluginHooks('POST_MODEL_TURN', {
+				...hookEvent,
+				model: { ...hookModel, id: model },
+				stopReason,
+				usage,
+				retryCount: attempt,
+				...timing,
+				content,
+				toolCalls: turn.toolCalls.map(({ id, name }) => ({ id, name })),
+			});
+			if (chatBudget) {
+				chatBudget.record(
+					usage?.context
+						? usage.context.inputTokens + usage.context.outputTokens
+						: context.estimatedTokens + outputTokens
+				);
+				invoked = false;
+				yield* chatBudget.warnings();
+			}
+			return turn;
 		} catch (error) {
 			if (
 				signal.aborted ||
@@ -189,15 +324,22 @@ export async function* runModelTurn(
 				attempt >= maxRetries
 			)
 				throw error;
-			retryDelay = retryAfterMs(error) ?? Math.min(250 * 2 ** attempt, 2_000);
+			retryDelay = retryAfterMs(error) ?? 1_000 * 4 ** attempt * (0.75 + Math.random() / 2);
 		} finally {
 			settleUsage?.(
 				usage
-					? { inputTokens: usage.inputTokens ?? 0, outputTokens: usage.outputTokens ?? 0 }
-					: undefined
+					? {
+							inputTokens: usage.context?.inputTokens ?? usage.inputTokens ?? 0,
+							outputTokens: usage.context?.outputTokens ?? usage.outputTokens ?? 0,
+						}
+					: undefined,
+				free || usage?.local ? 0 : usage?.costMicros
 			);
+			if (invoked) chatBudget?.record(context.estimatedTokens + outputTokens);
 			lease?.release();
 		}
+		if (chatBudget) yield* chatBudget.warnings();
+		yield { type: 'model_retry', attempt: attempt + 2, attempts: maxRetries + 1 };
 		if (retryDelay !== undefined) await wait(retryDelay, undefined, { signal });
 	}
 

@@ -1,5 +1,4 @@
 import type {
-	AccountProfile,
 	AuthCredentials,
 	AuthState,
 	SignUpInput,
@@ -10,6 +9,7 @@ import type {
 	AccountSessionEvent,
 } from './account';
 import { DeviceAccountBinding } from './binding';
+import { isAuthCallback } from './callback';
 
 interface AccountBinding {
 	accept(userId: string): boolean;
@@ -58,7 +58,8 @@ export class AuthService {
 	}
 
 	getState(): AuthState {
-		return structuredClone(this.state);
+		const host = this.provider?.host;
+		return structuredClone(host ? { ...this.state, host } : this.state);
 	}
 
 	getAccessToken(): string | null {
@@ -67,14 +68,6 @@ export class AuthService {
 
 	getSignedInUserId(): string | undefined {
 		return this.state.status === 'signedIn' ? this.session?.user.id : undefined;
-	}
-
-	async getProfile(): Promise<AccountProfile> {
-		return this.accountProvider().getProfile(this.requireSignedInUserId());
-	}
-
-	async updateProfile(profile: AccountProfile): Promise<AccountProfile> {
-		return this.accountProvider().updateProfile(this.requireSignedInUserId(), profile);
 	}
 
 	onStateChanged(listener: (state: AuthState) => void): () => void {
@@ -142,7 +135,8 @@ export class AuthService {
 	}
 
 	async signOut(): Promise<AuthState> {
-		if (this.provider) await this.provider.signOut();
+		// A local sign-out always clears this device; only the server-side revoke can fail, for example offline.
+		await this.provider?.signOut().catch(() => undefined);
 		this.binding?.clear();
 		this.applySession('session', null);
 		return this.getState();
@@ -151,7 +145,7 @@ export class AuthService {
 	async handleDeepLink(value: string): Promise<AuthState> {
 		try {
 			const url = new URL(value);
-			if (url.protocol !== 'kucedr:' || url.hostname !== 'auth' || url.pathname !== '/callback') {
+			if (!isAuthCallback(url)) {
 				throw new Error('The authentication link is invalid.');
 			}
 			if (url.searchParams.has('error')) throw new Error('The authentication link was rejected.');
@@ -217,12 +211,6 @@ export class AuthService {
 	private accountProvider(): AccountProvider {
 		if (!this.provider) throw new Error('Kucedr account services are unavailable.');
 		return this.provider;
-	}
-
-	private requireSignedInUserId(): string {
-		const userId = this.getSignedInUserId();
-		if (!userId) throw new Error('Sign in to manage your account.');
-		return userId;
 	}
 
 	private persistence(): 'encrypted' | 'memory' {

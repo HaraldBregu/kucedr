@@ -35,9 +35,8 @@ Reports about these repository components are in scope:
 
 - Electron sandbox, context isolation, navigation, preload, or IPC bypasses.
 - Unauthorized file access, path traversal, command execution, or permission bypasses.
-- Exposure or unauthorized use of provider credentials, MCP OAuth tokens, channel tokens, or account sessions.
+- Exposure or unauthorized use of provider credentials, MCP OAuth tokens, or account sessions.
 - Cross-app access to another app's data or privileged Coder and terminal APIs.
-- Unauthorized remote-agent or channel access, including allowlist bypasses.
 - Exposure of conversations, memory, Library files, Workspace data, or synchronized content.
 - Vulnerabilities in the SDK, CLI plugin handling, bundled MCP servers, or checked-in backend functions.
 
@@ -50,10 +49,9 @@ Credentials do not all use the same storage mechanism:
 
 | Data                                            | Current behavior                                                                                            |
 | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Model, database, and search API keys            | Stored in plaintext in local provider settings under `~/.kucedr/providers/settings.json`                    |
+| Model, database, and search API keys            | Encrypted with `safeStorage` in `~/.kucedr/providers/settings.json`; saving a new key requires secure storage. Keys saved as plaintext by earlier versions are encrypted the first time they are read with secure storage available |
 | Storage provider secret keys                    | Encrypted with Electron `safeStorage`; saving or opening them requires secure storage availability          |
 | MCP secrets and local-server environment values | Encrypted with `safeStorage` when available; otherwise retained in memory                                   |
-| Channel tokens                                  | Encrypted with `safeStorage` when available; otherwise retained in memory                                   |
 | Account sessions                                | Encrypted when secure storage is available; fall back to memory when it is unavailable or persistence fails |
 
 The secure-storage availability check rejects Linux's `basic_text` backend. Memory-only secrets
@@ -74,8 +72,6 @@ app-store JSON values, prompts, shared logs, or committed MCP manifests.
   background tasks from using actions already allowed by their configuration.
 - MCP approval follows each server's settings. Local stdio servers run as local processes, and remote
   servers receive data supplied to their tools. Review servers and their approval settings before enabling them.
-- Channel access follows configured direct-message policies and group allowlists. An open direct-message
-  policy permits any sender; choose the access policy appropriate for your account.
 - Coder tools and native terminal processes can execute with the desktop user's authority. A project
   working directory is not a security sandbox. See the [SDK boundaries](packages/sdk/README.md#whats-available).
 
@@ -85,12 +81,14 @@ the rest of the machine. Install trusted extensions and review permissions befor
 ## Data Sent to Services
 
 Local use does not require a Kucedr account. External model requests, embeddings, MCP calls,
-web browsing, and messaging can send task inputs or results to the configured services.
+and web browsing can send task inputs or results to the configured services.
 Their retention and processing policies apply to that data.
 
-Folder backup and version history sync upload selected content to configured storage. Version sync
+Folder backup uploads selected content to configured storage, encrypted with the backup passphrase
+when one is set ([Backup](docs/BACKUP.md#encryption)). Version history sync is designed
+([Cloud file synchronization](docs/STORAGE_SYNC.md)) but not wired into the app yet; once it is, it
 also sends saved S3 credentials to the authenticated backend registration function for encrypted
-server storage. See [Cloud file synchronization](docs/STORAGE_SYNC.md) for the deployment and data flow.
+server storage.
 
 Kucedr does not claim formal certification for regulated data. See the
 [application guide](docs/APPLICATION.md) and [contribution requirements](CONTRIBUTING.md#security-requirements)

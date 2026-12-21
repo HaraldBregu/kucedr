@@ -16,7 +16,6 @@ beforeEach(() => {
 	jest.clearAllMocks();
 	Object.defineProperty(window, 'PointerEvent', { configurable: true, value: MouseEvent });
 	Object.defineProperty(window, 'agent', { configurable: true, value: agentApi });
-	jest.spyOn(window, 'confirm').mockReturnValue(true);
 	agentApi.listSessions.mockResolvedValue([
 		{ id: 'session-1', title: 'First chat', createdAtMs: 1 },
 		{ id: 'session-2', title: 'Second chat', createdAtMs: 2 },
@@ -72,7 +71,8 @@ it('confirms and deletes every stored chat from the header actions', async () =>
 	await openActions(user);
 	await user.click(screen.getByRole('menuitem', { name: 'settings.chatHistory.delete' }));
 
-	expect(window.confirm).toHaveBeenCalledWith('settings.chatHistory.confirmDelete');
+	expect(await screen.findByText('settings.chatHistory.confirmDelete')).toBeInTheDocument();
+	await user.click(screen.getByRole('button', { name: 'common.delete' }));
 	await waitFor(() => expect(agentApi.deleteSession).toHaveBeenCalledWith('session-1'));
 	expect(agentApi.deleteSession).toHaveBeenCalledWith('session-2');
 });

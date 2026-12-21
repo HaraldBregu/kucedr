@@ -9,6 +9,7 @@ export interface EmbeddingInput {
 
 export interface EmbeddingProvider {
 	embed(input: EmbeddingInput, signal?: AbortSignal): Promise<EmbeddingResult>;
+	concurrency?(providerId: string, modelId: string): number | undefined;
 }
 
 export interface RagArtifactRecord {
@@ -37,12 +38,10 @@ export interface RagIndexDependencies {
 	vectors?: VectorStore;
 	mirror?: RagMirror;
 	signal?: AbortSignal;
+	progress?: (done: number, total: number) => void;
 }
 
-export interface RagIndexResult {
-	files: number;
-	vectors: number;
-}
+export type { RagIndexResult } from '../../../../shared/rag_status';
 
 export interface RagManifest {
 	indexName: string;
@@ -79,11 +78,18 @@ export interface RagSearchDependencies {
 	signal?: AbortSignal;
 }
 
+export interface RagSegment {
+	readonly label?: string;
+	readonly text: string;
+}
+
 export interface RagSource {
 	readonly source: string;
 	readonly sourceIndex: number;
 	readonly file: string;
-	readonly content: string;
+	readonly size: number;
+	readonly modified: number;
+	readonly segments?: readonly RagSegment[];
 }
 
 export interface VectorIndex {
@@ -109,12 +115,30 @@ export interface VectorRecord {
 	vector: number[];
 }
 
-export interface VectorMatch extends VectorRecord {
+export type VectorChunk = Omit<VectorRecord, 'vector'>;
+
+export interface VectorHit {
+	id: string;
 	score: number;
+}
+
+export interface VectorReuse {
+	sourceId: string;
+	sourceFingerprint: string;
+}
+
+export interface VectorSource {
+	sourceId: string;
+	size: number;
+	modified: number;
+	stamp: string;
+	fingerprint: string;
 }
 
 export interface VectorPublication extends VectorIndex {
 	records: readonly VectorRecord[];
+	reused?: readonly VectorReuse[];
+	sources?: readonly VectorSource[];
 }
 
 export interface VectorStore {
@@ -126,8 +150,24 @@ export interface VectorStore {
 		providerId: string,
 		modelId: string
 	): VectorRecord[] | undefined;
+	reusable(
+		indexName: string,
+		sourceId: string,
+		sourceFingerprint: string,
+		providerId: string,
+		modelId: string
+	): number;
+	source(indexName: string, sourceId: string): VectorSource | undefined;
 	publish(publication: VectorPublication): void;
-	search(indexName: string, vector: readonly number[], topK: number): VectorMatch[];
+	search(indexName: string, vector: readonly number[], topK: number): VectorHit[];
+	keyword(indexName: string, query: string, topK: number): string[];
+	chunks(indexName: string, ids: readonly string[]): VectorChunk[];
+	around(indexName: string, id: string, span: number): VectorChunk[];
+	summary(indexName: string): {
+		chunks: number;
+		paths: string[];
+		byPath: Array<{ path: string; chunks: number }>;
+	};
 	exportIndex(indexName: string, generation?: string): VectorPublication | undefined;
 	purge(indexName: string, generation?: string): { records: number; indexRemoved: boolean };
 	close(): void;

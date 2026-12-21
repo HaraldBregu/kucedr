@@ -8,19 +8,27 @@ export function addAssistantMessage(
 	content: string,
 	toolCalls: ToolCall[],
 	providerItems: MessageContentBlock[] = [],
-	usage?: SessionUsage
+	usage?: SessionUsage,
+	runId?: string,
+	truncated = false
 ): void {
 	if (state.lease && !state.lease.active) return;
 	if (!hasAssistantPayload(content, toolCalls)) return;
+	const skillIds = state.runContext.loadedSkills.filter((skill) => !skill.released).map((skill) => skill.id);
 	const contentBlocks: MessageContentBlock[] = [...providerItems];
 	if (content || contentBlocks.length === 0) {
 		contentBlocks.push({ type: 'text', text: content });
 	}
 	state.messages.push({
 		role: 'assistant',
+		...(runId ? { runId } : {}),
 		content: contentBlocks,
+		createdAtMs: Date.now(),
 		...(toolCalls.length > 0 ? { toolCalls } : {}),
 		...(usage ? { usage } : {}),
+		...(state.model !== 'default' ? { model: state.model } : {}),
+		...(state.runContext.skillsTracked ? { skillIds } : {}),
+		...(truncated ? { truncated: true } : {}),
 	});
 	persist(state);
 }

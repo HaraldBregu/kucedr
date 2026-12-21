@@ -1,0 +1,44 @@
+{
+	"id": "gpt-image-2.6-flare",
+	"name": "GPT Image 2.6 Flare",
+	"type": "text-to-image-model",
+	"authentication": "account",
+	"url": "https://avlnxreqkzszsznjhphr.supabase.co/functions/v1/kucedr-ai",
+	"default": true,
+	"location": "remote",
+	"metadata": {
+		"pricing": {
+			"date": "2026-12-10",
+			"url": "https://developers.openai.com/api/docs/pricing",
+			"input": 5,
+			"cachedInput": 1.25,
+			"imageInput": 8,
+			"cachedImageInput": 2,
+			"imageOutput": 30
+		},
+		"protocol": "images",
+		"promptAttachments": [{
+			"kind": "image",
+			"mimeTypes": ["image/png", "image/jpeg", "image/webp"],
+			"extensions": [".png", ".jpg", ".jpeg", ".webp"]
+		}],
+		"inputs": {
+			"size": {
+				"type": "string",
+				"title": "Aspect ratio",
+				"default": "auto",
+				"oneOf": [
+					{ "const": "auto", "title": "Auto" },
+					{ "const": "1024x1024", "title": "1:1" },
+					{ "const": "1536x1024", "title": "3:2" },
+					{ "const": "1024x1536", "title": "2:3" }
+				]
+			},
+			"quality": {
+				"type": "string",
+				"enum": ["low", "medium", "high", "auto"],
+				"default": "auto"
+			}
+		}
+	}
+}

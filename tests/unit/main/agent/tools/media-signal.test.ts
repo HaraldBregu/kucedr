@@ -16,9 +16,7 @@ jest.mock('../../../../../src/main/models/video', () => ({ createVideo }));
 jest.mock('../../../../../src/main/models/sound', () => ({ createSound }));
 jest.mock('../../../../../src/main/shared/media', () => ({ saveMedia }));
 
-import { createImageTool } from '../../../../../src/main/agent/tools/media/create_image';
-import { createSoundTool } from '../../../../../src/main/agent/tools/media/create_sound';
-import { createVideoTool } from '../../../../../src/main/agent/tools/media/create_video';
+import { mediaTool } from '../../../../../src/main/agent/tools/media/media';
 
 beforeEach(() => {
 	jest.clearAllMocks();
@@ -29,16 +27,19 @@ beforeEach(() => {
 });
 
 it.each([
-	['image', createImageTool, createImage, 'png'],
-	['video', createVideoTool, createVideo, 'mp4'],
-	['sound', createSoundTool, createSound, 'mp3'],
+	['image', createImage, 'png'],
+	['video', createVideo, 'mp4'],
+	['sound', createSound, 'mp3'],
 ] as const)(
 	'propagates the run signal through %s generation and saving',
-	async (kind, factory, create, extension) => {
+	async (kind, create, extension) => {
 		const controller = new AbortController();
-		await factory().run({ prompt: 'generate this' }, controller.signal);
+		await mediaTool().run({ kind, prompt: 'generate this' }, controller.signal);
 
-		expect(create).toHaveBeenCalledWith({ prompt: 'generate this' }, controller.signal);
+		expect(create).toHaveBeenCalledWith(
+			{ prompt: 'generate this', options: {} },
+			controller.signal
+		);
 		expect(saveMedia).toHaveBeenCalledWith(
 			kind,
 			extension,
@@ -55,7 +56,7 @@ it('generates and saves each requested image', async () => {
 		.mockResolvedValueOnce({ base64: 'aW1hZ2UtMg==', mimeType: 'image/jpeg' });
 	saveMedia.mockResolvedValueOnce('/tmp/image-1.png').mockResolvedValueOnce('/tmp/image-2.jpg');
 
-	await expect(createImageTool().run({ prompt: 'generate this', count: 2 })).resolves.toEqual({
+	await expect(mediaTool().run({ kind: 'image', prompt: 'generate this', count: 2 })).resolves.toEqual({
 		path: '/tmp/image-1.png',
 		mimeType: 'image/png',
 		images: [
@@ -63,8 +64,16 @@ it('generates and saves each requested image', async () => {
 			{ path: '/tmp/image-2.jpg', mimeType: 'image/jpeg' },
 		],
 	});
-	expect(createImage).toHaveBeenNthCalledWith(1, { prompt: 'generate this' }, undefined);
-	expect(createImage).toHaveBeenNthCalledWith(2, { prompt: 'generate this' }, undefined);
+	expect(createImage).toHaveBeenNthCalledWith(
+		1,
+		{ prompt: 'generate this', options: {} },
+		undefined
+	);
+	expect(createImage).toHaveBeenNthCalledWith(
+		2,
+		{ prompt: 'generate this', options: {} },
+		undefined
+	);
 	expect(saveMedia).toHaveBeenNthCalledWith(
 		1,
 		'image-1',
@@ -83,11 +92,13 @@ it('generates and saves each requested image', async () => {
 	);
 });
 
-it('limits image count from one to eight', () => {
-	const tool = createImageTool();
-	expect(tool.parseInput({ prompt: 'generate this' })).toMatchObject({ count: 1 });
-	expect(tool.parseInput({ prompt: 'generate this', count: 8 })).toMatchObject({ count: 8 });
-	expect(() => tool.parseInput({ prompt: 'generate this', count: 0 })).toThrow();
-	expect(() => tool.parseInput({ prompt: 'generate this', count: 9 })).toThrow();
-	expect(() => tool.parseInput({ prompt: 'generate this', count: 1.5 })).toThrow();
+it('limits image count from one to three', () => {
+	const tool = mediaTool();
+	const input = { kind: 'image', prompt: 'generate this' };
+	expect(tool.parseInput(input)).toMatchObject({ count: 1 });
+	expect(tool.parseInput({ ...input, count: 3 })).toMatchObject({ count: 3 });
+	expect(() => tool.parseInput({ ...input, count: 0 })).toThrow();
+	expect(() => tool.parseInput({ ...input, count: 4 })).toThrow();
+	expect(() => tool.parseInput({ ...input, count: 1.5 })).toThrow();
+	expect(() => tool.parseInput({ prompt: 'generate this' })).toThrow();
 });

@@ -1,15 +1,12 @@
 # Provider Reference
 
-Kucedr ships 31 provider manifests under `resources/providers`. This page inventories the 23
+> **2026-12-16:** provider plugins are no longer built in. Since 2026-12-05 they install from the plugin catalogue (30 plugins in the plugins registry on this date), during setup or from Settings → Plugins, and `resources/plugins/` holds only `bootstrap`, `kcdr-backups`, `kcdr-database` and `kcdr-skills` (the last three merged into `bootstrap` 2026-12-20). What follows inventories the manifests as they were when bundled; the catalogue is the current list.
+
+Kucedr ships 31 provider manifests as built-in plugins under `resources/plugins/<id>/manifest.json`. This page inventories the 23
 model, search, and database providers, their cataloged services, and whether the current runtime
 can execute each service.
 
-The inventory covers model, search, and database providers. Telegram is a
-messaging channel and is documented in [Kucedr Feature Reference](FEATURES.md#5-messaging-channels).
-The other manifests describe MCP, storage, messaging, and local-model integrations: Cloudflare,
-GitHub, GitLab, Microsoft, Notion, Ollama, Supabase, and Telegram. See
-[Kucedr Feature Reference](FEATURES.md) and [Account and Cloud Architecture](CLOUD.md) for their
-respective runtime paths.
+The inventory covers model, search, and database providers. See [Kucedr Feature Reference](FEATURES.md) and [Account and Cloud Architecture](CLOUD.md) for runtime paths.
 
 For Microsoft MCP app registration, permissions, and environment configuration, see
 [Microsoft MCP setup](MICROSOFT.md).
@@ -71,19 +68,19 @@ manifest.
 | [Black Forest Labs](https://dashboard.bfl.ai) | `black-forest-labs` | Image, Video | Available |
 | [Brave](https://api-dashboard.search.brave.com/app/keys)                           | `brave`             | Web search                                                       | Available                                                                |
 | [Cartesia](https://play.cartesia.ai/keys) | `cartesia` | Speech to text, Text to speech | Available |
-| [Cohere](https://dashboard.cohere.com/api-keys) | `cohere` | Chat, Speech to text, Embeddings | Available |
+| [Cohere](https://dashboard.cohere.com/api-keys) | `cohere` | Chat, Speech to text | Available |
 | [Deepgram](https://console.deepgram.com) | `deepgram` | Speech to text, Text to speech | Available |
 | [DeepSeek](https://platform.deepseek.com/api_keys) | `deepseek` | Chat | Available |
 | [ElevenLabs](https://elevenlabs.io/app/settings/api-keys) | `elevenlabs` | Speech to text, Text to speech, Audio | Available |
-| [Google](https://aistudio.google.com/apikey) | `google` | Chat, Speech to text, Text to speech, Realtime voice, Image, Video, Audio, Embeddings | Mixed: existing Lyria Realtime is catalog only |
+| [Google](https://aistudio.google.com/apikey) | `google` | Chat, Speech to text, Text to speech, Realtime voice, Image, Video, Embeddings | Available |
 | [Ideogram](https://ideogram.ai/manage-api) | `ideogram` | Image | Available |
 | [Jina AI](https://jina.ai/api-dashboard) | `jina` | Embeddings | Available |
-| [Kimi](https://platform.moonshot.ai/console/api-keys) | `kimi` | Chat | Available |
-| [Kling AI](https://app.klingai.com/global/dev) | `kling` | Image, Video, Audio | Available |
-| [MiniMax](https://platform.minimax.io/user-center/basic-information/interface-key) | `minimax` | Chat, Speech to text, Text to speech, Image, Video, Audio | Available |
+| [Kimi](https://platform.kimi.ai/console/api-keys) | `kimi` | Chat | Available |
+| [Kling AI](https://app.klingai.com/global/dev) | `kling` | Image, Video | Available |
+| [MiniMax](https://platform.minimax.io/user-center/basic-information/interface-key) | `minimax` | Chat, Speech to text, Text to speech, Image, Video | Available |
 | [Mistral AI](https://console.mistral.ai/api-keys) | `mistral` | Chat, Speech to text, Text to speech, Embeddings | Available |
 | [OpenAI](https://platform.openai.com/api-keys) | `openai` | Chat, Speech to text, Text to speech, Realtime voice, Image, Embeddings | Available |
-| [Pika](https://pika.art) | `pika` | Text to speech, Video, Audio | Partial: existing Pika 2.2 requires fal.run |
+| [Pika](https://pika.art) | `pika` | Video | Partial: existing Pika 2.2 requires fal.run |
 | [Pinecone](https://app.pinecone.io)                                                | `pinecone`          | Vector database                                                  | RAG mirroring with the user's selected database and saved credentials    |
 | [Qwen and Wan](https://modelstudio.console.alibabacloud.com) | `qwen` | Chat, Speech to text, Text to speech, Realtime voice, Image, Video, Embeddings | Available |
 | [Reka AI](https://platform.reka.ai/apikeys) | `reka` | Chat | Available |
@@ -103,7 +100,7 @@ Names and IDs match the bundled manifests. Model metadata links to the official 
 | Cohere | Command A+ (`command-a-plus-05-2026`); Command A (`command-a-03-2025`); Command A Translate (`command-a-translate-08-2025`); Command A Reasoning (`command-a-reasoning-08-2025`); Command A Vision (`command-a-vision-07-2025`); North Small Translate (`north-small-translate-1-0`); North Mini Code (`north-mini-code-1-0`) |
 | DeepSeek | DeepSeek V4 Pro (`deepseek-v4-pro`); DeepSeek V4.1 Flash (`deepseek-flash`) |
 | Google DeepMind / Google | Gemini 3.8 Flash (`gemini-3.8-flash`); Gemini 3.7 Flash (`gemini-3.7-flash`); Gemini 3.6 Flash (`gemini-3.6-flash`); Gemini 3.5 Flash (`gemini-3.5-flash`); Gemini 3.5 Flash Lite (`gemini-3.5-flash-lite`); Gemini 3 Flash Preview (`gemini-3-flash-preview`); Gemini 3.1 Pro Preview (`gemini-3.1-pro-preview`); Gemini 3.1 Flash Lite (`gemini-3.1-flash-lite`) |
-| Moonshot AI / Kimi | Kimi K3 (`kimi-k3`); Kimi K2.7 Code (`kimi-k2.7-code`); Kimi K2.7 Code Highspeed (`kimi-k2.7-code-highspeed`); Kimi K2.6 (`kimi-k2.6`); Kimi K2.5 (`kimi-k2.5`) |
+| Kimi | Kimi K3.1 Pro (`kimi-k3.1-pro`); Kimi K3.1 Pro Highspeed (`kimi-k3.1-pro-highspeed`); Kimi K3 (`kimi-k3`) |
 | MiniMax | MiniMax M3 (`MiniMax-M3`); MiniMax M2.7 Highspeed (`MiniMax-M2.7-highspeed`); MiniMax M2.7 (`MiniMax-M2.7`); MiniMax M2.5 (`MiniMax-M2.5`) |
 | Mistral AI | Mistral Large 4 (`mistral-large-4`); Mistral Small 4 (`mistral-small-2603`); Ministral 3 14B (`ministral-14b-2512`); Ministral 3 8B (`ministral-8b-2512`); Ministral 3 3B (`ministral-3b-2512`); Mistral Large 2512 (`mistral-large-2512`); Mistral Medium 3.5 (`mistral-medium-3-5`); Devstral 2512 (`devstral-2512`) |
 | OpenAI | GPT-6 Astra (`gpt-6-astra`); GPT-6.1 Sol (`gpt-6.1-sol`); GPT-6 Sol (`gpt-6-sol`); GPT-6 Luna (`gpt-6-luna`); GPT-5.6 Sol (`gpt-5.6-sol`); GPT-5.6 Terra (`gpt-5.6-terra`); GPT-5.6 Luna (`gpt-5.6-luna`); GPT-5.5 (`gpt-5.5`); GPT-5.5 Pro (`gpt-5.5-pro`); GPT-5.4 (`gpt-5.4`); GPT-5.4 Pro (`gpt-5.4-pro`); GPT-5.4 Mini (`gpt-5.4-mini`); GPT-5.4 Nano (`gpt-5.4-nano`) |
@@ -183,17 +180,13 @@ Names and IDs match the bundled manifests. Model metadata links to the official 
 
 | Provider | Cataloged models |
 | --- | --- |
-| ElevenLabs | Eleven Music (`eleven-music`); ElevenLabs Sound Effects (`elevenlabs-sound-effects`); Eleven Music v2 (`music_v2`); Eleven Music v2.5 (`music_v2_5`); Eleven Sound Effects v2 (`eleven_text_to_sound_v2`) |
-| Google DeepMind / Google | Lyria 3.5 (`lyria-3.5`); Lyria 3 Pro Preview (`lyria-3-pro-preview`); Lyria 3 Clip Preview (`lyria-3-clip-preview`); Lyria Realtime (`lyria-realtime`) |
-| Kuaishou / Kling AI | Kling Audio (`kling-audio`) |
-| MiniMax | Music 3.0 (`music-3.0`); Music 2.6 (`music-2.6`); Music Cover (`music-cover`) |
-| Pika | Pika Music (`pika-music`); Pika SFX (`pika-sfx`) |
+| ElevenLabs | Eleven Music (`eleven-music`); ElevenLabs Sound Effects (`elevenlabs-sound-effects`); Eleven Music v2 (`music_v2`); Eleven Music v2.5 (`music_v2_5`); Eleven Sound Effects v2 (`eleven_text_to_sound_v2`); Eleven Sound Effects v3 (`eleven_text_to_sound_v3`) |
+| ElevenLabs | Eleven Music (`eleven-music`); Eleven Music v2 (`music_v2`); Eleven Music v2.5 (`music_v2_5`); ElevenLabs Sound Effects (`elevenlabs-sound-effects`); Eleven Sound Effects v2 (`eleven_text_to_sound_v2`); Eleven Sound Effects v3 (`eleven_text_to_sound_v3`) |
 
 ### Embeddings
 
 | Provider | Cataloged models |
 | --- | --- |
-| Cohere | Embed v4 (`embed-v4.0`); Embed v5 Pro (`embed-v5.0-pro`); Embed v5 Fast (`embed-v5.0-fast`) |
 | Google DeepMind / Google | Gemini Embedding 2 (`gemini-embedding-2`); Gemini Embedding 001 (`gemini-embedding-001`) |
 | Jina AI | Jina Embeddings v3 (`jina-embeddings-v3`); Jina Embeddings v4 (`jina-embeddings-v4`); Jina Embeddings v5 Text Small (`jina-embeddings-v5-text-small`); Jina Embeddings v5 Text Nano (`jina-embeddings-v5-text-nano`); Jina Embeddings v5 Omni Small (`jina-embeddings-v5-omni-small`); Jina Embeddings v5 Omni Nano (`jina-embeddings-v5-omni-nano`) |
 | Mistral AI | Codestral Embed (`codestral-embed-2505`); Mistral Embed (`mistral-embed-2312`) |
@@ -202,7 +195,7 @@ Names and IDs match the bundled manifests. Model metadata links to the official 
 
 Anthropic uses Messages, OpenAI uses Responses, and the other chat providers use their compatible Chat Completions endpoints. Cohere uses its dedicated compatibility URL. Native media, speech, realtime, and embedding factories route the other capabilities.
 
-Google `lyria-realtime` is an existing catalog-only entry: realtime music needs a separate WebSocket protocol. Other Google music models use Interactions. The retained Google image preview IDs shut down on June 25; select their stable replacements. See [Google deprecations](https://ai.google.dev/gemini-api/docs/deprecations).
+The built-in audio catalog contains only the six ElevenLabs models listed above, and each has an executable adapter. Google, Kling, MiniMax and Pika audio models are not listed in the app catalog because their adapters are not implemented. The retained Google image preview IDs shut down on June 25; select their stable replacements. See [Google deprecations](https://ai.google.dev/gemini-api/docs/deprecations).
 
 Pika 2.5 and Pika audio use the native Pika developer API. Existing Pika 2.2 uses fal.run and needs compatible credentials. MiniMax `music-3.0` is restricted to existing paying accounts. Google Omni video uses Interactions; uploaded-video extension is unavailable in the EEA, Switzerland, and UK. See [MiniMax models](https://platform.minimax.io/docs/guides/models-intro) and [Google Omni](https://ai.google.dev/gemini-api/docs/omni).
 
@@ -217,14 +210,14 @@ The code-only `bge` embedding adapter targets a self-hosted OpenAI-compatible en
 | Vector database | Pinecone | Pinecone Vector Database (`pinecone`)   |
 
 Save and edit Pinecone API keys under **Settings → Providers → Database**. Credentials are stored
-as entered in the local `providers/settings.json` file, separately from model and search
-credentials. Create a key using [Pinecone's API key instructions](https://docs.pinecone.io/guides/projects/manage-api-keys).
+encrypted with secure device storage in the local `providers/settings.json` file, separately from
+model and search credentials. Create a key using [Pinecone's API key instructions](https://docs.pinecone.io/guides/projects/manage-api-keys).
 
 Choose **Local SQLite** in **Settings → Knowledge** to index without a remote database account. New configurations default to local storage; existing remote selections are preserved. Selecting Pinecone adds a remote mirror, using its saved API key, while retrieval continues to use SQLite. Existing Pinecone indexes must match the selected embedding dimensions and cosine metric; use a different index name when those differ. The environment's `PINECONE_API_KEY` is not used. Configure the embedding provider's key separately under **Settings → Providers → Models**, then approve embedding access and, for a remote mirror, storage consent. Changing the database selection or account requires new storage consent. Failed-upload cleanup stays pinned to the account used for that upload.
 
 ## Official documentation audit: October 9, 2026
 
-All 31 manifests were checked against official documentation. This update adds 155 model/service IDs across 18 model providers, including runtime adapters and factory registrations where needed. Provider-specific documentation links live beside the request metadata in each [manifest](../resources/providers).
+All 31 manifests were checked against official documentation. This update adds 155 model/service IDs across 18 model providers, including runtime adapters and factory registrations where needed. Provider-specific documentation links live beside the request metadata in each [manifest](../resources/plugins).
 
 | Provider | Official source | Audit result |
 | --- | --- | --- |
@@ -242,7 +235,7 @@ All 31 manifests were checked against official documentation. This update adds 1
 | Google DeepMind / Google | [Documentation](https://ai.google.dev/gemini-api/docs/models) | 20 additions; documented request contracts implemented. |
 | Ideogram | [Documentation](https://developer.ideogram.ai/api-reference/images/generate/ideogram-4-5) | 3 additions; documented request contracts implemented. |
 | Jina AI | [Documentation](https://api.jina.ai/scalar) | 5 additions; documented request contracts implemented. |
-| Moonshot AI / Kimi | [Documentation](https://platform.kimi.ai/docs/models) | Current catalog already matches the documented API models. |
+| Kimi | [Documentation](https://platform.kimi.ai/docs/models) | Current catalog already matches the documented API models. |
 | Kuaishou / Kling AI | [Documentation](https://kling.ai/document-api/api/video/3-0-omni/text-to-video) | 5 additions; documented request contracts implemented. |
 | Microsoft | [Documentation](https://learn.microsoft.com/en-us/microsoft-agent-365/tooling-servers-overview) | Existing Work IQ/Learn MCP integrations; Azure model hosting is separate. |
 | MiniMax | [Documentation](https://platform.minimax.io/docs/guides/models-intro) | 7 additions; documented request contracts implemented. |
@@ -256,7 +249,6 @@ All 31 manifests were checked against official documentation. This update adds 1
 | Reka AI | [Documentation](https://docs.reka.ai/chat/models) | 6 additions; documented request contracts implemented. |
 | Supabase | [Documentation](https://supabase.com/docs/guides/storage/s3/compatibility) | Existing S3 storage integration; no model catalog. |
 | Tavily | [Documentation](https://docs.tavily.com/documentation/api-reference/endpoint/search) | Existing search API; no model IDs. |
-| Telegram | [Documentation](https://core.telegram.org/bots/api) | Existing messaging channel; no model catalog. |
 | xAI | [Documentation](https://docs.x.ai/developers/models/grok-4.7) | 2 additions; documented request contracts implemented. |
 | Z.ai / Zhipu AI | [Documentation](https://docs.z.ai/release-notes/new-released) | 8 additions; documented request contracts implemented. |
 
@@ -275,8 +267,8 @@ Provider plugins use the same folder shape. See [Kucedr plugins](PLUGINS.md) for
 layout.
 
 A provider manifest requires `providerId` and `providerName`. It declares capabilities in
-`models`, `mcp_servers`, `databases`, `web_search`, `bots`, or `storage`; the former `services` field
-is rejected. Entries in the array capabilities require `id`, `name`, and `url`, with additional
+`models`, `mcp_servers`, `vector_databases`, `web_search`, or `storage`; the former
+`services` and `databases` fields are rejected. Entries in the array capabilities require `id`, `name`, and `url`, with additional
 fields depending on the capability. Optional provider fields include `apiKeyUrl`, authentication,
 and icon paths. Model entries declare their type, authentication, location, and prompt attachment
 metadata where applicable. Use the [manifest validator](../src/shared/providers/validation.ts) and
@@ -290,7 +282,7 @@ runtime factory; adding only a manifest makes the service catalog only.
 
 ## Source of truth
 
-- Built-in declarations: [`resources/providers`](../resources/providers)
+- Built-in declarations: [`resources/plugins`](../resources/plugins)
 - Manifest schema and validation: [`src/shared/providers/validation.ts`](../src/shared/providers/validation.ts)
 - Catalog loading and local overrides: [`src/main/models.ts`](../src/main/models.ts)
 - Runtime adapters: [`src/main/models/adapters`](../src/main/models/adapters)

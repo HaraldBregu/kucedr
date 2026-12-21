@@ -45,15 +45,61 @@ export interface ScreenCapturePermissionSettings {
 
 export type SystemPreferencePaneId = 'Accessibility' | 'ScreenCapture' | 'Camera' | 'Microphone';
 
-export type AppLanguage = 'en' | 'it';
+export const APP_LANGUAGES = ['en', 'it'] as const;
+
+export type AppLanguage = (typeof APP_LANGUAGES)[number];
+
+export const APP_LANGUAGE_NAMES: Record<AppLanguage, string> = { en: 'English', it: 'Italiano' };
+
+export const READER_THEMES = ['system', 'white', 'warm', 'sepia', 'dark', 'black'] as const;
+
+export const READER_FONTS = ['system', 'literata', 'source', 'inter', 'atkinson'] as const;
+
+export const READER_HEADING_FONTS = ['body', 'inter', 'literata'] as const;
+
+export interface WorkspaceReader {
+	readonly theme: (typeof READER_THEMES)[number];
+	readonly font: (typeof READER_FONTS)[number];
+	readonly headingFont: (typeof READER_HEADING_FONTS)[number];
+	readonly size: number;
+}
+
+export const CHAT_TEXT_SIZES = ['extra-small', 'small', 'medium', 'large', 'extra-large'] as const;
+
+export type ChatTextSize = (typeof CHAT_TEXT_SIZES)[number];
+
+export const APP_FONTS = ['inter', 'atkinson', 'system'] as const;
+
+export type AppFont = (typeof APP_FONTS)[number];
+
+export const ZOOM_FACTORS = [1, 1.1, 1.25, 1.5, 1.75, 2] as const;
+
+export type ZoomFactor = (typeof ZOOM_FACTORS)[number];
 
 export type AppTheme = 'light' | 'dark' | 'system';
 
-export type VoiceAgentAppearance = 'persona' | 'orb-07';
+export const UPDATE_CHANNELS = ['stable', 'beta', 'off'] as const;
 
-export const TRAY_CLICK_ACTIONS = ['toggle-chat', 'toggle-persona'] as const;
+export type UpdateChannel = (typeof UPDATE_CHANNELS)[number];
 
-export type TrayClickAction = (typeof TRAY_CLICK_ACTIONS)[number];
+// What the app looks like before the user picks anything; main stores these and the renderer paints them first.
+export const APP_SETTING_DEFAULTS: {
+	readonly language: AppLanguage;
+	readonly theme: AppTheme;
+	readonly chatTextSize: ChatTextSize;
+	readonly font: AppFont;
+	readonly updateChannel: UpdateChannel;
+	readonly soundFeedbackEnabled: boolean;
+	readonly chatOutline: boolean;
+} = {
+	language: 'en',
+	theme: 'dark',
+	chatTextSize: 'medium',
+	font: 'inter',
+	updateChannel: 'stable',
+	soundFeedbackEnabled: false,
+	chatOutline: true,
+};
 
 export type AppThemeColors = Record<string, string>;
 
@@ -75,47 +121,53 @@ export interface UrlMetadata {
 	readonly favicon: string;
 }
 
-export const ShortcutId = {
-	openDocumentList: 'openDocumentList',
-	openAppSearch: 'openAppSearch',
-	newDocument: 'newDocument',
-} as const;
+export const SHORTCUTS = [
+	{ id: 'commandMenu', area: 'app', target: 'renderer', labelKey: 'commandMenu', accelerator: 'CmdOrCtrl+F', mac: '⌘F', win: 'Ctrl+F', linux: 'Ctrl+F' },
+	{ id: 'settings', area: 'app', target: 'renderer', labelKey: 'settings', accelerator: 'Cmd+,', mac: '⌘,', win: '', linux: '' },
+	{ id: 'newChat', area: 'chat', target: 'renderer', labelKey: 'newChat', accelerator: 'CmdOrCtrl+N', mac: '⌘N', win: 'Ctrl+N', linux: 'Ctrl+N' },
+	{ id: 'focusComposer', area: 'chat', target: 'renderer', labelKey: 'focusComposer', accelerator: 'CmdOrCtrl+/', mac: '⌘/', win: 'Ctrl+/', linux: 'Ctrl+/' },
+	{ id: 'dictate', area: 'chat', target: 'renderer', labelKey: 'dictate', accelerator: 'CmdOrCtrl+Shift+D', mac: '⌘⇧D', win: 'Ctrl+Shift+D', linux: 'Ctrl+Shift+D' },
+	{ id: 'chatHistory', area: 'chat', target: 'renderer', labelKey: 'chatHistory', accelerator: 'CmdOrCtrl+D', mac: '⌘D', win: 'Ctrl+D', linux: 'Ctrl+D' },
+	{ id: 'newWindow', area: 'app', target: 'menu', labelKey: 'newWindow', accelerator: 'CmdOrCtrl+Shift+N', mac: '⌘⇧N', win: 'Ctrl+Shift+N', linux: 'Ctrl+Shift+N' },
+	{ id: 'lockNow', area: 'app', target: 'menu', labelKey: 'lockNow', accelerator: 'CmdOrCtrl+Shift+L', mac: '⌘⇧L', win: 'Ctrl+Shift+L', linux: 'Ctrl+Shift+L' },
+	{ id: 'zoomReset', area: 'app', target: 'menu', labelKey: 'zoomReset', accelerator: 'CmdOrCtrl+0', mac: '⌘0', win: 'Ctrl+0', linux: 'Ctrl+0' },
+	{ id: 'zoomIn', area: 'app', target: 'menu', labelKey: 'zoomIn', accelerator: 'CmdOrCtrl+Plus', acceleratorAlias: 'CmdOrCtrl+=', mac: '⌘+', win: 'Ctrl++', linux: 'Ctrl++' },
+	{ id: 'zoomOut', area: 'app', target: 'menu', labelKey: 'zoomOut', accelerator: 'CmdOrCtrl+-', mac: '⌘−', win: 'Ctrl+-', linux: 'Ctrl+-' },
+	{ id: 'back', area: 'app', target: 'menu', labelKey: 'back', accelerator: 'Cmd+[', mac: '⌘[', win: '', linux: '' },
+	{ id: 'forward', area: 'app', target: 'menu', labelKey: 'forward', accelerator: 'Cmd+]', mac: '⌘]', win: '', linux: '' },
+	{ id: 'editorUndo', area: 'workspace', labelKey: 'editorUndo', tiptapKey: 'Mod-z', mac: '⌘Z', win: 'Ctrl+Z', linux: 'Ctrl+Z' },
+	{ id: 'editorRedo', area: 'workspace', labelKey: 'editorRedo', tiptapKey: 'Mod-Shift-z', mac: '⌘⇧Z', win: 'Ctrl+Shift+Z', linux: 'Ctrl+Shift+Z' },
+	{ id: 'editorHeading1', area: 'workspace', labelKey: 'editorHeading1', tiptapKey: 'Mod-Alt-1', mac: '⌘⌥1', win: 'Ctrl+Alt+1', linux: 'Ctrl+Alt+1' },
+	{ id: 'editorHeading2', area: 'workspace', labelKey: 'editorHeading2', tiptapKey: 'Mod-Alt-2', mac: '⌘⌥2', win: 'Ctrl+Alt+2', linux: 'Ctrl+Alt+2' },
+	{ id: 'editorHeading3', area: 'workspace', labelKey: 'editorHeading3', tiptapKey: 'Mod-Alt-3', mac: '⌘⌥3', win: 'Ctrl+Alt+3', linux: 'Ctrl+Alt+3' },
+	{ id: 'editorBold', area: 'workspace', labelKey: 'editorBold', tiptapKey: 'Mod-b', mac: '⌘B', win: 'Ctrl+B', linux: 'Ctrl+B' },
+	{ id: 'editorItalic', area: 'workspace', labelKey: 'editorItalic', tiptapKey: 'Mod-i', mac: '⌘I', win: 'Ctrl+I', linux: 'Ctrl+I' },
+	{ id: 'editorUnderline', area: 'workspace', labelKey: 'editorUnderline', tiptapKey: 'Mod-u', mac: '⌘U', win: 'Ctrl+U', linux: 'Ctrl+U' },
+	{ id: 'editorStrikethrough', area: 'workspace', labelKey: 'editorStrikethrough', tiptapKey: 'Mod-Shift-s', mac: '⌘⇧S', win: 'Ctrl+Shift+S', linux: 'Ctrl+Shift+S' },
+	{ id: 'editorInlineCode', area: 'workspace', labelKey: 'editorInlineCode', tiptapKey: 'Mod-e', mac: '⌘E', win: 'Ctrl+E', linux: 'Ctrl+E' },
+	{ id: 'editorClearFormatting', area: 'workspace', labelKey: 'editorClearFormatting', tiptapKey: 'Mod-\\', mac: '⌘\\', win: 'Ctrl+\\', linux: 'Ctrl+\\' },
+	{ id: 'editorBulletedList', area: 'workspace', labelKey: 'editorBulletedList', tiptapKey: 'Mod-Shift-8', mac: '⌘⇧8', win: 'Ctrl+Shift+8', linux: 'Ctrl+Shift+8' },
+	{ id: 'editorNumberedList', area: 'workspace', labelKey: 'editorNumberedList', tiptapKey: 'Mod-Shift-7', mac: '⌘⇧7', win: 'Ctrl+Shift+7', linux: 'Ctrl+Shift+7' },
+	{ id: 'editorTaskList', area: 'workspace', labelKey: 'editorTaskList', tiptapKey: 'Mod-Shift-9', mac: '⌘⇧9', win: 'Ctrl+Shift+9', linux: 'Ctrl+Shift+9' },
+	{ id: 'editorQuote', area: 'workspace', labelKey: 'editorQuote', tiptapKey: 'Mod-Shift-b', mac: '⌘⇧B', win: 'Ctrl+Shift+B', linux: 'Ctrl+Shift+B' },
+	{ id: 'editorCodeBlock', area: 'workspace', labelKey: 'editorCodeBlock', tiptapKey: 'Mod-Alt-c', mac: '⌘⌥C', win: 'Ctrl+Alt+C', linux: 'Ctrl+Alt+C' },
+	{ id: 'editorSave', area: 'workspace', labelKey: 'editorSave', tiptapKey: 'Mod-s', mac: '⌘S', win: 'Ctrl+S', linux: 'Ctrl+S' },
+	{ id: 'editorLink', area: 'workspace', labelKey: 'editorLink', tiptapKey: 'Mod-k', mac: '⌘K', win: 'Ctrl+K', linux: 'Ctrl+K' },
+	{ id: 'editorInsertFile', area: 'workspace', labelKey: 'editorInsertFile', tiptapKey: 'Mod-Shift-i', mac: '⌘⇧I', win: 'Ctrl+Shift+I', linux: 'Ctrl+Shift+I' },
+	{ id: 'browserMoveTabLeft', area: 'browser', labelKey: 'browserMoveTabLeft', tiptapKey: 'Mod-Shift-ArrowLeft', mac: '⌘⇧←', win: 'Ctrl+Shift+←', linux: 'Ctrl+Shift+←' },
+	{ id: 'browserMoveTabRight', area: 'browser', labelKey: 'browserMoveTabRight', tiptapKey: 'Mod-Shift-ArrowRight', mac: '⌘⇧→', win: 'Ctrl+Shift+→', linux: 'Ctrl+Shift+→' },
+] as const;
 
-export type ShortcutId = (typeof ShortcutId)[keyof typeof ShortcutId];
-
-export interface ShortcutBinding {
-	mac: string;
-	win: string;
-	linux: string;
-}
-
-export const SHORTCUT_BINDINGS: Record<ShortcutId, ShortcutBinding> = {
-	[ShortcutId.openDocumentList]: {
-		mac: '⌘D',
-		win: 'Ctrl+D',
-		linux: 'Ctrl+D',
-	},
-	[ShortcutId.openAppSearch]: {
-		mac: '⌘K',
-		win: 'Ctrl+K',
-		linux: 'Ctrl+K',
-	},
-	[ShortcutId.newDocument]: {
-		mac: '⌃⌥N',
-		win: 'Ctrl+Alt+N',
-		linux: 'Ctrl+Alt+N',
-	},
-};
-
-export const SHORTCUT_ACCELERATORS: Record<ShortcutId, string> = {
-	[ShortcutId.openDocumentList]: 'CmdOrCtrl+D',
-	[ShortcutId.openAppSearch]: 'CmdOrCtrl+K',
-	[ShortcutId.newDocument]: 'Ctrl+Alt+N',
-};
+export type ShortcutId = (typeof SHORTCUTS)[number]['id'];
+export type ShortcutArea = (typeof SHORTCUTS)[number]['area'];
 
 export function getShortcutLabel(id: ShortcutId, platform: 'mac' | 'win' | 'linux'): string {
-	const binding = SHORTCUT_BINDINGS[id];
-	return binding[platform];
+	return SHORTCUTS.find((shortcut) => shortcut.id === id)?.[platform] ?? '';
+}
+
+export function getShortcutAccelerator(id: ShortcutId, alias = false): string | undefined {
+	const shortcut = SHORTCUTS.find((item) => item.id === id);
+	return alias ? ('acceleratorAlias' in shortcut! ? shortcut.acceleratorAlias : undefined) : ('accelerator' in shortcut! ? shortcut.accelerator : undefined);
 }
 
 export interface ModelModuleSettings {

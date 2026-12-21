@@ -7,6 +7,9 @@ const model = jest.fn();
 const launchPersistentContext = jest.fn();
 
 jest.mock('playwright-core', () => ({ chromium: { launchPersistentContext } }));
+jest.mock('../../../../../src/main/agent/session/session_session_dir', () => ({
+	sessionDir: () => '/nonexistent-session',
+}));
 jest.mock('../../../../../src/main/shared/user_data_location', () => {
 	const directory = jest
 		.requireActual<typeof fs>('node:fs')
@@ -30,8 +33,7 @@ jest.mock('../../../../../src/main/agent/tools/mcp/loader', () => ({
 	loadMcpTools: async () => ({
 		tools: [],
 		entries: [],
-		onChanged: () => () => undefined,
-		close: async () => undefined,
+				close: async () => undefined,
 	}),
 }));
 
@@ -40,15 +42,16 @@ import { createSessionState } from '../../../../../src/main/agent/session';
 import { useWebBrowserTool } from '../../../../../src/main/agent/tools/web/use_web_browser';
 import { createBackgroundBrowser } from '../../../../../src/main/agent/tools/web/browser/background';
 import { userDataLocation } from '../../../../../src/main/shared/user_data_location';
-import type { ExecSandbox } from '../../../../../src/main/agent/sandbox';
-import type { Tool } from '../../../../../src/main/agent/types';
 import { setModelId } from '../../../../../src/main/agent/agent_store';
+import { resolveWorkspace } from '../../../../../src/main/workspaces/resolve';
 
 function browserContext() {
 	const events = new EventEmitter();
 	return Object.assign(events, {
 		pages: () => [],
 		setDefaultTimeout: jest.fn(),
+		route: jest.fn(async () => undefined),
+		routeWebSocket: jest.fn(async () => undefined),
 		close: jest.fn(async () => {
 			events.emit('close');
 		}),
@@ -102,7 +105,7 @@ it.each(['success', 'failure', 'cancel', 'return'])(
 			});
 		const controller = new AbortController();
 		const events = stream(
-			{ location: userDataLocation() },
+			{ location: userDataLocation(), workspace: resolveWorkspace('default') },
 			createSessionState(),
 			{
 				runId: 'background-browser',
@@ -144,7 +147,7 @@ it('gives a background child its own browser when it inherits the parent tools',
 	try {
 		await parent.tool.run({ action: 'start' });
 		for await (const event of stream(
-			{ location: userDataLocation() },
+			{ location: userDataLocation(), workspace: resolveWorkspace('default') },
 			createSessionState(),
 			{
 				runId: 'child-browser',
@@ -170,12 +173,11 @@ it('gives a background child its own browser when it inherits the parent tools',
 
 it.each([
 	{ agentId: 'tasks', toolsAllow: [], source: 'task' },
-	{ agentId: 'channels', toolsAllow: undefined, source: 'channel' },
 ] as const)(
 	'preserves browser restrictions for $agentId',
 	async ({ agentId, toolsAllow, source }) => {
 		for await (const event of stream(
-			{ location: userDataLocation() },
+			{ location: userDataLocation(), workspace: resolveWorkspace('default') },
 			createSessionState(),
 			{
 				runId: 'restricted',
@@ -197,73 +199,3 @@ it.each([
 	}
 );
 
-it('does not let channel agents delegate browser access to a background child', async () => {
-	const requested = new Set<string>();
-	const phases = new Map<string, number>();
-	model.mockReset().mockImplementation(async function* (
-		input: { agentId: string },
-		_provider: unknown,
-		_model: unknown,
-		_prompt: unknown,
-		_messages: unknown,
-		tools: Tool[]
-	) {
-		yield* [];
-		if (input.agentId === 'subagent')
-			expect(tools.map((tool) => tool.id)).not.toContain('use_web_browser');
-		const phase = phases.get(input.agentId) ?? 0;
-		phases.set(input.agentId, phase + 1);
-		if (phase >= 2) return { content: 'done', model: 'test-model', toolCalls: [] };
-		if (phase === 0) {
-			return {
-				content: '',
-				model: 'test-model',
-				toolCalls: [
-					{
-						id: input.agentId === 'channels' ? 'search' : 'child-start',
-						name: input.agentId === 'channels' ? 'tool_search' : 'use_web_browser',
-						args: input.agentId === 'channels' ? { query: 'subagent' } : { action: 'start' },
-					},
-				],
-			};
-		}
-		requested.add(input.agentId);
-		return {
-			content: '',
-			model: 'test-model',
-			toolCalls: [
-				input.agentId === 'channels'
-					? { id: 'delegate', name: 'subagent', args: { task: 'Open a browser' } }
-					: { id: 'child-start', name: 'use_web_browser', args: { action: 'start' } },
-			],
-		};
-	});
-	for await (const event of stream(
-		{ location: userDataLocation() },
-		createSessionState(),
-		{
-			runId: 'channel-parent',
-			task: 'chat',
-			message: 'Open browser',
-			model: 'test-model',
-			type: 'background',
-			agentId: 'channels',
-			contextMode: 'minimal',
-			scope: {
-				ownerId: 'channel',
-				source: 'channel',
-				sessionId: 'channel',
-				runId: 'channel-parent',
-			},
-		},
-		new AbortController().signal,
-		{ sandbox: {} as ExecSandbox }
-	)) {
-		if (event.type === 'tool_call_end') {
-			if (event.toolName === 'subagent') expect(event.permissionOutcome).toBe('allow');
-			if (event.toolName === 'use_web_browser') expect(event.isError).toBe(true);
-		}
-	}
-	expect(requested).toEqual(new Set(['channels', 'subagent']));
-	expect(launchPersistentContext).not.toHaveBeenCalled();
-});

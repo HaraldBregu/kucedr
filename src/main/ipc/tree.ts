@@ -22,6 +22,8 @@ const ignoredWorkspaceDirectoryNames = new Set([
 	'$RECYCLE.BIN',
 	'System Volume Information',
 	'lost+found',
+	'.git',
+	'node_modules',
 ]);
 
 export async function readWorkspaceTree(

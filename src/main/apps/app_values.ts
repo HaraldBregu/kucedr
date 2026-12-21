@@ -1,6 +1,7 @@
 import { lstatSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
-import Store from 'electron-store';
+import type Store from 'electron-store';
+import { openStore } from '../shared/open_store';
 import type { AppStoreValue } from '../../shared/app_store_types';
 import { isAppStoreValue } from '../../shared/app_store_value';
 import { isAppId } from './app_id';
@@ -39,7 +40,7 @@ export class AppValueStorage {
 		const directory = this.ensureDirectory(appId);
 		const storePath = path.join(directory, 'store.json');
 		this.assertStoreFile(storePath);
-		const created = new Store<AppStoreState>({
+		const created = openStore<AppStoreState>({
 			name: 'store',
 			cwd: directory,
 			accessPropertiesByDotNotation: false,

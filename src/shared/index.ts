@@ -1,7 +1,5 @@
 export * from './app_types';
-export * from './channels_types';
 export * from './coding_types';
-export * from './channels_definitions';
 export * from './mcp_types';
 export * from './mcp_definitions';
 export * from './model_types';
@@ -9,7 +7,6 @@ export * from './provider_types';
 export * from './realtime_voice';
 export * from './search_types';
 export * from './skills_types';
-export * from './skills_definitions';
 export * from './stt_types';
 export * from './stt_transcription';
 export * from './data_types';

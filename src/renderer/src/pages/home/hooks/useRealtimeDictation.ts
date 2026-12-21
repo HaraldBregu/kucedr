@@ -1,6 +1,8 @@
 import { getMicrophoneConstraints } from '@/lib/microphone/constraints';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { SttRealtimeEvent } from '@shared/stt_transcription';
+import { dictationLanguage } from './language';
+import { AUDIO_BUFFER_SIZE, CLOCK_INTERVAL_MS, pcm16ToBase64, resampleToPcm16, stopStream } from './audio';
 
 export type RealtimeDictationStatus =
 	| 'idle'
@@ -10,8 +12,6 @@ export type RealtimeDictationStatus =
 	| 'finishing'
 	| 'error';
 
-const AUDIO_BUFFER_SIZE = 4096;
-const CLOCK_INTERVAL_MS = 250;
 
 function canCaptureAudio(): boolean {
 	return Boolean(
@@ -47,69 +47,19 @@ function dictationErrorMessage(error: unknown): string {
 	return 'Live dictation failed.';
 }
 
-function mergeDictationText(baseText: string, transcript: string): string {
-	if (!baseText) return transcript;
-	if (!transcript) return baseText;
-	const separator = /\s$/.test(baseText) || /^\s/.test(transcript) ? '' : ' ';
-	return `${baseText}${separator}${transcript}`;
-}
 
-function stopStream(stream: MediaStream | null): void {
-	stream?.getTracks().forEach((track) => track.stop());
-}
 
-function resampleToPcm16(input: Float32Array, inputRate: number, outputRate: number): Int16Array {
-	if (input.length === 0) return new Int16Array();
-	const ratio = inputRate / outputRate;
-	const outputLength = Math.max(1, Math.floor(input.length / ratio));
-	const output = new Int16Array(outputLength);
-	let inputOffset = 0;
-
-	for (let outputOffset = 0; outputOffset < outputLength; outputOffset += 1) {
-		const nextInputOffset = Math.min(
-			input.length,
-			Math.round((outputOffset + 1) * ratio)
-		);
-		let sum = 0;
-		let count = 0;
-
-		for (; inputOffset < nextInputOffset; inputOffset += 1) {
-			sum += input[inputOffset] ?? 0;
-			count += 1;
-		}
-
-		const sample = Math.max(-1, Math.min(1, count > 0 ? sum / count : 0));
-		output[outputOffset] = sample < 0 ? sample * 0x8000 : sample * 0x7fff;
-	}
-
-	return output;
-}
-
-function pcm16ToBase64(pcm: Int16Array): string {
-	const bytes = new Uint8Array(pcm.buffer, pcm.byteOffset, pcm.byteLength);
-	let binary = '';
-	const chunkSize = 0x8000;
-
-	for (let offset = 0; offset < bytes.length; offset += chunkSize) {
-		const chunk = bytes.subarray(offset, offset + chunkSize);
-		binary += String.fromCharCode(...chunk);
-	}
-
-	return btoa(binary);
-}
 
 function preferredLanguage(): string | undefined {
-	const language = navigator.language?.trim();
+	const language = (dictationLanguage() ?? navigator.language)?.trim();
 	if (!language) return undefined;
 	return language.slice(0, 2).toLowerCase();
 }
 
 export function useRealtimeDictation({
-	value,
-	onValueChange,
+	onTranscript,
 }: {
-	readonly value: string;
-	readonly onValueChange: (value: string) => void;
+	readonly onTranscript: (transcript: string) => void;
 }) {
 	const [status, setStatus] = useState<RealtimeDictationStatus>('idle');
 	const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -117,10 +67,8 @@ export function useRealtimeDictation({
 	const [isMuted, setIsMuted] = useState(false);
 	const [stream, setStream] = useState<MediaStream | null>(null);
 
-	const valueRef = useRef(value);
-	const onValueChangeRef = useRef(onValueChange);
+	const onTranscriptRef = useRef(onTranscript);
 	const sessionIdRef = useRef<string | null>(null);
-	const baseTextRef = useRef('');
 	const itemOrderRef = useRef<string[]>([]);
 	const itemTextRef = useRef<Map<string, string>>(new Map());
 	const streamRef = useRef<MediaStream | null>(null);
@@ -132,12 +80,8 @@ export function useRealtimeDictation({
 	const mutedRef = useRef(false);
 
 	useEffect(() => {
-		valueRef.current = value;
-	}, [value]);
-
-	useEffect(() => {
-		onValueChangeRef.current = onValueChange;
-	}, [onValueChange]);
+		onTranscriptRef.current = onTranscript;
+	}, [onTranscript]);
 
 	const stopClock = useCallback((): void => {
 		if (clockRef.current === null) return;
@@ -171,11 +115,12 @@ export function useRealtimeDictation({
 	}, []);
 
 	const applyTranscript = useCallback((): void => {
-		const transcript = itemOrderRef.current
-			.map((itemId) => itemTextRef.current.get(itemId)?.trim() ?? '')
-			.filter(Boolean)
-			.join(' ');
-		onValueChangeRef.current(mergeDictationText(baseTextRef.current, transcript));
+		onTranscriptRef.current(
+			itemOrderRef.current
+				.map((itemId) => itemTextRef.current.get(itemId)?.trim() ?? '')
+				.filter(Boolean)
+				.join(' ')
+		);
 	}, []);
 
 	const ensureItem = useCallback((itemId: string): void => {
@@ -239,7 +184,7 @@ export function useRealtimeDictation({
 		});
 	}, []);
 
-	const start = useCallback(async (): Promise<boolean> => {
+	const start = useCallback(async (model?: { providerId: string; modelId: string }): Promise<boolean> => {
 		if (status === 'recording' || status === 'connecting') return true;
 		if (!canCaptureAudio()) {
 			setStatus('error');
@@ -251,7 +196,6 @@ export function useRealtimeDictation({
 		setErrorMessage(null);
 		setElapsedMs(0);
 		resetTranscript();
-		baseTextRef.current = valueRef.current;
 
 		try {
 			const transcriptionApi = window.models.transcribe;
@@ -273,6 +217,7 @@ export function useRealtimeDictation({
 			setStatus('connecting');
 			const session = await transcriptionApi.startRealtime({
 				language: preferredLanguage(),
+				...model,
 			});
 			sessionIdRef.current = session.id;
 
@@ -320,7 +265,7 @@ export function useRealtimeDictation({
 		sessionIdRef.current = null;
 		stopClock();
 		stopAudio();
-		onValueChangeRef.current(baseTextRef.current);
+		onTranscriptRef.current('');
 		setIsMuted(false);
 		mutedRef.current = false;
 		setElapsedMs(0);

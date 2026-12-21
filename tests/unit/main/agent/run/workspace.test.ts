@@ -14,9 +14,9 @@ import { writeTool } from '../../../../../src/main/agent/tools/core/write';
 import { editTool } from '../../../../../src/main/agent/tools/core/edit';
 import { readTool } from '../../../../../src/main/agent/tools/core/read';
 import { applyPatchTool } from '../../../../../src/main/agent/tools/core/patch';
-import { undoFileTool } from '../../../../../src/main/agent/tools/core/undo';
-import { redoFileTool } from '../../../../../src/main/agent/tools/core/redo';
 import { jsonTool } from '../../../../../src/main/agent/tools/tool';
+import { execTool } from '../../../../../src/main/agent/tools/core/bash';
+import type { ExecSandbox } from '../../../../../src/main/agent/sandbox';
 import { processTool, registry, type ProcessSession } from '../../../../../src/main/agent/tools/core/process';
 import { resetPermissions, setPermissions, getPermissions } from '../../../../../src/main/agent/agent_store';
 import { respondToolPermission } from '../../../../../src/main/agent/permissions';
@@ -26,9 +26,11 @@ import type { FileHistory } from '../../../../../src/main/agent/history/types';
 import type { RuntimeEvent, Tool } from '../../../../../src/main/agent/types';
 
 const workspace = agentLocation();
+const outsideRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'kucedr-outside-'));
 const scope = { ownerId: 'workspace-test', source: 'interactive', sessionId: 'workspace-test', runId: 'workspace-test' } as const;
+const bashAccess = execTool({} as ExecSandbox).access;
 
-async function execute(tool: Tool, args: Record<string, unknown>, history?: FileHistory, source?: 'task' | 'health' | 'child'): Promise<RuntimeEvent[]> {
+async function execute(tool: Tool, args: Record<string, unknown>, history?: FileHistory, source?: 'task' | 'child'): Promise<RuntimeEvent[]> {
 	const events: RuntimeEvent[] = [];
 	const security = source ? { runId: scope.runId, scope: { ...scope, source } } : { runId: scope.runId, windowId: 1, scope };
 	for await (const event of runToolCall(tool, { id: crypto.randomUUID(), name: tool.id, args }, undefined, undefined, security, undefined, history)) {
@@ -43,19 +45,22 @@ beforeEach(() => {
 	resetPermissions();
 });
 
-afterAll(() => fs.rmSync(userDataLocation(), { recursive: true, force: true }));
+afterAll(() => {
+	fs.rmSync(userDataLocation(), { recursive: true, force: true });
+	fs.rmSync(outsideRoot, { recursive: true, force: true });
+});
 
-it.each([undefined, 'task', 'health', 'child'] as const)('creates, reads, overwrites, edits, moves, deletes, undoes and redoes workspace files without approval (source: %s)', async (source) => {
+it.each([undefined, 'task', 'child'] as const)('creates, reads, overwrites, edits, moves, deletes, undoes and redoes workspace files without approval (source: %s)', async (source) => {
 	const history: FileHistory = { operations: [] };
 	const operations: [Tool, Record<string, unknown>][] = [
 		[writeTool, { path: 'tools/example.txt', content: 'first' }],
 		[readTool, { path: 'tools/example.txt' }],
 		[writeTool, { path: 'tools/example.txt', content: 'second' }],
-		[editTool, { path: 'tools/example.txt', oldText: 'second', newText: 'third' }],
+		[editTool(history), { path: 'tools/example.txt', oldText: 'second', newText: 'third' }],
 		[applyPatchTool, { input: '*** Begin Patch\n*** Update File: tools/example.txt\n*** Move to: tools/moved.txt\n@@\n-third\n+fourth\n*** End Patch' }],
 		[applyPatchTool, { input: '*** Begin Patch\n*** Delete File: tools/moved.txt\n*** End Patch' }],
-		[undoFileTool(history), {}],
-		[redoFileTool(history), {}],
+		[editTool(history), { action: 'undo' }],
+		[editTool(history), { action: 'redo' }],
 	];
 	for (const [tool, args] of operations) {
 		expect((await execute(tool, args, history, source)).at(-1)).toMatchObject({ type: 'tool_call_end', permissionOutcome: 'allow', isError: undefined });
@@ -65,16 +70,16 @@ it.each([undefined, 'task', 'health', 'child'] as const)('creates, reads, overwr
 	expect(history.operations).toHaveLength(5);
 });
 
-it.each(['task', 'health', 'child'] as const)('allows workspace commands without a window for %s', async (source) => {
+it.each(['task', 'child'] as const)('allows workspace commands without a window for %s', async (source) => {
 	const run = jest.fn().mockResolvedValue('done');
-	const tool = jsonTool({ id: 'bash', name: 'bash', description: 'bash', schema: {}, execute: run });
+	const tool = { ...jsonTool({ id: 'bash', name: 'bash', description: 'bash', schema: {}, execute: run }), access: bashAccess };
 	expect((await execute(tool, { command: 'node tools/example.js' }, undefined, source)).at(-1)).toMatchObject({ type: 'tool_call_end', permissionOutcome: 'allow' });
 	expect(run).toHaveBeenCalled();
 });
 
-it.each(['task', 'health', 'child'] as const)('blocks unapproved outside access without a window for %s', async (source) => {
+it.each(['task', 'child'] as const)('blocks unapproved outside access without a window for %s', async (source) => {
 	const run = jest.fn();
-	const bash = jsonTool({ id: 'bash', name: 'bash', description: 'bash', schema: {}, execute: run });
+	const bash = { ...jsonTool({ id: 'bash', name: 'bash', description: 'bash', schema: {}, execute: run }), access: bashAccess };
 	const operations: [Tool, Record<string, unknown>][] = [
 		[writeTool, { path: '../background-outside.txt', content: 'outside' }],
 		[bash, { command: 'pwd', additionalRoots: ['..'] }],
@@ -89,7 +94,7 @@ it.each(['task', 'health', 'child'] as const)('blocks unapproved outside access 
 
 it('allows workspace bash without approval', async () => {
 	const run = jest.fn().mockResolvedValue('done');
-	const tool = jsonTool({ id: 'bash', name: 'bash', description: 'bash', schema: {}, execute: run });
+	const tool = { ...jsonTool({ id: 'bash', name: 'bash', description: 'bash', schema: {}, execute: run }), access: bashAccess };
 	expect((await execute(tool, { command: 'node tools/example.js' })).at(-1)).toMatchObject({ type: 'tool_call_end', permissionOutcome: 'allow' });
 	expect(run).toHaveBeenCalled();
 });
@@ -101,7 +106,7 @@ it('allows overwriting workspace names beginning with two dots', async () => {
 	expect(fs.readFileSync(path.join(workspace, '..cache/file.txt'), 'utf8')).toBe('new');
 });
 
-it.each(([undefined, 'task', 'health', 'child'] as const).flatMap((source) => ['kill', 'clear', 'remove'].map((action) => [action, source] as const)))('allows %s for an owned workspace sandbox process (source: %s)', async (action, source) => {
+it.each(([undefined, 'task', 'child'] as const).flatMap((source) => ['kill', 'clear', 'remove'].map((action) => [action, source] as const)))('allows %s for an owned workspace sandbox process (source: %s)', async (action, source) => {
 	const session = { id: action, scope: source ? { ...scope, source } : scope, workdir: workspace, roots: [workspace], executionMode: 'sandbox' } as ProcessSession;
 	registry.register(session);
 	try {
@@ -113,8 +118,8 @@ it.each(([undefined, 'task', 'health', 'child'] as const).flatMap((source) => ['
 	}
 });
 
-it.each(['../outside.txt', '../workspace-copy/outside.txt'])('asks before writing %s outside the workspace', async (target) => {
-	expect((await execute(writeTool, { path: target, content: 'outside' })).at(-1)).toMatchObject({ type: 'tool_permission_request', reason: 'outside_trusted_location' });
+it.each(['../outside.txt', '../workspace-copy/outside.txt'])('denies writing %s into protected app data outside the workspace', async (target) => {
+	expect((await execute(writeTool, { path: target, content: 'outside' })).at(-1)).toMatchObject({ type: 'tool_call_end', permissionOutcome: 'deny' });
 	expect(fs.existsSync(path.resolve(workspace, target))).toBe(false);
 });
 
@@ -129,54 +134,37 @@ it('asks before following a workspace symlink to an outside file', async () => {
 	}
 });
 
-it('asks before a patch moves a workspace file outside', async () => {
+it('denies a patch that moves a workspace file into protected app data', async () => {
 	fs.writeFileSync(path.join(workspace, 'move.txt'), 'content');
-	expect((await execute(applyPatchTool, { input: '*** Begin Patch\n*** Update File: move.txt\n*** Move to: ../outside.txt\n@@\n-content\n+updated\n*** End Patch' })).at(-1)).toMatchObject({ type: 'tool_permission_request' });
+	expect((await execute(applyPatchTool, { input: '*** Begin Patch\n*** Update File: move.txt\n*** Move to: ../outside.txt\n@@\n-content\n+updated\n*** End Patch' })).at(-1)).toMatchObject({ type: 'tool_call_end', permissionOutcome: 'deny' });
 	expect(fs.readFileSync(path.join(workspace, 'move.txt'), 'utf8')).toBe('content');
 });
 
-it.each([{ command: 'pwd', additionalRoots: ['..'] }, { command: 'pwd', elevated: true }])('asks before command access beyond the workspace: %j', async (args) => {
+it.each([{ command: 'pwd', additionalRoots: [outsideRoot] }, { command: 'pwd', elevated: true }])('asks before command access beyond the workspace: %j', async (args) => {
 	const run = jest.fn();
-	const tool = jsonTool({ id: 'bash', name: 'bash', description: 'bash', schema: {}, execute: run });
+	const tool = { ...jsonTool({ id: 'bash', name: 'bash', description: 'bash', schema: {}, execute: run }), access: bashAccess };
 	expect((await execute(tool, args)).at(-1)).toMatchObject({ type: 'tool_permission_request' });
 	expect(run).not.toHaveBeenCalled();
 });
 
 it('keeps explicit workspace deny rules effective', async () => {
 	const permissions = getPermissions();
-	setPermissions({ ...permissions, write: { ...permissions.write, deny: [path.join(workspace, 'blocked.txt')] } });
+	setPermissions({ ...permissions, write: { ...permissions.write, deny: [{ root: path.join(workspace, 'blocked.txt'), recursive: false }] } });
 	expect((await execute(writeTool, { path: 'blocked.txt', content: 'blocked' })).at(-1)).toMatchObject({ type: 'tool_call_end', permissionOutcome: 'deny' });
 	expect(fs.existsSync(path.join(workspace, 'blocked.txt'))).toBe(false);
 });
 
-it.each(['camera_recorder', 'delegate_a2a'])('retains approval for %s effects beyond workspace files', async (id) => {
+it.each(['camera', 'microphone', 'screen'])('retains approval for %s recording effects beyond workspace files', async (source) => {
 	const run = jest.fn();
-	const tool = jsonTool({ id, name: id, description: id, schema: {}, execute: run });
-	expect((await execute(tool, {})).at(-1)).toMatchObject({ type: 'tool_permission_request' });
+	const tool = jsonTool({ id: 'application', name: 'application', description: 'application', schema: {}, execute: run });
+	expect((await execute(tool, { source, action: 'record_start' })).at(-1)).toMatchObject({ type: 'tool_permission_request' });
 	expect(run).not.toHaveBeenCalled();
 });
 
-it.each(['create_task', 'update_task', 'delete_task'])('allows direct %s requests without approval', async (id) => {
+it.each(['create', 'update'])('allows direct task %s requests without approval', async (action) => {
 	const run = jest.fn().mockResolvedValue('done');
-	const tool = jsonTool({ id, name: id, description: id, schema: {}, execute: run });
-	expect((await execute(tool, {})).at(-1)).toMatchObject({
-		type: 'tool_call_end',
-		permissionOutcome: 'allow',
-	});
-	expect(run).toHaveBeenCalled();
-});
-
-it.each(['microphone_recorder', 'screen_recorder'])('allows %s in the workspace without forced approval', async (id) => {
-	const run = jest.fn().mockResolvedValue('started');
-	const tool = jsonTool({
-		id,
-		name: id,
-		description: id,
-		schema: {},
-		execute: run,
-	});
-
-	expect((await execute(tool, {})).at(-1)).toMatchObject({
+	const tool = jsonTool({ id: 'task', name: 'task', description: 'task', schema: {}, execute: run });
+	expect((await execute(tool, { action })).at(-1)).toMatchObject({
 		type: 'tool_call_end',
 		permissionOutcome: 'allow',
 	});
@@ -189,13 +177,13 @@ it('reads outside files and runs sandboxed commands from outside without approva
 	fs.writeFileSync(target, 'outside content');
 	expect((await execute(readTool, { path: target })).at(-1)).toMatchObject({ type: 'tool_call_end', permissionOutcome: 'allow', output: 'outside content' });
 	const run = jest.fn().mockResolvedValue('done');
-	const bash = jsonTool({ id: 'bash', name: 'bash', description: 'bash', schema: {}, execute: run });
+	const bash = { ...jsonTool({ id: 'bash', name: 'bash', description: 'bash', schema: {}, execute: run }), access: bashAccess };
 	expect((await execute(bash, { command: 'cat outside-read.txt', workdir: '..' })).at(-1)).toMatchObject({ type: 'tool_call_end', permissionOutcome: 'allow' });
 	expect(run).toHaveBeenCalledTimes(1);
 });
 
 it.each(['approve', 'approve_always', 'reject'] as const)('records %s for an outside overwrite and reuses only a saved grant', async (decision) => {
-	const target = path.join(userDataLocation(), `outside-${decision}/file.txt`);
+	const target = path.join(outsideRoot, `outside-${decision}/file.txt`);
 	fs.mkdirSync(path.dirname(target), { recursive: true });
 	fs.writeFileSync(target, 'original');
 	const events = runToolCall(writeTool, { id: decision, name: 'write', args: { path: target, content: 'changed' } }, undefined, undefined, { runId: scope.runId, windowId: 1 });
@@ -211,27 +199,27 @@ it.each(['approve', 'approve_always', 'reject'] as const)('records %s for an out
 	expect(JSON.parse(stringifyRunEntry(outcome)!)).toMatchObject({ event: { toolCallId: decision, permissionOutcome: decision } });
 	await events.next();
 	expect(fs.readFileSync(target, 'utf8')).toBe(decision === 'reject' ? 'original' : 'changed');
-	expect(getPermissions().write.allow.includes(`${realPath(path.dirname(target))}/**`)).toBe(decision === 'approve_always');
+	expect(getPermissions().write.allow.some((rule) => rule.root === realPath(path.dirname(target)) && rule.recursive)).toBe(decision === 'approve_always');
 	const next = await execute(writeTool, { path: target, content: 'again' });
 	expect(next.at(-1)?.type).toBe(decision === 'approve_always' ? 'tool_call_end' : 'tool_permission_request');
 });
 
 it('reuses a saved outside location for create, edit, move, delete, undo and redo across runs', async () => {
-	const directory = path.join(userDataLocation(), 'trusted-outside');
+	const directory = path.join(outsideRoot, 'trusted-outside');
 	fs.mkdirSync(directory, { recursive: true });
 	const permissions = getPermissions();
-	setPermissions({ ...permissions, write: { ...permissions.write, allow: [...permissions.write.allow, `${realPath(directory)}/**`] } });
+	setPermissions({ ...permissions, read: { ...permissions.read, allow: [...permissions.read.allow, { root: realPath(directory), recursive: true }] }, write: { ...permissions.write, allow: [...permissions.write.allow, { root: realPath(directory), recursive: true }] } });
 	const original = path.join(directory, 'original.txt');
 	const moved = path.join(directory, 'moved.txt');
 	const history: FileHistory = { operations: [] };
 	const operations: [Tool, Record<string, unknown>][] = [
 		[writeTool, { path: original, content: 'first' }],
 		[writeTool, { path: original, content: 'second' }],
-		[editTool, { path: original, oldText: 'second', newText: 'third' }],
+		[editTool(history), { path: original, oldText: 'second', newText: 'third' }],
 		[applyPatchTool, { input: `*** Begin Patch\n*** Update File: ${original}\n*** Move to: ${moved}\n@@\n-third\n+fourth\n*** End Patch` }],
 		[applyPatchTool, { input: `*** Begin Patch\n*** Delete File: ${moved}\n*** End Patch` }],
-		[undoFileTool(history), {}],
-		[redoFileTool(history), {}],
+		[editTool(history), { action: 'undo' }],
+		[editTool(history), { action: 'redo' }],
 	];
 	for (const [tool, args] of operations) {
 		expect((await execute(tool, args, history, 'child')).at(-1)).toMatchObject({ type: 'tool_call_end', permissionOutcome: 'allow', isError: undefined });
@@ -241,21 +229,21 @@ it('reuses a saved outside location for create, edit, move, delete, undo and red
 });
 
 it('offers a reusable folder grant for undo outside the workspace', async () => {
-	const target = path.join(userDataLocation(), 'undo-outside.txt');
+	const target = path.join(outsideRoot, 'undo-outside.txt');
 	const history: FileHistory = { operations: [] };
 	const permissions = getPermissions();
-	setPermissions({ ...permissions, write: { ...permissions.write, allow: [...permissions.write.allow, realPath(target)] } });
+	setPermissions({ ...permissions, write: { ...permissions.write, allow: [...permissions.write.allow, { root: realPath(target), recursive: false }] } });
 	await execute(writeTool, { path: target, content: 'created' }, history);
 	resetPermissions();
-	expect((await execute(undoFileTool(history), {}, history)).at(-1)).toMatchObject({ type: 'tool_permission_request', persistable: true, targets: [realPath(path.dirname(target))] });
+	expect((await execute(editTool(history), { action: 'undo' }, history)).at(-1)).toMatchObject({ type: 'tool_permission_request', persistable: true, targets: [realPath(path.dirname(target))] });
 	expect(fs.readFileSync(target, 'utf8')).toBe('created');
 });
 
 
 it('persists an outside command grant and reuses it without an approval window', async () => {
 	const run = jest.fn().mockResolvedValue('done');
-	const bash = jsonTool({ id: 'bash', name: 'bash', description: 'bash', schema: {}, execute: run });
-	const directory = path.join(userDataLocation(), 'command-output');
+	const bash = { ...jsonTool({ id: 'bash', name: 'bash', description: 'bash', schema: {}, execute: run }), access: bashAccess };
+	const directory = path.join(outsideRoot, 'command-output');
 	fs.mkdirSync(directory);
 	const args = { command: 'touch output.txt', workdir: directory, additionalRoots: ['.'] };
 	const events = runToolCall(bash, { id: 'command-grant', name: 'bash', args }, undefined, undefined, { runId: scope.runId, windowId: 1 });
@@ -267,7 +255,7 @@ it('persists an outside command grant and reuses it without an approval window',
 	expect(respondToolPermission({ approvalId: request.approvalId, runId: scope.runId, toolName: 'bash', inputFingerprint: request.inputFingerprint }, 'approve_always', 1)).toBe(true);
 	expect((await end).value).toMatchObject({ type: 'tool_call_end', permissionOutcome: 'approve_always' });
 	await events.next();
-	expect(getPermissions().exec.allow).toContain(`${realPath(directory)}/**`);
+	expect(getPermissions().exec.allow).toContainEqual({ root: realPath(directory), recursive: true });
 	expect((await execute(bash, args, undefined, 'child')).at(-1)).toMatchObject({ type: 'tool_call_end', permissionOutcome: 'allow' });
 	expect(run).toHaveBeenCalledTimes(2);
 });

@@ -1,8 +1,8 @@
-import React from 'react';
-import { ArrowLeft } from 'lucide-react';
+import React, { useState } from 'react';
+import { Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Link, useLocation } from 'react-router-dom';
-import { SPLIT_ITEM_CLASS, usePageContext } from '@/components/app/base/page';
+import { useLocation } from 'react-router-dom';
+import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import {
 	SETTINGS_MODEL_SERVICE_ITEMS,
@@ -12,74 +12,66 @@ import {
 import { AGENTS } from '@/lib/compat';
 import { Group } from './Group';
 
+const byPath = (paths: readonly string[]): SettingsNavigationItem[] =>
+	paths.flatMap((path) => SETTINGS_NAVIGATION.filter((item) => item.path === path));
+
 const SETTINGS_SIDEBAR_GROUPS = [
 	{
-		id: 'general',
-		items: SETTINGS_NAVIGATION.filter((item) =>
-			[
-				'/settings/account',
-				'/settings/settings',
-				'/settings/storage',
-				'/settings/models',
-				'/settings/websearch',
-			].includes(item.path)
-		),
+		id: 'account',
+		items: byPath(['/settings/account', '/settings/usage', '/settings/privacy']),
 	},
 	{
-		id: 'data',
-		titleKey: 'settings.overview.groups.data',
-		items: SETTINGS_NAVIGATION.filter((item) =>
-			['/settings/library', '/settings/workspace'].includes(item.path)
-		),
+		id: 'app',
+		titleKey: 'settings.overview.groups.app',
+		items: byPath(['/settings/general', '/settings/shortcuts', '/settings/workspaces']),
 	},
 	{
 		id: 'assistant',
 		titleKey: 'settings.overview.groups.assistant',
 		items: [
 			...SETTINGS_MODEL_SERVICE_ITEMS.filter((item) => item.id === AGENTS.assistant),
-			...SETTINGS_NAVIGATION.filter((item) =>
-				[
-					'/settings/voice',
-					'/settings/tasks',
-					'/settings/health',
-				].includes(item.path)
-			),
-			...SETTINGS_NAVIGATION.filter((item) => item.path === '/settings/skills'),
-			...SETTINGS_NAVIGATION.filter((item) => item.path === '/settings/mcp'),
+			...byPath(['/settings/voice', '/settings/editor', '/settings/coding', '/settings/tasks']),
 		],
 	},
 	{
 		id: 'brain',
 		titleKey: 'settings.overview.groups.brain',
-		items: [
-			...SETTINGS_NAVIGATION.filter((item) => item.path === '/settings/memory'),
-			...SETTINGS_NAVIGATION.filter((item) => item.path === '/settings/knowledge'),
-		],
+		items: byPath(['/settings/memory', '/settings/knowledge', '/settings/cloud']),
 	},
 	{
-		id: 'bot',
-		titleKey: 'settings.overview.groups.bot',
-		items: SETTINGS_NAVIGATION.filter((item) =>
-			['/settings/channels', '/settings/remote-agent'].includes(item.path)
-		),
+		id: 'access',
+		titleKey: 'settings.overview.groups.access',
+		items: byPath(['/settings/agent/permissions', '/settings/computer', '/settings/browser', '/settings/messaging', '/settings/channels']),
 	},
 	{
 		id: 'extensions',
 		titleKey: 'settings.overview.groups.extensions',
-		items: SETTINGS_NAVIGATION.filter((item) =>
-			['/settings/plugins', '/settings/apps'].includes(item.path)
-		),
+		items: byPath([
+			'/settings/plugins',
+			'/settings/models',
+			'/settings/skills',
+			'/settings/mcp',
+			'/settings/scripts',
+			'/settings/services',
+			'/settings/apps',
+		]),
 	},
 ] as const;
 
-const SETTINGS_SIDEBAR_ITEMS = SETTINGS_SIDEBAR_GROUPS.flatMap<SettingsNavigationItem>(
+export const SETTINGS_SIDEBAR_ITEMS = SETTINGS_SIDEBAR_GROUPS.flatMap<SettingsNavigationItem>(
 	(group) => group.items
 );
 
 export function SettingsSidebar(): React.JSX.Element {
 	const { t } = useTranslation();
 	const location = useLocation();
-	const { isMobile, dispatch } = usePageContext();
+	const [query, setQuery] = useState('');
+	const needle = query.trim().toLowerCase();
+	const matches = (item: SettingsNavigationItem): boolean =>
+		!needle || t(item.sidebarLabelKey ?? item.labelKey).toLowerCase().includes(needle);
+	const groups = SETTINGS_SIDEBAR_GROUPS.map((group) => ({ ...group, items: group.items.filter(matches) })).filter(
+		(group) => group.items.length > 0
+	);
 	const activePath = SETTINGS_SIDEBAR_ITEMS.reduce((currentPath, item) => {
 		const matches =
 			location.pathname === item.path ||
@@ -89,30 +81,26 @@ export function SettingsSidebar(): React.JSX.Element {
 
 	return (
 		<div data-slot="settings-sidebar" className="flex h-full min-h-0 flex-col">
-			<div className="shrink-0 border-b border-sidebar-border/50 p-2">
-				<Link
-					to="/home"
-					className={cn(SPLIT_ITEM_CLASS, 'group')}
-					onClick={() => {
-						if (isMobile) dispatch({ type: 'SIDEBAR_OPEN_MOBILE_SET', open: false });
-					}}
-				>
-					<ArrowLeft
-						className="size-4 shrink-0 transition-transform duration-300 ease-in-out group-hover:delay-75 group-hover:scale-110 motion-reduce:transition-none"
-						strokeWidth={1.8}
-					/>
-					<span>{t('settings.returnToChat', 'Return to Home')}</span>
-				</Link>
+			<div className="shrink-0 px-2 pb-2">
+				<div className="px-0.5">
+					<div className="relative">
+						<Search aria-hidden="true" className="pointer-events-none absolute left-2.5 top-1/2 z-10 size-4 -translate-y-1/2 text-muted-foreground" />
+						<Input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t('settings.search', 'Search settings')} aria-label={t('settings.search', 'Search settings')} className="h-8 border-transparent bg-transparent pl-8 shadow-none focus-visible:outline-none! dark:bg-transparent [&::-webkit-search-cancel-button]:hidden" />
+					</div>
+				</div>
 			</div>
 			<nav aria-label={t('settings.title')} className="flex min-h-0 flex-1 flex-col">
 				<div className="no-scrollbar min-h-0 flex-1 overflow-y-auto pb-4 pt-3">
-					{SETTINGS_SIDEBAR_GROUPS.map((group, index) => (
+					{groups.length === 0 && (
+						<p className="px-4 py-2 text-sm text-muted-foreground">{t('settings.searchEmpty', 'No settings found')}</p>
+					)}
+					{groups.map((group, index) => (
 						<Group
 							key={group.id}
 							items={group.items}
 							titleKey={'titleKey' in group ? group.titleKey : undefined}
 							activePath={activePath}
-							className={cn('first:pt-0', index > 0 && 'mt-3')}
+							className={cn('first:pt-0', index > 0 && 'mt-1')}
 						/>
 					))}
 				</div>

@@ -2,7 +2,7 @@ import { useEffect, useState, type JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { Database } from 'lucide-react';
-import { LOCAL_RAG_DATABASE_PROVIDER_ID } from '@shared/rag_types';
+import { LOCAL_RAG_DATABASE_PROVIDER_ID, RAG_INDEX_NAME_MAX } from '@shared/rag_types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
@@ -39,7 +39,15 @@ export default function Storage({ knowledge }: { knowledge: KnowledgeState }): J
 					size="sm"
 					disabled={disabled}
 					nativeButton={false}
-					render={<Link to="/settings/knowledge/providers" />}
+					render={
+						<Link
+							to={
+								remoteDatabase && selectedDatabase
+									? `/settings/scripts/${encodeURIComponent(selectedDatabase.databaseId)}`
+									: '/settings/scripts'
+							}
+						/>
+					}
 				>
 					{t('settings.knowledge.configureDatabases')}
 				</Button>
@@ -107,8 +115,8 @@ export default function Storage({ knowledge }: { knowledge: KnowledgeState }): J
 							value={indexName}
 							aria-label={t('settings.knowledge.indexName')}
 							placeholder={t('settings.knowledge.indexNamePlaceholder')}
-							className="w-64 max-w-full text-xs"
-							maxLength={45}
+							className="h-7 w-64 max-w-full px-2.5 text-xs md:text-xs"
+							maxLength={RAG_INDEX_NAME_MAX}
 							disabled={disabled}
 							onChange={(event) => setIndexName(event.target.value)}
 							onBlur={() => {

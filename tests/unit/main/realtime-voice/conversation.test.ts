@@ -2,19 +2,20 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { loadMessagesBySessionId } from '../../../../src/main/agent/session/session_load_messages_by_session_id';
-import { sessionsRoot } from '../../../../src/main/agent/session/session_sessions_root';
 import { realtimeVoiceConversationFactory } from '../../../../src/main/agent/realtime_voice/conversation';
 import { realtimeVoiceHistory } from '../../../../src/main/agent/realtime_voice/history';
+import { buildWorkspace } from '../../../../src/main/workspaces/build';
 import type { MemoryService } from '../../../../src/shared/memory_types';
 
 const SESSION_ID = '11111111-1111-4111-8111-111111111111';
 
 it('captures finalized realtime voice turns in their persisted order', () => {
 	const temporaryRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'kucedr-voice-memory-'));
+	const location = path.join(temporaryRoot, 'agent');
 	const capture = jest.fn(async () => undefined);
 	try {
 		const conversation = realtimeVoiceConversationFactory(
-			{ location: path.join(temporaryRoot, 'agent') },
+			{ location, workspace: buildWorkspace('default', temporaryRoot, location) },
 			undefined,
 			{ capture } as unknown as MemoryService
 		)(SESSION_ID, 'model');
@@ -27,7 +28,7 @@ it('captures finalized realtime voice turns in their persisted order', () => {
 				role: 'assistant',
 				content: [expect.objectContaining({ text: 'Spoken answer.' })],
 			}),
-		]);
+		], undefined);
 		conversation.dispose?.();
 	} finally {
 		fs.rmSync(temporaryRoot, { recursive: true, force: true });
@@ -37,18 +38,19 @@ it('captures finalized realtime voice turns in their persisted order', () => {
 it('persists only finalized voice transcripts at their reserved turn position', () => {
 	const temporaryRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'kucedr-voice-conversation-'));
 	const location = path.join(temporaryRoot, 'agent');
+	const config = { location, workspace: buildWorkspace('default', temporaryRoot, location) };
 	try {
-		const conversation = realtimeVoiceConversationFactory({ location })(SESSION_ID, 'model');
+		const conversation = realtimeVoiceConversationFactory(config)(SESSION_ID, 'model');
 		const voiceSessionId = conversation.persistenceSessionId;
 		expect(voiceSessionId).toBeDefined();
 		expect(
 			JSON.parse(
-				fs.readFileSync(path.join(sessionsRoot(location), voiceSessionId!, 'info.json'), 'utf8')
+				fs.readFileSync(path.join(temporaryRoot, 'sessions', voiceSessionId!, 'info.json'), 'utf8')
 			)
-		).toEqual({ type: 'voice' });
+		).toEqual({ type: 'voice', workspace: 'default' });
 		conversation.beginUserTurn('user-1');
 		conversation.addAssistantTranscript('First answer.');
-		expect(loadMessagesBySessionId(voiceSessionId!, location)).toEqual([
+		expect(loadMessagesBySessionId(voiceSessionId!, config.workspace.sessions)).toEqual([
 			expect.objectContaining({ role: 'assistant' }),
 		]);
 
@@ -57,7 +59,7 @@ it('persists only finalized voice transcripts at their reserved turn position', 
 		conversation.addAssistantTranscript('Second answer.');
 		conversation.beginUserTurn('user-2');
 
-		const messages = loadMessagesBySessionId(voiceSessionId!, location);
+		const messages = loadMessagesBySessionId(voiceSessionId!, config.workspace.sessions);
 		expect(messages.map((message) => message.role)).toEqual([
 			'user',
 			'assistant',
@@ -67,7 +69,7 @@ it('persists only finalized voice transcripts at their reserved turn position', 
 		expect(messages[0].content).toBe('First spoken message.');
 		expect(messages[2].content).toBe('Second spoken message.');
 		expect(JSON.stringify(messages)).not.toContain('Voice message');
-		expect(realtimeVoiceConversationFactory({ location })(SESSION_ID, 'model').history).toEqual([]);
+		expect(realtimeVoiceConversationFactory(config)(SESSION_ID, 'model').history).toEqual([]);
 	} finally {
 		fs.rmSync(temporaryRoot, { recursive: true, force: true });
 	}
@@ -76,8 +78,9 @@ it('persists only finalized voice transcripts at their reserved turn position', 
 it('refines an existing final transcript after late user insertion without duplicating or truncating messages', () => {
 	const temporaryRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'kucedr-voice-refined-'));
 	const location = path.join(temporaryRoot, 'agent');
+	const config = { location, workspace: buildWorkspace('default', temporaryRoot, location) };
 	const capture = jest.fn(async () => undefined);
-	const conversation = realtimeVoiceConversationFactory({ location }, undefined, {
+	const conversation = realtimeVoiceConversationFactory(config, undefined, {
 		capture,
 	} as unknown as MemoryService)(SESSION_ID, 'model');
 	try {
@@ -92,7 +95,7 @@ it('refines an existing final transcript after late user insertion without dupli
 		const captures = capture.mock.calls.length;
 		conversation.finalizeUserTurn('user-2', 'Hello, what is two plus two?');
 		expect(capture).toHaveBeenCalledTimes(captures);
-		const messages = loadMessagesBySessionId(conversation.persistenceSessionId!, location);
+		const messages = loadMessagesBySessionId(conversation.persistenceSessionId!, config.workspace.sessions);
 		expect(messages.map((message) => message.role)).toEqual([
 			'user',
 			'assistant',
@@ -107,7 +110,7 @@ it('refines an existing final transcript after late user insertion without dupli
 			expect.objectContaining({ role: 'assistant' }),
 			expect.objectContaining({ role: 'user', content: 'Hello, what is two plus two?' }),
 			expect.objectContaining({ role: 'assistant' }),
-		]);
+		], undefined);
 	} finally {
 		conversation.dispose?.();
 		fs.rmSync(temporaryRoot, { recursive: true, force: true });
@@ -152,7 +155,8 @@ it('preserves updates from text and two voice writers sharing one coordinator', 
 		releaseSession,
 	} = require('../../../../src/main/agent/session');
 	const temporaryRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'kucedr-session-writers-'));
-	const config = { location: path.join(temporaryRoot, 'agent') };
+	const location = path.join(temporaryRoot, 'agent');
+	const config = { location, workspace: buildWorkspace('default', temporaryRoot, location) };
 	const coordinator = new SessionCoordinator();
 	const factory = realtimeVoiceConversationFactory(config, coordinator);
 	const first = factory(SESSION_ID, 'model');
@@ -171,21 +175,21 @@ it('preserves updates from text and two voice writers sharing one coordinator', 
 		first.addAssistantTranscript('First voice.');
 		addAssistantMessage(text, 'Text answer.', []);
 		second.addAssistantTranscript('Second voice.');
-		const textSerialized = JSON.stringify(loadMessagesBySessionId(SESSION_ID, config.location));
+		const textSerialized = JSON.stringify(loadMessagesBySessionId(SESSION_ID, config.workspace.sessions));
 		expect(textSerialized).toContain('Text question.');
 		expect(textSerialized).toContain('Text answer.');
-		expect(JSON.stringify(loadMessagesBySessionId(firstVoiceSessionId, config.location))).toContain(
+		expect(JSON.stringify(loadMessagesBySessionId(firstVoiceSessionId, config.workspace.sessions))).toContain(
 			'First voice.'
 		);
 		expect(
-			JSON.stringify(loadMessagesBySessionId(secondVoiceSessionId, config.location))
+			JSON.stringify(loadMessagesBySessionId(secondVoiceSessionId, config.workspace.sessions))
 		).toContain('Second voice.');
 		releaseSession(text);
 		expect(text.lease.signal.aborted).toBe(false);
 		addAssistantMessage(text, 'Closed writer callback.', []);
 		second.addAssistantTranscript('Still active voice.');
 		expect(
-			JSON.stringify(loadMessagesBySessionId(firstVoiceSessionId, config.location))
+			JSON.stringify(loadMessagesBySessionId(firstVoiceSessionId, config.workspace.sessions))
 		).not.toContain('Closed writer');
 	} finally {
 		first.dispose?.();
@@ -211,7 +215,8 @@ it.each(['clear', 'delete', 'edit'])(
 			releaseSession,
 		} = require('../../../../src/main/agent/session');
 		const temporaryRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'kucedr-session-invalidated-'));
-		const config = { location: path.join(temporaryRoot, 'agent') };
+		const location = path.join(temporaryRoot, 'agent');
+		const config = { location, workspace: buildWorkspace('default', temporaryRoot, location) };
 		const coordinator = new SessionCoordinator();
 		const state = createSessionState();
 		init(
@@ -232,7 +237,7 @@ it.each(['clear', 'delete', 'edit'])(
 				expect(
 					updateUserMessageBySessionId(
 						SESSION_ID,
-						config.location,
+						config.workspace.sessions,
 						0,
 						'Edited question.',
 						coordinator
@@ -244,9 +249,9 @@ it.each(['clear', 'delete', 'edit'])(
 			addAssistantMessage(state, 'Late text callback.', []);
 			appendRun(state, { type: 'run_finished' });
 			persistSystemPrompt(state, 'Late system prompt.');
-			const serialized = JSON.stringify(loadMessagesBySessionId(SESSION_ID, config.location));
+			const serialized = JSON.stringify(loadMessagesBySessionId(SESSION_ID, config.workspace.sessions));
 			const voiceSerialized = JSON.stringify(
-				loadMessagesBySessionId(voiceSessionId, config.location)
+				loadMessagesBySessionId(voiceSessionId, config.workspace.sessions)
 			);
 			expect(serialized).not.toContain('Late');
 			expect(voiceSerialized).toContain('Late voice callback.');
@@ -272,7 +277,8 @@ it('keeps deferred prompts private until validation accepts them and preserves c
 		releaseSession,
 	} = require('../../../../src/main/agent/session');
 	const temporaryRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'kucedr-session-deferred-'));
-	const config = { location: path.join(temporaryRoot, 'agent') };
+	const location = path.join(temporaryRoot, 'agent');
+	const config = { location, workspace: buildWorkspace('default', temporaryRoot, location) };
 	const coordinator = new SessionCoordinator();
 	const voice = realtimeVoiceConversationFactory(config, coordinator)(SESSION_ID, 'model');
 	const voiceSessionId = voice.persistenceSessionId!;
@@ -291,13 +297,13 @@ it('keeps deferred prompts private until validation accepts them and preserves c
 			coordinator
 		);
 		voice.addAssistantTranscript('Concurrent voice answer.');
-		expect(JSON.stringify(loadMessagesBySessionId(SESSION_ID, config.location))).not.toContain(
+		expect(JSON.stringify(loadMessagesBySessionId(SESSION_ID, config.workspace.sessions))).not.toContain(
 			'pending prompt'
 		);
 		persist(state);
-		let content = JSON.stringify(loadMessagesBySessionId(SESSION_ID, config.location));
+		let content = JSON.stringify(loadMessagesBySessionId(SESSION_ID, config.workspace.sessions));
 		expect(content).toContain('Accepted pending prompt.');
-		expect(JSON.stringify(loadMessagesBySessionId(voiceSessionId, config.location))).toContain(
+		expect(JSON.stringify(loadMessagesBySessionId(voiceSessionId, config.workspace.sessions))).toContain(
 			'Concurrent voice answer.'
 		);
 		releaseSession(state);
@@ -315,9 +321,9 @@ it('keeps deferred prompts private until validation accepts them and preserves c
 		);
 		releaseSession(state);
 		voice.addAssistantTranscript('Another voice answer.');
-		content = JSON.stringify(loadMessagesBySessionId(SESSION_ID, config.location));
+		content = JSON.stringify(loadMessagesBySessionId(SESSION_ID, config.workspace.sessions));
 		expect(content).not.toContain('Rejected pending prompt.');
-		expect(JSON.stringify(loadMessagesBySessionId(voiceSessionId, config.location))).toContain(
+		expect(JSON.stringify(loadMessagesBySessionId(voiceSessionId, config.workspace.sessions))).toContain(
 			'Another voice answer.'
 		);
 	} finally {

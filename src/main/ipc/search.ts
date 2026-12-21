@@ -4,7 +4,6 @@ import {
 	getStoredSearchProviders,
 	removeSearchEngine,
 	saveSearchEngine,
-	selectSearchEngine,
 } from '../search';
 import { SearchChannels } from '../../shared/ipc_channels_definitions';
 import type { AppRegistry } from '../apps/app_registry';
@@ -38,10 +37,6 @@ export class SearchIpc implements IpcModule<SearchIpcDeps> {
 		registerCommandWithEvent(SearchChannels.removeEngine, (event, engineId) => {
 			trusted.assert(event);
 			return removeSearchEngine(engineId);
-		});
-		registerCommandWithEvent(SearchChannels.selectEngine, (event, engineId) => {
-			trusted.assert(event);
-			return selectSearchEngine(engineId);
 		});
 	}
 }

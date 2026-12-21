@@ -12,10 +12,34 @@ const secondMessage = { id: 'assistant-two', content: 'Another suggestion.' };
 
 jest.mock('../../../src/renderer/src/pages/home/context', () => ({
 	useHomeAgentContext: () => ({ chatState: { messages: [] }, dispatchChat: mockDispatch }),
+	historyToChatMessages: () => [],
 }));
 
 jest.mock('../../../src/renderer/src/contexts/chat-session', () => ({
 	useChatSession: () => ({ sessionId: mockSessionId, setSessionId: mockSetSessionId }),
+}));
+
+
+jest.mock('../../../src/renderer/src/lib/providers', () => ({
+	providers: () => [],
+	providerModels: (providerId: string) =>
+		providerId === 'openrouter'
+			? [
+					{
+						id: 'model-a',
+						name: 'Model A',
+						metadata: {
+							effort: { strict: true },
+							inputs: {
+								reasoning: {
+									type: 'object',
+									properties: { effort: { type: 'string', enum: ['low', 'high'] } },
+								},
+							},
+						},
+					},
+				]
+			: [],
 }));
 
 beforeEach(() => {
@@ -34,6 +58,9 @@ beforeEach(() => {
 			editUserMessage,
 			cancel: jest.fn().mockResolvedValue(true),
 			getSessionSnapshot: jest.fn().mockResolvedValue({ messages: [] }),
+			getSessionModel: jest.fn().mockResolvedValue(undefined),
+			onResponse: jest.fn(() => () => undefined),
+			onRunStarted: jest.fn(() => () => undefined),
 		},
 	});
 	Object.defineProperty(window, 'app', {
@@ -106,7 +133,7 @@ it('sends the selected context and displays the same quote without modifying the
 		expect.objectContaining({
 			type: 'submit_user_message',
 			content:
-				'> **Replying to Kucedr**\n>\n> First suggestion.\n> More details.\n\nPlease explain the first suggestion.',
+				'> **Replying to Kucedr**\n> First suggestion.\n\nPlease explain the first suggestion.',
 		})
 	);
 	expect(result.current.replyTo).toBeNull();
@@ -126,36 +153,27 @@ it('does not send an empty reply or discard its selected context', async () => {
 it('shows submitted file metadata immediately in an attachment-only turn', async () => {
 	const { result } = renderHook(() => useHomeAgent({ setMode: mockSetMode }));
 	const file = new File(['notes'], 'brief.txt', { type: 'text/plain' });
-	Object.defineProperty(file, 'arrayBuffer', { value: async () => new TextEncoder().encode('notes').buffer });
+	Object.defineProperty(file, 'arrayBuffer', {
+		value: async () => new TextEncoder().encode('notes').buffer,
+	});
 	await act(async () => {
 		expect(await result.current.handleSubmit([file])).toBe(true);
 	});
 
-	expect(mockDispatch).toHaveBeenCalledWith(expect.objectContaining({
-		type: 'submit_user_message',
-		content: '',
-		attachments: [expect.objectContaining({ type: 'attachment', kind: 'text', name: 'brief.txt', mimeType: 'text/plain', bytes: 5, file })],
-	}));
-});
-
-it('keeps goal commands separate from reply context', async () => {
-	const { result } = renderHook(() => useHomeAgent({ setMode: mockSetMode }));
-	await act(async () => {
-		result.current.setInput('/goal Implement this suggestion');
-		result.current.replyToMessage(secondMessage);
-	});
-	await act(async () => {
-		await result.current.handleSubmit();
-	});
-	expect(send).toHaveBeenCalledWith(
-		'/goal Implement this suggestion',
-		expect.objectContaining({ replyTo: secondMessage.content }),
-		expect.any(Function)
-	);
 	expect(mockDispatch).toHaveBeenCalledWith(
 		expect.objectContaining({
 			type: 'submit_user_message',
-			content: '> **Replying to Kucedr**\n>\n> Another suggestion.\n\nImplement this suggestion',
+			content: '',
+			attachments: [
+				expect.objectContaining({
+					type: 'attachment',
+					kind: 'text',
+					name: 'brief.txt',
+					mimeType: 'text/plain',
+					bytes: 5,
+					file,
+				}),
+			],
 		})
 	);
 });
@@ -171,14 +189,36 @@ it('clears reply context when changing sessions or resetting the chat', async ()
 	expect(result.current.replyTo).toBeNull();
 });
 
-it('preserves the pending reply when implementing a plan', async () => {
+it('uses the saved effort for the selected model when sending a prompt', async () => {
+	localStorage.setItem(`model-effort:${JSON.stringify(['openai', 'model-a'])}`, 'high');
+	Object.assign(window.agent, {
+		getProvider: jest.fn().mockResolvedValue({ id: 'openai' }),
+		getModelId: jest.fn().mockResolvedValue('model-a'),
+	});
 	const { result } = renderHook(() => useHomeAgent({ setMode: mockSetMode }));
 	await act(async () => {
-		result.current.setInput('Draft for later');
-		result.current.replyToMessage(firstMessage);
+		result.current.setInput('Hello');
 	});
-	await act(async () => result.current.implementPlan());
-	expect(send.mock.calls[0][1]).not.toHaveProperty('replyTo');
-	expect(result.current.replyTo).toEqual(firstMessage);
-	expect(result.current.input).toBe('Draft for later');
+	await act(async () => {
+		await result.current.handleSubmit();
+	});
+	expect(send).toHaveBeenCalledWith(
+		'Hello',
+		expect.objectContaining({ effort: 'high' }),
+		expect.any(Function)
+	);
+	localStorage.clear();
+});
+
+it('does not send an outdated OpenRouter effort that the model no longer supports', async () => {
+	localStorage.setItem(`model-effort:${JSON.stringify(['openrouter', 'model-a'])}`, 'none');
+	Object.assign(window.agent, {
+		getProvider: jest.fn().mockResolvedValue({ id: 'openrouter' }),
+		getModelId: jest.fn().mockResolvedValue('model-a'),
+	});
+	const { result } = renderHook(() => useHomeAgent({ setMode: mockSetMode }));
+	await act(async () => { result.current.setInput('Hello'); });
+	await act(async () => { await result.current.handleSubmit(); });
+	expect(send.mock.calls[0][1].effort).toBeUndefined();
+	localStorage.clear();
 });

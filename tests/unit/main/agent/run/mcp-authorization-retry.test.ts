@@ -7,6 +7,9 @@ jest.mock('../../../../../src/main/mcp', () => ({
 	getMcpOauth: (id: string) => getMcpOauth(id),
 }));
 jest.mock('../../../../../src/main/mcp/manifest', () => ({ findMcpService: () => undefined }));
+jest.mock('../../../../../src/main/agent/session/session_session_dir', () => ({
+	sessionDir: () => '/nonexistent-session',
+}));
 jest.mock('../../../../../src/main/settings_store', () => ({
 	getResolvedProvider: () => ({ id: 'test-provider', apiKey: 'key' }),
 }));
@@ -19,6 +22,7 @@ import { createSessionState } from '../../../../../src/main/agent/session';
 import { jsonTool } from '../../../../../src/main/agent/tools/tool';
 import { respondUserInput } from '../../../../../src/main/agent/user_input/user_input_pending';
 import type { RuntimeEvent } from '../../../../../src/main/agent/types';
+import { buildWorkspace } from '../../../../../src/main/workspaces/build';
 import {
 	llmBuildChatMessages,
 	llmToTranscriptEntry,
@@ -70,7 +74,7 @@ it('shows the failed MCP call, waits for authorization, then retries the same ar
 	session.messages = [{ role: 'user', content: 'Find the email' }];
 	const events: RuntimeEvent[] = [];
 	const iterator = stream(
-		{ location: '/workspace' },
+		{ location: '/workspace', workspace: buildWorkspace('default', '/', '/workspace') },
 		session,
 		{
 			runId: 'run',
@@ -80,7 +84,6 @@ it('shows the failed MCP call, waits for authorization, then retries the same ar
 			type: 'default',
 			agentId: 'main',
 			contextMode: 'minimal',
-			interactionMode: 'default',
 			approvalWindowId: 7,
 		},
 		new AbortController().signal,
@@ -127,7 +130,9 @@ it('shows the failed MCP call, waits for authorization, then retries the same ar
 			.filter((message) => message.toolCalls?.length)
 			.map((message) => message.toolCalls?.map((call) => call.name))
 	).toEqual([[mcp.id]]);
-	expect(session.toolCalls[0].result?.content).toBe('message found');
+	expect(session.toolCalls[0].result?.content).toBe(
+		`<untrusted_content source="${mcp.id}">\nmessage found\n</untrusted_content>`
+	);
 	const replay = llmBuildChatMessages('', session.messages.flatMap(llmToTranscriptEntry), {
 		includeReasoningContent: true,
 	});
@@ -158,7 +163,7 @@ it('stops after cancellation without retrying the failed MCP call', async () => 
 	const session = createSessionState();
 	session.messages = [{ role: 'user', content: 'Find the email' }];
 	const iterator = stream(
-		{ location: '/workspace' },
+		{ location: '/workspace', workspace: buildWorkspace('default', '/', '/workspace') },
 		session,
 		{
 			runId: 'run',
@@ -168,7 +173,6 @@ it('stops after cancellation without retrying the failed MCP call', async () => 
 			type: 'default',
 			agentId: 'main',
 			contextMode: 'minimal',
-			interactionMode: 'default',
 			approvalWindowId: 7,
 		},
 		new AbortController().signal,

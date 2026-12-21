@@ -1,3 +1,4 @@
+import { appPage } from './page';
 const testMcpServer = jest.fn();
 
 jest.mock('../../../../src/main/mcp', () => ({
@@ -11,6 +12,7 @@ jest.mock('../../../../src/main/mcp', () => ({
 	listConfiguredMcpServers: jest.fn(() => ({})),
 	listMcpRegistry: jest.fn(() => []),
 	mcpLocalRoot: jest.fn(() => '/mcp'),
+	mcpToolDetails: jest.fn(),
 	saveMcpOauth: jest.fn(),
 	setMcpServers: jest.fn(),
 	startOauthCallbackServer: jest.fn(),
@@ -27,29 +29,20 @@ import {
 	getMcpServers,
 	getMcpToolCatalog,
 	getMcpOauth,
+	mcpToolDetails,
 	startOauthCallbackServer,
 } from '../../../../src/main/mcp';
 import { McpChannels } from '../../../../src/shared/ipc_channels_definitions';
 import { McpIpc } from '../../../../src/main/ipc/mcp';
-
-const originalGoogleClientId = process.env.GOOGLE_CLIENT_ID;
-const originalGoogleClientSecret = process.env.GOOGLE_CLIENT_SECRET;
 
 beforeEach(() => {
 	jest.clearAllMocks();
 	testMcpServer.mockResolvedValue({ ok: true, tools: [], toolCount: 0, durationMs: 0 });
 });
 
-afterAll(() => {
-	if (originalGoogleClientId === undefined) delete process.env.GOOGLE_CLIENT_ID;
-	else process.env.GOOGLE_CLIENT_ID = originalGoogleClientId;
-	if (originalGoogleClientSecret === undefined) delete process.env.GOOGLE_CLIENT_SECRET;
-	else process.env.GOOGLE_CLIENT_SECRET = originalGoogleClientSecret;
-});
-
 describe('MCP IPC', () => {
 	it('rejects app views before testing a server', async () => {
-		const mainFrame = {};
+		const mainFrame = { ...appPage };
 		const mainSender = { id: 21, mainFrame };
 		const appFrame = {};
 		const appSender = { id: 22, mainFrame: appFrame };
@@ -84,7 +77,7 @@ it.each(['exchange', 'refresh', 'discovery failure', 'browser failure', 'port bu
 	'owns and cleans up the generic OAuth callback on %s',
 	async (scenario) => {
 		jest.clearAllMocks();
-		const mainFrame = {};
+		const mainFrame = { ...appPage };
 		const sender = { id: 21, mainFrame };
 		jest
 			.mocked(BrowserWindow.fromWebContents)
@@ -151,14 +144,18 @@ it.each(['exchange', 'refresh', 'discovery failure', 'browser failure', 'port bu
 );
 
 it('reads cached tool names without reconnecting', async () => {
-	const mainFrame = {};
+	const mainFrame = { ...appPage };
 	const sender = { id: 21, mainFrame };
 	jest
 		.mocked(BrowserWindow.fromWebContents)
 		.mockReturnValue({ id: 1, webContents: sender } as never);
-	jest.mocked(getMcpToolCatalog).mockReturnValue([
-		{ name: 'invoice_search', description: 'Find invoices', inputSchema: { type: 'object' } },
-	]);
+	const tools = [
+		{ name: 'invoice_search', description: 'Find invoices', inputSchema: { type: 'object' as const } },
+	];
+	jest.mocked(getMcpToolCatalog).mockReturnValue(tools);
+	jest
+		.mocked(mcpToolDetails)
+		.mockReturnValue([{ name: 'invoice_search', description: 'Find invoices', permission: 'ask' }]);
 	new McpIpc().register(
 		{ windows: { has: () => true }, apps: { has: () => false } } as never,
 		{} as never
@@ -171,18 +168,19 @@ it('reads cached tool names without reconnecting', async () => {
 		data: {
 			ok: true,
 			tools: ['invoice_search'],
-			toolDetails: [{ name: 'invoice_search', description: 'Find invoices' }],
+			toolDetails: [{ name: 'invoice_search', description: 'Find invoices', permission: 'ask' }],
 			toolCount: 1,
 			durationMs: 0,
 		},
 	});
 	expect(getMcpToolCatalog).toHaveBeenCalledWith('invoices');
+	expect(mcpToolDetails).toHaveBeenCalledWith('invoices', tools);
 	expect(testMcpServer).not.toHaveBeenCalled();
 });
 
 it('cancels a pending OAuth callback before retrying', async () => {
 	jest.clearAllMocks();
-	const mainFrame = {};
+	const mainFrame = { ...appPage };
 	const sender = { id: 21, mainFrame };
 	jest
 		.mocked(BrowserWindow.fromWebContents)
@@ -234,7 +232,7 @@ it('cancels a pending OAuth callback before retrying', async () => {
 });
 
 it('invalidates a rejected token before forced chat authorization', async () => {
-	const mainFrame = {};
+	const mainFrame = { ...appPage };
 	const sender = { id: 21, mainFrame };
 	jest.mocked(BrowserWindow.fromWebContents).mockReturnValue({ id: 1, webContents: sender } as never);
 	new McpIpc().register(
@@ -260,7 +258,7 @@ it('invalidates a rejected token before forced chat authorization', async () => 
 });
 
 it('reports whether OAuth credentials exist without returning them', async () => {
-	const mainFrame = {};
+	const mainFrame = { ...appPage };
 	const sender = { id: 21, mainFrame };
 	jest
 		.mocked(BrowserWindow.fromWebContents)
@@ -282,55 +280,3 @@ it('reports whether OAuth credentials exist without returning them', async () =>
 		data: true,
 	});
 });
-
-it.each(['gmailmcp.googleapis.com', 'calendarmcp.googleapis.com', 'drivemcp.googleapis.com', 'people.googleapis.com'])(
-	'connects %s with environment credentials',
-	async (host) => {
-		jest.clearAllMocks();
-		process.env.GOOGLE_CLIENT_ID = 'environment-google-id';
-		process.env.GOOGLE_CLIENT_SECRET = 'environment-google-secret';
-		const mainFrame = {};
-		const sender = { id: 21, mainFrame };
-		jest
-			.mocked(BrowserWindow.fromWebContents)
-			.mockReturnValue({ id: 1, webContents: sender } as never);
-		new McpIpc().register(
-			{ windows: { has: () => true }, apps: { has: () => false } } as never,
-			{} as never
-		);
-		jest.mocked(getMcpServers).mockReturnValue({
-			google: {
-				type: 'http',
-				url: `https://${host}/mcp/v1`,
-				client_id: 'configured-google-id',
-				client_secret: 'configured-google-secret',
-			},
-		});
-		jest
-			.mocked(getMcpOauth)
-			.mockReturnValue({ client_id: 'saved-google-id', client_secret: 'saved-google-secret' });
-		jest.mocked(startOauthCallbackServer).mockResolvedValue({
-			redirectUrl: 'http://127.0.0.1:3001/oauth/callback',
-			code: Promise.resolve('code'),
-			close: jest.fn(),
-		});
-		const invalidateCredentials = jest.fn();
-		jest.mocked(createOAuthProvider).mockReturnValue({ invalidateCredentials } as never);
-		jest.mocked(auth).mockResolvedValue('AUTHORIZED');
-		const handler = jest
-			.mocked(ipcMain.handle)
-			.mock.calls.find(([channel]) => channel === McpChannels.oauthStart)![1];
-		const result = await handler({ sender, senderFrame: mainFrame } as never, 'google');
-		expect(result.success).toBe(true);
-		expect(createOAuthProvider).toHaveBeenCalledWith(
-			expect.objectContaining({
-				clientId: 'environment-google-id',
-				clientSecret: 'environment-google-secret',
-			})
-		);
-		expect(invalidateCredentials).toHaveBeenCalledWith('tokens');
-		expect(invalidateCredentials.mock.invocationCallOrder[0]).toBeLessThan(
-			jest.mocked(auth).mock.invocationCallOrder[0]
-		);
-	}
-);

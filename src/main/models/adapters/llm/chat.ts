@@ -1,8 +1,11 @@
 import OpenAI from 'openai';
 import { content } from './content';
+import { headers } from './headers';
 import type { ModelReasoningEffort } from '../../../../shared/agent_types';
+import type { ModelMetadata } from '../../../../shared/model_types';
 import type { LlmProviderEvent, LlmStreamRequest } from './llm_types';
-import { llmBuildChatMessages, llmToDeepSeekReasoningEffort } from './llm_shared';
+import { llmBuildChatMessages, llmThinkingEffort } from './llm_shared';
+import { tokens } from './tokens';
 
 export async function* chat(
 	client: OpenAI,
@@ -11,29 +14,30 @@ export async function* chat(
 		reasoningContentEnabled: boolean;
 		reasoningEffortEnabled: boolean;
 		thinkingModeEnabled: boolean;
-		contentProfile: 'image-only' | 'reka' | 'mistral';
+		model?: ModelMetadata;
 	}
 ): AsyncIterable<LlmProviderEvent> {
-	const tools: OpenAI.ChatCompletionTool[] = (req.model === 'reka-flash-3' ? [] : req.tools).map(
-		(tool) => ({
-			type: 'function',
-			function: {
-				name: tool.name,
-				description: tool.description,
-				parameters: tool.schema as Record<string, unknown>,
-			},
-		})
-	);
+	const tools: OpenAI.ChatCompletionTool[] = req.tools.map((tool) => ({
+		type: 'function',
+		function: {
+			name: tool.name,
+			description: tool.description,
+			parameters: tool.schema as Record<string, unknown>,
+		},
+	}));
 	const params: Record<string, unknown> = {
 		...req.options,
 		model: req.model,
 		messages: llmBuildChatMessages(req.system, req.messages, {
 			includeReasoningContent: options.reasoningContentEnabled,
-			contentProfile: options.contentProfile,
+			model: options.model,
+			cacheSystem: options.model?.cache?.breakpoints?.includes('system'),
 		}),
 		tools: tools.length > 0 ? tools : undefined,
-		tool_choice: tools.length > 0 ? 'auto' : undefined,
-		max_tokens: req.maxTokens,
+		tool_choice: tools.length > 0 ? (req.options?.tool_choice ?? 'auto') : undefined,
+		...(options.model?.outputTokensField === 'max_completion_tokens'
+			? { max_tokens: undefined, max_completion_tokens: req.maxTokens ?? req.options?.max_completion_tokens }
+			: { max_tokens: req.maxTokens }),
 		stream: false,
 		stream_options: undefined,
 	};
@@ -41,22 +45,18 @@ export async function* chat(
 		params.thinking = { type: req.effort === 'none' ? 'disabled' : 'enabled' };
 	}
 	if (options.reasoningEffortEnabled) {
-		const effort = llmToDeepSeekReasoningEffort(req.effort as ModelReasoningEffort | undefined);
+		const effort = llmThinkingEffort(req.effort as ModelReasoningEffort | undefined);
 		if (effort) params.reasoning_effort = effort;
 	}
 	const response = await client.chat.completions.create(
 		params as unknown as OpenAI.Chat.ChatCompletionCreateParamsNonStreaming,
-		{ signal: req.signal }
+		{ signal: req.signal, headers: headers(options.model?.cache, req.sessionId) }
 	);
 	const choice = response.choices[0];
 
 	yield { type: 'message_start' };
 	const text = content(choice?.message.content);
 	if (text) yield { type: 'text_delta', text };
-	if (options.contentProfile === 'mistral' && Array.isArray(choice?.message.content)) {
-		for (const item of choice.message.content)
-			yield { type: 'reasoning_item', provider: 'mistral', item };
-	}
 	const reasoningContent = (choice?.message as { reasoning_content?: unknown } | undefined)
 		?.reasoning_content;
 	if (
@@ -87,9 +87,19 @@ export async function* chat(
 	yield {
 		type: 'message_end',
 		stopReason,
-		usage: {
-			inputTokens: response.usage?.prompt_tokens ?? 0,
-			outputTokens: response.usage?.completion_tokens ?? 0,
-		},
+		usage: tokens(
+			{
+				inputTokens: response.usage?.prompt_tokens ?? 0,
+				outputTokens: response.usage?.completion_tokens ?? 0,
+				cachedTokens:
+					response.usage?.prompt_tokens_details?.cached_tokens ??
+					(response.usage as { prompt_cache_hit_tokens?: number } | undefined)
+						?.prompt_cache_hit_tokens,
+			},
+			response,
+			options.model?.cache,
+			options.model?.costUsdPath,
+			options.model?.gateway
+		),
 	};
 }

@@ -1,13 +1,30 @@
 import { webUtils } from 'electron';
-import { typedInvokeUnwrap, typedOn } from '../shared/ipc_types';
-import { AppChannels } from '../shared/ipc_channels_definitions';
+import { typedInvokeUnwrap, typedOn, typedSend } from '../shared/ipc_types';
+import { AgentChannels, AppChannels } from '../shared/ipc_channels_definitions';
 import type { AppApi } from './index.d';
 import type { AppThemeData } from '../shared/app_types';
-import type { ChannelModelKind, ChannelStatusEvent, ChannelType } from '../shared';
 import { optionalTrimmedString } from './normalize';
 import type { AppStoreValue } from '../shared/app_store_types';
 
 export const app: AppApi = {
+	onShortcut: (callback) => typedOn(AppChannels.shortcut, callback),
+	getPrivacy: () => typedInvokeUnwrap(AppChannels.getPrivacy),
+	computerStatus: () => typedInvokeUnwrap(AppChannels.computerStatus),
+	computerSet: (enabled) => typedInvokeUnwrap(AppChannels.computerSet, enabled),
+	computerAskAccessibility: () => typedInvokeUnwrap(AppChannels.computerAskAccessibility),
+	messagingStatus: () => typedInvokeUnwrap(AppChannels.messagingStatus),
+	messagingSet: (enabled) => typedInvokeUnwrap(AppChannels.messagingSet, enabled),
+	channelsState: () => typedInvokeUnwrap(AppChannels.channelsState),
+	channelsTools: (tools) => typedInvokeUnwrap(AppChannels.channelsTools, tools),
+	channelsEnable: (id, enabled) => typedInvokeUnwrap(AppChannels.channelsEnable, id, enabled),
+	channelsCode: (id) => typedInvokeUnwrap(AppChannels.channelsCode, id),
+	channelsUnlink: (id, sender) => typedInvokeUnwrap(AppChannels.channelsUnlink, id, sender),
+	onChannelsChanged: (callback) => typedOn(AppChannels.channelsChanged, callback),
+	setPrivacy: (enabled) => typedInvokeUnwrap(AppChannels.setPrivacy, enabled),
+	onPrivacyChanged: (callback) => typedOn(AppChannels.privacyChanged, callback),
+	restart: () => typedInvokeUnwrap(AppChannels.restart),
+	getVault: () => typedInvokeUnwrap(AppChannels.getVault),
+	setVault: (enabled) => typedInvokeUnwrap(AppChannels.setVault, enabled),
 	getAppStoreValue: <T extends AppStoreValue = AppStoreValue>(
 		key: string
 	): Promise<T | undefined> => {
@@ -31,39 +48,22 @@ export const app: AppApi = {
 	models: () => {
 		return typedInvokeUnwrap(AppChannels.models);
 	},
-	databases: () => {
-		return typedInvokeUnwrap(AppChannels.databases);
+	vectorDatabases: () => {
+		return typedInvokeUnwrap(AppChannels.vectorDatabases);
 	},
 	storages: () => {
 		return typedInvokeUnwrap(AppChannels.storages);
 	},
-	webSearches: () => {
-		return typedInvokeUnwrap(AppChannels.webSearches);
-	},
 	mcps: () => {
 		return typedInvokeUnwrap(AppChannels.mcps);
-	},
-	channels: () => {
-		return typedInvokeUnwrap(AppChannels.channels);
-	},
-	getChannelsModelSelection: (kind: ChannelModelKind) => {
-		return typedInvokeUnwrap(AppChannels.getChannelModelSelection, kind);
-	},
-	setChannelsModelSelection: (kind: ChannelModelKind, providerId: string, modelId: string) => {
-		const normalizedProviderId = optionalTrimmedString(providerId);
-		const normalizedModelId = optionalTrimmedString(modelId);
-		return typedInvokeUnwrap(
-			AppChannels.setChannelModelSelection,
-			kind,
-			normalizedProviderId ?? '',
-			normalizedModelId ?? ''
-		);
 	},
 	onModelsChanged: (callback: () => void): (() => void) => {
 		return typedOn(AppChannels.modelsChanged, callback);
 	},
-	getPathForFile: (file: File): string => {
-		return webUtils.getPathForFile(file);
+	getPathForFile: (file: File, picked = false): string => {
+		const filePath = webUtils.getPathForFile(file);
+		if (filePath && picked) typedSend(AgentChannels.pickPromptFile, filePath);
+		return filePath;
 	},
 	openAppDataFolder: (): Promise<void> => {
 		return typedInvokeUnwrap(AppChannels.openAppDataFolder);
@@ -89,18 +89,24 @@ export const app: AppApi = {
 	getTrayEnabled: (): Promise<boolean> => {
 		return typedInvokeUnwrap(AppChannels.getTrayEnabled);
 	},
-	setTrayClickAction: (action) => {
-		return typedInvokeUnwrap(AppChannels.setTrayClickAction, action);
-	},
-	getTrayClickAction: () => {
-		return typedInvokeUnwrap(AppChannels.getTrayClickAction);
-	},
 	getLaunchState: () => {
 		return typedInvokeUnwrap(AppChannels.getLaunchState);
 	},
 	onTrayEnabledChanged: (callback: (enabled: boolean) => void): (() => void) => {
 		return typedOn(AppChannels.trayEnabledChanged, callback);
 	},
+	getAvailableUpdate: () => {
+		return typedInvokeUnwrap(AppChannels.getAvailableUpdate);
+	},
+	installUpdate: () => {
+		return typedInvokeUnwrap(AppChannels.installUpdate);
+	},
+	onUpdateAvailable: (callback: (version: string | null) => void): (() => void) => {
+		return typedOn(AppChannels.updateAvailable, callback);
+	},
+	setUpdateChannel: (channel) => typedInvokeUnwrap(AppChannels.setUpdateChannel, channel),
+	getUpdateChannel: () => typedInvokeUnwrap(AppChannels.getUpdateChannel),
+	getUpdatesAsked: () => typedInvokeUnwrap(AppChannels.getUpdatesAsked),
 	setKeepAwake: (enabled: boolean): Promise<void> => {
 		return typedInvokeUnwrap(AppChannels.setKeepAwake, enabled);
 	},
@@ -110,6 +116,27 @@ export const app: AppApi = {
 	onKeepAwakeChanged: (callback: (enabled: boolean) => void): (() => void) => {
 		return typedOn(AppChannels.keepAwakeChanged, callback);
 	},
+	getLock: () => typedInvokeUnwrap(AppChannels.getLock),
+	setLock: (update) => typedInvokeUnwrap(AppChannels.setLock, update),
+	remoteImage: (url) => typedInvokeUnwrap(AppChannels.remoteImage, url),
+	getSites: () => typedInvokeUnwrap(AppChannels.getSites),
+	setSites: (sites) => typedInvokeUnwrap(AppChannels.setSites, sites),
+	getMask: () => typedInvokeUnwrap(AppChannels.getMask),
+	setMask: (settings) => typedInvokeUnwrap(AppChannels.setMask, settings),
+	getKeepLess: () => typedInvokeUnwrap(AppChannels.getKeepLess),
+	setKeepLess: (enabled) => typedInvokeUnwrap(AppChannels.setKeepLess, enabled),
+	getPriceOverride: (providerId, modelId) =>
+		typedInvokeUnwrap(AppChannels.getPriceOverride, providerId, modelId),
+	setPriceOverride: (providerId, modelId, override) =>
+		typedInvokeUnwrap(AppChannels.setPriceOverride, providerId, modelId, override),
+	hidden: (text) => typedInvokeUnwrap(AppChannels.hidden, text),
+	unlock: (passphrase) => typedInvokeUnwrap(AppChannels.unlock, passphrase),
+	unlockWithTouchId: () => typedInvokeUnwrap(AppChannels.unlockWithTouchId),
+	resetLock: () => typedInvokeUnwrap(AppChannels.resetLock),
+	unlockWithHello: () => typedInvokeUnwrap(AppChannels.unlockWithHello),
+	refreshHello: () => typedInvokeUnwrap(AppChannels.refreshHello),
+	lockNow: () => typedInvokeUnwrap(AppChannels.lockNow),
+	onLockChanged: (callback) => typedOn(AppChannels.lockChanged, callback),
 	setSoundFeedbackEnabled: (enabled: boolean): Promise<void> => {
 		return typedInvokeUnwrap(AppChannels.setSoundFeedbackEnabled, enabled);
 	},
@@ -118,6 +145,56 @@ export const app: AppApi = {
 	},
 	onSoundFeedbackEnabledChanged: (callback: (enabled: boolean) => void): (() => void) => {
 		return typedOn(AppChannels.soundFeedbackEnabledChanged, callback);
+	},
+	notify: (body: string): Promise<void> => {
+		return typedInvokeUnwrap(AppChannels.notify, body);
+	},
+	setNotificationsEnabled: (enabled: boolean): Promise<void> => {
+		return typedInvokeUnwrap(AppChannels.setNotificationsEnabled, enabled);
+	},
+	getNotificationsEnabled: (): Promise<boolean> => {
+		return typedInvokeUnwrap(AppChannels.getNotificationsEnabled);
+	},
+	setChatOutline: (enabled: boolean): Promise<void> => {
+		return typedInvokeUnwrap(AppChannels.setChatOutline, enabled);
+	},
+	getChatOutline: (): Promise<boolean> => {
+		return typedInvokeUnwrap(AppChannels.getChatOutline);
+	},
+	setAnonymousMode: (sessionId, enabled) => typedInvokeUnwrap(AppChannels.setAnonymousMode, sessionId, enabled),
+	getAnonymousMode: (sessionId) => typedInvokeUnwrap(AppChannels.getAnonymousMode, sessionId),
+	setChatTextSize: (size) => typedInvokeUnwrap(AppChannels.setChatTextSize, size),
+	getChatTextSize: () => typedInvokeUnwrap(AppChannels.getChatTextSize),
+	onChatTextSizeChanged: (callback) => typedOn(AppChannels.chatTextSizeChanged, callback),
+	setFont: (font) => typedInvokeUnwrap(AppChannels.setFont, font),
+	getFont: () => typedInvokeUnwrap(AppChannels.getFont),
+	onFontChanged: (callback) => typedOn(AppChannels.fontChanged, callback),
+	onLanguageChanged: (callback) => typedOn(AppChannels.languageChanged, callback),
+	setZoomFactor: (factor) => typedInvokeUnwrap(AppChannels.setZoomFactor, factor),
+	getZoomFactor: () => typedInvokeUnwrap(AppChannels.getZoomFactor),
+	onZoomFactorChanged: (callback) => typedOn(AppChannels.zoomFactorChanged, callback),
+	getWorkspaceImageModel: () => typedInvokeUnwrap(AppChannels.getWorkspaceImageModel),
+	getSidebarTranslucency: () => typedInvokeUnwrap(AppChannels.getSidebarTranslucency),
+	setSidebarTranslucency: (enabled) => typedInvokeUnwrap(AppChannels.setSidebarTranslucency, enabled),
+	setWorkspaceImageModel: (model) => typedInvokeUnwrap(AppChannels.setWorkspaceImageModel, model),
+	getWorkspaceVoiceModel: () => typedInvokeUnwrap(AppChannels.getWorkspaceVoiceModel),
+	setWorkspaceVoiceModel: (model) => typedInvokeUnwrap(AppChannels.setWorkspaceVoiceModel, model),
+	getWorkspaceModelOptions: () => typedInvokeUnwrap(AppChannels.getWorkspaceModelOptions),
+	setWorkspaceModelOption: (option) => typedInvokeUnwrap(AppChannels.setWorkspaceModelOption, option),
+	getWorkspaceModel: () => typedInvokeUnwrap(AppChannels.getWorkspaceModel),
+	setWorkspaceModel: (model) => typedInvokeUnwrap(AppChannels.setWorkspaceModel, model),
+	setWorkspaceWideContent: (enabled: boolean): Promise<void> => {
+		return typedInvokeUnwrap(AppChannels.setWorkspaceWideContent, enabled);
+	},
+	exportDocument: (name, format, content) => typedInvokeUnwrap(AppChannels.exportDocument, name, format, content),
+	getWorkspaceWideContent: (): Promise<boolean> => {
+		return typedInvokeUnwrap(AppChannels.getWorkspaceWideContent);
+	},
+	setWorkspaceReader: (reader) => {
+		return typedInvokeUnwrap(AppChannels.setWorkspaceReader, reader);
+	},
+	getWorkspaceReader: () => {
+		return typedInvokeUnwrap(AppChannels.getWorkspaceReader);
 	},
 	setLanguage: (language) => {
 		return typedInvokeUnwrap(AppChannels.setLanguage, language);
@@ -131,6 +208,10 @@ export const app: AppApi = {
 	getTheme: () => {
 		return typedInvokeUnwrap(AppChannels.getTheme);
 	},
+	themes: () => typedInvokeUnwrap(AppChannels.themes),
+	getSelectedTheme: () => typedInvokeUnwrap(AppChannels.getSelectedTheme),
+	setSelectedTheme: (selection) => typedInvokeUnwrap(AppChannels.setSelectedTheme, selection),
+	onThemesChanged: (callback) => typedOn(AppChannels.themesChanged, callback),
 	getThemeData: () => {
 		return typedInvokeUnwrap(AppChannels.getThemeData);
 	},
@@ -148,15 +229,6 @@ export const app: AppApi = {
 	},
 	setMicrophoneInputId: (inputId) => {
 		return typedInvokeUnwrap(AppChannels.setMicrophoneInputId, inputId);
-	},
-	getVoiceAgentAppearance: () => {
-		return typedInvokeUnwrap(AppChannels.getVoiceAgentAppearance);
-	},
-	setVoiceAgentAppearance: (appearance) => {
-		return typedInvokeUnwrap(AppChannels.setVoiceAgentAppearance, appearance);
-	},
-	onVoiceAgentAppearanceChanged: (callback) => {
-		return typedOn(AppChannels.voiceAgentAppearanceChanged, callback);
 	},
 	getMicrophonePermission: () => {
 		return typedInvokeUnwrap(AppChannels.getMicrophonePermission);
@@ -207,20 +279,5 @@ export const app: AppApi = {
 	},
 	uploadProvider: (): Promise<string | null> => {
 		return typedInvokeUnwrap(AppChannels.uploadProvider);
-	},
-	getChannelsStatus: (type?: ChannelType): Promise<ChannelStatusEvent | undefined> => {
-		return typedInvokeUnwrap(AppChannels.getChannelsStatus, type);
-	},
-	startTelegram: (): Promise<ChannelStatusEvent | undefined> => {
-		return typedInvokeUnwrap(AppChannels.startTelegram);
-	},
-	stopTelegram: (): Promise<void> => {
-		return typedInvokeUnwrap(AppChannels.stopTelegram);
-	},
-	restartTelegram: (): Promise<ChannelStatusEvent | undefined> => {
-		return typedInvokeUnwrap(AppChannels.restartTelegram);
-	},
-	onChannelsStatusChanged: (callback: (event: ChannelStatusEvent) => void): (() => void) => {
-		return typedOn(AppChannels.channelsStatusChanged, callback);
 	},
 };

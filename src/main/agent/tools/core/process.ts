@@ -1,12 +1,19 @@
 import { executionScope, type ExecutionScope } from '../../execution/scope';
 import { terminateProcessTree } from '../../execution/terminate';
+import { processTreeAlive } from '../../execution/alive';
 import type { ChildProcess } from 'node:child_process';
 import { z } from 'zod';
 import { tool } from '../tool';
 import type { Tool } from '../../types';
 import type { ExecutionMode } from '../../../../shared/sandbox';
+import { listRuns, readRunLog } from '../../../runs';
+import { earlierSummary } from './earlier';
+import { ownsRun } from './owns';
 
 const MAX_BUFFER = 500_000;
+const MAX_POLL_OUTPUT = 40_000;
+const MAX_FINISHED_SESSIONS = 20;
+export const MAX_WAIT_MS = 540_000;
 
 export interface ProcessSession {
 	readonly scope: ExecutionScope;
@@ -17,6 +24,8 @@ export interface ProcessSession {
 	readonly roots: readonly string[];
 	readonly startedAt: number;
 	readonly executionMode: ExecutionMode;
+	readonly pty?: boolean;
+	received?: number;
 	stdout: string;
 	stderr: string;
 	exitCode: number | null | undefined;
@@ -28,10 +37,37 @@ export interface ProcessSession {
 
 class SessionRegistry {
 	private readonly sessions = new Map<string, ProcessSession>();
+	private readonly children = new Map<ChildProcess, ExecutionScope>();
 
 	register(session: ProcessSession): ProcessSession {
+		const finished = [...this.sessions.values()].filter((existing) => existing.exited &&
+			existing.scope.sessionId === session.scope.sessionId);
+		for (const stale of finished.slice(0, -MAX_FINISHED_SESSIONS)) this.sessions.delete(stale.id);
 		this.sessions.set(session.id, session);
 		return session;
+	}
+
+	track(scope: ExecutionScope, child: ChildProcess): void {
+		for (const previous of this.children.keys()) {
+			if (!processTreeAlive(previous)) this.children.delete(previous);
+		}
+		this.children.set(child, scope);
+		child.once('close', () => {
+			if (!processTreeAlive(child)) this.children.delete(child);
+		});
+	}
+
+	terminate(sessionId?: string): void {
+		for (const [child, scope] of this.children) {
+			if (sessionId !== undefined && scope.sessionId !== sessionId) continue;
+			terminateProcessTree(child);
+			this.children.delete(child);
+		}
+		for (const session of this.sessions.values()) {
+			if (sessionId !== undefined && session.scope.sessionId !== sessionId) continue;
+			if (!session.exited) terminateProcessTree(session.child);
+			this.sessions.delete(session.id);
+		}
 	}
 
 	get(id: string): ProcessSession | undefined {
@@ -54,6 +90,7 @@ class SessionRegistry {
 	}
 
 	append(session: ProcessSession, stream: 'stdout' | 'stderr', chunk: string): void {
+		session.received = (session.received ?? 0) + chunk.length;
 		if (stream === 'stdout') {
 			session.stdout = (session.stdout + chunk).slice(-MAX_BUFFER);
 		} else {
@@ -139,12 +176,12 @@ async function pollUntil(
 	timeoutMs: number,
 	signal?: AbortSignal
 ): Promise<void> {
-	const before = session.stdout.length + session.stderr.length;
+	const before = session.received;
 	const deadline = Date.now() + timeoutMs;
 	while (Date.now() < deadline) {
 		signal?.throwIfAborted();
 		if (session.exited) return;
-		if (session.stdout.length + session.stderr.length !== before) return;
+		if (session.received !== before) return;
 		await sleep(50, signal);
 	}
 }
@@ -168,7 +205,7 @@ const processInputSchema = z.object({
 	timeout: z
 		.number()
 		.optional()
-		.describe('poll: wait up to N ms for new output or exit (max 30000).'),
+		.describe(`poll: wait up to N ms for new output or exit (max ${MAX_WAIT_MS}).`),
 	offset: z
 		.number()
 		.optional()
@@ -191,22 +228,47 @@ async function runProcess(
 	const { action } = input;
 
 	if (action === 'list') {
-		return registry.list().map(sessionSummary);
+		const live = registry.list().map(sessionSummary);
+		return [
+			...live,
+			...listRuns()
+				.filter((run) => ownsRun(run) && run.state !== 'running' && !registry.get(run.id))
+				.map(earlierSummary),
+		];
 	}
 
 	const sessionId = input.sessionId;
 	if (!sessionId) throw new Error('process: sessionId is required.');
 	const session = registry.owned(sessionId);
-	if (!session) throw new Error(`process: session '${sessionId}' not found.`);
+	if (!session) {
+		const run = listRuns().find((entry) => entry.id === sessionId && ownsRun(entry));
+		if (run && run.state !== 'running' && (action === 'log' || action === 'poll')) {
+			const log = readRunLog(run.id);
+			return {
+				...earlierSummary(run),
+				output:
+					action === 'log'
+						? paginateLines(log, Math.max(0, input.offset ?? 0), Math.max(1, input.lines ?? 200))
+						: log.slice(-MAX_POLL_OUTPUT),
+			};
+		}
+		throw new Error(`process: session '${sessionId}' not found.`);
+	}
+	if (session.exited && ['write', 'send-keys', 'submit', 'paste'].includes(action))
+		throw new Error(`process ${action}: session '${sessionId}' has exited.`);
+	const stdin =
+		session.child.stdin && !session.child.stdin.writableEnded && !session.child.stdin.destroyed
+			? session.child.stdin
+			: null;
 
 	switch (action) {
 		case 'poll': {
-			const timeoutMs = Math.min(input.timeout ?? 5000, 30000);
+			const timeoutMs = Math.min(input.timeout ?? 5000, MAX_WAIT_MS);
 			await pollUntil(session, timeoutMs, signal);
 			return {
 				...sessionSummary(session),
-				stdout: session.stdout,
-				stderr: session.stderr,
+				stdout: session.stdout.slice(-MAX_POLL_OUTPUT),
+				stderr: session.stderr.slice(-MAX_POLL_OUTPUT),
 			};
 		}
 
@@ -225,45 +287,49 @@ async function runProcess(
 		case 'write': {
 			const text = input.text;
 			if (text === undefined) throw new Error('process write: text is required.');
-			if (!session.child.stdin) throw new Error('process write: session stdin is not available.');
-			session.child.stdin.write(text);
+			if (!stdin) throw new Error('process write: session stdin is not available.');
+			stdin.write(text);
 			return { sessionId, written: text.length };
 		}
 
 		case 'send-keys': {
-			if (!session.child.stdin)
-				throw new Error('process send-keys: session stdin is not available.');
 			const bytes = input.bytes;
 			const literal = input.literal;
+			if (bytes === 'Ctrl+C' && !session.pty) {
+				terminateProcessTree(session.child, 'SIGINT');
+				return { sessionId, sent: bytes };
+			}
+			if (!stdin) throw new Error('process send-keys: session stdin is not available.');
 			if (bytes !== undefined) {
 				const resolved =
-					SPECIAL_KEYS[bytes] ??
+					(!session.pty && (bytes === 'Enter' || bytes === 'Return') ? '\n' : SPECIAL_KEYS[bytes]) ??
 					bytes.replace(/\\x([0-9a-fA-F]{2})/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
-				session.child.stdin.write(resolved);
+				stdin.write(resolved);
 				return { sessionId, sent: bytes };
 			}
 			if (literal !== undefined) {
-				session.child.stdin.write(literal);
+				stdin.write(literal);
 				return { sessionId, sent: literal };
 			}
 			throw new Error('process send-keys: bytes or literal is required.');
 		}
 
 		case 'submit': {
-			if (!session.child.stdin) throw new Error('process submit: session stdin is not available.');
-			session.child.stdin.write('\n');
+			if (!stdin) throw new Error('process submit: session stdin is not available.');
+			stdin.write('\n');
 			return { sessionId, submitted: true };
 		}
 
 		case 'paste': {
 			const text = input.text;
 			if (text === undefined) throw new Error('process paste: text is required.');
-			if (!session.child.stdin) throw new Error('process paste: session stdin is not available.');
-			session.child.stdin.write(text);
+			if (!stdin) throw new Error('process paste: session stdin is not available.');
+			stdin.write(text);
 			return { sessionId, pasted: text.length };
 		}
 
 		case 'kill': {
+			if (session.exited) return { sessionId, killed: false, exited: true };
 			const sig = (input.signal ?? 'SIGTERM') as NodeJS.Signals;
 			terminateProcessTree(session.child, sig);
 			return { sessionId, killed: true, signal: sig };
@@ -291,9 +357,14 @@ export const processTool: Tool = tool({
 	category: 'core',
 	name: 'Manage process',
 	description:
-		'Manage running exec sessions for commands already started: list, poll, log, write, send-keys, submit, paste, kill. ' +
-		'Use poll/log when you need status, logs, quiet-success confirmation, or completion confirmation. ' +
-		'Use write/send-keys/submit/paste/kill for input or intervention.',
+		'Manage commands that bash already started. action list shows the running sessions; poll and log return status, output and completion, including a quiet success. write, send-keys, submit and paste give a session input; kill ends it. Use it instead of starting the same command again.',
 	inputSchema: processInputSchema,
+	access: ({ action, sessionId }) => {
+		const session = sessionId === undefined ? undefined : registry.owned(sessionId);
+		if (session?.executionMode === 'sandbox')
+			return { exec: [session.workdir, ...session.roots], managed: true };
+		if (!session || ['list', 'poll', 'log', 'kill', 'clear', 'remove'].includes(action)) return {};
+		return { exec: [session.workdir], host: true };
+	},
 	execute: runProcess,
 });

@@ -66,13 +66,6 @@ The composer uses **Ask anything** in an empty chat and **Send follow-up** when 
 
 ### Command modes
 
-- Typing `/plan` at the start should create a styled Plan token, require following prompt text, and
-  send the request in the session's Plan interaction mode.
-- A completed plan envelope should render as a **Proposed plan** card. The latest completed plan
-  should offer **Implement**, which returns to the default interaction mode and sends the approved
-  implementation request.
-- Typing `/goal` at the start should create a styled Goal token. Send should remain disabled until
-  an objective or control action follows it.
 - `/task_list`, `/create_task`, and `/delete_task` should expand into agent instructions before
   sending.
 
@@ -91,7 +84,7 @@ validation errors before sending; provider or runtime errors can still reject an
 
 ## Sending, streaming, and stopping
 
-Text, attachments, or both can be submitted. Plan and Goal command validation can block submission.
+Text, attachments, or both can be submitted.
 
 When submission begins, Home should clear the normal input and attachment tray, add the user turn
 and a thinking assistant turn, and apply streamed response events to that assistant turn. The
@@ -158,6 +151,9 @@ The sidebar should contain **New chat**, chat history, and a [Settings](SETTINGS
 - Create and select a UUID immediately when the user starts a new chat.
 - Restore the selected session's stored transcript and active-run snapshot.
 - Offer Rename, Clear, Compact, Open location, and Delete from a session's context menu.
+- Pin chats to the top, archive them, and sort them into user-made categories (drag and drop or
+  the menu); several chats can be selected at once. "Move to workspace …" moves chats to another
+  workspace.
 - Rename inline, save on blur or Enter, and cancel on Escape.
 - After deleting the selected session, create a fresh UUID-backed chat.
 
@@ -169,32 +165,39 @@ Delete and clear require confirmation. Delete failures appear inline in the side
 
 The microphone action should be based on the selected speech-to-text model:
 
-- a streaming model uses live dictation and appends partial and final transcript text;
+- a streaming model uses live dictation and inserts partial and final transcript text at the cursor;
 - a batch-only model records locally and transcribes after confirmation;
 - no compatible model disables the action with **Configure speech to text** guidance.
 
 The dictation panel should show a recording indicator, waveform, elapsed time, **Cancel**, and
-**Confirm**. Cancel should discard the active dictation session. Confirm should keep or append the
-transcript and return to chat. Capture must respect both Kucedr's microphone setting and system
-permission.
+**Confirm**. Cancel (or Escape) should discard the active dictation session. Confirm should keep the
+transcript at the cursor and return to chat. `Cmd/Ctrl+Shift+D` starts dictation and confirms it; it
+also confirms itself after about 2.5 seconds of silence, and cancels if nothing is heard for 10
+seconds. Capture must respect both Kucedr's microphone setting and system permission.
 
-The underlying dictation hooks support muting, but the current panel does not expose a mute
-control.
+The panel shows its state (Connecting…, Listening, Finishing…, or Recording and Transcribing… for
+batch models), the waveform, elapsed time and a mute button.
 
 ### Realtime Voice
 
 Starting Voice should verify that a supported realtime model is configured, audio
 capture is available, and microphone permission is granted. It should then open the large persona
-panel and start capture, playback, and a realtime session for the selected chat.
+panel and start capture, playback, and a realtime session for the selected chat. Speech captured
+while the session is still connecting should be kept, up to about two seconds, and sent as soon as
+the session is ready.
 
-User transcripts should become user messages. Assistant transcripts, audio, tool calls, permission
-requests, and generated media should use the same conversation components as text chat. New user
+Voice runs on realtime models only and never configures a separate transcription model. User
+speech becomes a user message only when the realtime model returns its transcript itself (GPT Live,
+Gemini Live); OpenAI Realtime, xAI, and Qwen sessions keep the assistant side only, and the provider
+starts each reply when the user stops speaking. Voice has no tools backed by another model, so no
+image, video, or sound generation and no knowledge search. Assistant transcripts, audio, tool calls,
+and permission requests should use the same conversation components as text chat. New user
 speech should stop current assistant playback so the user can interrupt. Ending the panel,
 switching sessions, or leaving Home should stop the session and release audio resources.
 
-The current visible conversation panel shows the persona and a top-right **End voice
-conversation** control. Realtime status, elapsed time, and mute state are tracked but are not shown
-as separate controls in this panel.
+Realtime voice runs in the separate Voice window (`components/voice-window.tsx`). It shows the
+persona, whose animation follows the session state, a microphone button that mutes and unmutes,
+**End** and the elapsed time. It deliberately has no text status line.
 
 ### Read aloud
 

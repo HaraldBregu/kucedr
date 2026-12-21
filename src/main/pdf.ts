@@ -1,4 +1,5 @@
 import { BrowserWindow, clipboard, Menu, type WebContents } from 'electron';
+import { LOCAL_AGENT_URL } from '../shared/schemes';
 
 export function setupPdfContextMenu(
 	window: BrowserWindow,
@@ -8,8 +9,7 @@ export function setupPdfContextMenu(
 		try {
 			const url = new URL(params.frameURL);
 			if (
-				url.protocol !== 'local-resource:' ||
-				url.host !== 'agent' ||
+				!url.href.startsWith(LOCAL_AGENT_URL) ||
 				!url.pathname.toLowerCase().endsWith('.pdf')
 			) {
 				return;

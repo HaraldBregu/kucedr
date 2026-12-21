@@ -21,6 +21,7 @@ import {
 	SelectValue,
 } from '@/components/ui/select';
 import {
+	SettingsEmptyState,
 	SettingsLoadingRows,
 	SettingsNotice,
 	SettingsPageHeader,
@@ -29,17 +30,18 @@ import {
 	SettingsRow,
 	SettingsSection,
 } from '../../components';
-import type { AgentToolProfileId } from '@shared/agent_tools';
+import Agents from './Agents';
 import Sandbox from './Sandbox';
-import { locationPath } from './location_path';
 
 type Permissions = Awaited<ReturnType<typeof window.agent.policyGet>>;
-type PermissionKind = Exclude<keyof Permissions, 'tools'>;
+type PermissionKind = 'read' | 'write' | 'exec';
 type PermissionBucket = 'allow' | 'deny';
+type PermissionRule = Permissions[PermissionKind][PermissionBucket][number];
 
 const KINDS: PermissionKind[] = ['read', 'write', 'exec'];
+const ruleKey = (rule: PermissionRule): string => `${rule.recursive}:${rule.root}`;
 
-const PermissionsPage: React.FC<{ profile?: AgentToolProfileId }> = ({ profile = 'chat' }) => {
+const PermissionsPage: React.FC = () => {
 	const { t } = useTranslation();
 	const [permissions, setPermissions] = useState<Permissions | null>(null);
 	const [workspace, setWorkspace] = useState('');
@@ -67,10 +69,7 @@ const PermissionsPage: React.FC<{ profile?: AgentToolProfileId }> = ({ profile =
 	};
 
 	useEffect(() => {
-		Promise.all([
-			profile === 'chat' ? window.agent.policyGet() : window.agent.policyGet(profile),
-			window.agent.getWorkspaceLocation(),
-		])
+		Promise.all([window.agent.policyGet(), window.agent.getWorkspaceLocation()])
 			.then(([rules, location]) => {
 				setPermissions(rules);
 				setWorkspace(location);
@@ -78,23 +77,36 @@ const PermissionsPage: React.FC<{ profile?: AgentToolProfileId }> = ({ profile =
 			.catch((cause: unknown) => {
 				setError(cause instanceof Error ? cause.message : String(cause));
 			});
-	}, [profile]);
+	}, []);
 
 	const rows = permissions
 		? (['allow', 'deny'] as const).flatMap((bucket) => {
-				const paths = [...new Set(KINDS.flatMap((kind) => permissions[kind][bucket]))];
-				return paths.map((rule) => ({
+				const rules = [
+					...new Map(
+						KINDS.flatMap((kind) => permissions[kind][bucket]).map((rule) => [ruleKey(rule), rule])
+					).values(),
+				];
+				return rules.map((rule) => ({
 					bucket,
 					rule,
-					path: locationPath(rule),
-					kinds: KINDS.filter((kind) => permissions[kind][bucket].includes(rule)),
+					path: rule.root,
+					kinds: KINDS.filter((kind) =>
+						permissions[kind][bucket].some((candidate) => ruleKey(candidate) === ruleKey(rule))
+					),
 				}));
 			})
+		: [];
+	const protectedRows = permissions
+		? [
+				...permissions.protected.read.map((path) => ({ path, kinds: KINDS.slice(0, 2) })),
+				...permissions.protected.write.map((path) => ({ path, kinds: KINDS.slice(1, 2) })),
+			]
 		: [];
 	const workspaceKey = workspace.replaceAll('\\', '/').replace(/\/$/, '');
 	const workspaceRow = rows.find(
 		(row) =>
 			row.bucket === 'allow' &&
+			row.rule.recursive &&
 			row.path.replaceAll('\\', '/').replace(/\/$/, '') === workspaceKey &&
 			row.kinds.length === KINDS.length
 	);
@@ -110,7 +122,7 @@ const PermissionsPage: React.FC<{ profile?: AgentToolProfileId }> = ({ profile =
 			setError(cause instanceof Error ? cause.message : String(cause));
 			return;
 		}
-		const rule = `${normalized}${/[\\/]$/.test(normalized) ? '' : '/'}**`;
+		const rule: PermissionRule = { root: normalized, recursive: true };
 		const opposite: PermissionBucket = newBucket === 'allow' ? 'deny' : 'allow';
 		setPermissions(
 			KINDS.reduce(
@@ -120,9 +132,14 @@ const PermissionsPage: React.FC<{ profile?: AgentToolProfileId }> = ({ profile =
 								...next,
 								[kind]: {
 									...next[kind],
-									[newBucket]: [...new Set([...next[kind][newBucket], rule])],
+									[newBucket]: [
+										...next[kind][newBucket].filter(
+											(candidate) => ruleKey(candidate) !== ruleKey(rule)
+										),
+										rule,
+									],
 									[opposite]: next[kind][opposite].filter(
-										(candidate) => locationPath(candidate) !== normalized
+										(candidate) => candidate.root !== normalized
 									),
 								},
 							}
@@ -133,7 +150,7 @@ const PermissionsPage: React.FC<{ profile?: AgentToolProfileId }> = ({ profile =
 		setNewPath('');
 	};
 
-	const removeLocation = (rule: string, bucket: PermissionBucket): void => {
+	const removeLocation = (rule: PermissionRule, bucket: PermissionBucket): void => {
 		if (!permissions) return;
 		setPermissions(
 			KINDS.reduce(
@@ -141,7 +158,9 @@ const PermissionsPage: React.FC<{ profile?: AgentToolProfileId }> = ({ profile =
 					...next,
 					[kind]: {
 						...next[kind],
-						[bucket]: next[kind][bucket].filter((candidate) => candidate !== rule),
+						[bucket]: next[kind][bucket].filter(
+							(candidate) => ruleKey(candidate) !== ruleKey(rule)
+						),
 					},
 				}),
 				permissions
@@ -160,13 +179,7 @@ const PermissionsPage: React.FC<{ profile?: AgentToolProfileId }> = ({ profile =
 							type="button"
 							variant="outline"
 							size="sm"
-							onClick={() =>
-								apply(() =>
-									profile === 'chat'
-										? window.agent.policyReset()
-										: window.agent.policyReset(profile)
-								)
-							}
+							onClick={() => apply(() => window.agent.policyReset())}
 							disabled={saving}
 						>
 							<RotateCcw className="size-3" />
@@ -178,9 +191,11 @@ const PermissionsPage: React.FC<{ profile?: AgentToolProfileId }> = ({ profile =
 							onClick={() =>
 								permissions &&
 								apply(() =>
-									profile === 'chat'
-										? window.agent.policySet(permissions)
-										: window.agent.policySet(permissions, profile)
+									window.agent.policySet({
+										read: permissions.read,
+										write: permissions.write,
+										exec: permissions.exec,
+									})
 								)
 							}
 							disabled={!permissions || saving}
@@ -197,11 +212,21 @@ const PermissionsPage: React.FC<{ profile?: AgentToolProfileId }> = ({ profile =
 					{error}
 				</SettingsNotice>
 			)}
+			{permissions && permissions.dropped.length > 0 && (
+				<SettingsNotice icon={AlertTriangle}>
+					{t('settings.permissions.droppedNotice', {
+						count: permissions.dropped.length,
+						rules: permissions.dropped.join(', '),
+					})}
+				</SettingsNotice>
+			)}
 			<SettingsNotice>{t('settings.permissions.locationsNotice')}</SettingsNotice>
 			<Sandbox />
 
 			{!permissions ? (
-				<SettingsLoadingRows rows={3} />
+				<SettingsPanel>
+					<SettingsLoadingRows rows={3} />
+				</SettingsPanel>
 			) : (
 				<SettingsSection
 					title={t('settings.permissions.locationsTitle')}
@@ -214,14 +239,16 @@ const PermissionsPage: React.FC<{ profile?: AgentToolProfileId }> = ({ profile =
 							description={t('settings.permissions.workspaceDescription')}
 							actions={<Badge variant="secondary">{t('settings.permissions.trusted')}</Badge>}
 						/>
+						{customRows.length === 0 && <SettingsEmptyState icon={FolderOpen} title={t('settings.permissions.emptyTitle')} description={t('settings.permissions.emptyDescription')} />}
 						{customRows.map((row) => (
 							<SettingsRow
-								key={`${row.bucket}:${row.rule}`}
+								key={`${row.bucket}:${ruleKey(row.rule)}`}
 								icon={row.bucket === 'allow' ? FolderCheck : FolderX}
 								title={<span className="break-all font-mono text-xs">{row.path}</span>}
-								description={row.kinds
-									.map((kind) => t(`settings.permissions.kinds.${kind}.title`))
-									.join(' · ')}
+								description={[
+									...row.kinds.map((kind) => t(`settings.permissions.kinds.${kind}.title`)),
+									...(row.rule.recursive ? [] : [t('settings.permissions.exactPath')]),
+								].join(' · ')}
 								actions={
 									<>
 										<Badge variant={row.bucket === 'allow' ? 'secondary' : 'destructive'}>
@@ -318,6 +345,29 @@ const PermissionsPage: React.FC<{ profile?: AgentToolProfileId }> = ({ profile =
 								))}
 							</fieldset>
 						</div>
+					</SettingsPanel>
+				</SettingsSection>
+			)}
+
+			<Agents />
+
+			{permissions && (
+				<SettingsSection
+					title={t('settings.permissions.protectedTitle')}
+					description={t('settings.permissions.protectedDescription')}
+				>
+					<SettingsPanel>
+						{protectedRows.map((row) => (
+							<SettingsRow
+								key={row.path}
+								icon={FolderX}
+								title={<span className="break-all font-mono text-xs">{row.path}</span>}
+								description={row.kinds
+									.map((kind) => t(`settings.permissions.kinds.${kind}.title`))
+									.join(' · ')}
+								actions={<Badge variant="outline">{t('settings.permissions.builtIn')}</Badge>}
+							/>
+						))}
 					</SettingsPanel>
 				</SettingsSection>
 			)}

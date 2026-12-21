@@ -2,246 +2,104 @@ jest.mock('electron-store', () =>
 	jest.fn().mockImplementation((options: { defaults?: unknown }) => {
 		let backing = structuredClone(options.defaults ?? {});
 		return {
-			get(key: string) {
-				return (backing as Record<string, unknown>)[key];
-			},
-			set(key: string, value: unknown) {
-				(backing as Record<string, unknown>)[key] = value;
-			},
-			get store() {
-				return backing;
-			},
-			set store(value: unknown) {
-				backing = value;
-			},
+			get: (key: string) => (backing as Record<string, unknown>)[key],
+			set: (key: string, value: unknown) => { (backing as Record<string, unknown>)[key] = value; },
+			get store() { return backing; },
+			set store(value: unknown) { backing = value; },
 		};
 	})
 );
 
+const mockServices = [
+	{
+		id: 'custom-search', name: 'Custom Search', type: 'SEARCH_ENGINE',
+		url: 'https://search.example/api', authentication: 'api-key',
+		provider: { id: 'custom', name: 'Custom' },
+		metadata: { search: { method: 'GET', query: 'q', count: 'limit', apiKeyHeader: 'X-Api-Key', apiKeyPrefix: '', resultsPath: ['data', 'items'], descriptionField: 'snippet' } },
+	},
+	{
+		id: 'other-search', name: 'Other Search', type: 'SEARCH_ENGINE',
+		url: 'https://other.example/search', authentication: 'api-key',
+		provider: { id: 'other', name: 'Other' },
+		metadata: { search: { method: 'POST', query: 'query', count: 'max_results', apiKeyHeader: 'Authorization', apiKeyPrefix: 'Bearer ', resultsPath: ['results'], descriptionField: 'content' } },
+	},
+];
+const mockPluginSettings = jest.fn<Record<string, string>, [string]>();
+jest.mock('../../../../src/main/models', () => ({ loadWebSearches: () => mockServices }));
+jest.mock('../../../../src/main/plugins/plugins_settings', () => ({ pluginSettings: mockPluginSettings }));
+
 import { getSearchWebTools } from '../../../../src/main/agent/tools/web/search_web';
-import { searchBrave } from '../../../../src/main/search/adapters/brave';
-import { searchTavily } from '../../../../src/main/search/adapters/tavily';
-import { getSearchKey } from '../../../../src/main/search/search_get_key';
 import { getSearchSettings } from '../../../../src/main/search/search_get_settings';
-import { saveSearchEngine } from '../../../../src/main/search/search_save_engine';
-import { removeSearchEngine } from '../../../../src/main/search/search_remove_engine';
-import { selectSearchEngine } from '../../../../src/main/search/search_select_engine';
-import { getSearchProviders, setSearchProviders } from '../../../../src/main/search/search_store';
-import { getSearchEngine, setSearchEngine } from '../../../../src/main/agent/agent_store';
 import { searchWeb } from '../../../../src/main/search/search_web';
 
 const originalFetch = global.fetch;
 
-function response(body: unknown, status = 200, statusText = 'OK'): Response {
-	return {
-		ok: status >= 200 && status < 300,
-		status,
-		statusText,
-		json: jest.fn().mockResolvedValue(body),
-	} as unknown as Response;
-}
-
 beforeEach(() => {
-	setSearchProviders([]);
-	setSearchEngine({ providerId: '', providerName: '', enabled: false });
-	delete process.env.BRAVE_API_KEY;
-	delete process.env.TAVILY_API_KEY;
+	mockPluginSettings.mockReset();
+	mockPluginSettings.mockImplementation((id) => id === 'custom' ? { apiKey: 'custom-key' } : {});
 	global.fetch = jest.fn();
 });
 
-afterAll(() => {
-	global.fetch = originalFetch;
-});
+afterAll(() => { global.fetch = originalFetch; });
 
-describe('search settings', () => {
-	it('stores providers independently and preserves explicit selection', () => {
-		expect(getSearchSettings()).toEqual({
-			engineId: null,
-			configured: { brave: false, tavily: false },
-		});
-
-		expect(saveSearchEngine('tavily', { apiKey: ' tavily-key ' })).toEqual({
-			engineId: null,
-			configured: { brave: false, tavily: true },
-		});
-		expect(selectSearchEngine('tavily').engineId).toBe('tavily');
-		saveSearchEngine('brave', { apiKey: 'brave-key' });
-		expect(getSearchProviders()).toEqual([
-			{
-				id: 'brave',
-				name: 'Brave',
-				baseUrl: 'https://api.search.brave.com/res/v1/web/search',
-				apiKey: 'brave-key',
-			},
-			{
-				id: 'tavily',
-				name: 'Tavily',
-				baseUrl: 'https://api.tavily.com/search',
-				apiKey: 'tavily-key',
-			},
-		]);
-		expect(getSearchSettings().engineId).toBe('tavily');
-		expect(getSearchKey('tavily')).toBe('tavily-key');
-		expect(selectSearchEngine('brave').engineId).toBe('brave');
-		expect(getSearchEngine()).toEqual({
-			providerId: 'brave',
-			providerName: 'Brave',
-			enabled: true,
-		});
+describe('search service selection', () => {
+	it('picks the first configured service automatically', () => {
+		expect(getSearchSettings().engineId).toBe('custom/custom-search');
+		expect(getSearchWebTools().map((item) => item.id)).toEqual(['search_web']);
+		mockPluginSettings.mockImplementation((id) => (id === 'other' ? { apiKey: 'other-key' } : {}));
+		expect(getSearchSettings().engineId).toBe('other/other-search');
 	});
 
-	it('rejects empty credentials and unconfigured selections', () => {
-		expect(() => saveSearchEngine('brave', { apiKey: ' ' })).toThrow('API key is required');
-		expect(() => selectSearchEngine('tavily')).toThrow('Configure this search engine');
-	});
-
-	it('removes one key and clears its selection only when selected', () => {
-		saveSearchEngine('brave', { apiKey: 'brave-key' });
-		saveSearchEngine('tavily', { apiKey: 'tavily-key' });
-		selectSearchEngine('brave');
-		expect(removeSearchEngine('tavily')).toEqual({
-			engineId: 'brave',
-			configured: { brave: true, tavily: false },
-		});
-		expect(removeSearchEngine('brave')).toEqual({
-			engineId: null,
-			configured: { brave: false, tavily: false },
-		});
-		expect(getSearchProviders()).toEqual([]);
-		expect(getSearchEngine()).toEqual({ providerId: '', providerName: '', enabled: false });
-	});
-
-	it('falls back to Brave environment credentials without exposing them as stored', () => {
-		process.env.BRAVE_API_KEY = ' environment-key ';
-		expect(getSearchKey('brave')).toBe('environment-key');
-		expect(getSearchSettings().configured.brave).toBe(false);
-	});
-
-	it('normalizes malformed persisted state', () => {
-		setSearchProviders([
-			{ id: 'brave', name: 'Brave', apiKey: 42, baseUrl: 'https://brave.test' },
-		] as never);
-		expect(getSearchSettings()).toEqual({
-			engineId: null,
-			configured: { brave: false, tavily: false },
-		});
-	});
-});
-
-describe('search adapters', () => {
-	it('calls Brave with its GET contract and normalizes results', async () => {
-		(global.fetch as jest.Mock).mockResolvedValue(
-			response({
-				web: {
-					results: [{ title: 'Brave result', url: 'https://brave.example', description: 'Text' }],
-				},
-			})
-		);
-
-		await expect(searchBrave({ query: 'kucedr', count: 3 }, 'brave-key')).resolves.toEqual({
-			query: 'kucedr',
-			results: [{ title: 'Brave result', url: 'https://brave.example', description: 'Text' }],
-		});
-		const [url, init] = (global.fetch as jest.Mock).mock.calls[0] as [URL, RequestInit];
-		expect(url.toString()).toBe('https://api.search.brave.com/res/v1/web/search?q=kucedr&count=3');
-		expect(init.headers).toEqual({
-			Accept: 'application/json',
-			'X-Subscription-Token': 'brave-key',
-		});
-	});
-
-	it('calls Tavily with its POST contract and normalizes content', async () => {
-		(global.fetch as jest.Mock).mockResolvedValue(
-			response({
-				results: [{ title: 'Tavily result', url: 'https://tavily.example', content: 'Text' }],
-			})
-		);
-
-		await expect(searchTavily({ query: 'kucedr', count: 4 }, 'tavily-key')).resolves.toEqual({
-			query: 'kucedr',
-			results: [{ title: 'Tavily result', url: 'https://tavily.example', description: 'Text' }],
-		});
-		expect(global.fetch).toHaveBeenCalledWith(
-			'https://api.tavily.com/search',
-			expect.objectContaining({
-				method: 'POST',
-				headers: {
-					Accept: 'application/json',
-					Authorization: 'Bearer tavily-key',
-					'Content-Type': 'application/json',
-				},
-				body: JSON.stringify({
-					query: 'kucedr',
-					max_results: 4,
-					search_depth: 'basic',
-					include_answer: false,
-					include_raw_content: false,
-				}),
-			})
-		);
-	});
-
-	it('reports provider failures without changing the normalized API', async () => {
-		(global.fetch as jest.Mock).mockResolvedValue(response({}, 401, 'Unauthorized'));
-		await expect(searchTavily({ query: 'kucedr', count: 5 }, 'bad-key')).rejects.toThrow(
-			'Tavily search failed (401): Unauthorized'
-		);
-	});
-});
-
-describe('generic web search', () => {
-	it('omits web_search when no search API key is stored', () => {
-		process.env.BRAVE_API_KEY = 'environment-key';
+	it('removes the tool when no service is configured', () => {
+		mockPluginSettings.mockReturnValue({});
+		expect(getSearchSettings().engineId).toBeNull();
 		expect(getSearchWebTools()).toEqual([]);
+		return expect(searchWeb({ query: 'latest' })).rejects.toThrow('Configure a search service');
 	});
+});
 
-	it('omits web_search when an API key is configured but no engine is selected', () => {
-		saveSearchEngine('brave', { apiKey: 'brave-key' });
-		expect(getSearchWebTools()).toEqual([]);
-	});
-
-	it.each([
-		['brave', 'brave-key'],
-		['tavily', 'tavily-key'],
-	] as const)('includes web_search when %s is configured and selected', (engineId, apiKey) => {
-		saveSearchEngine(engineId, { apiKey });
-		selectSearchEngine(engineId);
-		expect(getSearchWebTools().map((searchTool) => searchTool.id)).toEqual(['search_web']);
-	});
-
-	it('dispatches to the selected provider at execution time', async () => {
-		saveSearchEngine('tavily', { apiKey: 'tavily-key' });
-		selectSearchEngine('tavily');
-		(global.fetch as jest.Mock).mockResolvedValue(response({ results: [] }));
+describe('search service execution', () => {
+	it('uses the configured service request metadata and normalizes its response', async () => {
+		(global.fetch as jest.Mock).mockResolvedValue(new Response(JSON.stringify({ data: { items: [{ title: 'Found', url: 'https://result.example', snippet: 'Text' }] } })));
 		const controller = new AbortController();
-
-		await expect(
-			searchWeb({ query: 'current events', count: 2 }, controller.signal)
-		).resolves.toEqual({
-			query: 'current events',
-			results: [],
+		await expect(searchWeb({ query: 'latest', count: 3 }, controller.signal)).resolves.toEqual({
+			query: 'latest', results: [{ title: 'Found', url: 'https://result.example', description: 'Text' }],
 		});
-		expect(global.fetch).toHaveBeenCalledWith(
-			'https://api.tavily.com/search',
-			expect.objectContaining({ method: 'POST', signal: controller.signal })
-		);
+		const [url, init] = (global.fetch as jest.Mock).mock.calls[0] as [URL | string, RequestInit];
+		expect(String(url)).toBe('https://search.example/api?q=latest&limit=3');
+		expect(init.headers).toEqual(expect.objectContaining({ 'X-Api-Key': 'custom-key' }));
+		controller.abort();
+		expect(init.signal?.aborted).toBe(true);
 	});
 
-	it('keeps the web_search tool output contract and default count', async () => {
-		saveSearchEngine('brave', { apiKey: 'brave-key' });
-		selectSearchEngine('brave');
-		(global.fetch as jest.Mock).mockResolvedValue(response({ web: { results: [] } }));
-
-		const [webSearchTool] = getSearchWebTools();
-		const output = await webSearchTool.run({ query: 'kucedr' });
-		expect(JSON.parse(output as string)).toEqual({ query: 'kucedr', results: [] });
-		const [url] = (global.fetch as jest.Mock).mock.calls[0] as [URL];
-		expect(url.searchParams.get('count')).toBe('5');
+	it('executes a different service using its own POST metadata', async () => {
+		mockPluginSettings.mockImplementation((id) => id === 'other' ? { apiKey: 'other-key' } : {});
+		(global.fetch as jest.Mock).mockResolvedValue(new Response(JSON.stringify({ results: [{ title: 'Found', url: 'https://result.example', content: 'Text' }] })));
+		await expect(searchWeb({ query: 'latest', count: 2 })).resolves.toEqual({
+			query: 'latest', results: [{ title: 'Found', url: 'https://result.example', description: 'Text' }],
+		});
+		const [url, init] = (global.fetch as jest.Mock).mock.calls[0] as [URL | string, RequestInit];
+		expect(String(url)).toBe('https://other.example/search');
+		expect(init).toEqual(expect.objectContaining({
+			method: 'POST', headers: expect.objectContaining({ Authorization: 'Bearer other-key' }),
+			body: JSON.stringify({ query: 'latest', max_results: 2 }),
+		}));
 	});
+});
 
-	it('explains how to select a search engine', async () => {
-		await expect(searchWeb({ query: 'kucedr' })).rejects.toThrow(
-			'Select a search engine in Settings > Agent'
-		);
+describe('search engine choice', () => {
+	it('offers an engine choice only when more than one service is configured', async () => {
+		expect(getSearchWebTools()[0].schema.properties).not.toHaveProperty('engine');
+
+		mockPluginSettings.mockImplementation((id) => (id === 'custom' ? { apiKey: 'custom-key' } : { apiKey: 'other-key' }));
+		const [search] = getSearchWebTools();
+		expect(search.schema.properties).toHaveProperty('engine');
+		expect(search.schema.properties?.engine).toMatchObject({ enum: ['custom/custom-search', 'other/other-search'] });
+		expect(() => search.parseInput({ query: 'latest', engine: 'missing/search' })).toThrow();
+
+		(global.fetch as jest.Mock).mockResolvedValue(new Response(JSON.stringify({ results: [] })));
+		await searchWeb({ query: 'latest', engine: 'other/other-search' });
+		expect(String((global.fetch as jest.Mock).mock.calls[0][0])).toBe('https://other.example/search');
+		await expect(searchWeb({ query: 'latest', engine: 'missing/search' })).rejects.toThrow('not configured');
 	});
 });

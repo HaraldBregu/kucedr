@@ -2,6 +2,8 @@ node_modules
 .cache
 out
 dist
+dist-check
+resources/bin
 .env
 .DS_Store
 *.tsbuildinfo
@@ -11,6 +13,13 @@ todo/
 
 # Claude worktrees
 .claude/worktrees/
+
+# Supabase CLI state
+supabase/.temp/
+
+# Scratch images
+/x
+/x.png
 
 # Test artifacts
 coverage

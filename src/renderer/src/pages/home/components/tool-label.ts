@@ -65,16 +65,14 @@ export function toolPartLabel(tool: AgentToolPart): string {
 	const input = isRecord(tool.input) ? tool.input : {};
 	const type = tool.type.toLowerCase();
 
-	const task = TASK_TOOL_LABELS[type];
+	const task = TASK_TOOL_LABELS[type === 'task' ? `task:${stringArg(input, 'action') ?? ''}` : type];
 	if (task) return isToolRunning(tool) ? task.running : task.done;
-	if (type === 'get_health') return isToolRunning(tool) ? 'Loading health' : 'Health loaded';
-	if (type === 'update_health') return isToolRunning(tool) ? 'Updating health' : 'Health updated';
 
 	if (type === 'subagent' || type === 'subagents') {
 		if (isToolRunning(tool)) {
 			const tasks =
 				isRecord(tool.input) && Array.isArray(tool.input.tasks) ? tool.input.tasks.length : 0;
-			return tasks > 0 ? `Delegating ${tasks} tasks…` : 'Delegating task to a subagent…';
+			return tasks > 1 ? `Delegating ${tasks} tasks…` : 'Delegating task to a subagent…';
 		}
 		const outcome = delegationOutcome(tool);
 		if (outcome.count > 1) {
@@ -88,6 +86,19 @@ export function toolPartLabel(tool: AgentToolPart): string {
 		return 'Subagent completed';
 	}
 
+	if (type === 'agent') {
+		const labels: Record<string, [string, string]> = {
+			agents: ['Listing agents…', 'Listed agents'],
+			start: ['Starting agent…', 'Started agent'],
+			status: ['Checking agent…', 'Checked agent'],
+			send: ['Sending to agent…', 'Sent to agent'],
+			stop: ['Stopping agent…', 'Stopped agent'],
+			sessions: ['Listing agent sessions…', 'Listed agent sessions'],
+		};
+		const label = labels[stringArg(input, 'action') ?? ''] ?? ['Agent…', 'Agent'];
+		return isToolRunning(tool) ? label[0] : label[1];
+	}
+
 	if (type === 'read') {
 		const path = stringArg(input, 'path', 'file_path', 'filepath');
 		if (path) return `Read ${basename(path)}`;
@@ -99,8 +110,10 @@ export function toolPartLabel(tool: AgentToolPart): string {
 		return 'Searched codebase';
 	}
 
-	if (type === 'load_skill') {
+	if (type === 'skill') {
+		if (stringArg(input, 'action') === 'list') return 'Listed skills';
 		const name = stringArg(input, 'name');
+		if (stringArg(input, 'action') === 'unload') return name ? `Finished with skill '${name}'` : 'Finished with skill';
 		return name ? `Using skill '${name}'` : 'Using skill';
 	}
 
@@ -116,52 +129,105 @@ export function isToolRunning(tool: AgentToolPart): boolean {
 	return tool.state === 'input-streaming' || tool.state === 'input-available';
 }
 
-type GroupVerbs = { readonly running: string; readonly done: string; readonly noun: string };
-
-function groupVerbs(type: string): GroupVerbs {
-	const t = type.toLowerCase();
-	if (t === 'read') return { running: 'Reading', done: 'Read', noun: 'file' };
-	if (t === 'edit' || t === 'patch') return { running: 'Editing', done: 'Edited', noun: 'file' };
-	if (t === 'write') return { running: 'Writing', done: 'Wrote', noun: 'file' };
-	if (t === 'bash' || t === 'process') return { running: 'Running', done: 'Ran', noun: 'command' };
-	if (t === 'grep' || t === 'search')
-		return { running: 'Searching', done: 'Searched', noun: 'pattern' };
-	if (t === 'list_dir') return { running: 'Listing', done: 'Listed', noun: 'folder' };
-	if (t === 'load_skill') return { running: 'Loading', done: 'Loaded', noun: 'skill' };
-	if (t === 'subagent' || t === 'subagents')
-		return { running: 'Delegating', done: 'Delegated', noun: 'task' };
-	if (t === 'use_web_browser' || t === 'fetch_web_page' || t === 'search_web') {
-		return { running: 'Browsing', done: 'Browsed', noun: 'page' };
-	}
-	if (t.startsWith('mcp__')) return { running: 'Using', done: 'Used', noun: 'tool' };
-	return { running: 'Running', done: 'Ran', noun: 'tool' };
+export function toolActivityLabel(tool: AgentToolPart): string {
+	const t = tool.type.toLowerCase();
+	if (t === 'read') return 'Reading file…';
+	if (t === 'edit' || t === 'patch' || t === 'write') return 'Writing file…';
+	if (t === 'bash' || t === 'process') return 'Running command…';
+	if (t === 'grep' || t === 'search') return 'Searching files…';
+	if (t === 'list_dir') return 'Browsing folder…';
+	if (t.includes('skill')) return 'Loading skill…';
+	if (t === 'subagent' || t === 'subagents') return 'Delegating task…';
+	if (t === 'agent') return 'Working with agent…';
+	if (t === 'search_web') return 'Searching on web…';
+	if (t === 'use_web_browser' || t === 'fetch_web_page') return 'Browsing web…';
+	if (t === 'use_computer') return 'Using computer…';
+	return 'Working…';
 }
 
-function toolRunningDetail(tool: AgentToolPart): string | undefined {
-	const input = isRecord(tool.input) ? tool.input : {};
-	const t = tool.type.toLowerCase();
-	if (t === 'read' || t === 'edit' || t === 'write' || t === 'patch' || t === 'list_dir') {
-		const path = stringArg(input, 'path', 'file_path', 'filepath');
-		return path ? basename(path) : undefined;
+const TOOL_DETAILS: Record<string, readonly [name: string, keys: readonly string[], verb?: string]> = {
+	read: ['Read file', ['path'], 'Reading'],
+	write: ['Write file', ['path'], 'Writing'],
+	edit: ['Edit file', ['path'], 'Editing'],
+	patch: ['Apply patch', [], 'Applying'],
+	bash: ['Execute command', ['command'], 'Running'],
+	process: ['Manage process', ['action'], 'Running'],
+	search_web: ['Search web', ['query'], 'Searching'],
+	fetch_web_page: ['Fetch web page', ['url'], 'Loading'],
+	use_web_browser: ['Use web browser', ['url', 'action'], 'Browsing'],
+	use_computer: ['Use computer', ['action'], 'Working'],
+	media: ['Create media', ['prompt'], 'Generating'],
+	memory: ['Memory', ['fact', 'action'], 'Saving'],
+	knowledge: ['Knowledge', ['query', 'action'], 'Searching'],
+	application: ['Application', ['action'], 'Working'],
+	profile: ['Profile', ['action'], 'Working'],
+	bot: ['Bot', ['name', 'action'], 'Working'],
+	plugin_tool: ['Plugin', ['action'], 'Working'],
+};
+
+function parsed(value: unknown): unknown {
+	if (typeof value !== 'string') return value;
+	try {
+		return JSON.parse(value);
+	} catch {
+		return value;
 	}
-	if (t === 'bash' || t === 'process') return stringArg(input, 'command', 'name');
-	if (t === 'grep' || t === 'search') return stringArg(input, 'pattern', 'query');
-	if (t === 'load_skill') return stringArg(input, 'name');
-	if (t === 'use_web_browser' || t === 'fetch_web_page' || t === 'search_web') {
-		return stringArg(input, 'url', 'query');
+}
+
+function lineCount(text: string): number {
+	return text.length === 0 ? 0 : text.split('\n').length;
+}
+
+export function toolName(tool: AgentToolPart): string {
+	return TOOL_DETAILS[tool.type.toLowerCase()]?.[0] ?? toolPartLabel(tool);
+}
+
+export function toolSummary(tool: AgentToolPart): string | undefined {
+	const keys = TOOL_DETAILS[tool.type.toLowerCase()]?.[1] ?? [];
+	const input = isRecord(tool.input) ? tool.input : {};
+	const patched = tool.type.toLowerCase() === 'patch' && stringArg(input, 'input')?.match(/\*\*\* (?:Add|Update|Delete) File: (.+)/)?.[1];
+	if (patched) return basename(patched.trim());
+	const key = keys.find((name) => stringArg(input, name));
+	const value = key && stringArg(input, key);
+	if (!value) return undefined;
+	if (key === 'path') return basename(value);
+	if (key === 'url') return value.replace(/^https?:\/\//, '');
+	return value;
+}
+
+export function toolVerb(tool: AgentToolPart): string | undefined {
+	return TOOL_DETAILS[tool.type.toLowerCase()]?.[2];
+}
+
+export function toolResult(
+	tool: AgentToolPart
+): { added?: number; removed?: number; text?: string; failed?: boolean } | undefined {
+	if (tool.state !== 'output-available') return undefined;
+	const type = tool.type.toLowerCase();
+	const input = isRecord(tool.input) ? tool.input : {};
+	const output = parsed(tool.output ?? tool.outputText);
+	if (type === 'search_web' && isRecord(output) && Array.isArray(output.results))
+		return { text: `${output.results.length} results` };
+	if (type === 'read' && typeof output === 'string') return { text: `${lineCount(output)} lines` };
+	if (type === 'edit')
+		return {
+			added: lineCount(stringArg(input, 'newText') ?? ''),
+			removed: lineCount(stringArg(input, 'oldText') ?? ''),
+		};
+	if (type === 'write') return { added: lineCount(stringArg(input, 'content') ?? '') };
+	if (type === 'task' && stringArg(input, 'action') === 'create') return { text: 'Scheduled' };
+	if (type === 'memory' && stringArg(input, 'action') === 'remember') return { text: 'Saved' };
+	if (type === 'bash') {
+		const exitCode = isRecord(output) ? output.exitCode : undefined;
+		if (typeof exitCode === 'number' && exitCode !== 0) return { text: `Exit ${exitCode}`, failed: true };
+		return { text: `${lineCount(commandOutput(tool).trimEnd())} lines` };
 	}
 	return undefined;
 }
 
-export function toolGroupLabel(type: string, tools: readonly AgentToolPart[]): string {
-	const running = tools.filter(isToolRunning);
-	if (type.toLowerCase() === 'task') return 'Tasks';
-	if (type.toLowerCase() === 'app') return 'Apps';
-
-	const verbs = groupVerbs(type);
-	if (running.length > 0) {
-		const detail = toolRunningDetail(running[running.length - 1]);
-		return detail ? `${verbs.running} ${detail}` : `${verbs.running}…`;
-	}
-	return `${verbs.done} ${tools.length} ${verbs.noun}${tools.length === 1 ? '' : 's'}`;
+export function commandOutput(tool: AgentToolPart): string {
+	const output = parsed(tool.output ?? tool.outputText);
+	if (isRecord(output))
+		return [output.stdout, output.stderr].filter((part) => typeof part === 'string' && part).join('\n');
+	return typeof output === 'string' ? output : '';
 }

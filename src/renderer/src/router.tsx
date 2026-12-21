@@ -1,9 +1,12 @@
-import React, { Suspense, lazy, useState, type ReactNode } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useState, type ReactNode } from 'react';
 import {
 	Navigate,
 	Outlet,
+	UNSAFE_LocationContext,
 	createHashRouter,
 	useLocation,
+	useNavigate,
+	useNavigationType,
 	useParams,
 	type RouteObject,
 } from 'react-router-dom';
@@ -11,9 +14,9 @@ import { ErrorBoundary, RouteErrorElement } from './components/app/base/ErrorBou
 import {
 	HomePageLoadingSkeleton,
 	PageLoadingSkeleton,
+	WorkspacePageLoadingSkeleton,
 } from './components/app/base/PageLoadingSkeleton';
 import { NavigationBar } from './components/app/navigationbar/NavigationBar';
-import { Button } from './components/ui/button';
 import { Layout as SettingsLayout } from './pages/settings';
 import { SettingsPageSkeleton } from './pages/settings/components';
 import { SETTINGS_MODEL_SERVICE_ITEMS } from './pages/settings/navigation';
@@ -27,41 +30,71 @@ import {
 } from './contexts/chat-session';
 import { cn } from './lib/utils';
 import HomePage from './pages/home/Page';
-import WorkspacePage from './pages/workspace/Page';
 import StartPage from './pages/start/StartPage';
 import { StartupGate } from './auth/Gate';
-import { useOnboarding } from './contexts/useOnboarding';
-import { useAuth } from './contexts/AuthContext';
+import { OpenRoute } from './OpenRoute';
+import { active } from './spaces/active';
+import { SpacesGate } from './spaces/Gate';
+import { APP_EVENTS } from '@/lib/events';
+import { IS_MAC } from '@/lib/platform';
 
 const MemoryPage = lazy(() => import('./pages/settings/pages/memory/Page'));
-const LibraryPage = lazy(() => import('./pages/settings/pages/library/Page'));
+const WorkspacePage = lazy(() => import('./pages/workspace/Page'));
+const BrowserSettingsPage = lazy(() => import('./pages/settings/pages/browser/Page'));
+const BrowserPasswordsPage = lazy(() => import('./pages/settings/pages/browser/passwords/Page'));
+const BrowserAddressesPage = lazy(() => import('./pages/settings/pages/browser/addresses/Page'));
+const BrowserBookmarksPage = lazy(() => import('./pages/settings/pages/browser/bookmarks/Page'));
+const BrowserHistoryPage = lazy(() => import('./pages/settings/pages/browser/history/Page'));
+const PrivacyPage = lazy(() => import('./pages/settings/pages/privacy/Page'));
+const UsagePage = lazy(() => import('./pages/settings/pages/usage/Page'));
 const AccountPage = lazy(() => import('./pages/settings/pages/account/Page'));
-const StoragePage = lazy(() => import('./pages/settings/pages/storage/Page'));
+const CloudPage = lazy(() => import('./pages/settings/pages/cloud/Page'));
 const TasksPage = lazy(() => import('./pages/settings/pages/tasks/Page'));
 const TaskDetailsPage = lazy(() => import('./pages/settings/pages/tasks/detail/Page'));
-const SettingsPage = lazy(() => import('./pages/settings/pages/settings/Page'));
-const PersonaPage = lazy(() => import('./pages/settings/pages/settings/persona/Page'));
-const SettingsMediaDetailPage = lazy(() => import('./pages/settings/pages/settings/media/Page'));
-const ChannelsPage = lazy(() => import('./pages/settings/pages/channels/Page'));
+const TaskEditPage = lazy(() => import('./pages/settings/pages/tasks/edit/Page'));
+const TaskInboxPage = lazy(() => import('./pages/settings/pages/tasks/inbox/Page'));
+const GeneralPage = lazy(() => import('./pages/settings/pages/general/Page'));
+const GeneralMediaDetailPage = lazy(() => import('./pages/settings/pages/general/media/Page'));
 const PluginsPage = lazy(() => import('./pages/settings/pages/plugins/Page'));
+const ModelsPage = lazy(() => import('./pages/settings/pages/models/Page'));
+const ModelDetail = lazy(() => import('./pages/settings/pages/models/Detail'));
 const PluginDetailPage = lazy(() => import('./pages/settings/pages/plugins/Detail'));
+const PluginPage = lazy(() => import('./pages/settings/pages/plugins/Plugin'));
+const PluginMarketplacePage = lazy(() => import('./pages/settings/pages/plugins/Marketplace'));
 const SkillsPage = lazy(() => import('./pages/settings/pages/skills/Page'));
 const SkillDetailsPage = lazy(() => import('./pages/settings/pages/skills/details/Page'));
-const ProvidersPage = lazy(() => import('./pages/settings/pages/providers/Page'));
-const StorageProvidersPage = lazy(() => import('./pages/settings/pages/storage/providers/Page'));
 const McpPage = lazy(() => import('./pages/settings/pages/mcp/Page'));
-const RemoteAgentPage = lazy(() => import('./pages/settings/pages/remote-agent/Page'));
+const ProvidersPage = lazy(() => import('./pages/settings/pages/providers/Page'));
 const McpDetailsPage = lazy(() => import('./pages/settings/pages/mcp/details/Page'));
 const KnowledgePage = lazy(() => import('./pages/settings/pages/knowledge/Page'));
+const SkippedPage = lazy(() => import('./pages/settings/pages/knowledge/skipped/Page'));
 const PermissionsPage = lazy(() => import('./pages/settings/pages/permissions/Page'));
-const HealthPage = lazy(() => import('./pages/settings/pages/tasks/health/Page'));
+const CodingSettingsPage = lazy(() => import('./pages/settings/pages/coding/Page'));
+const CodingDetailPage = lazy(() => import('./pages/settings/pages/coding/Detail'));
+const ComputerSettingsPage = lazy(() => import('./pages/settings/pages/computer/Page'));
+const MessagingSettingsPage = lazy(() => import('./pages/settings/pages/messaging/Page'));
+const ChannelsSettingsPage = lazy(() => import('./pages/settings/pages/channels/Page'));
 const AssistantPage = lazy(() => import('./pages/settings/pages/assistant/Page'));
+const EditorPage = lazy(() => import('./pages/settings/pages/editor/Page'));
+const ShortcutsPage = lazy(() => import('./pages/settings/pages/shortcuts/Page'));
 const VoicePage = lazy(() => import('./pages/settings/pages/voice/Page'));
 const ToolsPage = lazy(() => import('./pages/settings/pages/assistant/tools/Page'));
 const McpToolsPage = lazy(() => import('./pages/settings/pages/assistant/mcptools/Page'));
 const ChatHistoryPage = lazy(() => import('./pages/settings/pages/assistant/chathistory/Page'));
+const TaskLlmPage = lazy(() => import('./pages/settings/pages/tasks/llm/Page'));
+const MemoryModelPage = lazy(() => import('./pages/settings/pages/memory/model/Page'));
+const VoiceModelPage = lazy(() => import('./pages/settings/pages/voice/model/Page'));
+const LlmPage = lazy(() => import('./pages/settings/pages/assistant/llm/Page'));
+const CompactionPage = lazy(() => import('./pages/settings/pages/assistant/compaction/Page'));
+const MediaModelPage = lazy(() => import('./pages/settings/pages/assistant/mediamodel/Page'));
 const AppsPage = lazy(() => import('./pages/settings/pages/apps/Page'));
 const AppDetailsPage = lazy(() => import('./pages/settings/pages/apps/details/Page'));
+const WorkspacesPage = lazy(() => import('./pages/settings/pages/workspaces/Page'));
+const WorkspaceDetailsPage = lazy(() => import('./pages/settings/pages/workspaces/details/Page'));
+const ScriptsPage = lazy(() => import('./pages/settings/pages/scripts/Page'));
+const ScriptDetailsPage = lazy(() => import('./pages/settings/pages/scripts/details/Page'));
+const ServicesPage = lazy(() => import('./pages/settings/pages/services/Page'));
+const ServiceDetailsPage = lazy(() => import('./pages/settings/pages/services/details/Page'));
 
 function ModelServiceLegacyRedirect(): React.JSX.Element {
 	const location = useLocation();
@@ -69,7 +102,7 @@ function ModelServiceLegacyRedirect(): React.JSX.Element {
 	const decoded = decodeURIComponent(serviceId ?? '');
 	const normalized = decoded === 'kucedr' || decoded === 'main' ? 'assistant' : decoded;
 	const item = SETTINGS_MODEL_SERVICE_ITEMS.find((entry) => entry.id === normalized);
-	if (!item) return <Navigate to="/settings/settings" replace />;
+	if (!item) return <Navigate to="/settings/general" replace />;
 	const isChatHistory = location.pathname.endsWith('/chathistory');
 	return <Navigate to={isChatHistory ? `${item.path}/chathistory` : item.path} replace />;
 }
@@ -111,6 +144,28 @@ function RouteWrapper({
 }
 
 function SettingsRouteWrapper({ children }: { readonly children: ReactNode }): React.JSX.Element {
+	const location = useLocation();
+	const navigate = useNavigate();
+	useEffect(() => {
+		const targetId = (location.state as { settingsTargetId?: string } | null)?.settingsTargetId;
+		if (!targetId) return;
+		let attempts = 0;
+		let frame = 0;
+		const focusTarget = (): void => {
+			const target = document.getElementById(targetId);
+			if (target) {
+				target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+				target.focus({ preventScroll: true });
+				target.classList.add('settings-command-highlight');
+				window.setTimeout(() => target.classList.remove('settings-command-highlight'), 1600);
+				navigate(location.pathname, { replace: true, state: null });
+				return;
+			}
+			if (attempts++ < 60) frame = window.requestAnimationFrame(focusTarget);
+		};
+		frame = window.requestAnimationFrame(focusTarget);
+		return () => window.cancelAnimationFrame(frame);
+	}, [location.pathname, location.state, navigate]);
 	return (
 		<ErrorBoundary level="route">
 			<Suspense fallback={<SettingsPageSkeleton />}>{children}</Suspense>
@@ -120,19 +175,47 @@ function SettingsRouteWrapper({ children }: { readonly children: ReactNode }): R
 
 function RootRouteComponent(): React.JSX.Element {
 	const location = useLocation();
+	const navigationType = useNavigationType();
 	const [chatMode, setChatMode] = useState<ChatMode>('chat');
 	const [chatSessionId, setChatSessionId] = useState<string>(readPersistedChatSessionId);
 	const [chatSessionTitle, setChatSessionTitle] = useState<string>();
 	const [chatSessionTitleSessionId, setChatSessionTitleSessionId] = useState<string>();
 	const [commandMenuOpen, setCommandMenuOpen] = useState(false);
 
-	const { phase } = useOnboarding();
-	const { state: authState, skipSignIn } = useAuth();
 	const isHome = location.pathname === '/home';
 	const isWorkspace = location.pathname === '/workspace';
 	const isSettings = location.pathname.startsWith('/settings');
-	const hasSidebar = isHome || isWorkspace || isSettings;
-
+	const hasSidebar =
+		isHome ||
+		isWorkspace ||
+		isSettings ||
+		location.pathname === '/library' ||
+		location.pathname === '/code' ||
+		location.pathname.startsWith('/code/');
+	const [background, setBackground] = useState(location);
+	if (!isSettings && background !== location) setBackground(location);
+	const page = isSettings ? background : location;
+	const navigate = useNavigate();
+	const selectSession = useCallback((sessionId: string): void => {
+		setChatSessionId(sessionId);
+		setChatSessionTitle(undefined);
+		setChatSessionTitleSessionId(undefined);
+		persistChatSessionId(sessionId);
+	}, []);
+	const visibleSessionId = isHome ? chatSessionId : null;
+	useEffect(() => {
+		void window.agent.viewSession(visibleSessionId).catch(() => undefined);
+	}, [visibleSessionId]);
+	useEffect(
+		() =>
+			window.agent.onOpenSession(({ sessionId, workspaceId }) => {
+				if (workspaceId !== active.id) return;
+				selectSession(sessionId);
+				navigate('/home');
+				window.dispatchEvent(new Event(APP_EVENTS.showChat));
+			}),
+		[navigate, selectSession]
+	);
 	return (
 		<CommandMenuProvider value={{ open: () => setCommandMenuOpen(true) }}>
 			<ChatModeContext.Provider value={{ mode: chatMode, setMode: setChatMode }}>
@@ -145,39 +228,38 @@ function RootRouteComponent(): React.JSX.Element {
 							setChatSessionTitle(title);
 							setChatSessionTitleSessionId(sessionId);
 						},
-						setSessionId: (sessionId) => {
-							setChatSessionId(sessionId);
-							setChatSessionTitle(undefined);
-							setChatSessionTitleSessionId(undefined);
-							persistChatSessionId(sessionId);
-						},
+						setSessionId: selectSession,
 					}}
 				>
 					<div
 						className={cn(
-							'app-translucent-window flex h-screen flex-col overflow-hidden bg-background text-foreground'
+							'app-translucent-window flex h-screen flex-col overflow-hidden bg-background text-foreground',
+							hasSidebar && IS_MAC && 'app-sidebar-window'
 						)}
 					>
-						<NavigationBar
-							rightContent={
-								phase === 'auth' && authState.status !== 'recovery' ? (
-									<Button type="button" variant="ghost" size="sm" onClick={skipSignIn}>
-										Skip
-									</Button>
-								) : undefined
-							}
-							showWorkspace={hasSidebar}
-						/>
-						<div className="min-h-0 flex-1 overflow-hidden pt-12">
-							<div className={cn('h-full', isWorkspace && 'hidden')}>
+						{!hasSidebar && location.pathname !== '/start' && (
+							<NavigationBar showWorkspace={false} />
+						)}
+						<div className="min-h-0 flex-1 overflow-hidden">
+							{hasSidebar ? (
+								<>
+									<UNSAFE_LocationContext.Provider value={{ location: page, navigationType }}>
+										{page.pathname === '/workspace' ? (
+											<RouteWrapper fallback={<WorkspacePageLoadingSkeleton />}>
+												<WorkspacePage />
+											</RouteWrapper>
+										) : (
+											<RouteWrapper fallback={<HomePageLoadingSkeleton />}>
+												<HomePage />
+											</RouteWrapper>
+										)}
+									</UNSAFE_LocationContext.Provider>
+									<Outlet context={page.pathname.startsWith('/settings') ? '/home' : page} />
+								</>
+							) : (
 								<PageTransition>
 									<Outlet />
 								</PageTransition>
-							</div>
-							{isWorkspace && (
-								<div className="h-full">
-									<WorkspacePage />
-								</div>
 							)}
 						</div>
 						<CommandMenu
@@ -195,9 +277,14 @@ function RootRouteComponent(): React.JSX.Element {
 const routes: RouteObject[] = [
 	{
 		element: (
-			<StartupGate>
-				<RootRouteComponent />
-			</StartupGate>
+			<>
+				<OpenRoute />
+				<StartupGate>
+					<SpacesGate>
+						<RootRouteComponent />
+					</SpacesGate>
+				</StartupGate>
+			</>
 		),
 		errorElement: (
 			<div className="app-translucent-window flex h-screen flex-col text-foreground">
@@ -207,11 +294,11 @@ const routes: RouteObject[] = [
 		children: [
 			{
 				path: 'auth',
-				element: <Navigate to="/start" replace />,
+				element: <Navigate to="/home" replace />,
 			},
 			{
 				index: true,
-				element: <Navigate to="/start" replace />,
+				element: <Navigate to="/home" replace />,
 			},
 			{
 				path: 'start',
@@ -219,27 +306,27 @@ const routes: RouteObject[] = [
 			},
 			{
 				path: 'setup',
-				element: <Navigate to="/start" replace />,
+				element: <Navigate to="/home" replace />,
 			},
 			{
 				path: 'config',
-				element: <Navigate to="/start" replace />,
+				element: <Navigate to="/home" replace />,
 			},
 			{
 				path: 'home',
-				element: (
-					<RouteWrapper fallback={<HomePageLoadingSkeleton />}>
-						<HomePage />
-					</RouteWrapper>
-				),
+				element: null,
 			},
 			{
 				path: 'workspace',
 				element: null,
 			},
 			{
+				path: 'library',
+				element: null,
+			},
+			{
 				path: 'code/*',
-				element: <Navigate to="/settings/workspace" replace />,
+				element: <Navigate to="/workspace" replace />,
 			},
 			{
 				path: 'settings',
@@ -251,7 +338,7 @@ const routes: RouteObject[] = [
 				children: [
 					{
 						index: true,
-						element: <Navigate to="/settings/settings" replace />,
+						element: <Navigate to="/settings/general" replace />,
 					},
 					{
 						path: 'account',
@@ -262,66 +349,127 @@ const routes: RouteObject[] = [
 						),
 					},
 					{
-						path: 'code/*',
-						element: <Navigate to="/settings/workspace" replace />,
+						path: 'coding',
+						element: (
+							<SettingsRouteWrapper>
+								<CodingSettingsPage />
+							</SettingsRouteWrapper>
+						),
+					},
+					{
+						path: 'coding/:harnessId',
+						element: (
+							<SettingsRouteWrapper>
+								<CodingDetailPage />
+							</SettingsRouteWrapper>
+						),
 					},
 					{
 						path: 'workspace',
+						element: <Navigate to="/workspace" replace />,
+					},
+					{
+						path: 'shortcuts',
 						element: (
 							<SettingsRouteWrapper>
-								<WorkspacePage settings />
+								<ShortcutsPage />
 							</SettingsRouteWrapper>
 						),
 					},
 					{
-						path: 'library',
+						path: 'editor',
 						element: (
 							<SettingsRouteWrapper>
-								<LibraryPage />
+								<EditorPage />
 							</SettingsRouteWrapper>
 						),
 					},
 					{
-						path: 'cloud',
-						element: <Navigate to="/settings/storage" replace />,
+						path: 'privacy',
+						element: (
+							<SettingsRouteWrapper>
+								<PrivacyPage />
+							</SettingsRouteWrapper>
+						),
 					},
 					{
-						path: 'storage',
+						path: 'usage',
+						element: (
+							<SettingsRouteWrapper>
+								<UsagePage />
+							</SettingsRouteWrapper>
+						),
+					},
+					{
+						path: 'browser',
 						children: [
 							{
 								index: true,
 								element: (
 									<SettingsRouteWrapper>
-										<StoragePage />
+										<BrowserSettingsPage />
 									</SettingsRouteWrapper>
 								),
 							},
 							{
-								path: 'providers',
+								path: 'passwords',
 								element: (
 									<SettingsRouteWrapper>
-										<StorageProvidersPage />
+										<BrowserPasswordsPage />
+									</SettingsRouteWrapper>
+								),
+							},
+							{
+								path: 'addresses',
+								element: (
+									<SettingsRouteWrapper>
+										<BrowserAddressesPage />
+									</SettingsRouteWrapper>
+								),
+							},
+							{
+								path: 'bookmarks',
+								element: (
+									<SettingsRouteWrapper>
+										<BrowserBookmarksPage />
+									</SettingsRouteWrapper>
+								),
+							},
+							{
+								path: 'history',
+								element: (
+									<SettingsRouteWrapper>
+										<BrowserHistoryPage />
 									</SettingsRouteWrapper>
 								),
 							},
 						],
 					},
 					{
-						path: 'settings',
+						path: 'storage',
+						element: <Navigate to="/settings/cloud" replace />,
+					},
+					{
+						path: 'cloud',
 						children: [
 							{
 								index: true,
 								element: (
 									<SettingsRouteWrapper>
-										<SettingsPage />
+										<CloudPage />
 									</SettingsRouteWrapper>
 								),
 							},
+						],
+					},
+					{
+						path: 'general',
+						children: [
 							{
-								path: 'persona',
+								index: true,
 								element: (
 									<SettingsRouteWrapper>
-										<PersonaPage />
+										<GeneralPage />
 									</SettingsRouteWrapper>
 								),
 							},
@@ -329,38 +477,49 @@ const routes: RouteObject[] = [
 								path: 'media/:mediaId',
 								element: (
 									<SettingsRouteWrapper>
-										<SettingsMediaDetailPage />
+										<GeneralMediaDetailPage />
 									</SettingsRouteWrapper>
 								),
 							},
 						],
 					},
 					{
-						path: 'channels',
-						children: [
-							{
-								index: true,
-								element: (
-									<SettingsRouteWrapper>
-										<ChannelsPage />
-									</SettingsRouteWrapper>
-								),
-							},
-							{
-								path: 'tools',
-								element: (
-									<SettingsRouteWrapper>
-										<ToolsPage profile="channels" />
-									</SettingsRouteWrapper>
-								),
-							},
-						],
+						path: 'models',
+						element: (
+							<SettingsRouteWrapper>
+								<ModelsPage />
+							</SettingsRouteWrapper>
+						),
+					},
+					{
+						path: 'models/:type/:providerId/:modelId',
+						element: (
+							<SettingsRouteWrapper>
+								<ModelDetail />
+							</SettingsRouteWrapper>
+						),
 					},
 					{
 						path: 'plugins',
 						element: (
 							<SettingsRouteWrapper>
 								<PluginsPage />
+							</SettingsRouteWrapper>
+						),
+					},
+					{
+						path: 'plugins/marketplace/:pluginId',
+						element: (
+							<SettingsRouteWrapper>
+								<PluginMarketplacePage />
+							</SettingsRouteWrapper>
+						),
+					},
+					{
+						path: 'plugins/:pluginId',
+						element: (
+							<SettingsRouteWrapper>
+								<PluginPage />
 							</SettingsRouteWrapper>
 						),
 					},
@@ -373,28 +532,25 @@ const routes: RouteObject[] = [
 						),
 					},
 					{
-						path: 'remote-agent',
-						element: (
-							<SettingsRouteWrapper>
-								<RemoteAgentPage />
-							</SettingsRouteWrapper>
-						),
-					},
-					{
-						path: 'models',
-						element: (
-							<SettingsRouteWrapper>
-								<ProvidersPage section="models" />
-							</SettingsRouteWrapper>
-						),
-					},
-					{
-						path: 'websearch',
-						element: (
-							<SettingsRouteWrapper>
-								<ProvidersPage section="search" />
-							</SettingsRouteWrapper>
-						),
+						path: 'services',
+						children: [
+							{
+								index: true,
+								element: (
+									<SettingsRouteWrapper>
+										<ServicesPage />
+									</SettingsRouteWrapper>
+								),
+							},
+							{
+								path: ':providerId/:serviceId',
+								element: (
+									<SettingsRouteWrapper>
+										<ServiceDetailsPage />
+									</SettingsRouteWrapper>
+								),
+							},
+						],
 					},
 					{
 						path: 'knowledge',
@@ -408,10 +564,10 @@ const routes: RouteObject[] = [
 								),
 							},
 							{
-								path: 'providers',
+								path: 'skipped',
 								element: (
 									<SettingsRouteWrapper>
-										<ProvidersPage section="databases" />
+										<SkippedPage />
 									</SettingsRouteWrapper>
 								),
 							},
@@ -441,6 +597,14 @@ const routes: RouteObject[] = [
 								),
 							},
 						],
+					},
+					{
+						path: 'providers',
+						element: (
+							<SettingsRouteWrapper>
+								<ProvidersPage />
+							</SettingsRouteWrapper>
+						),
 					},
 					{
 						path: 'mcp',
@@ -480,6 +644,22 @@ const routes: RouteObject[] = [
 						),
 					},
 					{
+						path: 'memory/model',
+						element: (
+							<SettingsRouteWrapper>
+								<MemoryModelPage />
+							</SettingsRouteWrapper>
+						),
+					},
+					{
+						path: 'voice/model',
+						element: (
+							<SettingsRouteWrapper>
+								<VoiceModelPage />
+							</SettingsRouteWrapper>
+						),
+					},
+					{
 						path: 'voice/history',
 						element: (
 							<SettingsRouteWrapper>
@@ -497,32 +677,31 @@ const routes: RouteObject[] = [
 					},
 					{
 						path: 'voice/permissions',
+						element: <Navigate to="/settings/agent/permissions" replace />,
+					},
+					{
+						path: 'computer',
 						element: (
 							<SettingsRouteWrapper>
-								<PermissionsPage profile="voice" />
+								<ComputerSettingsPage />
 							</SettingsRouteWrapper>
 						),
 					},
 					{
-						path: 'health',
-						children: [
-							{
-								index: true,
-								element: (
-									<SettingsRouteWrapper>
-										<HealthPage />
-									</SettingsRouteWrapper>
-								),
-							},
-							{
-								path: 'tools',
-								element: (
-									<SettingsRouteWrapper>
-										<ToolsPage profile="health" />
-									</SettingsRouteWrapper>
-								),
-							},
-						],
+						path: 'messaging',
+						element: (
+							<SettingsRouteWrapper>
+								<MessagingSettingsPage />
+							</SettingsRouteWrapper>
+						),
+					},
+					{
+						path: 'channels',
+						element: (
+							<SettingsRouteWrapper>
+								<ChannelsSettingsPage />
+							</SettingsRouteWrapper>
+						),
 					},
 					{
 						path: 'tasks',
@@ -536,6 +715,14 @@ const routes: RouteObject[] = [
 								),
 							},
 							{
+								path: 'llm',
+								element: (
+									<SettingsRouteWrapper>
+										<TaskLlmPage />
+									</SettingsRouteWrapper>
+								),
+							},
+							{
 								path: ':taskId/detail',
 								element: (
 									<SettingsRouteWrapper>
@@ -544,10 +731,34 @@ const routes: RouteObject[] = [
 								),
 							},
 							{
+								path: 'new',
+								element: (
+									<SettingsRouteWrapper>
+										<TaskEditPage />
+									</SettingsRouteWrapper>
+								),
+							},
+							{
+								path: ':taskId/edit',
+								element: (
+									<SettingsRouteWrapper>
+										<TaskEditPage />
+									</SettingsRouteWrapper>
+								),
+							},
+							{
 								path: 'history',
 								element: (
 									<SettingsRouteWrapper>
 										<ChatHistoryPage category="task" />
+									</SettingsRouteWrapper>
+								),
+							},
+							{
+								path: 'inbox',
+								element: (
+									<SettingsRouteWrapper>
+										<TaskInboxPage />
 									</SettingsRouteWrapper>
 								),
 							},
@@ -561,11 +772,7 @@ const routes: RouteObject[] = [
 							},
 							{
 								path: 'permissions',
-								element: (
-									<SettingsRouteWrapper>
-										<PermissionsPage profile="tasks" />
-									</SettingsRouteWrapper>
-								),
+								element: <Navigate to="/settings/agent/permissions" replace />,
 							},
 						],
 					},
@@ -617,20 +824,36 @@ const routes: RouteObject[] = [
 								),
 							},
 							{
+								path: 'llm',
+								element: (
+									<SettingsRouteWrapper>
+										<LlmPage />
+									</SettingsRouteWrapper>
+								),
+							},
+							{
+								path: 'compaction',
+								element: (
+									<SettingsRouteWrapper>
+										<CompactionPage />
+									</SettingsRouteWrapper>
+								),
+							},
+							...(['voice', 'music', 'image', 'video'] as const).map((kind) => ({
+								path: kind,
+								element: (
+									<SettingsRouteWrapper>
+										<MediaModelPage key={kind} kind={kind} />
+									</SettingsRouteWrapper>
+								),
+							})),
+							{
 								path: 'rag',
 								element: <Navigate to="/settings/knowledge" replace />,
 							},
 							{
 								path: 'knowledge-base',
 								element: <Navigate to="/settings/knowledge" replace />,
-							},
-							{
-								path: 'health',
-								element: <Navigate to="/settings/health" replace />,
-							},
-							{
-								path: 'health/tools',
-								element: <Navigate to="/settings/health/tools" replace />,
 							},
 							{
 								path: 'permissions',
@@ -676,6 +899,48 @@ const routes: RouteObject[] = [
 							{
 								path: 'appdetails/:appId',
 								element: <AppDetailsLegacyRedirect />,
+							},
+						],
+					},
+					{
+						path: 'workspaces',
+						children: [
+							{
+								index: true,
+								element: (
+									<SettingsRouteWrapper>
+										<WorkspacesPage />
+									</SettingsRouteWrapper>
+								),
+							},
+							{
+								path: ':workspaceId',
+								element: (
+									<SettingsRouteWrapper>
+										<WorkspaceDetailsPage />
+									</SettingsRouteWrapper>
+								),
+							},
+						],
+					},
+					{
+						path: 'scripts',
+						children: [
+							{
+								index: true,
+								element: (
+									<SettingsRouteWrapper>
+										<ScriptsPage />
+									</SettingsRouteWrapper>
+								),
+							},
+							{
+								path: ':scriptName',
+								element: (
+									<SettingsRouteWrapper>
+										<ScriptDetailsPage />
+									</SettingsRouteWrapper>
+								),
 							},
 						],
 					},

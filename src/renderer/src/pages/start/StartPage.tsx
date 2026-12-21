@@ -1,15 +1,15 @@
-import React, { useReducer } from 'react';
+import React, { useReducer, useState } from 'react';
 import { AlertCircle, ArrowRight, LoaderCircle } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
 import { useOnboarding } from '@/contexts/useOnboarding';
+import { loadModels, providerIdsFor, providers } from '@/lib/providers';
 import { SetupChatStep } from './components/SetupChatStep';
-import { SetupVoiceStep } from './components/SetupVoiceStep';
 import { SetupProviderStep } from './components/SetupProviderStep';
 import { SetupStepProgress } from './components/SetupStepProgress';
+import { SetupPluginsStep } from './components/SetupPluginsStep';
 import {
-	actionableProviderCatalog,
 	getErrorMessage,
 	getSelectedServiceModel,
 	SETUP_STEPS,
@@ -20,20 +20,22 @@ import { createInitialSetupState, setupReducer } from './state/setupReducer';
 import type { OnboardingStep } from './setupTypes';
 import { AuthStep } from './components/AuthStep';
 import { LandingStep } from './components/LandingStep';
+import './components/landing.css';
 
 const StartPage: React.FC = () => {
-	const navigate = useNavigate();
-	const { state: authState, localOnly, requireSignIn } = useAuth();
+	const { t } = useTranslation();
+	const { state: authState, localOnly, requireSignIn, skipSignIn } = useAuth();
 	const { phase, start, restart, refreshConfiguration } = useOnboarding();
 	const [state, dispatch] = useReducer(setupReducer, undefined, createInitialSetupState);
 	const { step, serviceStates, loadingModels, savingConfig, errorMessage } = state;
 	const { handleServiceChange, handleSaveModels } = useSetupModelServices(state, dispatch);
+	const [pluginsReady, setPluginsReady] = useState(false);
 	const stepIndex = SETUP_STEPS.indexOf(step);
 	const canContinueModels =
 		getSelectedServiceModel(serviceStates.assistant) !== undefined &&
 		!loadingModels &&
 		!savingConfig;
-	const isBusy = savingConfig;
+	const isBusy = savingConfig || loadingModels;
 	const currentStep: OnboardingStep =
 		phase === 'auth' ? 'auth' : phase === 'setup' ? step : 'landing';
 
@@ -49,57 +51,68 @@ const StartPage: React.FC = () => {
 	}
 
 	function handleContinueModelProvider(): void {
-		void window.provider
-			.list('models')
-			.then((storedProviders) => {
-				const modelProviderIds = new Set(
-					actionableProviderCatalog().map((provider) => provider.id)
+		dispatch({ type: 'SET_LOADING_MODELS', loading: true });
+		void loadModels()
+			.then(() => window.provider.list('models'))
+			.then(async (storedProviders) => {
+				const llmProviderIds = new Set(providerIdsFor('llm'));
+				const hasSavedKey = storedProviders.some(
+					(provider) => llmProviderIds.has(provider.id) && provider.saved
 				);
-				const hasSavedKey = storedProviders.some((provider) =>
-					provider.id === 'custom'
-						? Boolean(provider.apiKey.trim() && provider.baseUrl.trim())
-						: modelProviderIds.has(provider.id) && Boolean(provider.apiKey.trim())
-				);
-				if (hasSavedKey) {
+				const keylessModels = hasSavedKey
+					? []
+					: await Promise.all(
+							providers()
+								.filter((provider) => provider.authentication === 'none' && provider.modelsUrl)
+								.map((provider) =>
+									window.provider.listModels(provider.id, true).catch(() => [])
+								)
+						);
+				if (
+					hasSavedKey ||
+					keylessModels.some((models) => models.some((model) => (model.type ?? 'llm') === 'llm'))
+				) {
 					dispatch({ type: 'GO_TO_STEP', step: 'chat' });
 				} else {
+					dispatch({ type: 'SET_LOADING_MODELS', loading: false });
 					dispatch({
 						type: 'SET_ERROR',
-						message: 'Add at least one model provider API key to continue.',
+						message: t('start.errors.needModel'),
 					});
 				}
 			})
 			.catch((error) => {
+				dispatch({ type: 'SET_LOADING_MODELS', loading: false });
 				dispatch({
 					type: 'SET_ERROR',
-					message: getErrorMessage(error, 'Could not check saved provider access.'),
+					message: getErrorMessage(error, t('start.errors.checkAccess')),
 				});
 			});
 	}
 
+	function finishSetup(): void {
+		void handleSaveModels().then(async (saved) => {
+			if (!saved) return;
+			const complete = await refreshConfiguration();
+			if (!complete) {
+				dispatch({
+					type: 'SET_ERROR',
+					message: t('start.errors.notVerified'),
+				});
+			}
+		});
+	}
+
 	function handlePrimaryAction(): void {
+		if (step === 'extras') {
+			dispatch({ type: 'GO_TO_STEP', step: 'modelProvider' });
+			return;
+		}
 		if (step === 'modelProvider') {
 			handleContinueModelProvider();
 			return;
 		}
-
-		if (step !== 'voice') {
-			const nextStep = SETUP_STEPS[stepIndex + 1];
-			if (nextStep) dispatch({ type: 'GO_TO_STEP', step: nextStep });
-			return;
-		}
-
-		void handleSaveModels().then(async (saved) => {
-			if (!saved) return;
-			const complete = await refreshConfiguration();
-			if (complete) navigate('/home');
-			else {
-				dispatch({
-					type: 'SET_ERROR',
-					message: 'Your assistant configuration could not be verified.',
-				});
-			}
-		});
+		finishSetup();
 	}
 
 	function renderSetupStep(): React.JSX.Element {
@@ -107,13 +120,15 @@ const StartPage: React.FC = () => {
 			return (
 				<SetupProviderStep
 					section="models"
-					title={STEP_COPY.modelProvider.title}
-					description={STEP_COPY.modelProvider.description}
+					title={t(STEP_COPY.modelProvider.title)}
+					description={t(STEP_COPY.modelProvider.description)}
 				/>
 			);
 		}
 
-		const AssistantStep = step === 'chat' ? SetupChatStep : SetupVoiceStep;
+		if (step === 'extras') return <SetupPluginsStep onReady={setPluginsReady} />;
+
+		const AssistantStep = SetupChatStep;
 		return (
 			<AssistantStep
 				serviceStates={serviceStates}
@@ -125,66 +140,95 @@ const StartPage: React.FC = () => {
 	}
 
 	const content =
-		phase === 'auth' ? (
-			<AuthStep />
-		) : phase === 'setup' ? (
-			renderSetupStep()
-		) : (
-			<LandingStep
-				loading={phase === 'checking' || authState.status === 'loading'}
-				onStart={start}
-			/>
-		);
+		phase === 'auth' ? <AuthStep /> : phase === 'setup' ? renderSetupStep() : <LandingStep />;
+	const loading = authState.status === 'loading';
 
 	return (
-		<main className="flex h-full min-h-0 flex-col overflow-hidden bg-background text-foreground">
-			<section className="min-h-0 flex-1 overflow-y-auto bg-background px-4 sm:px-6">
-				{content}
+		<main className="landing grid h-full min-h-0 grid-cols-[360px_minmax(0,1fr)] bg-background text-foreground">
+			<aside
+				className="landing-art flex flex-col items-center px-6 pt-3 pb-4 text-center text-white"
+				style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}
+			>
+				<div className="my-auto flex flex-col items-center">
+					<span className="landing-logo size-24 shrink-0 bg-white" role="img" aria-label={t('start.brand.logo')} />
+					<p className="mt-6 font-heading text-3xl font-black tracking-tight">Kucedr</p>
+					<p className="mt-2 text-balance text-base text-white/80">{t('start.brand.tagline')}</p>
+				</div>
+				<p className="text-xs text-white/70">{t('start.brand.version', { version: __APP_VERSION__ })}</p>
+			</aside>
+			<section className="flex min-h-0 flex-col">
+				<header
+					className="flex h-12 shrink-0 items-center justify-center"
+					style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}
+				>
+					{currentStep === 'landing' ? null : <SetupStepProgress currentStep={currentStep} />}
+				</header>
+				<div
+					className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-4 sm:px-6"
+					onFocusCapture={() => {
+						if (errorMessage) dispatch({ type: 'CLEAR_ERROR' });
+					}}
+				>
+					{content}
+				</div>
 				{phase === 'setup' && errorMessage ? (
 					<div
-						className="mx-auto mb-4 flex max-w-2xl items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/10 p-2.5 text-destructive"
+						className="mx-4 mt-3 flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/10 p-2.5 text-destructive sm:mx-6"
 						role="alert"
 					>
 						<AlertCircle className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
 						<p className="min-w-0 break-words text-xs font-medium leading-4">{errorMessage}</p>
 					</div>
 				) : null}
-			</section>
-			{currentStep === 'landing' ? (
-				<p className="shrink-0 px-4 py-2 text-center text-xs text-muted-foreground">
-					Version {__APP_VERSION__}
-				</p>
-			) : null}
-
-			{phase === 'setup' ? (
-				<footer className="flex min-h-14 shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border bg-card/60 px-3 py-2 sm:px-5">
-					<SetupStepProgress currentStep={currentStep} />
-					<div className="flex items-center gap-2">
+				<footer className="flex min-h-16 shrink-0 flex-wrap items-center justify-center gap-2 px-4 py-3">
+					{phase === 'landing' ? (
 						<Button
-							type="button"
-							variant="outline"
-							size="xs"
-							disabled={isBusy}
-							onClick={handleBack}
+							className="min-w-40"
+							size="lg"
+							autoFocus
+							disabled={loading}
+							aria-busy={loading}
+							onClick={start}
 						>
-							Back
+							{loading ? <LoaderCircle className="motion-safe:animate-spin" aria-hidden="true" /> : null}
+							{loading ? t('start.checkingSession') : t('start.getStarted')}
 						</Button>
-						<Button
-							type="button"
-							size="sm"
-							disabled={step === 'modelProvider' ? isBusy : !canContinueModels}
-							onClick={handlePrimaryAction}
-						>
-							{isBusy ? 'Saving...' : stepIndex === SETUP_STEPS.length - 1 ? 'Finish' : 'Continue'}
-							{isBusy ? (
-								<LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
-							) : (
-								<ArrowRight className="size-3.5" aria-hidden="true" />
-							)}
+					) : null}
+					{phase === 'auth' && authState.status !== 'recovery' ? (
+						<Button type="button" variant="ghost" size="sm" onClick={skipSignIn}>
+							{t('start.skip')}
 						</Button>
-					</div>
+					) : null}
+					{phase === 'setup' ? (
+						<>
+							<Button type="button" variant="outline" size="sm" disabled={isBusy} onClick={handleBack}>
+								{t('start.back')}
+							</Button>
+							<Button
+								type="button"
+								size="sm"
+								disabled={
+									isBusy ||
+									(step === 'extras' && !pluginsReady) ||
+									(step === 'chat' && !canContinueModels)
+								}
+								onClick={handlePrimaryAction}
+							>
+								{savingConfig
+									? t('start.saving')
+									: step === 'chat'
+										? t('start.finish')
+										: t('start.continue')}
+								{isBusy ? (
+									<LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
+								) : (
+									<ArrowRight className="size-3.5" aria-hidden="true" />
+								)}
+							</Button>
+						</>
+					) : null}
 				</footer>
-			) : null}
+			</section>
 		</main>
 	);
 };

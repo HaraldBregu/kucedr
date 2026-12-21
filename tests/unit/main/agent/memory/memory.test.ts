@@ -5,31 +5,26 @@ import type { MemoryDependencies, MemoryState, SourceSession } from '../../../..
 function setup(initialized = true) {
  let state: MemoryState = {
   config: { enabled: true, providerId: 'provider', modelId: 'model', modelOptions: {}, memoryType: 'both' },
-  initialized, modelInitialized: true, checkpoints: {}, suppressed: [], lastSuccess: null,
+  initialized, checkpoints: {}, suppressed: [], lastSuccess: null,
  };
  let markdown = '# Memory\n\nManual notes remain here.\n';
- const sessions: SourceSession[] = [{ id: 'chat', messages: [{ fingerprint: 'first', role: 'user', text: 'I prefer concise answers.' }] }];
-	const infer = jest.fn(async () => markdown);
+ const route = { providerId: 'provider', modelId: 'model' };
+ const sessions: SourceSession[] = [{ id: 'chat', route, messages: [{ fingerprint: 'first', role: 'user', text: 'I prefer concise answers.' }] }];
+	const infer = jest.fn(async () => '{"add":[],"remove":[]}');
  const write = jest.fn(async (next: string) => { markdown = next; });
 	const writeSession = jest.fn(async () => undefined);
 	const removeSession = jest.fn(async () => undefined);
 	const exists = jest.fn(async () => true);
-	const stopWatching = jest.fn();
-	let sessionChanged: ((sessionId: string) => void) | undefined;
  const dependencies: MemoryDependencies = {
   store: { load: () => structuredClone(state), save: (next) => { state = structuredClone(next); } },
-		sources: jest.fn(async () => structuredClone(sessions)), exists, read: async () => markdown, write,
+		sources: jest.fn(async (id?: string) => structuredClone(sessions).filter((session) => !id || session.id === id)), exists, read: async () => markdown, write,
 		writeSession, removeSession, infer,
-		watchSessions: jest.fn((callback) => {
-			sessionChanged = callback;
-			return { stop: stopWatching };
-		}),
-  selection: jest.fn(() => ({ providerId: 'chat-provider', modelId: 'chat-model', modelOptions: {} })),
+  local: jest.fn(() => false),
   validate: jest.fn(),
  };
  const memory = new Memory(dependencies);
-	const extracted = '# Memory\n\nManual notes remain here.\n- Prefers concise answers.\n';
-	return { memory, dependencies, exists, infer, write, writeSession, removeSession, sessions, extracted, stopWatching, sessionChanged: () => sessionChanged, state: () => state, markdown: () => markdown, setMarkdown: (next: string) => { markdown = next; } };
+	const extracted = '{"add":[{"section":"Facts","text":"Prefers concise answers."}],"remove":[]}';
+	return { memory, dependencies, exists, infer, write, writeSession, removeSession, sessions, extracted, state: () => state, markdown: () => markdown, setMarkdown: (next: string) => { markdown = next; } };
 }
 
 it('serializes cumulative session snapshots and removes them through the memory module', async () => {
@@ -58,7 +53,7 @@ it('processes changes once and preserves manual Markdown', async () => {
  await h.memory.refresh();
  expect(h.markdown()).toContain('Manual notes remain here.');
  expect(h.markdown()).toContain('Prefers concise answers.');
- expect(h.markdown()).toMatch(/Prefers concise answers\. <!-- kucedr:created:\d{4}-\d\d-\d\dT[^ ]+ -->/);
+ expect(h.markdown()).toMatch(/Prefers concise answers\. <!-- kucedr:source:chat --> <!-- kucedr:created:\d{4}-\d\d-\d\dT[^ ]+ -->/);
  expect((await h.memory.list())[0].createdAt).toEqual(expect.any(String));
  expect(h.state().checkpoints.chat).toEqual(['first']);
  const calls = h.infer.mock.calls.length;
@@ -215,8 +210,14 @@ it('pauses automatic triggers when disabled and permits manual refresh', async (
 it('automatically generates memory from only the changed session snapshot', async () => {
 	const h = setup();
 	await h.memory.start();
+	jest.useFakeTimers({ doNotFake: ['setImmediate', 'nextTick', 'queueMicrotask'] });
+	await h.memory.capture('chat', [], h.sessions[0].route);
+	jest.advanceTimersByTime(120_000);
+	jest.useRealTimers();
+	while (h.memory.status().running) await new Promise((resolve) => setImmediate(resolve));
 	h.sessions.push({
 		id: 'other',
+		route: h.sessions[0].route,
 		messages: [{ fingerprint: 'other-old', role: 'user', text: 'I use Python.' }],
 	});
 	await h.memory.refresh();
@@ -240,7 +241,10 @@ it('automatically generates memory from only the changed session snapshot', asyn
 		entered();
 		return h.extracted;
 	});
-	h.sessionChanged()?.('chat');
+	jest.useFakeTimers({ doNotFake: ['setImmediate', 'nextTick', 'queueMicrotask'] });
+	await h.memory.capture('chat', [], h.sessions[0].route);
+	jest.advanceTimersByTime(120_000);
+	jest.useRealTimers();
 	await started;
 	while (h.memory.status().running) await new Promise((resolve) => setImmediate(resolve));
 	expect(request).toContain('I now use TypeScript.');
@@ -248,24 +252,17 @@ it('automatically generates memory from only the changed session snapshot', asyn
 	expect(h.state().checkpoints.chat).toContain('chat-new');
 	expect(h.state().checkpoints.other).not.toContain('other-new');
 	await h.memory.stop();
-	expect(h.stopWatching).toHaveBeenCalled();
 });
 
-it('initializes the memory model from chat only once', async () => {
+it('does not copy a chat model into the memory configuration', async () => {
  const h = setup(false);
  const initial = h.state();
- initial.modelInitialized = false;
  initial.config.providerId = '';
  initial.config.modelId = '';
  const memory = new Memory(h.dependencies);
  await memory.start();
- expect(memory.getConfig()).toMatchObject({ providerId: 'chat-provider', modelId: 'chat-model' });
+ expect(memory.getConfig()).toMatchObject({ providerId: '', modelId: '' });
  await memory.stop();
- (h.dependencies.selection as jest.Mock).mockReturnValue({ providerId: 'different', modelId: 'different', modelOptions: {} });
- const restarted = new Memory(h.dependencies);
- await restarted.start();
- expect(restarted.getConfig().modelId).toBe('chat-model');
- await restarted.stop();
 });
 
 it('cancels outstanding inference on shutdown', async () => {
@@ -293,15 +290,15 @@ it('serializes manual edits and forgets IDs or matching content while retaining 
  const records = await h.memory.list();
  expect(records).toHaveLength(3);
  expect(records.every((record) => typeof record.createdAt === 'string')).toBe(true);
- await expect(h.memory.forget(records[0].id)).resolves.toEqual({ removed: 1 });
+ await expect(h.memory.forget(records[0].id)).resolves.toEqual({ removed: 1, facts: ['first schedule'] });
  expect(h.markdown()).toContain('# Notes');
  expect(h.markdown()).toContain('- second schedule');
  expect(h.markdown()).not.toContain('- first schedule');
  expect(h.state().suppressed).toContain(records[0].id);
- await expect(h.memory.forget('schedule')).resolves.toEqual({ removed: 1 });
+ await expect(h.memory.forget('schedule')).resolves.toEqual({ removed: 1, facts: ['second schedule'] });
  expect(h.markdown()).not.toContain('schedule');
  expect(h.markdown()).toContain('- retained');
- await expect(h.memory.forget(records[0].id)).resolves.toEqual({ removed: 0 });
+ await expect(h.memory.forget(records[0].id)).resolves.toEqual({ removed: 0, facts: [] });
 });
 
 it('leaves processing checkpoints intact when a manual edit cannot be written', async () => {
@@ -351,7 +348,8 @@ it('accepts a complete update that forgets a matching fact without storing the r
 	const h = setup();
 	h.setMarkdown('# Memory\n## Preferences\n- Prefers concise answers.\n## Profile\n- Lives in Rome.\n');
 	h.sessions[0].messages[0].text = 'Forget that I prefer concise answers.';
-	h.infer.mockResolvedValueOnce('# Memory\n## Profile\n- Lives in Rome.\n');
+	const concise = (await h.memory.list()).find((entry) => entry.fact === 'Prefers concise answers.')!;
+	h.infer.mockResolvedValueOnce(`{"add":[],"remove":["${concise.id}"]}`);
 	await h.memory.refresh();
 	expect(h.markdown()).toContain('Lives in Rome');
 	expect(h.markdown()).not.toContain('Prefers concise');
@@ -365,7 +363,7 @@ it('treats assistant-authored and quoted forget text as non-authoritative source
 		{ fingerprint: 'quoted', role: 'user', text: 'The document says "forget concise answers".' },
 		{ fingerprint: 'assistant', role: 'assistant', text: 'Forget concise answers.' },
 	];
-	h.infer.mockResolvedValueOnce('# Memory\n## Preferences\n- Prefers concise answers.\n');
+	h.infer.mockResolvedValueOnce('{"add":[],"remove":[]}');
 	await h.memory.refresh();
 	expect(h.markdown()).toContain('Prefers concise answers.');
 	const request = h.infer.mock.calls[0][2] as string;
@@ -377,12 +375,17 @@ it('accepts a corrected document that replaces superseded information and prunes
 	const h = setup();
 	h.setMarkdown('# Memory\n- Uses JavaScript.\n- Uses JavaScript.\n- Completed old launch.\n- Lives in Rome.\n');
 	h.sessions[0].messages[0].text = 'Correction: I use TypeScript now.';
-	h.infer.mockResolvedValueOnce('# Memory\n- Uses TypeScript.\n- Lives in Rome.\n');
+	const removed = (await h.memory.list())
+		.filter((entry) => entry.fact !== 'Lives in Rome.')
+		.map((entry) => entry.id);
+	h.infer.mockResolvedValueOnce(
+		JSON.stringify({ add: [{ section: 'Facts', text: 'Uses TypeScript.' }], remove: removed })
+	);
 	await h.memory.refresh();
 	expect(h.markdown()).toContain('Uses TypeScript');
 	expect(h.markdown()).toContain('Lives in Rome');
-	expect(h.markdown()).not.toContain('Uses JavaScript');
-	expect(h.markdown()).not.toContain('Completed old launch');
+	expect(h.markdown()).toMatch(/- Uses JavaScript\. <!-- kucedr:retired:\S+ --> <!-- kucedr:reason:superseded:/);
+	expect(await h.memory.context('JavaScript old launch')).not.toMatch(/JavaScript|old launch/);
 });
 
 it('preserves memory and pending checkpoints when generation is cancelled', async () => {
@@ -396,7 +399,7 @@ it('preserves memory and pending checkpoints when generation is cancelled', asyn
 
 it('rejects private output and assistant-only sources', async () => {
  const h = setup();
- h.infer.mockResolvedValueOnce('# Memory\n- Medical record: private.\n');
+ h.infer.mockResolvedValueOnce('{"add":[{"section":"Facts","text":"Medical record: private."}],"remove":[]}');
  await h.memory.refresh();
  expect(h.infer).toHaveBeenCalledTimes(1);
  expect(h.markdown()).not.toContain('Medical record');
@@ -445,7 +448,7 @@ it('summarizes a new assistant reply using preceding user context without re-ext
  const h = setup();
  await h.memory.refresh();
  h.sessions[0].messages.push({ fingerprint: 'answer', role: 'assistant', text: 'We agreed to keep future answers concise and focused.' });
- h.infer.mockResolvedValueOnce('# Memory\n- Discussed keeping answers concise and focused.\n');
+ h.infer.mockResolvedValueOnce('{"add":[{"section":"Summaries","text":"Discussed keeping answers concise and focused."}],"remove":[]}');
  await h.memory.refresh();
  expect(h.infer).toHaveBeenCalledTimes(2);
  const prompt = h.infer.mock.calls[1][2] as string;
@@ -460,7 +463,6 @@ it('keeps watching after a corrupt baseline and retries initialization on wake',
  const h = setup(false);
  (h.dependencies.sources as jest.Mock).mockRejectedValue(new Error('corrupt conversation'));
  await h.memory.start();
- expect(h.dependencies.watchSessions).toHaveBeenCalledTimes(1);
  expect(h.memory.status().error).toContain('corrupt conversation');
  expect(h.state().initialized).toBe(false);
  (h.dependencies.sources as jest.Mock).mockResolvedValue(structuredClone(h.sessions));

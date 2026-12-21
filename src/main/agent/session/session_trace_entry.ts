@@ -1,3 +1,5 @@
+import { mainCall } from '../../../shared/main_call';
+
 export function semanticRunEntry(entry: unknown): Record<string, unknown> | undefined {
 	if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return { type: 'invalid_event' };
 	const event = entry as Record<string, unknown>;
@@ -22,11 +24,9 @@ export function semanticRunEntry(entry: unknown): Record<string, unknown> | unde
 		return {
 			type: event.type,
 			...(typeof event.sessionId === 'string' ? { sessionId: event.sessionId } : {}),
+			...(typeof event.runId === 'string' ? { runId: event.runId } : {}),
 			...(typeof event.model === 'string' ? { model: event.model } : {}),
 			...(typeof event.providerId === 'string' ? { providerId: event.providerId } : {}),
-			...(typeof event.interactionMode === 'string'
-				? { interactionMode: event.interactionMode }
-				: {}),
 			localToolCount: activeTools.filter((id) => !id.startsWith('mcp__')).length,
 			mcpToolCount: activeTools.filter((id) => id.startsWith('mcp__')).length,
 			skillDiagnosticCount: Array.isArray(event.skillDiagnostics)
@@ -39,7 +39,7 @@ export function semanticRunEntry(entry: unknown): Record<string, unknown> | unde
 							...(typeof skill.id === 'string' ? { id: skill.id } : {}),
 							...(typeof skill.name === 'string' ? { name: skill.name } : {}),
 							...(typeof skill.hash === 'string' ? { hash: skill.hash } : {}),
-							...(typeof skill.trust === 'string' ? { trust: skill.trust } : {}),
+							...(typeof skill.version === 'string' ? { version: skill.version } : {}),
 						};
 					})
 				: [],
@@ -131,6 +131,8 @@ export function semanticRunEntry(entry: unknown): Record<string, unknown> | unde
 				: undefined;
 		return {
 			type: event.type,
+			...(typeof event.purpose === 'string' ? { purpose: event.purpose } : {}),
+			...(typeof event.providerId === 'string' ? { providerId: event.providerId } : {}),
 			...(typeof event.model === 'string' ? { model: event.model } : {}),
 			...(typeof event.effort === 'string' ? { effort: event.effort } : {}),
 			...(typeof event.stopReason === 'string' ? { stopReason: event.stopReason } : {}),
@@ -139,10 +141,25 @@ export function semanticRunEntry(entry: unknown): Record<string, unknown> | unde
 				? { firstTokenLatencyMs: event.firstTokenLatencyMs }
 				: {}),
 			...(typeof event.retryCount === 'number' ? { retryCount: event.retryCount } : {}),
+			...(event.prefix && typeof event.prefix === 'object' ? { prefix: event.prefix } : {}),
 			...(usage
 				? {
 						usage: {
+							...(typeof usage.costMicros === 'number' ? { costMicros: usage.costMicros } : {}),
+							...(typeof usage.currency === 'string' ? { currency: usage.currency } : {}),
+							...(typeof usage.reportedBy === 'string' ? { reportedBy: usage.reportedBy } : {}),
+							...(usage.price && typeof usage.price === 'object' ? { price: usage.price } : {}),
+							...(usage.local === true ? { local: true } : {}),
+							...(typeof usage.reasoningTokens === 'number'
+								? { reasoningTokens: usage.reasoningTokens }
+								: {}),
 							...(typeof usage.inputTokens === 'number' ? { inputTokens: usage.inputTokens } : {}),
+							...(typeof usage.cachedTokens === 'number'
+								? { cachedTokens: usage.cachedTokens }
+								: {}),
+							...(typeof usage.cacheWriteTokens === 'number'
+								? { cacheWriteTokens: usage.cacheWriteTokens }
+								: {}),
 							...(typeof usage.outputTokens === 'number'
 								? { outputTokens: usage.outputTokens }
 								: {}),
@@ -174,7 +191,7 @@ export function semanticRunEntry(entry: unknown): Record<string, unknown> | unde
 			...(typeof event.permissionOutcome === 'string'
 				? { permissionOutcome: event.permissionOutcome }
 				: {}),
-			...(event.toolName === 'load_skill' && output?.activated === true
+			...(typeof event.toolName === 'string' && mainCall(event.toolName, {}).name === 'skill' && output?.activated === true
 				? {
 						skillActivation: {
 							...(typeof output.id === 'string' ? { id: output.id } : {}),
@@ -239,6 +256,12 @@ export function semanticRunEntry(entry: unknown): Record<string, unknown> | unde
 				? {
 						usage: {
 							...(typeof usage.inputTokens === 'number' ? { inputTokens: usage.inputTokens } : {}),
+							...(typeof usage.cachedTokens === 'number'
+								? { cachedTokens: usage.cachedTokens }
+								: {}),
+							...(typeof usage.cacheWriteTokens === 'number'
+								? { cacheWriteTokens: usage.cacheWriteTokens }
+								: {}),
 							...(typeof usage.outputTokens === 'number'
 								? { outputTokens: usage.outputTokens }
 								: {}),
@@ -247,6 +270,10 @@ export function semanticRunEntry(entry: unknown): Record<string, unknown> | unde
 				: {}),
 		};
 	}
-	if (event.type === 'run_error') return { type: event.type };
+	if (event.type === 'run_error')
+		return {
+			type: event.type,
+			...(typeof event.message === 'string' ? { message: event.message.slice(0, 500) } : {}),
+		};
 	return { type: event.type };
 }

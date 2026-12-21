@@ -1,10 +1,15 @@
 import type { Tool } from '../../../agent/types';
+import type { CatalogModel } from '../../../../shared/model_types';
+
+export const REALTIME_CONNECT_TIMEOUT_MS = 15_000;
 
 export interface RealtimeVoiceProviderSpec {
 	id: string;
 	name: string;
 	apiKey: string;
 }
+
+export type RealtimeVoiceModelSpec = Pick<CatalogModel, 'id' | 'name' | 'url' | 'metadata' | 'authentication'>;
 
 export interface RealtimeVoiceHistoryMessage {
 	readonly role: 'user' | 'assistant';
@@ -48,6 +53,7 @@ export type RealtimeVoiceAdapterEvent =
 			responseId: string;
 			name: string;
 			arguments: string;
+			masked?: string;
 	  }
 	| { type: 'error'; message: string }
 	| { type: 'closed' };
@@ -58,6 +64,7 @@ export interface RealtimeVoiceConnection {
 	appendAudio(audio: string): Promise<void>;
 	interrupt(): Promise<void>;
 	addToolResult(callId: string, output: string): Promise<void>;
+	say?(text: string): Promise<void>;
 	stop(): Promise<void>;
 }
 
@@ -73,14 +80,12 @@ export type RealtimeVoiceClientEvent =
 	| { type: 'session.update'; session: Record<string, unknown> }
 	| { type: 'input_audio_buffer.append'; audio: string }
 	| { type: 'response.cancel' }
-	| { type: 'conversation.item.delete'; item_id: string }
 	| {
 			type: 'conversation.item.create';
 			item:
 				| { type: 'function_call_output'; call_id: string; output: string }
 				| {
 						type: 'message';
-						id?: string;
 						role: 'user';
 						content: [{ type: 'input_text'; text: string }];
 				  }
@@ -100,6 +105,7 @@ export type RealtimeVoiceServerEvent =
 			response?: {
 				id: string;
 				status?: string;
+				usage?: unknown;
 				status_details?: {
 					error?: { message?: string };
 					reason?: string;
@@ -113,16 +119,6 @@ export type RealtimeVoiceServerEvent =
 	  }
 	| { type: 'input_audio_buffer.speech_started'; item_id: string }
 	| { type: 'input_audio_buffer.speech_stopped'; item_id: string }
-	| {
-			type: 'conversation.item.input_audio_transcription.updated';
-			item_id: string;
-			transcript: string;
-	  }
-	| {
-			type: 'conversation.item.input_audio_transcription.completed';
-			item_id: string;
-			transcript: string;
-	  }
 	| {
 			type: 'response.output_audio_transcript.delta';
 			item_id: string;
@@ -157,7 +153,7 @@ export type RealtimeVoiceServerEvent =
 			name: string;
 			arguments: string;
 	  }
-	| { type: 'error'; error: { message: string } };
+	| { type: 'error'; error: { message: string; code?: string } };
 
 export interface RealtimeVoiceSocket {
 	readonly socket: {
@@ -173,5 +169,5 @@ export interface RealtimeVoiceSocket {
 
 export type RealtimeVoiceSocketFactory = (
 	provider: RealtimeVoiceProviderSpec,
-	modelId: string
-) => RealtimeVoiceSocket;
+	model: RealtimeVoiceModelSpec
+) => RealtimeVoiceSocket | Promise<RealtimeVoiceSocket>;

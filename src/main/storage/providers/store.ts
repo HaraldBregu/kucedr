@@ -47,6 +47,7 @@ export class StorageProviderStore {
 			...input,
 			id: input.id ?? randomUUID(),
 			secretAccessKey,
+			passphrase: input.passphrase || providers[index]?.passphrase,
 		};
 		if (index === -1) providers.push(provider);
 		else providers[index] = provider;
@@ -69,12 +70,15 @@ export class StorageProviderStore {
 		this.assertAvailable();
 		try {
 			return storage.map((value) => {
-				const { encryptedSecretAccessKey, ...metadata } = value;
+				const { encryptedSecretAccessKey, encryptedPassphrase, ...metadata } = value;
 				const provider = normalizeStorageProvider({
 					...metadata,
 					secretAccessKey: this.encryption.decryptString(
 						Buffer.from(encryptedSecretAccessKey, 'base64')
 					),
+					passphrase: encryptedPassphrase
+						? this.encryption.decryptString(Buffer.from(encryptedPassphrase, 'base64'))
+						: undefined,
 				});
 				if (!provider.id || !provider.secretAccessKey)
 					throw new Error('Invalid storage provider data.');
@@ -88,9 +92,12 @@ export class StorageProviderStore {
 	private write(providers: StoredStorageProvider[]): void {
 		this.assertAvailable();
 		const storage: PersistedStorageProvider[] = providers.map(
-			({ secretAccessKey, ...provider }) => ({
+			({ secretAccessKey, passphrase, ...provider }) => ({
 				...provider,
 				encryptedSecretAccessKey: this.encryption.encryptString(secretAccessKey).toString('base64'),
+				...(passphrase
+					? { encryptedPassphrase: this.encryption.encryptString(passphrase).toString('base64') }
+					: {}),
 			})
 		);
 		this.store.set('storage', storage);

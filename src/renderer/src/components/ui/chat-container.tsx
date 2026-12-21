@@ -18,6 +18,7 @@ function ChatContainerRoot({ children, className, ...props }: ChatContainerRootP
 			resize="smooth"
 			initial="instant"
 			role="log"
+			aria-live="off"
 			{...props}
 		>
 			{children}
@@ -28,6 +29,7 @@ function ChatContainerRoot({ children, className, ...props }: ChatContainerRootP
 export type ChatContainerContentProps = {
 	children: React.ReactNode;
 	className?: string;
+	scrollClassName?: string;
 } & React.HTMLAttributes<HTMLDivElement>;
 
 function ChatContainerContent({ children, className, ...props }: ChatContainerContentProps) {

@@ -1,0 +1,76 @@
+{
+	"title": "Backup S3",
+	"description": "Back up selected folders to an Amazon S3 or S3-compatible bucket and restore them.",
+	"author": "Harald Bregu",
+	"type": "STORAGE",
+	"metadata": {
+		"version": "1.0.0",
+		"category": "sync",
+		"entry": "dist/index.mjs",
+		"instructions": "instructions.md"
+	},
+	"inputSchema": {
+		"type": "object",
+		"required": ["operation", "provider", "roots", "protectedRoot"],
+		"properties": {
+			"operation": {
+				"type": "string",
+				"title": "Operation",
+				"enum": ["backup", "restore"]
+			},
+			"provider": {
+				"type": "object",
+				"title": "Provider",
+				"description": "S3 connection to the bucket.",
+				"required": ["region", "bucket", "accessKeyId", "secretAccessKey"],
+				"properties": {
+					"protocol": { "type": "string", "enum": ["s3"], "default": "s3" },
+					"endpoint": { "type": "string", "title": "Endpoint", "description": "Optional for Amazon S3; the service endpoint for other providers." },
+					"region": { "type": "string", "title": "Region" },
+					"bucket": { "type": "string", "title": "Bucket" },
+					"forcePathStyle": { "type": "boolean", "default": false },
+					"accessKeyId": { "type": "string", "title": "Access key ID" },
+					"secretAccessKey": { "type": "string", "title": "Secret access key" },
+					"passphrase": { "type": "string", "title": "Backup passphrase", "description": "Optional. When set, every file is encrypted with a key derived from it before upload, and encrypted objects need it to restore." }
+				}
+			},
+			"vaultKey": {
+				"type": "string",
+				"title": "Vault key",
+				"description": "Optional base64 data key of the encrypted Kucedr data folder. With a passphrase, sealed files are opened before they are encrypted for upload."
+			},
+			"roots": {
+				"type": "array",
+				"title": "Folders",
+				"description": "Local folders to sync, each stored under its prefix.",
+				"minItems": 1,
+				"items": {
+					"type": "object",
+					"required": ["path", "prefix"],
+					"properties": {
+						"path": { "type": "string", "title": "Folder path" },
+						"prefix": { "type": "string", "title": "Object prefix", "description": "Where the folder is stored in the bucket: its name, an id of its own for folders added since ids were introduced, and /." },
+						"prune": { "type": "boolean", "title": "Delete removed files", "default": false, "description": "True only when no other folder stores under the same prefix. Without it nothing is deleted from the bucket." }
+					}
+				}
+			},
+			"protectedRoot": {
+				"type": "string",
+				"title": "Protected root",
+				"description": "Kucedr data folder whose settings, providers and storage subfolders are never read or written."
+			},
+			"maxFileMb": {
+				"type": "number",
+				"title": "Maximum file size",
+				"description": "Optional. Files larger than this many MB are skipped and removed from the backup; 0 means no limit.",
+				"minimum": 0
+			},
+			"excludePatterns": {
+				"type": "array",
+				"title": "Exclude patterns",
+				"description": "Optional regular expressions matched against each file path relative to its folder. Matching files are skipped and removed from the backup.",
+				"items": { "type": "string" }
+			}
+		}
+	}
+}

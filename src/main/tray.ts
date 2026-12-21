@@ -2,22 +2,20 @@ import { Tray as ElectronTray, Menu, nativeImage } from 'electron';
 import path from 'node:path';
 
 import { loadTranslations } from './i18n';
+import { APP_SETTING_DEFAULTS } from '../shared/app_types';
 import { resourceRoot } from './shared/resource_root';
-import type { TrayClickAction } from '../shared/app_types';
 
 interface TrayManagerCallbacks {
 	onToggleChat: () => void;
-	onStartPersona: () => void;
-	onHidePersona: () => void;
-	onShowPersona: () => void;
+	onOpenBots: () => void;
 	onQuit: () => void;
-	isAppVisible: () => boolean;
-	isPersonaActive: () => boolean;
-	isPersonaVisible: () => boolean;
-	getTrayClickAction: () => TrayClickAction;
 	getMicrophoneInputs?: () => Promise<readonly MicrophoneInput[]>;
 	getMicrophoneInputId?: () => string;
 	onMicrophoneInputChange?: (inputId: string) => void;
+	isComputerUseEnabled: () => boolean;
+	onComputerUseChange: (enabled: boolean) => void;
+	isComputerHeld: () => boolean;
+	onStopComputerUse: () => void;
 }
 
 export interface MicrophoneInput {
@@ -28,7 +26,7 @@ export interface MicrophoneInput {
 export class Tray {
 	private tray: ElectronTray | null = null;
 	private contextMenu: Menu | null = null;
-	private currentLanguage = 'en';
+	private currentLanguage: string = APP_SETTING_DEFAULTS.language;
 	private callbacks: TrayManagerCallbacks;
 	private microphoneInputs: readonly MicrophoneInput[] = [];
 
@@ -52,14 +50,8 @@ export class Tray {
 		this.tray = new ElectronTray(icon);
 		this.tray.setToolTip('Kucedr');
 
-		this.tray.on('click', () => this.handleTrayIconClick());
-
-		this.tray.on('right-click', () => {
-			void this.refreshMicrophoneInputs().finally(() => {
-				this.buildContextMenu();
-				if (this.contextMenu) this.tray?.popUpContextMenu(this.contextMenu);
-			});
-		});
+		this.tray.on('click', () => this.callbacks.onToggleChat());
+		this.tray.on('right-click', () => this.showContextMenu());
 
 		this.buildContextMenu();
 		void this.refreshMicrophoneInputs();
@@ -89,20 +81,11 @@ export class Tray {
 		this.buildContextMenu();
 	}
 
-	private handleTrayIconClick(): void {
-		switch (this.callbacks.getTrayClickAction()) {
-			case 'toggle-persona':
-				if (!this.callbacks.isPersonaActive()) {
-					this.callbacks.onStartPersona();
-				} else if (this.callbacks.isPersonaVisible()) {
-					this.callbacks.onHidePersona();
-				} else {
-					this.callbacks.onShowPersona();
-				}
-				return;
-			default:
-				this.callbacks.onToggleChat();
-		}
+	private showContextMenu(): void {
+		void this.refreshMicrophoneInputs().finally(() => {
+			this.buildContextMenu();
+			if (this.contextMenu) this.tray?.popUpContextMenu(this.contextMenu);
+		});
 	}
 
 	private async refreshMicrophoneInputs(): Promise<void> {
@@ -120,10 +103,8 @@ export class Tray {
 			return;
 		}
 		const m = loadTranslations(this.currentLanguage, 'tray');
-		const isVisible = this.callbacks.isAppVisible();
-		const personaActive = this.callbacks.isPersonaActive();
-		const personaVisible = this.callbacks.isPersonaVisible();
 		const selectedMicrophoneId = this.callbacks.getMicrophoneInputId?.() ?? 'default';
+		const computerHeld = this.callbacks.isComputerHeld();
 		const microphoneItems: Electron.MenuItemConstructorOptions[] = [
 			{
 				label: m.microphoneDefault || 'System default',
@@ -147,26 +128,28 @@ export class Tray {
 
 		this.contextMenu = Menu.buildFromTemplate([
 			{
-				label: isVisible ? m.hideChat || 'Hide Chat Agent' : m.showChat || 'Show Chat Agent',
-				click: () => this.callbacks.onToggleChat(),
+				label: m.bots || 'Bots',
+				click: () => this.callbacks.onOpenBots(),
 			},
-			{
-				label: !personaActive
-					? m.startPersona || 'Start Voice Agent'
-					: personaVisible
-						? m.hidePersona || 'Hide Voice Agent'
-						: m.showPersona || 'Show Voice Agent',
-				enabled: true,
-				click: () =>
-					!personaActive
-						? this.callbacks.onStartPersona()
-						: personaVisible
-							? this.callbacks.onHidePersona()
-							: this.callbacks.onShowPersona(),
-			},
+			{ type: 'separator' },
 			{
 				label: m.microphone || 'Microphone',
 				submenu: microphoneItems,
+			},
+			{ type: 'separator' },
+			{
+				label: m.computerUse || 'Computer use',
+				type: 'checkbox',
+				checked: this.callbacks.isComputerUseEnabled(),
+				click: (item) => this.callbacks.onComputerUseChange(item.checked),
+			},
+			...(computerHeld
+				? [{ label: m.computerUseActive || 'Controlling the computer', enabled: false }]
+				: []),
+			{
+				label: m.stopComputerUse || 'Stop computer use',
+				enabled: computerHeld,
+				click: () => this.callbacks.onStopComputerUse(),
 			},
 			{ type: 'separator' },
 			{

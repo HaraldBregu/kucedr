@@ -1,0 +1,31 @@
+{
+	"title": "Pre-model log",
+	"description": "Append every agent model turn, before it is sent, with the model details to a daily JSONL log in the configured directory.",
+	"author": "Harald Bregu",
+	"type": "PRE_MODEL_TURN",
+	"metadata": {
+		"version": "1.0.0",
+		"category": "logs",
+		"entry": "index.mjs"
+	},
+	"settings": {
+		"inputSchema": {
+			"type": "object",
+			"required": ["enabled", "directory"],
+			"properties": {
+				"enabled": {
+					"type": "boolean",
+					"title": "Enabled",
+					"description": "Log every model turn before it is sent.",
+					"default": false
+				},
+				"directory": {
+					"type": "string",
+					"format": "directory",
+					"title": "Directory",
+					"description": "Absolute folder for the log files, for example ~/.kucedr/logs/models."
+				}
+			}
+		}
+	}
+}

@@ -1,9 +1,10 @@
 import path from 'node:path';
 import { realPath } from '../shared/real_path';
+import { STORAGE_MAX_FOLDERS } from '../../shared/storage_types';
 import { isProtectedStoragePath } from './storage_protected';
 
-export function normalizeStoragePaths(value: unknown): string[] {
-	if (!Array.isArray(value) || value.length > 32) throw new Error('Invalid storage folders.');
+export function normalizeStoragePaths(value: unknown, limit = STORAGE_MAX_FOLDERS): string[] {
+	if (!Array.isArray(value) || value.length > 4096) throw new Error('Invalid storage folders.');
 	const normalized = value.map((entry) => {
 		if (typeof entry !== 'string' || !path.isAbsolute(entry) || entry.length > 4096) {
 			throw new Error('Storage folders must use absolute paths.');
@@ -17,5 +18,7 @@ export function normalizeStoragePaths(value: unknown): string[] {
 		}
 		return resolved;
 	});
-	return [...new Set(normalized)];
+	const folders = [...new Set(normalized)];
+	if (folders.length > limit) throw new Error(`Select at most ${limit} folders to back up.`);
+	return folders;
 }

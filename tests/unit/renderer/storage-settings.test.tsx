@@ -1,7 +1,7 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
-import StoragePage from '../../../src/renderer/src/pages/settings/pages/storage/Page';
+import StoragePage from '../../../src/renderer/src/pages/settings/pages/cloud/Page';
 import type { StorageOperationStatus } from '../../../src/shared/storage_types';
 
 jest.mock('react-i18next', () => {
@@ -12,10 +12,7 @@ jest.mock('react-i18next', () => {
 		'settings.tabs.storage': 'Storage',
 		'settings.overview.descriptions.storage': 'Back up files to your storage provider',
 		'settings.storage.description': 'Choose folders to back up securely.',
-		'settings.storage.provider.title': 'Storage',
-		'settings.storage.provider.description':
-			'Choose a saved Amazon S3 or S3-compatible provider.',
-		'settings.storage.provider.placeholder': 'Select storage provider',
+		'settings.storage.service.title': 'Storage service',
 		'settings.storage.cancel': 'Cancel',
 		'settings.storage.sync.title': 'Backups',
 		'settings.storage.sync.description': 'Back up selected folders on a schedule',
@@ -59,15 +56,20 @@ const storageApi = {
 	saveSettings: jest.fn(),
 	syncFolders: jest.fn(),
 	pickFolders: jest.fn(),
+	sharedRoots: jest.fn(),
+	adoptRoot: jest.fn(),
 	getOperationStatus: jest.fn(),
 	onOperationStatusChanged: jest.fn(),
 	backup: jest.fn(),
 	restore: jest.fn(),
+	getNextRun: jest.fn(),
 };
+const scriptsApi = { list: jest.fn() };
 
 let operationListener: ((status: StorageOperationStatus) => void) | undefined;
 const unsubscribeOperationStatus = jest.fn();
 const settings = {
+	serviceId: 'backup-s3',
 	providerId: 'primary',
 	paths: [] as string[],
 	syncEnabled: false,
@@ -79,6 +81,13 @@ beforeEach(() => {
 	operationListener = undefined;
 	Object.defineProperty(window, 'PointerEvent', { configurable: true, value: MouseEvent });
 	Object.defineProperty(window, 'storage', { configurable: true, value: storageApi });
+	Object.defineProperty(window, 'app', {
+		configurable: true,
+		value: { getVault: jest.fn().mockResolvedValue({ enabled: false, available: true }) },
+	});
+	Object.defineProperty(window, 'scripts', { configurable: true, value: scriptsApi });
+	scriptsApi.list.mockResolvedValue([{ name: 'backup-s3', title: 'S3 backup', type: 'STORAGE' }]);
+	storageApi.getNextRun.mockResolvedValue(undefined);
 	storageApi.listProviders.mockResolvedValue([
 		{
 			id: 'primary',
@@ -103,6 +112,7 @@ beforeEach(() => {
 	]);
 	storageApi.getSettings.mockResolvedValue(settings);
 	storageApi.saveSettings.mockImplementation(async (value) => value);
+	storageApi.sharedRoots.mockResolvedValue([]);
 	storageApi.syncFolders.mockResolvedValue([]);
 	storageApi.pickFolders.mockResolvedValue([]);
 	storageApi.getOperationStatus.mockResolvedValue(undefined);
@@ -134,7 +144,7 @@ beforeEach(() => {
 	});
 });
 
-it('saves user-selected folders and a custom schedule with the selected storage provider', async () => {
+it('saves user-selected folders and a custom schedule with the selected storage service', async () => {
 	const user = userEvent.setup();
 	storageApi.pickFolders.mockResolvedValue(['/data/agent', '/data/projects']);
 	render(
@@ -143,8 +153,6 @@ it('saves user-selected folders and a custom schedule with the selected storage 
 		</MemoryRouter>
 	);
 
-	await user.click(await screen.findByRole('combobox', { name: 'Storage' }));
-	await user.click(await screen.findByRole('option', { name: 'Archive' }));
 	await user.click(await screen.findByRole('button', { name: 'Add folders' }));
 	await user.click(screen.getByRole('combobox', { name: 'Upload interval' }));
 	await user.click(await screen.findByRole('option', { name: 'Every day' }));
@@ -157,17 +165,13 @@ it('saves user-selected folders and a custom schedule with the selected storage 
 
 	await waitFor(() =>
 		expect(storageApi.saveSettings).toHaveBeenLastCalledWith({
-			providerId: 'archive',
+			serviceId: 'backup-s3',
+			providerId: 'primary',
 			paths: ['/data/agent', '/data/projects'],
 			syncEnabled: true,
 			syncCronExpression: '0 4 * * *',
 		})
 	);
-	expect(
-		screen.getByText(
-			'Choose a saved Amazon S3 or S3-compatible provider.'
-		)
-	).toBeInTheDocument();
 });
 
 it('lets users add and remove folders before selecting a provider', async () => {
@@ -259,7 +263,7 @@ it('rehydrates a running backup after the page remounts', async () => {
 		</MemoryRouter>
 	);
 	expect(await screen.findByText('Upload is running in the background…')).toBeInTheDocument();
-	expect(screen.getByRole('combobox', { name: 'Storage' })).toBeDisabled();
+	expect(screen.getByRole('combobox', { name: 'Storage service' })).toBeDisabled();
 	first.unmount();
 	expect(unsubscribeOperationStatus).toHaveBeenCalledTimes(unsubscribeCount + 1);
 });
@@ -353,7 +357,7 @@ it.each([undefined, 'deleted'])(
 		expect(screen.queryByRole('menuitem', { name: 'Cancel' })).not.toBeInTheDocument();
 		expect(screen.getByRole('button', { name: 'Add folders' })).toBeEnabled();
 		expect(screen.getByRole('button', { name: 'Add folders' })).toBeEnabled();
-		expect(screen.getByRole('combobox', { name: 'Storage' })).toBeEnabled();
+		expect(screen.getByRole('combobox', { name: 'Storage service' })).toBeEnabled();
 		expect(screen.queryByRole('link', { name: 'Manage storage' })).not.toBeInTheDocument();
 		expect(screen.queryByRole('button', { name: 'Sign in' })).not.toBeInTheDocument();
 	}
@@ -434,5 +438,5 @@ it('announces partial backups as warnings', async () => {
 
 	const warning = await screen.findByRole('alert');
 	expect(warning).toHaveTextContent('Uploaded files; some failed');
-	expect(warning.firstElementChild).toHaveClass('text-amber-700');
+	expect(warning.firstElementChild).toHaveClass('text-foreground');
 });

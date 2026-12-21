@@ -20,7 +20,6 @@ This document describes the feature set present in the current source tree, grou
 - [2. Agent runtime and automation](#2-agent-runtime-and-automation)
 - [3. Providers and model catalogs](#3-providers-and-model-catalogs)
 - [4. Media generation](#4-media-generation)
-- [5. Messaging channels](#5-messaging-channels)
 - [6. Desktop, settings, and extensibility surfaces](#6-desktop-settings-and-extensibility-surfaces)
 - [7. Privacy, storage, and security](#7-privacy-storage-and-security)
 - [8. Platform and packaging](#8-platform-and-packaging)
@@ -33,11 +32,10 @@ Kucedr provides:
 - Persistent, streaming conversations with multiple local chat sessions.
 - An agent loop that can use files, patches, commands, long-running processes, the web, a browser, skills, MCP tools, media generation, automation tools, and one-level subagents, with relevant memory supplied automatically to chat and voice.
 - Image and PDF attachments for multimodal requests, and live or recorded speech-to-text input with text-to-speech playback.
-- Independent provider and model selection for chat, transcription, speech, image, video, audio, scheduled work, and health checks.
+- Independent provider and model selection for chat, transcription, speech, image, video, audio, and scheduled work.
 - Local skills, remote HTTP MCP servers, local stdio MCP servers, and standalone app windows.
-- Persistent schedules, periodic `HEALTH.md` checks, and provider-backed cloud backup for local folders.
+- Persistent schedules and provider-backed cloud backup for local folders.
 - A built-in Workspace for browsing agent files and editing Markdown, plus a Library for imported local files.
-- Telegram bot connections with sender policies.
 - Local configuration, conversation history, memory, generated-media storage, and operational logs.
 - Windows, macOS, and Linux packaging; partial English and Italian localization; light, dark, and system themes.
 
@@ -60,14 +58,14 @@ and Account.
 The Model stage requires at least one saved model-provider API key. Search is optional. The final
 Models stage offers Assistant,
 Voice, Transcription, Image, Audio, Video, realtime conversation, and search configuration, but
-only the Assistant selection is required to finish. Task and health model selection remain on their
-own Settings pages.
+only the Assistant selection is required to finish. Task model selection remains on its
+own Settings page.
 
 See [Start Page Flow](ui/START.md) for routing, authentication branches, navigation behavior,
 validation, persistence, and completion rules. The same provider keys and service selections can
 be changed later in Settings.
 
-Provider API keys are stored in Kucedr's local application data and are masked after saving. Requests and credentials are still sent to the configured provider as required for authentication and inference.
+Provider API keys are sealed with the OS keychain in Kucedr's local application data and stay in the main process; Settings shows only whether a key is saved. Requests and credentials are still sent to the configured provider as required for authentication and inference.
 
 ### Chat input
 
@@ -84,17 +82,9 @@ Provider API keys are stored in Kucedr's local application data and are masked a
 - Multiple files can be attached to one request. The tray shows filenames, types, sizes, removal actions, image previews, and recorded-audio playback.
 - Queued files persist as session drafts. Sending captures them for the agent request and clears the tray.
 - Submitted attachments render with the user message and are restored from conversation history.
-- The current renderer does not validate model capability, file count, type, or size before enabling Send. An unsupported file can fail when the agent or provider processes it.
+- Files are checked against the selected model's attachment rules when added and before sending: a type the model cannot read, or a file over the manifest's count or size limits, is refused with a message. Files with no size limit in the manifest, including text files, are limited to 5 MB.
 
 ### Slash commands
-
-The Home editor provides two styled command modes:
-
-- `/plan` switches the current session into Plan mode. A completed plan can render an **Implement**
-  action that returns to the normal interaction mode.
-- `/goal <objective>` creates a durable goal for the current conversation. `/goal pause`, `/goal
-resume`, and `/goal clear` control its lifecycle. Bare `/goal` cannot currently be submitted from
-  Home because the Goal mode requires following text.
 
 `/task_list`, `/create_task`, and `/delete_task` are expanded into agent instructions before the
 message is sent. Home does not currently mount a general slash-command menu or searchable skill
@@ -117,7 +107,7 @@ picker.
 - GitHub-flavored Markdown, headings, lists, tables, blockquotes, line breaks, inline code, and syntax-highlighted code blocks are rendered.
 - External links open outside the application.
 - Copy, read-aloud, and reply/focus actions are available on assistant messages.
-- Tool calls are grouped into collapsible activity summaries and show running, completed, or error states, input, output, duration, and tool-call identifiers.
+- Tool calls collapse into a single activity section per response, closed by default, whose header shows the live status (Thinking…, Reading file…, Searching on web…); expanding it shows each call's state, input, output, duration, and tool-call identifier.
 - Generated images, video, and audio appear inline. Local media can be played without leaving the conversation.
 - Image context menus can open, reveal, copy the image, copy its path, or save a copy. Video and audio menus can open, reveal, copy the path, or save a copy.
 - User messages include their submitted attachments, including after transcript restoration.
@@ -129,14 +119,14 @@ picker.
 - Switching sessions restores its stored transcript; the Home view loads at most the last 50 stored messages before expanding tool results.
 - Stored transcripts remain complete. Model calls always retain the current run and add older complete turns within a 50-message, 120,000-serialized-character history budget.
 - Settings includes a Chat History screen with session title, creation date, and confirmation-backed deletion.
-- Session storage is separated into `main`, `task`, `health`, and `bot` categories.
+- Session storage is separated into `main` and `task` categories.
 - Each stored session can contain `messages.json`, append-only `run.jsonl`, and the latest system prompt in `SYSTEM.md`.
 
 There is a clear-messages API in the runtime, but the current Chat History screen exposes per-session deletion rather than a separate clear button.
 
 ## 2. Agent runtime and automation
 
-This group covers what makes Kucedr an agent rather than a chat window: the tool-calling loop, its permission model, and the automation surfaces (skills, MCP, schedules, health checks) built on top of it.
+This group covers what makes Kucedr an agent rather than a chat window: the tool-calling loop, its permission model, and the automation surfaces (skills, MCP, schedules) built on top of it.
 
 ### Agent runtime
 
@@ -149,7 +139,7 @@ Kucedr uses an iterative tool-calling loop:
 
 Each model turn currently allows up to 8,192 output tokens and is retried once after a provider failure.
 
-The Home prompt classifier computes `none`, `medium`, or `high` reasoning effort from prompt language, length, and code context, and also derives `lightContext`. The main-process IPC normalizer carries effort, context mode, and tool allow/deny lists into the run. The model adapter receives effort, context mode changes the supplied context, and tool lists filter available tools.
+Home sends each prompt at the reasoning effort the user saved for the model in the composer's model menu or in the reasoning effort select of Settings → Assistant, or at `medium` when none is saved; the prompt's text does not change it. The main-process IPC normalizer carries effort, context mode, and tool allow/deny lists into the run. The model adapter receives effort, context mode changes the supplied context, and tool lists filter available tools.
 
 ### Built-in tools
 
@@ -165,7 +155,6 @@ The Home prompt classifier computes `none`, `medium`, or `high` reasoning effort
 | Skills     | Load an enabled skill's `SKILL.md` instructions and return its directory path to the current run.                                                                                                                   |
 | MCP        | Load enabled server tools dynamically as `mcp__<server>__<tool>`.                                                                                                                                                   |
 | Schedules  | Create, update, pause, resume, delete, inspect, list, or trigger persistent schedule records. See [Scheduled tasks](#scheduled-tasks) for the execution limit.                                                      |
-| Health     | Replace the `HEALTH.md` checklist or update health-run settings.                                                                                                                                                    |
 | Bootstrap  | Complete the one-time conversational bootstrap after profile files have been written.                                                                                                                               |
 | Subagents  | Run one independent subagent with a fresh conversation and the same tool set except further subagent spawning.                                                                                                      |
 
@@ -183,11 +172,12 @@ The Permissions screen provides persistent controls for sensitive tools:
 - The policy has three buckets: `read`, `write`, and `exec`.
 - Each bucket contains only `allow` and `deny` rule arrays. There is no persisted `ask` property.
 - All entries are absolute or home-relative path globs. Exec allow entries identify directories where sandboxed commands may write files.
-- The default policy trusts the agent workspace recursively for reads, writes, and sandboxed commands, and Library for reads and writes. Unmatched sensitive operations resolve to an interactive **Ask** decision.
+- The default policy trusts only the agent workspace, recursively, for reads, writes, and sandboxed commands. Unmatched sensitive operations resolve to an interactive **Ask** decision.
+- Library is not a trusted location. Media, recorder, and browser screenshot or PDF tools still save there when no directory is given, because that is their own output folder; a block rule on Library stops them. Other tools need a location rule to change files in Library.
 - Other tools use their capability policy; sensor access and external effects retain separate approval requirements.
 - An interactive permission card offers **Deny**, **Allow once**, and **Trust this location** when the grant can be persisted.
 - Trusting a location stores a recursive containing-folder glob for the requesting capability.
-- Resetting restores the default workspace path glob in all three buckets and the Library path glob in the read and write buckets.
+- Resetting restores the default workspace path glob in all three buckets and removes every other location.
 
 Permissions use this top-level structure:
 
@@ -211,7 +201,7 @@ Permissions use this top-level structure:
 Rule resolution is deny-first:
 
 - Any matching deny rule denies the operation, even when an allow rule also matches.
-- The workspace and Library reads and writes are trusted by default; explicit block rules remain effective.
+- The workspace is the only location trusted by default; explicit block rules remain effective.
 - If no deny matches, a matching allow rule allows the operation.
 - If neither matches, reads proceed without approval. File mutations request approval when interactive and are denied in background calls without an approval window.
 - Shell syntax does not change the permission decision. Commands using pipes, substitutions, or redirections run without a prompt when every declared location is trusted.
@@ -233,7 +223,7 @@ Important boundaries:
 
 ### Skills
 
-Skills are folders containing `SKILL.md`. Runtime discovery scans the active workspace and the managed user directory at `~/.kucedr/skills`, including nested skill collections. Project skills take precedence over user skills with the same case-insensitive name.
+Skills are folders containing `SKILL.md`. Runtime discovery scans the managed user directory at `~/.kucedr/skills` and the `skills` folders of installed plugins, skipping hidden folders. The workspace is not scanned, so a file in the workspace cannot replace a skill.
 
 The Skills settings area can:
 
@@ -248,7 +238,7 @@ The Skills settings area can:
 
 Validation requires frontmatter `name` and `description`. Names are lowercase alphanumeric/hyphen identifiers of 1–64 characters, and descriptions are limited to 1,024 characters. Importing an existing ID replaces its folder. Only enabled skills can be loaded by the agent.
 
-The Home slash menu searches installed skills. An explicit selection or matching request activates the validated `SKILL.md` body on the next turn. The loader returns the canonical skill directory and a bounded resource inventory; bundled scripts, references, and assets are read separately only when the loaded instructions require them. Skill `allowed-tools` restricts eligibility after activation.
+The Home slash menu searches installed skills. An explicit selection or matching request activates the validated `SKILL.md` body on the next turn. The loader returns the canonical skill directory and a bounded resource inventory; bundled scripts, references, and assets are read separately only when the loaded instructions require them. Skill `allowed-tools` is parsed and shown, but not enforced.
 
 ### MCP servers
 
@@ -287,7 +277,7 @@ Each discovered local server lives in its own folder and contains an `mcp.json` 
 
 The folder name is used as the ID when `id` is omitted. IDs use lowercase letters, numbers, and single hyphens. Relative `cwd` values are resolved from the package folder; omitting `cwd` also runs the command from that folder. Kucedr rescans the directory whenever settings or an agent run reads the MCP registry, so adding or removing a valid folder does not require an app restart. Explicitly configured servers take precedence over a discovered package with the same ID, and malformed or duplicate local packages are reported in Settings instead of preventing other servers from loading.
 
-A dependency-free package with three sample tools is available at `resources/mcp/demo-server`. In a source checkout, Kucedr discovers it from `resources/mcp`; otherwise copy the folder to `~/.kucedr/mcp/servers/kucedr-demo` and test it in Settings.
+A dependency-free package with three sample tools ships in the core plugin at `resources/plugins/kucedr/mcp/demo-server`; test it in Settings.
 
 When an MCP server is authenticated or tested, Kucedr saves its complete tool catalog locally. Existing enabled servers without a saved catalog are listed once in the background after upgrade. Agent runs search these saved definitions without connecting to servers or calling `tools/list`; a selected tool connects to its server when executed. Use **Test** in MCP settings to refresh a catalog after the server changes its tools.
 
@@ -311,30 +301,12 @@ Kucedr persists cron schedule records with:
 
 The Tasks settings screen selects the task provider/model and lists each schedule's name, prompt,
 cron expression, and enabled state. Task details expose metadata, **Run now**, and confirmed
-deletion. Creating a task or editing its name, schedule, or prompt remains agent-driven rather
-than a direct Settings form.
+deletion. **New task** and **Edit** open a form for the name, instructions, cron schedule (shown in
+plain words) and allowed tools.
 
-Scheduled tasks run as background agents with the full tool catalog by default. A non-empty persisted tool allowlist narrows the tools available to that schedule; a blank allowlist keeps the full catalog.
+Scheduled tasks saved from the task form run as background agents with only the tools ticked there; none ticked means no tools. Tasks created by the agent, or saved before the form existed, have no allowlist and keep the full catalog until edited in the form. A schedule may fire at most once every 5 minutes, and at most 3 tasks run at once. A failed run is shown on the task and raises a notification.
 
 Scheduled prompts and **Run now** invoke the agent directly as background runs.
-
-### Periodic health checks
-
-`HEALTH.md` defines a checklist that Kucedr can run in the background.
-
-Available behavior:
-
-- Intervals of Off, 1 minute, 30 minutes, or 1 hour.
-- Skip while the main or health agent is busy.
-- Optional daily time windows or inclusive start/end date ranges.
-- An isolated `health` session when enabled.
-- Heading-only or empty checklists are skipped.
-- A response of exactly `HEALTH_OK` is treated as healthy; other responses are logged as needing attention.
-- The Health screen can read, edit, and save the checklist and configuration. An unmounted runtime API can reset the health configuration, but the screen has no reset action and there is no checklist-reset API.
-
-The Health settings screen exposes provider, model, interval, target, direct policy, start/end dates, and the checklist editor. The agent tool can additionally update light-context, isolated-session, skip-when-busy, active-hours, and include-reasoning fields.
-
-**Partial:** the runtime applies interval, busy checks, active hours/dates, isolated-session behavior, and configured provider/model overrides. It uses minimal context. Stored target, direct policy, light context, and include-reasoning fields are not consumed by `runHealthCheck`.
 
 ### Personalization, workspace, and memory
 
@@ -347,11 +319,10 @@ Kucedr maintains an agent workspace in local application data with these Markdow
 | `IDENTITY.md`  | Assistant identity and presentation.                            |
 | `SOUL.md`      | Personality and behavioral guidance.                            |
 | `USER.md`      | User profile and preferences.                                   |
-| `HEALTH.md`    | Checklist used by periodic health runs.                         |
 
-Missing identity, soul, or user profiles are not created by a read or startup check. While `BOOTSTRAP.md` exists, it is included in the user-controlled workspace context. Completing bootstrap removes that file after the identity, user, and soul files have been updated. Once all three profiles have content, Kucedr generates `AGENTS.md` from them; update the source profiles through their tools rather than editing the generated file. The live workspace inventory is added to the prompt separately.
+Missing identity, soul, or user profiles are not created by a read or startup check. Every main chat turn, a channel's included, ends its system prompt with the identity, soul and user profiles that have content, so they are also in the chat's saved `SYSTEM.md`; tasks, subagents and anonymous chats get none. Realtime voice does not receive them, nor does any prompt get `BOOTSTRAP.md`, and a first chat is no longer held to profile setup; the `profile` tool still reads and writes the three profiles, and bots receive the soul and user profiles. The live workspace inventory is added to the prompt separately.
 
-The standalone memory module stores `settings.json`, consolidated `MEMORY.md`, and cumulative Markdown transcripts for main chat and realtime voice sessions under `~/.kucedr/memory`. Each `<session-id>.md` file includes its update date and readable `User:` and `Assistant:` sections. The module watches changed snapshots and asynchronously extracts durable memories, applies explicit user corrections and forget requests, and conservatively removes obsolete or redundant records. Generation uses the selected LLM adapter with dedicated prompts and no tools, validates the complete replacement document, and writes it atomically; failed or truncated output leaves the prior document and pending checkpoints intact. Main chat in minimal or workspace mode and realtime voice receive bounded relevant memory automatically as untrusted reference context. Channels, tasks, health runs, and subagents receive no personal memory. Memory Settings currently configures enablement, model, model options, and memory type; there are no model-callable memory tools, and conversational forget requests take effect asynchronously after the saved snapshot is processed.
+The standalone memory module stores `settings.json`, consolidated `MEMORY.md`, and cumulative Markdown transcripts for main chat and realtime voice sessions under `~/.kucedr/memory`. Each `<session-id>.md` file includes its update date, the provider and model the chat last ran on, and readable `User:` and `Assistant:` sections. When a chat has had no new turn for two minutes, the module extracts durable memories from its new messages, applies explicit user corrections and forget requests, and conservatively removes obsolete or redundant records. Generation uses the model chosen in Memory Settings, or the chat's own model when none is chosen, with dedicated prompts and no tools. The model returns only the records to add and the record IDs to remove as JSON; the module validates that list, applies it to the current document and writes it atomically, so records the model does not name are kept. A record the model replaces with a newer statement is kept as retired, with the reason, and a dated plan or an old awaiting item expires the same way; retired records are listed in Memory Settings and never sent to a model, a removal with no replacement deletes the record and stops it returning, and the Settings list flags records that state two values for the same thing. Failed or truncated output leaves the prior document and pending checkpoints intact. Turns that ran on a local model, or on a model that is unknown or no longer set up, are never sent to a hosted memory model, not even as context for a later turn; they are marked processed instead. Main chat in minimal or workspace mode receives at most 20 records and 3,000 characters, remembered records first and then the newest, plus the summaries that match the request; a forgotten, edited or retired record is also removed from the memory copies older turns of the chat carry, and realtime voice receives bounded relevant memory automatically as untrusted reference context. Channels, tasks, and subagents receive no personal memory. Leftover temporary files in the memory folder are removed at start. Memory Settings configures enablement, model, model options, and memory type, and lists every record with its section, source chat, and date for editing or deletion. In main chats the `remember` and `forget` tools apply an explicit request at once and return the saved or deleted facts.
 
 ## 3. Providers and model catalogs
 
@@ -370,8 +341,9 @@ The built-in catalog contains 22 provider manifests.
 Model-provider entries include capability labels and an external setup link.
 
 Realtime voice has IPC and execution adapters for supported OpenAI and xAI models. Home connects
-these models to microphone capture, assistant audio playback, transcripts, tools, and generated
-media in the current chat session.
+these models to microphone capture, assistant audio playback, transcripts, and tools in the current
+chat session. Voice uses realtime models only: it has no transcription model, no image, video, or
+sound generation tools, and no knowledge search, because each of those calls another model.
 
 ### Speech services
 
@@ -424,50 +396,13 @@ Media can be generated by agent tools during a conversation. Agent settings pers
 
 | Status       | Provider and models                                               |
 | ------------ | ----------------------------------------------------------------- |
-| Available    | ElevenLabs: Eleven Music, ElevenLabs Sound Effects                |
-| Catalog only | Google: Lyria 3 Pro Preview, Lyria 3 Clip Preview, Lyria Realtime |
-| Catalog only | Kling Audio                                                       |
-| Catalog only | MiniMax Music 2.6, Music Cover                                    |
+| Available | ElevenLabs: Eleven Music, Eleven Music v2, Eleven Music v2.5, ElevenLabs Sound Effects, Eleven Sound Effects v2, Eleven Sound Effects v3 |
 
-The audio catalog presents four providers, but only ElevenLabs currently has an executable adapter.
+The built-in audio catalog lists only models with executable adapters.
 
 ### Media output in Settings
 
 **Settings → Library** provides Collections and List views, upload, folders, sorting, selection, preview, move, download, and deletion for local files. The current router has no dedicated Image, Video, or Audio studio routes; media model selection is part of Agent settings.
-
-## 5. Messaging channels
-
-Kucedr includes a Telegram bot adapter. Telegram starts when the app becomes ready if enabled with a token.
-
-### Shared behavior
-
-- Incoming direct, group/channel, and thread messages are normalized and routed to the agent.
-- Replies target the originating chat, message, and thread when the platform supports it.
-- Channel replies use their own configured chat provider and model.
-- Long replies are split into platform-sized parts, and delivery receipts distinguish sent, partial, and failed delivery.
-- `/start` returns a fixed connected greeting. Other slash-prefixed channel messages are ignored.
-- All accepted Telegram messages currently share one fixed bot-session UUID.
-- Channel agent runs use the background type with the full tool catalog, plus an eight-call public-web budget per run.
-
-### Access policies
-
-- Disabled or tokenless channels reject input.
-- Empty messages are ignored.
-- Direct-message policy can be **Allowlist** (default), **Open**, **Pairing**, or **Deny**.
-- Allowlist mode accepts only configured sender IDs.
-- An optional group/channel list restricts accepted route IDs.
-- **Pairing is partial:** the current policy always rejects with `pairing_required`; there is no code-generation or approval flow.
-
-### Telegram
-
-- Long polling with pending updates dropped at start.
-- Connection, error, and disconnected status events.
-- A 60-second health check and exponential reconnect delay from 2 to 60 seconds.
-- In-memory duplicate-message protection.
-- Reply splitting at 4,096 characters.
-- Renderer IPC supports start, stop, and restart.
-
-The Channels screen configures Telegram with enable state, token, DM policy, direct-sender allowlist, group/channel allowlist, and the reply provider/model. It also displays live runtime status.
 
 ## 6. Desktop, settings, and extensibility surfaces
 
@@ -499,7 +434,7 @@ There are no bundled app source folders in this checkout. The built-in Workspace
   confirmation and replaces matching files while retaining unrelated local files.
 - Account authentication is separate from provider-backed folder backup. The current checkout
   does not implement encrypted provider-key synchronization. See [Cloud architecture](CLOUD.md) for their current boundaries.
-- Knowledge supports local SQLite and an optional configured remote mirror, with separate embedding and remote-storage consent. Queries use the local index and its embedding model. Scheduled refreshes run in the background while Kucedr is open, with cancellation and run status.
+- Knowledge supports local SQLite and an optional configured remote mirror, with separate embedding and remote-storage consent. Queries use the local index and its embedding model. Scheduled refreshes run in the background while Kucedr is open, with cancellation, run status and file-by-file progress. Indexing reads text, Markdown, HTML, PDF (in a worker thread), Word, Excel, PowerPoint and OpenDocument files, ignores hidden folders and `node_modules`, and skips instead of failing on unsupported, oversized, unreadable, empty or credential-like files and links; Settings → Knowledge lists the skipped files with the reason. A reindex reads only files whose size or modification time changed and writes only what changed. Every run that can use `knowledge` gets it from the start, plus a short card in the run context naming the folders, file count and formats. The tool searches by meaning and by exact words together (SQLite FTS5 and vectors, merged by rank), takes up to three phrasings in one embedding request, and can return the passages around a hit; the vector scan runs in a worker thread.
 
 ### Application preferences
 
@@ -535,6 +470,7 @@ There are no bundled app source folders in this checkout. The built-in Workspace
 - The tray toggles visibility and provides localized Show/Hide and Quit actions.
 - Native menus include New Window, standard editing commands, reload, window controls, English/Italian selection, developer console, and refresh. On Windows and Linux the Quit item uses Ctrl+Q.
 - The app can open additional launcher windows.
+- Workspaces: the default workspace plus any folder the user picks, each with its own files, chats, Library, memory, knowledge, browser data, tasks and file rules. Each window shows one workspace; the switcher in the Home sidebar creates, switches, edits and opens a workspace in a new window. See [Multiple workspaces](WORKSPACES.md).
 
 ## 7. Privacy, storage, and security
 
@@ -546,20 +482,19 @@ Kucedr stores configuration and working data below Electron's application-data d
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | App         | Tray, keep-awake, language, and theme settings.                                                                                             |
 | Providers   | Provider name, API key, and base URL.                                                                                                       |
-| Agent       | Active model, policy, MCP definitions and OAuth state, skills, schedules, health settings, workspace Markdown, sessions, and media library. |
-| Channels    | Bot tokens, sender policies, and channel reply model.                                                                                       |
+| Agent       | Active model, policy, MCP definitions and OAuth state, skills, schedules, workspace Markdown, sessions, and media library. |
 | Services    | Independent text, transcription, voice, image, video, and audio selections.                                                                 |
 | Media       | Generated images, video, audio, recordings, browser screenshots, and browser PDFs in `~/.kucedr/library` by default.                         |
 | Browser     | Persistent agent-browser profile.                                                                                                           |
 | Storage     | Local folder selections and cloud-backup schedule.                                                                                          |
 | Diagnostics | Local rotating logs and crash dumps. Crash dumps are not uploaded by the current configuration.                                             |
 
-Model, database, and search provider keys are stored as entered in the local provider settings
-file and are visible in Provider settings. Bot tokens and MCP secrets use their respective local
+Model, database, and search provider keys are encrypted with secure device storage in the local
+provider settings file and are visible in Provider settings. MCP secrets use their local
 stores and should still be protected as sensitive app data.
 
 Prompts, attachments, tool inputs, and generated content may be sent to configured model providers,
-MCP servers, websites, browser targets, messaging channels, or Kucedr account cloud services as
+MCP servers, websites, browser targets, or Kucedr account cloud services as
 required by the requested operation. Only folders selected in Storage are included in folder
 backups.
 
@@ -582,7 +517,7 @@ Known boundaries:
 
 ## 8. Platform and packaging
 
-- Windows: signed NSIS installer and no-install portable executable for x64; the installer supports a selectable directory and desktop shortcut, while both retain per-user app data.
+- Windows: NSIS installer (not code-signed yet; `forceCodeSigning: false`) and no-install portable executable for x64; the installer supports a selectable directory and desktop shortcut, while both retain per-user app data.
 - macOS: PKG and DMG targets for x64 and arm64, dark-mode support, hardened runtime, and microphone/camera entitlements.
 - Linux: no-install AppImage and tar archive for x64, plus DEB packaging with declared system dependencies.
 - English and Italian translation catalogs and a locale selector are present, but localization is partial: major first-run and Home copy, including suggestions and the editor placeholder, remains hardcoded in English. The Windows installer additionally declares Italian, English, Spanish, French, and German installer languages.
@@ -597,14 +532,13 @@ The main implementation areas behind this reference are:
 - [Apps](../src/main/apps/)
 - [Storage sync](../src/renderer/src/pages/settings/pages/storage/)
 - [Account and cloud architecture](CLOUD.md)
-- [Provider catalog declarations](../resources/providers/)
+- [Provider catalog declarations](../resources/plugins/)
 - [Provider catalog loader](../src/main/models.ts)
 - [Speech-to-text adapters](../src/main/models/adapters/stt/)
 - [Text-to-speech adapters](../src/main/models/adapters/tts/)
 - [Image adapters](../src/main/models/adapters/tti/)
 - [Video adapters](../src/main/models/adapters/ttv/)
 - [Audio adapters](../src/main/models/adapters/tta/)
-- [Messaging channels](../src/main/channels/)
 - [Desktop application services](../src/main/)
 - [Security policy](../SECURITY.md)
 

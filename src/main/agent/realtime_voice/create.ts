@@ -1,40 +1,42 @@
+import { isAgentToolAllowedForProfile } from '../../../shared/agent_tools';
 import { normalizeProviderId } from '../../../shared/provider_types';
 import { RealtimeVoiceChannels } from '../../../shared/ipc_channels_definitions';
 import type { Agent } from '../agent';
 import { builtinTools } from '../runner/run_builtin_tools';
 import { filterProfileTools } from '../runner/run_tools';
-import { buildSystemPrompt, buildWorkspaceContext } from '../system';
+import { buildSystemPrompt } from '../system';
 import type { EventBus } from '../../event_bus';
 import { defaultProviderId, loadModels } from '../../models';
 import {
 	buildRealtimeVoiceAdapter,
-	realtimeVoiceDefaultVoice,
-	supportsRealtimeVoiceModel,
-	supportsRealtimeVoiceTools,
+	realtimeVoiceProtocol,
 } from '../../models/adapters/realtime_voice';
 import { getModelId, getOptions, getProviderId } from '../../models/selection';
+import { voice } from '../../mask/voice';
 import { getProvider } from '../../settings_store';
 import { realtimeVoiceConversationFactory } from './conversation';
+import { continueAsText as continueSessionAsText } from '../session';
+import { chatRoute } from '../chat_route';
+import { sessionModel } from '../session/session_session_model';
 import { RealtimeVoiceManager } from './manager';
-import { openAppWindows } from '../../apps/app_render';
+import { confirmTool } from './confirm';
 
 export function createRealtimeVoiceManager(agent: Agent, eventBus: EventBus): RealtimeVoiceManager {
 	const manager = new RealtimeVoiceManager({
-		createAdapter: buildRealtimeVoiceAdapter,
+		createAdapter: (provider, model) => voice(buildRealtimeVoiceAdapter(provider, model)),
 		resources: agent.resources,
+		continueAsText: (voiceSessionId) =>
+			continueSessionAsText(voiceSessionId, agent.config.workspace.sessions),
 		memoryContext: (query) => agent.memory?.context(query) ?? Promise.resolve(''),
-		createConversation: realtimeVoiceConversationFactory(
-			agent.config,
-			agent.sessions,
-			agent.memory
-		),
+		createConversation: (chatSessionId, modelId) =>
+			realtimeVoiceConversationFactory(
+				agent.config,
+				agent.sessions,
+				agent.memory,
+				chatRoute(chatSessionId ? sessionModel(agent.config.workspace.sessions, chatSessionId) : undefined)
+			)(chatSessionId, modelId),
 		emit: (windowId, event) => {
 			eventBus.sendTo(windowId, RealtimeVoiceChannels.sessionEvent, event);
-			for (const appWindow of openAppWindows.values()) {
-				if (appWindow.window.id === windowId && !appWindow.contents?.isDestroyed()) {
-					appWindow.contents?.send(RealtimeVoiceChannels.sessionEvent, event);
-				}
-			}
 		},
 		resolveConfiguration: async () => {
 			const configuredProviderId = getProviderId('realtimeVoice');
@@ -50,21 +52,23 @@ export function createRealtimeVoiceManager(agent: Agent, eventBus: EventBus): Re
 			}
 
 			const models = loadModels().filter(
-				(model) =>
-					model.provider.id === providerId &&
-					model.type === 'realtime-voice' &&
-					supportsRealtimeVoiceModel(providerId, model.id)
+				(model) => model.provider.id === providerId && model.type === 'realtime-voice'
 			);
 			const configuredModelId = getModelId('realtimeVoice');
 			const model = configuredModelId
 				? models.find((candidate) => candidate.id === configuredModelId)
 				: (models.find((candidate) => candidate.default) ?? models[0]);
 			if (!model) throw new Error('Configured realtime voice model is not supported.');
+			const providerName = provider?.name || model.provider.name;
+			const protocol = realtimeVoiceProtocol(model, providerName);
 
-			const options = getOptions('realtimeVoice');
+			const options = { ...model.metadata?.requestDefaults, ...getOptions('realtimeVoice') };
 			const configuredVoice = options.voice;
 			const metadataVoice = model.metadata?.inputs.voice?.default;
-			const supportedVoices = (model.metadata?.inputs.voice?.enum ?? []).filter(
+			const voiceInput = model.metadata?.inputs.voice;
+			const supportedVoices = (
+				voiceInput?.enum ?? voiceInput?.oneOf?.map((choice) => choice.const) ?? []
+			).filter(
 				(value): value is string => typeof value === 'string'
 			);
 			const voice =
@@ -76,24 +80,35 @@ export function createRealtimeVoiceManager(agent: Agent, eventBus: EventBus): Re
 						  metadataVoice.trim() &&
 						  supportedVoices.includes(metadataVoice.trim())
 						? metadataVoice.trim()
-						: (realtimeVoiceDefaultVoice(providerId) ?? '');
-			const supportsTools = supportsRealtimeVoiceTools(providerId, model.id);
-			const tools = supportsTools
-				? filterProfileTools(builtinTools(agent.config, agent.sandbox, 'default'), 'voice')
+						: (supportedVoices[0] ?? '');
+			const tools = protocol.tools
+				? filterProfileTools(
+						builtinTools(agent.sandbox, { ask: false }),
+						'voice'
+					)
+						.filter((tool) =>
+							isAgentToolAllowedForProfile('voice', tool.policy ?? { kind: 'builtin', id: tool.id })
+						)
+						.concat(confirmTool)
 				: [];
 			const instructions = await buildSystemPrompt(agent.config, tools);
-			const workspaceContext = await buildWorkspaceContext(agent.config, 'full');
 			return {
 				provider: {
 					id: providerId,
-					name: provider?.name || model.provider.name,
+					name: providerName,
 					apiKey,
+				},
+				model: {
+					id: model.id,
+					name: model.name,
+					url: model.url,
+					metadata: model.metadata,
+					authentication: model.authentication,
 				},
 				modelId: model.id,
 				options,
 				voice,
 				instructions,
-				context: workspaceContext ? [{ role: 'user', text: workspaceContext }] : [],
 				tools,
 			};
 		},

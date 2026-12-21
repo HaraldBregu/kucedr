@@ -16,8 +16,8 @@ npm ci
 npm run dev
 ```
 
-The root lockfile manages the desktop app, SDK, and CLI. A `website` workspace is also declared,
-but its directory is absent in this checkout; its scripts cannot run until it is supplied. Do not add separate lockfiles to
+The root lockfile manages the desktop app, SDK, and CLI. The website has its own repository,
+[kucedr-web](https://github.com/HaraldBregu/kucedr-web), with its own lockfile and commands. Do not add separate lockfiles to
 `packages/sdk` or `packages/cli`.
 
 If the normal command cannot start on Linux, `npm run dev-linux` disables Electron's sandbox for

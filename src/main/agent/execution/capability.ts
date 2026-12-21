@@ -1,81 +1,89 @@
 import type { AgentToolEffect } from '../../../shared/agent_types';
+import { NETWORK_BOT_ID } from '../../../shared/messaging';
+import { workspaceRoute } from '../../workspaces/route';
+import { workspaceScope } from '../../workspaces/scope';
+import { isAllowed } from '../../computer/allowed';
+import { executionScope } from './scope';
 
 export interface ToolCapability {
 	readonly effects: readonly AgentToolEffect[];
 	readonly approval?: boolean;
 }
 
-const READ = new Set([
-	'read',
-	'search_web',
-	'fetch_web_page',
-	'query_knowledge',
-	'get_health',
-	'get_identity',
-	'get_soul',
-	'get_user',
-	'list_a2a_agents',
-	'list_tasks',
-	'list_skills',
-	'load_skill',
-	'get_goal',
-	'ask',
-	'subagent',
-	'subagents',
-	'get_a2a_task',
-	'camera_recorder_status',
-	'microphone_recorder_status',
-	'screen_recorder_status',
-]);
-const WRITE = new Set(['write', 'edit', 'patch', 'undo', 'redo', 'complete_bootstrap']);
-const PERSIST = new Set([
-	'create_task',
-	'update_task',
-	'delete_task',
-	'run_task_now',
-	'update_health',
-	'update_identity',
-	'update_soul',
-	'update_user',
-]);
-const GOAL = new Set([
-	'update_goal_plan',
-	'record_goal_evidence',
-	'request_goal_completion',
-	'report_goal_blocker',
-]);
-const RECORD = new Set(['camera_recorder', 'microphone_recorder', 'screen_recorder']);
-const CONTROL = new Set([
-	'camera_recorder_stop',
-	'microphone_recorder_stop',
-	'screen_recorder_stop',
-]);
-const PAID = new Set(['create_image', 'create_sound', 'create_video']);
-const EXTERNAL = new Set(['delegate_a2a', 'cancel_a2a_task']);
+const READ = new Set(['read', 'ask', 'caller']);
+const WRITE = new Set(['write', 'edit', 'patch']);
+const EXTERNAL = new Set(['search_web', 'fetch_web_page', 'knowledge']);
+const PAID = new Set(['media']);
 
+// Tools with an action: the default (no action yet, as when a profile is filtered) is the heaviest one.
 export function builtinCapability(
 	id: string,
 	input: Record<string, unknown>
 ): ToolCapability | undefined {
+	const action = String(input.action);
 	if (READ.has(id)) return { effects: ['read'] };
 	if (WRITE.has(id)) return { effects: ['write'] };
-	if (GOAL.has(id)) return { effects: ['persistence'] };
-	if (PERSIST.has(id)) return { effects: ['write', 'persistence'] };
-	if (id === 'microphone_recorder' || id === 'screen_recorder') {
-		return { effects: ['sensor', 'write'] };
+	if (id === 'memory') return { effects: ['write', 'persistence'] };
+	if (id === 'profile') {
+		if (action === 'read') return { effects: ['read'] };
+		if (action === 'complete') return { effects: ['write'] };
+		return { effects: ['write', 'persistence'], approval: true };
 	}
-	if (RECORD.has(id)) return { effects: ['sensor', 'write'], approval: id === 'camera_recorder' };
-	if (CONTROL.has(id)) return { effects: ['sensor'] };
+	if (id === 'task') {
+		if (action === 'list') return { effects: ['read'] };
+		if (action === 'run') return { effects: ['execute'], approval: true };
+		return { effects: ['write', 'persistence'], approval: action === 'delete' };
+	}
+	if (id === 'skill') return { effects: ['read'] };
+	// An installed plugin brings its own code and providers, and removing one drops its settings, so each asks first.
+	if (id === 'plugin_tool') {
+		if (action === 'list') return { effects: ['read'] };
+		if (action === 'catalog' || action === 'info') return { effects: ['read', 'external'] };
+		if (action === 'uninstall') return { effects: ['write', 'persistence'], approval: true };
+		return { effects: ['external', 'write', 'persistence'], approval: true };
+	}
+	if (EXTERNAL.has(id)) return { effects: ['read', 'external'] };
+	// Each sends case data to an outside service the case chose, so each call asks first.
+	if (id === 'subagent') return { effects: ['execute'] };
+	if (id === 'application') {
+		if (action === 'record_start') return { effects: ['sensor', 'write'], approval: true };
+		if (action === 'record_stop') return { effects: ['sensor'] };
+		return { effects: ['read'] };
+	}
+	if (id === 'setup') return { effects: action === 'show' ? ['read'] : ['write', 'persistence'] };
+	if (id === 'bot') {
+		// A made or changed bot runs on its own with its tools, so each change asks first.
+		if (['create', 'update', 'delete'].includes(action)) return { effects: ['write', 'persistence'], approval: true };
+		// A task for another user's bot (a registry id) leaves the machine, so the send asks first.
+		if (action === 'send' && typeof input.name === 'string' && NETWORK_BOT_ID.test(input.name.trim()))
+			return { effects: ['external'], approval: true };
+		if (action === 'send' || action === 'stop') return { effects: ['execute'] };
+		return { effects: ['read'] };
+	}
 	if (PAID.has(id)) return { effects: ['paid', 'write'] };
-	if (EXTERNAL.has(id)) return { effects: ['external'], approval: true };
 	if (id === 'bash') return { effects: ['execute'] };
 	if (id === 'process')
 		return {
-			effects: ['list', 'log', 'poll'].includes(String(input.action)) ? ['read'] : ['execute'],
+			effects: ['list', 'log', 'poll'].includes(action) ? ['read'] : ['execute'],
 		};
+	// Listing apps needs no approval; seeing the screen or taking the mouse and keyboard asks once per chat.
+	if (id === 'use_computer') {
+		if (input.action === 'list_apps') return { effects: ['read'] };
+		return {
+			effects: input.action === 'screenshot' || input.action === 'wait' ? ['sensor'] : ['sensor', 'execute'],
+			approval: !isAllowed(executionScope.getStore()?.sessionId ?? ''),
+		};
+	}
 	if (id === 'use_web_browser') {
-		if (input.action === 'screenshot') return { effects: ['read', 'write'] };
+		if (input.action === 'screenshot' || input.action === 'archive') return { effects: ['read', 'write'] };
 		if (input.action === 'pdf') return { effects: ['external', 'write'] };
+		if (input.action === 'act' && input.kind === 'evaluate') return { effects: ['execute'] };
+		if (input.action === 'sign_in') return { effects: ['external'], approval: true };
+		if (input.action === 'open' || input.action === 'start') {
+			const route =
+				(input.action === 'open' && input.route) || workspaceRoute(workspaceScope.getStore()?.id ?? '');
+			if (route === 'tor') return { effects: ['external'], approval: true };
+		}
 		const passive = ['status', 'tabs', 'snapshot', 'console'].includes(
 			String(input.action)
 		);

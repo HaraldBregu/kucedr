@@ -1,0 +1,75 @@
+{
+	"id": "openai/gpt-5.4-mini",
+	"name": "GPT-5.4 Mini",
+	"type": "large-language-model",
+	"authentication": "account",
+	"url": "https://avlnxreqkzszsznjhphr.supabase.co/functions/v1/kucedr-ai",
+	"baseUrl": "https://avlnxreqkzszsznjhphr.supabase.co/functions/v1/kucedr-ai",
+	"default": true,
+	"location": "remote",
+	"metadata": {
+		"protocol": "chat-completions",
+		"costUsdPath": "usage.cost",
+		"gateway": true,
+		"contextWindow": 400000,
+		"effort": {
+			"path": "reasoning.effort",
+			"unset": [
+				"reasoning.max_tokens",
+				"reasoning.enabled",
+				"reasoning_effort"
+			],
+			"setWhenPresent": {
+				"provider": {
+					"require_parameters": true
+				}
+			},
+			"strict": true
+		},
+		"promptAttachments": [
+			{
+				"kind": "image",
+				"mimeTypes": [
+					"image/jpeg",
+					"image/png",
+					"image/webp"
+				],
+				"extensions": [
+					".jpg",
+					".jpeg",
+					".png",
+					".webp"
+				]
+			},
+			{
+				"kind": "document",
+				"mimeTypes": [
+					"application/pdf"
+				],
+				"extensions": [
+					".pdf"
+				]
+			}
+		],
+		"inputs": {
+			"reasoning": {
+				"type": "object",
+				"properties": {
+					"effort": {
+						"type": "string",
+						"enum": [
+							"none",
+							"low",
+							"medium",
+							"high",
+							"xhigh"
+						]
+					}
+				}
+			}
+		},
+		"documentationUrl": "https://openrouter.ai/openai/gpt-5.4-mini",
+		"documentationStatus": "verified",
+		"documentPart": "file"
+	}
+}

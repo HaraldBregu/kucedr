@@ -12,17 +12,25 @@ import type {
 	EmbeddingProvider,
 	VectorStore,
 } from '../../../../src/main/agent/knowledge/rag/types';
-import { searchRag } from '../../../../src/main/agent/knowledge/rag/rag_search';
 
+let searchRag: typeof import('../../../../src/main/agent/knowledge/rag/rag_search').searchRag;
 const embed = jest.fn();
 const embeddings: EmbeddingProvider = { embed };
 const getIndex = jest.fn();
 const search = jest.fn();
+const keyword = jest.fn();
+const chunks = jest.fn();
 const vectors: VectorStore = {
 	getIndex,
 	getReusableSource: jest.fn(),
+	reusable: jest.fn(),
+	source: jest.fn(),
 	publish: jest.fn(),
 	search,
+	keyword,
+	chunks,
+	around: jest.fn(),
+	summary: jest.fn(),
 	exportIndex: jest.fn(),
 	purge: jest.fn(),
 	close: jest.fn(),
@@ -30,6 +38,24 @@ const vectors: VectorStore = {
 
 beforeEach(() => {
 	jest.clearAllMocks();
+	jest.isolateModules(() => {
+		({ searchRag } = require('../../../../src/main/agent/knowledge/rag/rag_search'));
+	});
+	keyword.mockReturnValue([]);
+	chunks.mockImplementation((_indexName: string, ids: string[]) =>
+		ids.map((id) => ({
+			id,
+			sourceId: 'source-one',
+			sourceFingerprint: 'fingerprint',
+			path: 'documents/guide.md',
+			chunkIndex: 0,
+			lineStart: 4,
+			lineEnd: 6,
+			text: 'Local guide text',
+			checksum: 'checksum',
+			indexedAt: '2026-08-08T00:00:00.000Z',
+		}))
+	);
 	readRagManifest.mockReturnValue(undefined);
 	recipient.mockReturnValue('approved-recipient');
 	configuration.mockReturnValue({
@@ -58,22 +84,7 @@ beforeEach(() => {
 		dimensions: 2,
 		embeddings: [[0.1, 0.2]],
 	});
-	search.mockReturnValue([
-		{
-			id: 'record-one',
-			sourceId: 'source-one',
-			sourceFingerprint: 'fingerprint',
-			path: 'documents/guide.md',
-			chunkIndex: 0,
-			lineStart: 4,
-			lineEnd: 6,
-			text: 'Local guide text',
-			checksum: 'checksum',
-			indexedAt: '2026-08-08T00:00:00.000Z',
-			vector: [0.1, 0.2],
-			score: 0.91,
-		},
-	]);
+	search.mockReturnValue([{ id: 'record-one', score: 0.91 }]);
 });
 
 it('searches SQLite with the exact embedding identity used to build the index', async () => {
@@ -87,7 +98,7 @@ it('searches SQLite with the exact embedding identity used to build the index', 
 			checksum: 'checksum',
 			indexedAt: '2026-08-08T00:00:00.000Z',
 			text: 'Local guide text',
-			score: 0.91,
+			score: 1 / 61,
 		},
 	]);
 	expect(embed).toHaveBeenCalledWith(
@@ -99,7 +110,8 @@ it('searches SQLite with the exact embedding identity used to build the index', 
 		},
 		expect.any(AbortSignal)
 	);
-	expect(search).toHaveBeenCalledWith('knowledge-base', [0.1, 0.2], 5);
+	expect(search).toHaveBeenCalledWith('knowledge-base', [0.1, 0.2], 50);
+	expect(keyword).toHaveBeenCalledWith('knowledge-base', 'query', 50);
 });
 
 it('passes cancellation to the query embedding provider', async () => {
@@ -179,9 +191,12 @@ it.each([
 });
 
 it('applies the configured relevance threshold and drops nonfinite scores', async () => {
-	const match = search()[0];
 	configuration.mockReturnValue({ ...configuration(), minimumScore: 0.7 });
-	search.mockReturnValue([match, { ...match, score: 0.2 }, { ...match, score: NaN }]);
+	search.mockReturnValue([
+		{ id: 'record-one', score: 0.91 },
+		{ id: 'record-two', score: 0.2 },
+		{ id: 'record-three', score: NaN },
+	]);
 	await expect(
 		searchRag('query', 'knowledge-base', 5, { embeddings, vectors })
 	).resolves.toHaveLength(1);
@@ -218,11 +233,10 @@ it.each(['embeddingRecipient', 'folders'])(
 );
 
 it('includes a match exactly at the configured minimum similarity', async () => {
-	const match = search()[0];
 	configuration.mockReturnValue({ ...configuration(), minimumScore: 1 });
 	search.mockReturnValue([
-		{ ...match, score: 1 },
-		{ ...match, score: 0 },
+		{ id: 'record-one', score: 1 },
+		{ id: 'record-two', score: 0 },
 	]);
 	await expect(
 		searchRag('query', 'knowledge-base', 5, { embeddings, vectors })

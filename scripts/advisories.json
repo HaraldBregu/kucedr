@@ -1,0 +1,125 @@
+{
+	"level": "high",
+	"known": [
+		{
+			"id": "GHSA-v5rq-49vh-5v5c",
+			"package": "@simple-git/argv-parser",
+			"severity": "critical",
+			"title": "simple-git: `VISUAL` editor environment variable is omitted from unsafe editor detection"
+		},
+		{
+			"id": "GHSA-x6jw-m9v5-85vh",
+			"package": "simple-git",
+			"severity": "critical",
+			"title": "simple-git unsafe-operation guard does not block trailer command configuration"
+		},
+		{
+			"id": "GHSA-x8mw-p69m-v3mx",
+			"package": "@fastify/busboy",
+			"severity": "high",
+			"title": "@fastify/busboy vulnerable to Denial of Service via prototype-named multipart part header"
+		},
+		{
+			"id": "GHSA-27r3-jxmh-p828",
+			"package": "body-parser",
+			"severity": "high",
+			"title": "body-parser vulnerable to Denial of Service via trailing bytes after a compressed request body"
+		},
+		{
+			"id": "GHSA-2g46-22mc-6gwp",
+			"package": "node-forge",
+			"severity": "high",
+			"title": "node-forge: RSA PKCS#1 v1.5 signature forgery via extra elements in nested DigestAlgorithm"
+		},
+		{
+			"id": "GHSA-5x38-2vff-x55p",
+			"package": "node-forge",
+			"severity": "high",
+			"title": "Forge: X.509 basicConstraints bypass in verifyCertificateChain() via deprecated extension OIDs 2.5.29.10 and 2.5.29.13"
+		},
+		{
+			"id": "GHSA-6qrw-m8cv-hcxf",
+			"package": "node-forge",
+			"severity": "high",
+			"title": "Forge: RSA PKCS#1 v1.5 signature forgery via non-canonical DigestInfo encoding"
+		},
+		{
+			"id": "GHSA-7wch-p9px-956x",
+			"package": "node-forge",
+			"severity": "high",
+			"title": "Forge: Regular expression denial of service in PEM decoding (pem.decode)"
+		},
+		{
+			"id": "GHSA-8hrf-8g6f-7xwp",
+			"package": "node-forge",
+			"severity": "high",
+			"title": "Forge: Denial of service in TLS record processing via a record interleaved with a fragmented handshake message"
+		},
+		{
+			"id": "GHSA-hqq3-7jhf-c5jx",
+			"package": "node-forge",
+			"severity": "high",
+			"title": "Forge: Denial of service in TLS record processing via call stack exhaustion"
+		},
+		{
+			"id": "GHSA-jc66-7q78-782g",
+			"package": "node-forge",
+			"severity": "high",
+			"title": "Forge: PKCS#12 MAC forgery and constant-key PBE via zero iteration count"
+		},
+		{
+			"id": "GHSA-rhr8-3pm8-cq29",
+			"package": "node-forge",
+			"severity": "high",
+			"title": "Forge: ASN.1 resource exhaustion via BIT STRING decoding in asn1.fromDer"
+		},
+		{
+			"id": "GHSA-858h-whjf-mvg5",
+			"package": "simple-git",
+			"severity": "high",
+			"title": "simple-git: unsafe-operations plugin bypass via git long-option abbreviation (--receive-p/--exe) -> command execution (residual of CVE-2026-28291)"
+		},
+		{
+			"id": "GHSA-g4wm-2vf7-vfgr",
+			"package": "simple-git",
+			"severity": "high",
+			"title": "simple-git allows command execution through unblocked Git configuration includes"
+		},
+		{
+			"id": "GHSA-2m5v-pch6-74hx",
+			"package": "undici",
+			"severity": "high",
+			"title": "undici vulnerable to TLS certificate validation bypass via dropped tls options in Agent"
+		},
+		{
+			"id": "GHSA-qrxm-fqhp-jwvm",
+			"package": "undici",
+			"severity": "high",
+			"title": "undici vulnerable to Denial of Service via TLS 1.2 certificate-changing renegotiation"
+		},
+		{
+			"id": "GHSA-v9p9-hfj2-hcw8",
+			"package": "undici",
+			"severity": "high",
+			"title": "Undici has Unhandled Exception in WebSocket Client Due to Invalid server_max_window_bits Validation"
+		},
+		{
+			"id": "GHSA-vrm6-8vpv-qv8q",
+			"package": "undici",
+			"severity": "high",
+			"title": "Undici has Unbounded Memory Consumption in WebSocket permessage-deflate Decompression"
+		},
+		{
+			"id": "GHSA-vxpw-j846-p89q",
+			"package": "undici",
+			"severity": "high",
+			"title": "undici WebSocket client vulnerable to denial of service via fragment count bypass"
+		},
+		{
+			"id": "GHSA-mrhx-c7xc-m3w5",
+			"package": "zod",
+			"severity": "high",
+			"title": "Zod can exhaust memory while validating oversized constrained collections"
+		}
+	]
+}

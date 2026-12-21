@@ -1,0 +1,83 @@
+import { readFileSync, statSync } from 'node:fs';
+import path from 'node:path';
+import { safeStorage } from 'electron';
+import { coderCredentialsPath } from '../coding/credentials';
+import { vectorKeysPath } from '../database/vector_keys';
+import { getMcpServersState, mcpStorePath } from '../mcp/mcp_store_state';
+import { pluginsStore } from '../plugins/plugins_store';
+import {
+	getDatabaseProvidersState,
+	getModelProvidersState,
+	getSearchEngines,
+	providersStore,
+	providersStorePath,
+} from '../providers/providers_store';
+import { workspacesFile } from '../workspaces/file';
+import { settingsLocation } from '../shared/settings_location';
+
+// Shorter values match ordinary text too often to be told apart from a key.
+const MIN_LENGTH = 16;
+const MCP_TOKENS = ['token', 'client_secret', 'refresh_token', 'tokens'] as const;
+const ACCOUNT_TOKENS = ['access_token', 'refresh_token', 'provider_token', 'provider_refresh_token'] as const;
+
+const account = path.join(settingsLocation(), 'account.json');
+const FILES = [providersStorePath, mcpStorePath, pluginsStore.path, vectorKeysPath, coderCredentialsPath, account, workspacesFile()];
+
+let cache: { at: number; stamp: string; values: string[] } | undefined;
+
+// The keys and tokens the app stores: provider, storage, search and vector keys, the ones entered
+// on a plugin page, connector tokens, Coder keys, the account session and each case's service
+// keys, read again whenever one of their files changes. The files are looked at once a
+// millisecond at most, since masking asks for every text of a request. A store that cannot be
+// opened adds nothing. Connector environment values are left out: they hold paths and settings
+// as often as secrets.
+export function storedSecrets(): string[] {
+	const at = Date.now();
+	const stamp = (files: string[]): string =>
+		files.map((file) => statSync(file, { throwIfNoEntry: false })?.mtimeMs ?? 0).join(':');
+	if (cache && (cache.at === at || cache.stamp === stamp(FILES))) {
+		cache.at = at;
+		return cache.values;
+	}
+	const next = stamp(FILES);
+	const values = new Set<string>();
+	const add = (value: unknown): void => {
+		if (typeof value === 'string') {
+			if (value.length >= MIN_LENGTH && !/\s/.test(value)) values.add(value);
+		} else if (value && typeof value === 'object') for (const item of Object.values(value)) add(item);
+	};
+	const open = (value: unknown): unknown => {
+		try {
+			return typeof value === 'string' ? safeStorage.decryptString(Buffer.from(value, 'base64')) : undefined;
+		} catch {
+			return undefined;
+		}
+	};
+	const read = (file: string): Record<string, unknown> => {
+		try {
+			return JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>;
+		} catch {
+			return {};
+		}
+	};
+	for (const provider of [...getModelProvidersState(), ...getDatabaseProvidersState(), ...getSearchEngines()])
+		add(provider.apiKey);
+	for (const server of getMcpServersState())
+		for (const key of MCP_TOKENS) add((server as unknown as Record<string, unknown>)[key]);
+	for (const storage of providersStore.get('storage') ?? []) {
+		add(open(storage.encryptedSecretAccessKey));
+		add(open(storage.encryptedPassphrase));
+	}
+	const sealed: unknown[] = [...Object.values(pluginsStore.get('secrets') ?? {}), read(vectorKeysPath).keys, read(coderCredentialsPath)];
+	for (const secrets of sealed) for (const value of Object.values(secrets ?? {})) add(open(value));
+	for (const value of Object.values(read(account).values ?? {})) {
+		try {
+			const session = JSON.parse(String(open(value))) as Record<string, unknown>;
+			for (const key of ACCOUNT_TOKENS) add(session[key]);
+		} catch {
+			continue;
+		}
+	}
+	cache = { at, stamp: next, values: [...values] };
+	return cache.values;
+}

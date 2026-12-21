@@ -10,16 +10,6 @@ jest.mock('@/components/ui/bar-wave-animation', () => ({
 	BarWaveAnimation: () => <div data-testid="voice-waveform" />,
 }));
 
-jest.mock('@/components/voice-agent-visual', () => ({
-	VoiceAgentVisual: ({ appearance, state }: { appearance: string; state: string }) => (
-		<div data-testid="persona" data-appearance={appearance} data-state={state} />
-	),
-}));
-
-jest.mock('@/contexts', () => ({
-	useApp: () => ({ voiceAgentAppearance: 'persona' }),
-}));
-
 jest.mock('@/components/text-editor', () => {
 	const React = jest.requireActual<typeof import('react')>('react');
 	return {
@@ -33,8 +23,9 @@ jest.mock('@/components/text-editor', () => {
 			onEditorReady?: (editor: { view: { dom: HTMLDivElement } }) => void;
 			onVisualLineChange?: (hasMultipleLines: boolean) => void;
 			className?: string;
-		}) =>
-			React.createElement(
+		}) => {
+			const editor = React.useRef<{ view: { dom: HTMLDivElement } } | null>(null);
+			return React.createElement(
 				'div',
 				{ className },
 				React.createElement(
@@ -42,14 +33,16 @@ jest.mock('@/components/text-editor', () => {
 					{
 						ref: (element: HTMLDivElement | null) => {
 							if (!element) return;
-							onEditorReady?.({ view: { dom: element } });
+							editor.current ??= { view: { dom: element } };
+							onEditorReady?.(editor.current);
 							onVisualLineChange?.(Boolean(value && value.length > 40));
 						},
 						role: 'textbox',
 					},
 					value
 				)
-			),
+			);
+		},
 	};
 });
 
@@ -130,7 +123,23 @@ describe('PromptEditor', () => {
 		expect(attachmentButton).toHaveFocus();
 	});
 
-	it('shows only the persona and a top-right stop control during Voice', () => {
+	it('hides the prompt text input while keeping the controls when hideEditor is set', () => {
+		render(
+			<PromptEditor
+				value=""
+				detachedControls
+				hideEditor
+				leadingAction={<button>Voice</button>}
+				trailingAction={<button>Generate</button>}
+			/>
+		);
+
+		expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+		expect(screen.getByRole('button', { name: 'Voice' })).toBeInTheDocument();
+		expect(screen.getByRole('button', { name: 'Generate' })).toBeInTheDocument();
+	});
+
+	it('shows only a top-right stop control during Voice', () => {
 		const onVoiceEnd = jest.fn();
 		const { container } = render(
 			<PromptEditor
@@ -140,14 +149,12 @@ describe('PromptEditor', () => {
 				voiceMode="conversation"
 				voiceStatus="Kucedr is speaking…"
 				voiceElapsedMs={10_000}
-				voicePersonaState="speaking"
 				voiceMuted={false}
 				onVoiceEnd={onVoiceEnd}
 			/>
 		);
 
 		expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
-		expect(screen.getByTestId('persona')).toHaveAttribute('data-state', 'speaking');
 		expect(container.querySelector('[data-voice-mode="conversation"]')).toHaveClass(
 			'rounded-[1.75rem]'
 		);

@@ -4,6 +4,9 @@ import App from './App';
 import { loadModels } from './lib/providers';
 import './i18n';
 import './index.css';
+import { IS_MAC } from '@/lib/platform';
+
+document.documentElement.classList.toggle('native-window-corners', IS_MAC);
 
 const rootElement = document.getElementById('root');
 

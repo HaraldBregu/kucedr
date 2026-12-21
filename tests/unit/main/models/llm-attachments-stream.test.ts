@@ -1,9 +1,52 @@
 import { LlmModel } from '../../../../src/main/models/adapters/llm/llm_model';
 import type { LlmRequest } from '../../../../src/main/models/adapters/llm/llm_types';
 
-const request = (providerId: string): LlmRequest => ({
+jest.mock('../../../../src/main/plugins/plugins_providers', () => ({
+	pluginProviders: () => [
+		{
+			directory: '/plugins/openai',
+			plugin: { id: 'openai', name: 'OpenAI' },
+			manifest: {
+				providerId: 'openai',
+				providerName: 'OpenAI',
+				models: [
+					{
+						id: 'gpt-5.4',
+						name: 'GPT-5.4',
+						type: 'large-language-model',
+						authentication: 'api-key',
+						url: 'https://api.openai.com/v1',
+						location: 'remote',
+						metadata: { protocol: 'responses', promptAttachments: [] },
+					},
+				],
+			},
+		},
+		{
+			directory: '/plugins/anthropic',
+			plugin: { id: 'anthropic', name: 'Anthropic' },
+			manifest: {
+				providerId: 'anthropic',
+				providerName: 'Anthropic',
+				models: [
+					{
+						id: 'claude-sonnet-4-6',
+						name: 'Claude Sonnet 4.6',
+						type: 'large-language-model',
+						authentication: 'api-key',
+						url: 'https://api.anthropic.com',
+						location: 'remote',
+						metadata: { protocol: 'messages', promptAttachments: [] },
+					},
+				],
+			},
+		},
+	],
+}));
+
+const request = (providerId: string, model = 'model'): LlmRequest => ({
 	provider: { id: providerId, apiKey: 'key' },
-	model: 'model',
+	model,
 	messages: [
 		{
 			role: 'user',
@@ -43,9 +86,9 @@ describe('LLM streaming attachment payloads', () => {
 	it('uses OpenAI Responses image and PDF payloads', async () => {
 		const create = jest.fn().mockResolvedValue(emptyStream());
 		const model = new LlmModel({
-			openAIClientFactory: () => ({ responses: { create } }) as never,
+			chatClientFactory: () => ({ responses: { create } }) as never,
 		});
-		const openAIRequest = request('openai');
+		const openAIRequest = request('openai', 'gpt-5.4');
 		openAIRequest.messages[0].content = [
 			{ type: 'image', mimeType: 'image/png', base64: 'aW1hZ2U=' },
 			{
@@ -87,9 +130,9 @@ describe('LLM streaming attachment payloads', () => {
 	it('uses Anthropic image and PDF payloads', async () => {
 		const stream = jest.fn().mockReturnValue(emptyStream());
 		const model = new LlmModel({
-			anthropicClientFactory: () => ({ messages: { stream } }) as never,
+			messagesClientFactory: () => ({ messages: { stream } }) as never,
 		});
-		const anthropicRequest = request('anthropic');
+		const anthropicRequest = request('anthropic', 'claude-sonnet-4-6');
 		anthropicRequest.messages[0].content = [
 			{ type: 'image', mimeType: 'image/png', base64: 'aW1hZ2U=' },
 			{
@@ -136,7 +179,7 @@ describe('LLM streaming attachment payloads', () => {
 	it('uses image_url for generic compatible streaming requests', async () => {
 		const create = jest.fn().mockResolvedValue(emptyStream());
 		const model = new LlmModel({
-			openAIClientFactory: () => ({ chat: { completions: { create } } }) as never,
+			chatClientFactory: () => ({ chat: { completions: { create } } }) as never,
 		});
 		for await (const _event of model.stream(imageRequest('compatible'))) {
 			// Consume the provider stream.
@@ -161,38 +204,10 @@ describe('LLM streaming attachment payloads', () => {
 		);
 	});
 
-	it('uses the targeted Reka PDF payload for streaming requests', async () => {
-		const create = jest.fn().mockResolvedValue(emptyStream());
-		const model = new LlmModel({
-			openAIClientFactory: () => ({ chat: { completions: { create } } }) as never,
-		});
-		for await (const _event of model.stream(request('reka'))) {
-			// Consume the provider stream.
-		}
-
-		expect(create).toHaveBeenCalledWith(
-			expect.objectContaining({
-				stream: true,
-				messages: [
-					{
-						role: 'user',
-						content: [
-							{
-								type: 'pdf_url',
-								pdf_url: { url: 'data:application/pdf;base64,cGRm' },
-							},
-						],
-					},
-				],
-			}),
-			expect.objectContaining({ signal: undefined })
-		);
-	});
-
 	it('rejects generic chat PDF blocks before a streaming network request', async () => {
 		const create = jest.fn();
 		const model = new LlmModel({
-			openAIClientFactory: () => ({ chat: { completions: { create } } }) as never,
+			chatClientFactory: () => ({ chat: { completions: { create } } }) as never,
 		});
 
 		await expect(async () => {

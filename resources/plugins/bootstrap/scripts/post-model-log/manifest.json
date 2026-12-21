@@ -1,0 +1,31 @@
+{
+	"title": "Post-model log",
+	"description": "Append every agent model turn, after it answers, with the model details and usage to a daily JSONL log in the configured directory.",
+	"author": "Harald Bregu",
+	"type": "POST_MODEL_TURN",
+	"metadata": {
+		"version": "1.0.0",
+		"category": "logs",
+		"entry": "index.mjs"
+	},
+	"settings": {
+		"inputSchema": {
+			"type": "object",
+			"required": ["enabled", "directory"],
+			"properties": {
+				"enabled": {
+					"type": "boolean",
+					"title": "Enabled",
+					"description": "Log every model turn after it answers.",
+					"default": false
+				},
+				"directory": {
+					"type": "string",
+					"format": "directory",
+					"title": "Directory",
+					"description": "Absolute folder for the log files, for example ~/.kucedr/logs/models."
+				}
+			}
+		}
+	}
+}

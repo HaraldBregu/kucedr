@@ -13,6 +13,30 @@ jest.mock('../../../../src/main/agent/knowledge/rag/rag_manifest', () => ({
 	readRagManifest: jest.fn(),
 }));
 jest.mock('../../../../src/main/settings_store', () => ({ getProvider }));
+const vectorScriptKey = jest.fn();
+jest.mock('../../../../src/main/database/vector_keys', () => ({ vectorScriptKey }));
+jest.mock('../../../../src/main/plugins/plugins_providers', () => ({
+	pluginProviders: () => [
+		{
+			directory: '/plugins/openai',
+			plugin: { id: 'openai', name: 'OpenAI' },
+			manifest: {
+				providerId: 'openai',
+				providerName: 'OpenAI',
+				models: [
+					{
+						id: 'text-embedding-3-small',
+						name: 'Text Embedding 3 Small',
+						type: 'embedding-model',
+						authentication: 'api-key',
+						url: 'https://api.openai.com/v1',
+						location: 'remote',
+					},
+				],
+			},
+		},
+	],
+}));
 
 import { indexRag } from '../../../../src/main/agent/knowledge/rag/rag_index';
 import { authorizeRagDisclosure } from '../../../../src/main/agent/knowledge/rag/disclosure';
@@ -27,8 +51,14 @@ const reusable = jest.fn();
 const vectors: VectorStore = {
 	getIndex: jest.fn(),
 	getReusableSource: reusable,
+	reusable: jest.fn(),
+	source: jest.fn(),
 	publish,
 	search: jest.fn(),
+	keyword: jest.fn(),
+	chunks: jest.fn(),
+	around: jest.fn(),
+	summary: jest.fn(),
 	exportIndex: jest.fn(),
 	purge: jest.fn(),
 	close: jest.fn(),
@@ -40,17 +70,16 @@ beforeEach(async () => {
 	jest.resetAllMocks();
 	root = await realpath(await mkdtemp(path.join(os.tmpdir(), 'kucedr-rag-index-')));
 	await writeFile(path.join(root, 'guide.md'), '# Guide');
-	getProvider.mockImplementation((_id, kind) => ({
-		apiKey: kind === 'databases' ? 'synthetic-mirror-account' : 'synthetic-embedding-account',
-	}));
+	getProvider.mockReturnValue({ apiKey: 'synthetic-embedding-account' });
+	vectorScriptKey.mockReturnValue('synthetic-mirror-account');
 	configuration = authorizeRagDisclosure({
 		enabled: true,
 		indexName: 'knowledge-base',
-		databaseId: 'pinecone',
-		databaseProviderId: 'pinecone',
+		databaseId: 'vector-db',
+		databaseProviderId: 'script',
 		embeddingProviderId: 'openai',
-		embeddingModelId: 'test-model',
-		embeddingConsent: { providerId: 'openai', modelId: 'test-model', version: 1 },
+		embeddingModelId: 'text-embedding-3-small',
+		embeddingConsent: { providerId: 'openai', modelId: 'text-embedding-3-small', version: 1 },
 		mirrorConsent: { indexName: 'knowledge-base', version: 1 },
 		folders: [root],
 		scheduleEnabled: false,
@@ -73,13 +102,15 @@ afterEach(async () => {
 it('publishes locally only after the authorized mirror finishes', async () => {
 	await expect(
 		indexRag([root], 'knowledge-base', { embeddings: { embed }, vectors, mirror })
-	).resolves.toEqual({ files: 1, vectors: 1 });
+	).resolves.toMatchObject({ files: 1, vectors: 1 });
 	const publication = publish.mock.calls[0][0];
 	expect(upload).toHaveBeenCalledWith(
 		'knowledge-base',
 		publication.generation,
 		2,
-		expect.arrayContaining([expect.objectContaining({ text: '# Guide', vector: [0.1, 0.2] })]),
+		expect.arrayContaining([
+			expect.objectContaining({ text: expect.stringMatching(/# Guide$/), vector: [0.1, 0.2] }),
+		]),
 		expect.any(AbortSignal)
 	);
 	expect(writeRagManifest).toHaveBeenCalledWith(
@@ -103,7 +134,7 @@ it.each(['embedding', 'mirror', 'account', 'model', 'index'])(
 	'blocks unapproved or changed %s disclosure before any export',
 	async (change) => {
 		if (change === 'embedding')
-			configuration.embeddingConsent = { providerId: 'openai', modelId: 'test-model' };
+			configuration.embeddingConsent = { providerId: 'openai', modelId: 'text-embedding-3-small' };
 		if (change === 'mirror') configuration.mirrorConsent = null;
 		if (change === 'account') getProvider.mockReturnValue({ apiKey: 'different-account' });
 		if (change === 'model') configuration.embeddingModelId = 'changed-model';
@@ -125,11 +156,11 @@ it.each([
 	'sk-abcdefghijklmnopqrstuvwxyz123456',
 	'-----BEGIN PRIVATE KEY-----',
 	'Authorization: Bearer syntheticcredential1234',
-])('rejects synthetic secrets before export', async (content) => {
+])('skips synthetic secrets before export', async (content) => {
 	await writeFile(path.join(root, 'guide.md'), content);
 	await expect(
 		indexRag([root], 'knowledge-base', { embeddings: { embed }, vectors, mirror })
-	).rejects.toThrow('credential-like');
+	).resolves.toMatchObject({ files: 0, skippedReasons: { credential: 1 } });
 	expect(embed).not.toHaveBeenCalled();
 	expect(upload).not.toHaveBeenCalled();
 });
@@ -140,7 +171,7 @@ it('reads nested and extensionless text while excluding binary content', async (
 	await writeFile(path.join(root, 'binary'), Buffer.from([0, 255]));
 	await expect(
 		indexRag([root], 'knowledge-base', { embeddings: { embed }, vectors, mirror })
-	).resolves.toEqual({ files: 2, vectors: 2 });
+	).resolves.toMatchObject({ files: 2, vectors: 2 });
 });
 
 it('cleans only the current failed staging namespace and keeps the published index untouched', async () => {
@@ -186,7 +217,7 @@ it('does not remove a successfully published generation when manifest persistenc
 it('stops when consent is revoked between embedding batches and publication', async () => {
 	embed.mockImplementation(async () => {
 		configuration.mirrorConsent = null;
-		return { providerId: 'openai', modelId: 'test-model', dimensions: 2, embeddings: [[1, 2]] };
+		return { providerId: 'openai', modelId: 'text-embedding-3-small', dimensions: 2, embeddings: [[1, 2]] };
 	});
 	await expect(
 		indexRag([root], 'knowledge-base', { embeddings: { embed }, vectors, mirror })
@@ -203,7 +234,7 @@ it('indexes into explicit local SQLite without uploading to a remote database', 
 	};
 	await expect(
 		indexRag([root], 'knowledge-base', { embeddings: { embed }, vectors, mirror })
-	).resolves.toEqual({ files: 1, vectors: 1 });
+	).resolves.toMatchObject({ files: 1, vectors: 1 });
 	expect(upload).not.toHaveBeenCalled();
 	expect(discard).not.toHaveBeenCalled();
 	expect(publish).toHaveBeenCalled();
@@ -220,15 +251,15 @@ it('reuses unchanged source vectors and removes deleted files from the next loca
 	try {
 		await writeFile(path.join(root, 'notes.md'), 'Some notes');
 		await indexRag([root], 'knowledge-base', { embeddings: { embed }, vectors: store });
-		expect(embed).toHaveBeenCalledTimes(2);
+		expect(embed).toHaveBeenCalledTimes(1);
 		await indexRag([root], 'knowledge-base', { embeddings: { embed }, vectors: store });
-		expect(embed).toHaveBeenCalledTimes(2);
+		expect(embed).toHaveBeenCalledTimes(1);
 		await writeFile(path.join(root, 'guide.md'), 'Updated guide');
 		await rm(path.join(root, 'notes.md'));
 		await indexRag([root], 'knowledge-base', { embeddings: { embed }, vectors: store });
-		expect(embed).toHaveBeenCalledTimes(3);
+		expect(embed).toHaveBeenCalledTimes(2);
 		expect(store.exportIndex('knowledge-base')?.records.map((record) => record.text)).toEqual([
-			'Updated guide',
+			expect.stringMatching(/Updated guide$/),
 		]);
 	} finally {
 		store.close();
@@ -238,7 +269,7 @@ it('reuses unchanged source vectors and removes deleted files from the next loca
 it('does not publish after sources change during embedding', async () => {
 	embed.mockImplementationOnce(async () => {
 		configuration = { ...configuration, folders: ['/different-source'] };
-		return { providerId: 'openai', modelId: 'test-model', dimensions: 2, embeddings: [[1, 2]] };
+		return { providerId: 'openai', modelId: 'text-embedding-3-small', dimensions: 2, embeddings: [[1, 2]] };
 	});
 	await expect(
 		indexRag([root], 'knowledge-base', { embeddings: { embed }, vectors, mirror })
@@ -255,7 +286,7 @@ it.each([
 ])('rejects unusable vector %j before publication', async (...vector) => {
 	embed.mockResolvedValue({
 		providerId: 'openai',
-		modelId: 'test-model',
+		modelId: 'text-embedding-3-small',
 		dimensions: 2,
 		embeddings: [vector],
 	});
@@ -279,7 +310,7 @@ it('clears local evidence when the last source file is deleted after a successfu
 		await rm(path.join(root, 'guide.md'));
 		await expect(
 			indexRag([root], 'knowledge-base', { embeddings: { embed }, vectors: store })
-		).resolves.toEqual({ files: 0, vectors: 0 });
+		).resolves.toMatchObject({ files: 0, vectors: 0 });
 		expect(store.getIndex('knowledge-base')).toBeUndefined();
 		expect(store.search('knowledge-base', [1, 2], 5)).toEqual([]);
 	} finally {

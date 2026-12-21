@@ -1,5 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { inputs as openrouterInputs } from '../../../src/main/ipc/inputs';
+import type { ModelInputSchema } from '../../../src/shared/model_types';
 import { ModelOptions } from '../../../src/renderer/src/components/model-options';
 
 describe('ModelOptions', () => {
@@ -16,7 +18,7 @@ describe('ModelOptions', () => {
 		expect(screen.getByText('Advanced properties')).toBeInTheDocument();
 		expect(screen.getByRole('spinbutton')).toHaveValue(8);
 		expect(container.firstElementChild).not.toHaveClass('border-t');
-		expect(container.querySelectorAll('.border-b-0').length).toBeGreaterThan(0);
+		expect(container.querySelectorAll('.after\\:hidden').length).toBeGreaterThan(0);
 	});
 
 	it('renders nested provider choices as a select', async () => {
@@ -160,4 +162,29 @@ describe('ModelOptions', () => {
 		fireEvent.change(input, { target: { value: '["request-1"]' } });
 		expect(onChange).toHaveBeenLastCalledWith(['previous_request_ids'], ['request-1']);
 	});
+});
+
+
+it('shows OpenRouter model-specific options from the model response', async () => {
+	const user = userEvent.setup();
+	const inputs = openrouterInputs({
+		supported_parameters: ['reasoning', 'temperature'],
+		reasoning: { supported_efforts: ['max', 'low'], default_effort: 'max', supports_max_tokens: true },
+	}, {
+		temperature: { type: 'number', minimum: 0, maximum: 2 },
+		reasoning: {
+			type: 'object',
+			properties: {
+				effort: { type: 'string', enum: ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'] },
+				max_tokens: { type: 'integer', minimum: 0 },
+			},
+		},
+	} as Record<string, ModelInputSchema>);
+	render(<ModelOptions inputs={inputs} values={{}} inlineAdvanced onChange={jest.fn()} />);
+	expect(screen.getByText('reasoning max tokens')).toBeInTheDocument();
+	expect(screen.getByText('temperature')).toBeInTheDocument();
+	await user.click(screen.getByRole('combobox', { name: 'reasoning effort' }));
+	expect(screen.getByRole('option', { name: 'max', hidden: true })).toBeInTheDocument();
+	expect(screen.getByRole('option', { name: 'low', hidden: true })).toBeInTheDocument();
+	expect(screen.queryByRole('option', { name: 'high', hidden: true })).not.toBeInTheDocument();
 });

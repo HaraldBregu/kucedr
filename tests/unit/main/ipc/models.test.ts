@@ -1,3 +1,4 @@
+import { appPage } from './page';
 const registerCommandWithEvent = jest.fn();
 const registerQueryWithEvent = jest.fn();
 const getModelId = jest.fn();
@@ -40,7 +41,7 @@ jest.mock('../../../../src/main/models/adapters/stt', () => ({
 	startRealtime: jest.fn(),
 	transcribe: jest.fn(),
 }));
-jest.mock('../../../../src/main/agent/realtime_voice/setup', () => ({
+jest.mock('../../../../src/main/models/realtime', () => ({
 	getRealtimeVoiceSetup,
 	setRealtimeVoiceSetup,
 }));
@@ -69,7 +70,7 @@ function query(channel: string): (...args: unknown[]) => unknown {
 beforeEach(() => {
 	jest.clearAllMocks();
 	appHas.mockReturnValue(false);
-	const mainFrame = {};
+	const mainFrame = { ...appPage };
 	const sender = { mainFrame };
 	event = { sender, senderFrame: mainFrame };
 	jest

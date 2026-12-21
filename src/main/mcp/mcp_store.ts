@@ -1,20 +1,27 @@
 import type { McpSettings } from '../../shared/mcp_types';
-import { getMcpServersState, setMcpServersState } from './mcp_store_state';
+import { getInstalledMcpServers, getMcpServersState, setMcpServersState } from './mcp_store_state';
+import { installedLocalServer } from './mcp_local_installed';
 import { splitRecord } from './mcp_split_record';
 import type { McpOAuthState, McpRecord } from './mcp_types';
 import { listLocalMcpServers } from './mcp_local_list';
-import { mcpLocalRoot } from './mcp_local_root';
+import { mcpServerRoots } from './mcp_server_roots';
+import { pluginServerDisabled } from './mcp_plugin_disabled';
 import { mergeMcpRecord } from './mcp_record_merge';
 import { mcpCatalogIdentity } from './mcp_catalog_identity';
 import { clearMcpToolCatalog } from './mcp_catalog_clear';
+import { disabledPluginServer } from './mcp_disabled_plugin_server';
 
 export function getMcpServers(): McpSettings {
 	const servers: McpSettings = {};
+	const fromDisabledPlugin = disabledPluginServer();
 	for (const record of getMcpServersState()) {
+		if (fromDisabledPlugin(record)) continue;
 		servers[record.id] = splitRecord(record).data;
 	}
-	for (const server of listLocalMcpServers(mcpLocalRoot()).servers) {
-		if (!servers[server.id]) servers[server.id] = server.data;
+	const installed = getInstalledMcpServers();
+	for (const server of listLocalMcpServers(mcpServerRoots()).servers) {
+		if (!servers[server.id])
+			servers[server.id] = installedLocalServer(pluginServerDisabled(server), installed).data;
 	}
 	return servers;
 }

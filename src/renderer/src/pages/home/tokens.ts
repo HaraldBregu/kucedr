@@ -1,4 +1,4 @@
-import type { HomeChatMessage } from './context/state';
+import { WELCOME_MESSAGE_ID, type HomeChatMessage } from './context/state';
 
 export function contextTokens(
 	messages: readonly HomeChatMessage[],
@@ -10,13 +10,19 @@ export function contextTokens(
 	let estimated = true;
 	let measured = false;
 	let contextWindow: number | undefined;
-	for (const message of messages) {
-		if (message.id === 'agent-welcome') continue;
+	const start = messages.findLastIndex(
+		(message) =>
+			message.id !== WELCOME_MESSAGE_ID &&
+			message.role === 'agent' &&
+			message.contextUsage?.providerId === providerId &&
+			message.contextUsage.modelId === modelId
+	);
+	for (const message of messages.slice(Math.max(0, start))) {
+		if (message.id === WELCOME_MESSAGE_ID) continue;
 		const context = message.role === 'agent' ? message.contextUsage : undefined;
 		if (
 			context &&
-			(context.providerId === 'custom' ? 'ollama' : context.providerId) ===
-				(providerId === 'custom' ? 'ollama' : providerId) &&
+			context.providerId === providerId &&
 			context.modelId === modelId
 		) {
 			tokens = context.inputTokens + context.outputTokens;

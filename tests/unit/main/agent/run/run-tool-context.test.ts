@@ -2,7 +2,7 @@ import os from 'node:os';
 import path from 'node:path';
 import fs from 'node:fs';
 import { realPath } from '../../../../../src/main/shared/real_path';
-import { libraryLocation } from '../../../../../src/main/shared/library_location';
+import { resolveWorkspace } from '../../../../../src/main/workspaces/resolve';
 
 const getPermissions = jest.fn();
 const addPermissionRule = jest.fn();
@@ -11,13 +11,18 @@ jest.mock('../../../../../src/main/agent/agent_store', () => ({
 	AGENT_DIRECTORY: '/appdata/agent',
 	addPermissionRule,
 	getPermissions,
+	getToolConfiguration: () => ({ permission: 'allow' }),
 }));
 
 import { createRunContext } from '../../../../../src/main/agent/context';
 import { respondToolPermission } from '../../../../../src/main/agent/permissions';
+import { mediaAccess } from '../../../../../src/main/agent/permissions/media_access';
 import { runToolCall } from '../../../../../src/main/agent/runner/run_tool_call';
 import { jsonTool } from '../../../../../src/main/agent/tools/tool';
 import { execTool } from '../../../../../src/main/agent/tools/core/bash';
+import { readTool } from '../../../../../src/main/agent/tools/core/read';
+import { writeTool } from '../../../../../src/main/agent/tools/core/write';
+import { editTool } from '../../../../../src/main/agent/tools/core/edit';
 import type { ExecSandbox } from '../../../../../src/main/agent/sandbox';
 import type { RuntimeEvent, Tool } from '../../../../../src/main/agent/types';
 
@@ -26,7 +31,17 @@ const emptyPermissions = {
 	write: { allow: [], deny: [] },
 	exec: { allow: [], deny: [] },
 };
-const libraryPattern = `${path.resolve(libraryLocation()).replaceAll(path.sep, '/')}/**`;
+const rule = (root: string, recursive = true) => ({ root, recursive });
+const libraryRule = rule(path.resolve(resolveWorkspace('default').library));
+const media = (input: Record<string, unknown>) =>
+	mediaAccess(typeof input.directory === 'string' ? input.directory : undefined);
+const accessFor: Record<string, Tool['access']> = {
+	media,
+	bash: execTool({} as ExecSandbox).access,
+	read: readTool.access,
+	write: writeTool.access,
+	edit: editTool().access,
+};
 
 beforeEach(() => {
 	getPermissions.mockReset().mockReturnValue(emptyPermissions);
@@ -34,12 +49,12 @@ beforeEach(() => {
 });
 
 describe('media path approval', () => {
-	it.each(['create_image', 'create_sound', 'create_video'])(
+	it.each(['media'])(
 		'runs %s in the workspace without an approval event',
 		async (name) => {
 			getPermissions.mockReturnValue({
 				...emptyPermissions,
-				write: { allow: ['/appdata/agent/**', libraryPattern], deny: [] },
+				write: { allow: [rule('/appdata/agent'), libraryRule], deny: [] },
 			});
 			const run = jest.fn().mockResolvedValue('done');
 			for (const directory of [undefined, '/appdata/agent/generated']) {
@@ -64,12 +79,12 @@ describe('media path approval', () => {
 		}
 	);
 
-	it.each(['create_image', 'create_sound', 'create_video'])(
+	it.each(['media'])(
 		'asks before %s writes outside the workspace',
 		async (name) => {
 			getPermissions.mockReturnValue({
 				...emptyPermissions,
-				write: { allow: ['/appdata/agent/**'], deny: [] },
+				write: { allow: [rule('/appdata/agent')], deny: [] },
 			});
 			const run = jest.fn();
 			const events = runToolCall(
@@ -99,7 +114,7 @@ describe('exec path approval', () => {
 	it('runs shell syntax inside the workspace without an approval event', async () => {
 		getPermissions.mockReturnValue({
 			...emptyPermissions,
-			exec: { allow: ['/appdata/agent/**'], deny: [] },
+			exec: { allow: [rule('/appdata/agent')], deny: [] },
 		});
 		const run = jest.fn().mockResolvedValue('done');
 		const events = await collect(
@@ -145,16 +160,12 @@ describe('exec path approval', () => {
 			1
 		);
 		await end;
-		expect(addPermissionRule).toHaveBeenCalledWith(
-			'exec',
-			'allow',
-			`${path.resolve('/outside')}/**`,
-			'chat'
-		);
+		expect(addPermissionRule).toHaveBeenCalledWith('exec', 'allow', rule(path.resolve('/outside')));
 		expect(run).toHaveBeenCalledTimes(1);
 	});
 
 	it('passes a one-time outside grant to the real exec sandbox', async () => {
+		const outside = realPath(fs.mkdtempSync(path.join(os.tmpdir(), 'kucedr-outside-')));
 		const wrapped = jest.fn(async (_command: string) => ({
 			command: '/bin/true',
 			args: [],
@@ -170,7 +181,7 @@ describe('exec path approval', () => {
 		} as unknown as ExecSandbox;
 		const events = runToolCall(
 			execTool(sandbox),
-			{ id: 'exec', name: 'bash', args: { command: 'pwd', workdir: '/outside', additionalRoots: ['.'] } },
+			{ id: 'exec', name: 'bash', args: { command: 'pwd', workdir: outside, additionalRoots: ['.'] } },
 			undefined,
 			undefined,
 			{ runId: 'run', windowId: 1 }
@@ -192,11 +203,12 @@ describe('exec path approval', () => {
 		await end;
 		expect(wrapped).toHaveBeenCalledWith(
 			'pwd',
-			path.resolve('/outside'),
+			outside,
 			expect.any(String),
 			expect.any(AbortSignal),
-			[path.resolve('/outside')]
+			[outside]
 		);
+		fs.rmSync(outside, { recursive: true, force: true });
 	});
 
 	it.each(['reject', 'approve_always'] as const)('rejects %s without persisting a host execution grant', async (decision) => {
@@ -241,7 +253,7 @@ describe('per-run file access', () => {
 
 		await collect(runToolCall(tool, {
 			id: 'first', name: 'read', args: { path: path.join(root, 'first.txt') },
-		}, undefined, first, { runId: 'run-one' }));
+		}, undefined, first, { runId: 'run-one', windowId: 1 }));
 
 		const reused = await collect(
 			runToolCall(
@@ -249,7 +261,7 @@ describe('per-run file access', () => {
 				{ id: 'second', name: 'read', args: { path: path.join(root, 'second.txt') } },
 				new AbortController().signal,
 				first,
-				{ runId: 'run-one' }
+				{ runId: 'run-one', windowId: 1 }
 			)
 		);
 		expect(reused.some((event) => event.type === 'tool_permission_request')).toBe(false);
@@ -260,7 +272,7 @@ describe('per-run file access', () => {
 				{ id: 'third', name: 'read', args: { path: path.join(root, 'third.txt') } },
 				new AbortController().signal,
 				second,
-				{ runId: 'run-two' }
+				{ runId: 'run-two', windowId: 1 }
 			)
 		);
 		expect(isolated.at(-1)).toMatchObject({ type: 'tool_call_end', isError: undefined });
@@ -274,7 +286,7 @@ describe('per-run file access', () => {
 		const other = path.join(root, 'two', 'example.txt');
 		getPermissions.mockReturnValue({
 			...emptyPermissions,
-			write: { allow: [realPath(target)], deny: [] },
+			write: { allow: [rule(realPath(target), false)], deny: [] },
 		});
 		const write = jest.fn().mockResolvedValue({ path: target });
 		const edit = jest.fn().mockResolvedValue({ path: target });
@@ -328,8 +340,8 @@ describe('per-run file access', () => {
 		const readPath = path.join(root, 'read.txt');
 		const writePath = path.join(root, 'write.txt');
 		getPermissions.mockReturnValue({
-			read: { allow: [realPath(readPath)], deny: [] },
-			write: { allow: [realPath(writePath)], deny: [] },
+			read: { allow: [rule(realPath(readPath), false)], deny: [] },
+			write: { allow: [rule(realPath(writePath), false)], deny: [] },
 			exec: { allow: [], deny: [] },
 		});
 		const fileAccess = createRunContext().fileAccess;
@@ -364,7 +376,7 @@ describe('per-run file access', () => {
 		fileAccess.readDirectories.add(root);
 		getPermissions.mockReturnValue({
 			...emptyPermissions,
-			read: { allow: [], deny: [target] },
+			read: { allow: [], deny: [rule(target, false)] },
 		});
 		const read = jest.fn().mockResolvedValue('content');
 
@@ -389,11 +401,14 @@ async function collect(events: AsyncGenerator<RuntimeEvent, void>): Promise<Runt
 }
 
 function fakeTool(id: string, run: jest.Mock): Tool {
-	return jsonTool({
-		id,
-		name: id,
-		description: id,
-		schema: { type: 'object' },
-		execute: run,
-	});
+	return {
+		...jsonTool({
+			id,
+			name: id,
+			description: id,
+			schema: { type: 'object' },
+			execute: run,
+		}),
+		access: accessFor[id],
+	};
 }

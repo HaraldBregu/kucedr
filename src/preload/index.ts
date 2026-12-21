@@ -1,9 +1,9 @@
 import { memory } from './memory';
+import { bots } from './bots';
 export { memory } from './memory';
 import { contextBridge } from 'electron';
 import { agent } from './agent';
 import { coding } from './coding';
-import { a2a } from './a2a';
 import { app } from './app';
 import { recorder } from './recorder';
 import { tasks } from './tasks';
@@ -13,6 +13,10 @@ import { models } from './models';
 import { provider } from './provider';
 import { search } from './search';
 import { skills } from './skills';
+import { plugins } from './plugins';
+import { scripts } from './scripts';
+import { events } from './events';
+import { services } from './services';
 import { library } from './library';
 import { storage } from './storage';
 import { database } from './database';
@@ -20,12 +24,13 @@ import { apps } from './apps';
 import { win } from './win';
 import { data } from './data';
 import { terminalAPI } from './terminal';
+import { browserPane } from './browser';
 import { auth } from './auth';
 import { cloud } from './cloud';
+import { workspaces } from './workspaces';
 
 export { agent } from './agent';
 export { coding, coder } from './coding';
-export { a2a } from './a2a';
 export { app } from './app';
 export { recorder } from './recorder';
 export { tasks } from './tasks';
@@ -35,27 +40,37 @@ export { models } from './models';
 export { provider } from './provider';
 export { search } from './search';
 export { skills } from './skills';
+export { plugins } from './plugins';
+export { scripts } from './scripts';
+export { events } from './events';
+export { services } from './services';
 export { library } from './library';
 export { storage } from './storage';
 export { database } from './database';
 export { apps } from './apps';
 export { data } from './data';
 export { terminalAPI } from './terminal';
+export { browserPane } from './browser';
 export { auth } from './auth';
 export { cloud } from './cloud';
+export { workspaces } from './workspaces';
 
 if (process.contextIsolated) {
 	try {
 		contextBridge.exposeInMainWorld('memory', memory);
+		contextBridge.exposeInMainWorld('bots', bots);
 		contextBridge.exposeInMainWorld('app', app);
 		contextBridge.exposeInMainWorld('win', win);
 		contextBridge.exposeInMainWorld('agent', agent);
 		contextBridge.exposeInMainWorld('coding', coding);
 		contextBridge.exposeInMainWorld('coder', coding);
-		contextBridge.exposeInMainWorld('a2a', a2a);
 		contextBridge.exposeInMainWorld('recorder', recorder);
 		contextBridge.exposeInMainWorld('tasks', tasks);
 		contextBridge.exposeInMainWorld('skills', skills);
+		contextBridge.exposeInMainWorld('plugins', plugins);
+		contextBridge.exposeInMainWorld('scripts', scripts);
+		contextBridge.exposeInMainWorld('events', events);
+		contextBridge.exposeInMainWorld('services', services);
 		contextBridge.exposeInMainWorld('library', library);
 		contextBridge.exposeInMainWorld('mcp', mcp);
 		contextBridge.exposeInMainWorld('drive', drive);
@@ -67,15 +82,17 @@ if (process.contextIsolated) {
 		contextBridge.exposeInMainWorld('apps', apps);
 		contextBridge.exposeInMainWorld('dataControls', data);
 		contextBridge.exposeInMainWorld('terminalAPI', terminalAPI);
+		contextBridge.exposeInMainWorld('browserPane', browserPane);
 		contextBridge.exposeInMainWorld('auth', auth);
 		contextBridge.exposeInMainWorld('cloud', cloud);
+		contextBridge.exposeInMainWorld('workspaces', workspaces);
 	} catch (error) {
 		console.error('[preload] Failed to expose IPC APIs:', error);
 	}
 } else {
 	// @ts-ignore (define in dts)
 	globalThis.app = app;
-	Object.assign(globalThis, { memory });
+	Object.assign(globalThis, { memory, bots });
 	// @ts-ignore (define in dts)
 	globalThis.win = win;
 	// @ts-ignore (define in dts)
@@ -84,13 +101,14 @@ if (process.contextIsolated) {
 	globalThis.coding = coding;
 	globalThis.coder = coding;
 	// @ts-ignore (define in dts)
-	globalThis.a2a = a2a;
-	// @ts-ignore (define in dts)
 	globalThis.recorder = recorder;
 	// @ts-ignore (define in dts)
 	globalThis.tasks = tasks;
 	// @ts-ignore (define in dts)
 	globalThis.skills = skills;
+	// @ts-ignore (define in dts)
+	globalThis.plugins = plugins;
+	Object.assign(globalThis, { scripts, services, events });
 	// @ts-ignore (define in dts)
 	globalThis.library = library;
 	// @ts-ignore (define in dts)
@@ -113,7 +131,11 @@ if (process.contextIsolated) {
 	// @ts-ignore (define in dts)
 	globalThis.terminalAPI = terminalAPI;
 	// @ts-ignore (define in dts)
+	globalThis.browserPane = browserPane;
+	// @ts-ignore (define in dts)
 	globalThis.auth = auth;
 	// @ts-ignore (define in dts)
 	globalThis.cloud = cloud;
+	// @ts-ignore (define in dts)
+	globalThis.workspaces = workspaces;
 }

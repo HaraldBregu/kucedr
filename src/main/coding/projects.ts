@@ -1,9 +1,10 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
-import Store from 'electron-store';
+import type Store from 'electron-store';
+import { openStore } from '../shared/open_store';
 import { userDataLocation } from '../shared/user_data_location';
-import { isCodingProjectCreate, type CodingProject, type CodingProjectCreate, type CodingSettings } from '../../shared/coding_types';
+import type { CodingProject } from '../../shared/coding_types';
 import { agentLocation } from '../shared/agent_location';
 
 interface StoredCodingProject extends Omit<CodingProject, 'available'> {
@@ -19,7 +20,7 @@ export class CodingProjectStore {
 		initialDirectories: readonly string[] = [],
 		directory = path.join(userDataLocation(), 'coder')
 	) {
-		this.store = new Store<{ projects: StoredCodingProject[] }>({
+		this.store = openStore<{ projects: StoredCodingProject[] }>({
 			name: 'projects',
 			cwd: directory,
 			accessPropertiesByDotNotation: false,
@@ -62,53 +63,6 @@ export class CodingProjectStore {
 		return this.list().find((project) => project.id === projectId);
 	}
 
-	create(input?: CodingProjectCreate): CodingProject {
-		if (input !== undefined && !isCodingProjectCreate(input))
-			throw new Error('Invalid Coder workspace configuration.');
-		const settings = input?.settings ? this.normalizeSettings(input.settings) : undefined;
-		const id = randomUUID();
-		const directory = path.join(this.projectsDirectory, id, 'files');
-		mkdirSync(directory, { recursive: true });
-		const names = new Set(this.projects.map((project) => project.name));
-		let number = 1;
-		while (names.has(`Workspace ${number}`)) number++;
-		const timestamp = new Date().toISOString();
-		const project: StoredCodingProject = {
-			id,
-			name: input?.name.trim() ?? `Workspace ${number}`,
-			directory: realpathSync.native(directory),
-			kind: 'agent-workspace',
-			...(settings ? { settings } : {}),
-			createdAt: timestamp,
-			lastOpenedAt: timestamp,
-		};
-		this.save(project);
-		return { ...project, available: true };
-	}
-
-	update(projectId: string, input: CodingProjectCreate): CodingProject {
-		if (!isCodingProjectCreate(input))
-			throw new Error('Invalid Coder workspace configuration.');
-		const project = this.projects.find((item) => item.id === projectId && !item.archived);
-		if (!project) throw new Error('Coder workspace is unavailable.');
-		const settings = input.settings ? this.normalizeSettings(input.settings) : undefined;
-		const next = { ...project, name: input.name.trim(), settings };
-		this.save(next);
-		return { ...next, available: this.isAvailable(next.directory) };
-	}
-
-	private normalizeSettings(settings: CodingSettings): CodingSettings {
-		const directory = settings.workingDirectory?.trim();
-		return {
-			runtime: settings.runtime,
-			providerId: settings.providerId,
-			modelId: settings.modelId.trim(),
-			thinkingLevel: settings.thinkingLevel,
-			toolMode: settings.toolMode,
-			...(directory ? { workingDirectory: this.canonicalDirectory(directory) } : {}),
-		};
-	}
-
 	add(directory: string): CodingProject {
 		const canonicalDirectory = this.canonicalDirectory(directory);
 		const existing = this.projects.find(
@@ -129,13 +83,6 @@ export class CodingProjectStore {
 		};
 		this.save(project);
 		return { ...project, available: true };
-	}
-
-	remove(projectId: string): boolean {
-		const project = this.projects.find((project) => project.id === projectId && !project.archived);
-		if (!project) return false;
-		this.save({ ...project, archived: true });
-		return true;
 	}
 
 	touch(projectId: string): void {

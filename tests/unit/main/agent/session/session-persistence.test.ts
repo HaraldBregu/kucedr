@@ -11,10 +11,10 @@ import { createSessionState } from '../../../../../src/main/agent/session/sessio
 import { persist } from '../../../../../src/main/agent/session/session_persist';
 import { persistSystemPrompt } from '../../../../../src/main/agent/session/session_persist_system';
 import { runFilePath } from '../../../../../src/main/agent/session/session_run_file_path';
-import { sessionsRoot } from '../../../../../src/main/agent/session/session_sessions_root';
 import { insertUserMessage } from '../../../../../src/main/agent/session/session_insert_user_message';
 import { deleteSession } from '../../../../../src/main/agent/session/session_delete_session';
 import { updateUserMessageBySessionId } from '../../../../../src/main/agent/session/session_update_user_message_by_session_id';
+import { buildWorkspace } from '../../../../../src/main/workspaces/build';
 
 const SESSION_ID = '11111111-1111-4111-8111-111111111111';
 
@@ -30,11 +30,11 @@ describe('session persistence', () => {
 	});
 
 	it('reports the latest transcript or run update for a session', () => {
-		const location = path.join(temporaryRoot, 'agent');
+		const sessions = path.join(temporaryRoot, 'sessions');
 		const state = createSessionState();
 		state.id = SESSION_ID;
 		state.folderName = SESSION_ID;
-		state.sessionsPath = sessionsRoot(location);
+		state.sessionsPath = sessions;
 		state.messages = [{ role: 'user', content: 'Plan today' }];
 		persist(state);
 		const directory = path.join(state.sessionsPath, SESSION_ID);
@@ -44,11 +44,11 @@ describe('session persistence', () => {
 		fs.utimesSync(messagesFilePath(state), transcriptTime, transcriptTime);
 		fs.utimesSync(runFilePath(state), oldTime, oldTime);
 		fs.utimesSync(directory, oldTime, oldTime);
-		expect(listSessions(location)[0].updatedAtMs).toBe(transcriptTime.getTime());
+		expect(listSessions(sessions)[0].updatedAtMs).toBe(transcriptTime.getTime());
 		fs.writeFileSync(runFilePath(state), '{}\n');
 		fs.utimesSync(runFilePath(state), runTime, runTime);
 		fs.utimesSync(directory, oldTime, oldTime);
-		expect(listSessions(location)[0].updatedAtMs).toBe(runTime.getTime());
+		expect(listSessions(sessions)[0].updatedAtMs).toBe(runTime.getTime());
 	});
 
 	it('stores the latest system prompt beside run.jsonl', () => {
@@ -67,20 +67,21 @@ describe('session persistence', () => {
 
 	it('deletes only the session folder matching the selected id', () => {
 		const location = path.join(temporaryRoot, 'workspace');
+		const workspace = buildWorkspace('default', temporaryRoot, location);
 		const otherId = '22222222-2222-4222-8222-222222222222';
 		for (const id of [SESSION_ID, otherId]) {
 			const state = createSessionState();
 			state.id = id;
 			state.folderName = id;
-			state.sessionsPath = sessionsRoot(location);
+			state.sessionsPath = workspace.sessions;
 			state.messages = [{ role: 'user', content: id }];
 			persist(state);
 		}
 
-		deleteSession(createSessionState(), { location } as Parameters<typeof deleteSession>[1], SESSION_ID);
+		deleteSession(createSessionState(), { location, workspace }, SESSION_ID);
 
-		expect(fs.existsSync(path.join(sessionsRoot(location), SESSION_ID))).toBe(false);
-		expect(fs.existsSync(path.join(sessionsRoot(location), otherId))).toBe(true);
+		expect(fs.existsSync(path.join(temporaryRoot, 'sessions', SESSION_ID))).toBe(false);
+		expect(fs.existsSync(path.join(temporaryRoot, 'sessions', otherId))).toBe(true);
 	});
 
 	it('keeps the target intact and removes the temporary file when rename fails', () => {
@@ -97,11 +98,11 @@ describe('session persistence', () => {
 	});
 
 	it('recovers from a corrupt transcript using the last known good backup', () => {
-		const location = path.join(temporaryRoot, 'agent');
+		const sessions = path.join(temporaryRoot, 'sessions');
 		const state = createSessionState();
 		state.id = SESSION_ID;
 		state.folderName = SESSION_ID;
-		state.sessionsPath = sessionsRoot(location);
+		state.sessionsPath = sessions;
 		state.messages = [{ role: 'user', content: 'first' }];
 		persist(state);
 		state.messages = [{ role: 'user', content: 'second' }];
@@ -112,7 +113,7 @@ describe('session persistence', () => {
 		]);
 		fs.writeFileSync(messagesFilePath(state), '{corrupt', 'utf8');
 
-		expect(loadMessagesBySessionId(SESSION_ID, location)).toEqual([
+		expect(loadMessagesBySessionId(SESSION_ID, sessions)).toEqual([
 			{ role: 'user', content: 'first' },
 		]);
 		expect(JSON.parse(fs.readFileSync(messagesBackupFilePath(state), 'utf8'))).toEqual([
@@ -121,11 +122,11 @@ describe('session persistence', () => {
 	});
 
 	it('inserts a finalized voice transcript at its reserved position', () => {
-		const location = path.join(temporaryRoot, 'agent');
+		const sessions = path.join(temporaryRoot, 'sessions');
 		const state = createSessionState();
 		state.id = SESSION_ID;
 		state.folderName = SESSION_ID;
-		state.sessionsPath = sessionsRoot(location);
+		state.sessionsPath = sessions;
 		state.messages = [
 			{ role: 'user', content: 'Earlier message' },
 			{ role: 'assistant', content: 'Later response' },
@@ -133,7 +134,7 @@ describe('session persistence', () => {
 
 		insertUserMessage(state, 1, 'Show the message I sent.');
 
-		expect(loadMessagesBySessionId(SESSION_ID, location)).toEqual([
+		expect(loadMessagesBySessionId(SESSION_ID, sessions)).toEqual([
 			{ role: 'user', content: 'Earlier message' },
 			{ role: 'user', content: 'Show the message I sent.' },
 			{ role: 'assistant', content: 'Later response' },
@@ -141,11 +142,11 @@ describe('session persistence', () => {
 	});
 
 	it('updates a stored user message and discards later turns', () => {
-		const location = path.join(temporaryRoot, 'agent');
+		const sessions = path.join(temporaryRoot, 'sessions');
 		const state = createSessionState();
 		state.id = SESSION_ID;
 		state.folderName = SESSION_ID;
-		state.sessionsPath = sessionsRoot(location);
+		state.sessionsPath = sessions;
 		state.messages = [
 			{ role: 'user', content: 'First question' },
 			{ role: 'assistant', content: 'First answer' },
@@ -154,18 +155,18 @@ describe('session persistence', () => {
 		];
 		persist(state);
 
-		expect(updateUserMessageBySessionId(SESSION_ID, location, 1, 'Updated question')).toBe(true);
-		expect(loadMessagesBySessionId(SESSION_ID, location)).toEqual([
+		expect(updateUserMessageBySessionId(SESSION_ID, sessions, 1, 'Updated question')).toBe(true);
+		expect(loadMessagesBySessionId(SESSION_ID, sessions)).toEqual([
 			{ role: 'user', content: 'Updated question' },
 		]);
 	});
 
 	it('stores attachment payloads as verified session blobs instead of transcript base64', () => {
-		const location = path.join(temporaryRoot, 'agent');
+		const sessions = path.join(temporaryRoot, 'sessions');
 		const state = createSessionState();
 		state.id = SESSION_ID;
 		state.folderName = SESSION_ID;
-		state.sessionsPath = sessionsRoot(location);
+		state.sessionsPath = sessions;
 		const base64 = Buffer.from('attachment payload').toString('base64');
 		state.messages = [
 			{
@@ -186,17 +187,17 @@ describe('session persistence', () => {
 		expect(
 			fs.readdirSync(path.join(path.dirname(messagesFilePath(state)), 'attachments'))
 		).toHaveLength(1);
-		expect(loadMessagesBySessionId(SESSION_ID, location)[0].content).toEqual(
+		expect(loadMessagesBySessionId(SESSION_ID, sessions)[0].content).toEqual(
 			state.messages[0].content
 		);
 	});
 
 	it('persists and restores an attachment above the former file-size cap', () => {
-		const location = path.join(temporaryRoot, 'agent');
+		const sessions = path.join(temporaryRoot, 'sessions');
 		const state = createSessionState();
 		state.id = SESSION_ID;
 		state.folderName = SESSION_ID;
-		state.sessionsPath = sessionsRoot(location);
+		state.sessionsPath = sessions;
 		const base64 = Buffer.alloc(20 * 1024 * 1024 + 1).toString('base64');
 		state.messages = [{
 			role: 'user',
@@ -205,7 +206,7 @@ describe('session persistence', () => {
 
 		persist(state);
 
-		expect(loadMessagesBySessionId(SESSION_ID, location)[0].content).toEqual(state.messages[0].content);
+		expect(loadMessagesBySessionId(SESSION_ID, sessions)[0].content).toEqual(state.messages[0].content);
 	});
 
 	it('writes only semantic run events and skips raw deltas', () => {

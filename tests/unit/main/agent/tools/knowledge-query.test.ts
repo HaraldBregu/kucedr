@@ -1,18 +1,31 @@
 const getRagConfiguration = jest.fn();
+const readRagManifest = jest.fn();
 const searchRag = jest.fn();
+const assertRagConsent = jest.fn();
 
-jest.mock('../../../../../src/main/agent/knowledge/rag', () => ({ getRagConfiguration, searchRag }));
+jest.mock('../../../../../src/main/agent/knowledge/rag', () => ({
+	getRagConfiguration,
+	readRagManifest,
+	searchRag,
+}));
+jest.mock('../../../../../src/main/agent/knowledge/rag/consent', () => ({ assertRagConsent }));
 
 import { getKnowledgeTools } from '../../../../../src/main/agent/tools/knowledge';
-import { queryKnowledgeTool } from '../../../../../src/main/agent/tools/knowledge/query_knowledge';
+import { knowledgeTool } from '../../../../../src/main/agent/tools/knowledge/knowledge';
 
 beforeEach(() => {
-	jest.clearAllMocks();
+	jest.resetAllMocks();
 	getRagConfiguration.mockReturnValue({ enabled: true, indexName: 'company-knowledge' });
+	readRagManifest.mockReturnValue({ indexName: 'company-knowledge' });
 });
 
-it('exposes the knowledge tool only when the local index is enabled', () => {
-	expect(getKnowledgeTools().map((tool) => tool.id)).toEqual(['query_knowledge']);
+it('exposes the knowledge tool only when the local index is enabled and consented', () => {
+	expect(getKnowledgeTools().map((tool) => tool.id)).toEqual(['knowledge']);
+	assertRagConsent.mockImplementation(() => {
+		throw new Error('Confirm remote embedding disclosure.');
+	});
+	expect(getKnowledgeTools()).toEqual([]);
+	assertRagConsent.mockReset();
 	getRagConfiguration.mockReturnValue({ enabled: false, indexName: 'company-knowledge' });
 	expect(getKnowledgeTools()).toEqual([]);
 });
@@ -28,33 +41,48 @@ it('searches the configured local index', async () => {
 			lineEnd: 4,
 			checksum: 'checksum-1',
 			indexedAt: '2026-08-08T00:00:00.000Z',
-			text: 'Twenty days.',
+			text: 'handbook/leave.md · page 2\n\nTwenty days.',
 			score: 0.91,
 		},
 	]);
 
 	const output = JSON.parse(
-		(await queryKnowledgeTool.run({ query: ' leave ', count: 3 }, controller.signal)) as string
+		(await knowledgeTool.run(
+			{ query: ' leave ', queries: ['vacation days'], count: 3 },
+			controller.signal
+		)) as string
 	);
 
-	expect(searchRag).toHaveBeenCalledWith('leave', 'company-knowledge', 3, {
+	expect(searchRag).toHaveBeenCalledWith(['leave', 'vacation days'], 'company-knowledge', 3, {
 		signal: controller.signal,
 	});
-	expect(output).toMatchObject({ route: 'rag', abstain: false });
-	expect(output.results[0]).toMatchObject({
-		kind: 'local_rag',
-		sourceId: 'source-1',
+	expect(output).toMatchObject({ abstain: false, limitations: [] });
+	expect(output.results[0]).toEqual({
 		chunkId: 'source-1#0',
-		range: { lineStart: 4, lineEnd: 4 },
-		status: 'indexed',
+		path: 'handbook/leave.md',
+		section: 'page 2',
+		lines: '4-4',
+		excerpt: 'Twenty days.',
 	});
 });
 
 it('abstains when the local index returns no evidence', async () => {
 	searchRag.mockResolvedValue([]);
 
-	const output = JSON.parse((await queryKnowledgeTool.run({ query: 'missing' })) as string);
+	const output = JSON.parse((await knowledgeTool.run({ query: 'missing' })) as string);
 
-	expect(output).toMatchObject({ route: 'abstain', abstain: true, results: [] });
+	expect(output).toMatchObject({ abstain: true, results: [] });
 	expect(output.limitations).toContain('The local knowledge index returned no matching evidence.');
+});
+
+it('reports a missing index without searching', async () => {
+	readRagManifest.mockReturnValue(undefined);
+
+	const output = JSON.parse((await knowledgeTool.run({ query: 'anything' })) as string);
+
+	expect(searchRag).not.toHaveBeenCalled();
+	expect(output).toMatchObject({ abstain: true, results: [] });
+	expect(output.limitations).toContain(
+		'The local knowledge index has not been built. Run indexing in Knowledge settings.'
+	);
 });

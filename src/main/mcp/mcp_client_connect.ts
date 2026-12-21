@@ -10,7 +10,7 @@ export async function connect(
 	timeout = 300_000,
 	signal?: AbortSignal
 ): Promise<McpClient> {
-	const client = new Client({ name: 'kucedr', version: app.getVersion() });
+	const client = new Client({ name: app.getName(), version: app.getVersion() });
 	try {
 		await client.connect(buildTransport(id, data), { timeout, signal });
 		return client;

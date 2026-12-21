@@ -2,7 +2,9 @@
 
 This directory contains migrations and Edge Functions for authenticated version history sync
 between Kucedr devices. It is separate from the desktop's local profile and the older folder-backup
-mode. See the [Supabase adapter guide](../docs/SUPABASE.md) for account infrastructure and
+mode. The desktop app does not call this backend yet: the sync code is not wired in, and folder
+backup is what Settings → Cloud runs (checked 2026-12-17). See the
+[Supabase adapter guide](../docs/SUPABASE.md) for account infrastructure and
 [Cloud file synchronization](../docs/STORAGE_SYNC.md) for the full data flow.
 
 ## Deployment Prerequisites
@@ -16,6 +18,35 @@ Apply both `migrations/20260923000000_storage_versions.sql` and
 before deploying the storage Edge Functions. These migrations add only `storage_*` objects; they
 do not change existing chat or backup tables. Deploy `storage-provider`, `storage-upload`,
 `storage-publish`, and `storage-download` with Supabase JWT verification enabled.
+
+`migrations/20261211180000_agent_relay.sql` is separate and optional: it adds two policies on
+`realtime.messages` for the bot network (Settings > Bot network). An account may listen only on its own private
+channel `agent:<account id>`, and any signed-in account may send to one. Bot tasks pass through as broadcasts and
+no table stores them. It has not been applied or tested against a database; apply it to a non-production project
+first, and turn off "Allow public access" under Realtime settings so only private channels are served.
+
+### Applying the migrations
+
+Run from the repository root; the CLI is a dev dependency. `db push` applies every migration the project's
+history does not list, in order, so read the dry run before the real one.
+
+```sh
+npx supabase login
+npx supabase link --project-ref <project-ref>
+npx supabase migration list --remote
+npx supabase db push --remote --dry-run
+npx supabase db push --remote
+```
+
+If the dry run lists a migration whose tables already exist (applied by hand in the SQL editor), mark it as
+applied instead of running it again, then repeat the dry run:
+
+```sh
+npx supabase migration repair --remote --status applied <version>
+```
+
+To check: `select policyname from pg_policies where schemaname = 'realtime' and policyname like 'agent_relay_%';`
+returns two rows.
 
 ## Backend Secrets
 
@@ -72,8 +103,9 @@ Run tenant-isolation, duplicate-operation, conflict, and object-integrity integr
 
 ## Enable Desktop Sync
 
-In Settings → Storage, select an existing saved S3 provider and folders, sign in, then enable
-**Version history sync**. Kucedr stores only the provider ID and nonsecret target settings in
+The app has no **Version history sync** switch yet, so these steps cannot be followed in the
+current build. As designed: in Settings, select an existing saved S3 provider and folders, sign in,
+then enable **Version history sync**. Kucedr stores only the provider ID and nonsecret target settings in
 `~/.kucedr/storage/config.json`. Its saved desktop S3 credentials are sent to the authenticated
 registration function for encrypted server storage. Keep the older backup mode available until
 the new backend is deployed and tested. Newly selected folders get workspace IDs in `config.json`;

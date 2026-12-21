@@ -1,23 +1,41 @@
 'use client';
 
-import { createElement, useState, type CSSProperties, type ElementType } from 'react';
+import { createElement, useState, type CSSProperties, type ElementType, type ReactNode } from 'react';
 import {
 	AudioLines,
+	AppWindow,
+	Bookmark,
+	BookOpen,
 	Bot,
-	CalendarClock,
+	CalendarCheck,
+	CalendarCog,
+	CalendarDays,
+	CalendarSync,
+	CalendarX,
 	Camera,
 	Check,
-	ChevronDown,
 	CircleX,
+	Code,
+	Compass,
+	Cpu,
+	FileDiff,
+	FilePen,
+	FilePlus,
+	FileText,
+	Globe,
 	Image,
-	HeartPulse,
+	KeyRound,
 	LoaderCircle,
 	Mail,
+	MessageCircleQuestion,
 	Mic,
 	Monitor,
-	PenLine,
+	MousePointer2,
+	ScrollText,
+	Search,
 	Sparkles,
-	Terminal,
+	SquareTerminal,
+	UserRound,
 	Video,
 	Wrench,
 } from 'lucide-react';
@@ -26,9 +44,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { useNow } from '@/components/hooks/use-now';
 import { cn } from '@/lib/utils';
 import { formatDuration } from './duration';
-import { googleService } from './google';
 import { McpIcon } from './mcp';
-import { isTaskToolType } from './task';
 import { estimateTokens } from './tokens';
 
 export type ToolPart = {
@@ -53,6 +69,9 @@ export type ToolPart = {
 export type ToolProps = {
 	toolPart: ToolPart;
 	label?: string;
+	summary?: string;
+	verb?: string;
+	result?: ReactNode;
 	defaultOpen?: boolean;
 	hideIcon?: boolean;
 	className?: string;
@@ -71,26 +90,58 @@ function formatValue(value: unknown): string {
 	return String(value);
 }
 
+const TOOL_ICONS: Record<string, ElementType<{ className?: string }>> = {
+	read: FileText,
+	write: FilePlus,
+	edit: FilePen,
+	patch: FileDiff,
+	bash: SquareTerminal,
+	process: Cpu,
+	search_web: Search,
+	fetch_web_page: Globe,
+	use_web_browser: Compass,
+	use_computer: MousePointer2,
+	task: CalendarSync,
+	create_schedule: CalendarSync,
+	update_schedule: CalendarCog,
+	delete_schedule: CalendarX,
+	list_schedules: CalendarDays,
+	get_schedule: CalendarDays,
+	run_schedule_now: CalendarCheck,
+	memory: Bookmark,
+	knowledge: BookOpen,
+	run_plugin_script: ScrollText,
+	application: AppWindow,
+	profile: UserRound,
+	messages: Mail,
+	coding: Code,
+	bot: Bot,
+	subagent: Bot,
+	subagents: Bot,
+	ask: MessageCircleQuestion,
+	select_screen_source: Monitor,
+	request_mcp_authorization: KeyRound,
+};
+
 export function toolIcon(
 	toolPart: ToolPart
 ): ElementType<{ className?: string; toolPart?: ToolPart }> {
 	const type = toolPart.type.toLowerCase();
-	if (isTaskToolType(type)) return CalendarClock;
-	const google = googleService(toolPart);
-	if (google) return google.icon;
 	if (toolPart.serviceKind === 'mcp' || type.startsWith('mcp__')) return McpIcon;
-	if (type === 'subagent' || type === 'subagents') return Bot;
+	if (TOOL_ICONS[type]) return TOOL_ICONS[type];
 	if (type.includes('skill')) return Sparkles;
-	if (type === 'create_image') return Image;
-	if (type === 'create_video') return Video;
-	if (type === 'create_sound') return AudioLines;
-	if (type === 'get_health' || type === 'update_health') return HeartPulse;
 	if (type.includes('email')) return Mail;
-	if (type.startsWith('microphone_recorder') || type.startsWith('recorder_microphone')) return Mic;
-	if (type.startsWith('camera_recorder') || type.startsWith('recorder_camera')) return Camera;
-	if (type.startsWith('screen_recorder') || type.startsWith('recorder_screen')) return Monitor;
-	if (type === 'bash') return Terminal;
-	if (type === 'write') return PenLine;
+	if (type === 'media') {
+		const kind = (toolPart.input as { kind?: unknown } | null | undefined)?.kind;
+		return kind === 'video' ? Video : kind === 'sound' ? AudioLines : Image;
+	}
+	if (type === 'application') {
+		const input = toolPart.input as { action?: unknown; source?: unknown } | null | undefined;
+		if (String(input?.action).startsWith('script_')) return ScrollText;
+		if (String(input?.action).startsWith('record_'))
+			return input?.source === 'microphone' ? Mic : input?.source === 'camera' ? Camera : Monitor;
+		return AppWindow;
+	}
 	return Wrench;
 }
 
@@ -114,10 +165,10 @@ function ToolInput({ input }: { readonly input: unknown }) {
 
 	return (
 		<div>
-			<h4 className="mb-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground/70">
+			<h4 className="mb-1 text-xs font-medium uppercase tracking-wider text-muted-foreground/70">
 				Input
 			</h4>
-			<div className="max-h-40 overflow-auto rounded-sm bg-muted/40 px-2 py-1.5 font-mono text-xs text-muted-foreground">
+			<div className="max-h-40 overflow-auto font-mono text-xs text-muted-foreground">
 				{Object.entries(input).map(([key, value]) => (
 					<div key={key} className="mb-0.5 break-words last:mb-0">
 						<span className="text-foreground/70">{key}:</span> <span>{formatValue(value)}</span>
@@ -153,10 +204,10 @@ function DelegationOutput({ output }: { readonly output: unknown }) {
 
 	return (
 		<div>
-			<h4 className="mb-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground/70">
+			<h4 className="mb-1 text-xs font-medium uppercase tracking-wider text-muted-foreground/70">
 				Subagent result
 			</h4>
-			<div className="space-y-1.5 rounded-sm bg-muted/40 px-2 py-1.5 text-xs text-muted-foreground">
+			<div className="space-y-1.5 text-xs text-muted-foreground">
 				<div className="flex flex-wrap gap-x-2 gap-y-0.5">
 					{Object.entries(statuses).map(([status, count]) => (
 						<span key={status}>
@@ -173,7 +224,8 @@ function DelegationOutput({ output }: { readonly output: unknown }) {
 function DelegationTasks({ input, output }: { readonly input: unknown; readonly output: unknown }) {
 	if (!isRecord(input) || !Array.isArray(input.tasks)) return null;
 	const result = delegationResult(output);
-	const outcomes: unknown[] = Array.isArray(result) ? result : [];
+	const outcomes: unknown[] = Array.isArray(result) ? result : [result];
+	const rejected = output !== undefined && !Array.isArray(result) && !isRecord(result);
 	const byId = new Map(
 		outcomes.flatMap((outcome) =>
 			isRecord(outcome) && typeof outcome.id === 'string' ? [[outcome.id, outcome]] : []
@@ -187,8 +239,11 @@ function DelegationTasks({ input, output }: { readonly input: unknown; readonly 
 				const id = typeof record.id === 'string' ? record.id : `Subagent ${index + 1}`;
 				const taskText = typeof record.task === 'string' ? record.task : '';
 				const outcome = byId.get(id);
-				const status =
-					isRecord(outcome) && typeof outcome.status === 'string' ? outcome.status : 'working';
+				const status = rejected
+					? 'failed'
+					: isRecord(outcome) && typeof outcome.status === 'string'
+						? outcome.status
+						: 'working';
 				const failed = status === 'failed' || status === 'cancelled' || status === 'exhausted';
 				return (
 					<div key={id} className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
@@ -206,7 +261,7 @@ function DelegationTasks({ input, output }: { readonly input: unknown; readonly 
 						<span className="truncate" title={taskText}>
 							{taskText || status}
 						</span>
-						<span className="ml-auto shrink-0 text-[10px] capitalize text-muted-foreground/70">
+						<span className="ml-auto shrink-0 text-xs capitalize text-muted-foreground/70">
 							{status}
 						</span>
 					</div>
@@ -222,10 +277,10 @@ function ToolOutput({ output, type }: { readonly output: unknown; readonly type:
 
 	return (
 		<div>
-			<h4 className="mb-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground/70">
+			<h4 className="mb-1 text-xs font-medium uppercase tracking-wider text-muted-foreground/70">
 				Output
 			</h4>
-			<div className="max-h-60 overflow-auto rounded-sm bg-muted/40 px-2 py-1.5 font-mono text-xs text-muted-foreground">
+			<div className="max-h-60 overflow-auto font-mono text-xs text-muted-foreground">
 				<pre className="whitespace-pre-wrap">{formatValue(output)}</pre>
 			</div>
 		</div>
@@ -235,6 +290,9 @@ function ToolOutput({ output, type }: { readonly output: unknown; readonly type:
 function Tool({
 	toolPart,
 	label,
+	summary,
+	verb,
+	result,
 	defaultOpen = false,
 	hideIcon = false,
 	className,
@@ -277,47 +335,53 @@ function Tool({
 							variant="ghost"
 							className="p-0! h-auto w-full justify-start rounded-md bg-transparent! py-1 font-normal text-muted-foreground transition-colors hover:bg-transparent hover:text-foreground"
 						>
-							<div className="flex w-full min-w-0 items-center gap-1.5">
-								{!hideIcon &&
-									createElement(kindIcon, {
-										className: 'size-3.5 shrink-0 text-muted-foreground/60',
-										...(kindIcon === McpIcon ? { toolPart } : {}),
-									})}
+							<div className="flex w-full min-w-0 items-center gap-2">
+								{!hideIcon && (
+									<span className="flex size-5 shrink-0 items-center justify-center">
+										{createElement(kindIcon, {
+											className: 'size-3.5 text-muted-foreground',
+											...(kindIcon === McpIcon ? { toolPart } : {}),
+										})}
+									</span>
+								)}
 								<span
 									className={cn(
-										'truncate text-xs font-medium',
+										'shrink-0 truncate text-sm font-medium text-foreground',
 										label ? 'font-sans' : 'font-mono capitalize'
 									)}
 								>
 									{triggerLabel}
 								</span>
-								<StatusIcon state={state} />
-								{displayDurationMs !== undefined && (
-									<span className="ml-auto shrink-0 text-[10px] tabular-nums text-muted-foreground/50">
-										{formatDuration(displayDurationMs)}
-									</span>
-								)}
-								<ChevronDown
-									className={cn(
-										'size-3 shrink-0 transition-transform duration-200',
-										isOpen && 'rotate-180'
+								{summary && <span className="min-w-0 truncate text-sm text-muted-foreground">{summary}</span>}
+								<span className="ml-auto flex shrink-0 items-center gap-1 text-xs tabular-nums text-muted-foreground">
+									{state === 'output-available' && result ? (
+										result
+									) : (
+										<>
+											<StatusIcon state={state} />
+											{state === 'input-streaming' || state === 'input-available'
+												? verb
+												: displayDurationMs !== undefined && formatDuration(displayDurationMs)}
+										</>
 									)}
-								/>
+								</span>
 							</div>
 						</Button>
 					}
 				/>
 				<CollapsibleContent>
-					<div className="mb-1 mt-0.5 space-y-2 rounded-md border border-border/50 bg-muted/20 p-2">
+					<div className="mb-1 mt-0.5 space-y-2 rounded-md bg-muted/50 p-2.5">
 						<ToolInput input={input} />
-						<ToolOutput output={output} type={toolPart.type} />
+						{(state !== 'output-error' || formatValue(output) !== toolPart.errorText) && (
+							<ToolOutput output={output} type={toolPart.type} />
+						)}
 
 						{state === 'output-error' && toolPart.errorText && (
 							<div>
-								<h4 className="mb-1 text-[10px] font-medium uppercase tracking-wider text-destructive/80">
+								<h4 className="mb-1 text-xs font-medium uppercase tracking-wider text-destructive/80">
 									Error
 								</h4>
-								<div className="rounded-sm bg-destructive/10 px-2 py-1.5 text-xs text-destructive">
+								<div className="text-xs text-destructive">
 									{toolPart.errorText}
 								</div>
 							</div>
@@ -328,7 +392,7 @@ function Tool({
 						)}
 
 						{toolCallId && (
-							<div className="flex min-w-0 items-center justify-between gap-2 font-mono text-[10px] text-muted-foreground/60">
+							<div className="flex min-w-0 items-center justify-between gap-2 font-mono text-xs text-muted-foreground/60">
 								<span className="truncate">{toolCallId}</span>
 								{displayTokens !== undefined && displayTokens > 0 && (
 									<span className="shrink-0 tabular-nums">

@@ -19,6 +19,7 @@ interface MediaModelApi {
 	readonly setProviderId: (providerId: string) => Promise<void>;
 	readonly getModelId: () => Promise<string | undefined>;
 	readonly setModelId: (modelId: string) => Promise<void>;
+	readonly saveSelection?: (providerId: string, modelId: string) => Promise<boolean>;
 	readonly getOptions?: () => Promise<Record<string, unknown>>;
 	readonly setOptions?: (options: Record<string, unknown>) => Promise<Record<string, unknown>>;
 }
@@ -37,6 +38,7 @@ interface AgentMediaModelConfigurationProps {
 	readonly grouped?: boolean;
 	readonly showSelectedModel?: boolean;
 	readonly buttonDropdown?: boolean;
+	readonly buttonClassName?: string;
 	readonly showFieldLabel?: boolean;
 	readonly showContentSeparator?: boolean;
 	readonly inlineAdvanced?: boolean;
@@ -44,6 +46,7 @@ interface AgentMediaModelConfigurationProps {
 	readonly padded?: boolean;
 	readonly icon?: LucideIcon;
 	readonly action?: ReactNode;
+	readonly onOpen?: () => void;
 }
 
 const MEDIA_CONTENT_INPUTS = new Set([
@@ -69,6 +72,7 @@ const MEDIA_CONTENT_INPUTS = new Set([
 	'reference_audio',
 	'reference_images',
 	'session',
+	'storage_options',
 	'style_reference_images',
 	'text',
 	'transcript',
@@ -86,6 +90,7 @@ export function AgentMediaModelConfiguration({
 	grouped = false,
 	showSelectedModel = false,
 	buttonDropdown = false,
+	buttonClassName,
 	showFieldLabel = true,
 	showContentSeparator = true,
 	inlineAdvanced = false,
@@ -93,6 +98,7 @@ export function AgentMediaModelConfiguration({
 	padded = true,
 	icon,
 	action,
+	onOpen,
 }: AgentMediaModelConfigurationProps): React.JSX.Element {
 	const { t } = useTranslation();
 	const [state, setState] = useState<ModelConfigurationState>(initialModelConfigurationState);
@@ -116,21 +122,18 @@ export function AgentMediaModelConfiguration({
 				if (!mounted) return;
 				const availableProviders = providerIdsFor(capability).flatMap((providerId) => {
 					const provider = providers().find((entry) => entry.id === providerId);
-					return provider && providerModels(providerId, capability).length > 0 ? [provider] : [];
+					return provider ? [provider] : [];
 				});
 				const modelGroups: ProviderModelGroup[] = availableProviders.map((provider) => ({
 					provider: provider as PublicProvider,
 					models: providerModels(provider.id, capability),
-				}));
-				const preferredGroup =
-					modelGroups.find((group) => group.provider.id === storedProviderId) ?? modelGroups[0];
-				const preferredModel =
-					preferredGroup?.models.find((model) => model.id === storedModelId) ??
-					preferredGroup?.models[0];
+				})).filter((group) => group.models.length > 0);
+				const preferredGroup = modelGroups.find((group) => group.provider.id === storedProviderId);
+				const preferredModel = preferredGroup?.models.find((model) => model.id === storedModelId);
 				setState({
 					providers: availableProviders,
 					modelGroups,
-					providerId: preferredGroup?.provider.id ?? '',
+					providerId: preferredModel ? preferredGroup?.provider.id ?? '' : '',
 					modelId: preferredModel?.id ?? '',
 					loading: false,
 					loadingModels: false,
@@ -171,8 +174,12 @@ export function AgentMediaModelConfiguration({
 			error: null,
 		}));
 		try {
-			await api.setProviderId(providerId);
-			await api.setModelId(modelId);
+			if (capability === 'speech-to-text' && api.saveSelection) {
+				if (!(await api.saveSelection(providerId, modelId))) throw new Error('Unable to save model');
+			} else {
+				await api.setProviderId(providerId);
+				await api.setModelId(modelId);
+			}
 			if (api.setOptions) await api.setOptions({});
 			setState((current) => ({ ...current, saving: false, saved: true }));
 		} catch (error) {
@@ -205,9 +212,11 @@ export function AgentMediaModelConfiguration({
 			showIcon={showIcon || Boolean(icon)}
 			icon={icon}
 			action={action}
+			onOpen={onOpen}
 			grouped={grouped}
 			showSelectedModel={showSelectedModel}
 			buttonDropdown={buttonDropdown}
+			buttonClassName={buttonClassName}
 			showFieldLabel={showFieldLabel}
 			showContentSeparator={showContentSeparator}
 			triggerTitle={title}

@@ -12,8 +12,7 @@ const closeMcpMock = jest.fn();
 const mockLoadMcpTools = jest.fn(async () => ({
 	tools: [],
 	entries: [],
-	onChanged: () => () => undefined,
-	diagnostics: {
+		diagnostics: {
 		configuredServers: 0,
 		enabledServers: 0,
 		connectedServers: 0,
@@ -27,13 +26,19 @@ const mockLoadMcpTools = jest.fn(async () => ({
 }));
 const createSkillRegistrySnapshotMock = jest.fn((_options?: unknown) => ({
 	skills: [],
+	invalid: [],
 	diagnostics: [],
 }));
-const activateSkillMock = jest.fn();
+const inspectSkillMock = jest.fn();
+const requiredContext = (call: unknown[]): string =>
+	JSON.stringify((call[4] as unknown[] | undefined) ?? []);
 
 jest.mock('../../../../../src/main/settings_store', () => ({
 	getModelId: jest.fn(() => 'test-model'),
 	getResolvedProvider: jest.fn(() => ({ id: 'test-provider', apiKey: 'key' })),
+	getProvider: jest.fn(),
+	getComputerUse: jest.fn(() => false),
+	getAgentMessaging: jest.fn(() => false),
 }));
 
 jest.mock('../../../../../src/main/agent/runner/run_model_turn', () => ({
@@ -50,7 +55,7 @@ jest.mock('../../../../../src/main/agent/tools/mcp/loader', () => ({
 
 jest.mock('../../../../../src/main/agent/skills', () => ({
 	createSkillRegistrySnapshot: (...args: unknown[]) => createSkillRegistrySnapshotMock(...args),
-	activateSkill: (...args: unknown[]) => activateSkillMock(...args),
+	inspectSkill: (...args: unknown[]) => inspectSkillMock(...args),
 }));
 
 import { stream } from '../../../../../src/main/agent/runner/run_stream';
@@ -59,9 +64,10 @@ import { createSessionState } from '../../../../../src/main/agent/session';
 import type { Message, Tool } from '../../../../../src/main/agent/types';
 import { jsonTool } from '../../../../../src/main/agent/tools/tool';
 import { ExecutionBudget } from '../../../../../src/main/agent/execution/budget';
-import { setAgentProfileTool } from '../../../../../src/main/agent/agent_profiles';
-import * as authorizeModule from '../../../../../src/main/agent/tools/mcp/authorize';
+import * as authorizeModule from '../../../../../src/main/agent/runner/mcp_authorization_check';
 import * as mcpModule from '../../../../../src/main/mcp';
+import { updateProfile } from '../../../../../src/main/profile';
+import { buildWorkspace } from '../../../../../src/main/workspaces/build';
 
 const sandbox = {} as ExecSandbox;
 
@@ -73,8 +79,7 @@ describe('run stream system prompt', () => {
 		mockLoadMcpTools.mockReset().mockResolvedValue({
 			tools: [],
 			entries: [],
-			onChanged: () => () => undefined,
-			diagnostics: {
+						diagnostics: {
 				configuredServers: 0,
 				enabledServers: 0,
 				connectedServers: 0,
@@ -86,22 +91,23 @@ describe('run stream system prompt', () => {
 			},
 			close: closeMcpMock,
 		});
-		createSkillRegistrySnapshotMock.mockReset().mockReturnValue({ skills: [], diagnostics: [] });
-		activateSkillMock.mockReset();
+		createSkillRegistrySnapshotMock
+			.mockReset()
+			.mockReturnValue({ skills: [], invalid: [], diagnostics: [] });
+		inspectSkillMock.mockReset();
 	});
 
 	const registrySkill = {
 		id: 'writer',
 		name: 'writer',
 		description: 'Draft polished documents',
-		location: '/canonical/skills/writer',
 		folderPath: '/canonical/skills/writer',
 		manifest: {
 			name: 'writer',
 			description: 'Draft polished documents',
 			allowedTools: ['read'],
 		},
-		source: 'local-filesystem',
+		source: 'user',
 		trust: 'user-controlled',
 		hash: 'writer-hash',
 	} as const;
@@ -110,10 +116,9 @@ describe('run stream system prompt', () => {
 		name: 'writer',
 		canonicalRoot: '/canonical/skills/writer',
 		instructions: 'EXACT WRITER INSTRUCTIONS',
-		source: 'local-filesystem',
+		source: 'user',
 		trust: 'user-controlled',
 		hash: 'writer-hash',
-		allowedTools: ['read'],
 		resources: ['references/style.md'],
 		warnings: [],
 	} as const;
@@ -122,14 +127,18 @@ describe('run stream system prompt', () => {
 		'injects an explicitly selected skill before the first %s model turn',
 		async (contextMode) => {
 			const root = await fs.mkdtemp(path.join(os.tmpdir(), 'kucedr-explicit-skill-'));
-			createSkillRegistrySnapshotMock.mockReturnValue({ skills: [registrySkill], diagnostics: [] });
-			activateSkillMock.mockResolvedValue(activatedSkill);
+			createSkillRegistrySnapshotMock.mockReturnValue({
+				skills: [registrySkill],
+				invalid: [],
+				diagnostics: [],
+			});
+			inspectSkillMock.mockResolvedValue(activatedSkill);
 			const session = createSessionState();
 			session.messages = [{ role: 'user', content: 'Draft this' }];
 			const events = [];
 			try {
 				for await (const event of stream(
-					{ location: root },
+					{ location: root, workspace: buildWorkspace('default', path.dirname(root), root) },
 					session,
 					{
 						runId: `explicit-${contextMode}`,
@@ -146,20 +155,21 @@ describe('run stream system prompt', () => {
 				))
 					events.push(event);
 
-				expect(activateSkillMock).toHaveBeenCalledWith(
+				expect(inspectSkillMock).toHaveBeenCalledWith(
 					expect.objectContaining({ skills: [registrySkill] }),
 					'writer'
 				);
-				const protectedPrompt = runModelTurnMock.mock.calls[0][9] as string;
-				expect(protectedPrompt).toContain('EXACT WRITER INSTRUCTIONS');
-				expect(protectedPrompt).toContain('"canonicalRoot":"/canonical/skills/writer"');
-				expect(protectedPrompt).toContain('references/style.md');
+				const skillContext = requiredContext(runModelTurnMock.mock.calls[0]);
+				expect(skillContext).toContain('EXACT WRITER INSTRUCTIONS');
+				expect(skillContext).toContain('canonicalRoot');
+				expect(skillContext).toContain('references/style.md');
+				expect(session.messages.at(-1)?.skillIds).toEqual(['writer']);
 				expect(events[0]).toMatchObject({
 					type: 'run_started',
-					tools: expect.arrayContaining(['load_skill']),
+					tools: expect.arrayContaining(['skill']),
 				});
 				if (events[0]?.type !== 'run_started') throw new Error('Expected run_started');
-				expect(events[0].tools).toEqual(expect.arrayContaining(['read', 'load_skill']));
+				expect(events[0].tools).toEqual(expect.arrayContaining(['read', 'skill']));
 			} finally {
 				await fs.rm(root, { recursive: true, force: true });
 			}
@@ -167,22 +177,26 @@ describe('run stream system prompt', () => {
 	);
 
 	it('loads an explicitly requested skill in minimal mode without transporting its body through tool output', async () => {
-		createSkillRegistrySnapshotMock.mockReturnValue({ skills: [registrySkill], diagnostics: [] });
-		activateSkillMock.mockResolvedValue(activatedSkill);
+		createSkillRegistrySnapshotMock.mockReturnValue({
+			skills: [registrySkill],
+			invalid: [],
+			diagnostics: [],
+		});
+		inspectSkillMock.mockResolvedValue(activatedSkill);
 		runModelTurnMock
 			.mockImplementationOnce(async function* () {
 				yield* [];
 				return {
 					content: '',
 					model: 'test-model',
-					toolCalls: [{ id: 'load', name: 'load_skill', args: { name: 'writer' } }],
+					toolCalls: [{ id: 'load', name: 'skill', args: { action: 'load', name: 'writer' } }],
 				};
 			})
 			.mockImplementationOnce(successfulTurn);
 		const session = createSessionState();
 		session.messages = [{ role: 'user', content: 'Use the writer skill to draft this' }];
 		for await (const event of stream(
-			{ location: '/workspace' },
+			{ location: '/workspace', workspace: buildWorkspace('default', '/', '/workspace') },
 			session,
 			{
 				runId: 'implicit-minimal',
@@ -198,74 +212,98 @@ describe('run stream system prompt', () => {
 		))
 			void event;
 
-		expect(createSkillRegistrySnapshotMock).toHaveBeenCalledWith({ projectRoot: '/workspace' });
+		expect(createSkillRegistrySnapshotMock).toHaveBeenCalledWith('kucedr');
 		expect(
 			(runModelTurnMock.mock.calls[0][5] as Array<{ id: string }>).map((tool) => tool.id)
-		).toEqual(expect.arrayContaining(['load_skill']));
+		).toEqual(expect.arrayContaining(['skill']));
 		const firstTurnTools = runModelTurnMock.mock.calls[0][5] as Array<{
 			id: string;
 			description: string;
 		}>;
 		const loadSkillDescription = firstTurnTools.find(
-			(tool) => tool.id === 'load_skill'
+			(tool) => tool.id === 'skill'
 		)?.description;
 		expect(loadSkillDescription).toBe(
-			'Load one Agent Skill by exact name for this run only when the user explicitly asks to load or use it. Its protected instructions and canonical resource root are injected on the next model turn.'
+			'Load an agent skill for a task it covers. action load activates one skill by exact name when the request matches its description or the user asks for it; its instructions and resource root arrive on the next model turn. action list returns the available skills with their descriptions: use it when the name of a skill suggests it may cover the task and its description is needed to decide, or when the user asks to list or inspect skills. action unload ends a loaded skill by name once the task it was loaded for is finished: call it with the last step of that task, never while the skill still waits for an answer from the user. Its instructions stay for the rest of this reply and are gone from the next message.'
 		);
 		expect(loadSkillDescription).not.toContain('Available skill routing metadata');
 		expect(runModelTurnMock.mock.calls[0][3]).not.toContain('Available skill routing metadata');
 		expect(runModelTurnMock.mock.calls[0][3]).not.toContain('Draft polished documents');
-		expect(runModelTurnMock.mock.calls[1][9]).toContain('EXACT WRITER INSTRUCTIONS');
+		expect(requiredContext(runModelTurnMock.mock.calls[0])).not.toContain(
+			'EXACT WRITER INSTRUCTIONS'
+		);
+		expect(requiredContext(runModelTurnMock.mock.calls[1])).toContain('EXACT WRITER INSTRUCTIONS');
 		expect(
 			(runModelTurnMock.mock.calls[1][5] as Array<{ id: string }>).map((tool) => tool.id)
 		).toContain('read');
 		const receipt = session.messages.find(
-			(message) => message.toolCalls?.[0]?.name === 'load_skill'
+			(message) => message.toolCalls?.[0]?.name === 'skill'
 		)?.toolCalls?.[0]?.result?.content;
 		expect(receipt).toContain('"activated":true');
 		expect(receipt).not.toContain('EXACT WRITER INSTRUCTIONS');
 	});
 
-	it('surfaces explicit activation errors before model inference', async () => {
-		createSkillRegistrySnapshotMock.mockReturnValue({ skills: [], diagnostics: [] });
-		activateSkillMock.mockRejectedValue(
+	it('tells the model about an unknown explicit skill instead of failing the run', async () => {
+		createSkillRegistrySnapshotMock.mockReturnValue({
+			skills: [registrySkill],
+			invalid: [],
+			diagnostics: [],
+		});
+		inspectSkillMock.mockRejectedValue(
 			new Error('Skill "missing" was not found in this run\'s registry.')
 		);
+		const session = createSessionState();
 		const events = [];
-		await expect(async () => {
-			for await (const event of stream(
-				{ location: '/workspace' },
-				createSessionState(),
-				{
-					runId: 'missing',
-					task: 'chat',
-					message: 'request',
-					model: 'test-model',
-					type: 'default',
-					agentId: 'main',
-					contextMode: 'minimal',
-					explicitSkill: 'missing',
-				},
-				new AbortController().signal,
-				{ tools: [] }
-			))
-				events.push(event);
-		}).rejects.toThrow('not found');
-		expect(events).toContainEqual(
-			expect.objectContaining({ type: 'run_error', message: expect.stringContaining('not found') })
+		for await (const event of stream(
+			{ location: '/workspace', workspace: buildWorkspace('default', '/', '/workspace') },
+			session,
+			{
+				runId: 'missing',
+				task: 'chat',
+				message: 'request',
+				model: 'test-model',
+				type: 'default',
+				agentId: 'main',
+				contextMode: 'minimal',
+				explicitSkill: 'missing',
+			},
+			new AbortController().signal,
+			{ sandbox }
+		))
+			events.push(event);
+		expect(events).not.toContainEqual(expect.objectContaining({ type: 'run_error' }));
+		expect(runModelTurnMock).toHaveBeenCalled();
+		expect(JSON.stringify(session.messages)).toContain(
+			'The user asked for the \\"missing\\" skill, but it could not be loaded'
 		);
-		expect(runModelTurnMock).not.toHaveBeenCalled();
+		expect(JSON.stringify(session.messages)).toContain('Available skills: writer.');
 	});
 
-	it('lists skills when explicitly requested even when the registry is empty', async () => {
+	it('restores a skill pinned by an earlier run and ignores its legacy history copy', async () => {
+		createSkillRegistrySnapshotMock.mockReturnValue({
+			skills: [registrySkill],
+			invalid: [],
+			diagnostics: [],
+		});
+		inspectSkillMock.mockResolvedValue(activatedSkill);
+		const session = createSessionState();
+		session.messages = [
+			{ role: 'user', content: 'Draft this' },
+			{
+				role: 'user',
+				content: [{ type: 'text', internal: true, kind: 'skill', text: 'OLD COPY' }],
+			},
+			{ role: 'assistant', content: 'draft', skillIds: ['writer'] },
+			{ role: 'user', content: 'Make it shorter' },
+		];
 		const events = [];
 		for await (const event of stream(
-			{ location: '/workspace' },
-			createSessionState(),
+			{ location: '/workspace', workspace: buildWorkspace('default', '/', '/workspace') },
+			session,
 			{
-				runId: 'empty-skills',
+				runId: 'pinned',
 				task: 'chat',
-				message: 'list skills',
+				message: 'Make it shorter',
 				model: 'test-model',
 				type: 'default',
 				agentId: 'main',
@@ -275,67 +313,55 @@ describe('run stream system prompt', () => {
 			{ sandbox }
 		))
 			events.push(event);
-		expect(events[0]).toMatchObject({ type: 'run_started' });
-		if (events[0]?.type !== 'run_started') throw new Error('Expected run_started');
-		expect(events[0].tools).toContain('list_skills');
-		expect(events[0].tools).not.toContain('load_skill');
+		expect(inspectSkillMock).toHaveBeenCalledWith(expect.anything(), 'writer');
+		expect(events[0]).toMatchObject({
+			type: 'run_started',
+			skillActivations: [expect.objectContaining({ id: 'writer' })],
+		});
+		expect(requiredContext(runModelTurnMock.mock.calls[0])).toContain('EXACT WRITER INSTRUCTIONS');
+		expect(JSON.stringify(runModelTurnMock.mock.calls[0][4])).not.toContain('OLD COPY');
 	});
 
-	it('does not expose skill tools for an unrelated Gmail request', async () => {
-		createSkillRegistrySnapshotMock.mockReturnValue({ skills: [registrySkill], diagnostics: [] });
-		const events = [];
+	it('unloads a pinned skill and records the emptied list', async () => {
+		createSkillRegistrySnapshotMock.mockReturnValue({
+			skills: [registrySkill],
+			invalid: [],
+			diagnostics: [],
+		});
+		inspectSkillMock.mockResolvedValue(activatedSkill);
+		const session = createSessionState();
+		session.messages = [
+			{ role: 'user', content: 'Draft this' },
+			{ role: 'assistant', content: 'draft', skillIds: ['writer'] },
+			{ role: 'user', content: 'Stop using the "writer" skill.' },
+		];
 		for await (const event of stream(
-			{ location: '/workspace' },
-			createSessionState(),
+			{ location: '/workspace', workspace: buildWorkspace('default', '/', '/workspace') },
+			session,
 			{
-				runId: 'gmail-without-skills',
+				runId: 'unload',
 				task: 'chat',
-				message: 'show my last gmail emails received',
+				message: 'Stop using the "writer" skill.',
 				model: 'test-model',
 				type: 'default',
 				agentId: 'main',
 				contextMode: 'minimal',
+				unloadSkill: 'writer',
 			},
 			new AbortController().signal,
 			{ sandbox }
 		))
-			events.push(event);
-		expect(events[0]).toMatchObject({ type: 'run_started' });
-		if (events[0]?.type !== 'run_started') throw new Error('Expected run_started');
-		expect(events[0].tools).not.toContain('list_skills');
-		expect(events[0].tools).not.toContain('load_skill');
-		expect(createSkillRegistrySnapshotMock).not.toHaveBeenCalled();
-	});
-
-	it('can expose skill listing without exposing skill loading', async () => {
-		const events = [];
-		for await (const event of stream(
-			{ location: '/workspace' },
-			createSessionState(),
-			{
-				runId: 'list-only-skills',
-				task: 'chat',
-				message: 'list skills',
-				model: 'test-model',
-				type: 'default',
-				agentId: 'main',
-				contextMode: 'minimal',
-				toolsAllow: ['list_skills'],
-			},
-			new AbortController().signal,
-			{ sandbox }
-		))
-			events.push(event);
-		expect(events[0]).toMatchObject({ type: 'run_started' });
-		if (events[0]?.type !== 'run_started') throw new Error('Expected run_started');
-		expect(events[0].tools).toEqual(['list_skills']);
-		expect(events[0].tools).not.toContain('load_skill');
+			void event;
+		expect(requiredContext(runModelTurnMock.mock.calls[0])).not.toContain(
+			'EXACT WRITER INSTRUCTIONS'
+		);
+		expect(session.messages.at(-1)?.skillIds).toEqual([]);
 	});
 
 	it('applies main toolsAllow and toolsDeny to the subagent tool', async () => {
 		const noTools = [];
 		for await (const event of stream(
-			{ location: '/workspace' },
+			{ location: '/workspace', workspace: buildWorkspace('default', '/', '/workspace') },
 			createSessionState(),
 			{
 				runId: 'allow-none',
@@ -355,7 +381,7 @@ describe('run stream system prompt', () => {
 
 		const denied = [];
 		for await (const event of stream(
-			{ location: '/workspace' },
+			{ location: '/workspace', workspace: buildWorkspace('default', '/', '/workspace') },
 			createSessionState(),
 			{
 				runId: 'deny-subagent',
@@ -380,12 +406,14 @@ describe('run stream system prompt', () => {
 
 	it('composes runtime context without duplicating the model tool schemas', async () => {
 		const root = await fs.mkdtemp(path.join(os.tmpdir(), 'kucedr-run-prompt-'));
+		const previousRoot = process.env.KUCEDR_E2E_DATA_ROOT;
+		process.env.KUCEDR_E2E_DATA_ROOT = root;
 		try {
 			const memory = `# Memory\n${Array.from({ length: 500 }, (_, index) => `- Memory ${index}`).join('\n')}\n`;
 			const read = jest.fn(async () => memory);
-			await fs.writeFile(path.join(root, 'IDENTITY.md'), '# Identity');
-			await fs.writeFile(path.join(root, 'SOUL.md'), '# Soul');
-			await fs.writeFile(path.join(root, 'USER.md'), '- **Name:** Alice');
+			await updateProfile('IDENTITY.md', '# Identity');
+			await updateProfile('SOUL.md', '# Soul');
+			await updateProfile('USER.md', '- **Name:** Alice');
 			const session = createSessionState();
 			session.id = '11111111-1111-4111-8111-111111111111';
 			session.folderName = session.id;
@@ -393,7 +421,7 @@ describe('run stream system prompt', () => {
 			session.messages = [{ role: 'user', content: 'Current request' }];
 
 			for await (const event of stream(
-				{ location: root },
+				{ location: root, workspace: buildWorkspace('default', path.dirname(root), root) },
 				session,
 				{
 					runId: 'run',
@@ -425,7 +453,7 @@ describe('run stream system prompt', () => {
 							execute: () => undefined,
 						}),
 					],
-					memory: { read } as never,
+					memory: { read, getConfig: () => ({ includeInPrompt: true }) } as never,
 				}
 			))
 				void event;
@@ -436,16 +464,17 @@ describe('run stream system prompt', () => {
 			) => void;
 			onContextAccepted(systemPrompt);
 			const messages = runModelTurnMock.mock.calls[0][4] as Message[];
-			const contextMessages = runModelTurnMock.mock.calls[0][15] as Message[];
-			expect(systemPrompt).toContain('- **Name:** Alice');
-			expect(systemPrompt).toContain('### MEMORY\nUse memory as durable background context');
+			const runContext = (messages[0].content as Array<{ text: string }>)[0].text;
+			expect(systemPrompt).toContain('# Profile');
+			expect(systemPrompt).toContain('### IDENTITY');
+			expect(systemPrompt).toContain('### SOUL');
+			expect(systemPrompt).toContain('### USER\n- **Name:** Alice');
+			expect(runContext).toContain('## Memory\nUse memory as durable background context');
 			expect(systemPrompt).not.toContain('### MEMORY.md');
 			expect(systemPrompt).not.toContain('# Memory\n');
 			expect(systemPrompt).not.toContain('## Tools available in this runtime');
-			expect(systemPrompt.match(/^## Tools$/gm)).toHaveLength(1);
-			expect(systemPrompt).not.toContain('### Loaded tools');
-			expect(systemPrompt).toContain('- `alpha` (Alpha) — Alpha tool _(Loaded.)_');
-			expect(systemPrompt).toContain('- `mcp__demo__beta` (Beta) — Beta tool _(Loaded.)_');
+			expect(systemPrompt).not.toContain('## Tools');
+			expect(systemPrompt).not.toContain('`alpha`');
 			expect(
 				(runModelTurnMock.mock.calls[0][5] as Array<{ id: string }>).map((tool) => tool.id)
 			).toEqual(['alpha', 'mcp__demo__beta']);
@@ -459,155 +488,11 @@ describe('run stream system prompt', () => {
 				await fs.stat(path.join(session.sessionsPath, session.folderName, 'run.jsonl'))
 			).toBeDefined();
 			expect(memory.length).toBeGreaterThan(4_000);
-			expect(systemPrompt).toContain('- Memory 499');
+			expect(runContext).toContain('- Memory 19');
+			expect(runContext).not.toContain('- Memory 20');
 			expect(read).toHaveBeenCalledTimes(1);
-			expect(contextMessages).toEqual([]);
-			expect(messages[0]).toEqual({ role: 'user', content: 'Current request' });
-		} finally {
-			await fs.rm(root, { recursive: true, force: true });
-		}
-	});
-
-	it('includes the user profile in a minimal main-agent turn', async () => {
-		const root = await fs.mkdtemp(path.join(os.tmpdir(), 'kucedr-run-profile-'));
-		try {
-			await fs.writeFile(path.join(root, 'IDENTITY.md'), '# Identity');
-			await fs.writeFile(path.join(root, 'SOUL.md'), '# Soul');
-			await fs.writeFile(path.join(root, 'USER.md'), '- **Name:** Alice');
-			const session = createSessionState();
-			session.messages = [{ role: 'user', content: 'Hello' }];
-
-			for await (const event of stream(
-				{ location: root },
-				session,
-				{
-					runId: 'minimal-profile',
-					task: 'chat',
-					message: 'Hello',
-					model: 'test-model',
-					type: 'default',
-					agentId: 'main',
-					contextMode: 'minimal',
-				},
-				new AbortController().signal,
-				{ tools: [] }
-			))
-				void event;
-
-			const systemPrompt = runModelTurnMock.mock.calls[0][3] as string;
-			expect(systemPrompt).toContain(
-				"### USER\nAdd projects only when the user chooses to describe them for this profile; do not derive them from workspace files or folders.\n- **Name:** Alice"
-			);
-			expect(systemPrompt).toContain('# Agent runtime context');
-			expect(systemPrompt).toContain('### IDENTITY');
-			expect(systemPrompt).toContain('### SOUL');
-		} finally {
-			await fs.rm(root, { recursive: true, force: true });
-		}
-	});
-
-	it('loads a pending bootstrap for a minimal main-agent turn', async () => {
-		const root = await fs.mkdtemp(path.join(os.tmpdir(), 'kucedr-run-bootstrap-'));
-		try {
-			await fs.writeFile(path.join(root, 'BOOTSTRAP.md'), '# First-run conversation');
-			const session = createSessionState();
-			session.messages = [{ role: 'user', content: 'Hello' }];
-
-			for await (const event of stream(
-				{ location: root },
-				session,
-				{
-					runId: 'bootstrap',
-					task: 'chat',
-					message: 'Hello',
-					model: 'test-model',
-					type: 'default',
-					agentId: 'main',
-					contextMode: 'minimal',
-					interactionMode: 'default',
-				},
-				new AbortController().signal,
-				{ tools: [] }
-			))
-				void event;
-
-			const systemPrompt = runModelTurnMock.mock.calls[0][3] as string;
-			expect(systemPrompt).toContain('\n\n## Workspace\n');
-			expect(systemPrompt).toContain('Missing profile content: identity, soul, user');
-			await expect(fs.readFile(path.join(root, 'AGENTS.md'))).rejects.toMatchObject({
-				code: 'ENOENT',
-			});
-
-			await fs.writeFile(path.join(root, 'IDENTITY.md'), '# Identity');
-			await fs.writeFile(path.join(root, 'SOUL.md'), '# Soul');
-			await fs.writeFile(path.join(root, 'USER.md'), '- **Name:** Alice');
-			await fs.rm(path.join(root, 'BOOTSTRAP.md'));
-			runModelTurnMock.mockClear();
-			for await (const event of stream(
-				{ location: root },
-				createSessionState(),
-				{
-					runId: 'after-bootstrap',
-					task: 'chat',
-					message: 'Hello again',
-					model: 'test-model',
-					type: 'default',
-					agentId: 'main',
-					contextMode: 'minimal',
-					interactionMode: 'default',
-				},
-				new AbortController().signal,
-				{ tools: [] }
-			))
-				void event;
-
-			expect(runModelTurnMock.mock.calls[0][3]).not.toContain('\n\n## Workspace\n');
-			const completePrompt = runModelTurnMock.mock.calls[0][3] as string;
-			expect(completePrompt).toContain('### IDENTITY');
-			expect(completePrompt).toContain('### SOUL');
-			expect(completePrompt).toContain('### USER');
-			expect(completePrompt).not.toContain('### BOOTSTRAP.md');
-		} finally {
-			await fs.rm(root, { recursive: true, force: true });
-		}
-	});
-
-	it('starts onboarding with only profile update tools', async () => {
-		const root = await fs.mkdtemp(path.join(os.tmpdir(), 'kucedr-run-onboarding-'));
-		const previousRoot = process.env.KUCEDR_E2E_DATA_ROOT;
-		process.env.KUCEDR_E2E_DATA_ROOT = root;
-		try {
-			const workspace = path.join(root, 'workspace');
-			const events = [];
-			for await (const event of stream(
-				{ location: workspace },
-				createSessionState(),
-				{
-					runId: 'onboarding',
-					task: 'chat',
-					message: 'Hello',
-					model: 'test-model',
-					type: 'default',
-					agentId: 'main',
-					contextMode: 'workspace',
-				},
-				new AbortController().signal,
-				{ sandbox }
-			))
-				events.push(event);
-			const tools = runModelTurnMock.mock.calls[0][5] as Array<{ id: string }>;
-			expect(tools.map((tool) => tool.id)).toEqual([
-				'update_identity',
-				'update_soul',
-				'update_user',
-				'complete_bootstrap',
-			]);
-			expect(mockLoadMcpTools).not.toHaveBeenCalled();
-			expect(createSkillRegistrySnapshotMock).not.toHaveBeenCalled();
-			expect(events[0]).toMatchObject({ type: 'run_started' });
-			await expect(fs.readFile(path.join(workspace, 'AGENTS.md'))).rejects.toMatchObject({
-				code: 'ENOENT',
-			});
+			expect(JSON.stringify(messages)).not.toContain('"kind":"skill"');
+			expect(messages[1]).toEqual({ role: 'user', content: 'Current request' });
 		} finally {
 			if (previousRoot === undefined) delete process.env.KUCEDR_E2E_DATA_ROOT;
 			else process.env.KUCEDR_E2E_DATA_ROOT = previousRoot;
@@ -622,11 +507,11 @@ describe('run stream system prompt', () => {
 		try {
 			const workspace = path.join(root, 'workspace');
 			await fs.mkdir(workspace, { recursive: true });
-			await fs.writeFile(path.join(workspace, 'IDENTITY.md'), '# Identity');
-			await fs.writeFile(path.join(workspace, 'SOUL.md'), '# Soul');
-			await fs.writeFile(path.join(workspace, 'USER.md'), '- **Name:** Alice');
+			await updateProfile('IDENTITY.md', '# Identity');
+			await updateProfile('SOUL.md', '# Soul');
+			await updateProfile('USER.md', '- **Name:** Alice');
 			for await (const event of stream(
-				{ location: workspace },
+				{ location: workspace, workspace: buildWorkspace('default', root, workspace) },
 				createSessionState(),
 				{
 					runId: 'profile-tools',
@@ -636,6 +521,7 @@ describe('run stream system prompt', () => {
 					type: 'default',
 					agentId: 'main',
 					contextMode: 'workspace',
+					approvalWindowId: 1,
 				},
 				new AbortController().signal,
 				{ sandbox }
@@ -648,12 +534,7 @@ describe('run stream system prompt', () => {
 					'write',
 					'edit',
 					'patch',
-					'undo',
-					'redo',
-					'update_identity',
-					'update_soul',
-					'update_user',
-					'complete_bootstrap',
+					'profile',
 					'tool_search',
 				])
 			);
@@ -665,7 +546,7 @@ describe('run stream system prompt', () => {
 	});
 
 	it.each(['minimal', 'workspace'] as const)(
-		'includes complete memory in %s main chat context',
+		'preserves durable memory and recalls relevant summaries in %s main chat context',
 		async (contextMode) => {
 			const root = await fs.mkdtemp(path.join(os.tmpdir(), 'kucedr-main-memory-'));
 			await fs.writeFile(path.join(root, 'IDENTITY.md'), '# Identity');
@@ -675,9 +556,11 @@ describe('run stream system prompt', () => {
 			session.category = 'main';
 			session.messages = [{ role: 'user', content: 'Current correction' }];
 			const memory = `# Memory\n${Array.from({ length: 500 }, (_, index) => `- Memory ${index}`).join('\n')}\n`;
-			const read = jest.fn(async () => memory);
+			const read = jest.fn(
+				async () => memory + '## Summaries\n- Discussed the correction.\n- Chose lavender.'
+			);
 			for await (const event of stream(
-				{ location: root },
+				{ location: root, workspace: buildWorkspace('default', path.dirname(root), root) },
 				session,
 				{
 					runId: `memory-${contextMode}`,
@@ -687,20 +570,23 @@ describe('run stream system prompt', () => {
 					type: 'default',
 					agentId: 'main',
 					contextMode,
-					interactionMode: 'default',
 				},
 				new AbortController().signal,
-				{ tools: [], memory: { read } as never }
+				{ tools: [], memory: { read, getConfig: () => ({ includeInPrompt: true }) } as never }
 			))
 				void event;
 			expect(read).toHaveBeenCalledTimes(1);
-			expect(runModelTurnMock.mock.calls[0][3]).toContain('- Memory 499');
+			const messages = JSON.stringify(runModelTurnMock.mock.calls[0][4]);
+			expect(messages).toContain('- Memory 19');
+			expect(messages).not.toContain('- Memory 20');
+			expect(messages).toContain('- Discussed the correction.');
+			expect(messages).not.toContain('lavender');
 			expect(runModelTurnMock.mock.calls[0][10]).toEqual([]);
 			await fs.rm(root, { recursive: true, force: true });
 		}
 	);
 
-	it.each(['bot', 'task', 'health', 'subagent'] as const)(
+	it.each(['task', 'subagent'] as const)(
 		'keeps personal memory out of %s runs even in workspace mode',
 		async (category) => {
 			const root = await fs.mkdtemp(path.join(os.tmpdir(), 'kucedr-isolated-memory-'));
@@ -709,7 +595,7 @@ describe('run stream system prompt', () => {
 			session.messages = [{ role: 'user', content: 'Background request' }];
 			const read = jest.fn(async () => '- Private preference.');
 			for await (const event of stream(
-				{ location: root },
+				{ location: root, workspace: buildWorkspace('default', path.dirname(root), root) },
 				session,
 				{
 					runId: `isolated-${category}`,
@@ -719,10 +605,9 @@ describe('run stream system prompt', () => {
 					type: 'background',
 					agentId: category,
 					contextMode: 'workspace',
-					interactionMode: 'default',
 				},
 				new AbortController().signal,
-				{ tools: [], memory: { read } as never }
+				{ tools: [], memory: { read, getConfig: () => ({ includeInPrompt: true }) } as never }
 			))
 				void event;
 			expect(read).not.toHaveBeenCalled();
@@ -734,27 +619,26 @@ describe('run stream system prompt', () => {
 	);
 
 	it('keeps pending bootstrap context out of non-main minimal turns', async () => {
-		const root = await fs.mkdtemp(path.join(os.tmpdir(), 'kucedr-run-bot-bootstrap-'));
+		const root = await fs.mkdtemp(path.join(os.tmpdir(), 'kucedr-run-task-bootstrap-'));
 		try {
 			const session = createSessionState();
-			session.category = 'bot';
+			session.category = 'task';
 			session.messages = [{ role: 'user', content: 'Hello' }];
 			await fs.writeFile(path.join(root, 'IDENTITY.md'), '# Identity');
 			await fs.writeFile(path.join(root, 'SOUL.md'), '# Soul');
 			await fs.writeFile(path.join(root, 'BOOTSTRAP.md'), '# Bootstrap');
 
 			for await (const event of stream(
-				{ location: root },
+				{ location: root, workspace: buildWorkspace('default', path.dirname(root), root) },
 				session,
 				{
-					runId: 'bot-bootstrap',
+					runId: 'task-bootstrap',
 					task: 'chat',
 					message: 'Hello',
 					model: 'test-model',
 					type: 'background',
-					agentId: 'channels',
+					agentId: 'tasks',
 					contextMode: 'minimal',
-					interactionMode: 'default',
 				},
 				new AbortController().signal,
 				{ tools: [] }
@@ -764,7 +648,7 @@ describe('run stream system prompt', () => {
 			expect(runModelTurnMock.mock.calls[0][3]).not.toContain('\n\n## Workspace\n');
 			expect(runModelTurnMock.mock.calls[0][10]).toEqual([]);
 			const systemPrompt = runModelTurnMock.mock.calls[0][3] as string;
-			expect(systemPrompt).not.toContain('# Agent runtime context');
+			expect(systemPrompt).not.toContain('# Profile');
 			expect(systemPrompt).not.toContain('### IDENTITY');
 			expect(systemPrompt).not.toContain('### SOUL');
 			expect(systemPrompt).not.toContain('### BOOTSTRAP.md');
@@ -773,158 +657,6 @@ describe('run stream system prompt', () => {
 		}
 	});
 
-	it('caps public web calls only for bot-origin runs', async () => {
-		const calls = Array.from({ length: 9 }, (_, index) => ({
-			id: `web-${index}`,
-			name: 'search_web',
-			args: { query: `query ${index}` },
-		}));
-		const search = jest.fn().mockResolvedValue('public result');
-		const webTool = jsonTool({
-			id: 'search_web',
-			category: 'web',
-			name: 'Search web',
-			description: 'public web search',
-			schema: { type: 'object' },
-			execute: search,
-		});
-		runModelTurnMock.mockImplementationOnce(async function* () {
-			yield* [];
-			return { content: '', model: 'test-model', toolCalls: calls };
-		});
-		const botEvents = [];
-		const botSession = createSessionState();
-		botSession.messages = [{ role: 'user', content: 'public current-events question' }];
-		for await (const event of stream(
-			{ location: '/workspace' },
-			botSession,
-			{
-				runId: 'bot-run',
-				task: 'chat',
-				message: 'search',
-				model: 'test-model',
-				type: 'background',
-				agentId: 'channels',
-				contextMode: 'minimal',
-			},
-			new AbortController().signal,
-			{ tools: [webTool] }
-		))
-			botEvents.push(event);
-		expect(search).not.toHaveBeenCalled();
-		expect(botEvents.at(-1)).toMatchObject({
-			type: 'run_finished',
-			result: { stopReason: 'budget_exhausted' },
-		});
-
-		runModelTurnMock
-			.mockImplementationOnce(async function* () {
-				yield* [];
-				return { content: '', model: 'test-model', toolCalls: calls };
-			})
-			.mockImplementationOnce(successfulTurn);
-		const mainSession = createSessionState();
-		mainSession.messages = [{ role: 'user', content: 'public current-events question' }];
-		for await (const event of stream(
-			{ location: '/workspace' },
-			mainSession,
-			{
-				runId: 'main-run',
-				task: 'chat',
-				message: 'search',
-				model: 'test-model',
-				type: 'default',
-				agentId: 'main',
-				contextMode: 'minimal',
-			},
-			new AbortController().signal,
-			{ tools: [webTool] }
-		))
-			void event;
-		expect(search).toHaveBeenCalledTimes(9);
-	});
-
-	it.each(['microphone_recorder', 'camera_recorder', 'screen_recorder'])(
-		'summarizes after %s starts without allowing more tools',
-		async (id) => {
-			// camera_recorder defaults to 'ask', which a headless run can only deny.
-			setAgentProfileTool('chat', { kind: 'builtin', id }, { permission: 'allow' });
-			const recorder = jsonTool({
-				id,
-				category: 'system',
-				name: id,
-				description: id,
-				capability: { effects: ['sensor', 'write'] },
-				schema: { type: 'object' },
-				execute: () => ({ id: 'recording-1', status: 'recording' }),
-			});
-			runModelTurnMock
-				.mockImplementationOnce(async function* () {
-					yield* [];
-					return {
-						content: '',
-						model: 'test-model',
-						toolCalls: [{ id: 'record', name: id, args: {} }],
-					};
-				})
-				.mockImplementationOnce(successfulTurn);
-			const events = [];
-			for await (const event of stream(
-				{ location: '/workspace' },
-				createSessionState(),
-				{
-					runId: `${id}-run`,
-					task: 'chat',
-					message: 'Start recording',
-					model: 'test-model',
-					type: 'default',
-					agentId: 'main',
-					contextMode: 'minimal',
-				},
-				new AbortController().signal,
-				{ tools: [recorder] }
-			))
-				events.push(event);
-
-			expect(runModelTurnMock).toHaveBeenCalledTimes(2);
-			expect(runModelTurnMock.mock.calls[1][5]).toEqual([]);
-			expect(events.at(-1)).toMatchObject({
-				type: 'run_finished',
-				result: { text: 'done', stopReason: 'end_turn' },
-			});
-		}
-	);
-
-	it('rejects a malformed Plan response before publishing it', async () => {
-		const events = [];
-		await expect(async () => {
-			for await (const event of stream(
-				{ location: '/workspace' },
-				createSessionState(),
-				{
-					runId: 'plan-output',
-					task: 'chat',
-					message: 'Plan this',
-					model: 'test-model',
-					type: 'default',
-					agentId: 'main',
-					contextMode: 'minimal',
-					interactionMode: 'plan',
-				},
-				new AbortController().signal,
-				{ tools: [] }
-			))
-				events.push(event);
-		}).rejects.toThrow('exactly one non-empty <proposed_plan> envelope');
-
-		expect(events).not.toContainEqual(expect.objectContaining({ type: 'assistant_message' }));
-		expect(events).toContainEqual(
-			expect.objectContaining({
-				type: 'run_error',
-				message: expect.stringContaining('<proposed_plan>'),
-			})
-		);
-	});
 
 	it('emits exactly one terminal event when cancelled', async () => {
 		const session = createSessionState();
@@ -934,7 +666,7 @@ describe('run stream system prompt', () => {
 		const events = [];
 
 		for await (const event of stream(
-			{ location: '/workspace' },
+			{ location: '/workspace', workspace: buildWorkspace('default', '/', '/workspace') },
 			session,
 			{
 				runId: 'run',
@@ -968,7 +700,7 @@ describe('run stream system prompt', () => {
 
 		await expect(async () => {
 			for await (const event of stream(
-				{ location: '/workspace' },
+				{ location: '/workspace', workspace: buildWorkspace('default', '/', '/workspace') },
 				session,
 				{
 					runId: 'run',
@@ -1001,7 +733,7 @@ describe('run stream system prompt', () => {
 		const events = [];
 
 		for await (const event of stream(
-			{ location: '/workspace' },
+			{ location: '/workspace', workspace: buildWorkspace('default', '/', '/workspace') },
 			session,
 			{
 				runId: 'run',
@@ -1023,8 +755,8 @@ describe('run stream system prompt', () => {
 
 	it('pins the resolved execution contract for delegated children', async () => {
 		const scope = {
-			ownerId: 'channel',
-			source: 'channel' as const,
+			ownerId: 'task',
+			source: 'task' as const,
 			sessionId: 'parent',
 			runId: 'parent',
 		};
@@ -1035,17 +767,25 @@ describe('run stream system prompt', () => {
 			const mainCalls = runModelTurnMock.mock.calls.filter(
 				(call) => call[0].agentId === 'main'
 			).length;
-			return mainCalls === 1
+			if (mainCalls === 1)
+				return {
+					content: '',
+					model: 'pinned-model',
+					toolCalls: [{ id: 'find', name: 'tool_search', args: { query: 'subagent' } }],
+				};
+			return mainCalls === 2
 				? {
 						content: '',
 						model: 'pinned-model',
-						toolCalls: [{ id: 'delegate', name: 'subagent', args: { task: 'inspect' } }],
+						toolCalls: [
+							{ id: 'delegate', name: 'subagent', args: { tasks: [{ id: 'inspect', task: 'inspect' }] } },
+						],
 					}
 				: { content: 'parent result', model: 'pinned-model', toolCalls: [] };
 		});
 
 		for await (const _event of stream(
-			{ location: '/workspace' },
+			{ location: '/workspace', workspace: buildWorkspace('default', '/', '/workspace') },
 			createSessionState(),
 			{
 				runId: 'parent-run',
@@ -1057,7 +797,6 @@ describe('run stream system prompt', () => {
 				type: 'background',
 				agentId: 'main',
 				contextMode: 'minimal',
-				interactionMode: 'default',
 				scope,
 			},
 			new AbortController().signal,
@@ -1065,10 +804,6 @@ describe('run stream system prompt', () => {
 		))
 			void _event;
 
-		const parentCall = runModelTurnMock.mock.calls.find((call) => call[0].agentId === 'main');
-		expect((parentCall?.[5] as Tool[]).map((tool) => tool.id)).toEqual(
-			expect.arrayContaining(['subagent', 'subagents'])
-		);
 		const childCall = runModelTurnMock.mock.calls.find((call) => call[0].agentId === 'subagent');
 		const childInput = childCall?.[0];
 		expect(childInput).toMatchObject({
@@ -1106,7 +841,7 @@ describe('run stream system prompt', () => {
 			.mockImplementationOnce(successfulTurn);
 		const events = [];
 		for await (const event of stream(
-			{ location: '/workspace' },
+			{ location: '/workspace', workspace: buildWorkspace('default', '/', '/workspace') },
 			createSessionState(),
 			{
 				runId: 'delegation-synthesis',
@@ -1123,7 +858,7 @@ describe('run stream system prompt', () => {
 			events.push(event);
 
 		expect(runModelTurnMock).toHaveBeenCalledTimes(2);
-		expect(runModelTurnMock.mock.calls[1][5]).toEqual([]);
+		expect(runModelTurnMock.mock.calls[1][5]).toEqual([subagents]);
 		expect(events.at(-1)).toMatchObject({
 			type: 'run_finished',
 			result: { text: 'done', stopReason: 'budget_exhausted' },
@@ -1156,7 +891,7 @@ describe('run stream system prompt', () => {
 			});
 			const events = [];
 			for await (const event of stream(
-				{ location: '/workspace' },
+				{ location: '/workspace', workspace: buildWorkspace('default', '/', '/workspace') },
 				session,
 				{
 					task: 'chat',
@@ -1171,7 +906,7 @@ describe('run stream system prompt', () => {
 				events.push(event);
 
 			expect(runModelTurnMock).toHaveBeenCalledTimes(2);
-			if (boundary !== 'turns') expect(runModelTurnMock.mock.calls[1][5]).toEqual([]);
+			if (boundary !== 'turns') expect(runModelTurnMock.mock.calls[1][5]).toEqual([tool]);
 			expect(execute).toHaveBeenCalledTimes(['output', 'turns'].includes(boundary) ? 1 : 0);
 			expect(events.at(-1)).toMatchObject({
 				type: 'run_finished',
@@ -1200,7 +935,7 @@ describe('run stream system prompt', () => {
 		const events = [];
 		await expect(async () => {
 			for await (const event of stream(
-				{ location: '/workspace' },
+				{ location: '/workspace', workspace: buildWorkspace('default', '/', '/workspace') },
 				createSessionState(),
 				{
 					task: 'chat',
@@ -1214,7 +949,7 @@ describe('run stream system prompt', () => {
 			))
 				events.push(event);
 		}).rejects.toThrow('non-empty final answer');
-		expect(runModelTurnMock).toHaveBeenCalledTimes(2);
+		expect(runModelTurnMock).toHaveBeenCalledTimes(3);
 		expect(events.at(-1)).toMatchObject({ type: 'run_finished', result: { stopReason: 'error' } });
 	});
 
@@ -1253,7 +988,7 @@ describe('run stream system prompt', () => {
 			const events = [];
 			const run = async () => {
 				for await (const event of stream(
-					{ location: '/workspace' },
+					{ location: '/workspace', workspace: buildWorkspace('default', '/', '/workspace') },
 					session,
 					{
 						task: 'chat',
@@ -1269,17 +1004,14 @@ describe('run stream system prompt', () => {
 					if (outcome === 'cancel' && event.type === 'tool_call_end') controller.abort();
 				}
 			};
-			if (outcome === 'tools') await expect(run()).rejects.toThrow('non-empty final answer');
-			else await run();
+			await run();
 			expect(execute).toHaveBeenCalledTimes(1);
-			expect(runModelTurnMock).toHaveBeenCalledTimes(
-				outcome === 'cancel' ? 1 : outcome === 'tools' ? 2 : 3
-			);
+			expect(runModelTurnMock).toHaveBeenCalledTimes(outcome === 'cancel' ? 1 : 3);
 			expect(events.at(-1)).toMatchObject({
 				type: 'run_finished',
 				result: {
 					stopReason:
-						outcome === 'cancel' ? 'cancelled' : outcome === 'tools' ? 'error' : 'end_turn',
+						outcome === 'cancel' ? 'cancelled' : outcome === 'tools' ? 'budget_exhausted' : 'end_turn',
 					...(outcome === 'empty' ? { text: 'done' } : {}),
 				},
 			});
@@ -1316,14 +1048,14 @@ describe('run stream system prompt', () => {
 					model: 'test-model',
 					toolCalls: [
 						{ id: 'read-call', name: 'read', args: {} },
-						{ id: 'edit-call', name: 'edit', args: {} },
+						{ id: 'edit-call', name: 'edit', args: { path: 'file.txt' } },
 					],
 				};
 			})
 			.mockImplementationOnce(successfulTurn);
 
 		for await (const _event of stream(
-			{ location: '/workspace' },
+			{ location: '/workspace', workspace: buildWorkspace('default', '/', '/workspace') },
 			createSessionState(),
 			{
 				runId: 'file-edit',
@@ -1346,15 +1078,11 @@ describe('run stream system prompt', () => {
 		expect(runModelTurnMock).toHaveBeenCalledTimes(2);
 	});
 
-	it('exposes only task-management tools for an explicit scheduled-task update', async () => {
-		const tools = ['read', 'complete_bootstrap', 'list_tasks', 'update_task'].map((id) =>
+	it('preloads task-management tools for an explicit scheduled-task update', async () => {
+		const tools = ['read', 'write', 'task'].map((id) =>
 			jsonTool({
 				id,
-				category: id.includes('task')
-					? 'task'
-					: id === 'complete_bootstrap'
-						? 'bootstrap'
-						: 'core',
+				category: id.includes('task') ? 'task' : 'core',
 				name: id,
 				description: `${id} description`,
 				schema: { type: 'object' },
@@ -1363,7 +1091,7 @@ describe('run stream system prompt', () => {
 		);
 
 		for await (const _event of stream(
-			{ location: '/workspace' },
+			{ location: '/workspace', workspace: buildWorkspace('default', '/', '/workspace') },
 			createSessionState(),
 			{
 				runId: 'enable-scheduled-tasks',
@@ -1381,15 +1109,13 @@ describe('run stream system prompt', () => {
 
 		expect(
 			(runModelTurnMock.mock.calls[0][5] as Array<{ id: string }>).map((tool) => tool.id)
-		).toEqual(['list_tasks', 'update_task']);
-		const systemPrompt = runModelTurnMock.mock.calls[0][3] as string;
-		expect(systemPrompt).not.toContain('## Tools available in this runtime');
+		).toEqual(['read', 'write', 'task', 'tool_search']);
 	});
 
 	it('activates a searched native tool for the next turn', async () => {
 		const execute = jest.fn();
 		const bash = jsonTool({
-			id: 'bash',
+			id: 'run_command',
 			category: 'core',
 			name: 'Bash',
 			description: 'Run a command',
@@ -1411,14 +1137,14 @@ describe('run stream system prompt', () => {
 				return {
 					content: '',
 					model: 'test-model',
-					toolCalls: [{ id: 'run-bash', name: 'bash', args: { command: 'pwd' } }],
+					toolCalls: [{ id: 'run-bash', name: 'run_command', args: { command: 'pwd' } }],
 				};
 			})
 			.mockImplementationOnce(successfulTurn);
 		const session = createSessionState();
 
 		for await (const _event of stream(
-			{ location: '/workspace' },
+			{ location: '/workspace', workspace: buildWorkspace('default', '/', '/workspace') },
 			session,
 			{
 				runId: 'search-native',
@@ -1439,19 +1165,36 @@ describe('run stream system prompt', () => {
 		).toEqual(['tool_search']);
 		expect(
 			(runModelTurnMock.mock.calls[1][5] as Array<{ id: string }>).map((tool) => tool.id)
-		).toEqual(['tool_search', 'bash']);
-		expect(runModelTurnMock.mock.calls[0][3]).toContain(
-			'- `bash` (Bash) — Run a command _(Available through `tool_search`.)_'
-		);
-		expect(runModelTurnMock.mock.calls[1][3]).toContain(
-			'- `bash` (Bash) — Run a command _(Loaded.)_'
-		);
+		).toEqual(['tool_search', 'run_command']);
+		expect(runModelTurnMock.mock.calls[0][3]).toContain('- `run_command`: Run a command');
+		expect(runModelTurnMock.mock.calls[1][3]).toContain('- `run_command`: Run a command');
 		expect(runModelTurnMock.mock.calls[0][3].match(/^## Tools$/gm)).toHaveLength(1);
 		expect(runModelTurnMock.mock.calls[1][3].match(/^## Tools$/gm)).toHaveLength(1);
 		expect(session.toolCalls.find((call) => call.id === 'find-bash')?.result?.content).toContain(
-			'"selectedToolIds":["bash"]'
+			'"selectedToolIds":["run_command"]'
 		);
 		expect(execute).toHaveBeenCalledTimes(1);
+	});
+
+	it('exposes permitted model tools when tool search is disabled', async () => {
+		const modelTool = (id: string): Tool => jsonTool({
+			id, category: 'integration', name: id, description: 'Model operation',
+			schema: { type: 'object' }, execute: jest.fn(),
+		});
+		const allowed = modelTool('mdl__provider__model_fim');
+		const denied = modelTool('mdl__provider__model_edit');
+		for await (const _event of stream(
+			{ location: '/workspace', workspace: buildWorkspace('default', '/', '/workspace') },
+			createSessionState(),
+			{
+				runId: 'model-tools-no-search', task: 'chat', message: 'Complete code',
+				model: 'test-model', type: 'default', agentId: 'main', contextMode: 'minimal',
+				toolsDeny: ['tool_search', denied.id], approvalWindowId: 1,
+			},
+			new AbortController().signal,
+			{ tools: [allowed, denied], progressiveDiscovery: true }
+		)) void _event;
+		expect((runModelTurnMock.mock.calls[0][5] as Tool[]).map((tool) => tool.id)).toEqual([allowed.id]);
 	});
 
 	it('uses cached MCP tools and exposes a match after tool_search', async () => {
@@ -1469,8 +1212,7 @@ describe('run stream system prompt', () => {
 		mockLoadMcpTools.mockResolvedValue({
 			tools: [mcpTool],
 			entries: [{ tool: mcpTool, serverId: 'billing', serverName: 'Billing' }],
-			onChanged: () => () => undefined,
-			diagnostics: {
+						diagnostics: {
 				configuredServers: 1,
 				enabledServers: 1,
 				connectedServers: 1,
@@ -1495,7 +1237,7 @@ describe('run stream system prompt', () => {
 			})
 			.mockImplementationOnce(successfulTurn);
 		for await (const _event of stream(
-			{ location: '/workspace' },
+			{ location: '/workspace', workspace: buildWorkspace('default', '/', '/workspace') },
 			createSessionState(),
 			{
 				runId: 'mcp-search',
@@ -1519,20 +1261,37 @@ describe('run stream system prompt', () => {
 			(runModelTurnMock.mock.calls[1][5] as Array<{ id: string }>).map((tool) => tool.id)
 		).toContain(mcpTool.id);
 		expect(runModelTurnMock.mock.calls[0][3]).toContain(
-			'- `mcp__billing__invoices` (Invoices) — Find customer invoices _(Available through `tool_search`.)_'
+			'- `mcp__billing__*`: invoices'
 		);
 		expect(runModelTurnMock.mock.calls[1][3]).toContain(
-			'- `mcp__billing__invoices` (Invoices) — Find customer invoices _(Loaded.)_'
+			'- `mcp__billing__*`: invoices'
 		);
 		expect(execute).not.toHaveBeenCalled();
 	});
 
-	it('does not discover health for a request explicitly naming Gmail MCP', async () => {
+	it('preloads a named MCP server next to the required tools and keeps the rest discoverable', async () => {
 		const health = jsonTool({
 			id: 'get_health',
 			category: 'bootstrap',
 			name: 'Get health',
 			description: 'Read the current HEALTH.md information.',
+			schema: { type: 'object' },
+			execute: jest.fn(),
+		});
+		const read = jsonTool({
+			id: 'read',
+			category: 'core',
+			name: 'Read',
+			description: 'Read a file.',
+			schema: { type: 'object' },
+			execute: jest.fn(),
+		});
+		const gmail = jsonTool({
+			id: 'mcp__gmail__search_threads',
+			category: 'integration',
+			name: 'Search threads',
+			description: 'Search Gmail inbox threads',
+			policy: { kind: 'mcp', serverId: 'gmail', toolName: 'search_threads' },
 			schema: { type: 'object' },
 			execute: jest.fn(),
 		});
@@ -1542,19 +1301,13 @@ describe('run stream system prompt', () => {
 				return {
 					content: '',
 					model: 'test-model',
-					toolCalls: [
-						{
-							id: 'find-gmail',
-							name: 'tool_search',
-							args: { query: 'read latest received Gmail message inbox' },
-						},
-					],
+					toolCalls: [{ id: 'find-health', name: 'tool_search', args: { query: 'get_health' } }],
 				};
 			})
 			.mockImplementationOnce(successfulTurn);
 		const session = createSessionState();
 		for await (const _event of stream(
-			{ location: '/workspace' },
+			{ location: '/workspace', workspace: buildWorkspace('default', '/', '/workspace') },
 			session,
 			{
 				runId: 'gmail-search',
@@ -1566,16 +1319,18 @@ describe('run stream system prompt', () => {
 				contextMode: 'minimal',
 			},
 			new AbortController().signal,
-			{ tools: [health], progressiveDiscovery: true }
+			{ tools: [health, read, gmail], progressiveDiscovery: true }
 		))
 			void _event;
 
-		expect(session.toolCalls.find((call) => call.id === 'find-gmail')?.result?.content).toContain(
-			'"selectedToolIds":[]'
+		const firstTurn = (runModelTurnMock.mock.calls[0][5] as Array<{ id: string }>).map(
+			(tool) => tool.id
 		);
+		expect(firstTurn).toEqual(expect.arrayContaining(['read', 'mcp__gmail__search_threads']));
+		expect(firstTurn).not.toContain('get_health');
 		expect(
 			(runModelTurnMock.mock.calls[1][5] as Array<{ id: string }>).map((tool) => tool.id)
-		).not.toContain('get_health');
+		).toContain('get_health');
 	});
 
 	it('reloads a named MCP catalog after authorization before searching tools', async () => {
@@ -1588,16 +1343,7 @@ describe('run stream system prompt', () => {
 			schema: { type: 'object' },
 			execute: jest.fn(),
 		});
-		const authorize = jest.spyOn(authorizeModule, 'requestMcpAuthorizationTool').mockReturnValue(
-			jsonTool({
-				id: 'request_mcp_authorization',
-				category: 'integration',
-				name: 'Request MCP authorization',
-				description: 'Authorize Gmail',
-				schema: { type: 'object' },
-				execute: () => ({ status: 'already_authorized', serverId: 'gmail' }),
-			})
-		);
+		const authorize = jest.spyOn(authorizeModule, 'checkMcpAuthorization').mockReturnValue({ status: 'already_authorized', serverId: 'gmail' });
 		const testServer = jest.spyOn(mcpModule, 'testMcpServer').mockResolvedValue({
 			ok: true,
 			tools: ['search_threads'],
@@ -1609,8 +1355,7 @@ describe('run stream system prompt', () => {
 				tools: [],
 				entries: [],
 				uncataloged: [{ serverId: 'gmail', serverName: 'Gmail' }],
-				onChanged: () => () => undefined,
-				diagnostics: {
+								diagnostics: {
 					configuredServers: 1,
 					enabledServers: 1,
 					connectedServers: 0,
@@ -1626,8 +1371,7 @@ describe('run stream system prompt', () => {
 				tools: [gmail],
 				entries: [{ tool: gmail, serverId: 'gmail', serverName: 'Gmail' }],
 				uncataloged: [],
-				onChanged: () => () => undefined,
-				diagnostics: {
+								diagnostics: {
 					configuredServers: 1,
 					enabledServers: 1,
 					connectedServers: 0,
@@ -1654,7 +1398,7 @@ describe('run stream system prompt', () => {
 		const events: unknown[] = [];
 		try {
 			for await (const _event of stream(
-				{ location: '/workspace' },
+				{ location: '/workspace', workspace: buildWorkspace('default', '/', '/workspace') },
 				createSessionState(),
 				{
 					runId: 'gmail-auth-search',
@@ -1664,7 +1408,6 @@ describe('run stream system prompt', () => {
 					type: 'default',
 					agentId: 'main',
 					contextMode: 'minimal',
-					interactionMode: 'default',
 					approvalWindowId: 1,
 				},
 				new AbortController().signal,

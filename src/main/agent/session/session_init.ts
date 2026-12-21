@@ -6,7 +6,6 @@ import { persist } from './session_persist';
 import { resolveSessionId } from './session_resolve_session_id';
 import { sanitizeMessages } from './session_sanitize_messages';
 import { sessionFolderName } from './session_session_folder_name';
-import { sessionsRoot } from './session_sessions_root';
 import { DEFAULT_CATEGORY } from './session_types';
 import type { SessionCoordinator } from './coordinator';
 import { messagesFilePath } from './session_messages_file_path';
@@ -21,15 +20,17 @@ export function init(
 	state.lease?.release();
 	state.lease = undefined;
 	state.pendingMessages = undefined;
-	state.id = resolveSessionId(input.sessionId, config.location, category);
+	const root = config.workspace.sessions;
+	state.id = resolveSessionId(input.sessionId, root, category, config.workspace.id);
 	state.category = category;
+	state.workspace = config.workspace.id;
 	state.folderName = sessionFolderName(state.id);
-	state.sessionsPath = sessionsRoot(config.location);
-	const storedMessages = loadMessagesBySessionId(state.id, config.location);
+	state.sessionsPath = root;
+	const storedMessages = loadMessagesBySessionId(state.id, root);
 	const legacySessionId = input.legacySessionId ?? input.sessionId;
 	const legacyMessages =
 		legacySessionId && legacySessionId !== state.id && storedMessages.length === 0
-			? loadMessagesBySessionId(legacySessionId, config.location)
+			? loadMessagesBySessionId(legacySessionId, root)
 			: [];
 	state.messages = sanitizeMessages([
 		...(storedMessages.length > 0 ? storedMessages : legacyMessages),
@@ -40,7 +41,11 @@ export function init(
 	}
 	const additions = sanitizeMessages(input.messages ?? []);
 	if (input.message || (input.files?.length ?? 0) > 0) {
-		additions.push({ role: 'user', content: toUserContent(input.message, input.files ?? []) });
+		additions.push({
+			role: 'user',
+			content: toUserContent(input.message, input.files ?? []),
+			createdAtMs: Date.now(),
+		});
 	}
 	if (state.lease && input.deferPersist) {
 		state.pendingMessages = additions;
@@ -49,7 +54,7 @@ export function init(
 		state.messages.push(...additions);
 	}
 	state.model = input.model ?? 'default';
-	state.maxTurns = input.maxTurns ?? input.maxIterations ?? 20;
+	state.maxTurns = input.maxTurns ?? input.maxIterations ?? 32;
 	state.toolCalls = [];
 	state.usage = { inputTokens: 0, outputTokens: 0 };
 	state.numTurns = 0;

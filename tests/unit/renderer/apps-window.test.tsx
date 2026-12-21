@@ -13,6 +13,7 @@ jest.mock('react-i18next', () => {
 const settings = { ...APP_WINDOW_DEFAULTS, width: 1200, height: 900, resizable: false };
 
 beforeEach(() => {
+	Object.assign(globalThis, { __VITE_ENV__: { DEV: false, PROD: true } });
 	Object.defineProperty(window, 'PointerEvent', { configurable: true, value: MouseEvent });
 	Object.defineProperty(window, 'apps', {
 		configurable: true,
@@ -23,6 +24,7 @@ beforeEach(() => {
 					title: 'My App',
 					description: 'Uploaded app',
 					metadata: { version: '1.0.0', category: 'Tools', entry: 'index.html' },
+					mode: 'window',
 				},
 			]),
 			getSettings: jest.fn().mockResolvedValue(settings),
@@ -63,12 +65,12 @@ it('shows app information before its window configuration', async () => {
 		</MemoryRouter>
 	);
 
-	const information = await screen.findByRole('heading', { name: 'settings.apps.information' });
+	const information = await screen.findByRole('heading', { name: 'My App' });
 	const configuration = screen.getByRole('heading', { name: 'settings.apps.window.title' });
 	expect(information.compareDocumentPosition(configuration)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
 });
 
-it('offers deletion from the detail page options menu', async () => {
+it('offers deletion from the detail page header', async () => {
 	const user = userEvent.setup();
 	render(
 		<MemoryRouter initialEntries={['/settings/apps/my-app']}>
@@ -80,8 +82,7 @@ it('offers deletion from the detail page options menu', async () => {
 	);
 
 	await screen.findByText('My App');
-	await user.click(screen.getByRole('button', { name: 'common.moreOptions' }));
-	await user.click(screen.getByRole('menuitem', { name: 'settings.apps.deleteAction' }));
+	await user.click(screen.getByRole('button', { name: 'settings.apps.deleteAction' }));
 
 	expect(window.apps.delete).toHaveBeenCalledWith('my-app');
 	expect(await screen.findByText('Apps list')).toBeInTheDocument();

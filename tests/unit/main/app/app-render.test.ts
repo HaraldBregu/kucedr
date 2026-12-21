@@ -9,6 +9,9 @@ jest.mock('../../../../src/main/translucency', () => ({
 		visualEffectState: 'followWindow',
 	})),
 }));
+jest.mock('../../../../src/main/agent/tools/web/browser/under', () => ({
+	paneTabUnderPointer: () => undefined,
+}));
 
 type Handler = (...args: unknown[]) => void;
 
@@ -94,7 +97,7 @@ describe('app renderer', () => {
 		);
 		expect(harness.create).toHaveBeenCalledWith(
 			expect.objectContaining({
-				frame: false,
+				frame: true,
 				resizable: true,
 				title: 'Project',
 				transparent: true,
@@ -163,7 +166,6 @@ describe('app renderer', () => {
 		harness.handlers.get('app-command')?.({}, 'browser-forward');
 		harness.handlers.get('swipe')?.({}, 'left');
 		harness.handlers.get('swipe')?.({}, 'right');
-
 		expect(harness.viewWebContents.navigationHistory.goBack).toHaveBeenCalledTimes(2);
 		expect(harness.viewWebContents.navigationHistory.goForward).toHaveBeenCalledTimes(2);
 	});

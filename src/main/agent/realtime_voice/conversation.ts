@@ -13,7 +13,7 @@ import type { Config, Message, ToolCall } from '../types';
 import type { RealtimeVoiceHistoryMessage } from '../../models/adapters/realtime_voice';
 import { realtimeVoiceHistory } from './history';
 import { loadMessagesBySessionId } from '../session/session_load_messages_by_session_id';
-import type { MemoryService } from '../../../shared/memory_types';
+import type { MemoryRoute, MemoryService } from '../../../shared/memory_types';
 
 export interface RealtimeVoiceConversation {
 	readonly persistenceSessionId?: string;
@@ -41,7 +41,8 @@ export type RealtimeVoiceConversationFactory = (
 export function realtimeVoiceConversationFactory(
 	config: Config,
 	coordinator = new SessionCoordinator(),
-	memory?: MemoryService
+	memory?: MemoryService,
+	route?: MemoryRoute
 ): RealtimeVoiceConversationFactory {
 	return (chatSessionId, modelId) => {
 		const state = createSessionState();
@@ -55,11 +56,11 @@ export function realtimeVoiceConversationFactory(
 			'voice',
 			coordinator
 		);
-		const contextMessages = loadMessagesBySessionId(chatSessionId, config.location);
+		const contextMessages = loadMessagesBySessionId(chatSessionId, config.workspace.sessions);
 		const toolCalls = new Map<string, ToolCall>();
 		const completedToolCalls = new Set<string>();
 		const capture = () => {
-			void memory?.capture(voiceSessionId, state.messages).catch(() => undefined);
+			void memory?.capture(voiceSessionId, state.messages, route).catch(() => undefined);
 		};
 		for (const message of state.messages) {
 			for (const toolCall of message.toolCalls ?? []) {

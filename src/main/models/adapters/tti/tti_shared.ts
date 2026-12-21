@@ -39,6 +39,9 @@ export function detectMimeType(base64: string): string {
 	return 'image/png';
 }
 
+export const IMAGE_POLL_ATTEMPTS = 120;
+export const IMAGE_POLL_INTERVAL_MS = 2000;
+
 export async function poll<T>(
 	providerName: string,
 	attempts: number,

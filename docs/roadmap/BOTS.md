@@ -1,0 +1,205 @@
+# 28. Bots
+
+Part of the [Roadmap](README.md). Status: mostly built, rewritten 2026-12-11 from a read of `dev`
+at `ce7bcaf685`. Nothing here was checked in the running app _(not verified)_.
+
+A workspace has one main agent and any number of bots. The main agent is the same in every
+workspace: one soul, one identity, one memory. A bot belongs to the workspace it was made in, so
+one workspace can have four bots and another none. The user talks to a bot in its chats; the main
+agent and other bots hand it work in the background.
+
+Decided 2026-12-10: a bot has its own system prompt, model, tools, skills, memory and chats, kept
+apart from the main agent and from other bots.
+Decided 2026-12-11: bots are background workers. The main agent or another bot hands a bot a task,
+the bot works alone and reports back. The user can still chat with a bot directly; both channels
+stay.
+
+## What exists today
+
+**Workspaces and the main agent**
+
+- Every workspace shares the main agent's memory, knowledge and Library at the top of `~/.kucedr`
+  (`src/main/workspaces/build.ts`). A sealed case is the exception and keeps its own.
+- The soul, identity and user profile are one set of files for the whole app
+  (`src/main/profile/path.ts`).
+
+**Bots**
+
+- A bot is a record in one settings file (`src/main/bots/store.ts`, type in `src/shared/bot.ts`):
+  name, system prompt, avatar, model, effort, skills, the tools switched off, and its workspace.
+- Create stamps the bot with the current workspace (`bots/create.ts`); the sidebar and the `bot`
+  tool list only that workspace's bots (`bots/workspace.ts`).
+- A bot's menu in the sidebar moves it to another workspace, with its chats and memory
+  (`bots/move.ts`; not while it works), or copies its setup there as a new bot without them
+  (`bots/copy.ts`). Added 2026-12-13. A move drops an event trigger that can no longer fire: one
+  of the moved bot's tasks that waits for a bot left behind, and one of a bot left behind that
+  waits for the moved bot (`bots/unwait.ts`).
+- A bot name is unique in its workspace, ignoring case and spaces around it: create and change
+  refuse a name another bot there has, and a copy or move into a workspace that has the name
+  gives the bot "Name 2", "Name 3" and so on (`bots/taken.ts`, `bots/free.ts`; 2026-12-15).
+  Duplicates saved before stay until the bot is saved again.
+- A create, change, delete, move or copy, from a form or the `bot` tool, tells the windows of the
+  workspaces involved, so the sidebar, the bot panel and the bots window reload (`ipc/bots.ts`,
+  `agent/tools/bots/manage.ts`).
+- A bot run uses the bot's prompt in place of the main persona
+  (`agent/system/system_build_bot_prompt.ts`), its model and effort, and only its tools and skills
+  (`agent/agent.ts`, enforced in `agent/runner/run_stream.ts`). A bot never gets the `profile`
+  or the `application` tool; those are the main agent's. A bot has an MCP tool only when
+  that tool is picked for it (`Bot.mcp`, none by default; changed 2026-12-13).
+- A bot can run on a coding agent from Settings › Coding in place of a model (`Bot.harness`, added
+  2026-12-13, not run in the app). The form has a "Use Harness" switch
+  (`pages/home/bots/Edit.tsx`; in the bots window `bots/Engine.tsx`); the Model row then lists
+  that agent's models and efforts only. The bot's chat is then one coding session with the chat's
+  id (`CodingSessions.turn`, `agent/runner/harness.ts`): it works in the workspace's files with
+  the agent's own tools and skills, shows in Activity. With the user in the chat, what the agent asks is put to them there: an
+  approval as the chat's approval card, a question as its question card
+  (`agent/runner/interaction.ts`, since 2026-12-13); in a background run approvals wait in
+  Activity and questions are declined. Which actions ask at all is set in Settings › Coding. The bot's name, prompt and "This session" part are added to the agent's own system prompt on
+  every turn (since 2026-12-14): Claude's preset gets them appended, Codex takes them as
+  developer instructions, Pi as an appended system prompt and Cline as its system prompt. The
+  bot's memory goes ahead of the chat's first message. Its model, effort, skills, tools, MCP tools and "ask first" do
+  not apply and are hidden in the form; it has no `bot`, `caller` or `setup` tool, takes text
+  files and images as attachments (Claude also PDFs), has no run timeout and cannot be reachable from the network. Only the agent's
+  words are kept in the chat; its tool calls are in the session's log in Activity. Each of its
+  chats leaves one line in the bot's memory (`bots/log.ts`): what it was asked last, how the reply
+  ended and the files it changed. The three latest are kept, a chat that goes on replaces its
+  own line, and a new chat starts with them. Nothing is written while memory is switched off.
+  A message that starts with a slash and a command name goes to the agent as it is, so the agent's
+  own commands work in the chat (2026-12-13). Claude lists its commands (`goal`, `compact`,
+  `context` and some fifty more, asked of its CLI without a model call) and the chat's slash menu
+  shows them in place of Kucedr's skills and task commands; Pi, Codex and Cline list none. `/clear`
+  is Kucedr's for every agent: it drops the agent's session, and the next message opens a new
+  one. Checked against the real Claude CLI with a scripted model server, not with an account.
+  Several chats of one such bot share that memory and the folder and write in it at the same
+  time, with no folder lock; each turn starts with what the bot's other chats of the last day are
+  on and which files they changed (`bots/others.ts`).
+- A bot's memory is its own folder, `memory/bots/<id>` (`bots/memory.ts`). Knowledge stays shared
+  with the workspace.
+- Bot chats live in the shared `sessions/` with the bot id in `info.json` (`bots/session.ts`) and
+  stay out of the main chat list.
+- Each tool a bot has is either allowed or "ask first" (`Bot.toolsAsk`, picked in the form).
+  Allowed tools run without asking, also in handed tasks. "Ask first" tools show the approval in
+  a chat with the user. In the bot's own background work (its task, or a task from the main chat
+  or another of the user's bots) nobody can answer and they run without asking; in a task from
+  another user they are refused (`runner/run_tool_call.ts`). Tools the app-wide rules deny stay
+  denied. Added 2026-12-11, background rule changed 2026-12-13.
+  A call that asks for what it touches, not for its tool's setting (a key file such as `.env`, a
+  place outside the trusted folders, a command outside the sandbox, a site not yet allowed, an
+  action that always asks), still shows the approval in a chat with the user and is refused in
+  background work. Before 2026-12-16 the check run just before a tool refused every call the bot's
+  rules let through, ask-first tools included, with "Permission changed before execution".
+- A bot with a folder of its own works there in place of the workspace's files, and its tools
+  trust it as they trust those files. So the folder keeps to the rules of a workspace folder: not
+  the home folder or one above it, not Kucedr's own data and not another workspace's folder
+  (`bots/folder.ts`). It is checked when the bot is saved and before each run, since a workspace
+  made later can overlap it. Added 2026-12-16.
+- The system prompt has a "This session" part that differs by what the chat is: a chat with the
+  user, a run started by the schedule, a listener or "Run now", a task from the main chat, a task
+  from another bot, or a task from another user (`bots/situation.ts`). Added 2026-12-13.
+- A bot has a list of background tasks (`Bot.tasks`, at most 20): each is a text and an optional
+  trigger (a schedule, a file change in a workspace folder, the app starting, a web request,
+  another bot ending a task, or a signal of the computer). A task without
+  a trigger runs only when the user starts it. The single `goal` with its schedule and trigger
+  was removed 2026-12-13; bots saved with one lose it.
+- In a chat with the user a bot has the `setup` tool (`agent/tools/bots/setup.ts`) to show, add,
+  change and remove its own background tasks. It is not there in background runs or handed tasks,
+  and it cannot change the bot's tools, model or prompt. Added 2026-12-13.
+- A bot with the `bot` tool on sees the workspace's other bots, with the first 300 characters
+  of their prompts, in its system prompt (`bots/peers.ts`). Added 2026-12-11.
+- A bot's memory is extracted as soon as each run ends, not after two idle minutes. Its memory
+  file can be shown in its folder from its setup (Open location, `pages/home/bots/Memory.tsx`).
+  Added 2026-12-11. A task from another user is not extracted (2026-12-13).
+- Deleting a bot removes its memory; its chats stay and show in the main chat list again
+  (`bots/remove.ts`). A bot deleted while it works, from its form or the `bot` tool, first has
+  its jobs, background task runs and chat turns stopped, its coding agent's turn included, and is
+  removed once they have ended (`Agent.stopBot`, 2026-12-15). A task of another bot whose event trigger waits for it loses the trigger
+  and is then started only by the user. Deleting a workspace deletes its bots
+  (`workspaces/remove.ts`).
+
+**Talking to bots**
+
+- The user: a Bots group in the sidebar with a card per bot (`pages/home/bots/Bots.tsx`);
+  right-click a card for a new chat, Run now, edit, copy, move or delete. A card opens the bot's
+  panel with its setup and chats; right-click a chat to rename, clear, compact, open its location,
+  export, archive or delete it (`pages/home/bots/Panel.tsx`, `chatMenu.ts`). The bots window
+  (`src/renderer/src/bots/`) uses the same chat menu.
+- The main agent and other bots: the `bot` tool (`agent/tools/bots/bot.ts`) with `list`, `show`,
+  `harnesses`, `create`, `update`, `delete`, `send`, `answer`, `status` and `stop`. `send` returns at once and the bot works in a chat of its own. A bot takes
+  several tasks at once, each a job in a chat of its own (`Agent.botJobs`, by session), and a chain
+  is at most two bots deep. Two bots keep one lasting chat: what bot A sends to bot B lands in the
+  same chat on B's side (`bots/pair.ts`), and while that chat is at work a send starts a new chat
+  beside it. The main chat starts a new chat for each task. Sessions of bots on a coding agent write
+  in the workspace's files at the same time, with no folder lock between them. Another user's task
+  is still taken only by a bot that is free. It runs without the bot's memory, the session lines
+  in it, the `bot` tool and the list of other bots, also in its subagents (2026-12-15), and runs
+  no commands (`bash`, `process`), because the command sandbox reads files outside the workspace
+  where its file tools are refused (2026-12-16).
+- Reporting back: when a bot finishes, fails or has a question, the caller is told. A calling chat
+  is woken; a calling bot gets the report as its next turn (`Agent.runBotJob`,
+  `Agent.notifyBotCaller`).
+- Asking back: a bot working on a handed task has the `caller` tool
+  (`agent/tools/bots/caller.ts`) to ask whoever sent it; the job waits until the answer comes
+  through `send`.
+- Every bot chat the user did not start carries `delegatedBy` in its `info.json`: `main`, a bot
+  id, `remote:` and an account, or what started the bot's own run (`schedule`, `manual`, `files`,
+  `start`, `webhook`, `event`, `device`). Such chats stay out of the sidebar, show in the bot panel's History with a label, and
+  open read-only: no prompt input, and a send into one is refused (`bots/starter.ts`,
+  `ipc/agent.ts`). An open one shows the run live. Changed 2026-12-13.
+- A bot's reply reaches the caller marked as the bot's own words, not instructions.
+
+**Create and edit**
+
+- One form (`pages/home/bots/Edit.tsx`): avatar, name, detail, what it does, model or coding
+  agent, effort, tools, MCP tools, skills and background tasks. A new bot or a copy opens it in a
+  dialog; an existing bot is edited inline in its panel. A new bot starts with the core tools and
+  `bot` on. A bot made by the `bot` tool without `toolsOff` gets the same tools off, also when it
+  runs on a coding agent, so it keeps them when it goes back to a model.
+- An avatar is a picture: one of the dragons in `resources/bots`, a picture from the Library or an
+  uploaded one, or one drawn by the image model.
+
+## Features
+
+| # | Feature | What the user gets | State | Size left |
+| --- | --- | --- | --- | --- |
+| 28.1 | Bots per workspace | Each workspace has its own bots; a bot never shows in another workspace | Built | |
+| 28.2 | Create a bot | A short form: avatar, name, what it does, model, tools, skills | Built | |
+| 28.3 | Bot profile | A run uses the bot's prompt, model, effort, tools and skills | Built | |
+| 28.4 | Chats under each bot | Start, reopen, rename, clear, export and delete a bot's chats | Built | |
+| 28.5 | Own memory | Each bot remembers on its own; knowledge is shared with the workspace | Built | |
+| 28.6 | Per-bot tools | Tools and skills are switched per bot; switched-off tools are refused | Built | |
+| 28.7 | Bots talk to each other | A bot hands a task to another bot in the background and hears back | Built | |
+| 28.8 | Main agent drives bots | The main chat lists bots, hands them tasks, reads their state and stops them | Built | |
+| 28.9 | Questions back to the caller | A working bot asks whoever sent it and goes on with the answer | Built | |
+| 28.10 | Bot avatars | Dragon pictures, a Library or uploaded picture, or one drawn by the image model | Built | |
+| 28.20 | Working status | While a bot's turn loop runs, its record carries `status` (session, task or chat, since); its prompt says so, `list` and `status` show it. Since 2026-12-14 a send to a working bot is taken and runs beside its other work | Built 2026-12-11, not run in the app; `bots/status.ts` | |
+| 28.11 | In-app check | Every item above walked through in the built app: two workspaces, bots in one only, a main-to-bot task, a bot-to-bot task, a question back, a restart mid-job | Open | S |
+| 28.12 | Job state in the interface | The bot card shows working, waiting, failed or idle, and a waiting question can be seen without opening the calling chat | Partly: since 2026-12-13 handed and background chats are listed in the bot's History and can be read while they run. Still open: the waiting state and question from `Agent.botJobs`, and a stop button for a background run | S |
+| 28.13 | MCP tools per bot | The bot form lists the MCP tools by server with a switch each; a bot has none unless picked | Built 2026-12-13, not run in the app; `Bot.mcp`, filtered in `runner/run_stream.ts`. A server that has never listed its tools shows none to pick | |
+| 28.14 | Jobs that survive a restart | A job running at quit is shown as stopped after the restart instead of forgotten | Partly, built 2026-12-17, checked outside the app with a stand-in store, not run in the app: at start a bot still marked as working gets a failed run "The app closed during the run." in its runs and loses the mark, which used to stay for good (`bots/interrupted.ts`). The run carries no task id and only the oldest of several loops. Still open: a bot that waited for the job is not told, since `Agent.botJobs` stays in memory | S |
+| 28.15 | Long jobs | A bot job is not cut by the 10-minute run timeout (`agent/agent.ts`) | Open | S |
+| 28.16 | Triggers | A background task starts from a listener: a schedule, a file change in a workspace folder, or the app starting | Built 2026-12-13, not run in the app; `bots/listen.ts` and one file per kind in `bots/listeners/`, `BotTask.trigger`. One trigger per task. A file change waits for 30 quiet seconds, runs at most every 5 minutes after the task's own last run and is dropped while the bot is busy. Added 2026-12-14, checked outside the app only: `webhook` (a request to the loopback server Tasks uses, `POST /hook/<task id>` with the task's secret as bearer token, kept sealed in `BotTask.hook`; the body reaches the bot as untrusted data; the form copies a ready command; it answers 202 when the run starts, 429 within 5 minutes of the task's last run, and 409 when the run does not start, such as while the task's last run still works), `event` (another bot of the workspace ended a piece of work: a turn in a chat with the user, a task handed to it or one of its own background tasks, but not a task from another user's bot, a question or a stopped turn; the `bot.finished` and `bot.failed` work events carry the chain of bots that led to the work, kept per chat in `Agent.botChains`, and a bot in the chain is not started again) and `device` (wake, unlock, network back, on battery, from Electron's `powerMonitor` and `net`; waits up to a minute for the network after a wake). Webhook and device tasks run at most every 5 minutes. Added 2026-12-16, checked outside the app only: a schedule whose time passed while the app was closed runs once at the next start, counted from the task's last run, so a task that never ran is not caught up (`listeners/schedule.ts`); a task that comes due while the network is down waits and starts once it is back, unless the bot runs on a model on this computer (`bots/hold.ts`, `bots/offline.ts`; a held start is lost if the app quits first, and a schedule's is then caught up at the next start); and the webhook address keeps its port across restarts, taken from the data folder's path, unless another program holds that port (`tasks/tasks_hook_fixed.ts`). Open: mail, feeds and chat channels as triggers; other app events (a Settings task or a backup ending); a keyboard shortcut; several triggers per task | S |
+| 28.21 | Background tasks | A bot has a list of background tasks on its own record, each with what starts it; a trigger or "Run now" starts one in a chat of its own, the card shows working, failed or the schedule, and its runs are kept on the bot | Rebuilt 2026-12-13 as a list, not run in the app; `bots/task.ts`, `Agent.runBotTask`. A task that comes due while its own last run still works is skipped; a bot's other tasks and chats run beside it. A stopped run is kept with the error "The run was stopped." and starts no event trigger. No catch-up for times missed while closed, one fixed token ceiling, still under the 10-minute timeout (28.15) |
+| 28.22 | Bots on a coding agent | A bot answers through Claude, Codex, Cline, Pi or OpenCode in place of a model; the form hides the options that do not apply | Built 2026-12-13, checked outside Electron with a scripted agent, not run in the app. OpenCode added 2026-12-16 through its SDK (`coding/agents/opencode.ts`), checked outside Electron against the installed opencode 1.15.12 with a scripted model: turns, approvals, corrections, stop, read only, plan, questions, sign-in with an API key and sign-out. Since 2026-12-13 this is the only way to a coding agent: the chat agent's `agent` tool was removed. The main chat's `bot` tool lists the signed-in agents with their models (action `harnesses`) and sets or clears `harness` on create and update (2026-12-14). Open: tool calls shown in the chat, a folder other than the workspace's files | S |
+| 28.23 | Approvals from a coding bot | When a bot on a coding agent, in a task another bot handed it, asks for a permission or has a question, the bot that handed the task over gets it, puts a permission to the user in its chat and passes the answer on with `bot` action `answer`. A new bot has the `bot` tool on, and its prompt lists the other bots with their detail, whether each is on a coding agent and how to ask them (`bots/peers.ts`) | Built 2026-12-14, checked outside Electron with a faked run, not run in the app; `Agent.askBotCaller`, `BotJobs.permit` and `answer`. A permission cannot be given by the run that was woken with the request, only after the user or the bot's own caller replied. A background chat with an open request can be written in (`asking` in the snapshot). The main chat's own tasks still keep their approvals in Activity | |
+| 28.24 | Sessions of one bot know of each other | A bot's sessions share its one memory and are told what its other sessions are doing; no memory is shared between bots or with the main agent | Built 2026-12-14, checked outside Electron, not run in the app. Every bot: one line per session in its memory with what it was asked and how its reply ended (`bots/log.ts`, the three latest). A bot on a model: its other running sessions in the run's context at the start of each run (`bots/now.ts`, from `bots/loops.ts`). A bot on a coding agent: the note of its other sessions ahead of every turn, now with each one's last step (`bots/others.ts`), and after the first turn the lines of its memory that are new since (`given` in `coding/background.ts`). Open: nothing reaches a run that is already going | |
+| 28.25 | Detail | A bot has a `detail`: its specialization in a word or two, such as Developer or Social media, at most 60 characters | Built 2026-12-14, not run in the app; `Bot.detail`, set under the name in the bot form, by the `bot` tool on create and update, shown by `list` and `show`, and described in the bot-creator skill (1.9.0). Shown as the second line of the bot's card in the sidebar and the bots window, and to other bots in their prompt; not in the bot's own prompt | |
+| 28.26 | Terminal bots | A bot with "Use Terminal" shows a coding agent's own program (Claude Code, Codex, Pi, Cline, OpenCode) in place of its chat. Its panel lists its terminal sessions and starts one on any installed agent; the agent picked in its settings is only the default. Work handed to it and its own tasks each open a new terminal session on the default agent, with the task sent at once; the first turn's reply goes back as the result. Every session of the bot, whatever agent runs it, shares one notes folder | Built 2026-12-15 (owner's decisions that day), checked by typecheck, unit tests of the terminal manager and IPC, and a Pi run against fake servers; not run in the app. Programs run in main and outlive windows; a window that opens a session replays its output (`terminal/manager.ts`). Handed work: `Agent.openTerminal`, settled by the program's turn end (Claude Stop hook, Codex notify, Pi extension `terminal/pi.ts`, OpenCode plugin `terminal/opencode.ts`); Cline reports no turns, so its handed work runs one-shot and its exit ends the work. OpenCode (2026-12-16) gets the bot's prompt as an instructions file only the user can read, not in argv, resumes its session only when its database has it (`terminal/kept.ts`), and was checked with the real launch, hook server and opencode 1.15.12 in a PTY against a scripted model: handed task, notes, effort, turn end, resume and its permission prompt's notice. Notes: `<bot memory>/notes/` (`bots/notes.ts`), MEMORY.md kept by the agents (Claude Code through `autoMemoryDirectory`), sessions.md written by the app with one line per session and where its transcript is (`bots/handoff.ts`), plain files outside the vault. Open: a windowless session waiting on a permission or folder-trust prompt waits for the user until they open it (Claude's, Pi's and OpenCode's permission prompts notify; Codex's and Cline's prompts and every folder-trust prompt do not); the prompt with the bot's memory is passed in argv; an agent's own transcript is not removed with a deleted chat | |
+| 28.17 | Who may talk to whom | Each bot lists the bots it may message; all by default | Open; today every bot in the workspace can reach every other | S |
+| 28.18 | Bot page | Settings for one bot with its runs and its memory (view and forget) | Partly, built 2026-12-17, seen in an isolated build with one stand-in bot: Settings › Memory lists what each bot of the workspace remembers, retired items included, with a delete per item (`settings/pages/memory/Bots.tsx`, `bots:memories` and `bots:forget`). No page per bot, no edit, and the runs stay on the bot's card | M |
+| 28.19 | Voice bots | A bot answers in the voice mode | Partly: `Bot.voice` holds a voice-to-voice model (2026-12-14), but no chat or task runs on it, so the bot form and the bots window no longer show the "Use voice agent" switch or a voice model, and saving a bot there drops its voice (2026-12-15) | M |
+
+Order: 28.11 first, since nothing is checked yet; then 28.12, 28.14 and 28.15, which make
+background work visible and dependable; the rest by demand.
+
+## Open decisions
+
+- **Bot memory or the main memory.** Bots keep their own memory (decided 2026-12-10). If a bot
+  should also read the main agent's memory, that is a new switch per bot; not planned.
+- **Chats of a deleted bot.** Today they return to the main chat list. The earlier plan marked
+  them "from a deleted bot" in history. Recommended: keep today's behaviour until someone trips
+  on it.
+- **Long jobs (28.15).** Recommended: no fixed limit for bot jobs, with `stop` as the control, the
+  same as the coding sessions.
+- **Bots reachable from outside.** Built in [Agent-to-agent](A2A.md): other users' bots through a
+  live Supabase relay that stores nothing, found in the online bot registry (29.1–29.5, rebuilt
+  2026-12-11, not run in the app), third-party agents after (29.6–29.12).

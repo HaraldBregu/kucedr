@@ -17,7 +17,7 @@ export function assertRagConsent(
 		consent.recipient !== ragRecipient('embedding', providerId, modelId, indexName, configuration)
 	)
 		throw new Error(
-			'Confirm remote embedding disclosure for document text and search queries in RAG settings.'
+			'Confirm remote embedding disclosure for document text and search queries in Knowledge settings.'
 		);
 	if (mirror && !isLocalRagDatabase(configuration)) {
 		const accepted = configuration.mirrorConsent;
@@ -27,7 +27,7 @@ export function assertRagConsent(
 			accepted.recipient !== ragRecipient('mirror', providerId, modelId, indexName, configuration)
 		)
 			throw new Error(
-				'Confirm remote vector database plaintext storage and failed-upload cleanup in RAG settings.'
+				'Confirm remote vector database plaintext storage and failed-upload cleanup in Knowledge settings.'
 			);
 	}
 }

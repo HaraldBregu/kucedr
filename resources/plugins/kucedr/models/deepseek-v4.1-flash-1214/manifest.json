@@ -1,0 +1,63 @@
+{
+	"id": "deepseek/deepseek-v4.1-flash-1214",
+	"name": "DeepSeek V4.1 Flash 1214",
+	"type": "large-language-model",
+	"authentication": "account",
+	"url": "https://avlnxreqkzszsznjhphr.supabase.co/functions/v1/kucedr-ai",
+	"baseUrl": "https://avlnxreqkzszsznjhphr.supabase.co/functions/v1/kucedr-ai",
+	"location": "remote",
+	"metadata": {
+		"protocol": "chat-completions",
+		"costUsdPath": "usage.cost",
+		"gateway": true,
+		"contextWindow": 1048576,
+		"effort": {
+			"path": "reasoning.effort",
+			"unset": [
+				"reasoning.max_tokens",
+				"reasoning.enabled",
+				"reasoning_effort"
+			],
+			"setWhenPresent": {
+				"provider": {
+					"require_parameters": true
+				}
+			},
+			"strict": true
+		},
+		"promptAttachments": [
+			{
+				"kind": "image",
+				"mimeTypes": [
+					"image/jpeg",
+					"image/png",
+					"image/webp"
+				],
+				"extensions": [
+					".jpg",
+					".jpeg",
+					".png",
+					".webp"
+				]
+			}
+		],
+		"inputs": {
+			"reasoning": {
+				"type": "object",
+				"properties": {
+					"effort": {
+						"type": "string",
+						"enum": [
+							"none",
+							"low",
+							"medium",
+							"high"
+						]
+					}
+				}
+			}
+		},
+		"documentationUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1214",
+		"documentationStatus": "verified"
+	}
+}

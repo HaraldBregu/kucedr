@@ -1,4 +1,6 @@
 import type { ToolPart } from '@/components/prompt-kit/tool';
+import { mainCall } from '@shared/main_call';
+import { TOOL_SEARCH_ID } from '@shared/agent_tools';
 import type {
 	AgentHistoryContentBlock,
 	AgentResponseEvent,
@@ -10,6 +12,8 @@ export type AgentToolPart = ToolPart & {
 	status?: AgentToolCallStatus;
 	outputTokens?: number;
 	startedAtMs?: number;
+	sent?: readonly string[];
+	grant?: 'timed' | 'standing';
 };
 
 type AgentToolPartPatch = Omit<Partial<AgentToolPart>, 'toolCallId'>;
@@ -29,6 +33,8 @@ function createAgentToolPart(toolCallId: string, patch: AgentToolPartPatch): Age
 		status: patch.status,
 		outputTokens: patch.outputTokens,
 		startedAtMs: patch.startedAtMs,
+		sent: patch.sent,
+		grant: patch.grant,
 	};
 }
 
@@ -47,6 +53,7 @@ export function updateAgentToolPart(
 	);
 }
 
+// A bot's one-function tool is shown as the main tool call it stands for, so it gets that call's labels, cards and media.
 export function applyAgentResponseEventToTools(
 	tools: readonly AgentToolPart[],
 	event: AgentResponseEvent,
@@ -64,54 +71,58 @@ export function applyAgentResponseEventToTools(
 		case 'user_input_result':
 			return undefined;
 		case 'tool_call_start':
-			if (event.toolName === 'tool_search') return undefined;
+			if (event.toolName === TOOL_SEARCH_ID) return undefined;
 			return updateAgentToolPart(tools, event.toolCallId, {
-				type: event.toolName,
+				type: mainCall(event.toolName, {}).name,
 				state: 'input-streaming',
 				iteration: event.iteration,
 				inputText: '',
 				outputTokens,
 			});
 		case 'tool_call_args_delta':
-			if (event.toolName === 'tool_search') return undefined;
+			if (event.toolName === TOOL_SEARCH_ID) return undefined;
 			return updateAgentToolPart(tools, event.toolCallId, {
-				type: event.toolName,
+				type: mainCall(event.toolName, {}).name,
 				displayName: event.displayName,
 				serviceKind: event.serviceKind,
 				serviceId: event.serviceId,
 				state: 'input-streaming',
 				iteration: event.iteration,
-				inputText: event.argsText,
+				inputText:
+					(tools.find((tool) => tool.toolCallId === event.toolCallId)?.inputText ?? '') +
+					event.jsonDelta,
 			});
 		case 'tool_call_input':
-			if (event.toolName === 'tool_search') return undefined;
+			if (event.toolName === TOOL_SEARCH_ID) return undefined;
 			return updateAgentToolPart(tools, event.toolCallId, {
-				type: event.toolName,
+				type: mainCall(event.toolName, {}).name,
 				displayName: event.displayName,
 				serviceKind: event.serviceKind,
 				serviceId: event.serviceId,
 				state: 'input-available',
 				iteration: event.iteration,
-				input: event.input,
+				input: mainCall(event.toolName, event.input).input,
 				inputText: event.argsText,
 				startedAtMs: receivedAtMs,
 			});
 		case 'tool_call_result': {
-			if (event.toolName === 'tool_search') return undefined;
+			if (event.toolName === TOOL_SEARCH_ID) return undefined;
 			const isError = event.status !== 'ok';
 			const errorText =
 				event.errorText ?? (isError ? event.outputText || 'Tool call failed.' : undefined);
 
 			return updateAgentToolPart(tools, event.toolCallId, {
-				type: event.toolName,
+				type: mainCall(event.toolName, {}).name,
 				state: isError ? 'output-error' : 'output-available',
 				iteration: event.iteration,
-				input: event.input,
+				input: mainCall(event.toolName, event.input).input,
 				output: event.output,
 				outputText: event.outputText,
 				durationMs: event.durationMs,
 				errorText,
 				status: event.status,
+				sent: event.sent,
+				grant: event.grant,
 			});
 		}
 		default:
@@ -127,10 +138,11 @@ export function agentToolPartFromHistoryBlock(
 
 	return {
 		toolCallId: block.toolUseId,
-		type: block.toolName,
+		type: mainCall(block.toolName, {}).name,
 		state: 'input-available',
-		input: block.toolArgs ?? {},
+		input: mainCall(block.toolName, block.toolArgs).input,
 		durationMs: block.durationMs,
 		outputTokens,
+		sent: block.sent,
 	};
 }

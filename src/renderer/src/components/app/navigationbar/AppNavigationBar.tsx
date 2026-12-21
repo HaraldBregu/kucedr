@@ -8,10 +8,7 @@ import { NavigationBarRightContainer } from './NavigationBarRightContainer';
 import { AppNavigationBarButton } from './AppNavigationBarButton';
 import { WindowControls } from './components/WindowControls';
 import { useAppWindowState } from './hooks/useAppWindowState';
-
-const isMac =
-	typeof navigator !== 'undefined' &&
-	(navigator.platform === 'MacIntel' || navigator.platform.startsWith('Mac'));
+import { IS_MAC } from '@/lib/platform';
 
 interface AppNavigationBarProps {
 	readonly leftButtons?: AppNavigationBarButtonDescriptor[];
@@ -26,8 +23,8 @@ export function AppNavigationBar({
 
 	return (
 		<NavigationBarContainer>
-			<NavigationBarLeftContainer isMac={isMac}>
-				{!isMac ? (
+			<NavigationBarLeftContainer isMac={IS_MAC}>
+				{!IS_MAC ? (
 					<Tooltip>
 						<TooltipTrigger render={
 							<Button
@@ -50,13 +47,13 @@ export function AppNavigationBar({
 			</NavigationBarLeftContainer>
 			<div className="flex-1" />
 			{rightButtons.length > 0 ? (
-				<NavigationBarRightContainer className={isMac ? 'mr-3' : undefined}>
+				<NavigationBarRightContainer className={IS_MAC ? 'mr-3' : undefined}>
 					{rightButtons.map((button) => (
 						<AppNavigationBarButton key={button.id} button={button} />
 					))}
 				</NavigationBarRightContainer>
 			) : null}
-			{!isMac ? <WindowControls isMaximized={isMaximized} /> : null}
+			{!IS_MAC ? <WindowControls isMaximized={isMaximized} /> : null}
 		</NavigationBarContainer>
 	);
 }

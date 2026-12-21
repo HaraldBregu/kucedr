@@ -1,0 +1,214 @@
+import { randomUUID } from 'node:crypto';
+import { mkdir } from 'node:fs/promises';
+import { utilityProcess } from 'electron';
+import type { CodingAuthEvent, CodingCatalog, CodingCommand } from '../../../shared/coding_types';
+import { TELEMETRY_OPT_OUTS } from '../../agent/execution/optouts';
+import { requireUnrestrictedNetwork } from '../../privacy/state';
+import type { AgentCatalog, AgentLogin, FromHost, HostCall, HostRun, ToHost } from '../host/protocol';
+import type { CodingHarness, HarnessContext, HarnessOptions } from './types';
+import { killTree } from './tree';
+import { stores } from '../stores';
+import { workerPath } from '../../shared/worker_path';
+
+interface Listener {
+	readonly signal?: AbortSignal;
+	readonly context?: HarnessContext;
+	readonly auth?: (event: CodingAuthEvent) => void;
+	readonly ask?: (event: Extract<CodingAuthEvent, { type: 'prompt' }>) => Promise<string>;
+}
+
+// Runs a coding agent plugin in a utility process of its own, one process per turn or call:
+// Stop ends the turn by ending the process and every process it started.
+export class SdkHarness implements CodingHarness {
+	constructor(private readonly options: HarnessOptions) {}
+
+	async run(input: string, context: HarnessContext): Promise<string> {
+		const sdk = this.options.sdk;
+		if (!sdk) throw new Error(`${this.options.name} has no SDK.`);
+		context.signal.throwIfAborted();
+		const model = sdk.setup === 'model' ? sdk.model(context.settings) : undefined;
+		const apiKey = sdk.setup === 'model' ? undefined : this.options.getApiKey();
+		if (sdk.setup === 'key' && !apiKey)
+			throw new Error(`Save an API key for ${this.options.name} in Settings > Coding.`);
+		try {
+			return (await this.host(
+				{
+					type: 'run',
+					entry: sdk.entry,
+					cwd: context.cwd,
+					input,
+					...(context.files?.length ? { files: context.files } : {}),
+					home: this.options.directory,
+					...(context.nativeSessionId ? { sessionId: context.nativeSessionId } : {}),
+					readOnly: context.settings.toolMode === 'read-only',
+					fullAccess: context.settings.toolMode === 'auto',
+					thinking: context.settings.thinkingLevel,
+					...(context.settings.modelId ? { modelId: context.settings.modelId } : {}),
+					...(model ? { model } : {}),
+					...(apiKey ? { apiKey } : {}),
+					skills: context.skills,
+					...(context.system ? { system: context.system } : {}),
+					...context.modes,
+					env: {},
+					hidden: stores(this.options.directory),
+				},
+				{ signal: context.signal, context }
+			)) as string;
+		} catch (error) {
+			if (context.signal.aborted) throw new Error(`${this.options.name} run cancelled.`, { cause: error });
+			throw error;
+		}
+	}
+
+	async listModels(): Promise<CodingCatalog> {
+		const sdk = this.options.sdk;
+		if (sdk?.setup === 'model') return sdk.catalog();
+		const apiKey = this.options.getApiKey();
+		const managed = sdk !== undefined && sdk.setup === undefined;
+		const catalog =
+			managed || (sdk?.setup === 'key' && apiKey)
+				? ((await this.call('catalog')) as AgentCatalog | undefined)
+				: undefined;
+		const oauth = this.options.provider.authentication === 'oauth2';
+		return {
+			providers: [
+				{
+					id: this.options.provider.id,
+					name: this.options.provider.name,
+					authentication: oauth ? 'oauth' : 'api-key',
+					configured: catalog ? Boolean(catalog.account || catalog.managed || apiKey) : managed || Boolean(apiKey),
+					...(catalog?.managed
+						? { managed: true }
+						: catalog
+							? {
+									authType: apiKey ? 'api_key' : catalog.account === 'oauth' ? 'oauth' : 'api_key',
+									authSource: this.options.directory,
+									...(catalog.accounts ? { accounts: catalog.accounts } : {}),
+								}
+							: managed
+								? { managed }
+								: {}),
+					models: catalog ? [...catalog.models] : [],
+				},
+			],
+		};
+	}
+
+	async listCommands(): Promise<CodingCommand[]> {
+		return ((await this.call('commands')) as CodingCommand[] | undefined) ?? [];
+	}
+
+	async connect(
+		signal: AbortSignal,
+		emit: (event: CodingAuthEvent) => void,
+		ask: (event: Extract<CodingAuthEvent, { type: 'prompt' }>) => Promise<string>
+	): Promise<AgentLogin> {
+		return (await this.call('login', { signal, auth: emit, ask })) as AgentLogin;
+	}
+
+	async disconnect(account?: string): Promise<void> {
+		await this.call('logout', {}, account ? { account } : {});
+	}
+
+	async deleteSession(id: string): Promise<void> {
+		await this.call('deleteSession', {}, { sessionId: id });
+	}
+
+	private async call(
+		method: HostCall['method'],
+		listener: Listener = {},
+		target: Pick<HostCall, 'sessionId' | 'account'> = {}
+	): Promise<unknown> {
+		const sdk = this.options.sdk;
+		if (!sdk) throw new Error(`${this.options.name} has no SDK.`);
+		const apiKey = this.options.getApiKey();
+		return this.host(
+			{
+				type: 'call',
+				entry: sdk.entry,
+				method,
+				home: this.options.directory,
+				...(apiKey ? { apiKey } : {}),
+				...target,
+			},
+			listener
+		);
+	}
+
+	private async host(message: HostRun | HostCall, { signal, context, auth, ask }: Listener): Promise<unknown> {
+		requireUnrestrictedNetwork();
+		await mkdir(this.options.directory, { recursive: true });
+		const child = utilityProcess.fork(workerPath('coder'), [], {
+			serviceName: `Kucedr ${this.options.name}`,
+			cwd: message.type === 'run' ? message.cwd : this.options.directory,
+			env: { ...(await this.options.environment()), ...TELEMETRY_OPT_OUTS },
+		});
+		const post = (next: ToHost): void => void child.postMessage(next);
+		const end = async (): Promise<void> => {
+			if (child.pid) await killTree(child.pid);
+			child.kill();
+		};
+		let stopTimer: NodeJS.Timeout | undefined;
+		const abort = (): void => {
+			post({ type: 'abort' });
+			stopTimer = setTimeout(() => void end(), 3000);
+		};
+		signal?.addEventListener('abort', abort, { once: true });
+		const steers = new Map<string, (taken: boolean) => void>();
+		context?.onSteer(
+			(text) =>
+				new Promise<boolean>((resolve) => {
+					const id = randomUUID();
+					steers.set(id, resolve);
+					post({ type: 'steer', id, text });
+				})
+		);
+		try {
+			return await new Promise<unknown>((resolve, reject) => {
+				child.on('exit', (code) => reject(new Error(`${this.options.name} stopped (${code}).`)));
+				child.on('message', (reply: FromHost) => {
+					if (reply.type === 'done') resolve(reply.output);
+					else if (reply.type === 'error') reject(new Error(reply.message));
+					else if (reply.type === 'steered') {
+						steers.get(reply.id)?.(reply.taken);
+						steers.delete(reply.id);
+					} else if (reply.type === 'auth') auth?.(reply.event);
+					else if (reply.type === 'approve' && ask) {
+						const question = reply.request.questions?.[0];
+						void ask({
+							type: 'prompt',
+							message: question?.question ?? reply.request.toolName,
+							...(question?.options ? { options: question.options } : {}),
+							...(question?.secret ? { secret: true } : {}),
+							...(question?.provider ? { provider: question.provider } : {}),
+						})
+							.then(
+								(answer) => ({ approved: true, answers: question ? { [question.id]: answer } : {} }),
+								() => ({ approved: false })
+							)
+							.then((response) => post({ type: 'approval', requestId: reply.requestId, response }));
+					} else if (!context) return;
+					else if (reply.type === 'event') context.emit(reply.event);
+					else if (reply.type === 'session')
+						void context
+							.saveSession(reply.id)
+							.catch((error: unknown) => console.error('[coding] Could not save the session', error));
+					else if (reply.type === 'approve')
+						void context
+							.approve(reply.request)
+							.catch((error: unknown) => {
+								console.error('[coding] The approval failed and was refused', error);
+								return { approved: false };
+							})
+							.then((response) => post({ type: 'approval', requestId: reply.requestId, response }));
+				});
+				post(message);
+			});
+		} finally {
+			signal?.removeEventListener('abort', abort);
+			clearTimeout(stopTimer);
+			for (const resolve of steers.values()) resolve(false);
+			await end();
+		}
+	}
+}

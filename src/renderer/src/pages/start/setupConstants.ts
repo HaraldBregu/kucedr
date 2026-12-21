@@ -1,5 +1,7 @@
+import i18next from 'i18next';
 import { getProviderApiConfigurationUrl } from '../../../../shared';
 import {
+	liveProviderModels,
 	providerIdsFor,
 	providerModels,
 	providers,
@@ -19,6 +21,7 @@ import type {
 	OnboardingStep,
 	SetupStep,
 } from './setupTypes';
+import { CUSTOM_PROVIDER_ID } from '@shared/providers/custom';
 
 type CatalogProvider = PublicProvider;
 
@@ -34,17 +37,33 @@ function getLlmModelGroups(): ProviderModelGroup[] {
 	return toModelGroups('llm');
 }
 
-function getAssistantLlmModelGroups(): ProviderModelGroup[] {
+async function getAssistantLlmModelGroups(): Promise<ProviderModelGroup[]> {
+	const groups = getLlmModelGroups();
+	const [keyless, stored] = await Promise.all([
+		Promise.all(
+			providers()
+				.filter(
+					(provider) =>
+						provider.authentication === 'none' &&
+						provider.modelsUrl &&
+						!groups.some((group) => group.provider.id === provider.id)
+				)
+				.map(async (provider) => ({ provider, models: await liveProviderModels(provider.id, []) }))
+		),
+		window.provider.list('models'),
+	]);
+	const saved = new Set(stored.filter((entry) => entry.saved).map((entry) => entry.id));
 	const localProvider =
-		providers().find((provider) => provider.id === 'ollama') ??
-		({ id: 'ollama', name: 'Local model provider', baseUrl: '' } as PublicProvider);
+		providers().find((provider) => provider.id === CUSTOM_PROVIDER_ID) ??
+		({ id: CUSTOM_PROVIDER_ID, name: i18next.t('settings.providers.customModelProvider'), baseUrl: '' } as PublicProvider);
 	return [
-		...getLlmModelGroups(),
+		...groups,
+		...keyless.filter((group) => group.models.length > 0),
 		{
 			provider: localProvider,
-			models: [{ id: 'local', name: 'Local model' }],
+			models: [{ id: 'local', name: i18next.t('settings.providers.localModel') }],
 		},
-	];
+	].filter((group) => group.provider.authentication === 'none' || saved.has(group.provider.id));
 }
 
 type ModelIdApi = {
@@ -94,26 +113,10 @@ export const MODEL_SERVICE_DEFINITIONS: readonly ModelServiceDefinition[] = [
 			]);
 			return provider && modelId ? { providerId: provider.id, modelId } : undefined;
 		},
-		loadModelGroups: () => Promise.resolve(getAssistantLlmModelGroups()),
+		loadModelGroups: getAssistantLlmModelGroups,
 		saveSelection: async (provider, model) => {
 			await window.agent.setProvider(provider);
 			return window.agent.setModelId(model.id);
-		},
-	},
-	{
-		id: 'health',
-		title: 'Health check',
-		description: 'Scheduled health checks.',
-		getSelection: async () => {
-			const settings = await window.agent.healthGetSettings();
-			return settings.providerId && settings.modelId
-				? { providerId: settings.providerId, modelId: settings.modelId }
-				: undefined;
-		},
-		loadModelGroups: () => Promise.resolve(getLlmModelGroups()),
-		saveSelection: async (provider, model) => {
-			await window.agent.healthSaveSettings({ providerId: provider.id, modelId: model.id });
-			return true;
 		},
 	},
 	{
@@ -178,35 +181,29 @@ export const MODEL_SERVICE_DEFINITIONS: readonly ModelServiceDefinition[] = [
 	},
 ];
 
-export const SETUP_STEPS: readonly SetupStep[] = ['modelProvider', 'chat', 'voice'];
+export const SETUP_STEPS: readonly SetupStep[] = ['extras', 'modelProvider', 'chat'];
 
-export const ONBOARDING_STEPS: readonly OnboardingStep[] = SETUP_STEPS;
+export const ONBOARDING_STEPS: readonly OnboardingStep[] = ['auth', ...SETUP_STEPS];
 
-export const ONBOARDING_STEP_TITLES: Record<OnboardingStep, string> = {
-	landing: 'Welcome',
-	auth: 'Account',
-	modelProvider: 'Model',
-	chat: 'Chat assistant',
-	voice: 'Voice assistant',
+export const ONBOARDING_STEP_TITLES: Record<Exclude<OnboardingStep, 'landing'>, string> = {
+	auth: 'start.progress.account',
+	modelProvider: 'start.progress.model',
+	chat: 'start.progress.chat',
+	extras: 'start.progress.extras',
 };
-
-export const MASKED_API_KEY_LABEL = 'sk-************' as const;
 
 export const STEP_COPY: Record<SetupStep, { title: string; description: string }> = {
 	modelProvider: {
-		title: 'Model providers',
-		description:
-			'Connect the model providers you want to use. You can add more providers at any time.',
+		title: 'start.steps.modelProvider.title',
+		description: 'start.steps.modelProvider.description',
 	},
 	chat: {
-		title: 'Chat assistant',
-		description:
-			'Choose your chat model and tools. You can update these choices anytime in Settings.',
+		title: 'start.steps.chat.title',
+		description: 'start.steps.chat.description',
 	},
-	voice: {
-		title: 'Voice assistant',
-		description:
-			'Choose how your assistant speaks, listens, and handles live conversations. You can update these choices anytime in Settings.',
+	extras: {
+		title: 'start.steps.extras.title',
+		description: 'start.steps.extras.description',
 	},
 };
 
@@ -233,6 +230,9 @@ export function actionableProviderCatalog(): readonly ProviderCatalogItem[] {
 		apiConfigurationUrl: getProviderApiConfigurationUrl(provider),
 		iconDarkUrl: provider.iconDarkUrl,
 		iconLightUrl: provider.iconLightUrl,
+		order: provider.order,
+		baseUrlSetting: provider.baseUrlSetting,
+		authentication: provider.authentication,
 	}));
 }
 
@@ -245,7 +245,7 @@ export function actionableSearchCatalog(): readonly ProviderCatalogItem[] {
 			webSearches()
 				.filter((entry) => entry.provider.id === provider.id)
 				.map((entry) => entry.name)
-				.join(' - ') || 'Web search',
+				.join(' - ') || i18next.t('settings.providers.webSearch'),
 		supported: true,
 		apiConfigurationUrl: getProviderApiConfigurationUrl(provider),
 		iconDarkUrl: provider.iconDarkUrl,
@@ -261,12 +261,12 @@ export function getErrorMessage(error: unknown, fallback: string): string {
 }
 
 export function getProviderCatalogItem(providerId: string): ProviderCatalogItem {
-	if (providerId === 'custom' || providerId === 'ollama') {
-		const localProvider = providers().find((provider) => provider.id === 'ollama');
+	if (providerId === CUSTOM_PROVIDER_ID) {
+		const localProvider = providers().find((provider) => provider.id === CUSTOM_PROVIDER_ID);
 		return {
 			id: providerId,
-			name: localProvider?.name ?? 'Local model provider',
-			capabilities: 'Local models',
+			name: localProvider?.name ?? i18next.t('settings.providers.customModelProvider'),
+			capabilities: i18next.t('settings.providers.customModels'),
 			supported: true,
 		};
 	}
@@ -299,7 +299,7 @@ export function getSelectedServiceModel(
 	);
 	const selectedModel = selectedProvider?.models.find((model) => model.id === serviceState.modelId);
 	if (
-		selectedProvider?.provider.id === 'ollama' &&
+		selectedProvider?.provider.id === CUSTOM_PROVIDER_ID &&
 		selectedModel?.id === 'local' &&
 		serviceState.localModelId
 	) {

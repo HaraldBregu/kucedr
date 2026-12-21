@@ -1,0 +1,149 @@
+import { expect, test } from '@playwright/test';
+import { mkdir, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { closeApp } from './close';
+import { launchMain } from './helpers';
+
+test('production Apps search works in Electron', async ({
+	browserName: _browserName,
+}, testInfo) => {
+	test.setTimeout(90_000);
+	const { app, page, userDataDir } = await launchMain();
+	try {
+		const fixtures = [
+			{
+				id: 'orbit-notes',
+				title: 'Orbit Notes',
+				description: 'Capture ideas and quick checklists.',
+			},
+			{
+				id: 'timer-desk',
+				title: 'Focus Timer',
+				description: 'Keep track of deep work sessions.',
+			},
+		];
+		for (const fixture of fixtures) {
+			const source = path.join(userDataDir, 'apps', fixture.id);
+			await mkdir(source, { recursive: true });
+			await writeFile(
+				path.join(source, 'manifest.json'),
+				JSON.stringify({
+					title: fixture.title,
+					description: fixture.description,
+					mode: 'window',
+					metadata: { version: '1.0.0', category: 'utility', entry: 'index.html' },
+				})
+			);
+			await writeFile(path.join(source, 'index.html'), `<h1>${fixture.title}</h1>`);
+		}
+		await page.evaluate(() => window.app.setUpdateChannel('off'));
+		await page.reload();
+		await expect(page).toHaveURL(/#\/?home$/);
+		await app.evaluate(({ BrowserWindow }) => {
+			BrowserWindow.getAllWindows()[0].setSize(1100, 850);
+		});
+		await page.evaluate(() => {
+			window.location.hash = '#/settings/apps';
+		});
+		const workspace = page.locator('[data-slot="settings-workspace"]');
+		const notes = workspace.getByRole('link', { name: /Orbit Notes/ });
+		const timer = workspace.getByRole('link', { name: /Focus Timer/ });
+		const search = workspace.getByRole('searchbox', { name: 'Search', exact: true });
+		await expect(notes).toBeVisible();
+		await expect(timer).toBeVisible();
+		await expect(search).toBeVisible();
+		await expect(workspace.getByRole('heading', { name: 'Debug', exact: true })).toHaveCount(0);
+		await expect(workspace.getByLabel('App folder path', { exact: true })).toHaveCount(0);
+		await expect(workspace.getByRole('button', { name: 'Add Path', exact: true })).toHaveCount(0);
+		await expect(workspace.getByRole('button', { name: 'Select Folder', exact: true })).toHaveCount(
+			0
+		);
+
+		const sidebar = page.locator('[data-slot="settings-sidebar"]');
+		const extensions = sidebar.locator('[data-slot="split-pane-group"]').filter({
+			has: page.getByRole('heading', { name: 'Extensions', exact: true }),
+		});
+		await expect(extensions.getByRole('link', { name: 'Apps', exact: true })).toBeVisible();
+		await expect(extensions.getByRole('link', { name: 'Plugins', exact: true })).toBeVisible();
+		await expect(extensions.getByRole('link')).toHaveCount(9);
+		await extensions.getByRole('link', { name: 'Apps', exact: true }).scrollIntoViewIfNeeded();
+		await page.screenshot({ path: testInfo.outputPath('apps-desktop.png'), fullPage: true });
+
+		for (const query of ['  ORBIT NOTES  ', 'CHECKLISTS', 'ORBIT IDEAS']) {
+			await search.fill(query);
+			await expect(notes).toBeVisible();
+			await expect(timer).toHaveCount(0);
+		}
+		await search.fill('DEEP WORK');
+		await expect(timer).toBeVisible();
+		await expect(notes).toHaveCount(0);
+		await search.fill('does-not-exist');
+		await expect(workspace.getByText('No results found', { exact: true })).toBeVisible();
+		await expect(notes).toHaveCount(0);
+		await expect(timer).toHaveCount(0);
+		await workspace.getByRole('button', { name: 'Clear search', exact: true }).click();
+		await expect(search).toHaveValue('');
+		await expect(notes).toBeVisible();
+		await expect(timer).toBeVisible();
+
+		await app.evaluate(({ BrowserWindow }) => {
+			const window = BrowserWindow.getAllWindows()[0];
+			window.setMinimumSize(390, 600);
+			window.setSize(390, 800);
+		});
+		await expect.poll(() => page.evaluate(() => window.innerWidth)).toBe(390);
+		await expect(search).toBeVisible();
+		await expect(notes).toBeVisible();
+		await expect(timer).toBeVisible();
+		expect(
+			await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
+		).toBe(true);
+		await page.screenshot({ path: testInfo.outputPath('apps-narrow.png'), fullPage: true });
+		await app.evaluate(({ BrowserWindow }) => {
+			BrowserWindow.getAllWindows()[0].setSize(1100, 850);
+		});
+		await expect.poll(() => page.evaluate(() => window.innerWidth)).toBe(1100);
+		await notes.getByRole('button', { name: 'Open', exact: true }).click();
+		await expect
+			.poll(() =>
+				app.evaluate(({ BrowserWindow }) =>
+					BrowserWindow.getAllWindows().map((window) => ({
+						visible: window.isVisible(),
+						url: window.webContents.getURL(),
+					}))
+				)
+			)
+			.toEqual(
+				expect.arrayContaining([
+					expect.objectContaining({
+						url: expect.stringContaining('app.html#app/Orbit%20Notes'),
+						visible: true,
+					}),
+				])
+			);
+		await app.evaluate(({ BrowserWindow }) => {
+			BrowserWindow.getAllWindows()
+				.find((window) => window.webContents.getURL().endsWith('#app/Orbit%20Notes'))
+				?.close();
+		});
+		await timer.click();
+		await expect(page).toHaveURL(/#\/settings\/apps\/timer-desk$/);
+		await expect(
+			workspace.getByRole('heading', { name: 'Focus Timer', exact: true })
+		).toBeVisible();
+		await expect(workspace.getByRole('link', { name: /@orbit-notes/ })).toHaveCount(0);
+		await workspace.getByRole('button', { name: 'Open', exact: true }).click();
+		await expect
+			.poll(() =>
+				app.evaluate(({ BrowserWindow }) =>
+					BrowserWindow.getAllWindows().some(
+						(window) =>
+							window.webContents.getURL().endsWith('#app/Focus%20Timer') && window.isVisible()
+					)
+				)
+			)
+			.toBe(true);
+	} finally {
+		await closeApp(app, userDataDir);
+	}
+});

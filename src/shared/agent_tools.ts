@@ -1,4 +1,6 @@
-export const AGENT_TOOL_PROFILE_IDS = ['chat', 'voice', 'tasks', 'health', 'channels'] as const;
+export const TOOL_SEARCH_ID = 'tool_search';
+
+export const AGENT_TOOL_PROFILE_IDS = ['chat', 'voice', 'tasks'] as const;
 
 export type AgentToolProfileId = (typeof AGENT_TOOL_PROFILE_IDS)[number];
 
@@ -18,46 +20,76 @@ export type AgentToolPermission = 'ask' | 'allow' | 'deny';
 
 export interface AgentToolConfiguration {
 	permission: AgentToolPermission;
+	expiresAt?: string;
+	workspace?: string;
 }
 
 export type AgentToolReference =
 	{ kind: 'builtin'; id: string } | { kind: 'mcp'; serverId: string; toolName: string };
 
+export type AgentToolScope = 'read' | 'write' | 'external' | 'spend';
+
+export interface AgentToolGrant {
+	tool: AgentToolReference;
+	expiresAt?: string;
+	workspace?: string;
+}
+
+export interface AgentToolUse {
+	time: string;
+	principal: AgentToolProfileId | 'coder';
+	child?: boolean;
+	tool: string;
+	action?: string;
+	scope: AgentToolScope;
+	resource: string[];
+	decision: 'allow' | 'deny' | 'approve' | 'approve_hour' | 'approve_always' | 'reject';
+}
+
 export const REQUIRED_SYSTEM_TOOL_IDS = new Set([
 	'ask',
-	'complete_bootstrap',
-	'update_identity',
-	'update_soul',
-	'update_user',
+	'profile',
 ]);
 
 export function isAgentToolConfigurable(tool: AgentToolReference): boolean {
 	return tool.kind !== 'builtin' || !REQUIRED_SYSTEM_TOOL_IDS.has(tool.id);
 }
 
-const HEALTH_BUILTIN_TOOL_IDS = new Set([
+const TASKS_BUILTIN_TOOL_IDS = new Set([
 	'read',
 	'write',
 	'edit',
 	'patch',
-	'undo',
-	'redo',
 	'bash',
 	'process',
+	'search_web',
+	'fetch_web_page',
+	'use_web_browser',
+	'application',
+	'knowledge',
+	'skill',
+	TOOL_SEARCH_ID,
+	'task',
+	'subagent',
+]);
+
+const MODEL_BACKED_TOOL_IDS = new Set([
+	'media',
+	'knowledge',
 ]);
 
 export function isAgentToolAllowedForProfile(
 	profileId: AgentToolProfileId,
 	tool: AgentToolReference
 ): boolean {
-	if (tool.kind === 'builtin' && tool.id === 'ask') return profileId === 'chat';
-	if (tool.kind === 'builtin' && tool.id === 'request_mcp_authorization') return profileId === 'chat';
-	if (tool.kind === 'builtin' && tool.id === 'complete_bootstrap') {
-		return profileId === 'chat' || profileId === 'voice';
-	}
-	return (
-		profileId !== 'health' || (tool.kind === 'builtin' && HEALTH_BUILTIN_TOOL_IDS.has(tool.id))
-	);
+	if (tool.kind !== 'builtin') return true;
+	if (profileId === 'tasks') return TASKS_BUILTIN_TOOL_IDS.has(tool.id);
+	if (profileId === 'voice' && (MODEL_BACKED_TOOL_IDS.has(tool.id) || tool.id.startsWith('mdl__')))
+		return false;
+	if (tool.id === 'ask') return profileId === 'chat';
+	// Off in voice: the desktop is controlled from a chat, where each app is approved on screen.
+	if (tool.id === 'use_computer') return profileId === 'chat';
+	return true;
 }
 
 export interface AgentToolProfile {

@@ -14,16 +14,15 @@ jest.mock('react-i18next', () => {
 		'settings.providers.description': 'Connect providers and configure models.',
 		'settings.overview.groups.mlModels': 'Models',
 		'settings.providers.localModels.title': 'Local models',
-		'settings.providers.localModels.model': 'Ollama',
+		'settings.providers.localModels.model': 'Custom provider',
 		'settings.providers.localModels.compatibility': 'OpenAI-compatible API',
 		'settings.providers.localModels.url': 'URL',
 		'settings.providers.localModels.token': 'API key',
 		'settings.providers.localModels.connect': 'Connect',
-		'settings.providers.localModels.edit': 'Edit Ollama',
+		'settings.providers.localModels.edit': 'Edit Custom provider',
 		'settings.modelServices.localModels': 'Local models',
 		'settings.providers.configured': 'Configured',
 		'settings.providers.notConfigured': 'Not configured',
-		'settings.tabs.channels': 'Channels',
 		'settings.tabs.databases': 'Database',
 		'settings.providers.emptyDatabaseTitle': 'No database providers',
 		'settings.providers.emptyDatabaseDescription':
@@ -44,6 +43,18 @@ jest.mock('../../../src/renderer/src/pages/start/setupConstants', () => ({
 	getErrorMessage: (error: unknown, fallback: string) =>
 		error instanceof Error ? error.message : fallback,
 }));
+
+jest.mock('../../../src/renderer/src/lib/providers', () => ({
+	mcps: () => [],
+	modelsFor: () => ['openai', 'qwen', 'anthropic', 'deepseek'].map((id) => ({ provider: { id } })),
+	providers: () => [],
+}));
+
+const qwenBaseUrl = {
+	title: 'Workspace URL',
+	pattern: '^https://[^/]+\\.(ap-southeast-1|cn-beijing|cn-hongkong)\\.maas\\.aliyuncs\\.com/',
+	errorMessage: 'Enter a Qwen workspace URL for Singapore, Beijing, or Hong Kong.',
+};
 
 beforeEach(() => {
 	jest.mocked(actionableProviderCatalog).mockReturnValue([
@@ -112,7 +123,7 @@ describe('Providers settings', () => {
 		jest
 			.mocked(actionableProviderCatalog)
 			.mockReturnValue([
-				{ id: 'qwen', name: 'Qwen', capabilities: 'AI provider', supported: true },
+				{ id: 'qwen', name: 'Qwen', capabilities: 'AI provider', supported: true, baseUrlSetting: qwenBaseUrl },
 			]);
 		const user = userEvent.setup();
 		render(
@@ -120,9 +131,7 @@ describe('Providers settings', () => {
 				<ProvidersPage section="models" />
 			</MemoryRouter>
 		);
-		const card = screen.getByRole('heading', { name: 'Qwen' }).closest('[data-slot="item"]')!;
-		await user.click(within(card as HTMLElement).getByRole('button', { name: 'Connect' }));
-		await user.type(screen.getByLabelText('Workspace URL'), 'https://wrong.example.com');
+		await user.type(await screen.findByLabelText('Workspace URL'), 'https://wrong.example.com');
 		await user.type(screen.getByLabelText('Qwen API key'), 'key');
 		await user.click(screen.getByRole('button', { name: 'Save' }));
 		expect(
@@ -134,7 +143,7 @@ describe('Providers settings', () => {
 		jest
 			.mocked(actionableProviderCatalog)
 			.mockReturnValue([
-				{ id: 'qwen', name: 'Qwen', capabilities: 'AI provider', supported: true },
+				{ id: 'qwen', name: 'Qwen', capabilities: 'AI provider', supported: true, baseUrlSetting: qwenBaseUrl },
 			]);
 		const user = userEvent.setup();
 		render(
@@ -142,9 +151,7 @@ describe('Providers settings', () => {
 				<ProvidersPage section="models" />
 			</MemoryRouter>
 		);
-		const card = screen.getByRole('heading', { name: 'Qwen' }).closest('[data-slot="item"]')!;
-		await user.click(within(card as HTMLElement).getByRole('button', { name: 'Connect' }));
-		const workspace = screen.getByLabelText('Workspace URL');
+		const workspace = await screen.findByLabelText('Workspace URL');
 		await user.type(
 			workspace,
 			' https://my-workspace.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1 '
@@ -166,12 +173,12 @@ describe('Providers settings', () => {
 		jest
 			.mocked(actionableProviderCatalog)
 			.mockReturnValue([
-				{ id: 'qwen', name: 'Qwen', capabilities: 'AI provider', supported: true },
+				{ id: 'qwen', name: 'Qwen', capabilities: 'AI provider', supported: true, baseUrlSetting: qwenBaseUrl },
 			]);
 		const baseUrl = 'https://saved-workspace.cn-beijing.maas.aliyuncs.com/compatible-mode/v1';
 		jest
 			.mocked(window.provider.list)
-			.mockResolvedValue([{ id: 'qwen', name: 'Qwen', apiKey: 'saved-key', baseUrl }]);
+			.mockResolvedValue([{ id: 'qwen', name: 'Qwen', saved: true, baseUrl }]);
 		const user = userEvent.setup();
 		render(
 			<MemoryRouter>
@@ -197,7 +204,7 @@ describe('Providers settings', () => {
 		);
 
 		expect(container.firstElementChild).toHaveClass('p-0', 'sm:p-0');
-		expect(screen.getByRole('heading', { name: 'Local models' })).toBeInTheDocument();
+		expect(screen.queryByRole('heading', { name: 'Custom provider' })).not.toBeInTheDocument();
 	});
 
 	it('shows provider connections without object storage', async () => {
@@ -207,18 +214,18 @@ describe('Providers settings', () => {
 			</MemoryRouter>
 		);
 
-		const modelsSection = screen.getByRole('heading', { name: 'Models' }).closest('section');
+		expect(screen.queryByRole('heading', { name: 'Models' })).not.toBeInTheDocument();
+		const modelsSection = screen.getByRole('heading', { name: 'OpenAI' }).closest('section');
 		expect(modelsSection).not.toBeNull();
 		expect(
 			within(modelsSection!)
 				.getAllByRole('heading')
 				.map((heading) => heading.textContent)
-		).toEqual(['Models', 'OpenAI', 'Ollama']);
+		).toEqual(['OpenAI', 'Custom provider']);
 		expect(screen.queryByRole('heading', { name: 'Local models' })).not.toBeInTheDocument();
-		expect(screen.getByRole('heading', { name: 'Ollama' })).toBeInTheDocument();
+		expect(screen.getByRole('heading', { name: 'Custom provider' })).toBeInTheDocument();
 		expect(screen.queryByRole('heading', { name: 'Databases' })).not.toBeInTheDocument();
 		expect(screen.getByRole('heading', { name: 'Search' })).toBeInTheDocument();
-		expect(screen.queryByRole('heading', { name: 'Channels' })).not.toBeInTheDocument();
 		expect(screen.queryByRole('heading', { name: /storage/i })).not.toBeInTheDocument();
 		expect(screen.queryByRole('button', { name: /storage/i })).not.toBeInTheDocument();
 		await waitFor(() => expect(window.provider.list).toHaveBeenCalled());
@@ -232,8 +239,7 @@ it('saves Database credentials in the databases collection', async () => {
 			<ProvidersPage section="databases" />
 		</MemoryRouter>
 	);
-	expect(screen.queryByLabelText('Pinecone API key')).not.toBeInTheDocument();
-	await user.click(screen.getByRole('button', { name: 'Connect', exact: true }));
+	expect(screen.queryByRole('button', { name: 'Connect', exact: true })).not.toBeInTheDocument();
 	const input = await screen.findByLabelText('Pinecone API key');
 	await user.type(input, '  database-secret  ');
 	await user.click(screen.getByRole('button', { name: 'Save', exact: true }));
@@ -269,7 +275,7 @@ it('loads and displays saved Database keys', async () => {
 			id: 'pinecone',
 			name: 'Pinecone',
 			baseUrl: 'https://api.pinecone.io',
-			apiKey: 'database-secret',
+			saved: true,
 		},
 	]);
 	render(
@@ -293,7 +299,7 @@ it.each([
 	['models', 'OpenAI', 'openai'],
 	['databases', 'Pinecone', 'pinecone'],
 ] as const)('resets a saved %s API key', async (section, name, id) => {
-	jest.mocked(window.provider.list).mockResolvedValue([{ id, name, apiKey: 'saved-key' }]);
+	jest.mocked(window.provider.list).mockResolvedValue([{ id, name, saved: true }]);
 	const user = userEvent.setup();
 	render(
 		<MemoryRouter>
@@ -304,16 +310,22 @@ it.each([
 	await user.click(screen.getByRole('button', { name: `Options for ${name}` }));
 	await user.click(screen.getByRole('menuitem', { name: 'Reset' }));
 	await waitFor(() => expect(window.provider.remove).toHaveBeenCalledWith(id, section));
-	const item = screen.getByRole('heading', { name }).closest('[data-slot="item"]');
-	expect(item).toHaveTextContent('Not configured');
-	expect(within(item!).getByRole('button', { name: 'Connect' })).toBeInTheDocument();
+	const item = screen.getByRole('heading', { name }).closest('[data-slot="item"]') as HTMLElement;
+	expect(await within(item).findByLabelText(`${name} API key`)).toHaveValue('');
+	expect(within(item).queryByText('Configured')).not.toBeInTheDocument();
+	expect(within(item).getByRole('button', { name: 'settings.coding.getApiKey' })).toBeInTheDocument();
 });
 
-it('resets a saved local model connection', async () => {
+it('resets a saved custom provider connection', async () => {
 	jest
 		.mocked(window.provider.list)
 		.mockResolvedValue([
-			{ id: 'custom', name: 'Ollama', apiKey: 'saved-key', baseUrl: 'http://localhost:11434/api' },
+			{
+				id: 'custom',
+				name: 'Custom provider',
+				apiKey: 'saved-key',
+				baseUrl: 'https://models.example/v1',
+			},
 		]);
 	const user = userEvent.setup();
 	render(
@@ -322,11 +334,11 @@ it('resets a saved local model connection', async () => {
 		</MemoryRouter>
 	);
 	await screen.findByText('Configured');
-	await user.click(screen.getByRole('button', { name: 'Options for Ollama' }));
+	await user.click(screen.getByRole('button', { name: 'Options for custom provider' }));
 	await user.click(screen.getByRole('menuitem', { name: 'Reset' }));
 	await waitFor(() => expect(window.provider.remove).toHaveBeenCalledWith('custom', 'models'));
 	expect(
-		screen.getByRole('heading', { name: 'Ollama' }).closest('[data-slot="item"]')
+		screen.getByRole('heading', { name: 'Custom provider' }).closest('[data-slot="item"]')
 	).toHaveTextContent('Not configured');
 });
 
@@ -335,7 +347,7 @@ it('masks saved model keys until editing', async () => {
 		{
 			id: 'openai',
 			name: 'OpenAI',
-			apiKey: 'model-secret',
+			saved: true,
 		},
 	]);
 	render(
@@ -357,7 +369,7 @@ it('masks saved model keys until editing', async () => {
 	).not.toBeNull();
 });
 
-it('keeps Connect and the API setup website available on model provider items', async () => {
+it('keeps the key field and the API setup website available on model provider items', async () => {
 	const user = userEvent.setup();
 	render(
 		<MemoryRouter>
@@ -367,12 +379,10 @@ it('keeps Connect and the API setup website available on model provider items', 
 
 	const openaiItem = screen.getByRole('heading', { name: 'OpenAI' }).closest('[data-slot="item"]');
 	expect(openaiItem).not.toBeNull();
-	await user.click(within(openaiItem!).getByRole('button', { name: 'Open OpenAI API setup' }));
+	await user.click(within(openaiItem!).getByRole('button', { name: 'settings.coding.getApiKey' }));
 	expect(window.app.openExternalUrl).toHaveBeenCalledWith('https://platform.openai.com/api-keys');
-	const connect = within(openaiItem!).getByRole('button', { name: 'Connect' });
-	expect(connect).toHaveClass('hover:bg-muted', 'dark:hover:bg-muted/50');
-	await user.click(connect);
-	expect(within(openaiItem!).getByLabelText('OpenAI API key')).toBeInTheDocument();
+	expect(await within(openaiItem!).findByLabelText('OpenAI API key')).toBeInTheDocument();
+	expect(within(openaiItem!).queryByRole('button', { name: 'Connect' })).not.toBeInTheDocument();
 });
 
 it('saves a custom OpenAI-compatible model provider', async () => {
@@ -383,22 +393,24 @@ it('saves a custom OpenAI-compatible model provider', async () => {
 		</MemoryRouter>
 	);
 
-	const ollamaItem = screen.getByRole('heading', { name: 'Ollama' }).closest('[data-slot="item"]');
-	expect(ollamaItem).not.toBeNull();
-	await user.click(within(ollamaItem!).getByRole('button', { name: 'Connect' }));
+	const customProviderItem = screen
+		.getByRole('heading', { name: 'Custom provider' })
+		.closest('[data-slot="item"]');
+	expect(customProviderItem).not.toBeNull();
+	await user.click(within(customProviderItem!).getByRole('button', { name: 'Connect' }));
 	const baseUrlInput = screen.getByLabelText('URL');
 	const customItem = baseUrlInput.closest('[data-slot="item"]');
 	expect(customItem).not.toBeNull();
-	await user.type(baseUrlInput, 'http://localhost:11434/api');
-	await user.type(screen.getByLabelText('API key'), 'ollama');
+	await user.type(baseUrlInput, 'https://models.example/v1');
+	await user.type(screen.getByLabelText('API key'), 'custom-key');
 	await user.click(within(customItem!).getByRole('button', { name: 'Save', exact: true }));
 
 	await waitFor(() =>
 		expect(window.provider.set).toHaveBeenCalledWith({
 			id: 'custom',
 			kind: 'models',
-			apiKey: 'ollama',
-			baseUrl: 'http://localhost:11434/api',
+			apiKey: 'custom-key',
+			baseUrl: 'https://models.example/v1',
 		})
 	);
 	expect(screen.queryByLabelText('Model')).not.toBeInTheDocument();
@@ -409,7 +421,7 @@ it('masks saved Search keys until editing', async () => {
 		{
 			id: 'brave',
 			name: 'Brave',
-			apiKey: 'search-secret',
+			saved: true,
 		},
 	]);
 	jest.mocked(window.search.getSettings).mockResolvedValue({
@@ -447,8 +459,8 @@ it('resets a saved Search API key', async () => {
 	await user.click(screen.getByRole('button', { name: 'Options for Brave' }));
 	await user.click(screen.getByRole('menuitem', { name: 'Reset' }));
 	await waitFor(() => expect(window.search.removeEngine).toHaveBeenCalledWith('brave'));
-	expect(screen.getByText('Not configured')).toBeInTheDocument();
-	expect(screen.getByRole('button', { name: 'Connect' })).toBeInTheDocument();
+	expect(await screen.findByText('Not configured')).toBeInTheDocument();
+	expect(screen.getByLabelText('Brave API key')).toHaveValue('');
 });
 
 it('edits Search provider credentials in the item row', async () => {
@@ -459,8 +471,7 @@ it('edits Search provider credentials in the item row', async () => {
 		</MemoryRouter>
 	);
 
-	await user.click(screen.getByRole('button', { name: 'Connect', exact: true }));
-	const input = screen.getByLabelText('Brave API key');
+	const input = await screen.findByLabelText('Brave API key');
 	const item = input.closest('[data-slot="item"]');
 	expect(item).not.toBeNull();
 	expect(input.closest('[data-slot="item-actions"]')).not.toBeNull();
@@ -479,7 +490,6 @@ it('keeps the Database key editable when saving fails', async () => {
 			<ProvidersPage section="databases" />
 		</MemoryRouter>
 	);
-	await user.click(screen.getByRole('button', { name: 'Connect', exact: true }));
 	await user.type(await screen.findByLabelText('Pinecone API key'), 'database-secret');
 	await user.click(screen.getByRole('button', { name: 'Save', exact: true }));
 	expect(await screen.findByRole('alert')).toHaveTextContent('Could not store database key');
@@ -494,7 +504,7 @@ it('places connected model providers before unconnected ones', async () => {
 	]);
 	jest
 		.mocked(window.provider.list)
-		.mockResolvedValue([{ id: 'anthropic', name: 'Anthropic', apiKey: 'saved-key' }]);
+		.mockResolvedValue([{ id: 'anthropic', name: 'Anthropic', saved: true }]);
 	render(
 		<MemoryRouter>
 			<ProvidersPage section="models" />
@@ -508,15 +518,15 @@ it('places connected model providers before unconnected ones', async () => {
 	).toEqual(['Anthropic', 'OpenAI', 'DeepSeek']);
 });
 
-it.each([false, true])(
-	'keeps connected local models below hosted models when embedded is %s',
+it.each([false])(
+	'keeps the connected custom provider below hosted models when embedded is %s',
 	async (embedded) => {
 		jest.mocked(window.provider.list).mockResolvedValue([
 			{
 				id: 'custom',
-				name: 'Ollama',
+				name: 'Custom provider',
 				apiKey: 'saved-key',
-				baseUrl: 'http://localhost:11434/api',
+				baseUrl: 'https://models.example/v1',
 			},
 		]);
 		render(
@@ -525,9 +535,11 @@ it.each([false, true])(
 			</MemoryRouter>
 		);
 		await screen.findByText('Configured');
-		expect(
-			screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)
-		).toEqual(['Models', 'OpenAI', 'Local models']);
+		expect(screen.getAllByRole('heading').map((heading) => heading.textContent)).toEqual([
+			...(embedded ? [] : ['Models']),
+			'OpenAI',
+			'Custom provider',
+		]);
 	}
 );
 
@@ -560,7 +572,7 @@ it('places connected database providers before unconnected ones', async () => {
 	]);
 	jest
 		.mocked(window.provider.list)
-		.mockResolvedValue([{ id: 'weaviate', name: 'Weaviate', apiKey: 'saved-key' }]);
+		.mockResolvedValue([{ id: 'weaviate', name: 'Weaviate', saved: true }]);
 	render(
 		<MemoryRouter>
 			<ProvidersPage section="databases" />

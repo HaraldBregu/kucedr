@@ -1,3 +1,4 @@
+import { workspaceScope } from '../../workspaces/scope';
 import { randomUUID } from 'node:crypto';
 import {
 	REALTIME_VOICE_CHANNELS,
@@ -15,7 +16,7 @@ import type {
 	RealtimeVoiceAdapterEvent,
 	RealtimeVoiceAdapterRequest,
 	RealtimeVoiceConnection,
-	RealtimeVoiceHistoryMessage,
+	RealtimeVoiceModelSpec,
 	RealtimeVoiceProviderSpec,
 } from '../../models/adapters/realtime_voice';
 import type { RealtimeVoiceConversation, RealtimeVoiceConversationFactory } from './conversation';
@@ -26,15 +27,19 @@ export interface ResolvedRealtimeVoiceConfiguration extends Omit<
 	'history'
 > {
 	provider: RealtimeVoiceProviderSpec;
-	context: readonly RealtimeVoiceHistoryMessage[];
+	model: RealtimeVoiceModelSpec;
 }
 
 export interface RealtimeVoiceManagerDependencies {
-	createAdapter(provider: RealtimeVoiceProviderSpec): RealtimeVoiceAdapter;
+	createAdapter(
+		provider: RealtimeVoiceProviderSpec,
+		model: RealtimeVoiceModelSpec
+	): RealtimeVoiceAdapter;
 	resolveConfiguration(): Promise<ResolvedRealtimeVoiceConfiguration>;
 	createConversation: RealtimeVoiceConversationFactory;
 	resources: KeyedMutex;
 	memoryContext?(query: string): Promise<string>;
+	continueAsText?(voiceSessionId: string): boolean;
 	emit(windowId: number, event: RealtimeVoiceEvent): void;
 }
 
@@ -64,13 +69,16 @@ export class RealtimeVoiceManager {
 	async start(windowId: number, request: RealtimeVoiceStartRequest): Promise<RealtimeVoiceSession> {
 		const chatSessionId = request?.chatSessionId?.trim();
 		if (!chatSessionId) throw new Error('Realtime voice chat session id is required.');
+		const workspace = workspaceScope.getStore();
+		const scoped = <T>(run: () => T): T => (workspace ? workspaceScope.run(workspace, run) : run());
+		const { memoryContext: recall } = this.dependencies;
 		const generation = (this.generations.get(windowId) ?? 0) + 1;
 		this.generations.set(windowId, generation);
 		const previous = this.byWindow.get(windowId);
 		if (previous) await this.close(previous, true);
 
 		const configuration = await this.dependencies.resolveConfiguration();
-		const { provider, context, ...adapterConfiguration } = configuration;
+		const { provider, model, ...adapterConfiguration } = configuration;
 		this.requireCurrentGeneration(windowId, generation);
 		const displaced = this.byWindow.get(windowId);
 		if (displaced) await this.close(displaced, true);
@@ -142,12 +150,11 @@ export class RealtimeVoiceManager {
 				)
 				.catch(() => '');
 			controller.signal.throwIfAborted();
-			const connection = await this.dependencies.createAdapter(provider).connect(
+			const connection = await this.dependencies.createAdapter(provider, model).connect(
 				{
 					...adapterConfiguration,
-					contextForTurn: this.dependencies.memoryContext,
+					...(recall ? { contextForTurn: (query: string) => scoped(() => recall(query)) } : {}),
 					history: [
-						...context,
 						...(memoryContext
 							? [
 									{
@@ -159,7 +166,7 @@ export class RealtimeVoiceManager {
 						...active.conversation.history,
 					],
 				},
-				(event) => this.handleAdapterEvent(active, event),
+				(event) => scoped(() => this.handleAdapterEvent(active, event)),
 				controller.signal
 			);
 			if (
@@ -228,6 +235,14 @@ export class RealtimeVoiceManager {
 		await this.close(active, true);
 	}
 
+	async continueAsText(windowId: number, sessionId: string): Promise<string | undefined> {
+		const voiceSessionId = this.owned(windowId, sessionId)?.conversation.persistenceSessionId;
+		await this.stop(windowId, sessionId);
+		return voiceSessionId && this.dependencies.continueAsText?.(voiceSessionId)
+			? voiceSessionId
+			: undefined;
+	}
+
 	async stopWindow(windowId: number): Promise<void> {
 		this.generations.set(windowId, (this.generations.get(windowId) ?? 0) + 1);
 		const active = this.byWindow.get(windowId);
@@ -289,6 +304,7 @@ export class RealtimeVoiceManager {
 			return;
 		}
 		if (event.type === 'input_speech_stopped') {
+			active.toolRuntime.heard();
 			active.conversation.beginUserTurn(event.itemId);
 			this.emit(active, { type: event.type, sessionId, itemId: event.itemId });
 			this.emit(active, { type: 'user_turn', sessionId, itemId: event.itemId });

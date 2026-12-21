@@ -1,4 +1,5 @@
-import WebSocket from 'ws';
+import { privacyWebSocket } from '../../../privacy/websocket';
+import { inputDefault } from './defaults';
 import { speechResult } from './tts_audio';
 import type { SpeechProviderSpec, SpeechAdapterRequest } from './tts_types';
 import type { SpeechSynthesisResult } from '../../../../shared/speech_types';
@@ -10,17 +11,22 @@ export async function synthesizeDialogue(
 	const endpoint = new URL('text-to-dialogue/stream-input', `${provider.baseURL}/`);
 	endpoint.protocol = endpoint.protocol === 'http:' ? 'ws:' : 'wss:';
 	endpoint.searchParams.set('model_id', request.modelId);
-	const output =
+	const output = String(
 		typeof request.options?.output_format === 'string'
 			? request.options.output_format
-			: 'mp3_44100_128';
+			: (inputDefault(request.metadata, ['output_format']) ?? '')
+	);
 	endpoint.searchParams.set('output_format', output);
+	for (const name of ['language_code', 'seed', 'apply_text_normalization', 'enable_logging']) {
+		const value = request.options?.[name];
+		if (value !== undefined) endpoint.searchParams.set(name, String(value));
+	}
 	const voice =
 		request.voice ??
 		(typeof request.options?.voice_id === 'string'
 			? request.options.voice_id
-			: '21m00Tcm4TlvDq8ikWAM');
-	const socket = new WebSocket(endpoint, { headers: { 'xi-api-key': provider.apiKey } });
+			: inputDefault(request.metadata, ['voice_id']));
+	const socket = privacyWebSocket(endpoint, { headers: { 'xi-api-key': provider.apiKey } });
 	const chunks: Buffer[] = [];
 	const audio = await new Promise<Buffer>((resolve, reject) => {
 		let completed = false;
@@ -31,7 +37,7 @@ export async function synthesizeDialogue(
 		});
 		socket.once('error', reject);
 		socket.once('close', () => {
-			if (!completed) reject(new Error('ElevenLabs dialogue ended before final audio.'));
+			if (!completed) reject(new Error(`${provider.name} dialogue ended before final audio.`));
 		});
 		socket.on('message', (message) => {
 			let data: { audio?: string; is_final?: boolean; error?: unknown };
@@ -41,7 +47,7 @@ export async function synthesizeDialogue(
 				return;
 			}
 			if (data.error) {
-				reject(new Error(`ElevenLabs dialogue failed: ${JSON.stringify(data.error)}`));
+				reject(new Error(`${provider.name} dialogue failed:${JSON.stringify(data.error)}`));
 				socket.close();
 				return;
 			}

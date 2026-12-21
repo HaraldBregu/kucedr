@@ -3,47 +3,53 @@ import path from 'node:path';
 import { realpathSync, statSync } from 'node:fs';
 import type {
 	CodingSettings,
-	CodingProjectCreate,
 	CodingRunRequest,
 	CodingResponseEvent,
 	CodingRunResult,
 	CodingAuthEvent,
 	CodingAuthStatus,
+	CodingAccount,
 	CoderHarness,
 	CoderInteractionResponse,
-	CodingProjectInstructionsUpdate,
 } from '../../shared/coding_types';
-import { CODER_HARNESSES, isCodingSettings } from '../../shared/coding_types';
-import type { CoderLayout } from '../../shared/coder_layout';
+import { isCodingSettings } from '../../shared/coding_types';
 import { userDataLocation } from '../shared/user_data_location';
-import { Pi } from './pi';
+import { recordCoderUse } from '../agent/permissions/coder';
+import { workspaceScope } from '../workspaces/scope';
 import { CodingStore } from './store';
 import { CodingProjectStore } from './projects';
 import { CoderSessions, type CoderSession } from './sessions';
+import { scrub } from '../shield/scrub';
 import { CoderCredentials } from './credentials';
-import { CodexHarness } from './harness/codex';
-import { ClineHarness } from './harness/cline';
+import { commandVersion } from './command';
+import { codingHarnesses, type CodingHarnessEntry } from './harnesses';
+import { sdkSetup } from './sdk_setup';
+import { packageVersion } from './version';
+import { pluginIcon } from '../plugins/plugins_icon';
+import { resourceRoot } from '../shared/resource_root';
+import { getProvider, listProviders } from '../settings_store';
+import { loadProviders } from '../models';
+import { HARNESS_PROTOCOLS } from './harness/protocols';
+import type { HostSkill } from './host/protocol';
+import { offeredSkills } from './skills/offered';
 import type { CodingHarness, HarnessContext, HarnessEvent } from './harness/types';
-import { executeCommand } from './shell';
-import { CodingInstructions } from './instructions';
-import { listMarkdownFiles } from './markdown';
-import { saveMarkdownFile } from './save';
-import { readMarkdownFile } from './load';
-import { createMarkdownFile } from './create';
-import { deleteMarkdownFile } from './delete';
 
 interface CodingDependencies {
 	readonly store: CodingStore;
 	readonly projects: CodingProjectStore;
-	readonly harnesses?: Partial<Record<CoderHarness, CodingHarness>>;
+	readonly harnesses?: Readonly<Record<string, CodingHarness>>;
 	readonly sessions?: CoderSessions;
 	readonly credentials?: Pick<CoderCredentials, 'get' | 'set'>;
+	readonly environment?: () => Promise<Record<string, string>>;
+	readonly skills?: (harness: string) => HostSkill[];
 }
 interface ActiveRun {
 	ownerId: number;
 	controller: AbortController;
 	sessionId: string;
 	projectId: string;
+	steer?: (text: string) => Promise<boolean>;
+	queued?: { text: string; taken: (value: boolean) => void }[];
 }
 interface PendingInteraction {
 	runId: string;
@@ -52,77 +58,41 @@ interface PendingInteraction {
 }
 
 export class Coder {
-	private readonly pi: Pi;
 	private readonly sessions: CoderSessions;
 	private readonly credentials: Pick<CoderCredentials, 'get' | 'set'>;
-	private readonly harnesses: Record<CoderHarness, CodingHarness>;
+	private readonly harnesses = new Map<string, CodingHarness>();
 	private readonly runs = new Map<string, ActiveRun>();
 	private readonly interactions = new Map<string, PendingInteraction>();
 	private readonly auth = new Map<number, AbortController>();
-	private readonly instructions = new CodingInstructions();
+	private readonly answers = new Map<number, (answer: string) => void>();
+	private readonly signedIn = new Set<string>();
+	private readonly versions = new Map<string, string>();
 	constructor(private readonly dependencies: CodingDependencies) {
 		this.sessions = dependencies.sessions ?? new CoderSessions();
 		this.credentials = dependencies.credentials ?? new CoderCredentials();
-		this.pi = new Pi({
-			...dependencies,
-			getProvider: (id) => {
-				if (id !== 'openai' && id !== 'anthropic') return undefined;
-				const key = this.credentials.get(id, 'pi');
-				return key
-					? {
-							id,
-							name: id,
-							apiKey: key,
-							baseUrl: id === 'openai' ? 'https://api.openai.com/v1' : 'https://api.anthropic.com',
-						}
-					: undefined;
-			},
+		for (const [id, harness] of Object.entries(dependencies.harnesses ?? {}))
+			this.harnesses.set(id, harness);
+	}
+	listHarnesses() {
+		const icon = (file: string): string => pluginIcon(path.join(resourceRoot(), 'resources/icons/coding', file));
+		return codingHarnesses().map(({ info, agent }) => {
+			const version = this.versions.get(info.id) ?? (agent?.program ? packageVersion(agent.program) : undefined);
+			return {
+				...info,
+				...(version ? { version } : {}),
+				icon: icon(`${info.id}-light.svg`),
+				iconDark: icon(`${info.id}-dark.svg`),
+			};
 		});
-		this.harnesses = {
-			pi: {
-				run: async (input, context) => {
-					const project = this.requireProject(context.projectId);
-					const runId = randomUUID();
-					const abort = (): void => {
-						this.pi.cancel(runId, 0);
-					};
-					context.signal.addEventListener('abort', abort, { once: true });
-					try {
-						context.signal.throwIfAborted();
-						const result = await this.pi.send(
-							0,
-							runId,
-							{
-								projectId: project.id,
-								workingDirectory: context.cwd,
-								sessionId: context.nativeSessionId,
-								mode: 'agent',
-								input,
-								settings: context.settings,
-							},
-							(event) => {
-								if (event.type !== 'status' && event.type !== 'error') context.emit(event);
-							},
-							context.saveSession,
-							context.signal
-						);
-						return result.output;
-					} finally {
-						context.signal.removeEventListener('abort', abort);
-					}
-				},
-				listModels: () => this.pi.listModels(),
-			},
-			codex: new CodexHarness(path.join(userDataLocation(), 'coder', 'codex'), () =>
-				this.credentials.get('openai', 'codex')
-			),
-			cline: new ClineHarness(
-				path.join(userDataLocation(), 'coder', 'cline'),
-				() => this.credentials.get('cline', 'cline'),
-				async (value) => this.credentials.set('cline', value ?? '', 'cline')
-			),
-			...dependencies.harnesses,
-		};
+	}
+	async readVersions(): Promise<void> {
+		await Promise.all(
+			codingHarnesses().map(async ({ info, agent }) => {
+				const version = agent?.command && (await commandVersion(agent.command));
+				if (version) this.versions.set(info.id, version);
+				else this.versions.delete(info.id);
+			})
+		);
 	}
 	getSettings(runtime?: CoderHarness): CodingSettings {
 		this.validateHarness(runtime);
@@ -132,172 +102,59 @@ export class Coder {
 		this.validateSettings(settings);
 		return this.dependencies.store.set(settings);
 	}
-	getLayout(): CoderLayout | null {
-		return this.dependencies.store.getLayout();
+	setApiKey(key: string, runtime?: CoderHarness, provider?: string): void {
+		const value = provider ? this.savedKey(provider) : key;
+		if (typeof value !== 'string') throw new Error('Invalid Coder API key.');
+		this.credentials.set(this.entry(this.getSettings(runtime).runtime).credentialKey, value);
 	}
-	saveLayout(layout: CoderLayout): CoderLayout {
-		return this.dependencies.store.setLayout(layout);
+	// Providers with a key in Settings > Providers. Only their names leave the main process. A Kucedr account's sign-in token
+	// is no API key for another vendor, so account providers are left out.
+	savedKeys(): CodingAccount[] {
+		const accounts = new Set(loadProviders().filter((entry) => entry.authentication === 'account').map((entry) => entry.id));
+		return listProviders('models')
+			.filter((provider) => provider.apiKey && !accounts.has(provider.id))
+			.map((provider) => ({ id: provider.id, name: provider.name }));
 	}
-	setApiKey(provider: 'openai' | 'anthropic' | 'cline', key: string, runtime?: CoderHarness): void {
-		if (!['openai', 'anthropic', 'cline'].includes(provider) || typeof key !== 'string')
-			throw new Error('Invalid Coder API key.');
+	private savedKey(provider: string): string {
+		const key = this.savedKeys().some((entry) => entry.id === provider) ? getProvider(provider)?.apiKey : undefined;
+		if (!key) throw new Error(`No API key is saved for ${provider} in Settings > Providers.`);
+		return key;
+	}
+	// Each check records whether the agent is signed in, so the main agent only sees signed-in agents.
+	async listModels(runtime?: CoderHarness) {
 		const selected = this.getSettings(runtime).runtime;
-		if (
-			(selected === 'codex' && provider !== 'openai') ||
-			(selected === 'cline' && provider !== 'cline') ||
-			(selected === 'pi' && provider === 'cline')
-		)
-			throw new Error('API key provider does not match the harness.');
-		this.credentials.set(provider, key, selected);
+		try {
+			const catalog = await this.requireHarness(selected).listModels();
+			if (catalog.providers.some((provider) => provider.configured)) this.signedIn.add(selected);
+			else this.signedIn.delete(selected);
+			return catalog;
+		} catch (error) {
+			this.signedIn.delete(selected);
+			throw error;
+		}
 	}
-	listModels(runtime?: CoderHarness) {
-		const selected = this.getSettings(runtime).runtime;
-		return this.harnesses[selected].listModels();
+	// The agent's own slash commands; none for an agent that takes no commands as a message.
+	async listCommands(runtime?: CoderHarness) {
+		return (await this.requireHarness(this.getSettings(runtime).runtime).listCommands?.()) ?? [];
 	}
-	listProjects() {
-		return this.dependencies.projects.list();
+	signedInHarnesses() {
+		return this.listHarnesses().filter((harness) => this.signedIn.has(harness.id));
 	}
-	addProject(input?: CodingProjectCreate) {
-		return this.dependencies.projects.create(input);
-	}
-	updateProject(id: string, input: CodingProjectCreate) {
-		return this.dependencies.projects.update(id, input);
-	}
-	removeProject(id: string) {
-		if ([...this.runs.values()].some((r) => r.projectId === id))
-			throw new Error('Stop the project run first.');
-		return this.dependencies.projects.remove(id);
-	}
-	readProjectFile(id: string, file: string) {
-		return this.pi.readProjectFile(id, file);
-	}
-	listProjectFiles(id: string) {
-		return this.pi.listProjectFiles(id);
-	}
-	listMarkdownFiles(id: string) {
-		return listMarkdownFiles(this.requireProject(id));
-	}
-	readMarkdownFile(id: string, file: string) {
-		return readMarkdownFile(this.requireProject(id), file);
-	}
-	createMarkdownFile(id: string, file: string) {
-		return createMarkdownFile(this.requireProject(id), file);
-	}
-	deleteMarkdownFile(id: string, file: string) {
-		return deleteMarkdownFile(this.requireProject(id), file);
-	}
-	saveMarkdownFile(id: string, file: string, content: string, expectedContent: string) {
-		return saveMarkdownFile(this.requireProject(id), file, content, expectedContent);
-	}
-	createProjectFile(id: string, file: string) {
-		return this.pi.createProjectFile(id, file);
-	}
-	getProjectInstructions(id: string, runtime?: CoderHarness) {
-		this.validateHarness(runtime);
-		return this.instructions.get(this.requireProject(id), runtime ?? this.getSettings().runtime);
-	}
-	saveProjectInstructions(
-		id: string,
-		update: CodingProjectInstructionsUpdate,
-		runtime?: CoderHarness
-	) {
-		this.validateHarness(runtime);
-		return this.instructions.save(
-			this.requireProject(id),
-			update,
-			runtime ?? this.getSettings().runtime
-		);
-	}
-	async listSessions(projectId: string) {
-		this.requireProject(projectId);
-		const managed = this.sessions.list(projectId);
-		const nativeIds = new Set(
-			managed.filter((s) => s.runtime === 'pi').map((s) => s.nativeSessionId)
-		);
-		const legacy = await this.pi.listSessions(projectId);
-		return [
-			...managed,
-			...legacy
-				.filter((s) => !nativeIds.has(s.id) && !managed.some((m) => m.id === s.id))
-				.map((s) => ({
-					...s,
-					runtime: 'pi' as const,
-					workingDirectory: this.requireProject(projectId).directory,
-				})),
-		].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+	async checkSignIns(): Promise<void> {
+		await Promise.allSettled(this.listHarnesses().map((harness) => this.listModels(harness.id)));
 	}
 	async getSession(projectId: string, id: string) {
-		const managed = this.sessions.read(id);
-		if (managed) {
-			this.assertProject(managed, projectId);
-			return this.sessions.snapshot(managed);
-		}
-		const snapshot = await this.pi.getSession(projectId, id);
-		return {
-			...snapshot,
-			session: {
-				...snapshot.session,
-				runtime: 'pi' as const,
-				workingDirectory: this.requireProject(projectId).directory,
-				settings: this.getSettings('pi'),
-			},
-		};
-	}
-	async renameSession(projectId: string, id: string, title: string) {
-		this.assertIdle(id);
-		if (typeof title !== 'string' || !title.trim() || title.trim().length > 120)
-			throw new Error('Invalid Coder session title.');
-		const session = this.sessions.read(id);
-		if (!session) return this.pi.renameSession(projectId, id, title);
+		const session = this.requireSession(id);
 		this.assertProject(session, projectId);
-		const next = { ...session, title: title.trim(), updatedAt: new Date().toISOString() };
-		this.sessions.save(next);
-		return next;
+		return this.sessions.snapshot(session);
 	}
 	async deleteSession(projectId: string, id: string) {
 		this.assertIdle(id);
-		const session = this.sessions.read(id);
-		if (!session) return this.pi.deleteSession(projectId, id);
+		const session = this.requireSession(id);
 		this.assertProject(session, projectId);
-		if (session.nativeSessionId) {
-			if (session.runtime === 'pi') {
-				if (
-					(await this.pi.listSessions(projectId)).some(
-						(item) => item.id === session.nativeSessionId
-					)
-				)
-					await this.pi.deleteSession(projectId, session.nativeSessionId);
-			} else await this.harnesses[session.runtime].deleteSession?.(session.nativeSessionId);
-		}
+		if (session.nativeSessionId)
+			await this.requireHarness(session.runtime).deleteSession?.(session.nativeSessionId);
 		return this.sessions.delete(id);
-	}
-	async saveSessionSettings(projectId: string, id: string, settings: CodingSettings) {
-		this.assertIdle(id);
-		this.validateSettings(settings);
-		let session = this.sessions.read(id);
-		if (!session) {
-			const snapshot = await this.pi.getSession(projectId, id);
-			if (settings.runtime !== 'pi') throw new Error('Create a new session to change harness.');
-			const cwd = this.requireProject(projectId).directory;
-			if (settings.workingDirectory && path.resolve(settings.workingDirectory) !== cwd)
-				throw new Error('Create a new session to change directory.');
-			session = this.sessions.create(projectId, cwd, settings, snapshot.session.title, id, id);
-			this.sessions.append(id, { type: 'seed', blocks: snapshot.blocks });
-		}
-		this.assertProject(session, projectId);
-		if (
-			session.runtime !== settings.runtime ||
-			(settings.workingDirectory &&
-				path.resolve(settings.workingDirectory) !== session.workingDirectory)
-		)
-			throw new Error('Create a new session to change harness or directory.');
-		const next = {
-			...session,
-			settings: { ...settings, workingDirectory: session.workingDirectory },
-			updatedAt: new Date().toISOString(),
-		};
-		this.sessions.save(next);
-		return next;
 	}
 	private canonicalDirectory(directory: string): string {
 		if (!path.isAbsolute(directory)) throw new Error('Working directory must be absolute.');
@@ -322,18 +179,24 @@ export class Coder {
 			projectId: request.projectId,
 		};
 		this.runs.set(runId, run);
-		const timeout = setTimeout(() => run.controller.abort(), 30 * 60 * 1000);
 		let session: CoderSession | undefined;
 		let eventContext = { runId, projectId: request.projectId, sessionId: id };
 		const publish = (event: HarnessEvent): void => {
-			const value = { ...event, ...eventContext } as CodingResponseEvent;
-			if (session) this.sessions.append(id, value);
+			const value = scrub({ ...event, ...eventContext }) as CodingResponseEvent;
+			if (session) {
+				try {
+					this.sessions.append(id, value);
+				} catch (error) {
+					console.error('[coding] Could not record the session event', error);
+				}
+			}
 			if (
 				!run.controller.signal.aborted ||
 				event.type === 'status' ||
 				event.type === 'error' ||
 				event.type === 'interaction-resolved' ||
-				event.type === 'command-end'
+				event.type === 'command-end' ||
+				event.type === 'usage'
 			)
 				emit(value);
 		};
@@ -349,17 +212,17 @@ export class Coder {
 					)
 				)
 					throw new Error('Save session settings before starting a run.');
-			} else if (request.sessionId) {
-				const legacy = await this.pi.getSession(request.projectId, id);
-				session = this.sessions.create(
-					request.projectId,
-					this.requireProject(request.projectId).directory,
-					this.getSettings('pi'),
-					legacy.session.title,
-					id,
-					id
-				);
-				this.sessions.append(id, { type: 'seed', blocks: legacy.blocks });
+				const changes = {
+					...(request.toolMode ? { toolMode: request.toolMode } : {}),
+					...(request.modelId ? { modelId: request.modelId } : {}),
+					...(request.thinkingLevel ? { thinkingLevel: request.thinkingLevel } : {}),
+				};
+				if ((Object.keys(changes) as (keyof typeof changes)[]).some((key) => changes[key] !== session!.settings[key])) {
+					session = { ...session, settings: { ...session.settings, ...changes } };
+					this.sessions.save(session);
+				}
+			} else if (request.sessionId && request.projectId) {
+				throw new Error('Coder session was not found for this project.');
 			} else {
 				const selected = request.projectId ? this.requireProject(request.projectId) : undefined;
 				const settings = request.settings ?? selected?.settings ?? this.getSettings();
@@ -381,21 +244,41 @@ export class Coder {
 			run.projectId = session.projectId;
 			eventContext = { ...eventContext, projectId: session.projectId };
 			run.controller.signal.throwIfAborted();
-			this.sessions.append(id, { type: 'prompt', runId, input: request.input, mode: request.mode });
+			const skills = (this.dependencies.skills ?? offeredSkills)(session.runtime);
+			const workspace = workspaceScope.getStore();
+			this.sessions.append(id, {
+				type: 'prompt',
+				runId,
+				input: request.input,
+				mode: request.mode,
+				skills: skills.map(({ name, version }) => ({ name, ...(version ? { version } : {}) })),
+			});
 			publish({ type: 'status', status: 'started' });
 			const context: HarnessContext = {
 				projectId: session.projectId,
 				cwd: session.workingDirectory,
 				settings: session.settings,
 				nativeSessionId: session.nativeSessionId,
+				skills,
+				...(request.system ? { system: request.system } : {}),
+				...(request.files?.length ? { files: request.files } : {}),
+				...(request.modes ? { modes: request.modes } : {}),
 				signal: run.controller.signal,
 				emit: publish,
 				saveSession: async (nativeSessionId) => {
 					session = { ...session!, nativeSessionId };
 					this.sessions.save(session);
 				},
+				onSteer: (steer) => {
+					run.steer = steer;
+					for (const { text, taken } of run.queued?.splice(0) ?? []) void steer(text).then(taken);
+				},
 				approve: async (interaction) => {
 					run.controller.signal.throwIfAborted();
+					if (session!.settings.toolMode === 'auto' && interaction.kind !== 'input') {
+						recordCoderUse(workspace, interaction.toolName, 'allow');
+						return { approved: true };
+					}
 					const requestId = randomUUID();
 					const response = await new Promise<CoderInteractionResponse>((resolve) => {
 						const abort = (): void => {
@@ -415,14 +298,13 @@ export class Coder {
 						publish({ ...interaction, type: 'interaction', requestId });
 					});
 					publish({ type: 'interaction-resolved', requestId, approved: response.approved });
+					if (interaction.kind !== 'input')
+						recordCoderUse(workspace, interaction.toolName, response.approved ? 'approve' : 'reject');
 					run.controller.signal.throwIfAborted();
 					return response;
 				},
 			};
-			const output =
-				request.mode === 'shell'
-					? await executeCommand(request.input, context)
-					: await this.harnesses[session.runtime].run(request.input, context);
+			const output = await this.requireHarness(session.runtime).run(request.input, context);
 			run.controller.signal.throwIfAborted();
 			publish({ type: 'status', status: 'completed' });
 			this.dependencies.projects.touch(session.projectId);
@@ -437,8 +319,8 @@ export class Coder {
 			throw error;
 		} finally {
 			run.controller.abort();
-			clearTimeout(timeout);
 			this.runs.delete(runId);
+			for (const { taken } of run.queued?.splice(0) ?? []) taken(false);
 			if (session) {
 				const snapshot = this.sessions.snapshot(session);
 				this.sessions.save({
@@ -476,54 +358,95 @@ export class Coder {
 		run.controller.abort();
 		return true;
 	}
+	// Hands a correction to a running turn and says whether the turn took it; the session log keeps
+	// a taken one as the user's next message.
+	async steer(runId: string, text: string, ownerId: number): Promise<boolean> {
+		const run = this.runs.get(runId);
+		if (!run || run.ownerId !== ownerId || run.controller.signal.aborted) return false;
+		const taken = await (run.steer?.(text) ??
+			new Promise<boolean>((resolve) => (run.queued ??= []).push({ text, taken: resolve })));
+		if (taken)
+			this.sessions.append(run.sessionId, {
+				type: 'prompt',
+				runId: `${runId}:${randomUUID()}`,
+				input: text,
+				mode: 'agent',
+			});
+		return taken;
+	}
 	cancelWindow(ownerId: number): void {
 		for (const [id, run] of this.runs) if (run.ownerId === ownerId) this.cancel(id, ownerId);
-		this.cancelCodexLogin(ownerId);
+		this.cancelLogin(ownerId);
 	}
-	async connectCodex(
+	async connect(
 		ownerId: number,
 		emit: (event: CodingAuthEvent) => void,
 		runtime?: CoderHarness
 	): Promise<CodingAuthStatus> {
 		const selected = this.getSettings(runtime).runtime;
-		if (this.auth.has(ownerId)) throw new Error('A login is already in progress.');
+		this.auth.get(ownerId)?.abort();
 		const controller = new AbortController();
 		this.auth.set(ownerId, controller);
 		const timer = setTimeout(() => controller.abort(), 10 * 60 * 1000);
 		try {
-			if (selected === 'pi') return await this.pi.connectCodex(ownerId, emit);
-			const harness = this.harnesses[selected];
+			const harness = this.requireHarness(selected);
 			if (!harness.connect) throw new Error('Save an API key to connect this harness.');
-			const status = await harness.connect(controller.signal, emit);
-			if (selected === 'codex' && status.configured && this.credentials.get('openai', 'codex'))
-				this.credentials.set('openai', '', 'codex');
+			const { apiKey, ...status } = await harness.connect(
+				controller.signal,
+				emit,
+				(event) =>
+					new Promise<string>((resolve) => {
+						if (controller.signal.aborted) return;
+						this.answers.set(ownerId, resolve);
+						const providers = this.entry(selected).agent?.providers;
+						const keys = event.secret
+							? this.savedKeys().filter((key) => !providers || providers.includes(key.id))
+							: [];
+						const saved = [
+							...keys.filter((key) => key.id === event.provider),
+							...keys.filter((key) => key.id !== event.provider),
+						];
+						emit(saved.length ? { ...event, saved } : event);
+					})
+			);
+			const entry = this.entry(selected);
+			if (apiKey) this.credentials.set(entry.credentialKey, apiKey);
+			else if (entry.authentication === 'oauth2' && status.configured && this.credentials.get(entry.credentialKey))
+				this.credentials.set(entry.credentialKey, '');
 			return status;
 		} finally {
 			clearTimeout(timer);
-			this.auth.delete(ownerId);
+			if (this.auth.get(ownerId) === controller) {
+				this.auth.delete(ownerId);
+				this.answers.delete(ownerId);
+			}
 		}
 	}
-	cancelCodexLogin(ownerId: number): boolean {
-		this.pi.cancelCodexLogin(ownerId);
+	answerLogin(ownerId: number, answer: string, provider?: string): boolean {
+		const resolve = this.answers.get(ownerId);
+		if (!resolve) return false;
+		const value = provider ? this.savedKey(provider) : answer;
+		this.answers.delete(ownerId);
+		resolve(value);
+		return true;
+	}
+	cancelLogin(ownerId: number): boolean {
 		const controller = this.auth.get(ownerId);
 		if (!controller) return false;
 		controller.abort();
 		return true;
 	}
-	async disconnectCodex(runtime?: CoderHarness): Promise<void> {
+	async disconnect(runtime?: CoderHarness, account?: string): Promise<void> {
 		const selected = this.getSettings(runtime).runtime;
-		if (selected === 'pi') await this.pi.disconnectCodex();
-		else {
-			await this.harnesses[selected].disconnect?.();
-			if (selected === 'codex' && this.credentials.get('openai', 'codex'))
-				this.credentials.set('openai', '', 'codex');
-		}
+		await this.requireHarness(selected).disconnect?.(account);
+		if (account) return;
+		const entry = this.entry(selected);
+		if (this.credentials.get(entry.credentialKey)) this.credentials.set(entry.credentialKey, '');
 	}
 	destroy(): void {
 		for (const run of this.runs.values()) run.controller.abort();
 		for (const controller of this.auth.values()) controller.abort();
-		this.pi.destroy();
-		for (const harness of Object.values(this.harnesses)) harness.destroy?.();
+		for (const harness of this.harnesses.values()) harness.destroy?.();
 		this.runs.clear();
 		this.auth.clear();
 	}
@@ -535,21 +458,51 @@ export class Coder {
 		if (session.projectId !== projectId)
 			throw new Error('Coder session was not found for this project.');
 	}
+	private requireSession(id: string): CoderSession {
+		const session = this.sessions.read(id);
+		if (!session) throw new Error('Coder session was not found for this project.');
+		return session;
+	}
 	private requireProject(id: string) {
 		const project = this.dependencies.projects.get(id);
 		if (!project || !project.available) throw new Error('Coder project directory is unavailable.');
 		return project;
 	}
 	private validateHarness(runtime?: CoderHarness): void {
-		if (runtime !== undefined && !CODER_HARNESSES.includes(runtime))
-			throw new Error('Invalid Coder harness.');
+		if (runtime !== undefined) this.entry(runtime);
 	}
 	private validateSettings(settings: CodingSettings): void {
-		if (!isCodingSettings(settings)) throw new Error('Invalid Coder settings.');
-		if (settings.runtime === 'codex' && settings.providerId !== 'openai-codex')
-			throw new Error('Codex requires the Codex provider.');
-		if (settings.runtime === 'cline' && settings.providerId !== 'cline')
-			throw new Error('Cline requires the Cline provider.');
+		if (!this.isKnown(settings)) throw new Error('Invalid Coder settings.');
+	}
+	private isKnown(settings: CodingSettings): boolean {
+		return isCodingSettings(settings) && codingHarnesses().some(
+			(entry) =>
+				entry.info.id === settings.runtime &&
+				(entry.agent !== undefined || entry.info.provider.id === settings.providerId)
+		);
+	}
+	private entry(runtime: CoderHarness): CodingHarnessEntry {
+		const entry = codingHarnesses().find((item) => item.info.id === runtime);
+		if (!entry) throw new Error('Invalid Coder harness.');
+		return entry;
+	}
+	private requireHarness(runtime: CoderHarness): CodingHarness {
+		const cached = this.harnesses.get(runtime);
+		if (cached) return cached;
+		const entry = this.entry(runtime);
+		const factory = entry.protocol && HARNESS_PROTOCOLS[entry.protocol];
+		if (!factory || !entry.agent)
+			throw new Error(`${entry.info.name} declares no supported protocol.`);
+		const harness = factory({
+			directory: path.join(userDataLocation(), 'coder', runtime),
+			name: entry.info.name,
+			provider: { ...entry.info.provider, authentication: entry.authentication },
+			...(entry.agent ? { sdk: sdkSetup(entry.agent) } : {}),
+			environment: this.dependencies.environment ?? (async () => ({ ...process.env }) as Record<string, string>),
+			getApiKey: () => this.credentials.get(entry.credentialKey),
+		});
+		this.harnesses.set(runtime, harness);
+		return harness;
 	}
 }
 

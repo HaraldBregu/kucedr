@@ -63,7 +63,7 @@ An account is optional. Outside password recovery, the footer should provide:
 - **Back**, which returns to Welcome;
 - **Skip and continue**, which uses Kucedr in local-only mode for the current session.
 
-If Kucedr account services are unavailable, the page should explain that cloud features are
+If Kucedr account services are unavailable, the page should explain that sign-in is
 unavailable while leaving Back and local-only continuation available. It must not expose
 infrastructure configuration or provider names. Password recovery should take priority over the
 normal flow and hide the footer Back and Skip actions until recovery is complete.

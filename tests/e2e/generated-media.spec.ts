@@ -2,12 +2,13 @@ import { expect, test } from '@playwright/test';
 import { copyFile, mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { closeApp } from './close';
-import { launchApp } from './helpers';
+import { launchMain } from './helpers';
 
 test('restored chat displays library media and custom destinations with working playback', async () => {
 	test.setTimeout(90_000);
-	const { app, page, userDataDir } = await launchApp();
+	const { app, page, userDataDir } = await launchMain();
 	try {
+		await page.getByRole('button', { name: 'Not now' }).click();
 		const library = path.join(userDataDir, 'library');
 		const custom = path.join(userDataDir, 'Chosen #à');
 		await mkdir(library, { recursive: true });
@@ -90,40 +91,44 @@ test('restored chat displays library media and custom destinations with working 
 			);
 		}
 		const fixtures = [
-			{ name: 'create_image', path: libraryImage, mimeType: 'image/png' },
-			{ name: 'create_image', path: customImage, mimeType: 'image/png' },
+			{ name: 'media', args: { kind: 'image' }, path: libraryImage, mimeType: 'image/png' },
+			{ name: 'media', args: { kind: 'image' }, path: customImage, mimeType: 'image/png' },
 			{ name: 'use_web_browser', path: screenshot, args: { action: 'screenshot' } },
-			{ name: 'create_video', path: path.join(library, 'video #à.webm'), mimeType: 'video/webm' },
+			{ name: 'media', args: { kind: 'video' }, path: path.join(library, 'video #à.webm'), mimeType: 'video/webm' },
 			{
-				name: 'create_video',
+				name: 'media',
+				args: { kind: 'video' },
 				path: path.join(custom, 'video custom.webm'),
 				mimeType: 'video/webm',
 			},
-			{ name: 'create_sound', path: path.join(library, 'sound #à.wav'), mimeType: 'audio/wav' },
-			{ name: 'create_sound', path: path.join(custom, 'sound custom.wav'), mimeType: 'audio/wav' },
+			{ name: 'media', args: { kind: 'sound' }, path: path.join(library, 'sound #à.wav'), mimeType: 'audio/wav' },
+			{ name: 'media', args: { kind: 'sound' }, path: path.join(custom, 'sound custom.wav'), mimeType: 'audio/wav' },
 			{
-				name: 'microphone_recorder_status',
+				name: 'application',
+				args: { source: 'microphone', action: 'record_status' },
 				path: path.join(library, 'microphone #à.webm'),
 				mimeType: 'audio/webm',
 				status: 'completed',
 			},
 			{
-				name: 'camera_recorder_status',
+				name: 'application',
+				args: { source: 'camera', action: 'record_status' },
 				path: path.join(library, 'camera #à.webm'),
 				mimeType: 'video/webm',
 				status: 'completed',
 			},
 			{
-				name: 'screen_recorder_stop',
+				name: 'application',
+				args: { source: 'screen', action: 'record_stop' },
 				path: path.join(custom, 'screen custom.webm'),
 				mimeType: 'video/webm',
 				status: 'completed',
 			},
 		];
 		for (const fixture of fixtures) {
-			if (fixture.name === 'create_sound') {
+			if (fixture.mimeType === 'audio/wav') {
 				await writeFile(fixture.path, audio);
-			} else if (fixture.name.startsWith('microphone')) {
+			} else if (fixture.mimeType === 'audio/webm') {
 				await writeFile(fixture.path, Buffer.from(mediaBytes.audio));
 			} else if (fixture.mimeType === 'video/webm') {
 				await writeFile(fixture.path, Buffer.from(mediaBytes.video));
@@ -158,19 +163,11 @@ test('restored chat displays library media and custom destinations with working 
 				},
 			])
 		);
-		await page.evaluate(async (id) => {
-			await window.agent.setProvider({
-				id: 'openai',
-				name: 'OpenAI',
-				baseUrl: 'https://api.openai.com/v1',
-			});
-			await window.agent.setModelId('gpt-5.6-luna');
-			window.sessionStorage.setItem('kucedr-auth-local-only', 'true');
-			window.sessionStorage.setItem('kucedr-onboarding-started', 'true');
+		await page.evaluate((id) => {
 			window.localStorage.setItem('chat-session-id', id);
 		}, sessionId);
 		await page.reload();
-		await expect(page).toHaveURL(/#\/home$/);
+		await expect(page).toHaveURL(/#\/?home$/);
 		await expect(page.getByText('Generated media is ready.', { exact: true })).toBeVisible();
 		const firstImage = page.getByRole('img', { name: 'Generated image 1 of 3' });
 		await expect

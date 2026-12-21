@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { existsSync } from 'node:fs';
-import Store from 'electron-store';
+import type Store from 'electron-store';
+import { openStore } from '../../../shared/open_store';
 import cron from 'node-cron';
 import { sanitizeRagConsent } from './sanitize';
 import { supportsVectorDatabase } from '../../../database/vector_adapters';
@@ -11,7 +12,10 @@ import {
 	LOCAL_RAG_DATABASE_PROVIDER_ID,
 	type RagConfiguration,
 } from '../../../../shared/rag_types';
-import { userDataLocation } from '../../../shared/user_data_location';
+import { DEFAULT_WORKSPACE } from '../../../../shared/workspaces_types';
+import { DEFAULT_SYNC_CRON_EXPRESSION } from '../../../../shared/schedule';
+import { currentWorkspace } from '../../../workspaces/current';
+import { resolveWorkspace } from '../../../workspaces/resolve';
 import { normalizeRagIndexName } from './rag_index_name';
 
 const DEFAULT_RAG_CONFIGURATION: RagConfiguration = {
@@ -25,27 +29,37 @@ const DEFAULT_RAG_CONFIGURATION: RagConfiguration = {
 	mirrorConsent: null,
 	folders: [],
 	scheduleEnabled: false,
-	cronExpression: '0 3 * * *',
+	cronExpression: DEFAULT_SYNC_CRON_EXPRESSION,
 	timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-	minimumScore: 0,
+	minimumScore: 0.25,
 };
 
 const configurationListeners = new Set<() => void>();
-const settingsDirectory = path.resolve(userDataLocation(), 'rag');
+const settingsDirectory = path.resolve(resolveWorkspace(DEFAULT_WORKSPACE).rag);
 export const ragConfigurationExisted = existsSync(path.join(settingsDirectory, 'settings.json'));
+export const ragConfigurationStorePath = path.join(settingsDirectory, 'settings.json');
 
-const store = new Store<RagConfiguration>({
-	name: 'settings',
-	cwd: settingsDirectory,
-	accessPropertiesByDotNotation: false,
-	configFileMode: 0o600,
-	defaults: DEFAULT_RAG_CONFIGURATION,
-});
+const stores = new Map<string, Store<RagConfiguration>>();
 
-export const ragConfigurationStorePath = store.path;
-restrictSettingsFile(store.path);
+function ragStore(): Store<RagConfiguration> {
+	const workspace = currentWorkspace();
+	let store = stores.get(workspace.rag);
+	if (!store) {
+		store = openStore<RagConfiguration>({
+			name: 'settings',
+			cwd: path.resolve(workspace.rag),
+			accessPropertiesByDotNotation: false,
+			configFileMode: 0o600,
+			defaults: DEFAULT_RAG_CONFIGURATION,
+		});
+		restrictSettingsFile(store.path);
+		stores.set(workspace.rag, store);
+	}
+	return store;
+}
 
 export function getRagConfiguration(): RagConfiguration {
+	const store = ragStore();
 	const configuration = {
 		...DEFAULT_RAG_CONFIGURATION,
 		...store.store,
@@ -92,7 +106,7 @@ export function saveRagConfiguration(configuration: RagConfiguration): RagConfig
 	];
 	const cronExpression = configuration.cronExpression.trim().replace(/\s+/g, ' ');
 	if (configuration.scheduleEnabled && !cron.validate(cronExpression)) {
-		throw new Error('RAG indexing schedule must be a valid cron expression.');
+		throw new Error('Knowledge indexing schedule must be a valid cron expression.');
 	}
 	const timezone = configuration.timezone?.trim() || DEFAULT_RAG_CONFIGURATION.timezone!;
 	try {
@@ -149,6 +163,7 @@ export function saveRagConfiguration(configuration: RagConfiguration): RagConfig
 		timezone,
 		minimumScore,
 	});
+	const store = ragStore();
 	store.store = saved;
 	restrictSettingsFile(store.path);
 	for (const listener of configurationListeners) listener();

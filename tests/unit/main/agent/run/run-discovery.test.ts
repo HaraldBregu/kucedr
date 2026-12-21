@@ -26,6 +26,11 @@ describe('tool search', () => {
 			])
 		).toBe('gmail');
 		expect(resolveMcpServerHint('use mcp tools', [])).toBeUndefined();
+		expect(
+			resolveMcpServerHint('delete the old mcp config file', [
+				{ serverId: 'gmail', serverName: 'Gmail' },
+			])
+		).toBeUndefined();
 	});
 	it('starts with required tools and searches schema metadata', async () => {
 		const read = fakeTool('read', 'Read a file');
@@ -47,7 +52,6 @@ describe('tool search', () => {
 		const result = await search.tool.run({ query: 'customer invoice', limit: 5 });
 		expect(result).toMatchObject({
 			selectedToolIds: ['mcp__billing__invoices'],
-			selectedCanonicalIds: ['billing.invoices'],
 			selectedServiceIds: ['billing'],
 		});
 		expect(search.active().map((tool) => tool.id)).toEqual([
@@ -60,10 +64,10 @@ describe('tool search', () => {
 	it('retains selected tools and excludes them from repeated searches', async () => {
 		const invoices = fakeTool('invoices', 'Find invoices');
 		const search = createToolSearch({ eligible: [invoices], required: [] });
-		expect(await search.tool.run({ query: 'invoices' })).toMatchObject({
+		expect(await search.tool.run({ query: 'find invoices' })).toMatchObject({
 			selectedToolIds: ['invoices'],
 		});
-		expect(await search.tool.run({ query: 'invoices' })).toMatchObject({
+		expect(await search.tool.run({ query: 'find invoices' })).toMatchObject({
 			selectedToolIds: [],
 		});
 		expect(search.active().filter((tool) => tool.id === 'invoices')).toHaveLength(1);
@@ -77,45 +81,11 @@ describe('tool search', () => {
 			required: [],
 			filterEligible: (tools) => tools.filter((tool) => tool.id !== 'invoices'),
 		});
+		search.replaceEligible([invoices, weather]);
 		expect(await search.tool.run({ query: 'customer invoices' })).toMatchObject({
 			selectedToolIds: [],
 		});
 		expect(search.active().map((tool) => tool.id)).toEqual(['tool_search']);
-	});
-
-	it('does not offer unrelated tools when a named MCP server is requested', async () => {
-		const health = fakeTool('get_health', 'Read the current HEALTH.md information.');
-		const gmail = fakeTool(
-			'mcp__gmail__search_threads',
-			'Search Gmail inbox threads',
-			{},
-			{
-				kind: 'mcp',
-				serverId: 'gmail',
-				toolName: 'search_threads',
-			}
-		);
-		const search = createToolSearch({
-			eligible: [health, gmail],
-			required: [],
-			mcpTools: [{ tool: gmail, serverId: 'gmail', serverName: 'Gmail' }],
-			mcpServerHint: 'gmail',
-		});
-		expect(
-			await search.tool.run({ query: 'read latest received Gmail message inbox' })
-		).toMatchObject({
-			selectedToolIds: ['mcp__gmail__search_threads'],
-		});
-		const missing = createToolSearch({
-			eligible: [health],
-			required: [],
-			mcpServerHint: 'gmail',
-		});
-		expect(
-			await missing.tool.run({ query: 'read latest received Gmail message inbox' })
-		).toMatchObject({
-			selectedToolIds: [],
-		});
 	});
 
 	it('enforces per-call and per-run selection limits', async () => {
@@ -126,7 +96,7 @@ describe('tool search', () => {
 		expect(
 			((await search.tool.run({ query: 'invoices' })) as { selectedToolIds: string[] })
 				.selectedToolIds
-		).toHaveLength(5);
+		).toHaveLength(3);
 		expect(
 			((await search.tool.run({ query: 'invoices', limit: 8 })) as { selectedToolIds: string[] })
 				.selectedToolIds
@@ -135,7 +105,7 @@ describe('tool search', () => {
 			selectedToolIds: string[];
 			limitReached: boolean;
 		};
-		expect(last.selectedToolIds).toHaveLength(3);
+		expect(last.selectedToolIds).toHaveLength(5);
 		expect(last.limitReached).toBe(true);
 		expect(
 			((await search.tool.run({ query: 'invoices' })) as { selectedToolIds: string[] })
@@ -176,25 +146,5 @@ describe('tool search', () => {
 		search.replaceEligible([changed]);
 		search.replaceMcpEntries([{ tool: changed, serverId: 'billing', serverName: 'Billing' }]);
 		expect(search.active()[0]).toBe(changed);
-	});
-
-	it('keeps canonical IDs unique when an MCP namespace overlaps a native namespace', async () => {
-		const read = fakeTool('read', 'Read file contents');
-		const remote = fakeTool(
-			'mcp__files__read',
-			'Read remote file contents',
-			{},
-			{
-				kind: 'mcp',
-				serverId: 'files',
-				toolName: 'read',
-			}
-		);
-		const search = createToolSearch({ eligible: [read, remote], required: [] });
-		const result = (await search.tool.run({ query: 'read file', limit: 8 })) as {
-			selectedCanonicalIds: string[];
-		};
-		expect(result.selectedCanonicalIds).toHaveLength(2);
-		expect(new Set(result.selectedCanonicalIds).size).toBe(2);
 	});
 });

@@ -1,8 +1,6 @@
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
 import { BrainCircuit } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import {
 	Select,
@@ -11,7 +9,7 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from '@/components/ui/select';
-import { SettingsPanel, SettingsRow, SettingsSection } from '../../components';
+import { SettingsEmptyState, SettingsPanel, SettingsRow, SettingsSection } from '../../components';
 import { VALUE_SEPARATOR, type KnowledgeState } from './state';
 
 export default function Embedding({ knowledge }: { knowledge: KnowledgeState }): JSX.Element {
@@ -25,20 +23,7 @@ export default function Embedding({ knowledge }: { knowledge: KnowledgeState }):
 		save,
 	} = knowledge;
 	return (
-		<SettingsSection
-			title={t('settings.knowledge.embeddingTitle')}
-			action={
-				<Button
-					variant="outline"
-					size="sm"
-					disabled={disabled}
-					nativeButton={false}
-					render={<Link to="/settings/models" />}
-				>
-					{t('settings.knowledge.configureModels')}
-				</Button>
-			}
-		>
+		<SettingsSection title={t('settings.knowledge.embeddingTitle')}>
 			<SettingsPanel>
 				<SettingsRow
 					title={t('settings.knowledge.embeddingModelTitle')}
@@ -81,6 +66,7 @@ export default function Embedding({ knowledge }: { knowledge: KnowledgeState }):
 						</Select>
 					}
 				/>
+				{embeddingModels.length === 0 && <SettingsEmptyState title={t('settings.knowledge.embeddingNoModels')} />}
 				<SettingsRow
 					title={t('settings.knowledge.embeddingConsent')}
 					description={t('settings.knowledge.embeddingConsentDescription')}

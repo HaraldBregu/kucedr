@@ -4,6 +4,9 @@ jest.mock('../../../../src/main/window_events', () => ({ attachWindowHandlers })
 jest.mock('../../../../src/main/translucency', () => ({
 	getPlatformTranslucencyOptions: () => ({}),
 }));
+jest.mock('../../../../src/main/agent/tools/web/browser/under', () => ({
+	paneTabUnderPointer: () => undefined,
+}));
 
 import { Main } from '../../../../src/main/create_window';
 import { setWindowSize } from '../../../../src/main/settings_store';
@@ -19,6 +22,7 @@ function createWindow() {
 		autoHideMenuBar: true,
 		show: jest.fn(),
 		webContents: {
+			on: jest.fn(),
 			navigationHistory: {
 				canGoBack: jest.fn(() => true),
 				canGoForward: jest.fn(() => true),
@@ -45,13 +49,13 @@ it('shows the native menu bar when the main window gains focus', () => {
 		{ create: jest.fn() } as never
 	);
 
-	main.create();
+	main.openMain();
 	listeners.get('focus')?.();
 	listeners.get('blur')?.();
 
 	expect(windowFactory.create).toHaveBeenCalledWith(
-		expect.objectContaining({ width: 1200, height: 800 }),
-		expect.objectContaining({ hash: 'start' })
+		expect.objectContaining({ width: 1200, height: 800, fullscreenable: true }),
+		expect.objectContaining({ hash: 'home' })
 	);
 	expect(win.setMenuBarVisibility).toHaveBeenCalledWith(true);
 	expect(win.setMenuBarVisibility).not.toHaveBeenCalledWith(false);
@@ -69,10 +73,10 @@ it('uses the stored size for a newly created window', () => {
 			{ create: jest.fn() } as never
 		);
 
-		main.create();
+		main.openMain();
 		expect(windowFactory.create).toHaveBeenCalledWith(
 			expect.objectContaining({ width: 900, height: 700 }),
-			expect.objectContaining({ hash: 'start' })
+			expect.objectContaining({ hash: 'home' })
 		);
 	} finally {
 		setWindowSize('1200x800');
@@ -87,7 +91,7 @@ it('moves through route history for mouse back and forward commands', () => {
 		{ create: jest.fn() } as never
 	);
 
-	main.create();
+	main.openMain();
 	listeners.get('app-command')?.({} as never, 'browser-backward' as never);
 	listeners.get('app-command')?.({} as never, 'browser-forward' as never);
 
@@ -103,7 +107,7 @@ it('moves through route history for macOS mouse swipe events', () => {
 		{ create: jest.fn() } as never
 	);
 
-	main.create();
+	main.openMain();
 	listeners.get('swipe')?.({} as never, 'left' as never);
 	listeners.get('swipe')?.({} as never, 'right' as never);
 
@@ -121,7 +125,7 @@ it('does not navigate beyond route history', () => {
 		{ create: jest.fn() } as never
 	);
 
-	main.create();
+	main.openMain();
 	listeners.get('app-command')?.({} as never, 'browser-backward' as never);
 	listeners.get('app-command')?.({} as never, 'browser-forward' as never);
 	listeners.get('swipe')?.({} as never, 'left' as never);

@@ -1,8 +1,6 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { importApps } from '../../../../src/main/apps/app_import';
-import { listApps } from '../../../../src/main/apps/app_list';
 import { readAppManifestFromDirectory } from '../../../../src/main/apps/app_read';
 
 describe('package app window configuration', () => {
@@ -26,17 +24,14 @@ describe('package app window configuration', () => {
 		fs.rmSync(location, { recursive: true, force: true });
 	});
 
-	it('imports and discovers package-only window settings', () => {
+	it('reads package-only window settings', () => {
 		const window = { width: 480, height: 320, resizable: false, maximizable: false };
 		fs.writeFileSync(path.join(source, 'package.json'), JSON.stringify({
 			...packageJson,
 			kucedr: { window },
 		}));
 
-		const result = importApps([source], location);
-		expect(result.skipped).toEqual([]);
-		expect(result.imported[0]).toMatchObject({ id: 'notes', window });
-		expect(listApps(location)).toEqual(result.imported);
+		expect(readAppManifestFromDirectory(source)).toMatchObject({ window });
 	});
 
 	it('keeps package-only apps without configuration valid', () => {
@@ -62,7 +57,6 @@ describe('package app window configuration', () => {
 			kucedr: { window },
 		}));
 		expect(readAppManifestFromDirectory(source)).toBeNull();
-		expect(importApps([source], location).imported).toEqual([]);
 	});
 
 	it('uses manifest configuration before package configuration', () => {

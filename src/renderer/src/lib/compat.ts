@@ -6,7 +6,6 @@ import type { StoredProvider as StoredProvider } from '../../../shared/provider_
 import type {
 	AgentHistoryContentBlock,
 	AgentHistoryMessage,
-	AgentInteractionMode,
 	AgentInputFile,
 	AgentResponseEvent,
 	AgentRunState,
@@ -38,7 +37,6 @@ export type Model = ProviderModel;
 export type {
 	AgentHistoryContentBlock,
 	AgentHistoryMessage,
-	AgentInteractionMode,
 	AgentInputFile,
 	AgentResponseEvent,
 	AgentRunState,

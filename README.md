@@ -32,11 +32,11 @@ works through the task.
 Choose providers and models separately for chat, voice, and media. Shape the assistant with
 instructions, memory, and a searchable knowledge base; connect services through MCP; and schedule
 recurring tasks and health checks while Kucedr is running. Extend your workspace with focused apps,
-reusable skills, and compatible remote agents.
+and reusable skills.
 
 Conversations, settings, memory, and workspace files live in your local Kucedr profile. A Kucedr
 account is optional for local use. Tasks that use external models or connected services send the
-required inputs to those services; selected folders can also be backed up or synchronized remotely.
+required inputs to those services; selected folders can also be backed up remotely.
 See [Control and Privacy](#control-and-privacy) for credential handling and data boundaries.
 
 Start with the [application guide](docs/APPLICATION.md), or explore the full
@@ -54,16 +54,16 @@ Start with the [application guide](docs/APPLICATION.md), or explore the full
 - **Remember useful context** — maintain durable memory, personalization files, conversation history, and a local working directory.
 - **Search personal knowledge** — index selected folders with explicit embedding and remote-storage consent, then retrieve source excerpts from the local RAG index.
 - **Manage local work** — browse and edit Markdown in the Workspace, and organize imported files in Library.
-- **Chat from other apps** — connect Telegram to reach Kucedr away from the desktop app.
 
 Kucedr runs on Windows, macOS, and Linux, with English and Italian interfaces and light, dark, and system themes.
 
 ## Control and Privacy
 
-- Model, database, and search API keys are stored in plaintext in local provider settings.
+- Model, database, and search API keys are encrypted with secure device storage in local provider
+  settings. Saving a new key requires secure device storage.
 - Storage secret keys require secure device storage. MCP secrets, channel tokens, and account
   sessions use encrypted device storage when available, with memory-only fallback for those secrets.
-- Prompts, attachments, and tool data may be sent to the providers, MCP servers, websites, or messaging channels you configure. Backup and version sync upload selected folder data to configured storage.
+- Prompts, attachments, and tool data may be sent to the providers, MCP servers, websites you configure. Backup and version sync upload selected folder data to configured storage.
 - File writes, edits, patches, and command execution follow configured permissions and trusted
   locations. MCP approval is configured per server; permitted actions may run without a new prompt.
 - Tool activity is streamed into the conversation so you can follow what the agent is doing.
@@ -84,6 +84,13 @@ Choose a package for your operating system from [GitHub Releases](https://github
 After launch, configure a model provider and select an assistant model. You can continue local-only
 without an account; provider usage may require your own credentials and incur charges.
 
+The builds are not code-signed yet, so the system warns on first launch:
+
+- **macOS:** open the app once, then choose **Open Anyway** in System Settings › Privacy & Security.
+  Or run `xattr -cr /Applications/Kucedr.app` in Terminal.
+- **Windows:** in the SmartScreen dialog, choose **More info**, then **Run anyway**.
+- **Linux:** make the AppImage executable with `chmod +x Kucedr-*.AppImage`.
+
 ### Run from source
 
 Requirements: Node.js 22.19+ and npm 11.5.1+.
@@ -94,15 +101,16 @@ npm run dev
 ```
 
 The root install includes the Electron app, `@kucedr/sdk`, and `@kucedr/cli` through npm
-workspaces and one lockfile. The manifest also declares a `website` workspace, but that
-directory is absent in this checkout; website scripts require it to be supplied separately.
+workspaces and one lockfile. The website is not part of this repository: it lives in
+[kucedr-web](https://github.com/HaraldBregu/kucedr-web), where `npm run dev` and `npm run build`
+run it.
 
 On first launch, follow the [Start Page Flow](docs/ui/START.md) to sign in or continue local-only,
 save a model-provider API key, and select the provider and model for the assistant. Search,
 database, speech, and media configuration are optional and can be completed later in Settings.
 Configure an S3-compatible provider and select folders for backup in **Settings → Storage**.
-Folder backup does not require account sign-in. Version history sync requires sign-in and a
-configured backend; see [Cloud file synchronization](docs/STORAGE_SYNC.md).
+Folder backup does not require account sign-in. Version history sync is designed but not wired
+into the app yet; see [Cloud file synchronization design](docs/STORAGE_SYNC.md).
 See [Home UI](docs/ui/HOME.md) for the chat workspace's states and interactions.
 See [Settings UI](docs/ui/SETTINGS.md) for configuration navigation and behavior.
 
@@ -191,7 +199,7 @@ chat and other supported features from running.
 
 ## Project Structure
 
-- `src/main` contains the Electron main process, agent runtime, channels, model integrations, media services, transcription, IPC, and application services.
+- `src/main` contains the Electron main process, agent runtime, model integrations, media services, transcription, IPC, and application services.
 - `src/renderer/src` contains the React user interface.
 - `src/preload` exposes the narrow bridge between the renderer and main process.
 - `src/shared` contains cross-process types and API contracts.

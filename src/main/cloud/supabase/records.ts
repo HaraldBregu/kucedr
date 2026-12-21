@@ -12,6 +12,8 @@ import type {
 import type { CloudRepository } from '../repository';
 import { publicCloudError } from '../cloud_error';
 
+const FILES_BUCKET = 'user-files';
+
 interface SessionRow {
 	id: string;
 	title: string;
@@ -88,7 +90,7 @@ export class SupabaseCloudRepository implements CloudRepository {
 		if (filesError) throw publicCloudError(filesError);
 		const paths = (files as { object_path: string }[]).map((file) => file.object_path);
 		if (paths.length > 0) {
-			const { error } = await this.client.storage.from('user-files').remove(paths);
+			const { error } = await this.client.storage.from(FILES_BUCKET).remove(paths);
 			if (error) throw publicCloudError(error);
 		}
 		const { error } = await this.client.from('chat_sessions').delete().eq('id', sessionId);
@@ -134,7 +136,7 @@ export class SupabaseCloudRepository implements CloudRepository {
 		const safeName = input.fileName.replace(/[^a-zA-Z0-9._-]+/g, '_').slice(0, 160) || 'file';
 		const objectPath = `${ownerId}/sessions/${input.sessionId}/${input.id}/${safeName}`;
 		const { error: storageError } = await this.client.storage
-			.from('user-files')
+			.from(FILES_BUCKET)
 			.upload(objectPath, input.data, { contentType: input.mimeType, upsert: false });
 		if (storageError) throw publicCloudError(storageError);
 		const { data, error } = await this.client
@@ -151,7 +153,7 @@ export class SupabaseCloudRepository implements CloudRepository {
 			.select('id,session_id,file_name,mime_type,size_bytes,created_at')
 			.single();
 		if (error) {
-			await this.client.storage.from('user-files').remove([objectPath]).catch(() => undefined);
+			await this.client.storage.from(FILES_BUCKET).remove([objectPath]).catch(() => undefined);
 			throw publicCloudError(error);
 		}
 		return this.file(data as FileRow);
@@ -165,7 +167,7 @@ export class SupabaseCloudRepository implements CloudRepository {
 			.single();
 		if (recordError) throw publicCloudError(recordError);
 		const { data, error } = await this.client.storage
-			.from('user-files')
+			.from(FILES_BUCKET)
 			.download((record as { object_path: string }).object_path);
 		if (error) throw publicCloudError(error);
 		return data.arrayBuffer();
@@ -179,7 +181,7 @@ export class SupabaseCloudRepository implements CloudRepository {
 			.single();
 		if (recordError) throw publicCloudError(recordError);
 		const { error: storageError } = await this.client.storage
-			.from('user-files')
+			.from(FILES_BUCKET)
 			.remove([(record as { object_path: string }).object_path]);
 		if (storageError) throw publicCloudError(storageError);
 		const { error } = await this.client.from('files').delete().eq('id', fileId);

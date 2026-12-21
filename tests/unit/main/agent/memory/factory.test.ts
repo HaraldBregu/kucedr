@@ -1,9 +1,8 @@
 jest.mock('electron-store', () => ({ __esModule: true, default: jest.fn() }));
-jest.mock('node:fs', () => ({ watch: jest.fn() }));
 jest.mock('node:fs/promises', () => ({ access: jest.fn(), readFile: jest.fn(), mkdir: jest.fn(), rm: jest.fn() }));
 jest.mock('../../../../../src/main/agent/agent_store', () => ({ getChatbotModel: jest.fn() }));
 jest.mock('../../../../../src/main/models/adapters/llm', () => ({ LlmModel: jest.fn() }));
-jest.mock('../../../../../src/main/settings_store', () => ({ getProvider: jest.fn() }));
+jest.mock('../../../../../src/main/settings_store', () => ({ getResolvedProvider: jest.fn() }));
 jest.mock('../../../../../src/main/shared/user_data_location', () => ({
 	userDataLocation: () => '/home/test/.kucedr',
 }));
@@ -16,17 +15,18 @@ jest.mock('../../../../../src/main/memory/settings', () => ({
 	prepareMemorySettings: () => '/home/test/.kucedr/memory',
 }));
 jest.mock('../../../../../src/main/memory/migrate', () => ({ migrateWorkspaceMemory: jest.fn() }));
+jest.mock('../../../../../src/main/agent/runner/run_model_output_limit', () => ({ modelOutputLimit: () => 4096 }));
 
 import fs from 'node:fs/promises';
-import { watch } from 'node:fs';
 import Store from 'electron-store';
 import { createMemory } from '../../../../../src/main/memory';
 import { getChatbotModel } from '../../../../../src/main/agent/agent_store';
 import { LlmModel } from '../../../../../src/main/models/adapters/llm';
-import { getProvider } from '../../../../../src/main/settings_store';
+import { getResolvedProvider } from '../../../../../src/main/settings_store';
 import { scanSources } from '../../../../../src/main/memory/sources';
 import type { MemoryState } from '../../../../../src/main/memory/types';
 import { atomicWrite } from '../../../../../src/main/shared/atomic_write';
+import { buildWorkspace } from '../../../../../src/main/workspaces/build';
 
 it('persists independent configuration and invokes the configured provider directly without tools', async () => {
 	let persisted: MemoryState | undefined;
@@ -38,7 +38,9 @@ it('persists independent configuration and invokes the configured provider direc
 			persisted = structuredClone(state);
 		},
 	}));
-	const generate = jest.fn().mockResolvedValue({ content: '# Memory\n- Prefers TypeScript.\n' });
+	const generate = jest.fn().mockResolvedValue({
+		content: '{"add":[{"section":"Facts","text":"Prefers TypeScript."}],"remove":[]}',
+	});
 	(LlmModel as jest.Mock).mockImplementation(() => ({ generate }));
 	(fs.readFile as jest.Mock).mockRejectedValue(
 		Object.assign(new Error('missing'), { code: 'ENOENT' })
@@ -50,23 +52,27 @@ it('persists independent configuration and invokes the configured provider direc
 		modelId: 'initial-model',
 		options: {},
 	});
-	(getProvider as jest.Mock).mockReturnValue({
+	(getResolvedProvider as jest.Mock).mockReturnValue({
+		id: 'deepseek',
 		apiKey: 'provider-secret',
-		baseUrl: 'https://provider.invalid',
+		baseURL: 'https://provider.invalid',
 	});
-	const close = jest.fn();
-	(watch as jest.Mock).mockReturnValue({ close });
-	const first = createMemory(() => ({ location: '/home/test/.kucedr/workspace' }));
+	const workspace = buildWorkspace('default', '/home/test/.kucedr', '/home/test/.kucedr/workspace');
+	const first = createMemory(workspace);
 	await first.start();
 	const sessionId = '11111111-1111-4111-8111-111111111111';
 	await first.capture(sessionId, [{ role: 'user', content: 'Remember this run.' }]);
 	expect(atomicWrite).toHaveBeenCalledWith(
 		`/home/test/.kucedr/memory/${sessionId}.md`,
-		expect.stringContaining('> Remember this run.')
+		expect.any(Buffer)
 	);
-	expect(scanSources).toHaveBeenCalledWith();
+	expect(String((atomicWrite as jest.Mock).mock.calls[0][1])).toContain('> Remember this run.');
+	expect(scanSources).toHaveBeenCalledWith('/home/test/.kucedr/memory', undefined);
 	await first.edit('# Memory\n');
-	expect(atomicWrite).toHaveBeenCalledWith('/home/test/.kucedr/memory/MEMORY.md', '# Memory\n');
+	expect(atomicWrite).toHaveBeenCalledWith(
+		'/home/test/.kucedr/memory/MEMORY.md',
+		Buffer.from('# Memory\n')
+	);
 	expect(Store).toHaveBeenCalledWith(
 		expect.objectContaining({ name: 'settings', cwd: '/home/test/.kucedr/memory' })
 	);
@@ -76,27 +82,28 @@ it('persists independent configuration and invokes the configured provider direc
 		modelOptions: { temperature: 0 },
 	});
 	await first.stop();
-	expect(close).toHaveBeenCalled();
 	(getChatbotModel as jest.Mock).mockReturnValue({
 		providerId: 'new-chat',
 		modelId: 'new-chat-model',
 		options: {},
 	});
-	const restarted = createMemory(() => ({ location: '/home/test/.kucedr/workspace' }));
+	const restarted = createMemory(workspace);
 	await restarted.start();
 	expect(restarted.getConfig()).toMatchObject({
 		providerId: 'deepseek',
 		modelId: 'deepseek-flash',
 		modelOptions: { temperature: 0 },
 	});
+	const route = { providerId: 'deepseek', modelId: 'deepseek-flash' };
 	(scanSources as jest.Mock).mockResolvedValue([
 		{
 			id: 'session',
+			route,
 			messages: [{ fingerprint: 'first', role: 'user', text: 'I prefer TypeScript.' }],
 		},
 	]);
 	await restarted.refresh();
-	expect(getProvider).toHaveBeenCalledWith('deepseek', 'models');
+	expect(getResolvedProvider).toHaveBeenCalledWith('deepseek');
 	expect(generate).toHaveBeenCalledTimes(1);
 	expect(generate).toHaveBeenCalledWith(
 		expect.objectContaining({
@@ -111,8 +118,8 @@ it('persists independent configuration and invokes the configured provider direc
 			tools: [],
 			signal: expect.any(AbortSignal),
 			messages: [
-				{ role: 'system', content: expect.stringContaining('complete MEMORY.md') },
-				{ role: 'user', content: expect.stringContaining('Generate the complete updated MEMORY.md') },
+				{ role: 'system', content: expect.stringContaining('Return only the changes') },
+				{ role: 'user', content: expect.stringContaining('Return the changes to MEMORY.md') },
 			],
 		})
 	);
@@ -120,6 +127,7 @@ it('persists independent configuration and invokes the configured provider direc
 	(scanSources as jest.Mock).mockResolvedValue([
 		{
 			id: 'session',
+			route,
 			messages: [
 				{ fingerprint: 'first', role: 'user', text: 'I prefer TypeScript.' },
 				{ fingerprint: 'second', role: 'user', text: 'I also use Rust.' },

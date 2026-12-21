@@ -2,10 +2,31 @@ import { app, BrowserWindow, Menu as ElectronMenu } from 'electron';
 import { is } from '@electron-toolkit/utils';
 import { loadTranslations } from './i18n';
 import { openAppWindows } from './apps/app_render';
+import { getWindowSize, setWindowSize } from './settings_store';
+import { paneTabs } from './agent/tools/web/browser/pane';
+import { WINDOW_SIZES, type WindowSize } from '../shared/window_size';
+import {
+	APP_FONTS,
+	APP_LANGUAGE_NAMES,
+	APP_LANGUAGES,
+	APP_SETTING_DEFAULTS,
+	CHAT_TEXT_SIZES,
+	ZOOM_FACTORS,
+	getShortcutAccelerator,
+	type AppFont,
+	type ChatTextSize,
+	type ZoomFactor,
+} from '../shared/app_types';
 
 interface MenuManagerCallbacks {
 	onLanguageChange: (lng: string) => void;
 	onNewWindow: () => void;
+	getWorkspaces?: () => readonly { id: string; name: string }[];
+	getWindowWorkspace?: () => string | undefined;
+	onWorkspaceSelect?: (id: string) => void;
+	getLockEnabled?: () => boolean;
+	onLockNow?: () => void;
+	onShowShortcutGuide?: () => void;
 	onOpenAppDataFolder?: () => void;
 	onOpenDataFolder?: () => void;
 	getTrayEnabled?: () => boolean;
@@ -14,12 +35,18 @@ interface MenuManagerCallbacks {
 	onKeepAwakeChange?: (enabled: boolean) => void;
 	getSoundFeedbackEnabled?: () => boolean;
 	onSoundFeedbackEnabledChange?: (enabled: boolean) => void;
+	getFont?: () => AppFont;
+	onFontChange?: (font: AppFont) => void;
+	getChatTextSize?: () => ChatTextSize;
+	onChatTextSizeChange?: (size: ChatTextSize) => void;
+	getZoomFactor?: () => ZoomFactor;
+	onZoomFactorChange?: (factor: ZoomFactor) => void;
 	getTheme?: () => 'light' | 'dark' | 'system';
 	onThemeChange?: (theme: 'light' | 'dark' | 'system') => void;
 }
 
 export class Menu {
-	private currentLanguage = 'en';
+	private currentLanguage: string = APP_SETTING_DEFAULTS.language;
 	private callbacks: MenuManagerCallbacks;
 	constructor(callbacks: MenuManagerCallbacks) {
 		this.callbacks = callbacks;
@@ -43,6 +70,12 @@ export class Menu {
 			this.buildMenu();
 			this.callbacks.onLanguageChange(lng);
 		};
+		const languageItems = APP_LANGUAGES.map((language) => ({
+			label: APP_LANGUAGE_NAMES[language],
+			type: 'radio' as const,
+			checked: this.currentLanguage === language,
+			click: (): void => switchLanguage(language),
+		}));
 		const switchTray = (): void => {
 			this.callbacks.onTrayEnabledChange?.(!(this.callbacks.getTrayEnabled?.() ?? true));
 			this.buildMenu();
@@ -66,9 +99,19 @@ export class Menu {
 			const appContents = Array.from(openAppWindows.values()).find(
 				(appWindow) => appWindow.window === focusedWindow
 			)?.contents;
-			const history = (appContents ?? focusedWindow?.webContents)?.navigationHistory;
+			// With the keyboard in the browser pane's page, the keys are the browser's: the tab moves.
+			const page = [...paneTabs.values()].find(
+				(tab) => tab.host === focusedWindow && !tab.view.webContents.isDestroyed() && tab.view.webContents.isFocused()
+			)?.view.webContents;
+			const history = (page ?? appContents ?? focusedWindow?.webContents)?.navigationHistory;
 			if (offset === -1 && history?.canGoBack()) history.goBack();
 			if (offset === 1 && history?.canGoForward()) history.goForward();
+		};
+		const currentWorkspace = this.callbacks.getWindowWorkspace?.();
+		const zoom = (offset: -1 | 1): void => {
+			const index = ZOOM_FACTORS.indexOf(this.callbacks.getZoomFactor?.() ?? 1) + offset;
+			const factor = ZOOM_FACTORS[index];
+			if (factor) this.callbacks.onZoomFactorChange?.(factor);
 		};
 
 		const template: Electron.MenuItemConstructorOptions[] = [
@@ -95,15 +138,31 @@ export class Menu {
 				submenu: [
 					{
 						label: m.newWindow,
-						accelerator: 'CmdOrCtrl+Shift+N',
+						accelerator: getShortcutAccelerator('newWindow'),
 						click: (): void => {
 							this.callbacks.onNewWindow();
 						},
+					},
+					{
+						label: m.lockNow,
+						accelerator: getShortcutAccelerator('lockNow'),
+						enabled: this.callbacks.getLockEnabled?.() ?? false,
+						click: (): void => this.callbacks.onLockNow?.(),
 					},
 					isMac
 						? { label: m.close, role: 'close' as const }
 						: { label: m.quit, role: 'quit' as const, accelerator: 'CmdOrCtrl+Q' },
 				],
+			},
+			{
+				label: m.workspace,
+				submenu: (this.callbacks.getWorkspaces?.() ?? []).map((workspace) => ({
+					label: workspace.name,
+					type: 'checkbox' as const,
+					checked: workspace.id === currentWorkspace,
+					enabled: currentWorkspace !== undefined,
+					click: (): void => this.callbacks.onWorkspaceSelect?.(workspace.id),
+				})),
 			},
 			{
 				label: m.edit,
@@ -122,13 +181,33 @@ export class Menu {
 				submenu: [
 					...(isMac
 						? [
-								{ label: m.back, accelerator: 'Cmd+[', click: (): void => navigate(-1) },
-								{ label: m.forward, accelerator: 'Cmd+]', click: (): void => navigate(1) },
+								{ label: m.back, accelerator: getShortcutAccelerator('back'), click: (): void => navigate(-1) },
+								{ label: m.forward, accelerator: getShortcutAccelerator('forward'), click: (): void => navigate(1) },
 								{ type: 'separator' as const },
 							]
 						: []),
 					{ label: m.reload, role: 'reload' as const },
 					{ label: m.forceReload, role: 'forceReload' as const },
+					{ type: 'separator' as const },
+					{
+						label: m.actualSize,
+						accelerator: getShortcutAccelerator('zoomReset'),
+						click: (): void => this.callbacks.onZoomFactorChange?.(1),
+					},
+					{ label: m.zoomIn, accelerator: getShortcutAccelerator('zoomIn'), click: (): void => zoom(1) },
+					{
+						label: m.zoomIn,
+							accelerator: getShortcutAccelerator('zoomIn', true),
+						visible: false,
+						click: (): void => zoom(1),
+					},
+					{ label: m.zoomOut, accelerator: getShortcutAccelerator('zoomOut'), click: (): void => zoom(-1) },
+					...(isMac
+						? []
+						: [
+								{ type: 'separator' as const },
+								{ label: m.toggleFullscreen, role: 'togglefullscreen' as const },
+							]),
 				],
 			},
 			{
@@ -168,27 +247,50 @@ export class Menu {
 							...(['system', 'light', 'dark'] as const).map((theme) => ({
 								label: m[`${theme}Theme`],
 								type: 'radio' as const,
-								checked: (this.callbacks.getTheme?.() ?? 'system') === theme,
+								checked: (this.callbacks.getTheme?.() ?? APP_SETTING_DEFAULTS.theme) === theme,
 								click: (): void => switchTheme(theme),
 							})),
 						],
 					},
 					{
+						label: m.font,
+						submenu: APP_FONTS.map((font) => ({
+							id: `font-${font}`,
+							label: m[`font-${font}`],
+							type: 'radio' as const,
+							checked: (this.callbacks.getFont?.() ?? APP_SETTING_DEFAULTS.font) === font,
+							click: (): void => this.callbacks.onFontChange?.(font),
+						})),
+					},
+					{
+						label: m.chatTextSize,
+						submenu: CHAT_TEXT_SIZES.map((size) => ({
+							id: `chat-text-size-${size}`,
+							label: m[`chatTextSize-${size}`],
+							type: 'radio' as const,
+							checked: (this.callbacks.getChatTextSize?.() ?? APP_SETTING_DEFAULTS.chatTextSize) === size,
+							click: (): void => this.callbacks.onChatTextSizeChange?.(size),
+						})),
+					},
+					{
+						label: m.windowSize,
+						submenu: (Object.keys(WINDOW_SIZES) as WindowSize[]).map((size) => ({
+							label: size.replace('x', '×'),
+							type: 'radio' as const,
+							checked: getWindowSize() === size,
+							click: (): void => {
+								const win = BrowserWindow.getFocusedWindow();
+								if (!win) return;
+								if (win.isMaximized()) win.unmaximize();
+								const { width, height } = WINDOW_SIZES[size];
+								win.setSize(width, height, true);
+								setWindowSize(size);
+							},
+						})),
+					},
+					{
 						label: m.language,
-						submenu: [
-							{
-								label: 'English',
-								type: 'radio' as const,
-								checked: this.currentLanguage === 'en',
-								click: (): void => switchLanguage('en'),
-							},
-							{
-								label: 'Italiano',
-								type: 'radio' as const,
-								checked: this.currentLanguage === 'it',
-								click: (): void => switchLanguage('it'),
-							},
-						],
+						submenu: languageItems,
 					},
 				],
 			},
@@ -202,25 +304,21 @@ export class Menu {
 				],
 			},
 			{
+				label: m.help,
+				submenu: [
+					{
+						label: m.keyboardShortcuts,
+						click: (): void => this.callbacks.onShowShortcutGuide?.(),
+					},
+				],
+			},
+			{
 				label: m.developer,
 				visible: is.dev,
 				submenu: [
 					{
 						label: m.language,
-						submenu: [
-							{
-								label: 'English',
-								type: 'radio' as const,
-								checked: this.currentLanguage === 'en',
-								click: (): void => switchLanguage('en'),
-							},
-							{
-								label: 'Italiano',
-								type: 'radio' as const,
-								checked: this.currentLanguage === 'it',
-								click: (): void => switchLanguage('it'),
-							},
-						],
+						submenu: languageItems,
 					},
 					{ type: 'separator' as const },
 					{

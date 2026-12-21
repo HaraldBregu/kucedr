@@ -11,6 +11,7 @@ export type McpClient = Client;
 
 export type McpCallResult = {
 	content?: unknown;
+	structuredContent?: unknown;
 	isError?: boolean;
 };
 
@@ -36,11 +37,17 @@ export type McpStoredRecord = {
 export type McpStoreSchema = {
 	readonly servers: McpStoredRecord[];
 	readonly localEnvironments: Record<string, string>;
+	readonly installed: string[];
 };
 
 export type McpToolCatalogSchema = Record<
 	string,
-	{ identity: string; tools: Tool[]; permissions?: Record<string, AgentToolPermission> }
+	{
+		identity: string;
+		tools: Tool[];
+		permissions?: Record<string, AgentToolPermission>;
+		permissionHashes?: Record<string, string>;
+	}
 >;
 
 export type McpOAuthStorage = {

@@ -25,10 +25,11 @@ const revealWorkspaceEntry = jest.fn();
 const deleteWorkspaceFile = jest.fn();
 const deleteWorkspaceDirectory = jest.fn();
 const showContextMenu = jest.fn();
+const confirmDelete = jest.fn();
 let workspaceChanged: ((event: WorkspaceChangeEvent) => void) | undefined;
 
 beforeEach(() => {
-	jest.clearAllMocks();
+	jest.resetAllMocks();
 	workspaceChanged = undefined;
 	Object.defineProperty(window, 'agent', {
 		configurable: true,
@@ -48,15 +49,16 @@ beforeEach(() => {
 	});
 	Object.defineProperty(window, 'win', {
 		configurable: true,
-		value: { showContextMenu },
+		value: { showContextMenu, confirmDelete },
 	});
+	confirmDelete.mockResolvedValue(true);
 });
 
-it('shows a Return to Home link in the sidebar header', async () => {
+it('shows a Back to home button in the sidebar header', async () => {
 	listWorkspaceFiles.mockResolvedValue([]);
 	render(<MemoryRouter><WorkspaceSidebar onFileSelect={jest.fn()} onEntryRenamed={jest.fn()} onEntryDeleted={jest.fn()} selectedPath={null} /></MemoryRouter>);
 
-	expect(screen.getByRole('link', { name: 'Return to Home' })).toHaveAttribute('href', '/home');
+	expect(screen.getByRole('button', { name: 'Back to home' })).toBeInTheDocument();
 	await screen.findByText('Workspace is empty.');
 });
 
@@ -103,7 +105,7 @@ it('creates, renames, and deletes a file through the right click menu', async ()
 	await screen.findByText('Workspace is empty.');
 	fireEvent.contextMenu(tree);
 	await user.type(await screen.findByRole('textbox', { name: 'Name' }), 'draft.md');
-	await user.click(screen.getByRole('button', { name: 'Create' }));
+	await user.keyboard('{Enter}');
 	await waitFor(() => expect(createWorkspaceFile).toHaveBeenCalledWith('', 'draft.md'));
 	expect(onFileSelect).toHaveBeenCalledWith({ type: 'file', name: 'draft.md', path: 'draft.md' });
 
@@ -117,7 +119,7 @@ it('creates, renames, and deletes a file through the right click menu', async ()
 	expect(onEntryRenamed).toHaveBeenCalledWith('draft.md', 'final.md');
 
 	fireEvent.contextMenu(await screen.findByRole('button', { name: 'final.md' }));
-	await user.click(await screen.findByRole('button', { name: 'Delete' }));
+	await waitFor(() => expect(confirmDelete).toHaveBeenCalled());
 	await waitFor(() => expect(deleteWorkspaceFile).toHaveBeenCalledWith('final.md'));
 	expect(onEntryDeleted).toHaveBeenCalledWith('final.md');
 	await screen.findByText('Workspace is empty.');
@@ -163,7 +165,6 @@ it('creates inside and deletes a folder from its right click menu', async () => 
 	await user.click(screen.getByRole('button', { name: 'Create' }));
 	await waitFor(() => expect(createWorkspaceDirectory).toHaveBeenCalledWith('Notes', 'New'));
 	fireEvent.contextMenu(folder.closest('summary') as HTMLElement);
-	await user.click(await screen.findByRole('button', { name: 'Delete' }));
 	await waitFor(() => expect(deleteWorkspaceDirectory).toHaveBeenCalledWith('Notes'));
 });
 

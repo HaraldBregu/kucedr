@@ -1,0 +1,83 @@
+(() => {
+	const today = () => new Date().toDateString()
+
+	let lengths = { focus: 25, break: 5 }
+	let done = { date: today(), count: 0 }
+	let phase = 'focus'
+	let left = lengths.focus * 60
+	let end = 0
+	let timer = null
+
+	function render() {
+		const total = lengths[phase] * 60
+		const progress = Math.min(1, Math.max(0, 1 - left / total))
+		$('focus-time').textContent = clock(left)
+		$('focus-arc').style.strokeDasharray = `${progress * 100} 100`
+		$('phase').textContent = phase === 'focus' ? 'Focus' : 'Break'
+		$('focus').dataset.phase = phase
+		$('focus-toggle').textContent = timer ? 'Pause' : 'Start'
+		$('focus-length').textContent = lengths.focus
+		$('break-length').textContent = lengths.break
+		const count = done.date === today() ? done.count : 0
+		$('count').textContent = `${count} focus session${count === 1 ? '' : 's'} today`
+	}
+
+	function complete() {
+		window.sfx(phase === 'focus' ? 'win' : 'ok')
+		pulse($('focus-dial'))
+		if (phase === 'focus') {
+			done = { date: today(), count: (done.date === today() ? done.count : 0) + 1 }
+			window.store.set('done', done)
+		}
+		phase = phase === 'focus' ? 'break' : 'focus'
+		left = lengths[phase] * 60
+		end = Date.now() + left * 1000
+	}
+
+	function tick() {
+		left = Math.max(0, Math.ceil((end - Date.now()) / 1000))
+		if (left === 0) complete()
+		render()
+	}
+
+	function start() {
+		end = Date.now() + left * 1000
+		timer = setInterval(tick, 250)
+	}
+
+	function pause() {
+		clearInterval(timer)
+		timer = null
+	}
+
+	$('focus-toggle').addEventListener('click', () => {
+		window.sfx(timer ? 'tap' : 'select')
+		timer ? pause() : start()
+		render()
+	})
+
+	$('focus-reset').addEventListener('click', () => {
+		window.sfx('tap')
+		pause()
+		left = lengths[phase] * 60
+		render()
+	})
+
+	document.querySelector('.lengths').addEventListener('click', (event) => {
+		const { length, step } = event.target.dataset
+		if (!length) return
+		window.sfx('tap')
+		lengths[length] = Math.min(90, Math.max(1, lengths[length] + Number(step)))
+		if (!timer && length === phase) left = lengths[phase] * 60
+		window.store.set('lengths', lengths)
+		render()
+	})
+
+	render()
+	Promise.all([window.store.get('lengths'), window.store.get('done')]).then(([savedLengths, savedDone]) => {
+		if (savedLengths) lengths = savedLengths
+		if (savedDone) done = savedDone
+		if (!timer) left = lengths[phase] * 60
+		render()
+	})
+})()

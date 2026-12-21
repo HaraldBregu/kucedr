@@ -1,0 +1,46 @@
+{
+	"id": "gpt-realtime-2.1-mini",
+	"name": "GPT Realtime 2.1 Mini",
+	"type": "realtime-voice-model",
+	"authentication": "account",
+	"url": "https://avlnxreqkzszsznjhphr.supabase.co/functions/v1/kucedr-ai",
+	"default": true,
+	"sampleRate": 24000,
+	"location": "remote",
+	"metadata": {
+		"pricing": {
+			"date": "2026-12-10",
+			"url": "https://developers.openai.com/api/docs/pricing",
+			"input": 0.6,
+			"cachedInput": 0.06,
+			"output": 2.4,
+			"audioInput": 10,
+			"cachedAudioInput": 0.3,
+			"audioOutput": 20,
+			"imageInput": 0.8,
+			"cachedImageInput": 0.08
+		},
+		"protocol": "realtime",
+		"contextWindow": 128000,
+		"defaultOutputTokens": 32000,
+		"inputs": {
+			"voice": {
+				"type": "string",
+				"title": "Voice",
+				"default": "marin",
+				"enum": [
+					"alloy",
+					"ash",
+					"ballad",
+					"coral",
+					"echo",
+					"sage",
+					"shimmer",
+					"verse",
+					"marin",
+					"cedar"
+				]
+			}
+		}
+	}
+}

@@ -6,7 +6,7 @@ const findModel = jest.fn(() => ({
 	},
 }));
 
-jest.mock('../../../../../src/main/models', () => ({ findModel }));
+jest.mock('../../../../../src/main/models', () => ({ findModel, loadProviders: () => [] }));
 
 import { runModelTurn } from '../../../../../src/main/agent/runner/run_model_turn';
 import { jsonTool } from '../../../../../src/main/agent/tools/tool';

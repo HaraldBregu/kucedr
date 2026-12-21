@@ -1,19 +1,21 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import { ONBOARDING_STEPS, ONBOARDING_STEP_TITLES } from '../setupConstants';
 import type { OnboardingStep } from '../setupTypes';
 
 type SetupStepProgressProps = {
-	readonly currentStep: OnboardingStep;
+	readonly currentStep: Exclude<OnboardingStep, 'landing'>;
 };
 
 export function SetupStepProgress({ currentStep }: SetupStepProgressProps): React.JSX.Element {
+	const { t } = useTranslation();
 	const currentIndex = ONBOARDING_STEPS.indexOf(currentStep);
 	const currentStepName = ONBOARDING_STEP_TITLES[currentStep];
 
 	return (
-		<div className="grid gap-1.5">
-			<div className="flex items-center gap-1.5" aria-hidden="true">
+		<div>
+			<div className="flex items-center justify-center gap-1.5" aria-hidden="true">
 				{ONBOARDING_STEPS.map((onboardingStep, index) => (
 					<span
 						key={onboardingStep}
@@ -29,12 +31,12 @@ export function SetupStepProgress({ currentStep }: SetupStepProgressProps): Reac
 				))}
 			</div>
 			<p
-				className="truncate text-[11px] text-muted-foreground"
+				className="sr-only"
 				role="status"
 				aria-live="polite"
 			>
-				<span className="font-medium text-foreground">{currentStepName}</span>
-				{` · ${currentIndex + 1} of ${ONBOARDING_STEPS.length}`}
+				<span className="font-medium text-foreground">{t(currentStepName)}</span>
+				{` · ${t('start.stepCount', { current: currentIndex + 1, total: ONBOARDING_STEPS.length })}`}
 			</p>
 		</div>
 	);

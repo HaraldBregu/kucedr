@@ -1,5 +1,5 @@
 import {
-	llmBuildAnthropicMessages,
+	llmBuildMessages,
 	llmBuildChatMessages,
 	llmBuildResponseInput,
 	llmToTranscriptEntry,
@@ -39,7 +39,7 @@ describe('LLM attachment payload builders', () => {
 	});
 
 	it('serializes Anthropic images and PDFs with their verified MIME types', () => {
-		expect(llmBuildAnthropicMessages([{ role: 'user', content: [image, pdf] }])).toEqual([
+		expect(llmBuildMessages([{ role: 'user', content: [image, pdf] }])).toEqual([
 			{
 				role: 'user',
 				content: [
@@ -73,26 +73,12 @@ describe('LLM attachment payload builders', () => {
 		);
 	});
 
-	it('uses Reka pdf_url only for the targeted chat profile', () => {
-		expect(llmBuildChatMessages('', transcript(pdf), { contentProfile: 'reka' })).toEqual([
-			{
-				role: 'user',
-				content: [
-					{
-						type: 'pdf_url',
-						pdf_url: { url: 'data:application/pdf;base64,cGRm' },
-					},
-				],
-			},
-		]);
-	});
-
 	it('rejects unsupported image MIME types instead of silently coercing them', () => {
 		const tiff = { type: 'image' as const, mimeType: 'image/tiff', base64: 'SUkq' };
 		expect(() => llmBuildResponseInput(transcript(tiff as typeof image))).toThrow(
 			'unsupported image MIME type image/tiff'
 		);
-		expect(() => llmBuildAnthropicMessages(transcript(tiff as typeof image))).toThrow(
+		expect(() => llmBuildMessages(transcript(tiff as typeof image))).toThrow(
 			'unsupported image MIME type image/tiff'
 		);
 		expect(() => llmBuildChatMessages('', transcript(tiff as typeof image))).toThrow(

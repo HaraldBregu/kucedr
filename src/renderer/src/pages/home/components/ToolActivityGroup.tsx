@@ -1,121 +1,147 @@
 import { useState, type ReactElement } from 'react';
+import { Check, ChevronRight, CircleCheck, CircleX, LoaderCircle } from 'lucide-react';
 import { useNow } from '@/components/hooks/use-now';
-import { formatDuration } from '@/components/prompt-kit/duration';
-import { googleService } from '@/components/prompt-kit/google';
-import { TextShimmer } from '@/components/prompt-kit/text-shimmer';
-import { isTaskToolType } from '@/components/prompt-kit/task';
 import { Tool } from '@/components/prompt-kit/tool';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { cn } from '@/lib/utils';
 import type { AgentToolPart } from '../context';
-import { isToolRunning, toolGroupLabel, toolPartLabel } from './tool-label';
+import {
+	commandOutput,
+	isToolRunning,
+	toolActivityLabel,
+	toolName,
+	toolResult,
+	toolSummary,
+	toolVerb,
+} from './tool-label';
 
-type ToolTypeGroup = {
-	readonly type: string;
-	readonly tools: AgentToolPart[];
-};
-
-function groupToolsByType(tools: readonly AgentToolPart[]): ToolTypeGroup[] {
-	const groups: ToolTypeGroup[] = [];
-	for (const tool of tools) {
-		const type = isTaskToolType(tool.type) ? 'task' : tool.type;
-		const last = groups[groups.length - 1];
-		if (last && last.type === type) {
-			last.tools.push(tool);
-		} else {
-			groups.push({ type, tools: [tool] });
-		}
-	}
-	return groups;
+function elapsedLabel(ms: number): string {
+	const seconds = Math.max(1, Math.round(ms / 1000));
+	return seconds < 60 ? `${seconds}s` : `${Math.floor(seconds / 60)}m ${String(seconds % 60).padStart(2, '0')}s`;
 }
 
-function staggerStyle(index: number): { animationDelay: string } {
-	return { animationDelay: `${Math.min(index * 40, 240)}ms` };
+function clock(ms: number): string {
+	const seconds = Math.floor(Math.max(0, ms) / 1000);
+	return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
-function isLiveTool(tool: AgentToolPart): boolean {
-	return tool.durationMs === undefined && tool.startedAtMs !== undefined && isToolRunning(tool);
-}
-
-function ToolTypeSection({ group }: { readonly group: ToolTypeGroup }): ReactElement {
-	const [isOpen, setIsOpen] = useState(false);
-	const isRunning = group.tools.some(isToolRunning);
-	const label = toolGroupLabel(group.type, group.tools);
-	const hasLiveTool = group.tools.some(isLiveTool);
-	const now = useNow(hasLiveTool);
-	const hasDuration = hasLiveTool || group.tools.some((tool) => tool.durationMs !== undefined);
-	const durationMs = group.tools.reduce((total, tool) => {
-		if (tool.durationMs !== undefined) return total + tool.durationMs;
-		if (isLiveTool(tool) && tool.startedAtMs !== undefined)
-			return total + Math.max(0, now - tool.startedAtMs);
-		return total;
-	}, 0);
-
+function Step({ tool }: { readonly tool: AgentToolPart }): ReactElement {
+	const result = toolResult(tool);
 	return (
-		<Collapsible open={isOpen} onOpenChange={setIsOpen}>
-			<CollapsibleTrigger
-				render={
-					<Button
-						type="button"
-						variant="ghost"
-						className="p-0! h-auto w-full justify-start rounded-md bg-transparent! py-1 font-normal text-muted-foreground transition-colors hover:bg-transparent hover:text-foreground"
-					>
-						<div className="flex w-full min-w-0 items-center gap-1.5">
-							<span className="flex min-w-0 items-baseline gap-1 truncate text-sm font-medium">
-								{isRunning ? <TextShimmer>{label}</TextShimmer> : <span>{label}</span>}
-							</span>
-							{hasDuration && (
-								<span className="ml-auto shrink-0 text-[10px] tabular-nums text-muted-foreground/50">
-									{formatDuration(durationMs)}
-								</span>
-							)}
-						</div>
-					</Button>
-				}
-			/>
-			<CollapsibleContent>
-				<div className="flex flex-col gap-1">
-					{group.tools.map((tool, index) => (
-						<Tool
-							key={tool.toolCallId}
-							toolPart={tool}
-							label={toolPartLabel(tool)}
-							hideIcon={!googleService(tool)}
-							className="mt-0"
-							style={staggerStyle(index)}
-						/>
-					))}
-				</div>
-			</CollapsibleContent>
-		</Collapsible>
+		<Tool
+			toolPart={
+				tool.type === 'bash' && tool.state === 'output-available'
+					? { ...tool, output: commandOutput(tool) || undefined, outputText: undefined }
+					: tool
+			}
+			label={toolName(tool)}
+			summary={toolSummary(tool)}
+			verb={toolVerb(tool)}
+			result={
+				result?.text ? (
+					<>
+						{result.failed ? (
+							<CircleX aria-label="Failed" className="size-3 text-destructive" />
+						) : (
+							<Check aria-label="Completed" className="size-3" />
+						)}
+						{result.text}
+					</>
+				) : result ? (
+					<>
+						{result.added !== undefined && <span>+{result.added}</span>}
+						{result.removed !== undefined && <span>−{result.removed}</span>}
+					</>
+				) : undefined
+			}
+			className="mt-0"
+		/>
 	);
 }
 
 export function ToolActivityGroup({
 	tools,
+	isActive = false,
+	startedAtMs,
+	completedAtMs,
+	stepsOnly = false,
 	className,
 }: {
 	readonly tools: readonly AgentToolPart[];
+	readonly isActive?: boolean;
+	readonly startedAtMs?: number;
+	readonly completedAtMs?: number;
+	// Only the steps, for a reply whose own header already shows the progress.
+	readonly stepsOnly?: boolean;
 	readonly className?: string;
 }): ReactElement {
-	const groups = groupToolsByType(tools);
+	const [isOpen, setIsOpen] = useState(false);
+	const running = tools.filter(isToolRunning);
+	const isBusy = isActive || running.length > 0;
+	const now = useNow(isBusy, 1000);
+	const current = running[running.length - 1];
+	const step = current ? tools.indexOf(current) + 1 : tools.length;
+	const label = current ? toolActivityLabel(current) : 'Thinking…';
+	const totalMs =
+		startedAtMs !== undefined && completedAtMs !== undefined
+			? completedAtMs - startedAtMs
+			: tools.reduce((total, tool) => total + (tool.durationMs ?? 0), 0);
+	const steps = (
+		<div className="mb-2.5 ml-1.5 flex flex-col border-l-2 border-border pl-3">
+			{tools.map((tool) => (
+				<Step key={tool.toolCallId} tool={tool} />
+			))}
+		</div>
+	);
+
+	if (stepsOnly) return steps;
+	if (isBusy) {
+		return (
+			<div className={cn('flex w-full max-w-2xl flex-col', className)}>
+				<div
+					role="status"
+					className="mb-2 flex w-fit max-w-full items-center gap-2 rounded-[10px] bg-muted py-1.5 pl-2 pr-2.5 text-13"
+				>
+					<LoaderCircle className="size-3 shrink-0 animate-spin text-muted-foreground motion-reduce:animate-none" />
+					<span className="truncate font-medium">{label}</span>
+					<span className="shrink-0 opacity-75">
+						step {step} of {tools.length}
+					</span>
+					{startedAtMs !== undefined && (
+						<span className="ml-2 shrink-0 font-mono text-xs tabular-nums">{clock(now - startedAtMs)}</span>
+					)}
+				</div>
+				{steps}
+			</div>
+		);
+	}
 
 	return (
-		<div className={cn('flex w-full max-w-2xl flex-col gap-1', className)}>
-			{groups.map((group, index) =>
-				group.tools.length > 1 ? (
-					<ToolTypeSection key={group.tools[0].toolCallId} group={group} />
-				) : (
-					<Tool
-						key={group.tools[0].toolCallId}
-						toolPart={group.tools[0]}
-						label={toolPartLabel(group.tools[0])}
-						className="mt-0"
-						style={staggerStyle(index)}
-					/>
-				)
-			)}
-		</div>
+		<Collapsible
+			open={isOpen}
+			onOpenChange={setIsOpen}
+			className={cn('-mb-2 flex w-full max-w-2xl flex-col', className)}
+		>
+			<CollapsibleTrigger
+				render={
+					<Button
+						type="button"
+						variant="ghost"
+						className="h-auto w-fit justify-start gap-2 rounded-[10px] bg-transparent! py-1.5 pl-0 pr-2.5 text-13 font-normal text-muted-foreground transition-colors hover:bg-transparent hover:text-foreground"
+					>
+						<CircleCheck className="-ml-[3px] size-4.5 shrink-0" />
+						<span>
+							Finished in <span className="font-semibold text-foreground">{elapsedLabel(totalMs)}</span>
+						</span>
+						<span>· {tools.length} {tools.length === 1 ? 'step' : 'steps'}</span>
+						<ChevronRight
+							className={cn('size-3.5 shrink-0 transition-transform', isOpen && 'rotate-90')}
+						/>
+					</Button>
+				}
+			/>
+			<CollapsibleContent>{steps}</CollapsibleContent>
+		</Collapsible>
 	);
 }

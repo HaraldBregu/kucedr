@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { loopback } from '../../privacy/loopback';
 import type { StorageConfig } from './types';
 
 export function normalizeStorageConfig(value: StorageConfig): StorageConfig {
@@ -19,7 +20,7 @@ export function normalizeStorageConfig(value: StorageConfig): StorageConfig {
 	}
 	const url = new URL(value.supabase.url);
 	if (url.protocol !== 'https:' &&
-		!(url.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(url.hostname))) {
+		!(url.protocol === 'http:' && loopback(url.hostname))) {
 		throw new Error('Invalid Supabase project URL.');
 	}
 	if (url.username || url.password || url.search || url.hash) {

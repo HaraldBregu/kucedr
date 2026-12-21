@@ -1,0 +1,13 @@
+export const MIN_TASK_INTERVAL_MINUTES = 5;
+export const MAX_RUNNING_TASKS = 3;
+export const DISARM_AFTER_FAILURES = 3;
+export const DEFAULT_QUIET_SECONDS = 30;
+export const MIN_QUIET_SECONDS = 5;
+export const MAX_QUIET_SECONDS = 3600;
+export const MAX_TRIGGER_PATHS = 20;
+export const SELF_QUIET_MS = 2000;
+export const HOOK_MAX_BODY = 64 * 1024;
+export const TERMINAL_HOOK_MAX_BODY = 8 * 1024 * 1024;
+export const HOOK_MAX_PROMPT = 4096;
+export const HOOK_PER_MINUTE = 10;
+export const HOOK_TIMEOUT_MS = 5000;

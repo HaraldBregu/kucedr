@@ -1,12 +1,15 @@
 'use client';
 
-import { memo, useId, useMemo } from 'react';
+import { memo, useId, useMemo, useState } from 'react';
 import type { Components, Options } from 'react-markdown';
 import ReactMarkdown from 'react-markdown';
 import { marked } from 'marked';
 import remarkBreaks from 'remark-breaks';
 import remarkGfm from 'remark-gfm';
+import { Check, Copy } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { CodeBlock, CodeBlockCode } from '@/components/ui/code-block';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 
 export type MarkdownProps = {
@@ -30,6 +33,7 @@ function extractLanguage(className?: string): string {
 
 const initialComponents: Partial<Components> = {
 	code: function CodeComponent({ className, children, ...props }) {
+		const [copied, setCopied] = useState(false);
 		const isInline =
 			!props.node?.position?.start.line ||
 			props.node?.position?.start.line === props.node?.position?.end.line;
@@ -38,7 +42,7 @@ const initialComponents: Partial<Components> = {
 			return (
 				<span
 					className={cn(
-						'rounded border border-border/60 bg-accent px-1 py-0.5 font-mono text-[0.85em] text-accent-foreground',
+						'rounded border border-border/60 bg-accent px-1 py-0.5 font-code text-[0.85em] text-accent-foreground',
 						className
 					)}
 					{...props}
@@ -51,7 +55,34 @@ const initialComponents: Partial<Components> = {
 		const language = extractLanguage(className);
 
 		return (
-			<CodeBlock className={className}>
+			<CodeBlock className={cn('my-2 first:mt-0 last:mb-0', className)}>
+				<div className="sticky top-12 z-10 flex h-0 justify-end pr-2">
+				<Tooltip>
+					<TooltipTrigger
+						closeOnClick={false}
+						render={
+							<Button
+								type="button"
+								variant="ghost"
+								size="icon-xs"
+								className="mt-2 bg-code text-muted-foreground hover:text-foreground"
+								aria-label="Copy code"
+								onClick={() =>
+									void navigator.clipboard
+										.writeText(String(children).replace(/\n$/, ''))
+										.then(() => {
+											setCopied(true);
+											setTimeout(() => setCopied(false), 1500);
+										})
+								}
+							/>
+						}
+					>
+						{copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+					</TooltipTrigger>
+					<TooltipContent>{copied ? 'Copied' : 'Copy'}</TooltipContent>
+				</Tooltip>
+				</div>
 				<CodeBlockCode code={String(children)} language={language} />
 			</CodeBlock>
 		);

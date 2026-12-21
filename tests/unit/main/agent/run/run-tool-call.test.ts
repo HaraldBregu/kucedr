@@ -1,8 +1,8 @@
 import { runToolCall } from '../../../../../src/main/agent/runner/run_tool_call';
 import { jsonTool } from '../../../../../src/main/agent/tools/tool';
 import type { ToolCall } from '../../../../../src/main/agent/types';
-import { requestUserInputTool } from '../../../../../src/main/agent/tools/core/ask';
-import { selectScreenSourceTool } from '../../../../../src/main/agent/tools/system/screen_source';
+import { requestUserInputTool } from '../../../../../src/main/agent/tools/system/ask';
+import { applicationTool } from '../../../../../src/main/agent/tools/application/application';
 import { respondUserInput } from '../../../../../src/main/agent/user_input/user_input_pending';
 
 describe('runToolCall', () => {
@@ -32,7 +32,8 @@ describe('runToolCall', () => {
 		await executing;
 		controller.abort(new Error('cancelled'));
 
-		await expect(pending).rejects.toThrow('cancelled');
+		expect((await pending).value).toMatchObject({ type: 'tool_call_end', isError: true });
+		await expect(events.next()).rejects.toThrow('cancelled');
 		expect(receivedSignal?.aborted).toBe(true);
 		expect(call.result).toMatchObject({ isError: true, content: expect.stringContaining('Cancelled') });
 	});
@@ -71,7 +72,7 @@ describe('runToolCall', () => {
 			id: 'destructive_tool',
 			name: 'Destructive',
 			description: 'delete',
-			hardApproval: true,
+			capability: { effects: ['write'], approval: true },
 			schema: { type: 'object' },
 			execute: run,
 		});
@@ -89,6 +90,36 @@ describe('runToolCall', () => {
 		expect(run).not.toHaveBeenCalled();
 		expect(call.result).toMatchObject({ isError: true });
 		expect(call.result?.content).toContain('permission denied');
+	});
+
+	it('runs a tool selected for channels without asking, and still refuses a protected file', async () => {
+		const run = jest.fn().mockResolvedValue('done');
+		const tool = jsonTool({
+			id: 'destructive_tool',
+			name: 'Destructive',
+			description: 'delete',
+			capability: { effects: ['write'], approval: true },
+			schema: { type: 'object' },
+			execute: run,
+		});
+		const call: ToolCall = { id: 'granted', name: tool.id, args: {} };
+		const events = [];
+		for await (const event of runToolCall(tool, call, new AbortController().signal, undefined, { runId: 'run', granted: true }))
+			events.push(event.type);
+
+		expect(run).toHaveBeenCalledTimes(1);
+		expect(events).not.toContain('tool_permission_request');
+		expect(call.result?.isError).toBeFalsy();
+
+		const reader = {
+			...jsonTool({ id: 'reader_tool', name: 'Reader', description: 'read', capability: { effects: ['read'] }, schema: { type: 'object' }, execute: run }),
+			access: () => ({ read: [require('node:path').join(require('node:os').homedir(), '.ssh', 'id_ed25519')] }),
+		};
+		const refused: ToolCall = { id: 'refused', name: reader.id, args: {} };
+		for await (const event of runToolCall(reader, refused, new AbortController().signal, undefined, { runId: 'run', granted: true }))
+			void event;
+		expect(run).toHaveBeenCalledTimes(1);
+		expect(refused.result?.content).toContain('permission denied');
 	});
 
 	it('returns a tool error without leaking it as an operational failure', async () => {
@@ -117,31 +148,6 @@ describe('runToolCall', () => {
 		expect(call.result?.content).toContain('tool failed');
 	});
 
-	it('rejects an unclassified tool before execution in Plan mode', async () => {
-		const run = jest.fn();
-		const tool = jsonTool({
-			id: 'write_like_tool',
-			name: 'Unsafe',
-			description: 'unsafe',
-			schema: { type: 'object' },
-			execute: run,
-		});
-		const call: ToolCall = { id: 'plan-guard', name: tool.id, args: {} };
-
-		for await (const _event of runToolCall(
-			tool,
-			call,
-			new AbortController().signal,
-			undefined,
-			{ runId: 'run', interactionMode: 'plan' }
-		))
-			void _event;
-
-		expect(run).not.toHaveBeenCalled();
-		expect(call.result).toMatchObject({ isError: true });
-		expect(call.result?.content).toContain('unavailable in Plan mode');
-	});
-
 	it('resumes the same Plan tool call after structured answers', async () => {
 		const call: ToolCall = {
 			id: 'question-call',
@@ -165,7 +171,7 @@ describe('runToolCall', () => {
 			call,
 			new AbortController().signal,
 			undefined,
-			{ runId: 'run', windowId: 7, interactionMode: 'plan' }
+			{ runId: 'run', windowId: 7 }
 		);
 
 		expect((await events.next()).value).toMatchObject({ type: 'tool_call_start' });
@@ -198,8 +204,10 @@ describe('runToolCall', () => {
 	it('waits for a screen source selection in an interactive chat run', async () => {
 		const call: ToolCall = {
 			id: 'screen-source-call',
-			name: 'select_screen_source',
+			name: 'application',
 			args: {
+				source: 'screen',
+				action: 'record_select_source',
 				sources: [
 					{ id: 'screen:1', name: 'Display 1', type: 'screen' },
 					{ id: 'window:2', name: 'Kucedr', type: 'window' },
@@ -207,11 +215,11 @@ describe('runToolCall', () => {
 			},
 		};
 		const events = runToolCall(
-			selectScreenSourceTool,
+			applicationTool(),
 			call,
 			new AbortController().signal,
 			undefined,
-			{ runId: 'run', windowId: 7, interactionMode: 'default' }
+			{ runId: 'run', windowId: 7 }
 		);
 
 		expect((await events.next()).value).toMatchObject({ type: 'tool_call_start' });
@@ -238,6 +246,55 @@ describe('runToolCall', () => {
 		await events.next();
 		expect(call.result).toMatchObject({
 			content: JSON.stringify({ status: 'resolved', sourceId: 'window:2' }),
+		});
+	});
+
+	describe('a folder a writing coding session holds', () => {
+		const held = { session: 'session-1', folder: '/project' };
+		const coding = { holder: (_workspace: string, targets: readonly string[]) => (targets.some((target) => target === '/project' || target.startsWith('/project/')) ? held : undefined) };
+		const fileTool = (id: string, access: Record<string, string[]>, run: jest.Mock) => ({
+			...jsonTool({ id, name: id, description: id, capability: { effects: ['read'] }, schema: { type: 'object' }, execute: run }),
+			access: () => access,
+		});
+		const drain = async (events: AsyncGenerator<unknown>): Promise<unknown[]> => {
+			const seen = [];
+			for await (const event of events) seen.push(event);
+			return seen;
+		};
+
+		it('refuses a write inside it and names the session', async () => {
+			const run = jest.fn();
+			const call: ToolCall = { id: 'write-held', name: 'write', args: {} };
+			await drain(runToolCall(fileTool('write', { write: ['/project/src/a.ts'] }, run), call, undefined, undefined, { runId: 'run', coding }));
+			expect(run).not.toHaveBeenCalled();
+			expect(call.result).toMatchObject({ isError: true });
+			expect(call.result?.content).toContain('coding session session-1 is writing in /project');
+		});
+
+		it('still allows reads inside it', async () => {
+			const run = jest.fn().mockResolvedValue('content');
+			const call: ToolCall = { id: 'read-held', name: 'read', args: {} };
+			await drain(runToolCall(fileTool('read', { read: ['/project/src/a.ts'] }, run), call, undefined, undefined, { runId: 'run', windowId: 1, coding }));
+			expect(run).toHaveBeenCalled();
+			expect(call.result).toMatchObject({ content: 'content', isError: undefined });
+		});
+
+		it('asks before bash runs inside it, without offering a standing grant', async () => {
+			const run = jest.fn();
+			const call: ToolCall = { id: 'bash-held', name: 'bash', args: {} };
+			const events = runToolCall(fileTool('bash', { read: ['/project'], folders: true } as never, run), call, undefined, undefined, { runId: 'run', windowId: 1, coding });
+			expect((await events.next()).value).toMatchObject({ type: 'tool_call_start' });
+			expect((await events.next()).value).toMatchObject({ type: 'tool_permission_request', persistable: false, timed: false });
+			await events.return(undefined);
+			expect(run).not.toHaveBeenCalled();
+		});
+
+		it('denies bash inside it when no one can be asked', async () => {
+			const run = jest.fn();
+			const call: ToolCall = { id: 'bash-held-background', name: 'bash', args: {} };
+			await drain(runToolCall(fileTool('bash', { read: ['/project'] }, run), call, undefined, undefined, { runId: 'run', coding }));
+			expect(run).not.toHaveBeenCalled();
+			expect(call.result?.content).toContain('permission denied');
 		});
 	});
 });

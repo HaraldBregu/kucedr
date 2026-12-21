@@ -1,0 +1,89 @@
+import type { BrowserTab, FrameWorld } from '../agent/tools/web/browser/pane';
+import { evaluate } from '../agent/tools/web/browser/frames';
+import { canFill, markUsed, secretFor } from './passwords';
+
+// Tags the password field and the username field before it, so each can be focused by
+// marker without a selector ever carrying the value. The form is the one holding the field the
+// user is in, so a sign-up form elsewhere on the page is left alone; with no field focused it is
+// the first sign-in form. A sign-in split over two pages has only one of the two fields.
+const LOCATE = `(() => {
+	for (const el of document.querySelectorAll('[data-agent-fill]')) el.removeAttribute('data-agent-fill');
+	const visible = (el) => {
+		const rect = el.getBoundingClientRect();
+		if (!rect.width || !rect.height) return false;
+		const style = getComputedStyle(el);
+		return style.visibility !== 'hidden' && style.display !== 'none';
+	};
+	const text = (input) => ['text', 'email', 'tel', ''].includes(input.type);
+	const named = (input) =>
+		text(input) &&
+		(/username|email/.test(input.autocomplete) || input.type === 'email' || /user|login|email|account|identifier/i.test(input.name + ' ' + input.id));
+	const fields = (el) => [...(el.form || document).querySelectorAll('input')].filter(visible);
+	const before = (el) => {
+		const list = fields(el);
+		return list.slice(0, list.indexOf(el)).reverse().find(text);
+	};
+	const all = [...document.querySelectorAll('input')].filter(visible);
+	const active = document.activeElement;
+	const focused = all.includes(active) && (active.type === 'password' || text(active)) ? active : undefined;
+	let password;
+	if (focused && focused.type === 'password') password = focused;
+	else if (focused) {
+		const list = fields(focused);
+		password = list.slice(list.indexOf(focused) + 1).find((input) => input.type === 'password');
+	} else {
+		const passwords = all.filter((input) => input.type === 'password');
+		password = passwords.find((input) => input.autocomplete !== 'new-password') || passwords[0];
+	}
+	const username = password ? before(password) : focused && named(focused) ? focused : focused ? undefined : all.find(named);
+	if (username) username.setAttribute('data-agent-fill', 'username');
+	if (password) password.setAttribute('data-agent-fill', 'password');
+	return Boolean(username || password);
+})()`;
+
+// Runs in the top page, or in the frame's private world when the form is inside a frame; both
+// see the same fields.
+function run(tab: BrowserTab, frame: FrameWorld | undefined, code: string): Promise<unknown> {
+	return frame ? evaluate(tab, frame, code) : tab.view.webContents.executeJavaScript(code, true);
+}
+
+// Selects what the field holds first, so the value replaces it instead of being added to it.
+async function type(tab: BrowserTab, frame: FrameWorld | undefined, which: 'username' | 'password', value: string): Promise<boolean> {
+	const focused = (await run(
+		tab,
+		frame,
+		`(() => {
+			const el = document.querySelector('[data-agent-fill="${which}"]');
+			if (!el) return false;
+			el.focus();
+			el.select();
+			return true;
+		})()`
+	)) as boolean;
+	if (focused) {
+		if (which === 'password') tab.filled = true;
+		await tab.view.webContents.debugger.sendCommand('Input.insertText', { text: value }, frame?.session);
+	}
+	return focused;
+}
+
+// The password is read from the sealed store here and inserted straight into the field.
+// It is never returned to the renderer, and the tab is marked so the agent cannot script-read it.
+export async function fillLogin(tab: BrowserTab, id: string, frame?: FrameWorld): Promise<boolean> {
+	if (tab.scripted) throw new Error('Saved passwords are not filled on this page because a script was run here. Reload the page first.');
+	const login = secretFor(id);
+	if (!login) throw new Error('That saved password is no longer available.');
+	try {
+		// Re-check the tab's real address here, not the page's own report, before using the secret.
+		if (!canFill(login.url, frame?.url ?? tab.view.webContents.getURL()))
+			throw new Error('This saved password is for a different, secure site.');
+		const found = (await run(tab, frame, LOCATE)) as boolean;
+		if (!found) throw new Error('No sign-in field is visible on this page.');
+		if (login.username) await type(tab, frame, 'username', login.username);
+		if (await type(tab, frame, 'password', login.password.toString('utf8'))) markUsed(id);
+	} finally {
+		login.password.fill(0);
+	}
+	await run(tab, frame, `for (const el of document.querySelectorAll('[data-agent-fill]')) el.removeAttribute('data-agent-fill')`);
+	return true;
+}

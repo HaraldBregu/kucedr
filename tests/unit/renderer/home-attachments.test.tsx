@@ -7,29 +7,43 @@ const setInput = jest.fn();
 const useSuggestion = jest.fn();
 const clearReply = jest.fn();
 const triggerFileUpload = jest.fn();
+
+jest.mock('../../../src/renderer/src/pages/home/Outline', () => ({ ChatOutline: () => null }));
+jest.mock('@/contexts', () => ({ useApp: () => ({ chatOutline: false }) }));
+jest.mock('../../../src/renderer/src/pages/home/Details', () => ({ ChatDetails: ({ open }: { open: boolean }) => <aside id="chat-information" aria-label="Chat information" hidden={!open}><input aria-label="Details search" /></aside> }));
+jest.mock('../../../src/renderer/src/pages/home/Microphone', () => ({ Microphone: () => null }));
+jest.mock('../../../src/renderer/src/pages/home/Model', () => ({ Model: () => null }));
+jest.mock('../../../src/renderer/src/pages/home/Voice', () => ({ VoicePanel: () => null }));
+jest.mock('../../../src/renderer/src/pages/home/bots/Panel', () => ({ BotPanel: () => null }));
 let replyTo: { id: string; content: string } | null = null;
-let messages: { id: string; role: string }[] = [{ id: 'agent-welcome', role: 'agent' }];
+let input = '';
+let messages: { id: string; role: string; content: string; tools?: [] }[] = [
+	{ id: 'agent-welcome', role: 'agent', content: '', tools: [] },
+];
 
 jest.mock('react-i18next', () => ({
 	useTranslation: () => ({
 		t: (key: string) => key,
 	}),
+	initReactI18next: { type: '3rdParty', init: () => undefined },
 }));
+
+jest.mock('@/lib/html', () => ({ html: jest.fn() }));
 
 jest.mock('../../../src/renderer/src/pages/home/hooks', () => ({
 	useHomeAgent: () => ({
 		chatState: { messages },
 		editUserMessage: jest.fn(),
 		clearReply,
+		followUps: [],
 		replyTo,
 		replyToMessage: jest.fn(),
 		handleSubmit,
 		historyLoading: false,
-		input: '',
+		input,
 		inputRef: { current: null },
 		isLoading: false,
 		setInput,
-		setInteractionMode: jest.fn(),
 		switchToTyping: jest.fn(),
 		useSuggestion,
 	}),
@@ -81,8 +95,8 @@ jest.mock('@/components/prompt-kit/markdown', () => ({
 
 jest.mock('@/components/app/base/page', () => ({
 	PageContainer: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
-	Split: ({ children }: { sidebar?: React.ReactNode; children?: React.ReactNode }) => (
-		<div>{children}</div>
+	Split: ({ children, navigationActions }: { sidebar?: React.ReactNode; children?: React.ReactNode; navigationActions?: React.ReactNode }) => (
+		<div>{navigationActions}{children}</div>
 	),
 }));
 
@@ -144,7 +158,7 @@ jest.mock('@/components/prompt-editor', () => ({
 		value,
 		onValueChange,
 		header,
-		leadingAction,
+		belowContent,
 		trailingAction,
 		onFilesChange,
 		filesAccept,
@@ -152,7 +166,7 @@ jest.mock('@/components/prompt-editor', () => ({
 		value: string;
 		onValueChange: (value: string) => void;
 		header?: React.ReactNode;
-		leadingAction?: React.ReactNode;
+		belowContent?: React.ReactNode;
 		trailingAction?: React.ReactNode;
 		onFilesChange?: (files: File[]) => void;
 		filesAccept?: string;
@@ -167,7 +181,7 @@ jest.mock('@/components/prompt-editor', () => ({
 				onChange={(event) => onFilesChange?.(Array.from(event.target.files ?? []))}
 			/>
 			<textarea value={value} onChange={(event) => onValueChange(event.target.value)} />
-			{leadingAction}
+			{belowContent}
 			{trailingAction}
 		</div>
 	),
@@ -194,12 +208,37 @@ describe('Home prompt attachments', () => {
 		});
 		Object.defineProperty(window, 'app', {
 			configurable: true,
-			value: { getPathForFile: (file: File) => `/tmp/${file.name}` },
+			value: {
+				getPathForFile: (file: File) => `/tmp/${file.name}`,
+				getThemeData: jest.fn(async () => ({ colors: {} })),
+				onThemeModeChanged: jest.fn(() => () => undefined),
+				getUpdatesAsked: jest.fn(async () => true),
+				getVault: jest.fn(async () => ({ notice: false })),
+			},
+		});
+		Object.defineProperty(window, 'browserPane', {
+			configurable: true,
+			value: {
+				onChanged: jest.fn(() => () => undefined),
+				state: jest.fn(async () => ({ tabs: [], acting: [] })),
+			},
+		});
+		Object.defineProperty(globalThis, 'ResizeObserver', {
+			configurable: true,
+			value: class {
+				observe(): void { return undefined; }
+				unobserve(): void { return undefined; }
+				disconnect(): void { return undefined; }
+			},
 		});
 		Object.defineProperty(window, 'agent', {
 			configurable: true,
 			value: {
 				readPromptFile: jest.fn(async () => new Uint8Array([112, 110, 103])),
+				dropPromptFile: jest.fn(async () => undefined),
+				getPromptInputCapabilities: jest.fn(() => new Promise(() => undefined)),
+				getWorkspaceLocation: jest.fn(async () => '/tmp/workspace'),
+				listWorkspaceFiles: jest.fn(async () => []),
 				listSessions: jest.fn(async () => [
 					{
 						id: 'session-1',
@@ -210,6 +249,17 @@ describe('Home prompt attachments', () => {
 					},
 				]),
 			},
+		});
+		Object.defineProperty(window, 'coder', {
+			configurable: true,
+			value: {
+				activity: jest.fn(async () => ({ sessions: [], approvals: [] })),
+				onActivityChanged: jest.fn(() => () => undefined),
+			},
+		});
+		Object.defineProperty(window, 'events', {
+			configurable: true,
+			value: { board: jest.fn(async () => []), onChanged: jest.fn(() => () => undefined) },
 		});
 		Object.defineProperty(window, 'library', {
 			configurable: true,
@@ -236,44 +286,12 @@ describe('Home prompt attachments', () => {
 		triggerFileUpload.mockClear();
 		useSuggestion.mockClear();
 		replyTo = null;
-		messages = [{ id: 'agent-welcome', role: 'agent' }];
-	});
-
-	it('shows one row of empty-state prompt suggestions without settings', async () => {
-		renderPage();
-		await waitFor(() =>
-			expect(screen.getByRole('button', { name: 'Add attachment' })).toBeEnabled()
-		);
-		expect(screen.getByLabelText('Attachment files')).not.toHaveAttribute('accept');
-
-		expect(screen.getByText(/^Good (morning|afternoon|evening), how are you\?$/)).toHaveClass(
-			'text-3xl'
-		);
-		expect(screen.getByText("I'm your assistant. What can I do for you?")).toHaveClass(
-			'text-sm/relaxed'
-		);
-		for (const label of [
-			'Plan my day',
-			'Rain sound',
-			'Create an image',
-			'Video',
-			'Brainstorm project ideas',
-			'Draft a thank-you',
-		]) {
-			expect(screen.getByText(label)).toBeInTheDocument();
-		}
-		const promptRow = screen.getByLabelText('Prompt suggestions').children;
-		expect(promptRow).toHaveLength(6);
-		expect(screen.queryByText('Create music')).not.toBeInTheDocument();
-		expect(screen.queryByLabelText('Quick settings')).not.toBeInTheDocument();
-		fireEvent.click(screen.getByText('Create an image'));
-		expect(useSuggestion).toHaveBeenCalledWith(
-			'Create a watercolor image of a cozy workspace at sunset, with warm light and a cat sleeping on the desk.'
-		);
+		input = '';
+		messages = [{ id: 'agent-welcome', role: 'agent', content: '', tools: [] }];
 	});
 
 	it('shows the discovery rows only for an empty chat', () => {
-		messages = [{ id: 'user-message', role: 'user' }];
+		messages = [{ id: 'user-message', role: 'user', content: '' }];
 		renderPage();
 		expect(screen.queryByRole('heading', { name: 'Recent chats' })).not.toBeInTheDocument();
 		expect(screen.queryByRole('heading', { name: 'Plugins' })).not.toBeInTheDocument();
@@ -283,23 +301,20 @@ describe('Home prompt attachments', () => {
 	it('explains why voice input is disabled when speech-to-text is unavailable', async () => {
 		renderPage();
 
-		const voiceButton = await screen.findByRole('button', {
-			name: 'Choose a speech-to-text provider and model in Settings.',
-		});
+		const voiceButton = await screen.findByRole('button', { name: 'Dictate' });
 		expect(voiceButton).toBeDisabled();
-		expect(voiceButton.parentElement).toHaveAttribute(
-			'data-tooltip',
+		expect(voiceButton).toHaveAccessibleDescription(
 			'Choose a speech-to-text provider and model in Settings.'
 		);
 	});
 
-	it('keeps the picker and Send available with an empty prompt', async () => {
+	it('keeps the picker available and Send disabled with an empty prompt', async () => {
 		renderPage();
 		await waitFor(() =>
 			expect(screen.getByRole('button', { name: 'Add attachment' })).toBeEnabled()
 		);
 		expect(screen.getByRole('button', { name: 'Add attachment' })).toBeEnabled();
-		expect(screen.getByRole('button', { name: 'Send message' })).toBeEnabled();
+		expect(screen.getByRole('button', { name: 'Send message' })).toBeDisabled();
 	});
 
 	it('offers Library and computer sources from the attachment button', async () => {
@@ -313,6 +328,7 @@ describe('Home prompt attachments', () => {
 	});
 
 	it('adds selected app Library files to the prompt', async () => {
+		input = 'Describe this';
 		renderPage();
 		fireEvent.click(await screen.findByRole('button', { name: 'Add attachment' }));
 		fireEvent.click(await screen.findByText('From Library'));
@@ -344,6 +360,7 @@ describe('Home prompt attachments', () => {
 	});
 
 	it('keeps a queued image visible and Send enabled', async () => {
+		input = 'Describe this';
 		renderPage();
 		const picker = await screen.findByLabelText('Attachment files');
 		await waitFor(() =>
@@ -352,7 +369,7 @@ describe('Home prompt attachments', () => {
 		fireEvent.change(picker, {
 			target: { files: [new File(['png'], 'diagram.png', { type: 'image/png' })] },
 		});
-		expect(screen.getByText('diagram.png')).toBeInTheDocument();
+		expect(await screen.findByText('diagram.png')).toBeInTheDocument();
 		expect(screen.getByRole('button', { name: 'Send message' })).toBeEnabled();
 
 		expect(screen.getByRole('button', { name: 'Send message' })).toBeEnabled();
@@ -376,7 +393,7 @@ describe('Home prompt attachments', () => {
 			target: { files: [new File(['png'], 'diagram.png', { type: 'image/png' })] },
 		});
 
-		const card = screen.getByText('diagram.png').closest('[data-slot="attachment"]');
+		const card = (await screen.findByText('diagram.png')).closest('[data-slot="attachment"]');
 		expect(card).toHaveAttribute('data-state', 'done');
 		expect(picker.parentElement).not.toContainElement(card);
 		expect(card?.compareDocumentPosition(picker) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -402,6 +419,7 @@ describe('Home prompt attachments', () => {
 	});
 
 	it('allows any file in the picker without showing the unsupported type message', async () => {
+		input = 'Describe this';
 		renderPage();
 		const picker = await screen.findByLabelText('Attachment files');
 		await waitFor(() =>
@@ -412,7 +430,7 @@ describe('Home prompt attachments', () => {
 			target: { files: [new File(['binary'], 'archive.zip', { type: 'application/zip' })] },
 		});
 
-		expect(screen.getByText('archive.zip')).toBeInTheDocument();
+		expect(await screen.findByText('archive.zip')).toBeInTheDocument();
 		expect(screen.getByText('archive.zip').closest('[data-slot="attachment"]')).toHaveAttribute(
 			'data-state',
 			'done'
@@ -424,6 +442,17 @@ describe('Home prompt attachments', () => {
 		expect(screen.getByRole('button', { name: 'Send message' })).toBeEnabled();
 	});
 
+	it('attaches dropped library files without inserting their paths into the editor', async () => {
+		renderPage();
+		const editor = screen.getByRole('textbox');
+		const getData = jest.fn(() => '["notes/library-notes.md"]');
+		fireEvent.drop(editor, { dataTransfer: { types: ['application/x-kucedr-library-items'], getData } });
+		expect(await screen.findByText('library-notes.md')).toBeInTheDocument();
+		expect(editor).toHaveValue('');
+		expect(setInput).not.toHaveBeenCalled();
+		await waitFor(() => expect(localStorage.getItem('kucedr-prompt-attachments')).toContain('/tmp/library/library-notes.md'));
+	});
+
 	it('clears submitted files immediately while the captured request continues', async () => {
 		let resolveSubmit = (_accepted: boolean): void => {};
 		handleSubmit.mockReturnValueOnce(
@@ -431,6 +460,7 @@ describe('Home prompt attachments', () => {
 				resolveSubmit = resolve;
 			})
 		);
+		input = 'Describe this';
 		renderPage();
 		const picker = await screen.findByLabelText('Attachment files');
 		await waitFor(() =>
@@ -443,7 +473,7 @@ describe('Home prompt attachments', () => {
 		fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
 		await waitFor(() => expect(handleSubmit).toHaveBeenCalledTimes(1));
 		await waitFor(() => expect(screen.queryByText('diagram.png')).not.toBeInTheDocument());
-		expect(handleSubmit).toHaveBeenCalledWith([file], undefined);
+		expect(handleSubmit).toHaveBeenCalledWith([file], expect.any(Function));
 		resolveSubmit(false);
 	});
 
@@ -461,7 +491,7 @@ describe('Home prompt attachments', () => {
 		expect(screen.getByRole('group', { name: 'Replying to Kucedr' })).toHaveTextContent(
 			'The answer being discussed.'
 		);
-		expect(screen.getByText('diagram.png')).toBeInTheDocument();
+		expect(await screen.findByText('diagram.png')).toBeInTheDocument();
 		fireEvent.click(screen.getByRole('button', { name: 'Cancel reply' }));
 		expect(clearReply).toHaveBeenCalledTimes(1);
 		expect(screen.getByText('diagram.png')).toBeInTheDocument();

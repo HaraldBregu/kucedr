@@ -1,0 +1,77 @@
+import { existsSync } from 'node:fs';
+import { cp, mkdir, rename, rm } from 'node:fs/promises';
+import path from 'node:path';
+import { randomUUID } from 'node:crypto';
+import type { PluginInfo } from '../../shared/plugin_types';
+import { isAppId } from '../apps/app_id';
+import { pluginApps } from '../apps/app_plugins';
+import { enablePluginMcpServers } from '../mcp/mcp_plugin_enable';
+import { refreshPluginMcpServers } from '../mcp/mcp_plugin_refresh';
+import { approvedCapabilities, approveCapabilities } from './plugins_capabilities';
+import { listPlugins } from './plugins_list';
+import { readPlugin } from './plugins_read';
+import { pluginsRoot } from './plugins_root';
+import { refreshPlugins } from './plugins_scan';
+import { pluginsStore } from './plugins_store';
+import { validatePluginContents } from './plugins_validate_contents';
+
+/** What a catalogue entry says the archive holds. */
+export interface ExpectedPlugin {
+	readonly id: string;
+	readonly version: string;
+}
+
+/**
+ * Copies a plugin folder into the plugins root; an existing install with the same id is replaced.
+ * A new install starts enabled; an update keeps its on or off state.
+ */
+export async function installPlugin(
+	source: string,
+	expected?: ExpectedPlugin,
+	signal?: AbortSignal
+): Promise<PluginInfo> {
+	const root = pluginsRoot();
+	await mkdir(root, { recursive: true });
+	const staging = path.join(root, `.install-${randomUUID()}`);
+	let backup: string | undefined;
+	try {
+		await cp(source, staging, { recursive: true, errorOnExist: true, verbatimSymlinks: true });
+		const manifest = readPlugin(staging, expected?.id ?? null);
+		if (expected && manifest.version !== expected.version)
+			throw new Error(`The downloaded plugin is version ${manifest.version}, not the ${expected.version} the catalog lists.`);
+		validatePluginContents(staging, manifest);
+		const apps = pluginApps();
+		for (const id of manifest.contributes.apps) {
+			if (!isAppId(id))
+				throw new Error(`apps/${id}: app ids must use lowercase letters, digits, - and _.`);
+			const other = apps.find((app) => app.id === id && app.plugin.id !== manifest.id);
+			if (other) throw new Error(`apps/${id} is already provided by ${other.plugin.name}.`);
+		}
+		const destination = path.join(root, manifest.id);
+		signal?.throwIfAborted();
+		if (existsSync(destination)) {
+			approvedCapabilities(manifest.id);
+			backup = path.join(root, `.backup-${manifest.id}.${randomUUID()}`);
+			await rename(destination, backup);
+		} else {
+			approveCapabilities(manifest.id, manifest.capabilities ?? []);
+			pluginsStore.set('enabled', [...new Set([...pluginsStore.get('enabled'), manifest.id])]);
+		}
+		try {
+			await rename(staging, destination);
+		} catch (error) {
+			if (backup) await rename(backup, destination);
+			backup = undefined;
+			throw error;
+		}
+		refreshPlugins();
+		enablePluginMcpServers(destination);
+		refreshPluginMcpServers(destination);
+		const installed = listPlugins().find((plugin) => plugin.id === manifest.id);
+		if (!installed) throw new Error('The plugin could not be read after installation.');
+		return installed;
+	} finally {
+		await rm(staging, { recursive: true, force: true });
+		if (backup) await rm(backup, { recursive: true, force: true });
+	}
+}

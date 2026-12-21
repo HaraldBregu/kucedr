@@ -1,5 +1,8 @@
+export const MEMORY_FACT_MAX_LENGTH = 2000;
+
 export interface MemoryConfig {
 	enabled: boolean;
+	includeInPrompt: boolean;
 	providerId: string;
 	modelId: string;
 	modelOptions: Record<string, unknown>;
@@ -8,7 +11,13 @@ export interface MemoryConfig {
 export interface MemoryEntry {
 	id: string;
 	fact: string;
+	section?: string;
+	source?: string;
 	createdAt?: string;
+	retiredAt?: string;
+	reason?: 'expired' | 'superseded';
+	replacedBy?: string;
+	conflict?: string;
 }
 export interface MemoryStatus {
 	running: boolean;
@@ -20,6 +29,10 @@ export interface MemoryMessage {
 	role: string;
 	content: unknown;
 }
+export interface MemoryRoute {
+	providerId: string;
+	modelId: string;
+}
 export interface MemoryService {
 	getConfig(): MemoryConfig;
 	configure(patch: Partial<MemoryConfig>): Promise<MemoryConfig>;
@@ -29,9 +42,12 @@ export interface MemoryService {
 	list(): Promise<MemoryEntry[]>;
 	read(): Promise<string>;
 	edit(markdown: string, expected?: string): Promise<void>;
-	forget(match: string): Promise<{ removed: number }>;
+	remember(fact: string, source?: string): Promise<MemoryEntry>;
+	update(id: string, fact: string): Promise<void>;
+	forget(match: string): Promise<{ removed: number; facts: string[] }>;
 	clear(): Promise<void>;
-	capture(sessionId: string, messages: readonly MemoryMessage[]): Promise<void>;
+	// now: extract right away instead of after the chat has been idle for a while.
+	capture(sessionId: string, messages: readonly MemoryMessage[], route?: MemoryRoute, now?: boolean): Promise<void>;
 	remove(sessionId: string): Promise<void>;
 	start(): Promise<void>;
 	stop(): Promise<void>;
@@ -44,6 +60,7 @@ export interface MemoryApi {
 	list(): Promise<MemoryEntry[]>;
 	read(): Promise<string>;
 	edit(markdown: string, expected?: string): Promise<void>;
-	forget(match: string): Promise<{ removed: number }>;
+	update(id: string, fact: string): Promise<void>;
+	forget(match: string): Promise<{ removed: number; facts: string[] }>;
 	clear(): Promise<void>;
 }

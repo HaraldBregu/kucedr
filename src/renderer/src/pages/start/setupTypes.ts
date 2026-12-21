@@ -1,4 +1,5 @@
 import type { PublicProvider } from '../../../../shared';
+import type { AuthenticationType, ProviderBaseUrlSetting } from '@shared/provider_types';
 import type { Model } from '@/lib/compat';
 
 export type ProviderOption = {
@@ -9,8 +10,8 @@ export type ProviderOption = {
 export type ProviderSetupEntry = {
 	providerId: string;
 	apiKey: string;
-	savedApiKey: string;
 	apiKeySaved: boolean;
+	apiKeyHint?: string;
 	editing: boolean;
 	baseUrl?: string;
 	savedBaseUrl?: string;
@@ -24,6 +25,9 @@ export type ProviderCatalogItem = {
 	apiConfigurationUrl?: string;
 	iconDarkUrl?: string;
 	iconLightUrl?: string;
+	order?: number;
+	baseUrlSetting?: ProviderBaseUrlSetting;
+	authentication?: AuthenticationType;
 };
 
 export type ProviderModelGroup = {
@@ -33,7 +37,6 @@ export type ProviderModelGroup = {
 
 export type ModelServiceId =
 	| 'assistant'
-	| 'health'
 	| 'tasks'
 	| 'voice'
 	| 'transcription'
@@ -65,6 +68,6 @@ export type ModelServiceState = {
 
 export type ModelServiceStateMap = Record<ModelServiceId, ModelServiceState>;
 
-export type SetupStep = 'modelProvider' | 'chat' | 'voice';
+export type SetupStep = 'modelProvider' | 'chat' | 'extras';
 
 export type OnboardingStep = 'landing' | 'auth' | SetupStep;

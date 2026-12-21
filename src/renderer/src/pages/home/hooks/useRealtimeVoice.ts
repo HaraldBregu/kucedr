@@ -2,19 +2,20 @@ import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { modelsFor } from '@/lib/providers';
 import { HomeAgentContext } from '../context/context';
 import type { PendingToolPermission } from '../context/state';
-import type {
-	RealtimeVoiceEvent,
-	RealtimeVoiceState,
-	RealtimeVoiceToolEvent,
+import {
+	REALTIME_VOICE_MAX_AUDIO_BASE64_LENGTH,
+	type RealtimeVoiceEvent,
+	type RealtimeVoiceState,
+	type RealtimeVoiceToolEvent,
 } from '@shared/realtime_voice';
-import { canCaptureAudio, dictationErrorMessage, ensureAppMicrophoneAccess } from './audio';
+import { CLOCK_INTERVAL_MS, canCaptureAudio, dictationErrorMessage, ensureAppMicrophoneAccess } from './audio';
 import { usePcmCapture } from './usePcmCapture';
 import { usePcmPlayback } from './usePcmPlayback';
+import { MAIN_AGENT_ID as HOME_AGENT_ID } from '@shared/agent_types';
 
 export type RealtimeVoiceUiStatus = 'idle' | 'checking-permission' | RealtimeVoiceState | 'error';
 
-const CLOCK_INTERVAL_MS = 250;
-const HOME_AGENT_ID = 'main';
+const EARLY_AUDIO_LIMIT = REALTIME_VOICE_MAX_AUDIO_BASE64_LENGTH / 2;
 const NOOP_CHAT_DISPATCH = (): void => undefined;
 
 function isToolEvent(event: RealtimeVoiceEvent): event is RealtimeVoiceToolEvent {
@@ -117,7 +118,7 @@ export function useRealtimeVoice({
 	}, [releasePlayback, stopCapture, stopClock]);
 
 	const closeSession = useCallback(
-		async (notify = true): Promise<void> => {
+		async (notify = true, asText = false): Promise<void> => {
 			startRunRef.current += 1;
 			const sessionId = sessionIdRef.current;
 			sessionIdRef.current = null;
@@ -125,7 +126,10 @@ export function useRealtimeVoice({
 			if (mountedRef.current && statusRef.current !== 'error') setStatus('ending');
 			releaseAudio();
 			if (sessionId) {
-				await window.models.realtimeVoice.stopSession(sessionId).catch((error) => {
+				const stopping = asText
+					? window.models.realtimeVoice.continueAsText(sessionId)
+					: window.models.realtimeVoice.stopSession(sessionId);
+				await stopping.catch((error) => {
 					if (!mountedRef.current) return;
 					const message = dictationErrorMessage(error);
 					setErrorMessage(message);
@@ -191,7 +195,7 @@ export function useRealtimeVoice({
 					setStatus(event.status);
 					return;
 				case 'input_speech_started':
-					setPendingPermission(undefined);
+					setPendingPermission((pending) => (pending?.spoken ? pending : undefined));
 					stopPlayback();
 					setStatus('listening');
 					return;
@@ -312,13 +316,23 @@ export function useRealtimeVoice({
 
 				await startPlayback();
 				if (startRunRef.current !== runId) return false;
+				const earlyAudio: string[] = [];
+				let earlyAudioLength = 0;
+				const sendAudio = (sessionId: string, audio: string): void => {
+					void window.models.realtimeVoice
+						.appendAudio(sessionId, audio)
+						.catch((error) => failSession(error, sessionId));
+				};
 				await startCapture((audio) => {
 					const sessionId = sessionIdRef.current;
 					if (sessionId) {
-						void window.models.realtimeVoice
-							.appendAudio(sessionId, audio)
-							.catch((error) => failSession(error, sessionId));
+						sendAudio(sessionId, audio);
+						return;
 					}
+					earlyAudio.push(audio);
+					earlyAudioLength += audio.length;
+					while (earlyAudioLength > EARLY_AUDIO_LIMIT)
+						earlyAudioLength -= earlyAudio.shift()?.length ?? 0;
 				});
 				if (startRunRef.current !== runId) {
 					releaseAudio();
@@ -335,6 +349,7 @@ export function useRealtimeVoice({
 
 				sessionIdRef.current = session.id;
 				sessionChatIdRef.current = chatSessionId;
+				for (const audio of earlyAudio.splice(0)) sendAudio(session.id, audio);
 				setStatus('listening');
 				const pendingEvents = pendingSessionEventsRef.current;
 				pendingSessionEventsRef.current = [];
@@ -394,6 +409,7 @@ export function useRealtimeVoice({
 	return {
 		analyser,
 		elapsedMs,
+		continueAsText: () => closeSession(true, true),
 		end: closeSession,
 		errorMessage,
 		isActive,

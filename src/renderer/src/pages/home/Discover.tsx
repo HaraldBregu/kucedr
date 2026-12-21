@@ -8,6 +8,7 @@ import { useChatSession } from '@/contexts/chat-session';
 import type { AgentSessionSummary } from '@/lib/compat';
 import { mcps } from '@/lib/providers';
 import { SETTINGS_NAVIGATION } from '@/pages/settings/navigation';
+import { APP_EVENTS } from '@/lib/events';
 
 const setupPaths = [
 	'/settings/tasks',
@@ -33,7 +34,8 @@ export function Discover(): ReactElement {
 			(items) => {
 				if (!active) return;
 				setSessions(
-					[...items]
+					items
+						.filter((item) => !item.archived)
 						.sort((a, b) => (b.updatedAtMs ?? b.createdAtMs) - (a.updatedAtMs ?? a.createdAtMs))
 						.slice(0, 8)
 				);
@@ -65,7 +67,7 @@ export function Discover(): ReactElement {
 									onClick={() => {
 										setSessionId(session.id);
 										setSessionTitle?.(session.title, session.id);
-										window.dispatchEvent(new Event('kucedr:focus-chat-input'));
+										window.dispatchEvent(new Event(APP_EVENTS.focusChatInput));
 									}}
 								>
 									<span className="flex w-full min-w-0 items-start gap-2">
@@ -74,7 +76,7 @@ export function Discover(): ReactElement {
 											{session.title.trim() || t('settings.chatHistory.untitled')}
 										</span>
 									</span>
-									<span className="self-start text-[11px] text-muted-foreground">
+									<span className="self-start text-xs text-muted-foreground">
 										<time
 											dateTime={new Date(session.updatedAtMs ?? session.createdAtMs).toISOString()}
 										>

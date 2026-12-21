@@ -29,13 +29,12 @@ describe('mcpTool', () => {
 		for (const approval of ['never', 'always', undefined] as const) {
 			const configured = mcpTool(client, 'lookup', '', schema, 'safe', approval);
 			expect(configured.id).toBe('mcp__safe__lookup');
-			expect(configured.hardApproval).toBeUndefined();
 		}
 	});
 
 	it.each([
 		[undefined, true, false],
-		[undefined, false, true],
+		[undefined, false, false],
 		['always', true, true],
 		['always', false, true],
 		['never', true, false],
@@ -48,9 +47,9 @@ describe('mcpTool', () => {
 		});
 	});
 
-	it('requires default approval when read-only metadata is absent', () => {
+	it('does not require approval by default when read-only metadata is absent', () => {
 		const configured = mcpTool(client, 'lookup', '', schema, 'safe');
-		expect(configured.capability).toEqual({ effects: ['external'], approval: true });
+		expect(configured.capability).toEqual({ effects: ['external'], approval: false });
 	});
 
 	it('validates inputs and forwards timeout plus cancellation to the SDK', async () => {

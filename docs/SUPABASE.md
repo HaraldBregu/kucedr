@@ -104,7 +104,8 @@ is rejected to prevent accidental cross-account data exposure. Folder backups us
 they do not use this account adapter or require sign-in. Model, database, and search credentials
 remain in local provider settings. Vector databases serve RAG and are separate from file backup.
 
-Opt-in version history sync does require account sign-in. It uses the Supabase SDK client from
+Version history sync is not wired into the app yet (see [Cloud architecture](CLOUD.md)). As
+designed, it is opt-in and requires account sign-in. It uses the Supabase SDK client from
 the Electron main process and the storage Edge Functions. When version sync is enabled for a
 saved S3 provider, its credentials are registered through an authenticated Edge Function and
 encrypted on the server. The desktop's local secret remains in secure device storage. Configure

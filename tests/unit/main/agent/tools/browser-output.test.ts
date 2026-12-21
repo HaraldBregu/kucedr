@@ -12,8 +12,8 @@ jest.mock('playwright-core', () => ({ chromium: { launchPersistentContext } }));
 jest.mock('../../../../../src/main/shared/agent_location', () => ({
 	agentLocation: () => workspace,
 }));
-jest.mock('../../../../../src/main/shared/library_location', () => ({
-	libraryLocation: () => libraryDir,
+jest.mock('../../../../../src/main/workspaces/current', () => ({
+	currentWorkspace: () => ({ id: 'default', files: workspace, library: libraryDir }),
 }));
 
 import { createBackgroundBrowser } from '../../../../../src/main/agent/tools/web/browser/background';
@@ -40,6 +40,8 @@ it.each(['screenshot', 'pdf'] as const)(
 		const context = Object.assign(new EventEmitter(), {
 			pages: () => [page],
 			setDefaultTimeout: jest.fn(),
+			route: jest.fn(async () => undefined),
+			routeWebSocket: jest.fn(async () => undefined),
 			close: jest.fn(async () => undefined),
 		});
 		launchPersistentContext.mockResolvedValue(context);

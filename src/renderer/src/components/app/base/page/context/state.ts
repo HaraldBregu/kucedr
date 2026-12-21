@@ -1,8 +1,9 @@
 export type SidebarSide = 'left' | 'right';
 
-export const DEFAULT_SIDEBAR_WIDTH = 224;
-export const MIN_SIDEBAR_WIDTH = 208;
-export const MAX_SIDEBAR_WIDTH = 384;
+export const DEFAULT_SIDEBAR_WIDTH = 360;
+export const MIN_SIDEBAR_WIDTH = 360;
+export const NARROW_MIN_SIDEBAR_WIDTH = 240;
+export const MAX_SIDEBAR_WIDTH = 480;
 
 export interface PageState {
 	readonly isSidebarVisible: boolean;

@@ -1,0 +1,204 @@
+import { useEffect, useRef, useState } from 'react';
+import type { Editor } from '@tiptap/react';
+import { useAudioRecorder, useRealtimeDictation, useVoiceButtonMode } from '.';
+import { dictationLanguage } from './language';
+import { voiceButtonMode as readVoiceButtonMode } from './mode';
+import { fileToSttAudioInput } from './stt';
+import { useInsertion } from './useInsertion';
+import { useSilence } from './useSilence';
+import type { useVoiceMode } from './useVoiceMode';
+import { APP_EVENTS } from '@/lib/events';
+
+// Dictation into the prompt: live, or recorded and then transcribed, as set in Settings.
+export function useVoiceInput({
+	voice,
+	editor,
+	loading,
+	onSettings,
+	model,
+}: {
+	readonly voice: ReturnType<typeof useVoiceMode>;
+	readonly editor: Editor | null;
+	// A reply is being written, so dictation cannot start.
+	readonly loading: boolean;
+	// Opens the microphone settings, offered when the microphone is the problem.
+	readonly onSettings?: () => void;
+	// The speech-to-text model of the chat's bot; without it the one in Settings writes.
+	readonly model?: { providerId: string; modelId: string };
+}) {
+	const { mode, setMode, voiceMode, setVoiceMode, activeDictationMode, setActiveDictationMode, updateMode } = voice;
+	const insertion = useInsertion(editor);
+	const dictation = useRealtimeDictation({ onTranscript: insertion.write });
+	const recorder = useAudioRecorder();
+	const voiceButtonMode = useVoiceButtonMode(model);
+	const [transcriptionErrorMessage, setTranscriptionErrorMessage] = useState<string | null>(null);
+	const [transcribingRecording, setTranscribingRecording] = useState(false);
+	const transcriptionRunRef = useRef(0);
+	const dictationStatus = dictation.status;
+	const cancelDictationSession = dictation.cancel;
+	const recorderStatus = recorder.status;
+	const cancelRecordingSession = recorder.cancel;
+	const dictationBusy =
+		dictationStatus === 'checking-permission' ||
+		dictationStatus === 'connecting' ||
+		dictationStatus === 'finishing';
+	const recordingBusy =
+		recorderStatus === 'checking-permission' ||
+		recorderStatus === 'stopping' ||
+		transcribingRecording;
+	const voiceBusy = dictationBusy || recordingBusy;
+	const activeVoiceElapsedMs =
+		activeDictationMode === 'record' ? recorder.elapsedMs : dictation.elapsedMs;
+	const activeVoiceMuted = activeDictationMode === 'record' ? recorder.isMuted : dictation.isMuted;
+	const activeVoiceStream = activeDictationMode === 'record' ? recorder.stream : dictation.stream;
+	const activeVoiceSetMuted =
+		activeDictationMode === 'record' ? recorder.setMuted : dictation.setMuted;
+	const voiceErrorMessage =
+		transcriptionErrorMessage ?? recorder.errorMessage ?? dictation.errorMessage;
+	const voiceErrorAction = onSettings && voiceErrorMessage?.toLowerCase().includes('microphone')
+		? {
+				label: 'Open Microphone settings',
+				action: onSettings,
+			}
+		: undefined;
+	const voiceButtonDisabledReason =
+		voiceButtonMode === 'disabled'
+			? 'Choose a speech-to-text provider and model in Settings.'
+			: voiceBusy
+				? 'Wait for the current voice operation to finish.'
+				: loading
+					? 'Wait for the current response to finish.'
+					: undefined;
+
+	useEffect(() => {
+		if (mode !== 'chat') return;
+		if (
+			dictationStatus === 'checking-permission' ||
+			dictationStatus === 'connecting' ||
+			dictationStatus === 'recording'
+		) {
+			void cancelDictationSession();
+		}
+		if (
+			recorderStatus === 'checking-permission' ||
+			recorderStatus === 'recording' ||
+			recorderStatus === 'stopping'
+		) {
+			void cancelRecordingSession();
+		}
+	}, [cancelDictationSession, cancelRecordingSession, dictationStatus, mode, recorderStatus]);
+
+	useEffect(() => () => setMode('chat'), [setMode]);
+
+	const returnToChat = (): void => {
+		updateMode('chat');
+	};
+
+	const startDictation = async (): Promise<void> => {
+		setTranscriptionErrorMessage(null);
+		const buttonMode =
+			voiceButtonMode === 'disabled'
+				? await readVoiceButtonMode(model).catch(() => voiceButtonMode)
+				: voiceButtonMode;
+		if (buttonMode === 'disabled') {
+			setTranscriptionErrorMessage('Choose a speech-to-text provider and model in Settings.');
+			return;
+		}
+		insertion.begin();
+		setActiveDictationMode(buttonMode);
+		setVoiceMode('dictation');
+		updateMode('voice');
+		const started = buttonMode === 'record' ? await recorder.start() : await dictation.start(model);
+		if (!started) updateMode('chat');
+	};
+
+	const cancelDictation = async (): Promise<void> => {
+		transcriptionRunRef.current += 1;
+		setTranscribingRecording(false);
+		if (activeDictationMode === 'record') {
+			await recorder.cancel();
+		} else {
+			await dictation.cancel();
+		}
+		returnToChat();
+	};
+
+	const confirmDictation = async (): Promise<void> => {
+		if (activeDictationMode === 'record') {
+			const runId = transcriptionRunRef.current + 1;
+			transcriptionRunRef.current = runId;
+			setTranscribingRecording(true);
+			setTranscriptionErrorMessage(null);
+
+			try {
+				const recording = await recorder.stop();
+				if (!recording) {
+					returnToChat();
+					return;
+				}
+
+				try {
+					const result = await window.models.transcribe.transcribe({
+						audio: await fileToSttAudioInput(recording.file),
+						language: dictationLanguage(),
+						...model,
+					});
+					if (transcriptionRunRef.current === runId) insertion.write(result.text.trim());
+				} finally {
+					if (recording.url) URL.revokeObjectURL(recording.url);
+				}
+			} catch (error) {
+				const message =
+					error instanceof Error && error.message.trim()
+						? error.message
+						: 'Speech transcription failed.';
+				if (transcriptionRunRef.current === runId) setTranscriptionErrorMessage(message);
+			} finally {
+				if (transcriptionRunRef.current === runId) {
+					setTranscribingRecording(false);
+					returnToChat();
+				}
+			}
+			return;
+		}
+
+		await dictation.finish();
+		returnToChat();
+	};
+
+	useSilence(voiceMode === 'dictation' ? activeVoiceStream : null, (heard) =>
+		void (heard ? confirmDictation() : cancelDictation())
+	);
+	useEffect(() => {
+		const toggle = (): void => {
+			if (voiceMode === 'dictation') {
+				if (!voiceBusy) void confirmDictation();
+			} else if (mode === 'chat' && !voiceBusy && !loading) void startDictation();
+		};
+		const cancel = (event: KeyboardEvent): void => {
+			if (event.key === 'Escape' && voiceMode === 'dictation') void cancelDictation();
+		};
+		window.addEventListener(APP_EVENTS.dictate, toggle);
+		window.addEventListener('keydown', cancel);
+		return () => {
+			window.removeEventListener(APP_EVENTS.dictate, toggle);
+			window.removeEventListener('keydown', cancel);
+		};
+	});
+
+	return {
+		buttonMode: voiceButtonMode,
+		busy: voiceBusy,
+		disabledReason: voiceButtonDisabledReason,
+		error: voiceErrorMessage,
+		errorAction: voiceErrorAction,
+		start: startDictation,
+		cancel: cancelDictation,
+		confirm: confirmDictation,
+		elapsedMs: activeVoiceElapsedMs,
+		muted: activeVoiceMuted,
+		stream: activeVoiceStream,
+		setMuted: activeVoiceSetMuted,
+		status: activeDictationMode === 'record' ? (transcribingRecording ? 'Transcribing…' : 'Recording') : dictationBusy ? (dictationStatus === 'finishing' ? 'Finishing…' : 'Connecting…') : 'Listening',
+	};
+}

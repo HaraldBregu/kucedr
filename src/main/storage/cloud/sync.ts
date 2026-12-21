@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { promises as fs } from 'node:fs';
 import type { StoragePullResult, StoragePushResult } from '../../../shared/storage_types';
 import { getStorageSettings } from '../../settings_store';
+import { backupPaths } from '../../backup/paths';
 import type { AuthService } from '../../cloud/service';
 import { getOrCreateDeviceId } from '../local/device';
 import { migrateLegacyStorageSettings } from '../local/migrate';
@@ -43,7 +44,7 @@ export async function runVersionedStorageSync(
 		await migrateLegacyStorageSettings(database);
 		const deviceId = getOrCreateDeviceId(database);
 		for (const workspace of config.workspaces) {
-			if (!settings.paths.includes(workspace.rootPath)) continue;
+			if (!backupPaths(settings).includes(workspace.rootPath)) continue;
 			const scope = {
 				accountId,
 				workspaceId: getOrCreateWorkspaceId(database, accountId,

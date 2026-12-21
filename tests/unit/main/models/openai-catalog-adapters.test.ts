@@ -1,5 +1,5 @@
 import { buildImageAdapter } from '../../../../src/main/models/adapters/tti/tti_factory';
-import { createOpenAISttAdapter } from '../../../../src/main/models/adapters/stt/stt_openai';
+import { createTranscriptionsSttAdapter } from '../../../../src/main/models/adapters/stt/stt_transcriptions';
 import type OpenAI from 'openai';
 
 const sockets: { url: string; send: jest.Mock; emit: (event: string, data: string) => void }[] = [];
@@ -25,10 +25,10 @@ describe('current OpenAI model contracts', () => {
 		const fetch = jest
 			.spyOn(globalThis, 'fetch')
 			.mockResolvedValue(new Response(JSON.stringify({ data: [{ b64_json: 'UklGRimage' }] })));
-		const result = await buildImageAdapter({
-			id: 'openai',
+		const result = await buildImageAdapter('images', 'GPT Image', {
 			name: 'OpenAI',
 			apiKey: 'key',
+			baseURL: 'https://api.openai.com/v1',
 		}).generate({
 			modelId: 'gpt-image-2.5-flare',
 			prompt: 'cat',
@@ -49,7 +49,11 @@ describe('current OpenAI model contracts', () => {
 		const fetch = jest
 			.spyOn(globalThis, 'fetch')
 			.mockResolvedValue(new Response(JSON.stringify({ data: [{ b64_json: 'iVBORimage' }] })));
-		await buildImageAdapter({ id: 'openai', name: 'OpenAI', apiKey: 'key' }).generate({
+		await buildImageAdapter('images', 'GPT Image', {
+			name: 'OpenAI',
+			apiKey: 'key',
+			baseURL: 'https://api.openai.com/v1',
+		}).generate({
 			modelId: 'gpt-image-2.5-sunburst',
 			prompt: 'edit',
 			source: { base64: 'aGVsbG8=', mimeType: 'image/png' },
@@ -65,10 +69,12 @@ describe('current OpenAI model contracts', () => {
 	it('maps file language hints to languages without legacy temperature', async () => {
 		const create = jest.fn().mockResolvedValue({ text: 'Hello' });
 		const client = { audio: { transcriptions: { create } } } as unknown as OpenAI;
-		await createOpenAISttAdapter({
+		await createTranscriptionsSttAdapter({
 			id: 'openai',
 			name: 'OpenAI',
 			apiKey: 'key',
+			baseURL: 'https://api.openai.com/v1',
+			protocol: 'transcriptions-intent',
 			clientFactory: () => client,
 		}).transcribe({
 			providerId: 'openai',
@@ -87,7 +93,13 @@ describe('current OpenAI model contracts', () => {
 		'opens a modern transcription session for %s',
 		async (modelId) => {
 			const emit = jest.fn();
-			const adapter = createOpenAISttAdapter({ id: 'openai', name: 'OpenAI', apiKey: 'key' });
+			const adapter = createTranscriptionsSttAdapter({
+				id: 'openai',
+				name: 'OpenAI',
+				apiKey: 'key',
+				baseURL: 'https://api.openai.com/v1',
+				protocol: 'transcriptions-intent',
+			});
 			const connection = await adapter.startRealtime!(
 				{
 					sessionId: 'session',

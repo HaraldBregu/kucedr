@@ -12,5 +12,14 @@ export function realPath(targetPath: string): string {
 		existingPath = parent;
 	}
 
-	return path.resolve(fs.realpathSync(existingPath), ...missingSegments);
+	const resolved = fs.realpathSync.native(existingPath);
+	const firmlink = '/System/Volumes/Data';
+	if (process.platform === 'darwin' && resolved.startsWith(`${firmlink}/`)) {
+		const stripped = resolved.slice(firmlink.length);
+		const original = fs.statSync(resolved);
+		const alias = fs.statSync(stripped, { throwIfNoEntry: false });
+		if (alias && original.dev === alias.dev && original.ino === alias.ino)
+			return path.resolve(fs.realpathSync.native(stripped), ...missingSegments);
+	}
+	return path.resolve(resolved, ...missingSegments);
 }

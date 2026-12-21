@@ -1,0 +1,22 @@
+{
+	"schemaVersion": 5,
+	"id": "kucedr",
+	"title": "Kucedr",
+	"version": "1.2.0",
+	"description": "Chat, voice, realtime voice, transcription and image models included with your Kucedr account, and the Kucedr blog MCP server.",
+	"categories": [
+		"LLM",
+		"TTS",
+		"STT",
+		"IMAGE",
+		"REALTIME",
+		"MCP"
+	],
+	"author": "Harald Bregu",
+	"website": "https://kucedr.com",
+	"icon": "icon.svg",
+	"iconFullBleed": true,
+	"order": 0,
+	"authentication": "account",
+	"baseUrl": "https://avlnxreqkzszsznjhphr.supabase.co/functions/v1/kucedr-ai"
+}

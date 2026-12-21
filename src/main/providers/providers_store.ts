@@ -2,7 +2,7 @@ import { createDecipheriv } from 'node:crypto';
 import { existsSync, readFileSync, unlinkSync } from 'node:fs';
 import path from 'node:path';
 import { safeStorage } from 'electron';
-import Store from 'electron-store';
+import { openStore } from '../shared/open_store';
 import { userDataLocation } from '../shared/user_data_location';
 import { isSafeStorageAvailable } from '../shared/safe_storage';
 import type {
@@ -13,7 +13,11 @@ import type {
 } from '../../shared/provider_types';
 import type { PersistedStorageProvider } from '../storage/providers/types';
 import type { ProvidersStoreState } from './providers_types';
+import { openProvider } from './open';
+import { persistedProviders } from './persisted';
 import { restrictProviderPermissions } from './restrict';
+import { sealProvider } from './seal';
+import { settingsLocation } from '../shared/settings_location';
 
 const defaults: ProvidersStoreState = {
 	models: [],
@@ -23,7 +27,7 @@ const defaults: ProvidersStoreState = {
 	enabledPlugins: { database: [], storage: [] },
 };
 
-export const providersStore = new Store<ProvidersStoreState>({
+export const providersStore = openStore<ProvidersStoreState>({
 	name: 'settings',
 	cwd: path.resolve(userDataLocation(), 'providers'),
 	accessPropertiesByDotNotation: false,
@@ -90,12 +94,26 @@ function setSection(kind: ProviderCredentialKind, value: StoredProvider[]): void
 }
 
 function section(kind: ProviderCredentialKind): StoredProvider[] {
-	const value = providersStore.get(kind);
-	return Array.isArray(value) ? value.filter(isStoredProvider) : [];
+	const saved = persistedProviders(providersStore.get(kind));
+	const providers = saved.map(openProvider);
+	if (saved.some((provider) => typeof provider.apiKey === 'string') && isSafeStorageAvailable()) {
+		try {
+			writeSection(kind, providers);
+		} catch {
+			// Sealing old keys is best effort; they stay readable as saved.
+		}
+	}
+	return providers;
 }
 
 function writeSection(kind: ProviderCredentialKind, value: StoredProvider[]): void {
-	providersStore.set(kind, value);
+	const saved = new Map(
+		persistedProviders(providersStore.get(kind)).map((provider) => [provider.id, provider])
+	);
+	providersStore.set(
+		kind,
+		value.map((provider) => sealProvider(provider, saved.get(provider.id)))
+	);
 	if (typeof providersStore.path === 'string') {
 		restrictProviderPermissions(path.dirname(providersStore.path), providersStore.path);
 	}
@@ -135,7 +153,7 @@ function migrateStorageProviders(): void {
 			// Ignore an unreadable store and fall through to legacy migration.
 		}
 	}
-	const legacyPath = path.resolve(userDataLocation(), 'settings', 'storage.json');
+	const legacyPath = path.join(settingsLocation(), 'storage.json');
 	if (
 		!existsSync(legacyPath) ||
 		providersStore.get('storage').length > 0 ||
@@ -172,7 +190,7 @@ function migrateStorageProviders(): void {
 }
 
 function migrateLegacyProviders(): void {
-	const legacyPath = path.resolve(userDataLocation(), 'settings', 'provider-vault.json');
+	const legacyPath = path.join(settingsLocation(), 'provider-vault.json');
 	if (!existsSync(legacyPath) || !safeStorage.isEncryptionAvailable()) return;
 	try {
 		const legacy = JSON.parse(readFileSync(legacyPath, 'utf8')) as Record<string, unknown>;

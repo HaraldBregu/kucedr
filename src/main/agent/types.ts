@@ -1,13 +1,15 @@
 import type { z } from 'zod';
 import type { LlmEvent } from '../models/adapters/llm';
-import type { SkillDiagnostic, SkillTrust } from '../../shared/skills_types';
+import type { SkillDiagnostic } from '../../shared/skills_types';
 import type { AgentToolReference, AgentToolProfileId } from '../../shared/agent_tools';
 import type { ToolCategory } from './tools/category';
+import type { Workspace } from '../workspaces/types';
 
 export type { ToolCategory } from './tools/category';
 
 export interface Config {
 	location: string;
+	workspace: Workspace;
 }
 
 export type MessageRole = 'system' | 'user' | 'assistant' | 'summary';
@@ -22,8 +24,11 @@ export interface ToolCall {
 	id: string;
 	name: string;
 	args: Record<string, unknown>;
+	// The arguments as the model sent them: hidden values are still placeholders.
+	masked?: Record<string, unknown>;
 	result?: ToolResult;
 	durationMs?: number;
+	sent?: string[];
 }
 
 export interface JSONSchema {
@@ -46,14 +51,15 @@ export interface Tool {
 	readonly inputExamples?: readonly Record<string, unknown>[];
 	readonly timeoutMs: number;
 	readonly maxOutputBytes: number;
-	readonly planSafe?: boolean;
-	readonly hardApproval?: boolean | ((input: Record<string, unknown>) => boolean);
+	readonly readOnly?: boolean;
 	readonly capability?:
 		| import('./execution/capability').ToolCapability
 		| ((
 				input: Record<string, unknown>
 		  ) => import('./execution/capability').ToolCapability | undefined);
+	readonly access?: (input: Record<string, unknown>) => import('./permissions').ToolAccess;
 	readonly policy?: AgentToolReference;
+	readonly deferred?: boolean;
 	parseInput(input: unknown): Record<string, unknown>;
 	run(input: Record<string, unknown>, signal?: AbortSignal): Promise<unknown> | unknown;
 }
@@ -66,9 +72,9 @@ export type ToolConfig<T extends z.ZodType> = {
 	inputExamples?: readonly unknown[];
 	timeoutMs?: number;
 	maxOutputBytes?: number;
-	planSafe?: boolean;
-	hardApproval?: boolean | ((input: z.infer<T>) => boolean);
+	readOnly?: boolean;
 	capability?: import('./execution/capability').ToolCapability;
+	access?: (input: z.infer<T>) => import('./permissions').ToolAccess;
 	policy?: AgentToolReference;
 	inputSchema: T;
 	execute: (input: z.infer<T>, signal?: AbortSignal) => Promise<unknown> | unknown;
@@ -82,8 +88,7 @@ export type JsonToolConfig = {
 	inputExamples?: readonly unknown[];
 	timeoutMs?: number;
 	maxOutputBytes?: number;
-	planSafe?: boolean;
-	hardApproval?: boolean | ((input: Record<string, unknown>) => boolean);
+	readOnly?: boolean;
 	capability?: import('./execution/capability').ToolCapability;
 	policy?: AgentToolReference;
 	parseInput?: (input: unknown) => Record<string, unknown>;
@@ -99,10 +104,18 @@ export interface MessageContentBlock {
 export type MessageContent = string | MessageContentBlock[];
 
 export interface Message {
+	compaction?: { summary: string };
+	runId?: string;
 	role: MessageRole;
 	content: MessageContent;
 	toolCalls?: ToolCall[];
 	usage?: SessionUsage;
+	createdAtMs?: number;
+	followUp?: boolean;
+	model?: string;
+	skillIds?: readonly string[];
+	rating?: 'good' | 'bad';
+	truncated?: boolean;
 }
 
 import type {
@@ -122,6 +135,21 @@ export type {
 	SessionTurn,
 	SessionUsage,
 };
+
+export type RunSignal = {
+	sessionId: string;
+	category: SessionCategory;
+	windowId?: number;
+	workspaceId: string;
+} & (
+	| { phase: 'started' }
+	| { phase: 'waiting'; reason: 'approval' | 'question' }
+	| {
+			phase: 'finished';
+			stopReason: import('../../shared/agent_types').AgentRunStopReason;
+			text: string;
+	  }
+);
 
 export type RuntimeModelEvent = LlmEvent;
 
@@ -146,12 +174,29 @@ type RuntimeInputBase = Pick<
 	providerId?: string;
 	agentId: string;
 	contextMode: 'minimal' | 'workspace';
-	interactionMode: import('../../shared/agent_types').AgentInteractionMode;
 	toolProfile?: AgentToolProfileId;
 	toolsDeny?: string[];
+	// A bot's name and system prompt, added to the system prompt as its role.
+	botPrompt?: string;
+	// What the bot's other sessions are doing now, for the run's context; a bot on a coding agent gets its own note.
+	botNote?: string;
+	// The bot works on a task from another user's bot: nothing it would have to ask for is allowed.
+	botRemote?: boolean;
+	// The skills a bot may load; unset leaves every skill.
+	botSkills?: readonly string[];
+	// The tools a bot asks the user for first.
+	botAsk?: readonly string[];
+	// A chat that came from a channel: the tools selected for channels are its only tools, and they run without asking.
+	granted?: boolean;
+	// The MCP tools a bot may use, each as mcp__<server id>__<tool name>; left out for a run that is not a bot's.
+	botMcp?: readonly string[];
+	// The coding agent a bot runs on in place of a model.
+	botHarness?: import('../../shared/bot').Bot['harness'];
 	approvalWindowId?: number;
 	explicitSkill?: string;
+	unloadSkill?: string;
 	scope?: import('./execution/scope').ExecutionScope;
+	followUps?: () => import('../../shared/agent_types').AgentFollowUp[];
 };
 
 export type RuntimeInput = RuntimeInputBase &
@@ -196,10 +241,14 @@ export interface McpDiscoveryDiagnostics {
 }
 
 export type RuntimeEvent =
+	| { type: 'history_compacted'; userIndex: number; summary: string }
+	| import('../../shared/agent_types').AgentRunBudgetWarning
+	| import('../../shared/agent_types').AgentModelRetry
 	| RuntimeModelEvent
 	| { type: 'context_usage'; context: import('../../shared/agent_types').AgentContextUsage }
 	| { type: 'provider_queue_metrics'; providerId: string; queueDelayMs: number; attempt: number }
-	| { type: 'run_error'; message: string }
+	| { type: 'run_error'; message: string; keyProvider?: string }
+	| { type: 'follow_up'; id: string; text: string }
 	| { type: 'capability_resolution_start' }
 	| {
 			type: 'capability_resolution_result';
@@ -209,14 +258,14 @@ export type RuntimeEvent =
 	  }
 	| {
 			type: 'run_started';
+			runId?: string;
 			sessionId: string;
-			interactionMode: import('../../shared/agent_types').AgentInteractionMode;
 			model: string;
 			providerId: string;
 			tools: string[];
 			mcpDiscovery?: McpDiscoveryDiagnostics;
 			skillDiagnostics?: readonly SkillDiagnostic[];
-			skillActivations?: { id: string; name: string; hash: string; trust: SkillTrust }[];
+			skillActivations?: { id: string; name: string; hash: string; version?: string }[];
 	  }
 	| {
 			type: 'user_input_request';
@@ -252,11 +301,16 @@ export type RuntimeEvent =
 				| 'outside_trusted_location'
 				| 'host_execution'
 				| 'destructive_operation'
-				| 'sensitive_operation';
+				| 'sensitive_operation'
+				| 'network_access'
+				| 'credential_file'
+				| 'plugin_capabilities';
 			persistable: boolean;
+			timed: boolean;
 			allowOnce: boolean;
 			expiresAt: string;
 			inputFingerprint: string;
+			spoken?: boolean;
 	  }
 	| {
 			type: 'tool_call_end';
@@ -266,6 +320,8 @@ export type RuntimeEvent =
 			output: unknown;
 			isError?: boolean;
 			durationMs: number;
-			permissionOutcome?: 'allow' | 'deny' | 'approve' | 'approve_always' | 'reject';
+			sent?: string[];
+			permissionOutcome?: 'allow' | 'deny' | 'approve' | 'approve_hour' | 'approve_always' | 'reject';
+			grant?: 'timed' | 'standing';
 	  }
 	| { type: 'run_finished'; result: RuntimeOutput };

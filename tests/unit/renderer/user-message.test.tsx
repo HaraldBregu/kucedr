@@ -5,6 +5,13 @@ jest.mock('@/components/prompt-kit/markdown', () => ({
 	Markdown: ({ children }: { children: string }) => <div>{children}</div>,
 }));
 
+beforeEach(() => {
+	Object.defineProperty(window, 'app', {
+		configurable: true,
+		value: { hidden: jest.fn().mockResolvedValue([]) },
+	});
+});
+
 it('does not render a user bubble before a voice transcript is available', () => {
 	const { container, rerender } = render(<UserMessage content="" />);
 	expect(container).toBeEmptyDOMElement();

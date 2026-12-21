@@ -1,12 +1,79 @@
 import { LlmModel } from '../../../../src/main/models/adapters/llm/llm_model';
 import type { LlmEvent, LlmRequest } from '../../../../src/main/models/adapters/llm/llm_types';
 
+jest.mock('../../../../src/main/plugins/plugins_providers', () => ({
+	pluginProviders: () => [
+		{
+			directory: '/plugins/openai',
+			plugin: { id: 'openai', name: 'OpenAI' },
+			manifest: {
+				providerId: 'openai',
+				providerName: 'OpenAI',
+				models: [
+					{
+						id: 'gpt-5.4',
+						name: 'GPT-5.4',
+						type: 'large-language-model',
+						authentication: 'api-key',
+						url: 'https://api.openai.com/v1',
+						location: 'remote',
+						metadata: { protocol: 'responses', promptAttachments: [] },
+					},
+				],
+			},
+		},
+		{
+			directory: '/plugins/anthropic',
+			plugin: { id: 'anthropic', name: 'Anthropic' },
+			manifest: {
+				providerId: 'anthropic',
+				providerName: 'Anthropic',
+				models: [
+					{
+						id: 'claude-sonnet-4-6',
+						name: 'Claude Sonnet 4.6',
+						type: 'large-language-model',
+						authentication: 'api-key',
+						url: 'https://api.anthropic.com',
+						location: 'remote',
+						metadata: { protocol: 'messages', promptAttachments: [] },
+					},
+				],
+			},
+		},
+		{
+			directory: '/plugins/openrouter',
+			plugin: { id: 'openrouter', name: 'OpenRouter' },
+			manifest: {
+				providerId: 'openrouter',
+				providerName: 'OpenRouter',
+				models: [
+					{
+						id: 'openrouter/auto',
+						name: 'Auto Router',
+						type: 'large-language-model',
+						authentication: 'api-key',
+						url: 'https://openrouter.ai/api/v1',
+						location: 'remote',
+						metadata: {
+							protocol: 'chat-completions',
+							costUsdPath: 'usage.cost',
+							promptAttachments: [],
+						},
+					},
+				],
+			},
+		},
+	],
+}));
+
 const request = (
 	providerId: string,
-	content: LlmRequest['messages'][number]['content'] = 'hello'
+	content: LlmRequest['messages'][number]['content'] = 'hello',
+	model = 'model'
 ): LlmRequest => ({
 	provider: { id: providerId, apiKey: 'key' },
-	model: 'model',
+	model,
 	messages: [{ role: 'user', content }],
 	tools: [
 		{
@@ -49,26 +116,30 @@ describe('LlmModel non-streaming transport', () => {
 			usage: { input_tokens: 3, output_tokens: 2 },
 		});
 		const model = new LlmModel({
-			openAIClientFactory: () => ({ responses: { create } }) as never,
+			chatClientFactory: () => ({ responses: { create } }) as never,
 		});
 		const events: LlmEvent[] = [];
 		for await (const event of model.stream(
-			request('openai', [
-				{ type: 'image', mimeType: 'image/png', base64: 'aW1hZ2U=' },
-				{
-					type: 'document',
-					name: 'brief.pdf',
-					mimeType: 'application/pdf',
-					base64: 'cGRm',
-				},
-			])
+			request(
+				'openai',
+				[
+					{ type: 'image', mimeType: 'image/png', base64: 'aW1hZ2U=' },
+					{
+						type: 'document',
+						name: 'brief.pdf',
+						mimeType: 'application/pdf',
+						base64: 'cGRm',
+					},
+				],
+				'gpt-5.4'
+			)
 		))
 			events.push(event);
 
 		expect(create).toHaveBeenCalledWith(
 			expect.objectContaining({
 				stream: false,
-				model: 'model',
+				model: 'gpt-5.4',
 				input: [
 					{
 						role: 'user',
@@ -104,36 +175,42 @@ describe('LlmModel non-streaming transport', () => {
 		);
 	});
 
-	it('uses Anthropic messages.create and adapts complete tool blocks', async () => {
-		const create = jest.fn().mockResolvedValue({
-			content: [
-				{ type: 'text', text: 'checking' },
-				{ type: 'tool_use', id: 'tool-1', name: 'lookup', input: { id: 1 } },
-			],
-			stop_reason: 'tool_use',
-			usage: { input_tokens: 4, cache_creation_input_tokens: 6, cache_read_input_tokens: 10, output_tokens: 3 },
+	it('uses Anthropic messages.stream and adapts complete tool blocks', async () => {
+		const create = jest.fn().mockReturnValue({
+			finalMessage: async () => ({
+				content: [
+					{ type: 'text', text: 'checking' },
+					{ type: 'tool_use', id: 'tool-1', name: 'lookup', input: { id: 1 } },
+				],
+				stop_reason: 'tool_use',
+				usage: { input_tokens: 4, cache_creation_input_tokens: 6, cache_read_input_tokens: 10, output_tokens: 3 },
+			}),
 		});
 		const model = new LlmModel({
-			anthropicClientFactory: () => ({ messages: { create } }) as never,
+			messagesClientFactory: () => ({ messages: { stream: create } }) as never,
 		});
 		const events: LlmEvent[] = [];
 		for await (const event of model.stream(
-			request('anthropic', [
-				{ type: 'image', mimeType: 'image/jpeg', base64: 'aW1hZ2U=' },
-				{
-					type: 'document',
-					name: 'brief.pdf',
-					mimeType: 'application/pdf',
-					base64: 'cGRm',
-				},
-			])
+			request(
+				'anthropic',
+				[
+					{ type: 'image', mimeType: 'image/jpeg', base64: 'aW1hZ2U=' },
+					{
+						type: 'document',
+						name: 'brief.pdf',
+						mimeType: 'application/pdf',
+						base64: 'cGRm',
+					},
+				],
+				'claude-sonnet-4-6'
+			)
 		))
 			events.push(event);
 
 		expect(create).toHaveBeenCalledWith(
 			expect.objectContaining({
-				stream: false,
-				model: 'model',
+				cache_control: { type: 'ephemeral' },
+				model: 'claude-sonnet-4-6',
 				tools: [
 					expect.objectContaining({
 						name: 'lookup',
@@ -174,7 +251,7 @@ describe('LlmModel non-streaming transport', () => {
 				expect.objectContaining({
 					type: 'model_call_end',
 					stopReason: 'tool_use',
-					usage: { inputTokens: 20, outputTokens: 3 },
+					usage: { inputTokens: 20, outputTokens: 3, cachedTokens: 10, cacheWriteTokens: 6 },
 				}),
 			])
 		);
@@ -200,7 +277,7 @@ describe('LlmModel non-streaming transport', () => {
 			usage: { prompt_tokens: 5, completion_tokens: 4 },
 		});
 		const model = new LlmModel({
-			openAIClientFactory: () => ({ chat: { completions: { create } } }) as never,
+			chatClientFactory: () => ({ chat: { completions: { create } } }) as never,
 		});
 		const events: LlmEvent[] = [];
 		for await (const event of model.stream(
@@ -241,82 +318,57 @@ describe('LlmModel non-streaming transport', () => {
 		);
 	});
 
-	it('uses the local provider native chat endpoint for a configured API URL', async () => {
-		const fetchMock = jest.spyOn(global, 'fetch').mockResolvedValue(
-			new Response(
-				JSON.stringify({
-					message: { content: 'local reply' },
-					done: true,
-					prompt_eval_count: 4,
-					eval_count: 2,
-				}),
-				{ status: 200, headers: { 'content-type': 'application/json' } }
-			)
-		);
+	it('retains the cost reported by an OpenRouter model', async () => {
+		const create = jest.fn().mockResolvedValue({
+			choices: [{ message: { content: 'reply' }, finish_reason: 'stop' }],
+			usage: { prompt_tokens: 4, completion_tokens: 2, cost: 0.00012 },
+		});
+		const model = new LlmModel({
+			chatClientFactory: () => ({ chat: { completions: { create } } }) as never,
+		});
 		const events: LlmEvent[] = [];
-		for await (const event of new LlmModel().stream({
-			...request('ollama'),
-			provider: { id: 'ollama', apiKey: 'key', baseURL: 'http://localhost:11434/api' },
-		})) {
+		for await (const event of model.stream(request('openrouter', 'hello', 'openrouter/auto')))
 			events.push(event);
-		}
-
-		expect(fetchMock).toHaveBeenCalledWith(
-			'http://localhost:11434/api/chat',
-			expect.objectContaining({ method: 'POST' })
-		);
-		expect(events).toEqual(
-			expect.arrayContaining([
-				{ type: 'model_call_delta', delta: 'local reply' },
-				expect.objectContaining({
-					type: 'model_call_end',
-					usage: { inputTokens: 4, outputTokens: 2 },
-				}),
-			])
-		);
-		fetchMock.mockRestore();
+		expect(events).toContainEqual(expect.objectContaining({
+			type: 'model_call_end',
+			usage: expect.objectContaining({ costMicros: 120, currency: 'USD', reportedBy: 'provider' }),
+		}));
 	});
 
-	it('uses the targeted Reka PDF payload for batch requests', async () => {
-		const create = jest.fn().mockResolvedValue({ choices: [], usage: {} });
-		const model = new LlmModel({
-			openAIClientFactory: () => ({ chat: { completions: { create } } }) as never,
+	it('uses custom OpenAI chat completions with the configured base URL', async () => {
+		const create = jest.fn().mockResolvedValue({
+			choices: [{ message: { content: 'custom reply' }, finish_reason: 'stop' }],
+			usage: { prompt_tokens: 4, completion_tokens: 2 },
 		});
-		const content = [
-			{
-				type: 'document',
-				name: 'brief.pdf',
-				mimeType: 'application/pdf',
-				base64: 'cGRm',
-			},
-		];
-		for await (const _event of model.stream(request('reka', content))) {
-			// Consume the provider stream.
-		}
+		const factory = jest.fn(() => ({ chat: { completions: { create } } }) as never);
+		const model = new LlmModel({ chatClientFactory: factory });
+		const events: LlmEvent[] = [];
+		for await (const event of model.stream({
+			...request('custom'),
+			provider: { id: 'custom', apiKey: 'custom-key', baseURL: 'https://models.example/custom/v1' },
+		})) events.push(event);
 
+		expect(factory).toHaveBeenCalledWith({
+			apiKey: 'custom-key',
+			baseURL: 'https://models.example/custom/v1',
+		});
 		expect(create).toHaveBeenCalledWith(
-			expect.objectContaining({
-				stream: false,
-				messages: [
-					{
-						role: 'user',
-						content: [
-							{
-								type: 'pdf_url',
-								pdf_url: { url: 'data:application/pdf;base64,cGRm' },
-							},
-						],
-					},
-				],
-			}),
+			expect.objectContaining({ model: 'model', stream: false }),
 			expect.objectContaining({ signal: undefined })
 		);
+		expect(events).toEqual(expect.arrayContaining([
+			{ type: 'model_call_delta', delta: 'custom reply' },
+			expect.objectContaining({
+				type: 'model_call_end',
+				usage: { inputTokens: 4, outputTokens: 2 },
+			}),
+		]));
 	});
 
 	it('rejects generic chat PDF blocks before a batch network request', async () => {
 		const create = jest.fn();
 		const model = new LlmModel({
-			openAIClientFactory: () => ({ chat: { completions: { create } } }) as never,
+			chatClientFactory: () => ({ chat: { completions: { create } } }) as never,
 		});
 		const content = [
 			{

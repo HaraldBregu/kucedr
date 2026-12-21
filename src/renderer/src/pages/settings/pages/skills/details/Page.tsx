@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
 import { AlertTriangle, Download, Sparkles, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useConfirmation } from '@/components/ui/confirmation';
 import { Item, ItemActions, ItemContent, ItemTitle } from '@/components/ui/item';
 import type { SkillInfo, SkillLoadResult } from '../../../../../../../shared/skills_types';
 import {
@@ -32,6 +33,7 @@ function skillVersion(skill: SkillInfo): string {
 
 const SkillDetailsPage: React.FC = () => {
 	const { t } = useTranslation();
+	const { confirm, dialog } = useConfirmation();
 	const navigate = useNavigate();
 	const { skillId } = useParams<{ skillId: string }>();
 	const decodedSkillId = decodeURIComponent(skillId ?? '');
@@ -89,8 +91,7 @@ const SkillDetailsPage: React.FC = () => {
 
 	const handleDelete = useCallback(async (): Promise<void> => {
 		if (!skill) return;
-		const message = t('settings.skills.confirmDelete', { name: skill.manifest.name });
-		if (!window.confirm(message)) return;
+		if (!(await confirm({ title: t('settings.skills.title'), description: t('settings.skills.confirmDelete', { name: skill.manifest.name }) }))) return;
 
 		setDeleting(true);
 		setErrorMessage('');
@@ -103,7 +104,7 @@ const SkillDetailsPage: React.FC = () => {
 		} finally {
 			setDeleting(false);
 		}
-	}, [navigate, skill, t]);
+	}, [confirm, navigate, skill, t]);
 
 	if (loading) {
 		return (
@@ -139,6 +140,7 @@ const SkillDetailsPage: React.FC = () => {
 
 	return (
 		<SettingsPageShell>
+			{dialog}
 			<SettingsPageHeader
 				title={skill.manifest.name}
 				description={skill.manifest.description || t('settings.skills.noDescription')}
@@ -177,7 +179,6 @@ const SkillDetailsPage: React.FC = () => {
 			<SettingsSection title={t('settings.skills.details')}>
 				<SettingsPanel>
 					<SkillDetail label={t('settings.skills.detailId')} value={skill.id} mono />
-					<SkillDetail label={t('settings.skills.detailTrust')} value={skill.trust} />
 					<SkillDetail label={t('settings.skills.detailHash')} value={skill.hash} mono />
 					<SkillDetail
 						label={t('settings.skills.detailFormat')}
@@ -232,7 +233,7 @@ const SkillDetailsPage: React.FC = () => {
 							>
 								<ItemContent className="min-w-0 flex-col items-start gap-1">
 									<ItemTitle className="max-w-full truncate">{diagnostic.code}</ItemTitle>
-									<p className="text-[11px] leading-4 text-muted-foreground">
+									<p className="text-xs leading-4 text-muted-foreground">
 										{diagnostic.message}
 									</p>
 								</ItemContent>
@@ -267,7 +268,7 @@ function SkillDetail({
 				<span
 					className={
 						mono
-							? 'max-w-md break-all text-right font-mono text-[11px] text-foreground'
+							? 'max-w-md break-all text-right font-mono text-xs text-foreground'
 							: 'max-w-md break-words text-right text-xs text-foreground'
 					}
 				>

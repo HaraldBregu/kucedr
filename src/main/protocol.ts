@@ -14,14 +14,20 @@ import { fileURLToPath } from 'node:url';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { resolveWorkspaceFile } from './ipc/workspace';
-import { agentLocation } from './shared/agent_location';
+import { rangeResponse } from './range';
+import { DEFAULT_WORKSPACE } from '../shared/workspaces_types';
+import { APP_RESOURCE_SCHEME, LOCAL_AGENT_HOST, LOCAL_FILE_HOST, LOCAL_RESOURCE_SCHEME } from '../shared/schemes';
+import { resolveWorkspace } from './workspaces/resolve';
 import type { LoggerService } from './shared';
 import type { AppRegistry } from './apps/app_registry';
 import { isAppId } from './apps/app_id';
 import { appDirectory } from './apps/app_directory';
+import { frameResponse } from './frames/response';
 
-const LOCAL_RESOURCE_SCHEME = 'local-resource';
-export const APP_RESOURCE_SCHEME = 'kucedr-app';
+const MEDIA_FILE =
+	/\.(png|jpe?g|gif|webp|bmp|svg|ico|avif|mp4|mov|webm|m4v|mp3|wav|ogg|oga|ogv|flac|m4a|aac|opus|pdf)$/i;
+export { APP_RESOURCE_SCHEME };
+export const SCRIPT_FRAME_SCHEME = 'kucedr-script';
 export const APP_SESSION_PARTITION = 'persist:kucedr-apps';
 
 export function registerLocalResourceProtocolScheme(): void {
@@ -46,6 +52,10 @@ export function registerLocalResourceProtocolScheme(): void {
 				stream: true,
 			},
 		},
+		{
+			scheme: SCRIPT_FRAME_SCHEME,
+			privileges: { standard: true, secure: true },
+		},
 	]);
 }
 
@@ -68,19 +78,30 @@ export function registerLocalResourceProtocolHandler(logger: Pick<LoggerService,
 		async (request: Request): Promise<Response> => {
 			try {
 				const url = new URL(request.url);
-				if (url.host !== 'agent' && (url.host !== 'file' || !allowAbsolutePaths)) {
+				if (url.host !== LOCAL_AGENT_HOST && (url.host !== LOCAL_FILE_HOST || !allowAbsolutePaths)) {
 					return new Response(null, { status: 403 });
 				}
 				let pathname = decodeURIComponent(url.pathname);
-				if (url.host === 'agent') {
-					pathname = await resolveWorkspaceFile(agentLocation(), pathname.replace(/^\/+/, ''));
-				} else if (process.platform === 'win32' && /^\/[A-Za-z]:/.test(pathname)) {
-					pathname = pathname.slice(1);
+				if (url.host === LOCAL_AGENT_HOST) {
+					const workspace = resolveWorkspace(
+						(allowAbsolutePaths && url.searchParams.get('workspace')) || DEFAULT_WORKSPACE
+					);
+					pathname = await resolveWorkspaceFile(workspace.files, pathname.replace(/^\/+/, ''));
+				} else {
+					if (process.platform === 'win32' && /^\/[A-Za-z]:/.test(pathname)) pathname = pathname.slice(1);
+					if (process.platform === 'win32' && /^[\\/]{2}/.test(pathname)) return new Response(null, { status: 403 });
+					// Absolute paths serve only the media the app shows; the link target decides, not the name.
+					pathname = await fs.realpath(pathname);
 				}
-				// Forward headers so media Range requests get 206 responses for seeking.
-				return await net.fetch(pathToFileURL(pathname).toString(), {
-					headers: request.headers,
-				});
+				if (!MEDIA_FILE.test(pathname)) return new Response(null, { status: 403 });
+				const range = request.headers.get('range');
+				const response =
+					(range ? await rangeResponse(pathname, range) : null) ??
+					(await net.fetch(pathToFileURL(pathname).toString(), { headers: request.headers }));
+				const headers = new Headers(response.headers);
+				headers.set('X-Content-Type-Options', 'nosniff');
+				if (/\.svg$/i.test(pathname)) headers.set('Content-Security-Policy', "script-src 'none'");
+				return new Response(response.body, { status: response.status, headers });
 			} catch (err) {
 				logger.error('App', `${LOCAL_RESOURCE_SCHEME} fetch failed for ${request.url}`, err);
 				return new Response(null, { status: 500 });
@@ -100,6 +121,7 @@ export function registerLocalResourceProtocolHandler(logger: Pick<LoggerService,
 			const lexicalRelative = path.relative(root, target);
 			if (
 				!pathname ||
+				lexicalRelative === '..' ||
 				lexicalRelative.startsWith(`..${path.sep}`) ||
 				path.isAbsolute(lexicalRelative)
 			) {
@@ -108,7 +130,7 @@ export function registerLocalResourceProtocolHandler(logger: Pick<LoggerService,
 			const resolvedRoot = await fs.realpath(root);
 			const resolvedTarget = await fs.realpath(target);
 			const relative = path.relative(resolvedRoot, resolvedTarget);
-			if (relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) {
+			if (relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) {
 				return new Response(null, { status: 403 });
 			}
 			return await net.fetch(pathToFileURL(resolvedTarget).toString(), {
@@ -119,8 +141,18 @@ export function registerLocalResourceProtocolHandler(logger: Pick<LoggerService,
 			return new Response(null, { status: 404 });
 		}
 	};
-	protocol.handle(APP_RESOURCE_SCHEME, handleAppResource);
+	// ponytail: apps embedded in the main window (extension mode) get no network until a permissions bridge exists
+	protocol.handle(APP_RESOURCE_SCHEME, async (request) => {
+		const response = await handleAppResource(request);
+		const headers = new Headers(response.headers);
+		headers.set(
+			'Content-Security-Policy',
+			`default-src 'none'; script-src ${APP_RESOURCE_SCHEME}:; style-src ${APP_RESOURCE_SCHEME}: 'unsafe-inline'; img-src ${APP_RESOURCE_SCHEME}: data:; font-src ${APP_RESOURCE_SCHEME}: data:; media-src ${APP_RESOURCE_SCHEME}: data:`
+		);
+		return new Response(response.body, { status: response.status, headers });
+	});
 	appSession.protocol.handle(APP_RESOURCE_SCHEME, handleAppResource);
+	protocol.handle(SCRIPT_FRAME_SCHEME, frameResponse);
 }
 
 export function setupMediaPermissionHandlers(appRegistry: AppRegistry): void {
@@ -372,6 +404,23 @@ export function isTrustedAppRendererUrl(url?: string): boolean {
 		return (
 			path.resolve(fileURLToPath(parsed)) ===
 			path.resolve(app.getAppPath(), 'out/renderer/index.html')
+		);
+	} catch {
+		return false;
+	}
+}
+
+// The app's own renderer pages: the main, app and bots windows.
+export function isAppRendererPage(url?: string): boolean {
+	if (!url) return false;
+	const devOrigin = rendererDevOrigin();
+	try {
+		const parsed = new URL(url);
+		if (devOrigin && parsed.origin === devOrigin) return true;
+		if (parsed.protocol !== 'file:') return false;
+		const page = path.resolve(fileURLToPath(parsed));
+		return ['index.html', 'app.html', 'bots.html'].some(
+			(html) => page === path.resolve(app.getAppPath(), 'out/renderer', html)
 		);
 	} catch {
 		return false;

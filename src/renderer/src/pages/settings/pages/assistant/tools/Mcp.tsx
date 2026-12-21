@@ -7,7 +7,7 @@ import type {
 	AgentToolReference,
 } from '../../../../../../../shared/agent_tools';
 import { Button } from '@/components/ui/button';
-import { SettingsNotice, SettingsPanel, SettingsRow, SettingsSection } from '../../../components';
+import { SettingsEmptyState, SettingsLoadingRows, SettingsNotice, SettingsPanel, SettingsRow, SettingsSection } from '../../../components';
 import { firstErrorMessage } from '../../../components/model-configuration-state';
 import { ToolPermissionControl } from './Permission';
 
@@ -45,8 +45,12 @@ export default function Mcp({ settings, disabled, onChange }: McpProps): React.J
 	return (
 		<SettingsSection title={t(`${prefix}.title`)} description={t(`${prefix}.description`)}>
 			{error && <SettingsNotice variant="destructive">{error}</SettingsNotice>}
-			{!registry && !error && <SettingsNotice>{t(`${prefix}.loading`)}</SettingsNotice>}
-			{registry && servers.length === 0 && <SettingsNotice>{t(`${prefix}.empty`)}</SettingsNotice>}
+			{!registry && !error && (
+				<SettingsPanel>
+					<SettingsLoadingRows rows={2} />
+				</SettingsPanel>
+			)}
+			{registry && servers.length === 0 && <SettingsEmptyState title={t(`${prefix}.empty`)} />}
 			{servers.length > 0 && (
 				<SettingsPanel>
 					{servers.map((server) => {
@@ -110,7 +114,7 @@ export default function Mcp({ settings, disabled, onChange }: McpProps): React.J
 								)}
 								{result?.ok &&
 									result.tools.map((name) => {
-										const settingsForTool = settings[server.id]?.[name] ?? {
+										const settingsForTool: AgentToolConfiguration = settings[server.id]?.[name] ?? {
 											permission:
 												result.toolDetails?.find((tool) => tool.name === name)?.permission ??
 												('allow' as const),
@@ -129,8 +133,13 @@ export default function Mcp({ settings, disabled, onChange }: McpProps): React.J
 													<ToolPermissionControl
 														name={name}
 														value={settingsForTool.permission}
+														expiresAt={settingsForTool.expiresAt}
+														workspace={settingsForTool.workspace}
 														disabled={disabled}
 														onChange={(permission) => onChange(tool, { permission })}
+														onAllowFor={(expiresAt) =>
+															onChange(tool, { permission: 'allow', expiresAt })
+														}
 													/>
 												}
 											/>

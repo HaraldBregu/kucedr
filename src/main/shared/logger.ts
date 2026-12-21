@@ -1,3 +1,4 @@
+import { app } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
 import { userDataLocation } from './user_data_location';
@@ -5,6 +6,7 @@ import type { EventBus } from '../event_bus';
 import type { AppLogEntry } from '../../shared/app_types';
 import type { ActivityDay } from '../../shared/app_types';
 import { readActivity } from './activity';
+import { scrub } from '../shield/scrub';
 
 interface Disposable {
 	destroy(): void;
@@ -94,7 +96,7 @@ export class LoggerService implements Disposable {
 		options: LoggerOptions = {}
 	) {
 		// Set defaults
-		const isDevelopment = process.env.NODE_ENV !== 'production';
+		const isDevelopment = !app.isPackaged;
 		this.minLevel = options.minLevel ?? (isDevelopment ? LogLevel.DEBUG : LogLevel.INFO);
 		this.maxRetentionDays = options.maxRetentionDays ?? 30;
 		this.flushInterval = options.flushInterval ?? 5000;
@@ -218,7 +220,8 @@ export class LoggerService implements Disposable {
 		let fullMessage = message;
 		if (data !== undefined) {
 			try {
-				const dataStr = typeof data === 'string' ? data : JSON.stringify(data);
+				const text = data instanceof Error ? data.message : data;
+				const dataStr = typeof text === 'string' ? text : JSON.stringify(text);
 				fullMessage = `${message} ${dataStr}`;
 			} catch {
 				fullMessage = `${message} [Unserializable data]`;
@@ -229,7 +232,7 @@ export class LoggerService implements Disposable {
 			timestamp: new Date().toISOString(),
 			level,
 			source,
-			message: fullMessage,
+			message: scrub(fullMessage),
 		};
 
 		this.buffer.push(entry);

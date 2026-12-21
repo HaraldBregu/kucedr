@@ -7,7 +7,7 @@ export type DataScope =
 	| { kind: 'sessions'; sessionIds: string[] };
 
 export interface DataExportResult {
-	scope: DataScope;
+	scope: DataScope | { kind: 'all' };
 	filePath: string;
 	files: number;
 	bytes: number;
@@ -31,9 +31,20 @@ export interface DataPurgeResult {
 	remoteNamespacesDeleted?: number;
 }
 
+export const CHAT_RETENTION_DAYS: readonly number[] = [0, 7, 30, 90, 365];
+
+export interface StorageUsage {
+	areas: { name: string; bytes: number }[];
+	totalBytes: number;
+}
+
 export interface DataApi {
 	listScopes: () => Promise<DataScope[]>;
+	getStorageUsage: () => Promise<StorageUsage>;
 	export: (scope: DataScope) => Promise<DataExportResult | undefined>;
+	exportAll: () => Promise<DataExportResult | undefined>;
 	previewPurge: (scope: DataScope) => Promise<DataPurgePreview>;
 	purge: (scope: DataScope, confirmationId: string) => Promise<DataPurgeResult | undefined>;
+	getChatRetention: () => Promise<number>;
+	setChatRetention: (days: number) => Promise<number>;
 }

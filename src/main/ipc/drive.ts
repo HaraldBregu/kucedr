@@ -1,6 +1,7 @@
 import { dialog } from 'electron';
 import { join } from 'node:path';
 import type { EventBus } from '../event_bus';
+import { DRIVE_MCP_ID, DRIVE_PLUGIN_ID } from '../../shared/drive_types';
 import type { AppRegistry } from '../apps/app_registry';
 import type { WindowContextManager } from '../window_context';
 import type { IpcModule } from './core/module';
@@ -9,6 +10,7 @@ import { TrustedRenderer } from './core/trusted';
 import { DriveChannels } from '../../shared/ipc_channels_definitions';
 import { getMcpOauth } from '../mcp';
 import { DriveClient } from '../drive/client';
+import { pluginSettings } from '../plugins/plugins_settings';
 
 export class DriveIpc implements IpcModule<{ windows: WindowContextManager; apps: AppRegistry }> {
 	readonly name = 'drive';
@@ -19,8 +21,8 @@ export class DriveIpc implements IpcModule<{ windows: WindowContextManager; apps
 		const drive = new DriveClient();
 		registerQueryWithEvent(DriveChannels.status, (event) => {
 			trusted.assert(event);
-			const state = getMcpOauth('google-drive');
-			return Boolean(state.tokens?.access_token && state.tokensClientId === process.env.GOOGLE_CLIENT_ID?.trim());
+			const state = getMcpOauth(DRIVE_MCP_ID);
+			return Boolean(state.tokens?.access_token && state.tokensClientId === pluginSettings(DRIVE_PLUGIN_ID).client_id);
 		});
 		registerQueryWithEvent(DriveChannels.list, (event, query, meetOnly) => {
 			trusted.assert(event);

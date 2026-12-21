@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { launchApp } from './helpers';
+import { launchMain } from './helpers';
 import { closeApp } from './close';
 
 declare global {
@@ -14,7 +14,7 @@ test('bundled feedback plays for chat and navigation and stays muted after reloa
 	browserName: _browserName,
 }, testInfo) => {
 	test.setTimeout(90_000);
-	const { app, page, userDataDir } = await launchApp();
+	const { app, page, userDataDir } = await launchMain();
 	try {
 		await page.addInitScript(() => {
 			const records: { source: string; volume: number; ended: boolean; error?: string }[] = [];
@@ -42,18 +42,11 @@ test('bundled feedback plays for chat and navigation and stays muted after reloa
 			};
 		});
 		await page.evaluate(async () => {
-			await window.agent.setProvider({
-				id: 'openai',
-				name: 'OpenAI',
-				baseUrl: 'https://api.openai.com/v1',
-			});
-			await window.agent.setModelId('gpt-5.6-luna');
 			await window.app.setLanguage('en');
-			window.sessionStorage.setItem('kucedr-auth-local-only', 'true');
-			window.sessionStorage.setItem('kucedr-onboarding-started', 'true');
+			await window.app.setUpdateChannel('off');
 		});
 		await page.reload();
-		await expect(page).toHaveURL(/#\/home$/);
+		await expect(page).toHaveURL(/#\/?home$/);
 		await expect.poll(() => page.evaluate(() => window.app.getSoundFeedbackEnabled())).toBe(false);
 		expect(
 			await app.evaluate(({ Menu }) => {
@@ -78,7 +71,6 @@ test('bundled feedback plays for chat and navigation and stays muted after reloa
 					...identity,
 					type: 'run_started',
 					sessionId: options.sessionId,
-					interactionMode: 'default',
 				});
 				await new Promise((resolve) => setTimeout(resolve, 400));
 				event.sender.send('agent:response', {
@@ -113,7 +105,7 @@ test('bundled feedback plays for chat and navigation and stays muted after reloa
 			)
 			.toBe(4);
 		await page
-			.locator('[data-slot="home-sidebar"] nav')
+			.locator('[data-slot="home-sidebar"]')
 			.getByRole('button', { name: 'Settings', exact: true })
 			.click();
 		await expect(page.getByRole('switch', { name: 'Sound feedback' })).toBeChecked();
@@ -122,13 +114,22 @@ test('bundled feedback plays for chat and navigation and stays muted after reloa
 				page.evaluate(() => window.feedbackPlayback.filter((record) => record.ended).length)
 			)
 			.toBe(5);
-		await page.getByRole('button', { name: /^Theme:/ }).click();
+		const theme = page.getByRole('radiogroup', { name: 'Theme', exact: true });
+		await theme.getByRole('radio', { checked: false }).first().click();
 		await expect
 			.poll(() =>
 				page.evaluate(() => window.feedbackPlayback.filter((record) => record.ended).length)
 			)
 			.toBe(6);
-		await page.getByRole('button', { name: 'Search', exact: true }).click();
+		await app.evaluate(({ BrowserWindow }) => {
+			for (const type of ['keyDown', 'keyUp'] as const) {
+				BrowserWindow.getAllWindows()[0].webContents.sendInputEvent({
+					type,
+					keyCode: 'F',
+					modifiers: [process.platform === 'darwin' ? 'meta' : 'control'],
+				});
+			}
+		});
 		await expect(page.getByRole('dialog')).toBeVisible();
 		await page.keyboard.press('Escape');
 		await expect
@@ -142,15 +143,16 @@ test('bundled feedback plays for chat and navigation and stays muted after reloa
 			contentType: 'application/json',
 		});
 		expect(playback.map((record) => path.basename(record.source).split('-')[0])).toEqual([
-			'click_001',
-			'pluck_001',
-			'question_003',
-			'confirmation_001',
-			'click_001',
-			'toggle_004',
-			'click_001',
+			'bencho_click',
+			'bencho_click',
+			'bencho_thinking',
+			'bencho_click',
+			'bencho_click',
+			'bencho_click',
+			'bencho_click',
 		]);
-		expect(playback.every((record) => !record.error && record.volume <= 0.3)).toBe(true);
+		expect(playback.every((record) => !record.error)).toBe(true);
+		expect(playback.map((record) => record.volume)).toEqual([1, 1, 1, 1, 1, 1, 1]);
 		await page.getByRole('switch', { name: 'Sound feedback' }).click();
 		await expect(page.getByRole('switch', { name: 'Sound feedback' })).not.toBeChecked();
 		await expect.poll(() => page.evaluate(() => window.app.getSoundFeedbackEnabled())).toBe(false);
@@ -180,11 +182,11 @@ test('bundled feedback plays for chat and navigation and stays muted after reloa
 			await readFile(path.join(userDataDir, 'settings/app.json'), 'utf8')
 		);
 		expect(settings.soundFeedbackEnabled).toBe(false);
-		await page.getByRole('button', { name: /^Theme:/ }).click();
+		await theme.getByRole('radio', { checked: false }).first().click();
 		expect(await page.evaluate(() => window.feedbackPlayback.length)).toBe(7);
 		await page.reload();
 		await expect(page.getByRole('switch', { name: 'Sound feedback' })).not.toBeChecked();
-		await page.getByRole('button', { name: /^Theme:/ }).click();
+		await theme.getByRole('radio', { checked: false }).first().click();
 		expect(await page.evaluate(() => window.feedbackPlayback.length)).toBe(0);
 		await page.getByRole('switch', { name: 'Sound feedback' }).click();
 		await expect

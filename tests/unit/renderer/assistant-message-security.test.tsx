@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { AssistantMessage } from '../../../src/renderer/src/pages/home/components/AssistantMessage';
 import type { AgentMessage } from '../../../src/renderer/src/pages/home/context';
+import { historyToChatMessages } from '../../../src/renderer/src/pages/home/context/reducer';
 
 jest.mock('react-markdown', () => ({ defaultUrlTransform: (url: string) => url }));
 jest.mock('@/components/prompt-kit/markdown', () => ({
@@ -29,6 +30,35 @@ jest.mock('@/pages/home/hooks', () => ({
 		clearError: jest.fn(),
 	}),
 }));
+jest.mock('@/hooks/use-plugin-scripts', () => ({
+	usePluginScripts: () => ({
+		loaded: true,
+		byName: new Map([['chart', { name: 'chart', title: 'Chart', height: 320 }]]),
+		byFence: new Map(),
+	}),
+}));
+
+beforeEach(() => {
+	Object.defineProperty(window, 'app', {
+		configurable: true,
+		value: {
+			...window.app,
+			getThemeData: jest.fn().mockResolvedValue({
+				themeMode: 'light', isDark: false,
+				colors: { background: '#ffffff', foreground: '#111111', 'chart-1': '#19635f' },
+			}),
+			onThemeModeChanged: jest.fn(() => () => undefined),
+			hidden: jest.fn().mockResolvedValue([]),
+		},
+	});
+	Object.defineProperty(window, 'scripts', {
+		configurable: true,
+		value: {
+			render: jest.fn().mockResolvedValue('<html><head></head><body>Chart</body></html>'),
+			frame: jest.fn().mockResolvedValue('kucedr-script://frame/chart'),
+		},
+	});
+});
 
 function message(content: string, tools: AgentMessage['tools'] = []): AgentMessage {
 	return {
@@ -41,12 +71,12 @@ function message(content: string, tools: AgentMessage['tools'] = []): AgentMessa
 	};
 }
 
-it('shows a lightbulb beside the active Thinking label', () => {
+it('shows the active Thinking label with its timer', () => {
 	const thinking = { ...message(''), state: 'thinking' as const };
-	const { container } = render(<AssistantMessage message={thinking} isStreaming />);
+	render(<AssistantMessage message={thinking} isStreaming />);
 
 	expect(screen.getByText('Thinking')).toBeInTheDocument();
-	expect(container.querySelector('.lucide-lightbulb')).toBeInTheDocument();
+	expect(screen.getByRole('timer')).toBeInTheDocument();
 });
 
 it('shows a failed MCP tool before its authorization request', () => {
@@ -82,6 +112,7 @@ it('shows a failed MCP tool before its authorization request', () => {
 		/>
 	);
 
+	fireEvent.click(screen.getByRole('button', { name: 'Finished in 1s · 1 step' }));
 	const failedCall = screen.getByText('Search Gmail');
 	const authorization = screen.getByText('Authorize Gmail');
 	expect(failedCall.compareDocumentPosition(authorization) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -101,7 +132,8 @@ it('encodes reserved pathname characters in generated media URLs', () => {
 			message={message('', [
 				{
 					toolCallId: 'image-1',
-					type: 'create_image',
+					type: 'media',
+					input: { kind: 'image' },
 					state: 'output-available',
 					output: { path: '/tmp/generated#draft?.png' },
 				},
@@ -123,7 +155,8 @@ it('shows a generated image picker and switches its selected image', () => {
 				[
 					{
 						toolCallId: 'images-1',
-						type: 'create_image',
+						type: 'media',
+						input: { kind: 'image' },
 						state: 'output-available',
 						output: {
 							images: [
@@ -168,13 +201,15 @@ it('groups images from separate image tool calls into one picker', () => {
 			message={message('', [
 				{
 					toolCallId: 'image-1',
-					type: 'create_image',
+					type: 'media',
+					input: { kind: 'image' },
 					state: 'output-available',
 					output: { path: '/tmp/first.png' },
 				},
 				{
 					toolCallId: 'image-2',
-					type: 'create_image',
+					type: 'media',
+					input: { kind: 'image' },
 					state: 'output-available',
 					output: { path: '/tmp/second.png' },
 				},
@@ -196,7 +231,8 @@ it('shows image pickers from restored tool output', () => {
 			message={message('', [
 				{
 					toolCallId: 'images-1',
-					type: 'create_image',
+					type: 'media',
+					input: { kind: 'image' },
 					state: 'output-available',
 					output: JSON.stringify({
 						images: [
@@ -220,12 +256,13 @@ it.each(['live', 'restored'] as const)(
 	(mode) => {
 		const locations = ['/Users/test/.kucedr/library', '/Users/test/Chosen #à'];
 		const tools: AgentMessage['tools'] = locations.flatMap((directory, index) =>
-			['create_image', 'create_video', 'create_sound'].map((type) => {
-				const extension = type === 'create_image' ? 'png' : type === 'create_video' ? 'mp4' : 'wav';
+			['image', 'video', 'sound'].map((kind) => {
+				const extension = kind === 'image' ? 'png' : kind === 'video' ? 'mp4' : 'wav';
 				const output = { path: `${directory}/media ${index}.${extension}` };
 				return {
-					toolCallId: `${type}-${index}`,
-					type,
+					toolCallId: `${kind}-${index}`,
+					type: 'media',
+					input: { kind },
 					state: 'output-available' as const,
 					output: mode === 'restored' ? JSON.stringify(output) : output,
 				};
@@ -256,26 +293,26 @@ it.each(['live', 'restored'] as const)(
 );
 
 it.each([
-	'microphone_recorder', 'microphone_recorder_status', 'microphone_recorder_stop',
-	'camera_recorder', 'camera_recorder_status', 'camera_recorder_stop',
-	'screen_recorder', 'screen_recorder_status', 'screen_recorder_stop',
-])('renders completed %s output with the correct WebM player', (type) => {
+	['microphone', 'record_start'], ['microphone', 'record_status'], ['microphone', 'record_stop'],
+	['camera', 'record_start'], ['camera', 'record_status'], ['camera', 'record_stop'],
+	['screen', 'record_start'], ['screen', 'record_status'], ['screen', 'record_stop'],
+])('renders completed %s recording %s output with the correct WebM player', (source, action) => {
 	render(<AssistantMessage message={message('', [{
-		toolCallId: 'recording', type, state: 'output-available',
+		toolCallId: 'recording', type: 'application', state: 'output-available', input: { source, action },
 		output: JSON.stringify({ path: '/Users/test/.kucedr/library/capture.webm', status: 'completed' }),
 	}])} />);
-	expect(screen.getByTestId(type.startsWith('microphone') ? 'generated-audio' : 'generated-video'))
+	expect(screen.getByTestId(source === 'microphone' ? 'generated-audio' : 'generated-video'))
 		.toHaveAttribute('data-src', 'local-resource://file/Users/test/.kucedr/library/capture.webm');
 });
 
 it('does not load unfinished, cancelled or failed recordings', () => {
 	const tools: AgentMessage['tools'] = ['selecting', 'recording', 'stopping', 'saving', 'cancelled', 'error']
 		.map((status) => ({
-			toolCallId: status, type: 'microphone_recorder_status', state: 'output-available',
+			toolCallId: status, type: 'application', state: 'output-available', input: { source: 'microphone', action: 'record_status' },
 			output: { path: `/Users/test/.kucedr/library/${status}.webm`, status },
 		}));
 	tools.push({
-		toolCallId: 'failed', type: 'camera_recorder_status', state: 'output-error',
+		toolCallId: 'failed', type: 'application', state: 'output-error', input: { source: 'camera', action: 'record_status' },
 		output: { path: '/Users/test/.kucedr/library/failed.webm', status: 'completed' },
 	});
 	render(<AssistantMessage message={message('', tools)} />);
@@ -284,9 +321,9 @@ it('does not load unfinished, cancelled or failed recordings', () => {
 });
 
 it('shows one player when recorder status and stop return the same completed file', () => {
-	render(<AssistantMessage message={message('', ['microphone_recorder_status', 'microphone_recorder_stop']
-		.map((type) => ({
-			toolCallId: type, type, state: 'output-available',
+	render(<AssistantMessage message={message('', ['record_status', 'record_stop']
+		.map((action) => ({
+			toolCallId: action, type: 'application', state: 'output-available', input: { source: 'microphone', action },
 			output: { path: '/Users/test/.kucedr/library/capture.webm', status: 'completed' },
 		})))} />);
 	expect(screen.getAllByTestId('generated-audio')).toHaveLength(1);
@@ -316,7 +353,7 @@ it('renders browser screenshots while keeping PDFs and unrelated tool paths out 
 
 it('renders embedded microphone WebM as audio', () => {
 	render(<AssistantMessage message={message('![recording](/Users/test/.kucedr/library/capture.webm)', [{
-		toolCallId: 'recording', type: 'microphone_recorder_status', state: 'output-available',
+		toolCallId: 'recording', type: 'application', state: 'output-available', input: { source: 'microphone', action: 'record_status' },
 		output: { path: '/Users/test/.kucedr/library/capture.webm', status: 'completed' },
 	}])} />);
 	expect(screen.getAllByTestId('generated-audio')).toHaveLength(1);
@@ -341,14 +378,57 @@ it('replies to the selected assistant message', () => {
 	expect(onReply).toHaveBeenCalledWith({ id: 'assistant-1', content: 'The selected answer.' });
 });
 
-it('uses the displayed plan content when replying to a plan', () => {
-	const onReply = jest.fn();
-	render(
-		<AssistantMessage
-			message={message('<proposed_plan>\nThe plan to discuss.\n</proposed_plan>')}
-			onReply={onReply}
-		/>
-	);
-	fireEvent.click(screen.getByRole('button', { name: 'Reply' }));
-	expect(onReply).toHaveBeenCalledWith({ id: 'assistant-1', content: 'The plan to discuss.' });
+it('shows every chart between ordinary tool calls', async () => {
+	const tools: AgentMessage['tools'] = [
+		{ toolCallId: 'search', type: 'search_web', state: 'output-available', output: 'Found data' },
+		{ toolCallId: 'first', type: 'run_plugin_script', state: 'output-available', input: { name: 'chart', input: { title: 'First' } } },
+		{ toolCallId: 'second', type: 'run_plugin_script', state: 'output-available', input: { name: 'chart', input: { title: 'Second' } } },
+		{ toolCallId: 'read', type: 'read', state: 'output-available', output: 'Read data' },
+	];
+	render(<AssistantMessage message={message('', tools)} />);
+
+	expect(await screen.findAllByTitle('Chart')).toHaveLength(2);
+	expect(window.scripts.render).toHaveBeenNthCalledWith(1, 'chart', { title: 'First' }, 'light');
+	expect(window.scripts.render).toHaveBeenNthCalledWith(2, 'chart', { title: 'Second' }, 'light');
+});
+
+it('waits for successful plugin execution before rendering its chart', async () => {
+	const call: AgentMessage['tools'][number] = {
+		toolCallId: 'chart', type: 'run_plugin_script', state: 'input-available',
+		input: { name: 'chart', input: { title: 'Sales' } },
+	};
+	const { rerender } = render(<AssistantMessage message={message('', [call])} />);
+
+	expect(window.scripts.render).not.toHaveBeenCalled();
+	expect(screen.queryByTitle('Chart')).not.toBeInTheDocument();
+	rerender(<AssistantMessage message={message('', [{ ...call, state: 'output-available', output: { ok: true } }])} />);
+	expect(await screen.findByTitle('Chart')).toBeInTheDocument();
+	expect(window.scripts.render).toHaveBeenCalledWith('chart', { title: 'Sales' }, 'light');
+});
+
+it('does not render failed plugin calls', () => {
+	render(<AssistantMessage message={message('', [{
+		toolCallId: 'chart', type: 'run_plugin_script', state: 'output-error',
+		input: { name: 'chart', input: { title: 'Sales' } },
+		errorText: 'Chart failed',
+	}])} />);
+
+	expect(window.scripts.render).not.toHaveBeenCalled();
+	expect(screen.queryByTitle('Chart')).not.toBeInTheDocument();
+});
+
+it('renders a successful chart restored from persisted tool arguments and results', async () => {
+	const input = { title: 'Restored sales' };
+	const restored = historyToChatMessages([
+		{ role: 'assistant', content: '', contentBlocks: [{
+			type: 'tool_use', toolUseId: 'chart', toolName: 'run_plugin_script',
+			toolArgs: { name: 'chart', input },
+		}] },
+		{ role: 'tool', toolUseId: 'chart', content: JSON.stringify({ ok: true }), status: 'ok' },
+	])[0];
+	if (!restored || restored.role !== 'agent') throw new Error('Expected restored assistant.');
+	render(<AssistantMessage message={restored} />);
+
+	expect(await screen.findByTitle('Chart')).toBeInTheDocument();
+	expect(window.scripts.render).toHaveBeenCalledWith('chart', input, 'light');
 });

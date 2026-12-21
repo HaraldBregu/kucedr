@@ -8,6 +8,7 @@ jest.mock('../../../src/renderer/src/pages/home/context', () => ({
 	useHomeAgentContext: () => ({ chatState: {}, dispatchChat: mockDispatch }),
 }));
 
+
 function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
 	let resolve = (_value: T) => {};
 	const promise = new Promise<T>((done) => {
@@ -32,6 +33,9 @@ it('generates the run id before send and reuses it for Stop', async () => {
 			cancel,
 			getLastMessages: jest.fn().mockResolvedValue([]),
 			getSessionSnapshot: jest.fn().mockResolvedValue({ messages: [] }),
+			getSessionModel: jest.fn().mockResolvedValue(undefined),
+			onResponse: jest.fn(() => () => undefined),
+			onRunStarted: jest.fn(() => () => undefined),
 		},
 	});
 
@@ -40,7 +44,7 @@ it('generates the run id before send and reuses it for Stop', async () => {
 		return (
 			<>
 				<textarea value={agent.input} onChange={(event) => agent.setInput(event.target.value)} />
-				<button onClick={() => agent.handleSubmit(undefined, 'plan')}>
+				<button onClick={() => agent.handleSubmit()}>
 					{agent.isLoading ? 'Stop' : 'Send'}
 				</button>
 			</>
@@ -58,7 +62,6 @@ it('generates the run id before send and reuses it for Stop', async () => {
 	expect(send.mock.calls[0][1]).toMatchObject({
 		runId,
 		sessionId: 'home',
-		interactionMode: 'plan',
 	});
 
 	fireEvent.click(screen.getByRole('button', { name: 'Stop' }));

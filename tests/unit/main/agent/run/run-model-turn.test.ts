@@ -1,3 +1,4 @@
+import * as catalog from '../../../../../src/main/models';
 import { LlmContextOverflowError } from '../../../../../src/main/models/adapters/llm';
 import { runModelTurn } from '../../../../../src/main/agent/runner/run_model_turn';
 import type { ModelTurnStream } from '../../../../../src/main/agent/runner/run_model_turn';
@@ -54,6 +55,8 @@ describe('runModelTurn', () => {
 					model: 'model',
 					stopReason: 'end_turn',
 					usage: { inputTokens: 2, outputTokens: 1 },
+					durationMs: 5,
+					firstTokenLatencyMs: 2,
 				};
 			})()
 		);
@@ -215,6 +218,8 @@ describe('runModelTurn', () => {
 		);
 
 		await expect(events.next()).resolves.toMatchObject({ value: { type: 'context_usage' } });
+		await expect(events.next()).resolves.toMatchObject({ value: { type: 'model_retry', attempt: 2 } });
+		await expect(events.next()).resolves.toMatchObject({ value: { type: 'model_retry', attempt: 3 } });
 		await expect(events.next()).rejects.toBe(error);
 		expect(stream).toHaveBeenCalledTimes(3);
 	});
@@ -269,10 +274,45 @@ it.each([undefined, { inputTokens: 0, outputTokens: 0 }])('retains estimates whe
 	expect(emitted.at(-1)).toMatchObject({ type: 'model_call_end', usage: { context: { estimated: true, inputTokens: expect.any(Number), outputTokens: 2 } } });
 });
 
-it('keeps input and output within a configured local context window', async () => {
+it('keeps input and output within a catalog context window', async () => {
+	const find = jest.spyOn(catalog, 'findModel').mockReturnValue({
+		metadata: { contextWindow: 4096 },
+	} as never);
 	const stream = jest.fn(async function* () {
-		yield { type: 'model_call_end' as const, model: 'local', usage: { inputTokens: 20, outputTokens: 1 } };
+		yield { type: 'model_call_end' as const, model: 'catalog-model', usage: { inputTokens: 20, outputTokens: 1 } };
 	});
-	for await (const _event of runModelTurn({ task: 'chat', message: 'hello' }, { id: 'ollama', apiKey: '' } as ResolvedProvider, 'local', 'system', [{ role: 'user', content: 'hello' }], [], new AbortController().signal, { num_ctx: 4096 }, { stream })) void _event;
-	expect(stream).toHaveBeenCalledWith(expect.objectContaining({ maxTokens: 1024 }));
+	try {
+		for await (const _event of runModelTurn({ task: 'chat', message: 'hello' }, { id: 'test', apiKey: '' } as ResolvedProvider, 'catalog-model', 'system', [{ role: 'user', content: 'hello' }], [], new AbortController().signal, {}, { stream })) void _event;
+		expect(stream).toHaveBeenCalledWith(expect.objectContaining({ maxTokens: 1024 }));
+	} finally {
+		find.mockRestore();
+	}
+});
+
+it.each([
+	{ historyBytes: 400, compacts: false },
+	{ historyBytes: 5400, compacts: true },
+])('uses the accepted model input budget for $historyBytes bytes of history', async ({ historyBytes, compacts }) => {
+	const find = jest.spyOn(catalog, 'findModel').mockReturnValue({
+		metadata: { contextWindow: 4096 },
+	} as never);
+	const stream = jest.fn(async function* () {
+		yield { type: 'model_call_end' as const, model: 'catalog-model' };
+	});
+	const history = [{ role: 'user' as const, content: 'x'.repeat(historyBytes) }];
+	const projected = [{ role: 'summary' as const, content: 'Condensed older messages.' }];
+	const compact = jest.fn(async () => ({ summary: 'Condensed older messages.', userIndex: 1, messages: projected }));
+	try {
+		const events = [];
+		for await (const event of runModelTurn(
+			{ task: 'chat', message: 'hello' }, { id: 'test', apiKey: '' } as ResolvedProvider,
+			'catalog-model', 'system', history, [], new AbortController().signal, {}, { stream },
+			'', [], true, undefined, undefined, undefined, compact
+		)) events.push(event);
+		expect(compact).toHaveBeenCalledTimes(compacts ? 1 : 0);
+		expect(stream).toHaveBeenCalledWith(expect.objectContaining({ messages: compacts ? projected : history }));
+		expect(events.some((event) => event.type === 'history_compacted')).toBe(compacts);
+	} finally {
+		find.mockRestore();
+	}
 });

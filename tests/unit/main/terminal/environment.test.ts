@@ -10,14 +10,14 @@ it('merges the macOS login-shell environment without losing inherited values', a
 	const manager = new EnvironmentManager(
 		logger as never,
 		'darwin',
-		{ PATH: '/usr/bin', KUCEDR_VALUE: 'preserved' },
+		{ PATH: '/usr/bin', EDITOR: 'preserved' },
 		readShellEnvironment
 	);
 
 	await expect(manager.get('/bin/zsh')).resolves.toMatchObject({
 		PATH: '/opt/homebrew/bin:/usr/bin',
 		NVM_DIR: '/Users/test/.nvm',
-		KUCEDR_VALUE: 'preserved',
+		EDITOR: 'preserved',
 		TERM: 'xterm-256color',
 		COLORTERM: 'truecolor',
 		TERM_PROGRAM: 'Kucedr',

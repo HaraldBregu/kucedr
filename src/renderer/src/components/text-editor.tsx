@@ -3,9 +3,8 @@ import { Placeholder } from '@tiptap/extensions';
 import { Markdown } from '@tiptap/markdown';
 import { EditorContent, useEditor, type Editor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
+import { openMention } from '@/lib/mention';
 import { cn } from '@/lib/utils';
-import { GoalCommand } from './goal-command';
-import { PlanCommand } from './plan-command';
 
 export type TextEditorProps = {
 	readonly value?: string;
@@ -17,8 +16,6 @@ export type TextEditorProps = {
 	readonly ariaLabel?: string;
 	readonly onEditorReady?: (editor: Editor) => void;
 	readonly onVisualLineChange?: (hasMultipleLines: boolean) => void;
-	readonly onPlanCommandChange?: (active: boolean) => void;
-	readonly onGoalCommandChange?: (active: boolean) => void;
 };
 
 function TextEditor({
@@ -31,41 +28,19 @@ function TextEditor({
 	ariaLabel,
 	onEditorReady,
 	onVisualLineChange,
-	onPlanCommandChange,
-	onGoalCommandChange,
 }: TextEditorProps): ReactElement {
 	const onValueChangeRef = useRef(onValueChange);
 	const onSubmitRef = useRef(onSubmit);
 	const onVisualLineChangeRef = useRef(onVisualLineChange);
-	const onPlanCommandChangeRef = useRef(onPlanCommandChange);
-	const onGoalCommandChangeRef = useRef(onGoalCommandChange);
+	const onEditorReadyRef = useRef(onEditorReady);
 	const lastEditorValueRef = useRef<string | undefined>(undefined);
 
 	useEffect(() => {
 		onValueChangeRef.current = onValueChange;
 		onSubmitRef.current = onSubmit;
 		onVisualLineChangeRef.current = onVisualLineChange;
-		onPlanCommandChangeRef.current = onPlanCommandChange;
-		onGoalCommandChangeRef.current = onGoalCommandChange;
-	}, [onGoalCommandChange, onPlanCommandChange, onSubmit, onValueChange, onVisualLineChange]);
-
-	const reportPlanCommand = (updatedEditor: Editor): void => {
-		let active = false;
-		updatedEditor.state.doc.descendants((node) => {
-			if (node.type.name === PlanCommand.name) active = true;
-			return !active;
-		});
-		onPlanCommandChangeRef.current?.(active);
-	};
-
-	const reportGoalCommand = (updatedEditor: Editor): void => {
-		let active = false;
-		updatedEditor.state.doc.descendants((node) => {
-			if (node.type.name === GoalCommand.name) active = true;
-			return !active;
-		});
-		onGoalCommandChangeRef.current?.(active);
-	};
+		onEditorReadyRef.current = onEditorReady;
+	}, [onSubmit, onValueChange, onVisualLineChange, onEditorReady]);
 
 	const reportVisualLineChange = (updatedEditor: Editor): void => {
 		if (!onVisualLineChangeRef.current) return;
@@ -83,25 +58,19 @@ function TextEditor({
 		extensions: [
 			StarterKit,
 			Placeholder.configure({ placeholder }),
-			PlanCommand,
-			GoalCommand,
 			Markdown,
 		],
 		content: value ?? '',
 		contentType: 'markdown',
 		editable: !disabled,
 		onCreate: ({ editor: createdEditor }) => {
-			onEditorReady?.(createdEditor);
-			reportPlanCommand(createdEditor);
-			reportGoalCommand(createdEditor);
+			createdEditor.commands.setTextSelection(createdEditor.state.doc.content.size);
 			reportVisualLineChange(createdEditor);
 		},
 		onUpdate: ({ editor: updatedEditor }) => {
 			const markdown = updatedEditor.getMarkdown();
 			lastEditorValueRef.current = markdown;
 			onValueChangeRef.current?.(markdown);
-			reportPlanCommand(updatedEditor);
-			reportGoalCommand(updatedEditor);
 			reportVisualLineChange(updatedEditor);
 		},
 		editorProps: {
@@ -111,6 +80,7 @@ function TextEditor({
 				...(ariaLabel ? { 'aria-label': ariaLabel } : {}),
 				class: 'outline-none',
 			},
+			handleClick: (_view, _pos, event) => openMention((event.target as HTMLElement).closest('a')?.getAttribute('href')),
 			handleDrop: (view, event) => {
 				const files = Array.from(event.dataTransfer?.files ?? []);
 				if (files.length === 0) return false;
@@ -154,32 +124,23 @@ function TextEditor({
 			editor.getMarkdown() === (value ?? '')
 		)
 			return;
-		let planCommandActive = false;
-		editor.state.doc.descendants((node) => {
-			if (node.type.name === PlanCommand.name) planCommandActive = true;
-			return !planCommandActive;
-		});
 		const chain = editor.chain().setContent(value ?? '', {
 			emitUpdate: false,
 			contentType: 'markdown',
 		});
-		if (planCommandActive) {
-			chain.insertContentAt(1, [
-				{ type: PlanCommand.name },
-				{ type: 'text', text: ' ' },
-			]);
-		}
 		if (editor.isFocused) chain.focus('end');
 		chain.run();
 		lastEditorValueRef.current = value ?? '';
-		reportPlanCommand(editor);
-		reportGoalCommand(editor);
 		reportVisualLineChange(editor);
 	}, [editor, value]);
 
 	useEffect(() => {
 		editor?.setEditable(!disabled);
 	}, [editor, disabled]);
+
+	useEffect(() => {
+		if (editor) onEditorReadyRef.current?.(editor);
+	}, [editor]);
 
 	return <EditorContent editor={editor} className={cn('w-full', className)} />;
 }

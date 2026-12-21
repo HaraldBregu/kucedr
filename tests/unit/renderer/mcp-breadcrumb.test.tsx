@@ -4,7 +4,12 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { Layout } from '../../../src/renderer/src/pages/settings/Layout';
 
 jest.mock('react-i18next', () => ({
+	initReactI18next: { type: '3rdParty', init: () => undefined },
 	useTranslation: () => ({ t: (key: string): string => key }),
+}));
+
+jest.mock('../../../src/renderer/src/components/app/navigationbar/NavigationBar', () => ({
+	NavigationBar: ({ contextContent }: { contextContent?: unknown }) => contextContent ?? null,
 }));
 
 it('treats an MCP detail route as a child of the MCP list breadcrumb', async () => {
@@ -22,7 +27,7 @@ it('treats an MCP detail route as a child of the MCP list breadcrumb', async () 
 			dispatchEvent: jest.fn(),
 		})),
 	});
-	const { container } = render(
+	render(
 		<MemoryRouter initialEntries={['/settings/mcp/demo-server']}>
 			<Routes>
 				<Route path="/settings" element={<Layout />}>
@@ -36,22 +41,10 @@ it('treats an MCP detail route as a child of the MCP list breadcrumb', async () 
 	);
 
 	const breadcrumb = screen.getByRole('navigation', { name: 'settings.breadcrumb.label' });
-	expect(container.querySelector('[data-slot="settings-breadcrumb-shell"]')).toHaveClass(
-		'sticky',
-		'top-0',
-		'z-10'
-	);
-	expect(breadcrumb).toHaveClass('h-12', 'items-center');
-	expect(breadcrumb).not.toHaveClass('justify-center', 'pt-6');
-	expect(container.querySelector('[data-slot="settings-breadcrumb-shell"]')).toHaveClass(
-		'bg-background/80',
-		'backdrop-blur-sm'
-	);
 	expect(within(breadcrumb).queryByRole('link', { name: 'settings.title' })).not.toBeInTheDocument();
 	expect(within(breadcrumb).queryByText('settings.tabs.providers')).not.toBeInTheDocument();
 	expect(within(breadcrumb).getByText('demo-server')).toBeInTheDocument();
 
 	await user.click(within(breadcrumb).getByRole('link', { name: 'settings.tabs.mcp' }));
 	expect(await screen.findByText('MCP list')).toBeInTheDocument();
-	expect(container.querySelector('[data-slot="settings-breadcrumb-shell"]')).not.toBeInTheDocument();
 });

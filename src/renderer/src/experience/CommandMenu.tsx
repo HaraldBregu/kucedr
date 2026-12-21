@@ -3,7 +3,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Home, Settings, type LucideIcon } from 'lucide-react';
+import { AppWindow, FileText, Home, Puzzle, Settings, type LucideIcon } from 'lucide-react';
+import type { WorkspaceTreeEntry } from '@shared/agent_types';
 import {
 	CommandDialog,
 	CommandEmpty,
@@ -14,11 +15,23 @@ import {
 	CommandSeparator,
 	CommandShortcut,
 } from '@/components/ui/command';
+import { cn } from '@/lib/utils';
+import { Empty, EmptyDescription, EmptyHeader } from '@/components/ui/empty';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
 	SETTINGS_DETAIL_ITEMS,
 	SETTINGS_NAVIGATION,
 	type SettingsDetailItem,
 } from '@/pages/settings/navigation';
+import { loadModelCatalog } from '@/pages/settings/pages/models/catalog';
+import { useOpenApp } from '@/hooks/app';
+import type { App } from '@shared/installed_app_types';
+import type { CatalogModel } from '@shared/model_types';
+import type { PluginInfo } from '@shared/plugin_types';
+import { APP_EVENTS } from '@/lib/events';
+
+const CATEGORIES = ['all', 'files', 'plugins', 'apps', 'models', 'other'] as const;
+type Category = (typeof CATEGORIES)[number];
 
 interface AppRouteItem {
 	readonly id: string;
@@ -26,6 +39,7 @@ interface AppRouteItem {
 	readonly description?: string;
 	readonly icon: LucideIcon;
 	readonly path: string;
+	readonly targetId?: string;
 	readonly searchValue: string;
 	readonly keywords: string[];
 }
@@ -41,11 +55,20 @@ interface StaticRouteDefinition {
 
 const MIN_SEARCH_LENGTH = 2;
 
+const WORD_SEPARATOR = /[\s/._:·-]+/;
+
 function filterCommandItem(value: string, query: string, keywords?: string[]): number {
 	const term = query.trim().toLowerCase();
 	if (term.length < MIN_SEARCH_LENGTH) return 1;
-	const haystack = [value, ...(keywords ?? [])].join(' ').toLowerCase();
-	return term.split(/\s+/).every((token) => haystack.includes(token)) ? 1 : 0;
+	const [label = value, ...rest] = (keywords ?? []).map((keyword) => keyword.toLowerCase());
+	if (label.startsWith(term)) return 1;
+	const labelWords = label.split(WORD_SEPARATOR);
+	if (labelWords.some((word) => word.startsWith(term))) return 0.8;
+	if (label.includes(term)) return 0.6;
+	const tokens = term.split(/\s+/);
+	if (tokens.every((token) => labelWords.some((word) => word.startsWith(token)))) return 0.5;
+	const words = [...labelWords, ...rest.join(' ').split(WORD_SEPARATOR)];
+	return tokens.every((token) => words.some((word) => word.startsWith(token))) ? 0.2 : 0;
 }
 
 const TOP_LEVEL_ROUTES: readonly StaticRouteDefinition[] = [
@@ -62,25 +85,10 @@ const TOP_LEVEL_ROUTES: readonly StaticRouteDefinition[] = [
 		labelKey: 'command.routes.settings.title',
 		descriptionKey: 'command.routes.settings.description',
 		icon: Settings,
-		path: '/settings/settings',
+		path: '/settings/general',
 		keywords: 'preferences configuration settings',
 	},
 ] as const;
-
-function toKeywords(...values: Array<string | undefined>): string[] {
-	const seen = new Set<string>();
-	const keywords: string[] = [];
-
-	for (const value of values) {
-		for (const token of (value ?? '').toLowerCase().split(/[\s/._:-]+/)) {
-			if (!token || seen.has(token)) continue;
-			seen.add(token);
-			keywords.push(token);
-		}
-	}
-
-	return keywords;
-}
 
 function createCommandItem({
 	id,
@@ -88,19 +96,19 @@ function createCommandItem({
 	description,
 	icon,
 	path,
+	targetId,
 	keywords,
 }: Omit<AppRouteItem, 'searchValue' | 'keywords'> & {
 	readonly keywords?: string;
 }): AppRouteItem {
-	const keywordList = toKeywords(label, description, keywords);
-
 	return {
 		id,
 		label,
 		description,
 		icon,
 		path,
-		keywords: keywordList,
+		targetId,
+		keywords: [label, description ?? '', keywords ?? ''],
 		searchValue: [label, description, keywords].filter(Boolean).join(' '),
 	};
 }
@@ -119,6 +127,7 @@ function mapSettingsDetailItem(item: SettingsDetailItem, t: TFunction): AppRoute
 		description: item.descriptionKey ? t(item.descriptionKey) : undefined,
 		icon: item.icon ?? getSettingsRouteIcon(item.path),
 		path: item.path,
+		targetId: item.targetId,
 		keywords: item.keywords,
 	});
 }
@@ -167,7 +176,7 @@ function CommandMenuItem({
 	onSelect,
 }: {
 	readonly item: AppRouteItem;
-	readonly onSelect: (path: string) => void;
+	readonly onSelect: (path: string, targetId?: string) => void;
 }): React.JSX.Element {
 	const Icon = item.icon;
 
@@ -175,13 +184,60 @@ function CommandMenuItem({
 		<CommandItem
 			value={item.searchValue}
 			keywords={item.keywords}
-			onSelect={() => onSelect(item.path)}
+			onSelect={() => onSelect(item.path, item.targetId)}
 		>
 			<Icon className="size-4" aria-hidden="true" />
 			<span className="min-w-0 flex-1 truncate">{item.label}</span>
-			<CommandShortcut className="hidden max-w-40 shrink-0 truncate font-mono text-[10px] sm:block">
+			<CommandShortcut className="hidden max-w-40 shrink-0 truncate font-mono text-xs sm:block">
 				{item.path}
 			</CommandShortcut>
+		</CommandItem>
+	);
+}
+
+function ImageMenuItem({
+	title,
+	description,
+	icon,
+	iconDark,
+	fallbackIcon: FallbackIcon,
+	folder,
+	onSelect,
+}: {
+	readonly title: string;
+	readonly description?: string;
+	readonly icon?: string;
+	readonly iconDark?: string;
+	readonly fallbackIcon: LucideIcon;
+	readonly folder?: string;
+	readonly onSelect: () => void;
+}): React.JSX.Element {
+	return (
+		<CommandItem
+			value={[title, description].filter(Boolean).join(' ')}
+			keywords={[title, description ?? '']}
+			onSelect={onSelect}
+		>
+			{icon ? (
+				<>
+					<img
+						src={icon}
+						alt=""
+						className={cn('size-4 object-contain', iconDark && 'dark:hidden')}
+					/>
+					{iconDark ? (
+						<img src={iconDark} alt="" className="hidden size-4 object-contain dark:block" />
+					) : null}
+				</>
+			) : (
+				<FallbackIcon className="size-4" aria-hidden="true" />
+			)}
+			<span className="min-w-0 flex-1 truncate">{title}</span>
+			{folder ? (
+				<CommandShortcut className="hidden max-w-40 shrink-0 truncate font-mono text-xs sm:block">
+					{folder}
+				</CommandShortcut>
+			) : null}
 		</CommandItem>
 	);
 }
@@ -200,13 +256,22 @@ export function CommandMenu({
 	const { t } = useTranslation();
 	const [internalOpen, setInternalOpen] = useState(false);
 	const [search, setSearch] = useState('');
+	const [category, setCategory] = useState<Category>('all');
+	const [plugins, setPlugins] = useState<PluginInfo[]>([]);
+	const [apps, setApps] = useState<App[]>([]);
+	const [models, setModels] = useState<CatalogModel[]>([]);
+	const [files, setFiles] = useState<WorkspaceTreeEntry[]>([]);
 	const listRef = useRef<HTMLDivElement>(null);
 	const { visibleItems, searchOnlyItems } = useMemo(() => buildCommandItems(t), [t]);
-	const allItems = useMemo(
-		() => [...visibleItems, ...searchOnlyItems],
-		[visibleItems, searchOnlyItems]
-	);
 	const isSearching = search.trim().length >= MIN_SEARCH_LENGTH;
+	const routeItems = visibleItems.slice(
+		0,
+		TOP_LEVEL_ROUTES.length + SETTINGS_NAVIGATION.filter((item) => !item.comingSoon).length
+	);
+	const otherItems = [
+		...visibleItems.slice(routeItems.length),
+		...(isSearching ? searchOnlyItems : []),
+	];
 	const searchEnabled =
 		location.pathname === '/home' ||
 		location.pathname.startsWith('/home/') ||
@@ -215,6 +280,9 @@ export function CommandMenu({
 		location.pathname.startsWith('/code/') ||
 		location.pathname === '/settings' ||
 		location.pathname.startsWith('/settings/');
+	const shortcutEnabled =
+		searchEnabled &&
+		!(location.pathname === '/workspace' && new URLSearchParams(location.search).has('file'));
 	const open = controlledOpen ?? internalOpen;
 	const setOpen = useCallback(
 		(nextOpen: boolean) => {
@@ -231,50 +299,148 @@ export function CommandMenu({
 		listRef.current?.scrollTo({ top: 0 });
 	}, [search]);
 
-	const handleOpenChange = useCallback(
-		(nextOpen: boolean) => {
-			setOpen(nextOpen);
-			if (!nextOpen) setSearch('');
-		},
-		[setOpen]
-	);
-
 	const navigateTo = useCallback(
-		(path: string) => {
+		(path: string, targetId?: string) => {
 			setOpen(false);
-			navigate(path);
+			navigate(path, targetId ? { state: { settingsTargetId: targetId } } : undefined);
 		},
 		[navigate, setOpen]
 	);
 
+	const openApp = useOpenApp();
+
 	useEffect(() => {
-		const handler = (e: KeyboardEvent): void => {
-			const isSettingsShortcut =
-				e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey && e.key === ',';
-			const isSearchShortcut =
-				(e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'f';
+		if (!open) return;
+		void window.plugins
+			.list()
+			.then(setPlugins)
+			.catch(() => setPlugins([]));
+		void window.apps
+			.list()
+			.then(setApps)
+			.catch(() => setApps([]));
+		void loadModelCatalog()
+			.then(setModels)
+			.catch(() => setModels([]));
+		void window.agent
+			.listWorkspaceFiles()
+			.then((entries) => {
+				const flat: WorkspaceTreeEntry[] = [];
+				const walk = (items: WorkspaceTreeEntry[]): void => items.forEach((entry) => (entry.type === 'file' ? flat.push(entry) : walk(entry.children ?? [])));
+				walk(entries);
+				setFiles(flat);
+			})
+			.catch(() => setFiles([]));
+	}, [open]);
 
-			if (isSettingsShortcut) {
-				e.preventDefault();
-				playSound('navigate');
-				navigateTo('/settings/settings');
-				return;
-			}
+	const sections = [
+		{
+			category: 'routes',
+			items: routeItems.map((item) => (
+				<CommandMenuItem key={item.id} item={item} onSelect={navigateTo} />
+			)),
+		},
+		{
+			category: 'files',
+			items: (isSearching || category === 'files' ? files : []).map((file) => (
+				<ImageMenuItem
+					key={`file:${file.path}`}
+					title={file.name}
+					description={file.path}
+					fallbackIcon={FileText}
+					folder={file.path.slice(0, -file.name.length)}
+					onSelect={() => navigateTo(`/workspace?${new URLSearchParams({ file: file.path })}`)}
+				/>
+			)),
+		},
+		{
+			category: 'plugins',
+			items: plugins.map((plugin) => (
+				<ImageMenuItem
+					key={plugin.id}
+					title={plugin.name}
+					description={plugin.description}
+					icon={plugin.icon}
+					iconDark={plugin.iconDark}
+					fallbackIcon={Puzzle}
+					onSelect={() => navigateTo(`/settings/plugins/${plugin.id}`)}
+				/>
+			)),
+		},
+		{
+			category: 'apps',
+			items: apps.map((app) => (
+				<ImageMenuItem
+					key={app.id}
+					title={app.title}
+					description={app.description}
+					icon={app.imageUrl}
+					fallbackIcon={AppWindow}
+					onSelect={() => {
+						setOpen(false);
+						void openApp(app);
+					}}
+				/>
+			)),
+		},
+		{
+			category: 'models',
+			items: models.map((model) => (
+				<ImageMenuItem
+					key={`${model.provider.id}/${model.type}/${model.id}`}
+					title={`${model.name} · ${model.provider.name}`}
+					description={`${model.type} ${model.id}`}
+					fallbackIcon={getSettingsRouteIcon('/settings/models')}
+					onSelect={() =>
+						navigateTo(
+							`/settings/models/${encodeURIComponent(model.type)}/${encodeURIComponent(model.provider.id)}/${encodeURIComponent(model.id)}`
+						)
+					}
+				/>
+			)),
+		},
+		{
+			category: 'other',
+			items: otherItems.map((item) => (
+				<CommandMenuItem key={item.id} item={item} onSelect={navigateTo} />
+			)),
+		},
+	].filter(
+		(section) => (category === 'all' || category === section.category) && section.items.length > 0
+	);
 
-			if (isSearchShortcut && searchEnabled) {
-				e.preventDefault();
+	useEffect(() => {
+		return window.app.onShortcut((shortcut) => {
+			if (shortcut === 'commandMenu' && shortcutEnabled) {
 				playSound('navigate');
 				setOpen(true);
+			} else if (shortcut === 'settings') {
+				playSound('navigate');
+				navigateTo('/settings/general');
+			} else if (shortcut === 'chatHistory') {
+				playSound('navigate');
+				navigateTo('/settings/agent/chathistory');
+			} else if (shortcut === 'newChat' || shortcut === 'focusComposer' || shortcut === 'dictate') {
+				if (shortcut !== 'dictate') playSound('navigate');
+				const eventName = {
+					newChat: APP_EVENTS.newChat,
+					focusComposer: APP_EVENTS.focusComposer,
+					dictate: APP_EVENTS.dictate,
+				}[shortcut];
+				if (location.pathname !== '/home') {
+					navigateTo('/home');
+					window.setTimeout(() => window.dispatchEvent(new Event(eventName)), 0);
+				} else {
+					window.dispatchEvent(new Event(eventName));
+				}
 			}
-		};
-		window.addEventListener('keydown', handler);
-		return () => window.removeEventListener('keydown', handler);
-	}, [navigateTo, searchEnabled, setOpen]);
+		});
+	}, [location.pathname, navigateTo, setOpen, shortcutEnabled]);
 
 	return (
 		<CommandDialog
 			open={searchEnabled && open}
-			onOpenChange={handleOpenChange}
+			onOpenChange={setOpen}
 			label={t('command.label')}
 			filter={filterCommandItem}
 			loop
@@ -282,23 +448,40 @@ export function CommandMenu({
 			<CommandInput
 				value={search}
 				onValueChange={setSearch}
+				onFocus={(event) => event.currentTarget.select()}
 				placeholder={t('command.placeholder')}
 			/>
-			<CommandList ref={listRef}>
-				<CommandEmpty>{t('command.empty')}</CommandEmpty>
-				<CommandGroup heading={t('command.suggestions')}>
-					{visibleItems.slice(0, TOP_LEVEL_ROUTES.length).map((item) => (
-						<CommandMenuItem key={item.id} item={item} onSelect={navigateTo} />
+			<Tabs
+				value={category}
+				onValueChange={(value) => setCategory(value as Category)}
+				className="border-b px-2 py-1.5"
+			>
+				<TabsList className="bg-muted/50 group-data-horizontal/tabs:h-7 dark:bg-muted">
+					{CATEGORIES.map((value) => (
+						<TabsTrigger key={value} value={value} className="px-2 text-xs data-active:bg-popover">
+							{t(`command.categories.${value}`)}
+						</TabsTrigger>
 					))}
-				</CommandGroup>
-				<CommandSeparator />
-				<CommandGroup heading={t('command.settings')}>
-					{(isSearching ? allItems : visibleItems)
-						.slice(TOP_LEVEL_ROUTES.length)
-						.map((item) => (
-							<CommandMenuItem key={item.id} item={item} onSelect={navigateTo} />
-						))}
-				</CommandGroup>
+				</TabsList>
+			</Tabs>
+			<CommandList ref={listRef}>
+				{sections.length === 0 ? (
+					<Empty className="border-0 py-6">
+						<EmptyHeader>
+							<EmptyDescription className="text-xs">{t('command.emptyCategory')}</EmptyDescription>
+						</EmptyHeader>
+					</Empty>
+				) : (
+					<CommandEmpty>{t('command.empty')}</CommandEmpty>
+				)}
+				{sections.map((section, index) => (
+					<React.Fragment key={section.category}>
+						{index > 0 ? <CommandSeparator /> : null}
+						<CommandGroup heading={t(`command.categories.${section.category}`)}>
+							{section.items}
+						</CommandGroup>
+					</React.Fragment>
+				))}
 			</CommandList>
 		</CommandDialog>
 	);

@@ -5,5 +5,5 @@ export function attachmentPath(file: File, restoredPath?: string): string {
 		restoredPaths.set(file, restoredPath);
 		return restoredPath;
 	}
-	return restoredPaths.get(file) ?? window.app.getPathForFile(file);
+	return restoredPaths.get(file) ?? window.app.getPathForFile(file, true);
 }

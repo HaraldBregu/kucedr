@@ -1,12 +1,4 @@
-const CHUNK = 0x8000;
-
-function toBase64(bytes: Uint8Array): string {
-	let binary = '';
-	for (let index = 0; index < bytes.length; index += CHUNK) {
-		binary += String.fromCharCode(...bytes.subarray(index, index + CHUNK));
-	}
-	return btoa(binary);
-}
+import { toBase64 } from './base64';
 
 function toBytes(base64: string): Uint8Array {
 	const binary = atob(base64);

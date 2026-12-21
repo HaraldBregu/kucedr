@@ -2,7 +2,6 @@ import {
 	app,
 	BrowserWindow,
 	BrowserWindowConstructorOptions,
-	shell,
 	WebContentsView,
 	type WebContents,
 } from 'electron';
@@ -15,7 +14,13 @@ import { resourceRoot } from './shared/resource_root';
 import { setupPdfContextMenu } from './pdf';
 import type { AppRegistry } from './apps/app_registry';
 import { externalUrl } from './external';
-import { APP_RESOURCE_SCHEME, APP_SESSION_PARTITION, appResourceUrl } from './protocol';
+import { openExternal } from './handoff';
+import {
+	APP_RESOURCE_SCHEME,
+	APP_SESSION_PARTITION,
+	SCRIPT_FRAME_SCHEME,
+	appResourceUrl,
+} from './protocol';
 
 export interface WindowPreset {
 	name: string;
@@ -70,7 +75,7 @@ export class WindowFactory {
 			if (fileRoot || appId) {
 				const target = externalUrl(url);
 				if (target) {
-					void shell.openExternal(target).catch((error) => {
+					void openExternal(target).catch((error) => {
 						this.logger?.warn('WindowFactory', 'Failed to open external URL', {
 							url: target,
 							error,
@@ -81,31 +86,48 @@ export class WindowFactory {
 			return { action: 'deny' };
 		});
 		webContents.on('will-navigate', (event, url) => {
-			const target = new URL(url);
-			if (appId && target.protocol === `${APP_RESOURCE_SCHEME}:` && target.host === appId) {
-				return;
-			}
-			if (target.protocol === 'file:') {
-				if (!fileRoot) {
-					event.preventDefault();
+			try {
+				const target = new URL(url);
+				if (appId && target.protocol === `${APP_RESOURCE_SCHEME}:` && target.host === appId) {
 					return;
 				}
-				const relative = path.relative(fileRoot, fileURLToPath(target));
-				if (relative.startsWith('..') || path.isAbsolute(relative)) event.preventDefault();
+				if (target.protocol === 'file:') {
+					if (!fileRoot) {
+						event.preventDefault();
+						return;
+					}
+					const relative = path.relative(fileRoot, fileURLToPath(target));
+					if (relative.startsWith('..') || path.isAbsolute(relative)) event.preventDefault();
+					return;
+				}
+				const rendererUrl = process.env['ELECTRON_RENDERER_URL'];
+				if (is.dev && rendererUrl && target.origin === new URL(rendererUrl).origin) return;
+			} catch {
+				event.preventDefault();
 				return;
 			}
-			const rendererUrl = process.env['ELECTRON_RENDERER_URL'];
-			if (is.dev && rendererUrl && target.origin === new URL(rendererUrl).origin) return;
 			event.preventDefault();
 			const externalTarget = fileRoot || appId ? externalUrl(url) : null;
 			if (externalTarget) {
-				void shell.openExternal(externalTarget).catch((error) => {
+				void openExternal(externalTarget).catch((error) => {
 					this.logger?.warn('WindowFactory', 'Failed to open external URL', {
 						url: externalTarget,
 						error,
 					});
 				});
 			}
+		});
+		webContents.on('will-frame-navigate', (event) => {
+			if (event.isMainFrame) return;
+			try {
+				const { protocol, host } = new URL(event.frame?.url ?? '');
+				const schemes = [APP_RESOURCE_SCHEME, SCRIPT_FRAME_SCHEME];
+				if (!schemes.includes(protocol.slice(0, -1))) return;
+				if (event.url.startsWith(`${protocol}//${host}/`)) return;
+			} catch {
+				return;
+			}
+			event.preventDefault();
 		});
 	}
 

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Merge</title>
+	<link rel="stylesheet" href="style.css">
+</head>
+<body>
+	<main class="app">
+		<header>
+			<h1>Merge</h1>
+			<button class="pill" id="new">New game</button>
+			<button class="round" id="mute" aria-label="Mute"></button>
+		</header>
+		<div class="scores">
+			<div class="score"><span>Score</span><b id="score">0</b></div>
+			<div class="score"><span>Best</span><b id="best">0</b></div>
+		</div>
+		<div class="board" id="board">
+			<div class="tiles" id="tiles"></div>
+			<div class="overlay" id="overlay" hidden>
+				<strong id="message"></strong>
+				<button class="pill" id="again"></button>
+			</div>
+		</div>
+		<footer>Arrows or WASD · drag or swipe on the board</footer>
+	</main>
+	<script src="store.js"></script>
+	<script src="sound.js"></script>
+	<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,118 @@
+import type {
+	CoderInteraction,
+	CoderInteractionResponse,
+	CodingAuthEvent,
+	CodingAccount,
+	CodingAuthStatus,
+	CodingCommand,
+	CodingFile,
+	CodingModel,
+	CodingModes,
+	CodingThinkingLevel,
+} from '../../../shared/coding_types';
+import type { HarnessEvent } from '../harness/types';
+
+export interface HostModel {
+	readonly provider: string;
+	readonly id: string;
+	readonly apiKey: string;
+	readonly baseUrl?: string;
+}
+
+// A skill Kucedr offers the agent: one folder with a SKILL.md, the same folder for every harness.
+export interface HostSkill {
+	readonly name: string;
+	readonly description: string;
+	readonly version?: string;
+	readonly folder: string;
+}
+
+export interface HostRun extends CodingModes {
+	readonly type: 'run';
+	readonly entry: string;
+	readonly cwd: string;
+	readonly input: string;
+	readonly files?: readonly CodingFile[];
+	readonly home: string;
+	readonly sessionId?: string;
+	readonly readOnly: boolean;
+	readonly fullAccess: boolean;
+	readonly thinking: CodingThinkingLevel;
+	readonly modelId?: string;
+	readonly model?: HostModel;
+	readonly apiKey?: string;
+	readonly skills?: readonly HostSkill[];
+	/** Added to the agent's own system prompt, each agent in the place it has for that. */
+	readonly system?: string;
+	readonly env: Record<string, string>;
+	/** Folders and files with Kucedr's keys and sign-ins, which the agent's read tools may not open. */
+	readonly hidden: readonly string[];
+}
+
+// Everything but a turn: install check, models and account, sign-in and out, and session cleanup.
+export interface HostCall {
+	readonly type: 'call';
+	readonly entry: string;
+	readonly method: 'catalog' | 'commands' | 'login' | 'logout' | 'deleteSession';
+	readonly home: string;
+	readonly apiKey?: string;
+	readonly sessionId?: string;
+	readonly account?: string;
+}
+
+export type ToHost =
+	| HostRun
+	| HostCall
+	| { readonly type: 'approval'; readonly requestId: string; readonly response: CoderInteractionResponse }
+	| { readonly type: 'steer'; readonly id: string; readonly text: string }
+	| { readonly type: 'abort' };
+
+export type FromHost =
+	| { readonly type: 'event'; readonly event: HarnessEvent }
+	| { readonly type: 'auth'; readonly event: CodingAuthEvent }
+	| { readonly type: 'session'; readonly id: string }
+	| { readonly type: 'approve'; readonly requestId: string; readonly request: CoderInteraction }
+	| { readonly type: 'steered'; readonly id: string; readonly taken: boolean }
+	| { readonly type: 'done'; readonly output: unknown }
+	| { readonly type: 'error'; readonly message: string };
+
+// What an SDK adapter gets from the host: events out, approvals, questions and steering in.
+export interface HostIO {
+	readonly signal: AbortSignal;
+	emit(event: HarnessEvent): void;
+	auth(event: CodingAuthEvent): void;
+	saveSession(id: string): void;
+	approve(toolName: string, input: unknown): Promise<boolean>;
+	ask(request: CoderInteraction): Promise<CoderInteractionResponse>;
+	/** The listener returns false once the turn is ending and can no longer act on a correction. */
+	onSteer(listener: (text: string) => boolean): void;
+	/** Ends the commands the agent's own processes started; call it before ending those processes. */
+	reap(): Promise<void>;
+}
+
+// What a sign-in ends with. An API key given at sign-in goes to Kucedr's credentials, not to the agent.
+export type AgentLogin = CodingAuthStatus & { readonly apiKey?: string };
+
+export type SdkAdapter = (run: HostRun, io: HostIO) => Promise<string>;
+
+export interface AgentCatalog {
+	readonly account?: 'oauth' | 'api_key';
+	readonly accounts?: readonly CodingAccount[];
+	/** Signed in outside Kucedr, so Settings offers no Sign in or Sign out. */
+	readonly managed?: boolean;
+	readonly models: readonly CodingModel[];
+}
+
+// What an agent plugin's entry exports by default. `check` confirms the agent is installed and
+// signed in; agents with their own models and accounts export `catalog`, `login` and `logout`.
+// `logout` with an account signs out of that one provider only.
+export interface AgentModule {
+	readonly run: SdkAdapter;
+	readonly check?: (home: string) => Promise<void>;
+	readonly catalog?: (home: string, apiKey?: string) => Promise<AgentCatalog>;
+	/** The agent's own slash commands, for agents that take them as a message. */
+	readonly commands?: (home: string, apiKey?: string) => Promise<CodingCommand[]>;
+	readonly login?: (home: string, apiKey: string | undefined, io: HostIO) => Promise<AgentLogin>;
+	readonly logout?: (home: string, account?: string) => Promise<void>;
+	readonly deleteSession?: (home: string, id: string) => Promise<void>;
+}

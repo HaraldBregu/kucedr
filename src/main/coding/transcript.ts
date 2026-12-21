@@ -3,7 +3,14 @@ export type JournalEvent = {
 	timestamp: string;
 	event:
 		| CodingResponseEvent
-		| { type: 'prompt'; runId: string; input: string; mode: 'agent' | 'shell' }
+		| {
+				type: 'prompt';
+				runId: string;
+				input: string;
+				mode: 'agent' | 'shell';
+				/** The skills offered to this run, so a result can be traced to the version that ran. */
+				skills?: readonly { name: string; version?: string }[];
+		  }
 		| { type: 'seed'; blocks: readonly CodingSessionBlock[] };
 };
 

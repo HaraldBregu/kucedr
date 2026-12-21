@@ -9,7 +9,6 @@ export function playSound(sound: FeedbackSound): void {
 		let player = soundState.players.get(sound);
 		if (!player) {
 			player = new Audio(soundSources[sound]);
-			player.volume = sound === 'navigate' || sound === 'theme' ? 0.2 : 0.3;
 			soundState.players.set(sound, player);
 		}
 		player.currentTime = 0;

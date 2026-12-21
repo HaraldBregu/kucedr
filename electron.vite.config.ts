@@ -2,9 +2,10 @@ import { resolve } from 'path';
 import { tmpdir } from 'os';
 import { defineConfig, externalizeDepsPlugin, loadEnv } from 'electron-vite';
 import react from '@vitejs/plugin-react';
-import typegpuPlugin from 'unplugin-typegpu/vite';
 import tsconfigPaths from 'vite-tsconfig-paths';
 import pkg from './package.json';
+import { execFileSync } from 'child_process';
+import { existsSync } from 'fs';
 
 const cloudEnv = { ...loadEnv('production', __dirname, 'SUPABASE_'), ...process.env };
 
@@ -12,16 +13,46 @@ export default defineConfig({
 	main: {
 		// Inline cloud config from the build environment, falling back to the root
 		// .env file so packaged builds (which never read .env) stay configured.
-		define: Object.fromEntries(
-			['SUPABASE_URL', 'SUPABASE_PUBLISHABLE_KEY']
-				.filter((key) => cloudEnv[key])
-				.map((key) => [`process.env.${key}`, JSON.stringify(cloudEnv[key])])
-		),
-		plugins: [externalizeDepsPlugin()],
+		define: {
+			...Object.fromEntries(
+				['SUPABASE_URL', 'SUPABASE_PUBLISHABLE_KEY']
+					.filter((key) => cloudEnv[key])
+					.map((key) => [`process.env.${key}`, JSON.stringify(cloudEnv[key])])
+			),
+			'process.env.KUCEDR_NETWORK_CHECK': JSON.stringify(process.env.KUCEDR_NETWORK_CHECK === '1' ? '1' : ''),
+			__APP_VERSION__: JSON.stringify(pkg.version),
+			__APP_HOMEPAGE__: JSON.stringify(pkg.homepage),
+			__APP_MAIN__: JSON.stringify(pkg.main),
+		},
+		plugins: [
+			externalizeDepsPlugin(),
+			{
+				name: 'plugin-scripts',
+				buildStart() {
+					const scripts = pkg.workspaces
+						.filter((workspace) => workspace.startsWith('resources/plugins/'))
+						.map((workspace) => resolve(__dirname, workspace));
+					for (const cwd of scripts) {
+						if (!existsSync(cwd)) continue;
+						execFileSync('npm', ['run', 'build'], {
+							cwd,
+							stdio: 'inherit',
+							shell: process.platform === 'win32',
+						});
+					}
+				},
+			},
+		],
 		build: {
 			rollupOptions: {
 				input: {
 					index: resolve(__dirname, 'src/main/index.ts'),
+					// The desktop driver runs in a utility process of its own (src/main/computer/driver.ts).
+					computer: resolve(__dirname, 'src/main/computer/worker.ts'),
+					// Coding-agent SDKs run in a utility process per turn (src/main/coding/harness/sdk.ts).
+					coder: resolve(__dirname, 'src/main/coding/host/worker.ts'),
+					// The agents daemon keeps bot chats' programs running apart from the app (src/main/daemon/client.ts).
+					agents: resolve(__dirname, 'src/main/daemon/agents.ts'),
 				},
 				output: {
 					format: 'es',
@@ -67,11 +98,17 @@ export default defineConfig({
 			__APP_AUTHOR__: JSON.stringify(pkg.author),
 			__APP_HOMEPAGE__: JSON.stringify(pkg.homepage),
 			__APP_LICENSE__: JSON.stringify(pkg.license),
+			__APP_LINKS__: JSON.stringify(pkg.links),
 		},
 		plugins: [
-			typegpuPlugin(),
 			react({ exclude: [/\/node_modules\//, /\/kucedr-vite-cache\/deps\//] }),
 			tsconfigPaths({ ignoreConfigErrors: true }),
+			{
+				// The dev server injects React Refresh as an inline script; built pages have none.
+				name: 'dev-inline-scripts',
+				apply: 'serve',
+				transformIndexHtml: (html) => html.replace("script-src 'self'", "script-src 'self' 'unsafe-inline'"),
+			},
 			{
 				// react-video-audio-player ships Tailwind v3 CSS whose unlayered
 				// `*, :before, :after { --tw-*: 0 }` reset overrides the app's
@@ -91,7 +128,7 @@ export default defineConfig({
 				input: {
 					index: resolve(__dirname, 'src/renderer/index.html'),
 					app: resolve(__dirname, 'src/renderer/app.html'),
-					voice: resolve(__dirname, 'src/renderer/voice.html'),
+					bots: resolve(__dirname, 'src/renderer/bots.html'),
 				},
 			},
 		},

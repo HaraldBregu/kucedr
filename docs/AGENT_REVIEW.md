@@ -18,10 +18,10 @@ The application assumes one desktop owner. That assumption does not distinguish 
 
 | Area          | Current implementation                                                                                                                 | Consequence                                                                                            |
 | ------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| Entry points  | UI text through `AgentIpc`/`Conversation`; channels and schedules through `Agent.send`; separate realtime voice manager                | Text shares one lifecycle, while voice has a separate writer and response lifecycle                    |
-| Orchestration | `Agent` admits runs, pins the parent model, schedules by session, streams events and accounts goals                                    | `agent.ts` also owns task startup, history operations and UI event translation                         |
+| Entry points  | UI text through `AgentIpc`/`Conversation`; schedules through `Agent.send`; separate realtime voice manager                | Text shares one lifecycle, while voice has a separate writer and response lifecycle                    |
+| Orchestration | `Agent` admits runs, pins the parent model, schedules by session, streams events                                                     | `agent.ts` also owns task startup, history operations and UI event translation                         |
 | Runtime       | `runner/run_stream.ts` builds tools/context, discovers MCP, activates skills, invokes models and executes calls                        | Resource lifecycle, policy assembly and budget decisions are intertwined                               |
-| Execution     | `runToolCall` parses arguments, checks Plan mode, resolves permissions, awaits approval, acquires locks and runs the tool              | A useful shared enforcement point already used by text and voice                                       |
+| Execution     | `runToolCall` parses arguments, resolves permissions, awaits approval, acquires locks and runs the tool              | A useful shared enforcement point already used by text and voice                                       |
 | Delegation    | Single child with inherited tools; parallel children limited to four inspection tools                                                  | Tool narrowing exists; provider choice, usage and some root limits are lost                            |
 | Persistence   | JSON session snapshots, backups, attachment blobs, semantic JSONL traces; Markdown memory/wiki; local RAG vectors plus Pinecone mirror | Atomic replacement prevents partial files, but not concurrent stale writers or excess remote retention |
 
@@ -34,26 +34,24 @@ Sources: [Agent](../src/main/agent/agent.ts#L104), [runtime](../src/main/agent/r
 | Interactive IPC    | Registered main-window/main-frame checks; app views rejected for privileged operations; dedicated workspace app allowed scoped workspace IPC. Approval and cancellation bind to the owning window.                             |
 | Filesystem policy  | Global `read`, `write`, `exec` allow/deny paths. Unmatched file mutations ask; reads proceed unless denied. Absence of an approval window makes `ask` become denial.                                                           |
 | Workspace          | Read, write and exec access are always added. Denies rooted within the workspace are removed. The UI explicitly describes the workspace as always trusted.                                                                     |
-| Shell              | Exec grants become both read and write permissions in the command sandbox. Separate read/write denies are not incorporated. Normal shell networking permits all domains and local binding.                                     |
+| Shell              | Exec grants become both read and write permissions in the command sandbox. Separate read/write denies are not incorporated. Normal shell networking permits all domains; local binding is off.                                 |
 | Elevated execution | Requires approval and runs outside the command sandbox with the application's OS-user privileges; it does not grant administrator/root privileges.                                                                             |
 | Other tools        | Unclassified tools default to allowed. A selected set of tools adds `hardApproval`. Media and recorders check output-directory write access, without a distinct paid/sensor permission.                                        |
 | Approval reuse     | Bound to run, tool, canonical input fingerprint, window and expiry. “Always” can persist recursive directory rules. Successful reads remember the containing directory for the run.                                            |
-| Plan mode          | Filters to `planSafe` tools, rejects approval-requiring actions, constrains shell options, and configures a read-only shell sandbox with no network. Plan-safe web fetch remains available; the whole Plan run is not offline. |
-| Channels           | DM/group admission is checked, then admitted messages use background execution with global resources and no tool allowlist. Minimal context changes prompting, not authority.                                                  |
 | Schedules/health   | Schedules intentionally default to all tools except task mutation tools; an empty saved allowlist is treated as default. Health explicitly passes `toolsAllow: []` to disable tools.                                           |
 
-Sources: [IPC trust](../src/main/ipc/core/trusted.ts#L13), [approval caller](../src/main/ipc/agent.ts#L328), [resolver](../src/main/agent/permissions/resolve_tool_permission.ts#L12), [workspace policy](../src/main/agent/permissions/with_workspace_permissions.ts#L5), [sandbox](../src/main/agent/sandbox.ts#L219), [read reuse](../src/main/agent/context/context_remember_tool.ts#L3), [channels](../src/main/channels/channels_registry.ts#L146), [schedule defaults](../src/main/agent/agent.ts#L129), [health](../src/main/health/run.ts).
+Sources: [IPC trust](../src/main/ipc/core/trusted.ts#L13), [approval caller](../src/main/ipc/agent.ts#L328), [resolver](../src/main/agent/permissions/resolve_tool_permission.ts#L12), [workspace policy](../src/main/agent/permissions/with_workspace_permissions.ts#L5), [sandbox](../src/main/agent/sandbox.ts#L219), [read reuse](../src/main/agent/context/context_remember_tool.ts#L3), [schedule defaults](../src/main/agent/agent.ts#L129), [health](../src/main/health/run.ts).
 
 ### Controls worth preserving
 
 - Main-frame/registered-renderer checks, window-bound approval responses, expiry, fingerprints, and denial when approval is unavailable.
-- Schema parsing before execution, Plan filtering at both discovery and execution, explicit hard approvals for selected destructive operations, and no automatic fallback from failed sandbox initialization to host execution.
+- Schema parsing before execution, explicit hard approvals for selected destructive operations, and no automatic fallback from failed sandbox initialization to host execution.
 - Per-session text scheduling, provider/subagent concurrency limits, ordered resource locks, bounded model retries, tool counts and output limits.
-- A2A hard approvals, endpoint/origin validation, bounded responses, redirect rejection and credential sealing; MCP schema and transport checks.
+- MCP schema and transport checks.
 - Skill package/resource containment, activation hashes and actual tool narrowing; workspace routing metadata is identified as user-controlled.
 - Session UUID/containment checks, atomic snapshots and backups, attachment checksums, and semantic traces excluding raw model/tool content.
 
-Examples: [approval registry](../src/main/agent/permissions/permissions_pending.ts), [A2A fetch](../src/main/agent/a2a/fetch.ts), [skill tool intersection](../src/main/agent/runner/run_skill_tools.ts), [session containment](../src/main/agent/session/session_contained_path.ts), [trace projection](../src/main/agent/session/session_trace_entry.ts).
+Examples: [approval registry](../src/main/agent/permissions/permissions_pending.ts), [skill tool intersection](../src/main/agent/runner/run_skill_tools.ts), [session containment](../src/main/agent/session/session_contained_path.ts), [trace projection](../src/main/agent/session/session_trace_entry.ts).
 
 ## Findings
 
@@ -79,13 +77,13 @@ Acceptance: an unknown tool is denied; a trusted output directory alone cannot a
 
 ### F3 — High: background callers share desktop resource authority
 
-Allowed channel messages receive no tool allowlist. The process registry has no owner/run/session identity: another run can enumerate processes and retrieve host-process output, or write to a sandboxed process's stdin. The browser likewise uses one global persistent context and global tab map. A channel participant admitted by configuration can therefore reach resources created by an unrelated interactive run if the model invokes those tools. This is an authorization boundary missing after channel admission, not a bypass of the admission check itself. Process `kill`/`clear`/`remove` do have a separate hard approval.
+The process registry has no owner/run/session identity: another run can enumerate processes and retrieve host-process output, or write to a sandboxed process's stdin. The browser likewise uses one global persistent context and global tab map. Process `kill`/`clear`/`remove` have a separate hard approval.
 
-Evidence: [channel admission](../src/main/channels/channels_security.ts#L10), [channel invocation](../src/main/channels/channels_registry.ts#L146), [process registry](../src/main/agent/tools/core/process.ts#L9), [process resolution](../src/main/agent/permissions/resolve_tool_permission.ts#L29), [browser globals](../src/main/agent/tools/web/use_web_browser.ts#L42). A temporary test confirmed an unrelated run could read a registered host process's fixture output.
+Evidence: [process registry](../src/main/agent/tools/core/process.ts#L9), [process resolution](../src/main/agent/permissions/resolve_tool_permission.ts#L29), [browser globals](../src/main/agent/tools/web/use_web_browser.ts#L42). A temporary test confirmed an unrelated run could read a registered host process's fixture output.
 
-Refactor: carry an immutable caller scope from the adapter into execution. Scope process/browser/recording handles to their owner and grant explicit sharing when needed. Channel and scheduled runs need bounded capabilities appropriate to the originating request. Preserve documented schedule defaults until deliberately changing that contract; do not silently reinterpret stored empty lists during refactoring.
+Refactor: carry an immutable caller scope from the adapter into execution. Scope process/browser/recording handles to their owner and grant explicit sharing when needed. Scheduled runs need bounded capabilities appropriate to the originating request. Preserve documented schedule defaults until deliberately changing that contract; do not silently reinterpret stored empty lists during refactoring.
 
-Acceptance: run B cannot enumerate/read/control run A's resources without a sharing grant; allowed group membership does not grant desktop-browser access; same-owner continuation works; child scope can only narrow its parent's grant.
+Acceptance: run B cannot enumerate/read/control run A's resources without a sharing grant; same-owner continuation works; child scope can only narrow its parent's grant.
 
 ### F4 — High: filesystem authorization is not bound to the accessed object
 
@@ -133,7 +131,7 @@ Acceptance: interleaved text and two voice windows preserve every update; stale 
 
 ### F8 — High for provider privacy; medium for limits: delegation loses the execution contract
 
-Children receive tools, mode and limiters, but omit the parent's pinned provider/model/effort and aggregate budget. They fall back to global model settings, potentially sending delegated context to a different configured provider. Tool/paid/output counters start afresh; channel web limits key off `agentId === 'channels'`, while children use `subagent`. The parent receives only text, losing usage and most terminal status information. Existing child tool narrowing and nonrecursive delegation should be retained.
+Children receive tools, mode and limiters, but omit the parent's pinned provider/model/effort and aggregate budget. They fall back to global model settings, potentially sending delegated context to a different configured provider. Tool/paid/output counters start afresh; The parent receives only text, losing usage and most terminal status information. Existing child tool narrowing and nonrecursive delegation should be retained.
 
 Evidence: [child context construction](../src/main/agent/runner/run_stream.ts#L206), [child input and return](../src/main/agent/tools/core/subagents.ts#L18), [global model fallback](../src/main/agent/runner/run_stream.ts#L120), [channel counters](../src/main/agent/runner/run_stream.ts#L328).
 
@@ -150,16 +148,6 @@ Evidence: [result ordering](../src/main/agent/runner/run_tool_call.ts#L284), [bu
 Refactor: finalize outcomes before publishing events; give each requested call exactly one terminal result, including skipped/cancelled; put budget admission and exhaustion state in the common executor.
 
 Acceptance: the last executed result survives budget termination; every unexecuted call is marked as such; the first voice call after exhaustion has zero side effects; restored histories cannot imply that an unexecuted action succeeded.
-
-### F10 — Medium: goal completion is self-asserted and final usage can disappear
-
-`record_goal_evidence` accepts any source/summary and immediately marks a criterion satisfied. Completion checks those flags and evidence IDs, not a recorded observation. Accounting returns early for completed/blocked goals, so the finishing run's usage disappears; exceptions can bypass post-stream accounting. A fixture completed a goal with an invented reference and then retained zero usage after accounting.
-
-Evidence: [evidence/completion tools](../src/main/agent/goal/tools.ts#L36), [accounting](../src/main/agent/goal/account.ts#L5), [accounting caller](../src/main/agent/agent.ts#L322).
-
-Refactor: distinguish model assertions from verified observations or user attestations. Resolve evidence references against recorded outcomes and criterion-specific checks where available; do not pretend every natural-language goal has an automatic verifier. Account each admitted run once regardless of status and reserve remaining budgets before work. Aggregate reported usage exactly; record unavailable or estimated consumption explicitly when an interrupted provider stream supplies no final usage.
-
-Acceptance: invented/failed references cannot satisfy a verified criterion; model-only claims remain labeled; completed, blocked, cancelled and errored runs retain usage; a status change cannot evade budget accounting.
 
 ### F11 — High when sensitive sources are selected: RAG disclosure and secret screening are incomplete
 
@@ -201,10 +189,10 @@ Keep the existing provider adapters, local orchestrator, scheduler and persisted
 | ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1     | Characterize F1–F13 in focused regression tests; correct the existing tests that encode ignored approvals. Record current UI/schedule/workspace semantics.            | Tests demonstrate each defect or mark the evidence as static/conditional; no unrelated behavior is changed.                                                                   |
 | 2     | Repair MCP approval and the file/wiki access paths directly (`tools/mcp`, `permissions`, `tools/core`, `knowledge/wiki`).                                             | F1/F4 acceptance checks pass; no external connector call or outside file access precedes authorization.                                                                       |
-| 3     | Introduce required tool/action capability descriptors and a pure authorization function; thread caller scope through UI/channels/tasks/voice/children; scope handles. | F2/F3/F5 checks pass across every entry point; missing metadata fails closed; UI reflects effective grants.                                                                   |
+| 3     | Introduce required tool/action capability descriptors and a pure authorization function; thread caller scope through UI/tasks/voice/children; scope handles. | F2/F3/F5 checks pass across every entry point; missing metadata fails closed; UI reflects effective grants.                                                                   |
 | 4     | Refactor executor settlement, immutable outcomes, resource cleanup and process supervision; add response cancellation for voice.                                      | F6/F9 checks pass with late completion, lock contention, repeated interrupt and early iterator closure.                                                                       |
 | 5     | Put text/voice/history mutations behind one session coordinator using existing JSON persistence.                                                                      | F7 concurrent-writer, clear/delete and recovery tests pass without data conversion.                                                                                           |
-| 6     | Carry pinned model/capability/deadline/budget context into children and voice; bind goal evidence and accounting to run outcomes.                                     | F8/F10 checks pass; reported root usage aggregates exactly across terminal states and delegation; unavailable consumption is explicit and budget reservations are reconciled. |
+| 6     | Carry pinned model/capability/deadline/budget context into children and voice.                                     | F8 checks pass; reported root usage aggregates exactly across terminal states and delegation; unavailable consumption is explicit and budget reservations are reconciled. |
 | 7     | Refactor knowledge ingestion around authorized sinks, safe bounded readers and owned generations; fix skill/core context priority.                                    | F11/F12/F13 checks pass; no unauthorized uploads, unbounded fixture reads, or capability expansion from content.                                                              |
 | 8     | Run the cross-entry-point permission suite and real OS/runtime smoke checks; update user-facing permission/data-flow documentation.                                   | All relevant gates below pass; remaining conditional risks are explicitly recorded.                                                                                           |
 
@@ -214,7 +202,7 @@ The runtime after refactoring should follow: admit caller and immutable scope �
 
 ### Verification and release gates
 
-- Exercise UI, channel, task, child, parallel child, voice and Plan routes against the same authorization matrix: deny precedence, missing grant, ownership mismatch, stale/replayed approval, unavailable UI, cancellation and budget exhaustion.
+- Exercise UI, channel, task, child, parallel child and voice routes against the same authorization matrix: deny precedence, missing grant, ownership mismatch, stale/replayed approval, unavailable UI, cancellation and budget exhaustion.
 - Real macOS/Linux/Windows smoke tests must establish file/symlink boundaries, helper environment isolation, sandbox unavailability behavior, process-tree termination, denied network destinations, and explicit host execution. Mocked configuration tests cannot prove OS enforcement.
 - Concurrency tests must interleave writers and delayed effects, rather than only assert that abort signals were dispatched.
 - Remote adapter tests must inspect outbound payloads and invocation counts using fake credentials. Provider failure/timeout must preserve unknown-effect status and prevent unsafe duplicate retries.
@@ -228,7 +216,7 @@ The runtime after refactoring should follow: admit caller and immutable scope �
 - Temporary tests under `/private/tmp/kucedr-runtime-review`: **9 checks passed asserting current defective behavior**: stale voice writers, fabricated goal evidence/final accounting, result ordering, timeout lease release, voice interruption, voice output exhaustion, path-swap read, cross-run process output and directory read reuse. These are diagnostic reproductions, not passing security acceptance tests, and were not added to the repository.
 - Additional isolated probes used fake data to demonstrate wiki symlink reads and missed JSON/bare-token screening. No real provider calls, recordings, messages or sensitive-file reads were needed.
 - The existing tests mock Electron and several integrations; sandbox permission tests mock the runtime. No full packaged-app, real connector, cross-platform sandbox, dependency-vulnerability, performance/load or live model adversarial assessment was completed.
-- Arbitrary command environment reaches the Plan helper bootstrap in source, but a direct local Electron-binary marker probe did **not** execute the injected bootstrap marker. A Node launcher probe is not evidence of an Electron sandbox escape. Packaged/platform helper behavior remains an explicit verification item; no confirmed OS sandbox escape is claimed here.
-- Session files contain private conversation content by design; this review does not establish encryption/access guarantees for every storage backend or OS backup. A2A/MCP safeguards were inspected and covered by the existing suite, not tested against hostile live servers.
+- Arbitrary command environment reaches the helper bootstrap in source, but a direct local Electron-binary marker probe did **not** execute the injected bootstrap marker. A Node launcher probe is not evidence of an Electron sandbox escape. Packaged/platform helper behavior remains an explicit verification item; no confirmed OS sandbox escape is claimed here.
+- Session files contain private conversation content by design; this review does not establish encryption/access guarantees for every storage backend or OS backup. MCP safeguards were inspected and covered by the existing suite, not tested against hostile live servers.
 
 The recommendations align with deterministic tool authorization and scoped agent authority in [OWASP's AI Agent Security guidance](https://cheatsheetseries.owasp.org/cheatsheets/AI_Agent_Security_Cheat_Sheet.html), and sender validation/context isolation in [Electron's security guidance](https://www.electronjs.org/docs/latest/tutorial/security). These are reference criteria; each finding above is grounded in repository evidence.

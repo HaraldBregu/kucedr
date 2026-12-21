@@ -1,69 +1,104 @@
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, lstatSync, readdirSync, statSync } from 'node:fs';
+import path from 'node:path';
 import type { AgentSessionSummary } from '../../../shared/agent_types';
-import type { SessionCategory } from './session_types';
+import { readSealed } from '../../vault/read';
+import { SESSION_INFO_FILE, SESSION_MESSAGES_FILE, SESSION_RUN_FILE, type SessionCategory } from './session_types';
 import { DEFAULT_CATEGORY } from './session_types';
-import { infoFile } from './session_info_file';
+import { infoType } from './session_info_type';
+import { isRecord } from './session_is_record';
 import { isUuid } from './session_is_uuid';
 import { loadMessagesBySessionId } from './session_load_messages_by_session_id';
-import { sessionPath } from './session_session_path';
-import { sessionType } from './session_session_type';
-import { sessionsRoot } from './session_sessions_root';
+import { messagesTitle } from './session_title';
+import { DEFAULT_WORKSPACE } from '../../../shared/workspaces_types';
+import { terminalPrograms } from '../../../shared/terminal';
 
-function sessionTitle(sessionId: string, location: string): string {
+const titles = new Map<string, { at: number; title: string }>();
+const infos = new Map<string, { stamp: string; info: Record<string, unknown> }>();
+
+function sessionInfo(filePath: string): Record<string, unknown> {
 	try {
-		const info = JSON.parse(
-			readFileSync(infoFile(sessionsRoot(location), sessionId), 'utf8')
-		) as { title?: unknown };
-		if (typeof info.title === 'string' && info.title.trim()) return info.title.trim();
+		const stats = lstatSync(filePath);
+		if (stats.isSymbolicLink()) return {};
+		const stamp = `${stats.mtimeMs}:${stats.size}`;
+		const cached = infos.get(filePath);
+		if (cached?.stamp === stamp) return cached.info;
+		const parsed = JSON.parse(readSealed(filePath)) as unknown;
+		const info = isRecord(parsed) ? parsed : {};
+		infos.set(filePath, { stamp, info });
+		return info;
 	} catch {
-		void 0;
+		return {};
 	}
-	const firstUserMessage = loadMessagesBySessionId(sessionId, location).find(
-		(message) => message.role === 'user'
-	);
-	if (!firstUserMessage) return '';
-	const text =
-		typeof firstUserMessage.content === 'string'
-			? firstUserMessage.content
-			: firstUserMessage.content
-					.map((block) =>
-						block.type === 'text' && typeof block.text === 'string' ? block.text : ''
-					)
-					.filter(Boolean)
-					.join(' ');
-	return text.trim().replace(/\s+/g, ' ').slice(0, 60);
+}
+
+function sessionTitle(
+	sessionId: string,
+	root: string,
+	info: Record<string, unknown>,
+	messagesPath: string,
+	messagesAt: number
+): string {
+	if (typeof info.title === 'string' && info.title.trim()) return info.title.trim();
+	if (typeof info.autoTitle === 'string') return info.autoTitle;
+	const cached = titles.get(messagesPath);
+	if (cached?.at === messagesAt) return cached.title;
+	const title = messagesTitle(loadMessagesBySessionId(sessionId, root, false));
+	titles.set(messagesPath, { at: messagesAt, title });
+	return title;
 }
 
 export function listSessions(
-	location: string,
-	category: SessionCategory = DEFAULT_CATEGORY
+	root: string,
+	category: SessionCategory = DEFAULT_CATEGORY,
+	workspace: string = DEFAULT_WORKSPACE,
+	// A bot id lists that bot's chats; null leaves out the chats of every bot that still exists.
+	bot?: string | null,
+	bots: ReadonlySet<string> = new Set(),
+	// true lists only chats a bot was handed by the main agent or another bot, false leaves them out.
+	delegated?: boolean
 ): AgentSessionSummary[] {
-	const root = sessionsRoot(location);
 	if (!existsSync(root)) return [];
 	try {
 		return readdirSync(root, { withFileTypes: true })
-			.filter(
-				(entry) =>
-					entry.isDirectory() && isUuid(entry.name) && sessionType(root, entry.name) === category
-			)
-			.map((entry) => {
-				const stats = statSync(sessionPath(root, entry.name));
-				const messagesPath = sessionPath(root, entry.name, 'messages.json');
-				const runPath = sessionPath(root, entry.name, 'run.jsonl');
-				return {
-					id: entry.name,
-					createdAtMs: stats.birthtimeMs || stats.ctimeMs || stats.mtimeMs,
-					updatedAtMs: Math.max(
-						stats.mtimeMs,
-						existsSync(messagesPath) ? statSync(messagesPath).mtimeMs : 0,
-						existsSync(runPath) ? statSync(runPath).mtimeMs : 0
-					),
-					title: sessionTitle(entry.name, location),
-					category,
-				};
+			.filter((entry) => entry.isDirectory() && isUuid(entry.name))
+			.flatMap((entry) => {
+				const folder = path.join(root, entry.name);
+				const info = sessionInfo(path.join(folder, SESSION_INFO_FILE));
+				if (
+					infoType(info) !== category ||
+					(typeof info.workspace === 'string' ? info.workspace : DEFAULT_WORKSPACE) !== workspace ||
+					(bot !== undefined && !ownedBy(info.bot, bot, bots)) ||
+					(delegated !== undefined && (typeof info.delegatedBy === 'string') !== delegated)
+				)
+					return [];
+				const stats = statSync(folder);
+				const messagesPath = path.join(folder, SESSION_MESSAGES_FILE);
+				const messagesAt = statSync(messagesPath, { throwIfNoEntry: false })?.mtimeMs;
+				const runAt = statSync(path.join(folder, SESSION_RUN_FILE), { throwIfNoEntry: false })?.mtimeMs;
+				const terminal: Record<string, unknown> = isRecord(info.terminal) ? info.terminal : {};
+				const program = terminalPrograms.find((name) => name === terminal.program);
+				return [
+					{
+						id: entry.name,
+						createdAtMs: stats.birthtimeMs || stats.ctimeMs || stats.mtimeMs,
+						updatedAtMs: Math.max(stats.mtimeMs, messagesAt ?? 0, runAt ?? 0),
+						lastMessageAtMs: messagesAt,
+						title: sessionTitle(entry.name, root, info, messagesPath, messagesAt ?? 0),
+						pinned: info.pinned === true,
+						archived: info.archived === true,
+						category,
+						...(typeof info.delegatedBy === 'string' ? { delegatedBy: info.delegatedBy } : {}),
+						...(program ? { program } : {}),
+					},
+				];
 			})
 			.sort((a, b) => b.createdAtMs - a.createdAtMs || b.id.localeCompare(a.id));
 	} catch {
 		return [];
 	}
+}
+
+function ownedBy(owner: unknown, bot: string | null, bots: ReadonlySet<string>): boolean {
+	const id = typeof owner === 'string' && bots.has(owner) ? owner : null;
+	return id === bot;
 }

@@ -1,3 +1,4 @@
+import { webFrame } from 'electron';
 import { typedInvokeUnwrap, typedSend, typedOn } from '../shared/ipc_types';
 import { WindowChannels } from '../shared/ipc_channels_definitions';
 import type { WindowApi } from './index.d';
@@ -15,10 +16,17 @@ export const win: WindowApi = {
 	close: (): void => {
 		typedSend(WindowChannels.close);
 	},
-	openVoiceConversation: (chatSessionId): Promise<void> => {
-		const normalizedChatSessionId = chatSessionId.trim();
-		if (!normalizedChatSessionId) throw new Error('Invalid Voice session id.');
-		return typedInvokeUnwrap(WindowChannels.openVoiceConversation, normalizedChatSessionId);
+	openMain: (): void => {
+		typedSend(WindowChannels.openMain);
+	},
+	showRoute: (route): void => {
+		typedSend(WindowChannels.showRoute, route);
+	},
+	openStart: (): void => {
+		typedSend(WindowChannels.openStart);
+	},
+	openBots: (): void => {
+		typedSend(WindowChannels.openBots);
 	},
 	popupMenu: (): void => {
 		typedSend(WindowChannels.popupMenu);
@@ -27,6 +35,9 @@ export const win: WindowApi = {
 		return typedInvokeUnwrap(WindowChannels.showContextMenu, items);
 	},
 	confirmSignOut: (): Promise<boolean> => typedInvokeUnwrap(WindowChannels.confirmSignOut),
+	confirmDelete: (message: string, detail: string): Promise<boolean> => typedInvokeUnwrap(WindowChannels.confirmDelete, message, detail),
+	confirmSwitch: (message: string, detail: string, confirmLabel?: string): Promise<boolean> =>
+		typedInvokeUnwrap(WindowChannels.confirmSwitch, message, detail, confirmLabel),
 	isMaximized: (): Promise<boolean> => {
 		return typedInvokeUnwrap(WindowChannels.isMaximized);
 	},
@@ -38,6 +49,7 @@ export const win: WindowApi = {
 	},
 	getSize: () => typedInvokeUnwrap(WindowChannels.getSize),
 	setSize: (size) => typedInvokeUnwrap(WindowChannels.setSize, size),
+	zoom: (factor) => webFrame.setZoomFactor(factor),
 	onFullScreenChange: (callback: (isFullScreen: boolean) => void): (() => void) => {
 		return typedOn(WindowChannels.fullScreenChange, callback);
 	},
@@ -80,5 +92,8 @@ export const win: WindowApi = {
 	},
 	onNavigationBarSidebarWidthChanged: (callback: (width: number | null) => void): (() => void) => {
 		return typedOn(WindowChannels.navigationBarSidebarWidthChanged, callback);
+	},
+	onOpenRoute: (callback: (route: string) => void): (() => void) => {
+		return typedOn(WindowChannels.openRoute, callback);
 	},
 } satisfies WindowApi;

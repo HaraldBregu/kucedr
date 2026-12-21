@@ -1,25 +1,31 @@
 import { readFileBounded } from '../../files/read';
+import { readLines } from '../../files/lines';
+import { decodeUtf8 } from '../../files/text';
 import { authorizeFilePath } from '../../files/authorize';
 import { z } from 'zod';
+import { currentWorkspace } from '../../../workspaces/current';
+import { resolveUserPath } from '../../../shared/user_path';
 import { tool } from '../tool';
+import { PATH_DESCRIPTION } from './fields';
+import { MAX_READ_BYTES } from './limit';
 
 export const readTool = tool({
 	id: 'read',
 	category: 'core',
 	name: 'Read file',
 	description:
-		'Read the full UTF-8 contents of a single text file. Use this before editing when you need the current file contents.',
-	planSafe: true,
+		'Read one UTF-8 text file. Use it before editing to see the current contents. For a large file, pass offset and limit to read a slice instead of running bash.',
+	readOnly: true,
 	inputSchema: z.object({
-		path: z
-			.string()
-			.min(1)
-			.describe(
-				'Path relative to the agent filesystem root, or an absolute path. ~ is the OS user home.'
-			),
+		path: z.string().min(1).describe(PATH_DESCRIPTION),
+		offset: z.number().int().min(1).optional().describe('First line to read, 1-based.'),
+		limit: z.number().int().min(1).optional().describe('Maximum number of lines to read.'),
 	}),
-	execute: async ({ path: filePath }, signal) => {
+	access: ({ path: filePath }) => ({ read: [resolveUserPath(filePath, currentWorkspace().files)] }),
+	execute: async ({ path: filePath, offset, limit }, signal) => {
 		const resolved = authorizeFilePath(filePath);
-		return (await readFileBounded(resolved, 2 * 1024 * 1024, signal)).toString('utf8');
+		if (offset === undefined && limit === undefined)
+			return decodeUtf8(await readFileBounded(resolved, MAX_READ_BYTES, signal), resolved);
+		return readLines(resolved, (offset ?? 1) - 1, limit, MAX_READ_BYTES, signal);
 	},
 });

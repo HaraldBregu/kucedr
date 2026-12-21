@@ -4,7 +4,7 @@ import type { SetupState } from './setupState';
 
 export function createInitialSetupState(): SetupState {
 	return {
-		step: 'modelProvider',
+		step: 'extras',
 		serviceStates: createInitialModelServiceState(),
 		loadingModels: false,
 		savingConfig: false,

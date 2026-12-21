@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { REALTIME_VOICE_SAMPLE_RATE as SAMPLE_RATE } from '@shared/realtime_voice';
 import { base64ToPcm16 } from './audio';
-
-const SAMPLE_RATE = 24_000;
 
 export function usePcmPlayback() {
 	const [analyser, setAnalyser] = useState<AnalyserNode | null>(null);

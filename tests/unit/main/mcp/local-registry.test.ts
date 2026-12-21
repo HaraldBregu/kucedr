@@ -1,6 +1,8 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+const pluginDirs = jest.fn();
+jest.mock('../../../../src/main/plugins/plugins_dirs', () => ({ pluginDirs }));
 import { configureLocalMcpServer } from '../../../../src/main/mcp/mcp_local_configure';
 import { importLocalMcpServers } from '../../../../src/main/mcp/mcp_local_import';
 import { listLocalMcpServers } from '../../../../src/main/mcp/mcp_local_list';
@@ -11,6 +13,7 @@ let temp: string;
 
 beforeEach(() => {
 	temp = fs.mkdtempSync(path.join(os.tmpdir(), 'kucedr-mcp-'));
+	pluginDirs.mockReturnValue([{ directory: path.join(temp, 'resources', 'mcp') }]);
 });
 
 afterEach(() => {
@@ -25,8 +28,9 @@ describe('local MCP registry', () => {
 	it('derives local and workspace discovery roots', () => {
 		expect(mcpLocalDiscoveryRoots('/app-data')).toEqual([
 			path.resolve('/app-data', 'mcp', 'servers'),
-			path.resolve(process.cwd(), 'resources', 'mcp'),
+			path.join(temp, 'resources', 'mcp'),
 		]);
+		expect(pluginDirs).toHaveBeenCalledWith('mcp');
 	});
 
 	it('supports scanning the configured local root and workspace root together', () => {

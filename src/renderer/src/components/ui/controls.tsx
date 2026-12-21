@@ -1,18 +1,15 @@
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
-import { CircularLoader } from './loader';
 
 export function PromptInputControls({
 	leadingAction,
 	content,
 	trailingAction,
-	isLoading,
 	fillActions = false,
 }: {
 	readonly leadingAction?: ReactNode;
 	readonly content?: ReactNode;
 	readonly trailingAction?: ReactNode;
-	readonly isLoading: boolean;
 	readonly fillActions?: boolean;
 }): React.JSX.Element {
 	return (
@@ -31,11 +28,6 @@ export function PromptInputControls({
 				)}
 			>
 				{content}
-				{isLoading ? (
-					<div role="status" aria-label="Kucedr is responding" className="text-muted-foreground">
-						<CircularLoader size="sm" />
-					</div>
-				) : null}
 				{trailingAction}
 			</div>
 		</div>

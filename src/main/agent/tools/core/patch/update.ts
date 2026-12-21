@@ -1,9 +1,13 @@
 import { seekSequence } from './sequence';
+import { lineEnding } from '../../../files/eol';
 import type { UpdateChunk } from './types';
 
 export function applyUpdateChunks(filePath: string, contents: string, chunks: UpdateChunk[]): string {
-	const lines = contents.split('\n');
-	if (lines.length > 0 && lines[lines.length - 1] === '') lines.pop();
+	const eol = lineEnding(contents);
+	const bom = contents.startsWith('﻿') ? '﻿' : '';
+	const lines = contents.slice(bom.length).split(eol);
+	const finalNewline = lines[lines.length - 1] === '';
+	if (finalNewline) lines.pop();
 
 	const replacements: Array<[number, number, string[]]> = [];
 	let lineIndex = 0;
@@ -18,7 +22,6 @@ export function applyUpdateChunks(filePath: string, contents: string, chunks: Up
 		if (chunk.oldLines.length === 0) {
 			const insertionIndex = chunk.changeContext && !chunk.isEndOfFile ? lineIndex : lines.length;
 			replacements.push([insertionIndex, 0, chunk.newLines]);
-			lineIndex = insertionIndex;
 			continue;
 		}
 
@@ -35,7 +38,10 @@ export function applyUpdateChunks(filePath: string, contents: string, chunks: Up
 			throw new Error(
 				`Failed to find expected lines in ${filePath}:\n${chunk.oldLines.join('\n')}`
 			);
-		replacements.push([found, pattern.length, newSlice]);
+		const replaced = [...newSlice];
+		for (const [from, to] of chunk.kept)
+			if (from < pattern.length && to < replaced.length) replaced[to] = lines[found + from];
+		replacements.push([found, pattern.length, replaced]);
 		lineIndex = found + pattern.length;
 	}
 
@@ -44,7 +50,7 @@ export function applyUpdateChunks(filePath: string, contents: string, chunks: Up
 	for (const [startIndex, oldLen, newLines] of [...replacements].reverse()) {
 		result.splice(startIndex, oldLen, ...newLines);
 	}
-	if (result.length === 0 || result[result.length - 1] !== '') result.push('');
-	return result.join('\n');
+	if (finalNewline) result.push('');
+	return bom + result.join(eol);
 }
 

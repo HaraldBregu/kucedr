@@ -1,8 +1,18 @@
+import { globSync } from 'node:fs';
+import path from 'node:path';
 import { TextDecoder, TextEncoder } from 'node:util';
 
 Object.assign(globalThis, {
 	TextDecoder: globalThis.TextDecoder ?? TextDecoder,
 	TextEncoder: globalThis.TextEncoder ?? TextEncoder,
+	// Vite's import.meta.glob, as the vite-env-transform rewrites it: the files a
+	// pattern matches, each mapped to the static asset stub.
+	__VITE_GLOB__: (pattern: string) =>
+		Object.fromEntries(
+			globSync(pattern.replace(/^@resources\//, 'resources/'), { cwd: path.resolve(__dirname, '../..') }).map(
+				(file) => [`/${file}`, 'file-mock']
+			)
+		),
 });
 
 // jsdom implements neither of these; components read prefers-color-scheme on

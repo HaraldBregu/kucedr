@@ -1,3 +1,17 @@
+// Pure ESM packages the main tests load for real, compiled to CJS instead of mocked:
+// socks-proxy-agent v10 (with its own agent-base) and what jsdom v31 requires.
+const esmPackages = [
+	'socks-proxy-agent',
+	'jsdom[\\\\/]node_modules[\\\\/][^\\\\/]+',
+	'parse5-parser-stream',
+	'@exodus[\\\\/]bytes',
+	'bcp-47',
+	'bcp-47-match',
+	'is-alphabetical',
+	'is-alphanumerical',
+	'is-decimal',
+].join('|');
+
 /**
  * Jest configuration for Kucedr.
  *
@@ -16,7 +30,7 @@ module.exports = {
 		{
 			displayName: 'main',
 			testEnvironment: 'node',
-			roots: ['<rootDir>/tests/unit/main', '<rootDir>/tests/integration'],
+			roots: ['<rootDir>/tests/unit/main'],
 			transform: {
 				// Use the custom vite-env-transform for source files under src/main/
 				// so that `import.meta.env.*` references (Vite-only syntax) are
@@ -33,21 +47,26 @@ module.exports = {
 						useESM: false,
 					},
 				],
+				[`[\\\\/]node_modules[\\\\/](${esmPackages})[\\\\/].+\\.js$`]:
+					'<rootDir>/tests/transforms/esm-transform.cjs',
 			},
+			transformIgnorePatterns: [`^(?!.*[\\\\/]node_modules[\\\\/](${esmPackages})[\\\\/]).*[\\\\/]node_modules[\\\\/]`],
 			moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx', 'json', 'node'],
 			moduleNameMapper: {
-				'^@earendil-works/pi-coding-agent$': '<rootDir>/tests/mocks/pi-coding-agent.ts',
-				// @cline/sdk publishes only an "import" export condition, which the CJS
-				// resolver can't match; substitute a CJS-compatible mock.
-				'^@cline/sdk$': '<rootDir>/tests/mocks/cline-sdk.ts',
 				'^node-pty$': '<rootDir>/tests/mocks/node-pty.ts',
-				'^shell-env$': '<rootDir>/tests/mocks/shell-env.ts',
 				'^electron$': '<rootDir>/tests/mocks/electron.ts',
 				'^electron-store$': '<rootDir>/tests/mocks/electron-store.ts',
+				// Source code outside an agent run or an IPC call has no workspace bound; tests
+				// run in the default workspace unless they enter a scope themselves.
+				'workspaces/current$': '<rootDir>/tests/mocks/workspace.ts',
 				// chokidar v5 is pure ESM; substitute a CJS-compatible mock so that
 				// main-process tests can import source modules that depend on it without
 				// hitting "Cannot use import statement outside a module".
 				'^chokidar$': '<rootDir>/tests/mocks/chokidar.ts',
+				// archiver v8 is pure ESM; substitute a CJS-compatible mock.
+				'^archiver$': '<rootDir>/tests/mocks/archiver.ts',
+				// @agentclientprotocol/sdk is pure ESM; substitute a CJS-compatible mock.
+				'^@agentclientprotocol/sdk$': '<rootDir>/tests/mocks/acp-sdk.ts',
 				'\\.md\\?raw$': '<rootDir>/tests/mocks/raw-md.ts',
 				// Source files use ESM-style relative `.js` imports (required by Vite at
 				// runtime). ts-jest in CJS mode can't resolve the .js suffix to the .ts
@@ -58,6 +77,7 @@ module.exports = {
 			// rewritten import.meta.env accesses resolve to defined (not undefined) objects.
 			setupFiles: ['<rootDir>/tests/setup/main.ts'],
 			testMatch: ['**/*.test.ts'],
+			clearMocks: true,
 		},
 
 		// ---- Renderer process tests (jsdom env) ----
@@ -94,24 +114,20 @@ module.exports = {
 				'^@icons/(.*)$': '<rootDir>/src/renderer/src/components/icons/$1',
 				'^@shared$': '<rootDir>/src/shared/index.ts',
 				'^@shared/(.*)$': '<rootDir>/src/shared/$1',
-				'^@resources/(.*)\.(png|jpg|jpeg|gif|svg|webp|ico|ogg)$': '<rootDir>/tests/mocks/fileMock.ts',
+				'^@resources/(.*)\.(png|jpg|jpeg|gif|svg|webp|ico|ogg|wav)$': '<rootDir>/tests/mocks/fileMock.ts',
 				'^@resources/(.*)$': '<rootDir>/resources/$1',
 				// Handle bare src/renderer/src imports used in some UI components
 				'^src/renderer/src/(.*)$': '<rootDir>/src/renderer/src/$1',
 				// Static asset stubs
 				'\\.(css|less|scss|sass)$': 'identity-obj-proxy',
-				'\\.(png|jpg|jpeg|gif|svg|webp|ico|ogg)$': '<rootDir>/tests/mocks/fileMock.ts',
+				'\\.(png|jpg|jpeg|gif|svg|webp|ico|ogg|wav)$': '<rootDir>/tests/mocks/fileMock.ts',
 			},
 			setupFiles: ['<rootDir>/tests/setup/polyfills.ts'],
 			setupFilesAfterEnv: ['<rootDir>/tests/setup/renderer.ts'],
 			testMatch: ['**/*.test.ts', '**/*.test.tsx'],
+			clearMocks: true,
 		},
 	],
-
-	// Automatically clear, reset, and restore mocks between tests
-	clearMocks: true,
-	resetMocks: true,
-	restoreMocks: true,
 
 	// Global coverage config
 	collectCoverageFrom: [

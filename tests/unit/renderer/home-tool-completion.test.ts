@@ -122,9 +122,9 @@ it('stops a running tool when its agent run is cancelled', () => {
 		tools: [
 			{
 				toolCallId: 'image-1',
-				type: 'create_image',
+				type: 'media',
 				state: 'input-available',
-				input: { prompt: 'A mountain' },
+				input: { kind: 'image', prompt: 'A mountain' },
 			},
 		],
 	};
@@ -157,9 +157,9 @@ it('stops a running tool when its agent run fails', () => {
 		tools: [
 			{
 				toolCallId: 'image-1',
-				type: 'create_image',
+				type: 'media',
 				state: 'input-available',
-				input: { prompt: 'A mountain' },
+				input: { kind: 'image', prompt: 'A mountain' },
 			},
 		],
 	};

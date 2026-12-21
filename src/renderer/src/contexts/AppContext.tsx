@@ -8,20 +8,37 @@ import React, {
 	useState,
 	type ReactNode,
 } from 'react';
-import i18n from '../i18n';
+import i18n, { getInitialLanguage, LANGUAGE_STORAGE_KEY } from '../i18n';
 import { configureSounds } from '@/lib/sounds/configure';
 import { playSound } from '@/lib/sounds/play';
-import type {
-	AppLanguage,
-	AppTheme,
-	VoiceAgentAppearance,
+import { useAppTheme } from '@/components/app/navigationbar/hooks/useAppTheme';
+import {
+	APP_SETTING_DEFAULTS,
+	type AppFont,
+	type AppLanguage,
+	type AppTheme,
+	type ChatTextSize,
 } from '../../../shared/app_types';
 
-const LANGUAGE_STORAGE_KEY = 'app-language';
 const THEME_STORAGE_KEY = 'app-theme';
-const VOICE_AGENT_APPEARANCE_STORAGE_KEY = 'voice-agent-appearance';
+const CHAT_TEXT_SIZE_STORAGE_KEY = 'chat-text-size';
+const FONT_STORAGE_KEY = 'app-font';
 
-export type { AppLanguage, AppTheme, VoiceAgentAppearance };
+export const CHAT_TEXT_SIZES: Record<ChatTextSize, string> = {
+	'extra-small': '13px',
+	small: '14px',
+	medium: '16px',
+	large: '18px',
+	'extra-large': '20px',
+};
+
+const APP_FONTS: Record<AppFont, string> = {
+	inter: "'Inter Variable', var(--font-sans)",
+	atkinson: "'Atkinson Hyperlegible', var(--font-sans)",
+	system: 'var(--font-sans)',
+};
+
+export type { AppFont, AppLanguage, AppTheme, ChatTextSize };
 export type SidebarState = 'expanded' | 'collapsed';
 
 export interface AppContextValue {
@@ -31,8 +48,12 @@ export interface AppContextValue {
 	setTheme: (theme: AppTheme) => void;
 	soundFeedbackEnabled: boolean;
 	setSoundFeedbackEnabled: (enabled: boolean) => void;
-	voiceAgentAppearance: VoiceAgentAppearance;
-	setVoiceAgentAppearance: (appearance: VoiceAgentAppearance) => void;
+	chatTextSize: ChatTextSize;
+	setChatTextSize: (size: ChatTextSize) => void;
+	chatOutline: boolean;
+	setChatOutline: (enabled: boolean) => void;
+	font: AppFont;
+	setFont: (font: AppFont) => void;
 	resetState: () => void;
 }
 
@@ -41,18 +62,7 @@ interface AppProviderProps {
 	initialState?: {
 		language?: AppLanguage;
 		theme?: AppTheme;
-		voiceAgentAppearance?: VoiceAgentAppearance;
 	};
-}
-
-function readPersistedLanguage(): AppLanguage {
-	try {
-		const stored = localStorage.getItem(LANGUAGE_STORAGE_KEY);
-		if (stored === 'en' || stored === 'it') return stored;
-	} catch {
-		/* empty */
-	}
-	return 'en';
 }
 
 function readPersistedTheme(): AppTheme {
@@ -62,16 +72,27 @@ function readPersistedTheme(): AppTheme {
 	} catch {
 		/* empty */
 	}
-	return 'dark';
+	return APP_SETTING_DEFAULTS.theme;
 }
 
-function readPersistedVoiceAgentAppearance(): VoiceAgentAppearance {
+function readPersistedChatTextSize(): ChatTextSize {
 	try {
-		if (localStorage.getItem(VOICE_AGENT_APPEARANCE_STORAGE_KEY) === 'orb-07') return 'orb-07';
+		const stored = localStorage.getItem(CHAT_TEXT_SIZE_STORAGE_KEY);
+		if (stored && Object.hasOwn(CHAT_TEXT_SIZES, stored)) return stored as ChatTextSize;
 	} catch {
 		/* empty */
 	}
-	return 'persona';
+	return APP_SETTING_DEFAULTS.chatTextSize;
+}
+
+function readPersistedFont(): AppFont {
+	try {
+		const stored = localStorage.getItem(FONT_STORAGE_KEY);
+		if (stored && Object.hasOwn(APP_FONTS, stored)) return stored as AppFont;
+	} catch {
+		/* empty */
+	}
+	return APP_SETTING_DEFAULTS.font;
 }
 
 function applyTheme(theme: AppTheme): void {
@@ -84,17 +105,18 @@ function applyTheme(theme: AppTheme): void {
 const AppContext = createContext<AppContextValue | undefined>(undefined);
 
 export function AppProvider({ children, initialState }: AppProviderProps): React.JSX.Element {
-	const [soundFeedbackEnabled, setSoundFeedbackEnabledState] = useState(false);
+	useAppTheme();
+	const [soundFeedbackEnabled, setSoundFeedbackEnabledState] = useState(APP_SETTING_DEFAULTS.soundFeedbackEnabled);
 	const soundPreferenceVersion = useRef(0);
 	const [language, setLanguageState] = useState<AppLanguage>(
-		initialState?.language ?? readPersistedLanguage()
+		initialState?.language ?? getInitialLanguage()
 	);
 	const [theme, setThemeState] = useState<AppTheme>(
 		initialState?.theme ?? readPersistedTheme()
 	);
-	const [voiceAgentAppearance, setVoiceAgentAppearanceState] = useState<VoiceAgentAppearance>(
-		initialState?.voiceAgentAppearance ?? readPersistedVoiceAgentAppearance()
-	);
+	const [chatTextSize, setChatTextSizeState] = useState<ChatTextSize>(readPersistedChatTextSize);
+	const [chatOutline, setChatOutlineState] = useState(APP_SETTING_DEFAULTS.chatOutline);
+	const [font, setFontState] = useState<AppFont>(readPersistedFont);
 
 	// localStorage is the synchronous paint cache (avoids a theme/language flash);
 	// the app settings store is the durable source of truth, hydrated on mount.
@@ -113,14 +135,21 @@ export function AppProvider({ children, initialState }: AppProviderProps): React
 		void window.app.setSoundFeedbackEnabled(enabled);
 		if (enabled) playSound('navigate');
 	}, []);
-	const setVoiceAgentAppearance = useCallback(
-		(next: VoiceAgentAppearance) => setVoiceAgentAppearanceState(next),
-		[]
-	);
+	const setChatTextSize = useCallback((size: ChatTextSize) => {
+		setChatTextSizeState(size);
+		void window.app.setChatTextSize(size);
+	}, []);
+	const setChatOutline = useCallback((enabled: boolean) => {
+		setChatOutlineState(enabled);
+		void window.app.setChatOutline(enabled);
+	}, []);
+	const setFont = useCallback((next: AppFont) => {
+		setFontState(next);
+		void window.app.setFont(next);
+	}, []);
 	const resetState = useCallback(() => {
-		setLanguageState(readPersistedLanguage());
+		setLanguageState(getInitialLanguage());
 		setThemeState(readPersistedTheme());
-		setVoiceAgentAppearanceState(readPersistedVoiceAgentAppearance());
 	}, []);
 
 	useEffect(() => {
@@ -146,20 +175,11 @@ export function AppProvider({ children, initialState }: AppProviderProps): React
 	}, []);
 
 	useEffect(() => {
-		const offAppearanceChanged = window.app.onVoiceAgentAppearanceChanged(
-			setVoiceAgentAppearanceState
-		);
-		void Promise.all([
-			window.app.getLanguage(),
-			window.app.getTheme(),
-			window.app.getVoiceAgentAppearance(),
-		]).then(([lang, th, appearance]) => {
+		void Promise.all([window.app.getLanguage(), window.app.getTheme()]).then(([lang, th]) => {
 			setLanguageState(lang);
 			setThemeState(th);
-			setVoiceAgentAppearanceState(appearance);
 			hydrated.current = true;
 		});
-		return offAppearanceChanged;
 	}, []);
 
 	useEffect(() => {
@@ -188,13 +208,38 @@ export function AppProvider({ children, initialState }: AppProviderProps): React
 	}, [theme]);
 
 	useEffect(() => {
+		document.documentElement.style.setProperty('--chat-text-size', CHAT_TEXT_SIZES[chatTextSize]);
 		try {
-			localStorage.setItem(VOICE_AGENT_APPEARANCE_STORAGE_KEY, voiceAgentAppearance);
+			localStorage.setItem(CHAT_TEXT_SIZE_STORAGE_KEY, chatTextSize);
 		} catch {
 			/* empty */
 		}
-		if (hydrated.current) void window.app.setVoiceAgentAppearance(voiceAgentAppearance);
-	}, [voiceAgentAppearance]);
+	}, [chatTextSize]);
+
+	useEffect(() => {
+		void window.app.getChatTextSize().then(setChatTextSizeState);
+		return window.app.onChatTextSizeChanged(setChatTextSizeState);
+	}, []);
+
+	useEffect(() => {
+		void window.app.getChatOutline().then(setChatOutlineState);
+	}, []);
+
+	useEffect(() => {
+		document.documentElement.style.setProperty('--app-font', APP_FONTS[font]);
+		try {
+			localStorage.setItem(FONT_STORAGE_KEY, font);
+		} catch {
+			/* empty */
+		}
+	}, [font]);
+
+	useEffect(() => {
+		void window.app.getFont().then(setFontState);
+		return window.app.onFontChanged(setFontState);
+	}, []);
+
+	useEffect(() => window.app.onLanguageChanged(setLanguageState), []);
 
 	const value = useMemo<AppContextValue>(
 		() => ({
@@ -204,8 +249,12 @@ export function AppProvider({ children, initialState }: AppProviderProps): React
 			setTheme,
 			soundFeedbackEnabled,
 			setSoundFeedbackEnabled,
-			voiceAgentAppearance,
-			setVoiceAgentAppearance,
+			chatTextSize,
+			setChatTextSize,
+			chatOutline,
+			setChatOutline,
+			font,
+			setFont,
 			resetState,
 		}),
 		[
@@ -215,8 +264,12 @@ export function AppProvider({ children, initialState }: AppProviderProps): React
 			setTheme,
 			soundFeedbackEnabled,
 			setSoundFeedbackEnabled,
-			voiceAgentAppearance,
-			setVoiceAgentAppearance,
+			chatTextSize,
+			setChatTextSize,
+			chatOutline,
+			setChatOutline,
+			font,
+			setFont,
 			resetState,
 		]
 	);

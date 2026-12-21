@@ -2,10 +2,7 @@ const findModel = jest.fn();
 
 jest.mock('../../../../../src/main/models', () => ({ findModel }));
 
-import {
-	DEFAULT_MODEL_OUTPUT_TOKENS,
-	modelOutputLimit,
-} from '../../../../../src/main/agent/runner/run_model_output_limit';
+import { modelOutputLimit } from '../../../../../src/main/agent/runner/run_model_output_limit';
 
 beforeEach(() => {
 	findModel.mockReset();
@@ -22,10 +19,38 @@ it('uses the provider-documented default instead of the maximum output capabilit
 	expect(modelOutputLimit('deepseek', 'deepseek-flash', {})).toBe(32_768);
 });
 
-it('does not treat a catalog maximum as the default request size', () => {
+it('uses a catalog maximum as the default request size', () => {
 	findModel.mockReturnValue({
 		metadata: { inputs: { max_tokens: { type: 'integer', maximum: 384_000 } } },
 	});
 
-	expect(modelOutputLimit('provider', 'model', {})).toBe(DEFAULT_MODEL_OUTPUT_TOKENS);
+	expect(modelOutputLimit('provider', 'model', {})).toBe(384_000);
+});
+
+it('uses the configured completion token budget and bounds it by the documented maximum', () => {
+	findModel.mockReturnValue({
+		metadata: {
+			outputTokensField: 'max_completion_tokens',
+			inputs: {
+				max_tokens: { type: 'integer', maximum: 131_072 },
+				max_completion_tokens: { type: 'integer', maximum: 131_072 },
+			},
+		},
+	});
+
+	expect(modelOutputLimit('inception', 'mercury-3', {
+		max_completion_tokens: 100_000,
+		max_tokens: 1_000,
+	})).toBe(100_000);
+	expect(modelOutputLimit('inception', 'mercury-3', { max_completion_tokens: 150_000 })).toBe(131_072);
+	expect(modelOutputLimit('inception', 'mercury-3', { max_tokens: 24_000 })).toBe(24_000);
+});
+
+it('retains the output cap for models without a documented maximum', () => {
+	expect(modelOutputLimit('provider', 'model', { max_completion_tokens: 100_000 })).toBe(65_536);
+});
+
+it('bounds a configured value only by the documented maximum', () => {
+	findModel.mockReturnValue({ metadata: { inputs: { max_tokens: { type: 'integer', maximum: 384_000 } } } });
+	expect(modelOutputLimit('provider', 'model', { max_tokens: 100_000 })).toBe(100_000);
 });

@@ -16,6 +16,10 @@ import type {
 	CodingSessionSnapshot,
 } from '../../shared/coding_types';
 import { isCodingSettings } from '../../shared/coding_types';
+import { readSealed } from '../vault/read';
+import { seal } from '../vault/seal';
+import { sealLine } from '../vault/seal_line';
+import { unsealLine } from '../vault/unseal_line';
 import { codingSessionsLocation } from './location';
 import { transcript, type JournalEvent } from './transcript';
 
@@ -48,7 +52,7 @@ export class CoderSessions {
 	read(id: string): CoderSession | undefined {
 		const file = this.file(id, '.json');
 		if (!existsSync(file)) return undefined;
-		const session = JSON.parse(readFileSync(file, 'utf8')) as CoderSession;
+		const session = JSON.parse(readSealed(file)) as CoderSession;
 		return isCodingSettings(session.settings) && session.runtime === session.settings.runtime
 			? session
 			: undefined;
@@ -82,13 +86,13 @@ export class CoderSessions {
 		const directory = this.workspaceSessions(session.projectId);
 		mkdirSync(directory, { recursive: true });
 		const file = existsSync(existing) ? existing : path.join(directory, session.id + '.json');
-		writeFileSync(file + '.tmp', JSON.stringify(session), { mode: 0o600 });
+		writeFileSync(file + '.tmp', seal(JSON.stringify(session)), { mode: 0o600 });
 		renameSync(file + '.tmp', file);
 	}
 	append(id: string, event: JournalEvent['event']): void {
 		appendFileSync(
 			this.file(id, '.jsonl'),
-			JSON.stringify({ event, timestamp: new Date().toISOString() }) + '\n',
+			sealLine(JSON.stringify({ event, timestamp: new Date().toISOString() })) + '\n',
 			{ mode: 0o600 }
 		);
 	}
@@ -99,7 +103,7 @@ export class CoderSessions {
 		for (let i = 0; i < lines.length; i++) {
 			if (!lines[i]) continue;
 			try {
-				entries.push(JSON.parse(lines[i]) as JournalEvent);
+				entries.push(JSON.parse(unsealLine(lines[i])) as JournalEvent);
 			} catch (error) {
 				if (i < lines.length - 1) throw error;
 			}

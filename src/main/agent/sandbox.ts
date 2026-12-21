@@ -1,7 +1,6 @@
 import { processTreeAlive } from './execution/alive';
 import { terminateProcessTree } from './execution/terminate';
 import fs from 'node:fs/promises';
-import os from 'node:os';
 import path from 'node:path';
 import {
 	SandboxManager,
@@ -15,14 +14,18 @@ import type { ChildProcess } from 'node:child_process';
 import type { SandboxStatus } from '../../shared/sandbox';
 import { getPermissions } from './agent_store';
 import { userDataLocation } from '../shared/user_data_location';
-import { resolveUserPath } from '../shared/user_path';
-import { permissionFor } from './permissions/permission_for';
-import { recursivePermissionRule } from './permissions/recursive_permission_rule';
-import type { AgentInteractionMode } from '../../shared/agent_types';
-import { agentLocation } from '../shared/agent_location';
+import { ruleMatches } from './permissions/rule_matches';
+import type { PermissionRule } from './permissions/permissions_types';
+import { currentWorkspace } from '../workspaces/current';
 import { sandboxSystemReads } from './sandbox/reads';
+import { privateKeys } from './sandbox/keys';
+import { configWrites } from './sandbox/configs';
+import { sandboxCredentials } from './sandbox/credentials';
+import { egress } from './sandbox/egress';
+import { refused } from './sandbox/sites';
 import { realPath } from '../shared/real_path';
 import { isPathWithin } from './permissions/permissions_path';
+import { protectedRoots } from './permissions/protected';
 
 const WINDOWS_SANDBOX_GUIDANCE =
 	'Open Settings > Permissions and complete Windows sandbox setup; administrator or IT approval may be required. Chat and non-command tools remain available.';
@@ -43,7 +46,8 @@ export class ExecSandbox {
 	private transition: Promise<void> = Promise.resolve();
 	private readonly children = new Set<ChildProcess>();
 	private readonly temporaryDirectory = path.join(userDataLocation(), 'sandbox');
-	private readonly planSettings = new Map<string, string>();
+	private readonly readOnlyDirectory = path.join(userDataLocation(), 'readonly');
+	private readonly readOnlyFolders = new Map<string, string>();
 
 	requiredRoots(roots: readonly string[]): string[] {
 		const resolved = roots.map(realPath);
@@ -59,9 +63,9 @@ export class ExecSandbox {
 		commandId: string,
 		signal?: AbortSignal,
 		approvedRoots: readonly string[] = [],
-		interactionMode: AgentInteractionMode = 'default'
+		readOnly = false
 	): Promise<SandboxedCommand> {
-		if (interactionMode === 'plan') return this.wrapPlan(command, commandId);
+		if (readOnly) return this.wrapReadOnly(command, commandId);
 		await this.ensureReady();
 		if (process.platform === 'win32' && approvedRoots.length > 0) {
 			throw new Error(
@@ -69,12 +73,11 @@ export class ExecSandbox {
 			);
 		}
 		const { config } = await this.configuration(approvedRoots);
-		const approvedPatterns = approvedRoots.map(recursivePermissionRule);
-		const customConfig = process.platform !== 'win32' || approvedPatterns.length > 0
+		const customConfig = process.platform !== 'win32' || approvedRoots.length > 0
 			? {
 					filesystem: {
 						...config.filesystem,
-						allowWrite: [...(config.filesystem.allowWrite ?? []), ...approvedPatterns],
+						allowWrite: [...(config.filesystem.allowWrite ?? []), ...approvedRoots],
 					},
 			}
 			: undefined;
@@ -90,7 +93,7 @@ export class ExecSandbox {
 			command: wrapped.argv[0],
 			args: wrapped.argv.slice(1),
 			env: {
-				...wrapped.env,
+				...Object.fromEntries(Object.entries(wrapped.env).filter(([key, value]) => process.env[key] !== value)),
 				TMPDIR: this.temporaryDirectory,
 				TMP: this.temporaryDirectory,
 				TEMP: this.temporaryDirectory,
@@ -110,22 +113,28 @@ export class ExecSandbox {
 	}
 
 	annotate(commandId: string, stderr: string): string {
+		const hosts = [...refused];
+		refused.clear();
 		const annotated = SandboxManager.annotateStderrWithSandboxFailures(commandId, stderr);
+		if (hosts.length > 0) {
+			return `${annotated.replaceAll('(user denied)', '(not on the allowed sites)')}\nNetwork access to ${hosts.join(', ')} was refused: commands may only reach the sites allowed in Settings > Privacy. Retry with allowHosts listing the sites the command needs to ask the user.`;
+		}
 		if (annotated !== stderr) {
-			return `${annotated}\nA sandbox restriction blocked this operation. Declare the outside directory in additionalRoots to request access.`;
+			return `${annotated}\nA sandbox restriction blocked this operation. Declare the outside directory in additionalRoots to request access. A command that listens on a port or connects to a local service needs elevated.`;
 		}
 		if (/operation not permitted|permission denied|\bEPERM\b/i.test(stderr)) {
-			return `${stderr}\nA filesystem sandbox may have blocked this operation. Declare the outside directory in additionalRoots to request access.`;
+			return `${stderr}\nThe sandbox may have blocked this operation. Declare the outside directory in additionalRoots to request access. A command that listens on a port or connects to a local service needs elevated.`;
 		}
 		return stderr;
 	}
 
 	cleanup(commandId?: string): void {
 		if (commandId) {
-			const settings = this.planSettings.get(commandId);
-			if (settings) {
-				this.planSettings.delete(commandId);
-				void fs.unlink(settings).catch(() => undefined);
+			const folder = this.readOnlyFolders.get(commandId);
+			if (folder) {
+				this.readOnlyFolders.delete(commandId);
+				void fs.rm(folder, { recursive: true, force: true }).catch(() => undefined);
+				return;
 			}
 		}
 		SandboxManager.cleanupAfterCommand();
@@ -217,7 +226,7 @@ export class ExecSandbox {
 				await SandboxManager.reset();
 			}
 			try {
-				await SandboxManager.initialize(config);
+				await SandboxManager.initialize(config, egress);
 			} catch (cause) {
 				const guidance =
 					process.platform === 'win32'
@@ -238,33 +247,39 @@ export class ExecSandbox {
 		config: SandboxRuntimeConfig;
 		fingerprint: string;
 	}> {
+		await fs.mkdir(this.readOnlyDirectory, { recursive: true });
 		const permissions = getPermissions();
-		const resolveRules = (rules: string[]): string[] =>
-			rules.map((rule) => rule === '*' ? path.parse(os.homedir()).root : resolveUserPath(rule, os.homedir()));
-		const explicitReadDenies = resolveRules([...permissions.exec.deny, ...permissions.read.deny]);
-		const explicitWriteDenies = resolveRules([...permissions.exec.deny, ...permissions.write.deny]);
-		if ([...explicitReadDenies, ...explicitWriteDenies].some((rule) => /[*?[\]{}]/.test(rule.replace(/[\\/]\*\*$/, ''))))
-			throw new Error('Command sandbox rules must use exact paths or a trailing /**. Refine the blocked pattern before executing commands.');
+		const roots = (rules: PermissionRule[]): string[] => rules.map((rule) => rule.root);
+		const explicitReadDenies = roots([...permissions.exec.deny, ...permissions.read.deny]);
+		const explicitWriteDenies = roots([...permissions.exec.deny, ...permissions.write.deny]);
 		const allowWrite = [
-			...resolveRules(permissions.exec.allow),
+			...roots(permissions.exec.allow),
 			this.temporaryDirectory,
 		];
+		const writable: PermissionRule[] = [
+			...permissions.exec.allow,
+			{ root: this.temporaryDirectory, recursive: false },
+			...approvedRoots.map((root) => ({ root, recursive: true })),
+		];
+		const guarded = protectedRoots();
 		const denyWrite = [
 			...explicitWriteDenies,
 			...getDefaultWritePaths().filter((value) =>
 				!value.startsWith('/dev/') &&
-				permissionFor({ allow: [...allowWrite, ...approvedRoots.map(recursivePermissionRule)], deny: [] }, value, 'write') !== 'allow'
+				!writable.some((rule) => ruleMatches(rule, value))
 			),
+			...(await this.protectedWrites(guarded.write, [...guarded.writable, realPath(this.temporaryDirectory)])),
+			...configWrites([...roots(permissions.exec.allow), ...approvedRoots]),
 		];
-		const denyRead = explicitReadDenies;
+		const denyRead = [...explicitReadDenies, ...guarded.read, ...sandboxCredentials(), ...privateKeys()];
 		const allowRead: string[] = [];
 		const windowsPath = this.vendoredWindowsPath();
 		const seccompPath = this.vendoredSeccompPath();
 		const config: SandboxRuntimeConfig = {
 			network: {
-				allowedDomains: ['*'],
+				allowedDomains: [],
 				deniedDomains: [],
-				allowLocalBinding: true,
+				allowLocalBinding: false,
 				allowUnixSockets: [],
 				allowAllUnixSockets: false,
 			},
@@ -284,25 +299,27 @@ export class ExecSandbox {
 		return {
 			config,
 			fingerprint: process.platform === 'win32'
-				? JSON.stringify({ allowRead, allowWrite, denyRead, denyWrite })
-				: 'sandbox-runtime-v2',
+				? JSON.stringify({ allowRead, allowWrite, denyRead, denyWrite, network: config.network })
+				: JSON.stringify({ network: config.network }),
 		};
 	}
 
-	private async wrapPlan(command: string, commandId: string): Promise<SandboxedCommand> {
+	private async wrapReadOnly(command: string, commandId: string): Promise<SandboxedCommand> {
 		await this.configuration();
 		const permissions = getPermissions();
 		const deniedReads = [...permissions.exec.deny, ...permissions.read.deny];
 		await fs.mkdir(this.temporaryDirectory, { recursive: true });
-		const settingsPath = path.join(this.temporaryDirectory, `${commandId}.json`);
+		const folder = await fs.mkdtemp(`${this.readOnlyDirectory}${path.sep}`);
+		const home = path.join(folder, 'home');
+		await fs.mkdir(home);
+		const settingsPath = path.join(folder, 'settings.json');
 		const readPaths = [
-			agentLocation(),
+			currentWorkspace().files,
 			this.temporaryDirectory,
+			home,
 			...sandboxSystemReads(),
 			...(process.platform === 'linux' ? [this.vendoredSeccompPath()] : []),
-		].filter((value) =>
-			permissionFor({ allow: [], deny: deniedReads }, value, 'read') !== 'deny'
-		);
+		].filter((value) => !deniedReads.some((rule) => ruleMatches(rule, value)));
 		const persistentDefaults = getDefaultWritePaths().filter(
 			(value) => !value.startsWith('/dev/')
 		);
@@ -315,15 +332,18 @@ export class ExecSandbox {
 				allowAllUnixSockets: false,
 			},
 			filesystem: {
-				denyRead: [path.parse(agentLocation()).root, ...deniedReads.map((rule) => rule === '*' ? path.parse(agentLocation()).root : resolveUserPath(rule, os.homedir()))],
+				denyRead: [path.parse(currentWorkspace().files).root, ...deniedReads.map((rule) => rule.root), ...protectedRoots().read, ...sandboxCredentials(), ...privateKeys()],
 				allowRead: readPaths,
-				allowWrite: [this.temporaryDirectory],
-				denyWrite: [agentLocation(), ...persistentDefaults],
+				allowWrite: [this.temporaryDirectory, home],
+				denyWrite: [currentWorkspace().files, ...persistentDefaults],
 			},
 			enableWeakerNestedSandbox: false,
 			enableWeakerNetworkIsolation: false,
 			allowAppleEvents: false,
 			allowPty: false,
+			javaAgentJarPath: this.unpackedPath(
+				path.resolve(path.dirname(VENDORED_SRT_WIN_EXE), '..', '..', 'java-proxy-agent', 'srt-proxy-agent.jar')
+			),
 			...(process.platform === 'win32'
 				? { windows: { srtWin: { path: this.vendoredWindowsPath() } } }
 				: {}),
@@ -332,22 +352,30 @@ export class ExecSandbox {
 				: {}),
 		};
 		await fs.writeFile(settingsPath, JSON.stringify(config), { mode: 0o600 });
-		this.planSettings.set(commandId, settingsPath);
-		const cliPath = this.unpackedPath(
-			path.resolve(path.dirname(VENDORED_SRT_WIN_EXE), '..', '..', '..', 'dist', 'cli.js')
-		);
+		this.readOnlyFolders.set(commandId, folder);
+		const cliPath = path.resolve(path.dirname(VENDORED_SRT_WIN_EXE), '..', '..', '..', 'dist', 'cli.js');
 		return {
 			command: process.execPath,
 			args: [cliPath, '--settings', settingsPath, '-c', command],
 			env: {
 				ELECTRON_RUN_AS_NODE: '1',
-				HOME: this.temporaryDirectory,
+				HOME: home,
 				TMPDIR: this.temporaryDirectory,
 				TMP: this.temporaryDirectory,
 				TEMP: this.temporaryDirectory,
 			},
 			commandId,
 		};
+	}
+
+	private async protectedWrites(roots: readonly string[], writable: readonly string[]): Promise<string[]> {
+		const nested = await Promise.all(roots.map(async (root) => {
+			if (writable.some((directory) => isPathWithin(directory, root))) return [];
+			if (!writable.some((directory) => isPathWithin(root, directory))) return [root];
+			const entries = await fs.readdir(root).catch(() => []);
+			return this.protectedWrites(entries.map((entry) => path.join(root, entry)), writable);
+		}));
+		return nested.flat();
 	}
 
 	private vendoredWindowsPath(): string {

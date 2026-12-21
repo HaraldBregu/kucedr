@@ -1,11 +1,14 @@
-import type { MemoryMessage } from '../../shared/memory_types';
+import type { MemoryMessage, MemoryRoute } from '../../shared/memory_types';
 
 export function snapshotMarkdown(
 	sessionId: string,
 	messages: readonly MemoryMessage[],
-	date = new Date()
+	date = new Date(),
+	route?: MemoryRoute
 ): string {
 	const sections: string[] = [`# Session ${sessionId}`, '', `**Date:** ${date.toISOString()}`];
+	if (route && /^\S+$/.test(route.providerId) && /^\S(?:[^\n]*\S)?$/.test(route.modelId))
+		sections.push(`**Model:** ${route.providerId} ${route.modelId}`);
 	for (const message of messages) {
 		if (message.role !== 'user' && message.role !== 'assistant') continue;
 		const text =

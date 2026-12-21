@@ -3,13 +3,16 @@ import os from 'node:os';
 import path from 'node:path';
 
 let location: string;
+let workspace: Workspace;
 const mockStream = jest.fn();
 
 jest.mock('../../../../src/main/shared/agent_location', () => ({
 	agentLocation: () => location,
 }));
+jest.mock('../../../../src/main/workspaces/current', () => ({
+	currentWorkspace: () => workspace,
+}));
 jest.mock('../../../../src/main/tasks', () => ({ initTask: jest.fn() }));
-jest.mock('../../../../src/main/health', () => ({}));
 jest.mock('../../../../src/main/agent/permissions', () => ({}));
 jest.mock('../../../../src/main/agent/skills', () =>
 	jest.requireActual('../../../../src/main/agent/skills/skills_parse_command')
@@ -23,14 +26,15 @@ jest.mock('../../../../src/main/agent/runner/run_stream', () => ({
 }));
 
 import { Agent } from '../../../../src/main/agent/agent';
-import { readGoal } from '../../../../src/main/agent/goal/read';
-import { sessionDir } from '../../../../src/main/agent/session';
 import type { ExecSandbox } from '../../../../src/main/agent/sandbox';
+import { buildWorkspace } from '../../../../src/main/workspaces/build';
+import type { Workspace } from '../../../../src/main/workspaces/types';
 
 const SESSION_ID = '11111111-1111-4111-8111-111111111111';
 
 beforeEach(() => {
 	location = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'kucedr-reply-')), 'agent');
+	workspace = buildWorkspace('default', path.dirname(location), location);
 	mockStream.mockReset().mockImplementation(async function* () {
 		yield* [];
 	});
@@ -43,7 +47,6 @@ afterEach(() => {
 it.each([
 	['Explain this', 'Explain this', undefined],
 	['/skill writer Explain this', 'Explain this', 'writer'],
-	['/goal Explain this', 'Explain this', undefined],
 ])(
 	'persists reply context and preserves command semantics for %s',
 	async (message, prompt, skill) => {
@@ -53,17 +56,16 @@ it.each([
 			sessionId: SESSION_ID,
 			replyTo: 'Earlier answer',
 		});
-		const expected = `> **Replying to Kucedr**\n>\n> Earlier answer\n\n${prompt}`;
+		const expected = `> **Replying to Kucedr**\n> Earlier answer\n\n${prompt}`;
 		const [, session, input] = mockStream.mock.calls[0];
 		expect(input.message).toBe(expected);
 		expect(input.explicitSkill).toBe(skill);
-		expect(session.messages).toEqual([{ role: 'user', content: expected }]);
+		expect(session.messages).toEqual([
+			expect.objectContaining({ role: 'user', content: expected }),
+		]);
 		expect(agent.getLastMessages(SESSION_ID)).toEqual([
 			expect.objectContaining({ role: 'user', content: expected }),
 		]);
-		if (message.startsWith('/goal')) {
-			expect(readGoal(sessionDir(session))?.objective).toBe('Explain this');
-		}
 	}
 );
 
@@ -84,7 +86,7 @@ it('includes reply context when restoring an active run', async () => {
 		replyTo: 'Earlier answer',
 	});
 	expect(agent.getSessionSnapshot(SESSION_ID).activeRun?.message).toBe(
-		'> **Replying to Kucedr**\n>\n> Earlier answer\n\nExplain this'
+		'> **Replying to Kucedr**\n> Earlier answer\n\nExplain this'
 	);
 	release();
 	await response;

@@ -17,7 +17,13 @@ export function snapshotSource(sessionId: string, markdown: string): SourceSessi
 		: /\*\*(User|Assistant):\*\*\n((?:>[^\n]*(?:\n|$))+)/g;
 	const occurrences = new Map<string, number>();
 	const date = markdown.match(/^# Session [^\n]+\n\n\*\*Date:\*\* ([^\n]+)\n/)?.[1];
-	const source: SourceSession = { id: sessionId, ...(date ? { updatedAt: date } : {}), messages: [] };
+	const model = markdown.match(/^# Session [^\n]+\n\n\*\*Date:\*\* [^\n]+\n\*\*Model:\*\* (\S+) ([^\n]+)\n/);
+	const source: SourceSession = {
+		id: sessionId,
+		...(date ? { updatedAt: date } : {}),
+		...(model ? { route: { providerId: model[1], modelId: model[2] } } : {}),
+		messages: [],
+	};
 	let match: RegExpExecArray | null;
 	while ((match = pattern.exec(markdown))) {
 		const lines = match[2].replace(/\n$/, '').split('\n');
@@ -42,7 +48,7 @@ export function snapshotSource(sessionId: string, markdown: string): SourceSessi
 		legacy
 			? stripped !== `# Session ${sessionId}\n\n<!-- kucedr-memory-session:v1 -->`
 			: !new RegExp(
-					`^# Session ${sessionId}\\n\\n\\*\\*Date:\\*\\* \\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$`
+					`^# Session ${sessionId}\\n\\n\\*\\*Date:\\*\\* \\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z(?:\\n\\*\\*Model:\\*\\* \\S+ [^\\n]+)?$`
 				).test(stripped)
 	)
 		throw new Error('A memory session file could not be read; memory processing will retry.');

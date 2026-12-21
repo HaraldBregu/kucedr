@@ -8,17 +8,20 @@ function toJsonSchema(schema: z.ZodType): JSONSchema {
 	return jsonSchema;
 }
 
+const TOOL_TIMEOUT_MS = 10 * 60_000;
+const TOOL_MAX_OUTPUT_BYTES = 200_000;
+
 export function tool<T extends z.ZodType>({
 	id,
 	category,
 	name,
 	description,
 	inputExamples,
-	timeoutMs = 10 * 60_000,
-	maxOutputBytes = 200_000,
-	planSafe,
-	hardApproval,
+	timeoutMs = TOOL_TIMEOUT_MS,
+	maxOutputBytes = TOOL_MAX_OUTPUT_BYTES,
+	readOnly,
 	capability,
+	access,
 	policy,
 	inputSchema,
 	execute,
@@ -34,13 +37,10 @@ export function tool<T extends z.ZodType>({
 		inputExamples: validatedExamples,
 		timeoutMs,
 		maxOutputBytes,
-		planSafe,
+		readOnly,
 		policy,
 		capability: capability ?? ((input) => builtinCapability(id, input)),
-		hardApproval:
-			typeof hardApproval === 'function'
-				? (input) => hardApproval(inputSchema.parse(input))
-				: hardApproval,
+		...(access ? { access: (input: Record<string, unknown>) => access(input as z.infer<T>) } : {}),
 		schema: toJsonSchema(inputSchema),
 		parseInput(input: unknown) {
 			return inputSchema.parse(input) as Record<string, unknown>;
@@ -57,10 +57,9 @@ export function jsonTool({
 	name,
 	description,
 	inputExamples,
-	timeoutMs = 10 * 60_000,
-	maxOutputBytes = 200_000,
-	planSafe,
-	hardApproval,
+	timeoutMs = TOOL_TIMEOUT_MS,
+	maxOutputBytes = TOOL_MAX_OUTPUT_BYTES,
+	readOnly,
 	capability,
 	policy,
 	parseInput,
@@ -82,9 +81,8 @@ export function jsonTool({
 		inputExamples: inputExamples?.map(validate),
 		timeoutMs,
 		maxOutputBytes,
-		planSafe,
+		readOnly,
 		policy,
-		hardApproval,
 		capability: capability ?? ((input) => builtinCapability(id, input)),
 		schema,
 		parseInput(input: unknown) {

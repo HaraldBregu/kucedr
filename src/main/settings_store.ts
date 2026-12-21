@@ -1,22 +1,36 @@
-import path from 'node:path';
-import Store from 'electron-store';
+import { DEFAULT_WORKSPACE } from '../shared/workspaces_types';
+import { withinWorkspace } from './workspaces/within';
+import { z } from 'zod';
+import { openStore } from './shared/open_store';
+import type { ModelPriceOverride } from '../shared/model_types';
+import { normalizeProviderId } from '../shared/provider_types';
 import type {
 	ResolvedProvider,
 	StoredProvider,
 	StoredProviderKind,
 } from '../shared/provider_types';
-import { userDataLocation } from './shared/user_data_location';
-import { migrateStorageSettings } from './storage/storage_store';
+import { accountToken } from './cloud/token';
+import { migrateStorageSettings } from './backup/store';
 import { migrateMcpStoreFromProviders } from './mcp/mcp_store_state';
 import { getTaskState, setTaskState, taskStorePath } from './tasks/tasks_store';
 import type { PersistedTaskState } from './tasks/tasks_types';
 import {
-	TRAY_CLICK_ACTIONS,
+	UPDATE_CHANNELS,
 	type AppLanguage,
 	type AppLaunchState,
 	type AppTheme,
-	type TrayClickAction,
-	type VoiceAgentAppearance,
+	type UpdateChannel,
+	type WorkspaceReader,
+	READER_THEMES,
+	READER_FONTS,
+	READER_HEADING_FONTS,
+	CHAT_TEXT_SIZES,
+	type ChatTextSize,
+	APP_FONTS,
+	APP_SETTING_DEFAULTS,
+	type AppFont,
+	ZOOM_FACTORS,
+	type ZoomFactor,
 } from '../shared/app_types';
 import {
 	getModelProvidersState,
@@ -29,39 +43,73 @@ import {
 	ragConfigurationExisted,
 	saveRagConfiguration,
 } from './agent/knowledge/rag/rag_store';
-import { WINDOW_SIZES, type WindowSize } from '../shared/window_size';
+import { DEFAULT_WINDOW_SIZE, WINDOW_SIZES, type WindowSize } from '../shared/window_size';
+import { loadProviders } from './models';
+import { pluginSettings } from './plugins/plugins_settings';
+import { CUSTOM_PROVIDER_ID } from '../shared/providers/custom';
+import { settingsLocation } from './shared/settings_location';
 
 export type AppSettingsState = {
 	trayEnabled: boolean;
-	trayClickAction: TrayClickAction;
+	lastWorkspace: string;
 	keepAwake: boolean;
 	soundFeedbackEnabled: boolean;
+	notificationsEnabled: boolean;
+	chatOutline: boolean;
+	agentCursor: boolean;
+	reopenTabs: boolean;
+	computerUse: boolean;
+	agentMessaging: boolean;
+	keepLess: boolean;
+	updateChannel: UpdateChannel;
+	updatesAsked: boolean;
+	chatTextSize: ChatTextSize;
+	font: AppFont;
+	zoomFactor: ZoomFactor;
+	workspaceWideContent: boolean;
+	sidebarTranslucency: boolean;
+	workspaceReader: WorkspaceReader;
 	language: AppLanguage;
 	theme: AppTheme;
+	selectedTheme: import('../shared/plugin_types').ThemeSelection | null;
 	windowSize: WindowSize;
+	windowBounds: { width: number; height: number } | null;
+	windowMaximized: boolean;
 	microphoneInputId: string;
-	voiceAgentAppearance: VoiceAgentAppearance;
 	launchCount: number;
+	priceOverrides: Record<string, ModelPriceOverride>;
 };
 
 const APP_SETTINGS_STORE_NAME = 'app';
 
 const DEFAULT_APP_SETTINGS: AppSettingsState = {
+	...APP_SETTING_DEFAULTS,
 	trayEnabled: true,
-	trayClickAction: 'toggle-chat',
+	lastWorkspace: '',
 	keepAwake: false,
-	soundFeedbackEnabled: false,
-	language: 'en',
-	theme: 'dark',
-	windowSize: '1200x800',
+	notificationsEnabled: true,
+	agentCursor: true,
+	reopenTabs: true,
+	computerUse: false,
+	agentMessaging: false,
+	keepLess: false,
+	updatesAsked: false,
+	zoomFactor: 1,
+	workspaceWideContent: false,
+	sidebarTranslucency: false,
+	workspaceReader: { theme: 'system', font: 'system', headingFont: 'body', size: 13 },
+	selectedTheme: null,
+	windowSize: DEFAULT_WINDOW_SIZE,
+	windowBounds: null,
+	windowMaximized: false,
 	microphoneInputId: 'default',
-	voiceAgentAppearance: 'persona',
 	launchCount: 0,
+	priceOverrides: {},
 };
 
-const settingsDirectory = path.resolve(userDataLocation(), 'settings');
+const settingsDirectory = settingsLocation();
 
-const store = new Store<AppSettingsState>({
+const store = openStore<AppSettingsState>({
 	name: APP_SETTINGS_STORE_NAME,
 	cwd: settingsDirectory,
 	accessPropertiesByDotNotation: false,
@@ -79,40 +127,41 @@ type LegacyAppSettingsState = AppSettingsState & {
 const persistedSettings = { ...store.store } as LegacyAppSettingsState;
 const legacyDatabase = persistedSettings.databaseConfiguration;
 const legacyEmbedding = persistedSettings.modelSelections?.embedding;
-if (legacyDatabase || legacyEmbedding) {
-	const configuration = getRagConfiguration();
-	const hasRagDatabase =
-		ragConfigurationExisted &&
-		Boolean(configuration.databaseProviderId && configuration.databaseId);
-	const hasLegacyDatabase = Boolean(legacyDatabase?.providerId && legacyDatabase.databaseId);
-	const hasRagEmbedding = Boolean(
-		configuration.embeddingProviderId && configuration.embeddingModelId
-	);
-	const hasLegacyEmbedding = Boolean(legacyEmbedding?.providerId && legacyEmbedding.modelId);
-	saveRagConfiguration({
-		...configuration,
-		databaseProviderId: hasRagDatabase
-			? configuration.databaseProviderId
-			: hasLegacyDatabase
-				? legacyDatabase?.providerId?.trim() || ''
-				: '',
-		databaseId: hasRagDatabase
-			? configuration.databaseId
-			: hasLegacyDatabase
-				? legacyDatabase?.databaseId?.trim() || ''
-				: '',
-		embeddingProviderId: hasRagEmbedding
-			? configuration.embeddingProviderId
-			: hasLegacyEmbedding
-				? legacyEmbedding?.providerId?.trim() || ''
-				: '',
-		embeddingModelId: hasRagEmbedding
-			? configuration.embeddingModelId
-			: hasLegacyEmbedding
-				? legacyEmbedding?.modelId?.trim() || ''
-				: '',
+if (legacyDatabase || legacyEmbedding)
+	withinWorkspace(DEFAULT_WORKSPACE, () => {
+		const configuration = getRagConfiguration();
+		const hasRagDatabase =
+			ragConfigurationExisted &&
+			Boolean(configuration.databaseProviderId && configuration.databaseId);
+		const hasLegacyDatabase = Boolean(legacyDatabase?.providerId && legacyDatabase.databaseId);
+		const hasRagEmbedding = Boolean(
+			configuration.embeddingProviderId && configuration.embeddingModelId
+		);
+		const hasLegacyEmbedding = Boolean(legacyEmbedding?.providerId && legacyEmbedding.modelId);
+		saveRagConfiguration({
+			...configuration,
+			databaseProviderId: hasRagDatabase
+				? configuration.databaseProviderId
+				: hasLegacyDatabase
+					? legacyDatabase?.providerId?.trim() || ''
+					: '',
+			databaseId: hasRagDatabase
+				? configuration.databaseId
+				: hasLegacyDatabase
+					? legacyDatabase?.databaseId?.trim() || ''
+					: '',
+			embeddingProviderId: hasRagEmbedding
+				? configuration.embeddingProviderId
+				: hasLegacyEmbedding
+					? legacyEmbedding?.providerId?.trim() || ''
+					: '',
+			embeddingModelId: hasRagEmbedding
+				? configuration.embeddingModelId
+				: hasLegacyEmbedding
+					? legacyEmbedding?.modelId?.trim() || ''
+					: '',
+		});
 	});
-}
 migrateMcpStoreFromProviders();
 delete persistedSettings.databaseConfiguration;
 delete persistedSettings.modelSelections;
@@ -135,17 +184,12 @@ export function setTrayEnabled(enabled: boolean): void {
 	store.set('trayEnabled', enabled);
 }
 
-export function getTrayClickAction(): TrayClickAction {
-	const action = store.get('trayClickAction') as string;
-	if (TRAY_CLICK_ACTIONS.includes(action as TrayClickAction)) return action as TrayClickAction;
-	const migratedAction: TrayClickAction =
-		action === 'start-persona' ? 'toggle-persona' : 'toggle-chat';
-	store.set('trayClickAction', migratedAction);
-	return migratedAction;
+export function getLastWorkspace(): string {
+	return store.get('lastWorkspace');
 }
 
-export function setTrayClickAction(action: TrayClickAction): void {
-	store.set('trayClickAction', action);
+export function setLastWorkspace(id: string): void {
+	store.set('lastWorkspace', id);
 }
 
 export function getKeepAwake(): boolean {
@@ -163,6 +207,142 @@ export function getSoundFeedbackEnabled(): boolean {
 export function setSoundFeedbackEnabled(enabled: boolean): void {
 	if (typeof enabled !== 'boolean') throw new Error('Invalid sound feedback setting.');
 	store.set('soundFeedbackEnabled', enabled);
+}
+
+export function getNotificationsEnabled(): boolean {
+	return store.get('notificationsEnabled');
+}
+
+export function setNotificationsEnabled(enabled: boolean): void {
+	if (typeof enabled !== 'boolean') throw new Error('Invalid notifications setting.');
+	store.set('notificationsEnabled', enabled);
+}
+
+export function getChatOutline(): boolean {
+	return store.get('chatOutline');
+}
+
+export function setChatOutline(enabled: boolean): void {
+	if (typeof enabled !== 'boolean') throw new Error('Invalid chat outline setting.');
+	store.set('chatOutline', enabled);
+}
+
+export function getAgentCursor(): boolean {
+	return store.get('agentCursor');
+}
+
+export function setAgentCursor(enabled: boolean): void {
+	if (typeof enabled !== 'boolean') throw new Error('Invalid agent cursor setting.');
+	store.set('agentCursor', enabled);
+}
+
+export function getReopenTabs(): boolean {
+	return store.get('reopenTabs');
+}
+
+export function setReopenTabs(enabled: boolean): void {
+	if (typeof enabled !== 'boolean') throw new Error('Invalid reopen tabs setting.');
+	store.set('reopenTabs', enabled);
+}
+
+export function getComputerUse(): boolean {
+	return store.get('computerUse');
+}
+
+export function setComputerUse(enabled: boolean): void {
+	if (typeof enabled !== 'boolean') throw new Error('Invalid computer use setting.');
+	store.set('computerUse', enabled);
+}
+
+export function getAgentMessaging(): boolean {
+	return store.get('agentMessaging') === true;
+}
+
+export function setAgentMessaging(enabled: boolean): void {
+	if (typeof enabled !== 'boolean') throw new Error('Invalid agent messaging setting.');
+	store.set('agentMessaging', enabled);
+}
+
+export function getKeepLess(): boolean {
+	return store.get('keepLess') === true;
+}
+
+export function setKeepLess(enabled: boolean): boolean {
+	if (typeof enabled !== 'boolean') throw new Error('Invalid keep less setting.');
+	store.set('keepLess', enabled);
+	return enabled;
+}
+
+export function getUpdateChannel(): UpdateChannel {
+	const channel = store.get('updateChannel');
+	return UPDATE_CHANNELS.includes(channel) ? channel : DEFAULT_APP_SETTINGS.updateChannel;
+}
+
+export function setUpdateChannel(channel: UpdateChannel): void {
+	if (!UPDATE_CHANNELS.includes(channel)) throw new Error('Invalid update channel.');
+	store.set('updateChannel', channel);
+	store.set('updatesAsked', true);
+}
+
+export function getUpdatesAsked(): boolean {
+	return store.get('updatesAsked') === true;
+}
+
+export function getChatTextSize(): ChatTextSize {
+	const size = store.get('chatTextSize');
+	return CHAT_TEXT_SIZES.includes(size) ? size : DEFAULT_APP_SETTINGS.chatTextSize;
+}
+
+export function setChatTextSize(size: ChatTextSize): void {
+	if (!CHAT_TEXT_SIZES.includes(size)) throw new Error('Invalid chat text size setting.');
+	store.set('chatTextSize', size);
+}
+
+export function getFont(): AppFont {
+	const font = store.get('font');
+	return APP_FONTS.includes(font) ? font : DEFAULT_APP_SETTINGS.font;
+}
+
+export function setFont(font: AppFont): void {
+	if (!APP_FONTS.includes(font)) throw new Error('Invalid font setting.');
+	store.set('font', font);
+}
+
+export function getZoomFactor(): ZoomFactor {
+	const factor = store.get('zoomFactor');
+	return ZOOM_FACTORS.includes(factor) ? factor : 1;
+}
+
+export function setZoomFactor(factor: ZoomFactor): void {
+	if (!ZOOM_FACTORS.includes(factor)) throw new Error('Invalid zoom setting.');
+	store.set('zoomFactor', factor);
+}
+
+export function getWorkspaceWideContent(): boolean {
+	return store.get('workspaceWideContent');
+}
+
+export function getSidebarTranslucency(): boolean {
+	return store.get('sidebarTranslucency');
+}
+
+export function setSidebarTranslucency(enabled: boolean): void {
+	if (typeof enabled !== 'boolean') throw new Error('Invalid sidebar translucency setting.');
+	store.set('sidebarTranslucency', enabled);
+}
+
+export function setWorkspaceWideContent(enabled: boolean): void {
+	if (typeof enabled !== 'boolean') throw new Error('Invalid workspace width setting.');
+	store.set('workspaceWideContent', enabled);
+}
+
+export function getWorkspaceReader(): WorkspaceReader {
+	return store.get('workspaceReader');
+}
+
+export function setWorkspaceReader(reader: WorkspaceReader): void {
+	if (!READER_THEMES.includes(reader?.theme) || !READER_FONTS.includes(reader.font) || !READER_HEADING_FONTS.includes(reader.headingFont) || !Number.isInteger(reader.size) || reader.size < 12 || reader.size > 22) throw new Error('Invalid workspace reader setting.');
+	store.set('workspaceReader', { theme: reader.theme, font: reader.font, headingFont: reader.headingFont, size: reader.size });
 }
 
 export function getLanguage(): AppLanguage {
@@ -183,11 +363,25 @@ export function setTheme(theme: AppTheme): void {
 
 export function getWindowSize(): WindowSize {
 	const size = store.get('windowSize');
-	return Object.hasOwn(WINDOW_SIZES, size) ? size : '1200x800';
+	return Object.hasOwn(WINDOW_SIZES, size) ? size : DEFAULT_WINDOW_SIZE;
 }
 
 export function setWindowSize(size: WindowSize): void {
 	store.set('windowSize', size);
+	store.set('windowBounds', null);
+}
+
+export function getWindowBounds(): { width: number; height: number } {
+	return store.get('windowBounds') ?? WINDOW_SIZES[getWindowSize()];
+}
+
+export function setWindowBounds(width: number, height: number, maximized: boolean): void {
+	store.set('windowBounds', { width, height });
+	store.set('windowMaximized', maximized);
+}
+
+export function getWindowMaximized(): boolean {
+	return store.get('windowMaximized');
 }
 
 export function getMicrophoneInputId(): string {
@@ -201,14 +395,6 @@ export function setMicrophoneInputId(inputId: string): void {
 	store.set('microphoneInputId', inputId);
 }
 
-export function getVoiceAgentAppearance(): VoiceAgentAppearance {
-	return store.get('voiceAgentAppearance') === 'orb-07' ? 'orb-07' : 'persona';
-}
-
-export function setVoiceAgentAppearance(appearance: VoiceAgentAppearance): void {
-	store.set('voiceAgentAppearance', appearance === 'orb-07' ? 'orb-07' : 'persona');
-}
-
 export function recordAppLaunch(): AppLaunchState {
 	const launchCount = store.get('launchCount') + 1;
 	store.set('launchCount', launchCount);
@@ -218,6 +404,34 @@ export function recordAppLaunch(): AppLaunchState {
 export function getLaunchState(): AppLaunchState {
 	const launchCount = store.get('launchCount');
 	return { launchCount, isFirstLaunch: launchCount === 1 };
+}
+
+const rate = z.number().finite().min(0).max(10_000);
+const priceOverrideSchema = z.object({
+	input: rate,
+	cachedInput: rate.optional(),
+	cacheWrite: rate.optional(),
+	output: rate,
+	from: z.iso.date().optional(),
+}).strict();
+const modelKey = (providerId: unknown, modelId: unknown): string =>
+	`${normalizeProviderId(z.string().min(1).max(200).parse(providerId))}/${z.string().min(1).max(500).parse(modelId)}`;
+
+export function getPriceOverride(providerId: string, modelId: string): ModelPriceOverride | null {
+	return store.get('priceOverrides')[modelKey(providerId, modelId)] ?? null;
+}
+
+export function setPriceOverride(
+	providerId: string,
+	modelId: string,
+	value: unknown
+): ModelPriceOverride | null {
+	const key = modelKey(providerId, modelId);
+	const { [key]: _old, ...rest } = store.get('priceOverrides');
+	const override =
+		value === null ? null : { ...priceOverrideSchema.parse(value), date: new Date().toISOString().slice(0, 10) };
+	store.set('priceOverrides', override ? { ...rest, [key]: override } : rest);
+	return override;
 }
 
 export function getTaskConfiguration(): PersistedTaskState {
@@ -231,24 +445,44 @@ export function setTaskConfiguration(configuration: PersistedTaskState): void {
 function readProviders(kind: StoredProviderKind): StoredProvider[] {
 	if (kind === 'models') return getModelProvidersState();
 	if (kind === 'databases') return getDatabaseProvidersState();
-	if (kind === 'channels') return [];
 	return [];
 }
 
 export function listProviders(kind?: StoredProviderKind): StoredProvider[] {
-	return kind ? readProviders(kind) : [...readProviders('models'), ...readProviders('databases')];
+	const providers = kind
+		? readProviders(kind)
+		: [...readProviders('models'), ...readProviders('databases')];
+	if (kind && kind !== 'models') return providers;
+	for (const catalog of loadProviders()) {
+		if (!catalog.plugin) continue;
+		const apiKey =
+			catalog.authentication === 'account'
+				? accountToken()
+				: pluginSettings(catalog.plugin.id).apiKey;
+		if (!apiKey) continue;
+		const index = providers.findIndex((provider) => provider.id === catalog.id);
+		const provider = {
+			...(index < 0
+				? { id: catalog.id, name: catalog.name, baseUrl: catalog.baseUrl }
+				: providers[index]),
+			apiKey,
+		};
+		if (index < 0) providers.push(provider);
+		else providers[index] = provider;
+	}
+	return providers;
 }
 
 export function getProvider(
 	id: string,
-	kind: Exclude<StoredProviderKind, 'channels'> = 'models'
+	kind: StoredProviderKind = 'models'
 ): StoredProvider | undefined {
-	return readProviders(kind).find((provider) => provider.id === id);
+	return listProviders(kind).find((provider) => provider.id === id);
 }
 
 export function hasProvider(
 	id: string,
-	kind: Exclude<StoredProviderKind, 'channels'> = 'models'
+	kind: StoredProviderKind = 'models'
 ): boolean {
 	return getProvider(id, kind) !== undefined;
 }
@@ -257,9 +491,6 @@ export function setProvider(
 	provider: StoredProvider,
 	kind: StoredProviderKind = 'models'
 ): StoredProvider {
-	if (kind === 'channels') {
-		throw new Error('Channel providers are stored in channels settings.');
-	}
 	const providers = readProviders(kind);
 	const index = providers.findIndex((entry) => entry.id === provider.id);
 	if (index === -1) providers.push(provider);
@@ -274,7 +505,7 @@ export function setProvider(
 
 export function deleteProvider(
 	id: string,
-	kind: Exclude<StoredProviderKind, 'channels'> = 'models'
+	kind: StoredProviderKind = 'models'
 ): void {
 	const remaining = readProviders(kind).filter((provider) => provider.id !== id);
 	if (kind === 'databases') setDatabaseProvidersState(remaining);
@@ -289,13 +520,25 @@ export function clearProviders(): void {
 /** The selected provider resolved to the shape model adapters consume. */
 export function getResolvedProvider(providerId: string | undefined): ResolvedProvider | undefined {
 	if (!providerId) return undefined;
-	const provider = getProvider(providerId === 'ollama' ? 'custom' : providerId, 'models');
-	if (!provider) return undefined;
+	const provider = getProvider(providerId, 'models');
+	const catalogProvider = loadProviders().find((entry) => entry.id === providerId);
+	if (!catalogProvider && providerId !== CUSTOM_PROVIDER_ID) return undefined;
+	if (!provider && catalogProvider?.authentication !== 'none' && catalogProvider?.authentication !== 'account')
+		return undefined;
 	return {
 		id: providerId,
-		apiKey: provider.apiKey,
-		baseURL: provider.baseUrl,
+		name: catalogProvider?.name ?? provider?.name,
+		apiKey: provider?.apiKey ?? '',
+		baseURL: provider?.baseUrl ?? catalogProvider?.baseUrl ?? '',
+		...(catalogProvider?.authentication ? { authentication: catalogProvider.authentication } : {}),
 	};
 }
 
-export { getStorageSettings, saveStorageSettings } from './storage/storage_store';
+export { getStorageSettings, saveStorageSettings } from './backup/store';
+
+export function getSelectedTheme(): import('../shared/plugin_types').ThemeSelection | null {
+	return store.get('selectedTheme') ?? null;
+}
+export function setSelectedTheme(value: import('../shared/plugin_types').ThemeSelection | null): void {
+	store.set('selectedTheme', value);
+}

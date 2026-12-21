@@ -1,6 +1,12 @@
 import { normalizeProviderId } from '../../../shared/provider_types';
 import type { VideoRequest, VideoResult } from '../../../shared/video_types';
-import { loadProviders, providerModels, supportsCapability } from '../../models';
+import {
+	defaultProviderId,
+	findModel,
+	loadProviders,
+	providerModels,
+	supportsCapability,
+} from '../../models';
 import { getProvider } from '../../settings_store';
 import {
 	generateVideo,
@@ -10,8 +16,6 @@ import {
 } from '../adapters/ttv';
 import { getModelId, getProviderId, resolveOptions } from '../selection';
 
-const DEFAULT_VIDEO_PROVIDER_ID = 'google';
-
 export async function createVideo(
 	request: VideoRequest,
 	signal?: AbortSignal
@@ -20,14 +24,21 @@ export async function createVideo(
 	if (!prompt) throw new VideoProviderRequestError('Prompt is required.');
 
 	const providerId = resolveProviderId(
-		request.providerId ?? getProviderId('video') ?? DEFAULT_VIDEO_PROVIDER_ID
+		request.providerId ?? getProviderId('video') ?? defaultProviderId('text-to-video') ?? ''
 	);
 	const modelId = resolveModelId(providerId, request.modelId ?? getModelId('video'));
 	const apiKey = resolveApiKey(providerId);
+	const model = findModel(providerId, 'text-to-video', modelId);
+	if (!model)
+		throw new VideoProviderUnsupportedError(
+			`Unknown text-to-video model: ${providerId}/${modelId}`
+		);
+	const stored = getProvider(providerId);
+	const baseUrl =
+		stored?.baseUrl && stored.baseUrl !== model.provider.baseUrl ? stored.baseUrl : model.url;
 	return generateVideo({
-		providerId,
+		model: { ...model, url: baseUrl },
 		apiKey,
-		modelId,
 		prompt,
 		options: resolveOptions('video', providerId, modelId, request.options),
 		signal,

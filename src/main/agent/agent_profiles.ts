@@ -1,19 +1,23 @@
-import path from 'node:path';
-import { existsSync, mkdirSync, renameSync } from 'node:fs';
-import Store from 'electron-store';
+import { statSync } from 'node:fs';
+import type Store from 'electron-store';
+import { openStore } from '../shared/open_store';
 import type { AgentMediaModelSettings } from '../../shared/agent_types';
 import {
 	AGENT_PROFILE_MODEL_KEYS,
 	AGENT_TOOL_PROFILE_IDS,
+	isAgentToolConfigurable,
 	type AgentProfileModelKey,
 	type AgentToolConfiguration,
+	type AgentToolGrant,
+	type AgentToolPermission,
 	type AgentToolProfile,
 	type AgentToolProfileId,
 	type AgentToolReference,
 } from '../../shared/agent_tools';
-import { userDataLocation } from '../shared/user_data_location';
-import { healthRoot } from '../health/root';
 import { getMcpToolPermission } from '../mcp/mcp_tool_permission';
+import { deserializeTaskStore, serializeTaskStore } from './agent_profile_tasks_storage';
+import { live } from './permissions/live';
+import { settingsLocation } from '../shared/settings_location';
 
 type AgentProfileStore = {
 	llm?: AgentMediaModelSettings;
@@ -37,44 +41,28 @@ type StoredModelKey = Exclude<keyof AgentProfileStore, 'permissions' | 'tools' |
 const EMPTY_MODEL: AgentMediaModelSettings = { providerId: '', modelId: '', options: {} };
 const DEFAULT_TOOL: AgentToolConfiguration = { permission: 'allow' };
 const DEFAULT_TOOL_SETTINGS: Record<string, AgentToolConfiguration> = {
-	camera_recorder: { permission: 'ask' },
-	update_health: { permission: 'ask' },
+	memory: { permission: 'ask' },
 };
-const settingsDirectory = path.resolve(userDataLocation(), 'settings');
-const healthDirectory = healthRoot();
-const legacyHealthSettingsPath = path.join(settingsDirectory, 'health.json');
-const healthSettingsPath = path.join(healthDirectory, 'settings.json');
-if (!existsSync(healthSettingsPath) && existsSync(legacyHealthSettingsPath)) {
-	mkdirSync(healthDirectory, { recursive: true });
-	renameSync(legacyHealthSettingsPath, healthSettingsPath);
-}
-const SHARED_PROFILE_IDS = new Set<AgentToolProfileId>([
-	'chat',
-	'voice',
-	'tasks',
-	'health',
-	'channels',
-]);
+const settingsDirectory = settingsLocation();
+const SHARED_PROFILE_IDS = new Set<AgentToolProfileId>(['chat', 'voice', 'tasks']);
 const profileStoreName = (profileId: AgentToolProfileId): string =>
 	SHARED_PROFILE_IDS.has(profileId) ? profileId : `${profileId}-agent`;
 const PROFILE_MODEL_KEYS: Record<AgentToolProfileId, readonly AgentProfileModelKey[]> = {
 	chat: ['textToText', 'textToSpeech', 'speechToText', 'image', 'audio', 'video'],
-	voice: ['realtimeVoice', 'image', 'audio', 'video'],
+	voice: ['realtimeVoice'],
 	tasks: ['textToText', 'image', 'audio', 'video'],
-	health: ['textToText'],
-	channels: ['textToText', 'textToSpeech', 'speechToText', 'image', 'audio', 'video'],
 };
 const storedModelKey = (
 	profileId: AgentToolProfileId,
 	modelKey: AgentProfileModelKey
 ): StoredModelKey =>
-	(profileId === 'tasks' || profileId === 'health') && modelKey === 'textToText'
+	profileId === 'tasks' && modelKey === 'textToText'
 		? 'llm'
-		: (profileId === 'chat' || profileId === 'channels') && modelKey === 'textToText'
+		: profileId === 'chat' && modelKey === 'textToText'
 			? 'llm'
-			: (profileId === 'chat' || profileId === 'channels') && modelKey === 'textToSpeech'
+			: profileId === 'chat' && modelKey === 'textToSpeech'
 				? 'tts'
-				: (profileId === 'chat' || profileId === 'channels') && modelKey === 'speechToText'
+				: profileId === 'chat' && modelKey === 'speechToText'
 					? 'stt'
 					: profileId === 'voice' && modelKey === 'realtimeVoice'
 						? 'rtv'
@@ -83,10 +71,14 @@ const storedModelKey = (
 const stores = Object.fromEntries(
 	AGENT_TOOL_PROFILE_IDS.map((profileId) => [
 		profileId,
-		new Store<Partial<AgentProfileStore>>({
-			name: profileId === 'health' ? 'settings' : profileStoreName(profileId),
-			cwd: profileId === 'health' ? healthDirectory : settingsDirectory,
+		openStore<Partial<AgentProfileStore>>({
+			name: profileStoreName(profileId),
+			cwd: settingsDirectory,
 			accessPropertiesByDotNotation: false,
+			// Task prompts are personal data; the store is sealed while the vault is on.
+			...(profileId === 'tasks'
+				? { serialize: serializeTaskStore, deserialize: deserializeTaskStore }
+				: {}),
 		}),
 	])
 ) as Record<AgentToolProfileId, Store<Partial<AgentProfileStore>>>;
@@ -112,15 +104,55 @@ function profileStore(profileId: AgentToolProfileId): Store<Partial<AgentProfile
 
 function normalizeToolConfiguration(value: unknown): AgentToolConfiguration {
 	if (value && typeof value === 'object') {
-		const permission = (value as { permission?: unknown }).permission;
+		const { permission, expiresAt, workspace } = value as {
+			permission?: unknown;
+			expiresAt?: unknown;
+			workspace?: unknown;
+		};
 		if (permission === 'ask' || permission === 'allow' || permission === 'deny') {
-			return { permission };
+			return permission === 'allow'
+				? {
+						permission,
+						...(typeof expiresAt === 'string' ? { expiresAt } : {}),
+						...(typeof workspace === 'string' ? { workspace } : {}),
+					}
+				: { permission };
 		}
 	}
 	return { ...DEFAULT_TOOL };
 }
 
+const current = (
+	tools: Record<string, AgentToolConfiguration>
+): Record<string, AgentToolConfiguration> =>
+	Object.fromEntries(Object.entries(tools).filter(([, settings]) => live(settings)));
+
+const parsed = new Map<AgentToolProfileId, { stamp: string; profile: AgentProfileStore }>();
+
+function load(profileId: AgentToolProfileId): AgentProfileStore {
+	if (profileId === 'tasks') return parse(profileId);
+	const stat = statSync(profileStore(profileId).path, { throwIfNoEntry: false });
+	const stamp = `${stat?.mtimeMs}:${stat?.size}`;
+	let cached = parsed.get(profileId);
+	if (cached?.stamp !== stamp) {
+		cached = { stamp, profile: parse(profileId) };
+		parsed.set(profileId, cached);
+	}
+	return structuredClone(cached.profile);
+}
+
 function read(profileId: AgentToolProfileId): AgentProfileStore {
+	const profile = load(profileId);
+	return {
+		...profile,
+		tools: current(profile.tools),
+		mcpTools: Object.fromEntries(
+			Object.entries(profile.mcpTools).map(([serverId, tools]) => [serverId, current(tools)])
+		),
+	};
+}
+
+function parse(profileId: AgentToolProfileId): AgentProfileStore {
 	const stored = profileStore(profileId).store;
 	const fallback = defaults();
 	return {
@@ -167,17 +199,7 @@ function write(profileId: AgentToolProfileId, next: AgentProfileStore): void {
 		mcpTools: structuredClone(next.mcpTools),
 	} as AgentProfileStore;
 	const existing = profileStore(profileId).store;
-	const legacyKeys =
-		profileId === 'channels'
-			? [
-					'llmProviderId',
-					'llmModelId',
-					'sttProviderId',
-					'sttModelId',
-					'ttsProviderId',
-					'ttsModelId',
-				]
-			: ['providerId', 'modelId', 'modelOptions'];
+	const legacyKeys = ['providerId', 'modelId', 'modelOptions'];
 	const profileKeys = [
 		'llm',
 		'tts',
@@ -197,7 +219,10 @@ function write(profileId: AgentToolProfileId, next: AgentProfileStore): void {
 	profileStore(profileId).store = { ...preserved, ...profile };
 }
 
-for (const profileId of AGENT_TOOL_PROFILE_IDS) write(profileId, read(profileId));
+// Runs once the app is ready: the tasks store is sealed, and the system keystore opens only then.
+export function normalizeAgentProfiles(): void {
+	for (const profileId of AGENT_TOOL_PROFILE_IDS) write(profileId, read(profileId));
+}
 
 export function getAgentProfileDocument(profileId: AgentToolProfileId): Record<string, unknown> {
 	return structuredClone(profileStore(profileId).store);
@@ -268,7 +293,10 @@ export function setAgentProfileModel(
 
 export function getAgentProfileTools(profileId: AgentToolProfileId): AgentToolProfile {
 	const profile = read(profileId);
-	return { tools: { ...profile.tools }, mcp: structuredClone(profile.mcpTools) };
+	return {
+		tools: { ...DEFAULT_TOOL_SETTINGS, ...profile.tools },
+		mcp: structuredClone(profile.mcpTools),
+	};
 }
 
 export function setAgentProfileTool(
@@ -289,16 +317,66 @@ export function setAgentProfileTool(
 	return getAgentProfileTools(profileId);
 }
 
-export function getAgentProfileTool(
+export function getAgentProfileGrant(
 	profileId: AgentToolProfileId,
 	tool: AgentToolReference
-): AgentToolConfiguration {
+): AgentToolConfiguration | undefined {
 	const profile = read(profileId);
-	return tool.kind === 'builtin'
-		? (profile.tools[tool.id] ?? DEFAULT_TOOL_SETTINGS[tool.id] ?? DEFAULT_TOOL)
-		: (profile.mcpTools[tool.serverId]?.[tool.toolName] ?? {
-				permission: getMcpToolPermission(tool.serverId, tool.toolName) ?? DEFAULT_TOOL.permission,
-			});
+	const tools =
+		tool.kind === 'builtin'
+			? profile.tools
+			: Object.hasOwn(profile.mcpTools, tool.serverId)
+				? profile.mcpTools[tool.serverId]
+				: {};
+	const key = tool.kind === 'builtin' ? tool.id : tool.toolName;
+	return Object.hasOwn(tools, key) ? tools[key] : undefined;
+}
+
+export function getAgentToolDefault(tool: AgentToolReference): AgentToolPermission {
+	if (tool.kind === 'builtin')
+		return (
+			DEFAULT_TOOL_SETTINGS[tool.id] ??
+			(tool.id.startsWith('mdl__') ? { permission: 'ask' } : DEFAULT_TOOL)
+		).permission;
+	// A task runs with no one to answer, so "ask" stays ask and resolves to a refusal there.
+	return getMcpToolPermission(tool.serverId, tool.toolName) ?? DEFAULT_TOOL.permission;
+}
+
+export function listAgentProfileGrants(profileId: AgentToolProfileId): AgentToolGrant[] {
+	const profile = read(profileId);
+	return [
+		...Object.entries(profile.tools).map(([id, settings]) => ({
+			tool: { kind: 'builtin' as const, id },
+			settings,
+		})),
+		...Object.entries(profile.mcpTools).flatMap(([serverId, tools]) =>
+			Object.entries(tools).map(([toolName, settings]) => ({
+				tool: { kind: 'mcp' as const, serverId, toolName },
+				settings,
+			}))
+		),
+	]
+		.filter(({ tool, settings }) => settings.permission === 'allow' && isAgentToolConfigurable(tool))
+		.map(({ tool, settings }) => ({
+			tool,
+			...(settings.expiresAt ? { expiresAt: settings.expiresAt } : {}),
+			...(settings.workspace ? { workspace: settings.workspace } : {}),
+		}));
+}
+
+export function revokeAgentProfileGrants(profileId: AgentToolProfileId): void {
+	const profile = read(profileId);
+	const kept = (
+		tools: Record<string, AgentToolConfiguration>
+	): Record<string, AgentToolConfiguration> =>
+		Object.fromEntries(Object.entries(tools).filter(([, settings]) => settings.permission !== 'allow'));
+	write(profileId, {
+		...profile,
+		tools: kept(profile.tools),
+		mcpTools: Object.fromEntries(
+			Object.entries(profile.mcpTools).map(([serverId, tools]) => [serverId, kept(tools)])
+		),
+	});
 }
 
 export function agentProfileStorePath(profileId: AgentToolProfileId): string {

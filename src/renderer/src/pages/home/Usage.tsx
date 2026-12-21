@@ -3,6 +3,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { cn } from '@/lib/utils';
 import type { HomeChatMessage } from './context/state';
 import { contextTokens } from './tokens';
+import { cachedPercent } from './cached';
 
 export function Usage({
 	providerId,
@@ -11,6 +12,8 @@ export function Usage({
 	messages,
 	draft,
 	hasAttachments,
+	className,
+	ringOnly = false,
 }: {
 	providerId: string;
 	modelId: string;
@@ -18,8 +21,11 @@ export function Usage({
 	messages: readonly HomeChatMessage[];
 	draft: string;
 	hasAttachments: boolean;
+	className?: string;
+	ringOnly?: boolean;
 }): ReactElement {
 	const usage = contextTokens(messages, providerId, modelId, draft);
+	const cached = cachedPercent(messages);
 	const limit = contextWindow ?? usage.contextWindow;
 	const percent = limit ? Math.min(100, Math.round((usage.tokens / limit) * 100)) : undefined;
 	const estimated = usage.estimated || hasAttachments;
@@ -30,7 +36,7 @@ export function Usage({
 		<Tooltip>
 			<TooltipTrigger
 				render={<button type="button" aria-label={label} />}
-				className="flex h-9 shrink-0 items-center gap-1.5 rounded-full px-2 text-[11px] text-muted-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+				className={cn('flex h-9 shrink-0 items-center gap-1.5 rounded-full px-2 text-xs text-muted-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring', className)}
 			>
 				<svg
 					viewBox="0 0 24 24"
@@ -39,7 +45,7 @@ export function Usage({
 						percent !== undefined && percent >= 95
 							? 'text-destructive'
 							: percent !== undefined && percent >= 80
-								? 'text-amber-500'
+								? 'text-muted-foreground'
 								: 'text-muted-foreground'
 					)}
 					role="progressbar"
@@ -70,10 +76,15 @@ export function Usage({
 						strokeLinecap="round"
 					/>
 				</svg>
-				<span>{percent === undefined ? '—' : `${percent}%`}</span>
+				{ringOnly ? null : <span>{percent === undefined ? '—' : `${percent}%`}</span>}
 			</TooltipTrigger>
 			<TooltipContent className="flex-col items-start gap-1">
 				<span>{label}</span>
+				{cached.last !== undefined ? (
+					<span>
+						Cached {cached.last}% of input last turn, {cached.session}% this chat
+					</span>
+				) : null}
 				{!usage.measured ? (
 					<span>
 						Estimate of conversation and draft; instructions and tools are included when a request

@@ -1,10 +1,11 @@
 const mockStoreNames: string[] = [];
 
 jest.mock('electron-store', () =>
-	jest.fn().mockImplementation((options: { name?: string; defaults?: unknown }) => {
+	jest.fn().mockImplementation((options: { name?: string; cwd?: string; defaults?: unknown }) => {
 		mockStoreNames.push(options.name ?? 'config');
 		let backing = structuredClone(options.defaults ?? {}) as Record<string, unknown>;
 		return {
+			path: `${options.cwd}/${options.name}.json`,
 			get: (key: string) => backing[key],
 			set: (key: string, value: unknown) => {
 				backing[key] = value;
@@ -14,14 +15,18 @@ jest.mock('electron-store', () =>
 			},
 			set store(value: Record<string, unknown>) {
 				backing = value;
+				const fs = jest.requireActual('node:fs');
+				fs.mkdirSync(options.cwd, { recursive: true });
+				fs.writeFileSync(this.path, JSON.stringify(value));
 			},
 		};
 	})
 );
 
 import {
-	AGENT_DIRECTORY,
 	addPermissionRule,
+	getRunBudget,
+	setRunBudget,
 	getChatbotModel,
 	getToolModel,
 	getModelId,
@@ -39,16 +44,15 @@ import {
 } from '../../../../../src/main/agent/agent_store';
 import { getAgentProfileDocument } from '../../../../../src/main/agent/agent_profiles';
 import { setAgentProfileTool } from '../../../../../src/main/agent/agent_profiles';
-import { resolveToolPermissionDetails } from '../../../../../src/main/agent/permissions/resolve_tool_permission';
-import { libraryLocation } from '../../../../../src/main/shared/library_location';
+import { resolvePermission } from '../../../../../src/main/agent/permissions/resolve_permission';
+import { resolveWorkspace } from '../../../../../src/main/workspaces/resolve';
 
-const workspaceRule = `${AGENT_DIRECTORY.replaceAll('\\', '/')}/**`;
-const libraryRule = `${libraryLocation().replaceAll('\\', '/')}/**`;
+const AGENT_DIRECTORY = resolveWorkspace('default').files;
+const workspaceRule = { root: AGENT_DIRECTORY, recursive: true };
+const rule = (root: string, recursive = true) => ({ root, recursive });
 
 beforeEach(() => {
-	for (const profileId of ['chat', 'voice', 'health', 'tasks'] as const) {
-		resetPermissions(profileId);
-	}
+	resetPermissions();
 });
 
 describe('agent store permissions', () => {
@@ -60,7 +64,7 @@ describe('agent store permissions', () => {
 		});
 	});
 
-	it.each(['chat', 'voice', 'tasks', 'channels'] as const)(
+	it.each(['chat', 'tasks'] as const)(
 		'stores media models independently in the %s profile',
 		(profileId) => {
 			setToolModel(
@@ -76,93 +80,49 @@ describe('agent store permissions', () => {
 		}
 	);
 
-	it('trusts the workspace for all filesystem capabilities and Library for reads and writes', () => {
-		expect(resetPermissions()).toMatchObject({
-			read: { allow: [workspaceRule, libraryRule], deny: [] },
-			write: { allow: [workspaceRule, libraryRule], deny: [] },
+	it('keeps media models out of the voice profile', () => {
+		expect(() =>
+			setToolModel('image', { providerId: 'google', modelId: 'voice-image', options: {} }, 'voice')
+		).toThrow('Unsupported image model for voice.');
+	});
+
+	it('trusts only the workspace by default', () => {
+		expect(resetPermissions()).toEqual({
+			read: { allow: [workspaceRule], deny: [] },
+			write: { allow: [workspaceRule], deny: [] },
 			exec: { allow: [workspaceRule], deny: [] },
-			tools: {},
 		});
 	});
 
-	it('normalizes rules and keeps the default workspace and Library grants', () => {
+	it('normalizes rules and keeps the default workspace grant', () => {
 		const saved = setPermissions({
-			read: { allow: [' /repo/** ', '/repo/**'], deny: [] },
-			write: { allow: [], deny: ['/blocked/**'] },
+			read: { allow: [rule(' /repo '), rule('/repo')], deny: [] },
+			write: { allow: [], deny: [rule('/blocked')] },
 			exec: { allow: [], deny: [] },
 		});
-		expect(saved.read.allow).toEqual([workspaceRule, libraryRule, '/repo/**']);
-		expect(saved.write.allow).toEqual([workspaceRule, libraryRule]);
+		expect(saved.read.allow).toEqual([workspaceRule, rule('/repo')]);
+		expect(saved.write.allow).toEqual([workspaceRule]);
 		expect(saved.exec.allow).toEqual([workspaceRule]);
 	});
 
-	it('keeps per-tool permission choices with the chat profile', () => {
-		const saved = setPermissions({
-			read: { allow: [], deny: [] },
+	it('stores one location list for every agent in the chat profile', () => {
+		setPermissions({
+			read: { allow: [rule('/shared')], deny: [] },
 			write: { allow: [], deny: [] },
 			exec: { allow: [], deny: [] },
-			tools: {
-				read: { permission: 'ask' },
-				edit: { permission: 'allow' },
-				patch: { permission: 'deny' },
-			},
 		});
 
-		expect(saved.tools).toMatchObject({
-			read: { permission: 'ask' },
-			edit: { permission: 'allow' },
-			patch: { permission: 'deny' },
+		expect(getAgentProfileDocument('chat')).toMatchObject({
+			permissions: { read: { allow: [rule('/shared')], deny: [] } },
 		});
+		expect(getAgentProfileDocument('voice')).not.toHaveProperty('permissions');
 	});
 
-	it.each(['chat', 'voice', 'health', 'tasks'] as const)(
-		'stores %s permissions in its agent profile',
-		(profileId) => {
-			const rule = `/${profileId}/**`;
-			setPermissions(
-				{
-					read: { allow: [rule], deny: [] },
-					write: { allow: [], deny: [] },
-					exec: { allow: [], deny: [] },
-					tools: { read: { permission: 'ask' } },
-				},
-				profileId
-			);
-
-			expect(getAgentProfileDocument(profileId)).toMatchObject({
-				permissions: { read: { allow: [workspaceRule, libraryRule, rule], deny: [] } },
-				tools: { read: { permission: 'ask' } },
-			});
-			expect(getPermissions('chat').read.allow).toEqual(
-				profileId === 'chat' ? [workspaceRule, libraryRule, rule] : [workspaceRule, libraryRule]
-			);
-		}
-	);
-
-	it('preserves Chat tools and directories when Voice permissions are saved or reset', () => {
-		setPermissions({
-			read: { allow: ['/chat/**'], deny: [] },
-			write: { allow: [], deny: [] },
-			exec: { allow: [], deny: [] },
-			tools: { read: { permission: 'deny' } },
-		});
-		const chat = getPermissions();
-		setPermissions(
-			{
-				read: { allow: ['/voice/**'], deny: [] },
-				write: { allow: [], deny: [] },
-				exec: { allow: [], deny: [] },
-				tools: { read: { permission: 'ask' } },
-			},
-			'voice'
-		);
-		expect(getPermissions('voice').read.allow).toEqual([workspaceRule, libraryRule, '/voice/**']);
+	it('resets locations without resetting tool settings', () => {
+		setToolProfileTool('voice', { kind: 'builtin', id: 'read' }, { permission: 'ask' });
+		resetPermissions();
 		expect(getToolConfiguration('voice', { kind: 'builtin', id: 'read' }).permission).toBe('ask');
-		expect(getPermissions()).toEqual(chat);
-		resetPermissions('voice');
-		expect(getPermissions('voice').read.allow).toEqual([workspaceRule, libraryRule]);
-		expect(getToolConfiguration('voice', { kind: 'builtin', id: 'read' }).permission).toBe('allow');
-		expect(getPermissions()).toEqual(chat);
+		setToolProfileTool('voice', { kind: 'builtin', id: 'read' }, { permission: 'allow' });
 	});
 
 	it('does not create a separate persistent permissions store', () => {
@@ -186,7 +146,7 @@ describe('agent store permissions', () => {
 		expect(getToolProfile('chat').mcp.gmail.list_messages).toEqual({ permission: 'ask' });
 	});
 
-	it.each(['ask', 'complete_bootstrap', 'update_identity', 'update_soul', 'update_user'])(
+	it.each(['ask', 'profile'])(
 		'keeps required system tool %s enabled',
 		(toolId) => {
 			setAgentProfileTool('chat', { kind: 'builtin', id: toolId }, { permission: 'deny' });
@@ -201,58 +161,53 @@ describe('agent store permissions', () => {
 				permission: 'allow',
 			});
 			expect(getToolProfile('chat').tools).not.toHaveProperty(toolId);
-			expect(getPermissions('chat').tools).not.toHaveProperty(toolId);
 		}
 	);
 
-	it.each(['update_identity', 'update_soul', 'update_user'])(
+	it.each(['profile'])(
 		'allows %s without approval despite a saved Ask setting',
 		(toolId) => {
 			setAgentProfileTool('chat', { kind: 'builtin', id: toolId }, { permission: 'ask' });
 			const settings = getToolConfiguration('chat', { kind: 'builtin', id: toolId });
 			expect(settings).toEqual({ permission: 'allow' });
 			expect(
-				resolveToolPermissionDetails(
-					toolId,
-					{ content: '# Profile' },
-					undefined,
-					true,
-					'ask',
-					getPermissions('chat'),
-					undefined,
-					settings
-				).mode
+				resolvePermission({
+					permissions: getPermissions(),
+					setting: settings.permission,
+					interactive: true,
+				}).mode
 			).toBe('allow');
 		}
 	);
 
 	it('preserves explicit blocked rules inside the workspace', () => {
+		const blocked = rule(`${AGENT_DIRECTORY}/private`);
 		const saved = setPermissions({
-			read: { allow: [], deny: [`${AGENT_DIRECTORY}/private/**`] },
-			write: { allow: [], deny: [`${AGENT_DIRECTORY}/private/**`] },
-			exec: { allow: [], deny: [`${AGENT_DIRECTORY}/private/**`] },
+			read: { allow: [], deny: [blocked] },
+			write: { allow: [], deny: [blocked] },
+			exec: { allow: [], deny: [blocked] },
 		});
-		expect(saved.read.deny).toEqual([`${AGENT_DIRECTORY}/private/**`]);
-		expect(saved.write.deny).toEqual([`${AGENT_DIRECTORY}/private/**`]);
-		expect(saved.exec.deny).toEqual([`${AGENT_DIRECTORY}/private/**`]);
+		expect(saved.read.deny).toEqual([blocked]);
+		expect(saved.write.deny).toEqual([blocked]);
+		expect(saved.exec.deny).toEqual([blocked]);
 	});
 
 	it('preserves an execute ancestor grant and its explicit blocked child', () => {
 		const saved = setPermissions({
 			read: { allow: [], deny: [] },
 			write: { allow: [], deny: [] },
-			exec: { allow: ['/shared/**'], deny: ['/shared/private/**'] },
+			exec: { allow: [rule('/shared')], deny: [rule('/shared/private')] },
 		});
 		expect(saved.exec).toEqual({
-			allow: [workspaceRule, '/shared/**'],
-			deny: ['/shared/private/**'],
+			allow: [workspaceRule, rule('/shared')],
+			deny: [rule('/shared/private')],
 		});
 	});
 
 	it('adds a rule without changing other buckets', () => {
-		addPermissionRule('exec', 'allow', '/repo/**');
-		expect(getPermissions().exec.allow).toEqual([workspaceRule, '/repo/**']);
-		expect(getPermissions().read.allow).toEqual([workspaceRule, libraryRule]);
+		addPermissionRule('exec', 'allow', rule('/repo'));
+		expect(getPermissions().exec.allow).toEqual([workspaceRule, rule('/repo')]);
+		expect(getPermissions().read.allow).toEqual([workspaceRule]);
 	});
 
 	it('preserves unrelated agent settings', () => {
@@ -277,13 +232,24 @@ describe('agent store permissions', () => {
 		});
 
 		expect(getChatbotModel('textToSpeech')).toMatchObject({ providerId: 'openai' });
-		expect(getPermissions().tools).not.toHaveProperty('text_to_speech');
-		expect(getPermissions().tools).not.toHaveProperty('speech_to_text');
+		expect(getToolProfile('chat').tools).not.toHaveProperty('text_to_speech');
+		expect(getToolProfile('chat').tools).not.toHaveProperty('speech_to_text');
 	});
 
 	it('does not expose removed memory tools through permission settings', () => {
-		expect(getPermissions().tools).not.toHaveProperty('save_memory');
-		expect(getPermissions().tools).not.toHaveProperty('list_memories');
-		expect(getPermissions().tools).not.toHaveProperty('forget_memory');
+		expect(getToolProfile('chat').tools).not.toHaveProperty('save_memory');
+		expect(getToolProfile('chat').tools).not.toHaveProperty('list_memories');
+		expect(getToolProfile('chat').tools).not.toHaveProperty('forget_memory');
 	});
+});
+
+it('persists optional chat run limits and rejects invalid settings without replacing them', () => {
+	expect(getRunBudget()).toEqual({});
+	expect(setRunBudget({ turns: 4, tokens: 12000 })).toEqual({ turns: 4, tokens: 12000 });
+	setModelId('another-model');
+	expect(getRunBudget()).toEqual({ turns: 4, tokens: 12000 });
+	for (const invalid of [{ tokens: -1 }, { turns: 0 }, { turns: 2.5 }, null, { tokens: '4' }])
+		expect(() => setRunBudget(invalid)).toThrow();
+	expect(getRunBudget()).toEqual({ turns: 4, tokens: 12000 });
+	expect(setRunBudget({})).toEqual({});
 });

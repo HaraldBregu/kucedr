@@ -1,27 +1,33 @@
 import {
 	AudioLines,
+	ChartNoAxesColumnIncreasing,
 	BookOpenText,
 	Brain,
 	Bot,
+	Briefcase,
 	Layers,
-	HardDrive,
+	Keyboard,
+	Cloud,
 	Code2,
-	Cpu,
+	FileCode,
 	Folder,
-	Globe,
-	HeartPulse,
+	Folders,
 	Settings,
-	Library,
 	ListChecks,
 	MessageCircle,
-	Network,
+	MessagesSquare,
+	Radio,
+	PenLine,
+	Boxes,
 	Plug,
 	PlugZap,
-	RadioTower,
+	ServerCog,
 	ShieldCheck,
 	Sparkles,
 	UserRound,
 	type LucideIcon,
+	Globe,
+	Monitor,
 } from 'lucide-react';
 import { AGENTS, type AgentId } from '@/lib/compat';
 
@@ -41,6 +47,7 @@ export interface SettingsDetailItem {
 	readonly descriptionKey?: string;
 	readonly keywords?: string;
 	readonly icon?: LucideIcon;
+	readonly targetId?: string;
 }
 
 export interface SettingsModelServiceItem {
@@ -74,95 +81,153 @@ export interface SettingsProviderConfigItem {
 
 export const SETTINGS_PROVIDER_CONFIG_ITEMS: readonly SettingsProviderConfigItem[] = [
 	{
-		path: '/settings/storage',
+		path: '/settings/cloud',
 		labelKey: 'settings.storage.configurationTitle',
 		descriptionKey: 'settings.storage.description',
 		icon: Folder,
-	},
-	{
-		path: '/settings/channels',
-		labelKey: 'settings.tabs.channels',
-		descriptionKey: 'settings.overview.descriptions.channels',
-		icon: RadioTower,
 	},
 ] as const;
 
 export const SETTINGS_DETAIL_ITEMS: readonly SettingsDetailItem[] = [
 	// General
 	{
-		path: '/settings/settings',
+		path: '/settings/general',
 		labelKey: 'settings.language.title',
 		descriptionKey: 'settings.language.description',
 		keywords: 'locale english italian i18n',
+		targetId: 'settings-language',
 	},
 	{
-		path: '/settings/settings',
+		path: '/settings/general',
 		labelKey: 'settings.application.menuBar',
 		descriptionKey: 'settings.application.menuBarDescription',
 		keywords: 'tray dock icon toggle',
+		targetId: 'settings-menu-bar',
 	},
 	{
-		path: '/settings/settings',
+		path: '/settings/general',
 		labelKey: 'settings.application.appData',
 		descriptionKey: 'settings.application.appDataDescription',
 		keywords: 'folder files storage',
+		targetId: 'settings-app-data',
 	},
 	// Application
 	{
-		path: '/settings/settings',
+		path: '/settings/general',
 		labelKey: 'settings.theme.title',
 		keywords: 'appearance dark light system mode',
+		targetId: 'settings-theme',
 	},
 	{
-		path: '/settings/settings/persona',
-		labelKey: 'settings.voiceAgent.title',
-		descriptionKey: 'settings.voiceAgent.description',
-		keywords: 'voice agent orb appearance idle listening thinking speaking',
+		path: '/settings/general',
+		labelKey: 'settings.theme.appearance',
+		keywords: 'theme plugin appearance colors palette',
+		targetId: 'settings-theme-appearance',
+	},
+	{
+		path: '/settings/general',
+		labelKey: 'settings.application.soundFeedback',
+		descriptionKey: 'settings.application.soundFeedbackDescription',
+		keywords: 'sound effects audio feedback',
+		targetId: 'settings-sound',
+	},
+	{
+		path: '/settings/general',
+		labelKey: 'settings.application.runNotifications',
+		descriptionKey: 'settings.application.runNotificationsDescription',
+		keywords: 'notifications alerts finished runs background',
+		targetId: 'settings-notifications',
+	},
+	{
+		path: '/settings/general',
+		labelKey: 'settings.application.interfaceSize.title',
+		descriptionKey: 'settings.application.interfaceSize.description',
+		keywords: 'zoom scale font text size bigger larger accessibility',
+		targetId: 'settings-interface-size',
+	},
+	{
+		path: '/settings/general',
+		labelKey: 'settings.application.chatTextSize.title',
+		descriptionKey: 'settings.application.chatTextSize.description',
+		keywords: 'chat font text size readability',
+		targetId: 'settings-chat-text-size',
+	},
+	{
+		path: '/settings/general',
+		labelKey: 'settings.application.chatOutline',
+		descriptionKey: 'settings.application.chatOutlineDescription',
+		keywords: 'chat outline table of contents navigation messages',
+		targetId: 'settings-chat-outline',
+	},
+	{
+		path: '/settings/general',
+		labelKey: 'settings.application.font.title',
+		descriptionKey: 'settings.application.font.description',
+		keywords: 'font family typeface inter atkinson system readability',
+		targetId: 'settings-font',
+	},
+	{
+		path: '/settings/browser/passwords',
+		labelKey: 'settings.browser.passwordsPage.title',
+		descriptionKey: 'settings.browser.passwordsPage.description',
+		keywords: 'browser passwords logins saved edit delete',
+	},
+	{
+		path: '/settings/browser/addresses',
+		labelKey: 'settings.browser.addressesPage.title',
+		descriptionKey: 'settings.browser.addressesPage.description',
+		keywords: 'browser addresses autofill contact name email phone postal saved edit delete',
+	},
+	{
+		path: '/settings/browser/bookmarks',
+		labelKey: 'settings.browser.bookmarksPage.title',
+		descriptionKey: 'settings.browser.bookmarksPage.description',
+		keywords: 'browser bookmarks favorites saved edit delete',
+	},
+	{
+		path: '/settings/browser/history',
+		labelKey: 'settings.browser.historyPage.title',
+		descriptionKey: 'settings.browser.historyPage.description',
+		keywords: 'browser history visited pages search delete clear',
 	},
 	// Media permissions
 	{
-		path: '/settings/settings',
-		labelKey: 'settings.microphone.title',
+		path: '/settings/general/media/microphone',
+		labelKey: 'settings.system.media.microphone.label',
 		descriptionKey: 'settings.microphone.systemPermissionDescription',
 		keywords: 'microphone audio recorder permission activate disable',
 	},
 	{
-		path: '/settings/settings',
-		labelKey: 'settings.camera.title',
+		path: '/settings/general/media/camera',
+		labelKey: 'settings.system.media.camera.label',
 		descriptionKey: 'settings.camera.systemPermissionDescription',
 		keywords: 'camera webcam video permission activate disable',
 	},
 	{
-		path: '/settings/settings',
+		path: '/settings/general/media/screen',
 		labelKey: 'settings.application.accessibility',
 		descriptionKey: 'settings.application.accessibilityDescription',
 		keywords: 'permission system',
 	},
 	{
-		path: '/settings/settings',
+		path: '/settings/general',
 		labelKey: 'settings.application.screenRecording',
 		descriptionKey: 'settings.application.screenRecordingDescription',
 		keywords: 'permission capture screen',
 	},
 	{
-		path: '/settings/settings',
+		path: '/settings/general',
 		labelKey: 'settings.system.capabilities.title',
 		descriptionKey: 'settings.system.capabilities.description',
 		keywords:
 			'windows files network webcam microphone audio bluetooth usb printer scanner clipboard notifications gps location system information drivers daemons hardware',
 	},
-	// Search engines
+	// Services
 	{
-		path: '/settings/storage',
-		labelKey: 'settings.searchEngine.braveName',
-		descriptionKey: 'settings.searchEngine.braveDescription',
-		keywords: 'brave web search api key',
-	},
-	{
-		path: '/settings/storage',
-		labelKey: 'settings.searchEngine.tavilyName',
-		descriptionKey: 'settings.searchEngine.tavilyDescription',
-		keywords: 'tavily web search api key',
+		path: '/settings/cloud',
+		labelKey: 'settings.searchEngine.engines',
+		descriptionKey: 'settings.searchEngine.description',
+		keywords: 'web search api key',
 	},
 	// Apps
 	{
@@ -171,47 +236,12 @@ export const SETTINGS_DETAIL_ITEMS: readonly SettingsDetailItem[] = [
 		descriptionKey: 'settings.apps.description',
 		keywords: 'external apps window manifest api install folder entry',
 	},
-	// Channels
+	// Scripts
 	{
-		path: '/settings/channels',
-		labelKey: 'settings.channels.configuration',
-		descriptionKey: 'settings.channels.configurationDescription',
-		keywords: 'channel models voice transcription tools configuration',
-	},
-	{
-		path: '/settings/channels',
-		labelKey: 'settings.channels.enabled',
-		descriptionKey: 'settings.channels.enabledDescription',
-		keywords: 'toggle on off activate',
-	},
-	{
-		path: '/settings/channels',
-		labelKey: 'settings.channels.token',
-		descriptionKey: 'settings.channels.tokenDescription',
-		keywords: 'bot secret key telegram',
-	},
-	{
-		path: '/settings/channels',
-		labelKey: 'settings.channels.dmPolicy',
-		descriptionKey: 'settings.channels.dmPolicyDescription',
-		keywords: 'allowlist open pairing deny direct message',
-	},
-	{
-		path: '/settings/channels',
-		labelKey: 'settings.channels.allowFrom',
-		descriptionKey: 'settings.channels.allowFromDescription',
-		keywords: 'whitelist users allowed senders',
-	},
-	{
-		path: '/settings/channels',
-		labelKey: 'settings.channels.status',
-		keywords: 'connected disconnected runtime start stop',
-	},
-	{
-		path: '/settings/channels',
-		labelKey: 'channels.telegram',
-		descriptionKey: 'channels.telegramDescription',
-		keywords: 'telegram bot channel configuration token',
+		path: '/settings/scripts',
+		labelKey: 'settings.scripts.title',
+		descriptionKey: 'settings.scripts.description',
+		keywords: 'plugin scripts render code fence',
 	},
 	// Skills
 	{
@@ -239,65 +269,26 @@ export const SETTINGS_DETAIL_ITEMS: readonly SettingsDetailItem[] = [
 		keywords: 'voice tools permissions allow deny ask',
 	},
 	{
-		path: '/settings/voice/permissions',
-		labelKey: 'settings.tabs.permissions',
-		descriptionKey: 'settings.overview.descriptions.permissions',
-		keywords: 'voice permissions locations directories access allow deny',
-	},
-	{
-		path: '/settings/tasks/permissions',
-		labelKey: 'settings.tabs.permissions',
-		descriptionKey: 'settings.overview.descriptions.permissions',
-		keywords: 'task scheduled permissions locations directories access allow deny',
-	},
-	{
 		path: '/settings/tasks/tools',
 		labelKey: 'settings.modelServices.tools',
 		descriptionKey: 'settings.modelServices.toolsDescription',
 		keywords: 'task scheduled tools permissions allow deny ask',
 	},
 	{
-		path: '/settings/health/tools',
-		labelKey: 'settings.modelServices.tools',
-		descriptionKey: 'settings.modelServices.toolsDescription',
-		keywords: 'health tools permissions allow deny ask',
-	},
-	{
-		path: '/settings/channels/tools',
-		labelKey: 'settings.modelServices.tools',
-		descriptionKey: 'settings.modelServices.toolsDescription',
-		keywords: 'channel tools permissions allow deny ask',
-	},
-	// Models
-	{
-		path: '/settings/models',
-		labelKey: 'settings.overview.groups.mlModels',
-		descriptionKey: 'settings.overview.descriptions.providers',
-		keywords: 'models llm provider api keys',
-	},
-	// Search engines
-	{
-		path: '/settings/websearch',
-		labelKey: 'settings.tabs.searchEngines',
-		descriptionKey: 'settings.overview.descriptions.searchEngine',
-		keywords: 'web search provider api key',
-	},
-	// Provider pages
-	{
-		path: '/settings/knowledge/providers',
+		path: '/settings/providers',
 		labelKey: 'settings.tabs.providers',
-		descriptionKey: 'settings.overview.descriptions.databases',
-		keywords: 'database vector provider api key',
+		keywords: 'providers api key model search mcp',
 	},
+	// Services
 	{
-		path: '/settings/storage/providers',
-		labelKey: 'settings.tabs.providers',
-		descriptionKey: 'settings.storageProviders.description',
-		keywords: 'storage s3 bucket provider',
+		path: '/settings/services',
+		labelKey: 'settings.tabs.services',
+		descriptionKey: 'settings.overview.descriptions.services',
+		keywords: 'services web search provider api key',
 	},
 	// Tasks
 	{
-		path: '/settings/storage',
+		path: '/settings/cloud',
 		labelKey: 'settings.cron.runtime.title',
 		descriptionKey: 'settings.cron.runtime.description',
 		keywords: 'scheduled agent provider model runtime',
@@ -309,7 +300,13 @@ export const SETTINGS_DETAIL_ITEMS: readonly SettingsDetailItem[] = [
 		keywords: 'scheduled task history runs sessions',
 	},
 	{
-		path: '/settings/storage',
+		path: '/settings/tasks/inbox',
+		labelKey: 'settings.cron.inbox.pageTitle',
+		descriptionKey: 'settings.cron.inbox.pageDescription',
+		keywords: 'scheduled task reports inbox unread results',
+	},
+	{
+		path: '/settings/cloud',
 		labelKey: 'settings.cron.schedulesTitle',
 		descriptionKey: 'settings.cron.schedulesDescription',
 		keywords: 'cron schedule recurring task',
@@ -319,17 +316,65 @@ export const SETTINGS_DETAIL_ITEMS: readonly SettingsDetailItem[] = [
 		path: '/settings/agent/permissions',
 		labelKey: 'settings.tabs.permissions',
 		descriptionKey: 'settings.overview.descriptions.permissions',
-		keywords: 'permissions permission directory recursive tool write edit exec allow deny ask',
-	},
-	// Health
-	{
-		path: '/settings/health',
-		labelKey: 'settings.health.settingsTitle',
-		descriptionKey: 'settings.health.settingsDescription',
-		keywords: 'periodic health check interval provider model',
+		keywords:
+			'permissions permission directory recursive tool write edit exec allow deny ask voice task scheduled locations protected',
 	},
 	// Model services
 	...SETTINGS_MODEL_SERVICE_ITEMS,
+	{
+		path: '/settings/agent/llm',
+		labelKey: 'settings.modelServices.llmModel',
+		descriptionKey: 'settings.modelServices.modelDescription',
+		keywords: 'chat llm model provider options reasoning',
+	},
+	{
+		path: '/settings/agent/compaction',
+		labelKey: 'settings.modelServices.compactModel',
+		descriptionKey: 'settings.modelServices.compactModelDescription',
+		keywords: 'chat compaction compact summarize model',
+	},
+	{
+		path: '/settings/agent/voice',
+		labelKey: 'settings.modelServices.voiceName',
+		descriptionKey: 'settings.modelServices.textToSpeechModelDescription',
+		keywords: 'chat speech synthesis text to speech voice model',
+	},
+	{
+		path: '/settings/agent/music',
+		labelKey: 'settings.tabs.music',
+		descriptionKey: 'settings.modelServices.musicModelDescription',
+		keywords: 'chat music audio model',
+	},
+	{
+		path: '/settings/agent/image',
+		labelKey: 'settings.tabs.image',
+		descriptionKey: 'settings.modelServices.imageModelDescription',
+		keywords: 'chat image model',
+	},
+	{
+		path: '/settings/agent/video',
+		labelKey: 'settings.tabs.video',
+		descriptionKey: 'settings.modelServices.videoModelDescription',
+		keywords: 'chat video model',
+	},
+	{
+		path: '/settings/tasks/llm',
+		labelKey: 'settings.modelServices.llmModel',
+		descriptionKey: 'settings.modelServices.modelDescription',
+		keywords: 'task scheduled llm model provider options',
+	},
+	{
+		path: '/settings/memory/model',
+		labelKey: 'settings.memory.model',
+		descriptionKey: 'settings.memory.modelDescription',
+		keywords: 'memory model provider options',
+	},
+	{
+		path: '/settings/voice/model',
+		labelKey: 'settings.modelServices.voiceConfiguration',
+		descriptionKey: 'settings.modelServices.realtimeConversationDescription',
+		keywords: 'voice realtime model provider',
+	},
 	{
 		path: '/settings/agent/chathistory',
 		labelKey: 'settings.chatHistory.title',
@@ -347,6 +392,12 @@ export const SETTINGS_DETAIL_ITEMS: readonly SettingsDetailItem[] = [
 
 export const SETTINGS_NAVIGATION: readonly SettingsNavigationItem[] = [
 	{
+		path: '/settings/models',
+		labelKey: 'settings.tabs.models',
+		descriptionKey: 'settings.overview.descriptions.models',
+		icon: Boxes,
+	},
+	{
 		path: '/settings/memory',
 		labelKey: 'settings.memory.title',
 		descriptionKey: 'settings.memory.description',
@@ -359,47 +410,64 @@ export const SETTINGS_NAVIGATION: readonly SettingsNavigationItem[] = [
 		icon: UserRound,
 	},
 	{
-		path: '/settings/settings',
-		labelKey: 'settings.tabs.settings',
-		descriptionKey: 'settings.overview.descriptions.settings',
+		path: '/settings/general',
+		labelKey: 'settings.tabs.general',
+		descriptionKey: 'settings.overview.descriptions.general',
 		icon: Settings,
 	},
 	{
-		path: '/settings/storage',
+		path: '/settings/shortcuts',
+		labelKey: 'settings.shortcuts.title',
+		descriptionKey: 'settings.shortcuts.description',
+		icon: Keyboard,
+	},
+	{
+		path: '/settings/cloud',
 		labelKey: 'settings.tabs.storage',
 		descriptionKey: 'settings.overview.descriptions.storage',
-		icon: HardDrive,
+		icon: Cloud,
 	},
 	{
-		path: '/settings/models',
-		labelKey: 'settings.overview.groups.mlModels',
-		descriptionKey: 'settings.overview.descriptions.providers',
-		icon: Cpu,
-	},
-	{
-		path: '/settings/websearch',
-		labelKey: 'settings.tabs.searchEngines',
-		descriptionKey: 'settings.overview.descriptions.searchEngine',
+		path: '/settings/browser',
+		labelKey: 'settings.browser.title',
+		descriptionKey: 'settings.browser.description',
 		icon: Globe,
 	},
 	{
-		path: '/settings/library',
-		labelKey: 'library.title',
-		descriptionKey: 'settings.overview.descriptions.library',
-		icon: Library,
+		path: '/settings/privacy',
+		labelKey: 'settings.privacy.title',
+		descriptionKey: 'settings.privacy.description',
+		icon: ShieldCheck,
 	},
 	{
-		path: '/settings/workspace',
+		path: '/settings/usage',
+		labelKey: 'settings.usage.title',
+		descriptionKey: 'settings.usage.description',
+		icon: ChartNoAxesColumnIncreasing,
+	},
+	{
+		path: '/settings/workspaces',
+		labelKey: 'settings.workspaces.title',
+		descriptionKey: 'settings.workspaces.description',
+		icon: Briefcase,
+	},
+	{
+		path: '/workspace',
 		labelKey: 'settings.workspace.title',
 		descriptionKey: 'settings.workspace.description',
-		icon: Folder,
+		icon: Folders,
 	},
 	{
-		path: '/settings/code',
-		labelKey: 'navigationBar.code',
-		descriptionKey: 'settings.code.description',
+		path: '/settings/coding',
+		labelKey: 'settings.coding.title',
+		descriptionKey: 'settings.coding.description',
 		icon: Code2,
-		comingSoon: true,
+	},
+	{
+		path: '/settings/editor',
+		labelKey: 'settings.editor.title',
+		descriptionKey: 'settings.editor.description',
+		icon: PenLine,
 	},
 	{
 		path: '/settings/voice',
@@ -408,10 +476,22 @@ export const SETTINGS_NAVIGATION: readonly SettingsNavigationItem[] = [
 		icon: AudioLines,
 	},
 	{
-		path: '/settings/health',
-		labelKey: 'settings.tabs.health',
-		descriptionKey: 'settings.overview.descriptions.health',
-		icon: HeartPulse,
+		path: '/settings/computer',
+		labelKey: 'settings.computer.title',
+		descriptionKey: 'settings.computer.description',
+		icon: Monitor,
+	},
+	{
+		path: '/settings/messaging',
+		labelKey: 'settings.messaging.title',
+		descriptionKey: 'settings.messaging.description',
+		icon: MessagesSquare,
+	},
+	{
+		path: '/settings/channels',
+		labelKey: 'settings.channels.title',
+		descriptionKey: 'settings.channels.description',
+		icon: Radio,
 	},
 	{
 		path: '/settings/tasks',
@@ -457,16 +537,15 @@ export const SETTINGS_NAVIGATION: readonly SettingsNavigationItem[] = [
 		icon: Layers,
 	},
 	{
-		path: '/settings/channels',
-		labelKey: 'settings.tabs.channels',
-		descriptionKey: 'settings.overview.descriptions.channels',
-		icon: RadioTower,
+		path: '/settings/services',
+		labelKey: 'settings.tabs.services',
+		descriptionKey: 'settings.overview.descriptions.services',
+		icon: ServerCog,
 	},
 	{
-		path: '/settings/remote-agent',
-		labelKey: 'settings.tabs.remoteAgent',
-		descriptionKey: 'settings.overview.descriptions.remoteAgent',
-		icon: Network,
-		badge: 'new',
+		path: '/settings/scripts',
+		labelKey: 'settings.tabs.scripts',
+		descriptionKey: 'settings.overview.descriptions.scripts',
+		icon: FileCode,
 	},
 ] satisfies readonly SettingsNavigationItem[];

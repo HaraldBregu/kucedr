@@ -1,11 +1,13 @@
 import { BrowserWindow, ipcMain, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron';
 import { TerminalChannels } from '../../shared/ipc_channels_definitions';
-import type {
-	TerminalCreateRequest,
-	TerminalKillRequest,
-	TerminalResizeRequest,
-	TerminalWriteRequest,
+import {
+	terminalPrograms,
+	type TerminalCreateRequest,
+	type TerminalKillRequest,
+	type TerminalResizeRequest,
+	type TerminalWriteRequest,
 } from '../../shared/terminal';
+import { installed } from '../coding/agents/installed';
 import type { EventBus } from '../event_bus';
 import type { AppRegistry } from '../apps/app_registry';
 import type { LoggerService } from '../shared';
@@ -48,6 +50,21 @@ export class TerminalIpc implements IpcModule<TerminalIpcDeps> {
 			}, TerminalChannels.kill)
 		);
 
+		// The coding agents' programs installed on this computer, for a bot's "start terminal" menu.
+		ipcMain.handle(
+			TerminalChannels.programs,
+			wrapIpcHandler((event) => {
+				this.assertTrustedSender(event, windows, apps);
+				return terminalPrograms.filter((program) => {
+					try {
+						return Boolean(installed(program));
+					} catch {
+						return false;
+					}
+				});
+			}, TerminalChannels.programs)
+		);
+
 		ipcMain.on(TerminalChannels.write, (event, value: unknown) => {
 			try {
 				this.assertTrustedSender(event, windows, apps);
@@ -65,6 +82,16 @@ export class TerminalIpc implements IpcModule<TerminalIpcDeps> {
 				manager.resize(event.sender.id, request.id, request.cols, request.rows);
 			} catch (error) {
 				logger.warn('TerminalIpc', 'Rejected terminal resize', error);
+			}
+		});
+
+		ipcMain.on(TerminalChannels.detach, (event, value: unknown) => {
+			try {
+				this.assertTrustedSender(event, windows, apps);
+				const request = this.killRequest(value);
+				manager.detach(event.sender.id, request.id);
+			} catch (error) {
+				logger.warn('TerminalIpc', 'Rejected terminal detach', error);
 			}
 		});
 
@@ -102,7 +129,18 @@ export class TerminalIpc implements IpcModule<TerminalIpcDeps> {
 		) {
 			throw new Error('Terminal working directory is invalid.');
 		}
-		return { id, cols, rows, ...(record.cwd === undefined ? {} : { cwd: record.cwd }) };
+		const program = terminalPrograms.find((name) => name === record.program);
+		if (record.program !== undefined && !program) throw new Error('Terminal program is invalid.');
+		// A bot chat's terminal is known by the chat id.
+		if (record.session !== undefined && record.session !== id) throw new Error('Terminal chat is invalid.');
+		return {
+			id,
+			cols,
+			rows,
+			...(record.cwd === undefined ? {} : { cwd: record.cwd }),
+			...(program ? { program } : {}),
+			...(typeof record.session === 'string' ? { session: record.session } : {}),
+		};
 	}
 
 	private writeRequest(value: unknown): TerminalWriteRequest {

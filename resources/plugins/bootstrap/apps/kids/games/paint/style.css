@@ -1,0 +1,11 @@
+body{user-select:none;-webkit-user-select:none}
+.space{flex:1}
+.tool,.stamps button{flex:none;width:56px;height:56px;border-radius:18px;display:grid;place-items:center;font-size:30px;line-height:1;background:#fff;border:3px solid var(--line)}
+.tool i{border-radius:50%;background:var(--ink)}
+.body{flex:1;min-height:0;display:flex;gap:16px}
+canvas{-webkit-app-region:no-drag;flex:1;min-width:0;border-radius:24px;border:2px solid var(--line);background:#fff;touch-action:none;cursor:crosshair}
+.stamps{display:grid;grid-template-columns:repeat(2,56px);grid-auto-rows:56px;gap:8px;align-content:center}
+.colours{gap:10px}
+.colours button{width:58px;height:58px;border-radius:50%;border:4px solid #fff;box-shadow:0 4px 0 rgb(0 0 0/.15)}
+[data-tool][aria-pressed=true],[data-size][aria-pressed=true]{border-color:var(--ink);transform:scale(1.1)}
+#clear.armed{background:var(--coral);border-color:var(--coral);animation:wobble .4s 2}

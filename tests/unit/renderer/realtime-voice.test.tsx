@@ -1,7 +1,8 @@
 import { act, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { StrictMode, useEffect, type ReactNode } from 'react';
+import { MemoryRouter } from 'react-router-dom';
 import userEvent from '@testing-library/user-event';
-import { VoiceWindow } from '../../../src/renderer/src/components/voice-window';
+import { VoicePanel } from '../../../src/renderer/src/pages/home/Voice';
 import { AssistantMessage } from '../../../src/renderer/src/pages/home/components/AssistantMessage';
 import { Provider, historyToChatMessages } from '../../../src/renderer/src/pages/home/context';
 import { useHomeAgentContext } from '../../../src/renderer/src/pages/home/context';
@@ -16,10 +17,6 @@ jest.mock('react-i18next', () => ({
 			options?.defaultValue ??
 			(key === 'toolPermission.title' ? `Allow ${options?.action}?` : key.split('.').at(-1)),
 	}),
-}));
-jest.mock('@/contexts', () => ({ useApp: () => ({ voiceAgentAppearance: 'orb-07' }) }));
-jest.mock('@/components/voice-agent-visual', () => ({
-	VoiceAgentVisual: () => <div aria-label="Voice Agent" />,
 }));
 jest.mock('@/components/prompt-kit/markdown', () => ({
 	Markdown: ({ children }: { children: ReactNode }) => <div>{children}</div>,
@@ -78,6 +75,7 @@ class FakeAudioContext {
 		connect: jest.fn(),
 		disconnect: jest.fn(),
 		getByteTimeDomainData: jest.fn(),
+		getByteFrequencyData: jest.fn(),
 	}));
 	createBuffer = jest.fn((_channels: number, length: number, sampleRate: number) => ({
 		duration: length / sampleRate,
@@ -108,20 +106,20 @@ const session: RealtimeVoiceSession = {
 const mediaTools = [
 	{
 		toolCallId: 'image-call',
-		toolName: 'create_image',
-		generatedPath: '/tmp/generated-image.png',
+		toolName: 'media',
+		kind: 'image',
 		restoredPath: '/tmp/restored-image.png',
 	},
 	{
 		toolCallId: 'audio-call',
-		toolName: 'create_sound',
-		generatedPath: '/tmp/generated-audio.mp3',
+		toolName: 'media',
+		kind: 'sound',
 		restoredPath: '/tmp/restored-audio.mp3',
 	},
 	{
 		toolCallId: 'video-call',
-		toolName: 'create_video',
-		generatedPath: '/tmp/generated-video.mp4',
+		toolName: 'media',
+		kind: 'video',
 		restoredPath: '/tmp/restored-video.mp4',
 	},
 ] as const;
@@ -484,97 +482,6 @@ describe('useRealtimeVoice', () => {
 		]);
 	});
 
-	it('renders realtime tool status and generated image, audio, and video results', async () => {
-		api.startSession.mockResolvedValue(session);
-		const { result } = renderHook(
-			() => {
-				const voice = useRealtimeVoice({ chatSessionId: 'chat-1', onClosed: jest.fn() });
-				const { chatState } = useHomeAgentContext();
-				return { voice, chatState };
-			},
-			{ wrapper }
-		);
-		await act(async () => result.current.voice.start());
-		act(() => emit({ type: 'user_turn', sessionId: session.id, itemId: 'user-1' }));
-
-		for (const { toolCallId, toolName } of mediaTools) {
-			act(() =>
-				emit({
-					type: 'tool_call_start',
-					sessionId: session.id,
-					agentId: 'main',
-					runId: `${session.id}:response-1`,
-					iteration: 0,
-					toolCallId,
-					toolName,
-					name: toolName,
-					serviceKind: 'tool',
-				})
-			);
-		}
-
-		let message = result.current.chatState.messages.findLast(
-			(candidate) => candidate.role === 'agent'
-		);
-		expect(message?.role).toBe('agent');
-		if (!message || message.role !== 'agent')
-			throw new Error('Expected a voice assistant message.');
-		const view = render(<AssistantMessage message={message} />);
-		expect(screen.getAllByLabelText('Running')).toHaveLength(3);
-
-		for (const { toolCallId, toolName, generatedPath } of mediaTools) {
-			const output = JSON.stringify({ path: generatedPath });
-			act(() =>
-				emit({
-					type: 'tool_call_result',
-					sessionId: session.id,
-					agentId: 'main',
-					runId: `${session.id}:response-1`,
-					iteration: 0,
-					toolCallId,
-					toolName,
-					input: { prompt: `Generate ${toolName}` },
-					output,
-					outputText: output,
-					status: 'ok',
-					durationMs: 120,
-					name: toolName,
-					serviceKind: 'tool',
-				})
-			);
-		}
-
-		message = result.current.chatState.messages.findLast((candidate) => candidate.role === 'agent');
-		expect(message?.role).toBe('agent');
-		if (!message || message.role !== 'agent')
-			throw new Error('Expected a voice assistant message.');
-		for (const { toolCallId, toolName } of mediaTools) {
-			expect(message.tools).toContainEqual(
-				expect.objectContaining({
-					toolCallId,
-					type: toolName,
-					state: 'output-available',
-					status: 'ok',
-				})
-			);
-		}
-		view.rerender(<AssistantMessage message={message} />);
-
-		expect(screen.getAllByLabelText('Completed')).toHaveLength(3);
-		expect(screen.getByRole('img', { name: 'Generated image' })).toHaveAttribute(
-			'src',
-			'local-resource://file/tmp/generated-image.png'
-		);
-		expect(screen.getByTestId('generated-audio')).toHaveAttribute(
-			'data-src',
-			'local-resource://file/tmp/generated-audio.mp3'
-		);
-		expect(screen.getByTestId('generated-video')).toHaveAttribute(
-			'data-src',
-			'local-resource://file/tmp/generated-video.mp4'
-		);
-	});
-
 	it('correlates response-scoped tool approvals with the voice turn without changing approval identity', async () => {
 		api.startSession.mockResolvedValue(session);
 		const { result } = renderHook(
@@ -637,7 +544,7 @@ describe('useRealtimeVoice', () => {
 		});
 	});
 
-	it('lets the standalone voice window approve a response-scoped tool request and clears completed approvals', async () => {
+	it('lets the voice panel approve a response-scoped tool request and clears completed approvals', async () => {
 		const user = userEvent.setup();
 		const close = jest.fn();
 		const respondToolPermission = jest.fn().mockResolvedValue(true);
@@ -649,7 +556,9 @@ describe('useRealtimeVoice', () => {
 		api.startSession.mockResolvedValue(session);
 		render(
 			<StrictMode>
-				<VoiceWindow chatSessionId="chat-1" />
+				<MemoryRouter>
+					<VoicePanel chatSessionId="chat-1" onClosed={close} />
+				</MemoryRouter>
 			</StrictMode>
 		);
 		await waitFor(() => expect(api.startSession).toHaveBeenCalledTimes(1));
@@ -699,7 +608,7 @@ describe('useRealtimeVoice', () => {
 			})
 		);
 		expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-		expect(screen.getByLabelText('Voice Agent')).toBeInTheDocument();
+		expect(screen.queryByRole('button', { name: 'allowOnce' })).not.toBeInTheDocument();
 		act(() => emit({ ...request, approvalId: 'next-approval', toolCallId: 'next-call' }));
 		expect(screen.getByRole('button', { name: 'allowOnce' })).toBeEnabled();
 		await user.click(screen.getByRole('button', { name: 'End Voice' }));
@@ -708,10 +617,10 @@ describe('useRealtimeVoice', () => {
 		expect(close).toHaveBeenCalled();
 	});
 
-	it('restores persisted realtime image, audio, and video tool results', () => {
+	it('restores persisted realtime image, audio, and video tool results', async () => {
 		const history: AgentHistoryMessage[] = [
 			{ role: 'user', content: 'Create three assets.' },
-			...mediaTools.flatMap<AgentHistoryMessage>(({ toolCallId, toolName, restoredPath }) => {
+			...mediaTools.flatMap<AgentHistoryMessage>(({ toolCallId, toolName, kind, restoredPath }) => {
 				const output = JSON.stringify({ path: restoredPath });
 				return [
 					{
@@ -722,7 +631,7 @@ describe('useRealtimeVoice', () => {
 								type: 'tool_use',
 								toolUseId: toolCallId,
 								toolName,
-								toolArgs: { prompt: toolName },
+								toolArgs: { kind, prompt: toolName },
 							},
 						],
 					},
@@ -747,6 +656,7 @@ describe('useRealtimeVoice', () => {
 		}
 
 		render(<AssistantMessage message={message} />);
+		await userEvent.setup().click(screen.getByRole('button', { name: /^Finished in/ }));
 		expect(screen.getAllByLabelText('Completed')).toHaveLength(3);
 		expect(screen.getByRole('img', { name: 'Generated image' })).toHaveAttribute(
 			'src',

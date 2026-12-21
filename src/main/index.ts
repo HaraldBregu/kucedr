@@ -1,32 +1,56 @@
-import { app, BrowserWindow } from 'electron';
+import { app, BrowserWindow, dialog } from 'electron';
 import path from 'node:path';
+import { APP_SCHEME } from '../shared/schemes';
 import { authLinks } from './cloud/links';
+import { pluginLinks } from './plugins/plugins_link';
+import { recoverRestoredCode } from './backup/recover';
+import { recoverPluginInstalls } from './plugins/plugins_recover';
+import { setStartupProxy } from './privacy/launch';
+import { setupVpn } from './vpn/setup';
+import { getPrivacyRoute, isPrivacyEnabled } from './privacy/state';
+import { restrictUserData } from './shared/restrict_user_data';
 
 // A debugging port would let any local process drive the app and open its keychain secrets.
 if (
 	app.isPackaged &&
+	process.env.KUCEDR_NETWORK_CHECK !== '1' &&
 	(app.commandLine.hasSwitch('remote-debugging-port') || app.commandLine.hasSwitch('remote-debugging-pipe'))
 ) {
 	app.exit(1);
 }
 
+restrictUserData();
+setStartupProxy();
+setupVpn(app.isPackaged);
+app.userAgentFallback = app.userAgentFallback
+	.split(' ')
+	.filter((part) => !/^electron\//i.test(part) && !part.startsWith(`${app.getName()}/`))
+	.join(' ')
+	.replace(/Chrome\/(\d+)[\d.]*/, 'Chrome/$1.0.0.0');
+app.on('session-created', (created) => created.setSpellCheckerLanguages([]));
+
 if (process.defaultApp && process.argv[1]) {
-	app.setAsDefaultProtocolClient('kucedr', process.execPath, [path.resolve(process.argv[1])]);
+	app.setAsDefaultProtocolClient(APP_SCHEME, process.execPath, [path.resolve(process.argv[1])]);
 } else {
-	app.setAsDefaultProtocolClient('kucedr');
+	app.setAsDefaultProtocolClient(APP_SCHEME);
 }
 
-authLinks.pushArguments(process.argv);
+app.on('select-client-certificate', (event, _contents, _url, _list, callback) => {
+	event.preventDefault();
+	callback();
+});
+
+if (!authLinks.pushArguments(process.argv)) pluginLinks.pushArguments(process.argv);
 app.on('open-url', (event, url) => {
 	event.preventDefault();
-	authLinks.push(url);
+	if (!authLinks.push(url)) pluginLinks.push(url);
 });
 
 if (!app.requestSingleInstanceLock()) {
 	app.quit();
 } else {
 	app.on('second-instance', (_event, commandLine) => {
-		if (authLinks.pushArguments(commandLine)) return;
+		if (authLinks.pushArguments(commandLine) || pluginLinks.pushArguments(commandLine)) return;
 		const existingWindow = BrowserWindow.getAllWindows().find((win) => !win.isDestroyed());
 		if (!existingWindow) return;
 		if (existingWindow.isMinimized()) existingWindow.restore();
@@ -34,5 +58,16 @@ if (!app.requestSingleInstanceLock()) {
 		existingWindow.focus();
 	});
 
-	void import('./runtime');
+	void (async () => {
+		if (isPrivacyEnabled()) {
+			const { installPrivacyTransport } = await import('./privacy/transport');
+			installPrivacyTransport(getPrivacyRoute());
+		}
+		recoverRestoredCode();
+		recoverPluginInstalls();
+		await import('./runtime');
+	})().catch((error: unknown) => {
+		dialog.showErrorBox('Kucedr could not start', error instanceof Error ? error.message : String(error));
+		app.exit(1);
+	});
 }

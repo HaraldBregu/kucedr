@@ -1,11 +1,8 @@
-const BACKGROUND_RECORDER_IDS = new Set([
-	'microphone_recorder',
-	'camera_recorder',
-	'screen_recorder',
-]);
+import { mainCall } from '../../../shared/main_call';
 
 export function startsBackgroundRecorder(call: import('../types').ToolCall): boolean {
-	if (!BACKGROUND_RECORDER_IDS.has(call.name) || call.result?.isError) return false;
+	const main = mainCall(call.name, call.args);
+	if (main.name !== 'application' || main.input.action !== 'record_start' || call.result?.isError) return false;
 	if (typeof call.result?.content !== 'string') return false;
 	try {
 		const result = JSON.parse(call.result.content) as { id?: unknown };

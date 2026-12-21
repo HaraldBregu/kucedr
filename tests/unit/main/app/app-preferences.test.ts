@@ -23,7 +23,6 @@ describe('app window configuration', () => {
 		{ resizable: 'false' },
 		{ maximizable: 1 },
 		{ webPreferences: { nodeIntegration: true } },
-		{ frame: true },
 	])('rejects malformed or unsafe settings: %j', (settings) => {
 		expect(isAppWindowSettings(settings)).toBe(false);
 	});
@@ -60,6 +59,7 @@ describe('app window configuration', () => {
 				{ width: 480, maximizable: false }
 			)
 		).toEqual({
+			...APP_WINDOW_DEFAULTS,
 			width: 480,
 			height: 900,
 			minWidth: 480,

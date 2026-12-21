@@ -8,7 +8,7 @@ These tests cover separate stores. Workspace contains agent files; Library conta
 2. Configure the database, embedding model, disclosures, and index in **Settings → Knowledge**; index the folder and confirm the test passage appears in its retrieval test.
 3. Send: “Use my indexed knowledge to find `KUCEDR-KNOWLEDGE-<RUN>`. Give the fact and source path.”
 
-**Pass:** `query_knowledge` returns an indexed excerpt and path supporting the answer. Remove the test source and reindex when finished. Indexing can send source text to the configured embedding and remote database providers.
+**Pass:** `knowledge` returns an indexed excerpt and path supporting the answer. Remove the test source and reindex when finished. Indexing can send source text to the configured embedding and remote database providers.
 
 ## Remember and forget a preference
 

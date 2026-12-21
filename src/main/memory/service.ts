@@ -1,26 +1,40 @@
 import type {
 	MemoryConfig,
+	MemoryEntry,
 	MemoryMessage,
+	MemoryRoute,
 	MemoryService,
 	MemoryStatus,
 } from '../../shared/memory_types';
-import type { MemoryDependencies, MemoryState, SourceSession } from './types';
+import { MEMORY_FACT_MAX_LENGTH } from '../../shared/memory_types';
+import type { MemoryDependencies, MemoryState, SourceMessage, SourceSession } from './types';
 import { parseMemories } from './parse';
 import { recall } from './recall';
 import { fingerprint } from './fingerprint';
 import { snapshotMarkdown } from './snapshot';
 import { generateMemory } from './generate';
 import { stampMemories } from './stamp';
+import { appendMemory } from './append';
+import { applyChanges } from './apply';
+import { privateContent } from './private';
+import { baseline } from './baseline';
+import { conflictingMemories } from './conflicts';
+import { expiredMemories } from './expire';
+import { retireMemories } from './retire';
+
+const IDLE_MS = 120_000;
 
 export class Memory implements MemoryService {
 	private state: MemoryState;
 	private active?: Promise<MemoryStatus>;
 	private controller?: AbortController;
-	private watcher?: { stop(): void };
-	private watchedSessions = new Set<string>();
-	private watchDrain?: Promise<void>;
+	private timers = new Map<string, NodeJS.Timeout>();
+	private changedSessions = new Set<string>();
+	private caughtUp = false;
+	private drain?: Promise<void>;
 	private queue: Promise<unknown> = Promise.resolve();
 	private revision = 0;
+	private started = false;
 	private stopped = false;
 	private error: string | null = null;
 	private pending = 0;
@@ -31,6 +45,7 @@ export class Memory implements MemoryService {
 			...state,
 			config: {
 				enabled: state.config.enabled,
+				includeInPrompt: state.config.includeInPrompt ?? true,
 				providerId: state.config.providerId,
 				modelId: state.config.modelId,
 				modelOptions: state.config.modelOptions,
@@ -59,26 +74,63 @@ export class Memory implements MemoryService {
 	read(): Promise<string> {
 		return this.dependencies.read();
 	}
-	async list() {
+	async list(): Promise<MemoryEntry[]> {
+		const entries = parseMemories(await this.read());
+		const conflicts = conflictingMemories(entries);
 		return [
 			...new Map(
-				parseMemories(await this.read()).map(({ id, fact, createdAt }) => [
-					id,
-					{ id, fact, ...(createdAt ? { createdAt } : {}) },
-				])
+				entries.map(({ lineIndex: _line, reason, ...entry }) => {
+					const replacement = reason?.startsWith('superseded:')
+						? entries.find((item) => item.id === reason.slice(11))
+						: undefined;
+					return [
+						entry.id,
+						{
+							...entry,
+							...(entry.retiredAt
+								? {
+										reason: reason === 'expired' ? 'expired' : 'superseded',
+										...(replacement ? { replacedBy: replacement.fact } : {}),
+									}
+								: {}),
+							...(conflicts.has(entry.id) ? { conflict: conflicts.get(entry.id) } : {}),
+						} as MemoryEntry,
+					];
+				})
 			).values(),
 		];
 	}
 	async context(query: string): Promise<string> {
+		if (!this.state.config.includeInPrompt) return '';
 		return recall(await this.read(), query);
 	}
-	async capture(sessionId: string, messages: readonly MemoryMessage[]): Promise<void> {
+	async capture(
+		sessionId: string,
+		messages: readonly MemoryMessage[],
+		route?: MemoryRoute,
+		now = false
+	): Promise<void> {
 		const id = sessionId.toLowerCase();
-		const markdown = snapshotMarkdown(id, messages);
-		await this.lock(() => this.dependencies.writeSession(id, markdown));
+		const markdown = snapshotMarkdown(id, messages, new Date(), route);
+		const withheld = await this.lock(async () => {
+			await this.dependencies.writeSession(id, markdown);
+			if (!this.withheld(route)) return false;
+			const [source] = await this.dependencies.sources(id);
+			this.withhold([{ id, messages: source?.messages ?? [] }]);
+			return true;
+		});
+		if (!withheld) this.schedule(id, now ? 0 : IDLE_MS);
 	}
 	async remove(sessionId: string): Promise<void> {
-		await this.lock(() => this.dependencies.removeSession(sessionId));
+		const id = sessionId.toLowerCase();
+		clearTimeout(this.timers.get(id));
+		this.timers.delete(id);
+		await this.lock(async () => {
+			await this.dependencies.removeSession(id);
+			const { [id]: _removed, ...checkpoints } = this.state.checkpoints;
+			const { [id]: _hidden, ...withheld } = this.state.withheld ?? {};
+			this.persist({ ...this.state, checkpoints, withheld });
+		});
 	}
 
 	async configure(patch: Partial<MemoryConfig>): Promise<MemoryConfig> {
@@ -92,55 +144,37 @@ export class Memory implements MemoryService {
 			}
 			this.dependencies.validate(config);
 			this.invalidate();
-			this.persist({
-				...this.state,
-				config,
-				modelInitialized:
-					Boolean(config.providerId && config.modelId) || this.state.modelInitialized,
-			});
+			this.persist({ ...this.state, config });
 			return this.getConfig();
 		});
 	}
 
 	async start(): Promise<void> {
 		this.stopped = false;
+		this.started = true;
+		await this.dependencies.sweep?.().catch(() => undefined);
 		await this.initialize().catch((error: unknown) => {
 			this.error = error instanceof Error ? error.message : 'Memory initialization failed.';
 		});
-		this.watcher?.stop();
-		this.watcher = this.dependencies.watchSessions((sessionId) => {
-			this.enqueueSession(sessionId);
-		});
-		await this.refresh('startup');
+		await this.expire().catch(() => undefined);
+		this.caughtUp = false;
 	}
 	async stop(): Promise<void> {
 		this.stopped = true;
-		this.watcher?.stop();
-		this.watcher = undefined;
-		this.watchedSessions.clear();
+		this.started = false;
+		for (const timer of this.timers.values()) clearTimeout(timer);
+		this.timers.clear();
+		this.changedSessions.clear();
 		this.invalidate();
 		await this.active;
-		await this.watchDrain;
+		await this.drain;
 		await this.queue;
 	}
 	refresh(trigger: 'manual' | 'startup' | 'wake' = 'manual'): Promise<MemoryStatus> {
 		if (this.active) return this.active;
 		if (this.stopped || (trigger !== 'manual' && !this.state.config.enabled))
 			return Promise.resolve(this.status());
-		this.controller = new AbortController();
-		const signal = AbortSignal.any([this.controller.signal, AbortSignal.timeout(5 * 60_000)]);
-		this.error = null;
-		this.active = this.process(signal, trigger)
-			.catch((error: unknown) => {
-				if (!this.controller?.signal.aborted)
-					this.error = error instanceof Error ? error.message : 'Memory refresh failed.';
-			})
-			.then(() => {
-				this.active = undefined;
-				this.controller = undefined;
-				return this.status();
-			});
-		return this.active;
+		return this.run(trigger);
 	}
 
 	async edit(markdown: string, expected?: string): Promise<void> {
@@ -159,18 +193,72 @@ export class Memory implements MemoryService {
 			);
 		});
 	}
-	async forget(match: string): Promise<{ removed: number }> {
-		const query = match.trim().toLowerCase();
-		if (!query) throw new Error('A memory ID or text match is required.');
+	async remember(fact: string, source?: string): Promise<MemoryEntry> {
+		const text = fact.trim().replace(/\s+/gu, ' ');
+		if (!text || text.length > MEMORY_FACT_MAX_LENGTH) throw new Error('A memory fact is required.');
+		if (privateContent(text))
+			throw new Error('Memory does not store credentials or sensitive private information.');
 		this.invalidate();
 		return this.lock(async () => {
 			const markdown = await this.read();
+			const id = parseMemories(`- ${text}`)[0].id;
+			const existing = parseMemories(markdown).find((entry) => entry.id === id);
+			const base = existing?.retiredAt
+				? markdown
+						.split('\n')
+						.filter((_line, index) => index !== existing.lineIndex)
+						.join('\n')
+				: markdown;
+			const next =
+				existing && !existing.retiredAt
+					? markdown
+					: stampMemories(appendMemory(base, text, 'Remembered'), markdown, undefined, source);
+			if (!existing || existing.retiredAt) await this.replace(next, []);
+			const {
+				lineIndex: _line,
+				retiredAt: _retired,
+				reason: _reason,
+				...entry
+			} = parseMemories(next).find((item) => item.id === id)!;
+			return entry;
+		});
+	}
+	async update(id: string, fact: string): Promise<void> {
+		const text = fact.trim().replace(/\s+/gu, ' ');
+		if (!text || text.length > MEMORY_FACT_MAX_LENGTH) throw new Error('A memory fact is required.');
+		if (privateContent(text))
+			throw new Error('Memory does not store credentials or sensitive private information.');
+		this.invalidate();
+		await this.lock(async () => {
+			const markdown = await this.read();
+			const entries = parseMemories(markdown);
+			const entry = entries.find((item) => item.id === id);
+			if (!entry) throw new Error('Memory changed while editing. Reload before saving.');
+			const lines = markdown.split('\n');
+			const next = parseMemories(`- ${text}`)[0].id;
+			if (next !== id && entries.some((item) => item.id === next)) lines.splice(entry.lineIndex, 1);
+			else
+				lines[entry.lineIndex] = lines[entry.lineIndex].replace(
+					/^(\s*[-*]\s+)(?:\[memory-[a-f0-9]{16}\] )?.+?((?: <!-- kucedr:[^>]* -->)*)$/i,
+					(_line, bullet: string, markers: string) => `${bullet}${text}${markers}`
+				);
+			await this.replace(stampMemories(lines.join('\n'), markdown), [id]);
+		});
+	}
+	async forget(match: string): Promise<{ removed: number; facts: string[] }> {
+		const query = match.trim().toLowerCase();
+		if (!query) throw new Error('A memory ID or text match is required.');
+		this.invalidate();
+		const words = new RegExp(
+			`(?<![\\p{L}\\p{N}])${query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`,
+			'iu'
+		);
+		return this.lock(async () => {
+			const markdown = await this.read();
 			const entries = parseMemories(markdown).filter((entry) =>
-				query.startsWith('memory-')
-					? entry.id === query
-					: entry.fact.toLowerCase().includes(query)
+				/^memory-[a-f0-9]{16}$/.test(query) ? entry.id === query : words.test(entry.fact)
 			);
-			if (!entries.length) return { removed: 0 };
+			if (!entries.length) return { removed: 0, facts: [] };
 			const lines = new Set(entries.map((entry) => entry.lineIndex));
 			await this.replace(
 				markdown
@@ -179,7 +267,7 @@ export class Memory implements MemoryService {
 					.join('\n'),
 				entries.map((entry) => entry.id)
 			);
-			return { removed: entries.length };
+			return { removed: entries.length, facts: [...new Set(entries.map((entry) => entry.fact))] };
 		});
 	}
 	async clear(): Promise<void> {
@@ -187,20 +275,30 @@ export class Memory implements MemoryService {
 		await this.lock(async () =>
 			this.replace(
 				'',
-				parseMemories(await this.read()).map((entry) => entry.id)
+				parseMemories(await this.read()).map((entry) => entry.id),
+				true
 			)
 		);
 	}
 
-	private async replace(markdown: string, suppressed: string[]): Promise<void> {
-		const sources = await this.dependencies.sources();
+	private async expire(): Promise<void> {
+		await this.lock(async () => {
+			const markdown = await this.read();
+			const ids = expiredMemories(markdown);
+			if (ids.length)
+				await this.replace(retireMemories(markdown, new Map(ids.map((id) => [id, 'expired']))), []);
+		});
+	}
+	private async replace(markdown: string, suppressed: string[], reset = false): Promise<void> {
+		const present = new Set(parseMemories(markdown).map((entry) => entry.id));
 		const state = {
 			...this.state,
-			initialized: true,
-			checkpoints: Object.fromEntries(
-				sources.map((source) => [source.id, source.messages.map((message) => message.fingerprint)])
+			...(reset
+				? { initialized: true, checkpoints: baseline(await this.dependencies.sources()) }
+				: {}),
+			suppressed: [...new Set([...this.state.suppressed, ...suppressed])].filter(
+				(id) => !present.has(id)
 			),
-			suppressed: [...new Set([...this.state.suppressed, ...suppressed])],
 		};
 		this.persist({
 			...this.state,
@@ -219,7 +317,7 @@ export class Memory implements MemoryService {
 		}
 		const { mutation: _mutation, ...committed } = state;
 		this.persist(committed);
-		this.pending = 0;
+		if (reset) this.pending = 0;
 	}
 	private invalidate(): void {
 		this.revision += 1;
@@ -234,37 +332,74 @@ export class Memory implements MemoryService {
 		this.queue = result.catch(() => undefined);
 		return result;
 	}
+	private run(
+		trigger: 'manual' | 'startup' | 'wake' | 'capture',
+		sessionId?: string
+	): Promise<MemoryStatus> {
+		const controller = new AbortController();
+		const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(5 * 60_000)]);
+		this.controller = controller;
+		this.error = null;
+		this.active = this.process(signal, trigger, sessionId)
+			.catch((error: unknown) => {
+				if (!controller.signal.aborted)
+					this.error = error instanceof Error ? error.message : 'Memory refresh failed.';
+			})
+			.then(() => {
+				this.active = undefined;
+				this.controller = undefined;
+				return this.status();
+			});
+		return this.active;
+	}
+	private withheld(route?: MemoryRoute): boolean {
+		const { providerId, modelId } = this.state.config;
+		return Boolean(
+			providerId &&
+			modelId &&
+			!this.dependencies.local(providerId) &&
+			(!route || this.dependencies.local(route.providerId))
+		);
+	}
+	private withhold(sources: Pick<SourceSession, 'id' | 'messages'>[]): void {
+		const fingerprints = Object.fromEntries(
+			sources.map((source) => [source.id, source.messages.map((message) => message.fingerprint)])
+		);
+		this.persist({
+			...this.state,
+			checkpoints: { ...this.state.checkpoints, ...fingerprints },
+			withheld: { ...this.state.withheld, ...fingerprints },
+		});
+	}
+	private schedule(sessionId: string, delay: number): void {
+		if (!this.started || !this.state.config.enabled) return;
+		clearTimeout(this.timers.get(sessionId));
+		const timer = setTimeout(() => {
+			this.timers.delete(sessionId);
+			this.enqueueSession(sessionId);
+		}, delay);
+		timer.unref();
+		this.timers.set(sessionId, timer);
+	}
 	private enqueueSession(sessionId: string): void {
-		if (this.stopped || !this.state.config.enabled) return;
-		this.watchedSessions.add(sessionId);
-		if (this.watchDrain) return;
-		this.watchDrain = this.drainSessions().finally(() => {
-			this.watchDrain = undefined;
-			const next = this.watchedSessions.values().next().value;
+		if (!this.started || !this.state.config.enabled) return;
+		this.changedSessions.add(sessionId);
+		if (this.drain) return;
+		this.drain = this.drainSessions().finally(() => {
+			this.drain = undefined;
+			const [next] = this.changedSessions;
 			if (next) this.enqueueSession(next);
 		});
 	}
 	private async drainSessions(): Promise<void> {
-		while (!this.stopped && this.state.config.enabled && this.watchedSessions.size) {
-			if (this.active) await this.active;
-			if (this.stopped || !this.state.config.enabled) return;
-			const sessionId = this.watchedSessions.values().next().value;
-			if (!sessionId) return;
-			this.watchedSessions.delete(sessionId);
-			this.controller = new AbortController();
-			const signal = AbortSignal.any([this.controller.signal, AbortSignal.timeout(5 * 60_000)]);
-			this.error = null;
-			this.active = this.process(signal, 'watch', sessionId)
-				.catch((error: unknown) => {
-					if (!this.controller?.signal.aborted)
-						this.error = error instanceof Error ? error.message : 'Memory refresh failed.';
-				})
-				.then(() => {
-					this.active = undefined;
-					this.controller = undefined;
-					return this.status();
-				});
-			await this.active;
+		while (this.started && this.state.config.enabled && this.changedSessions.size) {
+			while (this.active) await this.active;
+			if (!this.started || !this.state.config.enabled) return;
+			const [sessionId] = this.changedSessions;
+			this.changedSessions.delete(sessionId);
+			// The first turn after start also catches up on what earlier runs left pending.
+			await (this.caughtUp ? this.run('capture', sessionId) : this.run('startup'));
+			this.caughtUp = true;
 		}
 	}
 	private async initialize(): Promise<void> {
@@ -285,100 +420,89 @@ export class Memory implements MemoryService {
 				this.persist(state);
 			}
 			if (!state.initialized) {
-				const sources = await this.dependencies.sources();
 				state = {
 					...state,
 					initialized: true,
-					checkpoints: Object.fromEntries(
-						sources.map((source) => [
-							source.id,
-							source.messages.map((message) => message.fingerprint),
-						])
-					),
+					checkpoints: baseline(await this.dependencies.sources()),
 				};
 				this.persist(state);
 			}
-			if (!state.modelInitialized) {
-				const selection = this.dependencies.selection();
-				if (selection.providerId && selection.modelId) {
-					const config = { ...state.config, ...selection };
-					try {
-						this.dependencies.validate(config);
-					} catch {
-						return;
-					}
-					state = { ...state, config, modelInitialized: true };
-				}
-			}
-			if (state !== this.state) this.persist(state);
 		});
 	}
 	private async process(
 		signal: AbortSignal,
-		trigger: 'manual' | 'startup' | 'wake' | 'watch',
+		trigger: 'manual' | 'startup' | 'wake' | 'capture',
 		sessionId?: string
 	): Promise<void> {
 		const wasInitialized = this.state.initialized;
 		await this.initialize();
+		await this.expire();
 		signal.throwIfAborted();
 		const config = this.getConfig();
-		if (!config.providerId || !config.modelId) return;
-		this.dependencies.validate(config);
+		const explicit = Boolean(config.providerId && config.modelId);
+		if (explicit) this.dependencies.validate(config);
 		if (trigger === 'manual' && wasInitialized && !(await this.dependencies.exists())) {
 			await this.lock(async () => this.persist({ ...this.state, checkpoints: {} }));
 		}
-		const allSources = await this.dependencies.sources();
-		const sources = sessionId ? allSources.filter((source) => source.id === sessionId) : allSources;
-		this.pending = sources.reduce(
-			(total, source) =>
-				total +
-				source.messages.filter(
-					(message) => !this.state.checkpoints[source.id]?.includes(message.fingerprint)
-				).length,
-			0
-		);
+		const sources = await this.dependencies.sources(sessionId);
+		const withheld = sources.filter((source) => this.withheld(source.route));
+		if (withheld.length) await this.lock(async () => this.withhold(withheld));
+		const queues = sources
+			.filter((source) => !withheld.includes(source) && (explicit || source.route))
+			.map((source) => {
+				const processed = new Set(this.state.checkpoints[source.id]);
+				return {
+					source,
+					config: explicit ? config : { ...config, ...source.route, modelOptions: {} },
+					pending: source.messages.filter((message) => !processed.has(message.fingerprint)),
+				};
+			});
+		this.pending = queues.reduce((total, { pending }) => total + pending.length, 0);
 		let batches = 0;
-		for (const source of sources) {
-			let pending = source.messages.filter(
-				(message) => !this.state.checkpoints[source.id]?.includes(message.fingerprint)
-			);
+		for (const { source, config: model, pending: unprocessed } of queues) {
+			let pending = unprocessed;
 			while (pending.length && batches < 20) {
 				signal.throwIfAborted();
-				const batch = [] as SourceSession['messages'];
+				const batch: SourceMessage[] = [];
 				let size = 0;
 				for (const message of pending) {
 					if (batch.length && (size + message.text.length > 12_000 || batch.length >= 24)) break;
 					batch.push(message);
 					size += message.text.length;
 				}
+				const hidden = new Set(this.state.withheld?.[source.id]);
+				const context = source.messages
+					.slice(0, source.messages.indexOf(batch[0]))
+					.filter((message) => message.role === 'user' && !hidden.has(message.fingerprint))
+					.slice(-1);
 				const revision = this.revision;
 				const markdown = await this.read();
-				const next = await generateMemory(
+				const changes = await generateMemory(
 					this.dependencies,
-					config,
+					model,
 					batch,
 					markdown,
 					signal,
-					source.messages
-						.slice(0, source.messages.indexOf(batch[0]))
-						.filter((message) => message.role === 'user')
-						.slice(-1)
+					context,
+					source.id
 				);
 				batches += 1;
 				const committed = await this.lock(async () => {
 					signal.throwIfAborted();
 					if (revision !== this.revision || markdown !== (await this.read())) return false;
-					const current = (await this.dependencies.sources()).find((item) => item.id === source.id);
-					if (!current || JSON.stringify(current) !== JSON.stringify(source)) return false;
-					if (next !== undefined) {
-						const filtered = next
-							.split('\n')
-							.filter((line) => {
-								const entry = parseMemories(line)[0];
-								return !entry || !this.state.suppressed.includes(entry.id);
-							})
-							.join('\n');
-						await this.dependencies.write(stampMemories(filtered, markdown));
+					const [current] = await this.dependencies.sources(source.id);
+					if (!current) return false;
+					let suppressed = this.state.suppressed;
+					const live = new Set(current.messages.map((message) => message.fingerprint));
+					if (![...context, ...batch].every((message) => live.has(message.fingerprint)))
+						return false;
+					if (changes !== undefined) {
+						const next = applyChanges(markdown, changes, this.state.suppressed);
+						if (next.markdown !== markdown)
+							await this.dependencies.write(
+								stampMemories(next.markdown, markdown, undefined, source.id)
+							);
+						suppressed = [...new Set([...this.state.suppressed, ...next.suppressed])];
 					}
 					const processed = new Set([
 						...(this.state.checkpoints[source.id] ?? []),
@@ -386,9 +510,10 @@ export class Memory implements MemoryService {
 					]);
 					this.persist({
 						...this.state,
+						suppressed,
 						checkpoints: {
 							...this.state.checkpoints,
-							[source.id]: source.messages
+							[source.id]: current.messages
 								.map((message) => message.fingerprint)
 								.filter((value) => processed.has(value)),
 						},

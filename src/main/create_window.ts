@@ -1,19 +1,28 @@
-import type { BrowserWindow } from 'electron';
+import { app, BrowserWindow } from 'electron';
 import type { AppState } from './app_state';
 import type { RendererContentOptions, WindowFactory } from './window_factory';
 import type { WindowContextManager } from './window_context';
 import { attachWindowHandlers } from './window_events';
+import { isLocked } from './lock/state';
+import { bindWorkspace } from './workspaces/bind';
+import { boundWorkspaces } from './workspaces/bound';
+import { readWorkspaces } from './workspaces/read';
 import { getPlatformTranslucencyOptions } from './translucency';
 import { attachRouteNavigation } from './attach_route_navigation';
-import { getWindowSize } from './settings_store';
-import { WINDOW_SIZES } from '../shared/window_size';
+import { reloadAfterCrash } from './reload_after_crash';
+import { getLastWorkspace, getWindowBounds, getWindowMaximized, setLastWorkspace, setWindowBounds } from './settings_store';
+import { DEFAULT_WORKSPACE } from '../shared/workspaces_types';
+import { WindowChannels } from '../shared/ipc_channels_definitions';
 
-const MINIMUM_WINDOW_WIDTH = 768;
+const MINIMUM_WINDOW_WIDTH = 650;
 const MINIMUM_WINDOW_HEIGHT = 600;
 const TRANSPARENT_WINDOW_BACKGROUND = '#00000000';
+const START_WINDOW_WIDTH = 880;
+const START_WINDOW_HEIGHT = 680;
 
 export class Main {
 	private window: BrowserWindow | null = null;
+	private start: BrowserWindow | null = null;
 	private readonly appWindows = new Set<BrowserWindow>();
 	private onWindowVisibilityChange?: () => void;
 
@@ -30,12 +39,12 @@ export class Main {
 	private createWindowOptions(trafficLightPosition = { x: 16, y: 17 }) {
 		const isMac = process.platform === 'darwin';
 		return {
-			...WINDOW_SIZES[getWindowSize()],
+			...getWindowBounds(),
 			minWidth: MINIMUM_WINDOW_WIDTH,
 			minHeight: MINIMUM_WINDOW_HEIGHT,
 			resizable: true,
 			maximizable: true,
-			fullscreenable: false,
+			fullscreenable: true,
 			frame: false,
 			// titleBarStyle:'hidden' on Windows retains native min/max/close buttons.
 			// Only use it on macOS where it hides the title bar while keeping traffic lights.
@@ -43,14 +52,29 @@ export class Main {
 				titleBarStyle: 'hidden' as const,
 				trafficLightPosition,
 			}),
-			transparent: true,
+			transparent: !isMac,
 			backgroundColor: TRANSPARENT_WINDOW_BACKGROUND,
 			...getPlatformTranslucencyOptions(),
 		};
 	}
 
-	private createStartupWindowOptions() {
-		return this.createWindowOptions();
+	private createStartWindowOptions() {
+		return {
+			...this.createWindowOptions(),
+			width: START_WINDOW_WIDTH,
+			height: START_WINDOW_HEIGHT,
+			minWidth: START_WINDOW_WIDTH,
+			minHeight: START_WINDOW_HEIGHT,
+			resizable: false,
+			maximizable: false,
+			fullscreenable: false,
+			center: true,
+		};
+	}
+
+	private lastWorkspace(): string | undefined {
+		const last = getLastWorkspace();
+		return readWorkspaces().some((entry) => entry.id === last) ? last : undefined;
 	}
 
 	private trackWindowVisibility(win: BrowserWindow): void {
@@ -79,25 +103,35 @@ export class Main {
 	private createLauncherWindow(
 		options: {
 			closeToTray?: boolean;
+			workspaceId?: string;
 			content?: RendererContentOptions;
 			onReadyToShow?: (win: BrowserWindow) => void;
 		} = {}
 	): BrowserWindow {
-		const { closeToTray = false, content, onReadyToShow } = options;
-		const win = this.windowFactory.create(this.createStartupWindowOptions(), content);
+		const { closeToTray = false, workspaceId, content, onReadyToShow } = options;
+		const win = this.windowFactory.create(this.createWindowOptions(), content);
 		win.setBackgroundColor(TRANSPARENT_WINDOW_BACKGROUND);
 		this.appWindows.add(win);
 
 		// Create window context for isolated services
 		this.windowContextManager.create(win);
+		if (workspaceId) bindWorkspace(win.webContents, workspaceId);
+		const contentsId = win.webContents.id;
+		win.on('focus', () => setLastWorkspace(boundWorkspaces.get(contentsId) ?? DEFAULT_WORKSPACE));
+		win.on('close', () => {
+			const { width, height } = win.getNormalBounds();
+			setWindowBounds(width, height, win.isMaximized());
+		});
 
 		attachWindowHandlers(win);
 		this.trackWindowVisibility(win);
 		attachRouteNavigation(win);
+		reloadAfterCrash(win, () => this.appState.isQuitting);
 
 		win.once('ready-to-show', () => {
 			win.setBackgroundColor(TRANSPARENT_WINDOW_BACKGROUND);
 			win.show();
+			if (getWindowMaximized()) win.maximize();
 			onReadyToShow?.(win);
 		});
 
@@ -115,6 +149,11 @@ export class Main {
 		}
 
 		return win;
+	}
+
+	getFocusedAppWindow(): BrowserWindow | null {
+		const win = BrowserWindow.getFocusedWindow();
+		return win && this.appWindows.has(win) ? win : null;
 	}
 
 	private getPreferredWindow(): BrowserWindow | null {
@@ -137,8 +176,55 @@ export class Main {
 		return windows;
 	}
 
+	// The start window stays hidden until its renderer knows whether onboarding is needed.
 	create(): BrowserWindow {
-		return this.createLauncherWindow({ closeToTray: true, content: { hash: 'start' } });
+		if (this.start && !this.start.isDestroyed()) {
+			if (this.start.isVisible()) this.start.focus();
+			return this.start;
+		}
+
+		const win = this.windowFactory.create(this.createStartWindowOptions(), { hash: 'start' });
+		win.setBackgroundColor(TRANSPARENT_WINDOW_BACKGROUND);
+		this.windowContextManager.create(win);
+		const workspaceId = this.lastWorkspace();
+		if (workspaceId) bindWorkspace(win.webContents, workspaceId);
+		attachWindowHandlers(win);
+		reloadAfterCrash(win, () => this.appState.isQuitting);
+		win.on('closed', () => {
+			if (this.start === win) this.start = null;
+		});
+		this.start = win;
+		if (isLocked()) win.once('ready-to-show', () => win.show());
+		return win;
+	}
+
+	openStart(): void {
+		if (this.start && !this.start.isDestroyed()) {
+			if (process.platform === 'darwin') app.focus({ steal: true });
+			this.start.show();
+			this.start.focus();
+			return;
+		}
+
+		this.create();
+		this.getOpenAppWindows().forEach((win) => win.destroy());
+	}
+
+	openMain(): void {
+		const start = this.start;
+		this.start = null;
+		const win = this.getPreferredWindow();
+		if (win) {
+			win.show();
+			win.focus();
+		} else {
+			this.createLauncherWindow({
+				closeToTray: true,
+				workspaceId: this.lastWorkspace(),
+				content: { hash: 'home' },
+			});
+		}
+		start?.close();
 	}
 
 	showOrCreate(): void {
@@ -150,6 +236,20 @@ export class Main {
 
 		preferredWindow.show();
 		preferredWindow.focus();
+	}
+
+	showRoute(route: string): void {
+		const win = this.getPreferredWindow();
+		if (!win) {
+			this.createLauncherWindow({ closeToTray: true, content: { hash: route } });
+			return;
+		}
+
+		if (win.webContents.isLoading()) this.windowFactory.loadContent(win, { hash: route });
+		else win.webContents.send(WindowChannels.openRoute, route);
+		if (win.isMinimized()) win.restore();
+		win.show();
+		win.focus();
 	}
 
 	hide(): void {
@@ -183,27 +283,8 @@ export class Main {
 		this.onWindowVisibilityChange = callback;
 	}
 
-	createAdditionalWindow(): BrowserWindow {
-		return this.createLauncherWindow();
-	}
-
-	createWindowForFile(filePath: string): BrowserWindow {
-		const win = this.windowFactory.create(this.createWindowOptions({ x: 9, y: 9 }));
-		win.setBackgroundColor(TRANSPARENT_WINDOW_BACKGROUND);
-		this.appWindows.add(win);
-
-		this.windowContextManager.create(win);
-		attachWindowHandlers(win);
-		this.trackWindowVisibility(win);
-		attachRouteNavigation(win);
-
-		win.once('ready-to-show', () => {
-			win.setBackgroundColor(TRANSPARENT_WINDOW_BACKGROUND);
-			win.show();
-			win.webContents.send('file-opened', filePath);
-		});
-
-		return win;
+	createAdditionalWindow(workspaceId?: string): BrowserWindow {
+		return this.createLauncherWindow({ workspaceId });
 	}
 
 	getWindow(): BrowserWindow | null {

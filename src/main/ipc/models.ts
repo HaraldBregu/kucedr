@@ -1,5 +1,7 @@
 import type { IpcModule } from './core/module';
+import { streamText } from '../models/text/stream';
 import { ModelRenderer } from './core/model';
+import { TrustedRenderer } from './core/trusted';
 import type { EventBus } from '../event_bus';
 import type { AppRegistry } from '../apps/app_registry';
 import type { WindowContextManager } from '../window_context';
@@ -14,6 +16,7 @@ import {
 	VideoChannels,
 } from '../../shared/ipc_channels_definitions';
 import { embedding, image, sound, text, video, voice } from '../models/index';
+import { saveMedia } from '../shared/media';
 import {
 	getModelId,
 	getOptions,
@@ -33,7 +36,7 @@ import {
 	startRealtime,
 	transcribe as sttTranscribe,
 } from '../models/adapters/stt';
-import { getRealtimeVoiceSetup, setRealtimeVoiceSetup } from '../agent/realtime_voice/setup';
+import { getRealtimeVoiceSetup, setRealtimeVoiceSetup } from '../models/realtime';
 
 export interface ModelsIpcDependencies {
 	windows: WindowContextManager;
@@ -45,25 +48,30 @@ export class ModelsIpc implements IpcModule<ModelsIpcDependencies> {
 
 	register({ windows, apps }: ModelsIpcDependencies, _eventBus: EventBus): void {
 		const trusted = new ModelRenderer(windows, apps);
+		const settings = new TrustedRenderer(windows, apps);
 		trusted.command(EmbeddingChannels.createEmbedding, (request) =>
 			embedding.createEmbedding(request)
 		);
 		trusted.query(EmbeddingChannels.getProviderId, () => getProviderId('embedding'));
-		trusted.command(EmbeddingChannels.setProviderId, (providerId) =>
+		settings.command(EmbeddingChannels.setProviderId, (providerId) =>
 			setProviderId('embedding', providerId)
 		);
 		trusted.query(EmbeddingChannels.getModelId, () => getModelId('embedding'));
-		trusted.command(EmbeddingChannels.setModelId, (modelId) => setModelId('embedding', modelId));
+		settings.command(EmbeddingChannels.setModelId, (modelId) => setModelId('embedding', modelId));
 
-		trusted.command(ImageChannels.createImage, (request) => image.createImage(request));
+		trusted.command(ImageChannels.createImage, async (request) => {
+			const result = await image.createImage(request);
+			const extension = result.mimeType.split('/')[1]?.split('+')[0] || 'png';
+			return { ...result, path: await saveMedia('image', extension, result.base64) };
+		});
 		trusted.query(ImageChannels.getProviderId, () => getProviderId('image'));
-		trusted.command(ImageChannels.setProviderId, (providerId) =>
+		settings.command(ImageChannels.setProviderId, (providerId) =>
 			setProviderId('image', providerId)
 		);
 		trusted.query(ImageChannels.getModelId, () => getModelId('image'));
-		trusted.command(ImageChannels.setModelId, (modelId) => setModelId('image', modelId));
+		settings.command(ImageChannels.setModelId, (modelId) => setModelId('image', modelId));
 		trusted.query(ImageChannels.getOptions, () => getOptions('image'));
-		trusted.command(ImageChannels.setOptions, (options) => {
+		settings.command(ImageChannels.setOptions, (options) => {
 			setOptions('image', options);
 			return getOptions('image');
 		});
@@ -75,22 +83,34 @@ export class ModelsIpc implements IpcModule<ModelsIpcDependencies> {
 		});
 		trusted.query(SoundChannels.listSounds, () => sound.listSounds());
 		trusted.query(SoundChannels.getProviderId, () => getProviderId('sound'));
-		trusted.command(SoundChannels.setProviderId, (providerId) =>
+		settings.command(SoundChannels.setProviderId, (providerId) =>
 			setProviderId('sound', providerId)
 		);
 		trusted.query(SoundChannels.getModelId, () => getModelId('sound'));
-		trusted.command(SoundChannels.setModelId, (modelId) => setModelId('sound', modelId));
+		settings.command(SoundChannels.setModelId, (modelId) => setModelId('sound', modelId));
 		trusted.query(SoundChannels.getOptions, () => getOptions('sound'));
-		trusted.command(SoundChannels.setOptions, (options) => {
+		settings.command(SoundChannels.setOptions, (options) => {
 			setOptions('sound', options);
 			return getOptions('sound');
 		});
 
+		const textStreams = new Map<string, AbortController>();
+		trusted.commandWithEvent(TextChannels.streamText, async (event, id, request) => {
+			if (typeof id !== 'string' || !id.trim()) throw new Error('Invalid stream id.');
+			const key = `${event.sender.id}:${id}`;
+			if (textStreams.has(key)) throw new Error('Stream already exists.');
+			const controller = new AbortController();
+			textStreams.set(key, controller);
+			try {
+				return await streamText(request, controller.signal, (delta) => { if (!event.sender.isDestroyed() && !controller.signal.aborted) event.sender.send(TextChannels.delta, { id, delta }); });
+			} finally { textStreams.delete(key); }
+		});
+		trusted.commandWithEvent(TextChannels.cancelStream, (event, id) => { textStreams.get(`${event.sender.id}:${id}`)?.abort(); });
 		trusted.command(TextChannels.generateText, (request) => text.generateText(request));
 		trusted.query(TextChannels.getProviderId, () => getProviderId('text'));
-		trusted.command(TextChannels.setProviderId, (providerId) => setProviderId('text', providerId));
+		settings.command(TextChannels.setProviderId, (providerId) => setProviderId('text', providerId));
 		trusted.query(TextChannels.getModelId, () => getModelId('text'));
-		trusted.command(TextChannels.setModelId, (modelId) => setModelId('text', modelId));
+		settings.command(TextChannels.setModelId, (modelId) => setModelId('text', modelId));
 
 		trusted.command(VideoChannels.createVideo, async (request) => {
 			const result = await video.createVideo(request);
@@ -98,48 +118,53 @@ export class ModelsIpc implements IpcModule<ModelsIpcDependencies> {
 			return { ...result, path };
 		});
 		trusted.query(VideoChannels.getProviderId, () => getProviderId('video'));
-		trusted.command(VideoChannels.setProviderId, (providerId) =>
+		settings.command(VideoChannels.setProviderId, (providerId) =>
 			setProviderId('video', providerId)
 		);
 		trusted.query(VideoChannels.getModelId, () => getModelId('video'));
-		trusted.command(VideoChannels.setModelId, (modelId) => setModelId('video', modelId));
+		settings.command(VideoChannels.setModelId, (modelId) => setModelId('video', modelId));
 		trusted.query(VideoChannels.getOptions, () => getOptions('video'));
-		trusted.command(VideoChannels.setOptions, (options) => {
+		settings.command(VideoChannels.setOptions, (options) => {
 			setOptions('video', options);
 			return getOptions('video');
 		});
 
 		trusted.command(SpeechChannels.synthesize, (request) => voice.synthesize(request));
+		trusted.command(SpeechChannels.createVoice, async (request) => {
+			const result = await voice.synthesize(request);
+			const extension = result.mimeType === 'audio/mpeg' ? 'mp3' : result.mimeType.split('/')[1]?.split('+')[0] || 'mp3';
+			return { ...result, path: await saveMedia('voice', extension, result.audio) };
+		});
 		trusted.query(SpeechChannels.getProviderId, () => getProviderId('voice'));
 		trusted.query(SpeechChannels.getOptions, () => getOptions('voice'));
-		trusted.command(SpeechChannels.setOptions, (options) => {
+		settings.command(SpeechChannels.setOptions, (options) => {
 			setOptions('voice', options);
 			return getOptions('voice');
 		});
-		trusted.command(SpeechChannels.setProviderId, (providerId) =>
+		settings.command(SpeechChannels.setProviderId, (providerId) =>
 			setProviderId('voice', providerId)
 		);
 		trusted.query(SpeechChannels.getModelId, () => getModelId('voice'));
-		trusted.command(SpeechChannels.setModelId, (modelId) => setModelId('voice', modelId));
+		settings.command(SpeechChannels.setModelId, (modelId) => setModelId('voice', modelId));
 
 		trusted.query(RealtimeVoiceChannels.getProviderId, () => getProviderId('realtimeVoice'));
 		trusted.query(RealtimeVoiceChannels.getSetup, () => getRealtimeVoiceSetup());
-		trusted.command(RealtimeVoiceChannels.setSetup, (request) => setRealtimeVoiceSetup(request));
-		trusted.command(RealtimeVoiceChannels.setProviderId, (providerId) => {
+		settings.command(RealtimeVoiceChannels.setSetup, (request) => setRealtimeVoiceSetup(request));
+		settings.command(RealtimeVoiceChannels.setProviderId, (providerId) => {
 			if (typeof providerId !== 'string' || !providerId.trim()) {
 				throw new Error('Invalid realtime voice provider id.');
 			}
 			setProviderId('realtimeVoice', providerId.trim());
 		});
 		trusted.query(RealtimeVoiceChannels.getModelId, () => getModelId('realtimeVoice'));
-		trusted.command(RealtimeVoiceChannels.setModelId, (modelId) => {
+		settings.command(RealtimeVoiceChannels.setModelId, (modelId) => {
 			if (typeof modelId !== 'string' || !modelId.trim()) {
 				throw new Error('Invalid realtime voice model id.');
 			}
 			setModelId('realtimeVoice', modelId.trim());
 		});
 		trusted.query(RealtimeVoiceChannels.getOptions, () => getOptions('realtimeVoice'));
-		trusted.command(RealtimeVoiceChannels.setOptions, (options) => {
+		settings.command(RealtimeVoiceChannels.setOptions, (options) => {
 			if (!options || typeof options !== 'object' || Array.isArray(options)) {
 				throw new Error('Invalid realtime voice options.');
 			}
@@ -150,21 +175,30 @@ export class ModelsIpc implements IpcModule<ModelsIpcDependencies> {
 		trusted.query(SttChannels.getSelection, (mode) => getSelection(mode));
 		trusted.query(SttChannels.listProviders, () => listProviders());
 		trusted.query(SttChannels.listModels, (providerId) => listModels(providerId));
-		trusted.command(SttChannels.saveSelection, (providerId, modelId, mode) =>
+		settings.command(SttChannels.saveSelection, (providerId, modelId, mode) =>
 			saveSelection(providerId, modelId, mode)
 		);
 		trusted.query(SttChannels.getProviderId, () => getProviderId('transcribe'));
-		trusted.command(SttChannels.setProviderId, (providerId) =>
+		settings.command(SttChannels.setProviderId, (providerId) =>
 			setProviderId('transcribe', providerId)
 		);
 		trusted.query(SttChannels.getModelId, () => getModelId('transcribe'));
-		trusted.command(SttChannels.setModelId, (modelId) => setModelId('transcribe', modelId));
+		settings.command(SttChannels.setModelId, (modelId) => setModelId('transcribe', modelId));
 		trusted.command(SttChannels.transcribe, (request) => sttTranscribe(request));
-		trusted.commandWithEvent(SttChannels.startRealtime, (event, request) =>
-			startRealtime(request, (sttEvent) => {
-				event.sender.send(SttChannels.realtimeEvent, sttEvent);
-			})
-		);
+		trusted.commandWithEvent(SttChannels.startRealtime, async (event, request) => {
+			const window = event.sender;
+			// A closed window ends its dictation, so no socket outlives it.
+			let id = '';
+			const stop = (): void => void cancelRealtime(id).catch(() => undefined);
+			const session = await startRealtime(request, (sttEvent) => {
+				if (sttEvent.type === 'closed') window.off('destroyed', stop);
+				if (!window.isDestroyed()) window.send(SttChannels.realtimeEvent, sttEvent);
+			});
+			id = session.id;
+			if (window.isDestroyed()) stop();
+			else window.once('destroyed', stop);
+			return session;
+		});
 		trusted.command(SttChannels.appendRealtimeAudio, (sessionId, audio) =>
 			appendRealtimeAudio(sessionId, audio)
 		);

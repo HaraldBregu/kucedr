@@ -2,13 +2,19 @@ import OpenAI from 'openai';
 import type {
 	FunctionTool,
 	ResponseCreateParamsNonStreaming,
+	ResponseInput,
 } from 'openai/resources/responses/responses';
+import { instructions } from './instructions';
+import type { ModelCache } from '../../../../shared/model_types';
 import type { LlmProviderEvent, LlmStreamRequest } from './llm_types';
 import { llmBuildResponseInput, llmHasFunctionCall, llmIsRecord } from './llm_shared';
+import { tokens } from './tokens';
 
 export async function* responses(
 	client: OpenAI,
-	req: LlmStreamRequest
+	req: LlmStreamRequest,
+	name: string,
+	cache?: ModelCache
 ): AsyncIterable<LlmProviderEvent> {
 	const tools: FunctionTool[] = req.tools.map((tool) => ({
 		type: 'function',
@@ -18,22 +24,20 @@ export async function* responses(
 		strict: false,
 	}));
 	const responseOptions = req.options as Partial<ResponseCreateParamsNonStreaming> | undefined;
-	const configuredReasoning = responseOptions?.reasoning;
 	const response = await client.responses.create(
 		{
 			...responseOptions,
 			model: req.model,
-			instructions: req.system || undefined,
-			input:
-				(req.inputItems as ResponseCreateParamsNonStreaming['input']) ??
-				llmBuildResponseInput(req.messages),
+			...instructions(
+				req.system,
+				(req.inputItems as ResponseInput | undefined) ?? llmBuildResponseInput(req.messages),
+				cache?.breakpoints?.includes('system') && !req.previousResponseId
+			),
 			previous_response_id: req.previousResponseId,
 			tools: tools.length > 0 ? tools : undefined,
-			reasoning: req.effort
-				? { ...(configuredReasoning ?? {}), effort: req.effort }
-				: configuredReasoning,
 			max_output_tokens: req.maxTokens,
 			include: ['reasoning.encrypted_content'],
+			store: false,
 			stream: false,
 		},
 		{ signal: req.signal }
@@ -105,7 +109,7 @@ export async function* responses(
 	}
 
 	if (response.status === 'failed')
-		throw new Error(response.error?.message ?? 'OpenAI response failed.');
+		throw new Error(response.error?.message ?? `${name} response failed.`);
 	const stopReason =
 		response.status === 'incomplete'
 			? response.incomplete_details?.reason === 'max_output_tokens'
@@ -117,9 +121,17 @@ export async function* responses(
 	yield {
 		type: 'message_end',
 		stopReason,
-		usage: {
-			inputTokens: response.usage?.input_tokens ?? 0,
-			outputTokens: response.usage?.output_tokens ?? 0,
-		},
+		usage: tokens(
+			{
+				inputTokens: response.usage?.input_tokens ?? 0,
+				outputTokens: response.usage?.output_tokens ?? 0,
+				cachedTokens: response.usage?.input_tokens_details?.cached_tokens,
+				cacheWriteTokens: (
+					response.usage?.input_tokens_details as { cache_write_tokens?: number } | undefined
+				)?.cache_write_tokens,
+			},
+			response,
+			cache
+		),
 	};
 }

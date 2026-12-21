@@ -3,19 +3,23 @@ import { executionScope } from '../../execution/scope';
 import { commandEnvironment } from '../../execution/environment';
 import { terminateProcessTree } from '../../execution/terminate';
 import { spawn } from 'node:child_process';
+import { statSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
-import { agentLocation } from '../../../shared/agent_location';
+import { currentWorkspace } from '../../../workspaces/current';
 import { resolveUserPath } from '../../../shared/user_path';
 import { tool } from '../tool';
-import { registry } from './process';
+import { MAX_WAIT_MS, registry, type ProcessSession } from './process';
 import type { ExecSandbox } from '../../sandbox';
 import type { ExecutionMode } from '../../../../shared/sandbox';
 import { approvedExecRoots } from '../../permissions/approved_exec_roots';
 import { resolveExecRoots } from '../../permissions/resolve_exec_roots';
-import type { AgentInteractionMode } from '../../../../shared/agent_types';
-import path from 'node:path';
-import { planCommandError } from '../../plan/command';
+import { namedCredentials } from '../../permissions/named';
+import { requireUnrestrictedNetwork } from '../../../privacy/state';
+import { SITE_HOST } from '../../../../shared/sites';
+import { opened } from '../../sandbox/sites';
+import { finishRun, noteOutput, startRun } from '../../../runs';
+import { emitOutput } from '../../../events';
 
 interface ExecResult {
 	command: string;
@@ -53,18 +57,29 @@ const execInputSchema = z.object({
 		.array(z.string().min(1))
 		.optional()
 		.describe(
-			'Directories outside the workspace where the command needs to create, modify, or delete files. Include workdir itself when it needs write access. Relative paths resolve from workdir. Reads do not require additionalRoots.'
+			'Directories outside the workspace the command writes to, workdir included when it needs writes. Relative to workdir. Not needed for reads.'
+		),
+	allowHosts: z
+		.array(z.string().trim().toLowerCase().regex(SITE_HOST))
+		.max(20)
+		.optional()
+		.describe(
+			'Sites the command reaches, such as example.com (subdomains included). Sites not yet allowed need approval first.'
 		),
 	env: z.record(z.string(), z.string()).optional(),
 	yieldMs: z
 		.number()
 		.min(0)
+		.max(MAX_WAIT_MS)
 		.optional()
-		.describe('Milliseconds to wait before backgrounding (default 10000)'),
+		.describe(
+			`Milliseconds to wait before backgrounding (default 10000, or ${MAX_WAIT_MS} when timeout is set)`
+		),
 	background: z.boolean().optional().describe('Run in background immediately'),
 	timeout: z
 		.number()
 		.positive()
+		.max(86_400)
 		.optional()
 		.describe('Timeout in seconds (optional, kills process on expiry)'),
 	pty: z
@@ -77,26 +92,15 @@ const execInputSchema = z.object({
 		.describe(
 			'Run outside the filesystem sandbox after approval. This does not grant administrator or root privileges.'
 		),
-	host: z
-		.enum(['auto', 'sandbox', 'gateway', 'node'])
-		.optional()
-		.describe('Exec host/target (auto|sandbox|gateway|node).'),
-	security: z
-		.string()
-		.optional()
-		.describe(
-			'Ignored for normal calls; exec security is set by tools.exec.security and host approvals.'
-		),
-	node: z.string().optional().describe('Node id/name for host=node.'),
 });
 
 async function runExec(
 	sandbox: ExecSandbox,
 	input: z.infer<typeof execInputSchema>,
-	abortSignal?: AbortSignal,
-	interactionMode: AgentInteractionMode = 'default'
+	abortSignal?: AbortSignal
 ): Promise<ExecResult> {
 	abortSignal?.throwIfAborted();
+	requireUnrestrictedNetwork();
 	const scope = executionScope.getStore();
 	if (!scope) throw new Error('Command execution requires an owning session.');
 	const {
@@ -108,148 +112,57 @@ async function runExec(
 		timeout: timeoutInput,
 		pty: ptyInput,
 		elevated: elevatedInput,
-		host: hostInput,
 	} = input;
-	const planMode = interactionMode === 'plan';
-	if (planMode) {
-		const policyError = planCommandError(input, agentLocation());
-		if (policyError) throw new Error(policyError);
-	}
-
-	if (hostInput === 'gateway' || hostInput === 'node') {
-		throw new Error(`exec host '${hostInput}' is not available in this runtime.`);
-	}
-	if (elevatedInput === true && hostInput === 'sandbox') {
-		throw new Error("exec host 'sandbox' cannot be combined with elevated mode.");
-	}
 
 	const env = commandEnvironment(envInput);
 
-	const roots = resolveExecRoots(input, agentLocation());
-	const cwd = roots[0] ?? resolveUserPath(workdir ?? '.', agentLocation());
-	if (planMode) {
-		const relative = path.relative(agentLocation(), cwd);
-		if (relative.startsWith('..') || path.isAbsolute(relative))
-			throw new Error('Plan commands must run inside the workspace.');
-	}
-	const planTimeoutSeconds = Math.min(timeoutInput ?? 60, 120);
-	const yieldMs = yieldMsInput ?? 10000;
-	const timeoutMs = planMode
-		? planTimeoutSeconds * 1000
-		: timeoutInput === undefined
-			? undefined
-			: timeoutInput * 1000;
+	const roots = resolveExecRoots(input, currentWorkspace().files);
+	const cwd = roots[0] ?? resolveUserPath(workdir ?? '.', currentWorkspace().files);
+	if (!statSync(cwd, { throwIfNoEntry: false })?.isDirectory())
+		throw new Error(`Working directory does not exist: ${cwd}`);
+	const yieldMs =
+		backgroundInput === true ? 0 : (yieldMsInput ?? (timeoutInput === undefined ? 10000 : MAX_WAIT_MS));
+	const timeoutMs = timeoutInput === undefined ? undefined : timeoutInput * 1000;
 	const startedAt = Date.now();
-	const pty = ptyInput === true;
+	const workspaceId = currentWorkspace().id;
+	const pty = ptyInput === true && process.platform !== 'win32';
 	const executionMode: ExecutionMode = elevatedInput === true ? 'host' : 'sandbox';
-	const hostCommand = pty ? 'script' : command;
-	const hostArgs = pty
-		? process.platform === 'darwin' ||
-			process.platform === 'freebsd' ||
-			process.platform === 'openbsd' ||
-			process.platform === 'netbsd'
-			? ['-q', '/dev/null', process.env.SHELL ?? '/bin/sh', '-lc', command]
-			: ['-q', '-e', '-c', command, '/dev/null']
-		: [];
-	const ptyCommand =
+	const ptyArgs =
 		process.platform === 'darwin' ||
 		process.platform === 'freebsd' ||
 		process.platform === 'openbsd' ||
 		process.platform === 'netbsd'
-			? `script -q /dev/null ${shellQuote(process.env.SHELL ?? '/bin/sh')} -lc ${shellQuote(command)}`
-			: `script -q -e -c ${shellQuote(command)} /dev/null`;
+			? ['-q', '/dev/null', process.env.SHELL ?? '/bin/sh', '-lc', command]
+			: ['-q', '-e', '-c', command, '/dev/null'];
+	const script = ['script', ...ptyArgs].map(shellQuote).join(' ');
+	const realPipe = '< <(exec cat 2>/dev/null)';
+	const ptyCommand =
+		process.platform === 'darwin' ? `/bin/bash -c ${shellQuote(`${script} ${realPipe}`)}` : script;
 	const commandId = randomUUID();
 	const approvedRoots = approvedExecRoots.getStore() ?? [];
 	const wrapped =
 		executionMode === 'sandbox'
-			? interactionMode === 'plan'
-				? await sandbox.wrap(
-						pty ? ptyCommand : command,
-						cwd,
-						commandId,
-						abortSignal,
-						approvedRoots,
-						'plan'
-					)
-				: await sandbox.wrap(
-						pty ? ptyCommand : command,
-						cwd,
-						commandId,
-						abortSignal,
-						approvedRoots
-					)
+			? await sandbox.wrap(
+					pty ? ptyCommand : command,
+					cwd,
+					commandId,
+					abortSignal,
+					approvedRoots
+				)
 			: undefined;
-	const spawnCommand = wrapped?.command ?? hostCommand;
-	const spawnArgs = wrapped?.args ?? hostArgs;
-	const shell = wrapped ? false : !pty;
+	const spawnCommand = wrapped?.command ?? (pty ? ptyCommand : command);
+	const spawnArgs = wrapped?.args ?? [];
+	const shell = !wrapped;
 	Object.assign(env, wrapped?.env);
+	// Runs only after the permission check, so these hosts are listed or were approved for this call.
+	if (wrapped && input.allowHosts?.length) opened.set(commandId, input.allowHosts);
 	let sandboxCleaned = false;
 	const cleanupSandbox = (): void => {
 		if (executionMode !== 'sandbox' || sandboxCleaned) return;
 		sandboxCleaned = true;
+		opened.delete(commandId);
 		sandbox.cleanup(commandId);
 	};
-
-	if (backgroundInput === true) {
-		const child = spawn(spawnCommand, spawnArgs, {
-			cwd,
-			env,
-			shell,
-			detached: process.platform !== 'win32',
-			stdio: 'ignore',
-		});
-		superviseProcess(child, abortSignal);
-		if (executionMode === 'sandbox') sandbox.track(child);
-		let timeoutTimer: NodeJS.Timeout | undefined;
-		if (timeoutMs !== undefined) {
-			timeoutTimer = setTimeout(() => terminateProcessTree(child), timeoutMs);
-			timeoutTimer.unref();
-		}
-		return await new Promise<ExecResult>((resolve, reject) => {
-			let settled = false;
-			const cleanup = (): void => {
-				if (timeoutTimer) clearTimeout(timeoutTimer);
-				abortSignal?.removeEventListener('abort', abort);
-			};
-			const abort = (): void => {
-				terminateProcessTree(child);
-				if (settled) return;
-				settled = true;
-				cleanup();
-				reject(abortSignal?.reason ?? new Error('Exec cancelled.'));
-			};
-			abortSignal?.addEventListener('abort', abort, { once: true });
-			if (abortSignal?.aborted) abort();
-			child.once('error', (error) => {
-				if (settled) return;
-				settled = true;
-				cleanup();
-				cleanupSandbox();
-				reject(error);
-			});
-			child.once('exit', () => {
-				cleanupSandbox();
-				cleanup();
-			});
-			child.once('spawn', () => {
-				if (settled || abortSignal?.aborted) return;
-				settled = true;
-				child.unref();
-				resolve({
-					command,
-					workdir: cwd,
-					roots,
-					background: true,
-					pty,
-					executionMode,
-					pid: child.pid,
-					stdout: '',
-					stderr: '',
-					durationMs: Date.now() - startedAt,
-				});
-			});
-		});
-	}
 
 	const child = spawn(spawnCommand, spawnArgs, {
 		cwd,
@@ -260,43 +173,39 @@ async function runExec(
 
 	superviseProcess(child, abortSignal);
 	if (executionMode === 'sandbox') sandbox.track(child);
-	const maxOutputLength = 200000;
+	registry.track(scope, child);
+	child.stdin.on('error', () => undefined);
+	if (backgroundInput === true) child.stdin.end();
+	child.stdout.setEncoding('utf8');
+	child.stderr.setEncoding('utf8');
+	const maxOutputLength = 90000;
 	let stdout = '';
 	let stderr = '';
 	let stdoutTruncated = false;
 	let stderrTruncated = false;
 	let timedOut = false;
 
-	child.stdout.on('data', (chunk: Buffer | string) => {
-		if (stdout.length >= maxOutputLength) {
-			stdoutTruncated = true;
-			return;
-		}
-		const next = stdout + chunk.toString();
-		stdout = next.slice(0, maxOutputLength);
+	child.stdout.on('data', (chunk: string) => {
+		const next = stdout + chunk;
+		stdout = next.slice(-maxOutputLength);
 		stdoutTruncated = stdoutTruncated || next.length > maxOutputLength;
 	});
-	child.stderr.on('data', (chunk: Buffer | string) => {
-		if (stderr.length >= maxOutputLength) {
-			stderrTruncated = true;
-			return;
-		}
-		const next = stderr + chunk.toString();
-		stderr = next.slice(0, maxOutputLength);
+	child.stderr.on('data', (chunk: string) => {
+		const next = stderr + chunk;
+		stderr = next.slice(-maxOutputLength);
 		stderrTruncated = stderrTruncated || next.length > maxOutputLength;
 	});
 
 	return await new Promise<ExecResult>((resolve, reject) => {
 		let settled = false;
 		let aborted = false;
-		let ownedSessionId: string | undefined;
+		let ownedSession: ProcessSession | undefined;
 		let timeoutTimer: NodeJS.Timeout | undefined;
-		const yieldTimer = planMode ? undefined : setTimeout(() => {
+		const yieldTimer = setTimeout(() => {
 			if (settled || aborted) return;
 			settled = true;
 
 			const sessionId = randomUUID();
-			ownedSessionId = sessionId;
 			const session = registry.register({
 				id: sessionId,
 				scope,
@@ -306,6 +215,7 @@ async function runExec(
 				roots: roots.slice(1),
 				startedAt,
 				executionMode,
+				pty,
 				stdout,
 				stderr,
 				exitCode: undefined,
@@ -313,15 +223,20 @@ async function runExec(
 				exited: false,
 				child,
 			});
+			ownedSession = session;
 
 			child.stdout.removeAllListeners('data');
 			child.stderr.removeAllListeners('data');
-			child.stdout.on('data', (chunk: Buffer | string) =>
-				registry.append(session, 'stdout', chunk.toString())
-			);
-			child.stderr.on('data', (chunk: Buffer | string) =>
-				registry.append(session, 'stderr', chunk.toString())
-			);
+			child.stdout.on('data', (chunk: string) => {
+				registry.append(session, 'stdout', chunk);
+				emitOutput(`script/${sessionId}`, chunk);
+				noteOutput(sessionId, chunk);
+			});
+			child.stderr.on('data', (chunk: string) => {
+				registry.append(session, 'stderr', chunk);
+				emitOutput(`script/${sessionId}`, chunk);
+				noteOutput(sessionId, chunk);
+			});
 			child.once('close', (exitCode, signal) => {
 				if (executionMode === 'sandbox') {
 					session.stderr = sandbox.annotate(commandId, session.stderr);
@@ -330,7 +245,23 @@ async function runExec(
 				session.exited = true;
 				session.exitCode = exitCode;
 				session.exitSignal = signal;
+				finishRun(sessionId, exitCode, signal);
 			});
+			startRun(
+				{
+					id: sessionId,
+					command,
+					workdir: cwd,
+					workspaceId,
+					chatId: scope.sessionId,
+					source: scope.source,
+					startedAt: new Date(startedAt).toISOString(),
+				},
+				{
+					stop: () => terminateProcessTree(child),
+					output: () => [session.stdout, session.stderr].filter(Boolean).join('\n'),
+				}
+			);
 
 			resolve({
 				command,
@@ -351,7 +282,7 @@ async function runExec(
 		const abort = (): void => {
 			aborted = true;
 			terminateProcessTree(child);
-			if (ownedSessionId) registry.remove(ownedSessionId);
+			if (ownedSession) registry.remove(ownedSession.id);
 		};
 		abortSignal?.addEventListener('abort', abort, { once: true });
 		if (abortSignal?.aborted) abort();
@@ -359,6 +290,7 @@ async function runExec(
 		if (timeoutMs !== undefined) {
 			timeoutTimer = setTimeout(() => {
 				timedOut = true;
+				if (ownedSession) ownedSession.timedOut = true;
 				terminateProcessTree(child);
 			}, timeoutMs);
 		}
@@ -408,28 +340,45 @@ async function runExec(
 	});
 }
 
-export function execTool(
-	sandbox: ExecSandbox,
-	interactionMode: AgentInteractionMode = 'default'
-) {
+export function execTool(sandbox: ExecSandbox) {
 	const configured = tool({
 		id: 'bash',
 		category: 'core',
 		name: 'Execute command',
 		description:
-			'Run a shell command in a filesystem sandbox to create, edit, move, or delete a file. Reads are allowed; writes are confined to the workspace and trusted locations. Declare outside directories that need write access in additionalRoots to request and optionally remember permission. ' +
-			'Runtime cache access may require approval for its containing cache directory. For an intentional host operation, retry with elevated: true to request approval. Set background or yieldMs for long-running commands, timeout to stop slow commands, and pty for TTY-only CLIs.',
-		planSafe: interactionMode === 'plan',
+			'Run a shell command in a filesystem sandbox. Use it to search (grep, find), list, move or delete files, and to build, test or run programs. Not for file contents: read, edit, write and patch do that, not cat, sed or scripts. Chain related commands in one call. Writes stay inside the workspace; name other write locations in additionalRoots. Saved sign-ins (~/.npmrc, ~/.pypirc, ~/.git-credentials, gcloud, az) are hidden from the sandbox: for those and for host operations, retry with elevated: true. Use background or yieldMs for long commands, timeout to stop slow ones and pty for CLIs that need a TTY.',
 		inputSchema: execInputSchema,
-		execute: (input, signal) => runExec(sandbox, input, signal, interactionMode),
+		access: (input) => {
+			const [workdir, ...roots] = resolveExecRoots(input, currentWorkspace().files);
+			if (!workdir) return {};
+			if (input.elevated === true) return { exec: [workdir, ...roots], host: true };
+			const exec = (input.additionalRoots ?? []).map((root) => resolveUserPath(root, workdir));
+			return {
+				read: [...(exec.includes(workdir) ? [] : [workdir]), ...namedCredentials(input.command, workdir)],
+				exec,
+				folders: true,
+				hosts: input.allowHosts,
+			};
+		},
+		execute: async (input, signal) => {
+			// The model already knows the command, workdir and roots it sent; echoing them doubles tokens per call.
+			const { command, workdir, roots, pty, executionMode, ...result } = await runExec(sandbox, input, signal);
+			if (!result.background) {
+				const { background, pid, ...foreground } = result;
+				return foreground;
+			}
+			return result;
+		},
 	});
 	return {
 		...configured,
 		parseInput(raw: unknown): Record<string, unknown> {
 			const input = configured.parseInput(raw);
-			if (interactionMode === 'plan' || input.elevated === true) return input;
-			const roots = resolveExecRoots(input, agentLocation());
-			const requested = ((input.additionalRoots as string[] | undefined) ?? []).map((root) => resolveUserPath(root, roots[0] ?? agentLocation()));
+			if (input.elevated === true && input.env && typeof input.env === 'object' && Object.keys(input.env).length > 0)
+				throw new Error('Elevated commands cannot override the environment.');
+			if (input.elevated === true) return input;
+			const roots = resolveExecRoots(input, currentWorkspace().files);
+			const requested = ((input.additionalRoots as string[] | undefined) ?? []).map((root) => resolveUserPath(root, roots[0] ?? currentWorkspace().files));
 			const required = sandbox.requiredRoots(requested);
 			return required.length > 0
 				? { ...input, additionalRoots: [...((input.additionalRoots as string[] | undefined) ?? []), ...required] }

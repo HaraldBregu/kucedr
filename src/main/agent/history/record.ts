@@ -26,7 +26,7 @@ export function recordFileOperation(
 	while (first > 0) {
 		const operation = history.operations[first - 1];
 		retainedBytes += [...operation.before, ...operation.after].reduce((total, snapshot) => total + (snapshot.content?.length ?? 0), 0);
-		if (retainedBytes > 16 * 1024 * 1024) break;
+		if (retainedBytes > 16 * 1024 * 1024 && first < history.operations.length) break;
 		first -= 1;
 	}
 	history.operations = history.operations.slice(first);

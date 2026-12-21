@@ -20,7 +20,11 @@ jest.mock('../../../../src/main/agent/knowledge/rag/rag_store', () => ({
 }));
 jest.mock('../../../../src/main/agent/knowledge/rag/rag_index', () => ({ indexRag }));
 jest.mock('../../../../src/main/agent/knowledge/rag/vector', () => ({
-	ragVectorStore: () => ({ getIndex, close }),
+	ragVectorStore: () => ({
+		getIndex,
+		close,
+		summary: () => ({ chunks: 0, paths: [], byPath: [] }),
+	}),
 }));
 
 import {
@@ -46,6 +50,7 @@ describe('RAG indexing schedule', () => {
 		cronExpression: '0 3 * * *',
 		timezone: 'Europe/Rome',
 	};
+	const result = { files: 1, vectors: 2, skipped: 0, skippedReasons: {}, skippedFiles: [] };
 
 	beforeEach(() => {
 		stopRagSchedule();
@@ -55,7 +60,7 @@ describe('RAG indexing schedule', () => {
 		subscribeRagConfiguration.mockReturnValue(unsubscribe);
 		getNextRun.mockReturnValue(new Date('2026-10-09T01:00:00.000Z'));
 		getRagConfiguration.mockReturnValue(configuration);
-		indexRag.mockResolvedValue({ files: 1, vectors: 2 });
+		indexRag.mockResolvedValue(result);
 	});
 
 	afterEach(() => stopRagSchedule());
@@ -71,6 +76,7 @@ describe('RAG indexing schedule', () => {
 		await schedule.mock.calls[0][1]();
 		expect(indexRag).toHaveBeenCalledWith(['/documents'], 'knowledge-base', {
 			signal: expect.any(AbortSignal),
+			progress: expect.any(Function),
 		});
 		expect(logger.info).toHaveBeenCalledWith('RAG', 'Scheduled indexing completed.');
 	});
@@ -112,7 +118,7 @@ describe('RAG indexing schedule', () => {
 		await expect(runRagIndexing()).rejects.toThrow('already running');
 		expect(indexRag).toHaveBeenCalledTimes(1);
 		expect(getRagStatus()).toMatchObject({ running: true, trigger: 'manual', outcome: 'running' });
-		complete({ files: 1, vectors: 2 });
+		complete(result);
 		await manual;
 		expect(getRagStatus()).toMatchObject({
 			running: false,
@@ -171,7 +177,7 @@ describe('RAG indexing schedule', () => {
 		});
 		subscribeRagConfiguration.mock.calls[0][0]();
 		expect(indexRag.mock.calls[0][2].signal.aborted).toBe(false);
-		complete({ files: 1, vectors: 2 });
+		complete(result);
 		await manual;
 	});
 
@@ -216,6 +222,6 @@ describe('RAG indexing schedule', () => {
 			outcome: 'failed',
 			error: 'Embedding endpoint unavailable',
 		});
-		await expect(runRagIndexing()).resolves.toEqual({ files: 1, vectors: 2 });
+		await expect(runRagIndexing()).resolves.toEqual(result);
 	});
 });

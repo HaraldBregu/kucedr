@@ -2,7 +2,7 @@
 
 Kucedr is an Electron desktop application with a React interface and a main-process agent.
 This reference describes the current checkout; see [Development](DEVELOPMENT.md) for commands,
-[Providers](PROVIDERS.md) for model integrations, and [Plugins](PLUGINS.md) for extensions.
+[Providers](PROVIDERS.md) for model integrations, and [Plugins](PLUGINS.md) for plugins and their apps.
 
 ## Process and service boundaries
 
@@ -26,12 +26,12 @@ settles backup operations, and then destroys cloud/account/channel services.
 streamed responses. The runner in `src/main/agent/runner` builds model context and dispatches
 available tools. Main conversations, channel conversations, scheduled tasks, health runs,
 subagents, and voice sessions have explicit session categories and scheduling priorities.
+[Agent state, hooks and modes](AGENT_STATE.md) reviews run state and modes and proposes their refactor.
 
 Tools live under `src/main/agent/tools`; provider-specific text, speech, image, audio, video,
 embedding, and realtime adapters live under `src/main/models`. MCP servers provide additional
-tools, skills contribute reusable instructions, and A2A integrations connect external agents.
-Coding has a separate service under `src/main/coding`. Telegram is the registered messaging
-channel in `src/main/channels/catalog.ts`.
+tools and skills contribute reusable instructions.
+Coding has a separate service under `src/main/coding`.
 
 Permissions and command sandboxing are enforced by `src/main/agent/permissions` and
 `src/main/agent/sandbox.ts`. A tool being installed does not imply unrestricted filesystem or
@@ -53,7 +53,7 @@ remote mirroring separately requires consent for plaintext chunks, paths, and ve
 
 `rag_index.ts` reuses unchanged source embeddings, optionally uploads a remote generation, and atomically maintains the local SQLite
 index. `rag_search.ts` embeds the query and searches local vectors, returning source paths,
-line ranges, checksums, timestamps, text, and scores. The `query_knowledge` tool returns these
+line ranges, checksums, timestamps, text, and scores. The `knowledge` tool returns these
 results as evidence, or an explicit limitation/abstention when disabled or empty. Local vector
 search therefore still involves the selected embedding service for each query. The current
 tool is not an automatic cited-wiki compiler. Provider adapters preserve input order, use document/query task modes, reject malformed vectors and silent truncation, and bound request batches. Published manifests track embedding recipients and source folders separately for each index; searches reject stale selections. Manual and cron runs use one cancellable coordinator with status and timezone-aware scheduling while the app is running.
@@ -76,8 +76,9 @@ Chromium state and crash dumps uses Electron's own platform-specific paths.
 | `library/`           | Default generated media, recordings, browser screenshots/PDFs, and imported files |
 | `rag/vectors.sqlite` | Local RAG vectors and source records                                       |
 
-Model, database, and search API keys are stored as entered in `providers/settings.json`.
-Storage secret keys use secure device storage. Account sessions are encrypted when secure
+Model, database, and search API keys are encrypted with secure device storage in
+`providers/settings.json`; keys saved as entered by earlier versions are encrypted the first time
+they are read. Storage secret keys use secure device storage. Account sessions are encrypted when secure
 storage is available, otherwise retained only in memory. Do not assume the entire profile is
 encrypted. See [Account and Cloud Architecture](CLOUD.md) for account binding and backup scope.
 
@@ -103,8 +104,8 @@ use a test server and do not prove a desktop HTTP endpoint exists. Embedded app 
 documented in the [SDK README](../packages/sdk/README.md).
 
 The [CLI](../packages/cli/README.md) launches the desktop app, installs plugins, and provides a
-terminal UI. It is independently packaged from Electron and the SDK. The root manifest declares
-a `website` workspace and scripts, but no website directory is present in this checkout.
+terminal UI. It is independently packaged from Electron and the SDK. The website is developed
+and released from its own repository, [kucedr-web](https://github.com/HaraldBregu/kucedr-web).
 
 ## Security boundaries
 

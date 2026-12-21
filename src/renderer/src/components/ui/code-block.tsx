@@ -1,7 +1,6 @@
 import { cn } from '@/lib/utils';
 import { useIsDark } from '@/hooks/use-is-dark';
 import React, { useEffect, useState } from 'react';
-import { codeToHtml } from 'shiki';
 
 export type CodeBlockProps = {
 	children?: React.ReactNode;
@@ -39,7 +38,8 @@ function CodeBlockCode({ code, language = 'tsx', theme, className, ...props }: C
 	useEffect(() => {
 		if (!code) return;
 		let cancelled = false;
-		void codeToHtml(code, { lang: language, theme: activeTheme })
+		void import('shiki')
+			.then(({ codeToHtml }) => codeToHtml(code, { lang: language, theme: activeTheme }))
 			.then((html) => {
 				if (!cancelled) setHighlighted({ key: highlightKey, html });
 			})
@@ -52,7 +52,7 @@ function CodeBlockCode({ code, language = 'tsx', theme, className, ...props }: C
 	const highlightedHtml = highlighted?.key === highlightKey ? highlighted.html : null;
 
 	const classNames = cn(
-		'w-full overflow-x-auto bg-code text-[13px] text-code-foreground [&>pre]:min-w-full [&>pre]:w-max [&>pre]:!bg-transparent [&>pre]:px-4 [&>pre]:py-4',
+		'w-full overflow-x-auto bg-code text-code-foreground [&_:is(pre,code)]:font-code [&>pre]:min-w-full [&>pre]:text-[0.9em] [&>pre]:w-max [&>pre]:!bg-transparent [&>pre]:px-4 [&>pre]:py-4',
 		className
 	);
 

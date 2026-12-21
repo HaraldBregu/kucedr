@@ -48,7 +48,7 @@ export async function importSkills(): Promise<SkillImportResult | undefined> {
 		try {
 			validateSkillPackage(source);
 			fs.mkdirSync(temporaryParent);
-			fs.cpSync(source, temporary, { recursive: true, errorOnExist: true });
+			fs.cpSync(source, temporary, { recursive: true, errorOnExist: true, dereference: true });
 			validateSkillPackage(temporary);
 			const stagedValidation = validateSkill(temporary);
 			if (!stagedValidation.valid)

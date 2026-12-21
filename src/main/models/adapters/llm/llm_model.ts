@@ -1,13 +1,36 @@
+import { modelEfforts } from '../../../../shared/effort';
+import { resolveModelEffort } from '../../../../shared/resolve_effort';
+import type { ModelCache, ModelMetadata } from '../../../../shared/model_types';
 import Anthropic from '@anthropic-ai/sdk';
+import { breakpoint } from './breakpoint';
 import { content } from './content';
+import { findModel, loadProviders } from '../../../models';
+import { normalizeProviderId } from '../../../../shared/provider_types';
+import { keepRecentImages } from './recent';
+import { mask } from '../../../mask/mask';
+import { restore } from '../../../mask/restore';
+import { merge } from './merge';
+import { metadata } from './metadata';
+import { getKeepLess } from '../../../settings_store';
+import { sdkFetch } from '../../../shared/sdk_fetch';
+import { local } from './local';
+import { providerName } from './name';
 import { options as requestOptions } from './options';
+import { price } from './price';
+import { rates } from './rates';
+import { tokens } from './tokens';
+import { url } from './url';
 import OpenAI from 'openai';
 import type {
 	FunctionTool,
 	ResponseCreateParamsStreaming,
 	ResponseFunctionToolCall,
+	ResponseInput,
 	ResponseStreamEvent,
 } from 'openai/resources/responses/responses';
+import { headers } from './headers';
+import { cacheKey } from './key';
+import { instructions } from './instructions';
 import type { LlmEvent, LlmRequest, LlmResponse } from './llm_types';
 import type {
 	LlmAdapter,
@@ -17,32 +40,39 @@ import type {
 	LlmUsage,
 } from './llm_types';
 import { LlmContextOverflowError, LlmProviderAuthError } from './llm_types';
-import { anthropic as completeAnthropic } from './anthropic';
 import { chat as completeChat } from './chat';
+import { dsml } from './dsml';
+import { first } from './first';
+import { messages as completeMessages } from './messages';
 import { responses as completeResponses } from './responses';
 import {
-	llmBuildAnthropicMessages,
 	llmBuildChatMessages,
+	llmBuildMessages,
 	llmBuildResponseInput,
 	llmHasFunctionCall,
 	llmIsRecord,
 	llmParseToolArgs,
-	llmToDeepSeekReasoningEffort,
+	llmThinkingEffort,
 	llmToTranscriptEntry,
 } from './llm_shared';
+
+const FIRST_TOKEN_TIMEOUT_MS = 20_000;
+const UPLOAD_BYTES_PER_MS = 100;
 
 type LlmModelFactory = (provider: LlmProviderSpec) => LlmAdapter;
 
 interface LlmClientFactoryInput {
 	apiKey: string;
 	baseURL?: string;
+	/** EU Login sessions replace the Bearer header with Genesis's session cookie. */
+	defaultHeaders?: Record<string, string | null>;
 }
 
 export interface LlmModelOptions {
 	provider?: LlmProviderSpec;
 	providerModelFactory?: LlmModelFactory;
-	openAIClientFactory?: (opts: LlmClientFactoryInput) => OpenAI;
-	anthropicClientFactory?: (opts: LlmClientFactoryInput) => Anthropic;
+	chatClientFactory?: (opts: LlmClientFactoryInput) => OpenAI;
+	messagesClientFactory?: (opts: LlmClientFactoryInput) => Anthropic;
 	reasoningEffortEnabled?: boolean;
 	reasoningContentEnabled?: boolean;
 	thinkingModeEnabled?: boolean;
@@ -66,8 +96,8 @@ interface ChatToolCallState {
 export class LlmModel implements LlmAdapter {
 	private readonly provider?: LlmProviderSpec;
 	private readonly providerModelFactory?: LlmModelFactory;
-	private readonly openAIClientFactory?: (opts: LlmClientFactoryInput) => OpenAI;
-	private readonly anthropicClientFactory?: (opts: LlmClientFactoryInput) => Anthropic;
+	private readonly chatClientFactory?: (opts: LlmClientFactoryInput) => OpenAI;
+	private readonly messagesClientFactory?: (opts: LlmClientFactoryInput) => Anthropic;
 	private readonly reasoningEffortEnabled: boolean;
 	private readonly reasoningContentEnabled: boolean;
 	private readonly thinkingModeEnabled: boolean;
@@ -75,8 +105,8 @@ export class LlmModel implements LlmAdapter {
 	constructor(options: LlmModelOptions = {}) {
 		this.provider = options.provider;
 		this.providerModelFactory = options.providerModelFactory;
-		this.openAIClientFactory = options.openAIClientFactory;
-		this.anthropicClientFactory = options.anthropicClientFactory;
+		this.chatClientFactory = options.chatClientFactory;
+		this.messagesClientFactory = options.messagesClientFactory;
 		this.reasoningEffortEnabled = options.reasoningEffortEnabled ?? false;
 		this.reasoningContentEnabled = options.reasoningContentEnabled ?? false;
 		this.thinkingModeEnabled = options.thinkingModeEnabled ?? false;
@@ -144,47 +174,76 @@ export class LlmModel implements LlmAdapter {
 
 		yield { type: 'model_call_start', model: request.model, effort: request.effort };
 
-		for await (const event of this.createProviderModel(request.provider).stream({
+		const masked = mask({
 			model: request.model,
 			effort: request.effort,
 			options: request.options,
+			...(request.sessionId ? { sessionId: request.sessionId } : {}),
 			system,
-			messages: messages.flatMap(llmToTranscriptEntry),
+			messages: keepRecentImages(messages.flatMap(llmToTranscriptEntry)),
 			tools: (request.tools ?? []).map((tool) => ({
 				name: tool.id,
 				description: tool.description ?? '',
 				schema: tool.schema ?? { type: 'object', properties: {}, additionalProperties: true },
 				...(tool.inputExamples?.length ? { inputExamples: tool.inputExamples } : {}),
+				...(tool.deferred ? { deferred: true } : {}),
 			})),
 			maxTokens: request.maxTokens,
 			signal: request.signal,
 			streaming: request.streaming,
-		})) {
+		});
+		const text = restore(masked.values);
+		const args = new Map<string, ReturnType<typeof restore>>();
+		const sent = new Map<string, string>();
+		const startedAt = performance.now();
+		let firstTokenAt: number | undefined;
+
+		for await (const event of this.createProviderModel(request.provider).stream(masked.request)) {
+			if (event.type === 'text_delta' || event.type === 'tool_call_start')
+				firstTokenAt ??= performance.now();
 			if (event.type === 'text_delta') {
-				yield { type: 'model_call_delta', delta: event.text };
+				const delta = text.push(event.text);
+				if (delta) yield { type: 'model_call_delta', delta };
 			}
 			if (event.type === 'reasoning_item' && event.provider && event.item) {
 				yield { type: 'model_provider_item', provider: event.provider, item: event.item };
 			}
 			if (event.type === 'tool_call_start') {
+				const delta = text.flush();
+				if (delta) yield { type: 'model_call_delta', delta };
+				args.set(event.id, restore(masked.values, true));
 				yield { type: 'model_tool_call_start', id: event.id, name: event.name };
 			}
 			if (event.type === 'tool_call_args_delta') {
-				yield {
-					type: 'model_tool_call_args_delta',
-					id: event.id,
-					jsonDelta: event.jsonDelta,
-				};
+				sent.set(event.id, (sent.get(event.id) ?? '') + event.jsonDelta);
+				const jsonDelta = args.get(event.id)?.push(event.jsonDelta) ?? event.jsonDelta;
+				if (jsonDelta) yield { type: 'model_tool_call_args_delta', id: event.id, jsonDelta };
 			}
 			if (event.type === 'tool_call_end') {
-				yield { type: 'model_tool_call_end', id: event.id };
+				const jsonDelta = args.get(event.id)?.flush();
+				if (jsonDelta) yield { type: 'model_tool_call_args_delta', id: event.id, jsonDelta };
+				yield { type: 'model_tool_call_end', id: event.id, masked: sent.get(event.id) ?? '' };
 			}
 			if (event.type === 'message_end') {
+				const endedAt = performance.now();
+				const delta = text.flush();
+				if (delta) yield { type: 'model_call_delta', delta };
+				const cost = rates(request.provider.id, request.model);
 				yield {
 					type: 'model_call_end',
 					model: request.model,
 					stopReason: event.stopReason,
-					usage: event.usage,
+					usage: price(
+						event.usage,
+						cost.pricing,
+						local(request.provider.id, request.model),
+						new Date(),
+						cost.source
+					),
+					durationMs: Math.round(endedAt - startedAt),
+					...(firstTokenAt !== undefined
+						? { firstTokenLatencyMs: Math.round(firstTokenAt - startedAt) }
+						: {}),
 				};
 			}
 		}
@@ -194,8 +253,8 @@ export class LlmModel implements LlmAdapter {
 		if (this.providerModelFactory) return this.providerModelFactory(provider);
 		return new LlmModel({
 			provider,
-			openAIClientFactory: this.openAIClientFactory,
-			anthropicClientFactory: this.anthropicClientFactory,
+			chatClientFactory: this.chatClientFactory,
+			messagesClientFactory: this.messagesClientFactory,
 			reasoningEffortEnabled: this.reasoningEffortEnabled,
 			reasoningContentEnabled: this.reasoningContentEnabled,
 			thinkingModeEnabled: this.thinkingModeEnabled,
@@ -207,29 +266,47 @@ export class LlmModel implements LlmAdapter {
 		if (!provider) throw new Error('LlmModel requires a provider for LLM streaming.');
 
 		const id = provider.id.toLowerCase();
-		if (id === 'anthropic') {
-			yield* this.streamAnthropic(provider, req);
-			return;
+		const model = metadata(id, req.model);
+		const cache = model?.cache;
+		const options: Record<string, unknown> = { ...model?.requestDefaults, ...req.options };
+		if (Array.isArray(model?.unsupportedOptions))
+			for (const key of model.unsupportedOptions) if (typeof key === 'string') delete options[key];
+		if (cache?.sessionKey && req.sessionId && options[cache.sessionKey] === undefined)
+			options[cache.sessionKey] = cacheKey(id, req.sessionId);
+		req = { ...req, options };
+		if (model?.clampEffort) {
+			req = { ...req, effort: resolveModelEffort(req.effort, modelEfforts(model)) };
 		}
-		if (id === 'openai') {
-			yield* this.streamOpenAIResponses(provider, req);
-			return;
-		}
-		if (id === 'ollama') {
-			yield* this.streamOllama(provider, req);
-			return;
-		}
-		yield* this.streamOpenAIChat(provider, req);
+		req = { ...req, options: requestOptions(model?.effort, req) };
+		if (llmIsRecord(model?.keepLess) && getKeepLess())
+			req = { ...req, options: merge(req.options ?? {}, model.keepLess) };
+		const protocol =
+			model?.protocol ??
+			(loadProviders().some((entry) => entry.id === normalizeProviderId(id))
+				? undefined
+				: 'chat-completions');
+		const streams: Readonly<Record<string, () => AsyncIterable<LlmProviderEvent>>> = {
+			messages: () => this.streamMessages(provider, req, cache),
+			responses: () => this.streamResponses(provider, req, cache),
+			'chat-completions': () => this.streamChat(provider, req, model),
+		};
+		const stream = protocol && Object.hasOwn(streams, protocol) ? streams[protocol] : undefined;
+		if (!stream)
+			throw new Error(
+				`${findModel(id, 'llm', req.model)?.name ?? req.model} (${providerName(provider)}) declares no supported protocol.`
+			);
+		yield* model?.dsml ? dsml(stream()) : stream();
 	}
 
-	private async *streamOpenAIResponses(
+	private async *streamResponses(
 		provider: LlmProviderSpec,
-		req: LlmStreamRequest
+		req: LlmStreamRequest,
+		cache: ModelCache | undefined
 	): AsyncIterable<LlmProviderEvent> {
-		const client = this.createOpenAIClient(provider, 'OpenAI api key not configured');
+		const client = this.createChatClient(provider, req.model);
 		if (req.streaming === false) {
 			try {
-				yield* completeResponses(client, req);
+				yield* completeResponses(client, req, providerName(provider), cache);
 			} catch (error) {
 				this.throwProviderError(error);
 			}
@@ -243,22 +320,20 @@ export class LlmModel implements LlmAdapter {
 			strict: false,
 		}));
 		const responseOptions = req.options as Partial<ResponseCreateParamsStreaming> | undefined;
-		const configuredReasoning = responseOptions?.reasoning;
 
 		const params: ResponseCreateParamsStreaming = {
 			...responseOptions,
 			model: req.model,
-			instructions: req.system || undefined,
-			input:
-				(req.inputItems as ResponseCreateParamsStreaming['input']) ??
-				llmBuildResponseInput(req.messages),
+			...instructions(
+				req.system,
+				(req.inputItems as ResponseInput | undefined) ?? llmBuildResponseInput(req.messages),
+				cache?.breakpoints?.includes('system') && !req.previousResponseId
+			),
 			previous_response_id: req.previousResponseId,
 			tools: tools.length > 0 ? tools : undefined,
-			reasoning: req.effort
-				? { ...(configuredReasoning ?? {}), effort: req.effort }
-				: configuredReasoning,
 			max_output_tokens: req.maxTokens,
 			include: ['reasoning.encrypted_content'],
+			store: false,
 			stream: true,
 		};
 
@@ -304,11 +379,15 @@ export class LlmModel implements LlmAdapter {
 		};
 
 		try {
-			const stream = await client.responses.create(params, { signal: req.signal });
-			for await (const event of stream) {
-				for (const providerEvent of this.adaptOpenAIResponseEvent(
+			const options = this.callOptions(provider, req);
+			const until = options.timeout && Date.now() + options.timeout;
+			const stream = await client.responses.create(params, options);
+			for await (const event of first(stream, until)) {
+				for (const providerEvent of this.adaptResponseEvent(
 					event,
 					usage,
+					providerName(provider),
+					cache,
 					stateFor,
 					emitToolStart,
 					emitToolEnd,
@@ -330,9 +409,11 @@ export class LlmModel implements LlmAdapter {
 		yield { type: 'message_end', stopReason, usage };
 	}
 
-	private *adaptOpenAIResponseEvent(
+	private *adaptResponseEvent(
 		event: ResponseStreamEvent,
 		usage: LlmUsage,
+		name: string,
+		cache: ModelCache | undefined,
 		stateFor: (
 			outputIndex: number,
 			fallbackId: string,
@@ -456,11 +537,21 @@ export class LlmModel implements LlmAdapter {
 			case 'response.completed':
 				usage.inputTokens = event.response.usage?.input_tokens ?? usage.inputTokens;
 				usage.outputTokens = event.response.usage?.output_tokens ?? usage.outputTokens;
+				usage.cachedTokens = event.response.usage?.input_tokens_details?.cached_tokens;
+				usage.cacheWriteTokens = (
+					event.response.usage?.input_tokens_details as { cache_write_tokens?: number } | undefined
+				)?.cache_write_tokens;
+				Object.assign(usage, tokens(usage, event.response, cache));
 				setStopReason(llmHasFunctionCall(event.response.output) ? 'tool_calls' : 'end_turn');
 				break;
 			case 'response.incomplete':
 				usage.inputTokens = event.response.usage?.input_tokens ?? usage.inputTokens;
 				usage.outputTokens = event.response.usage?.output_tokens ?? usage.outputTokens;
+				usage.cachedTokens = event.response.usage?.input_tokens_details?.cached_tokens;
+				usage.cacheWriteTokens = (
+					event.response.usage?.input_tokens_details as { cache_write_tokens?: number } | undefined
+				)?.cache_write_tokens;
+				Object.assign(usage, tokens(usage, event.response, cache));
 				setStopReason(
 					event.response.incomplete_details?.reason === 'max_output_tokens'
 						? 'max_tokens'
@@ -468,37 +559,40 @@ export class LlmModel implements LlmAdapter {
 				);
 				break;
 			case 'response.failed':
-				throw new Error(event.response.error?.message ?? 'OpenAI response failed.');
+				throw Object.assign(
+					new Error(event.response.error?.message ?? `${name} response failed.`),
+					{ code: event.response.error?.code }
+				);
 			case 'error':
-				throw new Error(event.message);
+				throw Object.assign(new Error(event.message), { code: event.code });
 		}
 	}
 
-	private async *streamAnthropic(
+	private async *streamMessages(
 		provider: LlmProviderSpec,
-		req: LlmStreamRequest
+		req: LlmStreamRequest,
+		cache: ModelCache | undefined
 	): AsyncIterable<LlmProviderEvent> {
-		const client = this.createAnthropicClient(provider);
+		const client = this.createMessagesClient(provider, req.model);
 		if (req.streaming === false) {
 			try {
-				yield* completeAnthropic(client, req);
+				yield* completeMessages(client, req, cache);
 			} catch (error) {
 				this.throwProviderError(error);
 			}
 			return;
 		}
-		const tools: Anthropic.Messages.Tool[] = (req.model === 'reka-flash-3' ? [] : req.tools).map(
-			(t) => ({
-				name: t.name,
-				description: t.description,
-				input_schema: t.schema as Anthropic.Messages.Tool.InputSchema,
-				...(t.inputExamples?.length ? { input_examples: [...t.inputExamples] } : {}),
-			})
-		);
+		const tools: Anthropic.Messages.Tool[] = req.tools.map((t) => ({
+			name: t.name,
+			description: t.description,
+			input_schema: t.schema as Anthropic.Messages.Tool.InputSchema,
+			...(t.inputExamples?.length ? { input_examples: [...t.inputExamples] } : {}),
+			...(t.deferred ? { defer_loading: true } : {}),
+		}));
 
 		yield { type: 'message_start' };
 
-		const usage = { inputTokens: 0, outputTokens: 0 };
+		const usage: LlmUsage = { inputTokens: 0, outputTokens: 0 };
 		let stopReason = 'end_turn';
 		const blockIndexToToolUseId = new Map<number, string>();
 		const thinkingBlocks = new Map<
@@ -507,19 +601,25 @@ export class LlmModel implements LlmAdapter {
 		>();
 
 		try {
+			const options = this.callOptions(provider, req);
 			const stream = client.messages.stream(
 				{
-					...requestOptions(provider.id.toLowerCase(), req),
+					cache_control: { type: 'ephemeral' },
+					...req.options,
 					model: req.model,
-					system: req.system,
+					system: breakpoint(req.system, cache?.breakpoints?.includes('system')),
 					max_tokens: req.maxTokens,
 					tools: tools.length > 0 ? tools : undefined,
-					messages: llmBuildAnthropicMessages(req.messages),
+					messages: llmBuildMessages(
+						req.messages,
+						new Set(req.tools.filter((t) => t.deferred).map((t) => t.name))
+					),
 				},
-				{ signal: req.signal }
+				options
 			);
+			const until = options.timeout && Date.now() + options.timeout;
 
-			for await (const rawEvent of stream) {
+			for await (const rawEvent of first(stream, until)) {
 				if (!rawEvent || typeof rawEvent !== 'object') continue;
 				const event = rawEvent as Anthropic.Messages.RawMessageStreamEvent;
 				if (event.type === 'content_block_start') {
@@ -564,6 +664,9 @@ export class LlmModel implements LlmAdapter {
 							(event.message.usage.cache_creation_input_tokens ?? 0) +
 							(event.message.usage.cache_read_input_tokens ?? 0);
 						usage.outputTokens = event.message.usage.output_tokens ?? usage.outputTokens;
+						usage.cachedTokens = event.message.usage.cache_read_input_tokens ?? 0;
+						usage.cacheWriteTokens = event.message.usage.cache_creation_input_tokens ?? 0;
+						Object.assign(usage, tokens(usage, event.message, cache));
 					}
 				}
 			}
@@ -574,45 +677,35 @@ export class LlmModel implements LlmAdapter {
 		yield { type: 'message_end', stopReason, usage };
 	}
 
-	private async *streamOpenAIChat(
+	private async *streamChat(
 		provider: LlmProviderSpec,
-		req: LlmStreamRequest
+		req: LlmStreamRequest,
+		model: ModelMetadata | undefined
 	): AsyncIterable<LlmProviderEvent> {
-		const client = this.createOpenAIClient(provider, 'API key not configured');
+		const client = this.createChatClient(provider, req.model);
 		const reasoningContentEnabled =
-			this.reasoningContentEnabled || provider.id.toLowerCase() === 'deepseek';
+			this.reasoningContentEnabled || model?.reasoningContent === 'roundtrip';
 		if (req.streaming === false) {
 			try {
-				yield* completeChat(
-					client,
-					{ ...req, options: requestOptions(provider.id.toLowerCase(), req) },
-					{
-						reasoningContentEnabled,
-						reasoningEffortEnabled: this.reasoningEffortEnabled,
-						thinkingModeEnabled: this.thinkingModeEnabled,
-						contentProfile:
-							provider.id.toLowerCase() === 'reka'
-								? 'reka'
-								: provider.id.toLowerCase() === 'mistral'
-									? 'mistral'
-									: 'image-only',
-					}
-				);
+				yield* completeChat(client, req, {
+					reasoningContentEnabled,
+					reasoningEffortEnabled: this.reasoningEffortEnabled,
+					thinkingModeEnabled: this.thinkingModeEnabled,
+					model,
+				});
 			} catch (error) {
 				this.throwProviderError(error);
 			}
 			return;
 		}
-		const tools: OpenAI.ChatCompletionTool[] = (req.model === 'reka-flash-3' ? [] : req.tools).map(
-			(t) => ({
-				type: 'function' as const,
-				function: {
-					name: t.name,
-					description: t.description,
-					parameters: t.schema as Record<string, unknown>,
-				},
-			})
-		);
+		const tools: OpenAI.ChatCompletionTool[] = req.tools.map((t) => ({
+			type: 'function' as const,
+			function: {
+				name: t.name,
+				description: t.description,
+				parameters: t.schema as Record<string, unknown>,
+			},
+		}));
 
 		yield { type: 'message_start' };
 
@@ -622,39 +715,57 @@ export class LlmModel implements LlmAdapter {
 
 		try {
 			const params: Record<string, unknown> = {
-				...requestOptions(provider.id.toLowerCase(), req),
+				...req.options,
 				model: req.model,
 				messages: llmBuildChatMessages(req.system, req.messages, {
 					includeReasoningContent: reasoningContentEnabled,
-					contentProfile:
-						provider.id.toLowerCase() === 'reka'
-							? 'reka'
-							: provider.id.toLowerCase() === 'mistral'
-								? 'mistral'
-								: 'image-only',
+					model,
+					cacheSystem: model?.cache?.breakpoints?.includes('system'),
 				}),
 				tools: tools.length > 0 ? tools : undefined,
-				tool_choice: tools.length > 0 ? 'auto' : undefined,
-				max_tokens: req.maxTokens,
+				tool_choice: tools.length > 0 ? (req.options?.tool_choice ?? 'auto') : undefined,
+				...(model?.outputTokensField === 'max_completion_tokens'
+					? {
+							max_tokens: undefined,
+							max_completion_tokens: req.maxTokens ?? req.options?.max_completion_tokens,
+						}
+					: { max_tokens: req.maxTokens }),
 				stream: true,
-				stream_options: { include_usage: true },
+				...(model?.unsupportedOptions?.includes('stream_options')
+					? {}
+					: {
+							stream_options: {
+								include_usage: true,
+								...(llmIsRecord(req.options?.stream_options) ? req.options.stream_options : {}),
+							},
+						}),
 			};
 			if (this.thinkingModeEnabled) {
 				params.thinking = { type: req.effort === 'none' ? 'disabled' : 'enabled' };
 			}
 			if (this.reasoningEffortEnabled) {
-				const reasoningEffort = llmToDeepSeekReasoningEffort(req.effort);
+				const reasoningEffort = llmThinkingEffort(req.effort);
 				if (reasoningEffort) params.reasoning_effort = reasoningEffort;
 			}
 			const stream = await client.chat.completions.create(
 				params as unknown as OpenAI.Chat.ChatCompletionCreateParamsStreaming,
-				{ signal: req.signal }
+				{
+					...this.callOptions(provider, req),
+					headers: headers(
+						model?.cache,
+						req.sessionId && cacheKey(this.provider?.id ?? '', req.sessionId)
+					),
+				}
 			);
 
 			for await (const chunk of stream) {
 				if (chunk.usage) {
 					usage.inputTokens = chunk.usage.prompt_tokens ?? usage.inputTokens;
 					usage.outputTokens = chunk.usage.completion_tokens ?? usage.outputTokens;
+					usage.cachedTokens =
+						chunk.usage.prompt_tokens_details?.cached_tokens ??
+						(chunk.usage as { prompt_cache_hit_tokens?: number }).prompt_cache_hit_tokens;
+					Object.assign(usage, tokens(usage, chunk, model?.cache, model?.costUsdPath, model?.gateway));
 				}
 
 				const choice = chunk.choices?.[0];
@@ -673,17 +784,6 @@ export class LlmModel implements LlmAdapter {
 
 				const text = content(delta.content);
 				if (text) yield { type: 'text_delta', text };
-				if (provider.id.toLowerCase() === 'mistral' && typeof delta.content === 'string') {
-					yield {
-						type: 'reasoning_item',
-						provider: 'mistral',
-						item: { type: 'text', text: delta.content },
-					};
-				}
-				if (provider.id.toLowerCase() === 'mistral' && Array.isArray(delta.content)) {
-					for (const item of delta.content)
-						yield { type: 'reasoning_item', provider: 'mistral', item };
-				}
 
 				if (delta.tool_calls) {
 					for (const tc of delta.tool_calls) {
@@ -734,134 +834,63 @@ export class LlmModel implements LlmAdapter {
 		yield { type: 'message_end', stopReason, usage };
 	}
 
-	private async *streamOllama(
+	private createChatClient(provider: LlmProviderSpec, modelId: string): OpenAI {
+		if (!provider.apiKey && provider.authentication !== 'none')
+			throw new LlmProviderAuthError(`${providerName(provider)} API key not configured.`, provider.id);
+		const factory =
+			this.chatClientFactory ??
+			((c) =>
+				new OpenAI({
+					apiKey: c.apiKey,
+					baseURL: c.baseURL,
+					defaultHeaders: c.defaultHeaders,
+					maxRetries: 0,
+					fetch: sdkFetch,
+				}));
+		return factory({
+			apiKey: provider.apiKey || 'unused',
+			baseURL: url(provider, modelId),
+			...(provider.authentication === 'eulogin' && {
+				defaultHeaders: { Authorization: null, Cookie: `session_id=${provider.apiKey}` },
+			}),
+		});
+	}
+
+	private createMessagesClient(provider: LlmProviderSpec, modelId: string): Anthropic {
+		if (!provider.apiKey)
+			throw new LlmProviderAuthError(`${providerName(provider)} API key not configured.`, provider.id);
+		const factory =
+			this.messagesClientFactory ??
+			((c) => new Anthropic({ apiKey: c.apiKey, baseURL: c.baseURL, maxRetries: 0, fetch: sdkFetch }));
+		return factory({ apiKey: provider.apiKey, baseURL: url(provider, modelId) });
+	}
+
+	private callOptions(
 		provider: LlmProviderSpec,
 		req: LlmStreamRequest
-	): AsyncIterable<LlmProviderEvent> {
-		const response = await fetch(new URL('/api/chat', provider.baseURL).toString(), {
-			method: 'POST',
-			headers: { 'content-type': 'application/json' },
-			body: JSON.stringify({
-				model: req.model,
-				messages: llmBuildChatMessages(req.system, req.messages).map((message) => ({
-					role: message.role,
-					content: typeof message.content === 'string' ? message.content : '',
-				})),
-				tools:
-					req.tools.length > 0
-						? req.tools.map((tool) => ({
-								type: 'function',
-								function: {
-									name: tool.name,
-									description: tool.description,
-									parameters: tool.schema,
-								},
-							}))
-						: undefined,
-				options: { ...req.options, num_predict: req.maxTokens },
-				stream: req.streaming !== false,
-			}),
+	): { signal?: AbortSignal; timeout?: number } {
+		return {
 			signal: req.signal,
-		});
-		if (!response.ok) {
-			const error = Object.assign(new Error(await response.text()), { status: response.status });
-			this.throwProviderError(error);
-		}
-
-		yield { type: 'message_start' };
-		const usage: LlmUsage = { inputTokens: 0, outputTokens: 0 };
-		let stopReason = 'end_turn';
-		let toolIndex = 0;
-		const emit = function* (chunk: {
-			message?: {
-				content?: string;
-				tool_calls?: Array<{ function?: { name?: string; arguments?: unknown } }>;
-			};
-			done?: boolean;
-			done_reason?: string;
-			prompt_eval_count?: number;
-			eval_count?: number;
-		}): Iterable<LlmProviderEvent> {
-			if (typeof chunk.message?.content === 'string' && chunk.message.content) {
-				yield { type: 'text_delta', text: chunk.message.content };
-			}
-			for (const toolCall of chunk.message?.tool_calls ?? []) {
-				stopReason = 'tool_calls';
-				const id = `ollama-tool-${toolIndex++}`;
-				const name = toolCall.function?.name ?? '';
-				if (!name) continue;
-				yield { type: 'tool_call_start', id, name };
-				yield {
-					type: 'tool_call_args_delta',
-					id,
-					jsonDelta: JSON.stringify(toolCall.function?.arguments ?? {}),
-				};
-				yield { type: 'tool_call_end', id };
-			}
+			...(provider.authentication === 'none'
+				? {}
+				: {
+						timeout:
+							FIRST_TOKEN_TIMEOUT_MS +
+							Math.ceil(JSON.stringify(req.messages).length / UPLOAD_BYTES_PER_MS),
+					}),
 		};
-		const consume = (chunk: {
-			prompt_eval_count?: number;
-			eval_count?: number;
-			done?: boolean;
-			done_reason?: string;
-		}): void => {
-			usage.inputTokens = chunk.prompt_eval_count ?? usage.inputTokens;
-			usage.outputTokens = chunk.eval_count ?? usage.outputTokens;
-			if (chunk.done) stopReason = chunk.done_reason === 'length' ? 'max_tokens' : 'end_turn';
-		};
-
-		if (req.streaming === false) {
-			const chunk = (await response.json()) as Parameters<typeof emit>[0];
-			consume(chunk);
-			yield* emit(chunk);
-		} else {
-			if (!response.body) throw new Error('Ollama returned an empty response body.');
-			const reader = response.body.getReader();
-			const decoder = new TextDecoder();
-			let buffer = '';
-			for (;;) {
-				const { done, value } = await reader.read();
-				buffer += decoder.decode(value, { stream: !done });
-				const lines = buffer.split('\n');
-				buffer = lines.pop() ?? '';
-				for (const line of lines) {
-					if (!line.trim()) continue;
-					const chunk = JSON.parse(line) as Parameters<typeof emit>[0];
-					consume(chunk);
-					yield* emit(chunk);
-				}
-				if (done) break;
-			}
-			if (buffer.trim()) {
-				const chunk = JSON.parse(buffer) as Parameters<typeof emit>[0];
-				consume(chunk);
-				yield* emit(chunk);
-			}
-		}
-
-		yield { type: 'message_end', stopReason, usage };
-	}
-
-	private createOpenAIClient(provider: LlmProviderSpec, missingKeyMessage: string): OpenAI {
-		if (!provider.apiKey) throw new LlmProviderAuthError(missingKeyMessage);
-		const factory =
-			this.openAIClientFactory ?? ((c) => new OpenAI({ apiKey: c.apiKey, baseURL: c.baseURL }));
-		return factory({ apiKey: provider.apiKey, baseURL: llmBaseUrl(provider) });
-	}
-
-	private createAnthropicClient(provider: LlmProviderSpec): Anthropic {
-		if (!provider.apiKey) throw new LlmProviderAuthError('Anthropic api key not configured');
-		const factory =
-			this.anthropicClientFactory ??
-			((c) => new Anthropic({ apiKey: c.apiKey, baseURL: c.baseURL }));
-		return factory({ apiKey: provider.apiKey, baseURL: provider.baseURL });
 	}
 
 	private throwProviderError(err: unknown): never {
 		const status = (err as { status?: number }).status ?? 0;
 		const msg = (err as Error).message ?? String(err);
-		if (status === 401 || status === 403) throw new LlmProviderAuthError(msg);
-		if (/context|too long|max.*tokens|exceed/i.test(msg)) {
+		if (status === 401 || status === 403) throw new LlmProviderAuthError(msg, this.provider?.id);
+		if (
+			status !== 429 &&
+			status < 500 &&
+			!/rate.?limit/i.test(msg) &&
+			/context|too long|max.*tokens|exceed/i.test(msg)
+		) {
 			throw new LlmContextOverflowError(msg);
 		}
 		throw err;
@@ -870,15 +899,4 @@ export class LlmModel implements LlmAdapter {
 
 function isLlmRequest(request: LlmRequest | LlmStreamRequest): request is LlmRequest {
 	return 'provider' in request;
-}
-
-function llmBaseUrl(provider: LlmProviderSpec): string | undefined {
-	if (
-		provider.id.toLowerCase() === 'cohere' &&
-		(!provider.baseURL || /^https:\/\/api\.cohere\.(?:com|ai)\/v[12]\/?$/.test(provider.baseURL))
-	)
-		return 'https://api.cohere.ai/compatibility/v1';
-	if (!['custom', 'ollama'].includes(provider.id.toLowerCase()) || !provider.baseURL)
-		return provider.baseURL;
-	return new URL('/v1', provider.baseURL).toString();
 }

@@ -4,12 +4,17 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { Layout } from '../../../src/renderer/src/pages/settings/Layout';
 
 jest.mock('react-i18next', () => ({
+	initReactI18next: { type: '3rdParty', init: () => undefined },
 	useTranslation: () => ({ t: (key: string): string => key }),
+}));
+
+jest.mock('../../../src/renderer/src/components/app/navigationbar/NavigationBar', () => ({
+	NavigationBar: ({ contextContent }: { contextContent?: unknown }) => contextContent ?? null,
 }));
 
 jest.mock('../../../src/renderer/src/lib/providers', () => ({
 	mcps: () => [{ id: 'gmail', name: 'Gmail', provider: { id: 'google' } }],
-	databases: () => [
+	vectorDatabases: () => [
 		{ id: 'pinecone', name: 'Pinecone Vector Database', provider: { id: 'pinecone' } },
 	],
 	storages: () => [{ id: 'cloudflare-r2', name: 'Cloudflare R2', provider: { id: 'cloudflare' } }],

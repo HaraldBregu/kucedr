@@ -1,11 +1,11 @@
 import { z } from 'zod';
+import { TOOL_SEARCH_ID } from '../../../shared/agent_tools';
 import type { Tool } from '../types';
 import { tool } from '../tools/tool';
 import { rankTools, toolSearchText } from './rank';
-import { canonicalToolId } from './canonical';
 
-export const TOOL_SEARCH_ID = 'tool_search';
-export const TOOL_SEARCH_DEFAULT_LIMIT = 5;
+export { TOOL_SEARCH_ID };
+export const TOOL_SEARCH_DEFAULT_LIMIT = 3;
 export const TOOL_SEARCH_CALL_LIMIT = 8;
 export const TOOL_SEARCH_RUN_LIMIT = 16;
 
@@ -18,23 +18,24 @@ export interface DiscoveredMcpTool {
 interface ToolSearchOptions {
 	eligible: Tool[];
 	required: Tool[];
+	restored?: string[];
 	discoveryEnabled?: boolean;
 	mcpTools?: DiscoveredMcpTool[];
-	mcpServerHint?: string;
 	filterEligible?: (tools: Tool[]) => Tool[];
 }
 
 export interface ToolSearch {
 	readonly tool: Tool;
 	active(): Tool[];
+	eligible(): Tool[];
 	replaceEligible(tools: Tool[]): void;
 	replaceMcpEntries(entries: DiscoveredMcpTool[]): void;
 }
 
 export function createToolSearch(options: ToolSearchOptions): ToolSearch {
 	const allowed = (tools: Tool[]) => options.filterEligible?.(tools) ?? tools;
-	let eligible = new Map(allowed(options.eligible).map((candidate) => [candidate.id, candidate]));
-	const required = allowed(options.required).filter((candidate) => eligible.has(candidate.id));
+	let eligible = new Map(options.eligible.map((candidate) => [candidate.id, candidate]));
+	const required = options.required.filter((candidate) => eligible.has(candidate.id));
 	const active = new Map(required.map((candidate) => [candidate.id, candidate]));
 	let mcpMetadata = new Map((options.mcpTools ?? []).map((entry) => [entry.tool.id, entry]));
 	let selectedCount = 0;
@@ -44,54 +45,36 @@ export function createToolSearch(options: ToolSearchOptions): ToolSearch {
 		category: 'core',
 		name: 'Search tools',
 		description:
-			'Search for a capability only when the tools already available cannot handle the task. Matching is deterministic; selected tools become available on the next turn.',
-		planSafe: true,
+			'Load tools that are not loaded yet. Query with a listed tool id to load that tool, or describe the capability needed. Matching is deterministic; selected tools become available on the next turn.',
+		readOnly: true,
 		capability: { effects: ['read'] },
 		inputSchema: z.object({
 			query: z.string().trim().min(1).max(240).describe('The capability needed for the next step.'),
 			limit: z.number().int().min(1).max(TOOL_SEARCH_CALL_LIMIT).default(TOOL_SEARCH_DEFAULT_LIMIT),
 		}),
-			execute: ({ query, limit }, signal) => {
+		execute: ({ query, limit }, signal) => {
 			const startedAt = Date.now();
 			signal?.throwIfAborted();
-			const canonicalCounts = new Map<string, number>();
-			for (const candidate of eligible.values()) {
-				const id = canonicalToolId(candidate);
-				canonicalCounts.set(id, (canonicalCounts.get(id) ?? 0) + 1);
-			}
 			const remaining = Math.max(0, TOOL_SEARCH_RUN_LIMIT - selectedCount);
-			const selected = rankTools(
-				query,
-				[...eligible.values()]
-					.filter((candidate) => {
-						if (active.has(candidate.id)) return false;
-						if (!options.mcpServerHint) return true;
-						const mcp = mcpMetadata.get(candidate.id);
-						return Boolean(
-							mcp &&
-							[mcp.serverId, mcp.serverName].some(
-								(name) => name.toLocaleLowerCase() === options.mcpServerHint
-							)
-						);
-					})
-					.map((candidate) => {
-						const mcp = mcpMetadata.get(candidate.id);
-						return {
-							value: candidate,
-							text: `${toolSearchText(candidate)} ${mcp?.serverId ?? ''} ${mcp?.serverName ?? ''} ${mcp?.tool.policy?.kind === 'mcp' ? mcp.tool.policy.toolName : ''}`,
-						};
-					})
-			).slice(0, Math.min(limit, remaining));
+			const candidates = [...eligible.values()].filter((candidate) => !active.has(candidate.id));
+			const exact = eligible.get(query);
+			const ranked = exact
+				? [exact]
+				: rankTools(
+						query,
+						candidates.map((candidate) => {
+							const mcp = mcpMetadata.get(candidate.id);
+							return {
+								value: candidate,
+								text: `${toolSearchText(candidate)} ${mcp?.serverId ?? ''} ${mcp?.serverName ?? ''} ${mcp?.tool.policy?.kind === 'mcp' ? mcp.tool.policy.toolName : ''}`,
+							};
+						})
+					);
+			const selected = ranked.slice(0, Math.min(limit, remaining));
 			for (const candidate of selected) active.set(candidate.id, candidate);
 			selectedCount += selected.length;
 			return {
 				selectedToolIds: selected.map((candidate) => candidate.id),
-				selectedCanonicalIds: selected.map((candidate) => {
-					const id = canonicalToolId(candidate);
-					return (canonicalCounts.get(id) ?? 0) > 1
-						? `${id}~${encodeURIComponent(candidate.id)}`
-						: id;
-				}),
 				selectedServiceIds: [
 					...new Set(selected.flatMap((candidate) => mcpMetadata.get(candidate.id)?.serverId ?? [])),
 				],
@@ -102,10 +85,15 @@ export function createToolSearch(options: ToolSearchOptions): ToolSearch {
 		},
 	});
 	if (options.discoveryEnabled !== false) active.set(searchTool.id, searchTool);
+	for (const id of options.restored ?? []) {
+		const candidate = eligible.get(id);
+		if (candidate && !active.has(id)) active.set(id, candidate);
+	}
 
 	return {
 		tool: searchTool,
 		active: () => [...active.values()],
+		eligible: () => [...eligible.values()],
 		replaceEligible(tools) {
 			eligible = new Map(allowed(tools).map((candidate) => [candidate.id, candidate]));
 			for (const id of active.keys()) {

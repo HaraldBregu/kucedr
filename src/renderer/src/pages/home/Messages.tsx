@@ -1,20 +1,27 @@
-import { memo, type ReactElement } from 'react';
+import { memo, useCallback, useEffect, useRef, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Markdown } from '@/components/prompt-kit/markdown';
+import { useConfirmation } from '@/components/ui/confirmation';
+import type { BotAvatar } from '@shared/bot';
 import type { HomeChatMessage } from './context/state';
 import { AssistantMessage } from './components/AssistantMessage';
 import { markdownComponents } from './components/markdown';
-import { UserMessage } from './components/UserMessage';
+import { Turn } from './components/Turn';
 
 export const Messages = memo(function Messages({
+	sessionId,
 	messages,
 	isLoading,
 	voiceMode,
 	activeAgentId,
 	onEdit,
 	onReply,
-	onImplement,
+	onRegenerate,
+	onContinue,
+	readOnly,
+	bot,
 }: {
+	readonly sessionId?: string;
 	readonly messages: readonly HomeChatMessage[];
 	readonly isLoading: boolean;
 	readonly voiceMode: boolean;
@@ -25,27 +32,57 @@ export const Messages = memo(function Messages({
 		content: string
 	) => Promise<boolean>;
 	readonly onReply: (message: { id: string; content: string }) => void;
-	readonly onImplement: () => void;
+	readonly onRegenerate: (messageId: string) => Promise<boolean>;
+	readonly onContinue: (prompt: string) => void;
+	// The chat can be read but not written in: no edit, reply, regenerate or continue.
+	readonly readOnly?: boolean;
+	// The bot the chat belongs to, shown on its replies.
+	readonly bot?: { readonly name: string; readonly avatar: BotAvatar };
 }): ReactElement {
 	const { t } = useTranslation();
+	const { confirm, dialog } = useConfirmation();
+	const latest = useRef({ messages, onEdit, onRegenerate });
+	useEffect(() => {
+		latest.current = { messages, onEdit, onRegenerate };
+	});
+	const edit = useCallback((messageId: string, content: string): Promise<boolean> => {
+		const current = latest.current;
+		const index = current.messages.findIndex((message) => message.id === messageId);
+		return current.onEdit(
+			messageId,
+			current.messages.slice(index + 1).filter((message) => message.role === 'user').length,
+			content
+		);
+	}, []);
+	const regenerate = useCallback(
+		async (messageId: string): Promise<void> => {
+			const current = latest.current;
+			const index = current.messages.findIndex((message) => message.id === messageId);
+			if (
+				current.messages.slice(index + 1).some((later) => later.role === 'user') &&
+				!(await confirm({ title: t('chat.regenerate.title', 'Regenerate response?'), description: t('chat.regenerate.confirm'), confirmLabel: t('chat.regenerate.action', 'Regenerate') }))
+			)
+				return;
+			await current.onRegenerate(messageId);
+		},
+		[confirm, t]
+	);
+	const firstUser = messages.findIndex((message) => message.role === 'user');
 	return (
 		<>
+			{dialog}
 			{messages.map((message, index) => {
 				const previous = index > 0 ? messages[index - 1] : null;
 				const showAssistantHeader = !previous || previous.role !== 'agent';
 				const groupedAssistantClassName = showAssistantHeader ? undefined : '-mt-5';
 
 				if (message.role === 'user') {
-					const userOffsetFromEnd = messages
-						.slice(index + 1)
-						.filter((nextMessage) => nextMessage.role === 'user').length;
 					return (
-						<UserMessage
+						<Turn
 							key={message.id}
-							content={message.content}
-							attachments={message.attachments}
-							canEdit={!isLoading && !voiceMode}
-							onEdit={(content) => onEdit(message.id, userOffsetFromEnd, content)}
+							message={message}
+							canEdit={!isLoading && !voiceMode && !readOnly}
+							onEdit={edit}
 						/>
 					);
 				}
@@ -72,16 +109,18 @@ export const Messages = memo(function Messages({
 
 				return (
 					<AssistantMessage
+						sessionId={sessionId}
 						key={message.id}
 						message={message}
 						isStreaming={isLoading && message.id === activeAgentId}
 						showHeader={showAssistantHeader}
+						bot={bot}
 						className={groupedAssistantClassName}
-						onReply={onReply}
-						canImplement={
-							index === messages.length - 1 && message.state === 'completed' && !isLoading
-						}
-						onImplement={onImplement}
+						onReply={readOnly ? undefined : onReply}
+						canRegenerate={!isLoading && !voiceMode}
+						onRegenerate={!readOnly && firstUser >= 0 && firstUser < index ? regenerate : undefined}
+						canAct={index === messages.length - 1 && message.state === 'completed' && !isLoading}
+						onContinue={readOnly ? undefined : onContinue}
 					/>
 				);
 			})}

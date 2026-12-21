@@ -1,0 +1,23 @@
+{
+	"title": "Merge",
+	"description": "Slide numbered tiles together and merge matching pairs into bigger ones.",
+	"mode": "window",
+	"metadata": {
+		"version": "1.0.0",
+		"category": "games",
+		"entry": "index.html",
+		"image": "icon.svg",
+		"author": "Harald Bregu"
+	},
+	"window": {
+		"width": 400,
+		"height": 560,
+		"resizable": false,
+		"maximizable": false,
+		"frame": true,
+		"transparent": false,
+		"alwaysOnTop": false,
+		"type": "normal",
+		"titleBarStyle": "hidden"
+	}
+}

@@ -1,0 +1,10 @@
+.space{flex:1}
+.langs{display:flex;gap:6px;padding:4px;border-radius:999px;background:#fff;border:2px solid var(--line)}
+.langs button{width:44px;height:36px;border-radius:999px;font-size:22px;opacity:.45}
+.langs [aria-checked=true]{opacity:1;background:var(--sun)}
+.games{flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.games a{-webkit-app-region:no-drag;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;border-radius:28px;background:#fff;border:2px solid var(--line);box-shadow:0 6px 0 rgb(0 0 0/.08);color:inherit;text-decoration:none;font-size:20px;font-weight:800;transition:transform .12s}
+.games a:hover{transform:translateY(-3px)}
+.games a:active{transform:scale(.94)}
+.games a:focus-visible{outline:3px solid var(--sky);outline-offset:3px}
+.games img{width:72px;height:72px}

@@ -1,37 +1,34 @@
+import type { ModelEffort } from '../../../../shared/model_types';
 import type { LlmStreamRequest } from './llm_types';
+import { llmIsRecord } from './llm_shared';
+import { merge } from './merge';
 
-export function options(provider: string, request: LlmStreamRequest): Record<string, unknown> {
-	const configured = { ...request.options };
-	if (
-		provider === 'cohere' &&
-		request.effort &&
-		/^command-a-(?:plus-05-2026|reasoning-08-2025)$/.test(request.model)
-	)
-		configured.reasoning_effort = request.effort === 'none' ? 'none' : 'high';
-	if (!request.effort) return configured;
-	if (
-		provider === 'anthropic' &&
-		/^claude-(?:fable-5-1|opus-5-5|sonnet-5-5|haiku-5-5|opus-4-8)$/.test(request.model)
-	) {
-		const output = configured.output_config as Record<string, unknown> | undefined;
-		configured.output_config = {
-			...output,
-			effort: request.effort === 'none' || request.effort === 'minimal' ? 'low' : request.effort,
-		};
-	} else if (provider === 'xai' && request.model === 'grok-4.7') {
-		configured.reasoning_effort =
-			request.effort === 'none' || request.effort === 'minimal' ? 'low' : request.effort;
-	} else if (provider === 'zai' && /^glm-5\.3/.test(request.model)) {
-		configured.thinking = {
-			...(configured.thinking as Record<string, unknown> | undefined),
-			type: 'enabled',
-		};
-		configured.reasoning_effort =
-			request.effort === 'none' || request.effort === 'minimal' || request.effort === 'low'
-				? 'low'
-				: request.effort === 'medium' || request.effort === 'high'
-					? 'high'
-					: 'max';
+export function options(
+	effort: ModelEffort | undefined,
+	request: LlmStreamRequest
+): Record<string, unknown> {
+	let configured: Record<string, unknown> = { ...request.options };
+	if (!effort) return configured;
+	if (request.effort) {
+		if (effort.unset?.length) configured = structuredClone(configured);
+		for (const path of effort.unset ?? []) {
+			const keys = path.split('.');
+			const parent = keys
+				.slice(0, -1)
+				.reduce<unknown>((value, key) => (llmIsRecord(value) ? value[key] : undefined), configured);
+			if (llmIsRecord(parent)) delete parent[keys[keys.length - 1]];
+		}
+		const written = effort.path
+			.split('.')
+			.reduceRight<unknown>(
+				(nested, key) => ({ [key]: nested }),
+				effort.map?.[request.effort] ?? request.effort
+			) as Record<string, unknown>;
+		configured = merge(configured, written);
+		if (effort.set) configured = merge(configured, effort.set);
 	}
+	const roots = [effort.path, ...(effort.unset ?? [])].map((path) => path.split('.')[0]);
+	if (effort.setWhenPresent && roots.some((key) => configured[key]))
+		configured = merge(configured, effort.setWhenPresent);
 	return configured;
 }

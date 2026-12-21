@@ -1,4 +1,5 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
+import { readSealed } from '../../vault/read';
 import type { Message } from '../types';
 import { isUuid } from './session_is_uuid';
 import { legacyFilePath } from './session_legacy_file_path';
@@ -6,11 +7,13 @@ import { messagesBackupFile } from './session_messages_backup_file';
 import { messagesFile } from './session_messages_file';
 import { hydrateAttachments } from './session_hydrate_attachments';
 import { parseMessages } from './session_parse_messages';
-import { sessionsRoot } from './session_sessions_root';
 
-export function loadMessagesBySessionId(sessionId: string, location?: string): Message[] {
-	if (!location) return [];
-	const root = sessionsRoot(location);
+export function loadMessagesBySessionId(
+	sessionId: string,
+	root?: string,
+	hydrate = true
+): Message[] {
+	if (!root) return [];
 	const currentPath = isUuid(sessionId) ? messagesFile(root, sessionId) : undefined;
 	const backupPath = isUuid(sessionId) ? messagesBackupFile(root, sessionId) : undefined;
 	const filePath =
@@ -19,9 +22,9 @@ export function loadMessagesBySessionId(sessionId: string, location?: string): M
 			: legacyFilePath(root, sessionId);
 	for (const candidate of [filePath, filePath === currentPath ? backupPath : undefined]) {
 		if (!candidate || !existsSync(candidate)) continue;
-		const messages = parseMessages(readFileSync(candidate, 'utf8'));
+		const messages = parseMessages(readSealed(candidate));
 		if (messages !== undefined)
-			return isUuid(sessionId) ? hydrateAttachments(messages, root, sessionId) : messages;
+			return isUuid(sessionId) && hydrate ? hydrateAttachments(messages, root, sessionId) : messages;
 	}
 	return [];
 }

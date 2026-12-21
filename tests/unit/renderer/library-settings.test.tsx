@@ -76,25 +76,25 @@ beforeEach(() => {
 		value: { getPathForFile: (file: File) => `/tmp/${file.name}` },
 	});
 	Object.defineProperty(window, 'win', { configurable: true, value: { showContextMenu } });
-	window.confirm = jest.fn(() => true);
 });
 
 it('shows the view controls and file actions in the header with list selected by default', async () => {
-	const { container } = render(<LibraryPage />);
+	render(<LibraryPage />);
 	await screen.findByText('notes.txt');
 
-	const header = container.querySelector('header')!;
-	expect(
-		within(header)
-			.getAllByRole('button')
-			.map((button) => button.getAttribute('aria-label') ?? button.textContent)
-	).toEqual([
+	for (const name of [
+		'settings.library.edit',
 		'settings.library.collections',
 		'settings.library.list',
 		'settings.library.createFolder',
 		'settings.library.openFolder',
 		'settings.library.upload',
-	]);
+	])
+		expect(screen.getByRole('button', { name })).toBeInTheDocument();
+	expect(screen.getByRole('button', { name: 'settings.library.list' })).toHaveAttribute(
+		'aria-pressed',
+		'true'
+	);
 	expect(screen.getByRole('table')).toBeInTheDocument();
 	expect(screen.getAllByRole('row')).toHaveLength(2);
 	expect(
@@ -104,10 +104,7 @@ it('shows the view controls and file actions in the header with list selected by
 		screen.queryByRole('columnheader', { name: 'settings.library.actions' })
 	).not.toBeInTheDocument();
 	expect(document.querySelectorAll('article')).toHaveLength(0);
-	for (const button of within(header).getAllByRole('button')) {
-		expect(button).toHaveClass('bg-secondary');
-		expect(button).not.toHaveClass('border-input');
-	}
+	await userEvent.setup().click(screen.getByRole('button', { name: 'settings.library.edit' }));
 	const selectAll = screen.getByRole('checkbox', { name: 'settings.library.select' });
 	const checkbox = screen.getByRole('checkbox', { name: 'settings.library.selectFile' });
 	expect(checkbox).not.toHaveClass('opacity-0');
@@ -122,7 +119,7 @@ it('shows the view controls and file actions in the header with list selected by
 
 	await userEvent
 		.setup()
-		.click(within(header).getByRole('button', { name: 'settings.library.collections' }));
+		.click(screen.getByRole('button', { name: 'settings.library.collections' }));
 	expect(document.querySelectorAll('article')).toHaveLength(1);
 });
 
@@ -130,6 +127,8 @@ it('shows an indeterminate select-all checkbox for a partial table selection', a
 	list.mockResolvedValue([manyFiles[0], manyFiles[1]]);
 	const user = userEvent.setup();
 	render(<LibraryPage />);
+	await screen.findByText('file-000.png');
+	await user.click(screen.getByRole('button', { name: 'settings.library.edit' }));
 	const checkboxes = await screen.findAllByRole('checkbox');
 	await user.click(checkboxes[1]);
 	expect(checkboxes[0]).toHaveAttribute('data-state', 'indeterminate');
@@ -258,6 +257,7 @@ it('moves selected files to the parent folder from the selection menu', async ()
 	const user = userEvent.setup();
 	render(<LibraryPage />);
 	await user.click(await screen.findByRole('button', { name: 'settings.library.openFolderNamed' }));
+	await user.click(screen.getByRole('button', { name: 'settings.library.edit' }));
 	await user.click(screen.getByRole('checkbox', { name: 'settings.library.selectFile' }));
 	await user.click(screen.getByRole('button', { name: 'settings.library.more' }));
 	await user.click(screen.getByRole('menuitem', { name: 'settings.library.moveToParent' }));
@@ -280,6 +280,7 @@ it('drags selected files onto a folder in the list without uploading them again'
 	const user = userEvent.setup();
 	render(<LibraryPage />);
 	await screen.findByText('Projects');
+	await user.click(screen.getByRole('button', { name: 'settings.library.edit' }));
 	await user.click(screen.getByRole('checkbox', { name: 'settings.library.select' }));
 	const transferData = new Map<string, string>();
 	const dataTransfer = {
@@ -380,6 +381,7 @@ it('shows selection actions and downloads or deletes selected files', async () =
 	const user = userEvent.setup();
 	render(<LibraryPage />);
 	await screen.findByText('notes.txt');
+	await user.click(screen.getByRole('button', { name: 'settings.library.edit' }));
 	await user.click(screen.getByRole('checkbox', { name: 'settings.library.selectFile' }));
 	const toolbar = screen.getByRole('toolbar', { name: 'settings.library.selectionActions' });
 	await user.click(within(toolbar).getByRole('button', { name: 'settings.library.download' }));
@@ -387,6 +389,7 @@ it('shows selection actions and downloads or deletes selected files', async () =
 	await user.click(
 		within(toolbar).getByRole('button', { name: 'settings.library.deleteSelected' })
 	);
+	await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'common.delete' }));
 	await waitFor(() => expect(deleteFile).toHaveBeenCalledWith('notes.txt'));
 	expect(
 		screen.queryByRole('toolbar', { name: 'settings.library.selectionActions' })
@@ -397,6 +400,7 @@ it('starts a new chat with the selected file attached', async () => {
 	const user = userEvent.setup();
 	render(<LibraryPage />);
 	await screen.findByText('notes.txt');
+	await user.click(screen.getByRole('button', { name: 'settings.library.edit' }));
 	await user.click(screen.getByRole('checkbox', { name: 'settings.library.selectFile' }));
 	await user.click(screen.getByRole('button', { name: 'settings.library.startChat' }));
 	expect(mockSetSessionId).toHaveBeenCalledWith(expect.any(String));
@@ -444,8 +448,10 @@ it('deletes a folder through the list context menu after warning about its conte
 	const row = await screen.findByRole('row', { name: /Projects/ });
 	showContextMenu.mockResolvedValueOnce('delete');
 	fireEvent.contextMenu(row);
+	const dialog = await screen.findByRole('dialog');
+	expect(within(dialog).getByText('settings.library.confirmDeleteFolder')).toBeInTheDocument();
+	fireEvent.click(within(dialog).getByRole('button', { name: 'common.delete' }));
 	await waitFor(() => expect(deleteFile).toHaveBeenCalledWith('Projects'));
-	expect(window.confirm).toHaveBeenCalledWith('settings.library.confirmDeleteFolder');
 	expect(showContextMenu).toHaveBeenCalledWith(
 		expect.arrayContaining([expect.objectContaining({ id: 'delete' })])
 	);
@@ -468,17 +474,18 @@ it('deletes a folder through its collection tile context menu', async () => {
 	render(<LibraryPage />);
 	await user.click(screen.getByRole('button', { name: 'settings.library.collections' }));
 	fireEvent.contextMenu(await screen.findByRole('article', { name: 'Projects' }));
+	await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'common.delete' }));
 	await waitFor(() => expect(deleteFile).toHaveBeenCalledWith('Projects'));
 });
 
 it('keeps the file when deletion is cancelled', async () => {
-	window.confirm = jest.fn(() => false);
 	const user = userEvent.setup();
 	render(<LibraryPage />);
 	await user.click(screen.getByRole('button', { name: 'settings.library.collections' }));
 
 	showContextMenu.mockResolvedValueOnce('delete');
 	fireEvent.contextMenu(await screen.findByRole('article', { name: 'notes.txt' }));
+	await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'common.cancel' }));
 
 	expect(deleteFile).not.toHaveBeenCalled();
 	expect(screen.getByRole('article', { name: 'notes.txt' })).toBeInTheDocument();
@@ -610,7 +617,12 @@ it('shows media previews in both library views', async () => {
 	expect(
 		await within(await screen.findByRole('dialog')).findByRole('img', { name: 'photo.png' })
 	).toBeInTheDocument();
+	await waitFor(() => expect(screen.getByRole('dialog')).toContainElement(document.activeElement as HTMLElement));
+	// The focused icon button shows its tooltip, which the first Escape closes; the second closes the preview.
 	await user.keyboard('{Escape}');
+	expect(screen.getByRole('dialog')).toBeInTheDocument();
+	await user.keyboard('{Escape}');
+	await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 	await user.click(screen.getByRole('button', { name: 'settings.library.list' }));
 	expect(screen.getByRole('img', { name: 'photo.png' })).toHaveClass('size-8', 'object-cover');
 	expect(
@@ -619,8 +631,7 @@ it('shows media previews in both library views', async () => {
 	showContextMenu.mockResolvedValueOnce('preview');
 	fireEvent.contextMenu(screen.getByText('song.mp3').closest('tr')!);
 	await screen.findByRole('dialog');
-	expect(within(screen.getByRole('dialog')).getByLabelText('song.mp3').tagName).toBe('AUDIO');
-	expect(within(screen.getByRole('dialog')).getByLabelText('song.mp3')).toHaveAttribute('controls');
+	expect(within(screen.getByRole('dialog')).getByLabelText('song.mp3').querySelector('audio')).toBeInTheDocument();
 	fireEvent.keyDown(within(screen.getByRole('dialog')).getByLabelText('song.mp3'), {
 		key: 'ArrowRight',
 	});
@@ -652,6 +663,7 @@ it('opens the native file context menu and handles preview and delete', async ()
 	await user.keyboard('{Escape}');
 	await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 	fireEvent.contextMenu(card);
+	await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'common.delete' }));
 	await waitFor(() => expect(deleteFile).toHaveBeenCalledWith('notes.txt'));
 });
 
@@ -695,7 +707,7 @@ it('sorts table columns in both directions', async () => {
 		screen
 			.getAllByRole('row')
 			.slice(1)
-			.map((row) => row.querySelectorAll('td')[1]?.textContent);
+			.map((row) => row.querySelectorAll('td')[0]?.textContent);
 	expect(names()).toEqual(['alpha.png', 'bravo.png', 'charlie.png']);
 	const sizeHeader = screen.getByRole('columnheader', { name: 'settings.library.size' });
 	await user.click(within(sizeHeader).getByRole('button'));

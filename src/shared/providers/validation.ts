@@ -1,4 +1,5 @@
 import type { ProviderManifest } from '../provider_types';
+import { validatePricing } from './pricing';
 
 const MODEL_SERVICE_TYPES = [
 	'large-language-model',
@@ -10,10 +11,12 @@ const MODEL_SERVICE_TYPES = [
 	'text-to-video-model',
 	'text-to-audio-model',
 	'embedding-model',
+	'decision-model',
+	'code-completion-model',
+	'coding-agent-model',
 ] as const;
 
-const AUTHENTICATION_TYPES = ['api-key', 'oauth2', 'none'] as const;
-const DATABASE_TYPES = ['vector', 'sql', 'nosql'] as const;
+const AUTHENTICATION_TYPES = ['api-key', 'oauth2', 'eulogin', 'account', 'none'] as const;
 const MODEL_LOCATIONS = ['remote', 'local'] as const;
 
 const PROMPT_MODEL_SERVICE_TYPES = ['large-language-model', 'research-chat-model'] as const;
@@ -93,20 +96,58 @@ export function validateProviderManifest(value: unknown): string[] {
 	if (manifest.apiKeyUrl !== undefined && !isNonEmptyString(manifest.apiKeyUrl)) {
 		errors.push('manifest.json: "apiKeyUrl" must be a non-empty string when present.');
 	}
+	for (const field of ['baseUrl', 'modelsUrl', 'modelUrl', 'authorizeUrl', 'tokenUrl'] as const) {
+		if (
+			manifest[field] !== undefined &&
+			(!isNonEmptyString(manifest[field]) || !/^https?:\/\//.test(manifest[field]))
+		) {
+			errors.push(`manifest.json: "${field}" must be an http(s) URL when present.`);
+		}
+	}
+	// The sign-in code, its verifier and the token travel to these, so plain http is refused.
+	for (const field of ['authorizeUrl', 'tokenUrl'] as const) {
+		if (isNonEmptyString(manifest[field]) && !manifest[field].startsWith('https://')) {
+			errors.push(`manifest.json: "${field}" must be an https URL when present.`);
+		}
+	}
 	if (manifest.images_url !== undefined && manifest.images_url !== '/images') {
 		errors.push('manifest.json: "images_url" must be "/images" when present.');
 	}
 	for (const field of ['icon_dark_url', 'icon_light_url'] as const) {
 		if (
 			manifest[field] !== undefined &&
-			(!isNonEmptyString(manifest[field]) || !manifest[field].startsWith('/images/'))
+			(!isNonEmptyString(manifest[field]) || !/^\/(?:images|assets)\//.test(manifest[field]))
 		) {
-			errors.push(`manifest.json: "${field}" must be an /images/ path when present.`);
+			errors.push(`manifest.json: "${field}" must be an /images/ or /assets/ path when present.`);
+		}
+	}
+	if (manifest.settings !== undefined) {
+		if (!Array.isArray(manifest.settings)) {
+			errors.push('manifest.json: "settings" must be an array when present.');
+		} else {
+			manifest.settings.forEach((value, index) => {
+				const settingPath = `manifest.json: settings[${index}]`;
+				if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+					errors.push(`${settingPath} must be an object.`);
+					return;
+				}
+				const setting = value as Record<string, unknown>;
+				if (!isNonEmptyString(setting.key))
+					errors.push(`${settingPath}.key must be a non-empty string.`);
+				if (!isNonEmptyString(setting.label))
+					errors.push(`${settingPath}.label must be a non-empty string.`);
+				if (setting.type !== 'text' && setting.type !== 'password')
+					errors.push(`${settingPath}.type must be text or password.`);
+				if (typeof setting.required !== 'boolean')
+					errors.push(`${settingPath}.required must be a boolean.`);
+			});
 		}
 	}
 	if (manifest.services !== undefined)
 		errors.push('manifest.json: "services" has been replaced by capability fields.');
-	for (const key of ['models', 'mcp_servers', 'databases', 'web_search', 'bots'] as const) {
+	if (manifest.databases !== undefined)
+		errors.push('manifest.json: "databases" has been renamed; use "vector_databases".');
+	for (const key of ['models', 'mcp_servers', 'vector_databases', 'web_search'] as const) {
 		const entries = manifest[key];
 		if (entries === undefined) continue;
 		if (!Array.isArray(entries)) {
@@ -123,9 +164,12 @@ export function validateProviderManifest(value: unknown): string[] {
 			if (!isNonEmptyString(entry.id)) errors.push(`${itemPath}.id must be a non-empty string.`);
 			if (!isNonEmptyString(entry.name))
 				errors.push(`${itemPath}.name must be a non-empty string.`);
-			if (!isNonEmptyString(entry.url)) errors.push(`${itemPath}.url must be a non-empty string.`);
 			if (
-				key !== 'bots' &&
+				!isNonEmptyString(entry.url) &&
+				!(key === 'models' && entry.type === 'coding-agent-model' && entry.url === undefined)
+			)
+				errors.push(`${itemPath}.url must be a non-empty string.`);
+			if (
 				!AUTHENTICATION_TYPES.includes(
 					entry.authentication as (typeof AUTHENTICATION_TYPES)[number]
 				)
@@ -137,41 +181,35 @@ export function validateProviderManifest(value: unknown): string[] {
 			if (entry.description !== undefined && !isNonEmptyString(entry.description)) {
 				errors.push(`${itemPath}.description must be a non-empty string when present.`);
 			}
-			if (
-				key === 'bots' &&
-				entry.instructions !== undefined &&
-				!isNonEmptyString(entry.instructions)
-			) {
-				errors.push(`${itemPath}.instructions must be a non-empty string when present.`);
-			}
-			if (key === 'bots' && entry.credentials !== undefined) {
-				if (!Array.isArray(entry.credentials) || entry.credentials.length === 0) {
-					errors.push(`${itemPath}.credentials must be a non-empty array when present.`);
-				} else {
-					entry.credentials.forEach((value, credentialIndex) => {
-						const credentialPath = `${itemPath}.credentials[${credentialIndex}]`;
-						if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-							errors.push(`${credentialPath} must be an object.`);
-							return;
-						}
-						const credential = value as Record<string, unknown>;
-						if (!isNonEmptyString(credential.key))
-							errors.push(`${credentialPath}.key must be a non-empty string.`);
-						if (!isNonEmptyString(credential.label))
-							errors.push(`${credentialPath}.label must be a non-empty string.`);
-						if (credential.type !== 'password')
-							errors.push(`${credentialPath}.type must be password.`);
-						if (typeof credential.required !== 'boolean')
-							errors.push(`${credentialPath}.required must be a boolean.`);
-					});
-				}
-			}
 			if (key === 'mcp_servers') {
 				if (
 					!Array.isArray(entry.scopes) ||
 					!entry.scopes.every((scope) => isNonEmptyString(scope) && !/\s/.test(scope))
 				)
 					errors.push(`${itemPath}.scopes must be an array of OAuth scope strings.`);
+				const schema = (entry.settings as { inputSchema?: Record<string, unknown> } | undefined)
+					?.inputSchema;
+				const properties = schema?.properties as Record<string, unknown> | undefined;
+				if (
+					entry.settings !== undefined &&
+					(schema?.type !== 'object' ||
+						typeof properties !== 'object' ||
+						properties === null ||
+						Object.values(properties).some((property) => typeof property !== 'object' || property === null))
+				)
+					errors.push(`${itemPath}.settings.inputSchema must be an object schema with properties.`);
+				if (
+					entry.headers !== undefined &&
+					(typeof entry.headers !== 'object' ||
+						entry.headers === null ||
+						Object.entries(entry.headers).some(
+							([header, value]) =>
+								!/^[A-Za-z0-9-]+$/.test(header) ||
+								typeof value !== 'string' ||
+								[...value.matchAll(/\{(\w+)\}/g)].some(([, name]) => !Object.hasOwn(properties ?? {}, name))
+						))
+				)
+					errors.push(`${itemPath}.headers must map header names to strings that use declared settings.`);
 				if (entry.oauth !== undefined) {
 					if (
 						typeof entry.oauth !== 'object' ||
@@ -181,7 +219,7 @@ export function validateProviderManifest(value: unknown): string[] {
 						errors.push(`${itemPath}.oauth must be an object.`);
 					} else {
 						const oauth = entry.oauth as Record<string, unknown>;
-						for (const field of ['client_id_env', 'client_secret_env'] as const) {
+						for (const field of ['client_id_setting', 'client_secret_setting'] as const) {
 							if (oauth[field] !== undefined && !isNonEmptyString(oauth[field]))
 								errors.push(`${itemPath}.oauth.${field} must be a non-empty string.`);
 						}
@@ -206,9 +244,9 @@ export function validateProviderManifest(value: unknown): string[] {
 			for (const field of ['icon_dark_url', 'icon_light_url'] as const) {
 				if (
 					entry[field] !== undefined &&
-					(!isNonEmptyString(entry[field]) || !entry[field].startsWith('/images/'))
+					(!isNonEmptyString(entry[field]) || !/^\/(?:images|assets)\//.test(entry[field]))
 				) {
-					errors.push(`${itemPath}.${field} must be an /images/ path when present.`);
+					errors.push(`${itemPath}.${field} must be an /images/ or /assets/ path when present.`);
 				}
 			}
 			if (key === 'models') {
@@ -227,6 +265,26 @@ export function validateProviderManifest(value: unknown): string[] {
 					errors.push(`${itemPath}.metadata must be an object for prompt models.`);
 				} else if (typeof metadata === 'object' && metadata !== null && !Array.isArray(metadata)) {
 					const attachments = (metadata as Record<string, unknown>).promptAttachments;
+					const operations = (metadata as Record<string, unknown>).operations;
+					if (operations !== undefined) {
+						const operationsPath = `${itemPath}.metadata.operations`;
+						if (typeof operations !== 'object' || operations === null || Array.isArray(operations)) {
+							errors.push(`${operationsPath} must be an object.`);
+						} else {
+							for (const [name, value] of Object.entries(operations)) {
+								const operationPath = `${operationsPath}.${name}`;
+								if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+									errors.push(`${operationPath} must be an object.`);
+									continue;
+								}
+								const operation = value as Record<string, unknown>;
+								if (!isNonEmptyString(operation.endpoint)) errors.push(`${operationPath}.endpoint must be a non-empty string.`);
+								if (!isNonEmptyString(operation.description)) errors.push(`${operationPath}.description must be a non-empty string.`);
+								if (typeof operation.inputSchema !== 'object' || operation.inputSchema === null || Array.isArray(operation.inputSchema))
+									errors.push(`${operationPath}.inputSchema must be an object.`);
+							}
+						}
+					}
 					if (isPromptModel && attachments === undefined)
 						errors.push(
 							`${itemPath}.metadata.promptAttachments must be declared for prompt models.`
@@ -235,13 +293,10 @@ export function validateProviderManifest(value: unknown): string[] {
 						errors.push(
 							...validatePromptAttachments(attachments, `${itemPath}.metadata.promptAttachments`)
 						);
+					const pricing = (metadata as Record<string, unknown>).pricing;
+					if (pricing !== undefined)
+						errors.push(...validatePricing(pricing, `${itemPath}.metadata.pricing`));
 				}
-			}
-			if (
-				key === 'databases' &&
-				!DATABASE_TYPES.includes(entry.type as (typeof DATABASE_TYPES)[number])
-			) {
-				errors.push(`${itemPath}.type must be one of ${DATABASE_TYPES.join(', ')}.`);
 			}
 		});
 	}

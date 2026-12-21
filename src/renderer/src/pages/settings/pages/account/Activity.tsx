@@ -3,15 +3,15 @@ import { CalendarHeatmap, calendarPeriods } from '@thilakbhat/heatmap-ui';
 import '@thilakbhat/heatmap-ui/styles.css';
 import './Activity.css';
 import { useTranslation } from 'react-i18next';
-import { useApp } from '@/contexts';
+import { ChartNoAxesColumnIncreasing } from 'lucide-react';
+import { SettingsEmptyState, SettingsLoadingRows } from '../../components';
 
 export type ActivityRange = 'untilToday' | 'currentYear' | 'lastYear';
 
 export function Activity({ range }: { readonly range: ActivityRange }): React.JSX.Element {
 	const { t } = useTranslation();
-	const { theme } = useApp();
-	const [systemDark, setSystemDark] = useState(() => window.matchMedia('(prefers-color-scheme: dark)').matches);
 	const [values, setValues] = useState<readonly { date: string; value: number }[]>([]);
+	const [loading, setLoading] = useState(true);
 	const [failed, setFailed] = useState(false);
 	const [tooltip, setTooltip] = useState<{
 		readonly label: string;
@@ -28,15 +28,6 @@ export function Activity({ range }: { readonly range: ActivityRange }): React.JS
 	const visibleValues = range === 'untilToday'
 		? values
 		: values.filter((day) => day.date.startsWith(`${selectedYear}-`) && day.date <= end);
-	const isDark = theme === 'system' ? systemDark : theme === 'dark';
-
-	useEffect(() => {
-		const media = window.matchMedia('(prefers-color-scheme: dark)');
-		const onChange = (event: MediaQueryListEvent): void => setSystemDark(event.matches);
-		media.addEventListener('change', onChange);
-		return () => media.removeEventListener('change', onChange);
-	}, []);
-
 	useEffect(() => {
 		let active = true;
 		void window.app
@@ -46,6 +37,9 @@ export function Activity({ range }: { readonly range: ActivityRange }): React.JS
 			})
 			.catch(() => {
 				if (active) setFailed(true);
+			})
+			.finally(() => {
+				if (active) setLoading(false);
 			});
 		return () => {
 			active = false;
@@ -64,7 +58,11 @@ export function Activity({ range }: { readonly range: ActivityRange }): React.JS
 				}}
 				onPointerLeave={() => setTooltip(null)}
 			>
-				<CalendarHeatmap
+				{loading ? <SettingsLoadingRows rows={3} /> : failed ? (
+					<SettingsEmptyState icon={ChartNoAxesColumnIncreasing} title={t('settings.activity.error')} />
+				) : visibleValues.length === 0 ? (
+					<SettingsEmptyState icon={ChartNoAxesColumnIncreasing} title={t('settings.activity.empty')} />
+				) : <CalendarHeatmap
 					values={[...visibleValues]}
 					weeks={{ max: 90 }}
 					gap={2}
@@ -73,9 +71,8 @@ export function Activity({ range }: { readonly range: ActivityRange }): React.JS
 					{...(range === 'untilToday' ? period.range : { to: end })}
 					shape="rounded"
 					scale="linear"
-					colors={isDark ? ['#0e4429', '#006d32', '#26a641', '#39d353'] : undefined}
-					emptyColor={isDark ? '#2c2c2e' : 'var(--muted)'}
-					data-heatmap-theme={isDark ? 'dark' : 'light'}
+					colors={['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-4)']}
+					emptyColor="var(--muted)"
 					showMonthLabels
 					unitLabel={t('settings.activity.events')}
 					ariaLabel={t('settings.activity.title')}
@@ -83,21 +80,12 @@ export function Activity({ range }: { readonly range: ActivityRange }): React.JS
 						t('settings.activity.day', { date: day.date, count: day.value })
 					}
 					showLegend
-				/>
-				{failed ? (
-					<p className="mt-3 text-[11px] text-muted-foreground">
-						{t('settings.activity.error')}
-					</p>
-				) : visibleValues.length === 0 ? (
-					<p className="mt-3 text-[11px] text-muted-foreground">
-						{t('settings.activity.empty')}
-					</p>
-				) : null}
+				/>}
 			</div>
 			{tooltip && (
 				<div
 					role="tooltip"
-					className="pointer-events-none fixed z-50 max-w-55 -translate-x-1/2 -translate-y-full rounded-md border border-border bg-popover px-2 py-1 text-[11px] text-popover-foreground shadow-md"
+					className="pointer-events-none fixed z-50 max-w-55 -translate-x-1/2 -translate-y-full rounded-md border border-border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md"
 					style={{
 						left: Math.max(112, Math.min(tooltip.x, window.innerWidth - 112)),
 						top: Math.max(48, tooltip.y - 10),

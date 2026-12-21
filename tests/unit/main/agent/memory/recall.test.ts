@@ -1,6 +1,6 @@
 import { recall } from '../../../../../src/main/memory/recall';
 
-it('always recalls up to four unique core records plus relevant durable records', () => {
+it('always recalls up to six unique core records plus relevant durable records', () => {
 	const markdown = `# Memory
 ## Profile
 - Lives in Rome.
@@ -20,11 +20,12 @@ it('always recalls up to four unique core records plus relevant durable records'
 `;
 	const result = recall(markdown, 'Kucedr TypeScript release architecture');
 	const lines = result.split('\n');
-	expect(lines.slice(0, 4)).toEqual([
+	expect(lines.slice(0, 5)).toEqual([
 		'- Lives in Rome.',
 		'- Builds Kucedr.',
 		'- Prefers concise answers.',
 		'- Uses dark mode.',
+		'- Fifth core record.',
 	]);
 	expect(result).toContain('- Kucedr uses TypeScript.');
 	expect(result).toContain('- Plan the Kucedr release.');

@@ -1,3 +1,4 @@
+import { DEFAULT_WORKSPACE } from '../../../shared/workspaces_types';
 import { createRunContext } from '../context';
 import { DEFAULT_CATEGORY, type SessionState } from './session_types';
 
@@ -8,11 +9,12 @@ export function createSessionState(): SessionState {
 		messages: [],
 		toolCalls: [],
 		usage: { inputTokens: 0, outputTokens: 0 },
-		maxTurns: 20,
+		maxTurns: 32,
 		model: 'default',
 		numTurns: 0,
 		finalText: '',
 		sessionsPath: '',
+		workspace: DEFAULT_WORKSPACE,
 		folderName: '',
 		runTraceBuffer: [],
 		runContext: createRunContext(),

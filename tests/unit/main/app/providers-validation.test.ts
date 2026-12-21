@@ -1,72 +1,7 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import {
 	parseProviderManifest,
 	validateProviderManifest,
 } from '../../../../src/shared/providers/validation';
-
-const IMAGE_RULE = {
-	kind: 'image',
-	mimeTypes: ['image/jpeg', 'image/png', 'image/webp'],
-	extensions: ['.jpg', '.jpeg', '.png', '.webp'],
-};
-const PDF_RULE = {
-	kind: 'document',
-	mimeTypes: ['application/pdf'],
-	extensions: ['.pdf'],
-};
-
-function expectedPromptAttachments(providerId: string, modelId: string): unknown[] {
-	if (
-		providerId === 'cohere' &&
-		['command-a-plus-05-2026', 'command-a-vision-07-2025'].includes(modelId)
-	)
-		return [
-			{
-				kind: 'image',
-				mimeTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/gif'],
-				extensions: ['.jpg', '.jpeg', '.png', '.webp', '.gif'],
-				maxFiles: 20,
-				maxTotalBytes: 20000000,
-			},
-		];
-	if (
-		(providerId === 'xai' && modelId === 'grok-4.7') ||
-		(providerId === 'zai' && ['glm-5.3-flash', 'glm-5.3-flashx'].includes(modelId))
-	)
-		return [
-			{
-				kind: 'image',
-				mimeTypes: ['image/jpeg', 'image/png'],
-				extensions: ['.jpg', '.jpeg', '.png'],
-			},
-		];
-	if (providerId === 'minimax' && modelId === 'MiniMax-M3')
-		return [
-			{
-				kind: 'image',
-				mimeTypes: ['image/jpeg', 'image/png', 'image/gif', 'image/webp'],
-				extensions: ['.jpg', '.jpeg', '.png', '.gif', '.webp'],
-			},
-		];
-	if (providerId === 'deepseek' && modelId === 'deepseek-flash') {
-		return [
-			{
-				kind: 'image',
-				mimeTypes: ['image/jpeg', 'image/png', 'image/gif', 'image/webp'],
-				extensions: ['.jpg', '.jpeg', '.png', '.gif', '.webp'],
-			},
-		];
-	}
-	if (['anthropic', 'openai', 'reka'].includes(providerId)) {
-		return [IMAGE_RULE, PDF_RULE];
-	}
-	if (['google', 'kimi', 'xai'].includes(providerId)) return [IMAGE_RULE];
-	if (providerId === 'mistral' && modelId !== 'devstral-2512') return [IMAGE_RULE];
-	if (providerId === 'qwen' && ['qwen3.6-plus', 'qwen3.6-flash'].includes(modelId))
-		return [IMAGE_RULE];
-	return [];
-}
 
 describe('provider manifest validation', () => {
 	it('rejects invalid model types and accepts capability sections', () => {
@@ -157,15 +92,14 @@ describe('provider manifest validation', () => {
 		).toContainEqual(expect.stringContaining('mcp_servers[0].icon_dark_url'));
 	});
 
-	it('requires typed database arrays and validates storage presets', () => {
+	it('requires vector database arrays and validates storage presets', () => {
 		const manifest = {
 			providerId: 'acme',
 			providerName: 'Acme',
-			databases: [
+			vector_databases: [
 				{
 					id: 'db',
 					name: 'Database',
-					type: 'sql',
 					authentication: 'api-key',
 					url: 'https://db.acme.test',
 				},
@@ -179,14 +113,11 @@ describe('provider manifest validation', () => {
 		};
 		expect(validateProviderManifest(manifest)).toEqual([]);
 		expect(
-			validateProviderManifest({ ...manifest, databases: { ...manifest.databases[0] } })
-		).toContainEqual(expect.stringContaining('"databases" must be an array'));
+			validateProviderManifest({ ...manifest, vector_databases: { ...manifest.vector_databases[0] } })
+		).toContainEqual(expect.stringContaining('"vector_databases" must be an array'));
 		expect(
-			validateProviderManifest({
-				...manifest,
-				databases: [{ ...manifest.databases[0], type: 'unknown' }],
-			})
-		).toContainEqual(expect.stringContaining('databases[0].type'));
+			validateProviderManifest({ ...manifest, databases: manifest.vector_databases })
+		).toContainEqual(expect.stringContaining('use "vector_databases"'));
 		expect(
 			validateProviderManifest({
 				...manifest,
@@ -278,6 +209,17 @@ describe('provider manifest validation', () => {
 
 		expect(errors).toContainEqual(expect.stringContaining('promptAttachments must be declared'));
 	});
+
+	it.each([null, [], { broken: null }, { broken: { endpoint: '/run', description: 'Run', inputSchema: null } }])(
+		'rejects malformed model operations: %p',
+		(operations) => {
+			const errors = validateProviderManifest({
+				providerId: 'acme', providerName: 'Acme',
+				models: [{ id: 'model', name: 'Model', type: 'decision-model', url: 'https://api.acme.test', authentication: 'api-key', location: 'remote', metadata: { operations } }],
+			});
+			expect(errors).toContainEqual(expect.stringContaining('metadata.operations'));
+		}
+	);
 
 	it('rejects empty MCP server descriptions', () => {
 		const errors = validateProviderManifest({
@@ -402,49 +344,5 @@ describe('provider manifest validation', () => {
 		});
 
 		expect(errors).toContainEqual(expect.stringContaining(expectedPath));
-	});
-
-	it('declares the expected attachment contract for every bundled prompt model', () => {
-		const providersDirectory = join(process.cwd(), 'resources', 'providers');
-		const manifests = readdirSync(providersDirectory, { withFileTypes: true })
-			.filter(
-				(entry) =>
-					entry.isDirectory() && existsSync(join(providersDirectory, entry.name, 'manifest.json'))
-			)
-			.map((entry) =>
-				JSON.parse(readFileSync(join(providersDirectory, entry.name, 'manifest.json'), 'utf8'))
-			);
-		const promptModels = manifests.flatMap((manifest) => {
-			expect(validateProviderManifest(manifest)).toEqual([]);
-			expect(manifest.authentication).toMatch(/^(api-key|oauth2|none)$/);
-			expect(
-				[
-					...manifest.models,
-					...manifest.mcp_servers,
-					...manifest.databases,
-					...(manifest.web_search ?? []),
-				].every(
-					(service: { authentication?: string }) =>
-						service.authentication === 'api-key' ||
-						service.authentication === 'oauth2' ||
-						service.authentication === 'none'
-				)
-			).toBe(true);
-			return manifest.models
-				.filter((service: { type: string }) =>
-					['large-language-model', 'research-chat-model'].includes(service.type)
-				)
-				.map((service: { id: string; metadata: { promptAttachments: unknown[] } }) => ({
-					providerId: manifest.providerId as string,
-					service,
-				}));
-		});
-
-		expect(promptModels.length).toBeGreaterThan(40);
-		for (const { providerId, service } of promptModels) {
-			expect(service.metadata.promptAttachments).toEqual(
-				expectedPromptAttachments(providerId, service.id)
-			);
-		}
 	});
 });

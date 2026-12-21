@@ -1,25 +1,25 @@
 import React, { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, ChevronDown } from 'lucide-react';
+import { Check, ChevronDown, Search } from 'lucide-react';
 import { providerIdsFor, providerModels } from '@/lib/providers';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from '@/components/ui/select';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { SettingsField } from '@pages/settings/components';
 import { getProviderCatalogItem } from '@pages/start/setupConstants';
 import { cn } from '@/lib/utils';
+import type { ModelReasoningEffort } from '@shared/agent_types';
+import { VALUE_SEPARATOR } from '@/lib/separator';
 
 export interface ModelProviderGroup {
 	readonly id: string;
 	readonly name?: string;
-	readonly models: readonly { readonly id: string; readonly name: string }[];
+	readonly discoveryLabel?: string;
+	// Shown in place of the catalog provider's icon, for groups that are not catalog providers.
+	readonly icon?: string;
+	readonly iconDark?: string;
+	readonly models: readonly { readonly id: string; readonly name: string; readonly discovered?: boolean }[];
 }
 
 export function llmProviderGroups(): readonly ModelProviderGroup[] {
@@ -41,29 +41,38 @@ export function resolveStoredModelProvider(
 
 export function toModelProviderGroups(
 	groups: readonly {
-		readonly provider: { readonly id: string; readonly name: string };
-		readonly models: readonly { readonly id: string; readonly name: string }[];
+		readonly provider: { readonly id: string; readonly name: string; readonly discoveryLabel?: string };
+		readonly models: readonly { readonly id: string; readonly name: string; readonly discovered?: boolean }[];
 	}[]
 ): readonly ModelProviderGroup[] {
 	return groups.map((group) => ({
 		id: group.provider.id,
 		name: group.provider.name,
+		discoveryLabel: group.provider.discoveryLabel,
 		models: group.models,
 	}));
 }
 
-const VALUE_SEPARATOR = '\u001F';
 
 function providerName(group: ModelProviderGroup): string {
 	return group.name ?? getProviderCatalogItem(group.id).name;
 }
 
-function modelLabel(group: ModelProviderGroup, model: { id: string; name: string }): string {
-	return `${providerName(group)} / ${model.name || model.id}`;
-}
-
 function modelName(model: { id: string; name: string }): string {
 	return model.name || model.id;
+}
+
+function ProviderIcon({ group }: { readonly group: ModelProviderGroup }): React.JSX.Element | null {
+	const provider = getProviderCatalogItem(group.id);
+	const light = group.icon ?? provider.iconLightUrl ?? provider.iconDarkUrl;
+	const dark = group.iconDark ?? group.icon ?? provider.iconDarkUrl ?? provider.iconLightUrl;
+	if (!light || !dark) return null;
+	return (
+		<span className="size-4 shrink-0">
+			<img src={light} alt="" className="size-full object-contain dark:hidden" />
+			<img src={dark} alt="" className="hidden size-full object-contain dark:block" />
+		</span>
+	);
 }
 
 interface ModelProviderSelectLabels {
@@ -80,11 +89,14 @@ interface ModelProviderSelectProps {
 	readonly onChange: (nextProviderId: string, nextModelId: string) => void;
 	readonly disabled?: boolean;
 	readonly inline?: boolean;
-	readonly buttonDropdown?: boolean;
 	readonly compactPopover?: boolean;
 	readonly buttonClassName?: string;
 	readonly showFieldLabel?: boolean;
 	readonly labels?: ModelProviderSelectLabels;
+	readonly effortLevels?: readonly ModelReasoningEffort[];
+	readonly effort?: ModelReasoningEffort;
+	readonly defaultEffort?: ModelReasoningEffort;
+	readonly onEffortChange?: (effort?: ModelReasoningEffort) => void;
 }
 
 export function ModelProviderSelect({
@@ -95,28 +107,31 @@ export function ModelProviderSelect({
 	onChange,
 	disabled = false,
 	inline = false,
-	buttonDropdown = false,
 	compactPopover = false,
 	buttonClassName,
 	showFieldLabel = true,
 	labels,
+	effortLevels = [],
+	effort,
+	defaultEffort,
+	onEffortChange,
 }: ModelProviderSelectProps): React.JSX.Element {
 	const { t } = useTranslation();
-	const [buttonOpen, setButtonOpen] = useState(false);
+	const [open, setOpen] = useState(false);
 	const [modelSearch, setModelSearch] = useState('');
+	const [activeProviderId, setActiveProviderId] = useState(providerId);
 	const selectedGroup = providerGroups.find((group) => group.id === providerId);
 	const selectedModel = selectedGroup?.models.find((model) => model.id === modelId);
-	const selectedLabel =
-		selectedModel && selectedGroup ? modelLabel(selectedGroup, selectedModel) : undefined;
 	const accessibleLabel = labels?.label ?? t('settings.modelServices.model');
 	const buttonLabel = selectedModel
 		? compactPopover
-			? modelName(selectedModel).replace(/\s+high$/i, '')
+			? modelName(selectedModel).replace(/^[^:]+:\s+/, '').replace(/\s+high$/i, '')
 			: modelName(selectedModel)
 		: (labels?.placeholder ?? t('settings.modelServices.modelPlaceholder'));
+	const tabs = providerGroups.filter((group) => group.models.length > 0);
 	const normalizedModelSearch = modelSearch.trim().toLocaleLowerCase();
 	const matchingModels = providerGroups.flatMap((group) =>
-		group.models
+		(tabs.length > 1 && group.id !== activeProviderId ? [] : group.models)
 			.filter((model) => {
 				if (!normalizedModelSearch) return true;
 				return [model.id, model.name, providerName(group)].some((value) =>
@@ -126,135 +141,162 @@ export function ModelProviderSelect({
 			.map((model) => ({ group, model }))
 	);
 
-	const buttonSelect = (
+	const select = (
 		<Popover
-			open={buttonOpen}
-			onOpenChange={(open) => {
-				setButtonOpen(open);
-				if (!open) setModelSearch('');
+			open={open}
+			onOpenChange={(next) => {
+				setOpen(next);
+				if (next) setActiveProviderId(providerId || tabs[0]?.id || '');
+				if (!next) setModelSearch('');
 			}}
 		>
 			<PopoverTrigger asChild>
 				<Button
+					id={`${idPrefix}-model`}
 					type="button"
 					variant={compactPopover ? 'ghost' : 'outline'}
 					size="sm"
 					disabled={disabled || providerGroups.length === 0}
 					aria-label={accessibleLabel}
-					className={cn('min-w-40 max-w-full justify-between text-xs', buttonClassName)}
+					className={cn(
+						'max-w-full justify-between text-xs data-[state=open]:bg-accent',
+						compactPopover ? 'min-w-0' : 'min-w-40',
+						!compactPopover && !inline && 'w-full',
+						buttonClassName
+					)}
 				>
-					<span className="min-w-0 truncate capitalize">{buttonLabel}</span>
-					<ChevronDown className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+					{selectedGroup && <ProviderIcon group={selectedGroup} />}
+					<span className={cn('min-w-0 truncate', selectedModel && 'capitalize')}>{buttonLabel}</span>
+					{onEffortChange && (effort ?? defaultEffort) && (
+						<span className="shrink-0 text-muted-foreground capitalize">{effort ?? defaultEffort}</span>
+					)}
+					{!compactPopover && (
+						<ChevronDown className="ml-auto size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+					)}
 				</Button>
 			</PopoverTrigger>
 			<PopoverContent
-				align="end"
-				collisionPadding={12}
-				className={cn(
-					'flex max-w-[calc(100vw-2rem)] flex-col overflow-hidden p-1',
-					compactPopover
-						? 'max-h-60 w-56'
-						: 'max-h-[var(--radix-popover-content-available-height)] w-72'
-				)}
+				align="start"
+				collisionPadding={idPrefix === 'home' ? { top: 60, right: 12, bottom: 12, left: 12 } : 12}
+				className="flex max-h-[min(26rem,var(--radix-popover-content-available-height))] w-96 max-w-[calc(100vw-2rem)] flex-col gap-1 overflow-hidden rounded-xl p-2 data-[side=top]:flex-col-reverse"
 			>
-				{!compactPopover ? (
-					<Input
-						aria-label={t('settings.modelServices.searchModels')}
-						className="mb-1 h-8 shrink-0 text-xs focus-visible:outline-none! focus-visible:ring-0 focus-visible:ring-offset-0"
-						placeholder={t('settings.modelServices.searchModels')}
-						value={modelSearch}
-						onChange={(event) => setModelSearch(event.target.value)}
-					/>
-				) : null}
+				{tabs.length > 1 && (
+					<div
+						className="flex shrink-0 items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+						aria-label="Providers"
+					>
+						{tabs.map((group) => {
+							const active = activeProviderId === group.id;
+							const icon = <ProviderIcon group={group} />;
+							return (
+								<Tooltip key={group.id}>
+									<TooltipTrigger
+										type="button"
+										aria-label={providerName(group)}
+										aria-pressed={active}
+										onClick={() => setActiveProviderId(group.id)}
+										className="flex h-9 min-w-9 shrink-0 items-center justify-center gap-2 rounded-lg px-2.5 text-muted-foreground outline-none hover:bg-accent/60 hover:text-foreground focus-visible:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground"
+									>
+										{icon ?? (!active && <span className="text-xs font-medium">{providerName(group).slice(0, 2).toUpperCase()}</span>)}
+										{active && <span className="whitespace-nowrap text-sm font-medium">{providerName(group)}</span>}
+									</TooltipTrigger>
+									<TooltipContent side="bottom">{providerName(group)}</TooltipContent>
+								</Tooltip>
+							);
+						})}
+					</div>
+				)}
+				<div className="shrink-0">
+					<div className="relative">
+						<Search
+							className="pointer-events-none absolute top-1/2 left-3 z-10 size-4 -translate-y-1/2 text-muted-foreground"
+							aria-hidden="true"
+						/>
+						<Input
+							aria-label={t('settings.modelServices.searchModels')}
+							className="h-10 rounded-none border-0 bg-transparent pl-9 text-sm shadow-none focus-visible:outline-none! focus-visible:ring-0 focus-visible:ring-offset-0 dark:bg-transparent"
+							placeholder={t('settings.modelServices.searchModels')}
+							value={modelSearch}
+							onChange={(event) => setModelSearch(event.target.value)}
+						/>
+					</div>
+					{onEffortChange && (
+						<div className="flex shrink-0 items-center gap-3 px-1 pt-1 pb-2">
+							<div className="relative flex h-8 min-w-0 flex-1 items-center rounded-full bg-muted px-3">
+								<div
+									className="pointer-events-none absolute inset-x-[26px] flex items-center justify-between"
+									aria-hidden="true"
+								>
+									{Array.from({ length: Math.max(2, effortLevels.length + 1) }, (_, index) => (
+										<span key={index} className="size-1 rounded-full bg-muted-foreground/60" />
+									))}
+								</div>
+								<input
+									type="range"
+									aria-label="Reasoning effort"
+									aria-valuetext={effort ?? defaultEffort ?? 'Automatic'}
+									min={0}
+									max={Math.max(1, effortLevels.length)}
+									disabled={effortLevels.length === 0}
+									step={1}
+									value={effort ? Math.max(0, effortLevels.indexOf(effort) + 1) : 0}
+									onChange={(event) => onEffortChange(effortLevels[Number(event.target.value) - 1])}
+									className="relative h-8 w-full cursor-pointer appearance-none bg-transparent focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40 [&::-webkit-slider-thumb]:size-7 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-foreground [&::-webkit-slider-thumb]:shadow-sm focus-visible:[&::-webkit-slider-thumb]:ring-2 focus-visible:[&::-webkit-slider-thumb]:ring-ring focus-visible:[&::-webkit-slider-thumb]:ring-offset-2"
+								/>
+							</div>
+							<span
+								title={effortLevels.length ? undefined : 'Effort unavailable for this model'}
+								className="w-16 shrink-0 truncate text-xs font-medium capitalize text-foreground"
+							>
+								{effortLevels.length ? (effort ?? defaultEffort ?? 'Automatic') : 'Effort unavailable for this model'}
+							</span>
+						</div>
+					)}
+				</div>
 				<div
 					role="menu"
 					aria-label={accessibleLabel}
-					className={cn(
-						'min-h-0 min-w-0 overflow-y-auto',
-						compactPopover
-							? 'max-h-56'
-							: 'max-h-[calc(var(--radix-popover-content-available-height)-2.5rem)]'
-					)}
+					className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto"
 				>
-					{matchingModels.map(({ group, model }) => {
+					{matchingModels.map(({ group, model }, index) => {
 						const value = `${group.id}${VALUE_SEPARATOR}${model.id}`;
-						const isSelected = value === `${providerId}${VALUE_SEPARATOR}${modelId}`;
+						const isSelected = group.id === providerId && model.id === modelId;
 						return (
+							<React.Fragment key={value}>
+							{group.discoveryLabel && model.discovered && (!matchingModels[index - 1]?.model.discovered || matchingModels[index - 1]?.group.id !== group.id) && (
+								<div role="presentation" className="px-3 pt-2 pb-1 text-xs text-muted-foreground">{group.discoveryLabel}</div>
+							)}
 							<button
-								key={value}
 								type="button"
 								role="menuitemradio"
 								aria-checked={isSelected}
+								title={modelName(model)}
 								onClick={() => {
 									onChange(group.id, model.id);
-									setButtonOpen(false);
-									setModelSearch('');
+									if (!onEffortChange) {
+										setOpen(false);
+										setModelSearch('');
+									}
 								}}
-								className="flex w-full min-w-0 items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-sm outline-none hover:bg-accent focus-visible:bg-accent aria-checked:bg-accent aria-checked:text-accent-foreground"
+								className="flex w-full min-w-0 items-center gap-2 rounded-lg px-3 py-2 text-left text-sm outline-none hover:bg-accent/60 focus-visible:bg-accent aria-checked:bg-accent aria-checked:text-accent-foreground"
 							>
-								<span className="flex min-w-0 flex-col items-start gap-0.5 leading-tight">
-									<span className="min-w-0 truncate whitespace-nowrap text-sm text-foreground capitalize">
-										{modelName(model)}
-									</span>
-									<span className="min-w-0 truncate whitespace-nowrap text-xs text-muted-foreground capitalize">
-										{providerName(group)}
-									</span>
-								</span>
+								<span className="min-w-0 flex-1 truncate capitalize">{modelName(model)}</span>
 								<Check
 									className={cn('size-4 shrink-0', isSelected ? 'opacity-100' : 'opacity-0')}
 									aria-hidden="true"
 								/>
 							</button>
+							</React.Fragment>
 						);
 					})}
 					{matchingModels.length === 0 && (
-						<p className="px-2 py-3 text-xs text-muted-foreground">
+						<p className="px-3 py-3 text-xs text-muted-foreground">
 							{t('settings.modelServices.noMatchingModels')}
 						</p>
 					)}
 				</div>
 			</PopoverContent>
 		</Popover>
-	);
-
-	const select = buttonDropdown ? (
-		buttonSelect
-	) : (
-		<Select
-			value={selectedModel ? `${providerId}${VALUE_SEPARATOR}${modelId}` : null}
-			onValueChange={(value) => {
-				if (!value) return;
-				const [nextProviderId = '', nextModelId = ''] = value.split(VALUE_SEPARATOR);
-				onChange(nextProviderId, nextModelId);
-			}}
-			disabled={disabled || providerGroups.length === 0}
-		>
-			<SelectTrigger
-				id={`${idPrefix}-model`}
-				className={`${inline ? 'w-80' : 'w-full'} min-w-0 max-w-full whitespace-normal text-xs data-[size=default]:h-auto data-[size=default]:min-h-8 *:data-[slot=select-value]:line-clamp-none`}
-				aria-label={inline || !showFieldLabel ? accessibleLabel : undefined}
-			>
-				<SelectValue
-					className="min-w-0 whitespace-normal break-words capitalize"
-					placeholder={labels?.placeholder ?? t('settings.modelServices.modelPlaceholder')}
-				>
-					{selectedLabel}
-				</SelectValue>
-			</SelectTrigger>
-			<SelectContent className="max-w-[var(--available-width)]">
-				{providerGroups.flatMap((group) =>
-					group.models.map((model) => (
-						<SelectItem
-							className="capitalize [&>span]:min-w-0 [&>span]:shrink [&>span]:whitespace-normal [&>span]:break-words"
-							key={`${group.id}${VALUE_SEPARATOR}${model.id}`}
-							value={`${group.id}${VALUE_SEPARATOR}${model.id}`}
-						>
-							{modelLabel(group, model)}
-						</SelectItem>
-					))
-				)}
-			</SelectContent>
-		</Select>
 	);
 
 	if (inline || !showFieldLabel) return select;

@@ -16,18 +16,22 @@ export function generatedMedia(tools: readonly AgentToolPart[]): GeneratedMedia[
 			}
 		}
 		const record = output as { images?: unknown; path?: unknown; status?: unknown } | null;
-		const recorder = /^(microphone|camera|screen)_recorder(?:_(?:status|stop))?$/.exec(tool.type);
+		const recorder =
+			tool.type === 'application' && String((tool.input as { action?: unknown } | null | undefined)?.action).startsWith('record_')
+				? (tool.input as { source?: unknown } | null | undefined)?.source
+				: undefined;
 		let kind: GeneratedMedia['kind'];
-		if (tool.type === 'create_image') kind = 'image';
-		else if (tool.type === 'create_video') kind = 'video';
-		else if (tool.type === 'create_sound') kind = 'audio';
+		const generated = tool.type === 'media' ? (tool.input as { kind?: unknown } | null | undefined)?.kind : undefined;
+		if (generated === 'image') kind = 'image';
+		else if (generated === 'video') kind = 'video';
+		else if (generated === 'sound') kind = 'audio';
 		else if (
 			tool.type === 'use_web_browser' &&
 			(tool.input as { action?: unknown } | undefined)?.action === 'screenshot'
 		)
 			kind = 'image';
 		else if (recorder && record?.status === 'completed') {
-			kind = recorder[1] === 'microphone' ? 'audio' : 'video';
+			kind = recorder === 'microphone' ? 'audio' : 'video';
 		} else continue;
 		const images = Array.isArray(record?.images)
 			? record.images

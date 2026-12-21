@@ -7,9 +7,9 @@ import type {
 	ProviderCredentialKind,
 	ProviderCredentialSaveInput,
 	PublicProvider,
-	StoredProvider,
+	SavedProvider,
+	CustomModelsInput,
 } from './provider_types';
-import type { ChannelCredentialSaveInput, ChannelCredentialSummary } from './channels_types';
 import type { SearchEngineId, SearchEngineInput, SearchSettings } from './search_types';
 import type {
 	StorageOperationStatus,
@@ -30,13 +30,33 @@ import type {
 	McpTestResult,
 } from './mcp_types';
 import type { DriveCreateInput, DriveFile, DriveSyncResult, DriveUpdateInput } from './drive_types';
-import type { App, AppImportResult } from './installed_app_types';
-import type { TaskRuntime, TaskSchedule, TaskScheduledTask } from '../main/tasks/tasks_types';
-import type { HealthSettings } from '../main/health/types';
+import type { App } from './installed_app_types';
+import type {
+	AvailablePlugin,
+	PluginInfo,
+	PluginInstallProgress,
+	PluginScriptInfo,
+	PluginTraffic,
+} from './plugin_types';
+import type {
+	TaskReport,
+	TaskRuntime,
+	TaskProposal,
+	TaskSchedule,
+	TaskScheduleCreateRequest,
+	TaskScheduledTask,
+	TaskScheduleUpdateRequest,
+	TaskStatus,
+} from '../main/tasks/tasks_types';
+import type { ScriptRun } from './run_types';
+import type { BoardEntry } from './event_types';
 import type { RagIndexResult, RagMatch } from '../main/agent/knowledge/rag';
 import type { RagConfiguration } from './rag_types';
 import type { RagStatus } from './rag_status';
-import type { PermissionsSchema } from '../main/agent/permissions/permissions_types';
+import type {
+	PermissionsSchema,
+	PermissionsView,
+} from '../main/agent/permissions/permissions_types';
 import type {
 	AgentHistoryMessage,
 	AgentCompactSessionResult,
@@ -44,6 +64,9 @@ import type {
 	AgentRunOptions,
 	AgentResponseEvent,
 	AgentSessionSummary,
+	ChatCategories,
+	AgentRunInsights,
+	AgentSessionSearchResult,
 	AgentSessionSnapshot,
 	AgentToolPermissionDecision,
 	AgentToolPermissionScope,
@@ -59,12 +82,6 @@ import type {
 	AgentToolReference,
 } from './agent_tools';
 import type { CatalogModel, ProviderModel } from './model_types';
-import type {
-	ChannelModelKind,
-	ChannelModelSelection,
-	ChannelStatusEvent,
-	ChannelType,
-} from './channels_types';
 import type { EmbeddingRequest, EmbeddingResult } from './embedding_types';
 import type { ImageRequest, ImageResult } from './image_types';
 import type { SoundFile, SoundRequest, SoundResult } from './sound_types';
@@ -98,6 +115,7 @@ import type {
 	SkillDownloadResult,
 	SkillImportResult,
 	SkillInfo,
+	SkillSourceInfo,
 	SkillLoadResult,
 } from './skills_types';
 import type {
@@ -112,46 +130,45 @@ import type {
 } from './app_types';
 import type { ContextMenuDescriptor, AppNavigationBarOptions } from './window_types';
 import type { WorkspaceAsset } from './workspace';
-import type { AppStorageApi } from './app_store_types';
+import type { AppStorageApi, AppStoreValue } from './app_store_types';
 import type { SandboxStatus } from './sandbox';
-import type { CoderLayout } from './coder_layout';
 import type {
 	CoderHarness,
-	CoderInteractionResponse,
 	CodingAuthEvent,
 	CodingAuthStatus,
 	CodingCatalog,
-	CodingProject,
-	CodingProjectCreate,
-	CodingProjectFile,
-	CodingProjectInstructions,
-	CodingProjectInstructionsUpdate,
-	CodingResponseEvent,
-	CodingRunRequest,
-	CodingRunResult,
+	CodingHarnessInfo,
 	CodingSessionSnapshot,
-	CodingSessionSummary,
 	CodingSettings,
 } from './coding_types';
 export type { DataApi } from './data_types';
-export type { A2aApi } from './a2a_types';
 export type { TerminalApi } from './terminal';
+export type { BrowserPaneApi } from './browser';
 export type { AuthApi } from './auth_types';
 export type { CloudApi } from './cloud_types';
+export type { WorkspacesApi } from './workspaces_types';
 
 export interface WindowApi {
 	minimize: () => void;
 	maximize: () => void;
 	close: () => void;
-	openVoiceConversation: (chatSessionId: string) => Promise<void>;
+	openMain: () => void;
+	// Shows a page of the main window, such as settings/general, from another window.
+	showRoute: (route: string) => void;
+	openStart: () => void;
+	// Shows the window with only the bots.
+	openBots: () => void;
 	popupMenu: () => void;
 	showContextMenu: (items: ContextMenuDescriptor[]) => Promise<string | null>;
 	confirmSignOut: () => Promise<boolean>;
+	confirmDelete: (message: string, detail: string) => Promise<boolean>;
+	confirmSwitch: (message: string, detail: string, confirmLabel?: string) => Promise<boolean>;
 	isMaximized: () => Promise<boolean>;
 	onMaximizeChange: (callback: (isMaximized: boolean) => void) => () => void;
 	isFullScreen: () => Promise<boolean>;
 	getSize: () => Promise<import('./window_size').WindowSize>;
 	setSize: (size: import('./window_size').WindowSize) => Promise<void>;
+	zoom: (factor: import('./app_types').ZoomFactor) => void;
 	onFullScreenChange: (callback: (isFullScreen: boolean) => void) => () => void;
 	setNavigationBarOptions: (options: AppNavigationBarOptions | null) => void;
 	onNavigationBarOptionsChanged: (
@@ -161,6 +178,7 @@ export interface WindowApi {
 	onNavigationBarButtonClick: (callback: (buttonId: string) => void) => () => void;
 	setNavigationBarSidebarWidth: (width: number | null) => void;
 	onNavigationBarSidebarWidthChanged: (callback: (width: number | null) => void) => () => void;
+	onOpenRoute: (callback: (route: string) => void) => () => void;
 }
 
 export interface AgentApi {
@@ -169,7 +187,10 @@ export interface AgentApi {
 		options?: AgentRunOptions,
 		onEvent?: (event: AgentResponseEvent) => void
 	) => Promise<string>;
+	onResponse: (listener: (event: AgentResponseEvent) => void) => () => void;
 	cancel: (runId: string) => Promise<boolean>;
+	followUp: (runId: string, followUp: import('./agent_types').AgentFollowUp) => Promise<boolean>;
+	cancelFollowUp: (runId: string, id: string) => Promise<boolean>;
 	respondToolPermission: (
 		scope: AgentToolPermissionScope,
 		decision: AgentToolPermissionDecision
@@ -178,20 +199,39 @@ export interface AgentApi {
 		scope: AgentUserInputScope,
 		answers: AgentUserInputAnswer[]
 	) => Promise<boolean>;
-	getPromptInputCapabilities: () => Promise<AgentPromptInputCapabilities | null>;
+	getPromptInputCapabilities: (model?: { providerId: string; modelId: string } | { harness: string }) => Promise<AgentPromptInputCapabilities | null>;
 	getContextWindow: () => Promise<{ providerId: string; modelId: string; contextWindow?: number }>;
 	listSessions: (includeAll?: boolean) => Promise<AgentSessionSummary[]>;
+	getRunInsights: (sessionId: string, run: string | number) => Promise<AgentRunInsights | null>;
+	getSpendReport: () => Promise<import('./agent_types').AgentSpendReport>;
+	getSpendSummary: () => Promise<import('./agent_types').AgentSpendSummary>;
+	searchSessions: (query: string) => Promise<AgentSessionSearchResult[]>;
+	viewSession: (sessionId: string | null) => Promise<void>;
+	onOpenSession: (
+		listener: (target: { sessionId: string; workspaceId: string }) => void
+	) => () => void;
+	onSessionsChanged: (listener: () => void) => () => void;
+	onRunStarted: (listener: (run: { sessionId: string; workspaceId: string }) => void) => () => void;
 	openSessionsFolder: () => Promise<void>;
 	openSessionFolder: (sessionId: string) => Promise<void>;
 	renameSession: (sessionId: string, title: string) => Promise<void>;
+	pinSession: (sessionId: string, pinned: boolean) => Promise<void>;
+	getSessionModel: (sessionId: string) => Promise<{ providerId: string; modelId: string } | undefined>;
+	setSessionModel: (sessionId: string, model: { providerId: string; modelId: string }) => Promise<boolean>;
+	moveSession: (sessionId: string, workspaceId: string) => Promise<void>;
+	categorizeSession: (sessionId: string, category: string | null) => Promise<void>;
+	getCategories: (workspaceId?: string) => Promise<ChatCategories | null>;
+	setCategories: (categories: ChatCategories, workspaceId?: string) => Promise<void>;
+	archiveSession: (sessionId: string, archived: boolean) => Promise<void>;
 	getLastMessages: (sessionId: string) => Promise<AgentHistoryMessage[]>;
 	getSessionSnapshot: (sessionId: string) => Promise<AgentSessionSnapshot>;
 	compactSession: (sessionId: string) => Promise<AgentCompactSessionResult>;
 	editUserMessage: (
 		sessionId: string,
 		userOffsetFromEnd: number,
-		content: string
+		content?: string
 	) => Promise<boolean>;
+	rateMessage: (sessionId: string, runId: string, rating: 'good' | 'bad' | null) => Promise<boolean>;
 	clearMessages: (sessionId: string) => Promise<void>;
 	deleteSession: (sessionId: string) => Promise<void>;
 	getWorkspaceLocation: () => Promise<string>;
@@ -199,14 +239,20 @@ export interface AgentApi {
 	onWorkspaceChanged: (callback: (event: WorkspaceChangeEvent) => void) => () => void;
 	readWorkspaceFile: (filePath: string) => Promise<string>;
 	readPromptFile: (filePath: string) => Promise<Uint8Array>;
+	savePromptFile: (name: string, data: Uint8Array, sessionId: string) => Promise<string>;
+	dropPromptFile: (filePath: string) => Promise<void>;
 	readWorkspaceAsset: (filePath: string) => Promise<WorkspaceAsset>;
 	writeWorkspaceFile: (filePath: string, content: string) => Promise<void>;
 	writeWorkspaceMarkdown: (filePath: string, content: string) => Promise<void>;
+	importWorkspaceAsset: (documentPath: string, name: string, data: Uint8Array) => Promise<string>;
+	cleanWorkspaceAssets: (documentPath: string) => Promise<number>;
 	createWorkspaceFile: (parentPath: string, name: string) => Promise<string>;
 	duplicateWorkspaceFile: (filePath: string) => Promise<string>;
-	archiveWorkspaceEntry: (entryPath: string, action: 'compress' | 'extract') => Promise<string>;
+	archiveWorkspaceEntry: (entryPath: string, action: 'compress' | 'extract' | 'export-downloads' | 'export-choose') => Promise<string>;
 	createWorkspaceDirectory: (parentPath: string, name: string) => Promise<string>;
 	moveWorkspaceEntry: (sourcePath: string, destinationDirectoryPath: string) => Promise<string>;
+	transferWorkspaceEntry: (sourcePath: string, workspaceId: string, mode: 'move' | 'copy', collision?: 'keep' | 'replace') => Promise<'done' | 'exists'>;
+	importWorkspaceEntries: (destinationDirectoryPath: string, sourcePaths?: string[]) => Promise<string[]>;
 	renameWorkspaceEntry: (sourcePath: string, name: string) => Promise<string>;
 	revealWorkspaceEntry: (entryPath: string) => Promise<void>;
 	deleteWorkspaceFile: (filePath: string) => Promise<void>;
@@ -216,7 +262,11 @@ export interface AgentApi {
 	getModelId: () => Promise<string | undefined>;
 	setModelId: (modelId: string) => Promise<boolean>;
 	getModelOptions: () => Promise<Record<string, unknown>>;
+	getModelScope: () => Promise<{ overridden: boolean }>;
+	clearModel: () => Promise<void>;
 	setModelOptions: (options: Record<string, unknown>) => Promise<Record<string, unknown>>;
+	getRunBudget: () => Promise<import('./agent_types').AgentRunBudget>;
+	setRunBudget: (budget: import('./agent_types').AgentRunBudget) => Promise<import('./agent_types').AgentRunBudget>;
 	getCompactModel: () => Promise<import('./agent_types').AgentMediaModelSettings>;
 	setCompactModel: (
 		settings: import('./agent_types').AgentMediaModelSettings
@@ -236,19 +286,16 @@ export interface AgentApi {
 		tool: AgentToolReference,
 		settings: AgentToolConfiguration
 	) => Promise<AgentToolProfile>;
-	policyGet: (profileId?: AgentToolProfileId) => Promise<PermissionsSchema>;
-	policySet: (
-		permissions: PermissionsSchema,
-		profileId?: AgentToolProfileId
-	) => Promise<PermissionsSchema>;
-	policyReset: (profileId?: AgentToolProfileId) => Promise<PermissionsSchema>;
+	policyGet: () => Promise<PermissionsView>;
+	policySet: (permissions: PermissionsSchema) => Promise<PermissionsView>;
+	policyReset: () => Promise<PermissionsView>;
+	policyGrants: () => Promise<Record<AgentToolProfileId, import('./agent_tools').AgentToolGrant[]>>;
+	policyRevoke: (
+		profileId: AgentToolProfileId
+	) => Promise<Record<AgentToolProfileId, import('./agent_tools').AgentToolGrant[]>>;
+	policyUses: () => Promise<import('./agent_tools').AgentToolUse[]>;
 	policyPickDirectory: () => Promise<string | undefined>;
 	policyNormalizeDirectory: (value: string) => Promise<string>;
-	healthGetSettings: () => Promise<HealthSettings>;
-	healthSaveSettings: (settings: Partial<HealthSettings>) => Promise<HealthSettings>;
-	healthResetSettings: () => Promise<HealthSettings>;
-	healthGetData: () => Promise<string>;
-	healthSaveData: (content: string) => Promise<string>;
 	ragIndex: () => Promise<RagIndexResult>;
 	ragGetStatus: () => Promise<RagStatus>;
 	ragCancelIndex: () => Promise<void>;
@@ -261,83 +308,44 @@ export interface AgentApi {
 export type CoderApi = CodingApi;
 
 export interface CodingApi {
-	setApiKey: (
-		provider: 'openai' | 'anthropic' | 'cline',
-		key: string,
-		runtime?: CoderHarness
-	) => Promise<void>;
-	pickDirectory: () => Promise<string | undefined>;
-	start: (
-		request: CodingRunRequest,
-		onEvent?: (event: CodingResponseEvent) => void
-	) => { runId: string; result: Promise<CodingRunResult> };
-	respond: (
-		runId: string,
-		requestId: string,
-		response: CoderInteractionResponse
-	) => Promise<boolean>;
-	saveSessionSettings: (
-		projectId: string,
-		sessionId: string,
-		settings: CodingSettings
-	) => Promise<CodingSessionSummary>;
+	setApiKey: (key: string, runtime?: CoderHarness, provider?: string) => Promise<void>;
+	savedKeys: () => Promise<import('./coding_types').CodingAccount[]>;
+	listHarnesses: (versions?: boolean) => Promise<CodingHarnessInfo[]>;
 	getSettings: (runtime?: CoderHarness) => Promise<CodingSettings>;
 	saveSettings: (settings: CodingSettings) => Promise<CodingSettings>;
-	getLayout: () => Promise<CoderLayout | null>;
-	saveLayout: (layout: CoderLayout) => Promise<CoderLayout>;
 	listModels: (runtime?: CoderHarness) => Promise<CodingCatalog>;
-	listProjects: () => Promise<CodingProject[]>;
-	addProject: (input?: CodingProjectCreate) => Promise<CodingProject | undefined>;
-	updateProject: (projectId: string, input: CodingProjectCreate) => Promise<CodingProject>;
-	openProject: (projectId: string) => Promise<void>;
-	removeProject: (projectId: string) => Promise<boolean>;
-	readProjectFile: (projectId: string, filePath: string) => Promise<string>;
-	listProjectFiles: (projectId: string) => Promise<CodingProjectFile[]>;
-	listMarkdownFiles: (projectId: string) => Promise<string[]>;
-	readMarkdownFile: (projectId: string, fileName: string) => Promise<string>;
-	createMarkdownFile: (projectId: string, fileName: string) => Promise<void>;
-	deleteMarkdownFile: (projectId: string, fileName: string) => Promise<void>;
-	saveMarkdownFile: (
-		projectId: string,
-		filePath: string,
-		content: string,
-		expectedContent: string
-	) => Promise<void>;
-	createProjectFile: (projectId: string, filePath: string) => Promise<CodingProjectFile>;
-	getProjectInstructions: (
-		projectId: string,
-		runtime?: CoderHarness
-	) => Promise<CodingProjectInstructions>;
-	saveProjectInstructions: (
-		projectId: string,
-		update: CodingProjectInstructionsUpdate,
-		runtime?: CoderHarness
-	) => Promise<CodingProjectInstructions>;
-	listSessions: (projectId: string) => Promise<CodingSessionSummary[]>;
-	getSession: (projectId: string, sessionId: string) => Promise<CodingSessionSnapshot>;
-	renameSession: (
-		projectId: string,
-		sessionId: string,
-		title: string
-	) => Promise<CodingSessionSummary>;
-	deleteSession: (projectId: string, sessionId: string) => Promise<boolean>;
-	send: (
-		request: CodingRunRequest,
-		onEvent?: (event: CodingResponseEvent) => void
-	) => Promise<CodingRunResult>;
-	cancel: (runId: string) => Promise<boolean>;
-	connectCodex: (
+	listCommands: (runtime?: CoderHarness) => Promise<import('./coding_types').CodingCommand[]>;
+	connect: (
 		onEvent?: (event: CodingAuthEvent) => void,
 		runtime?: CoderHarness
 	) => Promise<CodingAuthStatus>;
-	cancelCodexLogin: () => Promise<boolean>;
-	disconnectCodex: (runtime?: CoderHarness) => Promise<void>;
+	cancelLogin: () => Promise<boolean>;
+	answerLogin: (answer: string, provider?: string) => Promise<boolean>;
+	disconnect: (runtime?: CoderHarness, account?: string) => Promise<void>;
+	activity: () => Promise<import('./coding_types').CodingActivity>;
+	onActivityChanged: (listener: () => void) => () => void;
+	respondActivity: (requestId: string, approved: boolean) => Promise<boolean>;
+	stopActivity: (sessionId: string) => Promise<boolean>;
+	resumeActivity: (sessionId: string) => Promise<boolean>;
+	sendActivity: (sessionId: string, text: string) => Promise<boolean>;
+	deleteActivity: (sessionId: string) => Promise<boolean>;
+	activityLog: (sessionId: string) => Promise<CodingSessionSnapshot>;
 }
 
 export interface TaskApi {
 	list: () => Promise<TaskSchedule[]>;
+	status: () => Promise<TaskStatus[]>;
+	create: (request: TaskScheduleCreateRequest) => Promise<TaskSchedule>;
+	update: (scheduleId: string, request: TaskScheduleUpdateRequest) => Promise<TaskSchedule>;
 	history: (scheduleId: string) => Promise<AgentSessionSummary[]>;
+	inbox: () => Promise<TaskReport[]>;
+	markRead: (scheduleId: string, at?: string) => Promise<TaskSchedule>;
+	acceptProposal: (scheduleId: string, proposalId: string, reviewed: string) => Promise<TaskProposal>;
+	discardProposal: (scheduleId: string, proposalId: string) => Promise<TaskProposal>;
+	inspectProposal: (scheduleId: string, proposalId: string, file: string) => Promise<string>;
 	runNow: (scheduleId: string) => Promise<TaskScheduledTask>;
+	isRunning: (scheduleId: string) => Promise<boolean>;
+	stop: (scheduleId: string) => Promise<void>;
 	delete: (scheduleId: string) => Promise<void>;
 	setEnabled: (scheduleId: string, enabled: boolean) => Promise<TaskSchedule>;
 	getRuntime: () => Promise<TaskRuntime | undefined>;
@@ -351,6 +359,9 @@ export interface TaskApi {
 		enabled: boolean,
 		toolsAllow: string[]
 	) => Promise<TaskSchedule>;
+	webhookGenerate: (scheduleId: string) => Promise<{ token: string; port?: number }>;
+	webhookRemove: (scheduleId: string) => Promise<void>;
+	webhookPort: () => Promise<number | undefined>;
 }
 
 export interface SkillsApi {
@@ -361,6 +372,46 @@ export interface SkillsApi {
 	delete: (name: string) => Promise<SkillDeleteResult>;
 	openRoot: () => Promise<void>;
 	getRoot: () => Promise<string>;
+	sources: () => Promise<SkillSourceInfo[]>;
+	setSourceEnabled: (id: string, enabled: boolean) => Promise<void>;
+	addSource: () => Promise<string | undefined>;
+	removeSource: (id: string) => Promise<void>;
+}
+
+export interface PluginsApi {
+	list: () => Promise<PluginInfo[]>;
+	installUrl: (url: string) => Promise<PluginInfo>;
+	available: () => Promise<AvailablePlugin[]>;
+	installCatalog: (id: string) => Promise<PluginInfo>;
+	cancelInstall: (id: string) => Promise<void>;
+	onInstallProgress: (callback: (progress: PluginInstallProgress) => void) => () => void;
+	remove: (id: string) => Promise<void>;
+	open: (id: string) => Promise<void>;
+	setEnabled: (id: string, enabled: boolean) => Promise<void>;
+	getSettings: (id: string) => Promise<Record<string, string>>;
+	saveSettings: (id: string, key: string, value: string | null) => Promise<void>;
+	traffic: () => Promise<PluginTraffic[]>;
+}
+
+export interface ScriptsApi {
+	list: () => Promise<PluginScriptInfo[]>;
+	render: (name: string, input: unknown, theme: 'light' | 'dark') => Promise<string>;
+	frame: (html: string) => Promise<string>;
+	getSettings: (name: string) => Promise<Record<string, string>>;
+	saveSettings: (name: string, values: Record<string, string>) => Promise<void>;
+	runs: () => Promise<ScriptRun[]>;
+	runLog: (id: string) => Promise<string>;
+	stopRun: (id: string) => Promise<boolean>;
+	onRunsChanged: (listener: () => void) => () => void;
+}
+
+export interface EventsApi {
+	board: () => Promise<BoardEntry[]>;
+	onChanged: (listener: () => void) => () => void;
+}
+
+export interface ServicesApi {
+	list: () => Promise<CatalogWebSearch[]>;
 }
 
 export interface McpApi {
@@ -368,7 +419,6 @@ export interface McpApi {
 	get: (id: string) => Promise<McpSettings>;
 	save: (input: McpSettings) => Promise<McpSettings>;
 	upsert: (id: string, input: McpData) => Promise<McpSettings>;
-	delete: (id: string) => Promise<void>;
 	registry: () => Promise<McpRegistry>;
 	importLocal: () => Promise<McpLocalImportResult | undefined>;
 	configureLocal: (id: string, input: McpStdioData) => Promise<McpServerInfo>;
@@ -402,14 +452,12 @@ export interface ProviderApi {
 	get: (
 		id: string,
 		kind: Exclude<ProviderCredentialKind, 'search_engines'>
-	) => Promise<StoredProvider | undefined>;
-	set: (input: ProviderCredentialSaveInput) => Promise<StoredProvider>;
+	) => Promise<SavedProvider | undefined>;
+	set: (input: ProviderCredentialSaveInput) => Promise<SavedProvider | undefined>;
 	remove: (id: string, kind: Exclude<ProviderCredentialKind, 'search_engines'>) => Promise<void>;
-	list: (kind?: Exclude<ProviderCredentialKind, 'search_engines'>) => Promise<StoredProvider[]>;
-	listCustomModels: (input: { baseUrl: string; apiKey: string }) => Promise<string[]>;
-	getChannel: (id: string) => Promise<ChannelCredentialSummary | undefined>;
-	setChannel: (input: ChannelCredentialSaveInput) => Promise<ChannelCredentialSummary>;
-	listChannels: () => Promise<ChannelCredentialSummary[]>;
+	list: (kind?: Exclude<ProviderCredentialKind, 'search_engines'>) => Promise<SavedProvider[]>;
+	listCustomModels: (input: CustomModelsInput) => Promise<string[]>;
+	listModels: (providerId: string, refresh?: boolean) => Promise<ProviderModel[]>;
 	listEnabledPlugins: () => Promise<EnabledPluginProviders>;
 	setPluginEnabled: (
 		kind: PluginProviderKind,
@@ -418,19 +466,27 @@ export interface ProviderApi {
 	) => Promise<EnabledPluginProviders>;
 	getModelProviders: () => Promise<PublicProvider[]>;
 	getDatabaseProviders: () => Promise<PublicProvider[]>;
+	/** Signs in through the provider's browser login and saves the token as its key. */
+	login: (id: string) => Promise<SavedProvider>;
 }
 
 export interface StorageApi {
 	listProviders: () => Promise<StorageProvider[]>;
 	saveProvider: (input: StorageProviderInput) => Promise<StorageProvider>;
 	removeProvider: (id: string) => Promise<boolean>;
+	getNextRun: () => Promise<string | undefined>;
 	getSettings: () => Promise<StorageSyncSettings>;
 	saveSettings: (settings: StorageSyncSettings) => Promise<StorageSyncSettings>;
 	syncFolders: () => Promise<StorageSyncFolder[]>;
 	pickFolders: () => Promise<string[]>;
+	/** The backed-up folders stored under a bare name another folder may share; nothing is deleted from those. */
+	sharedRoots: () => Promise<{ path: string; prefix: string }[]>;
+	/** Lets files deleted in the folder be deleted from its place in the bucket. */
+	adoptRoot: (folder: string) => Promise<void>;
 	getOperationStatus: () => Promise<StorageOperationStatus | undefined>;
 	onOperationStatusChanged: (callback: (status: StorageOperationStatus) => void) => () => void;
 	backup: () => Promise<StorageOperationStatus>;
+	stop: () => Promise<void>;
 	restore: () => Promise<StorageOperationStatus>;
 }
 
@@ -438,6 +494,8 @@ export interface DatabaseApi {
 	list: () => Promise<VectorDatabaseService[]>;
 	getConfiguration: () => Promise<DatabaseConfiguration>;
 	saveConfiguration: (configuration: DatabaseConfiguration) => Promise<DatabaseConfiguration>;
+	hasKey: (script: string) => Promise<string>;
+	saveKey: (script: string, apiKey: string) => Promise<void>;
 }
 
 export interface AppsApi {
@@ -450,17 +508,18 @@ export interface AppsApi {
 	open: (appId: string) => Promise<void>;
 	openRoot: () => Promise<void>;
 	delete: (appId: string) => Promise<boolean>;
-	import: () => Promise<AppImportResult | undefined>;
 	addDebug: (folderPath: string) => Promise<App>;
 	selectDebugPath: () => Promise<string | undefined>;
+	getStoreValue: (appId: string, key: string) => Promise<AppStoreValue | undefined>;
+	setStoreValue: (appId: string, key: string, value: AppStoreValue) => Promise<void>;
+	deleteStoreValue: (appId: string, key: string) => Promise<void>;
 }
 
 export interface SearchApi {
 	getSettings: () => Promise<SearchSettings>;
-	listProviders: () => Promise<StoredProvider[]>;
+	listProviders: () => Promise<SavedProvider[]>;
 	saveEngine: (engineId: SearchEngineId, input: SearchEngineInput) => Promise<SearchSettings>;
 	removeEngine: (engineId: SearchEngineId) => Promise<SearchSettings>;
-	selectEngine: (engineId: SearchEngineId) => Promise<SearchSettings>;
 }
 
 export interface RecorderApi {
@@ -513,6 +572,8 @@ export interface ModelsApi {
 	};
 	text: {
 		generateText: (request: TextRequest) => Promise<string>;
+		streamText: (id: string, request: TextRequest, onDelta: (delta: string) => void) => Promise<{ stopReason?: string }>;
+		cancelStream: (id: string) => Promise<void>;
 		getProviderId: () => Promise<string | undefined>;
 		setProviderId: (providerId: string) => Promise<void>;
 		getModelId: () => Promise<string | undefined>;
@@ -549,6 +610,7 @@ export interface ModelsApi {
 	};
 	voice: {
 		synthesize: (request: SpeechSynthesisRequest) => Promise<SpeechSynthesisResult>;
+		createVoice: (request: SpeechSynthesisRequest) => Promise<SpeechSynthesisResult & { path: string }>;
 		getOptions: () => Promise<Record<string, unknown>>;
 		setOptions: (options: Record<string, unknown>) => Promise<Record<string, unknown>>;
 		getProviderId: () => Promise<string | undefined>;
@@ -563,6 +625,7 @@ export interface ModelsApi {
 		appendAudio: (sessionId: string, audio: string) => Promise<void>;
 		interruptSession: (sessionId: string) => Promise<void>;
 		stopSession: (sessionId: string) => Promise<void>;
+		continueAsText: (sessionId: string) => Promise<void>;
 		onSessionEvent: (callback: (event: RealtimeVoiceEvent) => void) => () => void;
 		getOptions: () => Promise<Record<string, unknown>>;
 		setOptions: (options: Record<string, unknown>) => Promise<Record<string, unknown>>;
@@ -574,21 +637,14 @@ export interface ModelsApi {
 }
 
 export interface AppApi extends AppStorageApi {
+	onShortcut: (callback: (shortcut: import('./app_types').ShortcutId) => void) => () => void;
 	models: () => Promise<CatalogModel[]>;
-	databases: () => Promise<CatalogService[]>;
+	vectorDatabases: () => Promise<CatalogService[]>;
 	storages: () => Promise<CatalogStorage[]>;
-	webSearches: () => Promise<CatalogWebSearch[]>;
 	mcps: () => Promise<CatalogService[]>;
-	channels: () => Promise<CatalogService[]>;
-	getChannelsModelSelection: (kind: ChannelModelKind) => Promise<ChannelModelSelection>;
-	setChannelsModelSelection: (
-		kind: ChannelModelKind,
-		providerId: string,
-		modelId: string
-	) => Promise<void>;
-	/** Fires when resources/providers changes on disk; returns an unsubscribe function. */
+	/** Fires when ~/.kucedr/providers changes on disk; returns an unsubscribe function. */
 	onModelsChanged: (callback: () => void) => () => void;
-	getPathForFile: (file: File) => string;
+	getPathForFile: (file: File, picked?: boolean) => string;
 	openAppDataFolder: () => Promise<void>;
 	openDataFolder: () => Promise<void>;
 	getActivity: () => Promise<import('./app_types').ActivityDay[]>;
@@ -597,21 +653,109 @@ export interface AppApi extends AppStorageApi {
 	unfurlUrl: (url: string) => Promise<import('./app_types').UrlMetadata>;
 	setTrayEnabled: (enabled: boolean) => Promise<void>;
 	getTrayEnabled: () => Promise<boolean>;
-	setTrayClickAction: (action: import('./app_types').TrayClickAction) => Promise<void>;
-	getTrayClickAction: () => Promise<import('./app_types').TrayClickAction>;
 	getLaunchState: () => Promise<AppLaunchState>;
 	onTrayEnabledChanged: (callback: (enabled: boolean) => void) => () => void;
+	getPrivacy: () => Promise<import('./privacy').PrivacyState>;
+	computerStatus: () => Promise<import('./computer').ComputerStatus>;
+	computerSet: (enabled: boolean) => Promise<import('./computer').ComputerStatus>;
+	computerAskAccessibility: () => Promise<import('./computer').ComputerStatus>;
+	messagingStatus: () => Promise<import('./messaging').MessagingStatus>;
+	messagingSet: (enabled: boolean) => Promise<import('./messaging').MessagingStatus>;
+	channelsState: () => Promise<import('./channel').ChannelsState>;
+	channelsTools: (tools: string[]) => Promise<import('./channel').ChannelsState>;
+	// Switching a channel on again restarts it, which is how a changed setting takes effect.
+	channelsEnable: (id: string, enabled: boolean) => Promise<import('./channel').ChannelsState>;
+	channelsCode: (id: string) => Promise<string>;
+	channelsUnlink: (id: string, sender: string) => Promise<import('./channel').ChannelsState>;
+	onChannelsChanged: (callback: () => void) => () => void;
+	setPrivacy: (enabled: boolean) => Promise<import('./privacy').PrivacyState>;
+	onPrivacyChanged: (callback: (state: import('./privacy').PrivacyState) => void) => () => void;
+	restart: () => Promise<void>;
+	getVault: () => Promise<import('./vault').VaultState>;
+	setVault: (enabled: boolean) => Promise<import('./vault').VaultState>;
+	getAvailableUpdate: () => Promise<string | null>;
+	installUpdate: () => Promise<void>;
+	onUpdateAvailable: (callback: (version: string | null) => void) => () => void;
+	setUpdateChannel: (channel: import('./app_types').UpdateChannel) => Promise<void>;
+	getUpdateChannel: () => Promise<import('./app_types').UpdateChannel>;
+	getUpdatesAsked: () => Promise<boolean>;
 	setKeepAwake: (enabled: boolean) => Promise<void>;
 	getKeepAwake: () => Promise<boolean>;
 	onKeepAwakeChanged: (callback: (enabled: boolean) => void) => () => void;
+	getLock: () => Promise<import('./lock').LockState>;
+	setLock: (update: import('./lock').LockUpdate) => Promise<import('./lock').LockState>;
+	remoteImage: (url: string) => Promise<string>;
+	getSites: () => Promise<import('./sites').CommandSites>;
+	setSites: (sites: import('./sites').CommandSites) => Promise<import('./sites').CommandSites>;
+	getMask: () => Promise<import('./mask').MaskSettings>;
+	setMask: (settings: import('./mask').MaskSettings) => Promise<import('./mask').MaskSettings>;
+	getKeepLess: () => Promise<boolean>;
+	setKeepLess: (enabled: boolean) => Promise<boolean>;
+	getPriceOverride: (
+		providerId: string,
+		modelId: string
+	) => Promise<import('./model_types').ModelPriceOverride | null>;
+	setPriceOverride: (
+		providerId: string,
+		modelId: string,
+		override: Omit<import('./model_types').ModelPriceOverride, 'date'> | null
+	) => Promise<import('./model_types').ModelPriceOverride | null>;
+	hidden: (text: string) => Promise<import('./mask').HiddenValue[]>;
+	unlock: (passphrase: string) => Promise<import('./lock').LockState>;
+	unlockWithTouchId: () => Promise<import('./lock').LockState>;
+	resetLock: () => Promise<import('./lock').LockState>;
+	unlockWithHello: () => Promise<import('./lock').LockState>;
+	refreshHello: () => Promise<import('./lock').LockState>;
+	lockNow: () => Promise<import('./lock').LockState>;
+	onLockChanged: (callback: (state: import('./lock').LockState) => void) => () => void;
 	setSoundFeedbackEnabled: (enabled: boolean) => Promise<void>;
 	getSoundFeedbackEnabled: () => Promise<boolean>;
 	onSoundFeedbackEnabledChanged: (callback: (enabled: boolean) => void) => () => void;
+	setNotificationsEnabled: (enabled: boolean) => Promise<void>;
+	notify: (body: string) => Promise<void>;
+	getNotificationsEnabled: () => Promise<boolean>;
+	setChatOutline: (enabled: boolean) => Promise<void>;
+	getChatOutline: () => Promise<boolean>;
+	setAnonymousMode: (sessionId: string, enabled: boolean) => Promise<void>;
+	getAnonymousMode: (sessionId: string) => Promise<boolean>;
+	setChatTextSize: (size: import('./app_types').ChatTextSize) => Promise<void>;
+	getChatTextSize: () => Promise<import('./app_types').ChatTextSize>;
+	onChatTextSizeChanged: (
+		callback: (size: import('./app_types').ChatTextSize) => void
+	) => () => void;
+	setFont: (font: import('./app_types').AppFont) => Promise<void>;
+	getFont: () => Promise<import('./app_types').AppFont>;
+	onFontChanged: (callback: (font: import('./app_types').AppFont) => void) => () => void;
+	setZoomFactor: (factor: import('./app_types').ZoomFactor) => Promise<void>;
+	getZoomFactor: () => Promise<import('./app_types').ZoomFactor>;
+	onZoomFactorChanged: (
+		callback: (factor: import('./app_types').ZoomFactor) => void
+	) => () => void;
+	getWorkspaceImageModel: () => Promise<{ providerId: string; modelId: string }>;
+	setWorkspaceImageModel: (model: { providerId: string; modelId: string }) => Promise<void>;
+	getWorkspaceVoiceModel: () => Promise<{ providerId: string; modelId: string }>;
+	setWorkspaceVoiceModel: (model: { providerId: string; modelId: string }) => Promise<void>;
+	getWorkspaceModelOptions: () => Promise<Record<string, Record<string, string>>>;
+	setWorkspaceModelOption: (option: { key: string; name: string; value: string }) => Promise<void>;
+	getWorkspaceModel: () => Promise<{ providerId: string; modelId: string }>;
+	setWorkspaceModel: (model: { providerId: string; modelId: string }) => Promise<void>;
+	setWorkspaceWideContent: (enabled: boolean) => Promise<void>;
+	getWorkspaceWideContent: () => Promise<boolean>;
+	getSidebarTranslucency: () => Promise<boolean>;
+	setSidebarTranslucency: (enabled: boolean) => Promise<void>;
+	exportDocument: (name: string, format: 'md' | 'html' | 'pdf' | 'csv', content: string) => Promise<boolean>;
+	setWorkspaceReader: (reader: import('./app_types').WorkspaceReader) => Promise<void>;
+	getWorkspaceReader: () => Promise<import('./app_types').WorkspaceReader>;
 	setLanguage: (language: AppLanguage) => Promise<void>;
 	getLanguage: () => Promise<AppLanguage>;
+	onLanguageChanged: (callback: (language: AppLanguage) => void) => () => void;
 	setTheme: (theme: AppTheme) => Promise<void>;
 	getTheme: () => Promise<AppTheme>;
 	getThemeData: () => Promise<AppThemeData>;
+	themes: () => Promise<import('./plugin_types').PluginTheme[]>;
+	getSelectedTheme: () => Promise<import('./plugin_types').ThemeSelection | null>;
+	setSelectedTheme: (selection: import('./plugin_types').ThemeSelection | null) => Promise<void>;
+	onThemesChanged: (callback: () => void) => () => void;
 	getSandboxStatus: () => Promise<SandboxStatus>;
 	setupSandbox: () => Promise<SandboxStatus>;
 	/**
@@ -621,13 +765,6 @@ export interface AppApi extends AppStorageApi {
 	onThemeModeChanged: (callback: (theme: AppThemeData) => void) => () => void;
 	getMicrophoneInputId: () => Promise<string>;
 	setMicrophoneInputId: (inputId: string) => Promise<void>;
-	getVoiceAgentAppearance: () => Promise<import('./app_types').VoiceAgentAppearance>;
-	setVoiceAgentAppearance: (
-		appearance: import('./app_types').VoiceAgentAppearance
-	) => Promise<void>;
-	onVoiceAgentAppearanceChanged: (
-		callback: (appearance: import('./app_types').VoiceAgentAppearance) => void
-	) => () => void;
 	getMicrophonePermission: () => Promise<MicrophonePermissionSettings>;
 	setMicrophoneEnabled: (enabled: boolean) => Promise<MicrophonePermissionSettings>;
 	requestMicrophonePermission: () => Promise<MicrophonePermissionSettings>;
@@ -643,11 +780,6 @@ export interface AppApi extends AppStorageApi {
 	showAudioContextMenu: (path: string) => Promise<void>;
 	/** Pick a provider folder and copy it into the providers catalog; null when canceled. */
 	uploadProvider: () => Promise<string | null>;
-	getChannelsStatus: (type?: ChannelType) => Promise<ChannelStatusEvent | undefined>;
-	startTelegram: () => Promise<ChannelStatusEvent | undefined>;
-	stopTelegram: () => Promise<void>;
-	restartTelegram: () => Promise<ChannelStatusEvent | undefined>;
-	onChannelsStatusChanged: (callback: (event: ChannelStatusEvent) => void) => () => void;
 }
 
 export interface LibraryApi {

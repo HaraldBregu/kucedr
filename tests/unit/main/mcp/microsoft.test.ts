@@ -1,3 +1,11 @@
+let settings: Record<string, string>;
+jest.mock('../../../../src/main/plugins/plugins_settings', () => ({
+	pluginSettings: () => settings,
+}));
+jest.mock('../../../../src/main/plugins/plugins_providers', () => ({
+	pluginProviders: () => jest.requireActual('./providers').mcpProviders,
+}));
+
 import { auth } from '@modelcontextprotocol/sdk/client/auth.js';
 import { loadMcps } from '../../../../src/main/models';
 import { resolveMcpEndpoint } from '../../../../src/main/mcp/endpoint';
@@ -10,26 +18,15 @@ import type { McpOAuthState } from '../../../../src/main/mcp/mcp_types';
 const tenantId = '11111111-1111-4111-8111-111111111111';
 const template =
 	'https://agent365.svc.cloud.microsoft/agents/tenants/{tenantId}/servers/mcp_MailTools';
-const originalTenant = process.env.MICROSOFT_TENANT_ID;
-const originalClient = process.env.MICROSOFT_CLIENT_ID;
-
 beforeEach(() => {
-	process.env.MICROSOFT_TENANT_ID = tenantId;
-	process.env.MICROSOFT_CLIENT_ID = 'registered-microsoft-client';
-});
-
-afterEach(() => {
-	if (originalTenant === undefined) delete process.env.MICROSOFT_TENANT_ID;
-	else process.env.MICROSOFT_TENANT_ID = originalTenant;
-	if (originalClient === undefined) delete process.env.MICROSOFT_CLIENT_ID;
-	else process.env.MICROSOFT_CLIENT_ID = originalClient;
+	settings = { tenant_id: tenantId, client_id: 'registered-microsoft-client' };
 });
 
 it('resolves all Microsoft 365 catalog endpoints and recognizes saved templates', () => {
 	const services = loadMcps().filter(
 		(entry) => entry.provider.id === 'microsoft' && entry.authentication === 'oauth2'
 	);
-	expect(services).toHaveLength(7);
+	expect(services).toHaveLength(1);
 	for (const service of services) {
 		expect(service.url).toContain(`/tenants/${tenantId}/servers/`);
 		expect(mcpOAuthOptions(service.url!)).toEqual({ clientId: 'registered-microsoft-client' });
@@ -39,20 +36,19 @@ it('resolves all Microsoft 365 catalog endpoints and recognizes saved templates'
 });
 
 it('reports missing configuration before connecting and leaves Learn available', () => {
-	delete process.env.MICROSOFT_TENANT_ID;
-	delete process.env.MICROSOFT_CLIENT_ID;
+	settings = {};
 	expect(loadMcps().find((entry) => entry.id === 'microsoft-mail')?.url).toBe(template);
-	expect(() => parseMcpUrl(template)).toThrow('MICROSOFT_TENANT_ID');
-	expect(() => mcpOAuthOptions(template)).toThrow('MICROSOFT_TENANT_ID');
+	expect(() => parseMcpUrl(template)).toThrow('Set Tenant ID');
+	expect(() => mcpOAuthOptions(template)).toThrow('Set Tenant ID');
 	expect(mcpOAuthOptions('https://learn.microsoft.com/api/mcp')).toEqual({});
-	process.env.MICROSOFT_TENANT_ID = tenantId;
-	expect(() => mcpOAuthOptions(template)).toThrow('MICROSOFT_CLIENT_ID');
+	settings = { tenant_id: tenantId };
+	expect(() => mcpOAuthOptions(template)).toThrow('Microsoft plugin settings');
 });
 
 it.each(['common', '../other', '00000000-0000-0000-0000-000000000000'])(
 	'rejects invalid tenant IDs: %s',
 	(value) => {
-		process.env.MICROSOFT_TENANT_ID = value;
+		settings = { tenant_id: value };
 		expect(() => parseMcpUrl(template)).toThrow('nonzero Microsoft Entra');
 	}
 );

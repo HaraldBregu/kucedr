@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { AGENT_TEXT_ATTACHMENT_EXTENSIONS } from '../../../shared/agent_files';
+import { attachmentLimitError } from '../../../shared/attachment_limit';
 import type { AgentInputFile, AgentPromptInputCapabilities } from '../../../shared/agent_types';
 import type { PromptAttachmentBlock } from './types';
 
@@ -24,13 +25,18 @@ const IMAGE_FORMATS = [
 			bytes.toString('ascii', 0, 4) === 'RIFF' &&
 			bytes.toString('ascii', 8, 12) === 'WEBP',
 	},
+	{
+		mimeType: 'image/gif',
+		extensions: ['.gif'],
+		matches: (bytes: Buffer) => ['GIF87a', 'GIF89a'].includes(bytes.toString('ascii', 0, 6)),
+	},
 ] as const;
 
 export function preflightPromptAttachments(
 	files: readonly AgentInputFile[],
 	capabilities: AgentPromptInputCapabilities
 ): PromptAttachmentBlock[] {
-	return files
+	const blocks = files
 		.map((file): PromptAttachmentBlock | undefined => {
 			if (
 				!file.name ||
@@ -108,4 +114,12 @@ export function preflightPromptAttachments(
 			};
 		})
 		.filter((file): file is PromptAttachmentBlock => file !== undefined);
+	const limitError = attachmentLimitError(
+		blocks
+			.filter((block) => block.type !== 'text_file')
+			.map((block) => ({ name: block.name, size: block.bytes })),
+		capabilities.rules
+	);
+	if (limitError) throw new Error(limitError);
+	return blocks;
 }

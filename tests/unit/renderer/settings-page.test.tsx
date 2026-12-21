@@ -1,12 +1,11 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import SettingsPage from '../../../src/renderer/src/pages/settings/pages/settings/Page';
+import { MemoryRouter } from 'react-router-dom';
+import GeneralPage from '../../../src/renderer/src/pages/settings/pages/general/Page';
 
 
 const mockSetTheme = jest.fn();
 const mockSetKeepAwake = jest.fn();
-const mockSetTrayClickAction = jest.fn();
 const mockSetWindowSize = jest.fn();
 const mockSetSoundFeedbackEnabled = jest.fn();
 let mockSoundFeedbackEnabled = true;
@@ -18,7 +17,10 @@ jest.mock('react-i18next', () => ({
 }));
 
 jest.mock('@/contexts', () => ({
+	CHAT_TEXT_SIZES: { small: '12px', medium: '13px' },
 	useApp: () => ({
+		chatTextSize: 'medium',
+		setChatTextSize: jest.fn(),
 		language: 'en',
 		setLanguage: jest.fn(),
 		theme: 'system',
@@ -30,14 +32,12 @@ jest.mock('@/contexts', () => ({
 
 beforeAll(() => {
 	Object.defineProperty(globalThis, '__APP_NAME__', { configurable: true, value: 'Kucedr' });
-	Object.defineProperty(globalThis, '__APP_VERSION__', { configurable: true, value: '1.0.0' });
-});
+	Object.defineProperty(globalThis, '__APP_VERSION__', { configurable: true, value: '1.0.0' });});
 
 beforeEach(() => {
 	jest.clearAllMocks();
 	mockSoundFeedbackEnabled = true;
 	mockSetKeepAwake.mockResolvedValue(undefined);
-	mockSetTrayClickAction.mockResolvedValue(undefined);
 	mockSetWindowSize.mockResolvedValue(undefined);
 	Object.defineProperty(window, 'win', {
 		configurable: true,
@@ -53,10 +53,15 @@ beforeEach(() => {
 	Object.defineProperty(window, 'app', {
 		configurable: true,
 		value: {
+			themes: jest.fn().mockResolvedValue([]),
+			getSelectedTheme: jest.fn().mockResolvedValue(null),
+			onThemesChanged: jest.fn(() => jest.fn()),
+			getSidebarTranslucency: jest.fn().mockResolvedValue(false),
+			onThemeModeChanged: jest.fn(() => jest.fn()),
+			getNotificationsEnabled: jest.fn().mockResolvedValue(true),
+			getUpdateChannel: jest.fn().mockResolvedValue('stable'),
 			getTrayEnabled: jest.fn().mockResolvedValue(true),
 			setTrayEnabled: jest.fn().mockResolvedValue(undefined),
-			getTrayClickAction: jest.fn().mockResolvedValue('toggle-chat'),
-			setTrayClickAction: mockSetTrayClickAction,
 			onTrayEnabledChanged: jest.fn((callback) => {
 				notifyTrayEnabled = callback;
 				return jest.fn();
@@ -67,6 +72,8 @@ beforeEach(() => {
 				notifyKeepAwake = callback;
 				return jest.fn();
 			}),
+			getZoomFactor: jest.fn().mockResolvedValue(1),
+			onZoomFactorChanged: jest.fn(() => jest.fn()),
 		},
 	});
 });
@@ -76,7 +83,7 @@ it('enables keep awake from Settings', async () => {
 	await act(async () => {
 		render(
 			<MemoryRouter>
-				<SettingsPage />
+				<GeneralPage />
 			</MemoryRouter>
 		);
 	});
@@ -98,7 +105,7 @@ it.each([true, false])('changes sound feedback from %s in Settings', async (enab
 	mockSoundFeedbackEnabled = enabled;
 	const { rerender } = render(
 		<MemoryRouter>
-			<SettingsPage />
+			<GeneralPage />
 		</MemoryRouter>
 	);
 	const soundFeedback = await screen.findByRole('switch', {
@@ -113,7 +120,7 @@ it.each([true, false])('changes sound feedback from %s in Settings', async (enab
 	mockSoundFeedbackEnabled = !enabled;
 	rerender(
 		<MemoryRouter>
-			<SettingsPage />
+			<GeneralPage />
 		</MemoryRouter>
 	);
 	expect(screen.getByRole('switch', {
@@ -122,32 +129,11 @@ it.each([true, false])('changes sound feedback from %s in Settings', async (enab
 	})).toBe(soundFeedback);
 });
 
-it('saves the configured tray icon click action from Settings', async () => {
-	const user = userEvent.setup();
-	render(
-		<MemoryRouter>
-			<SettingsPage />
-		</MemoryRouter>
-	);
-
-	const trayClickAction = await screen.findByRole('combobox', {
-		name: 'settings.application.trayClickAction.title',
-	});
-	await user.click(trayClickAction);
-	await user.click(
-		await screen.findByRole('option', {
-			name: 'settings.application.trayClickAction.voiceAgent',
-		})
-	);
-
-	expect(mockSetTrayClickAction).toHaveBeenCalledWith('toggle-persona');
-});
-
 it('resizes the window when a size preset is selected', async () => {
 	const user = userEvent.setup();
 	render(
 		<MemoryRouter>
-			<SettingsPage />
+			<GeneralPage />
 		</MemoryRouter>
 	);
 
@@ -164,7 +150,7 @@ it('resizes the window when a size preset is selected', async () => {
 it('refreshes toggles changed from the native application menu', async () => {
 	render(
 		<MemoryRouter>
-			<SettingsPage />
+			<GeneralPage />
 		</MemoryRouter>
 	);
 
@@ -184,31 +170,15 @@ it('changes the application theme from Settings', async () => {
 	const user = userEvent.setup();
 	render(
 		<MemoryRouter>
-			<SettingsPage />
+			<GeneralPage />
 		</MemoryRouter>
 	);
 
-	expect(screen.getByRole('button', { name: 'System theme' })).toHaveAttribute(
-		'aria-pressed',
+	expect(screen.getByRole('radio', { name: 'settings.theme.system' })).toHaveAttribute(
+		'aria-checked',
 		'true'
 	);
-	await user.click(screen.getByRole('button', { name: 'Dark theme' }));
+	await user.click(screen.getByRole('radio', { name: 'settings.theme.dark' }));
 
 	expect(mockSetTheme).toHaveBeenCalledWith('dark');
-});
-
-it('opens Voice Agent settings from Settings', async () => {
-	const user = userEvent.setup();
-	render(
-		<MemoryRouter initialEntries={['/settings/settings']}>
-			<Routes>
-				<Route path="/settings/settings" element={<SettingsPage />} />
-			<Route path="/settings/settings/persona" element={<p>Voice Agent page</p>} />
-			</Routes>
-		</MemoryRouter>
-	);
-
-	await user.click(screen.getByRole('link', { name: /settings\.voiceAgent\.title/ }));
-
-	expect(screen.getByText('Voice Agent page')).toBeInTheDocument();
 });

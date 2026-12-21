@@ -11,6 +11,7 @@ import { getWindowSize, setWindowSize } from '../../../../src/main/settings_stor
 
 const appRegistry = {
 	resolve: jest.fn(() => 'workspace'),
+	has: jest.fn(() => false),
 } as unknown as AppRegistry;
 
 beforeEach(() => {
@@ -142,23 +143,6 @@ it('forwards app sidebar widths to the matching navigationbar shell', () => {
 
 	expect(send).toHaveBeenCalledWith(WindowChannels.navigationBarSidebarWidthChanged, 240);
 	(openAppWindows as Map<string, unknown>).delete('workspace');
-});
-
-it('opens the dedicated voice conversation window with a trimmed chat session id', async () => {
-	const openVoiceConversation = jest.fn();
-	new WindowIpc().register(
-		{ logger: { info: jest.fn() } as unknown as LoggerService, appRegistry, openVoiceConversation },
-		{} as EventBus
-	);
-	const handler = (ipcMain.handle as jest.Mock).mock.calls
-		.filter(([channel]) => channel === WindowChannels.openVoiceConversation)
-		.at(-1)?.[1];
-
-	await expect(handler({ sender: {} } as IpcMainInvokeEvent, ' chat-session ')).resolves.toEqual({
-		success: true,
-		data: undefined,
-	});
-	expect(openVoiceConversation).toHaveBeenCalledWith('chat-session');
 });
 
 it('forwards navigationbar options to the owning shell and button clicks to its app', () => {

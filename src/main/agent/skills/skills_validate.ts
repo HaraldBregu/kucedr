@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { frontMatter } from './skills_front_matter';
+import { SKILL_HARNESSES } from '../../../shared/skills_types';
 import type { SkillValidationIssue, SkillValidationResult } from '../../../shared/skills_types';
 import { SKILL_FILE, SKILL_MAX_BYTES } from './skills_limits';
 
@@ -12,7 +13,10 @@ const STANDARD_FIELDS = new Set([
 	'compatibility',
 	'metadata',
 	'allowed-tools',
+	'version',
+	'harnesses',
 ]);
+const HARNESSES: readonly string[] = ['all', ...SKILL_HARNESSES];
 
 export function validateSkill(folder: string): SkillValidationResult {
 	const issues: SkillValidationIssue[] = [];
@@ -127,11 +131,13 @@ export function validateSkill(folder: string): SkillValidationResult {
 		(typeof data.metadata !== 'object' ||
 			data.metadata === null ||
 			Array.isArray(data.metadata) ||
-			Object.values(data.metadata).some((value) => typeof value !== 'string'))
+			Object.values(data.metadata).some(
+				(value) => !['string', 'number', 'boolean'].includes(typeof value)
+			))
 	) {
 		issues.push({
 			code: 'invalid-metadata',
-			message: '"metadata" must map string keys to string values.',
+			message: '"metadata" must map string keys to string, number, or boolean values.',
 		});
 	}
 	if (
@@ -143,13 +149,25 @@ export function validateSkill(folder: string): SkillValidationResult {
 			message: '"allowed-tools" must be a non-empty space-separated string.',
 		});
 	}
-	for (const key of Object.keys(data)) {
-		if (!STANDARD_FIELDS.has(key)) {
-			issues.push({
-				code: 'unknown-field',
-				message: `Unsupported SKILL.md frontmatter field: "${key}".`,
-			});
-		}
+	if (data.version !== undefined && !['string', 'number'].includes(typeof data.version)) {
+		issues.push({ code: 'invalid-version', message: '"version" must be a string or a number.' });
 	}
-	return { valid: issues.length === 0, issues };
+	if (
+		data.harnesses !== undefined &&
+		(!Array.isArray(data.harnesses) ||
+			data.harnesses.length === 0 ||
+			data.harnesses.some((harness) => !HARNESSES.includes(harness)))
+	) {
+		issues.push({
+			code: 'invalid-harnesses',
+			message: `"harnesses" must be a non-empty list of: ${HARNESSES.join(', ')}.`,
+		});
+	}
+	const warnings = Object.keys(data)
+		.filter((key) => !STANDARD_FIELDS.has(key))
+		.map((key) => ({
+			code: 'unknown-field',
+			message: `Unsupported SKILL.md frontmatter field "${key}" is ignored.`,
+		}));
+	return { valid: issues.length === 0, issues, ...(warnings.length > 0 ? { warnings } : {}) };
 }

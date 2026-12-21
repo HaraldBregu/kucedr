@@ -2,10 +2,6 @@ import { clone } from '../../../../../src/main/tasks/tasks_clone';
 import { isActiveSchedule } from '../../../../../src/main/tasks/tasks_is_active_schedule';
 import { buildTask } from '../../../../../src/main/tasks/tasks_build_task';
 import type { TaskSchedule } from '../../../../../src/main/tasks/tasks_types';
-import {
-	createTaskRequestSchema,
-	updateTaskRequestSchema,
-} from '../../../../../src/main/agent/tools/tasks/schema';
 
 function schedule(overrides: Partial<TaskSchedule> = {}): TaskSchedule {
 	return {
@@ -48,28 +44,3 @@ describe('buildTask', () => {
 	});
 });
 
-describe('task request schemas', () => {
-	it('accepts direct agent fields and strips model-supplied permission overrides', () => {
-		expect(
-			createTaskRequestSchema.parse({
-				name: 'Nightly',
-				prompt: 'do it',
-				permissionMode: 'bypass',
-				toolsAllow: ['exec'],
-			})
-		).toEqual({ name: 'Nightly', prompt: 'do it' });
-		expect(
-			updateTaskRequestSchema.parse({
-				prompt: 'do it',
-				permissionMode: 'bypass',
-				toolsAllow: ['exec'],
-			})
-		).toEqual({ prompt: 'do it' });
-	});
-
-	it('requires a prompt for new tasks', () => {
-		expect(() =>
-			createTaskRequestSchema.parse({ name: 'Nightly', action: { type: 'agent' } })
-		).toThrow();
-	});
-});

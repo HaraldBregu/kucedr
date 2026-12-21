@@ -38,6 +38,9 @@ beforeEach(() => {
 			send,
 			cancel: jest.fn().mockResolvedValue(true),
 			getSessionSnapshot: jest.fn().mockResolvedValue({ messages: [] }),
+			getSessionModel: jest.fn().mockResolvedValue(undefined),
+			onResponse: jest.fn(() => () => undefined),
+			onRunStarted: jest.fn(() => () => undefined),
 		},
 	});
 	Object.defineProperty(window, 'app', {
@@ -49,7 +52,7 @@ beforeEach(() => {
 it('plays each chat cue once for a live successful run, without reacting to token or tool events', async () => {
 	const { result } = renderHook(() => useHomeAgent({ setMode: jest.fn() }));
 	act(() => result.current.setInput('Hello'));
-	act(() => {
+	await act(async () => {
 		void result.current.handleSubmit();
 	});
 	expect(playSound).toHaveBeenCalledWith('send');
@@ -58,7 +61,6 @@ it('plays each chat cue once for a live successful run, without reacting to toke
 		agentId: 'main',
 		runId,
 		sessionId: 'chat-one',
-		interactionMode: 'default',
 	};
 	act(() => {
 		onEvent({ ...started, agentId: 'tasks' });
@@ -136,7 +138,7 @@ it.each(['cancelled', 'error', 'timeout', 'max_tokens'] as const)(
 it('ignores late cues after Stop, even when a late event reports success', async () => {
 	const { result } = renderHook(() => useHomeAgent({ setMode: jest.fn() }));
 	act(() => result.current.setInput('Hello'));
-	act(() => {
+	await act(async () => {
 		void result.current.handleSubmit();
 	});
 	await act(async () => {
@@ -148,7 +150,6 @@ it('ignores late cues after Stop, even when a late event reports success', async
 			agentId: 'main',
 			runId,
 			sessionId: 'chat-one',
-			interactionMode: 'default',
 		});
 		onEvent({
 			type: 'run_finished',
@@ -175,7 +176,6 @@ it('does not play cues from history restoration or after navigating to another c
 					agentId: 'main',
 					runId: 'restored-run',
 					sessionId: 'chat-one',
-					interactionMode: 'default',
 				},
 			],
 		},
@@ -196,7 +196,6 @@ it('does not play cues from history restoration or after navigating to another c
 			agentId: 'main',
 			runId,
 			sessionId: 'chat-one',
-			interactionMode: 'default',
 		});
 		onEvent({
 			type: 'run_finished',
@@ -208,13 +207,4 @@ it('does not play cues from history restoration or after navigating to another c
 	});
 	await act(async () => finish('Done'));
 	expect(jest.mocked(playSound).mock.calls).toEqual([['send']]);
-});
-
-it('plays navigation feedback for the new-chat keyboard shortcut', async () => {
-	renderHook(() => useHomeAgent({ setMode: jest.fn() }));
-	await act(async () => {
-		window.dispatchEvent(new KeyboardEvent('keydown', { key: 'n', metaKey: true }));
-	});
-	expect(playSound).toHaveBeenCalledWith('navigate');
-	expect(mockSetSessionId).toHaveBeenCalled();
 });

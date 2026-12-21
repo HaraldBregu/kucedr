@@ -1,10 +1,10 @@
 # Account and Cloud Architecture
 
 Kucedr separates account services from folder backup. Accounts use a build-configured backend;
-folder backup uses an S3-compatible storage provider selected in Settings → Storage. Backup users
+folder backup runs a STORAGE script (such as `backup-s3`) selected in Settings → Cloud; see [Backup](BACKUP.md). Backup users
 configure the bucket, region, optional endpoint, access key, and secret key themselves.
 
-AI model, search, database, storage, and messaging providers are user-configured services.
+AI model, search, database, and storage providers are user-configured services.
 The infrastructure behind a Kucedr account is configured by the application distributor.
 
 ## Boundaries
@@ -16,14 +16,15 @@ the renderer to application services; trusted settings views can edit provider c
 | ------------------------------ | ------------------- | -------------------- | --------------------------- |
 | Account lifecycle and profile  | `cloud/service.ts`  | `AccountProvider`    | `cloud/supabase/auth.ts`    |
 | Conversation records and files | `cloud/data.ts`     | `CloudRepository`    | `cloud/supabase/records.ts` |
-| Folder backup objects          | `storage/*`         | `StorageObjectStore` | `storage/s3/store.ts`       |
+| Folder backup                  | `backup/*`          | STORAGE script       | `backup-s3`             |
 
 `bootstrap.ts` is the composition root. It creates the Supabase client for account and cloud
 record services. Folder transfers resolve the selected storage provider and create an S3 client
-for each transfer through `storage/s3/transfer.ts`.
+for each transfer through `backup/fork.ts`.
 
-Version history sync is an opt-in path described in [Cloud file synchronization design](STORAGE_SYNC.md).
-It uses the same saved S3 provider selection for public bucket settings, the account's Supabase
+Version history sync is designed in [Cloud file synchronization design](STORAGE_SYNC.md) and its
+code exists in `src/main/storage/cloud`, but it is not wired into the app yet: nothing outside its
+tests calls it (checked 2026-11-28). As designed, it uses the same saved S3 provider selection for public bucket settings, the account's Supabase
 SDK client for metadata, and trusted Edge Functions for narrow S3 upload/download grants.
 
 ## Security and lifecycle rules
@@ -47,7 +48,7 @@ Storage backup is an incremental upload plus an explicit restore, not bidirectio
 synchronization. Backup overwrites matching remote objects and retains other remote objects.
 Restore atomically replaces matching local files and retains other local files.
 
-When Version history sync is enabled, the manual backup action instead snapshots edits to
+Once Version history sync is wired in (not yet, see above), the manual backup action would instead snapshot edits to
 `~/.kucedr/storage/blobs/`, queues them in SQLite, publishes immutable S3 content with Supabase
 version ancestry, and catches up from the change feed. The fetch action verifies remote versions
 and creates only missing working files; it does not overwrite existing local work. The legacy
@@ -59,7 +60,10 @@ usage bounded. Operation revisions prevent delayed snapshots from overwriting ne
 
 ## Credential storage
 
-Model, database, and search keys are stored as entered in `~/.kucedr/providers/settings.json`.
+Model, database, and search keys are encrypted with Electron `safeStorage` in
+`~/.kucedr/providers/settings.json`, and saving a new key requires secure device storage. Keys
+saved as entered by earlier versions are encrypted the first time they are read; without secure
+device storage they keep working and stay as entered.
 They are not automatically synchronized by the account service. Storage secret keys use Electron
 `safeStorage`, and saving them requires secure device storage. Account sessions also use
 `safeStorage`; without secure encryption, sessions remain in memory. The current implementation

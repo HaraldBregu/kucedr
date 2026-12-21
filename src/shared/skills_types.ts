@@ -1,11 +1,38 @@
-export type SkillSource = 'local-filesystem';
+import type { PluginSource } from './plugin_types';
 
-export type SkillTrust = 'user-controlled';
+/** `user`, `plugin`, or the id of a linked folder: a SKILL_EXTERNAL_SOURCES id or one the user added. */
+export type SkillSource = string;
+
+/** Other harnesses' skill folders, read in place when the user switches them on. */
+export const SKILL_EXTERNAL_SOURCES = [
+	{ id: 'agents', name: 'Agents', folder: '.agents/skills' },
+	{ id: 'claude', name: 'Claude Code', folder: '.claude/skills' },
+	{ id: 'codex', name: 'Codex', folder: '.codex/skills' },
+	{ id: 'pi', name: 'Pi', folder: '.pi/agent/skills' },
+	{ id: 'cline', name: 'Cline', folder: '.cline/skills' },
+] as const;
+
+export interface SkillSourceInfo {
+	id: string;
+	name: string;
+	directory: string;
+	enabled: boolean;
+	/** Added by the user with Add folder, so it can be removed. */
+	custom: boolean;
+	/** Folders with a SKILL.md in the directory; 0 when the directory is missing. */
+	count: number;
+}
+
+/** Where a skill can load: Kucedr's own agent and the coding harnesses. */
+export const SKILL_HARNESSES = ['kucedr', 'claude', 'codex', 'cline', 'pi', 'droid', 'opencode'] as const;
+export const OWN_SKILL_HARNESS = SKILL_HARNESSES[0];
 
 export interface SkillManifest {
-	id?: string;
 	name: string;
 	description: string;
+	version?: string;
+	/** Harness ids from SKILL_HARNESSES, or `all`; a skill without the field loads everywhere. */
+	harnesses?: string[];
 	license?: string;
 	compatibility?: string;
 	allowedTools?: string[];
@@ -16,12 +43,14 @@ export interface SkillInfo {
 	id: string;
 	name: string;
 	description: string;
-	location: string;
 	folderPath: string;
 	skillPath?: string;
 	manifest: SkillManifest;
 	source: SkillSource;
-	trust: SkillTrust;
+	/** The linked folder's name when the skill is read from one. */
+	sourceName?: string;
+	/** Set when an installed plugin contributes this skill. */
+	plugin?: PluginSource;
 	hash: string;
 	diagnostics?: SkillDiagnostic[];
 	structure?: SkillStructureInfo;
@@ -39,44 +68,17 @@ export interface SkillLoadResult {
 	canonicalRoot: string;
 	instructions: string;
 	source: SkillSource;
-	trust: SkillTrust;
 	hash: string;
-	allowedTools?: string[];
+	version?: string;
 	resources: string[];
 	warnings: SkillDiagnostic[];
 }
 
-export interface SkillFrontmatter {
-	name: string;
-	description: string;
-	license?: string;
-	compatibility?: string;
-	metadata?: Record<string, string>;
-	allowedTools?: string[];
-}
-
 export interface SkillRegistrySnapshot {
 	skills: readonly SkillInfo[];
+	/** Folders under a skill root that failed validation, with their diagnostics. */
+	invalid: readonly SkillInfo[];
 	diagnostics: readonly SkillDiagnostic[];
-}
-
-export interface SkillSearchOptions {
-	names?: string[];
-	limit?: number;
-}
-
-export interface SkillSearchResult {
-	id: string;
-	name: string;
-	description: string;
-	score: number;
-	reason: string;
-}
-
-export interface SkillSupportFile {
-	relativePath: string;
-	kind: 'script' | 'reference' | 'asset' | 'file';
-	size: number;
 }
 
 export interface SkillValidationIssue {
@@ -87,17 +89,7 @@ export interface SkillValidationIssue {
 export interface SkillValidationResult {
 	valid: boolean;
 	issues: SkillValidationIssue[];
-	skill?: {
-		info: SkillInfo;
-		frontmatter: SkillFrontmatter;
-		instructions?: string;
-	};
-}
-
-export interface SkillDetails extends SkillInfo {
-	frontmatter: SkillFrontmatter;
-	instructions: string;
-	supportFiles: SkillSupportFile[];
+	warnings?: SkillValidationIssue[];
 }
 
 export interface SkillDeleteResult {
@@ -115,7 +107,6 @@ export interface SkillDiagnostic {
 export interface SkillStructureInfo {
 	format: 'agent-skill';
 	standard: 'agentskills.io';
-	kind: 'direct' | 'container-child';
 	resourceDirectories: string[];
 }
 
@@ -128,37 +119,4 @@ export interface SkillImportSkipped {
 export interface SkillImportResult {
 	imported: SkillInfo[];
 	skipped: SkillImportSkipped[];
-}
-
-export interface AnthropicSkillEntry {
-	type: 'anthropic' | 'custom';
-	skill_id: string;
-	version?: string;
-}
-
-export interface AnthropicSkillContainer {
-	skills: AnthropicSkillEntry[];
-}
-
-export interface OpenAIHostedSkillEntry {
-	type: 'skill_reference';
-	skill_id: string;
-	version?: number | 'latest';
-}
-
-export interface OpenAILocalSkillEntry {
-	name: string;
-	description: string;
-	path: string;
-}
-
-export type SkillAdapterTarget =
-	| { provider: 'anthropic'; remoteId: string; version?: string }
-	| { provider: 'openai-hosted'; remoteId: string; version?: number | 'latest' }
-	| { provider: 'openai-local' };
-
-export interface ResolvedSkillAttachment {
-	anthropic?: AnthropicSkillContainer;
-	openaiHosted?: OpenAIHostedSkillEntry[];
-	openaiLocal?: OpenAILocalSkillEntry[];
 }

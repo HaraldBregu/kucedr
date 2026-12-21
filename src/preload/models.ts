@@ -139,15 +139,26 @@ export const models: ModelsApi = {
 			typedInvokeUnwrap(SoundChannels.setOptions, normalizeOptions(options) ?? {}),
 	},
 	text: {
+		streamText: async (id, request, onDelta) => {
+			const unsubscribe = typedOn(TextChannels.delta, (event) => { if (event.id === id) onDelta(event.delta); });
+			try { return await typedInvokeUnwrap(TextChannels.streamText, id, request); } finally { unsubscribe(); }
+		},
+		cancelStream: (id) => typedInvokeUnwrap(TextChannels.cancelStream, id),
 		generateText: (request) => {
 			const prompt = optionalTrimmedString(request?.prompt);
 			if (!prompt) throw new Error('Invalid text prompt.');
 			const providerId = optionalTrimmedString(request?.providerId);
 			const modelId = optionalTrimmedString(request?.modelId);
+			const maxTokens = request?.maxTokens;
+			if (maxTokens !== undefined && !(Number.isInteger(maxTokens) && maxTokens > 0)) {
+				throw new Error('Invalid text max tokens.');
+			}
 			return typedInvokeUnwrap(TextChannels.generateText, {
 				prompt,
 				...(providerId ? { providerId } : {}),
 				...(modelId ? { modelId } : {}),
+				...(maxTokens ? { maxTokens } : {}),
+				...(request?.effort ? { effort: request.effort } : {}),
 			});
 		},
 		getProviderId: () => {
@@ -280,6 +291,9 @@ export const models: ModelsApi = {
 		synthesize: (request) => {
 			return typedInvokeUnwrap(SpeechChannels.synthesize, normalizeSpeechSynthesisRequest(request));
 		},
+		createVoice: (request) => {
+			return typedInvokeUnwrap(SpeechChannels.createVoice, normalizeSpeechSynthesisRequest(request));
+		},
 		getProviderId: () => {
 			return typedInvokeUnwrap(SpeechChannels.getProviderId);
 		},
@@ -348,6 +362,11 @@ export const models: ModelsApi = {
 			const normalizedSessionId = optionalTrimmedString(sessionId);
 			if (!normalizedSessionId) throw new Error('Invalid realtime voice session id.');
 			return typedInvokeUnwrap(RealtimeVoiceChannels.stopSession, normalizedSessionId);
+		},
+		continueAsText: (sessionId) => {
+			const normalizedSessionId = optionalTrimmedString(sessionId);
+			if (!normalizedSessionId) throw new Error('Invalid realtime voice session id.');
+			return typedInvokeUnwrap(RealtimeVoiceChannels.continueAsText, normalizedSessionId);
 		},
 		onSessionEvent: (callback) => typedOn(RealtimeVoiceChannels.sessionEvent, callback),
 		getProviderId: () => typedInvokeUnwrap(RealtimeVoiceChannels.getProviderId),

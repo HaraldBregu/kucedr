@@ -8,6 +8,7 @@ jest.mock('../../../../src/main/i18n', () => ({
 		view: 'View',
 		back: 'Back',
 		forward: 'Forward',
+		toggleFullscreen: 'Toggle Full Screen',
 		settings: 'Settings',
 		soundFeedback: 'Sound feedback',
 	}),
@@ -18,6 +19,7 @@ type MenuEntry = {
 	label?: string;
 	accelerator?: string;
 	type?: string;
+	role?: string;
 	checked?: boolean;
 	submenu?: MenuEntry[];
 	click?: () => void;
@@ -26,6 +28,17 @@ type MenuEntry = {
 describe('application menu', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
+	});
+
+	it('avoids duplicating the native macOS full screen toggle', () => {
+		const buildFromTemplate = ElectronMenu.buildFromTemplate as jest.Mock;
+		buildFromTemplate.mockImplementation((template: MenuEntry[]) => template);
+		new Menu({ onLanguageChange: jest.fn(), onNewWindow: jest.fn() }).create();
+
+		const template = buildFromTemplate.mock.calls.at(-1)?.[0] as MenuEntry[];
+		const fullscreen = template.find((entry) => entry.label === 'View')?.submenu
+			?.filter((entry) => entry.role === 'togglefullscreen');
+		expect(fullscreen).toHaveLength(process.platform === 'darwin' ? 0 : 1);
 	});
 
 	it.each([true, false])('toggles feedback sounds from a persisted %s value', (initiallyEnabled) => {

@@ -1,0 +1,75 @@
+import { EventEmitter } from 'node:events';
+import type { BrowserWindow, DownloadItem, WebContents, WebContentsView } from 'electron';
+import type { Workspace } from '../../../../workspaces/types';
+import type {
+	BrowserBlocked,
+	BrowserDownload,
+	BrowserPermissionRequest,
+	BrowserRoute,
+} from '../../../../../shared/browser';
+
+export interface BrowserTab {
+	readonly id: string;
+	readonly view: WebContentsView;
+	readonly logs: string[];
+	readonly route: BrowserRoute;
+	readonly partition: string;
+	// Settles when the tab's connection is in place; rejects when Tor or the proxy is unavailable.
+	readonly ready: Promise<void>;
+	readonly blocked: BrowserBlocked[];
+	trackers: number;
+	danger?: string;
+	passed?: Set<string>;
+	// path is the holding file until the user agrees, then the file in Downloads; received is set
+	// when the bytes arrived before the answer.
+	download?: BrowserDownload & { readonly item: DownloadItem; readonly path: string; readonly received?: boolean };
+	// A site permission request waiting for the user's answer in the pane.
+	permission?: BrowserPermissionRequest & { readonly origin: string; readonly answer: (allowed: boolean) => void };
+	// What the user allowed on this page, as `origin kind`; cleared when the tab navigates.
+	granted?: Set<string>;
+	chat?: string;
+	owner?: string;
+	agent?: boolean;
+	order: number;
+	position: number;
+	error?: string;
+	refused?: boolean;
+	touched?: number;
+	popup?: BrowserWindow;
+	opener?: string;
+	icon?: string;
+	pointer?: { x: number; y: number };
+	filled?: boolean;
+	scripted?: boolean;
+	host?: BrowserWindow;
+	workspace: Workspace;
+	// Encrypts what the page's private script world reports about a sign-in; known only to main
+	// and that world.
+	captureKey?: Buffer;
+	// A sign-in waiting for the user's answer; the password stays in main memory only.
+	offer?: { url: string; username: string; password: Buffer; update: boolean };
+	pending?: { entries: { url: string; title: string }[]; index: number; scroll?: number };
+	// How far down the page on screen is scrolled, as the autofill world last reported it.
+	scroll?: { url: string; y: number };
+	// Debugger sessions of frames from other sites, and the autofill world in each secure frame.
+	frameSessions?: Set<string>;
+	frameWorlds?: Map<string, FrameWorld>;
+	// The secure frames' worlds as last listed; dropped when a frame or its session changes.
+	frameList?: FrameWorld[];
+	// A login picked while the saved passwords were locked, filled once they are opened.
+	pendingFill?: { id: string; frame?: FrameWorld };
+}
+
+export interface FrameWorld {
+	readonly key: string;
+	readonly url: string;
+	readonly session?: string;
+	readonly context: number;
+}
+
+export const pane = { width: 1280, height: 800, order: 0, position: 0, next: 1 };
+export const paneTabs = new Map<string, BrowserTab>();
+export const paneEvents = new EventEmitter();
+export const acting = new Map<string, number>();
+// The tab each app window currently shows in its pane, keyed by that window's renderer.
+export const paneShown = new Map<WebContents, BrowserTab>();

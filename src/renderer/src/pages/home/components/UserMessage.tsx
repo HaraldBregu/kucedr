@@ -2,25 +2,33 @@ import { useState, type FormEvent, type ReactElement } from 'react';
 import {
 	ArrowUp,
 	Copy,
+	CornerDownRight,
 	Pencil,
 	X,
 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Markdown } from '@/components/prompt-kit/markdown';
 import { Message, MessageActions } from '@/components/prompt-kit/message';
 import { Textarea } from '@/components/ui/textarea';
 import type { UserAttachment } from '../context/state';
 import { Attachments } from './Attachments';
+import { Hidden } from './Hidden';
 import { userMarkdownComponents } from './markdown';
+import { messageTime } from './time';
 
 export function UserMessage({
 	content,
 	attachments = [],
+	followUp = false,
+	createdAtMs,
 	canEdit = true,
 	onEdit,
 }: {
 	readonly content: string;
 	readonly attachments?: readonly UserAttachment[];
+	readonly followUp?: boolean;
+	readonly createdAtMs?: number;
 	readonly canEdit?: boolean;
 	readonly onEdit?: (content: string) => Promise<boolean>;
 }): ReactElement | null {
@@ -28,6 +36,7 @@ export function UserMessage({
 	const [isSaving, setIsSaving] = useState(false);
 	const [draft, setDraft] = useState(content);
 	const [editError, setEditError] = useState<string | null>(null);
+	const { t } = useTranslation();
 	if (!content.trim() && attachments.length === 0) return null;
 
 	const copyMessage = (): void => {
@@ -75,7 +84,16 @@ export function UserMessage({
 
 	return (
 		<Message className="w-full justify-end">
-			<div className="flex min-w-0 max-w-[75%] flex-col items-end gap-1">
+			<div className="flex min-w-0 max-w-[78%] flex-col items-end gap-1">
+				{followUp ? (
+					<span
+						data-slot="user-message-follow-up"
+						className="flex items-center gap-1 text-xs text-muted-foreground"
+					>
+						<CornerDownRight className="size-3" />
+						{t('chat.followUp.label')}
+					</span>
+				) : null}
 				{attachments.length > 0 ? <Attachments attachments={attachments} /> : null}
 				{isEditing ? (
 					<form
@@ -87,7 +105,7 @@ export function UserMessage({
 							autoFocus
 							value={draft}
 							aria-label="Edit message text"
-							className="max-h-60 min-h-24 resize-y border-0 bg-transparent shadow-none focus-visible:border-transparent focus-visible:ring-0 dark:bg-transparent"
+							className="max-h-60 min-h-24 resize-y border-0 bg-transparent shadow-none focus-visible:border-transparent focus-visible:ring-0 focus-visible:outline-none! dark:bg-transparent"
 							disabled={isSaving}
 							onChange={(event) => setDraft(event.target.value)}
 						/>
@@ -131,10 +149,10 @@ export function UserMessage({
 				) : content.trim() ? (
 					<div
 						data-slot="user-message-content"
-						className="relative min-w-0 w-fit max-w-full overflow-hidden rounded-xl bg-primary"
+						className="relative min-w-0 w-fit max-w-full overflow-hidden rounded-[18px] rounded-br-sm bg-primary"
 					>
 						<Markdown
-							className="min-w-0 max-w-full break-words px-5 py-3 text-sm font-medium leading-relaxed text-primary-foreground [overflow-wrap:anywhere] selection:bg-primary-foreground selection:text-primary"
+							className="min-w-0 max-w-full break-words px-[1em] py-[0.55em] text-(length:--chat-text-size) font-medium leading-[1.55] text-primary-foreground [overflow-wrap:anywhere] selection:bg-primary-foreground selection:text-primary"
 							components={userMarkdownComponents}
 						>
 							{content}
@@ -171,6 +189,10 @@ export function UserMessage({
 						>
 							<Pencil className="size-3.5" />
 						</Button>
+						<Hidden text={content} />
+						{createdAtMs !== undefined && (
+							<span className="text-[11px] tabular-nums">{messageTime(createdAtMs)}</span>
+						)}
 					</MessageActions>
 				) : null}
 			</div>

@@ -2,6 +2,7 @@ import { callTool, type McpCallResult, type McpClient } from '../../../mcp';
 import { getMcpServers } from '../../../mcp';
 import { findMcpService } from '../../../mcp/manifest';
 import { UnauthorizedError } from '@modelcontextprotocol/sdk/client/auth.js';
+import { StreamableHTTPError } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { jsonTool } from '../tool';
 import type { JSONSchema } from '../../types';
 import type { McpApprovalPolicy } from '../../../../shared/mcp_types';
@@ -37,8 +38,9 @@ export function mcpTool(
 		parseInput,
 		schema,
 		execute: async (input, signal) => {
+			let connected: McpClient | undefined;
 			try {
-				const connected = typeof client === 'function' ? await client() : client;
+				connected = typeof client === 'function' ? await client() : client;
 				const result = (await callTool(
 					connected,
 					toolName,
@@ -53,12 +55,13 @@ export function mcpTool(
 				const message = error instanceof Error ? error.message : String(error);
 				if (
 					error instanceof UnauthorizedError ||
-					/unauthori[sz]ed|\b401\b|authentication required|insufficient_scope|Connect this MCP server with OAuth in Settings\./i.test(message)
+					/unauthori[sz]ed|(?:^|\bHTTP\W{0,3}|\bstatus(?: code)?\W{0,3})401\b|authentication required|insufficient_scope|Connect this MCP server with OAuth in Settings\./i.test(message)
 				) {
 					const server = getMcpServers()[serverId];
 					if (
 						server?.type === 'http' &&
 						!server.token &&
+						findMcpService(server.url)?.authentication !== 'api-key' &&
 						(!findMcpService(server.url)?.oauth?.credentials_required || server.client_id)
 					) {
 						await resetConnection?.();
@@ -68,6 +71,12 @@ export function mcpTool(
 							serverName: server.name?.trim() || serverId,
 						};
 					}
+				}
+				if (
+					(connected !== undefined && connected.transport === undefined) ||
+					(error instanceof StreamableHTTPError && error.code === 404)
+				) {
+					await resetConnection?.();
 				}
 				throw error;
 			}

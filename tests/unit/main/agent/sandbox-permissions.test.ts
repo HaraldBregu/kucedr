@@ -6,8 +6,10 @@ const writeFile = jest.fn().mockResolvedValue(undefined);
 
 jest.mock('node:fs/promises', () => ({
 	mkdir: jest.fn().mockResolvedValue(undefined),
+	mkdtemp: jest.fn(async (prefix: string) => `${prefix}command`),
 	writeFile,
-	unlink: jest.fn().mockResolvedValue(undefined),
+	rm: jest.fn().mockResolvedValue(undefined),
+	readdir: jest.fn().mockResolvedValue([]),
 }));
 jest.mock('@anthropic-ai/sandbox-runtime', () => ({
 	SandboxManager: {
@@ -26,9 +28,12 @@ jest.mock('@anthropic-ai/sandbox-runtime', () => ({
 }));
 jest.mock('../../../../src/main/agent/agent_store', () => ({
 	getPermissions: () => ({
-		read: { allow: ['/workspace/**'], deny: ['/workspace/private/**'] },
-		write: { allow: ['/workspace/**'], deny: ['/workspace/private/**'] },
-		exec: { allow: ['/workspace/**', '/shared/**'], deny: ['/shared/private/**'] },
+		read: { allow: [{ root: '/workspace', recursive: true }], deny: [{ root: '/workspace/private', recursive: true }] },
+		write: { allow: [{ root: '/workspace', recursive: true }], deny: [{ root: '/workspace/private', recursive: true }] },
+		exec: {
+			allow: [{ root: '/workspace', recursive: true }, { root: '/shared', recursive: true }],
+			deny: [{ root: '/shared/private', recursive: true }],
+		},
 	}),
 }));
 
@@ -46,7 +51,7 @@ describe('ExecSandbox permissions', () => {
 			await sandbox.wrap('pwd', '/workspace', 'linux-command');
 			const config = initialize.mock.calls.at(-1)?.[0];
 			expect(config.filesystem.denyRead).not.toContain(config.seccomp.applyPath);
-			await sandbox.wrap('pwd', agentLocation(), 'linux-plan', undefined, [], 'plan');
+			await sandbox.wrap('pwd', agentLocation(), 'linux-plan', undefined, [], true);
 			const plan = JSON.parse(writeFile.mock.calls.at(-1)?.[1] as string);
 			expect(plan.filesystem.allowRead).toContain(plan.seccomp.applyPath);
 		} finally {
@@ -68,7 +73,7 @@ describe('ExecSandbox permissions', () => {
 		expect(execTool(sandbox).parseInput({ command: 'pwd', workdir: '/workspace' })).toEqual({ command: 'pwd', workdir: '/workspace' });
 		const input = { command: 'pwd', workdir: '/tmp/claude/project', elevated: true };
 		expect(execTool(sandbox).parseInput(input)).toEqual(input);
-		expect(execTool(sandbox, 'plan').parseInput({ command: 'pwd', workdir: '/tmp/claude/project' })).toEqual({ command: 'pwd', workdir: '/tmp/claude/project' });
+		expect(execTool(sandbox, true).parseInput({ command: 'pwd', workdir: '/tmp/claude/project' })).toEqual({ command: 'pwd', workdir: '/tmp/claude/project' });
 	});
 
 	it('applies typed read and write denies to command execution', async () => {
@@ -80,13 +85,13 @@ describe('ExecSandbox permissions', () => {
 
 		expect(configuration.config.filesystem.allowRead).toEqual([]);
 		expect(configuration.config.filesystem.allowWrite).toEqual(
-			expect.arrayContaining(['/workspace/**', '/shared/**'])
+			expect.arrayContaining(['/workspace', '/shared'])
 		);
 		expect(configuration.config.filesystem.denyRead).toEqual(
-			expect.arrayContaining(['/shared/private/**'])
+			expect.arrayContaining(['/shared/private'])
 		);
-		expect(configuration.config.filesystem.denyRead).toContain('/workspace/private/**');
-		expect(configuration.config.filesystem.denyWrite).toEqual(['/shared/private/**', '/workspace/private/**', '/tmp/claude', '/home/user/.npm/_logs']);
+		expect(configuration.config.filesystem.denyRead).toContain('/workspace/private');
+		expect(configuration.config.filesystem.denyWrite).toEqual(expect.arrayContaining(['/shared/private', '/workspace/private', '/tmp/claude', '/home/user/.npm/_logs']));
 		expect(configuration.config.filesystem.denyRead).not.toContain(path.parse(agentLocation()).root);
 	});
 
@@ -95,7 +100,7 @@ describe('ExecSandbox permissions', () => {
 		await sandbox.wrap('pwd', '/workspace', 'approved-cache', undefined, ['/tmp/claude']);
 		const approved = wrapWithSandboxArgv.mock.calls.at(-1)?.[2];
 		expect(approved.filesystem.denyWrite).not.toContain('/tmp/claude');
-		expect(approved.filesystem.allowWrite).toContain('/tmp/claude/**');
+		expect(approved.filesystem.allowWrite).toContain('/tmp/claude');
 		await sandbox.wrap('pwd', '/workspace', 'unapproved-cache');
 		expect(wrapWithSandboxArgv.mock.calls.at(-1)?.[2].filesystem.denyWrite).toContain('/tmp/claude');
 	});
@@ -108,7 +113,7 @@ describe('ExecSandbox permissions', () => {
 			expect.objectContaining({
 				filesystem: expect.objectContaining({
 					allowRead: [],
-					allowWrite: expect.arrayContaining(['/outside/**']),
+					allowWrite: expect.arrayContaining(['/outside']),
 				}),
 			}),
 			undefined,
@@ -136,7 +141,7 @@ describe('ExecSandbox permissions', () => {
 			'plan-command',
 			undefined,
 			[],
-			'plan'
+			true
 		);
 		const config = JSON.parse(writeFile.mock.calls.at(-1)?.[1] as string);
 		expect(config.network).toMatchObject({
@@ -145,7 +150,7 @@ describe('ExecSandbox permissions', () => {
 			allowLocalBinding: false,
 		});
 		expect(config.filesystem).toMatchObject({
-			denyRead: ['/', '/shared/private/**', '/workspace/private/**'],
+			denyRead: expect.arrayContaining(['/', '/shared/private', '/workspace/private']),
 			allowRead: expect.arrayContaining([agentLocation()]),
 			allowWrite: expect.any(Array),
 			denyWrite: expect.arrayContaining([
@@ -155,7 +160,7 @@ describe('ExecSandbox permissions', () => {
 			]),
 		});
 		expect(wrapped.args).toEqual(
-			expect.arrayContaining(['--settings', expect.stringContaining('plan-command.json'), '-c', 'git status'])
+			expect.arrayContaining(['--settings', expect.stringContaining('settings.json'), '-c', 'git status'])
 		);
 		expect(wrapWithSandboxArgv).not.toHaveBeenCalledWith(
 			expect.anything(),

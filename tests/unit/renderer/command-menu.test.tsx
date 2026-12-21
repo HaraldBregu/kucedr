@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { CommandMenu } from '../../../src/renderer/src/experience/CommandMenu';
 import en from '../../../resources/i18n/en/main.json';
@@ -11,8 +11,8 @@ jest.mock('react-i18next', () => ({
 				'command.label': 'Route search',
 				'command.placeholder': 'Search routes and settings...',
 				'command.empty': 'No matching route or setting.',
-				'command.suggestions': 'Suggestions',
-				'command.settings': 'Settings',
+				'command.categories.routes': 'Routes',
+				'command.categories.other': 'Other',
 				'command.routes.home.title': 'Home',
 				'command.routes.home.description': 'Chat with Kucedr',
 				'command.routes.settings.title': 'Settings',
@@ -37,7 +37,23 @@ Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
 	value: jest.fn(),
 });
 
-it.each(['/home', '/home/session/1', '/workspace', '/settings', '/settings/models'])(
+let emitShortcut: (shortcut: string) => void = () => undefined;
+
+beforeEach(() => {
+	Object.assign(window, {
+		plugins: { list: jest.fn().mockResolvedValue([]) },
+		apps: { list: jest.fn().mockResolvedValue([]) },
+		agent: { listWorkspaceFiles: jest.fn().mockResolvedValue([]) },
+		app: {
+			onShortcut: jest.fn((callback: (shortcut: string) => void) => {
+				emitShortcut = callback;
+				return () => undefined;
+			}),
+		},
+	});
+});
+
+it.each(['/home', '/home/session/1', '/workspace', '/settings'])(
 	'opens command search on %s',
 	(path) => {
 		render(
@@ -46,7 +62,7 @@ it.each(['/home', '/home/session/1', '/workspace', '/settings', '/settings/model
 			</MemoryRouter>
 		);
 
-		fireEvent.keyDown(window, { key: 'f', ctrlKey: true });
+		act(() => emitShortcut('commandMenu'));
 
 		expect(screen.getByPlaceholderText('Search routes and settings...')).toBeInTheDocument();
 	}
@@ -69,7 +85,7 @@ it.each(['/start', '/homepage', '/settings-old'])('does not open command search 
 		</MemoryRouter>
 	);
 
-	fireEvent.keyDown(window, { key: 'f', ctrlKey: true });
+	act(() => emitShortcut('commandMenu'));
 
 	expect(screen.queryByPlaceholderText('Search routes and settings...')).not.toBeInTheDocument();
 });
@@ -80,12 +96,12 @@ it('opens Settings with the settings shortcut', () => {
 			<CommandMenu />
 			<Routes>
 				<Route path="/home" element={null} />
-				<Route path="/settings/settings" element={<p>Settings</p>} />
+				<Route path="/settings/general" element={<p>Settings</p>} />
 			</Routes>
 		</MemoryRouter>
 	);
 
-	fireEvent.keyDown(window, { key: ',', metaKey: true });
+	act(() => emitShortcut('settings'));
 
 	expect(screen.getByText('Settings')).toBeInTheDocument();
 });
@@ -98,8 +114,8 @@ it('groups real routes using the command menu layout', () => {
 	);
 
 	expect(screen.getByText('Home')).toBeInTheDocument();
-	expect(screen.getByText('Suggestions')).toBeInTheDocument();
-	expect(screen.getAllByText('Settings')).toHaveLength(2);
+	expect(screen.getByText('Routes')).toBeInTheDocument();
+	expect(screen.getByText('Settings')).toBeInTheDocument();
 	expect(screen.getByText('/settings/account')).toBeInTheDocument();
 });
 
@@ -111,17 +127,11 @@ it('includes every canonical static settings subpage', () => {
 	);
 
 	for (const path of [
-		'/settings/settings/persona',
-		'/settings/channels/tools',
-		'/settings/models',
-		'/settings/websearch',
-		'/settings/knowledge/providers',
-		'/settings/storage/providers',
+		'/settings/services',
 		'/settings/voice/history',
 		'/settings/voice/tools',
 		'/settings/tasks/history',
 		'/settings/tasks/tools',
-		'/settings/health/tools',
 		'/settings/agent/tools',
 		'/settings/agent/mcp-tools',
 		'/settings/agent/chathistory',
@@ -139,8 +149,18 @@ it('provides complete English and Italian command translations', () => {
 			label: expect.any(String),
 			placeholder: expect.any(String),
 			empty: expect.any(String),
+			emptyCategory: expect.any(String),
 			suggestions: expect.any(String),
 			settings: expect.any(String),
+			categories: {
+				all: expect.any(String),
+				files: expect.any(String),
+				routes: expect.any(String),
+				apps: expect.any(String),
+				plugins: expect.any(String),
+				models: expect.any(String),
+				other: expect.any(String),
+			},
 			routes: {
 				home: { title: expect.any(String), description: expect.any(String) },
 				settings: { title: expect.any(String), description: expect.any(String) },

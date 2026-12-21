@@ -1,14 +1,14 @@
 {
-	"showChat": "Mostra Chat Agent",
-	"hideChat": "Nascondi Chat Agent",
-	"startPersona": "Avvia Voice Agent",
-	"hidePersona": "Nascondi Voice Agent",
-	"showPersona": "Mostra Voice Agent",
+	"bots": "Bot",
+	"voice": "Voce",
 	"apps": "App",
 	"tasks": "Attivita",
 	"noTasks": "Nessuna attivita",
 	"microphone": "Microfono",
 	"microphoneDefault": "Predefinito di sistema",
 	"noApps": "Nessuna app",
+	"computerUse": "Uso del computer",
+	"computerUseActive": "Controllo del computer in corso",
+	"stopComputerUse": "Interrompi uso del computer",
 	"quit": "Esci"
 }

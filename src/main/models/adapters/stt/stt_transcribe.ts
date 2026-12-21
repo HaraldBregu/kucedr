@@ -15,21 +15,22 @@ import {
 	type SttTranscriptionResult,
 } from '../../../../shared/stt_transcription';
 import { normalizeProviderId } from '../../../../shared/provider_types';
-import type { ProviderModel } from '../../../../shared/model_types';
+import type { CatalogModel, ProviderModel } from '../../../../shared/model_types';
 import { buildSttAdapter } from './stt_factory';
 import { SttProviderAuthError, SttProviderUnsupportedError } from './stt_errors';
 import type { SttActiveRealtimeSession, SttProviderSpec } from './stt_types';
 import {
 	loadProviders,
+	defaultProviderId,
+	findModel,
 	providerIdsFor,
 	providerModels,
 	speechToTextApiTypes,
-	speechToTextBaseUrl,
-	speechToTextSampleRate,
 	supportsCapability,
 	supportsSpeechToTextApiType,
 } from '../../../models';
 import { getProvider } from '../../../settings_store';
+import { modelEndpoint } from '../tts/endpoint';
 import type { PublicProvider as CatalogProvider } from '../../../../shared/provider_types';
 import {
 	getModelId as getTranscribeModelId,
@@ -70,17 +71,23 @@ export function listModels(providerId: string): ProviderModel[] {
 export function saveSelection(
 	providerId: string,
 	modelId: string,
-	mode: SttSelectionMode = 'transcribe'
+	mode?: SttSelectionMode
 ): boolean {
 	const normalizedProviderId = resolveProviderId(providerId);
 	const normalizedModelId = modelId.trim();
-	const apiType = mode === 'realtime' ? 'stream' : 'batch';
-	if (!supportsSpeechToTextApiType(normalizedProviderId, normalizedModelId, apiType)) {
+	const apiTypes: SpeechToTextApiType[] = mode
+		? [mode === 'realtime' ? 'stream' : 'batch']
+		: ['batch', 'stream'];
+	if (
+		!apiTypes.some((apiType) =>
+			supportsSpeechToTextApiType(normalizedProviderId, normalizedModelId, apiType)
+		)
+	) {
 		throw new SttProviderUnsupportedError(
-			`Speech-to-text model does not support ${apiType} transcription: ${normalizedProviderId}/${normalizedModelId}`
+			`Speech-to-text model does not support ${apiTypes.join(' or ')} transcription: ${modelLabel(normalizedProviderId, normalizedModelId)}`
 		);
 	}
-	setTranscribeSelection(mode, normalizedProviderId, normalizedModelId);
+	setTranscribeSelection(mode ?? 'transcribe', normalizedProviderId, normalizedModelId);
 	return true;
 }
 
@@ -96,13 +103,15 @@ export async function transcribe(
 		normalized.modelId ?? getConfiguredModelId(providerId, 'batch', 'transcribe'),
 		'batch'
 	);
-	const provider = resolveProvider(providerId);
-	const adapter = buildSttAdapter(provider);
+	const model = findModel(providerId, 'speech-to-text', modelId)!;
+	const provider = resolveProvider(providerId, model);
+	const adapter = buildSttAdapter(provider, model.name);
 
 	return adapter.transcribe({
 		...normalized,
 		providerId,
 		modelId,
+		metadata: model.metadata,
 	});
 }
 
@@ -119,11 +128,12 @@ export async function startRealtime(
 		normalized.modelId ?? getConfiguredModelId(providerId, 'stream', 'realtime'),
 		'stream'
 	);
-	const provider = resolveProvider(providerId);
-	const adapter = buildSttAdapter(provider);
+	const model = findModel(providerId, 'speech-to-text', modelId)!;
+	const provider = resolveProvider(providerId, model);
+	const adapter = buildSttAdapter(provider, model.name);
 	if (!adapter.startRealtime) {
 		throw new SttProviderUnsupportedError(
-			`Speech-to-text provider does not support realtime transcription: ${providerId}`
+			`Speech-to-text provider does not support realtime transcription: ${provider.name}`
 		);
 	}
 
@@ -132,7 +142,7 @@ export async function startRealtime(
 		providerId,
 		providerName: provider.name,
 		modelId,
-		sampleRate: normalized.sampleRate ?? realtimeSampleRate(providerId),
+		sampleRate: normalized.sampleRate ?? model.sampleRate ?? STT_DEFAULT_REALTIME_SAMPLE_RATE,
 		format: 'pcm16',
 	};
 	const emit = (event: SttRealtimeEvent): void => {
@@ -146,6 +156,7 @@ export async function startRealtime(
 			providerId,
 			providerName: provider.name,
 			modelId,
+			metadata: model.metadata,
 			sampleRate: session.sampleRate,
 		},
 		emit
@@ -177,7 +188,9 @@ export async function cancelRealtime(sessionId: string): Promise<void> {
 }
 
 function resolveProviderId(providerId: string | undefined): string {
-	const normalized = normalizeProviderId(providerId ?? 'openai');
+	const fallback = providerId ?? defaultProviderId('speech-to-text');
+	if (!fallback) throw new SttProviderUnsupportedError('No speech-to-text provider is installed.');
+	const normalized = normalizeProviderId(fallback);
 	if (supportsCapability(normalized, 'speech-to-text')) {
 		return normalized;
 	}
@@ -192,7 +205,7 @@ function resolveModelId(
 	if (modelId) {
 		if (!supportsSpeechToTextApiType(providerId, modelId, apiType)) {
 			throw new SttProviderUnsupportedError(
-				`Speech-to-text model does not support ${apiType} transcription: ${providerId}/${modelId}`
+				`Speech-to-text model does not support ${apiType} transcription: ${modelLabel(providerId, modelId)}`
 			);
 		}
 		return modelId;
@@ -203,14 +216,19 @@ function resolveModelId(
 	);
 	if (!model) {
 		throw new SttProviderUnsupportedError(
-			`Speech-to-text provider has no ${apiType} transcription model: ${providerId}`
+			`Speech-to-text provider has no ${apiType} transcription model: ${defaultProvider(providerId)?.name ?? providerId}`
 		);
 	}
 	return model.id;
 }
 
-function resolveProvider(providerId: string): SttProviderSpec {
-	const provider = getProviderSpecFromProviderStore(providerId);
+function modelLabel(providerId: string, modelId: string): string {
+	const model = findModel(providerId, 'speech-to-text', modelId);
+	return model ? `${model.name} (${model.provider.name})` : `${providerId}/${modelId}`;
+}
+
+function resolveProvider(providerId: string, model: CatalogModel): SttProviderSpec {
+	const provider = getProviderSpecFromProviderStore(providerId, model);
 	if (!provider.apiKey) {
 		throw new SttProviderAuthError(`${provider.name} API key not configured.`);
 	}
@@ -245,14 +263,15 @@ function getConfiguredModelId(
 	return modelId && supportsSpeechToTextApiType(providerId, modelId, apiType) ? modelId : undefined;
 }
 
-function getProviderSpecFromProviderStore(providerId: string): SttProviderSpec {
+function getProviderSpecFromProviderStore(providerId: string, model: CatalogModel): SttProviderSpec {
 	const stored = getProvider(providerId);
 	const defaults = defaultProvider(providerId);
 	return {
 		id: providerId,
 		name: stored?.name || defaults?.name || providerId,
 		apiKey: stored?.apiKey.trim() ?? '',
-		baseURL: stored?.baseUrl || speechToTextBaseUrl(providerId),
+		baseURL: modelEndpoint(stored?.baseUrl, model),
+		protocol: model.metadata?.protocol,
 	};
 }
 
@@ -279,6 +298,3 @@ function findSpeechToTextModel(providerId: string, modelId: string): ProviderMod
 	);
 }
 
-function realtimeSampleRate(providerId: string): number {
-	return speechToTextSampleRate(providerId) ?? STT_DEFAULT_REALTIME_SAMPLE_RATE;
-}

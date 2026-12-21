@@ -1,4 +1,4 @@
-import type { AgentResponseEvent, AgentRunStopReason } from '../../../shared/agent_types';
+import type { AgentFollowUp, AgentResponseEvent, AgentRunStopReason } from '../../../shared/agent_types';
 import type { SessionCategory, SessionResult, SessionState } from '../session';
 
 export interface AgentRunOutcome {
@@ -15,6 +15,7 @@ export interface AgentRunRequest<TOptions = unknown> {
 	readonly message: string;
 	readonly options: TOptions;
 	readonly queuedAt: number;
+	readonly workspaceId: string;
 	readonly windowId?: number;
 }
 
@@ -27,7 +28,10 @@ export interface AgentRunRecord<TOptions = unknown> {
 	readonly request: Readonly<AgentRunRequest<TOptions>>;
 	readonly controller: AbortController;
 	readonly responseEvents: AgentResponseEvent[];
+	readonly followUps: AgentFollowUp[];
 	lifecycle: AgentRunLifecycle;
+	waiting?: 'approval' | 'question';
+	waitingCall?: string;
 	completion?: Promise<AgentRunOutcome>;
 }
 

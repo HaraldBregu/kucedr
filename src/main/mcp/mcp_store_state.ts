@@ -1,32 +1,34 @@
 import path from 'node:path';
-import Store from 'electron-store';
+import { openStore } from '../shared/open_store';
 import { userDataLocation } from '../shared/user_data_location';
 import { openMcpRecord } from './mcp_record_open';
 import { sealMcpRecord } from './mcp_record_seal';
+import { mcpCatalogIdentity } from './mcp_catalog_identity';
 import type { McpSecrets } from './mcp_secret_keys';
 import type { McpRecord, McpStoreSchema } from './mcp_types';
 import { restrictSettingsFile } from '../shared/restrict_settings_file';
 import { isSafeStorageAvailable } from '../shared/safe_storage';
 import { safeStorage } from 'electron';
+import { settingsLocation } from '../shared/settings_location';
 
 type LegacyProvidersState = {
 	mcp_servers?: unknown;
 };
 
-const legacySettingsDirectory = path.resolve(userDataLocation(), 'settings');
+const legacySettingsDirectory = settingsLocation();
 const mcpDirectory = path.resolve(userDataLocation(), 'mcp');
 
-const legacyStore = new Store<LegacyProvidersState>({
+const legacyStore = openStore<LegacyProvidersState>({
 	name: 'providers',
 	cwd: legacySettingsDirectory,
 	accessPropertiesByDotNotation: false,
 });
 
-const store = new Store<McpStoreSchema>({
+const store = openStore<McpStoreSchema>({
 	name: 'settings',
 	cwd: mcpDirectory,
 	accessPropertiesByDotNotation: false,
-	defaults: { servers: [], localEnvironments: {} },
+	defaults: { servers: [], localEnvironments: {}, installed: [] },
 });
 
 let volatileSecrets = new Map<string, McpSecrets>();
@@ -73,11 +75,17 @@ export function getMcpServersState(): McpRecord[] {
 }
 
 export function setMcpServersState(value: McpRecord[]): void {
+	const saved = new Map(store.get('servers').map((stored) => [stored.id, stored]));
 	const nextVolatileSecrets = new Map<string, McpSecrets>();
 	const servers = value.map((record) => {
 		const sealed = sealMcpRecord(record);
 		if (sealed.volatileSecrets) nextVolatileSecrets.set(record.id, sealed.volatileSecrets);
-		return sealed.record;
+		const stored = saved.get(record.id);
+		if (!stored || sealed.volatileSecrets || sealed.record.encryptedSecrets) return sealed.record;
+		const opened = openMcpRecord(stored, volatileSecrets.get(stored.id));
+		return opened.unreadable && mcpCatalogIdentity(opened.record) === mcpCatalogIdentity(record)
+			? { ...sealed.record, encryptedSecrets: opened.unreadable }
+			: sealed.record;
 	});
 	volatileSecrets = nextVolatileSecrets;
 	store.set('servers', servers);
@@ -133,6 +141,16 @@ export function setLocalMcpEnvironment(
 		volatileLocalEnvironments.set(id, { identity, environment: { ...environment } });
 	}
 	store.set('localEnvironments', localEnvironments);
+	restrictSettingsFile(mcpStorePath);
+}
+
+export function getInstalledMcpServers(): ReadonlySet<string> {
+	return new Set([...store.get('installed'), ...Object.keys(store.get('localEnvironments'))]);
+}
+
+export function setMcpServerInstalled(id: string, installed: boolean): void {
+	const ids = store.get('installed').filter((entry) => entry !== id);
+	store.set('installed', installed ? [...ids, id] : ids);
 	restrictSettingsFile(mcpStorePath);
 }
 

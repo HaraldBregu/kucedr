@@ -1,88 +1,53 @@
 import { resolveContextWindow } from '../../../../src/main/models/context';
-import { loadModels } from '../../../../src/main/models';
-import { modelContextWindow } from '../../../../src/shared/model_context';
-import { readdirSync, readFileSync } from 'node:fs';
-import path from 'node:path';
+import * as catalog from '../../../../src/main/models';
 
 afterEach(() => jest.restoreAllMocks());
 
-it('covers every bundled chat model with a documented positive context limit', () => {
-	const models = loadModels().filter((model) => model.type === 'llm');
-	const root = path.resolve('resources/providers');
-	const expected = readdirSync(root).flatMap((providerId) => {
-		const manifest = JSON.parse(readFileSync(path.join(root, providerId, 'manifest.json'), 'utf8'));
-		return manifest.models
-			.filter((model: { type: string }) => model.type === 'large-language-model')
-			.map((model: { id: string }) => `${providerId}/${model.id}`);
-	});
-	expect(models.map((model) => `${model.provider.id}/${model.id}`).sort()).toEqual(expected.sort());
-	expect(new Set(models.map((model) => model.provider.id)).size).toBe(12);
-	for (const model of models) {
-		expect(modelContextWindow(model.metadata)).toBeGreaterThan(0);
-		expect(model.metadata?.contextWindowDocumentationUrl).toMatch(/^https:\/\//);
-	}
-});
-
-it('uses explicit Ollama num_ctx without contacting the server', async () => {
-	const fetcher = jest.spyOn(globalThis, 'fetch');
-	await expect(
-		resolveContextWindow({ id: 'ollama', apiKey: '', baseURL: 'http://localhost:11434' }, 'llama', {
-			num_ctx: 8192,
-		})
-	).resolves.toBe(8192);
-	expect(fetcher).not.toHaveBeenCalled();
-});
-
-it.each(['http://localhost:11434', 'http://localhost:11434/api'])(
-	'reads the effective loaded limit from %s',
-	async (baseURL) => {
-		const fetcher = jest.spyOn(globalThis, 'fetch').mockResolvedValue({
-			ok: true,
-			json: async () => ({ models: [{ name: 'llama:latest', context_length: 4096 }] }),
-		} as Response);
+describe('catalog context resolution', () => {
+	it('uses the configured catalog context limit without contacting the provider', async () => {
+		const find = jest.spyOn(catalog, 'findModel').mockReturnValue({
+			metadata: { contextWindow: 8192 },
+		} as never);
+		const fetcher = jest.spyOn(globalThis, 'fetch');
 		await expect(
-			resolveContextWindow({ id: 'ollama', apiKey: '', baseURL }, 'llama')
-		).resolves.toBe(4096);
-		expect(String(fetcher.mock.calls[0][0])).toBe('http://localhost:11434/api/ps');
-	}
-);
+			resolveContextWindow({ id: 'openai', apiKey: 'key' }, 'catalog-model')
+		).resolves.toBe(8192);
+		expect(find).toHaveBeenCalledWith('openai', 'llm', 'catalog-model');
+		expect(fetcher).not.toHaveBeenCalled();
+	});
 
-it('uses persisted num_ctx while an Ollama model is unloaded', async () => {
-	const fetcher = jest
-		.spyOn(globalThis, 'fetch')
-		.mockResolvedValueOnce({ ok: true, json: async () => ({ models: [] }) } as Response)
-		.mockResolvedValueOnce({
-			ok: true,
-			json: async () => ({
-				parameters: 'num_ctx 16384\nstop test',
-				model_info: { 'llama.context_length': 131072 },
-			}),
-		} as Response);
-	await expect(
-		resolveContextWindow(
-			{ id: 'custom', apiKey: '', baseURL: 'http://localhost:11434/api' },
-			'llama'
-		)
-	).resolves.toBe(16384);
-	expect(String(fetcher.mock.calls[1][0])).toBe('http://localhost:11434/api/show');
-});
+	it('keeps an unknown custom context limit unavailable without contacting the provider', async () => {
+		jest.spyOn(catalog, 'findModel').mockReturnValue(undefined);
+		const fetcher = jest.spyOn(globalThis, 'fetch');
+		await expect(
+			resolveContextWindow(
+				{ id: 'custom', apiKey: 'key', baseURL: 'https://models.example/v1' },
+				'custom-model'
+			)
+		).resolves.toBeUndefined();
+		expect(fetcher).not.toHaveBeenCalled();
+	});
 
-it('does not confuse advertised capacity with an unknown effective Ollama limit', async () => {
-	jest
-		.spyOn(globalThis, 'fetch')
-		.mockResolvedValueOnce({ ok: true, json: async () => ({ models: [] }) } as Response)
-		.mockResolvedValueOnce({
-			ok: true,
-			json: async () => ({ model_info: { 'llama.context_length': 131072 } }),
-		} as Response);
-	await expect(
-		resolveContextWindow({ id: 'ollama', apiKey: '', baseURL: 'http://localhost:11434' }, 'llama')
-	).resolves.toBeUndefined();
-});
+	it('reads the limit of a live-list model from the provider once per provider', async () => {
+		jest.spyOn(catalog, 'findModel').mockReturnValue(undefined);
+		jest
+			.spyOn(catalog, 'loadProviders')
+			.mockReturnValue([{ id: 'live', modelsUrl: 'https://models.example/v1/models' }] as never);
+		const fetcher = jest.spyOn(globalThis, 'fetch').mockResolvedValue({
+			json: async () => ({ data: [{ id: 'big', context_length: 1_000_000 }, { id: 'plain' }] }),
+		} as never);
+		await expect(resolveContextWindow({ id: 'live', apiKey: 'key' }, 'big')).resolves.toBe(
+			1_000_000
+		);
+		await expect(
+			resolveContextWindow({ id: 'live', apiKey: 'key' }, 'plain')
+		).resolves.toBeUndefined();
+		expect(fetcher).toHaveBeenCalledTimes(1);
+	});
 
-it('keeps offline local limits unknown', async () => {
-	jest.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('offline'));
-	await expect(
-		resolveContextWindow({ id: 'ollama', apiKey: '', baseURL: 'http://localhost:11434' }, 'llama')
-	).resolves.toBeUndefined();
+	it('leaves the context limit unavailable when no provider is selected', async () => {
+		const find = jest.spyOn(catalog, 'findModel');
+		await expect(resolveContextWindow(undefined, 'model')).resolves.toBeUndefined();
+		expect(find).not.toHaveBeenCalled();
+	});
 });

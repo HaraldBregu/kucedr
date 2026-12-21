@@ -1,14 +1,15 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
+import { readSealed } from '../../vault/read';
 import { atomicWriteFile } from './session_atomic_write';
 import { infoFile } from './session_info_file';
-import { sessionsRoot } from './session_sessions_root';
 
-export function renameSession(sessionId: string, location: string, title: string): void {
-	const filePath = infoFile(sessionsRoot(location), sessionId);
+export function renameSession(sessionId: string, root: string, title: string): void {
+	const filePath = infoFile(root, sessionId);
 	if (!existsSync(filePath)) throw new Error('Assistant session not found.');
+	const content = readSealed(filePath);
 	let info: Record<string, unknown>;
 	try {
-		info = JSON.parse(readFileSync(filePath, 'utf8')) as Record<string, unknown>;
+		info = JSON.parse(content) as Record<string, unknown>;
 	} catch {
 		info = {};
 	}

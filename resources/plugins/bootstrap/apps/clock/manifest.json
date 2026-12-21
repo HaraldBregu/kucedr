@@ -1,0 +1,23 @@
+{
+	"title": "Clock",
+	"description": "A stopwatch, countdown timer, pomodoro focus timer and world clock in one app.",
+	"mode": "window",
+	"metadata": {
+		"version": "1.0.0",
+		"category": "utility",
+		"entry": "index.html",
+		"image": "icon.svg",
+		"author": "Harald Bregu"
+	},
+	"window": {
+		"width": 340,
+		"height": 520,
+		"resizable": false,
+		"maximizable": false,
+		"frame": true,
+		"transparent": false,
+		"alwaysOnTop": false,
+		"type": "normal",
+		"titleBarStyle": "hidden"
+	}
+}

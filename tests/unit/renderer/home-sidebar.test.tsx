@@ -8,6 +8,10 @@ import type { AuthState } from '../../../src/shared/auth_types';
 
 const mockUseAuth = jest.fn();
 
+jest.mock('@/contexts', () => ({
+	useApp: () => ({ theme: 'dark', setTheme: jest.fn() }),
+}));
+
 jest.mock('../../../src/renderer/src/contexts/AuthContext', () => ({
 	useAuth: () => mockUseAuth(),
 }));
@@ -15,6 +19,8 @@ jest.mock('../../../src/renderer/src/contexts/AuthContext', () => ({
 jest.mock('react-i18next', () => ({
 	useTranslation: () => ({ t: (key: string): string => key }),
 }));
+
+jest.mock('@/lib/html', () => ({ html: jest.fn() }));
 
 const listSessions = jest.fn();
 const renameSession = jest.fn();
@@ -67,24 +73,42 @@ beforeEach(() => {
 			dispatchEvent: jest.fn(),
 		})),
 	});
+	Object.defineProperty(window, 'bots', {
+		configurable: true,
+		value: { list: jest.fn(async () => []), sessions: jest.fn(async () => []) },
+	});
 	Object.defineProperty(window, 'agent', {
 		configurable: true,
 		value: {
 			listSessions,
+			onSessionsChanged: jest.fn(() => jest.fn()),
 			renameSession,
 			deleteSession,
 			compactSession,
 			clearMessages,
 			openSessionFolder,
+			categorizeSession: jest.fn().mockResolvedValue(undefined),
+			getCategories: jest.fn().mockResolvedValue(null),
+			setCategories: jest.fn().mockResolvedValue(undefined),
 		},
 	});
 	Object.defineProperty(window, 'win', {
 		configurable: true,
-		value: { showContextMenu, confirmSignOut, openVoiceConversation },
+		value: {
+			showContextMenu,
+			confirmSignOut,
+			openVoiceConversation,
+			isFullScreen: jest.fn().mockResolvedValue(false),
+			isMaximized: jest.fn().mockResolvedValue(false),
+			onFullScreenChange: jest.fn(() => jest.fn()),
+			onMaximizeChange: jest.fn(() => jest.fn()),
+		},
 	});
 	Object.defineProperty(window, 'app', {
 		configurable: true,
 		value: {
+			getAvailableUpdate: jest.fn().mockResolvedValue(null),
+			onUpdateAvailable: jest.fn(() => jest.fn()),
 			openExternalUrl,
 			getMicrophonePermission,
 		},
@@ -92,6 +116,27 @@ beforeEach(() => {
 	Object.defineProperty(window, 'auth', {
 		configurable: true,
 		value: { signOut },
+	});
+	Object.defineProperty(window, 'coder', {
+		configurable: true,
+		value: {
+			activity: jest.fn().mockResolvedValue({ sessions: [], approvals: [] }),
+			onActivityChanged: jest.fn(() => jest.fn()),
+		},
+	});
+	Object.defineProperty(window, 'scripts', {
+		configurable: true,
+		value: {
+			runs: jest.fn().mockResolvedValue([]),
+			onRunsChanged: jest.fn(() => jest.fn()),
+		},
+	});
+	Object.defineProperty(window, 'events', {
+		configurable: true,
+		value: {
+			board: jest.fn().mockResolvedValue([]),
+			onChanged: jest.fn(() => jest.fn()),
+		},
 	});
 });
 
@@ -133,9 +178,8 @@ it('loads chat history, marks the latest default session, and switches sessions'
 	const accountMenu = screen.getByRole('button', { name: 'settings.sidebar.accountMenu' });
 	const footer = accountMenu.closest('[data-slot="sidebar-footer"]') as HTMLElement;
 	expect(footer).toHaveClass('px-2', 'pt-1', 'pb-3');
-	expect(accountMenu).toHaveClass('h-12', 'p-2');
-	expect(within(accountMenu).getByText('settings.title')).toBeInTheDocument();
-	expect(screen.getByRole('button', { name: 'settings.tabs.voice' })).toBeInTheDocument();
+	expect(accountMenu).toHaveClass('h-10', 'px-2.5', 'py-2');
+	expect(within(accountMenu).getByText('settings.tabs.account')).toBeInTheDocument();
 });
 
 it.each<[AuthState, string]>([
@@ -179,7 +223,6 @@ it.each<[AuthState, string]>([
 	const footer = accountMenu.closest('[data-slot="sidebar-footer"]');
 	expect(footer).not.toBeNull();
 	expect(within(accountMenu).getByText(accountName)).toBeInTheDocument();
-	expect(accountMenu.querySelector('.rounded-xl.grayscale')).toHaveClass('size-7');
 	expect(accountMenu.querySelector('.lucide-more-vertical')).not.toBeInTheDocument();
 	if (state.status === 'signedIn') {
 		expect(within(accountMenu).queryByText(state.user.email)).not.toBeInTheDocument();
@@ -191,13 +234,14 @@ it.each<[AuthState, string]>([
 	}
 	[
 		['settings.tabs.account', '/settings/account'],
-		['settings.tabs.storage', '/settings/storage'],
-		['settings.sidebar.chatSettings', '/settings/agent'],
+		['settings.tabs.storage', '/settings/cloud'],
+		['library.title', '/settings/library'],
 		['settings.tabs.apps', '/settings/apps'],
+		['settings.tabs.plugins', '/settings/plugins'],
 	].forEach(([name, href]) => {
 		expect(within(menu).getByRole('menuitem', { name })).toHaveAttribute('href', href);
 	});
-	expect(within(menu).queryByRole('menuitem', { name: 'settings.tabs.settings' })).not.toBeInTheDocument();
+	expect(within(menu).queryByRole('menuitem', { name: 'settings.tabs.general' })).not.toBeInTheDocument();
 	expect(within(menu).queryByRole('menuitem', { name: 'settings.tabs.providers' })).not.toBeInTheDocument();
 	expect(
 		within(menu).queryByRole('menuitem', { name: 'settings.sidebar.assistant' })
@@ -206,36 +250,6 @@ it.each<[AuthState, string]>([
 	expect(confirmSignOut).toHaveBeenCalledTimes(1);
 	await waitFor(() => expect(signOut).toHaveBeenCalledTimes(1));
 	await screen.findByText('settings.chatHistory.empty');
-});
-
-it('opens voice from its own footer button without opening the account menu', async () => {
-	const user = userEvent.setup();
-	listSessions.mockResolvedValue([]);
-
-	render(
-		<MemoryRouter>
-			<ChatSessionContext.Provider value={{ sessionId: 'session-voice', setSessionId: jest.fn() }}>
-				<PageContainer>
-					<HomeSidebar refreshKey="initial" />
-				</PageContainer>
-			</ChatSessionContext.Provider>
-		</MemoryRouter>
-	);
-
-	const voiceButton = screen.getByRole('button', { name: 'settings.tabs.voice' });
-	expect(voiceButton).toHaveClass(
-		'size-8',
-		'top-2',
-		'hover:bg-sidebar-primary',
-		'hover:text-sidebar-primary-foreground'
-	);
-	await user.click(voiceButton);
-
-	await waitFor(() => expect(openVoiceConversation).toHaveBeenCalledWith('session-voice'));
-	expect(getMicrophonePermission).toHaveBeenCalledTimes(1);
-	expect(screen.queryByRole('menu')).not.toBeInTheDocument();
-	await user.click(screen.getByRole('button', { name: 'settings.sidebar.accountMenu' }));
-	expect(screen.getByRole('menu')).toBeInTheDocument();
 });
 
 it('renames a chat from its context menu without item action buttons', async () => {
@@ -258,11 +272,22 @@ it('renames a chat from its context menu without item action buttons', async () 
 	expect(screen.queryByRole('button', { name: 'Rename Latest chat' })).not.toBeInTheDocument();
 	fireEvent.contextMenu(chat);
 	expect(showContextMenu).toHaveBeenCalledWith([
+		{ id: 'new-chat', label: 'navigationBar.newChat' },
+		{ type: 'separator' },
 		{ id: 'rename', label: 'common.rename' },
 		{ id: 'clear', label: 'settings.chatHistory.clear' },
 		{ id: 'compact', label: 'settings.chatHistory.compact' },
 		{ id: 'open-location', label: 'navigationBar.openLocation' },
+		{ id: 'export:md', label: 'settings.chatHistory.exportMarkdown', enabled: true },
+		{ id: 'export:html', label: 'settings.chatHistory.exportHtml', enabled: true },
+		{ id: 'export:pdf', label: 'settings.chatHistory.exportPdf', enabled: true },
+		{ id: 'pin', label: 'common.pin' },
+		{ type: 'separator' },
+		{ id: 'new-category', label: 'settings.chatHistory.moveToNewCategory' },
+		{ type: 'separator' },
+		{ id: 'archive', label: 'settings.chatHistory.archive' },
 		{ id: 'delete', label: 'common.delete' },
+		{ id: 'delete-all', label: 'settings.chatHistory.deleteAll' },
 	]);
 	const input = await screen.findByRole('textbox', { name: 'Rename Latest chat' });
 	await user.clear(input);
@@ -303,7 +328,6 @@ it('requires confirmation before compacting a chat and refreshes its snapshot', 
 });
 
 it('clears only the chosen chat after confirmation and refreshes its transcript', async () => {
-	const user = userEvent.setup();
 	listSessions.mockResolvedValue([{ id: 'session-latest', title: 'Latest chat', createdAtMs: 2 }]);
 	showContextMenu.mockResolvedValue('clear');
 	clearMessages.mockResolvedValue(undefined);
@@ -320,12 +344,10 @@ it('clears only the chosen chat after confirmation and refreshes its transcript'
 	);
 	const chat = await screen.findByRole('button', { name: 'Latest chat' });
 	fireEvent.contextMenu(chat);
-	let dialog = await screen.findByRole('dialog');
-	await user.click(within(dialog).getByRole('button', { name: 'common.cancel' }));
+	fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'common.cancel' }));
 	expect(clearMessages).not.toHaveBeenCalled();
 	fireEvent.contextMenu(chat);
-	dialog = await screen.findByRole('dialog');
-	await user.click(within(dialog).getByRole('button', { name: 'settings.chatHistory.clear' }));
+	fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'common.clear' }));
 	await waitFor(() => expect(clearMessages).toHaveBeenCalledWith('session-latest'));
 	expect(refresh).toHaveBeenCalled();
 	expect(screen.getByRole('button', { name: 'Latest chat' })).toBeInTheDocument();
@@ -351,13 +373,12 @@ it('opens a chat location from its context menu', async () => {
 	await waitFor(() => expect(openSessionFolder).toHaveBeenCalledWith('session-latest'));
 });
 
-it('requires confirmation before permanently deleting a chat', async () => {
+it('offers undo before permanently deleting a chat', async () => {
 	listSessions.mockResolvedValue([{ id: 'session-latest', title: 'Latest chat', createdAtMs: 2 }]);
 	showContextMenu.mockResolvedValue('delete');
 	deleteSession.mockResolvedValue(undefined);
-	const confirm = jest.spyOn(window, 'confirm').mockReturnValue(false);
 
-	render(
+	const { unmount } = render(
 		<MemoryRouter>
 			<ChatSessionContext.Provider value={{ sessionId: 'session-latest', setSessionId: jest.fn() }}>
 				<PageContainer>
@@ -367,15 +388,16 @@ it('requires confirmation before permanently deleting a chat', async () => {
 		</MemoryRouter>
 	);
 
-	const chat = await screen.findByRole('button', { name: 'Latest chat' });
-	fireEvent.contextMenu(chat);
-	await waitFor(() => expect(confirm).toHaveBeenCalled());
+	fireEvent.contextMenu(await screen.findByRole('button', { name: 'Latest chat' }));
+	await waitFor(() => expect(screen.queryByRole('button', { name: 'Latest chat' })).toBeNull());
+	fireEvent.click(screen.getByRole('button', { name: 'common.undo' }));
 	expect(deleteSession).not.toHaveBeenCalled();
 
-	confirm.mockReturnValue(true);
-	fireEvent.contextMenu(chat);
-	await waitFor(() => expect(deleteSession).toHaveBeenCalledWith('session-latest'));
+	fireEvent.contextMenu(await screen.findByRole('button', { name: 'Latest chat' }));
 	await waitFor(() => expect(screen.queryByRole('button', { name: 'Latest chat' })).toBeNull());
+	expect(deleteSession).not.toHaveBeenCalled();
+	unmount();
+	expect(deleteSession).toHaveBeenCalledWith('session-latest');
 });
 
 it('starts a new chat from the sidebar', async () => {
@@ -410,7 +432,7 @@ it('starts a new chat from the sidebar', async () => {
 	expect(setSessionTitle).toHaveBeenCalledWith('navigationBar.newChat');
 });
 
-it('shows Settings as a sidebar item above the footer', async () => {
+it('shows Settings as a sidebar footer button', async () => {
 	const user = userEvent.setup();
 	listSessions.mockResolvedValue([]);
 
@@ -428,13 +450,13 @@ it('shows Settings as a sidebar item above the footer', async () => {
 					}
 				/>
 				<Route path="/settings/apps" element={<p>Apps page</p>} />
-				<Route path="/settings/settings" element={<p>Settings page</p>} />
+				<Route path="/settings/general" element={<p>Settings page</p>} />
 			</Routes>
 		</MemoryRouter>
 	);
 
 	await screen.findByText('settings.chatHistory.empty');
-	expect(screen.getByRole('button', { name: 'settings.title', exact: true }).closest('[data-slot="sidebar-footer"]')).toBeNull();
+	expect(screen.getByRole('button', { name: 'settings.title', exact: true }).closest('[data-slot="sidebar-footer"]')).not.toBeNull();
 	expect(screen.queryByRole('button', { name: 'settings.sidebar.help' })).not.toBeInTheDocument();
 	expect(
 		screen.queryByRole('button', { name: 'settings.sidebar.getHelp' })
@@ -446,9 +468,8 @@ it('shows Settings as a sidebar item above the footer', async () => {
 	await user.click(accountMenu);
 	expect(screen.queryByRole('menuitem', { name: 'navigationBar.search' })).not.toBeInTheDocument();
 	expect(screen.queryByRole('menuitem', { name: 'settings.sidebar.getHelp' })).not.toBeInTheDocument();
-	expect(screen.queryByRole('menuitem', { name: 'settings.tabs.settings' })).not.toBeInTheDocument();
+	expect(screen.queryByRole('menuitem', { name: 'settings.tabs.general' })).not.toBeInTheDocument();
 	expect(screen.getByRole('menuitem', { name: 'settings.tabs.storage' }).querySelector('.lucide-hard-drive')).toBeInTheDocument();
-	expect(screen.getByRole('menuitem', { name: 'settings.sidebar.chatSettings' }).querySelector('.lucide-message-circle')).toBeInTheDocument();
 	await user.keyboard('{Escape}');
 	await user.click(screen.getByRole('button', { name: 'settings.title', exact: true }));
 	expect(screen.getByText('Settings page')).toBeInTheDocument();
@@ -490,26 +511,28 @@ it('resizes the sidebar with keyboard and pointer input and persists the width',
 	const wrapper = container.querySelector('[data-slot="split-pane"]');
 	const sidebar = container.querySelector('[data-slot="split-pane-sidebar"]');
 	await screen.findByText('settings.chatHistory.empty');
-	expect(sidebar).not.toContainElement(toggle);
+	expect(sidebar).toContainElement(toggle);
 	expect(toggle).toHaveClass('size-8', 'rounded-full', 'aria-expanded:bg-transparent');
 	expect(toggle).not.toHaveClass('size-7', 'text-muted-foreground');
-	expect(sidebar).toHaveClass('top-12', 'bottom-0', 'border-r', 'bg-background');
-	expect(resizer).toHaveAttribute('aria-valuenow', '224');
-	expect(wrapper).toHaveStyle({ '--split-pane-sidebar-width': '224px' });
+	expect(sidebar).toHaveClass('border-r', 'bg-sidebar');
+	expect(resizer).toHaveAttribute('aria-valuenow', '360');
+	expect(wrapper).toHaveStyle({ '--split-pane-sidebar-width': '360px' });
 
 	fireEvent.keyDown(resizer, { key: 'ArrowRight' });
-	expect(resizer).toHaveAttribute('aria-valuenow', '232');
-	expect(wrapper).toHaveStyle({ '--split-pane-sidebar-width': '232px' });
+	expect(resizer).toHaveAttribute('aria-valuenow', '368');
+	expect(wrapper).toHaveStyle({ '--split-pane-sidebar-width': '368px' });
 
-	fireEvent.pointerDown(resizer, { button: 0, clientX: 232 });
-	fireEvent.pointerMove(window, { clientX: 320 });
+	fireEvent.pointerDown(resizer, { button: 0, clientX: 368 });
+	fireEvent.pointerMove(window, { clientX: 424 });
 	fireEvent.pointerUp(window);
 
-	expect(resizer).toHaveAttribute('aria-valuenow', '320');
-	expect(document.documentElement.style.getPropertyValue('--app-sidebar-width')).toBe('320px');
-	expect(window.localStorage.getItem('kucedr_sidebar_width')).toBe('320');
+	expect(resizer).toHaveAttribute('aria-valuenow', '424');
+	expect(document.documentElement.style.getPropertyValue('--app-sidebar-width')).toBe('424px');
+	expect(window.localStorage.getItem('kucedr_sidebar_width')).toBe('424');
 
 	fireEvent.click(toggle);
-	expect(toggle).toHaveAttribute('aria-expanded', 'false');
+	const collapsedToggle = container.querySelector('[data-slot="split-pane-toggle"]') as HTMLElement;
+	expect(sidebar).not.toContainElement(collapsedToggle);
+	expect(collapsedToggle).toHaveAttribute('aria-expanded', 'false');
 	expect(sidebar).toHaveAttribute('data-state', 'collapsed');
 });

@@ -1,10 +1,13 @@
-import type { StoredProvider } from '../../shared/provider_types';
+import type { SavedProvider, StoredProvider } from '../../shared/provider_types';
 import { getSearchProviders } from './search_store';
+import { loadWebSearches } from '../models';
+import { pluginSettings } from '../plugins/plugins_settings';
+import { savedProvider } from '../providers/saved';
 
-export function getStoredSearchProviders(): StoredProvider[] {
+export function getStoredSearchProviders(): SavedProvider[] {
 	const stored = getSearchProviders() as unknown;
 	if (!Array.isArray(stored)) return [];
-	return stored.filter(
+	const providers = stored.filter(
 		(value): value is StoredProvider =>
 			typeof value === 'object' &&
 			value !== null &&
@@ -13,4 +16,13 @@ export function getStoredSearchProviders(): StoredProvider[] {
 			typeof value.apiKey === 'string' &&
 			typeof value.baseUrl === 'string'
 	);
+	for (const service of loadWebSearches()) {
+		const apiKey = pluginSettings(service.provider.id).apiKey;
+		if (!apiKey) continue;
+		const index = providers.findIndex((provider) => provider.id === service.provider.id);
+		const provider = { id: service.provider.id, name: service.provider.name, baseUrl: service.url, apiKey };
+		if (index < 0) providers.push(provider);
+		else providers[index] = provider;
+	}
+	return providers.map(savedProvider);
 }

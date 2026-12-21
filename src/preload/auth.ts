@@ -4,8 +4,6 @@ import { typedInvokeUnwrap, typedOn } from '../shared/ipc_types';
 
 export const auth: AuthApi = {
 	getState: () => typedInvokeUnwrap(AuthChannels.getState),
-	getProfile: () => typedInvokeUnwrap(AuthChannels.getProfile),
-	updateProfile: (profile) => typedInvokeUnwrap(AuthChannels.updateProfile, profile),
 	signIn: (credentials) => typedInvokeUnwrap(AuthChannels.signIn, credentials),
 	signInWithGoogle: () => typedInvokeUnwrap(AuthChannels.signInWithGoogle),
 	signUp: (input) => typedInvokeUnwrap(AuthChannels.signUp, input),
@@ -13,5 +11,6 @@ export const auth: AuthApi = {
 	requestPasswordReset: (email) => typedInvokeUnwrap(AuthChannels.requestPasswordReset, email),
 	updatePassword: (password) => typedInvokeUnwrap(AuthChannels.updatePassword, password),
 	signOut: () => typedInvokeUnwrap(AuthChannels.signOut),
+	usage: () => typedInvokeUnwrap(AuthChannels.usage),
 	onStateChanged: (callback) => typedOn(AuthChannels.stateChanged, callback),
 };

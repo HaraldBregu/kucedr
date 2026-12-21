@@ -1,7 +1,8 @@
-import { isAutoSyncable, runStorageSync } from '../../../../src/main/storage/storage_auto_sync';
+import { isAutoSyncable, runStorageSync } from '../../../../src/main/backup/run';
 
 it('only schedules backups with a selected provider and enabled folders', () => {
 	const storage = {
+		serviceId: 'backup-s3',
 		providerId: 'connection',
 		paths: ['/data/agent'],
 		syncEnabled: true,
@@ -64,7 +65,8 @@ it('logs a failed background operation as an error', async () => {
 
 	await runStorageSync(logger, operations as never);
 
-	expect(logger.info).not.toHaveBeenCalled();
+	expect(logger.info).toHaveBeenCalledTimes(1);
+	expect(logger.info).toHaveBeenCalledWith('Storage', 'Auto sync started');
 	expect(logger.error).toHaveBeenCalledWith(
 		'Storage',
 		'Auto sync failed',

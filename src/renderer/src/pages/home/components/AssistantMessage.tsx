@@ -1,27 +1,41 @@
-import { type ReactElement, type ReactNode } from 'react';
+import { Claims } from './Claims';
+import { memo, useMemo, useState, type MouseEvent, type ReactElement, type ReactNode } from 'react';
 import { defaultUrlTransform } from 'react-markdown';
 import { AudioPlayer } from '@/components/audio-player';
 import { VideoPlayer } from '@/components/video-player';
-import { Copy, Lightbulb, Reply, Volume2 } from 'lucide-react';
+import { ImageViewer, type ViewerImage } from '@/components/image-viewer';
+import { ChevronRight, Copy, RefreshCw, Reply, ThumbsDown, ThumbsUp, Volume2 } from 'lucide-react';
 import { Markdown } from '@/components/prompt-kit/markdown';
 import { Message, MessageActions } from '@/components/prompt-kit/message';
-import { TextShimmer } from '@/components/prompt-kit/text-shimmer';
+import { LoadingState } from '@/components/loading-state';
 import { ToolActivityGroup } from './ToolActivityGroup';
 import { ToolPermissionCard } from './ToolPermissionCard';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { BotAvatarView } from '@/components/app/bots/avatar';
+import type { BotAvatar } from '@shared/bot';
+import { isRemoteUrl } from '@/lib/remote';
+import { LOCAL_AGENT_URL } from '@shared/schemes';
+import { libraryFileUrl } from '@/pages/library/url';
 import { cn } from '@/lib/utils';
 import { type AgentMessage, type AgentToolPart } from '../context';
 import { useReadMessageAloud } from '../hooks';
 import { markdownComponents } from './markdown';
-import { statusLabel, isRunningState, stateTone } from './status';
+import { statusLabel, isRunningState } from './status';
+import { Insights } from '../Insights';
 import { UserInputCard } from './UserInputCard';
 import { ScreenSourceCard } from './ScreenSourceCard';
 import { McpAuthorizationCard } from './McpAuthorizationCard';
-import { parsePlanEnvelope } from './plan';
+import { KeyCard } from './KeyCard';
+import { PluginScriptCard } from './PluginScriptCard';
+
+import { Hidden } from './Hidden';
+import { Granted } from './Granted';
+import { Sent } from './Sent';
 import { ImageGallery } from './ImageGallery';
 import { generatedMedia } from './media';
+import { messageTime } from './time';
 import { useTranslation } from 'react-i18next';
+import { spaced } from '@/spaces/spaced';
 
 function isLocalImagePath(value: string): boolean {
 	return (
@@ -38,16 +52,11 @@ function localResourceUrl(path: string): string {
 	// Chromium would swallow the first path segment as the URL host.
 	const posixPath = path.replace(/\\/g, '/');
 	if (!isLocalImagePath(path)) {
-		const url = new URL('local-resource://agent/');
+		const url = new URL(LOCAL_AGENT_URL);
 		url.pathname = `/${posixPath.replace(/^\/+/, '')}`;
-		return url.toString();
+		return spaced(url).toString();
 	}
-	// Windows paths start with a drive letter (C:\...) rather than a slash, so add
-	// a leading slash to produce a valid slash-separated pathname.
-	const absolutePath = posixPath.startsWith('/') ? posixPath : `/${posixPath}`;
-	const url = new URL('local-resource://file/');
-	url.pathname = absolutePath;
-	return url.toString();
+	return libraryFileUrl(path);
 }
 
 // react-markdown drops URLs whose scheme is not in its safe list, and a Windows
@@ -79,15 +88,27 @@ function resolveLocalImagePath(
 	return undefined;
 }
 
-function isSkillTool(tool: AgentToolPart): boolean {
-	return tool.type.toLowerCase().includes('skill');
+function isScriptTool(tool: AgentToolPart): boolean {
+	return (
+		tool.type === 'run_plugin_script' ||
+		(tool.type === 'application' && (tool.input as { action?: unknown } | null | undefined)?.action === 'script_run')
+	);
+}
+
+function isCardTool(tool: AgentToolPart): boolean {
+	return (
+		isScriptTool(tool) ||
+		tool.type === 'ask' ||
+		tool.type === 'select_screen_source' ||
+		tool.type === 'request_mcp_authorization'
+	);
 }
 
 function fileName(path: string): string {
 	return path.slice(Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\')) + 1);
 }
 
-// The create_image tool displays its result automatically via the standalone
+// The media tool displays its result automatically via the standalone
 // block. Suppress that only when the model actually embeds the file as a markdown
 // image (![...](...)); a plain-text mention or link must not hide the image.
 function contentEmbedsImage(content: string, path: string): boolean {
@@ -124,59 +145,54 @@ function normalizeImageLinks(content: string): string {
 	});
 }
 
-function statusLabelContent(message: AgentMessage, isStreaming: boolean, label: string): ReactNode {
+function statusLabelContent(
+	message: AgentMessage,
+	isStreaming: boolean,
+	label: string
+): ReactNode {
 	if (isStreaming && isRunningState(message.state)) {
-		return <TextShimmer className="text-sm">{label}</TextShimmer>;
+		return <LoadingState label={label} startedAtMs={message.startedAtMs} />;
 	}
 
 	return label;
 }
 
-export function AssistantMessage({
+export const AssistantMessage = memo(function AssistantMessage({
+	sessionId,
 	message,
 	isStreaming = false,
+	showHeader = false,
+	bot,
 	className,
 	onReply,
-	canImplement = false,
-	onImplement,
+	canRegenerate = false,
+	onRegenerate,
+	canAct = false,
+	onContinue,
 }: {
+	readonly sessionId?: string;
 	readonly message: AgentMessage;
 	readonly isStreaming?: boolean;
 	readonly showHeader?: boolean;
+	readonly bot?: { readonly name: string; readonly avatar: BotAvatar };
 	readonly className?: string;
 	readonly onReply?: (message: Pick<AgentMessage, 'id' | 'content'>) => void;
-	readonly canImplement?: boolean;
-	readonly onImplement?: () => void;
+	readonly canRegenerate?: boolean;
+	readonly onRegenerate?: (messageId: string) => void;
+	readonly canAct?: boolean;
+	readonly onContinue?: (prompt: string) => void;
 }): ReactElement {
 	const { t } = useTranslation();
 	const { speak, isSpeaking, errorMessage: speakErrorMessage, clearError } = useReadMessageAloud();
+	const isRunning = isStreaming && isRunningState(message.state);
 
-	const parsedPlan = parsePlanEnvelope(message.content, isStreaming);
-	const displayContent = parsedPlan.kind === 'markdown' ? message.content : parsedPlan.content;
+	const displayContent = message.content;
 	const messageText = displayContent.trim();
 	const hasTools = message.tools.length > 0;
-	const skillTools = message.tools.filter(isSkillTool);
-	const toolSections: AgentToolPart[][] = [];
-	for (const tool of message.tools.filter((part) => !isSkillTool(part))) {
-		const isCard =
-			tool.type === 'ask' ||
-			tool.type === 'select_screen_source' ||
-			tool.type === 'request_mcp_authorization';
-		const last = toolSections[toolSections.length - 1];
-		if (
-			!isCard &&
-			last &&
-			last[0].type !== 'ask' &&
-			last[0].type !== 'select_screen_source' &&
-			last[0].type !== 'request_mcp_authorization'
-		) {
-			last.push(tool);
-		} else {
-			toolSections.push([tool]);
-		}
-	}
-	const generated = generatedMedia(message.tools);
-	const mediaPaths = generated.flatMap(({ paths }) => paths);
+	const cardTools = message.tools.filter(isCardTool);
+	const activityTools = message.tools.filter((tool) => !isCardTool(tool));
+	const generated = useMemo(() => generatedMedia(message.tools), [message.tools]);
+	const mediaPaths = useMemo(() => generated.flatMap(({ paths }) => paths), [generated]);
 	const generatedImagePaths = generated
 		.filter(({ kind }) => kind === 'image')
 		.flatMap(({ paths }) => paths);
@@ -188,12 +204,12 @@ export function AssistantMessage({
 		standaloneImagePaths.length > 1
 			? removeGeneratedImageEmbeds(displayContent, standaloneImagePaths)
 			: displayContent;
-	const hasContent = markdownContent.trim().length > 0 || parsedPlan.kind === 'complete';
+	const hasContent = markdownContent.trim().length > 0;
 	const standaloneMediaPaths = generated
 		.filter(({ kind }) => kind !== 'image')
 		.flatMap(({ kind, paths }) => paths.map((path) => ({ kind, path })))
 		.filter(({ path }) => !contentEmbedsImage(message.content, path));
-	const messageMarkdownComponents = {
+	const messageMarkdownComponents = useMemo(() => ({
 		...markdownComponents,
 		img: ({ src, alt }: { src?: string; alt?: string }) => {
 			const localPath = resolveLocalImagePath(src, mediaPaths);
@@ -219,6 +235,10 @@ export function AssistantMessage({
 					/>
 				);
 			}
+			if (!localPath && safeSource && isRemoteUrl(safeSource)) {
+				const Link = markdownComponents.a ?? 'a';
+				return <Link href={safeSource}>{alt || safeSource}</Link>;
+			}
 			return (
 				<img
 					src={localPath ? localResourceUrl(localPath) : safeSource}
@@ -230,7 +250,7 @@ export function AssistantMessage({
 				/>
 			);
 		},
-	};
+	}), [generated, mediaPaths]);
 	const showActivity =
 		hasTools ||
 		(message.state !== 'idle' && message.state !== 'completed') ||
@@ -241,8 +261,8 @@ export function AssistantMessage({
 	});
 	const labelContent = statusLabelContent(message, isStreaming, label);
 	const statusClassName = cn(
-		'inline-flex min-h-6 max-w-full items-center rounded-full px-2 py-0.5 text-xs font-semibold',
-		stateTone(message.state)
+		'truncate py-1 text-base font-medium',
+		message.state === 'error' ? 'text-destructive' : 'text-muted-foreground'
 	);
 
 	const copyMessage = (): void => {
@@ -277,11 +297,79 @@ export function AssistantMessage({
 	const readAloudTitle =
 		speakErrorMessage ?? (isSpeaking ? 'Reading message aloud' : 'Read message aloud');
 
+	const [viewer, setViewer] = useState<{ images: ViewerImage[]; index: number | null }>({ images: [], index: null });
+	const openImage = (event: MouseEvent<HTMLDivElement>): void => {
+		const target = event.target as HTMLElement;
+		if (!(target instanceof HTMLImageElement) || target.closest('button') || !event.currentTarget.contains(target)) return;
+		const images = [
+			...new Map(
+				[...event.currentTarget.querySelectorAll('img')].map((img) => [img.src, { src: img.src, alt: img.alt }])
+			).values(),
+		];
+		setViewer({ images, index: images.findIndex((image) => image.src === target.src) });
+	};
+
+	// A bot's reply shows only its text, copy, reply and time; its header opens the steps and the other actions.
+	const [open, setOpen] = useState(false);
+	const details = !bot || open;
+
+	const [rating, setRating] = useState(message.rating);
+	const rate = (value: 'good' | 'bad'): void => {
+		if (!sessionId || !message.runId) return;
+		const previous = rating;
+		const next = rating === value ? undefined : value;
+		setRating(next);
+		void window.agent.rateMessage(sessionId, message.runId, next ?? null).catch(() => setRating(previous));
+	};
+
+	const reply = message.runId ?? message.completedAtMs;
+	const insights = sessionId && reply !== undefined && !isStreaming && message.state !== 'idle'
+		? <Insights key={sessionId + ':' + reply} sessionId={sessionId} reply={reply} message={message} />
+		: null;
+	const time = !isRunning && message.completedAtMs !== undefined
+		? <span className={cn('text-[11.5px] tabular-nums', !bot && 'ml-auto')}>{messageTime(message.completedAtMs)}</span>
+		: null;
+	const header = bot && (
+		<>
+			<BotAvatarView avatar={bot.avatar} className="size-6" />
+			<span className="truncate font-medium">{bot.name}</span>
+			{(isRunning || message.state === 'error') && (
+				<span className={cn('truncate', message.state === 'error' ? 'text-destructive' : 'text-muted-foreground')}>{labelContent}</span>
+			)}
+		</>
+	);
 	return (
-		<Message className={cn('flex w-full flex-col', className)}>
-			{skillTools.length > 0 && <ToolActivityGroup tools={skillTools} />}
-			{toolSections.map((section) => {
-				const tool = section[0];
+		<Message data-chat-response={message.id} className={cn('flex w-full flex-col [&_:not(button)>img]:cursor-zoom-in', className)} onClick={openImage}>
+			<ImageViewer
+				images={viewer.images}
+				index={viewer.index}
+				onNavigate={(index) => setViewer((current) => ({ ...current, index }))}
+				onClose={() => setViewer((current) => ({ ...current, index: null }))}
+			/>
+			{bot && (showHeader || showActivity) && (hasTools ? (
+				<Button
+					type="button"
+					variant="ghost"
+					aria-expanded={open}
+					className="h-auto w-fit max-w-full justify-start gap-2 bg-transparent! px-0 py-0.5 text-sm font-normal hover:bg-transparent"
+					onClick={() => setOpen(!open)}
+				>
+					{header}
+					<ChevronRight className={cn('size-3.5 shrink-0 text-muted-foreground transition-transform', open && 'rotate-90')} />
+				</Button>
+			) : (
+				<div className="flex w-fit max-w-full items-center gap-2 py-0.5 text-sm">{header}</div>
+			))}
+			{activityTools.length > 0 && details && (
+				<ToolActivityGroup
+					tools={activityTools}
+					isActive={isRunning}
+					startedAtMs={message.startedAtMs}
+					completedAtMs={message.completedAtMs}
+					stepsOnly={Boolean(bot)}
+				/>
+			)}
+			{cardTools.map((tool) => {
 				const pending =
 					message.pendingUserInput?.toolCallId === tool.toolCallId
 						? message.pendingUserInput
@@ -292,7 +380,7 @@ export function AssistantMessage({
 					return <ScreenSourceCard key={tool.toolCallId} tool={tool} pending={pending} />;
 				if (tool.type === 'request_mcp_authorization')
 					return <McpAuthorizationCard key={tool.toolCallId} tool={tool} pending={pending} />;
-				return <ToolActivityGroup key={tool.toolCallId} tools={section} />;
+				return <div key={tool.toolCallId} data-chat-script={tool.toolCallId}><PluginScriptCard tool={tool} /></div>;
 			})}
 			{message.pendingPermission && (
 				<ToolPermissionCard
@@ -340,40 +428,23 @@ export function AssistantMessage({
 						data-slot="assistant-message-content"
 						className={cn(
 							'relative min-w-0 max-w-full',
-							hasTools && 'border-t border-border/50 pt-3'
+							bot && 'w-full rounded-[18px] rounded-tl-sm bg-muted px-[1em] py-[0.55em]'
 						)}
 					>
-						{parsedPlan.kind === 'complete' ? (
-							<Card className="w-full gap-4 border-info/30 py-4">
-								<CardHeader className="px-4">
-									<CardTitle className="text-sm">Proposed plan</CardTitle>
-								</CardHeader>
-								<CardContent className="px-4">
-									<Markdown
-										className="min-w-0 max-w-full break-words [overflow-wrap:anywhere]"
-										components={messageMarkdownComponents}
-										urlTransform={transformImageUrl}
-									>
-										{normalizeImageLinks(markdownContent)}
-									</Markdown>
-								</CardContent>
-								{canImplement && onImplement ? (
-									<CardFooter className="justify-end px-4">
-										<Button type="button" size="sm" onClick={onImplement}>
-											Implement
-										</Button>
-									</CardFooter>
-								) : null}
-							</Card>
-						) : markdownContent ? (
+						{markdownContent ? (
 							<Markdown
-								className="min-w-0 max-w-full break-words [overflow-wrap:anywhere]"
+								className={cn(
+									'min-w-0 max-w-full break-words text-(length:--chat-text-size) leading-[1.55] text-foreground/90 [overflow-wrap:anywhere]',
+									isRunning &&
+										"[&>:last-child]:after:ml-0.5 [&>:last-child]:after:inline-block [&>:last-child]:after:h-[1.07em] [&>:last-child]:after:w-[0.5em] [&>:last-child]:after:animate-caret [&>:last-child]:after:bg-foreground [&>:last-child]:after:align-[-0.14em] [&>:last-child]:after:content-['']"
+								)}
 								components={messageMarkdownComponents}
 								urlTransform={transformImageUrl}
 							>
 								{normalizeImageLinks(markdownContent)}
 							</Markdown>
 						) : null}
+						{!isStreaming && markdownContent ? <Claims content={markdownContent} /> : null}
 					</div>
 					<MessageActions className="mt-1 gap-1">
 						<Button
@@ -387,7 +458,7 @@ export function AssistantMessage({
 						>
 							<Copy className="size-3.5" />
 						</Button>
-						<Button
+						{details && <Button
 							type="button"
 							variant="ghost"
 							size="icon-xs"
@@ -401,7 +472,7 @@ export function AssistantMessage({
 							onClick={speakMessage}
 						>
 							<Volume2 className="size-3.5" />
-						</Button>
+						</Button>}
 						<Button
 							type="button"
 							variant="ghost"
@@ -414,17 +485,114 @@ export function AssistantMessage({
 						>
 							<Reply className="size-3.5" />
 						</Button>
+						{bot && time}
+						{details && onRegenerate && message.state !== 'error' && (
+							<Button
+								type="button"
+								variant="ghost"
+								size="icon-xs"
+								className="text-muted-foreground hover:text-foreground"
+								aria-label={t('chat.regenerate.label')}
+								title={t('chat.regenerate.label')}
+								disabled={!canRegenerate}
+								onClick={() => onRegenerate(message.id)}
+							>
+								<RefreshCw className="size-3.5" />
+							</Button>
+						)}
+						{details && sessionId && message.runId && !isStreaming && message.state !== 'error' && (
+							<>
+								<Button
+									type="button"
+									variant="ghost"
+									size="icon-xs"
+									className={cn('text-muted-foreground hover:text-foreground', rating === 'good' && 'text-foreground')}
+									aria-label={t('chat.rating.good')}
+									aria-pressed={rating === 'good'}
+									title={t('chat.rating.good')}
+									onClick={() => rate('good')}
+								>
+									<ThumbsUp className="size-3.5" />
+								</Button>
+								<Button
+									type="button"
+									variant="ghost"
+									size="icon-xs"
+									className={cn('text-muted-foreground hover:text-foreground', rating === 'bad' && 'text-foreground')}
+									aria-label={t('chat.rating.bad')}
+									aria-pressed={rating === 'bad'}
+									title={t('chat.rating.bad')}
+									onClick={() => rate('bad')}
+								>
+									<ThumbsDown className="size-3.5" />
+								</Button>
+							</>
+						)}
+					{details && (
+						<>
+							{insights}
+							{!isRunning && <Hidden text={messageText} />}
+							<Granted tools={message.tools} />
+							{!isRunning && <Sent tools={message.tools} />}
+						</>
+					)}
+					{!bot && time}
 					</MessageActions>
 				</>
 			)}
-			{showActivity && !hasTools && (
+			{!hasContent && details && insights && <MessageActions className="mt-1 gap-1">{insights}</MessageActions>}
+			{isStreaming && message.budgetWarning && (
+				<p role="status" className="text-sm text-muted-foreground">
+					{t(message.budgetWarning.unit === 'turns' ? 'settings.runBudget.warningTurns' : 'settings.runBudget.warningTokens', {
+						used: message.budgetWarning.used,
+						limit: message.budgetWarning.limit,
+					})}
+				</p>
+			)}
+			{message.truncated && !isRunning && (
+				<p role="status" className="text-sm text-muted-foreground">
+					{t('chat.cut.notice')}
+				</p>
+			)}
+			{message.truncated && canAct && onContinue && (
+				<Button
+					type="button"
+					variant="outline"
+					size="sm"
+					className="mt-1 self-start"
+					onClick={() => onContinue(t('chat.cut.prompt'))}
+				>
+					{t('chat.cut.continue')}
+				</Button>
+			)}
+			{isStreaming && message.retry && (
+				<p role="status" className="text-sm text-muted-foreground">
+					{t('chat.retrying', { attempt: message.retry.attempt, attempts: message.retry.attempts })}
+				</p>
+			)}
+			{!bot && showActivity && !hasTools && (
 				<div className="flex w-full flex-col">
 					<span className={statusClassName}>
-						{label === 'Thinking' && <Lightbulb className="mr-1 size-3.5" aria-hidden="true" />}
 						{labelContent}
 					</span>
 				</div>
 			)}
+			{onRegenerate && canRegenerate && message.state === 'error' && message.keyProvider && (
+				<KeyCard providerId={message.keyProvider} onSaved={() => onRegenerate(message.id)} />
+			)}
+			{onRegenerate && message.state === 'error' && (
+				<Button
+					type="button"
+					variant="outline"
+					size="sm"
+					className="mt-1 self-start"
+					disabled={!canRegenerate}
+					onClick={() => onRegenerate(message.id)}
+				>
+					<RefreshCw />
+					{t('chat.regenerate.retry')}
+				</Button>
+			)}
 		</Message>
 	);
-}
+});

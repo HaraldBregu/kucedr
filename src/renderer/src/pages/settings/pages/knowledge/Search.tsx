@@ -4,7 +4,7 @@ import { LoaderCircle, Search as SearchIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { SettingsPanel, SettingsRow, SettingsSection } from '../../components';
+import { SettingsEmptyState, SettingsPanel, SettingsRow, SettingsSection } from '../../components';
 import type { KnowledgeState } from './state';
 
 export default function Search({ knowledge }: { knowledge: KnowledgeState }): JSX.Element {
@@ -39,7 +39,7 @@ export default function Search({ knowledge }: { knowledge: KnowledgeState }): JS
 							step={0.05}
 							value={minimumScore}
 							aria-label={t('settings.knowledge.minimumScore')}
-							className="w-24 max-w-full text-xs"
+							className="h-7 w-24 max-w-full px-2.5 text-xs md:text-xs"
 							disabled={disabled}
 							onChange={(event) => setMinimumScore(event.target.value)}
 							onBlur={() => {
@@ -73,7 +73,7 @@ export default function Search({ knowledge }: { knowledge: KnowledgeState }): JS
 							placeholder={t('settings.knowledge.searchPlaceholder')}
 							disabled={disabled}
 							onChange={(event) => setQuery(event.target.value)}
-							className="min-w-0 flex-1 text-xs"
+							className="h-7 min-w-0 flex-1 px-2.5 text-xs md:text-xs"
 						/>
 						<Button type="submit" size="sm" disabled={!canSearch} className="self-end">
 							{searching ? (
@@ -85,15 +85,13 @@ export default function Search({ knowledge }: { knowledge: KnowledgeState }): JS
 						</Button>
 					</div>
 					{(!currentIndex || !indexModelMatches || status?.requiresIndexing) && (
-						<p className="text-[11px] leading-4 text-muted-foreground">
+						<p className="text-xs leading-4 text-muted-foreground">
 							{t('settings.knowledge.searchRequiresIndex')}
 						</p>
 					)}
 					<div aria-live="polite" aria-busy={searching}>
 						{matches?.length === 0 && (
-							<p className="text-[11px] leading-4 text-muted-foreground">
-								{t('settings.knowledge.noResults')}
-							</p>
+							<SettingsEmptyState title={t('settings.knowledge.noResults')} />
 						)}
 						{Boolean(matches?.length) && (
 							<ul className="grid min-w-0 gap-3">
@@ -105,7 +103,7 @@ export default function Search({ knowledge }: { knowledge: KnowledgeState }): JS
 										<p className="truncate text-xs font-medium" title={match.path}>
 											{match.path}
 										</p>
-										<p className="line-clamp-3 whitespace-pre-wrap break-words text-[11px] leading-4 text-muted-foreground">
+										<p className="line-clamp-3 whitespace-pre-wrap break-words text-xs leading-4 text-muted-foreground">
 											{match.text}
 										</p>
 									</li>

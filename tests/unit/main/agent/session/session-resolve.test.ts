@@ -5,7 +5,7 @@ jest.mock('node:fs', () => ({
 	lstatSync: jest.fn(() => ({ isSymbolicLink: () => false })),
 	readdirSync: jest.fn(),
 	readlinkSync: jest.fn(),
-	realpathSync: jest.fn((value: string) => value),
+	realpathSync: Object.assign(jest.fn((value: string) => value), { native: (value: string) => value }),
 	statSync: jest.fn(),
 }));
 
@@ -43,7 +43,7 @@ beforeEach(() => {
 describe('latestUuidSessionId', () => {
 	it('returns undefined when the directory is missing', () => {
 		existsMock.mockReturnValue(false);
-		expect(latestUuidSessionId('/root', 'main')).toBeUndefined();
+		expect(latestUuidSessionId('/root', 'main', 'default')).toBeUndefined();
 	});
 
 	it('returns the newest uuid directory, ignoring non-uuid entries', () => {
@@ -54,7 +54,7 @@ describe('latestUuidSessionId', () => {
 			ctimeMs: 0,
 			mtimeMs: 0,
 		}));
-		expect(latestUuidSessionId('/root', 'main')).toBe(UUID_B);
+		expect(latestUuidSessionId('/root', 'main', 'default')).toBe(UUID_B);
 	});
 
 	it('swallows errors and returns undefined', () => {
@@ -62,7 +62,7 @@ describe('latestUuidSessionId', () => {
 		readdirMock.mockImplementation(() => {
 			throw new Error('boom');
 		});
-		expect(latestUuidSessionId('/root', 'main')).toBeUndefined();
+		expect(latestUuidSessionId('/root', 'main', 'default')).toBeUndefined();
 	});
 });
 

@@ -4,6 +4,24 @@ const successfulTurn = async function* () {
 };
 const runModelTurnMock = jest.fn(successfulTurn);
 
+jest.mock('electron-store', () => {
+	const fs = jest.requireActual('node:fs');
+	const path = jest.requireActual('node:path');
+	const Store = jest.requireActual('../../../../mocks/electron-store').default;
+	return class extends Store {
+		get store() {
+			return super.store;
+		}
+		set store(value: Record<string, unknown>) {
+			super.store = value;
+			fs.mkdirSync(path.dirname(this.path), { recursive: true });
+			fs.writeFileSync(this.path, JSON.stringify(value));
+		}
+	};
+});
+jest.mock('../../../../../src/main/agent/session/session_session_dir', () => ({
+	sessionDir: () => '/nonexistent-session',
+}));
 jest.mock('../../../../../src/main/settings_store', () => ({
 	getResolvedProvider: jest.fn(() => ({ id: 'test-provider', apiKey: 'key' })),
 }));
@@ -27,6 +45,7 @@ import { createSessionState } from '../../../../../src/main/agent/session';
 import { jsonTool } from '../../../../../src/main/agent/tools/tool';
 import { stream } from '../../../../../src/main/agent/runner/run_stream';
 import { respondUserInput } from '../../../../../src/main/agent/user_input/user_input_pending';
+import { buildWorkspace } from '../../../../../src/main/workspaces/build';
 
 const input = {
 	runId: 'profile-tool-test',
@@ -36,7 +55,6 @@ const input = {
 	type: 'default',
 	agentId: 'main',
 	contextMode: 'minimal',
-	interactionMode: 'default',
 	toolProfile: 'chat',
 } as const;
 
@@ -47,7 +65,7 @@ describe('chat agent tool controls', () => {
 
 	beforeEach(() => {
 		runModelTurnMock.mockReset().mockImplementation(successfulTurn);
-		resetPermissions('chat');
+		resetPermissions();
 		for (const toolId of configurableToolIds) {
 			setToolProfileTool('chat', { kind: 'builtin', id: toolId }, { permission: 'deny' });
 		}
@@ -67,31 +85,33 @@ describe('chat agent tool controls', () => {
 							},
 						],
 					}
-				: toolId === 'select_screen_source'
-					? { sources: [{ id: 'screen:1', name: 'Display 1', type: 'screen' }] }
+				: toolId === 'application'
+					? { source: 'microphone', action: 'record_status', id: 'recording' }
 					: toolId === 'bash'
 						? { command: 'true' }
-						: {};
+						: toolId === 'patch'
+							? { input: '*** Begin Patch\n*** Add File: file.txt\n+text\n*** End Patch' }
+							: ['write', 'edit'].includes(toolId)
+								? { path: 'file.txt' }
+								: {};
 		const selectedTool = jsonTool({
 			id: toolId,
 			name: toolId,
 			description: `Test ${toolId}`,
 			schema: { type: 'object' },
-			planSafe: true,
 			capability: { effects: [] },
 			execute,
 		});
 		const runInput = {
 			...input,
-			...(toolId === 'ask' ? { interactionMode: 'plan' as const } : {}),
-			...(['ask', 'select_screen_source'].includes(toolId) ? { approvalWindowId: 7 } : {}),
+			...(toolId === 'ask' ? { approvalWindowId: 7 } : {}),
 		};
 		const finalTurn =
 			toolId === 'ask'
 				? async function* () {
 						yield* [];
 						return {
-							content: '<proposed_plan>Continue.</proposed_plan>',
+							content: 'Continue.',
 							model: 'test-model',
 							toolCalls: [],
 						};
@@ -112,7 +132,7 @@ describe('chat agent tool controls', () => {
 
 		const enabledEvents = [];
 		for await (const event of stream(
-			{ location: '/workspace' },
+			{ location: '/workspace', workspace: buildWorkspace('default', '/', '/workspace') },
 			createSessionState(),
 			runInput,
 			new AbortController().signal,
@@ -144,7 +164,7 @@ describe('chat agent tool controls', () => {
 		expect((runModelTurnMock.mock.calls[0][5] as Array<{ id: string }>).map((tool) => tool.id)).toEqual([
 			toolId,
 		]);
-		expect(execute).toHaveBeenCalledTimes(['ask', 'select_screen_source'].includes(toolId) ? 0 : 1);
+		expect(execute).toHaveBeenCalledTimes(toolId === 'ask' ? 0 : 1);
 		expect(enabledEvents).toEqual(
 			expect.arrayContaining([
 				expect.objectContaining({ type: 'tool_call_start', toolName: toolId }),
@@ -156,7 +176,7 @@ describe('chat agent tool controls', () => {
 		runModelTurnMock.mockReset().mockImplementation(finalTurn);
 		const disabledEvents = [];
 		for await (const event of stream(
-			{ location: '/workspace' },
+			{ location: '/workspace', workspace: buildWorkspace('default', '/', '/workspace') },
 			createSessionState(),
 			runInput,
 			new AbortController().signal,
@@ -167,38 +187,24 @@ describe('chat agent tool controls', () => {
 
 		expect(disabledEvents[0]).toMatchObject({ type: 'run_started', tools: [] });
 		expect(runModelTurnMock.mock.calls[0][5]).toEqual([]);
-		expect(execute).toHaveBeenCalledTimes(['ask', 'select_screen_source'].includes(toolId) ? 0 : 1);
+		expect(execute).toHaveBeenCalledTimes(toolId === 'ask' ? 0 : 1);
 	});
 
-	it.each([
-		['ask', 'plan'],
-		['complete_bootstrap', 'default'],
-	] as const)('keeps required system tool %s visible with stale denied settings', async (toolId, interactionMode) => {
+	it.each(['ask', 'profile'] as const)('keeps required system tool %s visible with stale denied settings', async (toolId) => {
 		setAgentProfileTool('chat', { kind: 'builtin', id: toolId }, { permission: 'deny' });
 		const requiredTool = jsonTool({
 			id: toolId,
 			name: toolId,
 			description: toolId,
 			schema: { type: 'object' },
-			planSafe: true,
 			capability: { effects: [] },
 			execute: () => undefined,
 		});
-		if (interactionMode === 'plan') {
-			runModelTurnMock.mockImplementation(async function* () {
-				yield* [];
-				return {
-					content: '<proposed_plan>Continue.</proposed_plan>',
-					model: 'test-model',
-					toolCalls: [],
-				};
-			});
-		}
 		const events = [];
 		for await (const event of stream(
-			{ location: '/workspace' },
+			{ location: '/workspace', workspace: buildWorkspace('default', '/', '/workspace') },
 			createSessionState(),
-			{ ...input, interactionMode },
+			input,
 			new AbortController().signal,
 			{ tools: [requiredTool] }
 		)) {

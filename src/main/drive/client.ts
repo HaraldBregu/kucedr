@@ -5,7 +5,15 @@ import { basename, join } from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { getMcpOauth, saveMcpOauth } from '../mcp';
-import type { DriveCreateInput, DriveFile, DriveSyncResult, DriveUpdateInput } from '../../shared/drive_types';
+import { pluginSettings } from '../plugins/plugins_settings';
+import {
+	DRIVE_MCP_ID,
+	DRIVE_PLUGIN_ID,
+	type DriveCreateInput,
+	type DriveFile,
+	type DriveSyncResult,
+	type DriveUpdateInput,
+} from '../../shared/drive_types';
 
 const BASE = 'https://www.googleapis.com';
 const FIELDS = 'id,name,mimeType,description,parents,size,modifiedTime,webViewLink,properties,md5Checksum,trashed';
@@ -13,9 +21,9 @@ const FOLDER = 'application/vnd.google-apps.folder';
 
 export class DriveClient {
 	private async request(path: string, init: RequestInit = {}): Promise<Response> {
-		const state = getMcpOauth('google-drive');
+		const state = getMcpOauth(DRIVE_MCP_ID);
 		if (!state.tokens?.access_token) throw new Error('Connect Google Drive first.');
-		const configuredClientId = process.env.GOOGLE_CLIENT_ID?.trim();
+		const { client_id: configuredClientId, client_secret: clientSecret } = pluginSettings(DRIVE_PLUGIN_ID);
 		if (!configuredClientId || state.tokensClientId !== configuredClientId)
 			throw new Error('Google Drive credentials changed. Connect again.');
 		const send = (token: string): Promise<Response> => fetch(new URL(path, BASE), {
@@ -25,8 +33,7 @@ export class DriveClient {
 		let response = await send(state.tokens.access_token);
 		if (response.status === 401 && state.tokens.refresh_token) {
 			const clientId = configuredClientId;
-			const clientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
-			if (!clientId || !clientSecret) throw new Error('Google OAuth client credentials are missing.');
+			if (!clientSecret) throw new Error('Google OAuth client credentials are missing.');
 			const refresh = await fetch('https://oauth2.googleapis.com/token', {
 				method: 'POST',
 				headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -34,7 +41,7 @@ export class DriveClient {
 			});
 			if (!refresh.ok) throw new Error('Google Drive session expired. Connect again.');
 			const tokens = await refresh.json() as { access_token: string; expires_in?: number; token_type?: string };
-			saveMcpOauth('google-drive', { ...state, tokens: { ...state.tokens, ...tokens } });
+			saveMcpOauth(DRIVE_MCP_ID, { ...state, tokens: { ...state.tokens, ...tokens } });
 			response = await send(tokens.access_token);
 		}
 		if (!response.ok) {

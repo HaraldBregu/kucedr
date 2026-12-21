@@ -1,3 +1,4 @@
+import { appPage } from './page';
 const registerCommandWithEvent = jest.fn();
 const registerQueryWithEvent = jest.fn();
 const fromWebContents = jest.fn();
@@ -6,7 +7,7 @@ jest.mock('../../../../src/main/ipc/core/gateway', () => ({
 	registerCommandWithEvent,
 	registerQueryWithEvent,
 }));
-jest.mock('electron', () => ({ BrowserWindow: { fromWebContents } }));
+jest.mock('electron', () => ({ app: { getAppPath: () => process.cwd() }, BrowserWindow: { fromWebContents } }));
 
 import { MemoryIpc } from '../../../../src/main/ipc/memory';
 import { MemoryChannels } from '../../../../src/shared/ipc_channels_definitions';
@@ -14,7 +15,7 @@ import { MemoryChannels } from '../../../../src/shared/ipc_channels_definitions'
 const memory = Object.fromEntries(Object.keys(MemoryChannels).map((key) => [key, jest.fn()]));
 const windows = { has: jest.fn() };
 const apps = { has: jest.fn() };
-const frame = {};
+const frame = { ...appPage };
 const sender = { mainFrame: frame };
 const event = { sender, senderFrame: frame };
 
@@ -26,7 +27,7 @@ beforeEach(() => {
 	new MemoryIpc().register({
 		windows: windows as never,
 		apps: apps as never,
-		memory: memory as never,
+		memory: () => memory as never,
 	});
 });
 

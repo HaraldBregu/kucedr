@@ -5,7 +5,7 @@ export class AppState {
 		return this._isQuitting;
 	}
 
-	setQuitting(): void {
-		this._isQuitting = true;
+	setQuitting(quitting = true): void {
+		this._isQuitting = quitting;
 	}
 }

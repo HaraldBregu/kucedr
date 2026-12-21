@@ -19,8 +19,6 @@ function accountProvider(overrides: Partial<AccountProvider> = {}): AccountProvi
 		persistence: 'encrypted',
 		subscribe: jest.fn(() => jest.fn()),
 		restore: jest.fn(async () => null),
-		getProfile: jest.fn(async () => ({ firstName: 'Ada', lastName: 'Byron' })),
-		updateProfile: jest.fn(async (_userId, profile) => profile),
 		signIn: jest.fn(async () => currentSession),
 		signInWithGoogle: jest.fn(async () => 'https://accounts.example.test'),
 		signUp: jest.fn(async () => currentSession),
@@ -84,12 +82,6 @@ it('limits a recovery session to recovery operations', async () => {
 	});
 	expect(service.getAccessToken()).toBeNull();
 	expect(service.getSignedInUserId()).toBeUndefined();
-	await expect(service.getProfile()).rejects.toThrow('Sign in to manage your account.');
-	await expect(service.updateProfile({ firstName: 'Grace', lastName: 'Hopper' })).rejects.toThrow(
-		'Sign in to manage your account.'
-	);
-	expect(provider.getProfile).not.toHaveBeenCalled();
-	expect(provider.updateProfile).not.toHaveBeenCalled();
 });
 
 it('notifies session listeners when a device account mismatch rejects a session', async () => {

@@ -5,11 +5,13 @@
 	"files": [
 		"out/**",
 		"resources/**",
-		"!resources/mcp/gmail-smtp/**",
-		"!resources/mcp/resend/**",
-		"!resources/skills/**",
+		"THIRD_PARTY_NOTICES.md",
+		"!resources/bin/**",
 		"!resources/sounds/**",
-		"!resources/svgs/**"
+		"!resources/svgs/**",
+		"!node_modules/@sap/**",
+		"!node_modules/@anthropic-ai/claude-agent-sdk-*/**",
+		"!**/*.map"
 	],
 	"icon": "./resources/icons/win/icon.ico",
 	"fileAssociations": [
@@ -28,7 +30,11 @@
 			"schemes": ["kucedr"]
 		}
 	],
-	"publish": null,
+	"publish": {
+		"provider": "github",
+		"owner": "HaraldBregu",
+		"repo": "kucedr"
+	},
 	"asar": true,
 	"electronFuses": {
 		"enableCookieEncryption": true,
@@ -39,10 +45,11 @@
 		"resetAdHocDarwinSignature": true
 	},
 	"asarUnpack": [
-		"node_modules/@openai/codex*/**/*",
 		"node_modules/@anthropic-ai/sandbox-runtime/vendor/**/*",
 		"node_modules/@silvia-odwyer/photon-node/**/*",
-		"node_modules/node-pty/**/*"
+		"node_modules/node-pty/**/*",
+		"node_modules/@trycua/**/*",
+		"node_modules/@ubjs/**/*"
 	],
 	"nodeGypRebuild": false,
 	"buildDependenciesFromSource": false,
@@ -107,6 +114,8 @@
 					"**/*",
 					"!mcp/gmail-smtp/**",
 					"!mcp/resend/**",
+					"!plugins/README.md",
+					"!plugins/**/smoke.mjs",
 					"!skills/**",
 					"!sounds/**",
 					"!svgs/**"
@@ -160,6 +169,8 @@
 					"**/*",
 					"!mcp/gmail-smtp/**",
 					"!mcp/resend/**",
+					"!plugins/README.md",
+					"!plugins/**/smoke.mjs",
 					"!skills/**",
 					"!sounds/**",
 					"!svgs/**"
@@ -216,6 +227,8 @@
 					"**/*",
 					"!mcp/gmail-smtp/**",
 					"!mcp/resend/**",
+					"!plugins/README.md",
+					"!plugins/**/smoke.mjs",
 					"!skills/**",
 					"!sounds/**",
 					"!svgs/**"
@@ -237,8 +250,8 @@
 		"artifactName": "${productName}-${version}.${ext}",
 		"displayLanguageSelector": true,
 		"runAfterFinish": false,
-		"language": "1040",
-		"installerLanguages": ["it-IT", "en-US", "es-ES", "fr-FR", "de-DE"]
+		"language": "1033",
+		"installerLanguages": ["en-US", "it-IT"]
 	},
 	"portable": {
 		"artifactName": "${productName}-Portable-${version}-${arch}.${ext}",

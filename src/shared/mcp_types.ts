@@ -1,4 +1,5 @@
 import { MCP_APPROVAL_POLICIES } from './mcp_definitions';
+import type { PluginSource } from './plugin_types';
 
 export type McpApprovalPolicy = (typeof MCP_APPROVAL_POLICIES)[number];
 
@@ -16,11 +17,14 @@ export interface McpHttpData extends McpBase {
 	readonly type: 'http';
 	readonly url: string;
 	readonly token?: string;
+	readonly settings?: Readonly<Record<string, string>>;
 	readonly client_id?: string;
 	readonly client_secret?: string;
 	readonly refresh_token?: string;
 	readonly token_expires_at?: string;
 	readonly last_refreshed_at?: string;
+	/** The saved secrets' last characters, by field; Settings shows them and never saves them back. */
+	readonly hints?: Readonly<Record<string, string>>;
 }
 
 export interface McpStdioData extends McpBase {
@@ -45,6 +49,8 @@ export type McpServerInfo = {
 	readonly data: McpData;
 	readonly path?: string;
 	readonly diagnostic?: string;
+	/** Set when an installed plugin contributes this server. */
+	readonly plugin?: PluginSource;
 };
 
 export type McpLocalDiagnostic = {
@@ -72,6 +78,7 @@ export type McpLocalImportResult = {
 export type McpToolDetail = {
 	readonly name: string;
 	readonly description?: string;
+	readonly inputSchema?: Readonly<Record<string, unknown>>;
 	readonly permission?: import('./agent_tools').AgentToolPermission;
 };
 

@@ -5,6 +5,8 @@ import type { DataScope } from '../../shared/data_types';
 import type { Agent } from '../agent/agent';
 import { DataController } from '../data/data_controller';
 import { normalizeDataScope } from '../data/data_scope';
+import { getChatRetention, setChatRetention } from '../retention/state';
+import { sweepChats } from '../retention/sweep';
 import type { EventBus } from '../event_bus';
 import type { IpcModule } from './core/module';
 import type { AppRegistry } from '../apps/app_registry';
@@ -24,12 +26,14 @@ export class DataIpc implements IpcModule<DataIpcDeps> {
 		const controller = new DataController(agent);
 		const trusted = new TrustedRenderer(windows, apps);
 		trusted.query(DataChannels.listScopes, () => controller.listScopes());
+		trusted.query(DataChannels.getStorageUsage, () => controller.getStorageUsage());
 		trusted.commandWithEvent(DataChannels.export, async (event, input) => {
 			const scope = normalizeDataScope(input);
+			const extension = scope.kind === 'memory' ? 'md' : 'json';
 			const options = {
 				title: 'Export Kucedr data',
-				defaultPath: `${this.fileName(scope)}.json`,
-				filters: [{ name: 'Kucedr data export', extensions: ['json'] }],
+				defaultPath: `${this.fileName(scope)}.${extension}`,
+				filters: [{ name: 'Kucedr data export', extensions: [extension] }],
 			};
 			const window = BrowserWindow.fromWebContents(event.sender);
 			const result = await (window
@@ -37,6 +41,26 @@ export class DataIpc implements IpcModule<DataIpcDeps> {
 				: dialog.showSaveDialog(options));
 			if (result.canceled || !result.filePath) return undefined;
 			return controller.export(scope, path.resolve(result.filePath));
+		});
+		trusted.commandWithEvent(DataChannels.exportAll, async (event) => {
+			const options = {
+				title: 'Export all Kucedr data',
+				defaultPath: 'kucedr-data-export.json',
+				filters: [{ name: 'Kucedr data export', extensions: ['json'] }],
+			};
+			const window = BrowserWindow.fromWebContents(event.sender);
+			const result = await (window
+				? dialog.showSaveDialog(window, options)
+				: dialog.showSaveDialog(options));
+			if (result.canceled || !result.filePath) return undefined;
+			return controller.exportAll(path.resolve(result.filePath));
+		});
+		const sweep = (): void => void sweepChats(agent).catch(() => undefined);
+		trusted.query(DataChannels.getChatRetention, () => getChatRetention());
+		trusted.command(DataChannels.setChatRetention, (days) => {
+			const saved = setChatRetention(days);
+			sweep();
+			return saved;
 		});
 		trusted.query(DataChannels.previewPurge, (input) => {
 			return controller.previewPurge(normalizeDataScope(input));

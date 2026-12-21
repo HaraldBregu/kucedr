@@ -1,11 +1,27 @@
-import path from 'node:path';
 import { chromium, type BrowserContext, type Page } from 'playwright-core';
 import { z } from 'zod';
-import { userDataLocation } from '../../../shared/user_data_location';
-import { saveMedia } from '../../../shared/media';
+import { BROWSER_ROUTES } from '../../../../shared/browser';
+import { dangerous } from '../../../shield/dangerous';
+import { ONION_RULES } from '../../../shield/onion';
+import { refuse } from '../../../shield/refuse';
+import { sinkhole } from '../../../shield/sinkhole';
+import { strip } from '../../../shield/strip';
+import { verdict, type ShieldRequest } from '../../../shield/verdict';
+import { webrtc } from '../../../shield/webrtc';
+import { publicUrl } from '../../../public';
+import { currentWorkspace } from '../../../workspaces/current';
+import { requireUnrestrictedNetwork } from '../../../privacy/state';
+import { executionScope } from '../../execution/scope';
+import { mediaAccess } from '../../permissions/media_access';
 import { tool } from '../tool';
 import { runBrowserPageOperation } from './browser_abort';
-import { browserSession, type BrowserSession } from './browser/session';
+import { observe } from './browser/observe';
+import { saveCapture, type CaptureKind } from './browser/record';
+import { run } from './browser/run';
+import { secret } from './browser/secret';
+import { browserSession, browserSessions, type BrowserSession } from './browser/session';
+import { SNAPSHOT_SCRIPT } from './browser/snapshot';
+import { BROWSER_TIMEOUT_MS as DEFAULT_TIMEOUT_MS, CONSOLE_BUFFER_MAX, SNAPSHOT_MAX_TEXT } from './browser/limits';
 
 const ACTIONS = [
 	'status',
@@ -19,8 +35,10 @@ const ACTIONS = [
 	'snapshot',
 	'screenshot',
 	'pdf',
+	'archive',
 	'console',
 	'act',
+	'sign_in',
 ] as const;
 
 const ACT_KINDS = [
@@ -33,11 +51,31 @@ const ACT_KINDS = [
 	'fill',
 	'wait',
 	'evaluate',
+	'scroll',
 ] as const;
 
-const SNAPSHOT_MAX_TEXT = 4_000;
-const CONSOLE_BUFFER_MAX = 100;
-const DEFAULT_TIMEOUT_MS = 15_000;
+const DISABLED_FEATURES = [
+	'AvoidUnnecessaryBeforeUnloadCheckSync',
+	'DestroyProfileOnBrowserClose',
+	'DialMediaRouteProvider',
+	'GlobalMediaControls',
+	'HttpsUpgrades',
+	'LensOverlay',
+	'MediaRouter',
+	'PaintHolding',
+	'ThirdPartyStoragePartitioning',
+	'BlockOriginHeaderModificationOnRedirect',
+	'AvoidCorsURLLoaderRestartOnRedirect',
+	'Translate',
+	'AutoDeElevate',
+	'OptimizationHints',
+	'NetworkTimeServiceQuerying',
+	'AimEnabled',
+	'msForceBrowserSignIn',
+	'msEdgeUpdateLaunchServicesPreferredVersion',
+	'AutofillServerCommunication',
+];
+const pageOwners = new WeakMap<Page, string>();
 
 function trackPage(page: Page, session: BrowserSession = browserSession()): string {
 	const id = `t${session.nextTabId++}`;
@@ -53,31 +91,95 @@ function trackPage(page: Page, session: BrowserSession = browserSession()): stri
 		session.pages.delete(id);
 		session.consoleLogs.delete(id);
 	});
+	if (process.platform === 'win32')
+		page.on('request', (request) => {
+			if (request.redirectedFrom() && dangerous(new URL(request.url()).hostname)) void page.close().catch(() => undefined);
+		});
+	page.on('request', (request) => {
+		if (!request.redirectedFrom() || !request.isNavigationRequest()) return;
+		void shielded(
+			{
+				url: request.url(),
+				method: request.method(),
+				resourceType: request.frame().parentFrame() ? request.resourceType() : 'mainFrame',
+			},
+			page.url()
+		)
+			.then((allowed) => (allowed ? undefined : page.close()))
+			.catch(() => undefined);
+	});
 	return id;
 }
 
 async function ensureStarted(signal?: AbortSignal): Promise<BrowserContext> {
 	signal?.throwIfAborted();
+	requireUnrestrictedNetwork();
 	const session = browserSession();
 	if (session.closed) throw new Error('Browser run has ended.');
 	if (session.context) return session.context;
 	if (!session.starting) {
-		const userDataDir = session.headless ? '' : path.join(userDataLocation(), 'agent-browser');
-		session.starting = chromium.launchPersistentContext(userDataDir, {
+		session.starting = chromium.launchPersistentContext('', {
 			channel: 'chrome',
-			headless: session.headless,
+			headless: true,
 			viewport: null,
 			timeout: DEFAULT_TIMEOUT_MS,
+			chromiumSandbox: true,
+			args: [
+				`--host-resolver-rules=${process.platform === 'win32' ? ONION_RULES : `${ONION_RULES}, ${sinkhole()}`}`,
+				`--webrtc-ip-handling-policy=${webrtc(false)}`,
+				`--disable-features=${DISABLED_FEATURES.join(',')}`,
+			],
 		}).then(async (launched) => {
 			if (session.closed || signal?.aborted) {
 				await launched.close();
 				signal?.throwIfAborted();
 				throw new Error('Browser run has ended.');
 			}
-			session.context = launched;
 			launched.setDefaultTimeout(DEFAULT_TIMEOUT_MS);
+			await launched.route('**/*', async (route) => {
+				const request = route.request();
+				let navigation = false;
+				let allowed: boolean;
+				try {
+					navigation =
+						request.isNavigationRequest() && request.method() === 'GET' && !request.frame().parentFrame();
+					const body = request.postDataBuffer();
+					allowed = await shielded(
+						{
+							url: request.url(),
+							method: request.method(),
+							resourceType: navigation ? 'mainFrame' : request.resourceType(),
+							uploadData: body ? [{ bytes: body }] : undefined,
+						},
+						request.serviceWorker() ? undefined : request.frame().page().url()
+					);
+				} catch {
+					allowed = false;
+				}
+				const location = allowed && navigation ? strip(request.url()) : undefined;
+				await (
+					!allowed
+						? route.abort('blockedbyclient')
+						: location
+							? route.fulfill({ status: 307, headers: { location } })
+							: route.continue()
+				).catch(() => undefined);
+			});
+			await launched.routeWebSocket(/.*/, async (socket) => {
+				const allowed = await shielded(
+					{ url: socket.url(), method: 'GET', resourceType: 'webSocket' },
+					undefined
+				).catch(() => false);
+				if (allowed) socket.connectToServer();
+				else await socket.close().catch(() => undefined);
+			});
+			session.context = launched;
 			launched.on('page', (page) => {
 				if (![...session.pages.values()].includes(page)) trackPage(page, session);
+				void page.opener().then((opener) => {
+					const owner = opener && pageOwners.get(opener);
+					if (owner) pageOwners.set(page, owner);
+				}, () => undefined);
 			});
 			launched.on('close', () => {
 				session.context = null;
@@ -100,6 +202,18 @@ async function ensureStarted(signal?: AbortSignal): Promise<BrowserContext> {
 	return launched;
 }
 
+async function saveFrom(
+	id: string,
+	page: Page,
+	kind: CaptureKind,
+	base64: string,
+	directory?: string,
+	signal?: AbortSignal
+): Promise<string> {
+	const captured = { url: page.url(), title: await page.title(), route: 'direct' as const, workspace: currentWorkspace().id };
+	return JSON.stringify({ targetId: id, ...(await saveCapture(kind, base64, captured, directory, signal)) });
+}
+
 function getPage(targetId?: string): { id: string; page: Page } {
 	const { pages } = browserSession();
 	if (targetId) {
@@ -107,17 +221,31 @@ function getPage(targetId?: string): { id: string; page: Page } {
 		if (!page) throw new Error(`Unknown tab "${targetId}". Use action "tabs" to list open tabs.`);
 		return { id: targetId, page };
 	}
-	const last = [...pages.entries()].at(-1);
-	if (!last) throw new Error('No open tabs. Use action "open" with a url first.');
+	const entries = [...pages.entries()];
+	const owner = executionScope.getStore()?.ownerId;
+	const last =
+		entries.filter(([, page]) => pageOwners.get(page) === owner).at(-1) ??
+		(entries.length === 1 ? entries[0] : undefined);
+	if (!last)
+		throw new Error(
+			entries.length
+				? 'Several tabs are open and none was opened by this chat. Pass a targetId from action "tabs".'
+				: 'No open tabs. Use action "open" with a url first.'
+		);
 	return { id: last[0], page: last[1] };
 }
 
-// ponytail: scheme check only, no private-host blocking — driving localhost apps
-// is a core use case, and the agent already has exec/file tools (no new access)
-function assertHttpUrl(url: string): string {
+async function shielded(request: ShieldRequest, top: string | undefined): Promise<boolean> {
+	if (verdict(request, false, top)) return false;
+	return publicUrl(request.url.replace(/^ws(s?):/i, 'http$1:')).then(() => true, () => false);
+}
+
+async function assertHttpUrl(url: string): Promise<string> {
 	const parsed = new URL(url);
 	if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:')
 		throw new Error('Invalid URL: must be http or https');
+	refuse(parsed);
+	await publicUrl(parsed.toString());
 	return parsed.toString();
 }
 
@@ -126,34 +254,6 @@ function refSelector(ref: string): string {
 	return `[data-agent-ref="${ref}"]`;
 }
 
-// Runs in the page: tags interactive elements with data-agent-ref and returns a compact outline.
-const SNAPSHOT_SCRIPT = `(() => {
-	const selector = 'a[href], button, input, select, textarea, [role="button"], [role="link"], [role="checkbox"], [role="radio"], [role="tab"], [role="menuitem"], [role="combobox"], [contenteditable="true"]';
-	const visible = (el) => {
-		const rect = el.getBoundingClientRect();
-		if (rect.width === 0 || rect.height === 0) return false;
-		const style = getComputedStyle(el);
-		return style.visibility !== 'hidden' && style.display !== 'none';
-	};
-	const elements = [];
-	let i = 0;
-	for (const el of document.querySelectorAll(selector)) {
-		if (!visible(el)) continue;
-		i += 1;
-		const ref = 'e' + i;
-		el.setAttribute('data-agent-ref', ref);
-		elements.push({
-			ref,
-			tag: el.tagName.toLowerCase(),
-			role: el.getAttribute('role') || undefined,
-			type: el.getAttribute('type') || undefined,
-			text: (el.innerText || el.value || '').trim().slice(0, 120) || undefined,
-			name: el.getAttribute('aria-label') || el.getAttribute('placeholder') || el.getAttribute('name') || undefined,
-			href: el.getAttribute('href') || undefined,
-		});
-	}
-	return { title: document.title, text: (document.body?.innerText || '').trim(), elements };
-})()`;
 
 async function tabList(signal?: AbortSignal): Promise<{ targetId: string; url: string; title: string }[]> {
 	const list: { targetId: string; url: string; title: string }[] = [];
@@ -182,7 +282,11 @@ async function runAct(params: {
 	selector?: string;
 	loadState?: 'load' | 'domcontentloaded' | 'networkidle';
 	timeoutMs?: number;
+	direction?: 'up' | 'down' | 'left' | 'right';
+	amount?: number;
 }, signal?: AbortSignal): Promise<string> {
+	if (secret(params))
+		throw new Error('Blocked: the action contains a stored key or token, which must not be given to a page.');
 	const { page } = getPage(params.targetId);
 	return runBrowserPageOperation(page, signal, async () => {
 		const timeout = params.timeoutMs;
@@ -235,9 +339,28 @@ async function runAct(params: {
 			else if (params.loadState) await page.waitForLoadState(params.loadState, { timeout });
 			else await page.waitForTimeout(params.timeMs ?? 1_000);
 			return 'waited';
+		case 'scroll': {
+			if (params.ref) {
+				await locator(params.ref).scrollIntoViewIfNeeded({ timeout });
+				return `scrolled to ${params.ref}`;
+			}
+			const direction = params.direction ?? 'down';
+			const vertical = direction === 'up' || direction === 'down';
+			const [width, height] = (await page.evaluate('[innerWidth, innerHeight]')) as [number, number];
+			const delta = (vertical ? height : width) * (params.amount ?? 1) * (direction === 'up' || direction === 'left' ? -1 : 1);
+			await page.mouse.move(width / 2, height / 2);
+			await page.mouse.wheel(vertical ? 0 : delta, vertical ? delta : 0);
+			return `scrolled ${direction}`;
+		}
 		case 'evaluate': {
 			if (!params.fn) throw new Error('act "evaluate" requires fn (a JS expression or function).');
-				const result = await page.evaluate(params.fn);
+				const fn = params.fn;
+			const result = await page
+				.evaluate(`(() => { const value = (${fn}\n); return typeof value === 'function' ? value() : value; })()`)
+				.catch((error: unknown) => {
+					if (!(error instanceof Error) || !error.message.includes('SyntaxError')) throw error;
+					return page.evaluate(fn);
+				});
 				return JSON.stringify(result) ?? 'undefined';
 			}
 		}
@@ -249,21 +372,33 @@ export const useWebBrowserTool = tool({
 	category: 'web',
 	name: 'Use web browser',
 	description:
-		'Drive a real Chrome browser for interactive web tasks: login flows, clicking UI, screenshots, PDFs, pages that need JavaScript. Heavier than fetch_web_page. Typical flow: open → snapshot (get element refs) → act (click/type on refs). The browser uses a persistent profile, so logins survive restarts.',
+		"Drive the browser pane beside the chat for interactive web tasks: sign-ins, clicks, forms, scrolling, screenshots, PDFs, full-page archives (MHTML) and pages that need JavaScript. Heavier than fetch_web_page, so prefer that for plain reading. Flow: snapshot for element refs, act on refs, snapshot again; refs change after navigation or the user's input. Without a targetId, actions go to the tab this reply last used, else the tab on screen (\"this page\"), else this chat's last tab. screenshot, pdf and archive return a SHA-256 and a record file saved beside them; cite captures by path. On a sign-in page, sign_in fills a saved login after the user approves, without showing you the password; then submit with act. Close only tabs you opened.",
 	inputSchema: z.object({
 		action: z.enum(ACTIONS).describe('Browser command to run.'),
-		targetId: z.string().optional().describe('Tab id from "tabs" output. Defaults to the most recent tab.'),
+		targetId: z
+			.string()
+			.optional()
+			.describe('Tab id from "tabs" output, which marks the tab on screen ("shown") and this chat\'s tabs ("mine").'),
 		url: z.string().optional().describe('URL for open/navigate.'),
+		route: z
+			.enum(BROWSER_ROUTES)
+			.optional()
+			.describe(
+				'open: how the tab connects: "direct" (with logins), "private" (nothing kept), "proxy", "vpn" (the connected VPN), or "tor" (.onion; asks approval). Default: the workspace\'s setting, else direct; background runs are always direct. Page text still reaches the model provider.'
+			),
 		back: z.boolean().optional().describe('navigate: go back in history instead of to a url.'),
 		forward: z.boolean().optional().describe('navigate: go forward in history.'),
+		reload: z.boolean().optional().describe('navigate: reload the page.'),
 		fullPage: z.boolean().optional().describe('screenshot: capture the full scrollable page.'),
 		directory: z.string().optional().describe(
-			'screenshot/pdf: directory to save the file in. Defaults to ~/.kucedr/library; only set it when the user asks for a specific location. Relative paths resolve from the agent workspace; absolute paths and ~ are supported.'
+			'screenshot/pdf/archive: save directory; only when the user asks for one.'
 		),
 		limit: z.number().int().min(1).optional().describe('console: max messages to return.'),
 		maxChars: z.number().int().min(100).optional().describe('snapshot: max page text characters.'),
 		kind: z.enum(ACT_KINDS).optional().describe('act: interaction kind.'),
-		ref: z.string().optional().describe('act/screenshot: element ref from snapshot (e.g. "e12").'),
+		ref: z.string().optional().describe('act/screenshot: element ref from snapshot (e.g. "e12"). act scroll: scroll it into view.'),
+		direction: z.enum(['up', 'down', 'left', 'right']).optional().describe('act scroll: direction without a ref. Default down.'),
+		amount: z.number().min(0.1).max(20).optional().describe('act scroll: screens to scroll. Default 1.'),
 		text: z.string().optional().describe('act type: text to enter.'),
 		submit: z.boolean().optional().describe('act type: press Enter after typing.'),
 		doubleClick: z.boolean().optional().describe('act click: double-click.'),
@@ -284,12 +419,23 @@ export const useWebBrowserTool = tool({
 			.optional()
 			.describe('act wait: page load state to wait for.'),
 		timeoutMs: z.number().int().min(1).optional().describe('act: per-action timeout override.'),
+		username: z
+			.string()
+			.optional()
+			.describe('sign_in: which saved login to use when the site has several. Default: the first.'),
 	}),
+	access: ({ action, directory }) =>
+		action === 'snapshot' || action === 'screenshot' || action === 'pdf' || action === 'archive' ? mediaAccess(directory) : {},
 	execute: async (params, signal) => {
 		signal?.throwIfAborted();
+		if (!browserSessions.getStore()) return observe(() => run(params, signal));
+		if (params.route && params.route !== 'direct')
+			throw new Error('Private, Tor and proxy tabs are only available in the browser pane, not in background runs.');
 		const session = browserSession();
 		if (session.closed) throw new Error('Browser run has ended.');
 		switch (params.action) {
+			case 'sign_in':
+				throw new Error('Saved logins are filled in the browser pane only, not in background runs.');
 			case 'status':
 				return JSON.stringify({ running: session.context !== null, tabs: await tabList(signal) });
 			case 'start': {
@@ -304,13 +450,20 @@ export const useWebBrowserTool = tool({
 				return JSON.stringify({ tabs: await tabList(signal) });
 			case 'open': {
 				if (!params.url) throw new Error('open requires a url.');
-				const url = assertHttpUrl(params.url);
+				const url = await assertHttpUrl(params.url);
 				const ctx = await ensureStarted(signal);
 				const page = await ctx.newPage();
+				const owner = executionScope.getStore()?.ownerId;
+				if (owner) pageOwners.set(page, owner);
 				const targetId = [...session.pages.entries()].find(([, p]) => p === page)?.[0] ?? trackPage(page);
-				await runBrowserPageOperation(page, signal, () =>
-					page.goto(url, { waitUntil: 'domcontentloaded' })
-				);
+				try {
+					await runBrowserPageOperation(page, signal, () =>
+						page.goto(url, { waitUntil: 'domcontentloaded' })
+					);
+				} catch (error) {
+					await page.close().catch(() => undefined);
+					throw error;
+				}
 				return JSON.stringify({ targetId, url: page.url(), title: await page.title() });
 			}
 			case 'focus': {
@@ -328,9 +481,10 @@ export const useWebBrowserTool = tool({
 				await runBrowserPageOperation(page, signal, async () => {
 					if (params.back) await page.goBack({ waitUntil: 'domcontentloaded' });
 					else if (params.forward) await page.goForward({ waitUntil: 'domcontentloaded' });
+					else if (params.reload) await page.reload({ waitUntil: 'domcontentloaded' });
 					else if (params.url)
-						await page.goto(assertHttpUrl(params.url), { waitUntil: 'domcontentloaded' });
-					else throw new Error('navigate requires url, back, or forward.');
+						await page.goto(await assertHttpUrl(params.url), { waitUntil: 'domcontentloaded' });
+					else throw new Error('navigate requires url, back, forward, or reload.');
 				});
 				return JSON.stringify({ targetId: id, url: page.url(), title: await page.title() });
 			}
@@ -342,20 +496,18 @@ export const useWebBrowserTool = tool({
 					title: string;
 					text: string;
 					elements: unknown[];
+					elementsTruncated?: string;
 				};
 				const maxText = params.maxChars ?? SNAPSHOT_MAX_TEXT;
-				return JSON.stringify(
-					{
-						targetId: id,
-						url: page.url(),
-						title: snapshot.title,
-						text: snapshot.text.slice(0, maxText),
-						textTruncated: snapshot.text.length > maxText,
-						elements: snapshot.elements,
-					},
-					null,
-					2,
-				);
+				return JSON.stringify({
+					targetId: id,
+					url: page.url(),
+					title: snapshot.title,
+					text: snapshot.text.slice(0, maxText),
+					textTruncated: snapshot.text.length > maxText,
+					elements: snapshot.elements,
+					elementsTruncated: snapshot.elementsTruncated,
+				});
 			}
 			case 'screenshot': {
 				const { id, page } = getPage(params.targetId);
@@ -364,18 +516,31 @@ export const useWebBrowserTool = tool({
 						? page.locator(refSelector(params.ref)).screenshot()
 						: page.screenshot({ fullPage: params.fullPage })
 				);
-				const file = await saveMedia(
-					'browser', 'png', data.toString('base64'), params.directory, signal
+				return saveFrom(
+					id,
+					page,
+					params.ref ? 'screenshot-element' : params.fullPage ? 'screenshot-full' : 'screenshot',
+					data.toString('base64'),
+					params.directory,
+					signal
 				);
-				return JSON.stringify({ targetId: id, path: file });
 			}
 			case 'pdf': {
 				const { id, page } = getPage(params.targetId);
 				const data = await runBrowserPageOperation(page, signal, () => page.pdf());
-				const file = await saveMedia(
-					'browser', 'pdf', data.toString('base64'), params.directory, signal
-				);
-				return JSON.stringify({ targetId: id, path: file });
+				return saveFrom(id, page, 'pdf', data.toString('base64'), params.directory, signal);
+			}
+			case 'archive': {
+				const { id, page } = getPage(params.targetId);
+				const { data } = await runBrowserPageOperation(page, signal, async () => {
+					const cdp = await page.context().newCDPSession(page);
+					try {
+						return await cdp.send('Page.captureSnapshot', { format: 'mhtml' });
+					} finally {
+						await cdp.detach().catch(() => undefined);
+					}
+				});
+				return saveFrom(id, page, 'archive', Buffer.from(data).toString('base64'), params.directory, signal);
 			}
 			case 'console': {
 				const { id } = getPage(params.targetId);

@@ -1,8 +1,6 @@
 export function formatReplyMessage(message: string, replyTo?: string): string {
-	const quoted = replyTo?.trim();
-	if (!quoted) return message;
-	return `> **Replying to Kucedr**\n>\n${quoted
-		.split(/\r?\n/)
-		.map((line) => `> ${line}`)
-		.join('\n')}\n\n${message}`;
+	const line = replyTo?.trim().split(/\r?\n/)[0].trim();
+	if (!line) return message;
+	const excerpt = line.length > 80 ? `${line.slice(0, 80).trimEnd()}…` : line;
+	return `> **Replying to Kucedr**\n> ${excerpt}\n\n${message}`;
 }

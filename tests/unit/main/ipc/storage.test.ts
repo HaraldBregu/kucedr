@@ -1,3 +1,4 @@
+import { appPage } from './page';
 const registerCommandWithEvent = jest.fn();
 const registerQueryWithEvent = jest.fn();
 const getStorageSettings = jest.fn();
@@ -26,14 +27,14 @@ jest.mock('../../../../src/main/ipc/core/gateway', () => ({
 	registerQueryWithEvent,
 }));
 jest.mock('../../../../src/main/storage', () => ({
-	getStorageSettings,
 	pickFolders: jest.fn(),
-	pullFiles: jest.fn(),
-	pushFiles: jest.fn(),
+	syncFolders: jest.fn(),
+}));
+jest.mock('../../../../src/main/backup', () => ({
+	getStorageSettings,
+	nextStorageSync: jest.fn(),
 	rescheduleStorageSync,
 	saveStorageSettings,
-	syncFolders: jest.fn(),
-	withStorageLock: jest.fn(),
 }));
 
 import { StorageIpc } from '../../../../src/main/ipc/storage';
@@ -49,7 +50,7 @@ const storageOperations = {
 	restore: jest.fn(),
 };
 const authService = { getSignedInUserId: jest.fn() };
-const mainFrame = {};
+const mainFrame = { ...appPage };
 const sender = { id: 1, mainFrame };
 const event = { sender, senderFrame: mainFrame };
 

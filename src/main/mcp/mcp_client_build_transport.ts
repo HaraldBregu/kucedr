@@ -5,6 +5,9 @@ import {
 } from '@modelcontextprotocol/sdk/client/stdio.js';
 import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js';
 import type { McpData } from '../../shared/mcp_types';
+import { TELEMETRY_OPT_OUTS } from '../agent/execution/optouts';
+import { requireUnrestrictedNetwork } from '../privacy/state';
+import { mcpHeaders } from './headers';
 import { findMcpService } from './manifest';
 import { mcpOAuthOptions } from './oauth_options';
 import { createOAuthProvider } from './mcp_oauth_create_provider';
@@ -15,10 +18,11 @@ import { parseMcpUrl } from './url';
 
 export function buildTransport(id: string, data: McpData): Transport {
 	if (data.type === 'stdio') {
+		requireUnrestrictedNetwork();
 		return new StdioClientTransport({
 			command: data.command,
 			args: data.args ? [...data.args] : undefined,
-			env: data.env ? { ...getDefaultEnvironment(), ...data.env } : undefined,
+			env: { ...getDefaultEnvironment(), ...TELEMETRY_OPT_OUTS, ...data.env },
 			cwd: data.cwd ?? process.cwd(),
 		});
 	}
@@ -27,26 +31,35 @@ export function buildTransport(id: string, data: McpData): Transport {
 	const service = findMcpService(data.url);
 	if (service?.oauth?.credentials_required && !data.token && !data.client_id) {
 		throw new Error(
-			'GitHub remote MCP requires a personal access token. GitHub does not support dynamic client registration.'
+			`${service.name} remote MCP requires a personal access token. ${service.name} does not support dynamic client registration.`
 		);
 	}
-	const headers = data.token ? { Authorization: `Bearer ${data.token}` } : undefined;
-	const managedCredentials = Boolean(service?.oauth?.client_id_env);
+	const headers =
+		data.token || service?.headers
+			? {
+					...(data.token ? { Authorization: `Bearer ${data.token}` } : {}),
+					...mcpHeaders(service, data.settings),
+				}
+			: undefined;
+	const managedCredentials = Boolean(service?.oauth?.client_id_setting);
 
 	return new StreamableHTTPClientTransport(url, {
 		fetch: service?.oauth?.google_fetch ? createGoogleMcpFetch() : createMcpFetch(),
-		authProvider: createOAuthProvider({
-			...mcpOAuthOptions(data.url),
-			storage: {
-				load: () => getMcpOauth(id),
-				save: (state) => saveMcpOauth(id, state),
-			},
-			...(managedCredentials
-				? {}
-				: data.client_id
-					? { clientId: data.client_id, clientSecret: data.client_secret }
-					: {}),
-		}),
+		authProvider:
+			service?.authentication === 'api-key'
+				? undefined
+				: createOAuthProvider({
+						...mcpOAuthOptions(data.url),
+						storage: {
+							load: () => getMcpOauth(id),
+							save: (state) => saveMcpOauth(id, state),
+						},
+						...(managedCredentials
+							? {}
+							: data.client_id
+								? { clientId: data.client_id, clientSecret: data.client_secret }
+								: {}),
+					}),
 		requestInit: headers ? { headers } : undefined,
 	});
 }

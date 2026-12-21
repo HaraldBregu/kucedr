@@ -1,6 +1,32 @@
-export type ModelReasoningEffort = 'none' | 'minimal' | 'low' | 'medium' | 'high' | 'xhigh';
+import type { BotAvatar } from './bot';
 
-export type AgentInteractionMode = 'default' | 'plan';
+export const MODEL_REASONING_EFFORTS = ['none', 'instant', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'] as const;
+
+export type ModelReasoningEffort = (typeof MODEL_REASONING_EFFORTS)[number];
+
+export interface AgentRunBudget {
+	turns?: number;
+	tokens?: number;
+}
+
+export const CHAT_TITLE_MAX = 120;
+export const MAIN_AGENT_ID = 'main';
+
+export const RUN_BUDGET_QUESTION_ID = 'run-budget';
+export const RUN_BUDGET_TOOL_PREFIX = 'run-budget:';
+
+export interface AgentRunBudgetWarning {
+	type: 'run_budget_warning';
+	unit: 'turns' | 'tokens';
+	used: number;
+	limit: number;
+}
+
+export interface AgentModelRetry {
+	type: 'model_retry';
+	attempt: number;
+	attempts: number;
+}
 
 export type AgentRunState =
 	| 'idle'
@@ -27,7 +53,7 @@ export type AgentRunStopReason =
 
 export type AgentToolResultStatus = 'ok' | 'error' | 'blocked' | 'rejected';
 
-export type AgentToolPermissionDecision = 'approve' | 'reject' | 'approve_always';
+export type AgentToolPermissionDecision = 'approve' | 'reject' | 'approve_always' | 'approve_hour';
 
 export interface AgentToolPermissionScope {
 	approvalId: string;
@@ -102,6 +128,7 @@ export interface AgentPromptInputCapabilities {
 export interface AgentRunOptions {
 	runId?: string;
 	sessionId?: string;
+	workspaceId?: string;
 	reuseLastUserMessage?: boolean;
 	replyTo?: string;
 	providerId?: string;
@@ -109,7 +136,6 @@ export interface AgentRunOptions {
 	modelOptions?: Record<string, unknown>;
 	effort?: ModelReasoningEffort;
 	contextMode?: AgentContextMode;
-	interactionMode?: AgentInteractionMode;
 	toolsAllow?: string[];
 	toolsDeny?: string[];
 	files?: AgentInputFile[];
@@ -118,7 +144,7 @@ export interface AgentRunOptions {
 }
 
 export interface WorkspaceChangeEvent {
-	type: 'add' | 'change' | 'unlink' | 'addDir' | 'unlinkDir';
+	type: 'rename' | 'change';
 	path: string;
 }
 
@@ -141,10 +167,82 @@ export interface AgentContextUsage {
 	contextWindow?: number;
 }
 
-export interface AgentTokenUsage {
+export type AgentCostSource = 'provider' | 'gateway' | 'override' | 'computed' | 'estimated';
+
+export type AgentCostPrecision = AgentCostSource | 'local' | 'unknown';
+
+/** The per 1M token rates a cost was computed from. */
+export interface AgentPriceSnapshot {
+	input: number;
+	output: number;
+	cachedInput: number;
+	cacheWrite: number;
+	from?: string;
+	date: string;
+	url?: string;
+}
+
+export interface AgentCost {
+	/** Millionths of `currency`. */
+	costMicros?: number;
+	currency?: string;
+	reportedBy?: AgentCostSource;
+	price?: AgentPriceSnapshot;
+	/** The model ran on this machine, so the call has no price. */
+	local?: boolean;
+}
+
+export interface AgentTokenUsage extends AgentCost {
 	context?: AgentContextUsage;
 	inputTokens?: number;
 	outputTokens?: number;
+	cachedTokens?: number;
+	cacheWriteTokens?: number;
+	/** Already part of `outputTokens`. */
+	reasoningTokens?: number;
+}
+
+/** One model call, as recorded in a session's run trace. */
+export interface AgentUsageEvent extends AgentCost {
+	sessionId: string;
+	runId?: string;
+	providerId: string;
+	modelId: string;
+	ts: string;
+	inputTokens: number;
+	outputTokens: number;
+	cachedTokens: number;
+	cacheWriteTokens: number;
+	reasoningTokens: number;
+}
+
+export interface AgentUsageTotal {
+	key: string;
+	calls: number;
+	/** Calls with neither a cost nor a local model. */
+	unknownCalls: number;
+	inputTokens: number;
+	outputTokens: number;
+	cachedTokens: number;
+	cacheWriteTokens: number;
+	reasoningTokens: number;
+	/** Sum over the calls with a cost; absent when none has one. */
+	costMicros?: number;
+	currency?: string;
+	precision: AgentCostPrecision;
+}
+
+export interface AgentSpendMonth {
+	month: string;
+	total: AgentUsageTotal;
+	/** Keyed by `provider/model`. */
+	models: AgentUsageTotal[];
+	/** Keyed by chat id. */
+	chats: (AgentUsageTotal & { title: string })[];
+}
+
+export interface AgentSpendSummary {
+	months: AgentSpendMonth[];
 }
 
 export type AgentHistoryContentBlock =
@@ -158,6 +256,7 @@ export type AgentHistoryContentBlock =
 			toolName: string;
 			toolArgs?: unknown;
 			durationMs?: number;
+			sent?: string[];
 	  }
 	| {
 			type: 'attachment';
@@ -169,7 +268,11 @@ export type AgentHistoryContentBlock =
 	  };
 
 export interface AgentHistoryMessage {
+	compaction?: { summary: string };
+	runId?: string;
 	role: 'user' | 'agent' | 'assistant' | 'tool' | 'summary';
+	createdAtMs?: number;
+	followUp?: boolean;
 	content?: string | null;
 	blocks?: AgentHistoryContentBlock[];
 	contentBlocks?: AgentHistoryContentBlock[];
@@ -178,21 +281,88 @@ export interface AgentHistoryMessage {
 	status?: AgentToolResultStatus;
 	output?: unknown;
 	usage?: AgentTokenUsage;
+	model?: string;
+	skillIds?: readonly string[];
+	rating?: 'good' | 'bad';
+	truncated?: boolean;
 }
 
-export type AgentSessionCategory = 'main' | 'bot' | 'health' | 'task' | 'subagent' | 'voice';
+export type AgentSessionCategory = 'main' | 'task' | 'subagent' | 'voice';
+
+export interface ChatCategories {
+	categories: { id: string; name: string }[];
+	assignments: Record<string, string>;
+	collapsed: string[];
+}
 
 export interface AgentSessionSummary {
 	id: string;
 	createdAtMs: number;
 	updatedAtMs?: number;
+	lastMessageAtMs?: number;
 	title: string;
+	pinned?: boolean;
+	archived?: boolean;
 	category: AgentSessionCategory;
 	runStatus?: 'queued' | 'running' | 'cancelling';
+	// Who started this bot chat when it was not the user: "main", a bot id, "remote:" and an account, or what started the bot's own run.
+	// Such chats show only in the bot's history and cannot be written in, unless they run in a terminal.
+	delegatedBy?: string;
+	// The coding agent's program a bot's terminal chat runs.
+	program?: import('./terminal').TerminalProgram;
+	// What the chat waits on the user for: a permission or a question of its coding agent, or of a bot it handed work to.
+	needs?: string;
+}
+
+export interface AgentRunInsights {
+	firstTokenMs?: number;
+	turns?: number;
+	inputTokens?: number;
+	outputTokens?: number;
+	cachedTokens?: number;
+	costUsd?: number;
+	/** List-price date when any part of `costUsd` is computed from list prices. */
+	costPriceDate?: string;
+	costPrecision?: AgentCostPrecision;
+	steps: {
+		kind: 'model' | 'tool';
+		purpose?: 'compaction' | 'subagent' | 'memory' | 'media';
+		name: string;
+		offsetMs?: number;
+		durationMs?: number;
+	}[];
+}
+
+export interface AgentSpendReport {
+	totalCostUsd: number;
+	reportedRunCount: number;
+	estimatedRunCount: number;
+	byMonth: { month: string; costUsd: number; runCount: number }[];
+	byProvider: { providerId: string; costUsd: number; inputTokens: number; outputTokens: number; runCount: number }[];
+	bySession: { sessionId: string; title: string; costUsd: number; inputTokens: number; outputTokens: number; runCount: number }[];
+}
+
+export interface AgentSessionSearchResult {
+	id: string;
+	title: string;
+	lastMessageAtMs: number;
+	archived: boolean;
+	snippets: string[];
+	position: number;
 }
 
 export interface AgentSessionSnapshot {
 	messages: AgentHistoryMessage[];
+	// Set for a bot chat the user did not start; see AgentSessionSummary.
+	delegatedBy?: string;
+	// Such a chat can be written in while a coding agent waits on an answer from it.
+	asking?: boolean;
+	// The coding agent that answers in this chat, when its bot runs on one; the chat's model is not used then.
+	// folder is where it works: the bot's own, else the workspace files; terminal shows its own program in place of the chat,
+	// program being the one the chat was started with when the bot has moved to another agent since.
+	harness?: { id: string; name: string; modelId?: string; folder?: string; terminal?: boolean; program?: string };
+	// The bot the chat belongs to.
+	bot?: { id: string; name: string; avatar: BotAvatar; transcription?: { providerId: string; modelId: string } };
 	activeRun?: {
 		runId: string;
 		message: string;
@@ -278,14 +448,27 @@ export interface AgentCapabilityResolutionSummary {
 	route?: AgentRouteResolutionSummary;
 }
 
+export interface AgentFollowUp {
+	id: string;
+	text: string;
+}
+
 export type AgentRunStreamEvent =
-	| { type: 'run_started'; sessionId: string; interactionMode: AgentInteractionMode }
-	| { type: 'run_state'; state: AgentRunState; label?: string }
+	| { type: 'history_compacted'; userIndex: number; summary: string }
+	| { type: 'follow_up'; id: string; text: string }
+	| {
+			type: 'run_started';
+			sessionId: string;
+			skillIds?: readonly string[];
+	  }
+	| { type: 'run_state'; state: AgentRunState; label?: string; keyProvider?: string }
 	| {
 			type: 'model_selected';
 			model: string;
 			effort?: ModelReasoningEffort;
 	  }
+	| AgentRunBudgetWarning
+	| AgentModelRetry
 	| { type: 'context_usage'; context: AgentContextUsage }
 	| { type: 'model_usage'; usage?: AgentTokenUsage }
 	| { type: 'capability_resolution_start' }
@@ -332,12 +515,17 @@ export type AgentRunStreamEvent =
 				| 'outside_trusted_location'
 				| 'host_execution'
 				| 'destructive_operation'
-				| 'sensitive_operation';
+				| 'sensitive_operation'
+				| 'network_access'
+				| 'credential_file'
+				| 'plugin_capabilities';
 			persistable: boolean;
+			timed: boolean;
 			allowOnce: boolean;
 			expiresAt: string;
 			inputFingerprint: string;
 			detail?: string;
+			spoken?: boolean;
 	  }
 	| {
 			type: 'user_input_request';
@@ -364,6 +552,8 @@ export type AgentRunStreamEvent =
 			outputText: string;
 			status: AgentToolResultStatus;
 			durationMs: number;
+			sent?: string[];
+			grant?: 'timed' | 'standing';
 			errorText?: string;
 	  } & AgentToolCapabilitySummary)
 	| {
@@ -376,4 +566,5 @@ export type AgentRunStreamEvent =
 export type AgentResponseEvent = AgentRunStreamEvent & {
 	agentId: string;
 	runId: string;
+	seq?: number;
 };

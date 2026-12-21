@@ -44,12 +44,12 @@ it('requires Other text and submits scoped answers', async () => {
 	respondUserInput.mockResolvedValue(true);
 	render(<UserInputCard tool={tool} pending={pending} />);
 
-	await user.click(screen.getByRole('radio', { name: /Other/i }));
-	await user.click(screen.getByRole('button', { name: 'Continue planning' }));
-	expect(screen.getByText(/complete any selected Other field/i)).toBeInTheDocument();
+	await user.click(screen.getByRole('button', { name: /Other/i }));
+	await user.click(screen.getByRole('button', { name: 'Continue' }));
+	expect(screen.getByText(/complete the Other field/i)).toBeInTheDocument();
 
 	await user.type(screen.getByRole('textbox', { name: 'Scope other answer' }), 'Middle');
-	await user.click(screen.getByRole('button', { name: 'Continue planning' }));
+	await user.click(screen.getByRole('button', { name: 'Continue' }));
 	await waitFor(() =>
 		expect(respondUserInput).toHaveBeenCalledWith(pending, [
 			{ questionId: 'scope', answer: 'Middle' },
@@ -62,8 +62,43 @@ it('recovers when the scoped request is stale', async () => {
 	respondUserInput.mockResolvedValue(false);
 	render(<UserInputCard tool={tool} pending={pending} />);
 
-	await user.click(screen.getByRole('radio', { name: /Small/i }));
-	await user.click(screen.getByRole('button', { name: 'Continue planning' }));
+	await user.click(screen.getByRole('button', { name: /Small/i }));
 	await waitFor(() => expect(screen.getByText(/no longer active/i)).toBeInTheDocument());
-	expect(screen.getByRole('button', { name: 'Continue planning' })).toBeEnabled();
+	expect(screen.getByRole('button', { name: /Small/i })).toBeEnabled();
+});
+
+it('steps through several questions and submits every answer', async () => {
+	const user = userEvent.setup();
+	respondUserInput.mockResolvedValue(true);
+	const stepped: PendingUserInput = {
+		...pending,
+		questions: [
+			...pending.questions,
+			{
+				id: 'tone',
+				header: 'Tone',
+				question: 'Which tone?',
+				options: [
+					{ label: 'Formal', description: 'Formal wording.' },
+					{ label: 'Casual', description: 'Casual wording.' },
+				],
+			},
+		],
+	};
+	render(<UserInputCard tool={tool} pending={stepped} />);
+
+	expect(screen.getByText('1 of 2')).toBeInTheDocument();
+	await user.click(screen.getByRole('button', { name: /Large/i }));
+
+	expect(screen.getByText('2 of 2')).toBeInTheDocument();
+	await user.click(screen.getByRole('button', { name: 'Back' }));
+	expect(screen.getByText('1 of 2')).toBeInTheDocument();
+	await user.click(screen.getByRole('button', { name: /Large/i }));
+	await user.click(screen.getByRole('button', { name: /Casual/i }));
+	await waitFor(() =>
+		expect(respondUserInput).toHaveBeenCalledWith(stepped, [
+			{ questionId: 'scope', answer: 'Large' },
+			{ questionId: 'tone', answer: 'Casual' },
+		])
+	);
 });

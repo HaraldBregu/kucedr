@@ -2,6 +2,22 @@ import { LlmModel } from '../../../../src/main/models/adapters/llm/llm_model';
 import { llmBuildChatMessages, llmToTranscriptEntry } from '../../../../src/main/models/adapters/llm/llm_shared';
 import type { LlmEvent, LlmRequest } from '../../../../src/main/models/adapters/llm/llm_types';
 
+jest.mock('../../../../src/main/plugins/plugins_providers', () => ({
+	pluginProviders: () => [{
+		directory: '/plugins/deepseek',
+		plugin: { id: 'deepseek', name: 'DeepSeek' },
+		manifest: {
+			providerId: 'deepseek',
+			providerName: 'DeepSeek',
+			models: [{
+				id: 'deepseek-v4-pro', name: 'DeepSeek V4 Pro', type: 'large-language-model',
+				authentication: 'api-key', url: 'https://api.deepseek.com', location: 'remote',
+				metadata: { protocol: 'chat-completions', reasoningContent: 'roundtrip', promptAttachments: [] },
+			}],
+		},
+	}],
+}));
+
 it('replays DeepSeek reasoning_content with the tool call after authorization', async () => {
 	const create = jest.fn().mockResolvedValue({
 		async *[Symbol.asyncIterator]() {
@@ -17,11 +33,11 @@ it('replays DeepSeek reasoning_content with the tool call after authorization', 
 		},
 	});
 	const model = new LlmModel({
-		openAIClientFactory: () => ({ chat: { completions: { create } } }) as never,
+		chatClientFactory: () => ({ chat: { completions: { create } } }) as never,
 	});
 	const request: LlmRequest = {
 		provider: { id: 'deepseek', apiKey: 'key' },
-		model: 'deepseek-reasoner',
+		model: 'deepseek-v4-pro',
 		messages: [{ role: 'user', content: 'look this up' }],
 		tools: [{
 			id: 'lookup', name: 'lookup', description: 'Look up data', schema: { type: 'object' },
@@ -76,12 +92,12 @@ it('captures reasoning_content in a non-streaming DeepSeek tool response', async
 		}],
 	});
 	const model = new LlmModel({
-		openAIClientFactory: () => ({ chat: { completions: { create } } }) as never,
+		chatClientFactory: () => ({ chat: { completions: { create } } }) as never,
 	});
 	const events: LlmEvent[] = [];
 	for await (const event of model.stream({
 		provider: { id: 'deepseek', apiKey: 'key' },
-		model: 'deepseek-reasoner',
+		model: 'deepseek-v4-pro',
 		messages: [{ role: 'user', content: 'look this up' }],
 		maxTokens: 100,
 		streaming: false,

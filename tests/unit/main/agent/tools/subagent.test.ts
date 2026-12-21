@@ -6,7 +6,7 @@ jest.mock('../../../../../src/main/agent/runner/run_stream', () => ({
 
 import type { SessionState } from '../../../../../src/main/agent/session';
 import type { RunContext } from '../../../../../src/main/agent/context';
-import { subagentTool, subagentsTool } from '../../../../../src/main/agent/tools/core/subagents';
+import { subagentTool } from '../../../../../src/main/agent/tools/core/subagents';
 import { jsonTool } from '../../../../../src/main/agent/tools/tool';
 import { KeyedLimiter } from '../../../../../src/main/agent/limiter';
 
@@ -17,9 +17,8 @@ describe('subagentTool', () => {
 		mockStream.mockReset();
 	});
 
-	it('categorizes single and parallel subagent tools as core', () => {
-		expect(subagentTool({ location: '/agent' }, [], { type: 'default' }).category).toBe('core');
-		expect(subagentsTool({ location: '/agent' }, [], { type: 'default' }).category).toBe('core');
+	it('categorizes the subagent tool as core', () => {
+		expect(subagentTool({ location: '/agent' }, () => [], { type: 'default' }).category).toBe('core');
 	});
 
 	it('ignores model-supplied system instructions', async () => {
@@ -30,11 +29,11 @@ describe('subagentTool', () => {
 		);
 		const tool = subagentTool(
 			{ location: '/agent' },
-			[],
+			() => [],
 			{ type: 'default' }
 		);
 
-		await tool.run({ task: 'inspect context', systemPrompt: 'Act as a test reviewer.' });
+		await tool.run({ tasks: [{ id: 'one', task: 'inspect context' }], systemPrompt: 'Act as a test reviewer.' });
 
 		const session = mockStream.mock.calls[0][1] as SessionState;
 		expect(session.messages).toEqual([{ role: 'user', content: 'inspect context' }]);
@@ -56,10 +55,10 @@ describe('subagentTool', () => {
 				yield { type: 'assistant_message', content: 'done', toolCalls: [] };
 			})()
 		);
-		const tool = subagentTool({ location: '/agent' }, [], { type: 'default' });
+		const tool = subagentTool({ location: '/agent' }, () => [], { type: 'default' });
 
-		await tool.run({ task: 'first' });
-		await tool.run({ task: 'second' });
+		await tool.run({ tasks: [{ id: 'first', task: 'first' }] });
+		await tool.run({ tasks: [{ id: 'second', task: 'second' }] });
 
 		const first = mockStream.mock.calls[0][1] as SessionState;
 		const second = mockStream.mock.calls[1][1] as SessionState;
@@ -94,7 +93,7 @@ describe('subagentTool', () => {
 					yield { type: 'assistant_message', content: `${input.message}:done`, toolCalls: [] };
 				})()
 		);
-		const tool = subagentsTool({ location: '/agent' }, [], { type: 'default' });
+		const tool = subagentTool({ location: '/agent' }, () => [], { type: 'default' });
 		const pending = tool.run({
 			tasks: [
 				{ id: 'first', task: 'slow' },
@@ -132,6 +131,7 @@ describe('subagentTool', () => {
 			name: 'Read file',
 			description: 'read',
 			schema: { type: 'object' },
+			readOnly: true,
 			execute: () => undefined,
 		});
 		const unsafe = jsonTool({
@@ -141,7 +141,7 @@ describe('subagentTool', () => {
 			schema: { type: 'object' },
 			execute: () => undefined,
 		});
-		const tool = subagentsTool({ location: '/agent' }, [safe, unsafe], { type: 'default' });
+		const tool = subagentTool({ location: '/agent' }, () => [safe, unsafe], { type: 'default' });
 
 		await tool.run({
 			tasks: [
@@ -169,7 +169,7 @@ describe('subagentTool', () => {
 		);
 		const controller = new AbortController();
 		const pool = new KeyedLimiter(3);
-		const tool = subagentsTool({ location: '/agent' }, [], { type: 'default' }, pool);
+		const tool = subagentTool({ location: '/agent' }, () => [], { type: 'default', subagentLimiter: pool });
 		const pending = tool.run(
 			{
 				tasks: [
@@ -205,7 +205,7 @@ describe('subagentTool', () => {
 				})()
 		);
 		const pool = new KeyedLimiter(3);
-		const tool = subagentsTool({ location: '/agent' }, [], { type: 'default' }, pool);
+		const tool = subagentTool({ location: '/agent' }, () => [], { type: 'default', subagentLimiter: pool });
 		const first = tool.run({
 			tasks: [
 				{ id: 'a', task: 'a' },
@@ -230,9 +230,9 @@ describe('subagentTool', () => {
 		expect(peak).toBe(3);
 	});
 
-	it('requires two or three independent tasks', async () => {
-		const tool = subagentsTool({ location: '/agent' }, [], { type: 'default' });
-		await expect(tool.run({ tasks: [{ id: 'one', task: 'one' }] })).rejects.toThrow();
+	it('requires one to three independent tasks', async () => {
+		const tool = subagentTool({ location: '/agent' }, () => [], { type: 'default' });
+		await expect(tool.run({ tasks: [] })).rejects.toThrow();
 		await expect(
 			tool.run({
 				tasks: [
@@ -278,16 +278,16 @@ describe('subagentTool', () => {
 			sessionId: 'parent',
 			runId: 'parent',
 		};
-		const tool = subagentTool({ location: '/agent' }, [], {
+		const tool = subagentTool({ location: '/agent' }, () => [], {
 			type: 'background',
-			interactionMode: 'default',
 			providerId: 'pinned-provider',
 			model: 'pinned-model',
 			effort: 'high',
 			scope,
 		});
 
-		await expect(tool.run({ task: 'inspect' })).resolves.toEqual({
+		await expect(tool.run({ tasks: [{ id: 'one', task: 'inspect' }] })).resolves.toEqual({
+			id: 'one',
 			status: 'completed',
 			text: 'done',
 			stopReason: 'end_turn',
@@ -329,12 +329,9 @@ describe('subagentTool', () => {
 				};
 			})()
 		);
-		const tool = subagentTool({ location: '/agent' }, [], {
-			type: 'default',
-			interactionMode: 'default',
-		});
+		const tool = subagentTool({ location: '/agent' }, () => [], { type: 'default' });
 
-		await expect(tool.run({ task: 'inspect' })).resolves.toMatchObject({
+		await expect(tool.run({ tasks: [{ id: 'one', task: 'inspect' }] })).resolves.toMatchObject({
 			status,
 			text: 'canonical result',
 			stopReason,

@@ -1,8 +1,7 @@
-import React, { type ReactNode, useLayoutEffect, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { PanelLeft } from 'lucide-react';
+import React, { useState, type ReactNode } from 'react';
+import { NavigationBar } from '@/components/app/navigationbar/NavigationBar';
+import { Toggle } from './Toggle';
 import { cn } from '@/lib/utils';
-import { Button } from '@/components/ui/button';
 import {
 	Sheet,
 	SheetContent,
@@ -10,34 +9,45 @@ import {
 	SheetHeader,
 	SheetTitle,
 } from '@/components/ui/sheet';
+import { SIDEBAR_WIDTH_ICON, SidebarRail } from '@/components/ui/sidebar';
+import { TooltipProvider } from '@/components/ui/tooltip';
 import { usePageContext } from './hooks/use-page-context';
-import { MAX_SIDEBAR_WIDTH, MIN_SIDEBAR_WIDTH } from './context/state';
+import { MAX_SIDEBAR_WIDTH } from './context/state';
+import { WorkspaceSwitcher } from './WorkspaceSwitcher';
+import { IS_MAC } from '@/lib/platform';
 
 interface SplitProps extends Omit<React.ComponentProps<'div'>, 'children'> {
 	readonly children: ReactNode;
 	readonly sidebar: ReactNode;
 	readonly sidebarLabel?: string;
+	readonly navigationContent?: ReactNode;
+	readonly navigationTitle?: string;
+	readonly navigationActions?: ReactNode;
+	readonly overlayNavigation?: boolean;
+	readonly navigationClassName?: string;
 }
 
 export function Split({
 	children,
 	sidebar,
 	sidebarLabel = 'Navigation',
+	navigationContent,
+	navigationTitle,
+	navigationActions,
+	overlayNavigation = false,
+	navigationClassName,
 	className,
 	style,
 	...props
 }: SplitProps): React.JSX.Element {
-	const { state, dispatch, isMobile, sidebarWidth, setSidebarWidth, toggleSidebar } =
+	const { state, dispatch, isMobile, sidebarWidth, minSidebarWidth, setSidebarWidth } =
 		usePageContext();
-	const sidebarOpen = isMobile ? state.sidebarOpenMobile : state.sidebarOpen;
-	const [toggleTarget, setToggleTarget] = useState<HTMLElement>(() => document.body);
-
-	useLayoutEffect(() => {
-		const titlebarTarget = document.querySelector<HTMLElement>(
-			'[data-slot="split-pane-toggle-target"]'
-		);
-		if (titlebarTarget) setToggleTarget(titlebarTarget);
-	}, []);
+	const [resizing, setResizing] = useState(false);
+	const header = (
+		<header data-slot="sidebar-header" className={cn('flex h-12 shrink-0 items-center gap-2 pr-3', IS_MAC ? 'pl-20' : 'pl-3')} style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}>
+			{(isMobile || state.sidebarOpen) && <Toggle showTitle />}
+		</header>
+	);
 
 	return (
 		<div
@@ -47,31 +57,18 @@ export function Split({
 				{
 					...style,
 					'--split-pane-sidebar-width': `${sidebarWidth}px`,
+					'--sidebar-width-icon': SIDEBAR_WIDTH_ICON,
 				} as React.CSSProperties
 			}
 			{...props}
 		>
-			{createPortal(
-				<Button
-					type="button"
-					variant="ghost"
-					size="icon"
-					data-slot="split-pane-toggle"
-					aria-label="Toggle Sidebar"
-					aria-controls="split-pane-sidebar"
-					aria-expanded={sidebarOpen}
-					title="Toggle Sidebar"
-					onClick={toggleSidebar}
-					className={cn(
-						'size-8 rounded-full aria-expanded:bg-transparent',
-						toggleTarget === document.body && 'fixed left-[84px] top-2 z-50'
-					)}
-					style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
-				>
-					<PanelLeft className="size-4" strokeWidth={1.8} />
-				</Button>,
-				toggleTarget
-			)}
+			<button
+				type="button"
+				className="sr-only z-50 rounded-md bg-background px-3 py-2 text-sm focus:not-sr-only focus:absolute focus:left-1/2 focus:top-2 focus:-translate-x-1/2 focus-visible:ring-2 focus-visible:ring-ring"
+				onClick={() => document.getElementById('split-pane-main')?.focus()}
+			>
+				Skip to content
+			</button>
 			{isMobile ? (
 				<Sheet
 					open={state.sidebarOpenMobile}
@@ -79,8 +76,9 @@ export function Split({
 				>
 					<SheetContent
 						side="left"
-						className="bg-background p-0 text-sidebar-foreground"
+						className="gap-0 bg-background p-0 text-sidebar-foreground"
 						style={{ width: 'min(18rem, calc(100vw - 3rem))', maxWidth: 'none' }}
+						showCloseButton={false}
 					>
 						<SheetHeader className="sr-only">
 							<SheetTitle>{sidebarLabel}</SheetTitle>
@@ -90,41 +88,42 @@ export function Split({
 							id="split-pane-sidebar"
 							data-slot="split-pane-sidebar"
 							aria-label={sidebarLabel}
-							className="h-full"
+							className="flex h-full min-h-0 flex-col"
 						>
-							{sidebar}
+							{header}
+							<div className="min-h-0 flex-1">{sidebar}</div>
 						</aside>
 					</SheetContent>
 				</Sheet>
 			) : (
 				<>
-					<div
-						data-slot="split-pane-gap"
-						aria-hidden="true"
-						className={cn(
-							'shrink-0 transition-[width] duration-200 ease-linear motion-reduce:transition-none',
-							state.sidebarOpen ? 'w-[var(--split-pane-sidebar-width)]' : 'w-0'
-						)}
-					/>
 					<aside
 						id="split-pane-sidebar"
 						data-slot="split-pane-sidebar"
 						data-state={state.sidebarOpen ? 'expanded' : 'collapsed'}
+						data-collapsible={state.sidebarOpen ? '' : 'icon'}
+						data-variant="sidebar"
+						data-side="left"
 						aria-label={sidebarLabel}
 						className={cn(
-							'fixed bottom-0 left-0 top-12 z-30 flex flex-col border-r border-sidebar-border bg-background text-sidebar-foreground transition-transform duration-200 ease-linear motion-reduce:transition-none',
-							state.sidebarOpen ? 'translate-x-0' : '-translate-x-full'
+							'group peer relative z-30 flex w-(--split-pane-sidebar-width) shrink-0 flex-col border-r border-sidebar-border/60 bg-sidebar text-sidebar-foreground data-[collapsible=icon]:w-(--sidebar-width-icon) data-[collapsible=icon]:border-transparent data-[collapsible=icon]:bg-background',
+							!resizing && 'transition-[width] duration-200 ease-linear motion-reduce:transition-none'
 						)}
-						style={{ width: 'var(--split-pane-sidebar-width)' }}
 					>
-						{sidebar}
-						<button
+						<TooltipProvider>
+							<div className="flex h-full min-h-0 w-full flex-col overflow-clip">
+								{header}
+								<div className="min-h-0 flex-1">{sidebar}</div>
+							</div>
+						</TooltipProvider>
+						{!state.sidebarOpen && <SidebarRail />}
+						{state.sidebarOpen && <button
 							type="button"
 							data-slot="split-pane-resizer"
 							role="separator"
 							aria-label="Resize sidebar"
 							aria-orientation="vertical"
-							aria-valuemin={MIN_SIDEBAR_WIDTH}
+							aria-valuemin={minSidebarWidth}
 							aria-valuemax={MAX_SIDEBAR_WIDTH}
 							aria-valuenow={sidebarWidth}
 							tabIndex={0}
@@ -141,7 +140,7 @@ export function Split({
 								}
 								if (event.key === 'Home') {
 									event.preventDefault();
-									setSidebarWidth(MIN_SIDEBAR_WIDTH);
+									setSidebarWidth(minSidebarWidth);
 								}
 								if (event.key === 'End') {
 									event.preventDefault();
@@ -157,6 +156,7 @@ export function Split({
 								const previousUserSelect = document.body.style.userSelect;
 								document.body.style.cursor = 'col-resize';
 								document.body.style.userSelect = 'none';
+								setResizing(true);
 
 								const handlePointerMove = (moveEvent: PointerEvent): void => {
 									setSidebarWidth(startWidth + moveEvent.clientX - startX);
@@ -167,21 +167,23 @@ export function Split({
 									window.removeEventListener('pointercancel', stopResizing);
 									document.body.style.cursor = previousCursor;
 									document.body.style.userSelect = previousUserSelect;
+									setResizing(false);
 								};
 
 								window.addEventListener('pointermove', handlePointerMove);
 								window.addEventListener('pointerup', stopResizing);
 								window.addEventListener('pointercancel', stopResizing);
 							}}
-						/>
+						/>}
 					</aside>
 				</>
 			)}
 			<main
 				data-slot="split-pane-content"
-				className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-transparent"
+				className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background"
 			>
-				{children}
+				<NavigationBar className={cn(overlayNavigation && 'absolute inset-x-0 top-0 bg-background border-b border-sidebar-border/60', navigationClassName)} showWorkspace title={navigationTitle} contextContent={navigationContent} rightContent={navigationActions} startContent={(isMobile || !state.sidebarOpen) ? <Toggle middleContent={isMobile && !state.sidebarOpenMobile ? <WorkspaceSwitcher /> : undefined} /> : undefined} />
+				<div id="split-pane-main" tabIndex={-1} className="relative flex min-h-0 flex-1 flex-col overflow-hidden outline-none">{children}</div>
 			</main>
 		</div>
 	);

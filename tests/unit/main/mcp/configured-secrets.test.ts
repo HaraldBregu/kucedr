@@ -28,6 +28,7 @@ describe('configured MCP renderer settings', () => {
 				type: 'http',
 				url: 'https://example.test/mcp',
 				client_id: 'public-client-id',
+				hints: { token: '••••cret', client_secret: '••••cret' },
 			},
 		});
 	});

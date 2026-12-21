@@ -2,12 +2,12 @@ import { typedInvokeUnwrap } from '../shared/ipc_types';
 import { ProviderStoreChannels } from '../shared/ipc_channels_definitions';
 import type { ProviderApi } from './index.d';
 import type {
+	CustomModelsInput,
 	ProviderCredentialKind,
 	ProviderCredentialSaveInput,
 	PluginProviderKind,
 	PublicProvider,
 } from '../shared/provider_types';
-import type { ChannelCredentialSaveInput } from '../shared/channels_types';
 
 type SavedCredentialKind = Exclude<ProviderCredentialKind, 'search_engines'>;
 
@@ -44,19 +44,22 @@ export const provider: ProviderApi = {
 			? typedInvokeUnwrap(ProviderStoreChannels.list, kind)
 			: typedInvokeUnwrap(ProviderStoreChannels.list);
 	},
-	listCustomModels: (input: { baseUrl: string; apiKey: string }) =>
+	listCustomModels: (input: CustomModelsInput) =>
 		typedInvokeUnwrap(ProviderStoreChannels.listCustomModels, input),
-	getChannel: (id: string) => typedInvokeUnwrap(ProviderStoreChannels.getChannel, id),
-	setChannel: (input: ChannelCredentialSaveInput) =>
-		typedInvokeUnwrap(ProviderStoreChannels.setChannel, input),
-	listChannels: () => typedInvokeUnwrap(ProviderStoreChannels.listChannels),
+	listModels: (providerId: string, refresh?: boolean) =>
+		typedInvokeUnwrap(ProviderStoreChannels.listModels, providerId, refresh),
 	listEnabledPlugins: () => typedInvokeUnwrap(ProviderStoreChannels.listEnabledPlugins),
 	setPluginEnabled: (kind: PluginProviderKind, id: string, enabled: boolean) =>
 		typedInvokeUnwrap(ProviderStoreChannels.setPluginEnabled, kind, id, enabled),
+	login: (id: string) => typedInvokeUnwrap(ProviderStoreChannels.login, id),
 	getModelProviders: async (): Promise<PublicProvider[]> => {
-		return uniqueProvidersWithStored(await window.app.models(), 'models');
+		const providers = await typedInvokeUnwrap(ProviderStoreChannels.listModelProviders);
+		return uniqueProvidersWithStored(
+			providers.map((provider) => ({ provider })),
+			'models'
+		);
 	},
 	getDatabaseProviders: async (): Promise<PublicProvider[]> => {
-		return uniqueProvidersWithStored(await window.app.databases(), 'databases');
+		return uniqueProvidersWithStored(await window.app.vectorDatabases(), 'databases');
 	},
 };

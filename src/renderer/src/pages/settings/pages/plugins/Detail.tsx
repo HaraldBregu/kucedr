@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, Trash2 } from 'lucide-react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Trash2 } from 'lucide-react';
+import { useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ProviderAvatar } from '@/components/provider-avatar';
 import { Button } from '@/components/ui/button';
-import { databases, mcps, storages } from '@/lib/providers';
+import { mcps, storages, vectorDatabases } from '@/lib/providers';
 import {
 	SettingsEmptyState,
 	SettingsNotice,
@@ -15,7 +15,6 @@ import Confirm from './Confirm';
 
 export default function PluginDetailPage(): React.JSX.Element {
 	const { t } = useTranslation();
-	const navigate = useNavigate();
 	const { kind, providerId, entryId } = useParams<{
 		kind: string;
 		providerId: string;
@@ -25,7 +24,7 @@ export default function PluginDetailPage(): React.JSX.Element {
 		kind === 'mcp'
 			? mcps()
 			: kind === 'database'
-				? databases()
+				? vectorDatabases()
 				: kind === 'storage'
 					? storages()
 					: [];
@@ -69,8 +68,7 @@ export default function PluginDetailPage(): React.JSX.Element {
 		setRemoving(true);
 		setError('');
 		try {
-			if (kind === 'mcp') await window.mcp.delete(entry.id);
-			else if (kind === 'database' || kind === 'storage')
+			if (kind === 'database' || kind === 'storage')
 				await window.provider.setPluginEnabled(kind, `${providerId}/${entryId}`, false);
 			setEnabled(false);
 			setConfirmRemoveOpen(false);
@@ -83,15 +81,6 @@ export default function PluginDetailPage(): React.JSX.Element {
 
 	return (
 		<SettingsPageShell>
-			<Button
-				variant="ghost"
-				size="sm"
-				className="w-fit"
-				onClick={() => navigate('/settings/plugins')}
-			>
-				<ArrowLeft className="size-4" />
-				{t('settings.integrations.title')}
-			</Button>
 			{error && <SettingsNotice variant="destructive">{error}</SettingsNotice>}
 			{entry ? (
 				<>
@@ -115,7 +104,7 @@ export default function PluginDetailPage(): React.JSX.Element {
 								<p className="mt-2 text-sm text-muted-foreground">{entry.description}</p>
 							)}
 						</div>
-						{enabled && (
+						{enabled && kind !== 'mcp' && (
 							<Button
 								type="button"
 								variant="destructive"

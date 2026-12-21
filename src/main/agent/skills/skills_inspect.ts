@@ -36,8 +36,6 @@ export async function inspectSkill(
 	if (Buffer.byteLength(source, 'utf8') > SKILL_MAX_BYTES)
 		throw new Error(`Skill "${skill.name}" exceeds the ${SKILL_MAX_BYTES}-byte limit.`);
 	const hash = createHash('sha256').update(source).digest('hex');
-	if (hash !== skill.hash)
-		throw new Error(`Skill "${skill.name}" changed while it was loading. Retry the request.`);
 	const instructions = stripFrontmatter(source);
 	const lineCount = instructions.split(/\r?\n/).length;
 	const estimatedTokens = Math.ceil(Buffer.byteLength(instructions, 'utf8') / 3);
@@ -49,16 +47,23 @@ export async function inspectSkill(
 			message: `Skill instructions are about ${estimatedTokens} tokens across ${lineCount} lines; under 5,000 tokens and 500 lines is recommended.`,
 		});
 	}
+	const { resources, skipped } = listSkillResources(canonicalRoot);
+	if (skipped.length > 0) {
+		warnings.push({
+			level: 'warning',
+			code: 'skipped-resources',
+			message: `Skipped links that are not files inside the skill: ${skipped.join(', ')}.`,
+		});
+	}
 	return {
 		id: skill.id,
 		name: skill.name,
 		canonicalRoot,
 		instructions,
 		source: skill.source,
-		trust: skill.trust,
 		hash,
-		allowedTools: skill.manifest.allowedTools,
-		resources: listSkillResources(canonicalRoot),
+		...(skill.manifest.version ? { version: skill.manifest.version } : {}),
+		resources,
 		warnings,
 	};
 }

@@ -1,10 +1,8 @@
-import navigate from '@resources/sounds/click_001.ogg';
-import send from '@resources/sounds/pluck_001.ogg';
-import thinking from '@resources/sounds/question_003.ogg';
-import response from '@resources/sounds/confirmation_001.ogg';
-import theme from '@resources/sounds/toggle_004.ogg';
+import click from '@resources/sounds/bencho_click.wav';
+import thinking from '@resources/sounds/bencho_thinking.wav';
+import tool from '@resources/sounds/bencho_tool.wav';
 
-export const soundSources = { navigate, send, thinking, response, theme };
+export const soundSources = { navigate: click, send: click, thinking, tool, response: click, theme: click };
 export type FeedbackSound = keyof typeof soundSources;
 
 export const soundState = {

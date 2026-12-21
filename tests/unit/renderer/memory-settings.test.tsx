@@ -1,6 +1,16 @@
 import { render, screen, waitFor } from '@testing-library/react';
+import { within } from '@testing-library/dom';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
 import MemoryPage from '../../../src/renderer/src/pages/settings/pages/memory/Page';
+import MemoryModelPage from '../../../src/renderer/src/pages/settings/pages/memory/model/Page';
+
+const renderPage = (): ReturnType<typeof render> =>
+	render(
+		<MemoryRouter>
+			<MemoryPage />
+		</MemoryRouter>
+	);
 
 const mockProvider = { id: 'openai', name: 'OpenAI', baseUrl: 'https://openai.example' };
 const mockModel = {
@@ -40,14 +50,26 @@ const api = {
 	list: jest.fn(),
 	read: jest.fn(),
 	edit: jest.fn(),
+	update: jest.fn(),
 	forget: jest.fn(),
 	clear: jest.fn(),
 	refresh: jest.fn(),
 };
+const bots = { list: jest.fn(), memories: jest.fn(), forget: jest.fn() };
 beforeEach(() => {
 	jest.clearAllMocks();
+	Object.defineProperty(window, 'bots', { configurable: true, value: bots });
+	bots.list.mockResolvedValue([]);
 	Object.defineProperty(window, 'PointerEvent', { configurable: true, value: MouseEvent });
 	Object.defineProperty(window, 'memory', { configurable: true, value: api });
+	Object.defineProperty(window, 'dataControls', {
+		configurable: true,
+		value: { listScopes: jest.fn().mockResolvedValue([]) },
+	});
+	Object.defineProperty(window, 'agent', {
+		configurable: true,
+		value: { listSessions: jest.fn().mockResolvedValue([]) },
+	});
 	api.getConfig.mockResolvedValue(config);
 	api.status.mockResolvedValue({ running: false, lastSuccess: null, error: null, pending: 0 });
 	api.list.mockResolvedValue([{ id: 'fact-1', fact: 'Prefers tea' }]);
@@ -56,19 +78,24 @@ beforeEach(() => {
 	api.edit.mockResolvedValue(undefined);
 });
 
-it('shows the selected model and reveals its options when expanded', async () => {
-	const user = userEvent.setup();
-	render(<MemoryPage />);
+it('shows the selected model and keeps its options on the model page', async () => {
+	const { unmount } = renderPage();
 	const modelSelect = await screen.findByRole('button', { name: 'settings.memory.model' });
 	const heading = screen.getByRole('heading', { name: 'settings.memory.title' });
 	expect(modelSelect).toHaveTextContent('GPT');
 	expect(screen.queryByRole('spinbutton', { name: 'Creativity' })).not.toBeInTheDocument();
-	await user.click(
-		screen.getByRole('button', { name: /settings.memory.model settings.memory.modelDescription/ })
-	);
-	expect(screen.getByText('Advanced properties')).toBeInTheDocument();
-	expect(screen.getByRole('spinbutton', { name: 'Creativity' })).toHaveValue(0.7);
+	expect(
+		screen.getByRole('link', { name: /settings.memory.model settings.memory.modelDescription/ })
+	).toBeInTheDocument();
 	expect(heading.closest('header')?.querySelector('svg')).toBeNull();
+	unmount();
+	render(
+		<MemoryRouter>
+			<MemoryModelPage />
+		</MemoryRouter>
+	);
+	expect(await screen.findByText('Advanced properties')).toBeInTheDocument();
+	expect(screen.getByRole('spinbutton', { name: 'Creativity' })).toHaveValue(0.7);
 	expect(
 		screen.queryByRole('button', { name: 'settings.memory.saveSettings' })
 	).not.toBeInTheDocument();
@@ -76,13 +103,13 @@ it('shows the selected model and reveals its options when expanded', async () =>
 
 it('saves independent memory configuration automatically', async () => {
 	const user = userEvent.setup();
-	render(<MemoryPage />);
+	renderPage();
 	await user.click(await screen.findByRole('switch', { name: 'settings.memory.enabled' }));
 	await waitFor(() => expect(api.configure).toHaveBeenCalledWith({ ...config, enabled: false }));
 });
 
 it('does not show scheduling controls', async () => {
-	render(<MemoryPage />);
+	renderPage();
 	await screen.findByRole('button', { name: 'settings.memory.model' });
 	expect(screen.queryByText('settings.memory.schedule')).not.toBeInTheDocument();
 	expect(screen.queryByText('settings.memory.frequency')).not.toBeInTheDocument();
@@ -90,11 +117,26 @@ it('does not show scheduling controls', async () => {
 	expect(screen.queryByText('settings.memory.timezone')).not.toBeInTheDocument();
 });
 
-it('does not load or show the memory file content', async () => {
-	render(<MemoryPage />);
-	await screen.findByRole('button', { name: 'settings.memory.model' });
+it('lists remembered facts without showing the raw memory file', async () => {
+	renderPage();
+	expect(await screen.findByText('Prefers tea')).toBeInTheDocument();
 	expect(api.read).not.toHaveBeenCalled();
-	expect(api.list).not.toHaveBeenCalled();
 	expect(screen.queryByText('# Notes')).not.toBeInTheDocument();
-	expect(screen.queryByText('Prefers tea')).not.toBeInTheDocument();
+});
+
+it("lists each bot's memory and deletes one item of it", async () => {
+	const user = userEvent.setup();
+	bots.list.mockResolvedValue([{ id: 'bot-1', name: 'Alan' }]);
+	bots.memories
+		.mockResolvedValueOnce([{ id: 'memory-1', fact: 'Deploys on Fridays' }])
+		.mockResolvedValue([]);
+	bots.forget.mockResolvedValue(undefined);
+	renderPage();
+	const fact = await screen.findByText('Deploys on Fridays');
+	expect(screen.getByText('settings.memory.botRemembered')).toBeInTheDocument();
+	let row = fact.parentElement!;
+	while (!within(row).queryByRole('button', { name: 'common.delete' })) row = row.parentElement!;
+	await user.click(within(row).getByRole('button', { name: 'common.delete' }));
+	expect(bots.forget).toHaveBeenCalledWith('bot-1', 'memory-1');
+	await waitFor(() => expect(screen.queryByText('Deploys on Fridays')).not.toBeInTheDocument());
 });

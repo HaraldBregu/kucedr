@@ -3,6 +3,7 @@ import { EventEmitter } from 'node:events';
 const launchPersistentContext = jest.fn();
 
 jest.mock('playwright-core', () => ({ chromium: { launchPersistentContext } }));
+jest.mock('../../../../../src/main/public', () => ({ publicUrl: jest.fn(async () => undefined) }));
 
 import { createBackgroundBrowser } from '../../../../../src/main/agent/tools/web/browser/background';
 import { useWebBrowserTool } from '../../../../../src/main/agent/tools/web/use_web_browser';
@@ -15,6 +16,7 @@ function browserContext() {
 	const click = jest.fn(async () => undefined);
 	const page = Object.assign(pageEvents, {
 		click,
+		opener: jest.fn(async () => null),
 		locator: jest.fn(() => ({ click })),
 		url: jest.fn(() => url),
 		title: jest.fn(async () => url),
@@ -27,6 +29,8 @@ function browserContext() {
 		pages: jest.fn(() => []),
 		newPage: jest.fn(async () => { events.emit('page', page); return page; }),
 		setDefaultTimeout: jest.fn(),
+		route: jest.fn(async () => undefined),
+		routeWebSocket: jest.fn(async () => undefined),
 		close: jest.fn(async () => { pageEvents.emit('close'); events.emit('close'); }),
 	});
 }
@@ -39,26 +43,19 @@ afterEach(async () => {
 	await useWebBrowserTool.run({ action: 'stop' });
 });
 
-it('isolates background browsers from one another and the interactive profile', async () => {
+it('isolates background browsers from one another', async () => {
 	const first = createBackgroundBrowser();
 	const second = createBackgroundBrowser();
-	const foregroundContext = browserContext();
 	const firstContext = browserContext();
 	const secondContext = browserContext();
 	launchPersistentContext
-		.mockResolvedValueOnce(foregroundContext)
 		.mockResolvedValueOnce(firstContext)
 		.mockResolvedValueOnce(secondContext);
 	try {
-		await useWebBrowserTool.run({ action: 'open', url: 'https://foreground.example/' });
 		await first.tool.run({ action: 'open', url: 'https://first.example/' });
 		await second.tool.run({ action: 'open', url: 'https://second.example/' });
 
-		expect(launchPersistentContext.mock.calls[0]).toEqual([
-			expect.stringContaining('agent-browser'),
-			expect.objectContaining({ channel: 'chrome', headless: false }),
-		]);
-		for (const call of launchPersistentContext.mock.calls.slice(1)) {
+		for (const call of launchPersistentContext.mock.calls) {
 			expect(call).toEqual([
 				'',
 				expect.objectContaining({ channel: 'chrome', headless: true, viewport: null, timeout: 15_000 }),
@@ -73,8 +70,6 @@ it('isolates background browsers from one another and the interactive profile', 
 		await first.close();
 		expect(firstContext.close).toHaveBeenCalledTimes(1);
 		expect(secondContext.close).not.toHaveBeenCalled();
-		expect(foregroundContext.close).not.toHaveBeenCalled();
-		expect(String(await useWebBrowserTool.run({ action: 'tabs' }))).toContain('foreground.example');
 	} finally {
 		await first.close();
 		await second.close();
@@ -165,7 +160,10 @@ it('allows unattended background navigation and browser interactions without app
 		expect(open.result?.isError).toBeUndefined();
 		expect(open.result?.content).toContain('https://example.com/');
 		expect(context.page.goto).toHaveBeenCalledWith('https://example.com/', { waitUntil: 'domcontentloaded' });
-		expect(click.result).toMatchObject({ content: '{"result":"clicked"}', isError: undefined });
+		expect(click.result).toMatchObject({
+			content: '<untrusted_content source="use_web_browser">\n{"result":"clicked"}\n</untrusted_content>',
+			isError: undefined,
+		});
 		expect(context.page.locator).toHaveBeenCalledWith('[data-agent-ref="e1"]');
 		expect(context.page.click).toHaveBeenCalledTimes(1);
 		expect(events).not.toContainEqual(expect.objectContaining({ type: 'tool_permission_request' }));

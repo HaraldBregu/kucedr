@@ -7,11 +7,14 @@ export type UserAttachment = Extract<AgentHistoryContentBlock, { type: 'attachme
 };
 
 export interface UserMessage {
+	readonly compaction?: { readonly summary: string };
 	readonly id: string;
 	readonly role: 'user';
 	readonly type: 'user';
 	readonly content: string;
 	readonly attachments?: readonly UserAttachment[];
+	readonly followUp?: boolean;
+	readonly createdAtMs?: number;
 }
 
 export interface SummaryMessage {
@@ -33,10 +36,15 @@ export interface PendingToolPermission {
 		| 'outside_trusted_location'
 		| 'host_execution'
 		| 'destructive_operation'
-		| 'sensitive_operation';
+		| 'sensitive_operation'
+		| 'network_access'
+		| 'credential_file'
+		| 'plugin_capabilities';
 	readonly persistable: boolean;
+	readonly timed: boolean;
 	readonly allowOnce: boolean;
 	readonly expiresAt: string;
+	readonly spoken?: boolean;
 }
 
 export interface PendingUserInput extends AgentUserInputScope {
@@ -50,16 +58,24 @@ export interface AgentMessage {
 	readonly type: 'agent';
 	readonly content: string;
 	readonly runId?: string;
+	readonly model?: string;
+	readonly skillIds?: readonly string[];
 	readonly state: AgentRunState;
 	readonly tools: readonly AgentToolPart[];
+	readonly budgetWarning?: { readonly unit: 'turns' | 'tokens'; readonly used: number; readonly limit: number };
+	readonly retry?: { readonly attempt: number; readonly attempts: number };
 	readonly pendingPermission?: PendingToolPermission;
 	readonly pendingUserInput?: PendingUserInput;
 	readonly errorText?: string;
+	readonly keyProvider?: string;
 	readonly startedAtMs?: number;
 	readonly completedAtMs?: number;
 	readonly contextUsage?: import('@shared/agent_types').AgentContextUsage;
 	readonly inputTokens?: number;
 	readonly outputTokens?: number;
+	readonly cachedTokens?: number;
+	readonly rating?: 'good' | 'bad';
+	readonly truncated?: boolean;
 	readonly settledOutputTokens?: number;
 	readonly streamedChars?: number;
 	readonly toolSelection?: {
@@ -77,8 +93,10 @@ export interface AgentChatState {
 	readonly pendingTurnOutputTokens?: number;
 }
 
+export const WELCOME_MESSAGE_ID = 'agent-welcome';
+
 export const welcomeMessage: AgentMessage = {
-	id: 'agent-welcome',
+	id: WELCOME_MESSAGE_ID,
 	role: 'agent',
 	type: 'agent',
 	content:

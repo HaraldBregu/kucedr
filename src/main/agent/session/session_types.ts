@@ -7,6 +7,11 @@ import type { PromptAttachmentBlock } from '../attachments';
 import type { RunContext } from '../context';
 import type { Message, MessageContentBlock, ToolCall } from '../types';
 
+export const SESSION_RUN_FILE = 'run.jsonl';
+export const SESSION_MESSAGES_FILE = 'messages.json';
+export const SESSION_MESSAGES_BACKUP_FILE = `${SESSION_MESSAGES_FILE}.bak`;
+export const SESSION_INFO_FILE = 'info.json';
+
 export const DEFAULT_CATEGORY: SessionCategory = 'main';
 
 export type SessionCategory = AgentSessionCategory;
@@ -17,6 +22,8 @@ export interface SessionUsage {
 	context?: import('../../../shared/agent_types').AgentContextUsage;
 	inputTokens: number;
 	outputTokens: number;
+	cachedTokens?: number;
+	cacheWriteTokens?: number;
 }
 
 export interface SessionResult {
@@ -54,6 +61,8 @@ export interface SessionTurn {
 	usage?: {
 		inputTokens?: number;
 		outputTokens?: number;
+		cachedTokens?: number;
+		cacheWriteTokens?: number;
 	};
 }
 
@@ -78,6 +87,7 @@ export interface SessionState {
 	finalText: string;
 	stopReason?: string;
 	sessionsPath: string;
+	workspace: string;
 	folderName: string;
 	runTraceBuffer: string[];
 	runContext: RunContext;

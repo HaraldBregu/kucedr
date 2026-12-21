@@ -13,8 +13,7 @@ export default tseslint.config(
 			'**/scripts/*.cjs',
 			'**/*.cjs',
 			'project/**',
-			'resources/mcp/**',
-			'resources/skills/**',
+			'resources/plugins/**',
 		],
 	},
 	tseslint.configs.recommended,
@@ -23,7 +22,7 @@ export default tseslint.config(
 	{
 		settings: {
 			react: {
-				version: 'detect',
+				version: '19.3',
 			},
 		},
 	},
@@ -41,7 +40,7 @@ export default tseslint.config(
 			'@typescript-eslint/explicit-function-return-type': 'off',
 			'@typescript-eslint/no-unused-vars': [
 				'error',
-				{ argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
+				{ argsIgnorePattern: '^_', varsIgnorePattern: '^_', ignoreRestSiblings: true },
 			],
 			'@typescript-eslint/no-explicit-any': 'warn',
 			'@typescript-eslint/no-unsafe-function-type': 'warn',

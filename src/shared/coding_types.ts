@@ -1,7 +1,6 @@
-export const CODER_HARNESSES = ['pi', 'codex', 'cline'] as const;
-export type CoderHarness = (typeof CODER_HARNESSES)[number];
+export type CoderHarness = string;
+export type CodingProviderId = string;
 
-export const CODING_PROVIDER_IDS = ['openai-codex', 'openai', 'anthropic', 'cline'] as const;
 export const CODING_THINKING_LEVELS = [
 	'off',
 	'minimal',
@@ -11,17 +10,16 @@ export const CODING_THINKING_LEVELS = [
 	'xhigh',
 	'max',
 ] as const;
-export const CODING_TOOL_MODES = ['read-only', 'coding'] as const;
+export const CODING_TOOL_MODES = ['read-only', 'coding', 'auto'] as const;
 
-export type CodingProviderId = (typeof CODING_PROVIDER_IDS)[number];
 export type CodingThinkingLevel = (typeof CODING_THINKING_LEVELS)[number];
 export type CodingToolMode = (typeof CODING_TOOL_MODES)[number];
-export type CodingRunMode = 'agent' | 'shell';
+export type CodingRunMode = 'agent';
 
 export interface CodingSettings {
 	readonly runtime: CoderHarness;
 	readonly workingDirectory?: string;
-	readonly providerId: CodingProviderId;
+	readonly providerId: string;
 	readonly modelId: string;
 	readonly thinkingLevel: CodingThinkingLevel;
 	readonly toolMode: CodingToolMode;
@@ -33,25 +31,75 @@ export interface CodingModel {
 	readonly name: string;
 	readonly reasoning: boolean;
 	readonly contextWindow: number;
+	/** Has a faster, pricier way to answer. */
+	readonly fast?: boolean;
+	/** Can split its work over many agents of its own: Claude's ultracode, Codex's ultra effort. */
+	readonly ultra?: boolean;
+}
+
+/** A coding agent's choices beside its model and effort, each taken by the agents that have it. */
+export interface CodingModes {
+	/** Plans first and changes nothing. */
+	readonly plan?: boolean;
+	readonly fast?: boolean;
+	readonly ultra?: boolean;
+	/** Works in a detached git worktree of the folder of its own, kept for the session. */
+	readonly worktree?: boolean;
+	/** How many mistakes in a row it makes before it gives up. */
+	readonly retries?: number;
+}
+
+export interface CodingHarnessInfo {
+	readonly id: string;
+	readonly name: string;
+	/** The agent's folder under its plugin's agents/, such as coding. */
+	readonly type?: string;
+	readonly description?: string;
+	readonly provider: { readonly id: string; readonly name: string };
+	readonly setup?: 'model' | 'key';
+	/** Where to create the API key a `key` agent signs in with. */
+	readonly apiKeyUrl?: string;
+	/** The providers in Settings > Providers whose saved key fits this agent. */
+	readonly providers?: readonly string[];
+	/** The plugin's icons as data URLs. */
+	readonly icon?: string;
+	readonly iconDark?: string;
+	/** The installed version of the program this agent runs, when it is known. */
+	readonly version?: string;
+	/** What it has of a plan mode and of a goal it keeps working toward, set with /goal. */
+	readonly features?: readonly ('plan' | 'goal' | 'worktree' | 'retries' | 'pdf')[];
+	/** What the agent calls its ultra mode, when it has a name of its own. */
+	readonly ultraName?: string;
 }
 
 export interface CodingProvider {
-	readonly id: CodingProviderId;
+	readonly id: string;
 	readonly name: string;
 	readonly authentication: 'oauth' | 'api-key';
 	readonly configured: boolean;
 	readonly authType?: 'oauth' | 'api_key';
 	readonly authSource?: string;
+	readonly managed?: boolean;
+	/** Providers an agent with its own accounts is signed in to, each signed out on its own. */
+	readonly accounts?: readonly CodingAccount[];
 	readonly models: readonly CodingModel[];
+}
+
+export interface CodingAccount {
+	readonly id: string;
+	readonly name: string;
+}
+
+/** A command of a coding agent's own, sent as a message that starts with a slash and its name. */
+export interface CodingCommand {
+	readonly name: string;
+	readonly description: string;
+	/** What may follow the name, as the agent words it. */
+	readonly hint?: string;
 }
 
 export interface CodingCatalog {
 	readonly providers: readonly CodingProvider[];
-}
-
-export interface CodingProjectCreate {
-	readonly name: string;
-	readonly settings?: CodingSettings;
 }
 
 export interface CodingProject {
@@ -63,34 +111,6 @@ export interface CodingProject {
 	readonly lastOpenedAt: string;
 	readonly available: boolean;
 	readonly settings?: CodingSettings;
-}
-
-export interface CodingProjectFile {
-	readonly path: string;
-	readonly type: 'file' | 'directory';
-}
-
-export type CodingProjectInstructionScope = 'workspace' | 'ancestor' | 'coding-global';
-
-export interface CodingProjectInstructionSource {
-	readonly path: string;
-	readonly scope: CodingProjectInstructionScope;
-}
-
-export interface CodingProjectInstructions {
-	readonly projectId: string;
-	readonly activeFilePath: string;
-	readonly activeFileName: string;
-	readonly content: string;
-	readonly exists: boolean;
-	readonly editable: boolean;
-	readonly revision: string;
-	readonly loadedSources: readonly CodingProjectInstructionSource[];
-}
-
-export interface CodingProjectInstructionsUpdate {
-	readonly content: string;
-	readonly expectedRevision: string;
 }
 
 export interface CodingSessionSummary {
@@ -151,6 +171,22 @@ export interface CodingRunRequest {
 	readonly sessionId?: string;
 	readonly mode: CodingRunMode;
 	readonly input: string;
+	/** Images and PDFs sent with the input. */
+	readonly files?: readonly CodingFile[];
+	/** Added to the agent's own system prompt for this turn: who it is and what the session is. */
+	readonly system?: string;
+	/** A bot's current choices; each replaces the existing session's own. */
+	readonly toolMode?: 'coding' | 'auto';
+	readonly modelId?: string;
+	readonly thinkingLevel?: CodingThinkingLevel;
+	readonly modes?: CodingModes;
+}
+
+// An image or a PDF attached to a coding agent's prompt.
+export interface CodingFile {
+	readonly name: string;
+	readonly mimeType: string;
+	readonly base64: string;
 }
 
 export interface CodingRunResult {
@@ -165,6 +201,16 @@ interface CodingResponseEventBase {
 	readonly sessionId: string;
 }
 
+/** A session's tokens so far, as its coding agent counts them. The agent's provider bills them, not Kucedr. */
+export interface CodingUsage {
+	/** Every input token, those read from the cache included. */
+	readonly inputTokens: number;
+	readonly outputTokens: number;
+	readonly cachedTokens?: number;
+	/** US dollars by the agent's own estimate; absent when it gives none. */
+	readonly cost?: number;
+}
+
 export interface CoderInteraction {
 	readonly toolName: string;
 	readonly input: unknown;
@@ -173,6 +219,9 @@ export interface CoderInteraction {
 		readonly id: string;
 		readonly question: string;
 		readonly options?: readonly string[];
+		readonly secret?: boolean;
+		/** For an API key: the provider whose key in Settings > Providers fits it best. */
+		readonly provider?: string;
 	}[];
 }
 
@@ -205,6 +254,7 @@ export type CodingResponseEvent =
 			readonly toolCallId: string;
 			readonly toolName: string;
 			readonly isError: boolean;
+			readonly paths?: readonly string[];
 	  })
 	| (CodingResponseEventBase & {
 			readonly type: 'command-start';
@@ -223,12 +273,22 @@ export type CodingResponseEvent =
 			readonly cancelled: boolean;
 			readonly truncated: boolean;
 	  })
+	| (CodingResponseEventBase & CodingUsage & { readonly type: 'usage' })
 	| (CodingResponseEventBase & { readonly type: 'error'; readonly message: string });
 
 export type CodingAuthEvent =
 	| { readonly type: 'progress'; readonly message: string }
 	| { readonly type: 'info'; readonly message: string; readonly url?: string }
 	| { readonly type: 'auth-url'; readonly url: string; readonly instructions?: string }
+	| {
+			readonly type: 'prompt';
+			readonly message: string;
+			readonly options?: readonly string[];
+			readonly secret?: boolean;
+			readonly provider?: string;
+			/** Providers with a key saved in Settings > Providers, offered in place of typing one. */
+			readonly saved?: readonly CodingAccount[];
+	  }
 	| {
 			readonly type: 'device-code';
 			readonly userCode: string;
@@ -246,10 +306,11 @@ export function isCodingSettings(value: unknown): value is CodingSettings {
 	if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
 	const settings = value as Partial<CodingSettings>;
 	return (
-		CODER_HARNESSES.includes(settings.runtime as CoderHarness) &&
+		typeof settings.runtime === 'string' &&
+		settings.runtime.length > 0 &&
 		(settings.workingDirectory === undefined || typeof settings.workingDirectory === 'string') &&
 		typeof settings.providerId === 'string' &&
-		CODING_PROVIDER_IDS.includes(settings.providerId as CodingProviderId) &&
+		settings.providerId.length > 0 &&
 		typeof settings.modelId === 'string' &&
 		typeof settings.thinkingLevel === 'string' &&
 		CODING_THINKING_LEVELS.includes(settings.thinkingLevel as CodingThinkingLevel) &&
@@ -258,71 +319,38 @@ export function isCodingSettings(value: unknown): value is CodingSettings {
 	);
 }
 
-export function isCodingProjectCreate(value: unknown): value is CodingProjectCreate {
-	if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
-	const input = value as Partial<CodingProjectCreate>;
-	if (typeof input.name !== 'string' || !input.name.trim() || input.name.trim().length > 120)
-		return false;
-	if (input.settings === undefined) return true;
-	if (!isCodingSettings(input.settings)) return false;
-	const { runtime, providerId } = input.settings;
-	return runtime === 'codex'
-		? providerId === 'openai-codex'
-		: runtime === 'cline'
-			? providerId === 'cline'
-			: providerId !== 'cline';
+export type CodingActivityStatus = 'running' | 'waiting' | 'queued' | 'idle' | 'cancelled' | 'failed';
+
+export interface CodingActivitySession {
+	readonly id: string;
+	readonly chatId: string;
+	readonly workspaceId: string;
+	readonly harness: string;
+	readonly model?: string;
+	readonly folder: string;
+	readonly task: string;
+	readonly status: CodingActivityStatus;
+	/** The session a queued one waits for. */
+	readonly waitsFor?: string;
+	readonly startedAt: string;
+	readonly lastEventAt?: string;
+	readonly review?: boolean;
+	readonly lastEvent?: string;
+	readonly changedFiles: readonly string[];
+	readonly usage?: CodingUsage;
+	readonly error?: string;
 }
 
-export function isCodingRunRequest(value: unknown): value is CodingRunRequest {
-	if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
-	const request = value as Partial<CodingRunRequest>;
-	return (
-		typeof request.projectId === 'string' &&
-		(request.projectId.trim().length > 0 ||
-			(typeof request.workingDirectory === 'string' &&
-				request.workingDirectory.trim().length > 0) ||
-			(typeof request.settings?.workingDirectory === 'string' &&
-				request.settings.workingDirectory.trim().length > 0)) &&
-		(request.settings === undefined || isCodingSettings(request.settings)) &&
-		(request.workingDirectory === undefined || typeof request.workingDirectory === 'string') &&
-		(request.sessionId === undefined ||
-			(typeof request.sessionId === 'string' && request.sessionId.trim().length > 0)) &&
-		(request.mode === 'agent' || request.mode === 'shell') &&
-		typeof request.input === 'string' &&
-		request.input.trim().length > 0
-	);
+export interface CodingActivityApproval {
+	readonly requestId: string;
+	readonly session: string;
+	readonly harness: string;
+	readonly folder: string;
+	readonly toolName: string;
+	readonly summary: string;
 }
 
-export function isCodingProjectInstructionsUpdate(
-	value: unknown
-): value is CodingProjectInstructionsUpdate {
-	if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
-	const update = value as Partial<CodingProjectInstructionsUpdate>;
-	return (
-		typeof update.content === 'string' &&
-		typeof update.expectedRevision === 'string' &&
-		update.expectedRevision.length > 0
-	);
-}
-
-export function isCodingProjectFilePath(value: unknown): value is string {
-	return (
-		typeof value === 'string' &&
-		value.trim().length > 0 &&
-		!value.includes('\0') &&
-		!value.startsWith('/') &&
-		!value.startsWith('\\')
-	);
-}
-
-export function isCodingMarkdownFileName(value: unknown): value is string {
-	return (
-		typeof value === 'string' &&
-		value.trim() === value &&
-		value.length > 3 &&
-		value.toLowerCase().endsWith('.md') &&
-		!value.includes('/') &&
-		!value.includes('\\') &&
-		!value.includes('\0')
-	);
+export interface CodingActivity {
+	readonly sessions: readonly CodingActivitySession[];
+	readonly approvals: readonly CodingActivityApproval[];
 }
