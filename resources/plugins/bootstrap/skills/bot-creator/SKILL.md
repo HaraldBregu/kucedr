@@ -18,7 +18,7 @@ Makes, changes and deletes the user's bots through the `bot` tool. The app store
 - **It answers through a model or a coding agent.** On a model it has Kucedr's tools, under its own ids: one tool per action, such as `web_browser_open` for `use_web_browser` action `open`. On a coding agent (`harness`, such as Claude or Codex) it has that agent's tools, skills and MCP servers instead; with `harness.terminal` the user talks to the agent's own program in a terminal.
 - **It works when asked, or by itself.** In its own chat, when the main agent or another bot hands it work, and in its background `tasks`, each started by a trigger: a schedule, a file change, the app start, a web request, another bot finishing, or a signal of the computer.
 - **It has its own memory and folder.** Memory is per bot; it works in the workspace files, or in its own `folder`.
-- **Only the main chat manages bots.** `create`, `update` and `delete` are refused in a bot's own chat and in background runs. Each call asks the user once to approve, and saves nothing when one entry is invalid.
+- **Only the main chat manages bots.** `create`, `update` and `delete` are refused in a bot's own chat and in runs that no message of the user started, such as one that answers a bot's report. In the app each call asks the user once to approve; in a chat that came from a chat app, such as Telegram, nothing asks, so wait there for the user's yes in step 7. A call saves nothing when one entry is invalid.
 
 ## Workflow
 
