@@ -370,7 +370,7 @@ export async function* runToolCall(
 		// background, where nobody can answer, and in a chat for a tool not on its own ask-first list. A call that asks for what it
 		// touches (a key file, a place outside the trusted folders, the host, a new site, an approval, a plugin's new rights) still
 		// asks in a chat and is refused in the background. A chat that came from a channel asks for nothing: its tools were selected for it,
-		// but nobody there can open a place outside the trusted folders, a key file or the host, so such a call is refused.
+		// but nobody there can open a place outside the trusted folders, a key file, the host or a new site, so such a call is refused.
 		const touches = (): boolean =>
 			resolvePermission({
 				access: declaredAccess(),
