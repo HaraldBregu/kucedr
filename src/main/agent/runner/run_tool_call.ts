@@ -378,6 +378,7 @@ export async function* runToolCall(
 				setting: 'allow',
 				interactive: true,
 				context,
+				hostAllowed: listed,
 			}).mode !== 'allow';
 		const unasked = (mode: PermissionMode): PermissionMode =>
 			mode === 'ask' &&
