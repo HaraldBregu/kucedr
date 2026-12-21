@@ -201,7 +201,7 @@ export function liveTerminal(
 		fit.fit();
 		started = true;
 		window.terminalAPI
-			.create({ id, cwd: start.cwd, cols: term.cols, rows: term.rows, ...(start.program ? { program: start.program, session: start.session } : {}) })
+			.create({ id, cwd: start.cwd, cols: term.cols, rows: term.rows, session: start.session, ...(start.program ? { program: start.program } : {}) })
 			.then((info) => {
 				// Closed while it was being created, which showed it in this window, unless a newer terminal shows the chat now.
 				if (closed !== undefined) return shown.has(start.session) ? undefined : leave(closed);
