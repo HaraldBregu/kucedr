@@ -359,8 +359,9 @@ export function execTool(sandbox: ExecSandbox) {
 			if (!workdir) return {};
 			if (input.elevated === true) return { exec: [workdir, ...roots], host: true };
 			const exec = (input.additionalRoots ?? []).map((root) => resolveUserPath(root, workdir));
+			const read = [workdir, ...(input.readRoots ?? []).map((root) => resolveUserPath(root, workdir))];
 			return {
-				read: [...(exec.includes(workdir) ? [] : [workdir]), ...namedCredentials(input.command, workdir)],
+				read: [...read.filter((root) => !exec.includes(root)), ...namedCredentials(input.command, workdir)],
 				exec,
 				folders: true,
 				hosts: input.allowHosts,
