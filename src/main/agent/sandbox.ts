@@ -29,7 +29,7 @@ import { isPathWithin } from './permissions/permissions_path';
 import { protectedRoots } from './permissions/protected';
 import type { PermissionGrant } from './permissions/permission_resolution';
 import { skillRoots } from './permissions/skills';
-import { personalFolders } from './sandbox/personal';
+import { readPolicy } from './sandbox/policy';
 import { toolFolders } from './sandbox/tools';
 
 const WINDOWS_SANDBOX_GUIDANCE =
