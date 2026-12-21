@@ -7,7 +7,6 @@ import { readWorkspaces } from '../workspaces/read';
 
 // A bot's folder takes the place of its workspace's files and is trusted as they are, so it keeps to what a workspace folder may be:
 // not the home folder or one above it, not Kucedr's own data and not another workspace's folder. Run in the bot's workspace.
-// It is kept as its real path, so a folder that has since become a link, or sits under one, could point anywhere and is refused.
 export function checkFolder(folder: string): void {
 	const { id } = currentWorkspace();
 	if (realPath(folder) !== path.resolve(folder))
