@@ -18,7 +18,7 @@ Makes, changes and deletes the user's bots through the `bot` tool. The app store
 - **It answers through a model or a coding agent.** On a model it has Kucedr's tools, under its own ids: one tool per action, such as `web_browser_open` for `use_web_browser` action `open`. On a coding agent (`harness`, such as Claude or Codex) it has that agent's tools, skills and MCP servers instead; with `harness.terminal` the user talks to the agent's own program in a terminal.
 - **It works when asked, or by itself.** In its own chat, when the main agent or another bot hands it work, and in its background `tasks`, each started by a trigger: a schedule, a file change, the app start, a web request, another bot finishing, or a signal of the computer.
 - **It has its own memory and folder.** Memory is per bot; it works in the workspace files, or in its own `folder`.
-- **Only the main chat manages bots.** `create`, `update` and `delete` are refused in a bot's own chat and in runs that no message of the user started, such as one that answers a bot's report. In the app each call asks the user once to approve; in a chat that came from a chat app, such as Telegram, nothing asks, so wait there for the user's yes in step 7. A call saves nothing when one entry is invalid.
+- **Only the main chat manages bots.** `create`, `update` and `delete` are refused in a bot's own chat and in runs that no message of the user started, such as one that answers a bot's report. In the app each call asks the user once to approve; in a chat that came from a chat app, such as Telegram, nothing asks, and you cannot tell the two apart. So always get the user's yes in step 7, and change or delete only what they asked for. A call saves nothing when one entry is invalid.
 
 ## Workflow
 
@@ -84,7 +84,7 @@ Show, per bot: the name, detail, avatar, how it answers (model or coding agent),
 
 ### Step 8: Create in one call
 
-Run `bot` action `create` with `bots`, one entry of properties per bot, all in a single call: one approval for all of them. `references/properties.md` lists every field and its rules; `references/examples.md` has complete calls. Each entry needs `name`, `description`, `image`, `color`, and `toolsOff` or `harness`.
+Run `bot` action `create` with `bots`, one entry of properties per bot, all in a single call, so that the app asks once for all of them. `references/properties.md` lists every field and its rules; `references/examples.md` has complete calls. Each entry needs `name`, `description`, `image`, `color`, and `toolsOff` or `harness`.
 
 When the call is refused, the error names the problem: fix that property and call again, as `references/troubleshooting.md` says. Never work around the tool.
 
@@ -120,7 +120,7 @@ Delete only when the user asked for it. Name the bots and say that their memory 
 - Never delete a bot, turn on `use_computer`, set `online`, or switch `harness.toolMode` to `auto` unless the user asked for it: each lets a bot act with less oversight.
 - Never put passwords, keys or other secrets in a description or a task: the bot reads them on every turn and they show in its settings.
 - Give each bot only the tools, skills and MCP tools its job needs; every extra one is something it can misuse.
-- Put every bot of one request into one call. Each call asks the user to approve.
+- Put every bot of one request into one call.
 
 ## Gotchas
 

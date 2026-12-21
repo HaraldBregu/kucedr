@@ -53,7 +53,7 @@ stay.
   id (`CodingSessions.turn`, `agent/runner/harness.ts`): it works in the workspace's files with
   the agent's own tools and skills, shows in Activity. With the user in the chat, what the agent asks is put to them there: an
   approval as the chat's approval card, a question as its question card
-  (`agent/runner/interaction.ts`, since 2026-12-13); in a background run approvals wait in
+  (`agent/runner/interaction.ts`, since 2026-12-13); in a background run that no bot or channel chat handed over, approvals wait in
   Activity and questions are declined. Which actions ask at all is set in Settings › Coding. The bot's name, prompt and "This session" part are added to the agent's own system prompt on
   every turn (since 2026-12-14): Claude's preset gets them appended, Codex takes them as
   developer instructions, Pi as an appended system prompt and Cline as its system prompt. The

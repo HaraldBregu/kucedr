@@ -8,7 +8,7 @@ The error names the problem. Fix that property and call again; never work around
 |---|---|
 | "... cannot stand beside action" | Move the bot's fields into `properties`, or into each entry of `bots` or `updates`. |
 | "only the main chat can make, change or delete bots" | Tell the user to ask from the main chat, not a bot's chat or a background run. |
-| "permission denied for 'bot'" | The user said no, or this run answers a report and nobody could approve. After a report, say what you want to change and call again once the user has replied. |
+| "permission denied for 'bot'" | The user said no: stop, and tell them what was not done. Or this run answers a report, which can change no bot: say what you want to change and call again once the user has replied. |
 | "each bot needs name, description, image, color and toolsOff, or harness in place of toolsOff" | Add the missing field. |
 | "a bot named ... already exists" | Pick another name; names are compared ignoring case. |
 | "no bot is named ..." | Run `bot` action `list` and use the name it shows. |

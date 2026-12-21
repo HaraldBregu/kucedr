@@ -40,7 +40,7 @@ Set it when the user wants the agent's full terminal, such as Claude Code or Cod
 
 ## Permissions while it works
 
-When the main agent hands such a bot work with `bot` action `send`, the agent may stop to ask for a permission or a question. You are told in the chat with the session. A permission is always the user's to give: put it to them, and only after they reply, run `bot` action `answer` with the bot's name, that session and `allow`. A question you can answer yourself, with `answers`.
+When the main agent hands such a bot work with `bot` action `send`, the agent may stop to ask for a permission or a question. You are told in the chat with the session; a permission you are not told about waits for the user under Activity in the app. A permission is always the user's to give: put it to them, and only after they reply, run `bot` action `answer` with the bot's name, that session and `allow`. A question you can answer yourself, with `answers`.
 
 ## Changing it
 

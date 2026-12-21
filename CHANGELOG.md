@@ -6,12 +6,18 @@ All notable changes to this project are documented in this file.
 
 ### Added
 
-- From a chat app such as Telegram, the assistant can make, change and delete your bots, once Bot is among the tools selected in Settings › Channels. Your message is the approval: nothing asks again. When the coding agent of a bot you started from the chat app needs a permission, the request comes there and your reply answers it.
+- From a chat app such as Telegram, the assistant can make, change and delete your bots, once Bot is among the tools selected in Settings › Channels. Your message is the approval: nothing asks again. When the coding agent of a bot you started from the chat app needs a permission, the request comes there and your reply answers it; a bot that runs in a terminal still asks on the computer.
 
 ### Changed
 
-- Chats from a chat app no longer show in the chat list, in its search or in the recent chats. Settings › Chat history lists them with the chat app's name. An answer sent to the chat app no longer raises a desktop notification too.
+- Chats from a chat app no longer show in the chat list, in its search or in the recent chats. Settings › Chat history lists them with the chat app's name. An answer sent to the chat app no longer raises a desktop notification too. Chats ended with /new in 1.3.0 stay in the list, since nothing recorded where they came from.
 - When a bot's or a task's report wakes a chat from a chat app, what needs your approval in the app is refused there, as in the app's own chats: sending work to another person's bot, and running or deleting a scheduled task.
+
+### Fixed
+
+- A key saved in Kucedr that turns up in an answer reaches a chat app as stars, as it does the app's own windows.
+- A phone you unlink no longer gets the answers of work it started before.
+- The chat app is told when an answer was cut short, or when a message got none.
 
 ## [1.3.0] - 2026-12-21
 
