@@ -72,6 +72,10 @@ export class ExecSandbox {
 	): Promise<SandboxedCommand> {
 		if (readOnly) return this.wrapReadOnly(command, commandId);
 		await this.ensureReady();
+		if (!(await fs.lstat(this.temporaryDirectory).catch(() => undefined))?.isDirectory()) {
+			await fs.rm(this.temporaryDirectory, { force: true });
+			await fs.mkdir(this.temporaryDirectory, { recursive: true });
+		}
 		const approvedRoots = approved.filter((grant) => grant.kind === 'exec').map((grant) => grant.root);
 		if (process.platform === 'win32' && approvedRoots.length > 0) {
 			throw new Error(
