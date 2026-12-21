@@ -544,10 +544,7 @@ export async function* runToolCall(
 								Promise.resolve(tool.run(canonicalInput, toolSignal))
 							)
 						);
-					const approvedRoots =
-						permissionOutcome === 'approve'
-							? resolution.grants.filter((grant) => grant.kind === 'exec').map((grant) => grant.root)
-							: [];
+					const approved = permissionOutcome === 'approve' ? resolution.grants : [];
 					if (carried.length) toolCall.sent = carried;
 					const record = (failed: boolean): void => {
 						if (!history || historyTargets.length === 0) return;
