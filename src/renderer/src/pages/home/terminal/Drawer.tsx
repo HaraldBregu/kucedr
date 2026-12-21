@@ -1,9 +1,10 @@
-import { useCallback, useRef, useState, type ReactElement } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
 import { Columns2, Plus, SquareTerminal, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { IS_MAC } from '@/lib/platform';
 import { cn } from '@/lib/utils';
+import { shown } from './live';
 import { Terminal } from './Terminal';
 
 // The home chat's terminal drawer, laid out as in VS Code: the shown terminal, and at its right the list of terminals, a
@@ -15,6 +16,11 @@ export function Drawer({ cwd, onEmpty }: { readonly cwd?: string; readonly onEmp
 	const [active, setActive] = useState(groups[0]);
 	const [panes, setPanes] = useState<Record<string, string[]>>({});
 	const [names, setNames] = useState<Record<string, number>>({});
+	// The pane a click in the list asked for, focused once its terminal shows.
+	const [focusing, setFocusing] = useState<{ readonly id: string }>();
+	useEffect(() => {
+		if (focusing) shown.get(focusing.id)?.focus();
+	}, [focusing]);
 	// Each terminal's split, or close when down is left out, of one of its panes.
 	const changes = useRef<Record<string, (id: string, down?: boolean) => void>>({});
 	const report = useCallback((group: string, ids: string[], change: (id: string, down?: boolean) => void): void => {
@@ -70,7 +76,14 @@ export function Drawer({ cwd, onEmpty }: { readonly cwd?: string; readonly onEmp
 									group === active && 'text-black dark:text-white'
 								)}
 							>
-								<button type="button" className="flex min-w-0 flex-1 items-center gap-1 pl-1.5 text-left" onClick={() => setActive(group)}>
+								<button
+									type="button"
+									className="flex min-w-0 flex-1 items-center gap-1 pl-1.5 text-left"
+									onClick={() => {
+										setActive(group);
+										setFocusing({ id });
+									}}
+								>
 									{ids.length > 1 && (
 										<span className="w-3 shrink-0 font-mono text-xs opacity-60">{index === 0 ? '┌' : index === ids.length - 1 ? '└' : '├'}</span>
 									)}
