@@ -40,7 +40,7 @@ import type { SkillInfo } from '@shared/skills_types';
 import { terminalPrograms } from '@shared/terminal';
 import { libraryFileUrl } from '@/pages/library/url';
 import { MediaModel } from '../../workspace/MediaModel';
-import { Picker, type PickerGroup } from './Picker';
+import { Picker, type PickerGroup } from '@/components/picker';
 import { BOT_TOOL_GROUPS } from './tools';
 import { BotMemory } from './Memory';
 import { BotRow } from './Row';

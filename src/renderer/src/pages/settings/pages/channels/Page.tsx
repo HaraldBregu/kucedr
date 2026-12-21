@@ -4,8 +4,8 @@ import { useNavigate } from 'react-router-dom';
 import { Radio } from 'lucide-react';
 import { CHANNEL_TOOLS, LINK_CODE_MS, type ChannelInfo, type ChannelsState } from '@shared/channel';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
+import { Picker, type PickerGroup } from '@/components/picker';
 import { Switch } from '@/components/ui/switch';
 import {
 	SettingsEmptyState,
@@ -18,12 +18,14 @@ import {
 } from '../../components';
 import { ORDERED_AGENT_TOOL_GROUPS } from '../assistant/tools/groups';
 
-// The main chat's tools a channel may have.
-const TOOLS = ORDERED_AGENT_TOOL_GROUPS.flatMap((group) =>
-	[...(group.titleKey === 'web' ? [['Search web', 'search_web', 'Searches the web.'] as const] : []), ...group.tools]
+// The main chat's tools a channel may have, by group.
+const TOOLS: PickerGroup[] = ORDERED_AGENT_TOOL_GROUPS.map((group) => ({
+	title: group.titleKey.charAt(0).toUpperCase() + group.titleKey.slice(1),
+	icon: group.icon,
+	items: [...(group.titleKey === 'web' ? [['Search web', 'search_web', 'Searches the web.'] as const] : []), ...group.tools]
 		.filter(([, id]) => CHANNEL_TOOLS.includes(id))
-		.map(([name, id, description]) => ({ name, id, description, icon: group.icon }))
-);
+		.map(([label, id, description]) => ({ id, label, description })),
+})).filter((group) => group.items.length > 0);
 
 export default function ChannelsSettingsPage(): React.JSX.Element {
 	const { t } = useTranslation();
@@ -200,31 +202,25 @@ export default function ChannelsSettingsPage(): React.JSX.Element {
 				);
 			})}
 			{state ? (
-				<SettingsSection title={t('settings.channels.tools')} description={t('settings.channels.toolsDescription')}>
-					<SettingsPanel>
-						{TOOLS.map((tool) => (
-							<SettingsRow
-								key={tool.id}
-								icon={tool.icon}
-								title={tool.name}
-								description={tool.description}
-								actionClassName="w-auto justify-end"
-								actions={
-									<Checkbox
-										aria-label={tool.name}
-										checked={state.tools.includes(tool.id)}
-										onCheckedChange={(checked) =>
-											run(() =>
-												window.app.channelsTools(
-													checked ? [...state.tools, tool.id] : state.tools.filter((item) => item !== tool.id)
-												)
-											)
-										}
-									/>
-								}
-							/>
-						))}
-					</SettingsPanel>
+				<SettingsSection
+					title={t('settings.channels.tools')}
+					description={t('settings.channels.toolsDescription')}
+					action={
+						<Picker
+							label={t('settings.channels.tools')}
+							groups={TOOLS}
+							selected={state.tools}
+							onToggle={(ids, on) =>
+								run(() =>
+									window.app.channelsTools(
+										on ? [...new Set([...state.tools, ...ids])] : state.tools.filter((id) => !ids.includes(id))
+									)
+								)
+							}
+						/>
+					}
+				>
+					{null}
 				</SettingsSection>
 			) : null}
 		</SettingsPageShell>
