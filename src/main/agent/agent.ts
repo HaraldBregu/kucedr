@@ -653,8 +653,8 @@ export class Agent {
 				if (job?.status !== 'running') throw new Error('caller ask: only a bot working on a handed task can ask.');
 				job.question = question;
 			},
-			// Only in a task a bot handed over: the main chat's tasks and the user's own chats keep their requests where they are.
-			...(handed?.status === 'running' && boss
+			// Only in a task a bot or a chat from a channel handed over: the app's own chats keep their requests where they are.
+			...(handed?.status === 'running' && (boss || channelSession(handed.callerSession))
 				? { permit: (request: CoderInteraction) => this.askBotCaller(handed, request) }
 				: {}),
 			answer: (botId, session, reply) => {
