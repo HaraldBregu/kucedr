@@ -16,6 +16,7 @@ export async function searchSessions(
 	const needle = query.trim().toLowerCase();
 	if (!needle) return [];
 	const entries = await readdir(root, { withFileTypes: true }).catch(() => []);
+	const channels = channelSessions();
 	// ponytail: reads and parses every chat on each query (about 30 ms for 88 chats / 11 MB); index with the knowledge store's SQLite once a query passes about 300 ms
 	const results = await Promise.all(
 		entries
