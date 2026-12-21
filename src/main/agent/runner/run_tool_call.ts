@@ -555,7 +555,7 @@ export async function* runToolCall(
 					execution = Promise.resolve()
 						.then(() => {
 							toolSignal.throwIfAborted();
-							return approvedExecRoots.run(approvedRoots, run);
+							return approvedGrants.run(approved, run);
 						})
 						.then(
 							(value) => {
