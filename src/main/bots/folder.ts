@@ -9,7 +9,9 @@ import { readWorkspaces } from '../workspaces/read';
 // not the home folder or one above it, not Kucedr's own data and not another workspace's folder. Run in the bot's workspace.
 export function checkFolder(folder: string): void {
 	const { id } = currentWorkspace();
-	if (realPath(folder) !== path.resolve(folder))
+	const fold = (value: string): string =>
+		process.platform === 'darwin' || process.platform === 'win32' ? value.toLowerCase() : value;
+	if (fold(realPath(folder)) !== fold(path.resolve(folder)))
 		throw new Error(`A bot cannot work in ${folder}: it is a link or lies under one, so it could point anywhere. Pick the folder itself in the bot's settings.`);
 	if (
 		isBroadTarget(folder) ||
