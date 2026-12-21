@@ -78,6 +78,8 @@ export async function receive(channelId: string, raw: unknown, io: ChannelIo, no
 	if (text === '/start' || text === '/new') {
 		if (text === '/new')
 			channelRecord(channelId, (next) => {
+				if (!Object.hasOwn(next.sessions, conversation.id)) return;
+				next.ended = { ...next.ended, [next.sessions[conversation.id]!]: conversation.id };
 				delete next.sessions[conversation.id];
 			});
 		io.send(conversation.id, text === '/new' ? 'Started a new chat.' : HELLO);
