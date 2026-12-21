@@ -116,7 +116,7 @@ export function Split({
 								<div className="min-h-0 flex-1">{sidebar}</div>
 							</div>
 						</TooltipProvider>
-						{!state.sidebarOpen && <SidebarRail />}
+						{!state.sidebarOpen && <SidebarRail className="hover:after:bg-transparent" />}
 						{state.sidebarOpen && <button
 							type="button"
 							data-slot="split-pane-resizer"
