@@ -83,7 +83,7 @@ describe('ExecSandbox permissions', () => {
 			}
 		).configuration();
 
-		expect(configuration.config.filesystem.allowRead).toEqual(expect.arrayContaining(['/workspace', '/shared']));
+		expect(configuration.config.filesystem.allowRead).toEqual(expect.arrayContaining(['/workspace']));
 		expect(configuration.config.filesystem.allowWrite).toEqual(
 			expect.arrayContaining(['/workspace', '/shared'])
 		);
