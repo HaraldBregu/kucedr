@@ -4,8 +4,97 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-21
+
+Changes since 1.2.2 (2026-10-18). Version 1.2.3 carried only the security fixes listed under it; everything else built since 1.2.2 ships here.
+
 ### Added
 
+- Workspaces: each workspace has its own folder, chats, browser sign-ins, bots and scheduled tasks. Switch between them from the sidebar header or open one in its own window. Settings › Workspaces names each one, gives it a picture or a colour preset, sets how its new browser tabs connect and whether it follows the Personal chat model, and lists everything that will be removed before a workspace is deleted.
+- Chats can be moved to another workspace, and workspace files and folders can be moved or copied to another workspace, with a choice to keep both or replace an item that already exists there.
+- A workspace can be a sealed case, with its own memory, knowledge sources and Library, a chained case log, its captures, evidence export and check, and trusted timestamps from a service you choose.
+- Plugins: Settings › Plugins lists the installed plugins and the plugin catalogue together in one searchable list, filtered by category. A catalogue plugin installs in one click and is on at once. An installed plugin can be updated when the catalogue has a newer version, turned off and on, or uninstalled, which also removes its saved settings and sign-ins. Plugins bring model providers, MCP servers, skills, apps, scripts, themes and chat channels, and each plugin's page lists what it holds, its settings and a button to open its folder. Kucedr's own apps, skills, themes and scripts come in the core plugin, which is always on. Catalogue plugins that need a newer Kucedr are not offered.
+- Model providers are plugins from the catalogue, such as OpenAI, Anthropic, Google, Mistral, DeepSeek or Ollama.
+- The assistant can find plugins in the catalogue and install, update or remove them. It asks before each change.
+- Settings › Models lists every model your plugins provide, filtered by type. Each model's page shows its provider, context window, supported inputs and attachments, prices and documentation. A provider that publishes its model list shows it live, with a Refresh models button on the plugin's page.
+- Your own prices for a chat model, set on its page in Settings › Models from a chosen date, are used for calls the provider reports no cost for. Earlier calls keep the price they were computed with.
+- Settings › Usage shows the workspace's model spend by month, provider and chat, and a monthly summary that says how each figure was obtained and exports to CSV. Coding agents, which are billed outside Kucedr, are listed apart and not added to the spend.
+- Image, video, music, speech and transcription models are priced too, per image, second, minute, character or request, and what the media tool generates counts in Usage and Run insights.
+- A Kucedr account: once signed in, the Kucedr plugin, which comes with the app, offers chat (GPT-5.4 Mini, GPT-6 Luna, DeepSeek V4.1 Flash 1214, Mistral 5 Nano), voice (TTS-1 HD), transcription (GPT-4o Mini Transcribe), realtime voice (GPT Realtime 2.1 Mini) and image (GPT Image 2.6 Flare) models without a provider key, within a monthly token allowance. Settings › Account shows what is used by kind, what is left and when it renews, and the sidebar's account button shows how many tokens are left.
+- A provider plugin can sign in through the provider's own browser login, such as EU Login, in place of an API key, from Settings › Providers or the plugin's page.
+- Typing `/` in the chat opens a menu of your skills, with the plugin or folder each one comes from, the task commands, your bots, apps, the browser and terminal, some settings pages, themes and file upload. A skill picked there is loaded for the chat, and picking it again unloads it. Typing `@` picks a workspace folder or mentions a bot.
+- Settings › Skills › Linked folders reads skills in place from other folders: the shared `~/.agents/skills` folder, the Claude Code and Codex skill folders, or any folder you add. Each one can be switched on or off, or unlinked.
+- New built-in skills: `briefing`, `calendar-planning`, `code-review`, `data`, `debug`, `deep-research`, `delegate`, `develop`, `doc-coauthoring`, `explore-code`, `frontend-design`, `inbox-triage`, `kucedr`, `media`, `meeting`, `plugin-creator`, `processes`, `redact`, `refactor`, `ship`, `tidy`, `watch`, `webapp-testing` and `weekly-review`. They come with the document skills (`docx`, `pdf`, `pptx`, `xlsx`) and `mcp-builder`.
+- Computer use, in Settings › Computer use and off by default: the assistant can use apps on the computer with the real mouse and keyboard, working from screenshots. It asks once per chat before it sees the screen or takes control. The tray menu turns it on or off and stops it, and on macOS the settings page shows the system permissions it needs.
+- The assistant can show a place on a map in the browser pane beside the chat.
+- The assistant saves or deletes a fact about you when you ask it to. Settings › Memory lists what it remembers, with the chat each item came from, possible conflicts and retired items, and you can edit or delete each one. Use Memory chooses whether saved memory is added to chats and voice.
+- The chat list has pinned chats, categories you drag chats into, multi-select with bulk delete and archive, Delete all chats, undo after a delete, and export of a chat as Markdown, HTML or PDF. Archived chats can be restored in Settings › Chat history.
+- Search chats finds chats by the text of their messages, shows the matching words, and opens the chat at the match. Find in the open chat marks and steps through the matches.
+- Anonymous mode, per chat, from the navigation bar: the chat and its browser tabs are erased when the app restarts, and the assistant uses no memory, profiles or personal tools in it. It can only be turned on before the first message.
+- Each chat keeps the model picked in it, and the composer has a reasoning effort picker, remembered per model, for models that offer one.
+- Messages you send while a reply is running wait above the composer as follow-ups, and you can remove them there. The assistant gets them between its steps, without the run stopping.
+- A reply can be regenerated, which drops the messages after it. A failed reply has a Retry button, and any reply can be marked good or bad.
+- A reply cut off at the model's output limit is marked as cut off, with a Continue button. While a failed model call is tried again, the reply shows which attempt is running.
+- A Performance panel under each reply shows time to first token, total time, model turns, input, output and cached tokens, the cost and where it comes from, and a timeline of the model, compaction, subagent, memory, media and tool steps.
+- Run budgets in Settings › Chat set how many model turns and tokens one run may use. The chat warns as a run nears a limit, and at the limit the run pauses with Stop run and Continue for one model call.
+- Long chats are compacted automatically when they near the model's input limit. The summary shows in the chat as "Earlier messages automatically summarized" and can be expanded. After a failed attempt, a chat is not compacted again on its own until you compact it by hand or clear it.
+- A Sources panel lists the web pages and files a chat used. You can load previews, and search and filter them when there are more than five. Images in a reply open in a viewer with zoom, pan and arrow-key navigation.
+- The chat shows how many background commands, and how many tasks started from it, are still running.
+- A chat outline on the left of the chat jumps between your messages. You can turn it on in Settings › General.
+- Screen readers announce when a reply starts, waits for your answer, fails, stops or finishes, and pages have a Skip to content link.
+- Settings › Permissions has an Agents section. It lists the tools set to Always Allow for the chat agent, voice, scheduled tasks and coding agents, with an end time for timed ones and Revoke all, and a Recent activity list of tool uses and what was decided. The page also lists the protected locations that are always blocked, and a location can apply to that path only.
+- Realtime voice with Deepgram's Voice Agent.
+- In a voice conversation, saying yes or no answers an approval that is waiting, and Continue as text ends the voice conversation and carries on in the chat.
+- Cmd/Ctrl+Shift+D starts and stops dictation into the chat input. The text goes in at the cursor, and dictation stops by itself after a pause.
+- Knowledge indexes PDF, Word, Excel, PowerPoint, OpenDocument and HTML files, where it used to read plain text only. Settings › Knowledge shows the indexing progress file by file and lists the skipped files with the reason.
+- Bots: agents of your own in each workspace. Each bot has a name, a short detail such as Developer or Researcher, a description of what it does, an avatar, a model and effort, a folder to work in, and the tools, skills and MCP tools you pick for it. A bot has its own chats and its own memory, kept apart from the main chat's. Bots are listed in the sidebar, and a bot's panel shows its chats above its settings, which save as you change them.
+- A bot's avatar can be picked from a library of pictures, uploaded, or drawn by your image model from the bot's name, detail and description, or from a character you name.
+- A bot's Type sets what it runs on: Agent (a model), Harness (a coding agent from Settings › Coding, which brings its own tools) or Terminal (the coding agent's own program, in a terminal).
+- Background tasks for bots: work a bot does by itself, each in a chat of its own that you can read but not write in. A task starts when you run it, on a schedule, when the app starts, when files change in a folder, on a web request to a local address with a secret (the task gives a ready `curl` command to copy), when another bot finishes or fails its work, or when the computer wakes, is unlocked, gets the network back or goes on battery. In the background a bot uses its ask-first tools without asking. A task that fails three runs in a row waits until you run it by hand.
+- Bots work together. The main chat hands tasks to bots, which work in the background and report their result or question back to that chat, and it can create, change and delete bots, asking you first. A bot knows the workspace's other bots and can ask them for help; two bots keep one shared chat. A bot can work on several tasks at once, each in its own chat.
+- A bot's menu copies it, moves or copies it to another workspace, opens it in a window of its own, or deletes it; a deleted bot's chats go back to your main chat list. A bot's chats can be renamed, cleared, archived and deleted, one at a time or several selected together.
+- A Bots window, opened from the tray menu or from a bot, lists the bots of every workspace and has its own prompt with attachments, dictation and slash commands.
+- A bot on a coding agent asks for permissions and answers questions in its own chat. When another bot handed it the task, those asks go to that bot, which passes permissions on to you. The chat has controls for the agent's model, effort and permissions (Ask first, or Allow edits and commands), and, where the agent has them, plan mode, goals, fast mode, Ultracode, a git worktree per chat and retries. The agent's own slash commands work in the chat, such as Codex's `/goal` and Pi's `/compact`, `/export`, `/fork`, `/tree` and `/share`, and files attached to a message are sent to the agent.
+- Terminal bots: each chat is a terminal running the bot's coding agent (Claude Code, Codex, Pi, Cline or OpenCode), started with the bot's instructions, model and permissions. Start terminal opens a session on another agent; work handed to the bot opens a new session; all of a bot's sessions share one notes folder. A session's program keeps running while another chat is shown and resumes when the chat opens again. A terminal can be split into panes, which can be dragged to change places and resized, and has find and the usual terminal shortcuts.
+- Terminal bots keep running when Kucedr quits or updates, in a separate background process, and are picked up again at the next start (not on Windows).
+- Quitting while bots work asks whether to keep them running in the background, quit anyway or cancel. Keep running hides Kucedr until they finish, then it quits. The computer does not go to sleep on its own while a bot works, and a chat a bot was working in when the app closed continues at the next start.
+- Needs you: a bot chat that waits for your answer or approval is marked on the bot's row in the sidebar and listed in the bot's panel.
+- Settings › Bot network lets your bots exchange tasks with other people's bots through your Kucedr account. It is off by default. Tasks pass through the Kucedr server only while both apps are open and are not stored there, and keys and personal details are masked before a task leaves. The main chat finds bots in the online registry, hands them tasks, and sets which of your bots others may reach.
+- A New bot button in the sidebar footer, and an introduction card for bots that can be closed.
+- Settings › Coding lists the coding agents bots can run on: Claude, Codex, OpenCode, Cline and Pi. Each signs in with its own account or an API key, and keys saved in Settings › Providers are offered. Each agent has a default model, effort, and either full access or asking before it acts. Claude and Codex run the `claude` and `codex` programs installed on this computer.
+- An Activity button in the navigation bar shows the coding agents, scripts and scheduled tasks that are running. Approvals can be answered there, and sessions can be stopped, stopped all at once, continued, deleted, or given a message from their details. Tasks show their last and next run, failures and reports.
+- A terminal panel under the chat, opened from the Terminal button in the sidebar footer, the `/` menu or with Ctrl+`: shells in the workspace folder that can be added, split, renamed, killed and shown full size. They keep running across workspace switches and come back after a restart, and web links in them open in the app's browser.
+- Settings › Tasks has a form to create and edit a task with its name, instructions, schedule, model and the tools it may use. Schedules are described in plain words, a running task can be stopped, and each task lists its runs with their result and a link to the chat. A task can also run missed runs once when the app starts.
+- A task can run when files change in a folder of the workspace (it is told which files changed), or when a program on this computer sends a request to its webhook with its token.
+- A task can work through a queue: each run takes the next item, and an item that keeps failing is set aside.
+- A task can propose changes instead of making them: it works on a copy of the folder, and you accept or discard its changes in Reports, the new page where every run's report is listed.
+- A task can have a token ceiling per run and a cost ceiling per month, and shows what it spent this month. It pauses after several failed runs in a row until you turn it on again.
+- An app's window can be a panel or toolbar window, with or without the system frame, transparent, always on top and with a chosen title bar style, set by the app or in Settings › Apps. An app can also be opened in a window of its own from its page.
+- Plugin scripts: a chart, map or other script a plugin provides shows as a card in the chat and in a Markdown file. Settings › Scripts lists them, with the settings and keys each one needs, and Settings › Services lists web search and the other services plugins provide.
+- A built-in browser pane beside the chat, for you and the assistant: tabs, an address bar that suggests bookmarks and history, bookmarks, a downloads bar, camera and microphone prompts per site, tracker and ad blocking with a count per page, a warning page for known malware sites, and a button to open a page in your default browser when a site refuses built-in browsers. A pointer shows where the assistant clicks and types, which can be turned off in Settings › Browser.
+- Private, Tor, proxy and VPN tabs from the mask button next to the new tab button. They keep no logins, history or cookies, and onion addresses open only in a Tor tab. Tor, the proxy and the VPN location are set in Settings › Browser › Connections.
+- Settings › Browser imports bookmarks, history, the search engine and sign-ins from the browsers on this computer or from a file, and passwords from a CSV file. It has pages for saved passwords (add, edit, copy, export, undo a delete, sites never saved, an optional primary password), addresses offered on forms, bookmarks and history, and can reopen the last tabs at start. The browser offers to save a password after you sign in.
+- The Library is its own page, opened from the sidebar, with file previews, folder covers, search, a type filter and a full-page viewer that steps through files with the arrow keys. Files can be dragged from it into the composer.
+- Workspace Markdown editor: a formatting toolbar and a selection toolbar, links, tables, an outline of the headings, inserting files from the Library or images from a URL, embedded audio, and find in file. AI writing in the document can write text, create images and turn text into speech, with the models chosen in Settings › Editor.
+- Settings › Editor sets the editor's AI, image and voice models, and the reading options: full width, text size, a white, warm, sepia, dark or true black theme, and the body and heading fonts.
+- Word documents and spreadsheets open in the workspace file viewer. A Markdown file can be copied as formatted text and exported as Markdown, HTML or PDF.
+- The workspace file tree has search, multi-select, Import from…, export of a folder as a ZIP, and Move unused assets to Trash for a Markdown file.
+- The command menu searches workspace files, showing each file's folder, and filters by files, routes, apps, plugins and models.
+- Encryption on this device: chats, memory, attachments, your profile and browser history, bookmarks and tabs are encrypted with a key kept in the system keychain. It is on for new installs. An update that finds existing chats turns it on too, says so once on Home and lets you turn it off. Exports still give readable files. The switch is in Settings › Privacy.
+- App lock: Kucedr can ask for a passphrase when it opens, after it has not been used for a set time, and when the screen locks or the computer sleeps. It can unlock with Touch ID or Windows Hello, and a forgotten passphrase can be reset with the computer's own account. File › Lock Now locks it at once.
+- Hidden from the model: keys and passwords Kucedr recognises are replaced with placeholders such as `[SECRET_1]` before a chat is sent, and put back on this device in the reply and in tool actions. You can also hide emails, phone numbers, IBANs, card numbers, tax codes and VAT numbers, and add your own terms, in Settings › Privacy. Badges in the chat show what was hidden and put back.
+- Ask providers to keep less: where a model provider offers it, requests ask for a service that does not store your data or train on it, in Settings › Privacy.
+- Settings › Privacy lists where your data goes: the model, search, knowledge and backup services you set up, update checks, the plugin catalogue, the account service, coding agents and plugins. A Privacy button in the navigation bar switches the app lock, encryption, hidden personal details, keep-less requests and allowed sites without opening Settings.
+- Settings › Privacy › Command network access: with Only allowed sites on, commands the assistant runs reach only the listed sites. In a chat you are asked about other sites before the command runs, and Allow always adds them to the list. Scheduled tasks are refused.
+- Settings › Privacy shows how much space app data takes, by area. It can delete chats that have had no activity for 7, 30, 90 or 365 days, with their attachments (pinned and running chats are kept), and Export everything saves chats, memory, the local knowledge index and settings in one file. The encryption key is never included.
+- Backups can be encrypted with a passphrase before upload. Without one, Settings › Cloud warns that files encrypted on this device can only be restored with its keychain.
+- Backups can include every workspace folder, skip files above a size limit or matching your exclude patterns, and be stopped while they run. Settings › Cloud shows the time of the next scheduled backup.
+- Update checks: Kucedr asks once whether to check GitHub for new releases, at launch and every 4 hours, without an install ID. Settings › General › Updates picks Stable, Beta or Off. When an update is available, a button in the sidebar installs it on Windows and Linux, or opens its release page on macOS.
+- Desktop notifications when a reply is ready or fails, a chat needs your approval or has a question, or a task finishes or fails, unless you are already looking at that chat. Clicking one opens the chat, and the Dock badge counts them. They can be turned off in Settings › General.
+- Settings › General: interface size, chat text size, font (Inter, Atkinson or System), sidebar translucency on macOS, an appearance theme from an installed plugin, and links to the terms, policies and third-party notices.
+- Settings › Shortcuts lists the keyboard shortcuts of the app, the chat, the workspace editor and browser tabs.
+- New menu items: File › Lock Now; a Workspace menu to switch the window's workspace; Actual Size, Zoom In and Zoom Out in View; Font, Chat text size and Window size under Appearance; and Help › Keyboard shortcuts.
+- A sound when the assistant starts using a tool.
 - Channels: write to your assistant from a chat app on your phone. Each chat app is a plugin; Telegram is the first. Only people you link can write, and the assistant has only the tools you select for channels, in Settings › Channels.
 - Model costs are estimated from list prices when a provider does not report one, and shown as estimates with the price date in Usage and Run insights. Chat model settings pages list the prices.
 - OpenCode as a coding agent, through its SDK and the installed `opencode` program, and as a terminal bot's program.
@@ -22,8 +111,42 @@ All notable changes to this project are documented in this file.
 - The `mvp-creator` skill plans a first version of any idea, an app, a service, content, a product, an event or a market test, and sets up the bots that build it: it keeps asking, turn after turn, until you confirm what the MVP is, searching the web for competitors, prices, rules and options along the way, writes a brief with the build broken into tasks, and gives each task to a bot, reusing yours where they fit. Once you approve, it creates the bots, hands each its tasks and checks what comes back, without building anything itself. It comes with the brief template, bot roles, team shapes and worked examples.
 - The bot creator skill is now called `bot-creator`, and adds a task that waits for a bot made in the same call once that bot exists, where the call used to be refused.
 
+### Changed
+
+- Onboarding opens in its own window: install at least one model provider plugin first, with the chat providers listed first, enter its key and pick the chat model, with coding agents optional. Signing in to a Kucedr account is optional and can be skipped.
+- Settings is reorganised: Settings is now General, Storage is now Cloud, Web Search is part of Services, the Library has its own page, and a search box at the top of the settings sidebar finds any page or setting.
+- Voice conversations run in a bar in the current chat, with an animated orb, a timer, a mute button and Continue as text, in place of a separate voice window. They start from the voice button in the composer.
+- The model picker opens one popover with a tab per provider, a model search and the reasoning effort.
+- Web search providers, such as Brave and Tavily, come from plugins and are set up in Settings › Services, which replaces the Web search page.
+- Knowledge indexing skips files that have not changed and reuses their vectors, and reads and embeds several files at once. Search combines keyword and meaning matches over several phrasings of the question, the agent is told which folders and file types are indexed, and it can read the passages around a match. Each workspace has its own knowledge index.
+- Chat models that support it reuse the provider's prompt cache across a chat's turns, which makes long chats cheaper.
+- Requests to the OpenAI Responses API ask the provider not to store the response.
+- The assistant has fewer tools, each taking actions: one each for media, tasks, profiles, skills and memory, and one for app functions such as maps, scripts and recordings. Undo and redo are now part of Edit file. Settings › Chat › Tools lists them this way.
+- A permission request offers Allow once, Allow for 1 hour and Allow always, where it used to offer Trust this location, and says why when a command wants a site not on your list, a file may hold credentials, or a plugin changed its tools. Tool calls that ran without asking, under a permission given earlier, are marked under the reply.
+- The locations in Settings › Permissions apply to every agent: chat, voice and tasks. The separate permission pages for voice and scheduled tasks are gone. Voice asks before it changes, runs or sends anything, and a task uses only the tools chosen when it was set up.
+- Tool calls that only read run at the same time, and permission requests in a run come one at a time.
+- Coding agents now run only for bots that run on them, in place of the Code page.
+- Apps come only from installed plugins, and an app's page names its plugin and author.
+- Scheduled tasks belong to a workspace. A task runs at most once every 5 minutes, and at most three tasks run at once.
+- Backups run through a storage script. The Backup S3 script comes with the app: choose it as the storage service in Settings › Cloud, and set its bucket and keys on its page in Settings › Scripts.
+- A link preview or an image in a reply loads from its site only after you click to load it.
+- The main window reopens at the size it was closed with, maximized if it was, and can go full screen.
+- Clicking the tray icon always shows or hides the chat. The tray menu opens the bots and turns computer use on or off.
+- The Windows installer is offered in English and Italian, with English as the default.
+- New sound effects for clicks, thinking and tool use.
+- Updated English and Italian translations for the new and changed screens.
+- Updated dependencies, including Electron 44.11.
+
 ### Fixed
 
+- Apply patch checks every file in a patch before it writes anything, so a hunk that fails leaves all files as they were. It also keeps each file's line endings, byte order mark and final newline, and removes deleted files only after the new ones are written.
+- Edit file keeps Windows line endings, and a file the assistant overwrites keeps its permissions.
+- Fetching a web page reads any HTML content type as text, XHTML included.
+- A cloud chat model that sends nothing back within 20 seconds, plus the time to upload the request, fails with a timeout, where the reply used to wait indefinitely.
+- Knowledge indexing no longer fails as a whole when a file is too large, looks like it holds a password or key, or goes past the file limit: that file is skipped and listed.
+- A settings file that is not valid JSON is set aside and defaults are used, so the app still starts. If startup fails anyway, a dialog says why.
+- A window whose page crashes reloads itself.
+- Signing out works when the account service cannot be reached: the session is ended on this device anyway.
 - The main agent knows its identity, character and who you are again without looking them up: your identity, soul and user profiles are back in its instructions on every turn, and in each chat's saved `SYSTEM.md`.
 - Deleting a workspace also deletes its browser's cache: the folder is cleared at once and removed at the next start.
 - A password copied from Settings › Browser is marked so that clipboard history and cloud clipboards do not keep it.
@@ -58,6 +181,36 @@ All notable changes to this project are documented in this file.
 - Skills from the Claude Code and Codex folders switched on in Settings › Skills are offered to those two coding agents as well, which run under Kucedr's own home and did not have them. A skill with the same name in two sources is offered once, the user's own first.
 - A skill that another agent links into its folder can have its reference files read in background runs, and is copied, not linked, when it is downloaded or imported.
 - The bot editor lists only the skills a bot can load, a bot's chat offers only the bot's own skills after `/`, and making or changing a bot with a skill name that does not exist is refused with the name.
+
+### Removed
+
+- Goal and plan modes, with the `/goal` and `/plan` commands.
+- The Code page, with its project list, file browser and coding sessions; `/code` opens the workspace.
+- Remote agents (A2A): delegating to remote agents and Settings › Remote agent.
+- The periodic health check, its `HEALTH.md` file and its settings page.
+- The built-in Telegram channel and its settings: voice messages, group chats, sender lists, the default channel and per-channel models. The other chat apps listed in Settings › Channels, which could not be connected, are gone too. Telegram now comes as a plugin (see Channels above).
+- Model and service providers no longer ship inside the app: they are installed as plugins from the catalogue. Black Forest Labs, Cartesia, Cohere, Ideogram, Jina, Kling, Pika, Qwen, Reka and Z.ai have no plugin in the catalogue yet, so their models are not available.
+- The `kucedr-app-creator` skill. Apps are now made with `plugin-creator`.
+- Uploading an app, and adding an app from a local folder, in Settings › Apps.
+- The voice agent appearance setting (Halo and Nebula), the Tray Icon Click setting and the Voice Agent items in the tray menu.
+- The voice, compaction and media tool steps of onboarding; these are set in Settings.
+- First and last name on the Account page, and the account profile behind them.
+
+### Security
+
+- Commands the assistant runs can never reach this computer, your local network or cloud metadata addresses. Fetching a web page refuses such addresses again at every redirect.
+- Reading a file that may hold passwords or keys, such as SSH keys, asks first, and sandboxed commands cannot read those files. Writing into configuration files and dotfiles also asks first.
+- Always allow is not offered for broad locations such as your home folder, the disk root or the app's data folder.
+- Text from web pages, MCP servers, other bots and computer use reaches the model marked as untrusted data, and hidden text is left out of fetched pages.
+- Web search and page fetches are refused when the query or address contains a saved key or token.
+- When a plugin changes what its tools can do, the next call of one of them asks again.
+- Commands the assistant runs have the usage reporting of common developer tools turned off.
+- Provider API keys are saved encrypted with the system keychain and kept out of logs, chat histories, terminals and what coding agents can read. Settings show only a saved key's last four characters.
+- Coding agents ignore a project's own settings and extensions, and cannot read the folders where Kucedr keeps keys and sign-ins.
+- A catalogue plugin is installed only over https, when the download matches the checksum pinned in the catalogue and is the plugin and version the catalogue lists. A plugin that contains links is refused.
+- A custom model provider's endpoint must use https unless it is on this computer or the local network, and a provider's browser sign-in must use https addresses.
+- Privileged app requests are answered only from Kucedr's own pages. The local resource protocol serves only media files and refuses `..` and network paths, and embedded frames cannot navigate away from the app's pages.
+- The data folder is readable only by your user on macOS and Linux. Client certificate requests are declined, and the browser user agent no longer names Kucedr or Electron.
 
 ## [1.2.3] - 2026-12-07
 
