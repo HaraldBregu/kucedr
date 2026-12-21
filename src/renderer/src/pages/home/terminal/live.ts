@@ -1,7 +1,9 @@
 import { FitAddon } from '@xterm/addon-fit';
 import { SearchAddon } from '@xterm/addon-search';
+import { WebLinksAddon } from '@xterm/addon-web-links';
 import { Terminal as XTerm } from '@xterm/xterm';
 import type { TerminalProgram } from '@shared/terminal';
+import { APP_EVENTS } from '@/lib/events';
 import { binding, type Command } from './keys';
 import { theme } from './theme';
 
@@ -45,6 +47,10 @@ export function liveTerminal(
 	const element = document.createElement('div');
 	element.className = 'h-full w-full';
 	host.appendChild(element);
+	// Web links, printed or sent as OSC 8 hyperlinks, open in the app's browser.
+	const browse = (_event: MouseEvent, url: string): void => {
+		if (/^https?:/i.test(url)) window.dispatchEvent(new CustomEvent(APP_EVENTS.showBrowser, { detail: url }));
+	};
 	const themed = (): ReturnType<typeof theme> =>
 		theme(getComputedStyle(host).color, document.documentElement.classList.contains('dark'));
 	const term = new XTerm({
@@ -53,6 +59,7 @@ export function liveTerminal(
 		cursorStyle: 'block',
 		allowTransparency: true,
 		theme: themed(),
+		linkHandler: { activate: browse },
 	});
 	const retheme = new MutationObserver(() => {
 		term.options.theme = themed();
@@ -62,6 +69,7 @@ export function liveTerminal(
 	const finder = new SearchAddon();
 	term.loadAddon(fit);
 	term.loadAddon(finder);
+	term.loadAddon(new WebLinksAddon(browse));
 	term.open(element);
 	let id = start.session;
 	const notify = (): void => {

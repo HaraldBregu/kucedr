@@ -13,7 +13,11 @@ export function Forward(): null {
 	}, [location.pathname, navigate]);
 	useEffect(() => {
 		// ponytail: the browser pane lives in the main chat, so the command only brings that chat up
-		const browser = (): void => window.win.showRoute('home');
+		const browser = (event: Event): void => {
+			if (event instanceof CustomEvent && typeof event.detail === 'string')
+				void window.browserPane.command({ command: 'new', url: event.detail }).catch(() => undefined);
+			window.win.showRoute('home');
+		};
 		window.addEventListener(APP_EVENTS.showBrowser, browser);
 		return () => window.removeEventListener(APP_EVENTS.showBrowser, browser);
 	}, []);

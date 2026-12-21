@@ -239,10 +239,11 @@ function PageContent(): ReactElement {
 		if (!browserAlive) setBrowserHidden(false);
 	}, [browserAlive]);
 	useEffect(() => {
-		const show = (): void => {
+		const show = (event: Event): void => {
 			setBrowserHidden(false);
-			if (!browserAlive)
-				void window.browserPane.command({ command: 'new', chat: chatSessionId }).catch(() => undefined);
+			const url = event instanceof CustomEvent && typeof event.detail === 'string' ? event.detail : undefined;
+			if (url || !browserAlive)
+				void window.browserPane.command({ command: 'new', chat: chatSessionId, url }).catch(() => undefined);
 		};
 		window.addEventListener(APP_EVENTS.showBrowser, show);
 		return () => window.removeEventListener(APP_EVENTS.showBrowser, show);
