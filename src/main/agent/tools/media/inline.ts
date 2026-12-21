@@ -1,10 +1,6 @@
 import path from 'node:path';
-import { currentWorkspace } from '../../../workspaces/current';
-import { realPath } from '../../../shared/real_path';
-import { resolveUserPath } from '../../../shared/user_path';
-import { executionScope } from '../../execution/scope';
+import { authorizeFilePath } from '../../files/authorize';
 import { readFileBounded } from '../../files/read';
-import { getPermissions, resolvePermission } from '../../permissions';
 
 const MAX_INLINE_BYTES = 20 * 1024 * 1024;
 
