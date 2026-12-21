@@ -83,7 +83,7 @@ describe('ExecSandbox permissions', () => {
 			}
 		).configuration();
 
-		expect(configuration.config.filesystem.allowRead).toEqual([]);
+		expect(configuration.config.filesystem.allowRead).toEqual(expect.arrayContaining(['/workspace', '/shared']));
 		expect(configuration.config.filesystem.allowWrite).toEqual(
 			expect.arrayContaining(['/workspace', '/shared'])
 		);
@@ -97,7 +97,7 @@ describe('ExecSandbox permissions', () => {
 
 	it('removes a runtime cache write restriction only for its approved invocation', async () => {
 		const sandbox = new ExecSandbox();
-		await sandbox.wrap('pwd', '/workspace', 'approved-cache', undefined, ['/tmp/claude']);
+		await sandbox.wrap('pwd', '/workspace', 'approved-cache', undefined, [{ kind: 'exec', root: '/tmp/claude' }]);
 		const approved = wrapWithSandboxArgv.mock.calls.at(-1)?.[2];
 		expect(approved.filesystem.denyWrite).not.toContain('/tmp/claude');
 		expect(approved.filesystem.allowWrite).toContain('/tmp/claude');
@@ -106,13 +106,13 @@ describe('ExecSandbox permissions', () => {
 	});
 
 	it('adds an approved outside root only to the wrapped invocation', async () => {
-		await new ExecSandbox().wrap('pwd', '/workspace', 'command', undefined, ['/outside']);
+		await new ExecSandbox().wrap('pwd', '/workspace', 'command', undefined, [{ kind: 'exec', root: '/outside' }]);
 		expect(wrapWithSandboxArgv).toHaveBeenCalledWith(
-			'pwd',
+			expect.stringMatching(/\npwd$/),
 			'/bin/sh',
 			expect.objectContaining({
 				filesystem: expect.objectContaining({
-					allowRead: [],
+					allowRead: expect.arrayContaining(['/outside']),
 					allowWrite: expect.arrayContaining(['/outside']),
 				}),
 			}),
@@ -125,7 +125,7 @@ describe('ExecSandbox permissions', () => {
 	it('uses per-command filesystem rules on Unix', async () => {
 		await new ExecSandbox().wrap('pwd', '/workspace', 'command');
 		expect(wrapWithSandboxArgv).toHaveBeenCalledWith(
-			'pwd',
+			expect.stringMatching(/\npwd$/),
 			'/bin/sh',
 			expect.objectContaining({ filesystem: expect.any(Object) }),
 			undefined,
