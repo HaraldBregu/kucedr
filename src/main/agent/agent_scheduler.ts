@@ -61,6 +61,15 @@ export class AgentRunScheduler {
 		});
 	}
 
+	// A run gives its slot up while it waits for an answer: asking for it and giving it each take one.
+	waiting<T>(answer: Promise<T>): Promise<T> {
+		this.active -= 1;
+		this.pump();
+		return answer.finally(() => {
+			this.active += 1;
+		});
+	}
+
 	private pump(): void {
 		while (this.active < this.concurrency) {
 			const entry = this.next();

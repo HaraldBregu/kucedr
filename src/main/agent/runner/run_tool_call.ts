@@ -65,8 +65,9 @@ export interface ToolCallSecurityContext {
 	fullAccess?: boolean;
 	// Set on every bot run: the tools that ask the user first; without a window to ask in, they are refused.
 	botAsk?: readonly string[];
-	// A chat that came from a channel: its tools were selected for it, so a call that would ask runs, unless what it touches
-	// needs the user (a place outside the trusted folders, a key file, the host, a site not yet allowed); that and what is refused stay refused.
+	// A linked sender's message in a chat that came from a channel: its tools were selected for it, so a call that would ask runs,
+	// unless what it touches needs the user (a place outside the trusted folders, a key file, the host, a site not yet allowed);
+	// that and what is refused stay refused.
 	granted?: boolean;
 	coding?: Pick<CodingSessions, 'holder'>;
 }
@@ -370,8 +371,9 @@ export async function* runToolCall(
 		// One of the user's own bots runs a call that asks only because its tool is set to ask, the call itself being allowed: in the
 		// background, where nobody can answer, and in a chat for a tool not on its own ask-first list. A call that asks for what it
 		// touches (a key file, a place outside the trusted folders, the host, a new site, an approval, a plugin's new rights) still
-		// asks in a chat and is refused in the background. A chat that came from a channel asks for nothing: its tools were selected for it,
-		// but nobody there can open a place outside the trusted folders, a key file, the host or a new site, so such a call is refused.
+		// asks in a chat and is refused in the background. A linked sender's message in a chat that came from a channel asks for
+		// nothing: its tools were selected for it, but nobody there can open a place outside the trusted folders, a key file, the
+		// host or a new site, so such a call is refused.
 		const touches = (): boolean =>
 			resolvePermission({
 				access: declaredAccess(),

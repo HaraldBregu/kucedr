@@ -118,10 +118,10 @@ export interface CodingStart {
 
 
 // The chat of a bot that runs on a coding agent: it shows the agent's words as they come and, when its user is in it,
-// answers what the agent asks; without ask the requests wait in Activity.
+// answers what the agent asks; without ask, or when it takes no request now, they wait in Activity.
 export interface BotChat {
 	text(delta: string): void;
-	ask?(request: CoderInteraction): Promise<CoderInteractionResponse>;
+	ask?(request: CoderInteraction): Promise<CoderInteractionResponse> | undefined;
 }
 
 // Coding-agent sessions the chat agent starts and manages in the background.
@@ -603,7 +603,7 @@ export class CodingSessions {
 				...(cost ? { cost } : {}),
 			};
 		}
-		const ask = this.taps.get(entry.id)?.ask;
+		const asked = event.type === 'interaction' ? this.taps.get(entry.id)?.ask?.(event) : undefined;
 		if (event.type === 'command-start') note(`ran ${event.command}`);
 		else if (event.type === 'tool-end' && event.paths?.length) {
 			const files = event.paths.map((file) =>
@@ -611,9 +611,9 @@ export class CodingSessions {
 			);
 			for (const file of files) entry.changedFiles.add(file);
 			note(`changed ${files.join(', ')}`);
-		} else if (event.type === 'interaction' && ask) {
+		} else if (event.type === 'interaction' && asked) {
 			entry.status = 'waiting';
-			void ask(event)
+			void asked
 				.catch((): CoderInteractionResponse => ({ approved: false }))
 				.then((response) => this.coder.respond(event.runId, event.requestId, response, OWNER));
 		} else if (event.type === 'interaction' && event.kind === 'input') {

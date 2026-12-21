@@ -14,8 +14,8 @@ import { deliverFollowUps } from './run_follow_ups';
 
 // The run of a bot that works on a coding agent: the agent answers in place of a model, with its own tools, in the workspace's files.
 // The chat's turns are the turns of one coding session, which shows in Activity like any other. With the user in the chat the agent's
-// approvals and questions are put to them there; in a task another bot handed over they go to that bot (permit); in any other
-// background run they wait in Activity.
+// approvals and questions are put to them there; in a task another bot or a chat from a channel handed over they go there
+// (permit); in any other background run they wait in Activity.
 // ponytail: only the agent's words reach the chat; its tool calls and commands are in the session's log in Activity.
 export async function* harness(
 	session: SessionState,
@@ -23,7 +23,7 @@ export async function* harness(
 	signal: AbortSignal,
 	coding?: CodingSessions,
 	memory?: MemoryService,
-	permit?: (request: CoderInteraction) => Promise<CoderInteractionResponse>
+	permit?: (request: CoderInteraction) => Promise<CoderInteractionResponse> | undefined
 ): AsyncGenerator<RuntimeEvent> {
 	const { id, modelId, effort, toolMode, ...modes } = input.botHarness!;
 	let agent = coding?.agents().find((item) => item.name === id);
