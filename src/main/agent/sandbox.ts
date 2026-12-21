@@ -136,6 +136,9 @@ export class ExecSandbox {
 		if (/operation not permitted|permission denied|\bEPERM\b/i.test(stderr)) {
 			return `${stderr}\nThe sandbox may have blocked this operation. To ask the user for an outside folder, list it in readRoots when the command only reads it, or in additionalRoots when it writes there. A command that listens on a port or connects to a local service needs elevated.`;
 		}
+		if ([...stderr.matchAll(/(\/[^\s'"`:]+)['"`]?: No such file or directory/g)].some(([, file]) => existsSync(file))) {
+			return `${stderr}\nThat path exists, but the sandbox hides folders the user has not opened to commands. To ask the user, list the folder in readRoots when the command only reads it, or in additionalRoots when it writes there.`;
+		}
 		return stderr;
 	}
 
