@@ -4,6 +4,15 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- From a chat app such as Telegram, the assistant can make, change and delete your bots, once Bot is among the tools selected in Settings › Channels. Your message is the approval: nothing asks again. When the coding agent of a bot you started from the chat app needs a permission, the request comes there and your reply answers it.
+
+### Changed
+
+- Chats from a chat app no longer show in the chat list, in its search or in the recent chats. Settings › Chat history lists them with the chat app's name. An answer sent to the chat app no longer raises a desktop notification too.
+- When a bot's or a task's report wakes a chat from a chat app, what needs your approval in the app is refused there, as in the app's own chats: sending work to another person's bot, and running or deleting a scheduled task.
+
 ## [1.3.0] - 2026-12-21
 
 Changes since 1.2.2 (2026-10-18). Version 1.2.3 carried only the security fixes listed under it; everything else built since 1.2.2 ships here.
