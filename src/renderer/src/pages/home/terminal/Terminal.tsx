@@ -45,6 +45,7 @@ export function Terminal({
 		[bot, program]
 	);
 	const placed = frames(panes);
+	useEffect(() => onPanes?.(frames(panes).map(({ id }) => id)), [panes, onPanes]);
 
 	return (
 		<div className="relative min-h-0 flex-1">
