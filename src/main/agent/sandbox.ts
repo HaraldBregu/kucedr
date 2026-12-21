@@ -274,13 +274,14 @@ export class ExecSandbox {
 			...approvedRoots.map((root) => ({ root, recursive: true })),
 		];
 		const guarded = protectedRoots();
+		const temporary = path.join(realPath(path.dirname(this.temporaryDirectory)), path.basename(this.temporaryDirectory));
 		const denyWrite = [
 			...explicitWriteDenies,
 			...getDefaultWritePaths().filter((value) =>
 				!value.startsWith('/dev/') &&
 				!writable.some((rule) => ruleMatches(rule, value))
 			),
-			...(await this.protectedWrites(guarded.write, [...guarded.writable, realPath(this.temporaryDirectory)])),
+			...(await this.protectedWrites(guarded.write, [...guarded.writable, temporary])),
 			...configWrites([...roots(permissions.exec.allow), ...approvedRoots]),
 		];
 		const denyRead = [...explicitReadDenies, ...guarded.read, ...sandboxCredentials(), ...privateKeys()];
