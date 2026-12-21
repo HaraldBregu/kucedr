@@ -15,6 +15,7 @@ jest.mock('../../../src/renderer/src/pages/home/Microphone', () => ({ Microphone
 jest.mock('../../../src/renderer/src/pages/home/Model', () => ({ Model: () => null }));
 jest.mock('../../../src/renderer/src/pages/home/Voice', () => ({ VoicePanel: () => null }));
 jest.mock('../../../src/renderer/src/pages/home/bots/Panel', () => ({ BotPanel: () => null }));
+jest.mock('../../../src/renderer/src/pages/home/terminal/Fold', () => ({ Fold: () => null }));
 let replyTo: { id: string; content: string } | null = null;
 let input = '';
 let messages: { id: string; role: string; content: string; tools?: [] }[] = [
