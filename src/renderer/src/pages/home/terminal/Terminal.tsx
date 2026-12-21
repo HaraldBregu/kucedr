@@ -32,8 +32,8 @@ export function Terminal({
 	const change = useCallback(
 		(id: string, down?: boolean): void => {
 			if (down === undefined) return setPanes((current) => layout(current, id) ?? current);
-			if (!bot || !program) return;
 			const added = crypto.randomUUID();
+			if (!bot || !program) return setPanes((current) => layout(current, id, { id: added, down }) ?? current);
 			void window.bots
 				.start(bot, added, program)
 				.then(() => setPanes((current) => layout(current, id, { id: added, down }) ?? current))
