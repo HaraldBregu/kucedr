@@ -54,7 +54,7 @@ export function Drawer({ cwd, onEmpty }: { readonly cwd?: string; readonly onEmp
 					<Terminal session={group} cwd={cwd} onPanes={(ids, change) => report(group, ids, change)} />
 				</div>
 			))}
-			<div className="flex w-52 shrink-0 flex-col border-l bg-white text-black dark:bg-black dark:text-white">
+			<div className="flex w-52 shrink-0 flex-col border-l bg-white select-none text-black dark:bg-black dark:text-white">
 				<div className="flex items-center justify-end p-1">
 					<Button type="button" variant="ghost" size="icon-xs" title="New Terminal" aria-label="New Terminal" onClick={add}>
 						<Plus />
@@ -66,22 +66,22 @@ export function Drawer({ cwd, onEmpty }: { readonly cwd?: string; readonly onEmp
 							<div
 								key={id}
 								className={cn(
-									'group/row flex h-7 items-center gap-1.5 pr-1 text-sm text-black/55 hover:text-black dark:text-white/55 dark:hover:text-white',
+									'group/row flex h-[22px] items-center gap-1 pr-1 text-[13px] text-black/75 hover:text-black dark:text-white/75 dark:hover:text-white',
 									group === active && 'text-black dark:text-white'
 								)}
 							>
-								<button type="button" className="flex min-w-0 flex-1 items-center gap-1.5 pl-1.5 text-left" onClick={() => setActive(group)}>
+								<button type="button" className="flex min-w-0 flex-1 items-center gap-1 pl-1.5 text-left" onClick={() => setActive(group)}>
 									{ids.length > 1 && (
-										<span className="w-3 shrink-0 font-mono text-xs">{index === 0 ? '┌' : index === ids.length - 1 ? '└' : '├'}</span>
+										<span className="w-3 shrink-0 font-mono text-xs opacity-60">{index === 0 ? '┌' : index === ids.length - 1 ? '└' : '├'}</span>
 									)}
-									<SquareTerminal className="size-4 shrink-0" strokeWidth={1.8} />
+									<SquareTerminal className="size-3.5 shrink-0" strokeWidth={1.6} />
 									<span className="truncate">Terminal {names[id] ?? ''}</span>
 								</button>
 								<div className="flex items-center opacity-0 group-hover/row:opacity-100 focus-within:opacity-100">
 									<Tooltip>
 										<TooltipTrigger
 											render={
-												<Button type="button" variant="ghost" size="icon-xs" aria-label="Split Terminal" onClick={() => split(group, id)}>
+												<Button type="button" variant="ghost" size="icon-xs" aria-label="Split Terminal" className="size-5" onClick={() => split(group, id)}>
 													<Columns2 />
 												</Button>
 											}
@@ -91,7 +91,7 @@ export function Drawer({ cwd, onEmpty }: { readonly cwd?: string; readonly onEmp
 									<Tooltip>
 										<TooltipTrigger
 											render={
-												<Button type="button" variant="ghost" size="icon-xs" aria-label="Kill Terminal" onClick={() => kill(group, id)}>
+												<Button type="button" variant="ghost" size="icon-xs" aria-label="Kill Terminal" className="size-5" onClick={() => kill(group, id)}>
 													<Trash2 />
 												</Button>
 											}
