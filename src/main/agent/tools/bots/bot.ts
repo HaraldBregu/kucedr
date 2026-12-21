@@ -62,6 +62,13 @@ export function botTool(jobs: BotJobs, chain: readonly string[], coding?: Pick<C
 				({ action, name, updates, properties }) => action !== 'update' || updates !== undefined || (Boolean(name) && Object.keys(properties ?? {}).length > 0),
 				'update: nothing to change. Pass updates, or name with the fields that change inside properties.'
 			),
+		access: ({ action, bots, updates, properties }) => {
+			if (action !== 'create' && action !== 'update') return {};
+			const folders = [...(bots ?? []), ...(updates ?? []).map((update) => update.properties), ...(properties ? [properties] : [])].flatMap(
+				(bot) => (bot.folder ? [bot.folder] : [])
+			);
+			return folders.length ? { exec: folders, folders: true } : {};
+		},
 		execute: async ({ action, name, query, text, session, allow, answers, bots, updates, properties, names }) => {
 			if (action === 'create' || action === 'update' || action === 'delete') {
 				// A bot on a coding agent that is not signed in runs in its terminal, where the user signs in with the agent's own program.
