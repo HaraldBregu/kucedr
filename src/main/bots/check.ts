@@ -109,7 +109,7 @@ export function checkBot(input: BotInput): Omit<Bot, 'id' | 'createdAt' | 'works
 		...(input.tools ? { tools: botIds(input.tools).filter((id) => BOT_TOOL_IDS.includes(id)) } : {}),
 		...(input.mcp?.length ? { mcp: [...new Set(input.mcp)] } : {}),
 		...(input.toolsAsk?.length ? { toolsAsk: [...new Set(input.toolsAsk)] } : {}),
-		...(input.folder ? { folder: path.resolve(input.folder) } : {}),
+		...(folder ? { folder } : {}),
 		...(input.online === true && !harness ? { online: true } : {}),		...(tasks.length ? { tasks } : {}),
 	};
 }
