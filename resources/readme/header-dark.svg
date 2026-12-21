@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1280" height="320" viewBox="0 0 1280 320" role="img" aria-labelledby="title">
+  <title id="title">Kucedr — The AI agent you own.</title>
+  <defs>
+    <linearGradient id="background" x2="1" y2="0.35">
+      <stop stop-color="#123728"/>
+      <stop offset="0.4" stop-color="#0b1411"/>
+      <stop offset="0.6" stop-color="#0b1411"/>
+      <stop offset="1" stop-color="#123728"/>
+    </linearGradient>
+    <clipPath id="frame"><rect width="1280" height="320" rx="24"/></clipPath>
+    <g id="lines" fill="none" stroke="#b7f34d" stroke-width="1.5">
+      <path d="M-10 35 C170 -30 94 340 345 335"/>
+      <path d="M-10 51 C163 -15 98 336 332 335"/>
+      <path d="M-10 67 C156 0 102 332 319 335"/>
+      <path d="M-10 83 C149 15 106 328 306 335"/>
+      <path d="M-10 99 C142 30 110 324 293 335"/>
+      <path d="M-10 115 C135 45 114 320 280 335"/>
+      <path d="M-10 131 C128 60 118 316 267 335"/>
+      <path d="M-10 147 C121 75 122 312 254 335"/>
+      <path d="M-10 163 C114 90 126 308 241 335"/>
+      <path d="M-10 179 C107 105 130 304 228 335"/>
+      <path d="M-10 195 C100 120 134 300 215 335"/>
+      <path d="M-10 211 C93 135 138 296 202 335"/>
+      <path d="M-10 227 C86 150 142 292 189 335"/>
+      <path d="M-10 243 C79 165 146 288 176 335"/>
+      <path d="M-10 259 C72 180 150 284 163 335"/>
+      <path d="M-10 275 C65 195 154 280 150 335"/>
+      <path d="M-10 291 C58 210 158 276 137 335"/>
+      <path d="M-10 307 C51 225 162 272 124 335"/>
+    </g>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect width="1280" height="320" fill="url(#background)"/>
+    <g opacity="0.21">
+      <use xlink:href="#lines"/>
+      <use xlink:href="#lines" transform="rotate(180 640 160)"/>
+    </g>
+  </g>
+  <g transform="translate(334 49) scale(.128)">
+    <path d="M122 1202 C84 1202 56 1169 69 1124 C83 1071 131 1014 188 964 Q124 970 58 1024 C85 932 184 832 281 781 C210 742 125 749 54 803 C88 706 218 616 313 582 C248 536 157 535 78 581 C119 489 278 398 435 397 C377 386 321 384 257 357 C145 310 113 209 154 147 C150 234 260 296 398 276 C510 260 614 271 707 350 C669 259 582 231 442 229 C242 226 195 74 262 18 C245 104 344 153 480 139 C643 122 780 126 874 308 C896 351 965 357 988 440 C996 471 1057 498 1103 493 C1135 490 1156 458 1140 415 Q1188 446 1176 523 C1253 615 1125 834 968 834 C907 834 840 729 741 729 C692 729 642 759 642 808 C642 897 809 1017 1029 1050 C1110 1062 1155 1062 1179 1111 C1201 1157 1172 1202 1129 1202 Z M733 344 C785 385 861 362 922 450 C861 393 788 407 733 344 Z M782 426 C856 442 898 459 928 515 C848 511 808 521 782 426 Z M1109 525 C1113 513 1146 529 1152 557 C1128 561 1104 536 1109 525 Z M667 578 C789 656 985 666 1121 589 Q1117 616 1093 633 Q1093 692 1048 743 Q1068 698 1048 659 C929 709 762 672 667 578 Z" fill="#b7f34d" fill-rule="evenodd"/>
+  </g>
+  <g font-family="Arial, Helvetica, sans-serif" fill="#f4fcf6">
+    <text x="513" y="184" font-size="132" font-weight="bold" letter-spacing="-6">Kucedr</text>
+    <text x="640" y="262" text-anchor="middle" font-size="46" letter-spacing="-.5">The AI agent you own.</text>
+  </g>
+</svg>

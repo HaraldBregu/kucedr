@@ -207,7 +207,9 @@
 			"linked": "Id {{id}}, linked on {{date}}.",
 			"unlink": "Unlink",
 			"tools": "Tools",
-			"toolsDescription": "One selection for every channel. In a chat that comes from a channel the assistant has only these tools, and they run without asking. With none selected it can only talk."
+			"toolsDescription": "One selection for every channel. In a chat that comes from a channel the assistant has only these tools, and they run without asking. With none selected it can only talk.",
+			"chooseTools": "Add tools",
+			"noTools": "No tools match."
 		},
 		"messaging": {
 			"title": "Bot network",

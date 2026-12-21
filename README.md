@@ -1,73 +1,56 @@
 <p align="center">
   <a href="https://www.kucedr.com/">
-    <img src="resources/readme/header.svg" alt="Kucedr — One personal assistant. Unlimited tools." width="1280" />
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="resources/readme/header-dark.svg" />
+      <img src="resources/readme/header.svg" alt="Kucedr — The AI agent you own." width="1280" />
+    </picture>
   </a>
 </p>
 
 <p align="center">
-  Your personal AI assistant for writing, research, coding, and creative work.<br />
-  Bring your files, choose your models, and turn a conversation into action.
+  An open-source AI agent for macOS, Windows, and Linux.<br />
+  Run a local model or connect a hosted provider with your own API key.
 </p>
 
 <p align="center">
-  <a href="https://github.com/HaraldBregu/kucedr/releases"><strong>Download</strong></a> ·
+  <a href="https://github.com/HaraldBregu/kucedr/releases"><strong>Download Kucedr</strong></a> ·
   <a href="https://www.kucedr.com/">Website</a> ·
   <a href="docs/README.md">Documentation</a> ·
   <a href="CONTRIBUTING.md">Contributing</a> ·
   <a href="SECURITY.md">Security</a>
 </p>
 
-<p align="center">
-  <strong>macOS · Windows · Linux</strong><br />
-  Local profile · Your choice of AI providers · <a href="LICENSE">MIT license</a>
-</p>
-
-## Meet Kucedr
-
-Kucedr is a desktop AI assistant that brings conversation, tools, and your personal context into
-one workspace. Ask it to summarize a document, research a question, edit project files, or create
-images, audio, and video. Type or speak, attach files, and follow the agent's tool activity as it
-works through the task.
-
-Choose providers and models separately for chat, voice, and media. Shape the assistant with
-instructions, memory, and a searchable knowledge base; connect services through MCP; and schedule
-recurring tasks and health checks while Kucedr is running. Extend your workspace with focused apps,
-and reusable skills.
-
-Conversations, settings, memory, and workspace files live in your local Kucedr profile. A Kucedr
-account is optional for local use. Tasks that use external models or connected services send the
-required inputs to those services; selected folders can also be backed up remotely.
-See [Control and Privacy](#control-and-privacy) for credential handling and data boundaries.
-
-Start with the [application guide](docs/APPLICATION.md), or explore the full
-[documentation index](docs/README.md).
-
 ## What Kucedr Can Do
 
-- **Work with your computer** — read, create, and edit files; apply precise patches; and run commands or long-lived processes.
-- **Understand more than text** — accept image and PDF attachments, transcribe speech, and read responses aloud.
-- **Research and browse** — search the web, fetch pages, and automate browser interactions when a task requires them.
-- **Create media** — generate images, videos, music, and sound effects with your selected providers and models.
-- **Use your preferred AI providers** — configure your own API keys and select models separately for chat, speech, image, video, and audio.
-- **Extend the agent** — import reusable skills, connect remote HTTP or local stdio MCP servers, and delegate independent work to subagents.
-- **Automate routines** — create recurring schedules and periodic checklist-based health runs.
-- **Remember useful context** — maintain durable memory, personalization files, conversation history, and a local working directory.
-- **Search personal knowledge** — index selected folders with explicit embedding and remote-storage consent, then retrieve source excerpts from the local RAG index.
-- **Manage local work** — browse and edit Markdown in the Workspace, and organize imported files in Library.
+Give Kucedr a project folder and ask it to turn meeting notes into a brief, compare the brief
+with a PDF, or draft a follow-up email. You can type or speak, watch each tool run in the chat,
+and decide which actions need your approval.
 
-Kucedr runs on Windows, macOS, and Linux, with English and Italian interfaces and light, dark, and system themes.
+- **Organize projects.** Keep files, chats, memory, and scheduled tasks separate in
+  [workspaces](docs/WORKSPACES.md). Search indexed documents and bring source excerpts into chat.
+- **Research and write.** Search the web, browse pages, and edit Markdown alongside your files.
+- **Work on code.** Inspect a repository, make targeted edits, and run commands or tests.
+- **Create media.** Choose models for speech, images, music, and video independently of chat.
+- **Automate routines.** Schedule recurring tasks and checklist runs while Kucedr is running.
+- **Extend your agent.** Install [plugins](docs/PLUGINS.md), reuse [skills](docs/SKILLS.md),
+  connect MCP servers, or reach your agent through [chat channels](docs/CHANNELS.md).
+
+Kucedr supports English and Italian, with light, dark, and system themes.
+Explore the [application guide](docs/APPLICATION.md) for a walkthrough.
 
 ## Control and Privacy
 
-- Model, database, and search API keys are encrypted with secure device storage in local provider
-  settings. Saving a new key requires secure device storage.
-- Storage secret keys require secure device storage. MCP secrets, channel tokens, and account
-  sessions use encrypted device storage when available, with memory-only fallback for those secrets.
-- Prompts, attachments, and tool data may be sent to the providers, MCP servers, websites you configure. Backup and version sync upload selected folder data to configured storage.
-- File writes, edits, patches, and command execution follow configured permissions and trusted
-  locations. MCP approval is configured per server; permitted actions may run without a new prompt.
-- Tool activity is streamed into the conversation so you can follow what the agent is doing.
-- Read the [security policy](SECURITY.md) for the implemented protections and their limits.
+- **Local data.** Kucedr stores conversations, settings, and memory on your computer. You can use
+  the app without a Kucedr account.
+- **External services.** Hosted models, websites, and connected tools can receive prompts, files,
+  and tool results. Check your embedding provider before indexing private documents. Optional
+  backups upload selected folders to your configured storage.
+- **Permissions.** You control file access, command execution, and MCP approvals. Trusted actions
+  can run without another prompt. Tools enabled for linked chat channels run without prompting.
+- **Credentials.** Saving provider API keys requires secure device storage. When that storage is
+  unavailable, Kucedr keeps account sessions and MCP secrets in memory only.
+
+See the [security policy](SECURITY.md) for details and limitations.
 
 ## Technology
 
@@ -81,8 +64,11 @@ Kucedr runs on Windows, macOS, and Linux, with English and Italian interfaces an
 ### Download the desktop app
 
 Choose a package for your operating system from [GitHub Releases](https://github.com/HaraldBregu/kucedr/releases).
-After launch, configure a model provider and select an assistant model. You can continue local-only
-without an account; provider usage may require your own credentials and incur charges.
+
+1. Open Kucedr and select **Get started**. Sign in or choose **Skip**.
+2. Install a model provider plugin, such as Ollama, OpenAI, or Anthropic.
+3. Start a local model or save your hosted provider's API key. Hosted providers may charge for usage.
+4. Choose your chat model and finish setup. Try attaching a document and asking for a summary.
 
 The builds are not code-signed yet, so the system warns on first launch:
 
@@ -93,26 +79,16 @@ The builds are not code-signed yet, so the system warns on first launch:
 
 ### Run from source
 
-Requirements: Node.js 22.19+ and npm 11.5.1+.
+Use Node.js 22.19+ and npm 11.5.1+. On macOS, the development build also needs `swiftc` and `lipo`.
 
 ```bash
 npm ci
 npm run dev
 ```
 
-The root install includes the Electron app, `@kucedr/sdk`, and `@kucedr/cli` through npm
-workspaces and one lockfile. The website is not part of this repository: it lives in
-[kucedr-web](https://github.com/HaraldBregu/kucedr-web), where `npm run dev` and `npm run build`
-run it.
-
-On first launch, follow the [Start Page Flow](docs/ui/START.md) to sign in or continue local-only,
-save a model-provider API key, and select the provider and model for the assistant. Search,
-database, speech, and media configuration are optional and can be completed later in Settings.
-Configure an S3-compatible provider and select folders for backup in **Settings → Storage**.
-Folder backup does not require account sign-in. Version history sync is designed but not wired
-into the app yet; see [Cloud file synchronization design](docs/STORAGE_SYNC.md).
-See [Home UI](docs/ui/HOME.md) for the chat workspace's states and interactions.
-See [Settings UI](docs/ui/SETTINGS.md) for configuration navigation and behavior.
+The root install includes the desktop app and bundled plugin workspaces. Follow the same setup
+steps as the [desktop download](#download-the-desktop-app). You can add providers and configure
+backups later in Settings.
 
 If the normal development command cannot start on your Linux host, the following local-development
 command disables Electron's sandbox. Do not use this override for production distribution:
@@ -120,25 +96,6 @@ command disables Electron's sandbox. Do not use this override for production dis
 ```bash
 npm run dev-linux
 ```
-
-### Command-line interface
-
-The TypeScript CLI lives in `packages/cli`. It launches the desktop app, installs validated Kucedr
-plugins, and includes an interactive terminal interface:
-
-```bash
-npm run cli:build
-npm link ./packages/cli
-
-kucedr
-kucedr install package-one
-kucedr tui
-```
-
-The CLI validates and stores plugin packages, but the desktop runtime does not automatically
-activate contributions from the CLI install directory. See [Plugins](docs/PLUGINS.md) for supported
-runtime paths. Inside the TUI, enter `/install package-one`. See
-[`packages/cli/README.md`](packages/cli/README.md) for the command and plugin-install contracts.
 
 ## Quality Checks
 
@@ -175,8 +132,7 @@ With Node.js 22 or newer, run `bash scripts/install.sh` on macOS or Linux, or fr
 It selects the latest published Kucedr release for the current OS and architecture, then places
 the portable app in `%LOCALAPPDATA%\\Programs\\Kucedr`, `~/Applications`, or `~/.local/bin`,
 respectively. Windows and Linux builds support x64; macOS builds support x64 and arm64.
-If no matching Kucedr artifact has been published, the script reports that instead of installing
-an older Friday release or an installer package.
+If the latest Kucedr release has no matching portable build, the script reports it and stops.
 
 On Windows, download `Kucedr-Portable-<version>-x64.exe` and run it directly. It temporarily
 extracts its application files while Kucedr is running, but does not install shortcuts,
@@ -204,9 +160,7 @@ chat and other supported features from running.
 - `src/preload` exposes the narrow bridge between the renderer and main process.
 - `src/shared` contains cross-process types and API contracts.
 - `src/main/terminal` contains the PTY lifecycle behind the typed terminal IPC API. See [Terminal IPC Architecture](docs/TERMINAL.md).
-- `packages/cli` contains the publishable TypeScript command-line and terminal interface.
-- `packages/sdk` contains typed embedded bridges and an HTTP client; this checkout does not start
-  a matching standalone SDK HTTP server. See [Application Architecture](docs/ARCHITECTURE.md).
+- `resources/plugins` contains bundled plugins, apps, and scripts.
 - `src/main/agent` contains sessions, tools, skills, memory, schedules, health runs, sandboxing, and permission policy.
 - `src/main/models` contains provider-specific model integrations. See
   [Provider Reference](docs/PROVIDERS.md) for the built-in catalog and runtime support matrix.
@@ -221,11 +175,9 @@ See [SECURITY.md](SECURITY.md) for the security policy and vulnerability reporti
 
 ## Releases
 
-The Electron app, SDK, and CLI are versioned independently. Checked-in automated release workflows
-are currently disabled; follow the local release checks before publishing.
-See [Development, Testing, and Deployment](docs/DEVELOPMENT.md) for local setup, test
-commands, normal pushes, tag conventions, npm trusted publishing, desktop signing, and
-recovery procedures.
+The [release pipeline](.github/workflows/pipeline.yml) builds installers on pushes to `main`.
+Version tags matching the app version publish a GitHub prerelease.
+See [Development, Testing, and Deployment](docs/DEVELOPMENT.md) for local checks.
 
 ## Contributing
 
