@@ -278,7 +278,22 @@ export class ExecSandbox {
 			...configWrites([...roots(permissions.exec.allow), ...approvedRoots]),
 		];
 		const denyRead = [...explicitReadDenies, ...guarded.read, ...sandboxCredentials(), ...privateKeys()];
-		const allowRead: string[] = [];
+		const fold = (value: string): string => (process.platform === 'darwin' ? value.toLowerCase() : value);
+		const denied = denyRead.filter((root) => !/[*?[\]{}]/.test(root)).map((root) => fold(realPath(root)));
+		const readable = [
+			...roots(permissions.read.allow),
+			...roots(permissions.exec.allow),
+			...approved.map((grant) => grant.root),
+			this.temporaryDirectory,
+			...skillRoots(),
+			...toolFolders(),
+			...(process.platform === 'linux' ? [this.vendoredSeccompPath()] : []),
+		]
+			.map(realPath)
+			.filter((root) => !denied.some((deny) => isPathWithin(deny, fold(root))));
+		const everywhere = readable.some((root) => path.dirname(root) === root);
+		const personal = process.platform === 'win32' || everywhere ? [] : personalFolders();
+		const allowRead = personal.length > 0 ? [...new Set(readable)] : [];
 		const windowsPath = this.vendoredWindowsPath();
 		const seccompPath = this.vendoredSeccompPath();
 		const config: SandboxRuntimeConfig = {
