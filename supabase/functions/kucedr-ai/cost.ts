@@ -2,6 +2,19 @@
 const TTS_PER_CHARACTER = 30;
 const STT = { input: 1.25, output: 5, minute: 0.003 };
 const IMAGE = { text: 5, image: 8, output: 30 };
+// gpt-realtime-2.1-mini, from the same page.
+const REALTIME = {
+	text: 0.6,
+	cachedText: 0.06,
+	audio: 10,
+	cachedAudio: 0.3,
+	image: 0.8,
+	cachedImage: 0.08,
+	textOutput: 2.4,
+	audioOutput: 20,
+};
+// The app reports realtime usage itself, so a negative count must not turn into credit.
+const count = (value: unknown) => Math.max(0, Number(value) || 0);
 
 // deno-lint-ignore no-explicit-any
 export function cost(kind: string, usage: any, characters: number): number { // eslint-disable-line @typescript-eslint/no-explicit-any
