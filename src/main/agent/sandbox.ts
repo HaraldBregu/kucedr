@@ -248,13 +248,14 @@ export class ExecSandbox {
 		}
 	}
 
-	private async configuration(approvedRoots: readonly string[] = []): Promise<{
+	private async configuration(approved: readonly PermissionGrant[] = []): Promise<{
 		config: SandboxRuntimeConfig;
 		fingerprint: string;
 	}> {
 		await fs.mkdir(this.readOnlyDirectory, { recursive: true });
 		const permissions = getPermissions();
 		const roots = (rules: PermissionRule[]): string[] => rules.map((rule) => rule.root);
+		const approvedRoots = approved.filter((grant) => grant.kind === 'exec').map((grant) => grant.root);
 		const explicitReadDenies = roots([...permissions.exec.deny, ...permissions.read.deny]);
 		const explicitWriteDenies = roots([...permissions.exec.deny, ...permissions.write.deny]);
 		const allowWrite = [
