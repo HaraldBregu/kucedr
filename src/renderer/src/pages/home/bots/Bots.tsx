@@ -288,7 +288,7 @@ export function Bots(): ReactElement {
 		const chat = chats[bot.id]?.[0];
 		return chat ? (chat.lastMessageAtMs ?? chat.updatedAtMs ?? chat.createdAtMs) : 0;
 	};
-	const search = query?.trim().toLowerCase();
+	const search = bots.length > 3 ? query?.trim().toLowerCase() : undefined;
 	const shown = bots.filter((bot) => !search || bot.name.toLowerCase().includes(search));
 	if (sort === 'name') shown.sort((a, b) => a.name.localeCompare(b.name));
 	if (sort === 'recent') shown.sort((a, b) => latest(b) - latest(a));
