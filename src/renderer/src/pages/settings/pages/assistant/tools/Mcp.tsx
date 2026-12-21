@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Network } from 'lucide-react';
+import { Ban, ChevronDown, CircleCheck, Hand, Network } from 'lucide-react';
 import type { McpRegistry, McpTestResult } from '@shared/mcp_types';
 import type {
 	AgentToolConfiguration,
 	AgentToolReference,
 } from '../../../../../../../shared/agent_tools';
 import { Button } from '@/components/ui/button';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { SettingsEmptyState, SettingsLoadingRows, SettingsNotice, SettingsPanel, SettingsRow, SettingsSection } from '../../../components';
 import { firstErrorMessage } from '../../../components/model-configuration-state';
 import { ToolPermissionControl } from './Permission';
@@ -15,9 +16,16 @@ type McpProps = {
 	settings: Record<string, Record<string, AgentToolConfiguration>>;
 	disabled: boolean;
 	onChange: (tool: AgentToolReference, settings: AgentToolConfiguration) => void;
+	onChangeAll: (tools: AgentToolReference[], settings: AgentToolConfiguration) => void;
 };
 
-export default function Mcp({ settings, disabled, onChange }: McpProps): React.JSX.Element {
+const ALL = [
+	{ permission: 'allow', icon: CircleCheck },
+	{ permission: 'ask', icon: Hand },
+	{ permission: 'deny', icon: Ban },
+] as const;
+
+export default function Mcp({ settings, disabled, onChange, onChangeAll }: McpProps): React.JSX.Element {
 	const { t } = useTranslation();
 	const [registry, setRegistry] = useState<McpRegistry | null>(null);
 	const [error, setError] = useState<string | null>(null);
@@ -41,9 +49,49 @@ export default function Mcp({ settings, disabled, onChange }: McpProps): React.J
 	}, [t]);
 
 	const servers = registry?.servers ?? [];
+	const enabledServers = servers.filter((server) => server.data.enabled !== false);
+	// Every tool in the saved catalog of each enabled server; a server never tested has none listed.
+	const setAll = (permission: AgentToolConfiguration['permission']): void => {
+		setError(null);
+		void Promise.all(
+			enabledServers.map((server) =>
+				window.mcp
+					.catalog(server.id)
+					.then((catalog) =>
+						(catalog?.ok ? catalog.tools : []).map((toolName): AgentToolReference => ({ kind: 'mcp', serverId: server.id, toolName }))
+					)
+			)
+		).then(
+			(lists) => onChangeAll(lists.flat(), { permission }),
+			(failure) => setError(firstErrorMessage(failure, t(`${prefix}.inspectError`)))
+		);
+	};
 
 	return (
-		<SettingsSection title={t(`${prefix}.title`)} description={t(`${prefix}.description`)}>
+		<SettingsSection
+			title={t(`${prefix}.title`)}
+			description={t(`${prefix}.description`)}
+			action={
+				enabledServers.length > 0 && (
+					<DropdownMenu>
+						<DropdownMenuTrigger asChild>
+							<Button variant="outline" size="sm" disabled={disabled}>
+								{t(`${prefix}.setAll`)}
+								<ChevronDown />
+							</Button>
+						</DropdownMenuTrigger>
+						<DropdownMenuContent align="end">
+							{ALL.map(({ permission, icon: Icon }) => (
+								<DropdownMenuItem key={permission} onSelect={() => setAll(permission)}>
+									<Icon />
+									{t(`${prefix}.all.${permission}`)}
+								</DropdownMenuItem>
+							))}
+						</DropdownMenuContent>
+					</DropdownMenu>
+				)
+			}
+		>
 			{error && <SettingsNotice variant="destructive">{error}</SettingsNotice>}
 			{!registry && !error && (
 				<SettingsPanel>

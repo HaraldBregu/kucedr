@@ -96,6 +96,7 @@ Changes since 1.2.2 (2026-10-18). Version 1.2.3 carried only the security fixes 
 - New menu items: File › Lock Now; a Workspace menu to switch the window's workspace; Actual Size, Zoom In and Zoom Out in View; Font, Chat text size and Window size under Appearance; and Help › Keyboard shortcuts.
 - A sound when the assistant starts using a tool.
 - Channels: write to your assistant from a chat app on your phone. Each chat app is a plugin; Telegram is the first. Only people you link can write, and the assistant has only the tools you select for channels, in Settings › Channels.
+- Settings › MCP tools has a Set all menu that gives every MCP tool the same permission: always allow, ask or deny.
 - Model costs are estimated from list prices when a provider does not report one, and shown as estimates with the price date in Usage and Run insights. Chat model settings pages list the prices.
 - OpenCode as a coding agent, through its SDK and the installed `opencode` program, and as a terminal bot's program.
 - The coding agent's icon on each session in a bot's session list.
