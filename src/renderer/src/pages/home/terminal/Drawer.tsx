@@ -1,19 +1,24 @@
-import { useCallback, useState, type ReactElement } from 'react';
-import { Plus, SquareTerminal, X } from 'lucide-react';
+import { useCallback, useRef, useState, type ReactElement } from 'react';
+import { Columns2, Plus, SquareTerminal, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { IS_MAC } from '@/lib/platform';
 import { cn } from '@/lib/utils';
 import { Terminal } from './Terminal';
 
 // The home chat's terminal drawer, laid out as in VS Code: the shown terminal, and at its right the list of terminals, a
-// terminal's split panes bracketed together. Each terminal is a shell in cwd; those not shown keep running. Closing the last
-// one calls onEmpty.
+// terminal's split panes bracketed together, each with its Split and Kill. Each terminal is a shell in cwd; those not shown
+// keep running. Killing the last one calls onEmpty.
 // ponytail: panes are named Terminal 1, 2… in the order they opened; the shell's own title when one is wanted.
 export function Drawer({ cwd, onEmpty }: { readonly cwd?: string; readonly onEmpty: () => void }): ReactElement {
 	const [groups, setGroups] = useState<string[]>(() => [crypto.randomUUID()]);
 	const [active, setActive] = useState(groups[0]);
 	const [panes, setPanes] = useState<Record<string, string[]>>({});
 	const [names, setNames] = useState<Record<string, number>>({});
-	const report = useCallback((group: string, ids: string[]): void => {
+	// Each terminal's split, or close when down is left out, of one of its panes.
+	const changes = useRef<Record<string, (id: string, down?: boolean) => void>>({});
+	const report = useCallback((group: string, ids: string[], change: (id: string, down?: boolean) => void): void => {
+		changes.current[group] = change;
 		setNames((current) => {
 			const added = ids.filter((id) => !(id in current));
 			if (added.length === 0) return current;
@@ -33,12 +38,20 @@ export function Drawer({ cwd, onEmpty }: { readonly cwd?: string; readonly onEmp
 		setGroups(left);
 		if (group === active) setActive(left[Math.max(0, groups.indexOf(group) - 1)]);
 	};
+	const split = (group: string, id: string): void => {
+		setActive(group);
+		changes.current[group]?.(id, false);
+	};
+	const kill = (group: string, id: string): void => {
+		if ((panes[group] ?? [group]).length > 1) changes.current[group]?.(id);
+		else close(group);
+	};
 
 	return (
 		<div className="flex min-h-0 min-w-0 flex-1">
 			{groups.map((group) => (
 				<div key={group} className={cn('flex min-h-0 min-w-0 flex-1 flex-col', group !== active && 'hidden')}>
-					<Terminal session={group} cwd={cwd} onPanes={(ids) => report(group, ids)} />
+					<Terminal session={group} cwd={cwd} onPanes={(ids, change) => report(group, ids, change)} />
 				</div>
 			))}
 			<div className="flex w-52 shrink-0 flex-col border-l">
@@ -64,19 +77,28 @@ export function Drawer({ cwd, onEmpty }: { readonly cwd?: string; readonly onEmp
 									<SquareTerminal className="size-4 shrink-0" strokeWidth={1.8} />
 									<span className="truncate">Terminal {names[id] ?? ''}</span>
 								</button>
-								{index === 0 && (
-									<Button
-										type="button"
-										variant="ghost"
-										size="icon-xs"
-										title="Kill Terminal"
-										aria-label="Kill Terminal"
-										className="opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100"
-										onClick={() => close(group)}
-									>
-										<X />
-									</Button>
-								)}
+								<div className="flex items-center opacity-0 group-hover/row:opacity-100 focus-within:opacity-100">
+									<Tooltip>
+										<TooltipTrigger
+											render={
+												<Button type="button" variant="ghost" size="icon-xs" aria-label="Split Terminal" onClick={() => split(group, id)}>
+													<Columns2 />
+												</Button>
+											}
+										/>
+										<TooltipContent side="bottom">Split ({IS_MAC ? '⌘D' : 'Ctrl+Shift+E'})</TooltipContent>
+									</Tooltip>
+									<Tooltip>
+										<TooltipTrigger
+											render={
+												<Button type="button" variant="ghost" size="icon-xs" aria-label="Kill Terminal" onClick={() => kill(group, id)}>
+													<Trash2 />
+												</Button>
+											}
+										/>
+										<TooltipContent side="bottom">Kill Terminal</TooltipContent>
+									</Tooltip>
+								</div>
 							</div>
 						))
 					)}

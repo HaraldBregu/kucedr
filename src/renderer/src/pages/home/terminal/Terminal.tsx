@@ -26,8 +26,8 @@ export function Terminal({
 	readonly session: string;
 	// The bot's id, which a split starts a session of.
 	readonly bot?: string;
-	// Told the panes' ids, in order, whenever they change.
-	readonly onPanes?: (ids: string[]) => void;
+	// Told the panes' ids, in order, whenever they change, and how to split or close one; the panes then show no toolbar.
+	readonly onPanes?: (ids: string[], change: (id: string, down?: boolean) => void) => void;
 }): ReactElement {
 	const [panes, setPanes] = useState<Layout>(session);
 	const [over, setOver] = useState<string>();
@@ -45,7 +45,7 @@ export function Terminal({
 		[bot, program]
 	);
 	const placed = frames(panes);
-	useEffect(() => onPanes?.(frames(panes).map(({ id }) => id)), [panes, onPanes]);
+	useEffect(() => onPanes?.(frames(panes).map(({ id }) => id), change), [panes, onPanes, change]);
 
 	return (
 		<div className="relative min-h-0 flex-1">
@@ -70,7 +70,7 @@ export function Terminal({
 						setPanes((current) => swap(current, dragged, id));
 					}}
 				>
-					<Pane program={program} cwd={cwd} session={id} change={change} closable={id !== session} movable={placed.length > 1} />
+					<Pane program={program} cwd={cwd} session={id} change={change} closable={id !== session} movable={placed.length > 1} toolbar={!onPanes} />
 					{over === id && <div className="pointer-events-none absolute inset-0 z-20 bg-primary/10" />}
 				</div>
 			))}

@@ -20,6 +20,7 @@ export function Pane({
 	change,
 	closable,
 	movable,
+	toolbar = true,
 }: {
 	readonly program?: TerminalProgram;
 	readonly cwd?: string;
@@ -27,6 +28,7 @@ export function Pane({
 	readonly change: (id: string, down?: boolean) => void;
 	readonly closable: boolean;
 	readonly movable: boolean;
+	readonly toolbar?: boolean;
 }): ReactElement {
 	const host = useRef<HTMLDivElement>(null);
 	const live = useRef<Live>(undefined);
@@ -70,7 +72,7 @@ export function Pane({
 			{finding ? (
 				<Find live={finding} />
 			) : (
-				<div className="absolute top-2 right-4 z-10 flex items-center gap-1 rounded-md border bg-popover p-1 opacity-0 shadow-sm group-hover/pane:opacity-100 focus-within:opacity-100">
+				toolbar && <div className="absolute top-2 right-4 z-10 flex items-center gap-1 rounded-md border bg-popover p-1 opacity-0 shadow-sm group-hover/pane:opacity-100 focus-within:opacity-100">
 					{movable && (
 						<span
 							draggable
