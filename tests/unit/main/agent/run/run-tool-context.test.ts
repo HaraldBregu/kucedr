@@ -165,7 +165,7 @@ describe('exec path approval', () => {
 		expect(run).toHaveBeenCalledTimes(1);
 	});
 
-	it('passes a one-time outside grant to the real exec sandbox', async () => {
+	it('passes a one-time outside grant to the real exec sandbox, which Windows cannot take', async () => {
 		const outside = realPath(fs.mkdtempSync(path.join(os.tmpdir(), 'kucedr-outside-')));
 		const wrapped = jest.fn(async (_command: string) => ({
 			command: '/bin/true',
@@ -202,13 +202,18 @@ describe('exec path approval', () => {
 			1
 		);
 		await end;
-		expect(wrapped).toHaveBeenCalledWith(
-			'pwd',
-			outside,
-			expect.any(String),
-			expect.any(AbortSignal),
-			[{ kind: 'exec', root: outside }]
-		);
+		if (process.platform === 'win32') {
+			expect(request).toMatchObject({ allowOnce: false, persistable: true });
+			expect(wrapped).not.toHaveBeenCalled();
+		} else {
+			expect(wrapped).toHaveBeenCalledWith(
+				'pwd',
+				outside,
+				expect.any(String),
+				expect.any(AbortSignal),
+				[{ kind: 'exec', root: outside }]
+			);
+		}
 		fs.rmSync(outside, { recursive: true, force: true });
 	});
 

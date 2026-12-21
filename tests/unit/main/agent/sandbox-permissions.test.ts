@@ -97,6 +97,10 @@ describe('ExecSandbox permissions', () => {
 
 	it('removes a runtime cache write restriction only for its approved invocation', async () => {
 		const sandbox = new ExecSandbox();
+		if (process.platform === 'win32') {
+			await expect(sandbox.wrap('pwd', '/workspace', 'approved-cache', undefined, [{ kind: 'exec', root: '/tmp/claude' }])).rejects.toThrow('unavailable on Windows');
+			return;
+		}
 		await sandbox.wrap('pwd', '/workspace', 'approved-cache', undefined, [{ kind: 'exec', root: '/tmp/claude' }]);
 		const approved = wrapWithSandboxArgv.mock.calls.at(-1)?.[2];
 		expect(approved.filesystem.denyWrite).not.toContain('/tmp/claude');
@@ -106,6 +110,10 @@ describe('ExecSandbox permissions', () => {
 	});
 
 	it('adds an approved outside root only to the wrapped invocation', async () => {
+		if (process.platform === 'win32') {
+			await expect(new ExecSandbox().wrap('pwd', '/workspace', 'command', undefined, [{ kind: 'exec', root: '/outside' }])).rejects.toThrow('unavailable on Windows');
+			return;
+		}
 		await new ExecSandbox().wrap('pwd', '/workspace', 'command', undefined, [{ kind: 'exec', root: '/outside' }]);
 		expect(wrapWithSandboxArgv).toHaveBeenCalledWith(
 			expect.stringMatching(/\npwd$/),
@@ -122,12 +130,13 @@ describe('ExecSandbox permissions', () => {
 		);
 	});
 
-	it('uses per-command filesystem rules on Unix', async () => {
+	it('uses per-command filesystem rules on Unix and the session rules on Windows', async () => {
 		await new ExecSandbox().wrap('pwd', '/workspace', 'command');
+		const windows = process.platform === 'win32';
 		expect(wrapWithSandboxArgv).toHaveBeenCalledWith(
-			expect.stringMatching(/\npwd$/),
-			'/bin/sh',
-			expect.objectContaining({ filesystem: expect.any(Object) }),
+			windows ? 'pwd' : expect.stringMatching(/\npwd$/),
+			windows ? undefined : '/bin/sh',
+			windows ? undefined : expect.objectContaining({ filesystem: expect.any(Object) }),
 			undefined,
 			'/workspace',
 			{ commandId: 'command', commandText: 'pwd' }
@@ -150,7 +159,7 @@ describe('ExecSandbox permissions', () => {
 			allowLocalBinding: false,
 		});
 		expect(config.filesystem).toMatchObject({
-			denyRead: expect.arrayContaining(['/', '/shared/private', '/workspace/private']),
+			denyRead: expect.arrayContaining([path.parse(agentLocation()).root, '/shared/private', '/workspace/private']),
 			allowRead: expect.arrayContaining([agentLocation()]),
 			allowWrite: expect.any(Array),
 			denyWrite: expect.arrayContaining([
