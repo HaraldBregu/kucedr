@@ -56,6 +56,9 @@ export interface BotTask {
 	readonly text: string;
 	// Without it the task runs only when the user starts it.
 	readonly trigger?: BotTrigger;
+	// A terminal bot's task: the coding agent whose program it runs on, in place of the bot's. Its model and effort, left out,
+	// are the agent's own, or the bot's when it is the bot's agent; its permissions, left out, the bot's. Left out, the bot's agent.
+	readonly harness?: { readonly id: string; readonly modelId?: string; readonly effort?: CodingThinkingLevel; readonly toolMode?: 'coding' | 'auto' };
 	// The secret of a webhook trigger, sealed with the OS keystore; set by the app.
 	readonly hook?: string;
 }
