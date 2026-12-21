@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 
-const BARS = 40;
+const BARS = 48;
 
 export function Listener({ analyser, active }: { readonly analyser: AnalyserNode | null; readonly active: boolean }): React.JSX.Element {
 	const ref = useRef<HTMLDivElement>(null);
@@ -26,9 +26,9 @@ export function Listener({ analyser, active }: { readonly analyser: AnalyserNode
 	}, [analyser, active]);
 
 	return (
-		<div ref={ref} aria-hidden="true" className="flex h-20 items-center justify-center gap-1">
+		<div ref={ref} aria-hidden="true" className="flex h-32 max-h-[20vh] items-center justify-center gap-[min(1%,0.25rem)]">
 			{Array.from({ length: BARS }, (_, index) => (
-				<span key={index} className="h-full w-1 origin-center scale-y-[0.08] rounded-full bg-foreground/80 will-change-transform" />
+				<span key={index} className="h-full w-1.5 origin-center scale-y-[0.08] rounded-full bg-foreground/80 will-change-transform" />
 			))}
 		</div>
 	);
