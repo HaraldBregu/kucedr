@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { Radio } from 'lucide-react';
-import { LINK_CODE_MS, type ChannelInfo, type ChannelsState } from '@shared/channel';
+import { CHANNEL_TOOLS, LINK_CODE_MS, type ChannelInfo, type ChannelsState } from '@shared/channel';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -18,10 +18,10 @@ import {
 } from '../../components';
 import { ORDERED_AGENT_TOOL_GROUPS } from '../assistant/tools/groups';
 
-// Every tool of the main chat but the two that need someone at the screen.
+// The main chat's tools a channel may have.
 const TOOLS = ORDERED_AGENT_TOOL_GROUPS.flatMap((group) =>
 	[...(group.titleKey === 'web' ? [['Search web', 'search_web', 'Searches the web.'] as const] : []), ...group.tools]
-		.filter(([, id]) => id !== 'ask' && id !== 'use_computer')
+		.filter(([, id]) => CHANNEL_TOOLS.includes(id))
 		.map(([name, id, description]) => ({ name, id, description, icon: group.icon }))
 );
 
