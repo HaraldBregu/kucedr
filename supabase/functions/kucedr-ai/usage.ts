@@ -1,6 +1,6 @@
 // Reads `usage` from a JSON body, or from the last SSE `data:` event that carries one.
 // deno-lint-ignore no-explicit-any
-export function usage(text: string): any {
+export function usage(text: string): any { // eslint-disable-line @typescript-eslint/no-explicit-any
 	try {
 		return JSON.parse(text).usage;
 	} catch {

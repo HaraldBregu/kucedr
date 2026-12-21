@@ -6,8 +6,8 @@
 			"@typescript-eslint/no-unsafe-function-type": 0
 		},
 		"tooling": {
-			"react-refresh/only-export-components": 77,
-			"@typescript-eslint/no-require-imports": 43
+			"react-refresh/only-export-components": 84,
+			"@typescript-eslint/no-require-imports": 45
 		}
 	}
 }

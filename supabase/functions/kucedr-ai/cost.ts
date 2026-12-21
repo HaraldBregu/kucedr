@@ -4,7 +4,7 @@ const STT = { input: 1.25, output: 5, minute: 0.003 };
 const IMAGE = { text: 5, image: 8, output: 30 };
 
 // deno-lint-ignore no-explicit-any
-export function cost(kind: string, usage: any, characters: number): number {
+export function cost(kind: string, usage: any, characters: number): number { // eslint-disable-line @typescript-eslint/no-explicit-any
 	if (kind === 'tts') return (characters * TTS_PER_CHARACTER) / 1e6;
 	if (!usage) return 0;
 	if (kind === 'llm') return Number(usage.cost) || 0;
