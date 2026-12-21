@@ -65,7 +65,8 @@ export interface ToolCallSecurityContext {
 	fullAccess?: boolean;
 	// Set on every bot run: the tools that ask the user first; without a window to ask in, they are refused.
 	botAsk?: readonly string[];
-	// A chat that came from a channel: its tools were selected for it, so a call that would ask runs; what is refused stays refused.
+	// A chat that came from a channel: its tools were selected for it, so a call that would ask runs, unless what it touches
+	// needs the user (a place outside the trusted folders, a key file, the host); that and what is refused stay refused.
 	granted?: boolean;
 	coding?: Pick<CodingSessions, 'holder'>;
 }
