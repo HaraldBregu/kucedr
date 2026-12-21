@@ -14,6 +14,7 @@ import {
 	Bot,
 	Globe,
 	Link,
+	PanelBottom,
 	Puzzle,
 	Settings,
 	SquareTerminal,
@@ -102,6 +103,7 @@ import { useVoiceInput } from './hooks/useVoiceInput';
 import { useLatest } from './hooks/useLatest';
 import { useVoiceMode } from './hooks/useVoiceMode';
 import { APP_EVENTS } from '@/lib/events';
+import { useSpaces } from '@/spaces/context';
 import { workspaceFileType } from '@shared/workspace';
 
 const LibraryPage = lazy(() => import('@/pages/library/Page'));
@@ -242,6 +244,31 @@ function PageContent(): ReactElement {
 		window.addEventListener(APP_EVENTS.showBrowser, show);
 		return () => window.removeEventListener(APP_EVENTS.showBrowser, show);
 	}, [browserAlive, chatSessionId]);
+	const spaces = useSpaces();
+	const shellFolder = spaces.workspaces.find((space) => space.id === spaces.current)?.folder;
+	const [shellId] = useState(() => crypto.randomUUID());
+	const [shellOpen, setShellOpen] = useState(false);
+	const terminal = agent.harness?.terminal && (!agent.readOnly || agent.harness.program) ? agent.harness : undefined;
+	const shellShown = shellOpen && !terminal;
+	const shellLayout = useDefaultLayout({
+		id: 'home-terminal',
+		onlySaveAfterUserInteractions: true,
+		panelIds: shellShown ? ['home-chat-body', 'home-terminal'] : ['home-chat-body'],
+	});
+	useEffect(() => {
+		const show = (): void => setShellOpen(true);
+		const toggle = (event: KeyboardEvent): void => {
+			if (!event.ctrlKey || event.key !== '`') return;
+			event.preventDefault();
+			setShellOpen((open) => !open);
+		};
+		window.addEventListener(APP_EVENTS.showTerminal, show);
+		window.addEventListener('keydown', toggle, true);
+		return () => {
+			window.removeEventListener(APP_EVENTS.showTerminal, show);
+			window.removeEventListener('keydown', toggle, true);
+		};
+	}, []);
 	const [modelContext, setModelContext] = useState<{ providerId: string; modelId: string; contextWindow?: number }>();
 	const files = useAttachments({ sessionId: chatSessionId, harnessId: agent.harness?.id, model: modelContext });
 	const { attachments, error: attachmentError, setError: setAttachmentError, accept: filesAccept, add: addFiles, addLibrary: addLibraryFiles, remove: removeAttachment } = files;
@@ -550,7 +577,6 @@ function PageContent(): ReactElement {
 	) : undefined;
 	// A harness bot set to use a terminal shows its agent's own program in place of the chat; so does a read-only chat opened for
 	// work handed to it, which has a program. Older read-only chats, with none, stay chats.
-	const terminal = agent.harness?.terminal && (!agent.readOnly || agent.harness.program) ? agent.harness : undefined;
 	const panelButtons = (
 		<>
 			{browserCovers ? null : sourcesPopoverButton}
@@ -604,19 +630,39 @@ function PageContent(): ReactElement {
 				{openExtension && !libraryOpen && (
 					<ExtensionPage extension={openExtension} onClose={() => setOpenExtension(null)} />
 				)}
+				<div className={cn('flex min-h-0 min-w-0 flex-1 flex-col', (openExtension || libraryOpen) && 'hidden')}>
+				<Group orientation="vertical" defaultLayout={shellLayout.defaultLayout} onLayoutChanged={shellLayout.onLayoutChanged}>
+				<Panel id="home-chat-body" minSize={200} className="flex min-h-0 min-w-0 flex-col">
 				<div
 					ref={workspaceRef}
 					data-slot="home-workspace"
-					className={cn(
-						'@container/chat relative isolate flex min-h-0 min-w-0 flex-1 flex-col bg-background text-foreground',
-						(openExtension || libraryOpen) && 'hidden'
-					)}
+					className="@container/chat relative isolate flex min-h-0 min-w-0 flex-1 flex-col bg-background text-foreground"
 				>
 					<Announcer key={chatSessionId} message={lastMessage} loading={agent.isLoading} />
 					<UpdatesOffer />
 					<EncryptedNotice />
 					{(!showEmptyConversation || (browserAlive && !browserOpen) || chatSessionId !== DEFAULT_CHAT_SESSION_ID) && (
 						<div className="absolute right-2 top-3 z-40 flex items-start gap-1 sm:right-3">
+							{terminal ? null : (
+								<Tooltip>
+									<TooltipTrigger
+										render={
+											<Button
+												type="button"
+												variant="ghost"
+												size="icon"
+												className="rounded-full"
+												aria-label={shellOpen ? 'Hide terminal' : 'Show terminal'}
+												aria-pressed={shellOpen}
+												onClick={() => setShellOpen((open) => !open)}
+											>
+												<PanelBottom className="size-4" strokeWidth={1.8} />
+											</Button>
+										}
+									/>
+									<TooltipContent side="bottom">{shellOpen ? 'Hide terminal' : 'Show terminal'} (Ctrl+`)</TooltipContent>
+								</Tooltip>
+							)}
 							{browserAlive && !browserOpen ? (
 								<Tooltip>
 									<TooltipTrigger
@@ -717,6 +763,20 @@ function PageContent(): ReactElement {
 					{chatSearch.query ? (
 						<div hidden><ChatSearch key={`${chatSearch.query}:${chatSearch.position}`} scroll={chatScrollRef} active refreshKey={visibleMessages} initialQuery={chatSearch.query} initialPosition={chatSearch.position} /></div>
 					) : null}
+				</div>
+				</Panel>
+				{shellShown ? (
+					<>
+						<Separator
+							aria-label="Resize terminal"
+							className="relative h-px shrink-0 bg-border outline-none after:absolute after:inset-x-0 after:-top-1 after:h-2 hover:bg-ring focus-visible:bg-ring"
+						/>
+						<Panel id="home-terminal" defaultSize="35%" minSize={120} className="flex min-h-0 min-w-0 flex-col">
+							<Terminal session={shellId} cwd={shellFolder} />
+						</Panel>
+					</>
+				) : null}
+				</Group>
 				</div>
 				{browserOpen && browserCovers && !libraryOpen ? (
 					<div className="absolute inset-x-0 bottom-0 top-0 z-40 bg-background">
