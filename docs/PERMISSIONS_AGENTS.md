@@ -86,6 +86,8 @@ Affects any tool the user sets to "Ask" in chat or voice.
 
 ### 3. Reads are open everywhere
 
+**Fixed 2026-12-21 with option B.** A read outside the workspace and the trusted locations now asks in chat and voice and is refused where nobody can answer (tasks, subagents, background bot work, channel chats); skill folders stay readable (`permissions/resolve_permission.ts`). Commands follow the same rule on macOS and Linux: the sandbox denies reads in the home folder and on mounted drives except the workspace, trusted locations, the call's approved roots, skill folders and the hidden tool folders of the home folder, and `bash` declares outside folders it only reads in `readRoots` (`sandbox.ts`, `sandbox/personal.ts`, `sandbox/tools.ts`). Media input files are read targets of the media tool (finding 4). Windows is unchanged. The description below is the original finding.
+
 **Where:** `resolve_tool_permission.ts:107` allows every read that is not blocked, except in the tasks profile. `sandbox.ts:265` gives commands `denyRead` = blocked locations only, and `sandbox.ts:271` allows every network domain.
 
 **Effect:**

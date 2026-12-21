@@ -203,18 +203,18 @@ Rule resolution is deny-first:
 - Any matching deny rule denies the operation, even when an allow rule also matches.
 - The workspace is the only location trusted by default; explicit block rules remain effective.
 - If no deny matches, a matching allow rule allows the operation.
-- If neither matches, reads proceed without approval. File mutations request approval when interactive and are denied in background calls without an approval window.
+- If neither matches, the operation, a read included, requests approval when interactive and is denied in background calls, bot tasks and channel chats, which have no approval window. Skill folders and a tool's own output folder (Library for media, recordings and captures) need no rule.
 - Shell syntax does not change the permission decision. Commands using pipes, substitutions, or redirections run without a prompt when every declared location is trusted.
-- `bash.workdir` and every `bash.additionalRoots` entry are canonicalized before authorization. Relative additional roots resolve from the command working directory.
+- `bash.workdir` and every `bash.readRoots` and `bash.additionalRoots` entry are canonicalized before authorization. Relative roots resolve from the command working directory.
 
 Important boundaries:
 
-- Normal `bash` calls run inside the operating-system command sandbox. Writes are confined to trusted exec paths and the runtime temporary directory; explicit read, write, and exec denies remain effective.
+- Normal `bash` calls run inside the operating-system command sandbox. Writes are confined to trusted exec paths and the runtime temporary directory (`TMPDIR`); explicit read, write, and exec denies remain effective. On macOS and Linux reads in the home folder and on mounted drives are confined to the workspace, trusted read and exec paths, the call's approved roots, skill folders, the hidden tool folders directly in the home folder (such as `~/.config`, `~/.nvm`) except the Trash, and on macOS `~/Library/Caches`, `Developer`, `Python` and `pnpm`; system and program folders stay readable.
 - A command that needs to create, modify, or delete files in an outside directory must declare it in `additionalRoots`, including its working directory if that directory needs write access. Kucedr asks before spawning the command; a one-time approval extends only that sandboxed invocation.
 - A command that intentionally needs host execution must use `elevated: true`. Host execution always requires interactive approval and cannot be persisted as a trusted location.
 - Windows does not support per-invocation filesystem overrides. An outside location must be trusted persistently before a Windows sandboxed command can write to it.
 - On macOS and Linux, permission edits apply to newly wrapped commands without stopping already-running sandbox sessions. Windows sandbox policy changes require reinitialization and may stop active sandboxed commands.
-- Commands may read outside files and use an outside working directory without approval. This does not grant write access to that directory. Undeclared outside writes are blocked by the sandbox; retry with the required directory in `additionalRoots`.
+- A command that reads or lists an outside directory must declare it in `readRoots`; an outside working directory counts as one. Kucedr asks before spawning the command, and a read approval grants no write access. Undeclared outside reads and writes are blocked by the sandbox; retry with the directory in `readRoots` or `additionalRoots`.
 - Background calls never bypass stored permissions. Because they cannot display an approval request, an **Ask** result is denied.
 - Relative policy paths such as `Desktop/**` resolve from the user home directory.
 - Permission rules are managed as trusted or blocked locations in Settings, scoped to read, write, and execute capabilities.
