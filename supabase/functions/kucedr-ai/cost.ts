@@ -25,6 +25,22 @@ export function cost(kind: string, usage: any, characters: number): number { // 
 		if (usage.type === 'duration') return ((Number(usage.seconds) || 0) / 60) * STT.minute;
 		return ((usage.input_tokens ?? 0) * STT.input + (usage.output_tokens ?? 0) * STT.output) / 1e6;
 	}
+	if (kind === 'realtime') {
+		const input = usage.input_token_details ?? {};
+		const cached = input.cached_tokens_details ?? {};
+		const output = usage.output_token_details ?? {};
+		const fresh = (all: unknown, hit: unknown) => Math.max(0, count(all) - count(hit));
+		return (
+			fresh(input.text_tokens, cached.text_tokens) * REALTIME.text +
+			count(cached.text_tokens) * REALTIME.cachedText +
+			fresh(input.audio_tokens, cached.audio_tokens) * REALTIME.audio +
+			count(cached.audio_tokens) * REALTIME.cachedAudio +
+			fresh(input.image_tokens, cached.image_tokens) * REALTIME.image +
+			count(cached.image_tokens) * REALTIME.cachedImage +
+			count(output.text_tokens) * REALTIME.textOutput +
+			count(output.audio_tokens) * REALTIME.audioOutput
+		) / 1e6;
+	}
 	const details = usage.input_tokens_details ?? {};
 	const text = details.text_tokens ?? usage.input_tokens ?? 0;
 	return (text * IMAGE.text + (details.image_tokens ?? 0) * IMAGE.image + (usage.output_tokens ?? 0) * IMAGE.output) / 1e6;
