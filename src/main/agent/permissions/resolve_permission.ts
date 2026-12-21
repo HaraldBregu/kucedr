@@ -60,7 +60,7 @@ export function resolvePermission({
 				.filter(
 					({ kind, target, own }) =>
 						!own &&
-						!permissions[kind].allow.some((rule) => ruleMatches(rule, target)) &&
+						!permissions[kind].allow.some((rule) => isDirect(rule.root) && ruleMatches(rule, target)) &&
 						!(
 							kind === 'read' &&
 							(isSkillTarget(target) ||
