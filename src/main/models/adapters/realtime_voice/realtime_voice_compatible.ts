@@ -40,7 +40,6 @@ export class CompatibleRealtimeVoiceAdapter implements RealtimeVoiceAdapter {
 		signal?.throwIfAborted();
 		const created = this.profile.socketFactory(this.profile.provider, this.profile.model);
 		const socket = created instanceof Promise ? await created : created;
-		signal?.throwIfAborted();
 		const connection = new CompatibleRealtimeVoiceConnection(
 			socket,
 			emit,
