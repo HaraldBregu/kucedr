@@ -550,9 +550,6 @@ export function Bots(): ReactElement {
 							</DropdownMenu>
 						</>
 					)}
-					<Button type="button" variant="ghost" size="icon" className="size-8 rounded-full" aria-label={t('bots.openWindow', 'Open in window')} onClick={() => window.win.openBots()}>
-						<AppWindow className="size-4" strokeWidth={1.8} />
-					</Button>
 					<Button type="button" variant="ghost" size="icon" className="size-8 rounded-full" aria-label={t('bots.new', 'New bot')} onClick={() => setEditing(true)}>
 						<Plus className="size-4" strokeWidth={1.8} />
 					</Button>
