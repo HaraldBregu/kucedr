@@ -125,10 +125,10 @@ export class ExecSandbox {
 			return `${annotated.replaceAll('(user denied)', '(not on the allowed sites)')}\nNetwork access to ${hosts.join(', ')} was refused: commands may only reach the sites allowed in Settings > Privacy. Retry with allowHosts listing the sites the command needs to ask the user.`;
 		}
 		if (annotated !== stderr) {
-			return `${annotated}\nA sandbox restriction blocked this operation. Declare the outside directory in additionalRoots to request access. A command that listens on a port or connects to a local service needs elevated.`;
+			return `${annotated}\nA sandbox restriction blocked this operation. To ask the user for an outside folder, list it in readRoots when the command only reads it, or in additionalRoots when it writes there. A command that listens on a port or connects to a local service needs elevated.`;
 		}
 		if (/operation not permitted|permission denied|\bEPERM\b/i.test(stderr)) {
-			return `${stderr}\nThe sandbox may have blocked this operation. Declare the outside directory in additionalRoots to request access. A command that listens on a port or connects to a local service needs elevated.`;
+			return `${stderr}\nThe sandbox may have blocked this operation. To ask the user for an outside folder, list it in readRoots when the command only reads it, or in additionalRoots when it writes there. A command that listens on a port or connects to a local service needs elevated.`;
 		}
 		return stderr;
 	}
