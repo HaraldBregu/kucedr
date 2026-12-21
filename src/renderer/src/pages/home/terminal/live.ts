@@ -3,6 +3,7 @@ import { SearchAddon } from '@xterm/addon-search';
 import { Terminal as XTerm } from '@xterm/xterm';
 import type { TerminalProgram } from '@shared/terminal';
 import { binding, type Command } from './keys';
+import { theme } from './theme';
 
 export interface Live {
 	readonly element: HTMLDivElement;
@@ -44,14 +45,18 @@ export function liveTerminal(
 	const element = document.createElement('div');
 	element.className = 'h-full w-full';
 	host.appendChild(element);
-	const color = getComputedStyle(host).color;
+	const dark = (): boolean => document.documentElement.classList.contains('dark');
 	const term = new XTerm({
 		fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
 		fontSize: 13,
-		cursorBlink: true,
+		cursorStyle: 'block',
 		allowTransparency: true,
-		theme: { background: '#00000000', foreground: color, cursor: color },
+		theme: theme(dark()),
 	});
+	const themed = new MutationObserver(() => {
+		term.options.theme = theme(dark());
+	});
+	themed.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 	const fit = new FitAddon();
 	const finder = new SearchAddon();
 	term.loadAddon(fit);
@@ -226,6 +231,7 @@ export function liveTerminal(
 		if (shown.get(start.session) === live) shown.delete(start.session);
 		clearTimeout(settle);
 		observer.disconnect();
+		themed.disconnect();
 		input.dispose();
 		resize.dispose();
 		offData();
