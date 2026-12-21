@@ -69,7 +69,7 @@ export const botProperties = z.strictObject({
 	model: z.object({ providerId: z.string().min(1), modelId: z.string().min(1) }).optional().describe("The bot's model; the app default when left out. On update it takes a bot off its coding agent."),
 	harness: z
 		.object({
-			id: z.string().min(1).describe('The coding agent by id, such as claude or codex; one that is not signed in is refused with the ids that are.'),
+			id: z.string().min(1).describe('The coding agent by id, such as claude or codex; one that is not signed in runs with terminal true, where the user signs in.'),
 			modelId: z.string().min(1).optional().describe("One of that agent's models; its own default when left out, which is usually right."),
 			effort: z.enum(CODING_THINKING_LEVELS).optional().describe("How hard it thinks; the agent's own default when left out."),
 			toolMode: z.enum(['coding', 'auto']).optional().describe("coding: it asks before it changes files or runs commands; auto: it does both without asking. The agent's own setting when left out."),
