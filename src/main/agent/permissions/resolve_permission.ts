@@ -26,6 +26,7 @@ export function resolvePermission({
 	context,
 	hostAllowed = () => true,
 }: PermissionRequest): ToolPermissionResolution {
+	// A managed tool owns what it writes and runs (its output folder, its own process); what it reads is checked like any read.
 	const entries = KINDS.flatMap((kind) =>
 		(access[kind] ?? []).map((target) => {
 			const resolved = realPath(target);
@@ -33,6 +34,7 @@ export function resolvePermission({
 				kind,
 				target: resolved,
 				folder: kind === 'exec' || access.folders ? resolved : path.dirname(resolved),
+				own: access.managed === true && kind !== 'read',
 			};
 		})
 	);
