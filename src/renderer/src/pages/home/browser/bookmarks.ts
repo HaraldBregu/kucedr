@@ -1,10 +1,15 @@
 import type { BrowserPlace } from '../../../../../shared/browser_import';
 import type { Choice } from './choose';
 
-const MENU_BOOKMARKS = 900;
+const MENU_ITEMS = 900;
 
 export function bookmarkChoices(bookmarks: readonly BrowserPlace[], open: (url: string) => void): Choice[] {
-	const shown = bookmarks.slice(0, MENU_BOOKMARKS);
+	const folders = new Set<string>();
+	const shown = bookmarks.filter(({ folder = '' }, at) => {
+		const names = folder.split('/');
+		names.forEach((_name, depth) => folders.add(names.slice(0, depth + 1).join('/')));
+		return at + folders.size < MENU_ITEMS;
+	});
 	const level = (path: string): Choice[] => {
 		const prefix = path ? `${path}/` : '';
 		const children = new Set(
