@@ -18,7 +18,7 @@ test('moves library items and uploads files dropped from the desktop', async () 
 		await writeFile(path.join(libraryRoot, 'notes.txt'), 'notes');
 		await expect(page).toHaveURL(/#\/?home$/);
 		await page.evaluate(() => {
-			window.location.hash = '#/settings/library';
+			window.location.hash = '#/library';
 		});
 		await page.getByRole('button', { name: 'List' }).click();
 		await expect(page.getByRole('table')).toBeVisible();

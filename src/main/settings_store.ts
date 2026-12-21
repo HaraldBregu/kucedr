@@ -62,7 +62,6 @@ export type AppSettingsState = {
 	agentMessaging: boolean;
 	keepLess: boolean;
 	updateChannel: UpdateChannel;
-	updatesAsked: boolean;
 	chatTextSize: ChatTextSize;
 	font: AppFont;
 	zoomFactor: ZoomFactor;
@@ -93,7 +92,6 @@ const DEFAULT_APP_SETTINGS: AppSettingsState = {
 	computerUse: false,
 	agentMessaging: false,
 	keepLess: false,
-	updatesAsked: false,
 	zoomFactor: 1,
 	workspaceWideContent: false,
 	sidebarTranslucency: false,
@@ -281,11 +279,6 @@ export function getUpdateChannel(): UpdateChannel {
 export function setUpdateChannel(channel: UpdateChannel): void {
 	if (!UPDATE_CHANNELS.includes(channel)) throw new Error('Invalid update channel.');
 	store.set('updateChannel', channel);
-	store.set('updatesAsked', true);
-}
-
-export function getUpdatesAsked(): boolean {
-	return store.get('updatesAsked') === true;
 }
 
 export function getChatTextSize(): ChatTextSize {

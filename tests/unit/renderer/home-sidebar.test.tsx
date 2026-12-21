@@ -138,6 +138,10 @@ beforeEach(() => {
 			onChanged: jest.fn(() => jest.fn()),
 		},
 	});
+	Object.defineProperty(window, 'tasks', {
+		configurable: true,
+		value: { status: jest.fn().mockResolvedValue([]) },
+	});
 });
 
 it('loads chat history, marks the latest default session, and switches sessions', async () => {
@@ -235,7 +239,6 @@ it.each<[AuthState, string]>([
 	[
 		['settings.tabs.account', '/settings/account'],
 		['settings.tabs.storage', '/settings/cloud'],
-		['library.title', '/settings/library'],
 		['settings.tabs.apps', '/settings/apps'],
 		['settings.tabs.plugins', '/settings/plugins'],
 	].forEach(([name, href]) => {
@@ -287,7 +290,6 @@ it('renames a chat from its context menu without item action buttons', async () 
 		{ type: 'separator' },
 		{ id: 'archive', label: 'settings.chatHistory.archive' },
 		{ id: 'delete', label: 'common.delete' },
-		{ id: 'delete-all', label: 'settings.chatHistory.deleteAll' },
 	]);
 	const input = await screen.findByRole('textbox', { name: 'Rename Latest chat' });
 	await user.clear(input);

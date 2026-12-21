@@ -98,7 +98,7 @@ export function WorkspaceMarkdownEditor({
 					};
 				},
 			}),
-			Placeholder.configure({ placeholder: ({ node }) => node.type.name === 'paragraph' ? 'Type / for options…' : '', showOnlyCurrent: true }),
+			Placeholder.configure({ placeholder: ({ node, pos, hasAnchor }) => node.type.name !== 'paragraph' ? '' : pos === 0 ? 'Start writing, or type / for options…' : hasAnchor ? 'Type / for options…' : '', showOnlyCurrent: false }),
 			SelectionHighlight.configure({ className: 'workspace-selection' }),
 			Markdown.configure({ markedOptions: { gfm: true } }),
 			WorkspaceSearch.configure({ onMatchCount }),

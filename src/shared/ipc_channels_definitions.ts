@@ -298,7 +298,6 @@ export const AppChannels = {
 	updateAvailable: 'app:update-available',
 	setUpdateChannel: 'app:set-update-channel',
 	getUpdateChannel: 'app:get-update-channel',
-	getUpdatesAsked: 'app:get-updates-asked',
 	setKeepAwake: 'app:set-keep-awake',
 	getKeepAwake: 'app:get-keep-awake',
 	keepAwakeChanged: 'app:keep-awake-changed',

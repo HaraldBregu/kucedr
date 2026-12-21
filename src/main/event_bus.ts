@@ -14,6 +14,7 @@ export interface AppEvents {
 	'window:closed': { windowId: number };
 	'tray:set-enabled': { enabled: boolean };
 	'updates:changed': { channel: import('../shared/app_types').UpdateChannel };
+	'main:opened': Record<string, never>;
 	'plugins:changed': Record<string, never>;
 	'language:changed': { language: import('../shared/app_types').AppLanguage };
 	'work:event': import('../shared/event_types').WorkEvent;

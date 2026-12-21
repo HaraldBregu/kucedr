@@ -12,14 +12,15 @@ const mockAutoUpdater = Object.assign(new EventEmitter(), {
 jest.mock('electron-updater', () => ({ autoUpdater: mockAutoUpdater }));
 jest.mock('../../../../src/main/settings_store', () => ({
 	getUpdateChannel: () => 'stable',
-	getUpdatesAsked: () => true,
 }));
 
 import * as updater from '../../../../src/main/updater';
 
 const broadcast = jest.fn();
 const warn = jest.fn();
-const eventBus = { broadcast, on: jest.fn() } as unknown as EventBus;
+const handlers = new Map<string, () => void>();
+const eventBus = { broadcast, on: jest.fn((name: string, handler: () => void) => handlers.set(name, handler)) } as unknown as EventBus;
+const openMain = (): void => handlers.get('main:opened')?.();
 const logger = { warn } as unknown as LoggerService;
 
 describe('updater', () => {
@@ -35,9 +36,12 @@ describe('updater', () => {
 		jest.useRealTimers();
 	});
 
-	it('checks for stable releases without downloading them', async () => {
+	it('checks for stable releases once the main window opens, without downloading them', async () => {
 		mockAutoUpdater.allowPrerelease = true;
 		updater.startUpdater(eventBus, logger);
+		await Promise.resolve();
+		expect(mockAutoUpdater.checkForUpdates).not.toHaveBeenCalled();
+		openMain();
 		await Promise.resolve();
 
 		expect(mockAutoUpdater.autoDownload).toBe(false);
@@ -47,6 +51,8 @@ describe('updater', () => {
 
 	it('checks again every 4 hours', async () => {
 		updater.startUpdater(eventBus, logger);
+		openMain();
+		openMain();
 
 		await jest.advanceTimersByTimeAsync(4 * 60 * 60 * 1000);
 
@@ -67,6 +73,7 @@ describe('updater', () => {
 		mockAutoUpdater.checkForUpdates.mockRejectedValue(error);
 
 		updater.startUpdater(eventBus, logger);
+		openMain();
 		await jest.advanceTimersByTimeAsync(0);
 
 		expect(warn).toHaveBeenCalledWith('Updater', 'Update check failed', error);

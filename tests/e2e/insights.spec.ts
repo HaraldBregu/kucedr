@@ -31,10 +31,6 @@ test('each reply retains its own run insights after reload', async () => {
 	});
 	try {
 		await expect(page).toHaveURL(/#\/?home$/);
-		await page
-			.getByRole('dialog', { name: 'Check for updates?' })
-			.getByRole('button', { name: 'Not now' })
-			.click();
 		const editor = page.locator('[data-slot="home-composer-shell"] [role="textbox"]');
 		const insights = page.getByRole('button', { name: 'Performance' });
 		const dialog = page.getByRole('dialog', { name: 'Performance' });

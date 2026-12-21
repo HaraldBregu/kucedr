@@ -44,6 +44,14 @@ beforeEach(() => {
 			},
 		},
 	});
+	Object.defineProperty(window, 'bots', {
+		configurable: true,
+		value: { list: jest.fn().mockResolvedValue([]) },
+	});
+	Object.defineProperty(window, 'agent', {
+		configurable: true,
+		value: { onSessionsChanged: jest.fn(() => () => undefined) },
+	});
 });
 
 function renderFooter(): void {

@@ -143,7 +143,10 @@ logger.info('CrashReporter', `Crash dumps path: ${app.getPath('crashDumps')}`);
 logger.info('Main', 'Starting app');
 logger.info('Main', 'Enabling IPC modules...');
 registerIpcHandlers(services, eventBus, {
-	openMain: () => mainWindow.openMain(),
+	openMain: () => {
+		mainWindow.openMain();
+		eventBus.emit('main:opened', {});
+	},
 	showRoute: (route) => (isLocked() ? mainWindow.showOrCreate() : mainWindow.showRoute(route)),
 	openStart: () => mainWindow.openStart(),
 	openBots,

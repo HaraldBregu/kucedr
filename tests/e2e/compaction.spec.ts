@@ -64,10 +64,6 @@ test('automatic compaction preserves history and sends the summary to the model'
 			]).flat(),
 		]));
 		await expect(page).toHaveURL(/#\/?home$/);
-		await page
-			.getByRole('dialog', { name: 'Check for updates?' })
-			.getByRole('button', { name: 'Not now' })
-			.click();
 		await page.evaluate(async (id) => {
 			await window.plugins.setEnabled('compact-fixture', true);
 			await window.agent.setProvider({ id: 'compact-fixture', name: 'Compaction fixture', baseUrl: '' });

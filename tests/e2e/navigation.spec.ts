@@ -42,7 +42,7 @@ const routes = [
 	'/workspace',
 	'/settings',
 	'/settings/general',
-	'/settings/library',
+	'/library',
 	'/settings/storage',
 	'/settings/general/media/microphone',
 	'/settings/plugins',
@@ -145,10 +145,11 @@ test('the navbar opens Search and Workspace keeps its sidebar footer', async () 
 	});
 	const sidebar = page.locator('[data-slot="home-sidebar"]');
 	const actions = sidebar.locator('header [data-sidebar="menu-button"]');
-	await expect(actions).toHaveCount(2);
+	await expect(actions).toHaveCount(3);
 	await expect(actions.nth(0)).toHaveAccessibleName('Switch workspace');
 	await expect(actions.nth(1)).toContainText('New Chat');
 	await expect(actions.nth(1).locator('kbd')).toHaveCount(0);
+	await expect(actions.nth(2)).toContainText('Library');
 	await expect(page.getByRole('button', { name: 'Open Coder' })).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Open Workspace' })).toHaveCount(0);
 	await expect(page.getByRole('group', { name: 'View' })).toHaveCount(0);
@@ -181,21 +182,21 @@ test('the navbar opens Search and Workspace keeps its sidebar footer', async () 
 	const workspaceSidebar = page.locator('[data-slot="workspace-sidebar"]');
 	const sidebarFooter = workspaceSidebar.locator('[data-slot="sidebar-footer"]');
 	const accountMenuButton = sidebarFooter.getByRole('button', { name: /account menu/i });
-	const footerVoiceButton = sidebarFooter.getByRole('button', { name: 'Voice' });
+	const footerSettingsButton = sidebarFooter.getByRole('button', { name: 'Settings', exact: true });
 	await expect(sidebarFooter).toBeVisible();
-	await expect(footerVoiceButton).toBeVisible();
+	await expect(footerSettingsButton).toBeVisible();
 	await expect(sidebarFooter.locator('.lucide-more-vertical')).toHaveCount(0);
 	await accountMenuButton.hover();
 	await page.waitForTimeout(200);
 	const itemHoverColor = await accountMenuButton.evaluate(
 		(element) => getComputedStyle(element).backgroundColor
 	);
-	await footerVoiceButton.hover();
+	await footerSettingsButton.hover();
 	await page.waitForTimeout(200);
-	const voiceHoverColor = await footerVoiceButton.evaluate(
+	const settingsHoverColor = await footerSettingsButton.evaluate(
 		(element) => getComputedStyle(element).backgroundColor
 	);
-	expect(voiceHoverColor).not.toBe(itemHoverColor);
+	expect(settingsHoverColor).not.toBe(itemHoverColor);
 	await accountMenuButton.click();
 	await expect(page.getByRole('menu')).toBeVisible();
 	await page.keyboard.press('Escape');
@@ -919,7 +920,7 @@ test('the empty home state and composer use the intended spacing', async () => {
 	const transcriptionButton = field.getByRole('button', { name: 'Dictate' });
 	const modelButton = page.getByRole('button', { name: 'Change model' });
 
-	await expect(field).toHaveCSS('min-height', '114px');
+	await expect(field).toHaveCSS('min-height', '98px');
 	await expect(field).toHaveCSS('padding-right', '8px');
 	await expect(editorArea).toHaveCSS('min-height', '24px');
 	await expect(field).toHaveCSS('border-radius', '16px');
@@ -930,30 +931,27 @@ test('the empty home state and composer use the intended spacing', async () => {
 	expect(await controls.evaluate((element) => element.parentElement?.dataset.slot)).toBe(
 		'prompt-input-field'
 	);
-	await expect(controls.getByRole('button', { name: 'Add attachment' })).toBeVisible();
-	await expect(attachmentButton).toHaveCSS('width', '36px');
-	await expect(attachmentButton).toHaveCSS('height', '36px');
+	await expect(controls.getByRole('button', { name: 'Add attachment' })).toHaveCount(0);
+	await expect(attachmentButton).toHaveCSS('width', '28px');
+	await expect(attachmentButton).toHaveCSS('height', '28px');
 	await expect(attachmentButton.locator('svg')).toHaveCSS('width', '16px');
 	await expect(controls.getByText('Auto', { exact: true })).toHaveCount(0);
 	await expect(modelButton).toContainText('test-model');
-	await expect(modelButton.locator('svg')).toHaveCount(1);
-	await expect(modelButton).toHaveCSS('height', '36px');
+	await expect(modelButton.locator('svg')).toHaveCount(0);
+	await expect(modelButton).toHaveCSS('height', '28px');
 	await expect(modelButton).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
 	await expect(composer).toHaveAttribute('data-expanded', 'false');
-	await expect(sendButton).toBeVisible();
+	await expect(sendButton).toHaveCount(0);
 	await expect(field.getByRole('button', { name: 'Start Voice' })).toHaveCount(0);
-	await expect(transcriptionButton).toHaveCSS('width', '36px');
-	await expect(transcriptionButton).toHaveCSS('height', '36px');
+	await expect(transcriptionButton).toHaveCSS('width', '32px');
+	await expect(transcriptionButton).toHaveCSS('height', '32px');
 	const fieldBounds = await field.boundingBox();
 	const transcriptionBounds = await transcriptionButton.boundingBox();
 	const attachmentBounds = await attachmentButton.boundingBox();
 	expect(fieldBounds && transcriptionBounds && attachmentBounds).toBeTruthy();
 	expect(transcriptionBounds!.y).toBeGreaterThanOrEqual(fieldBounds!.y);
 	expect(transcriptionBounds!.y).toBeGreaterThan(fieldBounds!.y + fieldBounds!.height / 2);
-	expect(attachmentBounds!.y).toBeGreaterThan(fieldBounds!.y);
-	expect(attachmentBounds!.y + attachmentBounds!.height).toBeLessThanOrEqual(
-		fieldBounds!.y + fieldBounds!.height
-	);
+	expect(attachmentBounds!.y).toBeGreaterThanOrEqual(fieldBounds!.y + fieldBounds!.height);
 	expect((await modelButton.boundingBox())!.x).toBeGreaterThan(attachmentBounds!.x);
 	await editor.pressSequentially('Hello');
 	await expect(editor).toContainText('Hello');
@@ -967,7 +965,7 @@ test('the empty home state and composer use the intended spacing', async () => {
 	expect(sendBounds!.x).toBeGreaterThan(fieldBounds!.x);
 	expect(sendBounds!.y).toBeGreaterThanOrEqual(fieldBounds!.y);
 	expect(filledTranscriptionBounds!.x).toBeLessThan(sendBounds!.x);
-	await expect(field).toHaveCSS('min-height', '114px');
+	await expect(field).toHaveCSS('min-height', '98px');
 	await expect(field).toHaveCSS('padding-top', '16px');
 	await expect(field).toHaveCSS('padding-bottom', '8px');
 	await expect(field).toHaveCSS('padding-right', '8px');
@@ -979,14 +977,14 @@ test('the empty home state and composer use the intended spacing', async () => {
 	expect(filledEditorBounds!.y - filledFieldBounds!.y).toBeLessThan(20);
 	await editor.fill('');
 	await expect(composer).toHaveAttribute('data-expanded', 'false');
-	await expect(sendButton).toBeVisible();
-	await expect(field).toHaveCSS('min-height', '114px');
+	await expect(sendButton).toHaveCount(0);
+	await expect(field).toHaveCSS('min-height', '98px');
 	await expect(field).toHaveCSS('padding-right', '8px');
 	await modelButton.click();
 	const modelMenu = page.getByRole('menu', { name: 'Change model' });
 	const modelPopover = modelMenu.locator('xpath=..');
 	await expect(modelMenu).toBeVisible();
-	await expect(modelPopover).toHaveCSS('width', '320px');
+	await expect(modelPopover).toHaveCSS('width', '384px');
 	await expect(modelPopover.getByRole('textbox', { name: 'Search models' })).toBeVisible();
 	await page.getByRole('menuitemradio', { name: /other-model/ }).click();
 	await expect(modelButton).toContainText('other-model');
@@ -1004,7 +1002,11 @@ test('empty Home shows the greeting above the composer', async () => {
 	const composerBounds = await page.locator('[data-slot="home-composer-shell"]').boundingBox();
 	expect(greetingBounds && composerBounds).toBeTruthy();
 	expect(greetingBounds!.y + greetingBounds!.height).toBeLessThanOrEqual(composerBounds!.y);
-	await expect(page.locator('[data-slot="home-composer-shell"] > div')).toHaveCSS('max-width', '768px');
+	await expect(
+		page
+			.locator('[data-slot="home-composer-shell"] > div')
+			.filter({ has: page.locator('[data-slot="home-composer-container"]') })
+	).toHaveCSS('max-width', '896px');
 	const editor = page.getByRole('textbox', { name: 'Message your assistant' });
 	await expect(editor.locator('[data-placeholder]')).toHaveAttribute('data-placeholder', 'Ask anything');
 	await expect(page.getByLabel('Prompt suggestions')).toHaveCount(0);

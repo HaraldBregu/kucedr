@@ -1,4 +1,5 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
+import '../../../src/renderer/src/i18n';
 import {
 	loadModelServiceState,
 	useSetupModelServices,

@@ -66,7 +66,6 @@ import {
 	getPriceOverride,
 	setPriceOverride,
 	getUpdateChannel as getStoredUpdateChannel,
-	getUpdatesAsked,
 	setUpdateChannel as setStoredUpdateChannel,
 	getChatTextSize as getStoredChatTextSize,
 	setChatTextSize as setStoredChatTextSize,
@@ -715,7 +714,6 @@ export class AppIpc implements IpcModule {
 			}, AppChannels.getUpdateChannel)
 		);
 
-		ipcMain.handle(AppChannels.getUpdatesAsked, wrapSimpleHandler(getUpdatesAsked, AppChannels.getUpdatesAsked));
 
 		ipcMain.handle(
 			AppChannels.setChatTextSize,

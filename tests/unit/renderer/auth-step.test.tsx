@@ -1,6 +1,7 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { AuthApi, AuthState } from '../../../src/shared/auth_types';
+import '../../../src/renderer/src/i18n';
 import { AuthProvider } from '../../../src/renderer/src/contexts/AuthContext';
 import { AuthStep } from '../../../src/renderer/src/pages/start/components/AuthStep';
 
@@ -23,6 +24,7 @@ function authApi(state: AuthState): AuthApi {
 		requestPasswordReset: jest.fn(async () => undefined),
 		updatePassword: jest.fn(async () => state),
 		signOut: jest.fn(async () => state),
+		usage: jest.fn(async () => null),
 		onStateChanged: jest.fn((callback) => {
 			listener = callback;
 			return jest.fn();

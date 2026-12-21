@@ -17,6 +17,16 @@ export interface HeldPty {
 }
 
 type Exit = { exitCode: number; signal?: number };
+interface Message {
+	t: string;
+	id: string;
+	ptys: HeldPty[];
+	pid: number;
+	message: string;
+	data: string;
+	exitCode: number;
+	signal?: number;
+}
 
 const CONNECT_TRIES = 30;
 const CONNECT_WAIT = 100;
@@ -114,7 +124,7 @@ export class AgentsDaemon {
 			socket.on('data', (chunk: string) => {
 				rest += chunk;
 				for (let end = rest.indexOf('\n'); end !== -1; end = rest.indexOf('\n')) {
-					const message = JSON.parse(rest.slice(0, end)) as Record<string, any>;
+					const message = JSON.parse(rest.slice(0, end)) as Message;
 					rest = rest.slice(end + 1);
 					if (message.t === 'held') {
 						held?.(message.ptys);
@@ -144,7 +154,7 @@ export class AgentsDaemon {
 		});
 	}
 
-	private receive(message: Record<string, any>): void {
+	private receive(message: Message): void {
 		const id = String(message.id);
 		if (message.t === 'spawned') {
 			this.waiting.get(id)?.resolve(message.pid);

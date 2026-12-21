@@ -15,6 +15,7 @@ jest.mock('../../../src/renderer/src/pages/home/Microphone', () => ({ Microphone
 jest.mock('../../../src/renderer/src/pages/home/Model', () => ({ Model: () => null }));
 jest.mock('../../../src/renderer/src/pages/home/Voice', () => ({ VoicePanel: () => null }));
 jest.mock('../../../src/renderer/src/pages/home/bots/Panel', () => ({ BotPanel: () => null }));
+jest.mock('../../../src/renderer/src/pages/home/terminal/Fold', () => ({ Fold: () => null }));
 let replyTo: { id: string; content: string } | null = null;
 let input = '';
 let messages: { id: string; role: string; content: string; tools?: [] }[] = [
@@ -212,7 +213,6 @@ describe('Home prompt attachments', () => {
 				getPathForFile: (file: File) => `/tmp/${file.name}`,
 				getThemeData: jest.fn(async () => ({ colors: {} })),
 				onThemeModeChanged: jest.fn(() => () => undefined),
-				getUpdatesAsked: jest.fn(async () => true),
 				getVault: jest.fn(async () => ({ notice: false })),
 			},
 		});
@@ -308,13 +308,13 @@ describe('Home prompt attachments', () => {
 		);
 	});
 
-	it('keeps the picker available and Send disabled with an empty prompt', async () => {
+	it('keeps the picker available and hides Send with an empty prompt', async () => {
 		renderPage();
 		await waitFor(() =>
 			expect(screen.getByRole('button', { name: 'Add attachment' })).toBeEnabled()
 		);
 		expect(screen.getByRole('button', { name: 'Add attachment' })).toBeEnabled();
-		expect(screen.getByRole('button', { name: 'Send message' })).toBeDisabled();
+		expect(screen.queryByRole('button', { name: 'Send message' })).not.toBeInTheDocument();
 	});
 
 	it('offers Library and computer sources from the attachment button', async () => {

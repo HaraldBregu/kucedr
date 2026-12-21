@@ -10,9 +10,18 @@ export function Layout(): React.JSX.Element {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const background = useOutletContext<To>();
+	const popup = React.useRef<HTMLDivElement>(null);
 	return (
-		<Dialog open onOpenChange={(open) => !open && navigate(background)}>
-			<DialogContent className="flex h-[calc(100%-4rem)] w-[calc(100%-4rem)] max-w-6xl gap-0 overflow-hidden p-0 sm:max-w-6xl">
+		<Dialog
+			open
+			onOpenChange={(open, details) => {
+				if (open) return;
+				const owner = (details.event?.target as Element | null)?.closest?.('[role="dialog"]');
+				if (details.reason === 'escape-key' && owner && owner !== popup.current) return details.cancel();
+				navigate(background);
+			}}
+		>
+			<DialogContent ref={popup} className="flex h-[calc(100%-4rem)] w-[calc(100%-4rem)] max-w-6xl gap-0 overflow-hidden p-0 sm:max-w-6xl">
 				<DialogTitle className="sr-only">{t('settings.title')}</DialogTitle>
 				<PageContainer className="w-full flex-row bg-muted/20">
 					<aside className="flex w-64 shrink-0 flex-col border-r border-sidebar-border/60 bg-sidebar pt-3 text-sidebar-foreground">

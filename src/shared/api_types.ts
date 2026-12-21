@@ -678,7 +678,6 @@ export interface AppApi extends AppStorageApi {
 	onUpdateAvailable: (callback: (version: string | null) => void) => () => void;
 	setUpdateChannel: (channel: import('./app_types').UpdateChannel) => Promise<void>;
 	getUpdateChannel: () => Promise<import('./app_types').UpdateChannel>;
-	getUpdatesAsked: () => Promise<boolean>;
 	setKeepAwake: (enabled: boolean) => Promise<void>;
 	getKeepAwake: () => Promise<boolean>;
 	onKeepAwakeChanged: (callback: (enabled: boolean) => void) => () => void;

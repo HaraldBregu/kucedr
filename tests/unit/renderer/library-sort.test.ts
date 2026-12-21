@@ -1,7 +1,7 @@
 import {
 	sortLibraryFiles,
 	type LibrarySortKey,
-} from '../../../src/renderer/src/pages/settings/pages/library/sort';
+} from '../../../src/renderer/src/pages/library/sort';
 import type { LibraryFile } from '../../../src/shared/library_types';
 
 it('keeps folders above files for every table sort and direction', () => {

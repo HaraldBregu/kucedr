@@ -792,10 +792,6 @@ export interface AppInvokeChannelMap {
 		args: [];
 		result: import('./app_types').UpdateChannel;
 	};
-	[AppChannels.getUpdatesAsked]: {
-		args: [];
-		result: boolean;
-	};
 	[AppChannels.setChatTextSize]: {
 		args: [size: import('./app_types').ChatTextSize];
 		result: void;
