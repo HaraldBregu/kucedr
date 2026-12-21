@@ -55,7 +55,7 @@ export function liveTerminal(
 		theme(getComputedStyle(host).color, document.documentElement.classList.contains('dark'));
 	const term = new XTerm({
 		fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-		fontSize: 13,
+		fontSize: 12,
 		cursorStyle: 'block',
 		allowTransparency: true,
 		theme: themed(),
