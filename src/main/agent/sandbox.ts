@@ -29,6 +29,7 @@ import { isPathWithin } from './permissions/permissions_path';
 import { protectedRoots } from './permissions/protected';
 import type { PermissionGrant } from './permissions/permission_resolution';
 import { skillRoots } from './permissions/skills';
+import { isDirect } from './permissions/direct';
 import { readPolicy } from './sandbox/policy';
 import { toolFolders } from './sandbox/tools';
 
@@ -72,7 +73,7 @@ export class ExecSandbox {
 	): Promise<SandboxedCommand> {
 		if (readOnly) return this.wrapReadOnly(command, commandId);
 		await this.ensureReady();
-		if (!(await fs.lstat(this.temporaryDirectory).catch(() => undefined))?.isDirectory()) {
+		if (!lstatSync(this.temporaryDirectory, { throwIfNoEntry: false })?.isDirectory()) {
 			await fs.rm(this.temporaryDirectory, { force: true });
 			await fs.mkdir(this.temporaryDirectory, { recursive: true });
 		}
@@ -264,15 +265,16 @@ export class ExecSandbox {
 		await fs.mkdir(this.readOnlyDirectory, { recursive: true });
 		const permissions = getPermissions();
 		const roots = (rules: PermissionRule[]): string[] => rules.map((rule) => rule.root);
+		const execAllow = permissions.exec.allow.filter((rule) => isDirect(rule.root));
 		const approvedRoots = approved.filter((grant) => grant.kind === 'exec').map((grant) => grant.root);
 		const explicitReadDenies = roots([...permissions.exec.deny, ...permissions.read.deny]);
 		const explicitWriteDenies = roots([...permissions.exec.deny, ...permissions.write.deny]);
 		const allowWrite = [
-			...roots(permissions.exec.allow),
+			...roots(execAllow),
 			this.temporaryDirectory,
 		];
 		const writable: PermissionRule[] = [
-			...permissions.exec.allow,
+			...execAllow,
 			{ root: this.temporaryDirectory, recursive: false },
 			...approvedRoots.map((root) => ({ root, recursive: true })),
 		];
@@ -285,7 +287,7 @@ export class ExecSandbox {
 				!writable.some((rule) => ruleMatches(rule, value))
 			),
 			...(await this.protectedWrites(guarded.write, [...guarded.writable, temporary])),
-			...configWrites([...roots(permissions.exec.allow), ...approvedRoots]),
+			...configWrites([...roots(execAllow), ...approvedRoots]),
 		];
 		const denyRead = [...explicitReadDenies, ...guarded.read, ...sandboxCredentials(), ...privateKeys()];
 		const windowsPath = this.vendoredWindowsPath();
@@ -296,8 +298,8 @@ export class ExecSandbox {
 				: readPolicy(
 						[...denyRead, currentWorkspace().sessions],
 						[
-							...roots(permissions.read.allow),
-							...roots(permissions.exec.allow),
+							...roots(permissions.read.allow.filter((rule) => isDirect(rule.root))),
+							...roots(execAllow),
 							...approved.map((grant) => grant.root),
 							...skillRoots(),
 						],
