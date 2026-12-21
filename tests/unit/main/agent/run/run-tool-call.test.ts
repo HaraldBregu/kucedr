@@ -254,7 +254,7 @@ describe('runToolCall', () => {
 	describe('a folder a writing coding session holds', () => {
 		const held = { session: 'session-1', folder: '/project' };
 		const project = path.resolve('/project');
-		const coding = { holder: (_workspace: string, targets: readonly string[]) => (targets.some((target) => target === project || target.startsWith(`${project}${path.sep}`)) ? held : undefined) };
+		const coding = { holder: (_workspace: string, targets: readonly string[]) => (targets.map((target) => path.resolve(target)).some((target) => target === project || target.startsWith(`${project}${path.sep}`)) ? held : undefined) };
 		const fileTool = (id: string, access: Record<string, string[]>, run: jest.Mock) => ({
 			...jsonTool({ id, name: id, description: id, capability: { effects: ['read'] }, schema: { type: 'object' }, execute: run }),
 			access: () => access,

@@ -103,10 +103,10 @@ export function resolvePermission({
 			? 'sensitive_operation'
 			: access.host
 				? 'host_execution'
-				: grants.length > 0
-					? 'outside_trusted_location'
-					: credentials.length > 0
-						? 'credential_file'
+				: credentials.length > 0
+					? 'credential_file'
+					: grants.length > 0
+						? 'outside_trusted_location'
 						: hosts.length > 0
 							? 'network_access'
 							: 'sensitive_operation',
