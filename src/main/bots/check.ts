@@ -72,7 +72,8 @@ export function checkBot(input: BotInput): Omit<Bot, 'id' | 'createdAt' | 'works
 		(typeof input.folder !== 'string' || !path.isAbsolute(input.folder) || !existsSync(input.folder) || !statSync(input.folder).isDirectory())
 	)
 		throw new Error("A bot's folder must be the absolute path of an existing folder.");
-	if (input.folder) checkFolder(input.folder);
+	const folder = input.folder ? realPath(input.folder) : undefined;
+	if (folder) checkFolder(folder);
 	if (input.tasks !== undefined && (!Array.isArray(input.tasks) || input.tasks.length > 20))
 		throw new Error('A bot can have at most 20 background tasks.');
 	const tasks = (input.tasks ?? []).map(checkTask);
