@@ -100,15 +100,10 @@ try {
 		await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().forEach((window) => window.show()));
 		await start.click();
 		await page.getByRole('button', { name: 'Skip', exact: true }).click();
-		await page.getByRole('heading', { name: 'Add plugins' }).waitFor();
-		await page.getByRole('tab', { name: 'Download plugins' }).click();
-		await page
-			.locator("xpath=//*[normalize-space(text())='Ollama']/ancestor::*[.//button[normalize-space()='Install']][1]")
-			.getByRole('button', { name: 'Install', exact: true })
-			.click();
-		await page.getByRole('dialog').getByRole('button', { name: 'Install', exact: true }).click();
-		await page.getByRole('tab', { name: 'Installed' }).click();
-		await page.getByText('Ollama', { exact: true }).waitFor({ timeout: 120_000 });
+		await page.getByRole('heading', { name: 'Install plugins' }).waitFor();
+		const ollama = page.locator("xpath=//*[normalize-space(text())='Ollama']/ancestor::*[.//button][1]");
+		await ollama.getByRole('button', { name: 'Install', exact: true }).click();
+		await ollama.getByRole('button', { name: 'Uninstall', exact: true }).waitFor({ timeout: 120_000 });
 		await page.getByRole('button', { name: 'Continue', exact: true }).click();
 		await page.getByRole('heading', { name: 'Connect a model' }).waitFor();
 		await page.getByRole('button', { name: 'Continue', exact: true }).click();
