@@ -217,6 +217,7 @@ function write(profileId: AgentToolProfileId, next: AgentProfileStore): void {
 			)
 		: {};
 	profileStore(profileId).store = { ...preserved, ...profile };
+	parsed.clear();
 }
 
 // Runs once the app is ready: the tasks store is sealed, and the system keystore opens only then.
