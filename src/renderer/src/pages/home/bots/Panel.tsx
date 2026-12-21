@@ -38,7 +38,14 @@ const NARROW_MIN_WIDTH = 200;
 const MAX_WIDTH = 640;
 
 // The right sidebar of a bot's chat: what the bot is working on, its chats, and how it is set up.
-export function BotPanel({ botId }: { readonly botId?: string }): ReactElement | null {
+export function BotPanel({
+	botId,
+	fold = false,
+}: {
+	readonly botId?: string;
+	// Hides the panel while true when it was shown, and shows it again after; the stored choice stays as it is.
+	readonly fold?: boolean;
+}): ReactElement | null {
 	const { t } = useTranslation();
 	const { sessionId, setSessionId, setSessionTitle } = useChatSession();
 	const [found, setFound] = useState<{ bot: Bot; chats: AgentSessionSummary[]; bots: Bot[] }>();
@@ -53,6 +60,14 @@ export function BotPanel({ botId }: { readonly botId?: string }): ReactElement |
 	// The coding agents, for the names and icons of a terminal bot's programs.
 	const [agents, setAgents] = useState<CodingHarnessInfo[]>([]);
 	const [hidden, setHidden] = useState(() => localStorage.getItem('bot-panel-hidden') === '1');
+	const [foldSeen, setFoldSeen] = useState(fold);
+	const [folded, setFolded] = useState(false);
+	if (fold !== foldSeen) {
+		setFoldSeen(fold);
+		if (fold && !hidden) setHidden(true);
+		if (!fold && folded && hidden) setHidden(false);
+		setFolded(fold && !hidden);
+	}
 	const [storedWidth, setWidth] = useState(() => Number(localStorage.getItem('bot-panel-width')) || 384);
 	const minWidth = useNarrow() ? NARROW_MIN_WIDTH : MIN_WIDTH;
 	const width = Math.max(minWidth, storedWidth);

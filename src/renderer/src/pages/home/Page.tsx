@@ -251,7 +251,7 @@ function PageContent(): ReactElement {
 	const { open: shellOpen, setOpen: setShellOpen, start: startShell, full: shellWide } = useShells();
 	const terminal = agent.harness?.terminal && (!agent.readOnly || agent.harness.program) ? agent.harness : undefined;
 	const shellShown = shellOpen && !terminal;
-	// A full drawer folds the chat above it to nothing, keeping it as it is, and hides the sidebars.
+	// A full drawer folds the chat above it to nothing, keeping it as it is, and folds the sidebars that are open.
 	const shellFull = shellWide && shellShown;
 	const chatBody = usePanelRef();
 	useEffect(() => {
@@ -624,7 +624,7 @@ function PageContent(): ReactElement {
 	);
 
 	return (
-		<PageContainer className={cn('overflow-hidden text-foreground', shellFull && '[&_#bot-panel]:hidden')}>
+		<PageContainer className="overflow-hidden text-foreground">
 			<Group orientation="horizontal" defaultLayout={browserLayout.defaultLayout} onLayoutChanged={browserLayout.onLayoutChanged}>
 			<Panel id="home-chat" minSize={600} className="min-w-0">
 			<div className="flex h-full min-w-0">
@@ -799,7 +799,7 @@ function PageContent(): ReactElement {
 					</div>
 				) : null}
 			</Split>
-			{!libraryOpen && <BotPanel botId={(agent.bot ?? startedBot)?.id} />}
+			{!libraryOpen && <BotPanel botId={(agent.bot ?? startedBot)?.id} fold={shellFull} />}
 			</div>
 			</Panel>
 			{browserOpen && !browserCovers && !libraryOpen ? (
