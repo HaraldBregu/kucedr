@@ -457,7 +457,37 @@ export function Bots(): ReactElement {
 					}}
 				/>
 			)}
-			<div className="group/head relative">
+			<div
+				className="group/head relative"
+				onContextMenu={(event) => {
+					event.preventDefault();
+					void window.win
+						.showContextMenu([
+							{ id: 'new', label: t('bots.new', 'New bot') },
+							{ id: 'window', label: t('bots.openWindow', 'Open in window') },
+							...(bots.length > 1
+								? [
+										{ type: 'separator' as const },
+										{ id: 'search', label: t('common.search', 'Search') },
+										{ id: 'fold', label: folded ? t('bots.expand', 'Expand') : t('bots.collapse', 'Collapse') },
+									]
+								: []),
+						])
+						.then((action) => {
+							if (action === 'new') setEditing(true);
+							if (action === 'window') window.win.openBots();
+							if (action === 'search') {
+								setCollapsed(false);
+								localStorage.setItem('bots-collapsed', '0');
+								setQuery('');
+							}
+							if (action === 'fold') {
+								setCollapsed(!folded);
+								localStorage.setItem('bots-collapsed', folded ? '0' : '1');
+							}
+						});
+				}}
+			>
 				<CollapsibleTrigger
 					nativeButton={folded}
 					render={folded ? <SidebarMenuButton size="lg" className="h-10 pr-9" /> : <SidebarGroupLabel className="mb-1 px-2 text-sm font-semibold" />}
