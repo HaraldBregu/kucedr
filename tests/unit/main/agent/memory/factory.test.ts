@@ -1,3 +1,4 @@
+import path from 'node:path';
 jest.mock('electron-store', () => ({ __esModule: true, default: jest.fn() }));
 jest.mock('node:fs/promises', () => ({ access: jest.fn(), readFile: jest.fn(), mkdir: jest.fn(), rm: jest.fn() }));
 jest.mock('../../../../../src/main/agent/agent_store', () => ({ getChatbotModel: jest.fn() }));
@@ -63,14 +64,14 @@ it('persists independent configuration and invokes the configured provider direc
 	const sessionId = '11111111-1111-4111-8111-111111111111';
 	await first.capture(sessionId, [{ role: 'user', content: 'Remember this run.' }]);
 	expect(atomicWrite).toHaveBeenCalledWith(
-		`/home/test/.kucedr/memory/${sessionId}.md`,
+		path.join('/home/test/.kucedr/memory', `${sessionId}.md`),
 		expect.any(Buffer)
 	);
 	expect(String((atomicWrite as jest.Mock).mock.calls[0][1])).toContain('> Remember this run.');
 	expect(scanSources).toHaveBeenCalledWith('/home/test/.kucedr/memory', undefined);
 	await first.edit('# Memory\n');
 	expect(atomicWrite).toHaveBeenCalledWith(
-		'/home/test/.kucedr/memory/MEMORY.md',
+		path.join('/home/test/.kucedr/memory', 'MEMORY.md'),
 		Buffer.from('# Memory\n')
 	);
 	expect(Store).toHaveBeenCalledWith(

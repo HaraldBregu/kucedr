@@ -9,7 +9,7 @@ import { readTool } from '../../../../../src/main/agent/tools/core/read';
 import { applyPatchTool } from '../../../../../src/main/agent/tools/core/patch';
 
 let directory: string;
-beforeEach(() => { directory = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'agent-file-access-'))); });
+beforeEach(() => { directory = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'agent-file-access-'))); });
 afterEach(() => fs.rmSync(directory, { recursive: true, force: true }));
 
 it('rejects filesystem execution without a captured grant', async () => {

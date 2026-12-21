@@ -1,3 +1,4 @@
+import path from 'node:path';
 const pickDirectories = jest.fn();
 const validateSkill = jest.fn();
 const readSkill = jest.fn();
@@ -52,8 +53,8 @@ describe('importSkills replacement safety', () => {
 
 		expect(validateSkillPackage).toHaveBeenCalledTimes(2);
 		expect(renameSync).toHaveBeenCalledWith(
-			expect.stringMatching(/\/\.import-example-.+\/example$/),
-			'/installed-skills/example'
+			expect.stringMatching(/[\\/]\.import-example-.+[\\/]example$/),
+			path.join('/installed-skills', 'example')
 		);
 		expect(result?.imported).toEqual([{ name: 'example' }]);
 	});
@@ -65,7 +66,7 @@ describe('importSkills replacement safety', () => {
 		const result = await importSkills();
 
 		expect(renameSync).not.toHaveBeenCalled();
-		expect(rmSync).toHaveBeenCalledWith(expect.stringMatching(/\/\.import-example-.+$/), {
+		expect(rmSync).toHaveBeenCalledWith(expect.stringMatching(/[\\/]\.import-example-.+$/), {
 			recursive: true,
 			force: true,
 		});
@@ -77,7 +78,7 @@ describe('importSkills replacement safety', () => {
 		const result = await importSkills();
 
 		expect(renameSync).toHaveBeenCalled();
-		expect(rmSync).toHaveBeenCalledWith('/installed-skills/example', {
+		expect(rmSync).toHaveBeenCalledWith(path.join('/installed-skills', 'example'), {
 			recursive: true,
 			force: true,
 		});

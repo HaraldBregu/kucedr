@@ -112,7 +112,7 @@ it.each([
 	await expect(
 		ownedRun({ source: 'screen', action: 'record_start', target, filename: 'capture.webm' })
 	).resolves.toMatchObject({ id, status: 'recording' });
-	expect(screen.start).toHaveBeenCalledWith({ url: '/library/capture.webm', sourceId });
+	expect(screen.start).toHaveBeenCalledWith({ url: path.join('/library', 'capture.webm'), sourceId });
 });
 
 it('reports when no screen source is available', async () => {
@@ -129,7 +129,7 @@ it.each(sources)(
 	async (source, recorder, extra) => {
 		await ownedRun({ source, action: 'record_start', filename: 'capture.webm', ...extra });
 
-		expect(recorder.start).toHaveBeenCalledWith({ url: '/library/capture.webm', ...extra });
+		expect(recorder.start).toHaveBeenCalledWith({ url: path.join('/library', 'capture.webm'), ...extra });
 	}
 );
 
@@ -167,8 +167,8 @@ it('does not start recording without an execution owner', async () => {
 
 it.each(sources)('honors requested destinations for %s recordings', async (source, recorder, extra) => {
 	for (const [directory, target] of [
-		['captures', '/workspace/captures'],
-		['/Chosen # 雨', '/Chosen # 雨'],
+		['captures', path.resolve('/workspace', 'captures')],
+		['/Chosen # 雨', path.resolve('/Chosen # 雨')],
 		['~/Movies', path.join(os.homedir(), 'Movies')],
 	]) {
 		await expect(

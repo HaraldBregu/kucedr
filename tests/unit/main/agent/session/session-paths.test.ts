@@ -19,7 +19,7 @@ function stateWith(sessionsPath: string, folderName: string): SessionState {
 
 describe('sessionPath', () => {
 	it('joins the sessions root with a UUID folder', () => {
-		expect(sessionPath('/a/b', SESSION_ID)).toBe(path.join('/a/b', SESSION_ID));
+		expect(sessionPath('/a/b', SESSION_ID)).toBe(path.resolve('/a/b', SESSION_ID));
 	});
 
 	it.each(['.', '..', 'home', 'a/b'])('rejects the unsafe session id %j', (sessionId) => {
@@ -64,30 +64,30 @@ describe('sessionPath', () => {
 describe('sessionDir / messagesFilePath / runFilePath', () => {
 	const state = stateWith(path.join(FAKE_ROOT, 'sessions/main'), SESSION_ID);
 	it('sessionDir joins sessionsPath and folderName', () => {
-		expect(sessionDir(state)).toBe(path.join(FAKE_ROOT, 'sessions/main', SESSION_ID));
+		expect(sessionDir(state)).toBe(path.resolve(FAKE_ROOT, 'sessions/main', SESSION_ID));
 	});
 	it('messagesFilePath appends messages.json', () => {
 		expect(messagesFilePath(state)).toBe(
-			path.join(FAKE_ROOT, 'sessions/main', SESSION_ID, 'messages.json')
+			path.resolve(FAKE_ROOT, 'sessions/main', SESSION_ID, 'messages.json')
 		);
 	});
 	it('runFilePath appends run.jsonl', () => {
 		expect(runFilePath(state)).toBe(
-			path.join(FAKE_ROOT, 'sessions/main', SESSION_ID, 'run.jsonl')
+			path.resolve(FAKE_ROOT, 'sessions/main', SESSION_ID, 'run.jsonl')
 		);
 	});
 });
 
 describe('legacyFilePath', () => {
 	it('sanitizes the id and appends .json', () => {
-		expect(legacyFilePath(FAKE_ROOT, 'a/b')).toBe(path.join(FAKE_ROOT, 'a_b.json'));
+		expect(legacyFilePath(FAKE_ROOT, 'a/b')).toBe(path.resolve(FAKE_ROOT, 'a_b.json'));
 	});
 });
 
 describe('messagesFile', () => {
 	it('builds the messages.json path for a UUID session id', () => {
 		expect(messagesFile(FAKE_ROOT, SESSION_ID)).toBe(
-			path.join(FAKE_ROOT, SESSION_ID, 'messages.json')
+			path.resolve(FAKE_ROOT, SESSION_ID, 'messages.json')
 		);
 	});
 });
