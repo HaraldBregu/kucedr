@@ -77,7 +77,6 @@ export function listSessions(
 				const runAt = statSync(path.join(folder, SESSION_RUN_FILE), { throwIfNoEntry: false })?.mtimeMs;
 				const terminal: Record<string, unknown> = isRecord(info.terminal) ? info.terminal : {};
 				const program = terminalPrograms.find((name) => name === terminal.program);
-				const channel = isRecord(info.channel) ? info.channel.id : undefined;
 				return [
 					{
 						id: entry.name,
@@ -89,7 +88,6 @@ export function listSessions(
 						archived: info.archived === true,
 						category,
 						...(typeof info.delegatedBy === 'string' ? { delegatedBy: info.delegatedBy } : {}),
-						...(typeof channel === 'string' ? { channel } : {}),
 						...(program ? { program } : {}),
 					},
 				];

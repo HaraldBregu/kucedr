@@ -30,7 +30,7 @@ export async function searchSessions(
 							.then((data) => JSON.parse(unseal(data).toString('utf8')) as Record<string, unknown>)
 							.catch((): Record<string, unknown> => ({})),
 					]);
-					if (['task', 'health', 'subagent', 'voice'].includes(info.type as string) || info.channel)
+					if (['task', 'health', 'subagent', 'voice'].includes(info.type as string))
 						return undefined;
 					if ((typeof info.workspace === 'string' ? info.workspace : DEFAULT_WORKSPACE) !== workspace)
 						return undefined;

@@ -1,6 +1,5 @@
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import type { SessionCategory } from './session_types';
-import { sessionChannel } from './session_channel';
 import { sessionPath } from './session_session_path';
 import { sessionType } from './session_session_type';
 import { sessionWorkspace } from './session_session_workspace';
@@ -21,8 +20,7 @@ export function latestUuidSessionId(
 					isUuid(entry.name) &&
 					sessionType(sessionsPath, entry.name) === category &&
 					sessionWorkspace(sessionsPath, entry.name) === workspace &&
-					!isArchived(sessionsPath, entry.name) &&
-					!sessionChannel(sessionsPath, entry.name)
+					!isArchived(sessionsPath, entry.name)
 			)
 			.map((entry) => {
 				const stats = statSync(sessionPath(sessionsPath, entry.name));
