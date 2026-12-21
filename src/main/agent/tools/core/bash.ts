@@ -145,7 +145,7 @@ async function runExec(
 	const ptyCommand =
 		process.platform === 'darwin' ? `/bin/bash -c ${shellQuote(`${script} ${realPipe}`)}` : script;
 	const commandId = randomUUID();
-	const approvedRoots = approvedExecRoots.getStore() ?? [];
+	const approved = approvedGrants.getStore() ?? [];
 	const wrapped =
 		executionMode === 'sandbox'
 			? await sandbox.wrap(
