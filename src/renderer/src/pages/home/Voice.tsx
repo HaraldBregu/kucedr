@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { TypingLoader } from '@/components/ui/loader';
 import { cn } from '@/lib/utils';
 import { useRealtimeVoice, type RealtimeVoiceUiStatus } from './hooks/useRealtimeVoice';
-import { Listener } from './components/Listener';
+import { Orb } from './components/orb/Orb';
 import { ToolPermissionCard } from './components/ToolPermissionCard';
 
 const STATUS: Record<RealtimeVoiceUiStatus, string> = {
@@ -68,15 +68,17 @@ export function VoicePanel({
 						Open voice settings
 					</Button>
 				) : null}
-				<div className="flex flex-col rounded-[16px] border border-border/60 bg-muted px-2 pb-2 pt-3 shadow-sm shadow-foreground/5 dark:border-input">
-					<Listener
-						analyser={voice.analyser}
-						active={voice.status === 'speaking' || (voice.status === 'listening' && !voice.isMuted)}
-					/>
-					<p role="status" aria-live="polite" className="pb-1 text-center text-xs text-muted-foreground">
-						{voice.isMuted && voice.status === 'listening' ? 'Microphone off' : STATUS[voice.status]}
-					</p>
-					<div className="flex items-center gap-1.5">
+				<div className="flex flex-wrap items-center justify-between gap-3 rounded-[16px] border border-border/60 bg-muted p-3 shadow-sm shadow-foreground/5 dark:border-input">
+					<div className="flex items-center gap-3">
+						<Orb analyser={voice.analyser} status={voice.status} muted={voice.isMuted} />
+						<div>
+							<p role="status" aria-live="polite" className="text-sm font-medium">
+								{voice.isMuted && voice.status === 'listening' ? 'Microphone off' : STATUS[voice.status]}
+							</p>
+							<span className="font-mono text-xs tabular-nums text-muted-foreground">{formatDuration(voice.elapsedMs)}</span>
+						</div>
+					</div>
+					<div className="ml-auto flex flex-wrap items-center justify-end gap-1.5">
 						<Button
 							type="button"
 							variant="ghost"
@@ -88,8 +90,6 @@ export function VoicePanel({
 						>
 							{voice.isMuted ? <MicOff className="size-4" /> : <Mic className="size-4" />}
 						</Button>
-						<span className="font-mono text-xs tabular-nums text-muted-foreground">{formatDuration(voice.elapsedMs)}</span>
-						<div className="flex-1" />
 						{voice.isActive ? (
 							<Button type="button" variant="ghost" size="sm" className="h-8 rounded-full text-xs text-muted-foreground" disabled={isEnding} onClick={() => void voice.continueAsText()}>
 								Continue as text
