@@ -7,17 +7,17 @@ import { externalSources } from '../skills/skills_sources';
 
 export function skillRoots(): string[] {
 	const external = externalSources()
-		.filter((entry) => entry.enabled && fs.existsSync(entry.directory))
+		.filter((entry) => entry.enabled && fs.statSync(entry.directory, { throwIfNoEntry: false })?.isDirectory())
 		.map((entry) => entry.directory);
-	return [
-		skillsRoot,
-		...pluginDirs('skills').map((entry) => entry.directory),
-		...external,
-		...external.flatMap((directory) =>
-			fs
+	const linked = (directory: string): string[] => {
+		try {
+			return fs
 				.readdirSync(directory, { withFileTypes: true })
 				.filter((entry) => entry.isSymbolicLink() && fs.existsSync(path.join(directory, entry.name, SKILL_FILE)))
-				.map((entry) => path.join(directory, entry.name))
-		),
-	];
+				.map((entry) => path.join(directory, entry.name));
+		} catch {
+			return [];
+		}
+	};
+	return [skillsRoot, ...pluginDirs('skills').map((entry) => entry.directory), ...external, ...external.flatMap(linked)];
 }
