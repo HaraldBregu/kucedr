@@ -31,9 +31,9 @@ describe('resolvePermission', () => {
 		).toBe('deny');
 	});
 
-	it('allows interactive reads anywhere and asks for untrusted writes', () => {
+	it('asks for untrusted reads and writes in a chat', () => {
 		expect(resolve({ read: ['/outside/a.txt'] })).toBe('allow');
-		expect(resolve({ read: ['/untrusted/a.txt'] })).toBe('allow');
+		expect(resolve({ read: ['/untrusted/a.txt'] })).toBe('ask');
 		expect(resolve({ write: ['/outside/a.txt'] })).toBe('ask');
 		expect(resolve({})).toBe('allow');
 	});
