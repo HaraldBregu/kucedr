@@ -6,8 +6,9 @@ export interface ChannelRecord {
 	enabled: boolean;
 	// Who may write: sender id to the name it had when it was linked.
 	links: Record<string, { name: string; since: string }>;
-	// The chat of the main agent each conversation writes into.
+	// The chat of the main agent each conversation writes into, and the chats /new ended, each with its conversation.
 	sessions: Record<string, string>;
+	ended?: Record<string, string>;
 	// The last message ids handled, so one delivered twice is answered once.
 	seen: string[];
 }
