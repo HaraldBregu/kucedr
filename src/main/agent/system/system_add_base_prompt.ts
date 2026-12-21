@@ -22,7 +22,7 @@ export function addBasePrompt(prompt: string, profile = ''): string {
 		'\n- Use tools when they add accuracy, freshness, validation or execution; answer directly when that is enough. Request independent tool calls together in one response.';
 	prompt += '\n- Prefer a dedicated tool to a shell command when one fits the job.';
 	prompt +=
-		'\n- When a call fails, fix what the error names before trying again, and stop after a second failure of the same kind to tell the user.';
+		'\n- When a call fails, fix what the error names before trying again; if it fails the same way twice, stop and tell the user.';
 	prompt +=
 		'\n- Give a subagent only self-contained work. It cannot see this conversation, so its task must carry everything it needs.';
 
