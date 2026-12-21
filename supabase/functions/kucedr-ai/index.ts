@@ -28,15 +28,19 @@ Deno.serve(async (request) => {
 	const path = new URL(request.url).pathname.replace(/^.*?\/kucedr-ai\//, '');
 	const route = ROUTES[path];
 	if (!route) return json({ error: 'Not found' }, 404);
+	const upstreamKey = Deno.env.get(route.upstream.key);
+	if (!upstreamKey) return json({ error: 'Kucedr models are not available right now' }, 503);
 	let account;
 	try {
 		account = await authenticate(request);
 	} catch {
 		return json({ error: 'Sign in to Kucedr to use this model' }, 401);
 	}
-	const { ownerId, database } = account;
+	const { ownerId, database, user } = account;
+	if (!user.email_confirmed_at || user.is_anonymous) return json({ error: 'Confirm your email to use Kucedr models' }, 403);
 	try {
-		const { data: quota } = await database.rpc('account_of', { p_owner_id: ownerId });
+		const { data: quota, error: quotaError } = await database.rpc('account_of', { p_owner_id: ownerId });
+		if (quotaError) throw quotaError;
 		if (!quota) return json({ error: 'No Kucedr account' }, 403);
 		// ponytail: a pre-check only, no reservation; one call can overdraw the last few credits. Reserve/settle if abuse shows up.
 		if (quota.remaining <= 0) {
@@ -45,7 +49,7 @@ Deno.serve(async (request) => {
 		}
 
 		const headers: Record<string, string> = {
-			authorization: `Bearer ${Deno.env.get(route.upstream.key)}`,
+			authorization: `Bearer ${upstreamKey}`,
 		};
 		let body: BodyInit;
 		let model: unknown;
@@ -53,10 +57,15 @@ Deno.serve(async (request) => {
 		if (request.headers.get('content-type')?.includes('multipart/form-data')) {
 			const form = await request.formData();
 			model = form.get('model');
+			form.delete('n');
+			// The meter reads usage from a JSON body; text, srt and vtt replies carry none.
+			if (route.kind === 'stt') form.set('response_format', 'json');
 			body = form;
 		} else {
 			const input = await request.json();
 			model = input.model;
+			// Fallback models, provider routing, plugins and several choices would spend past the allowlist and the quota check.
+			for (const field of ['models', 'route', 'provider', 'plugins', 'n']) delete input[field];
 			if (route.kind === 'llm') input.usage = { include: true };
 			if (route.kind === 'tts') characters = String(input.input ?? '').length;
 			headers['content-type'] = 'application/json';
@@ -67,10 +76,17 @@ Deno.serve(async (request) => {
 
 		const upstream = await fetch(`${route.upstream.url}/${path}`, { method: 'POST', headers, body });
 		const responseHeaders = { 'content-type': upstream.headers.get('content-type') ?? 'application/json' };
-		if (!upstream.ok || !upstream.body) return new Response(upstream.body, { status: upstream.status, headers: responseHeaders });
+		if (!upstream.ok || !upstream.body) {
+			console.error('kucedr-ai: upstream', route.upstream.url, upstream.status);
+			// The upstream key's own refusals and limits are the operator's, not the user's.
+			if ([401, 402, 403].includes(upstream.status)) return json({ error: 'Kucedr models are not available right now' }, 503);
+			return new Response(upstream.body, { status: upstream.status, headers: responseHeaders });
+		}
 
 		const charge = async (text: string) => {
-			const usd = cost(route.kind, usage(text), characters);
+			const used = usage(text);
+			if (!used && route.kind !== 'tts') console.error('kucedr-ai: no usage reported, charged 0', route.kind, model, ownerId);
+			const usd = cost(route.kind, used, characters);
 			const { error } = await database.from('usage').insert({
 				owner_id: ownerId,
 				kind: route.kind,
@@ -89,6 +105,7 @@ Deno.serve(async (request) => {
 		return new Response(client, { status: upstream.status, headers: responseHeaders });
 	} catch (error) {
 		console.error('kucedr-ai:', error instanceof Error ? error.message : error);
-		return json({ error: 'Request failed' }, 400);
+		if (error instanceof SyntaxError) return json({ error: 'Invalid request body' }, 400);
+		return json({ error: 'Request failed' }, 500);
 	}
 });

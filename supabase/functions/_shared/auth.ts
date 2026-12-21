@@ -12,6 +12,7 @@ export async function authenticate(request: Request) {
 	if (error || !data.user) throw new Error('Invalid account token');
 	return {
 		ownerId: data.user.id,
+		user: data.user,
 		database: createClient(url, serviceKey, { auth: { persistSession: false } }),
 	};
 }
