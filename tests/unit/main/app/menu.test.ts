@@ -3,15 +3,18 @@ import { Menu } from '../../../../src/main/menu';
 
 jest.mock('@electron-toolkit/utils', () => ({ is: { dev: true } }));
 jest.mock('../../../../src/main/i18n', () => ({
-	loadTranslations: () => ({
-		apps: 'Apps',
-		view: 'View',
-		back: 'Back',
-		forward: 'Forward',
-		toggleFullscreen: 'Toggle Full Screen',
-		settings: 'Settings',
-		soundFeedback: 'Sound feedback',
-	}),
+	loadTranslations: (_language: string, component: string) =>
+		component === 'main'
+			? { settings: { shortcuts: { keys: {} } } }
+			: {
+					apps: 'Apps',
+					view: 'View',
+					back: 'Back',
+					forward: 'Forward',
+					toggleFullscreen: 'Toggle Full Screen',
+					settings: 'Settings',
+					soundFeedback: 'Sound feedback',
+				},
 }));
 
 type MenuEntry = {
