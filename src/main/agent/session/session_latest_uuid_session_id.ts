@@ -20,7 +20,8 @@ export function latestUuidSessionId(
 					isUuid(entry.name) &&
 					sessionType(sessionsPath, entry.name) === category &&
 					sessionWorkspace(sessionsPath, entry.name) === workspace &&
-					!isArchived(sessionsPath, entry.name)
+					!isArchived(sessionsPath, entry.name) &&
+					!sessionChannel(sessionsPath, entry.name)
 			)
 			.map((entry) => {
 				const stats = statSync(sessionPath(sessionsPath, entry.name));
