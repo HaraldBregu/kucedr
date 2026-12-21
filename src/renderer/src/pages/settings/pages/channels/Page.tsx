@@ -1,12 +1,25 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { Radio, X } from 'lucide-react';
+import { Radio } from 'lucide-react';
 import { CHANNEL_TOOLS, LINK_CODE_MS, type ChannelInfo, type ChannelsState } from '@shared/channel';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
-import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger } from '@/components/ui/select';
+import {
+	Combobox,
+	ComboboxChip,
+	ComboboxChips,
+	ComboboxChipsInput,
+	ComboboxCollection,
+	ComboboxContent,
+	ComboboxEmpty,
+	ComboboxGroup,
+	ComboboxItem,
+	ComboboxLabel,
+	ComboboxList,
+	ComboboxValue,
+	useComboboxAnchor,
+} from '@/components/ui/combobox';
 import { Switch } from '@/components/ui/switch';
 import {
 	SettingsEmptyState,
@@ -19,14 +32,15 @@ import {
 } from '../../components';
 import { ORDERED_AGENT_TOOL_GROUPS } from '../assistant/tools/groups';
 
-// The main chat's tools a channel may have, by group.
-const TOOLS = ORDERED_AGENT_TOOL_GROUPS.map((group) => ({
-	title: group.titleKey.charAt(0).toUpperCase() + group.titleKey.slice(1),
-	icon: group.icon,
-	items: [...(group.titleKey === 'web' ? [['Search web', 'search_web', 'Searches the web.'] as const] : []), ...group.tools]
-		.filter(([, id]) => CHANNEL_TOOLS.includes(id))
-		.map(([label, id, description]) => ({ id, label, description })),
-})).filter((group) => group.items.length > 0);
+// The main chat's tools a channel may have, by group, and their names.
+const GROUPS = ORDERED_AGENT_TOOL_GROUPS.map((group) => ({
+	value: group.titleKey.charAt(0).toUpperCase() + group.titleKey.slice(1),
+	tools: [...(group.titleKey === 'web' ? [['Search web', 'search_web', 'Searches the web.'] as const] : []), ...group.tools].filter(
+		([, id]) => CHANNEL_TOOLS.includes(id)
+	),
+})).filter((group) => group.tools.length > 0);
+const TOOLS = GROUPS.map((group) => ({ value: group.value, items: group.tools.map(([, id]) => id) }));
+const NAMES: Record<string, string> = Object.fromEntries(GROUPS.flatMap((group) => group.tools.map(([name, id]) => [id, name])));
 
 export default function ChannelsSettingsPage(): React.JSX.Element {
 	const { t } = useTranslation();
@@ -35,6 +49,7 @@ export default function ChannelsSettingsPage(): React.JSX.Element {
 	const [error, setError] = useState('');
 	const [drafts, setDrafts] = useState<Record<string, string>>({});
 	const [editing, setEditing] = useState<string[]>([]);
+	const anchor = useComboboxAnchor();
 	const [codes, setCodes] = useState<Record<string, { code: string; links: number } | undefined>>({});
 	useEffect(() => {
 		const load = (): void => void window.app.channelsState().then(setState);
@@ -204,46 +219,44 @@ export default function ChannelsSettingsPage(): React.JSX.Element {
 			})}
 			{state ? (
 				<SettingsSection title={t('settings.channels.tools')} description={t('settings.channels.toolsDescription')}>
-					<SettingsPanel>
-						<div className="flex flex-wrap items-center gap-1.5 px-4 py-3">
-							{TOOLS.flatMap((group) => group.items)
-								.filter((tool) => state.tools.includes(tool.id))
-								.map((tool) => (
-									<Badge key={tool.id} variant="secondary" className="h-6 pr-1" title={tool.description}>
-										{tool.label}
-										<button
-											type="button"
-											aria-label={t('settings.channels.removeTool', { name: tool.label })}
-											className="rounded-full p-0.5 hover:bg-muted-foreground/20"
-											onClick={() => run(() => window.app.channelsTools(state.tools.filter((id) => id !== tool.id)))}
-										>
-											<X />
-										</button>
-									</Badge>
-								))}
-							<Select
-								multiple
-								value={state.tools.filter((id) => CHANNEL_TOOLS.includes(id))}
-								onValueChange={(tools) => run(() => window.app.channelsTools(tools))}
-							>
-								<SelectTrigger size="sm" aria-label={t('settings.channels.chooseTools')}>
-									{t('settings.channels.chooseTools')}
-								</SelectTrigger>
-								<SelectContent alignItemWithTrigger={false} align="start" className="w-64">
-									{TOOLS.map((group) => (
-										<SelectGroup key={group.title}>
-											<SelectLabel>{group.title}</SelectLabel>
-											{group.items.map((tool) => (
-												<SelectItem key={tool.id} value={tool.id}>
-													{tool.label}
-												</SelectItem>
-											))}
-										</SelectGroup>
-									))}
-								</SelectContent>
-							</Select>
-						</div>
-					</SettingsPanel>
+					<Combobox
+						multiple
+						autoHighlight
+						items={TOOLS}
+						itemToStringLabel={(id: string) => NAMES[id] ?? id}
+						value={state.tools.filter((id) => CHANNEL_TOOLS.includes(id))}
+						onValueChange={(tools: string[]) => run(() => window.app.channelsTools(tools))}
+					>
+						<ComboboxChips ref={anchor}>
+							<ComboboxValue>
+								{(values: string[]) => (
+									<>
+										{values.map((id) => (
+											<ComboboxChip key={id}>{NAMES[id]}</ComboboxChip>
+										))}
+										<ComboboxChipsInput placeholder={t('settings.channels.chooseTools')} />
+									</>
+								)}
+							</ComboboxValue>
+						</ComboboxChips>
+						<ComboboxContent anchor={anchor}>
+							<ComboboxEmpty>{t('settings.channels.noTools')}</ComboboxEmpty>
+							<ComboboxList>
+								{(group: (typeof TOOLS)[number]) => (
+									<ComboboxGroup key={group.value} items={group.items}>
+										<ComboboxLabel>{group.value}</ComboboxLabel>
+										<ComboboxCollection>
+											{(id: string) => (
+												<ComboboxItem key={id} value={id}>
+													{NAMES[id]}
+												</ComboboxItem>
+											)}
+										</ComboboxCollection>
+									</ComboboxGroup>
+								)}
+							</ComboboxList>
+						</ComboboxContent>
+					</Combobox>
 				</SettingsSection>
 			) : null}
 		</SettingsPageShell>
