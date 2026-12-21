@@ -68,7 +68,7 @@ it('persists independent configuration and invokes the configured provider direc
 		expect.any(Buffer)
 	);
 	expect(String((atomicWrite as jest.Mock).mock.calls[0][1])).toContain('> Remember this run.');
-	expect(scanSources).toHaveBeenCalledWith('/home/test/.kucedr/memory', undefined);
+	expect(scanSources).toHaveBeenCalledWith(path.join('/home/test/.kucedr/memory'), undefined);
 	await first.edit('# Memory\n');
 	expect(atomicWrite).toHaveBeenCalledWith(
 		path.join('/home/test/.kucedr/memory', 'MEMORY.md'),
