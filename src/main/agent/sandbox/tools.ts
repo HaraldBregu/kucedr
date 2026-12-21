@@ -19,13 +19,26 @@ const TOOLCHAIN = [
 	...['uv', 'pnpm', 'mise', 'fnm', 'pipx', 'virtualenvs', 'gem'].map((name) => path.join('.local', 'share', name)),
 ];
 const LIBRARY = ['Caches', 'Developer', 'Python', 'pnpm', 'Java', 'Android', 'org.swift.swiftpm'];
+const PERSONAL = ['Desktop', 'Documents', 'Downloads', 'Movies', 'Music', 'Pictures', 'Public', 'Videos'];
 
 export function toolFolders(): string[] {
 	const home = os.homedir();
 	const data = userDataLocation();
+	const programs = (process.env.PATH ?? '')
+		.split(path.delimiter)
+		.filter((entry) => path.isAbsolute(entry))
+		.map((entry) => path.resolve(entry))
+		.filter((folder) => folder !== home && isPathWithin(home, folder))
+		.flatMap((folder) => {
+			const parent = path.dirname(folder);
+			const toolchain =
+				path.basename(folder) === 'bin' && parent !== home && !PERSONAL.some((name) => parent === path.join(home, name));
+			return toolchain ? [folder, parent] : [folder];
+		});
 	return [
 		...TOOLCHAIN.map((name) => path.join(home, name)),
 		...(process.platform === 'darwin' ? LIBRARY.map((name) => path.join(home, 'Library', name)) : []),
 		...(isPathWithin(home, data) ? [data] : []),
+		...programs,
 	];
 }
