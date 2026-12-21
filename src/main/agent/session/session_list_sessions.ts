@@ -89,6 +89,7 @@ export function listSessions(
 						archived: info.archived === true,
 						category,
 						...(typeof info.delegatedBy === 'string' ? { delegatedBy: info.delegatedBy } : {}),
+						...(typeof channel === 'string' ? { channel } : {}),
 						...(program ? { program } : {}),
 					},
 				];
