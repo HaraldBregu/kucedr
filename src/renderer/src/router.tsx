@@ -202,6 +202,15 @@ function RootRouteComponent(): React.JSX.Element {
 		setChatSessionTitleSessionId(undefined);
 		persistChatSessionId(sessionId);
 	}, []);
+	useEffect(() => {
+		void window.agent
+			.listSessions(true)
+			.then((sessions) => {
+				const open = readPersistedChatSessionId();
+				if (sessions.some((session) => session.id === open && session.channel)) selectSession(crypto.randomUUID());
+			})
+			.catch(() => undefined);
+	}, [selectSession]);
 	const visibleSessionId = isHome ? chatSessionId : null;
 	useEffect(() => {
 		void window.agent.viewSession(visibleSessionId).catch(() => undefined);
