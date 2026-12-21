@@ -1,7 +1,7 @@
 import { timingSafeEqual } from 'node:crypto';
 import { readFileSync, rmSync } from 'node:fs';
 import net from 'node:net';
-import { spawn, type IPty } from 'node-pty';
+import { spawn, type IPty, type IPtyForkOptions } from 'node-pty';
 
 // The agents daemon: the bots' terminal programs run here, apart from the app, so they go on when it quits or updates. The app
 // talks to it over a socket, one line of JSON a message, after the token from a file only the user can read; one app at a
@@ -19,6 +19,19 @@ interface Held {
 	rows: number;
 	readonly meta: unknown;
 }
+interface Message {
+	t: string;
+	id: string;
+	token?: string;
+	file: string;
+	args: string[];
+	options: IPtyForkOptions & { cols: number; rows: number };
+	meta: unknown;
+	data: string;
+	cols: number;
+	rows: number;
+	signal?: string;
+}
 const held = new Map<string, Held>();
 let client: net.Socket | undefined;
 
@@ -30,7 +43,7 @@ const idle = (): void => {
 	process.exit(0);
 };
 
-const handle = (message: Record<string, any>): void => {
+const handle = (message: Message): void => {
 	const id = String(message.id);
 	const item = held.get(id);
 	if (message.t === 'spawn') {
@@ -78,7 +91,7 @@ const server = net.createServer((socket) => {
 		for (let end = rest.indexOf('\n'); end !== -1; end = rest.indexOf('\n')) {
 			const line = rest.slice(0, end);
 			rest = rest.slice(end + 1);
-			let message: Record<string, any>;
+			let message: Message;
 			try {
 				message = JSON.parse(line);
 			} catch {
