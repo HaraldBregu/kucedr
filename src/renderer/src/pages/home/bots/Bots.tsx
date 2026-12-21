@@ -31,8 +31,8 @@ const PREVIEWS: BotAvatar[] = [
 	{ from: '#f97316', to: '#ef4444', angle: 135, shadow: 'none', image: 'researcher' },
 	{ from: '#d946ef', to: '#8b5cf6', angle: 135, shadow: 'none', image: 'artist' },
 ];
-// ponytail: a bot row is 58px with a 2px gap; the list height is counted in rows from these
-const ROW = 60;
+// ponytail: a bot row is 46px with a 2px gap; the list height is counted in rows from these
+const ROW = 48;
 // The Bots section of the home sidebar: a row per bot, each opening its latest chat.
 export function Bots(): ReactElement {
 	const { t, i18n } = useTranslation();
@@ -323,43 +323,43 @@ export function Bots(): ReactElement {
 										type="button"
 										size="lg"
 										tooltip={bot.name}
-										className="relative h-auto min-w-0 flex-1 gap-2.5 rounded-lg p-2 hover:bg-transparent hover:text-inherit group-data-[collapsible=icon]:justify-center"
+										className="relative h-auto min-w-0 flex-1 gap-2 rounded-lg p-1.5 hover:bg-transparent hover:text-inherit group-data-[collapsible=icon]:justify-center"
 										onClick={() => openBot(bot)}
 										onContextMenu={(event) => {
 											event.preventDefault();
 											menu(bot);
 										}}
 									>
-										<BotAvatarView avatar={bot.avatar} className="size-10 shrink-0 group-data-[collapsible=icon]:size-8" />
+										<BotAvatarView avatar={bot.avatar} className="size-8 shrink-0" />
 										<span className="grid min-w-0 flex-1 gap-0.5 group-data-[collapsible=icon]:hidden">
 											<span className="flex items-baseline gap-2">
-												<span className="truncate text-sm text-muted-foreground">{bot.name}</span>
+												<span className="truncate text-xs font-medium text-sidebar-foreground">{bot.name}</span>
 												{list[0] && (
-													<span className="ml-auto shrink-0 text-xs text-sidebar-foreground">
+													<span className="ml-auto shrink-0 text-xs text-muted-foreground">
 														{ago(list[0].lastMessageAtMs ?? list[0].updatedAtMs ?? list[0].createdAtMs, i18n.language)}
 													</span>
 												)}
 											</span>
 											{/* What the bot is doing, how its last own run ended, its detail, its latest chat, or when it runs next. */}
 											{waiting ? (
-												<span className="flex min-w-0 items-center gap-1 text-sm text-amber-500" title={waiting.needs}>
-													<CircleAlert className="size-3.5 shrink-0" aria-hidden="true" />
+												<span className="flex min-w-0 items-center gap-1 text-xs text-amber-500" title={waiting.needs}>
+													<CircleAlert className="size-3 shrink-0" aria-hidden="true" />
 													<span className="truncate">{t('bots.needsYou', 'Needs you')}</span>
 												</span>
 											) : working ? (
 												<TextShimmer
 													duration={2}
-													className="truncate text-sm"
-													style={{ '--foreground': 'var(--sidebar-foreground)' } as React.CSSProperties}
+													className="truncate text-xs"
+													style={{ '--foreground': 'var(--muted-foreground)' } as React.CSSProperties}
 												>
 													{bot.status?.task ?? t('bots.working', 'Working')}
 												</TextShimmer>
 											) : failure ? (
-												<span className="truncate text-sm text-destructive" title={failure}>
+												<span className="truncate text-xs text-destructive" title={failure}>
 													{t('bots.failedShort', 'Last run failed')}
 												</span>
 											) : (
-												<span className="truncate text-sm text-sidebar-foreground">
+												<span className="truncate text-xs text-muted-foreground">
 													{bot.detail?.trim() || list[0]?.title?.trim() || (scheduled ? describeSchedule(scheduled, t) : t('bots.noChats', 'No chats yet'))}
 												</span>
 											)}
