@@ -323,7 +323,7 @@ export class ExecSandbox {
 		return {
 			config,
 			fingerprint: process.platform === 'win32'
-				? JSON.stringify({ allowRead, allowWrite, denyRead, denyWrite, network: config.network })
+				? JSON.stringify({ allowRead: reads.allowRead, allowWrite, denyRead, denyWrite, network: config.network })
 				: JSON.stringify({ network: config.network }),
 		};
 	}
