@@ -591,7 +591,12 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			AgentChannels.listSessions,
 			wrapAgentHandler(
 				mainAccess,
-				(includeAll: boolean = false) => (includeAll ? agent.listSessions('all') : agent.listSessions('main', null, false)),
+				(includeAll: boolean = false) => {
+					const channels = channelSessions();
+					return includeAll
+						? agent.listSessions('all').map((session) => ({ ...session, channel: channels.get(session.id)?.id }))
+						: agent.listSessions('main', null, false).filter((session) => !channels.has(session.id));
+				},
 				AgentChannels.listSessions
 			)
 		);
