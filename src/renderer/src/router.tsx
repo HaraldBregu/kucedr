@@ -173,6 +173,8 @@ function SettingsRouteWrapper({ children }: { readonly children: ReactNode }): R
 	);
 }
 
+let startChecked = false;
+
 function RootRouteComponent(): React.JSX.Element {
 	const location = useLocation();
 	const navigationType = useNavigationType();
@@ -203,6 +205,8 @@ function RootRouteComponent(): React.JSX.Element {
 		persistChatSessionId(sessionId);
 	}, []);
 	useEffect(() => {
+		if (startChecked) return;
+		startChecked = true;
 		void window.agent
 			.listSessions(true)
 			.then((sessions) => {
