@@ -84,10 +84,10 @@ export async function frameWorlds(tab: BrowserTab): Promise<FrameWorld[]> {
 	return live;
 }
 
-export async function evaluate(tab: BrowserTab, world: FrameWorld, expression: string): Promise<unknown> {
+export async function evaluate(tab: BrowserTab, world: FrameWorld, expression: string, userGesture = false): Promise<unknown> {
 	const { result, exceptionDetails } = (await tab.view.webContents.debugger.sendCommand(
 		'Runtime.evaluate',
-		{ expression, contextId: world.context, returnByValue: true, userGesture: true },
+		{ expression, contextId: world.context, returnByValue: true, userGesture },
 		world.session
 	)) as { result: { value?: unknown }; exceptionDetails?: { text: string } };
 	if (exceptionDetails) throw new Error(exceptionDetails.text);

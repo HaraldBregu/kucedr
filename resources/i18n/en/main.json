@@ -1742,7 +1742,7 @@
 			"oldProfileDelete": "Move to bin…",
 			"oldProfileDone": "{{logins}} logins and {{signIns}} sign-ins brought over.",
 			"stored": "Stored in Kucedr",
-			"storedDescription": "{{bookmarks}} bookmarks, {{history}} history entries. Search with {{host}}.",
+			"storedDescription": "{{bookmarks}} bookmarks, {{history}} history entries.",
 			"connections": {
 				"title": "Connections",
 				"description": "Private, Tor, proxy and VPN tabs open from the mask button next to the new tab button. They keep no logins, history or cookies, and are wiped when they close.",
@@ -1774,6 +1774,13 @@
 			"clearHistoryDetail": "Every page in the browser history is removed from this computer. Bookmarks are kept. This cannot be undone.",
 			"deleteBookmarksConfirm": "Delete all {{count}} bookmarks?",
 			"deleteBookmarksDetail": "Every bookmark is removed from this computer. Export them first to keep a copy. This cannot be undone.",
+			"search": "Search engine",
+			"searchDescription": "Used when you type words in the address bar or search for selected text.",
+			"siteData": "Cookies and site data",
+			"siteDataDescription": "What sites keep on this computer for this workspace, including your sign-ins.",
+			"clearSiteData": "Clear",
+			"clearSiteDataConfirm": "Clear cookies and site data?",
+			"clearSiteDataDetail": "You are signed out of every site opened in this workspace’s browser. Bookmarks, history and saved passwords are kept. This cannot be undone.",
 			"looking": "Looking for browsers on this computer…",
 			"used": "last used {{date}}",
 			"fromFile": "From a file or folder",
@@ -3315,6 +3322,8 @@
 			"unpin": "Unpin tab",
 			"mute": "Mute tab",
 			"unmute": "Unmute tab",
+			"audible": "Playing sound",
+			"muted": "Muted",
 			"closeOthers": "Close other tabs",
 			"closeAfter": "Close tabs to the right"
 		},
@@ -3330,27 +3339,23 @@
 		},
 		"downloads": {
 			"title": "Downloads",
-			"save": "Download",
-			"cancel": "Cancel",
 			"failed": "{{file}} (failed)"
 		},
 		"login": {
-			"title": "Sign in",
 			"description": "{{site}} asks for a user name and password.",
 			"username": "User name",
-			"password": "Password",
-			"submit": "Sign in"
+			"password": "Password"
 		},
 		"start": {
-			"title": "New tab",
 			"description": "Search or enter an address above. The sites you visit most and your bookmarks will show here.",
-			"frequent": "Most visited",
-			"bookmarks": "Bookmarks"
+			"frequent": "Most visited"
 		},
 		"secure": "The connection is encrypted",
 		"insecure": "The connection is not encrypted",
 		"failed": "This page could not be loaded",
 		"retry": "Try again",
+		"crashed": "The page stopped working.",
+		"fullScreen": "Press Esc to leave full screen · {{site}}",
 		"routes": {
 			"private": {
 				"label": "Private",

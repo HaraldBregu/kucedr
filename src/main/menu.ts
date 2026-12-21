@@ -6,7 +6,6 @@ import { getWindowSize, setWindowSize } from './settings_store';
 import { forward } from './agent/tools/web/browser/forward';
 import { paneTabs, type BrowserTab } from './agent/tools/web/browser/pane';
 import { zoom as zoomPage } from './agent/tools/web/browser/zoom';
-import { AppChannels } from '../shared/ipc_channels_definitions';
 import { WINDOW_SIZES, type WindowSize } from '../shared/window_size';
 import {
 	APP_FONTS,
@@ -28,6 +27,7 @@ interface MenuManagerCallbacks {
 	getWorkspaces?: () => readonly { id: string; name: string }[];
 	getWindowWorkspace?: () => string | undefined;
 	onWorkspaceSelect?: (id: string) => void;
+	onBrowse?: (id: ShortcutId) => void;
 	getLockEnabled?: () => boolean;
 	onLockNow?: () => void;
 	onShowShortcutGuide?: () => void;
@@ -135,11 +135,12 @@ export class Menu {
 		const browse = (id: ShortcutId): Electron.MenuItemConstructorOptions => ({
 			label: keys[id],
 			accelerator: getShortcutAccelerator(id),
-			click: (_item, _window, event): void => {
+			enabled: currentWorkspace !== undefined,
+			click: (_item, _window, { triggeredByAccelerator, ctrlKey, metaKey }): void => {
 				const host = pageTab()?.host;
 				if (host) void forward(host, { id });
-				else if (!event.triggeredByAccelerator)
-					BrowserWindow.getFocusedWindow()?.webContents.send(AppChannels.shortcut, id);
+				else if (!triggeredByAccelerator || (!ctrlKey && !metaKey && id !== 'browserInspect'))
+					this.callbacks.onBrowse?.(id);
 			},
 		});
 

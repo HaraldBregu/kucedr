@@ -21,16 +21,12 @@ export function BrowserFind({
 	readonly onClose: () => void;
 }): ReactElement {
 	const { t } = useTranslation();
-	const start = useEffectEvent(() => onFind(text));
 	const stop = useEffectEvent(() => onFind(''));
-	useEffect(() => {
-		start();
-		return () => stop();
-	}, []);
-	const matches = text ? (found?.matches ?? 0) : 0;
+	useEffect(() => () => stop(), []);
+	const none = !text || found?.matches === 0;
 	const actions = [
-		{ label: t('settings.shortcuts.keys.browserFindPrevious'), icon: ChevronUp, disabled: !matches, run: () => onFind(text, true) },
-		{ label: t('settings.shortcuts.keys.browserFindNext'), icon: ChevronDown, disabled: !matches, run: () => onFind(text) },
+		{ label: t('settings.shortcuts.keys.browserFindPrevious'), icon: ChevronUp, disabled: none, run: () => onFind(text, true) },
+		{ label: t('settings.shortcuts.keys.browserFindNext'), icon: ChevronDown, disabled: none, run: () => onFind(text) },
 		{ label: t('browserPane.find.close'), icon: X, disabled: false, run: onClose },
 	];
 	return (
@@ -39,7 +35,6 @@ export function BrowserFind({
 				<Search className="pointer-events-none absolute top-1/2 left-2.5 z-10 size-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
 				<Input
 					ref={field}
-					autoFocus
 					value={text}
 					aria-label={t('settings.shortcuts.keys.browserFind')}
 					placeholder={t('settings.shortcuts.keys.browserFind')}
@@ -54,11 +49,9 @@ export function BrowserFind({
 						event.preventDefault();
 					}}
 				/>
-				{text ? (
-					<span role="status" className="pointer-events-none absolute inset-y-0 right-2.5 z-10 flex items-center text-xs tabular-nums text-muted-foreground">
-						{found?.active ?? 0}/{matches}
-					</span>
-				) : null}
+				<span role="status" className="pointer-events-none absolute inset-y-0 right-2.5 z-10 flex items-center text-xs tabular-nums text-muted-foreground">
+					{text && found ? `${found.active}/${found.matches}` : null}
+				</span>
 			</div>
 			{actions.map(({ label, icon: Icon, disabled, run }) => (
 				<Button key={label} type="button" variant="ghost" size="icon-sm" aria-label={label} title={label} disabled={disabled} onClick={run}>

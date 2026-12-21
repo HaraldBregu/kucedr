@@ -2,7 +2,7 @@ import path from 'node:path';
 import { paneTabs } from '../agent/tools/web/browser/pane';
 import { seal } from '../vault/seal';
 import { writeFileAtomic } from './write';
-import { isAnonymous } from '../agent/session/session_is_anonymous';
+import { kept } from './kept';
 import { BROWSER_FILES } from './stores';
 import { trail } from './trail';
 
@@ -23,6 +23,7 @@ export function saveTabs(final = false): void {
 				chat: string;
 				agent?: boolean;
 				pinned?: boolean;
+				icon?: string;
 				order: number;
 				entries: { url: string; title: string }[];
 				index: number;
@@ -31,8 +32,7 @@ export function saveTabs(final = false): void {
 		>([...last.keys()].map((directory) => [directory, []]));
 		for (const tab of [...paneTabs.values()].sort((a, b) => a.position - b.position)) {
 			const contents = tab.view.webContents;
-			// Private, Tor and proxy tabs leave nothing behind, so they are not restored.
-			if (tab.chat === undefined || tab.route !== 'direct' || contents.isDestroyed() || isAnonymous(tab.workspace.sessions, tab.chat)) continue;
+			if (contents.isDestroyed() || !kept(tab)) continue;
 			const pages = trail(tab);
 			if (!pages) continue;
 			const list = saved.get(tab.workspace.browser) ?? [];
@@ -40,7 +40,7 @@ export function saveTabs(final = false): void {
 			list.push({
 				chat: tab.chat,
 				...(tab.agent ? { agent: true } : {}),
-				...(tab.pinned ? { pinned: true } : {}),
+				...(tab.pinned ? { pinned: true, icon: tab.icon } : {}),
 				order: tab.order,
 				...pages,
 			});

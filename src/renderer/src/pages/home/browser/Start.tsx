@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useLocation } from 'react-router-dom';
 import { Globe } from 'lucide-react';
 import type { BrowserRoute } from '../../../../../shared/browser';
 import type { BrowserPlace } from '../../../../../shared/browser_import';
@@ -18,6 +19,7 @@ export function BrowserStart({
 	readonly onOpen: (url: string) => void;
 }): ReactElement {
 	const { t } = useTranslation();
+	const { key } = useLocation();
 	const [groups, setGroups] = useState<{ label: string; places: BrowserPlace[] }[]>([]);
 	useEffect(() => {
 		if (route !== 'direct') return;
@@ -26,12 +28,12 @@ export function BrowserStart({
 				setGroups(
 					[
 						{ label: 'browserPane.start.frequent', places: frequent(visits, PLACES) },
-						{ label: 'browserPane.start.bookmarks', places: bookmarks.slice(0, PLACES) },
+						{ label: 'settings.browser.bookmarks', places: bookmarks.slice(0, PLACES) },
 					].filter((group) => group.places.length > 0)
 				)
 			)
 			.catch(() => undefined);
-	}, [route]);
+	}, [route, key]);
 	const look = route === 'direct' ? undefined : ROUTE_LOOKS[route];
 	const Icon = look?.icon ?? Globe;
 	if (groups.length === 0)
@@ -41,7 +43,7 @@ export function BrowserStart({
 					<EmptyMedia variant="icon">
 						<Icon />
 					</EmptyMedia>
-					<EmptyTitle>{look ? t('browserPane.routeTab', { route: t(look.label) }) : t('browserPane.start.title')}</EmptyTitle>
+					<EmptyTitle>{look ? t('browserPane.routeTab', { route: t(look.label) }) : t('settings.shortcuts.keys.browserNewTab')}</EmptyTitle>
 					<EmptyDescription>{t(look?.hint ?? 'browserPane.start.description')}</EmptyDescription>
 				</EmptyHeader>
 			</Empty>

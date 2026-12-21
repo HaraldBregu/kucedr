@@ -1,8 +1,8 @@
 import type { BrowserPaneCommand } from '../../../../../shared/browser';
 import { library } from '../../../../browser/library';
-import { loadTranslations } from '../../../../i18n';
+import { isLocked } from '../../../../lock/state';
+import { trail } from '../../../../browser/trail';
 import { isPrivacyEnabled } from '../../../../privacy/state';
-import { getLanguage } from '../../../../settings_store';
 import { onion } from '../../../../shield/onion';
 import { closeTab } from './close';
 import { createTab } from './create';
@@ -16,10 +16,12 @@ import { place } from './place';
 import { remember } from './remember';
 import { reopen } from './reopen';
 import { savePage } from './save';
-import { spawn } from './spawn';
+import { strip } from './strip';
+import { words } from './words';
 import { zoom } from './zoom';
 
 export async function command(request: BrowserPaneCommand): Promise<void> {
+	if (isLocked()) return;
 	const tab = request.targetId === undefined ? undefined : findTab(request.targetId);
 	if (request.command === 'new') {
 		const created = createTab(tab?.chat ?? request.chat, undefined, request.route);
@@ -61,10 +63,7 @@ export async function command(request: BrowserPaneCommand): Promise<void> {
 					: `${local ? 'http' : 'https'}://${text}`;
 			if (!text || !URL.canParse(url)) throw new Error('Enter a web address or search words.');
 			if ((tab.route === 'direct' || tab.route === 'private') && !isPrivacyEnabled() && onion(new URL(url).hostname))
-				throw new Error(
-					(loadTranslations(getLanguage(), 'main') as unknown as { browserPane: Record<string, string> }).browserPane
-						.onionOutsideTor
-				);
+				throw new Error(words().onionOutsideTor);
 			await tab.ready;
 			void contents.loadURL(url).catch(() => undefined);
 			break;
@@ -80,9 +79,12 @@ export async function command(request: BrowserPaneCommand): Promise<void> {
 			remember(tab);
 			closeTab(tab);
 			break;
-		case 'duplicate':
-			spawn(tab, tab.pending?.entries[tab.pending.index].url ?? contents.getURL());
+		case 'duplicate': {
+			const copy = createTab(tab.chat, undefined, tab.route, tab.partition);
+			copy.pending = trail(tab);
+			place(copy, strip().indexOf(tab) + 1);
 			break;
+		}
 		case 'pin':
 			tab.pinned = !tab.pinned;
 			break;

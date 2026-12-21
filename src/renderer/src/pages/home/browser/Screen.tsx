@@ -12,14 +12,14 @@ export function BrowserScreen({
 	readonly cover?: ReactElement;
 }): ReactElement {
 	const box = useRef<HTMLDivElement>(null);
-	const hidden = suppressed || cover !== undefined;
+	const covered = cover !== undefined;
 	useEffect(() => () => window.browserPane.view(null), []);
 
 	// ponytail: the page is a native view above the app, so any layout or DOM change re-checks where
 	// the box is and whether an app overlay covers it; an overlay shown by CSS alone (:hover) is missed
 	useEffect(() => {
 		const element = box.current;
-		if (!element || hidden) {
+		if (!element || suppressed) {
 			// Hidden while a renderer overlay (the address dropdown) needs to show over the page.
 			window.browserPane.view(null);
 			return;
@@ -29,20 +29,20 @@ export function BrowserScreen({
 		const sync = (): void => {
 			frame = 0;
 			const rect = element.getBoundingClientRect();
-			const covered = SAMPLES.some((across) =>
+			const hidden = SAMPLES.some((across) =>
 				SAMPLES.some((down) => {
 					const hit = document.elementFromPoint(
 						rect.left + rect.width * across,
 						rect.top + rect.height * down
 					);
 					// A modal menu sets pointer-events: none on body, so hits fall through to <html>.
-					return hit !== element && hit !== document.documentElement;
+					return !element.contains(hit) && hit !== document.documentElement;
 				})
 			);
 			const next =
-				covered || rect.width < 1 || rect.height < 1
+				hidden || rect.width < 1 || rect.height < 1
 					? null
-					: { targetId, x: rect.left, y: rect.top, width: rect.width, height: rect.height };
+					: { targetId, x: rect.left, y: rect.top, width: rect.width, height: rect.height, covered };
 			const key = JSON.stringify(next);
 			if (key === last) return;
 			last = key;
@@ -67,7 +67,7 @@ export function BrowserScreen({
 			for (const type of ['scroll', 'transitionend', 'animationend'])
 				document.removeEventListener(type, queue, { capture: true });
 		};
-	}, [targetId, hidden]);
+	}, [targetId, suppressed, covered]);
 
 	return (
 		<div ref={box} aria-label="Web page" className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto bg-background p-6">

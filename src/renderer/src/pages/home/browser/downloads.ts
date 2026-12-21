@@ -13,9 +13,9 @@ export function downloadChoices(
 				label: progress === undefined ? file : `${file} (${Math.round(progress * 100)}%)`,
 				items: [
 					...(state === 'asking'
-						? [{ label: t('browserPane.downloads.save'), run: () => answer(id, 'save') }]
+						? [{ label: t('common.download'), run: () => answer(id, 'save') }]
 						: []),
-					{ label: t('browserPane.downloads.cancel'), run: () => answer(id, 'cancel') },
+					{ label: t('common.cancel'), run: () => answer(id, 'cancel') },
 				],
 			};
 		return state === 'done'

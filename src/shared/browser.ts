@@ -65,7 +65,7 @@ export interface BrowserDownload {
 	readonly sha256?: string;
 }
 
-// What a site may ask for in the pane; every other request is denied without asking.
+// What a site may ask the user for in the pane; every other request is decided without asking.
 export type BrowserSitePermission = 'camera' | 'microphone';
 
 export interface BrowserPermissionRequest {
@@ -95,7 +95,7 @@ export interface BrowserPaneTab {
 	readonly muted?: boolean;
 	readonly zoom?: number;
 	readonly found?: { readonly active: number; readonly matches: number };
-	readonly login?: string;
+	readonly login?: { readonly id: number; readonly site: string };
 	readonly error?: string;
 	readonly icon?: string;
 	// A manual sign-in waiting for "Save password?"; never carries the password.
@@ -126,6 +126,8 @@ export interface BrowserPaneCommand {
 	readonly focus?: boolean;
 }
 
+export type BrowserPaneOptions = Omit<BrowserPaneCommand, 'command' | 'targetId'>;
+
 export interface BrowserShortcut {
 	readonly id: ShortcutId;
 	readonly digit?: number;
@@ -137,6 +139,7 @@ export interface BrowserPaneView {
 	readonly y: number;
 	readonly width: number;
 	readonly height: number;
+	readonly covered: boolean;
 }
 
 export interface BrowserPaneApi {
@@ -173,6 +176,8 @@ export interface BrowserPaneApi {
 	history(): Promise<BrowserVisit[]>;
 	historyDelete(url: string): Promise<void>;
 	historyClear(): Promise<boolean>;
+	siteDataClear(): Promise<boolean>;
+	searchSet(search: string): Promise<void>;
 	passwordsStatus(): Promise<BrowserPasswordStatus>;
 	passwordsImport(): Promise<number | null>;
 	passwordsList(): Promise<BrowserLogin[]>;
@@ -193,7 +198,7 @@ export interface BrowserPaneApi {
 	addressesSave(id: string | null, values: BrowserAddressValues): Promise<void>;
 	addressesDelete(id: string): Promise<boolean>;
 	downloadAnswer(id: string, answer: 'save' | 'cancel' | 'dismiss' | 'show'): Promise<void>;
-	loginAnswer(targetId: string, credentials: { username: string; password: string } | null): Promise<void>;
+	loginAnswer(targetId: string, request: number, credentials: { username: string; password: string } | null): Promise<void>;
 	permissionAnswer(targetId: string, answer: 'allow' | 'block' | 'dismiss'): Promise<void>;
 	dangerContinue(targetId: string): Promise<void>;
 	connections(): Promise<BrowserConnections>;

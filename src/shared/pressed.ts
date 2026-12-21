@@ -14,14 +14,16 @@ export function pressed(
 	},
 	mac: boolean
 ): (BrowserShortcut & { readonly target: 'tab' | 'page' }) | undefined {
-	const sign = SIGNS[input.key];
-	const digit = sign ? undefined : /^(?:Digit|Numpad)(\d)$/.exec(input.code)?.[1];
+	const { key, code, shift } = input;
+	const digit = shift ? undefined : (/^\d$/.test(key) ? /^(?:Digit|Numpad)(\d)$/ : /^Digit(\d)$/).exec(code)?.[1];
+	const sign = digit ? undefined : SIGNS[key];
+	const letter = /^[ -~]$/.test(key) ? undefined : /^Key([A-Z])$/.exec(code)?.[1];
 	const combo = [
 		input.control && 'ctrl',
 		input.meta && 'cmd',
 		input.alt && 'alt',
-		input.shift && !sign && 'shift',
-		sign ?? (digit && digit !== '0' ? 'digit' : (digit ?? input.key.toLowerCase())),
+		shift && !sign && 'shift',
+		sign ?? (digit && digit !== '0' ? 'digit' : (digit ?? (letter ?? key).toLowerCase())),
 	]
 		.filter(Boolean)
 		.join('+');

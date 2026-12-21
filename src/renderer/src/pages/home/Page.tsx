@@ -244,7 +244,8 @@ function PageContent(): ReactElement {
 			void window.browserPane
 				.state()
 				.then(async ({ tabs }) => {
-					if (url || !tabs.length) await window.browserPane.command({ command: 'new', chat: chatSessionId, url });
+					if (url !== undefined || !tabs.length)
+						await window.browserPane.command({ command: 'new', chat: chatSessionId, url });
 				})
 				.catch(() => undefined);
 		};

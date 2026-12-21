@@ -227,6 +227,10 @@ const menuManager = new Menu({
 		if (win) switchWorkspace(win.webContents, id);
 		menuManager.create();
 	},
+	onBrowse: (id) => {
+		if (!mainWindow.getFocusedAppWindow()) mainWindow.showOrCreate();
+		mainWindow.getFocusedAppWindow()?.webContents.send(AppChannels.shortcut, id);
+	},
 	getLockEnabled: () => getLock().enabled,
 	onLockNow: lock,
 	onShowShortcutGuide: () => mainWindow.showRoute('settings/shortcuts'),

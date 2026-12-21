@@ -44,7 +44,7 @@ const LOCATE = `(() => {
 // Runs in the top page, or in the frame's private world when the form is inside a frame; both
 // see the same fields.
 function run(tab: BrowserTab, frame: FrameWorld | undefined, code: string): Promise<unknown> {
-	return frame ? evaluate(tab, frame, code) : tab.view.webContents.executeJavaScript(code, true);
+	return frame ? evaluate(tab, frame, code, true) : tab.view.webContents.executeJavaScript(code, true);
 }
 
 // Selects what the field holds first, so the value replaces it instead of being added to it.

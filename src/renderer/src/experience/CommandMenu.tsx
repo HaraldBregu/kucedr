@@ -411,7 +411,7 @@ export function CommandMenu({
 
 	useEffect(() => {
 		return window.app.onShortcut((shortcut) => {
-			if (document.activeElement?.closest('[data-browser-pane]') && (shortcut === 'commandMenu' || shortcut === 'chatHistory'))
+			if (document.activeElement?.closest('[data-browser-pane="page"]') && (shortcut === 'commandMenu' || shortcut === 'chatHistory'))
 				return;
 			if (shortcut.startsWith('browser')) {
 				if (location.pathname !== '/home') navigateTo('/home');
@@ -419,7 +419,13 @@ export function CommandMenu({
 				const reopened =
 					shortcut === 'browserReopenTab' ? window.browserPane.command({ command: 'reopen', focus: true }) : Promise.resolve();
 				void reopened.then(() =>
-					window.setTimeout(() => window.dispatchEvent(new Event(APP_EVENTS.showBrowser)), 0)
+					window.setTimeout(
+						() =>
+							window.dispatchEvent(
+								new CustomEvent(APP_EVENTS.showBrowser, { detail: shortcut === 'browserNewTab' ? '' : undefined })
+							),
+						0
+					)
 				);
 			} else if (shortcut === 'commandMenu' && shortcutEnabled) {
 				playSound('navigate');

@@ -24,8 +24,7 @@ export function BrowserDownloadBar({
 					</>
 				) : download.state === 'saving' ? (
 					<>
-						Downloading <span className="font-medium">{download.file}</span>
-						{download.progress === undefined ? '…' : ` (${Math.round(download.progress * 100)}%)`}
+						Downloading <span className="font-medium">{download.file}</span>…
 					</>
 				) : download.state === 'done' ? (
 					<>
@@ -37,6 +36,11 @@ export function BrowserDownloadBar({
 					</>
 				)}
 			</p>
+			{download.progress === undefined ? null : (
+				<span aria-hidden="true" className="shrink-0 tabular-nums text-muted-foreground">
+					{Math.round(download.progress * 100)}%
+				</span>
+			)}
 			{download.sha256 ? (
 				<code className="shrink-0 select-all text-muted-foreground" title={`SHA-256 ${download.sha256}`}>
 					{download.sha256.slice(0, 12)}…

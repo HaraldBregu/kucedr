@@ -31,9 +31,10 @@ export interface BrowserTab {
 	position: number;
 	pinned?: boolean;
 	source?: string;
+	keyboard?: boolean;
 	searched?: string;
 	found?: { active: number; matches: number };
-	login?: { origin: string; answer: (username?: string, password?: string) => void };
+	login?: { id: number; origin: string; answer: (username?: string, password?: string) => void };
 	full?: Rectangle;
 	wanted?: string;
 	error?: string;
@@ -93,5 +94,6 @@ export const paneTabs = new Map<string, BrowserTab>();
 export const paneDownloads: PaneDownload[] = [];
 export const paneEvents = new EventEmitter();
 export const acting = new Map<string, number>();
+export const acted = new Map<string, number>();
 // The tab each app window currently shows in its pane, keyed by that window's renderer.
 export const paneShown = new Map<WebContents, BrowserTab>();

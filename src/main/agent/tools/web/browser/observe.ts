@@ -1,5 +1,5 @@
 import { executionScope } from '../../../execution/scope';
-import { acting, paneEvents } from './pane';
+import { acted, acting, paneEvents } from './pane';
 
 export async function observe<T>(run: () => Promise<T>): Promise<T> {
 	const chat = executionScope.getStore()?.sessionId ?? '';
@@ -11,6 +11,7 @@ export async function observe<T>(run: () => Promise<T>): Promise<T> {
 		const left = (acting.get(chat) ?? 1) - 1;
 		if (left > 0) acting.set(chat, left);
 		else acting.delete(chat);
+		acted.set(chat, Date.now());
 		paneEvents.emit('change');
 	}
 }

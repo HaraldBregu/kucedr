@@ -1,6 +1,6 @@
 import type { BrowserTab } from './pane';
 
-export interface ClosedTab {
+interface ClosedTab {
 	readonly workspace: string;
 	readonly chat: string;
 	readonly pinned?: boolean;

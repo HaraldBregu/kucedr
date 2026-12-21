@@ -22,6 +22,7 @@ import {
 	SettingsPanel,
 	SettingsRow,
 } from '../../components';
+import { SearchRow } from './Search';
 import VpnRow from './Vpn';
 import { IS_MAC } from '@/lib/platform';
 
@@ -323,7 +324,6 @@ export default function BrowserSettingsPage(): React.JSX.Element {
 						description={t('settings.browser.storedDescription', {
 							bookmarks: counts.bookmarks,
 							history: counts.history,
-							host: host(counts.search),
 						})}
 						actionClassName="w-auto justify-end gap-2"
 						actions={
@@ -347,10 +347,29 @@ export default function BrowserSettingsPage(): React.JSX.Element {
 							</>
 						}
 					/>
+					<SettingsRow
+						title={t('settings.browser.siteData')}
+						description={t('settings.browser.siteDataDescription')}
+						actionClassName="w-auto justify-end"
+						actions={
+							<Button type="button" variant="outline" onClick={() => void window.browserPane.siteDataClear()}>
+								{t('settings.browser.clearSiteData')}
+							</Button>
+						}
+					/>
 				</SettingsPanel>
 			) : null}
 			{cursor !== null ? (
 				<SettingsPanel>
+					{counts ? (
+						<SearchRow
+							search={counts.search}
+							onChange={(search) => {
+								setCounts({ ...counts, search });
+								void window.browserPane.searchSet(search).catch(() => setCounts(counts));
+							}}
+						/>
+					) : null}
 					<SettingsRow
 						title={t('settings.browser.cursor')}
 						description={t('settings.browser.cursorDescription')}

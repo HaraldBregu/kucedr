@@ -41,7 +41,7 @@ export async function fillAddress(tab: BrowserTab, id: string, frame?: FrameWorl
 	if (!address) throw new Error('That address is no longer saved.');
 	if (!secure(frame?.url ?? tab.view.webContents.getURL())) throw new Error('Addresses are only filled on secure pages.');
 	const run = (code: string): Promise<unknown> =>
-		frame ? evaluate(tab, frame, code) : tab.view.webContents.executeJavaScriptInIsolatedWorld(WORLD, [{ code }], true);
+		frame ? evaluate(tab, frame, code, true) : tab.view.webContents.executeJavaScriptInIsolatedWorld(WORLD, [{ code }], true);
 	const fields = JSON.parse((await run(LOCATE)) as string) as { kind: string; select: boolean; focused: boolean }[];
 	for (const [index, field] of fields.entries()) {
 		const text = value(address, field.kind);

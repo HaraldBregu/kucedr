@@ -47,6 +47,8 @@ export function BrowserTabs({
 		moved.current = null;
 	}, [tabs]);
 	const crowded = tabs.length > 5;
+	const name = (tab: BrowserPaneTab): string =>
+		blank(tab) ? t('settings.shortcuts.keys.browserNewTab') : tab.title || tab.url;
 
 	return (
 		<div className="flex h-12 shrink-0 items-center gap-1 bg-muted px-2" style={DRAG}>
@@ -91,7 +93,7 @@ export function BrowserTabs({
 			>
 				{tabs.map((tab, at) => {
 					const selected = tab.targetId === active;
-					const label = blank(tab) ? 'New tab' : tab.title || tab.url;
+					const label = name(tab);
 					const Sound = tab.muted ? VolumeX : tab.audible ? Volume2 : undefined;
 					const look = tab.route === 'direct' ? undefined : ROUTE_LOOKS[tab.route];
 					return (
@@ -114,7 +116,7 @@ export function BrowserTabs({
 								drop === at && 'ml-12',
 								selected
 									? 'border-border bg-background text-foreground dark:border-transparent dark:bg-accent'
-									: 'bg-foreground/5 text-muted-foreground hover:bg-foreground/10 hover:text-foreground'
+									: 'bg-foreground/5 text-foreground/70 hover:bg-foreground/10 hover:text-foreground'
 							)}
 						>
 							<button
@@ -129,7 +131,7 @@ export function BrowserTabs({
 									'flex h-full min-w-0 flex-1 items-center gap-2 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
 									tab.pinned ? 'justify-center' : 'pl-3 pr-1'
 								)}
-								onClick={(event) => onSelect(tab.targetId, event.detail > 0)}
+								onClick={(event) => onSelect(tab.targetId, event.detail > 0 && !selected)}
 								onAuxClick={(event) => {
 									if (event.button === 1) onClose(tab.targetId);
 								}}
@@ -151,7 +153,11 @@ export function BrowserTabs({
 								{tab.loading ? (
 									<Loader2 className="size-3.5 shrink-0 animate-spin" />
 								) : tab.pinned && Sound ? (
-									<Sound className="size-3.5 shrink-0" />
+									<Sound
+										role="img"
+										aria-label={t(tab.muted ? 'browserPane.tab.muted' : 'browserPane.tab.audible')}
+										className="size-3.5 shrink-0"
+									/>
 								) : look ? (
 									<look.icon aria-label={t('browserPane.routeTab', { route: t(look.label) })} className="size-3.5 shrink-0" />
 								) : tab.icon ? (
@@ -245,7 +251,7 @@ export function BrowserTabs({
 							.showContextMenu(
 								tabs.map((tab) => ({
 									id: tab.targetId,
-									label: (blank(tab) ? 'New tab' : tab.title || tab.url).slice(0, 80),
+									label: name(tab).slice(0, 80),
 								}))
 							)
 							.then((targetId) => {

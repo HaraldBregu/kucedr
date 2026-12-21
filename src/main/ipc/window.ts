@@ -224,7 +224,7 @@ export class WindowIpc implements IpcModule<WindowIpcDeps> {
 							) {
 								throw new Error('Context submenus require a label and items.');
 							}
-							return { label: item.label, submenu: build(item.items) };
+							return { label: item.label.replaceAll('&', '&&'), submenu: build(item.items) };
 						}
 						if (item.type === 'role') {
 							if (!contextMenuRoles.has(item.role)) {
@@ -276,7 +276,7 @@ export class WindowIpc implements IpcModule<WindowIpcDeps> {
 						}
 						return {
 							id: item.id,
-							label: item.label,
+							label: item.label.replaceAll('&', '&&'),
 							accelerator: item.accelerator,
 							enabled: item.enabled ?? true,
 							click: () => {

@@ -8,8 +8,8 @@ export function watchKeys(tab: BrowserTab): void {
 		if (input.type !== 'keyDown') return;
 		if (input.key === 'Escape' && contents.isLoading()) contents.stop();
 		const shortcut = pressed(input, process.platform === 'darwin');
-		if (shortcut?.target !== 'tab') return;
+		if (!shortcut || (shortcut.target === 'page' && !input.code.startsWith('Numpad'))) return;
 		event.preventDefault();
-		if (!input.isAutoRepeat) void forward(tab.host, { id: shortcut.id, digit: shortcut.digit });
+		if (!input.isAutoRepeat) void forward(tab.host, shortcut);
 	});
 }

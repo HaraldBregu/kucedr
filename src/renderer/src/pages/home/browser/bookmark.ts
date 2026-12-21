@@ -1,20 +1,23 @@
 import { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import type { BrowserPaneTab } from '../../../../../shared/browser';
+import { isRemoteUrl } from '@/lib/remote';
+import { bookmarked } from './bookmarked';
 import { choose } from './choose';
 
 export function useBookmark(tab: BrowserPaneTab): { readonly saved: boolean; readonly toggle: () => Promise<void> } {
 	const [saved, setSaved] = useState(false);
-	const refresh = (): void =>
-		void window.browserPane.bookmarks().then((bookmarks) => setSaved(bookmarks.some((place) => place.url === tab.url)));
-	useEffect(refresh, [tab.url]);
+	const { key } = useLocation();
+	const refresh = (): void => void bookmarked(tab.url).then(setSaved);
+	useEffect(refresh, [tab.url, key]);
 	const toggle = async (): Promise<void> => {
-		if (!/^https?:/i.test(tab.url)) return;
-		if (!saved) {
+		if (!isRemoteUrl(tab.url)) return;
+		if (!(await bookmarked(tab.url))) {
 			await window.browserPane.bookmarksAdd({ url: tab.url, title: tab.title });
 			refresh();
 			return;
 		}
-		const move = (folder: string): void => void window.browserPane.bookmarksMove([tab.url], folder);
+		const move = (folder: string): Promise<void> => window.browserPane.bookmarksMove([tab.url], folder);
 		const folders = await window.browserPane.bookmarkFolders();
 		await choose([
 			{
@@ -26,7 +29,7 @@ export function useBookmark(tab: BrowserPaneTab): { readonly saved: boolean; rea
 			},
 			{
 				label: 'Remove bookmark',
-				run: () => void window.browserPane.bookmarksDelete([tab.url]).then(refresh),
+				run: () => window.browserPane.bookmarksDelete([tab.url]).then(refresh),
 			},
 			{
 				label: 'Edit bookmarks…',

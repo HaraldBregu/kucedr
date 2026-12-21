@@ -20,7 +20,7 @@ export function tabs(): BrowserPaneState {
 		list.push({
 			targetId: tab.id,
 			chat: tab.chat,
-			url: pending?.url ?? contents.getURL(),
+			url: pending?.url ?? (contents.getURL() || (contents.opener ? 'about:blank' : '')),
 			title: pending?.title ?? contents.getTitle(),
 			loading: contents.isLoading(),
 			order: tab.order,
@@ -32,7 +32,7 @@ export function tabs(): BrowserPaneState {
 			...(contents.isAudioMuted() ? { muted: true } : {}),
 			...(contents.getZoomFactor() === 1 ? {} : { zoom: contents.getZoomFactor() }),
 			...(tab.found ? { found: tab.found } : {}),
-			...(tab.login ? { login: tab.login.origin } : {}),
+			...(tab.login ? { login: { id: tab.login.id, site: tab.login.origin } } : {}),
 			...(tab.error ? { error: tab.error } : {}),
 			...(tab.blocked.length ? { blocked: [...tab.blocked] } : {}),
 			...(tab.trackers ? { trackers: tab.trackers } : {}),

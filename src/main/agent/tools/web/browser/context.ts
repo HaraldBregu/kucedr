@@ -2,18 +2,20 @@ import { clipboard, Menu, type ContextMenuParams, type MenuItemConstructorOption
 import type { BrowserPaneCommand } from '../../../../../shared/browser';
 import { library } from '../../../../browser/library';
 import { loadTranslations } from '../../../../i18n';
+import { isLocked } from '../../../../lock/state';
 import { getLanguage } from '../../../../settings_store';
 import { workspaceScope } from '../../../../workspaces/scope';
 import { command } from './command';
+import { driven } from './driven';
 import { inspect } from './inspect';
-import { acting, type BrowserTab } from './pane';
+import { paneTabs, type BrowserTab } from './pane';
 import { spawn } from './spawn';
 
 const SEARCH_LABEL_MAX = 30;
 const SUGGESTIONS_MAX = 5;
 
 export function showPageMenu(tab: BrowserTab, params: ContextMenuParams): void {
-	if (tab.chat && acting.has(tab.chat)) return;
+	if (driven(tab)) return;
 	const contents = tab.view.webContents;
 	const m = loadTranslations(getLanguage(), 'menu');
 	const { linkURL, srcURL, mediaType, editFlags } = params;
@@ -33,7 +35,7 @@ export function showPageMenu(tab: BrowserTab, params: ContextMenuParams): void {
 		groups.push([
 			{ label: m.openLink, click: () => spawn(tab, linkURL, { background: true }) },
 			...(tab.route === 'direct'
-				? [{ label: m.openLinkPrivate, click: (): void => spawn(tab, linkURL, { route: 'private' }) }]
+				? [{ label: m.openLinkPrivate, click: (): void => void spawn(tab, linkURL, { route: 'private' }) }]
 				: []),
 			{ label: m.copyLink, click: copy(linkURL) },
 			{ label: m.downloadLink, click: download(linkURL) },
@@ -41,7 +43,7 @@ export function showPageMenu(tab: BrowserTab, params: ContextMenuParams): void {
 	else if (linkURL) groups.push([{ label: m.copyLink, click: copy(linkURL) }]);
 	if (mediaType === 'image')
 		groups.push([
-			...(web(srcURL) ? [{ label: m.openImage, click: (): void => spawn(tab, srcURL, { background: true }) }] : []),
+			...(web(srcURL) ? [{ label: m.openImage, click: (): void => void spawn(tab, srcURL, { background: true }) }] : []),
 			{ label: m.copyImage, click: () => contents.copyImageAt(params.x, params.y) },
 			...(web(srcURL)
 				? [
@@ -76,7 +78,7 @@ export function showPageMenu(tab: BrowserTab, params: ContextMenuParams): void {
 			{ label: m.copy, role: 'copy' },
 			{
 				label: m.searchFor.replace('{{text}}', () =>
-					text.length > SEARCH_LABEL_MAX ? `${text.slice(0, SEARCH_LABEL_MAX)}…` : text
+					(text.length > SEARCH_LABEL_MAX ? `${text.slice(0, SEARCH_LABEL_MAX)}…` : text).replaceAll('&', '&&')
 				),
 				click: () =>
 					spawn(
@@ -100,6 +102,13 @@ export function showPageMenu(tab: BrowserTab, params: ContextMenuParams): void {
 			]
 		);
 	groups.push([{ label: m.inspect, click: () => inspect(tab, params) }]);
+	for (const item of groups.flat()) {
+		const { click } = item;
+		if (click)
+			item.click = (...event): void => {
+				if (paneTabs.has(tab.id) && !isLocked()) click(...event);
+			};
+	}
 	Menu.buildFromTemplate(
 		groups.filter((group) => group.length).flatMap((group, at) => (at ? [{ type: 'separator' as const }, ...group] : group))
 	).popup({ window: tab.host });

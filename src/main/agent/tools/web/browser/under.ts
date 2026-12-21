@@ -10,7 +10,7 @@ export function paneTabUnderPointer(win: BrowserWindow): BrowserTab | undefined 
 	const x = pointer.x - content.x;
 	const y = pointer.y - content.y;
 	for (const tab of paneShown.values()) {
-		if (tab.host !== win || tab.view.webContents.isDestroyed() || !tab.view.getVisible()) continue;
+		if (tab.host !== win || tab.view.webContents.isDestroyed()) continue;
 		const view = tab.view.getBounds();
 		if (x >= view.x && x < view.x + view.width && y >= 0 && y < view.y + view.height) return tab;
 	}

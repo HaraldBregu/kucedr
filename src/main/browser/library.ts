@@ -1,5 +1,6 @@
 import { copyFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
+import { SEARCH_ENGINES } from '../../shared/engines';
 import { VaultError } from '../vault/error';
 import { readSealed } from '../vault/read';
 import { seal } from '../vault/seal';
@@ -8,8 +9,6 @@ import { aside } from './aside';
 import type { Visit } from './history';
 import { writeFileAtomic } from './write';
 import { BROWSER_FILES } from './stores';
-
-export const DEFAULT_SEARCH = 'https://duckduckgo.com/?q=%s';
 
 export interface Library {
 	// folder is a path such as "Work/Projects"; none means the top level.
@@ -31,7 +30,7 @@ export function library(next?: Library): Library {
 	}
 	let cached = cache.get(file);
 	if (!cached) {
-		const empty: Library = { bookmarks: [], search: DEFAULT_SEARCH };
+		const empty: Library = { bookmarks: [], search: SEARCH_ENGINES[0].url };
 		const parse = (name: string): Library => {
 			const { history, ...saved } = JSON.parse(readSealed(name)) as Library & { history?: Visit[] };
 			const moved = path.join(directory, BROWSER_FILES.history);

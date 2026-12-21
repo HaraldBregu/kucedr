@@ -686,6 +686,8 @@ export const BrowserChannels = {
 	history: 'browser:history',
 	historyDelete: 'browser:history:delete',
 	historyClear: 'browser:history:clear',
+	siteDataClear: 'browser:site-data:clear',
+	searchSet: 'browser:search:set',
 	passwordsStatus: 'browser:passwords:status',
 	passwordsImport: 'browser:passwords:import',
 	passwordsList: 'browser:passwords:list',

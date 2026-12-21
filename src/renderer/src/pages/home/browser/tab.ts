@@ -1,6 +1,6 @@
 import type { TFunction } from 'i18next';
 import { getShortcutAccelerator } from '@shared/app_types';
-import type { BrowserPaneCommand, BrowserPaneTab } from '../../../../../shared/browser';
+import type { BrowserPaneCommand, BrowserPaneOptions, BrowserPaneTab } from '../../../../../shared/browser';
 import { choose } from './choose';
 
 export function showTabMenu({
@@ -14,7 +14,7 @@ export function showTabMenu({
 	readonly tabs: readonly BrowserPaneTab[];
 	readonly reopen: boolean;
 	readonly t: TFunction;
-	readonly run: (targetId: string, command: BrowserPaneCommand['command']) => void;
+	readonly run: (targetId: string, command: BrowserPaneCommand['command'], options?: BrowserPaneOptions) => void;
 }): Promise<void> {
 	const others = tabs.filter((item) => item !== tab && !item.pinned);
 	const after = tabs.slice(tabs.indexOf(tab) + 1).filter((item) => !item.pinned);
@@ -27,7 +27,7 @@ export function showTabMenu({
 		},
 		'separator',
 		{ label: t('settings.shortcuts.keys.browserReload'), run: () => run(tab.targetId, 'reload') },
-		{ label: t('browserPane.tab.duplicate'), run: () => run(tab.targetId, 'duplicate') },
+		{ label: t('browserPane.tab.duplicate'), run: () => run(tab.targetId, 'duplicate', { focus: true }) },
 		{ label: t(tab.pinned ? 'browserPane.tab.unpin' : 'browserPane.tab.pin'), run: () => run(tab.targetId, 'pin') },
 		{ label: t(tab.muted ? 'browserPane.tab.unmute' : 'browserPane.tab.mute'), run: () => run(tab.targetId, 'mute') },
 		'separator',
@@ -38,7 +38,7 @@ export function showTabMenu({
 			label: t('settings.shortcuts.keys.browserReopenTab'),
 			accelerator: getShortcutAccelerator('browserReopenTab'),
 			enabled: reopen,
-			run: () => run(tab.targetId, 'reopen'),
+			run: () => run(tab.targetId, 'reopen', { focus: true }),
 		},
 	]);
 }

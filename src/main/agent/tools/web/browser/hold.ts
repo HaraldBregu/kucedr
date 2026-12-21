@@ -5,10 +5,11 @@ import path from 'node:path';
 import type { BrowserRoute } from '../../../../../shared/browser';
 import { logCase } from '../../../../case/log';
 import { block } from './block';
+import { closeTab } from './close';
 import { discardDownload } from './discard';
 import { finishDownload } from './finish';
 import { tabFor } from './owner';
-import { paneDownloads, paneEvents, type PaneDownload } from './pane';
+import { paneDownloads, paneEvents, paneTabs, type PaneDownload } from './pane';
 import { answerDownload } from './release';
 
 const ASKING_MAX = 5;
@@ -17,17 +18,24 @@ const ASKING_MAX = 5;
 // in the pane, whoever started it, or picked it from the page's own menu. A small file can arrive
 // before the answer; it then waits in the holding folder. Tor tabs never download.
 export function holdDownload(event: Event, item: DownloadItem, contents: WebContents, route: BrowserRoute): void {
-	const tab = tabFor(contents);
+	const opened = tabFor(contents);
+	const source = opened?.view.webContents.mainFrame.url === '' ? paneTabs.get(opened.source ?? '') : undefined;
+	const tab = source?.partition === opened?.partition ? source : opened;
+	if (opened && opened !== tab) setImmediate(() => closeTab(opened));
 	if (!tab || route === 'tor') {
 		event.preventDefault();
 		if (tab) block(tab, item.getURL(), 'download');
 		return;
 	}
 	const site = URL.canParse(item.getURL()) ? new URL(item.getURL()).host : '';
+	const wanted = item.getURLChain()[0] === tab.wanted;
+	if (wanted) tab.wanted = undefined;
 	const waiting = paneDownloads.filter(
-		(other) => other.state === 'asking' && (other.targetId === tab.id || other.site === site)
+		(other) =>
+			other.state === 'asking' &&
+			(other.targetId === tab.id || (site && other.site === site && other.workspace.id === tab.workspace.id))
 	);
-	if (waiting.length >= ASKING_MAX) {
+	if (!wanted && waiting.length >= ASKING_MAX) {
 		event.preventDefault();
 		block(tab, item.getURL(), 'download');
 		return;
@@ -50,8 +58,6 @@ export function holdDownload(event: Event, item: DownloadItem, contents: WebCont
 	};
 	for (const other of paneDownloads) if (other.targetId === tab.id && other.state === 'done') other.dismissed = true;
 	paneDownloads.push(download);
-	const wanted = item.getURLChain()[0] === tab.wanted;
-	if (wanted) tab.wanted = undefined;
 	item.on('updated', (_event, state) => {
 		if (download.state !== 'saving') return;
 		if (state === 'interrupted') download.state = 'failed';

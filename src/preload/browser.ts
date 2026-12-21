@@ -16,6 +16,7 @@ export const browserPane: BrowserPaneApi = {
 				y: Math.round(request.y * zoom),
 				width: Math.round(request.width * zoom),
 				height: Math.round(request.height * zoom),
+				covered: request.covered,
 			}
 		);
 	},
@@ -46,6 +47,8 @@ export const browserPane: BrowserPaneApi = {
 	history: () => typedInvokeUnwrap(BrowserChannels.history),
 	historyDelete: (url) => typedInvokeUnwrap(BrowserChannels.historyDelete, url),
 	historyClear: () => typedInvokeUnwrap(BrowserChannels.historyClear),
+	siteDataClear: () => typedInvokeUnwrap(BrowserChannels.siteDataClear),
+	searchSet: (search) => typedInvokeUnwrap(BrowserChannels.searchSet, search),
 	passwordsStatus: () => typedInvokeUnwrap(BrowserChannels.passwordsStatus),
 	passwordsImport: () => typedInvokeUnwrap(BrowserChannels.passwordsImport),
 	passwordsList: () => typedInvokeUnwrap(BrowserChannels.passwordsList),
@@ -66,7 +69,8 @@ export const browserPane: BrowserPaneApi = {
 	addressesSave: (id, values) => typedInvokeUnwrap(BrowserChannels.addressesSave, id, values),
 	addressesDelete: (id) => typedInvokeUnwrap(BrowserChannels.addressesDelete, id),
 	downloadAnswer: (id, answer) => typedInvokeUnwrap(BrowserChannels.downloadAnswer, id, answer),
-	loginAnswer: (targetId, credentials) => typedInvokeUnwrap(BrowserChannels.loginAnswer, targetId, credentials),
+	loginAnswer: (targetId, request, credentials) =>
+		typedInvokeUnwrap(BrowserChannels.loginAnswer, targetId, request, credentials),
 	permissionAnswer: (targetId, answer) => typedInvokeUnwrap(BrowserChannels.permissionAnswer, targetId, answer),
 	dangerContinue: (targetId) => typedInvokeUnwrap(BrowserChannels.dangerContinue, targetId),
 	connections: () => typedInvokeUnwrap(BrowserChannels.connections),

@@ -1742,7 +1742,7 @@
 			"oldProfileDelete": "Sposta nel cestino…",
 			"oldProfileDone": "{{logins}} accessi salvati e {{signIns}} sessioni trasferiti.",
 			"stored": "Salvati in Kucedr",
-			"storedDescription": "{{bookmarks}} segnalibri, {{history}} voci di cronologia. Ricerca con {{host}}.",
+			"storedDescription": "{{bookmarks}} segnalibri, {{history}} voci di cronologia.",
 			"connections": {
 				"title": "Connessioni",
 				"description": "Le schede private, Tor, proxy e VPN si aprono dal pulsante con la maschera accanto a quello per una nuova scheda. Non conservano accessi, cronologia o cookie e vengono cancellate quando si chiudono.",
@@ -1774,6 +1774,13 @@
 			"clearHistoryDetail": "Tutte le pagine della cronologia del browser vengono rimosse da questo computer. I segnalibri restano. L'operazione non può essere annullata.",
 			"deleteBookmarksConfirm": "Eliminare tutti i {{count}} segnalibri?",
 			"deleteBookmarksDetail": "Tutti i segnalibri vengono rimossi da questo computer. Esportali prima per conservarne una copia. L'operazione non può essere annullata.",
+			"search": "Motore di ricerca",
+			"searchDescription": "Usato quando scrivi parole nella barra degli indirizzi o cerchi un testo selezionato.",
+			"siteData": "Cookie e dati dei siti",
+			"siteDataDescription": "Ciò che i siti conservano su questo computer per questo spazio di lavoro, compresi i tuoi accessi.",
+			"clearSiteData": "Cancella",
+			"clearSiteDataConfirm": "Cancellare i cookie e i dati dei siti?",
+			"clearSiteDataDetail": "Esci da tutti i siti aperti nel browser di questo spazio di lavoro. Segnalibri, cronologia e password salvate restano. L'operazione non può essere annullata.",
 			"looking": "Ricerca dei browser su questo computer…",
 			"used": "ultimo uso {{date}}",
 			"fromFile": "Da un file o una cartella",
@@ -3315,6 +3322,8 @@
 			"unpin": "Sblocca scheda",
 			"mute": "Disattiva l'audio della scheda",
 			"unmute": "Riattiva l'audio della scheda",
+			"audible": "Audio in riproduzione",
+			"muted": "Audio disattivato",
 			"closeOthers": "Chiudi le altre schede",
 			"closeAfter": "Chiudi le schede a destra"
 		},
@@ -3330,27 +3339,23 @@
 		},
 		"downloads": {
 			"title": "Download",
-			"save": "Scarica",
-			"cancel": "Annulla",
 			"failed": "{{file}} (non riuscito)"
 		},
 		"login": {
-			"title": "Accedi",
 			"description": "{{site}} chiede un nome utente e una password.",
 			"username": "Nome utente",
-			"password": "Password",
-			"submit": "Accedi"
+			"password": "Password"
 		},
 		"start": {
-			"title": "Nuova scheda",
 			"description": "Cerca o inserisci un indirizzo qui sopra. I siti che visiti di più e i tuoi segnalibri compariranno qui.",
-			"frequent": "Più visitati",
-			"bookmarks": "Segnalibri"
+			"frequent": "Più visitati"
 		},
 		"secure": "La connessione è cifrata",
 		"insecure": "La connessione non è cifrata",
 		"failed": "Impossibile caricare la pagina",
 		"retry": "Riprova",
+		"crashed": "La pagina ha smesso di funzionare.",
+		"fullScreen": "Premi Esc per uscire dallo schermo intero · {{site}}",
 		"routes": {
 			"private": {
 				"label": "Privata",

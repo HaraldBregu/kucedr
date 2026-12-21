@@ -1,6 +1,12 @@
 import type { TFunction } from 'i18next';
 import { getShortcutAccelerator, type ShortcutId } from '@shared/app_types';
-import type { BrowserPaneCommand, BrowserPaneTab, BrowserShortcut } from '../../../../../shared/browser';
+import type {
+	BrowserPaneCommand,
+	BrowserPaneOptions,
+	BrowserPaneTab,
+	BrowserShortcut,
+} from '../../../../../shared/browser';
+import { isRemoteUrl } from '@/lib/remote';
 import { bookmarkChoices } from './bookmarks';
 import { choose, type Choice } from './choose';
 
@@ -17,12 +23,12 @@ export async function showMenu({
 	readonly tab: BrowserPaneTab;
 	readonly reopen: boolean;
 	readonly t: TFunction;
-	readonly run: (command: BrowserPaneCommand['command'], options?: Omit<BrowserPaneCommand, 'command' | 'targetId'>) => void;
+	readonly run: (command: BrowserPaneCommand['command'], options?: BrowserPaneOptions) => void;
 	readonly perform: (shortcut: BrowserShortcut) => void;
 	readonly onAbout: () => void;
 }): Promise<void> {
 	const [bookmarks, visits] = await Promise.all([window.browserPane.bookmarks(), window.browserPane.history()]);
-	const web = /^https?:/i.test(tab.url);
+	const web = isRemoteUrl(tab.url);
 	const keyed = (id: ShortcutId, enabled = true): Choice => ({
 		label: t(`settings.shortcuts.keys.${id}`),
 		accelerator: getShortcutAccelerator(id),

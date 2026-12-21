@@ -21,6 +21,7 @@ import type {
 	BrowserBlocked,
 	BrowserDownload,
 	BrowserPaneCommand,
+	BrowserPaneOptions,
 	BrowserPaneTab,
 } from '../../../../../shared/browser';
 import type { BrowserPlace } from '../../../../../shared/browser_import';
@@ -28,6 +29,7 @@ import { loginLabel } from '../../../../../shared/login_label';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { isRemoteUrl } from '@/lib/remote';
 import { cn } from '@/lib/utils';
 import { blank } from './blank';
 import { choose } from './choose';
@@ -67,10 +69,7 @@ export function BrowserToolbar({
 	readonly downloads: readonly BrowserDownload[];
 	readonly field: RefObject<HTMLInputElement | null>;
 	readonly saved: boolean;
-	readonly onCommand: (
-		command: BrowserPaneCommand['command'],
-		options?: Omit<BrowserPaneCommand, 'command' | 'targetId'>
-	) => void;
+	readonly onCommand: (command: BrowserPaneCommand['command'], options?: BrowserPaneOptions) => void;
 	readonly onBookmark: () => void;
 	readonly onDownload: (id: string, answer: 'save' | 'cancel' | 'show') => void;
 	readonly onMenu: () => void;
@@ -89,10 +88,12 @@ export function BrowserToolbar({
 	const [open, setOpen] = useState(false);
 	const [active, setActive] = useState(-1);
 	const [hasLogins, setHasLogins] = useState(false);
-	const web = /^https?:/i.test(url);
-	const secure = web && (url.startsWith('https:') || new URL(url).hostname.endsWith('.onion'));
-	const Site = !web ? Search : secure ? Lock : LockOpen;
+	const web = isRemoteUrl(url);
+	const reached = web && !tab.error;
+	const secure = reached && (url.startsWith('https:') || new URL(url).hostname.endsWith('.onion'));
+	const Site = !reached ? Search : secure ? Lock : LockOpen;
 	const list = suggestions.slice(0, 8);
+	const chosen = active >= 0 ? list[active].url : address;
 	const showing = open && list.length > 0;
 	useEffect(() => onSuggestionsOpen(showing), [showing, onSuggestionsOpen]);
 	useEffect(() => {
@@ -213,16 +214,16 @@ export function BrowserToolbar({
 						<span className="sr-only">. {t(look.hint)}</span>
 					</Badge>
 				) : null}
-				<div className="relative min-w-0 flex-1" style={NO_DRAG}>
+				<div className="@container relative min-w-0 flex-1" style={NO_DRAG}>
 					<form
 						onSubmit={(event) => {
 							event.preventDefault();
-							go(active >= 0 ? list[active].url : address);
+							go(chosen);
 						}}
 					>
 						<Site
 							role="img"
-							aria-hidden={!web}
+							aria-hidden={!reached}
 							aria-label={t(secure ? 'browserPane.secure' : 'browserPane.insecure')}
 							className="pointer-events-none absolute top-1/2 left-2.5 z-10 size-3.5 -translate-y-1/2 text-muted-foreground"
 						/>
@@ -234,7 +235,7 @@ export function BrowserToolbar({
 							autoFocus={!url}
 							value={address}
 							spellCheck={false}
-							className={cn('h-7 rounded-full bg-muted pr-3 pl-8 text-xs md:text-xs', web && 'pr-8', web && tab.zoom && 'pr-20')}
+							className={cn('h-7 rounded-full bg-muted pr-3 pl-8 text-xs md:text-xs', web && 'pr-8', web && tab.zoom && '@[14rem]:pr-20')}
 							onChange={(event) => {
 								setAddress(event.target.value);
 								setActive(-1);
@@ -251,7 +252,7 @@ export function BrowserToolbar({
 							onKeyDown={(event) => {
 								if (event.key === 'Enter' && event.altKey) {
 									event.preventDefault();
-									onCommand('new', { url: address, route: tab.route, focus: true });
+									onCommand('new', { url: chosen, route: tab.route, focus: true });
 									setAddress(url);
 									close();
 								} else if (event.key === 'Escape') {
@@ -278,7 +279,7 @@ export function BrowserToolbar({
 									size="xs"
 									aria-label={`${t('settings.shortcuts.keys.browserZoomReset')} (${Math.round(tab.zoom * 100)}%)`}
 									title={t('settings.shortcuts.keys.browserZoomReset')}
-									className="rounded-full px-1.5 tabular-nums text-muted-foreground"
+									className="hidden rounded-full px-1.5 tabular-nums text-muted-foreground @[14rem]:inline-flex"
 									onClick={() => onCommand('zoomReset')}
 								>
 									{Math.round(tab.zoom * 100)}%

@@ -1584,6 +1584,8 @@ export interface BrowserInvokeChannelMap {
 	[BrowserChannels.history]: { args: []; result: import('./browser_import').BrowserVisit[] };
 	[BrowserChannels.historyDelete]: { args: [url: string]; result: void };
 	[BrowserChannels.historyClear]: { args: []; result: boolean };
+	[BrowserChannels.siteDataClear]: { args: []; result: boolean };
+	[BrowserChannels.searchSet]: { args: [search: string]; result: void };
 	[BrowserChannels.passwordsStatus]: { args: []; result: import('./browser_import').BrowserPasswordStatus };
 	[BrowserChannels.passwordsImport]: { args: []; result: number | null };
 	[BrowserChannels.passwordsList]: { args: []; result: import('./browser_import').BrowserLogin[] };
@@ -1617,7 +1619,7 @@ export interface BrowserInvokeChannelMap {
 		result: void;
 	};
 	[BrowserChannels.loginAnswer]: {
-		args: [targetId: string, credentials: { username: string; password: string } | null];
+		args: [targetId: string, request: number, credentials: { username: string; password: string } | null];
 		result: void;
 	};
 	[BrowserChannels.permissionAnswer]: { args: [targetId: string, answer: 'allow' | 'block' | 'dismiss']; result: void };

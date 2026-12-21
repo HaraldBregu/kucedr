@@ -11,9 +11,9 @@ type Handler = NonNullable<Parameters<Session['setPermissionRequestHandler']>[0]
 // Camera and microphone requests from a page the user browses wait for the user's answer in the
 // pane, unless the user already allowed that origin on this page. Holding the pointer and copying
 // need only a recent click. Full screen is always allowed, because a page refused once could not ask
-// again; a tab the agent drives leaves it at once. Anything else, anything in a Tor tab or a tab the
-// agent drives, and camera or microphone in a tab the agent opened or for a frame is denied without
-// asking.
+// again; a tab the agent drives, or drove a moment ago, leaves it at once. Anything else, anything in
+// a Tor tab or a tab the agent drives, and camera or microphone in a tab the agent opened or for a
+// frame is denied without asking.
 export function askPermission(route: BrowserRoute): Handler {
 	return (contents, permission, callback, details) => {
 		const kinds = uses(permission, 'mediaTypes' in details ? details.mediaTypes : undefined);

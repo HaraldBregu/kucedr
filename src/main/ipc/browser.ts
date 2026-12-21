@@ -1,12 +1,13 @@
-import { BrowserWindow, clipboard, dialog, shell, systemPreferences, type WebContents } from 'electron';
+import { BrowserWindow, clipboard, dialog, session, shell, systemPreferences, type WebContents } from 'electron';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { z } from 'zod';
 import { BROWSER_COMMANDS, BROWSER_ROUTES, type BrowserConnections } from '../../shared/browser';
+import { SEARCH_ENGINES } from '../../shared/engines';
 import { BrowserChannels } from '../../shared/ipc_channels_definitions';
 import { pollAutofill } from '../agent/tools/web/browser/autofill';
-import { closedTabs } from '../agent/tools/web/browser/closed';
 import { command } from '../agent/tools/web/browser/command';
 import { findTab } from '../agent/tools/web/browser/find';
+import { forget } from '../agent/tools/web/browser/forget';
 import { leaveFullScreen } from '../agent/tools/web/browser/leave';
 import { answerLogin } from '../agent/tools/web/browser/login';
 import { acting, pane, paneDownloads, paneEvents, paneShown, paneTabs } from '../agent/tools/web/browser/pane';
@@ -80,6 +81,8 @@ import type { WindowContextManager } from '../window_context';
 import type { IpcModule } from './core/module';
 import { TrustedRenderer } from './core/trusted';
 
+const WISH_MS = 2_000;
+const LAYOUT_MS = 200;
 const targetId = z.string().regex(/^t\d+$/);
 const edge = z.number().int().min(0).max(16_384);
 const commandSchema = z.object({
@@ -100,7 +103,7 @@ function checkConnections(value: unknown): BrowserConnections {
 	return { tor, proxy };
 }
 const viewSchema = z
-	.object({ targetId, x: edge, y: edge, width: edge.min(1), height: edge.min(1) })
+	.object({ targetId, x: edge, y: edge, width: edge.min(1), height: edge.min(1), covered: z.boolean() })
 	.nullable();
 
 const kindsSchema = z.object({
@@ -153,21 +156,26 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 		}, 250).unref();
 
 		let pending: NodeJS.Timeout | undefined;
+		const broadcast = (): void => {
+			clearTimeout(pending);
+			pending = undefined;
+			trusted.broadcastScoped(BrowserChannels.changed, tabs);
+		};
 		paneEvents.on('change', () => {
-			pending ??= setTimeout(() => {
-				pending = undefined;
-				trusted.broadcastScoped(BrowserChannels.changed, tabs);
-			}, 100);
+			pending ??= setTimeout(broadcast, 100);
 		});
 		trusted.query(BrowserChannels.state, () => tabs());
-		const wishes = new WeakSet<WebContents>();
+		const wishes = new WeakMap<WebContents, number>();
 		trusted.commandWithEvent(BrowserChannels.command, async ({ sender }, request) => {
 			const parsed = commandSchema.parse(request);
 			await command(parsed);
+			broadcast();
 			if (!parsed.focus) return;
 			const current = paneShown.get(sender);
-			if (current && current.id === parsed.targetId && paneTabs.has(current.id)) current.view.webContents.focus();
-			else wishes.add(sender);
+			const opens = ['new', 'reopen', 'duplicate'].includes(parsed.command);
+			if (!opens && current && current.id === parsed.targetId && paneTabs.has(current.id) && current.view.getVisible())
+				current.view.webContents.focus();
+			else wishes.set(sender, Date.now());
 		});
 		trusted.query(BrowserChannels.sources, () => browserSources());
 		trusted.command(BrowserChannels.importData, async (request) => {
@@ -238,6 +246,7 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 				history().filter((item) => item.url !== target),
 				true
 			);
+			forget(target);
 		});
 		trusted.commandWithEvent(BrowserChannels.historyClear, async ({ sender }) => {
 			const confirmed = await confirmDeletion(
@@ -247,11 +256,22 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 			);
 			if (confirmed) {
 				history([], true);
-				const { id } = currentWorkspace();
-				closedTabs.splice(0, Infinity, ...closedTabs.filter((closed) => closed.workspace !== id));
-				paneEvents.emit('change');
+				forget();
 			}
 			return confirmed;
+		});
+		trusted.commandWithEvent(BrowserChannels.siteDataClear, async ({ sender }) => {
+			const confirmed = await confirmDeletion(sender, text().clearSiteDataConfirm, text().clearSiteDataDetail);
+			if (confirmed) {
+				const browsing = session.fromPartition(currentWorkspace().partition);
+				await browsing.clearData();
+				await browsing.clearAuthCache();
+			}
+			return confirmed;
+		});
+		trusted.command(BrowserChannels.searchSet, (search) => {
+			const url = z.enum(SEARCH_ENGINES.map((engine) => engine.url)).parse(search);
+			library({ ...library(), search: url });
 		});
 		trusted.commandWithEvent(BrowserChannels.bookmarksClear, async ({ sender }) => {
 			const current = library();
@@ -427,9 +447,9 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 			const download = paneDownloads.find((item) => item.id === wanted && item.workspace.id === workspace);
 			if (download) answerDownload(download, z.enum(['save', 'cancel', 'dismiss', 'show']).parse(answer));
 		});
-		trusted.command(BrowserChannels.loginAnswer, (id, credentials) => {
+		trusted.command(BrowserChannels.loginAnswer, (id, request, credentials) => {
 			const tab = findTab(targetId.parse(id));
-			if (tab)
+			if (tab?.login?.id === z.number().parse(request))
 				answerLogin(
 					tab,
 					z.object({ username: z.string().max(1024), password: z.string().max(4096) }).nullable().parse(credentials)
@@ -483,11 +503,15 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 			const tab = next ? findTab(next.targetId) : undefined;
 			const window = BrowserWindow.fromWebContents(sender);
 			const current = paneShown.get(sender);
-			const wished = wishes.delete(sender);
-			let typing = false;
-			if (current && current !== tab && paneTabs.has(current.id)) {
+			const lost = !current && window?.isFocused() === true && !sender.isFocused();
+			let typing = lost;
+			if (current && (current !== tab || next?.covered) && paneTabs.has(current.id)) {
 				typing = current.view.webContents.isFocused();
-				if (current.full) void leaveFullScreen(current);
+				if (current.full)
+					setTimeout(() => {
+						if (current.full && !(paneShown.get(sender) === current && current.view.getVisible()))
+							void leaveFullScreen(current);
+					}, LAYOUT_MS);
 				current.view.setVisible(false);
 			}
 			paneShown.delete(sender);
@@ -504,14 +528,22 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 			const bounds = { x: next.x, y: next.y, width: next.width, height: next.height };
 			if (tab.full) tab.full = bounds;
 			else tab.view.setBounds(bounds);
-			tab.view.setVisible(true);
+			tab.view.setVisible(!next.covered);
 			paneShown.set(sender, tab);
 			if (!watched.has(sender)) {
 				watched.add(sender);
 				sender.once('destroyed', () => paneShown.delete(sender));
 			}
+			if (next.covered) {
+				if (typing) sender.focus();
+				return;
+			}
 			void wake(tab).catch(() => undefined);
-			if (typing || wished) void tab.ready.then(() => tab.view.webContents.focus()).catch(() => undefined);
+			const wished = Date.now() - (wishes.get(sender) ?? 0) <= WISH_MS;
+			wishes.delete(sender);
+			if (wished || tab.keyboard || lost || tab.full) void tab.ready.then(() => tab.view.webContents.focus()).catch(() => undefined);
+			else if (typing) sender.focus();
+			tab.keyboard = false;
 		});
 	}
 }

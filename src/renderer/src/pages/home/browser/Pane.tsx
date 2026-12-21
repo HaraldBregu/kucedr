@@ -1,9 +1,10 @@
 import { useEffect, useEffectEvent, useRef, useState, type ReactElement } from 'react';
+import { flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { SHORTCUTS, type ShortcutId } from '@shared/app_types';
 import type {
-	BrowserDownload,
 	BrowserPaneCommand,
+	BrowserPaneOptions,
 	BrowserPaneState,
 	BrowserPaneTab,
 	BrowserShortcut,
@@ -52,7 +53,9 @@ export function BrowserPane({
 	const root = useRef<HTMLElement>(null);
 	const address = useRef<HTMLInputElement>(null);
 	const finder = useRef<HTMLInputElement>(null);
+	const held = useRef(false);
 	const signed = useRef(false);
+	const request = active.login?.id;
 	const [finding, setFinding] = useState<string>();
 	const [query, setQuery] = useState('');
 	const [about, setAbout] = useState(false);
@@ -87,6 +90,9 @@ export function BrowserPane({
 		};
 	}, []);
 	useEffect(() => setError(null), [active.targetId, active.url]);
+	useEffect(() => {
+		if (held.current && document.activeElement === document.body) root.current?.focus();
+	});
 	useEffect(
 		() =>
 			window.browserPane.onManagePasswords(() => {
@@ -98,7 +104,7 @@ export function BrowserPane({
 	const run = (
 		targetId: string,
 		command: BrowserPaneCommand['command'],
-		options?: Omit<BrowserPaneCommand, 'command' | 'targetId'>
+		options?: BrowserPaneOptions
 	): void => {
 		setError(null);
 		void window.browserPane.command({ targetId, command, ...options }).catch(fail);
@@ -113,10 +119,22 @@ export function BrowserPane({
 	const select = (tab: BrowserPaneTab | undefined): void => {
 		if (tab) run(tab.targetId, 'focus', { focus: true });
 	};
-	const step = (back: boolean): void => (finding === active.targetId ? find(query, back) : setFinding(active.targetId));
+	const openFind = (): void => {
+		flushSync(() => setFinding(active.targetId));
+		finder.current?.focus();
+		finder.current?.select();
+	};
+	const step = (back: boolean): void => {
+		if (!query) return openFind();
+		setFinding(active.targetId);
+		find(query, back);
+	};
 	const send = (command: BrowserPaneCommand['command']) => (): void => run(active.targetId, command);
 	const actions: Partial<Record<ShortcutId, (digit: number) => void>> = {
-		browserNewTab: send('new'),
+		browserNewTab: () => {
+			root.current?.focus();
+			run(active.targetId, 'new');
+		},
 		browserCloseTab: () => {
 			root.current?.focus();
 			run(active.targetId, 'close', { focus: true });
@@ -132,11 +150,7 @@ export function BrowserPane({
 		browserReload: send('reload'),
 		browserHardReload: send('hardReload'),
 		browserInspect: send('inspect'),
-		browserFind: () => {
-			setFinding(active.targetId);
-			finder.current?.focus();
-			finder.current?.select();
-		},
+		browserFind: openFind,
 		browserFindNext: () => step(false),
 		browserFindPrevious: () => step(true),
 		browserBookmark: () => void bookmark.toggle().catch(fail),
@@ -171,8 +185,14 @@ export function BrowserPane({
 			ref={root}
 			tabIndex={-1}
 			aria-label="Browser"
-			data-browser-pane
+			data-browser-pane={blank(active) ? 'start' : 'page'}
 			className="flex h-full min-w-0 flex-col bg-background outline-none"
+			onFocus={() => {
+				held.current = true;
+			}}
+			onBlur={(event) => {
+				held.current = event.currentTarget.contains(event.relatedTarget);
+			}}
 			onKeyDown={(event) => {
 				const shortcut = pressed(
 					{
@@ -185,8 +205,9 @@ export function BrowserPane({
 					},
 					IS_MAC
 				);
-				if (!shortcut) return;
+				if (!shortcut || (shortcut.target === 'page' && blank(active))) return;
 				event.preventDefault();
+				if (!event.currentTarget.contains(event.target as Node)) return;
 				if (!event.repeat || shortcut.target === 'page') perform(shortcut);
 			}}
 			// On macOS the mouse's back and forward buttons over the tab strip and toolbar move the tab;
@@ -203,7 +224,7 @@ export function BrowserPane({
 				tabs={tabs}
 				active={active.targetId}
 				onSelect={(targetId, focus) => run(targetId, 'focus', { focus })}
-				onClose={(targetId) => run(targetId, 'close')}
+				onClose={(targetId) => run(targetId, 'close', { focus: targetId === active.targetId })}
 				onNew={(route) => run(active.targetId, 'new', { route })}
 				onMove={(targetId, index) => run(targetId, 'move', { index })}
 				onMute={(targetId) => run(targetId, 'mute')}
@@ -255,12 +276,12 @@ export function BrowserPane({
 					onAnswer={(answer) =>
 						void window.browserPane
 							.passwordsOffer(active.targetId, answer)
-							.catch((cause: unknown) => setError(cause instanceof Error ? cause.message : String(cause)))
+							.catch(fail)
 					}
 				/>
 			) : null}
 			{downloads
-				.filter((download: BrowserDownload) => download.targetId === active.targetId && !download.dismissed)
+				.filter((download) => download.targetId === active.targetId && !download.dismissed)
 				.map((download) => (
 					<BrowserDownloadBar
 						key={download.id}
@@ -274,7 +295,7 @@ export function BrowserPane({
 					onAnswer={(answer) =>
 						void window.browserPane
 							.permissionAnswer(active.targetId, answer)
-							.catch((cause: unknown) => setError(cause instanceof Error ? cause.message : String(cause)))
+							.catch(fail)
 					}
 				/>
 			) : null}
@@ -312,7 +333,7 @@ export function BrowserPane({
 								onContinue={() =>
 									void window.browserPane
 										.dangerContinue(active.targetId)
-										.catch((cause: unknown) => setError(cause instanceof Error ? cause.message : String(cause)))
+										.catch(fail)
 								}
 							/>
 						) : active.error ? (
@@ -322,6 +343,7 @@ export function BrowserPane({
 							/>
 						) : blank(active) && !active.loading ? (
 							<BrowserStart
+								key={active.targetId}
 								route={active.route}
 								onOpen={(url) => run(active.targetId, 'navigate', { url, focus: true })}
 							/>
@@ -340,21 +362,24 @@ export function BrowserPane({
 				}}
 			/>
 			<EditDialog
-				title={t('browserPane.login.title')}
-				description={t('browserPane.login.description', { site: active.login })}
+				key={request}
+				title={t('common.signIn')}
+				description={t('browserPane.login.description', { site: active.login?.site })}
 				fields={[
 					{ name: 'username', label: t('browserPane.login.username') },
 					{ name: 'password', label: t('browserPane.login.password'), type: 'password' },
 				]}
 				values={active.login ? NO_VALUES : null}
-				action={t('browserPane.login.submit')}
+				action={t('common.signIn')}
 				onClose={() => {
-					if (!signed.current) void window.browserPane.loginAnswer(active.targetId, null).catch(fail);
+					if (!signed.current && request !== undefined)
+						void window.browserPane.loginAnswer(active.targetId, request, null).catch(fail);
 					signed.current = false;
 					run(active.targetId, 'focus', { focus: true });
 				}}
 				onSave={async ({ username = '', password = '' }) => {
-					await window.browserPane.loginAnswer(active.targetId, { username, password });
+					if (request !== undefined)
+						await window.browserPane.loginAnswer(active.targetId, request, { username, password });
 					signed.current = true;
 				}}
 			/>
@@ -362,8 +387,10 @@ export function BrowserPane({
 				<DialogContent>
 					<DialogHeader>
 						<DialogTitle>{t('browserPane.about.title')}</DialogTitle>
-						<DialogDescription>{t('browserPane.about.supports')}</DialogDescription>
-						<DialogDescription>{t('browserPane.about.limits')}</DialogDescription>
+						<DialogDescription className="space-y-2">
+							<span className="block">{t('browserPane.about.supports')}</span>
+							<span className="block">{t('browserPane.about.limits')}</span>
+						</DialogDescription>
 					</DialogHeader>
 				</DialogContent>
 			</Dialog>

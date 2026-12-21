@@ -1,4 +1,4 @@
-import { session, WebContentsView } from 'electron';
+import { session, WebContentsView, type WebContents } from 'electron';
 import type { BrowserRoute } from '../../../../../shared/browser';
 import { visit } from '../../../../browser/visit';
 import { isPrivacyEnabled } from '../../../../privacy/state';
@@ -10,6 +10,7 @@ import { resetAutofill } from './autofill';
 import { watchMouseButtons } from './buttons';
 import { drop, readCapture } from './capture';
 import { showPageMenu } from './context';
+import { driven } from './driven';
 import { favicon } from './favicon';
 import { fillWindow } from './fill';
 import { answerPermission } from './answer';
@@ -19,13 +20,18 @@ import { prepare, VPN_DOWN, vpnBroken } from './prepare';
 import { answerDownload } from './release';
 import { disguise } from './disguise';
 import { attachFrames } from './frames';
+import { free } from './free';
+import { gesture } from './gesture';
 import { watchKeys } from './keys';
 import { leaveFullScreen } from './leave';
+import { workspaceTabs } from './local';
 import { answerLogin } from './login';
 import { openMail } from './mail';
 import { opens } from './opens';
 import { popup } from './popup';
+import { raise } from './raise';
 import { spawn } from './spawn';
+import { words } from './words';
 import { zoom } from './zoom';
 import { currentWorkspace } from '../../../../workspaces/current';
 import { workspaceRoute } from '../../../../workspaces/route';
@@ -33,23 +39,28 @@ import { workspaceScope } from '../../../../workspaces/scope';
 import { isAnonymous } from '../../../session/session_is_anonymous';
 import { CONSOLE_BUFFER_MAX } from './limits';
 
-const PAGE = /^(https?|blob):/i;
+const PAGE = /^(https?:|blob:|about:blank)/i;
+const PRESS = /^(mouseDown|rawKeyDown|keyDown|gestureTap|touchEnd)$/;
 const PINCH_MAX = 4;
+const TABS_MAX = 50;
 let disposable = 0;
+let logins = 0;
 
 // Direct tabs share the profile with the user's logins. Every other tab gets its own in-memory
-// profile (shared only with its popups), wiped when its last tab closes.
+// profile (shared only with the tabs and popups opened from it), wiped when its last tab closes.
 export function createTab(
 	chat?: string,
 	owner?: string,
 	route: BrowserRoute = chat !== undefined && isAnonymous(currentWorkspace().sessions, chat) && workspaceRoute(currentWorkspace().id) === 'direct'
 		? 'private'
 		: workspaceRoute(currentWorkspace().id),
-	partition = route === 'direct' ? currentWorkspace().partition : `${route}-${++disposable}`
+	partition = route === 'direct' ? currentWorkspace().partition : `${route}-${++disposable}`,
+	guest?: WebContents
 ): BrowserTab {
 	const workspace = currentWorkspace();
 	const prepared = prepare(partition, route);
 	const view = new WebContentsView({
+		...(guest ? { webContents: guest } : {}),
 		webPreferences: {
 			partition,
 			sandbox: true,
@@ -91,7 +102,8 @@ export function createTab(
 		tab.error = error instanceof Error ? error.message : String(error);
 		changed();
 	});
-	contents.setWebRTCIPHandlingPolicy(webrtc(isPrivacyEnabled() || route === 'tor' || route === 'proxy' || route === 'vpn'));
+	const routed = (): boolean => isPrivacyEnabled() || route === 'tor' || route === 'proxy' || route === 'vpn';
+	contents.setWebRTCIPHandlingPolicy(webrtc(routed()));
 	const emulateFocus = (): void =>
 		void contents.debugger
 			.sendCommand('Emulation.setFocusEmulationEnabled', { enabled: true })
@@ -99,39 +111,43 @@ export function createTab(
 	emulateFocus();
 	contents.on('devtools-closed', emulateFocus);
 	contents.setVisualZoomLevelLimits(1, PINCH_MAX).catch(() => undefined);
-	const driven = (): boolean => tab.chat !== undefined && acting.has(tab.chat);
-	contents.setWindowOpenHandler(({ url, disposition, referrer, postBody }) => {
-		if (/^https?:/i.test(url) && tracker(new URL(url).hostname, 'popup', contents.getURL())) {
-			block(tab, url, 'tracker');
-		} else if (
+	const crowded = (): boolean => workspaceScope.run(workspace, workspaceTabs).length >= TABS_MAX;
+	contents.setWindowOpenHandler(({ url, disposition, referrer }) => {
+		const separate =
+			disposition === 'new-window' &&
 			opens({
 				route,
-				agent: tab.agent === true || driven(),
+				agent: tab.agent === true || driven(tab),
 				open: tab.popup !== undefined && !tab.popup.isDestroyed(),
 				touched: tab.touched,
 				top: contents.getURL(),
 				url,
-			})
-		) {
-			return { action: 'allow', createWindow: (options) => popup(tab, options) };
-		} else if (PAGE.test(url)) {
-			spawn(tab, url, {
-				background: disposition === 'background-tab' && !driven(),
-				load: {
-					httpReferrer: referrer,
-					...(postBody
-						? {
-								postData: postBody.data,
-								extraHeaders: `content-type: ${postBody.contentType}${postBody.boundary ? `; boundary=${postBody.boundary}` : ''}`,
-							}
-						: {}),
-				},
 			});
-		} else openMail(tab, url);
+		const load = route === 'tor' ? undefined : { httpReferrer: referrer };
+		if (/^https?:/i.test(url) && tracker(new URL(url).hostname, 'popup', contents.getURL())) {
+			block(tab, url, 'tracker');
+		} else if (url && !PAGE.test(url)) {
+			openMail(tab, url);
+		} else if (!separate && crowded() && !gesture(tab)) {
+			if (!tab.blocked.some((item) => item.reason === 'popup')) block(tab, url, 'popup');
+		} else {
+			if (crowded()) tab.touched = undefined;
+			if (disposition !== 'background-tab' && !routed())
+				return {
+					action: 'allow',
+					outlivesOpener: !separate,
+					overrideBrowserWindowOptions: { webPreferences: { focusOnNavigation: separate } },
+					createWindow: (options) => {
+						const { webContents: guest } = options as { webContents?: WebContents };
+						return separate && guest ? popup(tab, options) : spawn(tab, url, { guest, load });
+					},
+				};
+			spawn(tab, url, { background: disposition === 'background-tab' && !driven(tab), load });
+		}
 		return { action: 'deny' };
 	});
 	contents.on('input-event', (_event, input) => {
-		if (input.type !== 'mouseMove' && input.type !== 'mouseWheel') tab.touched = Date.now();
+		if (PRESS.test(input.type) && !driven(tab)) tab.touched = Date.now();
 	});
 	contents.on('will-navigate', (event, url) => {
 		if (PAGE.test(url)) return;
@@ -145,6 +161,7 @@ export function createTab(
 		if (tab.logs.length > CONSOLE_BUFFER_MAX) tab.logs.shift();
 	});
 	contents.on('did-start-navigation', (event) => {
+		if (event.isMainFrame && event.initiator) raise(tab, event.initiator);
 		if (!event.isMainFrame || event.isSameDocument || !PAGE.test(event.url)) return;
 		tab.blocked.length = 0;
 		tab.trackers = 0;
@@ -179,15 +196,15 @@ export function createTab(
 	});
 	contents.on('render-process-gone', (_event, { reason }) => {
 		if (reason === 'clean-exit') return;
-		tab.error = 'The page stopped working.';
+		tab.error = words().crashed;
 		changed();
 	});
 	contents.on('login', (event, details, auth, answer) => {
 		const mainFrame = 'isMainFrame' in details && details.isMainFrame === true;
-		if (auth.isProxy || !mainFrame || !tab.chat || driven()) return;
+		if (auth.isProxy || !mainFrame || !tab.chat || driven(tab)) return;
 		event.preventDefault();
 		answerLogin(tab, null);
-		tab.login = { origin: new URL(details.url).origin, answer };
+		tab.login = { id: ++logins, origin: new URL(details.url).origin, answer };
 		changed();
 	});
 	contents.on('found-in-page', (_event, { activeMatchOrdinal, matches }) => {
@@ -196,7 +213,9 @@ export function createTab(
 		changed();
 	});
 	contents.on('context-menu', (_event, params) => showPageMenu(tab, params));
-	contents.on('enter-html-full-screen', () => (driven() ? void leaveFullScreen(tab) : fillWindow(tab)));
+	contents.on('enter-html-full-screen', () =>
+		free(tab) && view.getVisible() ? fillWindow(tab) : void leaveFullScreen(tab)
+	);
 	contents.on('zoom-changed', (_event, direction) => zoom(tab, direction));
 	for (const name of [
 		'did-start-loading',
