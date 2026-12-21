@@ -131,8 +131,8 @@ export function Drawer({
 							<div
 								key={id}
 								className={cn(
-									'group/row flex h-[22px] items-center gap-1 pr-1 text-[13px] text-muted-foreground/70 hover:text-foreground',
-									group === active && 'text-chart-2 hover:text-chart-2'
+									'group/row flex h-[22px] items-center gap-1 pr-1 text-[13px] text-sidebar-foreground/70 hover:text-sidebar-foreground',
+									group === active && 'font-medium text-sidebar-foreground'
 								)}
 								onMouseDown={(event) => event.button === 1 && event.preventDefault()}
 								onAuxClick={(event) => event.button === 1 && kill(group, id)}
