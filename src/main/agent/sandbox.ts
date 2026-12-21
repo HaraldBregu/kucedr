@@ -1,6 +1,6 @@
 import { processTreeAlive } from './execution/alive';
 import { terminateProcessTree } from './execution/terminate';
-import { existsSync, lstatSync } from 'node:fs';
+import { existsSync, lstatSync, statSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {
@@ -128,14 +128,17 @@ export class ExecSandbox {
 		const hosts = [...refused];
 		refused.clear();
 		const annotated = SandboxManager.annotateStderrWithSandboxFailures(commandId, stderr);
+		const blocked = stderr.match(/(\/[^\s'"`:]+)['"`]?: (?:Operation not permitted|Permission denied)/)?.[1];
+		const folder = blocked && (statSync(blocked, { throwIfNoEntry: false })?.isDirectory() ? blocked : path.dirname(blocked));
+		const ask = `To ask the user for an outside folder, list it in readRoots when the command only reads it${folder ? ` (here readRoots: [${JSON.stringify(folder)}])` : ''}, or in additionalRoots when it writes there.`;
 		if (hosts.length > 0) {
 			return `${annotated.replaceAll('(user denied)', '(not on the allowed sites)')}\nNetwork access to ${hosts.join(', ')} was refused: commands may only reach the sites allowed in Settings > Privacy. Retry with allowHosts listing the sites the command needs to ask the user.`;
 		}
 		if (annotated !== stderr) {
-			return `${annotated}\nA sandbox restriction blocked this operation. To ask the user for an outside folder, list it in readRoots when the command only reads it, or in additionalRoots when it writes there. A command that listens on a port or connects to a local service needs elevated.`;
+			return `${annotated}\nA sandbox restriction blocked this operation. ${ask} A command that listens on a port or connects to a local service needs elevated.`;
 		}
 		if (/operation not permitted|permission denied|access is denied|\bEPERM\b/i.test(stderr)) {
-			return `${stderr}\nThe sandbox may have blocked this operation. To ask the user for an outside folder, list it in readRoots when the command only reads it, or in additionalRoots when it writes there. A command that listens on a port or connects to a local service needs elevated.`;
+			return `${stderr}\nThe sandbox may have blocked this operation. ${ask} A command that listens on a port or connects to a local service needs elevated.`;
 		}
 		if ([...stderr.matchAll(/(\/[^\s'"`:]+)['"`]?: No such file or directory/g)].some(([, file]) => existsSync(file))) {
 			return `${stderr}\nThat path exists, but the sandbox hides folders the user has not opened to commands. To ask the user, list the folder in readRoots when the command only reads it, or in additionalRoots when it writes there.`;
