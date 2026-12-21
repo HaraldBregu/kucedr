@@ -112,7 +112,7 @@ describe('provider credential IPC boundary', () => {
 		);
 		const listResult = await handler(registerQueryWithEvent, ProviderChannels.list)({}, 'models');
 
-		const saved = { id: 'openai', name: 'OpenAI', baseUrl: 'https://api.openai.com/v1', saved: true };
+		const saved = { id: 'openai', name: 'OpenAI', baseUrl: 'https://api.openai.com/v1', saved: true, hint: '••••cret' };
 		expect(getResult).toEqual(saved);
 		expect(listResult).toEqual([saved]);
 	});
@@ -150,6 +150,7 @@ describe('provider credential IPC boundary', () => {
 			name: 'OpenAI',
 			baseUrl: 'https://api.openai.com/v1',
 			saved: true,
+			hint: '••••cret',
 		});
 	});
 
@@ -179,6 +180,7 @@ describe('provider credential IPC boundary', () => {
 			name: 'Custom model provider',
 			baseUrl: 'https://models.example/v1',
 			saved: true,
+			hint: '••••',
 		});
 	});
 
@@ -285,7 +287,7 @@ describe('provider credential IPC boundary', () => {
 			'databases'
 		);
 		expect(listProviders).toHaveBeenCalledWith('databases');
-		const status = { id: 'pinecone', name: 'Pinecone', baseUrl: 'https://api.pinecone.io', saved: true };
+		const status = { id: 'pinecone', name: 'Pinecone', baseUrl: 'https://api.pinecone.io', saved: true, hint: '••••cret' };
 		expect(saved).toEqual(status);
 		expect(listed).toEqual([status]);
 		expect(() =>
