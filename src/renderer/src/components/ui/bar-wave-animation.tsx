@@ -27,17 +27,18 @@ export function BarWaveAnimation({
 		if (!svg || !path) return;
 
 		const context = active && !analyser && mediaStream ? new AudioContext() : null;
-		const input = analyser ?? context?.createAnalyser();
-		if (context && input && mediaStream) {
-			input.fftSize = 1024;
-			context.createMediaStreamSource(mediaStream).connect(input);
+		const created = context?.createAnalyser();
+		if (context && created && mediaStream) {
+			created.fftSize = 1024;
+			context.createMediaStreamSource(mediaStream).connect(created);
 			void context.resume();
 		}
+		const input = analyser ?? created;
 
 		const samples = new Uint8Array(input?.fftSize ?? 0);
-		let levels = new Float32Array(0);
-		let level = 0;
+		const meter = { levels: new Float32Array(0), level: 0 };
 		const draw = () => {
+			const { levels } = meter;
 			let d = '';
 			for (let i = 0; i < levels.length; i++) {
 				const half = 0.25 + levels[i] * (height / 2 - 2);
@@ -48,9 +49,9 @@ export function BarWaveAnimation({
 		const observer = new ResizeObserver(([entry]) => {
 			const count = Math.floor(entry.contentRect.width / 5);
 			const next = new Float32Array(count);
-			const keep = Math.min(count, levels.length);
-			next.set(levels.subarray(levels.length - keep), count - keep);
-			levels = next;
+			const keep = Math.min(count, meter.levels.length);
+			next.set(meter.levels.subarray(meter.levels.length - keep), count - keep);
+			meter.levels = next;
 			draw();
 		});
 		observer.observe(svg);
@@ -61,12 +62,13 @@ export function BarWaveAnimation({
 			for (const sample of samples) energy += ((sample - 128) / 128) ** 2;
 			const rms = Math.sqrt(energy / samples.length);
 			const amplitude = Math.sqrt(Math.min(1, Math.max(0, rms - 0.01) * 7));
-			level += (amplitude - level) * (amplitude > level ? 0.8 : 0.4);
+			const { levels } = meter;
+			meter.level += (amplitude - meter.level) * (amplitude > meter.level ? 0.8 : 0.4);
 			if (reducedMotion) {
-				levels.fill(level);
+				levels.fill(meter.level);
 			} else {
 				levels.copyWithin(0, 1);
-				levels[levels.length - 1] = level;
+				levels[levels.length - 1] = meter.level;
 			}
 			draw();
 		}, reducedMotion ? 200 : 40) : undefined;
