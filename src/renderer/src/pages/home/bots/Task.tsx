@@ -10,6 +10,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { cn } from '@/lib/utils';
+import { effortLevels } from '../effort/levels';
+import type { ModelGroup } from '../groups';
 import { BotRow } from './Row';
 import { DeviceTrigger } from './triggers/Device';
 import { EventTrigger } from './triggers/Event';
@@ -34,12 +36,13 @@ const STARTS: Record<Exclude<Category, 'manual'>, BotTrigger> = {
 // With onRemove it is a task in the bot's list, shown as one line that opens; without, the task being added, open as it is.
 // botId: the saved bot the task belongs to; bots: the other bots of the workspace, which the task can wait for;
 // paused: its last runs failed, so it no longer starts by itself; onOpen: the line opens the task on a page of its own instead.
-// agents: a terminal bot's coding agents installed here, which the task can run on in place of the bot's.
+// agents: the coding agents a bot on one can run the task on in place of its own; models: the models a bot on a model can.
 export function BotTaskRow({
 	task,
 	botId,
 	bots = [],
 	agents,
+	models,
 	paused,
 	onChange,
 	onRemove,
@@ -49,6 +52,7 @@ export function BotTaskRow({
 	readonly botId?: string;
 	readonly bots?: readonly Bot[];
 	readonly agents?: readonly (Omit<ModelProviderGroup, 'models'> & { readonly models: readonly { readonly id: string; readonly name: string; readonly thinkingLevels?: readonly CodingThinkingLevel[] }[] })[];
+	readonly models?: readonly ModelGroup[];
 	readonly paused?: boolean;
 	readonly onChange: (task: BotTaskInput) => void;
 	readonly onRemove?: () => void;
@@ -59,9 +63,16 @@ export function BotTaskRow({
 	const { trigger, ...rest } = task;
 	const category: Category = !trigger ? 'manual' : trigger.kind === 'schedule' || trigger.kind === 'start' ? 'time' : trigger.kind;
 	const set = (next: BotTrigger): void => onChange({ ...rest, trigger: next });
-	const { harness, ...bare } = task;
+	const { harness, model, effort, ...bare } = task;
+	const efforts = model ? effortLevels(models ?? [], model.providerId, model.modelId) : { levels: [] };
 	const thinking = (agents?.find((agent) => agent.id === harness?.id)?.models.find((model) => model.id === harness?.modelId)?.thinkingLevels ?? CODING_THINKING_LEVELS).filter(
 		(level): level is Exclude<CodingThinkingLevel, 'off'> => level !== 'off'
+	);
+	const select = 'h-8 max-w-56 gap-1.5 px-2 text-sm font-normal text-muted-foreground shadow-none hover:text-foreground [&>svg:last-child]:hidden';
+	const clear = (label: string): ReactElement => (
+		<Button type="button" variant="ghost" size="icon-sm" aria-label={label} title={label} onClick={() => onChange(bare)}>
+			<X />
+		</Button>
 	);
 	const categories = [
 		{ id: 'manual', icon: Hand, label: t('bots.category.manual', 'By hand') },
@@ -149,14 +160,32 @@ export function BotTaskRow({
 									effort={thinking.find((level) => level === harness?.effort)}
 									onEffortChange={(next) => harness && onChange({ ...task, harness: { ...harness, effort: thinking.find((level) => level === next) } })}
 									showFieldLabel={false}
-									buttonClassName="h-8 max-w-56 gap-1.5 px-2 text-sm font-normal text-muted-foreground shadow-none hover:text-foreground [&>svg:last-child]:hidden"
+									buttonClassName={select}
 									labels={{ label: t('bots.taskAgent', 'Agent'), placeholder: t('bots.taskAgentBot', "The bot's") }}
 								/>
-								{harness && (
-									<Button type="button" variant="ghost" size="icon-sm" aria-label={t('bots.taskAgentClear', "Use the bot's agent")} title={t('bots.taskAgentClear', "Use the bot's agent")} onClick={() => onChange(bare)}>
-										<X />
-									</Button>
-								)}
+								{harness && clear(t('bots.taskAgentClear', "Use the bot's agent"))}
+							</BotRow>
+						)}
+						{models && (
+							<BotRow title={t('bots.model', 'Model')} hint={model ? undefined : t('bots.taskModelHint', "Runs on the bot's model.")}>
+								<ModelProviderSelect
+									idPrefix="bot-task"
+									providerGroups={models}
+									providerId={model?.providerId ?? ''}
+									modelId={model?.modelId ?? ''}
+									onChange={(providerId, modelId) => onChange({ ...bare, ...(providerId && modelId ? { model: { providerId, modelId } } : {}) })}
+									disabled={models.length === 0}
+									inline
+									compactPopover
+									effortLevels={efforts.levels}
+									effort={effort && efforts.levels.includes(effort) ? effort : undefined}
+									defaultEffort={efforts.fallback}
+									onEffortChange={(next) => model && onChange({ ...bare, model, ...(next ? { effort: next } : {}) })}
+									showFieldLabel={false}
+									buttonClassName={select}
+									labels={{ label: t('bots.model', 'Model'), placeholder: t('bots.taskAgentBot', "The bot's") }}
+								/>
+								{model && clear(t('bots.taskModelClear', "Use the bot's model"))}
 							</BotRow>
 						)}
 						{agents && harness && (

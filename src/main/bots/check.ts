@@ -12,6 +12,7 @@ import {
 import { BOT_TOOL_IDS } from '../../shared/bot_tools';
 import { botIds } from '../../shared/bot_ids';
 import { CODING_THINKING_LEVELS } from '../../shared/coding_types';
+import { terminalPrograms } from '../../shared/terminal';
 import { codingHarnesses } from '../coding/harnesses';
 import { checkFolder } from './folder';
 import { checkTask } from './task';
@@ -76,6 +77,11 @@ export function checkBot(input: BotInput): Omit<Bot, 'id' | 'createdAt' | 'works
 		throw new Error('A bot can have at most 20 background tasks.');
 	const tasks = (input.tasks ?? []).map(checkTask);
 	if (new Set(tasks.map((task) => task.id)).size !== tasks.length) throw new Error('Invalid background tasks.');
+	// A task picks within the bot's kind: a model on a bot on a model, a coding agent on one on an agent, a program on a terminal bot.
+	if (tasks.some((task) => (task.model && harness) || (task.harness && !harness)))
+		throw new Error(harness ? 'A bot on a coding agent runs its tasks on a coding agent, not a model.' : 'A bot on a model runs its tasks on a model, not a coding agent.');
+	if (harness?.terminal && tasks.some((task) => task.harness && !terminalPrograms.some((name) => name === task.harness?.id)))
+		throw new Error(`A terminal bot's task runs on one of ${terminalPrograms.join(', ')}.`);
 	return {
 		name,
 		...(detail ? { detail } : {}),

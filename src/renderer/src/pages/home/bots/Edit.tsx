@@ -37,6 +37,7 @@ import type { ModelReasoningEffort } from '@shared/agent_types';
 import { CODING_THINKING_LEVELS, type CodingHarnessInfo, type CodingModel, type CodingThinkingLevel } from '@shared/coding_types';
 import type { LibraryFile } from '@shared/library_types';
 import type { SkillInfo } from '@shared/skills_types';
+import { terminalPrograms } from '@shared/terminal';
 import { libraryFileUrl } from '@/pages/library/url';
 import { MediaModel } from '../../workspace/MediaModel';
 import { Picker, type PickerGroup } from './Picker';
@@ -315,7 +316,12 @@ export function BotEdit({
 			tools,
 			toolsAsk: toolsAsk.filter(on),
 			mcp,
-			tasks,
+			// A task keeps what it picked only while the bot runs on that kind: a model, a coding agent or a terminal program.
+			tasks: tasks.map(({ harness: agent, model: picked, effort: level, ...task }) => ({
+				...task,
+				...(harness && agent && (!harness.terminal || terminalPrograms.some((program) => program === agent.id)) ? { harness: agent } : {}),
+				...(!harness && picked ? { model: picked, ...(level ? { effort: level } : {}) } : {}),
+			})),
 		};
 		setSaving(true);
 		setError('');
@@ -808,7 +814,7 @@ export function BotEdit({
 								task={task}
 								botId={bot?.id}
 								bots={others}
-								agents={harness?.terminal ? terminals : undefined}
+								agents={harness && (harness.terminal ? terminals : signed)} models={harness ? undefined : groups}
 								paused={Boolean(task.id && task.trigger && taskPaused(bot?.runs, task.id))}
 								onChange={changeTask}
 								onRemove={() => removeTask(task.id)}
@@ -830,7 +836,7 @@ export function BotEdit({
 						</DialogHeader>
 						{draft && (
 							<div className="-ml-3">
-								<BotTaskRow task={draft} bots={others} agents={harness?.terminal ? terminals : undefined} onChange={setDraft} />
+								<BotTaskRow task={draft} bots={others} agents={harness && (harness.terminal ? terminals : signed)} models={harness ? undefined : groups} onChange={setDraft} />
 							</div>
 						)}
 						<DialogFooter>
@@ -895,7 +901,7 @@ export function BotEdit({
 					<div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-2.5 pt-2 pb-4">
 						<p className="px-3 text-sm text-muted-foreground">{ownHint}</p>
 						<div className="overflow-hidden rounded-xl bg-muted/50">
-							<BotTaskRow task={draft} bots={others} agents={harness?.terminal ? terminals : undefined} onChange={setDraft} />
+							<BotTaskRow task={draft} bots={others} agents={harness && (harness.terminal ? terminals : signed)} models={harness ? undefined : groups} onChange={setDraft} />
 						</div>
 						<div className="flex justify-end gap-2">
 							<Button
@@ -915,7 +921,7 @@ export function BotEdit({
 					<div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-2.5 pt-2 pb-4">
 						<p className="px-3 text-sm text-muted-foreground">{ownHint}</p>
 						<div className="overflow-hidden rounded-xl bg-muted/50">
-							<BotTaskRow key={opened.id} task={opened} botId={bot?.id} bots={others} agents={harness?.terminal ? terminals : undefined} onChange={changeTask} />
+							<BotTaskRow key={opened.id} task={opened} botId={bot?.id} bots={others} agents={harness && (harness.terminal ? terminals : signed)} models={harness ? undefined : groups} onChange={changeTask} />
 						</div>
 						<div className="overflow-hidden rounded-xl bg-muted/50">
 							<BotRow

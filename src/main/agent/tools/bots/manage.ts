@@ -13,7 +13,6 @@ import {
 import { BOT_TOOL_IDS, botTools } from '../../../../shared/bot_tools';
 import { botIds } from '../../../../shared/bot_ids';
 import { CODING_THINKING_LEVELS } from '../../../../shared/coding_types';
-import { terminalPrograms } from '../../../../shared/terminal';
 import { AgentChannels } from '../../../../shared/ipc_channels_definitions';
 import { checkBot } from '../../../bots/check';
 import { createBot } from '../../../bots/create';
@@ -64,13 +63,18 @@ export const botProperties = z.strictObject({
 				trigger: triggerSchema.optional().describe('What starts it; left out, only the user starts it.'),
 				harness: z
 					.object({
-						id: z.enum(terminalPrograms).describe('The coding agent whose program runs the task, such as claude or opencode.'),
+						id: z.string().min(1).describe('The coding agent by id, such as claude or opencode; on a terminal bot, one whose program is installed.'),
 						modelId: z.string().min(1).optional().describe("One of that agent's models; left out, the bot's model when it is the bot's agent, else the agent's own."),
 						effort: z.enum(CODING_THINKING_LEVELS).optional().describe("How hard it thinks; left out, as for modelId."),
 						toolMode: z.enum(['coding', 'auto']).optional().describe("coding: it asks first; auto: it changes files and runs commands without asking. The bot's own when left out."),
 					})
 					.optional()
-					.describe("Terminal bots only: the coding agent the task's terminal session runs on, in place of the bot's. Left out, the bot's agent and settings; set it only when the user names another agent or setting for this task."),
+					.describe("Bots on a coding agent only: the agent the task runs on, in place of the bot's, in a terminal on a terminal bot. Left out, the bot's agent and settings; set it only when the user names another agent or setting for this task."),
+				model: z
+					.object({ providerId: z.string().min(1), modelId: z.string().min(1) })
+					.optional()
+					.describe("Bots on a model only: the model the task runs on, in place of the bot's. Left out, the bot's model; set it only when the user names another model for this task."),
+				effort: z.enum(MODEL_REASONING_EFFORTS).optional().describe("With model: how hard it thinks; left out, the bot's effort when it is the bot's model, else the model's own."),
 			})
 		)
 		.max(20)
