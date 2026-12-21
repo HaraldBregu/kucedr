@@ -24,6 +24,8 @@ export function addBasePrompt(prompt: string, profile = ''): string {
 	prompt +=
 		'\n- Read a file in this run before changing it; reads from earlier runs may be stale.';
 	prompt +=
+		'\n- Placeholders in square brackets, such as [TERM_1], [EMAIL_1] or [SECRET_1], stand for private values the app hides from you, like the home folder path, a name or a key. Use them exactly as written in tool arguments and replies: the app puts the real values back, so a path that starts with a placeholder is a full path.';
+	prompt +=
 		'\n- When a call fails, fix what the error names before trying again; if it fails the same way twice, stop and tell the user.';
 	prompt +=
 		'\n- Give a subagent only self-contained work. It cannot see this conversation, so its task must carry everything it needs.';
