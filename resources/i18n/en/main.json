@@ -2334,7 +2334,9 @@
 					"noTools": "This server returned no tools.",
 					"noCatalog": "Open this server in MCP settings and select Test to load its tools.",
 					"loadError": "Unable to load MCP servers.",
-					"inspectError": "Unable to list this server's tools."
+					"inspectError": "Unable to list this server's tools.",
+					"setAll": "Set all",
+					"all": { "allow": "Always allow all", "ask": "Ask for all", "deny": "Deny all" }
 				},
 				"title": "Agent tools",
 				"description": "Built-in capabilities available to agents. Availability can vary by run mode, permissions, and configuration. Installed MCP servers add their own tools dynamically.",

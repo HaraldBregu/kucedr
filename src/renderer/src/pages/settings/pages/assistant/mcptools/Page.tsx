@@ -21,15 +21,22 @@ export default function McpToolsPage(): React.JSX.Element {
 		});
 	}, [t]);
 
-	const updateTool = (tool: AgentToolReference, settings: AgentToolConfiguration): void => {
+	// Saved one after another, so each save starts from the profile the last one left.
+	const updateTools = (tools: AgentToolReference[], settings: AgentToolConfiguration): void => {
 		if (!profile || saving) return;
 		setSaving(true);
 		setError(null);
-		void window.agent
-			.setToolProfileTool('chat', tool, settings)
-			.then(setProfile, (failure) => {
-				setError(firstErrorMessage(failure, t('settings.modelServices.saveError')));
-			})
+		void tools
+			.reduce<Promise<AgentToolProfile | undefined>>(
+				(saved, tool) => saved.then(() => window.agent.setToolProfileTool('chat', tool, settings)),
+				Promise.resolve(undefined)
+			)
+			.then(
+				(next) => next && setProfile(next),
+				(failure) => {
+					setError(firstErrorMessage(failure, t('settings.modelServices.saveError')));
+				}
+			)
 			.finally(() => setSaving(false));
 	};
 
@@ -40,7 +47,12 @@ export default function McpToolsPage(): React.JSX.Element {
 				description={t('settings.modelServices.agentTools.mcp.description')}
 			/>
 			{error && <SettingsNotice variant="destructive">{error}</SettingsNotice>}
-			<McpTools settings={profile?.mcp ?? {}} disabled={!profile || saving} onChange={updateTool} />
+			<McpTools
+				settings={profile?.mcp ?? {}}
+				disabled={!profile || saving}
+				onChange={(tool, settings) => updateTools([tool], settings)}
+				onChangeAll={updateTools}
+			/>
 		</SettingsPageShell>
 	);
 }
