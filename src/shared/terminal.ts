@@ -14,6 +14,7 @@ export interface TerminalCreateRequest {
 	readonly program?: TerminalProgram;
 	// The bot chat the program answers in, so it starts as that bot and its turns count as the bot's work.
 	// Its program keeps running when windows close; a create while it runs only shows it in this window too.
+	// Without a program, the shell keeps running in main when its window reloads, until the app quits, and is shown the same way.
 	readonly session?: string;
 	readonly cols: number;
 	readonly rows: number;

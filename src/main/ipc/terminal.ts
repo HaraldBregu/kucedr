@@ -139,7 +139,7 @@ export class TerminalIpc implements IpcModule<TerminalIpcDeps> {
 			rows,
 			...(record.cwd === undefined ? {} : { cwd: record.cwd }),
 			...(program ? { program } : {}),
-			...(program && typeof record.session === 'string' ? { session: record.session } : {}),
+			...(typeof record.session === 'string' ? { session: record.session } : {}),
 		};
 	}
 

@@ -1,16 +1,21 @@
-import { useCallback, useMemo, useState, type ReactElement, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactElement, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { DEFAULT_WORKSPACE } from '@shared/workspaces_types';
 import { useSpaces } from '@/spaces/context';
+import { scoped } from '@/spaces/scoped';
+import { stored } from '../stored';
 import { Drawer } from './Drawer';
 import { holder } from './holder';
 import { ShellsContext } from './context';
 
 // The terminal drawers of the window, one per workspace that started one, kept above the pages a workspace switch remounts:
-// each runs in its workspace's holder and folder, so its terminals live on while another workspace is shown.
+// each runs in its workspace's holder and folder, so its terminals live on while another workspace is shown. Which drawers
+// are open is kept, so a reloaded window opens them again.
 // ponytail: a removed workspace's drawer runs until the window closes.
 export function Shells({ children }: { readonly children: ReactNode }): ReactElement {
 	const { current, workspaces } = useSpaces();
-	const [open, setOpenAll] = useState<Record<string, boolean>>({});
+	const [open, setOpenAll] = useState(() => stored<Record<string, boolean>>('terminal-open', {}, DEFAULT_WORKSPACE));
+	useEffect(() => localStorage.setItem(scoped('terminal-open', DEFAULT_WORKSPACE), JSON.stringify(open)), [open]);
 	const [started, setStarted] = useState<string[]>([]);
 	const setOpen = useCallback(
 		(next: boolean | ((open: boolean) => boolean)): void =>
@@ -26,6 +31,7 @@ export function Shells({ children }: { readonly children: ReactNode }): ReactEle
 			{started.map((workspace) =>
 				createPortal(
 					<Drawer
+						workspace={workspace}
 						cwd={workspaces.find((space) => space.id === workspace)?.folder}
 						onEmpty={() => {
 							setOpenAll((all) => ({ ...all, [workspace]: false }));

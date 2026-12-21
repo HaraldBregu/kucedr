@@ -5,19 +5,44 @@ import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { IS_MAC } from '@/lib/platform';
 import { cn } from '@/lib/utils';
+import { scoped } from '@/spaces/scoped';
+import { stored } from '../stored';
+import type { Layout } from './layout';
 import { shown } from './live';
 import { Terminal } from './Terminal';
 
+interface Saved {
+	readonly groups: string[];
+	readonly active: string;
+	readonly names: Record<string, number>;
+	readonly layouts: Record<string, Layout>;
+}
+
 // The home chat's terminal drawer, laid out as in VS Code: the shown terminal, and at its right the list of terminals, a
 // terminal's split panes bracketed together, each with its Split and Kill. Each terminal is a shell in cwd; those not shown
-// keep running. Killing the last one calls onEmpty.
+// keep running. Killing the last one calls onEmpty. The terminals, their panes and names are kept for the workspace, so a
+// reloaded window lays them out again and shows the shells, which ran on in main.
 // ponytail: panes are named Terminal 1, 2… in the order they opened; the shell's own title when one is wanted.
-export function Drawer({ cwd, onEmpty }: { readonly cwd?: string; readonly onEmpty: () => void }): ReactElement {
-	const [groups, setGroups] = useState<string[]>(() => [crypto.randomUUID()]);
-	const [active, setActive] = useState(groups[0]);
+export function Drawer({
+	workspace,
+	cwd,
+	onEmpty,
+}: {
+	readonly workspace: string;
+	readonly cwd?: string;
+	readonly onEmpty: () => void;
+}): ReactElement {
+	const [saved] = useState(() => stored<Saved | null>('terminal-drawer', null, workspace));
+	const [groups, setGroups] = useState<string[]>(() => (saved?.groups.length ? saved.groups : [crypto.randomUUID()]));
+	const [active, setActive] = useState(saved && groups.includes(saved.active) ? saved.active : groups[0]);
 	const [panes, setPanes] = useState<Record<string, string[]>>({});
+	const [layouts, setLayouts] = useState<Record<string, Layout>>(saved?.layouts ?? {});
 	const listLayout = useDefaultLayout({ id: 'terminal-list', onlySaveAfterUserInteractions: true, panelIds: ['terminal-panes', 'terminal-list'] });
-	const [names, setNames] = useState<Record<string, number>>({});
+	const [names, setNames] = useState<Record<string, number>>(saved?.names ?? {});
+	useEffect(() => {
+		const kept = Object.fromEntries(groups.flatMap((group) => (layouts[group] ? [[group, layouts[group]]] : [])));
+		localStorage.setItem(scoped('terminal-drawer', workspace), JSON.stringify({ groups, active, names, layouts: kept }));
+	}, [workspace, groups, active, names, layouts]);
 	// The pane a click in the list asked for, focused once its terminal shows.
 	const [focusing, setFocusing] = useState<{ readonly id: string }>();
 	useEffect(() => {
@@ -25,8 +50,9 @@ export function Drawer({ cwd, onEmpty }: { readonly cwd?: string; readonly onEmp
 	}, [focusing]);
 	// Each terminal's split, or close when down is left out, of one of its panes.
 	const changes = useRef<Record<string, (id: string, down?: boolean) => void>>({});
-	const report = useCallback((group: string, ids: string[], change: (id: string, down?: boolean) => void): void => {
+	const report = useCallback((group: string, ids: string[], change: (id: string, down?: boolean) => void, layout: Layout): void => {
 		changes.current[group] = change;
+		setLayouts((current) => (current[group] === layout ? current : { ...current, [group]: layout }));
 		setNames((current) => {
 			const added = ids.filter((id) => !(id in current));
 			if (added.length === 0) return current;
@@ -42,7 +68,10 @@ export function Drawer({ cwd, onEmpty }: { readonly cwd?: string; readonly onEmp
 	};
 	const close = (group: string): void => {
 		const left = groups.filter((id) => id !== group);
-		if (left.length === 0) return onEmpty();
+		if (left.length === 0) {
+			localStorage.removeItem(scoped('terminal-drawer', workspace));
+			return onEmpty();
+		}
 		setGroups(left);
 		if (group === active) setActive(left[Math.max(0, groups.indexOf(group) - 1)]);
 	};
@@ -60,7 +89,7 @@ export function Drawer({ cwd, onEmpty }: { readonly cwd?: string; readonly onEmp
 			<Panel id="terminal-panes" minSize={200} className="flex min-h-0 min-w-0">
 			{groups.map((group) => (
 				<div key={group} className={cn('flex min-h-0 min-w-0 flex-1 flex-col', group !== active && 'hidden')}>
-					<Terminal session={group} cwd={cwd} onPanes={(ids, change) => report(group, ids, change)} />
+					<Terminal session={group} cwd={cwd} saved={layouts[group]} onPanes={(ids, change, layout) => report(group, ids, change, layout)} />
 				</div>
 			))}
 			</Panel>

@@ -206,7 +206,7 @@ export class PtyManager {
 		const bot = request.program && request.session ? await this.launch?.(request.program, request.session, environment) : undefined;
 		const detectedShell = program ? { executable: program, args: bot?.args ?? [] } : shell;
 		const createdAt = Date.now();
-		const daemon = request.session
+		const daemon = request.program && request.session
 			? await this.daemon?.connect().then(
 					() => this.daemon,
 					(error: unknown) => void this.logger.warn('PtyManager', 'The agents daemon is not available', error)
@@ -444,7 +444,8 @@ export class PtyManager {
 		for (const viewer of session.viewers) this.untrackOwner(viewer.id);
 	}
 
-	// A window that closed, reloaded or crashed: the shells it started end with it; a bot chat's program runs on in main.
+	// A window that closed, reloaded or crashed: the shells it started end with it; a bot chat's program, and a shell started
+	// with a session, run on in main.
 	private leave(ownerId: number): void {
 		for (const session of [...this.sessions.values()]) {
 			const viewer = this.viewer(session, ownerId);
