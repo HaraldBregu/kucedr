@@ -23,7 +23,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { TerminalProgram } from '@shared/terminal';
 import type { Editor } from '@tiptap/react';
-import { Group, Panel, Separator, useDefaultLayout } from 'react-resizable-panels';
+import { Group, Panel, Separator, useDefaultLayout, usePanelRef } from 'react-resizable-panels';
 import { PageContainer, Split } from '@/components/app/base/page';
 import { ErrorBoundary } from '@/components/app/base/ErrorBoundary';
 import { PageLoadingSkeleton } from '@/components/app/base/PageLoadingSkeleton';
@@ -63,6 +63,7 @@ import { FollowUps } from './components/FollowUps';
 import { LibraryPicker } from './components/LibraryPicker';
 import { Messages } from './Messages';
 import { Harness } from './Harness';
+import { Fold } from './terminal/Fold';
 import { holder } from './terminal/holder';
 import { useShells } from './terminal/context';
 import { Terminal } from './terminal/Terminal';
@@ -247,9 +248,16 @@ function PageContent(): ReactElement {
 		return () => window.removeEventListener(APP_EVENTS.showBrowser, show);
 	}, [browserAlive, chatSessionId]);
 	const { current: space } = useSpaces();
-	const { open: shellOpen, setOpen: setShellOpen, start: startShell } = useShells();
+	const { open: shellOpen, setOpen: setShellOpen, start: startShell, full: shellWide } = useShells();
 	const terminal = agent.harness?.terminal && (!agent.readOnly || agent.harness.program) ? agent.harness : undefined;
 	const shellShown = shellOpen && !terminal;
+	// A full drawer folds the chat above it to nothing, keeping it as it is, and hides the sidebars.
+	const shellFull = shellWide && shellShown;
+	const chatBody = usePanelRef();
+	useEffect(() => {
+		if (shellFull) chatBody.current?.collapse();
+		else chatBody.current?.expand();
+	}, [shellFull, chatBody]);
 	// The workspace's drawer runs in its holder, which the terminal panel takes in while shown; closed, or in another
 	// workspace, its terminals run on and keep what they showed.
 	const shellHolder = holder(space);
@@ -616,7 +624,7 @@ function PageContent(): ReactElement {
 	);
 
 	return (
-		<PageContainer className="overflow-hidden text-foreground">
+		<PageContainer className={cn('overflow-hidden text-foreground', shellFull && '[&_#bot-panel]:hidden')}>
 			<Group orientation="horizontal" defaultLayout={browserLayout.defaultLayout} onLayoutChanged={browserLayout.onLayoutChanged}>
 			<Panel id="home-chat" minSize={600} className="min-w-0">
 			<div className="flex h-full min-w-0">
@@ -638,6 +646,7 @@ function PageContent(): ReactElement {
 					/>
 				}
 			>
+				<Fold when={shellFull} />
 				{libraryOpen && (
 					<div className="min-h-0 flex-1 overflow-y-auto">
 						<ErrorBoundary level="route">
@@ -652,7 +661,7 @@ function PageContent(): ReactElement {
 				)}
 				<div className={cn('flex min-h-0 min-w-0 flex-1 flex-col', (openExtension || libraryOpen) && 'hidden')}>
 				<Group orientation="vertical" defaultLayout={shellLayout.defaultLayout} onLayoutChanged={shellLayout.onLayoutChanged}>
-				<Panel id="home-chat-body" minSize={200} className="flex min-h-0 min-w-0 flex-col">
+				<Panel id="home-chat-body" minSize={200} collapsible collapsedSize={0} panelRef={chatBody} className="flex min-h-0 min-w-0 flex-col">
 				<div
 					ref={workspaceRef}
 					data-slot="home-workspace"

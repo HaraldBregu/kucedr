@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
-import { Columns2, Plus, SquareTerminal, Trash2 } from 'lucide-react';
+import { Columns2, Maximize2, Minimize2, Plus, SquareTerminal, Trash2, X } from 'lucide-react';
 import { Group, Panel, Separator, useDefaultLayout } from 'react-resizable-panels';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -26,10 +26,18 @@ interface Saved {
 export function Drawer({
 	workspace,
 	cwd,
+	full,
+	onFull,
+	onClose,
 	onEmpty,
 }: {
 	readonly workspace: string;
 	readonly cwd?: string;
+	// Whether the drawer fills the page; onFull switches it.
+	readonly full: boolean;
+	readonly onFull: () => void;
+	// Hides the drawer, its terminals running on.
+	readonly onClose: () => void;
 	readonly onEmpty: () => void;
 }): ReactElement {
 	const [saved] = useState(() => stored<Saved | null>('terminal-drawer', null, workspace));
@@ -101,6 +109,20 @@ export function Drawer({
 				<div className="flex items-center justify-end p-1">
 					<Button type="button" variant="ghost" size="icon-xs" title="New Terminal" aria-label="New Terminal" onClick={add}>
 						<Plus />
+					</Button>
+					<Button
+						type="button"
+						variant="ghost"
+						size="icon-xs"
+						title={full ? 'Restore Panel Size' : 'Maximize Panel Size'}
+						aria-label={full ? 'Restore Panel Size' : 'Maximize Panel Size'}
+						aria-pressed={full}
+						onClick={onFull}
+					>
+						{full ? <Minimize2 /> : <Maximize2 />}
+					</Button>
+					<Button type="button" variant="ghost" size="icon-xs" title="Hide Panel" aria-label="Hide Panel" onClick={onClose}>
+						<X />
 					</Button>
 				</div>
 				<div className="min-h-0 flex-1 overflow-y-auto px-1 pb-1">

@@ -17,13 +17,14 @@ export function Shells({ children }: { readonly children: ReactNode }): ReactEle
 	const [open, setOpenAll] = useState(() => stored<Record<string, boolean>>('terminal-open', {}, DEFAULT_WORKSPACE));
 	useEffect(() => localStorage.setItem(scoped('terminal-open', DEFAULT_WORKSPACE), JSON.stringify(open)), [open]);
 	const [started, setStarted] = useState<string[]>([]);
+	const [full, setFull] = useState(false);
 	const setOpen = useCallback(
 		(next: boolean | ((open: boolean) => boolean)): void =>
 			setOpenAll((all) => ({ ...all, [current]: typeof next === 'function' ? next(Boolean(all[current])) : next })),
 		[current]
 	);
 	const start = useCallback(() => setStarted((all) => (all.includes(current) ? all : [...all, current])), [current]);
-	const value = useMemo(() => ({ open: Boolean(open[current]), setOpen, start }), [open, current, setOpen, start]);
+	const value = useMemo(() => ({ open: Boolean(open[current]), setOpen, start, full }), [open, current, setOpen, start, full]);
 
 	return (
 		<ShellsContext.Provider value={value}>
@@ -33,6 +34,9 @@ export function Shells({ children }: { readonly children: ReactNode }): ReactEle
 					<Drawer
 						workspace={workspace}
 						cwd={workspaces.find((space) => space.id === workspace)?.folder}
+						full={full}
+						onFull={() => setFull((value) => !value)}
+						onClose={() => setOpenAll((all) => ({ ...all, [workspace]: false }))}
 						onEmpty={() => {
 							setOpenAll((all) => ({ ...all, [workspace]: false }));
 							setStarted((all) => all.filter((id) => id !== workspace));
