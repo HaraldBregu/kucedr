@@ -104,6 +104,12 @@ export function validateProviderManifest(value: unknown): string[] {
 			errors.push(`manifest.json: "${field}" must be an http(s) URL when present.`);
 		}
 	}
+	// The sign-in code, its verifier and the token travel to these, so plain http is refused.
+	for (const field of ['authorizeUrl', 'tokenUrl'] as const) {
+		if (isNonEmptyString(manifest[field]) && !manifest[field].startsWith('https://')) {
+			errors.push(`manifest.json: "${field}" must be an https URL when present.`);
+		}
+	}
 	if (manifest.images_url !== undefined && manifest.images_url !== '/images') {
 		errors.push('manifest.json: "images_url" must be "/images" when present.');
 	}
