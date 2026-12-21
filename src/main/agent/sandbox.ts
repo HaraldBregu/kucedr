@@ -134,7 +134,7 @@ export class ExecSandbox {
 		if (annotated !== stderr) {
 			return `${annotated}\nA sandbox restriction blocked this operation. To ask the user for an outside folder, list it in readRoots when the command only reads it, or in additionalRoots when it writes there. A command that listens on a port or connects to a local service needs elevated.`;
 		}
-		if (/operation not permitted|permission denied|\bEPERM\b/i.test(stderr)) {
+		if (/operation not permitted|permission denied|access is denied|\bEPERM\b/i.test(stderr)) {
 			return `${stderr}\nThe sandbox may have blocked this operation. To ask the user for an outside folder, list it in readRoots when the command only reads it, or in additionalRoots when it writes there. A command that listens on a port or connects to a local service needs elevated.`;
 		}
 		if ([...stderr.matchAll(/(\/[^\s'"`:]+)['"`]?: No such file or directory/g)].some(([, file]) => existsSync(file))) {
@@ -295,7 +295,7 @@ export class ExecSandbox {
 		const seccompPath = this.vendoredSeccompPath();
 		const reads =
 			process.platform === 'win32'
-				? { denyRead, allowRead: [] }
+				? { denyRead, allowRead: [...new Set([...roots(permissions.read.allow.filter(intact)), ...skillRoots()])] }
 				: readPolicy(
 						[...denyRead, currentWorkspace().sessions],
 						[

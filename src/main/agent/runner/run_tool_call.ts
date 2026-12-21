@@ -415,7 +415,7 @@ export async function* runToolCall(
 					!lasting &&
 					!(
 						process.platform === 'win32' &&
-						resolution.grants.some((grant) => grant.kind === 'exec') &&
+						resolution.grants.some((grant) => grant.kind === 'exec' || (main.name === 'bash' && grant.kind === 'read')) &&
 						resolution.reason === 'outside_trusted_location'
 					);
 				yield {
