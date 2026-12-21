@@ -28,7 +28,7 @@ export function Listener({ analyser, active }: { readonly analyser: AnalyserNode
 	return (
 		<div ref={ref} aria-hidden="true" className="flex h-32 max-h-[20vh] items-center justify-center gap-[min(1%,0.25rem)]">
 			{Array.from({ length: BARS }, (_, index) => (
-				<span key={index} className="h-full w-1.5 origin-center scale-y-[0.08] rounded-full bg-foreground/80 will-change-transform" />
+				<span key={index} className="h-full w-1.5 origin-center [transform:scaleY(0.08)] rounded-full bg-foreground/80 will-change-transform" />
 			))}
 		</div>
 	);
