@@ -87,7 +87,7 @@ export const botProperties = z.strictObject({
 		})
 		.nullable()
 		.optional()
-		.describe('A signed-in coding agent that answers as the bot in place of a model, with its own tools, skills and MCP servers, so model, effort, skills and the tool fields do not apply and toolsOff is not needed. On update, null puts the bot back on a model.'),
+		.describe('A coding agent that answers as the bot in place of a model, with its own tools, skills and MCP servers, so model, effort, skills and the tool fields do not apply and toolsOff is not needed. On update, null puts the bot back on a model.'),
 	transcription: z
 		.object({ providerId: z.string().min(1), modelId: z.string().min(1) })
 		.optional()
