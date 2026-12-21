@@ -11,4 +11,5 @@ export function deliver(id: string, conversation: string, text: string): boolean
 		channel.post({ type: 'send', conversation, text: rest.slice(0, end) });
 		rest = rest.slice(end).trim();
 	}
+	return true;
 }
