@@ -8,5 +8,6 @@ export function forwardRun(signal: RunSignal): boolean {
 	if (signal.phase !== 'finished' || signal.category !== 'main' || signal.windowId !== undefined) return false;
 	if (signal.workspaceId !== DEFAULT_WORKSPACE || !signal.text) return false;
 	const origin = channelSession(signal.sessionId);
-	return origin !== undefined && deliver(origin.id, origin.conversation, signal.text);
+	const cut = signal.stopReason === 'timeout' || signal.stopReason === 'error' ? '\n\nThis answer is not complete: the run stopped before its end.' : '';
+	return origin !== undefined && deliver(origin.id, origin.conversation, signal.text + cut);
 }
