@@ -54,7 +54,7 @@ export function Drawer({ cwd, onEmpty }: { readonly cwd?: string; readonly onEmp
 					<Terminal session={group} cwd={cwd} onPanes={(ids, change) => report(group, ids, change)} />
 				</div>
 			))}
-			<div className="flex w-52 shrink-0 flex-col border-l">
+			<div className="flex w-52 shrink-0 flex-col border-l bg-white text-black dark:bg-black dark:text-white">
 				<div className="flex items-center justify-end p-1">
 					<Button type="button" variant="ghost" size="icon-xs" title="New Terminal" aria-label="New Terminal" onClick={add}>
 						<Plus />
@@ -66,8 +66,8 @@ export function Drawer({ cwd, onEmpty }: { readonly cwd?: string; readonly onEmp
 							<div
 								key={id}
 								className={cn(
-									'group/row flex h-7 items-center gap-1.5 pr-1 text-sm text-muted-foreground hover:text-foreground',
-									group === active && 'text-foreground'
+									'group/row flex h-7 items-center gap-1.5 pr-1 text-sm text-black/55 hover:text-black dark:text-white/55 dark:hover:text-white',
+									group === active && 'text-black dark:text-white'
 								)}
 							>
 								<button type="button" className="flex min-w-0 flex-1 items-center gap-1.5 pl-1.5 text-left" onClick={() => setActive(group)}>

@@ -16,4 +16,5 @@ export const APP_EVENTS = {
 	showBrowser: 'kucedr:show-browser',
 	showChat: 'kucedr:show-chat',
 	showTerminal: 'kucedr:show-terminal',
+	toggleTerminal: 'kucedr:toggle-terminal',
 } as const;

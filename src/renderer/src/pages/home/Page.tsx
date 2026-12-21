@@ -2,6 +2,7 @@ import {
 	Suspense,
 	lazy,
 	memo,
+	useCallback,
 	useEffect,
 	useLayoutEffect,
 	useMemo,
@@ -9,12 +10,12 @@ import {
 	useState,
 	type ReactElement,
 } from 'react';
+import { createPortal } from 'react-dom';
 import { resize } from 'motion/react';
 import {
 	Bot,
 	Globe,
 	Link,
-	PanelBottom,
 	Puzzle,
 	Settings,
 	SquareTerminal,
@@ -250,6 +251,21 @@ function PageContent(): ReactElement {
 	const [shellOpen, setShellOpen] = useState(false);
 	const terminal = agent.harness?.terminal && (!agent.readOnly || agent.harness.program) ? agent.harness : undefined;
 	const shellShown = shellOpen && !terminal;
+	// The drawer stays mounted from its first opening, in a holder that its panel takes in while shown, so its terminals
+	// keep running and keep what they showed while it is closed.
+	const [shellUsed, setShellUsed] = useState(false);
+	if (shellShown && !shellUsed) setShellUsed(true);
+	const [shellHolder] = useState(() => {
+		const holder = document.createElement('div');
+		holder.className = 'flex min-h-0 min-w-0 flex-1';
+		return holder;
+	});
+	const holdShell = useCallback(
+		(node: HTMLDivElement | null): void => {
+			node?.appendChild(shellHolder);
+		},
+		[shellHolder]
+	);
 	const shellLayout = useDefaultLayout({
 		id: 'home-terminal',
 		onlySaveAfterUserInteractions: true,
@@ -257,16 +273,19 @@ function PageContent(): ReactElement {
 	});
 	useEffect(() => {
 		const show = (): void => setShellOpen(true);
-		const toggle = (event: KeyboardEvent): void => {
+		const toggle = (): void => setShellOpen((open) => !open);
+		const key = (event: KeyboardEvent): void => {
 			if (!event.ctrlKey || event.key !== '`') return;
 			event.preventDefault();
-			setShellOpen((open) => !open);
+			toggle();
 		};
 		window.addEventListener(APP_EVENTS.showTerminal, show);
-		window.addEventListener('keydown', toggle, true);
+		window.addEventListener(APP_EVENTS.toggleTerminal, toggle);
+		window.addEventListener('keydown', key, true);
 		return () => {
 			window.removeEventListener(APP_EVENTS.showTerminal, show);
-			window.removeEventListener('keydown', toggle, true);
+			window.removeEventListener(APP_EVENTS.toggleTerminal, toggle);
+			window.removeEventListener('keydown', key, true);
 		};
 	}, []);
 	const [modelContext, setModelContext] = useState<{ providerId: string; modelId: string; contextWindow?: number }>();
@@ -288,6 +307,11 @@ function PageContent(): ReactElement {
 		status: voiceStatus,
 	} = useVoiceInput({ voice, editor, loading: agent.isLoading, onSettings: () => navigate('/settings/general/media/microphone'), model: (agent.bot ?? startedBot)?.transcription });
 	const location = useLocation();
+	useEffect(() => {
+		if (!(location.state as { terminal?: boolean } | null)?.terminal) return;
+		setShellOpen(true);
+		navigate(location.pathname, { replace: true, state: null });
+	}, [location.state, location.pathname, navigate]);
 	const libraryOpen = location.pathname === '/library';
 	const [openExtension, setOpenExtension] = useState<OpenExtension | null>(
 		(location.state as { openExtension?: OpenExtension } | null)?.openExtension ?? null
@@ -643,26 +667,6 @@ function PageContent(): ReactElement {
 					<EncryptedNotice />
 					{(!showEmptyConversation || (browserAlive && !browserOpen) || chatSessionId !== DEFAULT_CHAT_SESSION_ID) && (
 						<div className="absolute right-2 top-3 z-40 flex items-start gap-1 sm:right-3">
-							{terminal ? null : (
-								<Tooltip>
-									<TooltipTrigger
-										render={
-											<Button
-												type="button"
-												variant="ghost"
-												size="icon"
-												className="rounded-full"
-												aria-label={shellOpen ? 'Hide terminal' : 'Show terminal'}
-												aria-pressed={shellOpen}
-												onClick={() => setShellOpen((open) => !open)}
-											>
-												<PanelBottom className="size-4" strokeWidth={1.8} />
-											</Button>
-										}
-									/>
-									<TooltipContent side="bottom">{shellOpen ? 'Hide terminal' : 'Show terminal'} (Ctrl+`)</TooltipContent>
-								</Tooltip>
-							)}
 							{browserAlive && !browserOpen ? (
 								<Tooltip>
 									<TooltipTrigger
@@ -772,7 +776,7 @@ function PageContent(): ReactElement {
 							className="relative h-px shrink-0 bg-border outline-none after:absolute after:inset-x-0 after:-top-1 after:h-2 hover:bg-ring focus-visible:bg-ring"
 						/>
 						<Panel id="home-terminal" defaultSize="35%" minSize={120} className="flex min-h-0 min-w-0 flex-col">
-							<Drawer cwd={shellFolder} onEmpty={() => setShellOpen(false)} />
+							<div ref={holdShell} className="flex min-h-0 min-w-0 flex-1" />
 						</Panel>
 					</>
 				) : null}
@@ -811,6 +815,17 @@ function PageContent(): ReactElement {
 				</>
 			) : null}
 			</Group>
+			{shellUsed &&
+				createPortal(
+					<Drawer
+						cwd={shellFolder}
+						onEmpty={() => {
+							setShellOpen(false);
+							setShellUsed(false);
+						}}
+					/>,
+					shellHolder
+				)}
 			<LibraryPicker
 				open={libraryPickerOpen}
 				onOpenChange={setLibraryPickerOpen}
