@@ -159,7 +159,7 @@ export function Drawer({
 			/>
 			<Panel id="terminal-list" defaultSize={208} minSize={120} maxSize={480} className="flex min-h-0 min-w-0 flex-col bg-background text-foreground select-none">
 				<div className="flex items-center justify-end p-1">
-					<Button type="button" variant="ghost" size="icon-xs" title="New Terminal" aria-label="New Terminal" onClick={add}>
+					<Button type="button" variant="ghost" size="icon-xs" title="New Terminal" aria-label="New Terminal" className="text-muted-foreground hover:bg-accent hover:text-foreground dark:hover:bg-accent" onClick={add}>
 						<Plus />
 					</Button>
 					<Button
@@ -169,11 +169,12 @@ export function Drawer({
 						title={full ? 'Restore Panel Size' : 'Maximize Panel Size'}
 						aria-label={full ? 'Restore Panel Size' : 'Maximize Panel Size'}
 						aria-pressed={full}
+						className="text-muted-foreground hover:bg-accent hover:text-foreground dark:hover:bg-accent"
 						onClick={onFull}
 					>
 						{full ? <Minimize2 /> : <Maximize2 />}
 					</Button>
-					<Button type="button" variant="ghost" size="icon-xs" title="Hide Panel" aria-label="Hide Panel" onClick={onClose}>
+					<Button type="button" variant="ghost" size="icon-xs" title="Hide Panel" aria-label="Hide Panel" className="text-muted-foreground hover:bg-accent hover:text-foreground dark:hover:bg-accent" onClick={onClose}>
 						<X />
 					</Button>
 				</div>
@@ -238,7 +239,7 @@ export function Drawer({
 									<Tooltip>
 										<TooltipTrigger
 											render={
-												<Button type="button" variant="ghost" size="icon-xs" aria-label="Split Terminal" className="size-5" onClick={() => split(group, id)}>
+												<Button type="button" variant="ghost" size="icon-xs" aria-label="Split Terminal" className="size-5 text-muted-foreground hover:bg-accent hover:text-foreground dark:hover:bg-accent" onClick={() => split(group, id)}>
 													<Columns2 />
 												</Button>
 											}
@@ -248,7 +249,7 @@ export function Drawer({
 									<Tooltip>
 										<TooltipTrigger
 											render={
-												<Button type="button" variant="ghost" size="icon-xs" aria-label="Kill Terminal" className="size-5" onClick={() => kill(group, id)}>
+												<Button type="button" variant="ghost" size="icon-xs" aria-label="Kill Terminal" className="size-5 text-muted-foreground hover:bg-accent hover:text-foreground dark:hover:bg-accent" onClick={() => kill(group, id)}>
 													<Trash2 />
 												</Button>
 											}
