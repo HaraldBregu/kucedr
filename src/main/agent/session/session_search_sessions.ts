@@ -20,7 +20,7 @@ export async function searchSessions(
 	// ponytail: reads and parses every chat on each query (about 30 ms for 88 chats / 11 MB); index with the knowledge store's SQLite once a query passes about 300 ms
 	const results = await Promise.all(
 		entries
-			.filter((entry) => entry.isDirectory() && isUuid(entry.name))
+			.filter((entry) => entry.isDirectory() && isUuid(entry.name) && !channels.has(entry.name))
 			.map(async (entry): Promise<AgentSessionSearchResult | undefined> => {
 				try {
 					const file = messagesFile(root, entry.name);
