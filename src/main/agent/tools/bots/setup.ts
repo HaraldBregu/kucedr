@@ -57,7 +57,7 @@ export function setupTool(botId: string): Tool {
 						action === 'remove'
 							? tasks.filter((item) => item !== task)
 							: tasks.map((item) =>
-									item === task ? { id: task.id, text: text ?? task.text, ...(trigger ? starts : task.trigger ? { trigger: task.trigger } : {}) } : item
+									item === task ? { id: task.id, text: text ?? task.text, ...(task.harness ? { harness: task.harness } : {}), ...(trigger ? starts : task.trigger ? { trigger: task.trigger } : {}) } : item
 								);
 				}
 				updateBot(botId, { ...current, tasks: next });
