@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { realPath } from '../../shared/real_path';
 import { isPathWithin } from '../permissions/permissions_path';
+import { around } from './around';
 import { personalFolders } from './personal';
 
 const GLOB = /[*?[\]]/;
@@ -8,7 +9,8 @@ const GLOB = /[*?[\]]/;
 export function readPolicy(
 	denies: readonly string[],
 	opened: readonly string[],
-	replaceable: readonly string[]
+	replaceable: readonly string[],
+	writable: readonly string[] = []
 ): { denyRead: string[]; allowRead: string[] } {
 	const deny = denies.map((root) => (GLOB.test(root) ? root : realPath(root)));
 	const fold = (value: string): string => (process.platform === 'darwin' ? value.toLowerCase() : value);
@@ -16,8 +18,10 @@ export function readPolicy(
 	const open = (root: string): boolean => !denied.some((blocked) => isPathWithin(blocked, fold(root)));
 	const user = opened.map(realPath);
 	if (user.some((root) => path.dirname(root) === root)) return { denyRead: deny, allowRead: [] };
+	const allowRead = [...new Set([...user.filter(open), ...replaceable.filter((root) => open(root) && open(realPath(root)))])];
+	const writes = writable.map(realPath);
 	return {
 		denyRead: [...personalFolders(), ...deny],
-		allowRead: [...new Set([...user.filter(open), ...replaceable.filter((root) => open(root) && open(realPath(root)))])],
+		allowRead: process.platform === 'linux' ? [...new Set(allowRead.flatMap((root) => around(root, writes)))] : allowRead,
 	};
 }
