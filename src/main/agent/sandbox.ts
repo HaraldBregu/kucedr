@@ -86,8 +86,9 @@ export class ExecSandbox {
 					},
 			}
 			: undefined;
+		const temporary = `'${this.temporaryDirectory.replaceAll("'", `'\\''`)}'`;
 		const wrapped = await SandboxManager.wrapWithSandboxArgv(
-			command,
+			process.platform === 'win32' ? command : `export TMPDIR=${temporary} TMP=${temporary} TEMP=${temporary}\n${command}`,
 			process.platform === 'win32' ? undefined : '/bin/sh',
 			customConfig,
 			signal,
