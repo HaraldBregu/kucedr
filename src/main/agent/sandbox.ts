@@ -305,7 +305,7 @@ export class ExecSandbox {
 				allowAllUnixSockets: false,
 			},
 			filesystem: {
-				denyRead,
+				denyRead: [...personal, ...denyRead],
 				allowRead,
 				allowWrite,
 				denyWrite,
