@@ -219,18 +219,18 @@ function PromptInputVoicePanel({
 						aria-live="polite"
 						className={cn(
 							'truncate text-xs font-medium text-muted-foreground',
-							isDictation ? 'min-w-0 max-w-24 shrink text-foreground' : 'min-w-0 flex-1'
+							isDictation && 'text-foreground',
+							isDictation && recording ? 'min-w-0' : 'min-w-0 flex-1'
 						)}
 					>
 						{status}
 					</span>
 				) : null}
-				{isDictation ? (
+				{isDictation && recording ? (
 					<BarWaveAnimation
-						className={cn('min-w-0 flex-1 basis-12 [mask-image:linear-gradient(to_right,transparent,black_12%)]', recording ? 'text-foreground/85' : 'text-muted-foreground/40')}
+						className="min-w-0 flex-1 basis-12 text-foreground/85 [mask-image:linear-gradient(to_right,transparent,black_12%)]"
 						mediaStream={mediaStream}
 						analyser={analyser}
-						active={recording}
 					/>
 				) : null}
 				{elapsedMs !== undefined ? (
