@@ -31,6 +31,7 @@ import { loadProviders } from '../models';
 import { getLanguage, getNotificationsEnabled, getProvider } from '../settings_store';
 import { loadTranslations } from '../i18n';
 import { forwardRun } from '../channels/forward';
+import { listChannels } from '../channels/list';
 import { channelSessions } from '../channels/sessions';
 import { createNotifier } from '../notifications/notifier';
 import { isLocked } from '../lock/state';
