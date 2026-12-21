@@ -8,7 +8,7 @@ import {
 	FileText,
 	FileVideo,
 } from 'lucide-react';
-import { libraryFileIcon } from '../../../src/renderer/src/pages/settings/pages/library/icon';
+import { libraryFileIcon } from '../../../src/renderer/src/pages/library/icon';
 
 it.each([
 	['photo.png', FileImage],

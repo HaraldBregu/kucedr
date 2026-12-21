@@ -27,9 +27,15 @@ jest.mock('react-i18next', () => {
 		'settings.providers.emptyDatabaseTitle': 'No database providers',
 		'settings.providers.emptyDatabaseDescription':
 			'Enable a database in Plugins to configure it here.',
+		'settings.providers.customProvider': 'Custom provider',
+		'settings.providers.options': 'Options for {{name}}',
+		'settings.providers.editApiKey': 'Edit API key',
+		'settings.providers.reset': 'Reset',
+		'settings.providers.search': 'Search',
 		'common.save': 'Save',
 	};
-	const t = (key: string): string => translations[key] ?? key;
+	const t = (key: string, options?: Record<string, string>): string =>
+		(translations[key] ?? key).replace(/\{\{(\w+)\}\}/g, (_, name: string) => options?.[name] ?? '');
 	return { useTranslation: () => ({ t }) };
 });
 
@@ -338,7 +344,7 @@ it('resets a saved custom provider connection', async () => {
 		</MemoryRouter>
 	);
 	await screen.findByText('Configured');
-	await user.click(screen.getByRole('button', { name: 'Options for custom provider' }));
+	await user.click(screen.getByRole('button', { name: 'Options for Custom provider' }));
 	await user.click(screen.getByRole('menuitem', { name: 'Reset' }));
 	await waitFor(() => expect(window.provider.remove).toHaveBeenCalledWith('custom', 'models'));
 	expect(

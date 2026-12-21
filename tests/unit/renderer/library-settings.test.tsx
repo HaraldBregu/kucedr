@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import LibraryPage from '../../../src/renderer/src/pages/settings/pages/library/Page';
+import LibraryPage from '../../../src/renderer/src/pages/library/Page';
 
 const mockTranslate = (key: string): string => key;
 const mockNavigate = jest.fn();
@@ -78,10 +78,17 @@ beforeEach(() => {
 	Object.defineProperty(window, 'win', { configurable: true, value: { showContextMenu } });
 });
 
-it('shows the view controls and file actions in the header with list selected by default', async () => {
+it('shows the view controls and file actions in the header with collections selected by default', async () => {
 	render(<LibraryPage />);
 	await screen.findByText('notes.txt');
 
+	expect(screen.getByRole('button', { name: 'settings.library.collections' })).toHaveAttribute(
+		'aria-pressed',
+		'true'
+	);
+	expect(document.querySelectorAll('article')).toHaveLength(1);
+	expect(screen.queryByRole('button', { name: 'settings.library.edit' })).not.toBeInTheDocument();
+	await userEvent.setup().click(screen.getByRole('button', { name: 'settings.library.list' }));
 	for (const name of [
 		'settings.library.edit',
 		'settings.library.collections',
@@ -128,6 +135,7 @@ it('shows an indeterminate select-all checkbox for a partial table selection', a
 	const user = userEvent.setup();
 	render(<LibraryPage />);
 	await screen.findByText('file-000.png');
+	await user.click(screen.getByRole('button', { name: 'settings.library.list' }));
 	await user.click(screen.getByRole('button', { name: 'settings.library.edit' }));
 	const checkboxes = await screen.findAllByRole('checkbox');
 	await user.click(checkboxes[1]);
@@ -172,6 +180,7 @@ it('shows only the opened folder contents and navigates back to the library root
 	]);
 	const user = userEvent.setup();
 	render(<LibraryPage />);
+	await user.click(screen.getByRole('button', { name: 'settings.library.list' }));
 	const projects = await screen.findByRole('row', { name: /Projects/ });
 	expect(screen.queryByText('notes.txt')).not.toBeInTheDocument();
 	await user.click(
@@ -216,6 +225,7 @@ it('moves a file one level up by dropping it on the parent breadcrumb', async ()
 	const user = userEvent.setup();
 	render(<LibraryPage />);
 	await user.click(await screen.findByRole('button', { name: 'settings.library.openFolderNamed' }));
+	await user.click(screen.getByRole('button', { name: 'settings.library.list' }));
 	const row = screen.getByRole('row', { name: /notes.txt/ });
 	const parent = within(
 		screen.getByRole('navigation', { name: 'settings.library.folderNavigation' })
@@ -257,6 +267,7 @@ it('moves selected files to the parent folder from the selection menu', async ()
 	const user = userEvent.setup();
 	render(<LibraryPage />);
 	await user.click(await screen.findByRole('button', { name: 'settings.library.openFolderNamed' }));
+	await user.click(screen.getByRole('button', { name: 'settings.library.list' }));
 	await user.click(screen.getByRole('button', { name: 'settings.library.edit' }));
 	await user.click(screen.getByRole('checkbox', { name: 'settings.library.selectFile' }));
 	await user.click(screen.getByRole('button', { name: 'settings.library.more' }));
@@ -280,6 +291,7 @@ it('drags selected files onto a folder in the list without uploading them again'
 	const user = userEvent.setup();
 	render(<LibraryPage />);
 	await screen.findByText('Projects');
+	await user.click(screen.getByRole('button', { name: 'settings.library.list' }));
 	await user.click(screen.getByRole('button', { name: 'settings.library.edit' }));
 	await user.click(screen.getByRole('checkbox', { name: 'settings.library.select' }));
 	const transferData = new Map<string, string>();
@@ -381,6 +393,7 @@ it('shows selection actions and downloads or deletes selected files', async () =
 	const user = userEvent.setup();
 	render(<LibraryPage />);
 	await screen.findByText('notes.txt');
+	await user.click(screen.getByRole('button', { name: 'settings.library.list' }));
 	await user.click(screen.getByRole('button', { name: 'settings.library.edit' }));
 	await user.click(screen.getByRole('checkbox', { name: 'settings.library.selectFile' }));
 	const toolbar = screen.getByRole('toolbar', { name: 'settings.library.selectionActions' });
@@ -400,6 +413,7 @@ it('starts a new chat with the selected file attached', async () => {
 	const user = userEvent.setup();
 	render(<LibraryPage />);
 	await screen.findByText('notes.txt');
+	await user.click(screen.getByRole('button', { name: 'settings.library.list' }));
 	await user.click(screen.getByRole('button', { name: 'settings.library.edit' }));
 	await user.click(screen.getByRole('checkbox', { name: 'settings.library.selectFile' }));
 	await user.click(screen.getByRole('button', { name: 'settings.library.startChat' }));
@@ -414,14 +428,15 @@ it('starts a new chat with the selected file attached', async () => {
 	]);
 });
 
-it('shows compact visual tiles without card text or actions', async () => {
+it('shows square visual tiles with the file name over the preview and no size or actions', async () => {
 	const user = userEvent.setup();
 	render(<LibraryPage />);
 	await user.click(screen.getByRole('button', { name: 'settings.library.collections' }));
 	const tile = await screen.findByRole('article', { name: 'notes.txt' });
 	expect(tile).not.toHaveClass('border');
-	expect(tile.querySelector('.size-24')).toHaveClass('border');
-	expect(screen.queryByText('notes.txt')).not.toBeInTheDocument();
+	const cover = within(tile).getByRole('button', { name: 'notes.txt' });
+	expect(cover).toHaveClass('aspect-square');
+	expect(within(cover).getByText('notes.txt')).toBeInTheDocument();
 	expect(screen.queryByText('1.5 KB')).not.toBeInTheDocument();
 	expect(screen.queryByRole('button', { name: 'settings.library.delete' })).not.toBeInTheDocument();
 });
@@ -445,6 +460,7 @@ it('deletes a folder through the list context menu after warning about its conte
 		},
 	]);
 	render(<LibraryPage />);
+	await userEvent.setup().click(screen.getByRole('button', { name: 'settings.library.list' }));
 	const row = await screen.findByRole('row', { name: /Projects/ });
 	showContextMenu.mockResolvedValueOnce('delete');
 	fireEvent.contextMenu(row);
@@ -547,6 +563,7 @@ it('loads library files and opens the library folder', async () => {
 	render(<LibraryPage />);
 
 	expect(await screen.findByText('notes.txt')).toBeInTheDocument();
+	await user.click(screen.getByRole('button', { name: 'settings.library.list' }));
 	expect(screen.getByRole('columnheader', { name: 'settings.library.name' })).toBeInTheDocument();
 	expect(screen.getByText('1.5 KB')).toBeInTheDocument();
 	expect(screen.queryByText('settings.library.files')).not.toBeInTheDocument();
@@ -595,11 +612,8 @@ it('shows media previews in both library views', async () => {
 		'src',
 		'local-resource://file/library/photo.png'
 	);
-	expect(screen.getByRole('img', { name: 'photo.png' })).toHaveClass('size-24', 'object-cover');
+	expect(screen.getByRole('img', { name: 'photo.png' })).toHaveClass('size-full', 'object-cover');
 	expect(screen.getByRole('img', { name: 'photo.png' })).not.toHaveClass('border');
-	expect(screen.getByRole('article', { name: 'movie.mp4' }).querySelector('.size-24')).toHaveClass(
-		'border'
-	);
 	expect(
 		screen.getByRole('article', { name: 'movie.mp4' }).querySelector('.lucide-play')
 	).toBeInTheDocument();
@@ -702,6 +716,7 @@ it('sorts table columns in both directions', async () => {
 	const user = userEvent.setup();
 	render(<LibraryPage />);
 	await screen.findByText('alpha.png');
+	await user.click(screen.getByRole('button', { name: 'settings.library.list' }));
 
 	const names = () =>
 		screen
@@ -733,6 +748,7 @@ it('navigates the preview with buttons and arrow keys without wrapping', async (
 	const user = userEvent.setup();
 	render(<LibraryPage />);
 	await screen.findByText('first.png');
+	await user.click(screen.getByRole('button', { name: 'settings.library.list' }));
 	showContextMenu.mockResolvedValueOnce('preview');
 	fireEvent.contextMenu(screen.getByText('first.png').closest('tr')!);
 	await screen.findByRole('dialog');
@@ -755,8 +771,6 @@ it('limits both views to 48 files and loads the next batch on demand', async () 
 	const user = userEvent.setup();
 	render(<LibraryPage />);
 	await screen.findAllByText('file-000.png');
-	expect(screen.getAllByRole('row')).toHaveLength(49);
-	await user.click(screen.getByRole('button', { name: 'settings.library.collections' }));
 	expect(document.querySelectorAll('article')).toHaveLength(48);
 	expect(screen.queryByText('file-048.png')).not.toBeInTheDocument();
 	await user.click(screen.getByRole('button', { name: 'settings.library.list' }));
@@ -785,7 +799,7 @@ it('loads the next batch when the end of the visible files enters the viewport',
 	try {
 		const { unmount } = render(<LibraryPage />);
 		await screen.findAllByText('file-000.png');
-		expect(screen.getAllByRole('row')).toHaveLength(49);
+		expect(document.querySelectorAll('article')).toHaveLength(48);
 		expect(observe).toHaveBeenCalledTimes(1);
 		act(() =>
 			notifyIntersection?.(
@@ -793,7 +807,7 @@ it('loads the next batch when the end of the visible files enters the viewport',
 				{} as IntersectionObserver
 			)
 		);
-		await waitFor(() => expect(screen.getAllByRole('row')).toHaveLength(51));
+		await waitFor(() => expect(document.querySelectorAll('article')).toHaveLength(50));
 		expect(disconnect).toHaveBeenCalled();
 		unmount();
 	} finally {

@@ -309,13 +309,13 @@ describe('Home prompt attachments', () => {
 		);
 	});
 
-	it('keeps the picker available and Send disabled with an empty prompt', async () => {
+	it('keeps the picker available and hides Send with an empty prompt', async () => {
 		renderPage();
 		await waitFor(() =>
 			expect(screen.getByRole('button', { name: 'Add attachment' })).toBeEnabled()
 		);
 		expect(screen.getByRole('button', { name: 'Add attachment' })).toBeEnabled();
-		expect(screen.getByRole('button', { name: 'Send message' })).toBeDisabled();
+		expect(screen.queryByRole('button', { name: 'Send message' })).not.toBeInTheDocument();
 	});
 
 	it('offers Library and computer sources from the attachment button', async () => {

@@ -6,10 +6,17 @@ jest.mock('react-router-dom', () => ({
 	useNavigate: () => jest.fn(),
 	useParams: () => ({ pluginId: 'openai' }),
 }));
+jest.mock('@/contexts/AuthContext', () => ({
+	useAuth: () => ({ state: { status: 'signedOut', persistence: 'encrypted' }, localOnly: false }),
+}));
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 
 it('saves, edits, cancels and resets the API key using model controls', async () => {
-	const saveSettings = jest.fn().mockResolvedValue(undefined);
+	let saved: Record<string, string> = {};
+	const saveSettings = jest.fn(async (_id: string, key: string, value: string | null) => {
+		const { [key]: _previous, ...rest } = saved;
+		saved = value === null ? rest : { ...rest, [key]: `****${value.slice(-4)}` };
+	});
 	const openExternalUrl = jest.fn().mockResolvedValue(undefined);
 	Object.defineProperty(window, 'plugins', {
 		configurable: true,
@@ -31,7 +38,7 @@ it('saves, edits, cancels and resets the API key using model controls', async ()
 					},
 				},
 			]),
-			getSettings: jest.fn().mockResolvedValue([]),
+			getSettings: jest.fn(async () => saved),
 			saveSettings,
 		},
 	});

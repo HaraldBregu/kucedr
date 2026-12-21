@@ -63,8 +63,8 @@ it('shows only chat and coding configuration on Chat assistant', async () => {
 		/>
 	);
 	expect(screen.getByRole('heading', { name: 'start.steps.chat.title' })).toBeInTheDocument();
-	const chat = screen.getByRole('region', { name: 'Chat Assistant' });
-	expect(within(chat).getByTestId('setup-assistant')).toHaveTextContent('Chat model');
+	const chat = screen.getByRole('region', { name: 'start.chatModel.section' });
+	expect(within(chat).getByTestId('setup-assistant')).toHaveTextContent('start.chatModel.title');
 	expect(within(chat).queryByTestId('setup-compaction')).not.toBeInTheDocument();
 	const coding = await screen.findByRole('region', { name: 'start.coding' });
 	expect(within(coding).getByText('Claude Code')).toBeInTheDocument();

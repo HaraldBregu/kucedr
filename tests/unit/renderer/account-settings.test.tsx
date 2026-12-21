@@ -7,6 +7,7 @@ import AccountPage from '../../../src/renderer/src/pages/settings/pages/account/
 
 jest.mock('react-i18next', () => ({
 	useTranslation: () => ({ t: (key: string, options?: { year?: number }): string => options?.year ? `${key} (${options.year})` : key }),
+	Trans: ({ i18nKey }: { i18nKey: string }) => i18nKey,
 }));
 
 jest.mock('@/contexts', () => ({
@@ -76,6 +77,7 @@ it('shows account session data and switches to local use after sign-out', async 
 			listener?.(signedOut);
 			return signedOut;
 		}),
+		usage: jest.fn(async () => null),
 		onStateChanged: jest.fn((callback) => {
 			listener = callback;
 			return jest.fn();
@@ -135,5 +137,5 @@ it('shows account session data and switches to local use after sign-out', async 
 	expect(screen.getByText('settings.activity.title')).toBeInTheDocument();
 	expect(window.localStorage.getItem('kucedr-auth-local-only')).toBe('true');
 	await user.click(screen.getByRole('button', { name: 'Login' }));
-	expect(await screen.findByRole('heading', { name: 'Sign in to Kucedr' })).toBeInTheDocument();
+	expect(await screen.findByRole('heading', { name: 'start.auth.titleSignIn' })).toBeInTheDocument();
 });

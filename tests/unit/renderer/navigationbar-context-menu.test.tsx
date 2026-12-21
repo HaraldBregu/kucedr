@@ -53,6 +53,10 @@ beforeEach(() => {
 			onChanged: jest.fn(() => jest.fn()),
 		},
 	});
+	Object.defineProperty(window, 'tasks', {
+		configurable: true,
+		value: { status: jest.fn().mockResolvedValue([]) },
+	});
 });
 
 it('hides application navigation during onboarding', () => {

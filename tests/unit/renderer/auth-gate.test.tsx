@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import type { AuthApi, AuthState } from '../../../src/shared/auth_types';
+import '../../../src/renderer/src/i18n';
 import { StartupGate } from '../../../src/renderer/src/auth/Gate';
 import { AuthProvider } from '../../../src/renderer/src/contexts/AuthContext';
 import { OnboardingProvider } from '../../../src/renderer/src/contexts/OnboardingProvider';
@@ -68,6 +69,7 @@ function authApi(initialState: AuthState, signedInState?: AuthState): AuthApi {
 			listener?.(next);
 			return next;
 		}),
+		usage: jest.fn(async () => null),
 		onStateChanged: jest.fn((callback) => {
 			listener = callback;
 			return jest.fn();
@@ -217,11 +219,11 @@ it('moves from landing to auth without a back action or bottom navigation', asyn
 	renderFlow('/start');
 
 	expect(await screen.findByText('Version 1.1.0')).toBeInTheDocument();
-	expect(screen.queryByRole('button', { name: 'start.continue' })).not.toBeInTheDocument();
+	expect(screen.queryByRole('button', { name: 'Continue' })).not.toBeInTheDocument();
 	await user.click(await screen.findByRole('button', { name: 'Get started' }));
 	expect(await screen.findByRole('heading', { name: 'Sign in to Kucedr' })).toBeInTheDocument();
-	expect(screen.queryByRole('button', { name: 'start.continue' })).not.toBeInTheDocument();
-	expect(screen.queryByRole('button', { name: 'start.back' })).not.toBeInTheDocument();
+	expect(screen.queryByRole('button', { name: 'Continue' })).not.toBeInTheDocument();
+	expect(screen.queryByRole('button', { name: 'Back' })).not.toBeInTheDocument();
 	expect(screen.getByLabelText('Current route')).toHaveTextContent('/start');
 });
 
@@ -272,7 +274,7 @@ it('shows Welcome before setup for a restored unconfigured signed-in user', asyn
 	expect(screen.queryByRole('heading', { name: 'Plugins' })).not.toBeInTheDocument();
 	await user.click(screen.getByRole('button', { name: 'Get started' }));
 	expect(await screen.findByRole('heading', { name: 'Plugins' })).toBeInTheDocument();
-	expect(within(document.querySelector('header')!).getByRole('status')).toHaveTextContent('start.progress.extras · 2 of 4');
+	expect(within(document.querySelector('header')!).getByRole('status')).toHaveTextContent('Plugins · 2 of 4');
 	expect(screen.getByLabelText('Current route')).toHaveTextContent('/start');
 });
 
@@ -411,18 +413,18 @@ it('continues to chat, goes back, and saves only on Finish', async () => {
 	try {
 		renderFlow('/start');
 		await user.click(await screen.findByRole('button', { name: 'Get started' }));
-		expect(screen.getByRole('button', { name: 'start.continue' })).toBeDisabled();
+		expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled();
 		await user.click(screen.getByRole('button', { name: 'Install chat provider' }));
-		await user.click(screen.getByRole('button', { name: 'start.continue' }));
-		await user.click(await screen.findByRole('button', { name: 'start.continue' }));
+		await user.click(screen.getByRole('button', { name: 'Continue' }));
+		await user.click(await screen.findByRole('button', { name: 'Continue' }));
 		expect(await screen.findByRole('heading', { name: 'Chat assistant' })).toBeInTheDocument();
-		expect(within(document.querySelector('header')!).getByRole('status')).toHaveTextContent('start.progress.chat · 4 of 4');
+		expect(within(document.querySelector('header')!).getByRole('status')).toHaveTextContent('Chat · 4 of 4');
 		expect(save).not.toHaveBeenCalled();
-		await user.click(screen.getByRole('button', { name: 'start.back' }));
-		expect(screen.getByRole('heading', { name: 'start.steps.modelProvider.title' })).toBeInTheDocument();
-		expect(screen.getByRole('button', { name: 'start.continue' })).toBeEnabled();
-		await user.click(screen.getByRole('button', { name: 'start.continue' }));
-		await user.click(await screen.findByRole('button', { name: 'start.finish' }));
+		await user.click(screen.getByRole('button', { name: 'Back' }));
+		expect(screen.getByRole('heading', { name: 'Connect a model' })).toBeInTheDocument();
+		expect(screen.getByRole('button', { name: 'Continue' })).toBeEnabled();
+		await user.click(screen.getByRole('button', { name: 'Continue' }));
+		await user.click(await screen.findByRole('button', { name: 'Finish' }));
 		await waitFor(() => expect(window.win.openMain).toHaveBeenCalled());
 		expect(save).toHaveBeenCalledTimes(1);
 	} finally {

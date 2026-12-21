@@ -1,5 +1,4 @@
 import { render, screen, within } from '@testing-library/react';
-import { BookOpenText, Library } from 'lucide-react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { Layout } from '../../../src/renderer/src/pages/settings/Layout';
 import { SettingsPageHeader } from '../../../src/renderer/src/pages/settings/components';
@@ -91,14 +90,7 @@ it('does not expose Coding in settings navigation', () => {
 	);
 });
 
-it('uses distinct icons for Library and Knowledge', () => {
-	expect(SETTINGS_NAVIGATION.find((item) => item.path === '/settings/library')?.icon).toBe(Library);
-	expect(SETTINGS_NAVIGATION.find((item) => item.path === '/settings/knowledge')?.icon).toBe(
-		BookOpenText
-	);
-});
-
-it('places Library above Cloud and omits Workspace from the sidebar', () => {
+it('omits Library and Workspace from the sidebar', () => {
 	render(
 		<MemoryRouter initialEntries={['/settings/general']}>
 			<Routes>
@@ -113,7 +105,8 @@ it('places Library above Cloud and omits Workspace from the sidebar', () => {
 	const links = within(navigation).getAllByRole('link');
 	const paths = links.map((link) => link.getAttribute('href'));
 
-	expect(paths.indexOf('/settings/library')).toBe(paths.indexOf('/settings/cloud') - 1);
+	expect(paths).not.toContain('/settings/library');
+	expect(paths).toContain('/settings/cloud');
 	expect(paths).not.toContain('/workspace');
 	expect(within(navigation).queryByText('settings.overview.groups.data')).not.toBeInTheDocument();
 
