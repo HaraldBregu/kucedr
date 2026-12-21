@@ -23,7 +23,7 @@ export async function addFilesystemPrompt(config: Config, prompt: string): Promi
 	prompt +=
 		'\nThis inventory was taken at the start of the run and contains path names only, not file contents. Files created since then are not listed.';
 	prompt +=
-		'\nOnly files and folders directly inside the root directory are listed. Folder names end with `/`.';
+		'\nOnly files and folders directly inside the root directory are listed; the list does not limit which paths tools can reach. Folder names end with `/`.';
 	prompt +=
 		'\nWrite relative paths for task files in this root unless the user asks for another location.';
 	prompt += `\nMedia generation, recorder, and browser screenshot or PDF tools save to Library by default: ${JSON.stringify(config.workspace.library)}. Leave their \`directory\` argument unset; set it only when the user asks for a specific save location.`;
