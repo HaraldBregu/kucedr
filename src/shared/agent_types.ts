@@ -308,6 +308,7 @@ export interface AgentSessionSummary {
 	// Who started this bot chat when it was not the user: "main", a bot id, "remote:" and an account, or what started the bot's own run.
 	// Such chats show only in the bot's history and cannot be written in, unless they run in a terminal.
 	delegatedBy?: string;
+	channel?: string;
 	// The coding agent's program a bot's terminal chat runs.
 	program?: import('./terminal').TerminalProgram;
 	// What the chat waits on the user for: a permission or a question of its coding agent, or of a bot it handed work to.
