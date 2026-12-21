@@ -511,7 +511,7 @@ export function Bots(): ReactElement {
 					)}
 				</CollapsibleTrigger>
 				<div className={cn('absolute right-1 flex items-center -space-x-2 text-sidebar-foreground group-data-[collapsible=icon]:hidden', folded ? 'inset-y-0' : 'top-0')}>
-					{!folded && bots.length > 1 && (
+					{!folded && bots.length > 3 && (
 						<>
 							<Button
 								type="button"
