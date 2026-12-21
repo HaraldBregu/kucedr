@@ -29,7 +29,8 @@ export function latestUuidSessionId(
 					createdAtMs: stats.birthtimeMs || stats.ctimeMs || stats.mtimeMs,
 				};
 			})
-			.sort((a, b) => b.createdAtMs - a.createdAtMs || b.name.localeCompare(a.name))[0]?.name;
+			.sort((a, b) => b.createdAtMs - a.createdAtMs || b.name.localeCompare(a.name))
+			.find((chat) => !channelSession(chat.name))?.name;
 	} catch {
 		return undefined;
 	}
