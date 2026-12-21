@@ -54,8 +54,6 @@ export function resolvePermission({
 		)
 	)
 		return denied;
-	// Only the user opens a place outside the trusted folders: a read there asks like a write, in any run.
-	// Skills are the app's own; a file beside one read earlier in the run was already allowed.
 	const grants: PermissionGrant[] = [
 		...new Map(
 			entries
