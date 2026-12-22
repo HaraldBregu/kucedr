@@ -2,7 +2,7 @@
 
 What is left after the path-rule fix and cleanup (see `PERMISSIONS_SECURITY.md`, `TOOL_SELECTION.md`).
 
-Status: items 1, 2, 3 and 5 are implemented as written; the "Verify" steps that need the running app are still to do. Item 4: 4a and 4b are done (the `main` jest project went from 216 to 130 failing tests, no new failures); 4c is open. Differences from the plan:
+Status: items 1, 2, 3 and 5 are implemented as written; the "Verify" steps that need the running app are still to do. Item 4: 4a and 4b are done (the `main` jest project went from 216 to 130 failing tests, no new failures); 4c is open, except that the suites importing removed modules were deleted 2026-11-24. Items 1 and 2 were replaced on 2026-11-15 ([PERMISSIONS_PLAN.md](PERMISSIONS_PLAN.md)): writes into app data are refused, and every agent shares one list of locations. Differences from the plan:
 - 1: workspace and library are exempt from the app data rule, so a bash root there can still be remembered.
 - 4a: the five runner suites mock `session_session_dir` instead of building real session folders. Two tests in `run-stream-prompt.test.ts` still fail: one needs real session persistence, one imports a removed module.
 - `undo`/`redo` with nothing to undo are allowed without a prompt (`resolve_tool_permission.ts`); the path-rule fix had made them ask.
@@ -113,5 +113,5 @@ Run the `main` project before and after and diff the failing test names: 4a/4b n
 ## Still open after this plan
 
 - Live check of the path-rule fix in the app (needs a configured provider): outside write shows the card; home folder offers "Allow once" only; deny rule wins; task and health runs finish with no pending approval.
-- `PERMISSIONS_SECURITY.md` #4 (default read deny list for credentials), #5 (case-insensitive deny bypass on macOS), #6 (env on elevated commands), #7 (microphone approval, profile-update tools).
-- `reuseContext` parameter and the `resolveToolPermission` wrapper: dead in production, used by ~28 test call sites.
+- `PERMISSIONS_SECURITY.md` #4 (default read deny list for credentials), #5 (case-insensitive deny bypass on macOS), #6 (env on elevated commands), #7 (microphone approval, profile-update tools). All fixed since; see its status line for what is left of #7.
+- `reuseContext` parameter and the `resolveToolPermission` wrapper: dead in production, used by ~28 test call sites. Removed 2026-11-15.

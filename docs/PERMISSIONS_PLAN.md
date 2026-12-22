@@ -1,6 +1,6 @@
 # Tool Permissions: Current State & Security Plan
 
-> **Status:** analysis, 2026-11-14. No code changed.
+> **Status:** analysis of 2026-11-14. Steps 1 to 3 were built on 2026-11-15 (see the implementation status parts of section 4), so sections 1 to 3 describe the code before that.
 >
 > - It consolidates [PERMISSIONS_SECURITY.md](PERMISSIONS_SECURITY.md) (PS), [PERMISSIONS_FOLLOWUP.md](PERMISSIONS_FOLLOWUP.md) (FU), [PERMISSIONS_AGENTS.md](PERMISSIONS_AGENTS.md) (PA) and [SECURITY_AUDIT.md](SECURITY_AUDIT.md) (SA).
 > - Every recorded finding was re-checked against today's tree, after the [TOOL_IMPLEMENTATION.md](TOOL_IMPLEMENTATION.md) fixes.
@@ -129,8 +129,8 @@ Steps 1 and 2 are done. Both typechecks are clean, apart from the `hideIcons` er
   - **N2:** the darwin firmlink prefix is stripped in `realPath`.
 - **Step 2**
   - **SA#1:**
-    - Privileged `coder`/`workspace` IPC requires an app from the bundled plugins root (`apps/app_bundled.ts`). No bundled app uses these ids today, so no app view gets them.
-    - The coder shell uses `commandEnvironment()`.
+    - Privileged `coder`/`workspace` IPC requires an app from the bundled plugins root (`apps/app_bundled.ts`). No bundled app uses these ids today, so no app view gets them. Since 2026-12-07 the bundled Notes app may use the workspace calls.
+    - The coder shell uses `commandEnvironment()`. The shell was removed 2026-12-09.
   - **SA#2/#3:**
     - Bundled plugin ids are reserved, both at scan and at install.
     - User plugins are off until enabled (an `enabled` list in the plugins store). Plugin MCP servers were already off until saved.
@@ -142,14 +142,14 @@ Steps 1 and 2 are done. Both typechecks are clean, apart from the `hideIcons` er
 **Behaviour changes users will notice**
 - On other installs, user-installed plugins turn off after the upgrade until they're re-enabled.
 - MCP permissions saved before this change revert to their default once.
-- The agent can no longer write into `~/.kucedr/skills`, `plugins` or `settings`.
+- The agent can no longer write into `~/.kucedr/skills`, `plugins` or `settings`. Since 2026-12-19 a write into `skills` asks instead.
 - The coder shell no longer sees variables exported only in the shell that launched the app.
 
 **Remaining gaps**
 - Hand-written `~/.kucedr/mcp/servers/<id>/mcp.json`: a server with a new id stays off until the user turns it on (install record in `mcp_store_state.ts`); a folder whose `mcp.json` names the id of an installed server is started in its place when it sorts first, and always when the installed one comes from a plugin (`mcp_local_list.ts`). Since 2026-12-22 the agent reads that folder without asking; a write there is still denied.
-- The protected list isn't shown in Settings.
+- The protected list isn't shown in Settings. Shown read-only since step 3 below.
 - The sandbox's write deny for user data covers only the children that exist when each command runs.
-- Onboarding detection for the profile tools is approximate. A clean version needs a small change in `run_stream.ts`.
+- Onboarding detection for the profile tools is approximate. A clean version needs a small change in `run_stream.ts`. Closed by step 3 below.
 
 ### Step 3 and remaining gaps: implementation status (2026-11-15)
 
@@ -172,9 +172,9 @@ Done. Typechecks are clean (except `Group.tsx` `hideIcons`), and eslint reports 
 - **One resolver** (`permissions/resolve_permission.ts`): protected → blocked → tool Off → Ask/approval/host → trusted or managed → ask if interactive, deny if not. It's used by `run_tool_call`, `filterProfileTools`, `inlineFiles` and the sandbox.
   - Read targets of command tools are also checked against command blocks, so an exec-only block on a working folder still denies.
   - `filterProfileTools` receives interactivity from `run_stream` (`approvalWindowId`).
-- **One shared location list** for every agent and the sandbox on every platform. There's one Permissions page (the voice and tasks routes redirect to it), and it shows the protected list read-only. Reset clears locations only.
+- **One shared location list** for every agent and the sandbox on every platform (one per workspace since 2026-11-26). There's one Permissions page (the voice and tasks routes redirect to it), and it shows the protected list read-only. Reset clears locations only.
 - **Hand-written MCP servers** are listed but off until enabled. An `installed` record lives in the protected MCP store.
-- **Profile tools** always ask. The bootstrap run passes copies of those tools without approval.
+- **Profile tools** always ask. The bootstrap run passes copies of those tools without approval. That run was removed 2026-12-14, so every profile write asks.
 
 **Behaviour changes:**
 - Trust and blocks apply to every agent.
@@ -202,7 +202,7 @@ This deletes about four files in `permissions/` and the name lists in six places
 
 ### Not doing now (Decisions)
 
-- **A network allow-list for the agent.** It breaks browsing; the protected read list addresses the exfiltration risk more cheaply.
+- **A network allow-list for the agent.** It breaks browsing; the protected read list addresses the exfiltration risk more cheaply. Built 2026-11-28 for commands only, as an opt-in list of allowed sites (roadmap 21.10).
 - **Voice asking for every side effect (SA#7).** Real-time voice with cards is a product decision. Decided and built 2026-12-09.
 - **Coder following these rules (PA#10).** Codex has its own sandbox and approvals.
-- **Fuses and entitlements (SA#18).** Release-pipeline work; test notarization first.
+- **Fuses and entitlements (SA#18).** Release-pipeline work; test notarization first. The fuses were set and the `DYLD` entitlement dropped 2026-12-07; signing is open.

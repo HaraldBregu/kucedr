@@ -32,7 +32,7 @@ checked with typecheck, lint, scripts or a faked run, not walked through in the 
 | `schedule` | A five-field cron time comes                                                                                         |                                                                                                                                                                                                                                                                                          |
 | `files`    | Files change in a workspace folder                                                                                   | Waits 30 quiet seconds, at most every 5 minutes. The form has a folder picker (`bots.folder()`).                                                                                                                                                                                         |
 | `start`    | The app starts                                                                                                       |                                                                                                                                                                                                                                                                                          |
-| `webhook`  | `POST /hook/<task id>` reaches the loopback server Tasks uses, with the task's secret as bearer token                | The secret is sealed in `BotTask.hook`. The body reaches the bot cut short and marked untrusted. At most every 5 minutes. The form copies a ready command (`bots.hook()`). The port changes at each app start.                                                                           |
+| `webhook`  | `POST /hook/<task id>` reaches the loopback server Tasks uses, with the task's secret as bearer token                | The secret is sealed in `BotTask.hook`. The body reaches the bot cut short and marked untrusted. At most every 5 minutes. The form copies a ready command (`bots.hook()`). The port changes at each app start (since 2026-12-16 it stays the same).                                                                           |
 | `event`    | Another bot of the workspace finishes any work: a background task, a task handed to it, or a chat turn with the user | Optionally a given bot and outcome (`done` or `failed`), from the `bot.finished` and `bot.failed` work events. Each event carries the chain of bots that led to the work, and a bot already in the chain is not started again. Until 14:00 on 2026-12-14 only background tasks fired it. |
 | `device`   | The computer wakes, unlocks, gets the network back or goes on battery                                                | From Electron's `powerMonitor` and `net`. Unlock and battery are not reported on Linux. At most every 5 minutes.                                                                                                                                                                         |
 
@@ -89,7 +89,8 @@ keeps tasks by id on update, and rejects task ids on create and unknown ids on u
   harness bot. Images and PDFs are sent on to the coding agent.
 - A bot's menu moves it to another workspace with its chats and memory, or copies its setup there.
 - **Bots window.** Off by default; **Settings > General > Bots window** switches it on. A second
-  tray icon then shows and hides a window with only the bots: the bots of
+  tray icon then shows and hides a window with only the bots (since 2026-12-15 there is no switch and no
+  second icon: **Bots** in the tray menu and a sidebar button open it): the bots of
   every workspace on the left, grouped by workspace and latest talked to first in each group (each group folds from its title, and the folded
   ones are remembered; a search shows the matches of folded groups too), with a search field and a new bot button,
   the chat with the chosen bot in the middle, and a few details of it (what it does, its workspace, its model or harness, its chats, its
@@ -124,6 +125,7 @@ keeps tasks by id on update, and rejects task ids on create and unknown ids on u
 
 The 19 avatar pictures in `resources/bots/` (architect through thinker) have been replaced in the
 working tree and are not committed. Each file grew from about 85–130 KB to about 700–870 KB.
+Committed 2026-12-14 (`2b000819cc`).
 
 ## Still open
 

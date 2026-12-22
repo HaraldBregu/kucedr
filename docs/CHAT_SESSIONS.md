@@ -1,6 +1,6 @@
 # Chat Sessions — Concurrency Analysis & Plan
 
-> **Status:** analysis and plan, 2026-11-11. Nothing here is implemented.
+> **Status:** analysis and plan, 2026-11-11. Steps 1 and 2 were built 2026-11-21, except that `send()` still streams to its caller and events carry `seq` but no `sessionId`; a new chat has its own id from the start since 2026-12-22. Of step 3, the restored history is cut at the run's first user message (2026-11-19) and live events wait for the snapshot; the stored log is still not merged. Of step 4, a waiting chat raises a notification but looks the same in the sidebar, and an approval still expires after 120 s. Of step 5, only the sidebar's poll is gone (2026-11-25).
 >
 > Short paths: `agent.ts`, `agent_scheduler.ts`, `limiter.ts`, `mutex.ts`, `state/`, `session/` and `runner/` are under `src/main/agent/`. `useHomeAgent.ts`, `reducer.ts` and `Sidebar.tsx` are under `src/renderer/src/pages/home/`. Every other path starts at the repo root.
 
@@ -142,11 +142,11 @@ Steps 1 to 3 touch `agent.ts`, `state/state_types.ts`, `src/preload/agent.ts`, `
 
 - **A chat state per session in the renderer.** Switching would need no snapshot, but it copies state that main already holds. Revisit only if snapshot and replay become a measurable cost after step 3.
 - **A higher run cap or a separate lane for tasks.** The traces show four overlaps in 354 runs and no queueing.
-- **An unread mark or a notification when a background chat finishes.**
+- **An unread mark or a notification when a background chat finishes.** The notification was built 2026-11-21.
 - **Showing "Stopped" on a cut answer after a reload.** It needs the stop reason stored with the message.
 - **Tool state shared between parallel runs** (one browser session, unscoped process registry). Tracked as AGENT_STATE K2.
 - **Live streaming to a second window.** Events still go to the window that started the run.
-- **The Code page.** `src/renderer/src/pages/code/useSessions.ts:40` has the same cancel-on-unmount, but `/code/*` redirects to `/workspace` today.
+- **The Code page.** `src/renderer/src/pages/code/useSessions.ts:40` has the same cancel-on-unmount, but `/code/*` redirects to `/workspace` today. Removed 2026-12-04.
 
 ## Re-running the check
 

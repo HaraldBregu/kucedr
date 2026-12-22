@@ -1,6 +1,6 @@
 # Charts in Chat
 
-> Replaced by [PLUGIN_SCRIPTS.md](PLUGIN_SCRIPTS.md): charts move out of the app into the bootstrap plugin's `chart` script, run through `run_plugin_script`.
+> Replaced by [PLUGIN_SCRIPTS.md](PLUGIN_SCRIPTS.md): charts moved out of the app into the bootstrap plugin's `chart` script, which the agent runs through the `application` tool (`script_run`).
 
 ## Context
 

@@ -1,27 +1,28 @@
 # Browser Routes and Shield — Plan
 
-> **Status:** plan and build, 2026-11-24; background browsing given the same shield 2026-11-27; tracker blocking 2026-11-27; Tor tabs report UTC and en-US 2026-11-27; `.onion` kept off DNS outside Tor, SOCKS4 refused and malware sites blocked 2026-11-27. Roadmap: [Tor](roadmap/TOR.md) 11.1–11.3, [Private and VPN browsing](roadmap/VPN.md) 12.1, 12.2, 12.4 (without the workspace default), [Network shield](roadmap/SHIELD.md) 13.1 (trackers), 13.3, 13.5, 13.6 (WebRTC and tracking parameters), 13.11, 13.12 (malware).
+> **Status:** plan and build, 2026-11-24; background browsing given the same shield 2026-11-27; tracker blocking 2026-11-27; Tor tabs report UTC and en-US 2026-11-27; `.onion` kept off DNS outside Tor, SOCKS4 refused and malware sites blocked 2026-11-27. Roadmap: [Tor](roadmap/TOR.md) 11.1–11.3, [Private and VPN browsing](roadmap/VPN.md) 12.1, 12.2, 12.4 (its workspace default since 2026-11-28), 12.7 (the `vpn` route, no provider yet), [Network shield](roadmap/SHIELD.md) 13.1 (trackers), 13.3, 13.5, 13.6 (WebRTC and tracking parameters), 13.11, 13.12 (malware).
 
 ## Scope
 
-Each browser pane tab has a **route**: `direct` (today's tabs), `private`, `tor` or `proxy`. The route is fixed when the tab opens. One request check (the shield) runs on every pane session.
+Each browser pane tab has a **route**: `direct` (today's tabs), `private`, `tor`, `proxy` or, since 2026-12-09, `vpn`. The route is fixed when the tab opens. One request check (the shield) runs on every pane session.
 
-Not in this pass: ad blocking (the ad part of 13.1), untrusted content marking (13.10, built separately 2026-11-27), the network view (13.8, waits for the Privacy centre), built-in Tor (11.4), WireGuard profiles (12.3), proxies that need a username and password (Chromium's SOCKS client has no password support; HTTP proxy sign-in comes later; the sign-in window of [Browser](roadmap/BROWSER.md) 23.24 is for sites only), and routes in background runs.
+Not in this pass: ad blocking (the ad part of 13.1, built separately 2026-11-27), untrusted content marking (13.10, built separately 2026-11-27), the network view (13.8, waits for the Privacy centre), built-in Tor (11.4), WireGuard profiles (12.3), proxies that need a username and password (Chromium's SOCKS client has no password support; HTTP proxy sign-in comes later; the sign-in window of [Browser](roadmap/BROWSER.md) 23.24 is for sites only), and routes in background runs.
 
 ## Routes
 
 | Route | Session | Connection | Saved |
 | --- | --- | --- | --- |
-| `direct` | `persist:agent-browser`, shared by all direct tabs | Direct | Logins, history, restored after restart |
+| `direct` | The workspace's permanent session (`persist:agent-browser` in the default workspace), shared by its direct tabs | Direct | Logins, history, restored after restart |
 | `private` | Its own in-memory session per tab (popups share it) | Direct | Nothing. Wiped when its last tab closes |
 | `tor` | Same as private | `socks5://` to Tor, no fallback, loopback not bypassed | Nothing |
 | `proxy` | Same as private | The proxy from Settings, no fallback | Nothing |
+| `vpn` | Same as private | The connected VPN provider's local proxy, no fallback; blocked when the connection drops | Nothing |
 
 - Tor comes from the machine: the address in Settings, else the first of `127.0.0.1:9150` (Tor Browser) and `127.0.0.1:9050` (Tor service) that answers a SOCKS5 greeting.
 - A routed session blocks every request until its proxy is applied, and stays blocked if Tor or the proxy cannot be set. Chromium with `fixed_servers` does not fall back to direct.
 - `socks5://` sends host names to the proxy, so names (including `.onion`) are not looked up on the user's connection. Checked 2026-11-27 in the built app with a logging SOCKS5 server: a proxy tab sent `site.example.test` and a `.onion` name as `ATYP 3`.
 - Proxy addresses: only `socks5://`, `http://` and `https://` (`src/main/browser/proxy.ts`). `socks4://` and `socks4a://` are refused on save, and a saved one reads back as no proxy, since SOCKS4 resolves names locally.
-- `.onion` outside Tor: direct and private tabs refuse a typed `.onion` address with a message to use a Tor tab, and the shield blocks links and redirects to one (reason `onion`) before any lookup. In Privacy Mode every tab is routed, through Privacy Mode's proxy (`socks5://127.0.0.1:port` only), so this does not apply.
+- `.onion` outside Tor: direct and private tabs refuse a typed `.onion` address with a message to use a Tor tab, and the shield blocks links and redirects to one (reason `onion`) before any lookup. In Privacy Mode (switched off since 2026-12-04) every tab is routed, through Privacy Mode's proxy (`socks5://127.0.0.1:port` only), so this does not apply.
 - `<link rel=dns-prefetch>` hints skip the shield, and Chromium sent real DNS queries for a `.onion` name in one. Outside Privacy Mode the app and the background browser now start with the host-resolver rule `MAP *.onion ~NOTFOUND, MAP *.onion. ~NOTFOUND` (`src/main/shield/onion.ts`), kept in front of any rule given on the command line. Checked 2026-11-27 with Chromium's net log: before, a dns-prefetch hint and an image for `.onion` names sent DNS queries; after, none, in a direct tab of the built app and in headless Chrome, while a control name was still prefetched and a proxy tab still sent `.onion` to a SOCKS5 server as a name.
 - WebRTC: `disable_non_proxied_udp` on routed tabs, `default_public_interface_only` on the others and in background browsing (`src/main/shield/webrtc.ts`).
 - Non-direct tabs: no browsing history, no saved-password suggestions, fill or save offers, not restored after restart.
@@ -35,13 +36,13 @@ Not in this pass: ad blocking (the ad part of 13.1), untrusted content marking (
 ## Shield (`session.webRequest.onBeforeRequest` on every pane session)
 
 1. **Local network (13.5).** A local target is `localhost`, `*.localhost`, `*.local`, or a literal private IP (`src/main/private.ts`). Routed tabs: always blocked. Other tabs: blocked when a public page started the request, except a top-level `GET` navigation. Typed addresses and agent navigations to `localhost` keep working. Since 2026-11-27, direct and private tabs also resolve each name through the session's resolver (`src/main/shield/rebound.ts`): a request to a name that resolves to a private address is blocked when it comes from a page loaded from a public address, except a top-level `GET`. Routed tabs skip the lookup, so the name is never revealed. Ceiling: an answer that changes between the lookup and the connection passes.
-2. **Secret guard (13.3).** The URL and the request body are matched against stored keys and tokens: model, database and search-engine API keys and connector tokens, 16 characters or more. Also applied to `fetch_web_page`, `search_web` queries, background browsing and the agent's type, fill, select, wait and evaluate inputs (`browser/secret.ts`).
+2. **Secret guard (13.3).** The URL and the request body are matched against stored keys and tokens: provider, storage, search and vector keys, keys entered on a plugin page, connector tokens, coding agent keys and the account session, 16 characters or more. Also applied to `fetch_web_page`, `search_web` queries, background browsing and the agent's type, fill, select, wait and evaluate inputs (`browser/secret.ts`).
 3. **Downloads (13.11).** A download is paused in a holding folder and the tab shows a bar for it: Download or Cancel. Agent-started downloads wait for the user too; one the user picks from the page's own menu starts at once.
 4. **Tracking parameters (13.6).** A top-level `GET` page load whose query carries `utm_*` or a click id (`…clid`, `…clkid`, any case) is redirected to the same address without them (`src/main/shield/strip.ts`). Other parameters keep their exact bytes; the fragment is untouched. Not applied to `fetch_web_page`.
-5. **Trackers (13.1).** A third-party request to a host on the bundled EasyPrivacy list (`resources/shield/easyprivacy.txt`) is blocked, reason `tracker` (`src/main/shield/list.ts`, `tracker.ts`, checked in `verdict` before 13.12's malware list). Only `||host^` rules are used, with `$third-party` and type options honoured; `@@||host^` exceptions apply; rules with `domain=` or other options are skipped. Third-party means the request's registrable domain (public suffix list) differs from the tab's committed address; a request with no tab address counts as third-party. Main-frame loads are never blocked. Same on every route. On by default, no setting. Not applied to `fetch_web_page` or `search_web`.
+5. **Trackers (13.1).** A third-party request to a host on the bundled EasyPrivacy list (`resources/shield/easyprivacy.txt`), or on EasyList or the EasyList Cookie List beside it, is blocked, reason `tracker` (`src/main/shield/list.ts`, `tracker.ts`, checked in `verdict` before 13.12's malware list). Only `||host^` rules are used, with `$third-party` and type options honoured; `@@||host^` exceptions apply; rules with `domain=` or other options are skipped. Third-party means the request's registrable domain (public suffix list) differs from the tab's committed address; a request with no tab address counts as third-party. Main-frame loads are never blocked. Same on every route. On by default, no setting. Not applied to `fetch_web_page` or `search_web`.
 6. **Malware sites (13.12).** Every request, page loads included, to a host on the bundled list `resources/shield/urlhaus.txt` (exact host) is blocked, reason `dangerous` (`src/main/shield/dangerous.ts`, last check in `verdict`). A blocked page load shows a warning with "Continue anyway", which lets that host through in that tab for the user only. Same on every route and in background browsing; `fetch_web_page` and `use_web_browser` refuse the host. Details in [Shield](roadmap/SHIELD.md).
 
-Blocked requests are listed per tab (last 50, cleared on each new page) and counted on a toolbar button. Tracker requests are counted one by one and listed once per tracker origin; the list starts with "N tracker requests blocked on this page".
+Blocked requests are listed per tab (last 50, cleared on each new page) and counted on a toolbar button. Tracker requests are counted one by one and listed once per tracker origin; the list starts with "N tracker and ad requests blocked on this page".
 
 ## Background browsing (headless Chrome in background runs)
 
@@ -60,7 +61,7 @@ Since 2026-11-27 it asks the same rules as the pane (`src/main/agent/tools/web/u
 ## User surface
 
 - Pane: a "New private, Tor or proxy tab" button next to "New tab"; a route badge in the toolbar; route icons in the tab strip; the shield button when something was blocked; a bar per download, and a downloads button with the list since the app started. Route labels, hints, that menu and the blocked reasons are translated (en, it); the Tor and proxy hints say the assistant's web search and page fetch use the normal network.
-- Settings → Browser → Connections: Tor address (empty = automatic) with a Check button, proxy address (`socks5://host:port`, `http://host:port`, `https://host:port`), and what the routes do not cover: only the pane is routed, page text still goes to the model provider, and this is not Tor Browser.
+- Settings → Browser → Connections: Tor address (empty = automatic) with a Check button, proxy address (`socks5://host:port`, `http://host:port`, `https://host:port`), a VPN row (no provider ships yet), and what the routes do not cover: only the pane is routed, page text still goes to the model provider, and this is not Tor Browser.
 - Agent: `use_web_browser` `open` takes `route`. Opening a Tor tab always asks the user.
 
 ## Verify

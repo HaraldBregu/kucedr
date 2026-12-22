@@ -1,19 +1,22 @@
 # Multiple workspaces
 
-Status: built 2026-11-26, except the items under [Not built](#not-built). What was checked in the
+Status: built 2026-11-26, with one data folder for all workspaces since 2026-11-27
+([Layout](#layout)), except the items under [Not built](#not-built). What was checked in the
 running app, and what was not, is under [What was checked](#what-was-checked).
 
 ## What the user gets
 
 Several named workspaces, each with an optional picture, used side by side:
 
-- **A workspace is a case.** Everything that holds its content stays inside it: files, chats,
-  Library, memory, knowledge, browser sign-ins, scheduled tasks and file-access grants. Setup stays
-  shared.
+- **A workspace keeps its work apart.** Its files, chats, bots, browser sign-ins, scheduled tasks and
+  file-access grants stay inside it. Memory, knowledge and the Library are shared by all workspaces,
+  so a fact learned in one is used in every other. Setup is shared too.
+- **A sealed case keeps those three as well.** With **Sealed case** on, a workspace has its own
+  memory, knowledge and Library, which start empty, and neither reads nor fills the shared ones.
 - **A new workspace is a folder the user picks.** The default workspace stays at
   `~/.kucedr/workspace`, unchanged. Creating a workspace means choosing a folder anywhere on disk;
   Kucedr keeps a reference to it. Its files stay where they are, and Kucedr keeps the workspace's
-  chats, memory and the rest in its own data folder. Nothing is written into the picked folder.
+  chats and the rest in its own data folder. Nothing is written into the picked folder.
 - **Each window has its own workspace.** Two windows can show two workspaces at once. Switching a
   window only changes that window.
 - **Nothing in flight is interrupted.** A chat that is streaming, running tools or waiting for an
@@ -21,50 +24,55 @@ Several named workspaces, each with an optional picture, used side by side:
 - **The chat model can differ per workspace.** The default workspace uses the global model. Another
   workspace follows it until the user picks a different model there.
 
-This matches PRODUCT.md ("separate everything: files, chats, memory, knowledge,
-sign-ins") and items 10.1–10.4 and 10.6–10.9 of [roadmap/WORKSPACES.md](roadmap/WORKSPACES.md).
+These are items 10.1–10.4 and 10.6–10.10 of [roadmap/WORKSPACES.md](roadmap/WORKSPACES.md). Sharing
+memory, knowledge and the Library was decided on 2026-11-27, after the first version kept them apart.
 
 ## What a workspace owns
 
-| Per workspace                                    | Shared                                          |
-| ------------------------------------------------ | ----------------------------------------------- |
-| Files                                            | Providers, keys, model catalog                  |
-| Chats of every kind (main, voice, task, subagent) | Plugins, skills                                 |
-| Library (captures, screenshots, recordings, media) | MCP servers and tokens                          |
-| Memory content, memory state and memory settings | USER, SOUL, IDENTITY                            |
-| Knowledge folders, consent, index and settings   | App settings, theme, language, lock, tray       |
-| Browser partition, history, passwords, bookmarks, tabs | Vault key, backup account                  |
-| Scheduled tasks                                  | Health checklist (runs in the default workspace) |
-| "Always allow" file rules                        | Tor and proxy addresses, the task and voice models |
-| The chat model, when overridden                  | Coder projects and harness sign-ins             |
+| Per workspace                                          | Shared                                             |
+| ------------------------------------------------------ | -------------------------------------------------- |
+| Files                                                  | Memory, its settings and the memory model          |
+| Chats of every kind (main, voice, task, subagent)      | Knowledge folders, consent, index and settings     |
+| Bots                                                   | Library (captures, screenshots, recordings, media) |
+| Browser partition, history, passwords, bookmarks, tabs | Providers, keys, model catalog                     |
+| Scheduled tasks                                        | Plugins, skills, MCP servers and tokens            |
+| "Always allow" file rules                              | USER, SOUL, IDENTITY                               |
+| The chat model, when overridden                        | App settings, theme, language, lock, tray          |
+| In a sealed case: memory, knowledge and Library        | Vault key, backup account                          |
+|                                                        | Tor and proxy addresses, the task and voice models |
+|                                                        | Coder projects and harness sign-ins                |
 
-Chats cannot stay shared: a chat stores its workspace path in its own history, and tool results
-return absolute paths. The Library cannot stay shared: browser screenshots, recordings and generated
-media are saved there without a prompt. Memory cannot stay shared: every durable `MEMORY.md` line is
-injected into every main turn, and the memory folder keeps a plain-text copy of every chat.
+Chats cannot be shared: a chat stores its workspace path in its own history, and tool results
+return absolute paths.
 
-Memory and knowledge settings are whole per workspace, including the memory model and the embedding
-model. A new workspace starts with knowledge off and no embedding model chosen.
+Memory is shared, so up to 6,000 characters of `MEMORY.md` records go into the main turns of every
+workspace, whatever model provider that workspace uses. Keep facts that must not leave one client or
+case in a sealed case. Its memory and knowledge settings are whole, including the memory model and
+the embedding model, and start with knowledge off and no embedding model chosen.
+
+Turning **Sealed case** off returns the workspace to the shared memory, knowledge and Library. What
+the case kept stays on disk.
 
 ## Layout
 
-One folder per workspace. The default workspace's root is `~/.kucedr` itself, so existing data
-does not move.
+The default workspace's root is `~/.kucedr` itself.
 
-| Store       | Default workspace           | Other workspaces                       |
-| ----------- | --------------------------- | -------------------------------------- |
-| Files       | `~/.kucedr/workspace`       | The folder the user picked             |
-| Chats       | `~/.kucedr/sessions`        | `~/.kucedr/workspaces/<id>/sessions`   |
-| Library     | `~/.kucedr/library`         | `~/.kucedr/workspaces/<id>/library`    |
-| Memory      | `~/.kucedr/memory`          | `~/.kucedr/workspaces/<id>/memory`     |
-| Knowledge   | `~/.kucedr/rag`             | `~/.kucedr/workspaces/<id>/rag`        |
-| Browser     | `~/.kucedr/browser`         | `~/.kucedr/workspaces/<id>/browser`    |
-| Partition   | `persist:agent-browser`     | `persist:agent-browser-<id>`           |
-| Rules and model override | `settings/chat.json` (unchanged) | `~/.kucedr/workspaces/<id>/settings/` |
+| Store          | Default workspace                | Other workspaces                                     | Sealed case                      |
+| -------------- | -------------------------------- | ---------------------------------------------------- | -------------------------------- |
+| Files          | `~/.kucedr/workspace`            | The folder the user picked                           | The folder the user picked       |
+| Chats          | `~/.kucedr/sessions`             | The same folder                                      | The same folder                  |
+| Library        | `~/.kucedr/library`              | The same folder                                      | `~/.kucedr/sealed/<id>/library`  |
+| Memory         | `~/.kucedr/memory`               | The same folder                                      | `~/.kucedr/sealed/<id>/memory`   |
+| Knowledge      | `~/.kucedr/rag`                  | The same folder                                      | `~/.kucedr/sealed/<id>/rag`      |
+| Browser        | `~/.kucedr/browser`              | `~/.kucedr/browser/<id>`                             | As other workspaces              |
+| Partition      | `persist:agent-browser`          | `persist:agent-browser-<id>`                         | As other workspaces              |
+| Rules          | `settings/chat.json` (unchanged) | `~/.kucedr/settings/permissions-<id>.json`           | As other workspaces              |
+| Model override | None                             | `~/.kucedr/settings/chat-<id>.json`                  | As other workspaces              |
 
-Only the files folder can live outside `~/.kucedr`.
+A chat's `info.json` names its workspace; one without a name belongs to the default workspace. The
+chat list, search and the read guard filter by it. Only the files folder can live outside `~/.kucedr`.
 
-The registry lives in `~/.kucedr/workspaces/workspaces.json`:
+The registry lives in `~/.kucedr/settings/workspaces.json`:
 
 ```json
 {
@@ -94,8 +102,8 @@ The registry lives in `~/.kucedr/workspaces/workspaces.json`:
 ## How code finds its workspace
 
 `src/main/workspaces/` resolves an id into one frozen value (`resolve.ts`, `build.ts`, `types.ts`):
-`id`, `root`, `files`, `sessions`, `library`, `memory`, `rag`, `browser`, `coder`, `settings` and
-`partition`.
+`id`, `root`, `files`, `sessions`, `library`, `memory`, `rag`, `browser`, `coder`, `settings`,
+`partition` and, for a sealed case, `case`.
 
 There is **no process-wide active workspace**. A piece of work runs inside the scope of one
 workspace (`scope.ts`, an `AsyncLocalStorage`), and `currentWorkspace()` (`current.ts`) reads it and
@@ -109,14 +117,14 @@ The scope is entered in a few places only:
 | An agent run and its tools | The workspace of the call that admitted it, kept for the whole run |
 | A scheduled task           | The schedule's `workspaceId`                                  |
 | A message from a channel   | The one saved in the channel's record, which its agent can change; `default` at first |
-| A voice call               | The voice window's workspace, kept for the session            |
+| A voice call               | The workspace of the window it was started in, kept for the session |
 | A browser tab's own events | The tab's workspace                                           |
 | Knowledge indexing on a schedule | The workspace whose schedule fired                      |
-| Health, startup            | `default`                                                     |
+| Startup                    | `default`                                                     |
 
-`agentLocation()` still exists and means the default workspace's files: the bootstrap and profile
-files, Coder projects and the default backup folders use it. `libraryLocation()` and `sessionsRoot()`
-are gone; session code takes the sessions folder, and a run's `Config` carries its `workspace`.
+`agentLocation()` still exists and means the default workspace's files: the bootstrap file and Coder
+projects use it. `libraryLocation()` and `sessionsRoot()` are gone; session code takes the sessions
+folder, and a run's `Config` carries its `workspace`.
 
 ## Creating a workspace
 
@@ -137,7 +145,7 @@ Main checks the folder, using its real path, before saving it (`folder.ts`):
 Behaviour:
 
 - **Nothing is written into the folder.** `BOOTSTRAP.md` is seeded only into the default workspace,
-  and the legacy `MEMORY.md` and `HEALTH.md` migrations run only there.
+  and the legacy `MEMORY.md` migration runs only there.
 - **The folder is trusted** like any workspace folder: the agent reads and writes it without
   asking, and runs in every other workspace are denied it, except for reading a skills folder
   inside it ([Isolation](#isolation)).
@@ -152,11 +160,12 @@ Behaviour:
 the run does reads that value:
 
 - **Files and bash:** read, write, edit, patch and bash resolve against the workspace's files.
-- **Media:** generated media, recordings and browser screenshots are saved in the run's Library.
-- **Memory:** `memoryFor(workspace)` is a lazy map of memory services; the run uses its workspace's.
-- **Knowledge:** the settings store, vector file, search worker, indexing job and schedule are per
-  workspace. A non-default workspace's default index name is `kucedr-<id>`, so remote mirrors don't
-  share a namespace.
+- **Media:** generated media, recordings and browser screenshots are saved in the run's Library, the
+  shared one except in a sealed case.
+- **Memory:** `memoryFor(workspace)` is a lazy map of memory services by folder: one for the shared
+  memory and one for each sealed case.
+- **Knowledge:** the settings store, vector file, search worker, indexing job and schedule are shared
+  too, and separate only in a sealed case.
 - **Browser:** tabs carry their workspace and are created in its partition. Popups inherit it. Tab
   listing, `targetId` lookups and "the tab on screen" only match the run's workspace. History,
   passwords, bookmarks, saved tabs and the closed tabs that can be reopened are kept per workspace.
@@ -164,8 +173,8 @@ the run does reads that value:
   and after an approval wait.
 - **Deferred session operations** (edit, clear, delete, rename, pin) capture the workspace before
   they are queued.
-- **Profile files:** `USER.md`, `SOUL.md`, `IDENTITY.md` and `BOOTSTRAP.md` are read from the
-  default workspace in every workspace.
+- **Profile files:** `USER.md`, `SOUL.md` and `IDENTITY.md` are read from `~/.kucedr/system` in
+  every workspace, and `BOOTSTRAP.md` stays in the default workspace.
 
 A run is refused when its workspace's folder is missing.
 
@@ -179,35 +188,37 @@ A run is refused when its workspace's folder is missing.
    that workspace's last chat and shows only its browser tabs.
 
 The switch never touches runs, pending approvals or questions, the run scheduler, the sandbox,
-processes, voice, tasks, index jobs or other windows.
+processes, tasks, index jobs or other windows. A voice call in the window ends, since it runs in the
+chat the switch closes (2026-12-14).
 
 ### Seeing other workspaces' activity
 
 - `Agent.listActivity()` counts live chat and task runs per workspace: running, or waiting for an
   approval or an answer. Every window is told when it changes.
 - The switcher shows it next to each workspace, for example "Client work · 1 running · 1 needs you".
-- A notification names the workspace. Clicking it opens the chat; a window showing another
-  workspace switches to the chat's workspace first.
+- A notification names the workspace, unless it is a sealed case. Clicking it opens the chat; a
+  window showing another workspace switches to the chat's workspace first.
 - Approvals still expire after 120 seconds and questions after 10 minutes.
 
 ## Windows
 
-- **New windows:** File → New Window opens the default workspace, as before, and so does a window
-  opened for a file. **Open in new window** in the switcher opens a chosen workspace.
+- **New windows:** File → New Window opens the default workspace, as before. **Open in new
+  window** in the switcher opens a chosen workspace.
 - **Same workspace in two windows** is allowed. Both get its chat-list, file and tab events. As
   before, a reply streams in the window that started it, and a browser tab is drawn in one window
   at a time.
 - **Events:** chat-list, file-tree and browser-tab events go only to windows showing that workspace.
   Theme, language, zoom, tray and the model catalog stay global.
-- **Voice:** the voice window takes the workspace of the window that opened it. A voice call
-  started from the tray uses the default workspace.
+- **Voice:** a call runs in the window's chat, in that window's workspace. The voice window and the
+  tray's Voice item were removed on 2026-12-14.
 - **Window storage:** all windows share one `localStorage`. `scoped(key)` returns `key` for the
   default workspace and `key@<id>` for others, for the open chat, chat categories and collapsed
   groups, draft attachments, per-chat runtime and the selected file. The window's workspace id is
   never stored there.
 - **Files in the window:** `local-resource://agent/…` carries `?workspace=<id>` for a non-default
   workspace. Plugin app views cannot pass it and always get the default workspace.
-- **Restart:** one window opens on the default workspace.
+- **Restart:** one window opens, on the workspace used last (since 2026-12-01), or on the default one
+  when that is gone.
 - **Closing a window** still cancels its runs.
 
 ## Background work
@@ -216,18 +227,18 @@ processes, voice, tasks, index jobs or other windows.
   `workspaceId`, with a missing value meaning `default`. A schedule fires in its own workspace,
   whatever the windows show. Task tools and the task IPC only see the caller's workspace, and a call
   on another workspace's schedule is refused as not found.
-- **Health** runs in the default workspace.
 
 ## Isolation
 
-Interactive runs read any path that is not protected without asking, so separate folders alone
-would be cosmetic. `protectedRoots()` is computed for the run's workspace:
+Interactive runs can read any path that is not protected (one outside the trusted folders after an
+approval, since 2026-12-21), so separate folders alone would be cosmetic. `protectedRoots()` is
+computed for the run's workspace:
 
-- **read** adds every other workspace's content. For the default workspace that is all of
-  `~/.kucedr/workspaces`. For workspace X it is the default's `workspace`, `sessions`, `memory`,
-  `library` and `rag`, plus every other workspace's data folder. Either way it adds every other
-  workspace's picked folder, every `browser` folder, the whole Electron `Partitions` directory,
-  `~/.kucedr/agent-browser`, `~/.kucedr/settings` and `~/.kucedr/logs`.
+- **read** adds every other workspace's picked folder (and the default's `workspace`), the chats of
+  every other workspace, the folders of every other sealed case, every `browser` folder, the whole
+  Electron `Partitions` directory, `~/.kucedr/agent-browser`, `~/.kucedr/settings` and
+  `~/.kucedr/logs`. The shared `memory` and `rag` folders are closed in every workspace, because only
+  the memory and knowledge tools read them. The shared `library` is closed to a sealed case only.
 - **write** is unchanged: all of `~/.kucedr` stays write-protected.
 - **writable** is the workspace's files and Library, plus the app's skills folder, where each write
   asks first.
@@ -258,7 +269,7 @@ whose own folder is the link's target or lies inside it stays writable like any 
 while the link's target does not exist yet nothing is refused there.
 
 "Always allow" rules are stored per workspace: the default keeps the `permissions` key in
-`settings/chat.json`, others use `~/.kucedr/workspaces/<id>/settings/permissions.json`.
+`settings/chat.json`, others use `~/.kucedr/settings/permissions-<id>.json`.
 
 On macOS and Linux the sandbox policy is built per command, so saving rules no longer stops running
 commands there.
@@ -268,7 +279,7 @@ run's workspace.
 
 ## Chat model per workspace
 
-A non-default workspace stores an override in `~/.kucedr/workspaces/<id>/settings/chat.json`
+A non-default workspace stores an override in `~/.kucedr/settings/chat-<id>.json`
 (`llm`: provider, model and options together).
 
 - The existing model getters and setters work on the caller's workspace: in a non-default workspace
@@ -278,7 +289,7 @@ A non-default workspace stores an override in `~/.kucedr/workspaces/<id>/setting
 - Settings → Chat shows **Use default model** in a non-default workspace. Turning it on deletes the
   override (`clearModel`); `getModelScope` says whether one exists.
 - A run pins its provider and model when it is admitted.
-- Tasks, voice and health keep their own shared models.
+- Tasks and voice keep their own shared models.
 
 ## Workspace management
 
@@ -294,10 +305,12 @@ A non-default workspace stores an override in `~/.kucedr/workspaces/<id>/setting
 | `openWindow`  | Open a new window on the given workspace                               |
 | `pickImage`   | Open the file dialog, check and copy the image, update the registry    |
 | `removeImage` | Clear the image and delete its file                                    |
+| `setSealed`   | Turn **Sealed case** on or off                                         |
+| `remove`      | Delete a workspace, never its folder; its chats go too, or to Personal |
 | `changed`     | Event: the list, a name, a picture or the activity changed             |
 
 **Pictures:** PNG, JPEG and WebP up to 5 MB, checked by size and leading bytes in the main process.
-The file is copied to `~/.kucedr/workspaces/images/<new uuid>.<ext>` and the previous one deleted.
+The file is copied to `~/.kucedr/settings/images/<new uuid>.<ext>` and the previous one deleted.
 
 **Interface:** the switcher is the first item of the Home sidebar (`pages/home/Spaces.tsx`). It
 lists the workspaces with their activity and offers **New workspace…**, **Edit workspace…** (name,
@@ -306,24 +319,26 @@ because `settings.workspace.*` already means the Files page.
 
 ## Backups and encryption
 
-- The default backup folders stay the default workspace's. `~/.kucedr/workspaces` can be added as a
-  backup folder; the backup script skips each workspace's `browser` folder.
-- Picked folders are not backed up by Kucedr. After a restore the workspace asks to locate its
-  folder.
-- Switching encryption on or off converts the chats and memory of every workspace.
+- Nothing is backed up until its folder is chosen in Settings → Cloud. `~/.kucedr/sessions` holds the
+  chats of every workspace, `~/.kucedr/library`, `~/.kucedr/memory` and `~/.kucedr/rag` what they
+  share, and `~/.kucedr/sealed` what the sealed cases keep. The backup script always skips `browser`
+  and `settings`.
+- The folders of the other workspaces are backed up with **Include workspaces** on, or when chosen one
+  by one. After a restore a workspace whose folder is missing asks to locate it.
+- Switching encryption on or off converts the chats of every workspace, the shared memory and the
+  memory of every sealed case.
 
 ## Not built
 
-- **Deleting a workspace**, and moving a chat to another workspace. Deleting must be refused while
-  the workspace has live runs, voice, a running task or an index job, and must clear its partition.
 - **Renaming the default workspace.**
 - **A system-folder check** when picking a folder (the root, home and its ancestors, Kucedr's data
   and other workspaces are refused).
 - **Windows sandbox:** the session-level policy differs per workspace, so a command in another
   workspace re-initialises the sandbox and stops running commands. Not built and not tested.
 - **Coder storage per workspace:** harness homes and Coder sessions stay in `~/.kucedr/coder`.
-- **A prompt sent in the instant before a switch** (while its attachments are read) is dropped, as
-  when switching chats. Follow-ups queued for a run are not re-sent after a switch.
+- **A prompt sent in the instant before a switch** (while its attachments are read) is not sent,
+  as when switching chats; since 2026-12-09 its text comes back as that chat's draft. Follow-ups
+  queued for a run are not re-sent after a switch.
 - **A notice for a stale model override.** The global model is used silently.
 - **Connected accounts per workspace.** A connector linked in one workspace can be called from
   another ([Integrations](roadmap/INTEGRATIONS.md), 17.4).
@@ -331,19 +346,23 @@ because `settings.workspace.*` already means the Files page.
 
 ## Known limits
 
-- **Existing data stays in the default workspace.** Confidential work should start in a new one.
+- **Existing data stays in the default workspace.** Confidential work should start in a new one,
+  made a sealed case.
 - **Sign-ins:** users sign in again in each workspace's browser.
 - **Not covered by isolation:** elevated host commands after approval, MCP servers,
   `local-resource://file` in the main window, the shared sandbox temp folder, and reads of folders
   outside `~/.kucedr` that are not another workspace's.
 - **One vault key and one backup passphrase** cover every workspace.
+- **Sign-ins and the list of workspaces are not in a backup**, because the backup script skips
+  `browser` and `settings`.
 - **Picked folders are not encrypted** by Kucedr, and other apps can change them at any time.
 - **Approvals expire** if the user stays away longer than the timeout.
 
 ## What was checked
 
 In a production build on macOS, with an isolated profile and home folder and a mock model
-(2026-11-26):
+(2026-11-26, a day before chats moved to one folder and memory, knowledge and the Library became
+shared):
 
 - **Default unchanged:** with no registry, every folder is today's; no registry is written.
 - **Create:** a picked folder becomes a workspace with nothing written into it; its chats land in

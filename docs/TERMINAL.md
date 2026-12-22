@@ -12,14 +12,14 @@ node-pty output -> viewer-only Electron IPC -> terminalAPI event -> main rendere
 Main renderer resize -> terminalAPI -> node-pty resize
 ```
 
-A bot chat's program, and a shell kept with a bot chat, run in the [agents daemon](#agents-daemon) in
+A bot chat's program, and a shell of the drawer, run in the [agents daemon](#agents-daemon) in
 place of the main process, except on Windows; `PtyManager` talks to it as to `node-pty`.
 
 `node-pty` runs only in the Electron main process and that daemon. The preload exposes a narrow typed API and never
 exposes `ipcRenderer`, `require`, `fs`, `child_process`, or `node-pty`. Callers cannot choose an
 executable: a window can only name one of the shells found on the computer or one of the coding agents
-the app knows. A shell belongs to the approved `webContents` that created it. A bot chat's terminal is
-known by the chat id and its program is started by a window or by main with no window; a
+the app knows. A shell that took over from a bot's exited program belongs to the approved `webContents` that created it. A bot chat's terminal is
+known by the chat id, a drawer's shell by its pane's, and a bot's program is started by a window or by main with no window; a
 window that creates it while it runs becomes one more viewer and gets the output so far (the last
 MiB, cut at a line or an escape sequence) to replay, after the DEC private modes that output left
 set. A window that stops showing the chat detaches and is no longer a viewer; showing it again
@@ -30,8 +30,8 @@ to it, resize it, or end it, or any of them once none shows it; app views, unkno
 and other windows cannot control that session. Main itself also reads and types into a bot chat's
 terminal; see [What a bot's terminal tells](#what-a-bots-terminal-tells).
 
-macOS sessions merge the Finder/Dock environment with the user's login-shell environment through
-`shell-env`, then set only terminal-specific variables (`TERM`, `COLORTERM`, and `TERM_PROGRAM`).
+macOS sessions merge the Finder/Dock environment with the user's login-shell environment
+(`src/main/terminal/login.ts`), then set only terminal-specific variables (`TERM`, `COLORTERM`, and `TERM_PROGRAM`).
 Windows prefers PowerShell 7, then Windows PowerShell, then Command Prompt. Unix systems prefer
 `$SHELL`, then zsh, bash, and sh. The drawer offers the others that are installed too.
 
@@ -101,7 +101,7 @@ and anything typed while the terminal waits for them.
 
 `kucedr-agents` is a process of its own, so what bots do goes on when the app quits, crashes or
 updates (`src/main/daemon/agents.ts`; the app's side is `client.ts`). It runs the programs of bot
-chats and the turns of bots on a coding agent, each turn in a worker process
+chats, the shells of the drawer and the turns of bots on a coding agent, each turn in a worker process
 (`src/main/coding/host/worker.ts`). The app starts it with Electron as Node, detached, and connects
 again at the next start.
 

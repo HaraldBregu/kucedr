@@ -4,7 +4,7 @@ Status: built for interactive runs, with one `WebContentsView` per tab as chosen
 
 ## As built
 
-Each tab the agent opens is its own sandboxed web view with no Kucedr preload, in the session `persist:agent-browser`. The pane sits on the right of the main window, beside the navigation bar; the active tab's view is placed exactly over the pane's page area. Under 1000 px of window width the pane covers the chat below the navigation bar. Background runs still use headless Chrome through Playwright.
+Each tab the agent opens is its own sandboxed web view with no Kucedr preload, in its workspace's permanent session (`persist:agent-browser` in the default workspace), or in one of its own when it is private or goes through Tor, a proxy or a VPN. The pane sits on the right of the main window, beside the navigation bar; the active tab's view is placed exactly over the pane's page area. Under 1000 px of window width the pane covers the chat below the navigation bar. Background runs still use headless Chrome through Playwright.
 
 - Main process: `src/main/agent/tools/web/browser/` (`create`, `close`, `run`, `act`, `locate`, `press`, `settle`, `snapshot`, `tabs`, `command`, `observe`, `pane`) and `src/main/ipc/browser.ts`. `use_web_browser.ts` hands interactive calls to `run` and keeps the Playwright code for background runs.
 - Window: `src/renderer/src/pages/home/browser/` (`Pane`, `Toolbar`, `Tabs`, `Screen`, `state`), mounted in `src/renderer/src/pages/home/Page.tsx`.
@@ -13,12 +13,12 @@ Each tab the agent opens is its own sandboxed web view with no Kucedr preload, i
 How it works, and what is easy to break:
 
 - The agent drives a view through its in-process debugger with focus emulation on. That works whether the view is shown, hidden or not yet in a window, and the chat keeps keyboard focus. `sendInputEvent` and `capturePage` do not work on a view that was never added to a window.
-- `Screen` reports the pane's rectangle every frame and the main process sizes the view. The rectangle is multiplied by the app zoom in the preload.
+- `Screen` reports the pane's rectangle when the layout changes and the main process sizes the view. The rectangle is multiplied by the app zoom in the preload.
 - The view is drawn above the app. `Screen` hides it whenever something else is on top of the pane (dialog, menu, command menu), and shows the app's own message when a page fails to load. The toolbar uses native `title` tips because app tooltips would sit behind the view.
 - Pop-ups open as tabs of the same chat, next to the page that opened them; a sign-in pop-up the user opens gets a window ([Browser](roadmap/BROWSER.md), 23.23). The page can reach the window it opened, except in Privacy Mode and in Tor, proxy and VPN tabs: that window exists before the route's WebRTC rule can be set, so a plain tab opens there (`create.ts`). Downloads wait for the user's answer, camera and microphone requests ask in a bar, and navigation to anything but http, https and `blob:` is blocked.
 - The user agent has the `Electron/…` and app tokens removed.
 - The tab strip is always shown, Chrome style: favicon, title and a close button per tab, and a new-tab button. This goes beyond "Behaviour in detail" below, which asked for a strip only with more than one tab. Favicons are fetched through the browser's own session.
-- The agent has a pointer of its own (`cursor.ts`, roadmap 3.11): it glides to each click, hover and drag target, a ripple marks a click, and the field being typed into is outlined. It is drawn in a closed shadow root from a separate script world, takes no clicks, fades after three seconds, is removed before a screenshot, and respects reduce-motion. A frame around the page replaces the toolbar dot while the agent acts. Not built: a setting to turn it off.
+- The agent has a pointer of its own (`cursor.ts`, roadmap 3.11): it glides to each click, hover and drag target, a ripple marks a click, and the field being typed into is outlined. It is drawn in a closed shadow root from a separate script world, takes no clicks, fades after three seconds, is removed before a screenshot, and respects reduce-motion. A frame around the page replaces the toolbar dot while the agent acts. A switch in Settings → Browser turns the pointer off.
 - The page outline leaves out the value of password fields, so a password typed in the pane is not sent to the model.
 
 Not built:
@@ -27,9 +27,9 @@ Not built:
 - A still image in place of the hidden view while an overlay is open; the pane is blank until it closes.
 - Elements inside frames: snapshot and clicks see the top document only, as before.
 - On Windows and Linux the window buttons stay in the navigation bar, to the left of the pane.
-- Removing the old Chrome profile folder (`~/.kucedr/agent-browser`); saved logins there are not carried over.
-- Importing sign-ins (cookies) from other browsers, and reading another browser's live password store directly. Bookmarks, history, the search engine, and passwords from an exported CSV file are imported; a saved login fills in the pane with the password never reaching the model. See [Browser import](roadmap/BROWSER.md).
-- Unit tests for the view backend. The existing browser tests cover background runs only.
+- Bringing over the saved logins of the old Chrome profile (`~/.kucedr/agent-browser`) on Windows. Elsewhere Settings → Browser does it since 2026-12-02, and on every system it can move the folder to the bin.
+- Importing sign-ins (cookies) from Chrome-family browsers on Windows, and reading another browser's live password store directly. Bookmarks, history, the search engine, other sign-ins (since 2026-12-02) and passwords from an exported CSV file are imported; a saved login fills in the pane with the password never reaching the model. See [Browser import](roadmap/BROWSER.md).
+- Unit tests for most of the view backend. The existing browser tests cover background runs, pop-ups, routes and favicons.
 
 ## Goal
 
@@ -64,7 +64,7 @@ The agent's browser tool owns the browser. The user does not open it from a menu
 - **Which chat.** The pane shows the tabs opened by the chat on screen and hides when the user switches to a chat that has none.
 - **Toolbar, minimal.** Back, forward, reload (stop while loading), the address, close. A thin loading bar and a small indicator while the agent is acting on the page. Superseded 2026-12-21: the pane is now a full browser, with bookmarks, history, a downloads list and developer tools ([Browser](roadmap/BROWSER.md), 23.24).
 - **User input.** The address can be edited and the page can be clicked and typed in, so the user can help with a login or a captcha. The agent sees the result on its next snapshot. Nothing locks the page while the agent works; the indicator is the only signal.
-- **Layout.** The divider between chat and pane can be dragged; under a minimum window width the pane covers the chat with a way back. Home has no right-hand panel today; `react-resizable-panels` is already installed and used in `src/renderer/src/pages/code/Page.tsx`.
+- **Layout.** The divider between chat and pane can be dragged; under a minimum window width the pane covers the chat with a way back. Home has no right-hand panel today; `react-resizable-panels` is already installed and used in `src/renderer/src/pages/code/Page.tsx` (removed 2026-12-04).
 
 ## Automation approach
 
