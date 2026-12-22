@@ -3,6 +3,7 @@ import { deliverFollowUps } from '../../agent/runner/run_follow_ups';
 import { addAssistantMessage, recordTurn, toResult, type SessionState } from '../../agent/session';
 import { isAnonymous } from '../../agent/session/session_is_anonymous';
 import { toTextContent } from '../../agent/session/session_to_text_content';
+import { debugNote } from '../../agent/system/debug';
 import type { RuntimeEvent, RuntimeInput } from '../../agent/types';
 import type { CodingSessions } from '../../coding/background';
 import type { HostTools } from '../../coding/host/protocol';
@@ -101,7 +102,7 @@ export async function* codingRun(
 						folder: workspace.files,
 						task: [task, ...texts].filter(Boolean).join('\n\n'),
 						files,
-						system,
+						system: system + debugNote(),
 						instructions,
 						note: remote ? undefined : botOthers(coding, session.sessionsPath, session.id),
 						model: modelId,

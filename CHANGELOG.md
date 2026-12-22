@@ -20,6 +20,7 @@ All notable changes to this project are documented in this file.
 - Settings › Browser has a choice of search engine for the address field, and a button that clears the cookies and site data of the workspace's browser.
 - Settings › MCP servers shows how many tools each server has and why a server has none. Turning a server on lists its tools at once.
 - The assistant sees PNG and JPEG images that MCP tools return, when its model takes images.
+- New built-in skill `google-search`: searches Google with advanced operators for exact phrases, file types, sites, titles and dates, and checks what Google has indexed about a site you own.
 
 ### Changed
 

@@ -1,13 +1,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pluginDirs } from '../../plugins/plugins_dirs';
+import { isFolder } from '../../shared/is_folder';
 import { SKILL_FILE } from '../skills/skills_limits';
 import { skillsRoot } from '../skills/skills_root';
 import { externalSources } from '../skills/skills_sources';
 
 export function skillRoots(): string[] {
 	const external = externalSources()
-		.filter((entry) => entry.enabled && fs.statSync(entry.directory, { throwIfNoEntry: false })?.isDirectory())
+		.filter((entry) => entry.enabled && isFolder(entry.directory))
 		.map((entry) => entry.directory);
 	const linked = (directory: string): string[] => {
 		try {

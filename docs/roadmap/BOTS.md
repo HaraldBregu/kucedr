@@ -46,7 +46,7 @@ work and messages. The bots run on a harness of their own (`src/main/bots/harnes
   workspaces involved, so the sidebar, the bot panel and the bots window reload (`ipc/bots.ts`,
   `bots/tools/manage.ts`).
 - A bot run uses the bot's prompt in place of the main persona
-  (`agent/system/system_build_bot_prompt.ts`), its model and effort, and only its tools and skills
+  (`bots/prompt.ts`), its model and effort, and only its tools and skills
   (`bots/harness.ts` and `bots/engines/model.ts`, which give the shared run loop its parts). A bot
   never gets the `profile` tool, and media and application functions only when they are picked for it.
   A bot has an MCP tool only when
