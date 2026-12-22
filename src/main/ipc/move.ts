@@ -56,12 +56,17 @@ export async function moveWorkspaceEntry(
 	await fs.rename(resolvedSource, targetPath);
 	if (sourceStats.isFile() && workspaceFileType(targetPath).kind === 'markdown') {
 		const content = await fs.readFile(targetPath, 'utf8');
-		const rewritten = content.replace(/(\]\()([^)\s]+)/g, (match, prefix: string, link: string) => {
-			if (/^([a-z][a-z\d+.-]*:|\/|#)/i.test(link)) return match;
-			const absolute = path.resolve(path.dirname(resolvedSource), decodeURI(link));
-			return `${prefix}${encodeURI(path.relative(resolvedDestination, absolute).split(path.sep).join('/'))}`;
-		});
-		if (rewritten !== content) await atomicWrite(targetPath, rewritten);
+		const base = path
+			.relative(resolvedDestination, path.dirname(resolvedSource))
+			.split(path.sep)
+			.map((part) => encodeURIComponent(part).replace(/[()]/g, (bracket) => (bracket === '(' ? '%28' : '%29')))
+			.join('/');
+		const rewritten = content.replace(
+			/(`{3,}|~{3,})[\s\S]*?(?:\1|$)|(`{1,2})(?!`)[^\n]*?\2|(\]\(<?)([^)\s]+)/g,
+			(match, _fence, _code, prefix?: string, link?: string) =>
+				!prefix || !link || /^([a-z][a-z\d+.-]*:|\/|#)/i.test(link) ? match : `${prefix}${link.replace(/^[^?#]+/, (target) => path.posix.join(base, target))}`
+		);
+		if (rewritten !== content) await atomicWrite(targetPath, rewritten, undefined, sourceStats.mode & 0o7777);
 	}
 	return path.relative(resolvedRoot, targetPath).split(path.sep).join('/');
 }

@@ -70,7 +70,7 @@ export async function transferWorkspaceEntry(
 				copied = true;
 			}
 		}
-		if (copied) await fs.cp(resolvedSource, targetPath, { recursive: true, errorOnExist: true, force: false });
+		if (copied) await fs.cp(resolvedSource, targetPath, { recursive: true, errorOnExist: true, force: false, verbatimSymlinks: true });
 	} catch (error) {
 		await fs.rm(targetPath, { recursive: true, force: true });
 		if (replaced) await fs.rename(replaced, targetPath);

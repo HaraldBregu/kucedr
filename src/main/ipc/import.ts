@@ -11,7 +11,7 @@ export async function importWorkspaceAsset(
 	name: string,
 	data: Uint8Array
 ): Promise<string> {
-	const normalizedName = workspaceEntryName(name).replace(/[\s()<>[\]]+/g, '-');
+	const normalizedName = workspaceEntryName(name).replace(/[\s()<>[\]#%?]+/g, '-');
 	if (!['image', 'audio', 'video', 'pdf'].includes(workspaceFileType(normalizedName).kind)) {
 		throw new Error('Workspace file is not a supported asset.');
 	}

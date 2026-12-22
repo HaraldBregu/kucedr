@@ -32,7 +32,7 @@ export async function copyIntoWorkspace(
 			const suffix = index === 1 ? ' copy' : ` copy ${index}`;
 			targetPath = path.join(resolvedDestination, `${baseName}${suffix}${extension}`);
 		}
-		await fs.cp(source, targetPath, { recursive: true, errorOnExist: true, force: false });
+		await fs.cp(await fs.realpath(source), targetPath, { recursive: true, errorOnExist: true, force: false, verbatimSymlinks: true });
 		imported.push(path.relative(resolvedRoot, targetPath).split(path.sep).join('/'));
 	}
 	return imported;
