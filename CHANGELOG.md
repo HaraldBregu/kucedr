@@ -65,6 +65,10 @@ All notable changes to this project are documented in this file.
 
 ### Fixed
 
+- Gemini models finish a reply that uses tools, and run every tool they ask for at once. The request after the first tool was refused.
+- A Claude reply that breaks off because of an error at Anthropic says so. It could look like a finished answer.
+- A chat begun on another model goes on with Claude when an earlier reply held only a line break before a tool call.
+- Keys, organisations and headers set for other programs on your computer no longer go to model providers with Kucedr's requests.
 - On Windows the Update button opens the release page, as on macOS. It downloaded an installer the app then refused, without a word. An update that cannot be installed now says so.
 - In a workspace where you never opened a chat, your first message starts a chat of its own. It went into the newest chat there, even a bot's.
 - A chat on a model its provider no longer offers says so and asks you to choose another.
