@@ -3,6 +3,7 @@ import { Download } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { useConfirmation } from '@/components/ui/confirmation';
 import { CHAT_RETENTION_DAYS, type StorageUsage } from '@shared/data_types';
 import {
 	Select,
@@ -28,6 +29,8 @@ export function Storage(): React.JSX.Element {
 	const [exporting, setExporting] = useState(false);
 	const [exportError, setExportError] = useState(false);
 	const [retention, setRetention] = useState<number | null>(null);
+	const [retentionError, setRetentionError] = useState(false);
+	const { confirm, dialog } = useConfirmation();
 
 	const exportAll = async (): Promise<void> => {
 		setExporting(true);
@@ -38,6 +41,24 @@ export function Storage(): React.JSX.Element {
 			setExportError(true);
 		} finally {
 			setExporting(false);
+		}
+	};
+
+	const saveRetention = async (value: number): Promise<void> => {
+		if (
+			value &&
+			(!retention || value < retention) &&
+			!(await confirm({
+				title: t('settings.storageManagement.chatRetentionConfirmTitle'),
+				description: t('settings.storageManagement.chatRetentionConfirm', { count: value }),
+			}))
+		)
+			return;
+		setRetentionError(false);
+		try {
+			setRetention(await window.dataControls.setChatRetention(value));
+		} catch {
+			setRetentionError(true);
 		}
 	};
 
@@ -117,9 +138,7 @@ export function Storage(): React.JSX.Element {
 								value={retention === null ? null : String(retention)}
 								disabled={retention === null}
 								onValueChange={(value) => {
-									if (value !== null) {
-										void window.dataControls.setChatRetention(Number(value)).then(setRetention, () => undefined);
-									}
+									if (value !== null) void saveRetention(Number(value));
 								}}
 							>
 								<SelectTrigger
@@ -154,10 +173,16 @@ export function Storage(): React.JSX.Element {
 					/>
 				</SettingsPanel>
 			)}
+			{retentionError && (
+				<SettingsNotice variant="destructive">
+					{t('settings.storageManagement.chatRetentionError')}
+				</SettingsNotice>
+			)}
 			</SettingsSection>
 			<SettingsSection title={t('settings.dataControls.title')}>
 				<DataControls kinds={['sessions']} />
 			</SettingsSection>
+			{dialog}
 		</div>
 	);
 }
