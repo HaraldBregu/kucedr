@@ -12,6 +12,7 @@ import { resolveWorkspace } from '../../workspaces/resolve';
 import { skillsRoot } from '../skills/skills_root';
 import { browserProfiles } from './browsers';
 import { otherSessions } from './others';
+import { isRedirected } from './redirected';
 import { openServers } from './servers';
 
 export function protectedRoots(): { read: string[]; write: string[]; writable: string[]; foreign: string[]; open: string[] } {
@@ -83,7 +84,7 @@ export function protectedRoots(): { read: string[]; write: string[]; writable: s
 	return {
 		read: [...new Set(read)],
 		write: [...new Set(write.map(realPath))],
-		writable: [workspace.files, workspace.library, skillsRoot].map(realPath),
+		writable: [workspace.files, workspace.library, skillsRoot].filter((folder) => !isRedirected(folder, [data])).map(realPath),
 		foreign: foreign.filter((root) => !closed.includes(root)),
 		open,
 	};
