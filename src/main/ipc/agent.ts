@@ -7,7 +7,7 @@ import { readUsageEvents } from '../agent/session/events';
 import { summary } from '../agent/session/summary';
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
-import { watch } from 'node:fs';
+import { watch, type FSWatcher } from 'node:fs';
 import path from 'node:path';
 import { realPath } from '../shared/real_path';
 import { dropAttachment } from '../attachments/drop';
@@ -455,17 +455,26 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 				);
 			}, AgentChannels.viewSession)
 		);
-		const watched = new Set<string>();
+		const watched = new Map<string, { root: string; watcher: FSWatcher }>();
 		const startWorkspaceWatcher = (root: string): void => {
 			const { id } = agent.config.workspace;
-			if (watched.has(id)) return;
-			watched.add(id);
+			const current = watched.get(id);
+			if (current?.root === root) return;
+			current?.watcher.close();
+			watched.delete(id);
 			// ponytail: one native recursive watcher (FSEvents on macOS); chokidar opened a handle per directory and hit EMFILE
-			watch(root, { recursive: true }, (type, file) => {
-				if (type === 'change' || !file || file.split(path.sep).some((part) => part === '.git' || part === 'node_modules')) return;
-				const event: WorkspaceChangeEvent = { type, path: file };
-				sendToWorkspace(id, AgentChannels.workspaceChanged, event);
-			}).on('error', () => watched.delete(id));
+			try {
+				const watcher = watch(root, { recursive: true }, (type, file) => {
+					if (type === 'change' || !file || file.split(path.sep).some((part) => part === '.git' || part === 'node_modules')) return;
+					const event: WorkspaceChangeEvent = { type, path: file };
+					sendToWorkspace(id, AgentChannels.workspaceChanged, event);
+				}).on('error', () => {
+					if (watched.get(id)?.watcher === watcher) watched.delete(id);
+				});
+				watched.set(id, { root, watcher });
+			} catch (error) {
+				logger.warn('AgentIpc', 'Workspace folder could not be watched', error);
+			}
 		};
 
 		ipcMain.handle(
