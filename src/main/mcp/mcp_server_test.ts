@@ -20,15 +20,17 @@ export async function testMcpServer(id: string): Promise<McpTestResult> {
 	let client: McpClient | undefined;
 	try {
 		client = await connect(id, data, 15_000);
+		const signal = AbortSignal.timeout(60_000);
 		const tools: Tool[] = [];
 		const cursors = new Set<string>();
 		let cursor: string | undefined;
 		do {
-			const result = await listTools(client, 15_000, undefined, cursor);
+			const result = await listTools(client, 15_000, signal, cursor);
 			tools.push(...result.tools);
 			cursor = result.nextCursor;
 			if (cursor && cursors.has(cursor)) throw new Error('MCP tool catalog repeated a page cursor.');
 			if (cursor) cursors.add(cursor);
+			if (cursors.size > 100) throw new Error('MCP tool catalog has more than 100 pages.');
 		} while (cursor);
 		const current = getMcpServers()[id];
 		if (!current || mcpCatalogIdentity(current) !== identity)
