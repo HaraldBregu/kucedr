@@ -13,16 +13,20 @@ const waiting = new Map<
 // One driver session for the app, so coordinates read off a screenshot map back to the screen.
 export const DRIVER_SESSION = 'kucedr';
 
+export const driverPid = (): number | undefined => child?.pid;
+
 export interface DriverReply {
 	readonly text: string;
 	readonly isError: boolean;
 	readonly images?: readonly { readonly mimeType: string; readonly base64: string }[];
+	readonly json?: string;
 }
 
 function start(): UtilityProcess {
+	const inherited = Object.entries(process.env).filter(([name]) => !name.toUpperCase().startsWith('CUA_'));
 	const started = utilityProcess.fork(workerPath('computer'), [], {
 		serviceName: 'Kucedr desktop driver',
-		env: { ...process.env, ...DRIVER_ENV },
+		env: { ...Object.fromEntries(inherited), ...DRIVER_ENV },
 	});
 	started.on('message', (reply: DriverReply & { id: number }) => {
 		waiting.get(reply.id)?.resolve(reply);

@@ -33,6 +33,8 @@ function click(x, y) {
 let overlay: BrowserWindow | undefined;
 let idle: NodeJS.Timeout | undefined;
 
+export const pointerWindow = (): number => Number(overlay?.getMediaSourceId().split(':')[1]);
+
 // Shows the agent's pointer at x/y (points on the main screen) in a click-through window above
 // everything, kept out of screenshots so the model never sees it. A click adds a ripple there.
 export async function pointer(x: number, y: number, click = false): Promise<void> {
@@ -61,10 +63,11 @@ export async function pointer(x: number, y: number, click = false): Promise<void
 		overlay.showInactive();
 	}
 	const shown = overlay;
+	const at = process.platform === 'darwin' ? { x, y } : screen.screenToDipPoint({ x: Math.round(x), y: Math.round(y) });
 	idle = setTimeout(() => {
 		shown.destroy();
 		if (overlay === shown) overlay = undefined;
 	}, IDLE_MS);
-	await shown.webContents.executeJavaScript(click ? `click(${x}, ${y})` : `move(${x}, ${y}, ${glide})`).catch(() => {});
+	await shown.webContents.executeJavaScript(click ? `click(${at.x}, ${at.y})` : `move(${at.x}, ${at.y}, ${glide})`).catch(() => {});
 	if (glide && !click) await sleep(GLIDE_MS);
 }

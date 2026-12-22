@@ -25,6 +25,7 @@ process.parentPort.on('message', ({ data }) => {
 				text: result.text,
 				isError: result.isError,
 				images: result.images.map((image) => ({ mimeType: image.mimeType, base64: image.dataBase64 })),
+				json: result.structuredJson,
 			}),
 		(error: unknown) => process.parentPort.postMessage({ id, text: error instanceof Error ? error.message : String(error), isError: true })
 	);

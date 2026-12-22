@@ -46,9 +46,10 @@ Built 2026-12-02, with the open decisions taken as recommended below.
   Accessibility and Screen Recording are granted, a button that asks for Accessibility or opens the
   right pane, and the note that a relaunch is needed and that grants may be asked again after an
   update while builds are unsigned (`src/main/ipc/computer.ts`).
-- **24.4 Approval and Stop.** Listing apps and windows needs no approval; anything inside an app
-  asks once per app per chat on the usual card (`src/main/computer/allowed.ts`, the rule in
-  `capability.ts`, now evaluated in the run's scope so it knows the chat). The chat's Stop ends the
+- **24.4 Approval and Stop.** Listing apps and windows needs no approval; anything else asks once
+  per chat, for the whole screen, and the card says so (`src/main/computer/allowed.ts`, the rule in
+  `capability.ts`, now evaluated in the run's scope so it knows the chat). Turning computer use off
+  forgets which chats were allowed. The chat's Stop ends the
   call at once by stopping the driver process. The tool's row in the chat ("Using computer…") is
   the indicator; no separate system-wide indicator was added.
 - **24.5 One chat at a time.** The chat that used the computer holds it until two minutes after its
@@ -56,6 +57,10 @@ Built 2026-12-02, with the open decisions taken as recommended below.
 - **24.6 Background control.** Input goes in the driver's background delivery mode; where the
   system cannot do that, the driver's own message says so.
 - **24.9 Screen text marked untrusted**, like web pages (`untrusted.ts`).
+- **Kucedr's own windows.** Since 2026-12-22 a click, scroll or drag that would land in one of
+  them is refused, unless another app's window covers that point (`own.ts`), and so are keys while
+  Kucedr is the app in front, so no chat can answer an approval card or change Settings. An action
+  ends after a minute, and `CUA_` variables of the user's shell do not reach the driver.
 - **Voice and tasks.** Off in voice; tasks never had it, and a task cannot answer an approval.
 
 Checked in the built app with a mock model: with the switch off the tool refuses and points to
