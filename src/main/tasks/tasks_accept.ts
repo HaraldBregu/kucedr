@@ -7,6 +7,7 @@ import { diff } from './tasks_diff';
 import { digest } from './tasks_digest';
 import { getSchedule } from './tasks_get_schedule';
 import { readManifest } from './tasks_manifest';
+import { ended } from './tasks_module_state';
 import { proposalDir } from './tasks_proposal_dir';
 import { setProposal } from './tasks_set_proposal';
 import type { TaskProposal, TaskProposalFile } from './tasks_types';
@@ -41,6 +42,7 @@ export async function acceptProposal(
 		}
 		const files: TaskProposalFile[] = [];
 		for (const [index, file] of found.entries()) {
+			ended.set(scheduleId, Date.now());
 			const copied = await apply(dir, root, manifest, file, current.hashes[index]!).catch(() => false);
 			files.push(copied ? file : { ...file, skipped: true });
 		}

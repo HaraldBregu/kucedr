@@ -15,6 +15,7 @@ export function acceptChange(
 ): boolean {
 	if (!file || state.running) return false;
 	if (state.endedAt !== undefined && state.now - state.endedAt < SELF_QUIET_MS) return false;
-	if (file.split(path.sep).some((part) => part === '.git' || part === 'node_modules')) return false;
+	if (file.split(path.sep).some((part) => part === '.git' || part === 'node_modules' || part === '.DS_Store'))
+		return false;
 	return !trigger.suffix || file.toLowerCase().endsWith(trigger.suffix.toLowerCase());
 }
