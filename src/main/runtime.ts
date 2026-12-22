@@ -1,5 +1,5 @@
-import { app, crashReporter, dialog, nativeTheme, shell } from 'electron';
-import { interruptRuns } from './runs';
+import { app, BrowserWindow, crashReporter, dialog, nativeTheme, shell } from 'electron';
+import { interruptRuns, removeOutputs } from './runs';
 import { guardQuit } from './bots/guard';
 import { quitHold } from './quit/held';
 import { whenQuitting } from './quit/when';
@@ -52,12 +52,12 @@ import { bootstrapServices, cleanup } from './bootstrap';
 import { keepLegacyRoots, startStorageSync, stopStorageSync, sweepUploads } from './backup';
 import { startRagSchedule, stopRagSchedule } from './agent/knowledge/rag';
 import { AppChannels } from '../shared/ipc_channels_definitions';
-import { DEFAULT_WORKSPACE } from '../shared/workspaces_types';
+import { DEFAULT_WORKSPACE, DEFAULT_WORKSPACE_NAME } from '../shared/workspaces_types';
 import { openWorkspace } from './workspaces/open';
 import { normalizeAgentProfiles } from './agent/agent_profiles';
 import { startRetention } from './retention/schedule';
 import { openedWorkspaces } from './workspaces/opened';
-import { listWorkspaces } from './workspaces/list';
+import { readWorkspaces } from './workspaces/read';
 import { resolveWorkspace } from './workspaces/resolve';
 import { senderWorkspace } from './workspaces/sender';
 import { sweepPartitions } from './workspaces/sweep';
@@ -120,6 +120,7 @@ const { eventBus, appState, windowFactory, logger, windowContextManager, agentSe
 const mainWindow = new Main(appState, windowFactory, windowContextManager);
 const botsWindow = new BotsWindow(appState, windowFactory, windowContextManager);
 const openBots = (): void => (isLocked() ? mainWindow.showOrCreate() : botsWindow.show());
+removeOutputs();
 const startedEarly = !isPrivacyEnabled() && !isVaultEnabled();
 if (startedEarly) {
 	botHarness.start();
@@ -127,20 +128,25 @@ if (startedEarly) {
 	startRagSchedule(logger);
 }
 privacyChanged.on('change', (state) => eventBus.broadcast(AppChannels.privacyChanged, state));
+let wasLocked = isLocked();
 lockChanged.on('change', (state: LockState) => {
+	const unlocking = wasLocked && !state.locked;
+	wasLocked = state.locked;
 	eventBus.broadcast(AppChannels.lockChanged, state);
 	for (const { popup } of paneTabs.values()) {
 		if (state.locked) popup?.hide();
 		else popup?.showInactive();
+	}
+	for (const { window, ready } of openAppWindows.values()) {
+		if (window.isDestroyed()) continue;
+		if (state.locked) window.hide();
+		else if (unlocking && ready) window.showInactive();
 	}
 	if (!state.locked) return;
 	botsWindow.hide();
 	for (const tab of paneShown.values()) tab.view.setVisible(false);
 	paneShown.clear();
 	for (const { view } of paneTabs.values()) view.webContents.closeDevTools();
-	for (const { window } of openAppWindows.values()) {
-		if (!window.isDestroyed()) window.hide();
-	}
 });
 // Re-bind safety net with the real logger now that it exists.
 setupProcessSafetyNet(logger);
@@ -222,7 +228,7 @@ const menuManager = new Menu({
 		logger.info('Menu', 'Creating new launcher window');
 		mainWindow.createAdditionalWindow();
 	},
-	getWorkspaces: listWorkspaces,
+	getWorkspaces: () => [{ id: DEFAULT_WORKSPACE, name: DEFAULT_WORKSPACE_NAME }, ...readWorkspaces()],
 	getWindowWorkspace: () => {
 		const win = mainWindow.getFocusedAppWindow();
 		return win ? senderWorkspace(win.webContents)?.id : undefined;
@@ -286,6 +292,7 @@ const menuManager = new Menu({
 });
 lockChanged.on('change', () => menuManager.create());
 app.on('browser-window-focus', () => menuManager.create());
+if (process.platform === 'linux') app.on('browser-window-blur', () => trayManager.updateContextMenu());
 voiceBrowsing.on('use', () => {
 	if (!isLocked() && !mainWindow.isVisible()) mainWindow.showOrCreate();
 });
@@ -396,6 +403,9 @@ app.whenReady().then(async () => {
 
 	app.on('activate', () => {
 		if (!mainWindow.isVisible()) mainWindow.showOrCreate();
+	});
+	app.on('second-instance', () => {
+		if (BrowserWindow.getAllWindows().length === 0) mainWindow.showOrCreate();
 	});
 }).catch((error: unknown) => {
 	dialog.showErrorBox('Kucedr could not start', error instanceof Error ? error.message : String(error));

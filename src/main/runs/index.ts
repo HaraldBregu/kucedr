@@ -5,5 +5,6 @@ export { listRuns } from './list';
 export { readRunLog } from './log';
 export { stopRun } from './stop';
 export { forgetRuns } from './forget';
+export { removeOutputs } from './outputs';
 export { runListeners } from './state';
 export { interruptRuns } from './interrupt';

@@ -187,7 +187,7 @@ async function runExec(
 	if (!pty || backgroundInput === true) child.stdin.end();
 	child.stdout.setEncoding('utf8');
 	child.stderr.setEncoding('utf8');
-	const logPath = path.join(sandbox.temporaryDirectory, `bash-${commandId}.log`);
+	const logPath = path.join(sandbox.temporaryDirectory, `bash-${scope.sessionId}-${commandId}.log`);
 	let log: WriteStream | undefined;
 	let output = '';
 	let chars = 0;
