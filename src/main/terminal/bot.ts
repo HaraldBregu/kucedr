@@ -334,7 +334,7 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 				launch,
 			};
 		} catch (error) {
-			dispose();
+			dispose(undefined, error instanceof Error ? error.message : String(error));
 			throw error;
 		}
 	};
