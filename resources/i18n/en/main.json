@@ -1439,11 +1439,11 @@
 			}
 		},
 		"permissions": {
-			"locationsNotice": "These locations apply to every agent: chat, voice and tasks. Workspace access is allowed by default. Blocked locations override grants, including inside the workspace. Sandboxed commands also respect blocked read and write locations. Tasks and other runs without a window can only use trusted locations.",
+			"locationsNotice": "These locations apply to Kucedr's own agents: chat, voice and tasks. Bots that run on a coding agent, such as Claude or Codex, follow that agent's own rules instead. Workspace access is allowed by default. Blocked locations override grants, including inside the workspace. Sandboxed commands also respect blocked read and write locations. Tasks and other runs without a window can only use trusted locations.",
 			"droppedNotice": "{{count}} saved rules could not be converted to exact folders: {{rules}}. Save or reset this page to dismiss this notice.",
 			"exactPath": "This path only",
 			"protectedTitle": "Protected locations",
-			"protectedDescription": "Built in and always blocked for every agent and for sandboxed commands, except that a skill folder and the MCP servers folder inside one of them stay readable. App data, except the workspace, the library and the skills folder, can't be written.",
+			"protectedDescription": "Built in and always blocked for Kucedr's own agents and for sandboxed commands, except that a skill folder and the MCP servers folder inside one of them stay readable. Bots that run on a coding agent follow that agent's own rules instead. App data, except the workspace, the library and the skills folder, can't be written.",
 			"builtIn": "Built in",
 			"locationsTitle": "Locations",
 			"locationsDescription": "Choose which tools may use each folder and its subfolders.",

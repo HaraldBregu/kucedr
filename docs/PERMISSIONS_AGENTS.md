@@ -147,7 +147,7 @@ Still to do for several workspaces: a profile saved by an older version contains
 
 ### 10. Coder does not use these rules
 
-Coder runs Codex with Codex's own sandbox (`workspace-write`) and approvals (`coding/harness/codex.ts:184`). Trusted and blocked locations from the Permissions page do not apply there. Say so on the Permissions page; mapping blocks to Codex is a later decision.
+Coder runs Codex with Codex's own sandbox (`workspace-write`) and approvals (`coding/harness/codex.ts:184`). Trusted and blocked locations from the Permissions page do not apply there, and neither do the protected ones; the same holds for bots on Claude, Pi, Cline and OpenCode. The Permissions page says so since 2026-12-23; mapping blocks to the coding agents is a later decision.
 
 ## A simpler shape (optional)
 
