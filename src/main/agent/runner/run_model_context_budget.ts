@@ -104,7 +104,8 @@ export function fitModelContext(input: ModelContextBudgetInput): ModelContextBud
 			break;
 		if (Array.isArray(message.content)) {
 			message.content = message.content.map((block) => {
-				if (block.type !== 'provider_item') return block;
+				if (block.type !== 'provider_item' || (block.provider === 'google' && index > latestUserIndex))
+					return block;
 				const bytes = Buffer.byteLength(JSON.stringify(block), 'utf8');
 				return bytes / CONTEXT_BYTES_PER_TOKEN > MAX_CONTEXT_TOOL_RESULT_TOKENS
 					? { type: 'text', text: `[provider state omitted: ${bytes} bytes]` }
