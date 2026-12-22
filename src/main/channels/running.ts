@@ -2,6 +2,7 @@ import type { ChannelCommand } from '../../shared/channel';
 
 export interface RunningChannel {
 	state: 'starting' | 'ready' | 'error';
+	version?: string;
 	account?: string;
 	error?: string;
 	// Longest text the chat app takes in one message.

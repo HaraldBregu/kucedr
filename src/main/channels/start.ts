@@ -17,6 +17,7 @@ export function startChannel(id: string, run: ChannelIo['run'], attempt = 0): vo
 	try {
 		const channel = listChannels().find((item) => item.id === id);
 		if (!channel) throw new Error("This channel's plugin is not installed or is switched off.");
+		entry.version = channel.plugin.version;
 		requireUnrestrictedNetwork();
 		const settings = pluginSettings(id);
 		const schema = channel.settings?.inputSchema;
