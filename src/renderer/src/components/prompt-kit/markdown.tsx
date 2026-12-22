@@ -22,6 +22,7 @@ export type MarkdownProps = {
 
 function parseMarkdownIntoBlocks(markdown: string): string[] {
 	const tokens = marked.lexer(markdown);
+	if (Object.keys(tokens.links).length > 0 || /^\[\^[^\]]+\]:/m.test(markdown)) return [markdown];
 	return tokens.map((token) => token.raw);
 }
 

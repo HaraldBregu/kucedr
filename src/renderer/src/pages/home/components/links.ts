@@ -1,4 +1,5 @@
 import type { BrowserRoute } from '../../../../../shared/browser';
+import { workspaceFileType } from '@shared/workspace';
 import type { HomeChatMessage } from '../context/state';
 import { generatedMedia } from './media';
 
@@ -15,12 +16,13 @@ type Tabs = Map<unknown, Route | undefined>;
 
 const none: Tabs = new Map();
 const cache = new WeakMap<HomeChatMessage, { workspace: WorkspaceIndex | undefined; before: Tabs; tabs: Tabs; links: ChatLink[] }>();
-const LINK =/\[([^\]]+)\]\((https?:\/\/[^\s)\\]+)\)|https?:\/\/[^\s<>()[\]"'`\\]+/g;
-const MENTION = /`([^`\n]+)`|\]\(([^)\s]+)\)/g;
+const LINK =
+	/\[([^\][]+)\]\((https?:\/\/(?:[^\s()\\]|\([^\s()\\]*\))+)\)|https?:\/\/(?:[^\s<>()[\]"'`\\]|\([^\s<>()[\]"'`\\]*\))+/g;
+const MENTION = /`([^`\n]+)`|\]\(([^()\s]+)\)/g;
 
 function plain(text: string): string {
 	return text
-		.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+		.replace(/\[([^\][]+)\]\([^()]*(?:\([^()]*\)[^()]*)*\)/g, '$1')
 		.replace(/https?:\/\/\S+/g, '')
 		.replace(/^[\s>#*\-+\d.]+/, '')
 		.replace(/[*_`~]/g, '')
@@ -34,7 +36,7 @@ function same(url: string): string {
 		const params = [...parsed.searchParams].filter(([name]) => !name.startsWith('utm_'));
 		params.sort(([a], [b]) => a.localeCompare(b));
 		const search = new URLSearchParams(params).toString();
-		return `${parsed.hostname.replace(/^www\./, '')}${parsed.pathname.replace(/\/+$/, '')}${search ? `?${search}` : ''}`;
+		return `${parsed.protocol}//${parsed.host.replace(/^www\./, '')}${parsed.pathname.replace(/(?<!\/)\/+$/, '')}${search ? `?${search}` : ''}`;
 	} catch {
 		return url;
 	}
@@ -44,8 +46,8 @@ function named(value: unknown): Route | undefined {
 	return value === 'private' || value === 'tor' || value === 'proxy' || value === 'vpn' ? value : undefined;
 }
 
-function web(match: RegExpMatchArray, line: string, tool = false, route?: Route): ChatLink {
-	const url = (match[2] ?? match[0]).replace(/[.,;:!?*_]+$/, '');
+function web(match: RegExpMatchArray, description: string, tool = false, route?: Route): ChatLink {
+	const url = (match[2] ?? match[0]).replace(/(?<![.,;:!?*_])[.,;:!?*_]+$/, '');
 	const address = url.replace(/^https?:\/\//, '');
 	const host = address.split(/[/?#]/)[0];
 	const site = host.replace(/^www\./, '');
@@ -53,7 +55,6 @@ function web(match: RegExpMatchArray, line: string, tool = false, route?: Route)
 	let title = match[1] ?? path;
 	if (!match[1]) try { title = decodeURIComponent(path); } catch { /* ponytail: keep the raw path when it is not valid percent-encoding */ }
 	title ||= site;
-	const description = plain(line);
 	return { kind: 'web', key: same(url), url, site, title, ...(description && description !== title ? { description } : {}), ...(tool ? { tool } : {}), ...(route ? { route } : {}) };
 }
 
@@ -69,8 +70,9 @@ function item(value: unknown, workspace: WorkspaceIndex | undefined): ChatLink |
 	return { kind: kind === 'directory' ? 'folder' : 'file', key: `workspace:${path}`, path, name: path.slice(at + 1), parent: at > 0 ? path.slice(0, at) : '' };
 }
 
-function asset(path: string | undefined): ChatLink | undefined {
+function asset(path: string | undefined, kind?: 'video'): ChatLink | undefined {
 	if (!path || !/^(\/|[A-Za-z]:[\\/])/.test(path)) return undefined;
+	if (![kind, 'image'].includes(workspaceFileType(path).kind)) return undefined;
 	const parts = path.split(/[\\/]/);
 	return { kind: 'asset', key: `asset:${path}`, path, name: parts.at(-1) ?? path, parent: parts.at(-2) ?? '' };
 }
@@ -98,7 +100,7 @@ export function chatLinks(messages: readonly HomeChatMessage[], workspace?: Work
 			const tabs = message.role === 'agent' && message.tools.some((tool) => tool.type === 'use_web_browser') ? new Map(before) : before;
 			if (message.role === 'user') for (const attachment of message.attachments ?? []) add(links, asset(attachment.path));
 			if (message.role === 'agent') {
-				for (const { paths } of generatedMedia(message.tools)) for (const path of paths) add(links, asset(path));
+				for (const { paths } of generatedMedia(message.tools)) for (const path of paths) add(links, asset(path, 'video'));
 				for (const tool of message.tools) {
 					const input = tool.input as { path?: unknown; action?: unknown; targetId?: unknown; route?: unknown } | undefined;
 					const result = output(tool.output) as { path?: unknown; targetId?: unknown; route?: unknown; tabs?: unknown } | undefined;
@@ -124,8 +126,10 @@ export function chatLinks(messages: readonly HomeChatMessage[], workspace?: Work
 				}
 			}
 			for (const line of message.content.split('\n')) {
+				const addresses = [...line.matchAll(LINK)];
+				const description = addresses.length > 0 ? plain(line) : '';
 				const found = [
-					...[...line.matchAll(LINK)].map((match) => ({ at: match.index, link: web(match, line) })),
+					...addresses.map((match) => ({ at: match.index, link: web(match, description) })),
 					...[...line.matchAll(MENTION)].map((match) => ({ at: match.index, link: item(match[1] ?? match[2], workspace) })),
 				].sort((a, b) => a.at - b.at);
 				for (const { link } of found) add(links, link);
