@@ -26,9 +26,9 @@ set. A window that stops showing the chat detaches and is no longer a viewer; sh
 creates it again. A create while main is closing the chat's program waits for it to exit and starts it
 anew, and main's close of a chat whose program is still starting ends it once it has started.
 Only trusted main windows may create terminals, and of the windows only a session's viewers may write
-to it, resize it, or end it; app views, unknown renderers, subframes, and other windows cannot control
-that session. Main itself also reads and types into a bot chat's terminal; see
-[What a bot's terminal tells](#what-a-bots-terminal-tells).
+to it, resize it, or end it, or any of them once none shows it; app views, unknown renderers, subframes,
+and other windows cannot control that session. Main itself also reads and types into a bot chat's
+terminal; see [What a bot's terminal tells](#what-a-bots-terminal-tells).
 
 macOS sessions merge the Finder/Dock environment with the user's login-shell environment through
 `shell-env`, then set only terminal-specific variables (`TERM`, `COLORTERM`, and `TERM_PROGRAM`).
