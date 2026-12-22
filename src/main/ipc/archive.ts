@@ -18,6 +18,9 @@ export async function archiveWorkspaceEntry(
 		throw new Error('Workspace symlinks cannot be archived.');
 	}
 	const sourceStats = await fs.stat(source);
+	if (!sourceStats.isFile() && !sourceStats.isDirectory()) {
+		throw new Error('Workspace path is not a file or folder.');
+	}
 	const relativePath = (target: string) => path.relative(resolvedRoot, target).split(path.sep).join('/');
 
 	if (action === 'compress') {
@@ -38,15 +41,14 @@ export async function archiveWorkspaceEntry(
 			const archive = new ZipArchive({ zlib: { level: 9 } });
 			output.on('close', resolve);
 			output.on('error', reject);
-			archive.on('error', reject);
+			archive.on('error', (error: Error) => output.destroy(error));
 			archive.pipe(output);
 			if (sourceStats.isDirectory()) archive.directory(source, sourceName);
-			else if (sourceStats.isFile()) archive.file(source, { name: sourceName });
-			else {
-				reject(new Error('Workspace path is not a file or folder.'));
-				return;
-			}
-			void archive.finalize();
+			else archive.file(source, { name: sourceName });
+			archive.finalize().catch((error: Error) => output.destroy(error));
+		}).catch(async (error: NodeJS.ErrnoException) => {
+			if (error.code !== 'EEXIST') await fs.rm(destination, { force: true }).catch(() => undefined);
+			throw error;
 		});
 		return exportDirectory ? destination : relativePath(destination);
 	}
@@ -72,6 +74,10 @@ export async function archiveWorkspaceEntry(
 		return { destination, entry };
 	});
 	for (const { destination } of destinations) {
+		for (let current = destination; current !== destinationDirectory; current = path.dirname(current)) {
+			const stats = await fs.lstat(current).catch(() => null);
+			if (stats?.isSymbolicLink()) throw new Error('Workspace symlinks cannot be extracted into.');
+		}
 		try {
 			await fs.access(destination);
 			throw new Error(`An item named "${path.basename(destination)}" already exists.`);
