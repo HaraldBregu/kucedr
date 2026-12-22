@@ -236,7 +236,9 @@ switched on, the bundled skills of a development build included, which sit in th
 rest of that workspace stays closed, the skills folder stays closed for writing from outside its
 workspace, and the exception does not count for a skills folder reached through a link or lying in
 any other protected place (`permissions/protected_target.ts`, `permissions/shared.ts`,
-`sandbox/policy.ts`).
+`sandbox/policy.ts`). On macOS the sandbox gets such a workspace folder as a pattern that matches
+only that folder, not as a plain path: the sandbox closes a plain path again when a folder the user
+trusted lies above it, and the skills folder inside would close with it.
 
 "Always allow" rules are stored per workspace: the default keeps the `permissions` key in
 `settings/chat.json`, others use `~/.kucedr/workspaces/<id>/settings/permissions.json`.
