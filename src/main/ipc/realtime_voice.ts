@@ -13,14 +13,13 @@ export interface RealtimeVoiceIpcDependencies {
 	voice: RealtimeVoiceManager;
 	windows: WindowContextManager;
 	apps: AppRegistry;
-	openMain?: () => void;
 }
 
 export class RealtimeVoiceIpc implements IpcModule<RealtimeVoiceIpcDependencies> {
 	readonly name = 'realtime-voice';
 
 	register(
-		{ voice, windows, apps, openMain }: RealtimeVoiceIpcDependencies,
+		{ voice, windows, apps }: RealtimeVoiceIpcDependencies,
 		eventBus: EventBus
 	): void {
 		const trusted = new TrustedRenderer(windows, apps);
@@ -34,10 +33,10 @@ export class RealtimeVoiceIpc implements IpcModule<RealtimeVoiceIpcDependencies>
 			voice.interrupt(windowId(event.sender), sessionId)
 		);
 		trusted.commandWithEvent(RealtimeVoiceChannels.continueAsText, async (event, sessionId) => {
-			const chatSessionId = await voice.continueAsText(windowId(event.sender), sessionId);
+			const id = windowId(event.sender);
+			const chatSessionId = await voice.continueAsText(id, sessionId);
 			if (!chatSessionId) return;
-			openMain?.();
-			eventBus.broadcast(AgentChannels.openSession, {
+			eventBus.sendTo(id, AgentChannels.openSession, {
 				sessionId: chatSessionId,
 				workspaceId: workspaceScope.getStore()?.id ?? DEFAULT_WORKSPACE,
 			});
