@@ -13,6 +13,10 @@ export function output(term: Terminal, { output: start, end, tail = 0 }: Block):
 	let at = to - 1;
 	while (at > start.line && !active.getLine(at)?.translateToString(true).trim()) at--;
 	const row = active.getLine(at);
-	const last = row && Array.from({ length: row.length }, (_, x) => row.getCell(x)).findLast((cell) => cell?.getChars().trim());
-	return !tail && last?.isInverse() && '%#'.includes(last.getChars()) ? text.slice(0, -1) : text;
+	const cells = Array.from({ length: row?.length ?? 0 }, (_, x) => row?.getCell(x));
+	const last = cells.findLastIndex((cell) => cell?.getChars().trim());
+	// Plain spaces follow it; after a program's own text the row is empty.
+	const next = cells[last + 1];
+	const sign = cells[last]?.isInverse() && '%#'.includes(cells[last].getChars()) && (!next || (next.getChars() === ' ' && !next.isInverse()));
+	return !tail && sign ? text.slice(0, -1) : text;
 }

@@ -42,14 +42,16 @@ zsh and bash start through the app's own scripts in `resources/terminal`
 user's startup files as the shell would, then add hooks that print the marks terminals agree on: OSC 133
 around each prompt, command (with its text) and output (with the exit code), and OSC 7 with the folder.
 In bash the marks stand in the prompt, and the start of a command is told from `PS0`, before bash 4.4 from
-a `DEBUG` trap made of expansions alone, so `$?`, `$_` and `PIPESTATUS` stay the user's.
+a `DEBUG` trap made of expansions alone, so `$?`, `$_` and `PIPESTATUS` stay the user's. A shell started
+from there prints no marks, even where `PS1` is exported. Where the prompt command reads other shells'
+history in, a line bash cannot read gets no mark, as the newest line can be another shell's.
 fish prints them by itself. Any other shell, PowerShell too, starts as it is and shows its commands
 without marks.
 
 `track.ts` in the window reads the marks. Any program can print them, so they only draw and offer:
 nothing is run because of them. A command put back at the prompt goes in as a paste does, without control
 characters, and `paste.ts` asks before several lines go to a shell that would run each of them at once.
-A folder that names a network share is left out, as looking it up signs in to the share.
+On Windows a folder that names a network share is left out, as looking it up signs in to the share.
 
 ## What a bot's terminal tells
 
@@ -214,7 +216,8 @@ terminal: xterm, its link to the pty, and what the interface shows of it.
 ## Current scope
 
 App views cannot consume this layer. SSH backends, images in the terminal and marks for PowerShell are
-not part of the current scope. A drawer's shell runs on when its window is reloaded or closed and when
+not part of the current scope. While a screen reader runs, xterm leaves out text that comes without a key
+press, such as an emoji from the system's picker. A drawer's shell runs on when its window is reloaded or closed and when
 the application quits, except on Windows, until it is closed or exits. A shell that took over from a bot's program ends with its
 window. A bot chat's program ends when a viewer restarts it, main closes it, or it exits; when the
 application quits it goes on in the agents daemon, unless the user chose to stop the bots that work, and

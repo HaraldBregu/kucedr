@@ -97,9 +97,10 @@ export function liveTerminal(
 		if (folder || window.dispatchEvent(new CustomEvent(APP_EVENTS.openFile, { detail: path, cancelable: true })))
 			void window.terminalAPI.reveal(path).catch(() => undefined);
 	};
-	// Web links, printed or sent as OSC 8 hyperlinks, open in the app's browser, though not where a selection ends or for the menu.
+	// Web links, printed or sent as OSC 8 hyperlinks, open in the app's browser, though not for the menu or where a selection ends;
+	// a click that slips selects one character.
 	const browse = (event: MouseEvent, url: string): void => {
-		if (event.button !== 0 || term.hasSelection()) return;
+		if (event.button !== 0 || term.getSelection().length > 1) return;
 		const { protocol = '', host = '', pathname = '' } = URL.parse(url) ?? {};
 		if (/^https?:$/.test(protocol)) window.dispatchEvent(new CustomEvent(APP_EVENTS.showBrowser, { detail: url }));
 		if (protocol !== 'file:' || (host && host !== info?.host.toLowerCase())) return;
@@ -420,6 +421,7 @@ export function liveTerminal(
 				if (closed !== undefined) return shown.has(start.session) ? undefined : leave(closed);
 				if (start.program) info = created;
 				else settled(created);
+				// ponytail: xterm then leaves out text that comes without a key, such as the emoji picker's.
 				term.options.screenReaderMode = Boolean(created.reader);
 				// The size changed while it was being created, when main could not take it.
 				if (term.cols !== created.cols || term.rows !== created.rows) window.terminalAPI.resize({ id, cols: term.cols, rows: term.rows });

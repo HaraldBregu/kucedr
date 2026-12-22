@@ -28,6 +28,13 @@ const delay = 120;
 // from the bottom up, as the newest output is at the bottom.
 export function finding(term: Terminal, addon: SearchAddon, changed: () => void): Finding {
 	let timer: ReturnType<typeof setTimeout> | undefined;
+	// The match the search selected.
+	let match = '';
+	// New output is searched too, a moment later, which would then change the selection; a write, even an empty one, calls that off.
+	const unmark = (): void => {
+		addon.clearDecorations();
+		term.write('');
+	};
 	const search = (previous: boolean): void => {
 		clearTimeout(timer);
 		const { background = '#000000', foreground } = term.options.theme ?? {};
@@ -51,11 +58,10 @@ export function finding(term: Terminal, addon: SearchAddon, changed: () => void)
 		}
 		addon.clearDecorations();
 		term.clearSelection();
+		match = '';
 		state.count = 0;
 		changed();
 	};
-	// The match the search selected.
-	let match = '';
 	addon.onDidChangeResults(({ resultIndex, resultCount }) => {
 		match = term.getSelection();
 		state.at = resultIndex + 1;
@@ -98,14 +104,14 @@ export function finding(term: Terminal, addon: SearchAddon, changed: () => void)
 		close: () => {
 			clearTimeout(timer);
 			state.open = false;
-			addon.clearDecorations();
+			unmark();
 			changed();
 			term.focus();
 		},
 	};
-	// New output is searched too, which would select a match in place of what the user selects.
+	// What the user selects while the bar is open stays selected.
 	const selecting = ({ type, buttons, detail }: MouseEvent): void => {
-		if (state.open && (type === 'mousemove' ? buttons === 1 : detail > 1)) addon.clearDecorations();
+		if (state.open && (type === 'mousemove' ? buttons === 1 && term.hasSelection() : detail > 1)) unmark();
 	};
 	term.element?.addEventListener('mousedown', selecting, true);
 	term.element?.addEventListener('mousemove', selecting, true);

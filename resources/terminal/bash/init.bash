@@ -43,8 +43,9 @@ __kucedr_start() {
 __kucedr_prompt() {
   local entry
   entry=$(HISTTIMEFORMAT= builtin history 1)
-  # A line that told no start, such as one bash cannot read, starts and ends here.
-  if ((__kucedr_state)) && [[ $entry != "$__kucedr_number" ]]; then __kucedr_start >&2; fi
+  # A line that told no start, such as one bash cannot read, starts and ends here; where the prompt command reads the history of
+  # other shells in, the new line can be theirs.
+  if ((__kucedr_state)) && [[ $entry != "$__kucedr_number" && ${PROMPT_COMMAND[*]-} != *history*-[cnr]* ]]; then __kucedr_start >&2; fi
   __kucedr_number=$entry
   __kucedr_state=1
   __kucedr_escape "$PWD"
@@ -57,7 +58,7 @@ __kucedr_prompt() {
 # Runs first before each prompt where a trap tells the start, so it takes no prompt command of the user's for one typed.
 __kucedr_quiet() {
   local code=$?
-  __kucedr_state=$((__kucedr_state * 2))
+  __kucedr_state=$((__kucedr_state ? 2 : 0))
   [[ $- == *e* ]] || return "$code"
 }
 
@@ -67,8 +68,11 @@ __kucedr_take() {
     [[ ${precmd_functions[*]-} == *__kucedr_prompt ]] || precmd_functions+=(__kucedr_prompt)
   elif [[ ${PROMPT_COMMAND[*]-} != *__kucedr_prompt ]]; then
     export -n PROMPT_COMMAND
-    if ((${#PROMPT_COMMAND[@]} > 1 && __kucedr_version > 500)); then PROMPT_COMMAND+=(__kucedr_prompt)
-    elif ((__kucedr_version < 404)); then PROMPT_COMMAND=__kucedr_quiet$'\n'${PROMPT_COMMAND-}$'\n'__kucedr_prompt
+    if ((__kucedr_version > 500)) && [[ ${PROMPT_COMMAND[1]-} ]]; then PROMPT_COMMAND+=(__kucedr_prompt)
+    elif ((__kucedr_version < 404)); then
+      # What the user's files added after one from before would count as typed.
+      PROMPT_COMMAND=${PROMPT_COMMAND-}
+      PROMPT_COMMAND=__kucedr_quiet$'\n'${PROMPT_COMMAND//__kucedr_prompt/:}$'\n'__kucedr_prompt
     else PROMPT_COMMAND=${PROMPT_COMMAND-}$'\n'__kucedr_prompt
     fi
   fi
@@ -76,13 +80,15 @@ __kucedr_take() {
 
 __kucedr_version=$((BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1]))
 __kucedr_state=0 __kucedr_none= __kucedr_number= __kucedr_escaped=
-__kucedr_a='\[\033]133;D;$?\007\033]133;A\007\]'
-__kucedr_b='\[\033]133;B\007\]'
+__kucedr_a='\[\033]133;D;$?\007\033]133;A\007\]' __kucedr_b='\[\033]133;B\007\]'
+# An exported PS1 reaches the shells started from this one, which lack the variable and so tell no marks.
+! shopt -q promptvars || __kucedr_a='\[${__kucedr_state:+\033]133;D;$?\007\033]133;A\007}\]' __kucedr_b='\[${__kucedr_state:+\033]133;B\007}\]'
 # Told by expansions alone, which leave a command its $?, $_ and PIPESTATUS: from PS0, or before bash 4.4 from a trap.
 __kucedr_begin='${__kucedr_none:$((__kucedr_state=0)):0}'
 __kucedr_take
 [[ -n $(trap -p RETURN) ]] || trap __kucedr_take RETURN
 if ((__kucedr_version < 404)); then
   eval "__kucedr_trap=($(trap -p DEBUG))"
-  trap 'case $__kucedr_state${COMP_LINE:+-}$BASH_COMMAND in 1__kucedr_*) ;; 1*) case '"$__kucedr_begin"'$(__kucedr_start >&2) in esac ;; esac'$'\n'"${__kucedr_trap[2]-}" DEBUG
+  # Not at a completion or in a function, and to the terminal itself, as a loop's own redirections hold in it already.
+  trap 'case ${COMP_LINE:+-}${FUNCNAME-}$__kucedr_state$BASH_COMMAND in 1__kucedr_*) ;; 1*) case '"$__kucedr_begin"'$(__kucedr_start >/dev/tty) in esac ;; esac'$'\n'"${__kucedr_trap[2]-}" DEBUG
 fi

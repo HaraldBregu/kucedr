@@ -1,4 +1,5 @@
 import type { IMarker, Terminal } from '@xterm/xterm';
+import { platform } from '@/lib/platform';
 import { decoded } from './decoded';
 import { local } from './local';
 import { typed } from './typed';
@@ -66,7 +67,7 @@ export function track(
 		if (path === undefined) return true;
 		state.remote = !host || host === 'localhost' || host === told.host() ? undefined : host;
 		// Looking a network share up signs in to it, so none is taken from what may be any program's output.
-		state.folder = state.remote || /^[\\/]{2}/.test(local(path)) ? undefined : local(path);
+		state.folder = state.remote || (platform === 'win' && /^[\\/]{2}/.test(local(path))) ? undefined : local(path);
 		told.changed();
 		return true;
 	});
