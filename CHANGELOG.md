@@ -113,6 +113,7 @@ All notable changes to this project are documented in this file.
 - A folder with `*`, `?`, `[` or `]` in its path is refused as a workspace on macOS and Linux. Commands could not run in such a workspace, and it was not closed to the other workspaces. A workspace that is already on such a folder is now closed to commands from the others on macOS.
 - The assistant no longer asks you to approve making or deleting a bot when the request names no bot, which then failed.
 - A skills folder that lies in your workspace or in a folder you trusted can no longer be replaced by a link to open other folders: a command could do that, and the assistant then read everything behind the link without asking.
+- The assistant asks before every change to a file in your skills folder. A file it had created in the same chat could be written again with another text without asking.
 
 ## [1.3.0] - 2026-12-21
 
