@@ -57,7 +57,7 @@ plaintext copy is written to the temp folder. Each object is:
 
 The object key is the additional authenticated data, so an object cannot be moved to another
 key. The key is `scrypt(passphrase, salt, 32, N 2^17, r 8, p 1)`, with one random salt per run. Files sealed by the encrypted data folder (`"\0kvault1"`) are opened with the
-vault key (sent by `fork.ts` only for a backup with a passphrase) and their plaintext is
+vault key (sent by `fork.ts` only for a backup with a passphrase, and only to the bundled script) and their plaintext is
 encrypted, so the backup restores on another device; without the vault key they are encrypted as
 they are. Append-only files sealed line by line (`run.jsonl`, Coder transcripts: lines starting
 `v1:`; any `.jsonl` file is checked) have each sealed line opened the same way, and plain lines are

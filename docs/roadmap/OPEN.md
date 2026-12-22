@@ -142,7 +142,7 @@ Rows fully built that day have left the list: 3.39, 3.41-3.44, 16.9-16.12, 18.7-
 | --- | --- | --- | --- |
 | 1.3 | Encrypted data at rest | The plain files listed in the area file (the knowledge index, media library, Chromium partitions, logs and others), a decision on converting the bot and sealed-case memory and case logs of installs that already had encryption on (the conversion covers them since 2026-12-17, not run in the app), a notice when no keystore exists, exports that open each chat's run record and the task prompts, and a run in the app of what was built 2026-12-03 (the vault on for upgraded installs with its notice, a conversion stopped partway finished at the next start, attachments and the picked-files list sealed, addresses converted). Staged attachment copies and picked paths of a paste never sent and of a cleared chat are not removed. The start-up conversion runs before the window opens, and a file that can never be read makes every start try again (26.35, 26.74). `tests/unit/renderer/home-attachments.test.tsx` needs `dropPromptFile` in its mock | L |
 | 1.4 | App lock | One run of Windows Hello on a Windows machine: the PowerShell bridge was rewritten 2026-11-30 after a read found it could never report a result, and has not been run | S |
-| 1.5 | Encrypted backup | A passphrase required for new backups; the raw vault key sent only to the bundled script (added 2026-12-02) | S |
+| 1.5 | Encrypted backup | A passphrase required for new backups (the raw vault key goes only to the bundled script since 2026-12-22) | S |
 | 1.6 | Private chat | All | M |
 | 1.8 | Account and cloud data deletion | All | M |
 | 1.9 | Encrypted sync across devices | All | L |

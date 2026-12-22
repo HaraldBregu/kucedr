@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { utilityProcess } from 'electron';
-import { TELEMETRY_OPT_OUTS } from '../agent/execution/optouts';
+import { commandEnvironment } from '../agent/execution/environment';
 import type { PluginScript } from '../plugins/scripts/plugin_script_list';
 import { requireUnrestrictedNetwork } from '../privacy/state';
 
@@ -18,7 +18,7 @@ export async function forkVectorScript<T>(
 		{
 			cwd: script.directory,
 			serviceName: `${script.title} (${script.plugin.name})`,
-			env: { ...process.env, ...TELEMETRY_OPT_OUTS },
+			env: commandEnvironment(),
 		}
 	);
 	return new Promise<T>((resolve, reject) => {

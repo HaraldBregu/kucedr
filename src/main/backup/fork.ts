@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { utilityProcess, type UtilityProcess } from 'electron';
+import { CORE_PLUGIN_ID } from '../../shared/plugin_types';
 import type { StorageOperation } from '../../shared/storage_types';
 import { commandEnvironment } from '../agent/execution/environment';
 import { pluginScripts } from '../plugins';
@@ -38,7 +39,10 @@ export async function forkSync<T>(operation: StorageOperation): Promise<T> {
 		);
 	}
 	const key =
-		operation === 'backup' && provider.passphrase && sealedVaultKey()
+		script.plugin.id === CORE_PLUGIN_ID &&
+		operation === 'backup' &&
+		provider.passphrase &&
+		sealedVaultKey()
 			? vaultKey().toString('base64')
 			: undefined;
 	const child = utilityProcess.fork(

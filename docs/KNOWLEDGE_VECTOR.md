@@ -44,7 +44,7 @@ The script replies with one message and exits:
 
 | File | Responsibility |
 |---|---|
-| `fork.ts` | `forkVectorScript`: runs a VECTOR script in a `utilityProcess`. An aborted signal kills the child. |
+| `fork.ts` | `forkVectorScript`: runs a VECTOR script in a `utilityProcess` with the short environment that commands get, not the app's. An aborted signal kills the child. |
 | `vector_script.ts` | `vectorScriptAdapter`: wraps a script as a `VectorDatabaseAdapter` with its API key, consent recipient `['script', name, indexName, apiKey]`, and upload/discard/purge. |
 | `vector_keys.ts` | Encrypted API keys per VECTOR script (`vectorScriptKey`, `saveVectorScriptKey`). |
 | `vector_adapters.ts` | Lists `pluginScripts('VECTOR')` as vector databases. |
