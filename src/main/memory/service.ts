@@ -440,7 +440,12 @@ export class Memory implements MemoryService {
 			const [sessionId] = this.changedSessions;
 			this.changedSessions.delete(sessionId);
 			// The first turn after start also catches up on what earlier runs left pending.
+			const revision = this.revision;
 			await (this.caughtUp ? this.run('capture', sessionId) : this.run('startup'));
+			if (revision !== this.revision) {
+				if (this.started) this.changedSessions.add(sessionId);
+				continue;
+			}
 			this.caughtUp = true;
 			if (!this.error && (await this.untidy().catch(() => false)) && this.started)
 				await this.track((signal) => this.tidy(signal, sessionId), 15);
