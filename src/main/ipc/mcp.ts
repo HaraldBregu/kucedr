@@ -33,6 +33,7 @@ import type { IpcModule } from './core/module';
 import type { AppRegistry } from '../apps/app_registry';
 import type { WindowContextManager } from '../window_context';
 import { TrustedRenderer } from './core/trusted';
+import { createMcpFetch } from '../mcp/mcp_fetch';
 import { parseMcpUrl } from '../mcp/url';
 import { envNames } from '../mcp/mcp_env_names';
 import { getMcpOAuthRedirectUrl } from '../mcp/redirect';
@@ -299,7 +300,7 @@ export class McpIpc implements IpcModule<McpIpcDeps> {
 						},
 					});
 					if (managedCredentials || force) await provider.invalidateCredentials?.('tokens');
-					const result = await auth(provider, { serverUrl });
+					const result = await auth(provider, { serverUrl, fetchFn: createMcpFetch() });
 					if (result === 'AUTHORIZED') {
 						const listed = await testMcpServer(server.id);
 						if (!listed.ok) throw new Error(listed.error ?? 'Failed to list MCP tools.');
@@ -312,7 +313,11 @@ export class McpIpc implements IpcModule<McpIpcDeps> {
 						throw new Error(`MCP server "${id}" returned an unsupported authorization URL.`);
 					await openExternal(target);
 					const code = await callback.code;
-					const finish = await auth(provider, { serverUrl, authorizationCode: code });
+					const finish = await auth(provider, {
+						serverUrl,
+						authorizationCode: code,
+						fetchFn: createMcpFetch(),
+					});
 					if (finish !== 'AUTHORIZED') throw new Error(`OAuth authorization failed for "${id}".`);
 					const listed = await testMcpServer(server.id);
 					if (!listed.ok) throw new Error(listed.error ?? 'Failed to list MCP tools.');
