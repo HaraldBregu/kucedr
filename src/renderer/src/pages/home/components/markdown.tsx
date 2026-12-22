@@ -11,8 +11,8 @@ function markdownLink(className: string): NonNullable<Components['a']> {
 				target={isExternalHref(href) ? '_blank' : undefined}
 				rel={isExternalHref(href) ? 'noreferrer' : undefined}
 				onClick={(event) => {
-					if (openMention(href)) event.preventDefault();
-					else handleExternalLinkClick(event, href);
+					if (href?.startsWith('#')) event.preventDefault();
+					if (!openMention(href)) handleExternalLinkClick(event, href);
 				}}
 				className={className}
 			>
