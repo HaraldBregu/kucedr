@@ -12979,7 +12979,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-## react-router-dom@7.18.3 (MIT), react-router@7.18.3 (MIT)
+## react-router-dom@7.18.5 (MIT), react-router@7.18.5 (MIT)
 
 ````text
 MIT License
