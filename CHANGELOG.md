@@ -89,6 +89,10 @@ All notable changes to this project are documented in this file.
 
 ### Fixed
 
+- Gemini models finish a reply that uses tools, and run every tool they ask for at once. The request after the first tool was refused.
+- A Claude reply that breaks off because of an error at Anthropic says so. It could look like a finished answer.
+- A chat begun on another model goes on with Claude when an earlier reply held only a line break before a tool call.
+- Keys, organisations and headers set for other programs on your computer no longer go to model providers with Kucedr's requests.
 - A bot's terminal on OpenCode 2 starts when the bot has a model or only plans, and keeps to the bot's permissions. Terminals of OpenCode 2 shared the settings of the first one that was open.
 - When a bot's terminal cannot start, the bot is told why.
 - In a workspace where you never opened a chat, your first message starts a chat of its own. It went into the newest chat there, even a bot's.

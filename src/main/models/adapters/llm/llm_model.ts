@@ -1,7 +1,7 @@
 import { modelEfforts } from '../../../../shared/effort';
 import { resolveModelEffort } from '../../../../shared/resolve_effort';
 import type { ModelCache, ModelMetadata } from '../../../../shared/model_types';
-import Anthropic from '@anthropic-ai/sdk';
+import type Anthropic from '@anthropic-ai/sdk';
 import { breakpoint } from './breakpoint';
 import { content } from './content';
 import { findModel, loadProviders } from '../../../models';
@@ -12,7 +12,8 @@ import { restore } from '../../../mask/restore';
 import { merge } from './merge';
 import { metadata } from './metadata';
 import { getKeepLess } from '../../../settings_store';
-import { sdkFetch } from '../../../shared/sdk_fetch';
+import { anthropicClient } from '../../../shared/anthropic_client';
+import { openaiClient } from '../../../shared/openai_client';
 import { local } from './local';
 import { providerName } from './name';
 import { options as requestOptions } from './options';
@@ -20,7 +21,7 @@ import { price } from './price';
 import { rates } from './rates';
 import { tokens } from './tokens';
 import { url } from './url';
-import OpenAI from 'openai';
+import type OpenAI from 'openai';
 import type {
 	FunctionTool,
 	ResponseCreateParamsStreaming,
@@ -674,6 +675,7 @@ export class LlmModel implements LlmAdapter {
 					}
 				}
 			}
+			await stream.done();
 		} catch (err) {
 			this.throwProviderError(err, req.model);
 		}
@@ -689,9 +691,10 @@ export class LlmModel implements LlmAdapter {
 		const client = this.createChatClient(provider, req.model);
 		const reasoningContentEnabled =
 			this.reasoningContentEnabled || model?.reasoningContent === 'roundtrip';
+		const sessionId = req.sessionId && cacheKey(provider.id, req.sessionId);
 		if (req.streaming === false) {
 			try {
-				yield* completeChat(client, req, {
+				yield* completeChat(client, { ...req, sessionId }, {
 					reasoningContentEnabled,
 					reasoningEffortEnabled: this.reasoningEffortEnabled,
 					thinkingModeEnabled: this.thinkingModeEnabled,
@@ -724,6 +727,7 @@ export class LlmModel implements LlmAdapter {
 				messages: llmBuildChatMessages(req.system, req.messages, {
 					includeReasoningContent: reasoningContentEnabled,
 					model,
+					modelId: req.model,
 					cacheSystem: model?.cache?.breakpoints?.includes('system'),
 				}),
 				tools: tools.length > 0 ? tools : undefined,
@@ -755,10 +759,7 @@ export class LlmModel implements LlmAdapter {
 				params as unknown as OpenAI.Chat.ChatCompletionCreateParamsStreaming,
 				{
 					...this.callOptions(provider, req),
-					headers: headers(
-						model?.cache,
-						req.sessionId && cacheKey(this.provider?.id ?? '', req.sessionId)
-					),
+					headers: headers(model?.cache, sessionId),
 				}
 			);
 
@@ -791,7 +792,12 @@ export class LlmModel implements LlmAdapter {
 
 				if (delta.tool_calls) {
 					for (const tc of delta.tool_calls) {
-						let state = pending.get(tc.index);
+						const index =
+							tc.index ??
+							(tc.id
+								? ([...pending].find(([, call]) => call.id === tc.id)?.[0] ?? pending.size)
+								: pending.size - 1);
+						let state = pending.get(index);
 						if (!state) {
 							state = {
 								id: tc.id ?? '',
@@ -799,7 +805,7 @@ export class LlmModel implements LlmAdapter {
 								argsStr: '',
 								emittedStart: false,
 							};
-							pending.set(tc.index, state);
+							pending.set(index, state);
 						}
 						if (tc.id) state.id = tc.id;
 						if (tc.function?.name) state.name = tc.function.name;
@@ -807,6 +813,13 @@ export class LlmModel implements LlmAdapter {
 							state.emittedStart = true;
 							yield { type: 'tool_call_start', id: state.id, name: state.name };
 						}
+						const extra = (tc as { extra_content?: unknown }).extra_content;
+						if (extra)
+							yield {
+								type: 'reasoning_item',
+								provider: 'google',
+								item: { id: state.id, model: req.model, extra_content: extra },
+							};
 						if (tc.function?.arguments) {
 							state.argsStr += tc.function.arguments;
 							yield {
@@ -844,12 +857,11 @@ export class LlmModel implements LlmAdapter {
 		const factory =
 			this.chatClientFactory ??
 			((c) =>
-				new OpenAI({
+				openaiClient({
 					apiKey: c.apiKey,
 					baseURL: c.baseURL,
 					defaultHeaders: c.defaultHeaders,
 					maxRetries: 0,
-					fetch: sdkFetch,
 				}));
 		return factory({
 			apiKey: provider.apiKey || 'unused',
@@ -865,7 +877,7 @@ export class LlmModel implements LlmAdapter {
 			throw new LlmProviderAuthError(`${providerName(provider)} API key not configured.`, provider.id);
 		const factory =
 			this.messagesClientFactory ??
-			((c) => new Anthropic({ apiKey: c.apiKey, baseURL: c.baseURL, maxRetries: 0, fetch: sdkFetch }));
+			((c) => anthropicClient({ apiKey: c.apiKey, baseURL: c.baseURL, maxRetries: 0 }));
 		return factory({ apiKey: provider.apiKey, baseURL: url(provider, modelId) });
 	}
 

@@ -1,7 +1,7 @@
 import https from 'node:https';
-import OpenAI from 'openai';
 import { OpenAIRealtimeWS } from 'openai/realtime/ws';
 import { privacyTransportInstalled } from '../../../privacy/transport';
+import { openaiClient } from '../../../shared/openai_client';
 import type {
 	RealtimeVoiceModelSpec,
 	RealtimeVoiceProviderSpec,
@@ -12,7 +12,7 @@ export function createRealtimeSocket(
 	provider: RealtimeVoiceProviderSpec,
 	model: RealtimeVoiceModelSpec
 ): RealtimeVoiceSocket {
-	const client = new OpenAI({
+	const client = openaiClient({
 		apiKey: provider.apiKey,
 		baseURL: model.url,
 	});

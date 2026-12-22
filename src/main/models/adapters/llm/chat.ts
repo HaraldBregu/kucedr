@@ -31,6 +31,7 @@ export async function* chat(
 		messages: llmBuildChatMessages(req.system, req.messages, {
 			includeReasoningContent: options.reasoningContentEnabled,
 			model: options.model,
+			modelId: req.model,
 			cacheSystem: options.model?.cache?.breakpoints?.includes('system'),
 		}),
 		tools: tools.length > 0 ? tools : undefined,
@@ -69,6 +70,13 @@ export async function* chat(
 	for (const toolCall of choice?.message.tool_calls ?? []) {
 		if (toolCall.type !== 'function') continue;
 		yield { type: 'tool_call_start', id: toolCall.id, name: toolCall.function.name };
+		const extra = (toolCall as { extra_content?: unknown }).extra_content;
+		if (extra)
+			yield {
+				type: 'reasoning_item',
+				provider: 'google',
+				item: { id: toolCall.id, model: req.model, extra_content: extra },
+			};
 		if (toolCall.function.arguments) {
 			yield {
 				type: 'tool_call_args_delta',
