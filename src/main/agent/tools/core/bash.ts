@@ -184,7 +184,7 @@ async function runExec(
 	if (executionMode === 'sandbox') sandbox.track(child);
 	registry.track(scope, child);
 	child.stdin.on('error', () => undefined);
-	if (!pty || backgroundInput === true) child.stdin.end();
+	if (!pty) child.stdin.end();
 	child.stdout.setEncoding('utf8');
 	child.stderr.setEncoding('utf8');
 	const logPath = path.join(sandbox.temporaryDirectory, `bash-${scope.sessionId}-${commandId}.log`);
@@ -260,7 +260,9 @@ async function runExec(
 			child.stderr.on('data', follow);
 			child.once('close', (exitCode, signal) => {
 				if (executionMode === 'sandbox') {
+					const before = session.output.length;
 					session.output = sandbox.annotate(commandId, session.output);
+					session.received += session.output.length - before;
 				}
 				cleanupSandbox();
 				session.exited = true;
