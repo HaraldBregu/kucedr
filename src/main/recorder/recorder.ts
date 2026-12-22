@@ -49,7 +49,7 @@ export function createRecorder(channels: { command: string; event: string }): Re
 
 	function broadcast(channel: string, payload: unknown): void {
 		BrowserWindow.getAllWindows().forEach((win) => {
-			if (!win.isDestroyed()) win.webContents.send(channel, payload);
+			if (!win.isDestroyed() && !win.webContents.isDestroyed()) win.webContents.send(channel, payload);
 		});
 	}
 
