@@ -146,7 +146,8 @@ export class ExecSandbox {
 					part === '.git' ? ['hooks', 'config'].includes(parts[index + 1]) : CONFIG_NAMES.includes(part)
 				);
 		const settings =
-			blocked && folder
+			process.platform === 'darwin' &&
+			(blocked && folder
 				? named(blocked) &&
 					(named(path.relative(folder, blocked)) ||
 						[
@@ -155,7 +156,7 @@ export class ExecSandbox {
 								.filter((grant) => grant.kind === 'exec')
 								.map(({ root }) => ({ root, recursive: true })),
 						].some((rule) => ruleMatches(rule, blocked)))
-				: stderr.split('\n').some((line) => /operation not permitted|permission denied/i.test(line) && named(line));
+				: stderr.split('\n').some((line) => /operation not permitted|permission denied/i.test(line) && named(line)));
 		const ask = settings
 			? `That path is or lies in a settings folder or file, such as .git/hooks, .git/config, .claude, .codex, .vscode, .idea or .mcp.json. A command may read one outside the workspace once its folder is in readRoots${here}, but may not create or change one inside the workspace or below a folder given in additionalRoots: ${
 					blocked && isProtectedTarget(blocked, 'write')
