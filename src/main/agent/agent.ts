@@ -258,6 +258,7 @@ export class Agent {
 	// The bots' own tasks at work, by task.
 	private readonly botTasks = new Map<string, TaskRun>();
 	// The ends not told yet, since work their chat handed on is still going, by chat.
+	// ponytail: in memory only, so one is lost when the app closes; save it with the open work if that matters.
 	private readonly ends = new Map<string, () => void>();
 	// What the bots had open when the app closed, by chat, until it goes on.
 	private readonly left = new Map<string, OpenWork>();
@@ -1003,7 +1004,8 @@ export class Agent {
 				this.botJobs.set(job.session, { ...job, status: 'stopped', finishedAt: new Date().toISOString() });
 				for (const ask of job.open?.splice(0) ?? []) ask.resolve({ approved: false });
 				this.refuse(job.session);
-				if (!quiet) this.ends.get(job.callerSession)?.();
+				if (quiet) this.ends.delete(job.callerSession);
+				else this.ends.get(job.callerSession)?.();
 			}
 			// Its terminal chats end too, the work they were opened for as stopped.
 			for (const [session, id] of this.botTerminals) if (id === botId) this.stopTerminal(session);
@@ -1106,6 +1108,7 @@ export class Agent {
 		this.ends.set(session, () => this.botEnded(botId, workspaceId, session, chain, startedAt, reply, failure, task, endedAt));
 		if (this.handing(session)) return;
 		this.ends.delete(session);
+		if (!listBots().some((bot) => bot.id === botId)) return;
 		// Its own tasks record their runs where they settle; any other work ends a run here, so a later success clears an earlier failure.
 		if (!task) {
 			recordRun(botId, { at: new Date(endedAt).toISOString(), session, trigger: 'manual', durationMs: endedAt - startedAt, ...(failure ? { error: failure } : {}) });
