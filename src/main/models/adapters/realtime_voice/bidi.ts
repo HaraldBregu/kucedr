@@ -48,6 +48,7 @@ export function createBidiVoiceAdapter(
 			let userTranscript = '';
 			let assistantTranscript = '';
 			let generation = 0;
+			let lastContext = '';
 			const calls = new Map<string, string>();
 			const send = (event: object): void => {
 				if (closed || socket.readyState !== WebSocket.OPEN)
@@ -173,14 +174,15 @@ export function createBidiVoiceAdapter(
 						userTranscript += content.inputTranscription.text;
 						emit({ type: 'user_transcript_update', itemId: userId, transcript: userTranscript });
 						emit({ type: 'user_transcript_final', itemId: userId, transcript: userTranscript });
-						const current = generation;
+						const current = ++generation;
 						void turnContext(request.contextForTurn, userTranscript).then((context) => {
-							if (context && !closed && current === generation)
-								send({
-									realtimeInput: {
-										text: `Remembered reference data for the current request:\n${context}`,
-									},
-								});
+							if (!context || closed || current !== generation || context === lastContext) return;
+							lastContext = context;
+							send({
+								realtimeInput: {
+									text: `Remembered reference data for the current request:\n${context}`,
+								},
+							});
 						});
 					}
 					if (content?.outputTranscription?.text) {
