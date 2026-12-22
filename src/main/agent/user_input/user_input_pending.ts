@@ -6,7 +6,8 @@ import type {
 export interface PendingUserInput extends AgentUserInputScope {
 	questionIds: string[];
 	expiresAtMs: number;
-	windowId: number;
+	// None: any window that shows the chat may answer.
+	windowId?: number;
 }
 
 const pending = new Map<
@@ -52,7 +53,7 @@ export function respondUserInput(
 	if (!entry || entry.request.expiresAtMs <= Date.now()) return false;
 	const expected = entry.request;
 	if (
-		expected.windowId !== windowId ||
+		(expected.windowId !== undefined && expected.windowId !== windowId) ||
 		expected.runId !== scope.runId ||
 		expected.toolCallId !== scope.toolCallId ||
 		expected.inputFingerprint !== scope.inputFingerprint ||

@@ -14,11 +14,14 @@ This reference describes the current checkout; see [Development](DEVELOPMENT.md)
 | Preload                | Exposes typed capabilities through Electron context bridges                                   | `src/preload/index.ts`                     |
 | Renderer               | React pages, settings, chat, voice, localization, and interaction state                       | `src/renderer/src`                         |
 | Shared contracts       | Types, IPC channel names, and serialization shared across processes and SDK                   | `src/shared`                               |
+| Agents daemon          | Runs bots' terminal programs and coding-agent turns apart from the app (not on Windows)        | `src/main/daemon`                          |
 
 The renderer invokes preload methods rather than importing Node filesystem or provider SDKs.
 Main services publish state through the event bus and IPC. Window closure cancels associated
 agent/coding work and voice activity. Shutdown stops terminals and agent work, closes windows,
-settles backup operations, and then destroys cloud/account/channel services.
+settles backup operations, and then destroys cloud/account/channel services. What bots do in the
+agents daemon outlives the app and is followed again at the next start; see
+[Agents daemon](TERMINAL.md#agents-daemon).
 
 ## Agent execution
 
@@ -71,6 +74,7 @@ Chromium state and crash dumps uses Electron's own platform-specific paths.
 | `memory/`            | Memory configuration, run snapshots, processing state, and `MEMORY.md`     |
 | `workspace/`         | Default agent working directory and personalization Markdown files         |
 | `sessions/`          | Conversation/session persistence                                           |
+| `agents/`            | Socket and token of the agents daemon                                      |
 | `skills/`            | Installed skill instructions                                               |
 | `apps/`              | Managed application files and per-app data                                 |
 | `library/`           | Default generated media, recordings, browser screenshots/PDFs, and imported files |

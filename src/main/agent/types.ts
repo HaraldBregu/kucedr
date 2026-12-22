@@ -192,6 +192,8 @@ type RuntimeInputBase = Pick<
 	botMcp?: readonly string[];
 	// The coding agent a bot runs on in place of a model.
 	botHarness?: import('../../shared/bot').Bot['harness'];
+	// The coding agent's turn ran on while the app was closed; the run follows it from there.
+	attach?: boolean;
 	approvalWindowId?: number;
 	explicitSkill?: string;
 	unloadSkill?: string;

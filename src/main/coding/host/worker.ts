@@ -4,9 +4,11 @@ import { processLevels } from '../harness/levels';
 import { stopProcesses } from '../harness/stop';
 import type { AgentModule, FromHost, HostCall, HostIO, ToHost } from './protocol';
 
-// Runs one coding-agent SDK turn in a utility process, so a hang or crash in the agent or its
-// tools never takes down the app and Stop can end it by killing the process.
-const send = (message: FromHost): void => process.parentPort.postMessage(message);
+// Runs one coding-agent SDK turn in a process of its own, so a hang or crash in the agent or its tools never takes down the
+// app and Stop can end it by killing the process: a utility process of the app or, for a bot's turn, one of the agents
+// daemon (daemon/agents.ts), which goes on when the app closes.
+const port: Electron.ParentPort | undefined = process.parentPort;
+const send = (message: FromHost): void => void (port ? port.postMessage(message) : process.send?.(message, () => undefined));
 const controller = new AbortController();
 const approvals = new Map<string, (response: CoderInteractionResponse) => void>();
 const steering = new Set<(text: string) => boolean>();
@@ -75,8 +77,7 @@ controller.signal.addEventListener('abort', () => {
 	approvals.clear();
 });
 
-process.parentPort.on('message', ({ data }) => {
-	const message = data as ToHost;
+const handle = (message: ToHost): void => {
 	if (message.type === 'approval') {
 		approvals.get(message.requestId)?.(message.response);
 		approvals.delete(message.requestId);
@@ -88,4 +89,16 @@ process.parentPort.on('message', ({ data }) => {
 		Object.assign(process.env, message.env);
 		finish(load(message.entry).then((agent) => agent.run(message, io)));
 	} else if (message.type === 'call') finish(load(message.entry).then((agent) => call(agent, message)));
-});
+};
+
+if (port) port.on('message', ({ data }) => handle(data as ToHost));
+else {
+	// For this process only, not for what the agent starts.
+	delete process.env.ELECTRON_RUN_AS_NODE;
+	process.on('message', (message) => handle(message as ToHost));
+	// The daemon is gone, so nothing would end this turn or hear of it.
+	process.on('disconnect', () => {
+		void processLevels(process.pid).then((levels) => stopProcesses(levels.flat()));
+		setTimeout(() => process.exit(1), 2000);
+	});
+}

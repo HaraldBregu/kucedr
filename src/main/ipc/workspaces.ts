@@ -8,6 +8,7 @@ import { DEFAULT_WORKSPACE, WORKSPACE_PRESETS, WORKSPACE_SHAPES } from '../../sh
 import type { Agent } from '../agent/agent';
 import type { AppRegistry } from '../apps/app_registry';
 import { listenBots } from '../bots/listen';
+import { workspaceBots } from '../bots/workspace';
 import type { EventBus } from '../event_bus';
 import type { WindowContextManager } from '../window_context';
 import { boundWorkspaces } from '../workspaces/bound';
@@ -153,6 +154,7 @@ export class WorkspacesIpc implements IpcModule<WorkspacesIpcDeps> {
 			const activity = agent.listActivity()[workspaceId];
 			if (activity?.running || activity?.waiting)
 				throw new Error('Stop the chats running in this workspace first.');
+			for (const bot of workspaceBots(workspaceId)) await agent.stopBot(bot.id);
 			const { chats } = contents(workspaceId);
 			await withinWorkspace(workspaceId, () =>
 				Promise.all(

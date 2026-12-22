@@ -3621,7 +3621,7 @@
 		},
 		"quit": {
 			"message": "Bot ancora al lavoro: {{count}}",
-			"detail": "Continua nasconde Kucedr finché non finiscono, poi esce. Esci comunque ferma le loro esecuzioni; i bot del terminale continuano.",
+			"detail": "Continua nasconde Kucedr finché non finiscono, poi esce. Esci comunque li ferma; tutti tranne i bot del terminale riprendono da dove erano rimasti quando riapri Kucedr.",
 			"background": "Continua in background",
 			"quit": "Esci comunque",
 			"cancel": "Annulla"

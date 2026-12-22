@@ -74,6 +74,10 @@ app-store JSON values, prompts, shared logs, or committed MCP manifests.
   servers receive data supplied to their tools. Review servers and their approval settings before enabling them.
 - Coder tools and native terminal processes can execute with the desktop user's authority. A project
   working directory is not a security sandbox. See the [SDK boundaries](packages/sdk/README.md#whats-available).
+- Bots on a coding agent and terminal bots run in a background process that outlives the app
+  (`kucedr-agents`, not on Windows). It is reached over a Unix socket and a token only the user can
+  read; what it takes on a loopback port needs the token of the program that posts. A permission asked
+  while the app is closed waits for the user, unless the bot is set to edit and run commands without asking.
 
 The renderer sandbox does not isolate every agent tool, installed app API, or local connector from
 the rest of the machine. Install trusted extensions and review permissions before enabling automation.

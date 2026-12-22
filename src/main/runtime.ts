@@ -154,7 +154,7 @@ registerIpcHandlers(services, eventBus, {
 	onWorkspacesChanged: () => menuManager.create(),
 });
 setupAppLifecycle(appState, logger);
-guardQuit(appState);
+guardQuit(appState, agentService);
 setupEventLogging(logger);
 
 const shortcutManager = new ShortcutManager();

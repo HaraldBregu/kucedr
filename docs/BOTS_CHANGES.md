@@ -128,5 +128,5 @@ working tree and are not committed. Each file grew from about 85–130 KB to abo
 ## Still open
 
 From the [bots roadmap](roadmap/BOTS.md): the in-app check of everything above (28.11), the waiting
-state and a stop button in the interface (28.12), jobs that survive a restart (28.14), and bot jobs
-longer than the 10-minute timeout (28.15).
+state and a stop button in the interface (28.12), and bot jobs longer than the 10-minute timeout
+(28.15).

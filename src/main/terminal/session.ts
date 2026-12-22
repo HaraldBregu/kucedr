@@ -25,7 +25,7 @@ export interface TerminalSession {
 	readonly modes?: Map<string, string>;
 	// The exit of a program main is closing; a create for its chat waits for it and starts the program anew.
 	closing?: Promise<void>;
-	readonly dataSubscription: IDisposable;
+	dataSubscription: IDisposable;
 	exitSubscription?: IDisposable;
 	// Ends what a bot's terminal chat set up for its program, with its exit code when it exited by itself; see bot.ts.
 	readonly dispose?: (code?: number) => void;

@@ -34,7 +34,7 @@ const UNANSWERED = 'Nobody can answer while you work. Do what you can without th
 // this process: here a shell holds it and ends it once this process closes the shell's input, as it does when it ends,
 // however it went. The shell gives its own output away, so the server's output ends with the server.
 // ponytail: on Windows a worker that crashes leaves its server running; a job object would tie them.
-const serve = (cwd: string, config: Config = {}, signal?: AbortSignal): Promise<{ client: OpencodeClient; close: () => void }> => {
+const start = (cwd: string, config: Config = {}, signal?: AbortSignal): Promise<{ client: OpencodeClient; close: () => void }> => {
 	const executable = installed('opencode');
 	const password = randomBytes(24).toString('hex');
 	const args = ['serve', '--hostname=127.0.0.1', '--port=0'];
@@ -80,6 +80,18 @@ const serve = (cwd: string, config: Config = {}, signal?: AbortSignal): Promise<
 			reject(error);
 		});
 	});
+};
+
+// Servers that start at the same moment, as when several bots go on at the app's start, can find OpenCode's database locked or
+// still being made by one another and stop; such a one is started again.
+const serve = async (cwd: string, config?: Config, signal?: AbortSignal, tries = 5): ReturnType<typeof start> => {
+	try {
+		return await start(cwd, config, signal);
+	} catch (error) {
+		if (!tries || signal?.aborted || !/database is locked|Failed query/.test(String(error))) throw error;
+		await new Promise((resolve) => setTimeout(resolve, 300));
+		return serve(cwd, config, signal, tries - 1);
+	}
 };
 
 // The providers OpenCode keeps a sign-in for, in the auth.json the opencode command shares.

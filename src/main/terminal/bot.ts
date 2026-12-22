@@ -18,16 +18,18 @@ import { saved } from './saved';
 import { hookUrl, TERMINAL_HOOK_PREFIX } from '../../shared/hook';
 import { launchFile } from './launch';
 
-// environment: the one the program runs with; env: added to it. dispose takes the program's exit code when it exited by
-// itself, -1 when a signal ended it. launch: what its turns are heard by, kept with a program the agents daemon runs.
+// environment: the one the program runs with; env: added to it. port: where the agents daemon that runs it takes its hooks,
+// else the app does. dispose takes the program's exit code when it exited by itself, -1 when a signal ended it. launch: what
+// its turns are heard by, kept with a program the agents daemon runs.
 export type BotLaunch = (
 	program: TerminalProgram,
 	session: string,
-	environment: Readonly<Record<string, string | undefined>>
+	environment: Readonly<Record<string, string | undefined>>,
+	port?: number
 ) => Promise<{ readonly args: string[]; readonly env?: Record<string, string>; readonly dispose: (code?: number) => void; readonly launch?: TerminalLaunch } | undefined>;
 
 // A bot chat's program as launched: the id and token its hooks reach the app with, the bot's workspace, the agent's session
-// it resumed, the task it started with, and the CODEX_HOME it runs with.
+// it resumed, the task it started with, the CODEX_HOME it runs with and when it started.
 export interface TerminalLaunch {
 	readonly id: string;
 	readonly token: string;
@@ -37,6 +39,7 @@ export interface TerminalLaunch {
 	readonly resume?: string;
 	readonly task?: string;
 	readonly home?: string;
+	readonly startedAt?: number;
 }
 
 // A turn the program ended; resume is the id of its own session, which it is started with again when the chat opens,
@@ -46,6 +49,7 @@ export interface TerminalTurn {
 	readonly asked: string;
 	readonly reply: string;
 	readonly startedAt: number;
+	readonly endedAt: number;
 	readonly resume?: string;
 	readonly transcript?: string;
 	readonly error?: string;
@@ -64,7 +68,7 @@ export interface BotTerminal {
 	readonly harness?: Bot['harness'];
 	readonly notes: string;
 	readonly memory: () => Promise<string>;
-	readonly ended: (turn: TerminalTurn) => Promise<void>;
+	readonly ended: (turn: TerminalTurn) => void;
 	readonly asking: (text: string) => void;
 	readonly closed: (code?: number) => void;
 }
@@ -72,11 +76,14 @@ export interface BotTerminal {
 export type BotTerminalOf = (session: string, program: TerminalProgram) => Promise<BotTerminal | undefined>;
 
 // What the agent asks of the terminals, set at startup: start a bot chat's program in main, with no window, inside the bot's
-// workspace scope; end it; and whether a window shows it.
+// workspace scope; end it; and whether a window shows it. adopt takes on the programs that ran on in the agents daemon while
+// the app was closed; ready: what they did meanwhile can be told, and is told by its end.
 export interface BotTerminals {
 	open(session: string, program: TerminalProgram, cwd: string): Promise<void>;
 	close(session: string): void;
 	watched(session: string): boolean;
+	adopt(): Promise<void>;
+	ready(): Promise<void>;
 }
 
 // A bot's terminal chat: its agent's own program starts as the bot, with the bot's prompt and, on the bot's default program,
@@ -96,7 +103,7 @@ export interface BotTerminals {
 // ponytail: Cline reports no turns, since its hooks cannot be set per launch in 3.0.76 (it reads its --hooks-dir nowhere): work
 // handed to a bot on Cline runs once, without Cline's TUI, and ends when its program exits; each of its chats starts anew.
 export function botLaunch(terminal: BotTerminalOf): BotLaunch {
-	return async (program, session, environment): ReturnType<BotLaunch> => {
+	return async (program, session, environment, port): ReturnType<BotLaunch> => {
 		const bot = await terminal(session, program);
 		if (!bot) return undefined;
 		const id = `${TERMINAL_HOOK_PREFIX}${randomUUID()}`;
@@ -107,6 +114,28 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 			const { modelId, effort, toolMode, plan } = bot.harness ?? {};
 			const first = bot.task ? handed(bot.task) : undefined;
 			const task = first ? [first] : [];
+			const mark = `kucedr-chat-${session}`;
+			// Codex keeps its sessions under the CODEX_HOME it runs with, which can come from the user's shell.
+			const home = environment.CODEX_HOME;
+			const resume =
+				bot.resume &&
+				(program === 'codex'
+					? marked(mark, home)
+					: (program === 'claude' && saved(bot.resume)) || (program === 'opencode' && kept(bot.resume, environment))
+						? bot.resume
+						: undefined);
+			const token = randomBytes(24).toString('hex');
+			const launch: TerminalLaunch = {
+				id,
+				token,
+				program,
+				session,
+				workspace: currentWorkspace().id,
+				...(resume ? { resume } : {}),
+				...(bot.task ? { task: bot.task } : {}),
+				...(home ? { home } : {}),
+				startedAt: Date.now(),
+			};
 			if (program === 'cline') {
 				// Cline's models are "provider/model", as its SDK run takes them.
 				const [provider, ...model] = (modelId ?? '').split('/');
@@ -124,34 +153,13 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 						...task,
 					],
 					dispose,
+					launch,
 				};
 			}
-			const mark = `kucedr-chat-${session}`;
-			// Codex keeps its sessions under the CODEX_HOME it runs with, which can come from the user's shell.
-			const home = environment.CODEX_HOME;
-			const resume =
-				bot.resume &&
-				(program === 'codex'
-					? marked(mark, home)
-					: (program === 'claude' && saved(bot.resume)) || (program === 'opencode' && kept(bot.resume, environment))
-						? bot.resume
-						: undefined);
 			// A resumed Claude Code session holds the notes as they were when it last ran, so its first message gets them anew.
 			const known = program === 'claude' && resume ? undefined : await bot.memory();
-			const token = randomBytes(24).toString('hex');
-			const launch: TerminalLaunch = {
-				id,
-				token,
-				program,
-				session,
-				workspace: currentWorkspace().id,
-				...(resume ? { resume } : {}),
-				...(bot.task ? { task: bot.task } : {}),
-				...(home ? { home } : {}),
-			};
 			listenTurns(launch, bot, known);
-			const port = await serveHooks(hookRun);
-			const url = hookUrl(port, id);
+			const url = hookUrl(port ?? (await serveHooks(hookRun)), id);
 			if (program === 'pi')
 				return {
 					args: [

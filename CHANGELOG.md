@@ -7,14 +7,24 @@ All notable changes to this project are documented in this file.
 ### Added
 
 - From a chat app such as Telegram, the assistant can make, change and delete your bots, once Bot is among the tools selected in Settings › Channels. Your message is the approval: nothing asks again. When the coding agent of a bot you started from the chat app needs a permission, the request comes there and your reply answers it; a bot that runs in a terminal still asks on the computer.
+- Bots on a coding agent keep working when Kucedr crashes or is closed by force, as terminal bots do, in the same separate background process. At the next start the chat goes on from where the agent is, with everything it wrote meanwhile, and a permission or an answer it asked for still waits for you. Not on Windows, and an AppImage runs these bots in the app.
+- What a terminal bot finished while Kucedr was closed is in its chat at the next start.
+- A bot that waits for your answer in its chat shows under Needs you, as one that waits for a permission does.
+- Whatever a bot had open goes on at the next start, however Kucedr or the computer went down: its chats, its own tasks, tasks that waited for their turn, and tasks one bot handed to another, whose result still reaches the chat that asked. Work that is interrupted three times in a row within minutes is not started again, and a terminal bot's work that a restart of the computer cut off is kept as failed.
 
 ### Changed
 
+- Quit anyway, in the question Kucedr asks when you quit while bots work, stops every working bot, terminal bots too. Keep running stays hidden until the chat that waits for a bot's result has taken it in.
 - Chats from a chat app no longer show in the chat list, in its search or in the recent chats. Settings › Chat history lists them with the chat app's name. An answer sent to the chat app no longer raises a desktop notification too. Chats ended with /new in 1.3.0 stay in the list, since nothing recorded where they came from.
 - When a bot's or a task's report wakes a chat from a chat app, what needs your approval in the app is refused there, as in the app's own chats: sending work to another person's bot, and running or deleting a scheduled task.
 
 ### Fixed
 
+- A bot on a coding agent that was working when Kucedr quit is told to go on at the next start. Its turn started with no text before.
+- Stop, and a message typed meanwhile, work on a reply Kucedr started by itself in a bot's chat, such as one that takes in another bot's result.
+- On a Mac each chat of a terminal bot left a terminal open in the background process; after some 500 of them no app could open one.
+- OpenCode no longer fails, or shows as signed out, when several of its sessions start at the same moment.
+- What a terminal bot's chat shows again after a restart has your saved keys masked, as it had before.
 - A key saved in Kucedr that turns up in an answer reaches a chat app as stars, as it does the app's own windows.
 - A phone you unlink no longer gets the answers of work it started before.
 - The chat app is told when an answer was cut short, or when a message got none.

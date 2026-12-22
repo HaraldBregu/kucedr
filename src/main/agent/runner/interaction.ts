@@ -9,7 +9,7 @@ import { waitForUserInput } from '../user_input/user_input_pending';
 export async function* interaction(
 	request: CoderInteraction,
 	runId: string,
-	windowId: number,
+	windowId: number | undefined,
 	signal: AbortSignal
 ): AsyncGenerator<RuntimeEvent, CoderInteractionResponse> {
 	const toolCallId = crypto.randomUUID();

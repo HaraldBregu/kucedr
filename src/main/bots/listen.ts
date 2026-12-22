@@ -1,8 +1,6 @@
-import { net } from 'electron';
 import type { Bot, BotTask, BotTrigger } from '../../shared/bot';
 import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
 import { resolveWorkspace } from '../workspaces/resolve';
-import { hold } from './hold';
 import { listBots } from './list';
 import { deviceListener } from './listeners/device';
 import { eventListener } from './listeners/event';
@@ -10,7 +8,7 @@ import { filesListener } from './listeners/files';
 import { scheduleListener } from './listeners/schedule';
 import { startListener } from './listeners/start';
 import { webhookListener } from './listeners/webhook';
-import { offline } from './offline';
+import { whenOnline } from './online';
 
 // Starts listening for one trigger of a bot's task and returns how to stop; fire starts the task, with what set it off as detail
 // and, when another bot's run did, the bots whose runs led to it as chain.
@@ -92,12 +90,7 @@ export function listenBots(run = runner): void {
 				return false;
 			}
 		};
-		const fire = (detail?: string, chain?: readonly string[]): boolean => {
-			if (net.isOnline() || offline(listBots().find((item) => item.id === bot.id) ?? bot)) return start(detail, chain);
-			console.info('[Bot]', `${bot.name}: the network is down, so the task waits until it is back.`);
-			hold(key, () => start(detail, chain));
-			return true;
-		};
+		const fire = (detail?: string, chain?: readonly string[]): boolean => whenOnline(bot, key, () => start(detail, chain));
 		const lost = (): void => {
 			if (!open.delete(key)) return;
 			again();

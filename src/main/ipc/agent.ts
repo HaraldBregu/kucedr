@@ -471,6 +471,8 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 						? optionalTrimmedString(options.workspaceId)
 						: undefined;
 					let finished: AgentSendResult['finished'];
+					// A bot's chat may first have to follow the turn its coding agent went on with while the app was closed.
+					await agent.restored;
 					const send = (): Promise<string> => {
 						if (
 							runtimeOptions.sessionId &&

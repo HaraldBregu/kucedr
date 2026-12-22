@@ -28,7 +28,7 @@ export function isProtected(value, protectedRoot) {
 		(app[0] !== '..' && (app[0] === 'debug.json' || (app.length > 1 && app[1] !== 'data'))) ||
 		(workspace[0] !== '..' && workspace[1] === 'browser') ||
 		(coder !== '' && coder !== '..' && !['sessions', 'workspaces', 'projects.json', 'settings.json'].includes(coder)) ||
-		['settings', 'providers', 'storage', 'browser', 'agent-browser', 'credentials']
+		['settings', 'providers', 'storage', 'browser', 'agent-browser', 'credentials', 'agents']
 			.map((name) => path.join(root, name))
 			.some((folder) => resolved === folder || resolved.startsWith(`${folder}${path.sep}`))
 	);

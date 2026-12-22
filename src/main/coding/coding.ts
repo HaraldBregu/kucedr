@@ -32,6 +32,7 @@ import { loadProviders } from '../models';
 import { HARNESS_PROTOCOLS } from './harness/protocols';
 import type { HostSkill } from './host/protocol';
 import { offeredSkills } from './skills/offered';
+import type { AgentsDaemon } from '../daemon/client';
 import type { CodingHarness, HarnessContext, HarnessEvent } from './harness/types';
 
 interface CodingDependencies {
@@ -42,6 +43,7 @@ interface CodingDependencies {
 	readonly credentials?: Pick<CoderCredentials, 'get' | 'set'>;
 	readonly environment?: () => Promise<Record<string, string>>;
 	readonly skills?: (harness: string) => HostSkill[];
+	readonly daemon?: AgentsDaemon;
 }
 interface ActiveRun {
 	ownerId: number;
@@ -163,11 +165,14 @@ export class Coder {
 		return canonical;
 	}
 
+	// held: the turn goes on in the agents daemon when the app closes; attach: it runs there already under this run id, so
+	// nothing new is asked of it and what it told before the app closed is told again first.
 	async send(
 		ownerId: number,
 		runId: string,
 		request: CodingRunRequest,
-		emit: (event: CodingResponseEvent) => void
+		emit: (event: CodingResponseEvent) => void,
+		held?: { readonly attach: boolean }
 	): Promise<CodingRunResult> {
 		if (this.runs.has(runId)) throw new Error('Coder run id is already active.');
 		const id = request.sessionId ?? randomUUID();
@@ -246,14 +251,19 @@ export class Coder {
 			run.controller.signal.throwIfAborted();
 			const skills = (this.dependencies.skills ?? offeredSkills)(session.runtime);
 			const workspace = workspaceScope.getStore();
-			this.sessions.append(id, {
-				type: 'prompt',
-				runId,
-				input: request.input,
-				mode: request.mode,
-				skills: skills.map(({ name, version }) => ({ name, ...(version ? { version } : {}) })),
-			});
-			publish({ type: 'status', status: 'started' });
+			if (held?.attach) {
+				emit({ type: 'status', status: 'started', ...eventContext });
+				for (const event of this.sessions.events(id, runId)) emit(event);
+			} else {
+				this.sessions.append(id, {
+					type: 'prompt',
+					runId,
+					input: request.input,
+					mode: request.mode,
+					skills: skills.map(({ name, version }) => ({ name, ...(version ? { version } : {}) })),
+				});
+				publish({ type: 'status', status: 'started' });
+			}
 			const context: HarnessContext = {
 				projectId: session.projectId,
 				cwd: session.workingDirectory,
@@ -263,6 +273,7 @@ export class Coder {
 				...(request.system ? { system: request.system } : {}),
 				...(request.files?.length ? { files: request.files } : {}),
 				...(request.modes ? { modes: request.modes } : {}),
+				...(held ? { held: { id: runId, attach: held.attach } } : {}),
 				signal: run.controller.signal,
 				emit: publish,
 				saveSession: async (nativeSessionId) => {
@@ -443,6 +454,19 @@ export class Coder {
 		const entry = this.entry(selected);
 		if (this.credentials.get(entry.credentialKey)) this.credentials.set(entry.credentialKey, '');
 	}
+	// Whether the agents daemon runs the turn, or ran it to an end not told yet.
+	holds(runId: string): boolean {
+		return this.dependencies.daemon?.holds(runId) === true;
+	}
+	// Ends a turn the agents daemon has and nobody follows.
+	endTurn(runId: string): void {
+		if (!this.runs.has(runId)) void this.dependencies.daemon?.turn(runId).end();
+	}
+	// Ends the turns the agents daemon went on with while the app was closed but for these, or, with none given, all it has.
+	endHeld(but?: ReadonlySet<string>): void {
+		const { daemon } = this.dependencies;
+		for (const id of (but ? daemon?.left : daemon?.held) ?? []) if (!but?.has(id)) void daemon!.turn(id).end();
+	}
 	destroy(): void {
 		for (const run of this.runs.values()) run.controller.abort();
 		for (const controller of this.auth.values()) controller.abort();
@@ -500,6 +524,7 @@ export class Coder {
 			...(entry.agent ? { sdk: sdkSetup(entry.agent) } : {}),
 			environment: this.dependencies.environment ?? (async () => ({ ...process.env }) as Record<string, string>),
 			getApiKey: () => this.credentials.get(entry.credentialKey),
+			...(this.dependencies.daemon ? { daemon: this.dependencies.daemon } : {}),
 		});
 		this.harnesses.set(runtime, harness);
 		return harness;

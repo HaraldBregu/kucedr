@@ -3,11 +3,13 @@ import type { MemoryService } from '../../../shared/memory_types';
 import { logSession } from '../../bots/log';
 import { botOthers } from '../../bots/others';
 import type { CodingSessions } from '../../coding/background';
+import { codingHarnesses } from '../../coding/harnesses';
 import type { CoderInteraction, CoderInteractionResponse } from '../../../shared/coding_types';
 import { currentWorkspace } from '../../workspaces/current';
 import { formatUploadedTextFile } from '../attachments';
 import { addAssistantMessage, recordTurn, toResult, type SessionState } from '../session';
 import { isAnonymous } from '../session/session_is_anonymous';
+import { toTextContent } from '../session/session_to_text_content';
 import type { RuntimeEvent, RuntimeInput } from '../types';
 import { interaction } from './interaction';
 import { deliverFollowUps } from './run_follow_ups';
@@ -26,15 +28,17 @@ export async function* harness(
 	permit?: (request: CoderInteraction) => Promise<CoderInteractionResponse> | undefined
 ): AsyncGenerator<RuntimeEvent> {
 	const { id, modelId, effort, toolMode, ...modes } = input.botHarness!;
+	let { attach } = input;
 	let agent = coding?.agents().find((item) => item.name === id);
-	if (coding && !agent) {
+	if (coding && !agent && !attach) {
 		await coding.check(id);
 		agent = coding.agents().find((item) => item.name === id);
 	}
-	if (!coding || !agent)
+	if (!coding || (!agent && !attach))
 		throw new Error(`This bot runs on the coding agent "${id}", which is not signed in. Sign in under Settings > Coding.`);
 	const workspace = currentWorkspace();
-	const model = modelId ?? agent.title;
+	const title = agent?.title ?? codingHarnesses().find(({ info }) => info.id === id)?.info.name ?? id;
+	const model = modelId ?? title;
 	yield {
 		type: 'run_started',
 		...(input.runId ? { runId: input.runId } : {}),
@@ -53,8 +57,11 @@ export async function* harness(
 	// Who the bot is goes into the agent's system prompt on every turn; its memory goes ahead of the chat's first message and,
 	// on later turns, only what is new in it, since it changes from turn to turn and a changed system prompt is read again in full.
 	const instructions = remembered ? `## Memory\nWhat you kept from earlier sessions. Apply it only when relevant.\n${remembered}` : '';
-	const asks = input.approvalWindowId !== undefined && input.runId ? { runId: input.runId, windowId: input.approvalWindowId } : undefined;
-	let task = input.message;
+	const windowId = input.approvalWindowId;
+	// In a chat with the user that no window sent from, such as one that goes on after a restart, approvals wait in Activity.
+	const shown = (request: CoderInteraction): boolean => windowId !== undefined || (input.type === 'default' && request.kind === 'input');
+	// What the app itself says to the bot, such as that it closed in the middle of a turn, comes as a message of its own.
+	let task = input.message || (input.messages ?? []).map((message) => toTextContent(message.content)).join('\n');
 	// The attachments go with the first message: text files as part of it, images and PDFs as they are.
 	let texts = (input.files ?? []).flatMap((file) => (file.type === 'text_file' ? [formatUploadedTextFile(file.text)] : []));
 	let files = (input.files ?? []).flatMap((file) => (file.type === 'text_file' ? [] : [{ name: file.name, mimeType: file.mimeType, base64: file.base64 }]));
@@ -62,7 +69,7 @@ export async function* harness(
 		// Every agent starts over the same way: its session is dropped, and the next message opens a new one with the bot's instructions.
 		if (/^\/(clear|new)\s*$/.test(task)) {
 			await coding.remove(session.id);
-			const cleared = `${agent.title} starts over with an empty context from your next message.`;
+			const cleared = `${title} starts over with an empty context from your next message.`;
 			recordTurn(session, { content: cleared, model, toolCalls: [] });
 			yield { type: 'model_call_delta', delta: cleared };
 			yield { type: 'assistant_message', content: cleared, toolCalls: [] };
@@ -89,10 +96,11 @@ export async function* harness(
 						toolMode,
 						modes,
 						workspaceId: workspace.id,
+						attach,
 					},
 					{
 						text: (delta) => controller.enqueue(delta),
-						...(asks ? { ask: (request) => new Promise((answer) => controller.enqueue({ request, answer })) } : permit ? { ask: permit } : {}),
+						ask: (request) => (shown(request) ? new Promise((answer) => controller.enqueue({ request, answer })) : permit?.(request)),
 					},
 					signal
 				);
@@ -104,13 +112,14 @@ export async function* harness(
 		});
 		for await (const item of items) {
 			if (typeof item !== 'string') {
-				item.answer(yield* interaction(item.request, asks!.runId, asks!.windowId, AbortSignal.any([signal, ended.signal])));
+				item.answer(yield* interaction(item.request, input.runId!, windowId, AbortSignal.any([signal, ended.signal])));
 				continue;
 			}
 			text += item;
 			yield { type: 'model_call_delta', delta: item };
 		}
-		const { status, error, changedFiles } = await turn;
+		const { status, error, changedFiles, task: worked } = await turn;
+		attach = false;
 		texts = [];
 		files = [];
 		recordTurn(session, { content: text, model, toolCalls: [] });
@@ -118,9 +127,9 @@ export async function* harness(
 			yield { type: 'assistant_message', content: text, toolCalls: [] };
 			addAssistantMessage(session, text, [], [], undefined, input.runId);
 			// The agent keeps nothing between chats, so each one leaves a line in the bot's memory for the next.
-			if (kept?.getConfig().enabled) await logSession(kept, session.id, task, text, changedFiles).catch(() => undefined);
+			if (kept?.getConfig().enabled) await logSession(kept, session.id, task || worked, text, changedFiles).catch(() => undefined);
 		}
-		if (status === 'failed') throw new Error(error ?? `${agent.title} failed.`);
+		if (status === 'failed') throw new Error(error ?? `${title} failed.`);
 		if (status !== 'idle') {
 			session.stopReason = 'cancelled';
 			break;

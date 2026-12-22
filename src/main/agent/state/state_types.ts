@@ -30,7 +30,8 @@ export interface AgentRunRecord<TOptions = unknown> {
 	readonly responseEvents: AgentResponseEvent[];
 	readonly followUps: AgentFollowUp[];
 	lifecycle: AgentRunLifecycle;
-	waiting?: 'approval' | 'question';
+	// What it waits on the user for: the question, or the tool to approve.
+	waiting?: string;
 	waitingCall?: string;
 	completion?: Promise<AgentRunOutcome>;
 }

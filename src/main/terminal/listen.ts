@@ -15,7 +15,7 @@ export function listenTurns(launch: TerminalLaunch, bot: Pick<BotTerminal, 'memo
 	// behind its first line.
 	let asked = launch.task ?? '';
 	const said = (text: string): string => (launch.task && text === first ? launch.task : text);
-	let startedAt = Date.now();
+	let startedAt = launch.startedAt ?? Date.now();
 	// Claude Code stopped while a subagent or workflow of its works; the wake-up when it is done goes on with the same
 	// turn. Shells and monitors are not waited for, since a server or a watch may never end.
 	let waiting = false;
@@ -23,7 +23,7 @@ export function listenTurns(launch: TerminalLaunch, bot: Pick<BotTerminal, 'memo
 	// own thread is the one saved with its mark.
 	let thread = program === 'codex' ? launch.resume : undefined;
 	hooks.set(launch.id, hookDigest(launch.token));
-	runners.set(launch.id, (body) => {
+	runners.set(launch.id, (body, at = Date.now()) => {
 		let event: Record<string, unknown>;
 		try {
 			event = JSON.parse(body) as Record<string, unknown>;
@@ -31,9 +31,10 @@ export function listenTurns(launch: TerminalLaunch, bot: Pick<BotTerminal, 'memo
 			return 400;
 		}
 		if (event.hook_event_name === 'UserPromptSubmit') {
-			if (!waiting) {
+			// What Claude Code tells itself, such as that a subagent is done, is no new question.
+			if (!waiting && event.source !== 'system') {
 				asked = said(String(event.prompt ?? ''));
-				startedAt = Date.now();
+				startedAt = at;
 			}
 			return bot.memory().then(
 				(now): HookAnswer => {
@@ -79,15 +80,16 @@ export function listenTurns(launch: TerminalLaunch, bot: Pick<BotTerminal, 'memo
 			: codex && !reply
 				? 'Codex ended the turn without a reply.'
 				: event.error;
-		void bot.ended({
+		bot.ended({
 			asked: question,
 			reply,
 			startedAt,
+			endedAt: at,
 			...(typeof own === 'string' && own ? { resume: own } : {}),
 			...(typeof transcript === 'string' && transcript ? { transcript } : {}),
 			...(typeof error === 'string' && error ? { error } : {}),
 		});
-		startedAt = Date.now();
+		startedAt = at;
 		return 202;
 	});
 }

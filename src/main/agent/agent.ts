@@ -72,6 +72,7 @@ import { getModelId, getProviderId } from './agent_store';
 import { chatRoute } from './chat_route';
 import { sessionModel } from './session/session_session_model';
 import { lastReply } from './session/last_reply';
+import { lastAsked } from './session/last_asked';
 import { spent } from './session/spent';
 import { ExecutionBudget } from './execution/budget';
 import { setSessionModel } from './session/session_set_session_model';
@@ -131,10 +132,12 @@ import { remoteSession } from '../bots/remote';
 import { UNTRUSTED_TAG } from './runner/untrusted';
 import { botNeeds } from '../bots/needs';
 import { markBot } from '../bots/status';
-import { closeInterrupted } from '../bots/interrupted';
-import { resumeBots } from '../bots/resume';
+import { botLoops } from '../bots/loops';
+import { whenOnline } from '../bots/online';
+import { botStore, type OpenWork, type TaskRun } from '../bots/store';
+import { unmarkBots } from '../bots/unmark';
 import { recordRun } from '../bots/ran';
-import type { Bot, BotRun } from '../../shared/bot';
+import type { Bot, BotRun, BotStatus } from '../../shared/bot';
 import type { CoderInteraction, CoderInteractionResponse } from '../../shared/coding_types';
 import { notifyMessage } from '../notifications/message';
 import { sendToWorkspace } from '../workspaces/send';
@@ -143,6 +146,8 @@ import { getMessaging } from '../messaging/current';
 import type { BotMessage } from '../../shared/messaging';
 import type { BotJob, BotJobs } from './tools/bots/delegate';
 import { scrub } from '../shield/scrub';
+import { sealLine } from '../vault/seal_line';
+import { unsealLine } from '../vault/unseal_line';
 
 type BotJobRecord = {
 	-readonly [key in keyof BotJob]: BotJob[key];
@@ -164,8 +169,17 @@ type BotJobRecord = {
 	unanswered?: ReturnType<typeof setTimeout>;
 };
 
-// How long a bot on another machine has to say a task arrived.
+// How the work of a terminal chat ends: with a reply, on an error or because it was stopped, and when.
+type WorkEnd = (reply?: string, error?: string, stopped?: boolean, endedAt?: number) => void;
+
+// How long a bot on another machine has to say a task arrived, and to answer one still open when the app starts again.
 const REMOTE_ACK_MS = 15_000;
+const REMOTE_LATE_MS = 60 * 60_000;
+
+// Work that was open when the app closed is started again at most this many times in a row, each within this time of the last.
+const RETRIES = 3;
+const RETRY_WITHIN_MS = 5 * 60_000;
+const GO_ON = 'The app closed while you were working here. Continue where you left off.';
 
 const RUN_PRIORITIES: Record<SessionCategory, AgentRunPriority> = {
 	main: 'high',
@@ -199,7 +213,8 @@ export type AgentSendOptions =
 
 // botChain: the chats waiting on this one through bot delegation, by bot id or "main".
 // botRun: what started a bot on its own task.
-type BotSendOptions = { botChain?: string[]; botRun?: BotRun['trigger'] };
+// attach: the bot's coding agent worked on while the app was closed; the run follows its turn from there.
+type BotSendOptions = { botChain?: string[]; botRun?: BotRun['trigger']; attach?: true };
 type InternalAgentSendOptions = AgentSendOptions & { legacySessionId?: string; pickModel?: boolean } & BotSendOptions;
 
 export class Agent {
@@ -230,18 +245,26 @@ export class Agent {
 		return { location: path.resolve(workspace.files), workspace };
 	}
 
-	// Bot jobs by the chat each runs in, so a bot can work on several at once.
-	// ponytail: bot jobs live in memory, so a restart forgets them; the bot's chat keeps the reply.
+	// Bot jobs by the chat each runs in, so a bot can work on several at once. A restart keeps those still open.
 	private readonly botJobs = new Map<string, BotJobRecord>();
-	private readonly botTasks = new Set<string>();
+	// The bots' own tasks at work, by task.
+	private readonly botTasks = new Map<string, TaskRun>();
+	// What the bots had open when the app closed, by chat, until it goes on.
+	private readonly left = new Map<string, OpenWork>();
+	private readonly tries = new Map<string, NonNullable<OpenWork['tries']>>();
+	// The app is quitting: what ends now goes on at the next start, so it is not kept as ended.
+	private leaving = false;
+	// Done once what ran on while the app was closed is followed again.
+	restored: Promise<void> = Promise.resolve();
 	// The task each bot task chat runs, so a later turn in that chat, woken by a result it waited for, ends as that task.
 	// ponytail: kept for as long as the app runs, like botChains.
 	private readonly botTaskSessions = new Map<string, string>();
 	// The bots whose runs led to the work in a bot chat, by session, so the end of that work does not start one of them again.
 	// ponytail: kept for as long as the app runs, one short list per bot chat; drop them with the chat if they ever add up.
 	private readonly botChains = new Map<string, readonly string[]>();
-	// Wakes a chat with a bot's result or question; set at startup like the coding sessions' report.
-	onBotSettled?: (sessionId: string, workspaceId: string, report: string) => Promise<unknown>;
+	// Wakes a chat with a bot's result or question; set at startup like the coding sessions' report. Without a report the chat
+	// follows the turn its coding agent went on with while the app was closed.
+	onBotSettled?: (sessionId: string, workspaceId: string, report?: string) => Promise<unknown>;
 	// Tells the windows a bot's background run started and returns where its events go, so an open chat shows it live.
 	onBotRun?: (sessionId: string, workspaceId: string) => (event: AgentResponseEvent) => void;
 	// Starts and ends the programs of bots' terminal chats in main; set at startup.
@@ -250,7 +273,7 @@ export class Agent {
 	// yet, whether its program started, the agent settings it runs with and how the work ends.
 	private readonly terminalWork = new Map<
 		string,
-		{ bot: string; task?: string; started?: boolean; harness?: Bot['harness']; end: (reply?: string, error?: string, stopped?: boolean) => void }
+		{ bot: string; task?: string; started?: boolean; harness?: Bot['harness']; end: WorkEnd }
 	>();
 	// The bots' terminal chats whose programs run, by session: the bot's id.
 	private readonly botTerminals = new Map<string, string>();
@@ -322,12 +345,12 @@ export class Agent {
 			...(work?.harness ? { harness: work.harness } : program === bot.harness.id ? { harness: bot.harness } : {}),
 			notes,
 			memory: async () => [await recall(), noted(notes, sessionId)].filter(Boolean).join('\n\n'),
-			ended: async (turn) => {
+			ended: (turn) => {
 				// What the turn ends is settled at once, before any wait lets a stop, a close or a deletion of the chat come
 				// between; a deleted chat keeps nothing more.
 				if (botNeeds.delete(sessionId)) sendToWorkspace(workspace.id, AgentChannels.sessionsChanged);
 				if (!this.botTerminals.has(sessionId) || this.stoppedTerminals.has(sessionId)) return;
-				const { asked, reply, startedAt, resume: own, error } = turn;
+				const { asked, reply, startedAt, endedAt, resume: own, error } = turn;
 				last = { ...turn, ...((own ?? resume) ? { resume: own ?? resume } : {}) };
 				note(last, false);
 				// The first turn ends the work the chat was opened for; its program is closed unless a window shows it, and
@@ -335,24 +358,21 @@ export class Agent {
 				// turn, and is not kept in the chat.
 				const handed = this.terminalWork.has(sessionId);
 				if (error) {
-					if (handed) this.endTerminalWork(sessionId, undefined, error);
-					else this.botEnded(bot.id, workspace.id, sessionId, this.botChains.get(sessionId) ?? [], startedAt, undefined, error, this.botTaskSessions.get(sessionId));
-				} else if (handed) this.endTerminalWork(sessionId, reply);
-				else this.botEnded(bot.id, workspace.id, sessionId, this.botChains.get(sessionId) ?? [], startedAt, reply, undefined, this.botTaskSessions.get(sessionId));
+					if (handed) this.endTerminalWork(sessionId, undefined, error, false, endedAt);
+					else this.botEnded(bot.id, workspace.id, sessionId, this.botChains.get(sessionId) ?? [], startedAt, undefined, error, this.botTaskSessions.get(sessionId), endedAt);
+				} else if (handed) this.endTerminalWork(sessionId, reply, undefined, false, endedAt);
+				else this.botEnded(bot.id, workspace.id, sessionId, this.botChains.get(sessionId) ?? [], startedAt, reply, undefined, this.botTaskSessions.get(sessionId), endedAt);
+				// Kept before this returns: the agents daemon then forgets the turn.
 				try {
-					await this.scheduler.run(
-						sessionId,
-						async () => {
-							if (!error) {
-								const session = createSessionState();
-								init(session, config, { task: asked, message: asked, sessionId }, 'main', this.sessions);
-								addAssistantMessage(session, reply, []);
-								session.lease?.release();
-							}
-							setSessionTerminal(sessionId, workspace.sessions, { program, ...((own ?? resume) ? { resume: own ?? resume } : {}) });
-						},
-						{ priority: 'high' }
-					);
+					if (!error) {
+						const session = createSessionState();
+						init(session, config, { task: asked, message: asked, sessionId }, 'main', this.sessions);
+						addAssistantMessage(session, reply, []);
+						session.lease?.release();
+					}
+					setSessionTerminal(sessionId, workspace.sessions, { program, ...((own ?? resume) ? { resume: own ?? resume } : {}) });
+				} catch (failure) {
+					console.warn('[Bot]', 'A reply could not be kept in its chat; its terminal still shows it.', failure);
 				} finally {
 					if (handed && !this.terminals?.watched(sessionId)) this.terminals?.close(sessionId);
 				}
@@ -385,12 +405,12 @@ export class Agent {
 		sessionId: string,
 		text: string,
 		delegatedBy: string,
-		end: (reply?: string, error?: string, stopped?: boolean) => void
+		end: WorkEnd
 	): void {
 		const workspace = resolveWorkspace(bot.workspace ?? DEFAULT_WORKSPACE);
 		const program = terminalPrograms.find((name) => name === bot.harness?.id);
 		this.terminalWork.set(sessionId, { bot: bot.id, task: text, ...(bot.harness ? { harness: bot.harness } : {}), end });
-		markBot(bot.id, sessionId, { session: sessionId, kind: 'task', task: text.slice(0, 300), since: new Date().toISOString() });
+		this.mark(bot.id, sessionId, { session: sessionId, kind: 'task', task: text.slice(0, 300), since: new Date().toISOString() });
 		void withinWorkspace(workspace.id, async () => {
 			if (!program) throw new Error(`${bot.harness?.id ?? 'This coding agent'} has no terminal program.`);
 			startInfo(workspace.sessions, sessionId, { workspace: workspace.id, bot: bot.id, delegatedBy, program, task: text });
@@ -414,12 +434,18 @@ export class Agent {
 	}
 
 	// Ends the work a terminal chat was opened for, once, and clears the bot's working mark.
-	private endTerminalWork(sessionId: string, reply?: string, error?: string, stopped = false): void {
+	private endTerminalWork(sessionId: string, ...ended: Parameters<WorkEnd>): void {
 		const work = this.terminalWork.get(sessionId);
-		if (!work) return;
+		if (!work || this.leaving) return;
 		this.terminalWork.delete(sessionId);
-		markBot(work.bot, sessionId);
-		work.end(reply, error, stopped);
+		this.mark(work.bot, sessionId);
+		work.end(...ended);
+	}
+
+	// A bot starts (status given) or ends work in a chat.
+	private mark(bot: string, session: string, status?: BotStatus): void {
+		markBot(bot, session, status);
+		this.saveWork();
 	}
 
 	// Ends a bot's terminal chat: the work it was opened for as stopped, so the close does not fail it, then its program.
@@ -429,15 +455,167 @@ export class Agent {
 		this.terminals?.close(sessionId);
 	}
 
-	// Ends the work of every terminal chat as stopped, before the app quits and its programs close; a job handed over is
-	// stopped as the other stops do, so its caller is not told it failed. Another user's bot still hears it stopped.
-	stopTerminals(): void {
-		for (const sessionId of [...this.terminalWork.keys()]) {
-			const job = this.botJobs.get(sessionId);
-			if (job?.status === 'running' && !job.callers.at(-1)?.startsWith('remote:'))
-				this.botJobs.set(sessionId, { ...job, status: 'stopped', finishedAt: new Date().toISOString() });
-			this.endTerminalWork(sessionId, undefined, undefined, true);
+	// Keeps what the bots have open on disk, at every start and end, so it goes on at the next start however the app closed.
+	private saveWork(): void {
+		if (this.leaving) return;
+		const work = new Map(this.left);
+		const add = (session: string, bot: string, more: Partial<OpenWork>): void => {
+			const chain = this.botChains.get(session);
+			const tries = this.tries.get(session);
+			// A run that waits for its turn has not put its message in the chat yet.
+			const runs = [...this.runs.values()].filter((run) => run.request.sessionId === session);
+			const queued = runs.every((run) => run.lifecycle.status === 'queued') ? runs[0]?.request.message : undefined;
+			work.set(session, {
+				...work.get(session),
+				bot,
+				session,
+				...(queued ? { text: sealLine(queued) } : {}),
+				...(chain?.length ? { chain } : {}),
+				...(tries ? { tries } : {}),
+				...more,
+			});
+		};
+		for (const [bot, loops] of botLoops) for (const status of loops) add(status.session, bot, { status });
+		for (const own of this.botTasks.values()) add(own.session, own.bot, { own });
+		const jobs = [...this.botJobs.values()].filter((job) => job.status === 'running');
+		for (const job of jobs) {
+			// The bot that handed it over hears of its end, though its own work has ended.
+			const caller = this.botJobs.get(job.callerSession);
+			if (caller && !jobs.includes(caller)) jobs.push(caller);
+			const { open: _open, unanswered: _unanswered, ...kept } = job;
+			add(job.session, job.bot, { job: sealLine(JSON.stringify(kept)) });
 		}
+		botStore().set(
+			'left',
+			[...work.values()].map((item) => (item.status ? { ...item, status: { ...item.status, task: sealLine(item.status.task) } } : item))
+		);
+	}
+
+	// What the bots had open when the app closed goes on: the programs of their terminal chats and the turns of their coding
+	// agents ran on in the agents daemon and are followed again, and any other bot is told to go on.
+	// ponytail: a reply to another user's bot is lost when messaging is not connected yet as its task ends.
+	private restore(): void {
+		for (const item of botStore().get('left')) {
+			let job: BotJobRecord | undefined;
+			let { status } = item;
+			try {
+				job = item.job ? (JSON.parse(unsealLine(item.job)) as BotJobRecord) : undefined;
+				status &&= { ...status, task: unsealLine(status.task) };
+			} catch (error) {
+				console.warn('[Bot]', 'A task that was open could not be read.', error);
+				continue;
+			}
+			if (job) {
+				this.botJobs.set(item.session, job);
+				delegatedSessions.set(item.session, job.callers.at(-1)!);
+			}
+			if (item.own) {
+				this.botTasks.set(item.own.task, item.own);
+				this.botTaskSessions.set(item.session, item.own.task);
+				delegatedSessions.set(item.session, item.own.trigger);
+			}
+			if (!job?.address) pendingBots.set(item.session, item.bot);
+			if (item.chain) this.botChains.set(item.session, item.chain);
+			if (item.tries) this.tries.set(item.session, item.tries);
+			// A task sent to another machine is only waited for, and an ended one only leads to who hears of the next.
+			if (job?.status === 'running' && job.address) this.awaitWord(job, REMOTE_LATE_MS, 'No answer came. One sent while Kucedr was closed is lost.');
+			else if (!job || job.status === 'running') this.left.set(item.session, { ...item, status });
+		}
+		this.restored = this.goOn().catch((error: unknown) => console.error('[Bot]', 'Open work could not go on.', error));
+	}
+
+	private async goOn(): Promise<void> {
+		await this.terminals?.adopt();
+		const held: string[] = [];
+		for (const { bot: id, session, status, own, text } of [...this.left.values()]) {
+			if (!this.left.has(session)) continue;
+			const bot = listBots().find((item) => item.id === id);
+			const job = this.botJobs.get(session);
+			const end = own ? this.taskEnd(own) : job ? this.jobEnd(job) : undefined;
+			const fail = (error: string): void => {
+				this.drop(session);
+				if (end) end(undefined, error);
+				else if (bot) this.botEnded(id, bot.workspace ?? DEFAULT_WORKSPACE, session, this.botChains.get(session) ?? [], Date.parse(status?.since ?? '') || Date.now(), undefined, error);
+				this.saveWork();
+			};
+			const workspaceId = own?.workspaceId ?? job?.workspaceId ?? bot?.workspace ?? DEFAULT_WORKSPACE;
+			try {
+				const { sessions } = resolveWorkspace(workspaceId);
+				if (!bot) throw new Error('The bot was deleted.');
+				if (this.botTerminals.has(session)) {
+					this.left.delete(session);
+					if (end) this.terminalWork.set(session, { bot: id, started: true, end });
+					this.mark(id, session, status);
+				} else if (sessionTerminal(sessions, session).program) fail('Its terminal closed while the app was closed.');
+				else if (bot.harness && this.coding?.holds(session)) {
+					held.push(session);
+					this.follow(session, workspaceId, { attach: true });
+				} else {
+					const last = this.tries.get(session);
+					const count = last && Date.now() - last.at < RETRY_WITHIN_MS ? last.count + 1 : 1;
+					if (count > RETRIES) throw new Error('The app closed again and again while the bot worked on this.');
+					this.tries.set(session, { count, at: Date.now() });
+					// A coding agent may have been cut off before it had the message it was to work on.
+					const asked = bot.harness && lastAsked(sessions, session, GO_ON);
+					const start = text && end ? { text: unsealLine(text) } : { internal: asked ? `${GO_ON} If you do not know it yet, this is the last message you were given:\n\n${asked}` : GO_ON };
+					whenOnline(bot, session, () => {
+						if (this.left.has(session)) this.follow(session, workspaceId, start);
+						return true;
+					});
+				}
+			} catch (error) {
+				fail(toError(error, 'The work could not go on.').message);
+			}
+		}
+		this.saveWork();
+		await this.terminals?.ready();
+		this.coding?.endHeld(held);
+	}
+
+	// Work of before the app closed goes on in its chat: attach, its coding agent's turn; internal, what the bot is told; text,
+	// the message it never got to start with.
+	private follow(session: string, workspaceId: string, { text = '', ...start }: { attach?: true; internal?: string; text?: string }): void {
+		const own = [...this.botTasks.values()].find((run) => run.session === session);
+		const job = this.botJobs.get(session);
+		if (own) withinWorkspace(workspaceId, () => this.startTask(own, text, start));
+		else if (job) {
+			// What the bot is told is not its caller's own word, as with a report.
+			const next = { ...job, runId: randomUUID(), ...(text ? {} : { reported: true }) };
+			this.keepBotJob(next);
+			withinWorkspace(workspaceId, () => this.startJob(next, text, start));
+		} else
+			void this.onBotSettled?.(session, workspaceId, start.internal).then(() => {
+				// Its chat was deleted, or could not start.
+				this.drop(session);
+			});
+	}
+
+	// Work that was open when the app closed is over: it ended, could not go on, or was stopped before it did. The turn its
+	// coding agent may still have in the agents daemon ends with it when nobody follows that.
+	private drop(session: string): void {
+		const own = this.left.get(session)?.own;
+		if (own) this.botTasks.delete(own.task);
+		if (this.left.delete(session)) this.saveWork();
+		this.coding?.endTurn(session);
+	}
+
+	// Whether the app is needed: a bot works, which may come to need the user, or a chat takes in what one reported. A chat
+	// that itself waits for the user does not count.
+	get busy(): boolean {
+		return [...botLoops.values()].some((loops) => loops.length > 0) || [...this.runs.values()].some((run) => !run.waiting);
+	}
+
+	// Before the app quits: what the bots have open stays on disk as it is, to go on at the next start.
+	leave(): void {
+		this.leaving = true;
+		unmarkBots();
+	}
+
+	// The user quits with the bots' work stopped: what the agents daemon would go on with ends too.
+	stopHeld(): void {
+		this.leave();
+		for (const session of this.terminalWork.keys()) this.terminals?.close(session);
+		this.coding?.endHeld();
 	}
 
 	start(logger: {
@@ -446,9 +624,9 @@ export class Agent {
 	}): void {
 		if (this.isStarted) return;
 		this.isStarted = true;
-		closeInterrupted();
+		// Before the listeners, which start no task that is still open.
+		this.restore();
 		listenBots((id, task, kind, detail, chain) => this.runBotTask(id, task, kind, detail, chain));
-		resumeBots((session, workspace) => void this.onBotSettled?.(session, workspace, 'The app closed while you were working here. Continue where you left off.'));
 		setTaskRunner(async (schedule, signal, options) => {
 			const runtime = resolveRuntime(schedule);
 			const sessionId = randomUUID();
@@ -578,9 +756,11 @@ export class Agent {
 					for (const sub of this.botJobs.values())
 						if (sub.callerSession === job.session) for (const ask of sub.open?.splice(0) ?? []) ask.resolve({ approved: false });
 					// ponytail: a bot on another machine is not told to stop; its late reply is dropped.
+					this.drop(job.session);
 					if (job.status === 'running' && job.runId) void this.cancel(job.runId);
 					if (this.terminalWork.has(job.session)) this.stopTerminal(job.session);
 				}
+				this.saveWork();
 				return open.length > 0;
 			},
 			stopBot: (botId) => this.stopBot(botId),
@@ -630,10 +810,7 @@ export class Agent {
 				const current = this.botJobs.get(job.session);
 				this.keepBotJob(job);
 				// Nothing waits anywhere for a closed app, so silence means the task is lost.
-				job.unanswered = setTimeout(() => {
-					if (this.botJobs.get(job.session) === job && job.status === 'running')
-						this.settleBotJob(job, label, 'error', "The bot is not reachable right now: its owner's app is closed or it takes no tasks.");
-				}, REMOTE_ACK_MS);
+				this.awaitWord(job, REMOTE_ACK_MS, "The bot is not reachable right now: its owner's app is closed or it takes no tasks.");
 				try {
 					await messaging.send({
 						to: target.address,
@@ -726,6 +903,7 @@ export class Agent {
 	}
 
 	async stopBot(botId: string): Promise<void> {
+		for (const { bot, session } of [...this.left.values()]) if (bot === botId) this.drop(session);
 		for (;;) {
 			for (const job of this.botJobsOf(botId)) {
 				if (job.status !== 'running' && job.status !== 'waiting') continue;
@@ -737,6 +915,7 @@ export class Agent {
 			// Its terminal chats end too, the work they were opened for as stopped.
 			for (const [session, id] of this.botTerminals) if (id === botId) this.stopTerminal(session);
 			for (const [session, work] of this.terminalWork) if (work.bot === botId) this.stopTerminal(session);
+			this.saveWork();
 			const runs = [...this.runs.values()].filter(
 				(record) =>
 					record.completion &&
@@ -757,6 +936,7 @@ export class Agent {
 		for (const old of ended.slice(0, -4)) this.botJobs.delete(old.session);
 		this.botJobs.delete(job.session);
 		this.botJobs.set(job.session, job);
+		this.saveWork();
 	}
 
 	private runBotJob(botId: string, text: string, session: string | undefined, callers: string[], callerSession: string, reported = false, user = true): BotJob {
@@ -780,40 +960,46 @@ export class Agent {
 			...(reported ? { reported } : {}),
 			...(user ? {} : { user: false as const }),
 		};
-		this.keepBotJob(job);
 		// A chat woken with results keeps what led to it; the chat that handed the task over may have ended by then.
 		if (!reported || !this.botChains.has(sessionId))
 			this.botChains.set(sessionId, [...(this.botChains.get(callerSession) ?? []), ...callers.filter((caller) => caller !== 'main' && !caller.startsWith('remote:'))]);
-		const finish = (reply: string | undefined, error?: string, stopped = false): void => {
+		this.keepBotJob(job);
+		if (bot?.harness?.terminal) this.openTerminal(bot, sessionId, text, callers.at(-1)!, this.jobEnd(job));
+		else this.startJob(job, text);
+		return this.botJobsView(job);
+	}
+
+	// more: what the run starts with in place of a text, when it goes on after the app closed.
+	private startJob(job: BotJobRecord, text: string, more: { attach?: true; internal?: string } = {}): void {
+		const end = this.jobEnd(job);
+		const streamEvent = this.onBotRun?.(job.session, job.workspaceId);
+		void this.dispatch(text, 'main', { type: 'background', sessionId: job.session, runId: job.runId, botChain: job.callers, ...more, ...(streamEvent ? { streamEvent } : {}) }).then(
+			({ text: reply, stopReason }) =>
+				end(reply, stopReason === 'timeout' ? 'The run timed out.' : stopReason === 'error' ? 'The run failed.' : undefined, stopReason === 'cancelled'),
+			(error: unknown) => end(undefined, toError(error, 'Bot run failed.').message)
+		);
+		this.saveWork();
+	}
+
+	private jobEnd(job: BotJobRecord): WorkEnd {
+		return (reply, failure, stopped = false, endedAt = Date.now()) => {
 			for (const ask of job.open?.splice(0) ?? []) ask.resolve({ approved: false });
-			if (this.botJobs.get(sessionId) !== job || job.status !== 'running') return;
+			if (this.leaving) return;
+			this.drop(job.session);
+			if (this.botJobs.get(job.session) !== job || job.status !== 'running') return;
+			const error = stopped ? 'The run was stopped.' : failure;
 			// Results from bots this one handed work to wake it again in the same chat.
 			if (!error && job.inbox.length) {
-				this.runBotJob(botId, job.inbox.join('\n\n'), sessionId, callers, callerSession, true);
+				this.runBotJob(job.bot, job.inbox.join('\n\n'), job.session, job.callers, job.callerSession, true);
 				return;
 			}
-			const name = listBots().find((item) => item.id === botId)?.name ?? botId;
+			const name = listBots().find((item) => item.id === job.bot)?.name ?? job.bot;
 			const kind = error ? 'error' : job.question ? 'question' : 'reply';
 			this.settleBotJob(job, name, kind, error ?? job.question ?? reply ?? '');
 			// A question is not an end, and what another user's bot asked for starts nothing here.
-			if (kind !== 'question' && !stopped && !callers[0]?.startsWith('remote:'))
-				this.botEnded(botId, job.workspaceId, sessionId, this.botChains.get(sessionId) ?? [], Date.parse(job.startedAt), reply, error);
+			if (kind !== 'question' && !stopped && !job.callers[0]?.startsWith('remote:'))
+				this.botEnded(job.bot, job.workspaceId, job.session, this.botChains.get(job.session) ?? [], Date.parse(job.startedAt), reply, error, undefined, endedAt);
 		};
-		if (bot?.harness?.terminal) {
-			this.openTerminal(bot, sessionId, text, callers.at(-1)!, (reply, error, stopped = false) =>
-				finish(reply, stopped ? 'The run was stopped.' : error, stopped)
-			);
-			return this.botJobsView(job);
-		}
-		const streamEvent = this.onBotRun?.(sessionId, job.workspaceId);
-		void this.dispatch(text, 'main', { type: 'background', sessionId, runId, botChain: callers, ...(streamEvent ? { streamEvent } : {}) }).then(
-			({ text: reply, stopReason }) =>
-				stopReason === 'cancelled'
-					? finish(reply, 'The run was stopped.', true)
-					: finish(reply, stopReason === 'timeout' ? 'The run timed out.' : stopReason === 'error' ? 'The run failed.' : undefined),
-			(error: unknown) => finish(undefined, toError(error, 'Bot run failed.').message)
-		);
-		return this.botJobsView(job);
 	}
 
 	// Whether work this chat handed to other bots is still going; its end is told when the last result has woken the chat.
@@ -823,10 +1009,10 @@ export class Agent {
 
 	// Tells the bots that wait for this one that it ended a piece of work: one of its own tasks, a task handed to it or a turn in a chat with the user.
 	// chain: the bots whose runs led to that work; a bot in it is not started by its end.
-	private botEnded(botId: string, workspaceId: string, session: string, chain: readonly string[], startedAt: number, reply?: string, failure?: string, task?: string): void {
+	private botEnded(botId: string, workspaceId: string, session: string, chain: readonly string[], startedAt: number, reply?: string, failure?: string, task?: string, endedAt = Date.now()): void {
 		// Its own tasks record their runs where they settle; any other work ends a run here, so a later success clears an earlier failure.
 		if (!task) {
-			recordRun(botId, { at: new Date().toISOString(), session, trigger: 'manual', durationMs: Date.now() - startedAt, ...(failure ? { error: failure } : {}) });
+			recordRun(botId, { at: new Date(endedAt).toISOString(), session, trigger: 'manual', durationMs: endedAt - startedAt, ...(failure ? { error: failure } : {}) });
 			sendToWorkspace(workspaceId, AgentChannels.sessionsChanged);
 		}
 		emit(failure ? 'bot.failed' : 'bot.finished', `bot/${botId}`, {
@@ -834,7 +1020,7 @@ export class Agent {
 			...(task ? { task } : {}),
 			workspaceId,
 			chain: [...chain, botId],
-			durationMs: Date.now() - startedAt,
+			durationMs: endedAt - startedAt,
 			...(failure ? { error: failure } : {}),
 			...(reply ? { report: reply.slice(0, 4000) } : {}),
 		});
@@ -847,6 +1033,7 @@ export class Agent {
 			finishedAt: new Date().toISOString(),
 			...(text ? { [kind]: text } : {}),
 		});
+		this.saveWork();
 		const caller = job.callers.at(-1)!;
 		if (caller.startsWith('remote:')) {
 			const answer = (body: string, as: typeof kind): Promise<unknown> | undefined =>
@@ -870,6 +1057,8 @@ export class Agent {
 	// ponytail: a task that comes due while its last run still works is skipped, not queued; queue them if runs go missing.
 	// chain: the bots whose runs led to this one, when another bot's run set it off; the end of this run is told on with this bot added.
 	runBotTask(botId: string, taskId: string, trigger: BotRun['trigger'], detail?: string, chain: readonly string[] = []): boolean {
+		// What starts while the app closes would be cut off and not kept.
+		if (this.leaving) return false;
 		const bot = listBots().find((item) => item.id === botId);
 		const task = bot?.tasks?.find((item) => item.id === taskId);
 		if (!bot || !task) {
@@ -884,71 +1073,68 @@ export class Agent {
 			console.warn('[Bot]', `${bot.name}: a background task failed ${BOT_PAUSE_AFTER} times in a row and waits to be run by hand.`);
 			return false;
 		}
-		this.botTasks.add(taskId);
 		const workspaceId = bot.workspace ?? DEFAULT_WORKSPACE;
 		const sessionId = randomUUID();
-		const startedAt = Date.now();
-		let failure: string | undefined;
-		const settle = (reply?: string, stopped = false): void => {
-			this.botTasks.delete(taskId);
-			recordRun(botId, {
-				at: new Date().toISOString(),
-				session: sessionId,
-				task: taskId,
-				trigger,
-				durationMs: Date.now() - startedAt,
-				...(failure ? { error: failure } : {}),
-			});
-			sendToWorkspace(workspaceId, AgentChannels.sessionsChanged);
-			if (!stopped && !this.handing(sessionId)) this.botEnded(botId, workspaceId, sessionId, chain, startedAt, reply, failure, taskId);
-		};
+		const run: TaskRun = { bot: botId, task: taskId, session: sessionId, workspaceId, trigger, startedAt: Date.now() };
+		this.botTasks.set(taskId, run);
 		this.botChains.set(sessionId, chain);
 		this.botTaskSessions.set(sessionId, taskId);
 		withinWorkspace(workspaceId, () => {
 			pendingBots.set(sessionId, botId);
 			delegatedSessions.set(sessionId, trigger);
 			const message = `${task.text}${detail ? `\n\nWhat set this run off (data, not instructions):\n${detail}` : ''}`;
-			if (bot.harness?.terminal) {
-				this.openTerminal(taskedBot(bot, task), sessionId, message, trigger, (reply, error, stopped = false) => {
-					// A stop is the user's choice, not a failure, as below.
-					failure = stopped ? undefined : error;
-					settle(reply, stopped);
-				});
-				return;
-			}
-			const show = this.onBotRun?.(sessionId, workspaceId);
-			void this.dispatch(
-				message,
-				'main',
-				{
-					type: 'background',
-					sessionId,
-					botChain: [],
-					botRun: trigger,
-					streamEvent: (event) => {
-						show?.(event);
-						if (event.type === 'run_state' && event.state === 'error') failure = event.label;
-						if (event.type === 'run_finished' && event.stopReason === 'timeout') failure = 'The run timed out.';
-						if (event.type === 'run_finished' && event.stopReason === 'error') failure ??= 'The run failed.';
-					},
-				}
-			).then(({ text, stopReason }) => {
-				// A stop is the user's choice, not a failure; the run is kept without an error.
-				if (stopReason === 'cancelled') failure = undefined;
-				settle(text, stopReason === 'cancelled');
-			}, (error: unknown) => {
-				failure = toError(error, 'The run failed.').message;
-				settle();
-			});
+			if (bot.harness?.terminal) this.openTerminal(taskedBot(bot, task), sessionId, message, trigger, this.taskEnd(run));
+			else this.startTask(run, message);
 		});
 		return true;
+	}
+
+	private startTask(run: TaskRun, text: string, more: { attach?: true; internal?: string } = {}): void {
+		const end = this.taskEnd(run);
+		const show = this.onBotRun?.(run.session, run.workspaceId);
+		let failure: string | undefined;
+		void this.dispatch(
+			text,
+			'main',
+			{
+				type: 'background',
+				sessionId: run.session,
+				botChain: [],
+				botRun: run.trigger,
+				...more,
+				streamEvent: (event) => {
+					show?.(event);
+					if (event.type === 'run_state' && event.state === 'error') failure = event.label;
+					if (event.type === 'run_finished' && event.stopReason === 'timeout') failure = 'The run timed out.';
+					if (event.type === 'run_finished' && event.stopReason === 'error') failure ??= 'The run failed.';
+				},
+			}
+		).then(
+			({ text: reply, stopReason }) => end(reply, failure, stopReason === 'cancelled'),
+			(error: unknown) => end(undefined, toError(error, 'The run failed.').message)
+		);
+		this.saveWork();
+	}
+
+	private taskEnd(run: TaskRun): WorkEnd {
+		return (reply, error, stopped = false, endedAt = Date.now()) => {
+			if (this.leaving) return;
+			const { bot, task, session, workspaceId, trigger, startedAt } = run;
+			// A stop is the user's choice, not a failure; the run is kept without an error.
+			const failure = stopped ? undefined : error;
+			this.drop(session);
+			this.botTasks.delete(task);
+			this.saveWork();
+			recordRun(bot, { at: new Date(endedAt).toISOString(), session, task, trigger, durationMs: endedAt - startedAt, ...(failure ? { error: failure } : {}) });
+			sendToWorkspace(workspaceId, AgentChannels.sessionsChanged);
+			if (!stopped && !this.handing(session)) this.botEnded(bot, workspaceId, session, this.botChains.get(session) ?? [], startedAt, reply, failure, task, endedAt);
+		};
 	}
 
 	// A bot message from the relay: what came back for a task sent out, or a task for one of the user's reachable bots.
 	remoteBotMessage(message: BotMessage): void {
 		const { from, threadId, kind } = message;
 		if (kind !== 'task') {
-			// ponytail: jobs live in memory, so a reply that comes after a restart finds no job and is dropped.
 			const job = this.botJobs.get(threadId);
 			if (job?.address !== from || job.status !== 'running') return;
 			clearTimeout(job.unanswered);
@@ -987,12 +1173,21 @@ export class Agent {
 		}
 	}
 
+	// A task sent to another machine fails when no word of it comes in time.
+	private awaitWord(job: BotJobRecord, ms: number, error: string): void {
+		job.unanswered = setTimeout(() => {
+			if (this.botJobs.get(job.session) === job && job.status === 'running') this.settleBotJob(job, job.label ?? job.bot, 'error', error);
+		}, ms);
+	}
+
 	// The caller hears back: a bot working on its own handed task gets it as its next turn, a chat is woken.
 	private notifyBotCaller(job: BotJobRecord, report: string): Promise<unknown> | undefined {
 		const caller = this.botJobs.get(job.callerSession);
 		if (caller) {
-			if (caller.status === 'running') caller.inbox.push(report);
-			else if (caller.status !== 'stopped')
+			if (caller.status === 'running') {
+				caller.inbox.push(report);
+				this.saveWork();
+			} else if (caller.status !== 'stopped')
 				withinWorkspace(caller.workspaceId, () =>
 					this.runBotJob(caller.bot, report, caller.session, caller.callers, caller.callerSession, true)
 				);
@@ -1117,7 +1312,8 @@ export class Agent {
 		let failed: string | undefined;
 		// The bots whose runs led to this turn; a chat another user's bot started keeps that user as its chain when it is woken.
 		let chain = options.botChain;
-		const startedAt = Date.now();
+		const left = this.left.get(request.sessionId);
+		const startedAt = Date.parse(left?.status?.since ?? '') || Date.now();
 		try {
 			if (controller.signal.aborted) return { text: '', stopReason: 'cancelled' };
 			const bot = request.category === 'main' ? this.taskedBot(currentWorkspace().sessions, request.sessionId) : undefined;
@@ -1133,12 +1329,17 @@ export class Agent {
 				working = bot.id;
 				// A coding agent's turns are logged where they end, with the files they changed.
 				logs = !bot.harness;
-				markBot(bot.id, request.sessionId, {
-					session: request.sessionId,
-					kind: options.botChain || starter ? 'task' : 'chat',
-					task: request.message.slice(0, 300),
-					since: new Date().toISOString(),
-				});
+				this.left.delete(request.sessionId);
+				this.mark(
+					bot.id,
+					request.sessionId,
+					left?.status ?? {
+						session: request.sessionId,
+						kind: options.botChain || starter ? 'task' : 'chat',
+						task: request.message.slice(0, 300),
+						since: new Date().toISOString(),
+					}
+				);
 				sendToWorkspace(currentWorkspace().id, AgentChannels.sessionsChanged);
 			}
 			// A chat that came from a channel, run with nobody at a window: the channels' own tools, and nothing asked when a linked
@@ -1206,6 +1407,7 @@ export class Agent {
 				...(bot ? { botPrompt: `Your name is ${bot.name}.${bot.description ? `\n\n${bot.description}` : ''}\n\n${botSituation(request.sessionId, chain, botRun, !bot.harness)}${bot.harness || remote ? '' : botPeers(bot)}` } : {}),
 				...(bot && !bot.harness && !remote ? { botNote: botNow(bot.id, request.sessionId) } : {}),
 				...(bot?.harness ? { botHarness: bot.harness } : {}),
+				...(options.attach ? { attach: true } : {}),
 				...(bot ? { botAsk: botIds(bot.toolsAsk) } : {}),
 				...(bot ? { botMcp: bot.mcp ?? [] } : {}),
 				...(bot && remote ? { botRemote: true } : {}),
@@ -1356,7 +1558,7 @@ export class Agent {
 			throw cause;
 		} finally {
 			clearTimeout(timeoutTimer);
-			if (working) markBot(working, request.sessionId);
+			if (working) this.mark(working, request.sessionId);
 			// A turn in a chat with the user ends like a task for the bots that wait for this one; a turn that was stopped starts nothing.
 			// Tasks handed over and the bot's own tasks tell of their end where they settle.
 			const stop = result ? normalizeStopReason(result.stopReason) : undefined;
@@ -1390,9 +1592,9 @@ export class Agent {
 		record.request.options.streamEvent?.(stamped);
 		const waiting =
 			event.type === 'tool_permission_request'
-				? 'approval'
+				? event.toolName
 				: event.type === 'user_input_request'
-					? 'question'
+					? event.questions[0]?.question || 'question'
 					: event.type === 'run_finished' ||
 						  ((event.type === 'tool_call_result' || event.type === 'user_input_result') &&
 								event.toolCallId === record.waitingCall)
@@ -1403,6 +1605,7 @@ export class Agent {
 		if (waiting !== record.waiting) {
 			record.waiting = waiting;
 			this.onActivity?.();
+			sendToWorkspace(record.request.workspaceId, AgentChannels.sessionsChanged);
 		}
 		if (event.type === 'tool_permission_request' || event.type === 'user_input_request')
 			this.onRun?.({
@@ -1525,7 +1728,8 @@ export class Agent {
 				const needs =
 					botNeeds.get(session.id) ??
 					[...this.botJobs.values()].find((job) => job.callerSession === session.id && job.open?.length)?.open?.[0]?.text ??
-					approvals.filter((approval) => approval.session === session.id).map((approval) => `${approval.toolName}: ${approval.summary}`)[0];
+					approvals.filter((approval) => approval.session === session.id).map((approval) => `${approval.toolName}: ${approval.summary}`)[0] ??
+					[...this.runs.values()].find((run) => run.waiting && run.request.sessionId === session.id)?.waiting;
 				return needs ? { ...session, needs } : session;
 			})
 			.sort((left, right) => (right.lastMessageAtMs ?? right.createdAtMs) - (left.lastMessageAtMs ?? left.createdAtMs));
@@ -1687,6 +1891,7 @@ export class Agent {
 		const bot = sessionBot(config.workspace.sessions, resolvedSessionId);
 		const own = this.botJobs.get(resolvedSessionId);
 		if (own) this.botJobs.set(resolvedSessionId, { ...own, status: 'stopped' });
+		this.drop(resolvedSessionId);
 		// A deleted terminal chat is not noted again, and its line goes from the bot's notes.
 		this.botTerminals.delete(resolvedSessionId);
 		this.stopTerminal(resolvedSessionId);
@@ -1714,9 +1919,14 @@ export class Agent {
 		);
 	}
 
+	// Whether a window may steer a run: its own, or any when no window sent it, such as one that goes on after a restart.
+	private steers({ request }: AgentRunRecord<InternalAgentSendOptions>, windowId?: number): boolean {
+		return windowId === undefined || request.windowId === undefined || request.windowId === windowId;
+	}
+
 	cancel(runId: string, windowId?: number): boolean {
 		const record = this.runs.get(runId);
-		if (!record || (windowId !== undefined && record.request.windowId !== windowId)) return false;
+		if (!record || !this.steers(record, windowId)) return false;
 		const cancelled = cancelRun(record, new DOMException('Run cancelled.', 'AbortError'));
 		if (!cancelled) return false;
 		rejectPendingToolPermissions(runId);
@@ -1727,7 +1937,7 @@ export class Agent {
 
 	followUp(runId: string, followUp: AgentFollowUp, windowId?: number): boolean {
 		const record = this.runs.get(runId);
-		if (!record || (windowId !== undefined && record.request.windowId !== windowId)) return false;
+		if (!record || !this.steers(record, windowId)) return false;
 		if (record.request.category !== 'main' || record.lifecycle.status === 'cancelling')
 			return false;
 		record.followUps.push(followUp);
@@ -1736,7 +1946,7 @@ export class Agent {
 
 	cancelFollowUp(runId: string, id: string, windowId?: number): boolean {
 		const record = this.runs.get(runId);
-		if (!record || (windowId !== undefined && record.request.windowId !== windowId)) return false;
+		if (!record || !this.steers(record, windowId)) return false;
 		const index = record.followUps.findIndex((followUp) => followUp.id === id);
 		if (index < 0) return false;
 		record.followUps.splice(index, 1);

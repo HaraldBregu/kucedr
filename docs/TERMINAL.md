@@ -11,10 +11,13 @@ node-pty output -> viewer-only Electron IPC -> terminalAPI event -> main rendere
 Main renderer resize -> terminalAPI -> node-pty resize
 ```
 
-`node-pty` runs only in the Electron main process. The preload exposes a narrow typed API and never
+A bot chat's program, and a shell kept with a bot chat, run in the [agents daemon](#agents-daemon) in
+place of the main process, except on Windows; `PtyManager` talks to it as to `node-pty`.
+
+`node-pty` runs only in the Electron main process and that daemon. The preload exposes a narrow typed API and never
 exposes `ipcRenderer`, `require`, `fs`, `child_process`, or `node-pty`. Callers cannot choose an
 executable. A shell belongs to the approved `webContents` that created it. A bot chat's terminal is
-known by the chat id and its program runs in main, started by a window or by main with no window; a
+known by the chat id and its program is started by a window or by main with no window; a
 window that creates it while it runs becomes one more viewer and gets the output so far (the last
 MiB, cut at a line or an escape sequence) to replay, after the DEC private modes that output left
 set. A window that stops showing the chat detaches and is no longer a viewer; showing it again
@@ -28,6 +31,40 @@ macOS sessions merge the Finder/Dock environment with the user's login-shell env
 `shell-env`, then set only terminal-specific variables (`TERM`, `COLORTERM`, and `TERM_PROGRAM`).
 Windows prefers PowerShell 7, then Windows PowerShell, then Command Prompt. Unix systems prefer
 `$SHELL`, then zsh, bash, and sh.
+
+## Agents daemon
+
+`kucedr-agents` is a process of its own, so what bots do goes on when the app quits, crashes or
+updates (`src/main/daemon/agents.ts`; the app's side is `client.ts`). It runs the programs of bot
+chats and the turns of bots on a coding agent, each turn in a worker process
+(`src/main/coding/host/worker.ts`). The app starts it with Electron as Node, detached, and connects
+again at the next start.
+
+- **Connection.** A Unix socket and a token in `~/.kucedr/agents/`, both for the user only; one line
+  of JSON a message, one app at a time. The files carry the version of what is said over them
+  (`agents-2.sock`), so after an update an older daemon runs on beside the new one until its programs
+  end. The app takes on the programs of the one 1.3.0 left (`agents.sock`), and starts none there.
+- **Nothing is missed.** What a turn says and asks, what a program's hooks tell, and a program's exit
+  are numbered and kept until the app confirms them. After a start the app sets up its chats, says
+  `ready`, and gets what is left in order. A program's last prompt, and that it waits for a
+  permission, are kept until they are out of date, for an app that starts in the middle of a turn. Of
+  a program's output the last MiB is kept. At most 32 MiB are kept in all; a turn's oldest words go
+  first.
+- **Hooks.** The programs' hooks post to the daemon, on a loopback port it picks, with a token for each
+  program.
+- **Without the app.** A permission or a question waits for the next start; a bot set to edit and run
+  commands without asking gets its yes from the daemon. On macOS the computer does not go to sleep on its own
+  while a turn works. The daemon ends a few seconds after nothing runs, nothing is kept and no app is
+  connected.
+- **Limits.** What it keeps is in memory, so a restart of the computer loses it. Windows has no daemon,
+  and an AppImage's turns run in the app, whose files are gone once it closes: there, as after such a
+  restart, the bot is told at the next start to go on where it left off, a coding agent with the last
+  message it was given.
+
+What the bots have open is in `settings/bots.json` (`left`), written at every start and end of work.
+`Agent.restore` reads it at the next start and follows what the daemon still has. Any other bot is told to
+go on, at most three times in a row within five minutes, and terminal work whose program is gone is
+kept as failed.
 
 ## Development
 
@@ -68,6 +105,11 @@ cross-platform artifacts cannot be fully validated from one host OS.
   keeps running and shows its output again in the next window that opens the chat.
 - Show another chat and go back to a bot chat: its program kept running, is drawn again from the
   replay in its modes (alternate screen, cursor, mouse), and takes this window's size.
+- Kill the app while a terminal bot and a bot on a coding agent work, wait until they are done, and
+  open it again: both replies are in their chats once, and `kucedr-agents` ends after the next quit.
+- Do the same while one waits for a permission: it shows under Needs you, and goes on once answered.
+- Quit while bots work: Keep running hides the app and quits it when they are done; Quit anyway leaves
+  no program or worker behind.
 - Verify commands installed through Homebrew, nvm, pnpm, Bun, Cargo, pyenv, and rbenv are found on
   macOS when they are available in the normal login shell.
 - Verify an app view and a second window cannot control another owner's PTY.
@@ -82,7 +124,8 @@ that program exits by itself, the pane goes on as the user's shell in the same f
 over the pane starts the program again. An added pane is a new terminal session of the bot on the
 same program, listed with the bot's sessions; its Close ends its program. A pane dragged by its grip
 onto another changes places with it. The panes are laid out only while the chat is shown. App views cannot consume this layer.
-Tabs, display serialization, and SSH backends are not part of the current scope. PTYs
-live in the Electron main process. A shell ends when its owner reloads, closes, or crashes; a bot
-chat's program ends when a viewer restarts it, main closes it, or it exits. All end when the
-application quits, those still starting once they have started, and no terminal starts after that.
+Tabs, display serialization, and SSH backends are not part of the current scope. A window's own
+shell lives in the Electron main process and ends when its owner reloads, closes, or crashes, or the
+application quits. A bot chat's program ends when a viewer restarts it, main closes it, or it exits;
+when the application quits it goes on in the agents daemon, unless the user chose to stop the bots
+that work, and on Windows it ends too. No terminal starts once the application quits.

@@ -1,3 +1,4 @@
+import type { AgentsDaemon } from '../../daemon/client';
 import type { AgentLogin, HostModel, HostSkill } from '../host/protocol';
 import type {
 	CodingSettings,
@@ -33,6 +34,8 @@ export interface HarnessOptions {
 	readonly sdk?: SdkSetup;
 	readonly environment: () => Promise<Record<string, string>>;
 	readonly getApiKey: () => string | undefined;
+	/** Runs the turns that go on when the app closes. */
+	readonly daemon?: AgentsDaemon;
 }
 
 type StripContext<T> = T extends unknown ? Omit<T, 'runId' | 'projectId' | 'sessionId'> : never;
@@ -50,6 +53,8 @@ export interface HarnessContext {
 	/** Images and PDFs sent with the input. */
 	readonly files?: readonly CodingFile[];
 	readonly modes?: CodingModes;
+	/** The turn goes on in the agents daemon when the app closes, under this id; attach: it runs there already. */
+	readonly held?: { readonly id: string; readonly attach: boolean };
 	readonly signal: AbortSignal;
 	readonly emit: (event: HarnessEvent) => void;
 	readonly approve: (request: CoderInteraction) => Promise<CoderInteractionResponse>;

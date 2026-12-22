@@ -23,9 +23,9 @@ import { Coding, CodingProjectStore, CodingStore } from './coding';
 import { CodingSessions } from './coding/background';
 import { eventListeners, reportRun, reportTask } from './events';
 import { startMessaging } from './messaging/wire';
-import { botStore } from './bots/store';
-import { leaveBots } from './bots/leave';
+import { unmarkBots } from './bots/unmark';
 import type { WorkEvent } from '../shared/event_types';
+import { app } from 'electron';
 import { existsSync } from 'node:fs';
 import { infoFile } from './agent/session/session_info_file';
 import { readWorkspaces } from './workspaces/read';
@@ -34,6 +34,7 @@ import { withinWorkspace } from './workspaces/within';
 import { EnvironmentManager } from './terminal/environment';
 import path from 'node:path';
 import { AgentsDaemon } from './daemon/client';
+import { runners } from './tasks/tasks_hook_state';
 import { userDataLocation } from './shared/user_data_location';
 import { botAdopt } from './terminal/adopt';
 import { botLaunch } from './terminal/bot';
@@ -82,15 +83,20 @@ export function bootstrapServices(): BootstrapResult {
 	const windowFactory = new WindowFactory(logger, appRegistry);
 	const codingStore = new CodingStore();
 	const environment = new EnvironmentManager(logger);
+	// ponytail: on Windows the bots' programs and turns run in the app and end with it; what they had open goes on at the next start.
+	const agentsFolder = path.join(userDataLocation(), 'agents');
+	const daemon = process.platform === 'win32' ? undefined : new AgentsDaemon(agentsFolder, 'agents-2', workerPath('agents'));
 	const codingService = new Coding({
 		store: codingStore,
 		projects: new CodingProjectStore(),
 		environment: () => environment.get(process.env.SHELL || '/bin/zsh'),
+		// An AppImage's own files, which a turn loads as it goes, are gone once the app closes.
+		...(process.env.APPIMAGE ? {} : { daemon }),
 	});
 	const codingSessions = new CodingSessions(codingService);
 	void codingService.checkSignIns();
 	const agentService = new Agent(new ExecSandbox(), memoryFor, codingSessions);
-	const wake = (sessionId: string, workspaceId: string, report: string): Promise<unknown> => {
+	const wake = (sessionId: string, workspaceId: string, report?: string): Promise<unknown> => {
 		const run = Promise.resolve().then(() => {
 			const target = readWorkspaces().some((entry) => entry.id === workspaceId)
 				? workspaceId
@@ -100,7 +106,7 @@ export function bootstrapServices(): BootstrapResult {
 				agentService.send('', 'main', {
 					type: 'default',
 					sessionId,
-					internal: report,
+					...(report === undefined ? { attach: true } : { internal: report }),
 					streamEvent: (event) => eventBus.broadcastToWindows(AgentChannels.response, event),
 				})
 			);
@@ -138,7 +144,7 @@ export function bootstrapServices(): BootstrapResult {
 	setAccountToken(() => authService.getAccessToken());
 	authService.onStateChanged(() => eventBus.broadcastToWindows(AppChannels.modelsChanged));
 	// A crash can leave a bot marked as working.
-	botStore().set('bots', botStore().get('bots').map(({ status: _stale, ...bot }) => bot));
+	unmarkBots();
 	const stopMessaging = cloudClient ? startMessaging(cloudClient, authService, (message) => agentService.remoteBotMessage(message)) : undefined;
 	const storageOperations = new StorageOperations(
 		(status) => {
@@ -159,16 +165,19 @@ export function bootstrapServices(): BootstrapResult {
 		environment,
 		undefined,
 		botLaunch((session, program) => agentService.terminal(session, program)),
-		// ponytail: Windows keeps bot chats' programs in main, they end with the app.
-		process.platform === 'win32' ? undefined : new AgentsDaemon(path.join(userDataLocation(), 'agents'), workerPath('agents')),
-		botAdopt((session, program) => agentService.terminal(session, program))
+		daemon,
+		botAdopt((session, program) => agentService.terminal(session, program)),
+		// Up to 1.3.0 the daemon had no version in its name.
+		daemon && new AgentsDaemon(agentsFolder, 'agents')
 	);
-	void terminalManager.adopt();
 	// Work handed to a terminal bot runs in a bot chat's program started here, with no window.
 	agentService.terminals = {
 		open: (session, program, cwd) => terminalManager.create(undefined, { id: session, session, program, cwd, cols: 120, rows: 32 }).then(() => undefined),
 		close: (session) => void terminalManager.close(session),
 		watched: (session) => terminalManager.watched(session),
+		// The chats are read with the vault's key, which the app has once it is ready.
+		adopt: () => terminalManager.adopt(app.whenReady()),
+		ready: async () => daemon?.ready((id, body, at) => runners.get(id)?.(body, at) ?? 404),
 	};
 	const cloudService = new CloudService(
 		authService,
@@ -217,9 +226,8 @@ export async function cleanup(services: MainServices): Promise<void> {
 	} = services;
 	logger.info('Bootstrap', 'Starting cleanup');
 	const recorderCleanup = Promise.all([microphone.destroy(), camera.destroy(), screen.destroy()]);
-	// The bots' terminal work ends as stopped, not failed by the close of its programs.
-	agentService.stopTerminals();
-	leaveBots();
+	// What the bots have open is kept for the next start, before anything here ends it.
+	agentService.leave();
 	terminalManager.shutdown();
 	await Promise.all([...memories.values()].map((memory) => memory.stop()));
 	eventListeners.clear();

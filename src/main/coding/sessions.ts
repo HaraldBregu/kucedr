@@ -11,6 +11,7 @@ import {
 } from 'node:fs';
 import path from 'node:path';
 import type {
+	CodingResponseEvent,
 	CodingSessionSummary,
 	CodingSettings,
 	CodingSessionSnapshot,
@@ -96,8 +97,14 @@ export class CoderSessions {
 			{ mode: 0o600 }
 		);
 	}
-	snapshot(session: CoderSession): CodingSessionSnapshot {
-		const file = this.file(session.id, '.jsonl');
+	// What a run has told so far but for what it asked, for one that ran on while the app was closed.
+	events(id: string, runId: string): CodingResponseEvent[] {
+		return this.journal(id).flatMap(({ event }) =>
+			event.type === 'seed' || event.type === 'prompt' || event.type === 'status' || event.type.startsWith('interaction') || event.runId !== runId ? [] : [event]
+		);
+	}
+	private journal(id: string): JournalEvent[] {
+		const file = this.file(id, '.jsonl');
 		const lines = existsSync(file) ? readFileSync(file, 'utf8').split('\n') : [];
 		const entries: JournalEvent[] = [];
 		for (let i = 0; i < lines.length; i++) {
@@ -108,7 +115,10 @@ export class CoderSessions {
 				if (i < lines.length - 1) throw error;
 			}
 		}
-		const blocks = transcript(entries);
+		return entries;
+	}
+	snapshot(session: CoderSession): CodingSessionSnapshot {
+		const blocks = transcript(this.journal(session.id));
 		return {
 			session: { ...session, messageCount: blocks.filter((b) => b.type === 'message').length },
 			blocks,

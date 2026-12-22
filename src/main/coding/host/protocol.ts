@@ -76,6 +76,16 @@ export type FromHost =
 	| { readonly type: 'done'; readonly output: unknown }
 	| { readonly type: 'error'; readonly message: string };
 
+// The process an agent runs in, a utility process of the app or one of the agents daemon (daemon/agents.ts), which goes on when
+// the app closes; exit: it went without a word.
+export type FromChild = FromHost | { readonly type: 'exit'; readonly code: number | null };
+export interface HostChild {
+	listen(heard: (message: FromChild) => void): void;
+	post(message: ToHost): void;
+	/** Ends it with every process it started. */
+	end(): Promise<void> | void;
+}
+
 // What an SDK adapter gets from the host: events out, approvals, questions and steering in.
 export interface HostIO {
 	readonly signal: AbortSignal;

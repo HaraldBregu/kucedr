@@ -230,22 +230,23 @@ export class CodingSessions {
 	// No chat is woken: the caller has the result. system joins the agent's system prompt on every turn; the instructions go whole ahead
 	// of the first task and after that only their new lines, the note ahead of every task.
 	// A task that starts with a slash is one of the agent's own commands and goes as it is, since anything ahead of it would make it plain text.
+	// attach: the turn ran on in the agents daemon while the app was closed, and is followed from there; it takes no new task.
 	// ponytail: a chat whose bot moved to another agent starts over there without the old agent's context; replay the chat if that is missed.
 	async turn(
-		request: CodingStart & { id: string; name: string; workspaceId: string; note?: string },
+		request: CodingStart & { id: string; name: string; workspaceId: string; note?: string; attach?: boolean },
 		chat: BotChat,
 		signal: AbortSignal
 	): Promise<CodingSessionSummary> {
 		const known = this.live.get(request.id);
-		if (known && (known.harness !== request.name || known.workspaceId !== request.workspaceId)) await this.delete(known.workspaceId, known.id);
+		if (known && !request.attach && (known.harness !== request.name || known.workspaceId !== request.workspaceId)) await this.delete(known.workspaceId, known.id);
 		this.taps.set(request.id, chat);
 		try {
-			const { note, ...start } = request;
+			const { note, attach, ...start } = request;
 			const command = /^\/[a-z][\w:-]*(\s|$)/i.test(request.task);
 			const current = this.live.get(request.id);
 			// The bot's model and effort as they are now, the agent's own in Settings > Coding when it has none.
 			const saved = this.coder.getSettings(request.name);
-			if (current)
+			if (current && !attach)
 				Object.assign(current, {
 					system: request.system,
 					bot: true,
@@ -259,14 +260,15 @@ export class CodingSessions {
 			const fresh = lines.filter((line) => !current?.given?.includes(line));
 			const brief = !current?.given ? request.instructions : fresh.length ? `## Memory, new since your last turn\n${fresh.join('\n')}` : '';
 			const ahead = command ? '' : [brief, note].filter(Boolean).join('\n\n');
-			if (current) await this.send('', request.workspaceId, request.id, ahead ? `${ahead}\n\n${request.task}` : request.task, request.files);
+			if (current && attach) await this.run(current, { projectId: current.projectId, sessionId: current.id, mode: 'agent', input: '' }, true);
+			else if (current) await this.send('', request.workspaceId, request.id, ahead ? `${ahead}\n\n${request.task}` : request.task, request.files);
 			else await this.start('', { ...start, instructions: ahead, bot: true });
 			const entry = this.owned(request.workspaceId, request.id);
 			const stop = (): void => void this.halt(entry);
 			signal.addEventListener('abort', stop, { once: true });
 			if (signal.aborted) stop();
 			await entry.turn.finally(() => signal.removeEventListener('abort', stop));
-			if (!command && entry.status !== 'failed') {
+			if (!command && !attach && entry.status !== 'failed') {
 				entry.given = lines;
 				this.save();
 			}
@@ -314,6 +316,21 @@ export class CodingSessions {
 					: { projectId: entry.projectId, sessionId: id, mode: 'agent', input: text, files }
 			)
 		);
+	}
+
+	// Whether the agents daemon has a turn of the session, which goes on, or went on to its end, without the app.
+	holds(id: string): boolean {
+		return this.coder.holds(this.live.get(id)?.runId ?? '');
+	}
+
+	// Ends the turn the agents daemon has of a session when nobody follows it.
+	endTurn(id: string): void {
+		this.coder.endTurn(this.live.get(id)?.runId ?? '');
+	}
+
+	// Ends the turns the agents daemon went on with while the app was closed but for those of these sessions, or all it has.
+	endHeld(but?: readonly string[]): void {
+		this.coder.endHeld(but && new Set(but.map((id) => this.live.get(id)?.runId ?? '')));
 	}
 
 	// A deleted chat's sessions keep running and stay in the workspace; their report has no chat to go to.
@@ -486,8 +503,8 @@ export class CodingSessions {
 		return entry && { session: entry.id, folder: entry.folder };
 	}
 
-	private async run(entry: Live, request: CodingRunRequest): Promise<Live> {
-		const runId = randomUUID();
+	private async run(entry: Live, request: CodingRunRequest, attach = false): Promise<Live> {
+		const runId = attach ? entry.runId : randomUUID();
 		let started!: () => void;
 		const ready = new Promise<void>((resolve) => (started = resolve));
 		const emit = (event: CodingResponseEvent): void => {
@@ -514,15 +531,19 @@ export class CodingSessions {
 		const sent = this.coder.send(
 			OWNER,
 			runId,
-			{
-				...request,
-				...(entry.system ? { system: entry.system } : {}),
-				...(entry.toolMode ? { toolMode: entry.toolMode } : {}),
-				...(entry.bot && entry.model ? { modelId: entry.model } : {}),
-				...(entry.bot && entry.effort ? { thinkingLevel: entry.effort } : {}),
-				...(entry.modes ? { modes: entry.modes } : {}),
-			},
-			emit
+			attach
+				? request
+				: {
+						...request,
+						...(entry.system ? { system: entry.system } : {}),
+						...(entry.toolMode ? { toolMode: entry.toolMode } : {}),
+						...(entry.bot && entry.model ? { modelId: entry.model } : {}),
+						...(entry.bot && entry.effort ? { thinkingLevel: entry.effort } : {}),
+						...(entry.modes ? { modes: entry.modes } : {}),
+					},
+			emit,
+			// A turn a bot's chat waits on goes on when the app closes, and the chat with it at the next start.
+			this.taps.has(entry.id) ? { attach } : undefined
 		);
 		// A read-only session never waits on the user, so its turn has a time limit; a coding session has none.
 		const limit = entry.review

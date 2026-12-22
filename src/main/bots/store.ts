@@ -1,14 +1,44 @@
 import type Store from 'electron-store';
-import type { Bot } from '../../shared/bot';
+import type { Bot, BotStatus } from '../../shared/bot';
 import { openStore } from '../shared/open_store';
 import { settingsLocation } from '../shared/settings_location';
 
-let store: Store<{ bots: Bot[]; left: { bot: string; session: string }[] }> | undefined;
+// One of a bot's own tasks at work in a chat, with what set it off.
+export interface TaskRun {
+	readonly bot: string;
+	readonly task: string;
+	readonly session: string;
+	readonly workspaceId: string;
+	readonly trigger: NonNullable<Bot['runs']>[number]['trigger'];
+	readonly startedAt: number;
+}
+
+// What a bot has open in a chat, kept so that it goes on after the app closed. status: its mark while it works; job: the task
+// another chat handed to it and who waits for it; own: its own task; text: the message it starts with, until its chat has it;
+// chain: the bots whose runs led to it; tries: how often in a row it was started again. job, text and the task in status are
+// sealed like the chats.
+export interface OpenWork {
+	readonly bot: string;
+	readonly session: string;
+	readonly status?: BotStatus;
+	readonly job?: string;
+	readonly own?: TaskRun;
+	readonly text?: string;
+	readonly chain?: readonly string[];
+	readonly tries?: { readonly count: number; readonly at: number };
+}
+
+interface BotData {
+	bots: Bot[];
+	left: OpenWork[];
+}
+
+let store: Store<BotData> | undefined;
 
 // ponytail: every bot in one file; split per bot if bots grow large.
-export function botStore(): Store<{ bots: Bot[]; left: { bot: string; session: string }[] }> {
+export function botStore(): Store<BotData> {
 	if (store) return store;
-	store = openStore<{ bots: Bot[]; left: { bot: string; session: string }[] }>({
+	store = openStore<BotData>({
 		name: 'bots',
 		cwd: settingsLocation(),
 		defaults: { bots: [], left: [] },

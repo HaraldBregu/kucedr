@@ -4,7 +4,7 @@ import { utilityProcess } from 'electron';
 import type { CodingAuthEvent, CodingCatalog, CodingCommand } from '../../../shared/coding_types';
 import { TELEMETRY_OPT_OUTS } from '../../agent/execution/optouts';
 import { requireUnrestrictedNetwork } from '../../privacy/state';
-import type { AgentCatalog, AgentLogin, FromHost, HostCall, HostRun, ToHost } from '../host/protocol';
+import type { AgentCatalog, AgentLogin, FromHost, HostCall, HostChild, HostRun } from '../host/protocol';
 import type { CodingHarness, HarnessContext, HarnessOptions } from './types';
 import { killTree } from './tree';
 import { stores } from '../stores';
@@ -17,47 +17,48 @@ interface Listener {
 	readonly ask?: (event: Extract<CodingAuthEvent, { type: 'prompt' }>) => Promise<string>;
 }
 
-// Runs a coding agent plugin in a utility process of its own, one process per turn or call:
-// Stop ends the turn by ending the process and every process it started.
+// Runs a coding agent plugin in a process of its own, one process per turn or call: Stop ends the turn by ending the process
+// and every process it started.
 export class SdkHarness implements CodingHarness {
 	constructor(private readonly options: HarnessOptions) {}
 
 	async run(input: string, context: HarnessContext): Promise<string> {
-		const sdk = this.options.sdk;
-		if (!sdk) throw new Error(`${this.options.name} has no SDK.`);
 		context.signal.throwIfAborted();
-		const model = sdk.setup === 'model' ? sdk.model(context.settings) : undefined;
-		const apiKey = sdk.setup === 'model' ? undefined : this.options.getApiKey();
-		if (sdk.setup === 'key' && !apiKey)
-			throw new Error(`Save an API key for ${this.options.name} in Settings > Coding.`);
 		try {
-			return (await this.host(
-				{
-					type: 'run',
-					entry: sdk.entry,
-					cwd: context.cwd,
-					input,
-					...(context.files?.length ? { files: context.files } : {}),
-					home: this.options.directory,
-					...(context.nativeSessionId ? { sessionId: context.nativeSessionId } : {}),
-					readOnly: context.settings.toolMode === 'read-only',
-					fullAccess: context.settings.toolMode === 'auto',
-					thinking: context.settings.thinkingLevel,
-					...(context.settings.modelId ? { modelId: context.settings.modelId } : {}),
-					...(model ? { model } : {}),
-					...(apiKey ? { apiKey } : {}),
-					skills: context.skills,
-					...(context.system ? { system: context.system } : {}),
-					...context.modes,
-					env: {},
-					hidden: stores(this.options.directory),
-				},
-				{ signal: context.signal, context }
-			)) as string;
+			return (await this.host(context.held?.attach ? undefined : this.turn(input, context), { signal: context.signal, context })) as string;
 		} catch (error) {
 			if (context.signal.aborted) throw new Error(`${this.options.name} run cancelled.`, { cause: error });
 			throw error;
 		}
+	}
+
+	private turn(input: string, context: HarnessContext): HostRun {
+		const sdk = this.options.sdk;
+		if (!sdk) throw new Error(`${this.options.name} has no SDK.`);
+		const model = sdk.setup === 'model' ? sdk.model(context.settings) : undefined;
+		const apiKey = sdk.setup === 'model' ? undefined : this.options.getApiKey();
+		if (sdk.setup === 'key' && !apiKey)
+			throw new Error(`Save an API key for ${this.options.name} in Settings > Coding.`);
+		return {
+			type: 'run',
+			entry: sdk.entry,
+			cwd: context.cwd,
+			input,
+			...(context.files?.length ? { files: context.files } : {}),
+			home: this.options.directory,
+			...(context.nativeSessionId ? { sessionId: context.nativeSessionId } : {}),
+			readOnly: context.settings.toolMode === 'read-only',
+			fullAccess: context.settings.toolMode === 'auto',
+			thinking: context.settings.thinkingLevel,
+			...(context.settings.modelId ? { modelId: context.settings.modelId } : {}),
+			...(model ? { model } : {}),
+			...(apiKey ? { apiKey } : {}),
+			skills: context.skills,
+			...(context.system ? { system: context.system } : {}),
+			...context.modes,
+			env: {},
+			hidden: stores(this.options.directory),
+		};
 	}
 
 	async listModels(): Promise<CodingCatalog> {
@@ -135,23 +136,38 @@ export class SdkHarness implements CodingHarness {
 		);
 	}
 
-	private async host(message: HostRun | HostCall, { signal, context, auth, ask }: Listener): Promise<unknown> {
+	// A turn that goes on when the app closes runs in the agents daemon, or in the app when that is not available.
+	private async child(cwd: string, held?: HarnessContext['held']): Promise<HostChild> {
+		const { daemon, environment, name } = this.options;
+		if (daemon && held?.attach) return daemon.turn(held.id);
+		const env = { ...(await environment()), ...TELEMETRY_OPT_OUTS };
+		if (held && (await daemon?.connect().catch((error: unknown) => console.warn('[coding]', 'The agents daemon is not available.', error))))
+			return daemon!.turn(held.id, { script: workerPath('coder'), cwd, env });
+		const child = utilityProcess.fork(workerPath('coder'), [], { serviceName: `Kucedr ${name}`, cwd, env });
+		return {
+			listen: (heard) => {
+				child.on('exit', (code) => heard({ type: 'exit', code }));
+				child.on('message', (message: FromHost) => heard(message));
+			},
+			post: (message) => void child.postMessage(message),
+			end: async () => {
+				if (child.pid) await killTree(child.pid);
+				child.kill();
+			},
+		};
+	}
+
+	// message: what the process is to do; none for a turn that runs already.
+	private async host(message: HostRun | HostCall | undefined, { signal, context, auth, ask }: Listener): Promise<unknown> {
 		requireUnrestrictedNetwork();
 		await mkdir(this.options.directory, { recursive: true });
-		const child = utilityProcess.fork(workerPath('coder'), [], {
-			serviceName: `Kucedr ${this.options.name}`,
-			cwd: message.type === 'run' ? message.cwd : this.options.directory,
-			env: { ...(await this.options.environment()), ...TELEMETRY_OPT_OUTS },
-		});
-		const post = (next: ToHost): void => void child.postMessage(next);
-		const end = async (): Promise<void> => {
-			if (child.pid) await killTree(child.pid);
-			child.kill();
-		};
+		const { listen, post, end } = await this.child(message?.type === 'run' ? message.cwd : this.options.directory, context?.held);
 		let stopTimer: NodeJS.Timeout | undefined;
+		let fail: (error: Error) => void;
 		const abort = (): void => {
 			post({ type: 'abort' });
-			stopTimer = setTimeout(() => void end(), 3000);
+			// An agent that does not stop by itself is ended below; the agents daemon tells nobody when it does that.
+			stopTimer = setTimeout(() => fail(new Error(`${this.options.name} did not stop.`)), 3000);
 		};
 		signal?.addEventListener('abort', abort, { once: true });
 		const steers = new Map<string, (taken: boolean) => void>();
@@ -164,10 +180,12 @@ export class SdkHarness implements CodingHarness {
 				})
 		);
 		try {
+			signal?.throwIfAborted();
 			return await new Promise<unknown>((resolve, reject) => {
-				child.on('exit', (code) => reject(new Error(`${this.options.name} stopped (${code}).`)));
-				child.on('message', (reply: FromHost) => {
-					if (reply.type === 'done') resolve(reply.output);
+				fail = reject;
+				listen((reply) => {
+					if (reply.type === 'exit') reject(new Error(`${this.options.name} stopped (${reply.code}).`));
+					else if (reply.type === 'done') resolve(reply.output);
 					else if (reply.type === 'error') reject(new Error(reply.message));
 					else if (reply.type === 'steered') {
 						steers.get(reply.id)?.(reply.taken);
@@ -202,7 +220,7 @@ export class SdkHarness implements CodingHarness {
 							})
 							.then((response) => post({ type: 'approval', requestId: reply.requestId, response }));
 				});
-				post(message);
+				if (message) post(message);
 			});
 		} finally {
 			signal?.removeEventListener('abort', abort);
