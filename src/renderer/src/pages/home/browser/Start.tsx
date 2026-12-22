@@ -19,7 +19,7 @@ export function BrowserStart({
 	readonly onOpen: (url: string) => void;
 }): ReactElement {
 	const { t } = useTranslation();
-	const { key } = useLocation();
+	const location = useLocation();
 	const [groups, setGroups] = useState<{ label: string; places: BrowserPlace[] }[]>([]);
 	useEffect(() => {
 		if (route !== 'direct') return;
@@ -33,7 +33,7 @@ export function BrowserStart({
 				)
 			)
 			.catch(() => undefined);
-	}, [route, key]);
+	}, [route, location]);
 	const look = route === 'direct' ? undefined : ROUTE_LOOKS[route];
 	const Icon = look?.icon ?? Globe;
 	if (groups.length === 0)

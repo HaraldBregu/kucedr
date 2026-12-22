@@ -477,4 +477,5 @@ async function pollWorld(tab: BrowserTab, frame: FrameWorld | undefined): Promis
 export function resetAutofill(tab: BrowserTab): void {
 	lastSeq.delete(tab);
 	shownItems.delete(tab);
+	polling.delete(tab);
 }

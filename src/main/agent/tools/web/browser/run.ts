@@ -60,7 +60,7 @@ interface Capture {
 	data: string;
 }
 
-export async function run(params: BrowserRun, signal?: AbortSignal): Promise<string> {
+export async function run(params: BrowserRun, signal?: AbortSignal, watch?: (tab: BrowserTab) => void): Promise<string> {
 	const scope = executionScope.getStore();
 	const mine = (tab: BrowserTab): boolean => tab.chat === scope?.sessionId;
 	const free = (tab: BrowserTab): boolean => mine(tab) || !(tab.chat && acting.has(tab.chat));
@@ -103,6 +103,9 @@ export async function run(params: BrowserRun, signal?: AbortSignal): Promise<str
 			tab.owner = scope.runId;
 			tab.chat = scope.sessionId;
 		}
+		watch?.(tab);
+		if (tab.view.webContents.isCrashed() && params.action !== 'navigate' && params.action !== 'focus')
+			throw new Error('This page crashed. Use action "navigate" with reload first.');
 		tab.passed = undefined;
 		tab.order = ++pane.order;
 		answerLogin(tab, null);

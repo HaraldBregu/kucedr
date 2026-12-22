@@ -18,7 +18,10 @@ const ASKING_MAX = 5;
 // in the pane, whoever started it, or picked it from the page's own menu. A small file can arrive
 // before the answer; it then waits in the holding folder. Tor tabs never download.
 export function holdDownload(event: Event, item: DownloadItem, contents: WebContents, route: BrowserRoute): void {
-	const opened = tabFor(contents);
+	const parent = [...paneTabs.values()].find((owner) => owner.popup?.webContents === contents);
+	const { popup } = parent ?? {};
+	if (popup && contents.mainFrame.url === '') setImmediate(() => popup.isDestroyed() || popup.close());
+	const opened = parent ?? tabFor(contents);
 	const source = opened?.view.webContents.mainFrame.url === '' ? paneTabs.get(opened.source ?? '') : undefined;
 	const tab = source?.partition === opened?.partition ? source : opened;
 	if (opened && opened !== tab) setImmediate(() => closeTab(opened));

@@ -7,9 +7,9 @@ import { choose } from './choose';
 
 export function useBookmark(tab: BrowserPaneTab): { readonly saved: boolean; readonly toggle: () => Promise<void> } {
 	const [saved, setSaved] = useState(false);
-	const { key } = useLocation();
+	const location = useLocation();
 	const refresh = (): void => void bookmarked(tab.url).then(setSaved);
-	useEffect(refresh, [tab.url, key]);
+	useEffect(refresh, [tab.url, location]);
 	const toggle = async (): Promise<void> => {
 		if (!isRemoteUrl(tab.url)) return;
 		if (!(await bookmarked(tab.url))) {

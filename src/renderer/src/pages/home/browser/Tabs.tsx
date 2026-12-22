@@ -39,7 +39,7 @@ export function BrowserTabs({
 	const moved = useRef<string | null>(null);
 	const [drop, setDrop] = useState<number | null>(null);
 	useEffect(() => {
-		list.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+		list.current?.querySelector(`[data-tab="${active}"]`)?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
 	}, [active, tabs.length]);
 	useEffect(() => {
 		if (!moved.current) return;

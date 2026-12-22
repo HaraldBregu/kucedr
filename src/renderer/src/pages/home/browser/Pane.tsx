@@ -93,6 +93,7 @@ export function BrowserPane({
 	useEffect(() => {
 		if (held.current && document.activeElement === document.body) root.current?.focus();
 	});
+	useEffect(() => window.browserPane.onHeld(() => root.current?.focus()), []);
 	useEffect(
 		() =>
 			window.browserPane.onManagePasswords(() => {
@@ -125,7 +126,7 @@ export function BrowserPane({
 		finder.current?.select();
 	};
 	const step = (back: boolean): void => {
-		if (!query) return openFind();
+		if (!query) return;
 		setFinding(active.targetId);
 		find(query, back);
 	};
@@ -356,7 +357,10 @@ export function BrowserPane({
 				description={t('settings.browser.passwordsPage.unlockDescription')}
 				fields={[{ name: 'password', label: t('settings.browser.passwordsPage.primary'), type: 'password' }]}
 				values={unlocking ? NO_VALUES : null}
-				onClose={() => setUnlocking(false)}
+				onClose={() => {
+					setUnlocking(false);
+					run(active.targetId, 'focus', { focus: true });
+				}}
 				onSave={async (values) => {
 					await window.browserPane.passwordsUnlock(values.password ?? '');
 				}}

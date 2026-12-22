@@ -3355,7 +3355,7 @@
 		"failed": "This page could not be loaded",
 		"retry": "Try again",
 		"crashed": "The page stopped working.",
-		"fullScreen": "Press Esc to leave full screen · {{site}}",
+		"fullScreen": "Press Esc to leave full screen",
 		"routes": {
 			"private": {
 				"label": "Private",

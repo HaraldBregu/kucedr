@@ -8,7 +8,7 @@ export function fillWindow(tab: BrowserTab): void {
 	const { host, view } = tab;
 	if (!host || host.isDestroyed() || tab.full) return;
 	const contents = view.webContents;
-	const clear = notice(host, words().fullScreen.replace('{{site}}', () => origin(tab)));
+	const clear = notice(host, origin(tab), words().fullScreen);
 	const fill = (): void => {
 		const { width, height } = host.getContentBounds();
 		view.setBounds({ x: 0, y: 0, width, height });

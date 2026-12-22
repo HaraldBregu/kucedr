@@ -4,6 +4,7 @@ import { seal } from '../vault/seal';
 import path from 'node:path';
 import { currentWorkspace } from '../workspaces/current';
 import { aside } from './aside';
+import { later } from './later';
 import { library } from './library';
 import { writeFileAtomic } from './write';
 import { BROWSER_FILES } from './stores';
@@ -40,7 +41,7 @@ export function history(next?: Visit[], now = false): Visit[] {
 			);
 		if (!timers.has(file) || (slow.has(file) && !retitled)) {
 			clearTimeout(timers.get(file));
-			timers.set(file, setTimeout(write, retitled ? TITLE_DELAY_MS : DELAY_MS));
+			timers.set(file, later(write, retitled ? TITLE_DELAY_MS : DELAY_MS));
 			if (retitled) slow.add(file);
 			else slow.delete(file);
 		}

@@ -10,6 +10,7 @@ export function settle(contents: WebContents, start: () => void, signal?: AbortS
 			contents.off('dom-ready', ready);
 			contents.off('did-navigate-in-page', ready);
 			contents.off('did-fail-load', failed);
+			contents.off('destroyed', closed);
 			signal?.removeEventListener('abort', aborted);
 			if (error) reject(error);
 			else resolve();
@@ -24,6 +25,7 @@ export function settle(contents: WebContents, start: () => void, signal?: AbortS
 		): void => {
 			if (isMainFrame && code !== -3) done(new Error(`Could not load ${url}: ${description || code}`));
 		};
+		const closed = (): void => done(new Error('This tab was closed.'));
 		const aborted = (): void => {
 			contents.stop();
 			done(signal?.reason ?? new Error('Aborted'));
@@ -32,6 +34,7 @@ export function settle(contents: WebContents, start: () => void, signal?: AbortS
 		contents.on('dom-ready', ready);
 		contents.on('did-navigate-in-page', ready);
 		contents.on('did-fail-load', failed);
+		contents.on('destroyed', closed);
 		signal?.addEventListener('abort', aborted, { once: true });
 		start();
 	});

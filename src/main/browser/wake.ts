@@ -9,5 +9,6 @@ export async function wake(tab: BrowserTab): Promise<void> {
 	tab.pending = undefined;
 	// Back where the user left the page, once it has loaded.
 	if (scroll) contents.once('did-finish-load', () => void contents.executeJavaScript(`scrollTo(0, ${Number(scroll)})`).catch(() => undefined));
-	await contents.navigationHistory.restore({ entries, index }).catch(() => undefined);
+	if (tab.route === 'tor') await contents.loadURL(entries[index].url).catch(() => undefined);
+	else await contents.navigationHistory.restore({ entries, index }).catch(() => undefined);
 }

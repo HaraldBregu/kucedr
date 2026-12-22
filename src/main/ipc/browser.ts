@@ -83,7 +83,6 @@ import { TrustedRenderer } from './core/trusted';
 
 const WISH_MS = 2_000;
 const LAYOUT_MS = 200;
-const SITE_DATA = ['backgroundFetch', 'cache', 'cookies', 'fileSystems', 'indexedDB', 'localStorage', 'serviceWorkers', 'webSQL'] as const;
 const targetId = z.string().regex(/^t\d+$/);
 const edge = z.number().int().min(0).max(16_384);
 const commandSchema = z.object({
@@ -265,8 +264,7 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 			const confirmed = await confirmDeletion(sender, text().clearSiteDataConfirm, text().clearSiteDataDetail);
 			if (confirmed) {
 				const browsing = session.fromPartition(currentWorkspace().partition);
-				await browsing.clearData({ dataTypes: [...SITE_DATA] });
-				await browsing.clearAuthCache();
+				await Promise.all([browsing.clearStorageData(), browsing.clearCache(), browsing.clearAuthCache()]);
 			}
 			return confirmed;
 		});
@@ -516,13 +514,17 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 				current.view.setVisible(false);
 			}
 			paneShown.delete(sender);
-			if (!next || !tab || !window) {
+			const others = [...paneShown.keys()].filter((other) => paneShown.get(other) === tab);
+			const taken = others.some((other) => BrowserWindow.fromWebContents(other)?.isVisible());
+			if (!next || !tab || !window || (taken && !window.isFocused())) {
 				if (typing) sender.focus();
 				return;
 			}
+			for (const other of others) paneShown.delete(other);
 			pane.width = next.width;
 			pane.height = next.height;
 			if (tab.host !== window) {
+				if (tab.full) void leaveFullScreen(tab);
 				window.contentView.addChildView(tab.view);
 				tab.host = window;
 			}

@@ -3355,7 +3355,7 @@
 		"failed": "Impossibile caricare la pagina",
 		"retry": "Riprova",
 		"crashed": "La pagina ha smesso di funzionare.",
-		"fullScreen": "Premi Esc per uscire dallo schermo intero · {{site}}",
+		"fullScreen": "Premi Esc per uscire dallo schermo intero",
 		"routes": {
 			"private": {
 				"label": "Privata",

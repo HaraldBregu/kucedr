@@ -128,6 +128,10 @@ if (startedEarly) {
 privacyChanged.on('change', (state) => eventBus.broadcast(AppChannels.privacyChanged, state));
 lockChanged.on('change', (state: LockState) => {
 	eventBus.broadcast(AppChannels.lockChanged, state);
+	for (const { popup } of paneTabs.values()) {
+		if (state.locked) popup?.hide();
+		else popup?.showInactive();
+	}
 	if (!state.locked) return;
 	botsWindow.hide();
 	for (const tab of paneShown.values()) tab.view.setVisible(false);

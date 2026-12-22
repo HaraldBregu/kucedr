@@ -90,6 +90,7 @@ export interface BrowserPaneTab {
 	readonly back: boolean;
 	readonly forward: boolean;
 	readonly route: BrowserRoute;
+	readonly agent?: boolean;
 	readonly pinned?: boolean;
 	readonly audible?: boolean;
 	readonly muted?: boolean;
@@ -148,6 +149,7 @@ export interface BrowserPaneApi {
 	view(request: BrowserPaneView | null): void;
 	onChanged(callback: (state: BrowserPaneState) => void): () => void;
 	onShortcut(callback: (shortcut: BrowserShortcut) => void): () => void;
+	onHeld(callback: () => void): () => void;
 	// The autofill list's "Manage passwords" row was chosen in a tab this window shows.
 	onManagePasswords(callback: () => void): () => void;
 	// A login was picked, or a sign-in saved, while the saved passwords were locked.

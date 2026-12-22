@@ -661,6 +661,7 @@ export const BrowserChannels = {
 	view: 'browser:view',
 	changed: 'browser:changed',
 	shortcut: 'browser:shortcut',
+	held: 'browser:held',
 	managePasswords: 'browser:manage-passwords',
 	passwordsLocked: 'browser:passwords:locked',
 	passwordsUnlock: 'browser:passwords:unlock',

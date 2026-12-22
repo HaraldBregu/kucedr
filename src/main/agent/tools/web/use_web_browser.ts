@@ -17,6 +17,7 @@ import { tool } from '../tool';
 import { runBrowserPageOperation } from './browser_abort';
 import { observe } from './browser/observe';
 import { saveCapture, type CaptureKind } from './browser/record';
+import { bail } from './browser/bail';
 import { run } from './browser/run';
 import { secret } from './browser/secret';
 import { browserSession, browserSessions, type BrowserSession } from './browser/session';
@@ -428,7 +429,7 @@ export const useWebBrowserTool = tool({
 		action === 'snapshot' || action === 'screenshot' || action === 'pdf' || action === 'archive' ? mediaAccess(directory) : {},
 	execute: async (params, signal) => {
 		signal?.throwIfAborted();
-		if (!browserSessions.getStore()) return observe(() => run(params, signal));
+		if (!browserSessions.getStore()) return observe(() => bail((watch) => run(params, signal, watch), signal));
 		if (params.route && params.route !== 'direct')
 			throw new Error('Private, Tor and proxy tabs are only available in the browser pane, not in background runs.');
 		const session = browserSession();

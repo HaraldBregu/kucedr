@@ -79,7 +79,8 @@ calls, local test pages).
 ### Still open
 
 - **`evaluate` approval on a page where a password was filled.** Today `evaluate` is refused on
-  such a page (`tab.filled` in `act.ts`), which is stricter than an approval. Left as is.
+  such a page and in the windows linked to it (`tab.filled` and `kin` in `act.ts`), which is
+  stricter than an approval. Left as is.
 
 ## Goal
 

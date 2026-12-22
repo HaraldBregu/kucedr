@@ -29,7 +29,7 @@ async function proxyRules(route: BrowserRoute): Promise<string> {
 	if (route === 'tor') {
 		const address = await findTor();
 		if (!address)
-			throw new Error('Tor is not running. Start Tor Browser or the Tor service, or set its address in Settings → Browser.');
+			throw new Error('Tor is not running. Start Tor Browser or the Tor service, or set its address in Settings → Browser, then open a new Tor tab.');
 		// socks5 hands host names to Tor, so no name is looked up on this connection.
 		return `socks5://${address}`;
 	}
@@ -39,7 +39,7 @@ async function proxyRules(route: BrowserRoute): Promise<string> {
 		return address;
 	}
 	const proxy = connections().proxy;
-	if (!proxy) throw new Error('No proxy is set. Add one in Settings → Browser.');
+	if (!proxy) throw new Error('No proxy is set. Add one in Settings → Browser, then open a new proxy tab.');
 	return proxy;
 }
 

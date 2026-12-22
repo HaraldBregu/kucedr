@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties, type ReactElement, type RefObject } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactElement, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
 	ArrowLeft,
@@ -81,9 +81,12 @@ export function BrowserToolbar({
 	const url = blank(tab) ? '' : tab.url;
 	const { t } = useTranslation();
 	const [address, setAddress] = useState(url);
+	const edited = useRef(false);
 	useEffect(() => {
-		if (!tab.error) setAddress(url);
+		if (!tab.error && !edited.current) setAddress(url);
 	}, [url, tab.error]);
+	const held = document.activeElement;
+	const asked = !url && !tab.agent && (held === document.body || held?.closest('[data-browser-pane]') != null);
 	const [suggestions, setSuggestions] = useState<BrowserPlace[]>([]);
 	const [open, setOpen] = useState(false);
 	const [active, setActive] = useState(-1);
@@ -93,13 +96,14 @@ export function BrowserToolbar({
 	const secure = reached && (url.startsWith('https:') || new URL(url).hostname.endsWith('.onion'));
 	const Site = !reached ? Search : secure ? Lock : LockOpen;
 	const list = suggestions.slice(0, 8);
-	const chosen = active >= 0 ? list[active].url : address;
+	const chosen = list[active]?.url ?? address;
 	const showing = open && list.length > 0;
 	useEffect(() => onSuggestionsOpen(showing), [showing, onSuggestionsOpen]);
 	useEffect(() => {
 		void window.browserPane.passwordsMatch(tab.targetId).then((logins) => setHasLogins(logins.length > 0));
 	}, [tab.targetId, tab.url]);
 	const close = (): void => {
+		edited.current = false;
 		setOpen(false);
 		setActive(-1);
 	};
@@ -187,7 +191,7 @@ export function BrowserToolbar({
 
 	return (
 		<>
-			<div className="flex h-10 shrink-0 items-center gap-1 px-2" style={DRAG}>
+			<div className="@container flex h-10 shrink-0 items-center gap-1 px-2" style={DRAG}>
 				{actions.map(({ label, icon: Icon, disabled, run, list: entries }) => (
 					<Button
 						key={label}
@@ -197,6 +201,7 @@ export function BrowserToolbar({
 						aria-label={label}
 						title={label}
 						style={NO_DRAG}
+						className={cn(disabled && 'hidden @[20rem]:inline-flex')}
 						disabled={disabled}
 						onClick={(event) => run(event.detail > 0)}
 						onContextMenu={(event) => {
@@ -210,7 +215,7 @@ export function BrowserToolbar({
 				{look ? (
 					<Badge variant="secondary" title={t(look.hint)} className="h-7 shrink-0 gap-1 px-2.5" style={NO_DRAG}>
 						<look.icon aria-hidden="true" />
-						{tab.route === 'vpn' ? vpnLabel : t(look.label)}
+						<span className="sr-only @[30rem]:not-sr-only">{tab.route === 'vpn' ? vpnLabel : t(look.label)}</span>
 						<span className="sr-only">. {t(look.hint)}</span>
 					</Badge>
 				) : null}
@@ -232,11 +237,12 @@ export function BrowserToolbar({
 							aria-label="Address"
 							placeholder="Search or enter an address"
 							autoComplete="off"
-							autoFocus={!url}
+							autoFocus={asked}
 							value={address}
 							spellCheck={false}
-							className={cn('h-7 rounded-full bg-muted pr-3 pl-8 text-xs md:text-xs', web && 'pr-8', web && tab.zoom && '@[14rem]:pr-20')}
+							className={cn('h-7 rounded-full bg-muted pr-3 pl-8 text-xs md:text-xs', web && '@[6rem]:pr-8', web && tab.zoom && '@[14rem]:pr-20')}
 							onChange={(event) => {
+								edited.current = true;
 								setAddress(event.target.value);
 								setActive(-1);
 								void window.browserPane
@@ -271,7 +277,7 @@ export function BrowserToolbar({
 						/>
 					</form>
 					{web ? (
-						<div className="absolute inset-y-0 right-1 flex items-center">
+						<div className="absolute inset-y-0 right-1 hidden items-center @[6rem]:flex">
 							{tab.zoom ? (
 								<Button
 									type="button"

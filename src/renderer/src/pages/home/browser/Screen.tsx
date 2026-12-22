@@ -51,11 +51,16 @@ export function BrowserScreen({
 		const queue = (): void => {
 			frame ||= requestAnimationFrame(sync);
 		};
+		const again = (): void => {
+			last = '';
+			queue();
+		};
 		const resized = new ResizeObserver(queue);
 		const mutated = new MutationObserver(queue);
 		resized.observe(element);
 		mutated.observe(document.documentElement, { subtree: true, childList: true, attributes: true });
 		window.addEventListener('resize', queue);
+		window.addEventListener('focus', again);
 		for (const type of ['scroll', 'transitionend', 'animationend'])
 			document.addEventListener(type, queue, { capture: true, passive: true });
 		sync();
@@ -64,6 +69,7 @@ export function BrowserScreen({
 			resized.disconnect();
 			mutated.disconnect();
 			window.removeEventListener('resize', queue);
+			window.removeEventListener('focus', again);
 			for (const type of ['scroll', 'transitionend', 'animationend'])
 				document.removeEventListener(type, queue, { capture: true });
 		};

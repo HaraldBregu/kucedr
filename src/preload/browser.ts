@@ -22,6 +22,7 @@ export const browserPane: BrowserPaneApi = {
 	},
 	onChanged: (callback) => typedOn(BrowserChannels.changed, callback),
 	onShortcut: (callback) => typedOn(BrowserChannels.shortcut, callback),
+	onHeld: (callback) => typedOn(BrowserChannels.held, () => callback()),
 	onManagePasswords: (callback) => typedOn(BrowserChannels.managePasswords, () => callback()),
 	onPasswordsLocked: (callback) => typedOn(BrowserChannels.passwordsLocked, (targetId) => callback(targetId)),
 	passwordsUnlock: (password) => typedInvokeUnwrap(BrowserChannels.passwordsUnlock, password),

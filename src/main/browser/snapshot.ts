@@ -3,6 +3,7 @@ import { paneTabs } from '../agent/tools/web/browser/pane';
 import { seal } from '../vault/seal';
 import { writeFileAtomic } from './write';
 import { kept } from './kept';
+import { later } from './later';
 import { BROWSER_FILES } from './stores';
 import { trail } from './trail';
 
@@ -48,8 +49,8 @@ export function saveTabs(final = false): void {
 		for (const [directory, list] of saved) {
 			const tabs = JSON.stringify(list.slice(0, TAB_LIMIT));
 			if (tabs === last.get(directory)) continue;
-			last.set(directory, tabs);
 			writeFileAtomic(path.join(directory, BROWSER_FILES.tabs), seal(`{"saved":${Date.now()},"tabs":${tabs}}`));
+			last.set(directory, tabs);
 		}
 	};
 	if (final) {
@@ -58,5 +59,5 @@ export function saveTabs(final = false): void {
 		write();
 		return;
 	}
-	timer ??= setTimeout(write, DELAY_MS);
+	timer ??= later(write, DELAY_MS);
 }

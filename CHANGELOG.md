@@ -44,6 +44,15 @@ All notable changes to this project are documented in this file.
 - A form sent to a new browser tab arrives with what was typed in it.
 - A link to a file that opens in a new browser tab no longer leaves an empty tab behind.
 - Choosing the workspace you are already in no longer blanks the browser page.
+- With two windows on one workspace, the browser page stays in the window you use.
+- What you type in the browser's address field stays when the page changes its own address, and an empty tab the assistant opens no longer takes the keyboard from the chat.
+- A saved password is not filled when the page changes at that moment, or when the assistant ran a script on that site in the tab or in a window linked to it.
+- What is typed in forms in an anonymous chat's direct tabs is no longer remembered.
+- A page can choose only the size and place of a pop-up window it opens. The window is hidden while the app is locked, and a file it downloads is asked about in the tab that opened it.
+- Closing a tab while the assistant loads it no longer lets Stop quit the app. A page that crashes under the assistant ends that step, and its tab offers saved passwords again once reloaded.
+- Opening a page no longer quits the app when the system keystore refuses its key.
+- A web link clicked in a bot's terminal in the Bots window opens in a tab you can see.
+- A search engine imported from another browser works again for Yahoo, Baidu and Naver.
 
 ## [1.3.0] - 2026-12-21
 

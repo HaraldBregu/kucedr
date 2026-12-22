@@ -29,6 +29,8 @@ import type { App } from '@shared/installed_app_types';
 import type { CatalogModel } from '@shared/model_types';
 import type { PluginInfo } from '@shared/plugin_types';
 import { APP_EVENTS } from '@/lib/events';
+import { useChatSession } from '@/contexts/chat-session';
+import { openBrowser } from '@/pages/home/browser/open';
 
 const CATEGORIES = ['all', 'files', 'plugins', 'apps', 'models', 'other'] as const;
 type Category = (typeof CATEGORIES)[number];
@@ -253,6 +255,7 @@ export function CommandMenu({
 }: CommandMenuProps = {}): React.JSX.Element {
 	const navigate = useNavigate();
 	const location = useLocation();
+	const { sessionId } = useChatSession();
 	const { t } = useTranslation();
 	const [internalOpen, setInternalOpen] = useState(false);
 	const [search, setSearch] = useState('');
@@ -418,15 +421,14 @@ export function CommandMenu({
 				if (document.querySelector('[data-browser-pane]')) return;
 				const reopened =
 					shortcut === 'browserReopenTab' ? window.browserPane.command({ command: 'reopen', focus: true }) : Promise.resolve();
-				void reopened.then(() =>
-					window.setTimeout(
-						() =>
-							window.dispatchEvent(
-								new CustomEvent(APP_EVENTS.showBrowser, { detail: shortcut === 'browserNewTab' ? '' : undefined })
-							),
-						0
+				const detail = shortcut === 'browserNewTab' ? '' : undefined;
+				void reopened
+					.then(() =>
+						window.dispatchEvent(new CustomEvent(APP_EVENTS.showBrowser, { detail, cancelable: true }))
+							? openBrowser(sessionId, detail)
+							: undefined
 					)
-				);
+					.catch(() => undefined);
 			} else if (shortcut === 'commandMenu' && shortcutEnabled) {
 				playSound('navigate');
 				setOpen(true);
@@ -451,7 +453,7 @@ export function CommandMenu({
 				}
 			}
 		});
-	}, [location.pathname, navigateTo, setOpen, shortcutEnabled]);
+	}, [location.pathname, navigateTo, sessionId, setOpen, shortcutEnabled]);
 
 	return (
 		<CommandDialog

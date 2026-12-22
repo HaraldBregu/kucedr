@@ -1,7 +1,9 @@
 import { session, WebContentsView, type WebContents } from 'electron';
 import type { BrowserRoute } from '../../../../../shared/browser';
+import { BrowserChannels } from '../../../../../shared/ipc_channels_definitions';
 import { visit } from '../../../../browser/visit';
 import { isPrivacyEnabled } from '../../../../privacy/state';
+import { VaultError } from '../../../../vault/error';
 import { webrtc } from '../../../../shield/webrtc';
 import { cosmetic } from '../../../../shield/cosmetic';
 import { tracker } from '../../../../shield/tracker';
@@ -145,9 +147,12 @@ export function createTab(
 						return separate && guest ? popup(tab, options) : spawn(tab, url, { guest, load });
 					},
 				};
-			spawn(tab, url, { background: disposition === 'background-tab' && !driven(tab), load });
+			if (/^(https?|blob):/i.test(url)) spawn(tab, url, { background: disposition === 'background-tab' && !driven(tab), load });
 		}
 		return { action: 'deny' };
+	});
+	contents.on('focus', () => {
+		if (tab.host && !tab.host.isDestroyed()) tab.host.webContents.send(BrowserChannels.held, null);
 	});
 	contents.on('input-event', (_event, input) => {
 		if (PRESS.test(input.type) && !driven(tab)) tab.touched = Date.now();
@@ -166,7 +171,6 @@ export function createTab(
 	contents.on('did-start-navigation', (event) => {
 		if (event.isMainFrame && event.initiator) raise(tab, event.initiator);
 		if (!event.isMainFrame || event.isSameDocument || !PAGE.test(event.url)) return;
-		tab.pendingFill = undefined;
 		tab.blocked.length = 0;
 		tab.trackers = 0;
 		tab.danger = undefined;
@@ -194,6 +198,7 @@ export function createTab(
 	contents.on('did-fail-load', (_event, code, description, _url, isMainFrame) => {
 		if (!isMainFrame || code === -3) return;
 		tab.error = description || `Error ${code}`;
+		tab.keyboard = false;
 		tab.icon = undefined;
 		site = '';
 		changed();
@@ -232,8 +237,13 @@ export function createTab(
 		contents.on(name as 'did-stop-loading', changed);
 	// History keeps the user's own browsing in direct tabs only.
 	const user = (): boolean => route === 'direct' && !(tab.chat && (acting.has(tab.chat) || isAnonymous(workspace.sessions, tab.chat)));
-	const record = (url: string, title?: string): void =>
-		workspaceScope.run(workspace, () => visit(url, title));
+	const record = (url: string, title?: string): void => {
+		try {
+			workspaceScope.run(workspace, () => visit(url, title));
+		} catch (error) {
+			if (!(error instanceof VaultError)) throw error;
+		}
+	};
 	contents.on('did-navigate', (_event, url, code) => {
 		const origin = /^https?:/i.test(url) ? new URL(url).origin : '';
 		if (origin !== site) tab.icon = undefined;
@@ -243,6 +253,7 @@ export function createTab(
 		tab.refused = /^https?:/i.test(url) && (code === 403 || code === 429);
 		tab.granted = undefined;
 		tab.filled = false;
+		tab.pendingFill = undefined;
 		tab.scripted = false;
 		if (!kin(tab).length) tab.family = undefined;
 		answerPermission(tab, 'dismiss');

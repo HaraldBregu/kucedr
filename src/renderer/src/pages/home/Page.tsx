@@ -55,6 +55,7 @@ import { DEFAULT_CHAT_SESSION_ID, useChatSession } from '@/contexts/chat-session
 import { cn } from '@/lib/utils';
 import { useIsMobile } from '@/hooks/use-mobile';
 import type { StickToBottomContext } from '@/hooks/use-stick-to-bottom';
+import { openBrowser } from './browser/open';
 import { BrowserPane } from './browser/Pane';
 import { useBrowserTabs } from './browser/state';
 import { ReplyPreview } from './components/Reply';
@@ -241,13 +242,8 @@ function PageContent(): ReactElement {
 		const show = (event: Event): void => {
 			setBrowserHidden(false);
 			const url = event instanceof CustomEvent && typeof event.detail === 'string' ? event.detail : undefined;
-			void window.browserPane
-				.state()
-				.then(async ({ tabs }) => {
-					if (url !== undefined || !tabs.length)
-						await window.browserPane.command({ command: 'new', chat: chatSessionId, url });
-				})
-				.catch(() => undefined);
+			event.preventDefault();
+			void openBrowser(chatSessionId, url).catch(() => undefined);
 		};
 		window.addEventListener(APP_EVENTS.showBrowser, show);
 		return () => window.removeEventListener(APP_EVENTS.showBrowser, show);

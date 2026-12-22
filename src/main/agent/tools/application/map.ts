@@ -1,3 +1,4 @@
+import { bail } from '../web/browser/bail';
 import { observe } from '../web/browser/observe';
 import { run } from '../web/browser/run';
 
@@ -16,5 +17,5 @@ export function map({ latitude, longitude, zoom = 13, marker }: MapInput, signal
 		url.searchParams.set('mlon', String(longitude));
 	}
 	url.hash = `map=${zoom}/${latitude}/${longitude}`;
-	return observe(() => run({ action: 'open', url: url.href }, signal));
+	return observe(() => bail(() => run({ action: 'open', url: url.href }, signal), signal));
 }

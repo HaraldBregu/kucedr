@@ -1644,6 +1644,7 @@ export interface BrowserEventChannelMap {
 	[BrowserChannels.changed]: { data: import('./browser').BrowserPaneState };
 	[BrowserChannels.shortcut]: { data: import('./browser').BrowserShortcut };
 	[BrowserChannels.vpnChanged]: { data: import('./vpn').VpnStatus };
+	[BrowserChannels.held]: { data: null };
 	[BrowserChannels.managePasswords]: { data: null };
 	[BrowserChannels.passwordsLocked]: { data: string };
 }

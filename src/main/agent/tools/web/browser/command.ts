@@ -1,9 +1,8 @@
 import type { BrowserPaneCommand } from '../../../../../shared/browser';
-import { library } from '../../../../browser/library';
 import { isLocked } from '../../../../lock/state';
 import { trail } from '../../../../browser/trail';
-import { isPrivacyEnabled } from '../../../../privacy/state';
-import { onion } from '../../../../shield/onion';
+import { currentWorkspace } from '../../../../workspaces/current';
+import { workspaceRoute } from '../../../../workspaces/route';
 import { closeTab } from './close';
 import { createTab } from './create';
 import { dismissed } from './dismissed';
@@ -17,13 +16,14 @@ import { remember } from './remember';
 import { reopen } from './reopen';
 import { savePage } from './save';
 import { strip } from './strip';
-import { words } from './words';
+import { target } from './target';
 import { zoom } from './zoom';
 
 export async function command(request: BrowserPaneCommand): Promise<void> {
 	if (isLocked()) return;
 	const tab = request.targetId === undefined ? undefined : findTab(request.targetId);
 	if (request.command === 'new') {
+		if (request.url) target(request.url, request.route ?? workspaceRoute(currentWorkspace().id));
 		const created = createTab(tab?.chat ?? request.chat, undefined, request.route);
 		paneEvents.emit('change');
 		if (request.url) await command({ targetId: created.id, command: 'navigate', url: request.url });
@@ -53,17 +53,7 @@ export async function command(request: BrowserPaneCommand): Promise<void> {
 			contents.stop();
 			break;
 		case 'navigate': {
-			const text = request.url?.trim() ?? '';
-			const local = /^(localhost|127\.0\.0\.1|\[::1\])([:/]|$)/i.test(text);
-			const address = /^https?:\/\//i.test(text) || local || /^[^\s.]+(\.[^\s.]+)+(\/\S*)?$/.test(text);
-			const url = !address
-				? library().search.replace('%s', encodeURIComponent(text))
-				: /^https?:\/\//i.test(text)
-					? text
-					: `${local ? 'http' : 'https'}://${text}`;
-			if (!text || !URL.canParse(url)) throw new Error('Enter a web address or search words.');
-			if ((tab.route === 'direct' || tab.route === 'private') && !isPrivacyEnabled() && onion(new URL(url).hostname))
-				throw new Error(words().onionOutsideTor);
+			const url = target(request.url ?? '', tab.route);
 			await tab.ready;
 			void contents.loadURL(url).catch(() => undefined);
 			break;
