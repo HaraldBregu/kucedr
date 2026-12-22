@@ -80,7 +80,7 @@ interface OpenChat {
 	printed: number;
 	rest: string;
 	idle?: NodeJS.Timeout;
-	// It went quiet in the middle of its work, and the user was told.
+	// It went quiet in the middle of its work or of an answer, and the user was told, until it prints again.
 	hushed?: boolean;
 	// When what it waits for the user with was put to them, and what the user began to answer in this turn: when nothing follows, it
 	// waits for the rest of the answer.
@@ -489,8 +489,9 @@ export class TerminalChats {
 			if (this.open.get(sessionId) !== chat || chat.closing) return;
 			const work = this.work.get(sessionId);
 			if (!work?.taken) {
-				if (chat.answered) this.asking(sessionId, chat, chat.answered, true);
-				else this.rest(sessionId, chat);
+				if (!chat.answered) return this.rest(sessionId, chat);
+				this.asking(sessionId, chat, chat.answered, true);
+				chat.hushed = true;
 				return;
 			}
 			const { reply } = work;
@@ -548,8 +549,9 @@ export class TerminalChats {
 
 	// What a chat is at, kept for the next start.
 	state(sessionId: string): Pick<OpenWork, 'turn' | 'needs' | 'used'> {
-		const { at: turn, hushed, used } = this.open.get(sessionId) ?? {};
-		const needs = hushed ? undefined : botNeeds.get(sessionId);
+		const { at: turn, hushed, answered, used } = this.open.get(sessionId) ?? {};
+		const asks = botNeeds.get(sessionId);
+		const needs = hushed && asks !== answered ? undefined : asks;
 		return { ...(turn ? { turn } : {}), ...(needs ? { needs } : {}), ...(used ? { used } : {}) };
 	}
 

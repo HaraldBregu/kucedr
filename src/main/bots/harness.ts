@@ -404,6 +404,8 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 			const chain = this.chains.get(session);
 			const tries = this.tries.get(session);
 			// A run that waits for its turn has not put its message in the chat yet, nor has a message its terminal has not taken.
+			// ponytail: a task that waits behind another turn of its chat loses its message with a crash and ends with what that turn says;
+			// keep the message with its job if that comes up.
 			const runs = [...this.runs.values()].filter((run) => run.request.sessionId === session);
 			const queued = runs.every((run) => run.lifecycle.status === 'queued') ? (runs[0]?.request.message ?? this.terminals.waiting(session)) : undefined;
 			work.set(session, {
