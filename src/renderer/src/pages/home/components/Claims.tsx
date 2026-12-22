@@ -5,6 +5,7 @@ import type { CaseCapture } from '@shared/case';
 import { Badge } from '@/components/ui/badge';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { useSpaces } from '@/spaces/context';
+import { capturesOf } from './captures';
 import { claimsOf } from './claim';
 
 // Under an answer in a sealed case: each claim with the captures behind it, or "Unverified".
@@ -14,12 +15,10 @@ export function Claims({ content }: { readonly content: string }): React.JSX.Ele
 	const sealed = workspaces.find((workspace) => workspace.id === current)?.sealed === true;
 	const [captures, setCaptures] = useState<ReadonlyMap<string, CaseCapture>>(new Map());
 	const claims = sealed ? claimsOf(content) : [];
+	const cited = claims.flatMap((claim) => claim.captures).join();
 	useEffect(() => {
-		if (!claims.length) return;
-		void window.workspaces
-			.caseInfo(current)
-			.then((info) => setCaptures(new Map(info.captures.map((capture) => [capture.id, capture]))), () => undefined);
-	}, [current, claims.length]);
+		if (cited) void capturesOf(current).then(setCaptures, () => undefined);
+	}, [current, cited]);
 	if (!claims.length) return null;
 	const unverified = claims.filter((claim) => !claim.captures.some((id) => captures.has(id))).length;
 	return (
