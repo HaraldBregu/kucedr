@@ -2,11 +2,11 @@
 
 This directory contains the migrations and Edge Functions of the Kucedr account backend.
 
-| Part | Migrations | Edge Functions | Called by the app |
-| --- | --- | --- | --- |
-| Account usage and Kucedr models | `20261220120000` to `20261221120000` | `kucedr-ai` | Yes |
-| Bot network | `20261211180000` | None | Yes, when Settings → Bot network is on |
-| File sync | `20260923000000`, `20260924140017` | `storage-provider`, `storage-upload`, `storage-publish`, `storage-download` | Not yet: the sync code is not wired in, and Settings → Cloud runs the folder backup |
+| Part                            | Migrations                           | Edge Functions                                                              | Called by the app                                                                   |
+| ------------------------------- | ------------------------------------ | --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Account usage and Kucedr models | `20261220120000` to `20261221120000` | `kucedr-ai`                                                                 | Yes                                                                                 |
+| Bot network                     | `20261211180000`                     | None                                                                        | Yes, when Settings → Bot network is on                                              |
+| File sync                       | `20260923000000`, `20260924140017`   | `storage-provider`, `storage-upload`, `storage-publish`, `storage-download` | Not yet: the sync code is not wired in, and Settings → Cloud runs the folder backup |
 
 File sync is the authenticated version history sync between Kucedr devices. It is separate from the
 desktop's local profile and the older folder-backup mode. See the

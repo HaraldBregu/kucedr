@@ -4,14 +4,14 @@ This is the current infrastructure adapter for Kucedr accounts, the models that 
 and the bot network. Read [Account and Cloud Architecture](CLOUD.md) first. The client runs only in
 Electron's main process; shared contracts and renderer code remain provider-neutral.
 
-| Feature | Client code | Backend | In this repository |
-| --- | --- | --- | --- |
-| Accounts | `src/main/cloud/supabase/auth.ts` | Supabase Auth | Project settings, described below |
-| Account usage | `src/main/cloud/supabase/usage.ts` | Tables `accounts` and `usage`, database function `account()` | Migrations `20261220120000` to `20261221120000` |
-| Kucedr models | `resources/plugins/kucedr` | Edge Function `kucedr-ai` | `supabase/functions/kucedr-ai` |
-| Bot network | `src/main/messaging/relay.ts` | Private Realtime channels `agent:<account ID>` | Migration `20261211180000` |
-| Conversation records, not used by any page yet | `src/main/cloud/supabase/records.ts` | Tables `chat_sessions`, `chat_messages` and `files`, private bucket `user-files`, private Realtime channels `chat:<session ID>` | Not included |
-| Version history sync, not wired in yet | `src/main/storage/cloud` | `storage_*` tables, four `storage-*` Edge Functions | Migrations `20260923000000` and `20260924140017`, `supabase/functions/storage-*` |
+| Feature                                        | Client code                          | Backend                                                                                                                         | In this repository                                                               |
+| ---------------------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Accounts                                       | `src/main/cloud/supabase/auth.ts`    | Supabase Auth                                                                                                                   | Project settings, described below                                                |
+| Account usage                                  | `src/main/cloud/supabase/usage.ts`   | Tables `accounts` and `usage`, database function `account()`                                                                    | Migrations `20261220120000` to `20261221120000`                                  |
+| Kucedr models                                  | `resources/plugins/kucedr`           | Edge Function `kucedr-ai`                                                                                                       | `supabase/functions/kucedr-ai`                                                   |
+| Bot network                                    | `src/main/messaging/relay.ts`        | Private Realtime channels `agent:<account ID>`                                                                                  | Migration `20261211180000`                                                       |
+| Conversation records, not used by any page yet | `src/main/cloud/supabase/records.ts` | Tables `chat_sessions`, `chat_messages` and `files`, private bucket `user-files`, private Realtime channels `chat:<session ID>` | Not included                                                                     |
+| Version history sync, not wired in yet         | `src/main/storage/cloud`             | `storage_*` tables, four `storage-*` Edge Functions                                                                             | Migrations `20260923000000` and `20260924140017`, `supabase/functions/storage-*` |
 
 ## Configure development
 

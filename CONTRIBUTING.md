@@ -40,17 +40,17 @@ workspace commands, end-to-end setup, and release procedures.
 
 ## Project Layout
 
-| Path | Responsibility |
-| --- | --- |
-| `src/main` | Electron lifecycle, agent runtime, bots, models, integrations, storage, and IPC |
-| `src/renderer/src` | React pages, components, and state |
-| `src/preload` | Narrow, typed bridge from renderer to main process |
-| `src/shared` | Cross-process types and API contracts |
-| `resources` | App assets, translations, templates, and the two bundled plugins |
-| `supabase` | Migrations and Edge Functions of the account backend |
-| `scripts` | Build, audit, performance, and release checks |
-| `tests` | Jest main/renderer tests and Playwright end-to-end tests |
-| `docs` | Product guides, architecture, development, and operational references |
+| Path               | Responsibility                                                                  |
+| ------------------ | ------------------------------------------------------------------------------- |
+| `src/main`         | Electron lifecycle, agent runtime, bots, models, integrations, storage, and IPC |
+| `src/renderer/src` | React pages, components, and state                                              |
+| `src/preload`      | Narrow, typed bridge from renderer to main process                              |
+| `src/shared`       | Cross-process types and API contracts                                           |
+| `resources`        | App assets, translations, templates, and the two bundled plugins                |
+| `supabase`         | Migrations and Edge Functions of the account backend                            |
+| `scripts`          | Build, audit, performance, and release checks                                   |
+| `tests`            | Jest main/renderer tests and Playwright end-to-end tests                        |
+| `docs`             | Product guides, architecture, development, and operational references           |
 
 ## Verify Your Change
 

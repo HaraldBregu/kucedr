@@ -7,15 +7,15 @@ local model downloads (section 5.4), some screens (section 8), and the later pha
 This document is the design of how the Kucedr desktop app installs, loads, and distributes plugins. A
 plugin is one package that can contain several kinds of contributions:
 
-| Kind          | What it adds                                                                                                         | Where it runs                                            |
-| ------------- | -------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
-| **apps**      | HTML/JS/CSS apps shown inside Kucedr (extension mode), or in their own window, as the app manifest's `mode` says     | Sandboxed iframe in the host UI, or sandboxed app window |
-| **mcp**       | Agent tools served over MCP: local stdio servers or remote http servers                                              | Separate process, or remote                              |
-| **providers** | Provider manifests: models, vector databases, web search, storage, and remote MCP services                           | Remote API, or a local server such as Ollama             |
-| **skills**    | `SKILL.md` instruction packages for the agent                                                                        | No code                                                  |
-| **scripts**   | Node scripts: views in chats and documents, backups, vector databases, and hooks around tool calls and model turns   | Separate process; views are shown in a sandboxed iframe  |
-| **themes**    | Light and dark theme tokens                                                                                          | No code                                                  |
-| **channels**  | One chat app that reaches the main agent                                                                             | Separate process                                         |
+| Kind          | What it adds                                                                                                       | Where it runs                                            |
+| ------------- | ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------- |
+| **apps**      | HTML/JS/CSS apps shown inside Kucedr (extension mode), or in their own window, as the app manifest's `mode` says   | Sandboxed iframe in the host UI, or sandboxed app window |
+| **mcp**       | Agent tools served over MCP: local stdio servers or remote http servers                                            | Separate process, or remote                              |
+| **providers** | Provider manifests: models, vector databases, web search, storage, and remote MCP services                         | Remote API, or a local server such as Ollama             |
+| **skills**    | `SKILL.md` instruction packages for the agent                                                                      | No code                                                  |
+| **scripts**   | Node scripts: views in chats and documents, backups, vector databases, and hooks around tool calls and model turns | Separate process; views are shown in a sandboxed iframe  |
+| **themes**    | Light and dark theme tokens                                                                                        | No code                                                  |
+| **channels**  | One chat app that reaches the main agent                                                                           | Separate process                                         |
 
 Users install plugins from the in-app catalog. The app can also install from an https URL, which no
 screen uses yet.
@@ -37,15 +37,15 @@ Non-goals for v1:
 
 ## 2. Existing pieces it builds on
 
-| Need                      | Existing piece                                                                                                                                                                                                   |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Remote models             | `readCatalog()` in `src/main/models.ts` reads providers from plugins (`pluginProviders()`) and from `~/.kucedr/providers/<id>/`.                                                                                  |
-| Running unknown providers | `streamProvider()` in `src/main/models/adapters/llm/llm_model.ts` picks the API from the model's `protocol`, and uses OpenAI-compatible chat for a provider that isn't in the catalog.                            |
-| Local models              | The `ollama` plugin of the catalog plus `ModelLocation = 'remote' \| 'local'` in `src/shared/provider_types.ts`.                                                                                                 |
-| Apps                      | `src/main/apps/*` (`appsRoot`, `appDirectory`, `AppRegistry`, `app_manifest_validate`, and `render` in `app_render.ts`).                                                                                         |
-| MCP servers               | Local stdio servers are folders with `mcp.json`, read by `readLocalMcpServer()` and discovered through `mcpLocalDiscoveryRoots()` in `src/main/mcp/mcp_local_root.ts`.                                           |
-| Skills                    | `src/main/agent/skills/*` (`skillsRoot`, `skills_registry.ts`, `skills_resolve_folder.ts`).                                                                                                                      |
-| Atomic install            | `src/main/agent/skills/skills_import.ts`: copy into a staging folder, validate, then rename.                                                                                                                     |
+| Need                      | Existing piece                                                                                                                                                                         |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Remote models             | `readCatalog()` in `src/main/models.ts` reads providers from plugins (`pluginProviders()`) and from `~/.kucedr/providers/<id>/`.                                                       |
+| Running unknown providers | `streamProvider()` in `src/main/models/adapters/llm/llm_model.ts` picks the API from the model's `protocol`, and uses OpenAI-compatible chat for a provider that isn't in the catalog. |
+| Local models              | The `ollama` plugin of the catalog plus `ModelLocation = 'remote' \| 'local'` in `src/shared/provider_types.ts`.                                                                       |
+| Apps                      | `src/main/apps/*` (`appsRoot`, `appDirectory`, `AppRegistry`, `app_manifest_validate`, and `render` in `app_render.ts`).                                                               |
+| MCP servers               | Local stdio servers are folders with `mcp.json`, read by `readLocalMcpServer()` and discovered through `mcpLocalDiscoveryRoots()` in `src/main/mcp/mcp_local_root.ts`.                 |
+| Skills                    | `src/main/agent/skills/*` (`skillsRoot`, `skills_registry.ts`, `skills_resolve_folder.ts`).                                                                                            |
+| Atomic install            | `src/main/agent/skills/skills_import.ts`: copy into a staging folder, validate, then rename.                                                                                           |
 
 ## 3. Layout
 
@@ -408,20 +408,20 @@ How it works:
 
 Following the `src/main/apps/` style, each file holds one function:
 
-| File | Responsibility |
-| --- | --- |
-| `plugins_root.ts`, `plugins_bundled_root.ts` | The installed root, `path.join(userDataLocation(), 'plugins')`, and the built-in one. |
-| `plugins_scan.ts`, `plugins_read.ts`, `plugins_list.ts` | Read each `<root>/<id>/manifest.json` with the shared schema and list the result. A plugin that fails validation is listed as **unavailable**, with the reason, instead of being skipped. The other plugins keep loading. |
-| `plugins_store.ts`, `plugins_disabled.ts`, `plugins_set_enabled.ts` | Store which plugins are on in electron-store. New installs start enabled. |
-| `plugins_dirs.ts`, `plugins_providers.ts` | `pluginDirs(kind)` returns the `<plugin>/<kind>` folders of enabled, available plugins, and `pluginProviders()` their providers. |
-| `plugins_install.ts`, `plugins_validate_contents.ts` | Take a source folder, copy it to `<root>/.install-<uuid>/`, validate the manifest, entries, `minAppVersion`, and per-kind checks, then rename it to `<root>/<id>`. Re-installing the same id replaces the old version. If anything fails, the staging folder is deleted. |
-| `plugins_recover.ts` | At the next start, puts back or clears what an interrupted install left. |
-| `plugins_download.ts`, `plugins_install_archive.ts` | Download an https `.tgz` with `fetch` and a size cap, check `integrity` when one is given, extract it to a temp folder, then install. |
-| `plugins_remove.ts` | Deletes `<root>/<id>`, its enabled entry, its settings, and the MCP servers saved from it. |
-| `plugins_catalog.ts`, `plugins_available.ts`, `plugins_install_catalog.ts` | Fetch the catalog `index.json` (section 10), compare it with the installed plugins, and install from it. |
-| `plugins_settings.ts`, `plugins_save_settings.ts` | Read and write plugin settings; `password` values are encrypted. |
-| `plugins_watch.ts` | Rescans when a file in either root changes. |
-| `themes.ts`, `scripts/` | Read themes, and list and run scripts (see [PLUGIN_SCRIPTS.md](PLUGIN_SCRIPTS.md)). |
+| File                                                                       | Responsibility                                                                                                                                                                                                                                                           |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `plugins_root.ts`, `plugins_bundled_root.ts`                               | The installed root, `path.join(userDataLocation(), 'plugins')`, and the built-in one.                                                                                                                                                                                    |
+| `plugins_scan.ts`, `plugins_read.ts`, `plugins_list.ts`                    | Read each `<root>/<id>/manifest.json` with the shared schema and list the result. A plugin that fails validation is listed as **unavailable**, with the reason, instead of being skipped. The other plugins keep loading.                                                |
+| `plugins_store.ts`, `plugins_disabled.ts`, `plugins_set_enabled.ts`        | Store which plugins are on in electron-store. New installs start enabled.                                                                                                                                                                                                |
+| `plugins_dirs.ts`, `plugins_providers.ts`                                  | `pluginDirs(kind)` returns the `<plugin>/<kind>` folders of enabled, available plugins, and `pluginProviders()` their providers.                                                                                                                                         |
+| `plugins_install.ts`, `plugins_validate_contents.ts`                       | Take a source folder, copy it to `<root>/.install-<uuid>/`, validate the manifest, entries, `minAppVersion`, and per-kind checks, then rename it to `<root>/<id>`. Re-installing the same id replaces the old version. If anything fails, the staging folder is deleted. |
+| `plugins_recover.ts`                                                       | At the next start, puts back or clears what an interrupted install left.                                                                                                                                                                                                 |
+| `plugins_download.ts`, `plugins_install_archive.ts`                        | Download an https `.tgz` with `fetch` and a size cap, check `integrity` when one is given, extract it to a temp folder, then install.                                                                                                                                    |
+| `plugins_remove.ts`                                                        | Deletes `<root>/<id>`, its enabled entry, its settings, and the MCP servers saved from it.                                                                                                                                                                               |
+| `plugins_catalog.ts`, `plugins_available.ts`, `plugins_install_catalog.ts` | Fetch the catalog `index.json` (section 10), compare it with the installed plugins, and install from it.                                                                                                                                                                 |
+| `plugins_settings.ts`, `plugins_save_settings.ts`                          | Read and write plugin settings; `password` values are encrypted.                                                                                                                                                                                                         |
+| `plugins_watch.ts`                                                         | Rescans when a file in either root changes.                                                                                                                                                                                                                              |
+| `themes.ts`, `scripts/`                                                    | Read themes, and list and run scripts (see [PLUGIN_SCRIPTS.md](PLUGIN_SCRIPTS.md)).                                                                                                                                                                                      |
 
 Archives are extracted with `tar`. Extraction leaves out links and rejects entries that escape the
 target folder. npm tarballs unpack into `package/`, and install uses that folder when present. The
