@@ -166,6 +166,7 @@ export function useRealtimeDictation({
 			}
 
 			if (event.type === 'closed') {
+				startRunRef.current += 1;
 				sessionIdRef.current = null;
 				stopClock();
 				stopAudio();
