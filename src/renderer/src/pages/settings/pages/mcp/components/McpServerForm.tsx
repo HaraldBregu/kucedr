@@ -107,6 +107,7 @@ export function McpServerForm({
 	const [saving, setSaving] = useState(false);
 	const initialized = useRef(false);
 	const submitRef = useRef(onSubmit);
+	const pending = useRef<(() => void) | null>(null);
 
 	useEffect(() => {
 		submitRef.current = onSubmit;
@@ -183,12 +184,18 @@ export function McpServerForm({
 	};
 
 	useEffect(() => {
+		pending.current = null;
 		if (!initialized.current) {
 			initialized.current = true;
 			return;
 		}
 		if (!isValid) return;
-		const timeout = window.setTimeout(() => void save(), 500);
+		const run = (): void => {
+			pending.current = null;
+			void save();
+		};
+		pending.current = run;
+		const timeout = window.setTimeout(run, 500);
 		return () => window.clearTimeout(timeout);
 	}, [
 		approval,
@@ -206,6 +213,7 @@ export function McpServerForm({
 		type,
 		url,
 	]);
+	useEffect(() => () => pending.current?.(), []);
 
 	// ponytail: OAuth needs the server in the store first, so persist before starting
 	const persist = async (): Promise<void> => {
