@@ -12,6 +12,7 @@ import { JsonOption } from '@/components/json';
 import type { ModelInputSchema } from '@shared/model_types';
 import { SettingsRow } from '@pages/settings/components';
 import { ChevronDown } from 'lucide-react';
+import { useState } from 'react';
 import { cn } from '@/lib/utils';
 
 interface ModelOptionsProps {
@@ -43,6 +44,7 @@ export function ModelOptions({
 	padded = true,
 	onChange,
 }: ModelOptionsProps): React.JSX.Element | null {
+	const [cleared, setCleared] = useState<string>();
 	const entries: Array<{ path: string[]; schema: ModelInputSchema }> = [];
 	const pending = Object.entries(inputs).map(([key, schema]) => ({ path: [key], schema }));
 	while (pending.length > 0) {
@@ -156,7 +158,7 @@ export function ModelOptions({
 			);
 		} else {
 			const numeric = schema.type === 'number' || schema.type === 'integer';
-			const displayedValue = value === undefined ? schema.default : value;
+			const displayedValue = value === undefined && cleared !== key ? schema.default : value;
 				node = (
 					<SettingsRow
 						key={key}
@@ -175,7 +177,9 @@ export function ModelOptions({
 									? String(displayedValue)
 									: ''
 							}
-							onChange={(event) =>
+							onBlur={() => setCleared(undefined)}
+							onChange={(event) => {
+								setCleared(event.target.value === '' ? key : undefined);
 								onChange(
 									path,
 									event.target.value === ''
@@ -183,8 +187,8 @@ export function ModelOptions({
 										: numeric
 											? Number(event.target.value)
 											: event.target.value
-								)
-							}
+								);
+							}}
 						/>
 					}
 				/>
