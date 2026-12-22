@@ -6,6 +6,7 @@ import type { AppState } from './app_state';
 import type { WindowFactory } from './window_factory';
 import type { WindowContextManager } from './window_context';
 import { attachWindowHandlers } from './window_events';
+import { reloadAfterCrash } from './reload_after_crash';
 import { hide } from './shared/hide';
 import { getPlatformTranslucencyOptions } from './translucency';
 
@@ -57,6 +58,7 @@ export class BotsWindow {
 		transientContents.add(win.webContents.id);
 		bindWorkspace(win.webContents, DEFAULT_WORKSPACE);
 		attachWindowHandlers(win);
+		reloadAfterCrash(win, () => this.appState.isQuitting);
 		// Closing a window cancels its running chats, so this one hides until the app quits.
 		win.on('close', (event) => {
 			if (this.appState.isQuitting) return;
