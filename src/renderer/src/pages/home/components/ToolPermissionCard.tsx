@@ -35,22 +35,22 @@ export function ToolPermissionCard({
 	// A bot's one-function tool asks as the main tool call it stands for.
 	const main = mainCall(permission.toolName, permission.input);
 	const input = main.input;
-	const processPayload = [input.action, input.text ?? input.literal ?? input.bytes]
+	const processPayload = main.name === 'process' && [input.action, input.bytes ?? input.literal ?? input.text]
 		.filter((value): value is string => typeof value === 'string' && value.length > 0)
 		.join(': ');
-	const detail = typeof input.command === 'string'
-		? input.command
-		: typeof input.path === 'string'
+	const environment = main.name === 'bash' ? Object.entries(input.env ?? {}).map(([key, value]) => `${key}=${JSON.stringify(value)}`) : [];
+	const detail = typeof input.command === 'string' && !/^(?:bot$|mcp__|mdl__)/.test(main.name)
+		? [...environment, input.command].join('\n')
+		: typeof input.path === 'string' && (['read', 'write', 'edit'].includes(main.name) || Object.keys(input).length === 1)
 			? input.path
-			: typeof input.directory === 'string'
-				? input.directory
-				: (main.name !== 'bot' && processPayload) || JSON.stringify(input, null, 2);
+			: processPayload || JSON.stringify(input, null, 2);
 	const lines = detail.split('\n').length;
 	const collapsed = !expanded && (lines > 5 || detail.length > 400);
 	const action = t(`toolPermission.actions.${main.name}`, {
 		defaultValue: TOOL_ACTIONS[main.name] ?? `use ${main.name}`,
 	});
 	const sensitiveOperation = permission.reason === 'sensitive_operation';
+	const wholeChat = main.name === 'use_computer' && input.action !== 'list_apps' && !permission.timed;
 	const hostExecution = permission.reason === 'host_execution';
 	const destructiveOperation = permission.reason === 'destructive_operation';
 	const networkAccess = permission.reason === 'network_access';
@@ -127,7 +127,7 @@ export function ToolPermissionCard({
 					</div>
 				)}
 				<p className="text-xs text-muted-foreground">
-					{sensitiveOperation ? t('toolPermission.sensitiveReason', { defaultValue: 'Approve this specific action before the assistant accesses a service, records media, spends money, or saves lasting changes.' }) : t(reasonKey)}
+					{wholeChat ? t('toolPermission.computerReason') : sensitiveOperation ? t('toolPermission.sensitiveReason', { defaultValue: 'Approve this specific action before the assistant accesses a service, records media, spends money, or saves lasting changes.' }) : t(reasonKey)}
 				</p>
 				{detail && <pre className={`${collapsed ? 'max-h-24 overflow-hidden' : 'overflow-auto'} whitespace-pre-wrap break-all rounded-md bg-muted px-2 py-1.5 font-mono text-xs text-muted-foreground`}><code>{detail}</code></pre>}
 				{collapsed && <Button type="button" variant="link" size="xs" className="h-auto p-0" onClick={() => setExpanded(true)}>{t('toolPermission.showAll', { count: lines })}</Button>}
@@ -142,7 +142,7 @@ export function ToolPermissionCard({
 					<Button type="button" variant="outline" size="sm" disabled={responding || collapsed} onClick={() => respond('approve_always')}>{t(permission.targets.length > 0 && !networkAccess ? 'toolPermission.trustLocation' : 'toolPermission.allowAlways')}</Button>
 				)}
 				{permission.allowOnce && (
-					<Button type="button" size="sm" disabled={responding || collapsed} onClick={() => respond('approve')}>{t('toolPermission.allowOnce')}</Button>
+					<Button type="button" size="sm" disabled={responding || collapsed} onClick={() => respond('approve')}>{t(wholeChat ? 'toolPermission.allowChat' : 'toolPermission.allowOnce')}</Button>
 				)}
 			</CardFooter>
 		</Card>

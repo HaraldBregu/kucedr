@@ -176,6 +176,7 @@ The Permissions screen provides persistent controls for sensitive tools:
 - Library is not a trusted location. Media, recorder, and browser screenshot or PDF tools still save there when no directory is given, because that is their own output folder; a block rule on Library stops them. Other tools need a location rule to change files in Library.
 - Other tools use their capability policy; sensor access and external effects retain separate approval requirements.
 - An interactive permission card offers **Deny**, **Allow once**, and **Trust this location** when the grant can be persisted.
+- The card shows the whole input of the call: a command with the environment variables it sets, the path of a file to read, write or edit, and every field of any other tool. For computer use it offers **Allow for this chat** in place of **Allow once**, because one approval covers the whole screen for the rest of that chat, until Kucedr quits or computer use is turned off.
 - Trusting a location stores a recursive containing-folder glob for the requesting capability.
 - Resetting restores the default workspace path glob in all three buckets and removes every other location.
 

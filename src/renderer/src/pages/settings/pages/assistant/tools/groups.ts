@@ -55,7 +55,7 @@ const AGENT_TOOL_GROUPS: readonly AgentToolGroup[] = [
 	{
 		titleKey: 'computer',
 		icon: Monitor,
-		tools: [['Use computer', 'use_computer', 'Reads and uses apps on this computer, after approval per app.']],
+		tools: [['Use computer', 'use_computer', 'Sees the screen and uses apps on this computer, after one approval per chat.']],
 	},
 	{
 		titleKey: 'media',
