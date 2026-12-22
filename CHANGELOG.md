@@ -65,6 +65,8 @@ All notable changes to this project are documented in this file.
 
 ### Fixed
 
+- A provider key entered under Settings › Providers or in the chat replaces the one saved on the plugin's page, and a reset there removes it. The old key stayed in use.
+- One saved key your computer can no longer decrypt affects that provider only. Every chat failed, on a local model too.
 - Indexing a folder goes on after a short outage or a rate limit at the embedding provider. One refused request threw away everything it had done.
 - Gemini models finish a reply that uses tools, and run every tool they ask for at once. The request after the first tool was refused.
 - A Claude reply that breaks off because of an error at Anthropic says so. It could look like a finished answer.

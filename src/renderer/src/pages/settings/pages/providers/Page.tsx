@@ -235,7 +235,13 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 				throw new Error(
 					setting.errorMessage ?? `Enter a valid ${provider.name} ${setting.title ?? 'base URL'}.`
 				);
-			await window.provider.set({ id: providerId, apiKey, kind, ...(baseUrl ? { baseUrl } : {}) });
+			const saved = await window.provider.set({
+				id: providerId,
+				apiKey,
+				kind,
+				...(setting ? { baseUrl: baseUrl ?? '' } : {}),
+			});
+			if (!saved) return;
 			updateProviderEntry(providerId, {
 				apiKey: '',
 				apiKeySaved: true,

@@ -16,6 +16,7 @@ import { discoveryModels, loadProviders, loadVectorDatabases } from '../models';
 import { loadStorages } from '../models';
 import { getEnabledPluginProviders, setPluginProviderEnabled } from '../providers/providers_store';
 import { deleteProvider, getProvider, listProviders, setProvider } from '../settings_store';
+import { savePluginSettings } from '../plugins/plugins_save_settings';
 import { savedProvider } from '../providers/saved';
 import { endpoint } from '../providers/endpoint';
 import { login } from '../providers/login';
@@ -79,13 +80,15 @@ export class ProviderStoreIpc implements IpcModule<ProviderStoreIpcDeps> {
 		registerCommandWithEvent(ProviderStoreChannels.set, (event, value) => {
 			const window = trusted.assert(event);
 			const input = this.credential(value);
-			const save = () =>
-				savedProvider(
-					setProvider(
-						this.catalogProvider(input.kind, input.id, input.apiKey, input.baseUrl),
-						input.kind
-					)
-				);
+			const save = () => {
+				const provider = this.catalogProvider(input.kind, input.id, input.apiKey, input.baseUrl);
+				const plugin = this.keyPlugin(input.kind, input.id);
+				if (!plugin) return savedProvider(setProvider(provider, input.kind));
+				savePluginSettings(plugin, { apiKey: input.apiKey });
+				deleteProvider(input.id, input.kind);
+				if (input.baseUrl) setProvider({ ...provider, apiKey: '' }, input.kind);
+				return savedProvider(provider);
+			};
 			if (!input.baseUrl || endpoint(input.baseUrl) !== 'warn') return save();
 			return dialog
 				.showMessageBox(window, {
@@ -112,7 +115,11 @@ export class ProviderStoreIpc implements IpcModule<ProviderStoreIpcDeps> {
 		});
 		registerCommandWithEvent(ProviderStoreChannels.remove, (event, id, kind) => {
 			trusted.assert(event);
-			deleteProvider(this.id(id), this.kind(kind));
+			const normalizedId = this.id(id);
+			const normalizedKind = this.kind(kind);
+			const plugin = this.keyPlugin(normalizedKind, normalizedId);
+			if (plugin) savePluginSettings(plugin, { apiKey: null });
+			deleteProvider(normalizedId, normalizedKind);
 		});
 		registerQueryWithEvent(ProviderStoreChannels.listCustomModels, async (event, value) => {
 			trusted.assert(event);
@@ -136,14 +143,30 @@ export class ProviderStoreIpc implements IpcModule<ProviderStoreIpcDeps> {
 		const id = this.id(record.id);
 		if (id === CUSTOM_PROVIDER_ID && kind !== 'models')
 			throw new Error('Custom providers support models only.');
-		const baseUrl = id === CUSTOM_PROVIDER_ID ? this.baseUrl(record.baseUrl) : undefined;
-		const entered = typeof record.apiKey === 'string' ? record.apiKey.trim() : '';
 		const stored = getProvider(id, kind);
+		const editable =
+			kind === 'models'
+				? loadProviders().find((entry) => entry.id === id && entry.baseUrlSetting)
+				: undefined;
+		const typed = editable ? (record.baseUrl ?? stored?.baseUrl) : record.baseUrl;
+		const baseUrl =
+			id === CUSTOM_PROVIDER_ID || (editable && typed && typed !== editable.baseUrl)
+				? this.baseUrl(typed)
+				: undefined;
+		const entered = typeof record.apiKey === 'string' ? record.apiKey.trim() : '';
 		const apiKey =
 			entered || (stored && (!baseUrl || stored.baseUrl === baseUrl) ? stored.apiKey : '');
 		if (!apiKey && stored?.apiKey) throw new Error('Enter the API key again to change the base URL.');
 		if (!apiKey || apiKey.length > 16_384) throw new Error('The provider API key is invalid.');
 		return baseUrl ? { kind, id, apiKey, baseUrl } : { kind, id, apiKey };
+	}
+
+	private keyPlugin(kind: SavedCredentialKind, id: string): string | undefined {
+		if (kind !== 'models') return undefined;
+		const provider = loadProviders().find((entry) => entry.id === id);
+		return provider?.settings?.some((setting) => setting.key === 'apiKey')
+			? provider.plugin?.id
+			: undefined;
 	}
 
 	private catalogProvider(
@@ -159,7 +182,7 @@ export class ProviderStoreIpc implements IpcModule<ProviderStoreIpcDeps> {
 		if (kind === 'models') {
 			const provider = loadProviders().find((entry) => entry.id === id);
 			if (!provider) throw new Error('Unknown provider.');
-			return { id, name: provider.name, apiKey, baseUrl: provider.baseUrl };
+			return { id, name: provider.name, apiKey, baseUrl: baseUrl ?? provider.baseUrl };
 		}
 		const services = loadVectorDatabases().filter((entry) => entry.provider.id === id);
 		const service = services[0];
