@@ -59,7 +59,7 @@ export async function act(tab: BrowserTab, params: BrowserAct, signal?: AbortSig
 				{ x: from.x + (to.x - from.x) * part, y: from.y + (to.y - from.y) * part },
 				extra
 			);
-		if (wait) await sleep(wait);
+		if (wait) await sleep(wait, undefined, { signal });
 		await mouse('mouseMoved', to, extra);
 		tab.pointer = to;
 	};
