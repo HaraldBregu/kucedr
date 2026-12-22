@@ -146,6 +146,7 @@ export async function* runModelTurn(
 			? await providerLimiter.acquire(provider.id.trim().toLowerCase(), signal)
 			: undefined;
 		let retryDelay: number | undefined;
+		let overflow: LlmContextOverflowError | undefined;
 		let settleUsage: ((usage?: import('../types').SessionUsage, cost?: number) => void) | undefined;
 		if (lease) {
 			yield {
@@ -315,16 +316,10 @@ export async function* runModelTurn(
 			}
 			return turn;
 		} catch (error) {
-			if (
-				signal.aborted ||
-				budget?.exhausted ||
-				error instanceof LlmContextOverflowError ||
-				visibleOutput ||
-				!isTransientModelError(error) ||
-				attempt >= maxRetries
-			)
-				throw error;
-			retryDelay = retryAfterMs(error) ?? 1_000 * 4 ** attempt * (0.75 + Math.random() / 2);
+			if (signal.aborted || budget?.exhausted || visibleOutput || attempt >= maxRetries) throw error;
+			if (compactHistory && error instanceof LlmContextOverflowError) overflow = error;
+			else if (error instanceof LlmContextOverflowError || !isTransientModelError(error)) throw error;
+			else retryDelay = retryAfterMs(error) ?? 1_000 * 4 ** attempt * (0.75 + Math.random() / 2);
 		} finally {
 			settleUsage?.(
 				usage
@@ -335,8 +330,20 @@ export async function* runModelTurn(
 					: undefined,
 				free || usage?.local ? 0 : usage?.costMicros
 			);
-			if (invoked) chatBudget?.record(context.estimatedTokens + outputTokens);
+			if (invoked && visibleOutput) chatBudget?.record(context.estimatedTokens + outputTokens);
 			lease?.release();
+		}
+		if (overflow) {
+			const compacted = await compactHistory?.();
+			if (!compacted) throw overflow;
+			yield {
+				type: 'history_compacted',
+				summary: compacted.summary,
+				userIndex: compacted.userIndex,
+			};
+			context = fitModelContext({ ...contextInput, messages: compacted.messages });
+			yield { type: 'context_usage', context: { ...contextUsage, inputTokens: context.estimatedTokens } };
+			continue;
 		}
 		if (chatBudget) yield* chatBudget.warnings();
 		yield { type: 'model_retry', attempt: attempt + 2, attempts: maxRetries + 1 };
