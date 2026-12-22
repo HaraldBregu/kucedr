@@ -78,6 +78,7 @@ import { isSkillMessage } from './run_skill_message';
 import { withSkillContext } from './run_skill_context';
 import { addToolsPrompt } from '../system/system_add_tools_prompt';
 import { SERVERS_SECTION, serversPrompt } from '../system/servers';
+import { waitingPrompt } from '../system/waiting';
 import { requestTools } from './run_request_tools';
 import { metadata } from '../../models/adapters/llm/metadata';
 import { mainCall } from '../../../shared/main_call';
@@ -105,7 +106,19 @@ export interface StreamOptions {
 }
 
 const MAX_PAID_TOOL_CALLS = 3;
-const CORE_TOOL_IDS = new Set(['read', 'write', 'edit', 'patch', 'bash', 'process', 'subagent', 'skill', 'ask']);
+const CORE_TOOL_IDS = new Set([
+	'read',
+	'write',
+	'edit',
+	'patch',
+	'bash',
+	'process',
+	'search_web',
+	'fetch_web_page',
+	'subagent',
+	'skill',
+	'ask',
+]);
 const PERSONAL_TOOL_IDS = new Set(['profile', 'memory']);
 export async function* stream(
 	config: Config,
@@ -480,6 +493,8 @@ async function* loop(
 				? newerMemory(storedMemory, held.at, session.id)
 				: '';
 		if (knowledge) warmRag();
+		const loaded = new Set(search?.active().map((tool) => tool.id));
+		const waiting = (search?.eligible() ?? []).filter((tool) => tool.policy?.kind !== 'mcp' && !loaded.has(tool.id));
 		const noServers = `${SERVERS_SECTION}\nNone is on now.`;
 		const hadServers = session.messages.some((message) => runContextText(message)?.includes(`${SERVERS_SECTION}\n`));
 		addRunContext(
@@ -487,7 +502,7 @@ async function* loop(
 			await buildRunContext(
 				config,
 				options.instructions === undefined,
-				[knowledge ? knowledgeCard() : '', mcpServersPrompt() || (hadServers ? noServers : ''), newer]
+				[knowledge ? knowledgeCard() : '', waitingPrompt(waiting), mcpServersPrompt() || (hadServers ? noServers : ''), newer]
 					.filter(Boolean)
 					.join('\n\n'),
 				parts.note?.(toolIdEnabled) ?? ''
