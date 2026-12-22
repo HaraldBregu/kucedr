@@ -80,8 +80,8 @@ export function Drawer({
 				const live = shown.get(id);
 				if (!live?.shell || live.ended) continue;
 				const { current } = live.track;
-				// Of a command the name of its program alone, as what it was given can be a secret.
-				last.set(id, { name: live.title || (current?.output && named(current.text)) || live.shell, running: Boolean(current?.output), folder: live.folder(), shell: live.shell });
+				// Of a command the name of its program alone, as what it was given can be a secret; a title can tell it too.
+				last.set(id, { name: (current?.output && named(current.text)) || live.shell, running: Boolean(current?.output), folder: live.folder(), shell: live.shell });
 			}
 			localStorage.setItem(scoped('terminal-last', workspace), JSON.stringify(Object.fromEntries([...last].filter(([id]) => ids.includes(id)))));
 		};
@@ -127,14 +127,14 @@ export function Drawer({
 			const { current } = live.track;
 			return current?.output && !live.ended ? [current.text.split('\n')[0]] : [];
 		});
-		return (
-			running.length === 0 ||
-			confirm({
-				title: t('terminal.killTitle', 'Kill the terminal?'),
-				description: t('terminal.killDescription', { command: running.join(', '), defaultValue: 'Still running: {{command}}' }),
-				confirmLabel: t('terminal.kill', 'Kill Terminal'),
-			})
-		);
+		if (!running.length) return true;
+		// The question gives the focus back to what had it, which is not to be the button that kills.
+		shown.get(marked)?.focus();
+		return confirm({
+			title: t('terminal.killTitle', 'Kill the terminal?'),
+			description: t('terminal.killDescription', { command: running.join(', '), defaultValue: 'Still running: {{command}}' }),
+			confirmLabel: t('terminal.kill', 'Kill Terminal'),
+		});
 	};
 	// Ends panes' shells; a pane taken from the page otherwise leaves its shell running.
 	const end = (targets: string[]): void => targets.forEach((id) => shown.get(id)?.close(true));
@@ -245,7 +245,7 @@ export function Drawer({
 				className="relative w-px shrink-0 bg-border outline-none after:absolute after:inset-y-0 after:-left-1 after:w-2 hover:bg-ring focus-visible:bg-ring"
 			/>
 			<Panel id="terminal-list" defaultSize={208} minSize={120} maxSize={480} className="flex min-h-0 min-w-0 flex-col bg-background text-foreground select-none">
-				<div className="flex items-center justify-end p-1" onMouseDown={(event) => event.preventDefault()}>
+				<div className="flex items-center justify-end p-1" onMouseDown={(event) => document.activeElement?.closest('[data-pane]') && event.preventDefault()}>
 					<Button type="button" variant="ghost" size="icon-xs" aria-label={t('terminal.new', 'New Terminal')} className={small} onClick={() => add()}>
 						<Plus />
 					</Button>
@@ -275,7 +275,8 @@ export function Drawer({
 								last={last.get(id)}
 								cwd={cwd}
 								renaming={renaming === id}
-								onPick={() => pick(group, id)}
+								// The keys that end a rename go back to the terminal shown.
+								onPick={() => (renaming === id ? pick(active, marked) : pick(group, id))}
 								onRename={() => setRenaming(id)}
 								onRenamed={(name) => {
 									setRenaming(undefined);

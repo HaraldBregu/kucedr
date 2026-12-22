@@ -193,7 +193,8 @@ function PromptSlash({
 						group: 'Apps',
 						label: 'Terminal',
 						icon: SquareTerminal,
-						run: () => window.dispatchEvent(new Event(APP_EVENTS.showTerminal)),
+						// The emptied message takes the focus in the next frame, before the terminal it opens.
+						run: () => requestAnimationFrame(() => window.dispatchEvent(new Event(APP_EVENTS.showTerminal))),
 					},
 					...SETTINGS_NAVIGATION.filter((item) => SETTINGS_PATHS.includes(item.path)).map(
 						(item) => ({

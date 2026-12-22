@@ -89,16 +89,16 @@ export function Terminal({
 	// Ends a pane, once the user is sure when its program is at work.
 	const end = async (id: string): Promise<void> => {
 		const live = shown.get(id);
-		const busy = live && !live.ended && (live.busy || live.track.current?.output);
-		if (
-			busy &&
-			!(await confirm({
+		if (live && !live.ended && (live.busy || live.track.current?.output)) {
+			// The question gives the focus back to what had it, which is not to be the button that closes.
+			live.focus();
+			const agreed = await confirm({
 				title: t('terminal.killTitle', 'Kill the terminal?'),
 				description: t('terminal.killDescription', { command: label(live), defaultValue: 'Still running: {{command}}' }),
 				confirmLabel: t('terminal.kill', 'Kill Terminal'),
-			}))
-		)
-			return;
+			});
+			if (!agreed) return;
+		}
 		live?.close(true);
 		change(id);
 		const rest = placed.find((pane) => pane.id !== id);
