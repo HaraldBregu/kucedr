@@ -30,6 +30,7 @@ import {
 	getComputerUse,
 	setComputerUse,
 } from './settings_store';
+import { allowedChats } from './computer/allowed';
 import { stopDriver } from './computer/driver';
 import { computerHolder } from './computer/lease';
 import type { AppLanguage } from '../shared/app_types';
@@ -208,7 +209,10 @@ const trayManager = new Tray({
 	isComputerUseEnabled: () => getComputerUse(),
 	onComputerUseChange: (enabled) => {
 		setComputerUse(enabled);
-		if (!getComputerUse()) stopDriver();
+		if (!getComputerUse()) {
+			stopDriver();
+			allowedChats.clear();
+		}
 	},
 	isComputerHeld: () => computerHolder() !== undefined,
 	onStopComputerUse: () => {

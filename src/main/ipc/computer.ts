@@ -2,6 +2,7 @@ import { systemPreferences } from 'electron';
 import { z } from 'zod';
 import type { ComputerStatus } from '../../shared/computer';
 import { AppChannels } from '../../shared/ipc_channels_definitions';
+import { allowedChats } from '../computer/allowed';
 import { stopDriver } from '../computer/driver';
 import { getComputerUse, setComputerUse } from '../settings_store';
 import type { AppRegistry } from '../apps/app_registry';
@@ -27,7 +28,10 @@ export class ComputerIpc implements IpcModule<{ windows: WindowContextManager; a
 		trusted.query(AppChannels.computerStatus, () => status());
 		trusted.command(AppChannels.computerSet, (enabled) => {
 			setComputerUse(z.boolean().parse(enabled));
-			if (!getComputerUse()) stopDriver();
+			if (!getComputerUse()) {
+				stopDriver();
+				allowedChats.clear();
+			}
 			return status();
 		});
 		// macOS shows its own Accessibility prompt the first time; later it only opens Settings.
