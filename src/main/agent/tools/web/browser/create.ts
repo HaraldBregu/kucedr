@@ -187,7 +187,7 @@ export function createTab(
 		if (!icon) return;
 		const page = site;
 		void tab.ready
-			.then(() => (contents.isDestroyed() ? undefined : favicon(contents.session, icon)))
+			.then(() => (contents.isDestroyed() ? undefined : favicon(contents.session, icon, page || 'null')))
 			.then((data) => {
 				if (!data || contents.isDestroyed() || site !== page) return;
 				tab.icon = data;
