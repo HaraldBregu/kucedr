@@ -342,7 +342,7 @@ export class ExecSandbox {
 						[temporary, ...toolFolders(), ...(process.platform === 'linux' ? [seccompPath] : [])],
 						[...roots(execAllow), temporary, ...approvedRoots],
 						sharedSkills().filter(
-							(root) => !isProtectedTarget(root, 'read') && !closed.some((folder) => samePathOrWithin(root, folder))
+							(root) => !isProtectedTarget(root, 'read', guarded) && !closed.some((folder) => samePathOrWithin(root, folder))
 						)
 					);
 		const config: SandboxRuntimeConfig = {

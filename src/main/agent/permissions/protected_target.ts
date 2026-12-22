@@ -3,8 +3,7 @@ import { samePathOrWithin } from './same_path_or_within';
 import { sharedSkills } from './shared';
 import type { PermissionKind } from './permissions_types';
 
-export function isProtectedTarget(target: string, kind: PermissionKind): boolean {
-	const roots = protectedRoots();
+export function isProtectedTarget(target: string, kind: PermissionKind, roots = protectedRoots()): boolean {
 	if (kind === 'read')
 		return roots.read.some(
 			(root) =>
