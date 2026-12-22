@@ -2256,7 +2256,7 @@
 			"assistantName": "Assistant",
 			"chatName": "Chat",
 			"compactModel": "Compaction model",
-			"compactModelDescription": "Used to summarize older messages when you compact a conversation. When disabled, the Chat LLM is used.",
+			"compactModelDescription": "Used to summarize older messages when you compact a conversation. When disabled, the chat's own model is used.",
 			"compactModelDisabled": "Disabled",
 			"llmModel": "LLM Model",
 			"kucedrDescription": "Chat, tools, and planning",

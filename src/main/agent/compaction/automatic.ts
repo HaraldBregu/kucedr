@@ -1,3 +1,4 @@
+import type { MemoryRoute } from '../../../shared/memory_types';
 import type { KeyedLimiter } from '../limiter';
 import { isInternalMessage } from '../runner/run_internal';
 import { turnStart } from '../runner/run_turn_start';
@@ -10,6 +11,7 @@ import { summarize } from './summarize';
 
 export async function autoCompact(
 	state: SessionState,
+	model: MemoryRoute,
 	providerLimiter: KeyedLimiter | undefined,
 	signal: AbortSignal,
 	trace: (event: RuntimeEvent) => void
@@ -22,7 +24,7 @@ export async function autoCompact(
 	const anchor = history[index];
 	const start = turnStart(history, index);
 	const prefix = history.slice(0, start);
-	const summary = await summarize(prefix, state.id, providerLimiter, trace, active);
+	const summary = await summarize(prefix, state.id, model, providerLimiter, trace, active);
 	active.throwIfAborted();
 	if (!summary || summary.length >= JSON.stringify(prefix).length) return;
 

@@ -5,6 +5,7 @@ import { infoFile } from './session_info_file';
 import { pendingAnonymous } from './session_pending_anonymous';
 import { delegatedSessions } from './session_delegated';
 import { pendingBots } from './session_pending_bots';
+import { pendingModels } from './session_pending_models';
 import { messagesBackupFilePath } from './session_messages_backup_file_path';
 import { messagesFilePath } from './session_messages_file_path';
 import { runFilePath } from './session_run_file_path';
@@ -27,6 +28,7 @@ export function ensureSession(state: SessionState): void {
 					...(state.category === 'main' && delegatedSessions.has(state.id)
 						? { delegatedBy: delegatedSessions.get(state.id) }
 						: {}),
+					...(state.category === 'main' && pendingModels.has(state.id) ? { model: pendingModels.get(state.id) } : {}),
 				})}\n`
 			)
 		);

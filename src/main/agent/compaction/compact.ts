@@ -6,6 +6,7 @@ import { traceCall } from '../session/trace';
 import { writeMessagesFile } from '../session/session_write_messages';
 import type { Config } from '../types';
 import type { AgentCompactSessionResult } from '../../../shared/agent_types';
+import type { MemoryRoute } from '../../../shared/memory_types';
 import type { KeyedLimiter } from '../limiter';
 import { retainedUser } from './retained';
 import { summarize } from './summarize';
@@ -14,6 +15,7 @@ import { SESSION_MESSAGES_BACKUP_FILE, SESSION_MESSAGES_FILE } from '../session/
 export async function compactConversation(
 	config: Config,
 	sessionId: string,
+	model: MemoryRoute | undefined,
 	providerLimiter: KeyedLimiter
 ): Promise<AgentCompactSessionResult> {
 	const root = config.workspace.sessions;
@@ -25,7 +27,7 @@ export async function compactConversation(
 
 	const previous = messages.slice(0, retainFrom);
 	const retained = messages.slice(retainFrom).map(({ compaction, ...message }) => message);
-	const summary = await summarize(previous, resolvedSessionId, providerLimiter, (event) =>
+	const summary = await summarize(previous, resolvedSessionId, model, providerLimiter, (event) =>
 		traceCall(root, resolvedSessionId, event)
 	);
 	if (!summary.trim()) throw new Error('Conversation compaction produced an empty summary.');

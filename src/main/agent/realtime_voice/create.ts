@@ -17,7 +17,6 @@ import { getProvider } from '../../settings_store';
 import { realtimeVoiceConversationFactory } from './conversation';
 import { continueAsText as continueSessionAsText } from '../session';
 import { chatRoute } from '../chat_route';
-import { sessionModel } from '../session/session_session_model';
 import { RealtimeVoiceManager } from './manager';
 import { confirmTool } from './confirm';
 
@@ -33,7 +32,7 @@ export function createRealtimeVoiceManager(agent: Agent, eventBus: EventBus): Re
 				agent.config,
 				agent.sessions,
 				agent.memory,
-				chatRoute(chatSessionId ? sessionModel(agent.config.workspace.sessions, chatSessionId) : undefined)
+				chatRoute(chatSessionId ? agent.getSessionModel(chatSessionId) : undefined)
 			)(chatSessionId, modelId),
 		emit: (windowId, event) => {
 			eventBus.sendTo(windowId, RealtimeVoiceChannels.sessionEvent, event);

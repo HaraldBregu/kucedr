@@ -1,6 +1,7 @@
 import type { MemoryRoute } from '../../../shared/memory_types';
 import { readSealed } from '../../vault/read';
 import { infoFile } from './session_info_file';
+import { pendingModels } from './session_pending_models';
 
 export function sessionModel(sessionsPath: string, sessionId: string): MemoryRoute | undefined {
 	try {
@@ -10,6 +11,6 @@ export function sessionModel(sessionsPath: string, sessionId: string): MemoryRou
 			? { providerId: model.providerId, modelId: model.modelId }
 			: undefined;
 	} catch {
-		return undefined;
+		return pendingModels.get(sessionId);
 	}
 }

@@ -107,6 +107,7 @@ import {
 	setModelId,
 	setModelOptions,
 	setCompactModel,
+	setDefaultModel,
 	setProviderId,
 	setToolProfileTool,
 	setToolModel,
@@ -405,6 +406,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 		const mainAccess = renderer.assert.bind(renderer);
 		const workspaceAccess = renderer.assertWorkspace.bind(renderer);
 		const chat = (sessionId: unknown): Chats => chats.of(requireUuidSessionId(sessionId));
+		const modelChanged = (): void => eventBus.broadcastToWindows(AgentChannels.sessionsChanged);
 		const notifier = createNotifier({
 			enabled: getNotificationsEnabled,
 			title: (signal) =>
@@ -486,6 +488,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 							throw new Error("This chat is a bot's background work and cannot be written in.");
 						return target.send(message, 'main', {
 							...runtimeOptions,
+							...(target === agent ? { pickModel: true } : {}),
 							runId,
 							type: 'default',
 							windowId: window.id,
@@ -723,7 +726,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			AgentChannels.getSessionModel,
 			wrapAgentHandler(
 				mainAccess,
-				(sessionId: unknown) => chat(sessionId).getSessionModel(requireUuidSessionId(sessionId)),
+				(sessionId: unknown) => chats.of(String(sessionId)).getSessionModel(String(sessionId)),
 				AgentChannels.getSessionModel
 			)
 		);
@@ -741,10 +744,13 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 						!route.modelId.trim()
 					)
 						throw new Error('Invalid chat model.');
-					return chat(sessionId).setSessionModel(requireUuidSessionId(sessionId), {
-						providerId: route.providerId.trim(),
-						modelId: route.modelId.trim(),
-					});
+					const picked = { providerId: route.providerId.trim(), modelId: route.modelId.trim() };
+					const target = chats.of(String(sessionId));
+					const saved = target.setSessionModel(String(sessionId), picked);
+					if (target !== agent) return saved;
+					setDefaultModel(picked);
+					modelChanged();
+					return true;
 				},
 				AgentChannels.setSessionModel
 			)
@@ -1330,6 +1336,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 					const trimmed = modelId.trim();
 					if (!trimmed) return false;
 					setModelId(trimmed);
+					modelChanged();
 					return true;
 				},
 				AgentChannels.setModelId
@@ -1350,7 +1357,14 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 		);
 		ipcMain.handle(
 			AgentChannels.clearModel,
-			wrapAgentHandler(mainAccess, clearModelOverride, AgentChannels.clearModel)
+			wrapAgentHandler(
+				mainAccess,
+				() => {
+					clearModelOverride();
+					modelChanged();
+				},
+				AgentChannels.clearModel
+			)
 		);
 		ipcMain.handle(
 			AgentChannels.setModelOptions,
