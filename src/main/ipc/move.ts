@@ -56,15 +56,19 @@ export async function moveWorkspaceEntry(
 	await fs.rename(resolvedSource, targetPath);
 	if (sourceStats.isFile() && workspaceFileType(targetPath).kind === 'markdown') {
 		const content = await fs.readFile(targetPath, 'utf8');
-		const base = path
-			.relative(resolvedDestination, path.dirname(resolvedSource))
-			.split(path.sep)
-			.map((part) => encodeURIComponent(part).replace(/[()]/g, (bracket) => (bracket === '(' ? '%28' : '%29')))
-			.join('/');
+		const encoded = (directory: string): string =>
+			`/${directory
+				.split(path.sep)
+				.map((part) => encodeURIComponent(part).replace(/[()]/g, (bracket) => (bracket === '(' ? '%28' : '%29')))
+				.join('/')}`;
+		const from = encoded(path.dirname(resolvedSource));
+		const to = encoded(resolvedDestination);
+		const moved = (target: string): string =>
+			path.posix.join(path.posix.relative(to, path.posix.join(from, path.posix.dirname(target))), path.posix.basename(target));
 		const rewritten = content.replace(
 			/(`{3,}|~{3,})[\s\S]*?(?:\1|$)|(`{1,2})(?!`)[^\n]*?\2|(\]\(<?)([^)\s]+)/g,
 			(match, _fence, _code, prefix?: string, link?: string) =>
-				!prefix || !link || /^([a-z][a-z\d+.-]*:|\/|#)/i.test(link) ? match : `${prefix}${link.replace(/^[^?#]+/, (target) => path.posix.join(base, target))}`
+				!prefix || !link || /^([a-z][a-z\d+.-]*:|\/|#)/i.test(link) ? match : `${prefix}${link.replace(/^[^?#]+/, moved)}`
 		);
 		if (rewritten !== content) await atomicWrite(targetPath, rewritten, undefined, sourceStats.mode & 0o7777);
 	}
