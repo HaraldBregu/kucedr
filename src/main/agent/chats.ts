@@ -29,7 +29,6 @@ import { sessionWorkspace } from './session/session_session_workspace';
 import { isAnonymous } from './session/session_is_anonymous';
 import { releaseSession } from './session/release';
 import { lastModel } from './session/last_model';
-import { loadMessagesBySessionId } from './session/session_load_messages_by_session_id';
 import { pendingModels } from './session/session_pending_models';
 import { sessionModel } from './session/session_session_model';
 import { sessionStarter } from './session/session_starter';
@@ -61,6 +60,7 @@ import { AgentChannels } from '../../shared/ipc_channels_definitions';
 import { formatReplyMessage } from '../../shared/reply';
 import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
 import { toError } from '../ipc/core/error';
+import { said } from '../memory/said';
 import { AgentRunScheduler, type AgentRunPriority } from './agent_scheduler';
 import { KeyedLimiter } from './limiter';
 import { KeyedMutex } from './mutex';
@@ -666,7 +666,7 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 			async () => {
 				if (workspace.case && workspace.memory !== target.memory)
 					await this.memories?.(target).disregard([
-						{ id: sessionId, messages: loadMessagesBySessionId(sessionId, workspace.sessions, false) },
+						{ id: sessionId, messages: said(sessionId, workspace.sessions) },
 					]);
 				moveStoredSession(sessionId, workspace.sessions, target.id);
 			},
