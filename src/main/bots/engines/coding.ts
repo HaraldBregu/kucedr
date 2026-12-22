@@ -5,6 +5,7 @@ import { isAnonymous } from '../../agent/session/session_is_anonymous';
 import { toTextContent } from '../../agent/session/session_to_text_content';
 import type { RuntimeEvent, RuntimeInput } from '../../agent/types';
 import type { CodingSessions } from '../../coding/background';
+import type { HostTools } from '../../coding/host/protocol';
 import { codingHarnesses } from '../../coding/harnesses';
 import { promptMemory } from '../../memory/prompt';
 import type { Bot } from '../../../shared/bot';
@@ -16,10 +17,12 @@ import { botOthers } from '../others';
 import { interaction } from './interaction';
 
 // What a turn of a bot on a coding agent runs with. system: who the bot is and what kind of session this is; attach: the agent's
-// turn ran on while the app was closed and is followed from there; memory: the bot's own, none for another user's task (remote).
+// turn ran on while the app was closed and is followed from there; memory: the bot's own, none for another user's task (remote);
+// tools: the app's bot tools, which the agent is offered beside its own.
 export interface CodingRun {
 	readonly harness: NonNullable<Bot['harness']>;
 	readonly system: string;
+	readonly tools: HostTools;
 	readonly coding?: CodingSessions;
 	readonly memory?: MemoryService;
 	readonly permit?: (request: CoderInteraction) => Promise<CoderInteractionResponse> | undefined;
@@ -36,7 +39,7 @@ export async function* codingRun(
 	session: SessionState,
 	input: RuntimeInput,
 	signal: AbortSignal,
-	{ harness, system, coding, memory, permit, attach, remote }: CodingRun
+	{ harness, system, tools, coding, memory, permit, attach, remote }: CodingRun
 ): AsyncGenerator<RuntimeEvent> {
 	const { id, modelId, effort, toolMode, ...modes } = harness;
 	let agent = coding?.agents().find((item) => item.name === id);
@@ -109,6 +112,7 @@ export async function* codingRun(
 						attach,
 					},
 					{
+						tools,
 						text: (delta) => controller.enqueue(delta),
 						ask: (request) => (shown(request) ? new Promise((answer) => controller.enqueue({ request, answer })) : permit?.(request)),
 					},

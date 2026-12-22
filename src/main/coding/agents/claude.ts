@@ -5,16 +5,21 @@ import { homedir } from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import Anthropic from '@anthropic-ai/sdk';
+import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import {
 	deleteSession,
 	query,
+	type McpServerConfig,
 	type ModelUsage,
 	type Query,
 	type SDKResultMessage,
 	type SDKUserMessage,
 } from '@anthropic-ai/claude-agent-sdk';
 import type { CodingFile, CodingModel, CodingUsage } from '../../../shared/coding_types';
-import type { AgentModule, HostIO, SdkAdapter } from '../host/protocol';
+import { TOOLS_SERVER } from '../../../shared/hook';
+import type { AgentModule, HostIO, HostTools, SdkAdapter } from '../host/protocol';
+import { callTool } from '../host/tools';
 import { sdkFetch } from '../../shared/sdk_fetch';
 import { mountSkills } from '../skills/mount';
 import { installed } from './installed';
@@ -193,6 +198,22 @@ const user = (text: string, files: readonly CodingFile[] = []): SDKUserMessage =
 	parent_tool_use_id: null,
 });
 
+// The app's own tools as a server in this process, which an older Claude Code takes too, as it would not one at an address. They
+// are in the prompt from the start, not behind a tool search.
+const offer = (tools: HostTools): Record<string, McpServerConfig> => {
+	const instance = new McpServer({ name: TOOLS_SERVER, version: '1.0.0' }, { capabilities: { tools: {} } });
+	instance.server.setRequestHandler(ListToolsRequestSchema, () => ({
+		tools: tools.list.map((tool) => ({ ...tool, _meta: { 'anthropic/alwaysLoad': true } })),
+	}));
+	instance.server.setRequestHandler(CallToolRequestSchema, async ({ params }, { signal }) =>
+		callTool(tools, params.name, params.arguments, signal).then(
+			(text) => ({ content: [{ type: 'text' as const, text }] }),
+			(error: Error) => ({ content: [{ type: 'text' as const, text: error.message }], isError: true })
+		)
+	);
+	return { [TOOLS_SERVER]: { type: 'sdk', name: TOOLS_SERVER, instance } };
+};
+
 // The session's running totals, every model Claude used counted in; the cost is its own estimate.
 const spent = ({ modelUsage, total_cost_usd: cost }: SDKResultMessage): CodingUsage => {
 	const sum = (count: (model: ModelUsage) => number): number =>
@@ -279,7 +300,9 @@ const runClaude: SdkAdapter = async (run, io) => {
 			...(run.modelId ? { model: run.modelId } : {}),
 			effort: run.thinking === 'off' || run.thinking === 'minimal' ? 'low' : run.thinking,
 			...(run.sessionId ? { resume: run.sessionId } : {}),
+			...(run.tools ? { mcpServers: offer(run.tools) } : {}),
 			canUseTool: async (toolName, input) => {
+				if (toolName.startsWith(`mcp__${TOOLS_SERVER}__`)) return { behavior: 'allow', updatedInput: input };
 				if (READ_ONLY.includes(toolName))
 					return hidden(run, input)
 						? { behavior: 'deny', message: 'Kucedr keeps keys and sign-ins there.' }

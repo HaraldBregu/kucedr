@@ -20,6 +20,7 @@ import { writeFileAtomic } from '../browser/write';
 import { readSealed } from '../vault/read';
 import { seal } from '../vault/seal';
 import type { Coder } from './coding';
+import type { HostTools } from './host/protocol';
 import { codingSessionsLocation } from './location';
 import { repository } from './repository';
 import { samePathOrWithin } from '../agent/permissions/same_path_or_within';
@@ -118,8 +119,10 @@ export interface CodingStart {
 
 
 // The chat of a bot that runs on a coding agent: it shows the agent's words as they come and, when its user is in it,
-// answers what the agent asks; without ask, or when it takes no request now, they wait in Activity.
+// answers what the agent asks; without ask, or when it takes no request now, they wait in Activity. tools: the app's own, which it
+// offers the agent.
 export interface BotChat {
+	readonly tools?: HostTools;
 	text(delta: string): void;
 	ask?(request: CoderInteraction): Promise<CoderInteractionResponse> | undefined;
 }
@@ -505,6 +508,7 @@ export class CodingSessions {
 
 	private async run(entry: Live, request: CodingRunRequest, attach = false): Promise<Live> {
 		const runId = attach ? entry.runId : randomUUID();
+		const chat = this.taps.get(entry.id);
 		let started!: () => void;
 		const ready = new Promise<void>((resolve) => (started = resolve));
 		const emit = (event: CodingResponseEvent): void => {
@@ -543,7 +547,7 @@ export class CodingSessions {
 					},
 			emit,
 			// A turn a bot's chat waits on goes on when the app closes, and the chat with it at the next start.
-			this.taps.has(entry.id) ? { attach } : undefined
+			chat ? { attach, ...(chat.tools ? { tools: chat.tools } : {}) } : undefined
 		);
 		// A read-only session never waits on the user, so its turn has a time limit; a coding session has none.
 		const limit = entry.review

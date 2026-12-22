@@ -15,6 +15,7 @@ import {
 	type ToolPart,
 } from '@opencode-ai/sdk/v2';
 import { CODING_THINKING_LEVELS, type CodingThinkingLevel } from '../../../shared/coding_types';
+import { TOOLS_SERVER } from '../../../shared/hook';
 import type { AgentModule, HostIO, HostRun, SdkAdapter } from '../host/protocol';
 import { mountSkills } from '../skills/mount';
 import { installed } from './installed';
@@ -233,7 +234,7 @@ const rules = (run: HostRun): PermissionRuleset => {
 	if (run.fullAccess && !run.plan) return [{ permission: '*', pattern: '*', action: 'allow' }, ...closed];
 	return [
 		{ permission: '*', pattern: '*', action: run.readOnly || run.plan ? 'deny' : 'ask' },
-		...READ_ONLY.map((permission) => ({ permission, pattern: '*', action: 'allow' as const })),
+		...[...READ_ONLY, ...(run.tools ? [`${TOOLS_SERVER}_*`] : [])].map((permission) => ({ permission, pattern: '*', action: 'allow' as const })),
 		...closed,
 	];
 };
@@ -272,6 +273,14 @@ const runOpencode: SdkAdapter = async (run, io) => {
 	const events = new AbortController();
 	let abort = (): void => undefined;
 	try {
+		if (run.tools) {
+			const { url, token } = run.tools;
+			// Not in the config, which the commands OpenCode runs find in their environment, the token with it.
+			await client.mcp.add({
+				name: TOOLS_SERVER,
+				config: { type: 'remote', url, headers: { Authorization: `Bearer ${token}` }, oauth: false, timeout: 600_000 },
+			});
+		}
 		const permission = rules(run);
 		const { data: session } = run.sessionId
 			? await client.session.update({ sessionID: run.sessionId, permission }, { throwOnError: true })

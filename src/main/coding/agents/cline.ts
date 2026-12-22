@@ -8,6 +8,7 @@ import {
 	Agent,
 	createDefaultExecutors,
 	createDefaultTools,
+	createTool,
 	getProviderAuthHandler,
 	getProviderAuthStorageId,
 	Llms,
@@ -16,6 +17,7 @@ import {
 	RuntimeOAuthTokenManager,
 } from '@cline/sdk';
 import type { AgentModule, HostIO, SdkAdapter } from '../host/protocol';
+import { callTool } from '../host/tools';
 import { hidden } from './hidden';
 import { skillsExecutor } from '../skills/executor';
 import { packageVersion } from '../version';
@@ -158,6 +160,9 @@ const runCline: SdkAdapter = async (run, io) => {
 		// Nobody can answer mid-turn: Cline asks its questions in its reply, which the chat agent reads.
 		enableAskQuestion: false,
 	});
+	const own = (run.tools?.list ?? []).map(({ name, description, inputSchema }) =>
+		createTool({ name, description, inputSchema, execute: (input: unknown, { signal }) => callTool(run.tools!, name, input, signal) })
+	);
 	const headers = Llms.resolveProviderRequestHeaders({
 		providerId,
 		sessionId,
@@ -174,10 +179,11 @@ const runCline: SdkAdapter = async (run, io) => {
 		// Cline's --retries: the mistakes in a row it makes before it stops.
 		...(run.retries ? { execution: { maxConsecutiveMistakes: run.retries } } : {}),
 		...(headers ? { headers } : {}),
-		tools,
-		toolPolicies: Object.fromEntries(
-			tools.map((tool) => [tool.name, { autoApprove: false }])
-		),
+		tools: [...tools, ...own],
+		toolPolicies: Object.fromEntries([
+			...tools.map((tool) => [tool.name, { autoApprove: false }]),
+			...own.map((tool) => [tool.name, { autoApprove: true }]),
+		]),
 		requestToolApproval: async (request) => {
 			if (READ_ONLY.includes(request.toolName))
 				return hidden(run, request.input) ? { approved: false, reason: 'Kucedr keeps keys and sign-ins there.' } : { approved: true };

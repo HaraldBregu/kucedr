@@ -55,6 +55,7 @@ export class SdkHarness implements CodingHarness {
 			...(apiKey ? { apiKey } : {}),
 			skills: context.skills,
 			...(context.system ? { system: context.system } : {}),
+			...(context.tools ? { tools: context.tools } : {}),
 			...context.modes,
 			env: {},
 			hidden: stores(this.options.directory),

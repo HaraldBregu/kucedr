@@ -30,7 +30,7 @@ import { resourceRoot } from '../shared/resource_root';
 import { getProvider, listProviders } from '../settings_store';
 import { loadProviders } from '../models';
 import { HARNESS_PROTOCOLS } from './harness/protocols';
-import type { HostSkill } from './host/protocol';
+import type { HostSkill, HostTools } from './host/protocol';
 import { offeredSkills } from './skills/offered';
 import type { AgentsDaemon } from '../daemon/client';
 import type { CodingHarness, HarnessContext, HarnessEvent } from './harness/types';
@@ -166,13 +166,13 @@ export class Coder {
 	}
 
 	// held: the turn goes on in the agents daemon when the app closes; attach: it runs there already under this run id, so
-	// nothing new is asked of it and what it told before the app closed is told again first.
+	// nothing new is asked of it and what it told before the app closed is told again first; tools: the app's own, for a bot's turn.
 	async send(
 		ownerId: number,
 		runId: string,
 		request: CodingRunRequest,
 		emit: (event: CodingResponseEvent) => void,
-		held?: { readonly attach: boolean }
+		held?: { readonly attach: boolean; readonly tools?: HostTools }
 	): Promise<CodingRunResult> {
 		if (this.runs.has(runId)) throw new Error('Coder run id is already active.');
 		const id = request.sessionId ?? randomUUID();
@@ -274,6 +274,7 @@ export class Coder {
 				...(request.files?.length ? { files: request.files } : {}),
 				...(request.modes ? { modes: request.modes } : {}),
 				...(held ? { held: { id: runId, attach: held.attach } } : {}),
+				...(held?.tools ? { tools: held.tools } : {}),
 				signal: run.controller.signal,
 				emit: publish,
 				saveSession: async (nativeSessionId) => {

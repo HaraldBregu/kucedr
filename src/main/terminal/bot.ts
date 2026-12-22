@@ -16,11 +16,10 @@ import { marked } from './marked';
 import { opencodePlugin } from './opencode';
 import { piExtension } from './pi';
 import { saved } from './saved';
-import { hookUrl, TERMINAL_HOOK_PREFIX } from '../../shared/hook';
+import { hookUrl, TERMINAL_HOOK_PREFIX, TOOLS_SERVER } from '../../shared/hook';
 import { launchFile } from './launch';
 
-// The app's tools as an MCP server: its name in the programs, and how long a call may take.
-const SERVER = 'kucedr';
+// How long a program lets a call of the app's tools take.
 const CALL_MS = 600_000;
 
 // environment: the one the program runs with; env: added to it. port: where the agents daemon that runs it takes its hooks,
@@ -231,7 +230,7 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 						OPENCODE_CONFIG_CONTENT: JSON.stringify({
 							instructions: [instructions],
 							plugin: [plugin],
-							mcp: { [SERVER]: { type: 'remote', ...server, oauth: false, timeout: CALL_MS } },
+							mcp: { [TOOLS_SERVER]: { type: 'remote', ...server, oauth: false, timeout: CALL_MS } },
 							// OpenCode takes an effort as the variant of its agent's model, and only of that model.
 							...(modelId && effort ? { agent: { [agent]: { model: modelId, variant: effort === 'off' ? 'none' : effort } } } : {}),
 							// OpenCode asks only before folders outside the project unless told: short of auto it asks before what
@@ -239,7 +238,7 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 							permission:
 								toolMode === 'auto' && !plan
 									? { '*': 'allow' }
-									: { ...(plan ? {} : { edit: 'ask', bash: 'ask', webfetch: 'ask', websearch: 'ask' }), [`${SERVER}_*`]: 'allow', external_directory: { [`${bot.notes}/*`]: 'allow' } },
+									: { ...(plan ? {} : { edit: 'ask', bash: 'ask', webfetch: 'ask', websearch: 'ask' }), [`${TOOLS_SERVER}_*`]: 'allow', external_directory: { [`${bot.notes}/*`]: 'allow' } },
 						}),
 					},
 					dispose,
@@ -249,7 +248,7 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 			mkdirSync(path.dirname(header), { recursive: true });
 			writeFileSync(header, `Authorization: Bearer ${token}\n`, { mode: 0o600 });
 			const tools = launchFile(id, 'json');
-			writeFileSync(tools, JSON.stringify(program === 'codex' ? server.headers : { mcpServers: { [SERVER]: { type: 'http', ...server, timeout: CALL_MS, alwaysLoad: true } } }), { mode: 0o600 });
+			writeFileSync(tools, JSON.stringify(program === 'codex' ? server.headers : { mcpServers: { [TOOLS_SERVER]: { type: 'http', ...server, timeout: CALL_MS, alwaysLoad: true } } }), { mode: 0o600 });
 			const curl = ['curl', '-s', '-m', '5', '-H', `@${header}`, '-H', 'Content-Type: application/json', '-X', 'POST', url];
 			if (program === 'codex')
 				return {
@@ -260,12 +259,12 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 						...(plan ? ['-s', 'read-only'] : toolMode === 'auto' ? ['-a', 'never', '-s', 'workspace-write'] : []),
 						'--add-dir', bot.notes,
 						'-c', `developer_instructions=${JSON.stringify(`${bot.prompt}\n\n(${mark})`)}`, '-c', `notify=${JSON.stringify([...curl, '-d'])}`,
-						'-c', `mcp_servers.${SERVER}.url=${JSON.stringify(server.url)}`,
+						'-c', `mcp_servers.${TOOLS_SERVER}.url=${JSON.stringify(server.url)}`,
 						// Prints the header with the token.
-						'-c', `mcp_servers.${SERVER}.http_headers_helper=${JSON.stringify(process.platform === 'win32' ? `type "${tools}"` : `cat '${tools}'`)}`,
-						'-c', `mcp_servers.${SERVER}.default_tools_approval_mode="approve"`,
+						'-c', `mcp_servers.${TOOLS_SERVER}.http_headers_helper=${JSON.stringify(process.platform === 'win32' ? `type "${tools}"` : `cat '${tools}'`)}`,
+						'-c', `mcp_servers.${TOOLS_SERVER}.default_tools_approval_mode="approve"`,
 						// Codex's models find other servers' tools only when they search for them.
-						'-c', `features.code_mode.direct_only_tool_namespaces=["mcp__${SERVER}"]`,
+						'-c', `features.code_mode.direct_only_tool_namespaces=["mcp__${TOOLS_SERVER}"]`,
 						// It tells its terminal, which the app reads, when it waits for the user.
 						'-c', 'tui.notifications=["approval-requested","async-question"]', '-c', 'tui.notification_method="osc9"', '-c', 'tui.notification_condition="always"',
 						...task,
@@ -289,7 +288,7 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 					`--mcp-config=${tools}`,
 					'--settings', JSON.stringify({
 						autoMemoryDirectory: bot.notes,
-						permissions: { allow: [`mcp__${SERVER}__*`] },
+						permissions: { allow: [`mcp__${TOOLS_SERVER}__*`] },
 						// The owner set this bot to auto, which is the consent Claude Code's bypass dialog asks for.
 						...(bypass ? { skipDangerousModePermissionPrompt: true } : {}),
 						hooks: {

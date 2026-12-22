@@ -15,9 +15,11 @@ import {
 	type ExtensionFactory,
 	type SessionEntry,
 	type SessionTreeNode,
+	type ToolDefinition,
 } from '@earendil-works/pi-coding-agent';
 import { CODING_THINKING_LEVELS } from '../../../shared/coding_types';
 import type { AgentModule, HostIO, SdkAdapter } from '../host/protocol';
+import { callTool } from '../host/tools';
 import { hidden } from './hidden';
 
 const READ_ONLY = ['read', 'grep', 'find', 'ls'];
@@ -183,8 +185,18 @@ const runPi: SdkAdapter = async (run, io) => {
 	// ponytail: without a "provider/model" id, Pi picks its default model of a signed-in provider.
 	const model = runtime.getModel(provider, rest.join('/'));
 
+	const { tools } = run;
+	const own = (tools?.list ?? []).map(({ name, description, inputSchema }): ToolDefinition => ({
+		name,
+		label: name,
+		description,
+		parameters: inputSchema as unknown as ToolDefinition['parameters'],
+		execute: async (_id, input, signal) => ({ content: [{ type: 'text', text: await callTool(tools!, name, input, signal) }], details: {} }),
+	}));
+	const names = own.map((tool) => tool.name);
 	const gate: ExtensionFactory = (pi) => {
 		pi.on('tool_call', async (event) => {
+			if (names.includes(event.toolName)) return undefined;
 			if (READ_ONLY.includes(event.toolName))
 				return hidden(run, event.input) ? { block: true, reason: 'Kucedr keeps keys and sign-ins there.' } : undefined;
 			if (run.readOnly) return { block: true, reason: 'This session is read only.' };
@@ -222,7 +234,8 @@ const runPi: SdkAdapter = async (run, io) => {
 		modelRuntime: runtime,
 		...(model ? { model } : {}),
 		thinkingLevel: run.thinking,
-		...(run.readOnly || run.plan ? { tools: READ_ONLY } : {}),
+		...(run.readOnly || run.plan ? { tools: [...READ_ONLY, ...names] } : {}),
+		customTools: own,
 		resourceLoader,
 		sessionManager,
 		settingsManager,

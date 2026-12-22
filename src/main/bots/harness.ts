@@ -7,6 +7,7 @@ import { botIds } from '../../shared/bot_ids';
 import { BOT_PAUSE_AFTER, taskPaused } from '../../shared/bot_paused';
 import { BOT_TOOL_IDS, botTools } from '../../shared/bot_tools';
 import type { CoderInteraction, CoderInteractionResponse } from '../../shared/coding_types';
+import { TOOLS_SERVER } from '../../shared/hook';
 import { AgentChannels } from '../../shared/ipc_channels_definitions';
 import { mainCall } from '../../shared/main_call';
 import type { MemoryRoute, MemoryService } from '../../shared/memory_types';
@@ -67,6 +68,7 @@ import { botStore, type OpenWork, type TaskRun } from './store';
 import { taskedBot } from './tasked';
 import { botTool } from './tools/bot';
 import type { BotJob, BotJobs } from './tools/delegate';
+import { withTools } from './tools/host';
 import { ownTools } from './tools/own';
 import { serveTools, type BotTools } from './tools/serve';
 import { botToolset } from './tools/tools';
@@ -201,7 +203,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 
 	// Who a bot is, for its system prompt, and what kind of session it is in.
 	private role(bot: Bot, session: string, callers?: readonly string[], trigger?: BotRun['trigger']): string {
-		return `Your name is ${bot.name}.${bot.description ? `\n\n${bot.description}` : ''}\n\n${botSituation(session, callers, trigger, !bot.harness)}${bot.harness || isRemote(callers) ? '' : botPeers(bot)}`;
+		return `Your name is ${bot.name}.${bot.description ? `\n\n${bot.description}` : ''}\n\n${botSituation(session, callers, trigger)}${isRemote(callers) ? '' : botPeers(bot)}${bot.harness ? `\n\nThe tools named above are Kucedr's. In your own list their names may start with that of its server, ${TOOLS_SERVER}.` : ''}`;
 	}
 
 	protected plan(record: AgentRunRecord<BotRunOptions>): RunPlan {
@@ -271,15 +273,18 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 								session,
 								input,
 								signal,
-								codingRun(session, input, signal, {
-									harness,
-									system: role,
-									coding: this.coding,
-									memory,
-									permit: calls.jobs.permit,
-									attach: options.attach,
-									remote,
-								})
+								withTools(sessionId, this.offered(bot, sessionId, () => ({ user: options.windowId !== undefined && !options.internal, at: queuedAt })), (tools) =>
+									codingRun(session, input, signal, {
+										harness,
+										system: role,
+										tools,
+										coding: this.coding,
+										memory,
+										permit: calls.jobs.permit,
+										attach: options.attach,
+										remote,
+									})
+								)
 							),
 					}
 				: {
@@ -667,7 +672,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 					jobs,
 					chain: all ? ['main', bot.id] : chain,
 					windowed: all || (user && !handed),
-					peers: getToolConfiguration('chat', { kind: 'builtin', id: 'bot' }).permission !== 'deny',
+					peers: !isRemote(chain) && getToolConfiguration('chat', { kind: 'builtin', id: 'bot' }).permission !== 'deny',
 					coding: this.coding,
 				})
 			);

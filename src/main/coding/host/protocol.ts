@@ -27,6 +27,21 @@ export interface HostSkill {
 	readonly folder: string;
 }
 
+// A tool of the app's as a coding agent is told of it.
+export interface ToolShape {
+	readonly name: string;
+	readonly description: string;
+	readonly inputSchema: { readonly type: 'object'; readonly [key: string]: unknown };
+}
+
+// The app's own tools for the bot an agent works as, such as the one that sends another bot a message: what they are, and where the
+// app answers a call of one, in MCP, under a token.
+export interface HostTools {
+	readonly url: string;
+	readonly token: string;
+	readonly list: readonly ToolShape[];
+}
+
 export interface HostRun extends CodingModes {
 	readonly type: 'run';
 	readonly entry: string;
@@ -44,6 +59,8 @@ export interface HostRun extends CodingModes {
 	readonly skills?: readonly HostSkill[];
 	/** Added to the agent's own system prompt, each agent in the place it has for that. */
 	readonly system?: string;
+	/** The app's own tools, which run without asking, as the app has its own rules for them. */
+	readonly tools?: HostTools;
 	readonly env: Record<string, string>;
 	/** Folders and files with Kucedr's keys and sign-ins, which the agent's read tools may not open. */
 	readonly hidden: readonly string[];

@@ -1,5 +1,5 @@
 import type { AgentsDaemon } from '../../daemon/client';
-import type { AgentLogin, HostModel, HostSkill } from '../host/protocol';
+import type { AgentLogin, HostModel, HostSkill, HostTools } from '../host/protocol';
 import type {
 	CodingSettings,
 	CodingResponseEvent,
@@ -50,6 +50,8 @@ export interface HarnessContext {
 	readonly skills: readonly HostSkill[];
 	/** Added to the agent's own system prompt for this turn. */
 	readonly system?: string;
+	/** The app's own tools for the bot the agent works as. */
+	readonly tools?: HostTools;
 	/** Images and PDFs sent with the input. */
 	readonly files?: readonly CodingFile[];
 	readonly modes?: CodingModes;

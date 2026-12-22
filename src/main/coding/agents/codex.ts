@@ -3,6 +3,7 @@ import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
 import { CODING_THINKING_LEVELS, type CodingThinkingLevel } from '../../../shared/coding_types';
+import { TOOLS_SERVER } from '../../../shared/hook';
 import type { AgentModule, HostIO, SdkAdapter } from '../host/protocol';
 import { mountSkills } from '../skills/mount';
 import { installed } from './installed';
@@ -240,6 +241,20 @@ const runCodex: SdkAdapter = async (run, io) => {
 					},
 			approvalsReviewer: 'user',
 			...(run.system ? { developerInstructions: run.system } : {}),
+			...(run.tools
+				? {
+						config: {
+							[`mcp_servers.${TOOLS_SERVER}`]: {
+								url: run.tools.url,
+								http_headers: { Authorization: `Bearer ${run.tools.token}` },
+								default_tools_approval_mode: 'approve',
+								tool_timeout_sec: 600,
+							},
+							// Codex's models find a server's tools only when they search for them, unless it is named here.
+							'features.code_mode.direct_only_tool_namespaces': [`mcp__${TOOLS_SERVER}`],
+						},
+					}
+				: {}),
 			sandbox: run.readOnly ? 'read-only' : run.fullAccess ? 'danger-full-access' : 'workspace-write',
 		};
 		const opened = await connection.request<{ thread: { id: string }; model: string }>(
