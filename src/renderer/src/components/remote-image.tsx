@@ -3,12 +3,16 @@ import { ImageIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { isRemoteUrl } from '@/lib/remote';
+import { libraryFileUrl } from '@/pages/library/url';
 
 export function RemoteImage({ src, alt }: { readonly src?: string; readonly alt?: string }): React.JSX.Element {
 	const { t } = useTranslation();
 	const [loaded, setLoaded] = useState<{ src: string; data: string }>();
 	const [state, setState] = useState<'idle' | 'loading' | 'failed'>('idle');
-	if (!src || !isRemoteUrl(src)) return <img src={src} alt={alt ?? ''} />;
+	if (!src || !isRemoteUrl(src)) {
+		const local = src?.startsWith('/') ? libraryFileUrl(src) : src;
+		return local && /^(?:data|blob|local-resource|kucedr-app):/i.test(local) ? <img src={local} alt={alt ?? ''} /> : <>{alt || src}</>;
+	}
 	if (loaded?.src === src) return <img src={loaded.data} alt={alt ?? ''} />;
 	const load = (): void => {
 		setState('loading');
