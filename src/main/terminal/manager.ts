@@ -176,29 +176,24 @@ export class PtyManager {
 	}
 
 	// Takes on the bot chats' programs the agents daemon runs from an earlier start of the app, as main's with no window, once
-	// the app is ready; a create for one of their chats waits for it. leave: only the shells are taken on, and the daemon keeps what
-	// the bots' programs tell, and that they exited, for the next start.
-	adopt(ready: Promise<unknown>, leave = false): Promise<void> {
+	// the app is ready; a create for one of their chats waits for it. locked: the chats cannot be read, so the daemon keeps what the
+	// bots' programs tell, and that they exited, for the next start.
+	adopt(ready: Promise<unknown>, locked = false): Promise<void> {
 		this.adopting = ready.then(async () => {
 			for (const daemon of [this.earlier, this.daemon])
-				await (daemon && this.takeOn(daemon, leave).catch((error: unknown) => this.logger.warn('PtyManager', 'The agents daemon is not available', error)));
+				await (daemon && this.takeOn(daemon, locked).catch((error: unknown) => this.logger.warn('PtyManager', 'The agents daemon is not available', error)));
 		});
 		return this.adopting;
 	}
 
-	private async takeOn(daemon: AgentsDaemon, leave: boolean): Promise<void> {
+	private async takeOn(daemon: AgentsDaemon, locked: boolean): Promise<void> {
 		const ptys = await daemon.connect();
 		// Heard from now on, so none is missed while another is set up.
 		const held = ptys.map((item) => ({ item, kept: item.meta as Kept, process: daemon.pty(item.id, item.pid) }));
 		for (const { item, kept, process } of held) {
-			if (leave && kept.launch) {
-				// What is not answered here is told again.
-				runners.set(kept.launch.id, () => new Promise(() => undefined));
-				process.onData(() => undefined);
-				continue;
-			}
-			const dispose = kept.launch ? await this.adoptLaunch?.(kept.launch, daemon.port).catch(() => undefined) : undefined;
-			this.hold({
+			const untold = locked && kept.launch;
+			const dispose = kept.launch && !untold ? await this.adoptLaunch?.(kept.launch, daemon.port).catch(() => undefined) : undefined;
+			const session = this.hold({
 				id: kept.session,
 				shell: kept.shell,
 				args: kept.args,
@@ -212,6 +207,11 @@ export class PtyManager {
 				held: true,
 				buffer: scrub(item.buffer),
 			});
+			// The daemon tells again what is not answered, and an exit nobody hears.
+			if (untold) {
+				runners.set(untold.id, () => new Promise(() => undefined));
+				session.exitSubscription?.dispose();
+			}
 			this.logger.info('PtyManager', `Took on terminal ${kept.session} from the agents daemon`, { pid: item.pid });
 		}
 	}

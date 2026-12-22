@@ -570,7 +570,7 @@ export class Agent {
 		this.restored = this.goOn(locked).catch((error: unknown) => console.error('[Bot]', 'Open work could not go on.', error));
 	}
 
-	// locked: the chats cannot be read, so what ran on for them is left for the next start too.
+	// locked: the chats cannot be read, so the agents daemon keeps what ran on for them tells for the next start too.
 	private async goOn(locked: boolean): Promise<void> {
 		await this.terminals?.adopt(locked);
 		const held: string[] = [];
