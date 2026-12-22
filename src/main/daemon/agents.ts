@@ -307,14 +307,17 @@ const hook = (id: string, body: string): HookAnswer | Promise<HookAnswer> => {
 	// A command that ended is part of a turn that goes on, and no news once the app starts again.
 	const command = event === 'Command' || event?.startsWith('PostToolUse') === true;
 	if (command && !client) return 202;
-	// The turn goes on.
-	const goes = prompt || command || event === 'Answered';
+	// The turn goes on, also when Claude Code stopped while a subagent or workflow of its still works on it.
+	const goes = prompt || command || event === 'Answered' || /"type":\s*"(?:subagent|workflow)"/.test(body);
 	const n = tell({ t: 'hook', id, body, at: Date.now() });
 	const program = [...programs.values()].find((item) => item.hook === id);
 	if (program) {
 		program.resting = Boolean(event) && !goes;
-		if (program.asks) drop(program.asks);
-		program.asks = event === 'Notification' ? n : undefined;
+		// A permission it waits for may be that of another command that runs beside the one that ended.
+		if (!command) {
+			if (program.asks) drop(program.asks);
+			program.asks = event === 'Notification' ? n : undefined;
+		}
 		if (program.stopped) drop(program.stopped);
 		program.stopped = event === 'Interrupt' ? n : undefined;
 	}
@@ -323,9 +326,9 @@ const hook = (id: string, body: string): HookAnswer | Promise<HookAnswer> => {
 		if (program.prompt && kept.get(program.prompt)?.taken) drop(program.prompt);
 		program.prompt = n;
 	}
-	// A turn that ended needs its prompt no more, unless a subagent or workflow of Claude Code's still works on it.
-	if (program?.prompt && !goes && event !== 'Notification' && !/"type":\s*"(?:subagent|workflow)"/.test(body)) {
-		if (kept.get(program.prompt)?.taken) drop(program.prompt);
+	// A turn that ended needs its prompt no more, once an app has heard both.
+	if (program?.prompt && !goes && event !== 'Notification') {
+		if (ready && kept.get(program.prompt)?.taken) drop(program.prompt);
 		program.prompt = undefined;
 	}
 	if (!ready || !prompt) return 202;
