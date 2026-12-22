@@ -105,13 +105,13 @@ export function getProviderId(): string | undefined {
 	return chatModel().providerId || undefined;
 }
 export function setProviderId(providerId: string): void {
-	setChatModel({ providerId });
+	setChatModel({ providerId, ...(providerId !== chatModel().providerId ? { options: {} } : {}) });
 }
 export function getModelId(): string | undefined {
 	return chatModel().modelId || undefined;
 }
 export function setModelId(modelId: string): void {
-	setChatModel({ modelId });
+	setChatModel({ modelId, ...(modelId !== chatModel().modelId ? { options: {} } : {}) });
 }
 export function getModelOptions(): Record<string, unknown> {
 	return chatModel().options;
