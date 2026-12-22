@@ -477,7 +477,8 @@ are gone.
   commands go first (`reap` in the worker): once a CLI or server exits, what it was running belongs to
   the system and could no longer be found. The process tree is ended last (`harness/tree.ts`).
 - **Delete** removes a session that is not running, its log, and the harness's own copy (Codex
-  `thread/delete`, Claude `deleteSession`, Pi and Cline session files).
+  `thread/delete`, Claude `deleteSession`, Pi and Cline session files). When the harness is gone or cannot
+  delete its copy, that is logged and the rest is deleted all the same.
 - Checked 2026-12-08 and 2026-12-09 outside the app, each adapter driving its real program: Pi with
   live models; Codex's app-server with a live model, then against a scripted Responses API; the Claude
   CLI against a scripted Messages API; Cline's SDK against a scripted chat completions API. For each:

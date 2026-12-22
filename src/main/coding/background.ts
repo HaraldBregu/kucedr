@@ -167,7 +167,7 @@ export class CodingSessions {
 	}
 
 	async check(name: string): Promise<void> {
-		await this.coder.listModels(name).catch(() => undefined);
+		await this.coder.listModels(name);
 	}
 
 	// The models a signed-in agent can run, for start's model field.
