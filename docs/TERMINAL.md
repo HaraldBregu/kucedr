@@ -1,7 +1,8 @@
 # Terminal IPC Architecture
 
-Kucedr provides a backend API for local interactive shells backed by real operating-system
-pseudoterminals. It does not implement a terminal renderer in the main Kucedr UI.
+Kucedr shows terminals backed by real operating-system pseudoterminals in two places: the user's own
+shells, in the drawer under the chat, and a coding agent's own program, in the chats of bots of type
+Terminal. One set of components draws both; see [In the window](#in-the-window).
 
 ## Data flow
 
@@ -16,7 +17,8 @@ place of the main process, except on Windows; `PtyManager` talks to it as to `no
 
 `node-pty` runs only in the Electron main process and that daemon. The preload exposes a narrow typed API and never
 exposes `ipcRenderer`, `require`, `fs`, `child_process`, or `node-pty`. Callers cannot choose an
-executable. A shell belongs to the approved `webContents` that created it. A bot chat's terminal is
+executable: a window can only name one of the shells found on the computer or one of the coding agents
+the app knows. A shell belongs to the approved `webContents` that created it. A bot chat's terminal is
 known by the chat id and its program is started by a window or by main with no window; a
 window that creates it while it runs becomes one more viewer and gets the output so far (the last
 MiB, cut at a line or an escape sequence) to replay, after the DEC private modes that output left
@@ -31,7 +33,20 @@ that session. Main itself also reads and types into a bot chat's terminal; see
 macOS sessions merge the Finder/Dock environment with the user's login-shell environment through
 `shell-env`, then set only terminal-specific variables (`TERM`, `COLORTERM`, and `TERM_PROGRAM`).
 Windows prefers PowerShell 7, then Windows PowerShell, then Command Prompt. Unix systems prefer
-`$SHELL`, then zsh, bash, and sh.
+`$SHELL`, then zsh, bash, and sh. The drawer offers the others that are installed too.
+
+## Shell integration
+
+zsh and bash start through the app's own scripts in `resources/terminal`
+(`src/main/terminal/integrate.ts`): zsh with `ZDOTDIR`, bash with `--init-file`. The scripts read the
+user's startup files as the shell would, then add hooks that print the marks terminals agree on: OSC 133
+around each prompt, command (with its text) and output (with the exit code), and OSC 7 with the folder.
+fish prints them by itself. Any other shell, PowerShell too, starts as it is and shows its commands
+without marks.
+
+`track.ts` in the window reads the marks. Any program can print them, so they only draw and offer:
+nothing is run because of them. A command put back at the prompt goes in as a paste does, without control
+characters, and `paste.ts` asks before several lines go to a shell that would run each of them at once.
 
 ## What a bot's terminal tells
 
@@ -164,17 +179,40 @@ cross-platform artifacts cannot be fully validated from one host OS.
 - Verify an app view and a second window cannot control another owner's PTY.
 - Verify packaged macOS, Windows, and Linux applications load the unpacked native module.
 
+## In the window
+
+The components and their logic are in `src/renderer/src/pages/home/terminal`. `live.ts` holds one
+terminal: xterm, its link to the pty, and what the interface shows of it.
+
+- **Commands.** `Blocks.tsx` draws over the rows of a shell: a line between commands, a dot that tells how
+  each ended, the exit code of a failed one, the time of a long one, the actions of the one under the
+  pointer, and the command at the top while its output scrolls. A full-screen program has none of it.
+- **Drawer.** `Drawer.tsx` lists the shells at the right. Shells, panes, names and sizes are kept for each
+  workspace in `localStorage`, with the folder and shell each was in, so after a restart of the computer
+  they start there anew.
+- **Bots.** A split starts a new terminal session of the bot on the same program, listed with the bot's
+  sessions; closing its pane ends the program. The panes are laid out again when the chat is shown
+  again. When a program exits by itself its pane goes on as the user's shell, and Start again brings it
+  back.
+- **Replay.** The output kept for a window that opens later notes the size each part was printed at
+  (`printedAt` in `src/shared/terminal.ts`). `replay.ts` draws each part at its size and then takes the
+  window's, so lines do not break where they did not before.
+- **Links.** Web links open in the app's browser. Words that name a file or a folder are looked up when the
+  pointer comes to them (`src/main/terminal/locate.ts`), from the folder the shell is in, and open with
+  Cmd or Ctrl held: a file of the workspace in the app, any other in the file manager.
+- **What programs tell.** `signals.ts` reads titles, notices (OSC 9, OSC 777), progress (OSC 9;4), the bell
+  and texts to copy (OSC 52), the last only while the terminal has the focus. Nothing reads the
+  clipboard back to a program.
+- **Keys.** The entries of `SHORTCUTS` with `area: 'terminal'` (`src/shared/app_types.ts`) are what
+  Settings, the menus and the terminal use; `keys.ts` adds the ones not listed. While a terminal has the
+  focus its keys come before the app's: on macOS the few that both use, elsewhere all of them, as Ctrl
+  with a letter belongs to the program.
+
 ## Current scope
 
-A bot chat's terminal is shown in the main renderer, in panes: each pane splits in two, side by side
-or one above the other (the buttons that show over a pane; Cmd+D and Cmd+Shift+D on macOS,
-Ctrl+Shift+E and Ctrl+Shift+O elsewhere), in halves; the line between two panes drags to resize them. The first pane runs the chat's program; when
-that program exits by itself, the pane goes on as the user's shell in the same folder, and a button
-over the pane starts the program again. An added pane is a new terminal session of the bot on the
-same program, listed with the bot's sessions; its Close ends its program. A pane dragged by its grip
-onto another changes places with it. The panes are laid out only while the chat is shown. App views cannot consume this layer.
-Tabs, display serialization, and SSH backends are not part of the current scope. A window's own
-shell lives in the Electron main process and ends when its owner reloads, closes, or crashes, or the
-application quits. A bot chat's program ends when a viewer restarts it, main closes it, or it exits;
-when the application quits it goes on in the agents daemon, unless the user chose to stop the bots
-that work, and on Windows it ends too. No terminal starts once the application quits.
+App views cannot consume this layer. SSH backends, images in the terminal and marks for PowerShell are
+not part of the current scope. A drawer's shell runs on when its window is reloaded or closed and when
+the application quits, except on Windows, until it is closed or exits. A shell that took over from a bot's program ends with its
+window. A bot chat's program ends when a viewer restarts it, main closes it, or it exits; when the
+application quits it goes on in the agents daemon, unless the user chose to stop the bots that work, and
+on Windows it ends too. No terminal starts once the application quits.

@@ -125,7 +125,7 @@ proxy check, and a recorded local-model run. Cases and evidence (25.3–25.12), 
 (10.10), computer use (24.1–24.6, 24.9) and more browser import were built on 2026-12-02, ahead of
 this order; the mission puts new work on them after the three points, and their audit fixes are in
 area 26. The per-case route (12.4 follow-up) and proxy profiles (12.5) wait for paying firms.
-Computer use beyond what is built (24), the coding page (20), the terminal panel (14.2 onward),
+Computer use beyond what is built (24), the coding page (20), the rest of the terminal (14.5–14.7),
 integrations (17), the rest of browser import (23) and the plugin catalogue (8) wait.
 
 **What can be sold** (Offers, proposal 2026-12-03). [Order of work for the offers](OFFERS.md)

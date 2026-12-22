@@ -1,6 +1,21 @@
 # 14. Terminal
 
-Part of the [Roadmap](README.md). Status: 14.1 mostly built 2026-11-25; the rest proposal.
+Part of the [Roadmap](README.md). Status: 14.1 to 14.4 built, 14.5 its first half; 14.6
+and 14.7 open.
+
+## Built 2026-12-22: 14.2, 14.3 and the first half of 14.5
+
+The drawer under the chat and the terminals of bots, both begun earlier in December, are one set of
+components now, laid out as in VS Code, with what Warp does for commands: each command of zsh and bash is
+marked with how it ended, and its output can be copied, or put in the chat's message with one click.
+Tabs, splits, search, links on files and web pages, recent commands, theme and text size are in.
+[Terminal](../TERMINAL.md#in-the-window) describes it.
+
+- Checked by hand in the built app on macOS, with zsh and bash 3.2 and with stand-ins for the coding
+  agents. Not on Windows or Linux, and not in a packaged build.
+- Open of 14.1: flow control. A program that prints without end is limited only by the kept megabyte.
+- Open of 14.5: the agent proposes a command and the user runs it with one click.
+- Not there: marks for PowerShell, and images in the terminal.
 
 ## 14.1 progress, 2026-11-25
 
@@ -24,8 +39,8 @@ The back end is built and unit-tested: sessions owned by a window, shell detecti
 preload API (`src/main/terminal/manager.ts`, `src/main/terminal/shell.ts`,
 `src/main/ipc/terminal.ts`, `src/preload/terminal.ts`). [Terminal](../TERMINAL.md) documents it.
 
-**Nothing uses it.** There is no terminal screen anywhere in the app, and no terminal view library
-is installed.
+On 2026-11-19 nothing used it: there was no terminal screen in the app. Since December the drawer and
+the terminal bots do.
 
 ## Found in the review
 

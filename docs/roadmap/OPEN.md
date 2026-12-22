@@ -76,7 +76,7 @@ from `dev` that carries step 1, with its published clean-install check (22.5).
 outside audit (6.7), built-in Tor (11.4) and a verified confidential provider (21.18).
 
 **Waits, by the mission:** new work on cases and evidence (25), computer use (24), the coding page
-(20), the terminal panel (14.2 onward), integrations (17), more browser import (23), the plugin
+(20), the rest of the terminal (14.5–14.7), integrations (17), more browser import (23), the plugin
 catalogue and paid plugins (8), Kucedr Storage (9.1), voice approvals (19.3), more languages
 (7.2), and the consumer features: the bundled games and personal apps, the personal skills, media
 generation as a headline feature and a hosted Kucedr Cloud (added the afternoon of 2026-12-02;
@@ -236,10 +236,8 @@ Rows fully built that day have left the list: 3.39, 3.41-3.44, 16.9-16.12, 18.7-
 
 | # | Item | Left | Size |
 | --- | --- | --- | --- |
-| 14.1 | [Sound back end](TERMINAL.md) | The remainder | M |
-| 14.2 | [Terminal panel](TERMINAL.md) | All | M |
-| 14.3 | [Tabs and essentials](TERMINAL.md) | All | M |
-| 14.5 | [Terminal and chat](TERMINAL.md) | All | M |
+| 14.1 | [Sound back end](TERMINAL.md) | Flow control | S |
+| 14.5 | [Terminal and chat](TERMINAL.md) | The agent proposes a command and the user runs it with one click | M |
 | 14.6 | [Agent commands visible](TERMINAL.md) | All | M |
 | 14.7 | [Checks](TERMINAL.md) | All | S |
 | 15.2 | [Model downloads](LOCAL.md) | All | M |

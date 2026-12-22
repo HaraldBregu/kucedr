@@ -27,6 +27,15 @@ All notable changes to this project are documented in this file.
 - Settings › MCP servers shows how many tools each server has and why a server has none. Turning a server on lists its tools at once.
 - The assistant sees PNG and JPEG images that MCP tools return, when its model takes images.
 - New built-in skill `google-search`: searches Google with advanced operators for exact phrases, file types, sites, titles and dates, and checks what Google has indexed about a site you own.
+- The terminal marks each command of zsh and bash: a line parts it from the next, a dot tells how it ended, a failed one shows its exit code and a longer one the time it took. While you scroll through its output the command stays at the top. Cmd+↑ and Cmd+↓ on a Mac, Ctrl+↑ and Ctrl+↓ elsewhere, go from command to command.
+- Point at a command in the terminal to copy its output, put it at the prompt again, or ask about it in the chat, where it waits in the message field for you to send it. Its dot opens the same actions.
+- Recent Commands in the terminal, Ctrl+Option+R on a Mac and Ctrl+Alt+R elsewhere, searches the commands you ran and the folders you were in, and puts the one you pick at the prompt.
+- File and folder names in a terminal are links: Cmd-click, or Ctrl-click, opens a file of the workspace in Kucedr and shows any other in the file manager. The links some programs print behind a text work too.
+- The terminal list shows what runs in each terminal and the folder it is in, the progress a program tells, and a mark when a command ended or called for you while you were elsewhere. A command that took half a minute or longer also sends a notification when you cannot see its terminal.
+- A new terminal can start on any shell installed on your computer, terminals can be dragged into another order in the list, and one pane can be shown alone for a while.
+- Files dropped on a terminal put their paths at the prompt, and the text of all terminals can be made larger or smaller with the usual zoom keys.
+- A terminal bot's chat has Split, Find and more in its header, and each of several panes has a bar with the title of its session, to drag it, show it alone or close it. Shift+Enter writes a new line in the coding agents, and the panes are laid out again when you come back to the chat.
+- Settings › Shortcuts lists the terminal's keys, with new ones for a new terminal, closing one, and going to the next, the previous and the pane beside.
 
 ### Changed
 
@@ -50,6 +59,8 @@ All notable changes to this project are documented in this file.
 - Allow on a single MCP tool wins over its server's Always require approval. Bots then run it without asking.
 - Local MCP servers get the PATH of your terminal, so `node`, `npx` and other programs are found when Kucedr is opened from the Finder or the Dock. No other variable of your terminal reaches them.
 - The assistant reads your local MCP servers in `~/.kucedr/mcp/servers` without asking, and a command can run one there to test it. It still cannot change them, and the app's own MCP settings stay closed.
+- Killing a terminal in which a command still runs asks first, and so does pasting several lines into a shell that would run each of them at once.
+- While a terminal has the keyboard, the keys it shares with the app are the terminal's: Cmd+D splits it and Cmd+K clears it on a Mac, and on Windows and Linux Ctrl with a letter goes to the program that runs.
 
 ### Fixed
 
@@ -114,6 +125,9 @@ All notable changes to this project are documented in this file.
 - The assistant no longer asks you to approve making or deleting a bot when the request names no bot, which then failed.
 - A skills folder that lies in your workspace or in a folder you trusted can no longer be replaced by a link to open other folders: a command could do that, and the assistant then read everything behind the link without asking.
 - The assistant asks before every change to a file in your skills folder. A file it had created in the same chat could be written again with another text without asking.
+- A terminal's output looks as it did when you reload the window or open a chat again, also when it was printed at another width.
+- After a restart of the computer the terminals under the chat start in the folder and on the shell they had, no longer all in the workspace folder.
+- A text copied from a web page can no longer hide codes that end the paste into a terminal early and run what follows.
 
 ## [1.3.0] - 2026-12-21
 
