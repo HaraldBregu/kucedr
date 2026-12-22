@@ -75,7 +75,7 @@ export class BotsWindow {
 	hide(): void {
 		const win = this.window;
 		if (!win || win.isDestroyed()) return;
-		win.hide();
+		hide(win);
 	}
 
 	toggle(): void {
