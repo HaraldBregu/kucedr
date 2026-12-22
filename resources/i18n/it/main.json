@@ -332,6 +332,7 @@
 			"signOut": "Esci",
 			"update": "Aggiorna a {{version}}",
 			"updating": "Aggiornamento…",
+			"updateFailed": "Impossibile installare l'aggiornamento. Riprova più tardi.",
 			"mcp": "MCP",
 			"usage": "Utilizzo Kucedr",
 			"usageLeft": "{{remaining}} di {{total}} token rimasti",

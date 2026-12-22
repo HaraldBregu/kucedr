@@ -332,6 +332,7 @@
 			"signOut": "Sign out",
 			"update": "Update to {{version}}",
 			"updating": "Updating…",
+			"updateFailed": "The update could not be installed. Try again later.",
 			"mcp": "MCP",
 			"usage": "Kucedr usage",
 			"usageLeft": "{{remaining}} of {{total}} tokens left",

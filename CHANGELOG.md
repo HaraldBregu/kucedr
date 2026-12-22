@@ -65,6 +65,7 @@ All notable changes to this project are documented in this file.
 
 ### Fixed
 
+- On Windows the Update button opens the release page, as on macOS. It downloaded an installer the app then refused, without a word. An update that cannot be installed now says so.
 - In a workspace where you never opened a chat, your first message starts a chat of its own. It went into the newest chat there, even a bot's.
 - A chat on a model its provider no longer offers says so and asks you to choose another.
 - A bot on a coding agent that was working when Kucedr quit is told to go on at the next start. Its turn started with no text before.
