@@ -68,7 +68,7 @@ export function resolvePermission({
 							(isSkillTarget(target, writable) ||
 								(!access.folders && hasToolPermission(context, path.dirname(target))))
 						) &&
-						!(kind === 'write' && hasCreatedFile(context, target))
+						!(kind === 'write' && hasCreatedFile(context, target) && !isSkillTarget(target, writable))
 				)
 				.map(({ kind, folder }) => [`${kind}:${folder}`, { kind, root: folder }] as const)
 		).values(),
