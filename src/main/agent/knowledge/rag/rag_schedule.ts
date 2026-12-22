@@ -7,6 +7,7 @@ import { ragIndexingSignature } from './signature';
 import type { RagScheduleLogger } from './types';
 import { DEFAULT_WORKSPACE } from '../../../../shared/workspaces_types';
 import { currentWorkspace } from '../../../workspaces/current';
+import { readWorkspaces } from '../../../workspaces/read';
 import { workspaceScope } from '../../../workspaces/scope';
 import { withinWorkspace } from '../../../workspaces/within';
 
@@ -21,6 +22,7 @@ export function startRagSchedule(logger: RagScheduleLogger): void {
 	scheduleLogger = logger;
 	unsubscribe = subscribeRagConfiguration(rescheduleRagIndexing);
 	withinWorkspace(DEFAULT_WORKSPACE, schedule);
+	for (const record of readWorkspaces()) if (record.sealed) withinWorkspace(record.id, schedule);
 }
 
 export function stopRagSchedule(): void {
@@ -39,11 +41,25 @@ export function rescheduleRagIndexing(): void {
 	const job = ragJob();
 	if (job.configuration && job.configuration !== ragIndexingSignature(getRagConfiguration()))
 		cancelRagIndexing();
-	if (scheduleLogger) withinWorkspace(DEFAULT_WORKSPACE, schedule);
+	if (scheduleLogger) withinWorkspace(owner(), schedule);
+}
+
+export function unscheduleRagIndexing(): void {
+	const workspace = currentWorkspace();
+	if (!workspace.case) return;
+	cancelRagIndexing();
+	revisions.delete(workspace.id);
+	tasks.get(workspace.id)?.destroy();
+	tasks.delete(workspace.id);
 }
 
 export function getRagNextRun(): string | null {
-	return tasks.get(DEFAULT_WORKSPACE)?.getNextRun()?.toISOString() ?? null;
+	return tasks.get(owner())?.getNextRun()?.toISOString() ?? null;
+}
+
+function owner(): string {
+	const workspace = currentWorkspace();
+	return workspace.case ? workspace.id : DEFAULT_WORKSPACE;
 }
 
 function schedule(): void {

@@ -1,6 +1,7 @@
 import { rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { session } from 'electron';
+import { unscheduleRagIndexing } from '../agent/knowledge/rag/rag_schedule';
 import { closeTab } from '../agent/tools/web/browser/close';
 import { listenBots } from '../bots/listen';
 import { removeBot } from '../bots/remove';
@@ -23,6 +24,7 @@ export async function removeWorkspace(id: string): Promise<void> {
 	if (!record) throw new Error('Workspace not found.');
 	const workspace = resolveWorkspace(id);
 	withinWorkspace(id, () => {
+		unscheduleRagIndexing();
 		for (const schedule of listSchedules()) deleteSchedule(schedule.id);
 		for (const tab of workspaceTabs()) closeTab(tab);
 	});
