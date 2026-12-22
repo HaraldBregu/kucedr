@@ -257,6 +257,8 @@ export class Agent {
 	private readonly botJobs = new Map<string, BotJobRecord>();
 	// The bots' own tasks at work, by task.
 	private readonly botTasks = new Map<string, TaskRun>();
+	// The ends not told yet, since work their chat handed on is still going, by chat.
+	private readonly ends = new Map<string, () => void>();
 	// What the bots had open when the app closed, by chat, until it goes on.
 	private readonly left = new Map<string, OpenWork>();
 	// The same as saved, when this start could not read it: it is saved again as it is.
@@ -811,6 +813,7 @@ export class Agent {
 					this.drop(job.session);
 					if (job.status === 'running' && job.runId) void this.cancel(job.runId);
 					if (this.terminalWork.has(job.session)) this.stopTerminal(job.session);
+					this.ends.get(job.callerSession)?.();
 				}
 				this.saveWork();
 				return open.length > 0;
@@ -992,6 +995,7 @@ export class Agent {
 				this.botJobs.set(job.session, { ...job, status: 'stopped', finishedAt: new Date().toISOString() });
 				for (const ask of job.open?.splice(0) ?? []) ask.resolve({ approved: false });
 				this.refuse(job.session);
+				this.ends.get(job.callerSession)?.();
 			}
 			// Its terminal chats end too, the work they were opened for as stopped.
 			for (const [session, id] of this.botTerminals) if (id === botId) this.stopTerminal(session);
@@ -1075,20 +1079,25 @@ export class Agent {
 			const name = listBots().find((item) => item.id === job.bot)?.name ?? job.bot;
 			const kind = error ? 'error' : job.question ? 'question' : 'reply';
 			this.settleBotJob(job, name, kind, error ?? job.question ?? reply ?? '');
-			// A question is not an end, nor is a reply while work it handed on is open; what another user's bot asked for starts nothing here.
-			if (kind !== 'question' && !stopped && !job.callers[0]?.startsWith('remote:') && !this.handing(job.session))
+			// A question is not an end, and what another user's bot asked for starts nothing here.
+			if (kind !== 'question' && !stopped && !job.callers[0]?.startsWith('remote:'))
 				this.botEnded(job.bot, job.workspaceId, job.session, this.botChains.get(job.session) ?? [], Date.parse(job.startedAt), reply, error, undefined, endedAt);
 		};
 	}
 
-	// Whether work this chat handed to other bots is still going; its end is told when the last result has woken the chat.
+	// Whether work this chat handed to other bots is still going.
 	private handing(sessionId: string): boolean {
 		return [...this.botJobs.values()].some((job) => job.callerSession === sessionId && job.status === 'running');
 	}
 
 	// Tells the bots that wait for this one that it ended a piece of work: one of its own tasks, a task handed to it or a turn in a chat with the user.
 	// chain: the bots whose runs led to that work; a bot in it is not started by its end.
+	// While work the chat handed to other bots is still going it waits: the last result wakes the chat, whose next end counts in
+	// place of this one, and when that work is stopped, which wakes nothing, this one is told.
 	private botEnded(botId: string, workspaceId: string, session: string, chain: readonly string[], startedAt: number, reply?: string, failure?: string, task?: string, endedAt = Date.now()): void {
+		this.ends.set(session, () => this.botEnded(botId, workspaceId, session, chain, startedAt, reply, failure, task, endedAt));
+		if (this.handing(session)) return;
+		this.ends.delete(session);
 		// Its own tasks record their runs where they settle; any other work ends a run here, so a later success clears an earlier failure.
 		if (!task) {
 			recordRun(botId, { at: new Date(endedAt).toISOString(), session, trigger: 'manual', durationMs: endedAt - startedAt, ...(failure ? { error: failure } : {}) });
@@ -1206,7 +1215,7 @@ export class Agent {
 			this.saveWork();
 			recordRun(bot, { at: new Date(endedAt).toISOString(), session, task, trigger, durationMs: endedAt - startedAt, ...(failure ? { error: failure } : {}) });
 			sendToWorkspace(workspaceId, AgentChannels.sessionsChanged);
-			if (!stopped && !this.handing(session)) this.botEnded(bot, workspaceId, session, this.botChains.get(session) ?? [], startedAt, reply, failure, task, endedAt);
+			if (!stopped) this.botEnded(bot, workspaceId, session, this.botChains.get(session) ?? [], startedAt, reply, failure, task, endedAt);
 		};
 	}
 
@@ -1261,6 +1270,7 @@ export class Agent {
 
 	// The caller hears back: a bot working on its own handed task gets it as its next turn, a chat is woken.
 	private notifyBotCaller(job: BotJobRecord, report: string): Promise<unknown> | undefined {
+		this.ends.delete(job.callerSession);
 		const caller = this.botJobs.get(job.callerSession);
 		if (caller) {
 			if (caller.status === 'running') {
@@ -1647,7 +1657,7 @@ export class Agent {
 			// A turn in a chat with the user ends like a task for the bots that wait for this one; a turn that was stopped starts nothing.
 			// Tasks handed over and the bot's own tasks tell of their end where they settle.
 			const stop = result ? normalizeStopReason(result.stopReason) : undefined;
-			if (working && !chain && !controller.signal.aborted && stop !== 'cancelled' && !this.handing(request.sessionId))
+			if (working && !chain && !controller.signal.aborted && stop !== 'cancelled')
 				this.botEnded(
 					working,
 					currentWorkspace().id,
@@ -1976,7 +1986,11 @@ export class Agent {
 		const memory = this.memoryOf(resolvedSessionId);
 		const bot = sessionBot(config.workspace.sessions, resolvedSessionId);
 		const own = this.botJobs.get(resolvedSessionId);
-		if (own) this.botJobs.set(resolvedSessionId, { ...own, status: 'stopped' });
+		if (own) {
+			this.botJobs.set(resolvedSessionId, { ...own, status: 'stopped' });
+			this.ends.get(own.callerSession)?.();
+		}
+		this.ends.delete(resolvedSessionId);
 		this.refuse(resolvedSessionId);
 		this.drop(resolvedSessionId);
 		// A deleted terminal chat is not noted again, and its line goes from the bot's notes.
