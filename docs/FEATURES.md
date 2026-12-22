@@ -75,12 +75,12 @@ Provider API keys are sealed with the OS keychain in Kucedr's local application 
 - The send button becomes a stop button while a response is running. Stopping aborts the active run and rejects pending tool-approval requests.
 - Starting a new request for the same agent also cancels that agent's previous active request.
 - Empty conversations show a time-of-day greeting and six guided prompts: Plan my day, Rain sound, Create an image, Video, Brainstorm project ideas, and Draft a thank-you. Selecting one fills the composer without sending it.
-- The composer says **Ask anything** in an empty chat and **Send follow-up** in an existing one. Dictation keeps the input geometry fixed and changes its footer controls.
+- The composer says **Ask anything** in an empty chat, **Reply** in an existing one, and **Send follow-up** while a reply runs. A message is sent as it was typed, without the escape characters the editor adds for Markdown. Dictation keeps the input geometry fixed and changes its footer controls.
 
 ### Attachments
 
 - Multiple files can be attached to one request. The tray shows filenames, types, sizes, removal actions, image previews, and recorded-audio playback.
-- Queued files persist as session drafts. Sending captures them for the agent request and clears the tray.
+- An unsent message and its files are kept as a draft of their chat, unencrypted, and the draft goes when the chat is deleted. An anonymous chat's draft is held in memory only. Sending captures them for the agent request and clears the tray.
 - Submitted attachments render with the user message and are restored from conversation history.
 - Files are checked against the selected model's attachment rules when added and before sending: a type the model cannot read, or a file over the manifest's count or size limits, is refused with a message. Files with no size limit in the manifest, including text files, are limited to 5 MB.
 
@@ -506,7 +506,7 @@ Kucedr stores configuration and working data below Electron's application-data d
 | Diagnostics | Local rotating logs and crash dumps. Crash dumps are not uploaded by the current configuration.                                             |
 
 Model, database, and search provider keys are encrypted with secure device storage in the local
-provider settings file and are visible in Provider settings. MCP secrets use their local
+provider and plugin settings files and are visible in Provider settings. MCP secrets use their local
 stores and should still be protected as sensitive app data.
 
 Prompts, attachments, tool inputs, and generated content may be sent to configured model providers,
