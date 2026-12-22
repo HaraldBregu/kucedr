@@ -16,7 +16,9 @@ import { libraryFileUrl } from '@/pages/library/url';
 import { importWorkspaceAssets } from './Assets';
 import { WorkspaceAudio } from './Audio';
 import { WorkspaceCodeBlock } from './CodeBlock';
+import { AI_DRAFT } from './Draft';
 import type { CodeMirrorEditorHandle } from './Editor';
+import { separateImages } from './Images';
 import { searchKey, WorkspaceSearch } from './Search';
 import { workspaceResourceUrl } from './Resource';
 import { WorkspaceLibraryPicker } from './LibraryPicker';
@@ -34,7 +36,7 @@ interface WorkspaceMarkdownEditorProps {
 	readonly toolbarTarget: HTMLElement | null;
 	readonly path: string;
 	readonly value: string;
-	readonly onChange: (value: string) => void;
+	readonly onChange: (read: () => string) => void;
 	readonly onSave: () => void;
 	readonly onError: (message: string) => void;
 	readonly onOpenLink: (href: string) => void;
@@ -79,10 +81,6 @@ export function WorkspaceMarkdownEditor({
 			TaskList,
 			TaskItem.configure({ nested: true }),
 			Image.extend({
-				renderHTML({ HTMLAttributes }) {
-					const src = typeof HTMLAttributes.src === 'string' ? workspaceResourceUrl(path, HTMLAttributes.src) : HTMLAttributes.src;
-					return ['img', mergeAttributes(this.options.HTMLAttributes, HTMLAttributes, { src })];
-				},
 				// ponytail: audio lives in the image node so `![alt](file.mp3)` round-trips through markdown; give it its own node if it needs more than playback
 				addNodeView() {
 					const audio = ReactNodeViewRenderer((props: NodeViewProps) => <WorkspaceAudio {...props} path={path} />, { stopEvent: () => true });
@@ -131,10 +129,10 @@ export function WorkspaceMarkdownEditor({
 				},
 			}),
 		],
-		content: value,
+		content: separateImages(value),
 		contentType: 'markdown',
 		onUpdate: ({ editor: updatedEditor, transaction }) => {
-			if (transaction.docChanged) onChangeRef.current(updatedEditor.getMarkdown());
+			if (transaction.docChanged && !transaction.getMeta(AI_DRAFT)) onChangeRef.current(() => updatedEditor.getMarkdown());
 		},
 		editorProps: {
 			attributes: {
@@ -217,6 +215,7 @@ export function WorkspaceMarkdownEditor({
 	return (
 		<div
 			className="flex min-h-0 flex-1 flex-col"
+			onBlur={onSave}
 			onKeyDown={(event) => {
 				if (!event.metaKey && !event.ctrlKey) return;
 				const key = event.key.toLowerCase();
@@ -284,7 +283,7 @@ export function WorkspaceMarkdownEditor({
 					attrs: { language: script.fence },
 					content: [{ type: 'text', text: JSON.stringify({ script: pluginScriptRef(script.name, script.version, script.plugin), input: script.inputSchema?.examples?.[0] ?? {} }, null, 2) }],
 				}).run();
-			}}wide={wide} onWideChange={onWideChange} onFind={onFind} />
+			}}wide={wide} onWideChange={onWideChange} onFind={onFind} onSave={onSave} />
 			<WorkspaceOutline editor={editor} container={scrollRef} />
 			</div>
 		</div>

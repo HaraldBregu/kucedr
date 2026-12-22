@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { History, ChevronDown, ChevronRight, ChevronUp, Replace, ReplaceAll, LoaderCircle, X } from 'lucide-react';
 import { LayoutGroup, motion, useReducedMotion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
@@ -20,6 +20,7 @@ import { formatFileSize } from '@/pages/home/attachments/size';
 import type { CodeMirrorEditorHandle } from './Editor';
 import { importWorkspaceAssets } from './Assets';
 import { WorkspaceViewActions } from './Actions';
+import { rawOnly } from './Raw';
 import { ReaderOption } from './Reader';
 import { workspaceResourceUrl } from './Resource';
 import { workspaceMarkdownUrl } from './Url';
@@ -57,6 +58,8 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, r
 	const reducedMotion = useReducedMotion();
 	const [toolbarTarget, setToolbarTarget] = useState<HTMLDivElement | null>(null);
 	const [content, setContent] = useState('');
+	const [raw, setRaw] = useState(false);
+	const [revision, setRevision] = useState(0);
 	const [loading, setLoading] = useState(() => file !== null && !['image', 'audio', 'video', 'pdf', 'docx', 'unsupported'].includes(workspaceFileType(file.path).kind));
 	const [error, setError] = useState('');
 	const [saveError, setSaveError] = useState('');
@@ -72,13 +75,16 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, r
 	const [textMatchCount, setTextMatchCount] = useState(0);
 	const sheetRef = useRef<Pick<CodeMirrorEditorHandle, 'find' | 'clearSearch'>>(null);
 	const [sheetMatchCount, setSheetMatchCount] = useState<number | null>(null);
-	const pendingContent = useRef<{ readonly value: string } | null>(null);
+	const pendingContent = useRef<{ value: string | (() => string) } | null>(null);
+	const disk = useRef('');
+	const conflict = useRef(false);
 	const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 	const saveQueue = useRef(Promise.resolve());
 	const scale = reader.size / 18;
 	const theme = reader.theme === 'system' ? (isDark ? 'dark' : 'white') : reader.theme;
 	const filePath = file?.path;
 	const kind = file ? workspaceFileType(file.path).kind : null;
+	const words = useMemo(() => (kind === 'markdown' ? content.split(/\s+/).filter(Boolean).length : 0), [content, kind]);
 	const media = kind === 'image' || kind === 'audio' || kind === 'video' || kind === 'pdf';
 	const mediaUrl = file && media ? new URL(LOCAL_AGENT_URL) : null;
 	if (mediaUrl && file) {
@@ -86,9 +92,9 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, r
 		spaced(mediaUrl);
 	}
 	const searchable = kind !== null && !media && kind !== 'docx' && kind !== 'unsupported';
-	const visibleMarkdownMode = kind === 'markdown' && findOpen && content.includes('<!--') ? 'source' : markdownMode;
+	const visibleMarkdownMode = kind === 'markdown' && findOpen && raw ? 'source' : markdownMode;
 	const textSearch = kind === 'markdown' && visibleMarkdownMode === 'preview';
-	const toolbarAvailable = textSearch && !content.includes('<!--');
+	const toolbarAvailable = textSearch && !raw;
 	const toolbarVisible = toolbarAvailable && toolbar;
 	const replacer = textSearch ? textRef : editorRef;
 	const finder = kind === 'sheet' ? sheetRef : replacer;
@@ -102,6 +108,15 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, r
 			editorRef.current?.wrapSelection(items.map(({ file: asset, src, image }) => `${image ? '!' : ''}[${asset.name.replace(/\.[^.]+$/, '')}](${src})`).join('\n\n'), '');
 		}).catch((cause: unknown) => setSaveError(cause instanceof Error ? cause.message : 'Unable to add file.'));
 	};
+	const openLink = (href: string): void => {
+		if (!file) return;
+		if (/^[a-z][a-z\d+.-]*:/i.test(href)) void window.app.openExternalUrl(href);
+		else if (/^(www\.|\/\/)/i.test(href)) void window.app.openExternalUrl(`https://${href.replace(/^\/\//, '')}`);
+		else {
+			const path = decodeURIComponent(new URL(workspaceResourceUrl(file.path, href)).pathname.slice(1));
+			onFileSelect({ type: 'file', path, name: path.split('/').pop() ?? path });
+		}
+	};
 	const openFind = (): void => {
 		setFindOpen(true);
 		findInputRef.current?.select();
@@ -112,29 +127,58 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, r
 		finder.current?.clearSearch();
 	};
 
+	const show = useCallback((value: string) => {
+		disk.current = value;
+		setError('');
+		setContent(value);
+		setRaw(kind === 'markdown' && rawOnly(value));
+		setRevision((current) => current + 1);
+	}, [kind]);
+	const settle = useCallback((): string | null => {
+		const pending = pendingContent.current;
+		if (!pending) return null;
+		if (typeof pending.value === 'function') {
+			pending.value = pending.value();
+			setContent(pending.value);
+		}
+		return pending.value;
+	}, []);
 	const save = useCallback(() => {
 		if (saveTimer.current) clearTimeout(saveTimer.current);
 		saveTimer.current = null;
+		const value = settle();
 		const nextContent = pendingContent.current;
-		if (!filePath || nextContent === null) return;
-		saveQueue.current = saveQueue.current.then(() => window.agent.writeWorkspaceFile(filePath, nextContent.value))
-			.then(() => {
-				if (pendingContent.current === nextContent) pendingContent.current = null;
-				setSaveError('');
-			})
-			.catch((cause: unknown) => setSaveError(cause instanceof Error ? cause.message : t('workspaceSidebar.saveError', 'Unable to save file.')));
-	}, [filePath, t]);
+		if (!filePath || nextContent === null || value === null) return;
+		saveQueue.current = saveQueue.current.then(async () => {
+			if (pendingContent.current !== nextContent) return;
+			const latest = await window.agent.readWorkspaceFile(filePath);
+			if (latest !== disk.current) {
+				conflict.current = true;
+				pendingContent.current = null;
+				show(latest);
+				setSaveError(t('workspaceSidebar.changedOnDisk', 'Another program changed this file while you were typing. You now see its version, and your last edit was not saved.'));
+				return;
+			}
+			const text = latest.includes('\r\n') ? value.replace(/\r?\n/g, '\r\n') : value;
+			await window.agent.writeWorkspaceFile(filePath, text);
+			disk.current = text;
+			if (pendingContent.current === nextContent) pendingContent.current = null;
+			setSaveError('');
+		}).catch((cause: unknown) => setSaveError(cause instanceof Error ? cause.message : t('workspaceSidebar.saveError', 'Unable to save file.')));
+	}, [filePath, settle, show, t]);
 
 	useEffect(() => () => { save(); }, [save]);
 	useImperativeHandle(ref, () => () => {
+		conflict.current = false;
 		save();
 		return saveQueue.current.then(() => {
+			if (conflict.current) throw new Error(t('workspaceSidebar.changedOnDisk', 'Another program changed this file while you were typing. You now see its version, and your last edit was not saved.'));
 			if (pendingContent.current) throw new Error(t('workspaceSidebar.saveError', 'Unable to save file.'));
 		});
 	}, [save, t]);
 
-	const handleMarkdownChange = (value: string): void => {
-		setContent(value);
+	const handleMarkdownChange = (value: string | (() => string)): void => {
+		if (typeof value === 'string') setContent(value);
 		setSaveError('');
 		pendingContent.current = { value };
 		if (saveTimer.current) clearTimeout(saveTimer.current);
@@ -153,7 +197,7 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, r
 		setLoading(true);
 		void window.agent.readWorkspaceFile(filePath)
 			.then((value) => {
-				if (active) setContent(value);
+				if (active) show(value);
 			})
 			.catch((cause: unknown) => {
 				if (active) setError(cause instanceof Error ? cause.message : t('workspaceSidebar.fileError', 'Unable to open file.'));
@@ -162,7 +206,24 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, r
 				if (active) setLoading(false);
 			});
 		return () => { active = false; };
-	}, [filePath, kind, media, t]);
+	}, [filePath, kind, media, show, t]);
+	useEffect(() => {
+		if (!filePath || !searchable || kind === 'sheet') return undefined;
+		const name = (path: string): string => path.replaceAll('\\', '/').normalize();
+		let active = true;
+		const unsubscribe = window.agent.onWorkspaceChanged((event) => {
+			if (name(event.path) !== name(filePath)) return;
+			saveQueue.current = saveQueue.current.then(async () => {
+				if (!active || pendingContent.current) return;
+				const latest = await window.agent.readWorkspaceFile(filePath);
+				if (active && !pendingContent.current && latest !== disk.current) show(latest);
+			}).catch(() => undefined);
+		});
+		return () => {
+			active = false;
+			unsubscribe();
+		};
+	}, [filePath, kind, searchable, show]);
 	useEffect(() => {
 		if (!searchable) return undefined;
 		const find = (): void => {
@@ -188,7 +249,7 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, r
 		<Suspense fallback={<div className="p-4 text-sm text-muted-foreground">{t('workspaceSidebar.fileLoading', 'Loading file…')}</div>}>
 			<CodeMirrorEditor
 				ref={editorRef}
-				key={file.path}
+				key={`${file.path}:${revision}`}
 				value={content}
 				onChange={handleMarkdownChange}
 				onSave={save}
@@ -209,7 +270,7 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, r
 			{file && !loading ? (
 				<div className={`pointer-events-auto flex items-start gap-2 rounded-lg border bg-background/70 p-1 shadow-sm backdrop-blur-md ${toolbarVisible ? 'w-full' : ''}`}>
 					{toolbarVisible ? <div ref={setToolbarTarget} className="min-w-0 flex-1" /> : null}
-					<WorkspaceViewActions wide={wide} onWideChange={onWideChange} onFind={openFind} name={file.name} path={file.path} content={content} markdown={kind === 'markdown'} toolbar={toolbarVisible} onToolbarChange={toolbarAvailable ? (next) => { setToolbar(next); localStorage.setItem('workspace-toolbar', String(next)); } : undefined} />
+					<WorkspaceViewActions wide={wide} onWideChange={onWideChange} onFind={openFind} name={file.name} path={file.path} content={content} onError={setSaveError} markdown={kind === 'markdown'} toolbar={toolbarVisible} onToolbarChange={toolbarAvailable ? (next) => { setToolbar(next); localStorage.setItem('workspace-toolbar', String(next)); } : undefined} />
 				</div>
 			) : null}
 			{findOpen ? (
@@ -267,23 +328,22 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, r
 				<Suspense fallback={<div className="p-4 text-sm text-muted-foreground">{t('workspaceSidebar.fileLoading', 'Loading file…')}</div>}>
 					<SheetViewer ref={sheetRef} key={file.path} path={file.path} zoom={scale} query={findQuery} onMatchCount={setSheetMatchCount} />
 				</Suspense>
-			) : kind === 'markdown' && visibleMarkdownMode === 'preview' && content.includes('<!--') ? (
+			) : kind === 'markdown' && visibleMarkdownMode === 'preview' && raw ? (
 				<div className="min-h-0 flex-1 overflow-auto">
-					<article className={`workspace-markdown-content mx-auto min-h-full w-full ${wide ? '' : 'max-w-[calc(80ch+4rem)]'} px-5 pb-16 pt-24 sm:px-8`}>
-						<p className="mb-3 text-xs text-muted-foreground">{t('workspaceSidebar.commentSourceOnly', 'This file contains Markdown comments. Edit it in Source to preserve them.')}</p>
-						<Markdown className="w-full break-words" urlTransform={workspaceMarkdownUrl} components={{ ...markdownComponents, img: ({ src, alt }) => <RemoteImage src={typeof src === 'string' ? workspaceResourceUrl(file.path, src) : undefined} alt={alt} /> }}>{content}</Markdown>
+					<article className={`workspace-markdown-content mx-auto min-h-full w-full ${wide ? '' : 'max-w-[calc(80ch+4rem)]'} px-5 pb-16 pt-24 sm:px-8`} onClickCapture={(event) => {
+						const href = (event.target as Element).closest('a')?.getAttribute('href');
+						if (!href || href.startsWith('#')) return;
+						event.preventDefault();
+						event.stopPropagation();
+						openLink(href);
+					}}>
+						<p className="mb-3 text-xs text-muted-foreground">{t('workspaceSidebar.commentSourceOnly', 'The Text view would change or remove some formatting in this file, such as front matter, HTML or comments. Edit it in Raw.')}</p>
+						<Markdown className="w-full break-words" urlTransform={workspaceMarkdownUrl} components={{ ...markdownComponents, img: ({ src, alt }) => typeof src === 'string' && workspaceFileType(src).kind === 'audio' ? <AudioPlayer src={workspaceResourceUrl(file.path, src)} ariaLabel={alt ?? src} /> : <RemoteImage src={typeof src === 'string' ? workspaceResourceUrl(file.path, src) : undefined} alt={alt} /> }}>{content}</Markdown>
 					</article>
 				</div>
 			) : kind === 'markdown' && visibleMarkdownMode === 'preview' ? (
 				<Suspense fallback={<div className="p-4 text-sm text-muted-foreground">{t('workspaceSidebar.fileLoading', 'Loading file…')}</div>}>
-					<WorkspaceMarkdownEditor toolbarTarget={toolbarTarget} ref={textRef} onMatchCount={setTextMatchCount} path={file.path} value={content} onChange={handleMarkdownChange} onSave={save} onError={setSaveError} wide={wide} onWideChange={onWideChange} onFind={openFind} onOpenLink={(href) => {
-						if (/^[a-z][a-z\d+.-]*:/i.test(href)) void window.app.openExternalUrl(href);
-						else if (/^(www\.|\/\/)/i.test(href)) void window.app.openExternalUrl(`https://${href.replace(/^\/\//, '')}`);
-						else {
-							const path = decodeURIComponent(new URL(workspaceResourceUrl(file.path, href)).pathname.slice(1));
-							onFileSelect({ type: 'file', path, name: path.split('/').pop() ?? path });
-						}
-					}} />
+					<WorkspaceMarkdownEditor key={revision} toolbarTarget={toolbarTarget} ref={textRef} onMatchCount={setTextMatchCount} path={file.path} value={content} onChange={handleMarkdownChange} onSave={save} onError={setSaveError} wide={wide} onWideChange={onWideChange} onFind={openFind} onOpenLink={openLink} />
 				</Suspense>
 			) : (
 				<div className="min-h-0 flex-1 overflow-auto" style={{ fontSize: `${scale}em` }}>
@@ -300,7 +360,7 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, r
 				<footer aria-label="File information" className="flex min-h-8 shrink-0 flex-wrap items-center gap-x-3 gap-y-1 px-2 py-1.5 sm:px-3">
 					<div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
 						{typeof file.size === 'number' ? <span>{formatFileSize(file.size)}</span> : null}
-						{kind === 'markdown' ? <span>{content.split(/\s+/).filter(Boolean).length} words</span> : null}
+						{kind === 'markdown' ? <span>{words} words</span> : null}
 						{file.updatedAt || file.createdAt ? <time dateTime={file.updatedAt || file.createdAt} aria-label={`${file.updatedAt ? 'Updated' : 'Created'} ${new Date((file.updatedAt || file.createdAt)!).toLocaleString()}`} className="inline-flex items-center gap-1"><History className="size-3" aria-hidden="true" />{new Date((file.updatedAt || file.createdAt)!).toLocaleString()}</time> : null}
 					</div>
 					<Popover>
@@ -329,7 +389,7 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, r
 											size="xs"
 											aria-pressed={active}
 											className={`relative h-6 min-w-12 overflow-hidden rounded-none! px-1 text-xs first:rounded-l-lg! last:rounded-r-lg! not-first:-ml-px ${active ? 'border-primary! text-primary-foreground hover:text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`}
-											onClick={() => { closeFind(); setMarkdownMode(mode); }}
+											onClick={() => { closeFind(); setRaw(rawOnly(settle() ?? content)); setMarkdownMode(mode); }}
 										>
 											{active ? <motion.span layoutId="active-workspace-markdown-mode" className="absolute inset-0 bg-primary" transition={reducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 350, damping: 28 }} /> : null}
 											<span className="relative z-10">{label}</span>

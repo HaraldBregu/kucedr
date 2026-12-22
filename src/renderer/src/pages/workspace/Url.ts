@@ -1,6 +1,6 @@
 import { defaultUrlTransform } from 'react-markdown';
-import { LOCAL_FILE_URL } from '@shared/schemes';
+import { LOCAL_RESOURCE_SCHEME } from '@shared/schemes';
 
 export function workspaceMarkdownUrl(url: string, key: string): string {
-	return key === 'src' && url.startsWith(LOCAL_FILE_URL) ? url : defaultUrlTransform(url);
+	return key === 'src' && url.startsWith(`${LOCAL_RESOURCE_SCHEME}:`) ? url : defaultUrlTransform(url);
 }

@@ -63,7 +63,7 @@ Sources: [plugin app lookup](../src/main/apps/app_plugin_directory.ts), [app lis
 
 ## Workspace
 
-Workspace shows agent workspace files in a tree beside a resizable viewer. Its context menu creates files and folders, renames entries, and confirms deletion. Markdown opens in editable Text and Raw views and saves changes automatically; other text and code open read-only. Images, audio, video, and PDFs open in their respective viewers. The viewer can find text in supported files; unsupported files show a preview-unavailable message. Workspace changes from the host refresh the file list.
+Workspace shows agent workspace files in a tree beside a resizable viewer. Its context menu creates files and folders, renames entries, and confirms deletion. Markdown opens in editable Text and Raw views and saves changes automatically; a document with front matter, HTML, comments or other formatting the Text view cannot keep is read-only there and edited in Raw. Other text and code open in an editor that saves the same way. A file changed on disk by an agent or another program is shown again, and a text file over 10 MB is not opened. Images, audio, video, and PDFs open in their respective viewers. The viewer can find text in supported files; unsupported files show a preview-unavailable message. Workspace changes from the host refresh the file list.
 
 Sources: [Workspace page](../src/renderer/src/pages/workspace/Page.tsx), [file actions](../src/renderer/src/pages/workspace/Sidebar.tsx), [file tree](../src/renderer/src/pages/workspace/Tree.tsx), [viewer](../src/renderer/src/pages/workspace/Viewer.tsx).
 

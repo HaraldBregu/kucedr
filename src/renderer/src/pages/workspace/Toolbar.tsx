@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { Fragment, Slice, type Node as DocumentNode } from '@tiptap/pm/model';
 import { Plugin, PluginKey, TextSelection, type EditorState } from '@tiptap/pm/state';
+import type { Step } from '@tiptap/pm/transform';
 import { SPEECH_MAX_TEXT_LENGTH } from '@shared/speech_types';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import { PromptEditor } from '@/components/prompt-editor';
@@ -8,10 +10,12 @@ import { PromptSubmit } from '@/components/prompt-submit';
 import { PromptInputActions } from '@/components/ui/prompt-input';
 import { Model } from '../home/Model';
 import { modelChoice } from './Choice';
+import { AI_DRAFT } from './Draft';
 import { MediaModel } from './MediaModel';
 import { Option } from './Option';
 import { libraryFileUrl } from '@/pages/library/url';
 import { readEffort } from '../home/effort/read';
+import { unescapeMarkdown } from '@/lib/unescape';
 import { autoUpdate, flip, offset, shift, size, useFloating } from '@floating-ui/react-dom';
 import type { ChainedCommands, Editor } from '@tiptap/core';
 import { useEditorState } from '@tiptap/react';
@@ -66,6 +70,7 @@ import { getShortcutLabel, type ShortcutId } from '@shared/app_types';
 import { platform } from '@/lib/platform';
 
 const inlineAiKey = new PluginKey('workspaceInlineAi');
+const PROMPT_CONTEXT = 10_000;
 const promptPosition = (state: EditorState): number => inlineAiKey.getState(state)?.find()[0]?.from ?? state.selection.to;
 
 
@@ -130,6 +135,7 @@ interface WorkspaceToolbarProps {
 	readonly onInsertFromUrl: () => void;
 	readonly onInsertScript: (script: PluginScriptInfo) => void;
 	readonly onFind: () => void;
+	readonly onSave: () => void;
 	readonly wide: boolean;
 	readonly onWideChange: (wide: boolean) => void;
 }
@@ -137,13 +143,14 @@ interface WorkspaceToolbarProps {
 const RATIO_INPUTS = ['aspect_ratio', 'size'];
 const VOICE_INPUTS = ['voice', 'voice_id'];
 
-export function WorkspaceToolbar({ toolbarTarget, editor, linkOpen, onLinkOpenChange, onInsertFromComputer, onInsertFromLibrary, onInsertFromUrl, onInsertScript, wide, onWideChange, onFind }: WorkspaceToolbarProps): React.JSX.Element {
-	const [ai, setAi] = useState<{ from: number; to: number; text: string; doc: string; prompt: string; result: string; error: string; loading: boolean; autoApply: boolean } | null>(null);
+export function WorkspaceToolbar({ toolbarTarget, editor, linkOpen, onLinkOpenChange, onInsertFromComputer, onInsertFromLibrary, onInsertFromUrl, onInsertScript, wide, onWideChange, onFind, onSave }: WorkspaceToolbarProps): React.JSX.Element {
+	const [ai, setAi] = useState<{ from: number; to: number; text: string; doc: DocumentNode; prompt: string; result: string; error: string; loading: boolean; autoApply: boolean } | null>(null);
 	const [aiTarget, setAiTarget] = useState<HTMLElement | null>(null);
 	const [mode, setMode] = useState<'text' | 'image' | 'voice'>('text');
 	const [mediaSelection, setMediaSelection] = useState({ providerId: '', modelId: '' });
 	const requestId = useRef(0);
 	const streamId = useRef<string | null>(null);
+	const restore = useRef<(() => void) | null>(null);
 	useEffect(() => () => { requestId.current++; if (streamId.current) void window.models.text.cancelStream(streamId.current); }, []);
 	const [href, setHref] = useState('');
 	const [selection, setSelection] = useState(false);
@@ -184,8 +191,8 @@ export function WorkspaceToolbar({ toolbarTarget, editor, linkOpen, onLinkOpenCh
 			const types = new Set<string>();
 			editor.state.doc.nodesBetween(from, to, (node) => { types.add(`${node.type.name}${node.attrs.level ?? ''}`); return false; });
 			const before = $from.parent.textBetween(0, $from.parentOffset, undefined, '\ufffc');
-			const match = empty && editor.isFocused ? before.match(/\/([^/]*)$/) : null;
-			const start = match ? from - match[0].length : null;
+			const match = empty && editor.isFocused && !$from.parent.type.spec.code ? before.match(/(?:^|[\s\ufffc])\/((?:[^/\s][^/]*)?)$/) : null;
+			const start = match ? from - match[1].length - 1 : null;
 			setSlash(start !== null && start !== dismissed ? { from: start, to: from, query: match![1] } : null);
 			setSelection(editor.state.selection instanceof TextSelection && !empty && types.size === 1 && editor.isFocused && !selecting);
 			if (start === null || start !== dismissed) setDismissed(null);
@@ -215,10 +222,8 @@ export function WorkspaceToolbar({ toolbarTarget, editor, linkOpen, onLinkOpenCh
 	useEffect(() => {
 		const updateSelection = (): void => {
 			if (!editor.isFocused) return;
-			const { from, to } = editor.state.selection;
-			const text = editor.state.doc.textBetween(from, to, '\n');
-			const doc = JSON.stringify(editor.state.doc.toJSON());
-			setAi((current) => current && !current.loading && !current.autoApply ? { ...current, from, to, text, doc, error: '' } : current);
+			const { doc, selection: { from, to } } = editor.state;
+			setAi((current) => current && !current.loading && !current.autoApply ? { ...current, from, to, text: doc.textBetween(from, to, '\n'), doc, error: '' } : current);
 		};
 		editor.on('selectionUpdate', updateSelection);
 		return () => { editor.off('selectionUpdate', updateSelection); };
@@ -256,7 +261,7 @@ export function WorkspaceToolbar({ toolbarTarget, editor, linkOpen, onLinkOpenCh
 		setMode('text');
 		const { from, to } = editor.state.selection;
 		const text = editor.state.doc.textBetween(from, to, '\n');
-		const value = { from, to, text, doc: JSON.stringify(editor.state.doc.toJSON()), prompt: instruction, result: '', error: '', loading: false, autoApply: Boolean(instruction) };
+		const value = { from, to, text, doc: editor.state.doc, prompt: instruction, result: '', error: '', loading: false, autoApply: Boolean(instruction) };
 		setAi(value);
 		if (!instruction) {
 			const target = document.createElement('div');
@@ -268,7 +273,8 @@ export function WorkspaceToolbar({ toolbarTarget, editor, linkOpen, onLinkOpenCh
 		if (instruction) generate(value);
 	};
 	const generate = (value: NonNullable<typeof ai>): void => {
-		if (mode === 'voice' && !value.autoApply ? !speechText || speechTooLong : !value.prompt.trim()) return;
+		const instruction = unescapeMarkdown(value.prompt).trim();
+		if (mode === 'voice' && !value.autoApply ? !speechText || speechTooLong : !instruction) return;
 		const id = ++requestId.current;
 		setAi({ ...value, loading: true, error: '', result: '' });
 		if (mode === 'voice' && !value.autoApply) {
@@ -278,7 +284,7 @@ export function WorkspaceToolbar({ toolbarTarget, editor, linkOpen, onLinkOpenCh
 				const voice = modelChoice('text-to-speech', VOICE_INPUTS, providerId, modelId, options)?.value;
 				const result = await window.models.voice.createVoice({ text: speechText, providerId, modelId, voice });
 				if (requestId.current !== id) return;
-				if (JSON.stringify(editor.state.doc.toJSON()) !== value.doc) throw new Error('The document changed. Please start again.');
+				if (!editor.state.doc.eq(value.doc)) throw new Error('The document changed. Please start again.');
 				editor.chain().focus().insertContentAt(promptPosition(editor.state), { type: 'image', attrs: { src: libraryFileUrl(result.path), alt: 'Generated voice' } }).run();
 				setAi(null);
 			}).catch((error: unknown) => {
@@ -290,65 +296,102 @@ export function WorkspaceToolbar({ toolbarTarget, editor, linkOpen, onLinkOpenCh
 			void Promise.all([window.app.getWorkspaceImageModel(), window.app.getWorkspaceModelOptions()]).then(async ([{ providerId, modelId }, options]) => {
 				if (!providerId || !modelId) throw new Error('Select a workspace image model first.');
 				if (requestId.current !== id) return;
-				const prompt = value.text ? `${value.prompt}\n\nSelected text:\n${value.text}` : value.prompt;
+				const prompt = value.text ? `${instruction}\n\nSelected text:\n${value.text}` : instruction;
 				const ratio = modelChoice('text-to-image', RATIO_INPUTS, providerId, modelId, options);
 				const result = await window.models.image.createImage({ prompt, providerId, modelId, options: ratio ? { [ratio.name]: ratio.value } : undefined });
 				if (requestId.current !== id) return;
-				if (JSON.stringify(editor.state.doc.toJSON()) !== value.doc) throw new Error('The document changed. Please start again.');
+				if (!editor.state.doc.eq(value.doc)) throw new Error('The document changed. Please start again.');
 				if (!result.path) throw new Error('Unable to save the generated image.');
-				editor.chain().focus().insertContentAt(value.to, { type: 'image', attrs: { src: libraryFileUrl(result.path), alt: value.prompt.trim() } }).run();
+				editor.chain().focus().insertContentAt(value.to, { type: 'image', attrs: { src: libraryFileUrl(result.path), alt: instruction } }).run();
 				setAi(null);
 			}).catch((error: unknown) => {
 				if (requestId.current === id) setAi((current) => current ? { ...current, loading: false, error: error instanceof Error ? error.message : 'Unable to generate image.' } : null);
 			});
 			return;
 		}
-		const prompt = `Return only the resulting text in the original language, preserving relevant Markdown formatting. ${value.text ? `Edit the following text: ${value.prompt}\n\nText:\n${value.text}` : `Complete the document at the cursor following this instruction: ${value.prompt}\n\nReturn only the new text to insert, without repeating the existing text.\n\nBefore the cursor:\n${editor.state.doc.textBetween(0, value.from, '\n')}\n\nAfter the cursor:\n${editor.state.doc.textBetween(value.to, editor.state.doc.content.size, '\n')}`}`;
+		const { doc } = editor.state;
+		if (!doc.eq(value.doc)) {
+			setAi({ ...value, loading: false, error: 'The document changed. Please start again.' });
+			return;
+		}
+		const $from = doc.resolve(value.from);
+		const $to = doc.resolve(value.to);
+		let { from, to } = value;
+		for (let depth = 1; depth <= $from.depth; depth++) if ($from.node(depth).type.name === 'table' && $from.sharedDepth(value.to) < depth + 2) from = Math.min(from, $from.before(depth));
+		for (let depth = 1; depth <= $to.depth; depth++) if ($to.node(depth).type.name === 'table' && $from.sharedDepth(value.to) < depth + 2) to = Math.max(to, $to.after(depth));
+		const selected = $from.parent.isTextblock && !$from.parent.type.spec.code && $from.sameParent($to)
+			? doc.copy(Fragment.from(editor.schema.nodes.paragraph.create(null, doc.slice(from, to).content)))
+			: doc.cut(from, to);
+		const source = from < to ? editor.markdown?.serialize(selected.toJSON()) ?? value.text : '';
+		if (source) onSave();
+		const prompt = `Return only the resulting text in the original language, preserving relevant Markdown formatting. ${source ? `Edit the following text: ${instruction}\n\nText:\n${source}` : `Complete the document at the cursor following this instruction: ${instruction}\n\nReturn only the new text to insert, without repeating the existing text.\n\nBefore the cursor:\n${doc.textBetween(Math.max(0, value.from - PROMPT_CONTEXT), value.from, '\n')}\n\nAfter the cursor:\n${doc.textBetween(value.to, Math.min(doc.content.size, value.to + PROMPT_CONTEXT), '\n')}`}`;
 		const stream = crypto.randomUUID();
 		streamId.current = stream;
 		let output = '';
-		let end = value.to;
+		let end = to;
 		let expectedDoc = value.doc;
+		const inverted: Step[] = [];
+		restore.current = () => {
+			restore.current = null;
+			if (!source || !output || !editor.state.doc.eq(expectedDoc)) return;
+			const transaction = editor.state.tr.setMeta(AI_DRAFT, true);
+			for (const step of inverted) transaction.step(step);
+			editor.view.dispatch(transaction);
+		};
 		void window.app.getWorkspaceModel().then(({ providerId, modelId }) => {
 			if (!providerId || !modelId) throw new Error('Select a workspace model first.');
 			if (requestId.current !== id) return;
 			return window.models.text.streamText(stream, { prompt, providerId, modelId, effort: readEffort(providerId, modelId) }, (delta) => {
 				if (requestId.current !== id) return;
-				if (JSON.stringify(editor.state.doc.toJSON()) !== expectedDoc) {
+				if (!editor.state.doc.eq(expectedDoc)) {
+					restore.current = null;
 					requestId.current++;
 					void window.models.text.cancelStream(stream);
 					setAi((current) => current ? { ...current, loading: false, error: 'The document changed. Please start again.' } : null);
 					return;
 				}
 				if (!delta) return;
-				const from = output ? end : value.from;
-				const transaction = editor.state.tr.insertText(delta, from, end);
+				const start = output ? end : from;
+				const transaction = editor.state.tr.insertText(delta, start, end).setMeta(AI_DRAFT, Boolean(source));
 				end = transaction.mapping.map(end, 1);
+				transaction.steps.forEach((step, index) => inverted.unshift(step.invert(transaction.docs[index])));
 				editor.view.dispatch(transaction);
 				output += delta;
-				expectedDoc = JSON.stringify(editor.state.doc.toJSON());
+				expectedDoc = editor.state.doc;
 			});
 		}).then((result) => {
 			if (requestId.current !== id) return;
 			if (output.trim()) {
-				if (JSON.stringify(editor.state.doc.toJSON()) !== expectedDoc) {
+				if (!editor.state.doc.eq(expectedDoc)) {
+					restore.current = null;
 					setAi((current) => current ? { ...current, loading: false, error: 'The document changed. Please start again.' } : null);
 					return;
 				}
-				editor.commands.insertContentAt({ from: value.from, to: end }, output, { contentType: 'markdown' });
+				restore.current?.();
+				if (source && editor.markdown) editor.view.dispatch(editor.state.tr.replaceRange(from, to, Slice.maxOpen(editor.schema.nodeFromJSON(editor.markdown.parse(output)).content)));
+				else editor.commands.insertContentAt({ from: value.from, to: end }, output, { contentType: 'markdown' });
 				if (result?.stopReason === 'max_tokens') setAi((current) => current ? { ...current, loading: false, error: 'The reply reached the model output limit and was cut off.' } : null);
 				else setAi(null);
-			} else setAi((current) => current ? { ...current, loading: false, error: 'No text was generated. Please try again.' } : null);
+			} else {
+				restore.current?.();
+				setAi((current) => current ? { ...current, loading: false, error: 'No text was generated. Please try again.' } : null);
+			}
 		}).catch((error: unknown) => {
-			if (requestId.current === id) setAi((current) => current ? { ...current, loading: false, error: error instanceof Error ? error.message : 'Unable to generate text.' } : null);
+			if (requestId.current !== id) return;
+			restore.current?.();
+			setAi((current) => current ? { ...current, loading: false, error: error instanceof Error ? error.message : 'Unable to generate text.' } : null);
 		}).finally(() => { if (streamId.current === stream) streamId.current = null; });
+	};
+	const stopAi = (): void => {
+		requestId.current++;
+		if (streamId.current) void window.models.text.cancelStream(streamId.current);
+		restore.current?.();
+		setAi(null);
 	};
 	const submitAi = (): void => {
 		if (!ai) return;
-		if (!ai.loading) { generate(ai); return; }
-		requestId.current++;
-		if (streamId.current) void window.models.text.cancelStream(streamId.current);
-		setAi(null);
+		if (ai.loading) stopAi();
+		else generate(ai);
 	};
 	const inlineActive = Boolean(ai && !ai.autoApply);
 	useEffect(() => {
@@ -410,7 +453,7 @@ export function WorkspaceToolbar({ toolbarTarget, editor, linkOpen, onLinkOpenCh
 				{mode === 'voice' && !ai.loading && speechTooLong ? <p role="alert" className="text-sm text-destructive">This text is too long to convert to voice ({speechText.length.toLocaleString()} of {SPEECH_MAX_TEXT_LENGTH.toLocaleString()} characters). Select a shorter part of the document.</p> : null}
 				{mode === 'voice' && !speechText ? <p role="status" className="text-sm text-muted-foreground">There is no text before the prompt. Select the text to convert to voice.</p> : null}
 				{ai.error ? <p role="alert" className="text-sm text-destructive">{ai.error}</p> : null}
-				<div className="flex justify-end gap-1"><Button type="button" variant="ghost" size="sm" onClick={() => { requestId.current++; if (streamId.current) void window.models.text.cancelStream(streamId.current); setAi(null); editor.commands.focus(); }}>Close</Button></div>
+				<div className="flex justify-end gap-1"><Button type="button" variant="ghost" size="sm" onClick={() => { stopAi(); editor.commands.focus(); }}>Close</Button></div>
 			</div>, aiTarget) : null;
 	if (inlineActive) return <>{toolbar}{inlineAi}</>;
 	if ((!slash || !commands.length) && !selection && !linkOpen && (!ai || !ai.autoApply)) return <>{toolbar}{inlineAi}</>;
