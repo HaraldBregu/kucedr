@@ -1,3 +1,5 @@
+import { realPath } from '../../shared/real_path';
+import { isPathWithin } from './permissions_path';
 import { protectedRoots } from './protected';
 import { samePathOrWithin } from './same_path_or_within';
 import { sharedSkills } from './shared';
@@ -9,7 +11,7 @@ export function isProtectedTarget(target: string, kind: PermissionKind, roots = 
 			(root) =>
 				samePathOrWithin(target, root) &&
 				!(roots.foreign.includes(root) ? sharedSkills() : roots.open).some(
-					(directory) => samePathOrWithin(directory, root) && samePathOrWithin(target, directory)
+					(directory) => samePathOrWithin(directory, root) && isPathWithin(directory, realPath(target))
 				)
 		);
 	return roots.write.some(
