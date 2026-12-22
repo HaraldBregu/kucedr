@@ -78,7 +78,6 @@ import { withSkillContext } from './run_skill_context';
 import { addToolsPrompt } from '../system/system_add_tools_prompt';
 import { SERVERS_SECTION, serversPrompt } from '../system/servers';
 import { requestTools } from './run_request_tools';
-import { fits } from './fits';
 import { metadata } from '../../models/adapters/llm/metadata';
 import { mainCall } from '../../../shared/main_call';
 import type { RunParts } from './parts';
@@ -221,8 +220,9 @@ async function* loop(
 		searchEnabled &&
 		modelMetadata?.protocol === 'messages' &&
 		modelMetadata.cache?.deferTools === true;
-	const contextWindow = await resolveContextWindow(provider, modelId);
-	const skillTokenLimit = Math.floor((contextWindow ?? Infinity) / 4);
+	const skillTokenLimit = skillLoadingEnabled
+		? Math.floor(((await resolveContextWindow(provider, modelId)) ?? Infinity) / 4)
+		: Infinity;
 	const applyActivatedSkill = (skill: SkillLoadResult): void => {
 		const tokens = Math.ceil(Buffer.byteLength(skill.instructions, 'utf8') / 3);
 		if (tokens > skillTokenLimit)
@@ -333,12 +333,10 @@ async function* loop(
 		tools = filterEligibleTools(tools);
 		if (!options.tools || options.progressiveDiscovery === true) {
 			const ownIds = new Set(own.map((tool) => tool.id));
-			const waiting = tools.filter((tool) => {
+			const required = tools.filter((tool) => {
 				const { name } = mainCall(tool.id, {});
-				return !tool.upfront && !CORE_TOOL_IDS.has(name) && !ownIds.has(name);
+				return !searchEnabled || tool.upfront || CORE_TOOL_IDS.has(name) || ownIds.has(name);
 			});
-			const loadAll = !searchEnabled || (!deferTools && fits(waiting, contextWindow));
-			const required = loadAll ? tools : tools.filter((tool) => !waiting.includes(tool));
 			baseToolIds = new Set([...required.map((tool) => tool.id), TOOL_SEARCH_ID]);
 			search = createToolSearch({
 				eligible: tools,

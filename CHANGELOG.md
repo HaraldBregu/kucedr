@@ -30,7 +30,7 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
-- The assistant and the bots start with only the core tools (files, commands, subagents, skills and questions) and load the others when a task needs them, as Claude Code does. Models that cannot add a tool in the middle of a chat without paying for the whole chat again get every tool at the start, as long as the tools take little room.
+- The assistant and the bots start with only the core tools (files, commands, subagents, skills and questions) and load the others when a task needs them, as Claude Code does. A tool stays loaded for the rest of the chat.
 - A bot has exactly the tools you pick for it. A tool added to Kucedr later stays off in the bots you already have until you pick it; the bots you have keep the tools they had. Picking a tool also picks the ones it cannot work without, such as reading a page for clicking on it. Bots can now make several replacements in one file in one step too.
 - The assistant's command tool returns less and says what it left out. The output of a command comes as one stream in the order it was printed, cut to its last 2,000 lines or 50 KB, with a note that names the file holding all of it. Checking on a running command returns only what is new since the last check. The tool that manages running commands has five actions in place of ten: list, check, read the log, send keys or text, and stop; bots lose the five tools that repeated them. A command gets no colours, no pager and no input unless it asks for a terminal.
 - Reading a file returns at most 2,000 lines or 50 KB at a time and says where to continue.
