@@ -174,7 +174,7 @@ export function ModelOptions({
 							step={schema.type === 'integer' ? 1 : undefined}
 							value={
 								typeof displayedValue === 'string' || typeof displayedValue === 'number'
-									? String(displayedValue)
+									? displayedValue
 									: ''
 							}
 							onBlur={() => setCleared(undefined)}
