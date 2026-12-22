@@ -249,7 +249,7 @@ The MCP store (`mcp`) has one exception of the same kind, for reading only: `mcp
 the user's own local servers live, is read without asking by the file tools and by commands, so a
 command can also run a server there to test it. A plugin's `mcp` folder is read without asking too.
 `settings.json` and `tools.json` beside `servers` stay closed, and the exception does not count
-when `mcp` or `mcp/servers` is a link (`permissions/protected.ts`, `permissions/skills.ts`).
+when `mcp` or `mcp/servers` is a link (`permissions/servers.ts`).
 Writing into `mcp/servers` stays refused like the rest of the store: the app starts a server that
 is switched on outside the sandbox, so a file there is a program on the host.
 
