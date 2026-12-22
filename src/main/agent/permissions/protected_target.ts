@@ -4,19 +4,21 @@ import { protectedRoots } from './protected';
 import { samePathOrWithin } from './same_path_or_within';
 import { sharedSkills } from './shared';
 import type { PermissionKind } from './permissions_types';
+import { within } from './within';
 
 export function isProtectedTarget(target: string, kind: PermissionKind, roots = protectedRoots()): boolean {
+	const inside = within(target);
 	if (kind === 'read')
 		return roots.read.some(
 			(root) =>
-				samePathOrWithin(target, root) &&
+				inside(root) &&
 				!(roots.foreign.includes(root) ? sharedSkills() : roots.open).some(
 					(directory) => samePathOrWithin(directory, root) && isPathWithin(directory, realPath(target))
 				)
 		);
 	return roots.write.some(
 		(root) =>
-			samePathOrWithin(target, root) &&
+			inside(root) &&
 			!roots.writable.some(
 				(directory) => samePathOrWithin(directory, root) && isPathWithin(directory, realPath(target))
 			)
