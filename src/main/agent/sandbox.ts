@@ -49,6 +49,8 @@ const OTHER_SANDBOX_GUIDANCE =
 	'Ask your administrator to enable command sandboxing for this machine. Chat and non-command tools remain available.';
 const CLOSED_BELOW_CWD =
 	/\/\.(?:vscode|idea|claude\/(?:commands|agents)|git\/hooks)(?:\/|$)|\/\.(?:git\/config|gitconfig|gitmodules|bashrc|bash_profile|zshrc|zprofile|profile|ripgreprc|mcp\.json)$/i;
+const GIT_SETTINGS =
+	/(?:^|[\s/\\'"`:])\.git(?:[/\\]+(?:hooks|config|config\.worktree|commondir)(?![\w.-])|[/\\]*(?![\w./\\-]))/i;
 
 export interface SandboxedCommand {
 	command: string;
@@ -141,12 +143,11 @@ export class ExecSandbox {
 		const annotated = SandboxManager.annotateStderrWithSandboxFailures(commandId, stderr);
 		const output = stderr.replaceAll('\r', '');
 		const named = (text: string): boolean =>
+			GIT_SETTINGS.test(text) ||
 			text
 				.toLowerCase()
 				.split(/[\s/\\'"`:]+/)
-				.some((part, index, parts) =>
-					part === '.git' ? ['hooks', 'config'].includes(parts[index + 1]) : CONFIG_NAMES.includes(part)
-				);
+				.some((part) => part !== '.git' && CONFIG_NAMES.includes(part));
 		const permissions = getPermissions();
 		const writable = [
 			...permissions.exec.allow,

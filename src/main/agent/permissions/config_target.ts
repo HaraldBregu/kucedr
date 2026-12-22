@@ -5,6 +5,11 @@ export const CONFIG_NAMES = [
 	'.claude',
 	'.codex',
 	'.pi',
+	'.opencode',
+	'opencode.json',
+	'opencode.jsonc',
+	'.cline',
+	'.clinerules',
 	'.vscode',
 	'.idea',
 	'.mcp.json',
@@ -17,6 +22,8 @@ export const CONFIG_NAMES = [
 	'.zprofile',
 	'.profile',
 ];
+
+export const GIT_NAMES = ['hooks', 'config', 'config.worktree', 'commondir'];
 
 export function isConfigTarget(target: string): boolean {
 	return target
