@@ -1,11 +1,13 @@
 import { spawn } from 'node:child_process';
-import { mkdir } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
 import { CODING_THINKING_LEVELS, type CodingThinkingLevel } from '../../../shared/coding_types';
 import { TOOLS_SERVER } from '../../../shared/hook';
-import type { AgentModule, HostIO, SdkAdapter } from '../host/protocol';
+import type { AgentModule, HostIO, HostRun, SdkAdapter } from '../host/protocol';
+import { repository } from '../repository';
 import { mountSkills } from '../skills/mount';
+import { hidden } from './hidden';
 import { installed } from './installed';
 import { rpc, type Params, type Rpc } from './rpc';
 
@@ -16,6 +18,8 @@ const EFFORTS = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
 
 // The service tier Codex calls Fast.
 const FAST = 'priority';
+const GUIDES = ['AGENTS.override.md', 'AGENTS.md'];
+const GUIDE_LIMIT = 32 * 1024;
 
 type Model = {
 	readonly model: string;
@@ -187,12 +191,50 @@ const deleteSession: AgentModule['deleteSession'] = async (home, id) => {
 	}
 };
 
+const dropGoal = async (home: string, id: string): Promise<void> => {
+	const connection = await server(home, home);
+	try {
+		await connection.request('thread/goal/clear', { threadId: id });
+	} finally {
+		connection.close();
+	}
+};
+
+const projectFolders = (cwd: string): string[] => {
+	const root = repository(cwd) ?? cwd;
+	const folders = [cwd];
+	while (folders[0] !== root) folders.unshift(path.dirname(folders[0]));
+	return folders;
+};
+
+const trustKey = (folder: string): string =>
+	process.platform === 'win32' ? folder.replace(/[A-Z]/g, (letter) => letter.toLowerCase()) : folder;
+
+const guides = async (run: HostRun, folders: readonly string[]): Promise<string> => {
+	const parts: string[] = [];
+	let room = GUIDE_LIMIT;
+	for (const folder of folders)
+		for (const file of GUIDES.map((name) => path.join(folder, name))) {
+			const data = hidden(run, file) ? undefined : await readFile(file).catch(() => undefined);
+			if (!data) continue;
+			const text = data.subarray(0, room).toString().trim();
+			room -= Math.min(room, data.length);
+			if (text) parts.push(`Contents of ${file} (project instructions, checked into the codebase):\n\n${text}`);
+			break;
+		}
+	return parts.join('\n\n');
+};
+
 // Codex runs with its ChatGPT or API key sign-in and keeps its threads under Kucedr's data. It works
 // inside its sandbox and asks Kucedr before it needs more, such as the network or a write outside the
 // folder; a read-only session never asks and cannot write, a full-access session lifts the sandbox.
 const runCodex: SdkAdapter = async (run, io) => {
 	// Codex finds Kucedr's skills in its own skills folder, under its home.
 	await mountSkills('codex', run.home, run.skills ?? []);
+	const folders = projectFolders(run.cwd);
+	const guide = await guides(run, folders);
+	const starts = !run.sessionId && /^\/goal(?:\s|$)/.test(run.input);
+	const instructions = [starts && guide, run.system].filter(Boolean).join('\n\n');
 	const connection = await server(run.home, run.cwd);
 	const cancelled = (): Error => new Error('Codex run cancelled.');
 	let finish!: () => void;
@@ -240,10 +282,11 @@ const runCodex: SdkAdapter = async (run, io) => {
 						},
 					},
 			approvalsReviewer: 'user',
-			...(run.system ? { developerInstructions: run.system } : {}),
-			...(run.tools
-				? {
-						config: {
+			...(instructions ? { developerInstructions: instructions } : {}),
+			config: {
+				projects: Object.fromEntries(folders.map((folder) => [trustKey(folder), { trust_level: 'untrusted' }])),
+				...(run.tools
+					? {
 							[`mcp_servers.${TOOLS_SERVER}`]: {
 								url: run.tools.url,
 								http_headers: { Authorization: `Bearer ${run.tools.token}` },
@@ -252,9 +295,9 @@ const runCodex: SdkAdapter = async (run, io) => {
 							},
 							// Codex's models find a server's tools only when they search for them, unless it is named here.
 							'features.code_mode.direct_only_tool_namespaces': [`mcp__${TOOLS_SERVER}`],
-						},
-					}
-				: {}),
+						}
+					: {}),
+			},
 			sandbox: run.readOnly ? 'read-only' : run.fullAccess ? 'danger-full-access' : 'workspace-write',
 		};
 		const opened = await connection.request<{ thread: { id: string }; model: string }>(
@@ -319,7 +362,12 @@ const runCodex: SdkAdapter = async (run, io) => {
 			active = true;
 			const images = files.map((file) => ({ type: 'image', url: `data:${file.mimeType};base64,${file.base64}` }));
 			void connection
-				.request<{ turn: { id: string } }>('turn/start', { threadId, input: [...input(text), ...images], effort: level })
+				.request<{ turn: { id: string } }>('turn/start', {
+					threadId,
+					input: [...input(text), ...images],
+					effort: level,
+					...(guide ? { additionalContext: { project_instructions: { value: guide, kind: 'application' } } } : {}),
+				})
 				.then(({ turn }) => begin(turn.id), fail);
 		};
 		io.onSteer((text) => {
@@ -488,6 +536,7 @@ const runCodex: SdkAdapter = async (run, io) => {
 		// Commands the server started end with the turn; once the server exits they could not be found.
 		await io.reap();
 		connection.close();
+		if (goal && io.signal.aborted) await dropGoal(run.home, threadId).catch(() => undefined);
 	}
 };
 
