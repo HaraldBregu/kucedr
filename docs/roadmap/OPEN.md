@@ -320,9 +320,10 @@ its cause, so the log says what happened.
 The medium row 26.93 was fixed in part on 2026-12-16 and stays open: the skill creator, renamed
 `kucedr-skill-creator`, builds the skill in the workspace and installs, changes or removes it in
 `~/.kucedr/skills` with one elevated `bash` call the user approves (not run in the app). Since
-2026-12-22 the agent reads `~/.kucedr/mcp/servers` without asking and writes there after an approval
-per file, so the mcp-builder steps are no longer refused (checked with a driver, not run in the
-app). The plugin-creator skill still copies into `~/.kucedr/plugins` directly.
+2026-12-22 the agent reads `~/.kucedr/mcp/servers` without asking and commands can run a server
+there, so the mcp-builder list and test steps work (checked with a driver, not run in the app). Its
+`write` steps into that folder are still refused, as is the plugin-creator copy into
+`~/.kucedr/plugins`.
 Ten browser rows were fixed on 2026-12-17, each checked with a driver or a bare Electron run outside
 the app and none run in the app: the medium rows 26.16, 26.50 and 26.98 and the low rows 26.21,
 26.31, 26.32, 26.53, 26.122, 26.123 and 26.141. 26.50 marks a deleted workspace's partition folder

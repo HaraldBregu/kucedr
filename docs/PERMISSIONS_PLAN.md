@@ -146,7 +146,7 @@ Steps 1 and 2 are done. Both typechecks are clean, apart from the `hideIcons` er
 - The coder shell no longer sees variables exported only in the shell that launched the app.
 
 **Remaining gaps**
-- Hand-written `~/.kucedr/mcp/servers/<id>/mcp.json`: a server there stays off until the user turns it on (install record in `mcp_store_state.ts`). Since 2026-12-22 the agent reads that folder without asking and writes there after an approval per file; it was denied before.
+- Hand-written `~/.kucedr/mcp/servers/<id>/mcp.json`: a server there stays off until the user turns it on (install record in `mcp_store_state.ts`). Since 2026-12-22 the agent reads that folder without asking; a write there is still denied.
 - The protected list isn't shown in Settings.
 - The sandbox's write deny for user data covers only the children that exist when each command runs.
 - Onboarding detection for the profile tools is approximate. A clean version needs a small change in `run_stream.ts`.

@@ -84,7 +84,7 @@ export function protectedRoots(): { read: string[]; write: string[]; writable: s
 	return {
 		read: [...new Set(read)],
 		write: [...new Set(write.map(realPath))],
-		writable: [...[workspace.files, workspace.library, skillsRoot].map(realPath), ...open],
+		writable: [workspace.files, workspace.library, skillsRoot].map(realPath),
 		foreign: foreign.filter((root) => !closed.includes(root)),
 		open,
 	};

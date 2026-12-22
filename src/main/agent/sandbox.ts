@@ -89,6 +89,7 @@ export class ExecSandbox {
 				'One-time access to an outside location is unavailable on Windows. Trust the location, or run the command again with elevated: true.'
 			);
 		}
+		await Promise.all(approvedRoots.map((root) => fs.mkdir(root, { recursive: true }).catch(() => undefined)));
 		const { config } = await this.configuration(approved);
 		const customConfig = process.platform !== 'win32' || approvedRoots.length > 0
 			? {
@@ -145,7 +146,8 @@ export class ExecSandbox {
 					part === '.git' ? ['hooks', 'config'].includes(parts[index + 1]) : CONFIG_NAMES.includes(part)
 				);
 		const settings =
-			blocked && folder
+			process.platform === 'darwin' &&
+			(blocked && folder
 				? named(blocked) &&
 					(named(path.relative(folder, blocked)) ||
 						[
@@ -154,7 +156,7 @@ export class ExecSandbox {
 								.filter((grant) => grant.kind === 'exec')
 								.map(({ root }) => ({ root, recursive: true })),
 						].some((rule) => ruleMatches(rule, blocked)))
-				: stderr.split('\n').some((line) => /operation not permitted|permission denied/i.test(line) && named(line));
+				: stderr.split('\n').some((line) => /operation not permitted|permission denied/i.test(line) && named(line)));
 		const ask = settings
 			? `That path is or lies in a settings folder or file, such as .git/hooks, .git/config, .claude, .codex, .vscode, .idea or .mcp.json. A command may read one outside the workspace once its folder is in readRoots${here}, but may not create or change one inside the workspace or below a folder given in additionalRoots: ${
 					blocked && isProtectedTarget(blocked, 'write')
@@ -330,7 +332,15 @@ export class ExecSandbox {
 		const seccompPath = this.vendoredSeccompPath();
 		const reads =
 			process.platform === 'win32'
-				? { denyRead, allowRead: [...new Set([...roots(permissions.read.allow.filter(intact)), ...skillRoots()])] }
+				? {
+						denyRead,
+						allowRead: [
+							...new Set([
+								...roots(permissions.read.allow.filter(intact)),
+								...skillRoots().filter((root) => !isProtectedTarget(root, 'read', guarded)),
+							]),
+						],
+					}
 				: readPolicy(
 						[...denyRead, currentWorkspace().sessions],
 						[
@@ -342,7 +352,7 @@ export class ExecSandbox {
 						[temporary, ...toolFolders(), ...(process.platform === 'linux' ? [seccompPath] : [])],
 						[...roots(execAllow), temporary, ...approvedRoots],
 						sharedSkills().filter(
-							(root) => !isProtectedTarget(root, 'read') && !closed.some((folder) => samePathOrWithin(root, folder))
+							(root) => !isProtectedTarget(root, 'read', guarded) && !closed.some((folder) => samePathOrWithin(root, folder))
 						)
 					);
 		const config: SandboxRuntimeConfig = {
