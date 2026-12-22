@@ -10,12 +10,19 @@ export function readPolicy(
 	denies: readonly string[],
 	opened: readonly string[],
 	replaceable: readonly string[],
-	writable: readonly string[] = []
+	writable: readonly string[] = [],
+	shared: readonly string[] = []
 ): { denyRead: string[]; allowRead: string[] } {
 	const deny = denies.map((root) => (GLOB.test(root) ? root : realPath(root)));
 	const fold = (value: string): string => (process.platform === 'darwin' ? value.toLowerCase() : value);
 	const denied = deny.filter((root) => !GLOB.test(root)).map(fold);
-	const open = (root: string): boolean => !denied.some((blocked) => isPathWithin(blocked, fold(root)));
+	const kept = shared.map(fold);
+	const open = (root: string): boolean =>
+		!denied.some(
+			(blocked) =>
+				isPathWithin(blocked, fold(root)) &&
+				!kept.some((folder) => isPathWithin(blocked, folder) && isPathWithin(folder, fold(root)))
+		);
 	const user = opened.map(realPath);
 	if (user.some((root) => path.dirname(root) === root)) return { denyRead: deny, allowRead: [] };
 	const allowRead = [...user.filter(open), ...replaceable.filter((root) => open(root) && open(realPath(root)))];

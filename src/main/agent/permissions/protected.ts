@@ -13,7 +13,7 @@ import { skillsRoot } from '../skills/skills_root';
 import { browserProfiles } from './browsers';
 import { otherSessions } from './others';
 
-export function protectedRoots(): { read: string[]; write: string[]; writable: string[] } {
+export function protectedRoots(): { read: string[]; write: string[]; writable: string[]; foreign: string[] } {
 	const home = os.homedir();
 	const data = userDataLocation();
 	const workspace = currentWorkspace();
@@ -41,7 +41,11 @@ export function protectedRoots(): { read: string[]; write: string[]; writable: s
 						.filter((root): root is string => Boolean(root))
 						.map((root) => path.join(root, 'Microsoft', 'Credentials'))
 				: [];
-	const read = [
+	const foreign = [
+		...(workspace.id === DEFAULT_WORKSPACE ? [] : [base.files]),
+		...others.map((record) => record.folder),
+	].map(realPath);
+	const closed = [
 		...[
 			['.ssh'],
 			['.aws'],
@@ -57,16 +61,15 @@ export function protectedRoots(): { read: string[]; write: string[]; writable: s
 		...(process.defaultApp
 			? [path.join(app.getPath('appData'), app.getName(), 'Partitions')].filter((folder) => existsSync(folder))
 			: []),
-		...(workspace.id === DEFAULT_WORKSPACE ? [] : [base.files]),
 		...otherSessions(base.sessions, workspace.id),
-		...others.map((record) => record.folder),
 		...cases.filter((folder) => folder !== workspace.case),
 		base.memory,
 		base.rag,
 		...(workspace.case ? [base.library] : []),
 		...secretStores(),
 		...homes,
-	];
+	].map(realPath);
+	const read = [...closed, ...foreign];
 	const write = [
 		...read,
 		data,
@@ -76,8 +79,9 @@ export function protectedRoots(): { read: string[]; write: string[]; writable: s
 		...(process.platform === 'darwin' ? [path.join(home, 'Library', 'LaunchAgents')] : []),
 	];
 	return {
-		read: [...new Set(read.map(realPath))],
+		read: [...new Set(read)],
 		write: [...new Set(write.map(realPath))],
 		writable: [workspace.files, workspace.library, skillsRoot].map(realPath),
+		foreign: foreign.filter((root) => !closed.includes(root)),
 	};
 }
