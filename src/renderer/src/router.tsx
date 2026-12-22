@@ -258,11 +258,11 @@ function RootRouteComponent(): React.JSX.Element {
 								<>
 									<UNSAFE_LocationContext.Provider value={{ location: page, navigationType }}>
 										{page.pathname === '/workspace' ? (
-											<RouteWrapper fallback={<WorkspacePageLoadingSkeleton />}>
+											<RouteWrapper key="workspace" fallback={<WorkspacePageLoadingSkeleton />}>
 												<WorkspacePage />
 											</RouteWrapper>
 										) : (
-											<RouteWrapper fallback={<HomePageLoadingSkeleton />}>
+											<RouteWrapper key="home" fallback={<HomePageLoadingSkeleton />}>
 												<HomePage />
 											</RouteWrapper>
 										)}
@@ -275,11 +275,7 @@ function RootRouteComponent(): React.JSX.Element {
 								</PageTransition>
 							)}
 						</div>
-						<CommandMenu
-							key={location.pathname}
-							open={commandMenuOpen}
-							onOpenChange={setCommandMenuOpen}
-						/>
+						<CommandMenu open={commandMenuOpen} onOpenChange={setCommandMenuOpen} />
 					</div>
 				</ChatSessionContext.Provider>
 			</ChatModeContext.Provider>

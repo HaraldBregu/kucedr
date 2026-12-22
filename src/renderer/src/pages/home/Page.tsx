@@ -367,6 +367,15 @@ function PageContent(): ReactElement {
 			window.removeEventListener(APP_EVENTS.searchChat, search);
 		};
 	}, [updateMode]);
+	const requestedEvent = (location.state as { event?: string } | null)?.event;
+	useEffect(() => {
+		if (!requestedEvent || agent.opening) return;
+		const timer = window.setTimeout(() => {
+			window.dispatchEvent(new Event(requestedEvent));
+			navigate(location.pathname, { replace: true, state: null });
+		});
+		return () => window.clearTimeout(timer);
+	}, [requestedEvent, agent.opening, location.pathname, navigate]);
 	const [online, setOnline] = useState(navigator.onLine);
 	useEffect(() => {
 		const update = (): void => setOnline(navigator.onLine);
