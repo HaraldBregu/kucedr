@@ -131,7 +131,8 @@ Kucedr never runs `npm install` or lifecycle scripts, so a stdio MCP server must
 
 - `setPluginEnabled()` moves the id between the `disabled` and `enabled` lists. The core plugin can't be
   disabled. A disabled plugin's contributions disappear from every list at once.
-- `removePlugin()` deletes an installed plugin's folder. Built-in plugins can't be removed.
+- `uninstallPlugin()` deletes an installed plugin's folder with its settings, provider key and sign-in,
+  and closes its app windows. Built-in plugins can't be removed.
 - Deleting a plugin's app from Settings → Apps is refused; disable or remove the plugin instead.
 
 ## Apps

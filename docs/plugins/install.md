@@ -80,7 +80,7 @@ Installing the same id again is an in-place upgrade or downgrade. Settings and s
 
 ## Remove
 
-`removePlugin(id)` (`plugins_remove.ts`) deletes the plugin folder and clears the cache. Bundled plugins can't be removed (`Built-in plugins can be disabled but not removed.`). The plugin's settings, secrets and on or off state go with it, as do the settings of its scripts that no other plugin has and the MCP servers it added.
+`removePlugin(id)` (`plugins_remove.ts`) deletes the plugin folder and clears the cache. Bundled plugins can't be removed (`Built-in plugins can be disabled but not removed.`). The plugin's settings, secrets and on or off state go with it, as do the settings of its scripts that no other plugin has and the MCP servers it added. `uninstallPlugin(id)` (`uninstall.ts`), which Settings and the agent call, does this, then removes the plugin's provider key and sign-in and closes its app windows.
 
 ## Safety summary
 

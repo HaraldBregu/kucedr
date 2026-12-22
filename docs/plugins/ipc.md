@@ -10,7 +10,7 @@ Every handler calls `TrustedRenderer.assert(event)` first. It only accepts the m
 | `available()` | `PluginsChannels.available` | `availablePlugins()` (fetches catalog) | — |
 | `installCatalog(id)` | `PluginsChannels.installCatalog` | `installCatalogPlugin(id)` | `changed()` |
 | `installUrl(url)` | `PluginsChannels.installUrl` | `downloadPlugin(url)` (no checksum) | `changed()` |
-| `remove(id)` | `PluginsChannels.remove` | `removePlugin(id)` | `changed()` |
+| `remove(id)` | `PluginsChannels.remove` | `uninstallPlugin(id)` | `changed()` |
 | `setEnabled(id, enabled)` | `PluginsChannels.setEnabled` | `setPluginEnabled()` | `changed()` |
 | `getSettings(id)` | `PluginsChannels.getSettings` | `pluginSettings(id)` (secrets decrypted) | — |
 | `saveSettings(id, values)` | `PluginsChannels.saveSettings` | checks the value map is all strings, then `savePluginSettings()` | `changed()` |
