@@ -44,7 +44,7 @@ export class AppsIpc implements IpcModule<AppsIpcDeps> {
 			trusted.assert(event);
 			const app = listApps().find((item) => item.id === appId);
 			if (!app) throw new Error(`App not found: ${appId}`);
-			return writeAppWindowSettings(app.id, settings);
+			return writeAppWindowSettings(app, settings);
 		});
 		registerQueryWithEvent(AppsChannels.list, (event) => {
 			trusted.assert(event);

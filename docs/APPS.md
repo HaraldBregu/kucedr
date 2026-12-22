@@ -51,13 +51,13 @@ In the debug section of **Settings → Apps**, select a folder using the native 
 
 The selected folder needs a valid manifest and an existing entry file contained within that folder. Folder IDs cannot collide with an installed app or another registered debug folder. A symlink used as the selected folder is rejected, and an entry resolving outside the folder is rejected.
 
-Debug apps have a badge and their registered paths appear in Settings. Removing one unregisters it and closes its window without deleting the source folder. App-scoped SDK data still lives under `~/.kucedr/apps/<id>/data`, rather than the external source folder; unregistering the debug app does not remove that data. Window-setting changes write to the app's manifest, including the external manifest for a debug app.
+Debug apps have a badge and their registered paths appear in Settings. Removing one unregisters it and closes its window without deleting the source folder. App-scoped SDK data still lives under `~/.kucedr/apps/<id>/data`, rather than the external source folder; unregistering the debug app does not remove that data. Window-setting changes write to the app's manifest, including the external manifest for a debug app; those of an app from a plugin are kept outside the plugin (see below).
 
 Sources: [debug registration](../src/main/apps/app_debug_add.ts), [debug removal](../src/main/apps/app_debug_remove.ts), [directory resolution](../src/main/apps/app_directory.ts), [window settings persistence](../src/main/apps/app_write.ts).
 
 ## Apps from plugins
 
-A plugin can ship apps in its `apps/<app-id>/` folder. They are listed in Settings → Apps after installed and debug apps, tagged with their plugin, and open by the same `mode` rules. Their files stay inside the plugin folder; their app-scoped data still goes to `~/.kucedr/apps/<id>/data`. An installed or debug app with the same ID wins. A plugin app can't be deleted on its own: disable or remove its plugin in Settings → Plugins. See [Plugins](PLUGINS.md).
+A plugin can ship apps in its `apps/<app-id>/` folder. They are listed in Settings → Apps after installed and debug apps, tagged with their plugin, and open by the same `mode` rules. Their files stay inside the plugin folder; their app-scoped data still goes to `~/.kucedr/apps/<id>/data`, and window settings changed in Settings go to `~/.kucedr/apps/<id>/window.json`, so a plugin update keeps them. An installed or debug app with the same ID wins. A plugin app can't be deleted on its own: disable or remove its plugin in Settings → Plugins. See [Plugins](PLUGINS.md).
 
 Sources: [plugin app lookup](../src/main/apps/app_plugin_directory.ts), [app list](../src/main/apps/app_list.ts), [delete guard](../src/main/apps/app_delete.ts).
 
@@ -74,12 +74,13 @@ Sources: [Workspace page](../src/renderer/src/pages/workspace/Page.tsx), [file a
 | `~/.kucedr/apps/<id>/`                | Installed app files                 |
 | `~/.kucedr/apps/<id>/data/store.json` | App-scoped key/value data           |
 | `~/.kucedr/apps/<id>/data/files/`     | App-scoped files                    |
+| `~/.kucedr/apps/<id>/window.json`     | Window settings of a plugin app     |
 | `~/.kucedr/settings/apps-debug.json`  | Registered external app paths       |
 | External debug folder                 | Debug app source/build and manifest |
 
 The data root can be overridden by `KUCEDR_E2E_DATA_ROOT` for tests. App-scoped file and value APIs validate IDs and reject invalid storage paths or symlink storage directories.
 
-**Details → Window** (shown for `window` apps) controls width, height, minimum dimensions, resizability, maximization, system frame, transparency, always-on-top, window type (`normal`, `panel` on macOS, `toolbar` on Windows and Linux), and the macOS title bar style. Changes apply on the next opening of the app window. Host defaults are 820×640 with a 620×480 minimum, resizable and maximizable, frameless, transparent, not always on top, a normal window type, and a hidden title bar. Selecting default values removes the custom window section from the manifest.
+**Details → Window** (shown for `window` apps) controls width, height, minimum dimensions, resizability, maximization, system frame, transparency, always-on-top, window type (`normal`, `panel` on macOS, `toolbar` on Windows and Linux), and the macOS title bar style. Changes apply on the next opening of the app window. Host defaults are 820×640 with a 620×480 minimum, resizable and maximizable, frameless, transparent, not always on top, a normal window type, and a hidden title bar. Selecting default values removes the custom window section from the manifest, or empties `window.json` for a plugin app.
 
 Sources: [data root](../src/main/shared/user_data_location.ts), [value storage](../src/main/apps/app_values.ts), [file storage](../src/main/apps/app_files.ts), [debug registry](../src/main/apps/app_debug_store.ts), [window settings UI](../src/renderer/src/pages/settings/pages/apps/details/Window.tsx), [window defaults](../src/shared/app_window_settings.ts).
 
