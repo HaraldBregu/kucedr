@@ -207,7 +207,7 @@ export function getToolConfiguration(
 			principal: profileId,
 			scope,
 			grant: getAgentProfileGrant(profileId, tool),
-			fallback: getAgentToolDefault(tool),
+			fallback: getAgentToolDefault(tool, scope),
 			workspace: currentWorkspace().id,
 		}),
 	};

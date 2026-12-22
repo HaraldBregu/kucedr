@@ -13,6 +13,7 @@ import {
 	type AgentToolProfile,
 	type AgentToolProfileId,
 	type AgentToolReference,
+	type AgentToolScope,
 } from '../../shared/agent_tools';
 import { getMcpToolPermission } from '../mcp/mcp_tool_permission';
 import { deserializeTaskStore, serializeTaskStore } from './agent_profile_tasks_storage';
@@ -333,7 +334,9 @@ export function getAgentProfileGrant(
 	return Object.hasOwn(tools, key) ? tools[key] : undefined;
 }
 
-export function getAgentToolDefault(tool: AgentToolReference): AgentToolPermission {
+export function getAgentToolDefault(tool: AgentToolReference, scope?: AgentToolScope): AgentToolPermission {
+	// Memory asks before a change; looking a fact up is only a read.
+	if (tool.kind === 'builtin' && tool.id === 'memory' && scope === 'read') return DEFAULT_TOOL.permission;
 	if (tool.kind === 'builtin')
 		return (
 			DEFAULT_TOOL_SETTINGS[tool.id] ??

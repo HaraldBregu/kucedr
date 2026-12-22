@@ -437,7 +437,7 @@ export class Memory implements MemoryService {
 		const markdown = await this.read();
 		// Set first, so a tidy-up that fails waits a day too instead of costing a call after every chat.
 		await this.lock(async () => this.persist({ ...this.state, lastTidy: new Date().toISOString() }));
-		const next = await tidyMemory(this.dependencies, model, markdown, this.state.suppressed, signal);
+		const next = await tidyMemory(this.dependencies, model, markdown, this.state.suppressed, signal, sessionId);
 		await this.lock(async () => {
 			signal.throwIfAborted();
 			if (next === markdown || revision !== this.revision || markdown !== (await this.read())) return;
