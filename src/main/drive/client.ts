@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
-import { readFile, readdir } from 'node:fs/promises';
-import { createWriteStream } from 'node:fs';
+import { readFile, readdir, stat } from 'node:fs/promises';
+import { createReadStream, createWriteStream } from 'node:fs';
 import { basename, join } from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
@@ -18,6 +18,7 @@ import {
 const BASE = 'https://www.googleapis.com';
 const FIELDS = 'id,name,mimeType,description,parents,size,modifiedTime,webViewLink,properties,md5Checksum,trashed';
 const FOLDER = 'application/vnd.google-apps.folder';
+const STREAMED = 5 * 1024 * 1024;
 
 export class DriveClient {
 	private async request(path: string, init: RequestInit = {}): Promise<Response> {
@@ -158,30 +159,56 @@ export class DriveClient {
 		await pipeline(Readable.fromWeb(response.body as never), createWriteStream(destination));
 	}
 
+	private async send(path: string, size: number, mimeType: string, name: string, parentId: string, existing?: DriveFile): Promise<void> {
+		const target = existing ? `/upload/drive/v3/files/${encodeURIComponent(existing.id)}` : '/upload/drive/v3/files';
+		const session = await this.request(`${target}?uploadType=resumable&fields=id`, {
+			method: existing ? 'PATCH' : 'POST',
+			headers: { 'Content-Type': 'application/json; charset=UTF-8', 'X-Upload-Content-Type': mimeType, 'X-Upload-Content-Length': String(size) },
+			body: JSON.stringify(existing ? {} : { name, mimeType, parents: [parentId] }),
+		});
+		const location = session.headers.get('location');
+		if (!location) throw new Error('Google Drive returned no upload address.');
+		const response = await fetch(location, {
+			method: 'PUT',
+			headers: { 'Content-Type': mimeType, 'Content-Length': String(size) },
+			body: Readable.toWeb(createReadStream(path, { end: size - 1 })),
+			duplex: 'half',
+		} as RequestInit);
+		if (!response.ok)
+			throw new Error(`Google Drive request failed (${response.status}): ${(await response.text()).slice(0, 500)}`);
+	}
+
 	async sync(folderPath: string): Promise<DriveSyncResult> {
-		const result = { uploaded: 0, skipped: 0, failed: 0 };
+		const result: DriveSyncResult = { uploaded: 0, skipped: 0, failed: 0 };
 		const root = await this.findOrCreateFolder('Kucedr Backup', 'root');
 		const destination = await this.findOrCreateFolder(basename(folderPath), root.id);
 		const visit = async (local: string, parentId: string): Promise<void> => {
-			for (const entry of await readdir(local, { withFileTypes: true })) {
+			const entries = await readdir(local, { withFileTypes: true });
+			const stored = await this.listQuery(`trashed = false and '${parentId}' in parents`);
+			for (const entry of entries) {
 				if (entry.isSymbolicLink()) continue;
 				const path = join(local, entry.name);
+				const existing = stored.find((file) => file.name === entry.name && (file.mimeType === FOLDER) === entry.isDirectory());
 				try {
 					if (entry.isDirectory()) {
-						const folder = await this.findOrCreateFolder(entry.name, parentId);
+						const folder = existing ?? await this.create({ name: entry.name, mimeType: FOLDER, parentId });
 						await visit(path, folder.id);
 					} else if (entry.isFile()) {
-						const bytes = await readFile(path);
-						const hash = createHash('md5').update(bytes).digest('hex');
-						const existing = (await this.listQuery(`trashed = false and '${parentId}' in parents and name = '${entry.name.replaceAll('\\', '\\\\').replaceAll("'", "\\'")}'`))[0];
-						if (existing?.md5Checksum === hash) { result.skipped++; continue; }
+						const hash = createHash('md5');
+						await pipeline(createReadStream(path), hash);
+						if (existing?.md5Checksum === hash.digest('hex')) { result.skipped++; continue; }
 						const mimeType = /\.(txt|md|csv|tsv|html|css|js|ts|tsx|jsx)$/i.test(entry.name) ? 'text/plain'
 							: /\.json$/i.test(entry.name) ? 'application/json' : 'application/octet-stream';
-						if (existing) await this.request(`/upload/drive/v3/files/${encodeURIComponent(existing.id)}?uploadType=media`, { method: 'PATCH', headers: { 'Content-Type': mimeType }, body: bytes });
-						else await this.upload({ name: entry.name, parentId, mimeType }, bytes);
+						const { size } = await stat(path);
+						if (size > STREAMED) await this.send(path, size, mimeType, entry.name, parentId, existing);
+						else if (existing) await this.request(`/upload/drive/v3/files/${encodeURIComponent(existing.id)}?uploadType=media`, { method: 'PATCH', headers: { 'Content-Type': mimeType }, body: await readFile(path) });
+						else await this.upload({ name: entry.name, parentId, mimeType }, await readFile(path));
 						result.uploaded++;
 					}
-				} catch { result.failed++; }
+				} catch (error) {
+					result.failed++;
+					result.error ??= `${path}: ${error instanceof Error ? error.message : String(error)}`;
+				}
 			}
 		};
 		await visit(folderPath, destination.id);
