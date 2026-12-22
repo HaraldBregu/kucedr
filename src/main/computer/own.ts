@@ -1,4 +1,4 @@
-import { desktopCapturer } from 'electron';
+import { BrowserWindow, desktopCapturer } from 'electron';
 import { driverCall, DRIVER_SESSION } from './driver';
 import { pointerWindow } from './pointer';
 
@@ -13,11 +13,21 @@ export async function ownsPoint(x: number, y: number, signal?: AbortSignal): Pro
 	const reply = await driverCall('list_windows', { session: DRIVER_SESSION, on_screen_only: true }, signal);
 	if (reply.isError || !reply.json) throw new Error(reply.text || 'The open windows could not be listed.');
 	const skipped = pointerWindow();
+	const holds = (bounds: Shown['bounds']): boolean =>
+		x >= bounds.x && x < bounds.x + bounds.width && y >= bounds.y && y < bounds.y + bounds.height;
+	if (
+		process.platform === 'darwin' &&
+		BrowserWindow.getAllWindows().some(
+			(window) =>
+				window.isAlwaysOnTop() &&
+				window.isVisible() &&
+				holds(window.getBounds()) &&
+				Number(window.getMediaSourceId().split(':')[1]) !== skipped
+		)
+	)
+		return true;
 	const { windows } = JSON.parse(reply.json) as { windows: Shown[] };
-	const under = windows.filter(
-		({ window_id, bounds }) =>
-			window_id !== skipped && x >= bounds.x && x < bounds.x + bounds.width && y >= bounds.y && y < bounds.y + bounds.height
-	);
+	const under = windows.filter(({ window_id, bounds }) => window_id !== skipped && holds(bounds));
 	const own = under.filter(({ pid }) => pid === process.pid).map(({ z_index }) => z_index ?? Infinity);
 	if (!own.length) return false;
 	const seen =

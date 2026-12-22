@@ -64,7 +64,7 @@ async function look(signal?: AbortSignal): ReturnType<typeof screenshot> {
 
 async function refuseOwn(input: Input, signal?: AbortSignal): Promise<void> {
 	const typing = input.action === 'type' || input.action === 'key';
-	let own = typing && (process.platform === 'darwin' ? app.isActive() : BrowserWindow.getFocusedWindow() !== null);
+	let own = typing && ((process.platform === 'darwin' && app.isActive()) || BrowserWindow.getFocusedWindow() !== null);
 	if (POINTING.includes(input.action)) {
 		if (seenBy === undefined || seenBy !== driverPid()) await look(signal);
 		for (const [x, y] of [[input.x, input.y], [input.to_x, input.to_y]])
