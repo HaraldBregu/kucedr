@@ -22,6 +22,7 @@ import type { EnvironmentManager } from './environment';
 import type { TerminalSession } from './session';
 import type { ShellDetector } from './shell';
 import { typed } from './typed';
+import { runners } from '../tasks/tasks_hook_state';
 import { scrub } from '../shield/scrub';
 
 export type PtySpawn = (
@@ -175,20 +176,27 @@ export class PtyManager {
 	}
 
 	// Takes on the bot chats' programs the agents daemon runs from an earlier start of the app, as main's with no window, once
-	// the app is ready; a create for one of their chats waits for it.
-	adopt(ready: Promise<unknown>): Promise<void> {
+	// the app is ready; a create for one of their chats waits for it. leave: only the shells are taken on, and the daemon keeps what
+	// the bots' programs tell, and that they exited, for the next start.
+	adopt(ready: Promise<unknown>, leave = false): Promise<void> {
 		this.adopting = ready.then(async () => {
 			for (const daemon of [this.earlier, this.daemon])
-				await (daemon && this.takeOn(daemon).catch((error: unknown) => this.logger.warn('PtyManager', 'The agents daemon is not available', error)));
+				await (daemon && this.takeOn(daemon, leave).catch((error: unknown) => this.logger.warn('PtyManager', 'The agents daemon is not available', error)));
 		});
 		return this.adopting;
 	}
 
-	private async takeOn(daemon: AgentsDaemon): Promise<void> {
+	private async takeOn(daemon: AgentsDaemon, leave: boolean): Promise<void> {
 		const ptys = await daemon.connect();
 		// Heard from now on, so none is missed while another is set up.
 		const held = ptys.map((item) => ({ item, kept: item.meta as Kept, process: daemon.pty(item.id, item.pid) }));
 		for (const { item, kept, process } of held) {
+			if (leave && kept.launch) {
+				// What is not answered here is told again.
+				runners.set(kept.launch.id, () => new Promise(() => undefined));
+				process.onData(() => undefined);
+				continue;
+			}
 			const dispose = kept.launch ? await this.adoptLaunch?.(kept.launch, daemon.port).catch(() => undefined) : undefined;
 			this.hold({
 				id: kept.session,

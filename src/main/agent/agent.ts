@@ -533,8 +533,9 @@ export class Agent {
 	private restore(): void {
 		const saved = botStore().get('left');
 		// Without the vault key none of it can be read, so it stays on disk for a start that has the key.
-		if (isVaultLocked()) this.unread = saved;
-		for (const { tries, ...item } of this.unread.length ? [] : saved) {
+		const locked = isVaultLocked();
+		if (locked) this.unread = saved;
+		for (const { tries, ...item } of locked ? [] : saved) {
 			let job: BotJobRecord | undefined;
 			let { status, text } = item;
 			try {
@@ -561,11 +562,12 @@ export class Agent {
 			if (job?.status === 'running' && job.address) this.awaitWord(job, REMOTE_LATE_MS, 'No answer came. One sent while Kucedr was closed is lost.');
 			else if (!job || job.status === 'running') this.left.set(item.session, { ...item, status, text });
 		}
-		this.restored = this.goOn().catch((error: unknown) => console.error('[Bot]', 'Open work could not go on.', error));
+		this.restored = this.goOn(locked).catch((error: unknown) => console.error('[Bot]', 'Open work could not go on.', error));
 	}
 
-	private async goOn(): Promise<void> {
-		await this.terminals?.adopt();
+	// locked: the chats cannot be read, so what ran on for them is left for the next start too.
+	private async goOn(locked: boolean): Promise<void> {
+		await this.terminals?.adopt(locked);
 		const held: string[] = [];
 		for (const { bot: id, session, status, own, text } of [...this.left.values()]) {
 			if (!this.left.has(session)) continue;
@@ -609,7 +611,7 @@ export class Agent {
 		}
 		this.saveWork();
 		await this.terminals?.ready();
-		if (!this.unread.length) this.coding?.endHeld(held);
+		if (!locked) this.coding?.endHeld(held);
 	}
 
 	// Work of before the app closed goes on in its chat: attach, its coding agent's turn; internal, what the bot is told; text,

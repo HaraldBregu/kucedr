@@ -83,12 +83,12 @@ export type BotTerminalOf = (session: string, program: TerminalProgram) => Promi
 
 // What the agent asks of the terminals, set at startup: start a bot chat's program in main, with no window, inside the bot's
 // workspace scope; end it; and whether a window shows it. adopt takes on the programs that ran on in the agents daemon while
-// the app was closed; ready: what they did meanwhile can be told, and is told by its end.
+// the app was closed, or leaves the bots' to it, with all they tell, for the next start; ready: what they did meanwhile can be told, and is told by its end.
 export interface BotTerminals {
 	open(session: string, program: TerminalProgram, cwd: string): Promise<void>;
 	close(session: string): void;
 	watched(session: string): boolean;
-	adopt(): Promise<void>;
+	adopt(leave: boolean): Promise<void>;
 	ready(): Promise<void>;
 }
 

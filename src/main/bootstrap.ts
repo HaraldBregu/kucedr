@@ -180,7 +180,7 @@ export function bootstrapServices(): BootstrapResult {
 		close: (session) => void terminalManager.close(session),
 		watched: (session) => terminalManager.watched(session),
 		// The chats are read with the vault's key, which the app has once it is ready.
-		adopt: () => terminalManager.adopt(app.whenReady()),
+		adopt: (leave) => terminalManager.adopt(app.whenReady(), leave),
 		ready: async () => daemon?.ready((id, body, at) => runners.get(id)?.(body, at) ?? 404),
 	};
 	const cloudService = new CloudService(
