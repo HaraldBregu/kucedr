@@ -37,6 +37,7 @@ All notable changes to this project are documented in this file.
 - With ten or fewer MCP tools the assistant has all of them from the start of a chat, without searching for them.
 - Allow on a single MCP tool wins over its server's Always require approval. Bots then run it without asking.
 - Local MCP servers get the PATH of your terminal, so `node`, `npx` and other programs are found when Kucedr is opened from the Finder or the Dock. No other variable of your terminal reaches them.
+- The assistant reads your local MCP servers in `~/.kucedr/mcp/servers` without asking, and a command can run one there to test it. It still cannot change them, and the app's own MCP settings stay closed.
 
 ### Fixed
 
@@ -90,6 +91,12 @@ All notable changes to this project are documented in this file.
 - GitHub's MCP server works with your own OAuth client: enter it under Advanced and connect.
 - Subagents are told which tools they can load.
 - Uninstalling a plugin also removes the local MCP servers you turned on from it, and disabling one turns them off.
+- A skill whose folder lies inside another workspace's folder can be used from every workspace: the assistant reads its files and commands run its scripts. The skill loaded and its files were then refused. Writing there stays refused.
+- A command that was approved a folder that does not exist yet, such as the folder of a new skill, can now fill it. It failed on creating the folder after you had approved it.
+- A command outside the sandbox can be started from a plugin's skill folder. It was refused there without asking you.
+- After a refused command the assistant is told which folder to ask you for, and that a settings folder such as `.git/hooks` or `.vscode` is changed with the file tools, not by a command. It could be sent to a folder that did not help.
+- A folder with `*`, `?`, `[` or `]` in its path is refused as a workspace on macOS and Linux. Commands could not run in such a workspace, and it was not closed to the other workspaces.
+- The assistant no longer asks you to approve making or deleting a bot when the request names no bot, which then failed.
 
 ## [1.3.0] - 2026-12-21
 
