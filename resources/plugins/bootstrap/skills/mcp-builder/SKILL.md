@@ -13,7 +13,7 @@ You scaffold a small stdio MCP server in the workspace, test it from the shell, 
 
 - User servers live in `~/.kucedr/mcp/servers/`. Each child folder with an `mcp.json` is one server. The folder name is the server id unless `mcp.json` sets `id`.
 - A file `~/.kucedr/mcp/servers/servers.json` can declare several servers in one object keyed by id. Only entries in that file may use `"type": "http"` with a `url`.
-- Ids are lowercase letters, digits and single hyphens. Two servers with the same id in that folder is an error shown in Settings. A server the user added through Settings with the same id wins, and the folder is ignored.
+- Ids are lowercase letters, digits and single hyphens. Two folders with the same id is an error shown in Settings; a folder wins over an entry of `servers.json` with the same id. A server the user added through Settings with the same id wins, and the folder is ignored.
 - A folder that has `manifest.json` but no `mcp.json` is skipped. Do not put a `manifest.json` in a local server folder.
 - A new local server is listed but **off**. Writing `"enabled": true` in `mcp.json` does not start it: the user must turn it on in Settings → MCP servers. Never edit `~/.kucedr/mcp/settings.json` or `tools.json`; the app owns them.
 - The agent sees each tool as `mcp__<server-id>__<tool-name>`. Names longer than 64 characters are shortened with a hash, so keep ids and tool names short.
@@ -182,7 +182,7 @@ Ask the user before you install. Then copy the finished folder with one `bash` c
 mkdir -p ~/.kucedr/mcp/servers/<id> && cp -R <id>/. ~/.kucedr/mcp/servers/<id>/
 ```
 
-Do not name `~/.kucedr` in `additionalRoots`: the call is then refused. To update the server later, change the workspace copy, test it again and run the same command.
+Do not name `~/.kucedr` in `additionalRoots`: the call is then refused. To update the server later, copy the installed folder into the workspace again as in step 3, because Settings keeps the user's choices in its `mcp.json`; change and test that copy, then run the same command.
 
 ## Step 8: Hand over
 
