@@ -29,8 +29,9 @@ export function stopRagSchedule(): void {
 	revisions.clear();
 	unsubscribe?.();
 	unsubscribe = undefined;
+	const known = new Set([DEFAULT_WORKSPACE, ...readWorkspaces().map((record) => record.id)]);
 	for (const [id, task] of tasks) {
-		withinWorkspace(id, cancelRagIndexing);
+		if (known.has(id)) withinWorkspace(id, cancelRagIndexing);
 		task.destroy();
 	}
 	tasks.clear();
