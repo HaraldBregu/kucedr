@@ -121,7 +121,7 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 		// Codex keeps its sessions under the CODEX_HOME it runs with, which can come from the user's shell, as Cline's folders can.
 		const home = program === 'cline' ? clineSessions(environment) : environment.CODEX_HOME;
 		const startedAt = Date.now();
-		const dispose = endLaunch({ id, program, task: bot.task, home, startedAt }, bot);
+		const dispose = endLaunch({ id, program, session, task: bot.task, home, startedAt }, bot);
 		try {
 			const { modelId, effort, toolMode, plan } = bot.harness ?? {};
 			const first = bot.task ? handed(bot.task) : undefined;
@@ -159,7 +159,7 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 						...(plan ? ['--plan'] : []),
 						'--auto-approve', String(toolMode === 'auto'),
 						// It replaces Cline's own system prompt, as the SDK run does.
-						'-s', bot.prompt,
+						'-s', `${bot.prompt}\n\n(${mark})`,
 						...task,
 					],
 					dispose,
