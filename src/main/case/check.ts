@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { BundleCheck } from '../../shared/case';
 import { checkChain } from './log';
@@ -25,8 +25,9 @@ export function checkBundle(directory: string): BundleCheck {
 	const walk = (folder: string): void => {
 		for (const entry of readdirSync(path.join(directory, folder), { withFileTypes: true })) {
 			const relative = folder ? `${folder}/${entry.name}` : entry.name;
-			if (entry.isDirectory()) walk(relative);
-			else if (!entry.isFile()) problems.push(`${relative}: not a regular file.`);
+			const kind = entry.isDirectory() || entry.isFile() ? entry : lstatSync(path.join(directory, relative));
+			if (kind.isDirectory()) walk(relative);
+			else if (!kind.isFile()) problems.push(`${relative}: not a regular file.`);
 			else if (!LITTER.test(relative)) onDisk.push(relative);
 		}
 	};
