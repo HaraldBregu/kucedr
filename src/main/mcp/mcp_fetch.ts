@@ -10,7 +10,8 @@ export function createMcpFetch(fetchImplementation: typeof fetch = fetch): typeo
 		fetchImplementation
 	);
 	return async (input, init): Promise<Response> => {
-		const send = (): Promise<Response> => boundedFetch(input, { ...init, redirect: 'error' });
+		const redirect = init?.redirect === 'manual' ? 'manual' : 'error';
+		const send = (): Promise<Response> => boundedFetch(input, { ...init, redirect });
 		const { body } = init ?? {};
 		if (!(body instanceof URLSearchParams) || body.get('grant_type') !== 'refresh_token')
 			return send();
