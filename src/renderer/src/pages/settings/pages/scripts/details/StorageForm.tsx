@@ -92,7 +92,11 @@ export default function StorageForm({
 						setError('');
 						void window.storage
 							.saveProvider(draft)
-							.then(onSaved)
+							.then((saved) => {
+								setDraft((current) => ({ ...current, passphrase: '' }));
+								setConfirmation('');
+								onSaved(saved);
+							})
 							.catch((err: unknown) => {
 								setError(getErrorMessage(err, t('settings.storageProviders.saveError')));
 							})

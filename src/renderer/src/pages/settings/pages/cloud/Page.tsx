@@ -146,6 +146,8 @@ const CloudPage: React.FC = () => {
 		operationStatus?.operation === 'backup' && operationStatus.skipped
 			? ` ${t('settings.storage.operation.backup.skipped', { count: operationStatus.skipped })}`
 			: '';
+	const reasonText =
+		operationStatus?.state === 'partial' && operationStatus.error ? ` ${operationStatus.error}` : '';
 	const othersText =
 		operationStatus?.operation === 'restore' && operationStatus.others?.length
 			? ` ${t('settings.storage.operation.restore.others', { names: operationStatus.others.join(', ') })}`
@@ -582,6 +584,7 @@ const CloudPage: React.FC = () => {
 								}
 							>
 								{operationStatusText}
+								{reasonText}
 								{skippedText}
 								{othersText}
 							</SettingsNotice>
