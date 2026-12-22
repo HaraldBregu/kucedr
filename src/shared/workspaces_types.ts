@@ -37,6 +37,12 @@ export interface WorkspaceContents {
 	chats: { id: string; title: string; archived: boolean }[];
 	tasks: string[];
 	browser: boolean;
+	case: boolean;
+}
+
+export interface LeftIndex {
+	readonly index: string;
+	readonly namespace: string;
 }
 
 export interface WorkspacesState {
@@ -68,6 +74,6 @@ export interface WorkspacesApi {
 	caseTimestamp(id: string): Promise<{ file: string; digest: string }>;
 	contents(id: string): Promise<WorkspaceContents>;
 	reveal(id: string): Promise<void>;
-	remove(id: string, deleteChats: boolean): Promise<void>;
+	remove(id: string, deleteChats: boolean): Promise<LeftIndex | null>;
 	onChanged(callback: () => void): () => void;
 }

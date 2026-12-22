@@ -5,12 +5,14 @@ import { listSchedules } from '../tasks/tasks_list_schedules';
 import { z } from 'zod';
 import { WorkspacesChannels } from '../../shared/ipc_channels_definitions';
 import { DEFAULT_WORKSPACE, WORKSPACE_PRESETS, WORKSPACE_SHAPES } from '../../shared/workspaces_types';
+import { ragJob } from '../agent/knowledge/rag/job';
 import type { AppRegistry } from '../apps/app_registry';
 import type { BotHarness } from '../bots/harness';
 import { listenBots } from '../bots/listen';
 import { workspaceBots } from '../bots/workspace';
 import type { EveryChat } from '../chats';
 import type { EventBus } from '../event_bus';
+import { leaveCase } from '../memory/leave';
 import type { WindowContextManager } from '../window_context';
 import { boundWorkspaces } from '../workspaces/bound';
 import { createWorkspace } from '../workspaces/create';
@@ -32,6 +34,8 @@ import { setWorkspaceRoute } from '../workspaces/route';
 import { switchWorkspace } from '../workspaces/switch';
 import { BROWSER_ROUTES } from '../../shared/browser';
 import { resolveWorkspace } from '../workspaces/resolve';
+import { workspaceScope } from '../workspaces/scope';
+import { sealedWorkspace } from '../workspaces/sealed';
 import { workspaceSessions } from '../workspaces/sessions';
 import { withinWorkspace } from '../workspaces/within';
 import { registerCommandWithEvent, registerQueryWithEvent } from './core/gateway';
@@ -137,6 +141,7 @@ export class WorkspacesIpc implements IpcModule<WorkspacesIpcDeps> {
 					})),
 					tasks: listSchedules().map((schedule) => schedule.name),
 					browser: existsSync(workspace.browser),
+					case: existsSync(sealedWorkspace(workspaceId).case ?? ''),
 				};
 			});
 		};
@@ -156,6 +161,8 @@ export class WorkspacesIpc implements IpcModule<WorkspacesIpcDeps> {
 			const activity = chats.listActivity()[workspaceId];
 			if (activity?.running || activity?.waiting)
 				throw new Error('Stop the chats running in this workspace first.');
+			if (workspaceScope.run(sealedWorkspace(workspaceId), ragJob).running)
+				throw new Error('Cancel Knowledge indexing or wait for it to finish before deleting this workspace.');
 			for (const bot of workspaceBots(workspaceId)) await bots.stopBot(bot.id, undefined, true);
 			const { chats: kept } = contents(workspaceId);
 			await withinWorkspace(workspaceId, () =>
@@ -167,9 +174,10 @@ export class WorkspacesIpc implements IpcModule<WorkspacesIpcDeps> {
 					)
 				)
 			);
-			await removeWorkspace(workspaceId);
+			const left = await removeWorkspace(workspaceId);
 			changed();
 			onChanged?.();
+			return left;
 		});
 		registerCommandWithEvent(WorkspacesChannels.removeImage, (event, id) => {
 			trusted.assert(event);
@@ -237,9 +245,18 @@ export class WorkspacesIpc implements IpcModule<WorkspacesIpcDeps> {
 			changed();
 			return result;
 		});
-		registerCommandWithEvent(WorkspacesChannels.setSealed, (event, id, sealed) => {
+		registerCommandWithEvent(WorkspacesChannels.setSealed, async (event, id, sealed) => {
 			trusted.assert(event);
-			setSealed(identifier.parse(id), z.boolean().parse(sealed));
+			const workspaceId = identifier.parse(id);
+			const next = z.boolean().parse(sealed);
+			const workspace = resolveWorkspace(workspaceId);
+			if (!next && workspace.case) {
+				const activity = chats.listActivity()[workspaceId];
+				if (activity?.running || activity?.waiting)
+					throw new Error('Stop the chats running in this workspace first.');
+				await leaveCase(workspace, resolveWorkspace(DEFAULT_WORKSPACE));
+			}
+			setSealed(workspaceId, next);
 			changed();
 		});
 	}

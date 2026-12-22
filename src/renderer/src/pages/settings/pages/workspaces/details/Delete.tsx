@@ -81,6 +81,7 @@ export function Delete({ name, contents, sealed, onExport, onClose, onConfirm }:
 							{browser && <li>{t('settings.workspaces.deleteBrowser')}</li>}
 							<li>{t('settings.workspaces.deleteSettings')}</li>
 							{sealed && <li>{t('settings.workspaces.deleteCase')}</li>}
+							{!sealed && contents.case && <li>{t('settings.workspaces.deleteCaseEarlier')}</li>}
 						</ul>
 						{sealed && (
 							<Button type="button" variant="outline" size="sm" className="justify-self-start" onClick={onExport}>

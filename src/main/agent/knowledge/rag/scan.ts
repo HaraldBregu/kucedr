@@ -62,3 +62,7 @@ export function scanRag(
 		worker.postMessage({ id, indexName, vector: vector ? [...vector] : undefined, topK });
 	});
 }
+
+export async function endRagScan(file: string): Promise<void> {
+	await workers.get(file)?.worker.terminate();
+}
