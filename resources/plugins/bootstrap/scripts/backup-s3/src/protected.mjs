@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-function realPath(target) {
+export function realPath(target) {
 	let existing = path.resolve(target);
 	const missing = [];
 	while (!fs.existsSync(existing)) {
@@ -13,9 +13,11 @@ function realPath(target) {
 	return path.resolve(fs.realpathSync.native(existing), ...missing);
 }
 
+export function fold(target) {
+	return process.platform === 'darwin' || process.platform === 'win32' ? target.toUpperCase().toLowerCase() : target;
+}
+
 export function isProtected(value, protectedRoot) {
-	const fold = (target) =>
-		process.platform === 'darwin' || process.platform === 'win32' ? target.toUpperCase().toLowerCase() : target;
 	const resolved = fold(realPath(value));
 	const root = fold(realPath(protectedRoot));
 	const workspace = path.relative(path.join(root, 'workspaces'), resolved).split(path.sep);
@@ -28,7 +30,7 @@ export function isProtected(value, protectedRoot) {
 		(app[0] !== '..' && (app[0] === 'debug.json' || (app.length > 1 && app[1] !== 'data'))) ||
 		(workspace[0] !== '..' && workspace[1] === 'browser') ||
 		(coder !== '' && coder !== '..' && !['sessions', 'workspaces', 'projects.json', 'settings.json'].includes(coder)) ||
-		['settings', 'providers', 'storage', 'browser', 'agent-browser', 'credentials', 'agents']
+		['settings', 'providers', 'storage', 'browser', 'agent-browser', 'credentials', 'agents', 'logs', 'terminal']
 			.map((name) => path.join(root, name))
 			.some((folder) => resolved === folder || resolved.startsWith(`${folder}${path.sep}`))
 	);

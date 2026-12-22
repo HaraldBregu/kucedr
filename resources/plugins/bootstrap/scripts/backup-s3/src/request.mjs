@@ -11,6 +11,6 @@ export function requestError(error) {
 	const name = error instanceof Error ? error.name : '';
 	throw Object.assign(
 		new Error(messages[name] ?? 'The S3 request failed. Check the storage provider connection.', { cause: error }),
-		{ fatal: name === 'TimeoutError' }
+		{ fatal: name === 'TimeoutError' && !error.code }
 	);
 }

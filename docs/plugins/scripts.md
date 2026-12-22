@@ -113,11 +113,11 @@ A fenced block whose language is a script's `fence` renders that script (`src/re
 
 `forkSync(operation)` (`src/main/storage/fork.ts`) takes the **first** `STORAGE` script (`pluginScripts('STORAGE')[0]`) and runs it with `utilityProcess.fork`. Contract:
 
-- parent → child, one message: `{ operation: 'backup' | 'restore', provider, roots: [{ path, prefix }], protectedRoot }`
+- parent → child, one message: `{ operation: 'backup' | 'restore', provider, roots: [{ path, prefix }], protectedRoot, held? }`
 - child → parent, one message on `process.parentPort`: `{ result }` or `{ error: string }`
 - the parent kills the child after the reply; an exit with no reply rejects
 
-`protectedRoot` is the Kucedr data folder. The script must never read or write its settings, providers, or storage subfolders. Bundled implementation: `bootstrap/scripts/backup-s3`.
+`protectedRoot` is the Kucedr data folder. The script must never read or write its settings, providers, or storage subfolders. On a restore, `held` is `{ path, folders }`: the script creates `held.path` and writes the files that belong in `folders` (plugins, connector servers and skills) of the data folder there, and Kucedr asks the user before it uses them. For a script that does not create `held.path`, Kucedr swaps changed folders back after the restore. Bundled implementation: `bootstrap/scripts/backup-s3`.
 
 ## Bundled scripts
 

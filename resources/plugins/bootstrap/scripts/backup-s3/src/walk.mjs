@@ -4,10 +4,19 @@ import { isProtected } from './protected.mjs';
 
 export async function walk(dir, protectedRoot) {
 	const files = [];
+	const failed = [];
 	const pending = [dir];
 	while (pending.length > 0) {
 		const current = pending.pop();
-		for (const entry of await fs.readdir(current, { withFileTypes: true })) {
+		let entries;
+		try {
+			entries = await fs.readdir(current, { withFileTypes: true });
+		} catch (error) {
+			if (current === dir) throw error;
+			failed.push({ path: current, error });
+			continue;
+		}
+		for (const entry of entries) {
 			const full = path.join(current, entry.name);
 			if (entry.name === '.kucedr-recovery' || isProtected(full, protectedRoot) || entry.isSymbolicLink())
 				continue;
@@ -15,5 +24,5 @@ export async function walk(dir, protectedRoot) {
 			else if (entry.isFile()) files.push(full);
 		}
 	}
-	return files;
+	return { files, failed };
 }
