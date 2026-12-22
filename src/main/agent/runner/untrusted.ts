@@ -3,7 +3,7 @@ import { mainCall } from '../../../shared/main_call';
 
 export const UNTRUSTED_TAG = 'untrusted_content';
 
-const BOT_ACTIONS = new Set(['list', 'show', 'send', 'status', 'stop']);
+const BOT_ACTIONS = new Set(['list', 'show', 'read', 'send', 'status', 'type', 'stop']);
 
 export function untrusted(tool: Tool | undefined, text: string, action?: unknown): string {
 	// Web pages, connector output, bot replies and text read from the screen can all carry instructions.

@@ -42,6 +42,8 @@ export interface TerminalHost {
 	readonly mark: (botId: string, session: string, status?: BotStatus) => void;
 	// A command the bot's coding agent ran there ended.
 	readonly ran: (botId: string, workspaceId: string, session: string, command: TerminalCommand) => void;
+	// The program of a chat waits for the user.
+	readonly asking: (session: string, text: string) => void;
 	// A turn ended that no work waited for.
 	readonly ended: (botId: string, workspaceId: string, session: string, turn: { reply?: string; error?: string; startedAt: number; endedAt: number }) => void;
 }
@@ -73,9 +75,13 @@ interface OpenChat {
 	idle?: NodeJS.Timeout;
 	// It went quiet in the middle of its work, and the user was told.
 	hushed?: boolean;
+	// Since when it waits for the user.
+	asked?: number;
 	// The user has written something there that is not sent, and when they last typed anything after its last turn started.
 	draft?: boolean;
 	touched: number;
+	// The main agent typed there last, not the user.
+	pressed?: boolean;
 	// The app ends its program: what that still tells counts for nothing.
 	closing?: boolean;
 }
@@ -169,7 +175,7 @@ export class TerminalChats {
 			...(work?.harness ? { harness: work.harness } : program === bot.harness.id ? { harness: bot.harness } : {}),
 			notes,
 			memory: async () => [await recall(), noted(notes, sessionId)].filter(Boolean).join('\n\n'),
-			tools: this.host.tools(bot, sessionId, () => ({ user: !this.work.get(sessionId)?.taken, at: chat.at ?? Date.now() })),
+			tools: this.host.tools(bot, sessionId, () => ({ user: !this.work.get(sessionId)?.taken && !chat.pressed, at: chat.at ?? Date.now() })),
 			working: (asked, at, quietly = false) => {
 				if (!live()) return;
 				this.calm(sessionId, chat);
@@ -247,8 +253,8 @@ export class TerminalChats {
 	// on. A chat whose program does not run starts it with the message, in main with no window: the default agent's, or the one a
 	// background task picked, for a new chat, else the chat's own on the session it kept. A program that runs gets it typed. end
 	// settles the work when the turn that took it ends, or fails it when the program closes first, cannot start or does not take
-	// it. A chat takes one message at a time, the next once that has ended. delegatedBy: who started the
-	// chat when it was not the user.
+	// it. A chat takes one message at a time, the next once that has ended. delegatedBy: who started the chat when it was not the
+	// user.
 	start(bot: Bot, sessionId: string, text: string, delegatedBy: string | undefined, end: WorkEnd, report = false): void {
 		const before = this.work.get(sessionId);
 		if (before) {
@@ -333,11 +339,35 @@ export class TerminalChats {
 		const chat = this.open.get(sessionId);
 		if (!chat || BY_ITSELF.test(data)) return;
 		this.calm(sessionId, chat);
+		chat.pressed = false;
 		chat.touched = Date.now();
 		// Enter, Ctrl-C and Ctrl-U.
 		if (['\r', '\x03', '\x15'].includes(data)) chat.draft = false;
 		else if (/[^\s\x7f]/.test(data.replace(KEYS, ''))) chat.draft = true;
 		this.watch(sessionId, chat);
+	}
+
+	// Types into a chat's program for the main agent, as the user would at any moment: a text, then keys. Gives what it shows after.
+	// A text is typed whole: added to one that was not sent, it could turn that into a command nobody was asked about.
+	async press(sessionId: string, text: string | undefined, keys: readonly string[]): Promise<string | undefined> {
+		const open = this.open.get(sessionId);
+		if (open?.draft && !open.pressed) throw new Error('The user is writing something in that terminal.');
+		if (open?.draft && (text || keys.some((key) => key.length === 1 && key > ' ' && key !== '\x7f')))
+			throw new Error('What you typed there before is not sent yet. Press Enter to send it or Ctrl+C to drop it first.');
+		for (const [index, data] of [...(text ? [text] : []), ...keys].entries()) {
+			this.programs?.type(sessionId, data, Boolean(text) && index === 0);
+			this.typed(sessionId, data);
+			const chat = this.open.get(sessionId);
+			if (chat) chat.pressed = true;
+			await delay(ENTER_MS);
+		}
+		await delay(QUIET_MS);
+		return this.screen(sessionId);
+	}
+
+	// Since when a chat's program waits for the user.
+	asked(sessionId: string): number | undefined {
+		return botNeeds.has(sessionId) ? this.open.get(sessionId)?.asked : undefined;
 	}
 
 	// What a chat's terminal shows now, as text; nothing when its program does not run.
@@ -370,7 +400,12 @@ export class TerminalChats {
 
 	// The user opens the chat to answer a program that waits while no window shows it.
 	private asking(sessionId: string, chat: OpenChat, text: string): void {
+		const first = !botNeeds.has(sessionId);
 		botNeeds.set(sessionId, text.slice(0, 200));
+		if (first) {
+			chat.asked = Date.now();
+			this.host.asking(sessionId, text.slice(0, 200));
+		}
 		clearTimeout(chat.idle);
 		sendToWorkspace(chat.workspace, AgentChannels.sessionsChanged);
 		if (!this.programs?.watched(sessionId)) notifyMessage('asking', { bot: chat.name, text: text.slice(0, 200) });

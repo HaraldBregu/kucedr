@@ -53,11 +53,13 @@ export function builtinCapability(
 	if (id === 'setup') return { effects: action === 'show' ? ['read'] : ['write', 'persistence'] };
 	if (id === 'bot') {
 		// A made or changed bot runs on its own with its tools, so each change asks first.
-		if (['create', 'update', 'delete'].includes(action)) return { effects: ['write', 'persistence'], approval: true };
+		if (['create', 'update', 'delete', 'task'].includes(action)) return { effects: ['write', 'persistence'], approval: true };
+		// Text that starts so is a command of the program itself in its terminal, which may run a shell or change what it asks for.
+		if (action === 'type') return { effects: ['execute'], approval: /^\s*[!/]/.test(String(input.text ?? '')) };
 		// A task for another user's bot (a registry id) leaves the machine, so the send asks first.
 		if (action === 'send' && typeof input.name === 'string' && NETWORK_BOT_ID.test(input.name.trim()))
 			return { effects: ['external'], approval: true };
-		if (action === 'send' || action === 'stop') return { effects: ['execute'] };
+		if (['send', 'run', 'stop'].includes(action)) return { effects: ['execute'] };
 		return { effects: ['read'] };
 	}
 	if (PAID.has(id)) return { effects: ['paid', 'write'] };

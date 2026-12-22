@@ -553,6 +553,16 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 		);
 	}
 
+	// What a chat waits on the user for, whatever asks it.
+	protected needs(sessionId: string): string | undefined {
+		const approval = this.coding?.activity().approvals.find((item) => item.session === sessionId);
+		return (
+			this.asked(sessionId) ??
+			(approval && `${approval.toolName}: ${approval.summary}`) ??
+			[...this.runs.values()].find((run) => run.waiting && run.request.sessionId === sessionId)?.waiting
+		);
+	}
+
 	// The stored chats of a category with this agent's runs in them, latest first. fresh: what a chat that is not stored yet is
 	// listed with, none when it stays out.
 	protected listed(
@@ -577,13 +587,9 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 				runStatus: lifecycle.status,
 			});
 		}
-		const approvals = this.coding?.activity().approvals ?? [];
 		return [...byId.values()]
 			.map((session) => {
-				const needs =
-					this.asked(session.id) ??
-					approvals.filter((approval) => approval.session === session.id).map((approval) => `${approval.toolName}: ${approval.summary}`)[0] ??
-					[...this.runs.values()].find((run) => run.waiting && run.request.sessionId === session.id)?.waiting;
+				const needs = this.needs(session.id);
 				return needs ? { ...session, needs } : session;
 			})
 			.sort((left, right) => (right.lastMessageAtMs ?? right.createdAtMs) - (left.lastMessageAtMs ?? left.createdAtMs));

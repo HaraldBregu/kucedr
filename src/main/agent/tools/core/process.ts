@@ -32,6 +32,8 @@ export interface ProcessSession {
 	exitSignal: string | null | undefined;
 	exited: boolean;
 	timedOut?: boolean;
+	// The agent knows of its end, so nobody has to tell it.
+	seen?: boolean;
 	readonly child: ChildProcess;
 }
 
@@ -101,7 +103,7 @@ class SessionRegistry {
 
 export const registry = new SessionRegistry();
 
-const SPECIAL_KEYS: Record<string, string> = {
+export const SPECIAL_KEYS: Record<string, string> = {
 	Enter: '\r',
 	Return: '\r',
 	Tab: '\t',
@@ -118,6 +120,7 @@ const SPECIAL_KEYS: Record<string, string> = {
 };
 
 function sessionSummary(s: ProcessSession) {
+	if (s.exited) s.seen = true;
 	return {
 		sessionId: s.id,
 		pid: s.pid,
@@ -331,6 +334,7 @@ async function runProcess(
 		case 'kill': {
 			if (session.exited) return { sessionId, killed: false, exited: true };
 			const sig = (input.signal ?? 'SIGTERM') as NodeJS.Signals;
+			session.seen = true;
 			terminateProcessTree(session.child, sig);
 			return { sessionId, killed: true, signal: sig };
 		}

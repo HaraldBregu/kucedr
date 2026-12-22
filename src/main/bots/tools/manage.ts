@@ -18,19 +18,39 @@ import { checkBot } from '../check';
 import { createBot } from '../create';
 import { listenBots } from '../listen';
 import { removeBot } from '../remove';
-import { sessionBot } from '../session';
 import { nameTaken } from '../taken';
 import { updateBot } from '../update';
 import { workspaceBots } from '../workspace';
 import { resourceRoot } from '../../shared/resource_root';
 import { currentWorkspace } from '../../workspaces/current';
 import { sendToWorkspace } from '../../workspaces/send';
-import { executionScope } from '../../agent/execution/scope';
 import { createSkillRegistrySnapshot } from '../../agent/skills';
+import { mainOnly } from './main';
 import { triggerSchema } from './trigger';
 import { OWN_SKILL_HARNESS } from '../../../shared/skills_types';
 
 const DEFAULT_OFF = ['search_web', 'fetch_web_page', 'use_web_browser', 'use_computer', 'knowledge'];
+
+// One background task of a bot.
+export const taskProperties = z.object({
+	id: z.string().optional().describe('On update, the id of a task the bot has, from action show: the task stays that task, with its runs and, for a web request, its address. Left out, the task is new.'),
+	text: z.string().trim().min(1).max(BOT_TASK_MAX).describe('What to do, written in full because nobody is there to explain it.'),
+	trigger: triggerSchema.optional().describe('What starts it; left out, only the user starts it.'),
+	harness: z
+		.object({
+			id: z.string().min(1).describe('The coding agent by id, such as claude or opencode; on a terminal bot, one whose program is installed.'),
+			modelId: z.string().min(1).optional().describe("One of that agent's models; left out, the bot's model when it is the bot's agent, else the agent's own."),
+			effort: z.enum(CODING_THINKING_LEVELS).optional().describe("How hard it thinks; left out, as for modelId."),
+			toolMode: z.enum(['coding', 'auto']).optional().describe("coding: it asks first; auto: it changes files and runs commands without asking. The bot's own when left out."),
+		})
+		.optional()
+		.describe("Bots on a coding agent only: the agent the task runs on, in place of the bot's, in a terminal on a terminal bot. Left out, the bot's agent and settings; set it only when the user names another agent or setting for this task."),
+	model: z
+		.object({ providerId: z.string().min(1), modelId: z.string().min(1) })
+		.optional()
+		.describe("Bots on a model only: the model the task runs on, in place of the bot's. Left out, the bot's model; set it only when the user names another model for this task."),
+	effort: z.enum(MODEL_REASONING_EFFORTS).optional().describe("With model: how hard it thinks; left out, the bot's effort when it is the bot's model, else the model's own."),
+});
 
 export const botProperties = z.strictObject({
 	name: z.string().trim().min(1).max(BOT_NAME_MAX).optional().describe('The bot name; required to create.'),
@@ -57,25 +77,7 @@ export const botProperties = z.strictObject({
 	shadow: z.enum(['none', 'soft', 'hard', 'glow']).optional().describe('The avatar shadow; none when left out on create.'),
 	tasks: z
 		.array(
-			z.object({
-				id: z.string().optional().describe('On update, the id of a task the bot has, from action show: the task stays that task, with its runs and, for a web request, its address. Left out, the task is new.'),
-				text: z.string().trim().min(1).max(BOT_TASK_MAX).describe('What to do, written in full because nobody is there to explain it.'),
-				trigger: triggerSchema.optional().describe('What starts it; left out, only the user starts it.'),
-				harness: z
-					.object({
-						id: z.string().min(1).describe('The coding agent by id, such as claude or opencode; on a terminal bot, one whose program is installed.'),
-						modelId: z.string().min(1).optional().describe("One of that agent's models; left out, the bot's model when it is the bot's agent, else the agent's own."),
-						effort: z.enum(CODING_THINKING_LEVELS).optional().describe("How hard it thinks; left out, as for modelId."),
-						toolMode: z.enum(['coding', 'auto']).optional().describe("coding: it asks first; auto: it changes files and runs commands without asking. The bot's own when left out."),
-					})
-					.optional()
-					.describe("Bots on a coding agent only: the agent the task runs on, in place of the bot's, in a terminal on a terminal bot. Left out, the bot's agent and settings; set it only when the user names another agent or setting for this task."),
-				model: z
-					.object({ providerId: z.string().min(1), modelId: z.string().min(1) })
-					.optional()
-					.describe("Bots on a model only: the model the task runs on, in place of the bot's. Left out, the bot's model; set it only when the user names another model for this task."),
-				effort: z.enum(MODEL_REASONING_EFFORTS).optional().describe("With model: how hard it thinks; left out, the bot's effort when it is the bot's model, else the model's own."),
-			})
+			taskProperties
 		)
 		.max(20)
 		.optional()
@@ -95,7 +97,7 @@ export const botProperties = z.strictObject({
 				.boolean()
 				.optional()
 				.describe(
-					"The bot's chats with the user show the agent's own program (Claude Code, Codex, Pi or Cline) in a terminal in place of the chat, with all of its own commands, in the bot's folder; with claude and codex it starts with the bot's model, effort and permissions. With claude and codex it starts as the bot with its memory, every chat of the bot shares that memory, and each turn counts as the bot's work for other bots' triggers; each chat keeps the agent it started with. Its background tasks still run as with false. The program must be installed on the computer. Off when left out; on update the harness is replaced whole, so send true again to keep it."
+					"The bot works in the agent's own program (Claude Code, Codex, OpenCode, Pi or Cline) in a terminal, with all of its own commands, in the bot's folder. The program starts as the bot, with its model, effort, permissions and memory. The user talks to it in the terminal; each task it is handed and each of its background tasks opens a terminal of its own in the background, which the user can open and which you read with action read. The end of each turn counts as the bot's work for other bots' triggers, and a trigger can also wait for the end of a command it runs. The program must be installed on the computer. Off when left out; on update the harness is replaced whole, so send true again to keep it."
 				),
 			retries: z.number().int().min(1).max(50).optional().describe("Cline only: mistakes in a row before it gives up; Cline's own default when left out."),
 		})
@@ -151,10 +153,8 @@ export async function manage(
 	}: { bots?: readonly z.infer<typeof botProperties>[]; updates?: readonly z.infer<typeof botUpdate>[]; names?: readonly string[] },
 	stopBot: (botId: string) => Promise<void>
 ): Promise<unknown> {
-	const scope = executionScope.getStore();
+	mainOnly(action);
 	const workspace = currentWorkspace();
-	if (scope?.source !== 'interactive' || sessionBot(workspace.sessions, scope.sessionId))
-		throw new Error(`${action}: only the main chat can make, change or delete bots.`);
 	const checkImage = (image: string | undefined): void => {
 		if (image && !existsSync(path.join(resourceRoot(), 'resources/bots', `${image}.png`)))
 			throw new Error(`${action}: there is no avatar picture named "${image}".`);
