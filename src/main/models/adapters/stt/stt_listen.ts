@@ -124,9 +124,11 @@ function createListenRealtimeConnection(
 	let partial = '';
 
 	const emitDelta = (itemId: string, transcript: string): void => {
-		const delta = transcript.startsWith(partial) ? transcript.slice(partial.length) : transcript;
+		const item = { sessionId: request.sessionId, itemId, contentIndex: 0 };
+		const delta = transcript.startsWith(partial) ? transcript.slice(partial.length) : undefined;
 		partial = transcript;
-		if (delta) emit({ type: 'delta', sessionId: request.sessionId, itemId, contentIndex: 0, delta });
+		if (delta) emit({ type: 'delta', ...item, delta });
+		else if (delta === undefined) emit({ type: 'completed', ...item, transcript });
 	};
 
 	const emitCompleted = (itemId: string, transcript: string): void => {
