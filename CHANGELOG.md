@@ -48,6 +48,7 @@ All notable changes to this project are documented in this file.
 - A task that waits for another bot's end starts when the work is done, no longer at a first reply while that bot still waits for others.
 - A bot cannot be moved to another workspace while work of it waits for its turn, which was then lost.
 - When a bot's chat cannot go on after a restart, since its folder is gone, the bot says so. It stopped without a word.
+- Continue in Activity no longer starts a second coding agent beside one that kept working while Kucedr was closed.
 - Bots on a coding agent no longer hold up other chats while they work long or wait for a permission: they have places of their own, and up to eight work at once.
 - On a Mac each chat of a terminal bot left a terminal open in the background process; after some 500 of them no app could open one.
 - OpenCode no longer fails, or shows as signed out, when several of its sessions start at the same moment.

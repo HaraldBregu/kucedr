@@ -383,6 +383,7 @@ export class CodingSessions {
 	// Removes a finished session with its log and the agent's own copy of the conversation.
 	async delete(workspaceId: string, id: string): Promise<void> {
 		const entry = this.owned(workspaceId, id);
+		this.checkHeld(entry);
 		if (this.unfinished(entry)) throw new Error('Stop the session first, then delete it.');
 		if (entry.projectId) await this.coder.deleteSession(entry.projectId, id);
 		this.live.delete(id);
@@ -400,6 +401,7 @@ export class CodingSessions {
 	async resume(id: string): Promise<boolean> {
 		const entry = this.live.get(id);
 		if (!entry || this.unfinished(entry)) return false;
+		this.checkHeld(entry);
 		if (entry.pending) await this.begin(entry, entry.pending);
 		else await this.send(entry.chatId, entry.workspaceId, id, 'Continue where you left off.');
 		return true;
@@ -408,6 +410,7 @@ export class CodingSessions {
 	async message(id: string, text: string): Promise<boolean> {
 		const entry = this.live.get(id);
 		if (!entry) return false;
+		this.checkHeld(entry);
 		await this.send(entry.chatId, entry.workspaceId, id, text);
 		return true;
 	}
@@ -421,6 +424,12 @@ export class CodingSessions {
 
 	private active(entry: Live): boolean {
 		return entry.status === 'running' || entry.status === 'waiting';
+	}
+
+	// Right after a start of the app the agents daemon may still run a session's turn that nobody follows yet: another turn would
+	// work beside it in the same folder.
+	private checkHeld(entry: Live): void {
+		if (this.holds(entry.id) && !this.unfinished(entry)) throw new Error('This session still works on what it had before the app closed. Try again in a moment.');
 	}
 
 	private unfinished(entry: Live): boolean {
