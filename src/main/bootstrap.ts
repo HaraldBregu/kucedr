@@ -32,6 +32,7 @@ import { readWorkspaces } from './workspaces/read';
 import { resolveWorkspace } from './workspaces/resolve';
 import { withinWorkspace } from './workspaces/within';
 import { EnvironmentManager } from './terminal/environment';
+import { setMcpShellPath } from './mcp/mcp_path';
 import path from 'node:path';
 import { AgentsDaemon } from './daemon/client';
 import { runners } from './tasks/tasks_hook_state';
@@ -83,6 +84,7 @@ export function bootstrapServices(): BootstrapResult {
 	const windowFactory = new WindowFactory(logger, appRegistry);
 	const codingStore = new CodingStore();
 	const environment = new EnvironmentManager(logger);
+	setMcpShellPath(async () => (await environment.get(process.env.SHELL || '/bin/zsh')).PATH);
 	// ponytail: on Windows the bots' programs and turns run in the app and end with it; what they had open goes on at the next start.
 	const agentsFolder = path.join(userDataLocation(), 'agents');
 	const daemon = process.platform === 'win32' ? undefined : new AgentsDaemon(agentsFolder, 'agents-2', workerPath('agents'));

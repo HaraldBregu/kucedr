@@ -201,7 +201,7 @@ Only after steps 1–3, and only if traces show chats reaching the limit.
 
 **Step 3, stable tools**
 - Tools loaded by `tool_search` are restored from the chat history at run start, after `tool_search`, in their original order (`runner/run_discovered.ts`, `restored` in `run_discovery.ts`).
-- Task tools, skill tools and MCP-hint preloads are worked out from every user message in the chat, not just the current one (`runner/run_user_texts.ts`). A `/skill` run tags its skill message so the skill tools also stay in later runs. The MCP authorization prompt still reacts only to the current message.
+- Task tools, skill tools and MCP-hint preloads are worked out from every user message in the chat, not just the current one (`runner/run_user_texts.ts`). A `/skill` run tags its skill message so the skill tools also stay in later runs. The MCP authorization prompt still reacts only to the current message. With ten or fewer MCP tools all of them are preloaded; which servers are on, and why one has no tools, is in the run context, not in the system prompt.
 - The Tools section has no Loaded or Not-loaded markers and lists the eligible tools in a fixed order.
 - Synthesis turns keep the tools. A tool call there is skipped with one re-prompt, and that retry turn sends no tools, as before, so it cannot loop or fail on tool calls.
 - A skill's `allowed-tools` is enforced in the runner (`skillBlocked` with `selectSkillTools`) instead of removing tools from the request.

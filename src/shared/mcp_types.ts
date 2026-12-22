@@ -49,6 +49,8 @@ export type McpServerInfo = {
 	readonly data: McpData;
 	readonly path?: string;
 	readonly diagnostic?: string;
+	/** How many tools an enabled server listed; absent until they are listed. */
+	readonly toolCount?: number;
 	/** Set when an installed plugin contributes this server. */
 	readonly plugin?: PluginSource;
 };

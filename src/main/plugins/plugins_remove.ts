@@ -1,7 +1,9 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import path from 'node:path';
+import { deleteLocalMcpServer } from '../mcp/mcp_local_delete';
 import { listLocalMcpServers } from '../mcp/mcp_local_list';
+import { mcpLocalRoot } from '../mcp/mcp_local_root';
 import { deleteMcpServer } from '../mcp/mcp_server_delete';
 import { getMcpServersState } from '../mcp/mcp_store_state';
 import { readPluginMcpServers } from './plugins_mcp_read';
@@ -17,6 +19,7 @@ export async function removePlugin(id: string): Promise<void> {
 			? new URL(url).href.replace(/\/agents\/tenants\/[^/]+\//, '/agents/tenants/-/')
 			: undefined;
 	const servers = new Map<string, string | undefined>();
+	const local = new Set<string>();
 	const scripts: string[] = [];
 	const scriptsDirectory = path.join(plugin.directory, 'scripts');
 	try {
@@ -26,6 +29,7 @@ export async function removePlugin(id: string): Promise<void> {
 		}
 		for (const server of listLocalMcpServers(path.join(plugin.directory, 'mcp')).servers)
 			if (server.data.type === 'http') servers.set(server.id, address(server.data.url));
+			else local.add(server.id);
 		if (existsSync(scriptsDirectory)) scripts.push(...readdirSync(scriptsDirectory));
 	} catch {
 		scripts.length = 0;
@@ -49,6 +53,13 @@ export async function removePlugin(id: string): Promise<void> {
 			Object.entries(pluginsStore.get('scriptSettings')).filter(([name]) => !dropped.includes(name))
 		),
 	});
+	for (const server of listLocalMcpServers(mcpLocalRoot()).servers)
+		if (
+			local.has(server.id) &&
+			server.data.type === 'stdio' &&
+			path.resolve(server.data.cwd ?? '').startsWith(`${plugin.directory}${path.sep}`)
+		)
+			deleteLocalMcpServer(server);
 	for (const record of getMcpServersState()) {
 		if (others.some((other) => other.manifest?.contributes.mcp.includes(record.id))) continue;
 		const owned =

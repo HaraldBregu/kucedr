@@ -1,4 +1,5 @@
 import { promptMemory } from '../../memory/prompt';
+import { runContextText } from '../session/session_add_run_context';
 import { scrubRunContext } from '../session/session_scrub_run_context';
 import type { MemoryService } from '../../../shared/memory_types';
 import { getResolvedProvider } from '../../settings_store';
@@ -30,7 +31,7 @@ import {
 import { userTexts } from './run_user_texts';
 import { deliverFollowUps } from './run_follow_ups';
 import { discoveredToolIds } from './run_discovered';
-import { loadMcpTools } from '../tools/mcp/loader';
+import { loadMcpTools, type SilentMcpServer } from '../tools/mcp/loader';
 import { testMcpServer } from '../../mcp';
 import { skillTool } from '../tools/skills/skill';
 import { subagentTool } from '../tools/core/subagents';
@@ -60,7 +61,7 @@ import type { ExecSandbox } from '../sandbox';
 import { builtinTools } from './run_builtin_tools';
 import { knowledgeCard } from '../knowledge/rag/card';
 import { warmRag } from '../knowledge/rag/warm';
-import { projectPromptAttachments, resolvePromptInputCapabilities } from '../attachments';
+import { projectMcpImages, projectPromptAttachments, resolvePromptInputCapabilities } from '../attachments';
 import { createBackgroundBrowser } from '../tools/web/browser/background';
 import { ChatRunBudget, RunBudgetStopped } from '../execution/chat_budget';
 import { ExecutionBudget, ModelCallRefused } from '../execution/budget';
@@ -83,6 +84,8 @@ import { isInternalMessage } from './run_internal';
 import { isSkillMessage } from './run_skill_message';
 import { withSkillContext } from './run_skill_context';
 import { buildBotPrompt } from '../system/system_build_bot_prompt';
+import { addToolsPrompt } from '../system/system_add_tools_prompt';
+import { SERVERS_SECTION, serversPrompt } from '../system/servers';
 import { requestTools } from './run_request_tools';
 import { harness } from './harness';
 import { metadata } from '../../models/adapters/llm/metadata';
@@ -109,6 +112,8 @@ export interface StreamOptions {
 }
 
 const MAX_PAID_TOOL_CALLS = 3;
+// With this few MCP tools all of them are loaded from the start, so the agent never has to search for one.
+const MCP_PRELOAD_TOOLS = 10;
 const PERSONAL_TOOL_IDS = new Set(['profile', 'memory']);
 export async function* stream(
 	config: Config,
@@ -223,7 +228,6 @@ async function* loop(
 	};
 	const toolProfile = input.toolProfile ?? 'chat';
 	const ask = input.type !== 'background';
-	let mcpServerHint: string | undefined;
 	const anonymous = session.category === 'main' && isAnonymous(session.sessionsPath, session.id);
 	const bot = input.botPrompt !== undefined;
 	const filterRuntimeTools = (candidates: Tool[]): Tool[] =>
@@ -239,7 +243,7 @@ async function* loop(
 	const pinnedSkills = options.tools ? [] : pinnedSkillIds(session.messages);
 	const taskToolIds = [...new Set(chatTexts.flatMap(requestedTaskTools))];
 	const mcpServerHints = (servers: Array<{ serverId: string; serverName: string }>): Set<string> =>
-		new Set(chatTexts.flatMap((text) => resolveMcpServerHint(text, servers) ?? []));
+		new Set(chatTexts.flatMap((text) => servers.flatMap((server) => resolveMcpServerHint(text, [server]) ?? [])));
 	let preloadedMcpServers = new Set<string>();
 	const skillLoadingEnabled = toolIdEnabled('skill');
 	const searchEnabled = toolIdEnabled(TOOL_SEARCH_ID);
@@ -335,12 +339,38 @@ async function* loop(
 		const picked = (tool: Tool): boolean =>
 			tool.policy?.kind === 'mcp' &&
 			(own.includes(tool.id) || own.includes(`mcp__${tool.policy.serverId}__${tool.policy.toolName}`));
-		return { ...mcp, tools: mcp.tools.filter(picked), entries: mcp.entries.filter((entry) => picked(entry.tool)), uncataloged: [] };
+		return {
+			...mcp,
+			tools: mcp.tools.filter(picked),
+			entries: mcp.entries.filter((entry) => picked(entry.tool)),
+			uncataloged: [],
+			silent: (mcp.silent ?? []).filter(({ serverId }) => own.some((id) => id.startsWith(`mcp__${serverId}__`))),
+		};
 	};
 	let closeMcp: (() => Promise<void>) | undefined;
 	let mcpDiscovery: McpDiscoveryDiagnostics | undefined;
 	let mcpEntries: import('./run_discovery').DiscoveredMcpTool[] = [];
 	let uncatalogedMcp: Array<{ serverId: string; serverName: string }> = [];
+	let silentMcp: SilentMcpServer[] = [];
+	const mcpServersPrompt = (): string =>
+		serversPrompt(
+			filterTools([...(options.tools ?? mcpEntries.map((entry) => entry.tool))], input.toolsAllow, input.toolsDeny),
+			new Set((search?.eligible() ?? tools).map((tool) => tool.id)),
+			new Set((search?.active() ?? tools).map((tool) => tool.id)),
+			new Map(mcpEntries.map((entry) => [entry.serverId, entry.serverName])),
+			silentMcp
+		);
+	const reloadMcp = async (): Promise<void> => {
+		await closeMcp?.();
+		const mcp = await loadMcp();
+		tools = [...tools.filter((tool) => tool.policy?.kind !== 'mcp'), ...mcp.tools];
+		mcpEntries = mcp.entries;
+		silentMcp = mcp.silent ?? [];
+		closeMcp = mcp.close;
+		mcpDiscovery = mcp.diagnostics;
+		search?.replaceMcpEntries(mcpEntries);
+		search?.replaceEligible(filterEligibleTools(tools));
+	};
 	try {
 		if (!options.tools) {
 			if (
@@ -352,6 +382,7 @@ async function* loop(
 				tools.push(...mcp.tools);
 				mcpEntries = mcp.entries;
 				uncatalogedMcp = mcp.uncataloged ?? [];
+				silentMcp = mcp.silent ?? [];
 				closeMcp = mcp.close;
 				mcpDiscovery = mcp.diagnostics;
 			}
@@ -359,7 +390,6 @@ async function* loop(
 				...mcpEntries.map(({ serverId, serverName }) => ({ serverId, serverName })),
 				...uncatalogedMcp,
 			];
-			mcpServerHint = resolveMcpServerHint(input.message, mcpServers);
 			preloadedMcpServers = mcpServerHints(mcpServers);
 			const childTools = (): Tool[] =>
 				(search?.eligible() ?? tools).filter(
@@ -390,7 +420,6 @@ async function* loop(
 					? [{ serverId: tool.policy.serverId, serverName: tool.policy.serverId }]
 					: []
 			);
-			mcpServerHint = resolveMcpServerHint(input.message, mcpServers);
 			preloadedMcpServers = mcpServerHints(mcpServers);
 		}
 		// A bot has one tool per function of each main tool, split from the tools built for this run.
@@ -420,12 +449,13 @@ async function* loop(
 				...(ask ? ['ask'] : []),
 				...(skillLoadingEnabled ? ['skill'] : []),
 			]);
+			const fewMcpTools = tools.filter((tool) => tool.policy?.kind === 'mcp').length <= MCP_PRELOAD_TOOLS;
 			const required = tools.filter(
 				(tool) =>
 					!searchEnabled ||
 					requiredIds.has(mainCall(tool.id, {}).name) ||
 					(tool.policy?.kind === 'mcp' &&
-						preloadedMcpServers.has(tool.policy.serverId.toLocaleLowerCase()))
+						(fewMcpTools || preloadedMcpServers.has(tool.policy.serverId.toLocaleLowerCase())))
 			);
 			baseToolIds = new Set([...required.map((tool) => tool.id), TOOL_SEARCH_ID]);
 			search = createToolSearch({
@@ -490,7 +520,7 @@ async function* loop(
 			...(mcpDiscovery ? { mcpDiscovery } : {}),
 		};
 		const requestedUncatalogedMcp = uncatalogedMcp.find(
-			(server) => server.serverId.toLocaleLowerCase() === mcpServerHint
+			(server) => resolveMcpServerHint(input.message, [server])
 		);
 		if (
 			requestedUncatalogedMcp &&
@@ -532,23 +562,16 @@ async function* loop(
 				return;
 			}
 			if (authorizationStatus === 'already_authorized') {
-				const listed = await testMcpServer(requestedUncatalogedMcp.serverId);
-				if (!listed.ok) throw new Error(listed.error ?? 'Failed to load MCP tools.');
+				await testMcpServer(requestedUncatalogedMcp.serverId);
 			}
-			if (authorizationStatus === 'authorized' || authorizationStatus === 'already_authorized') {
-				await closeMcp?.();
-				const refreshed = await loadMcp();
-				tools = [...tools.filter((tool) => tool.policy?.kind !== 'mcp'), ...refreshed.tools];
-				mcpEntries = refreshed.entries;
-				closeMcp = refreshed.close;
-				mcpDiscovery = refreshed.diagnostics;
-				search?.replaceMcpEntries(mcpEntries);
-				search?.replaceEligible(filterEligibleTools(tools));
-				if (!mcpEntries.some((entry) => entry.serverId === requestedUncatalogedMcp.serverId))
-					throw new Error(
-						`${requestedUncatalogedMcp.serverName} did not provide any MCP tools after authorization.`
-					);
-			}
+			await reloadMcp();
+			if (
+				authorizationStatus === 'authorized' &&
+				!mcpEntries.some((entry) => entry.serverId === requestedUncatalogedMcp.serverId)
+			)
+				throw new Error(
+					`${requestedUncatalogedMcp.serverName} did not provide any MCP tools after authorization.`
+				);
 		}
 
 		let finalization: { instruction: string; stopReason?: string } | undefined;
@@ -571,23 +594,42 @@ async function* loop(
 				: '';
 		const knowledge = (search?.eligible() ?? tools).some((tool) => tool.id === 'knowledge');
 		if (knowledge) warmRag();
+		const noServers = `${SERVERS_SECTION}\nNone is on now.`;
+		const hadServers = session.messages.some((message) => runContextText(message)?.includes(`${SERVERS_SECTION}\n`));
 		addRunContext(
 			session,
 			await buildRunContext(
 				config,
 				memoryContext,
 				options.instructions === undefined,
-				knowledge ? knowledgeCard() : '',
+				[knowledge ? knowledgeCard() : '', mcpServersPrompt() || (hadServers ? noServers : '')]
+					.filter(Boolean)
+					.join('\n\n'),
 				session.category === 'main' && !bot
 					? digest(session.id, config.workspace.id)
 					: (input.botNote ?? '')
 			)
 		);
+		// A server the user turned on, or a plugin brought, since the run started can be used in it.
+		const refreshMcp = async (): Promise<void> => {
+			if (!closeMcp) return;
+			const before = mcpServersPrompt();
+			await reloadMcp();
+			const after = mcpServersPrompt();
+			if (after !== before)
+				addInternalMessage(
+					session,
+					`The MCP servers changed during this run.\n\n${after || noServers}`,
+					undefined,
+					true
+				);
+		};
 		const compactable = session.category === 'main' && input.task === 'chat';
 		let attemptCompaction = compactable && !options.compactionFailed?.has(session.id);
 		const modelHistory = (): Message[] => {
-			const history = projectHistory(session.messages).filter(
-				(message) => !isSkillMessage(message)
+			const history = projectMcpImages(
+				projectHistory(session.messages).filter((message) => !isSkillMessage(message)),
+				promptCapabilities
 			);
 			return promptCapabilities ? projectPromptAttachments(history, promptCapabilities) : history;
 		};
@@ -635,7 +677,11 @@ async function* loop(
 						? buildBotPrompt(input.botPrompt!, turnTools, listedTools, profile)
 						: options.instructions === undefined
 							? undefined
-							: [options.instructions, profile].filter(Boolean).join('\n\n'),
+							: addToolsPrompt(
+									[options.instructions, profile].filter(Boolean).join('\n\n'),
+									turnTools,
+									listedTools
+								),
 					contextMode,
 					listedTools,
 					false,
@@ -744,8 +790,10 @@ async function* loop(
 					!synthesisOnly &&
 					!isExhausted(session) &&
 					(yield* deliverFollowUps(session, input))
-				)
+				) {
+					await refreshMcp();
 					continue;
+				}
 				if (finalization?.stopReason) session.stopReason = finalization.stopReason;
 				const result = toResult(
 					session,
@@ -911,7 +959,8 @@ async function* loop(
 						'Recording started in the background. Confirm its current status without waiting for completion or stopping it.',
 				};
 			} else if (!isExhausted(session)) {
-				yield* deliverFollowUps(session, input);
+				const delivered = yield* deliverFollowUps(session, input);
+				if (delivered || turn.toolCalls.some((call) => call.name === 'plugin_tool')) await refreshMcp();
 			}
 		}
 	} finally {

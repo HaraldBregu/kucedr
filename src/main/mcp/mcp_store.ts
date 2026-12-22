@@ -10,6 +10,7 @@ import { mergeMcpRecord } from './mcp_record_merge';
 import { mcpCatalogIdentity } from './mcp_catalog_identity';
 import { clearMcpToolCatalog } from './mcp_catalog_clear';
 import { disabledPluginServer } from './mcp_disabled_plugin_server';
+import { mcpServerErrors } from './mcp_server_errors';
 
 export function getMcpServers(): McpSettings {
 	const servers: McpSettings = {};
@@ -20,7 +21,7 @@ export function getMcpServers(): McpSettings {
 	}
 	const installed = getInstalledMcpServers();
 	for (const server of listLocalMcpServers(mcpServerRoots()).servers) {
-		if (!servers[server.id])
+		if (!servers[server.id] && !fromDisabledPlugin({ id: server.id, ...server.data }))
 			servers[server.id] = installedLocalServer(pluginServerDisabled(server), installed).data;
 	}
 	return servers;
@@ -33,6 +34,7 @@ export function setMcpServers(servers: McpSettings): void {
 		next.push(mergeMcpRecord(id, data, current.get(id)));
 	}
 	setMcpServersState(next);
+	mcpServerErrors.clear();
 	for (const [id, previous] of current) {
 		const updated = next.find((record) => record.id === id);
 		if (!updated || mcpCatalogIdentity(previous) !== mcpCatalogIdentity(updated))

@@ -92,6 +92,7 @@ const McpPage = (): React.JSX.Element => {
 				enabled: true,
 			});
 			await window.mcp.test(service.id).catch(() => undefined);
+			await load();
 			return true;
 		} catch {
 			return false;
@@ -116,6 +117,10 @@ const McpPage = (): React.JSX.Element => {
 				await window.mcp.configureLocal(server.id, { ...server.data, enabled });
 				await load();
 			} else await save(server.id, { ...server.data, enabled });
+			if (enabled) {
+				await window.mcp.test(server.id);
+				await load();
+			}
 		} catch {
 			// The card keeps its previous state when saving fails.
 		} finally {
@@ -194,6 +199,15 @@ const McpPage = (): React.JSX.Element => {
 														)}
 														{t(`settings.filter.categories.${categoryOf(server)}`)}
 													</span>
+													{enabled && (
+														<span>
+															{savingId === server.id
+																? 'Loading tools'
+																: server.toolCount === undefined
+																	? 'No tools loaded'
+																	: `${server.toolCount} tool${server.toolCount === 1 ? '' : 's'}`}
+														</span>
+													)}
 													{server.plugin && (
 														<span className="flex items-center gap-1">
 															<Plug className="size-3" aria-hidden="true" />
@@ -201,6 +215,9 @@ const McpPage = (): React.JSX.Element => {
 														</span>
 													)}
 												</div>
+												{enabled && server.diagnostic && (
+													<p className="line-clamp-2 break-words text-xs text-destructive">{server.diagnostic}</p>
+												)}
 											</div>
 											<Switch
 												checked={enabled}

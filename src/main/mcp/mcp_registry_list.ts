@@ -6,10 +6,13 @@ import { pluginServerDisabled } from './mcp_plugin_disabled';
 import { installedLocalServer } from './mcp_local_installed';
 import { getInstalledMcpServers } from './mcp_store_state';
 import { envNames } from './mcp_env_names';
+import { disabledPluginServer } from './mcp_disabled_plugin_server';
+import { mcpServerState } from './mcp_server_state';
 
 export function listMcpRegistry(): McpRegistry {
 	const local = listLocalMcpServers(mcpServerRoots());
 	const installed = getInstalledMcpServers();
+	const fromDisabledPlugin = disabledPluginServer();
 	const configured = new Map<string, McpServerInfo>();
 	for (const [id, data] of Object.entries(listConfiguredMcpServers())) {
 		configured.set(id, { id, source: 'configured', data });
@@ -26,7 +29,13 @@ export function listMcpRegistry(): McpRegistry {
 		configured.set(server.id, installedLocalServer(pluginServerDisabled(server), installed));
 	}
 	return {
-		servers: [...configured.values()].map(envNames).sort((a, b) => a.id.localeCompare(b.id)),
+		servers: [...configured.values()]
+			.map((server) => {
+				const { tools, error } = mcpServerState(server.id);
+				const off = fromDisabledPlugin({ id: server.id, ...server.data }) ? 'Its plugin is turned off.' : error;
+				return { ...envNames(server), toolCount: tools, diagnostic: server.diagnostic ?? off };
+			})
+			.sort((a, b) => a.id.localeCompare(b.id)),
 		diagnostics: local.diagnostics,
 	};
 }

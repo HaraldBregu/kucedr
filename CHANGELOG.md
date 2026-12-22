@@ -18,6 +18,8 @@ All notable changes to this project are documented in this file.
 - A new browser tab shows your most visited sites and your bookmarks. A page that cannot be loaded says why and has a Try again button.
 - Several browser downloads can run at once, each with its progress. One that breaks off can be tried again, and a toolbar button lists the downloads made since the app started.
 - Settings › Browser has a choice of search engine for the address field, and a button that clears the cookies and site data of the workspace's browser.
+- Settings › MCP servers shows how many tools each server has and why a server has none. Turning a server on lists its tools at once.
+- The assistant sees PNG and JPEG images that MCP tools return, when its model takes images.
 
 ### Changed
 
@@ -28,6 +30,9 @@ All notable changes to this project are documented in this file.
 - Clear history also forgets the closed browser tabs.
 - Chats from a chat app no longer show in the chat list, in its search or in the recent chats. Settings › Chat history lists them with the chat app's name. An answer sent to the chat app no longer raises a desktop notification too. Chats ended with /new in 1.3.0 stay in the list, since nothing recorded where they came from.
 - When a bot's or a task's report wakes a chat from a chat app, what needs your approval in the app is refused there, as in the app's own chats: sending work to another person's bot, and running or deleting a scheduled task.
+- With ten or fewer MCP tools the assistant has all of them from the start of a chat, without searching for them.
+- Allow on a single MCP tool wins over its server's Always require approval. Bots then run it without asking.
+- Local MCP servers get the PATH of your terminal, so `node`, `npx` and other programs are found when Kucedr is opened from the Finder or the Dock. No other variable of your terminal reaches them.
 
 ### Fixed
 
@@ -53,6 +58,11 @@ All notable changes to this project are documented in this file.
 - Opening a page no longer quits the app when the system keystore refuses its key.
 - A web link clicked in a bot's terminal in the Bots window opens in a tab you can see.
 - A search engine imported from another browser works again for Yahoo, Baidu and Naver.
+- The assistant uses the tools of your MCP servers instead of working around them with commands. A server turned on after the app started has its tools in the next message, or in the same reply after a plugin install or a message you add. A tool search says which tools are loaded already and takes the name of a server, and the assistant is told which servers cannot be used and why.
+- A slow MCP server no longer uses up the time of the tool call while it starts.
+- GitHub's MCP server works with your own OAuth client: enter it under Advanced and connect.
+- Subagents are told which tools they can load.
+- Uninstalling a plugin also removes the local MCP servers you turned on from it, and disabling one turns them off.
 
 ## [1.3.0] - 2026-12-21
 

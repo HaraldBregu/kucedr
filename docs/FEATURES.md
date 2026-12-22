@@ -220,7 +220,7 @@ Important boundaries:
 - Relative policy paths such as `Desktop/**` resolve from the user home directory.
 - Permission rules are managed as trusted or blocked locations in Settings, scoped to read, write, and execute capabilities.
 - **Allow once** authorizes one invocation; **Trust this location** saves a recursive grant for later runs, including overwrites, moves, deletes, undo, and redo. Approval and rejection outcomes are recorded in the session trace.
-- MCP tools declaring `readOnlyHint: true` do not prompt under the default policy. Explicit server `always`/`never` settings are preserved; unclassified and mutating MCP tools retain approval.
+- MCP tools ask by default, whatever a server's `readOnlyHint` says. A server set to `never` does not ask, and Allow on a single tool wins over a server set to `always`.
 
 ### Skills
 
@@ -280,11 +280,11 @@ The folder name is used as the ID when `id` is omitted. IDs use lowercase letter
 
 A dependency-free package with three sample tools ships in the core plugin at `resources/plugins/kucedr/mcp/demo-server`; test it in Settings.
 
-When an MCP server is authenticated or tested, Kucedr saves its complete tool catalog locally. Existing enabled servers without a saved catalog are listed once in the background after upgrade. Agent runs search these saved definitions without connecting to servers or calling `tools/list`; a selected tool connects to its server when executed. Use **Test** in MCP settings to refresh a catalog after the server changes its tools.
+When an MCP server is authenticated or tested, Kucedr saves its complete tool catalog locally. At the start of a run, enabled servers without a saved catalog are listed first, each once per configuration; one that fails waits for a change in MCP settings or a **Test**, and the agent is told why it has no tools. With ten or fewer MCP tools all of them are loaded from the start. After a plugin install or a message added during a run, the servers are read again. Agent runs search these saved definitions without connecting to servers or calling `tools/list`; a selected tool connects to its server when executed. Use **Test** in MCP settings to refresh a catalog after the server changes its tools.
 
 Current limits:
 
-- A stored `require_approval` field is enforced: it sets an MCP tool's default permission to allow or ask. The stored `defer_loading` field remains for compatibility; agent runs use the saved catalog regardless of its value.
+- A stored `require_approval` field is enforced: it sets an MCP tool's default permission to allow or ask, and with `always` only an Allow on the tool itself skips the question. The stored `defer_loading` field remains for compatibility; agent runs use the saved catalog regardless of its value.
 - Dynamically loaded MCP tools are not included in the built-in gated-tool list; only their own `require_approval`-derived default applies.
 
 ### Scheduled tasks

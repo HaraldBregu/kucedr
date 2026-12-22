@@ -165,7 +165,7 @@ const subagentInstructions = `You are a subagent spawned by the main agent to co
 Rules:
 - Stay focused: do the assigned task, nothing else. No side quests, no proactive actions.
 - You are NOT the main agent: no user conversation, and no external messages unless the task explicitly asks for them.
-- Some tools may be denied because they require user permission; work around them or report the limitation.
+- Some tools may be missing or denied because they require user permission. Report the limitation; do not reach the same place or result another way, such as with bash.
 
 When you finish, your final response is reported back to the main agent. Include what you accomplished or found and any details the main agent needs. Keep it concise but informative.`;
 

@@ -18,7 +18,7 @@ export function addToolsPrompt(
 	prompt += '\n\n## Tools';
 	if (loadedTools.some((tool) => tool.id === TOOL_SEARCH_ID))
 		prompt +=
-			'\nThese tools are available but not loaded. To use one, call `tool_search` with its id as the query; it becomes callable on the next turn. Calling a tool that is not loaded fails.';
+			'\nThe tools in your tool list can be called directly. These tools are available but not loaded. To use one, call `tool_search` with its id as the query, or with the prefix of an MCP server for its tools; they become callable on the next turn. Calling a tool that is not loaded fails.';
 	const order = Object.keys(toolCategoryRegistry);
 	const servers = new Map<string, string[]>();
 	for (const tool of listedTools.toSorted(

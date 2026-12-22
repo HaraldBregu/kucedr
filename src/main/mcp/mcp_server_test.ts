@@ -3,7 +3,9 @@ import { close } from './mcp_client_close';
 import { connect } from './mcp_client_connect';
 import { listTools } from './mcp_client_list_tools';
 import { getMcpServers } from './mcp_store';
+import { mcpCatalogIdentity } from './mcp_catalog_identity';
 import { saveMcpToolCatalog } from './mcp_catalog_save';
+import { mcpServerErrors } from './mcp_server_errors';
 import { mcpToolDetails } from './mcp_tool_details';
 import type { McpClient } from './mcp_types';
 import type { Tool } from '@modelcontextprotocol/sdk/types.js';
@@ -14,6 +16,7 @@ export async function testMcpServer(id: string): Promise<McpTestResult> {
 	if (!data) {
 		return { ok: false, tools: [], toolCount: 0, durationMs: 0, error: `No MCP server "${id}".` };
 	}
+	const identity = mcpCatalogIdentity(data);
 	let client: McpClient | undefined;
 	try {
 		client = await connect(id, data, 15_000);
@@ -27,7 +30,11 @@ export async function testMcpServer(id: string): Promise<McpTestResult> {
 			if (cursor && cursors.has(cursor)) throw new Error('MCP tool catalog repeated a page cursor.');
 			if (cursor) cursors.add(cursor);
 		} while (cursor);
+		const current = getMcpServers()[id];
+		if (!current || mcpCatalogIdentity(current) !== identity)
+			throw new Error('The server settings changed while its tools were listed. Try again.');
 		saveMcpToolCatalog(id, tools);
+		mcpServerErrors.delete(identity);
 		const toolDetails = mcpToolDetails(id, tools);
 		return {
 			ok: true,
@@ -37,12 +44,14 @@ export async function testMcpServer(id: string): Promise<McpTestResult> {
 			durationMs: Date.now() - started,
 		};
 	} catch (error) {
+		const message = error instanceof Error ? error.message : String(error);
+		mcpServerErrors.set(identity, message);
 		return {
 			ok: false,
 			tools: [],
 			toolCount: 0,
 			durationMs: Date.now() - started,
-			error: error instanceof Error ? error.message : String(error),
+			error: message,
 		};
 	} finally {
 		if (client) await close(client).catch(() => {});

@@ -3,6 +3,7 @@ import { TOOL_SEARCH_ID } from '../../../shared/agent_tools';
 import type { Tool } from '../types';
 import { tool } from '../tools/tool';
 import { rankTools, toolSearchText } from './rank';
+import { serverTools } from './run_server_tools';
 
 export { TOOL_SEARCH_ID };
 export const TOOL_SEARCH_DEFAULT_LIMIT = 3;
@@ -45,7 +46,7 @@ export function createToolSearch(options: ToolSearchOptions): ToolSearch {
 		category: 'core',
 		name: 'Search tools',
 		description:
-			'Load tools that are not loaded yet. Query with a listed tool id to load that tool, or describe the capability needed. Matching is deterministic; selected tools become available on the next turn.',
+			'Load tools that are not loaded yet. Query with a listed tool id to load that tool, with the name or prefix of an MCP server to load its tools, or describe the capability needed. Matching is deterministic; selected tools become available on the next turn. Tools under alreadyLoaded need no search: call them.',
 		readOnly: true,
 		capability: { effects: ['read'] },
 		inputSchema: z.object({
@@ -56,25 +57,48 @@ export function createToolSearch(options: ToolSearchOptions): ToolSearch {
 			const startedAt = Date.now();
 			signal?.throwIfAborted();
 			const remaining = Math.max(0, TOOL_SEARCH_RUN_LIMIT - selectedCount);
-			const candidates = [...eligible.values()].filter((candidate) => !active.has(candidate.id));
 			const exact = eligible.get(query);
-			const ranked = exact
-				? [exact]
-				: rankTools(
-						query,
-						candidates.map((candidate) => {
-							const mcp = mcpMetadata.get(candidate.id);
-							return {
-								value: candidate,
-								text: `${toolSearchText(candidate)} ${mcp?.serverId ?? ''} ${mcp?.serverName ?? ''} ${mcp?.tool.policy?.kind === 'mcp' ? mcp.tool.policy.toolName : ''}`,
-							};
-						})
-					);
-			const selected = ranked.slice(0, Math.min(limit, remaining));
-			for (const candidate of selected) active.set(candidate.id, candidate);
-			selectedCount += selected.length;
+			const server = serverTools([...eligible.values()], mcpMetadata, query);
+			const rank = (candidates: Tool[]): Tool[] =>
+				server.length > 0
+					? candidates.filter((candidate) => server.includes(candidate))
+					: rankTools(
+							query,
+							candidates.map((candidate) => {
+								const mcp = mcpMetadata.get(candidate.id);
+								return {
+									value: candidate,
+									text: `${toolSearchText(candidate)} ${mcp?.serverId ?? ''} ${mcp?.serverName ?? ''} ${mcp?.tool.policy?.kind === 'mcp' ? mcp.tool.policy.toolName : ''}`,
+								};
+							})
+						);
+			const loaded = [...active.values()].filter(
+				(candidate) => candidate.policy?.kind === 'mcp' && (!exact || candidate.id === exact.id)
+			);
+			const alreadyLoaded = (exact ? loaded : rank(loaded)).slice(0, TOOL_SEARCH_CALL_LIMIT);
+			const waiting = exact ? [exact] : rank([...eligible.values()].filter((candidate) => !active.has(candidate.id)));
+			const selected = exact
+				? waiting
+				: waiting.slice(0, Math.min(server.length > 0 ? TOOL_SEARCH_CALL_LIMIT : limit, remaining));
+			for (const candidate of selected) {
+				if (!active.has(candidate.id)) selectedCount += 1;
+				active.set(candidate.id, candidate);
+			}
 			return {
 				selectedToolIds: selected.map((candidate) => candidate.id),
+				...(alreadyLoaded.length > 0
+					? { alreadyLoaded: alreadyLoaded.map((candidate) => candidate.id) }
+					: {}),
+				...(selected.length > 0
+					? {}
+					: {
+							message:
+								waiting.length > 0
+									? 'This run has loaded as many tools as a search may. Query with the exact id of a listed tool to load it.'
+									: alreadyLoaded.length > 0
+										? 'Nothing new to load. The tools under alreadyLoaded are in your tool list: call them now.'
+										: 'No tool matches. Query with a listed tool id or with other words. When the tools of a service the user named are missing, tell the user instead of reaching it with bash or another way around.',
+						}),
 				selectedServiceIds: [
 					...new Set(selected.flatMap((candidate) => mcpMetadata.get(candidate.id)?.serverId ?? [])),
 				],

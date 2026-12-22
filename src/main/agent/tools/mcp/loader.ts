@@ -1,10 +1,19 @@
 import { getMcpServers, getMcpToolCatalog, startMcpCatalogBackfill } from '../../../mcp';
 import type { JSONSchema, McpDiscoveryDiagnostics, Tool } from '../../types';
 import type { DiscoveredMcpTool } from '../../runner/run_discovery';
+import { mcpCatalogIdentity } from '../../../mcp/mcp_catalog_identity';
+import { mcpServerErrors } from '../../../mcp/mcp_server_errors';
 import { MCP_MAX_TOOLS } from './limits';
 import { mcpToolName } from './name';
 import { mcpPool, type PooledMcpClient } from './pool';
 import { mcpTool } from './tool';
+
+/** An enabled server without a tool, and why. */
+export interface SilentMcpServer {
+	readonly serverId: string;
+	readonly serverName: string;
+	readonly error?: string;
+}
 
 export async function loadMcpTools(
 	signal?: AbortSignal,
@@ -13,14 +22,21 @@ export async function loadMcpTools(
 	tools: Tool[];
 	entries: DiscoveredMcpTool[];
 	uncataloged: Array<{ serverId: string; serverName: string }>;
+	silent: SilentMcpServer[];
 	diagnostics: McpDiscoveryDiagnostics;
 	close: () => Promise<void>;
 }> {
 	signal?.throwIfAborted();
-	await startMcpCatalogBackfill();
+	await Promise.race([
+		startMcpCatalogBackfill(),
+		new Promise<never>((_, reject) => {
+			signal?.addEventListener('abort', () => reject(signal.reason), { once: true });
+		}),
+	]);
 	const tools: Tool[] = [];
 	const entries: DiscoveredMcpTool[] = [];
 	const uncataloged: Array<{ serverId: string; serverName: string }> = [];
+	const silent: SilentMcpServer[] = [];
 	const held = new Map<string, PooledMcpClient>();
 	const servers = Object.entries(getMcpServers())
 		.filter(([id]) => !only || only.includes(id))
@@ -41,9 +57,12 @@ export async function loadMcpTools(
 
 	for (const [id, data] of enabledServers) {
 		const listed = getMcpToolCatalog(id);
-		if (!listed) {
-			if (data.type === 'http')
-				uncataloged.push({ serverId: id, serverName: data.name?.trim() || id });
+		if (!listed?.length) {
+			const server = { serverId: id, serverName: data.name?.trim() || id };
+			const error = listed ? 'The server lists no tools.' : mcpServerErrors.get(mcpCatalogIdentity(data));
+			silent.push({ ...server, ...(error ? { error } : {}) });
+			if (!listed && data.type === 'http') uncataloged.push(server);
+			if (error) diagnostics.failures.push({ serverId: id, phase: 'list' });
 			continue;
 		}
 		for (const [index, listedTool] of listed.entries()) {
@@ -90,12 +109,22 @@ export async function loadMcpTools(
 				diagnostics.failures.push({ serverId: id, phase: 'schema', toolName: listedTool.name });
 			}
 		}
+		if (!entries.some((entry) => entry.serverId === id))
+			silent.push({
+				serverId: id,
+				serverName: data.name?.trim() || id,
+				error:
+					tools.length >= MCP_MAX_TOOLS
+						? `A run takes at most ${MCP_MAX_TOOLS} MCP tools, and other servers use them all.`
+						: 'The definitions of its tools are not valid.',
+			});
 	}
 
 	return {
 		tools,
 		entries,
 		uncataloged,
+		silent,
 		diagnostics,
 		close: async () => {
 			if (closed) return;

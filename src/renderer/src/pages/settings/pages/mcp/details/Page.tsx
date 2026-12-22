@@ -181,7 +181,11 @@ const McpDetailsPage: React.FC = () => {
 				<Switch
 					checked={server.data.enabled !== false}
 					disabled={saving || testing || (server.data.type === 'http' && server.data.url.includes('{tenantId}'))}
-					onCheckedChange={(enabled) => void save(server.id, { ...server.data, enabled }).catch(() => undefined)}
+					onCheckedChange={(enabled) =>
+						void save(server.id, { ...server.data, enabled })
+							.then(() => (enabled ? test() : undefined))
+							.catch(() => undefined)
+					}
 					aria-label={`${server.data.enabled === false ? 'Enable' : 'Disable'} ${title}`}
 				/>
 			</header>
@@ -205,7 +209,7 @@ const McpDetailsPage: React.FC = () => {
 				</SettingsNotice>
 			)}
 			{success && <SettingsNotice autoDismiss>{success}</SettingsNotice>}
-			{server.diagnostic && (
+			{server.diagnostic && !testResult && (
 				<SettingsNotice variant="destructive" icon={AlertTriangle}>
 					{server.diagnostic}
 				</SettingsNotice>

@@ -1,6 +1,7 @@
 import type { McpData } from '../../../../shared/mcp_types';
 import { close, connect, type McpClient } from '../../../mcp';
 import { privacyChanged } from '../../../privacy/state';
+import { MCP_CONNECT_TIMEOUT_MS } from './limits';
 
 const IDLE_MS = 5 * 60_000;
 
@@ -34,7 +35,7 @@ class McpPool {
 				identity,
 				users: 0,
 				dropped: false,
-				client: connect(id, data, 30_000),
+				client: connect(id, data, MCP_CONNECT_TIMEOUT_MS),
 			};
 			created.client.then(
 				(client) => {

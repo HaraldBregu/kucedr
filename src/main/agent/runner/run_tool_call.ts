@@ -35,6 +35,7 @@ import { getSites, listed, setSites } from '../sandbox/sites';
 import { getToolConfiguration, setToolProfileTool } from '../agent_store';
 import { getAgentProfileGrant, getAgentToolDefault, setAgentProfileTool } from '../agent_profiles';
 import { inUse } from '../permissions/inuse';
+import { needsApproval } from '../permissions/approval';
 import { pluginTool } from '../permissions/plugin';
 import { approveCapabilities } from '../../plugins/plugins_capabilities';
 import {
@@ -338,12 +339,12 @@ export async function* runToolCall(
 			!['hover', 'wait', 'scroll'].includes(String(canonicalInput.kind));
 		// A command cannot be checked path by path, so one run where a coding session is writing always asks.
 		const sharedShell = tool.id === 'bash' && Boolean(holder(accessTargets));
-		const hardApproval = capability?.approval === true || spokenPageAction || sharedShell;
 		usedScope = capabilityScope(capability);
 		const toolReference = tool.policy ?? { kind: 'builtin' as const, id: tool.id };
 		const configured = plugged?.changed
 			? 'ask'
 			: getToolConfiguration(security.toolProfile ?? 'chat', toolReference, usedScope).permission;
+		const hardApproval = needsApproval(tool, capability) || spokenPageAction || sharedShell;
 		const botAsks = security.botAsk?.includes(tool.id) === true;
 		const checkPermission = (
 			setting = security.granted && configured !== 'deny' ? 'allow' : botAsks && configured === 'allow' ? 'ask' : configured

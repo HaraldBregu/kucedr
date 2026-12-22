@@ -19,6 +19,7 @@ export { configureLocalMcpServer } from './mcp_local_configure';
 export { listMcpRegistry } from './mcp_registry_list';
 export { mcpLocalRoot } from './mcp_local_root';
 export { testMcpServer } from './mcp_server_test';
+export { mcpServerState } from './mcp_server_state';
 export { upsertMcpServer } from './mcp_server_upsert';
 export { deleteMcpServer } from './mcp_server_delete';
 export { listConfiguredMcpServers } from './mcp_configured_list';

@@ -376,7 +376,7 @@ export function McpServerForm({
 					{isGitHubRemote ? (
 						<McpFormItem
 							title={<Label htmlFor="mcp-token">GitHub personal access token</Label>}
-							description="GitHub remote MCP requires a bearer token."
+							description="GitHub needs a personal access token, or your own OAuth client under Advanced."
 						>
 							<div className="flex w-full flex-col items-stretch gap-2">
 								<Input
@@ -399,6 +399,9 @@ export function McpServerForm({
 								>
 									Create GitHub token
 								</Button>
+								{isEdit && isValid && clientId.trim() && (
+									<McpOAuthButton id={serverId} beforeStart={persist} />
+								)}
 							</div>
 						</McpFormItem>
 					) : catalogService?.authentication === 'api-key' ? null : isEdit && isValid ? (

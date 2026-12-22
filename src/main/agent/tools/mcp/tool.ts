@@ -1,4 +1,4 @@
-import { callTool, type McpCallResult, type McpClient } from '../../../mcp';
+import { callTool, getMcpOauth, type McpCallResult, type McpClient } from '../../../mcp';
 import { getMcpServers } from '../../../mcp';
 import { findMcpService } from '../../../mcp/manifest';
 import { UnauthorizedError } from '@modelcontextprotocol/sdk/client/auth.js';
@@ -6,7 +6,9 @@ import { StreamableHTTPError } from '@modelcontextprotocol/sdk/client/streamable
 import { jsonTool } from '../tool';
 import type { JSONSchema } from '../../types';
 import type { McpApprovalPolicy } from '../../../../shared/mcp_types';
-import { MCP_MAX_OUTPUT_BYTES, MCP_TOOL_TIMEOUT_MS } from './limits';
+import { ImageOutput } from '../image_output';
+import { mcpOutputImages } from './images';
+import { MCP_CONNECT_TIMEOUT_MS, MCP_MAX_OUTPUT_BYTES, MCP_TOOL_TIMEOUT_MS } from './limits';
 import { mcpToolName } from './name';
 import { mcpOutputText } from './output';
 import { mcpInputParser } from './schema';
@@ -33,7 +35,7 @@ export function mcpTool(
 			effects: readOnly ? ['read'] : ['external'],
 			approval: approval === 'always',
 		},
-		timeoutMs: MCP_TOOL_TIMEOUT_MS,
+		timeoutMs: MCP_CONNECT_TIMEOUT_MS + MCP_TOOL_TIMEOUT_MS,
 		maxOutputBytes: MCP_MAX_OUTPUT_BYTES,
 		parseInput,
 		schema,
@@ -50,7 +52,8 @@ export function mcpTool(
 				)) as McpCallResult;
 				const text = mcpOutputText(result);
 				if (result.isError) throw new Error(text || `MCP tool ${toolName} failed.`);
-				return text;
+				const images = mcpOutputImages(result);
+				return images.length ? new ImageOutput(text, images) : text;
 			} catch (error) {
 				const message = error instanceof Error ? error.message : String(error);
 				if (
@@ -62,7 +65,7 @@ export function mcpTool(
 						server?.type === 'http' &&
 						!server.token &&
 						findMcpService(server.url)?.authentication !== 'api-key' &&
-						(!findMcpService(server.url)?.oauth?.credentials_required || server.client_id)
+						(!findMcpService(server.url)?.oauth?.credentials_required || getMcpOauth(serverId).client_id)
 					) {
 						await resetConnection?.();
 						return {
