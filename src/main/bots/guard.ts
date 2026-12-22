@@ -41,11 +41,11 @@ export function guardQuit(appState: AppState, agent: Pick<Agent, 'busy' | 'stopH
 			noLink: true,
 		};
 		const win = main();
-		if (process.platform === 'darwin') {
-			if (win?.isMinimized()) win.restore();
-			win?.show();
-		}
-		void (win?.isVisible() ? dialog.showMessageBox(win, question) : dialog.showMessageBox(question)).then(({ response }) => {
+		const mac = process.platform === 'darwin';
+		if (mac && win?.isMinimized()) win.restore();
+		if (mac) win?.show();
+		// One just brought back may not count as visible yet.
+		void (win && (mac || win.isVisible()) ? dialog.showMessageBox(win, question) : dialog.showMessageBox(question)).then(({ response }) => {
 			asking = false;
 			if (response === 1) {
 				agent.stopHeld();
