@@ -131,7 +131,7 @@ export class ExecSandbox {
 		const hosts = [...refused];
 		refused.clear();
 		const annotated = SandboxManager.annotateStderrWithSandboxFailures(commandId, stderr);
-		const blocked = stderr.match(/(\/[^\s'"`:]+)['"`]?: (?:Operation not permitted|Permission denied)/)?.[1];
+		const blocked = stderr.match(/(?<![^\s'"`:])(\/[^\s'"`:]+)['"`]?: (?:Operation not permitted|Permission denied)/)?.[1];
 		const folder = blocked && (isFolder(blocked) ? blocked : path.dirname(blocked));
 		const ask = `Run the command again with the outside folder in readRoots when it only reads it${folder ? ` (here readRoots: [${JSON.stringify(folder)}])` : ''}, or in additionalRoots when it writes there: the app then asks the user with an approval card.`;
 		if (hosts.length > 0) {
