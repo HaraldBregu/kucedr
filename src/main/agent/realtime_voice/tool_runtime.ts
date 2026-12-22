@@ -86,6 +86,7 @@ export class RealtimeVoiceToolRuntime {
 	}
 
 	heard(): void {
+		this.webCalls = 0;
 		for (const entry of this.awaiting.values()) entry.heard = true;
 	}
 
@@ -152,10 +153,11 @@ export class RealtimeVoiceToolRuntime {
 
 	private async run(event: Extract<ToolAdapterEvent, { type: 'tool_call' }>): Promise<void> {
 		const parent = this.responses.get(event.responseId)!;
-		const response = {
-			...parent,
-			signal: AbortSignal.any([parent.signal, this.controllers.get(event.callId)!.signal]),
-		};
+		const controller = this.controllers.get(event.callId)!;
+		const abort = () => controller.abort(parent.signal.reason);
+		if (parent.signal.aborted) abort();
+		else parent.signal.addEventListener('abort', abort, { once: true });
+		const response = { ...parent, signal: controller.signal };
 		try {
 			const tool = this.dependencies.tools.find((candidate) => candidate.id === event.name);
 			const args = parseToolArgs(event.arguments);
@@ -264,6 +266,8 @@ export class RealtimeVoiceToolRuntime {
 				response
 			);
 		} finally {
+			parent.signal.removeEventListener('abort', abort);
+			this.controllers.delete(event.callId);
 			for (const [id, entry] of this.awaiting)
 				if (entry.runId === response.runId) this.awaiting.delete(id);
 			this.pending.delete(event.callId);
