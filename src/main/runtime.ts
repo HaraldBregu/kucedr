@@ -318,7 +318,7 @@ app.whenReady().then(async () => {
 	void findBrowserProfiles().catch((error) => logger.error('Permissions', 'Browser profile scan failed', error));
 	recordAppLaunch();
 	if (app.isPackaged) startUpdater(eventBus, logger);
-	void sweepUploads().catch((error) => logger.error('Storage', 'Upload leftovers could not be removed', error));
+	if (app.isPackaged) void sweepUploads().catch((error) => logger.error('Storage', 'Upload leftovers could not be removed', error));
 	void sweepPartitions().catch((error) =>
 		logger.error('Workspaces', 'Browser data of removed workspaces could not be deleted', error)
 	);

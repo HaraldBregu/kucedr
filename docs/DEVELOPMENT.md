@@ -124,6 +124,14 @@ npm run dev
 This starts electron-vite with hot reload, sourcemaps, and the main-process inspector.
 Stop it with `Ctrl+C`.
 
+Every command in the table below keeps its data in `~/.kucedr_debug`, never in the `~/.kucedr` of an
+installed Kucedr, and the two apps can run side by side. The first start is a new, empty profile. To
+start over, delete `~/.kucedr_debug` and Electron's `Kucedr_debug` folder.
+
+`kucedr://` links, such as the one that ends a Google sign-in, open the app that was started last. On
+macOS they return to the installed app when the debug app quits; on Windows, start the installed app
+again. On Linux they always open an installed deb or rpm app.
+
 Available application modes:
 
 | Command                     | Mode        | Use case                                            |

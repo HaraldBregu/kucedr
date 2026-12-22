@@ -65,7 +65,9 @@ tool is not an automatic cited-wiki compiler. Provider adapters preserve input o
 
 The application profile defaults to `~/.kucedr` on all platforms, resolved from the user's home
 directory. `KUCEDR_E2E_DATA_ROOT` overrides it for isolated tests. Electron runtime data such as
-Chromium state and crash dumps uses Electron's own platform-specific paths.
+Chromium state and crash dumps uses Electron's own platform-specific paths. An app run from the
+repository uses `~/.kucedr_debug` and a `Kucedr_debug` folder for its Electron runtime data instead,
+so it shares neither data nor the single-instance lock with an installed app.
 
 | Profile path         | Purpose                                                                    |
 | -------------------- | -------------------------------------------------------------------------- |
