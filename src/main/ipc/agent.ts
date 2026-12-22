@@ -203,7 +203,7 @@ function toUserInputScope(value: unknown): AgentUserInputScope {
 }
 
 function toUserInputAnswers(value: unknown): AgentUserInputAnswer[] {
-	if (!Array.isArray(value) || value.length < 1 || value.length > 3)
+	if (!Array.isArray(value) || value.length < 1)
 		throw new Error('Invalid user input answers.');
 	const answers = value.map((answer) => {
 		if (!isRecord(answer)) throw new Error('Invalid user input answer.');
