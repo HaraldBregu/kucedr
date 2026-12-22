@@ -32,6 +32,9 @@ drop trigger if exists create_account on auth.users;
 drop function if exists public.account(), public.account_of(uuid), public.create_account() cascade;
 drop table if exists public.usage, public.accounts cascade;
 
+drop policy if exists agent_relay_receive on realtime.messages;
+drop policy if exists agent_relay_send on realtime.messages;
+
 commit;
 
 -- What is left; expect no rows.
