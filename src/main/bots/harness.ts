@@ -662,7 +662,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 				if (target && owner?.id !== botId && (owner || target !== pair))
 					throw new Error('bot send: that session belongs to another bot.');
 				// Only the main agent goes on in a chat it did not start, such as one the user has with that bot.
-				if (session && self !== 'main' && session !== pair && this.jobs.get(session)?.callers.at(-1) !== self)
+				if (session && self !== 'main' && session !== pair && sessionStarter(currentWorkspace().sessions, session) !== self)
 					throw new Error('bot send: that is no conversation you started with that bot; send without session.');
 				// A chat takes one task at a time, which goes on while work it handed on does; a task for a lasting chat that is at work runs
 				// beside it in a new one.
