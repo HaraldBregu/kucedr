@@ -319,6 +319,11 @@ re-enabling those options and supplying `CSC_LINK` and `CSC_KEY_PASSWORD` (plus 
 notarization credentials for macOS). There are no development/staging distribution scripts in the
 current root manifest.
 
+npm installs the computer use driver of the build machine's own processor only, so an x64 macOS app
+built on Apple silicon has none. The pipeline adds it in the step "Add the desktop driver of Intel
+Macs" (`.github/workflows/pipeline.yml`); run the same commands before a local build that Intel Macs
+will use.
+
 Building `.rpm` locally requires the `rpm` tool on the build machine (`sudo apt-get install rpm`
 on Debian and Ubuntu).
 
