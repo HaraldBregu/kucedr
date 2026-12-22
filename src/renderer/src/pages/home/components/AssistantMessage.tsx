@@ -577,6 +577,9 @@ export const AssistantMessage = memo(function AssistantMessage({
 					</span>
 				</div>
 			)}
+			{message.state === 'error' && message.errorText && message.errorText !== messageText && (
+				<p className="text-sm text-destructive">{message.errorText}</p>
+			)}
 			{onRegenerate && canRegenerate && message.state === 'error' && message.keyProvider && (
 				<KeyCard providerId={message.keyProvider} onSaved={() => onRegenerate(message.id)} />
 			)}
