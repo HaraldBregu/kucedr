@@ -253,7 +253,9 @@ command can also run a server there to test it. A plugin's `mcp` folder is read 
 when `mcp` or `mcp/servers` is a link (`permissions/servers.ts`).
 Writing into `mcp/servers` stays refused like the rest of the store, also when it is a link to a
 folder elsewhere: the app starts a server that is switched on outside the sandbox, so a file there
-is a program on the host.
+is a program on the host. Two cases are not covered when `mcp/servers` is such a link: a workspace
+whose own folder is the link's target or lies inside it stays writable like any workspace, and
+while the link's target does not exist yet nothing is refused there.
 
 "Always allow" rules are stored per workspace: the default keeps the `permissions` key in
 `settings/chat.json`, others use `~/.kucedr/workspaces/<id>/settings/permissions.json`.

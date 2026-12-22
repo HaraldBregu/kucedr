@@ -39,6 +39,7 @@ import { samePathOrWithin } from './permissions/same_path_or_within';
 import { isRedirected } from './permissions/redirected';
 import { readPolicy } from './sandbox/policy';
 import { toolFolders } from './sandbox/tools';
+import { makeParents } from './sandbox/parents';
 
 const WINDOWS_SANDBOX_GUIDANCE =
 	'Open Settings > Permissions and complete Windows sandbox setup; administrator or IT approval may be required. Chat and non-command tools remain available.';
@@ -92,13 +93,7 @@ export class ExecSandbox {
 				'One-time access to an outside location is unavailable on Windows. Trust the location, or run the command again with elevated: true.'
 			);
 		}
-		await Promise.all(
-			approvedRoots
-				.filter((root) => realPath(root) === root)
-				.map((root) =>
-					fs.mkdir(process.platform === 'linux' ? root : path.dirname(root), { recursive: true }).catch(() => undefined)
-				)
-		);
+		await makeParents(approvedRoots);
 		const { config } = await this.configuration(approved);
 		const customConfig = process.platform !== 'win32' || approvedRoots.length > 0
 			? {
@@ -364,6 +359,7 @@ export class ExecSandbox {
 		const guarded = protectedRoots();
 		const plain = (root: string): string => (process.platform === 'darwin' ? root.replace(/[*?[\]]/g, '?') : root);
 		const temporary = path.join(realPath(path.dirname(this.temporaryDirectory)), path.basename(this.temporaryDirectory));
+		const servers = realPath(mcpLocalRoot());
 		const denyWrite = [
 			...explicitWriteDenies,
 			...getDefaultWritePaths().filter((value) =>
@@ -371,7 +367,7 @@ export class ExecSandbox {
 				!writable.some((rule) => ruleMatches(rule, value))
 			),
 			...(await this.protectedWrites(guarded.write, [...guarded.writable, temporary])).map(plain),
-			plain(realPath(mcpLocalRoot())),
+			...(guarded.writable.some((folder) => isPathWithin(servers, folder)) ? [] : [plain(servers)]),
 			...configWrites([...roots(execAllow), ...approvedRoots]),
 		];
 		const denyRead = [...explicitReadDenies, ...guarded.read.map(plain), ...sandboxCredentials(), ...privateKeys()];
@@ -381,7 +377,9 @@ export class ExecSandbox {
 			!isProtectedTarget(root, 'read', guarded) && !closed.some((folder) => samePathOrWithin(root, folder));
 		const windowsPath = this.vendoredWindowsPath();
 		const seccompPath = this.vendoredSeccompPath();
-		if (approved.some((grant) => realPath(grant.root) !== grant.root)) throw new Error('Permission changed before execution.');
+		const settled = approved.map((grant) => realPath(grant.root));
+		if (settled.some((root, index) => root.normalize('NFC') !== approved[index].root.normalize('NFC')))
+			throw new Error('Permission changed before execution.');
 		const reads =
 			process.platform === 'win32'
 				? {
@@ -398,12 +396,12 @@ export class ExecSandbox {
 						[
 							...roots(permissions.read.allow.filter(intact)),
 							...roots(execAllow),
-							...approved.map((grant) => grant.root),
 							...skills,
 						],
 						[temporary, ...toolFolders(), ...(process.platform === 'linux' ? [seccompPath] : [])],
 						[...roots(execAllow), temporary, ...approvedRoots],
-						sharedSkills().filter(kept)
+						sharedSkills().filter(kept),
+						settled
 					);
 		const config: SandboxRuntimeConfig = {
 			network: {

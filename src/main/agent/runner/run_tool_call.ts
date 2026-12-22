@@ -32,6 +32,7 @@ import { authorizedPaths } from '../permissions/access';
 import type { ExecutionBudget } from '../execution/budget';
 import { captureAccess } from '../permissions/capture_access';
 import { getSites, listed, setSites } from '../sandbox/sites';
+import { makeParents } from '../sandbox/parents';
 import { getToolConfiguration, setToolProfileTool } from '../agent_store';
 import { getAgentProfileGrant, getAgentToolDefault, setAgentProfileTool } from '../agent_profiles';
 import { inUse } from '../permissions/inuse';
@@ -466,13 +467,18 @@ export async function* runToolCall(
 						permission: 'allow',
 					});
 				}
-				if (effectiveDecision === 'approve_always' && resolution.persistable) {
+				const swapped =
+					effectiveDecision === 'approve_always' &&
+					resolution.persistable &&
+					resolution.grants.some((grant) => realPath(grant.root) !== grant.root);
+				if (effectiveDecision === 'approve_always' && resolution.persistable && !swapped) {
 					for (const grant of resolution.grants) {
 						addPermissionRule(grant.kind, 'allow', { root: grant.root, recursive: true });
 					}
+					await makeParents(resolution.grants.filter((grant) => grant.kind === 'exec').map((grant) => grant.root));
 					if (resolution.hosts?.length) setSites({ ...getSites(), hosts: [...getSites().hosts, ...resolution.hosts] });
 				}
-				permission = effectiveDecision === 'reject' ? 'deny' : 'allow';
+				permission = effectiveDecision === 'reject' || swapped ? 'deny' : 'allow';
 			} finally {
 				releasePrompt?.();
 			}
@@ -554,12 +560,7 @@ export async function* runToolCall(
 								Promise.resolve(tool.run(canonicalInput, toolSignal))
 							)
 						);
-					const approved =
-						permissionOutcome === 'approve' ||
-						security.granted ||
-						(process.platform !== 'win32' && (permissionOutcome === 'approve_hour' || permissionOutcome === 'approve_always'))
-							? resolution.grants
-							: [];
+					const approved = permissionOutcome === 'approve' || security.granted ? resolution.grants : [];
 					if (carried.length) toolCall.sent = carried;
 					const record = (failed: boolean): void => {
 						if (!history || historyTargets.length === 0) return;
