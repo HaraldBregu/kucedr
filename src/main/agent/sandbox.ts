@@ -140,7 +140,12 @@ export class ExecSandbox {
 			.some(
 				(line) =>
 					/operation not permitted|permission denied/i.test(line) &&
-					line.split(/[\s/\\'"`:]+/).some((part) => CONFIG_NAMES.includes(part.toLowerCase()))
+					line
+						.toLowerCase()
+						.split(/[\s/\\'"`:]+/)
+						.some((part, index, parts) =>
+							part === '.git' ? ['hooks', 'config'].includes(parts[index + 1]) : CONFIG_NAMES.includes(part)
+						)
 			);
 		const ask = settings
 			? `That path is or lies in a settings folder or file, such as .git/hooks, .git/config, .claude, .codex, .vscode, .idea or .mcp.json. A command may read one outside the workspace once its folder is in readRoots${here}, but may never create or change one, also inside the workspace and with additionalRoots: change it with write or edit, or run the command again with elevated: true. Both ask the user.`
