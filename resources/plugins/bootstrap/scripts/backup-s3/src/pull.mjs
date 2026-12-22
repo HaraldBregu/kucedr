@@ -12,6 +12,7 @@ import { marker } from './marker.mjs';
 import { isProtected } from './protected.mjs';
 import { siblings } from './siblings.mjs';
 import { target } from './target.mjs';
+import { unencrypted } from './unencrypted.mjs';
 
 export async function pull(client, { provider, roots, protectedRoot, held }) {
 	const result = { downloaded: [], skipped: [], failed: [], others: [] };
@@ -73,16 +74,16 @@ export async function pull(client, { provider, roots, protectedRoot, held }) {
 								new Error(
 									'This backup is encrypted. Add the backup passphrase in the storage settings to restore it.'
 								),
-								{ fatal: true }
+								{ fatal: true, locked: true }
 							);
 						plain = path.join(folder, `.kucedr-${randomUUID()}.tmp`);
 						await decrypt(temporary, plain, item.key, provider.passphrase, keys);
-						opened = true;
 					} else if (provider.passphrase) {
 						throw new Error(
 							'This file is not encrypted, although a backup passphrase is set, so it was not restored. To restore an older backup made without a passphrase, remove the passphrase in the storage settings first.'
 						);
 					}
+					opened = true;
 					const mode = /^[0-7]{1,3}$/.test(metadata?.mode ?? '')
 						? Number.parseInt(metadata.mode, 8)
 						: current && current.mode & 0o777;
@@ -90,8 +91,10 @@ export async function pull(client, { provider, roots, protectedRoot, held }) {
 					await fs.rename(plain ?? temporary, destination);
 					result.downloaded.push(item.key);
 				} catch (error) {
-					if (error.wrong && !opened) opened = await opens([source, ...roots.map((entry) => entry.prefix)]);
-					if (error.fatal && !(error.wrong && opened)) throw error;
+					const places = [source, ...roots.map((entry) => entry.prefix)];
+					if (error.wrong && !opened) opened = await opens(places);
+					if (error.locked && !opened) opened = await unencrypted(client, provider.bucket, places);
+					if (error.fatal && !((error.wrong || error.locked) && opened)) throw error;
 					result.failed.push({
 						path: item.key,
 						error: error.wrong

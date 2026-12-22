@@ -67,7 +67,10 @@ kept (`unvault.mjs`, since 2026-11-28). A line that does not open, such as a use
 starts with `v1:`, is kept byte for byte. Without a passphrase, files upload unchanged, as before.
 
 Restore decrypts objects that start with `"\0kbackup"` into a second temp file next to the target
-and renames it only after the tag verifies. A missing or wrong passphrase stops the whole restore.
+and renames it only after the tag verifies. A wrong passphrase stops the whole restore, and so does a
+missing one when the oldest and the newest object of every folder are encrypted (`unencrypted.mjs`).
+When one of them is not, the bucket mixes both: the encrypted objects are reported as failed and the
+others are restored.
 When the passphrase opened another object or one of the markers below, an object it does not open was
 left from an earlier passphrase or was changed: it is reported as failed and the restore goes on.
 With a passphrase set, an object that is not encrypted is reported as failed too and not restored,
