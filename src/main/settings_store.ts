@@ -187,7 +187,7 @@ export function getLastWorkspace(): string {
 }
 
 export function setLastWorkspace(id: string): void {
-	store.set('lastWorkspace', id);
+	if (getLastWorkspace() !== id) store.set('lastWorkspace', id);
 }
 
 export function getKeepAwake(): boolean {
