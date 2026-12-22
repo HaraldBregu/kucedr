@@ -45,6 +45,8 @@ const LINUX_SANDBOX_GUIDANCE =
 	'Ask IT to provide bubblewrap, socat, and ripgrep and permit unprivileged user namespaces. Chat and non-command tools remain available.';
 const OTHER_SANDBOX_GUIDANCE =
 	'Ask your administrator to enable command sandboxing for this machine. Chat and non-command tools remain available.';
+const CLOSED_BELOW_CWD =
+	/\/\.(?:vscode|idea|claude\/(?:commands|agents)|git\/hooks)(?:\/|$)|\/\.(?:git\/config|gitconfig|gitmodules|bashrc|bash_profile|zshrc|zprofile|profile|ripgreprc|mcp\.json)$/i;
 
 export interface SandboxedCommand {
 	command: string;
@@ -141,7 +143,9 @@ export class ExecSandbox {
 		const hosts = [...refused];
 		refused.clear();
 		const annotated = SandboxManager.annotateStderrWithSandboxFailures(commandId, stderr);
-		const blocked = stderr.match(/(?<![^\s'"`:])(\/[^\s'"`:]+)['"`]?: (?:Operation not permitted|Permission denied|Read-only file system)/)?.[1];
+		const blocked =
+			stderr.match(/(?<![^\s'"`:])(\/[^\s'"`:]+)['"`]?: (?:Operation not permitted|Permission denied|Read-only file system)/)?.[1] ??
+			stderr.match(/(?:operation not permitted|permission denied)[:,] (?:\w+ )?['"]?(\/[^'"\n]+)['"]?$/im)?.[1];
 		const folder = blocked && (isFolder(blocked) ? blocked : path.dirname(blocked));
 		const here = folder ? ` (here readRoots: [${JSON.stringify(folder)}])` : '';
 		const named = (text: string): boolean =>
@@ -151,17 +155,24 @@ export class ExecSandbox {
 				.some((part, index, parts) =>
 					part === '.git' ? ['hooks', 'config'].includes(parts[index + 1]) : CONFIG_NAMES.includes(part)
 				);
+		const writable = [
+			...getPermissions().exec.allow,
+			...(approvedGrants.getStore() ?? [])
+				.filter((grant) => grant.kind === 'exec')
+				.map(({ root }) => ({ root, recursive: true })),
+		];
+		const stays = (file: string): boolean =>
+			named(file) &&
+			((!isFolder(file) && named(path.basename(file))) ||
+				writable.some((rule) => ruleMatches(rule, file)) ||
+				(isPathWithin(process.cwd(), file) && CLOSED_BELOW_CWD.test(file)));
 		const settings =
 			process.platform === 'darwin' &&
-			(blocked && folder
-				? named(blocked) &&
-					(named(path.relative(folder, blocked)) ||
-						[
-							...getPermissions().exec.allow,
-							...(approvedGrants.getStore() ?? [])
-								.filter((grant) => grant.kind === 'exec')
-								.map(({ root }) => ({ root, recursive: true })),
-						].some((rule) => ruleMatches(rule, blocked)))
+			(blocked
+				? [
+						blocked,
+						...(stderr.split('\n').find((line) => line.includes(blocked))?.match(/(?<![^\s'"`:])\/[^\s'"`:]+/g) ?? []),
+					].some(stays)
 				: stderr.split('\n').some((line) => /operation not permitted|permission denied/i.test(line) && named(line)));
 		const sealed = blocked && (['read', 'write'] as const).find((kind) => isProtectedTarget(blocked, kind));
 		const ask = settings
