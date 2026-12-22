@@ -75,8 +75,8 @@ export function protectedRoots(): { read: string[]; write: string[]; writable: s
 	const write = [
 		...read,
 		data,
-		...['.zshrc', '.zprofile', '.bashrc', '.bash_profile', '.profile'].map((name) =>
-			path.join(home, name)
+		...['.zshrc', '.zprofile', '.zshenv', '.zlogin', '.zlogout', '.bashrc', '.bash_profile', '.bash_login', '.bash_logout', '.profile'].map(
+			(name) => path.join(home, name)
 		),
 		...(process.platform === 'darwin' ? [path.join(home, 'Library', 'LaunchAgents')] : []),
 	];
