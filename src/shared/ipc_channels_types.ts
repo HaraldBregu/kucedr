@@ -1614,7 +1614,7 @@ export interface BrowserInvokeChannelMap {
 	[BrowserChannels.passwordsNeverRemove]: { args: [site: string]; result: void };
 	[BrowserChannels.passwordsMatch]: { args: [targetId: string]; result: import('./browser_import').BrowserLogin[] };
 	[BrowserChannels.passwordsFill]: { args: [targetId: string, id: string]; result: void };
-	[BrowserChannels.passwordsUnlock]: { args: [password: string | null]; result: void };
+	[BrowserChannels.passwordsUnlock]: { args: [password: string | null, targetId?: string]; result: void };
 	[BrowserChannels.passwordsLock]: { args: []; result: void };
 	[BrowserChannels.passwordsPrimarySet]: { args: [current: string, next: string | null, touch: boolean]; result: void };
 	[BrowserChannels.passwordsAdd]: { args: [change: import('./browser_import').BrowserLoginChange]; result: void };
@@ -1816,7 +1816,10 @@ export interface WorkspacesInvokeChannelMap {
 		result: import('./workspaces_types').WorkspaceContents;
 	};
 	[WorkspacesChannels.reveal]: { args: [id: string]; result: void };
-	[WorkspacesChannels.remove]: { args: [id: string, deleteChats: boolean]; result: void };
+	[WorkspacesChannels.remove]: {
+		args: [id: string, deleteChats: boolean];
+		result: import('./workspaces_types').LeftIndex | null;
+	};
 }
 
 export interface PluginsEventChannelMap {

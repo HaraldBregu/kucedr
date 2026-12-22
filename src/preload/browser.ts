@@ -25,7 +25,7 @@ export const browserPane: BrowserPaneApi = {
 	onHeld: (callback) => typedOn(BrowserChannels.held, () => callback()),
 	onManagePasswords: (callback) => typedOn(BrowserChannels.managePasswords, () => callback()),
 	onPasswordsLocked: (callback) => typedOn(BrowserChannels.passwordsLocked, (targetId) => callback(targetId)),
-	passwordsUnlock: (password) => typedInvokeUnwrap(BrowserChannels.passwordsUnlock, password),
+	passwordsUnlock: (password, targetId) => typedInvokeUnwrap(BrowserChannels.passwordsUnlock, password, targetId),
 	passwordsLock: () => typedInvokeUnwrap(BrowserChannels.passwordsLock),
 	passwordsPrimarySet: (current, next, touch) => typedInvokeUnwrap(BrowserChannels.passwordsPrimarySet, current, next, touch),
 	sources: () => typedInvokeUnwrap(BrowserChannels.sources),

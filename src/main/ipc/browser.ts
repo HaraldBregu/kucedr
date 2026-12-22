@@ -1,5 +1,6 @@
 import { BrowserWindow, clipboard, dialog, session, shell, systemPreferences, type WebContents } from 'electron';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, rmSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
 import { z } from 'zod';
 import { BROWSER_COMMANDS, BROWSER_ROUTES, type BrowserConnections } from '../../shared/browser';
 import { SEARCH_ENGINES } from '../../shared/engines';
@@ -18,6 +19,7 @@ import { profileFiles } from '../browser/files';
 import { importFiles } from '../browser/import';
 import { history } from '../browser/history';
 import { library } from '../browser/library';
+import { BROWSER_FILES } from '../browser/stores';
 import { confirmDeletion } from '../browser/confirm';
 import { concealed } from '../browser/concealed';
 import { bookmarksHtml } from '../browser/html';
@@ -63,7 +65,8 @@ import { answerOffer } from '../agent/tools/web/browser/capture';
 import { answerPermission } from '../agent/tools/web/browser/answer';
 import { pass } from '../agent/tools/web/browser/pass';
 import { answerDownload } from '../agent/tools/web/browser/release';
-import { getPrivacy, privacyChanged, requireUnrestrictedNetwork } from '../privacy/state';
+import { requireUnrestrictedNetwork } from '../privacy/state';
+import { whenQuitting } from '../quit/when';
 import { vpnProvider } from '../vpn/registry';
 import { vpnChanged, vpnStatus } from '../vpn/state';
 import { connections } from '../browser/connections';
@@ -152,7 +155,7 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 			const focused = BrowserWindow.getFocusedWindow();
 			for (const tab of new Set(paneShown.values()))
 				if (tab.route === 'direct' && tab.host === focused && !tab.view.webContents.isDestroyed() && !(tab.chat && acting.has(tab.chat)))
-					void workspaceScope.run(tab.workspace, () => pollAutofill(tab));
+					void workspaceScope.run(tab.workspace, () => pollAutofill(tab)).catch(() => undefined);
 		}, 250).unref();
 
 		let pending: NodeJS.Timeout | undefined;
@@ -187,12 +190,13 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 			const summary = importFiles(files, chosen);
 			if (!chosen.signIns) return summary;
 			let signIns = 0;
+			const keys = new Map<string, Promise<Buffer>>();
 			const errors = [...summary.errors];
 			for (const id of chosen.sources) {
 				const directory = foundProfiles.get(id);
 				if (!directory) continue;
 				try {
-					signIns += await importSignIns(directory, foundApps.get(id) ?? '');
+					signIns += await importSignIns(directory, foundApps.get(id) ?? '', keys);
 				} catch (error) {
 					errors.push(error instanceof Error ? error.message : String(error));
 				}
@@ -279,7 +283,10 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 				text().deleteBookmarksConfirm.replace('{{count}}', String(current.bookmarks.length)),
 				text().deleteBookmarksDetail
 			);
-			if (confirmed) library({ ...library(), bookmarks: [] });
+			if (confirmed) {
+				library({ ...library(), bookmarks: [] });
+				rmSync(path.join(currentWorkspace().browser, `${BROWSER_FILES.library}.bak`), { force: true });
+			}
 			return confirmed;
 		});
 		trusted.commandWithEvent(BrowserChannels.bookmarksExport, async ({ sender }) => {
@@ -299,10 +306,11 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 			primary: primaryState(),
 			touchIdAvailable: process.platform === 'darwin' && systemPreferences.canPromptTouchID(),
 		}));
-		// Opens the saved passwords with the primary password, or Touch ID when null, then fills a
-		// login picked while they were locked.
-		trusted.command(BrowserChannels.passwordsUnlock, async (password) => {
+		// Opens the saved passwords with the primary password, or Touch ID when null, then fills the
+		// login picked in the tab the user was asked for.
+		trusted.command(BrowserChannels.passwordsUnlock, async (password, id) => {
 			const typed = z.string().max(1024).nullable().parse(password);
+			const asked = targetId.optional().parse(id);
 			if (typed === null) {
 				if (!primaryState().touch) throw new Error('Touch ID is not set up for saved passwords.');
 				await systemPreferences.promptTouchID('open your saved passwords').catch(() => {
@@ -310,12 +318,11 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 				});
 				unlockWithTouch();
 			} else unlockPrimary(typed);
-			for (const tab of paneTabs.values()) {
-				const pending = tab.pendingFill;
-				tab.pendingFill = undefined;
-				if (pending && !tab.view.webContents.isDestroyed())
-					await workspaceScope.run(tab.workspace, () => fillLogin(tab, pending.id, pending.frame)).catch(() => undefined);
-			}
+			const tab = asked && findTab(asked);
+			const pending = tab ? tab.pendingFill : undefined;
+			if (!tab || !pending) return;
+			tab.pendingFill = undefined;
+			if (!tab.view.webContents.isDestroyed()) await fillLogin(tab, pending.id, pending.frame).catch(() => undefined);
 		});
 		trusted.command(BrowserChannels.passwordsLock, () => lockPasswords());
 		trusted.command(BrowserChannels.passwordsPrimarySet, async (current, next, touch) => {
@@ -385,15 +392,20 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 			return text;
 		};
 		trusted.command(BrowserChannels.passwordsReveal, (loginId, passphrase) => secret(loginId, passphrase));
-		// Copied in main, so the password never reaches the window; cleared after 30 seconds unless
-		// something else was copied since.
+		// Copied in main, so the password never reaches the window; cleared after 30 seconds, or when
+		// the app quits, unless something else was copied since.
+		let copied = '';
+		const uncopy = async (text: string): Promise<void> => {
+			if (copied === text) copied = '';
+			if (text && (await clipboard.readText()) === text) clipboard.clear();
+		};
 		trusted.command(BrowserChannels.passwordsCopy, async (loginId, passphrase) => {
 			const text = await secret(loginId, passphrase);
 			await clipboard.write([concealed(text)]);
-			setTimeout(() => {
-				void clipboard.readText().then((current) => current === text && clipboard.clear());
-			}, 30_000).unref();
+			copied = text;
+			setTimeout(() => void uncopy(text), 30_000).unref();
 		});
+		whenQuitting(() => void uncopy(copied));
 		trusted.commandWithEvent(BrowserChannels.passwordsExport, async ({ sender }, passphrase) => {
 			await verifyUser(z.string().max(1024).optional().parse(passphrase));
 			const window = BrowserWindow.fromWebContents(sender);
@@ -465,7 +477,6 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 		trusted.query(BrowserChannels.connections, () => connections());
 		trusted.command(BrowserChannels.connectionsSet, (value) => {
 			connections(checkConnections(value));
-			privacyChanged.emit('change', getPrivacy());
 		});
 		vpnChanged.on('change', () => trusted.broadcast(BrowserChannels.vpnChanged, vpnStatus()));
 		trusted.query(BrowserChannels.vpn, () => vpnStatus());

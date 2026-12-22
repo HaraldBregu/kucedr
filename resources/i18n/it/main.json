@@ -1691,7 +1691,7 @@
 				"title": "Nascosto al modello",
 				"description": "Le chiavi e le password che Kucedr riconosce vengono sostituite con segnaposto come [SECRET_1] prima che la chat venga inviata, e rimesse al loro posto su questo dispositivo nella risposta e nelle azioni degli strumenti. Il testo in immagini, PDF e audio viene comunque inviato, e gli agenti di coding ricevono i tuoi prompt e file così come sono.",
 				"details": "Nascondi i dati personali",
-				"detailsDescription": "Nascondi anche email, numeri di telefono, IBAN, numeri di carta, codici fiscali e partite IVA.",
+				"detailsDescription": "Nascondi anche email, IBAN, numeri di carta, numeri di telefono italiani o che iniziano con + e il prefisso del paese, codici fiscali e partite IVA italiane.",
 				"add": "Nascondi un termine",
 				"addDescription": "Nomi, indirizzi o qualsiasi altro testo, cercati come parole intere senza distinguere maiuscole e minuscole. Sempre nascosti.",
 				"placeholder": "Mario Rossi",
@@ -2442,9 +2442,11 @@
 			"caseExport": "Esporta prove…",
 			"caseExported": "Pacchetto di prove scritto in {{folder}}.",
 			"caseCheck": "Verifica un pacchetto…",
-			"caseCheckOk": "Controllato: {{files}} file corrispondono a manifest.json, ogni acquisizione corrisponde all'hash registrato nel registro del caso e le {{entries}} voci del registro sono concatenate. {{stamped}}",
-			"caseCheckStamped": "Una marca temporale fidata fissa nel tempo le voci da 1 a {{entry}}.",
+			"caseCheckOk": "Controllato: {{files}} file corrispondono a manifest.json, ogni acquisizione e la sua scheda corrispondono a quanto annotato nel registro del caso e le {{entries}} voci del registro sono concatenate. {{stamped}}",
+			"caseCheckStamped": "Il pacchetto contiene una marca temporale per le voci da 1 a {{entry}}. Kucedr non ha controllato chi l'ha firmata: lo fa il comando OpenSSL in integrity.md.",
 			"caseCheckUnstamped": "Nessuna marca temporale fidata copre il registro, quindi nulla qui fissa quando è stato scritto.",
+			"bundle": "Pacchetto di prove",
+			"bundleDescription": "Verifica i file, le acquisizioni e il registro di un pacchetto esportato da un caso sigillato, su questo computer o su un altro.",
 			"caseCheckFailed": "Il pacchetto non corrisponde:",
 			"capturesEmpty": "Ancora nessuna acquisizione. Qui compaiono screenshot, PDF, archivi e le pagine che l'assistente legge in questo caso.",
 			"captureOpen": "Apri",
@@ -2480,6 +2482,8 @@
 			"deleteKept": "Conservato",
 			"deleteKeptDescription": "La cartella e tutti i suoi file. Memoria, conoscenza e Libreria sono condivise e restano invariate.",
 			"deleteCase": "Le acquisizioni, il registro del caso, le marche temporali, la memoria, la conoscenza, la Libreria e le chiavi dei servizi del caso. Esporta prima le prove per conservarle.",
+			"deleteCaseEarlier": "Ciò che il caso sigillato conservava prima di essere disattivato: acquisizioni, registro del caso, marche temporali, memoria, conoscenza e Libreria. Per esportare prima le prove, riattiva Caso sigillato.",
+			"remoteLeft": "Lo spazio di lavoro è stato eliminato, ma il testo dei suoi documenti è ancora nell'indice vettoriale {{index}}, namespace {{namespace}}. Kucedr non è riuscito a eliminarlo da lì: elimina quel namespace nel tuo account del database vettoriale.",
 			"deleteKeptCaseDescription": "La cartella e tutti i suoi file."
 		},
 		"scripts": {
@@ -3353,6 +3357,7 @@
 		"failed": "Impossibile caricare la pagina",
 		"retry": "Riprova",
 		"crashed": "La pagina ha smesso di funzionare.",
+		"unlogged": "Il download è stato salvato, ma il registro di questo caso non lo riporta.",
 		"fullScreen": "Premi Esc per uscire dallo schermo intero",
 		"routes": {
 			"private": {

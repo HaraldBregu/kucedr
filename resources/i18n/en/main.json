@@ -1691,7 +1691,7 @@
 				"title": "Hidden from the model",
 				"description": "Keys and passwords that Kucedr recognises are replaced with placeholders such as [SECRET_1] before a chat is sent, and put back on this device in the reply and in tool actions. Text in images, PDFs and audio is still sent, and coding agents get your prompts and files as they are.",
 				"details": "Hide personal details",
-				"detailsDescription": "Also hide emails, phone numbers, IBANs, card numbers, tax codes and VAT numbers.",
+				"detailsDescription": "Also hide emails, IBANs, card numbers, phone numbers that are Italian or start with + and the country code, and Italian tax codes and VAT numbers.",
 				"add": "Hide a term",
 				"addDescription": "Names, addresses or any other text, matched as whole words in any case. Always hidden.",
 				"placeholder": "Mario Rossi",
@@ -2442,9 +2442,11 @@
 			"caseExport": "Export evidence…",
 			"caseExported": "Evidence bundle written to {{folder}}.",
 			"caseCheck": "Check a bundle…",
-			"caseCheckOk": "Checked: {{files}} files match manifest.json, every capture matches the hash the case log recorded for it, and the log's {{entries}} entries chain together. {{stamped}}",
-			"caseCheckStamped": "A trusted timestamp fixes entries 1 to {{entry}} in time.",
+			"caseCheckOk": "Checked: {{files}} files match manifest.json, every capture and its record match what the case log recorded, and the log's {{entries}} entries chain together. {{stamped}}",
+			"caseCheckStamped": "The bundle holds a timestamp token for entries 1 to {{entry}}. Kucedr did not check who signed it; the OpenSSL command in integrity.md does.",
 			"caseCheckUnstamped": "No trusted timestamp covers the log, so nothing here fixes when it was written.",
+			"bundle": "Evidence bundle",
+			"bundleDescription": "Check the files, captures and log of a bundle exported from a sealed case, on this computer or another.",
 			"caseCheckFailed": "The bundle does not match:",
 			"capturesEmpty": "No captures yet. Screenshots, PDFs, archives and the pages the assistant reads in this case appear here.",
 			"captureOpen": "Open",
@@ -2480,6 +2482,8 @@
 			"deleteKept": "Kept",
 			"deleteKeptDescription": "The folder and every file in it. Memory, knowledge and the Library are shared and stay as they are.",
 			"deleteCase": "The case's captures, case log, timestamps, memory, knowledge, Library and service keys. Export the evidence first to keep them.",
+			"deleteCaseEarlier": "What the sealed case kept before it was turned off: captures, case log, timestamps, memory, knowledge and Library. To export the evidence first, turn Sealed case on again.",
+			"remoteLeft": "The workspace was deleted, but the text of its documents is still in the vector index {{index}}, namespace {{namespace}}. Kucedr could not delete it there: delete that namespace in your vector database account.",
 			"deleteKeptCaseDescription": "The folder and every file in it."
 		},
 		"scripts": {
@@ -3353,6 +3357,7 @@
 		"failed": "This page could not be loaded",
 		"retry": "Try again",
 		"crashed": "The page stopped working.",
+		"unlogged": "The download was saved, but the log of this case does not record it.",
 		"fullScreen": "Press Esc to leave full screen",
 		"routes": {
 			"private": {

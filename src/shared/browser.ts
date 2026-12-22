@@ -154,8 +154,8 @@ export interface BrowserPaneApi {
 	onManagePasswords(callback: () => void): () => void;
 	// A login was picked, or a sign-in saved, while the saved passwords were locked.
 	onPasswordsLocked(callback: (targetId: string) => void): () => void;
-	// The primary password, or null to use Touch ID.
-	passwordsUnlock(password: string | null): Promise<void>;
+	// The primary password, or null to use Touch ID; the login picked in targetId is then filled.
+	passwordsUnlock(password: string | null, targetId?: string): Promise<void>;
 	passwordsLock(): Promise<void>;
 	passwordsPrimarySet(current: string, next: string | null, touch: boolean): Promise<void>;
 	sources(): Promise<BrowserSource[]>;

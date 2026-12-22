@@ -21,7 +21,7 @@ export function mockKey(): Buffer {
 // it, which is the consent this import relies on.
 export function keychainKey(service: string): Promise<Buffer> {
 	return new Promise((resolve, reject) => {
-		execFile('security', ['find-generic-password', '-w', '-s', service], { timeout: 120_000 }, (error, stdout) => {
+		execFile('/usr/bin/security', ['find-generic-password', '-w', '-s', service], { timeout: 120_000 }, (error, stdout) => {
 			if (error) reject(new Error(`${service} was not opened: the Keychain did not allow it.`));
 			else resolve(derive(String(stdout).trim()));
 		});

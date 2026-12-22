@@ -63,14 +63,14 @@ export function BrowserPane({
 	const [error, setError] = useState<string | null>(null);
 	const { t } = useTranslation();
 	// The saved passwords are locked behind the primary password and a login was just picked.
-	const [unlocking, setUnlocking] = useState(false);
+	const [unlocking, setUnlocking] = useState<string>();
 	useEffect(
 		() =>
-			window.browserPane.onPasswordsLocked(() => {
+			window.browserPane.onPasswordsLocked((targetId) => {
 				void window.browserPane.passwordsStatus().then((status) => {
 					if (status.primary.touch && status.touchIdAvailable)
-						void window.browserPane.passwordsUnlock(null).catch(() => setUnlocking(true));
-					else setUnlocking(true);
+						void window.browserPane.passwordsUnlock(null, targetId).catch(() => setUnlocking(targetId));
+					else setUnlocking(targetId);
 				});
 			}),
 		[]
@@ -358,11 +358,11 @@ export function BrowserPane({
 				fields={[{ name: 'password', label: t('settings.browser.passwordsPage.primary'), type: 'password' }]}
 				values={unlocking ? NO_VALUES : null}
 				onClose={() => {
-					setUnlocking(false);
+					setUnlocking(undefined);
 					run(active.targetId, 'focus', { focus: true });
 				}}
 				onSave={async (values) => {
-					await window.browserPane.passwordsUnlock(values.password ?? '');
+					await window.browserPane.passwordsUnlock(values.password ?? '', unlocking);
 				}}
 			/>
 			<EditDialog
