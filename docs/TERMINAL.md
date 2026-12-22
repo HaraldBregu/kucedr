@@ -22,8 +22,9 @@ window that creates it while it runs becomes one more viewer and gets the output
 MiB, cut at a line or an escape sequence) to replay, after the DEC private modes that output left
 set. A window that stops showing the chat detaches and is no longer a viewer; showing it again
 creates it again. When the last one leaves a program the user typed nothing in, and no work handed to
-it is open, main closes it, so chats opened only to read leave nothing running. A create while main is closing the chat's program waits for it to exit and starts
-it anew, and main's close of a chat whose program is still starting ends it once it has started.
+it is open, main closes it, so chats opened only to read leave nothing running. A create while main is
+closing the chat's program waits for it to exit and starts it anew, and main's close of a chat whose
+program is still starting ends it once it has started.
 Only trusted main windows may create terminals, and only a session's viewers may write to it, resize
 it, or end it; app views, unknown renderers, subframes, and other windows cannot control that
 session.
@@ -71,8 +72,9 @@ terminal bots as stopped.
 Work handed to a terminal bot ends with its program's first turn. What the program does not tell by
 itself the app looks for every 5 seconds while the work is open (`src/main/terminal/listen.ts`): a Codex
 turn that failed or was stopped, at the end of its session's file; a turn the user stopped and left at
-that for 5 minutes, which ends the work as stopped; and a program that has not taken the task after
-2 minutes, such as one that asks to trust the folder, which is shown as waiting for the user.
+that for 5 minutes, which ends the work as stopped (Claude Code tells of a stop from version 2.1.335
+on); and a program that has not taken the task after 2 minutes, such as one that asks to trust the
+folder, which is shown as waiting for the user.
 
 ## Development
 
@@ -109,10 +111,11 @@ cross-platform artifacts cannot be fully validated from one host OS.
   the API and verify the PTY receives them unchanged.
 - Run `vim`, `less`, `top`, `tmux`, `ssh`, and `fzf` through an approved client.
 - Produce sustained output and verify chunks are delivered directly to the event subscriber.
-- Reload, crash, or close the owner and confirm no child shell remains, while a bot chat's program
-  keeps running and shows its output again in the next window that opens the chat.
-- Show another chat and go back to a bot chat: its program kept running, is drawn again from the
+- Reload, crash, or close the owner and confirm no child shell remains, while the program of a bot chat
+  you typed in keeps running and shows its output again in the next window that opens the chat.
+- Type in a bot chat, show another chat and go back: its program kept running, is drawn again from the
   replay in its modes (alternate screen, cursor, mouse), and takes this window's size.
+- Open an old session of a terminal bot, type nothing and leave it: its program ends.
 - Kill the app while a terminal bot and a bot on a coding agent work, wait until they are done, and
   open it again: both replies are in their chats once, and `kucedr-agents` ends after the next quit.
 - Do the same while one waits for a permission: it shows under Needs you, and goes on once answered.

@@ -8,8 +8,9 @@ import { Find } from './Find';
 import { liveTerminal, type Live } from './live';
 
 // One pane of a chat's terminal: the chat's coding agent's own program, answering as the chat's bot, or a shell when program
-// is left out, in the given folder. A program keeps running while another chat is shown and when the window closes, and
-// showing the chat again draws it from its replay; one already running, such as work handed to the bot, is shown as it is.
+// is left out, in the given folder. A program that was typed in, or has work, keeps running while another chat is shown and
+// when the window closes, and showing the chat again draws it from its replay; one already running, such as work handed to
+// the bot, is shown as it is.
 // Once the program exits, the pane is the user's shell until the program is started again. change splits the pane, or
 // closes it when down is left out; a closable pane closes when its shell exits, and its Close ends its program, whose
 // session stays with the bot's. A movable pane has a grip to drag it onto another by.

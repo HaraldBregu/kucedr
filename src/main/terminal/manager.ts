@@ -147,7 +147,7 @@ export class PtyManager {
 		if (session) session.closing ??= new Promise<void>((resolve) => this.end(session, () => resolve()));
 	}
 
-	// A window stops showing a bot chat, whose program runs on; a create shows it there again.
+	// A window stops showing a bot chat; a create shows it there again.
 	detach(viewerId: number, id: string): void {
 		const session = this.sessions.get(id);
 		const viewer = session?.session ? this.viewer(session, viewerId) : undefined;
@@ -472,8 +472,8 @@ export class PtyManager {
 		if (session.viewers.size === 0 && !session.typed && session.open?.() === false) this.close(session.id);
 	}
 
-	// A window that closed, reloaded or crashed: the shells it started end with it; a bot chat's program, and a shell started
-	// with a session, run on.
+	// A window that closed, reloaded or crashed: the shells it started end with it; a bot chat's program, unless it can be
+	// spared, and a shell started with a session run on.
 	private leave(ownerId: number): void {
 		for (const session of [...this.sessions.values()]) {
 			const viewer = this.viewer(session, ownerId);

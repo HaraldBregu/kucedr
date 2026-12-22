@@ -13,7 +13,7 @@ import { swap } from './swap';
 // one above the other, the new one a new terminal session of the bot on the same program, listed with the bot's sessions.
 // A pane dragged by its grip onto another takes its place, and the other the dragged one's; the line between two panes
 // drags to give one more of their space.
-// ponytail: the panes are laid out only while the chat is shown; their sessions run on and open from the bot's sessions.
+// ponytail: the panes are laid out only while the chat is shown; their sessions open from the bot's sessions.
 export function Terminal({
 	program,
 	cwd,
