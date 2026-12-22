@@ -1,4 +1,3 @@
-import { promptMemory } from '../../memory/prompt';
 import { runContextText } from '../session/session_add_run_context';
 import { scrubRunContext } from '../session/session_scrub_run_context';
 import type { MemoryService } from '../../../shared/memory_types';
@@ -27,6 +26,8 @@ import {
 	buildSystemPrompt,
 } from '../system';
 import { deliverFollowUps } from './run_follow_ups';
+import { heldMemory, type HeldMemory } from './run_held_memory';
+import { newerMemory } from './run_newer_memory';
 import { discoveredToolIds } from './run_discovered';
 import { loadMcpTools, type SilentMcpServer } from '../tools/mcp/loader';
 import { testMcpServer } from '../../mcp';
@@ -99,6 +100,8 @@ export interface StreamOptions {
 	sandbox?: ExecSandbox;
 	progressiveDiscovery?: boolean;
 	compactionFailed?: Set<string>;
+	// The memory each chat was given, by chat id.
+	heldMemory?: Map<string, HeldMemory>;
 }
 
 const MAX_PAID_TOOL_CALLS = 3;
@@ -460,20 +463,22 @@ async function* loop(
 		let notedFinalization: typeof finalization;
 		let notedSynthesis = false;
 		let synthesisRetries = 1;
-		const memoryAt = new Date();
 		const storedMemory =
 			options.memory && session.category === 'main' && !anonymous
 				? await options.memory.read().catch(() => null)
 				: null;
 		if (storedMemory !== null) scrubRunContext(session, storedMemory);
-		const memoryContext =
-			session.category === 'main' &&
-			!anonymous &&
-			storedMemory !== null &&
-			options.memory?.getConfig().includeInPrompt
-				? promptMemory(storedMemory, '')
+		const held =
+			storedMemory !== null && options.memory?.getConfig().includeInPrompt
+				? heldMemory(options.heldMemory ?? new Map(), session.id, storedMemory, `${provider.id}/${modelId}`)
+				: undefined;
+		if (!held) options.heldMemory?.delete(session.id);
+		const usable = search?.eligible() ?? tools;
+		const knowledge = usable.some((tool) => tool.id === 'knowledge');
+		const newer =
+			held && storedMemory && usable.some((tool) => tool.id === 'memory' || tool.id === 'memory_search')
+				? newerMemory(storedMemory, held.at, session.id)
 				: '';
-		const knowledge = (search?.eligible() ?? tools).some((tool) => tool.id === 'knowledge');
 		if (knowledge) warmRag();
 		const noServers = `${SERVERS_SECTION}\nNone is on now.`;
 		const hadServers = session.messages.some((message) => runContextText(message)?.includes(`${SERVERS_SECTION}\n`));
@@ -482,7 +487,7 @@ async function* loop(
 			await buildRunContext(
 				config,
 				options.instructions === undefined,
-				[knowledge ? knowledgeCard() : '', mcpServersPrompt() || (hadServers ? noServers : '')]
+				[knowledge ? knowledgeCard() : '', mcpServersPrompt() || (hadServers ? noServers : ''), newer]
 					.filter(Boolean)
 					.join('\n\n'),
 				parts.note?.(toolIdEnabled) ?? ''
@@ -516,6 +521,7 @@ async function* loop(
 			attemptCompaction = false;
 			try {
 				const checkpoint = await autoCompact(session, options.providerLimiter, signal, recordCall);
+				if (checkpoint) options.heldMemory?.delete(session.id);
 				return (
 					checkpoint && {
 						...checkpoint,
@@ -561,7 +567,7 @@ async function* loop(
 					false,
 					profile
 				);
-				builtPrompt = addMemoryPrompt(builtPrompt, memoryContext, memoryAt);
+				if (held) builtPrompt = addMemoryPrompt(builtPrompt, held.text, held.at);
 				if (parts.ending) builtPrompt += `\n\n${parts.ending}`;
 				promptKey = turnKey;
 			}
@@ -602,6 +608,7 @@ async function* loop(
 				options.providerLimiter,
 				(acceptedSystemPrompt) => {
 					persistSystemPrompt(session, acceptedSystemPrompt ?? '');
+					if (held) held.usedAt = Date.now();
 					if (input.deferPersist) persist(session);
 				},
 				budget,

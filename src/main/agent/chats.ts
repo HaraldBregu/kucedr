@@ -32,6 +32,7 @@ import { sessionStarter } from './session/session_starter';
 import { setSessionModel } from './session/session_set_session_model';
 import { sessionType } from './session/session_session_type';
 import { toHistoryMessages } from './session/session_to_history_messages';
+import type { HeldMemory } from './runner/run_held_memory';
 import { stream } from './runner/run_stream';
 import type { RunParts } from './runner/parts';
 import { runtimeEventToAgentEvents } from './runner/run_agent_events';
@@ -148,6 +149,7 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 	// ponytail: kept in memory per chat, so undo history is lost on restart; persist it if that matters
 	private readonly histories = new Map<string, FileHistory>();
 	private readonly compactionFailed = new Set<string>();
+	private readonly heldMemory = new Map<string, HeldMemory>();
 	onRun?: (signal: RunSignal) => void;
 	onActivity?: () => void;
 
@@ -421,6 +423,7 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 						subagentLimiter: this.subagentLimiter,
 						alive: startTimeout,
 						compactionFailed: this.compactionFailed,
+						heldMemory: this.heldMemory,
 						...(budget ? { budget } : {}),
 					});
 
@@ -557,7 +560,10 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 			resolvedSessionId,
 			async () => {
 				const result = await compactConversation(config, resolvedSessionId, this.providerLimiter);
-				if (result.status === 'compacted') this.compactionFailed.delete(resolvedSessionId);
+				if (result.status === 'compacted') {
+					this.compactionFailed.delete(resolvedSessionId);
+					this.heldMemory.delete(resolvedSessionId);
+				}
 				return result;
 			},
 			{ priority: 'high' }
@@ -743,6 +749,7 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 				await this.coding?.remove(resolvedSessionId).catch(() => undefined);
 				clearSessionMessages(createSessionState(), config, resolvedSessionId, this.sessions);
 				this.histories.delete(resolvedSessionId);
+				this.heldMemory.delete(resolvedSessionId);
 				this.compactionFailed.delete(resolvedSessionId);
 				await memory?.remove(resolvedSessionId).catch(() => undefined);
 			},
@@ -770,6 +777,7 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 				await this.coding?.remove(resolvedSessionId).catch(() => undefined);
 				deleteStoredSession(createSessionState(), config, resolvedSessionId, this.sessions);
 				this.histories.delete(resolvedSessionId);
+				this.heldMemory.delete(resolvedSessionId);
 				this.compactionFailed.delete(resolvedSessionId);
 				await memory?.remove(resolvedSessionId).catch(() => undefined);
 			},

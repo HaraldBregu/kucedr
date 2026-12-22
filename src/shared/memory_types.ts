@@ -39,6 +39,8 @@ export interface MemoryService {
 	refresh(trigger?: 'manual' | 'startup' | 'wake'): Promise<MemoryStatus>;
 	status(): MemoryStatus;
 	context(query: string): Promise<string>;
+	// The saved records that match, each with the day it was saved.
+	search(query: string): Promise<string>;
 	list(): Promise<MemoryEntry[]>;
 	read(): Promise<string>;
 	edit(markdown: string, expected?: string): Promise<void>;

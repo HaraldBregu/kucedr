@@ -90,6 +90,17 @@ export const CORE_SPLITS: readonly BotSplit[] = [
 			'Reapply the most recently undone write, edit or patch of this session and return the restored paths. Refuses when a file changed since.',
 	},
 	{
+		id: 'memory_search',
+		of: 'memory',
+		fixed: { action: 'search' },
+		fields: ['query'],
+		required: ['query'],
+		label: 'Search memory',
+		editor: 'Looks up saved facts.',
+		description:
+			'Look up the saved facts and chat summaries that share words with query, each with the day it was saved. Use it whenever the memory in your system prompt may lack or predate what you need.',
+	},
+	{
 		id: 'memory_remember',
 		of: 'memory',
 		fixed: { action: 'remember' },

@@ -25,7 +25,7 @@ export function builtinCapability(
 	const action = String(input.action);
 	if (READ.has(id)) return { effects: ['read'] };
 	if (WRITE.has(id)) return { effects: ['write'] };
-	if (id === 'memory') return { effects: ['write', 'persistence'] };
+	if (id === 'memory') return { effects: action === 'search' ? ['read'] : ['write', 'persistence'] };
 	if (id === 'profile') {
 		if (action === 'read') return { effects: ['read'] };
 		if (action === 'complete') return { effects: ['write'] };

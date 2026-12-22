@@ -104,6 +104,10 @@ export class Memory implements MemoryService {
 		if (!this.state.config.includeInPrompt) return '';
 		return recall(await this.read(), query);
 	}
+	async search(query: string): Promise<string> {
+		if (!this.state.config.includeInPrompt) throw new Error('The user has switched off memory in chats.');
+		return recall(await this.read(), query, true);
+	}
 	async capture(
 		sessionId: string,
 		messages: readonly MemoryMessage[],

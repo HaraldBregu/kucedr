@@ -343,3 +343,5 @@ Not confirmed: a live OpenAI call, and the unit suite. Re-measure turn 1 of new 
 - The clock was what changed on every run. The facts change only when memory is rewritten, and then the next run misses the cache from the memory section on, history included.
 - Summaries were ranked against each message, so they would have changed the system prompt on almost every run. They are no longer sent to the chat.
 - Chats from before this change keep the memory in their stored run contexts; `session_scrub_run_context.ts` still removes forgotten facts from them.
+- **Held copy.** A chat keeps the memory text it was given (`runner/run_held_memory.ts`), so memory written in the background leaves its system prompt alone. It takes a new copy after 30 minutes without a model call, after compaction, on another model, after an app restart, or when a line it holds was forgotten, edited or replaced.
+- The prompt says when the copy was taken. When other chats saved facts since, the run context says so in one line (`runner/run_newer_memory.ts`), and the `memory` tool's `search` action finds them, summaries included.

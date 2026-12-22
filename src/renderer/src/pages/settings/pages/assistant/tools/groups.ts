@@ -90,7 +90,7 @@ const AGENT_TOOL_GROUPS: readonly AgentToolGroup[] = [
 		icon: Settings,
 		tools: [
 			['Profile', 'profile', 'Reads or updates the assistant identity, the assistant soul and the user profile, and completes the initial setup.'],
-			['Memory', 'memory', 'Saves or deletes facts in memory when the user asks.'],
+			['Memory', 'memory', 'Looks up facts in memory, and saves or deletes them when the user asks.'],
 			['Request user input', 'ask', 'Asks the user for information needed to continue.'],
 			['Application', 'application', 'Reads the application settings, runs plugin scripts and records the microphone, camera or screen.'],
 			['Plugin', 'plugin_tool', 'Lists installed and registry plugins, reads one plugin, and installs, updates and uninstalls plugins from the registry.'],
