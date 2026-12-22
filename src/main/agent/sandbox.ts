@@ -332,7 +332,15 @@ export class ExecSandbox {
 		const seccompPath = this.vendoredSeccompPath();
 		const reads =
 			process.platform === 'win32'
-				? { denyRead, allowRead: [...new Set([...roots(permissions.read.allow.filter(intact)), ...skillRoots()])] }
+				? {
+						denyRead,
+						allowRead: [
+							...new Set([
+								...roots(permissions.read.allow.filter(intact)),
+								...skillRoots().filter((root) => !isProtectedTarget(root, 'read', guarded)),
+							]),
+						],
+					}
 				: readPolicy(
 						[...denyRead, currentWorkspace().sessions],
 						[
