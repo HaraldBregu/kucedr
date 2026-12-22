@@ -14,9 +14,9 @@ interface Part {
 export function clineAnswer(mark: string, sessions: string, since: number): { readonly reply: string; readonly endedAt: number } | undefined {
 	const file = (id: string, kind = ''): string => path.join(sessions, id, `${id}${kind}.json`);
 	try {
-		const id = readdirSync(sessions).find(
-			(name) => Number.parseInt(name) >= since && existsSync(file(name, '.messages')) && readFileSync(file(name, '.messages'), 'utf8').includes(mark)
-		);
+		const id = readdirSync(sessions)
+			.sort()
+			.find((name) => Number.parseInt(name) >= since && existsSync(file(name, '.messages')) && readFileSync(file(name, '.messages'), 'utf8').includes(mark));
 		if (!id) return undefined;
 		const { messages } = JSON.parse(readFileSync(file(id, '.messages'), 'utf8')) as { messages: { role: string; content: Part[] }[] };
 		const parts = messages.filter((message) => message.role === 'assistant').flatMap((message) => message.content);

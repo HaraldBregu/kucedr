@@ -5,7 +5,8 @@ import { userDataLocation } from '../shared/user_data_location';
 // OpenCode's side of a bot's terminal chat, loaded as a plugin: it posts the turns OpenCode starts and ends to the app's
 // hook, as Claude Code's UserPromptSubmit and Stop hooks do, with the error a turn ended on, and adds the notes the app
 // answers with to the message as a part only the model sees. It tells the app that OpenCode waits for the user, on a
-// permission or a question, as Claude Code's Notification hook does. Subagents' sessions end no turn.
+// permission or a question, as Claude Code's Notification hook does, and when nothing waits any more, since a click answers too.
+// Subagents' sessions end no turn.
 // Every request gives up after a few seconds and its errors are swallowed, so the app never stops OpenCode.
 const SOURCE = `const url = process.env.KUCEDR_TERMINAL_HOOK;
 const token = process.env.KUCEDR_TERMINAL_TOKEN;
@@ -35,6 +36,9 @@ const said = (parts) => parts.filter((item) => item.type === 'text' && !item.syn
 export const KucedrTerminal = async ({ client }) => {
 	const own = async (id) => !(await client.session.get({ path: { id } }).catch(() => undefined))?.data?.parentID;
 	const errors = new Map();
+	// What waits for the user, by request; OpenCode shows one at a time.
+	const waits = new Map();
+	const wait = () => void post(waits.size ? { hook_event_name: 'Notification', message: waits.values().next().value } : { hook_event_name: 'Answered' });
 	return {
 		'chat.message': async (input, output) => {
 			if (!(await own(input.sessionID))) return;
@@ -46,13 +50,17 @@ export const KucedrTerminal = async ({ client }) => {
 		event: async ({ event }) => {
 			const properties = event.properties ?? {};
 			if (event.type === 'session.error' && properties.sessionID && properties.error) errors.set(properties.sessionID, properties.error);
-			else if (event.type === 'permission.asked') void post({ hook_event_name: 'Notification', message: \`OpenCode asks to use \${properties.permission}\` });
-			else if (event.type === 'question.asked') void post({ hook_event_name: 'Notification', message: \`OpenCode asks: \${properties.questions?.[0]?.question ?? ''}\` });
-			else if (event.type === 'session.idle') {
+			else if (event.type === 'permission.asked' || event.type === 'question.asked') {
+				waits.set(properties.id, event.type === 'permission.asked' ? \`OpenCode asks to use \${properties.permission}\` : \`OpenCode asks: \${properties.questions?.[0]?.question ?? ''}\`);
+				if (waits.size === 1) wait();
+			} else if (['permission.replied', 'question.replied', 'question.rejected'].includes(event.type)) {
+				if (waits.delete(properties.requestID)) wait();
+			} else if (event.type === 'session.idle') {
 				const id = properties.sessionID;
 				const failed = errors.get(id);
 				errors.delete(id);
 				if (!(await own(id))) return;
+				waits.clear();
 				const messages = (await client.session.messages({ path: { id } }).catch(() => undefined))?.data ?? [];
 				const reply = messages.at(-1)?.info.role === 'assistant' ? messages.at(-1) : undefined;
 				const error = reply?.info.error ?? failed;

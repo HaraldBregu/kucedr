@@ -65,6 +65,11 @@ export function listenTurns(launch: TerminalLaunch, bot: Pick<BotTerminal, 'memo
 			bot.asking(String(event.message ?? ''));
 			return 202;
 		}
+		// OpenCode tells when what it waited for was answered.
+		if (event.hook_event_name === 'Answered') {
+			bot.asking();
+			return 202;
+		}
 		if (event.hook_event_name === 'Interrupt') {
 			stopped = at;
 			return 202;

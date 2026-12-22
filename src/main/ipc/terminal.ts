@@ -75,7 +75,7 @@ export class TerminalIpc implements IpcModule<TerminalIpcDeps> {
 				this.assertTrustedSender(event, windows, apps);
 				const request = this.writeRequest(value);
 				manager.write(event.sender.id, request.id, request.data);
-				// The user answers what the bot's program waits on; the programs tell no answer themselves.
+				// The user answers what the bot's program waits on; most programs tell no answer themselves.
 				if (typed(request.data) && botNeeds.delete(request.id))
 					sendToWorkspace(boundWorkspaces.get(event.sender.id) ?? DEFAULT_WORKSPACE, AgentChannels.sessionsChanged);
 			} catch (error) {
