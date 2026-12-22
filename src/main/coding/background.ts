@@ -237,14 +237,19 @@ export class CodingSessions {
 	// of the first task and after that only their new lines, the note ahead of every task.
 	// A task that starts with a slash is one of the agent's own commands and goes as it is, since anything ahead of it would make it plain text.
 	// attach: the turn ran on in the agents daemon while the app was closed, and is followed from there; it takes no new task.
-	// ponytail: a chat whose bot moved to another agent starts over there without the old agent's context; replay the chat if that is missed.
+	// ponytail: a chat whose bot moved to another agent or folder starts over there without the old context; replay the chat if that is missed.
 	async turn(
 		request: CodingStart & { id: string; name: string; workspaceId: string; note?: string; attach?: boolean },
 		chat: BotChat,
 		signal: AbortSignal
 	): Promise<CodingSessionSummary> {
 		const known = this.live.get(request.id);
-		if (known && !request.attach && (known.harness !== request.name || known.workspaceId !== request.workspaceId)) await this.delete(known.workspaceId, known.id);
+		if (
+			known &&
+			!request.attach &&
+			(known.harness !== request.name || known.workspaceId !== request.workspaceId || known.folder !== this.folder(request.folder))
+		)
+			await this.delete(known.workspaceId, known.id);
 		this.taps.set(request.id, chat);
 		try {
 			const { note, attach, ...start } = request;
