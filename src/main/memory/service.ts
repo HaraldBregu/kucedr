@@ -7,7 +7,13 @@ import type {
 	MemoryStatus,
 } from '../../shared/memory_types';
 import { MEMORY_FACT_MAX_LENGTH } from '../../shared/memory_types';
-import type { MemoryDependencies, MemoryState, SourceMessage, SourceSession } from './types';
+import type {
+	MemoryChanges,
+	MemoryDependencies,
+	MemoryState,
+	SourceMessage,
+	SourceSession,
+} from './types';
 import { parseMemories } from './parse';
 import { recall } from './recall';
 import { fingerprint } from './fingerprint';
@@ -150,7 +156,10 @@ export class Memory implements MemoryService {
 				config.modelOptions = patch.modelOptions ?? {};
 			}
 			this.dependencies.validate(config);
+			const sources =
+				config.enabled && !this.state.config.enabled ? await this.dependencies.sources() : [];
 			this.invalidate();
+			if (sources.length) this.withhold(sources);
 			this.persist({ ...this.state, config });
 			return this.getConfig();
 		});
@@ -243,12 +252,14 @@ export class Memory implements MemoryService {
 			if (!entry) throw new Error('Memory changed while editing. Reload before saving.');
 			const lines = markdown.split('\n');
 			const next = parseMemories(`- ${text}`)[0].id;
-			if (next !== id && entries.some((item) => item.id === next)) lines.splice(entry.lineIndex, 1);
-			else
+			const other = next === id ? undefined : entries.find((item) => item.id === next);
+			const returns = Boolean(other?.retiredAt && !entry.retiredAt);
+			if (!other || returns)
 				lines[entry.lineIndex] = lines[entry.lineIndex].replace(
 					/^(\s*[-*]\s+)(?:\[memory-[a-f0-9]{16}\] )?.+?((?: <!-- kucedr:[^>]* -->)*)$/i,
 					(_line, bullet: string, markers: string) => `${bullet}${text}${markers}`
 				);
+			if (other) lines.splice((returns ? other : entry).lineIndex, 1);
 			await this.replace(stampMemories(lines.join('\n'), markdown), [id]);
 		});
 	}
@@ -518,10 +529,12 @@ export class Memory implements MemoryService {
 				};
 			});
 		this.pending = queues.reduce((total, { pending }) => total + pending.length, 0);
-		let batches = 0;
+		const calls = new Map<string, number>();
+		let failure: unknown;
 		for (const { source, config: model, pending: unprocessed } of queues) {
+			const route = `${model.providerId} ${model.modelId}`;
 			let pending = unprocessed;
-			while (pending.length && batches < 20) {
+			while (pending.length && (calls.get(route) ?? 0) < 20) {
 				signal.throwIfAborted();
 				const batch: SourceMessage[] = [];
 				let size = 0;
@@ -537,17 +550,24 @@ export class Memory implements MemoryService {
 					.slice(-1);
 				const revision = this.revision;
 				const markdown = await this.read();
-				const changes = await generateMemory(
-					this.dependencies,
-					model,
-					batch,
-					markdown,
-					signal,
-					context,
-					source.id,
-					source.updatedAt ? new Date(source.updatedAt) : undefined
-				);
-				batches += 1;
+				calls.set(route, (calls.get(route) ?? 0) + 1);
+				let changes: MemoryChanges | undefined;
+				try {
+					changes = await generateMemory(
+						this.dependencies,
+						model,
+						batch,
+						markdown,
+						signal,
+						context,
+						source.id,
+						source.updatedAt ? new Date(source.updatedAt) : undefined
+					);
+				} catch (error) {
+					signal.throwIfAborted();
+					failure ??= error;
+					break;
+				}
 				const committed = await this.lock(async () => {
 					signal.throwIfAborted();
 					if (revision !== this.revision || markdown !== (await this.read())) return false;
@@ -587,6 +607,7 @@ export class Memory implements MemoryService {
 				pending = pending.slice(batch.length);
 			}
 		}
+		if (failure) throw failure;
 		await this.lock(async () => {
 			signal.throwIfAborted();
 			this.persist({ ...this.state, lastSuccess: new Date().toISOString() });
