@@ -186,6 +186,8 @@ export class WindowIpc implements IpcModule<WindowIpcDeps> {
 				const { width, height } = WINDOW_SIZES[size];
 				win.setSize(width, height, true);
 				setWindowSize(size);
+				const menuItem = ElectronMenu.getApplicationMenu()?.getMenuItemById(`window-size-${size}`);
+				if (menuItem) menuItem.checked = true;
 			}, 'window:set-size')
 		);
 

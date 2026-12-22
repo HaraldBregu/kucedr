@@ -271,12 +271,14 @@ export class Menu {
 					},
 					{ type: 'separator' as const },
 					{
+						id: 'menu-bar',
 						label: m.menuBar,
 						type: 'checkbox' as const,
 						checked: this.callbacks.getTrayEnabled?.() ?? true,
 						click: switchTray,
 					},
 					{
+						id: 'keep-awake',
 						label: m.keepAwake,
 						type: 'checkbox' as const,
 						checked: this.callbacks.getKeepAwake?.() ?? false,
@@ -293,6 +295,7 @@ export class Menu {
 						label: m.theme,
 						submenu: [
 							...(['system', 'light', 'dark'] as const).map((theme) => ({
+								id: `theme-${theme}`,
 								label: m[`${theme}Theme`],
 								type: 'radio' as const,
 								checked: (this.callbacks.getTheme?.() ?? APP_SETTING_DEFAULTS.theme) === theme,
@@ -323,6 +326,7 @@ export class Menu {
 					{
 						label: m.windowSize,
 						submenu: (Object.keys(WINDOW_SIZES) as WindowSize[]).map((size) => ({
+							id: `window-size-${size}`,
 							label: size.replace('x', '×'),
 							type: 'radio' as const,
 							checked: getWindowSize() === size,

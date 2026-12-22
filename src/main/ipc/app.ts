@@ -562,6 +562,8 @@ export class AppIpc implements IpcModule {
 			wrapTrustedHandler((enabled: boolean) => {
 				setStoredTrayEnabled(enabled);
 				eventBus.emit('tray:set-enabled', { enabled });
+				const menuItem = Menu.getApplicationMenu()?.getMenuItemById('menu-bar');
+				if (menuItem) menuItem.checked = enabled;
 				eventBus.broadcast(AppChannels.trayEnabledChanged, enabled);
 			}, AppChannels.setTrayEnabled)
 		);
@@ -585,6 +587,8 @@ export class AppIpc implements IpcModule {
 			wrapTrustedHandler((enabled: boolean) => {
 				applyKeepAwake(enabled);
 				setStoredKeepAwake(enabled);
+				const menuItem = Menu.getApplicationMenu()?.getMenuItemById('keep-awake');
+				if (menuItem) menuItem.checked = enabled;
 				eventBus.broadcast(AppChannels.keepAwakeChanged, enabled);
 			}, AppChannels.setKeepAwake)
 		);
@@ -820,6 +824,8 @@ export class AppIpc implements IpcModule {
 			wrapTrustedHandler((theme: AppTheme) => {
 				setStoredTheme(theme);
 				nativeTheme.themeSource = theme;
+				const menuItem = Menu.getApplicationMenu()?.getMenuItemById(`theme-${theme}`);
+				if (menuItem) menuItem.checked = true;
 				emitThemeChangeEvent();
 			}, AppChannels.setTheme)
 		);
