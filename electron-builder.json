@@ -4,26 +4,12 @@
 	"copyright": "© 2026 Kucedr Project. All rights reserved.",
 	"files": [
 		"out/**",
-		"resources/**",
 		"THIRD_PARTY_NOTICES.md",
-		"!resources/bin/**",
-		"!resources/sounds/**",
-		"!resources/svgs/**",
 		"!node_modules/@sap/**",
 		"!node_modules/@anthropic-ai/claude-agent-sdk-*/**",
 		"!**/*.map"
 	],
 	"icon": "./resources/icons/win/icon.ico",
-	"fileAssociations": [
-		{
-			"ext": "tsrct",
-			"name": "Kucedr Document",
-			"description": "Kucedr Document File",
-			"mimeType": "application/x-kucedr-document",
-			"role": "Manager",
-			"icon": "./resources/icons/icon.png"
-		}
-	],
 	"protocols": [
 		{
 			"name": "Kucedr Authentication",
@@ -75,28 +61,7 @@
 			"NSMicrophoneUsageDescription": "Kucedr needs access to your microphone for audio recording features.",
 			"NSCameraUsageDescription": "Kucedr needs access to your camera for video recording features.",
 			"NSBluetoothAlwaysUsageDescription": "Kucedr needs access to Bluetooth to connect and manage Bluetooth devices.",
-			"NSBluetoothPeripheralUsageDescription": "Kucedr needs access to Bluetooth peripherals for device connectivity.",
-			"CFBundleDocumentTypes": [
-				{
-					"CFBundleTypeName": "Kucedr File",
-					"CFBundleTypeIconFile": "fileIcon.icns",
-					"CFBundleTypeExtensions": ["tsrct"],
-					"CFBundleTypeRole": "Manager",
-					"LSHandlerRank": "Owner",
-					"LSItemContentTypes": ["com.kucedr.kucedr.document"]
-				}
-			],
-			"UTExportedTypeDeclarations": [
-				{
-					"UTTypeIdentifier": "com.kucedr.kucedr.document",
-					"UTTypeDescription": "Kucedr File",
-					"UTTypeConformsTo": ["public.data"],
-					"UTTypeTagSpecification": {
-						"public.filename-extension": ["tsrct"],
-						"public.mime-type": ["application/x-kucedr-document"]
-					}
-				}
-			]
+			"NSBluetoothPeripheralUsageDescription": "Kucedr needs access to Bluetooth peripherals for device connectivity."
 		},
 		"artifactName": "${productName}-${version}-${arch}.${ext}",
 		"darkModeSupport": true,
@@ -153,10 +118,8 @@
 				"Type": "Application",
 				"Name": "Kucedr",
 				"Comment": "Your desktop AI copilot for everyday tasks",
-				"Icon": "kucedr",
 				"Terminal": false,
 				"Categories": "Office;WordProcessor;AI;",
-				"MimeType": "application/x-kucedr-document;",
 				"StartupNotify": true,
 				"StartupWMClass": "Kucedr"
 			}
@@ -187,7 +150,6 @@
 			"libxss1",
 			"libasound2",
 			"libatk-bridge2.0-0",
-			"libgdk-pixbuf2.0-0",
 			"libx11-xcb1",
 			"libxcomposite1",
 			"libxdamage1",
@@ -204,6 +166,16 @@
 			"bubblewrap",
 			"socat",
 			"ripgrep"
+		]
+	},
+	"rpm": {
+		"fpm": [
+			"--rpm-tag",
+			"Recommends: bubblewrap",
+			"--rpm-tag",
+			"Recommends: socat",
+			"--rpm-tag",
+			"Recommends: ripgrep"
 		]
 	},
 	"win": {
