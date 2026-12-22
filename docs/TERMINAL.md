@@ -64,7 +64,8 @@ again at the next start.
 What the bots have open is in `settings/bots.json` (`left`), written at every start and end of work.
 `Agent.restore` reads it at the next start and follows what the daemon still has. Any other bot is told to
 go on, after at most three crashes in a row with less than an hour between them, and terminal work whose
-program is gone is kept as failed. A quit does not count as a crash.
+program is gone is kept as failed. A quit does not count as a crash, and Quit anyway ends the work of
+terminal bots as stopped.
 
 ## Development
 

@@ -618,10 +618,16 @@ export class Agent {
 		unmarkBots();
 	}
 
-	// The user quits with the bots' work stopped: what the agents daemon would go on with ends too.
+	// The user quits with the bots' work stopped: what the agents daemon would go on with ends too. A terminal bot's work does not
+	// go on at the next start, so it ends here as stopped, and its caller is not told it failed; another user's bot is told.
 	stopHeld(): void {
+		for (const session of [...this.terminalWork.keys()]) {
+			const job = this.botJobs.get(session);
+			if (job && !job.callers.at(-1)?.startsWith('remote:'))
+				this.botJobs.set(session, { ...job, status: 'stopped', finishedAt: new Date().toISOString() });
+			this.stopTerminal(session);
+		}
 		this.leave();
-		for (const session of this.terminalWork.keys()) this.terminals?.close(session);
 		this.coding?.endHeld();
 	}
 
