@@ -1,7 +1,8 @@
 import { net } from 'electron';
 
 const CHECK_MS = 30_000;
-const held = new Map<string, () => void>();
+// The starts that wait, by key; one no longer wanted is deleted here.
+export const held = new Map<string, () => void>();
 let timer: NodeJS.Timeout | undefined;
 
 // ponytail: held starts live in memory, so quitting while the network is down drops them; a schedule's is caught up at the next start.
