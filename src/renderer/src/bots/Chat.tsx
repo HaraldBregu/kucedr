@@ -54,7 +54,7 @@ export function Chat({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: (b
 		}
 		return [];
 	}, [agent.chatState.messages]);
-	const messages = useMemo(() => agent.chatState.messages.filter((message) => message.id !== welcomeMessage.id), [agent.chatState.messages]);
+	const messages = useMemo(() => (agent.opening ? [] : agent.chatState.messages.filter((message) => message.id !== welcomeMessage.id)), [agent.chatState.messages, agent.opening]);
 
 	// A terminal bot's chat shows nothing until it is known whether it is a terminal or one of its read-only chats.
 	if (bot.harness?.terminal && agent.opening) return <div className="flex-1" />;

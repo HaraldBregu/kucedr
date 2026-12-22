@@ -375,7 +375,11 @@ function applyResponseEvent(
 		ensured.state.pendingTurnOutputTokens,
 		receivedAtMs
 	);
-	if (!tools) return ensured.state;
+	const separated = (content: string): string => (content.trim() ? `${content.trimEnd()}\n\n` : content);
+	if (!tools) {
+		if (event.type !== 'tool_call_start') return ensured.state;
+		return updateAgentMessage(ensured.state, ensured.message.id, (message) => ({ ...message, content: separated(message.content) }));
+	}
 	const loaded =
 		event.type === 'tool_call_result' && mainCall(event.toolName, {}).name === 'skill'
 			? (event.output as { activated?: unknown; id?: unknown; unloaded?: unknown; ids?: unknown } | null)
@@ -404,7 +408,7 @@ function applyResponseEvent(
 				message.pendingPermission?.toolCallId === event.toolCallId
 					? undefined
 					: message.pendingPermission,
-			content: event.type === 'tool_call_start' ? '' : message.content,
+			content: event.type === 'tool_call_start' ? separated(message.content) : message.content,
 			streamedChars:
 				event.type === 'tool_call_args_delta'
 					? (message.streamedChars ?? 0) + event.jsonDelta.length
@@ -492,7 +496,7 @@ export function historyToChatMessages(history: AgentHistoryMessage[]): HomeChatM
 			if (content.length > 0 || attachments.length > 0)
 				out.push(
 					{
-						...createUserMessage(`user-history-${index}`, content, attachments, message.followUp, message.createdAtMs),
+						...createUserMessage(`user-${message.createdAtMs ? `${message.createdAtMs}-` : ''}history-${index}`, content, attachments, message.followUp, message.createdAtMs),
 						...(message.compaction ? { compaction: message.compaction } : {}),
 					}
 				);
@@ -533,7 +537,7 @@ export function historyToChatMessages(history: AgentHistoryMessage[]): HomeChatM
 		}
 
 		out.push({
-			id: `agent-history-${index}`,
+			id: `agent-${message.runId ? `${message.runId}-` : ''}history-${index}`,
 			runId: message.runId,
 			role: 'agent',
 			type: 'agent',
