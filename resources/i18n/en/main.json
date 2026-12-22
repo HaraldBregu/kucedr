@@ -1024,6 +1024,8 @@
 			"modeDescription": "Enable advanced developer tools and options"
 		},
 		"mcp": {
+			"clearToken": "Remove the saved access token",
+			"clearSecret": "Remove the saved client secret",
 			"title": "MCP Servers",
 			"description": "Configure Model Context Protocol servers to extend the agent with external tools.",
 			"addServer": "Add Server",
@@ -1092,7 +1094,7 @@
 				"monthCostLabel": "Cost ceiling per month (USD)",
 				"monthCostHint": "When the cost of the month reaches this amount, the task waits for the next month. It also waits when a model reports no cost, because the ceiling cannot be checked. Leave it empty for no ceiling.",
 				"disarmedBadge": "Paused after failures",
-				"disarmed": "Paused after {{count}} failed runs in a row. Fix the cause, then turn the task on again.",
+				"disarmed": "Paused after {{count}} failures in a row. Fix the cause, then turn the task on again.",
 				"heldMonthBadge": "Ceiling reached",
 				"heldMonth": "The monthly cost ceiling is reached. The task runs again next month, or after you raise the ceiling.",
 				"heldUnknownBadge": "Cost unknown",
@@ -1172,8 +1174,11 @@
 				"openTask": "Open task",
 				"noReport": "This run left no report.",
 				"stopped": "Stopped at token ceiling",
+				"stoppedMonth": "Stopped at monthly cost ceiling",
 				"schedule": "Scheduled",
 				"manual": "Run by hand",
+				"files": "Files changed",
+				"webhook": "Webhook",
 				"took": "Took {{duration}}"
 			},
 			"description": "View, run, pause, and delete scheduled agent tasks.",
@@ -1248,9 +1253,7 @@
 				"everyMinutes": "Every {{count}} minutes",
 				"everyHour": "Every hour",
 				"everyHours": "Every {{count}} hours",
-				"daily": "Every day",
 				"dailyAt": "Every day at {{time}}",
-				"monthly": "Every month",
 				"monthlyAt": "Every month at {{time}}"
 			},
 			"nextRun": "Next",
@@ -1301,7 +1304,7 @@
 				"modelDefault": "Default model",
 				"modelClear": "Use the default model",
 				"catchUp": "Run missed runs at start",
-				"catchUpDescription": "If a scheduled time passes while Kucedr is closed, the task runs once when Kucedr starts. Times more than 31 days back are not counted.",
+				"catchUpDescription": "If a scheduled time passes while Kucedr is closed or the computer sleeps, the task runs once when Kucedr starts or the computer wakes. Times more than 31 days back are not counted.",
 				"tools": "Allowed tools",
 				"toolsDescription": "The task can use only the tools you choose. It cannot ask for approval while it runs, so tools set to Ask or Deny in Tools stay off.",
 				"saving": "Saving...",
@@ -2082,6 +2085,7 @@
 			"passphraseHint": "Optional. Backups are encrypted with this passphrase before upload. If you lose it, the backups cannot be restored.",
 			"portabilityWarning": "Files encrypted by Kucedr can only be restored with this device’s keychain. Save a backup passphrase in the storage configuration before uploading to make future backups restorable on another device.",
 			"passphraseSavedHint": "Backups are encrypted with the saved passphrase before upload. Leave blank to keep it. If you lose it, the backups cannot be restored.",
+			"removePassphraseHint": "Later backups are uploaded without encryption. Backups made with the passphrase need it again to be restored, and an older backup made without one can be restored only after you remove it.",
 			"loadError": "Could not load storage connections.",
 			"saveError": "Could not save this storage connection.",
 			"removeError": "Could not remove this storage connection.",
@@ -2094,6 +2098,7 @@
 				"accessKeyId": "Access key ID",
 				"secretAccessKey": "Secret access key",
 				"passphrase": "Backup passphrase",
+				"removePassphrase": "Remove the saved passphrase",
 				"forcePathStyle": "Use path-style addressing"
 			}
 		},
@@ -2176,7 +2181,8 @@
 					"running": "Restore is running in the background…",
 					"succeeded": "Restored {{count}} file(s).",
 					"partial": "Restored {{count}} file(s); {{failed}} failed.",
-					"failed": "Restore failed. {{error}}"
+					"failed": "Restore failed. {{error}}",
+					"others": "The bucket also holds another backup named {{names}}, stored by another computer, another folder or an earlier installation. It was not restored."
 				}
 			},
 			"pushing": "Backing up…",

@@ -1024,6 +1024,8 @@
 			"modeDescription": "Abilita strumenti e opzioni avanzate per sviluppatori"
 		},
 		"mcp": {
+			"clearToken": "Rimuovi il token di accesso salvato",
+			"clearSecret": "Rimuovi il client secret salvato",
 			"title": "Server MCP",
 			"description": "Configura server Model Context Protocol per estendere l'agente con strumenti esterni.",
 			"addServer": "Aggiungi server",
@@ -1092,7 +1094,7 @@
 				"monthCostLabel": "Tetto di costo al mese (USD)",
 				"monthCostHint": "Quando il costo del mese raggiunge questa cifra, l'attività aspetta il mese successivo. Aspetta anche quando un modello non riporta il costo, perché il tetto non si può verificare. Lascia vuoto per non mettere un tetto.",
 				"disarmedBadge": "In pausa dopo errori",
-				"disarmed": "In pausa dopo {{count}} esecuzioni non riuscite di fila. Risolvi la causa, poi riattiva l'attività.",
+				"disarmed": "In pausa dopo {{count}} errori di fila. Risolvi la causa, poi riattiva l'attività.",
 				"heldMonthBadge": "Tetto raggiunto",
 				"heldMonth": "Il tetto di costo mensile è stato raggiunto. L'attività riparte il mese prossimo, o dopo che alzi il tetto.",
 				"heldUnknownBadge": "Costo sconosciuto",
@@ -1172,8 +1174,11 @@
 				"openTask": "Apri attività",
 				"noReport": "Questa esecuzione non ha lasciato un resoconto.",
 				"stopped": "Fermata al tetto di token",
+				"stoppedMonth": "Fermata al tetto di costo mensile",
 				"schedule": "Pianificata",
 				"manual": "Avviata a mano",
+				"files": "File modificati",
+				"webhook": "Webhook",
 				"took": "Durata {{duration}}"
 			},
 			"description": "Visualizza, esegui, metti in pausa ed elimina le attivita agente pianificate.",
@@ -1248,9 +1253,7 @@
 				"everyMinutes": "Ogni {{count}} minuti",
 				"everyHour": "Ogni ora",
 				"everyHours": "Ogni {{count}} ore",
-				"daily": "Ogni giorno",
 				"dailyAt": "Ogni giorno alle {{time}}",
-				"monthly": "Ogni mese",
 				"monthlyAt": "Ogni mese alle {{time}}"
 			},
 			"nextRun": "Prossima",
@@ -1301,7 +1304,7 @@
 				"modelDefault": "Modello predefinito",
 				"modelClear": "Usa il modello predefinito",
 				"catchUp": "Recupera le esecuzioni perse all'avvio",
-				"catchUpDescription": "Se un orario programmato passa mentre Kucedr è chiuso, l'attività viene eseguita una volta all'avvio di Kucedr. Gli orari di oltre 31 giorni prima non contano.",
+				"catchUpDescription": "Se un orario programmato passa mentre Kucedr è chiuso o il computer è in sospensione, l'attività viene eseguita una volta all'avvio di Kucedr o al risveglio del computer. Gli orari di oltre 31 giorni prima non contano.",
 				"tools": "Strumenti consentiti",
 				"toolsDescription": "L'attività può usare solo gli strumenti che scegli. Durante l'esecuzione non può chiedere approvazioni, quindi gli strumenti impostati su Ask o Deny in Strumenti restano disattivati.",
 				"saving": "Salvataggio...",
@@ -2082,6 +2085,7 @@
 			"passphraseHint": "Facoltativa. I backup vengono cifrati con questa passphrase prima del caricamento. Se la perdi, i backup non potranno essere ripristinati.",
 			"portabilityWarning": "I file cifrati da Kucedr possono essere ripristinati solo con il portachiavi di questo dispositivo. Salva una passphrase di backup nella configurazione dello spazio di archiviazione prima del caricamento per poter ripristinare i prossimi backup su un altro dispositivo.",
 			"passphraseSavedHint": "I backup vengono cifrati con la passphrase salvata prima del caricamento. Lascia vuoto per mantenerla. Se la perdi, i backup non potranno essere ripristinati.",
+			"removePassphraseHint": "I prossimi backup verranno caricati senza cifratura. Per ripristinare i backup fatti con la passphrase servirà di nuovo inserirla, mentre un backup più vecchio fatto senza passphrase si può ripristinare solo dopo averla rimossa.",
 			"loadError": "Impossibile caricare le connessioni di archiviazione.",
 			"saveError": "Impossibile salvare questa connessione di archiviazione.",
 			"removeError": "Impossibile rimuovere questa connessione di archiviazione.",
@@ -2094,6 +2098,7 @@
 				"accessKeyId": "ID chiave di accesso",
 				"secretAccessKey": "Chiave di accesso segreta",
 				"passphrase": "Passphrase del backup",
+				"removePassphrase": "Rimuovi la passphrase salvata",
 				"forcePathStyle": "Usa indirizzamento path-style"
 			}
 		},
@@ -2176,7 +2181,8 @@
 					"running": "Ripristino in esecuzione in background…",
 					"succeeded": "Ripristinati {{count}} file.",
 					"partial": "Ripristinati {{count}} file; {{failed}} non riusciti.",
-					"failed": "Ripristino non riuscito. {{error}}"
+					"failed": "Ripristino non riuscito. {{error}}",
+					"others": "Il bucket contiene anche un altro backup con il nome {{names}}, salvato da un altro computer, da un'altra cartella o da un'installazione precedente. Non è stato ripristinato."
 				}
 			},
 			"pushing": "Backup in corso…",

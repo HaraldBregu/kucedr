@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import type { McpData } from '@shared/mcp_types';
 import { findCatalogMcpService } from '@shared/mcp_catalog';
 import { MCP_OAUTH_PORT } from '@shared/mcp_definitions';
@@ -18,6 +19,7 @@ import {
 } from '@/components/ui/select';
 import { SettingsRow } from '../../../components';
 import { McpOAuthButton } from './McpOAuthButton';
+import { McpSecretInput } from './Secret';
 
 type EnvVariable = {
 	readonly key: string;
@@ -76,12 +78,14 @@ export function McpServerForm({
 	readonly onSubmit: (id: string, entry: McpData) => Promise<void>;
 	readonly onCancel?: () => void;
 }): React.JSX.Element {
+	const { t } = useTranslation();
 	const isEdit = Boolean(initial);
 	const entry = initial?.entry;
 	const [type, setType] = useState<McpData['type']>(entry?.type ?? 'http');
 	const [id, setId] = useState(initial?.id ?? '');
 	const [name, setName] = useState(entry?.name ?? '');
 	const [url, setUrl] = useState(entry?.type === 'http' ? entry.url : '');
+	const [address, setAddress] = useState(url);
 	const [token, setToken] = useState(entry?.type === 'http' ? (entry.token ?? '') : '');
 	const savedSettings = entry?.type === 'http' ? (entry.settings ?? {}) : {};
 	const hints = entry?.type === 'http' ? (entry.hints ?? {}) : {};
@@ -92,6 +96,17 @@ export function McpServerForm({
 	const [clientSecret, setClientSecret] = useState(
 		entry?.type === 'http' ? (entry.client_secret ?? '') : ''
 	);
+	const [cleared, setCleared] = useState<{ token?: true; client_secret?: true }>({});
+	const tokenHint = cleared.token ? undefined : hints.token;
+	const secretHint = cleared.client_secret ? undefined : hints.client_secret;
+	const clearToken = (): void => {
+		setToken('');
+		setCleared((current) => ({ ...current, token: true }));
+	};
+	const clearSecret = (): void => {
+		setClientSecret('');
+		setCleared((current) => ({ ...current, client_secret: true }));
+	};
 	const [command, setCommand] = useState(entry?.type === 'stdio' ? entry.command : '');
 	const [args, setArgs] = useState(entry?.type === 'stdio' ? (entry.args?.join(' ') ?? '') : '');
 	const [env, setEnv] = useState<EnvVariable[]>(
@@ -134,10 +149,12 @@ export function McpServerForm({
 					...base,
 					type: 'http',
 					url: url.trim(),
-					token: isGoogleRemote ? undefined : token.trim() || undefined,
+					token: isGoogleRemote ? undefined : token.trim() || (cleared.token ? '' : undefined),
 					settings: catalogService?.settings ? settings : undefined,
 					client_id: isGoogleRemote ? undefined : clientId.trim() || undefined,
-					client_secret: isGoogleRemote ? undefined : clientSecret.trim() || undefined,
+					client_secret: isGoogleRemote
+						? undefined
+						: clientSecret.trim() || (cleared.client_secret ? '' : undefined),
 				}
 			: {
 					...(initial?.entry.type === 'stdio' ? initial.entry : {}),
@@ -145,7 +162,12 @@ export function McpServerForm({
 					type: 'stdio',
 					command: command.trim(),
 					// ponytail: args split on whitespace; quoted arguments not supported
-					args: args.trim() ? args.trim().split(/\s+/) : undefined,
+					args:
+						entry?.type === 'stdio' && args === (entry.args?.join(' ') ?? '')
+							? entry.args
+							: args.trim()
+								? args.trim().split(/\s+/)
+								: undefined,
 					env: serializeEnvEntries(env) ?? (entry?.type === 'stdio' && entry.env ? {} : undefined),
 					cwd: cwd.trim() || undefined,
 				};
@@ -200,6 +222,7 @@ export function McpServerForm({
 	}, [
 		approval,
 		args,
+		cleared,
 		clientId,
 		clientSecret,
 		command,
@@ -319,8 +342,9 @@ export function McpServerForm({
 					>
 						<Input
 						id="mcp-url"
-						value={url}
-						onChange={(e) => setUrl(e.target.value)}
+						value={address}
+						onChange={(e) => setAddress(e.target.value)}
+						onBlur={() => setUrl(address)}
 						placeholder="https://example.com/mcp"
 						className={CONTROL_CLASS}
 						/>
@@ -387,13 +411,13 @@ export function McpServerForm({
 							description="GitHub needs a personal access token, or your own OAuth client under Advanced."
 						>
 							<div className="flex w-full flex-col items-stretch gap-2">
-								<Input
+								<McpSecretInput
 									id="mcp-token"
-									type="password"
 									value={token}
-									onChange={(e) => setToken(e.target.value)}
-									placeholder={hints.token}
-									autoComplete="off"
+									hint={tokenHint}
+									clearLabel={t('settings.mcp.clearToken')}
+									onChange={setToken}
+									onClear={clearToken}
 								/>
 								<Button
 									type="button"
@@ -438,14 +462,13 @@ export function McpServerForm({
 										className="after:hidden! px-0!"
 										title={<Label htmlFor="mcp-token">Access token (optional)</Label>}
 										actions={
-											<Input
+											<McpSecretInput
 												id="mcp-token"
-												type="password"
 												value={token}
-												onChange={(e) => setToken(e.target.value)}
-												placeholder={hints.token}
-												autoComplete="off"
-												className="h-8 w-full text-xs sm:w-52"
+												hint={tokenHint}
+												clearLabel={t('settings.mcp.clearToken')}
+												onChange={setToken}
+												onClear={clearToken}
 											/>
 										}
 									/>
@@ -468,14 +491,13 @@ export function McpServerForm({
 										className="after:hidden! px-0!"
 										title={<Label htmlFor="mcp-client-secret">Client secret (optional)</Label>}
 										actions={
-											<Input
+											<McpSecretInput
 												id="mcp-client-secret"
-												type="password"
-												placeholder={hints.client_secret ?? (isEdit ? 'Leave blank to keep the saved secret' : undefined)}
 												value={clientSecret}
-												onChange={(e) => setClientSecret(e.target.value)}
-												autoComplete="off"
-												className="h-8 w-full text-xs sm:w-52"
+												hint={secretHint}
+												clearLabel={t('settings.mcp.clearSecret')}
+												onChange={setClientSecret}
+												onClear={clearSecret}
 											/>
 										}
 									/>

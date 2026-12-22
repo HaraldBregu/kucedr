@@ -12,8 +12,8 @@ export function mergeMcpRecord(
 		data.type === 'http' &&
 		existing.url === data.url &&
 		existing.client_id === data.client_id &&
-		(data.token === undefined || existing.token === data.token) &&
-		(data.client_secret === undefined || existing.client_secret === data.client_secret) &&
+		(!data.token || existing.token === data.token) &&
+		(!data.client_secret || existing.client_secret === data.client_secret) &&
 		(data.refresh_token === undefined || existing.refresh_token === data.refresh_token);
 	const preserveStdioSecrets =
 		existing?.type === 'stdio' &&
@@ -55,8 +55,8 @@ export function mergeMcpRecord(
 						),
 		}),
 		...(preserveHttpSecrets && {
-			token: data.token ?? existing.token,
-			client_secret: data.client_secret ?? existing.client_secret,
+			token: (data.token ?? existing.token) || undefined,
+			client_secret: (data.client_secret ?? existing.client_secret) || undefined,
 			refresh_token: data.refresh_token ?? existing.refresh_token,
 		}),
 	} as McpRecord;
