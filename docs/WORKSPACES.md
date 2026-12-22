@@ -129,6 +129,9 @@ Main checks the folder, using its real path, before saving it (`folder.ts`):
 - It is not the file-system root, the home folder or one of its ancestors.
 - It is not inside `~/.kucedr` and does not contain it.
 - It is not the folder of another workspace, and doesn't sit inside or contain one.
+- On macOS and Linux its path holds none of `*`, `?`, `[` and `]`. The command sandbox reads a path
+  with one of them as a pattern, so commands would be refused their own workspace and other
+  workspaces would not be closed to it.
 
 Behaviour:
 

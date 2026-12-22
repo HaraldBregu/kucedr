@@ -14,6 +14,8 @@ export function workspaceFolder(folder: string, except?: string): string {
 	} catch {
 		throw new Error('Choose a folder that exists and can be read.');
 	}
+	if (process.platform !== 'win32' && /[*?[\]]/.test(real))
+		throw new Error('A folder with *, ?, [ or ] in its path cannot be a workspace: commands cannot run in it.');
 	const data = userDataLocation();
 	if (path.dirname(real) === real || samePathOrWithin(os.homedir(), real))
 		throw new Error('The home folder and the folders above it cannot be a workspace.');
