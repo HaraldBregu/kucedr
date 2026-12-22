@@ -229,6 +229,15 @@ would be cosmetic. `protectedRoots()` is computed for the run's workspace:
 Protected roots are checked before allow rules, so no rule can open another workspace, and the same
 list feeds the command sandbox.
 
+Skills are shared by every workspace, so another workspace's picked folder (and the default's
+`workspace` folder) has one exception: a skills folder inside it stays readable to the file tools and
+to commands. That covers the app's own skills folder, a plugin's, and a skills source the user
+switched on, the bundled skills of a development build included, which sit in the repository. The
+rest of that workspace stays closed, the skills folder stays closed for writing from outside its
+workspace, and the exception does not count for a skills folder reached through a link or lying in
+any other protected place (`permissions/protected_target.ts`, `permissions/shared.ts`,
+`sandbox/policy.ts`).
+
 "Always allow" rules are stored per workspace: the default keeps the `permissions` key in
 `settings/chat.json`, others use `~/.kucedr/workspaces/<id>/settings/permissions.json`.
 
