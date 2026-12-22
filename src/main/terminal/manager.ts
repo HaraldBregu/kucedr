@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
+import { stripVTControlCharacters } from 'node:util';
 import type { IPty, IPtyForkOptions, IWindowsPtyForkOptions } from 'node-pty';
 import { TerminalChannels } from '../../shared/ipc_channels_definitions';
 import type {
@@ -35,6 +36,8 @@ const outputInterval = 16;
 const outputFlushLength = 64 * 1024;
 const forceKillDelay = 3000;
 const redrawDelay = 300;
+// How much of the end of its output is told of a program that failed.
+const lastOutput = 300;
 // ponytail: a bot chat replays only its last MiB of output (string length, not bytes), so a window that opens it later misses
 // what came before; a full-screen program shows its screen again from the redraw on attach.
 const maximumBuffer = 1024 * 1024;
@@ -120,14 +123,16 @@ export class PtyManager {
 	}
 
 	// Types into a bot chat's program from main, whatever window shows it. paste: as one paste where the program takes one, so it
-	// does not read a line break in it as Enter.
+	// does not read a line break in it as Enter; a control character in it could end the paste early and is left out.
 	type(id: string, data: string, paste = false): boolean {
 		const session = this.sessions.get(id);
 		if (!session?.session || session.exited || session.closing) return false;
 		const { buffer = '', modes, process } = session;
 		const [on, off] = ['h', 'l'].map((state) => buffer.lastIndexOf(`\x1b[?2004${state}`));
 		const takes = on === off ? modes?.get('2004') === 'h' : on > off;
-		process.write(!paste ? data : takes ? `\x1b[200~${data}\x1b[201~` : data.replace(/\s*\n\s*/g, ' '));
+		// eslint-disable-next-line no-control-regex
+		const text = data.replace(/\r\n?/g, '\n').replace(/[\x00-\x08\x0b-\x1f\x7f-\x9f]/g, '');
+		process.write(!paste ? data : takes ? `\x1b[200~${text}\x1b[201~` : text.replace(/\s*\n\s*|\t/g, ' '));
 		return true;
 	}
 
@@ -248,7 +253,7 @@ export class PtyManager {
 		const shell = this.shellDetector.detect();
 		const environment = await this.environmentManager.get(shell.executable);
 		const cwd = this.resolveCwd(request.cwd);
-		const program = request.program ? installed(request.program) : undefined;
+		const program = request.program ? installed(request.program, environment.PATH) : undefined;
 		const daemon = request.session
 			? await this.daemon?.connect().then(
 					() => this.daemon,
@@ -311,7 +316,7 @@ export class PtyManager {
 		readonly createdAt: number;
 		readonly owner?: WebContents;
 		readonly session?: string;
-		readonly dispose?: (code?: number) => void;
+		readonly dispose?: (code?: number, last?: string) => void;
 		readonly held: boolean;
 		readonly buffer?: string;
 	}): TerminalSession {
@@ -488,7 +493,7 @@ export class PtyManager {
 		this.output.delete(session.id);
 		session.dataSubscription.dispose();
 		session.exitSubscription?.dispose();
-		if (!kept) session.dispose?.(code);
+		if (!kept) session.dispose?.(code, code && code > 0 ? stripVTControlCharacters(session.buffer ?? '').replace(/\s+/g, ' ').trim().slice(-lastOutput) : undefined);
 		for (const viewer of session.viewers) this.untrackOwner(viewer.id);
 	}
 

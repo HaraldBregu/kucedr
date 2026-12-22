@@ -8,7 +8,9 @@ const OUTBOUND = new Set([
 	'use_computer',
 ]);
 
+const TO_BOTS = new Set<unknown>(['send', 'type', 'create', 'update', 'task']);
+
 // action: the call's action, since only these of the bot tool hand text to a bot.
 export function outbound(id: string, action?: unknown): boolean {
-	return OUTBOUND.has(id) || (id === 'bot' && (action === 'send' || action === 'type')) || id.startsWith('mcp__') || id.startsWith('mdl__');
+	return OUTBOUND.has(id) || (id === 'bot' && TO_BOTS.has(action)) || id.startsWith('mcp__') || id.startsWith('mdl__');
 }

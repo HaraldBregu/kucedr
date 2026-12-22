@@ -73,7 +73,7 @@ export type ToolConfig<T extends z.ZodType> = {
 	timeoutMs?: number;
 	maxOutputBytes?: number;
 	readOnly?: boolean;
-	capability?: import('./execution/capability').ToolCapability;
+	capability?: Tool['capability'];
 	access?: (input: z.infer<T>) => import('./permissions').ToolAccess;
 	policy?: AgentToolReference;
 	inputSchema: T;

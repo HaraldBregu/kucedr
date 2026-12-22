@@ -426,7 +426,7 @@ export async function* runToolCall(
 					approvalId,
 					toolCallId: toolCall.id,
 					toolName: toolCall.name,
-					input: redactApprovalInput(canonicalInput, toolCall.name),
+					input: redactApprovalInput({ ...canonicalInput, ...(capability?.asks ? { asks: capability.asks } : {}) }, toolCall.name),
 					mode: 'ask',
 					targets: plugged?.changed ? [plugged.changed] : resolution.approvalTargets,
 					reason: plugged?.changed

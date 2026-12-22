@@ -20,9 +20,8 @@ import type { AgentModule, HostIO, HostRun, SdkAdapter } from '../host/protocol'
 import { mountSkills } from '../skills/mount';
 import { installed } from './installed';
 import { opencodeData } from '../../shared/opencode_data';
+import { OPENCODE_READS } from '../../shared/opencode_reads';
 
-// The tools a read-only or planning session keeps; any other asks Kucedr first, or is gone when nothing may change.
-const READ_ONLY = ['read', 'glob', 'grep', 'list', 'lsp', 'skill', 'todowrite', 'question'];
 // OpenCode's reasoning variants from least to most; Kucedr's effort maps onto the nearest one a model has.
 const EFFORTS = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
 // What OpenCode's question gets when nobody can answer it.
@@ -234,7 +233,7 @@ const rules = (run: HostRun): PermissionRuleset => {
 	if (run.fullAccess && !run.plan) return [{ permission: '*', pattern: '*', action: 'allow' }, ...closed];
 	return [
 		{ permission: '*', pattern: '*', action: run.readOnly || run.plan ? 'deny' : 'ask' },
-		...[...READ_ONLY, ...(run.tools ? [`${TOOLS_SERVER}_*`] : [])].map((permission) => ({ permission, pattern: '*', action: 'allow' as const })),
+		...[...OPENCODE_READS, ...(run.tools ? [`${TOOLS_SERVER}_*`] : [])].map((permission) => ({ permission, pattern: '*', action: 'allow' as const })),
 		...closed,
 	];
 };

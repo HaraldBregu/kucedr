@@ -264,7 +264,11 @@ async function runExec(
 					startedAt: new Date(startedAt).toISOString(),
 				},
 				{
-					stop: () => terminateProcessTree(child),
+					// The user stopped it, which is no reason for its chat to go on.
+					stop: () => {
+						session.seen = true;
+						terminateProcessTree(child);
+					},
 					output: () => [session.stdout, session.stderr].filter(Boolean).join('\n'),
 				}
 			);

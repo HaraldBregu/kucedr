@@ -85,7 +85,7 @@ export function listenTurns(
 				if (!itself) asked = unhanded(prompt);
 				startedAt = at;
 			}
-			bot.working(asked, startedAt);
+			bot.working(asked, startedAt, false, !itself ? at : waiting ? undefined : 0);
 			return bot.memory().then(
 				(now): HookAnswer => {
 					if (now === known) return 202;
@@ -169,7 +169,7 @@ export function listenTurns(
 				else if (item?.type === 'UserMessage') {
 					turn = id;
 					asked = unhanded(item.content?.map((part) => part.text ?? '').join('\n') ?? '');
-					bot.working(asked, startedAt);
+					bot.working(asked, startedAt, false, at);
 				} else if (item?.type === 'CommandExecution') {
 					const [, flag, line] = item.command ?? [];
 					ran(flag === '-lc' || flag === '-c' ? line : item.command?.join(' '), item.exit_code, item.aggregated_output);

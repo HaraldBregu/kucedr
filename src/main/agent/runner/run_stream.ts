@@ -524,7 +524,7 @@ async function* loop(
 				[knowledge ? knowledgeCard() : '', mcpServersPrompt() || (hadServers ? noServers : '')]
 					.filter(Boolean)
 					.join('\n\n'),
-				parts.note?.() ?? ''
+				parts.note?.(toolIdEnabled) ?? ''
 			)
 		);
 		// A server the user turned on, or a plugin brought, since the run started can be used in it.

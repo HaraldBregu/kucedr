@@ -6,7 +6,7 @@ import { endLaunch } from './end';
 import { listenTurns } from './listen';
 
 // What ends a bot chat's program taken on again; see botAdopt.
-export type BotAdopt = (launch: TerminalLaunch, port?: number) => Promise<((code?: number) => void) | undefined>;
+export type BotAdopt = (launch: TerminalLaunch, port?: number) => Promise<((code?: number, last?: string) => void) | undefined>;
 
 // A bot chat's program the agents daemon kept running through a restart of the app: the chat is set up again as the bot's,
 // in its workspace, and its turns are heard and its calls of the app's tools answered again under the id and token it was launched

@@ -3,6 +3,7 @@ import type { CodingSessions } from '../coding/background';
 import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { listSessions, type SessionCategory } from './session';
+import { isAnonymous } from './session/session_is_anonymous';
 import {
 	allowance,
 	associateSession,
@@ -182,7 +183,9 @@ export class Agent extends Chats {
 									: []),
 							],
 							profile: [IDENTITY_FILE, SOUL_FILE, USER_FILE],
-							note: () => [digest(sessionId, currentWorkspace().id), this.staff?.note()].filter(Boolean).join('\n\n'),
+							// What the bots are at holds words of other chats, so an anonymous one is not told.
+							note: (on) =>
+								[digest(sessionId, currentWorkspace().id), on('bot') && !isAnonymous(currentWorkspace().sessions, sessionId) ? this.staff?.note() : ''].filter(Boolean).join('\n\n'),
 							...(sender ? { unattended: true, security: { granted: true } } : {}),
 						},
 					}

@@ -44,7 +44,7 @@ export function ToolPermissionCard({
 			? input.path
 			: typeof input.directory === 'string'
 				? input.directory
-				: processPayload || JSON.stringify(input, null, 2);
+				: (main.name !== 'bot' && processPayload) || JSON.stringify(input, null, 2);
 	const lines = detail.split('\n').length;
 	const collapsed = !expanded && (lines > 5 || detail.length > 400);
 	const action = t(`toolPermission.actions.${main.name}`, {

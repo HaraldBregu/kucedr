@@ -28,5 +28,5 @@ export interface TerminalSession {
 	dataSubscription: IDisposable;
 	exitSubscription?: IDisposable;
 	// Ends what a bot's terminal chat set up for its program, with its exit code when it exited by itself; see bot.ts.
-	readonly dispose?: (code?: number) => void;
+	readonly dispose?: (code?: number, last?: string) => void;
 }

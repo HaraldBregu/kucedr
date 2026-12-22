@@ -6,6 +6,7 @@ import type { Bot } from '../../shared/bot';
 import type { TerminalProgram } from '../../shared/terminal';
 import type { BotTools } from '../bots/tools/serve';
 import { hookRun } from '../tasks/tasks_hook_run';
+import { OPENCODE_READS } from '../shared/opencode_reads';
 import { serveHooks } from '../tasks/tasks_hook_serve';
 import { currentWorkspace } from '../workspaces/current';
 import { clineFolders } from './cline';
@@ -23,14 +24,14 @@ import { launchFile } from './launch';
 const CALL_MS = 600_000;
 
 // environment: the one the program runs with; env: added to it. port: where the agents daemon that runs it takes its hooks,
-// else the app does. dispose takes the program's exit code when it exited by itself, -1 when a signal ended it. launch: what
-// its turns are heard by, kept with a program the agents daemon runs.
+// else the app does. dispose takes the program's exit code when it exited by itself, -1 when a signal ended it, and the end of
+// what it printed when it failed. launch: what its turns are heard by, kept with a program the agents daemon runs.
 export type BotLaunch = (
 	program: TerminalProgram,
 	session: string,
 	environment: Readonly<Record<string, string | undefined>>,
 	port?: number
-) => Promise<{ readonly args: string[]; readonly env?: Record<string, string>; readonly dispose: (code?: number) => void; readonly launch?: TerminalLaunch } | undefined>;
+) => Promise<{ readonly args: string[]; readonly env?: Record<string, string>; readonly dispose: (code?: number, last?: string) => void; readonly launch?: TerminalLaunch } | undefined>;
 
 // A bot chat's program as launched: the id and token its hooks reach the app with, the bot's workspace, the agent's session
 // it resumed, the message it started with, the CODEX_HOME it runs with and when it started.
@@ -72,10 +73,12 @@ export interface TerminalCommand {
 // typed into the program once it runs.
 // notes: the folder of notes every session of the bot shares, whatever program runs it; memory() is their text as it is now.
 // tools: the app's tools for the bot, such as the one that sends another bot a message.
-// working: a turn started at a time with a message, or goes on; quietly: with nothing to see, as while a subagent works.
+// working: a turn started at a time with a message, or goes on; quietly: with nothing to see, as while a subagent works; wrote:
+// when the user wrote that message, 0 when the program started the turn by itself, nothing when the same turn goes on.
 // rested: the user stopped the turn, which ends nothing. ran: a command ended.
 // ended: a turn the program ended; asking: the program waits for a person, such as on a permission it asks for, with what
-// it says; closed: the program is gone, whether it ended or was ended, with its exit code when it exited by itself.
+// it says; closed: the program is gone, whether it ended or was ended, with its exit code when it exited by itself and the end of
+// what it printed when it failed.
 export interface BotTerminal {
 	readonly prompt: string;
 	readonly take: () => string | undefined;
@@ -84,12 +87,12 @@ export interface BotTerminal {
 	readonly notes: string;
 	readonly memory: () => Promise<string>;
 	readonly tools: BotTools;
-	readonly working: (asked: string, at: number, quietly?: boolean) => void;
+	readonly working: (asked: string, at: number, quietly?: boolean, wrote?: number) => void;
 	readonly rested: () => void;
 	readonly ran: (command: TerminalCommand) => void;
 	readonly ended: (turn: TerminalTurn) => void;
 	readonly asking: (text: string) => void;
-	readonly closed: (code?: number) => void;
+	readonly closed: (code?: number, last?: string) => void;
 }
 
 export type BotTerminalOf = (session: string, program: TerminalProgram) => Promise<BotTerminal | undefined>;
@@ -234,11 +237,17 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 							// OpenCode takes an effort as the variant of its agent's model, and only of that model.
 							...(modelId && effort ? { agent: { [agent]: { model: modelId, variant: effort === 'off' ? 'none' : effort } } } : {}),
 							// OpenCode asks only before folders outside the project unless told: short of auto it asks before what
-							// changes or runs something, and the notes folder is the bot's own.
+							// changes or runs something, and the notes folder is the bot's own. Its plan agent alone would still run commands.
 							permission:
 								toolMode === 'auto' && !plan
 									? { '*': 'allow' }
-									: { ...(plan ? {} : { edit: 'ask', bash: 'ask', webfetch: 'ask', websearch: 'ask' }), [`${TOOLS_SERVER}_*`]: 'allow', external_directory: { [`${bot.notes}/*`]: 'allow' } },
+									: {
+											...(plan
+												? { '*': 'deny', ...Object.fromEntries(OPENCODE_READS.map((name) => [name, 'allow'])) }
+												: { edit: 'ask', bash: 'ask', webfetch: 'ask', websearch: 'ask' }),
+											[`${TOOLS_SERVER}_*`]: 'allow',
+											external_directory: { [`${bot.notes}/*`]: 'allow' },
+										},
 						}),
 					},
 					dispose,

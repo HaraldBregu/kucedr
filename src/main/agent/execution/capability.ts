@@ -8,6 +8,8 @@ import { executionScope } from './scope';
 export interface ToolCapability {
 	readonly effects: readonly AgentToolEffect[];
 	readonly approval?: boolean;
+	// What the user is told with the call they approve, besides its input.
+	readonly asks?: string;
 }
 
 const READ = new Set(['read', 'ask', 'caller']);
@@ -54,8 +56,13 @@ export function builtinCapability(
 	if (id === 'bot') {
 		// A made or changed bot runs on its own with its tools, so each change asks first.
 		if (['create', 'update', 'delete', 'task'].includes(action)) return { effects: ['write', 'persistence'], approval: true };
-		// Text that starts so is a command of the program itself in its terminal, which may run a shell or change what it asks for.
-		if (action === 'type') return { effects: ['execute'], approval: /^\s*[!/]/.test(String(input.text ?? '')) };
+		// Text that starts so is a command of the program itself in its terminal, which may run a shell or change what it asks for;
+		// so may a key that picks, switches or repeats something there. Enter only sends the text before it, and these two stop it.
+		if (action === 'type') {
+			const free = ['Escape', 'Ctrl+C', ...(input.text ? ['Enter', 'Return'] : [])];
+			const keys = Array.isArray(input.keys) ? input.keys : [];
+			return { effects: ['execute'], approval: /^[\s\p{C}]*[!/]/u.test(String(input.text ?? '')) || keys.some((key) => !free.includes(key)) };
+		}
 		// A task for another user's bot (a registry id) leaves the machine, so the send asks first.
 		if (action === 'send' && typeof input.name === 'string' && NETWORK_BOT_ID.test(input.name.trim()))
 			return { effects: ['external'], approval: true };
