@@ -5,9 +5,9 @@
 | Root | Path | `builtIn` |
 |---|---|---|
 | Bundled | `<resourceRoot>/resources/plugins` (`plugins_bundled_root.ts`) | `true` |
-| User | `~/.kucedr/plugins` (`plugins_root.ts`; `KUCEDR_E2E_DATA_ROOT` overrides `~/.kucedr`) | `false` |
+| User | `~/.kucedr/plugins` (`plugins_root.ts`; `~/.kucedr_debug` in development, and `KUCEDR_E2E_DATA_ROOT` overrides both) | `false` |
 
-Bundled plugins ship inside the app and can be disabled but not removed. User plugins are installed through the app (see [install.md](install.md)) or by copying a folder into the user root.
+Bundled plugins ship inside the app and cannot be removed; all but the core plugin can be disabled. User plugins are installed through the app (see [install.md](install.md)) or by copying a folder into the user root, where they start switched off.
 
 ## Scanning
 
@@ -21,13 +21,9 @@ Bundled plugins ship inside the app and can be disabled but not removed. User pl
 
 ### Bundled vs user with the same id
 
-A user plugin with the same id as a bundled one **replaces** it, unless the bundled version is newer:
+The ids of bundled plugins are reserved. A user folder with the id of a bundled plugin is skipped, whatever its version, with a console warning; one named `bootstrap` is skipped silently. Install refuses such a plugin as well.
 
-- user version ≥ bundled version → the user copy wins
-- bundled version > user version → the user copy is ignored
-- bundled copy failed to load → the user copy wins
-
-`compareVersions()` (`plugins_version_compare.ts`) compares `major.minor.patch` only; pre-release and build tags are ignored.
+`compareVersions()` (`plugins_version_compare.ts`), used for `minAppVersion` and updates, follows semver precedence: a pre-release is older than its release, and only build metadata is ignored.
 
 ## Cache and refresh
 
@@ -37,21 +33,30 @@ The cache is cleared:
 
 - after `installPlugin()` and `removePlugin()`
 - by the plugins IPC module's `changed()` handler after install, remove, enable/disable, and settings save
-- by `watchPlugins()` on any file change
+- by `watchPlugins()` after files change
 
-`watchPlugins()` (`plugins_watch.ts`) sets a recursive `fs.watch` on both roots. Each event clears the cache right away; the callback runs 100 ms after events stop. The IPC module passes a callback that also calls `refreshProviderCatalog()` and broadcasts `AppChannels.modelsChanged`. The renderer reloads plugin data on that event: model lists, `useModes()`, and `usePluginScripts()`. If watching fails (no recursive watch support, missing root), the error is ignored and only changes made through the app trigger a refresh.
+`watchPlugins()` (`plugins_watch.ts`) creates the user root when it is missing and sets a recursive `fs.watch` on both roots. It ignores `settings.json`, names starting with `.` and `node_modules`. 100 ms after the last event it clears the cache and runs `changed()`.
+
+`changed()` clears the cache and the provider catalog, broadcasts `AppChannels.modelsChanged` and `AppChannels.themesChanged`, and emits `plugins:changed` in the main process, on which channels are started or stopped. The renderer reloads model lists and `usePluginScripts()` on the first event, and themes and the plugin's settings page on the second. If watching cannot start or stops, only changes made through the app trigger a refresh.
 
 ## Enabled state
 
 `pluginsStore` (`plugins_store.ts`) is an `electron-store` file at `~/.kucedr/plugins/settings.json`:
 
 ```ts
-{ disabled: string[]; settings: Record<id, Record<key, string>>; secrets: Record<id, Record<key, string>> }
+{
+	disabled: string[];
+	enabled: string[];
+	settings: Record<id, Record<key, string>>;
+	secrets: Record<id, Record<key, string>>;
+	capabilities: Record<id, string[]>; // approved, see mcp.md
+	scriptSettings: Record<script, Record<key, string>>;
+}
 ```
 
-`setPluginEnabled(id, enabled)` adds the id to or removes it from `disabled`. Plugins are enabled by default. `CORE_PLUGIN_ID` (`'kucedr'`) cannot be disabled. No bundled plugin uses that id today; the shipped content plugin is `bootstrap`, so it can be disabled like any other.
+A bundled plugin is on unless its id is in `disabled`. A user plugin is off unless its id is in `enabled`: installing one adds it, copying a folder in by hand does not. `setPluginEnabled(id, enabled)` updates both lists. `CORE_PLUGIN_ID` (`'bootstrap'`) cannot be disabled.
 
-Disabling hides every contribution: `pluginDirs()` and `pluginProviders()` skip disabled ids. The files stay on disk.
+Disabling hides every contribution: `pluginDirs()` and `pluginProviders()` skip disabled ids. `listThemes()` still lists a disabled plugin's themes, marked `enabled: false`. The files stay on disk.
 
 ## Accessors
 
@@ -59,6 +64,7 @@ Disabling hides every contribution: `pluginDirs()` and `pluginProviders()` skip 
 |---|---|---|
 | `listPlugins()` | `PluginInfo[]` for every scanned plugin, including broken and disabled ones. Icons are inlined as data URLs. | — |
 | `pluginDirs(kind)` | `{ directory: <plugin>/<kind>, plugin, builtIn }` per plugin that has contributions of `kind` | broken, disabled |
+| `pluginApps()` | Every plugin app with an `enabled` flag, bundled plugins first (`src/main/apps/app_plugins.ts`) | broken |
 | `pluginProviders()` | `{ directory, manifest: ProviderManifest, plugin }` | broken, disabled, no provider |
 | `pluginOwner(path)` | The `PluginSource` whose folder contains `path` | broken |
 
@@ -68,12 +74,13 @@ Disabling hides every contribution: `pluginDirs()` and `pluginProviders()` skip 
 
 ## Conflicts between plugins
 
-Each consumer resolves duplicate ids itself. The plugin that comes first in id order usually wins:
+Each consumer resolves duplicate ids itself:
 
 | Kind | Rule |
 |---|---|
-| Apps | A user-installed app in `~/.kucedr/apps` wins, then debug apps, then plugin apps in plugin order. |
+| Apps | A user-installed app in `~/.kucedr/apps` wins, then debug apps, then plugin apps: bundled plugins first, then user plugins by install date. |
 | MCP | First server per id across roots; the user root `~/.kucedr/mcp/servers` comes first. Duplicates inside one root are an error. |
-| Skills | Project → user (`~/.kucedr/skills`) → plugins; later ones are shadowed with a `duplicate-name` warning. |
-| Scripts | The first plugin to claim a script name wins; later ones log a warning. |
+| Skills | User (`~/.kucedr/skills`) → plugins; later ones are shadowed with a `duplicate-name` warning. Skills of external sources keep an id of their own, so they are not shadowed. |
+| Scripts | Bundled plugins claim script names first, then user plugins in id order; later ones log a warning. |
 | Providers | `~/.kucedr/providers/*` load after plugin providers, so a user provider overrides a plugin provider with the same `providerId`. |
+| Themes, channels | Kept per plugin id, so they never clash. |

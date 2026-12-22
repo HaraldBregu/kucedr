@@ -7,7 +7,8 @@ SQLite store (`src/main/agent/knowledge/rag/sqlite.ts`) still indexes and serves
 
 - **Settings → Scripts → Vector DB**: the script's detail page holds the API key. It is saved
   with `window.database.saveKey` in `providers/vector.json`, keyed by script name and encrypted
-  with `safeStorage`. The renderer can only ask `hasKey`; the key is never sent back.
+  with `safeStorage`. The renderer can only ask `hasKey`, which answers with the key's last
+  four characters at most; the key itself is never sent back.
 - **Settings → Knowledge → Storage**: select the script (`databaseProviderId: 'script'`,
   `databaseId: <script name>`) and give mirror consent. **Configure databases** opens the
   selected script's page.

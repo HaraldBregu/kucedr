@@ -4,8 +4,8 @@ Create a Microsoft Entra app registration to connect Kucedr to Outlook Mail, Out
 Teams, OneDrive, SharePoint, Word, and Microsoft 365 Search. One client app registration can
 serve all seven connections. Microsoft Learn needs no app registration or credentials.
 
-This guide covers the Microsoft endpoints of the Microsoft plugin, installed from the online
-catalogue in Settings → Plugins (it is no longer bundled with the app since 2026-10-25).
+This guide covers the servers of the Microsoft plugin, which you install from the catalog in
+**Settings → Plugins**.
 Microsoft currently classifies these application-specific servers as preview integrations for
 backward compatibility and recommends consolidated Work IQ MCP for new projects. See the
 [Microsoft compatibility notice](https://learn.microsoft.com/en-us/microsoft-copilot-studio/mcp-word-tools).
@@ -13,9 +13,10 @@ backward compatibility and recommends consolidated Work IQ MCP for new projects.
 ## Before you start
 
 Use a Microsoft Entra work or school account with access to your organization's Microsoft 365
-services. Work IQ MCP requires a Microsoft 365 Copilot license, permission to register an app,
-and consent for the selected servers. Your administrator may also need to allow the servers
-in Microsoft 365 admin center. Personal Outlook accounts alone do not satisfy these requirements.
+services. Work IQ MCP requires a Frontier tenant, a Microsoft 365 Copilot license, permission to
+register an app, and consent for the selected servers. Your administrator may also need to allow
+the servers in Microsoft 365 admin center. Personal Outlook accounts alone do not satisfy these
+requirements.
 See [Microsoft's Work IQ setup and prerequisites](https://learn.microsoft.com/en-sg/microsoft-agent-365/tooling-servers-overview#set-up-work-iq-mcp-servers-for-coding-agents).
 
 ## 1. Register the client app
@@ -29,8 +30,8 @@ See [Microsoft's Work IQ setup and prerequisites](https://learn.microsoft.com/en
    the current servers discover the `organizations` authorization endpoint for organizational
    multitenant clients.
 5. Select **Register**. On **Overview**, copy **Application (client) ID** and
-   **Directory (tenant) ID**. Use these IDs in the environment configuration below;
-   the app's Object ID is a different value.
+   **Directory (tenant) ID**. Use these IDs in the Microsoft plugin settings
+   below; the app's Object ID is a different value.
 
 See [Microsoft's app registration guide](https://learn.microsoft.com/en-us/entra/identity-platform/quickstart-register-app).
 Kucedr uses a desktop public client with an authorization code and PKCE. This setup does not
@@ -63,9 +64,11 @@ restriction in [loopback redirect URI guidance](https://learn.microsoft.com/en-u
 see also the [public-client redirect URI schema](https://learn.microsoft.com/en-us/graph/api/resources/publicclientapplication?view=graph-rest-1.0).
 
 Alternatively, add `http://localhost:3001/oauth/callback` under **Authentication → Add a
-platform → Mobile and desktop applications** and set `CLIENT_REDIRECT_URL` to that exact value
-in `.env`. This setting affects every HTTP MCP connection, including Google; update those app
-registrations too if they require an exact callback. Use a fixed port for this setup.
+platform → Mobile and desktop applications** and set the environment variable
+`CLIENT_REDIRECT_URL` to that exact value. Kucedr reads it from the root `.env` only when it runs
+from the repository; for an installed app, set it in the environment that starts the app. This
+setting affects every HTTP MCP connection, including Google; update those app registrations too
+if they require an exact callback. Use a fixed port for this setup.
 
 ## 3. Add server permissions and consent
 
@@ -79,7 +82,8 @@ registrations too if they require an exact callback. Use a fixed port for this s
 
 The current resource application IDs are listed in Microsoft's
 [provisioning script](https://github.com/microsoft/Agent365-devTools/blob/main/scripts/cli/Auth/New-Agent365ToolsServicePrincipalProdPublic.ps1).
-These identify Microsoft's APIs; do not put them in `MICROSOFT_CLIENT_ID`, which identifies your own app.
+These identify Microsoft's APIs; do not enter them as the plugin's **Client ID**, which identifies
+your own app.
 
 | Kucedr connection    | Microsoft server resource application ID |
 | -------------------- | ---------------------------------------- |
@@ -106,7 +110,7 @@ consent does not replace per-server consent.
 | Microsoft Word       | `McpServers.Word.All`               |
 | Microsoft 365 Search | `McpServers.CopilotMCP.All`         |
 
-These are app registration permissions, not values to paste into Kucedr's provider manifest.
+These are app registration permissions, not values to enter in Kucedr.
 Kucedr discovers the server's authorization resource and scopes automatically, including token
 refresh access. See Microsoft's [legacy permissions reference](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/mcp-authentication#bring-your-own-microsoft-entra-app-registration)
 and [resource provisioning script](https://github.com/microsoft/Agent365-devTools/blob/main/scripts/cli/Auth/New-Agent365ToolsServicePrincipalProdPublic.ps1)
@@ -118,24 +122,24 @@ service principal provisioning using Microsoft's instructions. An ordinary Micro
 
 ## 4. Configure Kucedr
 
-Open any Microsoft service in **Settings → Plugins** and fill the **Microsoft settings** section
-with the values from the app's Overview page:
+In **Settings → Plugins**, install the Microsoft plugin and open it. Under **Configuration**, choose
+**Connect** on each field, enter the value from the app's Overview page, and choose **Save**:
 
 - **Tenant ID**: the Directory (tenant) ID.
 - **Client ID**: the Application (client) ID.
 
-Kucedr stores them in `~/.kucedr/plugins/settings.json`, uses the tenant ID to resolve the bundled
-`{tenantId}` endpoints and the client ID for the registered OAuth client. Keep
-`CLIENT_REDIRECT_URL` in `.env` aligned with step 2. No client secret is needed.
+Kucedr stores them in `~/.kucedr/plugins/settings.json`, uses the tenant ID to resolve the plugin's
+`{tenantId}` endpoints and the client ID for the registered OAuth client. If you set
+`CLIENT_REDIRECT_URL`, keep it aligned with step 2. No client secret is needed.
 
 ## 5. Connect and verify
 
-1. Open **Settings → Plugins** (`/settings/plugins`) and enable the Microsoft service you
-   configured. Then open its connection in **Settings → MCP** (`/settings/mcp`).
-2. Save the connection if necessary and select **Connect with OAuth**.
+1. In **Settings → MCP** (`/settings/mcp`), switch on the Microsoft service you configured. When no
+   valid tenant ID is saved, Kucedr asks for both IDs first.
+2. Open the service and select **Connect with OAuth**.
 3. Sign in with the licensed work or school account in the configured tenant and complete consent.
-4. Confirm **Authenticated**, then run the server's **Test** action. A successful result should
-   include the tools returned by that server.
+4. Confirm **Authenticated**, then run the server's **Test** action. A successful result shows the
+   number of tools, and **Tools** lists the ones returned by that server.
 5. Try a read-only chat request, such as asking Outlook Calendar for your upcoming events,
    and inspect the tool activity and result.
 
@@ -146,7 +150,7 @@ connection works; successful OAuth, tool discovery, and a live tool call verify 
 
 | Symptom                                                | What to check                                                                                                 |
 | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
-| Missing Tenant ID or Client ID                         | Fill the Microsoft plugin settings in **Settings → Plugins**.                                                 |
+| Missing Tenant ID or Client ID                         | Fill in **Configuration** on the Microsoft plugin's page in **Settings → Plugins**.                           |
 | Invalid tenant ID                                      | Use the nonzero Directory (tenant) UUID, rather than `common`, a domain name, or the Object ID.               |
 | `AADSTS50011` redirect mismatch                        | Compare the exact callback host, path, and port with the app registration and `CLIENT_REDIRECT_URL`.          |
 | Permission or administrator-consent error              | Check the selected server API's delegated permissions and ask the tenant administrator to grant consent.      |

@@ -16,7 +16,7 @@ The code is in `src/main/channels/`. A channel's script only moves text; everyth
 - **Reports.** When a bot, a task or a command finishes later, its report wakes the chat in the workspace of that work, and the agent is told which one that is. Nothing asks in that run either. No message of the owner started it, so it can neither move the chat, nor answer a bot's permission, nor make, change or delete a bot. As in the app's own chats, the report of a task or a command is dropped when the chat is busy in that workspace or had one within the last minute.
 - **Guards.** Direct messages only; a message id is handled once; 20 messages a minute per sender; 8,000 characters per message; a message more than 15 minutes old is not answered, and the sender is told once.
 - **Replies.** The answer of any run in such a chat that nobody started from a window is sent back: the answer to a message, and the agent's answer when a bot it handed work to finishes later. Text is split to the chat app's limit. It is sent as plain text, with saved keys as stars. An answer sent while the channel is connected raises no desktop notification; any other does. An answer that was cut short says so, and so does a run that ended without one.
-- **Privacy Mode** stops every channel. The app lock does not: it covers the windows, and a linked phone still reaches the agent.
+- **Privacy Mode**, switched off since 2026-12-04, would stop every channel. The app lock does not: it covers the windows, and a linked phone still reaches the agent.
 
 When the owner continues such a chat in the app, it is an ordinary chat with the main chat's permissions, and its answers are not sent to the phone. While a message from the phone is being answered there, a window can stop that run but not add to it.
 

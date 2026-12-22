@@ -4,11 +4,11 @@ Use these prompts in one new Kucedr chat to exercise all 23 tools in the Gmail M
 
 Before starting, send a harmless email to `<SELF_EMAIL>` from the same Gmail account with subject `Kucedr Gmail MCP test <RUN>` and body `Disposable Gmail MCP test message.` The catalog has no send tool. Use this self-sent message for the thread and message mutation tests. Record its original labels in step 8. Do not use another person's message as the mutation target.
 
-On 2026-09-28, the connected account returned `403 after trying upscoping` for all 15 label, Trash, and Spam mutation tools. A prompt cannot grant the missing access. If a call fails, record the error and do not retry it. Only run a restoration step when its preceding mutation succeeded.
+On 2026-09-28, the connected account returned `403 after trying upscoping` for all 15 label, Trash, and Spam mutation tools. The Google plugin requests `gmail.readonly`, `gmail.compose`, and `gmail.modify`; an account connected with fewer scopes needs a new sign-in: choose **Re-authenticate** and then **Connect with OAuth** on the Gmail server's page in **Settings → MCP**. A prompt cannot grant the missing access. If a call fails, record the error and do not retry it. Only run a restoration step when its preceding mutation succeeded. Kucedr asks before each call unless the tool is set to **Always Allow** on that page.
 
 ## Record the session
 
-Start the chat with: “Start recording the Kucedr application screen and report the recording ID.” After step 23, say: “Stop the active screen recording, confirm its status is completed, and report the WebM path.”
+Start the chat with: “Start recording the Kucedr application screen and report the recording ID.” Choose **Allow once** on the permission card. After step 23, say: “Stop the active screen recording, confirm its status is completed, and report the WebM path.”
 
 ## Read and create tools
 

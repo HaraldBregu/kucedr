@@ -1,5 +1,13 @@
 # Plan: the `kucedr-plugins` repository
 
+Status: superseded. The app gets its plugins and their catalog from
+[`Kucedr/plugins-registry`](https://github.com/Kucedr/plugins-registry) (`PLUGINS_CATALOG_URL` in
+`src/main/plugins/plugins_catalog.ts`), not from `Kucedr/kucedr-plugins`. The registry differs from this
+plan: `index.json` is committed at its root and read from GitHub, not published to Pages, and its scripts
+are `validate.mjs`, `register.mjs` and `registry.mjs`, with no `catalog.mjs`. See
+[Distribution](PLUGIN_SYSTEM.md#10-distribution) for how it works today. The rest of this file is the
+original plan.
+
 This plan is for an AI agent working in a new, empty repository, `Kucedr/kucedr-plugins`.
 Everything it needs is in this file. The Kucedr desktop app isn't in that repository, so don't
 import from it.

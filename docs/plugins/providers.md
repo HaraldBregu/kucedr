@@ -18,7 +18,11 @@ If none of these exist, the plugin has no provider and `contributes.providers` i
 	icon_light_url: `/assets/${icon}`,              // if icon is set
 	icon_dark_url: `/assets/${iconDark ?? icon}`,
 	apiKeyUrl, baseUrl, modelsUrl, modelUrl,         // copied from the first model that has modelsUrl, else the first model
+	authorizeUrl, tokenUrl,                          // same; sign-in endpoints of `eulogin` providers
 	...every remaining provider field from the manifest
+	website, iconFullBleed, order,
+	baseUrlSetting,                                  // settings.inputSchema.properties.baseUrl
+	settings: [{ key, label, type, required }]       // from settings.inputSchema
 }
 ```
 
@@ -31,7 +35,7 @@ Manifest fields override values copied from the model. The result goes through `
 `readPluginModels()` (`plugins_models_read.ts`):
 
 - each entry must be a folder with a `manifest.json` containing valid JSON
-- the model `id` must be the folder name, or `<vendor>/<folder>` (for routers like OpenRouter)
+- the last part of the model `id`, split at `/` or `:`, must be the folder name (`<vendor>/<folder>` for routers like OpenRouter)
 - if `models/` exists, it must contain at least one model
 
 Model manifests are provider-catalog entries:
@@ -45,7 +49,7 @@ Model manifests are provider-catalog entries:
 	"url": "https://api.anthropic.com",
 	"location": "remote",
 	"metadata": {
-		"promptAttachments": [ { "kind": "image", "mimeTypes": ["image/png"], "maxBytes": 7864320 } ],
+		"promptAttachments": [ { "kind": "image", "mimeTypes": ["image/png"], "extensions": [".png"], "maxBytes": 7864320 } ],
 		"inputs": { "max_tokens": { "type": "integer", "required": true, "maximum": 128000 } },
 		"contextWindow": 1000000,
 		"documentationUrl": "https://…"
@@ -53,9 +57,11 @@ Model manifests are provider-catalog entries:
 }
 ```
 
+`type` is one of 12 model types: `large-language-model`, `research-chat-model`, `speech-to-text-model`, `text-to-speech-model`, `realtime-voice-model`, `text-to-image-model`, `text-to-video-model`, `text-to-audio-model`, `embedding-model`, `decision-model`, `code-completion-model`, `coding-agent-model`. `authentication` is `api-key`, `oauth2`, `eulogin`, `account` or `none`. The two chat types must declare `metadata.promptAttachments`, which may be empty; each rule needs `kind`, `mimeTypes` and `extensions`.
+
 ### Discovery models
 
-A model with `"discoveryOnly": true` plus `modelsUrl` / `modelUrl` stands for a list fetched at runtime instead of a fixed model. Bundled examples: `ollama/models/auto` (local `http://localhost:11434/v1`), `openrouter/models/remote`, `iteracompute/models/remote`. `metadata.discoveryInputs` describes options that apply to discovered models. `metadata.loadedContext` (`runningPath`, `parametersPath`) names two paths on the host of the provider's base URL that report the context a model runs with: a GET that lists running models with `context_length`, and a POST with `{ "model": id }` whose `parameters` text carries `num_ctx`. The app reads them when neither the manifest nor the models list gives a context window (`src/main/models/loaded.ts`); Ollama sets `/api/ps` and `/api/show`.
+A model with `"discoveryOnly": true` plus `modelsUrl` / `modelUrl` stands for a list fetched at runtime instead of a fixed model. For the other model types, `discoveryUrl` names the endpoint that lists them. Examples in the [plugins registry](https://github.com/Kucedr/plugins-registry): `ollama/models/auto` (local `http://localhost:11434/v1`), `openrouter/models/remote`, `iteracompute/models/remote`. `metadata.discoveryInputs` describes options that apply to discovered models. `metadata.loadedContext` (`runningPath`, `parametersPath`) names two paths on the host of the provider's base URL that report the context a model runs with: a GET that lists running models with `context_length`, and a POST with `{ "model": id }` whose `parameters` text carries `num_ctx`. The app reads them when neither the manifest nor the models list gives a context window (`src/main/models/loaded.ts`); Ollama sets `/api/ps` and `/api/show`.
 
 ## `services/`
 
@@ -82,6 +88,7 @@ Example (`brave/services/web-search/manifest.json`):
 			"query": "q",
 			"count": "count",
 			"apiKeyHeader": "X-Subscription-Token",
+			"apiKeyPrefix": "",
 			"resultsPath": ["web", "results"],
 			"descriptionField": "description"
 		}
@@ -106,7 +113,7 @@ Example (`brave/services/web-search/manifest.json`):
 }
 ```
 
-Fields: `id`, `name`, `description?`, `url`, `authentication` (`oauth2` | `api-key` | `none`), `scopes`, optional `oauth` (`client_id_setting`, `client_secret_setting`, `authorization_params`, `credentials_required`), and optional `icon_dark_url` / `icon_light_url`. Without `oauth`, the app registers itself with the server dynamically.
+Fields: `id`, `name`, `description?`, `url`, `authentication` (`oauth2` | `api-key` | `none`), `scopes`, optional `oauth` (`client_id_setting`, `client_secret_setting`, `google_fetch`, `credentials_required`, and `authorization_params` with `access_type` and `prompt` only), and optional `icon_dark_url` / `icon_light_url`. Without `oauth`, the app registers itself with the server dynamically.
 
 A server that needs values from the user declares them in `settings.inputSchema`, the same JSON Schema subset scripts use. MCP Settings renders one field per property: `enum` as a select, `boolean` as a switch, `format: "password"` as a masked input, anything else as a text or number input. The values are stored encrypted with the server. `headers` maps request header names to strings, where `{name}` is replaced by the setting of that name; no headers are sent until every setting they use has a value or a `default`. With `authentication: "api-key"` the app never starts OAuth for the server.
 

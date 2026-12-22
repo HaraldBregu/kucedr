@@ -1,53 +1,86 @@
-# Skills for the bootstrap plugin
+# Skills in the bootstrap plugin
 
-> **Status:** All 17 skills below were written on 2026-11-18, and `docx`, `pdf`, `pptx`, `xlsx` were rewritten from scratch under MIT. They pass frontmatter validation; none has been loaded in the app yet, and the `media`, `docx`, `pdf`, `pptx`, `xlsx` recipes have not been run. Related: [SKILLS.md](SKILLS.md), [PLUGIN_SCRIPTS.md](PLUGIN_SCRIPTS.md), [APPS.md](APPS.md).
+The `bootstrap` plugin ships 32 skills in `resources/plugins/bootstrap/skills/`, all under the MIT licence. [SKILLS.md](SKILLS.md) explains how a skill loads and what its front matter means; this file lists the bundled ones and how to write another. The other bundled plugin, `kucedr`, adds one more, `google-search`.
 
-## Context
+A skill marked **Kucedr** has `harnesses: [kucedr]`: its steps use Kucedr's own tools, so coding agents are not offered it. The others load everywhere.
 
-Built-in skills ship in the bootstrap plugin (`resources/plugins/bootstrap/skills/`). This document lists what else belongs there.
+## Extending Kucedr
 
-A skill here is a folder with a `SKILL.md` (agentskills.io format) plus optional resource files. In chat it loads only when the user asks for it (`/skill <name>` or "use the X skill"), and its instructions are then pinned to the session. Since 2026-12-09 the coding harnesses (Claude, Codex, Cline, Pi) are offered the same folders through their own skill conventions (`src/main/coding/skills/`) and load one when the task matches its description; a skill's `harnesses` key says where it loads, and `npm run lint:skills` checks every bundled skill in every harness. That shapes what makes a good one:
+| Skill | Loads in | What it does |
+|---|---|---|
+| `bot-creator` | Kucedr | Creates, changes, tries out or deletes a bot: its instructions, avatar, model or coding agent, tools, skills, folder and background tasks |
+| `mvp-creator` | Kucedr | Plans the first version of an app, service, product, event or market test with the user, writes a brief, and sets up the bots that build it |
+| `skill-creator` | Kucedr | Creates, tests, improves or removes a skill in `~/.kucedr/skills` |
+| `plugin-creator` | Everywhere | Writes a plugin with scripts, apps and themes |
+| `mcp-builder` | Everywhere | Builds a local MCP server that runs over stdio and registers it in Kucedr |
+
+## Research and documents
+
+| Skill | Loads in | What it does |
+|---|---|---|
+| `deep-research` | Everywhere | Splits a question, searches with parallel subagents, checks the claims against primary sources and saves a cited report |
+| `doc-coauthoring` | Everywhere | Writes a long document with the user: context, outline, one section at a time, then a test on a cold reader |
+| `docx` | Everywhere | Creates, reads and edits Word documents |
+| `pdf` | Everywhere | Reads, creates, merges, splits, encrypts and fills PDF files |
+| `pptx` | Everywhere | Creates, reads and edits PowerPoint presentations |
+| `xlsx` | Everywhere | Creates, reads, edits and analyses spreadsheets with live formulas |
+
+## Files and media
+
+| Skill | Loads in | What it does |
+|---|---|---|
+| `data` | Everywhere | Explores, cleans and summarises CSV, TSV, JSON and SQLite files |
+| `media` | Everywhere | Converts, trims, resizes, compresses and inspects video, audio and images with ffmpeg and ImageMagick |
+| `redact` | Everywhere | Writes a copy of a text, Markdown, Word or PDF file without its personal data, and checks the result |
+| `tidy` | Everywhere | Sorts one folder and finds duplicates, large and old files. It moves files only after the user confirms, and writes an undo script first |
+
+## Development
+
+| Skill | Loads in | What it does |
+|---|---|---|
+| `code-review` | Everywhere | Reviews a diff or files for bugs first and simplification second, without changing code |
+| `debug` | Everywhere | Reproduces a bug, finds its cause, makes the smallest fix and verifies it |
+| `delegate` | Kucedr | Splits work between subagents and saved tasks, and briefs them |
+| `develop` | Kucedr | Builds a feature or change in a project folder and checks it |
+| `explore-code` | Kucedr | Maps an unfamiliar repository into a short brief |
+| `frontend-design` | Everywhere | Designs web UI from one visual direction and a set of tokens, with every state and responsive layout |
+| `kucedr` | Everywhere | Runs ready-made Node scripts on a project folder: inventory, health, docs against the source, changelog, release notes, benchmark and planning |
+| `processes` | Kucedr | Starts, watches and stops long-running commands such as dev servers |
+| `refactor` | Kucedr | Restructures code without changing what it does, with the tests run before and after |
+| `ship` | Kucedr | Commits, pushes and opens a pull request |
+| `webapp-testing` | Kucedr | Walks through a local web app in Chrome and reports pass or fail for each step |
+
+## Routines
+
+| Skill | Loads in | What it does |
+|---|---|---|
+| `briefing` | Kucedr | A one-screen summary of today's calendar, email, page watches and news. It only reads |
+| `calendar-planning` | Kucedr | Finds conflicts and free time in Google Calendar, and changes events after the user confirms |
+| `inbox-triage` | Kucedr | Sorts recent Gmail threads and prepares replies as drafts. It never sends them |
+| `meeting` | Everywhere | Turns a transcript, notes or a recording into decisions, action items and open questions |
+| `watch` | Kucedr | Checks a web page on a schedule and logs real changes |
+| `weekly-review` | Kucedr | Reviews the past week with the user and proposes changes to scheduled tasks |
+
+`calendar-planning` needs the Google Calendar connector and `inbox-triage` the Gmail one. `briefing` uses both when they are connected and skips what is missing.
+
+## Adding a skill
 
 | Put it in | When |
 |---|---|
-| **Skill** | A multi-step procedure for one kind of task, driven with tools the agent already has (`bash`, `read`/`write`, `search_web`, `use_web_browser`, tasks, knowledge, media) |
-| **Script** (`scripts/`) | A new tool or renderer the model calls (chart, draw, maps) |
+| **Skill** (`skills/`) | A multi-step procedure for one kind of task, driven with tools the agent already has |
+| **Script** (`scripts/`) | A renderer the agent runs, such as `chart`, or a hook; see [PLUGIN_SCRIPTS.md](PLUGIN_SCRIPTS.md) |
 
-## Skill types, ranked
+Leave out anything that only renders output, which is a script, and thin wrappers around a single tool call.
 
-1. **Kucedr authoring skills** — highest value, because nobody else can ship them. Each teaches the agent one of our own package formats, drawn from the existing docs.
-   - `skill-creator` — write a valid `SKILL.md` package into `~/.kucedr/skills` (limits from `src/main/agent/skills/skills_limits.ts`)
-   - `plugin-creator` — scripts, apps and themes with their manifests (`docs/PLUGIN_SCRIPTS.md`, `docs/APPS.md`)
-   - `mcp-builder` — scaffold a local stdio MCP server and register it
-2. **Research and writing workflows** — pure instructions, no runtime needed.
-   - `deep-research` — plan, fan out `search_web`/`fetch_web_page` through subagents, write a cited report
-   - `doc-coauthoring` — outline, draft, reader-test loop for long documents
-3. **File and media formats beyond Office** — same family as the current four.
-   - `media` — convert, trim, resize and extract with ffmpeg and ImageMagick
-   - `data` — explore and clean CSV/JSON/SQLite, then hand results to the `chart` script
-4. **Developer workflows**
-   - `code-review`, `webapp-testing` (drives `use_web_browser`), `frontend-design`
-   - Kucedr-only (`harnesses: [kucedr]`), built on the agent's own tools: `develop` (file tools, `bash`, `undo`, hand-off to a coding agent), `processes` (`bash` background and `process`), `delegate` (`subagent`, `agent`, `create_task`), `explore-code` (read-only survey with parallel subagents), `refactor` (`patch` with tests before and after), `ship` (commit, and push and `gh` with `elevated` access)
-5. **Assistant routines tied to app features**
-   - `weekly-review` (tasks + memory + `HEALTH.md`), `inbox-triage` and `calendar-planning` once Gmail/Calendar are fully wired
+- **Name the job.** The model sees only the names until it lists the skills, and the user types the name after `/skill`. It is the same as the folder name.
+- **Keep `SKILL.md` under 500 lines and about 5,000 tokens.** Put detail into `references/` or a file beside it that the skill links to.
+- **Set `harnesses: [kucedr]`** when the steps name Kucedr's tools. A coding agent has other tools.
+- **Write for subagents too.** They never see the skill, so a skill that delegates must say what goes into the subagent's prompt.
+- **Prefer instructions only, or tools the app already has.** The document skills, `data`, `media`, `redact` and `meeting` need programs on the user's machine, such as Python, pandoc, LibreOffice or ffmpeg.
+- **Do not copy a skill whose licence forbids it.** `docx`, `pdf`, `pptx` and `xlsx` were written from scratch on open-source tools for that reason.
 
-**First batch:** `skill-creator`, `deep-research`, `media`. One per type, each testable without credentials.
+## Verification
 
-**Skip:** anything that only renders output (those are scripts), and thin wrappers around a single tool call.
-
-## Constraints to design around
-
-- Loading is explicit, so the folder name must be something a user would type. One word, lower-case, equal to the `name` in the frontmatter.
-- `SKILL.md` should stay under 500 lines / ~5k tokens; push detail into sibling `.md` files the skill links to.
-- Subagents never see skill instructions, so a skill that delegates must put the needed rules in the subagent prompt.
-- `allowed-tools` is display-only.
-- The current four need Python and `pip`/`npm` installs on the user's machine. New skills should prefer instructions only, or tools the app already provides.
-
-## Licence
-
-The earlier `docx`, `pdf`, `pptx`, `xlsx` shipped Anthropic's `LICENSE.txt`, which forbids copying, derivative works and distribution outside Anthropic's services. They were deleted and rewritten from scratch on open-source libraries (`python-docx`, `python-pptx`, `openpyxl`, `pypdf`, `pdfplumber`, `reportlab`, pandoc, LibreOffice). Copies of the old versions in `~/.kucedr/skills` shadow the new ones until they are removed.
-
-## Verification (per skill, when one is built)
-
-1. Settings → Skills lists it under Bootstrap with no diagnostics.
-2. `/skill <name> <task>` in a chat loads it and the agent follows the procedure end to end.
+1. `npm run lint:skills` passes. It checks the front matter and links, and loads the skill in every harness it names. It does not run the recipes in the text.
+2. Settings → Skills lists the skill under Bootstrap, and its page shows no diagnostics.
+3. `/skill <name> <task>` in a chat loads it, and the agent follows the procedure to the end.

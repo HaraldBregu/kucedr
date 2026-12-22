@@ -1,5 +1,7 @@
 # Plugin themes
 
+Status: shipped. [plugins/themes.md](plugins/themes.md) describes themes as they work today.
+
 Themes are contributed by plugins and selected in Settings → General. The built-in default remains available, and the existing Light, Dark, and System control selects the variant of the active theme.
 
 ## Implementation

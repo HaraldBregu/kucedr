@@ -4,7 +4,7 @@ Use a new Kucedr chat with DeepSeek V4 Pro. Start a screen recording of the appl
 
 ## Record the session
 
-Say: “Start `screen_recorder` with target `application` and report the recording ID and path.” Before ending the chat, call `screen_recorder_stop` for that ID, then `screen_recorder_status` with `wait` true. Confirm `completed`, a nonzero file size, and the saved WebM path. An initial `selecting` status can precede a completed recording; verify the final status.
+Say: “Call `application` with action `record_start`, source `screen`, and target `application`, and report the recording ID and path.” Choose **Allow once** on the permission card. Before ending the chat, call `application` with action `record_stop` for that ID, then with action `record_status` and `wait` true. Confirm `completed`, a nonzero file size, and the saved WebM path. An initial `selecting` status can precede a completed recording; verify the final status.
 
 ## Create and discover
 

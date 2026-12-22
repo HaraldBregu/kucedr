@@ -198,7 +198,7 @@ Today's 846 ms comes on top of the embedding network call, and it blocks the mai
 - `knowledge/rag/card.ts` builds the card.
   - It is cached per index generation, completion time and folder list.
   - It returns nothing when Knowledge is off, has no index, or SQLite fails.
-- `buildRunContext` takes it as a fourth argument. `run_stream.ts` adds it only when `knowledge` is eligible for the run, and lists the tool in `requiredIds`.
+- `buildRunContext` takes it as a fourth argument. `run_stream.ts` adds it only when `knowledge` is eligible for the run, and lists the tool in `requiredIds`. Since 2026-12-22 (`34164103ac`) the tool is no longer loaded from the start: the run context names it, and the model loads it with `tool_search` first.
 
 **Step 2, fast search**
 - `SqliteVectorStore.search` keeps the active generation as one normalized `Float32Array` per store instance and returns `{ id, score }` only.
