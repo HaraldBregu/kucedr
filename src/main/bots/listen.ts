@@ -92,7 +92,7 @@ export function listenBots(run = runner): void {
 				return false;
 			}
 		};
-		const fire = (detail?: string, chain?: readonly string[]): boolean => whenOnline(bot, key, () => start(detail, chain));
+		const fire = (detail?: string, chain?: readonly string[]): boolean => whenOnline(bot, task.id, key, () => start(detail, chain));
 		const lost = (): void => {
 			if (!open.delete(key)) return;
 			again();

@@ -496,7 +496,8 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		const followed: string[] = [];
 		for (const { bot: id, session, status, own, text, ...state } of [...this.left.values()]) {
 			if (!this.left.has(session)) continue;
-			const bot = listBots().find((item) => item.id === id);
+			const found = listBots().find((item) => item.id === id);
+			const bot = found && taskedBot(found, found.tasks?.find((item) => item.id === own?.task));
 			const job = this.running(session);
 			const end = job ? this.jobEnd(job) : own ? this.taskEnd(own) : undefined;
 			const fail = (error: string): void => {
@@ -538,7 +539,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 					// A coding agent may have been cut off before it had the message it was to work on.
 					const asked = bot.harness && lastAsked(sessions, session, GO_ON);
 					const start = text && end ? { text } : { internal: asked ? `${GO_ON} If you do not know it yet, this is the last message you were given:\n\n${asked}` : GO_ON };
-					whenOnline(bot, session, () => {
+					whenOnline(bot, own?.task, session, () => {
 						if (this.left.has(session)) this.follow(session, workspaceId, start, fail);
 						return true;
 					});
