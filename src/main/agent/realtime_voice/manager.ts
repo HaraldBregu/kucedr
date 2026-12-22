@@ -36,7 +36,7 @@ export interface RealtimeVoiceManagerDependencies {
 		provider: RealtimeVoiceProviderSpec,
 		model: RealtimeVoiceModelSpec
 	): RealtimeVoiceAdapter;
-	resolveConfiguration(): Promise<ResolvedRealtimeVoiceConfiguration>;
+	resolveConfiguration(chatSessionId: string): Promise<ResolvedRealtimeVoiceConfiguration>;
 	createConversation: RealtimeVoiceConversationFactory;
 	resources: KeyedMutex;
 	memoryContext?(query: string, chatSessionId: string): Promise<string>;
@@ -78,7 +78,7 @@ export class RealtimeVoiceManager {
 		const previous = this.byWindow.get(windowId);
 		if (previous) await this.close(previous, true);
 
-		const configuration = await this.dependencies.resolveConfiguration();
+		const configuration = await this.dependencies.resolveConfiguration(chatSessionId);
 		const { provider, model, ...adapterConfiguration } = configuration;
 		this.requireCurrentGeneration(windowId, generation);
 		const displaced = this.byWindow.get(windowId);

@@ -41,7 +41,7 @@ export function createRealtimeVoiceManager(agent: Agent, eventBus: EventBus): Re
 		emit: (windowId, event) => {
 			eventBus.sendTo(windowId, RealtimeVoiceChannels.sessionEvent, event);
 		},
-		resolveConfiguration: async () => {
+		resolveConfiguration: async (chatSessionId) => {
 			const configuredProviderId = getProviderId('realtimeVoice');
 			const providerId = normalizeProviderId(
 				configuredProviderId ?? defaultProviderId('realtime-voice') ?? ''
@@ -84,13 +84,16 @@ export function createRealtimeVoiceManager(agent: Agent, eventBus: EventBus): Re
 						  supportedVoices.includes(metadataVoice.trim())
 						? metadataVoice.trim()
 						: (supportedVoices[0] ?? '');
+			const anonymous = isAnonymous(agent.config.workspace.sessions, chatSessionId);
 			const tools = protocol.tools
 				? filterProfileTools(
 						builtinTools(agent.sandbox, { ask: false }),
 						'voice'
 					)
-						.filter((tool) =>
-							isAgentToolAllowedForProfile('voice', tool.policy ?? { kind: 'builtin', id: tool.id })
+						.filter(
+							(tool) =>
+								!(anonymous && tool.id === 'profile') &&
+								isAgentToolAllowedForProfile('voice', tool.policy ?? { kind: 'builtin', id: tool.id })
 						)
 						.concat(confirmTool)
 				: [];
