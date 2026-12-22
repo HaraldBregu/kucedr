@@ -1,4 +1,5 @@
 import type { EmbeddingProviderSpec } from './embedding_types';
+import { fetchWithRetry } from './retry';
 
 export async function requestEmbeddings(
 	spec: EmbeddingProviderSpec,
@@ -11,7 +12,7 @@ export async function requestEmbeddings(
 	};
 	if (spec.apiKey) headers.Authorization = `Bearer ${spec.apiKey}`;
 
-	const response = await fetch(spec.baseURL, {
+	const response = await fetchWithRetry(spec.baseURL, {
 		method: 'POST',
 		headers,
 		body: JSON.stringify(body),

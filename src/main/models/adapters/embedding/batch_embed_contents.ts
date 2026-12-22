@@ -1,11 +1,12 @@
 import type { EmbeddingAdapter, EmbeddingProviderSpec } from './embedding_types';
+import { fetchWithRetry } from './retry';
 
 export function createBatchEmbedContentsAdapter(spec: EmbeddingProviderSpec): EmbeddingAdapter {
 	return {
 		async embed(request) {
 			const model = spec.model.replace(/^models\//, '');
 			const baseURL = spec.baseURL.replace(/\/$/, '');
-			const response = await fetch(`${baseURL}/models/${model}:batchEmbedContents`, {
+			const response = await fetchWithRetry(`${baseURL}/models/${model}:batchEmbedContents`, {
 				method: 'POST',
 				headers: { 'Content-Type': 'application/json', 'x-goog-api-key': spec.apiKey },
 				body: JSON.stringify({

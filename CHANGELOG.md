@@ -65,6 +65,7 @@ All notable changes to this project are documented in this file.
 
 ### Fixed
 
+- Indexing a folder goes on after a short outage or a rate limit at the embedding provider. One refused request threw away everything it had done.
 - Gemini models finish a reply that uses tools, and run every tool they ask for at once. The request after the first tool was refused.
 - A Claude reply that breaks off because of an error at Anthropic says so. It could look like a finished answer.
 - A chat begun on another model goes on with Claude when an earlier reply held only a line break before a tool call.
