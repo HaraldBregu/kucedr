@@ -1,12 +1,11 @@
 import type { StorageSyncSettings } from '../../shared/storage_types';
 import type { StorageOperations } from './operations';
-import { backupPaths } from './paths';
 import type { StorageSyncLogger } from './types';
 
 export function isAutoSyncable(storage: StorageSyncSettings): boolean {
 	return (
 		Boolean(storage.serviceId && storage.providerId) &&
-		backupPaths(storage).length > 0 &&
+		(storage.paths.length > 0 || storage.includeWorkspaces === true) &&
 		storage.syncEnabled
 	);
 }

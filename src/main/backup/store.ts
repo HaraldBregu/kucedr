@@ -4,6 +4,7 @@ import { openStore } from '../shared/open_store';
 import type { StorageSyncSettings } from '../../shared/storage_types';
 import { restrictSettingsFile } from '../shared/restrict_settings_file';
 import { storageLocation } from '../storage/local/paths';
+import { isProtectedStoragePath } from '../storage/storage_protected';
 import { normalizeStorageSettings } from './normalize';
 import { pluginScripts } from '../plugins';
 import { storageProviders } from '../storage/providers';
@@ -33,7 +34,7 @@ export function migrateStorageSettings(legacy: unknown): void {
 		if (!legacy || typeof legacy !== 'object' || Array.isArray(legacy)) {
 			throw new Error('Invalid legacy storage settings.');
 		}
-		const migrated = normalizeStorageSettings({ ...defaults, ...(legacy as object) });
+		const migrated = normalizeStorageSettings(unprotected({ ...defaults, ...(legacy as object) }));
 		store.store = migrated;
 		restrictSettingsFile(store.path);
 		const installed = normalizeStorageSettings(JSON.parse(readFileSync(store.path, 'utf8')));
@@ -45,7 +46,15 @@ export function migrateStorageSettings(legacy: unknown): void {
 }
 
 export function getStorageSettings(): StorageSyncSettings {
-	return normalizeStorageSettings(store.store);
+	return normalizeStorageSettings(unprotected(store.store));
+}
+
+function unprotected(settings: StorageSyncSettings): StorageSyncSettings {
+	if (!Array.isArray(settings.paths)) return settings;
+	return {
+		...settings,
+		paths: settings.paths.filter((entry) => typeof entry !== 'string' || !isProtectedStoragePath(entry)),
+	};
 }
 
 export function saveStorageSettings(settings: StorageSyncSettings): StorageSyncSettings {

@@ -85,21 +85,26 @@ function schedule(): void {
 		'RAG',
 		`Indexing ${configuration.folders.length} folder(s) on ${configuration.cronExpression}`
 	);
-	tasks.set(
-		workspace.id,
-		cron.schedule(
-			configuration.cronExpression,
-			() =>
-				workspaceScope.run(workspace, async () => {
-					if (revisions.get(workspace.id) !== currentRevision || ragJob().running) return;
-					try {
-						await runRagIndexing('scheduled');
-						logger.info('RAG', 'Scheduled indexing completed.');
-					} catch (error) {
-						logger.error('RAG', 'Scheduled indexing failed.', error);
-					}
-				}),
-			{ noOverlap: true, timezone: configuration.timezone, missedExecutionTolerance: 60_000 }
-		)
-	);
+	const run = (): Promise<void> =>
+		workspaceScope.run(workspace, async () => {
+			if (revisions.get(workspace.id) !== currentRevision || ragJob().running) return;
+			try {
+				await runRagIndexing('scheduled');
+				logger.info('RAG', 'Scheduled indexing completed.');
+			} catch (error) {
+				logger.error('RAG', 'Scheduled indexing failed.', error);
+			}
+		});
+	const task = cron.schedule(configuration.cronExpression, run, {
+		noOverlap: true,
+		timezone: configuration.timezone,
+		missedExecutionTolerance: 60_000,
+	});
+	let missed: ReturnType<typeof setTimeout> | undefined;
+	task.on('execution:missed', () => {
+		clearTimeout(missed);
+		missed = setTimeout(() => void run(), 60_000);
+		missed.unref();
+	});
+	tasks.set(workspace.id, task);
 }
