@@ -112,7 +112,7 @@ export async function* runModelTurn(
 		agent: input.toolProfile ?? 'chat',
 		agentId: input.agentId,
 		runId: input.runId,
-		sessionId: input.sessionId,
+		sessionId: input.scope?.sessionId ?? input.sessionId,
 	};
 	const hookModel = {
 		id: modelId,

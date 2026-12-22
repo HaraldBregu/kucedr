@@ -46,6 +46,7 @@ export async function summarize(
 			message: '',
 			agentId: 'compaction',
 			contextMode: 'minimal',
+			scope: { ownerId: `compact:${sessionId}`, source: 'child', sessionId, runId: `compact:${sessionId}` },
 		};
 		const iterator = runModelTurn(
 			input,

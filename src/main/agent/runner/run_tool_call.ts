@@ -520,6 +520,7 @@ export async function* runToolCall(
 				await runPluginHooks('PRE_TOOL_USE', {
 					agent: security.toolProfile ?? 'chat',
 					runId: security.runId,
+					sessionId: scope.sessionId,
 					toolCallId: toolCall.id,
 					toolName: toolCall.name,
 					tool: hookedTool,
@@ -639,6 +640,7 @@ export async function* runToolCall(
 		void runPluginHooks('POST_TOOL_USE', {
 			agent: security.toolProfile ?? 'chat',
 			runId: security.runId,
+			sessionId: scope.sessionId,
 			toolCallId: toolCall.id,
 			toolName: toolCall.name,
 			tool: hookedTool,
