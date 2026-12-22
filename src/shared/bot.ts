@@ -56,7 +56,7 @@ export interface BotTask {
 	readonly id: string;
 	// What to do, written in full because nobody is there to explain it.
 	readonly text: string;
-	// Without it the task runs only when the user starts it.
+	// Without it the task runs only when the user or the main agent starts it.
 	readonly trigger?: BotTrigger;
 	// A bot on a coding agent: the agent the task runs on, in place of the bot's, in a terminal on a terminal bot. Its model and
 	// effort, left out, are the agent's own, or the bot's when it is the bot's agent; its permissions, left out, the bot's.

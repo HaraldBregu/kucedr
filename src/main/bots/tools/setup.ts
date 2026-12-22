@@ -20,7 +20,7 @@ const inputSchema = z.object({
 	trigger: z
 		.union([triggerSchema, z.object({ kind: z.literal('none') })])
 		.optional()
-		.describe('add, change: what starts the task. none, or left out on add: only the user starts it.'),
+		.describe('add, change: what starts the task. none, or left out on add: it runs only when the user or the main agent starts it.'),
 });
 
 // A bot's own tool, in a chat with the user only: reads and changes the background tasks it does by itself.

@@ -87,7 +87,7 @@ export const BOTS_SPLITS: readonly BotSplit[] = [
 		label: 'Add background task',
 		editor: 'Adds a background task the bot does by itself, with what starts it.',
 		description:
-			'Add one of your own background tasks from text, written in full because nobody is there to explain it, and trigger, what starts it; none or left out means only the user starts it. Do it only when the user asked. Each task runs in a chat of its own where nobody can answer, with the tools you have, and may run beside your other work.',
+			'Add one of your own background tasks from text, written in full because nobody is there to explain it, and trigger, what starts it; none or left out means it runs only when the user or the main agent starts it. Do it only when the user asked. Each task runs in a chat of its own where nobody can answer, with the tools you have, and may run beside your other work.',
 	},
 	{
 		id: 'setup_change',

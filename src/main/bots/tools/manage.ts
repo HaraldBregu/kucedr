@@ -35,7 +35,7 @@ const DEFAULT_OFF = ['search_web', 'fetch_web_page', 'use_web_browser', 'use_com
 export const taskProperties = z.object({
 	id: z.string().optional().describe('On update, the id of a task the bot has, from action show: the task stays that task, with its runs and, for a web request, its address. Left out, the task is new.'),
 	text: z.string().trim().min(1).max(BOT_TASK_MAX).describe('What to do, written in full because nobody is there to explain it.'),
-	trigger: triggerSchema.optional().describe('What starts it; left out, only the user starts it.'),
+	trigger: triggerSchema.optional().describe('What starts it; left out, it runs only when the user or you start it.'),
 	harness: z
 		.object({
 			id: z.string().min(1).describe('The coding agent by id, such as claude or opencode; on a terminal bot, one whose program is installed.'),
