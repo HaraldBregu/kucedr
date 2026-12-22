@@ -252,7 +252,13 @@ const nearest = (wanted: string, supported: readonly string[]): string | undefin
 const runOpencode: SdkAdapter = async (run, io) => {
 	// OpenCode finds Kucedr's skills in their folder under its home.
 	const skills = await mountSkills('opencode', run.home, run.skills ?? []);
-	const { client, close } = await serve(run.cwd, { instructions: instructions(run.cwd), skills: { paths: [skills] } });
+	const permission = rules(run);
+	const { client, close } = await serve(run.cwd, {
+		instructions: instructions(run.cwd),
+		skills: { paths: [skills] },
+		// A subagent's session takes over only what the session's rules deny, so every agent gets what they allow and ask too.
+		permission: Object.fromEntries(permission.filter((rule) => rule.pattern === '*').map((rule) => [rule.permission, rule.action])),
+	});
 	const cancelled = (): Error => new Error('OpenCode run cancelled.');
 	let finish!: () => void;
 	let fail!: (error: Error) => void;
@@ -280,7 +286,6 @@ const runOpencode: SdkAdapter = async (run, io) => {
 				config: { type: 'remote', url, headers: { Authorization: `Bearer ${token}` }, oauth: false, timeout: 600_000 },
 			});
 		}
-		const permission = rules(run);
 		const { data: session } = run.sessionId
 			? await client.session.update({ sessionID: run.sessionId, permission }, { throwOnError: true })
 			: await client.session.create({ permission }, { throwOnError: true });
@@ -366,9 +371,10 @@ const runOpencode: SdkAdapter = async (run, io) => {
 						: [];
 			io.emit({ type: 'tool-end', toolCallId: callID, toolName: name, isError: failed, ...(!failed && files.length ? { paths: files } : {}) });
 		};
-		const permit = async (request: { id: string; permission: string; patterns: string[] }): Promise<void> => {
+		const permit = async (request: { id: string; permission: string; patterns: string[]; metadata: Record<string, unknown> }): Promise<void> => {
 			const what = request.patterns.join(', ') || request.permission;
-			const approved = !run.readOnly && (await io.approve(request.permission, request.permission === 'bash' ? { command: what } : { path: what }));
+			// The patterns of a command are only its parts, without a cd, a loop, a redirect or what joins them.
+			const approved = !run.readOnly && (await io.approve(request.permission, request.permission === 'bash' ? { command: request.metadata.command ?? what } : { path: what }));
 			// A refusal with a reason lets OpenCode go on without the tool; without one it would stop the turn.
 			await client.permission.reply({ requestID: request.id, ...(approved ? { reply: 'once' } : { reply: 'reject', message: 'The user declined this.' }) });
 		};
@@ -483,6 +489,11 @@ const runOpencode: SdkAdapter = async (run, io) => {
 			})),
 		]);
 		await done;
+		// OpenCode tells the session's totals as its next step starts, so those with the last step are read here.
+		await client.session.get({ sessionID: session.id }, { throwOnError: true }).then(
+			({ data: info }) => handle({ type: 'session.updated', properties: { sessionID: session.id, info } } as Event),
+			() => undefined
+		);
 		return output;
 	} finally {
 		io.signal.removeEventListener('abort', abort);

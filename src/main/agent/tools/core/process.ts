@@ -91,6 +91,11 @@ class SessionRegistry {
 		return this.sessions.delete(id);
 	}
 
+	// Nobody is to be told how the commands end that a chat left running.
+	hush(sessionId: string): void {
+		for (const session of this.sessions.values()) if (session.scope.sessionId === sessionId) session.seen = true;
+	}
+
 	append(session: ProcessSession, stream: 'stdout' | 'stderr', chunk: string): void {
 		session.received = (session.received ?? 0) + chunk.length;
 		if (stream === 'stdout') {

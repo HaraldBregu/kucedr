@@ -18,6 +18,11 @@ export const KucedrTerminal = async ({ client }) => {
 	const own = async (id) => !(await client.session.get({ path: { id } }).catch(() => undefined))?.data?.parentID;
 	const errors = new Map();
 	const asked = new Set();
+	// What waits for the user, by request: OpenCode can ask several things at once and shows them one after the other. The app is
+	// told the first one left, and nothing once all are answered.
+	const waits = new Map();
+	let told = Promise.resolve();
+	const tell = () => (told = told.then(() => post({ hook_event_name: 'Notification', message: [...waits.values()][0] ?? '' })));
 	return {
 		'tool.execute.after': async (input, output) => {
 			if (input.tool !== 'bash') return;
@@ -34,22 +39,27 @@ export const KucedrTerminal = async ({ client }) => {
 		event: async ({ event }) => {
 			const properties = event.properties ?? {};
 			if (event.type === 'session.error' && properties.sessionID && properties.error) errors.set(properties.sessionID, properties.error);
-			else if (event.type === 'permission.asked') void post({ hook_event_name: 'Notification', message: \`OpenCode asks to use \${properties.permission}\` });
-			else if (event.type === 'question.asked') void post({ hook_event_name: 'Notification', message: \`OpenCode asks: \${properties.questions?.[0]?.question ?? ''}\` });
+			else if (event.type === 'permission.asked' || event.type === 'question.asked') {
+				waits.set(properties.id, properties.permission ? \`OpenCode asks to use \${properties.permission}\` : \`OpenCode asks: \${properties.questions?.[0]?.question ?? ''}\`);
+				if (waits.size === 1) void tell();
+			} else if (waits.delete(properties.requestID)) void tell();
 			else if (event.type === 'session.idle') {
 				const id = properties.sessionID;
 				const failed = errors.get(id);
 				errors.delete(id);
 				if (!asked.delete(id)) return;
+				waits.clear();
 				const messages = (await client.session.messages({ path: { id } }).catch(() => undefined))?.data ?? [];
 				const reply = messages.at(-1)?.info.role === 'assistant' ? messages.at(-1) : undefined;
 				const error = reply?.info.error ?? failed;
 				// A turn the user stopped is not over, as in Pi.
 				if (error?.name === 'MessageAbortedError') return void (await post({ hook_event_name: 'Interrupt' }));
+				// A turn ends on a tool only when the user refused it.
+				const refused = reply?.parts.find((item) => item.type === 'tool' && item.state.status === 'error');
 				await post({
 					hook_event_name: 'Stop',
 					last_assistant_message: reply ? said(reply.parts) : '',
-					error: error ? error.data?.message || error.name : '',
+					error: error ? error.data?.message || error.name : (refused?.state.error ?? ''),
 					session_id: id,
 				});
 			}

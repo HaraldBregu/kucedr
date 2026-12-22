@@ -19,7 +19,13 @@ const said = (message) =>
 		.filter((part) => part.type === 'text')
 		.map((part) => part.text)
 		.join('\\n')
-		.replace(/^<user_input[^>]*>([\\s\\S]*)<\\/user_input>$/, '$1');
+		.replace(/^<user_input[^>]*>(?:<mode_notice>[\\s\\S]*?<\\/mode_notice>\\s*)?([\\s\\S]*)<\\/user_input>$/, '$1');
+
+// A long command, which Cline cuts in its result, as the call has it.
+const whole = (query, input) => {
+	const cut = query.indexOf(' ... [command truncated: ');
+	return cut < 0 ? query : ([input?.commands].flat().find((item) => typeof item === 'string' && item.startsWith(query.slice(0, cut))) ?? query);
+};
 
 export default {
 	name: 'kucedr',
@@ -39,20 +45,25 @@ export default {
 		async afterRun(context) {
 			if (!own(context)) return;
 			const { status, outputText, error } = context.result;
-			if (status === 'aborted') return void (await post({ hook_event_name: 'Interrupt' }, WAIT));
+			const { lastError } = context.snapshot;
+			// Cline stops a turn itself when its tools fail several times in a row.
+			if (status === 'aborted' && !/mistakes reached/.test(lastError)) return void (await post({ hook_event_name: 'Interrupt' }, WAIT));
 			await post(
 				{
 					hook_event_name: 'Stop',
 					last_assistant_message: outputText,
-					error: status === 'completed' ? '' : error?.message || 'The model request failed.',
+					error: status === 'completed' ? '' : error?.message || lastError || 'The model request failed.',
 					session_id: session,
 				},
 				WAIT
 			);
 		},
-		beforeTool({ toolCall, input }) {
+		beforeTool(context) {
+			const { toolCall, input } = context;
 			const name = toolCall.toolName;
 			if (tools.some((tool) => tool.name === name)) return { policy: { autoApprove: true } };
+			// What a subagent would have to ask for, Cline refuses it.
+			if (!own(context)) return undefined;
 			if (name.startsWith('ask_')) void post({ hook_event_name: 'Notification', message: \`Cline asks: \${input?.question ?? ''}\` }, WAIT);
 			else if (ask && !FREE.includes(name)) void post({ hook_event_name: 'Notification', message: \`Cline asks to use \${name}\` }, WAIT);
 			return undefined;
@@ -60,7 +71,7 @@ export default {
 		afterTool({ toolCall, result }) {
 			if (toolCall.toolName !== 'run_commands' || !Array.isArray(result.output)) return;
 			for (const { query, result: output, error, success } of result.output)
-				void post({ hook_event_name: 'Command', command: query, exit_code: success ? 0 : Number(/exited with code (\\d+)/.exec(error ?? '')?.[1]), output }, WAIT);
+				void post({ hook_event_name: 'Command', command: whole(query, toolCall.input), exit_code: success ? 0 : Number(/exited with code (\\d+)/.exec(error ?? '')?.[1]), output }, WAIT);
 		},
 	},
 };

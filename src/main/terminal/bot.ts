@@ -81,7 +81,7 @@ export interface TerminalCommand {
 // when the user wrote that message, 0 when the program started the turn by itself, nothing when the same turn goes on.
 // rested: the user stopped the turn, which ends nothing. ran: a command ended.
 // ended: a turn the program ended; asking: the program waits for a person, such as on a permission it asks for, with what
-// it says; closed: the program is gone, whether it ended or was ended, with its exit code when it exited by itself and the end of
+// it says, or with no text for nobody any more; closed: the program is gone, whether it ended or was ended, with its exit code when it exited by itself and the end of
 // what it printed when it failed.
 export interface BotTerminal {
 	readonly prompt: string;
@@ -187,14 +187,15 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 						...(model.length ? ['-P', provider, '-m', model.join('/')] : modelId ? ['-m', modelId] : []),
 						// Cline's efforts are none and low to xhigh.
 						...(effort ? ['--thinking', effort === 'off' ? 'none' : effort === 'minimal' ? 'low' : effort === 'max' ? 'xhigh' : effort] : []),
-						...(plan ? ['--plan'] : []),
+						// Without a mode it starts in the one the user last used.
+						plan ? '--plan' : '--act',
 						'--auto-approve', String(toolMode === 'auto'),
 						// It replaces Cline's own system prompt, as the SDK run does.
 						'-s', bot.prompt,
 						...task,
 					],
-					// Its notices would take the keys the app types.
-					env: { ...own, ...offered, CLINE_DIR: cline.folder, CLINE_DISABLE_CLINE_PASS_NOTICE: '1', ...(toolMode === 'auto' ? {} : { KUCEDR_TERMINAL_ASK: '1' }) },
+					// Its notices would take the keys the app types, and it would update the user's own copy each time a bot's program ends.
+					env: { ...own, ...offered, CLINE_DIR: cline.folder, CLINE_DISABLE_CLINE_PASS_NOTICE: '1', CLINE_NO_AUTO_UPDATE: '1', ...(toolMode === 'auto' ? {} : { KUCEDR_TERMINAL_ASK: '1' }) },
 					dispose,
 					launch,
 				};
@@ -203,8 +204,8 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 				return {
 					args: [
 						'--append-system-prompt', bot.prompt,
-						// Pi opens the chat's own session by the chat's id, and makes it the first time.
-						'--session-id', session,
+						// Pi opens the chat's own session by its id, and makes it by the chat's the first time.
+						'--session-id', bot.resume ?? session,
 						...(modelId ? ['--model', modelId] : []),
 						// Pi takes every effort and fits it to the model.
 						...(effort ? ['--thinking', effort] : []),
@@ -269,7 +270,8 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 						...(resume ? ['resume', resume] : []),
 						...(modelId ? ['-m', modelId] : []),
 						...(effort ? ['-c', `model_reasoning_effort=${JSON.stringify(effort === 'off' ? 'none' : effort)}`] : []),
-						...(plan ? ['-s', 'read-only'] : toolMode === 'auto' ? ['-a', 'never', '-s', 'workspace-write'] : []),
+						// As in the SDK run, whatever the user's own config says.
+						...(plan ? ['-s', 'read-only'] : ['-a', toolMode === 'auto' ? 'never' : 'on-request', '-s', 'workspace-write']),
 						// Not with --add-dir: Codex does not start with that in a read-only sandbox, its own choice in a folder it does not know
 						// yet, nor on a resumed session.
 						'-c', `sandbox_workspace_write.writable_roots=${JSON.stringify([bot.notes])}`,

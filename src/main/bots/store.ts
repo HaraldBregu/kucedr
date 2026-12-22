@@ -3,7 +3,7 @@ import type { Bot, BotStatus } from '../../shared/bot';
 import { openStore } from '../shared/open_store';
 import { settingsLocation } from '../shared/settings_location';
 
-// One of a bot's own tasks at work in a chat, with what set it off and the main chat that started it and hears of its end.
+// One of a bot's own tasks at work in a chat, with what set it off.
 export interface TaskRun {
 	readonly bot: string;
 	readonly task: string;
@@ -11,7 +11,6 @@ export interface TaskRun {
 	readonly workspaceId: string;
 	readonly trigger: NonNullable<Bot['runs']>[number]['trigger'];
 	readonly startedAt: number;
-	readonly caller?: string;
 }
 
 // What a bot has open in a chat, kept so that it goes on after the app closed. status: its mark while it works; job: the task

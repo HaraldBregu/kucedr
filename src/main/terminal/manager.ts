@@ -493,7 +493,9 @@ export class PtyManager {
 		this.output.delete(session.id);
 		session.dataSubscription.dispose();
 		session.exitSubscription?.dispose();
-		if (!kept) session.dispose?.(code, code && code > 0 ? stripVTControlCharacters(session.buffer ?? '').replace(/\s+/g, ' ').trim().slice(-lastOutput) : undefined);
+		// A program moves the cursor where a space would be.
+		const last = stripVTControlCharacters((session.buffer ?? '').replaceAll('\x1b', ' \x1b')).replace(/[\s\p{Cc}]+/gu, ' ');
+		if (!kept) session.dispose?.(code, code && code > 0 ? last.trim().slice(-lastOutput) : undefined);
 		for (const viewer of session.viewers) this.untrackOwner(viewer.id);
 	}
 
