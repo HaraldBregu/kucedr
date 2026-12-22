@@ -471,6 +471,7 @@ export class Agent {
 		const waits = new Set([
 			...botNeeds.keys(),
 			...(this.coding?.activity().approvals ?? []).map((approval) => approval.session),
+			...[...this.botJobs.values()].filter((job) => job.open?.length).map((job) => job.session),
 			...[...this.runs.values()].filter((run) => run.waiting).map((run) => run.request.sessionId),
 		]);
 		stayAwake([...botLoops.values()].some((loops) => loops.some((loop) => !waits.has(loop.session))));
