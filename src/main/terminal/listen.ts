@@ -13,7 +13,7 @@ const OUTPUT = 2_000;
 // the agents daemon kept running through a restart of the app is heard again the same way, with what it was launched with.
 export function listenTurns(
 	launch: TerminalLaunch,
-	bot: Pick<BotTerminal, 'memory' | 'tools' | 'working' | 'rested' | 'ran' | 'asking' | 'ended'>,
+	bot: Pick<BotTerminal, 'memory' | 'tools' | 'working' | 'rested' | 'ran' | 'asking' | 'ended' | 'since'>,
 	known: string | undefined
 ): void {
 	const { program, home } = launch;
@@ -129,9 +129,9 @@ export function listenTurns(
 			bot.rested();
 			return 202;
 		}
-		// Claude Code's Notification hook runs only where it waits for the user.
-		if (name === 'Notification') {
-			bot.asking(String(event.message ?? ''));
+		// Claude Code's Notification hook runs only where it waits for the user; OpenCode tells too when it waits no more.
+		if (name === 'Notification' || name === 'Answered') {
+			bot.asking(name === 'Answered' ? '' : String(event.message ?? ''));
 			return 202;
 		}
 		if (event.type === 'agent-turn-complete') {
@@ -171,7 +171,8 @@ export function listenTurns(
 		ended(asked, failed ? '' : String(event.last_assistant_message ?? ''), error, at, event.session_id, event.transcript_path);
 		return 202;
 	});
-	if (program === 'codex')
+	if (program !== 'codex') return;
+	void Promise.resolve(bot.since ?? since).then((from) => {
 		follow = followCodex(
 			() => {
 				const found = marked(mark, home, launch.resume ? undefined : launch.startedAt);
@@ -179,6 +180,7 @@ export function listenTurns(
 				return found?.file;
 			},
 			() => runners.has(launch.id),
+			from,
 			({ type, turn_id: id, last_agent_message: reply, error, item }, at) => {
 				if (type === 'task_started') startedAt = at;
 				else if (type === 'turn_aborted') bot.rested();
@@ -188,10 +190,12 @@ export function listenTurns(
 					turn = id;
 					asked = unhanded(item.content?.map((part) => part.text ?? '').join('\n') ?? '');
 					bot.working(asked, startedAt, false, at);
-				} else if (item?.type === 'CommandExecution' && item.status !== 'declined') {
+				} else if (item?.type === 'CommandExecution' && item.status !== 'declined' && at >= since) {
+					// As with the other programs, one that ended while the app was closed is no news.
 					const [, flag, line] = item.command ?? [];
 					ran(flag === '-lc' || flag === '-c' ? line : item.command?.join(' '), item.exit_code, item.aggregated_output);
 				}
 			}
 		);
+	});
 }

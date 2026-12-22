@@ -40,9 +40,11 @@ interface Program {
 	// The app ended it, and wants nothing more of it.
 	closing?: boolean;
 	// The numbers of what stays for an app that starts in the middle of its turn: the last prompt its hooks told, until its turn
-	// ends, and that it waits for the user, until they tell anything else or the user types in it.
+	// ends, that it waits for the user, until they tell anything else or the user types in it, and that the user stopped the turn,
+	// until they tell anything else.
 	prompt?: number;
 	asks?: number;
+	stopped?: number;
 	printed: number;
 	// Its hooks told last that a turn ended or that it waits for the user, not that a turn started. Codex tells only ends, those of
 	// its side threads too, so it never rests here: idle, it prints nothing.
@@ -216,7 +218,7 @@ const handle = (message: Message): void => {
 	} else if (message.t === 'took') {
 		const item = kept.get(message.n);
 		if (item?.exit) forget(item.id);
-		else if (item && [...programs.values()].some((other) => other.prompt === message.n || other.asks === message.n)) item.taken = true;
+		else if (item && [...programs.values()].some((other) => [other.prompt, other.asks, other.stopped].includes(message.n))) item.taken = true;
 		else drop(message.n);
 		answers.get(message.n)?.(message.answer ?? 202);
 		answers.delete(message.n);
@@ -305,12 +307,16 @@ const hook = (id: string, body: string): HookAnswer | Promise<HookAnswer> => {
 	// A command that ended is part of a turn that goes on, and no news once the app starts again.
 	const command = event === 'Command' || event?.startsWith('PostToolUse') === true;
 	if (command && !client) return 202;
+	// The turn goes on.
+	const goes = prompt || command || event === 'Answered';
 	const n = tell({ t: 'hook', id, body, at: Date.now() });
 	const program = [...programs.values()].find((item) => item.hook === id);
 	if (program) {
-		program.resting = Boolean(event) && !prompt && !command;
+		program.resting = Boolean(event) && !goes;
 		if (program.asks) drop(program.asks);
 		program.asks = event === 'Notification' ? n : undefined;
+		if (program.stopped) drop(program.stopped);
+		program.stopped = event === 'Interrupt' ? n : undefined;
 	}
 	// Claude Code's own wake-up, when a subagent of its is done, goes on with the prompt before it.
 	if (program && prompt && !/"source":\s*"system"/.test(body)) {
@@ -318,7 +324,7 @@ const hook = (id: string, body: string): HookAnswer | Promise<HookAnswer> => {
 		program.prompt = n;
 	}
 	// A turn that ended needs its prompt no more, unless a subagent or workflow of Claude Code's still works on it.
-	if (program?.prompt && !prompt && !command && event !== 'Notification' && !/"type":\s*"(?:subagent|workflow)"/.test(body)) {
+	if (program?.prompt && !goes && event !== 'Notification' && !/"type":\s*"(?:subagent|workflow)"/.test(body)) {
 		if (kept.get(program.prompt)?.taken) drop(program.prompt);
 		program.prompt = undefined;
 	}

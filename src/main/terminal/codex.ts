@@ -1,7 +1,7 @@
 import { closeSync, openSync, readSync, statSync } from 'node:fs';
 
 const EVERY_MS = 1_000;
-const TAIL = 1024 * 1024;
+const TAIL = 16 * 1024 * 1024;
 
 // What Codex writes to its session's file: item_completed carries a message, a command or another step, turn_aborted a turn the
 // user stopped, task_complete the end of one, with its last words when it had any and the error it ended on.
@@ -25,8 +25,7 @@ export interface CodexEvent {
 // has one; alive: whether the program still runs; heard: what was written since, and when. Returns how to read on at once;
 // anew: from the file that is found now, as after the user started a new session in Codex.
 // ponytail: the file is Codex's own and not documented; where its form changes the app hears of the turns from notify only, as before.
-export function followCodex(find: () => string | undefined, alive: () => boolean, heard: (event: CodexEvent, at: number) => void): (anew?: boolean) => void {
-	const since = Date.now();
+export function followCodex(find: () => string | undefined, alive: () => boolean, since: number, heard: (event: CodexEvent, at: number) => void): (anew?: boolean) => void {
 	let file: string | undefined;
 	let read = 0;
 	let rest: Buffer = Buffer.alloc(0);

@@ -271,9 +271,7 @@ export class Main {
 			return;
 		}
 
-		windows.forEach((win) => {
-			win.hide();
-		});
+		windows.forEach(hide);
 	}
 
 	isVisible(): boolean {

@@ -24,11 +24,15 @@ export function readPolicy(
 				!kept.some((folder) => isPathWithin(blocked, folder) && isPathWithin(folder, fold(root)))
 		);
 	const user = opened.map(realPath);
-	if (user.some((root) => path.dirname(root) === root)) return { denyRead: deny, allowRead: [] };
+	if (user.some((root) => path.dirname(root) === root)) return { denyRead: deny, allowRead: [...shared] };
 	const allowRead = [...user.filter(open), ...replaceable.filter((root) => open(root) && open(realPath(root)))];
 	const writes = writable.map(realPath);
+	const carved = (root: string): string =>
+		process.platform === 'darwin' && !GLOB.test(root) && kept.some((folder) => isPathWithin(fold(root), folder))
+			? root.replace(/[A-Za-z0-9](?!.*[A-Za-z0-9])/, '[$&]')
+			: root;
 	return {
-		denyRead: [...personalFolders(), ...deny],
+		denyRead: [...personalFolders(), ...deny.map(carved)],
 		allowRead: [
 			...new Set(process.platform === 'linux' ? allowRead.flatMap((root) => around(root, writes)).filter(open) : allowRead),
 		],

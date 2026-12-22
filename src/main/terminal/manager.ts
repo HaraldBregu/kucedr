@@ -24,6 +24,7 @@ import { screenText } from './screen';
 import type { TerminalSession } from './session';
 import type { ShellDetector } from './shell';
 import { scrub } from '../shield/scrub';
+import { runners } from '../tasks/tasks_hook_state';
 
 export type PtySpawn = (
 	file: string,
@@ -189,7 +190,7 @@ export class PtyManager {
 		if (session) session.closing ??= new Promise<void>((resolve) => this.end(session, () => resolve()));
 	}
 
-	// A window stops showing a bot chat, whose program runs on; a create shows it there again.
+	// A window stops showing a bot chat; a create shows it there again.
 	detach(viewerId: number, id: string): void {
 		const session = this.sessions.get(id);
 		const viewer = session?.session ? this.viewer(session, viewerId) : undefined;
@@ -199,9 +200,9 @@ export class PtyManager {
 		if (!session.viewers.size) this.left?.(id);
 	}
 
-	// Whether a window shows the session.
-	watched(id: string): boolean {
-		return [...(this.sessions.get(id)?.viewers ?? [])].some((viewer) => !viewer.isDestroyed());
+	// Whether a window shows the session: any, or the one given.
+	watched(id: string, viewerId?: number): boolean {
+		return [...(this.sessions.get(id)?.viewers ?? [])].some((viewer) => !viewer.isDestroyed() && (viewerId ?? viewer.id) === viewer.id);
 	}
 
 	// Ends every program, and those still being started once they have started; no create starts one after it. The programs
@@ -218,22 +219,24 @@ export class PtyManager {
 	}
 
 	// Takes on the bot chats' programs the agents daemon runs from an earlier start of the app, as main's with no window, once
-	// the app is ready; a create for one of their chats waits for it.
-	adopt(ready: Promise<unknown>): Promise<void> {
+	// the app is ready; a create for one of their chats waits for it. locked: the chats cannot be read, so the daemon keeps what the
+	// bots' programs tell, and that they exited, for the next start.
+	adopt(ready: Promise<unknown>, locked = false): Promise<void> {
 		this.adopting = ready.then(async () => {
 			for (const daemon of [this.earlier, this.daemon])
-				await (daemon && this.takeOn(daemon).catch((error: unknown) => this.logger.warn('PtyManager', 'The agents daemon is not available', error)));
+				await (daemon && this.takeOn(daemon, locked).catch((error: unknown) => this.logger.warn('PtyManager', 'The agents daemon is not available', error)));
 		});
 		return this.adopting;
 	}
 
-	private async takeOn(daemon: AgentsDaemon): Promise<void> {
+	private async takeOn(daemon: AgentsDaemon, locked: boolean): Promise<void> {
 		const ptys = await daemon.connect();
 		// Heard from now on, so none is missed while another is set up.
 		const held = ptys.map((item) => ({ item, kept: item.meta as Kept, process: daemon.pty(item.id, item.pid) }));
 		for (const { item, kept, process } of held) {
-			const dispose = kept.launch ? await this.adoptLaunch?.(kept.launch, daemon.port).catch(() => undefined) : undefined;
-			this.hold({
+			const untold = locked && kept.launch;
+			const dispose = kept.launch && !untold ? await this.adoptLaunch?.(kept.launch, daemon.port).catch(() => undefined) : undefined;
+			const session = this.hold({
 				id: kept.session,
 				shell: kept.shell,
 				args: kept.args,
@@ -247,6 +250,11 @@ export class PtyManager {
 				held: true,
 				buffer: scrub(item.buffer),
 			});
+			// The daemon tells again what is not answered, and an exit nobody hears.
+			if (untold) {
+				runners.set(untold.id, () => new Promise(() => undefined));
+				session.exitSubscription?.dispose();
+			}
 			this.logger.info('PtyManager', `Took on terminal ${kept.session} from the agents daemon`, { pid: item.pid });
 		}
 	}
@@ -501,8 +509,8 @@ export class PtyManager {
 		for (const viewer of session.viewers) this.untrackOwner(viewer.id);
 	}
 
-	// A window that closed, reloaded or crashed: the shells it started end with it; a bot chat's program, and a shell started
-	// with a session, run on.
+	// A window that closed, reloaded or crashed: the shells it started end with it; a bot chat's program, unless nobody uses it,
+	// and a shell started with a session run on.
 	private leave(ownerId: number): void {
 		for (const session of [...this.sessions.values()]) {
 			const viewer = this.viewer(session, ownerId);

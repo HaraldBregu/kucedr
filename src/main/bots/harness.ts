@@ -53,6 +53,7 @@ import { modelParts } from './engines/model';
 import { TerminalChats, type WorkEnd } from './engines/terminal';
 import { checkFolder } from './folder';
 import { noteSession } from './handoff';
+import { held } from './hold';
 import { listBots } from './list';
 import { listenBots } from './listen';
 import { logSession } from './log';
@@ -376,12 +377,15 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		this.keepAwake();
 	}
 
-	// The computer stays awake while a bot works, not while all it does is wait for the user.
+	// The computer stays awake while a bot works, not while all it does is wait for the user, unless the answer comes from a chat
+	// app, which reaches no computer that sleeps.
 	private keepAwake(): void {
+		// Bots nest two deep, so the chat that began it is the caller or the caller's own.
+		const phoned = (job?: JobRecord): boolean => job !== undefined && !job.silent && channelReady(this.jobs.get(job.callerSession)?.callerSession ?? job.callerSession);
 		const waits = new Set([
-			...botNeeds.keys(),
+			...[...botNeeds.keys()].filter((session) => !phoned(this.jobs.get(session))),
 			...(this.coding?.activity().approvals ?? []).map((approval) => approval.session),
-			...[...this.jobs.values()].filter((job) => job.open?.length).map((job) => job.session),
+			...[...this.jobs.values()].filter((job) => job.open?.length && !phoned(job)).map((job) => job.session),
 			...[...this.runs.values()].filter((run) => run.waiting).map((run) => run.request.sessionId),
 		]);
 		stayAwake([...botLoops.values()].some((loops) => loops.some((loop) => !waits.has(loop.session))));
@@ -434,8 +438,9 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 	private restore(): void {
 		const saved = botStore().get('left');
 		// Without the vault key none of it can be read, so it stays on disk for a start that has the key.
-		if (isVaultLocked()) this.unread = saved;
-		for (const { tries, ...item } of this.unread.length ? [] : saved) {
+		const locked = isVaultLocked();
+		if (locked) this.unread = saved;
+		for (const { tries, ...item } of locked ? [] : saved) {
 			let job: JobRecord | undefined;
 			let { status, text } = item;
 			try {
@@ -464,13 +469,14 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 			if (job?.status === 'running' && job.address) this.awaitWord(job, REMOTE_LATE_MS, 'No answer came. One sent while Kucedr was closed is lost.');
 			else if (!job || job.status === 'running') this.left.set(item.session, { ...item, status, text });
 		}
-		this.restored = this.goOn().catch((error: unknown) => console.error('[Bot]', 'Open work could not go on.', error));
+		this.restored = this.goOn(locked).catch((error: unknown) => console.error('[Bot]', 'Open work could not go on.', error));
 	}
 
-	private async goOn(): Promise<void> {
+	// locked: the chats cannot be read, so the agents daemon keeps what ran on for them tells for the next start too.
+	private async goOn(locked: boolean): Promise<void> {
 		const { programs } = this.terminals;
-		await programs?.adopt();
-		const held: string[] = [];
+		await programs?.adopt(locked);
+		const followed: string[] = [];
 		for (const { bot: id, session, status, own, text } of [...this.left.values()]) {
 			if (!this.left.has(session)) continue;
 			const bot = listBots().find((item) => item.id === id);
@@ -490,8 +496,8 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 				if (running || sessionTerminal(sessions, session).program) {
 					if (running) {
 						this.left.delete(session);
-						this.terminals.resume(id, session, text ? undefined : end);
 						this.mark(id, session, status);
+						this.terminals.resume(id, session, Date.parse(status?.since ?? '') || Date.now(), text ? undefined : end);
 					}
 					// A message its program had not taken is given to it again.
 					if (text) {
@@ -505,7 +511,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 					}
 				}
 				else if (bot.harness && this.coding?.holds(session)) {
-					held.push(session);
+					followed.push(session);
 					this.follow(session, workspaceId, { attach: true }, fail);
 				} else {
 					const last = this.tries.get(session);
@@ -525,8 +531,9 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 			}
 		}
 		this.saveWork();
+		this.terminals.hear();
 		await programs?.ready();
-		if (!this.unread.length) this.coding?.endHeld(held);
+		if (!locked) this.coding?.endHeld(followed);
 	}
 
 	// Work of before the app closed goes on in its chat: attach, its coding agent's turn; internal, what the bot is told; text,
@@ -867,7 +874,9 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		return (
 			this.runsOf(botId).length > 0 ||
 			[...this.left.values()].some((item) => item.bot === botId) ||
-			this.jobsOf(botId).some((job) => this.active(job))
+			this.jobsOf(botId).some((job) => this.active(job)) ||
+			// The key of a trigger's start begins with its bot.
+			[...held.keys()].some((key) => key.startsWith(JSON.stringify([botId]).slice(0, -1)))
 		);
 	}
 

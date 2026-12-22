@@ -10,7 +10,8 @@ import { botLoops } from './loops';
 
 // A quit while bots work asks first: keep them running hidden until they finish, quit anyway, which stops them, or cancel. It
 // runs ahead of the other quit handlers and holds the quit meanwhile, so they wait for the quit that goes ahead.
-// main: the window the question belongs to while it shows; without one macOS halts the whole app, bots too, until it is answered.
+// main: the window the question belongs to while it shows. A Mac brings it back for that, since macOS halts the whole app, bots
+// too, for a question that belongs to no window.
 export function guardQuit(appState: AppState, bots: Pick<BotHarness, 'stopHeld'>, busy: () => boolean, voice: Pick<RealtimeVoiceManager, 'stopAll'>, main: () => BrowserWindow | null): void {
 	let decided = false;
 	let asking = false;
@@ -40,7 +41,11 @@ export function guardQuit(appState: AppState, bots: Pick<BotHarness, 'stopHeld'>
 			noLink: true,
 		};
 		const win = main();
-		void (win?.isVisible() ? dialog.showMessageBox(win, question) : dialog.showMessageBox(question)).then(({ response }) => {
+		const mac = process.platform === 'darwin';
+		if (mac && win?.isMinimized()) win.restore();
+		if (mac) win?.show();
+		// One just brought back may not count as visible yet.
+		void (win && (mac || win.isVisible()) ? dialog.showMessageBox(win, question) : dialog.showMessageBox(question)).then(({ response }) => {
 			asking = false;
 			if (response === 1) {
 				bots.stopHeld();

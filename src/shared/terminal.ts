@@ -11,8 +11,9 @@ export interface TerminalCreateRequest {
 	// A coding agent's own program to run in place of the shell.
 	readonly program?: TerminalProgram;
 	// The bot chat the program answers in, so it starts as that bot and its turns count as the bot's work.
-	// Its program keeps running when windows close; a create while it runs only shows it in this window too.
-	// Without a program, the shell keeps running the same way, through reloads and quits, and a create shows it again.
+	// Its program keeps running when windows close, unless nothing was typed in it and no work handed to it goes on; a create while
+	// it runs only shows it in this window too.
+	// Without a program, the shell keeps running in any case, through reloads and quits, and a create shows it again.
 	readonly session?: string;
 	readonly cols: number;
 	readonly rows: number;
@@ -61,7 +62,7 @@ export interface TerminalApi {
 	resize(request: TerminalResizeRequest): void;
 	// Ends the program, a bot chat's too.
 	kill(request: TerminalKillRequest): Promise<boolean>;
-	// This window stops showing a bot chat's program, which keeps running; a create shows it again with its replay.
+	// This window stops showing a bot chat's program; a create shows it again with its replay, or resumed when it has ended since.
 	detach(request: TerminalKillRequest): void;
 	// The coding agents' programs installed on this computer.
 	programs(): Promise<TerminalProgram[]>;

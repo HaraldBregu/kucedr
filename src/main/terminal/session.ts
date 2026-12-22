@@ -16,7 +16,7 @@ export interface TerminalSession {
 	exited: boolean;
 	// The windows that show it; none for a bot chat's program started by main or left by every window.
 	readonly viewers: Set<WebContents>;
-	// The bot chat it runs, which is its id too; it keeps running when its windows go.
+	// The bot chat it runs, which is its id too; it keeps running when its windows go, unless it was opened only to read.
 	readonly session?: string;
 	// A bot chat's output so far, replayed to a window that opens it later.
 	buffer?: string;

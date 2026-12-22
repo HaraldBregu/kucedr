@@ -183,11 +183,11 @@ export function bootstrapServices(): BootstrapResult {
 	botHarness.terminals.programs = {
 		open: (session, program, cwd) => terminalManager.create(undefined, { id: session, session, program, cwd, cols: 120, rows: 32 }).then(() => undefined),
 		close: (session) => void terminalManager.close(session),
-		watched: (session) => terminalManager.watched(session),
+		watched: (session, viewerId) => terminalManager.watched(session, viewerId),
 		type: (session, data, paste) => terminalManager.type(session, data, paste),
 		screen: (session) => terminalManager.screen(session),
 		// The chats are read with the vault's key, which the app has once it is ready.
-		adopt: () => terminalManager.adopt(app.whenReady()),
+		adopt: (locked) => terminalManager.adopt(app.whenReady(), locked),
 		ready: async () => daemon?.ready((id, body, at) => runners.get(id)?.(body, at) ?? 404),
 	};
 	const cloudService = new CloudService(

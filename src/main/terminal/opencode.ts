@@ -19,10 +19,10 @@ export const KucedrTerminal = async ({ client }) => {
 	const errors = new Map();
 	const asked = new Set();
 	// What waits for the user, by request: OpenCode can ask several things at once and shows them one after the other. The app is
-	// told the first one left, and nothing once all are answered.
+	// told the first one left, and when all are answered.
 	const waits = new Map();
 	let told = Promise.resolve();
-	const tell = () => (told = told.then(() => post({ hook_event_name: 'Notification', message: [...waits.values()][0] ?? '' })));
+	const tell = () => (told = told.then(() => post(waits.size ? { hook_event_name: 'Notification', message: [...waits.values()][0] } : { hook_event_name: 'Answered' })));
 	return {
 		'tool.execute.after': async (input, output) => {
 			if (input.tool !== 'bash') return;

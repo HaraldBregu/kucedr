@@ -29,11 +29,12 @@ export interface Live {
 export const shown = new Map<string, Live>();
 
 // The terminal of a chat, shown in host and known by the chat id. A bot chat's program runs in main: it keeps running when
-// the window stops showing it or closes, and a window that opens it while it runs draws what it printed so far, or starts it
-// again, resuming it, when it no longer runs; it ends when it is restarted, which ends it in every window. A shell known by
-// the session runs on the same way until it is closed with kill. A program that exits by itself leaves its terminal to the user's shell, in the same folder,
-// until the terminal is restarted or the window stops showing it. split asks for a pane beside it, or below it when down;
-// exited takes the place of the ended line when a shell exits.
+// the window stops showing it or closes, unless it was opened only to read, and a window that opens it while it runs draws
+// what it printed so far, or starts it again, resuming it, when it no longer runs; it ends when it is restarted, which ends
+// it in every window. A shell known by the session runs on in any case until it is closed with kill. A program that exits by
+// itself leaves its terminal to the user's shell, in the same folder, until the terminal is restarted or the window stops
+// showing it. split asks for a pane beside it, or below it when down; exited takes the place of the ended line when a shell
+// exits.
 export function liveTerminal(
 	start: {
 		readonly program?: TerminalProgram;

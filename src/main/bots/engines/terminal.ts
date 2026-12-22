@@ -93,6 +93,8 @@ interface OpenChat {
 	stopped?: number;
 	// The app ends its program: what that still tells counts for nothing.
 	closing?: boolean;
+	// For a program that ran on while the app was closed: what its turn did since a time is told from now on.
+	hear?: (since: number) => void;
 }
 
 // A program that works shows it all the time, so one that has printed nothing for this long does not.
@@ -172,6 +174,7 @@ export class TerminalChats {
 			}
 		};
 		const chat: OpenChat = { bot: bot.id, workspace: workspace.id, program, printed: 0, rest: '', touched: 0, used: adopted };
+		const since = adopted ? new Promise<number>((resolve) => (chat.hear = resolve)) : undefined;
 		this.open.set(sessionId, chat);
 		// A deleted chat and one the app is closing keep nothing more.
 		const live = (): boolean => this.open.get(sessionId) === chat && !chat.closing;
@@ -277,6 +280,7 @@ export class TerminalChats {
 					if (code) this.host.ended(bot.id, workspace.id, sessionId, { startedAt: chat.at, endedAt: Date.now(), error: failure });
 				}
 			},
+			...(since ? { since } : {}),
 		};
 	}
 
@@ -296,8 +300,9 @@ export class TerminalChats {
 		const program = sessionTerminal(workspace.sessions, sessionId).program ?? terminalPrograms.find((name) => name === bot.harness?.id);
 		const work: Work = { bot: bot.id, text, report, end, next: [], ...(bot.harness && bot.harness.id === program ? { harness: bot.harness } : {}) };
 		this.work.set(sessionId, work);
-		this.host.mark(bot.id, sessionId, { session: sessionId, kind: delegatedBy ? 'task' : 'chat', task: text.slice(0, 300), since: new Date().toISOString() });
 		const chat = this.open.get(sessionId);
+		// A turn the message waits for counts too: after a restart its end is looked for from here on.
+		this.host.mark(bot.id, sessionId, { session: sessionId, kind: delegatedBy ? 'task' : 'chat', task: text.slice(0, 300), since: new Date(chat?.at ?? Date.now()).toISOString() });
 		if (chat && !chat.closing) {
 			void this.type(sessionId, chat, work);
 			return;
@@ -398,8 +403,8 @@ export class TerminalChats {
 		if (!chat || BY_ITSELF.test(data)) return;
 		const writes = /[^\s\p{Cc}]/u.test(data.replace(KEYS, ''));
 		const answers = botNeeds.has(sessionId);
-		// Any other key, such as an arrow, Tab or Space, only moves and marks in what it asks.
-		if (writes || ['\r', '\x03', '\x1b'].includes(data)) this.calm(sessionId, chat);
+		// Any other key, such as an arrow, Tab or Space, only moves and marks in what it asks; but Shift+Tab says yes in Claude Code.
+		if (writes || ['\r', '\x03', '\x1b', ...(chat.program === 'claude' ? ['\x1b[Z'] : [])].includes(data)) this.calm(sessionId, chat);
 		chat.pressed = !user;
 		chat.touched = Date.now();
 		// Enter, Ctrl-C and Ctrl-U.
@@ -498,13 +503,18 @@ export class TerminalChats {
 		if (botNeeds.delete(sessionId)) sendToWorkspace(chat.workspace, AgentChannels.sessionsChanged);
 	}
 
-	// The program of a chat ran on while the app was closed: its turn goes on, and ends the work it has, if any, as before.
-	resume(botId: string, sessionId: string, end?: WorkEnd): void {
+	// The program of a chat ran on while the app was closed: its turn, or the work it has, begun at since, goes on and ends as before.
+	resume(botId: string, sessionId: string, since: number, end?: WorkEnd): void {
 		if (end) this.work.set(sessionId, { bot: botId, text: '', taken: true, end, next: [] });
 		const chat = this.open.get(sessionId);
 		if (!chat) return;
-		Object.assign(chat, { at: Date.now(), used: !end });
+		Object.assign(chat, { at: since, used: !end });
 		this.watch(sessionId, chat);
+	}
+
+	// Every program that ran on is set up, with the work it has: what they did meanwhile can be told.
+	hear(): void {
+		for (const chat of this.open.values()) chat.hear?.(chat.at ?? Date.now());
 	}
 
 	// A message the app gave a chat that its program has not taken yet.

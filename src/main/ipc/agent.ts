@@ -435,6 +435,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 					'main',
 					workspaceId
 				),
+			beside: (window, sessionId) => bots.terminals.programs?.watched(sessionId, window.webContents.id) ?? false,
 		});
 		chats.onRun = (signal) => {
 			if (forwardRun(signal)) notifier.clear(signal.sessionId);

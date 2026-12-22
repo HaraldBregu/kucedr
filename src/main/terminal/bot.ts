@@ -83,6 +83,8 @@ export interface TerminalCommand {
 // ended: a turn the program ended; asking: the program waits for a person, such as on a permission it asks for, with what
 // it says, or with no text for nobody any more; closed: the program is gone, whether it ended or was ended, with its exit code when it exited by itself and the end of
 // what it printed when it failed.
+// since: for a program that ran on while the app was closed, when the turn it was at then began, or now for one at none; given once
+// every such chat is set up, so that whoever waits for its end hears of it.
 export interface BotTerminal {
 	readonly prompt: string;
 	readonly take: () => string | undefined;
@@ -97,21 +99,23 @@ export interface BotTerminal {
 	readonly ended: (turn: TerminalTurn) => void;
 	readonly asking: (text: string) => void;
 	readonly closed: (code?: number, last?: string) => void;
+	readonly since?: Promise<number>;
 }
 
 export type BotTerminalOf = (session: string, program: TerminalProgram) => Promise<BotTerminal | undefined>;
 
 // What the agent asks of the terminals, set at startup: start a bot chat's program in main, with no window, inside the bot's
-// workspace scope; end it; whether a window shows it; type into it, paste as one paste; and what its terminal shows, as text.
-// adopt takes on the programs that ran on in the agents daemon while the app was closed; ready: what they did meanwhile can be
-// told, and is told by its end.
+// workspace scope; end it; whether a window shows it, any or the one given by its web contents; type into it, paste as one paste;
+// and what its terminal shows, as text. adopt takes on the programs that ran on in the agents daemon while the app was closed, which
+// keeps what they tell for the next start when locked, since the chats cannot be read; ready: what they did meanwhile can be told,
+// and is told by its end.
 export interface BotTerminals {
 	open(session: string, program: TerminalProgram, cwd: string): Promise<void>;
 	close(session: string): void;
-	watched(session: string): boolean;
+	watched(session: string, viewerId?: number): boolean;
 	type(session: string, data: string, paste?: boolean): boolean;
 	screen(session: string): Promise<string | undefined>;
-	adopt(): Promise<void>;
+	adopt(locked: boolean): Promise<void>;
 	ready(): Promise<void>;
 }
 
