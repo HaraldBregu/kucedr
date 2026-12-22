@@ -22,6 +22,7 @@ export interface AgentToolConfiguration {
 	permission: AgentToolPermission;
 	expiresAt?: string;
 	workspace?: string;
+	hash?: string;
 }
 
 export type AgentToolReference =
