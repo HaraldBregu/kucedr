@@ -45,6 +45,7 @@ export type McpToolCatalogSchema = Record<
 	{
 		identity: string;
 		tools: Tool[];
+		instructions?: string;
 		permissions?: Record<string, AgentToolPermission>;
 		permissionHashes?: Record<string, string>;
 	}

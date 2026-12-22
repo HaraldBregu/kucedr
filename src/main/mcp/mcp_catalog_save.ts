@@ -4,7 +4,7 @@ import { getMcpServers } from './mcp_store';
 import { mcpCatalogIdentity } from './mcp_catalog_identity';
 import { mcpCatalogStore } from './mcp_catalog_store';
 
-export function saveMcpToolCatalog(id: string, tools: Tool[]): void {
+export function saveMcpToolCatalog(id: string, tools: Tool[], instructions?: string): void {
 	const data = getMcpServers()[id];
 	if (!data) throw new Error(`No MCP server "${id}".`);
 	const catalogs = mcpCatalogStore.get('catalogs');
@@ -13,6 +13,7 @@ export function saveMcpToolCatalog(id: string, tools: Tool[]): void {
 		[id]: {
 			identity: mcpCatalogIdentity(data),
 			tools,
+			...(instructions ? { instructions } : {}),
 			permissions: catalogs[id]?.permissions,
 			permissionHashes: catalogs[id]?.permissionHashes,
 		},

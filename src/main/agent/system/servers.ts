@@ -3,6 +3,7 @@ import type { SilentMcpServer } from '../tools/mcp/loader';
 import { untrustedError } from '../runner/untrusted_error';
 
 export const SERVERS_SECTION = '## MCP servers';
+const MAX_INSTRUCTIONS = 4_096;
 
 /** Says which MCP servers are on, whether their tools can be called at once, and which cannot be used and why. */
 export function serversPrompt(
@@ -10,7 +11,8 @@ export function serversPrompt(
 	usable: ReadonlySet<string>,
 	active: ReadonlySet<string>,
 	names: ReadonlyMap<string, string>,
-	silent: readonly SilentMcpServer[]
+	silent: readonly SilentMcpServer[],
+	instructions: ReadonlyMap<string, string> = new Map()
 ): string {
 	const servers = new Map<string, Tool[]>();
 	for (const tool of known)
@@ -38,5 +40,8 @@ export function serversPrompt(
 		prompt += `\n- ${label(serverName)} (\`${serverId}\`): no tools in this run.${
 			error ? ` The reason: ${untrustedError(error)}` : ''
 		} The user can test it in Settings › MCP servers.`;
+	const notes = [...instructions].filter(([id]) => servers.get(id)?.some((tool) => usable.has(tool.id)));
+	if (notes.length > 0) prompt += '\n\n## MCP server notes\nWhat each server says about its tools.';
+	for (const [id, text] of notes) prompt += `\n- ${label(names.get(id) ?? id)}: ${untrustedError(text, MAX_INSTRUCTIONS)}`;
 	return prompt;
 }

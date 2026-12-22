@@ -1,4 +1,4 @@
-import { getMcpServers, getMcpToolCatalog, startMcpCatalogBackfill } from '../../../mcp';
+import { getMcpInstructions, getMcpServers, getMcpToolCatalog, startMcpCatalogBackfill } from '../../../mcp';
 import type { JSONSchema, McpDiscoveryDiagnostics, Tool } from '../../types';
 import type { DiscoveredMcpTool } from '../../runner/run_discovery';
 import { mcpCatalogIdentity } from '../../../mcp/mcp_catalog_identity';
@@ -65,6 +65,7 @@ export async function loadMcpTools(
 			if (error) diagnostics.failures.push({ serverId: id, phase: 'list' });
 			continue;
 		}
+		const instructions = getMcpInstructions(id);
 		for (const [index, listedTool] of listed.entries()) {
 			if (tools.length >= MCP_MAX_TOOLS) {
 				diagnostics.truncated = true;
@@ -74,7 +75,7 @@ export async function loadMcpTools(
 			}
 			try {
 				const runtimeName = mcpToolName(id, listedTool.name, usedNames);
-				const configured = mcpTool(
+				const built = mcpTool(
 					async () => {
 						if (closed) throw new Error('MCP run has ended.');
 						let connection = held.get(id);
@@ -100,8 +101,14 @@ export async function loadMcpTools(
 						if (connection) mcpPool.drop(connection);
 					}
 				);
+				const configured = data.defer_loading === false ? { ...built, upfront: true } : built;
 				tools.push(configured);
-				entries.push({ tool: configured, serverId: id, serverName: data.name?.trim() || id });
+				entries.push({
+					tool: configured,
+					serverId: id,
+					serverName: data.name?.trim() || id,
+					...(instructions ? { instructions } : {}),
+				});
 				usedNames.add(runtimeName);
 				diagnostics.loadedTools += 1;
 			} catch {

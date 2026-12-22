@@ -280,11 +280,11 @@ The folder name is used as the ID when `id` is omitted. IDs use lowercase letter
 
 A dependency-free package with three sample tools ships in the core plugin at `resources/plugins/kucedr/mcp/demo-server`; test it in Settings.
 
-When an MCP server is authenticated or tested, Kucedr saves its complete tool catalog locally. At the start of a run, enabled servers without a saved catalog are listed first, each once per configuration; one that fails waits for a change in MCP settings or a **Test**, and the agent is told why it has no tools. With ten or fewer MCP tools all of them are loaded from the start. After a plugin install or a message added during a run, the servers are read again. Agent runs search these saved definitions without connecting to servers or calling `tools/list`; a selected tool connects to its server when executed. Use **Test** in MCP settings to refresh a catalog after the server changes its tools.
+When an MCP server is authenticated or tested, Kucedr saves its complete tool catalog locally. At the start of a run, enabled servers without a saved catalog are listed first, each once per configuration; one that fails waits for a change in MCP settings or a **Test**, and the agent is told why it has no tools. On models with native deferral (`cache.deferTools`) MCP tools wait until `tool_search` loads them. On other models all waiting tools, built-in ones too, are loaded from the start when their definitions take at most a tenth of the model's context, and otherwise wait. The instructions a server gives are saved with its catalog and shown to the agent. After a plugin install or a message added during a run, the servers are read again. Agent runs search these saved definitions without connecting to servers or calling `tools/list`; a selected tool connects to its server when executed. Use **Test** in MCP settings to refresh a catalog after the server changes its tools.
 
 Current limits:
 
-- A stored `require_approval` field is enforced: it sets an MCP tool's default permission to allow or ask, and with `always` only an Allow on the tool itself skips the question. The stored `defer_loading` field remains for compatibility; agent runs use the saved catalog regardless of its value.
+- A stored `require_approval` field is enforced: it sets an MCP tool's default permission to allow or ask, and with `always` only an Allow on the tool itself skips the question. With `defer_loading` set to `false`, a server's tools are loaded from the start of every run; MCP Settings has no switch for it.
 - Dynamically loaded MCP tools are not included in the built-in gated-tool list; only their own `require_approval`-derived default applies.
 
 ### Scheduled tasks

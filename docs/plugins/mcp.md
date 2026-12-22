@@ -32,7 +32,7 @@ Parsed by `parseLocalMcpServer()` (`mcp_local_parse.ts`):
 | `name` | Display name. |
 | `require_approval` | `always` or `never`. |
 | `enabled` | Boolean. |
-| `defer_loading` | Boolean. |
+| `defer_loading` | Boolean. `false` loads the server's tools from the start of every run. |
 
 ```json
 // mcp/servers.json

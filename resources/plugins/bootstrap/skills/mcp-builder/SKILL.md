@@ -144,7 +144,7 @@ Fields Kucedr accepts:
 | `id` | Overrides the folder name. Leave it out. |
 | `type` | Only `"stdio"`, the default. Leave it out. |
 | `require_approval` | `"always"` asks before every tool; `"never"` asks for none. Leave it out to ask only for tools without `readOnlyHint`. Do not set `"never"` unless the user asks for it. |
-| `defer_loading` | Boolean. |
+| `defer_loading` | Boolean. `false` loads the server's tools from the start of every run. Leave it out unless the server has a few tools that are needed all the time. |
 | `enabled` | Boolean. Has no effect until the user turns the server on. |
 
 On Windows, write the command path with forward slashes or doubled backslashes so the JSON stays valid.

@@ -334,31 +334,31 @@ export function llmBuildMessages(
 		}
 		if (entry.role === 'tool') {
 			const isError = entry.status ? entry.status !== 'ok' : entry.isError === true;
+			const loaded =
+				toolNames.get(entry.toolUseId) === TOOL_SEARCH_ID ? references(entry.content, deferred) : [];
 			const blocks: Anthropic.Messages.ToolResultBlockParam[] = [
 				{
 					type: 'tool_result',
 					tool_use_id: entry.toolUseId,
-					content: [
-						...entry.content.map((c) =>
-							c.type === 'text'
-								? { type: 'text' as const, text: c.text }
-								: {
-										type: 'image' as const,
-										source: {
-											type: 'base64' as const,
-											media_type: (c.mimeType ?? 'image/png') as
-												| 'image/png'
-												| 'image/jpeg'
-												| 'image/gif'
-												| 'image/webp',
-											data: c.base64 ?? '',
-										},
-									}
-						),
-						...(toolNames.get(entry.toolUseId) === TOOL_SEARCH_ID
-							? references(entry.content, deferred)
-							: []),
-					],
+					content:
+						loaded.length > 0
+							? loaded
+							: entry.content.map((c) =>
+									c.type === 'text'
+										? { type: 'text' as const, text: c.text }
+										: {
+												type: 'image' as const,
+												source: {
+													type: 'base64' as const,
+													media_type: (c.mimeType ?? 'image/png') as
+														| 'image/png'
+														| 'image/jpeg'
+														| 'image/gif'
+														| 'image/webp',
+													data: c.base64 ?? '',
+												},
+											}
+								),
 					is_error: isError ? true : undefined,
 				},
 			];

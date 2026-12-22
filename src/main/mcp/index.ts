@@ -4,6 +4,7 @@ export { close } from './mcp_client_close';
 export { connect } from './mcp_client_connect';
 export { listTools } from './mcp_client_list_tools';
 export { getMcpToolCatalog } from './mcp_catalog_get';
+export { getMcpInstructions } from './mcp_instructions_get';
 export { saveMcpToolCatalog } from './mcp_catalog_save';
 export { clearMcpToolCatalog } from './mcp_catalog_clear';
 export { getMcpToolPermission } from './mcp_tool_permission';

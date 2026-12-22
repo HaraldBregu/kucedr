@@ -6,7 +6,7 @@ import { rankTools, toolSearchText } from './rank';
 import { serverTools } from './run_server_tools';
 
 export { TOOL_SEARCH_ID };
-export const TOOL_SEARCH_DEFAULT_LIMIT = 3;
+export const TOOL_SEARCH_DEFAULT_LIMIT = 5;
 export const TOOL_SEARCH_CALL_LIMIT = 8;
 export const TOOL_SEARCH_RUN_LIMIT = 16;
 
@@ -14,6 +14,7 @@ export interface DiscoveredMcpTool {
 	tool: Tool;
 	serverId: string;
 	serverName: string;
+	instructions?: string;
 }
 
 interface ToolSearchOptions {
@@ -46,18 +47,19 @@ export function createToolSearch(options: ToolSearchOptions): ToolSearch {
 		category: 'core',
 		name: 'Search tools',
 		description:
-			'Load tools that are not loaded yet. Query with a listed tool id to load that tool, with the name or prefix of an MCP server to load its tools, or describe the capability needed. Matching is deterministic; selected tools become available on the next turn. Tools under alreadyLoaded need no search: call them.',
+			'Load tools that are not loaded yet. Query with a listed tool id to load that tool, or with several separated by commas to load them together, with the name or prefix of an MCP server to load its tools, or describe the capability needed. Matching is deterministic; selected tools become available on the next turn. Tools under alreadyLoaded need no search: call them.',
 		readOnly: true,
 		capability: { effects: ['read'] },
 		inputSchema: z.object({
-			query: z.string().trim().min(1).max(240).describe('The capability needed for the next step.'),
+			query: z.string().trim().min(1).max(500).describe('The capability needed for the next step.'),
 			limit: z.number().int().min(1).max(TOOL_SEARCH_CALL_LIMIT).default(TOOL_SEARCH_DEFAULT_LIMIT),
 		}),
 		execute: ({ query, limit }, signal) => {
 			const startedAt = Date.now();
 			signal?.throwIfAborted();
 			const remaining = Math.max(0, TOOL_SEARCH_RUN_LIMIT - selectedCount);
-			const exact = eligible.get(query);
+			const ids = new Set(query.replace(/^select:/, '').split(',').map((id) => id.trim()));
+			const exact = [...ids].flatMap((id) => eligible.get(id) ?? []);
 			const server = serverTools([...eligible.values()], mcpMetadata, query);
 			const rank = (candidates: Tool[]): Tool[] =>
 				server.length > 0
@@ -73,11 +75,12 @@ export function createToolSearch(options: ToolSearchOptions): ToolSearch {
 							})
 						);
 			const loaded = [...active.values()].filter(
-				(candidate) => candidate.policy?.kind === 'mcp' && (!exact || candidate.id === exact.id)
+				(candidate) => candidate.policy?.kind === 'mcp' && (exact.length === 0 || exact.includes(candidate))
 			);
-			const alreadyLoaded = (exact ? loaded : rank(loaded)).slice(0, TOOL_SEARCH_CALL_LIMIT);
-			const waiting = exact ? [exact] : rank([...eligible.values()].filter((candidate) => !active.has(candidate.id)));
-			const selected = exact
+			const alreadyLoaded = (exact.length > 0 ? loaded : rank(loaded)).slice(0, TOOL_SEARCH_CALL_LIMIT);
+			const waiting =
+				exact.length > 0 ? exact : rank([...eligible.values()].filter((candidate) => !active.has(candidate.id)));
+			const selected = exact.length > 0
 				? waiting
 				: waiting.slice(0, Math.min(server.length > 0 ? TOOL_SEARCH_CALL_LIMIT : limit, remaining));
 			for (const candidate of selected) {

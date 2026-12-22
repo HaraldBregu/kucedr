@@ -33,7 +33,7 @@ export async function testMcpServer(id: string): Promise<McpTestResult> {
 		const current = getMcpServers()[id];
 		if (!current || mcpCatalogIdentity(current) !== identity)
 			throw new Error('The server settings changed while its tools were listed. Try again.');
-		saveMcpToolCatalog(id, tools);
+		saveMcpToolCatalog(id, tools, client.getInstructions());
 		mcpServerErrors.delete(identity);
 		const toolDetails = mcpToolDetails(id, tools);
 		return {

@@ -26,7 +26,6 @@ import {
 	buildRunContext,
 	buildSystemPrompt,
 } from '../system';
-import { userTexts } from './run_user_texts';
 import { deliverFollowUps } from './run_follow_ups';
 import { discoveredToolIds } from './run_discovered';
 import { loadMcpTools, type SilentMcpServer } from '../tools/mcp/loader';
@@ -73,13 +72,13 @@ import { memoryTool } from '../tools/memory/memory';
 import type { CodingSessions } from '../../coding/background';
 import { resolveMcpServerHint } from './run_mcp_hint';
 import { resolveContextWindow } from '../../models/context';
-import { requestedTaskTools } from './run_task_request';
 import { isInternalMessage } from './run_internal';
 import { isSkillMessage } from './run_skill_message';
 import { withSkillContext } from './run_skill_context';
 import { addToolsPrompt } from '../system/system_add_tools_prompt';
 import { SERVERS_SECTION, serversPrompt } from '../system/servers';
 import { requestTools } from './run_request_tools';
+import { fits } from './fits';
 import { metadata } from '../../models/adapters/llm/metadata';
 import { mainCall } from '../../../shared/main_call';
 import type { RunParts } from './parts';
@@ -104,8 +103,7 @@ export interface StreamOptions {
 }
 
 const MAX_PAID_TOOL_CALLS = 3;
-// With this few MCP tools all of them are loaded from the start, so the agent never has to search for one.
-const MCP_PRELOAD_TOOLS = 10;
+const CORE_TOOL_IDS = new Set(['read', 'write', 'edit', 'patch', 'bash', 'process', 'subagent', 'skill', 'ask']);
 const PERSONAL_TOOL_IDS = new Set(['profile', 'memory']);
 export async function* stream(
 	config: Config,
@@ -174,12 +172,7 @@ async function* loop(
 		!input.toolsDeny?.includes(id) &&
 		getToolConfiguration(toolProfile, { kind: 'builtin', id }).permission !== 'deny' &&
 		isAgentToolAllowedForProfile(toolProfile, { kind: 'builtin', id });
-	const chatTexts = [input.message, ...userTexts(session.messages)];
 	const pinnedSkills = options.tools ? [] : pinnedSkillIds(session.messages);
-	const taskToolIds = [...new Set(chatTexts.flatMap(requestedTaskTools))];
-	const mcpServerHints = (servers: Array<{ serverId: string; serverName: string }>): Set<string> =>
-		new Set(chatTexts.flatMap((text) => servers.flatMap((server) => resolveMcpServerHint(text, [server]) ?? [])));
-	let preloadedMcpServers = new Set<string>();
 	const skillLoadingEnabled = toolIdEnabled('skill');
 	const searchEnabled = toolIdEnabled(TOOL_SEARCH_ID);
 	const fullSnapshot = skillLoadingEnabled
@@ -228,9 +221,8 @@ async function* loop(
 		searchEnabled &&
 		modelMetadata?.protocol === 'messages' &&
 		modelMetadata.cache?.deferTools === true;
-	const skillTokenLimit = skillLoadingEnabled
-		? Math.floor(((await resolveContextWindow(provider, modelId)) ?? Infinity) / 4)
-		: Infinity;
+	const contextWindow = await resolveContextWindow(provider, modelId);
+	const skillTokenLimit = Math.floor((contextWindow ?? Infinity) / 4);
 	const applyActivatedSkill = (skill: SkillLoadResult): void => {
 		const tokens = Math.ceil(Buffer.byteLength(skill.instructions, 'utf8') / 3);
 		if (tokens > skillTokenLimit)
@@ -286,7 +278,8 @@ async function* loop(
 			new Set((search?.eligible() ?? tools).map((tool) => tool.id)),
 			new Set((search?.active() ?? tools).map((tool) => tool.id)),
 			new Map(mcpEntries.map((entry) => [entry.serverId, entry.serverName])),
-			silentMcp
+			silentMcp,
+			new Map(mcpEntries.flatMap((entry) => (entry.instructions ? [[entry.serverId, entry.instructions]] : [])))
 		);
 	const reloadMcp = async (): Promise<void> => {
 		await closeMcp?.();
@@ -314,11 +307,6 @@ async function* loop(
 				closeMcp = mcp.close;
 				mcpDiscovery = mcp.diagnostics;
 			}
-			const mcpServers = [
-				...mcpEntries.map(({ serverId, serverName }) => ({ serverId, serverName })),
-				...uncatalogedMcp,
-			];
-			preloadedMcpServers = mcpServerHints(mcpServers);
 			const childTools = (): Tool[] =>
 				(search?.eligible() ?? tools).filter((tool) => parts.shared?.(tool) !== false);
 			const childRuntime = {
@@ -341,45 +329,16 @@ async function* loop(
 			};
 			tools.push(subagentTool(config, childTools, childRuntime));
 		}
-		if (options.tools) {
-			const mcpServers = tools.flatMap((tool) =>
-				tool.policy?.kind === 'mcp'
-					? [{ serverId: tool.policy.serverId, serverName: tool.policy.serverId }]
-					: []
-			);
-			preloadedMcpServers = mcpServerHints(mcpServers);
-		}
 		if (parts.shape) tools = parts.shape(tools);
 		tools = filterEligibleTools(tools);
 		if (!options.tools || options.progressiveDiscovery === true) {
-			const requiredIds = new Set([
-				...taskToolIds,
-				'read',
-				'write',
-				'edit',
-				'patch',
-				'bash',
-				'search_web',
-				'fetch_web_page',
-				'knowledge',
-				'use_web_browser',
-				'process',
-				'subagent',
-				'profile',
-				'memory',
-				'application',
-				...own.map((tool) => tool.id),
-				...(ask ? ['ask'] : []),
-				...(skillLoadingEnabled ? ['skill'] : []),
-			]);
-			const fewMcpTools = tools.filter((tool) => tool.policy?.kind === 'mcp').length <= MCP_PRELOAD_TOOLS;
-			const required = tools.filter(
-				(tool) =>
-					!searchEnabled ||
-					requiredIds.has(mainCall(tool.id, {}).name) ||
-					(tool.policy?.kind === 'mcp' &&
-						(fewMcpTools || preloadedMcpServers.has(tool.policy.serverId.toLocaleLowerCase())))
-			);
+			const ownIds = new Set(own.map((tool) => tool.id));
+			const waiting = tools.filter((tool) => {
+				const { name } = mainCall(tool.id, {});
+				return !tool.upfront && !CORE_TOOL_IDS.has(name) && !ownIds.has(name);
+			});
+			const loadAll = !searchEnabled || (!deferTools && fits(waiting, contextWindow));
+			const required = loadAll ? tools : tools.filter((tool) => !waiting.includes(tool));
 			baseToolIds = new Set([...required.map((tool) => tool.id), TOOL_SEARCH_ID]);
 			search = createToolSearch({
 				eligible: tools,
