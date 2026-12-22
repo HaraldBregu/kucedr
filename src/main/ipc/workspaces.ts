@@ -1,6 +1,7 @@
 import { BrowserWindow, dialog, shell } from 'electron';
 import { existsSync } from 'node:fs';
 import type { WorkspaceContents } from '../../shared/workspaces_types';
+import { activate } from '../tasks/tasks_activate';
 import { listSchedules } from '../tasks/tasks_list_schedules';
 import { z } from 'zod';
 import { WorkspacesChannels } from '../../shared/ipc_channels_definitions';
@@ -109,6 +110,7 @@ export class WorkspacesIpc implements IpcModule<WorkspacesIpcDeps> {
 			const folder = await pick(trusted.assert(event), { properties: ['openDirectory'] });
 			if (!folder) return false;
 			locateWorkspace(workspaceId, folder);
+			withinWorkspace(workspaceId, () => listSchedules().forEach(activate));
 			listenBots();
 			changed();
 			return true;
