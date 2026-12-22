@@ -116,7 +116,7 @@ export function BotTaskRow({
 								className="max-h-40 min-h-16 focus-visible:outline-none! focus-visible:border-input focus-visible:ring-0"
 							/>
 						</BotRow>
-						<BotRow title={t('bots.starts', 'Starts')} hint={category === 'manual' ? t('bots.manualHint', 'It runs only when you start it from the bot.') : undefined} below>
+						<BotRow title={t('bots.starts', 'Starts')} hint={category === 'manual' ? t('bots.manualHint', 'It runs only when you or the assistant start it.') : undefined} below>
 							<ToggleGroup
 								type="single"
 								variant="outline"

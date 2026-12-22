@@ -37,6 +37,10 @@ export function describeTrigger(trigger: BotTrigger | undefined, bots: readonly 
 			: t('bots.summary.allFiles', 'When files change in the workspace');
 	if (trigger.kind === 'event') {
 		const name = bots.find((bot) => bot.id === trigger.bot)?.name ?? t('bots.summary.anyBot', 'another bot');
+		if (trigger.outcome === 'command')
+			return trigger.command?.trim()
+				? t('bots.summary.eventThisCommand', { name, command: trigger.command.trim(), defaultValue: 'When {{name}} ends a command with "{{command}}"' })
+				: t('bots.summary.eventCommand', { name, defaultValue: 'When {{name}} ends a command' });
 		if (trigger.outcome === 'done') return t('bots.summary.eventDone', { name, defaultValue: 'When {{name}} finishes a task' });
 		if (trigger.outcome === 'failed') return t('bots.summary.eventFailed', { name, defaultValue: 'When {{name}} fails at a task' });
 		return t('bots.summary.event', { name, defaultValue: 'When {{name}} ends a task' });
