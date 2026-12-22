@@ -37,7 +37,7 @@ export function modelParts(
 		shape: botToolset,
 		shared: (tool) => !(named(askFirst, tool) && (remote || talks)),
 		unattended: !remote,
-		profile: [SOUL_FILE, USER_FILE],
+		profile: remote ? [SOUL_FILE] : [SOUL_FILE, USER_FILE],
 		prompt: (tools, listed, profile) => buildBotPrompt(role, tools, listed, profile),
 		note: () => (remote ? '' : botNow(bot.id, session)),
 		security: { ...(remote ? {} : { fullAccess: true }), askFirst, ...(talks ? { answerable: true } : {}) },
