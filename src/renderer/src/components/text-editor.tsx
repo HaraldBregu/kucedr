@@ -33,7 +33,6 @@ function TextEditor({
 	const onSubmitRef = useRef(onSubmit);
 	const onVisualLineChangeRef = useRef(onVisualLineChange);
 	const onEditorReadyRef = useRef(onEditorReady);
-	const placeholderRef = useRef(placeholder);
 	const lastEditorValueRef = useRef<string | undefined>(undefined);
 
 	useEffect(() => {
@@ -41,8 +40,7 @@ function TextEditor({
 		onSubmitRef.current = onSubmit;
 		onVisualLineChangeRef.current = onVisualLineChange;
 		onEditorReadyRef.current = onEditorReady;
-		placeholderRef.current = placeholder;
-	}, [onSubmit, onValueChange, onVisualLineChange, onEditorReady, placeholder]);
+	}, [onSubmit, onValueChange, onVisualLineChange, onEditorReady]);
 
 	const reportVisualLineChange = (updatedEditor: Editor): void => {
 		if (!onVisualLineChangeRef.current) return;
@@ -59,7 +57,10 @@ function TextEditor({
 	const editor = useEditor({
 		extensions: [
 			StarterKit,
-			Placeholder.configure({ placeholder: () => placeholderRef.current ?? '' }),
+			Placeholder.configure({
+				placeholder: ({ editor: current }) =>
+					(current.options.editorProps.attributes as Record<string, string>)['aria-placeholder'] ?? '',
+			}),
 			Markdown,
 		],
 		content: value ?? '',
@@ -80,6 +81,7 @@ function TextEditor({
 				role: 'textbox',
 				'aria-multiline': 'true',
 				...(ariaLabel ? { 'aria-label': ariaLabel } : {}),
+				...(placeholder ? { 'aria-placeholder': placeholder } : {}),
 				class: 'outline-none',
 			},
 			handleClick: (_view, _pos, event) => openMention((event.target as HTMLElement).closest('a')?.getAttribute('href')),
