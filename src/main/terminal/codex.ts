@@ -4,15 +4,17 @@ const EVERY_MS = 1_000;
 const TAIL = 1024 * 1024;
 
 // What Codex writes to its session's file: item_completed carries a message, a command or another step, turn_aborted a turn the
-// user stopped, task_complete the end of one, with its last words when it had any.
+// user stopped, task_complete the end of one, with its last words when it had any and the error it ended on.
 export interface CodexEvent {
 	readonly type?: string;
 	readonly turn_id?: string;
 	readonly last_agent_message?: string | null;
+	readonly error?: { readonly message?: string } | null;
 	readonly item?: {
 		readonly type?: string;
 		readonly content?: readonly { readonly text?: string }[];
 		readonly command?: readonly string[];
+		readonly status?: string;
 		readonly exit_code?: number;
 		readonly aggregated_output?: string;
 	};

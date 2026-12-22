@@ -270,7 +270,9 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 						...(modelId ? ['-m', modelId] : []),
 						...(effort ? ['-c', `model_reasoning_effort=${JSON.stringify(effort === 'off' ? 'none' : effort)}`] : []),
 						...(plan ? ['-s', 'read-only'] : toolMode === 'auto' ? ['-a', 'never', '-s', 'workspace-write'] : []),
-						'--add-dir', bot.notes,
+						// Not with --add-dir: Codex does not start with that in a read-only sandbox, its own choice in a folder it does not know
+						// yet, nor on a resumed session.
+						'-c', `sandbox_workspace_write.writable_roots=${JSON.stringify([bot.notes])}`,
 						'-c', `developer_instructions=${JSON.stringify(`${bot.prompt}\n\n(${mark})`)}`, '-c', `notify=${JSON.stringify([...curl, '-d'])}`,
 						'-c', `mcp_servers.${TOOLS_SERVER}.url=${JSON.stringify(server.url)}`,
 						// Prints the header with the token.
@@ -279,7 +281,9 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 						// Codex's models find other servers' tools only when they search for them.
 						'-c', `features.code_mode.direct_only_tool_namespaces=["mcp__${TOOLS_SERVER}"]`,
 						// It tells its terminal, which the app reads, when it waits for the user.
-						'-c', 'tui.notifications=["approval-requested","async-question"]', '-c', 'tui.notification_method="osc9"', '-c', 'tui.notification_condition="always"',
+						'-c', 'tui.notifications=["approval-requested","async-question","plan-mode-prompt"]', '-c', 'tui.notification_method="osc9"', '-c', 'tui.notification_condition="always"',
+						// These options keep it from its shared background server, which it would warn of in every chat.
+						'-c', 'features.daemon_auto_start=false',
 						...task,
 					],
 					dispose,
@@ -296,7 +300,8 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 					...(modelId ? ['--model', modelId] : []),
 					// Claude Code has no effort below low, as in the SDK run.
 					...(effort ? ['--effort', effort === 'off' || effort === 'minimal' ? 'low' : effort] : []),
-					...(plan ? ['--permission-mode', 'plan'] : bypass ? ['--permission-mode', 'bypassPermissions'] : []),
+					// Left out, Claude Code starts in auto mode, in which it asks about little.
+					'--permission-mode', plan ? 'plan' : bypass ? 'bypassPermissions' : 'default',
 					'--append-system-prompt', bot.prompt,
 					// With a space it would take the message after it for another file.
 					`--mcp-config=${tools}`,

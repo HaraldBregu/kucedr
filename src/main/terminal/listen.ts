@@ -26,6 +26,10 @@ export function listenTurns(
 	// Claude Code stopped while a subagent or workflow of its works; the wake-up when it is done goes on with the same
 	// turn. Shells and monitors are not waited for, since a server or a watch may never end.
 	let waiting = false;
+	// Claude Code started with a message would ask its model before it has the app's tools, so the hook that runs ahead of that
+	// waits until it has their list, and a moment for it to take that in.
+	let listed: (() => void) | undefined;
+	const offered = program === 'claude' && launch.task ? new Promise<void>((resolve) => (listed = resolve)) : undefined;
 	// The commands Claude Code runs in the background, by the id it tells their end with.
 	const behind = new Map<string, string>();
 	// Codex also tells the end of its side threads' turns, such as the one that writes the session's title; the chat's
@@ -55,11 +59,11 @@ export function listenTurns(
 		});
 		startedAt = at;
 	};
-	// Codex says no error; a turn with no reply is taken as one.
-	const codexEnded = (id: string | undefined, question: string, reply: string, at: number, own: unknown): void => {
+	// A turn with no reply is taken as failed, also when Codex says no error.
+	const codexEnded = (id: string | undefined, question: string, reply: string, at: number, own: unknown, error?: string): void => {
 		if (id && id === last) return;
 		last = id;
-		ended(question, reply, reply ? undefined : 'Codex ended the turn without a reply.', at, own);
+		ended(question, reply, error || (reply ? undefined : 'Codex ended the turn without a reply.'), at, own);
 	};
 	hooks.set(launch.id, hookDigest(launch.token));
 	runners.set(launch.id, (body, at = Date.now()) => {
@@ -69,7 +73,10 @@ export function listenTurns(
 		} catch {
 			return 400;
 		}
-		if (event.jsonrpc) return bot.tools.answer(event);
+		if (event.jsonrpc) {
+			if (event.method === 'tools/list' && listed) setTimeout(listed, 300);
+			return bot.tools.answer(event);
+		}
 		const name = event.hook_event_name;
 		if (name === 'UserPromptSubmit') {
 			const prompt = String(event.prompt ?? '');
@@ -86,7 +93,8 @@ export function listenTurns(
 				startedAt = at;
 			}
 			bot.working(asked, startedAt, false, !itself ? at : waiting ? undefined : 0);
-			return bot.memory().then(
+			if (listed) setTimeout(listed, 3_000);
+			return Promise.resolve(offered).then(bot.memory).then(
 				(now): HookAnswer => {
 					if (now === known) return 202;
 					known = now;
@@ -161,16 +169,16 @@ export function listenTurns(
 				return found?.file;
 			},
 			() => runners.has(launch.id),
-			({ type, turn_id: id, last_agent_message: reply, item }, at) => {
+			({ type, turn_id: id, last_agent_message: reply, error, item }, at) => {
 				if (type === 'task_started') startedAt = at;
 				else if (type === 'turn_aborted') bot.rested();
 				// One with no message of the user's, such as a compaction, is no turn of the chat.
-				else if (type === 'task_complete' && id && (turn ? id === turn : first)) codexEnded(id, asked, reply ?? '', at, thread);
+				else if (type === 'task_complete' && id && (turn ? id === turn : first)) codexEnded(id, asked, reply ?? '', at, thread, error?.message);
 				else if (item?.type === 'UserMessage') {
 					turn = id;
 					asked = unhanded(item.content?.map((part) => part.text ?? '').join('\n') ?? '');
 					bot.working(asked, startedAt, false, at);
-				} else if (item?.type === 'CommandExecution') {
+				} else if (item?.type === 'CommandExecution' && item.status !== 'declined') {
 					const [, flag, line] = item.command ?? [];
 					ran(flag === '-lc' || flag === '-c' ? line : item.command?.join(' '), item.exit_code, item.aggregated_output);
 				}

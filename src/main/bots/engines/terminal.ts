@@ -116,7 +116,7 @@ const BY_ITSELF = /^\x1b(?:\[[IO<?>M]|\[[\d;]+(?:R|\$y)|[\]P])/;
 const KEYS = /\x1b(?:\[[\d;?]*[A-Za-z~]|O.|.)/g;
 
 const delay = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms).unref());
-const squash = (text: string): string => text.replace(/\s+/g, '');
+const squash = (text: string): string => text.replace(/[\s\p{Cc}]+/gu, '');
 
 // The bots whose chats are a coding agent's own program in a terminal: what each program starts with, what its turns do, and
 // the work handed to such a bot, which its program takes at its start or as the user would type it.
@@ -361,6 +361,9 @@ export class TerminalChats {
 	printed(sessionId: string, data: string): void {
 		const chat = this.open.get(sessionId);
 		if (!chat) return;
+		// Pi redraws all the time, with nothing to see, while it waits for the user in the middle of its work.
+		// eslint-disable-next-line no-control-regex
+		if (this.work.get(sessionId)?.taken && !data.replace(/\x1b\[\?[\d;]+[hl]/g, '')) return;
 		chat.printed = Date.now();
 		if (chat.hushed) this.calm(sessionId, chat);
 		this.watch(sessionId, chat);
