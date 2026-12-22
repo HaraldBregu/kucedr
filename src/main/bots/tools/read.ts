@@ -2,7 +2,6 @@ import type { AgentSessionSummary } from '../../../shared/agent_types';
 import type { Bot } from '../../../shared/bot';
 import { taskPaused } from '../../../shared/bot_paused';
 import type { MemoryService } from '../../../shared/memory_types';
-import { runContextText } from '../../agent/session/session_add_run_context';
 import { loadMessagesBySessionId } from '../../agent/session/session_load_messages_by_session_id';
 import { toTextContent } from '../../agent/session/session_to_text_content';
 import { currentWorkspace } from '../../workspaces/current';
@@ -37,7 +36,6 @@ export async function readBot(
 		return {
 			...view(chat),
 			messages: loadMessagesBySessionId(session, currentWorkspace().sessions, false)
-				.filter((message) => message.role !== 'system' && runContextText(message) === undefined)
 				.slice(-MESSAGES)
 				.map(({ role, content, toolCalls }) => ({ role, text: toTextContent(content).slice(0, TEXT), ...(toolCalls?.length ? { tools: toolCalls.map((call) => call.name) } : {}) })),
 			...(shown === undefined ? {} : { screen: shown }),

@@ -1,5 +1,3 @@
-import { runContextText } from '../session/session_add_run_context';
-import { scrubRunContext } from '../session/session_scrub_run_context';
 import type { MemoryService } from '../../../shared/memory_types';
 import { getResolvedProvider } from '../../settings_store';
 import { isAnonymous } from '../session/session_is_anonymous';
@@ -8,8 +6,6 @@ import { getAgentProfileModel } from '../agent_profiles';
 import {
 	addAssistantMessage,
 	addToolResults,
-	addRunContext,
-	addInternalMessage,
 	isExhausted,
 	recordTurn,
 	tryAppendRun,
@@ -74,10 +70,10 @@ import type { CodingSessions } from '../../coding/background';
 import { resolveMcpServerHint } from './run_mcp_hint';
 import { resolveContextWindow } from '../../models/context';
 import { isInternalMessage } from './run_internal';
-import { isSkillMessage } from './run_skill_message';
+import { systemMessageInput } from './run_system_message';
 import { withSkillContext } from './run_skill_context';
 import { addToolsPrompt } from '../system/system_add_tools_prompt';
-import { SERVERS_SECTION, serversPrompt } from '../system/servers';
+import { serversPrompt } from '../system/servers';
 import { waitingPrompt } from '../system/waiting';
 import { requestTools } from './run_request_tools';
 import { metadata } from '../../models/adapters/llm/metadata';
@@ -363,6 +359,8 @@ async function* loop(
 				filterEligible: filterEligibleTools,
 			});
 		}
+		// What this run tells the model beside the chat. It ends the system prompt and is not saved in the chat.
+		const notes: string[] = [];
 		if (skillLoadingEnabled) {
 			session.runContext.skillsTracked = pinnedSkills.length > 0;
 			const unload = input.unloadSkill?.toLowerCase();
@@ -388,8 +386,7 @@ async function* loop(
 			}
 			if (!loaded) {
 				const available = skillSnapshot.skills.map((entry) => entry.name).join(', ');
-				addInternalMessage(
-					session,
+				notes.push(
 					`The user asked for the "${input.explicitSkill}" skill, but it could not be loaded: ${reason}${available ? ` Available skills: ${available}.` : ''} Tell the user, then answer the request without the skill.`
 				);
 			}
@@ -480,7 +477,6 @@ async function* loop(
 			options.memory && session.category === 'main' && !anonymous
 				? await options.memory.read().catch(() => null)
 				: null;
-		if (storedMemory !== null) scrubRunContext(session, storedMemory);
 		const held =
 			storedMemory !== null && options.memory?.getConfig().includeInPrompt
 				? heldMemory(options.heldMemory ?? new Map(), session.id, storedMemory, `${provider.id}/${modelId}`)
@@ -495,38 +491,26 @@ async function* loop(
 		if (knowledge) warmRag();
 		const loaded = new Set(search?.active().map((tool) => tool.id));
 		const waiting = (search?.eligible() ?? []).filter((tool) => tool.policy?.kind !== 'mcp' && !loaded.has(tool.id));
-		const noServers = `${SERVERS_SECTION}\nNone is on now.`;
-		const hadServers = session.messages.some((message) => runContextText(message)?.includes(`${SERVERS_SECTION}\n`));
-		addRunContext(
-			session,
-			await buildRunContext(
-				config,
-				options.instructions === undefined,
-				[knowledge ? knowledgeCard() : '', waitingPrompt(waiting), mcpServersPrompt() || (hadServers ? noServers : ''), newer]
-					.filter(Boolean)
-					.join('\n\n'),
-				parts.note?.(toolIdEnabled) ?? ''
-			)
+		const runContext = await buildRunContext(
+			config,
+			options.instructions === undefined,
+			[knowledge ? knowledgeCard() : '', waitingPrompt(waiting), newer].filter(Boolean).join('\n\n'),
+			parts.note?.(toolIdEnabled) ?? ''
 		);
+		let servers = mcpServersPrompt();
 		// A server the user turned on, or a plugin brought, since the run started can be used in it.
 		const refreshMcp = async (): Promise<void> => {
 			if (!closeMcp) return;
 			const before = mcpServersPrompt();
 			await reloadMcp();
 			const after = mcpServersPrompt();
-			if (after !== before)
-				addInternalMessage(
-					session,
-					`The MCP servers changed during this run.\n\n${after || noServers}`,
-					undefined,
-					true
-				);
+			if (after !== before) servers = after;
 		};
 		const compactable = session.category === 'main' && input.task === 'chat';
 		let attemptCompaction = compactable && !options.compactionFailed?.has(session.id);
 		const modelHistory = (): Message[] => {
 			const history = projectMcpImages(
-				projectHistory(session.messages).filter((message) => !isSkillMessage(message)),
+				projectHistory(session.messages).map(systemMessageInput),
 				promptCapabilities
 			);
 			return promptCapabilities ? projectPromptAttachments(history, promptCapabilities) : history;
@@ -563,6 +547,7 @@ async function* loop(
 			const turnKey = [
 				...[turnTools, listedTools].map((list) => list.map((tool) => tool.id).join()),
 				profile,
+				servers,
 			].join('|');
 			if (turnKey !== promptKey) {
 				builtPrompt = await buildSystemPrompt(
@@ -582,17 +567,17 @@ async function* loop(
 					false,
 					profile
 				);
+				builtPrompt += `\n\n${[runContext, servers].filter(Boolean).join('\n\n')}`;
 				if (held) builtPrompt = addMemoryPrompt(builtPrompt, held.text, held.at);
 				if (parts.ending) builtPrompt += `\n\n${parts.ending}`;
 				promptKey = turnKey;
 			}
 			if (finalization && finalization !== notedFinalization) {
-				addInternalMessage(session, finalization.instruction);
+				notes.push(finalization.instruction);
 				notedFinalization = finalization;
 			}
 			if (synthesisOnly && !notedSynthesis) {
-				addInternalMessage(
-					session,
+				notes.push(
 					'Provide a non-empty final answer using the available results. Do not call tools or claim unexecuted actions succeeded.'
 				);
 				notedSynthesis = true;
@@ -617,7 +602,7 @@ async function* loop(
 				signal,
 				modelOptions,
 				undefined,
-				'',
+				notes.join('\n'),
 				[],
 				options.streaming ?? true,
 				options.providerLimiter,
@@ -655,8 +640,7 @@ async function* loop(
 				}
 				if (synthesisRetries > 0) {
 					synthesisRetries -= 1;
-					addInternalMessage(
-						session,
+					notes.push(
 						'A final answer is required now. Do not call tools; answer the user with the results above.'
 					);
 					continue;
