@@ -36,3 +36,4 @@ const render = (): void => {
 void loadCatalog()
 	.catch(() => undefined)
 	.finally(render);
+window.app.onModelsChanged(() => void loadCatalog().then(render).catch(() => undefined));
