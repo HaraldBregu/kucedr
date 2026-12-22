@@ -63,6 +63,7 @@ export function Window(): ReactElement {
 								<>
 									<BotAvatarView avatar={open.bot.avatar} className="size-7 shrink-0" />
 									<h1 className="min-w-0 flex-1 truncate text-sm font-medium">{open.bot.name}</h1>
+									<div id="terminal-slot" className="contents" />
 									<Tooltip>
 										<TooltipTrigger
 											render={

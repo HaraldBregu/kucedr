@@ -7,6 +7,7 @@ import { stored } from '../stored';
 import { Drawer } from './Drawer';
 import { holder } from './holder';
 import { ShellsContext } from './context';
+import { APP_EVENTS } from '@/lib/events';
 
 // The terminal drawers of the window, one per workspace that started one, kept above the pages a workspace switch remounts:
 // each runs in its workspace's holder and folder, so its terminals live on while another workspace is shown. Which drawers
@@ -19,6 +20,12 @@ export function Shells({ children }: { readonly children: ReactNode }): ReactEle
 	const [started, setStarted] = useState<string[]>([]);
 	const [full, setFull] = useState(() => stored('terminal-full', false, DEFAULT_WORKSPACE));
 	useEffect(() => localStorage.setItem(scoped('terminal-full', DEFAULT_WORKSPACE), JSON.stringify(full)), [full]);
+	useEffect(() => {
+		// What a command printed is asked about in the chat, which a full drawer hides.
+		const ask = (): void => setFull(false);
+		window.addEventListener(APP_EVENTS.askChat, ask);
+		return () => window.removeEventListener(APP_EVENTS.askChat, ask);
+	}, []);
 	const setOpen = useCallback(
 		(next: boolean | ((open: boolean) => boolean)): void =>
 			setOpenAll((all) => ({ ...all, [current]: typeof next === 'function' ? next(Boolean(all[current])) : next })),

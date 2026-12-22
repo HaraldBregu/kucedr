@@ -1525,6 +1525,18 @@ export interface TerminalInvokeChannelMap {
 		args: [];
 		result: import('./terminal').TerminalProgram[];
 	};
+	[TerminalChannels.shells]: {
+		args: [];
+		result: string[];
+	};
+	[TerminalChannels.locate]: {
+		args: [request: import('./terminal').TerminalLocateRequest];
+		result: (import('./terminal').TerminalPlace | null)[];
+	};
+	[TerminalChannels.reveal]: {
+		args: [path: string];
+		result: void;
+	};
 }
 
 export interface TerminalSendChannelMap {
@@ -1536,6 +1548,9 @@ export interface TerminalSendChannelMap {
 	};
 	[TerminalChannels.detach]: {
 		args: [request: import('./terminal').TerminalKillRequest];
+	};
+	[TerminalChannels.focus]: {
+		args: [focused: boolean];
 	};
 }
 

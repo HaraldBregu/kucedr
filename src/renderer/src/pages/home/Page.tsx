@@ -248,7 +248,19 @@ function PageContent(): ReactElement {
 		window.addEventListener(APP_EVENTS.showBrowser, show);
 		return () => window.removeEventListener(APP_EVENTS.showBrowser, show);
 	}, [chatSessionId]);
-	const { current: space } = useSpaces();
+	const { current: space, workspaces } = useSpaces();
+	const spaceFolder = workspaces.find((workspace) => workspace.id === space)?.folder;
+	useEffect(() => {
+		// A file of the workspace opens in its viewer, when that can show it.
+		const open = (event: Event): void => {
+			const { detail: path } = event as CustomEvent<string>;
+			if (!spaceFolder || !path.startsWith(spaceFolder) || !/^[\\/]/.test(path.slice(spaceFolder.length)) || workspaceFileType(path).kind === 'unsupported') return;
+			event.preventDefault();
+			navigate({ pathname: '/workspace', search: `?${new URLSearchParams({ file: path.slice(spaceFolder.length + 1) })}` });
+		};
+		window.addEventListener(APP_EVENTS.openFile, open);
+		return () => window.removeEventListener(APP_EVENTS.openFile, open);
+	}, [navigate, spaceFolder]);
 	const { open: shellOpen, setOpen: setShellOpen, start: startShell, full: shellWide } = useShells();
 	const terminal = agent.harness?.terminal && (!agent.readOnly || agent.harness.program) ? agent.harness : undefined;
 	const shellShown = shellOpen && !terminal;
@@ -636,6 +648,7 @@ function PageContent(): ReactElement {
 					libraryOpen ? undefined : (
 						<>
 							{browserCovers ? sourcesPopoverButton : undefined}
+							<div id="terminal-slot" className="contents" />
 							<div id="bot-panel-slot" className="contents" />
 						</>
 					)

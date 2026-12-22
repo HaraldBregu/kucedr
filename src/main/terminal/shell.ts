@@ -8,6 +8,9 @@ export interface DetectedShell {
 
 type ExecutableCheck = (executable: string) => boolean;
 
+const names = ['zsh', 'bash', 'fish', 'nu', 'pwsh'];
+const folders = ['/opt/homebrew/bin', '/usr/local/bin', '/usr/bin', '/bin'];
+
 export class ShellDetector {
 	constructor(
 		private readonly platform: NodeJS.Platform = process.platform,
@@ -30,10 +33,37 @@ export class ShellDetector {
 			(candidate): candidate is string => Boolean(candidate && this.isExecutable(candidate))
 		);
 		if (!executable) throw new Error('No supported shell executable was found.');
+		return this.unixShell(executable);
+	}
+
+	// The shells installed here, one for each name, the user's own first.
+	list(): DetectedShell[] {
+		const found =
+			this.platform === 'win32'
+				? this.windowsShells()
+				: names
+						.flatMap((name) => folders.map((folder) => `${folder}/${name}`))
+						.filter(this.isExecutable)
+						.map((executable) => this.unixShell(executable));
+		const all = [this.detect(), ...found];
+		return all.filter((shell, index) => all.findIndex((other) => this.name(other) === this.name(shell)) === index);
+	}
+
+	name(shell: DetectedShell): string {
+		return (this.platform === 'win32' ? path.win32 : path.posix).basename(shell.executable).replace(/\.exe$/i, '');
+	}
+
+	private unixShell(executable: string): DetectedShell {
 		return { executable, args: this.platform === 'darwin' ? ['-l'] : [] };
 	}
 
 	private detectWindowsShell(): DetectedShell {
+		const [first] = this.windowsShells();
+		if (!first) throw new Error('PowerShell and Command Prompt are unavailable.');
+		return first;
+	}
+
+	private windowsShells(): DetectedShell[] {
 		const systemRoot = this.environment.SystemRoot ?? this.environment.WINDIR ?? 'C:\\Windows';
 		const candidates = [
 			'pwsh.exe',
@@ -41,17 +71,12 @@ export class ShellDetector {
 			this.environment.ComSpec,
 			path.win32.join(systemRoot, 'System32', 'cmd.exe'),
 		];
-		for (const candidate of candidates) {
-			if (!candidate) continue;
-			const executable = this.resolveWindowsExecutable(candidate);
-			if (!executable) continue;
+		return candidates.flatMap((candidate) => {
+			const executable = candidate && this.resolveWindowsExecutable(candidate);
+			if (!executable) return [];
 			const name = path.win32.basename(executable).toLowerCase();
-			return {
-				executable,
-				args: name === 'pwsh.exe' || name === 'powershell.exe' ? ['-NoLogo'] : [],
-			};
-		}
-		throw new Error('PowerShell and Command Prompt are unavailable.');
+			return [{ executable, args: name === 'pwsh.exe' || name === 'powershell.exe' ? ['-NoLogo'] : [] }];
+		});
 	}
 
 	private resolveWindowsExecutable(candidate: string): string | undefined {

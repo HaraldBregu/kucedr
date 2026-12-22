@@ -174,6 +174,22 @@
 	border-width: 2px;
 }
 
+/* The terminal's text starts beside the gutter of its commands' dots; the space around it shows the page. */
+.xterm {
+	height: 100%;
+	padding: 8px 0 8px 16px;
+}
+
+.xterm .xterm-viewport.xterm-viewport {
+	background-color: transparent;
+}
+
+/* xterm names the parts of its scrollbar with the names below and those of Tailwind, and fades it itself. */
+.xterm .scrollbar.scrollbar {
+	overflow: visible;
+	visibility: visible;
+}
+
 .scrollbar {
 	overflow: overlay;
 }

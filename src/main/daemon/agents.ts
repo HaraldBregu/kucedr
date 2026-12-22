@@ -5,6 +5,7 @@ import net from 'node:net';
 import type { IPty, IPtyForkOptions } from 'node-pty';
 import { killTree } from '../coding/harness/tree';
 import type { FromChild, FromHost, ToHost } from '../coding/host/protocol';
+import { printedAt } from '../../shared/terminal';
 import { hookDigest } from '../tasks/tasks_hook_digest';
 import { serveHooks } from '../tasks/tasks_hook_serve';
 import { hooks, listener, type HookAnswer } from '../tasks/tasks_hook_state';
@@ -232,6 +233,7 @@ const handle = (message: Message): void => {
 		}
 		running.pty.write(data);
 	} else if (message.t === 'resize' && running) {
+		if (running.buffer) running.buffer += printedAt(running.cols, running.rows);
 		running.pty.resize(message.cols, message.rows);
 		running.cols = message.cols;
 		running.rows = message.rows;

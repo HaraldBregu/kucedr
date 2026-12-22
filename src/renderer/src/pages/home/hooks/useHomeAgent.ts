@@ -502,6 +502,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 	);
 
 	const [started, setStarted] = useState<{ sessionId: string; by?: string; harness?: AgentSessionSnapshot['harness']; bot?: AgentSessionSnapshot['bot'] }>();
+	const readOnly = started?.sessionId === sessionId && Boolean(started.by);
 	// The chat whose snapshot has been read; until then it is not known whether it shows a chat or a terminal.
 	const [opened, setOpened] = useState<string>();
 	const resetChat = useCallback((): void => {
@@ -655,13 +656,26 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 			window.dispatchEvent(new Event(APP_EVENTS.focusChatInput));
 		};
 		const focusComposer = (): void => switchToTyping();
+		const askChat = (event: Event): void => {
+			const { detail } = event as CustomEvent<string>;
+			if (readOnly) {
+				const id = crypto.randomUUID();
+				saveDraft(id, detail);
+				setOpened(id);
+				setSessionId(id);
+			} else setInput((current) => [current, detail].filter(Boolean).join('\n\n'));
+			switchToTyping();
+			window.dispatchEvent(new Event(APP_EVENTS.focusChatInput));
+		};
 		window.addEventListener(APP_EVENTS.newChat, newChat);
 		window.addEventListener(APP_EVENTS.focusComposer, focusComposer);
+		window.addEventListener(APP_EVENTS.askChat, askChat);
 		return () => {
 			window.removeEventListener(APP_EVENTS.newChat, newChat);
 			window.removeEventListener(APP_EVENTS.focusComposer, focusComposer);
+			window.removeEventListener(APP_EVENTS.askChat, askChat);
 		};
-	}, [setSessionId, switchToTyping]);
+	}, [readOnly, setSessionId, switchToTyping]);
 
 	return {
 		chatState,
@@ -678,7 +692,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 		// Its chat is still being read, so it shows neither a chat nor a terminal yet.
 		opening: sessionId !== DEFAULT_CHAT_SESSION_ID && opened !== sessionId,
 		// A bot chat the user did not start: its background work, shown without a way to write in it.
-		readOnly: started?.sessionId === sessionId && Boolean(started.by),
+		readOnly,
 		// The coding agent that answers in this chat in place of a model.
 		harness: started?.sessionId === sessionId ? started.harness : undefined,
 		// The bot the chat belongs to, shown on its replies.

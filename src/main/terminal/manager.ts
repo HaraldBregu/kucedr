@@ -1,16 +1,17 @@
 import type { WebContents } from 'electron';
 import { randomUUID } from 'node:crypto';
 import { statSync } from 'node:fs';
-import { homedir } from 'node:os';
+import { homedir, hostname } from 'node:os';
 import path from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
 import type { IPty, IPtyForkOptions, IWindowsPtyForkOptions } from 'node-pty';
 import { TerminalChannels } from '../../shared/ipc_channels_definitions';
-import type {
-	TerminalCreateRequest,
-	TerminalDataEvent,
-	TerminalExitEvent,
-	TerminalSessionInfo,
+import {
+	printedAt,
+	type TerminalCreateRequest,
+	type TerminalDataEvent,
+	type TerminalExitEvent,
+	type TerminalSessionInfo,
 } from '../../shared/terminal';
 import type { LoggerService } from '../shared';
 import { installed } from '../coding/agents/installed';
@@ -20,6 +21,7 @@ import type { BotAdopt } from './adopt';
 import type { BotLaunch, TerminalLaunch } from './bot';
 import type { Pty } from './pty';
 import type { EnvironmentManager } from './environment';
+import { integrate } from './integrate';
 import { screenText } from './screen';
 import type { TerminalSession } from './session';
 import type { ShellDetector } from './shell';
@@ -162,11 +164,17 @@ export class PtyManager {
 	resize(ownerId: number, id: string, cols: number, rows: number): boolean {
 		const session = this.viewedSession(ownerId, id);
 		if (!session || session.exited) return false;
-		if (session.cols === cols && session.rows === rows) return true;
+		if (session.cols !== cols || session.rows !== rows) this.size(session, cols, rows);
+		return true;
+	}
+
+	// Gives a program another size, noted after the output it printed until then.
+	private size(session: TerminalSession, cols: number, rows: number): void {
+		this.flush(session);
+		if (session.buffer) session.buffer += printedAt(session.cols, session.rows);
 		session.process.resize(cols, rows);
 		session.cols = cols;
 		session.rows = rows;
-		return true;
 	}
 
 	// Ends a session's program for a window that shows it, a bot chat's too; the other windows get its exit when it goes.
@@ -260,8 +268,9 @@ export class PtyManager {
 	}
 
 	private async spawn(owner: WebContents | undefined, request: TerminalCreateRequest): Promise<TerminalSessionInfo> {
-		const shell = this.shellDetector.detect();
-		const environment = await this.environmentManager.get(shell.executable);
+		const own = this.shellDetector.detect();
+		const environment = await this.environmentManager.get(own.executable);
+		const shell = (request.shell && this.shellDetector.list().find((item) => this.shellDetector.name(item) === request.shell)) || own;
 		const cwd = this.resolveCwd(request.cwd);
 		const program = request.program ? installed(request.program, environment.PATH) : undefined;
 		const daemon = request.session
@@ -271,12 +280,13 @@ export class PtyManager {
 				)
 			: undefined;
 		const bot = request.program && request.session ? await this.launch?.(request.program, request.session, environment, daemon?.port) : undefined;
-		const detectedShell = program ? { executable: program, args: bot?.args ?? [] } : shell;
+		const marks = program ? undefined : integrate(shell, environment);
+		const detectedShell = program ? { executable: program, args: bot?.args ?? [] } : { executable: shell.executable, args: marks?.args ?? [] };
 		const createdAt = Date.now();
 		let process: Pty;
 		try {
 			if (owner?.isDestroyed()) throw new Error('The terminal window is no longer available.');
-			const options = { name: 'xterm-256color', cols: request.cols, rows: request.rows, cwd, env: { ...environment, ...bot?.env } };
+			const options = { name: 'xterm-256color', cols: request.cols, rows: request.rows, cwd, env: { ...environment, ...bot?.env, ...marks?.env } };
 			if (daemon) {
 				const kept: Kept = { shell: detectedShell.executable, args: detectedShell.args, cwd, createdAt, session: request.id, ...(bot?.launch ? { launch: bot.launch } : {}) };
 				// An id of its own for each program: one closed for a restart of its chat may still be ending.
@@ -353,16 +363,15 @@ export class PtyManager {
 	private attach(session: TerminalSession, owner: WebContents | undefined, request: TerminalCreateRequest): TerminalSessionInfo {
 		if (owner?.isDestroyed()) throw new Error('The terminal window is no longer available.');
 		this.flush(session);
-		const replay = this.replay(session);
-		if (!owner) return { ...this.info(session), replay };
+		if (!owner) return { ...this.info(session), replay: this.replay(session) };
 		session.viewers.add(owner);
 		this.trackOwner(owner);
 		const { cols, rows } = request;
-		if (session.cols === cols && session.rows === rows) session.process.resize(cols, rows > 1 ? rows - 1 : rows + 1);
-		session.process.resize(cols, rows);
-		session.cols = cols;
-		session.rows = rows;
-		return { ...this.info(session), replay };
+		if (session.cols === cols && session.rows === rows) {
+			session.process.resize(cols, rows > 1 ? rows - 1 : rows + 1);
+			session.process.resize(cols, rows);
+		} else this.size(session, cols, rows);
+		return { ...this.info(session), replay: this.replay(session) };
 	}
 
 	private info(session: TerminalSession): TerminalSessionInfo {
@@ -373,6 +382,7 @@ export class PtyManager {
 			cols: session.cols,
 			rows: session.rows,
 			createdAt: session.createdAt,
+			host: hostname(),
 		};
 	}
 

@@ -1,116 +1,246 @@
 import { FitAddon } from '@xterm/addon-fit';
 import { SearchAddon } from '@xterm/addon-search';
+import { Unicode11Addon } from '@xterm/addon-unicode11';
 import { WebLinksAddon } from '@xterm/addon-web-links';
 import { Terminal as XTerm } from '@xterm/xterm';
-import type { TerminalProgram } from '@shared/terminal';
+import i18next from 'i18next';
+import type { TerminalProgram, TerminalSessionInfo } from '@shared/terminal';
 import { APP_EVENTS } from '@/lib/events';
+import { IS_MAC } from '@/lib/platform';
+import { agent } from './agent';
+import { failed } from './failed';
+import { finding, type Finding } from './finding';
 import { binding, type Command } from './keys';
+import { links } from './links';
+import { local } from './local';
+import { paste } from './paste';
+import { quote } from './quote';
+import { replay } from './replay';
+import { signals } from './signals';
+import { size } from './size';
 import { theme } from './theme';
+import { time } from './time';
+import { track, type Block, type Track } from './track';
+
+export type Mark = 'bell' | 'done' | 'failed';
 
 export interface Live {
 	readonly element: HTMLDivElement;
+	readonly term: XTerm;
+	readonly program?: TerminalProgram;
+	readonly track: Track;
+	readonly find: Finding;
 	ended?: string;
-	// The program exited and the user's shell runs in its place.
-	shell?: boolean;
-	readonly listeners: Set<() => void>;
+	// The name of the shell in it: from the start, or once the program exited and left its place to the user's shell.
+	shell?: string;
+	// What the program in it calls itself, and whether it shows that it is at work.
+	title?: string;
+	busy?: boolean;
+	// What happened in it while it did not have the focus, and how far what runs in it is, in percent.
+	mark?: Mark;
+	progress?: number;
+	// The folder it is in; nothing on another computer.
+	readonly folder: () => string | undefined;
 	readonly focus: () => void;
-	readonly find: Readonly<{ open: boolean; query: string; caseSensitive: boolean; wholeWord: boolean; regex: boolean }>;
 	// Runs a key command; false when it does not apply now, so the key goes on to the program.
 	readonly run: (command: Command) => boolean;
-	readonly search: (previous?: boolean) => void;
-	readonly type: (query: string) => void;
-	// The find bar's focus, which Find shows again while the bar is open.
-	readonly focusing: (focus: () => void) => () => void;
+	// Puts a text where one types, as a paste, so a shell runs nothing by it.
+	readonly insert: (text: string) => void;
+	readonly drop: (files: readonly File[]) => void;
+	// Brings a command into view and marks it.
+	readonly show: (block: Block) => void;
 	// The window stops showing it; kill ends its program too, in every window, as Restart does.
 	close: (kill?: boolean) => void;
 }
 
 // The terminal shown for each chat in this window; a newer one for a chat takes over its view from one still being closed.
 export const shown = new Map<string, Live>();
+// Told when anything a terminal's name or marks show changes in any of them.
+export const watchers = new Set<() => void>();
+
+// After how long a command's end is worth a notice, and until when a shell that ends has not really started.
+const attention = 30_000;
+const settling = 2_000;
 
 // The terminal of a chat, shown in host and known by the chat id. A bot chat's program runs in main: it keeps running when
 // the window stops showing it or closes, unless it was opened only to read, and a window that opens it while it runs draws
 // what it printed so far, or starts it again, resuming it, when it no longer runs; it ends when it is restarted, which ends
 // it in every window. A shell known by the session runs on in any case until it is closed with kill. A program that exits by
 // itself leaves its terminal to the user's shell, in the same folder, until the terminal is restarted or the window stops
-// showing it. split asks for a pane beside it, or below it when down; exited takes the place of the ended line when a shell
-// exits.
+// showing it.
+// folder: where a shell starts anew, if it is still there, in place of cwd; shell: the one to start, in place of the user's own.
+// act runs the commands that are not the terminal's own, false when they do not apply; exited takes the place of the ended line
+// when a shell exits; sure asks before several lines are pasted into a shell that runs each at once.
 export function liveTerminal(
 	start: {
 		readonly program?: TerminalProgram;
 		readonly cwd?: string;
+		readonly folder?: string;
+		readonly shell?: string;
 		readonly session: string;
-		readonly split?: (down: boolean) => void;
+		readonly act: (command: Command) => boolean;
 		readonly exited?: () => void;
+		readonly sure: (lines: number) => Promise<boolean>;
 	},
 	host: HTMLElement
 ): Live {
 	const element = document.createElement('div');
 	element.className = 'h-full w-full';
 	host.appendChild(element);
-	// Web links, printed or sent as OSC 8 hyperlinks, open in the app's browser.
-	const browse = (_event: MouseEvent, url: string): void => {
-		if (/^https?:/i.test(url)) window.dispatchEvent(new CustomEvent(APP_EVENTS.showBrowser, { detail: url }));
+	// A file opens in the app when it can show it, else where it is in the file manager.
+	const open = (event: MouseEvent, path: string, folder: boolean): void => {
+		if (!(IS_MAC ? event.metaKey : event.ctrlKey)) return;
+		if (folder || window.dispatchEvent(new CustomEvent(APP_EVENTS.openFile, { detail: path, cancelable: true })))
+			void window.terminalAPI.reveal(path).catch(() => undefined);
 	};
-	const themed = (): ReturnType<typeof theme> =>
-		theme(getComputedStyle(host).color, document.documentElement.classList.contains('dark'));
+	// Web links, printed or sent as OSC 8 hyperlinks, open in the app's browser.
+	const browse = (event: MouseEvent, url: string): void => {
+		const { protocol = '', host = '', pathname = '' } = URL.parse(url) ?? {};
+		if (/^https?:$/.test(protocol)) window.dispatchEvent(new CustomEvent(APP_EVENTS.showBrowser, { detail: url }));
+		if (protocol !== 'file:' || host) return;
+		const path = local(pathname);
+		void window.terminalAPI
+			.locate({ cwd: path, paths: [path] })
+			.then(([place]) => place && open(event, place.path, place.folder))
+			.catch(() => undefined);
+	};
 	const term = new XTerm({
-		fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-		fontSize: 12,
+		allowProposedApi: true,
+		fontFamily: "ui-monospace, SFMono-Regular, Menlo, 'Cascadia Mono', Consolas, 'Symbols Nerd Font Mono', 'MesloLGS NF', monospace",
+		fontSize: size(),
 		cursorStyle: 'block',
-		allowTransparency: true,
-		theme: themed(),
-		linkHandler: { activate: browse },
+		scrollback: 10_000,
+		minimumContrastRatio: 4.5,
+		macOptionClickForcesSelection: true,
+		scrollOnEraseInDisplay: true,
+		overviewRuler: { width: 10 },
+		wordSeparator: ' ()[]{}\',"`─‘’“”|',
+		theme: theme(host),
+		linkHandler: { activate: browse, allowNonHttpProtocols: true },
 	});
-	const retheme = new MutationObserver(() => {
-		term.options.theme = themed();
-	});
-	retheme.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 	const fit = new FitAddon();
 	const finder = new SearchAddon();
 	term.loadAddon(fit);
 	term.loadAddon(finder);
 	term.loadAddon(new WebLinksAddon(browse));
+	term.loadAddon(new Unicode11Addon());
+	term.unicode.activeVersion = '11';
 	term.open(element);
 	let id = start.session;
-	const notify = (): void => {
-		for (const listener of live.listeners) listener();
-	};
-	let focusFind: (() => void) | undefined;
-	const find = { open: false, query: '', caseSensitive: false, wholeWord: false, regex: false };
-	const search = (previous = false, incremental = false): void => {
-		if (!find.query) return;
-		const options = { caseSensitive: find.caseSensitive, wholeWord: find.wholeWord, regex: find.regex, incremental };
-		if (previous) finder.findPrevious(find.query, options);
-		else finder.findNext(find.query, options);
-	};
-	const toggle = (option: 'caseSensitive' | 'wholeWord' | 'regex'): boolean => {
-		if (!find.open) return false;
-		find[option] = !find[option];
+	let info: TerminalSessionInfo | undefined;
+	const notify = (): void => watchers.forEach((watcher) => watcher());
+	const write = (data: string): void => window.terminalAPI.write({ id, data });
+	// The terminal's answers to queries in a replay are not sent, nor its notices shown: the program had them when it asked, and
+	// again they would be typed.
+	let replaying = false;
+	// Marks what happened in the terminal unless it has the focus; text: a notice too when it is out of sight.
+	const mark = (what: Mark, text?: string): void => {
+		if (replaying) return;
+		const away = !document.hasFocus() || !element.offsetParent;
+		if (!away && element.contains(document.activeElement)) return;
+		live.mark = what;
+		if (text && away) void window.app.notify(text).catch(() => undefined);
 		notify();
-		search(false, true);
+	};
+	const marks = track(term, {
+		replaying: () => replaying,
+		host: () => info?.host,
+		changed: () => {
+			// The title of the program that ran is no title of the prompt.
+			if (!marks.current?.output) Object.assign(live, { title: undefined, busy: false, progress: undefined });
+			notify();
+		},
+		ended: (block) => {
+			const { text, code, took = 0 } = block;
+			const bad = failed(block);
+			const values = { command: text.split('\n')[0].slice(0, 40), time: time(took), code };
+			mark(
+				bad ? 'failed' : 'done',
+				took < attention
+					? undefined
+					: bad
+						? i18next.t('terminal.failedNotice', { ...values, defaultValue: '{{command}} failed after {{time}} with exit code {{code}}.' })
+						: i18next.t('terminal.doneNotice', { ...values, defaultValue: '{{command}} finished in {{time}}.' })
+			);
+		},
+	});
+	const scheme = signals(term, {
+		title: (title, busy) => {
+			if (title === live.title && busy === live.busy) return;
+			live.title = title || undefined;
+			live.busy = busy;
+			notify();
+		},
+		bell: () => mark('bell'),
+		// Main reads what a bot's program tells its terminal, and tells the user.
+		notice: (text) => mark('bell', start.program && !live.shell ? undefined : text.slice(0, 120)),
+		progress: (percent) => {
+			live.progress = percent;
+			notify();
+		},
+		copy: (text) => {
+			if (!replaying && element.contains(document.activeElement)) void navigator.clipboard.writeText(text).catch(() => undefined);
+		},
+		answer: (data) => {
+			if (!replaying) write(data);
+		},
+	});
+	let painted = JSON.stringify(term.options.theme);
+	const retheme = new MutationObserver(() => {
+		const next = theme(host);
+		if (JSON.stringify(next) === painted) return;
+		painted = JSON.stringify(next);
+		term.options.theme = next;
+		scheme(document.documentElement.classList.contains('dark'));
+	});
+	retheme.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style'] });
+	// The coding agent that runs in it, a bot's or one started in the shell.
+	const running = (): TerminalProgram | undefined => (start.program && !live.shell ? start.program : marks.current?.output && agent(marks.current.text));
+	term.registerLinkProvider(links(term, () => live.folder(), open));
+	const find = finding(term, finder, notify);
+	const normal = (): boolean => term.buffer.active.type === 'normal';
+	const show = (block: Block | undefined): void => {
+		marks.selected = block;
+		const { viewportY } = term.buffer.active;
+		const line = block?.prompt.line ?? 0;
+		if (block && (line <= viewportY || line >= viewportY + term.rows - 1)) term.scrollToLine(Math.max(0, line - Math.floor(term.rows / 4)));
+		notify();
+	};
+	// Goes to the command before or after the one last gone to, or before what is in view; past the last, back to the prompt.
+	const step = (by: -1 | 1): boolean => {
+		const { blocks, selected } = marks;
+		if (!normal() || !blocks.length) return false;
+		const { viewportY, baseY } = term.buffer.active;
+		const at = selected ? blocks.indexOf(selected) : viewportY < baseY ? blocks.filter(({ prompt }) => prompt.line < viewportY).length : blocks.length;
+		const next = blocks[by < 0 ? Math.max(0, at - 1) : selected ? at + 1 : at];
+		show(next);
+		if (!next) term.scrollToBottom();
 		return true;
 	};
-	const normal = (): boolean => term.buffer.active.type === 'normal';
-	const commands: Record<Command, () => boolean> = {
+	const zoom = (by: number): boolean => {
+		const next = size(by);
+		for (const other of shown.values()) other.term.options.fontSize = next;
+		for (const other of shown.values()) other.element.dispatchEvent(new Event('fit'));
+		return true;
+	};
+	const commands: Partial<Record<Command, () => boolean>> = {
 		copy: () => term.hasSelection() && (void navigator.clipboard.writeText(term.getSelection()), true),
-		copyAndClear: () => commands.copy() && (term.clearSelection(), true),
-		paste: () => (void navigator.clipboard.readText().then((text) => term.paste(text)), true),
+		copyAndClear: () => Boolean(commands.copy?.()) && (term.clearSelection(), true),
+		paste: () => (void paste(term, running(), start.sure).catch(() => undefined), true),
 		selectAll: () => (term.selectAll(), true),
-		clear: () => (term.clear(), true),
-		splitRight: () => Boolean(start.split) && (start.split?.(false), true),
-		splitDown: () => Boolean(start.split) && (start.split?.(true), true),
-		find: () => {
-			find.open = true;
-			notify();
-			focusFind?.();
-			return true;
-		},
-		next: () => (search(), true),
-		previous: () => (search(true), true),
-		case: () => toggle('caseSensitive'),
-		word: () => toggle('wholeWord'),
-		regex: () => toggle('regex'),
+		clear: () => (term.clear(), marks.cleared(), notify(), true),
+		newline: () => Boolean(running()) && (term.input('\x1b[13;2u'), true),
+		previousCommand: () => step(-1),
+		nextCommand: () => step(1),
+		zoomIn: () => zoom(1),
+		zoomOut: () => zoom(-1),
+		zoomReset: () => zoom(0),
+		find: () => (find.show(), true),
+		next: () => (find.go(false), true),
+		previous: () => (find.go(true), true),
+		case: () => find.toggle('caseSensitive'),
+		word: () => find.toggle('wholeWord'),
+		regex: () => find.toggle('regex'),
 		lineUp: () => normal() && (term.scrollLines(-1), true),
 		lineDown: () => normal() && (term.scrollLines(1), true),
 		pageUp: () => normal() && (term.scrollPages(-1), true),
@@ -118,44 +248,52 @@ export function liveTerminal(
 		top: () => normal() && (term.scrollToTop(), true),
 		bottom: () => normal() && (term.scrollToBottom(), true),
 		escape: () => {
-			if (find.open) {
-				find.open = false;
-				notify();
-				term.focus();
-				return true;
-			}
+			if (find.open) return find.close(), true;
+			if (marks.selected) return show(undefined), true;
 			return term.hasSelection() && (term.clearSelection(), true);
 		},
 	};
 	const live: Live = {
 		element,
-		listeners: new Set(),
-		focus: () => term.focus(),
+		term,
+		program: start.program,
+		track: marks,
 		find,
-		run: (command) => commands[command](),
-		search: (previous) => search(previous),
-		type: (query) => {
-			find.query = query;
-			search(false, true);
+		folder: () => (marks.remote ? undefined : (marks.folder ?? info?.cwd)),
+		focus: () => term.focus(),
+		run: (command) => commands[command]?.() ?? start.act(command),
+		insert: (text) => {
+			term.paste(text);
+			term.focus();
 		},
-		focusing: (focus) => {
-			focusFind = focus;
-			return () => {
-				focusFind = undefined;
-			};
+		drop: (files) => {
+			// Each on its own, as a coding agent takes one path from a paste; one with a control character could end the paste early.
+			for (const file of files) {
+				const path = window.app.getPathForFile(file);
+				if (path && !/\p{Cc}/u.test(path)) term.paste(`${quote(path)} `);
+			}
+			term.focus();
 		},
+		show,
 		close: () => undefined,
 	};
 	shown.set(start.session, live);
-	const end = (ended: string): void => {
-		live.ended = ended;
+	notify();
+	const look = (): void => {
+		if (!live.mark) return;
+		live.mark = undefined;
+		notify();
+	};
+	element.addEventListener('focusin', look);
+	const end = (reason: unknown): void => {
+		live.ended = reason instanceof Error ? reason.message : String(reason);
 		notify();
 	};
 	term.attachCustomKeyEventHandler((event) => {
 		const bound = binding(event);
-		if (!bound || event.type !== 'keydown') return true;
-		if ('send' in bound) window.terminalAPI.write({ id, data: bound.send });
-		else if (!commands[bound.command]()) return true;
+		if (!bound || event.type !== 'keydown' || event.isComposing) return true;
+		if ('send' in bound) write(bound.send);
+		else if (!live.run(bound.command)) return true;
 		event.preventDefault();
 		return false;
 	});
@@ -166,32 +304,43 @@ export function liveTerminal(
 		if (held === undefined) term.write(event.data);
 		else held += event.data;
 	});
+	// What is known of the shell once it runs.
+	const settled = (created: TerminalSessionInfo): void => {
+		info = created;
+		live.shell = created.shell.split(/[\\/]/).at(-1)?.replace(/\.exe$/i, '');
+		notify();
+	};
 	const offExit = window.terminalAPI.onExit((event) => {
 		if (event.id !== id) return;
 		if (start.program && id === start.session && !event.signal) {
 			id = crypto.randomUUID();
 			const shell = id;
-			live.shell = true;
-			notify();
+			Object.assign(live, { title: undefined, busy: false, progress: undefined });
 			term.write(`\r\n\x1b[2m[${start.program} exited with code ${event.exitCode}]\x1b[0m\r\n`);
 			window.terminalAPI
 				.create({ id, cwd: start.cwd, cols: term.cols, rows: term.rows })
-				.then(() => {
+				.then((created) => {
+					settled(created);
 					// Closed while its shell was being created.
 					if (closed !== undefined) void window.terminalAPI.kill({ id: shell }).catch(() => undefined);
 				})
-				.catch((reason: unknown) => end(reason instanceof Error ? reason.message : String(reason)));
+				.catch(end);
 			return;
 		}
-		if (start.exited) start.exited();
-		else end(`Exited with code ${event.exitCode}.`);
+		const text = i18next.t('terminal.exited', { code: event.exitCode, defaultValue: 'Exited with code {{code}}.' });
+		// One that failed as it started stays, to tell why.
+		if (!start.exited || (event.exitCode !== 0 && Date.now() - (info?.createdAt ?? 0) < settling)) return end(text);
+		live.ended = text;
+		start.exited();
 	});
-	// The terminal's answers to queries in a replay are not sent: the program had them when it asked, and again they would be typed.
-	let replaying = false;
 	const input = term.onData((data) => {
-		if (!replaying) window.terminalAPI.write({ id, data });
+		if (replaying) return;
+		write(data);
+		if (marks.selected) show(undefined);
 	});
-	const resize = term.onResize(({ cols, rows }) => window.terminalAPI.resize({ id, cols, rows }));
+	const resize = term.onResize(({ cols, rows }) => {
+		if (!replaying) window.terminalAPI.resize({ id, cols, rows });
+	});
 	// Leaving the session's program or shell running, or ending it; the shell that took over from an exited program ends
 	// either way.
 	const leave = (kill: boolean): void => {
@@ -202,13 +351,14 @@ export function liveTerminal(
 	// A hidden terminal has no size, so it is fitted when it shows again; the program starts at the first real size, so it draws for it.
 	let started = false;
 	let settle: ReturnType<typeof setTimeout> | undefined;
-	const observer = new ResizeObserver(() => {
+	const sized = (): void => {
 		if (element.clientWidth === 0 || element.clientHeight === 0) return;
 		if (started) {
 			// One resize once the size settles, so a sliding panel does not redraw the program at every width it passes. It is
 			// sent even when the size is the same, so the program takes this window's size again after another window's.
 			clearTimeout(settle);
 			settle = setTimeout(() => {
+				if (replaying) return;
 				fit.fit();
 				window.terminalAPI.resize({ id, cols: term.cols, rows: term.rows });
 			}, 100);
@@ -216,26 +366,42 @@ export function liveTerminal(
 		}
 		fit.fit();
 		started = true;
-		window.terminalAPI
-			.create({ id, cwd: start.cwd, cols: term.cols, rows: term.rows, session: start.session, ...(start.program ? { program: start.program } : {}) })
-			.then((info) => {
+		const create = (cwd?: string): Promise<TerminalSessionInfo> =>
+			window.terminalAPI.create({
+				id,
+				cwd,
+				cols: term.cols,
+				rows: term.rows,
+				session: start.session,
+				...(start.program ? { program: start.program } : {}),
+				...(start.shell ? { shell: start.shell } : {}),
+			});
+		create(start.folder ?? start.cwd)
+			// Its last folder is gone.
+			.catch((reason: unknown) => (start.folder ? create(start.cwd) : Promise.reject(reason)))
+			.then(async (created) => {
 				// Closed while it was being created, which showed it in this window, unless a newer terminal shows the chat now.
 				if (closed !== undefined) return shown.has(start.session) ? undefined : leave(closed);
+				if (start.program) info = created;
+				else settled(created);
 				// The size changed while it was being created, when main could not take it.
-				if (term.cols !== info.cols || term.rows !== info.rows) window.terminalAPI.resize({ id, cols: term.cols, rows: term.rows });
-				if (info.replay) {
+				if (term.cols !== created.cols || term.rows !== created.rows) window.terminalAPI.resize({ id, cols: term.cols, rows: term.rows });
+				if (created.replay) {
 					replaying = true;
-					term.write(info.replay, () => {
-						replaying = false;
-					});
+					await replay(term, created.replay);
+					replaying = false;
+					sized();
+					notify();
 				}
 				term.write(held ?? '');
 				held = undefined;
-				term.focus();
+				if (!document.activeElement?.closest('.xterm')) term.focus();
 			})
-			.catch((reason: unknown) => end(reason instanceof Error ? reason.message : String(reason)));
-	});
+			.catch(end);
+	};
+	const observer = new ResizeObserver(sized);
 	observer.observe(element);
+	element.addEventListener('fit', sized);
 	live.close = (kill = false) => {
 		if (closed !== undefined) return;
 		closed = kill;
@@ -250,6 +416,7 @@ export function liveTerminal(
 		leave(kill);
 		term.dispose();
 		element.remove();
+		notify();
 	};
 	return live;
 }

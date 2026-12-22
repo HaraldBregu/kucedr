@@ -11,6 +11,8 @@ const APP_INTERNAL =
 // Set by the editor terminal or Claude Code session the app was started from; a Claude Code in this terminal would
 // connect to that editor's IDE server instead and report it disconnected.
 const LAUNCHER = /^(?:VSCODE_.*|CLAUDE_CODE_SSE_PORT|CLAUDECODE|ENABLE_IDE_INTEGRATION|TERM_PROGRAM_VERSION)$/;
+// Set by the terminal the app was started from, which a program here would take this one for and use what only that one has.
+const TERMINAL = /^(?:KITTY_.*|GHOSTTY_.*|WEZTERM_.*|ITERM_.*|LC_TERMINAL(?:_VERSION)?|ALACRITTY_.*|KONSOLE_.*|WARP_.*|WT_SESSION|WT_PROFILE_ID|VTE_VERSION|TMUX|TMUX_PANE)$/;
 
 export class EnvironmentManager {
 	private loginEnvironment?: Promise<Readonly<Record<string, string>>>;
@@ -45,7 +47,7 @@ export class EnvironmentManager {
 		}
 
 		return {
-			...Object.fromEntries(Object.entries({ ...inherited, ...login }).filter(([name]) => !LAUNCHER.test(name))),
+			...Object.fromEntries(Object.entries({ ...inherited, ...login }).filter(([name]) => !LAUNCHER.test(name) && !TERMINAL.test(name))),
 			TERM: 'xterm-256color',
 			COLORTERM: 'truecolor',
 			TERM_PROGRAM: app.getName(),

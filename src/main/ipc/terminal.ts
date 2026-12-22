@@ -1,4 +1,5 @@
-import { BrowserWindow, ipcMain, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron';
+import path from 'node:path';
+import { BrowserWindow, ipcMain, shell, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron';
 import { TerminalChannels } from '../../shared/ipc_channels_definitions';
 import {
 	terminalPrograms,
@@ -11,7 +12,9 @@ import { installed } from '../coding/agents/installed';
 import type { EventBus } from '../event_bus';
 import type { AppRegistry } from '../apps/app_registry';
 import type { LoggerService } from '../shared';
+import { locate } from '../terminal/locate';
 import type { PtyManager } from '../terminal/manager';
+import { ShellDetector } from '../terminal/shell';
 import type { WindowContextManager } from '../window_context';
 import { wrapIpcHandler } from './core/error_handler';
 import type { IpcModule } from './core/module';
@@ -20,6 +23,7 @@ const terminalIdPattern = /^[a-zA-Z0-9][a-zA-Z0-9_-]{7,127}$/;
 const maximumTerminalDataLength = 1024 * 1024;
 const maximumCwdLength = 4096;
 const maximumDimension = 1000;
+const maximumPaths = 64;
 
 export interface TerminalIpcDeps {
 	readonly logger: LoggerService;
@@ -63,6 +67,40 @@ export class TerminalIpc implements IpcModule<TerminalIpcDeps> {
 					}
 				});
 			}, TerminalChannels.programs)
+		);
+
+		ipcMain.handle(
+			TerminalChannels.shells,
+			wrapIpcHandler((event) => {
+				this.assertTrustedSender(event, windows, apps);
+				const detector = new ShellDetector();
+				return detector.list().map((item) => detector.name(item));
+			}, TerminalChannels.shells)
+		);
+
+		// Which words of a terminal's output are files or folders, for the links it shows on them.
+		ipcMain.handle(
+			TerminalChannels.locate,
+			wrapIpcHandler((event, value: unknown) => {
+				this.assertTrustedSender(event, windows, apps);
+				const { cwd, paths } = this.record(value);
+				if (!Array.isArray(paths) || paths.length > maximumPaths) throw new Error('Terminal paths are invalid.');
+				return locate(
+					this.path(cwd),
+					paths.map((item) => this.text(item))
+				);
+			}, TerminalChannels.locate)
+		);
+
+		ipcMain.handle(
+			TerminalChannels.reveal,
+			wrapIpcHandler(async (event, value: unknown) => {
+				this.assertTrustedSender(event, windows, apps);
+				const file = this.path(value);
+				const [found] = await locate(file, [file]);
+				if (!found) throw new Error('The file is no longer there.');
+				shell.showItemInFolder(found.path);
+			}, TerminalChannels.reveal)
 		);
 
 		ipcMain.on(TerminalChannels.write, (event, value: unknown) => {
@@ -129,6 +167,7 @@ export class TerminalIpc implements IpcModule<TerminalIpcDeps> {
 		) {
 			throw new Error('Terminal working directory is invalid.');
 		}
+		if (record.shell !== undefined && (typeof record.shell !== 'string' || !/^[\w.-]{1,32}$/.test(record.shell))) throw new Error('Terminal shell is invalid.');
 		const program = terminalPrograms.find((name) => name === record.program);
 		if (record.program !== undefined && !program) throw new Error('Terminal program is invalid.');
 		// A bot chat's terminal is known by the chat id.
@@ -140,6 +179,7 @@ export class TerminalIpc implements IpcModule<TerminalIpcDeps> {
 			...(record.cwd === undefined ? {} : { cwd: record.cwd }),
 			...(program ? { program } : {}),
 			...(typeof record.session === 'string' ? { session: record.session } : {}),
+			...(typeof record.shell === 'string' ? { shell: record.shell } : {}),
 		};
 	}
 
@@ -173,6 +213,17 @@ export class TerminalIpc implements IpcModule<TerminalIpcDeps> {
 			throw new Error('Terminal request must be an object.');
 		}
 		return value as Record<string, unknown>;
+	}
+
+	private text(value: unknown): string {
+		if (typeof value !== 'string' || !value || value.length > maximumCwdLength || value.includes('\0')) throw new Error('Terminal path is invalid.');
+		return value;
+	}
+
+	private path(value: unknown): string {
+		const text = this.text(value);
+		if (!path.isAbsolute(text)) throw new Error('Terminal path must be absolute.');
+		return text;
 	}
 
 	private id(value: unknown): string {

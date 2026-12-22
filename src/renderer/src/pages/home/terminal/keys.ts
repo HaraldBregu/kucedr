@@ -1,13 +1,17 @@
+import { SHORTCUTS } from '@shared/app_types';
 import { platform } from '@/lib/platform';
+import { combo } from './combo';
+
+type Listed = Extract<(typeof SHORTCUTS)[number], { readonly command: string }>;
+
 export type Command =
-	| 'copy'
+	| Listed['command']
 	| 'copyAndClear'
-	| 'paste'
 	| 'selectAll'
-	| 'clear'
-	| 'splitRight'
-	| 'splitDown'
-	| 'find'
+	| 'left'
+	| 'right'
+	| 'up'
+	| 'down'
 	| 'next'
 	| 'previous'
 	| 'case'
@@ -22,7 +26,6 @@ export type Command =
 	| 'escape';
 
 export type Binding = { readonly send: string } | { readonly command: Command };
-
 
 // The terminal's keybindings, keyed by the keys pressed with their modifiers in the order meta, ctrl, alt, shift.
 const sends: Record<string, string> =
@@ -53,19 +56,25 @@ const sends: Record<string, string> =
 				'ctrl+alt+g': '\x07',
 			};
 
+// The shortcuts of Settings, then the further keys for the same and for what they do not list.
 const commands: Record<string, Command> = {
+	...Object.fromEntries(
+		SHORTCUTS.filter((shortcut): shortcut is Listed => 'command' in shortcut).map((shortcut) => [combo(shortcut[platform]), shortcut.command])
+	),
 	escape: 'escape',
 	f3: 'next',
 	'shift+f3': 'previous',
+	'ctrl+shift+`': 'new',
+	'ctrl+shift+~': 'new',
 	...(platform === 'mac'
 		? {
-				'meta+c': 'copy',
-				'meta+v': 'paste',
 				'meta+a': 'selectAll',
-				'meta+k': 'clear',
-				'meta+d': 'splitRight',
-				'meta+shift+d': 'splitDown',
-				'meta+f': 'find',
+				'meta+=': 'zoomIn',
+				'meta+shift++': 'zoomIn',
+				'meta+alt+arrowleft': 'left',
+				'meta+alt+arrowright': 'right',
+				'meta+alt+arrowup': 'up',
+				'meta+alt+arrowdown': 'down',
 				'meta+g': 'next',
 				'meta+shift+g': 'previous',
 				'meta+alt+c': 'case',
@@ -79,11 +88,13 @@ const commands: Record<string, Command> = {
 				'meta+end': 'bottom',
 			}
 		: {
-				'ctrl+shift+c': 'copy',
 				'ctrl+shift+v': 'paste',
-				'ctrl+f': 'find',
-				'ctrl+shift+e': 'splitRight',
-				'ctrl+shift+o': 'splitDown',
+				'ctrl+=': 'zoomIn',
+				'ctrl+shift++': 'zoomIn',
+				'ctrl+alt+arrowleft': 'left',
+				'ctrl+alt+arrowright': 'right',
+				'ctrl+alt+arrowup': 'up',
+				'ctrl+alt+arrowdown': 'down',
 				'alt+c': 'case',
 				'alt+w': 'word',
 				'alt+r': 'regex',
@@ -92,7 +103,6 @@ const commands: Record<string, Command> = {
 				...(platform === 'win'
 					? {
 							'ctrl+c': 'copyAndClear',
-							'ctrl+v': 'paste',
 							'ctrl+alt+pageup': 'lineUp',
 							'ctrl+alt+pagedown': 'lineDown',
 							'ctrl+home': 'top',
@@ -107,16 +117,21 @@ const commands: Record<string, Command> = {
 			}),
 };
 
-// The binding of a key press, if the terminal has one. Letters are read from the physical key under Option, which
-// types another character, and digits always, as Shift turns them into symbols.
+// The binding of a key press, if the terminal has one. Letters are read from the physical key under Option, which types another
+// character, and on a keyboard without them; digits always, and brackets with Shift, which turns them into symbols.
 export function binding(event: KeyboardEvent): Binding | undefined {
-	const name = /^Digit\d$/.test(event.code)
-		? event.code.slice(5)
-		: event.altKey && /^Key[A-Z]$/.test(event.code)
-			? event.code.slice(3).toLowerCase()
-			: event.key.toLowerCase();
-	const combo = [event.metaKey && 'meta', event.ctrlKey && 'ctrl', event.altKey && 'alt', event.shiftKey && 'shift', name].filter(Boolean).join('+');
-	if (combo in sends) return { send: sends[combo] };
-	if (combo in commands) return { command: commands[combo] };
+	const { code, key } = event;
+	const name = /^Digit\d$/.test(code)
+		? code.slice(5)
+		: event.shiftKey && /^Bracket(?:Left|Right)$/.test(code)
+			? code === 'BracketLeft'
+				? '['
+				: ']'
+			: /^Key[A-Z]$/.test(code) && (event.altKey || !/^[ -~]$/.test(key))
+				? code.slice(3).toLowerCase()
+				: key.toLowerCase();
+	const pressed = [event.metaKey && 'meta', event.ctrlKey && 'ctrl', event.altKey && 'alt', event.shiftKey && 'shift', name].filter(Boolean).join('+');
+	if (pressed in sends) return { send: sends[pressed] };
+	if (pressed in commands) return { command: commands[pressed] };
 	return undefined;
 }
