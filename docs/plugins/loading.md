@@ -7,7 +7,7 @@
 | Bundled | `<resourceRoot>/resources/plugins` (`plugins_bundled_root.ts`) | `true` |
 | User | `~/.kucedr/plugins` (`plugins_root.ts`; `KUCEDR_E2E_DATA_ROOT` overrides `~/.kucedr`) | `false` |
 
-Bundled plugins ship inside the app and can be disabled but not removed. User plugins are installed through the app (see [install.md](install.md)) or by copying a folder into the user root.
+Bundled plugins ship inside the app. They can't be removed, and all but the core plugin (`bootstrap`) can be disabled. User plugins are installed through the app (see [install.md](install.md)), which turns them on, or by copying a folder into the user root, which leaves them off until the user turns them on in Settings → Plugins.
 
 ## Scanning
 
@@ -21,13 +21,7 @@ Bundled plugins ship inside the app and can be disabled but not removed. User pl
 
 ### Bundled vs user with the same id
 
-A user plugin with the same id as a bundled one **replaces** it, unless the bundled version is newer:
-
-- user version ≥ bundled version → the user copy wins
-- bundled version > user version → the user copy is ignored
-- bundled copy failed to load → the user copy wins
-
-`compareVersions()` (`plugins_version_compare.ts`) compares `major.minor.patch` only; pre-release and build tags are ignored.
+The bundled plugin always wins, whatever the versions, also when it failed to load. The user copy is skipped with a console warning and does not show in Settings, and an install with a bundled plugin's id is refused.
 
 ## Cache and refresh
 
@@ -46,10 +40,17 @@ The cache is cleared:
 `pluginsStore` (`plugins_store.ts`) is an `electron-store` file at `~/.kucedr/plugins/settings.json`:
 
 ```ts
-{ disabled: string[]; settings: Record<id, Record<key, string>>; secrets: Record<id, Record<key, string>> }
+{
+	disabled: string[];
+	enabled: string[];
+	settings: Record<id, Record<key, string>>;
+	secrets: Record<id, Record<key, string>>;
+	capabilities: Record<id, string[]>;
+	scriptSettings: Record<script, Record<key, string>>;
+}
 ```
 
-`setPluginEnabled(id, enabled)` adds the id to or removes it from `disabled`. Plugins are enabled by default. `CORE_PLUGIN_ID` (`'kucedr'`) cannot be disabled. No bundled plugin uses that id today; the shipped content plugin is `bootstrap`, so it can be disabled like any other.
+`setPluginEnabled(id, enabled)` moves the id between `disabled` and `enabled`. A bundled plugin is on unless its id is in `disabled`. A user plugin is off unless its id is in `enabled`: a first install through the app adds it there, an update keeps the state, and a folder copied in by hand starts off. `CORE_PLUGIN_ID` (`'bootstrap'`) cannot be disabled.
 
 Disabling hides every contribution: `pluginDirs()` and `pluginProviders()` skip disabled ids. The files stay on disk.
 

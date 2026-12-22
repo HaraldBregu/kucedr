@@ -12,20 +12,20 @@ A plugin is one folder that can contribute four kinds of things:
 | **mcp** | `mcp/<server-id>/mcp.json` or `mcp/servers.json` | The local MCP loader |
 | **providers** | Provider fields in the plugin's own `manifest.json` | The provider catalog (`readCatalog()`) |
 | **skills** | `skills/<skill-id>/SKILL.md` | The skills loader |
-| **scripts** | `scripts/<script-id>/manifest.json` | `pluginScripts()`, listed in the system prompt, loaded through `load_script` and run through `run_script` (see [PLUGIN_SCRIPTS.md](PLUGIN_SCRIPTS.md)) |
+| **scripts** | `scripts/<script-id>/manifest.json` | `pluginScripts()`; the agent lists, loads and runs them through the `application` tool, actions `script_list`, `script_load` and `script_run` (see [PLUGIN_SCRIPTS.md](PLUGIN_SCRIPTS.md)) |
 
 ## Where plugins live
 
 | Location | Contents |
 | --- | --- |
-| `resources/plugins/<id>/` | Built-in plugins, packaged with the app (`bundledPluginsRoot()`). They can be disabled but not removed. |
-| `resources/plugins/kucedr/` | The core plugin (`CORE_PLUGIN_ID`). It can't be disabled, removed, or replaced, and installed plugins can't use the id `kucedr`. |
-| `~/.kucedr/plugins/<id>/` | Plugins installed from Settings → Plugins (`pluginsRoot()`). An installed plugin overrides a built-in plugin with the same id. |
-| `~/.kucedr/plugins/settings.json` | The ids of disabled plugins (`pluginsStore`; everything else is enabled) and each plugin's `settings` values, keyed by plugin id. |
+| `resources/plugins/<id>/` | Built-in plugins, packaged with the app (`bundledPluginsRoot()`). They can't be removed or replaced, and installed plugins can't use their ids. |
+| `resources/plugins/bootstrap/` | The core plugin (`CORE_PLUGIN_ID`), with the built-in apps, skills, scripts and themes. It can't be disabled either. |
+| `resources/plugins/kucedr/` | The models included with a Kucedr account, and a Google search skill. It can be disabled. |
+| `~/.kucedr/plugins/<id>/` | Plugins installed from Settings → Plugins (`pluginsRoot()`). A folder with the id of a built-in plugin is skipped. |
+| `~/.kucedr/plugins/settings.json` | `pluginsStore`: the ids of disabled built-in plugins and of enabled installed ones, and each plugin's `settings` values, keyed by plugin id. |
 
-Every built-in folder except `kucedr/` is a provider plugin: just `manifest.json` and `assets/`.
-The core plugin ships the built-in apps (Arcade, Tetris, Triangle), skills, and an empty
-`mcp/servers.json`.
+All other providers are plugins of the catalogue, installed during setup or from Settings → Plugins.
+A plugin installed by the app starts on; a folder copied into `~/.kucedr/plugins` by hand starts off.
 
 Plugin files are never copied into `~/.kucedr/apps`, `providers`, `mcp`, or `skills`. Each loader
 also scans the matching folder of every enabled plugin through `pluginDirs(kind)`. Removing a
@@ -129,7 +129,7 @@ Kucedr never runs `npm install` or lifecycle scripts, so a stdio MCP server must
 
 ## Enabling, disabling, removing
 
-- `setPluginEnabled()` adds or removes the id in the disabled list. The core plugin can't be
+- `setPluginEnabled()` moves the id between the `disabled` and `enabled` lists. The core plugin can't be
   disabled. A disabled plugin's contributions disappear from every list at once.
 - `removePlugin()` deletes an installed plugin's folder. Built-in plugins can't be removed.
 - Deleting a plugin's app from Settings → Apps is refused; disable or remove the plugin instead.

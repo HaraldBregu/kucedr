@@ -7,7 +7,7 @@
 | Remote catalog by id | `installCatalogPlugin(id)` | Settings → Plugins (Available, Marketplace), onboarding plugins step |
 | Any https URL | `downloadPlugin(url)` | `window.plugins.installUrl` (IPC exists; no renderer UI calls it today) |
 | Local folder | `installPlugin(folder)` | Internal, called by the two above |
-| Manual | Copy a folder into `~/.kucedr/plugins/<id>` | Picked up by the watcher |
+| Manual | Copy a folder into `~/.kucedr/plugins/<id>` | Picked up by the watcher; starts off, and is turned on in Settings → Plugins |
 
 ## Catalog
 
@@ -39,7 +39,7 @@ For each entry it reads `manifest.json` from `raw.githubusercontent.com` at `ref
 - Icons are the manifest's `assets/` files at `ref`.
 - Unknown values in `contains` are dropped.
 
-`availablePlugins()` returns catalog entries that are not installed (`update: false`), plus installed ones whose catalog version is newer (`update: true`). The comparison includes bundled plugins, so a newer catalog release of a bundled plugin shows as an update. Installing it puts a user copy in `~/.kucedr/plugins`, which then replaces the bundled one (see [loading.md](loading.md)).
+`availablePlugins()` returns catalog entries that are not installed (`update: false`), plus installed ones whose catalog version is newer (`update: true`). Bundled plugins are left out: they update with the app, and a user copy of one is not loaded (see [loading.md](loading.md)).
 
 ## Download
 
@@ -65,21 +65,22 @@ For each entry it reads `manifest.json` from `raw.githubusercontent.com` at `ref
 1. Copies the source to `~/.kucedr/plugins/.install-<uuid>` (symlinks copied verbatim so the next step can catch them).
 2. `readPlugin(staging, null)` runs the full manifest checks (see [manifest.md](manifest.md)). The id comes from the manifest, not the folder name.
 3. `validatePluginContents()` checks every contribution with the loader that will serve it:
-   - id must not be `kucedr` (reserved)
+   - id must not be that of a bundled plugin (`bootstrap`, `kucedr`)
    - `apps/<id>`: valid app manifest, and the `metadata.entry` file exists
    - `mcp/`: `listLocalMcpServers()` on the folder reports no diagnostics
    - `scripts/<id>`: `readPluginScript()` passes
    - `skills/<id>`: `validateSkill()` passes
 4. If `~/.kucedr/plugins/<id>` exists, renames it to `.backup-<uuid>`.
 5. Renames staging to `<id>`. If that fails, the backup is restored.
-6. Clears the scan cache and returns the new `PluginInfo`.
-7. Always deletes staging and backup folders.
+6. A new plugin starts enabled; an update keeps its on or off state.
+7. Clears the scan cache and returns the new `PluginInfo`.
+8. Always deletes staging and backup folders.
 
 Installing the same id again is an in-place upgrade or downgrade. Settings and secrets are keyed by id, so they carry over.
 
 ## Remove
 
-`removePlugin(id)` (`plugins_remove.ts`) deletes the plugin folder and clears the cache. Bundled plugins can't be removed (`Built-in plugins can be disabled but not removed.`). Stored settings, secrets, and the `disabled` entry are **not** cleaned up. If the bundled plugin with the same id exists, it takes over again.
+`removePlugin(id)` (`plugins_remove.ts`) deletes the plugin folder and clears the cache. Bundled plugins can't be removed (`Built-in plugins can be disabled but not removed.`). The plugin's settings, secrets and on or off state go with it, as do the settings of its scripts that no other plugin has and the MCP servers it added.
 
 ## Safety summary
 
@@ -87,7 +88,7 @@ Installing the same id again is an in-place upgrade or downgrade. Settings and s
 - Archives can't carry links or special files; user plugin folders are re-checked for links on every read.
 - Paths in contribution manifests (app entries, script entries and instructions) must be relative, with no `..`, `.`, empty segments, or backslashes.
 - Icons are capped at 256 KB.
-- Plugins can't claim the `kucedr` id.
+- Plugins can't claim the id of a bundled plugin.
 - A plugin's MCP servers, local (`mcp/<id>/mcp.json`) and remote (`mcp/<id>/manifest.json`), are saved enabled when the plugin is installed or updated, so installing a plugin runs its local servers. Their tools ask before each call unless the user allows them.
 - Script output is shown in a sandboxed iframe with a CSP that blocks network access (see [scripts.md](scripts.md)).
 

@@ -8,8 +8,7 @@ Kucedr should not build charts or any other renderer itself. Plugins provide scr
 
 - Each plugin can have a `scripts/` folder with one folder per script.
 - Each script ships an `instructions.md`, linked from its manifest as `metadata.instructions`, describing how to use it.
-- The system prompt lists every enabled script (name, title, description, fence, instructions path) in a `# Scripts` section, but never its instructions or input schema.
-- The agent loads a script's instructions with **`load_script`** and runs it by name with **`run_script`**.
+- The agent reaches scripts through the **`application`** tool: action **`script_list`** returns every enabled script (name, title, description), **`script_load`** returns a script's instructions, and **`script_run`** runs it by name. The system prompt doesn't list scripts.
 - A script's Node entry returns HTML+JS, which Kucedr frames in the chat reply and in the workspace editor.
 - Scripts of type `PRE_TOOL_USE` and `POST_TOOL_USE` run before and after every agent tool call instead. See [PLUGIN_SCRIPT_HOOKS.md](PLUGIN_SCRIPT_HOOKS.md).
 
@@ -57,30 +56,18 @@ Rules:
 - **Determinism:** the same input and theme must give the same HTML. Chat and the editor re-render from the stored input, so HTML is never saved in history or sent to the model.
 - **`fence`:** optional. It names the code-block language this script renders inside markdown files.
 - **`height`:** the frame's initial height. A script sizes the frame to its content by posting `parent.postMessage({ type: 'kucedr:script-height', height }, '*')`. The frame accepts it only from its own iframe and clamps it to 80–2000 px.
-- **Usage:** document input fields, limits, and examples in the script's `metadata.instructions` markdown file; the manifest `description` is what the agent sees in the prompt catalog to choose between scripts. Script manifests do not need an `inputSchema`; existing schemas remain accepted for installed plugins but are never added to the prompt.
+- **Usage:** document input fields, limits, and examples in the script's `metadata.instructions` markdown file; the manifest `description` is what the agent sees in the result of `script_list` to choose between scripts. Script manifests do not need an `inputSchema`; existing schemas remain accepted for installed plugins but are never shown to the agent.
 
-## The agent: a prompt catalog plus two tools
+## The agent: three actions of `application`
 
-### `# Scripts` prompt section
+`src/main/agent/tools/application/`, one file per action. A bot gets the same actions as tools of their own (`src/shared/splits/app.ts`).
 
-`src/main/agent/system/system_add_scripts_prompt.ts`. `buildSystemPrompt()` appends it when `run_script` is among the eligible tools, with `pluginScripts()` as the catalog. It holds the load → build → run → retry steps, the general rules (no invented data, omit optional fields and `title`, fence blocks in markdown), and one line per script with its instructions path. There is no list tool: the catalog is in the prompt.
-
-### `load_script`
-
-`src/main/agent/tools/plugin/load.ts`. Input: `{ name: string }`. Returns the script's `metadata.instructions` markdown. An unknown name is an error that lists the valid names. Registered, classified and required alongside `run_script`.
-
-### `run_script`
-
-`src/main/agent/tools/plugin/run.ts`, built with the `tool()` factory.
-
-- Input: `{ name: string, input: object }`. The prompt catalog names the scripts; `load_script` documents their inputs.
-- `run`:
-  1. Look up `name`. An unknown name is an error that lists the valid names.
+- **`script_list`** (`list.ts`): no input. Returns `{ name, title, description }` of every enabled UI script.
+- **`script_load`** (`script.ts`): `{ name: string }`. Returns the script's `metadata.instructions` markdown. It must come before `script_run`.
+- **`script_run`** (`script.ts`): `{ name: string, input: object }`; `script_load` documents the input.
+  1. Look up `name`. An unknown name is an error that lists the valid names, in both actions.
   2. Call `renderPluginScript(name, input, 'light')` to make sure the input renders.
-  3. Return `{ ok: true, shown: "<title> displayed to the user" }`. The model never sees the HTML.
-- `category: 'integration'`. It's in the `READ` set in `execution/capability.ts`.
-- Registered in `builtinTools()` only when at least one plugin script is enabled, and listed in `requiredIds` in `run_stream.ts` so it's always loaded and never needs `tool_search`.
-
+  3. Return `{ ok: true, shown: "<title> displayed to the user.", script }`. The model never sees the HTML.
 
 ## Example: `resources/plugins/bootstrap/scripts/chart/`
 
@@ -116,7 +103,7 @@ Rules:
   - It prepends a CSP meta tag (`components/plugin-script/document.ts`): `default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:`.
   - It shows a `Skeleton` while loading and the error text on failure.
 - **`hooks/use-plugin-scripts.ts`**: `usePluginScripts()` with lookups `byName` and `byFence`.
-- **Chat**: `PluginScriptCard.tsx`. In `AssistantMessage.tsx`, the branch is `isScriptTool(tool.type)`, which matches `run_script` and the legacy `run_plugin_script` of saved chats, and the card renders `<PluginScriptFrame script={…} input={input.input} />`. The skeleton-while-streaming and error-fallback behaviour stays.
+- **Chat**: `PluginScriptCard.tsx`. In `AssistantMessage.tsx`, the branch is `isScriptTool(tool)`, which matches `application` with the action `script_run` and the legacy `run_plugin_script` of saved chats, and the card renders `<PluginScriptFrame script={…} input={input.input} />`. The skeleton-while-streaming and error-fallback behaviour stays.
 - **Editor**: `CodeBlock.tsx` looks up `byFence.get(language)` and renders `<PluginScriptFrame>` with the parsed JSON. Click-to-edit and the invalid-JSON message stay.
 
 ## Skipped
@@ -128,12 +115,12 @@ Rules:
 
 ## Verification
 
-1. Settings → Plugins should show **Bootstrap** (built-in, enabled). The system prompt (debug log) should contain a `# Scripts` section listing each script and its instructions path, with no input schemas.
+1. Settings → Plugins should show **Bootstrap** (built-in, enabled). `application` with the action `script_list` should return each script, with no input schemas.
 2. **Chat:** try:
-   - "bar chart of 10,20,15,30 for Jan–Apr", "line chart of revenue and cost by quarter: …", "pie chart of market share: …". Each should produce `load_script` then `run_script` with `name: "chart"` and render in a frame.
+   - "bar chart of 10,20,15,30 for Jan–Apr", "line chart of revenue and cost by quarter: …", "pie chart of market share: …". Each should produce `application` with `script_load`, then with `script_run` and `name: "chart"`, and render in a frame.
    - Switch themes: the charts should re-render. Reload: they should still render.
 3. **Bad input:** a call with a missing `xKey` should return the script's error, and the agent should retry once with fixed input.
 4. **Editor:** a ```` ```chart ```` block should render through the same script. Edit the JSON and it re-renders; the saved file changes only where you edited.
-5. **Disable the plugin:** `load_script`, `run_script` and the `# Scripts` section should disappear, and ```` ```chart ```` blocks should show as code. Enable it again and they come back with no restart.
+5. **Disable the plugin** (an installed one; Bootstrap can't be disabled): its scripts should leave `script_list`, and its fenced blocks should show as code. Enable it again and they come back with no restart.
 6. **Sandbox:** a `fetch` from inside the frame should be blocked by the CSP.
 7. Run `npm run typecheck:app` and lint.

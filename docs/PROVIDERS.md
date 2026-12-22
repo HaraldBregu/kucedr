@@ -1,10 +1,9 @@
 # Provider Reference
 
-> **2026-12-16:** provider plugins are no longer built in. Since 2026-12-05 they install from the plugin catalogue (30 plugins in the plugins registry on this date), during setup or from Settings → Plugins, and `resources/plugins/` holds only `bootstrap`, `kcdr-backups`, `kcdr-database` and `kcdr-skills` (the last three merged into `bootstrap` 2026-12-20). What follows inventories the manifests as they were when bundled; the catalogue is the current list.
+> **2026-12-16:** provider plugins are no longer built in. Since 2026-12-05 they install from the plugin catalogue (30 plugins in the plugins registry on this date), during setup or from Settings → Plugins, and `resources/plugins/` holds only `bootstrap`, which has no provider, and `kucedr`, the models included with a Kucedr account. What follows inventories the manifests as they were when bundled; the catalogue is the current list.
 
-Kucedr ships 31 provider manifests as built-in plugins under `resources/plugins/<id>/manifest.json`. This page inventories the 23
-model, search, and database providers, their cataloged services, and whether the current runtime
-can execute each service.
+This page inventories 23 model, search, and database providers of the plugin catalogue, their
+cataloged services, and whether the current runtime can execute each service.
 
 The inventory covers model, search, and database providers. See [Kucedr Feature Reference](FEATURES.md) and [Account and Cloud Architecture](CLOUD.md) for runtime paths.
 
@@ -19,7 +18,7 @@ For Microsoft MCP app registration, permissions, and environment configuration, 
 | Partial      | Execution code exists, but a normal configuration or selection path is incomplete.             |
 | Mixed        | At least one cataloged capability works, while another capability is catalog only.             |
 | Catalog only | Kucedr can display or select the service, but the runtime has no execution adapter for it.     |
-| Code only    | Adapter support exists, but Kucedr does not ship a provider manifest that makes it selectable. |
+| Code only    | Adapter support exists, but no provider manifest makes it selectable.                          |
 
 A manifest is not proof that a service is executable. The provider-specific factories under
 `src/main/models/adapters` determine runtime support.
@@ -56,9 +55,9 @@ Most integrations use one API key. The exceptions are:
   Qwen realtime voice also exposes its workspace and regional options in model settings.
 - **Z.ai GLM 5.3 FlashX** uses the normal API and is unavailable with Coding Plan credentials.
 
-## Built-in provider inventory
+## Provider inventory
 
-Provider links below point to the credential or account page declared by the corresponding
+Each provider below is a plugin of the catalogue; none ships with the app. Provider links below point to the credential or account page declared by the corresponding
 manifest.
 
 | Provider                                                                           | ID                  | Cataloged capabilities                                           | Runtime coverage                                                         |
@@ -89,7 +88,7 @@ manifest.
 
 ## Model and service catalog
 
-Names and IDs match the bundled manifests. Model metadata links to the official API documentation and declares supported request options. Existing entries are preserved; provider deprecations and account restrictions still apply.
+Names and IDs match the plugins' manifests. Model metadata links to the official API documentation and declares supported request options. Existing entries are preserved; provider deprecations and account restrictions still apply.
 
 ### Chat and research
 
@@ -257,8 +256,8 @@ Verification uses manifest validation, mocked HTTP/WebSocket contract tests, hig
 
 ## Custom and plugin providers
 
-Kucedr merges bundled manifests with provider folders from its application-data `providers`
-directory. A local provider with the same normalized ID overrides the bundled manifest, and the
+Kucedr merges the manifests of enabled plugins with provider folders from its application-data `providers`
+directory. A local provider with the same normalized ID overrides the plugin's manifest, and the
 catalog watches the directory for changes. The current Settings UI does not open this directory or
 import provider folders.
 
@@ -271,17 +270,16 @@ A provider manifest requires `providerId` and `providerName`. It declares capabi
 fields depending on the capability. Optional provider fields include `apiKeyUrl`, authentication,
 and icon paths. Model entries declare their type, authentication, location, and prompt attachment
 metadata where applicable. Use the [manifest validator](../src/shared/providers/validation.ts) and
-bundled manifests as the schema reference.
+the manifests of installed plugins as the schema reference.
 
 Custom chat providers whose ID is not `anthropic` or `openai` are routed through the
-OpenAI-compatible Chat Completions client. The reserved custom local provider can discover
-models from an Ollama service in **Settings → Providers → Models**; its bundled `ollama` manifest
-does not declare fixed model IDs. Other capabilities require an adapter in the corresponding
+OpenAI-compatible Chat Completions client. The `ollama` plugin of the catalogue discovers the
+models of an Ollama service; its manifest does not declare fixed model IDs. Other capabilities require an adapter in the corresponding
 runtime factory; adding only a manifest makes the service catalog only.
 
 ## Source of truth
 
-- Built-in declarations: [`resources/plugins`](../resources/plugins)
+- Provider declarations: the plugins registry; the Kucedr account's own models: [`resources/plugins/kucedr`](../resources/plugins/kucedr)
 - Manifest schema and validation: [`src/shared/providers/validation.ts`](../src/shared/providers/validation.ts)
 - Catalog loading and local overrides: [`src/main/models.ts`](../src/main/models.ts)
 - Runtime adapters: [`src/main/models/adapters`](../src/main/models/adapters)

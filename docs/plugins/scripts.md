@@ -12,7 +12,7 @@ A script is a small Node program a plugin ships. It has one of two types (`PLUGI
 ```
 scripts/<name>/
   manifest.json
-  instructions.md      loaded by the agent through load_script
+  instructions.md      loaded by the agent through application (action script_load)
   dist/index.mjs       the entry (any relative path)
   src/, package.json   build sources; not read by the app
 ```
@@ -26,7 +26,7 @@ The folder name is the script `name` and must be kebab-case. Ship the **built** 
 | Field | Required | Rule |
 |---|---|---|
 | `title` | yes | Non-empty. |
-| `description` | yes | 1–1024 chars. Shown to the agent in the Scripts list. |
+| `description` | yes | 1–1024 chars. Shown to the agent by the action `script_list`. |
 | `author` | no | |
 | `type` | no | `UI` (default) or `STORAGE`. |
 | `metadata.version` | yes | Non-empty. Stored in the script ref. |
@@ -88,14 +88,15 @@ process.stdout.write(`<!doctype html><html><body>${input.text}</body></html>`);
 
 ### Agent use
 
-When at least one UI script is enabled:
+The agent reaches UI scripts through the `application` tool (`src/main/agent/tools/application/`). The system prompt doesn't list them.
 
-- `addScriptsPrompt()` (`src/main/agent/system/system_add_scripts_prompt.ts`) adds a `# Scripts` section to the system prompt. It lists each script's name, title, description, fence, ref JSON, and instructions path, plus usage rules.
-- `run_builtin_tools.ts` adds two read-only tools:
-  - `load_script { name }` → returns `instructions.md`
-  - `run_script { name, input }` → renders once (light theme) to validate, then returns `{ ok, shown, script: PluginScriptRef }`
+- action `script_list` returns each enabled script's name, title and description
+- action `script_load { name }` returns `instructions.md`
+- action `script_run { name, input }` renders once (light theme) to validate, then returns `{ ok, shown, script: PluginScriptRef }`
 
-The chat shows a `run_script` result as a `PluginScriptCard`, which renders the frame from the tool call's `name` and `input`.
+A bot gets the same three actions as tools of their own, `script_list`, `script_load` and `script_run`.
+
+The chat shows a `script_run` result as a `PluginScriptCard`, which renders the frame from the tool call's `name` and `input`.
 
 ### In markdown and documents
 
@@ -121,4 +122,4 @@ A fenced block whose language is a script's `fence` renders that script (`src/re
 
 ## Bundled scripts
 
-`bootstrap/scripts`: `chart` (Recharts), `maps` (OpenStreetMap), `draw` (all `UI`), `backup-s3` (`STORAGE`), `vector-db` (`VECTOR`).
+`bootstrap/scripts`: `chart` (Recharts, `UI`), `backup-s3` (`STORAGE`), `vector-db` (`VECTOR`), and four logging hooks (see [../PLUGIN_SCRIPT_HOOKS.md](../PLUGIN_SCRIPT_HOOKS.md)).

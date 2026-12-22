@@ -1,20 +1,11 @@
 # Bundled plugins (`resources/plugins/`)
 
-All bundled plugins load with `builtIn: true`: they can be disabled but not removed, and a newer user copy with the same id replaces them (see [loading.md](loading.md)).
+Two plugins ship with the app. They load with `builtIn: true`: they can't be removed, and a user copy with the same id is skipped (see [loading.md](loading.md)). `bootstrap` is the core plugin and can't be disabled either. Every other plugin, the model, search and storage providers included, installs from the plugin catalog, during setup or in Settings → Plugins.
 
 | Plugin | Version | Category | Contributes |
 |---|---|---|---|
 | `bootstrap` | 1.6.0 | CORE | apps, skills, scripts, themes |
-| `anthropic` | 1.1.0 | LLM | provider: 11 Claude models |
-| `openai` | 1.2.0 | LLM, IMAGE, TTS, STT, REALTIME, EMBEDDING | provider: 30 models |
-| `xai` | 1.2.0 | LLM, IMAGE, VIDEO, TTS, STT, REALTIME | provider: 15 models |
-| `deepseek` | 1.2.0 | LLM | provider: 2 models |
-| `iteracompute` | 1.1.0 | LLM | provider: 1 model + `remote` discovery |
-| `openrouter` | 1.1.0 | LLM | provider: `auto` + `remote` discovery |
-| `ollama` | 1.0.1 | LLM | provider: `auto` local discovery, `authentication: none` |
-| `elevenlabs` | 1.2.0 | AUDIO, TTS, STT | provider: 16 voice, music, sound-effect, and transcription models |
-| `brave` | 1.0.1 | SEARCH | provider: `services/web-search` (`SEARCH_ENGINE`) |
-| `tavily` | 1.0.1 | SEARCH | provider: `services/web-search` and remote `mcp/web-search` (OAuth) |
+| `kucedr` | 1.3.0 | LLM, TTS, STT, IMAGE, REALTIME | provider: 8 models included with a Kucedr account (`authentication: account`), and a Google search skill |
 
 Model counts are the folders under `models/`.
 
@@ -22,9 +13,10 @@ Model counts are the folders under `models/`.
 
 | Kind | Items |
 |---|---|
-| `apps` | `arcade` (extension; Space Invaders, Breakout, Asteroids, Lunar Lander, Galaga, Pac-Man, Snake), `retro` (17 htmlgames.com retro games, embedded online), `tetris`, `triangle`, `taxes` |
+| `apps` | See `resources/plugins/bootstrap/apps/`: games such as `arcade`, `retro` (17 htmlgames.com games, embedded online) and `tetris`, and tools such as `notes`, `calc`, `clock` and `habits` |
 | `skills` | `skill-creator`, `bot-creator`, `mvp-creator` and every other built-in skill (see `resources/plugins/bootstrap/skills/`) |
-| `scripts` | `chart`, `maps`, `draw` (UI), `backup-s3` (STORAGE, see [../BACKUP.md](../BACKUP.md)), `vector-db` (VECTOR, see [../KNOWLEDGE_VECTOR.md](../KNOWLEDGE_VECTOR.md)) |
+| `scripts` | `chart` (UI), `backup-s3` (STORAGE, see [../BACKUP.md](../BACKUP.md)), `vector-db` (VECTOR, see [../KNOWLEDGE_VECTOR.md](../KNOWLEDGE_VECTOR.md)), and four logging hooks (`pre-tool-log`, `post-tool-log`, `pre-model-log`, `post-model-log`) |
+| `themes` | `astrovista`, `brutal`, `contrast`, `lara` |
 
 Script folders keep their `src/`, `package.json`, and sometimes `node_modules/` and `example/` for development. Only the built `dist/` entry and `instructions.md` are used at runtime. The `node_modules/.bin` links are why bundled plugins skip the no-links check.
 

@@ -38,11 +38,11 @@ Non-goals for v1:
 | Need                      | Existing piece                                                                                                                                                                                                                     |
 | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Manifest validation       | Manifest v4 zod schema in `packages/cli/src/manifest.ts` (`pluginManifestSchema`), entry checks in `entries.ts`, and path safety in `pluginpath.ts`. Section 4 extends this.                                                       |
-| Remote models             | `readCatalog()` in `src/main/models.ts` reads providers from built-in plugin manifests (`resources/plugins/<id>/manifest.json`) and `~/.kucedr/providers/<id>/`.                                                                   |
+| Remote models             | `readCatalog()` in `src/main/models.ts` reads providers from the manifests of enabled plugins and `~/.kucedr/providers/<id>/`.                                                                                                     |
 | Running unknown providers | `streamProvider()` in `src/main/models/adapters/llm/llm_model.ts` falls back to OpenAI-compatible chat for any provider id it doesn't recognize.                                                                                   |
-| Local models              | The `ollama` provider (`resources/plugins/ollama`) plus `ModelLocation = 'remote' \| 'local'` in `src/shared/provider_types.ts`.                                                                                                   |
+| Local models              | The `ollama` plugin of the catalogue plus `ModelLocation = 'remote' \| 'local'` in `src/shared/provider_types.ts`.                                                                                                                 |
 | Apps                      | `src/main/apps/*` (`appsRoot`, `appDirectory`, `AppRegistry`, `app_manifest_validate`, and `render` in `app_render.ts`).                                                                                                           |
-| MCP servers               | Local stdio servers are folders with `mcp.json` (see `resources/plugins/kucedr/mcp/configured-demo-server`), read by `readLocalMcpServer()` and discovered through `mcpLocalDiscoveryRoots()` in `src/main/mcp/mcp_local_root.ts`. |
+| MCP servers               | Local stdio servers are folders with `mcp.json`, read by `readLocalMcpServer()` and discovered through `mcpLocalDiscoveryRoots()` in `src/main/mcp/mcp_local_root.ts`.                                                             |
 | Skills                    | `src/main/agent/skills/*` (`skillsRoot`, `skills_list.ts`, `skills_resolve_folder.ts`).                                                                                                                                            |
 | Atomic install            | `src/main/agent/skills/skills_import.ts`: copy into a staging folder, validate, then rename.                                                                                                                                       |
 | Settings UI               | `src/renderer/src/pages/settings/pages/plugins/` (today it lists built-in integrations).                                                                                                                                           |
@@ -57,15 +57,15 @@ Plugins load from two folders:
 - **Installed:** `path.join(userDataLocation(), 'plugins')`, which is `~/.kucedr/plugins`.
   Settings → Plugins installs here.
 - **Built-in:** `resources/plugins/` in the repo, shipped with the rest of `resources/`
-  (`bundledPluginsRoot()`). These can be disabled but not removed.
-- **Core plugin:** `resources/plugins/kucedr/` (`CORE_PLUGIN_ID`) ships Kucedr's own apps,
-  MCP servers, and skills. It can't be disabled, removed, or replaced by an installed
-  plugin with the same id.
-- **Provider plugins:** each built-in provider is its own plugin,
-  `resources/plugins/<provider-id>/`. Its services sit in the plugin `manifest.json` and its
-  images in `assets/`, so it can be disabled like any other built-in plugin.
+  (`bundledPluginsRoot()`). These can't be removed or replaced.
+- **Core plugin:** `resources/plugins/bootstrap/` (`CORE_PLUGIN_ID`) ships Kucedr's own apps,
+  skills, scripts, and themes. It can't be disabled either.
+- **Kucedr plugin:** `resources/plugins/kucedr/` ships the models included with a Kucedr account.
+  It can be disabled.
+- **Provider plugins:** every other provider is its own plugin and installs from the plugin
+  catalogue.
 
-An installed plugin overrides a built-in plugin with the same id. Each plugin keeps every
+An installed plugin can't use the id of a built-in plugin. Each plugin keeps every
 contribution kind in its own folder:
 
 ```text
@@ -80,7 +80,7 @@ contribution kind in its own folder:
   mcp/
     servers.json             optional: server configs keyed by server id (stdio or http)
     <server-id>/
-      mcp.json               same format as resources/plugins/kucedr/mcp/*/mcp.json
+      mcp.json               how to start a stdio server, or the address of a remote one
     server.mjs, ...          stdio servers only
   skills/<skill-id>/
     SKILL.md
@@ -373,7 +373,7 @@ How it works:
    const sources = [...pluginProviders(), ...userProviderDirs(providersDir())];
    ```
 
-   The built-in providers arrive through their own built-in plugins like any other plugin's. The user's
+   Every provider arrives through its own plugin. The user's
    `~/.kucedr/providers` loads last, so user overrides still win.
 
 2. **Local MCP servers:** `mcpLocalDiscoveryRoots()` returns
