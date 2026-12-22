@@ -89,6 +89,7 @@ export class ExecSandbox {
 				'One-time access to an outside location is unavailable on Windows. Trust the location, or run the command again with elevated: true.'
 			);
 		}
+		await Promise.all(approvedRoots.map((root) => fs.mkdir(root, { recursive: true }).catch(() => undefined)));
 		const { config } = await this.configuration(approved);
 		const customConfig = process.platform !== 'win32' || approvedRoots.length > 0
 			? {
