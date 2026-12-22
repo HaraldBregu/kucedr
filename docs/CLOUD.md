@@ -39,7 +39,8 @@ SDK client for metadata, and trusted Edge Functions for narrow S3 upload/downloa
   entered in local provider settings and are not synchronized through the account service.
 - The first fully signed-in account is bound to the local Kucedr profile. A different account is
   rejected to prevent accidental cross-account access.
-- Scheduled backups require a selected provider, selected folders, and an enabled schedule.
+- Scheduled backups require a selected provider, selected folders or **Include workspaces**, and an
+  enabled schedule.
   Shutdown waits for active storage work before tearing down cloud and account services.
 
 ## Folder backup semantics

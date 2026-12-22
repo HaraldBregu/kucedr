@@ -304,9 +304,11 @@ row 26.63 was fixed on 2026-12-03 with 3.30 (not run in the app). Two medium row
 part on 2026-12-03 with 1.3 (not run in the app): 26.68 (saved addresses are converted; a sealed
 case's memory and log, and each bot's memory, since 2026-12-17, checked by a unit test and not run
 in the app; an install that already had encryption on is not converted by itself, see
-[Privacy](PRIVACY.md#installs-that-had-encryption-on-before-2026-12-17)) and 26.74, which stays
-open (a conversion stopped partway is run again at the next start; a file that can never be
-opened still stops it). The medium row 26.3 was
+[Privacy](PRIVACY.md#installs-that-had-encryption-on-before-2026-12-17)) and 26.74 (a conversion
+stopped partway is run again at the next start); the rest of 26.74 was fixed on 2026-12-23: a
+damaged file is kept as it is and no longer stops the conversion. The backup and account rows 26.35,
+26.47, 26.73, 26.107, 26.116, 26.134 and 26.140 are fixed too (2026-12-22 and 23, not run in the
+app). The medium row 26.3 was
 fixed on 2026-12-15: 64 renderer-only packages and @types/three moved to devDependencies, and
 `npm run notices` lists the ones the renderer bundles. The packaged macOS arm64 app went from 915 MB
 to 762 MB and started with no missing module; chat, Coder, the browser pane and computer use were
