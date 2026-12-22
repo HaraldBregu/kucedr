@@ -78,6 +78,7 @@ import type { FileHistory } from './history/types';
 import { registry } from './tools/core/process';
 import { channelSession } from '../channels/session';
 import { forgetRuns } from '../runs';
+import { awakeTimeout } from '../shared/timeout';
 import { currentWorkspace } from '../workspaces/current';
 import { resolveWorkspace } from '../workspaces/resolve';
 import { workspaceScope } from '../workspaces/scope';
@@ -395,7 +396,7 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 			const startTimeout = (): void => {
 				clearTimeout(timeoutTimer);
 				if (unlimited) return;
-				timeoutTimer = setTimeout(
+				timeoutTimer = awakeTimeout(
 					() => timeoutController.abort(new DOMException('Run timed out.', 'TimeoutError')),
 					10 * 60_000
 				);

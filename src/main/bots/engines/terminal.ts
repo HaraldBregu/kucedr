@@ -11,6 +11,7 @@ import { setSessionTerminal } from '../../agent/session/session_set_terminal';
 import { sessionTerminal } from '../../agent/session/session_terminal';
 import { toError } from '../../ipc/core/error';
 import { promptMemory } from '../../memory/prompt';
+import { awakeTimeout } from '../../shared/timeout';
 import type { BotTerminal, BotTerminals, TerminalCommand, TerminalTurn } from '../../terminal/bot';
 import { handed } from '../../terminal/handed';
 import { currentWorkspace } from '../../workspaces/current';
@@ -508,7 +509,7 @@ export class TerminalChats {
 			}
 			if (chat.at === undefined) chat.idle = setTimeout(check, STOPPED_MS).unref();
 		};
-		chat.idle = setTimeout(check, IDLE_MS).unref();
+		chat.idle = awakeTimeout(check, IDLE_MS).unref();
 	}
 
 	// A turn is over without an end; work the chat was given goes on with the next.
