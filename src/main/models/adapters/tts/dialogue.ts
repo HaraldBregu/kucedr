@@ -4,6 +4,8 @@ import { speechResult } from './tts_audio';
 import type { SpeechProviderSpec, SpeechAdapterRequest } from './tts_types';
 import type { SpeechSynthesisResult } from '../../../../shared/speech_types';
 
+const SILENCE_TIMEOUT_MS = 60_000;
+
 export async function synthesizeDialogue(
 	provider: SpeechProviderSpec,
 	request: SpeechAdapterRequest
@@ -30,6 +32,10 @@ export async function synthesizeDialogue(
 	const chunks: Buffer[] = [];
 	const audio = await new Promise<Buffer>((resolve, reject) => {
 		let completed = false;
+		const timer = setTimeout(() => {
+			reject(new Error(`${provider.name} dialogue stopped answering.`));
+			socket.terminate();
+		}, SILENCE_TIMEOUT_MS);
 		socket.once('open', () => {
 			socket.send(JSON.stringify({ voices: [voice] }));
 			socket.send(JSON.stringify({ inputs: [{ text: request.text, voice_id: voice }] }));
@@ -37,9 +43,11 @@ export async function synthesizeDialogue(
 		});
 		socket.once('error', reject);
 		socket.once('close', () => {
+			clearTimeout(timer);
 			if (!completed) reject(new Error(`${provider.name} dialogue ended before final audio.`));
 		});
 		socket.on('message', (message) => {
+			timer.refresh();
 			let data: { audio?: string; is_final?: boolean; error?: unknown };
 			try {
 				data = JSON.parse(message.toString());

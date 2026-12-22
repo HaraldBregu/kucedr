@@ -9,6 +9,8 @@ import type {
 	SttRealtimeEventHandler,
 } from './stt_types';
 
+const START_TIMEOUT_MS = 15_000;
+
 export function createDuplexSttAdapter(provider: SttProviderSpec): SttAdapter {
 	if (!provider.apiKey) throw new SttProviderAuthError(`${provider.name} API key not configured.`);
 	return {
@@ -132,7 +134,11 @@ async function streaming(
 			})
 		);
 	});
-	await started;
+	const timer = setTimeout(() => {
+		rejectStarted(new Error(`${request.providerName} transcription did not start in time.`));
+		socket.terminate();
+	}, START_TIMEOUT_MS);
+	await started.finally(() => clearTimeout(timer));
 	return {
 		async appendAudio(audio) {
 			socket.send(Buffer.from(audio, 'base64'));
