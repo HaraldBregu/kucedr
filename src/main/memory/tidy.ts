@@ -86,14 +86,21 @@ export async function tidyMemory(
 				fact.length >= entries.reduce((size, entry) => size + entry.fact.length, 0) ||
 				privateContent(fact) ||
 				suppressed.includes(id) ||
-				parseMemories(tidied).some((entry) => entry.id === id)
+				(!from.includes(id) && parseMemories(tidied).some((entry) => entry.id === id))
 			)
 				continue;
 			for (const entry of entries) live.delete(entry.id);
 			dropped += entries.length - 1;
 			const newest = entries.reduce((last, entry) => ((entry.createdAt ?? '') > (last.createdAt ?? '') ? entry : last));
+			tidied = retireMemories(
+				tidied,
+				new Map(
+					entries.filter((entry) => entry.id !== id).map((entry) => [entry.id, `superseded:${id}`])
+				)
+			);
+			if (from.includes(id)) continue;
 			tidied = appendMemory(
-				retireMemories(tidied, new Map(entries.map((entry) => [entry.id, `superseded:${id}`]))),
+				tidied,
 				`${fact}${newest.source ? ` <!-- kucedr:source:${newest.source} -->` : ''}${newest.createdAt ? ` <!-- kucedr:created:${newest.createdAt} -->` : ''}`,
 				section
 			);

@@ -17,7 +17,9 @@ export function applyChanges(
 		entries.filter((entry) => removed.has(entry.id)).map((entry) => entry.lineIndex)
 	);
 	const seen = new Set(
-		entries.filter((entry) => !lines.has(entry.lineIndex)).map((entry) => entry.id)
+		entries
+			.filter((entry) => !entry.retiredAt && !lines.has(entry.lineIndex))
+			.map((entry) => entry.id)
 	);
 	const added: { id: string; fact: string; section: string }[] = [];
 	for (const { section, text } of changes.add) {
@@ -39,7 +41,13 @@ export function applyChanges(
 	);
 	let next = retireMemories(markdown, retired);
 	const gone = new Set(
-		dropped.filter((entry) => !retired.has(entry.id)).map((entry) => entry.lineIndex)
+		entries
+			.filter((entry) =>
+				addedIds.has(entry.id)
+					? entry.retiredAt
+					: removed.has(entry.id) && !retired.has(entry.id)
+			)
+			.map((entry) => entry.lineIndex)
 	);
 	next = next
 		.split('\n')
