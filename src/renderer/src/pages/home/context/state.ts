@@ -67,6 +67,7 @@ export interface AgentMessage {
 	readonly pendingPermission?: PendingToolPermission;
 	readonly pendingUserInput?: PendingUserInput;
 	readonly errorText?: string;
+	readonly unsent?: boolean;
 	readonly keyProvider?: string;
 	readonly startedAtMs?: number;
 	readonly completedAtMs?: number;

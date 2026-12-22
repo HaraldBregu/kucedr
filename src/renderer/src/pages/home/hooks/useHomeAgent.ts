@@ -377,7 +377,12 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 				if (currentSessionIdRef.current === sessionId) {
 					setIsLoading(false);
 					const message = error instanceof Error ? error.message : 'Agent request failed.';
-					dispatchChat({ type: 'error_active', errorText: message, completedAtMs: Date.now() });
+					dispatchChat({
+						type: 'error_active',
+						errorText: message,
+						completedAtMs: Date.now(),
+						unsent: !sendOptions.replaceMessageId || sendOptions.resend,
+					});
 					failedSessionRef.current = resolvedSessionRef.current?.sessionId;
 				}
 				return false;
@@ -446,6 +451,13 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 		async (messageId: string, userOffsetFromEnd: number, content: string): Promise<boolean> => {
 			const agent = getAgentApi();
 			if (!agent) return false;
+			const index = chatState.messages.findIndex((message) => message.id === messageId);
+			const [user, reply] = chatState.messages.slice(index, index + 2);
+			if (user?.role === 'user' && reply?.role === 'agent' && reply.unsent) {
+				const files = (user.attachments ?? []).flatMap((attachment) => attachment.file ?? []);
+				void sendPrompt(content, files, { replaceMessageId: messageId, preserveInput: true, resend: true });
+				return true;
+			}
 			const shown = chatState.messages.filter((message) => message.role === 'user').length;
 			const stored = historyToChatMessages(
 				(await agent.getSessionSnapshot(sessionId)).messages

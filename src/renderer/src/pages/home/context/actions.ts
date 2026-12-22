@@ -38,6 +38,6 @@ export type AgentChatAction =
 	  }
 	| { type: 'complete_active'; response: string; completedAtMs?: number; runId?: string }
 	| { type: 'cancel_active'; completedAtMs?: number }
-	| { type: 'error_active'; errorText: string; completedAtMs?: number }
+	| { type: 'error_active'; errorText: string; completedAtMs?: number; unsent?: boolean }
 	| { type: 'restore_history'; history: AgentHistoryMessage[] }
 	| { type: 'reset' };

@@ -585,9 +585,10 @@ export function agentChatReducer(state: AgentChatState, action: AgentChatAction)
 				undefined,
 				action.submittedAtMs
 			);
+			const last = state.messages.at(-1);
 			return {
 				messages: [
-					...state.messages,
+					...(last && isAgentMessage(last) && last.unsent ? state.messages.slice(0, -2) : state.messages),
 					...(action.content || action.attachments?.length
 						? [createUserMessage(action.userMessageId, action.content, action.attachments, false, action.submittedAtMs)]
 						: []),
@@ -730,6 +731,7 @@ export function agentChatReducer(state: AgentChatState, action: AgentChatAction)
 				content: message.content || action.errorText,
 				state: 'error',
 				errorText: action.errorText,
+				unsent: action.unsent && !message.runId,
 				pendingPermission: undefined,
 				pendingUserInput: undefined,
 				tools: settleRunningTools(message.tools, true),
