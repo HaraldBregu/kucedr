@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { builtinCapability } from '../../agent/execution/capability';
 import { SPECIAL_KEYS } from '../../agent/tools/core/process';
 import { tool } from '../../agent/tools/tool';
 import type { Tool } from '../../agent/types';
@@ -10,8 +11,8 @@ import { manage, botProperties, botUpdate, taskProperties } from './manage';
 import { triggerSchema } from './trigger';
 
 // jobs and chain: the bot jobs of this run and its caller chain, the bots already running with the caller last, "main" for the main chat.
-// coding: the coding agents a bot can run on.
-export function botTool(jobs: BotJobs, chain: readonly string[], coding?: Pick<CodingSessions, 'agents' | 'models'>): Tool {
+// coding: the coding agents a bot can run on. user: the user's own message started the run; what a bot or a task reports is no yes.
+export function botTool(jobs: BotJobs, chain: readonly string[], coding?: Pick<CodingSessions, 'agents' | 'models'>, user = true): Tool {
 	return tool({
 		id: 'bot',
 		category: 'delegation',
@@ -91,6 +92,8 @@ export function botTool(jobs: BotJobs, chain: readonly string[], coding?: Pick<C
 			return folders.length ? { exec: folders, folders: true } : {};
 		},
 		execute: async ({ action, name, query, text, session, allow, answers, task, keys, bots, updates, properties, names }) => {
+			if (!user && builtinCapability('bot', { action, name, text })?.approval)
+				throw new Error(`bot ${action}: this needs the user's yes, and no message of theirs started this turn. Tell them what you would do, and do it once they have agreed.`);
 			if (action === 'create' || action === 'update' || action === 'delete') {
 				// A bot on a coding agent that is not signed in runs in its terminal, where the user signs in with the agent's own program.
 				// One bot in properties stands for a list of one.

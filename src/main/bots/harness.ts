@@ -515,7 +515,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 	// The main agent's tool for its bots.
 	tool(session: string, user: boolean, written: number): Tool {
 		const { jobs, chain } = this.calls('main', [], session, user, written);
-		return botTool(jobs, chain, this.coding);
+		return botTool(jobs, chain, this.coding, user);
 	}
 
 	ids(): ReadonlySet<string> {
