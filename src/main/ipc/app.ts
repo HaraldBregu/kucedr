@@ -436,6 +436,7 @@ export class AppIpc implements IpcModule {
 			emitThemeChangeEvent();
 		}, AppChannels.setSidebarTranslucency));
 		eventBus.on('plugins:changed', emitThemeChangeEvent);
+		eventBus.on('theme:changed', emitThemeChangeEvent);
 		ipcMain.handle(AppChannels.themes, wrapTrustedHandler(() => listThemes(), AppChannels.themes));
 		ipcMain.handle(
 			AppChannels.getSelectedTheme,

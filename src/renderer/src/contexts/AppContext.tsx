@@ -127,6 +127,7 @@ export function AppProvider({ children, initialState }: AppProviderProps): React
 		if (next === theme) return;
 		playSound('theme');
 		setThemeState(next);
+		void window.app.setTheme(next);
 	}, [theme]);
 	const setSoundFeedbackEnabled = useCallback((enabled: boolean) => {
 		soundPreferenceVersion.current += 1;
@@ -184,6 +185,7 @@ export function AppProvider({ children, initialState }: AppProviderProps): React
 
 	useEffect(() => {
 		i18n.changeLanguage(language);
+		document.documentElement.lang = language;
 		try {
 			localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
 		} catch {
@@ -199,7 +201,6 @@ export function AppProvider({ children, initialState }: AppProviderProps): React
 		} catch {
 			/* empty */
 		}
-		if (hydrated.current) void window.app.setTheme(theme);
 		if (theme !== 'system') return;
 		const mq = window.matchMedia('(prefers-color-scheme: dark)');
 		const onChange = (): void => applyTheme('system');
@@ -240,6 +241,8 @@ export function AppProvider({ children, initialState }: AppProviderProps): React
 	}, []);
 
 	useEffect(() => window.app.onLanguageChanged(setLanguageState), []);
+
+	useEffect(() => window.app.onThemeModeChanged((data) => setThemeState(data.themeMode)), []);
 
 	const value = useMemo<AppContextValue>(
 		() => ({

@@ -292,6 +292,7 @@ const menuManager = new Menu({
 	onThemeChange: (theme) => {
 		setStoredTheme(theme);
 		nativeTheme.themeSource = theme;
+		eventBus.emit('theme:changed', {});
 	},
 });
 lockChanged.on('change', () => menuManager.create());
