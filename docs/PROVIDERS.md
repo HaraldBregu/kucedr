@@ -33,8 +33,7 @@ See [Settings UI](ui/SETTINGS.md) for the complete Settings navigation and persi
 2. Choose assistant, speech, and media models in **Settings → Agent**; realtime voice in
    **Settings → Voice**; and the embedding model in **Settings → Knowledge**.
 3. Configure Brave or Tavily under **Settings → Providers → Search**.
-4. Save vector database API keys under **Settings → Providers → Database**
-   (`/settings/providers/database`), then explicitly select the database in **Settings → Knowledge**.
+4. Save the vector database API key under **Settings → Scripts → Vector DB**, then explicitly select the database in **Settings → Knowledge**.
    Pinecone is the currently supported vector database provider.
 5. Run the test offered by the settings page, when present, before relying on the provider in an
    agent run.
@@ -209,8 +208,8 @@ The code-only `bge` embedding adapter targets a self-hosted OpenAI-compatible en
 | Web search      | Tavily   | Tavily Web Search (`tavily-web-search`) |
 | Vector database | Pinecone | Pinecone Vector Database (`pinecone`)   |
 
-Save and edit Pinecone API keys under **Settings → Providers → Database**. Credentials are stored
-encrypted with secure device storage in the local `providers/settings.json` file, separately from
+Save and edit the Pinecone API key under **Settings → Scripts → Vector DB**. It is stored
+encrypted with secure device storage in the local `providers/vector.json` file, separately from
 model and search credentials. Create a key using [Pinecone's API key instructions](https://docs.pinecone.io/guides/projects/manage-api-keys).
 
 Choose **Local SQLite** in **Settings → Knowledge** to index without a remote database account. New configurations default to local storage; existing remote selections are preserved. Selecting Pinecone adds a remote mirror, using its saved API key, while retrieval continues to use SQLite. Existing Pinecone indexes must match the selected embedding dimensions and cosine metric; use a different index name when those differ. The environment's `PINECONE_API_KEY` is not used. Configure the embedding provider's key separately under **Settings → Providers → Models**, then approve embedding access and, for a remote mirror, storage consent. Changing the database selection or account requires new storage consent. Failed-upload cleanup stays pinned to the account used for that upload.
