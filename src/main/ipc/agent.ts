@@ -75,6 +75,7 @@ import { workspacePath } from '../agent/system';
 import { readWorkspaces } from '../workspaces/read';
 import { resolveWorkspace } from '../workspaces/resolve';
 import { existsSync } from 'node:fs';
+import { workspaceContents } from '../workspaces/contents';
 import { sendToWorkspace } from '../workspaces/send';
 import { withinWorkspace } from '../workspaces/within';
 import { CUSTOM_PROVIDER_ID } from '../../shared/providers/custom';
@@ -465,9 +466,10 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			// ponytail: one native recursive watcher (FSEvents on macOS); chokidar opened a handle per directory and hit EMFILE
 			try {
 				const watcher = watch(root, { recursive: true }, (type, file) => {
-					if (type === 'change' || !file || file.split(path.sep).some((part) => part === '.git' || part === 'node_modules')) return;
+					if (!file || file.split(path.sep).some((part) => part === '.git' || part === 'node_modules')) return;
 					const event: WorkspaceChangeEvent = { type, path: file };
-					sendToWorkspace(id, AgentChannels.workspaceChanged, event);
+					for (const contents of workspaceContents(id))
+						if (renderer.seesWorkspace(contents)) contents.send(AgentChannels.workspaceChanged, event);
 				}).on('error', () => {
 					if (watched.get(id)?.watcher === watcher) watched.delete(id);
 				});
@@ -809,7 +811,10 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 					const workspace = optionalTrimmedString(workspaceId)
 						? resolveWorkspace(String(workspaceId))
 						: currentWorkspace();
+					const before = JSON.stringify(readCategories(workspace.sessions, workspace.id));
 					writeCategories(workspace.sessions, workspace.id, categories as ChatCategories);
+					if (JSON.stringify(readCategories(workspace.sessions, workspace.id)) !== before)
+						sendToWorkspace(workspace.id, AgentChannels.sessionsChanged);
 					return Promise.resolve();
 				},
 				AgentChannels.setCategories
