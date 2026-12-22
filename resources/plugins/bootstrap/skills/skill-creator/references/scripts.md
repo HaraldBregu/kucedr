@@ -19,7 +19,7 @@ The reader runs scripts with `bash`, which runs in a sandbox:
 - **Long runs**: `timeout` in seconds stops a slow command; `background: true` starts it and returns at once, and `process` action `poll` or `log` (bot: `process_poll`, `process_log`) follows it.
 - **No terminal input.** Nothing can answer a prompt. Use `pty: true` only for a program that refuses to run without a terminal.
 
-Run a script from the workspace, by its absolute path: the skill folder the reader was given when the skill loaded, plus the relative path.
+Run a script from the workspace, by its absolute path: the skill folder the reader was given when the skill loaded, plus the relative path. Start it with its interpreter (`python3`, `node`, `sh`): a file made with `write` is not executable, so `./script.sh` ends with `Permission denied`.
 
 ```markdown
 2. Run `python3 <skill folder>/scripts/summarize.py --input <export> --output out/summary.json`
