@@ -7,7 +7,7 @@ Status: planned. This extends [PLUGIN_SCRIPTS.md](PLUGIN_SCRIPTS.md).
 Today the app decides where a script can be used from implicit signals:
 
 - **`type: "UI" | "STORAGE"`** (`src/shared/plugin_types.ts`) mixes what a script *is* with where it *goes*.
-- **Chat:** every `UI` script. `pluginScripts()` defaults to `'UI'` and feeds `load_script`, `run_script`, the `# Scripts` prompt and `run_builtin_tools.ts`.
+- **Chat:** every `UI` script. `pluginScripts()` defaults to `'UI'` and feeds the actions `script_list`, `script_load` and `script_run` of the `application` tool.
 - **Editor:** every `UI` script with a `fence`. `use-plugin-scripts.ts` builds `byFence`, which feeds the Toolbar's "Insert script" menu and `CodeBlock.tsx`.
 - **Storage:** the first `STORAGE` script (`src/main/storage/fork.ts`). Settings pages also branch on `type === 'STORAGE'`.
 
@@ -17,7 +17,7 @@ So a script can't say "editor only" (for example a map for the workspace) or "ch
 "useCases": ["CHAT", "EDITOR"]
 ```
 
-- `CHAT`: the agent can call it through `load_script` and `run_script`, and it renders in the reply.
+- `CHAT`: the agent can call it through `script_load` and `script_run`, and it renders in the reply.
 - `EDITOR`: it can be inserted into, and renders inside, workspace markdown documents as a fenced block.
 - `STORAGE`: the cloud sync runner (`storage/fork.ts`) uses it.
 

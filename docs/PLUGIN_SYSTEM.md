@@ -530,8 +530,8 @@ plugins-registry/
   installing downloads the release asset through `downloadPlugin()`, checks `integrity`, and
   installs it into `~/.kucedr/plugins/<id>/` with `installPluginArchive()`.
 - **Built-in plugins:** `resources/plugins/` stays in this repo and ships with the app.
-  `kucedr/` never moves. A provider plugin can move to `plugins-registry` later; until then, an
-  installed copy from the catalog overrides the built-in one with the same id.
+  They are `bootstrap/` and `kucedr/`; all others are in `plugins-registry`, and the id of a built-in
+  plugin can't be installed.
 
 ```json
 {

@@ -257,8 +257,8 @@ MCP settings provide:
 
 - One unified list for remote services, configured commands, and discovered local packages.
 - An enable/disable action in the server list, registry diagnostics, and test results on each server's detail page.
-- An inline add form and detail-page edit form. Server ID and transport type are fixed after creation.
-- Detail-page configuration, testing, and removal for configured servers; filesystem packages remain file-authoritative and are edited through the same detail workflow.
+- An edit form on each server's detail page. Server ID and transport type are fixed. There is no form for adding a server: servers come from plugins, from the catalogue, or from `~/.kucedr/mcp/servers`.
+- Detail-page configuration and testing; no page removes a server, and turning one off keeps its entry. Filesystem packages remain file-authoritative and are edited through the same detail workflow.
 - OAuth authorization for HTTP servers without a bearer token, including reauthorization.
 - Dynamic discovery of local server packages from `~/.kucedr/mcp/servers`.
 - A live connection test on each server's detail page that reports tool count and latency. The current Settings page has no local-package upload, folder-opening, or manual refresh control.
@@ -280,8 +280,6 @@ Each discovered local server lives in its own folder and contains an `mcp.json` 
 ```
 
 The folder name is used as the ID when `id` is omitted. IDs use lowercase letters, numbers, and single hyphens. Relative `cwd` values are resolved from the package folder; omitting `cwd` also runs the command from that folder. Kucedr rescans the directory whenever settings or an agent run reads the MCP registry, so adding or removing a valid folder does not require an app restart. Explicitly configured servers take precedence over a discovered package with the same ID, and malformed or duplicate local packages are reported in Settings instead of preventing other servers from loading.
-
-A dependency-free package with three sample tools ships in the core plugin at `resources/plugins/kucedr/mcp/demo-server`; test it in Settings.
 
 When an MCP server is authenticated or tested, Kucedr saves its complete tool catalog locally. At the start of a run, enabled servers without a saved catalog are listed first, each once per configuration; one that fails waits for a change in MCP settings or a **Test**, and the agent is told why it has no tools. MCP tools wait until `tool_search` loads them, on every model, and stay loaded for the rest of the chat. The instructions a server gives are saved with its catalog and shown to the agent. After a plugin install or a message added during a run, the servers are read again. Agent runs search these saved definitions without connecting to servers or calling `tools/list`; a selected tool connects to its server when executed. Use **Test** in MCP settings to refresh a catalog after the server changes its tools.
 

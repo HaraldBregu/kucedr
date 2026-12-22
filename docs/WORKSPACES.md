@@ -316,11 +316,12 @@ because `settings.workspace.*` already means the Files page.
 
 ## Backups and encryption
 
-- The default backup folders are the default workspace's files, the chats of every workspace, the
-  shared Library and the skills. `~/.kucedr/memory`, `~/.kucedr/rag` and `~/.kucedr/sealed` can be
-  added; the backup script always skips `browser` and `settings`.
-- Picked folders are not backed up by Kucedr. After a restore the workspace asks to locate its
-  folder.
+- Nothing is backed up until its folder is chosen in Settings → Cloud. `~/.kucedr/sessions` holds the
+  chats of every workspace, `~/.kucedr/library`, `~/.kucedr/memory` and `~/.kucedr/rag` what they
+  share, and `~/.kucedr/sealed` what the sealed cases keep. The backup script always skips `browser`
+  and `settings`.
+- The folders of the other workspaces are backed up with **Include workspaces** on, or when chosen one
+  by one. After a restore a workspace whose folder is missing asks to locate it.
 - Switching encryption on or off converts the chats of every workspace, the shared memory and the
   memory of every sealed case.
 

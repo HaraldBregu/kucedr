@@ -44,7 +44,7 @@ So the hooks are added in `runToolCall` and nowhere else.
 - A script that wants both events ships as two script folders.
 - There is no `tools` filter, so every hook sees every tool call. Add a `tools: string[]` matcher if the spawn cost becomes noticeable.
 - Existing consumers stay correct without changes:
-  - `pluginScripts()` defaults to `'UI'`, so hooks never reach the `# Scripts` prompt, `run_script` or `renderPluginScript`.
+  - `pluginScripts()` defaults to `'UI'`, so hooks never reach the script actions of `application` or `renderPluginScript`.
   - The renderer filters `type === 'UI'`, so hooks never appear in chat or the editor.
   - Settings → Scripts lists them through the `PLUGIN_SCRIPT_TYPES.flatMap` in `ipc/scripts.ts`.
 

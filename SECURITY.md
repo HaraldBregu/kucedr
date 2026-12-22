@@ -59,11 +59,14 @@ The secure-storage availability check rejects Linux's `basic_text` backend. Memo
 are not retained across app restarts. These protections depend on the operating system and do not
 protect against a compromised desktop account.
 
-Chats, memory, attachments, the profile files, browser history, bookmarks, tabs and form data, and
-the coding sessions Kucedr records are encrypted while **Encrypt data on this device** is on. It
-starts on when the system keychain is available and the user has not chosen otherwise, and the
-keychain protects its key. Workspace files, the Library, the knowledge index, other app settings, site
-data such as cookies, and the files a coding agent keeps for itself are not encrypted by Kucedr.
+Chats, memory, attachments, the profile files, scheduled tasks, run records, the browser's history,
+bookmarks, tabs, form data, addresses and saved passwords, and the coding sessions Kucedr records are
+encrypted while **Encrypt data on this device** is on. It starts on when the system keychain is
+available and the user has not chosen otherwise, and the keychain protects its key. Each saved browser
+password also has encryption of its own, which stays when the switch is off, and packaged builds
+encrypt the browser's cookies with a key from the system. Workspace files, the Library, the knowledge
+index, unsent drafts, long command output, other app settings, the rest of a site's data, and the files
+a coding agent keeps for itself are not encrypted by Kucedr.
 Protect the Kucedr profile, exported files, and backups accordingly. Do not include secrets in
 app-store JSON values, prompts, shared logs, or committed MCP manifests.
 
