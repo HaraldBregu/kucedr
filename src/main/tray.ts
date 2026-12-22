@@ -54,7 +54,9 @@ export class Tray {
 		this.tray.on('right-click', () => this.showContextMenu());
 
 		this.buildContextMenu();
-		void this.refreshMicrophoneInputs();
+		void this.refreshMicrophoneInputs().then(() => {
+			if (process.platform === 'linux') this.buildContextMenu();
+		});
 	}
 
 	destroy(): void {
@@ -78,7 +80,8 @@ export class Tray {
 	 * Rebuild the context menu (useful for updating dynamic labels)
 	 */
 	updateContextMenu(): void {
-		this.buildContextMenu();
+		if (process.platform === 'linux') void this.refreshMicrophoneInputs().then(() => this.buildContextMenu());
+		else this.buildContextMenu();
 	}
 
 	private showContextMenu(): void {
@@ -148,7 +151,7 @@ export class Tray {
 				: []),
 			{
 				label: m.stopComputerUse || 'Stop computer use',
-				enabled: computerHeld,
+				enabled: computerHeld || process.platform === 'linux',
 				click: () => this.callbacks.onStopComputerUse(),
 			},
 			{ type: 'separator' },
@@ -157,5 +160,6 @@ export class Tray {
 				click: () => this.callbacks.onQuit(),
 			},
 		]);
+		if (process.platform === 'linux') this.tray.setContextMenu(this.contextMenu);
 	}
 }
