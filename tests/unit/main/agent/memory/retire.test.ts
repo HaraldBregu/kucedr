@@ -3,9 +3,6 @@ import { conflictingMemories } from '../../../../../src/main/memory/conflicts';
 import { expiredMemories } from '../../../../../src/main/memory/expire';
 import { parseMemories } from '../../../../../src/main/memory/parse';
 import { promptMemory } from '../../../../../src/main/memory/prompt';
-import { scrubRunContext } from '../../../../../src/main/agent/session/session_scrub_run_context';
-
-jest.mock('../../../../../src/main/agent/session/session_persist', () => ({ persist: jest.fn() }));
 
 const id = (fact: string): string => parseMemories(`- ${fact}`)[0].id;
 
@@ -56,25 +53,4 @@ it('keeps the newest and remembered records within the chat budget, without reti
 	expect(prompt).toContain('Pinned note');
 	expect(prompt).toContain('New note');
 	expect(prompt).not.toContain('Gone');
-});
-
-it('drops forgotten records from stored run contexts and leaves other sections', () => {
-	const context =
-		'# Run context\n\n## Memory\nIntro.\n- Lives in Rome.\n- Has a cat.\n\n## Background work\n- task 1: running';
-	const state = {
-		messages: [
-			{
-				role: 'user',
-				content: [{ type: 'text', internal: true, runContext: true, text: context }],
-			},
-		],
-	};
-	scrubRunContext(
-		state as never,
-		'## Facts\n- Has a cat. <!-- kucedr:created:2026-01-01T00:00:00.000Z -->'
-	);
-	const text = (state.messages[0].content[0] as { text: string }).text;
-	expect(text).toContain('Has a cat.');
-	expect(text).toContain('- task 1: running');
-	expect(text).not.toContain('Rome');
 });

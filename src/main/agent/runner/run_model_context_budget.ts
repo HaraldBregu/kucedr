@@ -2,7 +2,6 @@ import type { Message, Tool } from '../types';
 import { isInternalMessage } from './run_internal';
 import { isSkillMessage } from './run_skill_message';
 import { discoveredToolIds } from './run_discovered';
-import { expandRunContext } from '../session/session_expand_run_context';
 import { turnStart } from './run_turn_start';
 
 export const CONTEXT_BYTES_PER_TOKEN = 3;
@@ -134,10 +133,7 @@ export function fitModelContext(input: ModelContextBudgetInput): ModelContextBud
 		});
 	}
 
-	let selectedMessages = expandRunContext(
-		messages.slice(0, latestUserIndex),
-		messages.slice(latestUserIndex)
-	);
+	let selectedMessages = messages.slice(latestUserIndex);
 
 	const minimumSystem = (input.systemPrompt ?? '').slice(0, 1_536);
 	let systemPrompt = input.systemPrompt ?? '';
@@ -223,10 +219,7 @@ export function fitModelContext(input: ModelContextBudgetInput): ModelContextBud
 			previousUserIndex -= 1;
 		}
 		previousUserIndex = turnStart(messages, previousUserIndex);
-		const candidateMessages = expandRunContext(
-			messages.slice(0, previousUserIndex),
-			messages.slice(previousUserIndex)
-		);
+		const candidateMessages = messages.slice(previousUserIndex);
 		const candidateTokens =
 			Math.ceil(
 				contextBytes({

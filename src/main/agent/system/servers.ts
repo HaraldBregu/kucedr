@@ -2,7 +2,7 @@ import type { Tool } from '../types';
 import type { SilentMcpServer } from '../tools/mcp/loader';
 import { untrustedError } from '../runner/untrusted_error';
 
-export const SERVERS_SECTION = '## MCP servers';
+const SERVERS_SECTION = '## MCP servers';
 const MAX_INSTRUCTIONS = 4_096;
 
 /** Says which MCP servers are on, whether their tools can be called at once, and which cannot be used and why. */
