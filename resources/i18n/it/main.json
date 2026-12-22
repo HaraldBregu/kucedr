@@ -3401,6 +3401,7 @@
 		},
 		"trackers_one": "{{count}} richiesta di tracciamento o pubblicità bloccata in questa pagina",
 		"trackers_other": "{{count}} richieste di tracciamento o pubblicità bloccate in questa pagina",
+		"fillRefused": "La pagina non ha accettato l'accesso salvato. Fai clic sul campo e riprova.",
 		"onionOutsideTor": "Gli indirizzi onion si aprono solo in una scheda Tor, così l'indirizzo non viene cercato sulla rete normale. Apri una nuova scheda Tor dal pulsante con la maschera accanto a Nuova scheda e inseriscilo lì.",
 		"handoff": {
 			"label": "Browser predefinito",

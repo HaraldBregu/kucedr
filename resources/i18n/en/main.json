@@ -3401,6 +3401,7 @@
 		},
 		"trackers_one": "{{count}} tracker or ad request blocked on this page",
 		"trackers_other": "{{count}} tracker and ad requests blocked on this page",
+		"fillRefused": "The page did not take the saved login. Click the field and try again.",
 		"onionOutsideTor": "Onion addresses open only in a Tor tab, so the address is not looked up on your normal network. Open a new Tor tab from the mask button next to New tab and enter it there.",
 		"handoff": {
 			"label": "Default browser",

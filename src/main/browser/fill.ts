@@ -1,6 +1,7 @@
 import type { BrowserTab, FrameWorld } from '../agent/tools/web/browser/pane';
 import { evaluate } from '../agent/tools/web/browser/frames';
 import { origin } from '../agent/tools/web/browser/origin';
+import { words } from '../agent/tools/web/browser/words';
 import { canFill, markUsed, secretFor } from './passwords';
 import { still } from './still';
 
@@ -90,7 +91,7 @@ export async function fillLogin(tab: BrowserTab, id: string, frame?: FrameWorld)
 		const named = found.username && login.username !== '' && (await type(tab, frame, 'username', login.username, fits));
 		const typed = found.password && (await type(tab, frame, 'password', login.password.toString('utf8'), fits));
 		if (typed) markUsed(id);
-		if (found.password ? !typed : !named) throw new Error('The page did not take the saved login. Click the field and try again.');
+		if (found.password ? !typed : !named) throw new Error(words().fillRefused);
 	} finally {
 		login.password.fill(0);
 	}
