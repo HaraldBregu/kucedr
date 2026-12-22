@@ -7,6 +7,7 @@ All notable changes to this project are documented in this file.
 ### Added
 
 - From a chat app such as Telegram you can work in all your workspaces. A channel starts in Personal; ask the assistant for another workspace and the chat goes on there, with its files and its bots. It tells you where it works when you ask, and asks when it is not clear which workspace you mean. The app's windows stay as they are.
+- Ask the assistant which workspaces you have, in any chat: it knows their names and folders, which one the chat works in, and which are sealed or have lost their folder.
 - From a chat app, the assistant can make, change and delete your bots. Your message is the approval: nothing asks again. When the coding agent of a bot you started from the chat app needs a permission, in a terminal too, the request comes there and your reply answers it.
 - The assistant leads your bots. In every chat it knows which bots the workspace has, what each works on and what it waits for. It can look up what a bot has done, start one of its background tasks, add or change a single task, and read and type in a bot's terminal. A change to a bot or a task asks you first, and so does a command or a choice in its terminal.
 - Every bot knows the others. On a model, on a coding agent or in a terminal, it can hand the other bots of its workspace work and send them messages, and what comes of it returns to it by itself.

@@ -7,15 +7,34 @@ import { namedWorkspace } from '../../../workspaces/named';
 import type { Tool } from '../../types';
 import { tool } from '../tool';
 
-export function switchWorkspaceTool({ id, sender }: { readonly id: string; readonly sender: boolean }, sessionId: string): Tool {
+export function workspaceTool(sessionId: string, channel?: { readonly id: string; readonly sender: boolean }): Tool {
 	return tool({
-		id: 'switch_workspace',
+		id: 'workspace',
 		category: 'system',
-		name: 'Switch workspace',
+		name: 'Workspace',
 		description:
-			"Move this chat to another of the user's workspaces, by a name listed under Chat app. The turn goes on there by itself with the same request, so call it alone, before the work that belongs there. Into or out of a sealed case nothing goes along: this turn ends where it is, and the user's next message goes to the other chat. It works only in a turn started by a message from the user.",
-		inputSchema: z.object({ name: z.string().trim().min(1).describe('The name of the workspace to work in from now on.') }),
-		execute: ({ name }) => {
+			"The user's workspaces. action list returns each with its name and the path of its folder: current marks the one this chat works in, sealed a sealed case, missing one whose folder was not found." +
+			(channel
+				? " action switch moves this chat to the workspace called name. The turn goes on there by itself with the same request, so call it alone, before the work that belongs there. Into or out of a sealed case nothing goes along: this turn ends where it is, and the user's next message goes to the other chat. It works only in a turn started by a message from the user."
+				: ' This chat stays in its workspace: to work in another one, the user picks it in the app and writes in a chat there.'),
+		inputSchema: channel
+			? z.object({
+					action: z.enum(['list', 'switch']),
+					name: z.string().trim().min(1).optional().describe('switch: the name of the workspace to work in from now on.'),
+				})
+			: z.object({ action: z.enum(['list']) }),
+		execute: ({ action, name }: { action: 'list' | 'switch'; name?: string }) => {
+			if (action === 'list')
+				return listWorkspaces().map((entry) => ({
+					name: entry.name,
+					folder: entry.folder,
+					...(entry.id === currentWorkspace().id ? { current: true } : {}),
+					...(entry.sealed ? { sealed: true } : {}),
+					...(entry.missing ? { missing: true } : {}),
+				}));
+			if (!channel) throw new Error('only a chat from a chat app can be moved.');
+			if (!name) throw new Error('switch needs name.');
+			const { id, sender } = channel;
 			if (!sender) throw new Error('only a message from the user can move this chat. Tell them what is needed there.');
 			const { id: here, case: sealed } = currentWorkspace();
 			const { session, cases = {}, workspace = DEFAULT_WORKSPACE } = channelRecord(id);

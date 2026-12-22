@@ -37,7 +37,7 @@ import { IDENTITY_FILE, SOUL_FILE, USER_FILE, workspacePath } from './system';
 import { registry } from './tools/core/process';
 import type { RuntimeInput } from './types';
 import { pluginTool } from './tools/plugins/plugin';
-import { switchWorkspaceTool } from './tools/system/workspace';
+import { workspaceTool } from './tools/system/workspace';
 
 export type { AgentSendOptions } from './chats';
 
@@ -187,7 +187,7 @@ export class Agent extends Chats {
 								...(this.staff && on('bot')
 									? [this.staff.tool(sessionId, sender || (options.windowId !== undefined && !options.internal), options.writtenAt ?? queuedAt)]
 									: []),
-								...(linked ? [switchWorkspaceTool({ id: linked.id, sender }, sessionId)] : []),
+								workspaceTool(sessionId, linked && { id: linked.id, sender }),
 							],
 							profile: [IDENTITY_FILE, SOUL_FILE, USER_FILE],
 							// What the bots are at holds words of other chats, so an anonymous one is not told.

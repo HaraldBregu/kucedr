@@ -12,7 +12,7 @@ export interface ToolCapability {
 	readonly asks?: string;
 }
 
-const READ = new Set(['read', 'ask', 'caller', 'switch_workspace']);
+const READ = new Set(['read', 'ask', 'caller', 'workspace']);
 const WRITE = new Set(['write', 'edit', 'patch']);
 const EXTERNAL = new Set(['search_web', 'fetch_web_page', 'knowledge']);
 const PAID = new Set(['media']);

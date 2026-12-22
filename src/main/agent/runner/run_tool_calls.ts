@@ -50,8 +50,8 @@ export async function* runToolCalls(
 						Boolean(toolCall.result?.authorizationRequired))
 			)
 		) break;
-		if (group[0].name === 'switch_workspace') {
-			yield* skipToolCalls(toolCalls.slice(index), 'Not run: it came after switch_workspace. Call it again where it belongs if it is still needed.');
+		if (group[0].name === 'workspace' && mainCall(group[0].name, group[0].args).input.action === 'switch') {
+			yield* skipToolCalls(toolCalls.slice(index), 'Not run: it came after the workspace switch. Call it again where it belongs if it is still needed.');
 			break;
 		}
 	}
