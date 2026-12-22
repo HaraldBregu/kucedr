@@ -17,6 +17,7 @@ import { getPermissions } from './agent_store';
 import { userDataLocation } from '../shared/user_data_location';
 import { ruleMatches } from './permissions/rule_matches';
 import type { PermissionRule } from './permissions/permissions_types';
+import { mcpLocalRoot } from '../mcp/mcp_local_root';
 import { currentWorkspace } from '../workspaces/current';
 import { sandboxSystemReads } from './sandbox/reads';
 import { privateKeys } from './sandbox/keys';
@@ -347,6 +348,7 @@ export class ExecSandbox {
 				!writable.some((rule) => ruleMatches(rule, value))
 			),
 			...(await this.protectedWrites(guarded.write, [...guarded.writable, temporary])).map(plain),
+			plain(realPath(mcpLocalRoot())),
 			...configWrites([...roots(execAllow), ...approvedRoots]),
 		];
 		const denyRead = [...explicitReadDenies, ...guarded.read.map(plain), ...sandboxCredentials(), ...privateKeys()];
