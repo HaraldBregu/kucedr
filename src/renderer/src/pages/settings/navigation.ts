@@ -224,7 +224,7 @@ export const SETTINGS_DETAIL_ITEMS: readonly SettingsDetailItem[] = [
 	},
 	// Services
 	{
-		path: '/settings/cloud',
+		path: '/settings/services',
 		labelKey: 'settings.searchEngine.engines',
 		descriptionKey: 'settings.searchEngine.description',
 		keywords: 'web search api key',
@@ -288,7 +288,7 @@ export const SETTINGS_DETAIL_ITEMS: readonly SettingsDetailItem[] = [
 	},
 	// Tasks
 	{
-		path: '/settings/cloud',
+		path: '/settings/tasks/llm',
 		labelKey: 'settings.cron.runtime.title',
 		descriptionKey: 'settings.cron.runtime.description',
 		keywords: 'scheduled agent provider model runtime',
@@ -306,7 +306,7 @@ export const SETTINGS_DETAIL_ITEMS: readonly SettingsDetailItem[] = [
 		keywords: 'scheduled task reports inbox unread results',
 	},
 	{
-		path: '/settings/cloud',
+		path: '/settings/tasks',
 		labelKey: 'settings.cron.schedulesTitle',
 		descriptionKey: 'settings.cron.schedulesDescription',
 		keywords: 'cron schedule recurring task',

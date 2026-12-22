@@ -271,10 +271,8 @@ required. Filesystem policy should:
 - Permissions **Reset** is immediate. Managed app deletion requests native confirmation.
 - Ordinary Settings links do not close the mobile sidebar sheet after navigation; **Return to
   Home** does.
-- Some setting-specific search entries still route search-engine and scheduled-task queries to
-  broader pages instead of their newer provider or task pages.
 - Some model selectors display the first catalog option as a fallback without persisting it until
-  the user makes an explicit change.
+  the user makes an explicit change. The task model shows its placeholder instead.
 - Staged pages do not warn before navigation with unsaved drafts.
 - Some optimistic application, assistant-option, channel, and folder actions do not surface a
   failure or restore the prior value.
