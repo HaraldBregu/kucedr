@@ -29,8 +29,9 @@ Nothing like this exists today (no queue, steer or inject code). The main proces
 - Re-attaching to a running session (`useHomeAgent` snapshot effect) trims the restored history to the run's first user message, counted back by the number of `follow_up` events, so the replayed events do not duplicate what is already on disk.
 - Several queued follow-ups are delivered together, in order, as separate user messages.
 - Undelivered follow-ups when the run ends:
-  - run finished normally (budget or turn limit hit, or a race) → sent automatically as a new run;
-  - run stopped or failed → text restored into the composer, or into the chat's draft when another chat is open.
+  - run finished normally (budget or turn limit hit, or a race) → sent automatically as a new run while its chat is open;
+  - run stopped or failed → text restored into the composer;
+  - either way, when another chat or page is open → text kept as the chat's draft.
 
 ### Main process
 

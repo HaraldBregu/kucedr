@@ -102,6 +102,14 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 		else
 			saveDraft(parked.sessionId, [queued, readDraft(parked.sessionId)].filter(Boolean).join('\n\n'));
 	}, []);
+	const takeFollowUp = useCallback(
+		(runId: string, id: string): void => {
+			updateFollowUps(followUpsRef.current.filter((followUp) => followUp.id !== id));
+			const parked = parkedFollowUpsRef.current.get(runId);
+			if (parked) parked.followUps = parked.followUps.filter((followUp) => followUp.id !== id);
+		},
+		[updateFollowUps]
+	);
 	useEffect(() => {
 		const runId = activeRunIdRef.current;
 		const left = draftRef.current.sessionId;
@@ -263,6 +271,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 				return false;
 			}
 
+			let ran = false;
 			try {
 				const inputFiles = files.length > 0 ? await filesToAgentInput(files) : [];
 				if (requestIdRef.current !== requestId) return false;
@@ -308,6 +317,8 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 				let responseSoundPlayed = false;
 				const onEvent = (event: AgentResponseEvent): void => {
 					if (event.agentId !== HOME_AGENT_ID) return;
+					ran = true;
+					if (event.type === 'follow_up') takeFollowUp(runId, event.id);
 					if (event.type === 'run_started') {
 						clearDraft();
 						resolvedSessionId = event.sessionId;
@@ -353,6 +364,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 				};
 				playSound('send');
 				response = await agent.send(trimmed, runtimeOptions, onEvent);
+				if (ran) clearDraft();
 				if (activeRunIdRef.current !== runId) return true;
 				activeRunIdRef.current = undefined;
 				requestActiveRef.current = false;
@@ -389,7 +401,9 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 			} finally {
 				sentRunIdsRef.current.delete(runId);
 				restoreDraft();
-				settleParkedFollowUps(runId);
+				if (!ran && (!sendOptions.replaceMessageId || sendOptions.resend))
+					dispatchChat({ type: 'mark_unsent', messageId: agentMessageId });
+				if (active.id === workspaceId) settleParkedFollowUps(runId);
 				const resolved = resolvedSessionRef.current;
 				if (resolved?.requestId === requestId) {
 					resolvedSessionRef.current = undefined;
@@ -411,6 +425,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 			sessionId,
 			setSessionId,
 			settleParkedFollowUps,
+			takeFollowUp,
 			updateFollowUps,
 		]
 	);
@@ -659,14 +674,10 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 		() =>
 			getAgentApi()?.onResponse((event) => {
 				if (event.agentId !== HOME_AGENT_ID) return;
-				if (event.type === 'follow_up') {
-					updateFollowUps(followUpsRef.current.filter((followUp) => followUp.id !== event.id));
-					const parked = parkedFollowUpsRef.current.get(event.runId);
-					if (parked) parked.followUps = parked.followUps.filter((followUp) => followUp.id !== event.id);
-				}
+				if (event.type === 'follow_up') takeFollowUp(event.runId, event.id);
 				if (event.type === 'run_finished') settleParkedFollowUps(event.runId);
 			}),
-		[settleParkedFollowUps, updateFollowUps]
+		[settleParkedFollowUps, takeFollowUp]
 	);
 
 	const retryHistory = useCallback(() => setHistoryAttempt((attempt) => attempt + 1), []);
@@ -701,7 +712,16 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 	}, [dispatchChat, sessionId]);
 
 	useEffect(() => {
+		const parkedFollowUps = parkedFollowUpsRef.current;
 		return () => {
+			const runId = activeRunIdRef.current;
+			if (runId && followUpsRef.current.length > 0)
+				parkedFollowUps.set(runId, {
+					sessionId: currentSessionIdRef.current,
+					followUps: followUpsRef.current,
+				});
+			activeRunIdRef.current = undefined;
+			currentSessionIdRef.current = '';
 			requestIdRef.current += 1;
 			resolvedSessionRef.current = undefined;
 			requestActiveRef.current = false;

@@ -740,6 +740,8 @@ export function agentChatReducer(state: AgentChatState, action: AgentChatAction)
 			}));
 			return { ...nextState, activeAgentId: undefined, activeRunId: undefined };
 		}
+		case 'mark_unsent':
+			return updateAgentMessage(state, action.messageId, (message) => ({ ...message, unsent: true }));
 		case 'restore_history': {
 			const restored = historyToChatMessages(action.history);
 			return {
