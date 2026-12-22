@@ -111,9 +111,9 @@ export function McpAuthorizationCard({
 								: `Authorize ${serverName}`}
 					</CardTitle>
 					<p className="text-xs text-muted-foreground">
-						{stopped
+						{stopped && input?.force === true
 							? 'This request has stopped.'
-							: failed
+							: stopped || failed
 								? 'No authorization was saved.'
 								: 'Authentication is required to continue.'}
 					</p>

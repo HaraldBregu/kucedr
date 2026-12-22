@@ -45,6 +45,7 @@ import { runToolCalls } from './run_tool_calls';
 import { runMcpRecovery } from './run_mcp_recovery';
 import { mcpAuthorizationStopped } from './mcp_authorization_stopped';
 import { movedWorkspace } from './moved';
+import { modelUnavailable } from './unavailable';
 import { unbound } from './unbound';
 import { filterProfileTools, filterTools } from './run_tools';
 import { isAgentToolAllowedForProfile } from '../../../shared/agent_tools';
@@ -68,6 +69,7 @@ import { MAX_TOOL_CALLS, MAX_TOOL_OUTPUT_BYTES } from './run_tool_limits';
 import { memoryTool } from '../tools/memory/memory';
 import type { CodingSessions } from '../../coding/background';
 import { resolveMcpServerHint } from './run_mcp_hint';
+import { findModel } from '../../models';
 import { resolveContextWindow } from '../../models/context';
 import { isInternalMessage } from './run_internal';
 import { systemMessageInput } from './run_system_message';
@@ -193,14 +195,7 @@ async function* loop(
 		? { ...fullSnapshot, skills: fullSnapshot.skills.filter((skill) => parts.skills!.includes(skill.name)) }
 		: fullSnapshot;
 
-	if (!provider || !modelId) {
-		const providerId = input.providerId ?? selectedModel.providerId;
-		throw new Error(
-			providerId && modelId
-				? `The model provider "${providerId}" is not installed or has no API key. Choose another model.`
-				: 'Agent requires a configured provider and model.'
-		);
-	}
+	if (!provider || !modelId) throw modelUnavailable(input.providerId ?? selectedModel.providerId, modelId);
 	const promptCapabilities =
 		input.promptCapabilities ?? resolvePromptInputCapabilities(provider.id, modelId);
 
@@ -228,6 +223,7 @@ async function* loop(
 	let search: ToolSearch | undefined;
 	let baseToolIds = new Set<string>();
 	const modelMetadata = metadata(provider.id, modelId);
+	const documented = findModel(provider.id, 'llm', modelId)?.metadata?.documentationStatus === 'verified';
 	const deferTools =
 		searchEnabled &&
 		modelMetadata?.protocol === 'messages' &&
@@ -449,15 +445,11 @@ async function* loop(
 			} catch {
 				authorizationStatus = undefined;
 			}
-			if (authorizationStatus !== 'authorized' && authorizationStatus !== 'already_authorized') {
-				session.stopReason = authorizationStatus === 'cancelled' ? 'cancelled' : 'error';
-				yield { type: 'run_finished', result: toResult(session, 'success') };
-				return;
-			}
 			if (authorizationStatus === 'already_authorized') {
 				await testMcpServer(requestedUncatalogedMcp.serverId);
 			}
-			await reloadMcp();
+			if (authorizationStatus === 'authorized' || authorizationStatus === 'already_authorized')
+				await reloadMcp();
 			if (
 				authorizationStatus === 'authorized' &&
 				!mcpEntries.some((entry) => entry.serverId === requestedUncatalogedMcp.serverId)
@@ -511,7 +503,8 @@ async function* loop(
 		const modelHistory = (): Message[] => {
 			const history = projectMcpImages(
 				projectHistory(session.messages).map(systemMessageInput),
-				promptCapabilities
+				promptCapabilities,
+				documented
 			);
 			return promptCapabilities ? projectPromptAttachments(history, promptCapabilities) : history;
 		};
@@ -671,6 +664,7 @@ async function* loop(
 				}, input.runId, turn.stopReason === 'max_tokens');
 				if (
 					!synthesisOnly &&
+					!signal.aborted &&
 					!isExhausted(session) &&
 					(yield* deliverFollowUps(session, input))
 				) {
@@ -847,7 +841,7 @@ async function* loop(
 					instruction:
 						'Recording started in the background. Confirm its current status without waiting for completion or stopping it.',
 				};
-			} else if (!isExhausted(session)) {
+			} else if (!signal.aborted && !isExhausted(session)) {
 				const delivered = yield* deliverFollowUps(session, input);
 				if (delivered || turn.toolCalls.some((call) => call.name === 'plugin_tool')) await refreshMcp();
 			}
