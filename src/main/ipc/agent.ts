@@ -603,7 +603,9 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 				const window = renderer.assert(event);
 				const scope = toToolPermissionScope(value);
 				if (!isToolPermissionDecision(decision)) throw new Error('Invalid permission decision.');
-				return respondToolPermission(scope, decision, window.id);
+				const accepted = respondToolPermission(scope, decision, window.id);
+				if (accepted) chats.run(scope.runId)?.answered(scope.runId);
+				return accepted;
 			}, AgentChannels.respondToolPermission)
 		);
 

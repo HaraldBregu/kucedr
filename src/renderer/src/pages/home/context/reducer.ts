@@ -248,6 +248,14 @@ function applyResponseEvent(
 		);
 	}
 
+	if (event.type === 'tool_permission_result') {
+		return updateAgentMessage(ensured.state, ensured.message.id, (message) =>
+			message.pendingPermission?.toolCallId === event.toolCallId
+				? { ...message, pendingPermission: undefined }
+				: message
+		);
+	}
+
 	if (event.type === 'user_input_request') {
 		return updateAgentMessage(
 			{ ...ensured.state, activeAgentId: ensured.message.id, activeRunId: messageRunId },

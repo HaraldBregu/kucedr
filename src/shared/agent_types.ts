@@ -530,6 +530,7 @@ export type AgentRunStreamEvent =
 			detail?: string;
 			spoken?: boolean;
 	  }
+	| { type: 'tool_permission_result'; toolCallId: string }
 	| {
 			type: 'user_input_request';
 			requestId: string;

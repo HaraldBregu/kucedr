@@ -18,6 +18,7 @@ import { parseMemories } from './parse';
 import { recall } from './recall';
 import { fingerprint } from './fingerprint';
 import { snapshotMarkdown } from './snapshot';
+import { snapshotSource } from './snapshot_source';
 import { generateMemory } from './generate';
 import { stampMemories } from './stamp';
 import { appendMemory } from './append';
@@ -144,6 +145,12 @@ export class Memory implements MemoryService {
 			const { [id]: _hidden, ...withheld } = this.state.withheld ?? {};
 			this.persist({ ...this.state, checkpoints, withheld });
 		});
+	}
+	async disregard(chats: readonly { id: string; messages: readonly MemoryMessage[] }[]): Promise<void> {
+		const sources = chats.map(({ id, messages }) =>
+			snapshotSource(id.toLowerCase(), snapshotMarkdown(id.toLowerCase(), messages))
+		);
+		await this.lock(async () => this.withhold(sources));
 	}
 
 	async configure(patch: Partial<MemoryConfig>): Promise<MemoryConfig> {
@@ -521,7 +528,10 @@ export class Memory implements MemoryService {
 		const queues = sources
 			.filter((source) => !withheld.includes(source) && (explicit || source.route))
 			.map((source) => {
-				const processed = new Set(this.state.checkpoints[source.id]);
+				const processed = new Set([
+					...(this.state.checkpoints[source.id] ?? []),
+					...(this.state.withheld?.[source.id] ?? []),
+				]);
 				return {
 					source,
 					config: explicit ? config : { ...config, ...source.route, modelOptions: {} },

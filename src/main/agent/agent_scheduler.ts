@@ -4,11 +4,13 @@ interface SchedulerOptions {
 	priority?: AgentRunPriority;
 	signal?: AbortSignal;
 	coding?: boolean;
+	free?: boolean;
 }
 
 interface QueuedRun<T> {
 	key: string;
 	coding: boolean;
+	free: boolean;
 	priority: AgentRunPriority;
 	sequence: number;
 	signal?: AbortSignal;
@@ -26,8 +28,8 @@ const PRIORITY_ORDER: Record<AgentRunPriority, number> = {
 
 export class AgentRunScheduler {
 	private readonly queue: QueuedRun<unknown>[] = [];
-	// The runs at work by key, and whether each is a coding agent's.
-	private readonly active = new Map<string, boolean>();
+	// What is at work, by key.
+	private readonly active = new Map<string, Pick<QueuedRun<unknown>, 'coding' | 'free' | 'priority'>>();
 	private readonly waits = new Map<string, number>();
 	private sequence = 0;
 	private higherPriorityDequeues = 0;
@@ -48,6 +50,7 @@ export class AgentRunScheduler {
 			const entry: QueuedRun<T> = {
 				key,
 				coding: options.coding === true,
+				free: options.free === true,
 				priority: options.priority ?? 'normal',
 				sequence: this.sequence++,
 				signal: options.signal,
@@ -88,7 +91,7 @@ export class AgentRunScheduler {
 			const index = this.queue.indexOf(entry);
 			this.queue.splice(index, 1);
 			if (entry.onAbort) entry.signal?.removeEventListener('abort', entry.onAbort);
-			this.active.set(entry.key, entry.coding);
+			this.active.set(entry.key, entry);
 			void Promise.resolve()
 				.then(entry.task)
 				.then(entry.resolve, entry.reject)
@@ -99,16 +102,18 @@ export class AgentRunScheduler {
 		}
 	}
 
-	private full(coding: boolean): boolean {
-		const taken = [...this.active].filter(([key, other]) => other === coding && !this.waits.has(key)).length;
-		return taken >= (coding ? this.codingConcurrency : this.concurrency);
+	private full({ coding, free, priority }: QueuedRun<unknown>): boolean {
+		if (free) return false;
+		const taken = [...this.active].filter(([key, other]) => !other.free && other.coding === coding && !this.waits.has(key));
+		const extra = priority === 'high' && taken.some(([, other]) => other.priority === 'low') ? 1 : 0;
+		return taken.length >= (coding ? this.codingConcurrency : this.concurrency) + extra;
 	}
 
 	private next(): QueuedRun<unknown> | undefined {
 		const eligible = this.queue.filter(
 			(entry, index) =>
 				!this.active.has(entry.key) &&
-				!this.full(entry.coding) &&
+				!this.full(entry) &&
 				!this.queue.slice(0, index).some((candidate) => candidate.key === entry.key)
 		);
 		if (eligible.length === 0) return undefined;

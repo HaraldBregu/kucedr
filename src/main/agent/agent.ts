@@ -113,6 +113,7 @@ export class Agent extends Chats {
 					failure = error instanceof Error ? error.message : String(error);
 				}
 			);
+			registry.terminate(sessionId);
 			const stopped = budget?.monthStopped
 				? ('month' as const)
 				: budget !== undefined &&
