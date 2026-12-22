@@ -163,11 +163,14 @@ export class ExecSandbox {
 		const scratch: PermissionRule = { root: this.temporaryDirectory, recursive: true };
 		const ruled = (file: string, ...kinds: PermissionKind[]): boolean =>
 			kinds.some((kind) => permissions[kind].deny.some((rule) => ruleMatches(rule, file)));
+		let guarded: ReturnType<typeof protectedRoots> | undefined;
+		const sealedFor = (file: string, kind: 'read' | 'write'): boolean =>
+			isProtectedTarget(file, kind, (guarded ??= protectedRoots()));
 		const free = (file: string): boolean =>
 			[...writable, scratch].some((rule) => ruleMatches(rule, file)) &&
 			!stays(file) &&
 			!ruled(file, 'read', 'write', 'exec') &&
-			(ruleMatches(scratch, file) || !isProtectedTarget(file, 'write'));
+			(ruleMatches(scratch, file) || !sealedFor(file, 'write'));
 		const [, moved, target] =
 			output.match(
 				/(?:rename|cannot move) ['"`]?(\/[^\s'"`:]+)['"`]? to ['"`]?(\S+?)['"`]?: (?:Operation not permitted|Permission denied|Read-only file system)/
@@ -193,7 +196,7 @@ export class ExecSandbox {
 							(line) =>
 								/operation not permitted|permission denied/i.test(line) && named(line.replace(/^\S+: line \d+: /, ''))
 						));
-		const sealed = blocked && (['read', 'write'] as const).find((kind) => isProtectedTarget(blocked, kind));
+		const sealed = blocked && (['read', 'write'] as const).find((kind) => sealedFor(blocked, kind));
 		const ask =
 			sealed === 'read'
 				? 'That place is closed to the agent: no approval opens it.'

@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { resolveUserPath } from '../../shared/user_path';
 import { credentialRoots } from './credential';
 import { isCredentialTarget } from './credential_target';
+import { protectedRoots } from './protected';
 import { isProtectedTarget } from './protected_target';
 import { samePathOrWithin } from './same_path_or_within';
 
@@ -17,7 +18,8 @@ export function namedCredentials(command: string, workdir: string): string[] {
 	].filter((target) => existsSync(target) && isCredentialTarget(target));
 	if (named.length === 0) return named;
 	const hidden = credentialRoots();
+	const roots = protectedRoots();
 	return named.filter(
-		(target) => !isProtectedTarget(target, 'read') && !hidden.some((root) => samePathOrWithin(target, root))
+		(target) => !isProtectedTarget(target, 'read', roots) && !hidden.some((root) => samePathOrWithin(target, root))
 	);
 }
