@@ -1,7 +1,8 @@
+import { realPath } from '../../shared/real_path';
+import { isPathWithin } from './permissions_path';
 import { isRedirected } from './redirected';
-import { samePathOrWithin } from './same_path_or_within';
 import { skillRoots } from './skills';
 
 export function isSkillTarget(target: string, writable: readonly string[]): boolean {
-	return skillRoots().some((root) => !isRedirected(root, writable) && samePathOrWithin(target, root));
+	return skillRoots().some((root) => !isRedirected(root, writable) && isPathWithin(realPath(root), realPath(target)));
 }

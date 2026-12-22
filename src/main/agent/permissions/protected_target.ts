@@ -18,7 +18,7 @@ export function isProtectedTarget(target: string, kind: PermissionKind, roots = 
 		(root) =>
 			samePathOrWithin(target, root) &&
 			!roots.writable.some(
-				(directory) => samePathOrWithin(directory, root) && samePathOrWithin(target, directory)
+				(directory) => samePathOrWithin(directory, root) && isPathWithin(directory, realPath(target))
 			)
 	);
 }
