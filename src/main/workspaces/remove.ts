@@ -33,7 +33,7 @@ export async function removeWorkspace(id: string): Promise<LeftIndex | null> {
 	for (const bot of workspaceBots(id)) await removeBot(bot.id);
 	listenBots();
 	// A sealed case's memory, knowledge and Library leave with it.
-	const left = await removeCase(sealedWorkspace(id));
+	const { left } = await removeCase(sealedWorkspace(id));
 	openedWorkspaces.delete(id);
 	writeWorkspaces(readWorkspaces().filter((entry) => entry.id !== id));
 	setWorkspaceRoute(id, 'direct');

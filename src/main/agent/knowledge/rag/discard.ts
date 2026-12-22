@@ -7,8 +7,10 @@ import { getRagConfiguration } from './rag_store';
 export async function discardRagMirror(): Promise<LeftIndex | null> {
 	const configuration = getRagConfiguration();
 	const index = configuration.indexName;
-	const namespace = readRagManifest(index)?.activeNamespace;
-	if (!namespace || isLocalRagDatabase(configuration)) return null;
+	const manifest = readRagManifest(index);
+	if (!manifest) return null;
+	const namespace = manifest.activeNamespace;
+	if (isLocalRagDatabase(configuration)) return manifest.mirrorRecipient ? { index, namespace } : null;
 	try {
 		await createRagMirror()?.discard(index, namespace, AbortSignal.timeout(15_000));
 		return null;
