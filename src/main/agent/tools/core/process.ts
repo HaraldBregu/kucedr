@@ -194,15 +194,10 @@ const processInputSchema = z.object({
 			'list',
 			'poll',
 			'log',
-			'write',
 			'send-keys',
-			'submit',
-			'paste',
 			'kill',
-			'clear',
-			'remove',
 		])
-		.describe('list|poll|log|write|send-keys|submit|paste|kill|clear|remove'),
+		.describe('list|poll|log|send-keys|kill'),
 	sessionId: z.string().optional().describe('Target session (required for all except list).'),
 	timeout: z
 		.number()
@@ -213,7 +208,6 @@ const processInputSchema = z.object({
 		.optional()
 		.describe('log: start from this line number (0-based, for pagination).'),
 	lines: z.number().optional().describe('log: number of lines to return (default 200).'),
-	text: z.string().optional().describe('write/paste: text to send to stdin.'),
 	bytes: z
 		.string()
 		.optional()
@@ -256,7 +250,7 @@ async function runProcess(
 		}
 		throw new Error(`process: session '${sessionId}' not found.`);
 	}
-	if (session.exited && ['write', 'send-keys', 'submit', 'paste'].includes(action))
+	if (session.exited && action === 'send-keys')
 		throw new Error(`process ${action}: session '${sessionId}' has exited.`);
 	const stdin =
 		session.child.stdin && !session.child.stdin.writableEnded && !session.child.stdin.destroyed
@@ -287,14 +281,6 @@ async function runProcess(
 			};
 		}
 
-		case 'write': {
-			const text = input.text;
-			if (text === undefined) throw new Error('process write: text is required.');
-			if (!stdin) throw new Error('process write: this session takes no input. Start the command with pty: true.');
-			stdin.write(text);
-			return { sessionId, written: text.length };
-		}
-
 		case 'send-keys': {
 			const bytes = input.bytes;
 			const literal = input.literal;
@@ -317,38 +303,12 @@ async function runProcess(
 			throw new Error('process send-keys: bytes or literal is required.');
 		}
 
-		case 'submit': {
-			if (!stdin) throw new Error('process submit: this session takes no input. Start the command with pty: true.');
-			stdin.write('\n');
-			return { sessionId, submitted: true };
-		}
-
-		case 'paste': {
-			const text = input.text;
-			if (text === undefined) throw new Error('process paste: text is required.');
-			if (!stdin) throw new Error('process paste: this session takes no input. Start the command with pty: true.');
-			stdin.write(text);
-			return { sessionId, pasted: text.length };
-		}
-
 		case 'kill': {
 			if (session.exited) return { sessionId, killed: false, exited: true };
 			const sig = (input.signal ?? 'SIGTERM') as NodeJS.Signals;
 			session.seen = true;
 			terminateProcessTree(session.child, sig);
 			return { sessionId, killed: true, signal: sig };
-		}
-
-		case 'clear': {
-			session.output = '';
-			session.polled = session.received;
-			return { sessionId, cleared: true };
-		}
-
-		case 'remove': {
-			if (!session.exited) terminateProcessTree(session.child);
-			registry.remove(sessionId);
-			return { sessionId, removed: true };
 		}
 
 		default:
@@ -361,13 +321,13 @@ export const processTool: Tool = tool({
 	category: 'core',
 	name: 'Manage process',
 	description:
-		'Manage commands that bash already started. action list shows the running sessions; poll returns status, completion (including a quiet success) and the output since the last poll; log pages through all of it. write, send-keys, submit and paste give input to a session started with pty: true; kill ends it. Use it instead of starting the same command again.',
+		'Manage commands that bash already started. action list shows the running sessions; poll returns status, completion (including a quiet success) and the output since the last poll; log pages through all of it. send-keys gives keys or text to a session started with pty: true; kill ends it. Use it instead of starting the same command again.',
 	inputSchema: processInputSchema,
 	access: ({ action, sessionId }) => {
 		const session = sessionId === undefined ? undefined : registry.owned(sessionId);
 		if (session?.executionMode === 'sandbox')
 			return { exec: [session.workdir, ...session.roots], managed: true };
-		if (!session || ['list', 'poll', 'log', 'kill', 'clear', 'remove'].includes(action)) return {};
+		if (!session || action !== 'send-keys') return {};
 		return { exec: [session.workdir], host: true };
 	},
 	execute: runProcess,

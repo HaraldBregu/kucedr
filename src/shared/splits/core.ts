@@ -35,17 +35,6 @@ export const CORE_SPLITS: readonly BotSplit[] = [
 			'Return a page of a bash session\'s output by line: offset is the 0-based first line (default 0), lines the page size (default 200). The result includes nextOffset and hasMore for pagination. Also works on finished earlier runs.',
 	},
 	{
-		id: 'process_write',
-		of: 'process',
-		fixed: { action: 'write' },
-		fields: ['sessionId', 'text'],
-		required: ['sessionId', 'text'],
-		label: 'Write to process',
-		editor: 'Sends text to a running command\'s input.',
-		description:
-			'Write text to a running bash session\'s stdin as-is, with no newline added. Fails if the session has exited or has no stdin.',
-	},
-	{
 		id: 'process_send_keys',
 		of: 'process',
 		fixed: { action: 'send-keys' },
@@ -57,28 +46,6 @@ export const CORE_SPLITS: readonly BotSplit[] = [
 			'Send keys to a running bash session\'s stdin. bytes takes a named key (Enter, Return, Tab, Escape, Backspace, Ctrl+C, Ctrl+D, Ctrl+Z, Ctrl+L, Up, Down, Right, Left) or \\xNN escape sequences. literal is written verbatim. Pass one of them; bytes wins when both are given.',
 	},
 	{
-		id: 'process_submit',
-		of: 'process',
-		fixed: { action: 'submit' },
-		fields: ['sessionId'],
-		required: ['sessionId'],
-		label: 'Submit to process',
-		editor: 'Presses Enter in a running command.',
-		description:
-			'Write a newline to a running bash session\'s stdin, as pressing Enter would. Fails if the session has exited.',
-	},
-	{
-		id: 'process_paste',
-		of: 'process',
-		fixed: { action: 'paste' },
-		fields: ['sessionId', 'text'],
-		required: ['sessionId', 'text'],
-		label: 'Paste into process',
-		editor: 'Pastes text into a running command\'s input.',
-		description:
-			'Paste text into a running bash session\'s stdin as-is, with no newline added. Fails if the session has exited or has no stdin.',
-	},
-	{
 		id: 'process_kill',
 		of: 'process',
 		fixed: { action: 'kill' },
@@ -88,28 +55,6 @@ export const CORE_SPLITS: readonly BotSplit[] = [
 		editor: 'Stops a running command and everything it started.',
 		description:
 			'Terminate a bash session\'s process tree with signal, a signal name such as SIGINT or SIGKILL (default SIGTERM). The session stays listed so its output can still be read.',
-	},
-	{
-		id: 'process_clear',
-		of: 'process',
-		fixed: { action: 'clear' },
-		fields: ['sessionId'],
-		required: ['sessionId'],
-		label: 'Clear process output',
-		editor: 'Empties a command\'s buffered output.',
-		description:
-			'Clear the buffered output of a bash session so later polls show only new output. The process itself keeps running.',
-	},
-	{
-		id: 'process_remove',
-		of: 'process',
-		fixed: { action: 'remove' },
-		fields: ['sessionId'],
-		required: ['sessionId'],
-		label: 'Remove process',
-		editor: 'Stops a command if it is still running and forgets it.',
-		description:
-			'Remove a bash session from the list, terminating its process tree first if it is still running.',
 	},
 	{
 		id: 'edit_replace',
