@@ -4,7 +4,7 @@ import type { Bot, BotInput } from '@shared/bot';
 import { CODING_THINKING_LEVELS, type CodingThinkingLevel } from '@shared/coding_types';
 import { ModelProviderSelect } from '@/components/model-provider-select';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { providerIdsFor, providerModels } from '@/lib/providers';
+import { providerIdsFor, providerModels, providers } from '@/lib/providers';
 import { effortLevels } from '@/pages/home/effort/levels';
 import { modelGroups, type ModelGroup } from '@/pages/home/groups';
 import { CUSTOM_PROVIDER_ID } from '@shared/providers/custom';
@@ -23,6 +23,7 @@ export function Engine({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: 
 	// The app's model, shown for a bot that has none of its own.
 	const [fallback, setFallback] = useState({ providerId: '', modelId: '' });
 	const [error, setError] = useState('');
+	const catalog = providers();
 
 	useEffect(() => {
 		let active = true;
@@ -30,6 +31,13 @@ export function Engine({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: 
 			.then((configured) => modelGroups(configured.find((provider) => provider.id === CUSTOM_PROVIDER_ID)))
 			.catch(() => providerIdsFor('llm').map((id) => ({ id, models: providerModels(id, 'llm') })))
 			.then((next) => active && setGroups(next));
+		return () => {
+			active = false;
+		};
+	}, [catalog]);
+
+	useEffect(() => {
+		let active = true;
 		void window.coding
 			.listHarnesses()
 			.then((list) =>
