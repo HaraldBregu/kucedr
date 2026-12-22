@@ -26,7 +26,7 @@ Give Kucedr a project folder and ask it to turn meeting notes into a brief, comp
 with a PDF, or draft a follow-up email. You can type or speak, watch each tool run in the chat,
 and decide which actions need your approval.
 
-- **Organize projects.** Keep files, chats, memory, and scheduled tasks separate in
+- **Organize projects.** Keep files, chats, and scheduled tasks separate in
   [workspaces](docs/WORKSPACES.md). Search indexed documents and bring source excerpts into chat.
 - **Research and write.** Search the web, browse pages, and edit Markdown alongside your files.
 - **Work on code.** Inspect a repository, make targeted edits, and run commands or tests.

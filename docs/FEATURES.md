@@ -308,7 +308,7 @@ cron expression, and enabled state. Task details expose metadata, **Run now**, a
 deletion. **New task** and **Edit** open a form for the name, instructions, cron schedule (shown in
 plain words) and allowed tools.
 
-Scheduled tasks saved from the task form run as background agents with only the tools ticked there; none ticked means no tools. Tasks created by the agent, or saved before the form existed, have no allowlist and keep the full catalog until their tools are changed in the form. A schedule may fire at most once every 5 minutes, and at most 3 tasks run at once; a scheduled, caught-up or file-triggered run that comes due meanwhile waits for a free place. A failed queue item is tried again before it is set aside, and three failures in a row, where an item counts only once it is set aside, pause the task. Commands that a task leaves running stop when its run ends. A failed run is shown on the task and raises a notification.
+Scheduled tasks saved from the task form run as background agents with only the tools ticked there; none ticked means no tools. Tasks created by the agent are saved disabled and with no tools until the user ticks them in the form and turns the task on. Only tasks saved before the form existed have no allowlist and keep the full catalog until their tools are changed there. A schedule may fire at most once every 5 minutes, and at most 3 tasks run at once; a scheduled, caught-up or file-triggered run that comes due meanwhile waits for a free place. A failed queue item is tried again before it is set aside, and three failures in a row, where an item counts only once it is set aside, pause the task. Commands that a task leaves running stop when its run ends. A failed run is shown on the task and raises a notification.
 
 Scheduled prompts and **Run now** invoke the agent directly as background runs.
 
@@ -475,7 +475,7 @@ There are no bundled app source folders in this checkout. The built-in Workspace
 - Native menus include New Window, standard editing commands, the browser pane's commands, reload, window controls, English/Italian selection, developer console, and refresh. On Windows and Linux the Quit item uses Ctrl+Q.
 - Quitting while bots work asks whether to keep them running, hidden until they are done, to stop them, or to cancel. What bots do on a coding agent or in a terminal also survives a crash of the app; see [Agents daemon](TERMINAL.md#agents-daemon).
 - The app can open additional launcher windows.
-- Workspaces: the default workspace plus any folder the user picks, each with its own files, chats, Library, memory, knowledge, browser data, tasks and file rules. Each window shows one workspace; the switcher in the Home sidebar creates, switches, edits and opens a workspace in a new window. See [Multiple workspaces](WORKSPACES.md).
+- Workspaces: the default workspace plus any folder the user picks, each with its own files, chats, bots, browser data, tasks and file rules. Memory, knowledge and the Library are shared by all of them, except in a workspace marked as a sealed case, which keeps its own. Each window shows one workspace; the switcher in the Home sidebar creates, switches, edits and opens a workspace in a new window. See [Multiple workspaces](WORKSPACES.md).
 
 ### Browser pane
 
@@ -506,7 +506,8 @@ Kucedr stores configuration and working data below Electron's application-data d
 | Diagnostics | Local rotating logs and crash dumps. Crash dumps are not uploaded by the current configuration.                                             |
 
 Model, database, and search provider keys are encrypted with secure device storage in the local
-provider and plugin settings files and are visible in Provider settings. MCP secrets use their local
+provider and plugin settings files. Settings shows only whether a key is saved, with a short hint of
+it. MCP secrets use their local
 stores and should still be protected as sensitive app data.
 
 Prompts, attachments, tool inputs, and generated content may be sent to configured model providers,
@@ -526,7 +527,6 @@ backups.
 
 Known boundaries:
 
-- Provider secrets can be read by trusted renderer code through the provider preload API.
 - Some MCP behaviors (see [MCP servers](#mcp-servers)) run outside the centralized tool-policy system.
 - Trusted background callers bypass only Kucedr's stored tool policy. Capability allowlists, sandboxing, OS controls, and tool-internal authorization remain in force.
 - Kucedr does not claim formal certification for regulated data.

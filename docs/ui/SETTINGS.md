@@ -235,13 +235,14 @@ Apps do not currently expose enable/disable controls in Settings.
 
 ### MCP servers
 
-MCP settings combine configured remote and command servers with discovered local packages. The
-page lets users add HTTP or local-command servers. Local packages placed under
-`~/.kucedr/mcp/servers` appear when the registry is read; the current page has no folder-opening,
-manual refresh, or upload control.
+MCP settings combine configured remote and command servers, the servers of plugins and catalogue
+services with discovered local packages. The page has a filter and a switch for each server, and no
+form for adding one: turning on a catalogue service adds it, and turning a server off keeps its
+entry. Local packages placed under `~/.kucedr/mcp/servers` appear when the registry is read; the
+current page has no folder-opening, manual refresh, or upload control.
 
-Server details support test, enable/disable, edit, OAuth where configured, approval policy,
-and confirmed removal of configured servers. The stored deferred-loading value is retained but
+Server details support test, enable/disable, edit, OAuth where configured and approval policy.
+Neither page removes a server. The stored deferred-loading value is retained but
 has no editable control. Local package changes
 should be written to that package's `mcp.json`; configured server changes should be written to
 Kucedr settings. Registry and connection diagnostics should remain visible.

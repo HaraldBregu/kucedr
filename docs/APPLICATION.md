@@ -98,7 +98,7 @@ Retrieval queries search a local SQLite index using the same model that created 
 
 Skills provide instructions and resources the agent can load. Link a folder of skills with Add folder on the Skills page, or ask the agent to create one, and inspect their details and diagnostics on that page. A plugin can package skills, apps, MCP servers, and provider definitions, but CLI-installed plugin contributions are not yet activated by the desktop runtime. Installation and manifest rules are documented in [Plugins](PLUGINS.md).
 
-Model Context Protocol (MCP) servers expose tools through remote HTTP or local commands. Add a remote or command server in Settings, or place a local package under `~/.kucedr/mcp/servers`; then configure its credentials, test the connection, and inspect its tools before relying on it. Authentication depends on the server. The Integrations page offers shortcuts for catalog services; enabling a shortcut is not proof that authentication or tool execution succeeded. Turning an integration off removes its configured MCP entry.
+Model Context Protocol (MCP) servers expose tools through remote HTTP or local commands. Servers come from plugins, from the catalogue, or from local packages and a `servers.json` file under `~/.kucedr/mcp/servers`. Settings → MCP servers lists them all and has no form for adding or removing one. Turn a server on there, configure its credentials, test the connection, and inspect its tools before relying on it. Authentication depends on the server; turning one on is not proof that authentication or tool execution succeeded. Turning a server off keeps its entry and its configuration.
 
 ## Data, backup, and privacy
 

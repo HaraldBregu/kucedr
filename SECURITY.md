@@ -50,6 +50,7 @@ Credentials do not all use the same storage mechanism:
 | Data                                            | Current behavior                                                                                            |
 | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | Model, database, and search API keys            | Encrypted with `safeStorage` in `~/.kucedr/providers/settings.json`, or in `~/.kucedr/plugins/settings.json` for a provider whose plugin has a key setting; saving a new key requires secure storage. Keys saved as plaintext by earlier versions are encrypted the first time they are read with secure storage available |
+| Plugin settings                                 | Fields the plugin declares with `format: password` are encrypted with `safeStorage` and need secure storage to be saved; all other fields are plain text in `~/.kucedr/plugins/settings.json` |
 | Storage provider secret keys                    | Encrypted with Electron `safeStorage`; saving or opening them requires secure storage availability          |
 | MCP secrets and local-server environment values | Encrypted with `safeStorage` when available; otherwise retained in memory                                   |
 | Account sessions                                | Encrypted when secure storage is available; fall back to memory when it is unavailable or persistence fails |
@@ -58,7 +59,11 @@ The secure-storage availability check rejects Linux's `basic_text` backend. Memo
 are not retained across app restarts. These protections depend on the operating system and do not
 protect against a compromised desktop account.
 
-Conversations, memory, settings, and workspace files are local data, not an encrypted vault.
+Chats, memory, attachments, the profile files, browser history, bookmarks, tabs and form data, and
+the coding sessions Kucedr records are encrypted while **Encrypt data on this device** is on. It
+starts on when the system keychain is available and the user has not chosen otherwise, and the
+keychain protects its key. Workspace files, the Library, the knowledge index, other app settings, site
+data such as cookies, and the files a coding agent keeps for itself are not encrypted by Kucedr.
 Protect the Kucedr profile, exported files, and backups accordingly. Do not include secrets in
 app-store JSON values, prompts, shared logs, or committed MCP manifests.
 
