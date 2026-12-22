@@ -135,7 +135,8 @@ Behaviour:
 - **Nothing is written into the folder.** `BOOTSTRAP.md` is seeded only into the default workspace,
   and the legacy `MEMORY.md` and `HEALTH.md` migrations run only there.
 - **The folder is trusted** like any workspace folder: the agent reads and writes it without
-  asking, and runs in every other workspace are denied it.
+  asking, and runs in every other workspace are denied it, except for reading a skills folder
+  inside it ([Isolation](#isolation)).
 - **Missing folder:** if the folder is moved, deleted or on a drive that isn't connected, the
   switcher shows "Folder not found" and the edit dialog offers **Locate folder…**, which runs the
   same checks. New runs are refused until then. The folder is never recreated.

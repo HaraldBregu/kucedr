@@ -1441,7 +1441,7 @@
 			"droppedNotice": "{{count}} regole salvate non sono state convertite in cartelle esatte: {{rules}}. Salva o ripristina questa pagina per chiudere l'avviso.",
 			"exactPath": "Solo questo percorso",
 			"protectedTitle": "Posizioni protette",
-			"protectedDescription": "Integrate e sempre bloccate per tutti gli agenti e per i comandi in sandbox. I dati dell'app, tranne l'area di lavoro e la libreria, non possono essere scritti.",
+			"protectedDescription": "Integrate e sempre bloccate per tutti gli agenti e per i comandi in sandbox, tranne le cartelle delle abilità e la cartella dei server MCP che si trovano al loro interno, che restano leggibili. I dati dell'app, tranne l'area di lavoro, la libreria, la cartella delle abilità e la cartella dei server MCP, non possono essere scritti.",
 			"builtIn": "Integrata",
 			"locationsTitle": "Posizioni",
 			"locationsDescription": "Scegli quali strumenti possono usare ogni cartella e le relative sottocartelle.",
