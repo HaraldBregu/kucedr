@@ -16,6 +16,7 @@ import { getTaskState, setTaskState, taskStorePath } from './tasks/tasks_store';
 import type { PersistedTaskState } from './tasks/tasks_types';
 import {
 	UPDATE_CHANNELS,
+	APP_LANGUAGES,
 	type AppLanguage,
 	type AppLaunchState,
 	type AppTheme,
@@ -339,7 +340,8 @@ export function setWorkspaceReader(reader: WorkspaceReader): void {
 }
 
 export function getLanguage(): AppLanguage {
-	return store.get('language');
+	const language = store.get('language');
+	return APP_LANGUAGES.includes(language) ? language : DEFAULT_APP_SETTINGS.language;
 }
 
 export function setLanguage(language: AppLanguage): void {

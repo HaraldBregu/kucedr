@@ -65,6 +65,7 @@ All notable changes to this project are documented in this file.
 
 ### Fixed
 
+- Kucedr starts, in English, when its settings name a language this version does not have. It stopped with an error at every start.
 - A provider key entered under Settings › Providers or in the chat replaces the one saved on the plugin's page, and a reset there removes it. The old key stayed in use.
 - One saved key your computer can no longer decrypt affects that provider only. Every chat failed, on a local model too.
 - Indexing a folder goes on after a short outage or a rate limit at the embedding provider. One refused request threw away everything it had done.
