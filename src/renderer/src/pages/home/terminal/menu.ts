@@ -26,6 +26,7 @@ export function menu(live: Live, t: TFunction, block?: Block, whole = false): vo
 		act(t('terminal.copy', 'Copy'), 'copy', term.hasSelection()),
 		act(t('terminal.paste', 'Paste'), 'paste'),
 		act(t('terminal.selectAll', 'Select All'), 'selectAll'),
+		...(live.program || !term.hasSelection() ? [] : [{ label: t('terminal.askSelection', 'Ask About Selection'), run: () => ask(live) }]),
 		'separator',
 		act(t('terminal.find', 'Find'), 'find'),
 		...(track.blocks.length ? [act(t('terminal.recent', 'Recent Commands'), 'recent')] : []),

@@ -86,7 +86,8 @@ export function liveTerminal(
 	host: HTMLElement
 ): Live {
 	const element = document.createElement('div');
-	element.className = 'h-full w-full';
+	// Clipped, as until it is fitted it can be taller than its place, which the browser would scroll to show the cursor.
+	element.className = 'h-full w-full overflow-clip';
 	host.appendChild(element);
 	// A file opens in the app when it can show it, else where it is in the file manager.
 	const open = (event: MouseEvent, path: string, folder: boolean): void => {

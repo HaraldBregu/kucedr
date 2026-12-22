@@ -4172,6 +4172,7 @@
 		"copyBoth": "Copy Command and Output",
 		"again": "Use Again",
 		"ask": "Ask in Chat",
+		"askSelection": "Ask About Selection",
 		"toCommand": "Go to the command",
 		"toBottom": "Go to the end",
 		"running": "Running",
