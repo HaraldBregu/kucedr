@@ -4,7 +4,6 @@ import { CORE_PLUGIN_ID } from '../../shared/plugin_types';
 import type { StorageOperation } from '../../shared/storage_types';
 import { commandEnvironment } from '../agent/execution/environment';
 import { pluginScripts } from '../plugins';
-import { rewriteTaskPrompts } from '../tasks/tasks_rewrite';
 import { userDataLocation } from '../shared/user_data_location';
 import { storageProviders } from '../storage/providers';
 import { normalizeStoragePaths } from '../storage/storage_paths';
@@ -12,9 +11,8 @@ import { getStorageSettings } from './store';
 import { assignRoots } from './assign';
 import { backupPaths } from './paths';
 import { requireUnrestrictedNetwork } from '../privacy/state';
-import { convertVault } from '../vault/convert';
 import { vaultKey } from '../vault/key';
-import { isVaultEnabled, sealedVaultKey } from '../vault/state';
+import { sealRestored, sealedVaultKey } from '../vault/state';
 
 let active: UtilityProcess | undefined;
 
@@ -24,13 +22,16 @@ export function stopSync(): void {
 }
 
 /** Runs the selected STORAGE script in a utility process and returns its result. */
-export async function forkSync<T>(operation: StorageOperation): Promise<T> {
+export async function forkSync<T>(
+	operation: StorageOperation,
+	held?: { path: string; folders: string[] }
+): Promise<T> {
 	requireUnrestrictedNetwork();
 	const settings = getStorageSettings();
 	const script = pluginScripts('STORAGE').find((entry) => entry.name === settings.serviceId);
 	if (!script) throw new Error('Select a storage service for backup.');
 	const provider = storageProviders.resolve(settings.providerId);
-	const roots = assignRoots(normalizeStoragePaths(backupPaths(settings), Infinity));
+	const roots = assignRoots(normalizeStoragePaths(backupPaths(settings, operation), Infinity));
 	if (!roots.length) {
 		throw new Error(
 			operation === 'backup'
@@ -67,17 +68,19 @@ export async function forkSync<T>(operation: StorageOperation): Promise<T> {
 			roots,
 			protectedRoot: userDataLocation(),
 			vaultKey: key,
+			held,
 			maxFileMb: settings.maxFileMb,
 			excludePatterns: settings.excludePatterns,
 		});
 	}).finally(() => {
 		active = undefined;
+		if (operation !== 'restore') return;
+		try {
+			sealRestored();
+		} catch (error) {
+			console.warn('[backup] Restored files could not all be encrypted; Kucedr tries again at the next start:', error);
+		}
 	});
-	if (operation === 'restore' && isVaultEnabled()) {
-		convertVault();
-		// A restored tasks store follows the vault's current state like any other restored file.
-		rewriteTaskPrompts();
-	}
 	if (reply.error !== undefined) throw new Error(reply.error);
 	return reply.result as T;
 }

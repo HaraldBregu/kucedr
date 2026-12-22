@@ -4,10 +4,7 @@ import path from 'node:path';
 import { seal } from '../../vault/seal';
 
 export function atomicWriteFile(filePath: string, content: string | Uint8Array): void {
-	const temporaryPath = path.join(
-		path.dirname(filePath),
-		`.${path.basename(filePath)}.${randomUUID()}.tmp`
-	);
+	const temporaryPath = path.join(path.dirname(filePath), `.${randomUUID()}.tmp`);
 	try {
 		fs.writeFileSync(temporaryPath, seal(content));
 		fs.renameSync(temporaryPath, filePath);

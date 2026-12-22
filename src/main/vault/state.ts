@@ -67,6 +67,13 @@ export function resumeVault(): void {
 	if (pending) convert();
 }
 
+export function sealRestored(): void {
+	if (!enabled || broken) return;
+	pending = true;
+	save(enabled, notice, true);
+	convert();
+}
+
 function save(on: boolean, told: boolean, converting: boolean): void {
 	writeFileAtomic(
 		file,
@@ -75,10 +82,18 @@ function save(on: boolean, told: boolean, converting: boolean): void {
 }
 
 function convert(): void {
-	convertVault();
+	if (enabled || key) vaultKey();
+	const failures: unknown[] = [];
 	// The tasks store is sealed through electron-store, not as a plain file, so it is
 	// rewritten under the vault's new state by whichever store registered a hook.
-	for (const hook of vaultHooks) hook();
+	for (const step of [convertVault, ...vaultHooks]) {
+		try {
+			step();
+		} catch (error) {
+			failures.push(error);
+		}
+	}
+	if (failures.length) throw failures[0];
 	save(enabled, notice, false);
 	pending = false;
 }
