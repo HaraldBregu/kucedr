@@ -29,6 +29,9 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
+- The assistant's command tool returns less and says what it left out. The output of a command comes as one stream in the order it was printed, cut to its last 2,000 lines or 50 KB, with a note that names the file holding all of it. Checking on a running command returns only what is new since the last check. A command gets no colours, no pager and no input unless it asks for a terminal.
+- Reading a file returns at most 2,000 lines or 50 KB at a time and says where to continue.
+- The assistant can make several replacements in one file in one step, and is told how many places a text matched when it is not exactly one.
 - A phone linked in Settings › Channels can use every tool, and nothing asks first, because nothing can be approved from a chat app. That includes files outside the workspace, new sites, plugins and commands outside the sandbox. It replaces the tool selection in Settings › Channels and holds for the phones you linked in 1.3.0 as soon as you update, so unlink any phone you do not trust that far. Protected folders, blocked places and tools you turned off stay refused, except to a command outside the sandbox.
 - Each channel has one chat, shared by the phones linked to it, instead of one for each conversation. In a sealed case it has a separate one, and nothing goes from one to the other.
 - Bots have a queue of their own, so they no longer hold up your chats with the assistant, and those on a coding agent no longer hold up the others while they work long or wait for a permission. Up to eight of each kind work at once.

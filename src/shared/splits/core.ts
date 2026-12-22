@@ -21,7 +21,7 @@ export const CORE_SPLITS: readonly BotSplit[] = [
 		label: 'Poll process',
 		editor: 'Waits briefly for new output from a running command and returns its status.',
 		description:
-			'Wait up to timeout milliseconds (default 5000, max 540000) for new output or exit of a bash session, then return its status with the last 40000 characters of stdout and stderr. A quiet, successful finish shows as exited with exitCode 0. For a finished earlier run it returns the tail of its saved log.',
+			'Wait up to timeout milliseconds (default 5000, max 540000) for new output or exit of a bash session, then return its status with the output since the last poll (stdout and stderr as one stream, at most its last 2000 lines or 50 KB). A quiet, successful finish shows as exited with exitCode 0. For a finished earlier run it returns the tail of its saved log.',
 	},
 	{
 		id: 'process_log',
@@ -32,7 +32,7 @@ export const CORE_SPLITS: readonly BotSplit[] = [
 		label: 'Read process log',
 		editor: 'Reads a page of a command\'s output by line.',
 		description:
-			'Return a page of a bash session\'s stdout and stderr by line: offset is the 0-based first line (default 0), lines the page size (default 200). The result includes nextOffset and hasMore for pagination. Also works on finished earlier runs.',
+			'Return a page of a bash session\'s output by line: offset is the 0-based first line (default 0), lines the page size (default 200). The result includes nextOffset and hasMore for pagination. Also works on finished earlier runs.',
 	},
 	{
 		id: 'process_write',
@@ -98,7 +98,7 @@ export const CORE_SPLITS: readonly BotSplit[] = [
 		label: 'Clear process output',
 		editor: 'Empties a command\'s buffered output.',
 		description:
-			'Clear the buffered stdout and stderr of a bash session so later polls show only new output. The process itself keeps running.',
+			'Clear the buffered output of a bash session so later polls show only new output. The process itself keeps running.',
 	},
 	{
 		id: 'process_remove',

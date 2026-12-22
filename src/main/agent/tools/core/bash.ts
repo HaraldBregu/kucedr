@@ -1,15 +1,19 @@
 import { superviseProcess } from '../../execution/supervise';
 import { executionScope } from '../../execution/scope';
 import { commandEnvironment } from '../../execution/environment';
+import { QUIET } from '../../execution/quiet';
 import { terminateProcessTree } from '../../execution/terminate';
 import { spawn } from 'node:child_process';
-import { statSync } from 'node:fs';
+import { createWriteStream, mkdirSync, statSync, type WriteStream } from 'node:fs';
+import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { currentWorkspace } from '../../../workspaces/current';
 import { resolveUserPath } from '../../../shared/user_path';
 import { tool } from '../tool';
 import { MAX_WAIT_MS, registry, type ProcessSession } from './process';
+import { MAX_BYTES, MAX_LINES } from './limit';
+import { tail } from './tail';
 import type { ExecSandbox } from '../../sandbox';
 import type { ExecutionMode } from '../../../../shared/sandbox';
 import { approvedGrants } from '../../permissions/approved';
@@ -32,13 +36,13 @@ interface ExecResult {
 	sessionId?: string;
 	exitCode?: number | null;
 	signal?: NodeJS.Signals | null;
-	stdout: string;
-	stderr: string;
+	output: string;
 	durationMs: number;
 	timedOut?: boolean;
-	stdoutTruncated?: boolean;
-	stderrTruncated?: boolean;
+	truncated?: boolean;
 }
+
+const MAX_LOG_BYTES = 64 * 1024 * 1024;
 
 function shellQuote(value: string): string {
 	return `'${value.replaceAll("'", `'\\''`)}'`;
@@ -120,8 +124,6 @@ async function runExec(
 		elevated: elevatedInput,
 	} = input;
 
-	const env = commandEnvironment(envInput);
-
 	const roots = resolveExecRoots(input, currentWorkspace().files);
 	const cwd = roots[0] ?? resolveUserPath(workdir ?? '.', currentWorkspace().files);
 	if (!statSync(cwd, { throwIfNoEntry: false })?.isDirectory())
@@ -132,6 +134,7 @@ async function runExec(
 	const startedAt = Date.now();
 	const workspaceId = currentWorkspace().id;
 	const pty = ptyInput === true && process.platform !== 'win32';
+	const env = commandEnvironment(pty ? envInput : { ...QUIET, ...envInput });
 	const executionMode: ExecutionMode = elevatedInput === true ? 'host' : 'sandbox';
 	const ptyArgs =
 		process.platform === 'darwin' ||
@@ -181,26 +184,42 @@ async function runExec(
 	if (executionMode === 'sandbox') sandbox.track(child);
 	registry.track(scope, child);
 	child.stdin.on('error', () => undefined);
-	if (backgroundInput === true) child.stdin.end();
+	if (!pty || backgroundInput === true) child.stdin.end();
 	child.stdout.setEncoding('utf8');
 	child.stderr.setEncoding('utf8');
-	const maxOutputLength = 90000;
-	let stdout = '';
-	let stderr = '';
-	let stdoutTruncated = false;
-	let stderrTruncated = false;
+	const logPath = path.join(sandbox.temporaryDirectory, `bash-${commandId}.log`);
+	let log: WriteStream | undefined;
+	let output = '';
+	let chars = 0;
+	let bytes = 0;
+	let newlines = 0;
 	let timedOut = false;
 
-	child.stdout.on('data', (chunk: string) => {
-		const next = stdout + chunk;
-		stdout = next.slice(-maxOutputLength);
-		stdoutTruncated = stdoutTruncated || next.length > maxOutputLength;
-	});
-	child.stderr.on('data', (chunk: string) => {
-		const next = stderr + chunk;
-		stderr = next.slice(-maxOutputLength);
-		stderrTruncated = stderrTruncated || next.length > maxOutputLength;
-	});
+	const collect = (chunk: string): void => {
+		chars += chunk.length;
+		bytes += Buffer.byteLength(chunk);
+		newlines += chunk.split('\n').length - 1;
+		if (!log && (bytes > MAX_BYTES || newlines >= MAX_LINES)) {
+			mkdirSync(sandbox.temporaryDirectory, { recursive: true });
+			log = createWriteStream(logPath);
+			log.on('error', () => undefined);
+			log.write(output);
+		}
+		if (bytes <= MAX_LOG_BYTES) log?.write(chunk);
+		output = (output + chunk).slice(-MAX_BYTES * 2);
+	};
+	const shown = (text: string): Pick<ExecResult, 'output' | 'truncated'> => {
+		if (!log) return { output: text };
+		const cut = tail(text);
+		const total = newlines + 1;
+		return {
+			output: `${cut.content}\n\n[Showing lines ${total - cut.lines + 1}-${total} of ${total}. Full output: ${logPath}]`,
+			truncated: true,
+		};
+	};
+	child.stdout.on('data', collect);
+	child.stderr.on('data', collect);
+	child.once('close', () => log?.end());
 
 	return await new Promise<ExecResult>((resolve, reject) => {
 		let settled = false;
@@ -222,8 +241,9 @@ async function runExec(
 				startedAt,
 				executionMode,
 				pty,
-				stdout,
-				stderr,
+				output,
+				received: chars,
+				polled: chars,
 				exitCode: undefined,
 				exitSignal: undefined,
 				exited: false,
@@ -231,21 +251,16 @@ async function runExec(
 			});
 			ownedSession = session;
 
-			child.stdout.removeAllListeners('data');
-			child.stderr.removeAllListeners('data');
-			child.stdout.on('data', (chunk: string) => {
-				registry.append(session, 'stdout', chunk);
+			const follow = (chunk: string): void => {
+				registry.append(session, chunk);
 				emitOutput(`script/${sessionId}`, chunk);
 				noteOutput(sessionId, chunk);
-			});
-			child.stderr.on('data', (chunk: string) => {
-				registry.append(session, 'stderr', chunk);
-				emitOutput(`script/${sessionId}`, chunk);
-				noteOutput(sessionId, chunk);
-			});
+			};
+			child.stdout.on('data', follow);
+			child.stderr.on('data', follow);
 			child.once('close', (exitCode, signal) => {
 				if (executionMode === 'sandbox') {
-					session.stderr = sandbox.annotate(commandId, session.stderr);
+					session.output = sandbox.annotate(commandId, session.output);
 				}
 				cleanupSandbox();
 				session.exited = true;
@@ -269,7 +284,7 @@ async function runExec(
 						session.seen = true;
 						terminateProcessTree(child);
 					},
-					output: () => [session.stdout, session.stderr].filter(Boolean).join('\n'),
+					output: () => session.output,
 				}
 			);
 
@@ -282,11 +297,8 @@ async function runExec(
 				pty,
 				executionMode,
 				pid: child.pid,
-				stdout,
-				stderr,
+				...shown(output),
 				durationMs: Date.now() - startedAt,
-				stdoutTruncated: stdoutTruncated || undefined,
-				stderrTruncated: stderrTruncated || undefined,
 			});
 		}, yieldMs);
 		const abort = (): void => {
@@ -325,9 +337,7 @@ async function runExec(
 				reject(abortSignal?.reason ?? new Error('Exec cancelled.'));
 				return;
 			}
-			if (executionMode === 'sandbox') {
-				stderr = sandbox.annotate(commandId, stderr);
-			}
+			const result = shown(executionMode === 'sandbox' ? sandbox.annotate(commandId, output) : output);
 			cleanupSandbox();
 			resolve({
 				command,
@@ -339,12 +349,9 @@ async function runExec(
 				pid: child.pid,
 				exitCode,
 				signal,
-				stdout,
-				stderr,
+				...result,
 				durationMs: Date.now() - startedAt,
 				timedOut: timedOut || undefined,
-				stdoutTruncated: stdoutTruncated || undefined,
-				stderrTruncated: stderrTruncated || undefined,
 			});
 		});
 	});
@@ -356,7 +363,7 @@ export function execTool(sandbox: ExecSandbox) {
 		category: 'core',
 		name: 'Execute command',
 		description:
-			'Run a shell command in a filesystem sandbox. Use it to search (grep, find), list, move or delete files, and to build, test or run programs. Not for file contents: read, edit, write and patch do that, not cat, sed or scripts. Chain related commands in one call. The command may read and write the workspace and the folders the user trusts, and read system and program folders and the toolchain folders of the home folder, such as ~/.nvm, ~/.cargo or ~/.config/git. Every other folder needs the user\'s approval: list the ones it only reads in readRoots (a workdir outside the workspace counts as one) and the ones it writes in additionalRoots. Saved sign-ins (~/.npmrc, ~/.pypirc, ~/.git-credentials, gcloud, az, supabase and the like) are hidden from the sandbox: for those and for host operations, retry with elevated: true. Use background or yieldMs for long commands, timeout to stop slow ones and pty for CLIs that need a TTY.',
+			`Run a shell command in a filesystem sandbox. Use it to search (grep, find), list, move or delete files, and to build, test or run programs. Not for file contents: read, edit, write and patch do that, not cat, sed or scripts. Chain related commands in one call. The command may read and write the workspace and the folders the user trusts, and read system and program folders and the toolchain folders of the home folder, such as ~/.nvm, ~/.cargo or ~/.config/git. Every other folder needs the user's approval: list the ones it only reads in readRoots (a workdir outside the workspace counts as one) and the ones it writes in additionalRoots. Saved sign-ins (~/.npmrc, ~/.pypirc, ~/.git-credentials, gcloud, az, supabase and the like) are hidden from the sandbox: for those and for host operations, retry with elevated: true. Use background or yieldMs for long commands, timeout to stop slow ones and pty for CLIs that need a TTY or input; without pty a command gets no input, no colours and no pager. The result holds stdout and stderr as one output, cut to its last ${MAX_LINES} lines or ${MAX_BYTES / 1024} KB; when cut, a notice names the file with the full output, which bash can search.`,
 		inputSchema: execInputSchema,
 		access: (input) => {
 			const [workdir, ...roots] = resolveExecRoots(input, currentWorkspace().files);

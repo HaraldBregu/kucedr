@@ -57,7 +57,7 @@ export class ExecSandbox {
 	private fingerprint: string | undefined;
 	private transition: Promise<void> = Promise.resolve();
 	private readonly children = new Set<ChildProcess>();
-	private readonly temporaryDirectory = path.join(userDataLocation(), 'sandbox');
+	readonly temporaryDirectory = path.join(userDataLocation(), 'sandbox');
 	private readonly readOnlyDirectory = path.join(userDataLocation(), 'readonly');
 	private readonly readOnlyFolders = new Map<string, string>();
 

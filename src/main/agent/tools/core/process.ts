@@ -9,9 +9,9 @@ import type { ExecutionMode } from '../../../../shared/sandbox';
 import { listRuns, readRunLog } from '../../../runs';
 import { earlierSummary } from './earlier';
 import { ownsRun } from './owns';
+import { tail } from './tail';
 
 const MAX_BUFFER = 500_000;
-const MAX_POLL_OUTPUT = 40_000;
 const MAX_FINISHED_SESSIONS = 20;
 export const MAX_WAIT_MS = 540_000;
 
@@ -25,9 +25,9 @@ export interface ProcessSession {
 	readonly startedAt: number;
 	readonly executionMode: ExecutionMode;
 	readonly pty?: boolean;
-	received?: number;
-	stdout: string;
-	stderr: string;
+	received: number;
+	polled: number;
+	output: string;
 	exitCode: number | null | undefined;
 	exitSignal: string | null | undefined;
 	exited: boolean;
@@ -96,13 +96,9 @@ class SessionRegistry {
 		for (const session of this.sessions.values()) if (session.scope.sessionId === sessionId) session.seen = true;
 	}
 
-	append(session: ProcessSession, stream: 'stdout' | 'stderr', chunk: string): void {
-		session.received = (session.received ?? 0) + chunk.length;
-		if (stream === 'stdout') {
-			session.stdout = (session.stdout + chunk).slice(-MAX_BUFFER);
-		} else {
-			session.stderr = (session.stderr + chunk).slice(-MAX_BUFFER);
-		}
+	append(session: ProcessSession, chunk: string): void {
+		session.received += chunk.length;
+		session.output = (session.output + chunk).slice(-MAX_BUFFER);
 	}
 }
 
@@ -137,8 +133,7 @@ function sessionSummary(s: ProcessSession) {
 		exitCode: s.exitCode,
 		exitSignal: s.exitSignal,
 		timedOut: s.timedOut,
-		stdoutLength: s.stdout.length,
-		stderrLength: s.stderr.length,
+		outputLength: s.output.length,
 	};
 }
 
@@ -184,12 +179,11 @@ async function pollUntil(
 	timeoutMs: number,
 	signal?: AbortSignal
 ): Promise<void> {
-	const before = session.received;
 	const deadline = Date.now() + timeoutMs;
 	while (Date.now() < deadline) {
 		signal?.throwIfAborted();
 		if (session.exited) return;
-		if (session.received !== before) return;
+		if (session.received !== session.polled) return;
 		await sleep(50, signal);
 	}
 }
@@ -257,7 +251,7 @@ async function runProcess(
 				output:
 					action === 'log'
 						? paginateLines(log, Math.max(0, input.offset ?? 0), Math.max(1, input.lines ?? 200))
-						: log.slice(-MAX_POLL_OUTPUT),
+						: tail(log).content,
 			};
 		}
 		throw new Error(`process: session '${sessionId}' not found.`);
@@ -273,29 +267,30 @@ async function runProcess(
 		case 'poll': {
 			const timeoutMs = Math.min(input.timeout ?? 5000, MAX_WAIT_MS);
 			await pollUntil(session, timeoutMs, signal);
+			const fresh = Math.min(session.received - session.polled, session.output.length);
+			session.polled = session.received;
+			const cut = tail(fresh > 0 ? session.output.slice(-fresh) : '');
 			return {
 				...sessionSummary(session),
-				stdout: session.stdout.slice(-MAX_POLL_OUTPUT),
-				stderr: session.stderr.slice(-MAX_POLL_OUTPUT),
+				output: cut.cut
+					? `${cut.content}\n\n[Showing the last ${cut.lines} lines of the new output. Use log for the rest.]`
+					: cut.content,
 			};
 		}
 
 		case 'log': {
 			const offset = Math.max(0, input.offset ?? 0);
 			const lines = Math.max(1, input.lines ?? 200);
-			const stdoutPage = paginateLines(session.stdout, offset, lines);
-			const stderrPage = paginateLines(session.stderr, offset, lines);
 			return {
 				...sessionSummary(session),
-				stdout: stdoutPage,
-				stderr: stderrPage,
+				output: paginateLines(session.output, offset, lines),
 			};
 		}
 
 		case 'write': {
 			const text = input.text;
 			if (text === undefined) throw new Error('process write: text is required.');
-			if (!stdin) throw new Error('process write: session stdin is not available.');
+			if (!stdin) throw new Error('process write: this session takes no input. Start the command with pty: true.');
 			stdin.write(text);
 			return { sessionId, written: text.length };
 		}
@@ -307,7 +302,7 @@ async function runProcess(
 				terminateProcessTree(session.child, 'SIGINT');
 				return { sessionId, sent: bytes };
 			}
-			if (!stdin) throw new Error('process send-keys: session stdin is not available.');
+			if (!stdin) throw new Error('process send-keys: this session takes no input. Start the command with pty: true.');
 			if (bytes !== undefined) {
 				const resolved =
 					(!session.pty && (bytes === 'Enter' || bytes === 'Return') ? '\n' : SPECIAL_KEYS[bytes]) ??
@@ -323,7 +318,7 @@ async function runProcess(
 		}
 
 		case 'submit': {
-			if (!stdin) throw new Error('process submit: session stdin is not available.');
+			if (!stdin) throw new Error('process submit: this session takes no input. Start the command with pty: true.');
 			stdin.write('\n');
 			return { sessionId, submitted: true };
 		}
@@ -331,7 +326,7 @@ async function runProcess(
 		case 'paste': {
 			const text = input.text;
 			if (text === undefined) throw new Error('process paste: text is required.');
-			if (!stdin) throw new Error('process paste: session stdin is not available.');
+			if (!stdin) throw new Error('process paste: this session takes no input. Start the command with pty: true.');
 			stdin.write(text);
 			return { sessionId, pasted: text.length };
 		}
@@ -345,8 +340,8 @@ async function runProcess(
 		}
 
 		case 'clear': {
-			session.stdout = '';
-			session.stderr = '';
+			session.output = '';
+			session.polled = session.received;
 			return { sessionId, cleared: true };
 		}
 
@@ -366,7 +361,7 @@ export const processTool: Tool = tool({
 	category: 'core',
 	name: 'Manage process',
 	description:
-		'Manage commands that bash already started. action list shows the running sessions; poll and log return status, output and completion, including a quiet success. write, send-keys, submit and paste give a session input; kill ends it. Use it instead of starting the same command again.',
+		'Manage commands that bash already started. action list shows the running sessions; poll returns status, completion (including a quiet success) and the output since the last poll; log pages through all of it. write, send-keys, submit and paste give input to a session started with pty: true; kill ends it. Use it instead of starting the same command again.',
 	inputSchema: processInputSchema,
 	access: ({ action, sessionId }) => {
 		const session = sessionId === undefined ? undefined : registry.owned(sessionId);

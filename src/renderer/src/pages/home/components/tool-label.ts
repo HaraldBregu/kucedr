@@ -209,11 +209,13 @@ export function toolResult(
 	if (type === 'search_web' && isRecord(output) && Array.isArray(output.results))
 		return { text: `${output.results.length} results` };
 	if (type === 'read' && typeof output === 'string') return { text: `${lineCount(output)} lines` };
-	if (type === 'edit')
+	if (type === 'edit') {
+		const edits = Array.isArray(input.edits) ? input.edits.filter(isRecord) : [input];
 		return {
-			added: lineCount(stringArg(input, 'newText') ?? ''),
-			removed: lineCount(stringArg(input, 'oldText') ?? ''),
+			added: edits.reduce((sum, edit) => sum + lineCount(stringArg(edit, 'newText') ?? ''), 0),
+			removed: edits.reduce((sum, edit) => sum + lineCount(stringArg(edit, 'oldText') ?? ''), 0),
 		};
+	}
 	if (type === 'write') return { added: lineCount(stringArg(input, 'content') ?? '') };
 	if (type === 'task' && stringArg(input, 'action') === 'create') return { text: 'Scheduled' };
 	if (type === 'memory' && stringArg(input, 'action') === 'remember') return { text: 'Saved' };
@@ -228,6 +230,6 @@ export function toolResult(
 export function commandOutput(tool: AgentToolPart): string {
 	const output = parsed(tool.output ?? tool.outputText);
 	if (isRecord(output))
-		return [output.stdout, output.stderr].filter((part) => typeof part === 'string' && part).join('\n');
+		return [output.output, output.stdout, output.stderr].filter((part) => typeof part === 'string' && part).join('\n');
 	return typeof output === 'string' ? output : '';
 }
