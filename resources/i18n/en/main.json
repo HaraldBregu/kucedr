@@ -2828,7 +2828,7 @@
 				"symlink": "Link",
 				"unreadable": "Could not be read",
 				"empty": "No text found",
-				"limit": "Index is full"
+				"limit": "Over the index limits"
 			},
 			"searchTitle": "Search",
 			"searchPlaceholder": "Search the indexed documents...",
@@ -3488,7 +3488,9 @@
 		"markdownView": "Markdown view",
 		"preview": "Preview",
 		"source": "Source",
-		"commentSourceOnly": "This file contains Markdown comments. Edit it in Source to preserve them.",
+		"fileTooLarge": "This file is too large to open here. The limit is 10 MB.",
+		"changedOnDisk": "Another program changed this file while you were typing. You now see its version, and your last edit was not saved.",
+		"commentSourceOnly": "The Text view would change or remove some formatting in this file, such as front matter, HTML or comments. Edit it in Raw.",
 		"newFile": "New file",
 		"newFolder": "New folder",
 		"importFrom": "Import from…",
@@ -3534,7 +3536,8 @@
 		"copyFormatted": "Copy as formatted text",
 		"exportMarkdown": "Export as Markdown",
 		"exportHtml": "Export as formatted text (HTML)",
-		"exportPdf": "Export as PDF"
+		"exportPdf": "Export as PDF",
+		"exportError": "Unable to export the file. {{reason}}"
 	},
 	"documents": {
 		"title": "Documents",

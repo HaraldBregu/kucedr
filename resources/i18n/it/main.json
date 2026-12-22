@@ -2828,7 +2828,7 @@
 				"symlink": "Collegamento",
 				"unreadable": "Non leggibile",
 				"empty": "Nessun testo trovato",
-				"limit": "Indice pieno"
+				"limit": "Oltre i limiti dell'indice"
 			},
 			"searchTitle": "Ricerca",
 			"searchPlaceholder": "Cerca nei documenti indicizzati...",
@@ -3488,7 +3488,9 @@
 		"markdownView": "Vista Markdown",
 		"preview": "Anteprima",
 		"source": "Sorgente",
-		"commentSourceOnly": "Questo file contiene commenti Markdown. Modificalo in Sorgente per conservarli.",
+		"fileTooLarge": "Questo file è troppo grande per essere aperto qui. Il limite è 10 MB.",
+		"changedOnDisk": "Un altro programma ha modificato questo file mentre scrivevi. Ora vedi la sua versione e la tua ultima modifica non è stata salvata.",
+		"commentSourceOnly": "La vista Text cambierebbe o rimuoverebbe parte della formattazione di questo file, ad esempio intestazione YAML, HTML o commenti. Modificalo in Raw.",
 		"newFile": "Nuovo file",
 		"newFolder": "Nuova cartella",
 		"importFrom": "Importa da…",
@@ -3534,7 +3536,8 @@
 		"copyFormatted": "Copia come testo formattato",
 		"exportMarkdown": "Esporta come Markdown",
 		"exportHtml": "Esporta come testo formattato (HTML)",
-		"exportPdf": "Esporta come PDF"
+		"exportPdf": "Esporta come PDF",
+		"exportError": "Impossibile esportare il file. {{reason}}"
 	},
 	"documents": {
 		"title": "Documenti",
