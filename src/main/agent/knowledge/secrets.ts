@@ -3,7 +3,7 @@ const PRIVATE_KEY =
 export const ASSIGNED_SECRET =
 	/(?:["']?(?:api[_-]?key|access[_-]?token|client[_-]?secret|password|refresh[_-]?token|authorization)["']?)\s*[:=]\s*["']?(?:(?:Bearer|Basic)\s+)?((?:(?!\\[nrt])[^\s"',}]){8,})/i;
 export const LABELLED_SECRET =
-	/(?:(?<![A-Za-z])(?:pwd|PWD)|passwd|PASSWD|[Ss]ecret(?:[_-]?[Kk]ey)?|SECRET(?:_KEY)?(?:_BASE)?|[Tt]oken|TOKEN)["']?\s*[:=]\s*(?:["']|(?<=[A-Z]=)|(?![\w$]+(?:\??\.[\w$]|[([])|\w+Array\b))(?![/~$]|[A-Za-z]:[\\/])(?=[^\s"',}\d]{0,200}\d)((?:(?!\\[nrt])[^\s"',}]){8,})/;
+	/(?:(?<![A-Za-z])(?:pwd|PWD)|passwd|PASSWD|[Ss]ecret(?:[_-]?[Kk]ey)?|SECRET(?:_KEY)?(?:_BASE)?|[Tt]oken|TOKEN)(?:\\?["'])?\s*[:=]\s*(?:\\?["']|(?<=[A-Z]=)|(?![\w$]+(?:\??\.[\w$]|[([])|\w+Array\b))(?![/~$]|[A-Za-z]:[\\/])(?=[^\s"',}\d]{0,200}\d)((?:(?!\\[nrt"'])[^\s"',}]){8,})/;
 export const TOKEN =
 	/\b(?:sk-[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|glpat-[A-Za-z0-9_-]{20,}|(?:hf|npm)_[A-Za-z0-9]{30,}|ya29\.[A-Za-z0-9_-]{20,}|(?<![A-Za-z0-9_-])eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,})\b/;
 export const KEY =
