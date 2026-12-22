@@ -61,7 +61,8 @@ for the rest of the computer.
   resolves to a private address. `fetch_web_page` also refuses malware hosts and stored keys in the
   address on every redirect hop; link previews and clicked images (`src/main/remote_image.ts`)
   refuse those and any value hidden from the model (`src/main/shield/check.ts`), and load nothing
-  in a workspace that connects through Tor, a proxy or a VPN.
+  in a workspace that connects through Tor, a proxy or a VPN. An image's redirects, written by its
+  server, are checked for malware hosts and private addresses only, so signed addresses still load.
   `search_web` refuses a query that carries a stored key.
 - **Shell commands** reach public hosts only: the sandbox's proxy refuses local names, names that
   do not resolve and names that resolve to a private, loopback, link-local or metadata address

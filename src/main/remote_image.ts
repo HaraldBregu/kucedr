@@ -2,6 +2,7 @@ import { app } from 'electron';
 import { responseBytes } from './bytes';
 import { publicRequest } from './request';
 import { check } from './shield/check';
+import { refuse } from './shield/refuse';
 import { currentWorkspace } from './workspaces/current';
 import { workspaceRoute } from './workspaces/route';
 
@@ -15,8 +16,9 @@ export async function remoteImage(address: string): Promise<string> {
 		throw new Error('Remote images are off in workspaces that connect through Tor, a proxy or a VPN.');
 	const signal = AbortSignal.timeout(15_000);
 	let url = new URL(address);
+	check(url);
 	for (let hop = 0; hop < 5; hop++) {
-		check(url);
+		refuse(url);
 		const { response } = await publicRequest(url.href, {
 			headers: { Accept: 'image/*', 'User-Agent': app.userAgentFallback },
 			signal,

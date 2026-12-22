@@ -31,7 +31,7 @@ let again: RegExp | undefined;
 // ponytail: IP addresses are left out (they collide with version numbers). Local formats come
 // from one table per country; Italy's is the only one so far.
 const PERSONAL: Array<[kind: string, pattern: RegExp, valid?: (value: string) => boolean]> = [
-	['EMAIL', /(?<![\w.%+-])[\w.%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g],
+	['EMAIL', /(?<![\w.%+-])[\w.%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.(?!(?:png|jpe?g|gif|webp|avif|svg)\b)[A-Za-z]{2,}/gi],
 	[
 		'PHONE',
 		/\+\d{1,3}(?:[ .-]?\(?\d{2,4}\)?){2,5}\b/g,
