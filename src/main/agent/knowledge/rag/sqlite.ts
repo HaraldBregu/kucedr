@@ -434,7 +434,11 @@ export class SqliteVectorStore implements VectorStore {
 			this.database.exec('ROLLBACK');
 			throw error;
 		}
-		this.database.exec('VACUUM; PRAGMA wal_checkpoint(TRUNCATE)');
+		this.database.exec(`
+			VACUUM;
+			INSERT INTO rag_chunks_fts(rag_chunks_fts) VALUES('rebuild');
+			PRAGMA wal_checkpoint(TRUNCATE);
+		`);
 		return { records: Number(records), indexRemoved };
 	}
 
