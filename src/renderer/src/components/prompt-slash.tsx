@@ -1,4 +1,4 @@
-import { useEffect, useState, type KeyboardEvent, type ReactElement, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactElement, type ReactNode } from 'react';
 import { AppWindow, Bot as BotIcon, Check, Globe, Layers, ListTodo, MonitorUp, Palette, Sparkles, SquareTerminal, type LucideIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
@@ -55,7 +55,8 @@ function PromptSlash({
 	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const openApp = useOpenApp();
-	const { value, setValue, triggerFileUpload, filesAccept } = usePromptInput();
+	const { value, setValue, triggerFileUpload, filesAccept, textareaRef } = usePromptInput();
+	const listId = useId();
 	const [selected, setSelected] = useState(0);
 	const [dismissed, setDismissed] = useState(false);
 	const [apps, setApps] = useState<App[]>([]);
@@ -65,6 +66,7 @@ function PromptSlash({
 	const [themes, setThemes] = useState<PluginTheme[]>([]);
 	const [sidebarTranslucency, setSidebarTranslucency] = useState<boolean | null>(null);
 	const [selectedTheme, setSelectedTheme] = useState<{ pluginId: string; themeId: string } | null>(null);
+	const themeBeforePreview = useRef<{ theme: typeof selectedTheme }>(undefined);
 	const text = value.trimStart();
 	const query = /^\/\S*$/.test(text) ? text.slice(1).replaceAll('\\', '').toLowerCase() : null;
 
@@ -240,9 +242,27 @@ function PromptSlash({
 					},
 				].filter((item: SlashItem) => `${item.group} ${item.eyebrow ?? ''} ${item.label}`.toLowerCase().includes(query));
 	const open = items.length > 0 && !dismissed;
+	const previewing = open && items[selected]?.group === 'Theme';
+	useEffect(() => {
+		const before = themeBeforePreview.current;
+		if (previewing || !before) return;
+		themeBeforePreview.current = undefined;
+		chooseTheme(before.theme);
+	}, [previewing]);
+	useEffect(() => {
+		const input = textareaRef.current;
+		if (!open || !input) return;
+		input.setAttribute('aria-controls', listId);
+		input.setAttribute('aria-activedescendant', `${listId}-${selected}`);
+		return () => {
+			input.removeAttribute('aria-controls');
+			input.removeAttribute('aria-activedescendant');
+		};
+	}, [open, selected, listId, textareaRef]);
 
 	const execute = (item: SlashItem): void => {
 		if (item.disabled) return;
+		if (item.group === 'Theme') themeBeforePreview.current = undefined;
 		item.run?.();
 		setValue(item.insert ?? '');
 	};
@@ -252,7 +272,10 @@ function PromptSlash({
 		if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
 			const next = (selected + (event.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length;
 			setSelected(next);
-			if (items[next].group === 'Theme') items[next].run?.();
+			if (items[next].group === 'Theme') {
+				themeBeforePreview.current ??= { theme: selectedTheme };
+				items[next].run?.();
+			}
 		} else if (event.key === 'Enter' || event.key === 'Tab') execute(items[selected]);
 		else if (event.key === 'Escape') setDismissed(true);
 		else return;
@@ -273,7 +296,7 @@ function PromptSlash({
 				onOpenAutoFocus={(event) => event.preventDefault()}
 				onCloseAutoFocus={(event) => event.preventDefault()}
 			>
-				<div role="listbox" aria-label="Commands" className="max-h-72 overflow-y-auto">
+				<div id={listId} role="listbox" aria-label="Commands" className="max-h-72 overflow-y-auto">
 					{items.map((item, index) => (
 						<div key={`${item.group}-${item.eyebrow ?? ''}-${item.label}`}>
 							{item.group !== items[index - 1]?.group ? (
@@ -283,6 +306,7 @@ function PromptSlash({
 							) : null}
 							<button
 								type="button"
+								id={`${listId}-${index}`}
 								role="option"
 								aria-selected={index === selected}
 								aria-disabled={item.disabled}

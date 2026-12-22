@@ -1,4 +1,4 @@
-import { useEffect, useState, type KeyboardEvent, type ReactElement, type ReactNode } from 'react';
+import { useEffect, useId, useState, type KeyboardEvent, type ReactElement, type ReactNode } from 'react';
 import { useEditorState, type Editor } from '@tiptap/react';
 import { Bot as BotIcon, Folder } from 'lucide-react';
 import type { WorkspaceTreeEntry } from '@shared/agent_types';
@@ -20,6 +20,7 @@ function PromptFolders({
 	readonly editor?: Editor | null;
 	readonly children: ReactNode;
 }): ReactElement {
+	const listId = useId();
 	const [folders, setFolders] = useState<string[]>([]);
 	const [bots, setBots] = useState<Bot[]>([]);
 	const [selected, setSelected] = useState(0);
@@ -84,6 +85,16 @@ function PromptFolders({
 						.map((folder) => ({ key: folder, label: folder, detail: undefined, icon: Folder, text: `@${folder}/`, href: undefined })),
 				];
 	const open = items.length > 0 && !dismissed;
+	useEffect(() => {
+		const input = editor?.view.dom;
+		if (!open || !input) return;
+		input.setAttribute('aria-controls', listId);
+		input.setAttribute('aria-activedescendant', `${listId}-${selected}`);
+		return () => {
+			input.removeAttribute('aria-controls');
+			input.removeAttribute('aria-activedescendant');
+		};
+	}, [open, selected, listId, editor]);
 
 	const pick = (item: (typeof items)[number]): void => {
 		if (!match) return;
@@ -124,11 +135,12 @@ function PromptFolders({
 				onOpenAutoFocus={(event) => event.preventDefault()}
 				onCloseAutoFocus={(event) => event.preventDefault()}
 			>
-				<div role="listbox" aria-label="Bots and folders" className="max-h-72 overflow-y-auto">
+				<div id={listId} role="listbox" aria-label="Bots and folders" className="max-h-72 overflow-y-auto">
 					{items.map((item, index) => (
 						<button
 							key={item.key}
 							type="button"
+							id={`${listId}-${index}`}
 							role="option"
 							aria-selected={index === selected}
 							ref={index === selected ? (element) => element?.scrollIntoView({ block: 'nearest' }) : undefined}
