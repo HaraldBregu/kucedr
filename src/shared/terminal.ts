@@ -15,7 +15,7 @@ export interface TerminalCreateRequest {
 	// The bot chat the program answers in, so it starts as that bot and its turns count as the bot's work.
 	// Its program keeps running when windows close, unless nothing was typed in it and no work handed to it goes on; a create while
 	// it runs only shows it in this window too.
-	// Without a program, the shell keeps running the same way, through reloads and quits, and a create shows it again.
+	// Without a program, the shell keeps running in any case, through reloads and quits, and a create shows it again.
 	readonly session?: string;
 	readonly cols: number;
 	readonly rows: number;

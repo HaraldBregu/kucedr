@@ -115,7 +115,8 @@ cross-platform artifacts cannot be fully validated from one host OS.
   you typed in keeps running and shows its output again in the next window that opens the chat.
 - Type in a bot chat, show another chat and go back: its program kept running, is drawn again from the
   replay in its modes (alternate screen, cursor, mouse), and takes this window's size.
-- Open an old session of a terminal bot, type nothing and leave it: its program ends.
+- Open an old session of a terminal bot, which starts its program again, type nothing and leave it: the
+  program ends.
 - Kill the app while a terminal bot and a bot on a coding agent work, wait until they are done, and
   open it again: both replies are in their chats once, and `kucedr-agents` ends after the next quit.
 - Do the same while one waits for a permission: it shows under Needs you, and goes on once answered.
