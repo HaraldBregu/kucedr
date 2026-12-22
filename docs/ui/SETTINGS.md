@@ -1,8 +1,8 @@
 # Settings UI
 
-Settings is Kucedr's configuration workspace after setup. It combines application preferences,
-assistant and provider selection, background work, knowledge, permissions,
-and integrations under `/settings`.
+Settings holds Kucedr's configuration after setup: the app itself, the agents and their models, what
+the assistant remembers, what it may reach, and the plugins that extend it. Every page is under
+`/settings`.
 
 See [Home UI](HOME.md) for the conversation workspace and [Provider Reference](../PROVIDERS.md)
 for the current provider and model catalog.
@@ -12,275 +12,388 @@ for the current provider and model catalog.
 ```text
 Open /settings
   -> redirect to /settings/general
-  -> use the sidebar or route search to choose another page
+  -> use the sidebar, the breadcrumb, or the command menu to choose another page
   -> load that page's stored configuration and runtime status
   -> update a selection or form
        -> immediate settings: save on selection, toggle, or blur
        -> staged settings: use the page's Save action
   -> show saved, running, empty, or error feedback on the same page
-  -> follow a breadcrumb to the parent page or Return to Home
+  -> follow a breadcrumb to the parent page, or close Settings to return to the page behind it
 ```
 
 ## Layout and navigation
 
-Settings should use the same split-pane shell as Home, with a navigation sidebar and a scrollable
-workspace below the application title bar.
+Settings is a dialog over the page it was opened from, which stays open behind it. It opens from the
+sidebar footer, the **Settings** button of an empty chat, the command menu, and `Cmd+,` on macOS.
 
-- On desktop, the sidebar should be collapsible and resizable by pointer or keyboard. Its width is
-  shared with Home and restored from local storage.
-- On mobile, the sidebar should open in a left-side sheet.
-- **Return to Home** should navigate to `/home` and close the mobile sheet.
-- The title bar should show the Settings breadcrumb on every Settings page and expose route search.
-- Pages should use a centered column, page header, compact sections, and shared loading, notice,
-  empty-state, row, and panel components.
+- The left column lists the pages in groups. Its **Search settings** field filters them by name.
+- The header shows a breadcrumb. **Settings** opens a menu of all pages, a parent page is a link, and
+  the current page is plain text.
+- `Escape`, the close button, and a click outside the dialog return to the page behind it.
+- Pages use a centered column with a page header, sections, rows, and shared loading, notice, and
+  empty states.
 
-The visible sidebar is grouped as follows:
+## Pages and routes
 
-| Group      | Destinations                                                         |
-| ---------- | -------------------------------------------------------------------- |
-| (untitled) | Account, Usage, Privacy                                              |
-| App        | General, Shortcuts, Workspaces                                       |
-| Agents     | Chat, Voice, Editor, Coding, Tasks                                   |
-| Brain      | Memory, Knowledge, Library, Storage                                  |
-| Access     | Permissions, Computer, Browser                                       |
-| Extensions | Plugins, Models, Skills, MCP, Scripts, Services, Apps                |
+The sidebar groups the pages as below. Routes are relative to `/settings`, and some differ from the label.
+Providers is not in the sidebar; the command menu opens it.
 
-The `/settings` route redirects to `/settings/general`. The username link, title-bar user button,
-Settings route-search item, and `Cmd+,` shortcut also open Settings directly.
+| Sidebar group | Page         | Route               | Pages below it                                                                               |
+| ------------- | ------------ | ------------------- | -------------------------------------------------------------------------------------------- |
+| (untitled)    | Account      | `account`           |                                                                                              |
+|               | Usage        | `usage`             |                                                                                              |
+|               | Privacy      | `privacy`           |                                                                                              |
+| App           | General      | `general`           | `media/microphone`, `media/camera`, `media/screen`                                           |
+|               | Shortcuts    | `shortcuts`         |                                                                                              |
+|               | Workspaces   | `workspaces`        | `:workspaceId`                                                                               |
+| Agents        | Chat         | `agent`             | `llm`, `compaction`, `voice`, `music`, `image`, `video`, `tools`, `mcp-tools`, `chathistory` |
+|               | Voice        | `voice`             | `model`, `tools`, `history`                                                                  |
+|               | Editor       | `editor`            |                                                                                              |
+|               | Coding       | `coding`            | `:harnessId`                                                                                 |
+|               | Tasks        | `tasks`             | `new`, `:taskId/detail`, `:taskId/edit`, `llm`, `tools`, `history`, `inbox` (Reports)        |
+| Brain         | Memory       | `memory`            | `model`                                                                                      |
+|               | Knowledge    | `knowledge`         | `skipped`                                                                                    |
+|               | Cloud        | `cloud`             |                                                                                              |
+| Access        | Permissions  | `agent/permissions` |                                                                                              |
+|               | Computer use | `computer`          |                                                                                              |
+|               | Browser      | `browser`           | `passwords`, `addresses`, `bookmarks`, `history`                                             |
+|               | Bot network  | `messaging`         |                                                                                              |
+|               | Channels     | `channels`          |                                                                                              |
+| Extensions    | Plugins      | `plugins`           | `:pluginId`, `marketplace/:pluginId`, `:kind/:providerId/:entryId`                           |
+|               | Models       | `models`            | `:type/:providerId/:modelId`                                                                 |
+|               | Skills       | `skills`            | `skilldetails/:skillId`                                                                      |
+|               | MCP          | `mcp`               | `:mcpServerId`                                                                               |
+|               | Scripts      | `scripts`           | `:scriptName`                                                                                |
+|               | Services     | `services`          | `:providerId/:serviceId`                                                                     |
+|               | Apps         | `apps`              | `:appId`                                                                                     |
+| Not listed    | Providers    | `providers`         |                                                                                              |
 
-## Route search and deep pages
+These older routes redirect:
 
-The title-bar search button and `Cmd/Ctrl+F` should open **Search routes and settings** while Home
-or Settings is active; with the keyboard in the browser pane, `Cmd/Ctrl+F` finds in the page. The
-initial list shows the main routes; after at least two characters, the
-search also matches individual settings by label, description, and keywords.
+| Old route                                                  | Opens                              |
+| ---------------------------------------------------------- | ---------------------------------- |
+| `/settings`                                                | General                            |
+| `storage`                                                  | Cloud                              |
+| `knowledge-base`, `agent/rag`, `agent/knowledge-base`      | Knowledge                          |
+| `agent/policies`, `voice/permissions`, `tasks/permissions` | Permissions                        |
+| `agent/skills`, `agent/tasks`, `agent/mcp`                 | Skills, Tasks, MCP                 |
+| `transcribe`, `speech-to-text`                             | Chat                               |
+| `apps/appdetails/:appId`                                   | The app's page                     |
+| `model-services/:serviceId/details/*`                      | Chat for the assistant, or General |
+| `workspace`, `/code/*`                                     | Workspace                          |
 
-- `Cmd+,` should navigate directly to Settings on macOS.
-- Search results should include deep pages such as Persona, provider API keys, individual model
-  services, assistant data, and media permissions.
-- Breadcrumbs should link detail pages back to their Settings parent. The Settings crumb should open
-  a menu of all sections, and the current crumb should be plain text.
-- Legacy service and knowledge paths should redirect to their current nested routes.
-- An unknown Settings route should use the application 404 recovery view.
+An unknown Settings route shows the app's 404 page.
+
+## Command menu
+
+`Cmd/Ctrl+F` and the search button in the title bar open the command menu while Home, Workspace, or
+Settings is showing. The shortcut is off while a workspace file is open. With the keyboard in the
+browser pane, `Cmd/Ctrl+F` finds in the page.
+
+- The tabs are **All**, **Files**, **Plugins**, **Apps**, **Models**, and **Other**. **All** also lists
+  the main routes and the Settings pages.
+- From two characters on, the menu also matches workspace files and single settings, by label,
+  description, and keywords.
+- Choosing a page or a setting opens it; a setting is scrolled into view and highlighted. Choosing a
+  file opens it in Workspace, and choosing an app starts it.
 
 ## Saving and feedback
 
 Settings uses both immediate and explicit persistence:
 
-- Provider/model selectors, simple application preferences, channel policy changes, and many
-  service choices save when changed.
-- Permissions, Health, Storage sync, MCP and task capability forms provide explicit
-  save or submit actions where multiple values belong together.
-- Provider secrets should use password inputs that start empty, show `************` once a key is
-  saved, and offer replace and remove only. Saved keys never reach the renderer; saving with an
-  empty field keeps the stored key.
-- Pages should disable conflicting controls while loading, saving, testing, importing, running, or
-  deleting.
-- Load and save failures should remain on the related page as destructive notices or inline model
-  configuration errors.
+- Model selectors, switches, application preferences, and most service choices save when changed.
+- Forms with several values have a **Save** action: Permissions, run budgets, tasks, MCP servers,
+  storage and vector database scripts, channels, browser connections, and your own prices.
+- API keys use password fields that start empty and show a masked hint once a key is saved. Saved keys
+  never reach the renderer.
+- Pages disable conflicting controls while loading, saving, testing, running, or deleting.
+- Load and save failures stay on the related page as notices or inline errors.
 
-## Account, application, and appearance
+## Account and privacy
 
 ### Account
 
-Account should show local or signed-in status and the current email when available. Local users can
-start sign-in; signed-in users can sign out and continue using Kucedr on the device. A sign-out
-failure should appear inline.
+A signed-out user can sign in here. The page also shows a heatmap of activity taken from the app's
+own logs. A signed-in user sees:
 
-### Settings
+- the account's status, email, and ID;
+- the monthly token allowance: used, remaining, reset date, and the split between chat, voice,
+  transcription, and images;
+- **Sign out**, which asks first. Kucedr stays usable on the device afterwards.
 
-Settings should provide:
+### Usage
 
-- the application name and version;
-- tray or menu-bar visibility;
-- keep-awake behavior for the computer and display;
-- actions to open the application-data and user-data folders;
-- English or Italian language selection;
-- light, dark, or system theme selection.
+Usage covers the current workspace: model spend, a monthly summary, and totals by month, provider,
+and chat. Each figure says how it was obtained: reported by the provider or gateway, computed from
+list prices or your own prices, estimated, or unknown. Coding agents are listed as billed externally.
+**Export CSV** saves the monthly summary.
 
-The Persona detail page is a preview, not a persistent editor. It should let the user inspect the
-idle, listening, thinking, and speaking visual states.
+### Privacy
 
-## System media
+- **App lock** asks for a passphrase of at least four characters when Kucedr opens and after the
+  computer has been idle. Touch ID or Windows Hello can stand in for it.
+- **Encrypt data on this device** encrypts chats, memory, attachments, the profile, and browser data
+  with a key kept by the system keychain.
+- **Hidden from the model** replaces keys, passwords, and the terms you list with placeholders before
+  a chat is sent. **Hide personal details** adds emails, phone numbers, card numbers, and similar data.
+- **Kept by providers** asks providers to keep less, when an installed provider offers it.
+- **Configured data destinations** lists the services that receive data, and which feature uses them.
+- **Command network access** can limit the assistant's commands to the sites you list.
+- **Export all local data** writes sessions, memory, and the local knowledge index to one file.
+- **Storage use** shows the space each area takes and can delete chats after 7, 30, 90, or 365 days
+  without activity. Logs older than 30 days are removed at start.
+- **Data management** exports or purges the sessions. Memory and Knowledge have the same controls for
+  their own data.
 
-System should link to separate Microphone, Camera, and Screen capture pages.
+## App
 
-- Microphone and Camera should show the operating-system permission status when available, request
-  access, and open the related system settings pane.
-- Screen capture should open the operating-system screen-recording settings pane.
-- Each page should provide a capture test. Microphone records audio; Camera and Screen show a live
-  preview and record video.
-- After a recording, the page should provide playback and a retry action.
-- Permission and capture failures should stay visible on the detail page.
+### General
 
-On platforms where explicit operating-system status is unavailable, permission status may remain
-unknown. Screen testing uses the display source supplied by Electron and does not provide an
-additional Kucedr source picker.
+General provides:
 
-## Assistant and Voice
+- the application name, version, and update channel: **Stable**, **Beta**, or **Off**;
+- sound feedback, notifications, the tray icon, and **Keep Computer Active**;
+- window size;
+- English or Italian, interface size, chat text size, chat outline, and font;
+- an appearance theme from an installed plugin, and light, dark, or system mode;
+- sidebar translucency on macOS;
+- the media permission pages;
+- buttons that open the application-data and data folders;
+- links to the legal documents.
 
-### Assistant
+Microphone, Camera, and Screen each have a page:
 
-Assistant is the central model and behavior page. It should provide collapsible configuration for:
+- They show the operating-system permission status, request access, and open the system settings.
+- The microphone page also chooses the input device and the dictation language.
+- Each page has a recording test with playback and a retry action.
 
-- the main chat provider, model, and verified model options;
-- realtime conversation model and voice;
-- read-aloud, image, audio, and video defaults;
-- the active configured web-search engine.
+On platforms where the operating system gives no explicit status, the permission status stays
+unknown. The screen test uses the display source supplied by Electron and has no source picker.
 
-Only search engines with stored credentials should be selectable. The same page should link to
-Chat history, Health, Permissions, Knowledge, and Data management.
+### Shortcuts
+
+Shortcuts is a read-only list, grouped into Application, Chat, Workspace editor, Browser, and
+Terminal.
+
+### Workspaces
+
+Workspaces lists the workspaces and creates new ones. Each has a page with:
+
+- its name, picture, color, and shape;
+- its folder, which can be opened or, when it is missing, located again;
+- the **Sealed case** switch with the case log, captures, trusted timestamps, and evidence export;
+- the connection for new browser tabs;
+- the number of chats, and how many are running or waiting;
+- buttons that switch this window to the workspace or open it in its own window;
+- **Delete workspace**, confirmed by typing its name. Its chats move to Personal unless you choose to
+  delete them, and its folder is kept.
+
+Personal cannot be renamed or deleted. See [Workspaces](../WORKSPACES.md).
+
+## Agents
+
+### Chat
+
+Chat sets the defaults for new chats:
+
+- **LLM Model**, with the model's own options, and **Compaction model**. A workspace other than
+  Personal has a **Use default model** switch and otherwise keeps its own model.
+- **Speech synthesis** and **Transcription** models.
+- **Run budgets**.
+- Music, image, and video models.
+- **Tools** and **MCP tools**, each with a permission per tool: **Always Allow**, **Allow for 1 hour**,
+  **Ask**, or **Deny**.
+- **Chat history**, which lists stored and archived chats, deletes them after confirmation, and opens
+  their folder.
 
 Run budgets set optional turn and token limits for each new main chat run. Leave either field empty to disable that limit. Token checks use estimated input before sending and provider usage when available afterward. When the next call exceeds the allowance, the user can stop or continue for one call. Compaction and subagent calls made during the run count toward both limits when each call ends; the run pauses only before its next main call. Memory updates run after the reply and are not limited. Background runs have no run budget; a scheduled task sets its own ceilings in its form: tokens per run, which stops the run before a model call that could pass it, and cost per month, which holds the next run once reached or while a call of the month has no known cost.
 
 ### Voice
 
-Voice settings configure realtime conversation and provide access to voice history and tool settings. Coding (`/settings/coding`) lists the coding agents the assistant can start, with sign-in and approval mode; `/code` redirects to Workspace.
+Voice chooses the realtime model and voice for live conversations, the permission of each voice tool,
+and lists previous voice sessions.
 
-## Background tasks and Health
+### Editor
 
-Background tasks should select a dedicated provider and model, then list stored schedules with
-their prompt or message, cron expression, and enabled state. Selecting a task should open its
-detail page.
+Editor holds the reading and writing preferences of the Workspace editor: full width, theme, font,
+heading font, and text size. It also selects the AI model that edits text, the image model with its
+default aspect ratio, and the voice model with its default voice.
 
-Task details should show the schedule metadata and provide:
+### Coding
 
-- **Run now**;
-- confirmed deletion;
-- the agent prompt, when applicable;
-- enabled state and a comma-separated tool allowlist for agent tasks.
+Coding lists the coding agents a bot can run on in place of a model. Each has a page with its account
+or API key, default model, effort, and **Full access**. Without full access, a coding agent asks before
+it runs a command or changes a file it may not change on its own; the request waits under **Activity**
+in the title bar.
 
-Task creation and cron editing are not direct Settings forms; they remain agent-driven.
+### Tasks
 
-Health should configure its provider and model, interval, output target, direct-message policy,
-active date range, and `HEALTH.md` checklist. Model changes save immediately; the remaining values
-and checklist use the page's Save action. Off, one-minute, 30-minute, and one-hour interval choices
-are available.
+Tasks lists the scheduled tasks of this workspace with their schedule, switch, and cost of the month.
+A badge marks a task that is paused after failures or held by its ceiling. The page also links to the
+default task model, the task tools, the run history, and **Reports**, where finished runs leave their
+results.
 
-The current Health UI uses calendar dates for the active range rather than times of day. Its target
-selector can choose none, the last active session, or preserve an already-stored custom target; it
-cannot introduce a new session ID.
+The task form has:
 
-## Providers and model services
+- a name, instructions, model, and the tools the task may use;
+- a five-field cron schedule, at most every five minutes. Without one, the task runs only on
+  **Run now**;
+- **Run missed runs at start**;
+- **Propose changes**, which works on a copy of the folder until you accept or discard the result in
+  Reports;
+- **Run when files change**, with a folder, a file ending, and a quiet period;
+- **Run on webhook**, available once the task is saved, for programs on this computer;
+- a queue of items, one per run, with retries;
+- ceilings on tokens per run and cost per month.
 
-See [Provider Reference](../PROVIDERS.md) for exact runtime coverage and model IDs.
+A task's page runs or stops it, opens the form, shows its history, and deletes it after confirmation.
+The assistant can also create and change tasks in a chat.
 
-### Provider connections
-
-- **Models** and **Search engines** should list their catalog providers as
-  connection cards with external setup links, API-key inputs, and connected state.
-- Unsupported catalog entries should be disabled as **Soon**.
-- The searchable **API Keys** deep page should provide the model-provider credential list. The
-  visible Models page can connect the same model credentials inline.
-
-**Database** stores the user's database account credentials in local provider settings. The Knowledge
-page requires an explicit database selection and uses that account for remote storage. Pinecone
-is currently supported; there is no default database selection or environment API key fallback.
-Embedding credentials are configured separately under **Providers → Models**. Both remote
-disclosures must be approved before indexing.
-
-### Model service configuration
-
-Agent settings configures the assistant, realtime conversation, transcription, read-aloud,
-image, audio, video, and web search. The embedding model is selected in Knowledge. The current router has no dedicated Music, Video, or Image studio routes.
-
-Verified provider input schemas can expose additional model options. Changing a model should clear
-options that belonged to the previous model rather than carrying incompatible values forward.
-
-## Storage
-
-Configure storage accounts under **Providers → Storage**, then select a provider in **Storage**.
-Storage configures local folders, automatic backup intervals, manual backup, and confirmed restore.
-It displays operation progress and errors. The current storage runtime uses the selected provider;
-account sign-in is separate from this backup configuration. See [Cloud architecture](../CLOUD.md).
-
-## Knowledge and data
+## Brain
 
 ### Memory
 
-Memory settings enable or disable automatic memory processing and select its provider, model, model options, and memory type (**Facts**, **Summaries**, or **Both**). Changes save shortly after selection. **What the assistant remembers** lists each record in `MEMORY.md` with its section, the chat it came from when known, and the date it was added; each record can be edited or deleted, and the change applies at once through the memory module.
+- **Automatic Memory** captures facts and summaries from new chats. **Use Memory** adds them to the
+  assistant's context.
+- **Memory Model** and **Memory Type** (**Facts**, **Summaries**, or **Facts and summaries**) decide how
+  they are written.
+- **What the assistant remembers** lists each item with its section, the chat it came from when known,
+  and the date it was added. Items can be edited or deleted, and the change applies at once.
+- **Retired** lists replaced or expired items, which the model no longer sees.
+- Each bot with its own memory has a list of what it remembers.
+- **Data management** exports or purges saved memory.
 
 ### Knowledge
 
-Knowledge should configure enablement, consent for the selected remote embedding model, embedding model,
-index name, and one or more source folders. It should support indexing now,
-scheduled indexing presets, an inline retrieval test with scored matches, and export or purge
-controls for local and remote knowledge scopes.
+- **Enable Knowledge** turns on indexing and search.
+- **Source folders** are indexed with their subfolders. Skipped files are listed with the reason.
+- **Embedding** selects the embedding model and records consent to send it document text.
+- **Storage** is Local SQLite or a vector database script from a plugin, set up under **Scripts**. A
+  remote database needs its own consent.
+- **Indexing** runs now or on a schedule and shows progress, the last run, and the next one.
+- **Search** sets the minimum similarity and tests a query.
+- **Data management** exports or purges the local index, and purges the remote copies.
 
-### Conversation and data management
+### Cloud
 
-Chat history should list stored sessions with dates and confirm before deleting one. Data
-management should expose memory and session export or purge actions. Knowledge owns the
-equivalent controls for its data scopes.
+Cloud backs up folders to S3-compatible storage. It selects the folders, whether every workspace is
+included, a maximum file size, and exclude patterns. **Backup** and **Restore** run in the background. A
+backup can be stopped; a restore replaces matching local files and keeps the others. Automatic backups run
+from every 15 minutes to every 7 days, or on a custom schedule, while Kucedr is open.
 
-## Library and Workspace
+**Storage service** selects the script that runs the backup. Its bucket, keys, and backup passphrase are
+on the script's own page. See [Backup](../BACKUP.md).
 
-Library offers Collections and List views of local files. Users can create folders, upload, sort, select, move, download, preview, and delete files. Its preview supports images, audio, video, PDFs, and other supported content. Workspace shows agent workspace files, supports file and folder actions, and edits Markdown in Text or Raw view. See [Apps](../APPS.md#workspace) for Workspace behavior.
+## Access
 
-## Skills and apps
+### Permissions
 
-Skills should open the skills folder, refresh discovery, import from a selected file or folder, and
-show imported/skipped feedback. A skill detail page should show its manifest, trust, hash, format,
-compatibility, allowed tools, resources, loaded instructions, and diagnostics. It should also allow
-download and confirmed deletion.
+- **Command sandbox** shows whether commands are isolated, checks again, and sets the sandbox up on
+  Windows.
+- **Locations** lists trusted and blocked folders for reading, writing, and running commands. The
+  workspace is always trusted. Blocked folders win over trusted ones, also inside the workspace.
+- **Agents** lists the tools you always allow for chat, voice, tasks, and coding, and can revoke them.
+- **Recent activity** lists the latest tool uses and what was decided.
+- **Protected locations** lists the folders that are always blocked.
 
-Apps opens the apps folder, refreshes discovery, imports apps, and registers external development
-folders through Debug. Cards expose separate **Details**, **Open**, and **Delete** actions; the
-card itself does not navigate. Details configures the app window. See [Apps](../APPS.md) for
-registration, removal, and data behavior.
+Locations change after **Save**. **Reset** restores the defaults at once.
 
-Apps do not currently expose enable/disable controls in Settings.
+### Computer use
 
-## MCP servers
+**Allow computer use** is off by default. When it is on, the assistant asks once per chat before it sees
+the screen and uses the mouse and keyboard. On macOS the page also shows the Accessibility and Screen
+Recording permissions.
 
-### MCP servers
+### Browser
 
-MCP settings combine configured remote and command servers with discovered local packages. The
-page lets users add HTTP or local-command servers. Local packages placed under
-`~/.kucedr/mcp/servers` appear when the registry is read; the current page has no folder-opening,
-manual refresh, or upload control.
+- Import bookmarks, history, the search engine, and sign-ins from other browsers, and passwords from a
+  CSV file.
+- See what is stored, clear history or site data, and delete bookmarks.
+- Choose the search engine, whether the assistant's pointer is drawn, and whether tabs reopen at start.
+- Set up the Tor, proxy, and VPN connections that tabs can use.
 
-Server details support test, enable/disable, edit, OAuth where configured, approval policy,
-and confirmed removal of configured servers. The stored deferred-loading value is retained but
-has no editable control. Local package changes
-should be written to that package's `mcp.json`; configured server changes should be written to
-Kucedr settings. Registry and connection diagnostics should remain visible.
+Passwords, addresses, and bookmarks each have a page to add, edit, and delete entries. History has a
+page to search and delete visited pages. A primary password can lock the saved passwords.
 
-## Permissions and sandbox
+### Bot network
 
-Permissions should show sandbox readiness, allow a status recheck, and offer Windows setup when
-required. Filesystem policy should:
+**Allow the bot network** is off by default and needs a Kucedr account. When it is on, a bot you mark as
+reachable takes tasks from other users' bots, and your bots can hand tasks to theirs. The page shows the
+address of your account.
 
-- show the agent workspace as trusted by default for read, write, and execution, while explicit deny rules can still override that default;
-- add trusted or blocked directories from manual input or a folder picker;
-- apply each directory to selected read, write, and execution kinds;
-- normalize and deduplicate saved paths;
-- apply deny rules before allow rules when a path matches both;
-- remove custom locations;
-- save the edited policy or reset it to defaults.
+### Channels
+
+A channel plugin connects the assistant to a chat app such as Telegram. Each channel has a switch, a
+status, and its settings. **Get a code** links a phone: send `/link` and the code from it within ten
+minutes. See [Channels](../CHANNELS.md).
+
+## Extensions
+
+### Plugins
+
+Plugins shows installed plugins and the catalog together, with search and categories. A plugin can be
+installed, updated, enabled, disabled, and uninstalled; the core plugin is always on.
+
+A plugin's page shows its details, its configuration, and what it contains: models, remote and local MCP
+servers, vector databases, services, apps, skills, themes, and scripts. A model provider is connected
+here with its API key or sign-in. See [Plugins](../PLUGINS.md).
+
+### Models
+
+Models lists the models of every enabled plugin by type. A model's page shows its limits, supported
+inputs, and list prices. **Your prices** overrides the list prices of a chat model.
+
+### Skills
+
+Skills lists the installed skills. **Linked folders** adds skill folders that are read in place. A
+skill's page shows its folder, content hash, compatibility, tools, bundled files, and diagnostics; it
+can download the skill and delete it after confirmation. See [Skills](../SKILLS.md).
+
+### MCP
+
+MCP lists the saved servers, the packages in `~/.kucedr/mcp/servers`, and the services that plugins offer
+but that are not added yet. Search and a **Local** or **Remote** filter narrow the list. Turning on an
+offered service adds it and tests it.
+
+A server's page has its switch, configuration, connection test, OAuth sign-in for remote servers, and
+tools, each with its own permission. Saving a local package writes to its `mcp.json`; other servers are
+written to Kucedr's settings. Registry and connection problems stay visible.
+
+### Scripts, Services, and Apps
+
+- **Scripts** lists the scripts of installed plugins. Storage, vector database, and other scripts with
+  settings are configured on their own page.
+- **Services** lists web search services and stores their API keys. Web search uses the first service
+  that has a key.
+- **Apps** opens an installed app or its details, where the window can be configured. See
+  [Apps](../APPS.md).
+
+### Providers
+
+Providers is outside the sidebar. It lists model providers and web search services with their API key or
+sign-in, connects a custom provider by URL, and lists the MCP services that plugins offer.
 
 ## Loading, errors, and current limitations
 
-- Route-level lazy loading should use the Settings page skeleton, while individual pages use rows,
-  empty states, and inline notices for their own asynchronous work.
-- Detail routes should show a useful missing-item state or return to their parent when an ID is not
-  valid.
-- The current router has no dedicated Image, Video, or Audio studio pages; media model selection lives in Agent settings, and agent-generated output is saved to the Workspace by default. Files imported into Library are browsed there.
-- Data-control **Purge** asks first with a native confirmation from the main process
-  (`src/main/ipc/data.ts`), after the backend preview token; Cancel is the default.
-- Permissions **Reset** is immediate. Managed app deletion requests native confirmation.
-- Ordinary Settings links do not close the mobile sidebar sheet after navigation; **Return to
-  Home** does.
-- Some setting-specific search entries still route search-engine and scheduled-task queries to
-  broader pages instead of their newer provider or task pages.
-- Some model selectors display the first catalog option as a fallback without persisting it until
-  the user makes an explicit change.
-- Staged pages do not warn before navigation with unsaved drafts.
+- Pages show a skeleton while their code loads, then rows, empty states, and inline notices for their own
+  data.
+- A detail page shows a missing-item state or returns to its parent when an ID is not valid.
+- There are no Image, Video, or Audio studio pages. Media models are selected in Chat, and generated files
+  are saved to the Library by default.
+- **Purge** and app deletion ask first with a native confirmation, where **Cancel** is the default.
+- Permissions **Reset** is immediate.
+- The command menu opens Cloud for its **Search providers**, **Agent runtime**, and **Scheduled tasks**
+  entries, and the Screen page for **Accessibility**. Those settings are in Services, Tasks, and
+  Computer use.
+- MCP has no control to add a custom server or to remove a saved one.
+- Some model selectors display the first catalog option as a fallback without saving it until the user
+  makes an explicit change.
+- Pages with a **Save** action do not warn before navigation with unsaved changes.
 - Some optimistic application, assistant-option, channel, and folder actions do not surface a
   failure or restore the prior value.
 - Local-command MCP arguments are split on whitespace, so quoted arguments are not preserved.
-- Some Account, MCP and provider copy remains hardcoded in English while most Settings copy
-  uses the translation catalogs.
+- Some Account, MCP, provider, and tool-permission copy is in English only, while most Settings copy uses
+  the translation catalogs.
 
 ## Implementation reference
 
@@ -288,16 +401,19 @@ required. Filesystem policy should:
 - [Navigation catalog](../../src/renderer/src/pages/settings/navigation.ts)
 - [Settings layout](../../src/renderer/src/pages/settings/Layout.tsx)
 - [Settings sidebar](../../src/renderer/src/pages/settings/Sidebar.tsx)
+- [Command menu](../../src/renderer/src/experience/CommandMenu.tsx)
 - [Shared Settings components](../../src/renderer/src/pages/settings/components/index.tsx)
 - [General](../../src/renderer/src/pages/settings/pages/general/Page.tsx)
-- [Assistant settings](../../src/renderer/src/pages/settings/pages/assistant/Page.tsx)
-- [Provider settings](../../src/renderer/src/pages/settings/pages/providers/Page.tsx)
-- [Storage settings](../../src/renderer/src/pages/settings/pages/storage/Page.tsx)
-- [Task settings](../../src/renderer/src/pages/settings/pages/tasks/Page.tsx)
 - [System media settings](../../src/renderer/src/pages/settings/pages/general/media/)
+- [Privacy settings](../../src/renderer/src/pages/settings/pages/privacy/Page.tsx)
+- [Chat settings](../../src/renderer/src/pages/settings/pages/assistant/Page.tsx)
+- [Task settings](../../src/renderer/src/pages/settings/pages/tasks/Page.tsx)
 - [Knowledge settings](../../src/renderer/src/pages/settings/pages/knowledge/Page.tsx)
+- [Cloud settings](../../src/renderer/src/pages/settings/pages/cloud/Page.tsx)
 - [Permissions settings](../../src/renderer/src/pages/settings/pages/permissions/Page.tsx)
+- [Plugin settings](../../src/renderer/src/pages/settings/pages/plugins/Page.tsx)
 - [MCP settings](../../src/renderer/src/pages/settings/pages/mcp/Page.tsx)
+- [Provider settings](../../src/renderer/src/pages/settings/pages/providers/Page.tsx)
 - [Settings tests](../../tests/unit/renderer/settings-page.test.tsx)
 - [Assistant settings tests](../../tests/unit/renderer/assistant-settings.test.tsx)
 - [Provider settings tests](../../tests/unit/renderer/providers-settings.test.tsx)

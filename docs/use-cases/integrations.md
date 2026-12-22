@@ -2,24 +2,40 @@
 
 Use services or test accounts that you control. Settings configuration alone is not proof that an agent can use an integration. See the [MCP reference](../FEATURES.md#mcp-servers) and [Apps guide](../APPS.md).
 
+## Install and uninstall a plugin
+
+1. In **Settings → Plugins**, choose **Install** on a plugin you do not use yet, such as Brave.
+2. Open the plugin and check what it brings, then open the matching Settings page, such as **Services**.
+3. Return to the plugin, choose **Uninstall**, and confirm.
+
+**Pass:** The service appears in **Settings → Services** after the installation and is gone after the removal. Uninstalling also removes the plugin's saved settings and sign-ins, so do not use a plugin you need.
+
 ## Activate a skill
 
-1. Import or enable a trusted skill in **Settings → Skills** and inspect its detail page for a valid manifest and instructions.
-2. In a new chat, ask for a task that clearly matches that skill, or select it from the Home skill menu when available.
+1. In **Settings → Skills**, open a skill such as `meeting` and read its details.
+2. In a new chat, ask for a task that clearly matches that skill, or type `/` and choose it under **Skills**.
 
-**Pass:** Tool activity shows skill activation and the answer follows its instructions. Record the exact skill name and any allowed-tool restriction.
+**Pass:** Tool activity shows **Using skill 'meeting'**, or the chosen skill has a badge above the composer, and the answer follows its instructions. Record the exact skill name and any allowed-tool restriction.
 
 ## Call a generic MCP server
 
-1. Add a test HTTP or local-command server in **Settings → MCP servers**; use the bundled demo package if available.
-2. Open its details, enable it, run **Test**, and note a discovered tool name.
-3. In a new chat ask the assistant to call that tool with harmless input.
+1. Install a plugin that brings a server, or put a local server package in `~/.kucedr/mcp/servers`. The Microsoft plugin's **Microsoft Learn** server needs no sign-in.
+2. In **Settings → MCP**, make sure the server is on, open it, run **Test**, and note a name under **Tools**.
+3. In a new chat ask the assistant to call that tool with harmless input, and choose **Allow once** on the permission card.
 
-**Pass:** Test reports the tool catalog and chat activity shows an `mcp__<server>__<tool>` call with a valid result. A saved catalog must exist for chat discovery.
+**Pass:** Test reports the number of tools, and chat activity shows a step named after the server and the tool with a valid result.
 
-## Open an imported app
+## Open an app
 
-1. Import a built, disposable app folder with a valid manifest in **Settings → Apps**.
-2. Use **Open**, then **Details** to inspect its window settings.
+1. In **Settings → Apps**, choose **Open** on the built-in **Calc** app.
+2. Return to Settings and choose **Open** again.
 
-**Pass:** The app opens in a separate window; opening it again focuses the same window. Remove the disposable app when finished. This test needs an actual built app; the repository does not currently bundle app source folders.
+**Pass:** The app opens in a separate window; opening it again focuses the same window.
+
+## Reach the assistant from Telegram
+
+1. Install the Telegram plugin and create a test bot with @BotFather. In **Settings → Channels**, save its **Bot token**, switch Telegram on, and wait for **Connected as …**.
+2. Choose **Get a code** and send `/link <CODE>` to the bot from your phone within ten minutes.
+3. Send to the bot: “Reply with `KUCEDR-<RUN>` only.”
+
+**Pass:** The answer to `/link` starts with “Linked.”, and the marker arrives in Telegram. Kucedr must be running to answer. A linked phone can use every tool of the assistant without being asked, so choose **Unlink** and switch the channel off afterward.

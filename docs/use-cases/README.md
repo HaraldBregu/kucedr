@@ -3,22 +3,22 @@
 These are manual acceptance scenarios for a running desktop application. Automated checks and
 setup commands are documented in [Development](../DEVELOPMENT.md).
 
-Use these scenarios to test the desktop app from the user's point of view. Each heading is a separate test with a setup step, a prompt or action, and an observable pass condition. Start with a [configured assistant](../APPLICATION.md#get-started), use a new chat for each scenario unless the steps say otherwise, and inspect the expanded tool activity instead of relying only on the final answer.
+Use these scenarios to test the desktop app from the user's point of view. Each heading is a separate test with a setup step, a prompt or action, and an observable pass condition. Start with a [configured assistant](../APPLICATION.md#get-started), use a new chat for each scenario unless the steps say otherwise, and inspect the expanded tool activity instead of relying only on the final answer. A finished reply that used tools shows **Finished in … · N steps**. Open it to see each step under its label, such as **Search web** for `search_web`, and open a step for its input and output.
 
-Replace values in angle brackets with your own disposable test data. Record the selected model/provider, tool name, result or error, and saved output path when applicable. A model answer without the requested tool call does not pass a tool scenario. Provider credentials, network access, permissions, and usage charges can affect the result. See the [provider reference](../PROVIDERS.md) for executable models; catalog-only models are not pass candidates.
+Replace values in angle brackets with your own disposable test data. Record the selected model/provider, tool name, result or error, and saved output path when applicable. A model answer without the requested tool call does not pass a tool scenario. Provider credentials, network access, permissions, and usage charges can affect the result. See the [provider reference](../PROVIDERS.md) for the models that can run. A model without a supported protocol is listed but fails, so it is not a pass candidate.
 
 | Area            | Scenarios                                                                         |
 | --------------- | --------------------------------------------------------------------------------- |
 | Conversation    | [Chat, sessions, attachments, and permissions](chat.md)                           |
-| Setup           | [First run, model selection, and appearance](setup.md)                            |
-| Web             | [Search engine, page extraction, and interactive browser](web.md)                 |
+| Setup           | [First run, search service, media models, and appearance](setup.md)               |
+| Web             | [Search, page extraction, and the browser pane](web.md)                           |
 | Generated media | [Images, video, music, and sound effects](media.md)                               |
 | Speech          | [Dictation, realtime conversation, and read aloud](voice.md)                      |
 | Devices         | [Microphone, camera, and screen capture](devices.md)                              |
-| Agent work      | [Files, commands, schedules, and health checks](agent.md)                         |
-| Personal data   | [Knowledge, memory, Workspace, Library, and backup](data.md)                      |
-| Extensions      | [Skills, generic MCP, and apps](integrations.md)         |
-| Google services | [Gmail, Calendar, Drive, Docs, Sheets, Maps, Contacts, and Gmail SMTP](google.md) |
+| Agent work      | [Files, commands, scheduled tasks, and bots](agent.md)                            |
+| Personal data   | [Knowledge, memory, workspaces, Library, and backup](data.md)                     |
+| Extensions      | [Plugins, skills, MCP servers, apps, and channels](integrations.md)               |
+| Google services | [Gmail, Calendar, Drive, and Contacts](google.md)                                 |
 | Google scopes   | [Gmail, Calendar, and Drive OAuth scope use cases](google-scopes.md)              |
 
 For a full tool-by-tool Google regression, use the existing [Gmail](../GMAIL.md), [Calendar](../CALENDAR.md), and [Drive](../DRIVE.md) scripts. Those scripts are more exhaustive than the everyday scenarios here.
@@ -30,7 +30,7 @@ Copy this for each scenario:
 ```text
 Scenario:
 Date and app version:
-Assistant provider/model:
+Chat provider/model:
 Other service or model:
 Input and disposable test ID:
 Tool calls or UI actions observed:
