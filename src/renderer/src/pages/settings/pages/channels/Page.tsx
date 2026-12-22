@@ -2,22 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { Radio } from 'lucide-react';
-import { CHANNEL_TOOLS, LINK_CODE_MS, type ChannelInfo, type ChannelsState } from '@shared/channel';
+import { LINK_CODE_MS, type ChannelInfo, type ChannelsState } from '@shared/channel';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import {
-	Combobox,
-	ComboboxChip,
-	ComboboxChips,
-	ComboboxChipsInput,
-	ComboboxContent,
-	ComboboxEmpty,
-	ComboboxItem,
-	ComboboxList,
-	ComboboxValue,
-	useComboboxAnchor,
-} from '@/components/ui/combobox';
-import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { Switch } from '@/components/ui/switch';
 import {
 	SettingsEmptyState,
@@ -28,15 +15,6 @@ import {
 	SettingsRow,
 	SettingsSection,
 } from '../../components';
-import { ORDERED_AGENT_TOOL_GROUPS } from '../assistant/tools/groups';
-
-// The main chat's tools a channel may have, and their names.
-const NAMES: Record<string, string> = Object.fromEntries(
-	ORDERED_AGENT_TOOL_GROUPS.flatMap((group) => [...(group.titleKey === 'web' ? [['Search web', 'search_web'] as const] : []), ...group.tools])
-		.filter(([, id]) => CHANNEL_TOOLS.includes(id))
-		.map(([name, id]) => [id, name])
-);
-const TOOLS = Object.keys(NAMES);
 
 export default function ChannelsSettingsPage(): React.JSX.Element {
 	const { t } = useTranslation();
@@ -45,7 +23,6 @@ export default function ChannelsSettingsPage(): React.JSX.Element {
 	const [error, setError] = useState('');
 	const [drafts, setDrafts] = useState<Record<string, string>>({});
 	const [editing, setEditing] = useState<string[]>([]);
-	const anchor = useComboboxAnchor();
 	const [codes, setCodes] = useState<Record<string, { code: string; links: number } | undefined>>({});
 	useEffect(() => {
 		const load = (): void => void window.app.channelsState().then(setState);
@@ -213,43 +190,6 @@ export default function ChannelsSettingsPage(): React.JSX.Element {
 					</SettingsSection>
 				);
 			})}
-			{state ? (
-				<Field>
-					<FieldLabel>{t('settings.channels.tools')}</FieldLabel>
-					<Combobox
-						multiple
-						autoHighlight
-						items={TOOLS}
-						itemToStringValue={(item: string) => NAMES[item] || item}
-						value={state.tools.filter((id) => CHANNEL_TOOLS.includes(id))}
-						onValueChange={(tools: string[]) => run(() => window.app.channelsTools(tools))}
-					>
-						<ComboboxChips ref={anchor}>
-							<ComboboxValue>
-								{(values: string[]) => (
-									<React.Fragment>
-										{values.map((value) => (
-											<ComboboxChip key={value}>{NAMES[value] || value}</ComboboxChip>
-										))}
-										<ComboboxChipsInput placeholder={t('settings.channels.chooseTools')} />
-									</React.Fragment>
-								)}
-							</ComboboxValue>
-						</ComboboxChips>
-						<ComboboxContent anchor={anchor}>
-							<ComboboxEmpty>{t('settings.channels.noTools')}</ComboboxEmpty>
-							<ComboboxList>
-								{(item: string) => (
-									<ComboboxItem key={item} value={item}>
-										{NAMES[item] || item}
-									</ComboboxItem>
-								)}
-							</ComboboxList>
-						</ComboboxContent>
-					</Combobox>
-					<FieldDescription>{t('settings.channels.toolsDescription')}</FieldDescription>
-				</Field>
-			) : null}
 		</SettingsPageShell>
 	);
 }

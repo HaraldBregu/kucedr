@@ -13,7 +13,7 @@ import { mainCall } from '../../../../shared/main_call';
 
 export interface ChildRuntime extends Pick<
 	StreamOptions,
-	'resources' | 'providerLimiter' | 'subagentLimiter' | 'alive' | 'budget' | 'modelOptions' | 'coding'
+	'resources' | 'providerLimiter' | 'subagentLimiter' | 'alive' | 'budget' | 'modelOptions' | 'coding' | 'parts'
 > {
 	type: AgentRunType;
 	providerId?: string;
@@ -174,7 +174,7 @@ const parallelInstructions = `${subagentInstructions}
 You run in parallel with sibling subagents, so your tools are read-only. Do not attempt file changes, commands, schedules, persistence, or external actions.`;
 
 const fallbackPool = new KeyedLimiter(3);
-const PARENT_ONLY_TOOL_IDS = new Set(['subagent', 'bot', 'caller', 'setup', 'ask', 'skill']);
+const PARENT_ONLY_TOOL_IDS = new Set(['subagent', 'bot', 'caller', 'setup', 'ask', 'skill', 'switch_workspace']);
 
 export function subagentTool(config: Config, tools: () => Tool[], runtime: ChildRuntime): Tool {
 	return tool({

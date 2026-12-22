@@ -10,6 +10,7 @@ export interface Staff {
 	note(): string;
 	// What a bot waits on from a chat of the main agent.
 	asked(session: string): string | undefined;
-	// The conversations of the chats that match go on in another chat: what the bots still do for them is told there.
-	moved(matches: (session: string) => boolean, to: string): void;
+	// The conversations of the chats that match go on in another chat: what the bots still do for them is told there. workspace: the
+	// one the bot works in.
+	moved(matches: (session: string, workspace: string) => boolean, to: string): void;
 }

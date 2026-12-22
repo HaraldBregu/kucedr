@@ -8,5 +8,6 @@ export function normalizeStopReason(value: string | undefined): AgentRunStopReas
 	if (value === 'timeout') return 'timeout';
 	if (value === 'cancelled') return 'cancelled';
 	if (value === 'error') return 'error';
+	if (value === 'moved') return 'moved';
 	return 'end_turn';
 }

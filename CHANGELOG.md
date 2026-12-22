@@ -6,7 +6,8 @@ All notable changes to this project are documented in this file.
 
 ### Added
 
-- From a chat app such as Telegram, the assistant can make, change and delete your bots, once Bot is among the tools selected in Settings › Channels. Your message is the approval: nothing asks again. When the coding agent of a bot you started from the chat app needs a permission, the request comes there and your reply answers it; a bot that runs in a terminal still asks on the computer.
+- From a chat app such as Telegram you can work in all your workspaces. A channel starts in Personal; ask the assistant for another workspace and the chat goes on there, with its files and its bots. It tells you where it works when you ask, and asks when it is not clear which workspace you mean. The app's windows stay as they are.
+- From a chat app, the assistant can make, change and delete your bots. Your message is the approval: nothing asks again. When the coding agent of a bot you started from the chat app needs a permission, the request comes there and your reply answers it; a bot that runs in a terminal still asks on the computer.
 - Bots on a coding agent keep working when Kucedr crashes or is closed by force, as terminal bots do, in the same separate background process. At the next start the chat goes on from where the agent is, with everything it wrote meanwhile, and a permission or an answer it asked for still waits for you. Not on Windows, and an AppImage runs these bots in the app.
 - What a terminal bot finished while Kucedr was closed is in its chat at the next start.
 - A bot that waits for your answer in its chat shows under Needs you, as one that waits for a permission does.
@@ -24,6 +25,8 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
+- A phone linked in Settings › Channels can use every tool, and nothing asks first, because nothing can be approved from a chat app. That includes files outside the workspace, new sites, plugins and commands outside the sandbox. It replaces the tool selection in Settings › Channels and holds for the phones you linked in 1.3.0 as soon as you update, so unlink any phone you do not trust that far. Protected folders, blocked places and tools you turned off stay refused, except to a command outside the sandbox.
+- Each channel has one chat, shared by the phones linked to it, instead of one for each conversation. In a sealed case it has a separate one, and nothing goes from one to the other.
 - A plugin's local MCP servers are on as soon as the plugin is installed, as its remote ones are, so installing a plugin can start a program on your computer. Their tools still ask before each call unless you allow them, and a server you turned off stays off when the plugin updates.
 - Quit anyway, in the question Kucedr asks when you quit while bots work, stops every working bot, terminal bots too. Keep running stays hidden until the chat that waits for a bot's result has taken it in.
 - Browser tabs are rounded rectangles with space above and below them. A tab a page opens sits next to that page's tab, and Cmd/Ctrl-click or a middle click on a link opens it in the background.
@@ -31,7 +34,6 @@ All notable changes to this project are documented in this file.
 - A page keeps its hold on a window it opens: it can fill it, get messages from it and close it. Tabs in Privacy Mode and Tor, proxy and VPN tabs still open plain tabs.
 - Clear history also forgets the closed browser tabs.
 - Chats from a chat app no longer show in the chat list, in its search or in the recent chats. Settings › Chat history lists them with the chat app's name. An answer sent to the chat app no longer raises a desktop notification too. Chats ended with /new in 1.3.0 stay in the list, since nothing recorded where they came from.
-- When a bot's or a task's report wakes a chat from a chat app, what needs your approval in the app is refused there, as in the app's own chats: sending work to another person's bot, and running or deleting a scheduled task.
 - With ten or fewer MCP tools the assistant has all of them from the start of a chat, without searching for them.
 - Allow on a single MCP tool wins over its server's Always require approval. Bots then run it without asking.
 - Local MCP servers get the PATH of your terminal, so `node`, `npx` and other programs are found when Kucedr is opened from the Finder or the Dock. No other variable of your terminal reaches them.
@@ -44,7 +46,8 @@ All notable changes to this project are documented in this file.
 - OpenCode no longer fails, or shows as signed out, when several of its sessions start at the same moment.
 - What a terminal bot's chat shows again after a restart has your saved keys masked, as it had before.
 - A key saved in Kucedr that turns up in an answer reaches a chat app as stars, as it does the app's own windows.
-- A phone you unlink no longer gets the answers of work it started before.
+- A phone you unlink no longer gets the answers of work it started before, and what it was running stops.
+- A chat on a newer Claude model goes on after its tools or the assistant's instructions changed. Claude could refuse every message after that.
 - The chat app is told when an answer was cut short, or when a message got none.
 - A browser tab keeps its site's icon when you follow a link within the site.
 - Copy buttons on web pages work after a click; the browser pane refused them.

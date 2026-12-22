@@ -207,11 +207,11 @@ function RootRouteComponent(): React.JSX.Element {
 	useEffect(() => {
 		if (startChecked) return;
 		startChecked = true;
+		const open = readPersistedChatSessionId();
 		void window.agent
-			.listSessions(true)
-			.then((sessions) => {
-				const open = readPersistedChatSessionId();
-				if (sessions.some((session) => session.id === open && session.channel)) selectSession(crypto.randomUUID());
+			.getSessionSnapshot(open)
+			.then(({ channel }) => {
+				if (channel && readPersistedChatSessionId() === open) selectSession(crypto.randomUUID());
 			})
 			.catch(() => undefined);
 	}, [selectSession]);

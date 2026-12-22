@@ -22,6 +22,8 @@ export interface RunParts {
 	readonly profile?: readonly WorkspaceFile[];
 	// The agent's own system prompt in place of the app's.
 	readonly prompt?: (tools: readonly Tool[], listed: readonly Tool[], profile: string) => string;
+	// What the system prompt ends with.
+	readonly ending?: string;
 	// What the run context says after the memory. on: whether the settings and this run's own choice leave a tool on.
 	readonly note?: (on: (id: string) => boolean) => string;
 	readonly security?: Pick<ToolCallSecurityContext, 'fullAccess' | 'askFirst' | 'granted'>;

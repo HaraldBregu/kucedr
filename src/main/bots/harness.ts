@@ -147,7 +147,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 	// ponytail: kept for as long as the app runs, like chains.
 	private readonly taskChats = new Map<string, string>();
 	// The main chat that started a run of a bot's own task and hears of its end, by the chat of that run.
-	private readonly askers = new Map<string, string>();
+	private readonly askers = new Map<string, { readonly caller: string; readonly workspace: string }>();
 	// The bots whose runs led to the work in a bot chat, by chat, so the end of that work does not start one of them again.
 	// ponytail: kept for as long as the app runs, one short list per bot chat; drop them with the chat if they ever add up.
 	private readonly chains = new Map<string, readonly string[]>();
@@ -413,7 +413,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 			if (item.own) {
 				this.tasks.set(item.own.task, item.own);
 				this.taskChats.set(item.session, item.own.task);
-				if (item.own.caller) this.askers.set(item.session, item.own.caller);
+				if (item.own.caller) this.askers.set(item.session, { caller: item.own.caller, workspace: item.own.workspaceId });
 				delegatedSessions.set(item.session, item.own.trigger);
 			}
 			if (!job?.address) pendingBots.set(item.session, item.bot);
@@ -547,9 +547,9 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		return botToolOn() ? roster(workspaceBots(currentWorkspace().id), (botId) => this.working(botId)) : '';
 	}
 
-	moved(matches: (session: string) => boolean, to: string): void {
-		for (const job of this.jobs.values()) if (matches(job.callerSession)) job.callerSession = to;
-		for (const [session, caller] of this.askers) if (matches(caller)) this.askers.set(session, to);
+	moved(matches: (session: string, workspace: string) => boolean, to: string): void {
+		for (const job of this.jobs.values()) if (matches(job.callerSession, job.workspaceId)) job.callerSession = to;
+		for (const [session, { caller, workspace }] of this.askers) if (matches(caller, workspace)) this.askers.set(session, { caller: to, workspace });
 	}
 
 	// What a bot works on now, whoever started it, oldest first.
@@ -946,7 +946,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 
 	// The main chat that started a run of a bot's own task hears how it ended.
 	private tellAsker(session: string, workspaceId: string, outcome: string): void {
-		const callerSession = this.askers.get(session);
+		const callerSession = this.askers.get(session)?.caller;
 		if (!callerSession) return;
 		this.askers.delete(session);
 		const name = sessionBot(resolveWorkspace(workspaceId).sessions, session)?.name ?? 'a bot that was deleted since';
@@ -1012,7 +1012,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		const sessionId = randomUUID();
 		const run: TaskRun = { bot: botId, task: taskId, session: sessionId, workspaceId, trigger, startedAt: Date.now(), ...(caller ? { caller } : {}) };
 		this.tasks.set(taskId, run);
-		if (caller) this.askers.set(sessionId, caller);
+		if (caller) this.askers.set(sessionId, { caller, workspace: workspaceId });
 		this.chains.set(sessionId, chain);
 		this.taskChats.set(sessionId, taskId);
 		withinWorkspace(workspaceId, () => {
@@ -1163,9 +1163,9 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		});
 	}
 
-	override getSessionSnapshot(sessionId: string): AgentSessionSnapshot {
+	override getSessionSnapshot(sessionId: string, anywhere = false): AgentSessionSnapshot {
 		const { sessions, files } = currentWorkspace();
-		const snapshot = super.getSessionSnapshot(sessionId);
+		const snapshot = super.getSessionSnapshot(sessionId, anywhere);
 		const bot = this.botOf(sessions, sessionId);
 		const harness = bot?.harness;
 		const terminal = harness?.terminal ? sessionTerminal(sessions, sessionId) : {};

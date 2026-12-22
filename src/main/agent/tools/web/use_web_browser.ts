@@ -9,7 +9,9 @@ import { strip } from '../../../shield/strip';
 import { verdict, type ShieldRequest } from '../../../shield/verdict';
 import { webrtc } from '../../../shield/webrtc';
 import { publicUrl } from '../../../public';
+import { channelSession } from '../../../channels/session';
 import { currentWorkspace } from '../../../workspaces/current';
+import { workspaceRoute } from '../../../workspaces/route';
 import { requireUnrestrictedNetwork } from '../../../privacy/state';
 import { executionScope } from '../../execution/scope';
 import { mediaAccess } from '../../permissions/media_access';
@@ -432,6 +434,16 @@ export const useWebBrowserTool = tool({
 		if (!browserSessions.getStore()) return observe(() => bail((watch) => run(params, signal, watch), signal));
 		if (params.route && params.route !== 'direct')
 			throw new Error('Private, Tor and proxy tabs are only available in the browser pane, not in background runs.');
+		const route = workspaceRoute(currentWorkspace().id);
+		if (
+			!params.route &&
+			(params.action === 'open' || params.action === 'start') &&
+			(route === 'tor' || route === 'proxy' || route === 'vpn') &&
+			channelSession(executionScope.getStore()?.sessionId ?? '')
+		)
+			throw new Error(
+				`This workspace opens pages over its ${route === 'tor' ? 'Tor' : route === 'vpn' ? 'VPN' : 'proxy'} connection, which only the browser pane in the app does. Tell the user, and open it with route "direct" only after they agreed to that.`
+			);
 		const session = browserSession();
 		if (session.closed) throw new Error('Browser run has ended.');
 		switch (params.action) {

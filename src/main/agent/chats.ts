@@ -76,6 +76,7 @@ import { preflightPromptAttachments, resolvePromptInputCapabilities } from './at
 import { compactConversation } from './compaction/compact';
 import type { FileHistory } from './history/types';
 import { registry } from './tools/core/process';
+import { channelSession } from '../channels/session';
 import { forgetRuns } from '../runs';
 import { currentWorkspace } from '../workspaces/current';
 import { resolveWorkspace } from '../workspaces/resolve';
@@ -108,6 +109,8 @@ type AgentSendBaseOptions = Omit<AgentRunOptions, 'toolsAllow'> & {
 	windowId?: number;
 	streamEvent?: (event: AgentResponseEvent) => void;
 	internal?: string;
+	// When the user wrote the message, in a chat that came from a channel; a run nothing of theirs started has none.
+	writtenAt?: number;
 	budget?: ExecutionBudget;
 };
 
@@ -259,7 +262,7 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 		};
 		void completion.then(cleanup, cleanup);
 		void completion.then(
-			({ stopReason, text }) => this.onRun?.({ ...run, phase: 'finished', stopReason, text }),
+			({ stopReason, text }) => this.onRun?.({ ...run, phase: 'finished', stopReason, text: record.silent ? '' : text }),
 			() => this.onRun?.({ ...run, phase: 'finished', stopReason: 'error', text: '' })
 		);
 		return completion;
@@ -275,13 +278,15 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 			readonly toolsDeny?: string[];
 			// The chat keeps a message with attachments at once, not when a model has taken it.
 			readonly persist?: boolean;
+			// What the run is told in place of the internal text it was sent with.
+			readonly internal?: string;
 		}
 	): RuntimeInput {
 		const { options } = request;
 		const { providerId } = options;
 		const modelId = options.model ?? options.modelId;
 		const skill = parseSkillCommand(request.message);
-		const { effort, toolsAllow, toolsDeny, capabilities = resolvePromptInputCapabilities(providerId, modelId) } = own;
+		const { effort, toolsAllow, toolsDeny, internal = options.internal, capabilities = resolvePromptInputCapabilities(providerId, modelId) } = own;
 		const files = options.files?.length
 			? capabilities
 				? preflightPromptAttachments(options.files, capabilities)
@@ -314,12 +319,12 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 			...(effort ? { effort } : {}),
 			...(toolsDeny?.length ? { toolsDeny } : {}),
 			...(files.length ? { files } : {}),
-			...(options.internal
+			...(internal
 				? {
 						messages: [
 							{
 								role: 'user' as const,
-								content: [{ type: 'text' as const, internal: true, text: options.internal, kind: 'coding' }],
+								content: [{ type: 'text' as const, internal: true, text: internal, kind: 'coding' }],
 							},
 						],
 					}
@@ -507,14 +512,14 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 		return [...this.runs.values()].some((run) => !run.waiting);
 	}
 
-	getSessionSnapshot(sessionId: string): AgentSessionSnapshot {
+	getSessionSnapshot(sessionId: string, anywhere = false): AgentSessionSnapshot {
 		const { id, sessions } = currentWorkspace();
 		const delegatedBy = sessionStarter(sessions, sessionId);
 		const active = [...this.runs.values()].find(
 			(record) =>
 				record.request.category === 'main' &&
 				record.request.sessionId === sessionId &&
-				record.request.workspaceId === id
+				(anywhere || record.request.workspaceId === id)
 		);
 		return {
 			messages: this.getLastMessages(sessionId),
@@ -791,6 +796,7 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 		if (!record || !this.steers(record, windowId)) return false;
 		if (record.request.category !== 'main' || record.lifecycle.status === 'cancelling')
 			return false;
+		if (windowId !== undefined && record.request.windowId === undefined && channelSession(record.request.sessionId)) return false;
 		record.followUps.push(followUp);
 		return true;
 	}
@@ -815,6 +821,15 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 	cancelWindow(windowId: number): void {
 		for (const record of this.runs.values()) {
 			if (record.request.windowId === windowId) this.cancel(record.request.id, windowId);
+		}
+	}
+
+	cancelUnattended(sessionId: string): void {
+		for (const record of this.runs.values()) {
+			const { id, options, windowId } = record.request;
+			if (record.request.sessionId !== sessionId || windowId !== undefined) continue;
+			record.silent = options.writtenAt !== undefined;
+			this.cancel(id);
 		}
 	}
 

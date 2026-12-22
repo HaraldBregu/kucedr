@@ -1,7 +1,6 @@
 import type { MemoryService } from '../../shared/memory_types';
 import type { CodingSessions } from '../coding/background';
 import { randomUUID } from 'node:crypto';
-import { isDeepStrictEqual } from 'node:util';
 import { listSessions, type SessionCategory } from './session';
 import { isAnonymous } from './session/session_is_anonymous';
 import {
@@ -13,14 +12,16 @@ import {
 	setTaskRunner,
 	startTask,
 } from '../tasks';
-import type { AgentSessionSummary } from '../../shared/agent_types';
+import type { AgentSessionSnapshot, AgentSessionSummary } from '../../shared/agent_types';
 import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
+import { channelNote } from '../channels/note';
 import { channelReader } from '../channels/reader';
+import { channelReport } from '../channels/report';
 import { channelSession } from '../channels/session';
-import { channelTools } from '../channels/tools';
 import { digest } from '../events/digest';
 import { emitLimited } from '../events';
 import { currentWorkspace } from '../workspaces/current';
+import { readWorkspaces } from '../workspaces/read';
 import { relocate } from '../workspaces/relocate';
 import { resolveWorkspace } from '../workspaces/resolve';
 import type { Workspace } from '../workspaces/types';
@@ -34,7 +35,9 @@ import type { Staff } from './staff';
 import type { AgentRunRecord } from './state';
 import { IDENTITY_FILE, SOUL_FILE, USER_FILE, workspacePath } from './system';
 import { registry } from './tools/core/process';
+import type { RuntimeInput } from './types';
 import { pluginTool } from './tools/plugins/plugin';
+import { switchWorkspaceTool } from './tools/system/workspace';
 
 export type { AgentSendOptions } from './chats';
 
@@ -155,18 +158,21 @@ export class Agent extends Chats {
 		const { category, sessionId, options, queuedAt } = record.request;
 		const memory = this.memory;
 		const main = category === 'main';
-		// A chat that came from a channel, run with nobody at a window: the channels' own tools, and nothing asked when a linked
-		// sender's message started the run. A report that woke the chat is not the user's word: what needs an approval is refused.
-		const channel =
-			main && options.windowId === undefined && currentWorkspace().id === DEFAULT_WORKSPACE
-				? channelSession(sessionId)
-				: undefined;
-		const sender = !options.internal && channel !== undefined && channelReader(sessionId) !== undefined;
-		const input = this.input(record, {
-			effort: options.effort,
-			toolsDeny: options.toolsDeny,
-			toolsAllow: channel ? channelTools() : options.toolsAllow,
-		});
+		// A chat that came from a channel, run with nobody at a window, in the workspace it works in: nobody can approve anything
+		// there, so nothing is asked. A report that woke the chat is not the user's word: it neither moves the chat nor answers a
+		// bot's permission request, and changes no bot.
+		const channel = main && options.windowId === undefined ? channelSession(sessionId) : undefined;
+		const linked = channel && channelReader(sessionId) ? channel : undefined;
+		const sender = linked !== undefined && options.writtenAt !== undefined;
+		const input: RuntimeInput = {
+			...this.input(record, {
+				effort: options.effort,
+				toolsDeny: options.toolsDeny,
+				toolsAllow: options.toolsAllow,
+				...(linked && !sender && options.internal ? { internal: channelReport(linked.id, options.internal) } : {}),
+			}),
+			...(channel ? { type: 'background' as const } : {}),
+		};
 		const { providerId, model } = input;
 		const route = providerId && model ? { providerId, modelId: model } : undefined;
 		return {
@@ -179,25 +185,39 @@ export class Agent extends Chats {
 							own: (on) => [
 								pluginTool,
 								...(this.staff && on('bot')
-									? [this.staff.tool(sessionId, sender || (options.windowId !== undefined && !options.internal), queuedAt)]
+									? [this.staff.tool(sessionId, sender || (options.windowId !== undefined && !options.internal), options.writtenAt ?? queuedAt)]
 									: []),
+								...(linked ? [switchWorkspaceTool({ id: linked.id, sender }, sessionId)] : []),
 							],
 							profile: [IDENTITY_FILE, SOUL_FILE, USER_FILE],
 							// What the bots are at holds words of other chats, so an anonymous one is not told.
 							note: (on) =>
 								[digest(sessionId, currentWorkspace().id), on('bot') && !isAnonymous(currentWorkspace().sessions, sessionId) ? this.staff?.note() : ''].filter(Boolean).join('\n\n'),
-							...(sender ? { unattended: true, security: { granted: true } } : {}),
+							...(linked ? { ending: channelNote(linked.id), unattended: true, security: { granted: true } } : {}),
 						},
 					}
 				: {}),
-			// After /new the conversation goes on in another chat; what bots still do for the one before it is told there.
-			...(sender ? { opened: () => this.staff?.moved((from) => isDeepStrictEqual(channelSession(from), channel), sessionId) } : {}),
+			// After /new the channel goes on in another chat; what bots still do for the one before it is told there. A sealed case has
+			// a chat of its own, and its work is told only in that one.
+			...(sender
+				? {
+						opened: () => {
+							const here = currentWorkspace();
+							const sealed = (id: string): boolean => Boolean(here.case) || readWorkspaces().some((entry) => entry.id === id && entry.sealed);
+							this.staff?.moved((from, at) => channelSession(from)?.id === linked.id && (at === here.id || !sealed(at)), sessionId);
+						},
+					}
+				: {}),
 			...(memory ? { keep: ({ id, messages }) => memory.capture(id, messages, route, false) } : {}),
 		};
 	}
 
 	protected override asked(sessionId: string): string | undefined {
 		return this.staff?.asked(sessionId);
+	}
+
+	override getSessionSnapshot(sessionId: string, anywhere = false): AgentSessionSnapshot {
+		return { ...super.getSessionSnapshot(sessionId, anywhere), ...(channelSession(sessionId) ? { channel: true } : {}) };
 	}
 
 	// The chats of no bot. all: of every category, with the background chats of bots that were deleted since.
