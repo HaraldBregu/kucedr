@@ -38,7 +38,7 @@ From Agent or route search, open Tools, Skills, Tasks, Chat History, Knowledge, 
 
 Start a new chat or select an existing session in the sidebar. Enter a request and send it; while a run is active, use Stop to cancel. Tool activity shows what the assistant requested, its inputs, output, and errors. Expand a tool row when you need to inspect an action.
 
-Attach files through the composer. Queued files remain with the session as drafts and submitted files appear in the conversation. The current composer does not check model capability, file type, or size before sending; an unsupported file can fail during processing.
+Attach files through the composer. Queued files remain with the session as drafts and submitted files appear in the conversation. The current composer does not check model capability, file type, or size before sending. A file the model does not take, or text that is not UTF-8, stops the message with an error that names the file, and the message returns to the composer.
 
 Review inline questions and permission requests when they appear.
 
@@ -90,7 +90,7 @@ To configure folder retrieval:
 5. Run indexing, inspect the published model and dimensions, and test a query to verify expected passages and paths. Minimum similarity filters results; scores vary by model.
 6. Choose an indexing frequency or custom cron expression and timezone. The next run is displayed; scheduled jobs run while Kucedr is running. Manual and scheduled runs share a single job and can be cancelled.
 
-Retrieval queries search a local SQLite index using the same model that created its vectors. Unchanged files reuse embeddings; changed files are embedded again and deleted files leave the next generation. A failed scan preserves the previous index; a successful empty scan clears local results. Model, endpoint, and source selection changes require a rebuild. Consent is bound to the configured service and account. Export and purge controls are scoped to the displayed local or remote data. Read the selected scope before using Purge.
+Retrieval queries search a local SQLite index using the same model that created its vectors. Unchanged files reuse embeddings; changed files are embedded again and deleted files leave the next generation. A failed scan preserves the previous index; a successful empty scan clears local results. A subfolder that cannot be read, or lies more than 12 levels deep, is skipped and listed with the skipped files, and the rest is indexed. Model, endpoint, and source selection changes require a rebuild. Consent is bound to the configured service and account. Export and purge controls are scoped to the displayed local or remote data. Read the selected scope before using Purge.
 
 ## Connect external capabilities
 
