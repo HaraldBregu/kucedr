@@ -336,8 +336,9 @@ const runClaude: SdkAdapter = async (run, io) => {
 					};
 				}
 				if (run.readOnly) return { behavior: 'deny', message: 'This session is read only.' };
-				const command = input.command ?? input.file_path ?? input.path ?? toolName;
-				const approved = await io.approve(toolName, { command: typeof command === 'string' ? command : toolName });
+				const command =
+					input.command ?? input.file_path ?? input.notebook_path ?? input.path ?? input.url ?? input.query ?? input.prompt;
+				const approved = await io.approve(toolName, { command: typeof command === 'string' ? command : JSON.stringify(input) });
 				return approved ? { behavior: 'allow', updatedInput: input } : { behavior: 'deny', message: 'The user declined this.' };
 			},
 		},
