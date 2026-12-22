@@ -463,7 +463,7 @@ There are no bundled app source folders in this checkout. The built-in Workspace
 - macOS 10.15+ requires Screen Recording permission. In a packaged build, enable Kucedr under System Settings → Privacy & Security → Screen Recording, then fully quit and relaunch Kucedr. Development runs are permissioned as the development app/host and should not be treated as packaged-app validation.
 - Windows uses Electron desktop capture and supports one selected display or window per recording. System-audio loopback is not enabled by the screen recorder.
 - Linux X11 relies on Electron desktop source enumeration. Linux Wayland relies on the desktop's PipeWire/portal capture support; unrestricted display enumeration and silent source selection are not assumed. If the portal or PipeWire service is unavailable, capture fails and the recording returns to an error state.
-- Recorder output is WebM and the destination name must use `.webm`. Existing files are never overwritten. A single recording is limited to 256 MiB; capture stops with an error if disk writes cannot keep up or the limit is reached.
+- Recorder output is WebM and the destination name must use `.webm`. Existing files are never overwritten. A single recording is limited to 256 MiB; at the limit capture stops and what was recorded is kept, as it is when the capturing window is closed or reloaded. Capture stops with an error if disk writes cannot keep up.
 
 ### Window, tray, and native menus
 
