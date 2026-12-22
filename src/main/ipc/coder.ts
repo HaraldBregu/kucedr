@@ -134,11 +134,11 @@ export class CoderIpc implements IpcModule<CodingIpcDependencies> {
 			if (BrowserWindow.getFocusedWindow()) return;
 			const notification = new Notification({
 				title: approval.harness || 'Coding agent',
-				body: `${
-					(loadTranslations(getLanguage(), 'main') as unknown as {
+				body: (
+					loadTranslations(getLanguage(), 'main') as unknown as {
 						notifications: { run: Record<string, string> };
-					}).notifications.run.approval
-				}: ${approval.summary}`,
+					}
+				).notifications.run.approval,
 			});
 			notification.on('click', () => {
 				const window = BrowserWindow.getAllWindows().find((item) => !item.isDestroyed());
