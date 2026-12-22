@@ -4,6 +4,8 @@ import path from 'node:path';
 import type { Config } from '../types';
 import { debugNote } from './debug';
 
+const MAX_LISTED = 200;
+
 export async function addFilesystemPrompt(config: Config, prompt: string): Promise<string> {
 	const root = path.resolve(config.location);
 	const paths: string[] = [];
@@ -31,7 +33,9 @@ export async function addFilesystemPrompt(config: Config, prompt: string): Promi
 	prompt += debugNote();
 	prompt += '\n<root_listing>';
 	if (paths.length === 0 && !unavailable) prompt += '\n- (empty)';
-	for (const filePath of paths) prompt += `\n- ${JSON.stringify(filePath)}`;
+	for (const filePath of paths.slice(0, MAX_LISTED)) prompt += `\n- ${JSON.stringify(filePath)}`;
+	if (paths.length > MAX_LISTED)
+		prompt += `\n- (${paths.length - MAX_LISTED} more entries left out; list the folder to see them)`;
 	if (unavailable) prompt += '\n- "." (unavailable)';
 	return `${prompt}\n</root_listing>`;
 }
