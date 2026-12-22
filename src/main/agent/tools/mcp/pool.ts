@@ -20,7 +20,8 @@ interface Entry extends PooledMcpClient {
 /**
  * MCP connections shared by runs, so a follow-up turn does not start a server again. A run
  * holds its connection until it ends; the connection closes five idle minutes after the last
- * run lets go, at once when its settings changed or it failed, and when the privacy route changes.
+ * run lets go, at once when its settings or its plugin changed or it failed, and when the privacy
+ * route changes.
  */
 class McpPool {
 	private readonly entries = new Map<string, Entry>();
@@ -71,6 +72,11 @@ class McpPool {
 		if (entry.dropped) return;
 		entry.dropped = true;
 		void entry.client.then(close).catch(() => undefined);
+	}
+
+	forget(id: string): void {
+		const entry = this.entries.get(id);
+		if (entry) this.detach(entry);
 	}
 
 	closeAll(): void {

@@ -3,8 +3,10 @@ import { cp, mkdir, rename, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import type { PluginInfo } from '../../shared/plugin_types';
+import { mcpPool } from '../agent/tools/mcp/pool';
 import { isAppId } from '../apps/app_id';
 import { pluginApps } from '../apps/app_plugins';
+import { listLocalMcpServers } from '../mcp/mcp_local_list';
 import { enablePluginMcpServers } from '../mcp/mcp_plugin_enable';
 import { refreshPluginMcpServers } from '../mcp/mcp_plugin_refresh';
 import { approvedCapabilities, approveCapabilities } from './plugins_capabilities';
@@ -67,6 +69,7 @@ export async function installPlugin(
 		refreshPlugins();
 		enablePluginMcpServers(destination);
 		refreshPluginMcpServers(destination);
+		for (const { id } of listLocalMcpServers(path.join(destination, 'mcp')).servers) mcpPool.forget(id);
 		const installed = listPlugins().find((plugin) => plugin.id === manifest.id);
 		if (!installed) throw new Error('The plugin could not be read after installation.');
 		return installed;
