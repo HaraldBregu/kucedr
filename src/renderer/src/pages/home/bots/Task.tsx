@@ -161,7 +161,7 @@ export function BotTaskRow({
 									onEffortChange={(next) => harness && onChange({ ...task, harness: { ...harness, effort: thinking.find((level) => level === next) } })}
 									showFieldLabel={false}
 									buttonClassName={select}
-									labels={{ label: t('bots.taskAgent', 'Agent'), placeholder: t('bots.taskAgentBot', "The bot's") }}
+									labels={{ label: t('bots.taskAgent', 'Agent'), placeholder: harness?.modelId || t('bots.taskAgentBot', "The bot's") }}
 								/>
 								{harness && clear(t('bots.taskAgentClear', "Use the bot's agent"))}
 							</BotRow>

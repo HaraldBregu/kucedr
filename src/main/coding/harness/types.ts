@@ -67,7 +67,7 @@ export interface HarnessContext {
 
 export interface CodingHarness {
 	run(input: string, context: HarnessContext): Promise<string>;
-	listModels(): Promise<CodingCatalog>;
+	listModels(terminal?: boolean): Promise<CodingCatalog>;
 	listCommands?(): Promise<CodingCommand[]>;
 	deleteSession?(id: string): Promise<void>;
 	connect?(

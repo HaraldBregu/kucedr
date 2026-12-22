@@ -200,7 +200,7 @@ export class TerminalChats {
 				chat.at = Date.now();
 				this.host.save();
 				this.watch(sessionId, chat);
-				return handed(work.text, work.report);
+				return handed(work.text);
 			},
 			...(resume ? { resume } : {}),
 			// A chat keeps the agent it started with; the bot's settings are for its current one, the work's for the agent it runs on.
@@ -373,7 +373,7 @@ export class TerminalChats {
 			if (tries++ % 2 === 0) {
 				work.typed = true;
 				// The space closes the list a program opens for an @name, which would take the Enter.
-				this.programs?.type(sessionId, `${handed(work.text, work.report)} `, true);
+				this.programs?.type(sessionId, `${handed(work.text)} `, true);
 				if (!(await this.shows(sessionId, shown))) {
 					tries = 0;
 					if (unseen++) this.asking(sessionId, chat, 'Its terminal does not take a message: it shows something that waits for you.');
