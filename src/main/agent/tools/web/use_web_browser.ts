@@ -374,14 +374,14 @@ export const useWebBrowserTool = tool({
 	category: 'web',
 	name: 'Use web browser',
 	description:
-		"Drive the browser pane beside the chat for interactive web tasks: sign-ins, clicks, forms, scrolling, screenshots, PDFs, full-page archives (MHTML) and pages that need JavaScript. Heavier than fetch_web_page, so prefer that for plain reading. Flow: snapshot for element refs, act on refs, snapshot again; refs change after navigation or the user's input. Without a targetId, actions go to the tab this reply last used, else the tab on screen (\"this page\"), else this chat's last tab. screenshot, pdf and archive return a SHA-256 and a record file saved beside them; cite captures by path. On a sign-in page, sign_in fills a saved login after the user approves, without showing you the password; then submit with act. Close only tabs you opened.",
+		"Drive the browser pane beside the chat for interactive web tasks: sign-ins, clicks, forms, scrolling, screenshots, PDFs, full-page archives (MHTML) and pages that need JavaScript. Heavier than fetch_web_page, so prefer that for plain reading. Flow: snapshot for element refs, act on refs, snapshot again; refs change after navigation or the user's input. Without a targetId, actions go to the tab this reply last used, else the tab on screen (\"this page\"), else this chat's last tab. screenshot, pdf and archive return a SHA-256 and a record file saved beside them; cite captures by path. On a sign-in page, sign_in with that page's url fills a saved login after the user approves, without showing you the password; then submit with act. Close only tabs you opened.",
 	inputSchema: z.object({
 		action: z.enum(ACTIONS).describe('Browser command to run.'),
 		targetId: z
 			.string()
 			.optional()
 			.describe('Tab id from "tabs" output, which marks the tab on screen ("shown") and this chat\'s tabs ("mine").'),
-		url: z.string().optional().describe('URL for open/navigate.'),
+		url: z.string().optional().describe('URL for open/navigate; sign_in: address of the sign-in page the tab shows, which the user sees with the request.'),
 		route: z
 			.enum(BROWSER_ROUTES)
 			.optional()

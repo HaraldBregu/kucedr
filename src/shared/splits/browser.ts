@@ -258,11 +258,11 @@ export const BROWSER_SPLITS: readonly BotSplit[] = [
 		id: 'web_browser_sign_in',
 		of: 'use_web_browser',
 		fixed: { action: 'sign_in' },
-		fields: ['targetId', 'username'],
-		required: [],
+		fields: ['targetId', 'url', 'username'],
+		required: ['url'],
 		label: 'Sign in with saved login',
 		editor: 'Fills a saved login on a sign-in page after approval.',
 		description:
-			'On a sign-in page, fill a login the user saved, after the user approves, without showing you the password; username picks one when the site has several (default the first). Then submit with web_browser_click or web_browser_press. Normal tabs only; not available in background runs.',
+			'On a sign-in page, fill a login the user saved, after the user approves, without showing you the password. url is the address of the page the tab shows, which the user sees with the request; username picks one when the site has several (default the first). Then submit with web_browser_click or web_browser_press. Normal tabs only; not available in background runs.',
 	},
 ];
