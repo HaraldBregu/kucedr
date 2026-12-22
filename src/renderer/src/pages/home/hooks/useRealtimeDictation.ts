@@ -69,6 +69,7 @@ export function useRealtimeDictation({
 
 	const onTranscriptRef = useRef(onTranscript);
 	const sessionIdRef = useRef<string | null>(null);
+	const startRunRef = useRef(0);
 	const itemOrderRef = useRef<string[]>([]);
 	const itemTextRef = useRef<Map<string, string>>(new Map());
 	const streamRef = useRef<MediaStream | null>(null);
@@ -192,6 +193,8 @@ export function useRealtimeDictation({
 			return false;
 		}
 
+		const runId = startRunRef.current + 1;
+		startRunRef.current = runId;
 		setStatus('checking-permission');
 		setErrorMessage(null);
 		setElapsedMs(0);
@@ -213,12 +216,21 @@ export function useRealtimeDictation({
 					channelCount: 1,
 				}),
 			});
+			if (startRunRef.current !== runId) {
+				stopStream(mediaStream);
+				return true;
+			}
+			streamRef.current = mediaStream;
 
 			setStatus('connecting');
 			const session = await transcriptionApi.startRealtime({
 				language: preferredLanguage(),
 				...model,
 			});
+			if (startRunRef.current !== runId) {
+				await transcriptionApi.cancelRealtime(session.id).catch(() => undefined);
+				return true;
+			}
 			sessionIdRef.current = session.id;
 
 			const audioContext = new AudioContext({ sampleRate: session.sampleRate });
@@ -236,18 +248,19 @@ export function useRealtimeDictation({
 
 			source.connect(processor);
 			processor.connect(audioContext.destination);
-			await audioContext.resume();
-
-			streamRef.current = mediaStream;
 			audioContextRef.current = audioContext;
 			sourceRef.current = source;
 			processorRef.current = processor;
+			await audioContext.resume();
+			if (startRunRef.current !== runId) return true;
+
 			setStream(mediaStream);
 			setMuted(false);
 			setStatus('recording');
 			startClock();
 			return true;
 		} catch (error) {
+			if (startRunRef.current !== runId) return true;
 			if (sessionIdRef.current) {
 				await window.models.transcribe?.cancelRealtime(sessionIdRef.current).catch(() => undefined);
 				sessionIdRef.current = null;
@@ -261,6 +274,7 @@ export function useRealtimeDictation({
 	}, [resetTranscript, setMuted, startClock, status, stopAudio, stopClock]);
 
 	const cancel = useCallback(async (): Promise<void> => {
+		startRunRef.current += 1;
 		const sessionId = sessionIdRef.current;
 		sessionIdRef.current = null;
 		stopClock();
@@ -274,6 +288,7 @@ export function useRealtimeDictation({
 	}, [stopAudio, stopClock]);
 
 	const finish = useCallback(async (): Promise<void> => {
+		startRunRef.current += 1;
 		const sessionId = sessionIdRef.current;
 		stopClock();
 		stopAudio();
@@ -297,6 +312,7 @@ export function useRealtimeDictation({
 
 	useEffect(() => {
 		return () => {
+			startRunRef.current += 1;
 			const sessionId = sessionIdRef.current;
 			sessionIdRef.current = null;
 			stopClock();

@@ -124,6 +124,7 @@ export function useAudioRecorder() {
 	const [stream, setStream] = useState<MediaStream | null>(null);
 
 	const recorderRef = useRef<MediaRecorder | null>(null);
+	const startRunRef = useRef(0);
 	const streamRef = useRef<MediaStream | null>(null);
 	const chunksRef = useRef<Blob[]>([]);
 	const startedAtMsRef = useRef(0);
@@ -175,6 +176,8 @@ export function useAudioRecorder() {
 			return false;
 		}
 
+		const runId = startRunRef.current + 1;
+		startRunRef.current = runId;
 		setStatus('checking-permission');
 		setErrorMessage(null);
 		setElapsedMs(0);
@@ -206,11 +209,15 @@ export function useAudioRecorder() {
 					noiseSuppression: true,
 				}),
 			});
+			if (startRunRef.current !== runId) {
+				stopStream(stream);
+				return true;
+			}
+			streamRef.current = stream;
 			const mimeType = supportedMimeType();
 			const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
 
 			recorderRef.current = recorder;
-			streamRef.current = stream;
 			setStream(stream);
 			chunksRef.current = [];
 			startedAtMsRef.current = Date.now();
@@ -266,6 +273,7 @@ export function useAudioRecorder() {
 			startClock();
 			return true;
 		} catch (error) {
+			if (startRunRef.current !== runId) return true;
 			resetRecorder();
 			setStatus('error');
 			setErrorMessage(recorderErrorMessage(error));
@@ -295,6 +303,7 @@ export function useAudioRecorder() {
 	}, [resetRecorder, stopClock]);
 
 	const cancel = useCallback(async (): Promise<void> => {
+		startRunRef.current += 1;
 		const recorder = recorderRef.current;
 		if (!recorder || recorder.state === 'inactive') {
 			resetRecorder();
@@ -320,6 +329,7 @@ export function useAudioRecorder() {
 
 	useEffect(() => {
 		return () => {
+			startRunRef.current += 1;
 			const recorder = recorderRef.current;
 			stopClock();
 			if (recorder && recorder.state !== 'inactive') {
