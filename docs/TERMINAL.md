@@ -49,9 +49,9 @@ again at the next start.
 - **Nothing is missed.** What a turn says and asks, what a program's hooks tell, and a program's exit
   are numbered and kept until the app confirms them. After a start the app sets up its chats, says
   `ready`, and gets what is left in order. A program's last prompt, and that it waits for a
-  permission, are kept until they are out of date, for an app that starts in the middle of a turn. Of
-  a program's output the last MiB is kept. At most 32 MiB are kept in all; a turn's oldest words go
-  first.
+  permission or that its turn was stopped, are kept until they are out of date, for an app that starts
+  in the middle of a turn. Of a program's output the last MiB is kept. At most 32 MiB are kept in all;
+  a turn's oldest words go first.
 - **Hooks.** The programs' hooks post to the daemon, on a loopback port it picks, with a token for each
   program.
 - **Without the app.** A permission or a question waits for the next start; a bot set to edit and run
@@ -111,8 +111,9 @@ cross-platform artifacts cannot be fully validated from one host OS.
   the API and verify the PTY receives them unchanged.
 - Run `vim`, `less`, `top`, `tmux`, `ssh`, and `fzf` through an approved client.
 - Produce sustained output and verify chunks are delivered directly to the event subscriber.
-- Reload, crash, or close the owner and confirm no child shell remains, while the program of a bot chat
-  you typed in keeps running and shows its output again in the next window that opens the chat.
+- Reload, crash, or close the owner and confirm that a shell started in place of an ended program ends
+  with it, while the drawer's shells and the program of a bot chat you typed in keep running and show
+  their output again in the next window that opens them.
 - Type in a bot chat, show another chat and go back: its program kept running, is drawn again from the
   replay in its modes (alternate screen, cursor, mouse), and takes this window's size.
 - Open an old session of a terminal bot, which starts its program again, type nothing and leave it: the
