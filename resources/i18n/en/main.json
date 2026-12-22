@@ -2647,7 +2647,7 @@
 		},
 		"skills": {
 			"title": "Installed skills",
-			"description": "Upload, download, inspect, or remove local skills available to Kucedr.",
+			"description": "Inspect, download or remove the skills available to Kucedr, or link a folder of skills.",
 			"refresh": "Refresh",
 			"upload": "Upload Skill",
 			"uploading": "Uploading...",
@@ -2678,7 +2678,7 @@
 			"detailSkillFile": "Skill file",
 			"detailDiagnostics": "Diagnostics",
 			"empty": "No skills installed",
-			"emptyDescription": "Import a folder that contains SKILL.md.",
+			"emptyDescription": "Use Add folder above to link a folder of skills: one folder for each skill, with a SKILL.md inside.",
 			"confirmDelete": "Delete {{name}}? This removes the skill folder from Kucedr.",
 			"loadError": "Unable to load skills.",
 			"uploadError": "Unable to upload skill.",

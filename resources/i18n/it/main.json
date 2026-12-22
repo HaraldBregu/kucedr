@@ -2647,7 +2647,7 @@
 		},
 		"skills": {
 			"title": "Abilità installate",
-			"description": "Carica, scarica, ispeziona o rimuovi le abilità locali disponibili per Kucedr.",
+			"description": "Ispeziona, scarica o rimuovi le abilità disponibili per Kucedr, o collega una cartella di abilità.",
 			"refresh": "Aggiorna",
 			"upload": "Carica abilità",
 			"uploading": "Caricamento...",
@@ -2678,7 +2678,7 @@
 			"detailSkillFile": "File abilità",
 			"detailDiagnostics": "Diagnostica",
 			"empty": "Nessuna abilità installata",
-			"emptyDescription": "Importa una cartella che contiene SKILL.md.",
+			"emptyDescription": "Usa Aggiungi cartella qui sopra per collegare una cartella di abilità: una cartella per ogni abilità, con un SKILL.md all'interno.",
 			"confirmDelete": "Eliminare {{name}}? La cartella dell'abilità verra rimossa da Kucedr.",
 			"loadError": "Impossibile caricare le abilità.",
 			"uploadError": "Impossibile caricare l'abilità.",

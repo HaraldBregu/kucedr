@@ -219,8 +219,8 @@ Library offers Collections and List views of local files. Users can create folde
 
 ## Skills and apps
 
-Skills should open the skills folder, refresh discovery, import from a selected file or folder, and
-show imported/skipped feedback. A skill detail page should show its manifest, trust, hash, format,
+Skills should list the installed skills and the linked folders, link another folder with Add folder, and
+turn a linked folder on or off. There is no upload or import. A skill detail page should show its manifest, trust, hash, format,
 compatibility, allowed tools, resources, loaded instructions, and diagnostics. It should also allow
 download and confirmed deletion.
 
