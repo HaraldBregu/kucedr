@@ -382,7 +382,7 @@ export class Agent {
 			asking: (text) => {
 				botNeeds.set(sessionId, text.slice(0, 200));
 				sendToWorkspace(workspace.id, AgentChannels.sessionsChanged);
-				if (!this.terminals?.watched(sessionId)) notifyMessage('asking', { bot: bot.name, text: text.slice(0, 200) });
+				if (!this.terminals?.watched(sessionId)) this.onRun?.({ sessionId, category: 'main', workspaceId: workspace.id, phase: 'waiting', reason: 'approval' });
 			},
 			closed: (code) => {
 				if (botNeeds.delete(sessionId)) sendToWorkspace(workspace.id, AgentChannels.sessionsChanged);
