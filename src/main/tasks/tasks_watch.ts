@@ -51,7 +51,10 @@ export function watch(schedule: TaskSchedule): void {
 				timer.unref();
 			}
 		);
-		watcher.on('error', () => unwatch(id));
+		watcher.on('error', () => {
+			watchers.get(id)?.close();
+			watchers.delete(id);
+		});
 		watchers.set(id, {
 			close: () => {
 				clearTimeout(timer);
