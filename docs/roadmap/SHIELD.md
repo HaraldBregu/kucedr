@@ -56,12 +56,12 @@ for the rest of the computer.
   `~NOTFOUND` (`use_web_browser.ts`). WebSockets opened in workers are not checked. Since
   2026-12-03 that Chrome starts with its sandbox and with Autofill server queries off (13.17, not
   run in the app).
-- **Page fetch and link previews** (`fetch_web_page`, `src/main/unfurl.ts`) go through
+- **Page fetch, link previews and clicked images** (`fetch_web_page`, `src/main/unfurl.ts`) go through
   `src/main/public.ts`: `.onion` and local names are refused before any lookup, then any name that
   resolves to a private address. `fetch_web_page` also refuses malware hosts and stored keys in the
-  address on every redirect hop; link previews check neither. Only a preview's page request goes
-  through `public.ts`: its `og:image` and icon are fetched by `remoteImage`, which judges the host
-  by name only, with no lookup and no `.onion` check (`src/main/remote_image.ts:7-16`).
+  address on every redirect hop; link previews and clicked images (`src/main/remote_image.ts`)
+  refuse those and any value hidden from the model (`src/main/shield/check.ts`), and load nothing
+  in a workspace that connects through Tor, a proxy or a VPN.
   `search_web` refuses a query that carries a stored key.
 - **Shell commands** reach public hosts only: the sandbox's proxy refuses local names, names that
   do not resolve and names that resolve to a private, loopback, link-local or metadata address
