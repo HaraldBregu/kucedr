@@ -22,6 +22,7 @@ export interface ChildRuntime extends Pick<
 	promptCapabilities?: RuntimeInput['promptCapabilities'];
 	scope?: RuntimeInput['scope'];
 	toolProfile?: AgentToolProfileId;
+	granted?: boolean;
 	trace?: (event: RuntimeEvent) => void;
 }
 
@@ -65,6 +66,7 @@ export async function runChild(
 		...(runtime.effort ? { effort: runtime.effort } : {}),
 		...(runtime.promptCapabilities ? { promptCapabilities: runtime.promptCapabilities } : {}),
 		...(runtime.scope ? { scope: runtime.scope } : {}),
+		...(runtime.granted ? { granted: true } : {}),
 	};
 	const input: RuntimeInput =
 		runtime.type === 'background'
@@ -174,7 +176,7 @@ const parallelInstructions = `${subagentInstructions}
 You run in parallel with sibling subagents, so your tools are read-only. Do not attempt file changes, commands, schedules, persistence, or external actions.`;
 
 const fallbackPool = new KeyedLimiter(3);
-const PARENT_ONLY_TOOL_IDS = new Set(['subagent', 'bot', 'caller', 'setup', 'ask', 'skill']);
+const PARENT_ONLY_TOOL_IDS = new Set(['subagent', 'bot', 'caller', 'setup', 'ask', 'skill', 'switch_workspace']);
 
 export function subagentTool(config: Config, tools: () => Tool[], runtime: ChildRuntime): Tool {
 	return tool({

@@ -184,7 +184,7 @@
 		"channels": {
 			"title": "Canali",
 			"description": "Raggiungi il tuo assistente da un'app di chat sul telefono, come Telegram. Ogni app di chat è un plugin.",
-			"notice": "Un canale parla con l'assistente dello spazio Personale, e Kucedr deve essere aperto per rispondere. Possono scrivere solo le persone che colleghi. Gli strumenti che selezioni qui sotto vengono eseguiti senza chiedere, quindi seleziona solo ciò che lasceresti fare al tuo telefono. I messaggi passano dai server dell'app di chat.",
+			"notice": "Un canale parla con il tuo assistente, e Kucedr deve essere aperto per rispondere. Ha una sola chat, condivisa da tutti i telefoni che colleghi, che parte dallo spazio Personale e passa a un altro quando lo chiedi; le finestre dell'app restano come sono. Possono scrivere solo i telefoni che colleghi. Da un'app di chat non si può approvare nulla, quindi un telefono collegato usa ogni strumento senza che venga chiesto, compresi i comandi fuori dalla sandbox. Gli strumenti che disattivi per l'assistente restano disattivati. I messaggi passano dai server dell'app di chat.",
 			"empty": "Nessun canale installato",
 			"emptyDescription": "Installa un plugin di canale, come Telegram, dal catalogo dei plugin.",
 			"browse": "Apri i plugin",
@@ -201,15 +201,11 @@
 			"link": "Collega un telefono",
 			"linkDescription": "Nessun telefono è ancora collegato, quindi {{account}} non risponde a nessuno. Premi Ottieni un codice, poi invia /link e il codice a {{account}} dal tuo telefono.",
 			"linkOff": "Quando il canale è connesso, ottieni qui un codice per collegare il tuo telefono.",
-			"linkMore": "Scrivi a {{account}} da un telefono collegato per parlare con il tuo assistente, e invia /new per iniziare una nuova chat. Per collegare un altro telefono, ottieni un codice.",
+			"linkMore": "Scrivi a {{account}} da un telefono collegato per parlare con il tuo assistente. Chiedigli di passare a un altro spazio, o invia /new per iniziare una nuova chat in Personale. Per collegare un altro telefono, ottieni un codice.",
 			"newCode": "Ottieni un codice",
 			"code": "Ora invia /link {{code}} a {{account}} dal tuo telefono entro dieci minuti. Risponde \"Linked.\" quando ha funzionato.",
 			"linked": "Id {{id}}, collegato il {{date}}.",
-			"unlink": "Scollega",
-			"tools": "Strumenti",
-			"toolsDescription": "Una sola selezione per tutti i canali. In una chat che arriva da un canale l'assistente ha solo questi strumenti, eseguiti senza chiedere. Con Bot può anche creare, modificare ed eliminare i tuoi bot, che lavorano con strumenti propri. Senza strumenti selezionati può solo parlare.",
-			"chooseTools": "Aggiungi strumenti",
-			"noTools": "Nessuno strumento corrisponde."
+			"unlink": "Scollega"
 		},
 		"messaging": {
 			"title": "Rete dei bot",

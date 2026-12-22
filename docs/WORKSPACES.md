@@ -108,6 +108,7 @@ The scope is entered in a few places only:
 | `agent.send` from the chat | The id the renderer captured when the user pressed Enter      |
 | An agent run and its tools | The workspace of the call that admitted it, kept for the whole run |
 | A scheduled task           | The schedule's `workspaceId`                                  |
+| A message from a channel   | The one saved in the channel's record, which its agent can change; `default` at first |
 | A voice call               | The voice window's workspace, kept for the session            |
 | A browser tab's own events | The tab's workspace                                           |
 | Knowledge indexing on a schedule | The workspace whose schedule fired                      |

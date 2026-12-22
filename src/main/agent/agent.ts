@@ -3,7 +3,6 @@ import type { CodingSessions } from '../coding/background';
 import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
-import { isDeepStrictEqual } from 'node:util';
 import {
 	clearMessages as clearSessionMessages,
 	deleteSession as deleteStoredSession,
@@ -92,6 +91,7 @@ import { currentWorkspace } from '../workspaces/current';
 import { resolveWorkspace } from '../workspaces/resolve';
 import { workspaceScope } from '../workspaces/scope';
 import { relocate } from '../workspaces/relocate';
+import { readWorkspaces } from '../workspaces/read';
 import { withinWorkspace } from '../workspaces/within';
 import type { Workspace } from '../workspaces/types';
 import { computerHolder, releaseComputer } from '../computer/lease';
@@ -99,10 +99,11 @@ import { listBots } from '../bots/list';
 import { codingHarnesses } from '../coding/harnesses';
 import { sessionBot } from '../bots/session';
 import { taskedBot } from '../bots/tasked';
+import { channelNote } from '../channels/note';
 import { channelReader } from '../channels/reader';
 import { channelReady } from '../channels/ready';
+import { channelReport } from '../channels/report';
 import { channelSession } from '../channels/session';
-import { channelTools } from '../channels/tools';
 import { sessionStarter } from '../bots/starter';
 import { botMemory } from '../bots/memory';
 import { checkFolder } from '../bots/folder';
@@ -209,6 +210,7 @@ type AgentSendBaseOptions = Omit<AgentRunOptions, 'toolsAllow'> & {
 	windowId?: number;
 	streamEvent?: (event: AgentResponseEvent) => void;
 	internal?: string;
+	writtenAt?: number;
 	budget?: ExecutionBudget;
 };
 
@@ -1353,7 +1355,7 @@ export class Agent {
 		};
 		void completion.then(cleanup, cleanup);
 		void completion.then(
-			({ stopReason, text }) => this.onRun?.({ ...run, phase: 'finished', stopReason, text }),
+			({ stopReason, text }) => this.onRun?.({ ...run, phase: 'finished', stopReason, text: record.silent ? '' : text }),
 			() => this.onRun?.({ ...run, phase: 'finished', stopReason: 'error', text: '' })
 		);
 		return completion;
@@ -1413,14 +1415,12 @@ export class Agent {
 				);
 				sendToWorkspace(currentWorkspace().id, AgentChannels.sessionsChanged);
 			}
-			// A chat that came from a channel, run with nobody at a window: the channels' own tools, and nothing asked when a linked
-			// sender's message started the run. A report that woke the chat is not the user's word: what needs an approval is refused.
-			const channel =
-				request.category === 'main' && !bot && options.windowId === undefined && currentWorkspace().id === DEFAULT_WORKSPACE
-					? channelSession(request.sessionId)
-					: undefined;
-			const sender = !options.internal && channel !== undefined && channelReader(request.sessionId) !== undefined;
-			const toolsAllow = channel ? channelTools() : options.toolsAllow;
+			// A chat that came from a channel, run with nobody at a window, in the workspace it works in: nobody can approve anything
+			// there, so nothing is asked. A report that woke the chat is not the user's word: it neither moves the chat nor answers a
+			// bot's permission request.
+			const channel = request.category === 'main' && !bot && options.windowId === undefined ? channelSession(request.sessionId) : undefined;
+			const linked = channel !== undefined && channelReader(request.sessionId) !== undefined;
+			const sender = linked && options.writtenAt !== undefined;
 			const providerId = options.providerId ?? bot?.model?.providerId;
 			const parsedSkillCommand = parseSkillCommand(request.message);
 			const modelId = options.model ?? options.modelId ?? (options.providerId ? undefined : bot?.model?.modelId);
@@ -1483,14 +1483,14 @@ export class Agent {
 				...(bot && !options.botChain && !starter ? { botChat: true } : {}),
 				...(bot ? { botMcp: bot.mcp ?? [] } : {}),
 				...(bot && remote ? { botRemote: true } : {}),
-				...(sender ? { granted: true } : {}),
+				...(linked ? { granted: true, channel: { id: channel.id, note: channelNote(channel.id), sender } } : {}),
 				...(files.length ? { files } : {}),
 				...(options.internal
 					? {
 							messages: [
 								{
 									role: 'user' as const,
-									content: [{ type: 'text' as const, internal: true, text: options.internal, kind: 'coding' }],
+									content: [{ type: 'text' as const, internal: true, text: linked && !sender ? channelReport(channel.id, options.internal) : options.internal, kind: 'coding' }],
 								},
 							],
 						}
@@ -1511,16 +1511,16 @@ export class Agent {
 				...(request.category === 'main' ? { followUps: () => record.followUps.splice(0) } : {}),
 			};
 			const input: RuntimeInput =
-				options.type === 'background'
+				options.type === 'background' || channel
 					? {
 							...baseInput,
 							type: 'background',
-							...(toolsAllow === undefined ? {} : { toolsAllow }),
+							...(options.toolsAllow === undefined ? {} : { toolsAllow: options.toolsAllow }),
 						}
 					: {
 							...baseInput,
 							type: 'default',
-							...(toolsAllow === undefined ? {} : { toolsAllow }),
+							...(options.toolsAllow === undefined ? {} : { toolsAllow: options.toolsAllow }),
 						};
 
 			init(
@@ -1530,10 +1530,16 @@ export class Agent {
 				request.category,
 				this.sessions
 			);
-			// After /new the conversation goes on in another chat; what bots still do for the one before it is told there.
+			// After /new the channel goes on in another chat; what bots still do for the one before it is told there. A sealed case has
+			// a chat of its own, and its work is told only in that one.
 			if (sender)
 				for (const job of this.botJobs.values())
-					if (isDeepStrictEqual(channelSession(job.callerSession), channel)) job.callerSession = request.sessionId;
+					if (
+						channelSession(job.callerSession)?.id === channel.id &&
+						(job.workspaceId === currentWorkspace().id ||
+							!(currentWorkspace().case || readWorkspaces().some((entry) => entry.id === job.workspaceId && entry.sealed)))
+					)
+						job.callerSession = request.sessionId;
 			tryAppendRun(session, {
 				type: 'run_queue_metrics',
 				queueDelayMs: Date.now() - request.queuedAt,
@@ -1580,7 +1586,7 @@ export class Agent {
 								chain?.length
 									? !this.botJobs.get(request.sessionId)?.reported && this.botJobs.get(request.sessionId)?.user !== false
 									: sender || (options.windowId !== undefined && !options.internal),
-								request.queuedAt
+								options.writtenAt ?? request.queuedAt
 							),
 						}
 					: {}),
@@ -1701,13 +1707,13 @@ export class Agent {
 		return activity;
 	}
 
-	getSessionSnapshot(sessionId: string): AgentSessionSnapshot {
+	getSessionSnapshot(sessionId: string, anywhere = false): AgentSessionSnapshot {
 		const { id } = currentWorkspace();
 		const active = [...this.runs.values()].find(
 			(record) =>
 				record.request.category === 'main' &&
 				record.request.sessionId === sessionId &&
-				record.request.workspaceId === id
+				(anywhere || record.request.workspaceId === id)
 		);
 		const delegatedBy = sessionStarter(currentWorkspace().sessions, sessionId);
 		const bot = this.taskedBot(currentWorkspace().sessions, sessionId);
@@ -1715,6 +1721,7 @@ export class Agent {
 		const terminal = harness?.terminal ? sessionTerminal(currentWorkspace().sessions, sessionId) : {};
 		return {
 			messages: this.getLastMessages(sessionId),
+			...(channelSession(sessionId) ? { channel: true } : {}),
 			...(delegatedBy ? { delegatedBy } : {}),
 			...(delegatedBy && this.botAsks(sessionId) ? { asking: true } : {}),
 			...(bot ? { bot: { id: bot.id, name: bot.name, avatar: bot.avatar, ...(bot.transcription ? { transcription: bot.transcription } : {}) } } : {}),
@@ -2013,6 +2020,7 @@ export class Agent {
 		if (!record || !this.steers(record, windowId)) return false;
 		if (record.request.category !== 'main' || record.lifecycle.status === 'cancelling')
 			return false;
+		if (windowId !== undefined && record.request.windowId === undefined && channelSession(record.request.sessionId)) return false;
 		record.followUps.push(followUp);
 		return true;
 	}
@@ -2037,6 +2045,15 @@ export class Agent {
 	cancelWindow(windowId: number): void {
 		for (const record of this.runs.values()) {
 			if (record.request.windowId === windowId) this.cancel(record.request.id, windowId);
+		}
+	}
+
+	cancelUnattended(sessionId: string): void {
+		for (const record of this.runs.values()) {
+			const { id, options, windowId } = record.request;
+			if (record.request.sessionId !== sessionId || windowId !== undefined) continue;
+			record.silent = options.writtenAt !== undefined;
+			this.cancel(id);
 		}
 	}
 
@@ -2065,6 +2082,7 @@ function normalizeStopReason(value: string | undefined): AgentRunStopReason {
 	if (value === 'timeout') return 'timeout';
 	if (value === 'cancelled') return 'cancelled';
 	if (value === 'error') return 'error';
+	if (value === 'moved') return 'moved';
 	return 'end_turn';
 }
 

@@ -821,7 +821,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			wrapAgentHandler(
 				mainAccess,
 				(sessionId: unknown) => {
-					return agent.getSessionSnapshot(requireUuidSessionId(sessionId));
+					return agent.getSessionSnapshot(requireUuidSessionId(sessionId), true);
 				},
 				AgentChannels.sessionSnapshot
 			)

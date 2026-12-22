@@ -15,7 +15,6 @@ export const app: AppApi = {
 	messagingStatus: () => typedInvokeUnwrap(AppChannels.messagingStatus),
 	messagingSet: (enabled) => typedInvokeUnwrap(AppChannels.messagingSet, enabled),
 	channelsState: () => typedInvokeUnwrap(AppChannels.channelsState),
-	channelsTools: (tools) => typedInvokeUnwrap(AppChannels.channelsTools, tools),
 	channelsEnable: (id, enabled) => typedInvokeUnwrap(AppChannels.channelsEnable, id, enabled),
 	channelsCode: (id) => typedInvokeUnwrap(AppChannels.channelsCode, id),
 	channelsUnlink: (id, sender) => typedInvokeUnwrap(AppChannels.channelsUnlink, id, sender),

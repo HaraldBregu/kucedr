@@ -49,7 +49,8 @@ export type AgentRunStopReason =
 	| 'budget_exhausted'
 	| 'timeout'
 	| 'error'
-	| 'cancelled';
+	| 'cancelled'
+	| 'moved';
 
 export type AgentToolResultStatus = 'ok' | 'error' | 'blocked' | 'rejected';
 
@@ -354,6 +355,7 @@ export interface AgentSessionSearchResult {
 
 export interface AgentSessionSnapshot {
 	messages: AgentHistoryMessage[];
+	channel?: boolean;
 	// Set for a bot chat the user did not start; see AgentSessionSummary.
 	delegatedBy?: string;
 	// Such a chat can be written in while a coding agent waits on an answer from it.

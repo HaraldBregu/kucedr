@@ -662,7 +662,6 @@ export interface AppApi extends AppStorageApi {
 	messagingStatus: () => Promise<import('./messaging').MessagingStatus>;
 	messagingSet: (enabled: boolean) => Promise<import('./messaging').MessagingStatus>;
 	channelsState: () => Promise<import('./channel').ChannelsState>;
-	channelsTools: (tools: string[]) => Promise<import('./channel').ChannelsState>;
 	// Switching a channel on again restarts it, which is how a changed setting takes effect.
 	channelsEnable: (id: string, enabled: boolean) => Promise<import('./channel').ChannelsState>;
 	channelsCode: (id: string) => Promise<string>;

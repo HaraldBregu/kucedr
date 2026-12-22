@@ -2,6 +2,9 @@ import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { channelsChanged } from './changed';
 import { linkCodes } from './code';
+import { KeyedMutex } from '../agent/mutex';
+import { converse } from './converse';
+import { hello } from './hello';
 import { channelRecord } from './record';
 
 // Ids become keys of the saved record, so they start with a letter or digit.
@@ -17,12 +20,12 @@ const inbound = z.object({
 const LATE_MS = 15 * 60_000;
 const MAX_TEXT = 8000;
 const PER_MINUTE = 20;
-const HELLO = 'Send a message to talk to your Kucedr agent, or /new to start a new chat.';
 const recent = new Map<string, number[]>();
 const told = new Set<string>();
+const lines = new KeyedMutex();
 
 export interface ChannelIo {
-	run(sessionId: string, text: string): Promise<unknown>;
+	run(sessionId: string, text: string, turn: { workspace: string; at: number; note?: string }): Promise<unknown>;
 	send(conversation: string, text: string): void;
 }
 
@@ -50,7 +53,7 @@ export async function receive(channelId: string, raw: unknown, io: ChannelIo, no
 			next.links[sender.id] = { name: sender.name?.trim() || sender.id, since: new Date(now).toISOString(), conversation: conversation.id };
 		});
 		channelsChanged();
-		io.send(conversation.id, `Linked. ${HELLO}`);
+		io.send(conversation.id, `Linked. ${hello(channelId)}`);
 		return;
 	}
 	channelRecord(channelId, (next) => {
@@ -78,24 +81,30 @@ export async function receive(channelId: string, raw: unknown, io: ChannelIo, no
 	if (text === '/start' || text === '/new') {
 		if (text === '/new')
 			channelRecord(channelId, (next) => {
-				if (!Object.hasOwn(next.sessions, conversation.id)) return;
-				next.ended = { ...next.ended, [next.sessions[conversation.id]!]: conversation.id };
-				delete next.sessions[conversation.id];
+				next.session = randomUUID();
+				delete next.workspace;
+				delete next.cases;
 			});
-		io.send(conversation.id, text === '/new' ? 'Started a new chat.' : HELLO);
+		io.send(conversation.id, text === '/new' ? 'Started a new chat in the Personal workspace.' : hello(channelId));
 		return;
 	}
 	if (text.length > MAX_TEXT) {
 		io.send(conversation.id, `That message is too long: ${text.length} characters, and the limit is ${MAX_TEXT}.`);
 		return;
 	}
-	const sessionId = Object.hasOwn(record.sessions, conversation.id) ? record.sessions[conversation.id]! : randomUUID();
-	channelRecord(channelId, (next) => {
-		next.sessions[conversation.id] = sessionId;
+	const { session } = channelRecord(channelId, (next) => {
+		next.session ??= next.sessions && Object.hasOwn(next.sessions, conversation.id) ? next.sessions[conversation.id] : randomUUID();
 	});
+	const release = await lines.acquire([session!]);
 	try {
-		if ((await io.run(sessionId, text)) === '') io.send(conversation.id, 'The run ended without an answer.');
+		const current = channelRecord(channelId);
+		if (!Object.hasOwn(current.links, sender.id)) return;
+		if (current.session !== session) throw new Error('a new chat was started before its turn came. Send it again if it still matters.');
+		const reply = await converse(channelId, { sender: sender.id, conversation: conversation.id }, text, now, io.run);
+		if (reply === '') io.send(conversation.id, 'The run ended without an answer.');
 	} catch (error) {
 		io.send(conversation.id, `Could not answer: ${error instanceof Error ? error.message : String(error)}`);
+	} finally {
+		release();
 	}
 }

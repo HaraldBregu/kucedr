@@ -184,7 +184,7 @@
 		"channels": {
 			"title": "Channels",
 			"description": "Reach your assistant from a chat app on your phone, such as Telegram. Each chat app is a plugin.",
-			"notice": "A channel talks to the assistant of the Personal workspace, and Kucedr must be running to answer. Only people you link can write. The tools you select below run without asking when they do, so select only what you would let your phone do. Messages pass through the chat app's servers.",
+			"notice": "A channel talks to your assistant, and Kucedr must be running to answer. It has one chat, shared by every phone you link, which starts in the Personal workspace and moves to another one when you ask; the app's windows stay as they are. Only phones you link can write. Nothing can be approved from a chat app, so a linked phone uses every tool without being asked, commands outside the sandbox included. Tools you turn off for the assistant stay off. Messages pass through the chat app's servers.",
 			"empty": "No channel is installed",
 			"emptyDescription": "Install a channel plugin, such as Telegram, from the plugin catalogue.",
 			"browse": "Open plugins",
@@ -201,15 +201,11 @@
 			"link": "Link a phone",
 			"linkDescription": "No phone is linked yet, so {{account}} answers nobody. Press Get a code, then send /link and the code to {{account}} from your phone.",
 			"linkOff": "Once the channel is connected, get a code here to link your phone.",
-			"linkMore": "Write to {{account}} from a linked phone to talk to your assistant, and send /new to start a new chat. To link another phone, get a code.",
+			"linkMore": "Write to {{account}} from a linked phone to talk to your assistant. Ask it to switch to another workspace, or send /new to start a new chat in Personal. To link another phone, get a code.",
 			"newCode": "Get a code",
 			"code": "Now send /link {{code}} to {{account}} from your phone within ten minutes. It answers \"Linked.\" when it worked.",
 			"linked": "Id {{id}}, linked on {{date}}.",
-			"unlink": "Unlink",
-			"tools": "Tools",
-			"toolsDescription": "One selection for every channel. In a chat that comes from a channel the assistant has only these tools, and they run without asking. With Bot it can also make, change and delete your bots, which work with tools of their own. With none selected it can only talk.",
-			"chooseTools": "Add tools",
-			"noTools": "No tools match."
+			"unlink": "Unlink"
 		},
 		"messaging": {
 			"title": "Bot network",

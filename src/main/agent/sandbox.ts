@@ -81,7 +81,7 @@ export class ExecSandbox {
 		const approvedRoots = approved.filter((grant) => grant.kind === 'exec').map((grant) => grant.root);
 		if (process.platform === 'win32' && approvedRoots.length > 0) {
 			throw new Error(
-				'One-time access to an outside location is unavailable on Windows. Trust the location to continue.'
+				'One-time access to an outside location is unavailable on Windows. Trust the location, or run the command again with elevated: true.'
 			);
 		}
 		const { config } = await this.configuration(approved);

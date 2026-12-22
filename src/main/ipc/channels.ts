@@ -2,18 +2,18 @@ import { app } from 'electron';
 import { z } from 'zod';
 import { whenQuitting } from '../quit/when';
 import { AgentChannels, AppChannels } from '../../shared/ipc_channels_definitions';
-import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
 import type { Agent } from '../agent/agent';
 import type { AppRegistry } from '../apps/app_registry';
 import { channelWatchers } from '../channels/changed';
 import { linkCode } from '../channels/code';
 import { listChannels } from '../channels/list';
+import type { ChannelIo } from '../channels/receive';
 import { channelRecord } from '../channels/record';
 import { running } from '../channels/running';
 import { channelsState } from '../channels/state';
 import { stopChannel } from '../channels/stop';
-import { channelStore } from '../channels/store';
 import { syncChannels } from '../channels/sync';
+import { unlinkSender } from '../channels/unlink';
 import type { EventBus } from '../event_bus';
 import { privacyChanged } from '../privacy/state';
 import type { WindowContextManager } from '../window_context';
@@ -28,16 +28,18 @@ export class ChannelsIpc implements IpcModule<Dependencies> {
 
 	register({ windows, apps, agent }: Dependencies, eventBus: EventBus): void {
 		const trusted = new TrustedRenderer(windows, apps);
-		// A message from a channel is a turn of the main agent in a chat of the Personal workspace, shown in the app as it runs.
-		const run = (sessionId: string, text: string): Promise<unknown> => {
-			const sent = withinWorkspace(DEFAULT_WORKSPACE, () =>
+		// A message from a channel is a turn of the main agent in the workspace its chat works in; with a note, that turn goes on there.
+		const run: ChannelIo['run'] = (sessionId, text, { workspace, at, note }) => {
+			const sent = withinWorkspace(workspace, () =>
 				agent.send(text, 'main', {
 					type: 'background',
 					sessionId,
+					writtenAt: at,
+					...(note ? { reuseLastUserMessage: true, internal: note } : {}),
 					streamEvent: (event) => eventBus.broadcastToWindows(AgentChannels.response, event),
 				})
 			);
-			eventBus.broadcastToWindows(AgentChannels.runStarted, { sessionId, workspaceId: DEFAULT_WORKSPACE });
+			eventBus.broadcastToWindows(AgentChannels.runStarted, { sessionId, workspaceId: workspace });
 			return sent;
 		};
 		const known = (id: unknown): string => {
@@ -58,10 +60,6 @@ export class ChannelsIpc implements IpcModule<Dependencies> {
 		});
 
 		trusted.query(AppChannels.channelsState, () => channelsState());
-		trusted.command(AppChannels.channelsTools, (tools) => {
-			channelStore().set('tools', [...new Set(z.array(z.string().regex(/^[a-z][a-z0-9_-]{0,63}$/)).max(200).parse(tools))]);
-			return channelsState();
-		});
 		trusted.command(AppChannels.channelsEnable, (id, enabled) => {
 			const channel = known(id);
 			channelRecord(channel, (record) => {
@@ -73,9 +71,7 @@ export class ChannelsIpc implements IpcModule<Dependencies> {
 		});
 		trusted.command(AppChannels.channelsCode, (id) => linkCode(known(id)));
 		trusted.command(AppChannels.channelsUnlink, (id, sender) => {
-			channelRecord(known(id), (record) => {
-				delete record.links[z.string().parse(sender)];
-			});
+			for (const chat of unlinkSender(known(id), z.string().parse(sender))) agent.cancelUnattended(chat);
 			return channelsState();
 		});
 	}

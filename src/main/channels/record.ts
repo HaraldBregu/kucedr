@@ -4,7 +4,7 @@ import { channelStore, type ChannelRecord } from './store';
 export function channelRecord(id: string, change?: (record: ChannelRecord) => void): ChannelRecord {
 	const channels = channelStore().get('channels');
 	const record: ChannelRecord = structuredClone(
-		Object.hasOwn(channels, id) ? channels[id]! : { enabled: false, links: {}, sessions: {}, seen: [] }
+		Object.hasOwn(channels, id) ? channels[id]! : { enabled: false, links: {}, seen: [] }
 	);
 	if (change) {
 		change(record);
