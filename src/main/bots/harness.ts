@@ -792,7 +792,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 			ask: (question) => {
 				const job = this.jobs.get(callerSession);
 				if (job?.status !== 'running') throw new Error('caller ask: only a bot working on a handed task can ask.');
-				job.question = question;
+				job.question = [job.question, question].filter(Boolean).join('\n\n');
 				this.saveWork();
 			},
 			// Only in a task a bot or a chat from a channel handed over: the app's own chats keep their requests where they are, and so do
