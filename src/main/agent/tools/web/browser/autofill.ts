@@ -225,7 +225,16 @@ const SCRIPT = `((payloadJson) => {
 			},
 			true
 		);
-		document.addEventListener('input', (e) => { if (e.isTrusted && e.target === af.el && af.all.length) { af.typed = true; af.filter(); } }, true);
+		const entered = new WeakMap();
+		document.addEventListener(
+			'input',
+			(e) => {
+				if (!e.isTrusted) return;
+				if (e.target instanceof HTMLInputElement) entered.set(e.target, e.target.value);
+				if (e.target === af.el && af.all.length) { af.typed = true; af.filter(); }
+			},
+			true
+		);
 		document.addEventListener(
 			'mousedown',
 			(e) => {
@@ -281,7 +290,7 @@ const SCRIPT = `((payloadJson) => {
 			if (!af.key) return;
 			const inputs = [...document.querySelectorAll('input')].filter(visible);
 			const password = inputs.find((el) => el.type === 'password' && el.value);
-			if (!password) return;
+			if (!password || entered.get(password) !== password.value) return;
 			const username = inputs
 				.slice(0, inputs.indexOf(password))
 				.reverse()
@@ -314,7 +323,7 @@ const SCRIPT = `((payloadJson) => {
 			},
 			true
 		);
-		window.addEventListener('pagehide', () => af.capture(), true);
+		window.addEventListener('pagehide', (e) => { if (e.isTrusted) af.capture(); }, true);
 		document.addEventListener(
 			'keydown',
 			(e) => {

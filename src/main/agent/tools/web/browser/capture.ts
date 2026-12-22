@@ -45,7 +45,12 @@ export function readCapture(tab: BrowserTab, message: string): boolean {
 		password.fill(0);
 		return true;
 	}
-	const offer = offerFor(fields.o, fields.u, password);
+	let offer: ReturnType<typeof offerFor>;
+	try {
+		offer = offerFor(fields.o, fields.u, password);
+	} catch {
+		offer = undefined;
+	}
 	drop(tab);
 	if (offer) tab.offer = { url: fields.o, username: fields.u, password, update: offer === 'update' };
 	else password.fill(0);
@@ -62,6 +67,7 @@ export function answerOffer(tab: BrowserTab, answer: 'save' | 'never' | 'dismiss
 	} catch (error) {
 		// Locked behind the primary password: the offer stays until the user opens them and saves.
 		if (error instanceof Error && error.message === LOCKED) {
+			tab.pendingFill = undefined;
 			tab.host?.webContents.send(BrowserChannels.passwordsLocked, tab.id);
 			return;
 		}
