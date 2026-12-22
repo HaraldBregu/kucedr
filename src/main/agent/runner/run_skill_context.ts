@@ -9,7 +9,10 @@ export function withSkillContext(history: Message[], skills: LoadedSkill[]): Mes
 		for (let index = history.length - 1; index >= 0; index -= 1) {
 			const stamp = history[index].role === 'assistant' ? history[index].skillIds : undefined;
 			if (!stamp) continue;
-			if (!stamp.includes(skill.id)) break;
+			if (!stamp.includes(skill.id)) {
+				if (skill.released && anchor === history.length) continue;
+				break;
+			}
 			anchor = index;
 		}
 		groups.set(anchor, [...(groups.get(anchor) ?? []), skill]);
