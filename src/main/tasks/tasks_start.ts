@@ -4,9 +4,11 @@ import { fire } from './tasks_fire';
 import { missed } from './tasks_missed';
 import { isActiveSchedule } from './tasks_is_active_schedule';
 import { list } from './tasks_list';
+import { pruneProposals } from './tasks_prune';
 import { reconcile } from './tasks_reconcile';
 
 export async function startTask(): Promise<void> {
+	void pruneProposals().catch((error) => console.warn('[Task]', 'Old proposals could not be deleted.', error));
 	if (!enabled) {
 		console.warn('[Task]', 'Task automatic execution is globally disabled.');
 		return;
@@ -17,7 +19,10 @@ export async function startTask(): Promise<void> {
 		if (
 			schedule.catchUp &&
 			schedule.cronExpression &&
-			missed(schedule.cronExpression, new Date(schedule.lastRun?.at ?? schedule.createdAt))
+			missed(
+				schedule.cronExpression,
+				new Date(Math.max(Date.parse(schedule.updatedAt), Date.parse(schedule.lastRun?.at ?? schedule.createdAt)))
+			)
 		) {
 			console.info('[Task]', `Schedule ${schedule.id} missed a run while the app was closed; running it once.`);
 			fire(schedule.id);
