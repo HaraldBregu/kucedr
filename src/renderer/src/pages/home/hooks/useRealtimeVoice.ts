@@ -126,6 +126,7 @@ export function useRealtimeVoice({
 			if (mountedRef.current && statusRef.current !== 'error') setStatus('ending');
 			releaseAudio();
 			if (sessionId) {
+				if (notify) dispatchChat({ type: 'complete_active', response: '', completedAtMs: Date.now() });
 				const stopping = asText
 					? window.models.realtimeVoice.continueAsText(sessionId)
 					: window.models.realtimeVoice.stopSession(sessionId);
@@ -139,7 +140,7 @@ export function useRealtimeVoice({
 			if (mountedRef.current && statusRef.current !== 'error') setStatus('idle');
 			if (notify) onClosedRef.current();
 		},
-		[releaseAudio]
+		[dispatchChat, releaseAudio]
 	);
 
 	const failSession = useCallback(
@@ -254,7 +255,7 @@ export function useRealtimeVoice({
 				case 'assistant_audio_done':
 					return;
 				case 'interrupted':
-					setPendingPermission(undefined);
+					setPendingPermission((pending) => (pending?.spoken ? pending : undefined));
 					stopPlayback();
 					dispatchChat({ type: 'complete_active', response: '', completedAtMs: Date.now() });
 					setStatus('listening');
