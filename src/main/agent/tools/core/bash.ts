@@ -61,7 +61,7 @@ const execInputSchema = z.object({
 		.array(z.string().min(1))
 		.optional()
 		.describe(
-			'Directories outside the workspace the command writes to, workdir included when it needs writes. Relative to workdir. The user is asked unless they trust them.'
+			'Directories outside the workspace the command writes to, workdir included when it needs writes. Relative to workdir. The user is asked unless they trust them. One that does not exist yet is the command\'s to create (mkdir -p); for a new file give its folder.'
 		),
 	readRoots: z
 		.array(z.string().min(1))
@@ -127,7 +127,7 @@ async function runExec(
 	const roots = resolveExecRoots(input, currentWorkspace().files);
 	const cwd = roots[0] ?? resolveUserPath(workdir ?? '.', currentWorkspace().files);
 	if (!statSync(cwd, { throwIfNoEntry: false })?.isDirectory())
-		throw new Error(`Working directory does not exist: ${cwd}`);
+		throw new Error(`Working directory does not exist: ${cwd}. Create it first from another folder with mkdir -p.`);
 	const yieldMs =
 		backgroundInput === true ? 0 : (yieldMsInput ?? (timeoutInput === undefined ? 10000 : MAX_WAIT_MS));
 	const timeoutMs = timeoutInput === undefined ? undefined : timeoutInput * 1000;

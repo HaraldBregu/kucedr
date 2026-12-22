@@ -131,7 +131,8 @@ Main checks the folder, using its real path, before saving it (`folder.ts`):
 - It is not the folder of another workspace, and doesn't sit inside or contain one.
 - On macOS and Linux its path holds none of `*`, `?`, `[` and `]`. The command sandbox reads a path
   with one of them as a pattern, so commands would be refused their own workspace and other
-  workspaces would not be closed to it.
+  workspaces would not be closed to it. The test is on the real path, so a plainly named link to
+  such a folder is refused too.
 
 Behaviour:
 

@@ -373,13 +373,14 @@ export class ExecSandbox {
 			!isProtectedTarget(root, 'read', guarded) && !closed.some((folder) => samePathOrWithin(root, folder));
 		const windowsPath = this.vendoredWindowsPath();
 		const seccompPath = this.vendoredSeccompPath();
+		if (approved.some((grant) => realPath(grant.root) !== grant.root)) throw new Error('Permission changed before execution.');
 		const reads =
 			process.platform === 'win32'
 				? {
 						denyRead,
 						allowRead: [
 							...new Set([
-								...roots(permissions.read.allow.filter(intact)),
+								...roots(permissions.read.allow.filter(intact)).filter(kept),
 								...skills.filter(kept),
 							]),
 						],

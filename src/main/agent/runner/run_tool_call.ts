@@ -554,7 +554,12 @@ export async function* runToolCall(
 								Promise.resolve(tool.run(canonicalInput, toolSignal))
 							)
 						);
-					const approved = permissionOutcome === 'approve' || security.granted ? resolution.grants : [];
+					const approved =
+						permissionOutcome === 'approve' ||
+						security.granted ||
+						(process.platform !== 'win32' && (permissionOutcome === 'approve_hour' || permissionOutcome === 'approve_always'))
+							? resolution.grants
+							: [];
 					if (carried.length) toolCall.sent = carried;
 					const record = (failed: boolean): void => {
 						if (!history || historyTargets.length === 0) return;
