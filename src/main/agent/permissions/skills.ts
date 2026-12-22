@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { mcpServerRoots } from '../../mcp/mcp_server_roots';
 import { pluginDirs } from '../../plugins/plugins_dirs';
 import { isFolder } from '../../shared/is_folder';
 import { SKILL_FILE } from '../skills/skills_limits';
@@ -20,5 +21,11 @@ export function skillRoots(): string[] {
 			return [];
 		}
 	};
-	return [skillsRoot, ...pluginDirs('skills').map((entry) => entry.directory), ...external, ...external.flatMap(linked)];
+	return [
+		skillsRoot,
+		...pluginDirs('skills').map((entry) => entry.directory),
+		...external,
+		...external.flatMap(linked),
+		...mcpServerRoots(),
+	];
 }

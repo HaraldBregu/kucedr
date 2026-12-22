@@ -29,6 +29,7 @@ import { isFolder } from '../shared/is_folder';
 import { realPath } from '../shared/real_path';
 import { isPathWithin } from './permissions/permissions_path';
 import { protectedRoots } from './permissions/protected';
+import { isProtectedTarget } from './permissions/protected_target';
 import type { PermissionGrant } from './permissions/permission_resolution';
 import { skillRoots } from './permissions/skills';
 import { sharedSkills } from './permissions/shared';
@@ -313,12 +314,7 @@ export class ExecSandbox {
 			...configWrites([...roots(execAllow), ...approvedRoots]),
 		];
 		const denyRead = [...explicitReadDenies, ...guarded.read, ...sandboxCredentials(), ...privateKeys()];
-		const closed = [
-			...explicitReadDenies,
-			...guarded.read.filter((root) => !guarded.foreign.includes(root)),
-			...sandboxCredentials(),
-			currentWorkspace().sessions,
-		];
+		const closed = [...explicitReadDenies, ...sandboxCredentials(), currentWorkspace().sessions];
 		const windowsPath = this.vendoredWindowsPath();
 		const seccompPath = this.vendoredSeccompPath();
 		const reads =
@@ -334,7 +330,9 @@ export class ExecSandbox {
 						],
 						[temporary, ...toolFolders(), ...(process.platform === 'linux' ? [seccompPath] : [])],
 						[...roots(execAllow), temporary, ...approvedRoots],
-						sharedSkills().filter((root) => !closed.some((folder) => samePathOrWithin(root, folder)))
+						sharedSkills().filter(
+							(root) => !isProtectedTarget(root, 'read') && !closed.some((folder) => samePathOrWithin(root, folder))
+						)
 					);
 		const config: SandboxRuntimeConfig = {
 			network: {
