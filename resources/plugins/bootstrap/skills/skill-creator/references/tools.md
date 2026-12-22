@@ -15,7 +15,7 @@ The main agent and its bots share these tools under different ids. A tool with a
 | `edit` action `replace`, `undo`, `redo` | `edit_replace`, `edit_undo`, `edit_redo` | Replace one exact text match in a file; undo or redo a change. |
 | `patch` | `patch` | Apply one patch across several files (`*** Begin Patch` format). |
 | `bash` | `bash` | Run a shell command in the sandbox: search, list, move, build, test. Writes stay in the workspace unless the folder is named in `additionalRoots`; `elevated: true` runs outside the sandbox after approval. Not for reading or writing file contents. A bot working on another user's task has none. |
-| `process` action `list`, `poll`, `log`, `write`, `send-keys`, `submit`, `paste`, `kill`, `clear`, `remove` | `process_list`, `process_poll`, `process_log`, `process_write`, `process_send_keys`, `process_submit`, `process_paste`, `process_kill`, `process_clear`, `process_remove` | Follow or drive a command `bash` started. |
+| `process` action `list`, `poll`, `log`, `send-keys`, `kill` | `process_list`, `process_poll`, `process_log`, `process_send_keys`, `process_kill` | Follow or drive a command `bash` started. |
 
 ## People and delegation
 
