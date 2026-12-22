@@ -60,6 +60,7 @@ All notable changes to this project are documented in this file.
 - A terminal bot that cannot start on its task, such as when Claude Code asks whether to trust a new folder, shows under Needs you after two minutes, with a notification.
 - A terminal bot on Codex tells its result also when it used subagents, and opens its own session again, not one of theirs.
 - A terminal bot's session you only opened to read ends its program when you leave it. Each one ran on for good, and at 32 no terminal bot could start any more.
+- A terminal bot on Cline hands back its answer. The chat that asked was only told that the work was in a terminal, which had closed.
 - Bots on a coding agent no longer hold up other chats while they work long or wait for a permission: they have places of their own, and up to eight work at once.
 - On a Mac each chat of a terminal bot left a terminal open in the background process; after some 500 of them no app could open one.
 - OpenCode no longer fails, or shows as signed out, when several of its sessions start at the same moment.

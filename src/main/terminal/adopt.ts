@@ -18,6 +18,6 @@ export function botAdopt(terminal: BotTerminalOf): BotAdopt {
 		if (!port) await serveHooks(hookRun);
 		// Its notes may have changed while the app was closed, so its next message gets them anew.
 		listenTurns(launch, bot, undefined);
-		return endLaunch(launch.id, bot.closed);
+		return endLaunch(launch, bot);
 	};
 }

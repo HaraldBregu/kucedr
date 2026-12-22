@@ -402,9 +402,9 @@ export class Agent {
 				this.stoppedTerminals.delete(sessionId);
 				// A deleted chat left the bots' terminal chats already and is not noted again.
 				if (this.botTerminals.delete(sessionId) && last) note(last, true);
-				if (ENDS_ON_EXIT.has(program) && this.terminalWork.get(sessionId)?.started && !code) {
+				if (ENDS_ON_EXIT.has(program) && this.terminalWork.get(sessionId)?.started && code === 0) {
 					const name = codingHarnesses().find((entry) => entry.info.id === program)?.info.name ?? program;
-					this.endTerminalWork(sessionId, `The ${name} session ended; its work is in its terminal.`);
+					this.endTerminalWork(sessionId, `${name} finished, but its answer could not be read. ${name} keeps it in its own history.`);
 				} else this.endTerminalWork(sessionId, undefined, 'The terminal closed before the agent finished.');
 			},
 		};
