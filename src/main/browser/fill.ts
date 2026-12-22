@@ -61,11 +61,13 @@ async function type(
 	fits: (url: string) => boolean
 ): Promise<boolean> {
 	await still(tab, frame, fits);
+	const at = new URL(frame?.url ?? tab.view.webContents.mainFrame.url).origin;
 	if (which === 'password') tab.filled = true;
 	return (await run(
 		tab,
 		frame,
 		`(() => {
+			if (location.origin !== ${JSON.stringify(at)}) return false;
 			const el = document.querySelector('[data-agent-fill="${which}"]');
 			if (!el) return false;
 			el.focus();

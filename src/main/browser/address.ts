@@ -52,8 +52,9 @@ function value(address: BrowserAddress, kind: string): string {
 export async function fillAddress(tab: BrowserTab, id: string, frame?: FrameWorld): Promise<void> {
 	const address = listAddresses().find((entry) => entry.id === id);
 	if (!address) throw new Error('That address is no longer saved.');
-	const url = frame?.url ?? tab.view.webContents.getURL();
+	const url = frame?.url ?? tab.view.webContents.mainFrame.url;
 	if (!secure(url)) throw new Error('Addresses are only filled on secure pages.');
+	const { origin } = new URL(url);
 	const run = (code: string): Promise<unknown> =>
 		frame ? evaluate(tab, frame, code, true) : tab.view.webContents.executeJavaScriptInIsolatedWorld(WORLD, [{ code }], true);
 	const fields = JSON.parse((await run(LOCATE)) as string) as { kind: string; select: boolean; focused: boolean }[];
@@ -64,6 +65,7 @@ export async function fillAddress(tab: BrowserTab, id: string, frame?: FrameWorl
 		if (field.select) {
 			// The option whose value or label is the saved text, as the page would set it itself.
 			await run(`(() => {
+				if (location.origin !== ${JSON.stringify(origin)}) return;
 				const el = ${target};
 				const want = ${JSON.stringify(text.toLowerCase())};
 				const option = el && [...el.options].find((o) => o.value.toLowerCase() === want || o.text.trim().toLowerCase() === want);
@@ -74,8 +76,9 @@ export async function fillAddress(tab: BrowserTab, id: string, frame?: FrameWorl
 			})()`);
 			continue;
 		}
-		await still(tab, frame, (now) => now.startsWith(`${new URL(url).origin}/`));
+		await still(tab, frame, (now) => now.startsWith(`${origin}/`));
 		await run(`(() => {
+			if (location.origin !== ${JSON.stringify(origin)}) return;
 			const el = ${target};
 			if (!el) return;
 			el.focus();
