@@ -135,7 +135,8 @@ Behaviour:
 - **Nothing is written into the folder.** `BOOTSTRAP.md` is seeded only into the default workspace,
   and the legacy `MEMORY.md` and `HEALTH.md` migrations run only there.
 - **The folder is trusted** like any workspace folder: the agent reads and writes it without
-  asking, and runs in every other workspace are denied it.
+  asking, and runs in every other workspace are denied it, except for reading a skills folder
+  inside it ([Isolation](#isolation)).
 - **Missing folder:** if the folder is moved, deleted or on a drive that isn't connected, the
   switcher shows "Folder not found" and the edit dialog offers **Locate folder…**, which runs the
   same checks. New runs are refused until then. The folder is never recreated.
@@ -224,7 +225,8 @@ would be cosmetic. `protectedRoots()` is computed for the run's workspace:
   workspace's picked folder, every `browser` folder, the whole Electron `Partitions` directory,
   `~/.kucedr/agent-browser`, `~/.kucedr/settings` and `~/.kucedr/logs`.
 - **write** is unchanged: all of `~/.kucedr` stays write-protected.
-- **writable** is the workspace's files and Library.
+- **writable** is the workspace's files and Library, plus the app's skills folder and the MCP
+  servers folder (`mcp/servers`), where each write asks first.
 
 Protected roots are checked before allow rules, so no rule can open another workspace, and the same
 list feeds the command sandbox.
@@ -239,6 +241,14 @@ any other protected place (`permissions/protected_target.ts`, `permissions/share
 `sandbox/policy.ts`). On macOS the sandbox gets such a workspace folder as a pattern that matches
 only that folder, not as a plain path: the sandbox closes a plain path again when a folder the user
 trusted lies above it, and the skills folder inside would close with it.
+
+The MCP store (`mcp`) has one exception of the same kind: `mcp/servers`, where the user's own local
+servers live, is read without asking by the file tools and by commands, and a write there asks each
+time, as in the skills folder. A plugin's `mcp` folder is read without asking too. `settings.json`
+and `tools.json` beside `servers` stay closed, and the exception does not count when `mcp` or
+`mcp/servers` is a link (`permissions/protected.ts`, `permissions/skills.ts`). A server folder the
+agent writes stays off until the user turns it on in Settings; a write into a server that is
+already on changes a program the app starts outside the sandbox, so read the card before approving.
 
 "Always allow" rules are stored per workspace: the default keeps the `permissions` key in
 `settings/chat.json`, others use `~/.kucedr/workspaces/<id>/settings/permissions.json`.

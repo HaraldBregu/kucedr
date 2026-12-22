@@ -9,11 +9,8 @@ export function isProtectedTarget(target: string, kind: PermissionKind): boolean
 		return roots.read.some(
 			(root) =>
 				samePathOrWithin(target, root) &&
-				!(
-					roots.foreign.includes(root) &&
-					sharedSkills().some(
-						(directory) => samePathOrWithin(directory, root) && samePathOrWithin(target, directory)
-					)
+				!(roots.foreign.includes(root) ? sharedSkills() : roots.open).some(
+					(directory) => samePathOrWithin(directory, root) && samePathOrWithin(target, directory)
 				)
 		);
 	return roots.write.some(

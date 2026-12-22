@@ -97,6 +97,11 @@ export function botTool(jobs: BotJobs, chain: readonly string[], coding?: Pick<C
 				'create: each bot needs name, description, image, color and toolsOff, or harness in place of toolsOff.'
 			)
 			.refine(
+				({ action, bots, properties }) => action !== 'create' || bots !== undefined || properties !== undefined,
+				'create: bots needs at least one bot.'
+			)
+			.refine(({ action, names }) => action !== 'delete' || names !== undefined, 'delete: names needs at least one bot name.')
+			.refine(
 				({ action, name, task }) => action !== 'task' || (Boolean(name) && Boolean(task?.id ? Object.keys(task).length > 1 : task?.text && !task.remove)),
 				'task: pass name, and inside task the text of a new one, or the id of one the bot has with what changes or remove true.'
 			),

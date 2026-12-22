@@ -9,13 +9,16 @@ import { userDataLocation } from '../../shared/user_data_location';
 import { currentWorkspace } from '../../workspaces/current';
 import { readWorkspaces } from '../../workspaces/read';
 import { resolveWorkspace } from '../../workspaces/resolve';
+import { mcpLocalRoot } from '../../mcp/mcp_local_root';
 import { skillsRoot } from '../skills/skills_root';
 import { browserProfiles } from './browsers';
 import { otherSessions } from './others';
 
-export function protectedRoots(): { read: string[]; write: string[]; writable: string[]; foreign: string[] } {
+export function protectedRoots(): { read: string[]; write: string[]; writable: string[]; foreign: string[]; open: string[] } {
 	const home = os.homedir();
 	const data = userDataLocation();
+	const servers = mcpLocalRoot();
+	const open = realPath(servers) === path.join(realPath(data), 'mcp', 'servers') ? [realPath(servers)] : [];
 	const workspace = currentWorkspace();
 	const others = readWorkspaces().filter((record) => record.id !== workspace.id);
 	const base = resolveWorkspace(DEFAULT_WORKSPACE);
@@ -81,7 +84,8 @@ export function protectedRoots(): { read: string[]; write: string[]; writable: s
 	return {
 		read: [...new Set(read)],
 		write: [...new Set(write.map(realPath))],
-		writable: [workspace.files, workspace.library, skillsRoot].map(realPath),
+		writable: [...[workspace.files, workspace.library, skillsRoot].map(realPath), ...open],
 		foreign: foreign.filter((root) => !closed.includes(root)),
+		open,
 	};
 }

@@ -1441,7 +1441,7 @@
 			"droppedNotice": "{{count}} saved rules could not be converted to exact folders: {{rules}}. Save or reset this page to dismiss this notice.",
 			"exactPath": "This path only",
 			"protectedTitle": "Protected locations",
-			"protectedDescription": "Built in and always blocked for every agent and for sandboxed commands. App data, except the workspace and library, can't be written.",
+			"protectedDescription": "Built in and always blocked for every agent and for sandboxed commands, except that a skill folder and the MCP servers folder inside one of them stay readable. App data, except the workspace, the library, the skills folder and the MCP servers folder, can't be written.",
 			"builtIn": "Built in",
 			"locationsTitle": "Locations",
 			"locationsDescription": "Choose which tools may use each folder and its subfolders.",
