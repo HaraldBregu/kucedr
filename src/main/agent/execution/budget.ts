@@ -1,3 +1,4 @@
+import { mainCall } from '../../../shared/main_call';
 import type { SessionUsage, Tool } from '../types';
 
 export class ModelCallRefused extends Error {}
@@ -58,7 +59,8 @@ export class ExecutionBudget {
 
 	// Images are not capped per run; video, sound and other paid calls are.
 	private paid(tool: Tool | undefined, input: Record<string, unknown>): number {
-		if (tool?.id === 'media' && input.kind === 'image') return 0;
+		const main = mainCall(tool?.id ?? '', input);
+		if (main.name === 'media' && main.input.kind === 'image') return 0;
 		const capability =
 			typeof tool?.capability === 'function' ? tool.capability(input) : tool?.capability;
 		if (!capability?.effects.includes('paid')) return 0;
