@@ -109,12 +109,18 @@ export class PtyManager {
 		if (this.sessions.size + this.pending.size >= maximumSessions) {
 			throw new Error(`Close a terminal first: at most ${maximumSessions} can be open.`);
 		}
-		const spawned = this.spawn(owner, request);
+		let left = false;
+		const onNavigation = (_event: Electron.Event, _url: string, isSameDocument: boolean, isMainFrame: boolean): void => {
+			if (isMainFrame && !isSameDocument) left = true;
+		};
+		if (!request.session) owner?.on('did-start-navigation', onNavigation);
+		const spawned = this.spawn(owner, request, () => left || owner?.isDestroyed() === true);
 		this.pending.set(request.id, spawned);
 		try {
 			return await spawned;
 		} finally {
 			this.pending.delete(request.id);
+			owner?.removeListener('did-start-navigation', onNavigation);
 		}
 	}
 
@@ -268,7 +274,7 @@ export class PtyManager {
 		}
 	}
 
-	private async spawn(owner: WebContents | undefined, request: TerminalCreateRequest): Promise<TerminalSessionInfo> {
+	private async spawn(owner: WebContents | undefined, request: TerminalCreateRequest, gone: () => boolean): Promise<TerminalSessionInfo> {
 		const own = this.shellDetector.detect();
 		const environment = await this.environmentManager.get(own.executable);
 		const shell = (request.shell && this.shellDetector.list().find((item) => this.shellDetector.name(item) === request.shell)) || own;
@@ -286,16 +292,14 @@ export class PtyManager {
 		const createdAt = Date.now();
 		let process: Pty;
 		try {
-			if (owner?.isDestroyed()) throw new Error('The terminal window is no longer available.');
+			const spawnPty = daemon ? undefined : (this.spawnPty ?? (await import('node-pty')).spawn);
+			if (gone()) throw new Error('The terminal window is no longer available.');
 			const options = { name: 'xterm-256color', cols: request.cols, rows: request.rows, cwd, env: { ...environment, ...bot?.env, ...marks?.env } };
 			if (daemon) {
 				const kept: Kept = { shell: detectedShell.executable, args: detectedShell.args, cwd, createdAt, session: request.id, ...(bot?.launch ? { launch: bot.launch } : {}) };
 				// An id of its own for each program: one closed for a restart of its chat may still be ending.
 				process = await daemon.spawn(randomUUID(), detectedShell.executable, detectedShell.args, options, kept, bot?.launch);
-			} else {
-				const spawnPty = this.spawnPty ?? (await import('node-pty')).spawn;
-				process = spawnPty(detectedShell.executable, detectedShell.args, options);
-			}
+			} else process = spawnPty!(detectedShell.executable, detectedShell.args, options);
 		} catch (error) {
 			const message = `Unable to start ${detectedShell.executable}: ${error instanceof Error ? error.message : String(error)}`;
 			bot?.dispose(undefined, message);
