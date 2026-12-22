@@ -1,15 +1,12 @@
-const TASK = 'The task handed to you:\n';
-const REPORT = 'What you waited for:\n';
+const BLANK = '\u2800';
 
-const fixed = (text: string): string | undefined => [TASK, REPORT].find((line) => text.startsWith(line));
-
-// A message the app gives a bot's program, behind a fixed first line, so no program reads it as an option, a subcommand, a file
-// to attach or a command. report: it is what came of work the bot handed on, not a task.
-export function handed(text: string, report = false): string {
-	return fixed(text) ? text : `${report ? REPORT : TASK}${text}`;
+// A message the app gives a bot's program, as it was written. Only one that a program could read as an option, a subcommand, a file to
+// attach or a command gets a blank in front, one that no program trims or drops, as some do a space or a zero-width character.
+export function handed(text: string): string {
+	return /^[\p{L}\p{N}]/u.test(text) && /\s/.test(text.trim()) ? text : `${BLANK}${text}`;
 }
 
-// Such a message as it was given, without that line.
+// Such a message as it was written, without that blank.
 export function unhanded(text: string): string {
-	return text.slice(fixed(text)?.length ?? 0);
+	return text.startsWith(BLANK) ? text.slice(1) : text;
 }
