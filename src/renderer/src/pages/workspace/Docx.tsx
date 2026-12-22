@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { renderAsync } from 'docx-preview';
+import { handleExternalLinkClick } from '@/lib/external-links';
 
 export function DocxViewer({ path, zoom }: { readonly path: string; readonly zoom?: number }): React.JSX.Element {
 	const ref = useRef<HTMLDivElement>(null);
@@ -18,5 +19,8 @@ export function DocxViewer({ path, zoom }: { readonly path: string; readonly zoo
 
 	return error
 		? <p className="p-4 text-sm text-destructive" role="alert">{error}</p>
-		: <div ref={ref} className="min-h-0 flex-1 overflow-auto [&>.docx-wrapper]:min-h-full [&>.docx-wrapper]:pt-20!" style={{ zoom }} />;
+		: <div ref={ref} className="min-h-0 flex-1 overflow-auto [&>.docx-wrapper]:min-h-full [&>.docx-wrapper]:pt-20!" style={{ zoom }} onClick={(event) => {
+			const href = (event.target as Element).closest('a')?.getAttribute('href');
+			if (href) handleExternalLinkClick(event, href);
+		}} />;
 }
