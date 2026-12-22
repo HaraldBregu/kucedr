@@ -9,7 +9,6 @@ import { strip } from '../../../shield/strip';
 import { verdict, type ShieldRequest } from '../../../shield/verdict';
 import { webrtc } from '../../../shield/webrtc';
 import { publicUrl } from '../../../public';
-import { channelSession } from '../../../channels/session';
 import { currentWorkspace } from '../../../workspaces/current';
 import { workspaceRoute } from '../../../workspaces/route';
 import { requireUnrestrictedNetwork } from '../../../privacy/state';
@@ -387,7 +386,7 @@ export const useWebBrowserTool = tool({
 			.enum(BROWSER_ROUTES)
 			.optional()
 			.describe(
-				'open: how the tab connects: "direct" (with logins), "private" (nothing kept), "proxy", "vpn" (the connected VPN), or "tor" (.onion; asks approval). Default: the workspace\'s setting, else direct; background runs are always direct. Page text still reaches the model provider.'
+				'open: how the tab connects: "direct" (with logins), "private" (nothing kept), "proxy", "vpn" (the connected VPN), or "tor" (.onion; asks approval). Default: the workspace\'s setting, else direct. Background runs can only connect directly, so where that setting is proxy, vpn or tor they need route "direct", which the user must have agreed to. Page text still reaches the model provider.'
 			),
 		back: z.boolean().optional().describe('navigate: go back in history instead of to a url.'),
 		forward: z.boolean().optional().describe('navigate: go forward in history.'),
@@ -438,8 +437,7 @@ export const useWebBrowserTool = tool({
 		if (
 			!params.route &&
 			(params.action === 'open' || params.action === 'start') &&
-			(route === 'tor' || route === 'proxy' || route === 'vpn') &&
-			channelSession(executionScope.getStore()?.sessionId ?? '')
+			(route === 'tor' || route === 'proxy' || route === 'vpn')
 		)
 			throw new Error(
 				`This workspace opens pages over its ${route === 'tor' ? 'Tor' : route === 'vpn' ? 'VPN' : 'proxy'} connection, which only the browser pane in the app does. Tell the user, and open it with route "direct" only after they agreed to that.`

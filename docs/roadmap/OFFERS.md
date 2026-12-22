@@ -100,7 +100,7 @@ All of these are in the roadmap already. The test moves them up.
 | --- | --- | --- | --- |
 | 12.5 | [Proxy profiles with login](VPN.md) | Investigators bring their own regional proxies. Today there is one address and no login | S–M |
 | 12.4 | [A case's default route](VPN.md), the follow-up | A case opens every tab on its route without being told | S |
-| 13.19 | [The agent follows the tab's route](SHIELD.md) | Page fetch, search and background runs go direct today, even in a Tor or proxy case | M |
+| 13.19 | [The agent follows the tab's route](SHIELD.md) | Page fetch and search go direct today, even in a Tor or proxy case | M |
 | 11.5 | [Separate Tor circuits](TOR.md) | Tor tabs share one circuit. After gate 4 | M |
 | 12.6 | [HTTPS-only routed tabs](VPN.md) | Routed tabs load plain `http://` pages without a word | S–M |
 
