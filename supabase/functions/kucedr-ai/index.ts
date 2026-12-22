@@ -6,6 +6,7 @@ import { usage } from './usage.ts';
 declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void };
 
 const CREDITS_PER_USD = 1_000_000;
+const HOLD_USD = 0.05;
 const OPENROUTER = { url: 'https://openrouter.ai/api/v1', key: 'OPENROUTER_API_KEY' };
 const OPENAI = { url: 'https://api.openai.com/v1', key: 'OPENAI_API_KEY' };
 const IMAGE = { kind: 'image', upstream: OPENAI, models: ['gpt-image-2.6-flare'] };
@@ -48,11 +49,9 @@ Deno.serve(async (request) => {
 		const { data: quota, error: quotaError } = await database.rpc('account_of', { p_owner_id: ownerId });
 		if (quotaError) throw quotaError;
 		if (!quota) return json({ error: 'No Kucedr account' }, 403);
-		// ponytail: a pre-check only, no reservation; one call can overdraw the last few credits. Reserve/settle if abuse shows up.
-		if (quota.remaining <= 0 && path !== 'realtime/usage') {
-			const resets = new Date(quota.periodEnd).toISOString().slice(0, 10);
+		const resets = new Date(quota.periodEnd).toISOString().slice(0, 10);
+		if (quota.remaining <= 0 && path !== 'realtime/usage')
 			return json({ error: `Monthly Kucedr tokens used up, resets ${resets}` }, 402);
-		}
 
 		const headers: Record<string, string> = {
 			authorization: `Bearer ${upstreamKey}`,
@@ -61,17 +60,21 @@ Deno.serve(async (request) => {
 		let model: unknown;
 		let characters = 0;
 		let reported: unknown;
+		let hold: number | undefined;
+		const amount = (usd: number) => ({ credits: Math.ceil(usd * CREDITS_PER_USD), cost_micros: Math.round(usd * 1e6) });
+		const entry = (usd: number) => ({ owner_id: ownerId, kind: route.kind, model, ...amount(usd) });
+		const release = async () => {
+			if (hold === undefined) return;
+			const { error } = await database.from('usage').delete().eq('id', hold);
+			if (error) console.error('kucedr-ai: hold not released', error.message);
+		};
 		// deno-lint-ignore no-explicit-any
 		const charge = async (used: any) => { // eslint-disable-line @typescript-eslint/no-explicit-any
 			if (!used && route.kind !== 'tts') console.error('kucedr-ai: no usage reported, charged 0', route.kind, model, ownerId);
 			const usd = cost(route.kind, used, characters);
-			const { error } = await database.from('usage').insert({
-				owner_id: ownerId,
-				kind: route.kind,
-				model,
-				credits: Math.ceil(usd * CREDITS_PER_USD),
-				cost_micros: Math.round(usd * 1e6),
-			});
+			const { error } = hold === undefined
+				? await database.from('usage').insert(entry(usd))
+				: await database.from('usage').update(amount(usd)).eq('id', hold);
 			if (error) console.error('kucedr-ai: usage not recorded', error.message);
 		};
 		if (request.headers.get('content-type')?.includes('multipart/form-data')) {
@@ -102,10 +105,28 @@ Deno.serve(async (request) => {
 			await charge(reported);
 			return json({ recorded: true });
 		}
+		if (route.kind !== 'realtime') {
+			const { data: held, error: holdError } = await database.from('usage').insert(entry(HOLD_USD)).select('id').single();
+			if (holdError) throw holdError;
+			hold = held.id;
+			const { data: left, error: leftError } = await database.rpc('account_of', { p_owner_id: ownerId });
+			if (leftError || !left || left.remaining <= 0) {
+				await release();
+				if (leftError) throw leftError;
+				return json({ error: `Not enough Kucedr tokens left this month, resets ${resets}` }, 402);
+			}
+		}
 
-		const upstream = await fetch(`${route.upstream.url}/${path}`, { method: 'POST', headers, body });
+		let upstream: Response;
+		try {
+			upstream = await fetch(`${route.upstream.url}/${path}`, { method: 'POST', headers, body });
+		} catch (error) {
+			await release();
+			throw error;
+		}
 		const responseHeaders = { 'content-type': upstream.headers.get('content-type') ?? 'application/json' };
 		if (!upstream.ok || !upstream.body) {
+			await release();
 			console.error('kucedr-ai: upstream', route.upstream.url, upstream.status);
 			// The upstream key's own refusals and limits are the operator's, not the user's.
 			if ([401, 402, 403].includes(upstream.status)) return json({ error: 'Kucedr models are not available right now' }, 503);
