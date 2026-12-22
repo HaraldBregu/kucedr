@@ -8,7 +8,7 @@ import { pruneProposals } from './tasks_prune';
 import { reconcile } from './tasks_reconcile';
 
 export async function startTask(): Promise<void> {
-	void pruneProposals().catch((error) => console.warn('[Task]', 'Old proposals could not be deleted.', error));
+	void pruneProposals();
 	if (!enabled) {
 		console.warn('[Task]', 'Task automatic execution is globally disabled.');
 		return;

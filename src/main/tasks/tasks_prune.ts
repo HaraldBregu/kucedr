@@ -10,7 +10,10 @@ export async function pruneProposals(now = Date.now()): Promise<void> {
 		for (const proposal of await fs.readdir(path.join(root, task)).catch(() => [])) {
 			const dir = path.join(root, task, proposal);
 			const stats = await fs.stat(dir).catch(() => undefined);
-			if (stats && now - stats.mtimeMs > MAX_AGE_MS) await fs.rm(dir, { recursive: true, force: true });
+			if (stats && now - stats.mtimeMs > MAX_AGE_MS)
+				await fs
+					.rm(dir, { recursive: true, force: true })
+					.catch((error) => console.warn('[Task]', 'An old proposal could not be deleted.', error));
 		}
 	}
 }
