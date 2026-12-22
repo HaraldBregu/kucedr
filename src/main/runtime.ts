@@ -1,4 +1,4 @@
-import { app, BrowserWindow, crashReporter, dialog, nativeTheme, shell } from 'electron';
+import { app, crashReporter, dialog, nativeTheme, shell } from 'electron';
 import { interruptRuns, removeOutputs } from './runs';
 import { guardQuit } from './bots/guard';
 import { quitHold } from './quit/held';
@@ -410,7 +410,7 @@ app.whenReady().then(async () => {
 		if (!mainWindow.isVisible()) mainWindow.showOrCreate();
 	});
 	app.on('second-instance', () => {
-		if (BrowserWindow.getAllWindows().length === 0) mainWindow.showOrCreate();
+		if (!mainWindow.isVisible()) mainWindow.showOrCreate();
 	});
 }).catch((error: unknown) => {
 	dialog.showErrorBox('Kucedr could not start', error instanceof Error ? error.message : String(error));
