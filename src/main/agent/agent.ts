@@ -469,12 +469,17 @@ export class Agent {
 		this.keepAwake();
 	}
 
-	// The computer stays awake while a bot works, not while all it does is wait for the user.
+	// The computer stays awake while a bot works, not while all it does is wait for the user, unless the answer comes from a chat
+	// app, which reaches no computer that sleeps.
 	private keepAwake(): void {
+		const phoned = (session: string): boolean => {
+			const job = this.botJobs.get(session);
+			return job ? phoned(job.callerSession) : channelReady(session);
+		};
 		const waits = new Set([
 			...botNeeds.keys(),
 			...(this.coding?.activity().approvals ?? []).map((approval) => approval.session),
-			...[...this.botJobs.values()].filter((job) => job.open?.length).map((job) => job.session),
+			...[...this.botJobs.values()].filter((job) => job.open?.length && !phoned(job.session)).map((job) => job.session),
 			...[...this.runs.values()].filter((run) => run.waiting).map((run) => run.request.sessionId),
 		]);
 		stayAwake([...botLoops.values()].some((loops) => loops.some((loop) => !waits.has(loop.session))));
