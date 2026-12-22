@@ -42,11 +42,15 @@ export async function listKnowledgeFiles(
 				if (++budget.entries > KNOWLEDGE_MAX_ENTRIES)
 					throw new Error('Knowledge folder exceeds the entry limit.');
 				const relative = path.join(current.relative, entry.name);
-				const stat = await lstat(path.join(canonicalRoot, relative));
-				if (stat.isSymbolicLink())
+				const stat = await lstat(path.join(canonicalRoot, relative)).catch(
+					(error: NodeJS.ErrnoException) => {
+						if (error.code !== 'ENOENT') throw error;
+					}
+				);
+				if (stat?.isSymbolicLink())
 					skipped.push({ path: path.join(shown, entry.name), reason: 'symlink' });
-				else if (stat.isDirectory()) pending.push({ relative, depth: current.depth + 1 });
-				else if (stat.isFile()) files.push(relative);
+				else if (stat?.isDirectory()) pending.push({ relative, depth: current.depth + 1 });
+				else if (stat?.isFile()) files.push(relative);
 				if (JSON.stringify(validateFilePath(directory)) !== identity)
 					throw new Error('Knowledge directory changed while listing.');
 			}
