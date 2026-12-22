@@ -3,10 +3,12 @@ export type AgentRunPriority = 'high' | 'normal' | 'low';
 interface SchedulerOptions {
 	priority?: AgentRunPriority;
 	signal?: AbortSignal;
+	coding?: boolean;
 }
 
 interface QueuedRun<T> {
 	key: string;
+	coding: boolean;
 	priority: AgentRunPriority;
 	sequence: number;
 	signal?: AbortSignal;
@@ -24,12 +26,18 @@ const PRIORITY_ORDER: Record<AgentRunPriority, number> = {
 
 export class AgentRunScheduler {
 	private readonly queue: QueuedRun<unknown>[] = [];
-	private readonly activeKeys = new Set<string>();
-	private active = 0;
+	// The runs at work by key, and whether each is a coding agent's.
+	private readonly active = new Map<string, boolean>();
+	private readonly waits = new Map<string, number>();
 	private sequence = 0;
 	private higherPriorityDequeues = 0;
 
-	constructor(private readonly concurrency: number) {}
+	// A coding agent works in a process of its own with no time limit, so its runs have slots of their own: long turns, or requests
+	// nobody has answered yet, hold up no other chat.
+	constructor(
+		private readonly concurrency: number,
+		private readonly codingConcurrency = concurrency
+	) {}
 
 	run<T>(key: string, task: () => Promise<T>, options: SchedulerOptions = {}): Promise<T> {
 		return new Promise<T>((resolve, reject) => {
@@ -39,6 +47,7 @@ export class AgentRunScheduler {
 			}
 			const entry: QueuedRun<T> = {
 				key,
+				coding: options.coding === true,
 				priority: options.priority ?? 'normal',
 				sequence: this.sequence++,
 				signal: options.signal,
@@ -61,39 +70,45 @@ export class AgentRunScheduler {
 		});
 	}
 
-	// A run gives its slot up while it waits for an answer: asking for it and giving it each take one.
-	waiting<T>(answer: Promise<T>): Promise<T> {
-		this.active -= 1;
+	// A run gives its slot up while it waits for an answer, or for several at once: asking for one and giving it each take one.
+	waiting<T>(key: string, answer: Promise<T>): Promise<T> {
+		this.waits.set(key, (this.waits.get(key) ?? 0) + 1);
 		this.pump();
 		return answer.finally(() => {
-			this.active += 1;
+			const left = this.waits.get(key)! - 1;
+			if (left > 0) this.waits.set(key, left);
+			else this.waits.delete(key);
 		});
 	}
 
 	private pump(): void {
-		while (this.active < this.concurrency) {
+		for (;;) {
 			const entry = this.next();
 			if (!entry) return;
 			const index = this.queue.indexOf(entry);
 			this.queue.splice(index, 1);
 			if (entry.onAbort) entry.signal?.removeEventListener('abort', entry.onAbort);
-			this.active += 1;
-			this.activeKeys.add(entry.key);
+			this.active.set(entry.key, entry.coding);
 			void Promise.resolve()
 				.then(entry.task)
 				.then(entry.resolve, entry.reject)
 				.finally(() => {
-					this.active -= 1;
-					this.activeKeys.delete(entry.key);
+					this.active.delete(entry.key);
 					this.pump();
 				});
 		}
 	}
 
+	private full(coding: boolean): boolean {
+		const taken = [...this.active].filter(([key, other]) => other === coding && !this.waits.has(key)).length;
+		return taken >= (coding ? this.codingConcurrency : this.concurrency);
+	}
+
 	private next(): QueuedRun<unknown> | undefined {
 		const eligible = this.queue.filter(
 			(entry, index) =>
-				!this.activeKeys.has(entry.key) &&
+				!this.active.has(entry.key) &&
+				!this.full(entry.coding) &&
 				!this.queue.slice(0, index).some((candidate) => candidate.key === entry.key)
 		);
 		if (eligible.length === 0) return undefined;

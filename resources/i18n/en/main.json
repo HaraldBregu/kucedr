@@ -3660,8 +3660,7 @@
 			"taskFailed": "Task failed"
 		},
 		"message": {
-			"task": "{{bot}} got a task from another user's bot",
-			"asking": "{{bot}} waits for you in its terminal: {{text}}"
+			"task": "{{bot}} got a task from another user's bot"
 		},
 		"quit": {
 			"message": "Bots still working: {{count}}",

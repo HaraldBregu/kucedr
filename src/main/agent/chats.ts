@@ -185,6 +185,11 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 		return undefined;
 	}
 
+	// Whether a coding agent answers in a chat. Its turns have no time limit, so they have places of their own in the queue.
+	protected coded(_sessionId: string): boolean {
+		return false;
+	}
+
 	// What a chat waits on the user for beside its own runs and approvals.
 	protected asked(_sessionId: string): string | undefined {
 		return undefined;
@@ -247,7 +252,7 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 		const scheduled = this.scheduler.run(
 			sessionId,
 			() => workspaceScope.run(folder ? { ...workspace, files: folder } : workspace, () => this.process(record)),
-			{ priority: RUN_PRIORITIES[category], signal: record.controller.signal }
+			{ priority: RUN_PRIORITIES[category], signal: record.controller.signal, coding: category === 'main' && this.coded(sessionId) }
 		);
 		const completion = scheduled.catch((error): AgentRunOutcome => {
 			if (record.lifecycle.status === 'cancelling' && !record.lifecycle.session) {

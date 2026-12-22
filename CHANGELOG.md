@@ -15,7 +15,7 @@ All notable changes to this project are documented in this file.
 - Bots on a coding agent keep working when Kucedr crashes or is closed by force, as terminal bots do, in the same separate background process. At the next start the chat goes on from where the agent is, with everything it wrote meanwhile, and a permission or an answer it asked for still waits for you. Not on Windows, and an AppImage runs these bots in the app.
 - What a terminal bot finished while Kucedr was closed is in its chat at the next start.
 - A bot that waits for your answer in its chat shows under Needs you, as one that waits for a permission does.
-- Whatever a bot had open goes on at the next start, however Kucedr or the computer went down: its chats, its own tasks, tasks that waited for their turn, and tasks one bot handed to another, whose result still reaches the chat that asked. Work that is interrupted three times in a row within minutes is not started again, and a terminal bot's work that a restart of the computer cut off is kept as failed.
+- Whatever a bot had open goes on at the next start, however Kucedr or the computer went down: its chats, its own tasks, tasks that waited for their turn, and tasks one bot handed to another, whose result still reaches the chat that asked. When Kucedr crashes again and again within an hour, the same work is started again at most three times, and a terminal bot's work that a restart of the computer cut off is kept as failed.
 - The browser pane works like a full browser: find in page with a count of the matches, page zoom from 25% to 500%, printing, saving a page as one file, full-screen video, developer tools, and a sign-in window for sites that ask for a name and password. The menu button in its toolbar and a Browser menu in the menu bar hold them, together with bookmarks and history.
 - Browser tabs can be pinned, muted, duplicated and closed together from a right-click menu. A duplicated tab keeps its back and forward pages, and so does a closed one you reopen before the app quits. Pinned tabs come first and come back after a restart. Private, Tor, proxy and VPN tabs cannot be reopened once closed.
 - Right-click in a browser page opens a menu for links, images, video, selected text, text fields or the page itself: open in a new or private tab, copy, download, search the web for the selection, back, forward, reload, save, print and inspect. Right-click on Back or Forward lists the pages to go to. Mail links open your mail app.
@@ -31,8 +31,8 @@ All notable changes to this project are documented in this file.
 
 - A phone linked in Settings › Channels can use every tool, and nothing asks first, because nothing can be approved from a chat app. That includes files outside the workspace, new sites, plugins and commands outside the sandbox. It replaces the tool selection in Settings › Channels and holds for the phones you linked in 1.3.0 as soon as you update, so unlink any phone you do not trust that far. Protected folders, blocked places and tools you turned off stay refused, except to a command outside the sandbox.
 - Each channel has one chat, shared by the phones linked to it, instead of one for each conversation. In a sealed case it has a separate one, and nothing goes from one to the other.
-- Bots have a queue of their own, with up to eight at work at once, so they no longer hold up your chats with the assistant.
-- Kucedr types a message into a bot's terminal only when the terminal can take it, never into a question it shows or behind something you have started to write. A terminal you opened stays open after the bot has taken in another bot's result there.
+- Bots have a queue of their own, so they no longer hold up your chats with the assistant, and those on a coding agent no longer hold up the others while they work long or wait for a permission. Up to eight of each kind work at once.
+- Kucedr types a message into a bot's terminal only when the terminal can take it, never into a question it shows or behind something you have started to write. A terminal you have written in stays open after the bot has taken in another bot's result there.
 - A plugin's local MCP servers are on as soon as the plugin is installed, as its remote ones are, so installing a plugin can start a program on your computer. Their tools still ask before each call unless you allow them, and a server you turned off stays off when the plugin updates.
 - Quit anyway, in the question Kucedr asks when you quit while bots work, stops every working bot, terminal bots too. Keep running stays hidden until the chat that waits for a bot's result has taken it in.
 - Browser tabs are rounded rectangles with space above and below them. A tab a page opens sits next to that page's tab, and Cmd/Ctrl-click or a middle click on a link opens it in the background.
@@ -49,6 +49,29 @@ All notable changes to this project are documented in this file.
 - A bot on a coding agent that was working when Kucedr quit is told to go on at the next start. Its turn started with no text before.
 - A bot always hears that a command it left running in the background has ended.
 - Stop, and a message typed meanwhile, work on a reply Kucedr started by itself in a bot's chat, such as one that takes in another bot's result.
+- Clicking the notification that a terminal bot waits for you opens its chat. It shows the chat's title, as the others do, and no longer what the bot asks, which stayed readable while Kucedr was locked.
+- A tool a bot has to ask for first now asks also when the bot's chat with you goes on by itself, after a result from another bot or a restart of the app. It ran without asking there.
+- When the system does not give out the encryption key at a start of the app, what your bots had open and the chats of coding agents stay as they were for the next start. They were lost for good.
+- A bot no longer waits for ever for a permission asked in a chat you deleted: the request is refused, and later ones wait in Activity.
+- A bot's question to the chat that gave it a task is no longer lost when another bot's result comes in at the same moment, and a result always reaches the chat that asked, however many tasks the bot has ended since.
+- A task that waits for another bot's end starts when the work is done, no longer at a first reply while that bot still waits for others.
+- A bot cannot be moved to another workspace while work of it waits for its turn, which was then lost.
+- Stopping a bot tells the chat or the bot that gave it a task that nothing more comes of it. They waited on without a word.
+- A terminal bot set to ask first asks also when your own Claude Code or Codex settings let everything run.
+- When a bot's chat cannot go on after a restart, since its folder is gone, the bot says so. It stopped without a word.
+- Continue in Activity no longer starts a second coding agent beside one that kept working while Kucedr was closed.
+- Keep running in the background ends a voice conversation, which kept the microphone on in an app you had quit, and Kucedr then quits by itself also when a bot used the computer.
+- On a Mac, bots keep working while Kucedr asks whether to quit, and a full-screen window no longer leaves a black screen when it is hidden.
+- Quitting, or stopping a chat, while it waits for a permission no longer counts as your No, which the assistant read when the chat went on.
+- A bot's trigger you removed no longer starts the run that was waiting for the network.
+- Kucedr also tells you that a terminal bot waits for a permission when its chat is open in a window you closed or do not look at, and the bot leaves Needs you as soon as you answer.
+- The computer may go to sleep while bots only wait for you, and a Mac no longer goes to sleep in the middle of a Codex turn after you quit Kucedr.
+- A terminal bot that works on while Kucedr restarts gets the notes that changed meanwhile, and still tells its result when you changed its type.
+- Work handed to a terminal bot no longer stays open for ever when Codex fails its first turn, which ends it as failed, or when you stop the turn and leave, which ends it as stopped after five minutes.
+- A terminal bot that cannot start on its task, such as when Claude Code asks whether to trust a new folder, shows under Needs you within half a minute, with a notification.
+- A terminal bot on Codex tells its result also when it used subagents, and opens its own session again, not one of theirs.
+- A terminal bot's session you only opened to read ends its program when you leave it. Each one ran on for good, and at 32 no terminal bot could start any more.
+- A terminal bot on Cline hands back its answer. The chat that asked was only told that the work was in a terminal, which had closed.
 - On a Mac each chat of a terminal bot left a terminal open in the background process; after some 500 of them no app could open one.
 - OpenCode no longer fails, or shows as signed out, when several of its sessions start at the same moment.
 - What a terminal bot's chat shows again after a restart has your saved keys masked, as it had before.

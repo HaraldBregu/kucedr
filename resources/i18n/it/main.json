@@ -3660,8 +3660,7 @@
 			"taskFailed": "Attività non riuscita"
 		},
 		"message": {
-			"task": "{{bot}} ha ricevuto un'attività dal bot di un altro utente",
-			"asking": "{{bot}} ti aspetta nel suo terminale: {{text}}"
+			"task": "{{bot}} ha ricevuto un'attività dal bot di un altro utente"
 		},
 		"quit": {
 			"message": "Bot ancora al lavoro: {{count}}",

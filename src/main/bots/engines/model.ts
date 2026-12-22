@@ -10,7 +10,8 @@ import { ownTools } from '../tools/own';
 import { botToolset } from '../tools/tools';
 
 // What a bot that answers through a model brings to the run loop. role: who it is and what kind of session this is; chain: who
-// waits on this chat, the bot itself last; windowed: the user is in the chat; remote: the task is another user's.
+// waits on this chat, the bot itself last; windowed: the user is in the chat; talks: it is one with the user, who can answer there also when
+// it goes on by itself; remote: the task is another user's.
 export function modelParts(
 	bot: Bot,
 	{
@@ -19,9 +20,10 @@ export function modelParts(
 		jobs,
 		chain,
 		windowed,
+		talks,
 		remote,
 		coding,
-	}: { session: string; role: string; jobs: BotJobs; chain: readonly string[]; windowed: boolean; remote: boolean; coding?: CodingSessions }
+	}: { session: string; role: string; jobs: BotJobs; chain: readonly string[]; windowed: boolean; talks: boolean; remote: boolean; coding?: CodingSessions }
 ): RunParts {
 	const askFirst = botIds(bot.toolsAsk);
 	return {
@@ -32,11 +34,11 @@ export function modelParts(
 		mcp: bot.mcp ?? [],
 		// A bot has one tool per function of each main tool, split from the tools built for this run.
 		shape: botToolset,
-		shared: (tool) => !(askFirst.includes(tool.id) && (remote || windowed)),
+		shared: (tool) => !(askFirst.includes(tool.id) && (remote || talks)),
 		unattended: !remote,
 		profile: [SOUL_FILE, USER_FILE],
 		prompt: (tools, listed, profile) => buildBotPrompt(role, tools, listed, profile),
 		note: () => (remote ? '' : botNow(bot.id, session)),
-		security: { ...(remote ? {} : { fullAccess: true }), askFirst },
+		security: { ...(remote ? {} : { fullAccess: true }), askFirst, ...(talks ? { answerable: true } : {}) },
 	};
 }

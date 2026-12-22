@@ -64,8 +64,10 @@ export interface ToolCallSecurityContext {
 	child?: boolean;
 	// One of the user's own bots: a tool set to ask runs unasked; a call that asks for what it touches does not.
 	fullAccess?: boolean;
-	// Set on every bot run: the tools that ask the user first; without a window to ask in, they are refused.
+	// Set on every bot run: the tools that ask the user first; without a chat to ask in, they are refused.
 	askFirst?: readonly string[];
+	// A chat with the user: any window that shows it can answer, also when none started the run.
+	answerable?: boolean;
 	// A chat that came from a channel: nobody there can approve anything, so a call that would ask runs. What is refused for
 	// everyone stays refused.
 	granted?: boolean;
@@ -91,6 +93,7 @@ export async function* runToolCall(
 	let parseError: unknown;
 	let access: ReturnType<typeof captureAccess> = [];
 	let toolAccess: ToolAccess = {};
+	const answerable = security.windowId !== undefined || security.answerable === true;
 	const scope: ExecutionScope = {
 		...(security.scope ?? {
 			ownerId: `run:${security.runId}`,
@@ -99,7 +102,7 @@ export async function* runToolCall(
 			runId: security.runId,
 		}),
 		...(security.toolProfile ? { profile: security.toolProfile } : {}),
-		interactive: security.windowId !== undefined,
+		interactive: answerable,
 	};
 	const actor = `${scope.source === 'interactive' ? 'chat' : scope.source}/${scope.sessionId}`;
 	const declaredAccess = (): ToolAccess =>
@@ -259,7 +262,7 @@ export async function* runToolCall(
 		output = budgetError;
 		isError = true;
 	} else if (toolCall.name === 'ask' || screenSelection) {
-		if (security.windowId === undefined) {
+		if (!answerable) {
 			output = screenSelection
 				? 'Error: screen source selection is only available in an interactive chat run.'
 				: 'Error: structured user input is only available in an interactive run.';
@@ -377,12 +380,12 @@ export async function* runToolCall(
 			(security.granted ||
 				(!plugged?.changed &&
 					security.fullAccess &&
-					(!asksFirst || security.windowId === undefined) &&
+					(!asksFirst || !answerable) &&
 					checkPermission('allow').mode === 'allow'))
 				? 'allow'
 				: mode;
 		let permission = unasked(resolution.mode);
-		const nobodyToAsk = security.askFirst !== undefined && security.windowId === undefined && permission === 'ask';
+		const nobodyToAsk = security.askFirst !== undefined && !answerable && permission === 'ask';
 		if (nobodyToAsk) permission = 'deny';
 
 		const timed =
@@ -439,6 +442,8 @@ export async function* runToolCall(
 					},
 					signal
 				).finally(() => emit('agent.state', actor, { state: 'thinking' }));
+				// A run that ends while it waits, such as on a quit, has no answer: it is not the user's refusal.
+				signal?.throwIfAborted();
 				const effectiveDecision =
 					(decision === 'approve' && !allowOnce) ||
 					(decision === 'approve_always' && !persistable) ||

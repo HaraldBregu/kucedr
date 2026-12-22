@@ -44,7 +44,7 @@ export class BotsIpc {
 	}: {
 		windows: WindowContextManager;
 		apps: AppRegistry;
-		bots: Pick<BotHarness, 'listSessions' | 'moveSession' | 'runTask' | 'stopBot'>;
+		bots: Pick<BotHarness, 'atWork' | 'listSessions' | 'moveSession' | 'runTask' | 'stopBot'>;
 	}): void {
 		const trusted = new TrustedRenderer(windows, apps);
 		const changed = (...workspaces: string[]): void => {
@@ -90,6 +90,7 @@ export class BotsIpc {
 		registerCommandWithEvent(BotChannels.move, async (event, id: string, workspace: string) => {
 			trusted.assert(event);
 			if (!workspaceBots(currentWorkspace().id).some((bot) => bot.id === id)) throw new Error('Bot not found.');
+			if (bots.atWork(id)) throw new Error('The bot is working. Move it when it is done.');
 			const chats = bots.listSessions(id);
 			moveBot(id, String(workspace));
 			listenBots();

@@ -22,14 +22,19 @@ export interface CodexEvent {
 
 // Follows a Codex session through the file Codex keeps it in, since its notify program tells only the turns that end with a reply:
 // that a turn starts, is stopped or fails, and each command with its exit code, are there alone. find: the file, once the session
-// has one; alive: whether the program still runs; heard: what was written since, and when. Returns how to read on at once.
+// has one; alive: whether the program still runs; heard: what was written since, and when. Returns how to read on at once;
+// anew: from the file that is found now, as after the user started a new session in Codex.
 // ponytail: the file is Codex's own and not documented; where its form changes the app hears of the turns from notify only, as before.
-export function followCodex(find: () => string | undefined, alive: () => boolean, heard: (event: CodexEvent, at: number) => void): () => void {
+export function followCodex(find: () => string | undefined, alive: () => boolean, heard: (event: CodexEvent, at: number) => void): (anew?: boolean) => void {
 	const since = Date.now();
 	let file: string | undefined;
 	let read = 0;
 	let rest: Buffer = Buffer.alloc(0);
-	const next = (): void => {
+	const next = (anew = false): void => {
+		if (anew) {
+			file = undefined;
+			rest = Buffer.alloc(0);
+		}
 		try {
 			if (!file) {
 				file = find();

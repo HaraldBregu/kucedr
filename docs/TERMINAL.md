@@ -21,8 +21,8 @@ known by the chat id and its program is started by a window or by main with no w
 window that creates it while it runs becomes one more viewer and gets the output so far (the last
 MiB, cut at a line or an escape sequence) to replay, after the DEC private modes that output left
 set. A window that stops showing the chat detaches and is no longer a viewer; showing it again
-creates it again. A create while main is closing the chat's program waits for it to exit and starts
-it anew, and main's close of a chat whose program is still starting ends it once it has started.
+creates it again. A create while main is closing the chat's program waits for it to exit and starts it
+anew, and main's close of a chat whose program is still starting ends it once it has started.
 Only trusted main windows may create terminals, and of the windows only a session's viewers may write
 to it, resize it, or end it; app views, unknown renderers, subframes, and other windows cannot control
 that session. Main itself also reads and types into a bot chat's terminal; see
@@ -56,8 +56,17 @@ Main types a message into the program once it is idle: the text as a bracketed p
 the program shows it. It never types over what the user has started to write. A question or permission
 the program shows is the user's to answer: a program that shows nothing of the pasted text has one up,
 so no Enter follows and the user is told that it waits. A message the program has not taken yet is
-given again after a restart of the app. A program the app started for a piece of work ends with it,
-unless a window shows it; one the user opened runs on.
+given again after a restart of the app.
+
+Work the app gave a chat ends with the turn that took it, as failed when that turn failed or its program
+exited first. When the user stops that turn, or the program goes quiet for 30 seconds in the middle of
+it, the chat shows as waiting for the user, and what they write next goes on with the work; five minutes
+after a stop with nothing written, it ends as stopped.
+
+A program runs on without a window once the user has written something of their own in it. Any other is
+closed as soon as no window shows it and nothing is left to do in it, so that chats opened only to read
+leave nothing running; opening the chat again resumes the agent's session. One the app takes on again
+after a restart may have been written in before, so it runs on too.
 
 The main agent can read what a terminal shows (`PtyManager.screen`) and type there for what only a
 keyboard can do (`bot` action `type`). A text is sent or dropped before any other key. The user is
@@ -94,9 +103,10 @@ again at the next start.
   message it was given.
 
 What the bots have open is in `settings/bots.json` (`left`), written at every start and end of work.
-`BotHarness.restore` reads it at the next start and follows what the daemon still has. Any other bot is told to
-go on, at most three times in a row within five minutes, and terminal work whose program is gone is
-kept as failed.
+`BotHarness.restore` reads it at the next start and follows what the daemon still has. Any other bot is told to go
+on, after at most three crashes in a row with less than an hour between them, and terminal work whose
+program is gone is kept as failed. A quit does not count as a crash, and Quit anyway ends the work of
+terminal bots as stopped.
 
 ## Development
 

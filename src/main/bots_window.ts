@@ -6,6 +6,7 @@ import type { AppState } from './app_state';
 import type { WindowFactory } from './window_factory';
 import type { WindowContextManager } from './window_context';
 import { attachWindowHandlers } from './window_events';
+import { hide } from './shared/hide';
 import { getPlatformTranslucencyOptions } from './translucency';
 
 const TRANSPARENT_WINDOW_BACKGROUND = '#00000000';
@@ -60,7 +61,7 @@ export class BotsWindow {
 		win.on('close', (event) => {
 			if (this.appState.isQuitting) return;
 			event.preventDefault();
-			win.hide();
+			hide(win);
 		});
 		win.on('closed', () => {
 			if (this.window?.id === win.id) this.window = null;

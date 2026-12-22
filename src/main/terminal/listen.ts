@@ -38,7 +38,8 @@ export function listenTurns(
 	// The turn of Codex's last message, and the last one it ended, which its notify program and its session file both tell.
 	let turn: string | undefined;
 	let last: string | undefined;
-	let follow: (() => void) | undefined;
+	let follow: ((anew?: boolean) => void) | undefined;
+	const since = Date.now();
 	const ran = (command: unknown, exitCode: unknown, output: unknown): void => {
 		if (typeof command !== 'string' || !command) return;
 		bot.ran({
@@ -94,6 +95,8 @@ export function listenTurns(
 			}
 			bot.working(asked, startedAt, false, !itself ? at : waiting ? undefined : 0);
 			if (listed) setTimeout(listed, 3_000);
+			// What was written while the app was closed has been answered since, without the notes.
+			if (at < since) return 202;
 			return Promise.resolve(offered).then(bot.memory).then(
 				(now): HookAnswer => {
 					if (now === known) return 202;
@@ -134,7 +137,14 @@ export function listenTurns(
 		if (event.type === 'agent-turn-complete') {
 			// Codex sends every message of the thread; the turn's own is the last.
 			const input = Array.isArray(event['input-messages']) ? String(event['input-messages'].at(-1) ?? '') : undefined;
-			thread ??= marked(mark, home)?.thread;
+			// A session the user starts in Codex has the chat's mark too, and is the chat's from then on.
+			// ponytail: heard of once its first turn ends, so a message the app types there before that is not seen to be taken.
+			const found = event['thread-id'] === thread ? undefined : marked(mark, home, launch.resume ? undefined : launch.startedAt)?.thread;
+			if (found && found !== thread) {
+				const changed = thread !== undefined;
+				thread = found;
+				if (changed) follow?.(true);
+			}
 			// Without its saved session, the thread of work handed to the bot is the one that took the task.
 			if (!thread && first) {
 				if (input !== first) return 202;

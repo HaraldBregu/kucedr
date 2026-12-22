@@ -1,6 +1,7 @@
 import type { Bot, BotTask, BotTrigger } from '../../shared/bot';
 import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
 import { resolveWorkspace } from '../workspaces/resolve';
+import { held } from './hold';
 import { listBots } from './list';
 import { deviceListener } from './listeners/device';
 import { eventListener } from './listeners/event';
@@ -74,6 +75,7 @@ export function listenBots(run = runner): void {
 		if (!wanted.has(key)) {
 			close();
 			open.delete(key);
+			held.delete(key);
 		}
 	const again = (): void => {
 		retry ??= setTimeout(() => listenBots(), RETRY_MS);

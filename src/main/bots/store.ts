@@ -15,7 +15,7 @@ export interface TaskRun {
 
 // What a bot has open in a chat, kept so that it goes on after the app closed. status: its mark while it works; job: the task
 // another chat handed to it and who waits for it; own: its own task; text: the message it starts with, until its chat has it;
-// chain: the bots whose runs led to it; tries: how often in a row it was started again. job, text and the task in status are
+// chain: the bots whose runs led to it; tries: how often in a row it was started again after a crash. job, text and the task in status are
 // sealed like the chats.
 export interface OpenWork {
 	readonly bot: string;

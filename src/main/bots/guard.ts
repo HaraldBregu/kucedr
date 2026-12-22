@@ -1,4 +1,5 @@
-import { app, dialog } from 'electron';
+import { app, dialog, type BrowserWindow, type MessageBoxOptions } from 'electron';
+import type { RealtimeVoiceManager } from '../agent/realtime_voice/manager';
 import type { AppState } from '../app_state';
 import { loadTranslations } from '../i18n';
 import { quitHold } from '../quit/held';
@@ -9,7 +10,8 @@ import { botLoops } from './loops';
 
 // A quit while bots work asks first: keep them running hidden until they finish, quit anyway, which stops them, or cancel. It
 // runs ahead of the other quit handlers and holds the quit meanwhile, so they wait for the quit that goes ahead.
-export function guardQuit(appState: AppState, bots: Pick<BotHarness, 'stopHeld'>, busy: () => boolean): void {
+// main: the window the question belongs to while it shows; without one macOS halts the whole app, bots too, until it is answered.
+export function guardQuit(appState: AppState, bots: Pick<BotHarness, 'stopHeld'>, busy: () => boolean, voice: Pick<RealtimeVoiceManager, 'stopAll'>, main: () => BrowserWindow | null): void {
 	let decided = false;
 	let asking = false;
 	const quit = (): void => {
@@ -28,22 +30,26 @@ export function guardQuit(appState: AppState, bots: Pick<BotHarness, 'stopHeld'>
 		asking = true;
 		const lines = (loadTranslations(getLanguage(), 'main') as unknown as { notifications: { quit: Record<string, string> } })
 			.notifications.quit;
-		void dialog
-			.showMessageBox({
-				type: 'question',
-				message: lines.message.replace('{{count}}', String(count)),
-				detail: lines.detail,
-				buttons: [lines.background, lines.quit, lines.cancel],
-				defaultId: 0,
-				cancelId: 2,
-				noLink: true,
-			})
-			.then(({ response }) => {
-				asking = false;
-				if (response === 1) {
-					bots.stopHeld();
-					quit();
-				} else if (response === 0) runHidden(busy, quit);
-			});
+		const question: MessageBoxOptions = {
+			type: 'question',
+			message: lines.message.replace('{{count}}', String(count)),
+			detail: lines.detail,
+			buttons: [lines.background, lines.quit, lines.cancel],
+			defaultId: 0,
+			cancelId: 2,
+			noLink: true,
+		};
+		const win = main();
+		void (win?.isVisible() ? dialog.showMessageBox(win, question) : dialog.showMessageBox(question)).then(({ response }) => {
+			asking = false;
+			if (response === 1) {
+				bots.stopHeld();
+				quit();
+			} else if (response === 0) {
+				// Nobody could end a voice conversation in a hidden window, and it keeps the microphone on.
+				void voice.stopAll();
+				runHidden(busy, quit);
+			}
+		});
 	});
 }

@@ -26,5 +26,5 @@ export interface RunParts {
 	readonly ending?: string;
 	// What the run context says after the memory. on: whether the settings and this run's own choice leave a tool on.
 	readonly note?: (on: (id: string) => boolean) => string;
-	readonly security?: Pick<ToolCallSecurityContext, 'fullAccess' | 'askFirst' | 'granted'>;
+	readonly security?: Pick<ToolCallSecurityContext, 'fullAccess' | 'askFirst' | 'answerable' | 'granted'>;
 }

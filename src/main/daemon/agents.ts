@@ -8,6 +8,7 @@ import type { FromChild, FromHost, ToHost } from '../coding/host/protocol';
 import { hookDigest } from '../tasks/tasks_hook_digest';
 import { serveHooks } from '../tasks/tasks_hook_serve';
 import { hooks, listener, type HookAnswer } from '../tasks/tasks_hook_state';
+import { typed } from '../terminal/typed';
 import { startPty } from './pty';
 
 // The agents daemon: the bots' work runs here, apart from the app, so it goes on when the app quits, crashes or updates: the
@@ -39,11 +40,12 @@ interface Program {
 	// The app ended it, and wants nothing more of it.
 	closing?: boolean;
 	// The numbers of what stays for an app that starts in the middle of its turn: the last prompt its hooks told, until its turn
-	// ends, and that it waits for the user, until they tell anything else.
+	// ends, and that it waits for the user, until they tell anything else or the user types in it.
 	prompt?: number;
 	asks?: number;
 	printed: number;
-	// Its hooks told last that a turn ended or that it waits for the user, not that a turn started.
+	// Its hooks told last that a turn ended or that it waits for the user, not that a turn started. Codex tells only ends, those of
+	// its side threads too, so it never rests here: idle, it prints nothing.
 	resting?: boolean;
 }
 interface Turn {
@@ -220,8 +222,13 @@ const handle = (message: Message): void => {
 		answers.delete(message.n);
 	} else if (message.t === 'spawn') start(id, message);
 	else if (message.t === 'write' && running) {
-		running.resting = false;
-		running.pty.write(String(message.data));
+		const data = String(message.data);
+		if (typed(data)) {
+			running.resting = false;
+			if (running.asks) drop(running.asks);
+			running.asks = undefined;
+		}
+		running.pty.write(data);
 	} else if (message.t === 'resize' && running) {
 		running.pty.resize(message.cols, message.rows);
 		running.cols = message.cols;
@@ -301,7 +308,7 @@ const hook = (id: string, body: string): HookAnswer | Promise<HookAnswer> => {
 	const n = tell({ t: 'hook', id, body, at: Date.now() });
 	const program = [...programs.values()].find((item) => item.hook === id);
 	if (program) {
-		program.resting = !prompt && !command;
+		program.resting = Boolean(event) && !prompt && !command;
 		if (program.asks) drop(program.asks);
 		program.asks = event === 'Notification' ? n : undefined;
 	}

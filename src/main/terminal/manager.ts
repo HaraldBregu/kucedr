@@ -59,9 +59,10 @@ export class PtyManager {
 	private readonly ownerCleanup = new Map<number, () => void>();
 	private readonly output = new Map<string, { data: string; timer: NodeJS.Timeout }>();
 	private stopped = false;
-	// Told what a bot chat's program prints and what a window types into it; set at startup.
+	// Told what a bot chat's program prints, what a window types into it and that no window shows it any more; set at startup.
 	printed?: (session: string, data: string) => void;
 	typed?: (session: string, data: string) => void;
+	left?: (session: string) => void;
 
 	constructor(
 		private readonly logger: Pick<LoggerService, 'info' | 'warn' | 'error'>,
@@ -195,6 +196,7 @@ export class PtyManager {
 		if (!session || !viewer) return;
 		session.viewers.delete(viewer);
 		this.untrackOwner(viewerId);
+		if (!session.viewers.size) this.left?.(id);
 	}
 
 	// Whether a window shows the session.
@@ -505,8 +507,10 @@ export class PtyManager {
 		for (const session of [...this.sessions.values()]) {
 			const viewer = this.viewer(session, ownerId);
 			if (!viewer) continue;
-			if (session.session) session.viewers.delete(viewer);
-			else this.kill(ownerId, session.id);
+			if (session.session) {
+				session.viewers.delete(viewer);
+				if (!session.viewers.size) this.left?.(session.id);
+			} else this.kill(ownerId, session.id);
 		}
 		this.untrackOwner(ownerId);
 	}

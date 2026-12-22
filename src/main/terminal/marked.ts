@@ -8,7 +8,7 @@ const DAY_MS = 86_400_000;
 // The Codex session a bot's terminal chat ran in, newest first, and the file Codex keeps it in: its instructions carry the
 // chat's mark (see bot.ts), since the thread id Codex reports to notify is not always the one it saves. Codex keeps each session
 // in a file under sessions, in a folder per day, with the instructions near the start, under the CODEX_HOME the program runs with
-// (home), else the app's. A subagent's session, which has its parent's instructions, is not the chat's.
+// (home), else the app's. Those of the chat's subagents and side chats, which get the same instructions, are left out.
 // since: only a session of a program started then, which is looked for in the folders of the days from that one on.
 // ponytail: without since it reads the start of every session file until one matches; keep an index if there are thousands.
 export function marked(mark: string, home = process.env.CODEX_HOME, since?: number): { readonly thread: string; readonly file: string } | undefined {
@@ -38,7 +38,7 @@ export function marked(mark: string, home = process.env.CODEX_HOME, since?: numb
 			const start = head.subarray(0, readSync(descriptor, head, 0, HEAD, 0));
 			closeSync(descriptor);
 			const thread = /([0-9a-f]{8}-[0-9a-f-]{27})\.jsonl$/.exec(file)?.[1];
-			if (thread && start.includes(mark) && !start.includes('"thread_source":"subagent"')) return { thread, file };
+			if (thread && start.includes(mark) && !/"thread_source":"(?!user")/.test(start.toString('latin1'))) return { thread, file };
 		}
 	} catch {
 		return undefined;
