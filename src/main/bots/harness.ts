@@ -14,6 +14,7 @@ import { mainCall } from '../../shared/main_call';
 import type { MemoryRoute, MemoryService } from '../../shared/memory_types';
 import type { BotMessage } from '../../shared/messaging';
 import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
+import { getModelId } from '../agent/agent_store';
 import { harnessPromptCapabilities } from '../agent/attachments';
 import { Chats, type RunOptions, type RunPlan } from '../agent/chats';
 import { ExecutionBudget } from '../agent/execution/budget';
@@ -308,8 +309,8 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		);
 		const modelId = options.model ?? options.modelId;
 		const input = this.input(record, {
-			// The bot's effort holds while the chat runs the bot's model; another model uses the chat's own effort.
-			effort: bot.effort && modelId === bot.model?.modelId ? bot.effort : options.effort,
+			// The bot's effort holds while the chat runs the bot's model, the app's default when it has none; another model uses the chat's own effort.
+			effort: bot.effort && modelId === (bot.model?.modelId ?? getModelId()) ? bot.effort : options.effort,
 			toolsAllow: options.toolsAllow,
 			toolsDeny: [...(options.toolsDeny ?? []), ...this.off(bot)],
 			...(bot.harness ? { capabilities: harnessPromptCapabilities(bot.harness.id), persist: true } : {}),
