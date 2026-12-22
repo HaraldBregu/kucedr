@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { AppWindow, FileText, Home, Puzzle, Settings, type LucideIcon } from 'lucide-react';
+import { AppWindow, FileText, Home, Library, Puzzle, Settings, type LucideIcon } from 'lucide-react';
 import type { WorkspaceTreeEntry } from '@shared/agent_types';
 import {
 	CommandDialog,
@@ -81,6 +81,14 @@ const TOP_LEVEL_ROUTES: readonly StaticRouteDefinition[] = [
 		icon: Home,
 		path: '/home',
 		keywords: 'chat agent ai assistant kucedr',
+	},
+	{
+		id: 'route-library',
+		labelKey: 'library.title',
+		descriptionKey: 'settings.library.description',
+		icon: Library,
+		path: '/library',
+		keywords: 'files images documents uploads',
 	},
 	{
 		id: 'route-settings',
