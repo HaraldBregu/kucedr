@@ -30,6 +30,7 @@ import { realPath } from '../shared/real_path';
 import { isPathWithin } from './permissions/permissions_path';
 import { protectedRoots } from './permissions/protected';
 import { isProtectedTarget } from './permissions/protected_target';
+import { approvedGrants } from './permissions/approved';
 import type { PermissionGrant } from './permissions/permission_resolution';
 import { skillRoots } from './permissions/skills';
 import { sharedSkills } from './permissions/shared';
@@ -136,20 +137,30 @@ export class ExecSandbox {
 		const blocked = stderr.match(/(?<![^\s'"`:])(\/[^\s'"`:]+)['"`]?: (?:Operation not permitted|Permission denied)/)?.[1];
 		const folder = blocked && (isFolder(blocked) ? blocked : path.dirname(blocked));
 		const here = folder ? ` (here readRoots: [${JSON.stringify(folder)}])` : '';
-		const settings = stderr
-			.split('\n')
-			.some(
-				(line) =>
-					/operation not permitted|permission denied/i.test(line) &&
-					line
-						.toLowerCase()
-						.split(/[\s/\\'"`:]+/)
-						.some((part, index, parts) =>
-							part === '.git' ? ['hooks', 'config'].includes(parts[index + 1]) : CONFIG_NAMES.includes(part)
-						)
-			);
+		const named = (text: string): boolean =>
+			text
+				.toLowerCase()
+				.split(/[\s/\\'"`:]+/)
+				.some((part, index, parts) =>
+					part === '.git' ? ['hooks', 'config'].includes(parts[index + 1]) : CONFIG_NAMES.includes(part)
+				);
+		const settings =
+			blocked && folder
+				? named(blocked) &&
+					(named(path.relative(folder, blocked)) ||
+						[
+							...getPermissions().exec.allow,
+							...(approvedGrants.getStore() ?? [])
+								.filter((grant) => grant.kind === 'exec')
+								.map(({ root }) => ({ root, recursive: true })),
+						].some((rule) => ruleMatches(rule, blocked)))
+				: stderr.split('\n').some((line) => /operation not permitted|permission denied/i.test(line) && named(line));
 		const ask = settings
-			? `That path is or lies in a settings folder or file, such as .git/hooks, .git/config, .claude, .codex, .vscode, .idea or .mcp.json. A command may read one outside the workspace once its folder is in readRoots${here}, but may never create or change one, also inside the workspace and with additionalRoots: change it with write or edit, or run the command again with elevated: true. Both ask the user.`
+			? `That path is or lies in a settings folder or file, such as .git/hooks, .git/config, .claude, .codex, .vscode, .idea or .mcp.json. A command may read one outside the workspace once its folder is in readRoots${here}, but may not create or change one inside the workspace or below a folder given in additionalRoots: ${
+					blocked && isProtectedTarget(blocked, 'write')
+						? 'run the command again with elevated: true, which asks the user.'
+						: 'change it with write or edit, or run the command again with elevated: true. Both ask the user.'
+				}`
 			: `Run the command again with the outside folder in readRoots when it only reads it${here}, or in additionalRoots when it writes there: the app then asks the user with an approval card.`;
 		if (hosts.length > 0) {
 			return `${annotated.replaceAll('(user denied)', '(not on the allowed sites)')}\nNetwork access to ${hosts.join(', ')} was refused: commands may only reach the sites allowed in Settings > Privacy. Retry with allowHosts listing the sites the command needs to ask the user.`;
@@ -160,7 +171,7 @@ export class ExecSandbox {
 		if (/operation not permitted|permission denied|access is denied|\bEPERM\b/i.test(stderr)) {
 			return `${stderr}\nThe sandbox may have blocked this operation. ${ask} A command that listens on a port or connects to a local service needs elevated.`;
 		}
-		if ([...stderr.matchAll(/(\/[^\s'"`:]+)['"`]?: No such file or directory/g)].some(([, file]) => existsSync(file))) {
+		if ([...stderr.matchAll(/(?<![^\s'"`:])(\/[^\s'"`:]+)['"`]?: No such file or directory/g)].some(([, file]) => existsSync(file))) {
 			return `${stderr}\nThat path exists, but the sandbox hides folders the user has not opened to commands. To ask the user, list the folder in readRoots when the command only reads it, or in additionalRoots when it writes there.`;
 		}
 		return stderr;
