@@ -34,7 +34,9 @@ export function startChannel(id: string, run: ChannelIo['run'], attempt = 0): vo
 		child.on('message', (event: ChannelEvent) => {
 			if (running.get(id) !== entry) return;
 			if (event?.type === 'message') {
-				void receive(id, event, { run, send: (conversation, text) => deliver(id, conversation, text) });
+				receive(id, event, { run, send: (conversation, text) => deliver(id, conversation, text) }).catch((error) =>
+					console.warn('[channels]', `A message to ${id} could not be handled.`, error)
+				);
 				return;
 			}
 			if (event?.type === 'ready') {
