@@ -1,13 +1,20 @@
-import type { PromptAttachment } from './types';
 import { scoped } from '@/spaces/scoped';
 import { DRAFT_STORAGE_KEY } from './read';
+import { anonymousDrafts } from '../draft/anonymous';
 import { MAX_DRAFTS } from '../draft/save';
-
 
 export function saveDraftAttachments(
 	sessionId: string,
-	attachments: readonly PromptAttachment[]
+	attachments: readonly { readonly path?: string; readonly file: Pick<File, 'name' | 'type'> }[]
 ): void {
+	const entries = attachments.flatMap(({ path, file }) =>
+		path ? [{ path, name: file.name, mimeType: file.type }] : []
+	);
+	const anonymous = anonymousDrafts.get(sessionId);
+	if (anonymous) {
+		anonymous.attachments = entries;
+		return;
+	}
 	try {
 		const drafts = JSON.parse(localStorage.getItem(scoped(DRAFT_STORAGE_KEY)) ?? '{}') as Record<
 			string,
@@ -15,19 +22,13 @@ export function saveDraftAttachments(
 		>;
 		const next = drafts && typeof drafts === 'object' && !Array.isArray(drafts) ? drafts : {};
 		delete next[sessionId];
-		next[sessionId] = attachments
-			.filter((attachment) => attachment.path)
-			.map((attachment) => ({
-				path: attachment.path,
-				name: attachment.file.name,
-				mimeType: attachment.file.type,
-			}));
+		next[sessionId] = entries;
 		localStorage.setItem(
 			scoped(DRAFT_STORAGE_KEY),
 			JSON.stringify(
 				Object.fromEntries(
 					Object.entries(next)
-						.filter(([, entries]) => Array.isArray(entries) && entries.length > 0)
+						.filter(([, kept]) => Array.isArray(kept) && kept.length > 0)
 						.slice(-MAX_DRAFTS)
 				)
 			)

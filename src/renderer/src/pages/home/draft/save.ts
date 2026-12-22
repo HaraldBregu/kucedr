@@ -1,11 +1,17 @@
 import { scoped } from '@/spaces/scoped';
 import { DRAFTS_STORAGE_KEY, drafts } from './all';
+import { anonymousDrafts } from './anonymous';
 
 export const MAX_DRAFTS = 20;
 const MAX_DRAFT_LENGTH = 50_000;
 const MAX_DRAFT_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 
 export function saveDraft(sessionId: string, text: string): void {
+	const anonymous = anonymousDrafts.get(sessionId);
+	if (anonymous) {
+		anonymous.text = text;
+		return;
+	}
 	try {
 		const current = drafts();
 		const kept = text.trim() ? text.slice(0, MAX_DRAFT_LENGTH) : '';

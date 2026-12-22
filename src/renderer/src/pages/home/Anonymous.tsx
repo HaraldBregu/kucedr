@@ -3,6 +3,7 @@ import { HatGlasses } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Toggle } from '@/components/ui/toggle';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { markAnonymous } from './draft/mark';
 
 // Anonymous mode for this chat only: no memory, no history, and the chat is deleted on the next launch.
 export function ChatAnonymous({ sessionId, empty }: { readonly sessionId: string; readonly empty: boolean }): React.JSX.Element | null {
@@ -11,7 +12,10 @@ export function ChatAnonymous({ sessionId, empty }: { readonly sessionId: string
 	useEffect(() => {
 		let current = true;
 		setEnabled(false);
-		void window.app.getAnonymousMode(sessionId).then((value) => current && setEnabled(value));
+		void window.app.getAnonymousMode(sessionId).then((value) => {
+			markAnonymous(sessionId, value);
+			if (current) setEnabled(value);
+		});
 		return () => {
 			current = false;
 		};
@@ -30,7 +34,11 @@ export function ChatAnonymous({ sessionId, empty }: { readonly sessionId: string
 						pressed={enabled}
 						onPressedChange={(pressed) => {
 							setEnabled(pressed);
-							void window.app.setAnonymousMode(sessionId, pressed).catch(() => setEnabled(!pressed));
+							markAnonymous(sessionId, pressed);
+							void window.app.setAnonymousMode(sessionId, pressed).catch(() => {
+								setEnabled(!pressed);
+								markAnonymous(sessionId, !pressed);
+							});
 						}}
 					>
 						<HatGlasses className="size-4" strokeWidth={1.8} />

@@ -1,10 +1,13 @@
 import { scoped } from '@/spaces/scoped';
+import { anonymousDrafts } from '../draft/anonymous';
 
 export const DRAFT_STORAGE_KEY = 'kucedr-prompt-attachments';
 
 export function readDraftAttachments(
 	sessionId: string
 ): { path: string; name: string; mimeType: string }[] {
+	const anonymous = anonymousDrafts.get(sessionId);
+	if (anonymous) return anonymous.attachments ?? [];
 	try {
 		const drafts = JSON.parse(localStorage.getItem(scoped(DRAFT_STORAGE_KEY)) ?? '{}') as Record<
 			string,

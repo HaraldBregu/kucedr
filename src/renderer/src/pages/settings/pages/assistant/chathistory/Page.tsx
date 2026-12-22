@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { useConfirmation } from '@/components/ui/confirmation';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import type { AgentSessionCategory, AgentSessionSummary } from '@/lib/compat';
+import { forgetDraft } from '@/pages/home/draft/forget';
 import {
 	SettingsEmptyState,
 	SettingsLoadingRows,
@@ -83,6 +84,7 @@ const ChatHistoryPage: React.FC<ChatHistoryPageProps> = ({ category }) => {
 		setError(null);
 		try {
 			await window.agent.deleteSession(session.id);
+			forgetDraft(session.id);
 			setSessions((current) => current.filter((entry) => entry.id !== session.id));
 		} catch (deleteError) {
 			setError(firstErrorMessage(deleteError, t('settings.chatHistory.errors.delete')));
@@ -112,7 +114,9 @@ const ChatHistoryPage: React.FC<ChatHistoryPageProps> = ({ category }) => {
 		setDeletingAll(true);
 		setError(null);
 		try {
-			await Promise.all(sessions.map((session) => window.agent.deleteSession(session.id)));
+			await Promise.all(
+				sessions.map((session) => window.agent.deleteSession(session.id).then(() => forgetDraft(session.id)))
+			);
 			setSessions([]);
 		} catch (deleteError) {
 			setError(firstErrorMessage(deleteError, t('settings.chatHistory.errors.delete')));
