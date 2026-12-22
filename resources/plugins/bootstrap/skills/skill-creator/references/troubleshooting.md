@@ -59,5 +59,5 @@ Settings → Skills lists a folder whose `SKILL.md` is invalid, with the error c
 | Network errors, hosts unreachable | The sandbox has no network unless the host is named | Add the hosts to `allowHosts` in the step, and name them in `SKILL.md`. |
 | Hangs until the timeout | It waits for input | Take every value as a flag; never prompt. |
 | "command not found" | The program is not installed | Check with `command -v` first and tell the user what to install. |
-| Output cut off | Over about 90,000 characters | Write to a file and print a summary. |
+| Output cut off | Over 2,000 lines or 50 KB, only the end is shown | Read the file the notice names, or write to a file and print a summary. |
 | Missing credentials | Saved sign-ins are hidden from the sandbox | Run that one command with `elevated: true`. |

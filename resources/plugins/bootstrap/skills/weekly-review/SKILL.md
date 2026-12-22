@@ -23,7 +23,7 @@ Call these read-only tools. They do not depend on each other, so call them toget
 
 - `profile` (kind `user`) (no input). Returns the profile as markdown, with lines such as Name, Title, What to call them, Pronouns, Timezone, Projects and Preferences. Use the timezone for every date you state, and the projects and preferences to decide what matters.
 - `task` (action `list`) (no input). Returns every scheduled task with `id`, `name`, `description`, `cronExpression`, `enabled`, `prompt`, `createdAt`, `updatedAt`. It does not return run results, so do not claim a task succeeded or failed from this list.
-- `knowledge` with `{"query": "...", "count": 10}` (`count` is 1 to 20). Run one query per active project or theme, for example the project name plus "decisions", "todo" or "meeting notes". The result is JSON with `results` (each has `sourceId`, `chunkId`, `path`, `range`, `excerpt`), `limitations` and `abstain`.
+- `knowledge` with `{"query": "...", "count": 10}` (`count` is 1 to 20). Run one query per active project or theme, for example the project name plus "decisions", "todo" or "meeting notes". The result is JSON with `results` (each has `chunkId`, `path`, `lines`, `excerpt` and, when known, `section`), `limitations` and `abstain`.
 
 If `knowledge` returns `abstain: true`, read `limitations`. When the index is disabled or not built, say so once, mention that it is set up in Knowledge settings, and continue without notes.
 
@@ -47,7 +47,7 @@ Sort every item into exactly one group:
 - **Slipped**: planned and not finished, or a scheduled task that is disabled.
 - **Next**: commitments and the three most important outcomes for the coming week. Cap this at three priorities; list the rest under "Later".
 
-When a statement relies on a knowledge result, cite it with its `sourceId`, `chunkId`, `path` and line range.
+When a statement relies on a knowledge result, cite it with its `path` and `lines`.
 
 ## 4. Propose changes
 

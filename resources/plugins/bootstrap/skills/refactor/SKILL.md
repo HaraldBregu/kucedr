@@ -29,7 +29,7 @@ For each step:
 
 1. Write the step in one line ("rename `getUser` to `loadUser` in 6 files").
 2. Apply it with one `patch` covering every file.
-3. Run the type check and the nearest tests. If they fail and the cause is not obvious, `undo` and take a smaller step.
+3. Run the type check and the nearest tests. If they fail and the cause is not obvious, undo it with `edit` (action `undo`) and take a smaller step.
 4. For moves and renames of files, use `bash` `git mv` so history follows, then `patch` the imports.
 
 ## 3. Prove it
