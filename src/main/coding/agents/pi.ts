@@ -221,6 +221,7 @@ const runPi: SdkAdapter = async (run, io) => {
 		additionalSkillPaths: (run.skills ?? []).map((skill) => skill.folder),
 		noPromptTemplates: true,
 		noThemes: true,
+		agentsFilesOverride: ({ agentsFiles }) => ({ agentsFiles: agentsFiles.filter((file) => !hidden(run, file.path)) }),
 		...(run.system || run.plan ? { appendSystemPrompt: [run.system, run.plan ? PLAN : ''].filter(Boolean) as string[] } : {}),
 	});
 	await resourceLoader.reload();
