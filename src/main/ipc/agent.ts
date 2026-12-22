@@ -430,6 +430,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 					'main',
 					workspaceId
 				),
+			beside: (window, sessionId) => agent.terminals?.watched(sessionId, window.webContents.id) ?? false,
 		});
 		agent.onRun = (signal) => {
 			if (forwardRun(signal)) notifier.clear(signal.sessionId);

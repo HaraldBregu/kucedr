@@ -9,6 +9,8 @@ export function createNotifier(deps: {
 	line: (key: string) => string;
 	open: (windowId: number, sessionId: string, workspaceId: string) => void;
 	resolve: (sessionId: string, workspaceId: string) => string;
+	// Whether a window has the chat open in a split pane, beside the one it tells.
+	beside: (window: BrowserWindow, sessionId: string) => boolean;
 }): {
 	run: (signal: RunSignal) => void;
 	view: (windowId: number, sessionId: string | null, workspaceId: string) => void;
@@ -20,30 +22,27 @@ export function createNotifier(deps: {
 		shown.get(sessionId)?.close();
 		if (shown.delete(sessionId)) app.setBadgeCount(shown.size);
 	};
-	app.on('browser-window-focus', (_event, window) => {
+	// Whether a window shows the chat; it tells none while something covers its chats.
+	const shows = (window: BrowserWindow, sessionId: string): boolean => {
 		const view = views.get(window.id);
-		if (view?.sessionId) clear(deps.resolve(view.sessionId, view.workspaceId));
-	});
+		return Boolean(view?.sessionId && (deps.resolve(view.sessionId, view.workspaceId) === sessionId || deps.beside(window, sessionId)));
+	};
+	const look = (window: BrowserWindow): void => {
+		for (const sessionId of [...shown.keys()]) if (shows(window, sessionId)) clear(sessionId);
+	};
+	app.on('browser-window-focus', (_event, window) => look(window));
 	return {
 		clear,
 		view(windowId, sessionId, workspaceId) {
 			views.set(windowId, { sessionId, workspaceId });
-			if (sessionId && BrowserWindow.fromId(windowId)?.isFocused())
-				clear(deps.resolve(sessionId, workspaceId));
+			const window = BrowserWindow.fromId(windowId);
+			if (window?.isFocused()) look(window);
 		},
 		run(signal) {
 			const line = notificationLine(signal);
 			if (!line || !deps.enabled()) return;
-			if (
-				[...views].some(
-					([windowId, view]) =>
-						view.sessionId &&
-						view.workspaceId === signal.workspaceId &&
-						BrowserWindow.fromId(windowId)?.isFocused() &&
-						deps.resolve(view.sessionId, view.workspaceId) === signal.sessionId
-				)
-			)
-				return;
+			const focused = BrowserWindow.getFocusedWindow();
+			if (focused && views.get(focused.id)?.workspaceId === signal.workspaceId && shows(focused, signal.sessionId)) return;
 			shown.get(signal.sessionId)?.close();
 			const notification = new Notification({
 				title: deps.title(signal),

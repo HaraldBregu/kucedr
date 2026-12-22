@@ -178,7 +178,7 @@ export function bootstrapServices(): BootstrapResult {
 	agentService.terminals = {
 		open: (session, program, cwd) => terminalManager.create(undefined, { id: session, session, program, cwd, cols: 120, rows: 32 }).then(() => undefined),
 		close: (session) => void terminalManager.close(session),
-		watched: (session) => terminalManager.watched(session),
+		watched: (session, viewerId) => terminalManager.watched(session, viewerId),
 		// The chats are read with the vault's key, which the app has once it is ready.
 		adopt: (leave) => terminalManager.adopt(app.whenReady(), leave),
 		ready: async () => daemon?.ready((id, body, at) => runners.get(id)?.(body, at) ?? 404),

@@ -157,9 +157,9 @@ export class PtyManager {
 		this.spare(session);
 	}
 
-	// Whether a window shows the session.
-	watched(id: string): boolean {
-		return [...(this.sessions.get(id)?.viewers ?? [])].some((viewer) => !viewer.isDestroyed());
+	// Whether a window shows the session: any, or the one given.
+	watched(id: string, viewerId?: number): boolean {
+		return [...(this.sessions.get(id)?.viewers ?? [])].some((viewer) => !viewer.isDestroyed() && (viewerId ?? viewer.id) === viewer.id);
 	}
 
 	// Ends every program, and those still being started once they have started; no create starts one after it. The programs
