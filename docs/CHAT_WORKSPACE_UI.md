@@ -30,7 +30,7 @@ Paths are relative to `src/`.
 - **Export** (formatted text and PDF):
   - Add `main/export.ts` with an IPC call that opens the native save dialog and writes the file.
   - Formatted text: export the `.md` source, or HTML rendered with `marked` (already installed).
-  - PDF: load the rendered HTML into a hidden `BrowserWindow` and call Electron's built-in `webContents.printToPDF`. No new library is needed.
+  - PDF: load the rendered HTML into a hidden `BrowserWindow` and call Electron's built-in `webContents.printToPDF`. No new library is needed. The window loads nothing remote: images inside the page and local files are kept.
 - **File search in the command menu**:
   - Extend `buildCommandItems` in `renderer/src/experience/CommandMenu.tsx` with workspace files from `window.agent.listWorkspaceFiles`.
   - Selecting a file goes to the workspace route with `?file=<path>`. This matches `selectFile` in `renderer/src/pages/workspace/Page.tsx`.
