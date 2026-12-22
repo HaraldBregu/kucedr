@@ -196,7 +196,6 @@ export function bootstrapServices(): BootstrapResult {
 	);
 	eventBus.on('window:closed', (event) => {
 		chats.cancelWindow((event.payload as { windowId: number }).windowId);
-		codingService.cancelWindow((event.payload as { windowId: number }).windowId);
 		void realtimeVoiceManager.stopWindow((event.payload as { windowId: number }).windowId);
 	});
 
