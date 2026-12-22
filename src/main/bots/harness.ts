@@ -770,8 +770,13 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 	private endJob(job: JobRecord): void {
 		this.jobs.set(job.session, { ...job, status: 'stopped', finishedAt: new Date().toISOString() });
 		for (const ask of job.open?.splice(0) ?? []) ask.resolve({ approved: false });
-		for (const sub of this.jobs.values())
-			if (sub.callerSession === job.session) for (const ask of sub.open?.splice(0) ?? []) ask.resolve({ approved: false });
+		this.decline(job.session);
+	}
+
+	// A chat was stopped or deleted: what the coding agents of the bots it handed work to wait on from it is declined.
+	decline(session: string): void {
+		for (const job of this.jobs.values())
+			if (job.callerSession === session) for (const ask of job.open?.splice(0) ?? []) ask.resolve({ approved: false });
 	}
 
 	// Stops what a chat of a bot works on, whoever started it.
@@ -801,10 +806,11 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		}
 	}
 
-	// ponytail: a bot keeps its four latest ended jobs for status; older ones are in its chats.
+	// ponytail: a bot keeps its four latest ended jobs for status; older ones are in its chats. One whose handed on work still
+	// runs stays too: that work wakes it, and its caller hears of it.
 	private keepJob(job: JobRecord): void {
 		const ended = this.jobsOf(job.bot).filter(
-			(item) => item.session !== job.session && item.status !== 'running' && item.status !== 'waiting'
+			(item) => item.session !== job.session && item.status !== 'running' && item.status !== 'waiting' && !this.handing(item.session)
 		);
 		for (const old of ended.slice(0, -4)) this.jobs.delete(old.session);
 		this.jobs.delete(job.session);

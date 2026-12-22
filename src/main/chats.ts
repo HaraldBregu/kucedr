@@ -59,6 +59,7 @@ export class EveryChat {
 	}
 
 	deleteSession(sessionId: string): Promise<void> {
+		this.bots.decline(sessionId);
 		return this.of(sessionId).deleteSession(sessionId);
 	}
 
