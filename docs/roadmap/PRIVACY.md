@@ -106,7 +106,8 @@ rewritten on every vault change. With encryption on, these still hold personal d
   nothing reads or converts any more (16.8).
 - The knowledge index (`rag/vectors.sqlite`, `rag/index*.json`): extracted text and file paths. A
   SQLite file needs database-level encryption; sealing the text column would break full-text search.
-  Text removed by a purge stays readable in the file until SQLite reuses the pages.
+  A purge and an indexing run overwrite the text they remove (2026-12-22). Text a version before that
+  left behind goes with the next purge.
 - The coding harness home (`coder/<runtime>/`): written by the outside coding program, not by Kucedr,
   including Codex's ChatGPT sign-in when no API key is used.
 - The media library (generated media, recordings, browser captures and their `.json` notes): the
