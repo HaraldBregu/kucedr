@@ -56,6 +56,9 @@ All notable changes to this project are documented in this file.
 - Kucedr also tells you that a terminal bot waits for a permission when its chat is open in a window you closed or do not look at, and the bot leaves Needs you as soon as you answer.
 - The computer may go to sleep while bots only wait for you, and a Mac no longer goes to sleep in the middle of a Codex turn after you quit Kucedr.
 - A terminal bot that works on while Kucedr restarts gets the notes that changed meanwhile, and still tells its result when you changed its type.
+- Work handed to a terminal bot no longer stays open for ever when Codex fails its first turn, which ends it as failed, or when you stop the turn and leave, which ends it as stopped after five minutes.
+- A terminal bot that cannot start on its task, such as when Claude Code asks whether to trust a new folder, shows under Needs you after two minutes, with a notification.
+- A terminal bot on Codex tells its result also when it used subagents, and opens its own session again, not one of theirs.
 - Bots on a coding agent no longer hold up other chats while they work long or wait for a permission: they have places of their own, and up to eight work at once.
 - On a Mac each chat of a terminal bot left a terminal open in the background process; after some 500 of them no app could open one.
 - OpenCode no longer fails, or shows as signed out, when several of its sessions start at the same moment.

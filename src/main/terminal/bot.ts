@@ -12,6 +12,8 @@ import { handed } from './handed';
 import { kept } from './kept';
 import { listenTurns } from './listen';
 import { marked } from './marked';
+import { commandVersion } from '../coding/command';
+import { compareVersions } from '../plugins/plugins_version_compare';
 import { opencodePlugin } from './opencode';
 import { piExtension } from './pi';
 import { saved } from './saved';
@@ -60,7 +62,8 @@ export interface TerminalTurn {
 // task: the first message the program starts with and sends at once, when the chat was opened for work handed to the bot.
 // notes: the folder of notes every session of the bot shares, whatever program runs it; memory() is their text as it is now.
 // ended: a turn the program ended; asking: the program waits for a person, such as on a permission it asks for, with what
-// it says; closed: the program is gone, whether it ended or was ended, with its exit code when it exited by itself.
+// it says, or no longer does when it says nothing; closed: the program is gone, whether it ended or was ended, with its exit
+// code when it exited by itself. open: whether the work the chat was opened for goes on; stopped: the user stopped it.
 export interface BotTerminal {
 	readonly prompt: string;
 	readonly task?: string;
@@ -69,7 +72,9 @@ export interface BotTerminal {
 	readonly notes: string;
 	readonly memory: () => Promise<string>;
 	readonly ended: (turn: TerminalTurn) => void;
-	readonly asking: (text: string) => void;
+	readonly asking: (text?: string) => void;
+	readonly open: () => boolean;
+	readonly stopped: () => void;
 	readonly closed: (code?: number) => void;
 }
 
@@ -94,8 +99,9 @@ export interface BotTerminals {
 // token of the launch's own: Claude Code from its UserPromptSubmit, Stop and StopFailure hooks and Codex from its notify
 // program, with curl reading the token from a file only the user can read, Pi from an extension (see pi.ts) and OpenCode
 // from a plugin (see opencode.ts) with it in their environment. A Stop of Claude Code's while a subagent or workflow of its
-// works ends no turn: the Stop after that work wakes it does. Claude Code, Pi and OpenCode also tell when they wait for a
-// permission: Claude Code from its Notification hook. Claude Code, Pi and OpenCode also get the notes again before a message
+// works ends no turn: the Stop after that work wakes it does. Codex tells no turn that fails or that the user stops, so for
+// handed work its session's file is read (see listen.ts); the others tell a stop as Claude Code's Interrupt hook does. Claude
+// Code, Pi and OpenCode also tell when they wait for a permission: Claude Code from its Notification hook. Claude Code, Pi and OpenCode also get the notes again before a message
 // when another session has changed them, and a resumed Claude Code session before its first. Claude Code, Codex and
 // OpenCode resume the chat's own session of their agent; Pi keeps one session per chat, under the chat's id.
 // ponytail: Codex runs a project's hooks only once they are trusted, so its chats get the notes when they start or resume.
@@ -120,7 +126,7 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 			const resume =
 				bot.resume &&
 				(program === 'codex'
-					? marked(mark, home)
+					? marked(mark, home)?.id
 					: (program === 'claude' && saved(bot.resume)) || (program === 'opencode' && kept(bot.resume, environment))
 						? bot.resume
 						: undefined);
@@ -234,6 +240,8 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 			const command = { type: 'command', command: `${curl.map((part) => `'${part}'`).join(' ')} --data-binary @- || true` };
 			const hook = [{ hooks: [command] }];
 			const bypass = !plan && toolMode === 'auto';
+			// Before 2.1.335 Claude Code does not know the Interrupt hook, and stops at a warning about it before it starts.
+			const interrupt = bot.task && compareVersions((await commandVersion('claude')) ?? '0.0.0', '2.1.335') >= 0;
 			return {
 				args: [
 					...(resume ? ['--resume', resume] : []),
@@ -246,7 +254,7 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 						autoMemoryDirectory: bot.notes,
 						// The owner set this bot to auto, which is the consent Claude Code's bypass dialog asks for.
 						...(bypass ? { skipDangerousModePermissionPrompt: true } : {}),
-						hooks: { UserPromptSubmit: hook, Stop: hook, StopFailure: hook, Notification: [{ matcher: 'permission_prompt', hooks: [command] }] },
+						hooks: { UserPromptSubmit: hook, Stop: hook, StopFailure: hook, ...(interrupt ? { Interrupt: hook } : {}), Notification: [{ matcher: 'permission_prompt', hooks: [command] }] },
 					}),
 					...task,
 				],

@@ -67,6 +67,12 @@ go on, after at most three crashes in a row with less than an hour between them,
 program is gone is kept as failed. A quit does not count as a crash, and Quit anyway ends the work of
 terminal bots as stopped.
 
+Work handed to a terminal bot ends with its program's first turn. What the program does not tell by
+itself the app looks for every 5 seconds while the work is open (`src/main/terminal/listen.ts`): a Codex
+turn that failed or was stopped, at the end of its session's file; a turn the user stopped and left at
+that for 5 minutes, which ends the work as stopped; and a program that has not taken the task after
+2 minutes, such as one that asks to trust the folder, which is shown as waiting for the user.
+
 ## Development
 
 Native build requirements are Xcode Command Line Tools on macOS, Visual Studio Build Tools with the

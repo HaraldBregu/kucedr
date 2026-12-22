@@ -56,8 +56,8 @@ export const KucedrTerminal = async ({ client }) => {
 				const messages = (await client.session.messages({ path: { id } }).catch(() => undefined))?.data ?? [];
 				const reply = messages.at(-1)?.info.role === 'assistant' ? messages.at(-1) : undefined;
 				const error = reply?.info.error ?? failed;
-				// A turn the user stopped is not over, as in Pi.
-				if (error?.name === 'MessageAbortedError') return;
+				// The user may go on after they stopped a turn, as in Pi.
+				if (error?.name === 'MessageAbortedError') return void (await post({ hook_event_name: 'Interrupt' }));
 				await post({
 					hook_event_name: 'Stop',
 					last_assistant_message: reply ? said(reply.parts) : '',

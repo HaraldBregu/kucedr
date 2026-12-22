@@ -387,9 +387,15 @@ export class Agent {
 			},
 			// The user opens the chat to answer a program that waits.
 			asking: (text) => {
-				botNeeds.set(sessionId, text.slice(0, 200));
+				if (text) botNeeds.set(sessionId, text.slice(0, 200));
+				else if (!botNeeds.delete(sessionId)) return;
 				sendToWorkspace(workspace.id, AgentChannels.sessionsChanged);
-				this.onRun?.({ sessionId, category: 'main', workspaceId: workspace.id, phase: 'waiting', reason: 'approval' });
+				if (text) this.onRun?.({ sessionId, category: 'main', workspaceId: workspace.id, phase: 'waiting', reason: 'approval' });
+			},
+			open: () => this.terminalWork.has(sessionId),
+			stopped: () => {
+				this.endTerminalWork(sessionId, undefined, undefined, true);
+				if (!this.terminals?.watched(sessionId)) this.terminals?.close(sessionId);
 			},
 			closed: (code) => {
 				if (botNeeds.delete(sessionId)) sendToWorkspace(workspace.id, AgentChannels.sessionsChanged);
