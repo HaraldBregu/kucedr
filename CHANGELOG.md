@@ -134,6 +134,7 @@ All notable changes to this project are documented in this file.
 - Cmd/Ctrl+F and the Search button open the command menu in the Library too. With an image, sound, video, PDF, Word document or another file open that has no find of its own, Cmd/Ctrl+F opens it as well; it did nothing there.
 - Cmd/Ctrl+F over Settings no longer also opens find in the workspace file behind it.
 - Escape in the command menu closes only the menu, not the dialog under it too.
+- An app picked in the command menu or opened from Settings, while Home or the Library was behind, now opens. Settings closed and nothing came.
 
 ## [1.3.0] - 2026-12-21
 

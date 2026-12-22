@@ -340,7 +340,9 @@ function PageContent(): ReactElement {
 	);
 	const voiceCall = (location.state as { voice?: string } | null)?.voice === chatSessionId;
 	useEffect(() => {
-		if ((location.state as { openExtension?: OpenExtension } | null)?.openExtension) {
+		const opened = (location.state as { openExtension?: OpenExtension } | null)?.openExtension;
+		if (opened) {
+			setOpenExtension(opened);
 			navigate(location, { replace: true, state: null });
 		}
 	}, [location, navigate]);
