@@ -320,7 +320,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 			input,
 			...(memory ? { memory } : {}),
 			// A task from another machine gets the token ceiling a new task starts with.
-			...(options.budget || remote ? { budget: options.budget ?? new ExecutionBudget({ tokens: 200_000 }) } : {}),
+			...(options.budget || remote ? { budget: options.budget ?? new ExecutionBudget({ tokens: 200_000, images: true }) } : {}),
 			...(harness
 				? {
 						unlimited: true,
