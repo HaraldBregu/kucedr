@@ -458,6 +458,9 @@ are gone.
   unasked and unlogged. Read only: `read-only` sandbox; a refused command is declined at once and
   logged. Full access: `danger-full-access`, never asks. Questions (`requestUserInput`) go to the chat agent. The effort
   is mapped to the nearest level the model supports, and the model list comes from `model/list`.
+  Every folder from the repository's root to the session's is marked untrusted, so Codex runs no MCP server or
+  hook of a repository's `.codex`; Codex skips `AGENTS.md` in such a folder, so Kucedr reads those files, up to
+  32 KB, and sends their text with each turn. Stopping a goal clears it, whichever way Codex was installed.
 - **Claude** gets Claude Code's own system prompt (the `claude_code` preset: without one the SDK
   sends an empty prompt) and the project's `CLAUDE.md` files read as text, up to the home folder.
   Project settings, hooks and permission rules stay off. `AskUserQuestion` is reported as a question
@@ -525,6 +528,8 @@ controls each one from Activity.
 OpenCode is a fifth harness, run through `@opencode-ai/sdk` ([agents/opencode.ts](../src/main/coding/agents/opencode.ts))
 and as a terminal bot's program ([terminal/opencode.ts](../src/main/terminal/opencode.ts)).
 
+- **OpenCode 1.** Version 2 has another API and other options, and the SDK has no release for it: a turn, the model
+  list and a terminal bot then end with a message that says version 1 is needed.
 - **The user's own OpenCode.** Unlike the other harnesses, it shares the sign-ins, settings and sessions of the
   installed `opencode` command, as the OpenCode plugin did on 2026-12-04: sign-in in Settings > Coding writes
   OpenCode's own `auth.json` through its server, and its free OpenCode Zen models count as signed in. Moving its

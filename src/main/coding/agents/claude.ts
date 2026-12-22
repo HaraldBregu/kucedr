@@ -17,7 +17,7 @@ import {
 } from '@anthropic-ai/claude-agent-sdk';
 import type { CodingFile, CodingModel, CodingUsage } from '../../../shared/coding_types';
 import { TOOLS_SERVER } from '../../../shared/hook';
-import type { AgentModule, HostIO, HostTools, SdkAdapter } from '../host/protocol';
+import type { AgentModule, HostIO, HostRun, HostTools, SdkAdapter } from '../host/protocol';
 import { callTool } from '../host/tools';
 import { anthropicClient } from '../../models/adapters/clients/anthropic';
 import { mountSkills } from '../skills/mount';
@@ -154,12 +154,12 @@ const logout: AgentModule['logout'] = async (home) => {
 
 // The project's CLAUDE.md files, from the folder up to the home folder, read as text: loading them
 // through Claude's project settings would also run the repo's hooks and honor its permission rules.
-const memory = async (cwd: string): Promise<string> => {
+const memory = async (run: HostRun): Promise<string> => {
 	const parts: string[] = [];
 	const home = homedir();
-	for (let folder = cwd; folder !== home && folder !== path.dirname(folder); folder = path.dirname(folder))
+	for (let folder = run.cwd; folder !== home && folder !== path.dirname(folder); folder = path.dirname(folder))
 		for (const file of [path.join(folder, 'CLAUDE.md'), path.join(folder, '.claude', 'CLAUDE.md')]) {
-			const text = (await readFile(file, 'utf8').catch(() => '')).trim();
+			const text = hidden(run, file) ? '' : (await readFile(file, 'utf8').catch(() => '')).trim();
 			if (text) parts.unshift(`Contents of ${file} (project instructions, checked into the codebase):\n\n${text}`);
 		}
 	return parts.join('\n\n');
@@ -254,7 +254,7 @@ const runClaude: SdkAdapter = async (run, io) => {
 			await new Promise<void>((resolve) => (wake = resolve));
 		}
 	}
-	const append = [await memory(run.cwd), run.system].filter(Boolean).join('\n\n');
+	const append = [await memory(run), run.system].filter(Boolean).join('\n\n');
 	const skills = await mountSkills('claude', run.home, run.skills ?? []);
 	const tools = new Map<string, string>();
 	const paths = new Map<string, string>();

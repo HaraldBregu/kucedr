@@ -18,6 +18,8 @@ import { CODING_THINKING_LEVELS, type CodingThinkingLevel } from '../../../share
 import { TOOLS_SERVER } from '../../../shared/hook';
 import type { AgentModule, HostIO, HostRun, SdkAdapter } from '../host/protocol';
 import { mountSkills } from '../skills/mount';
+import { checkOpencode } from '../opencode';
+import { hidden } from './hidden';
 import { installed } from './installed';
 import { opencodeData } from '../../shared/opencode_data';
 import { OPENCODE_READS } from '../../shared/opencode_reads';
@@ -85,6 +87,7 @@ const start = (cwd: string, config: Config = {}, signal?: AbortSignal): Promise<
 // Servers that start at the same moment, as when several bots go on at the app's start, can find OpenCode's database locked or
 // still being made by one another and stop; such a one is started again.
 const serve = async (cwd: string, config?: Config, signal?: AbortSignal, tries = 5): ReturnType<typeof start> => {
+	await checkOpencode();
 	try {
 		return await start(cwd, config, signal);
 	} catch (error) {
@@ -254,7 +257,7 @@ const runOpencode: SdkAdapter = async (run, io) => {
 	const skills = await mountSkills('opencode', run.home, run.skills ?? []);
 	const permission = rules(run);
 	const { client, close } = await serve(run.cwd, {
-		instructions: instructions(run.cwd),
+		instructions: instructions(run.cwd).filter((file) => !hidden(run, file)),
 		skills: { paths: [skills] },
 		// A subagent's session takes over only what the session's rules deny, so every agent gets what they allow and ask too.
 		permission: Object.fromEntries(permission.filter((rule) => rule.pattern === '*').map((rule) => [rule.permission, rule.action])),
