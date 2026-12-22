@@ -10,7 +10,6 @@ import { saveEffort } from './effort/save';
 import { readPick } from './pick/read';
 import { modelGroups } from './groups';
 import { savePick } from './pick/save';
-import { DEFAULT_CHAT_SESSION_ID } from '@/contexts/chat-session';
 import type { ProviderModel } from '@shared/model_types';
 import { CUSTOM_PROVIDER_ID } from '@shared/providers/custom';
 
@@ -52,11 +51,22 @@ export function Model({
 
 	useEffect(() => {
 		let active = true;
+		const select = async (): Promise<void> => {
+			const selection = await (workspace
+				? window.app.getWorkspaceModel()
+				: Promise.all([window.agent.getProvider(), window.agent.getModelId(), sessionId ? window.agent.getSessionModel(sessionId) : undefined]).then(
+						([provider, modelId, saved]) => (sessionId ? readPick(sessionId) : undefined) ?? saved ?? { providerId: provider?.id ?? '', modelId: modelId ?? '' }
+					));
+			if (!active) return;
+			setProviderId(selection.providerId);
+			setModelId(selection.modelId);
+			setEffort(readEffort(selection.providerId, selection.modelId));
+		};
 		const refresh = async (): Promise<void> => {
 			try {
-				const [selection, configuredProviders] = await Promise.all([
-					workspace ? window.app.getWorkspaceModel() : Promise.all([window.agent.getProvider(), window.agent.getModelId(), !sessionId ? undefined : readPick(sessionId) ?? (sessionId === DEFAULT_CHAT_SESSION_ID ? undefined : window.agent.getSessionModel(sessionId))]).then(([provider, modelId, chosen]) => chosen ?? { providerId: provider?.id ?? '', modelId: modelId ?? '' }),
+				const [configuredProviders] = await Promise.all([
 					window.provider?.list('models').catch(() => []) ?? Promise.resolve([]),
+					select(),
 				]);
 				const custom = configuredProviders.find((provider) => provider.id === CUSTOM_PROVIDER_ID);
 				const groupIds = [
@@ -75,25 +85,21 @@ export function Model({
 						? current
 						: groupIds.map((id) => ({ id, discoveryLabel: discoveryLabel(id), models: providerModels(id, 'llm') }))
 				);
-				setProviderId(selection.providerId);
-				setModelId(selection.modelId);
-				setEffort(readEffort(selection.providerId, selection.modelId));
 				const catalogGroups = await modelGroups(custom);
 				if (!active) return;
 				setGroups(catalogGroups);
 				setLocalProvider(custom);
-				setProviderId(selection.providerId);
-				setModelId(selection.modelId);
-				setEffort(readEffort(selection.providerId, selection.modelId));
 			} catch {
 				if (active) setError(true);
 			}
 		};
 		void refresh();
-		const unsubscribe = window.app.onModelsChanged(() => void refresh());
+		const offModels = window.app.onModelsChanged(() => void refresh());
+		const offSessions = window.agent.onSessionsChanged(() => void select().catch(() => undefined));
 		return () => {
 			active = false;
-			unsubscribe();
+			offModels();
+			offSessions();
 		};
 	}, [workspace, sessionId]);
 
@@ -109,7 +115,7 @@ export function Model({
 			if (workspace) await window.app.setWorkspaceModel({ providerId: nextProviderId, modelId: nextModelId });
 			else if (sessionId) {
 				const pick = { providerId: nextProviderId, modelId: nextModelId };
-				const saved = sessionId !== DEFAULT_CHAT_SESSION_ID && (await window.agent.setSessionModel(sessionId, pick));
+				const saved = await window.agent.setSessionModel(sessionId, pick);
 				savePick(sessionId, saved ? undefined : pick);
 			}
 			else {

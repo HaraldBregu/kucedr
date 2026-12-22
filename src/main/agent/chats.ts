@@ -27,6 +27,9 @@ import { SessionCoordinator } from './session/coordinator';
 import { sessionWorkspace } from './session/session_session_workspace';
 import { isAnonymous } from './session/session_is_anonymous';
 import { releaseSession } from './session/release';
+import { lastModel } from './session/last_model';
+import { isUuid } from './session/session_is_uuid';
+import { pendingModels } from './session/session_pending_models';
 import { sessionModel } from './session/session_session_model';
 import { sessionStarter } from './session/session_starter';
 import { setSessionModel } from './session/session_set_session_model';
@@ -219,7 +222,7 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 		const folder = category === 'main' ? this.folder(sessionId) : undefined;
 		const runId = options.runId ?? randomUUID();
 		const profile = AGENT_TOOL_PROFILES[normalizedAgentId] ?? 'chat';
-		const chosen = category === 'main' ? (sessionModel(workspace.sessions, sessionId) ?? this.model(sessionId)) : undefined;
+		const chosen = category === 'main' ? this.getSessionModel(sessionId) : undefined;
 		const profileModel =
 			profile === 'chat'
 				? { providerId: chosen?.providerId ?? getProviderId(), modelId: chosen?.modelId ?? getModelId() }
@@ -233,7 +236,6 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 			sessionId,
 			...(pinnedProviderId ? { providerId: pinnedProviderId } : {}),
 			...(pinnedModelId ? { model: pinnedModelId, modelId: pinnedModelId } : {}),
-			...(category === 'main' && options.providerId?.trim() ? { pickModel: true } : {}),
 			...(options.sessionId && options.sessionId !== sessionId
 				? { legacySessionId: options.sessionId }
 				: {}),
@@ -249,6 +251,14 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 			workspaceId: workspace.id,
 			...(options.windowId === undefined ? {} : { windowId: options.windowId }),
 		});
+		if (category === 'main' && pinnedProviderId && pinnedModelId && (options.providerId?.trim() || (options.pickModel && !chosen))) {
+			const model = { providerId: pinnedProviderId, modelId: pinnedModelId };
+			try {
+				if (!setSessionModel(sessionId, workspace.sessions, model)) pendingModels.set(sessionId, model);
+			} catch {
+				// The run goes on with the picked model; only the chat's saved choice is missing.
+			}
+		}
 		const run = { sessionId, category, windowId: options.windowId, workspaceId: workspace.id };
 		this.onRun?.({ ...run, phase: 'started' });
 		this.onActivity?.();
@@ -381,15 +391,6 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 				type: 'run_queue_metrics',
 				queueDelayMs: Date.now() - request.queuedAt,
 			});
-			if (options.pickModel && input.providerId && input.model)
-				try {
-					setSessionModel(request.sessionId, currentWorkspace().sessions, {
-						providerId: input.providerId,
-						modelId: input.model,
-					});
-				} catch {
-					// The run goes on with the picked model; only the chat's saved choice is missing.
-				}
 
 			const timeoutController = new AbortController();
 			const startTimeout = (): void => {
@@ -553,10 +554,11 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 		);
 		if (sessionType(config.workspace.sessions, resolvedSessionId) !== 'main')
 			return Promise.reject(new Error('Only main chat sessions can be compacted.'));
+		const model = this.getSessionModel(resolvedSessionId);
 		return this.scheduler.run(
 			resolvedSessionId,
 			async () => {
-				const result = await compactConversation(config, resolvedSessionId, this.providerLimiter);
+				const result = await compactConversation(config, resolvedSessionId, model, this.providerLimiter);
 				if (result.status === 'compacted') {
 					this.compactionFailed.delete(resolvedSessionId);
 					this.heldMemory.delete(resolvedSessionId);
@@ -667,11 +669,15 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 	}
 
 	getSessionModel(sessionId: string): MemoryRoute | undefined {
-		return sessionModel(currentWorkspace().sessions, sessionId);
+		const { id: workspaceId, sessions } = currentWorkspace();
+		const id = resolveStoredSessionId(sessionId, sessions, 'main', workspaceId);
+		return sessionModel(sessions, id) ?? this.model(id) ?? (sessionStarter(sessions, id) ? undefined : lastModel(sessions, id));
 	}
 
 	setSessionModel(sessionId: string, model: MemoryRoute): boolean {
-		return setSessionModel(sessionId, currentWorkspace().sessions, model);
+		const { id: workspaceId, sessions } = currentWorkspace();
+		const id = resolveStoredSessionId(sessionId, sessions, 'main', workspaceId);
+		return isUuid(id) && setSessionModel(id, sessions, model);
 	}
 
 	editUserMessage(sessionId: string, userOffsetFromEnd: number, content?: string): Promise<boolean> {
@@ -683,6 +689,8 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 			config.workspace.id
 		);
 		const memory = this.memoryOf(resolvedSessionId);
+		const model = this.getSessionModel(resolvedSessionId);
+		if (model && !this.model(resolvedSessionId)) this.setSessionModel(resolvedSessionId, model);
 		return this.scheduler.run(
 			resolvedSessionId,
 			async () => {
@@ -698,7 +706,7 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 						?.capture(
 							resolvedSessionId,
 							loadMessages(config, resolvedSessionId),
-							chatRoute(sessionModel(config.workspace.sessions, resolvedSessionId))
+							chatRoute(model)
 						)
 						.catch(() => undefined);
 				return updated;

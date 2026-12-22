@@ -519,7 +519,7 @@ async function* loop(
 			if (!attemptCompaction) return undefined;
 			attemptCompaction = false;
 			try {
-				const checkpoint = await autoCompact(session, options.providerLimiter, signal, recordCall);
+				const checkpoint = await autoCompact(session, { providerId: provider.id, modelId }, options.providerLimiter, signal, recordCall);
 				if (checkpoint) options.heldMemory?.delete(session.id);
 				return (
 					checkpoint && {

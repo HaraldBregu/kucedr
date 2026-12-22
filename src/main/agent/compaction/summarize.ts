@@ -1,6 +1,8 @@
+import type { MemoryRoute } from '../../../shared/memory_types';
 import { resolveContextWindow } from '../../models/context';
 import { getResolvedProvider } from '../../settings_store';
 import { getCompactModel, getModelId, getModelOptions, getProviderId } from '../agent_store';
+import { chatRoute } from '../chat_route';
 import { runModelTurn } from '../runner/run_model_turn';
 import type { Message, RuntimeEvent, RuntimeInput } from '../types';
 import type { KeyedLimiter } from '../limiter';
@@ -13,16 +15,18 @@ const MAX_SUMMARY_TOKENS = 2_000;
 export async function summarize(
 	messages: Message[],
 	sessionId: string,
+	model: MemoryRoute | undefined,
 	providerLimiter: KeyedLimiter | undefined,
 	trace: (event: RuntimeEvent) => void,
 	signal?: AbortSignal
 ): Promise<string> {
 	const seeded = messages[0]?.role === 'summary';
 	let summary = seeded ? textContent(messages[0].content).trim() : '';
+	const route = chatRoute(model);
 	const profile = getCompactModel() ?? {
-		providerId: getProviderId() ?? '',
-		modelId: getModelId() ?? '',
-		options: getModelOptions(),
+		providerId: route?.providerId ?? '',
+		modelId: route?.modelId ?? '',
+		options: route?.providerId === getProviderId() && route?.modelId === getModelId() ? getModelOptions() : {},
 	};
 	const provider = getResolvedProvider(profile.providerId);
 	if (!provider || !profile.modelId) throw new Error('Chat compaction requires a configured text model.');

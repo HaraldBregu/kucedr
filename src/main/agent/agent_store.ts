@@ -15,6 +15,7 @@ import type {
 	AgentToolScope,
 } from '../../shared/agent_tools';
 import { isAgentToolConfigurable } from '../../shared/agent_tools';
+import type { MemoryRoute } from '../../shared/memory_types';
 import { agentLocation } from '../shared/agent_location';
 import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
 import { currentWorkspace } from '../workspaces/current';
@@ -88,6 +89,10 @@ function setChatModel(change: Partial<AgentMediaModelSettings>): void {
 	const store = chatOverride();
 	if (store) store.set('llm', { ...chatModel(), ...change });
 	else setAgentProfileModel('chat', 'textToText', { ...chatModel(), ...change });
+}
+export function setDefaultModel({ providerId, modelId }: MemoryRoute): void {
+	const current = chatModel();
+	if (current.providerId !== providerId || current.modelId !== modelId) setChatModel({ providerId, modelId, options: {} });
 }
 export function isModelOverridden(): boolean {
 	return chatOverride()?.has('llm') === true;
