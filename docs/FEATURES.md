@@ -269,7 +269,7 @@ MCP settings provide:
 - Dynamic discovery of local server packages from `~/.kucedr/mcp/servers` and the `mcp` folders of installed plugins. Configuring a plugin's local server copies it to `~/.kucedr/mcp/servers`.
 - A live connection test on each server's detail page that reports tool count and latency. The current Settings page has no control to remove a server, upload a local package, open its folder, or refresh the list.
 
-A custom remote or command server is added on the **Providers** page, which the settings search opens.
+No settings page adds a custom server. Servers come from plugins, from a folder in `~/.kucedr/mcp/servers`, or from an entry of a `servers.json` file there.
 
 Each discovered local server lives in its own folder and contains an `mcp.json` manifest:
 
