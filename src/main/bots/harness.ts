@@ -885,11 +885,12 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 	// A chat was stopped for good or deleted: what comes of the work it handed on, and of the commands it left running, wakes nobody,
 	// and what the coding agents there wait on from it is declined.
 	hush(session: string): void {
-		for (const job of this.jobs.values()) {
-			if (job.callerSession !== session) continue;
+		const handed = [...this.jobs.values()].filter((job) => job.callerSession === session);
+		for (const job of handed) {
 			job.silent = true;
 			for (const ask of job.open?.splice(0) ?? []) ask.resolve({ approved: false });
 		}
+		if (handed.length) this.saveWork();
 		registry.hush(session);
 	}
 

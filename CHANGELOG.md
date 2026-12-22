@@ -68,7 +68,7 @@ All notable changes to this project are documented in this file.
 - The computer may go to sleep while bots only wait for you, and a Mac no longer goes to sleep in the middle of a Codex turn after you quit Kucedr.
 - A terminal bot that works on while Kucedr restarts gets the notes that changed meanwhile, and still tells its result when you changed its type.
 - Work handed to a terminal bot no longer stays open for ever when Codex fails its first turn, which ends it as failed, or when you stop the turn and leave, which ends it as stopped after five minutes.
-- A terminal bot that cannot start on its task, such as when Claude Code asks whether to trust a new folder, shows under Needs you within half a minute, with a notification.
+- A terminal bot that cannot start on its task, such as when Claude Code asks whether to trust a new folder, shows under Needs you after half a minute, with a notification.
 - A terminal bot on Codex tells its result also when it used subagents, and opens its own session again, not one of theirs.
 - A terminal bot's session you only opened to read ends its program when you leave it. Each one ran on for good, and at 32 no terminal bot could start any more.
 - A terminal bot on Cline hands back its answer. The chat that asked was only told that the work was in a terminal, which had closed.

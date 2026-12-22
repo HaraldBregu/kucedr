@@ -889,7 +889,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			wrapAgentHandler(
 				mainAccess,
 				(sessionId: unknown): Promise<void> => {
-					return chat(sessionId).deleteSession(requireUuidSessionId(sessionId));
+					return chats.deleteSession(requireUuidSessionId(sessionId));
 				},
 				AgentChannels.deleteSession
 			)
