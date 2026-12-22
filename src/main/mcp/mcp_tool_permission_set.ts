@@ -1,4 +1,5 @@
 import type { AgentToolPermission } from '../../shared/agent_tools';
+import { limitAgentProfileMcpTools } from '../agent/agent_profiles';
 import { restrictSettingsFile } from '../shared/restrict_settings_file';
 import { getMcpToolCatalog } from './mcp_catalog_get';
 import { mcpCatalogStore } from './mcp_catalog_store';
@@ -23,4 +24,5 @@ export function setMcpToolPermission(
 		},
 	});
 	restrictSettingsFile(mcpCatalogStore.path);
+	if (permission !== 'allow') limitAgentProfileMcpTools(id, permission, toolName);
 }

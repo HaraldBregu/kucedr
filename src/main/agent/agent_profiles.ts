@@ -339,6 +339,27 @@ export function setAgentProfileTool(
 	return getAgentProfileTools(profileId);
 }
 
+export function limitAgentProfileMcpTools(
+	serverId: string,
+	permission: 'ask' | 'deny',
+	toolName?: string
+): void {
+	const looser = permission === 'deny' ? ['allow', 'ask'] : ['allow'];
+	for (const profileId of AGENT_TOOL_PROFILE_IDS) {
+		const profile = read(profileId);
+		if (!Object.hasOwn(profile.mcpTools, serverId)) continue;
+		const tools = Object.entries(profile.mcpTools[serverId]);
+		const kept = tools.filter(
+			([name, settings]) => (toolName !== undefined && name !== toolName) || !looser.includes(settings.permission)
+		);
+		if (kept.length === tools.length) continue;
+		write(profileId, {
+			...profile,
+			mcpTools: { ...profile.mcpTools, [serverId]: Object.fromEntries(kept) },
+		});
+	}
+}
+
 export function getAgentProfileGrant(
 	profileId: AgentToolProfileId,
 	tool: AgentToolReference
