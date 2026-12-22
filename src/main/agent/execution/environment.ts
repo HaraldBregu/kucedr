@@ -4,7 +4,7 @@ const INHERITED =/^(?:PATH|HOME|USER|LOGNAME|LANG|LC_[A-Z_]+|TERM|COLORTERM|TMPD
 const BOOTSTRAP = /^(?:NODE_OPTIONS|NODE_PATH|ELECTRON_RUN_AS_NODE|ELECTRON_NO_ASAR|LD_.*|DYLD_.*|BASH_ENV|ENV|SHELLOPTS|BASHOPTS|ZDOTDIR)$/i;
 // The sandbox launcher runs outside the sandbox and finds its programs through these, so a caller
 // may never set them; a name outside the portable set could be an exported shell function.
-const LAUNCHER = /^(?:PATH|PATHEXT|ComSpec|SystemRoot|WINDIR|IFS|PS4|PROMPT_COMMAND|BASH_FUNC_.*)$/i;
+const LAUNCHER = /^(?:PATH|PATHEXT|ComSpec|SystemRoot|WINDIR|IFS|PS4|PROMPT_COMMAND|BASH_FUNC_.*|GCONV_PATH|LOCPATH|NLSPATH)$/i;
 const NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
 export function commandEnvironment(input: Record<string, string> = {}, inherited: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
