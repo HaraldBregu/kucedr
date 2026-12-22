@@ -147,6 +147,7 @@ import type { BotMessage } from '../../shared/messaging';
 import type { BotJob, BotJobs } from './tools/bots/delegate';
 import { scrub } from '../shield/scrub';
 import { sealLine } from '../vault/seal_line';
+import { isVaultLocked } from '../vault/locked';
 import { registerVaultHook } from '../vault/state';
 import { unsealLine } from '../vault/unseal_line';
 
@@ -253,6 +254,8 @@ export class Agent {
 	private readonly botTasks = new Map<string, TaskRun>();
 	// What the bots had open when the app closed, by chat, until it goes on.
 	private readonly left = new Map<string, OpenWork>();
+	// The same as saved, when this start could not read it: it is saved again as it is.
+	private unread: OpenWork[] = [];
 	private readonly tries = new Map<string, NonNullable<OpenWork['tries']>>();
 	// The app is quitting: what ends now goes on at the next start, so it is not kept as ended.
 	private leaving = false;
@@ -472,7 +475,7 @@ export class Agent {
 				...work.get(session),
 				bot,
 				session,
-				...(queued ? { text: sealLine(queued) } : {}),
+				...(queued ? { text: queued } : {}),
 				...(chain?.length ? { chain } : {}),
 				...(tries ? { tries } : {}),
 				...more,
@@ -488,22 +491,30 @@ export class Agent {
 			const { open: _open, unanswered: _unanswered, ...kept } = job;
 			add(job.session, job.bot, { job: sealLine(JSON.stringify(kept)) });
 		}
-		botStore().set(
-			'left',
-			[...work.values()].map((item) => (item.status ? { ...item, status: { ...item.status, task: sealLine(item.status.task) } } : item))
-		);
+		botStore().set('left', [
+			...this.unread,
+			...[...work.values()].map((item) => ({
+				...item,
+				...(item.text ? { text: sealLine(item.text) } : {}),
+				...(item.status ? { status: { ...item.status, task: sealLine(item.status.task) } } : {}),
+			})),
+		]);
 	}
 
 	// What the bots had open when the app closed goes on: the programs of their terminal chats and the turns of their coding
 	// agents ran on in the agents daemon and are followed again, and any other bot is told to go on.
 	// ponytail: a reply to another user's bot is lost when messaging is not connected yet as its task ends.
 	private restore(): void {
-		for (const { tries, ...item } of botStore().get('left')) {
+		const saved = botStore().get('left');
+		// Without the vault key none of it can be read, so it stays on disk for a start that has the key.
+		if (isVaultLocked()) this.unread = saved;
+		for (const { tries, ...item } of this.unread.length ? [] : saved) {
 			let job: BotJobRecord | undefined;
-			let { status } = item;
+			let { status, text } = item;
 			try {
 				job = item.job ? (JSON.parse(unsealLine(item.job)) as BotJobRecord) : undefined;
 				status &&= { ...status, task: unsealLine(status.task) };
+				text &&= unsealLine(text);
 			} catch (error) {
 				console.warn('[Bot]', 'A task that was open could not be read.', error);
 				continue;
@@ -522,7 +533,7 @@ export class Agent {
 			if (tries) this.tries.set(item.session, tries);
 			// A task sent to another machine is only waited for, and an ended one only leads to who hears of the next.
 			if (job?.status === 'running' && job.address) this.awaitWord(job, REMOTE_LATE_MS, 'No answer came. One sent while Kucedr was closed is lost.');
-			else if (!job || job.status === 'running') this.left.set(item.session, { ...item, status });
+			else if (!job || job.status === 'running') this.left.set(item.session, { ...item, status, text });
 		}
 		this.restored = this.goOn().catch((error: unknown) => console.error('[Bot]', 'Open work could not go on.', error));
 	}
@@ -560,7 +571,7 @@ export class Agent {
 					this.tries.set(session, { count, at: Date.now() });
 					// A coding agent may have been cut off before it had the message it was to work on.
 					const asked = bot.harness && lastAsked(sessions, session, GO_ON);
-					const start = text && end ? { text: unsealLine(text) } : { internal: asked ? `${GO_ON} If you do not know it yet, this is the last message you were given:\n\n${asked}` : GO_ON };
+					const start = text && end ? { text } : { internal: asked ? `${GO_ON} If you do not know it yet, this is the last message you were given:\n\n${asked}` : GO_ON };
 					whenOnline(bot, session, () => {
 						if (this.left.has(session)) this.follow(session, workspaceId, start);
 						return true;
@@ -572,7 +583,7 @@ export class Agent {
 		}
 		this.saveWork();
 		await this.terminals?.ready();
-		this.coding?.endHeld(held);
+		if (!this.unread.length) this.coding?.endHeld(held);
 	}
 
 	// Work of before the app closed goes on in its chat: attach, its coding agent's turn; internal, what the bot is told; text,

@@ -18,6 +18,7 @@ import type {
 } from '../../shared/coding_types';
 import { writeFileAtomic } from '../browser/write';
 import { readSealed } from '../vault/read';
+import { isVaultLocked } from '../vault/locked';
 import { seal } from '../vault/seal';
 import type { Coder } from './coding';
 import { codingSessionsLocation } from './location';
@@ -142,6 +143,8 @@ export class CodingSessions {
 	// Read on first use, not at startup: the vault key can only be read once the app is ready.
 	private get live(): Map<string, Live> {
 		if (this.loaded) return this.loaded;
+		// Without the vault key the saved sessions stay as they are until it can be read.
+		if (isVaultLocked()) return new Map();
 		this.loaded = this.load();
 		this.drain();
 		return this.loaded;
