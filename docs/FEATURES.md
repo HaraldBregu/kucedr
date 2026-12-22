@@ -482,6 +482,10 @@ There are no bundled app source folders in this checkout. The built-in Workspace
 - Pages have find, zoom, print, save as one MHTML file, full screen, developer tools and right-click menus. Settings → Shortcuts lists the keys.
 - Several downloads run at once, each after the user agrees, and a sign-in window opens for sites that ask for a name and password. Settings → Browser chooses the search engine and clears cookies and site data.
 
+### Terminal
+
+- Shells in a drawer under the chat, opened with the Terminal button in the sidebar footer, the `/` menu or Ctrl+`, and the coding agents of terminal bots in their own programs. Both split into panes, search their output and open the files and links printed in them. In zsh and bash each command shows how it ended, and its output can be copied or put in the chat's message. See [Terminal](TERMINAL.md#in-the-window).
+
 ## 7. Privacy, storage, and security
 
 ### Local data

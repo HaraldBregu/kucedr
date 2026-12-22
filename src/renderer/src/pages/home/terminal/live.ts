@@ -13,6 +13,7 @@ import { finding, type Finding } from './finding';
 import { binding, type Command } from './keys';
 import { links } from './links';
 import { local } from './local';
+import { named } from './named';
 import { paste } from './paste';
 import { quote } from './quote';
 import { replay } from './replay';
@@ -133,7 +134,8 @@ export function liveTerminal(
 	// The terminal's answers to queries in a replay are not sent, nor its notices shown: the program had them when it asked, and
 	// again they would be typed.
 	let replaying = false;
-	// Marks what happened in the terminal unless it has the focus; text: a notice too when it is out of sight.
+	// Marks what happened in the terminal unless it has the focus; text: a notice too when it is out of sight. A notice can be read
+	// on when the app is locked, so it names the program alone, not what it was given or says.
 	const mark = (what: Mark, text?: string): void => {
 		if (replaying) return;
 		const away = !document.hasFocus() || !element.offsetParent;
@@ -142,6 +144,7 @@ export function liveTerminal(
 		if (text && away) void window.app.notify(text).catch(() => undefined);
 		notify();
 	};
+	const name = (command = ''): string => named(command) ?? i18next.t('terminal.title', 'Terminal');
 	const marks = track(term, {
 		replaying: () => replaying,
 		host: () => info?.host,
@@ -153,14 +156,14 @@ export function liveTerminal(
 		ended: (block) => {
 			const { text, code, took = 0 } = block;
 			const bad = failed(block);
-			const values = { command: text.split('\n')[0].slice(0, 40), time: time(took), code };
+			const values = { name: name(text), time: time(took), code };
 			mark(
 				bad ? 'failed' : 'done',
 				took < attention
 					? undefined
 					: bad
-						? i18next.t('terminal.failedNotice', { ...values, defaultValue: '{{command}} failed after {{time}} with exit code {{code}}.' })
-						: i18next.t('terminal.doneNotice', { ...values, defaultValue: '{{command}} finished in {{time}}.' })
+						? i18next.t('terminal.failedNotice', { ...values, defaultValue: '{{name}} failed after {{time}} with exit code {{code}}.' })
+						: i18next.t('terminal.doneNotice', { ...values, defaultValue: '{{name}} finished in {{time}}.' })
 			);
 		},
 	});
@@ -173,7 +176,8 @@ export function liveTerminal(
 		},
 		bell: () => mark('bell'),
 		// Main reads what a bot's program tells its terminal, and tells the user.
-		notice: (text) => mark('bell', start.program && !live.shell ? undefined : text.slice(0, 120)),
+		notice: () =>
+			mark('bell', start.program && !live.shell ? undefined : i18next.t('terminal.callNotice', { name: name(marks.current?.text), defaultValue: '{{name}} calls for you.' })),
 		progress: (percent) => {
 			live.progress = percent;
 			notify();

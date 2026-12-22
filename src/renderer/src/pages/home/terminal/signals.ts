@@ -4,7 +4,7 @@ export interface Signals {
 	// What the program calls itself, and whether it shows that it is at work.
 	readonly title: (title: string, busy: boolean) => void;
 	readonly bell: () => void;
-	readonly notice: (text: string) => void;
+	readonly notice: () => void;
 	// In percent, or nothing once it is done.
 	readonly progress: (percent?: number) => void;
 	readonly copy: (text: string) => void;
@@ -23,16 +23,14 @@ export function signals(term: Terminal, told: Signals): (dark: boolean) => void 
 		const [, signs, text] = /^((?:[\s\u2800-\u28ff\u25d0-\u25d3✳✶✻✽✢·●○*]|\[ [!.] \])*)(.*)$/su.exec(title) ?? ['', '', title];
 		told.title(text.replace(/\p{Cc}/gu, '').trim(), /[\u2800-\u28ff\u25d0-\u25d3]/u.test(signs));
 	});
-	const plain = (text: string): string => text.replace(/\p{Cc}/gu, ' ').trim();
 	parser.registerOscHandler(9, (data) => {
 		const [, state, percent] = /^4;(\d)(?:;(\d+))?/.exec(data) ?? [];
 		if (state !== undefined) told.progress(state === '1' || state === '4' ? Math.min(100, Number(percent) || 0) : undefined);
-		else if (!/^\d+(?:;|$)/.test(data)) told.notice(plain(data));
+		else if (!/^\d+(?:;|$)/.test(data)) told.notice();
 		return true;
 	});
 	parser.registerOscHandler(777, (data) => {
-		const [kind, ...parts] = data.split(';');
-		if (kind === 'notify') told.notice(plain(parts.join(' ')));
+		if (data.startsWith('notify;')) told.notice();
 		return true;
 	});
 	parser.registerOscHandler(52, (data) => {

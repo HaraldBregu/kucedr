@@ -1,7 +1,8 @@
 import { terminalPrograms, type TerminalProgram } from '@shared/terminal';
+import { named } from './named';
 
-// The coding agent a command line starts, if any, with the variables and the folder before its name left out.
+// The coding agent a command line starts, if any.
 export function agent(command: string): TerminalProgram | undefined {
-	const name = /^(?:\w+=\S*\s+)*(?:\S*[\\/])?([\w-]+)/.exec(command)?.[1];
+	const name = named(command);
 	return terminalPrograms.find((program) => program === name);
 }
