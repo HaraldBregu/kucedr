@@ -1,6 +1,7 @@
 import { existsSync, lstatSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import type { AgentSessionSummary } from '../../../shared/agent_types';
+import { VaultError } from '../../vault/error';
 import { readSealed } from '../../vault/read';
 import { SESSION_INFO_FILE, SESSION_MESSAGES_FILE, SESSION_RUN_FILE, type SessionCategory } from './session_types';
 import { DEFAULT_CATEGORY } from './session_types';
@@ -42,7 +43,12 @@ function sessionTitle(
 	if (typeof info.autoTitle === 'string') return info.autoTitle;
 	const cached = titles.get(messagesPath);
 	if (cached?.at === messagesAt) return cached.title;
-	const title = messagesTitle(loadMessagesBySessionId(sessionId, root, false));
+	let title = '';
+	try {
+		title = messagesTitle(loadMessagesBySessionId(sessionId, root, false));
+	} catch (error) {
+		if (!(error instanceof VaultError && error.damaged)) throw error;
+	}
 	titles.set(messagesPath, { at: messagesAt, title });
 	return title;
 }
