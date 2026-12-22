@@ -3,12 +3,10 @@ import { configuredPluginSettings } from '../plugins/configured';
 import { listChannels } from './list';
 import { channelRecord } from './record';
 import { running } from './running';
-import { channelStore } from './store';
 
-/** What Settings shows: the shared tool selection and each channel with its state. No saved value is included. */
+/** What Settings shows: each channel with its state. No saved value is included. */
 export function channelsState(): ChannelsState {
 	return {
-		tools: channelStore().get('tools'),
 		channels: listChannels().map((channel) => {
 			const record = channelRecord(channel.id);
 			const live = running.get(channel.id);

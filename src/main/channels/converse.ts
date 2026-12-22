@@ -1,0 +1,32 @@
+import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
+import { channelPlace } from './place';
+import type { ChannelIo } from './receive';
+import { channelRecord } from './record';
+
+const MOVES = 10;
+
+export async function converse(
+	id: string,
+	from: { sender: string; conversation: string },
+	text: string,
+	at: number,
+	run: ChannelIo['run']
+): Promise<unknown> {
+	let place = channelPlace(id, from.conversation);
+	for (let moves = 0; moves <= MOVES; moves += 1) {
+		const reply = await run(place.session, text, {
+			workspace: place.workspace.id,
+			at,
+			...(moves
+				? { note: `This chat now works in the workspace "${place.workspace.name}". Go on there with what the user asked; when nothing is left to do, tell them where you are.` }
+				: {}),
+		});
+		const { links, session, workspace = DEFAULT_WORKSPACE } = channelRecord(id);
+		if (!Object.hasOwn(links, from.sender)) return undefined;
+		if (workspace === place.workspace.id || session !== place.session) return reply;
+		const next = channelPlace(id, from.conversation);
+		if (next.session !== place.session) return reply;
+		place = next;
+	}
+	throw new Error(`the agent changed workspace more than ${MOVES} times for this message, so it was stopped.`);
+}

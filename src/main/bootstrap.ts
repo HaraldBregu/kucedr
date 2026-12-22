@@ -28,6 +28,7 @@ import type { WorkEvent } from '../shared/event_types';
 import { app } from 'electron';
 import { existsSync } from 'node:fs';
 import { infoFile } from './agent/session/session_info_file';
+import { channelCase } from './channels/case';
 import { readWorkspaces } from './workspaces/read';
 import { resolveWorkspace } from './workspaces/resolve';
 import { withinWorkspace } from './workspaces/within';
@@ -104,15 +105,16 @@ export function bootstrapServices(): BootstrapResult {
 				? workspaceId
 				: DEFAULT_WORKSPACE;
 			if (!existsSync(infoFile(resolveWorkspace(target).sessions, sessionId))) return;
+			const chat = channelCase(sessionId, target);
 			const sent = withinWorkspace(target, () =>
 				agentService.send('', 'main', {
 					type: 'default',
-					sessionId,
+					sessionId: chat,
 					...(report === undefined ? { attach: true } : { internal: report }),
 					streamEvent: (event) => eventBus.broadcastToWindows(AgentChannels.response, event),
 				})
 			);
-			eventBus.broadcastToWindows(AgentChannels.runStarted, { sessionId, workspaceId: target });
+			eventBus.broadcastToWindows(AgentChannels.runStarted, { sessionId: chat, workspaceId: target });
 			return sent;
 		});
 		return run.catch((error: unknown) =>

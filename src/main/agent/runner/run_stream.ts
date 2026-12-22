@@ -50,6 +50,8 @@ import { projectHistory } from '../compaction/projection';
 import { runToolCalls } from './run_tool_calls';
 import { runMcpRecovery } from './run_mcp_recovery';
 import { mcpAuthorizationStopped } from './mcp_authorization_stopped';
+import { movedWorkspace } from './moved';
+import { unbound } from './unbound';
 import { filterProfileTools, filterTools } from './run_tools';
 import { isAgentToolAllowedForProfile } from '../../../shared/agent_tools';
 import { pinnedSkillIds } from './run_skill_ids';
@@ -75,6 +77,7 @@ import type { BotJobs } from '../tools/bots/delegate';
 import { botTool } from '../tools/bots/bot';
 import { callerTool } from '../tools/bots/caller';
 import { setupTool } from '../tools/bots/setup';
+import { switchWorkspaceTool } from '../tools/system/workspace';
 import type { CodingSessions } from '../../coding/background';
 import { digest } from '../../events/digest';
 import { resolveMcpServerHint } from './run_mcp_hint';
@@ -281,6 +284,7 @@ async function* loop(
 			tools.push(botTool(options.bots.jobs, options.bots.chain, options.coding));
 		if (session.category === 'main' && options.bots && options.bots.chain.length > 1)
 			tools.push(callerTool(options.bots.jobs));
+		if (input.channel) tools.push(switchWorkspaceTool(input.channel, session.id));
 		// Only with the user in the chat: what a bot reads while it works alone must not be able to reschedule it.
 		if (session.category === 'main' && bot && options.bots && input.approvalWindowId !== undefined)
 			tools.push(setupTool(options.bots.chain.at(-1)!));
@@ -410,6 +414,7 @@ async function* loop(
 				...(promptCapabilities ? { promptCapabilities } : {}),
 				...(input.scope ? { scope: input.scope } : {}),
 				toolProfile,
+				...(input.granted ? { granted: true } : {}),
 				trace: recordCall,
 			};
 			tools.push(subagentTool(config, childTools, childRuntime));
@@ -440,6 +445,7 @@ async function* loop(
 				'process',
 				'subagent',
 				'caller',
+				'switch_workspace',
 				'setup',
 				'bot',
 				'profile',
@@ -687,6 +693,7 @@ async function* loop(
 					false,
 					profile
 				);
+				if (input.channel) builtPrompt += `\n\n${input.channel.note}`;
 				promptKey = turnKey;
 			}
 			if (finalization && finalization !== notedFinalization) {
@@ -701,7 +708,7 @@ async function* loop(
 				notedSynthesis = true;
 			}
 			const history = withSkillContext(modelHistory(), session.runContext.loadedSkills);
-			const turn = yield* runModelTurn(
+			const turn = yield* unbound(session, runModelTurn(
 				input,
 				// Read again each turn: an account provider's key is a sign-in token that is refreshed during a long run.
 				getResolvedProvider(provider.id) ?? provider,
@@ -731,7 +738,8 @@ async function* loop(
 				budget,
 				compactable ? compactHistory : undefined,
 				chatBudget
-			);
+			));
+			if (!turn) continue;
 
 			if (
 				turn.stopReason === 'max_tokens' &&
@@ -873,6 +881,14 @@ async function* loop(
 			} catch (error) {
 				addToolResults(session, turn.toolCalls);
 				throw error;
+			}
+			if (pendingToolCalls.some(movedWorkspace)) {
+				if (session.runContext.skillsTracked)
+					session.messages.at(-1)!.skillIds = session.runContext.loadedSkills.filter((skill) => !skill.released).map((skill) => skill.id);
+				addToolResults(session, turn.toolCalls);
+				session.stopReason = 'moved';
+				yield { type: 'run_finished', result: toResult(session, 'success') };
+				return;
 			}
 			const failedMcpCall = pendingToolCalls.find((call) => call.result?.authorizationRequired);
 			let recovered = false;

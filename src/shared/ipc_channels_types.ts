@@ -689,7 +689,6 @@ export interface AppInvokeChannelMap {
 	[AppChannels.messagingStatus]: { args: []; result: import('./messaging').MessagingStatus };
 	[AppChannels.messagingSet]: { args: [enabled: boolean]; result: import('./messaging').MessagingStatus };
 	[AppChannels.channelsState]: { args: []; result: import('./channel').ChannelsState };
-	[AppChannels.channelsTools]: { args: [tools: string[]]; result: import('./channel').ChannelsState };
 	[AppChannels.channelsEnable]: { args: [id: string, enabled: boolean]; result: import('./channel').ChannelsState };
 	[AppChannels.channelsCode]: { args: [id: string]; result: string };
 	[AppChannels.channelsUnlink]: { args: [id: string, sender: string]; result: import('./channel').ChannelsState };

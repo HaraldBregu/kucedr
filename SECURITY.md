@@ -70,6 +70,9 @@ app-store JSON values, prompts, shared logs, or committed MCP manifests.
   Trusted locations, prior authorization, or explicit allow rules can permit actions without another prompt.
 - Actions that resolve to `ask` are denied when a run has no interactive window. This does not prevent
   background tasks from using actions already allowed by their configuration.
+- Chats from a linked channel are the exception: nobody can approve anything there, so actions that
+  resolve to `ask` run, commands outside the sandbox included, in every workspace. Link only a phone
+  you trust with the computer, and unlink a lost one in Settings › Channels.
 - MCP approval follows each server's settings. Local stdio servers run as local processes, and remote
   servers receive data supplied to their tools. Review servers and their approval settings before enabling them.
 - Coder tools and native terminal processes can execute with the desktop user's authority. A project

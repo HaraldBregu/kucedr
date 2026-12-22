@@ -34,6 +34,7 @@ export interface AgentRunRecord<TOptions = unknown> {
 	waiting?: string;
 	waitingCall?: string;
 	completion?: Promise<AgentRunOutcome>;
+	silent?: boolean;
 }
 
 export type AgentRunRegistry<TOptions = unknown> = Map<string, AgentRunRecord<TOptions>>;

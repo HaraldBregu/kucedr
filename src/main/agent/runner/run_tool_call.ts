@@ -66,9 +66,8 @@ export interface ToolCallSecurityContext {
 	fullAccess?: boolean;
 	// Set on every bot run: the tools that ask the user first; without a window to ask in, they are refused.
 	botAsk?: readonly string[];
-	// A linked sender's message in a chat that came from a channel: its tools were selected for it, so a call that would ask runs,
-	// unless what it touches needs the user (a place outside the trusted folders, a key file, the host, a site not yet allowed);
-	// that and what is refused stay refused.
+	// A chat that came from a channel: nobody there can approve anything, so a call that would ask runs. What is refused for
+	// everyone stays refused.
 	granted?: boolean;
 	coding?: Pick<CodingSessions, 'holder'>;
 }
@@ -372,30 +371,18 @@ export async function* runToolCall(
 		// One of the user's own bots runs a call that asks only because its tool is set to ask, the call itself being allowed: in the
 		// background, where nobody can answer, and in a chat for a tool not on its own ask-first list. A call that asks for what it
 		// touches (a key file, a place outside the trusted folders, the host, a new site, an approval, a plugin's new rights) still
-		// asks in a chat and is refused in the background. A linked sender's message in a chat that came from a channel asks for
-		// nothing: its tools were selected for it, but nobody there can open a place outside the trusted folders, a key file, the
-		// host or a new site, so such a call is refused.
-		const touches = (): boolean =>
-			resolvePermission({
-				access: declaredAccess(),
-				permissions: getPermissions(),
-				setting: 'allow',
-				interactive: true,
-				context,
-				hostAllowed: listed,
-			}).mode !== 'allow';
+		// asks in a chat and is refused in the background. A chat that came from a channel runs every call that would ask.
 		const unasked = (mode: PermissionMode): PermissionMode =>
 			mode === 'ask' &&
-			!plugged?.changed &&
-			((security.granted && !touches()) ||
-				(security.fullAccess &&
+			(security.granted ||
+				(!plugged?.changed &&
+					security.fullAccess &&
 					(!botAsks || security.windowId === undefined) &&
 					checkPermission('allow').mode === 'allow'))
 				? 'allow'
 				: mode;
 		let permission = unasked(resolution.mode);
-		const nobodyToAsk =
-			(security.botAsk !== undefined || security.granted === true) && security.windowId === undefined && permission === 'ask';
+		const nobodyToAsk = security.botAsk !== undefined && security.windowId === undefined && permission === 'ask';
 		if (nobodyToAsk) permission = 'deny';
 
 		const timed =
@@ -498,9 +485,7 @@ export async function* runToolCall(
 		if (permission === 'deny') {
 			emitLimited('tool.denied', actor, { tool: tool.id });
 			output = nobodyToAsk
-				? security.granted
-					? `Error: '${toolCall.name}' needs the user's approval${resolution.reason === 'host_execution' ? ' to run outside the sandbox' : resolution.approvalTargets.length ? ` for ${resolution.approvalTargets.join(', ')}` : ''}, which cannot be given from a chat app. Go on without it, or tell the user they can trust that place in Kucedr's Settings or ask from the app.`
-					: `Error: '${toolCall.name}' needs the user's approval and nobody can give it in this task. Go on without it, or report back that it is needed.`
+				? `Error: '${toolCall.name}' needs the user's approval and nobody can give it in this task. Go on without it, or report back that it is needed.`
 				: `Error: permission denied for '${toolCall.name}'. Do not reach the same place or result another way; tell the user what was not done.`;
 			isError = true;
 		} else if (exhausted()) {
@@ -564,7 +549,7 @@ export async function* runToolCall(
 								Promise.resolve(tool.run(canonicalInput, toolSignal))
 							)
 						);
-					const approved = permissionOutcome === 'approve' ? resolution.grants : [];
+					const approved = permissionOutcome === 'approve' || security.granted ? resolution.grants : [];
 					if (carried.length) toolCall.sent = carried;
 					const record = (failed: boolean): void => {
 						if (!history || historyTargets.length === 0) return;

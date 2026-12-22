@@ -272,7 +272,6 @@ export const AppChannels = {
 	messagingStatus: 'app:messaging-status',
 	messagingSet: 'app:messaging-set',
 	channelsState: 'app:channels-state',
-	channelsTools: 'app:channels-tools',
 	channelsEnable: 'app:channels-enable',
 	channelsCode: 'app:channels-code',
 	channelsUnlink: 'app:channels-unlink',

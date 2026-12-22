@@ -1,9 +1,6 @@
 /** How long a link code works. */
 export const LINK_CODE_MS = 10 * 60_000;
 
-/** The tools a channel's chat may be given: the core, media, skill, task and bot tools, and web search. */
-export const CHANNEL_TOOLS: readonly string[] = ['read', 'write', 'edit', 'patch', 'bash', 'process', 'subagent', 'search_web', 'media', 'skill', 'task', 'bot'];
-
 /** A sender allowed to write through a channel. */
 export interface ChannelLink {
 	readonly sender: string;
@@ -41,8 +38,6 @@ export interface ChannelInfo {
 }
 
 export interface ChannelsState {
-	/** The tools the agent has in a chat that comes from a channel; they run without asking. */
-	readonly tools: readonly string[];
 	readonly channels: readonly ChannelInfo[];
 }
 

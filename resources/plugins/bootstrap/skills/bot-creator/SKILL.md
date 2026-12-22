@@ -1,7 +1,7 @@
 ---
 name: bot-creator
 description: Create, change, try out or delete a Kucedr bot - a named helper in the current workspace's Bots sidebar with its own instructions, avatar, model or coding agent, tools, skills, folder and background tasks. Use when the user asks to make a bot, set one up for a job or a schedule, give a bot tools, skills, a folder or a coding agent such as Claude Code or Codex, change what a bot does or when it runs by itself, rename or remove a bot, even if they call it an assistant, agent or helper. Not for handing an existing bot a piece of work, nor for working out which bots a goal needs (mvp-creator).
-version: 3.0.1
+version: 3.0.2
 harnesses: [kucedr]
 license: MIT
 metadata:
@@ -18,7 +18,7 @@ Makes, changes and deletes the user's bots through the `bot` tool. The app store
 - **It answers through a model or a coding agent.** On a model it has Kucedr's tools, under its own ids: one tool per action, such as `web_browser_open` for `use_web_browser` action `open`. On a coding agent (`harness`, such as Claude or Codex) it has that agent's tools, skills and MCP servers instead; with `harness.terminal` the user talks to the agent's own program in a terminal.
 - **It works when asked, or by itself.** In its own chat, when the main agent or another bot hands it work, and in its background `tasks`, each started by a trigger: a schedule, a file change, the app start, a web request, another bot finishing, or a signal of the computer.
 - **It has its own memory and folder.** Memory is per bot; it works in the workspace files, or in its own `folder`.
-- **Only the main chat manages bots.** `create`, `update` and `delete` are refused in a bot's own chat and in runs that no message of the user started, such as one that answers a bot's report. In the app each call asks the user once to approve; in a chat that came from a chat app, such as Telegram, nothing asks, and you cannot tell the two apart. So always get the user's yes in step 7, and change or delete only what they asked for. A call saves nothing when one entry is invalid.
+- **Only the main chat manages bots.** `create`, `update` and `delete` are refused in a bot's own chat. In the app each call asks the user once to approve, and is refused in a run that no message of the user started, such as one that answers a bot's report. In a chat that came from a chat app, such as Telegram, where your instructions have a Chat app section, nothing asks, so never make such a call there in answer to a report. Always get the user's yes in step 7, and change or delete only what they asked for. A call saves nothing when one entry is invalid.
 
 ## Workflow
 

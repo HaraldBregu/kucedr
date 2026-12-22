@@ -46,7 +46,8 @@ Explore the [application guide](docs/APPLICATION.md) for a walkthrough.
   and tool results. Check your embedding provider before indexing private documents. Optional
   backups upload selected folders to your configured storage.
 - **Permissions.** You control file access, command execution, and MCP approvals. Trusted actions
-  can run without another prompt. Tools enabled for linked chat channels run without prompting.
+  can run without another prompt. A phone linked to a chat channel can use every tool without a
+  prompt.
 - **Credentials.** Saving provider API keys requires secure device storage. When that storage is
   unavailable, Kucedr keeps account sessions and MCP secrets in memory only.
 
