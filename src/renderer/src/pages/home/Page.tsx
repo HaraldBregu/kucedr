@@ -340,9 +340,10 @@ function PageContent(): ReactElement {
 	);
 	const voiceCall = (location.state as { voice?: string } | null)?.voice === chatSessionId;
 	useEffect(() => {
-		if ((location.state as { openExtension?: OpenExtension } | null)?.openExtension) {
-			navigate(location, { replace: true, state: null });
-		}
+		const requested = (location.state as { openExtension?: OpenExtension } | null)?.openExtension;
+		if (!requested) return;
+		setOpenExtension(requested);
+		navigate(location, { replace: true, state: null });
 	}, [location, navigate]);
 
 	useEffect(() => {
@@ -354,7 +355,7 @@ function PageContent(): ReactElement {
 			updateMode('chat');
 		};
 		const search = (event: Event): void => {
-			setChatSearch((event as CustomEvent<{ query: string; position: number }>).detail);
+			setChatSearch((event as CustomEvent<{ query: string; position: number; session: string }>).detail);
 		};
 		window.addEventListener(APP_EVENTS.openExtension, open);
 		window.addEventListener(APP_EVENTS.focusChatInput, close);
@@ -367,15 +368,21 @@ function PageContent(): ReactElement {
 			window.removeEventListener(APP_EVENTS.searchChat, search);
 		};
 	}, [updateMode]);
-	const requestedEvent = (location.state as { event?: string } | null)?.event;
+	const [requestedEvent, setRequestedEvent] = useState<string>();
+	useEffect(() => {
+		const event = (location.state as { event?: string } | null)?.event;
+		if (!event) return;
+		setRequestedEvent(event);
+		navigate(location.pathname, { replace: true, state: null });
+	}, [location.state, location.pathname, navigate]);
 	useEffect(() => {
 		if (!requestedEvent || agent.opening) return;
 		const timer = window.setTimeout(() => {
+			setRequestedEvent(undefined);
 			window.dispatchEvent(new Event(requestedEvent));
-			navigate(location.pathname, { replace: true, state: null });
 		});
 		return () => window.clearTimeout(timer);
-	}, [requestedEvent, agent.opening, location.pathname, navigate]);
+	}, [requestedEvent, agent.opening]);
 	const [online, setOnline] = useState(navigator.onLine);
 	useEffect(() => {
 		const update = (): void => setOnline(navigator.onLine);
@@ -387,8 +394,8 @@ function PageContent(): ReactElement {
 		};
 	}, []);
 	const visibleMessages = useMemo(
-		() => agent.chatState.messages.filter((message) => message.id !== welcomeMessage.id),
-		[agent.chatState.messages]
+		() => (agent.opening ? [] : agent.chatState.messages.filter((message) => message.id !== welcomeMessage.id)),
+		[agent.chatState.messages, agent.opening]
 	);
 	const promptHistory = useMemo(
 		() =>
@@ -426,7 +433,7 @@ function PageContent(): ReactElement {
 	}, [agent.isLoading, chatSessionId]);
 	const links = useMemo(() => chatLinks(visibleMessages, workspaceIndex), [visibleMessages, workspaceIndex]);
 	useEffect(() => {
-		setChatSearch((current) => (!current.query || current.session === chatSessionId ? current : current.session === undefined ? { ...current, session: chatSessionId } : { query: '' }));
+		setChatSearch((current) => (!current.query || current.session === chatSessionId ? current : { query: '' }));
 	}, [chatSessionId]);
 	const activity = useActivity();
 	const codingSessions = useMemo(() => activity.sessions.filter((session) => session.chatId === chatSessionId), [activity.sessions, chatSessionId]);
