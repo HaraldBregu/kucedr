@@ -4,6 +4,7 @@ import { BROWSER_TIMEOUT_MS as NAVIGATION_TIMEOUT_MS, TOR_TIMEOUT_MS as TOR_NAVI
 
 export function settle(contents: WebContents, start: () => void, signal?: AbortSignal): Promise<void> {
 	const timeout = tabFor(contents)?.route === 'tor' ? TOR_NAVIGATION_TIMEOUT_MS : NAVIGATION_TIMEOUT_MS;
+	const { session } = contents;
 	return new Promise<void>((resolve, reject) => {
 		const done = (error?: unknown): void => {
 			clearTimeout(timer);
@@ -11,7 +12,7 @@ export function settle(contents: WebContents, start: () => void, signal?: AbortS
 			contents.off('did-navigate-in-page', ready);
 			contents.off('did-fail-load', failed);
 			contents.off('destroyed', closed);
-			contents.session.off('will-download', held);
+			session.off('will-download', held);
 			signal?.removeEventListener('abort', aborted);
 			if (error) reject(error);
 			else resolve();
@@ -39,7 +40,7 @@ export function settle(contents: WebContents, start: () => void, signal?: AbortS
 		contents.on('did-navigate-in-page', ready);
 		contents.on('did-fail-load', failed);
 		contents.on('destroyed', closed);
-		contents.session.on('will-download', held);
+		session.on('will-download', held);
 		signal?.addEventListener('abort', aborted, { once: true });
 		start();
 	});
