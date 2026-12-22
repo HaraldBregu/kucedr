@@ -3,6 +3,7 @@ import { existsSync, readdirSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { DEFAULT_WORKSPACE } from '../../../shared/workspaces_types';
+import { mcpLocalRoot } from '../../mcp/mcp_local_root';
 import { realPath } from '../../shared/real_path';
 import { CODER_SHARED, secretStores } from '../../shared/secret_stores';
 import { userDataLocation } from '../../shared/user_data_location';
@@ -76,6 +77,7 @@ export function protectedRoots(): { read: string[]; write: string[]; writable: s
 	const write = [
 		...read,
 		data,
+		mcpLocalRoot(),
 		...['.zshrc', '.zprofile', '.zshenv', '.zlogin', '.zlogout', '.bashrc', '.bash_profile', '.bash_login', '.bash_logout', '.profile'].map(
 			(name) => path.join(home, name)
 		),

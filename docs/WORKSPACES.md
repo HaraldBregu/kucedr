@@ -250,8 +250,9 @@ the user's own local servers live, is read without asking by the file tools and 
 command can also run a server there to test it. A plugin's `mcp` folder is read without asking too.
 `settings.json` and `tools.json` beside `servers` stay closed, and the exception does not count
 when `mcp` or `mcp/servers` is a link (`permissions/servers.ts`).
-Writing into `mcp/servers` stays refused like the rest of the store: the app starts a server that
-is switched on outside the sandbox, so a file there is a program on the host.
+Writing into `mcp/servers` stays refused like the rest of the store, also when it is a link to a
+folder elsewhere: the app starts a server that is switched on outside the sandbox, so a file there
+is a program on the host.
 
 "Always allow" rules are stored per workspace: the default keeps the `permissions` key in
 `settings/chat.json`, others use `~/.kucedr/workspaces/<id>/settings/permissions.json`.
