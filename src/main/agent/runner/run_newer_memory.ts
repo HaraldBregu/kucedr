@@ -7,5 +7,5 @@ export function newerMemory(stored: string, at: Date, sessionId: string): string
 		.reduce((last, { createdAt = '' }) => (createdAt > last ? createdAt : last), '');
 	if (latest <= at.toISOString()) return '';
 	const time = latest.slice(0, 16).replace('T', ' ');
-	return `## Newer memory\nOther chats saved facts after the memory in your system prompt was read, the last at ${time} UTC. When the request may depend on them, look them up with the memory search.`;
+	return `## Newer memory\nOther chats saved facts after the memory in your system prompt was read, the last at ${time} UTC. When the request may depend on them, look them up with the memory tool, which can search them.`;
 }
