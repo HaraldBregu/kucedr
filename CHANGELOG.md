@@ -7,7 +7,11 @@ All notable changes to this project are documented in this file.
 ### Added
 
 - From a chat app such as Telegram you can work in all your workspaces. A channel starts in Personal; ask the assistant for another workspace and the chat goes on there, with its files and its bots. It tells you where it works when you ask, and asks when it is not clear which workspace you mean. The app's windows stay as they are.
-- From a chat app, the assistant can make, change and delete your bots. Your message is the approval: nothing asks again. When the coding agent of a bot you started from the chat app needs a permission, the request comes there and your reply answers it; a bot that runs in a terminal still asks on the computer.
+- From a chat app, the assistant can make, change and delete your bots. Your message is the approval: nothing asks again. When the coding agent of a bot you started from the chat app needs a permission, in a terminal too, the request comes there and your reply answers it.
+- The assistant leads your bots. In every chat it knows which bots the workspace has, what each works on and what it waits for. It can look up what a bot has done, start one of its background tasks, add or change a single task, and read and type in a bot's terminal. A change to a bot or a task asks you first, and so does a command or a choice in its terminal.
+- Every bot knows the others. On a model, on a coding agent or in a terminal, it can hand the other bots of its workspace work and send them messages, and what comes of it returns to it by itself.
+- A background task can start when a command ends in another bot's terminal, such as a test run, and only for the commands you name.
+- Kucedr hears what goes on in a bot's terminal, with Cline too: when a turn starts, ends or is stopped, which command ended and how, and when it waits for you, which shows under Needs you.
 - Bots on a coding agent keep working when Kucedr crashes or is closed by force, as terminal bots do, in the same separate background process. At the next start the chat goes on from where the agent is, with everything it wrote meanwhile, and a permission or an answer it asked for still waits for you. Not on Windows, and an AppImage runs these bots in the app.
 - What a terminal bot finished while Kucedr was closed is in its chat at the next start.
 - A bot that waits for your answer in its chat shows under Needs you, as one that waits for a permission does.
@@ -27,6 +31,8 @@ All notable changes to this project are documented in this file.
 
 - A phone linked in Settings › Channels can use every tool, and nothing asks first, because nothing can be approved from a chat app. That includes files outside the workspace, new sites, plugins and commands outside the sandbox. It replaces the tool selection in Settings › Channels and holds for the phones you linked in 1.3.0 as soon as you update, so unlink any phone you do not trust that far. Protected folders, blocked places and tools you turned off stay refused, except to a command outside the sandbox.
 - Each channel has one chat, shared by the phones linked to it, instead of one for each conversation. In a sealed case it has a separate one, and nothing goes from one to the other.
+- Bots have a queue of their own, with up to eight at work at once, so they no longer hold up your chats with the assistant.
+- Kucedr types a message into a bot's terminal only when the terminal can take it, never into a question it shows or behind something you have started to write. A terminal you opened stays open after the bot has taken in another bot's result there.
 - A plugin's local MCP servers are on as soon as the plugin is installed, as its remote ones are, so installing a plugin can start a program on your computer. Their tools still ask before each call unless you allow them, and a server you turned off stays off when the plugin updates.
 - Quit anyway, in the question Kucedr asks when you quit while bots work, stops every working bot, terminal bots too. Keep running stays hidden until the chat that waits for a bot's result has taken it in.
 - Browser tabs are rounded rectangles with space above and below them. A tab a page opens sits next to that page's tab, and Cmd/Ctrl-click or a middle click on a link opens it in the background.
@@ -41,6 +47,7 @@ All notable changes to this project are documented in this file.
 ### Fixed
 
 - A bot on a coding agent that was working when Kucedr quit is told to go on at the next start. Its turn started with no text before.
+- A bot always hears that a command it left running in the background has ended.
 - Stop, and a message typed meanwhile, work on a reply Kucedr started by itself in a bot's chat, such as one that takes in another bot's result.
 - On a Mac each chat of a terminal bot left a terminal open in the background process; after some 500 of them no app could open one.
 - OpenCode no longer fails, or shows as signed out, when several of its sessions start at the same moment.
