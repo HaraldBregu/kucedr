@@ -1,7 +1,7 @@
 import type OpenAI from 'openai';
 import WebSocket from 'ws';
 import { privacyWebSocket } from '../../../privacy/websocket';
-import { openaiClient } from '../../../shared/openai_client';
+import { openaiClient } from '../clients/openai';
 import { createAudioFile } from './stt_audio';
 import { SttProviderAuthError } from './stt_errors';
 import type {

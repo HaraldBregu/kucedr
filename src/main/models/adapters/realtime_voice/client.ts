@@ -1,7 +1,7 @@
 import https from 'node:https';
 import { OpenAIRealtimeWS } from 'openai/realtime/ws';
 import { privacyTransportInstalled } from '../../../privacy/transport';
-import { openaiClient } from '../../../shared/openai_client';
+import { openaiClient } from '../clients/openai';
 import type {
 	RealtimeVoiceModelSpec,
 	RealtimeVoiceProviderSpec,

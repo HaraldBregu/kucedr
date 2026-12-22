@@ -1,5 +1,5 @@
 import type OpenAI from 'openai';
-import { openaiClient } from '../../../shared/openai_client';
+import { openaiClient } from '../clients/openai';
 import { ImageProviderAuthError, ImageProviderRequestError } from './tti_errors';
 import { detectMimeType, fetchImageAsBase64 } from './tti_shared';
 import type { ImageAdapter, ImageProviderSpec } from './tti_types';

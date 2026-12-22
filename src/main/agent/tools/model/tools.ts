@@ -1,6 +1,6 @@
 import { loadModels } from '../../../models';
 import { getProvider } from '../../../settings_store';
-import { openaiClient } from '../../../shared/openai_client';
+import { openaiClient } from '../../../models/adapters/clients/openai';
 import type { JSONSchema, Tool } from '../../types';
 import { mcpToolName } from '../mcp/name';
 import { mcpInputParser } from '../mcp/schema';

@@ -19,7 +19,7 @@ import type { CodingFile, CodingModel, CodingUsage } from '../../../shared/codin
 import { TOOLS_SERVER } from '../../../shared/hook';
 import type { AgentModule, HostIO, HostTools, SdkAdapter } from '../host/protocol';
 import { callTool } from '../host/tools';
-import { anthropicClient } from '../../shared/anthropic_client';
+import { anthropicClient } from '../../models/adapters/clients/anthropic';
 import { mountSkills } from '../skills/mount';
 import { installed } from './installed';
 import { hidden } from './hidden';

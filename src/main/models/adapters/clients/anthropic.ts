@@ -1,6 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
-import { envHeaders } from './env_headers';
-import { sdkFetch } from './sdk_fetch';
+import { sdkFetch } from '../../../shared/sdk_fetch';
+import { envHeaders } from './headers';
 
 export function anthropicClient(options: {
 	apiKey: string;
