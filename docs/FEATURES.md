@@ -308,7 +308,7 @@ cron expression, and enabled state. Task details expose metadata, **Run now**, a
 deletion. **New task** and **Edit** open a form for the name, instructions, cron schedule (shown in
 plain words) and allowed tools.
 
-Scheduled tasks saved from the task form run as background agents with only the tools ticked there; none ticked means no tools. Tasks created by the agent, or saved before the form existed, have no allowlist and keep the full catalog until edited in the form. A schedule may fire at most once every 5 minutes, and at most 3 tasks run at once. Commands that a task leaves running stop when its run ends. A failed run is shown on the task and raises a notification.
+Scheduled tasks saved from the task form run as background agents with only the tools ticked there; none ticked means no tools. Tasks created by the agent, or saved before the form existed, have no allowlist and keep the full catalog until their tools are changed in the form. A schedule may fire at most once every 5 minutes, and at most 3 tasks run at once; a scheduled, caught-up or file-triggered run that comes due meanwhile waits for a free place. A failed queue item is tried again before it is set aside, and three failures in a row, where an item counts only once it is set aside, pause the task. Commands that a task leaves running stop when its run ends. A failed run is shown on the task and raises a notification.
 
 Scheduled prompts and **Run now** invoke the agent directly as background runs.
 

@@ -22,6 +22,8 @@ export function createTaskJob(schedule: TaskSchedule): TaskJobHandle | undefined
 	}
 	const task = cron.schedule(schedule.cronExpression, () => fire(schedule.id), {
 		name: `tasks:${schedule.id}`,
+		missedExecutionTolerance: 60_000,
 	});
+	if (schedule.catchUp) task.on('execution:missed', () => void fire(schedule.id));
 	return { stop: () => task.destroy(), getNextRun: () => task.getNextRun() };
 }
