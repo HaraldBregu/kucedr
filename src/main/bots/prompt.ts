@@ -1,5 +1,5 @@
-import type { Tool } from '../types';
-import { addToolsPrompt } from './system_add_tools_prompt';
+import { addToolsPrompt } from '../agent/system/system_add_tools_prompt';
+import type { Tool } from '../agent/types';
 
 // A bot's own system prompt: its role, the few rules every agent keeps, and only the tools it was given.
 export function buildBotPrompt(

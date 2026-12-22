@@ -1,34 +1,44 @@
-import { promptMemory } from '../../memory/prompt';
-import type { MemoryService } from '../../../shared/memory_types';
-import { logSession } from '../../bots/log';
-import { botOthers } from '../../bots/others';
+import { formatUploadedTextFile } from '../../agent/attachments';
+import { deliverFollowUps } from '../../agent/runner/run_follow_ups';
+import { addAssistantMessage, recordTurn, toResult, type SessionState } from '../../agent/session';
+import { isAnonymous } from '../../agent/session/session_is_anonymous';
+import { toTextContent } from '../../agent/session/session_to_text_content';
+import type { RuntimeEvent, RuntimeInput } from '../../agent/types';
 import type { CodingSessions } from '../../coding/background';
 import { codingHarnesses } from '../../coding/harnesses';
+import { promptMemory } from '../../memory/prompt';
+import type { Bot } from '../../../shared/bot';
 import type { CoderInteraction, CoderInteractionResponse } from '../../../shared/coding_types';
+import type { MemoryService } from '../../../shared/memory_types';
 import { currentWorkspace } from '../../workspaces/current';
-import { formatUploadedTextFile } from '../attachments';
-import { addAssistantMessage, recordTurn, toResult, type SessionState } from '../session';
-import { isAnonymous } from '../session/session_is_anonymous';
-import { toTextContent } from '../session/session_to_text_content';
-import type { RuntimeEvent, RuntimeInput } from '../types';
+import { logSession } from '../log';
+import { botOthers } from '../others';
 import { interaction } from './interaction';
-import { deliverFollowUps } from './run_follow_ups';
+
+// What a turn of a bot on a coding agent runs with. system: who the bot is and what kind of session this is; attach: the agent's
+// turn ran on while the app was closed and is followed from there; memory: the bot's own, none for another user's task (remote).
+export interface CodingRun {
+	readonly harness: NonNullable<Bot['harness']>;
+	readonly system: string;
+	readonly coding?: CodingSessions;
+	readonly memory?: MemoryService;
+	readonly permit?: (request: CoderInteraction) => Promise<CoderInteractionResponse> | undefined;
+	readonly attach?: boolean;
+	readonly remote?: boolean;
+}
 
 // The run of a bot that works on a coding agent: the agent answers in place of a model, with its own tools, in the workspace's files.
 // The chat's turns are the turns of one coding session, which shows in Activity like any other. With the user in the chat the agent's
 // approvals and questions are put to them there; in a task another bot or a chat from a channel handed over they go there
 // (permit); in any other background run they wait in Activity.
 // ponytail: only the agent's words reach the chat; its tool calls and commands are in the session's log in Activity.
-export async function* harness(
+export async function* codingRun(
 	session: SessionState,
 	input: RuntimeInput,
 	signal: AbortSignal,
-	coding?: CodingSessions,
-	memory?: MemoryService,
-	permit?: (request: CoderInteraction) => Promise<CoderInteractionResponse> | undefined
+	{ harness, system, coding, memory, permit, attach, remote }: CodingRun
 ): AsyncGenerator<RuntimeEvent> {
-	const { id, modelId, effort, toolMode, ...modes } = input.botHarness!;
-	let { attach } = input;
+	const { id, modelId, effort, toolMode, ...modes } = harness;
 	let agent = coding?.agents().find((item) => item.name === id);
 	if (coding && !agent && !attach) {
 		await coding.check(id);
@@ -47,7 +57,7 @@ export async function* harness(
 		providerId: id,
 		tools: [],
 	};
-	const kept = memory && !input.botRemote && !isAnonymous(session.sessionsPath, session.id) ? memory : undefined;
+	const kept = memory && !isAnonymous(session.sessionsPath, session.id) ? memory : undefined;
 	const stored = kept?.getConfig().includeInPrompt ? await kept.read().catch(() => null) : null;
 	// The line this chat left in the memory about itself is left out: the agent has its own turns.
 	const own = `<!-- kucedr:source:${session.id.toLowerCase()} -->`;
@@ -88,9 +98,9 @@ export async function* harness(
 						folder: workspace.files,
 						task: [task, ...texts].filter(Boolean).join('\n\n'),
 						files,
-						system: input.botPrompt,
+						system,
 						instructions,
-						note: input.botRemote ? undefined : botOthers(coding, session.sessionsPath, session.id),
+						note: remote ? undefined : botOthers(coding, session.sessionsPath, session.id),
 						model: modelId,
 						effort,
 						toolMode,

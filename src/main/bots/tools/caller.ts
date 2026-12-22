@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { tool } from '../tool';
-import type { Tool } from '../../types';
+import { tool } from '../../agent/tools/tool';
+import type { Tool } from '../../agent/types';
 import type { BotJobs } from './delegate';
 
 const inputSchema = z.object({

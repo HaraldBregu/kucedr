@@ -65,7 +65,7 @@ export interface ToolCallSecurityContext {
 	// One of the user's own bots: a tool set to ask runs unasked; a call that asks for what it touches does not.
 	fullAccess?: boolean;
 	// Set on every bot run: the tools that ask the user first; without a window to ask in, they are refused.
-	botAsk?: readonly string[];
+	askFirst?: readonly string[];
 	// A linked sender's message in a chat that came from a channel: its tools were selected for it, so a call that would ask runs,
 	// unless what it touches needs the user (a place outside the trusted folders, a key file, the host, a site not yet allowed);
 	// that and what is refused stay refused.
@@ -345,9 +345,9 @@ export async function* runToolCall(
 			? 'ask'
 			: getToolConfiguration(security.toolProfile ?? 'chat', toolReference, usedScope).permission;
 		const hardApproval = needsApproval(tool, capability) || spokenPageAction || sharedShell;
-		const botAsks = security.botAsk?.includes(tool.id) === true;
+		const asksFirst = security.askFirst?.includes(tool.id) === true;
 		const checkPermission = (
-			setting = security.granted && configured !== 'deny' ? 'allow' : botAsks && configured === 'allow' ? 'ask' : configured
+			setting = security.granted && configured !== 'deny' ? 'allow' : asksFirst && configured === 'allow' ? 'ask' : configured
 		): ReturnType<typeof resolvePermission> =>
 			resolvePermission({
 				access: declaredAccess(),
@@ -389,19 +389,19 @@ export async function* runToolCall(
 			!plugged?.changed &&
 			((security.granted && !touches()) ||
 				(security.fullAccess &&
-					(!botAsks || security.windowId === undefined) &&
+					(!asksFirst || security.windowId === undefined) &&
 					checkPermission('allow').mode === 'allow'))
 				? 'allow'
 				: mode;
 		let permission = unasked(resolution.mode);
 		const nobodyToAsk =
-			(security.botAsk !== undefined || security.granted === true) && security.windowId === undefined && permission === 'ask';
+			(security.askFirst !== undefined || security.granted === true) && security.windowId === undefined && permission === 'ask';
 		if (nobodyToAsk) permission = 'deny';
 
 		const timed =
 			permission === 'ask' &&
 			!hardApproval &&
-			!botAsks &&
+			!asksFirst &&
 			!plugged?.changed &&
 			isAgentToolConfigurable(toolReference) &&
 			checkPermission('allow').mode === 'allow';

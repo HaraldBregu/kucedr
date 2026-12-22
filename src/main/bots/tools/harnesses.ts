@@ -1,4 +1,4 @@
-import type { CodingSessions } from '../../../coding/background';
+import type { CodingSessions } from '../../coding/background';
 
 // The coding agents a bot can run on in place of a model: the signed-in ones, each with the models it can run.
 export async function harnesses(

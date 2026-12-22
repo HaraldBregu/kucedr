@@ -18,13 +18,16 @@ import { saveAttachment } from '../attachments/save';
 import { staged } from '../attachments/staged';
 import { unseal } from '../vault/unseal';
 import { currentWorkspace } from '../workspaces/current';
-import { sessionStarter } from '../bots/starter';
+import { sessionStarter } from '../agent/session/session_starter';
 import { isAnonymous } from '../agent/session/session_is_anonymous';
 import type { IpcModule } from './core/module';
 import type { EventBus } from '../event_bus';
 import { wrapIpcHandler } from './core/error_handler';
 import { AgentChannels } from '../../shared/ipc_channels_definitions';
 import type { Agent } from '../agent/agent';
+import type { Chats } from '../agent/chats';
+import type { BotHarness } from '../bots/harness';
+import type { EveryChat } from '../chats';
 import type { LoggerService } from '../shared';
 import type { PublicProvider } from '../../shared/provider_types';
 import { loadProviders } from '../models';
@@ -154,6 +157,8 @@ type AgentSendResult = AgentInvokeChannelMap[typeof AgentChannels.send]['result'
 export interface AgentIpcDeps {
 	logger: LoggerService;
 	agent: Agent;
+	bots: BotHarness;
+	chats: EveryChat;
 	windows: WindowContextManager;
 	apps: AppRegistry;
 }
@@ -395,10 +400,11 @@ export function normalizeAgentSendRuntimeOptions(options: unknown): AgentRunOpti
 export class AgentIpc implements IpcModule<AgentIpcDeps> {
 	readonly name = 'agent';
 
-	register({ logger, agent, windows, apps }: AgentIpcDeps, eventBus: EventBus): void {
+	register({ logger, agent, bots, chats, windows, apps }: AgentIpcDeps, eventBus: EventBus): void {
 		const renderer = new AgentRenderer(windows, apps);
 		const mainAccess = renderer.assert.bind(renderer);
 		const workspaceAccess = renderer.assertWorkspace.bind(renderer);
+		const chat = (sessionId: unknown): Chats => chats.of(requireUuidSessionId(sessionId));
 		const notifier = createNotifier({
 			enabled: getNotificationsEnabled,
 			title: (signal) =>
@@ -410,8 +416,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 							? listSchedules().find((schedule) =>
 									schedule.sessionIds.includes(signal.sessionId)
 								)?.name
-							: agent.listSessions('main').find((session) => session.id === signal.sessionId)
-									?.title;
+							: chats.listSessions().find((session) => session.id === signal.sessionId)?.title;
 					const workspace = readWorkspaces().find((record) => record.id === signal.workspaceId);
 					return [title || app.name, ...(workspace ? [workspace.name] : [])].join(' · ');
 				}),
@@ -431,7 +436,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 					workspaceId
 				),
 		});
-		agent.onRun = (signal) => {
+		chats.onRun = (signal) => {
 			if (forwardRun(signal)) notifier.clear(signal.sessionId);
 			else notifier.run(signal);
 			// The chat lists show which chats are at work, so they reload when a chat starts and ends.
@@ -471,16 +476,14 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 						? optionalTrimmedString(options.workspaceId)
 						: undefined;
 					let finished: AgentSendResult['finished'];
-					// A bot's chat may first have to follow the turn its coding agent went on with while the app was closed.
-					await agent.restored;
-					const send = (): Promise<string> => {
-						if (
-							runtimeOptions.sessionId &&
-							sessionStarter(currentWorkspace().sessions, runtimeOptions.sessionId) &&
-							!agent.botAsks(runtimeOptions.sessionId)
-						)
+					const send = async (): Promise<string> => {
+						const { sessionId } = runtimeOptions;
+						const target = sessionId ? chats.of(sessionId) : agent;
+						// A bot's chat may first have to follow the turn its coding agent went on with while the app was closed.
+						if (target === bots) await bots.restored;
+						if (sessionId && sessionStarter(currentWorkspace().sessions, sessionId) && !bots.asks(sessionId))
 							throw new Error("This chat is a bot's background work and cannot be written in.");
-						return agent.send(message, 'main', {
+						return target.send(message, 'main', {
 							...runtimeOptions,
 							runId,
 							type: 'default',
@@ -551,7 +554,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 				const window = renderer.assert(event);
 				const runId = optionalTrimmedString(value);
 				if (!runId) throw new Error('Invalid assistant run id.');
-				return agent.cancel(runId, window.id);
+				return chats.run(runId)?.cancel(runId, window.id) ?? false;
 			}, AgentChannels.cancel)
 		);
 
@@ -565,7 +568,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 				const followUpText = optionalTrimmedString(text);
 				if (!runId) throw new Error('Invalid assistant run id.');
 				if (!followUpId || !followUpText) throw new Error('Invalid follow-up.');
-				return agent.followUp(runId, { id: followUpId, text: followUpText }, window.id);
+				return chats.run(runId)?.followUp(runId, { id: followUpId, text: followUpText }, window.id) ?? false;
 			}, AgentChannels.followUp)
 		);
 
@@ -577,7 +580,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 				const followUpId = optionalTrimmedString(id);
 				if (!runId) throw new Error('Invalid assistant run id.');
 				if (!followUpId) throw new Error('Invalid follow-up.');
-				return agent.cancelFollowUp(runId, followUpId, window.id);
+				return chats.run(runId)?.cancelFollowUp(runId, followUpId, window.id) ?? false;
 			}, AgentChannels.cancelFollowUp)
 		);
 
@@ -597,9 +600,9 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 				mainAccess,
 				(includeAll: boolean = false) => {
 					const channels = channelSessions();
-					if (!includeAll) return agent.listSessions('main', null, false).filter((session) => !channels.has(session.id));
+					if (!includeAll) return agent.listSessions().filter((session) => !channels.has(session.id));
 					const titles = new Map(listChannels().map((channel) => [channel.id, channel.title]));
-					return agent.listSessions('all').map((session) => {
+					return chats.listSessions().map((session) => {
 						const id = channels.get(session.id)?.id;
 						return id ? { ...session, channel: titles.get(id) ?? id } : session;
 					});
@@ -612,7 +615,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			AgentChannels.getSpendReport,
 			wrapAgentHandler(
 				mainAccess,
-				() => readSpendReport(agent.config.workspace.sessions, agent.listSessions('all')),
+				() => readSpendReport(agent.config.workspace.sessions, chats.listSessions()),
 				AgentChannels.getSpendReport
 			)
 		);
@@ -622,7 +625,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			wrapAgentHandler(
 				mainAccess,
 				async () => {
-					const sessions = agent.listSessions('all');
+					const sessions = chats.listSessions();
 					return summary(
 						await readUsageEvents(
 							agent.config.workspace.sessions,
@@ -699,7 +702,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 					const normalizedTitle = optionalTrimmedString(title);
 					if (!normalizedTitle || normalizedTitle.length > CHAT_TITLE_MAX)
 						throw new Error(`Chat title must be between 1 and ${CHAT_TITLE_MAX} characters.`);
-					return agent.renameSession(requireUuidSessionId(sessionId), normalizedTitle);
+					return chat(sessionId).renameSession(requireUuidSessionId(sessionId), normalizedTitle);
 				},
 				AgentChannels.renameSession
 			)
@@ -710,7 +713,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			wrapAgentHandler(
 				mainAccess,
 				(sessionId: unknown, pinned: unknown): Promise<void> =>
-					agent.pinSession(requireUuidSessionId(sessionId), pinned === true),
+					chat(sessionId).pinSession(requireUuidSessionId(sessionId), pinned === true),
 				AgentChannels.pinSession
 			)
 		);
@@ -719,7 +722,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			AgentChannels.getSessionModel,
 			wrapAgentHandler(
 				mainAccess,
-				(sessionId: unknown) => agent.getSessionModel(requireUuidSessionId(sessionId)),
+				(sessionId: unknown) => chat(sessionId).getSessionModel(requireUuidSessionId(sessionId)),
 				AgentChannels.getSessionModel
 			)
 		);
@@ -737,7 +740,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 						!route.modelId.trim()
 					)
 						throw new Error('Invalid chat model.');
-					return agent.setSessionModel(requireUuidSessionId(sessionId), {
+					return chat(sessionId).setSessionModel(requireUuidSessionId(sessionId), {
 						providerId: route.providerId.trim(),
 						modelId: route.modelId.trim(),
 					});
@@ -751,7 +754,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			wrapAgentHandler(
 				mainAccess,
 				(sessionId: unknown, workspaceId: unknown): Promise<void> =>
-					agent.moveSession(requireUuidSessionId(sessionId), String(workspaceId)),
+					chat(sessionId).moveSession(requireUuidSessionId(sessionId), String(workspaceId)),
 				AgentChannels.moveSession
 			)
 		);
@@ -761,7 +764,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			wrapAgentHandler(
 				mainAccess,
 				(sessionId: unknown, category: unknown): Promise<void> =>
-					agent.categorizeSession(requireUuidSessionId(sessionId), optionalTrimmedString(category) ?? null),
+					chat(sessionId).categorizeSession(requireUuidSessionId(sessionId), optionalTrimmedString(category) ?? null),
 				AgentChannels.categorizeSession
 			)
 		);
@@ -800,7 +803,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			wrapAgentHandler(
 				mainAccess,
 				(sessionId: unknown, archived: unknown): Promise<void> =>
-					agent.archiveSession(requireUuidSessionId(sessionId), archived === true),
+					chat(sessionId).archiveSession(requireUuidSessionId(sessionId), archived === true),
 				AgentChannels.archiveSession
 			)
 		);
@@ -810,7 +813,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			wrapAgentHandler(
 				mainAccess,
 				(sessionId: unknown) => {
-					return agent.getLastMessages(requireUuidSessionId(sessionId));
+					return chat(sessionId).getLastMessages(requireUuidSessionId(sessionId));
 				},
 				AgentChannels.lastMessages
 			)
@@ -821,7 +824,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			wrapAgentHandler(
 				mainAccess,
 				(sessionId: unknown) => {
-					return agent.getSessionSnapshot(requireUuidSessionId(sessionId));
+					return chat(sessionId).getSessionSnapshot(requireUuidSessionId(sessionId));
 				},
 				AgentChannels.sessionSnapshot
 			)
@@ -831,7 +834,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			AgentChannels.compactSession,
 			wrapAgentHandler(
 				mainAccess,
-				(sessionId: unknown) => agent.compactSession(requireUuidSessionId(sessionId)),
+				(sessionId: unknown) => chat(sessionId).compactSession(requireUuidSessionId(sessionId)),
 				AgentChannels.compactSession
 			)
 		);
@@ -846,7 +849,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 					const normalizedContent = optionalTrimmedString(content);
 					if (content !== undefined && !normalizedContent)
 						throw new Error('Invalid user message content.');
-					return agent.editUserMessage(
+					return chat(sessionId).editUserMessage(
 						requireUuidSessionId(sessionId),
 						Number(userOffsetFromEnd),
 						normalizedContent
@@ -864,7 +867,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 					const normalizedRunId = optionalTrimmedString(runId);
 					if (!normalizedRunId) throw new Error('Invalid run id.');
 					if (rating !== null && rating !== 'good' && rating !== 'bad') throw new Error('Invalid rating.');
-					return agent.rateMessage(requireUuidSessionId(sessionId), normalizedRunId, rating);
+					return chat(sessionId).rateMessage(requireUuidSessionId(sessionId), normalizedRunId, rating);
 				},
 				AgentChannels.rateMessage
 			)
@@ -875,7 +878,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			wrapAgentHandler(
 				mainAccess,
 				(sessionId: unknown): Promise<void> => {
-					return agent.clearMessages(requireUuidSessionId(sessionId));
+					return chat(sessionId).clearMessages(requireUuidSessionId(sessionId));
 				},
 				AgentChannels.clearMessages
 			)
@@ -886,7 +889,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			wrapAgentHandler(
 				mainAccess,
 				(sessionId: unknown): Promise<void> => {
-					return agent.deleteSession(requireUuidSessionId(sessionId));
+					return chat(sessionId).deleteSession(requireUuidSessionId(sessionId));
 				},
 				AgentChannels.deleteSession
 			)

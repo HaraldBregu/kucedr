@@ -5,20 +5,20 @@ import { BrowserWindow, dialog, shell } from 'electron';
 import type { BotInput } from '../../shared/bot';
 import { AgentChannels, BotChannels } from '../../shared/ipc_channels_definitions';
 import { terminalPrograms, type TerminalProgram } from '../../shared/terminal';
-import type { Agent } from '../agent/agent';
 import { isUuid } from '../agent/session/session_is_uuid';
+import { pendingBots } from '../agent/session/session_pending_bots';
 import { startInfo } from '../agent/session/session_start_info';
 import type { AppRegistry } from '../apps/app_registry';
 import type { MemoryService } from '../../shared/memory_types';
 import { botMemory } from '../bots/memory';
 import { copyBot } from '../bots/copy';
 import { createBot } from '../bots/create';
+import type { BotHarness } from '../bots/harness';
 import { listBots } from '../bots/list';
 import { listenBots } from '../bots/listen';
 import { memoryFor } from '../memory/for';
 import { memoryPath } from '../memory/path';
 import { moveBot } from '../bots/move';
-import { pendingBots } from '../bots/pending';
 import { removeBot } from '../bots/remove';
 import { hookOpen } from '../tasks/tasks_hook_open';
 import { hookRun } from '../tasks/tasks_hook_run';
@@ -40,11 +40,11 @@ export class BotsIpc {
 	register({
 		windows,
 		apps,
-		agent,
+		bots,
 	}: {
 		windows: WindowContextManager;
 		apps: AppRegistry;
-		agent: Pick<Agent, 'listSessions' | 'moveSession' | 'runBotTask' | 'stopBot'>;
+		bots: Pick<BotHarness, 'listSessions' | 'moveSession' | 'runTask' | 'stopBot'>;
 	}): void {
 		const trusted = new TrustedRenderer(windows, apps);
 		const changed = (...workspaces: string[]): void => {
@@ -60,7 +60,7 @@ export class BotsIpc {
 			return listBots().flatMap((bot) => {
 				try {
 					const workspace = resolveWorkspace(bot.workspace ?? DEFAULT_WORKSPACE);
-					const chats = workspaceScope.run(workspace, () => agent.listSessions('main', bot.id));
+					const chats = workspaceScope.run(workspace, () => bots.listSessions(bot.id));
 					return [{ bot, chats: chats.filter((chat) => !chat.delegatedBy) }];
 				} catch {
 					// Its workspace is gone, so the bot cannot be talked to.
@@ -83,17 +83,17 @@ export class BotsIpc {
 		});
 		registerCommandWithEvent(BotChannels.remove, async (event, id: string) => {
 			trusted.assert(event);
-			await agent.stopBot(id);
+			await bots.stopBot(id);
 			await removeBot(id);
 			changed(currentWorkspace().id);
 		});
 		registerCommandWithEvent(BotChannels.move, async (event, id: string, workspace: string) => {
 			trusted.assert(event);
 			if (!workspaceBots(currentWorkspace().id).some((bot) => bot.id === id)) throw new Error('Bot not found.');
-			const chats = agent.listSessions('main', id);
+			const chats = bots.listSessions(id);
 			moveBot(id, String(workspace));
 			listenBots();
-			await Promise.all(chats.map((chat) => agent.moveSession(chat.id, String(workspace))));
+			await Promise.all(chats.map((chat) => bots.moveSession(chat.id, String(workspace))));
 			changed(currentWorkspace().id, String(workspace));
 		});
 		registerCommandWithEvent(BotChannels.copy, (event, id: string, workspace: string) => {
@@ -119,7 +119,7 @@ export class BotsIpc {
 		registerCommandWithEvent(BotChannels.run, (event, id: string, task: string) => {
 			trusted.assert(event);
 			if (!workspaceBots(currentWorkspace().id).some((bot) => bot.id === id)) throw new Error('Bot not found.');
-			agent.runBotTask(id, task, 'manual');
+			bots.runTask(id, task, 'manual');
 		});
 		registerCommandWithEvent(BotChannels.hook, async (event, id: string, task: string) => {
 			trusted.assert(event);
@@ -150,7 +150,7 @@ export class BotsIpc {
 		});
 		registerQueryWithEvent(BotChannels.sessions, (event, id: string) => {
 			trusted.assert(event);
-			return agent.listSessions('main', id);
+			return bots.listSessions(id);
 		});
 		const memory = (id: string): MemoryService => {
 			if (!workspaceBots(currentWorkspace().id).some((bot) => bot.id === id)) throw new Error('Bot not found.');

@@ -5,10 +5,11 @@ import { listSchedules } from '../tasks/tasks_list_schedules';
 import { z } from 'zod';
 import { WorkspacesChannels } from '../../shared/ipc_channels_definitions';
 import { DEFAULT_WORKSPACE, WORKSPACE_PRESETS, WORKSPACE_SHAPES } from '../../shared/workspaces_types';
-import type { Agent } from '../agent/agent';
 import type { AppRegistry } from '../apps/app_registry';
+import type { BotHarness } from '../bots/harness';
 import { listenBots } from '../bots/listen';
 import { workspaceBots } from '../bots/workspace';
+import type { EveryChat } from '../chats';
 import type { EventBus } from '../event_bus';
 import type { WindowContextManager } from '../window_context';
 import { boundWorkspaces } from '../workspaces/bound';
@@ -38,7 +39,8 @@ import type { IpcModule } from './core/module';
 import { TrustedRenderer } from './core/trusted';
 
 export interface WorkspacesIpcDeps {
-	agent: Agent;
+	chats: EveryChat;
+	bots: BotHarness;
 	windows: WindowContextManager;
 	apps: AppRegistry;
 	openWindow?: (workspaceId: string) => void;
@@ -48,7 +50,7 @@ export interface WorkspacesIpcDeps {
 export class WorkspacesIpc implements IpcModule<WorkspacesIpcDeps> {
 	readonly name = 'workspaces';
 
-	register({ agent, windows, apps, openWindow, onChanged }: WorkspacesIpcDeps, _eventBus: EventBus): void {
+	register({ chats, bots, windows, apps, openWindow, onChanged }: WorkspacesIpcDeps, _eventBus: EventBus): void {
 		const trusted = new TrustedRenderer(windows, apps);
 		const identifier = z.string().max(64);
 		const changed = (): void => trusted.broadcast(WorkspacesChannels.changed, undefined);
@@ -59,10 +61,10 @@ export class WorkspacesIpc implements IpcModule<WorkspacesIpcDeps> {
 			const result = await dialog.showOpenDialog(window, options);
 			return result.canceled ? undefined : result.filePaths[0];
 		};
-		agent.onActivity = changed;
+		chats.onActivity = changed;
 		registerQueryWithEvent(WorkspacesChannels.list, (event) => {
 			trusted.assert(event);
-			const activity = agent.listActivity();
+			const activity = chats.listActivity();
 			const workspaces = listWorkspaces();
 			const bound = boundWorkspaces.get(event.sender.id) ?? DEFAULT_WORKSPACE;
 			const current = workspaces.some((workspace) => workspace.id === bound)
@@ -126,7 +128,7 @@ export class WorkspacesIpc implements IpcModule<WorkspacesIpcDeps> {
 		const contents = (workspaceId: string): WorkspaceContents => {
 			const workspace = resolveWorkspace(workspaceId);
 			return withinWorkspace(workspaceId, () => {
-				const summaries = new Map(agent.listSessions('all').map((session) => [session.id, session]));
+				const summaries = new Map(chats.listSessions().map((session) => [session.id, session]));
 				return {
 					chats: workspaceSessions(workspace.sessions, workspaceId).map((sessionId) => ({
 						id: sessionId,
@@ -151,17 +153,17 @@ export class WorkspacesIpc implements IpcModule<WorkspacesIpcDeps> {
 			trusted.assert(event);
 			const workspaceId = identifier.parse(id);
 			if (workspaceId === DEFAULT_WORKSPACE) throw new Error('The Personal workspace cannot be deleted.');
-			const activity = agent.listActivity()[workspaceId];
+			const activity = chats.listActivity()[workspaceId];
 			if (activity?.running || activity?.waiting)
 				throw new Error('Stop the chats running in this workspace first.');
-			for (const bot of workspaceBots(workspaceId)) await agent.stopBot(bot.id);
-			const { chats } = contents(workspaceId);
+			for (const bot of workspaceBots(workspaceId)) await bots.stopBot(bot.id);
+			const { chats: kept } = contents(workspaceId);
 			await withinWorkspace(workspaceId, () =>
 				Promise.all(
-					chats.map((chat) =>
+					kept.map((chat) =>
 						deleteChats === true
-							? agent.deleteSession(chat.id)
-							: agent.moveSession(chat.id, DEFAULT_WORKSPACE)
+							? chats.deleteSession(chat.id)
+							: chats.of(chat.id).moveSession(chat.id, DEFAULT_WORKSPACE)
 					)
 				)
 			);

@@ -9,6 +9,8 @@ import { LoggerService } from './shared';
 import { AppRegistry, AppStorage } from './apps/app_index';
 
 import { Agent } from './agent/agent';
+import { BotHarness } from './bots/harness';
+import { EveryChat } from './chats';
 import { ExecSandbox } from './agent/sandbox';
 import { createRealtimeVoiceManager, type RealtimeVoiceManager } from './agent/realtime_voice';
 import { StorageOperations, forkSync, stopSync } from './backup';
@@ -58,6 +60,8 @@ export interface MainServices {
 	eventBus: EventBus;
 	logger: LoggerService;
 	agentService: Agent;
+	botHarness: BotHarness;
+	chats: EveryChat;
 	codingService: Coding;
 	codingSessions: CodingSessions;
 	realtimeVoiceManager: RealtimeVoiceManager;
@@ -98,6 +102,9 @@ export function bootstrapServices(): BootstrapResult {
 	const codingSessions = new CodingSessions(codingService);
 	void codingService.checkSignIns();
 	const agentService = new Agent(new ExecSandbox(), memoryFor, codingSessions);
+	const botHarness = new BotHarness(agentService, memoryFor, codingSessions);
+	agentService.staff = botHarness;
+	const chats = new EveryChat(agentService, botHarness);
 	const wake = (sessionId: string, workspaceId: string, report?: string): Promise<unknown> => {
 		const run = Promise.resolve().then(() => {
 			const target = readWorkspaces().some((entry) => entry.id === workspaceId)
@@ -105,12 +112,7 @@ export function bootstrapServices(): BootstrapResult {
 				: DEFAULT_WORKSPACE;
 			if (!existsSync(infoFile(resolveWorkspace(target).sessions, sessionId))) return;
 			const sent = withinWorkspace(target, () =>
-				agentService.send('', 'main', {
-					type: 'default',
-					sessionId,
-					...(report === undefined ? { attach: true } : { internal: report }),
-					streamEvent: (event) => eventBus.broadcastToWindows(AgentChannels.response, event),
-				})
+				chats.wake(sessionId, report, (event) => eventBus.broadcastToWindows(AgentChannels.response, event))
 			);
 			eventBus.broadcastToWindows(AgentChannels.runStarted, { sessionId, workspaceId: target });
 			return sent;
@@ -120,14 +122,14 @@ export function bootstrapServices(): BootstrapResult {
 		);
 	};
 	codingSessions.onSettled = wake;
-	agentService.onBotSettled = wake;
-	agentService.onBotRun = (sessionId, workspaceId) => {
+	botHarness.onSettled = wake;
+	botHarness.onStarted = (sessionId, workspaceId) => {
 		eventBus.broadcastToWindows(AgentChannels.runStarted, { sessionId, workspaceId });
 		return (event) => eventBus.broadcastToWindows(AgentChannels.response, event);
 	};
 	eventListeners.add((event) => eventBus.emit('work:event', event));
 	const busy = (chatId: string, workspaceId: string): boolean =>
-		withinWorkspace(workspaceId, () => agentService.getSessionSnapshot(chatId).activeRun !== undefined);
+		withinWorkspace(workspaceId, () => chats.of(chatId).getSessionSnapshot(chatId).activeRun !== undefined);
 	eventBus.on('work:event', ({ payload }) => {
 		reportRun(payload as WorkEvent, busy, wake);
 		reportTask(payload as WorkEvent, busy, wake);
@@ -147,7 +149,7 @@ export function bootstrapServices(): BootstrapResult {
 	authService.onStateChanged(() => eventBus.broadcastToWindows(AppChannels.modelsChanged));
 	// A crash can leave a bot marked as working.
 	unmarkBots();
-	const stopMessaging = cloudClient ? startMessaging(cloudClient, authService, (message) => agentService.remoteBotMessage(message)) : undefined;
+	const stopMessaging = cloudClient ? startMessaging(cloudClient, authService, (message) => botHarness.remoteMessage(message)) : undefined;
 	const storageOperations = new StorageOperations(
 		(status) => {
 			eventBus.broadcastToWindows(StorageChannels.operationStatusChanged, status);
@@ -166,14 +168,14 @@ export function bootstrapServices(): BootstrapResult {
 		new ShellDetector(),
 		environment,
 		undefined,
-		botLaunch((session, program) => agentService.terminal(session, program)),
+		botLaunch((session, program) => botHarness.terminal(session, program)),
 		daemon,
-		botAdopt((session, program) => agentService.terminal(session, program)),
+		botAdopt((session, program) => botHarness.terminal(session, program)),
 		// Up to 1.3.0 the daemon had no version in its name.
 		daemon && new AgentsDaemon(agentsFolder, 'agents')
 	);
 	// Work handed to a terminal bot runs in a bot chat's program started here, with no window.
-	agentService.terminals = {
+	botHarness.programs = {
 		open: (session, program, cwd) => terminalManager.create(undefined, { id: session, session, program, cwd, cols: 120, rows: 32 }).then(() => undefined),
 		close: (session) => void terminalManager.close(session),
 		watched: (session) => terminalManager.watched(session),
@@ -186,7 +188,7 @@ export function bootstrapServices(): BootstrapResult {
 		cloudClient ? new SupabaseCloudRepository(cloudClient) : undefined
 	);
 	eventBus.on('window:closed', (event) => {
-		agentService.cancelWindow((event.payload as { windowId: number }).windowId);
+		chats.cancelWindow((event.payload as { windowId: number }).windowId);
 		codingService.cancelWindow((event.payload as { windowId: number }).windowId);
 		void realtimeVoiceManager.stopWindow((event.payload as { windowId: number }).windowId);
 	});
@@ -198,6 +200,8 @@ export function bootstrapServices(): BootstrapResult {
 		eventBus,
 		logger,
 		agentService,
+		botHarness,
+		chats,
 		codingService,
 		codingSessions,
 		realtimeVoiceManager,
@@ -223,16 +227,18 @@ export async function cleanup(services: MainServices): Promise<void> {
 		cloudService,
 		authService,
 		agentService,
+		botHarness,
 		codingService,
 		storageOperations,
 	} = services;
 	logger.info('Bootstrap', 'Starting cleanup');
 	const recorderCleanup = Promise.all([microphone.destroy(), camera.destroy(), screen.destroy()]);
 	// What the bots have open is kept for the next start, before anything here ends it.
-	agentService.leave();
+	botHarness.leave();
 	terminalManager.shutdown();
 	await Promise.all([...memories.values()].map((memory) => memory.stop()));
 	eventListeners.clear();
+	botHarness.cancelAll();
 	agentService.destroy();
 	mcpPool.closeAll();
 	codingService.destroy();

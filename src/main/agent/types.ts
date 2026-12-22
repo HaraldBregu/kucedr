@@ -176,24 +176,6 @@ type RuntimeInputBase = Pick<
 	contextMode: 'minimal' | 'workspace';
 	toolProfile?: AgentToolProfileId;
 	toolsDeny?: string[];
-	// A bot's name and system prompt, added to the system prompt as its role.
-	botPrompt?: string;
-	// What the bot's other sessions are doing now, for the run's context; a bot on a coding agent gets its own note.
-	botNote?: string;
-	// The bot works on a task from another user's bot: nothing it would have to ask for is allowed.
-	botRemote?: boolean;
-	// The skills a bot may load; unset leaves every skill.
-	botSkills?: readonly string[];
-	// The tools a bot asks the user for first.
-	botAsk?: readonly string[];
-	// A linked sender's message in a chat that came from a channel: the tools selected for channels run without asking.
-	granted?: boolean;
-	// The MCP tools a bot may use, each as mcp__<server id>__<tool name>; left out for a run that is not a bot's.
-	botMcp?: readonly string[];
-	// The coding agent a bot runs on in place of a model.
-	botHarness?: import('../../shared/bot').Bot['harness'];
-	// The coding agent's turn ran on while the app was closed; the run follows it from there.
-	attach?: boolean;
 	approvalWindowId?: number;
 	explicitSkill?: string;
 	unloadSkill?: string;

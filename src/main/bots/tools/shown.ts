@@ -1,5 +1,5 @@
-import type { BotTask } from '../../../../shared/bot';
-import { listBots } from '../../../bots/list';
+import type { BotTask } from '../../../shared/bot';
+import { listBots } from '../list';
 
 // A bot's background tasks as the bot tools give them to a model, in the fields the tools take back:
 // a bot to wait for is named, not given by id, and the secret of a web request stays out.

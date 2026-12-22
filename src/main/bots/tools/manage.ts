@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
-import { MODEL_REASONING_EFFORTS } from '../../../../shared/agent_types';
+import { MODEL_REASONING_EFFORTS } from '../../../shared/agent_types';
 import {
 	BOT_DESCRIPTION_MAX,
 	BOT_DETAIL_MAX,
@@ -9,26 +9,26 @@ import {
 	BOT_PICTURE,
 	BOT_PICTURE_MAX,
 	BOT_TASK_MAX,
-} from '../../../../shared/bot';
-import { BOT_TOOL_IDS, botTools } from '../../../../shared/bot_tools';
-import { botIds } from '../../../../shared/bot_ids';
-import { CODING_THINKING_LEVELS } from '../../../../shared/coding_types';
-import { AgentChannels } from '../../../../shared/ipc_channels_definitions';
-import { checkBot } from '../../../bots/check';
-import { createBot } from '../../../bots/create';
-import { listenBots } from '../../../bots/listen';
-import { removeBot } from '../../../bots/remove';
-import { sessionBot } from '../../../bots/session';
-import { nameTaken } from '../../../bots/taken';
-import { updateBot } from '../../../bots/update';
-import { workspaceBots } from '../../../bots/workspace';
-import { resourceRoot } from '../../../shared/resource_root';
-import { currentWorkspace } from '../../../workspaces/current';
-import { sendToWorkspace } from '../../../workspaces/send';
-import { executionScope } from '../../execution/scope';
-import { createSkillRegistrySnapshot } from '../../skills';
+} from '../../../shared/bot';
+import { BOT_TOOL_IDS, botTools } from '../../../shared/bot_tools';
+import { botIds } from '../../../shared/bot_ids';
+import { CODING_THINKING_LEVELS } from '../../../shared/coding_types';
+import { AgentChannels } from '../../../shared/ipc_channels_definitions';
+import { checkBot } from '../check';
+import { createBot } from '../create';
+import { listenBots } from '../listen';
+import { removeBot } from '../remove';
+import { sessionBot } from '../session';
+import { nameTaken } from '../taken';
+import { updateBot } from '../update';
+import { workspaceBots } from '../workspace';
+import { resourceRoot } from '../../shared/resource_root';
+import { currentWorkspace } from '../../workspaces/current';
+import { sendToWorkspace } from '../../workspaces/send';
+import { executionScope } from '../../agent/execution/scope';
+import { createSkillRegistrySnapshot } from '../../agent/skills';
 import { triggerSchema } from './trigger';
-import { OWN_SKILL_HARNESS } from '../../../../shared/skills_types';
+import { OWN_SKILL_HARNESS } from '../../../shared/skills_types';
 
 const DEFAULT_OFF = ['search_web', 'fetch_web_page', 'use_web_browser', 'use_computer', 'knowledge'];
 

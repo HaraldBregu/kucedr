@@ -1,9 +1,9 @@
-import type { CoderInteraction, CoderInteractionResponse } from '../../../../shared/coding_types';
-import { NETWORK_BOT_ID, type RemoteBot } from '../../../../shared/messaging';
-import { botTools } from '../../../../shared/bot_tools';
-import { botIds } from '../../../../shared/bot_ids';
-import { workspaceBots } from '../../../bots/workspace';
-import { currentWorkspace } from '../../../workspaces/current';
+import type { CoderInteraction, CoderInteractionResponse } from '../../../shared/coding_types';
+import { NETWORK_BOT_ID, type RemoteBot } from '../../../shared/messaging';
+import { botTools } from '../../../shared/bot_tools';
+import { botIds } from '../../../shared/bot_ids';
+import { workspaceBots } from '../workspace';
+import { currentWorkspace } from '../../workspaces/current';
 import { shownTasks } from './shown';
 
 export interface BotJob {

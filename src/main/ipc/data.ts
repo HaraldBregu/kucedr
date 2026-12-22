@@ -2,7 +2,7 @@ import { BrowserWindow, dialog } from 'electron';
 import path from 'node:path';
 import { DataChannels } from '../../shared/ipc_channels_definitions';
 import type { DataScope } from '../../shared/data_types';
-import type { Agent } from '../agent/agent';
+import type { EveryChat } from '../chats';
 import { DataController } from '../data/data_controller';
 import { normalizeDataScope } from '../data/data_scope';
 import { getChatRetention, setChatRetention } from '../retention/state';
@@ -14,7 +14,7 @@ import type { WindowContextManager } from '../window_context';
 import { TrustedRenderer } from './core/trusted';
 
 export interface DataIpcDeps {
-	agent: Agent;
+	chats: EveryChat;
 	windows: WindowContextManager;
 	apps: AppRegistry;
 }
@@ -22,8 +22,8 @@ export interface DataIpcDeps {
 export class DataIpc implements IpcModule<DataIpcDeps> {
 	readonly name = 'data';
 
-	register({ agent, windows, apps }: DataIpcDeps, _eventBus: EventBus): void {
-		const controller = new DataController(agent);
+	register({ chats, windows, apps }: DataIpcDeps, _eventBus: EventBus): void {
+		const controller = new DataController(chats);
 		const trusted = new TrustedRenderer(windows, apps);
 		trusted.query(DataChannels.listScopes, () => controller.listScopes());
 		trusted.query(DataChannels.getStorageUsage, () => controller.getStorageUsage());
@@ -55,7 +55,7 @@ export class DataIpc implements IpcModule<DataIpcDeps> {
 			if (result.canceled || !result.filePath) return undefined;
 			return controller.exportAll(path.resolve(result.filePath));
 		});
-		const sweep = (): void => void sweepChats(agent).catch(() => undefined);
+		const sweep = (): void => void sweepChats(chats).catch(() => undefined);
 		trusted.query(DataChannels.getChatRetention, () => getChatRetention());
 		trusted.command(DataChannels.setChatRetention, (days) => {
 			const saved = setChatRetention(days);

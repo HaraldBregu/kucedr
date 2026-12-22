@@ -1,13 +1,13 @@
 import { z } from 'zod';
-import { AgentChannels } from '../../../../shared/ipc_channels_definitions';
-import { BOT_TASK_MAX, type BotTaskInput } from '../../../../shared/bot';
-import { listBots } from '../../../bots/list';
-import { listenBots } from '../../../bots/listen';
-import { updateBot } from '../../../bots/update';
-import { currentWorkspace } from '../../../workspaces/current';
-import { sendToWorkspace } from '../../../workspaces/send';
-import { tool } from '../tool';
-import type { Tool } from '../../types';
+import { AgentChannels } from '../../../shared/ipc_channels_definitions';
+import { BOT_TASK_MAX, type BotTaskInput } from '../../../shared/bot';
+import { listBots } from '../list';
+import { listenBots } from '../listen';
+import { updateBot } from '../update';
+import { currentWorkspace } from '../../workspaces/current';
+import { sendToWorkspace } from '../../workspaces/send';
+import { tool } from '../../agent/tools/tool';
+import type { Tool } from '../../agent/types';
 import { shownTasks } from './shown';
 import { triggerSchema } from './trigger';
 

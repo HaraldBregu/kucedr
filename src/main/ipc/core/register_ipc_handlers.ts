@@ -50,6 +50,8 @@ export function registerIpcHandlers(
 	const {
 		logger,
 		agentService,
+		botHarness,
+		chats,
 		codingService,
 		codingSessions,
 		realtimeVoiceManager,
@@ -93,7 +95,8 @@ export function registerIpcHandlers(
 	safeRegister('workspaces', () =>
 		new WorkspacesIpc().register(
 			{
-				agent: agentService,
+				chats,
+				bots: botHarness,
 				windows: windowContextManager,
 				apps: appRegistry,
 				openWindow: options.openWorkspaceWindow,
@@ -113,6 +116,8 @@ export function registerIpcHandlers(
 			{
 				logger,
 				agent: agentService,
+				bots: botHarness,
+				chats,
 				windows: windowContextManager,
 				apps: appRegistry,
 			},
@@ -127,7 +132,7 @@ export function registerIpcHandlers(
 		})
 	);
 	safeRegister('bots', () =>
-		new BotsIpc().register({ windows: windowContextManager, apps: appRegistry, agent: agentService })
+		new BotsIpc().register({ windows: windowContextManager, apps: appRegistry, bots: botHarness })
 	);
 	safeRegister('coder', () =>
 		new CoderIpc().register(
@@ -211,7 +216,7 @@ export function registerIpcHandlers(
 	safeRegister('data', () =>
 		new DataIpc().register(
 			{
-				agent: agentService,
+				chats,
 				windows: windowContextManager,
 				apps: appRegistry,
 			},

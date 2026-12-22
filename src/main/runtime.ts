@@ -116,12 +116,13 @@ try {
 
 // Bootstrap new architecture - FULL INTEGRATION ENABLED
 const services = bootstrapServices();
-const { eventBus, appState, windowFactory, logger, windowContextManager, agentService } = services;
+const { eventBus, appState, windowFactory, logger, windowContextManager, agentService, botHarness, chats } = services;
 const mainWindow = new Main(appState, windowFactory, windowContextManager);
 const botsWindow = new BotsWindow(appState, windowFactory, windowContextManager);
 const openBots = (): void => (isLocked() ? mainWindow.showOrCreate() : botsWindow.show());
 const startedEarly = !isPrivacyEnabled() && !isVaultEnabled();
 if (startedEarly) {
+	botHarness.start();
 	agentService.start(logger);
 	startRagSchedule(logger);
 }
@@ -159,7 +160,7 @@ registerIpcHandlers(services, eventBus, {
 	onWorkspacesChanged: () => menuManager.create(),
 });
 setupAppLifecycle(appState, logger);
-guardQuit(appState, agentService);
+guardQuit(appState, botHarness, () => agentService.busy || botHarness.busy);
 setupEventLogging(logger);
 
 const shortcutManager = new ShortcutManager();
@@ -207,7 +208,7 @@ const trayManager = new Tray({
 	onStopComputerUse: () => {
 		const holder = computerHolder();
 		stopDriver();
-		if (holder) agentService.cancel(holder.runId);
+		if (holder) chats.run(holder.runId)?.cancel(holder.runId);
 	},
 });
 
@@ -310,6 +311,7 @@ app.whenReady().then(async () => {
 		void checkHelloAvailability().then(() => lockChanged.emit('change', getLock()));
 	if (!startedEarly) {
 		await configurePrivacy();
+		botHarness.start();
 		agentService.start(logger);
 		startRagSchedule(logger);
 	}
@@ -377,7 +379,7 @@ app.whenReady().then(async () => {
 	});
 
 	openWorkspace(resolveWorkspace(DEFAULT_WORKSPACE));
-	startRetention(agentService, logger);
+	startRetention(chats, logger);
 	paneEvents.on('change', () => saveTabs());
 	whenQuitting(() => {
 		saveTabs(true);

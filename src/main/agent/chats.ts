@@ -1,0 +1,829 @@
+import type { MemoryRoute, MemoryService } from '../../shared/memory_types';
+import type { CodingSessions } from '../coding/background';
+import { randomUUID } from 'node:crypto';
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import {
+	clearMessages as clearSessionMessages,
+	deleteSession as deleteStoredSession,
+	createSessionState,
+	init,
+	loadMessages,
+	renameSession as renameStoredSession,
+	pinSession as pinStoredSession,
+	moveSession as moveStoredSession,
+	categorizeSession as categorizeStoredSession,
+	archiveSession as archiveStoredSession,
+	resolveSessionId,
+	resolveStoredSessionId,
+	tryAppendRun,
+	updateUserMessageBySessionId,
+	rateMessageBySessionId,
+	type SessionResult,
+	type SessionCategory,
+	type SessionState,
+} from './session';
+import { SessionCoordinator } from './session/coordinator';
+import { sessionWorkspace } from './session/session_session_workspace';
+import { isAnonymous } from './session/session_is_anonymous';
+import { releaseSession } from './session/release';
+import { sessionModel } from './session/session_session_model';
+import { sessionStarter } from './session/session_starter';
+import { setSessionModel } from './session/session_set_session_model';
+import { sessionType } from './session/session_session_type';
+import { toHistoryMessages } from './session/session_to_history_messages';
+import { stream } from './runner/run_stream';
+import type { RunParts } from './runner/parts';
+import { runtimeEventToAgentEvents } from './runner/run_agent_events';
+import { normalizeStopReason } from './runner/run_stop_reason';
+import { rejectPendingToolPermissions } from './permissions';
+import { interruptPendingUserInput } from './user_input/user_input_pending';
+import { parseSkillCommand } from './skills';
+import type { Config, RunSignal, RuntimeEvent, RuntimeInput } from './types';
+import type {
+	AgentCompactSessionResult,
+	AgentFollowUp,
+	AgentHistoryMessage,
+	AgentPromptInputCapabilities,
+	AgentResponseEvent,
+	AgentRunOptions,
+	AgentSessionSnapshot,
+	AgentSessionSummary,
+} from '../../shared/agent_types';
+import type { AgentToolProfileId } from '../../shared/agent_tools';
+import { AgentChannels } from '../../shared/ipc_channels_definitions';
+import { formatReplyMessage } from '../../shared/reply';
+import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
+import { toError } from '../ipc/core/error';
+import { AgentRunScheduler, type AgentRunPriority } from './agent_scheduler';
+import { KeyedLimiter } from './limiter';
+import { KeyedMutex } from './mutex';
+import type { ExecSandbox } from './sandbox';
+import {
+	admitRun,
+	beginRun,
+	cancelRun,
+	completeRun,
+	createRunRegistry,
+	type AgentRunOutcome,
+	type AgentRunRecord,
+} from './state';
+import { getModelId, getProviderId } from './agent_store';
+import { getAgentProfileModel } from './agent_profiles';
+import { chatRoute } from './chat_route';
+import type { ExecutionBudget } from './execution/budget';
+import { preflightPromptAttachments, resolvePromptInputCapabilities } from './attachments';
+import { compactConversation } from './compaction/compact';
+import type { FileHistory } from './history/types';
+import { registry } from './tools/core/process';
+import { forgetRuns } from '../runs';
+import { currentWorkspace } from '../workspaces/current';
+import { resolveWorkspace } from '../workspaces/resolve';
+import { workspaceScope } from '../workspaces/scope';
+import { sendToWorkspace } from '../workspaces/send';
+import type { Workspace } from '../workspaces/types';
+import { computerHolder, releaseComputer } from '../computer/lease';
+import { scrub } from '../shield/scrub';
+
+const RUN_PRIORITIES: Record<SessionCategory, AgentRunPriority> = {
+	main: 'high',
+	task: 'low',
+	subagent: 'low',
+	voice: 'normal',
+};
+
+const AGENT_CATEGORIES: Record<string, SessionCategory> = {
+	main: 'main',
+	tasks: 'task',
+};
+
+const AGENT_TOOL_PROFILES: Record<string, AgentToolProfileId> = {
+	main: 'chat',
+	tasks: 'tasks',
+};
+
+type AgentSendBaseOptions = Omit<AgentRunOptions, 'toolsAllow'> & {
+	streaming?: boolean;
+	modelId?: string;
+	windowId?: number;
+	streamEvent?: (event: AgentResponseEvent) => void;
+	internal?: string;
+	budget?: ExecutionBudget;
+};
+
+export type AgentSendOptions =
+	| (AgentSendBaseOptions & { type: 'default'; toolsAllow?: string[] })
+	| (AgentSendBaseOptions & { type: 'background'; toolsAllow?: string[] });
+
+export type RunOptions = AgentSendOptions & { legacySessionId?: string; pickModel?: boolean };
+
+// What an agent makes of a run once its turn comes.
+export interface RunPlan {
+	readonly input: RuntimeInput;
+	readonly memory?: MemoryService;
+	readonly budget?: ExecutionBudget;
+	readonly parts?: RunParts;
+	// The run's events in place of the run loop's, for a chat no model of the app answers in.
+	readonly events?: (session: SessionState, signal: AbortSignal) => AsyncGenerator<RuntimeEvent>;
+	// The run has no time limit; it is stopped from the chat or from Activity.
+	readonly unlimited?: boolean;
+	// What is done once the chat is open.
+	readonly opened?: () => void;
+	// What the agent remembers of the run; nothing of an anonymous chat is.
+	readonly keep?: (session: SessionState, reply: string) => Promise<void>;
+}
+
+// The runs of an agent and the chats it answers in: each run's turn in the queue, its events, its stop and what is added to it,
+// and what the user does to a chat, which waits for the run in it. The main agent and the bots' harness each have their own, so
+// neither takes the other's turns; the locks on files and on chats are one for both, since both write the same ones.
+export abstract class Chats<T extends RunOptions = RunOptions> {
+	protected readonly runs = createRunRegistry<T>();
+	protected readonly scheduler: AgentRunScheduler;
+	private readonly providerLimiter = new KeyedLimiter(3);
+	private readonly subagentLimiter = new KeyedLimiter(3);
+	// ponytail: kept in memory per chat, so undo history is lost on restart; persist it if that matters
+	private readonly histories = new Map<string, FileHistory>();
+	private readonly compactionFailed = new Set<string>();
+	onRun?: (signal: RunSignal) => void;
+	onActivity?: () => void;
+
+	constructor(
+		readonly sandbox: ExecSandbox,
+		protected readonly memories?: (workspace: Workspace) => MemoryService,
+		protected readonly coding?: CodingSessions,
+		readonly resources = new KeyedMutex(),
+		readonly sessions = new SessionCoordinator(),
+		// How many of its runs go on at once.
+		concurrency = 3
+	) {
+		this.scheduler = new AgentRunScheduler(concurrency);
+	}
+
+	get config(): Config {
+		const workspace = currentWorkspace();
+		return { location: path.resolve(workspace.files), workspace };
+	}
+
+	get memory(): MemoryService | undefined {
+		return this.memories?.(currentWorkspace());
+	}
+
+	protected memoryOf(_sessionId: string): MemoryService | undefined {
+		return this.memory;
+	}
+
+	// The folder a chat works in in place of the workspace files.
+	protected folder(_sessionId: string): string | undefined {
+		return undefined;
+	}
+
+	// The model a chat runs on when none was picked in it.
+	protected model(_sessionId: string): MemoryRoute | undefined {
+		return undefined;
+	}
+
+	// What a chat waits on the user for beside its own runs and approvals.
+	protected asked(_sessionId: string): string | undefined {
+		return undefined;
+	}
+
+	protected abstract plan(record: AgentRunRecord<T>): RunPlan;
+
+	async send(message: string, agentId: string, options: T): Promise<string> {
+		return (await this.dispatch(message, agentId, options)).text;
+	}
+
+	protected async dispatch(message: string, agentId: string, options: T): Promise<AgentRunOutcome> {
+		const normalizedAgentId = agentId.trim();
+		const category = AGENT_CATEGORIES[normalizedAgentId] ?? 'main';
+		const workspace = currentWorkspace();
+		if (workspace.id !== DEFAULT_WORKSPACE && !existsSync(workspace.files))
+			throw new Error('This workspace folder was not found. Locate it to continue.');
+		const sessionId = resolveSessionId(
+			options.sessionId,
+			workspace.sessions,
+			category,
+			workspace.id
+		);
+		const folder = category === 'main' ? this.folder(sessionId) : undefined;
+		const runId = options.runId ?? randomUUID();
+		const profile = AGENT_TOOL_PROFILES[normalizedAgentId] ?? 'chat';
+		const chosen = category === 'main' ? (sessionModel(workspace.sessions, sessionId) ?? this.model(sessionId)) : undefined;
+		const profileModel =
+			profile === 'chat'
+				? { providerId: chosen?.providerId ?? getProviderId(), modelId: chosen?.modelId ?? getModelId() }
+				: getAgentProfileModel(profile, 'textToText');
+		const pinnedProviderId =
+			options.providerId?.trim() || profileModel.providerId || getProviderId();
+		const pinnedModelId =
+			(options.model ?? options.modelId)?.trim() || profileModel.modelId || getModelId();
+		const commandOptions: T = {
+			...options,
+			sessionId,
+			...(pinnedProviderId ? { providerId: pinnedProviderId } : {}),
+			...(pinnedModelId ? { model: pinnedModelId, modelId: pinnedModelId } : {}),
+			...(category === 'main' && options.providerId?.trim() ? { pickModel: true } : {}),
+			...(options.sessionId && options.sessionId !== sessionId
+				? { legacySessionId: options.sessionId }
+				: {}),
+		};
+		const record = admitRun(this.runs, {
+			id: runId,
+			agentId: normalizedAgentId,
+			sessionId,
+			category,
+			message,
+			options: commandOptions,
+			queuedAt: Date.now(),
+			workspaceId: workspace.id,
+			...(options.windowId === undefined ? {} : { windowId: options.windowId }),
+		});
+		const run = { sessionId, category, windowId: options.windowId, workspaceId: workspace.id };
+		this.onRun?.({ ...run, phase: 'started' });
+		this.onActivity?.();
+		const scheduled = this.scheduler.run(
+			sessionId,
+			() => workspaceScope.run(folder ? { ...workspace, files: folder } : workspace, () => this.process(record)),
+			{ priority: RUN_PRIORITIES[category], signal: record.controller.signal }
+		);
+		const completion = scheduled.catch((error): AgentRunOutcome => {
+			if (record.lifecycle.status === 'cancelling' && !record.lifecycle.session) {
+				return { text: '', stopReason: 'cancelled' };
+			}
+			throw error;
+		});
+		record.completion = completion;
+		const cleanup = () => {
+			completeRun(this.runs, record);
+			this.onActivity?.();
+		};
+		void completion.then(cleanup, cleanup);
+		void completion.then(
+			({ stopReason, text }) => this.onRun?.({ ...run, phase: 'finished', stopReason, text }),
+			() => this.onRun?.({ ...run, phase: 'finished', stopReason: 'error', text: '' })
+		);
+		return completion;
+	}
+
+	// What a run starts with whichever agent makes it.
+	protected input(
+		{ request, followUps }: AgentRunRecord<T>,
+		own: {
+			readonly effort?: AgentRunOptions['effort'];
+			readonly capabilities?: AgentPromptInputCapabilities | null;
+			readonly toolsAllow?: string[];
+			readonly toolsDeny?: string[];
+			// The chat keeps a message with attachments at once, not when a model has taken it.
+			readonly persist?: boolean;
+		}
+	): RuntimeInput {
+		const { options } = request;
+		const { providerId } = options;
+		const modelId = options.model ?? options.modelId;
+		const skill = parseSkillCommand(request.message);
+		const { effort, toolsAllow, toolsDeny, capabilities = resolvePromptInputCapabilities(providerId, modelId) } = own;
+		const files = options.files?.length
+			? capabilities
+				? preflightPromptAttachments(options.files, capabilities)
+				: (() => {
+						throw new Error('Attachments require a valid configured prompt model.');
+					})()
+			: [];
+		return {
+			type: options.type,
+			...(toolsAllow === undefined ? {} : { toolsAllow }),
+			runId: request.id,
+			task: 'chat',
+			message: formatReplyMessage(skill.message, options.replyTo),
+			scope: {
+				ownerId: `${request.category === 'main' ? 'interactive' : request.agentId}:${request.sessionId}`,
+				source:
+					request.category === 'main'
+						? 'interactive'
+						: request.category === 'task'
+							? 'task'
+							: 'child',
+				sessionId: request.sessionId,
+				runId: request.id,
+			},
+			agentId: request.agentId,
+			toolProfile: AGENT_TOOL_PROFILES[request.agentId] ?? 'chat',
+			contextMode:
+				options.contextMode ??
+				(options.lightContext === true || request.category !== 'main' ? 'minimal' : 'workspace'),
+			...(effort ? { effort } : {}),
+			...(toolsDeny?.length ? { toolsDeny } : {}),
+			...(files.length ? { files } : {}),
+			...(options.internal
+				? {
+						messages: [
+							{
+								role: 'user' as const,
+								content: [{ type: 'text' as const, internal: true, text: options.internal, kind: 'coding' }],
+							},
+						],
+					}
+				: {}),
+			...(capabilities ? { promptCapabilities: capabilities } : {}),
+			...(files.length && !own.persist ? { deferPersist: true } : {}),
+			...(options.sessionId ? { sessionId: options.sessionId } : {}),
+			...(options.legacySessionId ? { legacySessionId: options.legacySessionId } : {}),
+			...(providerId ? { providerId } : {}),
+			...(modelId ? { model: modelId } : {}),
+			...(options.windowId === undefined || options.streamEvent === undefined
+				? {}
+				: { approvalWindowId: options.windowId }),
+			...(skill.explicitSkill ? { explicitSkill: skill.explicitSkill } : {}),
+			...(skill.unloadSkill ? { unloadSkill: skill.unloadSkill } : {}),
+			...(request.category === 'main' ? { followUps: () => followUps.splice(0) } : {}),
+		};
+	}
+
+	private async process(record: AgentRunRecord<T>): Promise<AgentRunOutcome> {
+		const { request, controller } = record;
+		const { options } = request;
+		const session = createSessionState();
+		if (!beginRun(record, session)) return { text: '', stopReason: 'cancelled' };
+		if (request.category === 'main') {
+			const history = this.histories.get(request.sessionId);
+			if (history) session.runContext.fileHistory = history;
+			else this.histories.set(request.sessionId, session.runContext.fileHistory);
+		}
+
+		let response = '';
+		let result: SessionResult | undefined;
+		let timeoutTimer: ReturnType<typeof setTimeout> | undefined;
+		let plan: RunPlan | undefined;
+		let failed: string | undefined;
+		try {
+			if (controller.signal.aborted) return { text: '', stopReason: 'cancelled' };
+			plan = this.plan(record);
+			const { input, memory, budget, parts, unlimited, events: own } = plan;
+			init(
+				session,
+				this.config,
+				options.reuseLastUserMessage ? { ...input, message: '' } : input,
+				request.category,
+				this.sessions
+			);
+			plan.opened?.();
+			tryAppendRun(session, {
+				type: 'run_queue_metrics',
+				queueDelayMs: Date.now() - request.queuedAt,
+			});
+			if (options.pickModel && input.providerId && input.model)
+				try {
+					setSessionModel(request.sessionId, currentWorkspace().sessions, {
+						providerId: input.providerId,
+						modelId: input.model,
+					});
+				} catch {
+					// The run goes on with the picked model; only the chat's saved choice is missing.
+				}
+
+			const timeoutController = new AbortController();
+			const startTimeout = (): void => {
+				clearTimeout(timeoutTimer);
+				if (unlimited) return;
+				timeoutTimer = setTimeout(
+					() => timeoutController.abort(new DOMException('Run timed out.', 'TimeoutError')),
+					10 * 60_000
+				);
+			};
+			startTimeout();
+			const runSignal = AbortSignal.any([
+				controller.signal,
+				timeoutController.signal,
+				...(session.lease ? [session.lease.signal] : []),
+			]);
+			const events = own
+				? own(session, runSignal)
+				: stream(this.config, session, input, runSignal, {
+						streaming: options.streaming ?? true,
+						...(options.modelOptions ? { modelOptions: options.modelOptions } : {}),
+						resources: this.resources,
+						sandbox: this.sandbox,
+						...(memory ? { memory } : {}),
+						coding: this.coding,
+						...(parts ? { parts } : {}),
+						providerLimiter: this.providerLimiter,
+						subagentLimiter: this.subagentLimiter,
+						alive: startTimeout,
+						compactionFailed: this.compactionFailed,
+						...(budget ? { budget } : {}),
+					});
+
+			const streamingToolArgs = new Map<string, string>();
+			for await (const event of events) {
+				if (event.type === 'user_input_request' || event.type === 'tool_permission_request')
+					clearTimeout(timeoutTimer);
+				else startTimeout();
+				if (event.type === 'model_call_delta') response += event.delta;
+				if (event.type === 'run_finished') {
+					result = event.result;
+					response = event.result.text || response;
+				}
+
+				for (const responseEvent of runtimeEventToAgentEvents(
+					event,
+					request.agentId,
+					request.id,
+					streamingToolArgs
+				)) {
+					this.emit(record, responseEvent);
+				}
+			}
+			return {
+				text: response,
+				stopReason: result
+					? normalizeStopReason(result.stopReason)
+					: controller.signal.aborted
+						? 'cancelled'
+						: 'end_turn',
+				...(result ? { result } : {}),
+			};
+		} catch (error) {
+			if (controller.signal.aborted) {
+				return { text: response, stopReason: 'cancelled', ...(result ? { result } : {}) };
+			}
+			const cause = toError(error, 'Agent request failed.');
+			failed = cause.message;
+			throw cause;
+		} finally {
+			clearTimeout(timeoutTimer);
+			const stopReason = controller.signal.aborted ? 'cancelled' : result && normalizeStopReason(result.stopReason);
+			record.ended?.(response, stopReason, failed);
+			if (session.id && request.category === 'main' && !isAnonymous(session.sessionsPath, session.id))
+				await plan?.keep?.(session, response).catch(() => undefined);
+			releaseSession(session);
+		}
+	}
+
+	private emit(record: AgentRunRecord<T>, event: AgentResponseEvent): void {
+		const stamped = { ...scrub(event), seq: record.responseEvents.length };
+		record.responseEvents.push(stamped);
+		record.request.options.streamEvent?.(stamped);
+		const waiting =
+			event.type === 'tool_permission_request'
+				? event.toolName
+				: event.type === 'user_input_request'
+					? event.questions[0]?.question || 'question'
+					: event.type === 'run_finished' ||
+						  ((event.type === 'tool_call_result' || event.type === 'user_input_result') &&
+								event.toolCallId === record.waitingCall)
+						? undefined
+						: record.waiting;
+		if (event.type === 'tool_permission_request' || event.type === 'user_input_request')
+			record.waitingCall = event.toolCallId;
+		if (waiting !== record.waiting) {
+			record.waiting = waiting;
+			this.onActivity?.();
+			sendToWorkspace(record.request.workspaceId, AgentChannels.sessionsChanged);
+		}
+		if (event.type === 'tool_permission_request' || event.type === 'user_input_request')
+			this.onRun?.({
+				sessionId: record.request.sessionId,
+				category: record.request.category,
+				windowId: record.request.windowId,
+				workspaceId: record.request.workspaceId,
+				phase: 'waiting',
+				reason: event.type === 'tool_permission_request' ? 'approval' : 'question',
+			});
+	}
+
+	listActivity(): Record<string, { running: number; waiting: number }> {
+		const activity: Record<string, { running: number; waiting: number }> = {};
+		for (const record of this.runs.values()) {
+			if (record.request.category !== 'main' && record.request.category !== 'task') continue;
+			const entry = (activity[record.request.workspaceId] ??= { running: 0, waiting: 0 });
+			if (record.waiting) entry.waiting += 1;
+			else entry.running += 1;
+		}
+		return activity;
+	}
+
+	// Whether a run is at work; one that waits for the user does not count.
+	get busy(): boolean {
+		return [...this.runs.values()].some((run) => !run.waiting);
+	}
+
+	getSessionSnapshot(sessionId: string): AgentSessionSnapshot {
+		const { id, sessions } = currentWorkspace();
+		const delegatedBy = sessionStarter(sessions, sessionId);
+		const active = [...this.runs.values()].find(
+			(record) =>
+				record.request.category === 'main' &&
+				record.request.sessionId === sessionId &&
+				record.request.workspaceId === id
+		);
+		return {
+			messages: this.getLastMessages(sessionId),
+			...(delegatedBy ? { delegatedBy } : {}),
+			...(active
+				? {
+						activeRun: {
+							runId: active.request.id,
+							message: formatReplyMessage(active.request.message, active.request.options.replyTo),
+							status: active.lifecycle.status,
+							events: [...active.responseEvents],
+						},
+					}
+				: {}),
+		};
+	}
+
+	compactSession(sessionId: string): Promise<AgentCompactSessionResult> {
+		const config = this.config;
+		const resolvedSessionId = resolveStoredSessionId(
+			sessionId,
+			config.workspace.sessions,
+			'main',
+			config.workspace.id
+		);
+		if (sessionType(config.workspace.sessions, resolvedSessionId) !== 'main')
+			return Promise.reject(new Error('Only main chat sessions can be compacted.'));
+		return this.scheduler.run(
+			resolvedSessionId,
+			async () => {
+				const result = await compactConversation(config, resolvedSessionId, this.providerLimiter);
+				if (result.status === 'compacted') this.compactionFailed.delete(resolvedSessionId);
+				return result;
+			},
+			{ priority: 'high' }
+		);
+	}
+
+	// The stored chats of a category with this agent's runs in them, latest first. fresh: what a chat that is not stored yet is
+	// listed with, none when it stays out.
+	protected listed(
+		category: SessionCategory,
+		stored: AgentSessionSummary[],
+		fresh: (sessionId: string) => Partial<AgentSessionSummary> | undefined = () => ({})
+	): AgentSessionSummary[] {
+		const workspace = currentWorkspace();
+		const byId = new Map(stored.map((session) => [session.id, session]));
+		for (const { request, lifecycle } of this.runs.values()) {
+			if (request.category !== category || request.workspaceId !== workspace.id) continue;
+			const known = byId.get(request.sessionId) ?? fresh(request.sessionId);
+			if (!known) continue;
+			byId.set(request.sessionId, {
+				...known,
+				id: request.sessionId,
+				createdAtMs: known.createdAtMs ?? request.queuedAt,
+				updatedAtMs: Math.max(known.updatedAtMs ?? 0, request.queuedAt),
+				lastMessageAtMs: Math.max(known.lastMessageAtMs ?? 0, request.queuedAt),
+				title: known.title ?? request.message.slice(0, 80),
+				category,
+				runStatus: lifecycle.status,
+			});
+		}
+		const approvals = this.coding?.activity().approvals ?? [];
+		return [...byId.values()]
+			.map((session) => {
+				const needs =
+					this.asked(session.id) ??
+					approvals.filter((approval) => approval.session === session.id).map((approval) => `${approval.toolName}: ${approval.summary}`)[0] ??
+					[...this.runs.values()].find((run) => run.waiting && run.request.sessionId === session.id)?.waiting;
+				return needs ? { ...session, needs } : session;
+			})
+			.sort((left, right) => (right.lastMessageAtMs ?? right.createdAtMs) - (left.lastMessageAtMs ?? left.createdAtMs));
+	}
+
+	renameSession(sessionId: string, title: string): Promise<void> {
+		const root = currentWorkspace().sessions;
+		return this.scheduler.run(
+			sessionId,
+			async () => renameStoredSession(sessionId, root, title),
+			{ priority: 'high' }
+		);
+	}
+
+	pinSession(sessionId: string, pinned: boolean): Promise<void> {
+		const root = currentWorkspace().sessions;
+		return this.scheduler.run(
+			sessionId,
+			async () => pinStoredSession(sessionId, root, pinned),
+			{ priority: 'high' }
+		);
+	}
+
+	moveSession(sessionId: string, workspaceId: string): Promise<void> {
+		const workspace = currentWorkspace();
+		const target = resolveWorkspace(workspaceId);
+		if (sessionWorkspace(workspace.sessions, sessionId) !== workspace.id)
+			return Promise.reject(new Error('Assistant session not found.'));
+		return this.scheduler.run(
+			sessionId,
+			async () => moveStoredSession(sessionId, workspace.sessions, target.id),
+			{ priority: 'high' }
+		);
+	}
+
+	categorizeSession(sessionId: string, category: string | null): Promise<void> {
+		const root = currentWorkspace().sessions;
+		return this.scheduler.run(
+			sessionId,
+			async () => categorizeStoredSession(sessionId, root, category),
+			{ priority: 'high' }
+		);
+	}
+
+	archiveSession(sessionId: string, archived: boolean): Promise<void> {
+		const root = currentWorkspace().sessions;
+		return this.scheduler.run(
+			sessionId,
+			async () => archiveStoredSession(sessionId, root, archived),
+			{ priority: 'high' }
+		);
+	}
+
+	getLastMessages(sessionId: string): AgentHistoryMessage[] {
+		return loadMessages(this.config, sessionId, false).flatMap(toHistoryMessages);
+	}
+
+	getPromptInputCapabilities(model?: MemoryRoute): AgentPromptInputCapabilities | null {
+		const route = chatRoute(model);
+		return resolvePromptInputCapabilities(route?.providerId, route?.modelId);
+	}
+
+	getSessionModel(sessionId: string): MemoryRoute | undefined {
+		return sessionModel(currentWorkspace().sessions, sessionId);
+	}
+
+	setSessionModel(sessionId: string, model: MemoryRoute): boolean {
+		return setSessionModel(sessionId, currentWorkspace().sessions, model);
+	}
+
+	editUserMessage(sessionId: string, userOffsetFromEnd: number, content?: string): Promise<boolean> {
+		const config = this.config;
+		const resolvedSessionId = resolveStoredSessionId(
+			sessionId,
+			config.workspace.sessions,
+			'main',
+			config.workspace.id
+		);
+		const memory = this.memoryOf(resolvedSessionId);
+		return this.scheduler.run(
+			resolvedSessionId,
+			async () => {
+				const updated = updateUserMessageBySessionId(
+					resolvedSessionId,
+					config.workspace.sessions,
+					userOffsetFromEnd,
+					content,
+					this.sessions
+				);
+				if (updated && !isAnonymous(config.workspace.sessions, resolvedSessionId))
+					await memory
+						?.capture(
+							resolvedSessionId,
+							loadMessages(config, resolvedSessionId),
+							chatRoute(sessionModel(config.workspace.sessions, resolvedSessionId))
+						)
+						.catch(() => undefined);
+				return updated;
+			},
+			{ priority: 'high' }
+		);
+	}
+
+	rateMessage(sessionId: string, runId: string, rating: 'good' | 'bad' | null): Promise<boolean> {
+		const config = this.config;
+		const resolvedSessionId = resolveStoredSessionId(
+			sessionId,
+			config.workspace.sessions,
+			'main',
+			config.workspace.id
+		);
+		return this.scheduler.run(
+			resolvedSessionId,
+			async () =>
+				rateMessageBySessionId(
+					resolvedSessionId,
+					config.workspace.sessions,
+					runId,
+					rating,
+					this.sessions
+				),
+			{ priority: 'high' }
+		);
+	}
+
+	clearMessages(sessionId: string): Promise<void> {
+		const config = this.config;
+		const resolvedSessionId = resolveStoredSessionId(
+			sessionId,
+			config.workspace.sessions,
+			'main',
+			config.workspace.id
+		);
+		const memory = this.memoryOf(resolvedSessionId);
+		const completions = this.cancelSession(resolvedSessionId);
+		return this.scheduler.run(
+			resolvedSessionId,
+			async () => {
+				await Promise.allSettled(completions);
+				await this.coding?.remove(resolvedSessionId).catch(() => undefined);
+				clearSessionMessages(createSessionState(), config, resolvedSessionId, this.sessions);
+				this.histories.delete(resolvedSessionId);
+				this.compactionFailed.delete(resolvedSessionId);
+				await memory?.remove(resolvedSessionId).catch(() => undefined);
+			},
+			{ priority: 'high' }
+		);
+	}
+
+	deleteSession(sessionId: string): Promise<void> {
+		const config = this.config;
+		const resolvedSessionId = resolveStoredSessionId(
+			sessionId,
+			config.workspace.sessions,
+			'main',
+			config.workspace.id
+		);
+		const memory = this.memoryOf(resolvedSessionId);
+		const completions = this.cancelSession(resolvedSessionId);
+		registry.terminate(resolvedSessionId);
+		forgetRuns(resolvedSessionId);
+		this.coding?.detachChat(resolvedSessionId);
+		return this.scheduler.run(
+			resolvedSessionId,
+			async () => {
+				await Promise.allSettled(completions);
+				await this.coding?.remove(resolvedSessionId).catch(() => undefined);
+				deleteStoredSession(createSessionState(), config, resolvedSessionId, this.sessions);
+				this.histories.delete(resolvedSessionId);
+				this.compactionFailed.delete(resolvedSessionId);
+				await memory?.remove(resolvedSessionId).catch(() => undefined);
+			},
+			{ priority: 'high' }
+		);
+	}
+
+	// Whether a window may steer a run: its own, or any when no window sent it, such as one that goes on after a restart.
+	private steers({ request }: AgentRunRecord<T>, windowId?: number): boolean {
+		return windowId === undefined || request.windowId === undefined || request.windowId === windowId;
+	}
+
+	has(runId: string): boolean {
+		return this.runs.has(runId);
+	}
+
+	cancel(runId: string, windowId?: number): boolean {
+		const record = this.runs.get(runId);
+		if (!record || !this.steers(record, windowId)) return false;
+		const cancelled = cancelRun(record, new DOMException('Run cancelled.', 'AbortError'));
+		if (!cancelled) return false;
+		rejectPendingToolPermissions(runId);
+		interruptPendingUserInput(runId);
+		if (computerHolder()?.runId === runId) releaseComputer();
+		return true;
+	}
+
+	followUp(runId: string, followUp: AgentFollowUp, windowId?: number): boolean {
+		const record = this.runs.get(runId);
+		if (!record || !this.steers(record, windowId)) return false;
+		if (record.request.category !== 'main' || record.lifecycle.status === 'cancelling')
+			return false;
+		record.followUps.push(followUp);
+		return true;
+	}
+
+	cancelFollowUp(runId: string, id: string, windowId?: number): boolean {
+		const record = this.runs.get(runId);
+		if (!record || !this.steers(record, windowId)) return false;
+		const index = record.followUps.findIndex((followUp) => followUp.id === id);
+		if (index < 0) return false;
+		record.followUps.splice(index, 1);
+		return true;
+	}
+
+	cancelAll(): void {
+		rejectPendingToolPermissions();
+		interruptPendingUserInput();
+		for (const record of this.runs.values()) {
+			cancelRun(record, new DOMException('Application shutting down.', 'AbortError'));
+		}
+	}
+
+	cancelWindow(windowId: number): void {
+		for (const record of this.runs.values()) {
+			if (record.request.windowId === windowId) this.cancel(record.request.id, windowId);
+		}
+	}
+
+	isBusy(agentId: string): boolean {
+		return [...this.runs.values()].some((record) => record.request.agentId === agentId);
+	}
+
+	private cancelSession(sessionId: string): Promise<AgentRunOutcome>[] {
+		const matching = [...this.runs.values()].filter(
+			(record) => record.request.sessionId === sessionId
+		);
+		const completions = matching.flatMap((record) =>
+			record.completion ? [record.completion] : []
+		);
+		for (const record of matching) this.cancel(record.request.id);
+		return completions;
+	}
+}

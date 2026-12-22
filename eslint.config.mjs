@@ -47,5 +47,23 @@ export default tseslint.config(
 			'@typescript-eslint/no-require-imports': 'warn',
 			'react-refresh/only-export-components': 'warn',
 		},
+	},
+	{
+		files: ['src/main/agent/**'],
+		rules: {
+			'no-restricted-imports': [
+				'error',
+				{ patterns: [{ group: ['**/bots/**'], message: 'The bots have a harness of their own; the main agent reaches them through Staff.' }] },
+			],
+		},
+	},
+	{
+		files: ['src/main/bots/**'],
+		rules: {
+			'no-restricted-imports': [
+				'error',
+				{ patterns: [{ group: ['**/agent/agent'], message: 'The bots run on their own harness, not on the main agent.' }] },
+			],
+		},
 	}
 );

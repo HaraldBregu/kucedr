@@ -1,10 +1,10 @@
 import { z } from 'zod';
-import { tool } from '../tool';
-import type { Tool } from '../../types';
-import type { CodingSessions } from '../../../coding/background';
+import { tool } from '../../agent/tools/tool';
+import type { Tool } from '../../agent/types';
+import type { CodingSessions } from '../../coding/background';
 import { delegate, type BotJobs } from './delegate';
 import { harnesses } from './harnesses';
-import { codingHarnesses } from '../../../coding/harnesses';
+import { codingHarnesses } from '../../coding/harnesses';
 import { manage, botProperties, botUpdate } from './manage';
 
 // jobs and chain: the bot jobs of this run and its caller chain, the bots already running with the caller last, "main" for the main chat.

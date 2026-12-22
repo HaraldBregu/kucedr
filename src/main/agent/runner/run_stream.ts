@@ -24,9 +24,6 @@ import {
 	buildProfileContext,
 	buildRunContext,
 	buildSystemPrompt,
-	IDENTITY_FILE,
-	SOUL_FILE,
-	USER_FILE,
 } from '../system';
 import { userTexts } from './run_user_texts';
 import { deliverFollowUps } from './run_follow_ups';
@@ -63,41 +60,33 @@ import { knowledgeCard } from '../knowledge/rag/card';
 import { warmRag } from '../knowledge/rag/warm';
 import { projectMcpImages, projectPromptAttachments, resolvePromptInputCapabilities } from '../attachments';
 import { createBackgroundBrowser } from '../tools/web/browser/background';
-import { ChatRunBudget, RunBudgetStopped } from '../execution/chat_budget';
-import { ExecutionBudget, ModelCallRefused } from '../execution/budget';
+import { ChatRunBudget } from '../execution/chat_budget';
+import { ExecutionBudget } from '../execution/budget';
 import { skipToolCalls } from './skip';
 import { startsBackgroundRecorder } from './recorder';
 import { createToolSearch, TOOL_SEARCH_ID, type ToolSearch } from './run_discovery';
 import { MAX_TOOL_CALLS, MAX_TOOL_OUTPUT_BYTES } from './run_tool_limits';
 import { memoryTool } from '../tools/memory/memory';
-import { pluginTool } from '../tools/plugins/plugin';
-import type { BotJobs } from '../tools/bots/delegate';
-import { botTool } from '../tools/bots/bot';
-import { callerTool } from '../tools/bots/caller';
-import { setupTool } from '../tools/bots/setup';
 import type { CodingSessions } from '../../coding/background';
-import { digest } from '../../events/digest';
 import { resolveMcpServerHint } from './run_mcp_hint';
 import { resolveContextWindow } from '../../models/context';
 import { requestedTaskTools } from './run_task_request';
 import { isInternalMessage } from './run_internal';
 import { isSkillMessage } from './run_skill_message';
 import { withSkillContext } from './run_skill_context';
-import { buildBotPrompt } from '../system/system_build_bot_prompt';
 import { addToolsPrompt } from '../system/system_add_tools_prompt';
 import { SERVERS_SECTION, serversPrompt } from '../system/servers';
 import { requestTools } from './run_request_tools';
-import { harness } from './harness';
 import { metadata } from '../../models/adapters/llm/metadata';
-import { LlmProviderAuthError } from '../../models/adapters/llm/llm_types';
-import { botToolset } from '../../bots/tools/tools';
 import { mainCall } from '../../../shared/main_call';
+import type { RunParts } from './parts';
+import { settle } from './settle';
 
 export interface StreamOptions {
 	tools?: Tool[];
 	memory?: MemoryService;
 	coding?: CodingSessions;
-	bots?: { jobs: BotJobs; chain: string[] };
+	parts?: RunParts;
 	instructions?: string;
 	streaming?: boolean;
 	resources?: KeyedMutex;
@@ -122,68 +111,11 @@ export async function* stream(
 	signal: AbortSignal,
 	options: StreamOptions = {}
 ): AsyncGenerator<RuntimeEvent> {
-	let terminal = false;
 	const browser = input.type === 'background' ? createBackgroundBrowser() : undefined;
 	try {
-		for await (const event of input.botHarness
-			? harness(session, input, signal, options.coding, options.memory, options.bots?.jobs.permit)
-			: loop(config, session, input, signal, options, browser?.tool)) {
-			tryAppendRun(session, event);
-			yield event;
-			if (event.type === 'run_finished') terminal = true;
-		}
-	} catch (error) {
-		if (error instanceof ModelCallRefused) {
-			const content = 'Execution budget exhausted; the model was not called again.';
-			session.finalText = content;
-			const events: RuntimeEvent[] = [
-				{ type: 'model_call_delta', delta: content },
-				{ type: 'assistant_message', content, toolCalls: [] },
-			];
-			for (const event of events) {
-				tryAppendRun(session, event);
-				yield event;
-			}
-			addAssistantMessage(session, content, [], [], undefined, input.runId);
-		}
-		if (error instanceof RunBudgetStopped || error instanceof ModelCallRefused) {
-			session.stopReason = 'budget_exhausted';
-			const event = { type: 'run_finished', result: toResult(session, 'success') } as const;
-			tryAppendRun(session, event);
-			yield event;
-			return;
-		}
-		const errorEvent = {
-			type: 'run_error',
-			message: error instanceof Error ? error.message : String(error),
-			...(error instanceof LlmProviderAuthError && error.provider ? { keyProvider: error.provider } : {}),
-		} as const;
-		tryAppendRun(session, errorEvent);
-		yield errorEvent;
-		if (!terminal) {
-			session.stopReason = signal.aborted
-				? signal.reason instanceof DOMException && signal.reason.name === 'TimeoutError'
-					? 'timeout'
-					: 'cancelled'
-				: 'error';
-			const event = { type: 'run_finished', result: toResult(session, 'success') } as const;
-			tryAppendRun(session, event);
-			yield event;
-		}
-		if (!signal.aborted) throw error;
-		return;
+		yield* settle(session, input, signal, loop(config, session, input, signal, options, browser?.tool));
 	} finally {
 		await browser?.close();
-	}
-	if (!terminal) {
-		session.stopReason = signal.aborted
-			? signal.reason instanceof DOMException && signal.reason.name === 'TimeoutError'
-				? 'timeout'
-				: 'cancelled'
-			: 'error';
-		const event = { type: 'run_finished', result: toResult(session, 'success') } as const;
-		tryAppendRun(session, event);
-		yield event;
 	}
 }
 
@@ -229,9 +161,9 @@ async function* loop(
 	const toolProfile = input.toolProfile ?? 'chat';
 	const ask = input.type !== 'background';
 	const anonymous = session.category === 'main' && isAnonymous(session.sessionsPath, session.id);
-	const bot = input.botPrompt !== undefined;
+	const parts = options.parts ?? {};
 	const filterRuntimeTools = (candidates: Tool[]): Tool[] =>
-		filterProfileTools(candidates, toolProfile, input.approvalWindowId !== undefined || (bot && !input.botRemote) || input.granted === true).filter((tool) =>
+		filterProfileTools(candidates, toolProfile, input.approvalWindowId !== undefined || parts.unattended === true).filter((tool) =>
 			isAgentToolAllowedForProfile(toolProfile, tool.policy ?? { kind: 'builtin', id: tool.id })
 		);
 	const toolIdEnabled = (id: string): boolean =>
@@ -250,8 +182,8 @@ async function* loop(
 	const fullSnapshot = skillLoadingEnabled
 		? createSkillRegistrySnapshot(OWN_SKILL_HARNESS)
 		: { skills: [], invalid: [], diagnostics: [] };
-	const skillSnapshot = input.botSkills
-		? { ...fullSnapshot, skills: fullSnapshot.skills.filter((skill) => input.botSkills!.includes(skill.name)) }
+	const skillSnapshot = parts.skills
+		? { ...fullSnapshot, skills: fullSnapshot.skills.filter((skill) => parts.skills!.includes(skill.name)) }
 		: fullSnapshot;
 
 	if (!provider || !modelId) {
@@ -273,19 +205,12 @@ async function* loop(
 		: builtinTools(options.sandbox!, { ask, history: session.runContext.fileHistory, trace: recordCall });
 	if (backgroundBrowser)
 		tools = tools.map((tool) => (tool.id === backgroundBrowser.id ? backgroundBrowser : tool));
+	const own = options.tools ? [] : (parts.own?.(toolIdEnabled) ?? []);
 	if (!options.tools) {
-		if (session.category === 'main' && options.memory && !anonymous && !input.botRemote)
+		if (session.category === 'main' && options.memory && !anonymous)
 			tools.push(memoryTool(options.memory, session.id));
-		if (session.category === 'main' && !bot) tools.push(pluginTool);
-		if (session.category === 'main' && options.bots && toolIdEnabled('bot') && !input.botRemote)
-			tools.push(botTool(options.bots.jobs, options.bots.chain, options.coding));
-		if (session.category === 'main' && options.bots && options.bots.chain.length > 1)
-			tools.push(callerTool(options.bots.jobs));
-		// Only with the user in the chat: what a bot reads while it works alone must not be able to reschedule it.
-		if (session.category === 'main' && bot && options.bots && input.approvalWindowId !== undefined)
-			tools.push(setupTool(options.bots.chain.at(-1)!));
-		// Another user's task runs no commands: the sandbox reads files outside the workspace, where its file tools are refused.
-		if (input.botRemote) tools = tools.filter((tool) => tool.id !== 'bash' && tool.id !== 'process');
+		tools.push(...own);
+		tools = tools.filter((tool) => !parts.without?.includes(tool.id));
 	}
 	if (anonymous) tools = tools.filter((tool) => !PERSONAL_TOOL_IDS.has(tool.id));
 	const filterEligibleTools = (candidates: Tool[]): Tool[] => {
@@ -331,20 +256,20 @@ async function* loop(
 		if (activationTool) tools.push(activationTool);
 	}
 
-	// A bot has only the MCP tools picked for it; a server that never listed its tools has none to pick.
+	// An agent with picked MCP tools has only those; a server that never listed its tools has none to pick.
 	const loadMcp = async (): ReturnType<typeof loadMcpTools> => {
 		const mcp = await loadMcpTools(signal);
-		const own = input.botMcp;
-		if (!own) return mcp;
+		const only = parts.mcp;
+		if (!only) return mcp;
 		const picked = (tool: Tool): boolean =>
 			tool.policy?.kind === 'mcp' &&
-			(own.includes(tool.id) || own.includes(`mcp__${tool.policy.serverId}__${tool.policy.toolName}`));
+			(only.includes(tool.id) || only.includes(`mcp__${tool.policy.serverId}__${tool.policy.toolName}`));
 		return {
 			...mcp,
 			tools: mcp.tools.filter(picked),
 			entries: mcp.entries.filter((entry) => picked(entry.tool)),
 			uncataloged: [],
-			silent: (mcp.silent ?? []).filter(({ serverId }) => own.some((id) => id.startsWith(`mcp__${serverId}__`))),
+			silent: (mcp.silent ?? []).filter(({ serverId }) => only.some((id) => id.startsWith(`mcp__${serverId}__`))),
 		};
 	};
 	let closeMcp: (() => Promise<void>) | undefined;
@@ -374,7 +299,7 @@ async function* loop(
 	try {
 		if (!options.tools) {
 			if (
-				input.botMcp?.length !== 0 &&
+				parts.mcp?.length !== 0 &&
 				(input.toolsAllow === undefined ||
 					input.toolsAllow.some((toolId) => toolId.startsWith('mcp__')))
 			) {
@@ -392,9 +317,7 @@ async function* loop(
 			];
 			preloadedMcpServers = mcpServerHints(mcpServers);
 			const childTools = (): Tool[] =>
-				(search?.eligible() ?? tools).filter(
-					(tool) => !(input.botAsk?.includes(tool.id) && (input.botRemote || input.approvalWindowId !== undefined))
-				);
+				(search?.eligible() ?? tools).filter((tool) => parts.shared?.(tool) !== false);
 			const childRuntime = {
 				type: input.type,
 				...(options.resources ? { resources: options.resources } : {}),
@@ -422,8 +345,7 @@ async function* loop(
 			);
 			preloadedMcpServers = mcpServerHints(mcpServers);
 		}
-		// A bot has one tool per function of each main tool, split from the tools built for this run.
-		if (bot) tools = botToolset(tools);
+		if (parts.shape) tools = parts.shape(tools);
 		tools = filterEligibleTools(tools);
 		if (!options.tools || options.progressiveDiscovery === true) {
 			const requiredIds = new Set([
@@ -439,13 +361,10 @@ async function* loop(
 				'use_web_browser',
 				'process',
 				'subagent',
-				'caller',
-				'setup',
-				'bot',
 				'profile',
 				'memory',
 				'application',
-				'plugin_tool',
+				...own.map((tool) => tool.id),
 				...(ask ? ['ask'] : []),
 				...(skillLoadingEnabled ? ['skill'] : []),
 			]);
@@ -581,7 +500,7 @@ async function* loop(
 		let notedSynthesis = false;
 		let synthesisRetries = 1;
 		const storedMemory =
-			options.memory && session.category === 'main' && !anonymous && !input.botRemote
+			options.memory && session.category === 'main' && !anonymous
 				? await options.memory.read().catch(() => null)
 				: null;
 		if (storedMemory !== null) scrubRunContext(session, storedMemory);
@@ -605,9 +524,7 @@ async function* loop(
 				[knowledge ? knowledgeCard() : '', mcpServersPrompt() || (hadServers ? noServers : '')]
 					.filter(Boolean)
 					.join('\n\n'),
-				session.category === 'main' && !bot
-					? digest(session.id, config.workspace.id)
-					: (input.botNote ?? '')
+				parts.note?.() ?? ''
 			)
 		);
 		// A server the user turned on, or a plugin brought, since the run started can be used in it.
@@ -657,11 +574,7 @@ async function* loop(
 			const eligibleTurnTools = !turnTools.some((tool) => tool.id === TOOL_SEARCH_ID)
 				? turnTools
 				: (search?.eligible() ?? tools);
-			const profile = bot
-				? await buildProfileContext([SOUL_FILE, USER_FILE])
-				: session.category === 'main' && !anonymous
-					? await buildProfileContext([IDENTITY_FILE, SOUL_FILE, USER_FILE])
-					: '';
+			const profile = parts.profile && !anonymous ? await buildProfileContext(parts.profile) : '';
 			const listedTools = turnTools.some((tool) => tool.id === TOOL_SEARCH_ID)
 				? eligibleTurnTools.filter((tool) => !baseToolIds.has(tool.id))
 				: [];
@@ -673,8 +586,8 @@ async function* loop(
 				builtPrompt = await buildSystemPrompt(
 					config,
 					turnTools,
-					bot
-						? buildBotPrompt(input.botPrompt!, turnTools, listedTools, profile)
+					parts.prompt
+						? parts.prompt(turnTools, listedTools, profile)
 						: options.instructions === undefined
 							? undefined
 							: addToolsPrompt(
@@ -853,9 +766,7 @@ async function* loop(
 				...(session.category === 'subagent' ? { child: true } : {}),
 				...(input.approvalWindowId === undefined ? {} : { windowId: input.approvalWindowId }),
 				...(options.coding ? { coding: options.coding } : {}),
-				...(bot && !input.botRemote ? { fullAccess: true } : {}),
-				...(bot ? { botAsk: input.botAsk ?? [] } : {}),
-				...(input.granted ? { granted: true } : {}),
+				...parts.security,
 			};
 			try {
 				for await (const event of runToolCalls(

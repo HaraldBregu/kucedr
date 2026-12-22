@@ -34,6 +34,8 @@ export interface AgentRunRecord<TOptions = unknown> {
 	waiting?: string;
 	waitingCall?: string;
 	completion?: Promise<AgentRunOutcome>;
+	// What its agent does as the run ends, however it ends; set once the agent has taken it up.
+	ended?: (text: string, stopReason: AgentRunStopReason | undefined, failed?: string) => void;
 }
 
 export type AgentRunRegistry<TOptions = unknown> = Map<string, AgentRunRecord<TOptions>>;

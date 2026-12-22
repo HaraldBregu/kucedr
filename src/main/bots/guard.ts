@@ -1,15 +1,15 @@
 import { app, dialog } from 'electron';
-import type { Agent } from '../agent/agent';
 import type { AppState } from '../app_state';
 import { loadTranslations } from '../i18n';
 import { quitHold } from '../quit/held';
 import { getLanguage } from '../settings_store';
+import type { BotHarness } from './harness';
 import { runHidden } from './hidden';
 import { botLoops } from './loops';
 
 // A quit while bots work asks first: keep them running hidden until they finish, quit anyway, which stops them, or cancel. It
 // runs ahead of the other quit handlers and holds the quit meanwhile, so they wait for the quit that goes ahead.
-export function guardQuit(appState: AppState, agent: Pick<Agent, 'busy' | 'stopHeld'>): void {
+export function guardQuit(appState: AppState, bots: Pick<BotHarness, 'stopHeld'>, busy: () => boolean): void {
 	let decided = false;
 	let asking = false;
 	const quit = (): void => {
@@ -41,9 +41,9 @@ export function guardQuit(appState: AppState, agent: Pick<Agent, 'busy' | 'stopH
 			.then(({ response }) => {
 				asking = false;
 				if (response === 1) {
-					agent.stopHeld();
+					bots.stopHeld();
 					quit();
-				} else if (response === 0) runHidden(() => agent.busy, quit);
+				} else if (response === 0) runHidden(busy, quit);
 			});
 	});
 }
