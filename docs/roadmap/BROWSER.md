@@ -9,20 +9,21 @@ does not start again from an empty browser.
 ## Status
 
 Updated 2026-11-23. Everything under "Implemented" was checked on macOS in the built app, unless
-it says otherwise. Windows and Linux paths are written but not exercised.
+it says otherwise or gives a later date. Windows and Linux paths are written but not exercised.
 
 ### Implemented
 
-- **The pane.** Every tab is a web view in one permanent session, `persist:agent-browser`
-  (`src/main/agent/tools/web/browser/create.ts`), with Chrome-style tabs, favicons, a scrolling tab
+- **The pane.** Every direct tab is a web view in its workspace's permanent session,
+  `persist:agent-browser` in the default workspace (one session for all until 2026-11-26;
+  `src/main/agent/tools/web/browser/create.ts`), with Chrome-style tabs, favicons, a scrolling tab
   strip with an "All tabs" menu, and a toolbar and tab strip that drag the window. One browser is
-  shared by every chat: switching chats keeps it open with all tabs, "Hide browser" hides it for
-  all chats, and it is hidden only while Settings is open. The "assistant is using this page"
+  shared by every chat of a workspace (of all workspaces until 2026-11-26): switching chats keeps it open with all tabs, "Hide browser" hides it for
+  all chats, and it is hidden only while Settings is open, and since 2026-12-19 while the Library is. The "assistant is using this page"
   outline shows only when the acting agent owns the tab on screen.
 - **23.1 Import screen** (Settings → Browser). Finds every browser profile on the machine by the
   files its engine writes, with no list of products; imports bookmarks, history and the search
   engine; a second button takes any file or folder. Running it again adds no duplicates.
-- **23.2 Bookmarks and history**, kept in `~/.kucedr/browser/library.json`, suggested under the
+- **23.2 Bookmarks and history**, kept in `~/.kucedr/browser` (`library.json` and `history.json`), suggested under the
   address field, with a bookmarks menu in the toolbar. A profile with only `Bookmarks.bak` is read
   from the backup.
 - **23.3 + 23.4 Passwords from a CSV export**, columns matched by meaning, so any browser's or
@@ -60,14 +61,14 @@ it says otherwise. Windows and Linux paths are written but not exercised.
     cookie-encryption fuse (not checkable in a development run).
   - The agent's `act evaluate` is refused on a tab after a password was filled there.
 - **23.14 Password manager, first part** (Settings → Browser → Passwords). Search; edit site,
-  username or password (the password is never shown, a new one replaces it); delete one or all.
-  Every delete asks first with a native warning raised by the main process, Cancel by default, so
+  username or password (a new one replaces it; since 2026-12-01 it can be shown and copied after a check); delete one, with
+  undo since 2026-12-01, or all. Deleting all asks first with a native warning raised by the main process, Cancel by default, so
   the window cannot skip it (`src/main/browser/confirm.ts`). A "Never saved" list with a button to
   be asked again on a site.
 - **23.15 Bookmarks, first part.** Settings → Browser → Bookmarks: search, rename, change the
   address (a duplicate is refused), delete. A star in the address field bookmarks the page on
   screen, filled when it is saved; clicking it then offers Remove or Edit. The toolbar menu shows
-  the 45 newest bookmarks (native menus take at most 50 items) and "All bookmarks…".
+  up to 900 bookmarks in their folders (since 2026-12-01; the 45 newest before) and "All bookmarks…".
 - **23.16 Mouse back and forward in the pane.** On macOS, the buttons over the page move the tab
   (a listener in Kucedr's private script world, `buttons.ts`), and over the tab strip and toolbar
   the pane sends them to the tab while the app's own listener ignores them. The window's
@@ -105,11 +106,11 @@ it says otherwise. Windows and Linux paths are written but not exercised.
   password-stealing malware uses); the CSV export is the path.
 - **Autofill drawn in a separate view** instead of in the page; see the open decisions.
 - **Some sites refuse sign-in in an embedded browser**, Google among them _(not verified)_. The
-  pane already leaves Electron and the app's name out of its user agent (`prepare.ts`); whether
+  pane already leaves Electron and the app's name out of its user agent (`src/main/index.ts`); whether
   Google still refuses needs a real account to check. Built 2026-12-09, not run in the app: in a
   normal tab, a bar under the toolbar on Google's sign-in pages, and on a page the site answers
-  with 403 or 429, says why and opens the page in the default browser (`handoff.ts`), as does a
-  toolbar button on any page. The sign-in then lives in that browser, not in the pane.
+  with 403 or 429, says why and opens the page in the default browser (`handoff.ts`), as does
+  "Open in default browser" in the pane's menu (a toolbar button until 2026-12-21) on any page. The sign-in then lives in that browser, not in the pane.
 
 Built 2026-12-02 from this list, each checked in the built app:
 
@@ -133,7 +134,7 @@ Built 2026-12-02 from this list, each checked in the built app:
   has loaded (`snapshot.ts`, `wake.ts`). Chromium's own page state stays dropped, since it also
   holds typed form values. Checked: 1,800 pixels saved and restored.
 
-Private and Tor tabs are deliberately not restored (`browser/snapshot.ts`).
+Private, Tor, proxy and VPN tabs are deliberately not restored (`browser/snapshot.ts`).
 
 ### How the import works
 
@@ -150,7 +151,7 @@ Private and Tor tabs are deliberately not restored (`browser/snapshot.ts`).
   page every browser can export. The third database layout is the one Safari uses; it is tested
   against a made-up file only, and Safari's own folder is not searched because macOS guards it.
 - **Bookmarks and history (23.2)**, read from a private copy, kept in
-  `~/.kucedr/browser/library.json`, suggested under the address field in a dropdown sized to the
+  `~/.kucedr/browser` (`library.json` and `history.json`), suggested under the address field in a dropdown sized to the
   field, with a bookmarks menu in the toolbar. History keeps the 5,000 most recent pages. When a
   profile has only the bookmark backup file (`Bookmarks.bak`) and not the live one — which happens
   while the browser is closed — the backup is read (`files.ts`), so a main profile's bookmarks are
@@ -171,8 +172,8 @@ Private and Tor tabs are deliberately not restored (`browser/snapshot.ts`).
 | # | Feature | What the user gets | Builds on | Size |
 | --- | --- | --- | --- | --- |
 | 23.1 | Import screen | Settings → Browser → Import: the browsers and profiles found on the machine, a tick box per kind of data, and a summary of what came in. Offered once when the pane first opens. Can be run again without creating duplicates | Built 2026-11-26: when the pane first opens, it checks for profiles with bookmarks or history and offers a one-time prompt listing each profile and available data. Review import opens Settings → Browser. The prompt is dismissed once per renderer profile | S |
-| 23.2 | Bookmarks and history | Bookmarks and visited pages from the other browser, suggested while typing in the address field; a small bookmarks menu | Read from the other browser's files, or from an exported bookmarks file; the address field has no suggestions today | M |
-| 23.3 | Saved passwords | A password list in Kucedr, with offer-to-save and fill on the matching site, managed in Settings | Secrets sealed with the system keystore as elsewhere ([Privacy](PRIVACY.md), 1.2); no password store today | M–L |
+| 23.2 | Bookmarks and history | Bookmarks and visited pages from the other browser, suggested while typing in the address field; a small bookmarks menu | Read from the other browser's files, or from an exported bookmarks file. Built 2026-11-20, see [Status](#status) | M |
+| 23.3 | Saved passwords | A password list in Kucedr, with offer-to-save and fill on the matching site, managed in Settings | Secrets sealed with the system keystore as elsewhere ([Privacy](PRIVACY.md), 1.2). Built, see 23.13 and 23.14 | M–L |
 | 23.4 | Import passwords | Passwords from the file every browser and password manager can export, then directly from the other browser where the system allows | 23.3 | S from a file; M–L direct |
 | 23.5 | Import sign-ins | Sites open already signed in, without typing passwords again | Cookies copied into the pane's session; see the table below for where this is possible. Built 2026-12-02 for the systems that allow it with the user's consent (`src/main/browser/signins.ts`, `chromium.ts`): a "Sign-ins" choice in the import, off by default, brings the cookies of the chosen profiles into this workspace's normal pane tabs. Firefox keeps them in plain text, on every system; Chrome-family browsers on macOS are read with the browser's own Keychain item, which macOS asks the user to allow; on Linux only the basic store is read; Chrome-family browsers on Windows are not offered, as decided. Expired cookies are skipped; values from newer Chromium databases are checked against the hash of their host, so a wrong key brings nothing. Checked in the built app with a Firefox profile: the cookie reached the site from the pane. The macOS Keychain path was not run (it prompts) | M–L |
 | 23.6 | Import settings | Default search engine, so words typed in the address field search; home page | Most browser settings have no counterpart in a minimal pane | S |
@@ -183,7 +184,7 @@ Private and Tor tabs are deliberately not restored (`browser/snapshot.ts`).
 | 23.11 | Addresses and contact details | Name, email, phone and postal address saved as one or more entries in Settings, suggested on fields that ask for them, filling the whole form at once | Built 2026-12-01. Settings → Browser → Addresses adds, edits and deletes entries (name, company, email, phone, street, city, region, postal code, country), kept per workspace in `addresses.json`, sealed while encryption is on (`src/main/browser/addresses.ts`; turning encryption on later does not convert it, found 2026-12-02). A field is recognised by its `autocomplete` hint, then its type, then words in its name, label and placeholder, in English and Italian (`kind.ts`). On a secure page, focusing such a field lists the saved entries in the same in-page list as logins (form history when none are saved); picking one fills every visible field of a known kind in the same form through the debugger, from a private script world of its own, first and last name taken from the saved name, a country or region select set by its option text or value (`address.ts`). Fields that already hold a value are kept, except the one the user is in; hidden fields are never touched. Works inside frames as 23.21 does. Not built: offering to save an address when a form is sent. Checked in the built app: an address added in Settings filled a checkout form on the page and inside a frame from another site, keeping a typed last name and a pre-filled postal code, leaving a hidden field empty; form history on another field still works | M |
 | 23.12 | Form history | Values the user typed before into the same field on the same site are suggested while typing, and can be deleted one by one | Built 2026-11-28. When the user sends a form without a password (submit, a submit button or Enter; an Enter that picks a suggestion does not count), the private script world reports the values of its ordinary fields (text, email, tel, search, url, with a name or id, at most 200 characters) to main over the sealed capture line (`autofill.ts`, `capture.ts`). Skipped: login fields, `autocomplete="off"`, card (`cc-*`), one-time-code and password fields, and every tab but direct ones. Main keeps up to 20 values per site and field, newest first, in `browser/forms.json` per workspace, sealed by the vault (`src/main/browser/forms.ts`). Focusing such a field opens the same list as 23.9 with the values; typing narrows it to values that start with the text, Enter or a click fills the field, and × or Shift+Delete removes a value. Checked in the built app with trusted input on a local HTTPS site: two sends saved "Rome" and "Milan" (file sealed, no plaintext), the list showed both, "R" narrowed to Rome, Enter filled it, the `autocomplete="off"` and card fields saved nothing, and a removed value stayed gone after reload. Needs a secure page (`crypto.subtle`), like the password capture | S |
 | 23.13 | Secure password store | Passwords encrypted one by one, an optional primary password, strict site matching, kept away from the agent; see [Password security](#password-security-2313-2314) | The sealed store in `passwords.ts` | M |
-| 23.14 | Password manager in Settings | Search, add, edit, delete; reveal, copy and export behind Touch ID, the system password or the primary password | 23.13; app lock ([Privacy](PRIVACY.md), 1.4). Built 2026-12-01: add a login by hand (a second login for the same username on the same site is refused); show and copy a password, and export all of them as the CSV other browsers import, each behind a check (`src/main/lock/verify.ts`): Touch ID on macOS, Windows Hello on Windows, otherwise the app lock passphrase; with none of them set up, Settings says to turn on the app lock. One check covers the next minute. A copied password is written by the main process and cleared from the clipboard after 30 seconds unless something else was copied; the export warns that the file is plain text and is written readable by the owner only. Each login shows when it was last filled. A single delete no longer asks first: it can be undone for 6 seconds from Settings (the password stays encrypted in main memory until then); delete all still asks. A status line names the system keystore. Not built: the macOS system password as a fallback when there is no Touch ID (the app lock passphrase is used instead), and the primary password (23.13). Checked in the built app: add, duplicate refused, delete and undo, the no-check message, a wrong and a right passphrase, show and copy within the minute without asking again, export with the native dialogs stubbed, last used after a fill; Touch ID and Windows Hello were not run | S–M |
+| 23.14 | Password manager in Settings | Search, add, edit, delete; reveal, copy and export behind Touch ID, the system password or the primary password | 23.13; app lock ([Privacy](PRIVACY.md), 1.4). Built 2026-12-01: add a login by hand (a second login for the same username on the same site is refused); show and copy a password, and export all of them as the CSV other browsers import, each behind a check (`src/main/lock/verify.ts`): Touch ID on macOS, Windows Hello on Windows, otherwise the app lock passphrase; with none of them set up, Settings says to turn on the app lock. One check covers the next minute. A copied password is written by the main process and cleared from the clipboard after 30 seconds unless something else was copied; the export warns that the file is plain text and is written readable by the owner only. Each login shows when it was last filled. A single delete no longer asks first: it can be undone for 6 seconds from Settings (the password stays encrypted in main memory until then); delete all still asks. A status line names the system keystore. Not built: the macOS system password as a fallback when there is no Touch ID (the app lock passphrase is used instead). The primary password (23.13), built 2026-12-02, is the check when one is set. Checked in the built app: add, duplicate refused, delete and undo, the no-check message, a wrong and a right passphrase, show and copy within the minute without asking again, export with the native dialogs stubbed, last used after a fill; Touch ID and Windows Hello were not run | S–M |
 | 23.15 | Bookmarks in Settings | Folders, search, add, rename, move, delete and export bookmarks; a star in the address field for the page on screen; see [Bookmarks in Settings](#bookmarks-in-settings-2315) | The imported bookmarks in `library.ts` | M |
 | 23.16 | Mouse back and forward in the pane | The mouse's back and forward buttons, and the trackpad swipe, move the browser tab's history when the pointer is over the pane, and never the app's; see [Back and forward](#back-and-forward-2316) | The app's own back and forward handling | S |
 | 23.17 | Tabs restored after a crash or quit | The pane reopens with the same tabs, order and front tab; Back still works; only the tab on screen loads; see [Browser restore plan](../BROWSER_RESTORE.md). Built 2026-11-23 | `tabs.json`, `snapshot.ts`, `restore.ts`, `wake.ts`; Electron's `navigationHistory.restore` | M |
@@ -192,14 +193,14 @@ Private and Tor tabs are deliberately not restored (`browser/snapshot.ts`).
 | 23.20 | Drag tabs to reorder | Drag a tab along the strip, or move it with the keyboard; the order is shared by every window and kept after a restart. Built 2026-11-23 | `position` in `pane.ts`, the `move` command, `Tabs.tsx` | S |
 | 23.21 | Saved passwords that work | A login saved in the password manager is offered and filled on its site every time. Built 2026-11-27; sign-in forms inside a frame 2026-12-01 | Six failures reproduced in the built app with local pages and fixed in `fill.ts` and `autofill.ts`: a picked login was added to text already in the username or password field instead of replacing it; a username field that already held a value showed no list; a sign-in split over two pages showed no list or filled nothing (the username step now fills the username, the password step the password); a sign-up form earlier on the page was filled instead of the form the user was in; a username field with no recognisable name showed no list; the toolbar key failed on a username-only step. Built 2026-12-01: sign-in forms inside a frame, same-site or from another site, get the list, the fill and the offer to save, matched to the frame's own address rather than the page's (`frames.ts`: the tab's debugger attaches to each cross-site frame, and every secure frame of a secure page gets its own private script world, set up when it loads and asked for the user's focus only while focus is inside a frame); a username-only step outside a `<form>` gets the list when it is the page's only text field; a failed toolbar fill shows its message under the toolbar. Checked in the built app with local pages: a login typed and sent in a frame from another site was offered, saved and filled back after a reload; the same in a same-site frame; a frame from a site with no saved login got nothing; a lone email field outside a form was filled; a top-level sign-in still fills | S–M |
 | 23.22 | Clear cookies and site data | Settings → Browser clears the cookies, site storage and cache of direct tabs, and "Clear history" also clears the back lists of open tabs | Added 2026-12-02 from the product mission's privacy point. Built 2026-12-22: Settings → Browser → Cookies and site data clears, after a confirmation, the cookies, site storage, cache and HTTP sign-ins of the workspace's direct tabs (`siteDataClear` in `src/main/ipc/browser.ts`); private and routed tabs keep nothing to clear. "Clear history" empties `history.json` and the list of closed tabs (23.24). Left: the back lists of open tabs. Moving the v1.2.0 profile `~/.kucedr/agent-browser` to the bin is built (23.8) | S |
-| 23.23 | Sign-in the pane cannot do | Decide whether the pane becomes a full browser or stays a reading pane that hands sign-in to the default browser, and make a "Sign in with Google" pop-up work or say why it cannot | Added 2026-12-09. The bar and the toolbar button that open the page in the default browser are built (not run in the app). Built 2026-12-09 (not run in the app): a pop-up the user opens within five seconds of a click or key, on the same site or a known sign-in provider over https, from a direct tab the assistant is not driving, opens as a real child window with `window.opener` (`opens.ts`, `oauth.ts`, `popup.ts`); it uses the tab's own profile, so the network guard, shield and cookie rules apply, and anything else opens as a tab, without an opener until 2026-12-22 and since then as 23.24 says. A standing info popover on the toolbar says what the pane is for and offers the hand-off. The refused-page bar shows only for 403 or 429 on a main-frame http(s) load and has Dismiss for this site, kept per host name until the app quits. Checked in a scratch Electron script with local pages: `createWindow` with a plain `WebContentsView` is not adopted (the page opens in a contents the app does not control) unless the view is made from the `webContents` in the options `createWindow` receives, a `BrowserWindow` in the same partition is, and `postMessage` and `window.close()` work across it. Not checked: a real Google sign-in. Private, Tor and proxy tabs get no handoff or pop-up window, by design. Decided 2026-12-21 by the owner: a full browser (23.24). To decide on evidence: the exact error Google shows, and which of the sites the user visits need a sign-in | M |
+| 23.23 | Sign-in the pane cannot do | Decide whether the pane becomes a full browser or stays a reading pane that hands sign-in to the default browser, and make a "Sign in with Google" pop-up work or say why it cannot | Added 2026-12-09. The bar and the toolbar button that open the page in the default browser are built (not run in the app). Built 2026-12-09 (not run in the app): a pop-up the user opens within five seconds of a click or key, on the same site or a known sign-in provider over https, from a direct tab the assistant is not driving, opens as a real child window with `window.opener` (`opens.ts`, `oauth.ts`, `popup.ts`); it uses the tab's own profile, so the network guard, shield and cookie rules apply, and anything else opens as a tab, without an opener until 2026-12-22 and since then as 23.24 says. A standing info popover on the toolbar says what the pane is for and offers the hand-off; since 2026-12-21 both are items of the pane's menu. The refused-page bar shows only for 403 or 429 on a main-frame http(s) load and has Dismiss for this site, kept per host name until the app quits. Checked in a scratch Electron script with local pages: `createWindow` with a plain `WebContentsView` is not adopted (the page opens in a contents the app does not control) unless the view is made from the `webContents` in the options `createWindow` receives, a `BrowserWindow` in the same partition is, and `postMessage` and `window.close()` work across it. Not checked: a real Google sign-in. Private, Tor and proxy tabs get no handoff or pop-up window, by design. Decided 2026-12-21 by the owner: a full browser (23.24). To decide on evidence: the exact error Google shows, and which of the sites the user visits need a sign-in | M |
 | 23.24 | The pane as a full browser | The person can do in the pane what a browser does: find in page, zoom, print, save a page, full-screen video, developer tools, sites that ask for a name and password, right-click menus on pages and tabs, the lists behind Back and Forward, pinned, muted, duplicated and reopened tabs, several downloads at once, a start page, a page for failed loads, and the usual shortcuts, also in a Browser menu | Built 2026-12-21. One file per function in `src/main/agent/tools/web/browser/`; the pane in `src/renderer/src/pages/home/browser/`. Rules it keeps: the browser entries of `SHORTCUTS` with `target: 'tab'` are taken before the page sees them (`keys.ts`), those with `target: 'page'` reach the page first and then the menu (`menu.ts`), and `Pane.tsx` answers both while its own controls have the keyboard. Zoom is per site and apart from the app's zoom, and the assistant's scrolling and captures follow it. Full screen fills the window; the assistant's tabs leave it at once, by an Escape the page cannot stop (`leave.ts`). The sign-in window opens only for the main page of a tab the person drives, never for a proxy. Closed tabs are kept in memory only, never from private, routed or anonymous tabs, and go with Clear history. A download picked from the page's menu starts without asking again. After a review, 2026-12-22: a window a page opens is a tab the page can write into, message and close, and a form sent to a new tab keeps its body (`spawn.ts` takes over the window Chromium made); with Privacy Mode, Tor, a proxy or a VPN a plain tab opens instead, because that window exists before the route's WebRTC rule can be set. Full screen says for four seconds how to leave it (`notice.ts`). The keyboard goes to the page that comes forward after a click, a close, a reopen or a duplicate, and stays in the chat while the person types there (`ipc/browser.ts`). Shortcuts go by the letter on the key, or by its place on layouts without Latin letters (`src/shared/pressed.ts`). Checked in a separate build on macOS with local pages, over http and https, and a stand-in model: every function above, page windows and pop-ups, two workspaces, a restart with pinned tabs, and the assistant's clicks, scrolling and captures on a page at 150%. Not run: Windows and Linux, the system's print window, and the window's own full screen. Left out: view source, tab groups, reader mode, notifications and location (13.13), a "leave page?" question, sign-in to a proxy, and a downloads list kept after a restart | L |
 
 ## Saved data and autofill (23.9–23.12)
 
 The pane keeps what the user types into forms (logins, addresses, contact details and earlier
 entries) and offers it back in a list under the field, as other browsers do. Today a saved login
-is filled only from the toolbar's key button.
+is filled from that list or from the toolbar's key button.
 
 ### What the user sees
 
@@ -213,7 +214,8 @@ is filled only from the toolbar's key button.
   it, or to update the saved one if the password changed. "Never for this site" stops the offer
   there.
 - **In Settings → Browser.** Saved logins, addresses and form history, each with delete and clear
-  all. Seeing a password needs the app lock or the system's own check
+  all. Not built: clear all for addresses, and a page for form history, whose values are removed in the
+  list under the field. Seeing a password needs the app lock or the system's own check
   ([Privacy](PRIVACY.md), 1.4).
 
 ### How a field is recognised
@@ -322,7 +324,7 @@ verified in the built app.
   `passwords.ts`, used in `fill.ts`).
 - **FIXED — the agent cannot read the folder.** `~/.kucedr/browser` is on the sandbox's read and
   write protected list (`src/main/agent/permissions/protected.ts`), so the agent cannot read
-  `library.json` (plain-text history and bookmarks) or the sealed file.
+  `library.json` and `history.json` (plain text while encryption is off) or the sealed file.
 - **FIXED — writes are atomic.** The sealed store and `library.json` are written to a temporary
   file and renamed over the target (`src/main/browser/write.ts`), so a crash mid-write cannot
   corrupt them.
@@ -373,7 +375,8 @@ verified in the built app.
   pane keeps are encrypted on disk like Chrome's.
 - **Leaves the machine only encrypted.** Passwords are left out of cloud backup until backup is
   encrypted end to end ([Privacy](PRIVACY.md), 1.5). They are then sent still encrypted with the
-  store key, which never leaves the machine.
+  store key, which never leaves the machine. Backup can be encrypted since 2026-11-25, and passwords
+  are still left out.
 
 ### 23.14 Password manager in Settings
 
@@ -440,7 +443,7 @@ folders. The toolbar menu's submenus were not opened in the test (a native menu)
   saved flat list is read as one folder when the app first loads it, with no migration script.
 - **Storage.** Bookmarks stay on the machine with the rest of the browser data. They come under
   the agent sandbox's protection with the password store (23.13), and under encrypted data at
-  rest once that exists ([Privacy](PRIVACY.md), 1.3).
+  rest while it is on ([Privacy](PRIVACY.md), 1.3).
 - **The agent.** No bookmark tool in the first version. Reading or adding bookmarks for the user
   is a later decision.
 
@@ -524,7 +527,7 @@ crypto. Extensions, open tabs and payment cards are not imported.
   import code or the other browser's files through it.
 - **Read only.** Kucedr works on a copy and never writes to another browser's profile.
 - **Stays on the machine.** Nothing imported is uploaded. Imported passwords and sign-ins are left
-  out of cloud backup until backup is encrypted ([Privacy](PRIVACY.md), 1.5).
+  out of cloud backup, an encrypted one included ([Privacy](PRIVACY.md), 1.5).
 - **Sealed at rest.** Passwords are sealed like other secrets (1.2), and seeing one in Settings
   needs the app lock or the system's own check (1.4). Cookie encryption is switched on for the
   pane's session before sign-ins are imported.
@@ -540,6 +543,10 @@ crypto. Extensions, open tabs and payment cards are not imported.
 - **Removable.** Imported data can be cleared, by kind, from storage management (1.7).
 
 ## Open decisions
+
+Settled since by what was built: sign-ins only where the system allows them (23.5), an approval for
+every sign-in by the agent (23.7), the offer to bin the exported file, the suggestions list drawn in
+the page (23.9), form history on with no switch (23.12) and an optional primary password (23.13).
 
 - **Order.** Recommended: first the file-based imports (bookmarks file, password file) with the
   password list (23.3), because they work for every browser on every system with no system
@@ -585,10 +592,10 @@ crypto. Extensions, open tabs and payment cards are not imported.
   and Linux users fully, but adds a step most people skip in other browsers.
 - **Windows Hello for reveal and copy.** Electron offers Touch ID on macOS only; Windows Hello
   needs a native module, which is a new dependency. Recommended: the primary password on Windows
-  for now.
+  for now. Built 2026-12-01 without a module, through PowerShell (`src/main/lock/hello.ts`).
 - **Bookmarks bar.** A row of bookmarks under the toolbar. Recommended: not now; the start page,
   the menu and the star cover the common cases.
 - **Keyboard back and forward.** ⌘[ and ⌘] (and Alt+Left and Alt+Right on Windows and Linux)
-  move the app's screens today. Recommended: they go to the tab when the page has keyboard focus,
+  moved the app's screens until 2026-12-02. Built as recommended: they go to the tab when the page has keyboard focus,
   following the same rule as the mouse, since these are the browser's own keys. They stay with the
   app when focus is in the chat.

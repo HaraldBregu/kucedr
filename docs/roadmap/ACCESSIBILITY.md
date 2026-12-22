@@ -13,7 +13,8 @@ Part of the [Roadmap](README.md). Status: 4.1–4.4 built 2026-11-24; 4.5 open.
   to the page body. Chat rows and category headers open their menu with Shift+F10 or the Menu
   key, and F2 renames a category. Moving chats between categories already works from the
   focusable "More" button.
-- **4.3** No text under 12px is left in the renderer. The light focus ring is darker. A system
+- **4.3** No text under 12px is left in the renderer (by 2026-12-23 nine places use 10–11.5px again: the
+  workspace switcher, the bots list, message times and the terminal). The light focus ring is darker. A system
   high-contrast setting (`nativeTheme.shouldUseHighContrastColors`, macOS and Windows) darkens
   muted text, borders and rings, and forced-colours mode keeps a visible focus outline. The
   bootstrap plugin adds a "High Contrast" theme in Settings › General.
@@ -33,6 +34,6 @@ Part of the [Roadmap](README.md). Status: 4.1–4.4 built 2026-11-24; 4.5 open.
 
 - **4.5 adds development dependencies and a test.** It is the cheapest safeguard, but it needs an
   explicit go.
-- **The browser pane (3.9).** It is planned as a real web view, so a screen reader can read the
+- **The browser pane (3.9).** It is a real web view (built since 2026-11-20), so a screen reader can read the
   page inside it. Its toolbar and tabs need names and keyboard access like any other control; see
   the [Embedded agent browser plan](../AGENT_BROWSER_PLAN.md).

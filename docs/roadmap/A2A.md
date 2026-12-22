@@ -27,7 +27,7 @@ A desktop app sits behind a router, so nothing can call it directly. Each signed
 bot network on listens on the private Realtime channel `agent:<account id>`; a sender posts a
 broadcast to the recipient's channel. Two rules on `realtime.messages` say who may use a channel:
 an account listens only on its own, any signed-in account may send. Nothing waits anywhere, so a
-task reaches a bot only while its owner's app is open: the receiver answers every task at once
+task reaches a bot only while its owner's app is open: the receiver answers every task for a reachable bot at once
 with `ack` or `error`, and a sender that hears nothing for 15 seconds fails the job as "not
 reachable".
 
@@ -38,7 +38,7 @@ The registry (`src/main/bots/registry.ts`, read from
 { "id": "<bot id>", "name": "Researcher", "description": "Finds sources", "address": "<owner's account id>" }
 ```
 
-The bot dialog shows this entry for a reachable bot, with a copy button; the owner pastes it into
+The bot dialog showed this entry for a reachable bot, with a copy button, until 2026-12-14; the owner writes it into
 the file. The app never writes to the registry.
 
 | Peer | Channel | Why |
@@ -60,9 +60,10 @@ local one does: the calling chat is woken, or the calling bot gets the report as
   `BotHarness.notifyCaller`).
 - A remote MCP client with HTTP transport, OAuth and sealed records (`src/main/mcp`), which the
   A2A client can follow closely: both are JSON-RPC over HTTP with streaming.
-- Outbound gates: Privacy Mode (`requireUnrestrictedNetwork` in `src/main/privacy/state.ts`), the
-  outbound tool list (`src/main/shield/outbound.ts`), private-address and DNS-rebinding checks
-  (`shield/local.ts`, `shield/rebound.ts`) and the leak check (`shield/leaks.ts`).
+- Outbound gates: Privacy Mode (switched off since 2026-12-04; `requireUnrestrictedNetwork` in
+  `src/main/privacy/state.ts`), the outbound tool list (`src/main/shield/outbound.ts`),
+  private-address and DNS-rebinding checks (`shield/local.ts`, `shield/rebound.ts`) and the leak
+  check (`shield/leaks.ts`).
 - Supabase edge functions with shared auth and JSON helpers (`supabase/functions/_shared`).
 - No A2A package; none is needed for the client.
 
@@ -71,14 +72,14 @@ local one does: the calling chat is woken, or the calling bot gets the report as
 | # | Feature | What the user gets | Builds on | Size |
 | --- | --- | --- | --- | --- |
 | 29.1 | Bots reachable from the network | A switch per bot, off by default: "Reachable from the network". With it on, the dialog shows the bot's registry entry to copy | `Bot.online` in `src/shared/bot.ts`; `bots/registry.ts`. Built 2026-12-11. A bot is listed only once the owner adds its entry to the registry file. The switch and the registry entry left the bot form on 2026-12-14; since then only the main chat's `bot` tool sets a bot reachable, and nothing shows the entry to copy | S |
-| 29.2 | Send a task to a network bot | The main agent or a bot finds a bot with `list` (optionally with a query over name and description) and hands it a task by its id; it hears back when it is done, has failed or has a question. A bot whose owner's app is closed fails after 15 seconds | `BotHarness.calls().sendRemote`, a job in `BotHarness.jobs` settled by the reply. Built 2026-12-11: from the main chat the send asks the user first; a bot sends only when it is itself reachable. A reply that arrives after a restart finds no job and is dropped | M |
-| 29.3 | Receive a task from a network bot | A reachable bot runs a task from any signed-in user's bot in the background and sends the result back | `BotHarness.remoteMessage`, `BotHarness.runJob` with the caller `remote:<account id>`. Built 2026-12-11: the chat is derived from the sender and its thread (`bots/remote.ts`), so a sender reaches only chats it started; a task for a bot that is not reachable or is busy gets an error back | M |
-| 29.4 | Remote jobs are held back | A remote job never runs with full access: a tool set to "ask" is denied. The task text is marked as another person's words. One job per bot, 20 messages a minute per sender and 60 across all senders, and a token ceiling per run cap what strangers can spend. A task that came from another machine cannot be passed on to a third | Built 2026-12-11: `remote` in `bots/engines/model.ts`, a ceiling of 200,000 tokens per run. Since 2026-12-15 a remote job also gets none of the bot's memory, no `bot` tool and no list of the owner's other bots. Since 2026-12-16 it runs no commands (`bash`, `process`): the command sandbox reads files outside the workspace, where a remote job's file tools are refused | S |
+| 29.2 | Send a task to a network bot | The main agent or a bot finds a bot with `list` (optionally with a query over name and description) and hands it a task by its id; it hears back when it is done, has failed or has a question. A bot whose owner's app is closed fails after 15 seconds | `BotHarness.calls().sendRemote`, a job in `BotHarness.jobs` settled by the reply. Built 2026-12-11: from the main chat the send asks the user first; a bot sends only when it is itself reachable. Since 2026-12-22 the job is kept over a restart and waits up to an hour for its reply; one sent while the app was closed is lost | M |
+| 29.3 | Receive a task from a network bot | A reachable bot runs a task from any signed-in user's bot in the background and sends the result back | `BotHarness.remoteMessage`, `BotHarness.runJob` with the caller `remote:<account id>`. Built 2026-12-11: the chat is derived from the sender and its thread (`bots/remote.ts`), so a sender reaches only chats it started; a task for a busy bot gets an error back, and one for a bot that is not reachable gets no answer (since 2026-12-15) | M |
+| 29.4 | Remote jobs are held back | A remote job never runs with full access: a tool set to "ask" is denied. The task text is marked as another person's words. One job per bot, 20 tasks a minute per sender and 60 across all senders, and a token ceiling per run cap what strangers can spend. A task that came from another machine cannot be passed on to a third | Built 2026-12-11: `remote` in `bots/engines/model.ts`, a ceiling of 200,000 tokens per run. Since 2026-12-15 a remote job also gets none of the bot's memory, no `bot` tool and no list of the owner's other bots. Since 2026-12-16 it runs no commands (`bash`, `process`): the command sandbox reads files outside the workspace, where a remote job's file tools are refused | S |
 | 29.5 | Notifications | A notice for a task received and a job finished | `notifications/message.ts`. Built 2026-12-11; a finished job wakes the calling chat, which notifies as any reply does | S |
 | 29.6 | Remote agents | Add a third-party agent by its URL in Settings; Kucedr reads its agent card, shows its skills and keeps its key or sign-in sealed | `/.well-known/agent-card.json` read after the shield address checks; storage and OAuth as in `src/main/mcp`; a section on the messaging settings page | M |
 | 29.7 | Call a remote agent | The `bot` tool lists registered agents and hands them tasks; the reply is streamed or polled; a dropped stream reconnects | JSON-RPC and SSE over `fetch` in `src/main/a2a`, `message/stream`, `tasks/resubscribe`, `tasks/get` | M |
 | 29.8 | Remote agent asks back | When the remote agent needs input, the job waits with the question and the answer continues the same task | 29.7, the waiting state of bot jobs | S |
-| 29.9 | Safe outbound calls | Calls stop in Privacy Mode, pass the outbound and leak checks, mark the reply as untrusted, and stop after 30 minutes. From the main chat a send to another person's bot asks the user first; in a chat that came from a channel nothing asks | `privacy/state.ts`, `shield/outbound.ts`, `shield/leaks.ts` | S |
+| 29.9 | Safe outbound calls | Calls stop in Privacy Mode (switched off since 2026-12-04), pass the outbound and leak checks, mark the reply as untrusted, and stop after 30 minutes. From the main chat a send to another person's bot asks the user first; in a chat that came from a channel nothing asks | `privacy/state.ts`, `shield/outbound.ts`, `shield/leaks.ts` | S |
 | 29.10 | Public bots | A second switch per bot, "Public", gives the bot an A2A address and an agent card that says it answers only while its owner's app is running | An edge function `supabase/functions/a2a`; `agent_bots.public` | L |
 | 29.11 | Tasks from outside agents | An outside agent sends a task and gets it back as submitted; the app runs the bot under the rules of 29.4 and writes the reply; the caller reads it with `tasks/get` or is told at its push address | A new `a2a_tasks` table with Realtime for the owner, `src/main/a2a/serve.ts`, a function that posts the settled task to the caller's push URL after the private-address checks | L |
 | 29.12 | Callers with their own key | Each outside agent gets its own token, made in the bot dialog, shown once and stored hashed; it can be revoked. Per-token rate limit, a request size cap, tasks expire after 7 days unanswered | A new `a2a_tokens` table, 29.10 | S |
