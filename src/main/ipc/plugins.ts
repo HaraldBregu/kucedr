@@ -29,6 +29,7 @@ export class PluginsIpc implements IpcModule<PluginsIpcDependencies> {
 			eventBus.emit('plugins:changed', {});
 		};
 		plugins.watchPlugins(changed);
+		eventBus.on('plugins:restored', changed);
 
 		registerQueryWithEvent(PluginsChannels.list, (event) => {
 			trusted.assert(event);

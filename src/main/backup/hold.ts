@@ -70,9 +70,9 @@ export async function holdRestoredCode<T>(
 			if (response === 1) {
 				for (const name of apart ? changed : []) {
 					const live = path.join(data, name);
-					if (existsSync(live))
-						cpSync(realpathSync(live), restored(name), { recursive: true, verbatimSymlinks: true });
 					cpSync(path.join(held.path, name), restored(name), { recursive: true });
+					if (existsSync(live))
+						cpSync(realpathSync(live), restored(name), { recursive: true, verbatimSymlinks: true, force: false });
 				}
 				mark('use', 'restored', changed);
 			}
