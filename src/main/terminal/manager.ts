@@ -276,9 +276,9 @@ export class PtyManager {
 				process = spawnPty(detectedShell.executable, detectedShell.args, options);
 			}
 		} catch (error) {
-			bot?.dispose();
-			const message = error instanceof Error ? error.message : String(error);
-			throw new Error(`Unable to start ${detectedShell.executable}: ${message}`, { cause: error });
+			const message = `Unable to start ${detectedShell.executable}: ${error instanceof Error ? error.message : String(error)}`;
+			bot?.dispose(undefined, message);
+			throw new Error(message, { cause: error });
 		}
 
 		const session = this.hold({

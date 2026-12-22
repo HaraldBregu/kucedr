@@ -42,7 +42,7 @@ const SOURCE = `export default function (pi) {
 		});
 	});
 	pi.on('tool_result', (event) => {
-		if (event.toolName !== 'bash') return;
+		if (!['bash', 'powershell'].includes(event.toolName)) return;
 		const { output, exit_code } = event.structuredContent ?? {};
 		void post({ hook_event_name: 'Command', command: event.input?.command, exit_code, output });
 	});

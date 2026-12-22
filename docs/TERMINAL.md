@@ -52,10 +52,17 @@ its hooks, a plugin, or its session file (`src/main/terminal/listen.ts`):
   tasks of other bots that wait for it.
 - **The program's exit** ends what was still open: work it was handed fails when no reply came.
 
-Main types a message into the program once it is idle: the text as a bracketed paste, then Enter. It
-never types over what the user has started to write, and a question or permission the program shows is
-the user's to answer. The main agent can read what a terminal shows (`PtyManager.screen`) and press
-keys in it for what only a keyboard can do.
+Main types a message into the program once it is idle: the text as a bracketed paste, then Enter once
+the program shows it. It never types over what the user has started to write. A question or permission
+the program shows is the user's to answer: a program that shows nothing of the pasted text has one up,
+so no Enter follows and the user is told that it waits. A message the program has not taken yet is
+given again after a restart of the app. A program the app started for a piece of work ends with it,
+unless a window shows it; one the user opened runs on.
+
+The main agent can read what a terminal shows (`PtyManager.screen`) and type there for what only a
+keyboard can do (`bot` action `type`). A text is sent or dropped before any other key. The user is
+asked before a command of the program (text that starts with `!` or `/`), a key that picks something,
+and anything typed while the terminal waits for them.
 
 ## Agents daemon
 

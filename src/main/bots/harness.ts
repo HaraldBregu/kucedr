@@ -166,6 +166,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 			),
 		tools: (bot, session, turn) => this.offered(bot, session, turn),
 		mark: (botId, session, status) => this.mark(botId, session, status),
+		save: () => this.saveWork(),
 		ran: (botId, workspaceId, session, command) => this.ran(botId, workspaceId, session, command),
 		asking: (session, text) => {
 			// The user of a chat that came from a chat app is not at the computer, so they are told there.
@@ -362,9 +363,9 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		const add = (session: string, bot: string, more: Partial<OpenWork>): void => {
 			const chain = this.chains.get(session);
 			const tries = this.tries.get(session);
-			// A run that waits for its turn has not put its message in the chat yet.
+			// A run that waits for its turn has not put its message in the chat yet, nor has a message its terminal has not taken.
 			const runs = [...this.runs.values()].filter((run) => run.request.sessionId === session);
-			const queued = runs.every((run) => run.lifecycle.status === 'queued') ? runs[0]?.request.message : undefined;
+			const queued = runs.every((run) => run.lifecycle.status === 'queued') ? (runs[0]?.request.message ?? this.terminals.waiting(session)) : undefined;
 			work.set(session, {
 				...work.get(session),
 				bot,
@@ -444,14 +445,23 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 			try {
 				const { sessions } = resolveWorkspace(workspaceId);
 				if (!bot) throw new Error('The bot was deleted.');
-				if (this.terminals.has(session)) {
-					this.left.delete(session);
-					this.terminals.resume(id, session, end);
-					this.mark(id, session, status);
-				} else if (sessionTerminal(sessions, session).program) {
-					// What the user had asked it themselves they see when they open the chat.
-					if (end) fail('Its terminal closed while the app was closed.');
-					else this.drop(session);
+				const running = this.terminals.has(session);
+				if (running || sessionTerminal(sessions, session).program) {
+					if (running) {
+						this.left.delete(session);
+						this.terminals.resume(id, session, text ? undefined : end);
+						this.mark(id, session, status);
+					}
+					// A message its program had not taken is given to it again.
+					if (text) {
+						this.left.delete(session);
+						if (end) this.terminals.start(bot, session, unsealLine(text), own?.trigger ?? job?.callers.at(-1), end, job?.reported);
+						else void this.tellTerminal(bot, session, workspaceId, unsealLine(text));
+					} else if (!running) {
+						// What the user had asked it themselves they see when they open the chat.
+						if (end) fail('Its terminal closed while the app was closed.');
+						else this.drop(session);
+					}
 				}
 				else if (bot.harness && this.coding?.holds(session)) {
 					held.push(session);
@@ -1138,16 +1148,18 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		const { callerSession: session, workspaceId } = job;
 		const { sessions } = resolveWorkspace(workspaceId);
 		const bot = this.botOf(sessions, session);
-		if (!bot?.harness?.terminal) return this.onSettled?.(session, workspaceId, report);
-		// The program of a terminal chat gets the report as its next message.
-		// ponytail: one it has not taken when the app closes is lost.
+		return bot?.harness?.terminal ? this.tellTerminal(bot, session, workspaceId, report) : this.onSettled?.(session, workspaceId, report);
+	}
+
+	// The program of a terminal chat gets a report as its next message.
+	private tellTerminal(bot: Bot, session: string, workspaceId: string, report: string): Promise<void> {
 		const startedAt = Date.now();
-		return new Promise<void>((resolve) => {
+		return new Promise((resolve) => {
 			const end: WorkEnd = (reply, error, stopped, endedAt) => {
 				resolve();
 				if (!stopped) this.rested(bot.id, workspaceId, session, startedAt, reply, error, endedAt);
 			};
-			this.terminals.start(bot, session, report, sessionStarter(sessions, session), end, true);
+			this.terminals.start(bot, session, report, sessionStarter(resolveWorkspace(workspaceId).sessions, session), end, true);
 		});
 	}
 

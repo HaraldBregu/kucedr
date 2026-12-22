@@ -73,8 +73,8 @@ export function listenTurns(
 		const name = event.hook_event_name;
 		if (name === 'UserPromptSubmit') {
 			const prompt = String(event.prompt ?? '');
-			// What Claude Code tells itself, such as that a subagent is done, is no new question.
-			const itself = event.source === 'system' || prompt.startsWith('<task-notification>');
+			// What Claude Code tells itself, such as that a subagent is done or a time it had set has come, is no new question.
+			const itself = (event.source !== undefined && event.source !== 'user') || prompt.startsWith('<task-notification>');
 			if (itself)
 				for (const [, id, rest] of prompt.matchAll(/<task-id>([^<]+)<\/task-id>([\s\S]*?)<\/task-notification>/g)) {
 					const code = /exit code (\d+)\)?\s*<\/summary>/.exec(rest)?.[1];
@@ -118,7 +118,7 @@ export function listenTurns(
 			bot.rested();
 			return 202;
 		}
-		// Claude Code's Notification hook runs only for its permission prompts.
+		// Claude Code's Notification hook runs only where it waits for the user.
 		if (name === 'Notification') {
 			bot.asking(String(event.message ?? ''));
 			return 202;
@@ -165,7 +165,7 @@ export function listenTurns(
 				if (type === 'task_started') startedAt = at;
 				else if (type === 'turn_aborted') bot.rested();
 				// One with no message of the user's, such as a compaction, is no turn of the chat.
-				else if (type === 'task_complete' && id && (!turn || id === turn)) codexEnded(id, asked, reply ?? '', at, thread);
+				else if (type === 'task_complete' && id && (turn ? id === turn : first)) codexEnded(id, asked, reply ?? '', at, thread);
 				else if (item?.type === 'UserMessage') {
 					turn = id;
 					asked = unhanded(item.content?.map((part) => part.text ?? '').join('\n') ?? '');

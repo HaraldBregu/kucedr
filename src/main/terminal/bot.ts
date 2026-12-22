@@ -5,6 +5,8 @@ import { pathToFileURL } from 'node:url';
 import type { Bot } from '../../shared/bot';
 import type { TerminalProgram } from '../../shared/terminal';
 import type { BotTools } from '../bots/tools/serve';
+import { commandVersion } from '../coding/command';
+import { compareVersions } from '../plugins/plugins_version_compare';
 import { hookRun } from '../tasks/tasks_hook_run';
 import { OPENCODE_READS } from '../shared/opencode_reads';
 import { serveHooks } from '../tasks/tasks_hook_serve';
@@ -22,6 +24,8 @@ import { launchFile } from './launch';
 
 // How long a program lets a call of the app's tools take.
 const CALL_MS = 600_000;
+// The first Claude Code that tells of a turn that was stopped; one just before it warns of the hook at every start.
+const TELLS_STOPS = '2.1.335';
 
 // environment: the one the program runs with; env: added to it. port: where the agents daemon that runs it takes its hooks,
 // else the app does. dispose takes the program's exit code when it exited by itself, -1 when a signal ended it, and the end of
@@ -285,6 +289,7 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 			const command = { type: 'command', command: `${curl.map((part) => `'${part}'`).join(' ')} --data-binary @- || true` };
 			const hook = [{ hooks: [command] }];
 			const bypass = !plan && toolMode === 'auto';
+			const version = await commandVersion('claude', environment.PATH);
 			return {
 				args: [
 					...(resume ? ['--resume', resume] : []),
@@ -304,9 +309,10 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 							UserPromptSubmit: hook,
 							Stop: hook,
 							StopFailure: hook,
-							Notification: [{ matcher: 'permission_prompt', hooks: [command] }],
-							PostToolUse: [{ matcher: 'Bash', hooks: [command] }],
-							PostToolUseFailure: [{ matcher: 'Bash', hooks: [command] }],
+							...(version && compareVersions(version, TELLS_STOPS) >= 0 ? { Interrupt: hook } : {}),
+							Notification: [{ matcher: 'permission_prompt|elicitation_dialog|elicitation_url_dialog', hooks: [command] }],
+							PostToolUse: [{ matcher: 'Bash|PowerShell', hooks: [command] }],
+							PostToolUseFailure: [{ matcher: 'Bash|PowerShell', hooks: [command] }],
 						},
 					}),
 					...task,

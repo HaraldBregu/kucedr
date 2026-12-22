@@ -38,8 +38,9 @@ export interface TerminalHost {
 	readonly role: (bot: Bot, session: string, working: boolean) => string;
 	// The tools of the app's a chat has; turn: whether the user's own message started its turn, and when that came.
 	readonly tools: (bot: Bot, session: string, turn: () => { readonly user: boolean; readonly at: number }) => BotTools;
-	// The bot starts (status given) or ends work in a chat.
+	// The bot starts (status given) or ends work in a chat; save: a program took a message, which is not given again after a restart.
 	readonly mark: (botId: string, session: string, status?: BotStatus) => void;
+	readonly save: () => void;
 	// A command the bot's coding agent ran there ended.
 	readonly ran: (botId: string, workspaceId: string, session: string, command: TerminalCommand) => void;
 	// The program of a chat waits for the user; settles once those who are told have been.
@@ -49,15 +50,17 @@ export interface TerminalHost {
 }
 
 // A message the app gives a chat and what waits for the end of its turn. report: it is what came of work the bot handed on; taken:
-// a turn has it; harness: the agent settings its program starts with; next: what the app gives the chat after it.
+// a turn has it; hushed: whoever gave it was told that the terminal went quiet in the middle of it; harness: the agent settings its
+// program starts with; next: what the app gives the chat after it.
 interface Work {
 	readonly bot: string;
 	readonly text: string;
 	readonly report?: boolean;
 	readonly end: WorkEnd;
 	readonly harness?: Bot['harness'];
-	readonly next: (() => void)[];
+	readonly next: { readonly start: () => void; readonly end: WorkEnd }[];
 	taken?: boolean;
+	hushed?: boolean;
 }
 
 // A chat whose program runs.
@@ -84,24 +87,31 @@ interface OpenChat {
 	touched: number;
 	// The main agent typed there last, not the user.
 	pressed?: boolean;
+	// The app started its program for a piece of work, and the user has asked nothing there since: it is closed with its work.
+	ours?: boolean;
+	// Its last turn was stopped, after which Claude Code puts a message it had not answered yet back where the user writes.
+	stopped?: boolean;
 	// The app ends its program: what that still tells counts for nothing.
 	closing?: boolean;
 }
 
 // A program that works shows it all the time, so one that has printed nothing for this long does not.
 const IDLE_MS = 30_000;
-// How long after the user typed in a terminal the app may type there, and how it goes about it: how often, how long it waits for
-// the program to be quiet, between a message and Enter, and for the turn to start.
+// How long after the user typed in a terminal the app may type there, how long something they wrote and did not send holds a message
+// back before they are told, and how the app goes about it: how often, how long it waits for the program to be quiet, to show the
+// message, before Enter, and for the turn to start.
 const USER_MS = 30_000;
+const HELD_MS = 120_000;
 const TRIES = 4;
 const QUIET_MS = 1_000;
 const QUIET_TRIES = 20;
+const SHOWN_MS = 3_000;
 const ENTER_MS = 500;
 const TAKEN_MS = 8_000;
 
 // What a terminal sends by itself: that it has the focus, where the mouse is, answers to a program's questions.
 // eslint-disable-next-line no-control-regex
-const BY_ITSELF = /^\x1b(?:\[[IO<?>M]|\[[\d;]+R|[\]P])/;
+const BY_ITSELF = /^\x1b(?:\[[IO<?>M]|\[[\d;]+(?:R|\$y)|[\]P])/;
 // eslint-disable-next-line no-control-regex
 const KEYS = /\x1b(?:\[[\d;?]*[A-Za-z~]|O.|.)/g;
 
@@ -152,7 +162,7 @@ export class TerminalChats {
 				// The notes miss this session's line; its turn is kept in the chat.
 			}
 		};
-		const chat: OpenChat = { bot: bot.id, name: bot.name, workspace: workspace.id, program, printed: 0, rest: '', touched: 0 };
+		const chat: OpenChat = { bot: bot.id, name: bot.name, workspace: workspace.id, program, printed: 0, rest: '', touched: 0, ours: Boolean(work) };
 		this.open.set(sessionId, chat);
 		// A deleted chat and one the app is closing keep nothing more.
 		const live = (): boolean => this.open.get(sessionId) === chat && !chat.closing;
@@ -168,6 +178,7 @@ export class TerminalChats {
 			take: () => {
 				if (!work || work.taken || this.work.get(sessionId) !== work) return undefined;
 				work.taken = true;
+				this.host.save();
 				chat.at = Date.now();
 				this.watch(sessionId, chat);
 				return handed(work.text, work.report);
@@ -180,12 +191,17 @@ export class TerminalChats {
 			tools: this.host.tools(bot, sessionId, () => ({ user: Boolean(chat.wrote) && !this.work.get(sessionId)?.taken && !chat.pressed, at: chat.wrote ?? 0 })),
 			working: (asked, at, quietly = false, wrote = chat.wrote) => {
 				if (!live()) return;
-				this.calm(sessionId, chat);
+				// A message Codex's file tells late does not answer what it asked since.
+				if (at >= (chat.asked ?? 0)) this.calm(sessionId, chat);
 				const given = this.work.get(sessionId);
-				if (given && !given.taken && squash(asked).includes(squash(given.text).slice(0, 200))) given.taken = true;
+				if (given && !given.taken && squash(asked).includes(squash(given.text).slice(0, 200))) {
+					given.taken = true;
+					this.host.save();
+				}
+				if (wrote && !given?.taken && !chat.pressed) chat.ours = false;
 				// The mark of the work is there since the chat got it.
 				if (chat.at === undefined && !given) this.host.mark(bot.id, sessionId, { session: sessionId, kind: 'chat', task: asked.slice(0, 300), since: new Date(at).toISOString() });
-				Object.assign(chat, { at, quietly, wrote, draft: false, touched: 0 });
+				Object.assign(chat, { at, quietly, wrote, draft: false, touched: 0, stopped: false });
 				this.watch(sessionId, chat);
 			},
 			rested: () => {
@@ -204,8 +220,9 @@ export class TerminalChats {
 				const { asked, reply, startedAt, endedAt, resume: own, error } = turn;
 				last = { ...turn, ...((own ?? resume) ? { resume: own ?? resume } : {}) };
 				note(last, false);
-				// The turn that took the work of the chat ends it; its program is closed unless a window shows it, and opening the chat
-				// again resumes the agent's session. A turn that ended on an error fails the work, or itself, and is not kept in the chat.
+				// The turn that took the work of the chat ends it; a program the app started for it is closed unless a window shows it, and
+				// opening the chat again resumes the agent's session. A turn that ended on an error fails the work, or itself, and is not kept
+				// in the chat.
 				const given = this.work.get(sessionId)?.taken;
 				if (given) this.finish(sessionId, error ? undefined : reply, error, false, endedAt);
 				else {
@@ -224,7 +241,7 @@ export class TerminalChats {
 				} catch (failure) {
 					console.warn('[Bot]', 'A reply could not be kept in its chat; its terminal still shows it.', failure);
 				} finally {
-					if (given && !this.work.has(sessionId) && !this.programs?.watched(sessionId)) this.close(sessionId);
+					if (given && chat.ours && !this.work.has(sessionId) && !this.programs?.watched(sessionId)) this.close(sessionId);
 				}
 			},
 			asking: (text) => {
@@ -258,7 +275,7 @@ export class TerminalChats {
 	start(bot: Bot, sessionId: string, text: string, delegatedBy: string | undefined, end: WorkEnd, report = false): void {
 		const before = this.work.get(sessionId);
 		if (before) {
-			before.next.push(() => this.start(bot, sessionId, text, delegatedBy, end, report));
+			before.next.push({ start: () => this.start(bot, sessionId, text, delegatedBy, end, report), end });
 			return;
 		}
 		const workspace = resolveWorkspace(bot.workspace ?? DEFAULT_WORKSPACE);
@@ -296,26 +313,48 @@ export class TerminalChats {
 	}
 
 	// Types a chat's message into its program, as the user would, once it is idle: not into a turn or a question, nor while the user
-	// writes there or may have a menu open. A program that does not take it, as one that shows a question of its own first, gets
-	// Enter once more, then the message again.
-	// ponytail: something the user wrote there and never sent keeps the message waiting; clear it for them if that ever hurts.
+	// writes there or may have a menu open. Enter follows only once the program shows the message: one that shows nothing of it has a
+	// question of its own up, such as whether to trust the folder, and the first answer to that is not the app's to give. A program
+	// that shows the message and does not take it gets Enter once more, then the message again.
+	// ponytail: what the user had written before a restart of the app, or fetched with the Up key, is not known and is sent along.
 	private async type(sessionId: string, chat: OpenChat, work: Work): Promise<void> {
 		const waits = (): boolean => this.open.get(sessionId) === chat && !chat.closing && this.work.get(sessionId) === work && !work.taken;
+		const busy = (): boolean => chat.at !== undefined || Boolean(chat.draft) || botNeeds.has(sessionId) || Date.now() - chat.touched < USER_MS;
 		let noise = 0;
-		for (let tries = 0; tries < TRIES && waits(); ) {
-			const busy = chat.at !== undefined || chat.draft || botNeeds.has(sessionId) || Date.now() - chat.touched < USER_MS;
-			if (busy || ((!chat.printed || Date.now() - chat.printed < QUIET_MS) && noise++ < QUIET_TRIES)) {
-				await delay(QUIET_MS);
+		let unseen = 0;
+		for (let tries = 0; tries < TRIES && waits(); await delay(QUIET_MS)) {
+			if (chat.draft && chat.at === undefined && !botNeeds.has(sessionId) && Date.now() - chat.touched > HELD_MS)
+				this.asking(sessionId, chat, 'A message waits until what is written in its terminal is sent or cleared.');
+			if (busy() || (Date.now() - chat.printed < QUIET_MS && noise++ < QUIET_TRIES)) continue;
+			if (chat.stopped && chat.program === 'claude') {
+				chat.stopped = false;
+				this.programs?.type(sessionId, '\x03');
 				continue;
 			}
+			const shown = await this.screen(sessionId);
+			// One that shows nothing yet still starts, and what is typed there is lost.
+			if (busy() || !waits() || (!shown && noise++ < QUIET_TRIES)) continue;
 			if (tries++ % 2 === 0) {
 				this.programs?.type(sessionId, handed(work.text, work.report), true);
-				await delay(ENTER_MS);
+				if (!(await this.shows(sessionId, shown))) {
+					tries = 0;
+					if (unseen++) this.asking(sessionId, chat, 'Its terminal does not take a message: it shows something that waits for you.');
+					continue;
+				}
 			}
 			this.programs?.type(sessionId, '\r');
 			for (let waited = 0; waited < TAKEN_MS && waits(); waited += QUIET_MS) await delay(QUIET_MS);
 		}
 		if (waits()) this.finish(sessionId, undefined, 'The terminal did not take the message.');
+	}
+
+	// Whether a chat's terminal comes to show anything else than before.
+	private async shows(sessionId: string, before: string | undefined): Promise<boolean> {
+		for (let waited = 0; waited < SHOWN_MS; waited += ENTER_MS) {
+			await delay(ENTER_MS);
+			if ((await this.screen(sessionId)) !== before) return true;
+		}
+		return false;
 	}
 
 	// What a chat's program printed: that it works, and in Codex's case that it waits for the user, which only its terminal is told.
@@ -338,15 +377,15 @@ export class TerminalChats {
 	typed(sessionId: string, data: string): void {
 		const chat = this.open.get(sessionId);
 		if (!chat || BY_ITSELF.test(data)) return;
-		const written = data.replace(KEYS, '');
+		const writes = /[^\s\p{Cc}]/u.test(data.replace(KEYS, ''));
 		const answers = botNeeds.has(sessionId);
-		// Arrows, Tab and Space only move and mark in what it asks.
-		if (/[^\t ]/.test(written)) this.calm(sessionId, chat);
+		// Any other key, such as an arrow, Tab or Space, only moves and marks in what it asks.
+		if (writes || ['\r', '\x03', '\x1b'].includes(data)) this.calm(sessionId, chat);
 		chat.pressed = false;
 		chat.touched = Date.now();
 		// Enter, Ctrl-C and Ctrl-U.
 		if (['\r', '\x03', '\x15'].includes(data)) chat.draft = false;
-		else if (!answers && /[^\s\x7f]/.test(written)) chat.draft = true;
+		else if (writes && !answers) chat.draft = true;
 		this.watch(sessionId, chat);
 	}
 
@@ -363,10 +402,15 @@ export class TerminalChats {
 			draft = data === text || (draft && data === '\x1b');
 		}
 		for (const [index, data] of [...(text ? [text] : []), ...keys].entries()) {
+			const chat = this.open.get(sessionId);
+			const before = chat?.draft;
 			this.programs?.type(sessionId, data, Boolean(text) && index === 0);
 			this.typed(sessionId, data);
-			const chat = this.open.get(sessionId);
-			if (chat) chat.pressed = true;
+			if (chat) {
+				chat.pressed = true;
+				// One key picks something and is no text that waits to be sent.
+				if (data !== text) chat.draft &&= before;
+			}
 			await delay(ENTER_MS);
 		}
 		await delay(QUIET_MS);
@@ -383,16 +427,18 @@ export class TerminalChats {
 		return this.programs?.screen(sessionId) ?? Promise.resolve(undefined);
 	}
 
-	// A turn whose program has gone quiet is over: the user stopped it, which Claude Code does not tell. In work nobody watches the
-	// program waits for something it could not tell, such as whether it may trust a folder, so the user is told.
+	// A turn whose program has gone quiet is over: the user stopped it, which an older Claude Code does not tell. In work the app gave
+	// it the program waits for something it could not tell, such as whether it may trust a folder, so the user is told, and whoever
+	// gave the work once.
 	private watch(sessionId: string, chat: OpenChat): void {
 		clearTimeout(chat.idle);
 		if (chat.at === undefined || chat.quietly || botNeeds.has(sessionId)) return;
 		chat.idle = setTimeout(() => {
 			if (this.open.get(sessionId) !== chat || chat.closing) return;
-			if (!this.work.get(sessionId)?.taken) return this.rest(sessionId, chat);
-			this.asking(sessionId, chat, 'Its terminal has gone quiet in the middle of its work.');
-			chat.hushed = true;
+			const work = this.work.get(sessionId);
+			if (!work?.taken) return this.rest(sessionId, chat);
+			this.asking(sessionId, chat, 'Its terminal has gone quiet in the middle of its work.', work.hushed);
+			work.hushed = chat.hushed = true;
 		}, IDLE_MS);
 		chat.idle.unref();
 	}
@@ -401,25 +447,25 @@ export class TerminalChats {
 	private rest(sessionId: string, chat: OpenChat): void {
 		this.calm(sessionId, chat);
 		if (chat.at === undefined) return;
-		Object.assign(chat, { at: undefined, wrote: 0 });
+		Object.assign(chat, { at: undefined, wrote: 0, stopped: true });
 		this.watch(sessionId, chat);
 		if (!this.work.has(sessionId)) this.host.mark(chat.bot, sessionId);
 	}
 
-	// The user opens the chat to answer a program that waits while no window shows it.
-	private asking(sessionId: string, chat: OpenChat, text: string): void {
+	// The user opens the chat to answer a program that waits while no window shows it. again: they were told of it before.
+	private asking(sessionId: string, chat: OpenChat, text: string, again = false): void {
 		const asks = text.slice(0, 200);
 		if (botNeeds.get(sessionId) !== asks) {
 			botNeeds.set(sessionId, asks);
 			// Only what the user writes once it has been put to them can answer it.
 			chat.asked = Infinity;
-			void Promise.resolve(this.host.asking(sessionId, asks)).then(() => {
+			void Promise.resolve(again ? undefined : this.host.asking(sessionId, asks)).then(() => {
 				if (botNeeds.get(sessionId) === asks) chat.asked = Date.now();
 			});
 		}
 		clearTimeout(chat.idle);
 		sendToWorkspace(chat.workspace, AgentChannels.sessionsChanged);
-		if (!this.programs?.watched(sessionId)) notifyMessage('asking', { bot: chat.name, text: asks });
+		if (!again && !this.programs?.watched(sessionId)) notifyMessage('asking', { bot: chat.name, text: asks });
 	}
 
 	private calm(sessionId: string, chat: OpenChat): void {
@@ -432,8 +478,14 @@ export class TerminalChats {
 		if (end) this.work.set(sessionId, { bot: botId, text: '', taken: true, end, next: [] });
 		const chat = this.open.get(sessionId);
 		if (!chat) return;
-		chat.at = Date.now();
+		Object.assign(chat, { at: Date.now(), ours: Boolean(end) });
 		this.watch(sessionId, chat);
+	}
+
+	// A message the app gave a chat that its program has not taken yet.
+	waiting(sessionId: string): string | undefined {
+		const work = this.work.get(sessionId);
+		return work?.taken ? undefined : work?.text;
 	}
 
 	// Ends the work a chat was given, once, and clears the bot's working mark; then it takes what waits after it.
@@ -443,7 +495,7 @@ export class TerminalChats {
 		this.work.delete(sessionId);
 		this.host.mark(work.bot, sessionId);
 		work.end(...ended);
-		for (const start of work.next) start();
+		for (const { start } of work.next) start();
 	}
 
 	private close(sessionId: string): void {
@@ -455,19 +507,23 @@ export class TerminalChats {
 	// Ends the work and the turn of a chat as stopped. One a window shows is stopped as its user would, with Escape, and runs on;
 	// any other program is closed.
 	stop(sessionId: string, interrupt = false): void {
-		const work = this.work.get(sessionId);
-		if (work) work.next.length = 0;
+		const dropped = this.work.get(sessionId)?.next.splice(0) ?? [];
 		this.finish(sessionId, undefined, undefined, true);
+		for (const { end } of dropped) end(undefined, undefined, true);
 		const chat = this.open.get(sessionId);
 		if (!interrupt || !chat || !this.programs?.watched(sessionId)) {
 			if (chat?.at !== undefined && !this.host.leaving()) this.host.mark(chat.bot, sessionId);
 			this.close(sessionId);
 			return;
 		}
-		if (chat.at === undefined) return;
-		this.programs.type(sessionId, '\x1b');
-		// OpenCode wants it twice.
-		if (chat.program === 'opencode') setTimeout(() => this.programs?.type(sessionId, '\x1b'), ENTER_MS).unref();
+		// OpenCode wants it twice; Pi and Cline take one for each question they show and then one for the turn. In Claude Code and Codex
+		// one too many opens the list of earlier messages.
+		const escape = (left: number): void => {
+			if (!left || chat.at === undefined || this.open.get(sessionId) !== chat) return;
+			this.programs?.type(sessionId, '\x1b');
+			setTimeout(() => escape(left - 1), ENTER_MS).unref();
+		};
+		escape({ claude: 1, codex: 1, opencode: 2, pi: 20, cline: 20 }[chat.program]);
 	}
 
 	// Ends every chat of a bot.

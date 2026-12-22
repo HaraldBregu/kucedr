@@ -35,7 +35,7 @@ With `terminal: true`, the user talks to the agent's own program (Claude Code, C
 - It starts with the bot's model, effort and permissions, and as the bot with its memory; every chat of the bot shares that memory. The app hears when a turn starts and ends, when a command ends and when the program waits for the user, so each turn counts as the bot's work for other bots' `event` triggers, and a trigger can also wait for the end of a command (see `tasks.md`).
 - This agent is only the default: the user may start a terminal chat on another one, and each chat keeps the agent it started with.
 - Work handed to the bot and its background tasks each open a new terminal chat on it, without a window; the program closes when the work is done. Replies, answers and later messages go into the terminal the work runs in.
-- You see what a terminal shows with `bot` action `read` and its `session`, and type into it with action `type`: `text`, then `keys` such as `Enter`, `Escape`, `Up` or `1`. Use it for what only the keyboard can do, such as a menu or one of the program's own commands; a message for the bot goes with `send`.
+- You see what a terminal shows with `bot` action `read` and its `session`, and type into it with action `type`: `text`, then `keys` such as `Enter`, `Escape`, `Up` or `1`. Use it for what only the keyboard can do, such as a menu or one of the program's own commands; a message for the bot goes with `send`. Send a text with `Enter`, or drop it with `Ctrl+C`, before any other key. The user is asked before a command of the program, a key that picks something, and anything typed while the terminal waits for them.
 
 Set it when the user wants the agent's full terminal, such as Claude Code or Codex as they run on their own.
 
