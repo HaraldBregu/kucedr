@@ -14,6 +14,7 @@ export function McpOAuthButton({
 	const [phase, setPhase] = useState<Phase>('idle');
 	const [error, setError] = useState<string | null>(null);
 	const [authenticated, setAuthenticated] = useState<boolean | null>(null);
+	const [again, setAgain] = useState(false);
 
 	useEffect(() => {
 		let cancelled = false;
@@ -35,7 +36,7 @@ export function McpOAuthButton({
 		setPhase('busy');
 		try {
 			await beforeStart?.();
-			await window.mcp.oauthStart(id);
+			await (again ? window.mcp.oauthStart(id, true) : window.mcp.oauthStart(id));
 			setAuthenticated(true);
 			setPhase('done');
 		} catch (err) {
@@ -54,6 +55,7 @@ export function McpOAuthButton({
 					variant="ghost"
 					size="sm"
 					onClick={() => {
+						setAgain(true);
 						setAuthenticated(false);
 						setPhase('idle');
 					}}
