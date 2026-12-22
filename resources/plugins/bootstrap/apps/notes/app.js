@@ -4,7 +4,8 @@ const FOLDER_ICON = '<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h
 
 const FRONT_MATTER = /^---\r?\n(?:(?:#.*\r?\n)*[^\s#].*?:[\s\S]*?\r?\n)?---[ \t]*(?:\r?\n|$)\s*/
 const CODE = /^[ \t]*(```|~~~)[\s\S]*?(?:^[ \t]*\1|$(?![\s\S]))|`[^`\n]*`/gm
-const LOSSY = /<!--|<\/?(?!(?:u|b|i|s|em|strong|del|br)\s*\/?>)[a-z][\w-]*(?:\s[^>]*)?\/?>|(?<!\\)\[\^|\[\[|\[!\[|\]\(<|^\s*>\s*\[!/im
+const LONG_FENCE = /^[ \t]*(?:````|~~~~)/m
+const LOSSY = /<[!?]|&(?!(?:amp|lt|gt|quot|nbsp);)[a-z]\w+;|<\/?(?!(?:u|b|i|s|em|strong|del|br)\s*\/?>)[a-z][\w-]*(?:\s[^>]*)?\/?>|(?<!\\)\[\^|\[\[|\[!\[|\]\(<|^\s*>\s*\[!/im
 
 let folder = null
 let notes = []
@@ -116,7 +117,7 @@ function edited() {
 function show(content) {
 	front = content.match(FRONT_MATTER)?.[0] ?? ''
 	const body = content.slice(front.length)
-	locked = LOSSY.test(body.replace(CODE, ''))
+	locked = LONG_FENCE.test(body) || LOSSY.test(body.replace(CODE, ''))
 	loaded = content
 	dirty = false
 	editor.chain().setMeta('addToHistory', false).setContent(body, { contentType: 'markdown', emitUpdate: false }).run()
