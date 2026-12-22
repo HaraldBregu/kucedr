@@ -368,7 +368,7 @@ export interface AgentSessionSnapshot {
 	bot?: { id: string; name: string; avatar: BotAvatar; transcription?: { providerId: string; modelId: string } };
 	activeRun?: {
 		runId: string;
-		message: string;
+		message?: string;
 		status: 'queued' | 'running' | 'cancelling';
 		events: AgentResponseEvent[];
 	};

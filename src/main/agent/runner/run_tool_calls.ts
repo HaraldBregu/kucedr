@@ -50,9 +50,8 @@ export async function* runToolCalls(
 						Boolean(toolCall.result?.authorizationRequired))
 			)
 		) break;
-		const [{ name, result }] = group;
-		if (name === 'switch_workspace' && result && !result.isError) {
-			yield* skipToolCalls(toolCalls.slice(index), 'Not run: it came after the switch. Call it again where it belongs if it is still needed.');
+		if (group[0].name === 'switch_workspace') {
+			yield* skipToolCalls(toolCalls.slice(index), 'Not run: it came after switch_workspace. Call it again where it belongs if it is still needed.');
 			break;
 		}
 	}
