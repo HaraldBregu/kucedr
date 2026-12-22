@@ -221,7 +221,7 @@ type InternalAgentSendOptions = AgentSendOptions & { legacySessionId?: string; p
 
 export class Agent {
 	private readonly runs = createRunRegistry<InternalAgentSendOptions>();
-	private readonly scheduler = new AgentRunScheduler(3);
+	private readonly scheduler = new AgentRunScheduler(3, 8);
 	readonly resources = new KeyedMutex();
 	readonly sessions = new SessionCoordinator();
 	private readonly providerLimiter = new KeyedLimiter(3);
@@ -1277,12 +1277,13 @@ export class Agent {
 			...(options.windowId === undefined ? {} : { windowId: options.windowId }),
 		});
 		const run = { sessionId, category, windowId: options.windowId, workspaceId: workspace.id };
+		const coding = category === 'main' && this.taskedBot(workspace.sessions, sessionId)?.harness !== undefined;
 		this.onRun?.({ ...run, phase: 'started' });
 		this.onActivity?.();
 		const scheduled = this.scheduler.run(
 			sessionId,
 			() => workspaceScope.run(folder ? { ...workspace, files: folder } : workspace, () => this.process(record)),
-			{ priority: RUN_PRIORITIES[category], signal: record.controller.signal }
+			{ priority: RUN_PRIORITIES[category], signal: record.controller.signal, coding }
 		);
 		const completion = scheduled.catch((error): AgentRunOutcome => {
 			if (record.lifecycle.status === 'cancelling' && !record.lifecycle.session) {
