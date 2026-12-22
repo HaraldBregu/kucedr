@@ -1,9 +1,11 @@
 import React, { useReducer, useState } from 'react';
 import { AlertCircle, ArrowRight, LoaderCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { WindowControls } from '@/components/app/navigationbar/components/WindowControls';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
 import { useOnboarding } from '@/contexts/useOnboarding';
+import { IS_MAC } from '@/lib/platform';
 import { loadModels, providerIdsFor, providers } from '@/lib/providers';
 import { SetupChatStep } from './components/SetupChatStep';
 import { SetupProviderStep } from './components/SetupProviderStep';
@@ -158,10 +160,18 @@ const StartPage: React.FC = () => {
 			</aside>
 			<section className="flex min-h-0 flex-col">
 				<header
-					className="flex h-12 shrink-0 items-center justify-center"
+					className="relative flex h-12 shrink-0 items-center justify-center"
 					style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}
 				>
 					{currentStep === 'landing' ? null : <SetupStepProgress currentStep={currentStep} />}
+					{IS_MAC ? null : (
+						<div
+							className="absolute inset-y-0 right-0"
+							style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
+						>
+							<WindowControls />
+						</div>
+					)}
 				</header>
 				<div
 					className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-4 sm:px-6"

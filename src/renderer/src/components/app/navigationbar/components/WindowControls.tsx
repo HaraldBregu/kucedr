@@ -7,7 +7,7 @@ const btnBase =
 	'flex items-center justify-center h-full w-[46px] text-foreground hover:bg-muted hover:text-foreground dark:hover:bg-muted/50 active:bg-muted transition-colors duration-100';
 
 interface WindowControlsProps {
-	readonly isMaximized: boolean;
+	readonly isMaximized?: boolean;
 }
 
 export function WindowControls({ isMaximized }: WindowControlsProps) {
@@ -30,23 +30,25 @@ export function WindowControls({ isMaximized }: WindowControlsProps) {
 				<TooltipContent side="bottom">{t('navigationBar.minimize')}</TooltipContent>
 			</Tooltip>
 
-			<Tooltip>
-				<TooltipTrigger render={
-					<button
-						type="button"
-						onClick={() => window.win?.maximize()}
-						className={btnBase}
-						aria-label={maximizeLabel}
-					>
-						{isMaximized ? (
-							<Copy className="h-[11px] w-[11px]" strokeWidth={1.5} />
-						) : (
-							<Square className="h-[11px] w-[11px]" strokeWidth={1.5} />
-						)}
-					</button>
-				} />
-				<TooltipContent side="bottom">{maximizeLabel}</TooltipContent>
-			</Tooltip>
+			{isMaximized === undefined ? null : (
+				<Tooltip>
+					<TooltipTrigger render={
+						<button
+							type="button"
+							onClick={() => window.win?.maximize()}
+							className={btnBase}
+							aria-label={maximizeLabel}
+						>
+							{isMaximized ? (
+								<Copy className="h-[11px] w-[11px]" strokeWidth={1.5} />
+							) : (
+								<Square className="h-[11px] w-[11px]" strokeWidth={1.5} />
+							)}
+						</button>
+					} />
+					<TooltipContent side="bottom">{maximizeLabel}</TooltipContent>
+				</Tooltip>
+			)}
 
 			<Tooltip>
 				<TooltipTrigger render={
