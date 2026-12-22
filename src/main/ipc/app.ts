@@ -286,7 +286,11 @@ async function saveImageAs(imagePath: string, window: BrowserWindow | null): Pro
 		? await dialog.showSaveDialog(window, options)
 		: await dialog.showSaveDialog(options);
 	if (result.canceled || !result.filePath) return;
-	await copyFile(imagePath, result.filePath);
+	try {
+		await copyFile(imagePath, result.filePath);
+	} catch (error) {
+		dialog.showErrorBox(app.getName(), error instanceof Error ? error.message : String(error));
+	}
 }
 
 function validatedAgentImagePath(requestedPath: string): string {
@@ -311,16 +315,18 @@ function validatedAgentImagePath(requestedPath: string): string {
 function showImageContextMenu(event: IpcMainInvokeEvent, requestedPath: string): void {
 	const imagePath = validatedAgentImagePath(requestedPath);
 	const window = BrowserWindow.fromWebContents(event.sender);
+	const image = nativeImage.createFromPath(imagePath);
 	const menu = Menu.buildFromTemplate([
 		{ label: 'Open', click: () => void shell.openPath(imagePath) },
 		{ label: 'Open File Location', click: () => shell.showItemInFolder(imagePath) },
 		{ type: 'separator' },
 		{
 			label: 'Copy Image',
+			enabled: !image.isEmpty(),
 			click: () =>
 				void clipboard.write([
 					new ClipboardItem({
-						'image/png': new Blob([new Uint8Array(nativeImage.createFromPath(imagePath).toPNG())], {
+						'image/png': new Blob([new Uint8Array(image.toPNG())], {
 							type: 'image/png',
 						}),
 					}),
@@ -472,8 +478,8 @@ export class AppIpc implements IpcModule {
 			AppChannels.installUpdate,
 			wrapTrustedHandler(async () => {
 				requireUnrestrictedNetwork();
-				// ponytail: unsigned mac builds can't self-install; sign + notarize to drop this branch
-				if (process.platform === 'darwin') {
+				// ponytail: unsigned mac and Windows builds can't self-install; sign them to drop this branch
+				if (process.platform !== 'linux') {
 					await shell.openExternal(
 						`${__APP_HOMEPAGE__}/releases/tag/v${availableUpdateVersion}`
 					);
