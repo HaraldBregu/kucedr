@@ -1,4 +1,4 @@
-import type { IpcMainInvokeEvent } from 'electron';
+import type { IpcMainInvokeEvent, WebContents } from 'electron';
 import type { AppRegistry } from '../../apps/app_registry';
 import { isBundledApp } from '../../apps/app_bundled';
 import type { WindowContextManager } from '../../window_context';
@@ -26,9 +26,14 @@ export class AgentRenderer {
 		if (!event.senderFrame || event.senderFrame !== event.sender.mainFrame) {
 			throw new Error('Workspace IPC is restricted to the main frame.');
 		}
-		const id = this.apps.resolve(event.sender);
-		if (!['workspace', 'notes'].includes(id) || !isBundledApp(id)) {
+		if (!this.seesWorkspace(event.sender)) {
 			throw new Error('Workspace IPC is unavailable to this app.');
 		}
+	}
+
+	seesWorkspace(contents: WebContents): boolean {
+		if (!this.apps.has(contents)) return true;
+		const id = this.apps.resolve(contents);
+		return ['workspace', 'notes'].includes(id) && isBundledApp(id);
 	}
 }
