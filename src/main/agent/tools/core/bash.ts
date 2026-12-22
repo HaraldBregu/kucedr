@@ -208,7 +208,11 @@ async function runExec(
 		bytes += Buffer.byteLength(chunk);
 		newlines += chunk.split('\n').length - 1;
 		if (!log && (bytes > MAX_BYTES || newlines >= MAX_LINES)) {
-			mkdirSync(sandbox.temporaryDirectory, { recursive: true });
+			try {
+				mkdirSync(sandbox.temporaryDirectory, { recursive: true });
+			} catch {
+				void 0;
+			}
 			log = createWriteStream(logPath, { flags: 'wx' });
 			log.on('error', () => undefined);
 			log.write(output);
