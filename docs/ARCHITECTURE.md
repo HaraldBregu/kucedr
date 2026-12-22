@@ -115,7 +115,8 @@ so it shares neither data nor the single-instance lock with an installed app.
 | `rag/vectors.sqlite` | Local RAG vectors and source records                                       |
 
 Model, database, and search API keys are encrypted with secure device storage in
-`providers/settings.json`; keys saved as entered by earlier versions are encrypted the first time
+`providers/settings.json`, or in `plugins/settings.json` for a provider whose plugin has a key
+setting; keys saved as entered by earlier versions are encrypted the first time
 they are read. Storage secret keys use secure device storage. Account sessions are encrypted when secure
 storage is available, otherwise retained only in memory. Do not assume the entire profile is
 encrypted. See [Account and Cloud Architecture](CLOUD.md) for account binding and backup scope.
