@@ -1,6 +1,6 @@
 import type { MemoryService } from '../../shared/memory_types';
 
-const MARK = 'Session on ';
+export const MARK = 'Session on ';
 const KEPT = 3;
 const line = (text: string): string => text.trim().replace(/\s+/gu, ' ');
 

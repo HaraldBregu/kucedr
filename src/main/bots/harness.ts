@@ -81,6 +81,7 @@ import { ownTools } from './tools/own';
 import { readBot } from './tools/read';
 import { serveTools, type BotTools } from './tools/serve';
 import { botToolset } from './tools/tools';
+import { unlogSession } from './unlog';
 import { unmarkBots } from './unmark';
 import { workspaceBots } from './workspace';
 
@@ -1386,6 +1387,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 
 	override deleteSession(sessionId: string): Promise<void> {
 		const bot = sessionBot(currentWorkspace().sessions, sessionId);
+		const memory = this.memoryOf(sessionId);
 		const job = this.jobs.get(sessionId);
 		if (job) this.endJob(job);
 		// Nothing told later finds the chat again.
@@ -1399,7 +1401,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 			} catch {
 				// Its line stays until newer sessions push it out.
 			}
-		return super.deleteSession(sessionId);
+		return super.deleteSession(sessionId).then(() => memory && unlogSession(memory, sessionId).catch(() => undefined));
 	}
 }
 
