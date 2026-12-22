@@ -60,7 +60,10 @@ export function holdDownload(event: Event, item: DownloadItem, contents: WebCont
 	paneDownloads.push(download);
 	item.on('updated', (_event, state) => {
 		if (download.state !== 'saving') return;
-		if (state === 'interrupted') download.state = 'failed';
+		if (state === 'interrupted') {
+			download.state = 'failed';
+			download.retry = item.canResume();
+		}
 		paneEvents.emit('change');
 	});
 	item.once('done', (_event, state) => {

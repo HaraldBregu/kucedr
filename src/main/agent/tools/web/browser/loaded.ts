@@ -4,7 +4,7 @@ import { BROWSER_TIMEOUT_MS as LOAD_WAIT_MS, TOR_TIMEOUT_MS as TOR_LOAD_WAIT_MS 
 
 export async function loaded(tab: BrowserTab, signal?: AbortSignal): Promise<void> {
 	const contents = tab.view.webContents;
-	if (!contents.getURL()) throw new Error('This tab has no page yet. Use action "navigate" with a url first.');
+	if (!contents.getURL() && !tab.guest) throw new Error('This tab has no page yet. Use action "navigate" with a url first.');
 	if (!contents.isLoadingMainFrame()) return;
 	const stopped = new AbortController();
 	const stop = (): void => stopped.abort();

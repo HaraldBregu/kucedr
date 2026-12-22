@@ -2,6 +2,7 @@ import { createDecipheriv } from 'node:crypto';
 import { LOCKED, offerFor, saveLogin, setNever } from '../../../../browser/passwords';
 import { BrowserChannels } from '../../../../../shared/ipc_channels_definitions';
 import { rememberForm } from '../../../../browser/forms';
+import { kept } from '../../../../browser/kept';
 import { workspaceScope } from '../../../../workspaces/scope';
 import { acting, paneEvents, type BrowserTab } from './pane';
 
@@ -29,6 +30,7 @@ export function readCapture(tab: BrowserTab, message: string): boolean {
 	}
 	// A form sent without a password: the values typed into its ordinary fields.
 	if (Array.isArray(fields.f)) {
+		if (!kept(tab)) return true;
 		const entries = fields.f.filter(
 			(entry): entry is [string, string] =>
 				Array.isArray(entry) && typeof entry[0] === 'string' && typeof entry[1] === 'string'

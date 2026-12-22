@@ -42,6 +42,8 @@ export interface BrowserTab {
 	touched?: number;
 	popup?: BrowserWindow;
 	opener?: string;
+	readonly guest?: boolean;
+	family?: Set<string>;
 	icon?: string;
 	pointer?: { x: number; y: number };
 	filled?: boolean;
@@ -85,6 +87,7 @@ export interface PaneDownload {
 	path: string;
 	state: BrowserDownload['state'];
 	received?: boolean;
+	retry?: boolean;
 	dismissed?: boolean;
 	sha256?: string;
 }

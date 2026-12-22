@@ -1,5 +1,6 @@
 import { leaveFullScreen } from './leave';
 import { notice } from './notice';
+import { origin } from './origin';
 import type { BrowserTab } from './pane';
 import { words } from './words';
 
@@ -7,7 +8,7 @@ export function fillWindow(tab: BrowserTab): void {
 	const { host, view } = tab;
 	if (!host || host.isDestroyed() || tab.full) return;
 	const contents = view.webContents;
-	const clear = notice(host, words().fullScreen.replace('{{site}}', () => new URL(contents.getURL()).origin));
+	const clear = notice(host, words().fullScreen.replace('{{site}}', () => origin(tab)));
 	const fill = (): void => {
 		const { width, height } = host.getContentBounds();
 		view.setBounds({ x: 0, y: 0, width, height });

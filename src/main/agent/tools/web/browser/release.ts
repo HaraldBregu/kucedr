@@ -5,9 +5,10 @@ import { paneDownloads, paneEvents, type PaneDownload } from './pane';
 
 export function answerDownload(download: PaneDownload, answer: 'save' | 'cancel' | 'dismiss' | 'show'): void {
 	const { item, state } = download;
-	const broken = state === 'failed' && item.canResume();
+	const broken = state === 'failed' && download.retry;
 	if (answer === 'save' && (state === 'asking' || broken)) {
 		download.state = 'saving';
+		download.retry = undefined;
 		if (download.received) return finishDownload(download);
 		item.resume();
 	} else if (answer === 'cancel' && (state === 'asking' || state === 'saving')) {

@@ -4,6 +4,7 @@ import { evaluate } from '../agent/tools/web/browser/frames';
 import { listAddresses } from './addresses';
 import { ADDRESS_KIND } from './kind';
 import { secure } from './passwords';
+import { still } from './still';
 
 // A private world of its own, so the page cannot redirect the fill into other fields.
 const WORLD = 4120;
@@ -39,7 +40,8 @@ function value(address: BrowserAddress, kind: string): string {
 export async function fillAddress(tab: BrowserTab, id: string, frame?: FrameWorld): Promise<void> {
 	const address = listAddresses().find((entry) => entry.id === id);
 	if (!address) throw new Error('That address is no longer saved.');
-	if (!secure(frame?.url ?? tab.view.webContents.getURL())) throw new Error('Addresses are only filled on secure pages.');
+	const url = frame?.url ?? tab.view.webContents.getURL();
+	if (!secure(url)) throw new Error('Addresses are only filled on secure pages.');
 	const run = (code: string): Promise<unknown> =>
 		frame ? evaluate(tab, frame, code, true) : tab.view.webContents.executeJavaScriptInIsolatedWorld(WORLD, [{ code }], true);
 	const fields = JSON.parse((await run(LOCATE)) as string) as { kind: string; select: boolean; focused: boolean }[];
@@ -61,7 +63,9 @@ export async function fillAddress(tab: BrowserTab, id: string, frame?: FrameWorl
 			continue;
 		}
 		const focused = (await run(`(() => { const el = ${target}; if (!el) return false; el.focus(); el.select(); return true; })()`)) as boolean;
-		if (focused) await tab.view.webContents.debugger.sendCommand('Input.insertText', { text }, frame?.session);
+		if (!focused) continue;
+		await still(tab, frame, (now) => now.startsWith(`${new URL(url).origin}/`));
+		await tab.view.webContents.debugger.sendCommand('Input.insertText', { text }, frame?.session);
 	}
 	const start = fields.findIndex((field) => field.focused);
 	await run(`(() => {

@@ -237,7 +237,7 @@ Changed: `agent/tools/web/browser/create.ts` (call `visit` from the navigation e
   strip already sits in a `no-drag` area inside the window's drag region, so dragging a tab does
   not move the window.
 - **Saved with the tabs.** `tabs.json` (23.17) stores the tabs in strip order, so a restart keeps
-  the order without a new field; a pinned tab adds `pinned`.
+  the order without a new field; a pinned tab adds `pinned` and its icon, since it shows nothing else.
 
 ### Kept out
 

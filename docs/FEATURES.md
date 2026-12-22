@@ -477,9 +477,9 @@ There are no bundled app source folders in this checkout. The built-in Workspace
 ### Browser pane
 
 - A browser beside the chat, shared by the user and the assistant. See [Browser](roadmap/BROWSER.md) for its import, passwords, history and restore, and [Browser routes](BROWSER_ROUTES.md) for private, Tor, proxy and VPN tabs.
-- Tabs can be dragged, pinned, muted, duplicated, closed together and reopened. A new tab shows the most visited sites and bookmarks.
+- Tabs can be dragged, pinned, muted, duplicated, closed together and reopened. A new tab shows the most visited sites and bookmarks. Windows a page opens are tabs it can reach, except in Privacy Mode, Tor, proxy and VPN tabs.
 - Pages have find, zoom, print, save as one MHTML file, full screen, developer tools and right-click menus. Settings → Shortcuts lists the keys.
-- Several downloads run at once, each after the user agrees, and a sign-in window opens for sites that ask for a name and password.
+- Several downloads run at once, each after the user agrees, and a sign-in window opens for sites that ask for a name and password. Settings → Browser chooses the search engine and clears cookies and site data.
 
 ## 7. Privacy, storage, and security
 

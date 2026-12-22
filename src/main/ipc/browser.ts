@@ -83,6 +83,7 @@ import { TrustedRenderer } from './core/trusted';
 
 const WISH_MS = 2_000;
 const LAYOUT_MS = 200;
+const SITE_DATA = ['backgroundFetch', 'cache', 'cookies', 'fileSystems', 'indexedDB', 'localStorage', 'serviceWorkers', 'webSQL'] as const;
 const targetId = z.string().regex(/^t\d+$/);
 const edge = z.number().int().min(0).max(16_384);
 const commandSchema = z.object({
@@ -264,7 +265,7 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 			const confirmed = await confirmDeletion(sender, text().clearSiteDataConfirm, text().clearSiteDataDetail);
 			if (confirmed) {
 				const browsing = session.fromPartition(currentWorkspace().partition);
-				await browsing.clearData();
+				await browsing.clearData({ dataTypes: [...SITE_DATA] });
 				await browsing.clearAuthCache();
 			}
 			return confirmed;

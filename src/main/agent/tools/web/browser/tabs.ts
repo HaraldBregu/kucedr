@@ -20,7 +20,7 @@ export function tabs(): BrowserPaneState {
 		list.push({
 			targetId: tab.id,
 			chat: tab.chat,
-			url: pending?.url ?? (contents.getURL() || (contents.opener ? 'about:blank' : '')),
+			url: pending?.url ?? (contents.getURL() || (tab.guest ? 'about:blank' : '')),
 			title: pending?.title ?? contents.getTitle(),
 			loading: contents.isLoading(),
 			order: tab.order,
@@ -61,7 +61,6 @@ export function tabs(): BrowserPaneState {
 				...(download.state === 'saving' && item.getTotalBytes() > 0
 					? { progress: item.getReceivedBytes() / item.getTotalBytes() }
 					: {}),
-				...(download.state === 'failed' && item.canResume() ? { retry: true } : {}),
 			})),
 		reopen: closedTabs.some((closed) => closed.workspace === id),
 	};

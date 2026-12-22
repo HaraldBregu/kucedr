@@ -105,8 +105,8 @@ Since 2026-12-02 the order follows the product mission's three points, in four s
 3. **After the release.** The M items: the benchmark (2.11) and the performance work it checks
    (2.14–2.16, 2.19, 2.20, 2.22); Local only (13.9), the network view (13.8), the agent following
    the tab's route (13.19), separate Tor circuits (11.5), HTTPS-only routed tabs (12.6), search
-   services that keep less (1.17), Ollama cloud models marked (15.7), clear site data (23.22) and
-   local knowledge (15.3); asynchronous keystore calls (21.16), hidden values off the other paths
+   services that keep less (1.17), Ollama cloud models marked (15.7) and local knowledge
+   (15.3); asynchronous keystore calls (21.16), hidden values off the other paths
    (21.20), attachment metadata (21.17), the lock-gated key (1.14 level 3), the knowledge index
    cipher (1.3) and a required backup passphrase (1.5).
 4. **Large or paid.** Command and plugin limits (13.4), a reproducible Linux build (6.6), an outside

@@ -1,6 +1,8 @@
 import type { BrowserTab, FrameWorld } from '../agent/tools/web/browser/pane';
 import { evaluate } from '../agent/tools/web/browser/frames';
+import { origin } from '../agent/tools/web/browser/origin';
 import { canFill, markUsed, secretFor } from './passwords';
+import { still } from './still';
 
 // Tags the password field and the username field before it, so each can be focused by
 // marker without a selector ever carrying the value. The form is the one holding the field the
@@ -48,7 +50,13 @@ function run(tab: BrowserTab, frame: FrameWorld | undefined, code: string): Prom
 }
 
 // Selects what the field holds first, so the value replaces it instead of being added to it.
-async function type(tab: BrowserTab, frame: FrameWorld | undefined, which: 'username' | 'password', value: string): Promise<boolean> {
+async function type(
+	tab: BrowserTab,
+	frame: FrameWorld | undefined,
+	which: 'username' | 'password',
+	value: string,
+	fits: (url: string) => boolean
+): Promise<boolean> {
 	const focused = (await run(
 		tab,
 		frame,
@@ -61,6 +69,7 @@ async function type(tab: BrowserTab, frame: FrameWorld | undefined, which: 'user
 		})()`
 	)) as boolean;
 	if (focused) {
+		await still(tab, frame, fits);
 		if (which === 'password') tab.filled = true;
 		await tab.view.webContents.debugger.sendCommand('Input.insertText', { text: value }, frame?.session);
 	}
@@ -70,17 +79,19 @@ async function type(tab: BrowserTab, frame: FrameWorld | undefined, which: 'user
 // The password is read from the sealed store here and inserted straight into the field.
 // It is never returned to the renderer, and the tab is marked so the agent cannot script-read it.
 export async function fillLogin(tab: BrowserTab, id: string, frame?: FrameWorld): Promise<boolean> {
-	if (tab.scripted) throw new Error('Saved passwords are not filled on this page because a script was run here. Reload the page first.');
+	if (tab.scripted || tab.family?.has(origin(tab, frame)))
+		throw new Error('Saved passwords are not filled on this page because a script was run here or in a window linked to it. Reload the page or open it in a new tab first.');
 	const login = secretFor(id);
 	if (!login) throw new Error('That saved password is no longer available.');
 	try {
 		// Re-check the tab's real address here, not the page's own report, before using the secret.
-		if (!canFill(login.url, frame?.url ?? tab.view.webContents.getURL()))
+		const fits = (url: string): boolean => canFill(login.url, url);
+		if (!fits(frame?.url ?? tab.view.webContents.getURL()))
 			throw new Error('This saved password is for a different, secure site.');
 		const found = (await run(tab, frame, LOCATE)) as boolean;
 		if (!found) throw new Error('No sign-in field is visible on this page.');
-		if (login.username) await type(tab, frame, 'username', login.username);
-		if (await type(tab, frame, 'password', login.password.toString('utf8'))) markUsed(id);
+		if (login.username) await type(tab, frame, 'username', login.username, fits);
+		if (await type(tab, frame, 'password', login.password.toString('utf8'), fits)) markUsed(id);
 	} finally {
 		login.password.fill(0);
 	}

@@ -22,6 +22,7 @@ import { disguise } from './disguise';
 import { attachFrames } from './frames';
 import { free } from './free';
 import { gesture } from './gesture';
+import { kin } from './kin';
 import { watchKeys } from './keys';
 import { leaveFullScreen } from './leave';
 import { workspaceTabs } from './local';
@@ -30,6 +31,7 @@ import { openMail } from './mail';
 import { opens } from './opens';
 import { popup } from './popup';
 import { raise } from './raise';
+import { top } from './top';
 import { spawn } from './spawn';
 import { words } from './words';
 import { zoom } from './zoom';
@@ -91,6 +93,7 @@ export function createTab(
 		order: ++pane.order,
 		position: ++pane.position,
 		workspace,
+		guest: guest !== undefined,
 	};
 	// Saved passwords and form history are offered in direct tabs only, frames included.
 	if (route === 'direct') attachFrames(tab);
@@ -120,11 +123,11 @@ export function createTab(
 				agent: tab.agent === true || driven(tab),
 				open: tab.popup !== undefined && !tab.popup.isDestroyed(),
 				touched: tab.touched,
-				top: contents.getURL(),
+				top: top(contents),
 				url,
 			});
 		const load = route === 'tor' ? undefined : { httpReferrer: referrer };
-		if (/^https?:/i.test(url) && tracker(new URL(url).hostname, 'popup', contents.getURL())) {
+		if (/^https?:/i.test(url) && tracker(new URL(url).hostname, 'popup', top(contents))) {
 			block(tab, url, 'tracker');
 		} else if (url && !PAGE.test(url)) {
 			openMail(tab, url);
@@ -163,6 +166,7 @@ export function createTab(
 	contents.on('did-start-navigation', (event) => {
 		if (event.isMainFrame && event.initiator) raise(tab, event.initiator);
 		if (!event.isMainFrame || event.isSameDocument || !PAGE.test(event.url)) return;
+		tab.pendingFill = undefined;
 		tab.blocked.length = 0;
 		tab.trackers = 0;
 		tab.danger = undefined;
@@ -240,6 +244,7 @@ export function createTab(
 		tab.granted = undefined;
 		tab.filled = false;
 		tab.scripted = false;
+		if (!kin(tab).length) tab.family = undefined;
 		answerPermission(tab, 'dismiss');
 		if (user()) record(url);
 	});

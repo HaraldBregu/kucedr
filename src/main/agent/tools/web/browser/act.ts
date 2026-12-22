@@ -1,7 +1,9 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import { block } from './block';
 import { cursor } from './cursor';
+import { kin } from './kin';
 import { locate } from './locate';
+import { origin } from './origin';
 import type { BrowserTab } from './pane';
 import { press } from './press';
 import { secret } from './secret';
@@ -217,9 +219,10 @@ export async function act(tab: BrowserTab, params: BrowserAct, signal?: AbortSig
 		}
 		case 'evaluate': {
 			if (!params.fn) throw new Error('act "evaluate" requires fn (a JS expression or function).');
-			if (tab.filled)
-				throw new Error('Running scripts is blocked on this page because a saved password was filled here.');
+			if (tab.filled || kin(tab).some((item) => item.filled))
+				throw new Error('Running scripts is blocked on this page because a saved password was filled here or in a window linked to it.');
 			tab.scripted = true;
+			tab.family?.add(origin(tab));
 			const run = (expression: string): Promise<Evaluation> =>
 				contents.debugger.sendCommand('Runtime.evaluate', {
 					expression,

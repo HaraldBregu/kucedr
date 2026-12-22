@@ -63,7 +63,7 @@ from `dev` that carries step 1, with its published clean-install check (22.5).
 | 12.6 | [HTTPS-only routed tabs](VPN.md) | Privacy | S–M |
 | 1.17 | [Search services that keep less](PRIVACY.md) | Privacy | S–M |
 | 15.7 | [Ollama cloud models marked as remote](LOCAL.md) | Privacy | S |
-| 23.22 | [Clear cookies and site data](BROWSER.md) | Privacy | S |
+| 23.22 | [Clear history also empties the back lists of open tabs](BROWSER.md) | Privacy | S |
 | 15.3 | [Local knowledge](LOCAL.md) | Privacy | M |
 | 21.16 | [Asynchronous keystore calls](SECURITY.md), before Electron 46 | Cryptography | M |
 | 21.20 | [Hidden values kept off the other paths](SECURITY.md) | Cryptography | M |
@@ -283,7 +283,7 @@ Rows fully built that day have left the list: 3.39, 3.41-3.44, 16.9-16.12, 18.7-
 | # | Item | Left | Size |
 | --- | --- | --- | --- |
 | 23 | [Browser](BROWSER.md#not-implemented-yet) | The rest of the "Not implemented yet" list | — |
-| 23.22 | [Clear cookies and site data](BROWSER.md) | All | S |
+| 23.22 | [Clear cookies and site data](BROWSER.md) | Clearing the back lists of open tabs with the history | S |
 | 24.7, 24.8, 24.10 | [Computer use](COMPUTER.md) | Screenshots to the model, provider computer tools, separate computer (24.1–24.6 and 24.9 built 2026-12-02; their audit fixes are in area 26) | L |
 | 25.4, 25.8, 25.9 | [Cases and evidence](EVIDENCE.md) | Built 2026-12-02; the gaps the audit found in the log, the bundle check and the timestamps are in area 26 | — |
 

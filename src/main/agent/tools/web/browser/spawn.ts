@@ -4,8 +4,10 @@ import { workspaceScope } from '../../../../workspaces/scope';
 import { createTab } from './create';
 import { free } from './free';
 import { gesture } from './gesture';
+import { origin } from './origin';
 import { pane, type BrowserTab } from './pane';
 import { place } from './place';
+import { top } from './top';
 import { strip } from './strip';
 
 export function spawn(
@@ -29,8 +31,9 @@ export function spawn(
 		const partition = route === tab.route ? tab.partition : undefined;
 		const opened = createTab(tab.chat, own ? undefined : tab.owner, route, partition, guest);
 		opened.agent = !own && tab.agent;
-		opened.opener = tab.view.webContents.getURL();
+		opened.opener = top(tab.view.webContents);
 		opened.source = tab.id;
+		if (guest?.opener) opened.family = tab.family ??= new Set(tab.scripted ? [origin(tab)] : []);
 		opened.keyboard = !background && gesture(tab) && tab.view.webContents.isFocused();
 		place(opened, tabs.findLastIndex((item) => item === tab || item.source === tab.id) + 1);
 		if (background) tab.order = ++pane.order;

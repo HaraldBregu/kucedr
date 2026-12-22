@@ -32,7 +32,8 @@ calls, local test pages).
   Step 1 keeps a multi-step reply in its own tab when the user switches tabs midway. The tab the
   agent acts on moves to its chat, so the last chat to act owns it.
 - **Opened by the assistant.** `agent` on `BrowserTab` (`pane.ts`) is set when the agent opens a
-  tab or a page it drives opens a popup. It is saved in `tabs.json` (`browser/snapshot.ts`,
+  tab or a page it drives opens a popup; a tab the user opens from such a page is the user's
+  (`free.ts`). It is saved in `tabs.json` (`browser/snapshot.ts`,
   `browser/restore.ts`), so it survives a restart. A tab the user opens with + no longer takes the
   agent's run as its owner.
 - **`tabs` and `status`** give `shown` and `mine` for each tab.
