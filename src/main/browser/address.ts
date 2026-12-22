@@ -14,12 +14,18 @@ const WORLD = 4120;
 const LOCATE = `(() => {
 	const kind = ${ADDRESS_KIND};
 	for (const el of document.querySelectorAll('[data-agent-address]')) el.removeAttribute('data-agent-address');
-	const visible = (el) => {
-		const rect = el.getBoundingClientRect();
-		const style = getComputedStyle(el);
-		return rect.width > 0 && rect.height > 0 && style.visibility !== 'hidden' && style.display !== 'none';
-	};
 	const focused = document.activeElement;
+	const visible = (el) => {
+		if (el === focused) return true;
+		const rect = el.getBoundingClientRect();
+		return (
+			rect.width >= 4 &&
+			rect.height >= 4 &&
+			rect.right + scrollX > 0 &&
+			rect.bottom + scrollY > 0 &&
+			el.checkVisibility({ opacityProperty: true, visibilityProperty: true })
+		);
+	};
 	const found = [];
 	for (const el of ((focused && focused.form) || document).querySelectorAll('input, select, textarea')) {
 		const k = visible(el) && !el.disabled && !el.readOnly ? kind(el) : '';
@@ -62,10 +68,14 @@ export async function fillAddress(tab: BrowserTab, id: string, frame?: FrameWorl
 			})()`);
 			continue;
 		}
-		const focused = (await run(`(() => { const el = ${target}; if (!el) return false; el.focus(); el.select(); return true; })()`)) as boolean;
-		if (!focused) continue;
 		await still(tab, frame, (now) => now.startsWith(`${new URL(url).origin}/`));
-		await tab.view.webContents.debugger.sendCommand('Input.insertText', { text }, frame?.session);
+		await run(`(() => {
+			const el = ${target};
+			if (!el) return;
+			el.focus();
+			el.select();
+			if (document.activeElement === el) document.execCommand('insertText', false, ${JSON.stringify(text)});
+		})()`);
 	}
 	const start = fields.findIndex((field) => field.focused);
 	await run(`(() => {
