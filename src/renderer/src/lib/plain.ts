@@ -4,6 +4,10 @@ function collectPlainText(tokens: readonly Token[]): string[] {
 	const parts: string[] = [];
 	for (const token of tokens) {
 		if (token.type === 'code' || token.type === 'space') continue;
+		if (token.type === 'table') {
+			for (const cell of [...token.header, ...token.rows.flat()]) parts.push(...collectPlainText(cell.tokens));
+			continue;
+		}
 		if ('tokens' in token && Array.isArray(token.tokens) && token.tokens.length > 0) {
 			parts.push(...collectPlainText(token.tokens));
 			continue;
