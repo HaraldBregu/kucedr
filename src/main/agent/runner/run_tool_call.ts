@@ -180,7 +180,12 @@ export async function* runToolCall(
 							question: `Authorize ${checked.serverName ?? checked.serverId}?`,
 							options: [
 								{ label: 'Authorize', description: 'Continue the run after OAuth succeeds.' },
-								{ label: 'Cancel', description: 'End the run without authorization.' },
+								{
+									label: 'Cancel',
+									description: canonicalInput.force
+										? 'End the run without authorization.'
+										: 'Continue the run without this server.',
+								},
 							],
 						},
 					];
@@ -417,7 +422,7 @@ export async function* runToolCall(
 					approvalId,
 					toolCallId: toolCall.id,
 					toolName: toolCall.name,
-					input: redactApprovalInput({ ...canonicalInput, ...(capability?.asks ? { asks: capability.asks } : {}) }, toolCall.name),
+					input: redactApprovalInput({ ...canonicalInput, ...capability?.asks }, toolCall.name),
 					mode: 'ask',
 					targets: plugged?.changed ? [plugged.changed] : resolution.approvalTargets,
 					reason: plugged?.changed
@@ -647,13 +652,17 @@ export async function* runToolCall(
 	security.budget?.observeOutput(Buffer.byteLength(formatToolOutput(output), 'utf8'));
 	// In a sealed case every tool call and its approval goes into the case log; what the tool read
 	// went to the model provider with the next request.
-	logCase('tool', {
-		tool: toolCall.name,
-		input: JSON.stringify(redactApprovalInput(toolCall.masked ?? canonicalInput ?? {}, toolCall.name)).slice(0, 2_000),
-		...(permissionOutcome ? { approval: permissionOutcome } : {}),
-		error: Boolean(isError),
-		chat: scope.sessionId,
-	});
+	try {
+		logCase('tool', {
+			tool: toolCall.name,
+			input: JSON.stringify(redactApprovalInput(toolCall.masked ?? canonicalInput ?? {}, toolCall.name)).slice(0, 2_000),
+			...(permissionOutcome ? { approval: permissionOutcome } : {}),
+			error: Boolean(isError),
+			chat: scope.sessionId,
+		});
+	} catch (error) {
+		abortError ??= { reason: error };
+	}
 	if (
 		permissionOutcome &&
 		!currentWorkspace().case &&
