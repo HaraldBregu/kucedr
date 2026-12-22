@@ -21,6 +21,7 @@ import { resolveExecRoots } from '../../permissions/resolve_exec_roots';
 import { namedCredentials } from '../../permissions/named';
 import { requireUnrestrictedNetwork } from '../../../privacy/state';
 import { SITE_HOST } from '../../../../shared/sites';
+import { isSite } from '../../sandbox/site';
 import { opened } from '../../sandbox/sites';
 import { finishRun, noteOutput, startRun } from '../../../runs';
 import { emitOutput } from '../../../events';
@@ -70,7 +71,14 @@ const execInputSchema = z.object({
 			'Directories outside the workspace the command only reads or lists, workdir excepted. Relative to workdir. The user is asked unless they trust them.'
 		),
 	allowHosts: z
-		.array(z.string().trim().toLowerCase().regex(SITE_HOST))
+		.array(
+			z
+				.string()
+				.trim()
+				.toLowerCase()
+				.regex(SITE_HOST)
+				.refine(isSite, 'Name one site, such as example.com, not a whole ending such as com.')
+		)
 		.max(20)
 		.optional()
 		.describe(
