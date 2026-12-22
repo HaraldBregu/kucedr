@@ -7,7 +7,7 @@ interface Sessions {
 	deleteSession(sessionId: string): Promise<void>;
 }
 
-// ponytail: sweeps the active workspace only; others are swept on the hourly run after they become active.
+// Sweeps the workspace it runs in; the hourly run goes through all of them.
 export async function sweepChats(sessions: Sessions, now = Date.now()): Promise<number> {
 	const days = getChatRetention();
 	if (!days) return 0;
