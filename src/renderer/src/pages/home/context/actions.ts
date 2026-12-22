@@ -36,7 +36,7 @@ export type AgentChatAction =
 			receivedAtMs: number;
 			messageRunId?: string;
 	  }
-	| { type: 'complete_active'; response: string; completedAtMs?: number }
+	| { type: 'complete_active'; response: string; completedAtMs?: number; runId?: string }
 	| { type: 'cancel_active'; completedAtMs?: number }
 	| { type: 'error_active'; errorText: string; completedAtMs?: number }
 	| { type: 'restore_history'; history: AgentHistoryMessage[] }

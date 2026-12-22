@@ -661,6 +661,7 @@ export function agentChatReducer(state: AgentChatState, action: AgentChatAction)
 		case 'apply_response_event':
 			return applyResponseEvent(state, action.event, action.receivedAtMs, action.messageRunId);
 		case 'complete_active': {
+			if (action.runId && state.activeRunId !== action.runId) return state;
 			const current = activeAgent(state);
 			if (!current) {
 				if (action.response.trim().length === 0) return state;

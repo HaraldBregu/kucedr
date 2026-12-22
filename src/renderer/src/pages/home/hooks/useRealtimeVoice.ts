@@ -126,7 +126,7 @@ export function useRealtimeVoice({
 			if (mountedRef.current && statusRef.current !== 'error') setStatus('ending');
 			releaseAudio();
 			if (sessionId) {
-				if (notify) dispatchChat({ type: 'complete_active', response: '', completedAtMs: Date.now() });
+				if (notify) dispatchChat({ type: 'complete_active', response: '', completedAtMs: Date.now(), runId: sessionId });
 				const stopping = asText
 					? window.models.realtimeVoice.continueAsText(sessionId)
 					: window.models.realtimeVoice.stopSession(sessionId);
@@ -403,9 +403,11 @@ export function useRealtimeVoice({
 			sessionIdRef.current = null;
 			sessionChatIdRef.current = null;
 			releaseAudio();
-			if (sessionId) void window.models.realtimeVoice.stopSession(sessionId).catch(() => undefined);
+			if (!sessionId) return;
+			dispatchChat({ type: 'complete_active', response: '', completedAtMs: Date.now(), runId: sessionId });
+			void window.models.realtimeVoice.stopSession(sessionId).catch(() => undefined);
 		};
-	}, [releaseAudio]);
+	}, [dispatchChat, releaseAudio]);
 
 	return {
 		analyser,
