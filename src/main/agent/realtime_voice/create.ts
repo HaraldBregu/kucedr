@@ -16,6 +16,7 @@ import { voice } from '../../mask/voice';
 import { getProvider } from '../../settings_store';
 import { realtimeVoiceConversationFactory } from './conversation';
 import { continueAsText as continueSessionAsText } from '../session';
+import { isAnonymous } from '../session/session_is_anonymous';
 import { chatRoute } from '../chat_route';
 import { RealtimeVoiceManager } from './manager';
 import { confirmTool } from './confirm';
@@ -26,7 +27,10 @@ export function createRealtimeVoiceManager(agent: Agent, eventBus: EventBus): Re
 		resources: agent.resources,
 		continueAsText: (voiceSessionId) =>
 			continueSessionAsText(voiceSessionId, agent.config.workspace.sessions),
-		memoryContext: (query) => agent.memory?.context(query) ?? Promise.resolve(''),
+		memoryContext: async (query, chatSessionId) =>
+			isAnonymous(agent.config.workspace.sessions, chatSessionId)
+				? ''
+				: ((await agent.memory?.context(query)) ?? ''),
 		createConversation: (chatSessionId, modelId) =>
 			realtimeVoiceConversationFactory(
 				agent.config,

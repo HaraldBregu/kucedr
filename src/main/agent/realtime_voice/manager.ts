@@ -38,7 +38,7 @@ export interface RealtimeVoiceManagerDependencies {
 	resolveConfiguration(): Promise<ResolvedRealtimeVoiceConfiguration>;
 	createConversation: RealtimeVoiceConversationFactory;
 	resources: KeyedMutex;
-	memoryContext?(query: string): Promise<string>;
+	memoryContext?(query: string, chatSessionId: string): Promise<string>;
 	continueAsText?(voiceSessionId: string): boolean;
 	emit(windowId: number, event: RealtimeVoiceEvent): void;
 }
@@ -146,14 +146,15 @@ export class RealtimeVoiceManager {
 					active.conversation.history
 						.slice(-10)
 						.map((message) => message.text)
-						.join('\n')
+						.join('\n'),
+					chatSessionId
 				)
 				.catch(() => '');
 			controller.signal.throwIfAborted();
 			const connection = await this.dependencies.createAdapter(provider, model).connect(
 				{
 					...adapterConfiguration,
-					...(recall ? { contextForTurn: (query: string) => scoped(() => recall(query)) } : {}),
+					...(recall ? { contextForTurn: (query: string) => scoped(() => recall(query, chatSessionId)) } : {}),
 					history: [
 						...(memoryContext
 							? [

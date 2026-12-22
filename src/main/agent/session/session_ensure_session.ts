@@ -23,7 +23,7 @@ export function ensureSession(state: SessionState): void {
 				`${JSON.stringify({
 					type: state.category,
 					workspace: state.workspace,
-					...(state.category === 'main' && pendingAnonymous.has(state.id) ? { anonymous: true } : {}),
+					...(pendingAnonymous.has(state.id) ? { anonymous: true } : {}),
 					...(state.category === 'main' && pendingBots.has(state.id) ? { bot: pendingBots.get(state.id) } : {}),
 					...(state.category === 'main' && delegatedSessions.has(state.id)
 						? { delegatedBy: delegatedSessions.get(state.id) }

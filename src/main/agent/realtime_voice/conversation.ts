@@ -12,7 +12,9 @@ import { randomUUID } from 'node:crypto';
 import type { Config, Message, ToolCall } from '../types';
 import type { RealtimeVoiceHistoryMessage } from '../../models/adapters/realtime_voice';
 import { realtimeVoiceHistory } from './history';
+import { isAnonymous } from '../session/session_is_anonymous';
 import { loadMessagesBySessionId } from '../session/session_load_messages_by_session_id';
+import { pendingAnonymous } from '../session/session_pending_anonymous';
 import type { MemoryRoute, MemoryService } from '../../../shared/memory_types';
 
 export interface RealtimeVoiceConversation {
@@ -47,6 +49,8 @@ export function realtimeVoiceConversationFactory(
 	return (chatSessionId, modelId) => {
 		const state = createSessionState();
 		const voiceSessionId = randomUUID();
+		const anonymous = isAnonymous(config.workspace.sessions, chatSessionId);
+		if (anonymous) pendingAnonymous.add(voiceSessionId);
 		const pendingUserTurns = new Map<string, PendingUserTurn>();
 		const finalizedUserTurns = new Map<string, Message>();
 		init(
@@ -56,10 +60,11 @@ export function realtimeVoiceConversationFactory(
 			'voice',
 			coordinator
 		);
-		const contextMessages = loadMessagesBySessionId(chatSessionId, config.workspace.sessions);
+		const contextMessages = loadMessagesBySessionId(chatSessionId, config.workspace.sessions, false);
 		const toolCalls = new Map<string, ToolCall>();
 		const completedToolCalls = new Set<string>();
 		const capture = () => {
+			if (anonymous) return;
 			void memory?.capture(voiceSessionId, state.messages, route).catch(() => undefined);
 		};
 		for (const message of state.messages) {
