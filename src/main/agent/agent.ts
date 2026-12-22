@@ -110,6 +110,7 @@ import { checkFolder } from '../bots/folder';
 import { botNow } from '../bots/now';
 import { botPeers } from '../bots/peers';
 import { delegatedSessions } from '../bots/delegated';
+import { held } from '../bots/hold';
 import { listenBots } from '../bots/listen';
 import { BOT_PAUSE_AFTER, taskPaused } from '../../shared/bot_paused';
 import { BOT_TOOL_IDS, botTools } from '../../shared/bot_tools';
@@ -975,7 +976,12 @@ export class Agent {
 
 	// Whether a bot has work open, also some that waits for its turn or for the network.
 	atWork(botId: string): boolean {
-		return this.runsOf(botId).length > 0 || [...this.left.values()].some((item) => item.bot === botId);
+		return (
+			this.runsOf(botId).length > 0 ||
+			[...this.left.values()].some((item) => item.bot === botId) ||
+			// The key of a trigger's start begins with its bot.
+			[...held.keys()].some((key) => key.startsWith(JSON.stringify([botId]).slice(0, -1)))
+		);
 	}
 
 	async stopBot(botId: string): Promise<void> {
