@@ -36,14 +36,17 @@ export default function UsagePage(): React.JSX.Element {
 
 	useEffect(() => {
 		let mounted = true;
+		let loading = false;
+		let timer: ReturnType<typeof setTimeout> | undefined;
 		const load = (): void => {
-			void window.agent.getSpendSummary().then(
+			loading = true;
+			const summaryLoad = window.agent.getSpendSummary().then(
 				(value) => {
 					if (mounted) setSummary(value);
 				},
 				() => undefined
 			);
-			void window.agent.getSpendReport().then(
+			const reportLoad = window.agent.getSpendReport().then(
 				(value) => {
 					if (mounted) {
 						setReport(value);
@@ -54,11 +57,19 @@ export default function UsagePage(): React.JSX.Element {
 					if (mounted) setFailed(true);
 				}
 			);
+			void Promise.all([summaryLoad, reportLoad]).then(() => {
+				loading = false;
+			});
+		};
+		const refresh = (): void => {
+			clearTimeout(timer);
+			timer = setTimeout(() => (loading ? refresh() : load()), 1_000);
 		};
 		load();
-		const unsubscribe = window.agent.onSessionsChanged(load);
+		const unsubscribe = window.agent.onSessionsChanged(refresh);
 		return () => {
 			mounted = false;
+			clearTimeout(timer);
 			unsubscribe();
 		};
 	}, []);
