@@ -16,7 +16,7 @@ import type { SandboxStatus } from '../../shared/sandbox';
 import { getPermissions } from './agent_store';
 import { userDataLocation } from '../shared/user_data_location';
 import { ruleMatches } from './permissions/rule_matches';
-import type { PermissionRule } from './permissions/permissions_types';
+import type { PermissionKind, PermissionRule } from './permissions/permissions_types';
 import { mcpLocalRoot } from '../mcp/mcp_local_root';
 import { currentWorkspace } from '../workspaces/current';
 import { sandboxSystemReads } from './sandbox/reads';
@@ -164,15 +164,28 @@ export class ExecSandbox {
 			((!isFolder(file) && named(path.basename(file))) ||
 				writable.some((rule) => ruleMatches(rule, file)) ||
 				(isPathWithin(process.cwd(), file) && CLOSED_BELOW_CWD.test(file)));
-		const moved = output.match(
-			/(?:rename|cannot move) ['"`]?(\/[^\s'"`:]+)['"`]? to \S+: (?:Operation not permitted|Permission denied|Read-only file system)/
-		)?.[1];
+		const scratch: PermissionRule = { root: this.temporaryDirectory, recursive: true };
+		const ruled = (file: string, ...kinds: PermissionKind[]): boolean =>
+			kinds.some((kind) => permissions[kind].deny.some((rule) => ruleMatches(rule, file)));
+		const free = (file: string): boolean =>
+			[...writable, scratch].some((rule) => ruleMatches(rule, file)) &&
+			!stays(file) &&
+			!ruled(file, 'read', 'write', 'exec') &&
+			(ruleMatches(scratch, file) || !isProtectedTarget(file, 'write'));
+		const [, moved, target] =
+			output.match(
+				/(?:rename|cannot move) ['"`]?(\/[^\s'"`:]+)['"`]? to ['"`]?(\S+?)['"`]?: (?:Operation not permitted|Permission denied|Read-only file system)/
+			) ?? [];
 		const blocked =
-			moved && (stays(moved) || !writable.some((rule) => ruleMatches(rule, moved)))
+			moved && (path.isAbsolute(target) ? free(target) : !free(moved))
 				? moved
-				: (output.match(/(?<![^\s'"`:])(\/[^\s'"`:]+)['"`]?: (?:Operation not permitted|Permission denied|Read-only file system)/)?.[1] ??
-					output.match(/(?:operation not permitted|permission denied)[:,] (?:\w+ )?['"]?(\/[^'"\n]+)['"]?$/im)?.[1]);
-		const folder = blocked && (isFolder(blocked) ? blocked : path.dirname(blocked));
+				: (output.match(
+						/(?<![^\s'"`:])(\/[^\s'"`:]+)['"`]?: (?:Operation not permitted|Permission denied|Read-only file system)/
+					)?.[1] ??
+					output.match(
+						/(?:operation not permitted|permission denied)[:,] (?:\w+ )?['"]?(\/[^'"\n]{1,4096})['"]?$/im
+					)?.[1]);
+		const folder = blocked && (blocked !== moved && isFolder(blocked) ? blocked : path.dirname(blocked));
 		const here = folder ? ` (here readRoots: [${JSON.stringify(folder)}])` : '';
 		const settings =
 			process.platform === 'darwin' &&
@@ -185,23 +198,18 @@ export class ExecSandbox {
 								/operation not permitted|permission denied/i.test(line) && named(line.replace(/^\S+: line \d+: /, ''))
 						));
 		const sealed = blocked && (['read', 'write'] as const).find((kind) => isProtectedTarget(blocked, kind));
-		const shut =
-			blocked &&
-			(sealed === 'read' ||
-				[...permissions.read.deny, ...permissions.write.deny, ...permissions.exec.deny].some((rule) =>
-					ruleMatches(rule, blocked)
-				));
-		const ask = shut
-			? 'That place is closed to the agent: no approval opens it.'
-			: settings
-				? `That path is or lies in a settings folder or file, such as .git/hooks, .git/config, .claude, .codex, .vscode, .idea or .mcp.json. A command may read one outside the workspace once its folder is in readRoots${here}, but may not create or change one inside the workspace or below a folder given in additionalRoots: ${
-						sealed
-							? 'run the command again with elevated: true, which asks the user.'
-							: 'change it with write or edit, or run the command again with elevated: true. Both ask the user.'
-					}`
-				: sealed
-					? `No approval lets a sandboxed command or the file tools write there: write somewhere else, such as the workspace, or run the command again with elevated: true, which asks the user. A command that only reads there may need the folder in readRoots${here}.`
-					: `Run the command again with the outside folder in readRoots when it only reads it${here}, or in additionalRoots when it writes there: the app then asks the user with an approval card.`;
+		const ask =
+			sealed === 'read'
+				? 'That place is closed to the agent: no approval opens it.'
+				: blocked && ruled(blocked, 'read', 'exec')
+					? "The user's permission settings block commands there: no approval opens it to a command."
+					: blocked && ruled(blocked, 'write')
+						? `The user's permission settings block writing there. A command that only reads there may need the folder in readRoots${here}.`
+						: sealed
+							? `No approval lets a sandboxed command or the file tools write there: write somewhere else, such as the workspace. A command that only reads there may need the folder in readRoots${here}.`
+							: settings
+								? `That path is or lies in a settings folder or file, such as .git/hooks, .git/config, .claude, .codex, .vscode, .idea or .mcp.json. A command may read one outside the workspace once its folder is in readRoots${here}, but may not create or change one inside the workspace or below a folder given in additionalRoots: change it with write or edit, or run the command again with elevated: true. Both ask the user.`
+								: `Run the command again with the outside folder in readRoots when it only reads it${here}, or in additionalRoots when it writes there: the app then asks the user with an approval card.`;
 		if (hosts.length > 0) {
 			return `${annotated.replaceAll('(user denied)', '(not on the allowed sites)')}\nNetwork access to ${hosts.join(', ')} was refused: commands may only reach the sites allowed in Settings > Privacy. Retry with allowHosts listing the sites the command needs to ask the user.`;
 		}
