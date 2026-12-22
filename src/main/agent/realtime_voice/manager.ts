@@ -10,6 +10,7 @@ import {
 	type RealtimeVoiceState,
 } from '../../../shared/realtime_voice';
 import { rejectPendingToolPermissions } from '../permissions';
+import { endRecordings } from '../recordings/end';
 import type { KeyedMutex } from '../mutex';
 import type {
 	RealtimeVoiceAdapter,
@@ -394,6 +395,7 @@ export class RealtimeVoiceManager {
 		if (active.closed) return;
 		active.closed = true;
 		active.toolRuntime.interrupt();
+		endRecordings(active.info.id);
 		if (active.onInvalidated)
 			active.conversation.signal?.removeEventListener('abort', active.onInvalidated);
 		active.conversation.dispose?.();
