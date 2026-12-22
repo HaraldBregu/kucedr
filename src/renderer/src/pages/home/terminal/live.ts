@@ -22,6 +22,7 @@ import { size } from './size';
 import { theme } from './theme';
 import { time } from './time';
 import { track, type Block, type Track } from './track';
+import { whole } from './whole';
 
 export type Mark = 'bell' | 'done' | 'failed';
 
@@ -237,8 +238,12 @@ export function liveTerminal(
 		return true;
 	};
 	const commands: Partial<Record<Command, () => boolean>> = {
-		copy: () => term.hasSelection() && (void navigator.clipboard.writeText(term.getSelection()), true),
-		copyAndClear: () => Boolean(commands.copy?.()) && (term.clearSelection(), true),
+		// With no text selected, the command gone to and what it printed.
+		copy: () => {
+			const text = term.getSelection() || (marks.selected ? whole(term, marks.selected) : '');
+			return Boolean(text) && (void navigator.clipboard.writeText(text), true);
+		},
+		copyAndClear: () => term.hasSelection() && Boolean(commands.copy?.()) && (term.clearSelection(), true),
 		paste: () => (void clip().catch(() => undefined), true),
 		selectAll: () => (term.selectAll(), true),
 		clear: () => (term.clear(), marks.cleared(), notify(), true),
