@@ -89,7 +89,13 @@ export class ExecSandbox {
 				'One-time access to an outside location is unavailable on Windows. Trust the location, or run the command again with elevated: true.'
 			);
 		}
-		await Promise.all(approvedRoots.map((root) => fs.mkdir(root, { recursive: true }).catch(() => undefined)));
+		await Promise.all(
+			approvedRoots
+				.filter((root) => realPath(root) === root)
+				.map((root) =>
+					fs.mkdir(process.platform === 'linux' ? root : path.dirname(root), { recursive: true }).catch(() => undefined)
+				)
+		);
 		const { config } = await this.configuration(approved);
 		const customConfig = process.platform !== 'win32' || approvedRoots.length > 0
 			? {
@@ -334,6 +340,8 @@ export class ExecSandbox {
 		const denyRead = [...explicitReadDenies, ...guarded.read, ...sandboxCredentials(), ...privateKeys()];
 		const closed = [...explicitReadDenies, ...sandboxCredentials(), currentWorkspace().sessions];
 		const skills = skillRoots().filter((root) => !isRedirected(root, roots(permissions.exec.allow)));
+		const kept = (root: string): boolean =>
+			!isProtectedTarget(root, 'read', guarded) && !closed.some((folder) => samePathOrWithin(root, folder));
 		const windowsPath = this.vendoredWindowsPath();
 		const seccompPath = this.vendoredSeccompPath();
 		const reads =
@@ -343,7 +351,7 @@ export class ExecSandbox {
 						allowRead: [
 							...new Set([
 								...roots(permissions.read.allow.filter(intact)),
-								...skills.filter((root) => !isProtectedTarget(root, 'read', guarded)),
+								...skills.filter(kept),
 							]),
 						],
 					}
@@ -357,9 +365,7 @@ export class ExecSandbox {
 						],
 						[temporary, ...toolFolders(), ...(process.platform === 'linux' ? [seccompPath] : [])],
 						[...roots(execAllow), temporary, ...approvedRoots],
-						sharedSkills().filter(
-							(root) => !isProtectedTarget(root, 'read', guarded) && !closed.some((folder) => samePathOrWithin(root, folder))
-						)
+						sharedSkills().filter(kept)
 					);
 		const config: SandboxRuntimeConfig = {
 			network: {
