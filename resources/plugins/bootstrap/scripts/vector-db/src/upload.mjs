@@ -26,9 +26,10 @@ export async function upload(client, { indexName, generation, dimensions, record
 		throw new Error('Pinecone index location differs from the consented AWS us-east-1 recipient.');
 	}
 	const index = client.index(indexName).namespace(generation);
-	for (let start = 0; start < records.length; start += 64) {
+	const batch = Math.max(1, Math.min(64, Math.floor(1_900_000 / (dimensions * 24 + 10_000))));
+	for (let start = 0; start < records.length; start += batch) {
 		await index.upsert({
-			records: records.slice(start, start + 64).map((record) => ({
+			records: records.slice(start, start + batch).map((record) => ({
 				id: record.id,
 				values: [...record.vector],
 				metadata: { path: record.path, text: record.text },

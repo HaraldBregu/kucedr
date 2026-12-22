@@ -29,7 +29,8 @@ Kucedr posts one message on `process.parentPort`:
 
 - `operation`: one of the following.
   - `upload`: create the serverless index (AWS us-east-1, cosine) if it is missing, check it,
-    then upsert in batches of 64 into the `generation` namespace.
+    then upsert into the `generation` namespace in batches of at most 64, fewer for large vectors
+    so that a request stays under Pinecone's 2 MB.
   - `discard`: delete the `generation` namespace.
   - `purge`: delete that `generation`, or, when none is given, every `kucedr-*` namespace.
 - Only `id`, `path`, `text` and `vector` of each record leave the app.
