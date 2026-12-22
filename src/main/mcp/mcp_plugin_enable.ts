@@ -20,7 +20,7 @@ export function enablePluginMcpServers(directory: string): void {
 	const root = path.join(directory, 'mcp');
 	const registry = listMcpRegistry().servers;
 	for (const { id, path: source, data } of listLocalMcpServers(root).servers) {
-		// An entry of servers.json has the whole mcp folder as its path and cannot be copied.
+		// An entry of servers.json has the whole mcp folder as its path and stays off until the user turns it on.
 		if (data.type !== 'stdio' || source === root) continue;
 		if (!registry.some((server) => server.id === id && server.path === source)) continue;
 		configureLocalMcpServer(id, { ...data, enabled: true, require_approval: undefined });

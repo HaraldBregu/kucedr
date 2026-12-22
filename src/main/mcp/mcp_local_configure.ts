@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import type { McpServerInfo, McpStdioData } from '../../shared/mcp_types';
@@ -65,7 +65,12 @@ export function configureLocalMcpServer(
 	const relativePath = path.relative(localRoot, path.resolve(serverPath));
 	const isInstalled =
 		relativePath === '' || (!relativePath.startsWith('..') && !path.isAbsolute(relativePath));
-	if (!isInstalled) {
+	const declared = !existsSync(path.join(serverPath, 'mcp.json'));
+	if (declared) {
+		serverPath = path.join(localRoot, serverId);
+		if (existsSync(path.join(serverPath, 'mcp.json')))
+			throw new Error(`A local MCP server with ID "${serverId}" already exists.`);
+	} else if (!isInstalled) {
 		const importResult = importLocalMcpServers([serverPath], root);
 		if (importResult.imported.length === 0) {
 			throw new Error(
@@ -81,7 +86,9 @@ export function configureLocalMcpServer(
 
 	const manifestPath = path.join(serverPath, 'mcp.json');
 	const temporaryPath = path.join(serverPath, `.mcp-${randomUUID()}.json`);
-	const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as Record<string, unknown>;
+	const manifest = declared
+		? { cwd: serverData.cwd }
+		: (JSON.parse(readFileSync(manifestPath, 'utf8')) as Record<string, unknown>);
 	const next = {
 		...manifest,
 		name: input.name?.trim() || undefined,
@@ -89,11 +96,14 @@ export function configureLocalMcpServer(
 		args: input.args ? [...input.args] : undefined,
 		env: undefined,
 		cwd: input.cwd === serverData.cwd ? manifest.cwd : input.cwd?.trim() || undefined,
-		require_approval: input.require_approval ?? serverData.require_approval,
+		require_approval: isInstalled
+			? input.require_approval
+			: (input.require_approval ?? 'always'),
 		defer_loading: input.defer_loading,
 		enabled: input.enabled ?? serverData.enabled,
 	};
 
+	mkdirSync(serverPath, { recursive: true });
 	try {
 		writeFileSync(temporaryPath, `${JSON.stringify(next, null, '\t')}\n`, 'utf8');
 		renameSync(temporaryPath, manifestPath);

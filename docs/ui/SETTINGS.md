@@ -276,7 +276,8 @@ required. Filesystem policy should:
 - Staged pages do not warn before navigation with unsaved drafts.
 - Some optimistic application, assistant-option, channel, and folder actions do not surface a
   failure or restore the prior value.
-- Local-command MCP arguments are split on whitespace, so quoted arguments are not preserved.
+- Local-command MCP arguments are split on whitespace once the field is edited, so an argument
+  with a space cannot be typed there. Saving any other field keeps the arguments as they are.
 - Some Account, MCP and provider copy remains hardcoded in English while most Settings copy
   uses the translation catalogs.
 

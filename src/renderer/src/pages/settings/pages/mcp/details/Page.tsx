@@ -66,9 +66,7 @@ const McpDetailsPage: React.FC = () => {
 		setSuccess('');
 		setTestResult(undefined);
 		try {
-			if (server.source === 'local') {
-				if (data.type !== 'stdio')
-					throw new Error('Local MCP servers require stdio configuration.');
+			if (server.source === 'local' && data.type === 'stdio') {
 				setServer(await window.mcp.configureLocal(serverId, data));
 			} else {
 				await window.mcp.upsert(serverId, data);

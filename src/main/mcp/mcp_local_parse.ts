@@ -102,7 +102,9 @@ export function parseLocalMcpServer(
 			type: 'stdio',
 			command,
 			args,
-			env: environment ?? (manifest.env as Record<string, string> | undefined),
+			env: environment
+				? { ...(manifest.env as Record<string, string> | undefined), ...environment }
+				: (manifest.env as Record<string, string> | undefined),
 			cwd,
 			...shared,
 		},

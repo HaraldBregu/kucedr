@@ -121,8 +121,8 @@ const McpPage = (): React.JSX.Element => {
 				await window.mcp.test(server.id);
 				await load();
 			}
-		} catch {
-			// The card keeps its previous state when saving fails.
+		} catch (caught) {
+			setError(caught instanceof Error ? caught.message : String(caught));
 		} finally {
 			setSavingId(null);
 		}

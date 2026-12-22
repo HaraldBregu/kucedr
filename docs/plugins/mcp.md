@@ -15,7 +15,7 @@
 1. `~/.kucedr/mcp/servers` (user)
 2. `<plugin>/mcp` for each enabled plugin with MCP contributions
 
-`listLocalMcpServers(roots)` (`mcp_local_list.ts`) walks each root once. Folders are read in name order, then `servers.json` entries. The first server per id across roots wins. Two servers with the same id inside one root is an error. Errors become `diagnostics`, which install-time validation treats as fatal.
+`listLocalMcpServers(roots)` (`mcp_local_list.ts`) walks each root once. Folders are read in name order, then `servers.json` entries. The first server per id across roots wins. Two servers with the same id inside one root is an error, except in the user's root, where a folder wins over a `servers.json` entry. Errors become `diagnostics`, which install-time validation treats as fatal.
 
 ## `mcp.json` / `servers.json` entry
 
@@ -44,4 +44,8 @@ Parsed by `parseLocalMcpServer()` (`mcp_local_parse.ts`):
 
 ## Plugin servers start on at install
 
-`pluginServerDisabled()` (`mcp_plugin_disabled.ts`) uses `pluginOwner(server.path)` to tag each plugin server with its `plugin` and force `enabled: false`. Only the user's own copy of a server's config can turn it on. Installing or updating the plugin saves that copy, enabled and with `require_approval: "always"`, for each server folder with an `mcp.json` (`enablePluginMcpServers()` in `mcp_plugin_enable.ts`), so its process starts right after the install to list its tools. A server the user already has, on or off, is left alone, and so is one of a disabled plugin. Entries of `servers.json` and servers of a plugin folder copied in by hand stay off.
+`pluginServerDisabled()` (`mcp_plugin_disabled.ts`) uses `pluginOwner(server.path)` to tag each plugin server with its `plugin` and force `enabled: false`. Only the user's own copy of a server's config can turn it on. Installing or updating the plugin saves that copy, enabled and with `require_approval: "always"`, for each server folder with an `mcp.json` (`enablePluginMcpServers()` in `mcp_plugin_enable.ts`), so its process starts right after the install to list its tools. A server the user already has, on or off, is left alone, and so is one of a disabled plugin. Entries of `servers.json` and servers of a plugin folder copied in by hand stay off until the user turns them on.
+
+Turning on or editing a `servers.json` command in Settings saves it as a folder of its own, `~/.kucedr/mcp/servers/<id>/mcp.json`, which is used from then on; its `env` goes to the encrypted store. An http entry is saved with the configured servers instead.
+
+When a plugin is updated, `refreshPluginMcpServers()` (`mcp_plugin_refresh.ts`) gives the saved copy the new command, arguments and folder, and adds the environment variables the new version declares. Values the user saved are kept.
