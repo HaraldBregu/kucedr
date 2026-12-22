@@ -116,7 +116,7 @@ try {
 
 // Bootstrap new architecture - FULL INTEGRATION ENABLED
 const services = bootstrapServices();
-const { eventBus, appState, windowFactory, logger, windowContextManager, agentService } = services;
+const { eventBus, appState, windowFactory, logger, windowContextManager, agentService, realtimeVoiceManager } = services;
 const mainWindow = new Main(appState, windowFactory, windowContextManager);
 const botsWindow = new BotsWindow(appState, windowFactory, windowContextManager);
 const openBots = (): void => (isLocked() ? mainWindow.showOrCreate() : botsWindow.show());
@@ -159,7 +159,7 @@ registerIpcHandlers(services, eventBus, {
 	onWorkspacesChanged: () => menuManager.create(),
 });
 setupAppLifecycle(appState, logger);
-guardQuit(appState, agentService);
+guardQuit(appState, agentService, realtimeVoiceManager, () => mainWindow.getWindow());
 setupEventLogging(logger);
 
 const shortcutManager = new ShortcutManager();

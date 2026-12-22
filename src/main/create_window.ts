@@ -10,6 +10,7 @@ import { readWorkspaces } from './workspaces/read';
 import { getPlatformTranslucencyOptions } from './translucency';
 import { attachRouteNavigation } from './attach_route_navigation';
 import { reloadAfterCrash } from './reload_after_crash';
+import { hide } from './shared/hide';
 import { getLastWorkspace, getWindowBounds, getWindowMaximized, setLastWorkspace, setWindowBounds } from './settings_store';
 import { DEFAULT_WORKSPACE } from '../shared/workspaces_types';
 import { WindowChannels } from '../shared/ipc_channels_definitions';
@@ -142,7 +143,7 @@ export class Main {
 				}
 
 				event.preventDefault();
-				win.hide();
+				hide(win);
 				this.onWindowVisibilityChange?.();
 			});
 			this.window = win;
