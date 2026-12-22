@@ -88,7 +88,10 @@ const AccountPage: React.FC = () => {
 								{(
 									[
 										['Chat', usage.byKind.llm],
-										['Voice', usage.byKind.tts],
+										[
+											'Voice',
+											usage.used - usage.byKind.llm - usage.byKind.stt - usage.byKind.image,
+										],
 										['Transcription', usage.byKind.stt],
 										['Images', usage.byKind.image],
 									] as const

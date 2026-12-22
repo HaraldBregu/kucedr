@@ -43,7 +43,6 @@ async function loadAssistantState(): Promise<ModelConfigurationState> {
 		window.agent.getProvider(),
 		window.agent.getModelId(),
 	]);
-	const storedProviderId = storedProvider?.id;
 	const providers = providerIdsFor('llm').flatMap((providerId) => {
 		const provider = getCatalogProviderById(providerId);
 		return provider && getProviderLlmModels(providerId).length > 0 ? [provider] : [];
@@ -57,19 +56,12 @@ async function loadAssistantState(): Promise<ModelConfigurationState> {
 					: await liveProviderModels(provider.id, getProviderLlmModels(provider.id)),
 		}))
 	);
-	const preferredGroup =
-		modelGroups.find((group) => group.provider.id === storedProviderId) ?? modelGroups[0];
-	const preferredModel =
-		storedProviderId === CUSTOM_PROVIDER_ID
-			? undefined
-			: (preferredGroup?.models.find((model) => model.id === storedModelId) ??
-				preferredGroup?.models[0]);
 
 	return {
 		providers,
 		modelGroups,
-		providerId: preferredGroup?.provider.id ?? '',
-		modelId: storedProviderId === CUSTOM_PROVIDER_ID ? (storedModelId ?? '') : (preferredModel?.id ?? ''),
+		providerId: storedProvider?.id ?? '',
+		modelId: storedModelId ?? '',
 		loading: false,
 		loadingModels: false,
 		saving: false,

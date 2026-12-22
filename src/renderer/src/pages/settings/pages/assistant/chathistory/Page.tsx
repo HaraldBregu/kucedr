@@ -104,7 +104,10 @@ const ChatHistoryPage: React.FC<ChatHistoryPageProps> = ({ category }) => {
 	};
 
 	const handleDeleteAll = async (): Promise<void> => {
-		if (!(await confirm({ title: t('settings.chatHistory.title'), description: t('settings.chatHistory.confirmDelete') }))) return;
+		const description = category
+			? t('settings.chatHistory.confirmDeleteCount', { count: sessions.length })
+			: t('settings.chatHistory.confirmDelete');
+		if (!(await confirm({ title: t(titleKey), description }))) return;
 		setActionsOpen(false);
 		setDeletingAll(true);
 		setError(null);
@@ -252,7 +255,7 @@ const ChatHistoryPage: React.FC<ChatHistoryPageProps> = ({ category }) => {
 									)}
 									{deletingAll
 										? t('settings.chatHistory.deleting')
-										: t('settings.chatHistory.delete')}
+										: t(category ? 'settings.chatHistory.clear' : 'settings.chatHistory.delete')}
 								</button>
 							</div>
 						</PopoverContent>
