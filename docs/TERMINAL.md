@@ -41,12 +41,15 @@ zsh and bash start through the app's own scripts in `resources/terminal`
 (`src/main/terminal/integrate.ts`): zsh with `ZDOTDIR`, bash with `--init-file`. The scripts read the
 user's startup files as the shell would, then add hooks that print the marks terminals agree on: OSC 133
 around each prompt, command (with its text) and output (with the exit code), and OSC 7 with the folder.
+In bash the marks stand in the prompt, and the start of a command is told from `PS0`, before bash 4.4 from
+a `DEBUG` trap made of expansions alone, so `$?`, `$_` and `PIPESTATUS` stay the user's.
 fish prints them by itself. Any other shell, PowerShell too, starts as it is and shows its commands
 without marks.
 
 `track.ts` in the window reads the marks. Any program can print them, so they only draw and offer:
 nothing is run because of them. A command put back at the prompt goes in as a paste does, without control
 characters, and `paste.ts` asks before several lines go to a shell that would run each of them at once.
+A folder that names a network share is left out, as looking it up signs in to the share.
 
 ## What a bot's terminal tells
 
@@ -191,7 +194,7 @@ terminal: xterm, its link to the pty, and what the interface shows of it.
   workspace in `localStorage`, with the folder and shell each was in, so after a restart of the computer
   they start there anew.
 - **Bots.** A split starts a new terminal session of the bot on the same program, listed with the bot's
-  sessions; closing its pane ends the program. The panes are laid out again when the chat is shown
+  sessions; closing its pane ends the program, after a question while that is at work. The panes are laid out again when the chat is shown
   again. When a program exits by itself its pane goes on as the user's shell, and Start again brings it
   back.
 - **Replay.** The output kept for a window that opens later notes the size each part was printed at
@@ -206,7 +209,7 @@ terminal: xterm, its link to the pty, and what the interface shows of it.
 - **Keys.** The entries of `SHORTCUTS` with `area: 'terminal'` (`src/shared/app_types.ts`) are what
   Settings, the menus and the terminal use; `keys.ts` adds the ones not listed. While a terminal has the
   focus its keys come before the app's: on macOS the few that both use, elsewhere all of them, as Ctrl
-  with a letter belongs to the program.
+  with a letter belongs to the program. The window tells main where the focus is (`terminalAPI.focus`).
 
 ## Current scope
 
