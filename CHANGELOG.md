@@ -41,6 +41,7 @@ All notable changes to this project are documented in this file.
 - A bot on a coding agent that was working when Kucedr quit is told to go on at the next start. Its turn started with no text before.
 - Stop, and a message typed meanwhile, work on a reply Kucedr started by itself in a bot's chat, such as one that takes in another bot's result.
 - Clicking the notification that a terminal bot waits for you opens its chat. It shows the chat's title, as the others do, and no longer what the bot asks, which stayed readable while Kucedr was locked.
+- A tool a bot has to ask for first now asks also when the bot's chat with you goes on by itself, after a result from another bot or a restart of the app. It ran without asking there.
 - Bots on a coding agent no longer hold up other chats while they work long or wait for a permission: they have places of their own, and up to eight work at once.
 - On a Mac each chat of a terminal bot left a terminal open in the background process; after some 500 of them no app could open one.
 - OpenCode no longer fails, or shows as signed out, when several of its sessions start at the same moment.

@@ -79,7 +79,7 @@ stay.
   stay out of the main chat list.
 - Each tool a bot has is either allowed or "ask first" (`Bot.toolsAsk`, picked in the form).
   Allowed tools run without asking, also in handed tasks. "Ask first" tools show the approval in
-  a chat with the user. In the bot's own background work (its task, or a task from the main chat
+  a chat with the user, also when that chat goes on by itself, after a result or a restart. In the bot's own background work (its task, or a task from the main chat
   or another of the user's bots) nobody can answer and they run without asking; in a task from
   another user they are refused (`runner/run_tool_call.ts`). Tools the app-wide rules deny stay
   denied. Added 2026-12-11, background rule changed 2026-12-13.

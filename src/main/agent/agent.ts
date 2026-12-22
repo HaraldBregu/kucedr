@@ -1425,6 +1425,7 @@ export class Agent {
 				...(bot?.harness ? { botHarness: bot.harness } : {}),
 				...(options.attach ? { attach: true } : {}),
 				...(bot ? { botAsk: botIds(bot.toolsAsk) } : {}),
+				...(bot && !options.botChain && !starter ? { botChat: true } : {}),
 				...(bot ? { botMcp: bot.mcp ?? [] } : {}),
 				...(bot && remote ? { botRemote: true } : {}),
 				...(sender ? { granted: true } : {}),

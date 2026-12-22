@@ -64,8 +64,10 @@ export interface ToolCallSecurityContext {
 	child?: boolean;
 	// One of the user's own bots: a tool set to ask runs unasked; a call that asks for what it touches does not.
 	fullAccess?: boolean;
-	// Set on every bot run: the tools that ask the user first; without a window to ask in, they are refused.
+	// Set on every bot run: the tools that ask the user first; without a chat to ask in, they are refused.
 	botAsk?: readonly string[];
+	// A bot's chat with the user: any window that shows it can answer, also when none started the run.
+	botChat?: boolean;
 	// A linked sender's message in a chat that came from a channel: its tools were selected for it, so a call that would ask runs,
 	// unless what it touches needs the user (a place outside the trusted folders, a key file, the host, a site not yet allowed);
 	// that and what is refused stay refused.
@@ -92,6 +94,7 @@ export async function* runToolCall(
 	let parseError: unknown;
 	let access: ReturnType<typeof captureAccess> = [];
 	let toolAccess: ToolAccess = {};
+	const answerable = security.windowId !== undefined || security.botChat === true;
 	const scope: ExecutionScope = {
 		...(security.scope ?? {
 			ownerId: `run:${security.runId}`,
@@ -100,7 +103,7 @@ export async function* runToolCall(
 			runId: security.runId,
 		}),
 		...(security.toolProfile ? { profile: security.toolProfile } : {}),
-		interactive: security.windowId !== undefined,
+		interactive: answerable,
 	};
 	const actor = `${scope.source === 'interactive' ? 'chat' : scope.source}/${scope.sessionId}`;
 	const declaredAccess = (): ToolAccess =>
@@ -260,7 +263,7 @@ export async function* runToolCall(
 		output = budgetError;
 		isError = true;
 	} else if (toolCall.name === 'ask' || screenSelection) {
-		if (security.windowId === undefined) {
+		if (!answerable) {
 			output = screenSelection
 				? 'Error: screen source selection is only available in an interactive chat run.'
 				: 'Error: structured user input is only available in an interactive run.';
@@ -389,13 +392,13 @@ export async function* runToolCall(
 			!plugged?.changed &&
 			((security.granted && !touches()) ||
 				(security.fullAccess &&
-					(!botAsks || security.windowId === undefined) &&
+					(!botAsks || !answerable) &&
 					checkPermission('allow').mode === 'allow'))
 				? 'allow'
 				: mode;
 		let permission = unasked(resolution.mode);
 		const nobodyToAsk =
-			(security.botAsk !== undefined || security.granted === true) && security.windowId === undefined && permission === 'ask';
+			(security.botAsk !== undefined || security.granted === true) && !answerable && permission === 'ask';
 		if (nobodyToAsk) permission = 'deny';
 
 		const timed =

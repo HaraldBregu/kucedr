@@ -393,7 +393,7 @@ async function* loop(
 			preloadedMcpServers = mcpServerHints(mcpServers);
 			const childTools = (): Tool[] =>
 				(search?.eligible() ?? tools).filter(
-					(tool) => !(input.botAsk?.includes(tool.id) && (input.botRemote || input.approvalWindowId !== undefined))
+					(tool) => !(input.botAsk?.includes(tool.id) && (input.botRemote || input.botChat))
 				);
 			const childRuntime = {
 				type: input.type,
@@ -855,6 +855,7 @@ async function* loop(
 				...(options.coding ? { coding: options.coding } : {}),
 				...(bot && !input.botRemote ? { fullAccess: true } : {}),
 				...(bot ? { botAsk: input.botAsk ?? [] } : {}),
+				...(input.botChat ? { botChat: true } : {}),
 				...(input.granted ? { granted: true } : {}),
 			};
 			try {
