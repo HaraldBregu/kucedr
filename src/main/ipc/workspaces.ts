@@ -154,7 +154,7 @@ export class WorkspacesIpc implements IpcModule<WorkspacesIpcDeps> {
 			const activity = agent.listActivity()[workspaceId];
 			if (activity?.running || activity?.waiting)
 				throw new Error('Stop the chats running in this workspace first.');
-			for (const bot of workspaceBots(workspaceId)) await agent.stopBot(bot.id);
+			for (const bot of workspaceBots(workspaceId)) await agent.stopBot(bot.id, true);
 			const { chats } = contents(workspaceId);
 			await withinWorkspace(workspaceId, () =>
 				Promise.all(

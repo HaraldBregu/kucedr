@@ -464,7 +464,9 @@ export class Agent {
 	// A bot starts (status given) or ends work in a chat.
 	private mark(bot: string, session: string, status?: BotStatus): void {
 		markBot(bot, session, status);
-		if (!status) this.tries.delete(session);
+		// The new turn's end counts in place of one not told yet.
+		if (status) this.ends.delete(session);
+		else this.tries.delete(session);
 		this.saveWork();
 		this.keepAwake();
 	}
@@ -994,7 +996,8 @@ export class Agent {
 		);
 	}
 
-	async stopBot(botId: string): Promise<void> {
+	// quiet: the bots that wait for one whose last open work ends here are not started, as when their workspace goes too.
+	async stopBot(botId: string, quiet = false): Promise<void> {
 		for (const { bot, session } of [...this.left.values()]) if (bot === botId) this.drop(session);
 		for (;;) {
 			for (const job of this.botJobsOf(botId)) {
@@ -1002,7 +1005,7 @@ export class Agent {
 				this.botJobs.set(job.session, { ...job, status: 'stopped', finishedAt: new Date().toISOString() });
 				for (const ask of job.open?.splice(0) ?? []) ask.resolve({ approved: false });
 				this.refuse(job.session);
-				this.ends.get(job.callerSession)?.();
+				if (!quiet) this.ends.get(job.callerSession)?.();
 			}
 			// Its terminal chats end too, the work they were opened for as stopped.
 			for (const [session, id] of this.botTerminals) if (id === botId) this.stopTerminal(session);
