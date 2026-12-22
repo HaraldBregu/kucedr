@@ -21,8 +21,11 @@ import { baseline } from './baseline';
 import { conflictingMemories } from './conflicts';
 import { expiredMemories } from './expire';
 import { retireMemories } from './retire';
+import { tidyMemory } from './tidy';
 
 const IDLE_MS = 120_000;
+const TIDY_MS = 24 * 60 * 60_000;
+const TIDY_RECORDS = 10;
 
 export class Memory implements MemoryService {
 	private state: MemoryState;
@@ -321,7 +324,10 @@ export class Memory implements MemoryService {
 		}
 		const { mutation: _mutation, ...committed } = state;
 		this.persist(committed);
-		if (reset) this.pending = 0;
+		if (reset) {
+			this.pending = 0;
+			await this.dependencies.writeCopy('');
+		} else await this.dropFromCopy(suppressed);
 	}
 	private invalidate(): void {
 		this.revision += 1;
@@ -340,11 +346,14 @@ export class Memory implements MemoryService {
 		trigger: 'manual' | 'startup' | 'wake' | 'capture',
 		sessionId?: string
 	): Promise<MemoryStatus> {
+		return this.track((signal) => this.process(signal, trigger, sessionId), 5);
+	}
+	private track(work: (signal: AbortSignal) => Promise<void>, minutes: number): Promise<MemoryStatus> {
 		const controller = new AbortController();
-		const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(5 * 60_000)]);
+		const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(minutes * 60_000)]);
 		this.controller = controller;
 		this.error = null;
-		this.active = this.process(signal, trigger, sessionId)
+		this.active = work(signal)
 			.catch((error: unknown) => {
 				if (!controller.signal.aborted)
 					this.error = error instanceof Error ? error.message : 'Memory refresh failed.';
@@ -404,7 +413,54 @@ export class Memory implements MemoryService {
 			// The first turn after start also catches up on what earlier runs left pending.
 			await (this.caughtUp ? this.run('capture', sessionId) : this.run('startup'));
 			this.caughtUp = true;
+			if (!this.error && (await this.untidy().catch(() => false)) && this.started)
+				await this.track((signal) => this.tidy(signal, sessionId), 15);
 		}
+	}
+	private async untidy(): Promise<boolean> {
+		const last = this.state.lastTidy;
+		if (last && Date.now() - Date.parse(last) < TIDY_MS) return false;
+		const added = parseMemories(await this.read()).filter(
+			(entry) => !entry.retiredAt && (entry.createdAt ?? '') > (last ?? '')
+		);
+		return added.length >= TIDY_RECORDS;
+	}
+	private async tidy(signal: AbortSignal, sessionId: string): Promise<void> {
+		const config = this.getConfig();
+		const [source] = await this.dependencies.sources(sessionId);
+		const model =
+			config.providerId && config.modelId
+				? config
+				: source?.route && { ...config, ...source.route, modelOptions: {} };
+		if (!model) return;
+		const revision = this.revision;
+		const markdown = await this.read();
+		// Set first, so a tidy-up that fails waits a day too instead of costing a call after every chat.
+		await this.lock(async () => this.persist({ ...this.state, lastTidy: new Date().toISOString() }));
+		const next = await tidyMemory(this.dependencies, model, markdown, this.state.suppressed, signal);
+		await this.lock(async () => {
+			signal.throwIfAborted();
+			if (next === markdown || revision !== this.revision || markdown !== (await this.read())) return;
+			await this.dependencies.writeCopy(markdown);
+			await this.dependencies.write(next);
+		});
+	}
+	// What the user or the model deletes is deleted from the copy too.
+	private async dropFromCopy(ids: readonly string[]): Promise<void> {
+		const copy = ids.length ? await this.dependencies.readCopy() : '';
+		if (!copy) return;
+		const lines = new Set(
+			parseMemories(copy)
+				.filter((entry) => ids.includes(entry.id))
+				.map((entry) => entry.lineIndex)
+		);
+		if (lines.size)
+			await this.dependencies.writeCopy(
+				copy
+					.split('\n')
+					.filter((_line, index) => !lines.has(index))
+					.join('\n')
+			);
 	}
 	private async initialize(): Promise<void> {
 		await this.dependencies.prepare?.();
@@ -508,6 +564,7 @@ export class Memory implements MemoryService {
 								stampMemories(next.markdown, markdown, undefined, source.id)
 							);
 						suppressed = [...new Set([...this.state.suppressed, ...next.suppressed])];
+						await this.dropFromCopy(next.suppressed);
 					}
 					const processed = new Set([
 						...(this.state.checkpoints[source.id] ?? []),

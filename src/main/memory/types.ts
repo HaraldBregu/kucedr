@@ -22,6 +22,7 @@ export interface MemoryState {
 	withheld?: Record<string, string[]>;
 	suppressed: string[];
 	lastSuccess: string | null;
+	lastTidy?: string;
 	mutation?: { digest: string; checkpoints: Record<string, string[]>; suppressed: string[] };
 }
 export interface MemoryDependencies {
@@ -32,6 +33,9 @@ export interface MemoryDependencies {
 	exists(): Promise<boolean>;
 	read(): Promise<string>;
 	write(markdown: string): Promise<void>;
+	// The copy kept from before the last tidy-up; an empty one is deleted.
+	readCopy(): Promise<string>;
+	writeCopy(markdown: string): Promise<void>;
 	writeSession(sessionId: string, markdown: string): Promise<void>;
 	removeSession(sessionId: string): Promise<void>;
 	infer(

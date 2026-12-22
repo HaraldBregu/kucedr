@@ -1,4 +1,5 @@
 import fs from 'node:fs/promises';
+import path from 'node:path';
 import { openStore } from '../shared/open_store';
 import type { MemoryService } from '../../shared/memory_types';
 import type { Workspace } from '../workspaces/types';
@@ -6,7 +7,7 @@ import { LlmModel } from '../models/adapters/llm';
 import { getResolvedProvider } from '../settings_store';
 import { Memory } from './service';
 import { defaultState } from './defaults';
-import { memoryPath } from './path';
+import { memoryPath, MEMORY_COPY_FILE } from './path';
 import { migrateWorkspaceMemory } from './migrate';
 import { prepareMemorySettings } from './settings';
 import { scanSources } from './sources';
@@ -24,6 +25,15 @@ export { memoryPath } from './path';
 
 export function createMemory(workspace: Workspace): MemoryService {
 	const file = memoryPath(workspace);
+	const copy = path.join(workspace.memory, MEMORY_COPY_FILE);
+	const read = (from: string): Promise<string> =>
+		fs
+			.readFile(from)
+			.then((data) => unseal(data).toString('utf8'))
+			.catch((error: NodeJS.ErrnoException) => {
+				if (error.code === 'ENOENT') return '';
+				throw error;
+			});
 	const store = openStore<MemoryState>({
 		name: 'settings',
 		cwd: prepareMemorySettings(workspace),
@@ -51,15 +61,11 @@ export function createMemory(workspace: Workspace): MemoryService {
 					if (error.code === 'ENOENT') return false;
 					throw error;
 				}),
-		read: () =>
-			fs
-				.readFile(file)
-				.then((data) => unseal(data).toString('utf8'))
-				.catch((error: NodeJS.ErrnoException) => {
-					if (error.code === 'ENOENT') return '';
-					throw error;
-				}),
+		read: () => read(file),
 		write: (markdown) => writeMemoryFile(file, markdown),
+		readCopy: () => read(copy),
+		writeCopy: (markdown) =>
+			markdown ? writeMemoryFile(copy, markdown) : fs.rm(copy, { force: true }),
 		writeSession: (sessionId, markdown) =>
 			writeMemoryFile(sessionMemoryPath(workspace, sessionId), markdown),
 		removeSession: async (sessionId) => {
