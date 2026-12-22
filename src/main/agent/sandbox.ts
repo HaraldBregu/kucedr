@@ -338,6 +338,7 @@ export class ExecSandbox {
 			...approvedRoots.map((root) => ({ root, recursive: true })),
 		];
 		const guarded = protectedRoots();
+		const plain = (root: string): string => (process.platform === 'darwin' ? root.replace(/[*?[\]]/g, '?') : root);
 		const temporary = path.join(realPath(path.dirname(this.temporaryDirectory)), path.basename(this.temporaryDirectory));
 		const denyWrite = [
 			...explicitWriteDenies,
@@ -345,10 +346,10 @@ export class ExecSandbox {
 				!value.startsWith('/dev/') &&
 				!writable.some((rule) => ruleMatches(rule, value))
 			),
-			...(await this.protectedWrites(guarded.write, [...guarded.writable, temporary])),
+			...(await this.protectedWrites(guarded.write, [...guarded.writable, temporary])).map(plain),
 			...configWrites([...roots(execAllow), ...approvedRoots]),
 		];
-		const denyRead = [...explicitReadDenies, ...guarded.read, ...sandboxCredentials(), ...privateKeys()];
+		const denyRead = [...explicitReadDenies, ...guarded.read.map(plain), ...sandboxCredentials(), ...privateKeys()];
 		const closed = [...explicitReadDenies, ...sandboxCredentials(), currentWorkspace().sessions];
 		const skills = skillRoots().filter((root) => !isRedirected(root, roots(permissions.exec.allow)));
 		const kept = (root: string): boolean =>
