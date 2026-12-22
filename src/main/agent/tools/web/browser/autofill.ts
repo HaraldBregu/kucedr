@@ -226,11 +226,14 @@ const SCRIPT = `((payloadJson) => {
 			true
 		);
 		const entered = new WeakMap();
+		let edited = null;
+		document.addEventListener('beforeinput', (e) => { if (e.isTrusted) edited = e.target; }, true);
 		document.addEventListener(
 			'input',
 			(e) => {
 				if (!e.isTrusted) return;
-				if (e.target instanceof HTMLInputElement) entered.set(e.target, e.target.value);
+				if (e.target instanceof HTMLInputElement && e.target === edited) entered.set(e.target, e.target.value);
+				edited = null;
 				if (e.target === af.el && af.all.length) { af.typed = true; af.filter(); }
 			},
 			true

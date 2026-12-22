@@ -1,4 +1,5 @@
-import type { BrowserTab, FrameWorld } from '../agent/tools/web/browser/pane';
+import { paneEvents, type BrowserTab, type FrameWorld } from '../agent/tools/web/browser/pane';
+import { drop } from '../agent/tools/web/browser/capture';
 import { evaluate } from '../agent/tools/web/browser/frames';
 import { origin } from '../agent/tools/web/browser/origin';
 import { words } from '../agent/tools/web/browser/words';
@@ -90,7 +91,11 @@ export async function fillLogin(tab: BrowserTab, id: string, frame?: FrameWorld)
 		if (!found.username && !found.password) throw new Error('No sign-in field is visible on this page.');
 		const named = found.username && login.username !== '' && (await type(tab, frame, 'username', login.username, fits));
 		const typed = found.password && (await type(tab, frame, 'password', login.password.toString('utf8'), fits));
-		if (typed) markUsed(id);
+		if (typed) {
+			markUsed(id);
+			drop(tab);
+			paneEvents.emit('change');
+		}
 		if (found.password ? !typed : !named) throw new Error(words().fillRefused);
 	} finally {
 		login.password.fill(0);
