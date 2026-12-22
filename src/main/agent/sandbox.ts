@@ -130,7 +130,7 @@ export class ExecSandbox {
 		const annotated = SandboxManager.annotateStderrWithSandboxFailures(commandId, stderr);
 		const blocked = stderr.match(/(\/[^\s'"`:]+)['"`]?: (?:Operation not permitted|Permission denied)/)?.[1];
 		const folder = blocked && (statSync(blocked, { throwIfNoEntry: false })?.isDirectory() ? blocked : path.dirname(blocked));
-		const ask = `To ask the user for an outside folder, list it in readRoots when the command only reads it${folder ? ` (here readRoots: [${JSON.stringify(folder)}])` : ''}, or in additionalRoots when it writes there.`;
+		const ask = `Run the command again with the outside folder in readRoots when it only reads it${folder ? ` (here readRoots: [${JSON.stringify(folder)}])` : ''}, or in additionalRoots when it writes there: the app then asks the user with an approval card.`;
 		if (hosts.length > 0) {
 			return `${annotated.replaceAll('(user denied)', '(not on the allowed sites)')}\nNetwork access to ${hosts.join(', ')} was refused: commands may only reach the sites allowed in Settings > Privacy. Retry with allowHosts listing the sites the command needs to ask the user.`;
 		}
