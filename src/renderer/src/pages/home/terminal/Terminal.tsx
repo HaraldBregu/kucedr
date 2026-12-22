@@ -45,7 +45,7 @@ export function Terminal({
 	// Runs the commands that are not the panes' own, and closes one; false when the command does not apply.
 	readonly onAct?: (id: string, command: Command) => boolean;
 }): ReactElement {
-	const [panes, setPanes] = usePanes(session, bot, saved);
+	const [panes, setPanes, ready] = usePanes(session, bot, saved);
 	const [over, setOver] = useState<string>();
 	const [alone, setAlone] = useState<string>();
 	const [recent, setRecent] = useState<string>();
@@ -71,6 +71,10 @@ export function Terminal({
 		[bot, program, setPanes]
 	);
 	const placed = frames(panes);
+	useEffect(() => {
+		// Each pane laid out again took the focus.
+		if (bot && ready) shown.get(session)?.focus();
+	}, [bot, ready, session]);
 	useEffect(() => onPanes?.(frames(panes).map(({ id }) => id), change, panes), [panes, onPanes, change]);
 	const act = (id: string, command: Command): boolean => {
 		const several = placed.length > 1;

@@ -54,6 +54,8 @@ export function theme(host: HTMLElement): ITheme {
 		cursor: foreground,
 		cursorAccent: background,
 		selectionBackground: isDark ? '#ffffff40' : '#00000026',
+		// Text shown in reverse would keep the background's color, unreadable on a selection.
+		selectionForeground: foreground,
 		scrollbarSliderBackground: `${foreground}26`,
 		scrollbarSliderHoverBackground: `${foreground}40`,
 		scrollbarSliderActiveBackground: `${foreground}59`,
