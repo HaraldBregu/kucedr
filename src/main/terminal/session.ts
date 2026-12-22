@@ -27,6 +27,10 @@ export interface TerminalSession {
 	closing?: Promise<void>;
 	dataSubscription: IDisposable;
 	exitSubscription?: IDisposable;
+	// Whether work handed to a bot chat goes on in its program; see bot.ts.
+	readonly open?: () => boolean;
+	// The user typed something in it.
+	typed?: boolean;
 	// Ends what a bot's terminal chat set up for its program, with its exit code when it exited by itself; see bot.ts.
 	readonly dispose?: (code?: number) => void;
 }

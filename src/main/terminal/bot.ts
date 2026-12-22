@@ -21,14 +21,14 @@ import { hookUrl, TERMINAL_HOOK_PREFIX } from '../../shared/hook';
 import { launchFile } from './launch';
 
 // environment: the one the program runs with; env: added to it. port: where the agents daemon that runs it takes its hooks,
-// else the app does. dispose takes the program's exit code when it exited by itself, -1 when a signal ended it. launch: what
-// its turns are heard by, kept with a program the agents daemon runs.
+// else the app does. dispose takes the program's exit code when it exited by itself, -1 when a signal ended it. open: whether
+// work handed to the chat goes on. launch: what its turns are heard by, kept with a program the agents daemon runs.
 export type BotLaunch = (
 	program: TerminalProgram,
 	session: string,
 	environment: Readonly<Record<string, string | undefined>>,
 	port?: number
-) => Promise<{ readonly args: string[]; readonly env?: Record<string, string>; readonly dispose: (code?: number) => void; readonly launch?: TerminalLaunch } | undefined>;
+) => Promise<{ readonly args: string[]; readonly env?: Record<string, string>; readonly dispose: (code?: number) => void; readonly open?: () => boolean; readonly launch?: TerminalLaunch } | undefined>;
 
 // A bot chat's program as launched: the id and token its hooks reach the app with, the bot's workspace, the agent's session
 // it resumed, the task it started with, the CODEX_HOME it runs with and when it started.
@@ -159,6 +159,7 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 						...task,
 					],
 					dispose,
+					open: bot.open,
 					launch,
 				};
 			}
@@ -183,6 +184,7 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 					],
 					env: { KUCEDR_TERMINAL_HOOK: url, KUCEDR_TERMINAL_TOKEN: token, ...(!plan && toolMode !== 'auto' ? { KUCEDR_TERMINAL_ASK: '1' } : {}) },
 					dispose,
+					open: bot.open,
 					launch,
 				};
 			if (program === 'opencode') {
@@ -216,6 +218,7 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 						}),
 					},
 					dispose,
+					open: bot.open,
 					launch,
 				};
 			}
@@ -234,6 +237,7 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 						...task,
 					],
 					dispose,
+					open: bot.open,
 					launch,
 				};
 			// Claude Code blocks a prompt or a stop when a hook exits with 2, which curl does on a bad option; it never may here.
@@ -259,6 +263,7 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 					...task,
 				],
 				dispose,
+				open: bot.open,
 				launch,
 			};
 		} catch (error) {

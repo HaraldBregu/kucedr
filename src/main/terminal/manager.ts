@@ -21,6 +21,7 @@ import type { Pty } from './pty';
 import type { EnvironmentManager } from './environment';
 import type { TerminalSession } from './session';
 import type { ShellDetector } from './shell';
+import { typed } from './typed';
 import { scrub } from '../shield/scrub';
 
 export type PtySpawn = (
@@ -110,6 +111,7 @@ export class PtyManager {
 		const session = this.viewedSession(ownerId, id);
 		if (!session || session.exited) return false;
 		session.process.write(data);
+		session.typed ||= typed(data);
 		return true;
 	}
 
@@ -151,6 +153,7 @@ export class PtyManager {
 		if (!session || !viewer) return;
 		session.viewers.delete(viewer);
 		this.untrackOwner(viewerId);
+		this.spare(session);
 	}
 
 	// Whether a window shows the session.
@@ -248,7 +251,7 @@ export class PtyManager {
 			createdAt,
 			owner,
 			...(request.session ? { session: request.session } : {}),
-			...(bot ? { dispose: bot.dispose } : {}),
+			...(bot ? { dispose: bot.dispose, open: bot.open } : {}),
 			held: Boolean(daemon),
 		});
 		this.logger.info('PtyManager', `Started terminal ${session.id}`, {
@@ -273,6 +276,7 @@ export class PtyManager {
 		readonly owner?: WebContents;
 		readonly session?: string;
 		readonly dispose?: (code?: number) => void;
+		readonly open?: () => boolean;
 		readonly held: boolean;
 		readonly buffer?: string;
 	}): TerminalSession {
@@ -453,14 +457,23 @@ export class PtyManager {
 		for (const viewer of session.viewers) this.untrackOwner(viewer.id);
 	}
 
+	// A bot chat's program no window shows any more is ended when the user typed nothing in it and no work handed to it goes on:
+	// one opened only to read what it did would run for good. Opening the chat resumes the agent's session.
+	// ponytail: one taken on after a restart of the app may have been typed in before, so it runs on.
+	private spare(session: TerminalSession): void {
+		if (session.viewers.size === 0 && !session.typed && session.open?.() === false) this.close(session.id);
+	}
+
 	// A window that closed, reloaded or crashed: the shells it started end with it; a bot chat's program, and a shell started
 	// with a session, run on.
 	private leave(ownerId: number): void {
 		for (const session of [...this.sessions.values()]) {
 			const viewer = this.viewer(session, ownerId);
 			if (!viewer) continue;
-			if (session.session) session.viewers.delete(viewer);
-			else this.kill(ownerId, session.id);
+			if (session.session) {
+				session.viewers.delete(viewer);
+				this.spare(session);
+			} else this.kill(ownerId, session.id);
 		}
 		this.untrackOwner(ownerId);
 	}

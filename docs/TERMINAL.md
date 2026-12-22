@@ -21,7 +21,8 @@ known by the chat id and its program is started by a window or by main with no w
 window that creates it while it runs becomes one more viewer and gets the output so far (the last
 MiB, cut at a line or an escape sequence) to replay, after the DEC private modes that output left
 set. A window that stops showing the chat detaches and is no longer a viewer; showing it again
-creates it again. A create while main is closing the chat's program waits for it to exit and starts
+creates it again. When the last one leaves a program the user typed nothing in, and no work handed to
+it is open, main closes it, so chats opened only to read leave nothing running. A create while main is closing the chat's program waits for it to exit and starts
 it anew, and main's close of a chat whose program is still starting ends it once it has started.
 Only trusted main windows may create terminals, and only a session's viewers may write to it, resize
 it, or end it; app views, unknown renderers, subframes, and other windows cannot control that
