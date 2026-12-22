@@ -1,16 +1,13 @@
 import type { Terminal } from '@xterm/xterm';
 import type { TerminalProgram } from '@shared/terminal';
-import { platform } from '@/lib/platform';
 
-// Pastes the clipboard's text; with only a picture in it, sends the key by which the coding agent that runs reads it from the
-// clipboard itself. A shell that takes each pasted line as typed runs it at once, so several lines are only pasted once sure().
-export async function paste(term: Terminal, agent: TerminalProgram | undefined, sure: (lines: number) => Promise<boolean>): Promise<void> {
-	const text = await navigator.clipboard.readText();
-	if (!text) {
-		if (agent) term.input(agent === 'claude' && platform === 'win' ? '\x1bv' : '\x16');
-		return;
-	}
-	const count = text.trimEnd().split('\n').length;
-	if (count > 1 && !term.modes.bracketedPasteMode && !agent && !(await sure(count))) return;
-	term.paste(text);
+// Pastes a text without control characters, by which a copied one could end the paste early and go on as if typed. A shell that
+// takes each pasted line as typed runs it at once, so there several lines are only pasted once sure(), and one without its end.
+export async function paste(term: Terminal, text: string, agent: TerminalProgram | undefined, sure: (lines: number) => Promise<boolean>): Promise<void> {
+	const plain = text.replace(/\r\n?/g, '\n').replace(/[^\P{Cc}\t\n]/gu, '');
+	const kept = plain.replace(/\n+$/, '');
+	const count = kept.split('\n').length;
+	if (agent || term.modes.bracketedPasteMode) term.paste(plain);
+	else if (count === 1) term.paste(kept);
+	else if (await sure(count)) term.paste(plain);
 }

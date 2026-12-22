@@ -6,7 +6,7 @@ import { Terminal as XTerm } from '@xterm/xterm';
 import i18next from 'i18next';
 import type { TerminalProgram, TerminalSessionInfo } from '@shared/terminal';
 import { APP_EVENTS } from '@/lib/events';
-import { IS_MAC } from '@/lib/platform';
+import { IS_MAC, platform } from '@/lib/platform';
 import { agent } from './agent';
 import { failed } from './failed';
 import { finding, type Finding } from './finding';
@@ -217,6 +217,14 @@ export function liveTerminal(
 		if (!next) term.scrollToBottom();
 		return true;
 	};
+	const put = (text: string): Promise<void> => paste(term, text, running(), start.sure);
+	// With only a picture in the clipboard, a coding agent is sent the key by which it reads one from there itself.
+	const clip = async (): Promise<void> => {
+		const text = await navigator.clipboard.readText();
+		const program = running();
+		if (text) await put(text);
+		else if (program) term.input(program === 'claude' && platform === 'win' ? '\x1bv' : '\x16');
+	};
 	const zoom = (by: number): boolean => {
 		const next = size(by);
 		for (const other of shown.values()) other.term.options.fontSize = next;
@@ -226,7 +234,7 @@ export function liveTerminal(
 	const commands: Partial<Record<Command, () => boolean>> = {
 		copy: () => term.hasSelection() && (void navigator.clipboard.writeText(term.getSelection()), true),
 		copyAndClear: () => Boolean(commands.copy?.()) && (term.clearSelection(), true),
-		paste: () => (void paste(term, running(), start.sure).catch(() => undefined), true),
+		paste: () => (void clip().catch(() => undefined), true),
 		selectAll: () => (term.selectAll(), true),
 		clear: () => (term.clear(), marks.cleared(), notify(), true),
 		newline: () => Boolean(running()) && (term.input('\x1b[13;2u'), true),
@@ -263,8 +271,8 @@ export function liveTerminal(
 		focus: () => term.focus(),
 		run: (command) => commands[command]?.() ?? start.act(command),
 		insert: (text) => {
-			term.paste(text);
 			term.focus();
+			void put(text);
 		},
 		drop: (files) => {
 			// Each on its own, as a coding agent takes one path from a paste; one with a control character could end the paste early.
@@ -285,6 +293,16 @@ export function liveTerminal(
 		notify();
 	};
 	element.addEventListener('focusin', look);
+	// Paste in the app's menu comes as an event that the terminal would take unchecked.
+	element.addEventListener(
+		'paste',
+		(event) => {
+			event.preventDefault();
+			event.stopPropagation();
+			live.run('paste');
+		},
+		true
+	);
 	const end = (reason: unknown): void => {
 		live.ended = reason instanceof Error ? reason.message : String(reason);
 		notify();

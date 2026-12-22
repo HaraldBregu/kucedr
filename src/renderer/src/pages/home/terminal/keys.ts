@@ -64,7 +64,6 @@ const commands: Record<string, Command> = {
 	escape: 'escape',
 	f3: 'next',
 	'shift+f3': 'previous',
-	'ctrl+shift+`': 'new',
 	'ctrl+shift+~': 'new',
 	...(platform === 'mac'
 		? {

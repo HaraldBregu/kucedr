@@ -20,9 +20,13 @@ export function Recent({ session, onClose }: { readonly session: string; readonl
 	];
 	const title = t('terminal.recent', 'Recent Commands');
 	// The dialog keeps the focus until it is gone.
-	const close = (): void => {
+	const close = (insert?: string): void => {
 		onClose();
-		setTimeout(() => shown.get(session)?.focus());
+		setTimeout(() => {
+			const live = shown.get(session);
+			if (insert === undefined) live?.focus();
+			else live?.insert(insert);
+		});
 	};
 	return (
 		<CommandDialog
@@ -41,10 +45,7 @@ export function Recent({ session, onClose }: { readonly session: string; readonl
 								<CommandItem
 									key={text}
 									value={`${name} ${text}`}
-									onSelect={() => {
-										shown.get(session)?.insert(insert);
-										close();
-									}}
+									onSelect={() => close(insert)}
 								>
 									<Icon className="size-4" aria-hidden="true" />
 									<span className="truncate font-code">{text}</span>
