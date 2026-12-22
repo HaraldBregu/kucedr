@@ -144,11 +144,7 @@ export class ExecSandbox {
 		const hosts = [...refused];
 		refused.clear();
 		const annotated = SandboxManager.annotateStderrWithSandboxFailures(commandId, stderr);
-		const blocked =
-			stderr.match(/(?<![^\s'"`:])(\/[^\s'"`:]+)['"`]?: (?:Operation not permitted|Permission denied|Read-only file system)/)?.[1] ??
-			stderr.match(/(?:operation not permitted|permission denied)[:,] (?:\w+ )?['"]?(\/[^'"\n]+)['"]?$/im)?.[1];
-		const folder = blocked && (isFolder(blocked) ? blocked : path.dirname(blocked));
-		const here = folder ? ` (here readRoots: [${JSON.stringify(folder)}])` : '';
+		const output = stderr.replaceAll('\r', '');
 		const named = (text: string): boolean =>
 			text
 				.toLowerCase()
@@ -156,8 +152,9 @@ export class ExecSandbox {
 				.some((part, index, parts) =>
 					part === '.git' ? ['hooks', 'config'].includes(parts[index + 1]) : CONFIG_NAMES.includes(part)
 				);
+		const permissions = getPermissions();
 		const writable = [
-			...getPermissions().exec.allow,
+			...permissions.exec.allow,
 			...(approvedGrants.getStore() ?? [])
 				.filter((grant) => grant.kind === 'exec')
 				.map(({ root }) => ({ root, recursive: true })),
@@ -167,25 +164,43 @@ export class ExecSandbox {
 			((!isFolder(file) && named(path.basename(file))) ||
 				writable.some((rule) => ruleMatches(rule, file)) ||
 				(isPathWithin(process.cwd(), file) && CLOSED_BELOW_CWD.test(file)));
+		const moved = output.match(
+			/(?:rename|cannot move) ['"`]?(\/[^\s'"`:]+)['"`]? to \S+: (?:Operation not permitted|Permission denied|Read-only file system)/
+		)?.[1];
+		const blocked =
+			moved && (stays(moved) || !writable.some((rule) => ruleMatches(rule, moved)))
+				? moved
+				: (output.match(/(?<![^\s'"`:])(\/[^\s'"`:]+)['"`]?: (?:Operation not permitted|Permission denied|Read-only file system)/)?.[1] ??
+					output.match(/(?:operation not permitted|permission denied)[:,] (?:\w+ )?['"]?(\/[^'"\n]+)['"]?$/im)?.[1]);
+		const folder = blocked && (isFolder(blocked) ? blocked : path.dirname(blocked));
+		const here = folder ? ` (here readRoots: [${JSON.stringify(folder)}])` : '';
 		const settings =
 			process.platform === 'darwin' &&
 			(blocked
-				? [
-						blocked,
-						...(stderr.split('\n').find((line) => line.includes(blocked))?.match(/(?<![^\s'"`:])\/[^\s'"`:]+/g) ?? []),
-					].some(stays)
-				: stderr.split('\n').some((line) => /operation not permitted|permission denied/i.test(line) && named(line)));
+				? stays(blocked)
+				: output
+						.split('\n')
+						.some(
+							(line) =>
+								/operation not permitted|permission denied/i.test(line) && named(line.replace(/^\S+: line \d+: /, ''))
+						));
 		const sealed = blocked && (['read', 'write'] as const).find((kind) => isProtectedTarget(blocked, kind));
-		const ask = settings
-			? `That path is or lies in a settings folder or file, such as .git/hooks, .git/config, .claude, .codex, .vscode, .idea or .mcp.json. A command may read one outside the workspace once its folder is in readRoots${here}, but may not create or change one inside the workspace or below a folder given in additionalRoots: ${
-					sealed
-						? 'run the command again with elevated: true, which asks the user.'
-						: 'change it with write or edit, or run the command again with elevated: true. Both ask the user.'
-				}`
-			: sealed === 'read'
-				? 'That place is closed to the agent: no approval opens it.'
+		const shut =
+			blocked &&
+			(sealed === 'read' ||
+				[...permissions.read.deny, ...permissions.write.deny, ...permissions.exec.deny].some((rule) =>
+					ruleMatches(rule, blocked)
+				));
+		const ask = shut
+			? 'That place is closed to the agent: no approval opens it.'
+			: settings
+				? `That path is or lies in a settings folder or file, such as .git/hooks, .git/config, .claude, .codex, .vscode, .idea or .mcp.json. A command may read one outside the workspace once its folder is in readRoots${here}, but may not create or change one inside the workspace or below a folder given in additionalRoots: ${
+						sealed
+							? 'run the command again with elevated: true, which asks the user.'
+							: 'change it with write or edit, or run the command again with elevated: true. Both ask the user.'
+					}`
 				: sealed
-					? `No approval lets a sandboxed command write there. A command that only reads there may need the folder in readRoots${here}.`
+					? `No approval lets a sandboxed command or the file tools write there: write somewhere else, such as the workspace, or run the command again with elevated: true, which asks the user. A command that only reads there may need the folder in readRoots${here}.`
 					: `Run the command again with the outside folder in readRoots when it only reads it${here}, or in additionalRoots when it writes there: the app then asks the user with an approval card.`;
 		if (hosts.length > 0) {
 			return `${annotated.replaceAll('(user denied)', '(not on the allowed sites)')}\nNetwork access to ${hosts.join(', ')} was refused: commands may only reach the sites allowed in Settings > Privacy. Retry with allowHosts listing the sites the command needs to ask the user.`;
