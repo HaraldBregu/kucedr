@@ -9,9 +9,11 @@ import { strip } from '../../../shield/strip';
 import { verdict, type ShieldRequest } from '../../../shield/verdict';
 import { webrtc } from '../../../shield/webrtc';
 import { publicUrl } from '../../../public';
+import { matchLogins } from '../../../browser/passwords';
 import { currentWorkspace } from '../../../workspaces/current';
 import { workspaceRoute } from '../../../workspaces/route';
 import { requireUnrestrictedNetwork } from '../../../privacy/state';
+import { builtinCapability, type ToolCapability } from '../../execution/capability';
 import { executionScope } from '../../execution/scope';
 import { mediaAccess } from '../../permissions/media_access';
 import { tool } from '../tool';
@@ -77,6 +79,15 @@ const DISABLED_FEATURES = [
 	'msEdgeUpdateLaunchServicesPreferredVersion',
 	'AutofillServerCommunication',
 ];
+
+function needed(input: Record<string, unknown>): ToolCapability | undefined {
+	const known = builtinCapability('use_web_browser', input);
+	if (!known || input.action !== 'sign_in' || !URL.canParse(String(input.url))) return known;
+	const url = new URL(String(input.url)).origin;
+	const login = input.username ? undefined : matchLogins(url)[0];
+	return { ...known, asks: { url, ...(login ? { username: login.username } : {}) } };
+}
+
 const pageOwners = new WeakMap<Page, string>();
 
 function trackPage(page: Page, session: BrowserSession = browserSession()): string {
@@ -426,6 +437,7 @@ export const useWebBrowserTool = tool({
 			.optional()
 			.describe('sign_in: which saved login to use when the site has several. Default: the first.'),
 	}),
+	capability: needed,
 	access: ({ action, directory }) =>
 		action === 'snapshot' || action === 'screenshot' || action === 'pdf' || action === 'archive' ? mediaAccess(directory) : {},
 	execute: async (params, signal) => {

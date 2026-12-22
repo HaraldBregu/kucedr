@@ -1,6 +1,5 @@
 import type { AgentToolEffect } from '../../../shared/agent_types';
 import { NETWORK_BOT_ID } from '../../../shared/messaging';
-import { matchLogins } from '../../browser/passwords';
 import { workspaceRoute } from '../../workspaces/route';
 import { workspaceScope } from '../../workspaces/scope';
 import { isAllowed } from '../../computer/allowed';
@@ -88,11 +87,7 @@ export function builtinCapability(
 		if (input.action === 'screenshot' || input.action === 'archive') return { effects: ['read', 'write'] };
 		if (input.action === 'pdf') return { effects: ['external', 'write'] };
 		if (input.action === 'act' && input.kind === 'evaluate') return { effects: ['execute'] };
-		if (input.action === 'sign_in') {
-			const url = URL.canParse(String(input.url)) ? new URL(String(input.url)).origin : undefined;
-			const login = url && !input.username ? matchLogins(url)[0] : undefined;
-			return { effects: ['external'], approval: true, asks: { ...(url ? { url } : {}), ...(login ? { username: login.username } : {}) } };
-		}
+		if (input.action === 'sign_in') return { effects: ['external'], approval: true };
 		if (input.action === 'open' || input.action === 'start') {
 			const route =
 				(input.action === 'open' && input.route) || workspaceRoute(workspaceScope.getStore()?.id ?? '');
