@@ -1,4 +1,4 @@
-import type { WebContents } from 'electron';
+import type { DownloadItem, Event, WebContents } from 'electron';
 import { tabFor } from './owner';
 import { BROWSER_TIMEOUT_MS as NAVIGATION_TIMEOUT_MS, TOR_TIMEOUT_MS as TOR_NAVIGATION_TIMEOUT_MS } from './limits';
 
@@ -11,6 +11,7 @@ export function settle(contents: WebContents, start: () => void, signal?: AbortS
 			contents.off('did-navigate-in-page', ready);
 			contents.off('did-fail-load', failed);
 			contents.off('destroyed', closed);
+			contents.session.off('will-download', held);
 			signal?.removeEventListener('abort', aborted);
 			if (error) reject(error);
 			else resolve();
@@ -25,6 +26,9 @@ export function settle(contents: WebContents, start: () => void, signal?: AbortS
 		): void => {
 			if (isMainFrame && code !== -3) done(new Error(`Could not load ${url}: ${description || code}`));
 		};
+		const held = (_event: Event, _item: DownloadItem, source: WebContents): void => {
+			if (source === contents) done();
+		};
 		const closed = (): void => done(new Error('This tab was closed.'));
 		const aborted = (): void => {
 			contents.stop();
@@ -35,6 +39,7 @@ export function settle(contents: WebContents, start: () => void, signal?: AbortS
 		contents.on('did-navigate-in-page', ready);
 		contents.on('did-fail-load', failed);
 		contents.on('destroyed', closed);
+		contents.session.on('will-download', held);
 		signal?.addEventListener('abort', aborted, { once: true });
 		start();
 	});

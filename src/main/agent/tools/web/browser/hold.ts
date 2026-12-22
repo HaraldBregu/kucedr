@@ -1,13 +1,13 @@
 import { app, type DownloadItem, type Event, type WebContents } from 'electron';
 import { createHash, randomUUID } from 'node:crypto';
-import { createReadStream, mkdirSync } from 'node:fs';
+import { createReadStream, mkdtempSync } from 'node:fs';
 import path from 'node:path';
 import type { BrowserRoute } from '../../../../../shared/browser';
-import { logCase } from '../../../../case/log';
 import { block } from './block';
 import { closeTab } from './close';
 import { discardDownload } from './discard';
 import { finishDownload } from './finish';
+import { logDownload } from './log';
 import { tabFor } from './owner';
 import { paneDownloads, paneEvents, paneTabs, type PaneDownload } from './pane';
 import { answerDownload } from './release';
@@ -43,8 +43,7 @@ export function holdDownload(event: Event, item: DownloadItem, contents: WebCont
 		block(tab, item.getURL(), 'download');
 		return;
 	}
-	const folder = path.join(app.getPath('temp'), 'kucedr-downloads', randomUUID());
-	mkdirSync(folder, { recursive: true });
+	const folder = mkdtempSync(path.join(app.getPath('temp'), 'kucedr-download-'));
 	const file = path.basename(item.getFilename()) || 'download';
 	item.setSavePath(path.join(folder, file));
 	item.pause();
@@ -85,8 +84,7 @@ export function holdDownload(event: Event, item: DownloadItem, contents: WebCont
 			.on('data', (chunk) => hash.update(chunk))
 			.on('end', () => {
 				download.sha256 = hash.digest('hex');
-				if (download.state === 'done')
-					logCase('download', { file: download.file, site: download.site, sha256: download.sha256 }, download.workspace);
+				if (download.state === 'done') logDownload(download);
 				paneEvents.emit('change');
 			})
 			.on('error', () => undefined);

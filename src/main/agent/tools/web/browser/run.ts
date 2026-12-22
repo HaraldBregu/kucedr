@@ -17,7 +17,7 @@ import { connectedVia } from './prepare';
 import { saveCapture, type CaptureKind } from './record';
 import { findTab } from './find';
 import { workspaceTabs } from './local';
-import { acting, pane, type BrowserTab } from './pane';
+import { acting, pane, paneDownloads, type BrowserTab } from './pane';
 import { settle } from './settle';
 import { shown } from './shown';
 import { SNAPSHOT_SCRIPT } from './snapshot';
@@ -124,6 +124,9 @@ export async function run(params: BrowserRun, signal?: AbortSignal, watch?: (tab
 			title: tab.view.webContents.getTitle(),
 			...(tab.route === 'direct' ? {} : { route: tab.route }),
 			...(tab.blocked.length ? { blocked: tab.blocked.slice(-10) } : {}),
+			...(paneDownloads.some((download) => download.targetId === tab.id && download.state === 'asking')
+				? { note: 'A download from this tab waits for the user to agree in the browser pane. Tell the user, and keep this tab open: closing it cancels the download.' }
+				: {}),
 		});
 	const capture = (tab: BrowserTab, clip?: Rectangle): Promise<Capture> => {
 		const contents = tab.view.webContents;
