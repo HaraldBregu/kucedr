@@ -1,9 +1,13 @@
+import path from 'node:path';
 import { readPluginMcpServers } from '../plugins/plugins_mcp_read';
 import { resolveMcpEndpoint } from './endpoint';
+import { configureLocalMcpServer } from './mcp_local_configure';
+import { listLocalMcpServers } from './mcp_local_list';
+import { listMcpRegistry } from './mcp_registry_list';
 import { upsertMcpServer } from './mcp_server_upsert';
 import { getMcpServersState } from './mcp_store_state';
 
-/** Saves a plugin's remote servers as enabled; servers the user already has keep their state. */
+/** Saves a plugin's servers as enabled; servers the user already has keep their state, and local ones always ask. */
 export function enablePluginMcpServers(directory: string): void {
 	for (const server of readPluginMcpServers(directory).mcp_servers ?? []) {
 		const { id, name, url } = server as { id: string; name?: string; url?: unknown };
@@ -12,5 +16,13 @@ export function enablePluginMcpServers(directory: string): void {
 		const endpoint = resolveMcpEndpoint(url);
 		if (/\{|%7B/i.test(endpoint)) continue;
 		upsertMcpServer(id, { type: 'http', name, url: endpoint, enabled: true });
+	}
+	const root = path.join(directory, 'mcp');
+	const registry = listMcpRegistry().servers;
+	for (const { id, path: source, data } of listLocalMcpServers(root).servers) {
+		// An entry of servers.json has the whole mcp folder as its path and cannot be copied.
+		if (data.type !== 'stdio' || source === root) continue;
+		if (!registry.some((server) => server.id === id && server.path === source)) continue;
+		configureLocalMcpServer(id, { ...data, enabled: true, require_approval: undefined });
 	}
 }

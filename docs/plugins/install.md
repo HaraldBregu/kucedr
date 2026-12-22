@@ -88,7 +88,7 @@ Installing the same id again is an in-place upgrade or downgrade. Settings and s
 - Paths in contribution manifests (app entries, script entries and instructions) must be relative, with no `..`, `.`, empty segments, or backslashes.
 - Icons are capped at 256 KB.
 - Plugins can't claim the `kucedr` id.
-- Local plugin MCP servers start disabled. Remote ones (`mcp/<id>/manifest.json`) are saved enabled when the plugin is installed or updated.
+- A plugin's MCP servers, local (`mcp/<id>/mcp.json`) and remote (`mcp/<id>/manifest.json`), are saved enabled when the plugin is installed or updated, so installing a plugin runs its local servers. Their tools ask before each call unless the user allows them.
 - Script output is shown in a sandboxed iframe with a CSP that blocks network access (see [scripts.md](scripts.md)).
 
 Plugin code (script entries, local MCP commands, app pages) runs with the same trust as the app. Nothing sandboxes a script's Node process itself.

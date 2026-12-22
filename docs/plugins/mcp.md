@@ -42,6 +42,6 @@ Parsed by `parseLocalMcpServer()` (`mcp_local_parse.ts`):
 }
 ```
 
-## Plugin servers start disabled
+## Plugin servers start on at install
 
-`pluginServerDisabled()` (`mcp_plugin_disabled.ts`) uses `pluginOwner(server.path)` to tag each plugin server with its `plugin` and force `enabled: false`. Enabling one in Settings → MCP saves the user's own copy of its config, so a plugin can't start a process until the user turns it on.
+`pluginServerDisabled()` (`mcp_plugin_disabled.ts`) uses `pluginOwner(server.path)` to tag each plugin server with its `plugin` and force `enabled: false`. Only the user's own copy of a server's config can turn it on. Installing or updating the plugin saves that copy, enabled and with `require_approval: "always"`, for each server folder with an `mcp.json` (`enablePluginMcpServers()` in `mcp_plugin_enable.ts`), so its process starts right after the install to list its tools. A server the user already has, on or off, is left alone, and so is one of a disabled plugin. Entries of `servers.json` and servers of a plugin folder copied in by hand stay off.
