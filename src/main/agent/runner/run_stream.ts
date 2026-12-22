@@ -460,6 +460,7 @@ async function* loop(
 		let notedFinalization: typeof finalization;
 		let notedSynthesis = false;
 		let synthesisRetries = 1;
+		const memoryAt = new Date();
 		const storedMemory =
 			options.memory && session.category === 'main' && !anonymous
 				? await options.memory.read().catch(() => null)
@@ -560,7 +561,7 @@ async function* loop(
 					false,
 					profile
 				);
-				builtPrompt = addMemoryPrompt(builtPrompt, memoryContext);
+				builtPrompt = addMemoryPrompt(builtPrompt, memoryContext, memoryAt);
 				if (parts.ending) builtPrompt += `\n\n${parts.ending}`;
 				promptKey = turnKey;
 			}

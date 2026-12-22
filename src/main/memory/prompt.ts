@@ -1,15 +1,17 @@
 import { rankTools } from '../agent/runner/rank';
+import { dated } from './dated';
 import { generic } from './generic';
 import { privateContent } from './private';
 
-const MAX_RECORDS = 20;
-const MAX_CHARS = 3000;
+const MAX_CHARS = 6000;
+// Who the user is and how they want things goes in first, then what they asked to remember, then the newest of the rest.
+const FIRST = [/^(?:remembered|ricordat[io])$/i, /^(?:preferences?|preferenz[ae])$/i, /^(?:profile|profilo)$/i];
 const markers = / <!-- kucedr:(?:fact|summary|source|created|retired|reason):[^ ]* -->/g;
 
 export function promptMemory(markdown: string, query: string): string {
 	const durable: { text: string; group: number; bullet: boolean; rank: string }[] = [];
 	let group = -1;
-	let explicit = false;
+	let tier = 0;
 	const summaries: string[] = [];
 	let summaryLevel = 0;
 	let record = -1;
@@ -25,7 +27,7 @@ export function promptMemory(markdown: string, query: string): string {
 				summaryLevel = heading[1].length;
 			record = -1;
 			group = durable.length;
-			explicit = heading[2].toLowerCase() === 'remembered';
+			tier = FIRST.findIndex((section) => section.test(heading[2])) + 1;
 		}
 		if (heading && summaryLevel) continue;
 		if (summaryLevel || /<!-- kucedr:summary:/.test(line)) {
@@ -38,11 +40,14 @@ export function promptMemory(markdown: string, query: string): string {
 				summaries[record] += '\n' + clean;
 			}
 		} else if (!privateContent(line) && !line.includes('<!-- kucedr:retired:')) {
+			const bullet = !heading && /^\s*[-*+]\s/.test(line);
+			const created = line.match(/kucedr:created:(\S+)/)?.[1];
+			const text = line.replace(markers, '');
 			durable.push({
-				text: line.replace(markers, ''),
+				text: bullet ? dated(text, created) : text,
 				group: heading ? durable.length : group,
-				bullet: !heading && /^\s*[-*+]\s/.test(line),
-				rank: `${explicit ? 1 : 0}${line.match(/kucedr:created:(\S+)/)?.[1] ?? ''}`,
+				bullet,
+				rank: `${tier}${created ?? ''}`,
 			});
 		}
 	}
@@ -54,9 +59,10 @@ export function promptMemory(markdown: string, query: string): string {
 			.sort(
 				(left, right) => right.item.rank.localeCompare(left.item.rank) || left.index - right.index
 			)
-			.filter(({ item }, count) => {
+			.filter(({ item }) => {
+				if (size + item.text.length > MAX_CHARS) return false;
 				size += item.text.length;
-				return count < MAX_RECORDS && (count === 0 || size <= MAX_CHARS);
+				return true;
 			})
 			.map(({ index }) => index)
 	);

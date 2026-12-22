@@ -484,7 +484,8 @@ export class Memory implements MemoryService {
 					markdown,
 					signal,
 					context,
-					source.id
+					source.id,
+					source.updatedAt ? new Date(source.updatedAt) : undefined
 				);
 				batches += 1;
 				const committed = await this.lock(async () => {
