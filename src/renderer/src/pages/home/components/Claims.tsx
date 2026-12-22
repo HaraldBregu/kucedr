@@ -13,14 +13,13 @@ export function Claims({ content }: { readonly content: string }): React.JSX.Ele
 	const { current, workspaces } = useSpaces();
 	const sealed = workspaces.find((workspace) => workspace.id === current)?.sealed === true;
 	const [captures, setCaptures] = useState<ReadonlyMap<string, CaseCapture>>(new Map());
+	const claims = sealed ? claimsOf(content) : [];
 	useEffect(() => {
-		if (!sealed) return;
+		if (!claims.length) return;
 		void window.workspaces
 			.caseInfo(current)
 			.then((info) => setCaptures(new Map(info.captures.map((capture) => [capture.id, capture]))), () => undefined);
-	}, [sealed, current, content]);
-	if (!sealed) return null;
-	const claims = claimsOf(content);
+	}, [current, claims.length]);
 	if (!claims.length) return null;
 	const unverified = claims.filter((claim) => !claim.captures.some((id) => captures.has(id))).length;
 	return (
