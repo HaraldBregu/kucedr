@@ -1,4 +1,4 @@
-import type { IpcMainInvokeEvent, WebContents } from 'electron';
+import { BrowserWindow, type IpcMainInvokeEvent, type WebContents } from 'electron';
 import type { AppRegistry } from '../../apps/app_registry';
 import { isBundledApp } from '../../apps/app_bundled';
 import type { WindowContextManager } from '../../window_context';
@@ -32,7 +32,7 @@ export class AgentRenderer {
 	}
 
 	seesWorkspace(contents: WebContents): boolean {
-		if (!this.apps.has(contents)) return true;
+		if (!this.apps.has(contents)) return BrowserWindow.fromWebContents(contents)?.webContents === contents;
 		const id = this.apps.resolve(contents);
 		return ['workspace', 'notes'].includes(id) && isBundledApp(id);
 	}
