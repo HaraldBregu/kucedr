@@ -69,7 +69,12 @@ export function botTool(jobs: BotJobs, chain: readonly string[], coding?: Pick<C
 						(bot) => bot.name && bot.description && bot.image && bot.color && (bot.toolsOff || bot.harness)
 					),
 				'create: each bot needs name, description, image, color and toolsOff, or harness in place of toolsOff.'
-			),
+			)
+			.refine(
+				({ action, bots, properties }) => action !== 'create' || bots !== undefined || properties !== undefined,
+				'create: bots needs at least one bot.'
+			)
+			.refine(({ action, names }) => action !== 'delete' || names !== undefined, 'delete: names needs at least one bot name.'),
 		access: ({ action, bots, updates, properties }) => {
 			if (action !== 'create' && action !== 'update') return {};
 			const folders = [...(bots ?? []), ...(updates ?? []).map((update) => update.properties), ...(properties ? [properties] : [])].flatMap(
