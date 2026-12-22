@@ -168,7 +168,7 @@ export function bootstrapServices(): BootstrapResult {
 		undefined,
 		botLaunch((session, program) => agentService.terminal(session, program)),
 		daemon,
-		botAdopt((session, program) => agentService.terminal(session, program)),
+		botAdopt((session, program) => agentService.terminal(session, program, true)),
 		// Up to 1.3.0 the daemon had no version in its name.
 		daemon && new AgentsDaemon(agentsFolder, 'agents')
 	);

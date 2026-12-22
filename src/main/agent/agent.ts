@@ -131,6 +131,7 @@ import { pendingBots } from '../bots/pending';
 import { botRegistry } from '../bots/registry';
 import { remoteSession } from '../bots/remote';
 import { UNTRUSTED_TAG } from './runner/untrusted';
+import { stayAwake } from '../bots/awake';
 import { botNeeds } from '../bots/needs';
 import { markBot } from '../bots/status';
 import { botLoops } from '../bots/loops';
@@ -306,11 +307,12 @@ export class Agent {
 	// the bot's memory and notes as they are now, and what each turn it ends does, as in a coding agent's chat: the turn kept in
 	// the chat with the program, a line in the notes every session of the bot shares, and the end of the work the chat was opened
 	// for, or for a later turn the end that other bots' triggers wait for.
-	async terminal(sessionId: string, program: TerminalProgram): Promise<BotTerminal | undefined> {
+	// adopted: its program ran on while the app was closed, and is the bot's whatever its settings say by now.
+	async terminal(sessionId: string, program: TerminalProgram, adopted = false): Promise<BotTerminal | undefined> {
 		const workspace = currentWorkspace();
 		const config = { ...this.config, workspace };
 		const bot = sessionBot(workspace.sessions, sessionId);
-		if (!bot?.harness?.terminal) return undefined;
+		if (!bot || !(adopted || bot.harness?.terminal)) return undefined;
 		const memory = this.memories?.(botMemory(workspace, bot.id));
 		const recall = async (): Promise<string> => {
 			const stored = memory?.getConfig().includeInPrompt ? await memory.read().catch(() => null) : null;
@@ -348,7 +350,7 @@ export class Agent {
 			...(task ? { task } : {}),
 			...(resume ? { resume } : {}),
 			// A chat keeps the agent it started with; the bot's settings are for its current one, the work's for the agent it runs on.
-			...(work?.harness ? { harness: work.harness } : program === bot.harness.id ? { harness: bot.harness } : {}),
+			...(work?.harness ? { harness: work.harness } : program === bot.harness?.id ? { harness: bot.harness } : {}),
 			notes,
 			memory: async () => [await recall(), noted(notes, sessionId)].filter(Boolean).join('\n\n'),
 			ended: (turn) => {
@@ -383,11 +385,11 @@ export class Agent {
 					if (handed && !this.terminals?.watched(sessionId)) this.terminals?.close(sessionId);
 				}
 			},
-			// The user opens the chat to answer a program that waits while no window shows it.
+			// The user opens the chat to answer a program that waits.
 			asking: (text) => {
 				botNeeds.set(sessionId, text.slice(0, 200));
 				sendToWorkspace(workspace.id, AgentChannels.sessionsChanged);
-				if (!this.terminals?.watched(sessionId)) this.onRun?.({ sessionId, category: 'main', workspaceId: workspace.id, phase: 'waiting', reason: 'approval' });
+				this.onRun?.({ sessionId, category: 'main', workspaceId: workspace.id, phase: 'waiting', reason: 'approval' });
 			},
 			closed: (code) => {
 				if (botNeeds.delete(sessionId)) sendToWorkspace(workspace.id, AgentChannels.sessionsChanged);
@@ -453,6 +455,17 @@ export class Agent {
 		markBot(bot, session, status);
 		if (!status) this.tries.delete(session);
 		this.saveWork();
+		this.keepAwake();
+	}
+
+	// The computer stays awake while a bot works, not while all it does is wait for the user.
+	private keepAwake(): void {
+		const waits = new Set([
+			...botNeeds.keys(),
+			...(this.coding?.activity().approvals ?? []).map((approval) => approval.session),
+			...[...this.runs.values()].filter((run) => run.waiting).map((run) => run.request.sessionId),
+		]);
+		stayAwake([...botLoops.values()].some((loops) => loops.some((loop) => !waits.has(loop.session))));
 	}
 
 	// Ends a bot's terminal chat: the work it was opened for as stopped, so the close does not fail it, then its program.
@@ -654,6 +667,8 @@ export class Agent {
 		// Before the listeners, which start no task that is still open.
 		this.restore();
 		registerVaultHook(() => this.saveWork());
+		// What the bots wait on comes and goes without a mark.
+		setInterval(() => this.keepAwake(), 60_000).unref();
 		listenBots((id, task, kind, detail, chain) => this.runBotTask(id, task, kind, detail, chain));
 		setTaskRunner(async (schedule, signal, options) => {
 			const runtime = resolveRuntime(schedule);

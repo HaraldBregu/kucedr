@@ -1,5 +1,4 @@
 import type { BotStatus } from '../../shared/bot';
-import { stayAwake } from './awake';
 import { botLoops } from './loops';
 import { botStore } from './store';
 
@@ -7,7 +6,6 @@ import { botStore } from './store';
 export function markBot(id: string, session: string, status?: BotStatus): void {
 	const loops = [...(botLoops.get(id) ?? []).filter((item) => item.session !== session), ...(status ? [status] : [])];
 	botLoops.set(id, loops);
-	stayAwake([...botLoops.values()].some((items) => items.length > 0));
 	botStore().set(
 		'bots',
 		botStore()

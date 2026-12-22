@@ -1,5 +1,5 @@
 import { BrowserWindow, ipcMain, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron';
-import { TerminalChannels } from '../../shared/ipc_channels_definitions';
+import { AgentChannels, TerminalChannels } from '../../shared/ipc_channels_definitions';
 import {
 	terminalPrograms,
 	type TerminalCreateRequest,
@@ -7,12 +7,17 @@ import {
 	type TerminalResizeRequest,
 	type TerminalWriteRequest,
 } from '../../shared/terminal';
+import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
+import { botNeeds } from '../bots/needs';
 import { installed } from '../coding/agents/installed';
 import type { EventBus } from '../event_bus';
 import type { AppRegistry } from '../apps/app_registry';
 import type { LoggerService } from '../shared';
 import type { PtyManager } from '../terminal/manager';
+import { typed } from '../terminal/typed';
 import type { WindowContextManager } from '../window_context';
+import { boundWorkspaces } from '../workspaces/bound';
+import { sendToWorkspace } from '../workspaces/send';
 import { wrapIpcHandler } from './core/error_handler';
 import type { IpcModule } from './core/module';
 
@@ -70,6 +75,9 @@ export class TerminalIpc implements IpcModule<TerminalIpcDeps> {
 				this.assertTrustedSender(event, windows, apps);
 				const request = this.writeRequest(value);
 				manager.write(event.sender.id, request.id, request.data);
+				// The user answers what the bot's program waits on; the programs tell no answer themselves.
+				if (typed(request.data) && botNeeds.delete(request.id))
+					sendToWorkspace(boundWorkspaces.get(event.sender.id) ?? DEFAULT_WORKSPACE, AgentChannels.sessionsChanged);
 			} catch (error) {
 				logger.warn('TerminalIpc', 'Rejected terminal input', error);
 			}

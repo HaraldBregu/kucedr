@@ -53,6 +53,9 @@ All notable changes to this project are documented in this file.
 - On a Mac, bots keep working while Kucedr asks whether to quit, and a full-screen window no longer leaves a black screen when it is hidden.
 - Quitting, or stopping a chat, while it waits for a permission no longer counts as your No, which the assistant read when the chat went on.
 - A bot's trigger you removed no longer starts the run that was waiting for the network.
+- Kucedr also tells you that a terminal bot waits for a permission when its chat is open in a window you closed or do not look at, and the bot leaves Needs you as soon as you answer.
+- The computer may go to sleep while bots only wait for you, and a Mac no longer goes to sleep in the middle of a Codex turn after you quit Kucedr.
+- A terminal bot that works on while Kucedr restarts gets the notes that changed meanwhile, and still tells its result when you changed its type.
 - Bots on a coding agent no longer hold up other chats while they work long or wait for a permission: they have places of their own, and up to eight work at once.
 - On a Mac each chat of a terminal bot left a terminal open in the background process; after some 500 of them no app could open one.
 - OpenCode no longer fails, or shows as signed out, when several of its sessions start at the same moment.

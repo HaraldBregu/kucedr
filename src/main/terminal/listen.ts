@@ -22,6 +22,8 @@ export function listenTurns(launch: TerminalLaunch, bot: Pick<BotTerminal, 'memo
 	// Codex also tells the end of its side threads' turns, such as the one that writes the session's title; the chat's
 	// own thread is the one saved with its mark.
 	let thread = program === 'codex' ? launch.resume : undefined;
+	// What happened while the app was closed was answered then, without the notes.
+	const since = Date.now();
 	hooks.set(launch.id, hookDigest(launch.token));
 	runners.set(launch.id, (body, at = Date.now()) => {
 		let event: Record<string, unknown>;
@@ -36,6 +38,7 @@ export function listenTurns(launch: TerminalLaunch, bot: Pick<BotTerminal, 'memo
 				asked = said(String(event.prompt ?? ''));
 				startedAt = at;
 			}
+			if (at < since) return 202;
 			return bot.memory().then(
 				(now): HookAnswer => {
 					if (now === known) return 202;

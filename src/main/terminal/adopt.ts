@@ -16,7 +16,8 @@ export function botAdopt(terminal: BotTerminalOf): BotAdopt {
 		const bot = await withinWorkspace(launch.workspace, () => terminal(launch.session, launch.program));
 		if (!bot) return undefined;
 		if (!port) await serveHooks(hookRun);
-		listenTurns(launch, bot, await bot.memory());
+		// Its notes may have changed while the app was closed, so its next message gets them anew.
+		listenTurns(launch, bot, undefined);
 		return endLaunch(launch.id, bot.closed);
 	};
 }
