@@ -30,7 +30,7 @@ Nothing like this exists today (no queue, steer or inject code). The main proces
 - Several queued follow-ups are delivered together, in order, as separate user messages.
 - Undelivered follow-ups when the run ends:
   - run finished normally (budget or turn limit hit, or a race) → sent automatically as a new run;
-  - run stopped or failed → text restored into the composer.
+  - run stopped or failed → text restored into the composer, or into the chat's draft when another chat is open.
 
 ### Main process
 

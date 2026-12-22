@@ -33,6 +33,7 @@ function TextEditor({
 	const onSubmitRef = useRef(onSubmit);
 	const onVisualLineChangeRef = useRef(onVisualLineChange);
 	const onEditorReadyRef = useRef(onEditorReady);
+	const placeholderRef = useRef(placeholder);
 	const lastEditorValueRef = useRef<string | undefined>(undefined);
 
 	useEffect(() => {
@@ -40,7 +41,8 @@ function TextEditor({
 		onSubmitRef.current = onSubmit;
 		onVisualLineChangeRef.current = onVisualLineChange;
 		onEditorReadyRef.current = onEditorReady;
-	}, [onSubmit, onValueChange, onVisualLineChange, onEditorReady]);
+		placeholderRef.current = placeholder;
+	}, [onSubmit, onValueChange, onVisualLineChange, onEditorReady, placeholder]);
 
 	const reportVisualLineChange = (updatedEditor: Editor): void => {
 		if (!onVisualLineChangeRef.current) return;
@@ -57,7 +59,7 @@ function TextEditor({
 	const editor = useEditor({
 		extensions: [
 			StarterKit,
-			Placeholder.configure({ placeholder }),
+			Placeholder.configure({ placeholder: () => placeholderRef.current ?? '' }),
 			Markdown,
 		],
 		content: value ?? '',
