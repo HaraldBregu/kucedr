@@ -15,6 +15,7 @@ import { ButtonGroup } from '@/components/ui/button-group';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useIsDark } from '@/hooks/use-is-dark';
+import { APP_EVENTS } from '@/lib/events';
 import { markdownComponents } from '@/pages/home/components/markdown';
 import { formatFileSize } from '@/pages/home/attachments/size';
 import type { CodeMirrorEditorHandle } from './Editor';
@@ -173,15 +174,17 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, r
 			if (!(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== 'f') return;
 			event.preventDefault();
 			event.stopPropagation();
-			find();
+			if (!event.repeat) find();
 		};
 		window.addEventListener('keydown', handler, true);
-		const off = window.app.onShortcut((shortcut) => {
-			if (shortcut === 'commandMenu') find();
-		});
+		const claim = (event: Event): void => {
+			event.preventDefault();
+			find();
+		};
+		window.addEventListener(APP_EVENTS.findInFile, claim);
 		return () => {
 			window.removeEventListener('keydown', handler, true);
-			off();
+			window.removeEventListener(APP_EVENTS.findInFile, claim);
 		};
 	}, [searchable]);
 	const codeEditor = file ? (

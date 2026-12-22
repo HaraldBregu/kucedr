@@ -279,13 +279,11 @@ export function CommandMenu({
 		location.pathname === '/home' ||
 		location.pathname.startsWith('/home/') ||
 		location.pathname === '/workspace' ||
+		location.pathname === '/library' ||
 		location.pathname === '/code' ||
 		location.pathname.startsWith('/code/') ||
 		location.pathname === '/settings' ||
 		location.pathname.startsWith('/settings/');
-	const shortcutEnabled =
-		searchEnabled &&
-		!(location.pathname === '/workspace' && new URLSearchParams(location.search).has('file'));
 	const open = controlledOpen ?? internalOpen;
 	const setOpen = useCallback(
 		(nextOpen: boolean) => {
@@ -301,6 +299,17 @@ export function CommandMenu({
 	useEffect(() => {
 		listRef.current?.scrollTo({ top: 0 });
 	}, [search]);
+
+	useEffect(() => {
+		if (!open) return;
+		const close = (event: KeyboardEvent): void => {
+			if (event.key !== 'Escape') return;
+			event.stopPropagation();
+			setOpen(false);
+		};
+		window.addEventListener('keydown', close, true);
+		return () => window.removeEventListener('keydown', close, true);
+	}, [open, setOpen]);
 
 	const navigateTo = useCallback(
 		(path: string, targetId?: string) => {
@@ -429,7 +438,13 @@ export function CommandMenu({
 							: undefined
 					)
 					.catch(() => undefined);
-			} else if (shortcut === 'commandMenu' && shortcutEnabled) {
+			} else if (shortcut === 'commandMenu' && searchEnabled) {
+				if (
+					location.pathname === '/workspace' &&
+					!open &&
+					!window.dispatchEvent(new Event(APP_EVENTS.findInFile, { cancelable: true }))
+				)
+					return;
 				playSound('navigate');
 				setOpen(true);
 			} else if (shortcut === 'settings') {
@@ -453,7 +468,7 @@ export function CommandMenu({
 				}
 			}
 		});
-	}, [location.pathname, navigateTo, sessionId, setOpen, shortcutEnabled]);
+	}, [location.pathname, navigateTo, open, searchEnabled, sessionId, setOpen]);
 
 	return (
 		<CommandDialog

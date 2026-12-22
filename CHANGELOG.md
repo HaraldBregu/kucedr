@@ -131,6 +131,9 @@ All notable changes to this project are documented in this file.
 - A terminal's output looks as it did when you reload the window or open a chat again, also when it was printed at another width.
 - After a restart of the computer the terminals under the chat start in the folder and on the shell they had, no longer all in the workspace folder.
 - A text copied from a web page can no longer hide codes that end the paste into a terminal early and run what follows.
+- Cmd/Ctrl+F and the Search button open the command menu in the Library too. With an image, sound, video, PDF, Word document or another file open that has no find of its own, Cmd/Ctrl+F opens it as well; it did nothing there.
+- Cmd/Ctrl+F over Settings no longer also opens find in the workspace file behind it.
+- Escape in the command menu closes only the menu, not the dialog under it too.
 
 ## [1.3.0] - 2026-12-21
 
