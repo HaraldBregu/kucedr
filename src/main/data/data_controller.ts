@@ -16,14 +16,22 @@ import { MEMORY_FILE } from '../memory/path';
 import { sessionPath } from '../agent/session';
 import { purgeRagManifest } from '../agent/knowledge/rag';
 import { getRagConfiguration } from '../agent/knowledge/rag/rag_store';
+import type { VectorPublication } from '../agent/knowledge/rag/types';
 import { ragVectorStore } from '../agent/knowledge/rag/vector';
-import { DataArchive } from './data_archive';
+import { DataArchive, type DataArchiveFile } from './data_archive';
 import { purgeRemoteRagNamespaces } from './data_purge_remote';
 import { isLocalRagDatabase } from '../../shared/rag_database';
 import { ragJob } from '../agent/knowledge/rag/job';
 import { userDataLocation } from '../shared/user_data_location';
 import { readStorageUsage } from './storage_usage';
 import { settingsLocation } from '../shared/settings_location';
+import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
+import { currentWorkspace } from '../workspaces/current';
+import { readWorkspaces } from '../workspaces/read';
+import { withinWorkspace } from '../workspaces/within';
+
+// The vault key stays on the machine: it never leaves in an export.
+const PRIVATE_SETTINGS = ['vault.json', 'mask.json', 'lock.json', 'picked-files.json'];
 
 interface AgentDataPort {
 	memory?: Pick<MemoryService, 'clear'>;
@@ -90,68 +98,38 @@ export class DataController {
 			throw new Error('Remote namespaces cannot be exported through the local data archive.');
 		}
 		const archive = await this.collect(scope);
-		const document = {
-			version: 1,
-			exportedAt: new Date().toISOString(),
-			scope,
-			files: archive.files(),
-		};
-		const content =
+		const files = archive.files();
+		await saveExport(
+			filePath,
 			scope.kind === 'memory'
-				? Buffer.from(document.files[0]?.data ?? '', 'base64')
-				: `${JSON.stringify(document, null, 2)}\n`;
-		const temporaryFile = `${filePath}.${randomUUID()}.tmp`;
-		await fs.mkdir(path.dirname(filePath), { recursive: true });
-		try {
-			await fs.writeFile(temporaryFile, content, 'utf8');
-			await fs.rename(temporaryFile, filePath);
-		} finally {
-			await fs.rm(temporaryFile, { force: true });
-		}
-		return { scope, filePath, files: archive.files().length, bytes: archive.bytes() };
+				? Buffer.from(files[0]?.data ?? '', 'base64')
+				: exportPieces({ version: 1, exportedAt: new Date().toISOString(), scope }, files)
+		);
+		return { scope, filePath, files: files.length, bytes: archive.bytes() };
 	}
 
 	async exportAll(filePath: string): Promise<DataExportResult> {
 		const archive = new DataArchive();
-		await archive.addFile(memoryPath(this.agent.config.workspace), path.join('memory', MEMORY_FILE));
-		for (const session of this.agent.listSessions('all')) {
-			await archive.addTree(
-				sessionPath(this.agent.config.workspace.sessions, session.id),
-				path.join('sessions', session.id)
-			);
-		}
-		const rag = getRagConfiguration();
-		const store = ragVectorStore();
-		try {
-			const publication = store.exportIndex(rag.indexName);
-			if (publication) archive.addJson('knowledge/index.json', publication);
-		} finally {
-			store.close();
-		}
-		await archive.addTree(
-			settingsLocation(),
-			'settings',
-			// The vault key stays on the machine: it never leaves in an export.
-			(name) => name === 'vault.json'
-		);
+		const current = this.agent.config.workspace.id;
+		for (const id of [
+			DEFAULT_WORKSPACE,
+			...readWorkspaces()
+				.filter((record) => !record.sealed || record.id === current)
+				.map((record) => record.id),
+		])
+			await withinWorkspace(id, () => this.addWorkspace(archive));
+		await archive.addTree(settingsLocation(), 'settings', (name) => PRIVATE_SETTINGS.includes(name));
 		await archive.addTree(path.join(userDataLocation(), 'providers'), 'providers');
 		const scope = { kind: 'all' } as const;
-		const document = {
-			version: 1,
-			exportedAt: new Date().toISOString(),
-			scope,
-			remoteDataIncluded: false,
-			files: archive.files(),
-		};
-		const temporaryFile = `${filePath}.${randomUUID()}.tmp`;
-		await fs.mkdir(path.dirname(filePath), { recursive: true });
-		try {
-			await fs.writeFile(temporaryFile, `${JSON.stringify(document, null, 2)}\n`, 'utf8');
-			await fs.rename(temporaryFile, filePath);
-		} finally {
-			await fs.rm(temporaryFile, { force: true });
-		}
-		return { scope, filePath, files: archive.files().length, bytes: archive.bytes() };
+		const files = archive.files();
+		await saveExport(
+			filePath,
+			exportPieces(
+				{ version: 1, exportedAt: new Date().toISOString(), scope, remoteDataIncluded: false },
+				files
+			)
+		);
+		return { scope, filePath, files: files.length, bytes: archive.bytes() };
 	}
 
 	async previewPurge(scope: DataScope): Promise<DataPurgePreview> {
@@ -231,6 +209,22 @@ export class DataController {
 		};
 	}
 
+	private async addWorkspace(archive: DataArchive): Promise<void> {
+		const workspace = currentWorkspace();
+		for (const session of this.agent.listSessions('all'))
+			await archive.addTree(sessionPath(workspace.sessions, session.id), path.join('sessions', session.id));
+		if (workspace.id !== DEFAULT_WORKSPACE && !workspace.case) return;
+		const own = workspace.case ? [workspace.id] : [];
+		await archive.addFile(memoryPath(workspace), path.join('memory', ...own, MEMORY_FILE));
+		const store = ragVectorStore();
+		try {
+			const publication = store.exportIndex(getRagConfiguration().indexName);
+			if (publication) archive.addJson(['knowledge', ...own, 'index.json'].join('/'), withoutVectors(publication));
+		} finally {
+			store.close();
+		}
+	}
+
 	private async collect(scope: DataScope): Promise<DataArchive> {
 		const archive = new DataArchive();
 		if (scope.kind === 'rag') {
@@ -243,7 +237,7 @@ export class DataController {
 					scope.indexName,
 					scope.mode === 'local_namespace' ? scope.generation : undefined
 				);
-				if (publication) archive.addJson('rag/index.json', publication);
+				if (publication) archive.addJson('rag/index.json', withoutVectors(publication));
 			} finally {
 				store.close();
 			}
@@ -263,6 +257,27 @@ export class DataController {
 			}
 		}
 		return archive;
+	}
+}
+
+function withoutVectors({ records, ...index }: VectorPublication): object {
+	return { ...index, records: records.map(({ vector: _, ...record }) => record) };
+}
+
+function* exportPieces(head: object, files: readonly DataArchiveFile[]): Iterable<string> {
+	yield `${JSON.stringify(head, null, 2).slice(0, -2)},\n  "files": [`;
+	for (const [index, file] of files.entries()) yield `${index ? ',' : ''}\n    ${JSON.stringify(file)}`;
+	yield '\n  ]\n}\n';
+}
+
+async function saveExport(filePath: string, content: Buffer | Iterable<string>): Promise<void> {
+	const temporaryFile = `${filePath}.${randomUUID()}.tmp`;
+	await fs.mkdir(path.dirname(filePath), { recursive: true });
+	try {
+		await fs.writeFile(temporaryFile, content, { encoding: 'utf8', mode: 0o600 });
+		await fs.rename(temporaryFile, filePath);
+	} finally {
+		await fs.rm(temporaryFile, { force: true });
 	}
 }
 

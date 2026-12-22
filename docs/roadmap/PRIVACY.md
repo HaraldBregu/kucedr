@@ -92,8 +92,9 @@ workspaces, permissions) and the `providers/` tree (provider credential state; k
 disk, never plaintext) under matching prefixes. The stored vault key (`settings/vault.json`) is
 left out, so an export never carries key material. Since 2026-12-22 it also leaves out the app
 lock's salt and hash (`settings/lock.json`), the terms hidden from the model (`settings/mask.json`)
-and the list of picked files. It holds the chats and memory of every workspace; a sealed case is in
-it only when the export starts from that case's window, under `memory/<id>/` and `knowledge/<id>/`.
+and the list of picked files. It holds the chats and memory of every workspace; those of a
+sealed case are in it only when the export starts from that case's window, its memory and knowledge
+under `memory/<id>/` and `knowledge/<id>/`.
 Run records, the tool-use log and the task prompts are opened like the rest, the knowledge index
 comes without its vectors, and on macOS and Linux only the account that saved the file can read it.
 

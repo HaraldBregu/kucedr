@@ -1,6 +1,9 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { TASKS_STORE_MARKER } from '../agent/agent_profile_tasks_storage';
+import { LINE_PREFIX } from '../vault/seal_line';
 import { unseal } from '../vault/unseal';
+import { unsealLine } from '../vault/unseal_line';
 
 export interface DataArchiveFile {
 	path: string;
@@ -22,7 +25,7 @@ export class DataArchive {
 		}
 		if (stats.isSymbolicLink()) throw new Error(`Refusing to export symlink: ${archivePath}`);
 		if (!stats.isFile()) return;
-		const bytes = unseal(await fs.readFile(filePath));
+		const bytes = readable(unseal(await fs.readFile(filePath)), archivePath);
 		this.entries.push({
 			path: archivePath.split(path.sep).join('/'),
 			bytes: bytes.byteLength,
@@ -68,5 +71,23 @@ export class DataArchive {
 
 	bytes(): number {
 		return this.entries.reduce((total, entry) => total + entry.bytes, 0);
+	}
+}
+
+function readable(bytes: Buffer, archivePath: string): Buffer {
+	if (bytes.subarray(0, TASKS_STORE_MARKER.length).toString('latin1') === TASKS_STORE_MARKER)
+		return opened(bytes, () =>
+			unseal(Buffer.from(bytes.subarray(TASKS_STORE_MARKER.length).toString('latin1'), 'base64'))
+		);
+	if (!archivePath.endsWith('.jsonl') || !bytes.includes(LINE_PREFIX)) return bytes;
+	const lines = bytes.toString('utf8').split('\n');
+	return Buffer.from(lines.map((line) => opened(line, () => unsealLine(line))).join('\n'), 'utf8');
+}
+
+function opened<T>(sealed: T, open: () => T): T {
+	try {
+		return open();
+	} catch {
+		return sealed;
 	}
 }

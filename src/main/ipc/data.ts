@@ -106,7 +106,7 @@ export class DataIpc implements IpcModule<DataIpcDeps> {
 	}
 
 	private scopeDescription(scope: DataScope): string {
-		if (scope.kind === 'sessions') return `Sessions: ${scope.sessionIds.join(', ')}`;
+		if (scope.kind === 'sessions') return `Sessions: ${scope.sessionIds.length}`;
 		if (scope.kind === 'memory') return 'Persistent memory: all saved facts';
 		if (scope.mode === 'local_namespace') {
 			return `Local RAG namespace: ${scope.indexName} / ${scope.generation}`;

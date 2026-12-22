@@ -3,7 +3,7 @@ import { seal } from '../vault/seal';
 import { unseal } from '../vault/unseal';
 import { VaultError } from '../vault/error';
 
-const TASKS_STORE_MARKER = 'kucedr-tasks-v1:';
+export const TASKS_STORE_MARKER = 'kucedr-tasks-v1:';
 
 // Set while the sealed store cannot be opened, so it is never written over.
 let unreadable = false;
