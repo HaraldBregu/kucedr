@@ -176,9 +176,10 @@ type WorkEnd = (reply?: string, error?: string, stopped?: boolean, endedAt?: num
 const REMOTE_ACK_MS = 15_000;
 const REMOTE_LATE_MS = 60 * 60_000;
 
-// Work that was open when the app closed is started again at most this many times in a row, each within this time of the last.
+// Work that was open when the app crashed is started again at most this many times in a row, each within this time of the last.
+// A quit starts the count over. Windows tells no app that it shuts down, which looks like a crash too, hence the time.
 const RETRIES = 3;
-const RETRY_WITHIN_MS = 5 * 60_000;
+const RETRY_WITHIN_MS = 60 * 60_000;
 const GO_ON = 'The app closed while you were working here. Continue where you left off.';
 
 const RUN_PRIORITIES: Record<SessionCategory, AgentRunPriority> = {
@@ -445,6 +446,7 @@ export class Agent {
 	// A bot starts (status given) or ends work in a chat.
 	private mark(bot: string, session: string, status?: BotStatus): void {
 		markBot(bot, session, status);
+		if (!status) this.tries.delete(session);
 		this.saveWork();
 	}
 
@@ -495,7 +497,7 @@ export class Agent {
 	// agents ran on in the agents daemon and are followed again, and any other bot is told to go on.
 	// ponytail: a reply to another user's bot is lost when messaging is not connected yet as its task ends.
 	private restore(): void {
-		for (const item of botStore().get('left')) {
+		for (const { tries, ...item } of botStore().get('left')) {
 			let job: BotJobRecord | undefined;
 			let { status } = item;
 			try {
@@ -516,7 +518,7 @@ export class Agent {
 			}
 			if (!job?.address) pendingBots.set(item.session, item.bot);
 			if (item.chain) this.botChains.set(item.session, item.chain);
-			if (item.tries) this.tries.set(item.session, item.tries);
+			if (tries) this.tries.set(item.session, tries);
 			// A task sent to another machine is only waited for, and an ended one only leads to who hears of the next.
 			if (job?.status === 'running' && job.address) this.awaitWord(job, REMOTE_LATE_MS, 'No answer came. One sent while Kucedr was closed is lost.');
 			else if (!job || job.status === 'running') this.left.set(item.session, { ...item, status });
@@ -605,8 +607,13 @@ export class Agent {
 		return [...botLoops.values()].some((loops) => loops.length > 0) || [...this.runs.values()].some((run) => !run.waiting);
 	}
 
-	// Before the app quits: what the bots have open stays on disk as it is, to go on at the next start.
+	// Before the app quits: what the bots have open stays on disk as it is, to go on at the next start. A quit after an error
+	// nothing caught, which sets an exit code, counts as a crash. Before start() there is nothing to save over what is on disk.
 	leave(): void {
+		if (this.tries.size > 0 && !process.exitCode) {
+			this.tries.clear();
+			this.saveWork();
+		}
 		this.leaving = true;
 		unmarkBots();
 	}
