@@ -147,6 +147,7 @@ import type { BotMessage } from '../../shared/messaging';
 import type { BotJob, BotJobs } from './tools/bots/delegate';
 import { scrub } from '../shield/scrub';
 import { sealLine } from '../vault/seal_line';
+import { registerVaultHook } from '../vault/state';
 import { unsealLine } from '../vault/unseal_line';
 
 type BotJobRecord = {
@@ -639,6 +640,7 @@ export class Agent {
 		this.isStarted = true;
 		// Before the listeners, which start no task that is still open.
 		this.restore();
+		registerVaultHook(() => this.saveWork());
 		listenBots((id, task, kind, detail, chain) => this.runBotTask(id, task, kind, detail, chain));
 		setTaskRunner(async (schedule, signal, options) => {
 			const runtime = resolveRuntime(schedule);
