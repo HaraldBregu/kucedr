@@ -4,6 +4,8 @@ import { hookSeal } from '../tasks/tasks_hook_seal';
 import { hookToken } from '../tasks/tasks_hook_token';
 import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
 import { resolveWorkspace } from '../workspaces/resolve';
+import { withinWorkspace } from '../workspaces/within';
+import { checkFolder } from './folder';
 import { freeName } from './free';
 import { botStore } from './store';
 import { unwaitBot } from './unwait';
@@ -15,6 +17,8 @@ export function copyBot(id: string, target: string): Bot {
 	if (!bot) throw new Error('Bot not found.');
 	const { status: _status, runs: _runs, tasks, ...rest } = bot;
 	const workspace = resolveWorkspace(target).id;
+	const { folder } = bot;
+	if (folder) withinWorkspace(workspace, () => checkFolder(folder));
 	const copy: Bot = unwaitBot(
 		{
 			...rest,
