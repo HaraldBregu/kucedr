@@ -49,7 +49,7 @@ export function resolvePermission({
 		entries.some(
 			({ kind, target, own }) =>
 				(!own && isProtectedTarget(target, kind === 'read' ? 'read' : 'write')) ||
-				(kind === 'exec' ? KINDS : access.exec ? [kind, 'exec' as const] : [kind]).some((ruleKind) =>
+				(kind === 'exec' || access.host ? KINDS : access.exec ? [kind, 'exec' as const] : [kind]).some((ruleKind) =>
 					permissions[ruleKind].deny.some((rule) => ruleMatches(rule, target))
 				)
 		)

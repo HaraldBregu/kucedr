@@ -328,7 +328,7 @@ export const processTool: Tool = tool({
 		if (session?.executionMode === 'sandbox')
 			return { exec: [session.workdir, ...session.roots], managed: true };
 		if (!session || action !== 'send-keys') return {};
-		return { exec: [session.workdir], host: true };
+		return { read: [session.workdir], folders: true, host: true };
 	},
 	execute: runProcess,
 });

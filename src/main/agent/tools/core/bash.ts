@@ -366,10 +366,11 @@ export function execTool(sandbox: ExecSandbox) {
 			`Run a shell command in a filesystem sandbox. Use it to search (grep, find), list, move or delete files, and to build, test or run programs. Not for file contents: read, edit, write and patch do that, not cat, sed or scripts. Chain related commands in one call. The command may read and write the workspace and the folders the user trusts, and read system and program folders and the toolchain folders of the home folder, such as ~/.nvm, ~/.cargo or ~/.config/git. Every other folder needs the user's approval: list the ones it only reads in readRoots (a workdir outside the workspace counts as one) and the ones it writes in additionalRoots. Saved sign-ins (~/.npmrc, ~/.pypirc, ~/.git-credentials, gcloud, az, supabase and the like) are hidden from the sandbox: for those and for host operations, retry with elevated: true. Use background or yieldMs for long commands, timeout to stop slow ones and pty for CLIs that need a TTY or input; without pty a command gets no input, no colours and no pager. The result holds stdout and stderr as one output, cut to its last ${MAX_LINES} lines or ${MAX_BYTES / 1024} KB; when cut, a notice names the file with the full output, which bash can search.`,
 		inputSchema: execInputSchema,
 		access: (input) => {
-			const [workdir, ...roots] = resolveExecRoots(input, currentWorkspace().files);
+			const [workdir] = resolveExecRoots(input, currentWorkspace().files);
 			if (!workdir) return {};
-			if (input.elevated === true) return { read: [workdir], exec: roots, folders: true, host: true };
 			const exec = (input.additionalRoots ?? []).map((root) => resolveUserPath(root, workdir));
+			if (input.elevated === true)
+				return { read: [workdir].filter((root) => !exec.includes(root)), exec, folders: true, host: true };
 			const read = [workdir, ...(input.readRoots ?? []).map((root) => resolveUserPath(root, workdir))];
 			return {
 				read: [...read.filter((root) => !exec.includes(root)), ...namedCredentials(input.command, workdir)],
