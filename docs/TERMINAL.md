@@ -53,21 +53,24 @@ its hooks, a plugin, or its session file (`src/main/terminal/listen.ts`):
 - **The program's exit** ends what was still open: work it was handed fails when no reply came.
 
 Main types a message into the program once it is idle: the text as a bracketed paste, then Enter once
-the program shows it. It never types over what the user has started to write. A question or permission
-the program shows is the user's to answer: a program that shows nothing of the pasted text has one up,
-so no Enter follows and the user is told that it waits. A message the program has not taken yet is
-given again after a restart of the app.
+the program shows it. It never types behind what the user has started to write: after two minutes they
+are told that a message waits until that is sent, or cleared with Ctrl+U. A question or permission the
+program shows is the user's to answer: a program that shows nothing of the pasted text has one up, so no
+Enter follows and the user is told that it waits. An answer they began and left halfway shows as waiting
+again after 30 quiet seconds. A message the program has not taken yet is given again after a restart of
+the app.
 
 Work the app gave a chat ends with the turn that took it, as failed when that turn failed or its program
 exited first. When the user stops that turn, or the program goes quiet for 30 seconds in the middle of
 it, the chat shows as waiting for the user, and what they write next goes on with the work; five minutes
 after a stop with nothing written, it ends as stopped. Claude Code tells of a stop from version 2.1.335
-on.
+on. Codex can end a turn while a question of its is still open: the work goes on with the user's answer,
+or ends after the same five minutes with what Codex said last.
 
 A program runs on without a window once the user has written something of their own in it. Any other is
 closed as soon as no window shows it and nothing is left to do in it, so that chats opened only to read
-leave nothing running; opening the chat again resumes the agent's session. One the app takes on again
-after a restart may have been written in before, so it runs on too.
+leave nothing running; opening the chat again resumes the agent's session. One that was idle when the
+app takes it on again after a restart may have been written in before, so it runs on too.
 
 The main agent can read what a terminal shows (`PtyManager.screen`) and type there for what only a
 keyboard can do (`bot` action `type`). A text is sent or dropped before any other key. The user is
