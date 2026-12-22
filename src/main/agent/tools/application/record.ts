@@ -30,6 +30,7 @@ export async function record({ source, action, target, sourceId, duration, direc
 		throw new Error('Screen source selection must be executed by the agent runtime.');
 	if (action === 'start') {
 		const capture = source === 'screen' ? await captureSource(target, sourceId) : undefined;
+		signal?.throwIfAborted();
 		if (typeof capture === 'object') return capture;
 		const owner = recordingOwner(recorder);
 		const url = path.join(mediaDirectory(directory), path.basename(filename ?? `${source}-${Date.now()}.webm`));
