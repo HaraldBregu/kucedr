@@ -16,7 +16,7 @@ export function updateSchedule(
 	scheduleId: string,
 	request: TaskScheduleUpdateRequest
 ): TaskSchedule {
-	getSchedule(scheduleId);
+	const { ceilings, runs } = getSchedule(scheduleId);
 	const now = new Date().toISOString();
 	const patch: Partial<TaskSchedule> = { updatedAt: now };
 	if (typeof request.name === 'string') patch.name = request.name.trim();
@@ -31,7 +31,13 @@ export function updateSchedule(
 	if (request.model !== undefined)
 		patch.model = request.model === null ? undefined : normalizeModel(request.model);
 	if (request.queue !== undefined) patch.queue = normalizeQueue(request.queue, getSchedule(scheduleId).queue);
-	if (request.ceilings) patch.ceilings = normalizeCeilings(request.ceilings);
+	if (request.ceilings) {
+		patch.ceilings = normalizeCeilings(request.ceilings);
+		if (runs?.[0]?.stopped === 'month' && patch.ceilings.monthMicros !== ceilings?.monthMicros) {
+			const { stopped: _stopped, ...last } = runs[0];
+			patch.runs = [last, ...runs.slice(1)];
+		}
+	}
 	if (typeof request.propose === 'boolean') patch.propose = request.propose;
 	if (typeof request.catchUp === 'boolean') patch.catchUp = request.catchUp;
 	if (request.fileTrigger !== undefined)

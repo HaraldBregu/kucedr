@@ -60,7 +60,15 @@ export class Agent extends Chats {
 		if (this.isStarted) return;
 		this.isStarted = true;
 		setTaskRunner(async (schedule, signal, options) => {
-			const runtime = resolveRuntime(schedule);
+			let runtime: ReturnType<typeof resolveRuntime>;
+			try {
+				runtime = resolveRuntime(schedule);
+			} catch (error) {
+				return {
+					error: error instanceof Error ? error.message : String(error),
+					usage: { tokens: 0, costMicros: 0, unknownCalls: 0 },
+				};
+			}
 			const sessionId = randomUUID();
 			const runId = randomUUID();
 			const workspaceId = schedule.workspaceId ?? DEFAULT_WORKSPACE;
