@@ -293,8 +293,10 @@ verified in the built app.
 - **BUILT (23.13) — the primary password**, 2026-12-02. Optional, set, changed or removed in
   Settings → Browser → Passwords with the warning that a forgotten one cannot be recovered. While
   set, the store key is no longer sealed by the system keystore: it is encrypted with a key
-  stretched from the primary password (scrypt, N = 2^15), so another program run by the same user
-  cannot open the store through the keystore. On macOS the user may let Touch ID open it, which
+  stretched from the primary password (scrypt, N = 2^17 since 2026-12-22; one set earlier opens with
+  its own N = 2^15 until it is changed), so another program run by the same user cannot open the
+  store through the keystore. Setting or changing it makes a new store key, encrypts every password
+  again under it and removes `passwords.json.bak` (2026-12-22). On macOS the user may let Touch ID open it, which
   keeps a keystore-sealed copy that only a Touch ID check uses. The store starts locked and locks
   again on sleep, screen lock and 15 minutes idle (`src/main/browser/primary.ts`), or with Lock
   now. While locked, the list under a field still shows usernames; picking one asks for the

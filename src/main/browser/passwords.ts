@@ -39,7 +39,7 @@ interface Store {
 	readonly key?: string;
 	// With a primary password: the store key encrypted with a key stretched from it, and, when the
 	// user allows Touch ID, a copy sealed by the keystore that only a Touch ID check opens.
-	readonly primary?: { readonly salt: string; readonly wrapped: string; readonly touch?: string };
+	readonly primary?: { readonly salt: string; readonly n?: number; readonly wrapped: string; readonly touch?: string };
 	readonly logins: Entry[];
 	// Hosts where the user chose "Never for this site".
 	readonly never?: string[];
@@ -341,9 +341,12 @@ export function exportLogins(): string {
 	return ['name,url,username,password', ...rows].join('\n') + '\n';
 }
 
-// scrypt with N = 2^15: a fraction of a second here, costly for anyone guessing offline.
-function stretch(password: string, salt: Buffer): Buffer {
-	return scryptSync(password.normalize('NFKC'), salt, 32, { N: 2 ** 15, r: 8, p: 1, maxmem: 64 * 1024 * 1024 });
+const STRETCH_N = 2 ** 17;
+
+// scrypt: a fraction of a second here, costly for anyone guessing offline. A store with no n was
+// made with N = 2^15.
+function stretch(password: string, salt: Buffer, n = 2 ** 15): Buffer {
+	return scryptSync(password.normalize('NFKC'), salt, 32, { N: n, r: 8, p: 1, maxmem: 256 * 1024 * 1024 });
 }
 
 function wrap(kek: Buffer, storeKey: Buffer): string {
@@ -378,7 +381,8 @@ export function unlockPrimary(password: string): void {
 	const wait = Math.ceil((blockedUntil - Date.now()) / 1000);
 	if (wait > 0) throw new Error(`Too many attempts. Try again in ${wait} seconds.`);
 	try {
-		storeKeys.set(file(), unwrap(stretch(password, Buffer.from(store.primary.salt, 'base64')), store.primary.wrapped));
+		const { salt, n, wrapped } = store.primary;
+		storeKeys.set(file(), unwrap(stretch(password, Buffer.from(salt, 'base64'), n), wrapped));
 		failures = 0;
 	} catch {
 		failures += 1;
@@ -417,17 +421,29 @@ export function setPrimary(current: string, next: string | null, touch: boolean)
 	}
 	if (next.length < 8) throw new Error('The primary password needs at least 8 characters.');
 	const salt = randomBytes(16);
+	const fresh = randomBytes(32);
 	const { key: _, ...rest } = store;
 	save({
 		...rest,
+		logins: store.logins.map((entry) => {
+			const password = decrypt(storeKey, entry);
+			const secret = encrypt(fresh, entry.id, entry.url, entry.username, password);
+			password.fill(0);
+			return { ...entry, secret };
+		}),
 		primary: {
 			salt: salt.toString('base64'),
-			wrapped: wrap(stretch(next, salt), storeKey),
+			n: STRETCH_N,
+			wrapped: wrap(stretch(next, salt, STRETCH_N), fresh),
 			...(touch && process.platform === 'darwin'
-				? { touch: safeStorage.encryptString(storeKey.toString('base64')).toString('base64') }
+				? { touch: safeStorage.encryptString(fresh.toString('base64')).toString('base64') }
 				: {}),
 		},
 	});
+	storeKeys.set(file(), fresh);
+	storeKey.fill(0);
+	deleted = undefined;
+	rmSync(`${file()}.bak`, { force: true });
 }
 
 // Which system keystore seals the store key.
@@ -439,11 +455,13 @@ export function keystoreName(): string {
 
 export function matchLogins(url: string): LoginListing[] {
 	if (!secure(url)) return [];
-	return (load().store?.logins ?? []).flatMap(({ id, url: at, username }) => {
-		const match = relation(url, at);
-		if (!match) return [];
-		return [{ id, url: at, username, ...(match === 'related' ? { savedFor: host(at) } : {}) }];
-	});
+	return (load().store?.logins ?? [])
+		.flatMap(({ id, url: at, username }): LoginListing[] => {
+			const match = relation(url, at);
+			if (!match) return [];
+			return [{ id, url: at, username, ...(match === 'related' ? { savedFor: host(at) } : {}) }];
+		})
+		.sort((a, b) => Number(Boolean(a.savedFor)) - Number(Boolean(b.savedFor)));
 }
 
 // Returned only to the fill code in main, never over IPC, never to the model. The password is a

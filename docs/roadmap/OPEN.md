@@ -326,7 +326,8 @@ Ten browser rows were fixed on 2026-12-17, each checked with a driver or a bare 
 the app and none run in the app: the medium rows 26.16, 26.50 and 26.98 and the low rows 26.21,
 26.31, 26.32, 26.53, 26.122, 26.123 and 26.141. 26.50 marks a deleted workspace's partition folder
 and removes it at the next start; folders orphaned before that stay. The case 26.98 left open, a
-large download whose bar is dismissed before its hash is done, was fixed on 2026-12-21.
+large download whose bar is dismissed before its hash is done, was fixed on 2026-12-21. 26.75, the
+cost of guessing a primary password, was fixed on 2026-12-22 and checked the same way.
 
 Fifteen rows were found in the re-check, in the work done after the audit. Most of them sit in
 uncommitted changes (the start and main windows, setup, and the provider plugins moved to the
