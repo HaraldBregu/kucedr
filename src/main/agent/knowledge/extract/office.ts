@@ -24,9 +24,9 @@ export async function officeText(bytes: Buffer, extension: string): Promise<RagS
 
 	if (extension === '.docx') {
 		const xml = (await read('word/document.xml'))
-			.replace(/<w:(instrText|delText)\b[^>]*>[\s\S]*?<\/w:\1>/g, '')
-			.replace(/<w:tab\b[^>]*\/>/g, '\t');
-		return [{ text: markupText(xml, /<\/w:p>|<w:br\b[^>]*\/>/g) }];
+			.replace(/<w:(instrText|delText)\b[^<>]*>[^<]*<\/w:\1>/g, '')
+			.replace(/<w:tab\b[^<>]*\/>/g, '\t');
+		return [{ text: markupText(xml, /<\/w:p>|<w:br\b[^<>]*\/>/g) }];
 	}
 	if (extension === '.pptx') {
 		const slides = archive.files
@@ -37,35 +37,35 @@ export async function officeText(bytes: Buffer, extension: string): Promise<RagS
 		for (const slide of slides)
 			segments.push({
 				label: `slide ${slide.number}`,
-				text: markupText(await read(slide.path), /<\/a:p>|<a:br\b[^>]*\/>/g),
+				text: markupText(await read(slide.path), /<\/a:p>|<a:br\b[^<>]*\/>/g),
 			});
 		return segments;
 	}
 	if (extension === '.xlsx') {
-		const shared = [...(await read('xl/sharedStrings.xml')).matchAll(/<si\b[^>]*>([\s\S]*?)<\/si>/g)].map(
+		const shared = [...(await read('xl/sharedStrings.xml')).matchAll(/<si\b[^<>]*>([\s\S]*?)<\/si>/g)].map(
 			(item) =>
 				decodeEntities(
-					[...item[1].replace(/<rPh\b[\s\S]*?<\/rPh>/g, '').matchAll(/<t\b[^>]*>([\s\S]*?)<\/t>/g)]
+					[...item[1].replace(/<rPh\b[\s\S]*?<\/rPh>/g, '').matchAll(/<t\b[^<>]*>([^<]*)<\/t>/g)]
 						.map((text) => text[1])
 						.join('')
 				)
 		);
 		const targets = new Map(
-			[...(await read('xl/_rels/workbook.xml.rels')).matchAll(/<Relationship\b[^>]*>/g)].map((tag) => {
+			[...(await read('xl/_rels/workbook.xml.rels')).matchAll(/<Relationship\b[^<>]*>/g)].map((tag) => {
 				const target = attribute(tag[0], 'Target');
 				return [attribute(tag[0], 'Id'), target.startsWith('/') ? target.slice(1) : `xl/${target}`];
 			})
 		);
 		const segments: RagSegment[] = [];
-		for (const sheet of (await read('xl/workbook.xml')).matchAll(/<sheet\b[^>]*>/g)) {
+		for (const sheet of (await read('xl/workbook.xml')).matchAll(/<sheet\b[^<>]*>/g)) {
 			const target = targets.get(attribute(sheet[0], 'r:id'));
 			if (!target) continue;
-			const rows = [...(await read(target)).matchAll(/<row\b[^>]*>([\s\S]*?)<\/row>/g)].map((row) =>
-				[...row[1].matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)]
+			const rows = [...(await read(target)).matchAll(/<row\b[^<>]*>([\s\S]*?)<\/row>/g)].map((row) =>
+				[...row[1].matchAll(/<c\b([^<>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)]
 					.map(([, attributes, body = '']) => {
 						const type = attribute(attributes, 't');
 						if (type === 'inlineStr') return markupText(body, /<\/t>/g).replace(/\n/g, ' ');
-						const value = decodeEntities(/<v>([\s\S]*?)<\/v>/.exec(body)?.[1] ?? '');
+						const value = decodeEntities(/<v>([^<]*)<\/v>/.exec(body)?.[1] ?? '');
 						return type === 's' ? (shared[Number(value)] ?? '') : value;
 					})
 					.filter(Boolean)
@@ -75,12 +75,12 @@ export async function officeText(bytes: Buffer, extension: string): Promise<RagS
 		}
 		return segments;
 	}
-	const xml = (await read('content.xml')).replace(/<text:s\b[^>]*\/>/g, ' ').replace(/<text:tab\b[^>]*\/>/g, '\t');
+	const xml = (await read('content.xml')).replace(/<text:s\b[^<>]*\/>/g, ' ').replace(/<text:tab\b[^<>]*\/>/g, '\t');
 	return [
 		{
 			text: markupText(
 				xml,
-				/<\/text:(p|h)>|<text:line-break\b[^>]*\/>|<\/table:table-row>/g,
+				/<\/text:(p|h)>|<text:line-break\b[^<>]*\/>|<\/table:table-row>/g,
 				/<\/table:table-cell>/g
 			),
 		},
