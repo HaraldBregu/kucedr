@@ -61,6 +61,14 @@ export function botTool(jobs: BotJobs, chain: readonly string[], coding?: Pick<C
 			.refine(
 				({ action, name, updates, properties }) => action !== 'update' || updates !== undefined || (Boolean(name) && Object.keys(properties ?? {}).length > 0),
 				'update: nothing to change. Pass updates, or name with the fields that change inside properties.'
+			)
+			.refine(
+				({ action, bots, properties }) =>
+					action !== 'create' ||
+					(bots ?? (properties ? [properties] : [])).every(
+						(bot) => bot.name && bot.description && bot.image && bot.color && (bot.toolsOff || bot.harness)
+					),
+				'create: each bot needs name, description, image, color and toolsOff, or harness in place of toolsOff.'
 			),
 		access: ({ action, bots, updates, properties }) => {
 			if (action !== 'create' && action !== 'update') return {};
