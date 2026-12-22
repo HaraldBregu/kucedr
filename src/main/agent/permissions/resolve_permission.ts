@@ -65,7 +65,7 @@ export function resolvePermission({
 						!permissions[kind].allow.some((rule) => !isRedirected(rule.root, writable) && ruleMatches(rule, target)) &&
 						!(
 							kind === 'read' &&
-							(isSkillTarget(target) ||
+							(isSkillTarget(target, writable) ||
 								(!access.folders && hasToolPermission(context, path.dirname(target))))
 						) &&
 						!(kind === 'write' && hasCreatedFile(context, target))

@@ -328,6 +328,7 @@ export class ExecSandbox {
 		];
 		const denyRead = [...explicitReadDenies, ...guarded.read, ...sandboxCredentials(), ...privateKeys()];
 		const closed = [...explicitReadDenies, ...sandboxCredentials(), currentWorkspace().sessions];
+		const skills = skillRoots().filter((root) => !isRedirected(root, roots(permissions.exec.allow)));
 		const windowsPath = this.vendoredWindowsPath();
 		const seccompPath = this.vendoredSeccompPath();
 		const reads =
@@ -337,7 +338,7 @@ export class ExecSandbox {
 						allowRead: [
 							...new Set([
 								...roots(permissions.read.allow.filter(intact)),
-								...skillRoots().filter((root) => !isProtectedTarget(root, 'read', guarded)),
+								...skills.filter((root) => !isProtectedTarget(root, 'read', guarded)),
 							]),
 						],
 					}
@@ -347,7 +348,7 @@ export class ExecSandbox {
 							...roots(permissions.read.allow.filter(intact)),
 							...roots(execAllow),
 							...approved.map((grant) => grant.root),
-							...skillRoots(),
+							...skills,
 						],
 						[temporary, ...toolFolders(), ...(process.platform === 'linux' ? [seccompPath] : [])],
 						[...roots(execAllow), temporary, ...approvedRoots],

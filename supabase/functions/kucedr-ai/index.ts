@@ -117,8 +117,13 @@ Deno.serve(async (request) => {
 			EdgeRuntime.waitUntil(charge(undefined));
 			return new Response(upstream.body, { status: upstream.status, headers: responseHeaders });
 		}
-		const [client, meter] = upstream.body.tee();
-		EdgeRuntime.waitUntil(new Response(meter).text().then((text) => charge(usage(text))));
+		const [meter, client] = upstream.body.tee();
+		EdgeRuntime.waitUntil((async () => {
+			const decoder = new TextDecoder();
+			let text = '';
+			for await (const chunk of meter) text += decoder.decode(chunk, { stream: true });
+			await charge(usage(text + decoder.decode()));
+		})().catch((error) => console.error('kucedr-ai: reply not metered', error instanceof Error ? error.message : error)));
 		return new Response(client, { status: upstream.status, headers: responseHeaders });
 	} catch (error) {
 		console.error('kucedr-ai:', error instanceof Error ? error.message : error);
