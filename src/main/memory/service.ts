@@ -166,8 +166,19 @@ export class Memory implements MemoryService {
 			const sources =
 				config.enabled && !this.state.config.enabled ? await this.dependencies.sources() : [];
 			this.invalidate();
-			if (sources.length) this.withhold(sources);
-			this.persist({ ...this.state, config });
+			const state = { ...this.state, config };
+			for (const { id, messages } of sources) {
+				const seen = new Set(state.checkpoints[id]);
+				const fingerprints = messages.map((message) => message.fingerprint);
+				const held = fingerprints.filter((value) => !seen.has(value));
+				if (!held.length) continue;
+				state.withheld = {
+					...state.withheld,
+					[id]: [...(state.withheld?.[id] ?? []), ...held],
+				};
+				state.checkpoints = { ...state.checkpoints, [id]: fingerprints };
+			}
+			this.persist(state);
 			return this.getConfig();
 		});
 	}
