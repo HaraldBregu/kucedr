@@ -12,7 +12,7 @@ Should the agent reach the knowledge base through a tool, or should the knowledg
 
 | | Size | How often it is relevant | How it reaches the model |
 | --- | --- | --- | --- |
-| Memory | Small, curated | Almost every run | Loaded every run (run context) |
+| Memory | Small, curated | Almost every run | Loaded every run (system prompt) |
 | Knowledge | Large, up to 20,000 files | Some runs | **A short card every run, plus content through a tool** |
 
 ## Options compared

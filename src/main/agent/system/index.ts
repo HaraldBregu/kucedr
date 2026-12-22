@@ -1,5 +1,6 @@
 export { addBasePrompt } from './system_add_base_prompt';
 export { addFilesystemPrompt } from './system_add_filesystem_prompt';
+export { addMemoryPrompt } from './system_add_memory_prompt';
 export { addToolsPrompt } from './system_add_tools_prompt';
 export { addWorkspacePrompt } from './system_add_workspace_prompt';
 export { buildProfileContext } from './system_build_profile_context';

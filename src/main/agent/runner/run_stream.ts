@@ -21,6 +21,7 @@ import {
 } from '../session';
 import { rememberSkill } from '../context';
 import {
+	addMemoryPrompt,
 	buildProfileContext,
 	buildRunContext,
 	buildSystemPrompt,
@@ -512,7 +513,7 @@ async function* loop(
 			!anonymous &&
 			storedMemory !== null &&
 			options.memory?.getConfig().includeInPrompt
-				? promptMemory(storedMemory, input.message)
+				? promptMemory(storedMemory, '')
 				: '';
 		const knowledge = (search?.eligible() ?? tools).some((tool) => tool.id === 'knowledge');
 		if (knowledge) warmRag();
@@ -522,7 +523,6 @@ async function* loop(
 			session,
 			await buildRunContext(
 				config,
-				memoryContext,
 				options.instructions === undefined,
 				[knowledge ? knowledgeCard() : '', mcpServersPrompt() || (hadServers ? noServers : '')]
 					.filter(Boolean)
@@ -603,6 +603,7 @@ async function* loop(
 					false,
 					profile
 				);
+				builtPrompt = addMemoryPrompt(builtPrompt, memoryContext);
 				if (parts.ending) builtPrompt += `\n\n${parts.ending}`;
 				promptKey = turnKey;
 			}

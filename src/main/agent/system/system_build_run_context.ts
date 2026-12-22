@@ -4,7 +4,6 @@ import { addFilesystemPrompt } from './system_add_filesystem_prompt';
 
 export async function buildRunContext(
 	config: Config,
-	memory = '',
 	clock = true,
 	knowledge = '',
 	work = ''
@@ -14,12 +13,6 @@ export async function buildRunContext(
 	prompt = await addFilesystemPrompt(config, prompt);
 	if (clock) prompt = addClockPrompt(prompt);
 	if (knowledge) prompt += `\n\n${knowledge}`;
-	const body = memory
-		.trim()
-		.replace(/^#\s+MEMORY(?:\.md)?[^\n]*(?:\n|$)/i, '')
-		.trim();
-	if (body)
-		prompt += `\n\n## Memory\nUse memory as durable background context about the user, preferences, projects, and prior decisions. Apply it only when relevant. Prefer the current user request and live tool results when they conflict with memory.\n<memory>\n${body}\n</memory>`;
 	if (work) prompt += `\n\n${work}`;
 	return prompt;
 }

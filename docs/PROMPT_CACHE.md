@@ -336,3 +336,10 @@ Not confirmed: a live OpenAI call, and the unit suite. Re-measure turn 1 of new 
 - The OpenAI check above still passes.
 
 **Live on OpenRouter (2026-11-15, run by the user):** the first call reported `cachedTokens: 0, cacheWriteTokens: 18849`. The next reported `cachedTokens: 18849, cacheWriteTokens: 3168`: the whole earlier prefix was read and only the new turn was written. Grok and gpt-5.6+ are not yet confirmed live. Gemini on OpenRouter is left on implicit caching. OpenRouter uses only the last explicit breakpoint for Gemini, so a system breakpoint would stop the history from being cached.
+
+## Memory back in the system prompt (2026-12-22)
+
+- The owner wants memory in the system prompt, not in the messages. `addMemoryPrompt` (`system/system_add_memory_prompt.ts`) adds it near the end of the system prompt; the run context keeps the file listing, the clock, knowledge, MCP servers and work.
+- The clock was what changed on every run. The facts change only when memory is rewritten, and then the next run misses the cache from the memory section on, history included.
+- Summaries were ranked against each message, so they would have changed the system prompt on almost every run. They are no longer sent to the chat.
+- Chats from before this change keep the memory in their stored run contexts; `session_scrub_run_context.ts` still removes forgotten facts from them.
