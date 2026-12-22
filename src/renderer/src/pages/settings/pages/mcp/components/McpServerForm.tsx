@@ -123,6 +123,7 @@ export function McpServerForm({
 	const initialized = useRef(false);
 	const submitRef = useRef(onSubmit);
 	const pending = useRef<(() => void) | null>(null);
+	const sentUrl = useRef(url);
 
 	useEffect(() => {
 		submitRef.current = onSubmit;
@@ -214,10 +215,11 @@ export function McpServerForm({
 		if (!isValid) return;
 		const run = (): void => {
 			pending.current = null;
+			sentUrl.current = url;
 			void save();
 		};
 		pending.current = run;
-		const timeout = window.setTimeout(run, 500);
+		const timeout = window.setTimeout(run, url === sentUrl.current ? 500 : 0);
 		return () => window.clearTimeout(timeout);
 	}, [
 		approval,
