@@ -19,6 +19,8 @@ if (
 	app.exit(1);
 }
 
+if (process.defaultApp && !app.commandLine.hasSwitch('user-data-dir'))
+	app.setPath('userData', `${app.getPath('userData')}_debug`);
 restrictUserData();
 setStartupProxy();
 setupVpn(app.isPackaged);
@@ -49,6 +51,7 @@ app.on('open-url', (event, url) => {
 if (!app.requestSingleInstanceLock()) {
 	app.quit();
 } else {
+	if (process.defaultApp) app.on('will-quit', () => app.removeAsDefaultProtocolClient(APP_SCHEME));
 	app.on('second-instance', (_event, commandLine) => {
 		if (authLinks.pushArguments(commandLine) || pluginLinks.pushArguments(commandLine)) return;
 		const existingWindow = BrowserWindow.getAllWindows().find((win) => !win.isDestroyed());

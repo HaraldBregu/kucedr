@@ -10,6 +10,7 @@ import { formatUploadedTextFile } from '../attachments';
 import { addAssistantMessage, recordTurn, toResult, type SessionState } from '../session';
 import { isAnonymous } from '../session/session_is_anonymous';
 import { toTextContent } from '../session/session_to_text_content';
+import { debugNote } from '../system/debug';
 import type { RuntimeEvent, RuntimeInput } from '../types';
 import { interaction } from './interaction';
 import { deliverFollowUps } from './run_follow_ups';
@@ -88,7 +89,7 @@ export async function* harness(
 						folder: workspace.files,
 						task: [task, ...texts].filter(Boolean).join('\n\n'),
 						files,
-						system: input.botPrompt,
+						system: input.botPrompt && input.botPrompt + debugNote(),
 						instructions,
 						note: input.botRemote ? undefined : botOthers(coding, session.sessionsPath, session.id),
 						model: modelId,

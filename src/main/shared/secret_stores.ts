@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { userDataLocation } from './user_data_location';
 
@@ -20,5 +22,9 @@ export const SECRET_STORES: readonly (readonly string[])[] = [
 export const CODER_SHARED = ['sessions', 'workspaces', 'projects.json', 'settings.json'];
 
 export function secretStores(): string[] {
-	return SECRET_STORES.map((segments) => path.join(userDataLocation(), ...segments));
+	const installed = path.join(os.homedir(), '.kucedr');
+	return [
+		...SECRET_STORES.map((segments) => path.join(userDataLocation(), ...segments)),
+		...(process.defaultApp && existsSync(installed) ? [installed] : []),
+	];
 }

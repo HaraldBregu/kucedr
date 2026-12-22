@@ -54,6 +54,9 @@ export function protectedRoots(): { read: string[]; write: string[]; writable: s
 		...system,
 		...browserProfiles,
 		path.join(app.getPath('sessionData'), 'Partitions'),
+		...(process.defaultApp
+			? [path.join(app.getPath('appData'), app.getName(), 'Partitions')].filter((folder) => existsSync(folder))
+			: []),
 		...(workspace.id === DEFAULT_WORKSPACE ? [] : [base.files]),
 		...otherSessions(base.sessions, workspace.id),
 		...others.map((record) => record.folder),
