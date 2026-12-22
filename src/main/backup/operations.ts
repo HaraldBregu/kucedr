@@ -151,6 +151,10 @@ export class StorageOperations {
 		result: StorageTransferResult,
 		transferred: number
 	): StorageOperationStatus {
+		const others =
+			'others' in result && result.others
+				? [...new Set(result.others.map((prefix) => prefix.replace(/(~[0-9a-f]{8})?\/$/, '')))]
+				: [];
 		return this.publish({
 			...running,
 			state:
@@ -164,6 +168,7 @@ export class StorageOperations {
 			skipped: result.skipped?.length ?? 0,
 			...('unchanged' in result && result.unchanged ? { unchanged: result.unchanged } : {}),
 			failed: result.failed.length,
+			...(others.length ? { others } : {}),
 			...(result.failed.length ? { error: result.failed[0].error } : {}),
 			revision: ++this.revision,
 		});

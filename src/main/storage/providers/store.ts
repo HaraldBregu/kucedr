@@ -24,82 +24,106 @@ export class StorageProviderStore {
 	) {}
 
 	list(): StorageProvider[] {
-		return this.read().map(storageProviderSummary);
+		const storage = this.store.get('storage');
+		if (storage.length) this.assertAvailable();
+		return storage.map((value) => {
+			const provider = this.open(value);
+			if (provider) return storageProviderSummary(provider);
+			const { encryptedSecretAccessKey: _secret, encryptedPassphrase, ...metadata } = value;
+			return {
+				...metadata,
+				hasSecretAccessKey: false,
+				hasPassphrase: Boolean(encryptedPassphrase),
+			};
+		});
 	}
 
 	resolve(id: unknown): StoredStorageProvider {
 		if (!id) throw new Error('Select a storage provider for cloud backup.');
 		const identifier = storageProviderIdentifier(id);
-		const provider = this.read().find((entry) => entry.id === identifier);
-		if (!provider) throw new Error('The selected storage provider was not found.');
+		const stored = this.store.get('storage').find((entry) => entry.id === identifier);
+		if (!stored) throw new Error('The selected storage provider was not found.');
+		this.assertAvailable();
+		const provider = this.open(stored);
+		if (!provider)
+			throw new Error(
+				'The saved keys of this storage provider could not be opened. Enter them again in its settings.'
+			);
 		return provider;
 	}
 
 	save(value: unknown): StorageProvider {
 		const input = normalizeStorageProvider(value);
 		this.assertAvailable();
-		const providers = this.read();
-		const index = input.id ? providers.findIndex((provider) => provider.id === input.id) : -1;
+		const storage = [...this.store.get('storage')];
+		const index = input.id ? storage.findIndex((entry) => entry.id === input.id) : -1;
 		if (input.id && index === -1) throw new Error('Storage provider was not found.');
-		const secretAccessKey = input.secretAccessKey || providers[index]?.secretAccessKey;
+		const current = index === -1 ? undefined : this.open(storage[index]);
+		const secretAccessKey = input.secretAccessKey || current?.secretAccessKey;
 		if (!secretAccessKey) throw new Error('Storage secret access key is required.');
+		if (!current && storage[index]?.encryptedPassphrase && !input.passphrase && input.passphrase !== null)
+			throw new Error('The saved backup passphrase could not be opened. Enter it again, or remove it.');
 		const provider: StoredStorageProvider = {
 			...input,
 			id: input.id ?? randomUUID(),
 			secretAccessKey,
-			passphrase: input.passphrase || providers[index]?.passphrase,
+			passphrase: input.passphrase === null ? undefined : input.passphrase || current?.passphrase,
 		};
-		if (index === -1) providers.push(provider);
-		else providers[index] = provider;
-		this.write(providers);
+		if (index === -1) storage.push(this.seal(provider));
+		else storage[index] = this.seal(provider);
+		this.write(storage);
 		return storageProviderSummary(provider);
 	}
 
 	remove(id: unknown): boolean {
 		const identifier = storageProviderIdentifier(id);
-		const providers = this.read();
-		const remaining = providers.filter((provider) => provider.id !== identifier);
-		if (remaining.length === providers.length) return false;
+		const storage = this.store.get('storage');
+		if (storage.length) this.assertAvailable();
+		const remaining = storage.filter((entry) => entry.id !== identifier);
+		if (remaining.length === storage.length) return false;
 		this.write(remaining);
 		return true;
 	}
 
-	private read(): StoredStorageProvider[] {
-		const storage = this.store.get('storage');
-		if (!storage.length) return [];
-		this.assertAvailable();
+	private open(value: PersistedStorageProvider): StoredStorageProvider | undefined {
 		try {
-			return storage.map((value) => {
-				const { encryptedSecretAccessKey, encryptedPassphrase, ...metadata } = value;
-				const provider = normalizeStorageProvider({
-					...metadata,
-					secretAccessKey: this.encryption.decryptString(
-						Buffer.from(encryptedSecretAccessKey, 'base64')
-					),
-					passphrase: encryptedPassphrase
-						? this.encryption.decryptString(Buffer.from(encryptedPassphrase, 'base64'))
-						: undefined,
-				});
-				if (!provider.id || !provider.secretAccessKey)
-					throw new Error('Invalid storage provider data.');
-				return { ...provider, id: provider.id, secretAccessKey: provider.secretAccessKey };
+			const { encryptedSecretAccessKey, encryptedPassphrase, ...metadata } = value;
+			const provider = normalizeStorageProvider({
+				...metadata,
+				secretAccessKey: this.encryption.decryptString(
+					Buffer.from(encryptedSecretAccessKey, 'base64')
+				),
+				passphrase: encryptedPassphrase
+					? this.encryption.decryptString(Buffer.from(encryptedPassphrase, 'base64'))
+					: undefined,
 			});
+			if (!provider.id || !provider.secretAccessKey) return undefined;
+			return {
+				...provider,
+				id: provider.id,
+				secretAccessKey: provider.secretAccessKey,
+				passphrase: provider.passphrase ?? undefined,
+			};
 		} catch {
-			throw new Error('Saved storage providers could not be opened.');
+			return undefined;
 		}
 	}
 
-	private write(providers: StoredStorageProvider[]): void {
-		this.assertAvailable();
-		const storage: PersistedStorageProvider[] = providers.map(
-			({ secretAccessKey, passphrase, ...provider }) => ({
-				...provider,
-				encryptedSecretAccessKey: this.encryption.encryptString(secretAccessKey).toString('base64'),
-				...(passphrase
-					? { encryptedPassphrase: this.encryption.encryptString(passphrase).toString('base64') }
-					: {}),
-			})
-		);
+	private seal({
+		secretAccessKey,
+		passphrase,
+		...provider
+	}: StoredStorageProvider): PersistedStorageProvider {
+		return {
+			...provider,
+			encryptedSecretAccessKey: this.encryption.encryptString(secretAccessKey).toString('base64'),
+			...(passphrase
+				? { encryptedPassphrase: this.encryption.encryptString(passphrase).toString('base64') }
+				: {}),
+		};
+	}
+
+	private write(storage: PersistedStorageProvider[]): void {
 		this.store.set('storage', storage);
 		restrictSettingsFile(this.store.path);
 	}
