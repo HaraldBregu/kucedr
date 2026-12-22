@@ -8,7 +8,7 @@ export function describeSchedule(expression: string | undefined, t: Translate): 
 
 	const [minute, hour, dayOfMonth, month, dayOfWeek] = fields;
 	const time =
-		hour !== '*' && minute !== '*' ? `${hour.padStart(2, '0')}:${minute.padStart(2, '0')}` : '';
+		/^\d+$/.test(hour) && /^\d+$/.test(minute) ? `${hour.padStart(2, '0')}:${minute.padStart(2, '0')}` : '';
 	if (minute === '*' && hour === '*' && dayOfMonth === '*' && month === '*' && dayOfWeek === '*') {
 		return t('settings.cron.schedule.everyMinute');
 	}
@@ -33,13 +33,11 @@ export function describeSchedule(expression: string | undefined, t: Translate): 
 	) {
 		return t('settings.cron.schedule.everyHours', { count: hour.slice(2) });
 	}
-	if (dayOfMonth === '1' && month === '*' && dayOfWeek === '*') {
-		return time
-			? t('settings.cron.schedule.monthlyAt', { time })
-			: t('settings.cron.schedule.monthly');
+	if (time && dayOfMonth === '1' && month === '*' && dayOfWeek === '*') {
+		return t('settings.cron.schedule.monthlyAt', { time });
 	}
-	if (dayOfMonth === '*' && month === '*' && dayOfWeek === '*') {
-		return time ? t('settings.cron.schedule.dailyAt', { time }) : t('settings.cron.schedule.daily');
+	if (time && dayOfMonth === '*' && month === '*' && dayOfWeek === '*') {
+		return t('settings.cron.schedule.dailyAt', { time });
 	}
 	return expression;
 }

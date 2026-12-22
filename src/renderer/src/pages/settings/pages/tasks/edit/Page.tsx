@@ -23,6 +23,7 @@ import {
 import { ORDERED_AGENT_TOOL_GROUPS } from '../../assistant/tools/groups';
 import { describeSchedule } from '../schedule';
 import { DEFAULT_MONTH_COST, DEFAULT_RUN_TOKENS } from '../defaults';
+import { unfinished } from './unfinished';
 import { hookUrl } from '@shared/hook';
 
 const TOOLS = ORDERED_AGENT_TOOL_GROUPS.filter((group) => group.titleKey !== 'tasks').flatMap(
@@ -43,7 +44,7 @@ const TaskEditPage: React.FC = () => {
 	const [name, setName] = useState('');
 	const [prompt, setPrompt] = useState('');
 	const [cronExpression, setCronExpression] = useState('');
-	const [toolsAllow, setToolsAllow] = useState<string[]>([]);
+	const [toolsAllow, setToolsAllow] = useState<string[] | undefined>([]);
 	const [catchUp, setCatchUp] = useState(false);
 	const [propose, setPropose] = useState(false);
 	const [watchOn, setWatchOn] = useState(false);
@@ -54,6 +55,8 @@ const TaskEditPage: React.FC = () => {
 	const [hookPort, setHookPort] = useState<number | undefined>();
 	const [hookToken, setHookToken] = useState('');
 	const [queueText, setQueueText] = useState('');
+	const [loadedQueue, setLoadedQueue] = useState<string | undefined>();
+	const [queueTouched, setQueueTouched] = useState(false);
 	const [retries, setRetries] = useState('');
 	const [dead, setDead] = useState(0);
 	const [clearDead, setClearDead] = useState(false);
@@ -76,7 +79,7 @@ const TaskEditPage: React.FC = () => {
 				setName(task.name);
 				setPrompt(task.prompt);
 				setCronExpression(task.cronExpression ?? '');
-				setToolsAllow(task.toolsAllow ?? []);
+				setToolsAllow(task.toolsAllow);
 				setCatchUp(task.catchUp === true);
 				setPropose(task.propose === true);
 				setHookOn(Boolean(task.webhook));
@@ -84,7 +87,9 @@ const TaskEditPage: React.FC = () => {
 				setWatchFolder(task.fileTrigger?.folder ?? '');
 				setWatchSuffix(task.fileTrigger?.suffix ?? '');
 				setWatchQuiet(task.fileTrigger?.quietSeconds?.toString() ?? '');
-				setQueueText(task.queue?.items.map((item) => item.text).join('\n') ?? '');
+				const queueLines = task.queue?.items.map((item) => item.text).join('\n');
+				setQueueText(queueLines ?? '');
+				setLoadedQueue(queueLines);
 				setRetries(task.queue?.retries?.toString() ?? '');
 				setDead(task.queue?.dead.length ?? 0);
 				setProviderId(task.model?.providerId ?? '');
@@ -116,13 +121,17 @@ const TaskEditPage: React.FC = () => {
 				...(monthCost.trim() ? { monthMicros: Math.round(Number(monthCost) * 1_000_000) } : {}),
 			};
 			const model = providerId && modelId ? { providerId, modelId } : undefined;
-			const queue =
-				queueText.trim() || (dead > 0 && !clearDead)
-					? {
-							items: queueText.split('\n'),
-							clearDead,
-							...(retries.trim() ? { retries: Number(retries) } : {}),
-						}
+			const stored = id
+				? (await window.tasks.list()).find((item) => item.id === id)?.queue
+				: undefined;
+			const items = stored?.items.map((item) => item.text) ?? [];
+			const queueOptions = { clearDead, ...(retries.trim() ? { retries: Number(retries) } : {}) };
+			const queue = queueTouched
+				? queueText.trim() || (stored && stored.dead.length > 0 && !clearDead)
+					? { items: unfinished(queueText, loadedQueue ?? '', items.join('\n')), ...queueOptions }
+					: null
+				: stored && (clearDead || retries.trim() !== (stored.retries?.toString() ?? ''))
+					? { items, ...queueOptions }
 					: undefined;
 			const fileTrigger = watchOn
 				? {
@@ -131,10 +140,10 @@ const TaskEditPage: React.FC = () => {
 						...(watchQuiet.trim() ? { quietSeconds: Number(watchQuiet) } : {}),
 					}
 				: undefined;
-			const request = { name, prompt, cronExpression, toolsAllow, catchUp, propose, ceilings, model, queue, fileTrigger };
+			const request = { name, prompt, cronExpression, toolsAllow, catchUp, propose, ceilings, model, fileTrigger };
 			const task = id
-				? await window.tasks.update(id, { ...request, model: model ?? null, queue: queue ?? null, fileTrigger: fileTrigger ?? null })
-				: await window.tasks.create(request);
+				? await window.tasks.update(id, { ...request, model: model ?? null, queue, fileTrigger: fileTrigger ?? null })
+				: await window.tasks.create({ ...request, queue: queue ?? undefined });
 			navigate(`/settings/tasks/${encodeURIComponent(task.id)}/detail`);
 		} catch (caught) {
 			setError(caught instanceof Error ? caught.message : t('settings.cron.form.saveError'));
@@ -410,13 +419,18 @@ const TaskEditPage: React.FC = () => {
 								<SettingsField
 									id="task-queue"
 									label={t('settings.cron.queue.label')}
-									description={t('settings.cron.queue.hint')}
+									description={t(
+										loadedQueue === '' && !queueTouched ? 'settings.cron.queue.empty' : 'settings.cron.queue.hint'
+									)}
 								>
 									<Textarea
 										id="task-queue"
 										className="min-h-24"
 										value={queueText}
-										onChange={(event) => setQueueText(event.target.value)}
+										onChange={(event) => {
+											setQueueText(event.target.value);
+											setQueueTouched(true);
+										}}
 									/>
 								</SettingsField>
 								<SettingsField
@@ -493,9 +507,9 @@ const TaskEditPage: React.FC = () => {
 										actions={
 											<Checkbox
 												aria-label={tool.name}
-												checked={toolsAllow.includes(tool.id)}
+												checked={toolsAllow?.includes(tool.id) ?? true}
 												onCheckedChange={(checked) =>
-													setToolsAllow((current) =>
+													setToolsAllow((current = TOOLS.map((item) => item.id)) =>
 														checked
 															? [...current, tool.id]
 															: current.filter((item) => item !== tool.id)
