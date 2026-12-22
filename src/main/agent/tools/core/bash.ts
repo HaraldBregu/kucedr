@@ -201,7 +201,7 @@ async function runExec(
 		newlines += chunk.split('\n').length - 1;
 		if (!log && (bytes > MAX_BYTES || newlines >= MAX_LINES)) {
 			mkdirSync(sandbox.temporaryDirectory, { recursive: true });
-			log = createWriteStream(logPath);
+			log = createWriteStream(logPath, { flags: 'wx' });
 			log.on('error', () => undefined);
 			log.write(output);
 		}
