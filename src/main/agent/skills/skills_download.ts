@@ -14,6 +14,7 @@ export async function downloadSkill(id: string): Promise<SkillDownloadResult | u
 	});
 	if (!targets) return undefined;
 	const destination = path.join(targets[0], path.basename(folder));
+	if (fs.existsSync(destination)) throw new Error(`"${destination}" already exists. Choose another folder.`);
 	fs.cpSync(folder, destination, { recursive: true, dereference: true });
 	return { id, destinationPath: destination, name: readSkill(folder, id)?.name };
 }

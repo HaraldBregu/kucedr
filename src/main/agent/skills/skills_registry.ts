@@ -30,8 +30,18 @@ export function createSkillRegistrySnapshot(harness?: string): SkillRegistrySnap
 		if (!fs.existsSync(directory)) continue;
 		const external = source !== 'user' && source !== 'plugin';
 		// Harnesses link their skills in (Claude Code points at ~/.agents/skills), so external roots follow links.
-		const entries = fs
-			.readdirSync(directory, { withFileTypes: true })
+		let listed: fs.Dirent[];
+		try {
+			listed = fs.readdirSync(directory, { withFileTypes: true });
+		} catch (error) {
+			diagnostics.push({
+				level: 'error',
+				code: 'unreadable-source',
+				message: `${sourceName ?? source}: ${error instanceof Error ? error.message : String(error)}`,
+			});
+			continue;
+		}
+		const entries = listed
 			.filter((entry) => (entry.isDirectory() || (external && entry.isSymbolicLink())) && !entry.name.startsWith('.'))
 			.sort((left, right) => left.name.localeCompare(right.name));
 		for (const entry of entries) {
