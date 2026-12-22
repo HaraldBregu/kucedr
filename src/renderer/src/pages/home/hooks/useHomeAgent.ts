@@ -44,18 +44,24 @@ function messageId(prefix: string): string {
 	return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
+const parkedFollowUps = new Map<
+	string,
+	{ sessionId: string; workspace: string; followUps: AgentFollowUp[] }
+>();
+
 export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) => void }) {
 	const { chatState, dispatchChat } = useHomeAgentContext();
 	const { sessionId, setSessionId } = useChatSession();
 	const adoptedSessionIdRef = useRef<string | undefined>(undefined);
 	const [input, setInput] = useState(() => readDraft(sessionId));
 	const draftRef = useRef({ sessionId, text: input, dirty: false });
+	const workspaceRef = useRef(active.id);
 	const unsentRef = useRef<{ runId: string; sessionId: string } | undefined>(undefined);
 	const flushDraft = useCallback((): void => {
 		const draft = draftRef.current;
 		if (!draft.dirty) return;
 		draft.dirty = false;
-		saveDraft(draft.sessionId, draft.text);
+		saveDraft(draft.sessionId, draft.text, workspaceRef.current);
 	}, []);
 	const [replyTo, setReplyTo] = useState<Pick<AgentMessage, 'id' | 'content'> | null>(null);
 	const [isLoading, setIsLoading] = useState(false);
@@ -75,9 +81,6 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 	const currentSessionIdRef = useRef(sessionId);
 	const [followUps, setFollowUps] = useState<AgentFollowUp[]>([]);
 	const followUpsRef = useRef<AgentFollowUp[]>([]);
-	const parkedFollowUpsRef = useRef(
-		new Map<string, { sessionId: string; followUps: AgentFollowUp[] }>()
-	);
 	const sendPromptRef = useRef<
 		(prompt: string, files?: File[], options?: { preserveInput?: boolean }) => Promise<boolean>
 	>(undefined);
@@ -92,20 +95,24 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 		setInput((current) => [queued, current].filter(Boolean).join('\n\n'));
 	}, [updateFollowUps]);
 	const settleParkedFollowUps = useCallback((runId: string): void => {
-		const parked = parkedFollowUpsRef.current.get(runId);
+		const parked = parkedFollowUps.get(runId);
 		if (!parked) return;
-		parkedFollowUpsRef.current.delete(runId);
+		parkedFollowUps.delete(runId);
 		const queued = escapeMarkdown(parked.followUps.map((followUp) => followUp.text).join('\n\n'));
 		if (!queued) return;
 		if (currentSessionIdRef.current === parked.sessionId)
 			setInput((current) => [queued, current].filter(Boolean).join('\n\n'));
 		else
-			saveDraft(parked.sessionId, [queued, readDraft(parked.sessionId)].filter(Boolean).join('\n\n'));
+			saveDraft(
+				parked.sessionId,
+				[queued, readDraft(parked.sessionId, parked.workspace)].filter(Boolean).join('\n\n'),
+				parked.workspace
+			);
 	}, []);
 	const takeFollowUp = useCallback(
 		(runId: string, id: string): void => {
 			updateFollowUps(followUpsRef.current.filter((followUp) => followUp.id !== id));
-			const parked = parkedFollowUpsRef.current.get(runId);
+			const parked = parkedFollowUps.get(runId);
 			if (parked) parked.followUps = parked.followUps.filter((followUp) => followUp.id !== id);
 		},
 		[updateFollowUps]
@@ -114,11 +121,16 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 		const runId = activeRunIdRef.current;
 		const left = draftRef.current.sessionId;
 		if (runId && left !== sessionId && followUpsRef.current.length > 0)
-			parkedFollowUpsRef.current.set(runId, { sessionId: left, followUps: followUpsRef.current });
+			parkedFollowUps.set(runId, {
+				sessionId: left,
+				workspace: workspaceRef.current,
+				followUps: followUpsRef.current,
+			});
 		currentSessionIdRef.current = sessionId;
 		updateFollowUps([]);
 		setReplyTo(null);
 		flushDraft();
+		workspaceRef.current = active.id;
 		if (adoptedSessionIdRef.current !== sessionId) setInput(readDraft(sessionId));
 		adoptedSessionIdRef.current = undefined;
 	}, [flushDraft, sessionId, updateFollowUps]);
@@ -214,7 +226,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 				if (unsentRef.current?.runId !== runId) return;
 				unsentRef.current = undefined;
 				if (draftRef.current.sessionId !== sessionId || !draftRef.current.text)
-					saveDraft(sessionId, '');
+					saveDraft(sessionId, '', workspaceId);
 			};
 
 			if (!sendOptions.preserveInput) {
@@ -317,7 +329,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 				let responseSoundPlayed = false;
 				const onEvent = (event: AgentResponseEvent): void => {
 					if (event.agentId !== HOME_AGENT_ID) return;
-					ran = true;
+					if (files.length === 0 || event.type === 'run_started') ran = true;
 					if (event.type === 'follow_up') takeFollowUp(runId, event.id);
 					if (event.type === 'run_started') {
 						clearDraft();
@@ -403,7 +415,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 				restoreDraft();
 				if (!ran && (!sendOptions.replaceMessageId || sendOptions.resend))
 					dispatchChat({ type: 'mark_unsent', messageId: agentMessageId });
-				if (active.id === workspaceId) settleParkedFollowUps(runId);
+				settleParkedFollowUps(runId);
 				const resolved = resolvedSessionRef.current;
 				if (resolved?.requestId === requestId) {
 					resolvedSessionRef.current = undefined;
@@ -620,9 +632,9 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 				if (!active) return;
 				activeRunIdRef.current = active.runId;
 				setIsLoading(true);
-				const parked = parkedFollowUpsRef.current.get(active.runId);
+				const parked = parkedFollowUps.get(active.runId);
 				if (parked) {
-					parkedFollowUpsRef.current.delete(active.runId);
+					parkedFollowUps.delete(active.runId);
 					updateFollowUps(parked.followUps);
 				}
 				if (active.status === 'queued' && active.message) {
@@ -712,12 +724,12 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 	}, [dispatchChat, sessionId]);
 
 	useEffect(() => {
-		const parkedFollowUps = parkedFollowUpsRef.current;
 		return () => {
 			const runId = activeRunIdRef.current;
 			if (runId && followUpsRef.current.length > 0)
 				parkedFollowUps.set(runId, {
 					sessionId: currentSessionIdRef.current,
+					workspace: workspaceRef.current,
 					followUps: followUpsRef.current,
 				});
 			activeRunIdRef.current = undefined;
