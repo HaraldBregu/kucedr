@@ -409,7 +409,8 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		};
 		for (const [bot, loops] of botLoops) for (const status of loops) add(status.session, bot, { status });
 		for (const own of this.tasks.values()) add(own.session, own.bot, { own });
-		const jobs = [...this.jobs.values()].filter((job) => job.status === 'running');
+		// One that waits for an answer is kept with what came for it meanwhile.
+		const jobs = [...this.jobs.values()].filter((job) => job.status === 'running' || (job.status === 'waiting' && !job.silent));
 		for (const job of jobs) {
 			// The bot that handed it over hears of its end, though its own work has ended.
 			const caller = this.jobs.get(job.callerSession);

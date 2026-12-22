@@ -59,8 +59,10 @@ export class EveryChat {
 	}
 
 	deleteSession(sessionId: string): Promise<void> {
+		const deleted = this.of(sessionId).deleteSession(sessionId);
+		// After that: a bot's chat that waits for work it handed on still counts as open there, so its caller is told that nothing comes.
 		this.bots.hush(sessionId);
-		return this.of(sessionId).deleteSession(sessionId);
+		return deleted;
 	}
 
 	listActivity(): Record<string, { running: number; waiting: number }> {
