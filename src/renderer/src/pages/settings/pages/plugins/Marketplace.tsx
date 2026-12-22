@@ -81,6 +81,8 @@ export default function MarketplacePage(): React.JSX.Element {
 		mcp: t('settings.integrations.plugin.mcp'),
 		providers: t('settings.integrations.plugin.providers'),
 		skills: t('settings.integrations.plugin.skills'),
+		scripts: t('settings.integrations.plugin.scripts'),
+		themes: t('settings.integrations.plugin.themes'),
 		channels: t('settings.channels.title'),
 	};
 	const details = [
