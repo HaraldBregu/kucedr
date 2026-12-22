@@ -109,10 +109,10 @@ export interface Bot {
 	readonly transcription?: { readonly providerId: string; readonly modelId: string };
 	// Skills the bot may load, by name; bots made before skills could be picked have every skill.
 	readonly skills?: readonly string[];
-	// Tools switched off for this bot; every other tool is on.
-	readonly toolsOff: readonly string[];
-	// The tools only bots have (BOT_TOOL_IDS) that this bot may use; toolsOff does not apply to them.
+	// Every tool this bot has, one id per function (BOT_TOOL_IDS); read it with botTools.
 	readonly tools?: readonly string[];
+	// Only on a bot saved before tools listed them all: the ones switched off. Saving the bot drops it.
+	readonly toolsOff?: readonly string[];
 	// MCP tools the bot may use, each as mcp__<server id>__<tool name>; none when left out.
 	readonly mcp?: readonly string[];
 	// Tools that ask the user first in a chat with them. In the bot's own background work nobody is there to ask and they run; in a task from another user they are refused.

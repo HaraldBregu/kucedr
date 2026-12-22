@@ -30,7 +30,7 @@ work and messages. The bots run on a harness of their own (`src/main/bots/harnes
 **Bots**
 
 - A bot is a record in one settings file (`src/main/bots/store.ts`, type in `src/shared/bot.ts`):
-  name, system prompt, avatar, model, effort, skills, the tools switched off, and its workspace.
+  name, system prompt, avatar, model, effort, skills, the tools it has, and its workspace.
 - Create stamps the bot with the current workspace (`bots/create.ts`); the sidebar and the `bot`
   tool list only that workspace's bots (`bots/workspace.ts`).
 - A bot's menu in the sidebar moves it to another workspace, with its chats and memory
@@ -161,8 +161,11 @@ work and messages. The bots run on a harness of their own (`src/main/bots/harnes
 - One form (`pages/home/bots/Edit.tsx`): avatar, name, detail, what it does, model or coding
   agent, effort, tools, MCP tools, skills and background tasks. A new bot or a copy opens it in a
   dialog; an existing bot is edited inline in its panel. A new bot starts with the core tools and
-  `bot` on. A bot made by the `bot` tool without `toolsOff` gets the same tools off, also when it
-  runs on a coding agent, so it keeps them when it goes back to a model.
+  `bot` on. A bot made on a coding agent gets the same tools, so it has them when it goes back to a model.
+- `Bot.tools` lists every tool a bot has, one id per function (`shared/bot_tools.ts`), so a function added
+  later is off until it is picked. A bot saved before 2026-12-22 has `toolsOff` in its place; its list is
+  worked out from that when read and saved the new way at its next change. Picking a function picks the
+  ones it needs (`shared/bot_needs.ts`).
 - An avatar is a picture: one of the dragons in `resources/bots`, a picture from the Library or an
   uploaded one, or one drawn by the image model.
 
@@ -175,7 +178,7 @@ work and messages. The bots run on a harness of their own (`src/main/bots/harnes
 | 28.3 | Bot profile | A run uses the bot's prompt, model, effort, tools and skills | Built | |
 | 28.4 | Chats under each bot | Start, reopen, rename, clear, export and delete a bot's chats | Built | |
 | 28.5 | Own memory | Each bot remembers on its own; knowledge is shared with the workspace | Built | |
-| 28.6 | Per-bot tools | Tools and skills are switched per bot; switched-off tools are refused | Built | |
+| 28.6 | Per-bot tools | Tools and skills are picked per bot; it has no other tools | Built | |
 | 28.7 | Bots talk to each other | A bot hands a task to another bot in the background and hears back | Built | |
 | 28.8 | Main agent drives bots | The main chat lists bots, hands them tasks, reads their state and stops them | Built | |
 | 28.9 | Questions back to the caller | A working bot asks whoever sent it and goes on with the answer | Built | |

@@ -9,8 +9,8 @@ import {
 	type Bot,
 	type BotInput,
 } from '../../shared/bot';
-import { BOT_TOOL_IDS } from '../../shared/bot_tools';
-import { botIds } from '../../shared/bot_ids';
+import { botSkills } from '../../shared/bot_skills';
+import { botTools } from '../../shared/bot_tools';
 import { CODING_THINKING_LEVELS } from '../../shared/coding_types';
 import { terminalPrograms } from '../../shared/terminal';
 import { codingHarnesses } from '../coding/harnesses';
@@ -59,13 +59,8 @@ export function checkBot(input: BotInput): Omit<Bot, 'id' | 'createdAt' | 'works
 	if (input.effort !== undefined && !MODEL_REASONING_EFFORTS.includes(input.effort)) throw new Error('Invalid bot effort.');
 	if (input.skills !== undefined && (!Array.isArray(input.skills) || input.skills.some((name) => typeof name !== 'string')))
 		throw new Error('Invalid bot skills.');
-	if (!Array.isArray(input.toolsOff) || input.toolsOff.some((id) => typeof id !== 'string'))
+	if ([input.tools, input.toolsOff, input.toolsAsk].some((ids) => ids !== undefined && (!Array.isArray(ids) || ids.some((id) => typeof id !== 'string'))))
 		throw new Error('Invalid bot tools.');
-	if (input.toolsAsk !== undefined && (!Array.isArray(input.toolsAsk) || input.toolsAsk.some((id) => typeof id !== 'string')))
-		throw new Error('Invalid bot tools.');
-	// A name saved before the tools were split, such as record_camera, stands for its functions.
-	if (input.tools !== undefined && (!Array.isArray(input.tools) || input.tools.some((id) => typeof id !== 'string' || !botIds([id]).some((own) => BOT_TOOL_IDS.includes(own)))))
-		throw new Error(`Invalid bot tools: each must be one of ${BOT_TOOL_IDS.join(', ')}.`);
 	if (input.mcp !== undefined && (!Array.isArray(input.mcp) || input.mcp.some((id) => typeof id !== 'string')))
 		throw new Error('Invalid bot MCP tools.');
 	if (
@@ -78,6 +73,7 @@ export function checkBot(input: BotInput): Omit<Bot, 'id' | 'createdAt' | 'works
 	if (input.tasks !== undefined && (!Array.isArray(input.tasks) || input.tasks.length > 20))
 		throw new Error('A bot can have at most 20 background tasks.');
 	const tasks = (input.tasks ?? []).map(checkTask);
+	const skills = botSkills(input);
 	if (new Set(tasks.map((task) => task.id)).size !== tasks.length) throw new Error('Invalid background tasks.');
 	// A task picks within the bot's kind: a model on a bot on a model, a coding agent on one on an agent, a program on a terminal bot.
 	if (tasks.some((task) => (task.model && harness) || (task.harness && !harness)))
@@ -105,9 +101,8 @@ export function checkBot(input: BotInput): Omit<Bot, 'id' | 'createdAt' | 'works
 						...(input.effort ? { effort: input.effort } : {}),
 					}),
 		...(transcription?.providerId && transcription.modelId ? { transcription: { providerId: transcription.providerId, modelId: transcription.modelId } } : {}),
-		...(input.skills ? { skills: [...new Set(input.skills)] } : {}),
-		toolsOff: [...new Set(input.toolsOff)],
-		...(input.tools ? { tools: botIds(input.tools).filter((id) => BOT_TOOL_IDS.includes(id)) } : {}),
+		...(skills ? { skills: [...new Set(skills)] } : {}),
+		tools: botTools(input),
 		...(input.mcp?.length ? { mcp: [...new Set(input.mcp)] } : {}),
 		...(input.toolsAsk?.length ? { toolsAsk: [...new Set(input.toolsAsk)] } : {}),
 		...(folder ? { folder } : {}),

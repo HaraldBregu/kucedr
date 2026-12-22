@@ -60,12 +60,12 @@ export const CORE_SPLITS: readonly BotSplit[] = [
 		id: 'edit_replace',
 		of: 'edit',
 		fixed: { action: 'replace' },
-		fields: ['path', 'oldText', 'newText'],
-		required: ['path', 'oldText', 'newText'],
+		fields: ['path', 'oldText', 'newText', 'edits'],
+		required: ['path'],
 		label: 'Edit file',
-		editor: 'Replaces one exact piece of text in a file.',
+		editor: 'Replaces exact pieces of text in a file.',
 		description:
-			'Change one UTF-8 text file by replacing one exact match of oldText with newText. oldText must appear exactly once, so include enough surrounding text. CRLF line endings are kept.',
+			'Change one UTF-8 text file by replacing exact text. Pass edits, one or more replacements made in one call, or oldText and newText for a single one. Every oldText is matched against the file as it is before the call and must appear exactly once, so include enough surrounding text; replacements must not overlap, so merge changes to nearby lines into one. CRLF line endings are kept.',
 	},
 	{
 		id: 'edit_undo',

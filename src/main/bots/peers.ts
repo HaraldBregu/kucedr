@@ -1,6 +1,6 @@
 import type { Bot } from '../../shared/bot';
 import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
-import { botIds } from '../../shared/bot_ids';
+import { botTools } from '../../shared/bot_tools';
 import { about } from './about';
 import { botToolOn } from './allowed';
 import { workspaceBots } from './workspace';
@@ -9,8 +9,8 @@ import { workspaceBots } from './workspace';
 export function botPeers(bot: Bot): string {
 	const others = workspaceBots(bot.workspace ?? DEFAULT_WORKSPACE).filter((other) => other.id !== bot.id);
 	if (!others.length) return '';
-	// The list of tools switched off is a model's; one that runs on a coding agent has all of the app's bot tools.
-	const sends = botToolOn() && (Boolean(bot.harness) || !botIds(bot.toolsOff).includes('bot_send'));
+	// The list of tools is a model's; one that runs on a coding agent has all of the app's bot tools.
+	const sends = botToolOn() && (Boolean(bot.harness) || botTools(bot).includes('bot_send'));
 	return [
 		'',
 		'',

@@ -25,7 +25,7 @@ Set `plan`, `fast`, `ultra`, `worktree`, `retries` and `terminal` only when the 
 
 ## What does not apply
 
-On a coding agent, leave out `model`, `effort`, `skills`, `toolsOff`, `tools`, `mcp` and `toolsAsk`: the agent uses its own. `online` is ignored: such a bot takes no tasks from other users. `transcription`, `folder`, `tasks`, `detail`, the avatar and `description` still apply.
+On a coding agent, leave out `model`, `effort`, `skills`, `tools`, `mcp` and `toolsAsk`: the agent uses its own. `online` is ignored: such a bot takes no tasks from other users. `transcription`, `folder`, `tasks`, `detail`, the avatar and `description` still apply.
 
 ## Terminal bots
 

@@ -1,7 +1,7 @@
 ---
 name: bot-creator
 description: Create, change, try out or delete a Kucedr bot - a named helper in the current workspace's Bots sidebar with its own instructions, avatar, model or coding agent, tools, skills, folder and background tasks. Use when the user asks to make a bot, set one up for a job or a schedule, give a bot tools, skills, a folder or a coding agent such as Claude Code or Codex, change what a bot does or when it runs by itself, rename or remove a bot, even if they call it an assistant, agent or helper. Not for handing an existing bot a piece of work, nor for working out which bots a goal needs (mvp-creator).
-version: 3.1.0
+version: 3.2.0
 harnesses: [kucedr]
 license: MIT
 metadata:
@@ -55,8 +55,8 @@ When the user wants several bots, settle all of them before creating any. Ask th
 ### Step 3: Choose how it answers and what it may use
 
 - **Model.** Leave `model` and `effort` out unless the user names them: the app's default applies.
-- **Coding agent.** When the user wants the bot to run on Claude, Codex, Cline, Pi or OpenCode, read `references/harness.md` and set `harness`; leave out `model`, `effort`, `skills`, `toolsOff`, `tools`, `mcp` and `toolsAsk`, which do not apply.
-- **Tools.** Read `references/tools.md`. Start `toolsOff` from the default list and take out only what the job needs. Add media or application functions to `tools` only when the job needs them.
+- **Coding agent.** When the user wants the bot to run on Claude, Codex, Cline, Pi or OpenCode, read `references/harness.md` and set `harness`; leave out `model`, `effort`, `skills`, `tools`, `mcp` and `toolsAsk`, which do not apply.
+- **Tools.** Read `references/tools.md`. `tools` lists everything the bot has. Start from the starting list there, leave out what the job must not have, and add only what it needs.
 - **Skills.** Give `skills` the names of installed skills the job needs, from `skill` action `list`. A long or exact procedure belongs in a skill picked for the bot, not in its description; the skill-creator skill makes one.
 - **MCP tools.** List in `mcp` only those the job needs, as `mcp__<server id>__<tool name>`.
 - **Folder.** Set `folder` only when the user wants the bot to work outside the workspace files.
@@ -85,7 +85,7 @@ Show, per bot: the name, detail, avatar, how it answers (model or coding agent),
 
 ### Step 8: Create in one call
 
-Run `bot` action `create` with `bots`, one entry of properties per bot, all in a single call, so that the app asks once for all of them. `references/properties.md` lists every field and its rules; `references/examples.md` has complete calls. Each entry needs `name`, `description`, `image`, `color`, and `toolsOff` or `harness`.
+Run `bot` action `create` with `bots`, one entry of properties per bot, all in a single call, so that the app asks once for all of them. `references/properties.md` lists every field and its rules; `references/examples.md` has complete calls. Each entry needs `name`, `description`, `image`, `color`, and `tools` or `harness`.
 
 When the call is refused, the error names the problem: fix that property and call again, as `references/troubleshooting.md` says. Never work around the tool.
 
@@ -107,7 +107,7 @@ Tell the user the bots are in the Bots section of the sidebar, where they can op
 
 1. Read the bot whole with `bot` action `show` and `name`: `list` gives only the start of its description. To improve how it works, also read what it did with action `read`: its chats, its last runs with their errors, and what it remembers.
 2. Run `bot` action `update` with `updates`, one entry per bot, all in a single call: `{ "name": "<its current name>", "properties": { <only the fields that change> } }`. Fields left out keep their value.
-3. Mind the fields that replace instead of merging; `references/properties.md` lists them. `tasks` replaces the whole list: send every task that stays, with its `id`. To add, change or delete one task, use `bot` action `task` instead, which leaves the others alone. `harness` replaces the whole coding-agent setting. `toolsOff`, `tools`, `skills`, `mcp` and `toolsAsk` replace their lists.
+3. Mind the fields that replace instead of merging; `references/properties.md` lists them. `tasks` replaces the whole list: send every task that stays, with its `id`. To add, change or delete one task, use `bot` action `task` instead, which leaves the others alone. `harness` replaces the whole coding-agent setting. `tools`, `skills`, `mcp` and `toolsAsk` replace their lists: to add one tool, send the list from `show` with it added.
 4. Check the result with `show`, as in step 9.
 
 To rename a bot, put the new name in `properties.name`; a name another bot of the workspace has, ignoring case, is refused.
@@ -126,7 +126,7 @@ Delete only when the user asked for it. Name the bots and say that their memory 
 ## Gotchas
 
 - A field beside `action` is refused: a bot's own fields go inside `properties`, or inside each entry of `bots` or `updates`.
-- `toolsOff` takes the main tool id (`use_web_browser`) to switch all its functions off, or a function id (`web_browser_click`) for that one. Media and application functions are never in `toolsOff`: they are on only when listed in `tools`.
+- A bot has only the tools in `tools`. A main tool id (`use_web_browser`) gives all its functions, a function id (`web_browser_click`) only that one. `show` lists them as function ids.
 - A bot never has `task` or `profile`; it keeps its own background tasks with its `setup` tool. `memory` and `ask` are always on.
 - Giving `model` on update takes the bot off its coding agent, and giving `model` or `harness` drops a voice model set in its settings.
 - A bot cannot hand work back up the line that reached it: `bot_send` offers no bot already working on this conversation, the caller included. A helper answers its caller in its reply, or asks it with `caller`.

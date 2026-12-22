@@ -10,6 +10,8 @@ import {
 	BOT_PICTURE_MAX,
 	BOT_TASK_MAX,
 } from '../../../shared/bot';
+import { withNeeds } from '../../../shared/bot_needs';
+import { botSkills } from '../../../shared/bot_skills';
 import { BOT_TOOL_IDS, botTools } from '../../../shared/bot_tools';
 import { botIds } from '../../../shared/bot_ids';
 import { CODING_THINKING_LEVELS } from '../../../shared/coding_types';
@@ -28,8 +30,6 @@ import { createSkillRegistrySnapshot } from '../../agent/skills';
 import { mainOnly } from './main';
 import { triggerSchema } from './trigger';
 import { OWN_SKILL_HARNESS } from '../../../shared/skills_types';
-
-const DEFAULT_OFF = ['search_web', 'fetch_web_page', 'use_web_browser', 'use_computer', 'knowledge'];
 
 // One background task of a bot.
 export const taskProperties = z.object({
@@ -103,24 +103,18 @@ export const botProperties = z.strictObject({
 		})
 		.nullable()
 		.optional()
-		.describe('A coding agent that answers as the bot in place of a model, with its own tools, skills and MCP servers, so model, effort, skills and the tool fields do not apply and toolsOff is not needed. On update, null puts the bot back on a model.'),
+		.describe('A coding agent that answers as the bot in place of a model, with its own tools, skills and MCP servers, so model, effort, skills and the tool fields do not apply and tools is not needed. On update, null puts the bot back on a model.'),
 	transcription: z
 		.object({ providerId: z.string().min(1), modelId: z.string().min(1) })
 		.optional()
 		.describe("The speech-to-text model that writes down what the user dictates in the bot's chats; the one in Settings when left out."),
 	effort: z.enum(MODEL_REASONING_EFFORTS).optional(),
 	skills: z.array(z.string()).optional().describe('Skills the bot may load, by name; none when left out on create.'),
-	toolsOff: z
-		.array(z.string())
-		.optional()
-		.describe(
-			"Tool ids switched off; required to create. A bot has one tool per function of each of your tools, such as web_browser_open or process_poll: a tool id of yours, such as use_web_browser, switches all its functions off, a function's id only that one. The media and application functions are not among them: they go in tools."
-		),
 	tools: z
 		.array(z.string())
 		.optional()
 		.describe(
-			`The functions of your media and application tools this bot may use, each by id; none when left out on create. Give it only the ones its work needs: ${BOT_TOOL_IDS.join(', ')}.`
+			`Every tool the bot has; required to create, and it has no other. Give it only what its work needs. A bot has one tool per function of each of your tools: a tool id of yours, such as use_web_browser, gives all its functions, a function's id only that one. A function that needs another, such as web_browser_click its snapshot, brings it along. The ids: ${BOT_TOOL_IDS.join(', ')}. Memory, asking the user, its own background tasks and the skill tool come by themselves.`
 		),
 	mcp: z.array(z.string()).optional().describe('The MCP tools the bot may use, each as mcp__<server id>__<tool name>, the id the tool has in your own tool list; none when left out.'),
 	toolsAsk: z.array(z.string()).optional().describe('Tool ids that ask the user first in a chat with them; in background work they run without asking.'),
@@ -169,6 +163,10 @@ export async function manage(
 		const unknown = skills.filter((name) => !known.includes(name));
 		if (unknown.length) throw new Error(`${action}: no skill is named ${unknown.map((name) => `"${name}"`).join(', ')}. Use skill action list.`);
 	};
+	const checkTools = (tools: readonly string[] | undefined): void => {
+		const unknown = (tools ?? []).filter((id) => !botIds([id]).some((own) => BOT_TOOL_IDS.includes(own)));
+		if (unknown.length) throw new Error(`${action}: a bot cannot be given ${unknown.map((id) => `"${id}"`).join(', ')} in tools. It takes ${BOT_TOOL_IDS.join(', ')}, or a tool id of yours for all its functions; MCP tools go in mcp.`);
+	};
 	const bots = workspaceBots(workspace.id);
 	const changed = (): void => {
 		listenBots();
@@ -178,15 +176,16 @@ export async function manage(
 		if (list.length === 0) throw new Error('create: bots needs at least one bot.');
 		const taken = new Set(bots.map((item) => item.name.toLowerCase()));
 		const inputs = list.map(({ name, description, image, color, shadow, picture, ...rest }) => {
-			if (!name || !description || !image || !color || (!rest.toolsOff && !rest.harness))
-				throw new Error('create: each bot needs name, description, image, color and toolsOff, or harness in place of toolsOff.');
+			if (!name || !description || !image || !color || (!rest.tools && !rest.harness))
+				throw new Error('create: each bot needs name, description, image, color and tools, or harness in place of tools.');
 			if (taken.has(name.toLowerCase())) throw new Error(`create: a bot named "${name}" already exists.`);
 			taken.add(name.toLowerCase());
 			checkImage(image);
 			checkPicture(picture);
 			checkSkills(rest.skills);
+			checkTools(rest.tools);
 			if (rest.tasks?.some((task) => task.id)) throw new Error('create: a new bot has no tasks yet, so leave id out of its tasks.');
-			return checkBot({ skills: [], ...rest, harness: rest.harness ?? undefined, folder: rest.folder ?? undefined, toolsOff: rest.toolsOff ?? DEFAULT_OFF, tools: rest.tools ?? [], name, description, avatar: { from: color, to: color, angle: 0, shadow: shadow ?? 'none', image, ...(picture ? { file: picture } : {}) } });
+			return checkBot({ skills: [], ...rest, harness: rest.harness ?? undefined, folder: rest.folder ?? undefined, tools: rest.tools && withNeeds(rest.tools), name, description, avatar: { from: color, to: color, angle: 0, shadow: shadow ?? 'none', image, ...(picture ? { file: picture } : {}) } });
 		});
 		const made = inputs.map((input) => createBot(input));
 		changed();
@@ -217,6 +216,7 @@ export async function manage(
 		checkImage(image);
 		checkPicture(picture);
 		checkSkills(rest.skills);
+		checkTools(rest.tools);
 		const input = {
 			name: name ?? current.name,
 			description: description ?? current.description,
@@ -224,14 +224,13 @@ export async function manage(
 			model: current.model,
 			effort: current.effort,
 			transcription: current.transcription,
-			skills: current.skills,
-			toolsOff: current.toolsOff,
-			tools: botTools(current),
+			skills: botSkills(current),
 			toolsAsk: botIds(current.toolsAsk),
 			mcp: current.mcp,
 			online: current.online,
 			tasks: current.tasks,
 			...rest,
+			tools: rest.tools ? withNeeds(rest.tools) : botTools(current),
 			folder: rest.folder === null ? undefined : (rest.folder ?? current.folder),
 			// A model given without a coding agent means the bot goes back to a model.
 			harness: rest.harness === null || (rest.model && !rest.harness) ? undefined : (rest.harness ?? current.harness),

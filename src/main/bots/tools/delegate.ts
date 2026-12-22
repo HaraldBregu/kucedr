@@ -1,6 +1,7 @@
 import type { Bot, BotStatus } from '../../../shared/bot';
 import type { CoderInteraction, CoderInteractionResponse } from '../../../shared/coding_types';
 import { NETWORK_BOT_ID, type RemoteBot } from '../../../shared/messaging';
+import { botSkills } from '../../../shared/bot_skills';
 import { botTools } from '../../../shared/bot_tools';
 import { botIds } from '../../../shared/bot_ids';
 import { workspaceBots } from '../workspace';
@@ -139,7 +140,7 @@ export async function delegate(
 			...(bot.avatar.file ? { picture: bot.avatar.file } : {}),
 			color: bot.avatar.from,
 			shadow: bot.avatar.shadow,
-			...(bot.harness ? { harness: bot.harness } : { model: bot.model, effort: bot.effort, skills: bot.skills, toolsOff: bot.toolsOff, tools: botTools(bot), toolsAsk: botIds(bot.toolsAsk), mcp: bot.mcp, online: bot.online }),
+			...(bot.harness ? { harness: bot.harness } : { model: bot.model, effort: bot.effort, skills: botSkills(bot), tools: botTools(bot), toolsAsk: botIds(bot.toolsAsk), mcp: bot.mcp, online: bot.online }),
 			...(bot.transcription ? { transcription: bot.transcription } : {}),
 			...(bot.folder ? { folder: bot.folder } : {}),
 			tasks: shownTasks(bot.tasks),

@@ -1,7 +1,7 @@
 ---
 name: mvp-creator
 description: Plan a minimum viable product of any kind with the user - an app, a service, a content series, a physical product, an event, a business or market test - and set up the team of Kucedr bots that builds it. Keeps asking questions, turn after turn, until the idea is clear and the user confirms it, searching the web for competitors, prices, rules and options as it goes, then writes a brief, breaks the build into tasks, gives each task to a bot (reusing the user's bots where they fit, making new ones with bot-creator), and runs the build by handing each bot its tasks and checking the results. Use when the user wants to build, make, launch or prototype an MVP, a first version, a proof of concept, or turn an idea into something real, even if they never say "MVP". Not for making or changing one bot the user has already described (bot-creator).
-version: 3.3.0
+version: 3.4.0
 harnesses: [kucedr]
 license: MIT
 compatibility: Searching online needs a search engine set up in Settings (search_web); without one, research reads only pages whose address is known, with fetch_web_page.

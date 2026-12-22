@@ -5,6 +5,7 @@ import type { AgentResponseEvent, AgentSessionSnapshot, AgentSessionSummary } fr
 import type { Bot, BotRun, BotStatus } from '../../shared/bot';
 import { botIds } from '../../shared/bot_ids';
 import { BOT_PAUSE_AFTER, taskPaused } from '../../shared/bot_paused';
+import { botSkills } from '../../shared/bot_skills';
 import { BOT_TOOL_IDS, botTools } from '../../shared/bot_tools';
 import type { CoderInteraction, CoderInteractionResponse } from '../../shared/coding_types';
 import { TOOLS_SERVER } from '../../shared/hook';
@@ -361,17 +362,15 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		};
 	}
 
-	// The tools a bot does not have. Its lists name main tools or their one-function tools; the media and application ones it has
-	// only when picked. A bot never edits the user's own profile, and the app's scheduled tasks are the main agent's: a bot keeps
-	// its own with setup. A bot with picked skills gets the skill tool; one with none picked has it off.
+	// The tools a bot does not have: every one that can be picked and is not in its list. A bot never edits the user's own profile,
+	// and the app's scheduled tasks are the main agent's: a bot keeps its own with setup. A bot with picked skills gets the skill
+	// tool; one with none picked has it off. One saved with the tools switched off keeps off what nobody picks now, such as memory.
 	private off(bot: Bot): string[] {
-		const picked = botTools(bot);
-		const off = bot.skills
-			? [...bot.toolsOff.filter((id) => mainCall(id, {}).name !== 'skill'), ...(bot.skills.length ? [] : ['skill'])]
-			: bot.toolsOff;
+		const has = botTools(bot);
 		return [
-			...botIds(off).filter((id) => !BOT_TOOL_IDS.includes(id)),
-			...BOT_TOOL_IDS.filter((id) => !picked.includes(id)),
+			...BOT_TOOL_IDS.filter((id) => !has.includes(id)),
+			...botIds(bot.toolsOff).filter((id) => !BOT_TOOL_IDS.includes(id) && mainCall(id, {}).name !== 'skill'),
+			...(botSkills(bot)?.length === 0 ? botIds(['skill']) : []),
 			'profile',
 			'task',
 		];

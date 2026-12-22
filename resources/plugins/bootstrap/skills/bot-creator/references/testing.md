@@ -27,8 +27,8 @@ For each check, decide pass or fail, with the line, value or file that proves it
 |---|---|
 | Did the job differently each time, or skipped steps | Make the steps in `description` numbered and exact. |
 | Missed a fact about the user's setup | Add it under Gotchas in `description`. |
-| Could not use a tool it needed | Take it out of `toolsOff`, or add it to `tools`. |
-| Used a tool it should not | Add it to `toolsOff`, or to `toolsAsk` when the user wants to approve each use. |
+| Could not use a tool it needed | Add it to `tools`. |
+| Used a tool it should not | Take it out of `tools`, or add it to `toolsAsk` when the user wants to approve each use. |
 | Answer in the wrong shape | Add a template under What you hand back. |
 | A task stalled or guessed | Say in the task text what to do when something is missing. |
 

@@ -92,9 +92,9 @@ export function botTool(jobs: BotJobs, chain: readonly string[], coding?: Pick<C
 				({ action, bots, properties }) =>
 					action !== 'create' ||
 					(bots ?? (properties ? [properties] : [])).every(
-						(bot) => bot.name && bot.description && bot.image && bot.color && (bot.toolsOff || bot.harness)
+						(bot) => bot.name && bot.description && bot.image && bot.color && (bot.tools || bot.harness)
 					),
-				'create: each bot needs name, description, image, color and toolsOff, or harness in place of toolsOff.'
+				'create: each bot needs name, description, image, color and tools, or harness in place of tools.'
 			)
 			.refine(
 				({ action, bots, properties }) => action !== 'create' || bots !== undefined || properties !== undefined,

@@ -17,7 +17,7 @@ Sections: 1. A researcher with web tools and a morning task · 2. A developer on
       "image": "researcher",
       "color": "#2f8fd8",
       "shadow": "soft",
-      "toolsOff": ["use_web_browser", "use_computer", "knowledge", "bash", "process"],
+      "tools": ["read", "write", "edit", "patch", "subagent", "bot", "search_web", "fetch_web_page"],
       "tasks": [
         {
           "text": "Make today's digest as your description says and save it. If nothing new appeared, save a file with one line saying so. Do not send it anywhere.",
@@ -29,7 +29,7 @@ Sections: 1. A researcher with web tools and a morning task · 2. A developer on
 }
 ```
 
-Why: `search_web` and `fetch_web_page` are taken out of the default list because the job needs them; `bash` and `process` are added because it never runs commands; the task text stands on its own.
+Why: `search_web` and `fetch_web_page` are added to the starting list because the job needs them; `bash` and `process` are left out because it never runs commands; the task text stands on its own.
 
 ## 2. A developer on Claude Code, in a terminal
 
@@ -50,7 +50,7 @@ Why: `search_web` and `fetch_web_page` are taken out of the default list because
 }
 ```
 
-Why: on a coding agent, `toolsOff`, `tools`, `skills` and `model` are left out; `toolMode` `coding` keeps the user asked before changes; the `folder` exists and belongs to no other workspace.
+Why: on a coding agent, `tools`, `skills` and `model` are left out; `toolMode` `coding` keeps the user asked before changes; the `folder` exists and belongs to no other workspace.
 
 ## 3. A designer with image tools, a skill and a watched folder
 
@@ -65,8 +65,7 @@ Why: on a coding agent, `toolsOff`, `tools`, `skills` and `model` are left out; 
       "image": "artist",
       "color": "#d8572f",
       "shadow": "glow",
-      "toolsOff": ["search_web", "fetch_web_page", "use_web_browser", "use_computer", "knowledge", "bash", "process"],
-      "tools": ["create_image"],
+      "tools": ["read", "write", "edit", "patch", "subagent", "bot", "create_image"],
       "skills": ["brand-voice"],
       "tasks": [
         {
@@ -79,7 +78,7 @@ Why: on a coding agent, `toolsOff`, `tools`, `skills` and `model` are left out; 
 }
 ```
 
-Why: image generation is turned on through `tools`, not `toolsOff`; the long brand rules live in a skill, loaded with the bot's `skill_load`; the `files` trigger names a folder that exists in the workspace files.
+Why: `create_image` is the one media function it needs, so `tools` has that id and not `media`; the long brand rules live in a skill, loaded with the bot's `skill_load`; the `files` trigger names a folder that exists in the workspace files.
 
 ## 4. Changing a bot's tasks
 

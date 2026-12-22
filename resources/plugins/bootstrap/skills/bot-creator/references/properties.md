@@ -29,8 +29,7 @@ Names are matched ignoring case. Every entry is checked before any is saved.
 | `picture` | Optional | The absolute path of an existing png, jpg, gif, webp or avif file, shown in place of `image`. | Replaces the picture. |
 | `color` | Required | `#rrggbb`, the tile colour. | Replaces it. |
 | `shadow` | Optional | `none`, `soft`, `hard` or `glow`; `none` when left out. | Replaces it. |
-| `toolsOff` | Required, unless `harness` | Tool ids switched off; every other tool is on. See `tools.md`. | Replaces the list. |
-| `tools` | Optional | Media and application functions the bot may use; none when left out. See `tools.md`. | Replaces the list. |
+| `tools` | Required, unless `harness` | Every tool the bot has, by main tool id or function id. See `tools.md`. | Replaces the list. |
 | `toolsAsk` | Optional | Tool ids that ask the user before each use in a chat with them. In the bot's own background work they run without asking; in a task from another user they are refused. | Replaces the list. |
 | `mcp` | Optional | MCP tools as `mcp__<server id>__<tool name>`, the ids they have in your own tool list; none when left out. | Replaces the list. |
 | `skills` | Optional | Names of installed skills the bot may load, from `skill` action `list`; none when left out. | Replaces the list. |
@@ -52,7 +51,7 @@ Always read the bot with `show` first, then send only the fields that change:
 {
   "action": "update",
   "updates": [
-    { "name": "Scout", "properties": { "detail": "News", "toolsOff": ["use_computer", "knowledge"] } },
+    { "name": "Scout", "properties": { "detail": "News", "tools": ["read", "write", "edit", "patch", "bash", "process", "subagent", "bot", "search_web", "fetch_web_page", "use_web_browser"] } },
     { "name": "Inbox keeper", "properties": { "name": "Mail sorter" } }
   ]
 }

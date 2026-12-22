@@ -9,7 +9,7 @@ The error names the problem. Fix that property and call again; never work around
 | "... cannot stand beside action" | Move the bot's fields into `properties`, or into each entry of `bots` or `updates`. |
 | "... only the main chat can do this to a bot" | Tell the user to ask from the main chat, not a bot's chat or a background run. |
 | "permission denied for 'bot'" | The user said no: stop, and tell them what was not done. Or this run answers a report, which can change no bot: say what you want to change and call again once the user has replied. |
-| "each bot needs name, description, image, color and toolsOff, or harness in place of toolsOff" | Add the missing field. |
+| "each bot needs name, description, image, color and tools, or harness in place of tools" | Add the missing field. |
 | "a bot named ... already exists" | Pick another name; names are compared ignoring case. |
 | "no bot is named ..." | Run `bot` action `list` and use the name it shows. |
 | "update: nothing to change" | Pass `updates`, or `name` with the changed fields in `properties`. |
@@ -19,7 +19,7 @@ The error names the problem. Fix that property and call again; never work around
 | "no coding agent has the id ..." | Use one of the ids the error lists. |
 | "... has no model ..." | Use a model the error lists, or leave `modelId` out. |
 | "Invalid bot coding agent" | Check `harness` against `harness.md`: effort levels, `toolMode`, booleans, `retries` 1-50. |
-| "Invalid bot tools: each must be one of ..." | `tools` takes only media and application functions; other ids go in `toolsOff`. |
+| "a bot cannot be given ... in tools" | Use an id the error lists. MCP tools go in `mcp`; `memory`, `ask`, `setup` and `skill` come by themselves. |
 | "A bot's folder must be the absolute path of an existing folder" | Give an absolute path that exists, or leave `folder` out. |
 | "A bot cannot work in ..." | Pick a folder that is not the home folder or above it, not Kucedr's data, and not inside or around another workspace's folder. |
 | "a new bot has no tasks yet, so leave id out of its tasks" | Remove `id` from the tasks on create. |
@@ -34,7 +34,7 @@ The error names the problem. Fix that property and call again; never work around
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| Says it cannot browse, search or make images | The tool is in `toolsOff`, or the media function is not in `tools` | `show`, then fix `toolsOff` or `tools` with `update`. |
+| Says it cannot browse, search or make images | The tool is not in `tools` | `show`, then `update` with the whole `tools` list and the tool added. |
 | Cannot load a skill | The skill is not in `skills`, or the bot runs on a coding agent | Add it to `skills`; a coding-agent bot uses that agent's skills. |
 | Ignores part of its description | Too long, or prose where steps are needed | Cut to under 300 words; number the steps; move procedures into a skill. |
 | Other bots never ask it | Its first lines do not say what it is for | Rewrite the opening sentence as who it is and what it does. |
