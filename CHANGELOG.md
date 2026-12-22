@@ -44,7 +44,7 @@ All notable changes to this project are documented in this file.
 - The assistant's command tool returns less and says what it left out. The output of a command comes as one stream in the order it was printed, cut to its last 2,000 lines or 50 KB, with a note that names the file holding all of it. Checking on a running command returns only what is new since the last check. The tool that manages running commands has five actions in place of ten: list, check, read the log, send keys or text, and stop; bots lose the five tools that repeated them. A command gets no colours, no pager and no input unless it asks for a terminal.
 - Reading a file returns at most 2,000 lines or 50 KB at a time and says where to continue.
 - The assistant can make several replacements in one file in one step, and is told how many places a text matched when it is not exactly one.
-- Changing the model in a chat also makes it the default for new chats, and new chats always start on the default. The chats you already have keep the model they use, also when you change the default in Settings. Long chats are summarized with their own model when no compaction model is set.
+- Changing the model in a chat also makes it the default for new chats, and new chats always start on the default. The chats you already have keep the model they use, also when you change the default in Settings. Chats from a chat app, tasks and bots with no model of their own go on following the default. Long chats are summarized with their own model when no compaction model is set.
 - A phone linked in Settings › Channels can use every tool, and nothing asks first, because nothing can be approved from a chat app. That includes files outside the workspace, new sites, plugins and commands outside the sandbox. It replaces the tool selection in Settings › Channels and holds for the phones you linked in 1.3.0 as soon as you update, so unlink any phone you do not trust that far. Protected folders, blocked places and tools you turned off stay refused, except to a command outside the sandbox.
 - Each channel has one chat, shared by the phones linked to it, instead of one for each conversation. In a sealed case it has a separate one, and nothing goes from one to the other.
 - Bots have a queue of their own, so they no longer hold up your chats with the assistant, and those on a coding agent no longer hold up the others while they work long or wait for a permission. Up to eight of each kind work at once.
@@ -65,6 +65,8 @@ All notable changes to this project are documented in this file.
 
 ### Fixed
 
+- In a workspace where you never opened a chat, your first message starts a chat of its own. It went into the newest chat there, even a bot's.
+- A chat on a model its provider no longer offers says so and asks you to choose another.
 - A bot on a coding agent that was working when Kucedr quit is told to go on at the next start. Its turn started with no text before.
 - A bot always hears that a command it left running in the background has ended.
 - Stop, and a message typed meanwhile, work on a reply Kucedr started by itself in a bot's chat, such as one that takes in another bot's result.

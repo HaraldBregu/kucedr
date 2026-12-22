@@ -177,7 +177,7 @@ Rows fully built that day have left the list: 3.39, 3.41-3.44, 16.9-16.12, 18.7-
 | 3.19 | [Library page UI](EXPERIENCE.md) | All | M |
 | 3.36 | [Activity page](EXPERIENCE.md) | Scheduled task runs on the page | S |
 | 3.30 | [Chat sources card](EXPERIENCE.md) | The check in the running app with a real Tor: the agent opens a page in a Tor tab, a click on it in the Sources card opens a Tor tab, and "Load previews" sends no direct request to it; the same for a page that tab opened as a popup. The code was built 2026-12-03, not run in the app: a source opens on the route of the tab the agent saw it in, popups and tabs the user opened included (the browser tool's `focus`, `snapshot`, `console` and `act` results now name the tab's route), and a link seen in a Tor or proxy tab gets no preview | S |
-| 3.37 | [One model per chat](EXPERIENCE.md) | The rest of the check in the app: a real provider and a pick from one provider to another, an attachment the picked model cannot read, the summary of a long chat, voice and chat apps (changed 2026-12-22, the rest checked) | S |
+| 3.37 | [One model per chat](EXPERIENCE.md) | The rest of the check in the app: a real provider, a real chat app, voice, an attachment the picked model cannot read (changed 2026-12-22, the rest checked). A Settings → Agent page left open in another window does not follow a pick | S |
 | 4.5 | [Accessibility checks](ACCESSIBILITY.md) | All; needs two development dependencies added (nothing blocks it) | S |
 | 6.1 | [Signed and notarised builds](DISTRIBUTION.md) | All; needs paid certificates | L |
 | 6.2 | [Website and user docs](DISTRIBUTION.md) | All | L |

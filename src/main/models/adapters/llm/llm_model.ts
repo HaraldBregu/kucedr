@@ -291,10 +291,14 @@ export class LlmModel implements LlmAdapter {
 			'chat-completions': () => this.streamChat(provider, req, model),
 		};
 		const stream = protocol && Object.hasOwn(streams, protocol) ? streams[protocol] : undefined;
-		if (!stream)
+		if (!stream) {
+			const known = findModel(id, 'llm', req.model);
 			throw new Error(
-				`${findModel(id, 'llm', req.model)?.name ?? req.model} (${providerName(provider)}) declares no supported protocol.`
+				known
+					? `${known.name} (${providerName(provider)}) declares no supported protocol.`
+					: `The model "${req.model}" is no longer offered by ${providerName(provider)}. Choose another model.`
 			);
+		}
 		yield* model?.dsml ? dsml(stream()) : stream();
 	}
 

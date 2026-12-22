@@ -47,13 +47,24 @@ export function Engine({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: 
 			.programs()
 			.then((next) => active && setPrograms(next))
 			.catch(() => undefined);
-		void Promise.all([window.agent.getProvider(), window.agent.getModelId()])
-			.then(([provider, modelId]) => active && setFallback({ providerId: provider?.id ?? '', modelId: modelId ?? '' }))
-			.catch(() => undefined);
 		return () => {
 			active = false;
 		};
 	}, []);
+
+	useEffect(() => {
+		let active = true;
+		const load = (): void =>
+			void Promise.all([window.agent.getProvider(), window.agent.getModelId()])
+				.then(([provider, modelId]) => active && setFallback({ providerId: provider?.id ?? '', modelId: modelId ?? '' }))
+				.catch(() => undefined);
+		load();
+		const off = window.agent.onSessionsChanged(load);
+		return () => {
+			active = false;
+			off();
+		};
+	}, [bot.workspace]);
 
 	const { harness } = bot;
 	const model = bot.model ?? fallback;

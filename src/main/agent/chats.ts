@@ -28,7 +28,6 @@ import { sessionWorkspace } from './session/session_session_workspace';
 import { isAnonymous } from './session/session_is_anonymous';
 import { releaseSession } from './session/release';
 import { lastModel } from './session/last_model';
-import { isUuid } from './session/session_is_uuid';
 import { pendingModels } from './session/session_pending_models';
 import { sessionModel } from './session/session_session_model';
 import { sessionStarter } from './session/session_starter';
@@ -251,7 +250,7 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 			workspaceId: workspace.id,
 			...(options.windowId === undefined ? {} : { windowId: options.windowId }),
 		});
-		if (category === 'main' && pinnedProviderId && pinnedModelId && (options.providerId?.trim() || (options.pickModel && !chosen))) {
+		if (category === 'main' && pinnedProviderId && pinnedModelId && (options.providerId?.trim() || (options.pickModel && !chosen && !channelSession(sessionId)))) {
 			const model = { providerId: pinnedProviderId, modelId: pinnedModelId };
 			try {
 				if (!setSessionModel(sessionId, workspace.sessions, model)) pendingModels.set(sessionId, model);
@@ -669,15 +668,22 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 	}
 
 	getSessionModel(sessionId: string): MemoryRoute | undefined {
-		const { id: workspaceId, sessions } = currentWorkspace();
-		const id = resolveStoredSessionId(sessionId, sessions, 'main', workspaceId);
-		return sessionModel(sessions, id) ?? this.model(id) ?? (sessionStarter(sessions, id) ? undefined : lastModel(sessions, id));
+		const { sessions } = currentWorkspace();
+		return (
+			sessionModel(sessions, sessionId) ??
+			this.model(sessionId) ??
+			(sessionStarter(sessions, sessionId) || channelSession(sessionId) ? undefined : lastModel(sessions, sessionId))
+		);
 	}
 
 	setSessionModel(sessionId: string, model: MemoryRoute): boolean {
-		const { id: workspaceId, sessions } = currentWorkspace();
-		const id = resolveStoredSessionId(sessionId, sessions, 'main', workspaceId);
-		return isUuid(id) && setSessionModel(id, sessions, model);
+		return setSessionModel(sessionId, currentWorkspace().sessions, model);
+	}
+
+	private keepModel(sessionId: string): MemoryRoute | undefined {
+		const model = this.getSessionModel(sessionId);
+		if (model && !this.model(sessionId)) setSessionModel(sessionId, currentWorkspace().sessions, model, 'lastModel');
+		return model;
 	}
 
 	editUserMessage(sessionId: string, userOffsetFromEnd: number, content?: string): Promise<boolean> {
@@ -689,8 +695,7 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 			config.workspace.id
 		);
 		const memory = this.memoryOf(resolvedSessionId);
-		const model = this.getSessionModel(resolvedSessionId);
-		if (model && !this.model(resolvedSessionId)) this.setSessionModel(resolvedSessionId, model);
+		const model = this.keepModel(resolvedSessionId);
 		return this.scheduler.run(
 			resolvedSessionId,
 			async () => {
@@ -746,6 +751,7 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 			config.workspace.id
 		);
 		const memory = this.memoryOf(resolvedSessionId);
+		this.keepModel(resolvedSessionId);
 		const completions = this.cancelSession(resolvedSessionId);
 		return this.scheduler.run(
 			resolvedSessionId,

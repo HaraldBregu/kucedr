@@ -76,7 +76,7 @@ const AssistantPage: React.FC = () => {
 								onCheckedChange={(checked) =>
 									void (checked
 										? window.agent.clearModel()
-										: window.agent.setModelId(state.modelId)
+										: window.agent.getModelId().then((id) => window.agent.setModelId(id ?? state.modelId))
 									).then(refresh)
 								}
 							/>

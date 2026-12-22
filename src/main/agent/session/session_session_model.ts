@@ -3,10 +3,10 @@ import { readSealed } from '../../vault/read';
 import { infoFile } from './session_info_file';
 import { pendingModels } from './session_pending_models';
 
-export function sessionModel(sessionsPath: string, sessionId: string): MemoryRoute | undefined {
+export function sessionModel(sessionsPath: string, sessionId: string, key: 'model' | 'lastModel' = 'model'): MemoryRoute | undefined {
 	try {
-		const info = JSON.parse(readSealed(infoFile(sessionsPath, sessionId))) as { model?: unknown };
-		const model = info.model as Partial<MemoryRoute> | undefined;
+		const info = JSON.parse(readSealed(infoFile(sessionsPath, sessionId))) as Record<string, unknown>;
+		const model = info[key] as Partial<MemoryRoute> | undefined;
 		return typeof model?.providerId === 'string' && typeof model.modelId === 'string'
 			? { providerId: model.providerId, modelId: model.modelId }
 			: undefined;

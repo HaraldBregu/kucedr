@@ -32,6 +32,7 @@ export function ensureSession(state: SessionState): void {
 				})}\n`
 			)
 		);
+	pendingModels.delete(state.id);
 	if (!existsSync(messagesFilePath(state)))
 		writeMessagesFile(messagesFilePath(state), messagesBackupFilePath(state), '[]\n');
 	if (!existsSync(runFilePath(state))) writeFileSync(runFilePath(state), '', 'utf8');

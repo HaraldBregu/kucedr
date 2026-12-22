@@ -5,7 +5,7 @@ import { atomicWriteFile } from './session_atomic_write';
 import { infoFile } from './session_info_file';
 import { pendingModels } from './session_pending_models';
 
-export function setSessionModel(sessionId: string, root: string, model: MemoryRoute): boolean {
+export function setSessionModel(sessionId: string, root: string, model: MemoryRoute, key: 'model' | 'lastModel' = 'model'): boolean {
 	const filePath = infoFile(root, sessionId);
 	if (!existsSync(filePath)) {
 		if (!pendingModels.has(sessionId)) return false;
@@ -20,7 +20,7 @@ export function setSessionModel(sessionId: string, root: string, model: MemoryRo
 	}
 	atomicWriteFile(
 		filePath,
-		`${JSON.stringify({ ...info, model: { providerId: model.providerId, modelId: model.modelId } }, null, '\t')}\n`
+		`${JSON.stringify({ ...info, [key]: { providerId: model.providerId, modelId: model.modelId } }, null, '\t')}\n`
 	);
 	return true;
 }
