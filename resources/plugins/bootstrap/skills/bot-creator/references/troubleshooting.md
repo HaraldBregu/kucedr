@@ -7,7 +7,7 @@ The error names the problem. Fix that property and call again; never work around
 | Error says | Fix |
 |---|---|
 | "... cannot stand beside action" | Move the bot's fields into `properties`, or into each entry of `bots` or `updates`. |
-| "only the main chat can make, change or delete bots" | Tell the user to ask from the main chat, not a bot's chat or a background run. |
+| "... only the main chat can do this to a bot" | Tell the user to ask from the main chat, not a bot's chat or a background run. |
 | "permission denied for 'bot'" | The user said no: stop, and tell them what was not done. Or this run answers a report, which can change no bot: say what you want to change and call again once the user has replied. |
 | "each bot needs name, description, image, color and toolsOff, or harness in place of toolsOff" | Add the missing field. |
 | "a bot named ... already exists" | Pick another name; names are compared ignoring case. |
@@ -16,7 +16,7 @@ The error names the problem. Fix that property and call again; never work around
 | "a bot is named more than once in updates", "two bots in updates get the same name" | One entry per bot, with distinct new names. |
 | "there is no avatar picture named ..." | Use a name from the avatar list in `SKILL.md`. |
 | "picture must be the absolute path of an existing png, jpg, gif, webp or avif file" | Give the full path of a file that exists, with one of those extensions. |
-| "no signed-in coding agent has the id ..." | Use one of the signed-in ids the error lists, or tell the user to sign in to that agent in Settings → Coding. |
+| "no coding agent has the id ..." | Use one of the ids the error lists. |
 | "... has no model ..." | Use a model the error lists, or leave `modelId` out. |
 | "Invalid bot coding agent" | Check `harness` against `harness.md`: effort levels, `toolMode`, booleans, `retries` 1-50. |
 | "Invalid bot tools: each must be one of ..." | `tools` takes only media and application functions; other ids go in `toolsOff`. |
@@ -38,7 +38,8 @@ The error names the problem. Fix that property and call again; never work around
 | Cannot load a skill | The skill is not in `skills`, or the bot runs on a coding agent | Add it to `skills`; a coding-agent bot uses that agent's skills. |
 | Ignores part of its description | Too long, or prose where steps are needed | Cut to under 300 words; number the steps; move procedures into a skill. |
 | Other bots never ask it | Its first lines do not say what it is for | Rewrite the opening sentence as who it is and what it does. |
-| A background task never runs | No trigger, a `files` folder outside the workspace files, or the app was closed at the time | Check the task with `show`. Triggers fire only while the app runs; a schedule missed while it was closed runs once at the next start, but only for a task that has run before. |
+| A background task never runs | No trigger, a `files` folder outside the workspace files, or the app was closed at the time | Check the task with `show`. Triggers fire only while the app runs; a schedule missed while it was closed runs once at the next start, but only for a task that has run before. After three failures in a row a task is paused: read why with `read`, put it right, then start it with `run`. |
 | A background task stalls or guesses | The text assumes someone can answer | Say in the text what to do when something is missing. |
-| A coding-agent bot waits | Its agent asked for a permission | Put it to the user, then `bot` action `answer` with `allow`. |
+| A coding-agent bot waits | Its agent asked for a permission | Put it to the user; after they reply, `bot` action `answer` with `allow`. |
+| A terminal bot waits | Its program asks for a permission or shows a question | `read` with its `session` shows it. Put it to the user; after they reply, press their choice with `type`. |
 | A terminal bot does not open | The agent's program is not installed | Tell the user to install it, or turn `terminal` off. |

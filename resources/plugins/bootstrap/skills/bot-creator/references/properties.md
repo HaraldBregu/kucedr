@@ -10,6 +10,10 @@ Every field `bot` action `create` and `update` take, inside `properties` or each
 | `update` | `updates`: a list of 1-20 `{ "name": "<current name>", "properties": { <the fields that change> } }`. Or `name` with `properties` for a single bot. The same bot twice, or two bots given the same new name, is refused. |
 | `delete` | `names`: a list of 1-20 bot names. One unknown name removes none. |
 | `show` | `name`: one bot, whole, in the fields `update` takes. |
+| `task` | `name`, and `task`: one background task to add, change or delete, leaving the others. See `tasks.md`. |
+| `run` | `name`, and `task` with its `id`: starts that background task now. |
+| `read` | `name`: the bot's chats, last runs with their errors, paused tasks and memory. With `session`: the end of that chat, and what its terminal shows. |
+| `stop` | `name`: stops everything the bot works on; with `session`, only that chat. |
 | `list` | Every bot of the workspace, with detail, the start of its description and its tasks. |
 
 Names are matched ignoring case. Every entry is checked before any is saved.

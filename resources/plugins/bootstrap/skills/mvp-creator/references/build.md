@@ -7,7 +7,7 @@ Steps 7-9 of the skill, after the user approved the brief.
 ## Step 7: Create the bots
 
 1. Make the project folder and the folders the bots write to with `bash`: `mkdir -p mvp/<name>/research mvp/<name>/tests ...`. A bot's `folder` and a `files` trigger must exist before the bot is made.
-2. Load the bot-creator skill with `skill` action `load`, and follow its steps 8 and 9: every new bot in one `bot` action `create` call, changes to existing bots in one `update`. Leave out an `event` task that waits for a bot made in the same call, and add it with `update` right after.
+2. Load the bot-creator skill with `skill` action `load`, and follow its steps 8 and 9: every new bot in one `bot` action `create` call, changes to existing bots in one `update`. Leave out an `event` task that waits for a bot made in the same call, and add it right after with `bot` action `task`, or with one `update` when there are several.
 3. Check each bot with `bot` action `show` against the brief.
 
 ## Step 8: Run the build
@@ -28,8 +28,9 @@ When every task is done, have the checking bot run the brief's "Done when" check
 
 ## Gotchas
 
-- A bot on a coding agent has no `bot_send`: it cannot pass work on itself. You hand out every task, or an `event` task links the next bot to it.
+- Every bot, one on a coding agent too, knows the others from their descriptions and can send them work with `bot_send`. You still hand out the brief's tasks, so the user can follow the build; say in a description when a bot may go to another by itself, such as the tester to the developer with a failed check, and when it must not.
+- To see how a bot got to its result, or why it failed, read its chat with `bot` action `read` and the job's `session`.
 - An `event` task fires on every piece of work its bot ends, chats included. The tester's task says what to do when the developer's reply names no changed files: nothing.
-- Event chains never come back around: the tester's report cannot start the developer again. You send the fix.
+- Event chains never come back around: the tester's report cannot start the developer again. You send the fix, or the tester does with `bot_send` when its description says so.
 - A bot never hands work back up the line that reached it: a helper answers in its reply or asks with `caller`.
 - Installs and scaffolders need the network and write outside the project: a coding agent asks for them as a permission, which goes to the user.

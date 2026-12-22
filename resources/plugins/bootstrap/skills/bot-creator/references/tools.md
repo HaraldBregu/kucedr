@@ -1,6 +1,6 @@
 # Bot tools
 
-What a bot on a model can use, how `toolsOff`, `tools`, `toolsAsk` and `mcp` set it, and what to turn on for which job. A bot on a coding agent has that agent's tools instead, and none of these fields apply.
+What a bot on a model can use, how `toolsOff`, `tools`, `toolsAsk` and `mcp` set it, and what to turn on for which job. A bot on a coding agent has that agent's tools instead, and none of these fields apply; of the app's tools it has only those for other bots, `caller` and `setup`.
 
 ## How a bot sees its tools
 
@@ -32,7 +32,7 @@ Add to it when the job must not have something:
 
 | Add | When |
 |---|---|
-| `bot` | The bot must work alone, without asking other bots. |
+| `bot` | The bot must work alone, without messages to other bots. It still sees who they are. A bot on a coding agent always can. |
 | `bash`, `process` | It must not run commands. |
 | `write`, `edit`, `patch` | It must only read files. |
 | `subagent` | It must not split work over subagents. |

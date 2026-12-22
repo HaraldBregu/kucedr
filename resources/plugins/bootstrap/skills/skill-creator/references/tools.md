@@ -23,7 +23,7 @@ The main agent and its bots share these tools under different ids. A tool with a
 |---|---|---|
 | `ask` | `ask` | Pause so the user picks from options; only in a chat with the user. One to three questions, two or three options each. |
 | `subagent` | `subagent` | Delegate independent, long work to one to three subagents. They never see the chat or the skill: put every needed detail in the prompt. They have no `ask`, `skill`, `subagent`, `bot`, `caller` or `setup_*` tools. |
-| `bot` action `list`, `show`, `send`, `answer`, `status`, `stop` | `bot_list`, `bot_show`, `bot_send`, `bot_answer`, `bot_status`, `bot_stop` | Find bots, hand one work, answer it, follow or stop it. Only the agent has `create`, `update` and `delete`. |
+| `bot` action `list`, `show`, `send`, `answer`, `status`, `stop` | `bot_list`, `bot_show`, `bot_send`, `bot_answer`, `bot_status`, `bot_stop` | Find bots, hand one work, answer it, follow or stop it. Only the agent has `create`, `update`, `delete`, `task` (one background task of a bot), `run` (start one now), `read` (a bot's chats, runs and memory) and `type` (into a bot's terminal), and its `stop` ends everything a bot works on. |
 | none | `caller` | Ask whoever handed the bot its task a question or for permission. |
 
 ## Web, screen and media
@@ -48,7 +48,7 @@ The main agent and its bots share these tools under different ids. A tool with a
 | `skill` action `load`, `list`, `unload` | `skill_load`, `skill_list`, `skill_unload` | Load another skill by name, list skills, or unload a loaded skill when its task is finished. A bot sees only the skills picked for it. |
 | `profile` action `read`, `write`, `complete` | none | Read or replace the identity, soul or user profile. |
 | `task` action `list`, `create`, `update`, `delete`, `run` | none | The app's scheduled or on-demand background tasks. New tasks start disabled. |
-| none | `setup_show`, `setup_add`, `setup_change`, `setup_remove` | The bot's own scheduled work; only in a chat with the user. |
+| `bot` action `task` | `setup_show`, `setup_add`, `setup_change`, `setup_remove` | A bot's background tasks; the bot's own tools for them only in a chat with the user. |
 | `plugin_tool` | none | Find, install, update or remove Kucedr plugins. |
 
 Plugin scripts (charts, backups, the Knowledge mirror and whatever other plugins add) are not tools. A skill runs one with `application` action `script_load` with the script `name` first (bot: `script_load`), then action `script_run` with the input the loaded instructions describe (bot: `script_run`).

@@ -102,7 +102,11 @@ Why: image generation is turned on through `tools`, not `toolsOff`; the long bra
 }
 ```
 
-Why: the task that stays keeps its `id`, the new one has none, and the list is sent whole.
+Why: the task that stays keeps its `id`, the new one has none, and the list is sent whole, so the app asks once for both changes. For the new time alone, action `task` is shorter:
+
+```json
+{ "action": "task", "name": "Scout", "task": { "id": "a1b2", "trigger": { "kind": "schedule", "cron": "0 7 * * 1-5" } } }
+```
 
 ## 5. A bot that waits for another
 
@@ -110,4 +114,10 @@ Why: the task that stays keeps its `id`, the new one has none, and the list is s
 { "text": "Scout just finished. Read the digest it saved today and post the top item as a draft in drafts/linkedin.md. If the digest says nothing new, do nothing.", "trigger": { "kind": "event", "bot": "Scout", "outcome": "done" } }
 ```
 
-Why: Scout must exist before this task is saved. When both bots are new, create them first, then add this task with `update`.
+Why: Scout must exist before this task is saved. When both bots are new, create them first, then add this task with action `task`.
+
+A task can also wait for a command in a terminal bot's terminal, here every run of the tests that Forge's coding agent makes:
+
+```json
+{ "text": "Forge just ran the tests. If they failed, read the end of the output you got, find the cause in the files and tell Forge with bot_send what to change. If they passed, do nothing.", "trigger": { "kind": "event", "bot": "Forge", "outcome": "command", "command": "npm test" } }
+```

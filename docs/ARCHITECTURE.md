@@ -14,6 +14,7 @@ This reference describes the current checkout; see [Development](DEVELOPMENT.md)
 | Preload                | Exposes typed capabilities through Electron context bridges                                   | `src/preload/index.ts`                     |
 | Renderer               | React pages, settings, chat, voice, localization, and interaction state                       | `src/renderer/src`                         |
 | Shared contracts       | Types, IPC channel names, and serialization shared across processes and SDK                   | `src/shared`                               |
+| Bots                   | The bots' own harness, apart from the main agent's; see [Bots](#bots)                         | `src/main/bots`                            |
 | Agents daemon          | Runs bots' terminal programs and coding-agent turns apart from the app (not on Windows)        | `src/main/daemon`                          |
 
 The renderer invokes preload methods rather than importing Node filesystem or provider SDKs.
@@ -40,6 +41,37 @@ Permissions and command sandboxing are enforced by `src/main/agent/permissions` 
 `src/main/agent/sandbox.ts`. A tool being installed does not imply unrestricted filesystem or
 command access. The terminal service is a separate typed IPC capability; see
 [Terminal IPC Architecture](TERMINAL.md).
+
+## Bots
+
+The bots have a harness of their own, `src/main/bots/harness.ts`, apart from the main agent's. It
+holds everything a bot runs with: its chats and memory, a queue of the bots' own, the tools, MCP
+tools and skills picked for each bot, the work handed to them and between them, their background
+tasks and the listeners that start those (`src/main/bots/listeners`). A bot runs in one of three ways,
+each an engine in `src/main/bots/engines`:
+
+| Engine     | The bot runs on                                                  | Tools                                                                           |
+| ---------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `model`    | A model, through the shared run loop                             | Those picked for the bot, one tool per action                                   |
+| `coding`   | A coding agent through its SDK, one turn at a time               | The agent's own, and the app's bot tools (`src/main/bots/tools/host.ts`)        |
+| `terminal` | A coding agent's own program in a terminal, one program per chat | The program's own, and the app's bot tools through an MCP server or a plugin     |
+
+- **The app's bot tools** are one set for all three (`src/main/bots/tools/own.ts`): the other bots
+  (`bot_send` and the rest), `caller` for whoever handed the bot its task, and in a chat with the user
+  `setup` for its background tasks. Coding agents reach them over the app's loopback hook server, each
+  chat with a token of its own (`src/main/bots/tools/serve.ts`).
+- **Messages between bots** return at once. The reply, a question or a permission request comes back as
+  a message in the sender's own chat; for a terminal it is typed into the program once that is idle.
+- **What a terminal does** is told by the program itself (`src/main/terminal/listen.ts` and one file
+  per program): a turn's start and end, each command with its exit code, and anything that waits for
+  the user. These become the work events that start other bots' tasks (`src/main/events`).
+
+The main agent leads the bots through one tool and knows them only as `Staff`
+(`src/main/agent/staff.ts`). Lint keeps the two apart: `src/main/agent` imports nothing from
+`src/main/bots`, and the bots do not import the main agent. Both build on `Chats`
+(`src/main/agent/chats.ts`) and on the run loop in `src/main/agent/runner`, which takes what an agent
+brings as `RunParts`, and they share the locks on files and chats and the sandbox. Windows, settings and
+wakes reach a chat through `src/main/chats.ts`, which picks the harness the chat belongs to.
 
 ## Knowledge, memory, and RAG
 

@@ -1,7 +1,7 @@
 ---
 name: bot-creator
 description: Create, change, try out or delete a Kucedr bot - a named helper in the current workspace's Bots sidebar with its own instructions, avatar, model or coding agent, tools, skills, folder and background tasks. Use when the user asks to make a bot, set one up for a job or a schedule, give a bot tools, skills, a folder or a coding agent such as Claude Code or Codex, change what a bot does or when it runs by itself, rename or remove a bot, even if they call it an assistant, agent or helper. Not for handing an existing bot a piece of work, nor for working out which bots a goal needs (mvp-creator).
-version: 3.0.1
+version: 3.1.0
 harnesses: [kucedr]
 license: MIT
 metadata:
@@ -14,11 +14,12 @@ Makes, changes and deletes the user's bots through the `bot` tool. The app store
 
 ## How bots work
 
-- **A bot is an agent with its own instructions.** Its `description` is its prompt, sent on every turn; the user sees it as **What it does**; other bots read its first lines to decide what to ask it. There is no other prompt field.
-- **It answers through a model or a coding agent.** On a model it has Kucedr's tools, under its own ids: one tool per action, such as `web_browser_open` for `use_web_browser` action `open`. On a coding agent (`harness`, such as Claude or Codex) it has that agent's tools, skills and MCP servers instead; with `harness.terminal` the user talks to the agent's own program in a terminal.
-- **It works when asked, or by itself.** In its own chat, when the main agent or another bot hands it work, and in its background `tasks`, each started by a trigger: a schedule, a file change, the app start, a web request, another bot finishing, or a signal of the computer.
+- **A bot is an agent with its own instructions.** Its `description` is its prompt, sent on every turn; the user sees it as **What it does**; every other bot of the workspace has its first lines in its own prompt, to know what to ask it for. There is no other prompt field.
+- **It answers through a model or a coding agent.** On a model it has Kucedr's tools, under its own ids: one tool per action, such as `web_browser_open` for `use_web_browser` action `open`. On a coding agent (`harness`, such as Claude or Codex) it has that agent's tools, skills and MCP servers instead, plus the app's own tools for other bots and background tasks; with `harness.terminal` it works in the agent's own program in a terminal, where the user talks to it.
+- **It works when asked, or by itself.** In its own chat, when the main agent or another bot hands it work, and in its background `tasks`, each started by a trigger: a schedule, a file change, the app start, a web request, another bot finishing or ending a command in its terminal, or a signal of the computer.
+- **Bots talk to each other.** Whatever it runs on, a bot can send the others work and messages by itself with `bot_send`. It works on, and the reply comes back to it as a message. You need not carry messages between them.
 - **It has its own memory and folder.** Memory is per bot; it works in the workspace files, or in its own `folder`.
-- **Only the main chat manages bots.** `create`, `update` and `delete` are refused in a bot's own chat and in runs that no message of the user started, such as one that answers a bot's report. In the app each call asks the user once to approve; in a chat that came from a chat app, such as Telegram, nothing asks, and you cannot tell the two apart. So always get the user's yes in step 7, and change or delete only what they asked for. A call saves nothing when one entry is invalid.
+- **Only the main chat manages bots.** `create`, `update`, `delete` and `task` are refused in a bot's own chat and in runs that no message of the user started, such as one that answers a bot's report. In the app each call asks the user once to approve; in a chat that came from a chat app, such as Telegram, nothing asks, and you cannot tell the two apart. So always get the user's yes in step 7, and change or delete only what they asked for. A call saves nothing when one entry is invalid.
 
 ## Workflow
 
@@ -88,7 +89,7 @@ Run `bot` action `create` with `bots`, one entry of properties per bot, all in a
 
 When the call is refused, the error names the problem: fix that property and call again, as `references/troubleshooting.md` says. Never work around the tool.
 
-Then add the tasks kept back in step 5 with one `bot` action `update`, each bot's whole `tasks` list in its entry.
+Then add the tasks kept back in step 5: one `bot` action `update` with each bot's whole `tasks` list in its entry, so the app asks once for all, or action `task` when it is a single one.
 
 ### Step 9: Check what was saved
 
@@ -96,7 +97,7 @@ Run `bot` action `show` for each new bot and compare it with what the user agree
 
 ### Step 10: Try it out
 
-Offer to try each bot on one of the user's example requests, and run it only when they agree. Read `references/testing.md` first: the bot sees nothing of this chat, so the request must carry everything it needs, and its reply arrives in this chat by itself. When the reply falls short of what the user called a good answer, fix the description, tools or skills with `update`, and try again.
+Offer to try each bot on one of the user's example requests, and run it only when they agree. Read `references/testing.md` first: the bot sees nothing of this chat, so the request must carry everything it needs, and its reply arrives in this chat by itself. Try a background task with `bot` action `run`. When the reply falls short of what the user called a good answer, fix the description, tools or skills with `update`, and try again.
 
 ### Step 11: Hand over
 
@@ -104,9 +105,9 @@ Tell the user the bots are in the Bots section of the sidebar, where they can op
 
 ## Changing a bot
 
-1. Read the bot whole with `bot` action `show` and `name`: `list` gives only the start of its description.
+1. Read the bot whole with `bot` action `show` and `name`: `list` gives only the start of its description. To improve how it works, also read what it did with action `read`: its chats, its last runs with their errors, and what it remembers.
 2. Run `bot` action `update` with `updates`, one entry per bot, all in a single call: `{ "name": "<its current name>", "properties": { <only the fields that change> } }`. Fields left out keep their value.
-3. Mind the fields that replace instead of merging; `references/properties.md` lists them. `tasks` replaces the whole list: send every task that stays, with its `id`. `harness` replaces the whole coding-agent setting. `toolsOff`, `tools`, `skills`, `mcp` and `toolsAsk` replace their lists.
+3. Mind the fields that replace instead of merging; `references/properties.md` lists them. `tasks` replaces the whole list: send every task that stays, with its `id`. To add, change or delete one task, use `bot` action `task` instead, which leaves the others alone. `harness` replaces the whole coding-agent setting. `toolsOff`, `tools`, `skills`, `mcp` and `toolsAsk` replace their lists.
 4. Check the result with `show`, as in step 9.
 
 To rename a bot, put the new name in `properties.name`; a name another bot of the workspace has, ignoring case, is refused.
@@ -129,7 +130,7 @@ Delete only when the user asked for it. Name the bots and say that their memory 
 - A bot never has `task` or `profile`; it keeps its own background tasks with its `setup` tool. `memory` and `ask` are always on.
 - Giving `model` on update takes the bot off its coding agent, and giving `model` or `harness` drops a voice model set in its settings.
 - A bot cannot hand work back up the line that reached it: `bot_send` offers no bot already working on this conversation, the caller included. A helper answers its caller in its reply, or asks it with `caller`.
-- There is no action that lists the coding agents. A wrong `harness.id` or `modelId` is refused with the signed-in ones: offer those to the user.
+- There is no action that lists the coding agents. A wrong `harness.id` is refused with the ones the app knows, a wrong `modelId` with that agent's models: offer those to the user. An agent that is not signed in is taken with `terminal: true`, and the user signs in there.
 
 ## Reference files
 

@@ -35,7 +35,7 @@ user → Maker → output → Checker (event: Maker done) → review next to the
 
 - **Fits:** code, contracts, published text, numbers: anything where a second read catches what the maker cannot see.
 - **Wiring:** the checker has an `event` task on the maker, `"outcome": "done"`. It writes its review to a reviews folder, never into the maker's output. Its tools are read-only where it can be: switch off `edit`, `patch`, and `bash` unless it runs tests.
-- **Limit:** the chain cannot come back to the maker. The checker's verdict ends with the user, who asks the maker to revise.
+- **Limit:** the event chain cannot come back to the maker by itself. The checker's verdict ends with the user, who asks the maker to revise; or, when the user wants it to go on alone, the checker's description tells it to send the maker the failed check with `bot_send`, and after how many rounds to stop.
 - **Fails when:** the checker has no criteria. Write its checks into its description: what passes, what fails, what it hands back.
 
 ## Lead with helpers
@@ -47,8 +47,8 @@ trigger → Lead → bot_send → Helper 1, Helper 2 → replies → Lead → re
 ```
 
 - **Fits:** only when the coordination must run with nobody there, such as a webhook or schedule that needs several specialists, and the parts vary from run to run. When the user is there, the main chat is the lead: it hands work to bots with `bot` action `send`.
-- **Wiring:** the lead runs on a model and keeps `bot_send` on. Its description says which helper gets what kind of part, and what to put in the text, since a helper sees nothing else. Helpers need no triggers: they work when handed something. A helper switches `bot` off, so it cannot start more bots.
-- **Limits:** a helper cannot hand work back to the lead; it answers in its reply or asks with `caller`. A bot on a coding agent cannot be the lead.
+- **Wiring:** the lead runs on a model, where its description and tools can keep it from doing the work itself, and keeps `bot_send` on. Its description says which helper gets what kind of part, and what to put in the text, since a helper sees nothing else. Helpers need no triggers: they work when handed something. A helper on a model switches `bot` off, so it cannot start more bots; one on a coding agent has it always, so its description says not to.
+- **Limits:** a helper cannot hand work back to the lead; it answers in its reply or asks with `caller`.
 - **Fails when:** the lead does the work itself or sends vague text. Say in its description that it does not do the helpers' jobs, and give a template for each hand-off.
 
 ## Parallel watchers

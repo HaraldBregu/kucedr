@@ -15,7 +15,7 @@ The call returns at once. You are told in this chat when the bot finishes, fails
 
 A bot on a coding agent may stop for a permission. A permission is always the user's to give: put it to them, and after they reply run `bot` action `answer` with the bot's name, the `session` and `allow`.
 
-To try a background task, send its text as it stands: it shows whether the text is complete enough to work with nobody to explain it.
+To try a background task, run `bot` action `run` with the bot's name and the task's `id` from `show`: it runs as it will by itself, in a chat of its own, with nobody to explain the text. You are told how it ended; `read` with its `session` shows the steps.
 
 ## Judging
 

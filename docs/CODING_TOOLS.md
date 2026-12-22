@@ -1,6 +1,6 @@
 # Coding agent tools plan
 
-> **2026-12-13:** the `agent` tool was removed on the owner's request. The chat agent and bots on a model can no longer start, steer or read coding sessions; a coding agent is reached only by a bot that runs on it ([Bots](roadmap/BOTS.md), 28.22). Settings › Coding, the harness adapters, the folder queue and Activity stay. What follows describes the tool as it was.
+> **2026-12-13:** the `agent` tool was removed on the owner's request. The chat agent and bots on a model can no longer start, steer or read coding sessions; a coding agent is reached only by a bot that runs on it ([Bots](roadmap/BOTS.md), 28.22). Since 2026-12-22 the main agent can read such a bot's chats and stop or steer its work through the `bot` tool. Settings › Coding, the harness adapters, the folder queue and Activity stay. What follows describes the tool as it was.
 >
 > **2026-12-16:** the ACP adapter described in the first sections is gone too. The five coding agents (Claude, Codex, Cline, Pi and, since this date, OpenCode) run through their own SDKs or servers, Factory Droid has none, and Settings › Coding shows the version of the installed `claude`, `codex` and `opencode` programs. The dated sections further down are the current record.
 

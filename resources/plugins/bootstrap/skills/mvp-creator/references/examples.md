@@ -76,7 +76,7 @@ Then start the build with task 1, `bot` action `send`:
 
 When Quill finishes, check the files with `read`, tick task 1 in the brief, and send task 2 to Forge, naming `content/texts.md` and `classes.json`.
 
-Why: Forge leaves out `toolsOff` because it runs on a coding agent, and keeps `toolMode` `coding`, so the user approves its commands. Forge and Probe share the project folder, which they may. Forge has no `bot_send`, so the event task brings Probe in; Probe cannot send work back to Forge, so the main chat sends each fix. Quill and Probe switch `bot` off: neither hands work on.
+Why: Forge leaves out `toolsOff` because it runs on a coding agent, and keeps `toolMode` `coding`, so the user approves its commands. Forge and Probe share the project folder, which they may. The event task brings Probe in each time Forge has finished. Quill and Probe switch `bot` off: neither hands work on, so the main chat sends Forge each fix and sees every round.
 
 ## 2. One bot is enough
 

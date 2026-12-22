@@ -68,7 +68,9 @@ Read from code on 2026-11-19; nothing here was run.
 
 ## Open decisions
 
-- **May the agent type into the user's terminal?** Recommended: no by default. It proposes, the
+- **May the agent type into the user's terminal?** For a bot's terminal, yes since 2026-12-22: the main
+  agent types messages and keys into it ([Bots](BOTS.md), 28.29). For the user's own shell the
+  recommendation stays no by default. It proposes, the
   user runs. Direct typing only with approval, under the same permission rules as its own commands.
 - **Where the panel lives.** Recommended: a bottom panel in Workspace first, since it opens in the
   workspace folder; Home later if wanted.

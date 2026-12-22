@@ -31,8 +31,8 @@ Starting points for the bots of a team. Copy a role's settings, then fit the nam
 
 Notes:
 
-- **Helpers of a lead** add `"bot"` to `toolsOff`, so they cannot start more bots.
-- **Developer** on a coding agent leaves out `toolsOff`, `tools`, `skills` and `model`. Use `codex`, `cline`, `pi` or `opencode` when the user prefers them; a wrong id is refused with the signed-in ones. Add `"terminal": true` only when the user wants the agent's own program.
+- **Helpers of a lead** add `"bot"` to `toolsOff`, so they cannot start more bots. One on a coding agent has no such switch: its description says not to.
+- **Developer** on a coding agent leaves out `toolsOff`, `tools`, `skills` and `model`. Use `codex`, `cline`, `pi` or `opencode` when the user prefers them; one the user has not signed in to runs in a terminal, where they sign in. Add `"terminal": true` otherwise only when the user wants the agent's own program.
 - **Tester** keeps `use_web_browser` to click through the running app and `bash` to start it and run tests; with `edit` and `patch` off it reports and never fixes.
 - **Watcher** keeps `fetch_web_page` for known pages, and needs no search.
 - **Browser operator** asks the user before each click or entry in a chat with them; in background tasks `toolsAsk` tools run without asking, so give it a background task only for read-only browsing.

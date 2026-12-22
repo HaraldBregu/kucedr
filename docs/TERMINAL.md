@@ -23,14 +23,39 @@ MiB, cut at a line or an escape sequence) to replay, after the DEC private modes
 set. A window that stops showing the chat detaches and is no longer a viewer; showing it again
 creates it again. A create while main is closing the chat's program waits for it to exit and starts
 it anew, and main's close of a chat whose program is still starting ends it once it has started.
-Only trusted main windows may create terminals, and only a session's viewers may write to it, resize
-it, or end it; app views, unknown renderers, subframes, and other windows cannot control that
-session.
+Only trusted main windows may create terminals, and of the windows only a session's viewers may write
+to it, resize it, or end it; app views, unknown renderers, subframes, and other windows cannot control
+that session. Main itself also reads and types into a bot chat's terminal; see
+[What a bot's terminal tells](#what-a-bots-terminal-tells).
 
 macOS sessions merge the Finder/Dock environment with the user's login-shell environment through
 `shell-env`, then set only terminal-specific variables (`TERM`, `COLORTERM`, and `TERM_PROGRAM`).
 Windows prefers PowerShell 7, then Windows PowerShell, then Command Prompt. Unix systems prefer
 `$SHELL`, then zsh, bash, and sh.
+
+## What a bot's terminal tells
+
+The program in a bot chat's terminal is a coding agent's own. It tells the app what it does through
+its hooks, a plugin, or its session file (`src/main/terminal/listen.ts`):
+
+| Program     | Turns and commands                                              | Waits for the user            | The app's bot tools |
+| ----------- | --------------------------------------------------------------- | ----------------------------- | ------------------- |
+| Claude Code | Hooks                                                           | Hooks                         | MCP server          |
+| Codex       | `notify` and its session file, since its own hooks need trusting | The terminal's OSC 9 message  | MCP server          |
+| OpenCode    | Plugin                                                          | Plugin                        | MCP server          |
+| Pi          | Extension                                                       | Extension                     | Extension           |
+| Cline       | Plugin                                                          | Plugin                        | Plugin              |
+
+- **A turn** that starts marks the chat as working, whoever started it; its end settles the work the
+  chat was handed and counts as the bot's work for other bots' triggers.
+- **A command** that ends is told with its text, its exit code and the end of its output, and starts the
+  tasks of other bots that wait for it.
+- **The program's exit** ends what was still open: work it was handed fails when no reply came.
+
+Main types a message into the program once it is idle: the text as a bracketed paste, then Enter. It
+never types over what the user has started to write, and a question or permission the program shows is
+the user's to answer. The main agent can read what a terminal shows (`PtyManager.screen`) and press
+keys in it for what only a keyboard can do.
 
 ## Agents daemon
 
@@ -62,7 +87,7 @@ again at the next start.
   message it was given.
 
 What the bots have open is in `settings/bots.json` (`left`), written at every start and end of work.
-`Agent.restore` reads it at the next start and follows what the daemon still has. Any other bot is told to
+`BotHarness.restore` reads it at the next start and follows what the daemon still has. Any other bot is told to
 go on, at most three times in a row within five minutes, and terminal work whose program is gone is
 kept as failed.
 
