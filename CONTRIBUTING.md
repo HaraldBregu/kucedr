@@ -2,7 +2,8 @@
 
 Help improve a personal desktop AI assistant for writing, research, coding, and creative work.
 Contributions can include bug fixes, documentation, accessibility improvements, translations,
-provider integrations, and focused features.
+and focused features. Model providers, MCP connectors, and chat channels are plugins: contribute them
+to the [plugins registry](https://github.com/Kucedr/plugins-registry).
 
 Read the [project overview](README.md) and [documentation index](docs/README.md) to find the relevant
 area. Report vulnerabilities privately using [SECURITY.md](SECURITY.md).
@@ -16,9 +17,12 @@ npm ci
 npm run dev
 ```
 
-The root lockfile manages the desktop app, SDK, and CLI. The website has its own repository,
-[kucedr-web](https://github.com/HaraldBregu/kucedr-web), with its own lockfile and commands. Do not add separate lockfiles to
-`packages/sdk` or `packages/cli`.
+On macOS, `npm run dev` also needs `swiftc` and `lipo`.
+
+The root lockfile manages the desktop app and the four npm workspaces under
+`resources/plugins/bootstrap`: the Notes app and the `chart`, `backup-s3`, and `vector-db` scripts. Do
+not add separate lockfiles to them. The website has its own repository,
+[kucedr-web](https://github.com/HaraldBregu/kucedr-web), with its own lockfile and commands.
 
 If the normal command cannot start on Linux, `npm run dev-linux` disables Electron's sandbox for
 local development. Do not use that override in production builds.
@@ -36,17 +40,17 @@ workspace commands, end-to-end setup, and release procedures.
 
 ## Project Layout
 
-| Path               | Responsibility                                                            |
-| ------------------ | ------------------------------------------------------------------------- |
-| `src/main`         | Electron lifecycle, agent runtime, models, integrations, storage, and IPC |
-| `src/renderer/src` | React pages, components, state, and translations                          |
-| `src/preload`      | Narrow, typed bridge from renderer to main process                        |
-| `src/shared`       | Cross-process types and API contracts                                     |
-| `packages/sdk`     | Embedded app APIs and optional compatible-server HTTP client              |
-| `packages/cli`     | Desktop launcher, plugin installer, and terminal interface                |
-| `resources`        | App assets, bundled apps, MCP examples, and provider manifests            |
-| `tests`            | Jest main/renderer tests and Playwright end-to-end tests                  |
-| `docs`             | Product guides, architecture, development, and operational references     |
+| Path | Responsibility |
+| --- | --- |
+| `src/main` | Electron lifecycle, agent runtime, bots, models, integrations, storage, and IPC |
+| `src/renderer/src` | React pages, components, and state |
+| `src/preload` | Narrow, typed bridge from renderer to main process |
+| `src/shared` | Cross-process types and API contracts |
+| `resources` | App assets, translations, templates, and the two bundled plugins |
+| `supabase` | Migrations and Edge Functions of the account backend |
+| `scripts` | Build, audit, performance, and release checks |
+| `tests` | Jest main/renderer tests and Playwright end-to-end tests |
+| `docs` | Product guides, architecture, development, and operational references |
 
 ## Verify Your Change
 
@@ -54,10 +58,9 @@ Run checks closest to the changed behavior during development:
 
 ```bash
 npm run typecheck:app
-npm run test:main -- tests/unit/main/agent/session/session-model-messages.test.ts
+npm run test:main -- tests/unit/main/agent/session/session-persistence.test.ts
 npm run test:renderer -- tests/unit/renderer/knowledge-settings.test.tsx
-npm run sdk:test
-npm run cli:test
+npm run build:packages && npm run test:packages
 ```
 
 The test paths above are examples; substitute the tests relevant to your change.
@@ -75,9 +78,10 @@ npm run build
 npm run test:e2e
 ```
 
-Checked-in GitHub Actions workflows currently use `.yml.disabled` filenames, so automatic CI is
-not a substitute for local evidence. Report the commands run, results, and any baseline failures.
-Packaging and publishing checks belong to the [development and release guide](docs/DEVELOPMENT.md).
+The [pipeline](.github/workflows/pipeline.yml) runs these checks on pull requests to `main`. A push to
+a branch without a pull request runs nothing, so report the commands you ran, their results, and any
+baseline failures. Packaging and publishing checks belong to the
+[development and release guide](docs/DEVELOPMENT.md).
 
 ### Documentation Changes
 
@@ -114,7 +118,7 @@ AI-assisted changes.
 - Avoid exposing secrets in logs, screenshots, tool events, or renderer responses. Use the existing
   credential-storage contract for the relevant subsystem; see [credential handling](SECURITY.md#credential-handling).
 - Preserve sandboxing, context isolation, disabled Node integration, and web security in renderer windows.
-- Enforce caller identity and path validation in the main process for IPC and embedded app APIs.
+- Enforce caller identity and path validation in the main process for IPC and app APIs.
 - Preserve agent permission rules, MCP approval settings, and channel access controls when adding actions.
 
 ## Commits and Pull Requests

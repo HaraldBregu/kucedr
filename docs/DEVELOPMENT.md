@@ -1,22 +1,24 @@
 # Development, Testing, and Deployment
 
-This is the canonical workflow for developing, testing, pushing, and deploying Kucedr from
-the monorepo.
+This is the canonical workflow for developing, testing, pushing, and deploying Kucedr.
 
-Kucedr contains three independently versioned products. The website is a fourth, developed and
-released from its own repository, [kucedr-web](https://github.com/HaraldBregu/kucedr-web)
-(`npm run dev`, `npm run build` there); this repository has no website workspace or scripts.
-`pipeline.yml` is active;
-`npm-publish.yml.disabled` is still inactive, so npm deployments described below cannot run yet:
+This repository builds one product, the Electron app, released on GitHub Releases. Two related projects
+have their own repositories:
 
-| Product      | Manifest                    | Workspace name | Deployment destination |
-| ------------ | --------------------------- | -------------- | ---------------------- |
-| Electron app | `package.json`              | root package   | GitHub Releases        |
-| SDK          | `packages/sdk/package.json` | `@kucedr/sdk`  | npm                    |
-| CLI          | `packages/cli/package.json` | `@kucedr/cli`  | npm                    |
+| Project | Repository | Released as |
+| --- | --- | --- |
+| Website | [kucedr-web](https://github.com/HaraldBregu/kucedr-web) | www.kucedr.com |
+| Plugin catalogue | [plugins-registry](https://github.com/Kucedr/plugins-registry) | One GitHub Release per plugin version, listed in its `index.json` |
 
-The private root package manages the Electron application and both npm workspaces through
-one root `package-lock.json`. The previously documented `packages/examples/projects` directory is absent in this checkout.
+The private root package also manages four npm workspaces, the parts of the bundled Bootstrap plugin
+that need a build. They share the root `package-lock.json` and ship inside the app:
+
+| Workspace in `resources/plugins/bootstrap` | Purpose |
+| --- | --- |
+| `apps/notes` | The Notes app |
+| `scripts/chart` | Charts in chats and Markdown files |
+| `scripts/backup-s3` | Cloud backup to S3-compatible storage |
+| `scripts/vector-db` | Remote vector databases for Knowledge |
 
 ## Prerequisites
 
@@ -25,6 +27,8 @@ Install:
 - Git
 - Node.js 22.19 or newer
 - npm 11.5.1 or newer
+- On macOS, `swiftc` and `lipo` from the Xcode command line tools: `scripts/owner.mjs` builds a small
+  helper with them before `npm run dev` and the `dist:mac*` commands
 
 Confirm the active versions from the repository root:
 
@@ -51,13 +55,12 @@ cd kucedr
 npm ci
 ```
 
-`npm ci` uses the committed lockfile, links `@kucedr/sdk` and `@kucedr/cli` as local
-workspaces, and rebuilds Electron native dependencies through the root `postinstall`
-script.
+`npm ci` uses the committed lockfile and links the four workspaces. The root `postinstall` script
+installs the Electron binary and makes the `node-pty` helper executable on macOS.
 
 Use `npm install` instead of `npm ci` only when intentionally adding, removing, or updating
 dependencies. Commit both the affected `package.json` and the root `package-lock.json`.
-Do not create lockfiles inside `packages/sdk` or `packages/cli`.
+Do not create lockfiles inside the workspaces.
 
 ## MCP OAuth callback setup
 
@@ -89,15 +92,14 @@ available port; it is never sent to the authorization server. Do not use this op
 pre-registered client requiring an exact fixed port. A dynamically registered client whose
 registered callback differs is registered again before starting a new interactive flow.
 
-Google Workspace uses the same callback and PKCE/state flow. Each MCP server's static scopes
-and OAuth parameters are declared in its provider manifest under `mcp_servers`. An empty
+Google Workspace uses the same callback and PKCE/state flow. A plugin's MCP server declares its static
+scopes and OAuth parameters in `mcp/<server>/manifest.json`, as `scopes` and `oauth`. An empty
 `scopes` array leaves scope selection to the server's OAuth discovery or tool challenges.
-The seven Google MCP services always
-read their OAuth client from the Google plugin settings (**Client ID** and **Client Secret**,
-set on any Google plugin detail page and stored in `~/.kucedr/plugins/settings.json`); their MCP
-settings pages do not accept or display credentials. For a Google Desktop app OAuth client, variable
-loopback ports are supported. A Google Web application OAuth client requires the exact
-registered callback. Never reuse an account sign-in callback for an MCP connection.
+The MCP servers of the Google plugin always read their OAuth client from the plugin's settings
+(**Client ID** and **Client Secret**, stored in `~/.kucedr/plugins/settings.json`, the secret
+encrypted); their MCP settings pages do not accept or display credentials. For a Google Desktop app
+OAuth client, variable loopback ports are supported. A Google Web application OAuth client requires
+the exact registered callback. Never reuse an account sign-in callback for an MCP connection.
 
 For Microsoft 365, follow [Microsoft MCP setup](MICROSOFT.md) to register an Entra desktop
 client, grant server permissions, and set **Tenant ID** and **Client ID** in the Microsoft plugin settings.
@@ -147,61 +149,23 @@ The `dev:*` commands always run a live development server; they do not create in
 The `dev-linux*` commands disable Electron's sandbox and are only for local hosts where the
 normal command cannot start. Do not use that override for production distribution.
 
-Kucedr reads an optional root `.env` file when the Electron main process starts. Keep
-local credentials in `.env`; the file is ignored by Git. Provider credentials can also be
-configured from the application settings.
+When it runs from the repository, Kucedr reads an optional root `.env` file as the Electron main process
+starts; a packaged app never does. Keep local credentials in `.env`; the file is ignored by Git.
+Provider credentials are configured in the application settings.
 
 See [Account and Cloud Architecture](CLOUD.md) for the provider-neutral boundaries and
 [Supabase Adapter](SUPABASE.md) for the current infrastructure-specific development setup.
 
-### Develop the SDK
+### Bundled packages
 
-Build or test only the SDK from the repository root:
-
-```sh
-npm run sdk:build
-npm run sdk:test
-```
-
-The smoke test validates the embedded bridge and the loopback HTTP client. It binds a
-temporary `127.0.0.1` port, so run it from a terminal with permission to open a local
-listener.
-
-Inspect the exact files that would be published:
+`npm run dev` and `npm run build` also build the four workspaces. To build or test only those:
 
 ```sh
-npm pack --dry-run --workspace @kucedr/sdk
+npm run build:packages
+npm run test:packages
 ```
 
-### Develop the CLI
-
-Build and test only the CLI:
-
-```sh
-npm run cli:build
-npm run cli:test
-node packages/cli/dist/bin.js --help
-```
-
-Optionally link the development CLI globally:
-
-```sh
-npm link ./packages/cli
-kucedr --version
-kucedr --help
-```
-
-Remove the global link when finished:
-
-```sh
-npm unlink --global @kucedr/cli
-```
-
-Inspect the publishable CLI tarball:
-
-```sh
-npm pack --dry-run --workspace @kucedr/cli
-```
+Each test is a smoke test of the built entry, so build first.
 
 ## Test the repository
 
@@ -211,17 +175,17 @@ Run the checks closest to the code being changed:
 
 ```sh
 npm run typecheck:app       # Electron main, preload, and renderer TypeScript
-npm run typecheck:packages  # SDK and CLI TypeScript
-npm run test:main           # Main-process and integration Jest projects
+npm run test:main           # Main-process Jest project
+npm run test:main:agent     # The agent's tests only
 npm run test:renderer       # Renderer Jest project
-npm run sdk:test            # SDK build and smoke test
-npm run cli:test            # CLI test suite
+npm run test:terminal       # Starts a real shell through node-pty
+npm run lint:skills         # The bundled skills
 ```
 
 Run one Jest test file by passing its path:
 
 ```sh
-npm run test:main -- tests/unit/main/agent/session/session-model-messages.test.ts
+npm run test:main -- tests/unit/main/agent/session/session-persistence.test.ts
 npm run test:renderer -- tests/unit/renderer/knowledge-settings.test.tsx
 ```
 
@@ -263,7 +227,7 @@ Also verify formatting without rewriting files:
 npm run format:check
 ```
 
-The `CI` workflow runs this gate. Run it locally before submitting changes.
+The `verify` job of the pipeline runs `quality:check`. Run it locally before submitting changes.
 
 ### Production build
 
@@ -273,20 +237,8 @@ Build the Electron application:
 npm run build
 ```
 
-Build both publishable packages:
-
-```sh
-npm run build:packages
-```
-
-Build the Electron app and available workspaces:
-
-```sh
-npm run build:all
-```
-
-Successful Electron output is written to `out/`. SDK and CLI output is written below each
-package's `dist/` directory.
+Successful output is written to `out/`. The build also writes the `dist/` directory of each bundled
+package.
 
 Run the compiled Electron app without creating an installer:
 
@@ -310,8 +262,10 @@ Build installers on the native target operating system:
 | Linux            | `npm run dist:linux:appimage` | x64 `.AppImage`                                  |
 | Linux            | `npm run dist:linux:portable` | x64 `.AppImage` and `.tar.gz`                    |
 
-Artifacts are written to the root `dist/` directory. Local packaging never uploads because
-`electron-builder.json` sets `publish` to `null`.
+Artifacts are written to the root `dist/` directory. `dist:win`, `dist:mac`, and `dist:linux` pass
+`--publish never`. The other commands do not: `electron-builder.json` names the GitHub repository as
+publisher for the app's update check, and electron-builder uploads there on its own when it runs in CI.
+Run those commands only on your own machine.
 
 Code signing is currently off: `electron-builder.json` sets macOS `notarize` to `false` and
 Windows `forceCodeSigning` to `false`, so beta installers are unsigned. Signing a build requires
@@ -355,25 +309,26 @@ Reports are written to `coverage/`.
 ### Match the automated CI gate
 
 `.github/workflows/pipeline.yml` runs on pull requests targeting `main`, pushes to `main`,
-version tags, and manual dispatch. Its `verify` job verification commands are:
+version tags, and manual dispatch. Its `verify` job runs these commands:
 
 ```sh
 npm ci
+npm run build:packages
 npm run quality:check
 npm run build
 xvfb-run -a npm run test:e2e
-npm run build:packages
-npm pack --dry-run --workspace @kucedr/sdk
-npm pack --dry-run --workspace @kucedr/cli
 ```
+
+Its `links` job opens a `kucedr://plugins/<id>` link in the built app on macOS, Windows, and Linux
+(`tests/e2e/plugin-links.spec.ts`).
 
 Newer pushes cancel an older in-progress CI run for the same branch. A cancelled run
 therefore does not necessarily mean a test failed; inspect the newest run.
 
 ## Push a normal change
 
-Pull requests targeting `main` and pushes to `main` run the `verify` job, which validates the
-change without deploying any product. A push to a feature branch alone triggers nothing until
+Pull requests targeting `main` and pushes to `main` run the `verify` and `links` jobs, which validate
+the change without publishing anything. A push to a feature branch alone triggers nothing until
 a pull request exists.
 
 Create a branch:
@@ -405,23 +360,16 @@ before merging into `main`.
 
 ## Deployment
 
-| Tag          | Workflow               | Result                                  |
-| ------------ | ---------------------- | --------------------------------------- |
-| `v1.2.3`     | `Pipeline`             | Unsigned installers in a GitHub Release |
-| `sdk-v1.2.3` | `Publish npm package`  | `@kucedr/sdk@1.2.3` on npm              |
-| `cli-v1.2.3` | `Publish npm package`  | `@kucedr/cli@1.2.3` on npm              |
-
-Versions are independent. Releasing the SDK does not release the CLI or Electron app.
+| Tag | Workflow | Result |
+| --- | --- | --- |
+| `v1.2.3` | `Pipeline` | Unsigned installers in a GitHub Release |
 
 `Pipeline` runs its `prepare` and `build` jobs on every push to `main` and on manual dispatch
-after `verify` passes: they build and upload installers as workflow artifacts, but only a
+after `verify` and `links` pass: they build and upload installers as workflow artifacts, but only a
 `v*.*.*` tag publishes a GitHub Release.
-Superseded branch runs are cancelled; a tag run always finishes. `Publish npm package` is still
-stored as `npm-publish.yml.disabled` and must be enabled before any npm release tag is pushed.
+Superseded branch runs are cancelled; a tag run always finishes.
 
-### One-time GitHub and npm setup
-
-#### Electron build configuration
+### One-time GitHub setup
 
 The release build is unsigned. It sets `CSC_IDENTITY_AUTO_DISCOVERY=false` so a certificate in
 the runner keychain is never picked up, and no signing or notarization secrets are required.
@@ -436,49 +384,20 @@ The build reads two repository variables and inlines them into the packaged main
 | `SUPABASE_PUBLISHABLE_KEY`  | Public client key for that backend        |
 
 They are Actions **variables**, not secrets, because both values are public client values.
-Without them the installers build but cloud sign-in stays disabled. See
-[Supabase Adapter](SUPABASE.md).
-
-#### Initial npm publication
-
-The npm packages must exist before trusted publishing can be configured. At the time of
-the initial bootstrap, confirm that the `@kucedr` scope belongs to the intended npm account
-or organization, then publish each package once from a protected maintainer machine:
-
-```sh
-npm ci
-npm run test:packages
-npm login
-npm whoami
-npm publish --workspace @kucedr/sdk --access public
-npm publish --workspace @kucedr/cli --access public
-```
-
-After both packages exist:
-
-1. Create a protected GitHub environment named `npm` and require a reviewer.
-2. Open the trusted publisher settings for each npm package.
-3. Select GitHub Actions.
-4. Set owner `HaraldBregu`, repository `kucedr`, workflow `npm-publish.yml`, and
-   environment `npm`. The values are case-sensitive.
-5. Test the next package version with a tag-based release.
-6. Revoke any bootstrap token and remove it from GitHub.
-
-The workflow uses GitHub OpenID Connect with `id-token: write`; it does not need an
-`NPM_TOKEN`.
+Without them the installers build but cloud sign-in stays disabled. A local build falls back to the
+same names in the root `.env`. See [Supabase Adapter](SUPABASE.md).
 
 ### Release safety rules
 
 - Always pass `--no-git-tag-version` to `npm version`. A bare `npm version` creates a
   generic `vX.Y.Z` tag that can trigger the Electron workflow accidentally.
-- Push one explicit product tag. Never use `git push --tags`.
+- Push one explicit tag. Never use `git push --tags`.
 - Never move or reuse a release tag.
-- Never publish all workspaces together. Use one explicit `--workspace` value.
 - Wait for CI on the version commit before pushing its deployment tag.
 
-### Release preflight for every product
+### Release preflight
 
-Run this preflight before the Electron, SDK, or CLI instructions below:
+Run this preflight before a release:
 
 ```sh
 git switch main
@@ -490,7 +409,7 @@ Continue only when `git status --short` has no output. This ensures the version 
 release tag are created from the current `main` branch rather than an unmerged feature
 branch.
 
-Before an Electron release, also run the performance check and compare it with the baseline in
+Also run the performance check and compare it with the baseline in
 [Performance](roadmap/PERFORMANCE.md#performance-check-27). Quit `npm run dev` first, because the
 build rewrites `out/`:
 
@@ -499,14 +418,15 @@ npm run build
 npm run perf
 ```
 
-Also run the clean-install network check (roadmap 22.5) on the packaged build. It needs a full
-`dist` build, the one that carries `app-update.yml`, and port 11434 free: quit Ollama first,
-because the check runs its own local model server there. On Windows the executable is
-`dist/win-unpacked/Kucedr.exe`, on Linux `dist/linux-unpacked/kucedr-desktop`:
+Also run the clean-install network check (roadmap 22.5). It drives the app through the inspector, which
+a release build refuses, so it needs a packaged build of its own in `dist-check/`, never to be shipped.
+Quit Ollama first, because the check runs its own local model server on port 11434. On Windows the
+executable is `dist-check/win-unpacked/Kucedr.exe`, on Linux `dist-check/linux-unpacked/kucedr-desktop`:
 
 ```sh
-npm run dist:mac
-node scripts/network.mjs dist/mac-arm64/Kucedr.app/Contents/MacOS/Kucedr
+KUCEDR_NETWORK_CHECK=1 npx electron-vite build
+npx electron-builder --dir --publish never -c.electronFuses.enableNodeCliInspectArguments=true -c.directories.output=dist-check
+node scripts/network.mjs dist-check/mac-arm64/Kucedr.app/Contents/MacOS/Kucedr
 ```
 
 When dependencies changed since the last release, also regenerate the third-party notices that
@@ -516,34 +436,40 @@ ship with the app and are linked from Settings → General, and commit the resul
 npm run notices
 ```
 
-Refresh the bundled tracker list (roadmap 13.1) and malware list (13.12) before each release and
-commit them; the app never downloads them:
+Refresh the bundled tracker, ad, cookie-banner, and malware lists (roadmap 13.1, 13.12, and 13.15)
+before each release and commit them; the app never downloads them:
 
 ```sh
 curl -fsSL -o resources/shield/easyprivacy.txt https://easylist.to/easylist/easyprivacy.txt
+curl -fsSL -o resources/shield/easylist.txt https://easylist.to/easylist/easylist.txt
+curl -fsSL -o resources/shield/easylist-cookie.txt https://secure.fanboy.co.nz/fanboy-cookiemonster.txt
 curl -fsSL -o resources/shield/urlhaus.txt https://malware-filter.gitlab.io/malware-filter/urlhaus-filter-domains-online.txt
 ```
 
-The performance check launches the built app with a throwaway profile three times, then streams a 600-chunk reply
-from a local mock model, and prints bundle sizes, the median time to the first window and the
-first render, and the frame rate, long frames and long tasks during the stream. Keep the window
-visible while it runs; a covered window is throttled and reports a lower frame rate.
+The performance check launches the built app with a throwaway profile three times, opens a seeded
+100-turn chat, and streams a 600-chunk reply into it from a local mock model. It prints bundle sizes,
+the median time to the first window and the first render, the time to open the chat, memory use, and
+the frame rate, long frames and long tasks during the stream. Keep the window visible while it runs; a
+covered window is throttled and reports a lower frame rate. `npm run perf:startup` measures the start
+in more detail, up to a chat that can be typed in, and `npm run mask` checks that secrets typed in a
+chat do not reach the model. Both need a build.
 
-The network check starts the packaged build on a new data folder, leaves it at the welcome screen
-for 30 minutes (a second argument sets the minutes), goes through setup with the local model
-server, answers "Not now" to update checks and sends one chat. It records every host from
+The network check starts that build on a new data folder, leaves it at the welcome screen for 30 minutes
+(a second argument sets the minutes), goes through setup, where it installs the Ollama plugin from the
+catalogue and picks the local model server's model, and sends one chat. It records every host from
 Chromium's net log and from the main process's Node sockets, writes `dist/network-<platform>.json`
 and exits with 1 when a host is neither loopback nor in `ALLOWED` in `scripts/network.mjs`,
 when one of the two recordings saw nothing, or when the machine slept during the run, so keep it
-awake. It does not see programs the app starts. The `build`
-job of the pipeline runs it on macOS, Windows and Linux and uploads the three reports with the
-installers.
+awake. It does not see programs the app starts. On macOS and Windows a `--dir` build carries no
+`app-update.yml`, so the app's own update check is not in the report there. The `build` job of the
+pipeline makes the same build and runs the check on macOS, Windows and Linux, and uploads the three
+reports with the installers.
 
 ### Release the Electron app
 
 The root manifest version and tag must match exactly.
 
-1. Complete the shared [release preflight](#release-preflight-for-every-product).
+1. Complete the [release preflight](#release-preflight).
 
 2. Set the next version without creating npm's automatic tag:
 
@@ -556,10 +482,8 @@ The root manifest version and tag must match exactly.
    ```sh
    git diff -- package.json package-lock.json
    npm ci
-   npm run typecheck
    npm run build
-   npm run test:packages
-   npm run build:packages
+   npm run quality:check
    ```
 
 4. Commit and push the release version:
@@ -570,7 +494,7 @@ The root manifest version and tag must match exactly.
    git push kucedr main
    ```
 
-5. Wait for the latest `CI` run on that commit to succeed.
+5. Wait for the latest `Pipeline` run on that commit to succeed.
 
 6. Create an annotated tag on the verified commit and push only that tag:
 
@@ -605,110 +529,6 @@ Verify:
 5. Install and launch each artifact on its target operating system. Because the beta artifacts
    are unsigned, macOS Gatekeeper and Windows SmartScreen warn on first launch.
 
-### Release the SDK
-
-1. Complete the shared [release preflight](#release-preflight-for-every-product).
-
-2. Update only the SDK version:
-
-   ```sh
-   npm version 0.1.1 --workspace @kucedr/sdk --no-git-tag-version
-   ```
-
-3. Verify the manifest, tests, build, and tarball:
-
-   ```sh
-   node -p "require('./packages/sdk/package.json').version"
-   npm run typecheck --workspace @kucedr/sdk
-   npm test --workspace @kucedr/sdk
-   npm pack --dry-run --workspace @kucedr/sdk
-   ```
-
-4. Commit and push:
-
-   ```sh
-   git add packages/sdk/package.json package-lock.json
-   git commit -m "release sdk v0.1.1"
-   git push kucedr main
-   ```
-
-5. Wait for CI, then tag the same commit:
-
-   ```sh
-   git tag -a sdk-v0.1.1 -m "@kucedr/sdk v0.1.1"
-   git push kucedr sdk-v0.1.1
-   ```
-
-6. Verify the published version and provenance:
-
-   ```sh
-   npm view @kucedr/sdk@0.1.1 version
-   npm view @kucedr/sdk@0.1.1 dist
-   ```
-
-### Release the CLI
-
-1. Complete the shared [release preflight](#release-preflight-for-every-product).
-
-2. Update the CLI package version:
-
-   ```sh
-   npm version 0.1.1 --workspace @kucedr/cli --no-git-tag-version
-   ```
-
-   The CLI currently also declares its displayed version in
-   `packages/cli/src/program.ts`. Update the `.version('...')` value to exactly `0.1.1`.
-
-3. Verify the manifest, displayed version, tests, build, and tarball:
-
-   ```sh
-   node -p "require('./packages/cli/package.json').version"
-   npm run typecheck --workspace @kucedr/cli
-   npm test --workspace @kucedr/cli
-   npm run build --workspace @kucedr/cli
-   node packages/cli/dist/bin.js --version
-   npm pack --dry-run --workspace @kucedr/cli
-   ```
-
-   The two version commands must both print `0.1.1`.
-
-4. Commit and push:
-
-   ```sh
-   git add packages/cli/package.json packages/cli/src/program.ts package-lock.json
-   git commit -m "release cli v0.1.1"
-   git push kucedr main
-   ```
-
-5. Wait for CI, then tag the same commit:
-
-   ```sh
-   git tag -a cli-v0.1.1 -m "@kucedr/cli v0.1.1"
-   git push kucedr cli-v0.1.1
-   ```
-
-6. Verify the published package:
-
-   ```sh
-   npm view @kucedr/cli@0.1.1 version
-   npm install --global @kucedr/cli@0.1.1
-   kucedr --version
-   kucedr --help
-   ```
-
-### Manually dispatch an npm release
-
-The `Publish npm package` workflow can also be started from GitHub Actions:
-
-1. Open **Actions → Publish npm package → Run workflow**.
-2. Select the branch or tag containing the exact package version.
-3. Select `sdk` or `cli`.
-4. Enter the exact semantic version from that package's `package.json`.
-5. Approve the protected `npm` environment when prompted.
-
-The workflow stops if the version differs from the selected manifest or already exists on
-npm.
-
 ## Recovery and troubleshooting
 
 ### A tag does not match the manifest
@@ -721,17 +541,6 @@ git tag --delete incorrect-tag
 ```
 
 If the tag was already pushed, increment the product version and create a new release tag.
-
-### An npm version already exists
-
-npm versions are immutable. Deprecate the bad version if necessary, fix the package,
-increment its version, and publish a new tag:
-
-```sh
-npm deprecate @kucedr/sdk@0.1.1 "Use a newer version"
-```
-
-Use the equivalent package name for the CLI.
 
 ### Electron signing fails
 
@@ -765,8 +574,6 @@ npm ci
 
 ### A release workflow partially fails
 
-- Electron assets are published only after all platform builds succeed. Fix the failure
-  and rerun the workflow for the same tag.
-- npm cannot republish an existing version. If publication completed, increment the
-  package version instead of rerunning it.
+- Assets are published only after all platform builds succeed. Fix the failure and rerun the
+  workflow for the same tag.
 - Never overwrite an existing release tag with a different commit.
