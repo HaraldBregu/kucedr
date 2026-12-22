@@ -7,9 +7,9 @@ import { checkChain } from './log';
 const sha256 = (data: Buffer | string): string => createHash('sha256').update(data).digest('hex');
 const LITTER = /(^|\/)(\.DS_Store|Thumbs\.db|desktop\.ini|\._[^/]*)$/;
 
-// Checks every file against the manifest, each capture against the hash the chained case log
-// recorded for it, the log's chain and its end, and each timestamp token against the entry it
-// signs. Nothing is trusted from the bundle that the log does not also record.
+// Checks every file against the manifest, each capture and its record against what the chained case
+// log recorded for it, the log's chain and its end, and each timestamp token against the entry it
+// names; a token's signature is not checked. evidence.csv is checked against the manifest only.
 export function checkBundle(directory: string): BundleCheck {
 	const problems: string[] = [];
 	const parse = <T>(name: string, text: string): T | undefined => {
@@ -21,6 +21,17 @@ export function checkBundle(directory: string): BundleCheck {
 		}
 	};
 	const failed = (): BundleCheck => ({ ok: false, files: 0, logEntries: 0, stampedThrough: null, problems });
+	const onDisk: string[] = [];
+	const walk = (folder: string): void => {
+		for (const entry of readdirSync(path.join(directory, folder), { withFileTypes: true })) {
+			const relative = folder ? `${folder}/${entry.name}` : entry.name;
+			if (entry.isDirectory()) walk(relative);
+			else if (!entry.isFile()) problems.push(`${relative}: not a regular file.`);
+			else if (!LITTER.test(relative)) onDisk.push(relative);
+		}
+	};
+	walk('');
+	if (problems.length) return failed();
 	const manifestFile = path.join(directory, 'manifest.json');
 	if (!existsSync(manifestFile)) return problems.push('manifest.json is missing.'), failed();
 	const manifest = parse<{ files?: Record<string, string>; log?: { entries?: number; head?: string | null } }>(
@@ -29,15 +40,6 @@ export function checkBundle(directory: string): BundleCheck {
 	);
 	if (!manifest?.files) return problems.push('manifest.json lists no files.'), failed();
 
-	const onDisk: string[] = [];
-	const walk = (folder: string): void => {
-		for (const entry of readdirSync(path.join(directory, folder), { withFileTypes: true })) {
-			const relative = folder ? `${folder}/${entry.name}` : entry.name;
-			if (entry.isDirectory()) walk(relative);
-			else if (!LITTER.test(relative)) onDisk.push(relative);
-		}
-	};
-	walk('');
 	for (const [relative, expected] of Object.entries(manifest.files)) {
 		const file = path.join(directory, relative);
 		if (path.relative(directory, file).startsWith('..')) problems.push(`${relative}: outside the bundle.`);
@@ -59,12 +61,23 @@ export function checkBundle(directory: string): BundleCheck {
 	if (manifest.log?.entries !== entries.length || (manifest.log?.head ?? null) !== (entries.at(-1)?.hash ?? null))
 		problems.push('case-log.jsonl: does not end where manifest.json says the log ends.');
 
-	const logged = new Map(entries.filter((entry) => entry.kind === 'capture').map((entry) => [String(entry.file), String(entry.sha256)]));
+	const logged = new Map(entries.filter((entry) => entry.kind === 'capture').map((entry) => [String(entry.file), entry]));
 	for (const relative of onDisk.filter((name) => name.startsWith('captures/') && !name.endsWith('.json'))) {
 		const expected = logged.get(relative.slice('captures/'.length));
-		if (!expected) problems.push(`${relative}: not in the case log.`);
-		else if (sha256(readFileSync(path.join(directory, relative))) !== expected)
+		if (!expected) {
+			problems.push(`${relative}: not in the case log.`);
+			continue;
+		}
+		if (sha256(readFileSync(path.join(directory, relative))) !== expected.sha256)
 			problems.push(`${relative}: does not match the hash the case log recorded when it was captured.`);
+		const name = `${relative}.json`;
+		if (!existsSync(path.join(directory, name))) {
+			if (!(name in manifest.files)) problems.push(`${name}: missing.`);
+			continue;
+		}
+		const record = parse<Record<string, unknown> | null>(name, readFileSync(path.join(directory, name), 'utf8'));
+		if (record !== undefined && ['sha256', 'url', 'route'].some((field) => record?.[field] !== expected[field]))
+			problems.push(`${name}: does not match what the case log recorded for this capture.`);
 	}
 
 	let stampedThrough: number | null = null;

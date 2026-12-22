@@ -51,22 +51,28 @@ its own folder, so its captures already stay in the case.
 - **25.3 Captures in the case.** Settings → Workspaces → the case lists its captures from their
   records (time, kind, route, address, the start of the SHA-256) and opens each in place; only a
   file the case lists can be opened (`src/main/case/captures.ts`). They leave with the case: on
-  delete with its sealed folder, on export in the bundle.
+  delete with its sealed folder, also when the case was turned off before (since 2026-12-22, and the
+  delete dialog says so), on export in the bundle.
 - **25.4 Case log.** `log.jsonl` in the case's folder, append-only, one JSON line per entry, each
   with a sequence number, the previous entry's SHA-256 (`prev`) and its own (`hash`, over the
   entry's JSON without it), sealed line by line when the vault is on (`src/main/case/log.ts`). It
   records every capture and every tool call in the case with its input (cut at 2,000 characters),
-  its approval and whether it failed. Settings shows whether the chain is intact.
+  its approval and whether it failed. Settings shows whether the chain is intact. An entry that
+  cannot be written stops the chat's run with a message, after the tool's result; for a download the
+  app says that the log does not record it.
 - **25.5 Capture what the agent reads.** In a case, every page the agent snapshots in the pane is
   saved as a text capture, and every page fetch_web_page reads is saved as received, each with its
   record and log entry. Always on in cases, with no switch yet; off elsewhere.
 - **25.7 Evidence bundle.** Export evidence… writes a folder: `captures/` (files and records),
   `evidence.csv`, `case-log.jsonl` and `case-log.txt`, `integrity.md` (the method, in the words of
-  the rules below) and `manifest.json` with the SHA-256 of every file (`bundle.ts`). The memo is
-  not part of it yet: chats still export one by one (3.10).
-- **25.8 Bundle check.** Check a bundle… in Settings and `kucedr verify <folder>` in the CLI
-  recompute every file against the manifest, each capture against its own record, and the log's
-  chain (`check.ts`, `packages/cli/src/verify.ts`).
+  the rules below) and `manifest.json` with the SHA-256 of every file (`bundle.ts`). In
+  `evidence.csv` a value that a spreadsheet would run as a formula gets an apostrophe in front. The
+  memo is not part of it yet: chats still export one by one (3.10).
+- **25.8 Bundle check.** Check a bundle… in Settings → Workspaces, with no case needed (since
+  2026-12-22), recomputes every file against the manifest, each capture and its record against what
+  the log recorded, and the log's chain and end. A bundle with links or special files is refused
+  before anything in it is read (`check.ts`). A capture the log names but the bundle lacks is not
+  reported, since one saved to a folder of the user's choice is logged and not exported.
 
 - **25.6 Claims linked to captures.** In a case, the system prompt asks for fact-check work: every
   sentence that states a fact ends with `[capture:ID]`, and a fact with no capture is said to be
@@ -81,8 +87,10 @@ its own folder, so its captures already stay in the case.
   dependency (`src/main/case/timestamp.ts`). The token is kept in the case's `timestamps/`, the log
   records the service, the entry and the digest, and the bundle carries the tokens with the
   OpenSSL command to check them. Only the digest leaves the computer, and only to the chosen
-  service. The token is not verified in the app; `openssl ts -verify` with the service's CA does
-  that. Taken despite the recommendation to wait for paying firms, since it was asked for.
+  service. An answer that does not carry the digest and the request's own number is refused. The
+  token's signature is not verified in the app, and the bundle check says so; `openssl ts -verify`
+  with the service's CA does that. Taken despite the recommendation to wait for paying firms, since
+  it was asked for.
 - **25.10, 25.11 and 25.12 removed 2026-12-10.** The `case-memo` skill, the `case_captures`, `screen_entity` and `scan_link` tools, the case services store and their Settings rows were deleted. The log and bundle keep any captures they already produced.
 
 Checked in the built app with a mock model in a sealed case: the agent opened a local page, took

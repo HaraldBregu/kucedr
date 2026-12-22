@@ -8,8 +8,8 @@ import { readCaseLog } from './log';
 import { readCapture } from './read';
 
 const csv = (value: unknown): string => {
-	const text = String(value ?? '');
-	return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+	const text = String(value ?? '').replace(/^[=+\-@\t\r]/, "'$&");
+	return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 };
 
 const NOTE = `# How this bundle was made
@@ -20,7 +20,8 @@ anything is admissible or that a capture is complete.
 - captures/ holds each capture as it was saved, with a record beside it (\`<file>.json\`): the
   address, title, UTC time, the connection used (direct, private, proxy or Tor, with the proxy
   host), who asked for it, and the SHA-256 of the file's bytes taken when it was saved.
-- evidence.csv lists the same records in one table.
+- evidence.csv lists the same records in one table. A value that a spreadsheet would run as a formula
+  has an apostrophe in front.
 - case-log.jsonl is the case's log: one JSON object per line, each with the SHA-256 of the entry
   before it (prev) and its own (hash, the SHA-256 of the entry's JSON without the hash field), so an
   entry that was removed or edited breaks the chain. case-log.txt is the same log to read.
@@ -30,12 +31,12 @@ anything is admissible or that a capture is complete.
   \`openssl ts -verify -digest <digest from the log> -in timestamps/<token>.tsr -CAfile <the service's CA>\`.
 - manifest.json lists the SHA-256 of every file here.
 
-To check it: in Kucedr, Settings → Workspaces → the case → Check a bundle. It recomputes every
-file's hash, compares each capture with the hash the log recorded for it, checks the log's chain
-and where it ends, and says which entries a timestamp token signs (a token for entry N fixes
-entries 1 to N in time). When a hosted
-model was used, page text the assistant read was sent to that provider; the log names each tool
-call.
+To check it: in Kucedr, Settings → Workspaces → Check a bundle. It recomputes every file's hash,
+compares each capture and its record with what the log recorded for it, checks the log's chain and
+where it ends, and says which entries a timestamp token names. It does not check who signed a token:
+the OpenSSL command above does, and then a token for entry N fixes entries 1 to N in time. When a
+hosted model was used, page text the assistant read was sent to that provider; the log names each
+tool call.
 `;
 
 // Writes the case's evidence bundle into a new folder inside `destination` and returns its path.

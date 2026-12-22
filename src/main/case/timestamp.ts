@@ -15,13 +15,12 @@ function tlv(tag: number, body: Buffer): Buffer {
 const SHA256 = tlv(0x30, Buffer.concat([tlv(0x06, Buffer.from('608648016503040201', 'hex')), Buffer.from([0x05, 0x00])]));
 
 export function timestampRequest(digest: Buffer, nonce: Buffer): Buffer {
-	const positive = nonce[0] & 0x80 ? Buffer.concat([Buffer.from([0]), nonce]) : nonce;
 	return tlv(
 		0x30,
 		Buffer.concat([
 			tlv(0x02, Buffer.from([1])),
 			tlv(0x30, Buffer.concat([SHA256, tlv(0x04, digest)])),
-			tlv(0x02, positive),
+			tlv(0x02, nonce),
 			Buffer.from([0x01, 0x01, 0xff]),
 		])
 	);
@@ -66,16 +65,20 @@ export async function timestampLog(workspace: Workspace): Promise<{ file: string
 	const head = readCaseLog(workspace).at(-1);
 	if (!head) throw new Error('The case log is empty, so there is nothing to timestamp yet.');
 	const digest = createHash('sha256').update(head.hash).digest();
+	const nonce = randomBytes(8);
+	nonce[0] = (nonce[0] & 0x7f) || 1;
 	const response = await fetch(url, {
 		method: 'POST',
 		headers: { 'content-type': 'application/timestamp-query' },
-		body: new Uint8Array(timestampRequest(digest, randomBytes(8))),
+		body: new Uint8Array(timestampRequest(digest, nonce)),
 		signal: AbortSignal.timeout(30_000),
 	});
 	if (!response.ok) throw new Error(`The timestamp service answered ${response.status}.`);
 	const token = Buffer.from(await response.arrayBuffer());
 	const granted = status(token);
 	if (granted !== 0 && granted !== 1) throw new Error('The timestamp service did not grant the request.');
+	if (!token.includes(digest) || !token.includes(nonce))
+		throw new Error('The timestamp service answered with a token for another request, so nothing was saved.');
 	const directory = path.join(workspace.case, 'timestamps');
 	mkdirSync(directory, { recursive: true, mode: 0o700 });
 	const file = path.join(directory, `log-${head.seq}-${Date.now()}.tsr`);
