@@ -168,17 +168,21 @@ export function bootstrapServices(): BootstrapResult {
 		new ShellDetector(),
 		environment,
 		undefined,
-		botLaunch((session, program) => botHarness.terminal(session, program)),
+		botLaunch((session, program) => botHarness.terminals.chat(session, program)),
 		daemon,
-		botAdopt((session, program) => botHarness.terminal(session, program)),
+		botAdopt((session, program) => botHarness.terminals.chat(session, program)),
 		// Up to 1.3.0 the daemon had no version in its name.
 		daemon && new AgentsDaemon(agentsFolder, 'agents')
 	);
+	terminalManager.printed = (session, data) => botHarness.terminals.printed(session, data);
+	terminalManager.typed = (session, data) => botHarness.terminals.typed(session, data);
 	// Work handed to a terminal bot runs in a bot chat's program started here, with no window.
-	botHarness.programs = {
+	botHarness.terminals.programs = {
 		open: (session, program, cwd) => terminalManager.create(undefined, { id: session, session, program, cwd, cols: 120, rows: 32 }).then(() => undefined),
 		close: (session) => void terminalManager.close(session),
 		watched: (session) => terminalManager.watched(session),
+		type: (session, data, paste) => terminalManager.type(session, data, paste),
+		screen: (session) => terminalManager.screen(session),
 		// The chats are read with the vault's key, which the app has once it is ready.
 		adopt: () => terminalManager.adopt(app.whenReady()),
 		ready: async () => daemon?.ready((id, body, at) => runners.get(id)?.(body, at) ?? 404),

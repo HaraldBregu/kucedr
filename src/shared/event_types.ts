@@ -19,6 +19,19 @@ export interface BotEnded {
 	report?: string;
 }
 
+// A command a coding agent ran in a bot's terminal ended.
+export interface BotCommand {
+	bot: string;
+	workspaceId: string;
+	// The bots whose runs led to it, this bot last.
+	chain: string[];
+	session: string;
+	command: string;
+	exitCode?: number;
+	// The end of what it printed.
+	output?: string;
+}
+
 export interface WorkEventPayloads {
 	'task.started': { workspaceId: string; originChatId?: string };
 	'task.progress': { step: number; skipped?: number };
@@ -27,6 +40,7 @@ export interface WorkEventPayloads {
 	'task.stopped': TaskEnded;
 	'bot.finished': BotEnded;
 	'bot.failed': BotEnded;
+	'bot.command': BotCommand;
 	'script.started': { workspaceId: string; chatId: string };
 	'script.output': { bytes: number; lines: number };
 	'script.exited': { durationMs: number; exitCode?: number; signal?: string };

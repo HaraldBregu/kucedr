@@ -10,6 +10,7 @@ export const BOT_PICTURE_MAX = 1000;
 export const BOT_PICTURE = /\.(png|jpe?g|gif|webp|avif)$/i;
 export const BOT_TASK_MAX = 4000;
 export const BOT_FOLDER_MAX = 500;
+export const BOT_COMMAND_MAX = 200;
 
 // The Kucedr mark drawn over a gradient with a shadow; a recipe, not an image.
 export interface BotAvatar {
@@ -44,8 +45,9 @@ export type BotTrigger =
 	// A request to the app's address on this computer.
 	| { readonly kind: 'webhook' }
 	// Another bot of the workspace ended a piece of work: one of its own tasks, a task handed to it or a turn in a chat with the user.
-	// bot: its id, any bot when left out; outcome: only then, either when left out.
-	| { readonly kind: 'event'; readonly bot?: string; readonly outcome?: 'done' | 'failed' }
+	// bot: its id, any bot when left out; outcome: only then, either when left out. With command it starts instead each time a command
+	// ends that a coding agent ran in a bot's terminal; command: only one that holds this text.
+	| { readonly kind: 'event'; readonly bot?: string; readonly outcome?: 'done' | 'failed' | 'command'; readonly command?: string }
 	// Something the computer reports; unlock and battery are not reported on Linux.
 	| { readonly kind: 'device'; readonly on: 'wake' | 'unlock' | 'online' | 'battery' };
 

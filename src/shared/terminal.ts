@@ -3,8 +3,6 @@ export type TerminalProgram = (typeof terminalPrograms)[number];
 
 // Programs that load the notes folder's MEMORY.md themselves, so a bot's prompt need not carry it.
 export const READS_OWN_MEMORY: ReadonlySet<TerminalProgram> = new Set(['claude']);
-// Programs that tell no turn's end: their exit, once started and without an error, ends the work.
-export const ENDS_ON_EXIT: ReadonlySet<TerminalProgram> = new Set(['cline']);
 
 export interface TerminalCreateRequest {
 	// For a bot chat, the chat's id: its program is known by it in every window.

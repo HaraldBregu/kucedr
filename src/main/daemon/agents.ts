@@ -38,8 +38,8 @@ interface Program {
 	ended?: boolean;
 	// The app ended it, and wants nothing more of it.
 	closing?: boolean;
-	// The numbers of what stays for an app that starts in the middle of its turn: the last prompt its hooks told, until the next
-	// one, and that it waits for the user, until they tell anything else.
+	// The numbers of what stays for an app that starts in the middle of its turn: the last prompt its hooks told, until its turn
+	// ends, and that it waits for the user, until they tell anything else.
 	prompt?: number;
 	asks?: number;
 	printed: number;
@@ -295,10 +295,13 @@ const server = net.createServer((socket) => {
 const hook = (id: string, body: string): HookAnswer | Promise<HookAnswer> => {
 	const event = /"hook_event_name":\s*"(\w+)"/.exec(body)?.[1];
 	const prompt = event === 'UserPromptSubmit';
+	// A command that ended is part of a turn that goes on, and no news once the app starts again.
+	const command = event === 'Command' || event?.startsWith('PostToolUse') === true;
+	if (command && !client) return 202;
 	const n = tell({ t: 'hook', id, body, at: Date.now() });
 	const program = [...programs.values()].find((item) => item.hook === id);
 	if (program) {
-		program.resting = !prompt;
+		program.resting = !prompt && !command;
 		if (program.asks) drop(program.asks);
 		program.asks = event === 'Notification' ? n : undefined;
 	}
@@ -306,6 +309,11 @@ const hook = (id: string, body: string): HookAnswer | Promise<HookAnswer> => {
 	if (program && prompt && !/"source":\s*"system"/.test(body)) {
 		if (program.prompt && kept.get(program.prompt)?.taken) drop(program.prompt);
 		program.prompt = n;
+	}
+	// A turn that ended needs its prompt no more, unless a subagent or workflow of Claude Code's still works on it.
+	if (program?.prompt && !prompt && !command && event !== 'Notification' && !/"type":\s*"(?:subagent|workflow)"/.test(body)) {
+		if (kept.get(program.prompt)?.taken) drop(program.prompt);
+		program.prompt = undefined;
 	}
 	if (!ready || !prompt) return 202;
 	return new Promise<HookAnswer>((resolve) => {

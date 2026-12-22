@@ -19,6 +19,7 @@ import type { BotAdopt } from './adopt';
 import type { BotLaunch, TerminalLaunch } from './bot';
 import type { Pty } from './pty';
 import type { EnvironmentManager } from './environment';
+import { screenText } from './screen';
 import type { TerminalSession } from './session';
 import type { ShellDetector } from './shell';
 import { scrub } from '../shield/scrub';
@@ -33,6 +34,7 @@ const maximumSessions = 32;
 const outputInterval = 16;
 const outputFlushLength = 64 * 1024;
 const forceKillDelay = 3000;
+const redrawDelay = 300;
 // ponytail: a bot chat replays only its last MiB of output (string length, not bytes), so a window that opens it later misses
 // what came before; a full-screen program shows its screen again from the redraw on attach.
 const maximumBuffer = 1024 * 1024;
@@ -54,6 +56,9 @@ export class PtyManager {
 	private readonly ownerCleanup = new Map<number, () => void>();
 	private readonly output = new Map<string, { data: string; timer: NodeJS.Timeout }>();
 	private stopped = false;
+	// Told what a bot chat's program prints and what a window types into it; set at startup.
+	printed?: (session: string, data: string) => void;
+	typed?: (session: string, data: string) => void;
 
 	constructor(
 		private readonly logger: Pick<LoggerService, 'info' | 'warn' | 'error'>,
@@ -110,7 +115,41 @@ export class PtyManager {
 		const session = this.viewedSession(ownerId, id);
 		if (!session || session.exited) return false;
 		session.process.write(data);
+		if (session.session) this.typed?.(id, data);
 		return true;
+	}
+
+	// Types into a bot chat's program from main, whatever window shows it. paste: as one paste where the program takes one, so it
+	// does not read a line break in it as Enter.
+	type(id: string, data: string, paste = false): boolean {
+		const session = this.sessions.get(id);
+		if (!session?.session || session.exited || session.closing) return false;
+		const { buffer = '', modes, process } = session;
+		const [on, off] = ['h', 'l'].map((state) => buffer.lastIndexOf(`\x1b[?2004${state}`));
+		const takes = on === off ? modes?.get('2004') === 'h' : on > off;
+		process.write(!paste ? data : takes ? `\x1b[200~${data}\x1b[201~` : data.replace(/\s*\n\s*/g, ' '));
+		return true;
+	}
+
+	// What a bot chat's terminal shows now, as text; nothing when its program does not run.
+	async screen(id: string): Promise<string | undefined> {
+		const session = this.sessions.get(id);
+		if (session?.buffer === undefined) return undefined;
+		const { cols, rows, process, modes } = session;
+		// Once the start of its output is gone, what is left may lack parts of the screen; a change of size makes a program draw it whole.
+		if (modes?.size)
+			for (const height of [rows + 1, rows]) {
+				process.resize(cols, height);
+				await new Promise((resolve) => setTimeout(resolve, redrawDelay));
+				if (session.exited) return undefined;
+			}
+		this.flush(session);
+		return screenText(this.replay(session), cols, rows);
+	}
+
+	// All of a bot chat's output that is kept, the modes set by what is lost first.
+	private replay(session: TerminalSession): string {
+		return [...(session.modes ?? [])].map(([mode, state]) => `\x1b[?${mode}${state}`).join('') + (session.buffer ?? '');
 	}
 
 	resize(ownerId: number, id: string, cols: number, rows: number): boolean {
@@ -299,8 +338,7 @@ export class PtyManager {
 	private attach(session: TerminalSession, owner: WebContents | undefined, request: TerminalCreateRequest): TerminalSessionInfo {
 		if (owner?.isDestroyed()) throw new Error('The terminal window is no longer available.');
 		this.flush(session);
-		const modes = [...(session.modes ?? [])].map(([mode, state]) => `\x1b[?${mode}${state}`).join('');
-		const replay = modes + (session.buffer ?? '');
+		const replay = this.replay(session);
 		if (!owner) return { ...this.info(session), replay };
 		session.viewers.add(owner);
 		this.trackOwner(owner);
@@ -381,6 +419,7 @@ export class PtyManager {
 				}
 				session.buffer = session.buffer.slice(keep);
 			}
+			this.printed?.(session.id, data);
 		}
 		const event: TerminalDataEvent = { id: session.id, data };
 		for (const viewer of session.viewers) {

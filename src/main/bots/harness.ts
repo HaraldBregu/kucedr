@@ -11,9 +11,9 @@ import { AgentChannels } from '../../shared/ipc_channels_definitions';
 import { mainCall } from '../../shared/main_call';
 import type { MemoryRoute, MemoryService } from '../../shared/memory_types';
 import type { BotMessage } from '../../shared/messaging';
-import type { TerminalProgram } from '../../shared/terminal';
 import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
 import { harnessPromptCapabilities } from '../agent/attachments';
+import { getToolConfiguration } from '../agent/agent_store';
 import { Chats, type RunOptions, type RunPlan } from '../agent/chats';
 import { ExecutionBudget } from '../agent/execution/budget';
 import { settle } from '../agent/runner/settle';
@@ -34,7 +34,7 @@ import { emit } from '../events';
 import { toError } from '../ipc/core/error';
 import { getMessaging } from '../messaging/current';
 import { notifyMessage } from '../notifications/message';
-import type { BotTerminal, BotTerminals } from '../terminal/bot';
+import type { TerminalCommand } from '../terminal/bot';
 import { sealLine } from '../vault/seal_line';
 import { unsealLine } from '../vault/unseal_line';
 import { currentWorkspace } from '../workspaces/current';
@@ -67,6 +67,9 @@ import { botStore, type OpenWork, type TaskRun } from './store';
 import { taskedBot } from './tasked';
 import { botTool } from './tools/bot';
 import type { BotJob, BotJobs } from './tools/delegate';
+import { ownTools } from './tools/own';
+import { serveTools, type BotTools } from './tools/serve';
+import { botToolset } from './tools/tools';
 import { unmarkBots } from './unmark';
 
 type JobRecord = {
@@ -132,7 +135,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 	// The bots whose runs led to the work in a bot chat, by chat, so the end of that work does not start one of them again.
 	// ponytail: kept for as long as the app runs, one short list per bot chat; drop them with the chat if they ever add up.
 	private readonly chains = new Map<string, readonly string[]>();
-	private readonly terminals = new TerminalChats({
+	readonly terminals = new TerminalChats({
 		sessions: this.sessions,
 		leaving: () => this.leaving,
 		memory: (botId) => this.memories?.(botMemory(currentWorkspace(), botId)),
@@ -143,9 +146,10 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 				working ? this.jobs.get(session)?.callers : undefined,
 				working && this.taskChats.has(session) ? (delegatedSessions.get(session) as BotRun['trigger'] | undefined) : undefined
 			),
+		tools: (bot, session, turn) => this.offered(bot, session, turn),
 		mark: (botId, session, status) => this.mark(botId, session, status),
-		ended: (botId, workspaceId, session, turn) =>
-			this.ended(botId, workspaceId, session, this.chains.get(session) ?? [], turn.startedAt, turn.reply, turn.error, this.taskChats.get(session), turn.endedAt),
+		ran: (botId, workspaceId, session, command) => this.ran(botId, workspaceId, session, command),
+		ended: (botId, workspaceId, session, turn) => this.rested(botId, workspaceId, session, turn.startedAt, turn.reply, turn.error, turn.endedAt),
 	});
 	// Wakes a chat with a bot's result or question; set at startup like the coding sessions' report. Without a report the chat
 	// follows the turn its coding agent went on with while the app was closed.
@@ -159,16 +163,6 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		coding?: CodingSessions
 	) {
 		super(sandbox, memories, coding, resources, sessions, AT_ONCE);
-	}
-
-	// Starts and ends the programs of terminal chats in main; set at startup.
-	set programs(programs: BotTerminals) {
-		this.terminals.programs = programs;
-	}
-
-	// A terminal chat of a bot as its program starts in it.
-	terminal(sessionId: string, program: TerminalProgram): Promise<BotTerminal | undefined> {
-		return this.terminals.chat(sessionId, program);
 	}
 
 	start(): void {
@@ -239,17 +233,8 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		// Tasks handed over and the bot's own tasks tell of their end where they settle.
 		record.ended = (reply, stop, failed) => {
 			this.mark(bot.id, sessionId);
-			if (!chain && stop !== 'cancelled' && !this.handing(sessionId))
-				this.ended(
-					bot.id,
-					workspace.id,
-					sessionId,
-					this.chains.get(sessionId) ?? [],
-					startedAt,
-					reply,
-					failed ?? (stop === 'error' ? 'The run failed.' : stop === 'timeout' ? 'The run timed out.' : undefined),
-					this.taskChats.get(sessionId)
-				);
+			if (!chain && stop !== 'cancelled')
+				this.rested(bot.id, workspace.id, sessionId, startedAt, reply, failed ?? (stop === 'error' ? 'The run failed.' : stop === 'timeout' ? 'The run timed out.' : undefined));
 		};
 		// What another user's bot sent is not kept: it could plant facts for every later run.
 		const memory = remote ? undefined : this.memories?.(botMemory(workspace, bot.id));
@@ -428,9 +413,13 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 				if (!bot) throw new Error('The bot was deleted.');
 				if (this.terminals.has(session)) {
 					this.left.delete(session);
-					if (end) this.terminals.resume(id, session, end);
+					this.terminals.resume(id, session, end);
 					this.mark(id, session, status);
-				} else if (sessionTerminal(sessions, session).program) fail('Its terminal closed while the app was closed.');
+				} else if (sessionTerminal(sessions, session).program) {
+					// What the user had asked it themselves they see when they open the chat.
+					if (end) fail('Its terminal closed while the app was closed.');
+					else this.drop(session);
+				}
 				else if (bot.harness && this.coding?.holds(session)) {
 					held.push(session);
 					this.follow(session, workspaceId, { attach: true });
@@ -534,12 +523,8 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		const jobs: BotJobs = {
 			send: (botId, text, session) => {
 				if (chain.length >= 3) throw new Error('bot send: bots can only be nested two deep.');
-				if (listBots().find((bot) => bot.id === botId)?.harness?.terminal) {
-					if (session) throw new Error('bot send: that bot takes each task in a new terminal session; send without session.');
-					return this.runJob(botId, text, undefined, chain, callerSession, false, user);
-				}
-				// Two bots keep one lasting chat; the main chat starts a new one for each task.
-				const pair = self === 'main' ? undefined : pairSession(self, botId);
+				// Two bots keep one lasting chat; the main chat starts a new one for each task, and a terminal bot takes each in a new session.
+				const pair = self === 'main' || listBots().find((bot) => bot.id === botId)?.harness?.terminal ? undefined : pairSession(self, botId);
 				// An answer to a bot's question goes on in the chat it asked from.
 				const waiting = this.jobsOf(botId).find((job) => job.status === 'waiting' && job.callerSession === callerSession);
 				const target = session ?? waiting?.session ?? pair;
@@ -565,7 +550,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 					// ponytail: a bot on another machine is not told to stop; its late reply is dropped.
 					this.drop(job.session);
 					if (job.status === 'running' && job.runId) void this.cancel(job.runId);
-					if (this.terminals.working(job.session)) this.terminals.stop(job.session);
+					if (this.terminals.working(job.session)) this.terminals.stop(job.session, true);
 				}
 				this.saveWork();
 				return open.length > 0;
@@ -669,6 +654,26 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		return { jobs, chain };
 	}
 
+	// The app's bot tools as a bot's coding agent is offered them in a chat. turn: whether the user's own message started the turn it
+	// is in, and when that came; a message the app gave it is no word of the user's.
+	private offered(bot: Bot, session: string, turn: () => { readonly user: boolean; readonly at: number }): BotTools {
+		return serveTools(bot.workspace ?? DEFAULT_WORKSPACE, (all) => {
+			const { user, at } = turn();
+			const job = this.jobs.get(session);
+			const handed = job?.status === 'running' ? job : undefined;
+			const { jobs, chain } = this.calls(bot.id, handed?.callers ?? [], session, handed ? !handed.reported && handed.user !== false : user, at);
+			return botToolset(
+				ownTools(bot, {
+					jobs,
+					chain: all ? ['main', bot.id] : chain,
+					windowed: all || (user && !handed),
+					peers: getToolConfiguration('chat', { kind: 'builtin', id: 'bot' }).permission !== 'deny',
+					coding: this.coding,
+				})
+			);
+		});
+	}
+
 	// A bot's coding agent wants a permission or has a question in a task another bot or a chat from a channel handed it: that one
 	// is told, and the agent waits for its answer. A permission is always the user's to give: it is put to them and their answer
 	// passed on.
@@ -743,10 +748,10 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 	}
 
 	private runJob(botId: string, text: string, session: string | undefined, callers: string[], callerSession: string, reported = false, user = true): BotJob {
-		const bot = listBots().find((item) => item.id === botId);
-		// A terminal bot takes each piece of work in a new chat.
-		const sessionId = (bot?.harness?.terminal ? undefined : session) ?? randomUUID();
-		if (sessionId !== session || !sessionBot(currentWorkspace().sessions, sessionId)) pendingBots.set(sessionId, botId);
+		const { id: workspaceId, sessions } = currentWorkspace();
+		const sessionId = session ?? randomUUID();
+		if (sessionId !== session || !sessionBot(sessions, sessionId)) pendingBots.set(sessionId, botId);
+		const bot = this.botOf(sessions, sessionId);
 		delegatedSessions.set(sessionId, callers.at(-1)!);
 		const job: JobRecord = {
 			bot: botId,
@@ -757,7 +762,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 			startedAt: new Date().toISOString(),
 			callers,
 			callerSession,
-			workspaceId: currentWorkspace().id,
+			workspaceId,
 			inbox: [],
 			...(reported ? { reported } : {}),
 			...(user ? {} : { user: false as const }),
@@ -766,7 +771,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		if (!reported || !this.chains.has(sessionId))
 			this.chains.set(sessionId, [...(this.chains.get(callerSession) ?? []), ...callers.filter((caller) => caller !== 'main' && !caller.startsWith('remote:'))]);
 		this.keepJob(job);
-		if (bot?.harness?.terminal) this.terminals.start(bot, sessionId, text, callers.at(-1)!, this.jobEnd(job));
+		if (bot?.harness?.terminal) this.terminals.start(bot, sessionId, text, callers.at(-1)!, this.jobEnd(job), reported);
 		else this.startJob(job, text);
 		return view(job);
 	}
@@ -802,6 +807,17 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 			if (kind !== 'question' && !stopped && !job.callers[0]?.startsWith('remote:'))
 				this.ended(job.bot, job.workspaceId, job.session, this.chains.get(job.session) ?? [], Date.parse(job.startedAt), reply, error, undefined, endedAt);
 		};
+	}
+
+	// A turn ended that is no task handed over: one in a chat with the user, or in a background task's chat a result has woken.
+	private rested(botId: string, workspaceId: string, session: string, startedAt: number, reply?: string, failure?: string, endedAt?: number): void {
+		if (!this.handing(session)) this.ended(botId, workspaceId, session, this.chains.get(session) ?? [], startedAt, reply, failure, this.taskChats.get(session), endedAt);
+	}
+
+	// A command a coding agent ran in a bot's terminal ended. An agent runs many, so it is told only while a task waits for one.
+	private ran(botId: string, workspaceId: string, session: string, command: TerminalCommand): void {
+		if (listBots().some((bot) => bot.tasks?.some(({ trigger }) => trigger?.kind === 'event' && trigger.outcome === 'command')))
+			emit('bot.command', `bot/${botId}`, { bot: botId, workspaceId, chain: [...(this.chains.get(session) ?? []), botId], session, ...command });
 	}
 
 	// Whether work this chat handed to other bots is still going; its end is told when the last result has woken the chat.
@@ -991,7 +1007,20 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 				);
 			return undefined;
 		}
-		return this.onSettled?.(job.callerSession, job.workspaceId, report);
+		const { callerSession: session, workspaceId } = job;
+		const { sessions } = resolveWorkspace(workspaceId);
+		const bot = this.botOf(sessions, session);
+		if (!bot?.harness?.terminal) return this.onSettled?.(session, workspaceId, report);
+		// The program of a terminal chat gets the report as its next message.
+		// ponytail: one it has not taken when the app closes is lost.
+		const startedAt = Date.now();
+		return new Promise<void>((resolve) => {
+			const end: WorkEnd = (reply, error, stopped, endedAt) => {
+				resolve();
+				if (!stopped) this.rested(bot.id, workspaceId, session, startedAt, reply, error, endedAt);
+			};
+			this.terminals.start(bot, session, report, sessionStarter(sessions, session), end, true);
+		});
 	}
 
 	override getSessionSnapshot(sessionId: string): AgentSessionSnapshot {

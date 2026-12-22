@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { BOT_FOLDER_MAX, BOT_TASK_MAX, type BotTask, type BotTaskInput } from '../../shared/bot';
+import { BOT_COMMAND_MAX, BOT_FOLDER_MAX, BOT_TASK_MAX, type BotTask, type BotTaskInput } from '../../shared/bot';
 import { MODEL_REASONING_EFFORTS } from '../../shared/agent_types';
 import { CODING_THINKING_LEVELS } from '../../shared/coding_types';
 import { codingHarnesses } from '../coding/harnesses';
@@ -52,14 +52,19 @@ export function checkTask(input: BotTaskInput): BotTask {
 	}
 	if (trigger.kind === 'event') {
 		const { outcome, bot: wanted } = trigger;
-		if (outcome !== undefined && outcome !== 'done' && outcome !== 'failed') throw new Error('Invalid background task trigger.');
+		const command = trigger.command?.trim();
+		if (
+			(outcome !== undefined && outcome !== 'done' && outcome !== 'failed' && outcome !== 'command') ||
+			(command && (outcome !== 'command' || command.length > BOT_COMMAND_MAX))
+		)
+			throw new Error('Invalid background task trigger.');
 		// The bot tools name a bot, the form sends its id.
 		const bot =
 			!wanted || (stored?.trigger?.kind === 'event' && stored.trigger.bot === wanted)
 				? wanted
 				: workspaceBots(currentWorkspace().id).find((item) => item.id === wanted || item.name.toLowerCase() === wanted.toLowerCase())?.id;
 		if (wanted && !bot) throw new Error('The bot to wait for was not found in this workspace.');
-		return { id, text, ...own, trigger: { kind: 'event', ...(bot ? { bot } : {}), ...(outcome ? { outcome } : {}) } };
+		return { id, text, ...own, trigger: { kind: 'event', ...(bot ? { bot } : {}), ...(outcome ? { outcome } : {}), ...(command ? { command } : {}) } };
 	}
 	if (trigger.kind === 'device') {
 		if (!['wake', 'unlock', 'online', 'battery'].includes(trigger.on)) throw new Error('Invalid background task trigger.');

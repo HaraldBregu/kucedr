@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { BOT_FOLDER_MAX } from '../../../shared/bot';
+import { BOT_COMMAND_MAX, BOT_FOLDER_MAX } from '../../../shared/bot';
 
 // What starts a bot's background task, as the bot tools take it.
 export const triggerSchema = z.discriminatedUnion('kind', [
@@ -13,9 +13,13 @@ export const triggerSchema = z.discriminatedUnion('kind', [
 		.object({
 			kind: z.literal('event'),
 			bot: z.string().max(100).optional().describe('The name of the bot to wait for; any bot of the workspace when left out.'),
-			outcome: z.enum(['done', 'failed']).optional().describe('Only when that work finished (done) or failed; either when left out.'),
+			outcome: z
+				.enum(['done', 'failed', 'command'])
+				.optional()
+				.describe('Only when that work finished (done) or failed; either when left out. command: not when its work ends, but each time a command ends that its coding agent ran in its terminal, for a bot that runs in a terminal.'),
+			command: z.string().max(BOT_COMMAND_MAX).optional().describe('With outcome command: only commands that hold this text, such as npm test. An agent runs many commands, so give it unless every one matters.'),
 		})
-		.describe("The task starts each time another bot of the workspace ends a piece of work: a reply in a chat with the user, a task handed to it or one of its own background tasks. It gets that bot's last reply. A bot is never started by work it led to itself."),
+		.describe("The task starts each time another bot of the workspace ends a piece of work: a reply in a chat with the user, a task handed to it or one of its own background tasks. It gets that bot's last reply, or for a command the command, its exit code and the end of its output. A bot is never started by work it led to itself."),
 	z.object({
 		kind: z.literal('device'),
 		on: z

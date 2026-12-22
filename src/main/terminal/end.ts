@@ -9,8 +9,7 @@ export function endLaunch(id: string, closed: (code?: number) => void): (code?: 
 		hooks.delete(id);
 		runners.delete(id);
 		hits.delete(id);
-		rmSync(launchFile(id, 'header'), { force: true });
-		rmSync(launchFile(id, 'md'), { force: true });
+		for (const kind of ['header', 'json', 'md'] as const) rmSync(launchFile(id, kind), { force: true });
 		closed(code);
 	};
 }

@@ -5,10 +5,8 @@ import type { Bot } from '../../../shared/bot';
 import { botIds } from '../../../shared/bot_ids';
 import { botNow } from '../now';
 import { buildBotPrompt } from '../prompt';
-import { botTool } from '../tools/bot';
-import { callerTool } from '../tools/caller';
 import type { BotJobs } from '../tools/delegate';
-import { setupTool } from '../tools/setup';
+import { ownTools } from '../tools/own';
 import { botToolset } from '../tools/tools';
 
 // What a bot that answers through a model brings to the run loop. role: who it is and what kind of session this is; chain: who
@@ -27,12 +25,7 @@ export function modelParts(
 ): RunParts {
 	const askFirst = botIds(bot.toolsAsk);
 	return {
-		own: (on) => [
-			...(on('bot') && !remote ? [botTool(jobs, chain, coding)] : []),
-			...(chain.length > 1 ? [callerTool(jobs)] : []),
-			// Only with the user in the chat: what a bot reads while it works alone must not be able to reschedule it.
-			...(windowed ? [setupTool(bot.id)] : []),
-		],
+		own: (on) => ownTools(bot, { jobs, chain, windowed, peers: on('bot') && !remote, coding }),
 		// Another user's task runs no commands: the sandbox reads files outside the workspace, where its file tools are refused.
 		...(remote ? { without: ['bash', 'process'] } : {}),
 		...(bot.skills ? { skills: bot.skills } : {}),
