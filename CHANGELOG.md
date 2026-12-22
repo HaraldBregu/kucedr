@@ -51,6 +51,7 @@ All notable changes to this project are documented in this file.
 - Continue in Activity no longer starts a second coding agent beside one that kept working while Kucedr was closed.
 - Keep running in the background ends a voice conversation, which kept the microphone on in an app you had quit, and Kucedr then quits by itself also when a bot used the computer.
 - On a Mac, bots keep working while Kucedr asks whether to quit, and a full-screen window no longer leaves a black screen when it is hidden.
+- Quitting, or stopping a chat, while it waits for a permission no longer counts as your No, which the assistant read when the chat went on.
 - Bots on a coding agent no longer hold up other chats while they work long or wait for a permission: they have places of their own, and up to eight work at once.
 - On a Mac each chat of a terminal bot left a terminal open in the background process; after some 500 of them no app could open one.
 - OpenCode no longer fails, or shows as signed out, when several of its sessions start at the same moment.

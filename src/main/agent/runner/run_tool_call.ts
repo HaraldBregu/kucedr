@@ -455,6 +455,8 @@ export async function* runToolCall(
 					},
 					signal
 				).finally(() => emit('agent.state', actor, { state: 'thinking' }));
+				// A run that ends while it waits, such as on a quit, has no answer: it is not the user's refusal.
+				signal?.throwIfAborted();
 				const effectiveDecision =
 					(decision === 'approve' && !allowOnce) ||
 					(decision === 'approve_always' && !persistable) ||
