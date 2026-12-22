@@ -23,6 +23,7 @@ import { botNeeds } from '../needs';
 import { noted } from '../noted';
 import { botNotes } from '../notes';
 import { sessionBot } from '../session';
+import type { OpenWork } from '../store';
 import type { BotTools } from '../tools/serve';
 
 // How a piece of work ends: with a reply, on an error or because it was stopped, and when.
@@ -57,7 +58,7 @@ interface Work {
 	readonly report?: boolean;
 	readonly end: WorkEnd;
 	readonly harness?: Bot['harness'];
-	readonly next: { readonly start: () => void; readonly end: WorkEnd }[];
+	readonly next: { readonly text: string; readonly start: () => void; readonly end: WorkEnd }[];
 	taken?: boolean;
 	hushed?: boolean;
 }
@@ -190,8 +191,8 @@ export class TerminalChats {
 			take: () => {
 				if (!work || work.taken || this.work.get(sessionId) !== work) return undefined;
 				work.taken = true;
-				this.host.save();
 				chat.at = Date.now();
+				this.host.save();
 				this.watch(sessionId, chat);
 				return handed(work.text, work.report);
 			},
@@ -206,14 +207,14 @@ export class TerminalChats {
 				// A message Codex's file tells late does not answer what it asked since.
 				if (at >= (chat.asked ?? 0)) this.calm(sessionId, chat);
 				const given = this.work.get(sessionId);
-				if (given && !given.taken && took(asked, given.text)) {
-					given.taken = true;
-					this.host.save();
-				}
+				const takes = given && !given.taken && took(asked, given.text);
+				if (takes) given.taken = true;
 				if (wrote && !given?.taken && !chat.pressed) chat.used = true;
-				// The mark of the work is there since the chat got it.
-				if (chat.at === undefined && !given) this.host.mark(bot.id, sessionId, { session: sessionId, kind: 'chat', task: asked.slice(0, 300), since: new Date(at).toISOString() });
+				const starts = chat.at === undefined;
 				Object.assign(chat, { at, quietly, wrote, draft: false, touched: 0, stopped: undefined });
+				// The mark of the work is there since the chat got it.
+				if (starts && !given) this.host.mark(bot.id, sessionId, { session: sessionId, kind: 'chat', task: asked.slice(0, 300), since: new Date(at).toISOString() });
+				else if (starts || takes) this.host.save();
 				this.watch(sessionId, chat);
 			},
 			rested: () => {
@@ -239,8 +240,9 @@ export class TerminalChats {
 				note(last, false);
 				// The turn that took the work of the chat ends it. A turn that ended on an error fails the work, or itself, and is not kept in
 				// the chat.
-				if (given && !asks) this.finish(sessionId, error ? undefined : reply, error, false, endedAt);
-				else if (!given) {
+				if (asks) this.host.save();
+				else if (given) this.finish(sessionId, error ? undefined : reply, error, false, endedAt);
+				else {
 					if (!this.work.has(sessionId)) this.host.mark(bot.id, sessionId);
 					if (!stopped) this.host.ended(bot.id, workspace.id, sessionId, { startedAt, endedAt, ...(error ? { error } : { reply }) });
 				}
@@ -293,16 +295,15 @@ export class TerminalChats {
 	start(bot: Bot, sessionId: string, text: string, delegatedBy: string | undefined, end: WorkEnd, report = false): void {
 		const before = this.work.get(sessionId);
 		if (before) {
-			before.next.push({ start: () => this.start(bot, sessionId, text, delegatedBy, end, report), end });
+			before.next.push({ text, start: () => this.start(bot, sessionId, text, delegatedBy, end, report), end });
 			return;
 		}
 		const workspace = resolveWorkspace(bot.workspace ?? DEFAULT_WORKSPACE);
 		const program = sessionTerminal(workspace.sessions, sessionId).program ?? terminalPrograms.find((name) => name === bot.harness?.id);
 		const work: Work = { bot: bot.id, text, report, end, next: [], ...(bot.harness && bot.harness.id === program ? { harness: bot.harness } : {}) };
 		this.work.set(sessionId, work);
+		this.host.mark(bot.id, sessionId, { session: sessionId, kind: delegatedBy ? 'task' : 'chat', task: text.slice(0, 300), since: new Date().toISOString() });
 		const chat = this.open.get(sessionId);
-		// A turn the message waits for counts too: after a restart its end is looked for from here on.
-		this.host.mark(bot.id, sessionId, { session: sessionId, kind: delegatedBy ? 'task' : 'chat', task: text.slice(0, 300), since: new Date(chat?.at ?? Date.now()).toISOString() });
 		if (chat && !chat.closing) {
 			void this.type(sessionId, chat, work);
 			return;
@@ -467,8 +468,9 @@ export class TerminalChats {
 				this.left(sessionId);
 				return;
 			}
-			this.asking(sessionId, chat, chat.at === undefined ? 'It was stopped in the middle of its work, which goes on with what you write in its terminal.' : 'Its terminal has gone quiet in the middle of its work.', work.hushed);
+			const again = work.hushed;
 			work.hushed = chat.hushed = true;
+			this.asking(sessionId, chat, chat.at === undefined ? 'It was stopped in the middle of its work, which goes on with what you write in its terminal.' : 'Its terminal has gone quiet in the middle of its work.', again);
 			if (chat.at === undefined) chat.idle = setTimeout(check, STOPPED_MS).unref();
 		};
 		chat.idle = setTimeout(check, IDLE_MS).unref();
@@ -480,7 +482,8 @@ export class TerminalChats {
 		if (chat.at === undefined) return;
 		Object.assign(chat, { at: undefined, quietly: false, wrote: 0, stopped: Date.now() });
 		this.watch(sessionId, chat);
-		if (!this.work.has(sessionId)) this.host.mark(chat.bot, sessionId);
+		if (this.work.has(sessionId)) this.host.save();
+		else this.host.mark(chat.bot, sessionId);
 	}
 
 	// The user opens the chat to answer a program that waits. again: they were told of it before.
@@ -488,6 +491,7 @@ export class TerminalChats {
 		const asks = text.slice(0, 200);
 		if (botNeeds.get(sessionId) !== asks) {
 			botNeeds.set(sessionId, asks);
+			this.host.save();
 			// Only what the user writes once it has been put to them can answer it.
 			chat.asked = Infinity;
 			void Promise.resolve(again ? undefined : this.host.asking(sessionId, chat.workspace, asks)).then(() => {
@@ -500,16 +504,26 @@ export class TerminalChats {
 
 	private calm(sessionId: string, chat: OpenChat): void {
 		chat.hushed = false;
-		if (botNeeds.delete(sessionId)) sendToWorkspace(chat.workspace, AgentChannels.sessionsChanged);
+		if (!botNeeds.delete(sessionId)) return;
+		this.host.save();
+		sendToWorkspace(chat.workspace, AgentChannels.sessionsChanged);
 	}
 
-	// The program of a chat ran on while the app was closed: its turn, or the work it has, begun at since, goes on and ends as before.
-	resume(botId: string, sessionId: string, since: number, end?: WorkEnd): void {
+	// What a chat is at, kept for the next start: when its turn began and what its program waits for the user with.
+	state(sessionId: string): Pick<OpenWork, 'turn' | 'needs'> {
+		const { at: turn, hushed } = this.open.get(sessionId) ?? {};
+		const needs = hushed ? undefined : botNeeds.get(sessionId);
+		return { ...(turn ? { turn } : {}), ...(needs ? { needs } : {}) };
+	}
+
+	// The program of a chat ran on while the app was closed: the turn it was at goes on, and ends the work it has, if any, as before.
+	resume(botId: string, sessionId: string, { turn, needs }: Pick<OpenWork, 'turn' | 'needs'>, end?: WorkEnd): void {
 		if (end) this.work.set(sessionId, { bot: botId, text: '', taken: true, end, next: [] });
 		const chat = this.open.get(sessionId);
 		if (!chat) return;
-		Object.assign(chat, { at: since, used: !end });
-		this.watch(sessionId, chat);
+		Object.assign(chat, { at: turn, used: !end });
+		if (needs) this.asking(sessionId, chat, needs);
+		else this.watch(sessionId, chat);
 	}
 
 	// Every program that ran on is set up, with the work it has: what they did meanwhile can be told.
@@ -521,6 +535,11 @@ export class TerminalChats {
 	waiting(sessionId: string): string | undefined {
 		const work = this.work.get(sessionId);
 		return work?.taken ? undefined : work?.text;
+	}
+
+	// Whether a message waits behind the one the chat has.
+	queued(sessionId: string, text: string): boolean {
+		return this.work.get(sessionId)?.next.some((item) => item.text === text) === true;
 	}
 
 	// Ends the work a chat was given, once, and clears the bot's working mark; it takes what waits after that first, so that who
