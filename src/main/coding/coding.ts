@@ -155,7 +155,11 @@ export class Coder {
 		const session = this.requireSession(id);
 		this.assertProject(session, projectId);
 		if (session.nativeSessionId)
-			await this.requireHarness(session.runtime).deleteSession?.(session.nativeSessionId);
+			try {
+				await this.requireHarness(session.runtime).deleteSession?.(session.nativeSessionId);
+			} catch (error) {
+				console.error('[coding] The agent could not delete its copy of the session', error);
+			}
 		return this.sessions.delete(id);
 	}
 	private canonicalDirectory(directory: string): string {
@@ -333,14 +337,7 @@ export class Coder {
 			run.controller.abort();
 			this.runs.delete(runId);
 			for (const { taken } of run.queued?.splice(0) ?? []) taken(false);
-			if (session) {
-				const snapshot = this.sessions.snapshot(session);
-				this.sessions.save({
-					...session,
-					updatedAt: new Date().toISOString(),
-					messageCount: snapshot.session.messageCount,
-				});
-			}
+			if (session) this.sessions.save({ ...session, updatedAt: new Date().toISOString() });
 		}
 	}
 	respond(
@@ -385,10 +382,6 @@ export class Coder {
 				mode: 'agent',
 			});
 		return taken;
-	}
-	cancelWindow(ownerId: number): void {
-		for (const [id, run] of this.runs) if (run.ownerId === ownerId) this.cancel(id, ownerId);
-		this.cancelLogin(ownerId);
 	}
 	async connect(
 		ownerId: number,
