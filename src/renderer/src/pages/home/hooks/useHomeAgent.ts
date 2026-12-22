@@ -382,6 +382,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 				}
 				return false;
 			} finally {
+				sentRunIdsRef.current.delete(runId);
 				restoreDraft();
 				settleParkedFollowUps(runId);
 				const resolved = resolvedSessionRef.current;
