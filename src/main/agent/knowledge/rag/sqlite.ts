@@ -324,6 +324,12 @@ export class SqliteVectorStore implements VectorStore {
 		this.database.exec('PRAGMA wal_checkpoint(TRUNCATE)');
 	}
 
+	touch(indexName: string, completedAt: string): void {
+		this.database
+			.prepare('UPDATE rag_indexes SET completed_at = ? WHERE index_name = ?')
+			.run(completedAt, indexName);
+	}
+
 	search(indexName: string, vector: readonly number[], topK: number): VectorHit[] {
 		const index = this.getIndex(indexName);
 		if (!index) return [];

@@ -26,6 +26,7 @@ export async function runRagIndexing(trigger: RagIndexTrigger = 'manual'): Promi
 	try {
 		const result = await indexRag(configuration.folders, configuration.indexName, {
 			signal: controller.signal,
+			scheduled: trigger === 'scheduled',
 			progress: (done, total) => {
 				job.progress = { done, total };
 			},

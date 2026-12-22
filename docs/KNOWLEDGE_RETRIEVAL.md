@@ -225,6 +225,7 @@ Today's 846 ms comes on top of the embedding network call, and it blocks the mai
 - `publish` no longer re-inserts reused rows. It moves them to the new generation with one `UPDATE` per source, inside the same transaction, so a failed run still leaves the old index active.
   - No existing table changed shape, and no migration was needed.
 - The mirror path still uploads every record, so it reads the reused rows for the upload only.
+- A scheduled run that finds every file and folder unchanged publishes and uploads nothing (since 2026-12-23). It only renews the date of the index. The manifest names the remote account that holds the active generation (`mirrorRecipient`), so a newly chosen database, a purged one or an index from an earlier version still gets a full upload. A run started by hand always publishes and uploads.
 - The collector extracts 4 files at a time and keeps them in order.
 - Embedding sends up to `metadata.concurrency` requests at once (default 2), read from the model manifest.
 

@@ -18,7 +18,7 @@ import {
 import { SelectedEmbeddingProvider } from './embedding';
 import { normalizeRagIndexName } from './rag_index_name';
 import { collectRagSources } from './source';
-import { writeRagManifest } from './rag_manifest';
+import { readRagManifest, writeRagManifest } from './rag_manifest';
 import { getRagConfiguration } from './rag_store';
 import { chunkSpans } from './spans';
 import { ragVectorStore } from './vector';
@@ -263,6 +263,28 @@ export async function indexRag(
 		assertRagConsent(configuration, providerId, modelId, selectedIndexName, true);
 		assertRagCurrent(configuration);
 		assertRagConsent(getRagConfiguration(), providerId, modelId, selectedIndexName, true);
+		const mirrorRecipient = mirror
+			? ragRecipient('mirror', providerId, modelId, selectedIndexName, configuration)
+			: undefined;
+		const manifest = dependencies.scheduled ? readRagManifest(selectedIndexName) : undefined;
+		if (
+			active &&
+			manifest?.activeNamespace === active.generation &&
+			manifest.embeddingRecipient === embeddingRecipient &&
+			(!mirror || manifest.mirrorRecipient === mirrorRecipient) &&
+			JSON.stringify(manifest.folders) === JSON.stringify(sources) &&
+			records.length === 0 &&
+			vectorStore.summary(selectedIndexName).chunks === reusedChunks &&
+			stamps.every(({ sourceId, size, modified }) => {
+				const stored = vectorStore.source(selectedIndexName, sourceId);
+				return stored?.size === size && stored.modified === modified;
+			})
+		) {
+			const completedAt = new Date().toISOString();
+			vectorStore.touch(selectedIndexName, completedAt);
+			writeRagManifest({ ...manifest, completedAt });
+			return result(reusedChunks);
+		}
 		if (mirror) {
 			uploadStarted = true;
 			await mirror.upload(
@@ -299,6 +321,7 @@ export async function indexRag(
 			dimensions,
 			completedAt,
 			embeddingRecipient,
+			mirrorRecipient,
 			folders: [...sources],
 		});
 		if (mirror && active && active.generation !== generation)
