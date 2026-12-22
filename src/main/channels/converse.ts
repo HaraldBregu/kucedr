@@ -18,7 +18,7 @@ export async function converse(
 			workspace: place.workspace.id,
 			at,
 			...(moves
-				? { note: `This chat now works in the workspace "${place.workspace.name}". Go on there with what the user asked; when nothing is left to do, tell them where you are.` }
+				? { note: `This chat now works in the workspace "${place.workspace.name}". What you wrote in the answer that ended with the switch was not sent to the user: put what they still need from it in your reply. Go on there with what the user asked; when nothing is left to do, tell them where you are.` }
 				: {}),
 		});
 		const { links, session, workspace = DEFAULT_WORKSPACE } = channelRecord(id);

@@ -533,7 +533,7 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 				? {
 						activeRun: {
 							runId: active.request.id,
-							message: active.request.options.internal ? '' : formatReplyMessage(active.request.message, active.request.options.replyTo),
+							...(active.request.options.internal ? {} : { message: formatReplyMessage(active.request.message, active.request.options.replyTo) }),
 							status: active.lifecycle.status,
 							events: [...active.responseEvents],
 						},

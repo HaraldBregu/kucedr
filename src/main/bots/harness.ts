@@ -873,7 +873,8 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 			void Promise.resolve(put).then((told) => {
 				if (!put || told) ask.at = Date.now();
 				else {
-					job.open = job.open?.filter((item) => item !== ask);
+					const index = job.open?.indexOf(ask) ?? -1;
+					if (index >= 0) job.open?.splice(index, 1);
 					resolve({ approved: false });
 				}
 			});
