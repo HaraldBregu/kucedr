@@ -1,9 +1,11 @@
 import type { EventBus } from '../event_bus';
 import type { AppRegistry } from '../apps/app_registry';
 import type { WindowContextManager } from '../window_context';
+import { destroyRemovedApps } from '../apps/app_destroy_removed';
 import { AppChannels, PluginsChannels } from '../../shared/ipc_channels_definitions';
 import * as plugins from '../plugins';
 import { configuredPluginSettings } from '../plugins/configured';
+import { uninstallPlugin } from '../plugins/uninstall';
 import { refreshProviderCatalog } from '../models';
 import { registerCommandWithEvent, registerQueryWithEvent } from './core/gateway';
 import type { IpcModule } from './core/module';
@@ -78,7 +80,7 @@ export class PluginsIpc implements IpcModule<PluginsIpcDependencies> {
 		});
 		registerCommandWithEvent(PluginsChannels.remove, async (event, id: string) => {
 			trusted.assert(event);
-			await plugins.removePlugin(id);
+			await uninstallPlugin(id);
 			changed();
 		});
 		registerCommandWithEvent(PluginsChannels.open, (event, id: string) => {
@@ -89,6 +91,7 @@ export class PluginsIpc implements IpcModule<PluginsIpcDependencies> {
 			trusted.assert(event);
 			plugins.setPluginEnabled(id, enabled);
 			changed();
+			destroyRemovedApps();
 		});
 		registerQueryWithEvent(PluginsChannels.getSettings, (event, id: string) => {
 			trusted.assert(event);

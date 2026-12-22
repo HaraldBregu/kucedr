@@ -1,4 +1,5 @@
-import { installCatalogPlugin, removePlugin } from '../../../plugins';
+import { installCatalogPlugin } from '../../../plugins';
+import { uninstallPlugin } from '../../../plugins/uninstall';
 import { mcpServerState, startMcpCatalogBackfill, testMcpServer } from '../../../mcp';
 import { installed } from './installed';
 import { servers } from './servers';
@@ -10,7 +11,7 @@ export async function change(
 	signal?: AbortSignal
 ): Promise<Record<string, unknown>> {
 	if (action === 'uninstall') {
-		await removePlugin(id);
+		await uninstallPlugin(id);
 		return { uninstalled: true };
 	}
 	if (action === 'update') {

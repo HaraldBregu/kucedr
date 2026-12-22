@@ -96,8 +96,8 @@ Rules:
 - **Contribution ids are folder names.** Each contribution lives in `<kind>/<id>/` and is
   described by its own file (`manifest.json`, `mcp.json`, or `SKILL.md`). The plugin manifest
   doesn't list contributions; `pluginContents()` finds them from the folders. Ids aren't namespaced. When a user app,
-  skill, or MCP server has the same id as a plugin's, the user's wins; between plugins, the first
-  by plugin id wins.
+  skill, or MCP server has the same id as a plugin's, the user's wins; between plugins, a
+  built-in one wins, then the first by plugin id.
 - **No symlinks.** A plugin containing a link is rejected.
 
 ## 4. Manifest (schema version 5)
@@ -620,8 +620,8 @@ Build each of these only when a real plugin needs it.
      rejected when the permission is removed. `fetch` to an undeclared origin is blocked by CSP.
   4. **Install from the catalog:** after publishing a test `index.json`, Install and then Update
      both work. Changing `integrity` makes the install fail.
-  5. **Disable and remove:** disabling removes every contribution, and removing deletes the
-     folder (and the weights, if confirmed).
+  5. **Disable and remove:** disabling removes every contribution and closes the plugin's app
+     windows, and removing also deletes the folder, its settings and its provider key and sign-in.
   6. **Reject bad packages:** a malformed manifest, a `../` entry, a symlink in the archive, or a
      newer `minAppVersion` is rejected, and nothing is left in `~/.kucedr/plugins`.
 - Run `npm run dev` and check the whole flow end to end.
