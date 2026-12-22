@@ -836,7 +836,7 @@ export class Agent {
 			// Only in a task a bot or a chat from a channel handed over: the app's own chats keep their requests where they are,
 			// and so does a channel without a connection when one comes.
 			...(handed?.status === 'running'
-				? { permit: (request: CoderInteraction) => (boss || channelReady(handed.callerSession) ? this.scheduler.waiting(this.askBotCaller(handed, request)) : undefined) }
+				? { permit: (request: CoderInteraction) => (boss || channelReady(handed.callerSession) ? this.scheduler.waiting(callerSession, this.askBotCaller(handed, request)) : undefined) }
 				: {}),
 			answer: (botId, session, reply) => {
 				const job = this.botJobsOf(botId).find(

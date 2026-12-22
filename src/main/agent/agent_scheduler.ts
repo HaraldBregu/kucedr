@@ -25,6 +25,7 @@ const PRIORITY_ORDER: Record<AgentRunPriority, number> = {
 export class AgentRunScheduler {
 	private readonly queue: QueuedRun<unknown>[] = [];
 	private readonly activeKeys = new Set<string>();
+	private readonly waits = new Map<string, number>();
 	private active = 0;
 	private sequence = 0;
 	private higherPriorityDequeues = 0;
@@ -61,11 +62,21 @@ export class AgentRunScheduler {
 		});
 	}
 
-	// A run gives its slot up while it waits for an answer: asking for it and giving it each take one.
-	waiting<T>(answer: Promise<T>): Promise<T> {
-		this.active -= 1;
-		this.pump();
+	// A run gives its slot up while it waits for an answer, or for several at once: asking for one and giving it each take one.
+	waiting<T>(key: string, answer: Promise<T>): Promise<T> {
+		const open = this.waits.get(key) ?? 0;
+		this.waits.set(key, open + 1);
+		if (open === 0) {
+			this.active -= 1;
+			this.pump();
+		}
 		return answer.finally(() => {
+			const left = this.waits.get(key)! - 1;
+			if (left > 0) {
+				this.waits.set(key, left);
+				return;
+			}
+			this.waits.delete(key);
 			this.active += 1;
 		});
 	}
