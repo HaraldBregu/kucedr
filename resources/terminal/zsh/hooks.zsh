@@ -48,6 +48,7 @@ __kucedr_exec() {
   [[ $PS1 == "$__kucedr_marked" ]] && PS1=$__kucedr_ps1
   __kucedr_marked=
   __kucedr_escape "$1"
+  [[ $__kucedr_state != new ]] || __kucedr_send '133;A'
   __kucedr_send "133;C;cmdline_url=$__kucedr_escaped"
   __kucedr_state=run
 }
@@ -58,6 +59,6 @@ __kucedr_init() {
   precmd_functions=(__kucedr_end ${precmd_functions:#__kucedr_init} __kucedr_prompt)
   preexec_functions+=(__kucedr_exec)
   (( $#precmd_functions == 2 )) && { __kucedr_prompt; builtin return }
-  __kucedr_send '133;A'
-  __kucedr_state=edit
+  # A prompt tool can hold back what is printed until its prompt is drawn; the first command then tells where it starts.
+  [[ ! -t 1 ]] || { __kucedr_send '133;A'; __kucedr_state=edit }
 }

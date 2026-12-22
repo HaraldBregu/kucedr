@@ -10,13 +10,13 @@ import type { Command } from './keys';
 import type { Live } from './live';
 import { menu } from './menu';
 
-// The actions of a bot's terminal, in the page's header, for the pane last used.
-export function Actions({ live, slot }: { readonly live?: Live; readonly slot: HTMLElement }): ReactElement {
+// The actions of a bot's terminal, in the page's header, for the pane last used; pane: as its menu takes it.
+export function Actions({ live, slot, pane }: { readonly live?: Live; readonly slot: HTMLElement; readonly pane: Parameters<typeof menu>[3] }): ReactElement {
 	const { t } = useTranslation();
 	const actions: readonly { readonly label: string; readonly icon: ReactElement; readonly command?: Command; readonly run: () => void }[] = [
 		{ label: t('terminal.splitRight', 'Split Right'), icon: <Columns2 />, command: 'splitRight', run: () => live?.run('splitRight') },
 		{ label: t('terminal.find', 'Find'), icon: <Search />, command: 'find', run: () => live?.run('find') },
-		{ label: t('terminal.more', 'More Actions'), icon: <MoreHorizontal />, run: () => live && menu(live, t, undefined, true) },
+		{ label: t('terminal.more', 'More Actions'), icon: <MoreHorizontal />, run: () => live && menu(live, t, undefined, pane) },
 	];
 	return createPortal(
 		actions.map(({ label, icon, command, run }) => {

@@ -1,4 +1,5 @@
 import type { ReactElement } from 'react';
+import { defaultFilter } from 'cmdk';
 import { Folder, SquareChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
@@ -34,6 +35,8 @@ export function Recent({ session, onClose }: { readonly session: string; readonl
 			onOpenChange={(open) => !open && close()}
 			label={title}
 			loop
+			// A value starts with its group's name, which is not searched.
+			filter={(value, search) => defaultFilter(value.slice(value.indexOf(' ') + 1), search)}
 		>
 			<CommandInput placeholder={t('terminal.searchRecent', 'Search recent commands and folders')} />
 			<CommandList>

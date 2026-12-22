@@ -177,9 +177,10 @@ export class PtyManager {
 		session.rows = rows;
 	}
 
-	// Ends a session's program for a window that shows it, a bot chat's too; the other windows get its exit when it goes.
+	// Ends a session's program for a window that shows it, a bot chat's too, or for any when none does, as it lists those it has not
+	// shown since its start; the other windows get its exit when it goes.
 	kill(ownerId: number, id: string): boolean {
-		const session = this.viewedSession(ownerId, id);
+		const session = this.sessions.get(id)?.viewers.size ? this.viewedSession(ownerId, id) : this.sessions.get(id);
 		if (!session) return false;
 		const others = [...session.viewers].filter((viewer) => viewer.id !== ownerId);
 		this.remove(session);

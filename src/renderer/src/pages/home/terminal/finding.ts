@@ -54,7 +54,10 @@ export function finding(term: Terminal, addon: SearchAddon, changed: () => void)
 		state.count = 0;
 		changed();
 	};
+	// The match the search selected.
+	let match = '';
 	addon.onDidChangeResults(({ resultIndex, resultCount }) => {
+		match = term.getSelection();
 		state.at = resultIndex + 1;
 		state.count = resultCount;
 		changed();
@@ -86,7 +89,7 @@ export function finding(term: Terminal, addon: SearchAddon, changed: () => void)
 		},
 		show: () => {
 			const picked = term.getSelection();
-			if (picked && !picked.includes('\n')) state.query = picked;
+			if (picked && picked !== match && !picked.includes('\n')) state.query = picked;
 			state.open = true;
 			state.asked += 1;
 			changed();
@@ -96,10 +99,15 @@ export function finding(term: Terminal, addon: SearchAddon, changed: () => void)
 			clearTimeout(timer);
 			state.open = false;
 			addon.clearDecorations();
-			term.clearSelection();
 			changed();
 			term.focus();
 		},
 	};
+	// New output is searched too, which would select a match in place of what the user selects.
+	const selecting = ({ type, buttons, detail }: MouseEvent): void => {
+		if (state.open && (type === 'mousemove' ? buttons === 1 : detail > 1)) addon.clearDecorations();
+	};
+	term.element?.addEventListener('mousedown', selecting, true);
+	term.element?.addEventListener('mousemove', selecting, true);
 	return state;
 }

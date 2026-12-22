@@ -71,7 +71,7 @@ export function Pane({
 		const current = start(host.current);
 		current.focus();
 		return () => {
-			window.terminalAPI.focus(false);
+			window.terminalAPI.focus(Boolean(document.activeElement?.closest('[data-pane]')));
 			current.close();
 		};
 	}, [program, cwd, session, run]);
@@ -98,7 +98,7 @@ export function Pane({
 				onContextMenu={(event) => {
 					if (!live || !live.element.contains(event.target as Node)) return;
 					event.preventDefault();
-					menu(live, t, at(live, event.clientY), true);
+					menu(live, t, at(live, event.clientY), { several: bar || !program, closable });
 				}}
 				onDragOver={(event) => {
 					if (!event.dataTransfer.types.includes('Files')) return;

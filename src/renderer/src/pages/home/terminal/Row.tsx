@@ -10,9 +10,11 @@ import { useShown } from './useShown';
 
 const rowDrag = 'application/x-kucedr-terminal';
 
-// What is kept of a terminal for the next start: what it was called, the folder it was in and its shell.
+// What is kept of a terminal for the next start: what it was called, whether that was a command at work, the folder it was in and
+// its shell.
 export interface Last {
 	readonly name?: string;
+	readonly running?: boolean;
 	readonly folder?: string;
 	readonly shell?: string;
 }
@@ -58,7 +60,7 @@ export function Row({
 	const [over, setOver] = useState(false);
 	const live = useShown(id);
 	const name = title ?? (live && label(live)) ?? last?.name ?? t('terminal.title', 'Terminal');
-	const folder = live ? live.folder() : last?.folder;
+	const folder = live?.shell ? live.folder() : last?.folder;
 	const place = live?.track.remote ?? (folder && folder !== cwd ? (folder.split(/[\\/]/).findLast(Boolean) ?? folder) : undefined);
 	const small = 'size-5 text-muted-foreground hover:bg-accent hover:text-foreground dark:hover:bg-accent';
 
@@ -101,11 +103,10 @@ export function Row({
 					className="h-5 min-w-0 flex-1 border-0 bg-transparent px-1.5 text-[13px] shadow-none outline-none focus-visible:outline-none! ring-0 focus-visible:border-0 focus-visible:ring-0 dark:bg-transparent"
 					onFocus={(event) => event.currentTarget.select()}
 					onKeyDown={(event) => {
-						if (event.key === 'Enter') event.currentTarget.blur();
-						if (event.key === 'Escape') {
-							event.currentTarget.value = name;
-							event.currentTarget.blur();
-						}
+						if (event.key === 'Escape') event.currentTarget.value = name;
+						else if (event.key !== 'Enter') return;
+						event.currentTarget.blur();
+						onPick();
 					}}
 					onBlur={(event) => {
 						const next = event.currentTarget.value.trim();

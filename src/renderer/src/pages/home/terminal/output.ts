@@ -9,7 +9,10 @@ export function output(term: Terminal, { output: start, end, tail = 0 }: Block):
 	const { active } = term.buffer;
 	const to = end && !end.isDisposed ? end.line : active.baseY + active.cursorY;
 	const text = lines(term, start.line, tail ? to + 1 : to, 0, tail || undefined).trimEnd();
-	const row = active.getLine(to - 1);
-	const last = row?.getCell(row.translateToString(true).length - 1);
+	// The spaces zsh fills the sign's row with take rows of their own once the terminal is narrower.
+	let at = to - 1;
+	while (at > start.line && !active.getLine(at)?.translateToString(true).trim()) at--;
+	const row = active.getLine(at);
+	const last = row && Array.from({ length: row.length }, (_, x) => row.getCell(x)).findLast((cell) => cell?.getChars().trim());
 	return !tail && last?.isInverse() && '%#'.includes(last.getChars()) ? text.slice(0, -1) : text;
 }

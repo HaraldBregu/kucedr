@@ -36,14 +36,17 @@ export function Find({ live }: { readonly live: Live }): ReactElement {
 	] as const;
 	const none = !find.count;
 	return (
-		<div className="absolute top-1.5 right-4 z-20 flex max-w-[calc(100%-2rem)] items-center gap-0.5 rounded-md border bg-popover p-1 shadow-sm">
+		<div
+			className="absolute top-1.5 right-4 z-20 flex w-110 max-w-[calc(100%-2rem)] flex-wrap items-center justify-end gap-0.5 rounded-md border bg-popover p-1 shadow-sm"
+			onMouseDown={(event) => event.target !== input.current && event.preventDefault()}
+		>
 			<Input
 				key={find.asked}
 				ref={input}
 				defaultValue={find.query}
 				placeholder={t('terminal.find', 'Find')}
 				aria-label={t('terminal.find', 'Find')}
-				className="h-6 w-44 min-w-16 text-xs"
+				className="h-6 min-w-16 flex-1 text-xs"
 				onChange={(event) => find.type(event.target.value)}
 				onKeyDown={(event) => {
 					if (event.key === 'Enter') {
@@ -55,7 +58,7 @@ export function Find({ live }: { readonly live: Live }): ReactElement {
 					if (bound && 'command' in bound && inFind.includes(bound.command) && live.run(bound.command)) event.preventDefault();
 				}}
 			/>
-			<span role="status" className={cn('w-20 shrink-0 truncate px-1 text-center text-[11px] tabular-nums text-muted-foreground', find.query && none && 'text-destructive')}>
+			<span role="status" className={cn('w-24 shrink-0 truncate px-1 text-center text-[11px] tabular-nums text-muted-foreground', find.query && none && 'text-destructive')}>
 				{count}
 			</span>
 			{options.map(({ label, command, on, icon }) => (

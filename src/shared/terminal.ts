@@ -36,6 +36,8 @@ export interface TerminalSessionInfo {
 	readonly host: string;
 	// What a bot chat's program, already running, has printed so far, to draw before its next output.
 	readonly replay?: string;
+	// Whether a screen reader reads the app.
+	readonly reader?: boolean;
 }
 
 export interface TerminalWriteRequest {

@@ -42,6 +42,7 @@ export function Shells({ children }: { readonly children: ReactNode }): ReactEle
 					<Drawer
 						workspace={workspace}
 						cwd={workspaces.find((space) => space.id === workspace)?.folder}
+						open={Boolean(open[workspace])}
 						full={full}
 						onFull={() => setFull((value) => !value)}
 						onClose={() => setOpenAll((all) => ({ ...all, [workspace]: false }))}

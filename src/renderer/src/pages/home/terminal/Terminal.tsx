@@ -1,11 +1,14 @@
-import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
+import { useCallback, useEffect, useEffectEvent, useRef, useState, type ReactElement } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { TerminalProgram } from '@shared/terminal';
+import { useConfirmation } from '@/components/ui/confirmation';
 import { cn } from '@/lib/utils';
 import { Actions } from './Actions';
 import { dividers } from './dividers';
 import { paneDrag } from './drag';
 import { frames } from './frames';
 import type { Command } from './keys';
+import { label } from './label';
 import { layout, type Layout } from './layout';
 import { shown } from './live';
 import { near } from './near';
@@ -27,6 +30,7 @@ export function Terminal({
 	session,
 	bot,
 	saved,
+	marked,
 	first,
 	onPanes,
 	onAct,
@@ -38,6 +42,8 @@ export function Terminal({
 	readonly bot?: string;
 	// The panes as they were laid out before, to start from.
 	readonly saved?: Layout;
+	// The pane picked in the list, which is the one shown when one is shown alone.
+	readonly marked?: string;
 	// The folder and the shell a pane's shell starts with anew.
 	readonly first?: (id: string) => { readonly folder?: string; readonly shell?: string } | undefined;
 	// Told the panes' ids, in order, whenever they change, how to split or close one, and their layout.
@@ -47,20 +53,23 @@ export function Terminal({
 }): ReactElement {
 	const [panes, setPanes, ready] = usePanes(session, bot, saved);
 	const [over, setOver] = useState<string>();
-	const [alone, setAlone] = useState<string>();
+	const [single, setSingle] = useState<string>();
+	const alone = single && (marked ?? single);
 	const [recent, setRecent] = useState<string>();
 	// The pane last used, which the header's actions are for.
 	const [used, setUsed] = useState(session);
 	// A split's shell starts in the folder and on the shell of the pane it was split from.
 	const starts = useRef<Record<string, { readonly folder?: string; readonly shell?: string }>>({});
+	const { t } = useTranslation();
+	const { confirm, dialog } = useConfirmation();
 	// Splits a pane, or closes it when down is left out.
 	const change = useCallback(
 		(id: string, down?: boolean): void => {
-			setAlone(undefined);
+			setSingle(undefined);
 			if (down === undefined) return setPanes((current) => layout(current, id) ?? current);
 			const added = crypto.randomUUID();
 			const live = shown.get(id);
-			starts.current[added] = { folder: live?.folder(), shell: live?.shell };
+			if (!bot) starts.current[added] = live?.shell ? { folder: live.folder(), shell: live.shell } : (first?.(id) ?? {});
 			const split = (): void => setPanes((current) => layout(current, id, { id: added, down }) ?? current);
 			if (!bot || !program) return split();
 			void window.bots
@@ -68,23 +77,41 @@ export function Terminal({
 				.then(split)
 				.catch(() => undefined);
 		},
-		[bot, program, setPanes]
+		[bot, program, first, setPanes]
 	);
 	const placed = frames(panes);
+	const several = placed.length > 1;
 	useEffect(() => {
 		// Each pane laid out again took the focus.
 		if (bot && ready) shown.get(session)?.focus();
 	}, [bot, ready, session]);
 	useEffect(() => onPanes?.(frames(panes).map(({ id }) => id), change, panes), [panes, onPanes, change]);
+	// Ends a pane, once the user is sure when its program is at work.
+	const end = async (id: string): Promise<void> => {
+		const live = shown.get(id);
+		const busy = live && !live.ended && (live.busy || live.track.current?.output);
+		if (
+			busy &&
+			!(await confirm({
+				title: t('terminal.killTitle', 'Kill the terminal?'),
+				description: t('terminal.killDescription', { command: label(live), defaultValue: 'Still running: {{command}}' }),
+				confirmLabel: t('terminal.kill', 'Kill Terminal'),
+			}))
+		)
+			return;
+		live?.close(true);
+		change(id);
+		const rest = placed.find((pane) => pane.id !== id);
+		if (rest) setTimeout(() => shown.get(rest.id)?.focus());
+	};
 	const act = (id: string, command: Command): boolean => {
-		const several = placed.length > 1;
 		switch (command) {
 			case 'splitRight':
 			case 'splitDown':
 				change(id, command === 'splitDown');
 				return true;
 			case 'maximize':
-				if (several) setAlone(alone ? undefined : id);
+				if (several) setSingle(alone ? undefined : id);
 				return several || Boolean(onAct?.(id, command));
 			case 'left':
 			case 'right':
@@ -98,26 +125,26 @@ export function Terminal({
 				if (![...shown.values()].some(({ track }) => track.blocks.length)) return false;
 				setRecent(id);
 				return true;
-			case 'close': {
+			case 'close':
 				if (onAct) return onAct(id, command);
-				if (id === session) return false;
-				shown.get(id)?.close(true);
-				change(id);
-				const rest = placed.find((pane) => pane.id !== id);
-				if (rest) setTimeout(() => shown.get(rest.id)?.focus());
-				return true;
-			}
+				// The chat's own pane stays.
+				if (id !== session) void end(id);
+				return several;
 			default:
 				return Boolean(onAct?.(id, command));
 		}
 	};
-	const live = useShown(placed.some(({ id }) => id === used) ? used : session);
-	// ponytail: the page's header is there once the first terminal shows, which renders this again.
-	const slot = bot ? document.getElementById('terminal-slot') : null;
+	const current = placed.some(({ id }) => id === used) ? used : session;
+	const live = useShown(current);
+	// The page's header comes with this or after it, and anew after a visit to the library.
+	const [slot, setSlot] = useState<HTMLElement | null>(null);
+	const place = useEffectEvent(() => setSlot(bot ? document.getElementById('terminal-slot') : null));
+	useEffect(() => place());
 
 	return (
 		<div className="relative min-h-0 flex-1">
-			{slot && <Actions live={live} slot={slot} />}
+			{dialog}
+			{slot && <Actions live={live} slot={slot} pane={{ several, closable: current !== session }} />}
 			{recent && <Recent session={recent} onClose={() => setRecent(undefined)} />}
 			{placed.map(({ id, left, top, width, height }) => (
 				<div
@@ -148,7 +175,7 @@ export function Terminal({
 						first={(pane) => starts.current[pane] ?? first?.(pane)}
 						act={act}
 						closable={id !== session || Boolean(onAct)}
-						bar={Boolean(bot) && placed.length > 1}
+						bar={Boolean(bot) && several}
 						alone={alone === id}
 					/>
 					{over === id && <div className="pointer-events-none absolute inset-0 z-20 bg-primary/10" />}

@@ -11,10 +11,10 @@ import { stored } from '../stored';
 import { accelerator } from './accelerator';
 import { frames } from './frames';
 import type { Command } from './keys';
-import { label } from './label';
 import { layout, type Layout } from './layout';
 import { shown, watchers } from './live';
 import { move } from './move';
+import { named } from './named';
 import { Row, type Last } from './Row';
 import { Terminal } from './Terminal';
 
@@ -35,6 +35,7 @@ interface Saved {
 export function Drawer({
 	workspace,
 	cwd,
+	open,
 	full,
 	onFull,
 	onClose,
@@ -42,6 +43,8 @@ export function Drawer({
 }: {
 	readonly workspace: string;
 	readonly cwd?: string;
+	// Whether the drawer shows in its workspace, which gives it the focus.
+	readonly open: boolean;
 	// Whether the drawer fills the page; onFull switches it.
 	readonly full: boolean;
 	readonly onFull: () => void;
@@ -53,7 +56,8 @@ export function Drawer({
 	const { confirm, dialog } = useConfirmation();
 	const [saved] = useState(() => stored<Saved | null>('terminal-drawer', null, workspace));
 	const [groups, setGroups] = useState<string[]>(() => (saved?.groups.length ? saved.groups : [crypto.randomUUID()]));
-	const [active, setActive] = useState(saved && groups.includes(saved.active) ? saved.active : groups[0]);
+	const [activated, setActive] = useState(saved?.active);
+	const active = activated && groups.includes(activated) ? activated : groups[0];
 	const [panes, setPanes] = useState<Record<string, string[]>>({});
 	const [layouts, setLayouts] = useState<Record<string, Layout>>(saved?.layouts ?? {});
 	const listLayout = useDefaultLayout({ id: 'terminal-list', onlySaveAfterUserInteractions: true, panelIds: ['terminal-panes', 'terminal-list'] });
@@ -74,7 +78,10 @@ export function Drawer({
 		const keep = (): void => {
 			for (const id of ids.split(',')) {
 				const live = shown.get(id);
-				if (live?.shell && !live.ended) last.set(id, { name: label(live), folder: live.folder(), shell: live.shell });
+				if (!live?.shell || live.ended) continue;
+				const { current } = live.track;
+				// Of a command the name of its program alone, as what it was given can be a secret.
+				last.set(id, { name: live.title || (current?.output && named(current.text)) || live.shell, running: Boolean(current?.output), folder: live.folder(), shell: live.shell });
 			}
 			localStorage.setItem(scoped('terminal-last', workspace), JSON.stringify(Object.fromEntries([...last].filter(([id]) => ids.includes(id)))));
 		};
@@ -107,12 +114,18 @@ export function Drawer({
 		pick(id, id);
 	};
 	const marked = selected && (panes[active] ?? [active]).includes(selected) ? selected : active;
+	const enter = useEffectEvent(() => shown.get(marked)?.focus());
+	useEffect(() => {
+		if (open) enter();
+	}, [open]);
 	// Whether panes can be ended: nothing runs in them, or the user says so.
 	const sure = async (targets: string[]): Promise<boolean> => {
 		const running = targets.flatMap((id) => {
 			const live = shown.get(id);
-			const { current } = live?.track ?? {};
-			return current?.output && !live?.ended ? [current.text.split('\n')[0]] : [];
+			const { name, running } = last.get(id) ?? {};
+			if (!live?.shell && !live?.ended) return name && running ? [name] : [];
+			const { current } = live.track;
+			return current?.output && !live.ended ? [current.text.split('\n')[0]] : [];
 		});
 		return (
 			running.length === 0 ||
@@ -138,7 +151,7 @@ export function Drawer({
 		else setGroups((current) => current.filter((other) => other !== group));
 		const left = groups.filter((other) => other !== group);
 		if (group !== active) pick(active, marked, focus);
-		else if (rest.length) pick(group, rest[0], focus);
+		else if (rest.length) pick(group, marked === id ? rest[0] : marked, focus);
 		else if (left.length) pick(left[Math.max(0, groups.indexOf(group) - 1)], undefined, focus);
 	};
 	const killAll = async (): Promise<void> => {
@@ -160,10 +173,11 @@ export function Drawer({
 		for (const pane of moving) changes.current[group]?.(pane);
 		setLayouts((current) => ({ ...current, [key]: id === group ? rest : id }));
 		setGroups((current) => current.flatMap((item) => (item === group ? [item, key] : [item])));
-		pick(key, id);
+		pick(id, id);
 	};
 	const act = (group: string, id: string, command: Command): boolean => {
 		const step = command === 'nextTerminal' ? 1 : command === 'previousTerminal' ? -1 : 0;
+		if (step && groups.length < 2) return false;
 		if (step) pick(groups[(groups.indexOf(group) + step + groups.length) % groups.length]);
 		else if (command === 'new') add();
 		else if (command === 'close') void kill(group, id, Boolean(document.activeElement?.closest(`[data-pane="${id}"]`)));
@@ -218,6 +232,7 @@ export function Drawer({
 							session={group}
 							cwd={cwd}
 							saved={layouts[group]}
+							marked={group === active ? marked : undefined}
 							first={(id) => last.get(id)}
 							onPanes={(ids, change, layout) => report(group, ids, change, layout)}
 							onAct={(id, command) => act(group, id, command)}
@@ -230,7 +245,7 @@ export function Drawer({
 				className="relative w-px shrink-0 bg-border outline-none after:absolute after:inset-y-0 after:-left-1 after:w-2 hover:bg-ring focus-visible:bg-ring"
 			/>
 			<Panel id="terminal-list" defaultSize={208} minSize={120} maxSize={480} className="flex min-h-0 min-w-0 flex-col bg-background text-foreground select-none">
-				<div className="flex items-center justify-end p-1">
+				<div className="flex items-center justify-end p-1" onMouseDown={(event) => event.preventDefault()}>
 					<Button type="button" variant="ghost" size="icon-xs" aria-label={t('terminal.new', 'New Terminal')} className={small} onClick={() => add()}>
 						<Plus />
 					</Button>

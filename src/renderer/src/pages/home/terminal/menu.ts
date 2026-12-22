@@ -8,8 +8,9 @@ import { output } from './output';
 import type { Block } from './track';
 import { whole } from './whole';
 
-// The menu of a terminal, or of one of its commands alone; block: the command under the pointer, whose actions come first.
-export function menu(live: Live, t: TFunction, block?: Block, all = false): void {
+// The menu of one of a terminal's commands, or of the terminal, after those of the command under the pointer: pane tells whether
+// there are others beside it and whether it can be closed.
+export function menu(live: Live, t: TFunction, block?: Block, pane?: { readonly several: boolean; readonly closable: boolean }): void {
 	const { term, track } = live;
 	const act = (label: string, command: Command, enabled = true): Choice => ({ label, accelerator: accelerator(command), enabled, run: () => void live.run(command) });
 	const copy = (label: string, text: () => string): Choice => ({ label, run: () => navigator.clipboard.writeText(text()) });
@@ -35,8 +36,8 @@ export function menu(live: Live, t: TFunction, block?: Block, all = false): void
 		'separator',
 		act(t('terminal.splitRight', 'Split Right'), 'splitRight'),
 		act(t('terminal.splitDown', 'Split Down'), 'splitDown'),
-		act(t('terminal.maximize', 'Maximize or Restore'), 'maximize'),
-		act(t('terminal.close', 'Close'), 'close'),
+		act(t('terminal.maximize', 'Maximize or Restore'), 'maximize', pane?.several),
+		act(t('terminal.close', 'Close'), 'close', pane?.closable),
 	];
-	void choose(all ? [...ofBlock, ...(ofBlock.length ? (['separator'] as const) : []), ...ofAll] : ofBlock).catch(() => undefined);
+	void choose(pane ? [...ofBlock, ...(ofBlock.length ? (['separator'] as const) : []), ...ofAll] : ofBlock).catch(() => undefined);
 }

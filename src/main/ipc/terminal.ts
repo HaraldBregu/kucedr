@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { BrowserWindow, ipcMain, shell, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron';
+import { app, BrowserWindow, ipcMain, shell, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron';
 import { TerminalChannels } from '../../shared/ipc_channels_definitions';
 import {
 	terminalPrograms,
@@ -41,7 +41,7 @@ export class TerminalIpc implements IpcModule<TerminalIpcDeps> {
 			wrapIpcHandler(async (event, value: unknown) => {
 				this.assertTrustedSender(event, windows, apps);
 				const request = this.createRequest(value);
-				return manager.create(event.sender, request);
+				return { ...(await manager.create(event.sender, request)), reader: app.accessibilitySupportEnabled };
 			}, TerminalChannels.create)
 		);
 

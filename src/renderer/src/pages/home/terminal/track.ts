@@ -49,6 +49,8 @@ export function track(
 ): Track {
 	const blocks: Block[] = [];
 	const drop = ({ prompt, input, output, end }: Block): void => [prompt, input, output, end].forEach((marker) => marker?.dispose());
+	// ponytail: after output without a last newline bash's prompt starts in the middle of a line, whose marks move when that line
+	// breaks elsewhere at another width.
 	const here = (): IMarker => term.registerMarker(0);
 	const ask = (): Block => ({ prompt: here(), column: 0, text: '' });
 	const state: Track = {
@@ -63,10 +65,13 @@ export function track(
 		const [, host, path] = /^file:\/\/([^/]*)(\/.*)$/.exec(data) ?? [];
 		if (path === undefined) return true;
 		state.remote = !host || host === 'localhost' || host === told.host() ? undefined : host;
-		state.folder = state.remote ? undefined : local(path);
+		// Looking a network share up signs in to it, so none is taken from what may be any program's output.
+		state.folder = state.remote || /^[\\/]{2}/.test(local(path)) ? undefined : local(path);
 		told.changed();
 		return true;
 	});
+	// A full reset makes a new screen, on which the marks of the one before would stay where they were.
+	term.parser.registerEscHandler({ final: 'c' }, () => (blocks.slice().forEach(drop), false));
 	term.parser.registerOscHandler(133, (data) => {
 		const [kind, ...fields] = data.split(';');
 		const { current } = state;

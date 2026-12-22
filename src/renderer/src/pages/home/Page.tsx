@@ -279,7 +279,12 @@ function PageContent(): ReactElement {
 	}, [shellShown, startShell]);
 	const holdShell = useCallback(
 		(node: HTMLDivElement | null): void => {
-			node?.appendChild(shellHolder);
+			if (node) return void node.appendChild(shellHolder);
+			// Taken out with the focus in it, a terminal tells nothing of having lost it; the chat has it then.
+			window.terminalAPI.focus(false);
+			setTimeout(() => {
+				if (document.activeElement === document.body) composerRef.current?.querySelector<HTMLElement>('[role="textbox"]')?.focus();
+			});
 		},
 		[shellHolder]
 	);

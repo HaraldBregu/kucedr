@@ -39,10 +39,10 @@ const dark: ITheme = {
 	brightWhite: '#fafafa',
 };
 
-// The app's own theme for the terminal in host: the page's background and its text a bit paler, and the app's accent colors, in
-// tones that read on it. The background is a plain color, since programs ask for it to tell a light terminal from a dark one.
-export function theme(host: HTMLElement): ITheme {
-	const style = getComputedStyle(host);
+// The app's own theme for a terminal: the page's background and its text a bit paler, and the app's accent colors, in tones that
+// read on it. The background is a plain color, since programs ask for it to tell a light terminal from a dark one.
+export function theme(): ITheme {
+	const style = getComputedStyle(document.documentElement);
 	const background = hex(style.getPropertyValue('--background'));
 	const text = style.getPropertyValue('--foreground');
 	const foreground = hex(background, text, 0.8);

@@ -184,7 +184,7 @@ export const SHORTCUTS = [
 	{ id: 'terminalPanes', area: 'terminal', labelKey: 'terminalPanes', mac: '⌘⌥← → ↑ ↓', win: 'Ctrl+Alt+← → ↑ ↓', linux: 'Ctrl+Alt+← → ↑ ↓' },
 	{ id: 'terminalNext', area: 'terminal', command: 'nextTerminal', labelKey: 'terminalNext', mac: '⌘⇧]', win: 'Ctrl+PageDown', linux: 'Ctrl+PageDown' },
 	{ id: 'terminalPrevious', area: 'terminal', command: 'previousTerminal', labelKey: 'terminalPrevious', mac: '⌘⇧[', win: 'Ctrl+PageUp', linux: 'Ctrl+PageUp' },
-	{ id: 'terminalFind', area: 'terminal', command: 'find', labelKey: 'terminalFind', mac: '⌘F', win: 'Ctrl+F', linux: 'Ctrl+F' },
+	{ id: 'terminalFind', area: 'terminal', command: 'find', labelKey: 'terminalFind', mac: '⌘F', win: 'Ctrl+Shift+F', linux: 'Ctrl+Shift+F' },
 	{ id: 'terminalPreviousCommand', area: 'terminal', command: 'previousCommand', labelKey: 'terminalPreviousCommand', mac: '⌘↑', win: 'Ctrl+↑', linux: 'Ctrl+↑' },
 	{ id: 'terminalNextCommand', area: 'terminal', command: 'nextCommand', labelKey: 'terminalNextCommand', mac: '⌘↓', win: 'Ctrl+↓', linux: 'Ctrl+↓' },
 	{ id: 'terminalRecent', area: 'terminal', command: 'recent', labelKey: 'terminalRecent', mac: '⌃⌥R', win: 'Ctrl+Alt+R', linux: 'Ctrl+Alt+R' },

@@ -21,6 +21,7 @@ export function Bar({ session, live, alone, closable, act }: { readonly session:
 				event.dataTransfer.setData(paneDrag, session);
 				event.dataTransfer.effectAllowed = 'move';
 			}}
+			onClick={() => live?.focus()}
 			onDoubleClick={() => act('maximize')}
 		>
 			<SquareTerminal className="size-3.5 shrink-0" strokeWidth={1.6} />

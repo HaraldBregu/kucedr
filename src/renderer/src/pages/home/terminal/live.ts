@@ -17,6 +17,7 @@ import { named } from './named';
 import { paste } from './paste';
 import { quote } from './quote';
 import { replay } from './replay';
+import { room } from './room';
 import { signals } from './signals';
 import { size } from './size';
 import { theme } from './theme';
@@ -96,17 +97,19 @@ export function liveTerminal(
 		if (folder || window.dispatchEvent(new CustomEvent(APP_EVENTS.openFile, { detail: path, cancelable: true })))
 			void window.terminalAPI.reveal(path).catch(() => undefined);
 	};
-	// Web links, printed or sent as OSC 8 hyperlinks, open in the app's browser.
+	// Web links, printed or sent as OSC 8 hyperlinks, open in the app's browser, though not where a selection ends or for the menu.
 	const browse = (event: MouseEvent, url: string): void => {
+		if (event.button !== 0 || term.hasSelection()) return;
 		const { protocol = '', host = '', pathname = '' } = URL.parse(url) ?? {};
 		if (/^https?:$/.test(protocol)) window.dispatchEvent(new CustomEvent(APP_EVENTS.showBrowser, { detail: url }));
-		if (protocol !== 'file:' || host) return;
+		if (protocol !== 'file:' || (host && host !== info?.host.toLowerCase())) return;
 		const path = local(pathname);
 		void window.terminalAPI
 			.locate({ cwd: path, paths: [path] })
 			.then(([place]) => place && open(event, place.path, place.folder))
 			.catch(() => undefined);
 	};
+	XTerm.strings.promptLabel = i18next.t('terminal.title', 'Terminal');
 	const term = new XTerm({
 		allowProposedApi: true,
 		fontFamily: "ui-monospace, SFMono-Regular, Menlo, 'Cascadia Mono', Consolas, 'Symbols Nerd Font Mono', 'MesloLGS NF', monospace",
@@ -114,11 +117,10 @@ export function liveTerminal(
 		cursorStyle: 'block',
 		scrollback: 10_000,
 		minimumContrastRatio: 4.5,
-		macOptionClickForcesSelection: true,
 		scrollOnEraseInDisplay: true,
 		overviewRuler: { width: 10 },
 		wordSeparator: ' ()[]{}\',"`─‘’“”|',
-		theme: theme(host),
+		theme: theme(),
 		linkHandler: { activate: browse, allowNonHttpProtocols: true },
 	});
 	const fit = new FitAddon();
@@ -129,6 +131,8 @@ export function liveTerminal(
 	term.loadAddon(new Unicode11Addon());
 	term.unicode.activeVersion = '11';
 	term.open(element);
+	// On a Mac, Option drags over a block of text, but selects as usual where the program takes the mouse, which only it can get around.
+	element.addEventListener('mousedown', () => (term.options.macOptionClickForcesSelection = term.modes.mouseTrackingMode !== 'none'), true);
 	let id = start.session;
 	let info: TerminalSessionInfo | undefined;
 	const notify = (): void => watchers.forEach((watcher) => watcher());
@@ -193,7 +197,7 @@ export function liveTerminal(
 	});
 	let painted = JSON.stringify(term.options.theme);
 	const retheme = new MutationObserver(() => {
-		const next = theme(host);
+		const next = theme();
 		if (JSON.stringify(next) === painted) return;
 		painted = JSON.stringify(next);
 		term.options.theme = next;
@@ -254,8 +258,8 @@ export function liveTerminal(
 		zoomOut: () => zoom(-1),
 		zoomReset: () => zoom(0),
 		find: () => (find.show(), true),
-		next: () => (find.go(false), true),
-		previous: () => (find.go(true), true),
+		next: () => find.open && (find.go(false), true),
+		previous: () => find.open && (find.go(true), true),
 		case: () => find.toggle('caseSensitive'),
 		word: () => find.toggle('wholeWord'),
 		regex: () => find.toggle('regex'),
@@ -303,13 +307,16 @@ export function liveTerminal(
 		notify();
 	};
 	element.addEventListener('focusin', look);
-	// Paste in the app's menu comes as an event that the terminal would take unchecked.
+	// Paste in the app's menu, and of the selected text by the middle button on Linux, comes as an event that the terminal would
+	// take unchecked.
 	element.addEventListener(
 		'paste',
 		(event) => {
 			event.preventDefault();
 			event.stopPropagation();
-			live.run('paste');
+			const text = event.clipboardData?.getData('text/plain');
+			if (text) void put(text);
+			else if (event.clipboardData?.files.length) live.run('paste');
 		},
 		true
 	);
@@ -321,7 +328,8 @@ export function liveTerminal(
 		const bound = binding(event);
 		if (!bound || event.type !== 'keydown' || event.isComposing) return true;
 		if ('send' in bound) write(bound.send);
-		else if (!live.run(bound.command)) return true;
+		// Held, a key that opens or closes a terminal does so once.
+		else if (!(event.repeat && /^(?:new|close|split\w+)$/.test(bound.command)) && !live.run(bound.command)) return true;
 		event.preventDefault();
 		return false;
 	});
@@ -387,7 +395,7 @@ export function liveTerminal(
 			clearTimeout(settle);
 			settle = setTimeout(() => {
 				if (replaying) return;
-				fit.fit();
+				room(term, fit.proposeDimensions()?.cols ?? term.cols, () => fit.fit());
 				window.terminalAPI.resize({ id, cols: term.cols, rows: term.rows });
 			}, 100);
 			return;
@@ -412,6 +420,7 @@ export function liveTerminal(
 				if (closed !== undefined) return shown.has(start.session) ? undefined : leave(closed);
 				if (start.program) info = created;
 				else settled(created);
+				term.options.screenReaderMode = Boolean(created.reader);
 				// The size changed while it was being created, when main could not take it.
 				if (term.cols !== created.cols || term.rows !== created.rows) window.terminalAPI.resize({ id, cols: term.cols, rows: term.rows });
 				if (created.replay) {
@@ -423,7 +432,7 @@ export function liveTerminal(
 				}
 				term.write(held ?? '');
 				held = undefined;
-				if (!document.activeElement?.closest('.xterm')) term.focus();
+				if (document.activeElement === document.body) term.focus();
 			})
 			.catch(end);
 	};

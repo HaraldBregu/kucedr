@@ -52,7 +52,8 @@ export function Blocks({ live }: { readonly live: Live }): ReactElement | null {
 			setOver(Math.floor(((event.clientY - top) / tall) * term.rows));
 		};
 		const leave = (): void => setOver(undefined);
-		const area = element.parentElement;
+		// The pane's own area, which holds this overlay too.
+		const area = element.parentElement?.parentElement;
 		area?.addEventListener('mousemove', move);
 		area?.addEventListener('mouseleave', leave);
 		return () => {
@@ -81,7 +82,11 @@ export function Blocks({ live }: { readonly live: Live }): ReactElement | null {
 	const shows = active.type === 'normal' && cell > 0;
 
 	return (
-		<div className="pointer-events-none absolute inset-0 overflow-hidden">
+		<div
+			className="pointer-events-none absolute inset-0 overflow-hidden"
+			onMouseDown={(event) => event.preventDefault()}
+			onWheel={({ nativeEvent }) => element.querySelector('.xterm-screen')?.dispatchEvent(new WheelEvent('wheel', nativeEvent))}
+		>
 			{shows && lines.map((line) => <div key={line} className="absolute inset-x-0 h-px bg-foreground/10" style={{ top: Math.round(top(line)) }} />)}
 			{shows &&
 				seen.map(({ block, from, to, line }) => {

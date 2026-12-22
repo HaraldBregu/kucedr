@@ -11,8 +11,6 @@ else
   [ -r ~/.bashrc ] && . ~/.bashrc
 fi
 
-__kucedr_send() { [[ ! -t 1 ]] || builtin printf '\033]%s\007' "$1"; }
-
 __kucedr_escape() {
   local LC_ALL=C text=$1 code hex char
   text=${text//\%/%25}
@@ -27,65 +25,64 @@ __kucedr_escape() {
   __kucedr_escaped=$text
 }
 
-__kucedr_status() { return "$1"; }
-
-# The last line of the history, when a command has been added to it since the prompt.
-__kucedr_entry() {
-  __kucedr_escaped=
-  __kucedr_last=$(HISTTIMEFORMAT= builtin history 1)
-  [[ $__kucedr_last != "$__kucedr_number" ]] || return 1
-  local entry=$__kucedr_last
-  entry=${entry#"${entry%%[![:space:]]*}"}
-  entry=${entry#*[![:digit:]]}
-  entry=${entry#"${entry%%[![:space:]]*}"}
-  __kucedr_escape "$entry"
-}
-
-__kucedr_clean() {
-  if [[ -n $__kucedr_marked && $PS1 == "$__kucedr_marked" ]]; then PS1=$__kucedr_ps1; fi
-}
-
+# Tells that a command starts, and which: the last line of the history, when one was added to it since the prompt.
 __kucedr_start() {
-  __kucedr_state=run
-  __kucedr_clean
-  __kucedr_entry
-  __kucedr_send "133;C${__kucedr_escaped:+;cmdline_url=$__kucedr_escaped}"
+  local entry
+  entry=$(HISTTIMEFORMAT= builtin history 1)
+  if [[ $entry == "$__kucedr_number" ]]; then entry=
+  else
+    entry=${entry#"${entry%%[![:space:]]*}"}
+    entry=${entry#*[![:digit:]]}
+    entry=${entry#"${entry%%[![:space:]]*}"}
+  fi
+  __kucedr_escape "$entry"
+  builtin printf '\033]133;C%s\007' "${__kucedr_escaped:+;cmdline_url=$__kucedr_escaped}"
 }
 
+# Runs last before each prompt, which then tells how the command ended, as $? is still its own there.
 __kucedr_prompt() {
-  local code=$?
-  # A line that ran no command of its own, such as a loop's, tells no start.
-  if [[ $__kucedr_state == edit ]] && __kucedr_entry; then __kucedr_start; fi
-  case $__kucedr_state in
-    run) __kucedr_send "133;D;$code" ;;
-    edit) __kucedr_send '133;D' ;;
-  esac
-  __kucedr_state=hooks
-  __kucedr_clean
-  __kucedr_status "$code"
-  [[ -z $__kucedr_user ]] || eval "$__kucedr_user"
+  local entry
+  entry=$(HISTTIMEFORMAT= builtin history 1)
+  # A line that told no start, such as one bash cannot read, starts and ends here.
+  if ((__kucedr_state)) && [[ $entry != "$__kucedr_number" ]]; then __kucedr_start >&2; fi
+  __kucedr_number=$entry
+  __kucedr_state=1
   __kucedr_escape "$PWD"
-  __kucedr_send "7;file://$__kucedr_escaped"
-  __kucedr_ps1=$PS1
-  PS1="\[\033]133;A\007\]$PS1\[\033]133;B\007\]"
-  __kucedr_marked=$PS1
-  __kucedr_number=$(HISTTIMEFORMAT= builtin history 1)
-  __kucedr_state=edit
+  builtin printf '\033]7;file://%s\007' "$__kucedr_escaped" >&2
+  PS1=${PS1//"$__kucedr_a"/}
+  PS1=$__kucedr_a${PS1//"$__kucedr_b"/}$__kucedr_b
+  [[ ${PS0-} == *__kucedr_* ]] || ! shopt -q promptvars || PS0=${PS0-}$__kucedr_begin'$(__kucedr_start)'
 }
 
-__kucedr_debug() {
-  [[ $__kucedr_state == edit && -z ${COMP_LINE-} && $BASH_COMMAND != __kucedr_prompt ]] || return 0
-  __kucedr_start
+# Runs first before each prompt where a trap tells the start, so it takes no prompt command of the user's for one typed.
+__kucedr_quiet() {
+  local code=$?
+  __kucedr_state=$((__kucedr_state * 2))
+  [[ $- == *e* ]] || return "$code"
 }
 
-__kucedr_state=new __kucedr_ps1= __kucedr_marked= __kucedr_number= __kucedr_last= __kucedr_escaped=
-__kucedr_user=${PROMPT_COMMAND-}
-PROMPT_COMMAND=__kucedr_prompt
-__kucedr_trap=$(trap -p DEBUG)
-if [[ -z $__kucedr_trap ]]; then
-  trap '__kucedr_debug' DEBUG
-else
-  eval "__kucedr_trap=($__kucedr_trap)"
-  __kucedr_trap=${__kucedr_trap[2]}
-  trap '__kucedr_debug; eval "$__kucedr_trap"' DEBUG
+# Adds its own to what runs before each prompt, and again once the user's files, read again, took it out.
+__kucedr_take() {
+  if [[ -n ${bash_preexec_imported-}${__bp_imported-} ]]; then
+    [[ ${precmd_functions[*]-} == *__kucedr_prompt ]] || precmd_functions+=(__kucedr_prompt)
+  elif [[ ${PROMPT_COMMAND[*]-} != *__kucedr_prompt ]]; then
+    export -n PROMPT_COMMAND
+    if ((${#PROMPT_COMMAND[@]} > 1 && __kucedr_version > 500)); then PROMPT_COMMAND+=(__kucedr_prompt)
+    elif ((__kucedr_version < 404)); then PROMPT_COMMAND=__kucedr_quiet$'\n'${PROMPT_COMMAND-}$'\n'__kucedr_prompt
+    else PROMPT_COMMAND=${PROMPT_COMMAND-}$'\n'__kucedr_prompt
+    fi
+  fi
+}
+
+__kucedr_version=$((BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1]))
+__kucedr_state=0 __kucedr_none= __kucedr_number= __kucedr_escaped=
+__kucedr_a='\[\033]133;D;$?\007\033]133;A\007\]'
+__kucedr_b='\[\033]133;B\007\]'
+# Told by expansions alone, which leave a command its $?, $_ and PIPESTATUS: from PS0, or before bash 4.4 from a trap.
+__kucedr_begin='${__kucedr_none:$((__kucedr_state=0)):0}'
+__kucedr_take
+[[ -n $(trap -p RETURN) ]] || trap __kucedr_take RETURN
+if ((__kucedr_version < 404)); then
+  eval "__kucedr_trap=($(trap -p DEBUG))"
+  trap 'case $__kucedr_state${COMP_LINE:+-}$BASH_COMMAND in 1__kucedr_*) ;; 1*) case '"$__kucedr_begin"'$(__kucedr_start >&2) in esac ;; esac'$'\n'"${__kucedr_trap[2]-}" DEBUG
 fi

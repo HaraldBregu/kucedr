@@ -1,4 +1,5 @@
 import type { Terminal } from '@xterm/xterm';
+import { room } from './room';
 
 const widest = 1000;
 const most = 500;
@@ -14,8 +15,9 @@ export async function replay(term: Terminal, output: string): Promise<void> {
 	for (let index = 0; index < parts.length; index += 3) {
 		const [text, height = rows, width = cols] = parts.slice(index, index + 3);
 		if (!text) continue;
-		term.resize(Math.min(Number(width), widest), Math.min(Number(height), widest));
+		const columns = Math.min(Number(width), widest);
+		room(term, columns, () => term.resize(columns, Math.min(Number(height), widest)));
 		await new Promise<void>((done) => term.write(text, done));
 	}
-	term.resize(cols, rows);
+	room(term, cols, () => term.resize(cols, rows));
 }
