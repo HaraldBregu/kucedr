@@ -16,6 +16,10 @@ import {
 import { EditDialog } from '../EditDialog';
 import { UNDO_MS } from '../undo';
 
+const REVEAL_MS = 60_000;
+const ASK = {};
+const TOUCH_ON = { touch: 'yes' };
+const TOUCH_OFF = { touch: 'no' };
 
 function site(url: string): string {
 	try {
@@ -49,6 +53,11 @@ export default function BrowserPasswordsPage(): React.JSX.Element {
 	};
 	useEffect(reload, []);
 	useEffect(() => () => window.clearTimeout(undoTimer.current), []);
+	useEffect(() => {
+		if (!Object.keys(revealed).length) return;
+		const timer = window.setTimeout(() => setRevealed({}), REVEAL_MS);
+		return () => window.clearTimeout(timer);
+	}, [revealed]);
 	const needle = query.trim().toLowerCase();
 	const shown = (logins ?? []).filter(
 		(login) => !needle || login.url.toLowerCase().includes(needle) || login.username.toLowerCase().includes(needle)
@@ -62,6 +71,17 @@ export default function BrowserPasswordsPage(): React.JSX.Element {
 				setAskingPrimary(current.check === 'primary');
 				setAsking(() => action);
 			} else void action().catch(fail);
+		}, fail);
+	};
+	const edit = (next: NonNullable<typeof editing>): void => {
+		setError('');
+		void window.browserPane.passwordsStatus().then((current) => {
+			if (!current.primary.locked) return setEditing(next);
+			checked(async (passphrase) => {
+				await window.browserPane.passwordsUnlock(passphrase ?? null);
+				reload();
+				setEditing(next);
+			});
 		}, fail);
 	};
 	const remove = (id: string): void => {
@@ -94,7 +114,7 @@ export default function BrowserPasswordsPage(): React.JSX.Element {
 				description={t('settings.browser.passwordsPage.description')}
 				action={
 					<div className="flex gap-2">
-						<Button type="button" variant="outline" onClick={() => setEditing({ id: null, values: { url: '', username: '', password: '' } })}>
+						<Button type="button" variant="outline" onClick={() => edit({ id: null, values: { url: '', username: '', password: '' } })}>
 							{t('settings.browser.passwordsPage.add')}
 						</Button>
 						{logins?.length ? (
@@ -142,7 +162,17 @@ export default function BrowserPasswordsPage(): React.JSX.Element {
 							status.primary.set ? (
 								<>
 									{!status.primary.locked ? (
-										<Button type="button" variant="outline" size="sm" onClick={() => void window.browserPane.passwordsLock().then(reload, fail)}>
+										<Button
+											type="button"
+											variant="outline"
+											size="sm"
+											onClick={() =>
+												void window.browserPane.passwordsLock().then(() => {
+													setRevealed({});
+													reload();
+												}, fail)
+											}
+										>
 											{t('settings.browser.passwordsPage.lockNow')}
 										</Button>
 									) : null}
@@ -246,7 +276,7 @@ export default function BrowserPasswordsPage(): React.JSX.Element {
 									aria-label={t('common.edit')}
 									title={t('common.edit')}
 									onClick={() =>
-										setEditing({ id: login.id, values: { url: login.url, username: login.username, password: '' } })
+										edit({ id: login.id, values: { url: login.url, username: login.username, password: '' } })
 									}
 								>
 									<Pencil />
@@ -313,12 +343,13 @@ export default function BrowserPasswordsPage(): React.JSX.Element {
 					if (!editing) return;
 					const change = { url: values.url ?? '', username: values.username ?? '', password: values.password ?? '' };
 					await (editing.id ? window.browserPane.passwordsUpdate(editing.id, change) : window.browserPane.passwordsAdd(change));
+					setRevealed({});
 					reload();
 				}}
 			/>
 			<EditDialog
 				title={t('settings.browser.passwordsPage.checkTitle')}
-				description={t('settings.browser.passwordsPage.checkDescription')}
+				description={askingPrimary ? undefined : t('settings.browser.passwordsPage.checkDescription')}
 				fields={[
 					{
 						name: 'passphrase',
@@ -326,7 +357,7 @@ export default function BrowserPasswordsPage(): React.JSX.Element {
 						type: 'password',
 					},
 				]}
-				values={asking ? {} : null}
+				values={asking ? ASK : null}
 				onClose={() => setAsking(null)}
 				onSave={async (values) => {
 					await asking?.(values.passphrase ?? '');
@@ -361,7 +392,7 @@ export default function BrowserPasswordsPage(): React.JSX.Element {
 									: []),
 							]),
 				]}
-				values={primaryEditing ? { touch: status?.primary.touch === false && status.primary.set ? 'no' : 'yes' } : null}
+				values={primaryEditing ? (status?.primary.touch === false && status.primary.set ? TOUCH_OFF : TOUCH_ON) : null}
 				onClose={() => setPrimaryEditing(null)}
 				onSave={async (values) => {
 					if (primaryEditing !== 'remove' && values.next !== values.confirm)

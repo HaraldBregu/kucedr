@@ -44,6 +44,7 @@ export default function BrowserSettingsPage(): React.JSX.Element {
 	const [busy, setBusy] = useState(false);
 	const [passwords, setPasswords] = useState<BrowserPasswordStatus | null>(null);
 	const [passwordAdded, setPasswordAdded] = useState<number | null>(null);
+	const [passwordError, setPasswordError] = useState('');
 	const [routes, setRoutes] = useState<BrowserConnections | null>(null);
 	const [torFound, setTorFound] = useState<string | null | undefined>(undefined);
 	const [routesNotice, setRoutesNotice] = useState<{ readonly error: boolean; readonly text: string } | null>(null);
@@ -245,6 +246,7 @@ export default function BrowserSettingsPage(): React.JSX.Element {
 						.join(' ')}
 				</SettingsNotice>
 			) : null}
+			{passwordError ? <SettingsNotice variant="destructive">{passwordError}</SettingsNotice> : null}
 			<SettingsPanel>
 				<SettingsRow
 					title={t('settings.browser.passwords')}
@@ -259,12 +261,16 @@ export default function BrowserSettingsPage(): React.JSX.Element {
 							type="button"
 							variant="outline"
 							disabled={busy || !passwords?.available}
-							onClick={() =>
-								void window.browserPane.passwordsImport().then((added) => {
-									if (added !== null) setPasswordAdded(added);
-									void window.browserPane.passwordsStatus().then(setPasswords);
-								})
-							}
+							onClick={() => {
+								setPasswordError('');
+								void window.browserPane.passwordsImport().then(
+									(added) => {
+										if (added !== null) setPasswordAdded(added);
+										void window.browserPane.passwordsStatus().then(setPasswords);
+									},
+									(cause: unknown) => setPasswordError(cause instanceof Error ? cause.message : String(cause))
+								);
+							}}
 						>
 							{t('settings.browser.passwordsImport')}
 						</Button>
