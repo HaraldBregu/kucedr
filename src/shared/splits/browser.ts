@@ -54,7 +54,7 @@ export const BROWSER_SPLITS: readonly BotSplit[] = [
 		label: 'Open web page',
 		editor: 'Opens a URL in a new browser tab.',
 		description:
-			'Open an http(s) URL in a new tab and return its targetId, url and title. route picks how the tab connects: direct (with logins), private, proxy, vpn or tor (asks approval); default is the workspace\'s setting, and background runs are always direct.',
+			'Open an http(s) URL in a new tab and return its targetId, url and title. route picks how the tab connects: direct (with logins), private, proxy, vpn or tor (asks approval); default is the workspace\'s setting. Background runs can only connect directly, so where that setting is proxy, vpn or tor they need route "direct", which the user must have agreed to.',
 	},
 	{
 		id: 'web_browser_focus',
