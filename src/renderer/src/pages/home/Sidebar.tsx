@@ -199,7 +199,9 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 		const finish = (): void => {
 			if (undo.action !== 'delete' || undone.current) return;
 			for (const id of undo.ids) forgetDraft(id, undo.workspace);
-			void Promise.all(undo.ids.map((id) => window.agent.deleteSession(id))).catch(() => {
+			void Promise.all(
+				undo.ids.map((id) => window.agent.deleteSession(id).then(() => forgetDraft(id, undo.workspace)))
+			).catch(() => {
 				setDeleted((current) => current.filter((id) => !undo.ids.includes(id)));
 				setActionError(deleteError);
 			});
