@@ -115,12 +115,20 @@ export class SupabaseAccountProvider implements AccountProvider {
 
 	async signOut(): Promise<void> {
 		const { error } = await this.client.auth.signOut({ scope: 'local' });
-		if (error) throw publicAuthError(error);
+		if (error) {
+			this.storage.clear();
+			throw publicAuthError(error);
+		}
 	}
 
 	async exchangeCode(code: string): Promise<AccountSession> {
+		const key = `sb-${new URL(this.config.url).hostname.split('.')[0]}-auth-token-code-verifier`;
+		const verifier = this.storage.getItem(key);
 		const { data, error } = await this.client.auth.exchangeCodeForSession(code);
-		if (error) throw publicAuthError(error);
+		if (error) {
+			if (verifier !== null && this.storage.getItem(key) === null) this.storage.setItem(key, verifier);
+			throw publicAuthError(error);
+		}
 		return this.session(data.session);
 	}
 
