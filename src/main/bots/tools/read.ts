@@ -36,7 +36,6 @@ export async function readBot(
 		return {
 			...view(chat),
 			messages: loadMessagesBySessionId(session, currentWorkspace().sessions, false)
-				.filter((message) => message.role !== 'system')
 				.slice(-MESSAGES)
 				.map(({ role, content, toolCalls }) => ({ role, text: toTextContent(content).slice(0, TEXT), ...(toolCalls?.length ? { tools: toolCalls.map((call) => call.name) } : {}) })),
 			...(shown === undefined ? {} : { screen: shown }),

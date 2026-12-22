@@ -6,7 +6,6 @@ import { getAgentProfileModel } from '../agent_profiles';
 import {
 	addAssistantMessage,
 	addToolResults,
-	addInternalMessage,
 	isExhausted,
 	recordTurn,
 	tryAppendRun,
@@ -71,7 +70,7 @@ import type { CodingSessions } from '../../coding/background';
 import { resolveMcpServerHint } from './run_mcp_hint';
 import { resolveContextWindow } from '../../models/context';
 import { isInternalMessage } from './run_internal';
-import { isSkillMessage } from './run_skill_message';
+import { systemMessageInput } from './run_system_message';
 import { withSkillContext } from './run_skill_context';
 import { addToolsPrompt } from '../system/system_add_tools_prompt';
 import { serversPrompt } from '../system/servers';
@@ -360,6 +359,8 @@ async function* loop(
 				filterEligible: filterEligibleTools,
 			});
 		}
+		// What this run tells the model beside the chat. It ends the system prompt and is not saved in the chat.
+		const notes: string[] = [];
 		if (skillLoadingEnabled) {
 			session.runContext.skillsTracked = pinnedSkills.length > 0;
 			const unload = input.unloadSkill?.toLowerCase();
@@ -385,8 +386,7 @@ async function* loop(
 			}
 			if (!loaded) {
 				const available = skillSnapshot.skills.map((entry) => entry.name).join(', ');
-				addInternalMessage(
-					session,
+				notes.push(
 					`The user asked for the "${input.explicitSkill}" skill, but it could not be loaded: ${reason}${available ? ` Available skills: ${available}.` : ''} Tell the user, then answer the request without the skill.`
 				);
 			}
@@ -510,7 +510,7 @@ async function* loop(
 		let attemptCompaction = compactable && !options.compactionFailed?.has(session.id);
 		const modelHistory = (): Message[] => {
 			const history = projectMcpImages(
-				projectHistory(session.messages).filter((message) => !isSkillMessage(message)),
+				projectHistory(session.messages).map(systemMessageInput),
 				promptCapabilities
 			);
 			return promptCapabilities ? projectPromptAttachments(history, promptCapabilities) : history;
@@ -573,12 +573,11 @@ async function* loop(
 				promptKey = turnKey;
 			}
 			if (finalization && finalization !== notedFinalization) {
-				addInternalMessage(session, finalization.instruction);
+				notes.push(finalization.instruction);
 				notedFinalization = finalization;
 			}
 			if (synthesisOnly && !notedSynthesis) {
-				addInternalMessage(
-					session,
+				notes.push(
 					'Provide a non-empty final answer using the available results. Do not call tools or claim unexecuted actions succeeded.'
 				);
 				notedSynthesis = true;
@@ -603,7 +602,7 @@ async function* loop(
 				signal,
 				modelOptions,
 				undefined,
-				'',
+				notes.join('\n'),
 				[],
 				options.streaming ?? true,
 				options.providerLimiter,
@@ -641,8 +640,7 @@ async function* loop(
 				}
 				if (synthesisRetries > 0) {
 					synthesisRetries -= 1;
-					addInternalMessage(
-						session,
+					notes.push(
 						'A final answer is required now. Do not call tools; answer the user with the results above.'
 					);
 					continue;

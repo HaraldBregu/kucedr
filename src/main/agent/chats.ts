@@ -330,10 +330,7 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 			...(internal
 				? {
 						messages: [
-							{
-								role: 'user' as const,
-								content: [{ type: 'text' as const, internal: true, text: internal, kind: 'coding' }],
-							},
+							{ role: 'system' as const, content: internal },
 						],
 					}
 				: {}),
