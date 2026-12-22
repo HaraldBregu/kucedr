@@ -21,6 +21,7 @@ import { currentWorkspace } from '../workspaces/current';
 import { sandboxSystemReads } from './sandbox/reads';
 import { privateKeys } from './sandbox/keys';
 import { configWrites } from './sandbox/configs';
+import { CONFIG_NAMES } from './permissions/config_target';
 import { sandboxCredentials } from './sandbox/credentials';
 import { egress } from './sandbox/egress';
 import { refused } from './sandbox/sites';
@@ -133,7 +134,17 @@ export class ExecSandbox {
 		const annotated = SandboxManager.annotateStderrWithSandboxFailures(commandId, stderr);
 		const blocked = stderr.match(/(?<![^\s'"`:])(\/[^\s'"`:]+)['"`]?: (?:Operation not permitted|Permission denied)/)?.[1];
 		const folder = blocked && (isFolder(blocked) ? blocked : path.dirname(blocked));
-		const ask = `Run the command again with the outside folder in readRoots when it only reads it${folder ? ` (here readRoots: [${JSON.stringify(folder)}])` : ''}, or in additionalRoots when it writes there: the app then asks the user with an approval card.`;
+		const here = folder ? ` (here readRoots: [${JSON.stringify(folder)}])` : '';
+		const settings = stderr
+			.split('\n')
+			.some(
+				(line) =>
+					/operation not permitted|permission denied/i.test(line) &&
+					line.split(/[\s/\\'"`:]+/).some((part) => CONFIG_NAMES.includes(part.toLowerCase()))
+			);
+		const ask = settings
+			? `That path is or lies in a settings folder or file, such as .git/hooks, .git/config, .claude, .codex, .vscode, .idea or .mcp.json. A command may read one outside the workspace once its folder is in readRoots${here}, but may never create or change one, also inside the workspace and with additionalRoots: change it with write or edit, or run the command again with elevated: true. Both ask the user.`
+			: `Run the command again with the outside folder in readRoots when it only reads it${here}, or in additionalRoots when it writes there: the app then asks the user with an approval card.`;
 		if (hosts.length > 0) {
 			return `${annotated.replaceAll('(user denied)', '(not on the allowed sites)')}\nNetwork access to ${hosts.join(', ')} was refused: commands may only reach the sites allowed in Settings > Privacy. Retry with allowHosts listing the sites the command needs to ask the user.`;
 		}
