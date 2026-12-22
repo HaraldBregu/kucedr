@@ -18,11 +18,17 @@ const LOCATE = `(() => {
 	const visible = (el) => {
 		if (el === focused) return true;
 		const rect = el.getBoundingClientRect();
+		let right = rect.right + scrollX;
+		let bottom = rect.bottom + scrollY;
+		for (let box = el.parentElement; box && box !== document.scrollingElement; box = box.parentElement) {
+			right += box.scrollLeft;
+			bottom += box.scrollTop;
+		}
 		return (
 			rect.width >= 4 &&
 			rect.height >= 4 &&
-			rect.right + scrollX > 0 &&
-			rect.bottom + scrollY > 0 &&
+			right > 0 &&
+			bottom > 0 &&
 			el.checkVisibility({ opacityProperty: true, visibilityProperty: true })
 		);
 	};
