@@ -1,4 +1,4 @@
-import { copyFile, mkdir, realpath, stat } from 'node:fs/promises';
+import { copyFile, lstat, mkdir, realpath, stat } from 'node:fs/promises';
 import { constants } from 'node:fs';
 import path from 'node:path';
 import { dialog, type BrowserWindow } from 'electron';
@@ -33,19 +33,31 @@ export async function downloadLibraryFiles(
 	if (files.length === 1) {
 		const result = await dialog.showSaveDialog(window, {
 			defaultPath: path.basename(files[0].source),
+			properties: ['showOverwriteConfirmation'],
 		});
 		if (result.canceled || !result.filePath) return false;
-		await copyFile(files[0].source, result.filePath, constants.COPYFILE_EXCL);
+		await copyFile(files[0].source, result.filePath);
 		return true;
 	}
 	const result = await dialog.showOpenDialog(window, {
 		properties: ['openDirectory', 'createDirectory'],
 	});
-	if (result.canceled || !result.filePaths[0]) return false;
-	for (const file of files) {
-		const destination = path.join(result.filePaths[0], file.relativePath);
+	const folder = result.filePaths[0];
+	if (result.canceled || !folder) return false;
+	const copies = files.map((file) => ({
+		source: file.source,
+		destination: path.join(folder, file.relativePath),
+	}));
+	for (const { destination } of copies) {
+		const existing = await lstat(destination).catch((error: NodeJS.ErrnoException) => {
+			if (error.code !== 'ENOENT') throw error;
+			return undefined;
+		});
+		if (existing) throw new Error('The chosen folder already has a file with the same name.');
+	}
+	for (const { source, destination } of copies) {
 		await mkdir(path.dirname(destination), { recursive: true });
-		await copyFile(file.source, destination, constants.COPYFILE_EXCL);
+		await copyFile(source, destination, constants.COPYFILE_EXCL);
 	}
 	return true;
 }
