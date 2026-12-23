@@ -1203,11 +1203,12 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 	// its run, when a model or a coding agent of the app's answered; itself: a program in a terminal began it with nobody writing.
 	private rested(botId: string, workspaceId: string, session: string, startedAt: number, reply?: string, failure?: string, endedAt?: number, ending?: AgentRunRecord<BotRunOptions>, itself = false): void {
 		const job = this.jobs.get(session);
+		if (itself && job?.status === 'waiting') return;
 		const bot = listBots().find((item) => item.id === botId);
 		// The user answered here what the bot had asked the chat that handed it a task: the task goes on, and that chat hears of it. Not
 		// while a request that led to the question is still open, nor before what the bot handed on in the user's own turn has come back.
 		const open = [...this.jobs.values()].some((item) => item.callerSession === session && item.open?.[0] && !job?.inbox.includes(item.open[0].notice));
-		if (job?.status === 'waiting' && !itself && !open && !this.handing(session, ending, job)) {
+		if (job?.status === 'waiting' && !open && !this.handing(session, ending, job)) {
 			Object.assign(job, { status: 'running', question: undefined });
 			this.jobEnd(job)(reply, failure, false, endedAt);
 		} else if (!this.handing(session, ending)) this.ended(botId, workspaceId, session, this.chains.get(session) ?? [], startedAt, reply, failure, bot && this.taskOf(bot, session), endedAt);
