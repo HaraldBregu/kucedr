@@ -2,7 +2,7 @@ import { isDeepStrictEqual } from 'node:util';
 
 const kind = (value: unknown): string => (Array.isArray(value) ? 'array' : value === null ? 'null' : typeof value);
 
-export function typed<T extends Record<string, any>>(defaults: Partial<T> = {}) {
+export function typed<T extends object>(defaults: Partial<T> = {}) {
 	let damaged: Record<string, unknown> = {};
 	return {
 		deserialize: (text: string): T => {
@@ -17,7 +17,7 @@ export function typed<T extends Record<string, any>>(defaults: Partial<T> = {}) 
 			return saved;
 		},
 		serialize: (settings: T): string => {
-			const kept = Object.entries(damaged).filter(([key]) => isDeepStrictEqual(settings[key], defaults[key]));
+			const kept = Object.entries(damaged).filter(([key]) => isDeepStrictEqual(settings[key as keyof T], defaults[key as keyof T]));
 			return JSON.stringify({ ...settings, ...Object.fromEntries(kept) }, undefined, '\t');
 		},
 	};
