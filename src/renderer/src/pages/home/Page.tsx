@@ -756,6 +756,7 @@ function PageContent(): ReactElement {
 										onRegenerate={agent.regenerate}
 										onContinue={agent.continueReply}
 										readOnly={agent.readOnly}
+										coding={Boolean(agent.harness)}
 										bot={agent.bot ?? startedBot}
 									/>
 									<ChatContainerScrollAnchor className="h-[calc(var(--composer-height,7rem)+3rem)]" />

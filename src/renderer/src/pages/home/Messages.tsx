@@ -19,6 +19,7 @@ export const Messages = memo(function Messages({
 	onRegenerate,
 	onContinue,
 	readOnly,
+	coding,
 	bot,
 }: {
 	readonly sessionId?: string;
@@ -36,6 +37,7 @@ export const Messages = memo(function Messages({
 	readonly onContinue: (prompt: string) => void;
 	// The chat can be read but not written in: no edit, reply, regenerate or continue.
 	readonly readOnly?: boolean;
+	readonly coding?: boolean;
 	// The bot the chat belongs to, shown on its replies.
 	readonly bot?: { readonly name: string; readonly avatar: BotAvatar };
 }): ReactElement {
@@ -81,7 +83,7 @@ export const Messages = memo(function Messages({
 						<Turn
 							key={message.id}
 							message={message}
-							canEdit={!isLoading && !voiceMode && !readOnly}
+							canEdit={!isLoading && !voiceMode && !readOnly && !coding}
 							onEdit={edit}
 						/>
 					);
@@ -118,7 +120,7 @@ export const Messages = memo(function Messages({
 						className={groupedAssistantClassName}
 						onReply={readOnly ? undefined : onReply}
 						canRegenerate={!isLoading && !voiceMode}
-						onRegenerate={!readOnly && firstUser >= 0 && firstUser < index ? regenerate : undefined}
+						onRegenerate={!readOnly && firstUser >= 0 && firstUser < index && (!coding || (message.state === 'error' && index === messages.length - 1)) ? regenerate : undefined}
 						canAct={index === messages.length - 1 && message.state === 'completed' && !isLoading}
 						onContinue={readOnly ? undefined : onContinue}
 					/>

@@ -76,6 +76,7 @@ export function Chat({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: (b
 							onRegenerate={agent.regenerate}
 							onContinue={agent.continueReply}
 							readOnly={agent.readOnly}
+							coding={Boolean(bot.harness)}
 							bot={agent.bot ?? bot}
 						/>
 						<ChatContainerScrollAnchor className="h-6" />
