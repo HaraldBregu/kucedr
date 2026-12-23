@@ -5,6 +5,7 @@ import { dropMemory } from '../memory/drop';
 import { resolveWorkspace } from '../workspaces/resolve';
 import { freeName } from './free';
 import { botMemory } from './memory';
+import { placeBot } from './place';
 import { botStore } from './store';
 import { unwaitBot } from './unwait';
 
@@ -24,7 +25,7 @@ export async function moveBot(id: string, target: string): Promise<void> {
 	}
 	const bots = botStore().get('bots');
 	const name = freeName(bots, target, bot.name, id);
-	const moved = bots.map((item) => (item.id === id ? { ...item, name, workspace: target } : item));
+	const moved = bots.map((item) => (item.id === id ? placeBot({ ...item, name, workspace: target }, target) : item));
 	const place = new Map(moved.map((item) => [item.id, item.workspace ?? DEFAULT_WORKSPACE]));
 	botStore().set(
 		'bots',
