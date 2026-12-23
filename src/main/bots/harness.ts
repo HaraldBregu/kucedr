@@ -610,7 +610,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		for (const job of [...this.jobs.values()])
 			if (job.report && job.status !== 'running')
 				try {
-					if (wentOn(resolveWorkspace(presentWorkspace(job.workspaceId)).sessions, job.callerSession, job.report)) job.report = undefined;
+					if (wentOn(resolveWorkspace(presentWorkspace(job.workspaceId)).sessions, job.callerSession, job.report, Date.parse(job.finishedAt ?? '') || 0)) job.report = undefined;
 					else void this.notifyCaller(job, job.report);
 				} catch (error) {
 					console.warn('[Bot]', 'A result could not be told.', error);
