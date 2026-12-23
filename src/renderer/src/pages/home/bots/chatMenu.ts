@@ -9,6 +9,7 @@ import { APP_EVENTS } from '@/lib/events';
 export function openBotChatMenu({
 	chat,
 	title,
+	coding,
 	count,
 	t,
 	confirm,
@@ -20,6 +21,7 @@ export function openBotChatMenu({
 }: {
 	readonly chat: AgentSessionSummary;
 	readonly title: string;
+	readonly coding: boolean;
 	// More than one: the chat is one of that many selected, and the menu only deletes them.
 	readonly count: number;
 	readonly t: TFunction;
@@ -45,7 +47,7 @@ export function openBotChatMenu({
 							? []
 							: [
 									{ id: 'clear', label: t('settings.chatHistory.clear') },
-									{ id: 'compact', label: t('settings.chatHistory.compact') },
+									...(coding ? [] : [{ id: 'compact', label: t('settings.chatHistory.compact') }]),
 								]),
 						{ id: 'open-location', label: t('navigationBar.openLocation', 'Open location') },
 						{ id: 'export:md', label: t('settings.chatHistory.exportMarkdown'), enabled: !chat.runStatus },

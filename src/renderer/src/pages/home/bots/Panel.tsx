@@ -166,6 +166,7 @@ export function BotPanel({
 			openBotChatMenu({
 				chat: item,
 				title,
+				coding: Boolean(bot.harness),
 				count: targets.length,
 				t,
 				confirm,

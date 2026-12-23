@@ -218,6 +218,7 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 							openBotChatMenu({
 								chat,
 								title,
+								coding: Boolean(bot.harness),
 								count: targets.length,
 								t,
 								confirm,
