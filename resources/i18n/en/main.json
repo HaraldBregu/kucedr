@@ -878,7 +878,8 @@
 			"currentYear": "Current year ({{year}})",
 			"lastYear": "Last year ({{year}})",
 			"events": "events",
-			"day": "{{count}} events on {{date}}",
+			"day_one": "{{count}} event on {{date}}",
+			"day_other": "{{count}} events on {{date}}",
 			"empty": "No activity has been logged yet.",
 			"error": "Unable to load activity from application logs."
 		},
@@ -1397,7 +1398,8 @@
 				"everyMinute": "Every minute",
 				"everyMinutes": "Every {{count}} minutes",
 				"everyHour": "Every hour",
-				"everyHours": "Every {{count}} hours",
+				"everyHours_one": "Every hour",
+				"everyHours_other": "Every {{count}} hours",
 				"dailyAt": "Every day at {{time}}",
 				"monthlyAt": "Every month at {{time}}"
 			},
@@ -1588,7 +1590,8 @@
 		},
 		"permissions": {
 			"locationsNotice": "These locations apply to Kucedr's own agents: chat, voice and tasks. Bots that run on a coding agent, such as Claude or Codex, follow that agent's own rules instead. Workspace access is allowed by default. Blocked locations override grants, including inside the workspace. Sandboxed commands also respect blocked read and write locations. Tasks and other runs without a window can only use trusted locations.",
-			"droppedNotice": "{{count}} saved rules could not be converted to exact folders: {{rules}}. Save or reset this page to dismiss this notice.",
+			"droppedNotice_one": "{{count}} saved rule could not be converted to an exact folder: {{rules}}. Save or reset this page to dismiss this notice.",
+			"droppedNotice_other": "{{count}} saved rules could not be converted to exact folders: {{rules}}. Save or reset this page to dismiss this notice.",
 			"exactPath": "This path only",
 			"protectedTitle": "Protected locations",
 			"protectedDescription": "Built in and always blocked for Kucedr's own agents and for sandboxed commands, except that a skill folder and the MCP servers folder inside one of them stay readable. Bots that run on a coding agent follow that agent's own rules instead. App data, except the workspace, the library and the skills folder, can't be written.",
@@ -1873,7 +1876,7 @@
 			"settings": "Default search engine",
 			"import": "Import",
 			"importing": "Importing…",
-			"done": "Imported {{bookmarks}} bookmarks and {{history}} history entries.",
+			"done": "Bookmarks imported: {{bookmarks}}. History entries imported: {{history}}.",
 			"searchSet": "Search engine set to {{host}}.",
 			"cursor": "Show the agent's pointer",
 			"cursorDescription": "Draw a pointer on the page where the agent clicks and types. Turn off to skip the short glide before each click.",
@@ -1881,14 +1884,15 @@
 			"reopenTabsDescription": "Open the browser tabs that were open when Kucedr last closed, at the page and scroll position they had.",
 			"signIns": "Sign-ins",
 			"signInsDescription": "Sites stay signed in. Only from browsers found on this computer; on macOS the system asks once per browser, in a window that names “security”: choose Allow, not Always Allow, which would let other programs read the browser's sign-ins too. Not available for Chrome-family browsers on Windows. Some sites end an imported session anyway.",
-			"signInsDone": "{{count}} sign-ins brought over.",
+			"signInsDone_one": "{{count}} sign-in brought over.",
+			"signInsDone_other": "{{count}} sign-ins brought over.",
 			"oldProfile": "Earlier agent browser",
 			"oldProfileDescription": "The browser the assistant used before the browser pane left its sign-ins on this computer. Bring them into the pane, then move the old folder to the bin.",
 			"oldProfileCarry": "Bring over",
 			"oldProfileDelete": "Move to bin…",
 			"oldProfileDone": "{{logins}} logins and {{signIns}} sign-ins brought over.",
 			"stored": "Stored in Kucedr",
-			"storedDescription": "{{bookmarks}} bookmarks, {{history}} history entries.",
+			"storedDescription": "Bookmarks: {{bookmarks}}, history entries: {{history}}.",
 			"connections": {
 				"title": "Connections",
 				"description": "Private, Tor, proxy and VPN tabs open from the mask button next to the new tab button. They keep no logins, history or cookies, and are wiped when they close.",
@@ -1916,9 +1920,11 @@
 			},
 			"clearHistory": "Clear history",
 			"deleteBookmarks": "Delete all bookmarks",
-			"clearHistoryConfirm": "Clear all {{count}} history entries?",
+			"clearHistoryConfirm_one": "Clear {{count}} history entry?",
+			"clearHistoryConfirm_other": "Clear all {{count}} history entries?",
 			"clearHistoryDetail": "Every page in the browser history is removed from this computer. Bookmarks are kept. This cannot be undone.",
-			"deleteBookmarksConfirm": "Delete all {{count}} bookmarks?",
+			"deleteBookmarksConfirm_one": "Delete {{count}} bookmark?",
+			"deleteBookmarksConfirm_other": "Delete all {{count}} bookmarks?",
 			"deleteBookmarksDetail": "Every bookmark is removed from this computer. Export them first to keep a copy. This cannot be undone.",
 			"search": "Search engine",
 			"searchDescription": "Used when you type words in the address bar or search for selected text.",
@@ -1938,8 +1944,10 @@
 			"passwordsDescription": "Export your passwords from the other browser as a CSV file, then choose it here. They are sealed with your system keystore and the assistant never receives them.",
 			"passwordsUnavailable": "Your system keystore is unavailable, so passwords cannot be stored safely on this computer.",
 			"passwordsImport": "Import from a CSV file…",
-			"passwordsStored": "{{count}} saved passwords",
-			"passwordsAdded": "Added {{count}}.",
+			"passwordsStored_one": "{{count}} saved password",
+			"passwordsStored_other": "{{count}} saved passwords",
+			"passwordsAdded_one": "Added {{count}}.",
+			"passwordsAdded_other": "Added {{count}}.",
 			"passwordsClear": "Delete all passwords",
 			"noMatches": "Nothing matches your search.",
 			"passwordsPage": {
@@ -2014,7 +2022,8 @@
 			"bookmarksPage": {
 				"title": "Bookmarks",
 				"description": "Bookmarks the browser suggests as you type. Rename, change or delete them.",
-				"count": "{{count}} bookmarks",
+				"count_one": "{{count}} bookmark",
+				"count_other": "{{count}} bookmarks",
 				"search": "Search bookmarks",
 				"empty": "No bookmarks.",
 				"edit": "Edit bookmark",
@@ -2028,7 +2037,8 @@
 				"parent": "Inside",
 				"top": "Top level",
 				"select": "Select {{name}}",
-				"selected": "{{count}} selected",
+				"selected_one": "{{count}} selected",
+				"selected_other": "{{count}} selected",
 				"moveTo": "Move to…",
 				"deleteSelected": "Delete",
 				"clearSelection": "Clear selection",
@@ -2041,7 +2051,8 @@
 			"historyPage": {
 				"title": "History",
 				"description": "Pages you opened in the browser, newest first. The assistant's own browsing is not kept.",
-				"count": "{{count}} pages",
+				"count_one": "{{count}} page",
+				"count_other": "{{count}} pages",
 				"search": "Search history",
 				"empty": "No history."
 			}
@@ -2319,16 +2330,21 @@
 				"backup": {
 					"running": "Backup is running in the background…",
 					"scheduledRunning": "Scheduled backup is running in the background…",
-					"succeeded": "Backed up {{count}} file(s).",
-					"partial": "Backed up {{count}} file(s); {{failed}} failed.",
+					"succeeded_one": "Backed up {{count}} file.",
+					"succeeded_other": "Backed up {{count}} files.",
+					"partial_one": "Backed up {{count}} file; {{failed}} failed.",
+					"partial_other": "Backed up {{count}} files; {{failed}} failed.",
 					"failed": "Backup failed. {{error}}",
 					"stopped": "Backup stopped.",
-					"skipped": "{{count}} file(s) skipped by your size limit or exclude patterns."
+					"skipped_one": "{{count}} file skipped by your size limit or exclude patterns.",
+					"skipped_other": "{{count}} files skipped by your size limit or exclude patterns."
 				},
 				"restore": {
 					"running": "Restore is running in the background…",
-					"succeeded": "Restored {{count}} file(s).",
-					"partial": "Restored {{count}} file(s); {{failed}} failed.",
+					"succeeded_one": "Restored {{count}} file.",
+					"succeeded_other": "Restored {{count}} files.",
+					"partial_one": "Restored {{count}} file; {{failed}} failed.",
+					"partial_other": "Restored {{count}} files; {{failed}} failed.",
 					"failed": "Restore failed. {{error}}",
 					"others": "The bucket also holds another backup named {{names}}, stored by another computer, another folder or an earlier installation. It was not restored."
 				}
@@ -2593,7 +2609,8 @@
 			"sealed": "Sealed case",
 			"sealedDescription": "This workspace keeps its own memory, knowledge sources and Library, so what is learned here never surfaces in another workspace's chats, and nothing from them surfaces here. Turning it on starts them empty; turning it off returns to the shared ones. Deleting the workspace deletes them.",
 			"caseLog": "Case log",
-			"caseLogOk": "{{count}} entries, each chained to the one before; the chain is intact.",
+			"caseLogOk_one": "{{count}} entry; the chain is intact.",
+			"caseLogOk_other": "{{count}} entries, each chained to the one before; the chain is intact.",
 			"caseLogBroken": "The chain breaks at entry {{entry}}: an entry was removed or changed.",
 			"caseExport": "Export evidence…",
 			"caseExported": "Evidence bundle written to {{folder}}.",
@@ -2957,7 +2974,7 @@
 			"indexNamePlaceholder": "kucedr",
 			"documentsDescription": "Index text files from these folders, including subfolders. Unchanged files reuse their embeddings.",
 			"sourceFolder": "Source folders",
-			"sourceStats": "{{files}} files · {{chunks}} passages · indexed {{date}}",
+			"sourceStats": "Files: {{files}} · Passages: {{chunks}} · indexed {{date}}",
 			"notIndexed": "not indexed",
 			"sourcePlaceholder": "Choose one or more folders containing text files",
 			"pickFolder": "Choose folder",
@@ -2979,7 +2996,7 @@
 			"index": "Run indexing",
 			"indexing": "Indexing...",
 			"indexError": "Unable to generate the index.",
-			"indexResult": "Indexed {{files}} files as {{vectors}} vectors.",
+			"indexResult": "Files indexed: {{files}}. Vectors: {{vectors}}.",
 			"progress": "Reading and indexing file {{done}} of {{total}}…",
 			"skippedTitle_one": "{{count}} file skipped",
 			"skippedTitle_other": "{{count}} files skipped",
@@ -2988,10 +3005,14 @@
 			"skippedMore_other": "and {{count}} more files",
 			"skipped": {
 				"unsupported": "{{count}} unsupported type",
-				"too-large": "{{count}} too large",
-				"credential": "{{count}} may contain a password or key",
-				"symlink": "{{count}} links",
-				"unreadable": "{{count}} could not be read",
+				"too-large_one": "{{count}} too large",
+				"too-large_other": "{{count}} too large",
+				"credential_one": "{{count}} may contain a password or key",
+				"credential_other": "{{count}} may contain a password or key",
+				"symlink_one": "{{count}} link",
+				"symlink_other": "{{count}} links",
+				"unreadable_one": "{{count}} could not be read",
+				"unreadable_other": "{{count}} could not be read",
 				"empty": "{{count}} without text",
 				"limit": "{{count}} over the index limit"
 			},
@@ -3060,7 +3081,7 @@
 			"title": "Data management",
 			"description": "Export or purge assistant memory and sessions.",
 			"exportAllTitle": "Export all local data",
-			"exportAllDescription": "Save the assistant sessions and memory of every workspace, the local knowledge index and the app's settings in one readable file. The chats, memory and knowledge of sealed cases are left out, except those of the case this window shows. Remote knowledge data, the terms hidden from the model and the app lock are not included.",
+			"exportAllDescription": "Save the assistant sessions and memory of every workspace, the local knowledge index and the app's settings in one readable file. Sealed cases are left out with their chats, memory, knowledge, tasks, bots and settings, except the case this window shows. Remote knowledge data, the terms hidden from the model and the app lock are not included.",
 			"exportAllAction": "Export everything",
 			"exportAllError": "Unable to export all local data.",
 			"export": "Export",
@@ -3068,7 +3089,8 @@
 			"memory": "Persistent memory",
 			"memoryDescription": "Saved facts and summaries.",
 			"sessions": "Assistant sessions",
-			"sessionsDescription": "{{count}} session(s): chats, voice conversations, task runs and subagents.",
+			"sessionsDescription_one": "{{count}} session: chats, voice conversations, task runs and subagents.",
+			"sessionsDescription_other": "{{count}} sessions: chats, voice conversations, task runs and subagents.",
 			"ragIndex": "Full local knowledge index",
 			"ragIndexDescription": "All local namespaces, chunks, and vectors; an export leaves the vectors out. Remote data is excluded.",
 			"ragNamespace": "Active local namespace",
@@ -3360,7 +3382,8 @@
 	},
 	"chat": {
 		"claims": {
-			"summary": "{{count}} claims, {{unverified}} unverified",
+			"summary_one": "{{count}} claim, {{unverified}} unverified",
+			"summary_other": "{{count}} claims, {{unverified}} unverified",
 			"unverified": "Unverified"
 		},
 		"titlePlaceholder": "Untitled Chat",
@@ -3493,7 +3516,37 @@
 		},
 		"status": {
 			"thinking": "Thinking",
-			"elapsed": "Elapsed time {{elapsed}}"
+			"elapsed": "Elapsed time {{elapsed}}",
+			"finishedIn_one": "Finished in {{count}} second",
+			"finishedIn_other": "Finished in {{count}} seconds",
+			"thoughtFor_one": "Thought for {{count}} second",
+			"thoughtFor_other": "Thought for {{count}} seconds",
+			"states": {
+				"idle": "Ready",
+				"thinking": "Thinking",
+				"reasoning": "Thinking",
+				"using_tools": "Using tools",
+				"awaiting_input": "Awaiting input",
+				"answering": "Answering",
+				"completed": "Completed",
+				"cancelled": "Cancelled",
+				"error": "Error"
+			},
+			"thinkingNow": "Thinking…",
+			"answeringWithResults": "Answering with tool results",
+			"finished": "Finished",
+			"thoughtMoment": "Thought for a moment"
+		},
+		"message": {
+			"readingAloud": "Reading message aloud",
+			"readAloud": "Read message aloud",
+			"copy": "Copy message",
+			"reply": "Reply",
+			"saveFailed": "Could not save changes.",
+			"edit": "Edit message",
+			"editText": "Edit message text",
+			"cancelEdit": "Cancel edit",
+			"submitEdit": "Submit edit"
 		}
 	},
 	"writing": {
@@ -3524,7 +3577,8 @@
 	},
 	"remoteImage": {
 		"load": "Load image",
-		"failed": "Image unavailable, try again"
+		"failed": "Image unavailable, try again",
+		"off": "Remote images are off in this workspace"
 	},
 	"imageViewer": {
 		"title": "Image",
@@ -4323,7 +4377,9 @@
 		"noFiles": "This model doesn't accept files."
 	},
 	"attachments": {
-		"tooLarge": "{{name}} is too large to send. Files can be up to {{size}}."
+		"tooLarge": "{{name}} is too large to send. Files can be up to {{size}}.",
+		"images": "Attached images",
+		"files": "Attached files"
 	},
 	"spaces": {
 		"personal": "Personal",
@@ -4472,7 +4528,11 @@
 		"unmute": "Unmute",
 		"mute": "Mute",
 		"endVoice": "End Voice",
-		"end": "End"
+		"end": "End",
+		"dictation": {
+			"choose": "Choose a speech-to-text provider and model in Settings.",
+			"dictate": "Dictate"
+		}
 	},
 	"player": {
 		"pause": "Pause",
@@ -4484,5 +4544,96 @@
 		"volume": "Volume",
 		"muted": "Muted",
 		"openVideo": "Open video"
+	},
+	"toolActivity": {
+		"delegatingTasks_one": "Delegating {{count}} task…",
+		"delegatingTasks_other": "Delegating {{count}} tasks…",
+		"subagentsCompleted_one": "{{count}} subagent completed",
+		"subagentsCompleted_other": "{{count}} subagents completed",
+		"someSubagentsCompleted": "{{completed}}/{{total}} subagents completed",
+		"read": "Read {{file}}",
+		"searchedFor": "Searched codebase for \"{{pattern}}\"",
+		"finishedWithSkillName": "Finished with skill '{{name}}'",
+		"usingSkillName": "Using skill '{{name}}'",
+		"listed": "Listed {{folder}}",
+		"verbs": {
+			"reading": "Reading",
+			"writing": "Writing",
+			"editing": "Editing",
+			"applying": "Applying",
+			"running": "Running",
+			"searching": "Searching",
+			"loading": "Loading",
+			"browsing": "Browsing",
+			"working": "Working",
+			"generating": "Generating",
+			"saving": "Saving"
+		},
+		"results_one": "{{count}} result",
+		"results_other": "{{count}} results",
+		"lines_one": "{{count}} line",
+		"lines_other": "{{count}} lines",
+		"exit": "Exit {{code}}",
+		"step": "step {{step}} of {{total}}",
+		"finishedIn": "Finished in",
+		"steps_one": "{{count}} step",
+		"steps_other": "{{count}} steps",
+		"task": {
+			"scheduling": "Scheduling task",
+			"scheduled": "Task scheduled",
+			"updating": "Updating task",
+			"updated": "Task updated",
+			"deleting": "Deleting task",
+			"deleted": "Task deleted",
+			"loadingAll": "Loading tasks",
+			"loadedAll": "Tasks loaded",
+			"running": "Running task",
+			"started": "Task started",
+			"loading": "Loading task",
+			"loaded": "Task loaded",
+			"pausing": "Pausing task",
+			"paused": "Task paused",
+			"resuming": "Resuming task",
+			"resumed": "Task resumed"
+		},
+		"delegatingToSubagent": "Delegating task to a subagent…",
+		"subagentCancelled": "Subagent cancelled",
+		"subagentFailed": "Subagent failed",
+		"subagentExhausted": "Subagent budget exhausted",
+		"subagentCompleted": "Subagent completed",
+		"agent": {
+			"listing": "Listing agents…",
+			"listed": "Listed agents",
+			"starting": "Starting agent…",
+			"started": "Started agent",
+			"checking": "Checking agent…",
+			"checked": "Checked agent",
+			"sending": "Sending to agent…",
+			"sent": "Sent to agent",
+			"stopping": "Stopping agent…",
+			"stopped": "Stopped agent",
+			"listingSessions": "Listing agent sessions…",
+			"listedSessions": "Listed agent sessions",
+			"working": "Agent…",
+			"worked": "Agent"
+		},
+		"searched": "Searched codebase",
+		"listedSkills": "Listed skills",
+		"finishedWithSkill": "Finished with skill",
+		"usingSkill": "Using skill",
+		"readingFile": "Reading file…",
+		"writingFile": "Writing file…",
+		"runningCommand": "Running command…",
+		"searchingFiles": "Searching files…",
+		"browsingFolder": "Browsing folder…",
+		"loadingSkill": "Loading skill…",
+		"delegatingTask": "Delegating task…",
+		"workingWithAgent": "Working with agent…",
+		"searchingWeb": "Searching on web…",
+		"browsingWeb": "Browsing web…",
+		"usingComputer": "Using computer…",
+		"working": "Working…",
+		"scheduled": "Scheduled",
+		"saved": "Saved"
 	}
 }

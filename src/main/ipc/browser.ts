@@ -253,9 +253,10 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 			forget(target);
 		});
 		trusted.commandWithEvent(BrowserChannels.historyClear, async ({ sender }) => {
+			const count = history().length;
 			const confirmed = await confirmDeletion(
 				sender,
-				text().clearHistoryConfirm.replace('{{count}}', String(history().length)),
+				text()[count === 1 ? 'clearHistoryConfirm_one' : 'clearHistoryConfirm_other'].replace('{{count}}', String(count)),
 				text().clearHistoryDetail
 			);
 			if (confirmed) {
@@ -277,10 +278,10 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 			library({ ...library(), search: url });
 		});
 		trusted.commandWithEvent(BrowserChannels.bookmarksClear, async ({ sender }) => {
-			const current = library();
+			const count = library().bookmarks.length;
 			const confirmed = await confirmDeletion(
 				sender,
-				text().deleteBookmarksConfirm.replace('{{count}}', String(current.bookmarks.length)),
+				text()[count === 1 ? 'deleteBookmarksConfirm_one' : 'deleteBookmarksConfirm_other'].replace('{{count}}', String(count)),
 				text().deleteBookmarksDetail
 			);
 			if (confirmed) {

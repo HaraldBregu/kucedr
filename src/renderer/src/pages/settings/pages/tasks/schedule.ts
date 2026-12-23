@@ -31,7 +31,7 @@ export function describeSchedule(expression: string | undefined, t: Translate): 
 		month === '*' &&
 		dayOfWeek === '*'
 	) {
-		return t('settings.cron.schedule.everyHours', { count: hour.slice(2) });
+		return t('settings.cron.schedule.everyHours', { count: Number(hour.slice(2)) });
 	}
 	if (time && dayOfMonth === '1' && month === '*' && dayOfWeek === '*') {
 		return t('settings.cron.schedule.monthlyAt', { time });

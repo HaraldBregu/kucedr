@@ -878,7 +878,8 @@
 			"currentYear": "Anno corrente ({{year}})",
 			"lastYear": "Anno scorso ({{year}})",
 			"events": "eventi",
-			"day": "{{count}} eventi il {{date}}",
+			"day_one": "{{count}} evento il {{date}}",
+			"day_other": "{{count}} eventi il {{date}}",
 			"empty": "Non e stata ancora registrata alcuna attivita.",
 			"error": "Impossibile caricare l'attivita dai log dell'applicazione."
 		},
@@ -1397,7 +1398,8 @@
 				"everyMinute": "Ogni minuto",
 				"everyMinutes": "Ogni {{count}} minuti",
 				"everyHour": "Ogni ora",
-				"everyHours": "Ogni {{count}} ore",
+				"everyHours_one": "Ogni ora",
+				"everyHours_other": "Ogni {{count}} ore",
 				"dailyAt": "Ogni giorno alle {{time}}",
 				"monthlyAt": "Ogni mese alle {{time}}"
 			},
@@ -1588,7 +1590,8 @@
 		},
 		"permissions": {
 			"locationsNotice": "Queste posizioni valgono per gli agenti di Kucedr: chat, voce e attività. I bot che usano un agente di programmazione, come Claude o Codex, seguono invece le regole di quell'agente. L'accesso all'area di lavoro è consentito per impostazione predefinita. Le posizioni bloccate hanno la precedenza, anche al suo interno. I comandi in sandbox rispettano anche i blocchi di lettura e scrittura. Le attività e le altre esecuzioni senza finestra possono usare solo posizioni attendibili.",
-			"droppedNotice": "{{count}} regole salvate non sono state convertite in cartelle esatte: {{rules}}. Salva o ripristina questa pagina per chiudere l'avviso.",
+			"droppedNotice_one": "{{count}} regola salvata non è stata convertita in una cartella esatta: {{rules}}. Salva o ripristina questa pagina per chiudere l'avviso.",
+			"droppedNotice_other": "{{count}} regole salvate non sono state convertite in cartelle esatte: {{rules}}. Salva o ripristina questa pagina per chiudere l'avviso.",
 			"exactPath": "Solo questo percorso",
 			"protectedTitle": "Posizioni protette",
 			"protectedDescription": "Integrate e sempre bloccate per gli agenti di Kucedr e per i comandi in sandbox, tranne le cartelle delle abilità e la cartella dei server MCP che si trovano al loro interno, che restano leggibili. I bot che usano un agente di programmazione seguono invece le regole di quell'agente. I dati dell'app, tranne l'area di lavoro, la libreria e la cartella delle abilità, non possono essere scritti.",
@@ -1873,7 +1876,7 @@
 			"settings": "Motore di ricerca predefinito",
 			"import": "Importa",
 			"importing": "Importazione…",
-			"done": "Importati {{bookmarks}} segnalibri e {{history}} voci di cronologia.",
+			"done": "Segnalibri importati: {{bookmarks}}. Voci di cronologia importate: {{history}}.",
 			"searchSet": "Motore di ricerca impostato su {{host}}.",
 			"cursor": "Mostra il puntatore dell'agente",
 			"cursorDescription": "Disegna un puntatore sulla pagina dove l'agente fa clic e scrive. Disattivalo per evitare il breve spostamento prima di ogni clic.",
@@ -1881,14 +1884,15 @@
 			"reopenTabsDescription": "Apre le schede del browser aperte alla chiusura di Kucedr, alla pagina e alla posizione in cui erano.",
 			"signIns": "Accessi",
 			"signInsDescription": "I siti restano collegati. Solo dai browser trovati su questo computer; su macOS il sistema chiede una volta per browser, in una finestra che nomina “security”: scegli Consenti, non Consenti sempre, che permetterebbe anche ad altri programmi di leggere gli accessi del browser. Non disponibile per i browser della famiglia Chrome su Windows. Alcuni siti chiudono comunque una sessione importata.",
-			"signInsDone": "{{count}} accessi trasferiti.",
+			"signInsDone_one": "{{count}} accesso trasferito.",
+			"signInsDone_other": "{{count}} accessi trasferiti.",
 			"oldProfile": "Browser precedente dell'assistente",
 			"oldProfileDescription": "Il browser usato dall'assistente prima del pannello ha lasciato i suoi accessi su questo computer. Portali nel pannello, poi sposta la vecchia cartella nel cestino.",
 			"oldProfileCarry": "Trasferisci",
 			"oldProfileDelete": "Sposta nel cestino…",
 			"oldProfileDone": "{{logins}} accessi salvati e {{signIns}} sessioni trasferiti.",
 			"stored": "Salvati in Kucedr",
-			"storedDescription": "{{bookmarks}} segnalibri, {{history}} voci di cronologia.",
+			"storedDescription": "Segnalibri: {{bookmarks}}, voci di cronologia: {{history}}.",
 			"connections": {
 				"title": "Connessioni",
 				"description": "Le schede private, Tor, proxy e VPN si aprono dal pulsante con la maschera accanto a quello per una nuova scheda. Non conservano accessi, cronologia o cookie e vengono cancellate quando si chiudono.",
@@ -1916,9 +1920,11 @@
 			},
 			"clearHistory": "Cancella cronologia",
 			"deleteBookmarks": "Elimina tutti i segnalibri",
-			"clearHistoryConfirm": "Cancellare tutte le {{count}} voci della cronologia?",
+			"clearHistoryConfirm_one": "Cancellare {{count}} voce della cronologia?",
+			"clearHistoryConfirm_other": "Cancellare tutte le {{count}} voci della cronologia?",
 			"clearHistoryDetail": "Tutte le pagine della cronologia del browser vengono rimosse da questo computer. I segnalibri restano. L'operazione non può essere annullata.",
-			"deleteBookmarksConfirm": "Eliminare tutti i {{count}} segnalibri?",
+			"deleteBookmarksConfirm_one": "Eliminare {{count}} segnalibro?",
+			"deleteBookmarksConfirm_other": "Eliminare tutti i {{count}} segnalibri?",
 			"deleteBookmarksDetail": "Tutti i segnalibri vengono rimossi da questo computer. Esportali prima per conservarne una copia. L'operazione non può essere annullata.",
 			"search": "Motore di ricerca",
 			"searchDescription": "Usato quando scrivi parole nella barra degli indirizzi o cerchi un testo selezionato.",
@@ -1938,8 +1944,10 @@
 			"passwordsDescription": "Esporta le password dall'altro browser come file CSV, poi scegli qui quel file. Vengono sigillate con il portachiavi di sistema e l'assistente non le riceve mai.",
 			"passwordsUnavailable": "Il portachiavi di sistema non è disponibile, quindi le password non possono essere salvate in modo sicuro su questo computer.",
 			"passwordsImport": "Importa da un file CSV…",
-			"passwordsStored": "{{count}} password salvate",
-			"passwordsAdded": "Aggiunte {{count}}.",
+			"passwordsStored_one": "{{count}} password salvata",
+			"passwordsStored_other": "{{count}} password salvate",
+			"passwordsAdded_one": "Aggiunta {{count}}.",
+			"passwordsAdded_other": "Aggiunte {{count}}.",
 			"passwordsClear": "Elimina tutte le password",
 			"noMatches": "Nessun risultato per la ricerca.",
 			"passwordsPage": {
@@ -2014,7 +2022,8 @@
 			"bookmarksPage": {
 				"title": "Segnalibri",
 				"description": "I segnalibri che il browser suggerisce mentre scrivi. Rinominali, modificali o eliminali.",
-				"count": "{{count}} segnalibri",
+				"count_one": "{{count}} segnalibro",
+				"count_other": "{{count}} segnalibri",
 				"search": "Cerca nei segnalibri",
 				"empty": "Nessun segnalibro.",
 				"edit": "Modifica segnalibro",
@@ -2028,7 +2037,8 @@
 				"parent": "Dentro",
 				"top": "Livello principale",
 				"select": "Seleziona {{name}}",
-				"selected": "{{count}} selezionati",
+				"selected_one": "{{count}} selezionato",
+				"selected_other": "{{count}} selezionati",
 				"moveTo": "Sposta in…",
 				"deleteSelected": "Elimina",
 				"clearSelection": "Annulla selezione",
@@ -2041,7 +2051,8 @@
 			"historyPage": {
 				"title": "Cronologia",
 				"description": "Le pagine che hai aperto nel browser, dalla più recente. La navigazione dell'assistente non viene conservata.",
-				"count": "{{count}} pagine",
+				"count_one": "{{count}} pagina",
+				"count_other": "{{count}} pagine",
 				"search": "Cerca nella cronologia",
 				"empty": "Nessuna cronologia."
 			}
@@ -2319,16 +2330,21 @@
 				"backup": {
 					"running": "Backup in esecuzione in background…",
 					"scheduledRunning": "Backup pianificato in esecuzione in background…",
-					"succeeded": "Backup di {{count}} file completato.",
-					"partial": "Backup di {{count}} file; {{failed}} non riusciti.",
+					"succeeded_one": "Backup di {{count}} file completato.",
+					"succeeded_other": "Backup di {{count}} file completato.",
+					"partial_one": "Backup di {{count}} file; non riusciti: {{failed}}.",
+					"partial_other": "Backup di {{count}} file; non riusciti: {{failed}}.",
 					"failed": "Backup non riuscito. {{error}}",
 					"stopped": "Backup interrotto.",
-					"skipped": "{{count}} file saltati per il limite di dimensione o i pattern di esclusione."
+					"skipped_one": "{{count}} file saltato per il limite di dimensione o i pattern di esclusione.",
+					"skipped_other": "{{count}} file saltati per il limite di dimensione o i pattern di esclusione."
 				},
 				"restore": {
 					"running": "Ripristino in esecuzione in background…",
-					"succeeded": "Ripristinati {{count}} file.",
-					"partial": "Ripristinati {{count}} file; {{failed}} non riusciti.",
+					"succeeded_one": "Ripristinato {{count}} file.",
+					"succeeded_other": "Ripristinati {{count}} file.",
+					"partial_one": "Ripristinato {{count}} file; non riusciti: {{failed}}.",
+					"partial_other": "Ripristinati {{count}} file; non riusciti: {{failed}}.",
 					"failed": "Ripristino non riuscito. {{error}}",
 					"others": "Il bucket contiene anche un altro backup con il nome {{names}}, salvato da un altro computer, da un'altra cartella o da un'installazione precedente. Non è stato ripristinato."
 				}
@@ -2593,7 +2609,8 @@
 			"sealed": "Caso sigillato",
 			"sealedDescription": "Questo spazio di lavoro tiene memoria, fonti di conoscenza e Libreria propri, così ciò che si impara qui non compare mai nelle chat di un altro spazio, e nulla di quelle compare qui. Attivandolo partono vuoti; disattivandolo si torna a quelli condivisi. Eliminando lo spazio di lavoro vengono eliminati.",
 			"caseLog": "Registro del caso",
-			"caseLogOk": "{{count}} voci, ognuna legata alla precedente; la catena è integra.",
+			"caseLogOk_one": "{{count}} voce; la catena è integra.",
+			"caseLogOk_other": "{{count}} voci, ognuna legata alla precedente; la catena è integra.",
 			"caseLogBroken": "La catena si interrompe alla voce {{entry}}: una voce è stata rimossa o modificata.",
 			"caseExport": "Esporta prove…",
 			"caseExported": "Pacchetto di prove scritto in {{folder}}.",
@@ -2957,7 +2974,7 @@
 			"indexNamePlaceholder": "kucedr",
 			"documentsDescription": "Indicizza i file di testo in queste cartelle, incluse le sottocartelle. I file invariati riutilizzano gli embedding.",
 			"sourceFolder": "Cartelle sorgente",
-			"sourceStats": "{{files}} file · {{chunks}} passaggi · indicizzata {{date}}",
+			"sourceStats": "File: {{files}} · Passaggi: {{chunks}} · indicizzata {{date}}",
 			"notIndexed": "non indicizzata",
 			"sourcePlaceholder": "Scegli una o più cartelle contenenti file di testo",
 			"pickFolder": "Scegli cartella",
@@ -2979,7 +2996,7 @@
 			"index": "Avvia indicizzazione",
 			"indexing": "Indicizzazione...",
 			"indexError": "Impossibile generare l'indice.",
-			"indexResult": "Indicizzati {{files}} file come {{vectors}} vettori.",
+			"indexResult": "File indicizzati: {{files}}. Vettori: {{vectors}}.",
 			"progress": "Lettura e indicizzazione del file {{done}} di {{total}}…",
 			"skippedTitle_one": "{{count}} file saltato",
 			"skippedTitle_other": "{{count}} file saltati",
@@ -2988,10 +3005,14 @@
 			"skippedMore_other": "e altri {{count}} file",
 			"skipped": {
 				"unsupported": "{{count}} di tipo non supportato",
-				"too-large": "{{count}} troppo grandi",
-				"credential": "{{count}} potrebbero contenere una password o una chiave",
-				"symlink": "{{count}} collegamenti",
-				"unreadable": "{{count}} non leggibili",
+				"too-large_one": "{{count}} troppo grande",
+				"too-large_other": "{{count}} troppo grandi",
+				"credential_one": "{{count}} potrebbe contenere una password o una chiave",
+				"credential_other": "{{count}} potrebbero contenere una password o una chiave",
+				"symlink_one": "{{count}} collegamento",
+				"symlink_other": "{{count}} collegamenti",
+				"unreadable_one": "{{count}} non leggibile",
+				"unreadable_other": "{{count}} non leggibili",
 				"empty": "{{count}} senza testo",
 				"limit": "{{count}} oltre il limite dell'indice"
 			},
@@ -3060,7 +3081,7 @@
 			"title": "Gestione dati",
 			"description": "Esporta o elimina la memoria e le sessioni dell'assistente.",
 			"exportAllTitle": "Esporta tutti i dati locali",
-			"exportAllDescription": "Salva in un unico file leggibile le sessioni dell'assistente e la memoria di tutti gli spazi di lavoro, l'indice locale della conoscenza e le impostazioni dell'app. Le chat, la memoria e la conoscenza dei casi sigillati sono escluse, tranne quelle del caso mostrato in questa finestra. I dati remoti della conoscenza, i termini nascosti al modello e il blocco dell'app non sono inclusi.",
+			"exportAllDescription": "Salva in un unico file leggibile le sessioni dell'assistente e la memoria di tutti gli spazi di lavoro, l'indice locale della conoscenza e le impostazioni dell'app. I casi sigillati sono esclusi con le loro chat, la memoria, la conoscenza, le attività, i bot e le impostazioni, tranne il caso mostrato in questa finestra. I dati remoti della conoscenza, i termini nascosti al modello e il blocco dell'app non sono inclusi.",
 			"exportAllAction": "Esporta tutto",
 			"exportAllError": "Impossibile esportare tutti i dati locali.",
 			"export": "Esporta",
@@ -3068,7 +3089,8 @@
 			"memory": "Memoria persistente",
 			"memoryDescription": "Fatti e riepiloghi salvati.",
 			"sessions": "Sessioni dell'assistente",
-			"sessionsDescription": "{{count}} sessioni: chat, conversazioni vocali, esecuzioni delle attività e sottoagenti.",
+			"sessionsDescription_one": "{{count}} sessione: chat, conversazioni vocali, esecuzioni delle attività e sottoagenti.",
+			"sessionsDescription_other": "{{count}} sessioni: chat, conversazioni vocali, esecuzioni delle attività e sottoagenti.",
 			"ragIndex": "Indice locale completo della conoscenza",
 			"ragIndexDescription": "Tutti i namespace, le parti e i vettori locali; un'esportazione non include i vettori. I dati remoti sono esclusi.",
 			"ragNamespace": "Namespace locale attivo",
@@ -3360,7 +3382,8 @@
 	},
 	"chat": {
 		"claims": {
-			"summary": "{{count}} affermazioni, {{unverified}} non verificate",
+			"summary_one": "{{count}} affermazione, non verificate: {{unverified}}",
+			"summary_other": "{{count}} affermazioni, non verificate: {{unverified}}",
 			"unverified": "Non verificata"
 		},
 		"titlePlaceholder": "Chat Senza Titolo",
@@ -3493,7 +3516,37 @@
 		},
 		"status": {
 			"thinking": "Sto pensando",
-			"elapsed": "Tempo trascorso {{elapsed}}"
+			"elapsed": "Tempo trascorso {{elapsed}}",
+			"finishedIn_one": "Completato in {{count}} secondo",
+			"finishedIn_other": "Completato in {{count}} secondi",
+			"thoughtFor_one": "Ha pensato per {{count}} secondo",
+			"thoughtFor_other": "Ha pensato per {{count}} secondi",
+			"states": {
+				"idle": "Pronto",
+				"thinking": "Sto pensando",
+				"reasoning": "Sto pensando",
+				"using_tools": "Uso degli strumenti",
+				"awaiting_input": "In attesa di una risposta",
+				"answering": "Sto rispondendo",
+				"completed": "Completato",
+				"cancelled": "Annullato",
+				"error": "Errore"
+			},
+			"thinkingNow": "Sto pensando…",
+			"answeringWithResults": "Rispondo con i risultati degli strumenti",
+			"finished": "Completato",
+			"thoughtMoment": "Ha pensato un momento"
+		},
+		"message": {
+			"readingAloud": "Lettura del messaggio ad alta voce",
+			"readAloud": "Leggi il messaggio ad alta voce",
+			"copy": "Copia messaggio",
+			"reply": "Rispondi",
+			"saveFailed": "Impossibile salvare le modifiche.",
+			"edit": "Modifica messaggio",
+			"editText": "Modifica il testo del messaggio",
+			"cancelEdit": "Annulla modifica",
+			"submitEdit": "Invia modifica"
 		}
 	},
 	"writing": {
@@ -3524,7 +3577,8 @@
 	},
 	"remoteImage": {
 		"load": "Carica immagine",
-		"failed": "Immagine non disponibile, riprova"
+		"failed": "Immagine non disponibile, riprova",
+		"off": "Le immagini remote sono disattivate in questo spazio di lavoro"
 	},
 	"imageViewer": {
 		"title": "Immagine",
@@ -4323,7 +4377,9 @@
 		"noFiles": "Questo modello non accetta file."
 	},
 	"attachments": {
-		"tooLarge": "{{name}} è troppo grande per essere inviato. I file possono arrivare a {{size}}."
+		"tooLarge": "{{name}} è troppo grande per essere inviato. I file possono arrivare a {{size}}.",
+		"images": "Immagini allegate",
+		"files": "File allegati"
 	},
 	"spaces": {
 		"personal": "Personale",
@@ -4472,7 +4528,11 @@
 		"unmute": "Riattiva microfono",
 		"mute": "Disattiva microfono",
 		"endVoice": "Termina conversazione vocale",
-		"end": "Termina"
+		"end": "Termina",
+		"dictation": {
+			"choose": "Scegli un provider e un modello di trascrizione nelle Impostazioni.",
+			"dictate": "Detta"
+		}
 	},
 	"player": {
 		"pause": "Pausa",
@@ -4484,5 +4544,96 @@
 		"volume": "Volume",
 		"muted": "Audio disattivato",
 		"openVideo": "Apri video"
+	},
+	"toolActivity": {
+		"delegatingTasks_one": "Affido {{count}} attività…",
+		"delegatingTasks_other": "Affido {{count}} attività…",
+		"subagentsCompleted_one": "{{count}} sottoagente ha finito",
+		"subagentsCompleted_other": "{{count}} sottoagenti hanno finito",
+		"someSubagentsCompleted": "{{completed}}/{{total}} sottoagenti hanno finito",
+		"read": "Letto {{file}}",
+		"searchedFor": "Cercato \"{{pattern}}\" nel codice",
+		"finishedWithSkillName": "Finito con la skill '{{name}}'",
+		"usingSkillName": "Uso la skill '{{name}}'",
+		"listed": "Elencato {{folder}}",
+		"verbs": {
+			"reading": "Lettura",
+			"writing": "Scrittura",
+			"editing": "Modifica",
+			"applying": "Applicazione",
+			"running": "Esecuzione",
+			"searching": "Ricerca",
+			"loading": "Caricamento",
+			"browsing": "Navigazione",
+			"working": "In corso",
+			"generating": "Generazione",
+			"saving": "Salvataggio"
+		},
+		"results_one": "{{count}} risultato",
+		"results_other": "{{count}} risultati",
+		"lines_one": "{{count}} riga",
+		"lines_other": "{{count}} righe",
+		"exit": "Uscita {{code}}",
+		"step": "passaggio {{step}} di {{total}}",
+		"finishedIn": "Completato in",
+		"steps_one": "{{count}} passaggio",
+		"steps_other": "{{count}} passaggi",
+		"task": {
+			"scheduling": "Pianificazione dell'attività",
+			"scheduled": "Attività pianificata",
+			"updating": "Aggiornamento dell'attività",
+			"updated": "Attività aggiornata",
+			"deleting": "Eliminazione dell'attività",
+			"deleted": "Attività eliminata",
+			"loadingAll": "Caricamento delle attività",
+			"loadedAll": "Attività caricate",
+			"running": "Avvio dell'attività",
+			"started": "Attività avviata",
+			"loading": "Caricamento dell'attività",
+			"loaded": "Attività caricata",
+			"pausing": "Sospensione dell'attività",
+			"paused": "Attività sospesa",
+			"resuming": "Ripresa dell'attività",
+			"resumed": "Attività ripresa"
+		},
+		"delegatingToSubagent": "Affido l'attività a un sottoagente…",
+		"subagentCancelled": "Sottoagente annullato",
+		"subagentFailed": "Sottoagente non riuscito",
+		"subagentExhausted": "Budget del sottoagente esaurito",
+		"subagentCompleted": "Il sottoagente ha finito",
+		"agent": {
+			"listing": "Elenco degli agenti…",
+			"listed": "Agenti elencati",
+			"starting": "Avvio dell'agente…",
+			"started": "Agente avviato",
+			"checking": "Controllo dell'agente…",
+			"checked": "Agente controllato",
+			"sending": "Invio all'agente…",
+			"sent": "Inviato all'agente",
+			"stopping": "Arresto dell'agente…",
+			"stopped": "Agente fermato",
+			"listingSessions": "Elenco delle sessioni dell'agente…",
+			"listedSessions": "Sessioni dell'agente elencate",
+			"working": "Agente…",
+			"worked": "Agente"
+		},
+		"searched": "Cercato nel codice",
+		"listedSkills": "Skill elencate",
+		"finishedWithSkill": "Finito con la skill",
+		"usingSkill": "Uso la skill",
+		"readingFile": "Lettura del file…",
+		"writingFile": "Scrittura del file…",
+		"runningCommand": "Esecuzione del comando…",
+		"searchingFiles": "Ricerca nei file…",
+		"browsingFolder": "Esplorazione della cartella…",
+		"loadingSkill": "Caricamento della skill…",
+		"delegatingTask": "Affido l'attività…",
+		"workingWithAgent": "Lavoro con l'agente…",
+		"searchingWeb": "Ricerca sul web…",
+		"browsingWeb": "Navigazione sul web…",
+		"usingComputer": "Uso del computer…",
+		"working": "Lavoro in corso…",
+		"scheduled": "Pianificata",
+		"saved": "Salvato"
 	}
 }
