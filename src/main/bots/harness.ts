@@ -27,6 +27,7 @@ import { pendingBots } from '../agent/session/session_pending_bots';
 import { startInfo } from '../agent/session/session_start_info';
 import { sessionStarter } from '../agent/session/session_starter';
 import { sessionTerminal } from '../agent/session/session_terminal';
+import { wentOn } from '../agent/session/went_on';
 import type { Staff } from '../agent/staff';
 import type { AgentRunRecord } from '../agent/state';
 import { registry, SPECIAL_KEYS } from '../agent/tools/core/process';
@@ -605,7 +606,9 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		for (const job of [...this.jobs.values()])
 			if (job.report && job.status !== 'running')
 				try {
-					void this.notifyCaller(job, job.report);
+					// A chat may have had it from a run that then failed.
+					if (wentOn(resolveWorkspace(presentWorkspace(job.workspaceId)).sessions, job.callerSession, job.report)) job.report = undefined;
+					else void this.notifyCaller(job, job.report);
 				} catch (error) {
 					console.warn('[Bot]', 'A result could not be told.', error);
 				}
@@ -1540,8 +1543,8 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 	private tellTerminal(bot: Bot, session: string, workspaceId: string, report: string): Promise<string | undefined> {
 		const startedAt = Date.now();
 		return new Promise((resolve) => {
-			const end: WorkEnd = (reply, error, stopped, endedAt) => {
-				resolve(reply ?? (stopped ? '' : undefined));
+			const end: WorkEnd = (reply, error, stopped, endedAt, taken) => {
+				resolve(reply ?? (stopped || taken ? '' : undefined));
 				if (!stopped) this.rested(bot.id, workspaceId, session, startedAt, reply, error, endedAt);
 			};
 			this.terminals.start(bot, session, report, sessionStarter(resolveWorkspace(workspaceId).sessions, session), end, true);

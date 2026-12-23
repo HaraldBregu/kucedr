@@ -32,8 +32,8 @@ import { sessionBot } from '../session';
 import type { OpenWork } from '../store';
 import type { BotTools } from '../tools/serve';
 
-// How a piece of work ends: with a reply, on an error or because it was stopped, and when.
-export type WorkEnd = (reply?: string, error?: string, stopped?: boolean, endedAt?: number) => void;
+// How a piece of work ends: with a reply, on an error or because it was stopped, when, and whether a terminal's program had it.
+export type WorkEnd = (reply?: string, error?: string, stopped?: boolean, endedAt?: number, taken?: boolean) => void;
 
 // What the terminal chats need of the bots' harness.
 export interface TerminalHost {
@@ -658,13 +658,13 @@ export class TerminalChats {
 
 	// Ends the work a chat was given, once, and clears the bot's working mark; it takes what waits after that first, so that who
 	// hears of the end knows of it.
-	private finish(sessionId: string, ...ended: Parameters<WorkEnd>): void {
+	private finish(sessionId: string, reply?: string, error?: string, stopped?: boolean, endedAt?: number): void {
 		const work = this.work.get(sessionId);
 		if (!work || this.host.leaving()) return;
 		this.work.delete(sessionId);
 		this.host.mark(work.bot, sessionId);
 		for (const { start } of work.next) start();
-		work.end(...ended);
+		work.end(reply, error, stopped, endedAt, work.taken);
 	}
 
 	// No window shows a chat any more, or what went on in it is over: its program is closed when nobody uses it, since one that was
