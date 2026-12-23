@@ -1,4 +1,5 @@
 import { app } from 'electron';
+import { REMOTE_IMAGES_OFF } from '../shared/remote';
 import { responseBytes } from './bytes';
 import { publicRequest } from './request';
 import { check } from './shield/check';
@@ -13,7 +14,7 @@ const MAX_BYTES = 10 * 1024 * 1024;
 export async function remoteImage(address: string): Promise<string> {
 	const route = workspaceRoute(currentWorkspace().id);
 	if (route === 'tor' || route === 'proxy' || route === 'vpn')
-		throw new Error('Remote images are off in workspaces that connect through Tor, a proxy or a VPN.');
+		throw new Error(REMOTE_IMAGES_OFF);
 	const signal = AbortSignal.timeout(15_000);
 	let url = new URL(address);
 	check(url);
