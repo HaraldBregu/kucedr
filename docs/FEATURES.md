@@ -415,7 +415,7 @@ See [Settings UI](ui/SETTINGS.md) for the canonical navigation, persistence, and
 - `/settings` and the application Settings entry points open Settings directly.
 - The sidebar groups General (including Providers, Library, and Workspace), Assistant, Brain, and Extensions destinations. Agent links and route search expose deeper resource pages.
 - **Storage** selects a configured storage provider, folders, schedules, backup, and restore.
-  Provider credentials are configured under **Providers → Storage**.
+  Provider credentials are configured under **Scripts → Backup S3**.
 - Deep pages use breadcrumbs.
 - `Cmd/Ctrl+F` opens a route and setting search palette, except with the keyboard in the browser pane.
 - Unknown routes show a 404 recovery view; route failures show retry, restart, or Home actions.

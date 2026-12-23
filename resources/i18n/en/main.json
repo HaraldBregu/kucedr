@@ -588,7 +588,10 @@
 				"perRequest": "{{price}} / request",
 				"attachments": "Attachments",
 				"inputs": "Supported inputs",
-				"operations": "Operations"
+				"operations": "Operations",
+				"advancedProperties": "Advanced properties",
+				"advanced": "Advanced",
+				"defaultValue": "Provider default ({{value}})"
 			},
 			"types": {
 				"llm": "Large language model",
@@ -2115,7 +2118,10 @@
 			"title": "Theme",
 			"light": "Light",
 			"dark": "Dark",
-			"system": "System"
+			"system": "System",
+			"systemTheme": "System theme",
+			"lightTheme": "Light theme",
+			"darkTheme": "Dark theme"
 		},
 		"providers": {
 			"title": "Providers",
@@ -2546,7 +2552,9 @@
 			"notFoundTitle": "Model service not found",
 			"notFoundDescription": "The requested model service is not available.",
 			"loadError": "Unable to load model service settings.",
-			"saveError": "Unable to save model service settings."
+			"saveError": "Unable to save model service settings.",
+			"effortAutomatic": "Automatic",
+			"effortUnavailable": "Effort unavailable for this model"
 		},
 		"workspaces": {
 			"title": "Workspaces",
@@ -2937,7 +2945,7 @@
 			"mirrorConsent": "Store plaintext knowledge in the vector database",
 			"mirrorConsentDescription": "Allow plaintext document chunks, paths and vectors in index {{index}} in the configured vector database account. Failed uploads are deleted from their new namespace; published generations remain until explicitly deleted in Data controls.",
 			"databaseTitle": "Database",
-			"databaseDescription": "Keep the index locally with SQLite, or also mirror it to a remote database. Remote credentials are configured in Settings → Providers → Database.",
+			"databaseDescription": "Keep the index locally with SQLite, or also mirror it to a remote database. The key of a remote database is saved in Settings → Scripts → Vector DB.",
 			"databasePlaceholder": "Select database",
 			"embeddingModelTitle": "Embedding model",
 			"embeddingModelDescription": "Choose the embedding model and add your own API key in Settings → Providers → Models.",
@@ -3252,7 +3260,10 @@
 		"rename": "Rename",
 		"pin": "Pin",
 		"unpin": "Unpin",
-		"more": "More"
+		"more": "More",
+		"loadingApp": "Loading application",
+		"loading": "Loading",
+		"copied": "Copied"
 	},
 	"providers": {
 		"title": "Providers",
@@ -3456,7 +3467,33 @@
 			"complete": "Reply complete"
 		},
 		"placeholderDescription": "Start a conversation with AI to brainstorm, draft, or refine ideas.",
-		"search": "Search chat"
+		"search": "Search chat",
+		"scrollToLatest": "Scroll to latest",
+		"copyCode": "Copy code",
+		"tool": {
+			"failed": "Failed",
+			"completed": "Completed",
+			"running": "Running",
+			"input": "Input",
+			"subagentResult": "Subagent result",
+			"subagentActivity": "Subagent activity",
+			"output": "Output",
+			"error": "Error",
+			"processing": "Processing tool call...",
+			"subagentNumber": "Subagent {{number}}",
+			"tokens": "{{tokens}} tok",
+			"statuses": {
+				"working": "working",
+				"completed": "completed",
+				"failed": "failed",
+				"cancelled": "cancelled",
+				"exhausted": "exhausted"
+			}
+		},
+		"status": {
+			"thinking": "Thinking",
+			"elapsed": "Elapsed time {{elapsed}}"
+		}
 	},
 	"writing": {
 		"titlePlaceholder": "Untitled",
@@ -3660,7 +3697,12 @@
 		"restore": "Restore",
 		"close": "Close",
 		"navigateBack": "Navigate back",
-		"navigateForward": "Navigate forward"
+		"navigateForward": "Navigate forward",
+		"skipToContent": "Skip to content",
+		"resizeSidebar": "Resize sidebar",
+		"toggleSidebarTitle": "Toggle Sidebar",
+		"new": "New",
+		"navigation": "Navigation"
 	},
 	"workspaceSidebar": {
 		"files": "Workspace files",
@@ -4275,7 +4317,9 @@
 	"slash": {
 		"skills": "Skills",
 		"tasks": "Tasks",
-		"harnessClear": "Start over with an empty context"
+		"harnessClear": "Start over with an empty context",
+		"uploadFiles": "Upload files",
+		"noFiles": "This model doesn't accept files."
 	},
 	"attachments": {
 		"tooLarge": "{{name}} is too large to send. Files can be up to {{size}}."
@@ -4417,5 +4461,27 @@
 		"commands": "Commands",
 		"folders": "Folders",
 		"searchRecent": "Search recent commands and folders"
+	},
+	"composer": {
+		"stop": "Stop generation",
+		"send": "Send message",
+		"botsAndFolders": "Bots and folders",
+		"cancelDictation": "Cancel dictation",
+		"confirmDictation": "Confirm dictation",
+		"unmute": "Unmute",
+		"mute": "Mute",
+		"endVoice": "End Voice",
+		"end": "End"
+	},
+	"player": {
+		"pause": "Pause",
+		"play": "Play",
+		"seek": "Seek",
+		"position": "{{at}} of {{total}}",
+		"unmute": "Unmute",
+		"mute": "Mute",
+		"volume": "Volume",
+		"muted": "Muted",
+		"openVideo": "Open video"
 	}
 }

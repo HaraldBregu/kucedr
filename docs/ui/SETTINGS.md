@@ -173,7 +173,7 @@ See [Provider Reference](../PROVIDERS.md) for exact runtime coverage and model I
 - The searchable **API Keys** deep page should provide the model-provider credential list. The
   visible Models page can connect the same model credentials inline.
 
-**Database** stores the user's database account credentials in local provider settings. The Knowledge
+**Scripts → Vector DB** stores the user's database account credentials in local provider settings. The Knowledge
 page requires an explicit database selection and uses that account for remote storage. Pinecone
 is currently supported; there is no default database selection or environment API key fallback.
 Embedding credentials are configured separately under **Providers → Models**. Both remote
@@ -189,7 +189,7 @@ options that belonged to the previous model rather than carrying incompatible va
 
 ## Storage
 
-Configure storage accounts under **Providers → Storage**, then select a provider in **Storage**.
+Configure storage accounts under **Scripts → Backup S3**, then select a provider in **Storage**.
 Storage configures local folders, automatic backup intervals, manual backup, and confirmed restore.
 It displays operation progress and errors. The current storage runtime uses the selected provider;
 account sign-in is separate from this backup configuration. See [Cloud architecture](../CLOUD.md).

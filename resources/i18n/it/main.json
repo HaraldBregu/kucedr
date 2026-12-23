@@ -588,7 +588,10 @@
 				"perRequest": "{{price}} / richiesta",
 				"attachments": "Allegati",
 				"inputs": "Input supportati",
-				"operations": "Operazioni"
+				"operations": "Operazioni",
+				"advancedProperties": "Proprietà avanzate",
+				"advanced": "Avanzate",
+				"defaultValue": "Provider predefinito ({{value}})"
 			},
 			"types": {
 				"llm": "Modello linguistico di grandi dimensioni",
@@ -2115,7 +2118,10 @@
 			"title": "Tema",
 			"light": "Chiaro",
 			"dark": "Scuro",
-			"system": "Sistema"
+			"system": "Sistema",
+			"systemTheme": "Tema di sistema",
+			"lightTheme": "Tema chiaro",
+			"darkTheme": "Tema scuro"
 		},
 		"providers": {
 			"title": "Provider",
@@ -2546,7 +2552,9 @@
 			"notFoundTitle": "Servizio modello non trovato",
 			"notFoundDescription": "Il servizio modello richiesto non e disponibile.",
 			"loadError": "Impossibile caricare le impostazioni dei servizi modello.",
-			"saveError": "Impossibile salvare le impostazioni dei servizi modello."
+			"saveError": "Impossibile salvare le impostazioni dei servizi modello.",
+			"effortAutomatic": "Automatico",
+			"effortUnavailable": "Impegno non disponibile per questo modello"
 		},
 		"workspaces": {
 			"title": "Spazi di lavoro",
@@ -2937,7 +2945,7 @@
 			"mirrorConsent": "Salva la conoscenza in chiaro nel database vettoriale",
 			"mirrorConsentDescription": "Consenti testo, percorsi e vettori nell’indice {{index}} dell’account database vettoriale configurato. I caricamenti falliti vengono eliminati dal nuovo namespace; le versioni pubblicate restano fino all’eliminazione esplicita nei controlli dati.",
 			"databaseTitle": "Database",
-			"databaseDescription": "Conserva l’indice localmente con SQLite, oppure copialo anche in un database remoto. Configura le credenziali remote in Impostazioni → Provider → Database.",
+			"databaseDescription": "Conserva l’indice localmente con SQLite, oppure copialo anche in un database remoto. La chiave di un database remoto si salva in Impostazioni → Script → Vector DB.",
 			"databasePlaceholder": "Seleziona database",
 			"embeddingModelTitle": "Modello di embedding",
 			"embeddingModelDescription": "Scegli il modello di embedding e aggiungi la tua chiave API in Impostazioni → Provider → Modelli.",
@@ -3252,7 +3260,10 @@
 		"rename": "Rinomina",
 		"pin": "Fissa",
 		"unpin": "Rimuovi dai fissati",
-		"more": "Altro"
+		"more": "Altro",
+		"loadingApp": "Caricamento dell'applicazione",
+		"loading": "Caricamento",
+		"copied": "Copiato"
 	},
 	"providers": {
 		"title": "Provider",
@@ -3456,7 +3467,33 @@
 			"complete": "Risposta completata"
 		},
 		"placeholderDescription": "Inizia una conversazione con l'AI per fare brainstorming, redigere o perfezionare idee.",
-		"search": "Cerca nella chat"
+		"search": "Cerca nella chat",
+		"scrollToLatest": "Vai agli ultimi messaggi",
+		"copyCode": "Copia codice",
+		"tool": {
+			"failed": "Non riuscito",
+			"completed": "Completato",
+			"running": "In esecuzione",
+			"input": "Input",
+			"subagentResult": "Risultato del sottoagente",
+			"subagentActivity": "Attività del sottoagente",
+			"output": "Output",
+			"error": "Errore",
+			"processing": "Elaborazione della chiamata allo strumento...",
+			"subagentNumber": "Sottoagente {{number}}",
+			"tokens": "{{tokens}} tok",
+			"statuses": {
+				"working": "al lavoro",
+				"completed": "completato",
+				"failed": "non riuscito",
+				"cancelled": "annullato",
+				"exhausted": "budget esaurito"
+			}
+		},
+		"status": {
+			"thinking": "Sto pensando",
+			"elapsed": "Tempo trascorso {{elapsed}}"
+		}
 	},
 	"writing": {
 		"titlePlaceholder": "Untitled",
@@ -3660,7 +3697,12 @@
 		"restore": "Ripristina",
 		"close": "Chiudi",
 		"navigateBack": "Naviga indietro",
-		"navigateForward": "Naviga avanti"
+		"navigateForward": "Naviga avanti",
+		"skipToContent": "Vai al contenuto",
+		"resizeSidebar": "Ridimensiona barra laterale",
+		"toggleSidebarTitle": "Mostra/nascondi barra laterale",
+		"new": "Nuova",
+		"navigation": "Navigazione"
 	},
 	"workspaceSidebar": {
 		"files": "File dello spazio di lavoro",
@@ -4275,7 +4317,9 @@
 	"slash": {
 		"skills": "Skill",
 		"tasks": "Attività",
-		"harnessClear": "Ricomincia con un contesto vuoto"
+		"harnessClear": "Ricomincia con un contesto vuoto",
+		"uploadFiles": "Carica file",
+		"noFiles": "Questo modello non accetta file."
 	},
 	"attachments": {
 		"tooLarge": "{{name}} è troppo grande per essere inviato. I file possono arrivare a {{size}}."
@@ -4417,5 +4461,27 @@
 		"commands": "Comandi",
 		"folders": "Cartelle",
 		"searchRecent": "Cerca comandi e cartelle recenti"
+	},
+	"composer": {
+		"stop": "Interrompi generazione",
+		"send": "Invia messaggio",
+		"botsAndFolders": "Bot e cartelle",
+		"cancelDictation": "Annulla dettatura",
+		"confirmDictation": "Conferma dettatura",
+		"unmute": "Riattiva microfono",
+		"mute": "Disattiva microfono",
+		"endVoice": "Termina conversazione vocale",
+		"end": "Termina"
+	},
+	"player": {
+		"pause": "Pausa",
+		"play": "Riproduci",
+		"seek": "Posizione di riproduzione",
+		"position": "{{at}} di {{total}}",
+		"unmute": "Riattiva audio",
+		"mute": "Disattiva audio",
+		"volume": "Volume",
+		"muted": "Audio disattivato",
+		"openVideo": "Apri video"
 	}
 }

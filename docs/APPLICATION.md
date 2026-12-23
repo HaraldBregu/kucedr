@@ -24,7 +24,8 @@ Home contains the conversation, composer, session sidebar, and tool activity. Se
 | Account              | Sign-in state and sign out                                                                           |
 | Settings and Persona | Language, theme, tray behavior, keep-awake preferences, app data, device tests, and voice appearance |
 | Agent and Voice      | Assistant, speech, search, and media model selections; voice configuration and history               |
-| Providers            | Model and search credentials, database accounts, and storage providers                               |
+| Providers            | Model and search credentials                                                                         |
+| Scripts              | The storage connection for backups, the vector database key, and the settings of plugin scripts      |
 | Storage              | Selected storage provider, folders, backup schedule, backup, and restore                             |
 | Library              | Collections or list view, upload, preview, move, download, and delete local files                    |
 | Workspace            | Browse agent files; create, rename, and delete entries; edit Markdown                                |
@@ -84,7 +85,7 @@ Folder retrieval, also called retrieval-augmented generation (RAG), indexes sele
 To configure folder retrieval:
 
 1. Configure an embedding provider in Providers → Models.
-2. Open Knowledge and select the embedding model and Local SQLite, or a supported remote database mirror. Remote mirroring also requires an account key in Providers → Database.
+2. Open Knowledge and select the embedding model and Local SQLite, or a supported remote database mirror. Remote mirroring also requires an account key in Scripts → Vector DB.
 3. Set the index name and choose source folders with the folder picker.
 4. Enable Knowledge and approve embedding access. Approve remote storage too if using a remote mirror.
 5. Run indexing, inspect the published model and dimensions, and test a query to verify expected passages and paths. Minimum similarity filters results; scores vary by model.
@@ -104,7 +105,7 @@ Model Context Protocol (MCP) servers expose tools through remote HTTP or local c
 
 Kucedr stores its profile under `~/.kucedr` (the user's home directory on each platform). Settings can open application data. See [Architecture](ARCHITECTURE.md) for the storage map.
 
-Configure a storage provider in **Providers → Storage**, select it in **Storage**, choose folders and a schedule, and run a backup. Review operation status for transferred files or errors. Restore requires confirmation and can overwrite matching local files; preserve any local versions you need before restoring. Storage-provider backup is separate from account authentication; see [Cloud architecture](CLOUD.md).
+Configure a storage provider in **Scripts → Backup S3**, select it in **Storage**, choose folders and a schedule, and run a backup. Review operation status for transferred files or errors. Restore requires confirmation and can overwrite matching local files; preserve any local versions you need before restoring. Storage-provider backup is separate from account authentication; see [Cloud architecture](CLOUD.md).
 
 Prompts, selected files, tool inputs, and generated data can leave the device through configured model providers, search engines, MCP servers and storage. Local-only account mode does not make these services offline. Secrets are handled by their respective main-process stores; do not treat the entire profile directory as encrypted.
 
