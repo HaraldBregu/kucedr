@@ -70,8 +70,9 @@ function is deployed.
   a file that changes on disk, 56 pages in English and in Italian, and quitting. A profile made with
   1.3.0 opens with its chat and settings, and the chat goes on.
 - Many fixes were also shown with small scripts outside the app; the others were traced in the code.
-- The last round was checked in the same way. Its Italian dialogs, the lock during computer use and the
-  voice approvals were not tried in the running app.
+- The app was checked again after the last round. Its menus and error messages follow the chosen language.
+  Its file pickers and dialogs, the lock during computer use and the voice approvals were not tried in the
+  running app.
 - Nothing was run on Windows or Linux, and no DEB or RPM package was built.
 - No real model provider, voice service, chat app, storage bucket or signed-in coding agent was used.
 - The test suite was not run and no test was changed. These files probably expect the old behaviour or
