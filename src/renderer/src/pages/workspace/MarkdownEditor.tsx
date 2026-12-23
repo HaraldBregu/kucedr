@@ -20,6 +20,7 @@ import { AI_DRAFT } from './Draft';
 import type { CodeMirrorEditorHandle } from './Editor';
 import { separateImages } from './Images';
 import { searchKey, WorkspaceSearch } from './Search';
+import { markdownShape } from './Shape';
 import { workspaceResourceUrl } from './Resource';
 import { WorkspaceLibraryPicker } from './LibraryPicker';
 import { WorkspaceImagePreview } from './Preview';
@@ -38,6 +39,7 @@ interface WorkspaceMarkdownEditorProps {
 	readonly value: string;
 	readonly onChange: (read: () => string) => void;
 	readonly onSave: () => void;
+	readonly onLossy: () => void;
 	readonly onError: (message: string) => void;
 	readonly onOpenLink: (href: string) => void;
 	readonly onFind: () => void;
@@ -53,6 +55,7 @@ export function WorkspaceMarkdownEditor({
 	value,
 	onChange,
 	onSave,
+	onLossy,
 	onError,
 	onOpenLink,
 	wide,
@@ -131,6 +134,9 @@ export function WorkspaceMarkdownEditor({
 		],
 		content: separateImages(value),
 		contentType: 'markdown',
+		onCreate: ({ editor: created }) => {
+			if (markdownShape(separateImages(value)) !== markdownShape(created.getMarkdown())) onLossy();
+		},
 		onUpdate: ({ editor: updatedEditor, transaction }) => {
 			if (transaction.docChanged && !transaction.getMeta(AI_DRAFT)) onChangeRef.current(() => updatedEditor.getMarkdown());
 		},

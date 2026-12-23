@@ -6,6 +6,7 @@ export function rawOnly(markdown: string): boolean {
 	const text = markdown.replace(/^```[\s\S]*?(?:^```|(?![\s\S]))|(?<!`)(`+)(?!`)(?:(?!\n[ \t]*\r?\n)[\s\S])*?(?<!`)\1(?!`)/gm, '`');
 	if (/<[!?]|<\/?[a-z][a-z\d-]*(?:\s[^<>]*)?\/?>/i.test(text)) return true;
 	if (/(?<!\\)(?:\[\^|\[\[|\[!\[|\]\(\s*<)|^[ \t]*>[ \t]*\[!|^[ \t]*\[[^\]\n]+\]:[ \t]*<?#/m.test(text)) return true;
+	for (const [, label] of text.matchAll(/^ {0,3}\[([^\]\n]+)\]:[ \t]*\S/gm)) if (text.toLowerCase().split(`[${label.toLowerCase()}]`).length < 3) return true;
 	for (const [math] of text.matchAll(/\$\$[^$]+\$\$|\$(?=\S)[^$\n]+(?<=\S)\$(?!\d)/g)) if (/[\\_*]/.test(math)) return true;
 	return text.split(/\r?\n/).some((line) => line.includes('![') && !IMAGE_LINE.test(line));
 }

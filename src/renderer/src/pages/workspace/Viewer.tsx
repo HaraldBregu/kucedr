@@ -343,7 +343,7 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, r
 				</div>
 			) : kind === 'markdown' && visibleMarkdownMode === 'preview' ? (
 				<Suspense fallback={<div className="p-4 text-sm text-muted-foreground">{t('workspaceSidebar.fileLoading', 'Loading file…')}</div>}>
-					<WorkspaceMarkdownEditor key={revision} toolbarTarget={toolbarTarget} ref={textRef} onMatchCount={setTextMatchCount} path={file.path} value={content} onChange={handleMarkdownChange} onSave={save} onError={setSaveError} wide={wide} onWideChange={onWideChange} onFind={openFind} onOpenLink={openLink} />
+					<WorkspaceMarkdownEditor key={revision} toolbarTarget={toolbarTarget} ref={textRef} onMatchCount={setTextMatchCount} path={file.path} value={content} onChange={handleMarkdownChange} onSave={save} onLossy={() => setRaw(true)} onError={setSaveError} wide={wide} onWideChange={onWideChange} onFind={openFind} onOpenLink={openLink} />
 				</Suspense>
 			) : (
 				<div className="min-h-0 flex-1 overflow-auto" style={{ fontSize: `${scale}em` }}>
