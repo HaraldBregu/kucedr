@@ -45,7 +45,12 @@ function serializeEnvEntries(entries: readonly EnvVariable[]): Record<string, st
 	return Object.keys(nextEnv).length > 0 ? nextEnv : undefined;
 }
 
-const TYPE_LABELS = { http: 'Remote (HTTP)', stdio: 'Local (command)' } as const;
+const TYPE_LABELS = { http: 'settings.mcp.form.remoteType', stdio: 'settings.mcp.form.localType' } as const;
+const APPROVAL_LABELS = {
+	default: 'settings.mcp.form.approvalDefault',
+	always: 'settings.mcp.form.approvalAlways',
+	never: 'settings.mcp.form.approvalNever',
+} as const;
 const ITEM_CLASS = 'border-b border-border/60 px-5 py-4';
 const CONTROL_CLASS = 'h-8 w-full text-xs';
 const CONTROL_ACTIONS_CLASS = 'ml-auto w-full flex-none justify-end sm:w-52';
@@ -250,10 +255,10 @@ export function McpServerForm({
 			<Item variant="outline" size="md" className={ITEM_CLASS}>
 				<ItemContent className="min-w-0 flex-col items-start gap-0.5">
 					<ItemTitle>
-						<Label htmlFor="mcp-type">Type</Label>
+						<Label htmlFor="mcp-type">{t('settings.services.type', 'Type')}</Label>
 					</ItemTitle>
 					<p className="text-xs leading-4 text-muted-foreground">
-						Choose a remote HTTP service or a local command.
+						{t('settings.mcp.form.typeDescription', 'Choose a remote HTTP service or a local command.')}
 					</p>
 				</ItemContent>
 				<ItemActions className={CONTROL_ACTIONS_CLASS}>
@@ -263,11 +268,11 @@ export function McpServerForm({
 						disabled={isEdit}
 					>
 						<SelectTrigger id="mcp-type" size="sm" className="w-full">
-						<SelectValue>{TYPE_LABELS[type]}</SelectValue>
+						<SelectValue>{t(TYPE_LABELS[type])}</SelectValue>
 						</SelectTrigger>
 						<SelectContent>
-						<SelectItem value="http">{TYPE_LABELS.http}</SelectItem>
-						<SelectItem value="stdio">{TYPE_LABELS.stdio}</SelectItem>
+						<SelectItem value="http">{t(TYPE_LABELS.http)}</SelectItem>
+						<SelectItem value="stdio">{t(TYPE_LABELS.stdio)}</SelectItem>
 						</SelectContent>
 					</Select>
 				</ItemActions>
@@ -278,7 +283,7 @@ export function McpServerForm({
 						<Label htmlFor="mcp-id">ID</Label>
 					</ItemTitle>
 					<p className="text-xs leading-4 text-muted-foreground">
-						Use a unique identifier for this server.
+						{t('settings.mcp.form.idDescription', 'Use a unique identifier for this server.')}
 					</p>
 				</ItemContent>
 				<ItemActions className={CONTROL_ACTIONS_CLASS}>
@@ -295,10 +300,10 @@ export function McpServerForm({
 			<Item variant="outline" size="md" className={ITEM_CLASS}>
 				<ItemContent className="min-w-0 flex-col items-start gap-0.5">
 					<ItemTitle>
-						<Label htmlFor="mcp-name">Name</Label>
+						<Label htmlFor="mcp-name">{t('settings.scripts.name', 'Name')}</Label>
 					</ItemTitle>
 					<p className="text-xs leading-4 text-muted-foreground">
-						Shown in the MCP servers list.
+						{t('settings.mcp.form.nameDescription', 'Shown in the MCP servers list.')}
 					</p>
 				</ItemContent>
 				<ItemActions className={CONTROL_ACTIONS_CLASS}>
@@ -306,7 +311,7 @@ export function McpServerForm({
 						id="mcp-name"
 						value={name}
 						onChange={(e) => setName(e.target.value)}
-						placeholder="My Server"
+						placeholder={t('settings.mcp.form.namePlaceholder', 'My Server')}
 						className={CONTROL_CLASS}
 					/>
 				</ItemActions>
@@ -314,10 +319,10 @@ export function McpServerForm({
 			<Item variant="outline" size="md" className={ITEM_CLASS}>
 				<ItemContent className="min-w-0 flex-col items-start gap-0.5">
 					<ItemTitle>
-						<Label htmlFor="mcp-approval">Tool approval</Label>
+						<Label htmlFor="mcp-approval">{t('settings.mcp.form.approval', 'Tool approval')}</Label>
 					</ItemTitle>
 					<p className="text-xs leading-4 text-muted-foreground">
-						Choose when Kucedr asks before using this server’s tools.
+						{t('settings.mcp.form.approvalDescription', 'Choose when Kucedr asks before using this server’s tools.')}
 					</p>
 				</ItemContent>
 				<ItemActions className={CONTROL_ACTIONS_CLASS}>
@@ -326,12 +331,12 @@ export function McpServerForm({
 						onValueChange={(value) => setApproval(value as 'default' | 'always' | 'never')}
 					>
 						<SelectTrigger id="mcp-approval" size="sm" className="w-full">
-						<SelectValue />
+						<SelectValue>{t(APPROVAL_LABELS[approval])}</SelectValue>
 						</SelectTrigger>
 						<SelectContent>
-						<SelectItem value="default">Default</SelectItem>
-						<SelectItem value="always">Always require approval</SelectItem>
-						<SelectItem value="never">Never require approval</SelectItem>
+						<SelectItem value="default">{t(APPROVAL_LABELS.default)}</SelectItem>
+						<SelectItem value="always">{t(APPROVAL_LABELS.always)}</SelectItem>
+						<SelectItem value="never">{t(APPROVAL_LABELS.never)}</SelectItem>
 						</SelectContent>
 					</Select>
 				</ItemActions>
@@ -339,8 +344,8 @@ export function McpServerForm({
 			{type === 'http' ? (
 				<>
 					<McpFormItem
-						title={<Label htmlFor="mcp-url">Server URL</Label>}
-						description="The MCP endpoint Kucedr connects to."
+						title={<Label htmlFor="mcp-url">{t('settings.mcp.form.serverUrl', 'Server URL')}</Label>}
+						description={t('settings.mcp.form.serverUrlDescription', 'The MCP endpoint Kucedr connects to.')}
 					>
 						<Input
 						id="mcp-url"
@@ -409,8 +414,8 @@ export function McpServerForm({
 					)}
 					{isGitHubRemote ? (
 						<McpFormItem
-							title={<Label htmlFor="mcp-token">GitHub personal access token</Label>}
-							description="GitHub needs a personal access token, or your own OAuth client under Advanced."
+							title={<Label htmlFor="mcp-token">{t('settings.mcp.form.githubToken', 'GitHub personal access token')}</Label>}
+							description={t('settings.mcp.form.githubTokenDescription', 'GitHub needs a personal access token, or your own OAuth client under Advanced.')}
 						>
 							<div className="flex w-full flex-col items-stretch gap-2">
 								<McpSecretInput
@@ -431,7 +436,7 @@ export function McpServerForm({
 										)
 									}
 								>
-									Create GitHub token
+									{t('settings.mcp.form.githubTokenCreate', 'Create GitHub token')}
 								</Button>
 								{isEdit && isValid && clientId.trim() && (
 									<McpOAuthButton id={serverId} beforeStart={persist} />
@@ -439,30 +444,32 @@ export function McpServerForm({
 							</div>
 						</McpFormItem>
 					) : catalogService?.authentication === 'api-key' ? null : isEdit && isValid ? (
-						<McpFormItem title="Authentication" description="Connect this server with OAuth.">
+						<McpFormItem title={t('settings.integrations.authentication', 'Authentication')} description={t('settings.mcp.form.oauthDescription', 'Connect this server with OAuth.')}>
 							<McpOAuthButton id={serverId} beforeStart={persist} />
 						</McpFormItem>
 					) : (
 						<McpFormItem
-							title="Authentication"
-							description="Save the server before connecting with OAuth."
+							title={t('settings.integrations.authentication', 'Authentication')}
+							description={t('settings.mcp.form.oauthSaveFirst', 'Save the server before connecting with OAuth.')}
 						/>
 					)}
 					{!isGoogleRemote && (
 						<details className="p-4">
 							<summary className="cursor-pointer text-13 text-muted-foreground">
-								Advanced
+								{t('settings.models.details.advanced', 'Advanced')}
 							</summary>
 							<div className="mt-3 divide-y divide-border/60 border-y border-border/60">
 								<p className="text-xs text-muted-foreground">
-									The default OAuth callback is http://127.0.0.1:{MCP_OAUTH_PORT}/oauth/callback. Register this
-									URL if your authorization server requires it. To use another loopback URL, set
-									CLIENT_REDIRECT_URL in .env and restart Kucedr.
+									{t('settings.mcp.form.callback', {
+										url: `http://127.0.0.1:${MCP_OAUTH_PORT}/oauth/callback`,
+										defaultValue:
+											'The default OAuth callback is {{url}}. Register this URL if your authorization server requires it. To use another loopback URL, set CLIENT_REDIRECT_URL in .env and restart Kucedr.',
+									})}
 								</p>
 								{!isGitHubRemote && (
 									<SettingsRow
 										className="after:hidden! px-0!"
-										title={<Label htmlFor="mcp-token">Access token (optional)</Label>}
+										title={<Label htmlFor="mcp-token">{t('settings.mcp.form.accessToken', 'Access token (optional)')}</Label>}
 										actions={
 											<McpSecretInput
 												id="mcp-token"
@@ -478,7 +485,7 @@ export function McpServerForm({
 								<>
 									<SettingsRow
 										className="after:hidden! px-0!"
-										title={<Label htmlFor="mcp-client-id">Client ID (optional)</Label>}
+										title={<Label htmlFor="mcp-client-id">{t('settings.mcp.form.clientId', 'Client ID (optional)')}</Label>}
 										actions={
 											<Input
 												id="mcp-client-id"
@@ -491,7 +498,7 @@ export function McpServerForm({
 									/>
 									<SettingsRow
 										className="after:hidden! px-0!"
-										title={<Label htmlFor="mcp-client-secret">Client secret (optional)</Label>}
+										title={<Label htmlFor="mcp-client-secret">{t('settings.mcp.form.clientSecret', 'Client secret (optional)')}</Label>}
 										actions={
 											<McpSecretInput
 												id="mcp-client-secret"
@@ -511,7 +518,7 @@ export function McpServerForm({
 			) : (
 				<>
 					<McpFormItem
-						title={<Label htmlFor="mcp-command">Command</Label>}
+						title={<Label htmlFor="mcp-command">{t('settings.mcp.form.command', 'Command')}</Label>}
 					>
 						<Input
 							id="mcp-command"
@@ -523,7 +530,7 @@ export function McpServerForm({
 						/>
 					</McpFormItem>
 					<McpFormItem
-						title={<Label htmlFor="mcp-args">Arguments (optional)</Label>}
+						title={<Label htmlFor="mcp-args">{t('settings.mcp.form.argsOptional', 'Arguments (optional)')}</Label>}
 					>
 						<Input
 							id="mcp-args"
@@ -535,7 +542,7 @@ export function McpServerForm({
 						/>
 					</McpFormItem>
 					<McpFormItem
-						title={<Label htmlFor="mcp-env-key">Environment variables (optional)</Label>}
+						title={<Label htmlFor="mcp-env-key">{t('settings.mcp.form.envOptional', 'Environment variables (optional)')}</Label>}
 					>
 						<div className="grid w-full gap-2">
 							{env.map((entry, index) => (
@@ -545,7 +552,7 @@ export function McpServerForm({
 								>
 									<Input
 										id={`mcp-env-key-${index}`}
-										aria-label="Key"
+										aria-label={t('settings.mcp.form.envKey', 'Key')}
 										value={entry.key}
 										onChange={(e) => updateEnvironmentVariable(index, { key: e.target.value })}
 										autoComplete="off"
@@ -554,7 +561,7 @@ export function McpServerForm({
 									/>
 									<Input
 										id={`mcp-env-value-${index}`}
-										aria-label="Value"
+										aria-label={t('settings.mcp.form.envValue', 'Value')}
 										value={entry.value}
 										onChange={(e) => updateEnvironmentVariable(index, { value: e.target.value })}
 										autoComplete="off"
@@ -567,7 +574,11 @@ export function McpServerForm({
 											variant="ghost"
 											size="icon-sm"
 											className="h-8 w-8"
-											aria-label={`Remove ${entry.key || 'environment'} variable`}
+											aria-label={
+												entry.key
+													? t('settings.mcp.form.removeVariableNamed', { name: entry.key, defaultValue: 'Remove {{name}} variable' })
+													: t('settings.mcp.form.removeVariable', 'Remove environment variable')
+											}
 											onClick={() => removeEnvironmentVariable(index)}
 										>
 											<Trash2 className="size-3.5" />
@@ -578,7 +589,7 @@ export function McpServerForm({
 							<div className="mt-1 grid grid-cols-[1fr_1fr_auto] gap-2">
 								<Input
 									id="mcp-env-key"
-									aria-label="Environment variables (optional)"
+									aria-label={t('settings.mcp.form.envOptional', 'Environment variables (optional)')}
 									value={envKey}
 									onChange={(e) => setEnvKey(e.target.value)}
 									placeholder="KEY"
@@ -587,7 +598,7 @@ export function McpServerForm({
 								/>
 								<Input
 									id="mcp-env-value"
-									aria-label="Value"
+									aria-label={t('settings.mcp.form.envValue', 'Value')}
 									value={envValue}
 									onChange={(e) => setEnvValue(e.target.value)}
 									placeholder="VALUE"
@@ -607,17 +618,17 @@ export function McpServerForm({
 										className="h-8"
 										disabled={!envKey.trim()}
 										onClick={addEnvironmentVariable}
-										aria-label="Add environment variable"
+										aria-label={t('settings.mcp.form.addVariable', 'Add environment variable')}
 									>
 										<Plus className="size-3.5" />
-										Add
+										{t('settings.permissions.add', 'Add')}
 									</Button>
 								</div>
 							</div>
 						</div>
 					</McpFormItem>
 					<McpFormItem
-						title={<Label htmlFor="mcp-cwd">Working directory (optional)</Label>}
+						title={<Label htmlFor="mcp-cwd">{t('settings.mcp.form.cwdOptional', 'Working directory (optional)')}</Label>}
 					>
 						<Input
 							id="mcp-cwd"
@@ -633,13 +644,12 @@ export function McpServerForm({
 
 			{type === 'stdio' && (
 				<p className="text-13 text-muted-foreground">
-					Saved local MCP commands run with your desktop account&apos;s privileges. Tool approvals apply
-					after the server launches.
+					{t('settings.mcp.form.localWarning', "Saved local MCP commands run with your desktop account's privileges. Tool approvals apply after the server launches.")}
 				</p>
 			)}
 			{error && <p className="text-13 text-destructive">{error}</p>}
 
-			{saving && <p className="px-5 py-3 text-xs text-muted-foreground">Saving…</p>}
+			{saving && <p className="px-5 py-3 text-xs text-muted-foreground">{t('settings.mcp.saving', 'Saving…')}</p>}
 		</div>
 	);
 }

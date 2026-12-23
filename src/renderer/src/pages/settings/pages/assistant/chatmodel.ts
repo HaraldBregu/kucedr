@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import i18next from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { modelsFor, providers } from '@/lib/providers';
 import { liveProviderModels, providerIdsFor, providerModels } from '@/lib/providers';
@@ -32,7 +33,7 @@ function localModelProvider(): PublicProvider {
 	return (
 		getCatalogProviderById(CUSTOM_PROVIDER_ID) ?? {
 			id: CUSTOM_PROVIDER_ID,
-			name: 'Custom model provider',
+			name: i18next.t('settings.providers.customModelProvider', 'Custom model provider'),
 			baseUrl: '',
 		}
 	);

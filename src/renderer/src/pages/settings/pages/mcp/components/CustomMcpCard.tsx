@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { Pencil, PlugZap } from 'lucide-react';
 import type { McpData } from '@shared/mcp_types';
@@ -14,6 +15,7 @@ export function CustomMcpCard({
 	readonly entry: McpData;
 	readonly icon?: React.ReactNode;
 }): React.JSX.Element {
+	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const description = entry.type === 'http' ? entry.url : entry.command;
 
@@ -33,7 +35,7 @@ export function CustomMcpCard({
 					<Button
 						variant="ghost"
 						size="icon-sm"
-						aria-label={`Edit ${entry.name ?? id}`}
+						aria-label={t('settings.mcp.editNamed', { name: entry.name ?? id, defaultValue: 'Edit {{name}}' })}
 						onClick={() => navigate(`/settings/mcp/${encodeURIComponent(id)}`)}
 					>
 						<Pencil className="size-3" />

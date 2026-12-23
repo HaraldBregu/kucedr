@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Ban, CircleCheck, Clock, Hand } from 'lucide-react';
 import type { AgentToolConfiguration } from '../../../../../../../shared/agent_tools';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
@@ -22,11 +23,13 @@ export function ToolPermissionControl({
 	readonly onChange: (value: ToolPermission) => void;
 	readonly onAllowFor?: (expiresAt: string) => void;
 }): React.JSX.Element {
+	const { t } = useTranslation();
 	const timed = value === 'allow' && expiresAt !== undefined;
+	const oneWorkspace = ` (${t('settings.permissions.workspaceOnly', 'one workspace only')})`;
 	const options = [
 		{
 			value: 'allow' as const,
-			label: workspace && !timed ? 'Always Allow (one workspace only)' : 'Always Allow',
+			label: `${t('settings.modelServices.agentTools.permissions.allow', 'Always Allow')}${workspace && !timed ? oneWorkspace : ''}`,
 			icon: CircleCheck,
 		},
 		...(onAllowFor
@@ -34,14 +37,14 @@ export function ToolPermissionControl({
 					{
 						value: 'hour' as const,
 						label: timed
-							? `Allowed until ${new Date(expiresAt).toLocaleTimeString()}${workspace ? ' (one workspace only)' : ''}`
-							: 'Allow for 1 hour',
+							? `${t('settings.modelServices.agentTools.permissions.allowedUntil', { time: new Date(expiresAt).toLocaleTimeString(), defaultValue: 'Allowed until {{time}}' })}${workspace ? oneWorkspace : ''}`
+							: t('toolPermission.allowHour', 'Allow for 1 hour'),
 						icon: Clock,
 					},
 				]
 			: []),
-		{ value: 'ask' as const, label: 'Ask', icon: Hand },
-		{ value: 'deny' as const, label: 'Deny', icon: Ban },
+		{ value: 'ask' as const, label: t('settings.modelServices.agentTools.permissions.ask', 'Ask'), icon: Hand },
+		{ value: 'deny' as const, label: t('settings.modelServices.agentTools.permissions.deny', 'Deny'), icon: Ban },
 	];
 
 	return (
@@ -50,7 +53,7 @@ export function ToolPermissionControl({
 				type="single"
 				value={timed && onAllowFor ? 'hour' : value}
 				disabled={disabled}
-				aria-label={`Permission: ${name}`}
+				aria-label={t('settings.modelServices.agentTools.permissions.label', { name, defaultValue: 'Permission: {{name}}' })}
 				className="gap-0.5 rounded-lg bg-muted p-0.5"
 				onValueChange={(next) => {
 					if (next === 'hour') onAllowFor?.(new Date(Date.now() + 60 * 60_000).toISOString());

@@ -1208,7 +1208,38 @@
 				"cwdDescription": "Opzionale",
 				"url": "URL",
 				"headers": "Header",
-				"headersDescription": "Chiave: Valore, uno per riga"
+				"headersDescription": "Chiave: Valore, uno per riga",
+				"remoteType": "Remoto (HTTP)",
+				"localType": "Locale (comando)",
+				"approvalDefault": "Predefinita",
+				"approvalAlways": "Richiedi sempre l'approvazione",
+				"approvalNever": "Non richiedere mai l'approvazione",
+				"callback": "Il callback OAuth predefinito è {{url}}. Registra questo URL se il tuo server di autorizzazione lo richiede. Per usare un altro URL di loopback, imposta CLIENT_REDIRECT_URL in .env e riavvia Kucedr.",
+				"removeVariableNamed": "Rimuovi la variabile {{name}}",
+				"removeVariable": "Rimuovi la variabile d'ambiente",
+				"typeDescription": "Scegli un servizio HTTP remoto o un comando locale.",
+				"idDescription": "Usa un identificatore univoco per questo server.",
+				"nameDescription": "Mostrato nell'elenco dei server MCP.",
+				"namePlaceholder": "Il mio server",
+				"approval": "Approvazione degli strumenti",
+				"approvalDescription": "Scegli quando Kucedr chiede prima di usare gli strumenti di questo server.",
+				"serverUrl": "URL del server",
+				"serverUrlDescription": "L'endpoint MCP a cui si connette Kucedr.",
+				"githubToken": "Token di accesso personale di GitHub",
+				"githubTokenDescription": "GitHub richiede un token di accesso personale, oppure un tuo client OAuth in Avanzate.",
+				"githubTokenCreate": "Crea token GitHub",
+				"oauthDescription": "Connetti questo server con OAuth.",
+				"oauthSaveFirst": "Salva il server prima di connetterti con OAuth.",
+				"accessToken": "Token di accesso (facoltativo)",
+				"clientId": "ID client (facoltativo)",
+				"clientSecret": "Client secret (facoltativo)",
+				"argsOptional": "Argomenti (facoltativi)",
+				"envOptional": "Variabili d'ambiente (facoltative)",
+				"envKey": "Chiave",
+				"envValue": "Valore",
+				"addVariable": "Aggiungi variabile d'ambiente",
+				"cwdOptional": "Directory di lavoro (facoltativa)",
+				"localWarning": "I comandi MCP locali salvati vengono eseguiti con i privilegi del tuo account sul computer. Le approvazioni degli strumenti valgono dopo l'avvio del server."
 			},
 			"transport": {
 				"stdio": "stdio",
@@ -1223,7 +1254,33 @@
 				"disabled": "Disabilitato"
 			},
 			"tools": "{{count}} strumenti",
-			"tool": "1 strumento"
+			"tool": "1 strumento",
+			"toolCount_one": "{{count}} strumento",
+			"toolCount_other": "{{count}} strumenti",
+			"disableNamed": "Disattiva {{name}}",
+			"enableNamed": "Attiva {{name}}",
+			"editNamed": "Modifica {{name}}",
+			"pageDescription": "Gestisci i servizi remoti e i pacchetti di server MCP locali.",
+			"noneAvailable": "Nessun server MCP disponibile.",
+			"loadingTools": "Caricamento degli strumenti",
+			"noToolsLoaded": "Nessuno strumento caricato",
+			"authenticated": "Autenticato",
+			"reauthenticate": "Autentica di nuovo",
+			"checkingAuthentication": "Verifica dell'autenticazione",
+			"connectOAuth": "Connetti con OAuth",
+			"savedNotice": "Server MCP salvato.",
+			"filesystemPackage": "Pacchetto locale",
+			"localCommand": "Comando locale configurato",
+			"unsavedTenant": "Fornito da un plugin. Sostituisci {tenantId} nell'URL con l'ID del tuo tenant, aggiungi l'ID client e salva per aggiungerlo.",
+			"unsaved": "Fornito da un plugin e non ancora aggiunto. Attivalo o salva la configurazione per aggiungerlo.",
+			"localTrust": "Salva, attiva o prova solo comandi di server locali di cui ti fidi. Vengono eseguiti con i privilegi del tuo account sul computer.",
+			"savedToPackage": "Le modifiche vengono salvate nel file mcp.json di questo pacchetto.",
+			"savedToSettings": "Le modifiche vengono salvate nelle impostazioni di Kucedr.",
+			"testing": "Prova in corso",
+			"connectFailed": "Impossibile connettersi.",
+			"toolsDescription": "Permesso predefinito per ogni strumento di questo server.",
+			"noToolsYet": "Nessuno strumento ancora caricato. Esegui Prova per caricarli.",
+			"inputSchema": "Schema di input"
 		},
 		"cron": {
 			"spend": {
@@ -2183,7 +2240,10 @@
 			"customMcp": "MCP personalizzati",
 			"addCustomServer": "Aggiungi server personalizzato",
 			"noCustomMcp": "Nessun server MCP personalizzato configurato.",
-			"errors": { "checkAccess": "Impossibile verificare l'accesso ai provider salvati.", "loadSearch": "Impossibile caricare i provider di ricerca.", "saveKey": "Impossibile salvare la chiave API del provider.", "signIn": "Accesso non riuscito.", "saveSearchKey": "Impossibile salvare la chiave API del provider di ricerca.", "resetKey": "Impossibile reimpostare la chiave API del provider.", "saveCustom": "Impossibile salvare il provider di modelli personalizzato." },
+			"errors": { "checkAccess": "Impossibile verificare l'accesso ai provider salvati.", "loadSearch": "Impossibile caricare i provider di ricerca.", "saveKey": "Impossibile salvare la chiave API del provider.", "signIn": "Accesso non riuscito.", "saveSearchKey": "Impossibile salvare la chiave API del provider di ricerca.", "resetKey": "Impossibile reimpostare la chiave API del provider.", "saveCustom": "Impossibile salvare il provider di modelli personalizzato.",
+				"invalidBaseUrl": "Inserisci un valore valido per {{setting}} di {{provider}}.",
+				"baseUrl": "URL di base"
+			},
 			"euLogin": "Accedi con EU Login",
 			"accountSignIn": "Accedi a Kucedr",
 			"emptyModelsTitle": "Nessun provider di modelli installato",
@@ -2203,7 +2263,8 @@
 			"saving": "Salvataggio...",
 			"keySaved": "Chiave API salvata",
 			"keyMissing": "Chiave API mancante",
-			"localNote": "Le chiavi restano nella cartella dati locale di Kucedr e vengono usate solo per i provider collegati. Puoi revocarle in qualsiasi momento."
+			"localNote": "Le chiavi restano nella cartella dati locale di Kucedr e vengono usate solo per i provider collegati. Puoi revocarle in qualsiasi momento.",
+			"apiKeyLabel": "Chiave API di {{name}}"
 		},
 		"searchEngine": {
 			"description": "Scegli il provider di ricerca web usato dall'assistente.",
@@ -2261,7 +2322,8 @@
 				"passphrase": "Passphrase del backup",
 				"removePassphrase": "Rimuovi la passphrase salvata",
 				"forcePathStyle": "Usa indirizzamento path-style"
-			}
+			},
+			"namePlaceholder": "Il mio archivio"
 		},
 		"storage": {
 			"configurationTitle": "Configurazione cloud",
@@ -2524,7 +2586,9 @@
 				"permissions": {
 					"ask": "Chiedi",
 					"allow": "Consenti sempre",
-					"deny": "Nega"
+					"deny": "Nega",
+					"allowedUntil": "Consentito fino alle {{time}}",
+					"label": "Permesso: {{name}}"
 				}
 			},
 			"musicCreatorDescription": "Modelli generazione audio",
@@ -2573,7 +2637,8 @@
 			"loadError": "Impossibile caricare le impostazioni dei servizi modello.",
 			"saveError": "Impossibile salvare le impostazioni dei servizi modello.",
 			"effortAutomatic": "Automatico",
-			"effortUnavailable": "Impegno non disponibile per questo modello"
+			"effortUnavailable": "Impegno non disponibile per questo modello",
+			"saveModelError": "Impossibile salvare il modello"
 		},
 		"workspaces": {
 			"title": "Spazi di lavoro",
@@ -3144,6 +3209,20 @@
 				"storage": "Archiviazione cloud",
 				"other": "Altri file"
 			}
+		},
+		"account": {
+			"usageFailed": "Impossibile caricare l'utilizzo.",
+			"description": "Gestisci il tuo accesso.",
+			"login": "Accedi",
+			"identity": "Identità",
+			"id": "ID account",
+			"plan": "Piano e utilizzo",
+			"monthlyTokens": "Token mensili",
+			"remaining": "Rimanenti",
+			"resets": "Rinnovo",
+			"session": "Sessione",
+			"signOutDescription": "Dopo l'uscita puoi continuare a usare Kucedr su questo dispositivo.",
+			"signOutFailed": "Impossibile uscire."
 		}
 	},
 	"dialogs": {

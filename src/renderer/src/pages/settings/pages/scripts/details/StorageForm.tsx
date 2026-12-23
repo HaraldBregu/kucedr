@@ -18,7 +18,7 @@ import { getErrorMessage } from '../../../../start/setupConstants';
 import { SettingsField, SettingsNotice } from '../../../components';
 
 const FIELDS = [
-	{ key: 'name', type: 'text', placeholder: 'My storage' },
+	{ key: 'name', type: 'text', placeholder: '' },
 	{ key: 'bucket', type: 'text', placeholder: 'my-bucket' },
 	{ key: 'region', type: 'text', placeholder: 'us-east-1' },
 	{ key: 'endpoint', type: 'url', placeholder: 'https://s3.example.com' },
@@ -192,7 +192,9 @@ export default function StorageForm({
 												? (preset?.metadata.endpointTemplate ?? field.placeholder)
 												: field.key === 'secretAccessKey'
 													? (provider?.secretHint ?? field.placeholder)
-													: field.placeholder
+													: field.key === 'name'
+														? t('settings.storageProviders.namePlaceholder', 'My storage')
+														: field.placeholder
 										}
 										value={draft[field.key] ?? ''}
 										onChange={(event) =>

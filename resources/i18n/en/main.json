@@ -1208,7 +1208,38 @@
 				"cwdDescription": "Optional",
 				"url": "URL",
 				"headers": "Headers",
-				"headersDescription": "Key: Value, one per line"
+				"headersDescription": "Key: Value, one per line",
+				"remoteType": "Remote (HTTP)",
+				"localType": "Local (command)",
+				"approvalDefault": "Default",
+				"approvalAlways": "Always require approval",
+				"approvalNever": "Never require approval",
+				"callback": "The default OAuth callback is {{url}}. Register this URL if your authorization server requires it. To use another loopback URL, set CLIENT_REDIRECT_URL in .env and restart Kucedr.",
+				"removeVariableNamed": "Remove {{name}} variable",
+				"removeVariable": "Remove environment variable",
+				"typeDescription": "Choose a remote HTTP service or a local command.",
+				"idDescription": "Use a unique identifier for this server.",
+				"nameDescription": "Shown in the MCP servers list.",
+				"namePlaceholder": "My Server",
+				"approval": "Tool approval",
+				"approvalDescription": "Choose when Kucedr asks before using this server’s tools.",
+				"serverUrl": "Server URL",
+				"serverUrlDescription": "The MCP endpoint Kucedr connects to.",
+				"githubToken": "GitHub personal access token",
+				"githubTokenDescription": "GitHub needs a personal access token, or your own OAuth client under Advanced.",
+				"githubTokenCreate": "Create GitHub token",
+				"oauthDescription": "Connect this server with OAuth.",
+				"oauthSaveFirst": "Save the server before connecting with OAuth.",
+				"accessToken": "Access token (optional)",
+				"clientId": "Client ID (optional)",
+				"clientSecret": "Client secret (optional)",
+				"argsOptional": "Arguments (optional)",
+				"envOptional": "Environment variables (optional)",
+				"envKey": "Key",
+				"envValue": "Value",
+				"addVariable": "Add environment variable",
+				"cwdOptional": "Working directory (optional)",
+				"localWarning": "Saved local MCP commands run with your desktop account's privileges. Tool approvals apply after the server launches."
 			},
 			"transport": {
 				"stdio": "stdio",
@@ -1223,7 +1254,33 @@
 				"disabled": "Disabled"
 			},
 			"tools": "{{count}} tools",
-			"tool": "1 tool"
+			"tool": "1 tool",
+			"toolCount_one": "{{count}} tool",
+			"toolCount_other": "{{count}} tools",
+			"disableNamed": "Disable {{name}}",
+			"enableNamed": "Enable {{name}}",
+			"editNamed": "Edit {{name}}",
+			"pageDescription": "Manage remote services and local MCP server packages.",
+			"noneAvailable": "No MCP servers are available.",
+			"loadingTools": "Loading tools",
+			"noToolsLoaded": "No tools loaded",
+			"authenticated": "Authenticated",
+			"reauthenticate": "Re-authenticate",
+			"checkingAuthentication": "Checking authentication",
+			"connectOAuth": "Connect with OAuth",
+			"savedNotice": "MCP server saved.",
+			"filesystemPackage": "Filesystem package",
+			"localCommand": "Configured local command",
+			"unsavedTenant": "Provided by a plugin. Replace {tenantId} in the URL with your tenant ID, add the client ID, then save to add it.",
+			"unsaved": "Provided by a plugin and not added yet. Turn it on or save the configuration to add it.",
+			"localTrust": "Save, enable or test only local server commands you trust. They run with your desktop account's privileges.",
+			"savedToPackage": "Changes are saved to this package’s mcp.json.",
+			"savedToSettings": "Changes are saved in Kucedr settings.",
+			"testing": "Testing",
+			"connectFailed": "Unable to connect.",
+			"toolsDescription": "Default permission for each tool on this server.",
+			"noToolsYet": "No tools loaded yet. Run Test to load them.",
+			"inputSchema": "Input schema"
 		},
 		"cron": {
 			"spend": {
@@ -2183,7 +2240,10 @@
 			"customMcp": "Custom MCP",
 			"addCustomServer": "Add custom server",
 			"noCustomMcp": "No custom MCP servers configured.",
-			"errors": { "checkAccess": "Could not check saved provider access.", "loadSearch": "Could not load search providers.", "saveKey": "Could not save provider API key.", "signIn": "Could not sign in.", "saveSearchKey": "Could not save search provider API key.", "resetKey": "Could not reset provider API key.", "saveCustom": "Could not save custom model provider." },
+			"errors": { "checkAccess": "Could not check saved provider access.", "loadSearch": "Could not load search providers.", "saveKey": "Could not save provider API key.", "signIn": "Could not sign in.", "saveSearchKey": "Could not save search provider API key.", "resetKey": "Could not reset provider API key.", "saveCustom": "Could not save custom model provider.",
+				"invalidBaseUrl": "Enter a valid {{provider}} {{setting}}.",
+				"baseUrl": "base URL"
+			},
 			"euLogin": "Sign in with EU Login",
 			"accountSignIn": "Sign in to Kucedr",
 			"emptyModelsTitle": "No model provider installed",
@@ -2203,7 +2263,8 @@
 			"saving": "Saving...",
 			"keySaved": "API key saved",
 			"keyMissing": "API key missing",
-			"localNote": "Keys stay in Kucedr's local app data folder and are only used for providers you connect. You can revoke them anytime."
+			"localNote": "Keys stay in Kucedr's local app data folder and are only used for providers you connect. You can revoke them anytime.",
+			"apiKeyLabel": "{{name}} API key"
 		},
 		"searchEngine": {
 			"description": "Choose the web search provider used by the assistant.",
@@ -2261,7 +2322,8 @@
 				"passphrase": "Backup passphrase",
 				"removePassphrase": "Remove the saved passphrase",
 				"forcePathStyle": "Use path-style addressing"
-			}
+			},
+			"namePlaceholder": "My storage"
 		},
 		"storage": {
 			"configurationTitle": "Cloud setup",
@@ -2524,7 +2586,9 @@
 				"permissions": {
 					"ask": "Ask",
 					"allow": "Always Allow",
-					"deny": "Deny"
+					"deny": "Deny",
+					"allowedUntil": "Allowed until {{time}}",
+					"label": "Permission: {{name}}"
 				}
 			},
 			"musicCreatorDescription": "Audio generation models",
@@ -2573,7 +2637,8 @@
 			"loadError": "Unable to load model service settings.",
 			"saveError": "Unable to save model service settings.",
 			"effortAutomatic": "Automatic",
-			"effortUnavailable": "Effort unavailable for this model"
+			"effortUnavailable": "Effort unavailable for this model",
+			"saveModelError": "Unable to save model"
 		},
 		"workspaces": {
 			"title": "Workspaces",
@@ -3144,6 +3209,20 @@
 				"storage": "Cloud storage",
 				"other": "Other files"
 			}
+		},
+		"account": {
+			"usageFailed": "Could not load usage.",
+			"description": "Manage your sign-in status.",
+			"login": "Login",
+			"identity": "Identity",
+			"id": "Account ID",
+			"plan": "Plan & usage",
+			"monthlyTokens": "Monthly tokens",
+			"remaining": "Remaining",
+			"resets": "Resets",
+			"session": "Session",
+			"signOutDescription": "You can continue using Kucedr on this device after signing out.",
+			"signOutFailed": "Could not sign out."
 		}
 	},
 	"dialogs": {
