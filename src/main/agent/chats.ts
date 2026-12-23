@@ -93,6 +93,7 @@ import { sendToWorkspace } from '../workspaces/send';
 import type { Workspace } from '../workspaces/types';
 import { computerHolder, releaseComputer } from '../computer/lease';
 import { scrub } from '../shield/scrub';
+import { phrase } from '../phrase';
 
 const MAX_HISTORIES = 10;
 
@@ -217,7 +218,7 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 		const category = AGENT_CATEGORIES[normalizedAgentId] ?? 'main';
 		const workspace = currentWorkspace();
 		if (workspace.id !== DEFAULT_WORKSPACE && !existsSync(workspace.files))
-			throw new Error('This workspace folder was not found. Locate it to continue.');
+			throw new Error(phrase('workspaceFolderMissing'));
 		const sessionId = resolveSessionId(
 			options.sessionId,
 			workspace.sessions,
@@ -314,7 +315,7 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 			? capabilities
 				? preflightPromptAttachments(options.files, capabilities)
 				: (() => {
-						throw new Error('Attachments require a valid configured prompt model.');
+						throw new Error(phrase('attachmentsNeedModel'));
 					})()
 			: [];
 		return {
@@ -415,7 +416,7 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 				clearTimeout(timeoutTimer);
 				if (unlimited) return;
 				timeoutTimer = awakeTimeout(
-					() => timeoutController.abort(new DOMException('Run timed out.', 'TimeoutError')),
+					() => timeoutController.abort(new DOMException(phrase('chatRunTimedOut'), 'TimeoutError')),
 					11 * 60_000
 				);
 			};
@@ -482,7 +483,7 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 			if (controller.signal.aborted) {
 				return { text: response, stopReason: 'cancelled', ...(result ? { result } : {}) };
 			}
-			const cause = toError(error, 'Agent request failed.');
+			const cause = toError(error, phrase('requestFailed'));
 			failed = cause.message;
 			throw cause;
 		} finally {
@@ -591,7 +592,7 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 			config.workspace.id
 		);
 		if (sessionType(config.workspace.sessions, resolvedSessionId) !== 'main')
-			return Promise.reject(new Error('Only main chat sessions can be compacted.'));
+			return Promise.reject(new Error(phrase('compactMainOnly')));
 		const model = this.keepModel(resolvedSessionId);
 		return this.scheduler.run(
 			resolvedSessionId,
@@ -672,7 +673,7 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 		const workspace = currentWorkspace();
 		const target = resolveWorkspace(workspaceId);
 		if (sessionWorkspace(workspace.sessions, sessionId) !== workspace.id)
-			return Promise.reject(new Error('Assistant session not found.'));
+			return Promise.reject(new Error(phrase('chatNotFound')));
 		return this.scheduler.run(
 			sessionId,
 			async () => {
@@ -854,7 +855,7 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 	cancel(runId: string, windowId?: number): boolean {
 		const record = this.runs.get(runId);
 		if (!record || !this.steers(record, windowId)) return false;
-		const cancelled = cancelRun(record, new DOMException('Run cancelled.', 'AbortError'));
+		const cancelled = cancelRun(record, new DOMException(phrase('runCancelled'), 'AbortError'));
 		if (!cancelled) return false;
 		record.followUps.length = 0;
 		rejectPendingToolPermissions(runId);
@@ -886,7 +887,7 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 		rejectPendingToolPermissions();
 		interruptPendingUserInput();
 		for (const record of this.runs.values()) {
-			cancelRun(record, new DOMException('Application shutting down.', 'AbortError'));
+			cancelRun(record, new DOMException(phrase('appClosing'), 'AbortError'));
 		}
 	}
 

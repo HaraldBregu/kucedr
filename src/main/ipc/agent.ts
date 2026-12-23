@@ -155,6 +155,7 @@ import type { WindowContextManager } from '../window_context';
 import type { IpcResult } from '../../shared/ipc_types';
 import type { AgentInvokeChannelMap } from '../../shared/ipc_channels_types';
 import { AgentRenderer } from './core/agent_renderer';
+import { phrase } from '../phrase';
 
 type AgentSendResult = AgentInvokeChannelMap[typeof AgentChannels.send]['result'];
 
@@ -499,7 +500,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 						// A bot's chat may first have to follow the turn its coding agent went on with while the app was closed.
 						if (target === bots) await bots.restored;
 						if (sessionId && sessionStarter(currentWorkspace().sessions, sessionId) && !bots.asks(sessionId))
-							throw new Error("This chat is a bot's background work and cannot be written in.");
+							throw new Error(phrase('botWorkReadOnly'));
 						return target.send(message, 'main', {
 							...runtimeOptions,
 							...(target === agent ? { pickModel: true } : {}),
@@ -721,7 +722,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 				(sessionId: unknown, title: unknown): Promise<void> => {
 					const normalizedTitle = optionalTrimmedString(title);
 					if (!normalizedTitle || normalizedTitle.length > CHAT_TITLE_MAX)
-						throw new Error(`Chat title must be between 1 and ${CHAT_TITLE_MAX} characters.`);
+						throw new Error(phrase('chatTitleLength', { CHAT_TITLE_MAX }));
 					return chat(sessionId).renameSession(requireUuidSessionId(sessionId), normalizedTitle);
 				},
 				AgentChannels.renameSession
@@ -968,9 +969,9 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 					if (typeof filePath !== 'string' || !path.isAbsolute(filePath))
 						throw new Error('Invalid prompt file path.');
 					if (!readable(filePath, [currentWorkspace().library, workspacePath(agent.config), attachmentsFolder()]))
-						throw new Error('This file was not picked for the prompt.');
+						throw new Error(phrase('fileNotPicked'));
 					const stats = await fs.stat(filePath);
-					if (!stats.isFile()) throw new Error('Prompt attachment must be a file.');
+					if (!stats.isFile()) throw new Error(phrase('attachmentNotFile'));
 					const data = await fs.readFile(filePath);
 					return new Uint8Array(staged(filePath) ? unseal(data) : data);
 				},
@@ -1234,8 +1235,8 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 						throw new Error('Invalid workspace transfer collision choice.');
 					}
 					const target = resolveWorkspace(String(workspaceId));
-					if (target.id === agent.config.workspace.id) throw new Error('Choose another workspace.');
-					if (!existsSync(target.files)) throw new Error('This workspace folder was not found.');
+					if (target.id === agent.config.workspace.id) throw new Error(phrase('otherWorkspace'));
+					if (!existsSync(target.files)) throw new Error(phrase('workspaceFolderGone'));
 					return transferWorkspaceEntry(workspacePath(agent.config), normalizedSourcePath, target.files, mode, collision);
 				},
 				AgentChannels.transferWorkspaceEntry
@@ -1587,7 +1588,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 				(value: unknown): string => {
 					const target = optionalTrimmedString(value);
 					if (!target || !path.isAbsolute(target) || /[*?[\]{}]/.test(target)) {
-						throw new Error('Choose an absolute folder path without wildcard characters.');
+						throw new Error(phrase('absoluteFolder'));
 					}
 					return realPath(target);
 				},
@@ -1644,7 +1645,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 					const text = optionalTrimmedString(query);
 					if (!text) throw new Error('Invalid search query.');
 					const configuration = getRagConfiguration();
-					if (configuration.enabled !== true) throw new Error('Knowledge is disabled.');
+					if (configuration.enabled !== true) throw new Error(phrase('knowledgeDisabled'));
 					return searchRag(
 						text,
 						configuration.indexName,
