@@ -302,9 +302,10 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 						...(modelId ? ['-m', modelId] : []),
 						...(effort ? ['-c', `model_reasoning_effort=${JSON.stringify(effort === 'off' ? 'none' : effort)}`] : []),
 						// As in the SDK run, whatever the user's own config says.
-						// One the bot opened may write nothing unasked, and no other model answers for the user.
+						// No other model answers for the user, and one the bot opened may write nothing unasked.
+						'-c', 'approvals_reviewer="user"',
 						...(bot.asks
-							? ['-a', 'on-request', '-s', 'read-only', '-c', 'approvals_reviewer="user"']
+							? ['-a', 'on-request', '-s', 'read-only']
 							: plan
 								? ['-s', 'read-only']
 								: toolMode === 'auto'
