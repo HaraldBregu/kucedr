@@ -12,6 +12,7 @@ import type { IpcModule } from './core/module';
 import type { AppRegistry } from '../apps/app_registry';
 import type { WindowContextManager } from '../window_context';
 import { TrustedRenderer } from './core/trusted';
+import { phrase } from '../phrase';
 
 export interface DataIpcDeps {
 	chats: EveryChat;
@@ -31,9 +32,9 @@ export class DataIpc implements IpcModule<DataIpcDeps> {
 			const scope = normalizeDataScope(input);
 			const extension = scope.kind === 'memory' ? 'md' : 'json';
 			const options = {
-				title: 'Export Kucedr data',
+				title: phrase('exportData'),
 				defaultPath: `${this.fileName(scope)}.${extension}`,
-				filters: [{ name: 'Kucedr data export', extensions: [extension] }],
+				filters: [{ name: phrase('exportFilter'), extensions: [extension] }],
 			};
 			const window = BrowserWindow.fromWebContents(event.sender);
 			const result = await (window
@@ -44,9 +45,9 @@ export class DataIpc implements IpcModule<DataIpcDeps> {
 		});
 		trusted.commandWithEvent(DataChannels.exportAll, async (event) => {
 			const options = {
-				title: 'Export all Kucedr data',
+				title: phrase('exportAll'),
 				defaultPath: 'kucedr-data-export.json',
-				filters: [{ name: 'Kucedr data export', extensions: ['json'] }],
+				filters: [{ name: phrase('exportFilter'), extensions: ['json'] }],
 			};
 			const window = BrowserWindow.fromWebContents(event.sender);
 			const result = await (window
@@ -75,19 +76,19 @@ export class DataIpc implements IpcModule<DataIpcDeps> {
 			}
 			const options = {
 				type: 'warning' as const,
-				buttons: ['Cancel', remoteNamespace ? 'Purge remote namespace' : 'Purge local data'],
+				buttons: [phrase('cancel'), remoteNamespace ? phrase('purgeRemoteButton') : phrase('purgeLocalButton')],
 				cancelId: 0,
 				defaultId: 0,
 				noLink: true,
 				message: remoteNamespace
-					? 'Permanently purge the selected remote data?'
-					: 'Permanently purge the selected local data?',
+					? phrase('purgeRemote')
+					: phrase('purgeLocal'),
 					detail: `${this.scopeDescription(scope)}\n\n${
 					remoteNamespace
 						? scope.kind === 'rag' && scope.mode === 'remote_all_namespaces'
-							? 'Every Kucedr-owned namespace in this remote vector index will be deleted. The index and unrelated namespaces will remain.'
-							: 'Only this exact remote namespace will be deleted. The remote vector index will remain.'
-						: 'Remote provider data will not be deleted.'
+							? phrase('purgeRemoteAllDetail')
+							: phrase('purgeRemoteDetail')
+						: phrase('purgeLocalDetail')
 				}`,
 			};
 			const window = BrowserWindow.fromWebContents(event.sender);
@@ -106,17 +107,17 @@ export class DataIpc implements IpcModule<DataIpcDeps> {
 	}
 
 	private scopeDescription(scope: DataScope): string {
-		if (scope.kind === 'sessions') return `Sessions: ${scope.sessionIds.length}`;
-		if (scope.kind === 'memory') return 'Persistent memory: all saved facts';
+		if (scope.kind === 'sessions') return phrase('purgeSessions', { count: scope.sessionIds.length });
+		if (scope.kind === 'memory') return phrase('purgeMemory');
 		if (scope.mode === 'local_namespace') {
-			return `Local RAG namespace: ${scope.indexName} / ${scope.generation}`;
+			return phrase('purgeLocalNamespace', { indexName: scope.indexName, generation: scope.generation });
 		}
 		if (scope.mode === 'remote_namespace') {
-			return `Remote vector database namespace: ${scope.indexName} / ${scope.generation}`;
+			return phrase('purgeRemoteNamespace', { indexName: scope.indexName, generation: scope.generation });
 		}
 		if (scope.mode === 'remote_all_namespaces') {
-			return `All Kucedr-owned remote vector database namespaces in ${scope.indexName}`;
+			return phrase('purgeRemoteNamespaces', { indexName: scope.indexName });
 		}
-		return `Local RAG index: ${scope.indexName} (all local namespaces)`;
+		return phrase('purgeLocalIndex', { indexName: scope.indexName });
 	}
 }

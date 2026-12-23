@@ -16,6 +16,7 @@ import type {
 	RealtimeVoiceSocketFactory,
 } from './realtime_voice_types';
 import { REALTIME_CONNECT_TIMEOUT_MS } from './realtime_voice_types';
+import { phrase } from '../../../phrase';
 
 
 export interface CompatibleRealtimeVoiceProfile {
@@ -108,7 +109,7 @@ class CompatibleRealtimeVoiceConnection implements RealtimeVoiceConnection {
 				void this.stop();
 			};
 			const timer = setTimeout(() => {
-				settle(new Error('Realtime voice connection timed out.'));
+				settle(new Error(phrase('realtimeTimedOut')));
 				void this.stop();
 			}, timeoutMs);
 			timer.unref?.();
@@ -144,9 +145,9 @@ class CompatibleRealtimeVoiceConnection implements RealtimeVoiceConnection {
 				this.closed = true;
 				const error = stopped
 					? null
-					: realtimeVoiceCloseError(code, reason, 'Realtime voice connection closed');
+					: realtimeVoiceCloseError(code, reason, phrase('realtimeClosedWhy'));
 				if (!settled) {
-					settle(error ?? new Error('Realtime voice connection closed before setup.'));
+					settle(error ?? new Error(phrase('realtimeClosedEarly')));
 					return;
 				}
 				if (error) this.emit({ type: 'error', message: error.message });
@@ -182,12 +183,12 @@ class CompatibleRealtimeVoiceConnection implements RealtimeVoiceConnection {
 	}
 
 	async appendAudio(audio: string): Promise<void> {
-		if (this.closed) throw new Error('Realtime voice connection is closed.');
+		if (this.closed) throw new Error(phrase('realtimeClosed'));
 		if (
 			this.realtime.socket.bufferedAmount + audio.length >
 			REALTIME_VOICE_MAX_AUDIO_BASE64_LENGTH
 		) {
-			throw new Error('Realtime voice transport queue is full.');
+			throw new Error(phrase('realtimeTransportFull'));
 		}
 		this.realtime.send({ type: 'input_audio_buffer.append', audio });
 	}

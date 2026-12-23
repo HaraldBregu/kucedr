@@ -5,6 +5,7 @@ import { listAddresses } from './addresses';
 import { ADDRESS_KIND } from './kind';
 import { secure } from './passwords';
 import { still } from './still';
+import { phrase } from '../phrase';
 
 // A private world of its own, so the page cannot redirect the fill into other fields.
 const WORLD = 4120;
@@ -51,9 +52,9 @@ function value(address: BrowserAddress, kind: string): string {
 
 export async function fillAddress(tab: BrowserTab, id: string, frame?: FrameWorld): Promise<void> {
 	const address = listAddresses().find((entry) => entry.id === id);
-	if (!address) throw new Error('That address is no longer saved.');
+	if (!address) throw new Error(phrase('addressGone'));
 	const url = frame?.url ?? tab.view.webContents.mainFrame.url;
-	if (!secure(url)) throw new Error('Addresses are only filled on secure pages.');
+	if (!secure(url)) throw new Error(phrase('addressSecureOnly'));
 	const { origin } = new URL(url);
 	const run = (code: string): Promise<unknown> =>
 		frame ? evaluate(tab, frame, code, true) : tab.view.webContents.executeJavaScriptInIsolatedWorld(WORLD, [{ code }], true);

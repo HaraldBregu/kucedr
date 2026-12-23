@@ -5,6 +5,7 @@ import { DEFAULT_WORKSPACE, WORKSPACE_PRESETS, WORKSPACE_SHAPES, type WorkspaceS
 import { workspacesFile } from './file';
 import { readWorkspaces } from './read';
 import { writeWorkspaces } from './write';
+import { phrase } from '../phrase';
 
 type Look = { image?: string; preset?: number; shape?: WorkspaceShape };
 
@@ -34,6 +35,6 @@ export function workspaceEntry(id: string): { record: Look; save: () => void } {
 	}
 	const records = readWorkspaces();
 	const record = records.find((entry) => entry.id === id);
-	if (!record) throw new Error('Workspace not found.');
+	if (!record) throw new Error(phrase('workspaceNotFound'));
 	return { record, save: () => writeWorkspaces(records) };
 }

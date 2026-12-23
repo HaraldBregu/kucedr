@@ -9,6 +9,7 @@ import { pluginScripts } from '../plugins';
 import type { AppRegistry } from '../apps/app_registry';
 import type { WindowContextManager } from '../window_context';
 import { TrustedRenderer } from './core/trusted';
+import { phrase } from '../phrase';
 
 export interface DatabaseIpcDependencies {
 	windows: WindowContextManager;
@@ -31,7 +32,7 @@ export class DatabaseIpc implements IpcModule<DatabaseIpcDependencies> {
 		});
 		trusted.command(DatabaseChannels.saveKey, (script, apiKey) => {
 			if (typeof apiKey !== 'string' || !apiKey.trim() || apiKey.length > 4_096)
-				throw new Error('The API key is invalid.');
+				throw new Error(phrase('apiKeyInvalid'));
 			saveVectorScriptKey(vectorScript(script), apiKey.trim());
 		});
 	}

@@ -1,4 +1,5 @@
 import { accessKeyToken } from '../jwt';
+import { phrase } from '../../../phrase';
 
 type Task = {
 	id?: string;
@@ -24,7 +25,7 @@ export async function generateTaskMedia(
 	errors: { auth: new (message: string) => Error; request: new (message: string) => Error },
 	signal?: AbortSignal
 ): Promise<{ base64: string; mimeType: string }> {
-	if (!provider.apiKey) throw new errors.auth(`${provider.name} API key not configured.`);
+	if (!provider.apiKey) throw new errors.auth(phrase('apiKeyMissing', { provider: provider.name }));
 	const baseURL = provider.baseURL;
 	const [accessKey, secretKey] = provider.apiKey.split(':');
 	let token = provider.apiKey;
@@ -39,21 +40,21 @@ export async function generateTaskMedia(
 	let id: string | undefined;
 	for (let attempt = 0; attempt < 180; attempt++) {
 		if (response.status === 401 || response.status === 403)
-			throw new errors.auth(`${provider.name}: authentication failed.`);
+			throw new errors.auth(phrase('authFailed', { name: provider.name }));
 		if (!response.ok)
 			throw new errors.request(
-				`${provider.name} request failed (${response.status}): ${await response.text()}`
+				phrase('providerRequestFailed', { name: provider.name, status: response.status, value: await response.text() })
 			);
 		const data = (await response.json()) as TaskResponse;
 		if (data.code)
-			throw new errors.request(`${provider.name}: ${data.message ?? 'generation failed'}`);
+			throw new errors.request(`${provider.name}: ${data.message ?? phrase('generationFailed')}`);
 		const task = Array.isArray(data.data) ? data.data.find((item) => item.id === id) : data.data;
 		id ??= task?.id ?? task?.task_id;
-		if (!id) throw new errors.request(`${provider.name}: generation was not accepted.`);
+		if (!id) throw new errors.request(phrase('generationRefused', { name: provider.name }));
 		const status = task?.status ?? task?.task_status;
 		if (status === 'failed')
 			throw new errors.request(
-				`${provider.name}: ${task?.message ?? task?.task_status_msg ?? 'generation failed'}`
+				`${provider.name}: ${task?.message ?? task?.task_status_msg ?? phrase('generationFailed')}`
 			);
 		if (status === 'succeeded' || status === 'succeed') {
 			const url =
@@ -63,11 +64,11 @@ export async function generateTaskMedia(
 					: mediaType === 'audio'
 						? task?.task_result?.audios?.[0]?.url_mp3
 						: task?.task_result?.videos?.[0]?.url);
-			if (!url) throw new errors.request(`${provider.name}: result contained no ${mediaType}.`);
+			if (!url) throw new errors.request(phrase('noMediaType', { name: provider.name, mediaType }));
 			const media = await fetch(url, { signal });
 			if (!media.ok)
 				throw new errors.request(
-					`${provider.name}: could not download ${mediaType} (${media.status}).`
+					phrase('mediaTypeNotDownloaded', { name: provider.name, mediaType, status: media.status })
 				);
 			return {
 				base64: Buffer.from(await media.arrayBuffer()).toString('base64'),
@@ -83,5 +84,5 @@ export async function generateTaskMedia(
 			{ headers, signal }
 		);
 	}
-	throw new errors.request(`${provider.name}: generation timed out.`);
+	throw new errors.request(phrase('generationTimedOut', { name: provider.name }));
 }

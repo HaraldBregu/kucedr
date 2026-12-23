@@ -9,6 +9,7 @@ import { deliver } from './deliver';
 import { listChannels } from './list';
 import { receive, type ChannelIo } from './receive';
 import { running, type RunningChannel } from './running';
+import { phrase } from '../phrase';
 
 /** Starts a channel's script in a process of its own; one that exits is started again, later each time, until the channel is stopped. */
 export function startChannel(id: string, run: ChannelIo['run'], attempt = 0): void {
@@ -16,13 +17,13 @@ export function startChannel(id: string, run: ChannelIo['run'], attempt = 0): vo
 	running.set(id, entry);
 	try {
 		const channel = listChannels().find((item) => item.id === id);
-		if (!channel) throw new Error("This channel's plugin is not installed or is switched off.");
+		if (!channel) throw new Error(phrase('channelMissing'));
 		entry.version = channel.plugin.version;
 		requireUnrestrictedNetwork();
 		const settings = pluginSettings(id);
 		const schema = channel.settings?.inputSchema;
 		const missing = schema?.required?.find((key) => !settings[key]);
-		if (missing) throw new Error(`Set "${schema?.properties[missing]?.title ?? missing}" first.`);
+		if (missing) throw new Error(phrase('channelField', { title: schema?.properties[missing]?.title ?? missing }));
 		entry.limit = channel.limits.text;
 		const child = utilityProcess.fork(path.join(channel.directory, ...channel.entry.split('/')), [], {
 			cwd: channel.directory,
@@ -55,7 +56,7 @@ export function startChannel(id: string, run: ChannelIo['run'], attempt = 0): vo
 		child.once('exit', (code) => {
 			if (running.get(id) !== entry) return;
 			Object.assign(entry, { state: 'error', post: undefined, kill: undefined });
-			entry.error ??= `The channel stopped (code ${code}).`;
+			entry.error ??= phrase('channelStopped', { code });
 			entry.retry = setTimeout(() => startChannel(id, run, entry.attempt + 1), Math.min(60_000, 2000 * 2 ** entry.attempt));
 			channelsChanged();
 		});

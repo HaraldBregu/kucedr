@@ -12,6 +12,7 @@ import type {
 	StorageProvidersState,
 	StoredStorageProvider,
 } from './types';
+import { phrase } from '../../phrase';
 
 export class StorageProviderStore {
 	constructor(
@@ -39,15 +40,15 @@ export class StorageProviderStore {
 	}
 
 	resolve(id: unknown): StoredStorageProvider {
-		if (!id) throw new Error('Select a storage provider for cloud backup.');
+		if (!id) throw new Error(phrase('storageSelect'));
 		const identifier = storageProviderIdentifier(id);
 		const stored = this.store.get('storage').find((entry) => entry.id === identifier);
-		if (!stored) throw new Error('The selected storage provider was not found.');
+		if (!stored) throw new Error(phrase('storageSelectedMissing'));
 		this.assertAvailable();
 		const provider = this.open(stored);
 		if (!provider)
 			throw new Error(
-				'The saved keys of this storage provider could not be opened. Enter them again in its settings.'
+				phrase('storageKeysUnread')
 			);
 		return provider;
 	}
@@ -57,12 +58,12 @@ export class StorageProviderStore {
 		this.assertAvailable();
 		const storage = [...this.store.get('storage')];
 		const index = input.id ? storage.findIndex((entry) => entry.id === input.id) : -1;
-		if (input.id && index === -1) throw new Error('Storage provider was not found.');
+		if (input.id && index === -1) throw new Error(phrase('storageMissing'));
 		const current = index === -1 ? undefined : this.open(storage[index]);
 		const secretAccessKey = input.secretAccessKey || current?.secretAccessKey;
-		if (!secretAccessKey) throw new Error('Storage secret access key is required.');
+		if (!secretAccessKey) throw new Error(phrase('storageSecret'));
 		if (!current && storage[index]?.encryptedPassphrase && !input.passphrase && input.passphrase !== null)
-			throw new Error('The saved backup passphrase could not be opened. Enter it again, or remove it.');
+			throw new Error(phrase('backupPassphraseUnread'));
 		const provider: StoredStorageProvider = {
 			...input,
 			id: input.id ?? randomUUID(),
@@ -131,7 +132,7 @@ export class StorageProviderStore {
 	private assertAvailable(): void {
 		if (!isSafeStorageAvailable(this.encryption, this.platform)) {
 			throw new Error(
-				'Secure operating-system storage is unavailable. Storage credentials cannot be saved or opened.'
+				phrase('storageSecure')
 			);
 		}
 	}

@@ -25,6 +25,7 @@ import type { HostTools } from './host/protocol';
 import { codingSessionsLocation } from './location';
 import { repository } from './repository';
 import { samePathOrWithin } from '../agent/permissions/same_path_or_within';
+import { phrase } from '../phrase';
 
 const OWNER = -1;
 const MAX_TEXT = 12_000;
@@ -298,7 +299,7 @@ export class CodingSessions {
 		throw new Error(
 			name
 				? `No signed-in agent named ${name}${type ? ` of type ${type}` : ''}. List them with action agents.`
-				: 'No agent is signed in. Sign in to one in Settings > Coding.'
+				: phrase('codingNoneSignedIn')
 		);
 	}
 
@@ -384,7 +385,7 @@ export class CodingSessions {
 
 	log(id: string) {
 		const entry = this.live.get(id);
-		if (!entry) throw new Error(`Coding session '${id}' not found.`);
+		if (!entry) throw new Error(phrase('codingSessionMissing', { id }));
 		return this.coder.getSession(entry.projectId, id);
 	}
 
@@ -392,7 +393,7 @@ export class CodingSessions {
 	async delete(workspaceId: string, id: string): Promise<void> {
 		const entry = this.owned(workspaceId, id);
 		this.checkHeld(entry);
-		if (this.unfinished(entry)) throw new Error('Stop the session first, then delete it.');
+		if (this.unfinished(entry)) throw new Error(phrase('codingStopFirst'));
 		if (entry.projectId) await this.coder.deleteSession(entry.projectId, id);
 		this.live.delete(id);
 		this.save();
@@ -437,7 +438,7 @@ export class CodingSessions {
 	// Right after a start of the app the agents daemon may still run a session's turn that nobody follows yet: another turn would
 	// work beside it in the same folder.
 	private checkHeld(entry: Live): void {
-		if (this.holds(entry.id) && !this.unfinished(entry)) throw new Error('This session still works on what it had before the app closed. Try again in a moment.');
+		if (this.holds(entry.id) && !this.unfinished(entry)) throw new Error(phrase('codingStillWorks'));
 	}
 
 	private unfinished(entry: Live): boolean {
@@ -496,7 +497,7 @@ export class CodingSessions {
 				(error: unknown) => {
 					Object.assign(entry, {
 						status: 'failed',
-						error: error instanceof Error ? error.message : 'Coding session failed.',
+						error: error instanceof Error ? error.message : phrase('codingSessionFailed'),
 						reported: false,
 					});
 					this.save();
@@ -570,7 +571,7 @@ export class CodingSessions {
 		const limit = entry.review
 			? setTimeout(() => {
 					if (entry.runId === runId)
-						entry.error = `Stopped at the ${MAX_REVIEW_MINUTES}-minute limit of a read-only session.`;
+						entry.error = phrase('codingReviewLimit', { MAX_REVIEW_MINUTES });
 					this.coder.cancel(runId, OWNER);
 				}, MAX_REVIEW_MINUTES * 60_000)
 			: undefined;
@@ -584,7 +585,7 @@ export class CodingSessions {
 			(error: unknown) => {
 				if (entry.runId !== runId || !this.active(entry)) return;
 				entry.status = 'failed';
-				entry.error = error instanceof Error ? error.message : 'Coding session failed.';
+				entry.error = error instanceof Error ? error.message : phrase('codingSessionFailed');
 			}
 		).finally(() => {
 			clearTimeout(limit);
@@ -763,7 +764,7 @@ export class CodingSessions {
 
 	private owned(workspaceId: string, id: string): Live {
 		const entry = this.live.get(id);
-		if (!entry || entry.workspaceId !== workspaceId) throw new Error(`Coding session '${id}' not found.`);
+		if (!entry || entry.workspaceId !== workspaceId) throw new Error(phrase('codingSessionMissing', { id }));
 		return entry;
 	}
 
@@ -771,7 +772,7 @@ export class CodingSessions {
 		const folder = realpathSync(raw);
 		const home = realpathSync(homedir());
 		if (folder === path.parse(folder).root || home === folder || home.startsWith(folder + path.sep))
-			throw new Error('Choose a project folder, not your home folder or the disk root.');
+			throw new Error(phrase('codingFolder'));
 		return folder;
 	}
 }

@@ -82,6 +82,7 @@ import { metadata } from '../../models/adapters/llm/metadata';
 import { mainCall } from '../../../shared/main_call';
 import type { RunParts } from './parts';
 import { settle } from './settle';
+import { phrase } from '../../phrase';
 
 export interface StreamOptions {
 	tools?: Tool[];
@@ -199,7 +200,7 @@ async function* loop(
 	const promptCapabilities =
 		input.promptCapabilities ?? resolvePromptInputCapabilities(provider.id, modelId);
 
-	if (!options.tools && !options.sandbox) throw new Error('Agent command sandbox is unavailable.');
+	if (!options.tools && !options.sandbox) throw new Error(phrase('sandboxMissing'));
 	const contextMode = anonymous ? 'minimal' : input.contextMode;
 
 	let tools: Tool[] = options.tools
@@ -235,7 +236,7 @@ async function* loop(
 		const tokens = Math.ceil(Buffer.byteLength(skill.instructions, 'utf8') / 3);
 		if (tokens > skillTokenLimit)
 			throw new Error(
-				`Skill "${skill.name}" is about ${tokens} tokens, more than a quarter of this model's context window, so it was not loaded.`
+				phrase('skillTooLarge', { name: skill.name, tokens })
 			);
 		rememberSkill(session.runContext, {
 			id: skill.id,
@@ -455,7 +456,7 @@ async function* loop(
 				!mcpEntries.some((entry) => entry.serverId === requestedUncatalogedMcp.serverId)
 			)
 				throw new Error(
-					`${requestedUncatalogedMcp.serverName} did not provide any MCP tools after authorization.`
+					phrase('mcpNoTools', { serverName: requestedUncatalogedMcp.serverName })
 				);
 		}
 
@@ -618,7 +619,7 @@ async function* loop(
 			) {
 				recordTurn(session, turn);
 				throw new Error(
-					'The model reached its output limit before writing an answer. Lower the effort or choose a model with a larger output limit.'
+					phrase('outputLimitReached')
 				);
 			}
 			if (synthesisOnly && (turn.toolCalls.length > 0 || !turn.content.trim())) {
@@ -638,7 +639,7 @@ async function* loop(
 					);
 					continue;
 				}
-				throw new Error('Agent did not produce a non-empty final answer without tool calls.');
+				throw new Error(phrase('noFinalAnswer'));
 			}
 			if (turn.toolCalls.length === 0 && !turn.content.trim()) {
 				recordTurn(session, turn);

@@ -9,6 +9,7 @@ import { setStartupProxy } from './privacy/launch';
 import { setupVpn } from './vpn/setup';
 import { getPrivacyRoute, isPrivacyEnabled } from './privacy/state';
 import { restrictUserData } from './shared/restrict_user_data';
+import { phrase } from './phrase';
 
 // A debugging port would let any local process drive the app and open its keychain secrets.
 if (
@@ -70,7 +71,7 @@ if (!app.requestSingleInstanceLock()) {
 		recoverPluginInstalls();
 		await import('./runtime');
 	})().catch((error: unknown) => {
-		dialog.showErrorBox('Kucedr could not start', error instanceof Error ? error.message : String(error));
+		dialog.showErrorBox(phrase('notStarted'), error instanceof Error ? error.message : String(error));
 		app.exit(1);
 	});
 }

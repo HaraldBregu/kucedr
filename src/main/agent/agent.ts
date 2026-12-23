@@ -38,6 +38,7 @@ import { registry } from './tools/core/process';
 import type { RuntimeInput } from './types';
 import { pluginTool } from './tools/plugins/plugin';
 import { workspaceTool } from './tools/system/workspace';
+import { phrase } from '../phrase';
 
 export type { AgentSendOptions } from './chats';
 
@@ -99,9 +100,9 @@ export class Agent extends Chats {
 						if (event.type === 'tool_call_start') emitLimited('task.progress', `task/${schedule.id}`, { step: (steps += 1) });
 						if (event.type === 'run_state' && event.state === 'error') failure = event.label;
 						if (event.type === 'run_finished' && event.stopReason === 'timeout')
-							failure = 'The run timed out.';
+							failure = phrase('runTimedOut');
 						if (event.type === 'run_finished' && event.stopReason === 'error')
-							failure ??= 'The run failed.';
+							failure ??= phrase('runFailed');
 					},
 					streaming: false,
 					contextMode: 'minimal',
@@ -131,8 +132,8 @@ export class Agent extends Chats {
 								ceiling)
 					? ('tokens' as const)
 					: undefined;
-			if (stopped === 'month') failure = 'The run stopped at its monthly cost ceiling.';
-			if (stopped === 'tokens') failure = `The run stopped at its ceiling of ${ceiling} tokens.`;
+			if (stopped === 'month') failure = phrase('runMonthlyCeiling');
+			if (stopped === 'tokens') failure = phrase('runTokenCeiling', { ceiling });
 			const usage = await spent(resolveWorkspace(workspaceId).sessions, sessionId, calls);
 			const report = schedule.originChatId
 				? lastReply(resolveWorkspace(workspaceId).sessions, sessionId)

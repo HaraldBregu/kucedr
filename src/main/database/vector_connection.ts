@@ -1,6 +1,7 @@
 import type { DatabaseConfiguration } from '../../shared/database_types';
 import { findVectorDatabaseAdapter, supportsVectorDatabase } from './vector_adapters';
 import type { VectorDatabaseAdapter } from './vector_types';
+import { phrase } from '../phrase';
 
 export interface VectorDatabaseConnection {
 	readonly configuration: DatabaseConfiguration;
@@ -12,17 +13,17 @@ export function selectedVectorDatabaseConnection(
 	configuration: DatabaseConfiguration
 ): VectorDatabaseConnection {
 	if (!configuration.providerId || !configuration.databaseId) {
-		throw new Error('Select a vector database in Knowledge settings before enabling remote storage.');
+		throw new Error(phrase('vectorSelect'));
 	}
 	if (!supportsVectorDatabase(configuration.providerId, configuration.databaseId)) {
-		throw new Error('The selected vector database is not supported by Knowledge.');
+		throw new Error(phrase('vectorUnsupported'));
 	}
 	const adapter = findVectorDatabaseAdapter(configuration.providerId, configuration.databaseId);
-	if (!adapter) throw new Error('The selected vector database is not supported by Knowledge.');
+	if (!adapter) throw new Error(phrase('vectorUnsupported'));
 	const apiKey = adapter.apiKey()?.trim();
 	if (!apiKey) {
 		throw new Error(
-			`Configure your ${adapter.service.databaseName} API key in Settings → Scripts → ${adapter.service.databaseName}.`
+			phrase('vectorKey', { databaseName: adapter.service.databaseName })
 		);
 	}
 	return { configuration, adapter, apiKey };

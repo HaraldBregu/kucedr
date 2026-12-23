@@ -10,6 +10,7 @@ import { refreshProviderCatalog } from '../models';
 import { registerCommandWithEvent, registerQueryWithEvent } from './core/gateway';
 import type { IpcModule } from './core/module';
 import { TrustedRenderer } from './core/trusted';
+import { phrase } from '../phrase';
 
 export interface PluginsIpcDependencies {
 	windows: WindowContextManager;
@@ -69,7 +70,7 @@ export class PluginsIpc implements IpcModule<PluginsIpcDependencies> {
 				changed();
 				return installed;
 			} catch (error) {
-				if (controller.signal.aborted) throw new Error('Download cancelled.', { cause: error });
+				if (controller.signal.aborted) throw new Error(phrase('downloadCancelled'), { cause: error });
 				throw error;
 			} finally {
 				if (installs.get(id) === controller) installs.delete(id);

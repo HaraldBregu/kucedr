@@ -36,7 +36,7 @@ function messageId(prefix: string, itemId?: string): string {
 }
 
 function needsVoiceConfiguration(message: string): boolean {
-	return /api key|credential|provider|model|not configured|configuration/i.test(message);
+	return /api key|chiave api|credential|credenzial|provider|model|not configured|configura/i.test(message);
 }
 
 export function useRealtimeVoice({

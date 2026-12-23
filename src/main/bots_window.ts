@@ -9,6 +9,7 @@ import { attachWindowHandlers } from './window_events';
 import { reloadAfterCrash } from './reload_after_crash';
 import { hide } from './shared/hide';
 import { getPlatformTranslucencyOptions } from './translucency';
+import { phrase } from './phrase';
 
 const TRANSPARENT_WINDOW_BACKGROUND = '#00000000';
 
@@ -36,7 +37,7 @@ export class BotsWindow {
 			transparent: !isMac,
 			backgroundColor: TRANSPARENT_WINDOW_BACKGROUND,
 			...getPlatformTranslucencyOptions(),
-			title: 'Bots',
+			title: phrase('botsWindow'),
 			center: true,
 			show: false,
 		};

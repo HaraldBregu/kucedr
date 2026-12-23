@@ -87,6 +87,7 @@ import { getLock, isLocked, lock, lockChanged } from './lock/state';
 import { paneShown } from './agent/tools/web/browser/pane';
 import { voiceBrowsing } from './agent/realtime_voice/browsing';
 import type { LockState } from '../shared/lock';
+import { phrase } from './phrase';
 
 // // DIAG: bump V8 old-space heap to confirm whether crashes (Chromium OOM,
 // // exception 0xE0000008) come from the V8/JS heap or from native/C++
@@ -417,7 +418,7 @@ app.whenReady().then(async () => {
 		if (!mainWindow.isVisible()) mainWindow.showOrCreate();
 	});
 }).catch((error: unknown) => {
-	dialog.showErrorBox('Kucedr could not start', error instanceof Error ? error.message : String(error));
+	dialog.showErrorBox(phrase('notStarted'), error instanceof Error ? error.message : String(error));
 	app.exit(1);
 });
 

@@ -1,4 +1,5 @@
 import { createBoundedFetch } from '../shared/bounded_fetch';
+import { phrase } from '../phrase';
 
 const MAX_MCP_WIRE_BYTES = 1_000_000;
 const refreshes = new Map<string, Promise<Response>>();
@@ -6,7 +7,7 @@ const refreshes = new Map<string, Promise<Response>>();
 export function createMcpFetch(fetchImplementation: typeof fetch = fetch): typeof fetch {
 	const boundedFetch = createBoundedFetch(
 		MAX_MCP_WIRE_BYTES,
-		'MCP response exceeded the 1 MB wire limit.',
+		phrase('mcpWireLimit'),
 		fetchImplementation
 	);
 	return async (input, init): Promise<Response> => {

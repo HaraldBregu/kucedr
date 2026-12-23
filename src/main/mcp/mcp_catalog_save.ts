@@ -5,10 +5,11 @@ import { getMcpServers } from './mcp_store';
 import { mcpCatalogIdentity } from './mcp_catalog_identity';
 import { mcpCatalogStore } from './mcp_catalog_store';
 import { mcpToolHash } from './mcp_catalog_tool_hash';
+import { phrase } from '../phrase';
 
 export function saveMcpToolCatalog(id: string, tools: Tool[], instructions?: string): void {
 	const data = getMcpServers()[id];
-	if (!data) throw new Error(`No MCP server "${id}".`);
+	if (!data) throw new Error(phrase('mcpNoServer', { id }));
 	const catalogs = mcpCatalogStore.get('catalogs');
 	for (const previous of catalogs[id]?.tools ?? []) {
 		const tool = tools.find((entry) => entry.name === previous.name);

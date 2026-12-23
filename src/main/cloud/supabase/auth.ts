@@ -9,6 +9,7 @@ import type { AccountProvider, AccountSession, AccountSessionEvent, AccountUser 
 import type { CloudConfig } from '../config';
 import { publicAuthError } from '../error';
 import type { AuthStorage } from '../session';
+import { phrase } from '../../phrase';
 
 export const SIGN_OUT_MS = 5_000;
 
@@ -74,7 +75,7 @@ export class SupabaseAccountProvider implements AccountProvider {
 			url.username ||
 			url.password
 		) {
-			throw new Error('The account service returned an invalid sign-in URL.');
+			throw new Error(phrase('signInUrl'));
 		}
 		return url.toString();
 	}

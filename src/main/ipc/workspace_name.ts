@@ -1,3 +1,5 @@
+import { phrase } from '../phrase';
+
 export function workspaceEntryName(name: string): string {
 	const normalizedName = name.trim();
 	if (
@@ -6,7 +8,7 @@ export function workspaceEntryName(name: string): string {
 		normalizedName === '..' ||
 		/[\\/\0]/.test(normalizedName)
 	) {
-		throw new Error('Enter a valid name without path separators.');
+		throw new Error(phrase('nameSeparators'));
 	}
 	return normalizedName;
 }

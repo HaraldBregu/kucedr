@@ -3,6 +3,7 @@ import { Blob } from 'node:buffer';
 import type { PluginInfo } from '../../shared/plugin_types';
 import { installPluginArchive } from './plugins_install_archive';
 import type { ExpectedPlugin } from './plugins_install';
+import { phrase } from '../phrase';
 
 const MAX_DOWNLOAD_BYTES = 200 * 1024 * 1024;
 
@@ -22,15 +23,15 @@ export async function downloadPlugin(
 	try {
 		target = new URL(url.trim());
 	} catch {
-		throw new Error('Enter a valid plugin URL.');
+		throw new Error(phrase('pluginUrl'));
 	}
-	if (target.protocol !== 'https:') throw new Error('Plugins can only be downloaded over https.');
+	if (target.protocol !== 'https:') throw new Error(phrase('pluginHttps'));
 
 	const response = await fetch(target, { signal: options.signal });
 	if (new URL(response.url).protocol !== 'https:')
-		throw new Error('Plugins can only be downloaded over https.');
-	if (!response.ok || !response.body) throw new Error(`Download failed (HTTP ${response.status}).`);
-	const tooLarge = new Error('The plugin archive is larger than 200 MB.');
+		throw new Error(phrase('pluginHttps'));
+	if (!response.ok || !response.body) throw new Error(phrase('downloadFailed', { status: response.status }));
+	const tooLarge = new Error(phrase('pluginTooLarge'));
 	const total = Number(response.headers.get('content-length')) || undefined;
 	if (total && total > MAX_DOWNLOAD_BYTES) throw tooLarge;
 
@@ -49,7 +50,7 @@ export async function downloadPlugin(
 		options.onProgress?.(size, total);
 	}
 	if (checksum && `sha512-${checksum.digest('base64')}` !== integrity) {
-		throw new Error('The downloaded plugin does not match the catalog checksum.');
+		throw new Error(phrase('pluginChecksum'));
 	}
 	options.signal?.throwIfAborted();
 	return installPluginArchive(new Blob(chunks), options.path, options.expected, options.signal);

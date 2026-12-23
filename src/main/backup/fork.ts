@@ -13,6 +13,7 @@ import { backupPaths } from './paths';
 import { requireUnrestrictedNetwork } from '../privacy/state';
 import { vaultKey } from '../vault/key';
 import { sealRestored, sealedVaultKey } from '../vault/state';
+import { phrase } from '../phrase';
 
 let active: UtilityProcess | undefined;
 
@@ -29,14 +30,14 @@ export async function forkSync<T>(
 	requireUnrestrictedNetwork();
 	const settings = getStorageSettings();
 	const script = pluginScripts('STORAGE').find((entry) => entry.name === settings.serviceId);
-	if (!script) throw new Error('Select a storage service for backup.');
+	if (!script) throw new Error(phrase('backupChooseService'));
 	const provider = storageProviders.resolve(settings.providerId);
 	const roots = assignRoots(normalizeStoragePaths(backupPaths(settings, operation), Infinity));
 	if (!roots.length) {
 		throw new Error(
 			operation === 'backup'
-				? 'Select at least one folder to upload.'
-				: 'Select at least one folder to download into.'
+				? phrase('backupChooseUpload')
+				: phrase('backupChooseDownload')
 		);
 	}
 	const key =
@@ -61,7 +62,7 @@ export async function forkSync<T>(
 			child.kill();
 			resolve(message);
 		});
-		child.once('exit', (code) => reject(new Error(`${script.title} exited with code ${code}.`)));
+		child.once('exit', (code) => reject(new Error(phrase('scriptExited', { title: script.title, code }))));
 		child.postMessage({
 			operation,
 			provider,

@@ -4,6 +4,7 @@ import { isPrivacyEnabled } from '../../../../privacy/state';
 import { local } from '../../../../shield/local';
 import { onion } from '../../../../shield/onion';
 import { words } from './words';
+import { phrase } from '../../../../phrase';
 
 export function target(typed: string, route: BrowserRoute = 'direct'): string {
 	const text = typed.trim();
@@ -17,7 +18,7 @@ export function target(typed: string, route: BrowserRoute = 'direct'): string {
 			: loopback || (URL.canParse(plain) && local(new URL(plain).hostname))
 				? plain
 				: `https://${text}`;
-	if (!text || !URL.canParse(url)) throw new Error('Enter a web address or search words.');
+	if (!text || !URL.canParse(url)) throw new Error(phrase('enterAddress'));
 	if ((route === 'direct' || route === 'private') && !isPrivacyEnabled() && onion(new URL(url).hostname))
 		throw new Error(words().onionOutsideTor);
 	return url;

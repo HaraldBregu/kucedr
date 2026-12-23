@@ -6,12 +6,13 @@ import { readAppManifestFromDirectory } from './app_read';
 import { debugAppsStore } from './app_debug_store';
 import { debugAppPaths } from './app_debug_paths';
 import type { App } from './app_types';
+import { phrase } from '../phrase';
 
 export function addDebugApp(folderPath: string): App {
 	const directory = path.resolve(folderPath.trim());
 	const id = path.basename(directory);
 	if (!folderPath.trim() || !path.isAbsolute(folderPath.trim())) {
-		throw new Error('Enter an absolute app folder path.');
+		throw new Error(phrase('appFolderPath'));
 	}
 	if (!isAppId(id)) throw new Error('Invalid app folder name.');
 	if (
@@ -19,23 +20,23 @@ export function addDebugApp(folderPath: string): App {
 		lstatSync(directory).isSymbolicLink() ||
 		!statSync(directory).isDirectory()
 	) {
-		throw new Error('App folder does not exist or is not a directory.');
+		throw new Error(phrase('appFolderMissing'));
 	}
 	const manifest = readAppManifestFromDirectory(directory);
 	if (!manifest) {
-		throw new Error('Missing or invalid manifest. Expected manifest.json or package.json.');
+		throw new Error(phrase('appManifestExpected'));
 	}
 	const entry = path.join(directory, ...manifest.metadata.entry.split('/'));
 	if (!existsSync(entry) || !statSync(entry).isFile())
-		throw new Error('App entry file is missing.');
+		throw new Error(phrase('appEntryMissing'));
 	const resolvedEntry = realpathSync(entry);
 	const relativeEntry = path.relative(realpathSync(directory), resolvedEntry);
 	if (relativeEntry.startsWith(`..${path.sep}`) || path.isAbsolute(relativeEntry)) {
-		throw new Error('App entry must stay inside the app folder.');
+		throw new Error(phrase('appEntryOutside'));
 	}
 	const installedDirectory = path.join(appsRoot(), id);
 	if (readAppManifestFromDirectory(installedDirectory)) {
-		throw new Error(`An installed app already uses the ID “${id}”.`);
+		throw new Error(phrase('appIdTaken', { id }));
 	}
 	const paths = debugAppPaths();
 	if (

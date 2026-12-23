@@ -4,6 +4,7 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import type { CookiesSetDetails } from 'electron';
 import { withCopy } from './query';
+import { phrase } from '../phrase';
 
 // Chromium on macOS and Linux encrypts saved passwords and cookie values with AES-128-CBC under a
 // key derived from a password the system keeps: the Keychain on macOS, the keyring on Linux. Started
@@ -22,7 +23,7 @@ export function mockKey(): Buffer {
 export function keychainKey(service: string): Promise<Buffer> {
 	return new Promise((resolve, reject) => {
 		execFile('/usr/bin/security', ['find-generic-password', '-w', '-s', service], { timeout: 120_000 }, (error, stdout) => {
-			if (error) reject(new Error(`${service} was not opened: the Keychain did not allow it.`));
+			if (error) reject(new Error(phrase('keychainRefused', { service })));
 			else resolve(derive(String(stdout).trim()));
 		});
 	});

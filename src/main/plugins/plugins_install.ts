@@ -16,6 +16,7 @@ import { pluginsRoot } from './plugins_root';
 import { refreshPlugins } from './plugins_scan';
 import { pluginsStore } from './plugins_store';
 import { validatePluginContents } from './plugins_validate_contents';
+import { phrase } from '../phrase';
 
 /** What a catalogue entry says the archive holds. */
 export interface ExpectedPlugin {
@@ -40,14 +41,14 @@ export async function installPlugin(
 		await cp(source, staging, { recursive: true, errorOnExist: true, verbatimSymlinks: true });
 		const manifest = readPlugin(staging, expected?.id ?? null);
 		if (expected && manifest.version !== expected.version)
-			throw new Error(`The downloaded plugin is version ${manifest.version}, not the ${expected.version} the catalog lists.`);
+			throw new Error(phrase('pluginVersion', { version: manifest.version, version2: expected.version }));
 		validatePluginContents(staging, manifest);
 		const apps = pluginApps();
 		for (const id of manifest.contributes.apps) {
 			if (!isAppId(id))
 				throw new Error(`apps/${id}: app ids must use lowercase letters, digits, - and _.`);
 			const other = apps.find((app) => app.id === id && app.plugin.id !== manifest.id);
-			if (other) throw new Error(`apps/${id} is already provided by ${other.plugin.name}.`);
+			if (other) throw new Error(phrase('pluginAppTaken', { id, name: other.plugin.name }));
 		}
 		const destination = path.join(root, manifest.id);
 		signal?.throwIfAborted();
@@ -71,7 +72,7 @@ export async function installPlugin(
 		refreshPluginMcpServers(destination);
 		for (const { id } of listLocalMcpServers(path.join(destination, 'mcp')).servers) mcpPool.forget(id);
 		const installed = listPlugins().find((plugin) => plugin.id === manifest.id);
-		if (!installed) throw new Error('The plugin could not be read after installation.');
+		if (!installed) throw new Error(phrase('pluginUnreadable'));
 		return installed;
 	} finally {
 		await rm(staging, { recursive: true, force: true });

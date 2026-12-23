@@ -46,8 +46,7 @@ calls, local test pages).
   (`use_web_browser.ts`).
 - **Stop in the pane** (`Toolbar.tsx`, `Pane.tsx`): a Stop button in the toolbar while the agent
   of the chat on screen acts in the tab shown. It calls the chat's own Stop (`stopResponse`), so
-  the chat view updates as if Stop had been pressed there. The page is left as it was. Its label is
-  in English only, like the rest of the toolbar.
+  the chat view updates as if Stop had been pressed there. The page is left as it was.
 - **Description** rewritten for the pane with no product names. `background.ts` keeps its own,
   which still says "headless Chrome", and Chrome is what it launches.
 

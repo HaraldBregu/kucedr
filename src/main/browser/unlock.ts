@@ -1,9 +1,9 @@
 import type { BrowserTab, FrameWorld } from '../agent/tools/web/browser/pane';
 import { BrowserChannels } from '../../shared/ipc_channels_definitions';
 import { fillLogin } from './fill';
-import { LOCKED } from './passwords';
+import { phrase } from '../phrase';
 
-export const isLocked = (error: unknown): boolean => error instanceof Error && error.message === LOCKED;
+export const isLocked = (error: unknown): boolean => error instanceof Error && error.message === phrase('passwordsLocked');
 
 // Fills a picked login; while the saved passwords are locked, keeps the pick and asks the window
 // showing the tab for the primary password, then fills it once they are opened.

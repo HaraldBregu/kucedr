@@ -10,6 +10,7 @@ import type {
 	StoredProviderKind,
 } from '../shared/provider_types';
 import { accountToken } from './cloud/token';
+import { speak } from './speak';
 import { migrateStorageSettings } from './backup/store';
 import { migrateMcpStoreFromProviders } from './mcp/mcp_store_state';
 import { getTaskState, setTaskState, taskStorePath } from './tasks/tasks_store';
@@ -114,6 +115,7 @@ const store = openStore<AppSettingsState>({
 	accessPropertiesByDotNotation: false,
 	defaults: DEFAULT_APP_SETTINGS,
 });
+speak(getLanguage());
 
 type LegacyAppSettingsState = AppSettingsState & {
 	cloud?: unknown;
@@ -346,6 +348,7 @@ export function getLanguage(): AppLanguage {
 
 export function setLanguage(language: AppLanguage): void {
 	store.set('language', language);
+	speak(getLanguage());
 }
 
 export function getTheme(): AppTheme {

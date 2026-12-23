@@ -5,6 +5,7 @@ import { sealLine } from '../vault/seal_line';
 import { unsealLine } from '../vault/unseal_line';
 import { workspaceScope } from '../workspaces/scope';
 import type { Workspace } from '../workspaces/types';
+import { phrase } from '../phrase';
 
 export interface CaseEntry {
 	readonly seq: number;
@@ -71,7 +72,7 @@ export function logCase(kind: string, fields: Record<string, unknown>, workspace
 		appendFileSync(file, `${sealLine(JSON.stringify({ ...body, hash }))}\n`, { mode: 0o600 });
 		heads.set(file, { seq: body.seq, hash, size: size() });
 	} catch (error) {
-		throw new Error(`The log of this sealed case could not be written: ${error instanceof Error ? error.message : String(error)}`, {
+		throw new Error(phrase('caseLogFailed', { value: error instanceof Error ? error.message : String(error) }), {
 			cause: error,
 		});
 	}

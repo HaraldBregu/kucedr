@@ -20,10 +20,11 @@ import { sealedWorkspace } from './sealed';
 import { REMOVED } from './sweep';
 import { withinWorkspace } from './within';
 import { writeWorkspaces } from './write';
+import { phrase } from '../phrase';
 
 export async function removeWorkspace(id: string): Promise<LeftIndex | null> {
 	const record = readWorkspaces().find((entry) => entry.id === id);
-	if (!record) throw new Error('Workspace not found.');
+	if (!record) throw new Error(phrase('workspaceNotFound'));
 	const workspace = resolveWorkspace(id);
 	withinWorkspace(id, () => {
 		unscheduleRagIndexing();

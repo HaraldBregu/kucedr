@@ -1,5 +1,6 @@
 import http from 'node:http';
 import { getMcpOAuthRedirectUrl } from './redirect';
+import { phrase } from '../phrase';
 
 export function startOauthCallbackServer(
 	expectedState: string,
@@ -28,7 +29,7 @@ export function startOauthCallbackServer(
 			server.close();
 			if (!settled) {
 				settled = true;
-				rejectCode(new Error('OAuth authorization was cancelled.'));
+				rejectCode(new Error(phrase('oauthCancelled')));
 			}
 		};
 		const server = http.createServer((req, res) => {
@@ -50,24 +51,24 @@ export function startOauthCallbackServer(
 			const authCode = url.searchParams.get('code');
 			const error = url.searchParams.get('error');
 			if (!authCode && !error) {
-				res.writeHead(400).end('Missing authorization code.');
+				res.writeHead(400).end(phrase('oauthNoCode'));
 				return;
 			}
 			settled = true;
 			if (error) {
-				res.writeHead(400).end('Authorization failed. You can close this window.');
-				rejectCode(new Error(`OAuth authorization failed: ${error}`));
+				res.writeHead(400).end(phrase('oauthPageFailed'));
+				rejectCode(new Error(phrase('oauthFailed', { error })));
 			} else {
 				res
 					.writeHead(200, { 'Content-Type': 'text/html' })
-					.end('<html><body>Authorization response received. Return to Kucedr to finish connecting.</body></html>');
+					.end(`<html><body>${phrase('oauthPageDone')}</body></html>`);
 				resolveCode(authCode!);
 			}
 			close();
 		});
 		const timer = setTimeout(() => {
 			settled = true;
-			rejectCode(new Error('Timed out waiting for the OAuth callback.'));
+			rejectCode(new Error(phrase('oauthTimedOut')));
 			close();
 		}, timeoutMs);
 		server.once('error', (err) => {

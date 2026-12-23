@@ -3,6 +3,7 @@ import type { McpServerInfo } from '../../shared/mcp_types';
 import { getLocalMcpEnvironment } from './mcp_store_state';
 import { localMcpIdentity } from './mcp_local_identity';
 import { parseMcpUrl } from './url';
+import { phrase } from '../phrase';
 
 /** Validates one local server entry; only `servers.json` entries may use the http transport. */
 export function parseLocalMcpServer(
@@ -13,7 +14,7 @@ export function parseLocalMcpServer(
 	allowHttp = false
 ): McpServerInfo {
 	if (!value || typeof value !== 'object' || Array.isArray(value)) {
-		throw new Error(`${file} must contain an object.`);
+		throw new Error(phrase('mcpObject', { file }));
 	}
 
 	const manifest = value as Record<string, unknown>;
@@ -22,27 +23,27 @@ export function parseLocalMcpServer(
 			? manifest.id.trim().toLowerCase()
 			: fallbackId.toLowerCase();
 	if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id)) {
-		throw new Error('Server ID must use lowercase letters, numbers, and single hyphens.');
+		throw new Error(phrase('mcpIdRule'));
 	}
 	if (allowHttp && manifest.type === 'http') {
 		if (typeof manifest.url !== 'string' || !manifest.url.trim()) {
-			throw new Error('A non-empty url is required.');
+			throw new Error(phrase('mcpUrl'));
 		}
 		parseMcpUrl(manifest.url.trim());
 	} else if (manifest.type !== undefined && manifest.type !== 'stdio') {
 		throw new Error(
 			allowHttp
-				? 'type must be "stdio" or "http".'
-				: 'Local MCP manifests only support the stdio transport.'
+				? phrase('mcpType')
+				: phrase('mcpManifestStdio')
 		);
 	} else if (typeof manifest.command !== 'string' || !manifest.command.trim()) {
-		throw new Error('A non-empty command is required.');
+		throw new Error(phrase('mcpCommand'));
 	}
 	if (
 		manifest.args !== undefined &&
 		(!Array.isArray(manifest.args) || manifest.args.some((item) => typeof item !== 'string'))
 	) {
-		throw new Error('Arguments must be an array of strings.');
+		throw new Error(phrase('mcpArguments'));
 	}
 	if (
 		manifest.env !== undefined &&
@@ -51,26 +52,26 @@ export function parseLocalMcpServer(
 			Array.isArray(manifest.env) ||
 			Object.values(manifest.env).some((item) => typeof item !== 'string'))
 	) {
-		throw new Error('Environment variables must be a string-to-string object.');
+		throw new Error(phrase('mcpEnvironment'));
 	}
 	if (
 		manifest.require_approval !== undefined &&
 		manifest.require_approval !== 'always' &&
 		manifest.require_approval !== 'never'
 	) {
-		throw new Error('require_approval must be "always" or "never".');
+		throw new Error(phrase('mcpApproval'));
 	}
 	if (manifest.enabled !== undefined && typeof manifest.enabled !== 'boolean') {
-		throw new Error('enabled must be a boolean.');
+		throw new Error(phrase('mcpEnabled'));
 	}
 	if (manifest.defer_loading !== undefined && typeof manifest.defer_loading !== 'boolean') {
-		throw new Error('defer_loading must be a boolean.');
+		throw new Error(phrase('mcpDefer'));
 	}
 	if (manifest.cwd !== undefined && typeof manifest.cwd !== 'string') {
-		throw new Error('cwd must be a string.');
+		throw new Error(phrase('mcpCwd'));
 	}
 	if (manifest.name !== undefined && typeof manifest.name !== 'string') {
-		throw new Error('name must be a string.');
+		throw new Error(phrase('mcpName'));
 	}
 
 	const shared = {

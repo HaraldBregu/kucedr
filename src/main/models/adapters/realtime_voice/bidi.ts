@@ -12,6 +12,7 @@ import type {
 	RealtimeVoiceProviderSpec,
 } from './realtime_voice_types';
 import { REALTIME_CONNECT_TIMEOUT_MS } from './realtime_voice_types';
+import { phrase } from '../../../phrase';
 
 interface BidiMessage {
 	setupComplete?: object;
@@ -38,7 +39,7 @@ export function createBidiVoiceAdapter(
 	return {
 		async connect(request, emit, signal) {
 			signal?.throwIfAborted();
-			if (!provider.apiKey) throw new Error(`${provider.name} API key not configured.`);
+			if (!provider.apiKey) throw new Error(phrase('apiKeyMissing', { provider: provider.name }));
 			const url = realtimeVoiceSocketUrl(model, request.options, provider.name);
 			url.searchParams.set('key', provider.apiKey);
 			const socket = socketFactory(url.toString());
@@ -52,7 +53,7 @@ export function createBidiVoiceAdapter(
 			const calls = new Map<string, string>();
 			const send = (event: object): void => {
 				if (closed || socket.readyState !== WebSocket.OPEN)
-					throw new Error(`${provider.name} voice connection is closed.`);
+					throw new Error(phrase('voiceClosed', { name: provider.name }));
 				socket.send(JSON.stringify(event));
 			};
 			const beginResponse = (): string => {
@@ -89,7 +90,7 @@ export function createBidiVoiceAdapter(
 			await new Promise<void>((resolve, reject) => {
 				let ready = false;
 				const timer = setTimeout(() => {
-					reject(new Error(`${provider.name} voice connection timed out.`));
+					reject(new Error(phrase('voiceTimedOut', { name: provider.name })));
 					void stop();
 				}, REALTIME_CONNECT_TIMEOUT_MS);
 				timer.unref?.();
@@ -135,7 +136,7 @@ export function createBidiVoiceAdapter(
 					try {
 						event = JSON.parse(data.toString()) as BidiMessage;
 					} catch {
-						emit({ type: 'error', message: `${provider.name} voice returned an invalid message.` });
+						emit({ type: 'error', message: phrase('voiceInvalid', { name: provider.name }) });
 						return;
 					}
 					if (event.setupComplete) {
@@ -154,7 +155,7 @@ export function createBidiVoiceAdapter(
 						resolve();
 					}
 					if (event.error) {
-						const error = new Error(event.error.message || `${provider.name} voice request failed.`);
+						const error = new Error(event.error.message || phrase('voiceRequestFailed', { name: provider.name }));
 						if (!ready) {
 							clearTimeout(timer);
 							reject(error);
@@ -234,19 +235,19 @@ export function createBidiVoiceAdapter(
 				socket.on('error', () => {
 					clearTimeout(timer);
 					if (!ready) {
-						reject(new Error(`${provider.name} voice connection failed.`));
+						reject(new Error(phrase('voiceFailed', { name: provider.name })));
 						void stop();
-					} else emit({ type: 'error', message: `${provider.name} voice connection failed.` });
+					} else emit({ type: 'error', message: phrase('voiceFailed', { name: provider.name }) });
 				});
 				socket.on('close', (code, reason) => {
 					clearTimeout(timer);
 					signal?.removeEventListener('abort', abort);
 					const error = closed
 						? null
-						: realtimeVoiceCloseError(code, reason, `${provider.name} voice connection closed`);
+						: realtimeVoiceCloseError(code, reason, phrase('voiceClosedWhy', { name: provider.name }));
 					closed = true;
 					if (!ready)
-						reject(error ?? new Error(`${provider.name} voice connection closed before setup.`));
+						reject(error ?? new Error(phrase('voiceClosedEarly', { name: provider.name })));
 					else if (error) emit({ type: 'error', message: error.message });
 					else emit({ type: 'closed' });
 				});
@@ -255,7 +256,7 @@ export function createBidiVoiceAdapter(
 			return {
 				async appendAudio(audio) {
 					if (socket.bufferedAmount + audio.length > REALTIME_VOICE_MAX_AUDIO_BASE64_LENGTH)
-						throw new Error(`${provider.name} voice transport queue is full.`);
+						throw new Error(phrase('voiceTransportFull', { name: provider.name }));
 					send({ realtimeInput: { audio: { data: audio, mimeType: `audio/pcm;rate=${REALTIME_VOICE_SAMPLE_RATE}` } } });
 				},
 				async interrupt() {

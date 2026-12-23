@@ -55,6 +55,7 @@ import { outbound } from '../../shield/outbound';
 import { emit, emitLimited } from '../../events';
 import type { CodingSessions } from '../../coding/background';
 import { mainCall } from '../../../shared/main_call';
+import { phrase } from '../../phrase';
 
 export interface ToolCallSecurityContext {
 	runId: string;
@@ -279,7 +280,7 @@ export async function* runToolCall(
 						{
 							id: 'screen-source',
 							header: 'Screen',
-							question: 'Choose the display or window to record.',
+							question: phrase('screenQuestion'),
 							options: (
 								canonicalInput.sources as Array<{ id: string; name: string; type: string }>
 							).map((source) => ({

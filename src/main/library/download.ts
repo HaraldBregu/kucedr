@@ -3,6 +3,7 @@ import { constants } from 'node:fs';
 import path from 'node:path';
 import { dialog, type BrowserWindow } from 'electron';
 import { currentWorkspace } from '../workspaces/current';
+import { phrase } from '../phrase';
 
 export async function downloadLibraryFiles(
 	window: BrowserWindow,
@@ -21,11 +22,11 @@ export async function downloadLibraryFiles(
 				inside.startsWith(`..${path.sep}`) ||
 				path.isAbsolute(inside)
 			) {
-				throw new Error('Library file path must stay inside the library.');
+				throw new Error(phrase('libraryFileInside'));
 			}
 			const source = await realpath(candidate);
 			if (source !== candidate || !(await stat(source)).isFile()) {
-				throw new Error('Library path is not a regular file.');
+				throw new Error(phrase('libraryNotFile'));
 			}
 			return { source, relativePath: inside };
 		})
@@ -53,7 +54,7 @@ export async function downloadLibraryFiles(
 			if (error.code !== 'ENOENT') throw error;
 			return undefined;
 		});
-		if (existing) throw new Error('The chosen folder already has a file with the same name.');
+		if (existing) throw new Error(phrase('downloadNameTaken'));
 	}
 	for (const { source, destination } of copies) {
 		await mkdir(path.dirname(destination), { recursive: true });

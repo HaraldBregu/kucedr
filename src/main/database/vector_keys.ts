@@ -5,6 +5,7 @@ import { pluginSettings } from '../plugins/plugins_settings';
 import { openStore } from '../shared/open_store';
 import { userDataLocation } from '../shared/user_data_location';
 import { isSafeStorageAvailable } from '../shared/safe_storage';
+import { phrase } from '../phrase';
 
 const store = openStore<{ keys: Record<string, string> }>({
 	name: 'vector',
@@ -22,12 +23,12 @@ export function vectorScriptKey(name: string): string | undefined {
 		return name === 'vector-db' && !disabledPlugins().has('pinecone')
 			? pluginSettings('pinecone').apiKey
 			: undefined;
-	if (!isSafeStorageAvailable()) throw new Error('Secure storage is unavailable.');
+	if (!isSafeStorageAvailable()) throw new Error(phrase('secureStorage'));
 	return safeStorage.decryptString(Buffer.from(encrypted, 'base64'));
 }
 
 export function saveVectorScriptKey(name: string, apiKey: string): void {
-	if (!isSafeStorageAvailable()) throw new Error('Secure storage is unavailable.');
+	if (!isSafeStorageAvailable()) throw new Error(phrase('secureStorage'));
 	store.set('keys', {
 		...store.get('keys'),
 		[name]: safeStorage.encryptString(apiKey).toString('base64'),

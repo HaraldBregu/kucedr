@@ -1,9 +1,10 @@
 import { SttProviderAuthError, SttProviderRequestError } from './stt_errors';
 import type { SttAdapter, SttAdapterTranscriptionRequest, SttProviderSpec } from './stt_types';
 import type { SttTranscriptionResult } from '../../../../shared/stt_transcription';
+import { phrase } from '../../../phrase';
 
 export function createGenerationSttAdapter(provider: SttProviderSpec): SttAdapter {
-	if (!provider.apiKey) throw new SttProviderAuthError(`${provider.name} API key not configured.`);
+	if (!provider.apiKey) throw new SttProviderAuthError(phrase('apiKeyMissing', { provider: provider.name }));
 	return { transcribe: (request) => transcribe(provider, request) };
 }
 
@@ -61,7 +62,7 @@ async function transcribe(
 	};
 	if (result.code || typeof result.output?.text !== 'string')
 		throw new SttProviderRequestError(
-			`${provider.name}: ${result.message || 'response contained no transcript'}`
+			`${provider.name}: ${result.message || phrase('noTranscript')}`
 		);
 	return {
 		text: result.output.text,

@@ -6,6 +6,7 @@ import { ragVectorStore } from './vector';
 import { adoptRagManifest } from './adopt';
 import { ragService } from './service';
 import path from 'node:path';
+import { phrase } from '../../../phrase';
 
 export function getRagStatus(): RagStatus {
 	const configuration = getRagConfiguration();
@@ -66,7 +67,7 @@ export function getRagStatus(): RagStatus {
 					files: new Set(matching.map((source) => source.path)).size,
 					chunks: matching.reduce((total, source) => total + source.chunks, 0),
 					indexedAt: index?.completedAt ?? null,
-					error: skipped?.length ? `${skipped.length} source files skipped` : job.error,
+					error: skipped?.length ? phrase('knowledgeSkipped', { count: skipped.length }) : job.error,
 				};
 			}),
 		};

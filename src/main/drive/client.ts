@@ -14,6 +14,7 @@ import {
 	type DriveSyncResult,
 	type DriveUpdateInput,
 } from '../../shared/drive_types';
+import { phrase } from '../phrase';
 
 const BASE = 'https://www.googleapis.com';
 const FIELDS = 'id,name,mimeType,description,parents,size,modifiedTime,webViewLink,properties,md5Checksum,trashed';
@@ -23,10 +24,10 @@ const STREAMED = 5 * 1024 * 1024;
 export class DriveClient {
 	private async request(path: string, init: RequestInit = {}): Promise<Response> {
 		const state = getMcpOauth(DRIVE_MCP_ID);
-		if (!state.tokens?.access_token) throw new Error('Connect Google Drive first.');
+		if (!state.tokens?.access_token) throw new Error(phrase('driveConnect'));
 		const { client_id: configuredClientId, client_secret: clientSecret } = pluginSettings(DRIVE_PLUGIN_ID);
 		if (!configuredClientId || state.tokensClientId !== configuredClientId)
-			throw new Error('Google Drive credentials changed. Connect again.');
+			throw new Error(phrase('driveChanged'));
 		const send = (token: string): Promise<Response> => fetch(new URL(path, BASE), {
 			...init,
 			headers: { ...init.headers, Authorization: `Bearer ${token}` },
@@ -34,20 +35,20 @@ export class DriveClient {
 		let response = await send(state.tokens.access_token);
 		if (response.status === 401 && state.tokens.refresh_token) {
 			const clientId = configuredClientId;
-			if (!clientSecret) throw new Error('Google OAuth client credentials are missing.');
+			if (!clientSecret) throw new Error(phrase('driveClient'));
 			const refresh = await fetch('https://oauth2.googleapis.com/token', {
 				method: 'POST',
 				headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
 				body: new URLSearchParams({ client_id: clientId, client_secret: clientSecret, refresh_token: state.tokens.refresh_token, grant_type: 'refresh_token' }),
 			});
-			if (!refresh.ok) throw new Error('Google Drive session expired. Connect again.');
+			if (!refresh.ok) throw new Error(phrase('driveExpired'));
 			const tokens = await refresh.json() as { access_token: string; expires_in?: number; token_type?: string };
 			saveMcpOauth(DRIVE_MCP_ID, { ...state, tokens: { ...state.tokens, ...tokens } });
 			response = await send(tokens.access_token);
 		}
 		if (!response.ok) {
 			const detail = (await response.text()).slice(0, 500);
-			throw new Error(`Google Drive request failed (${response.status}): ${detail}`);
+			throw new Error(phrase('driveFailed', { status: response.status, detail }));
 		}
 		return response;
 	}
@@ -85,13 +86,13 @@ export class DriveClient {
 
 	async read(id: string): Promise<{ file: DriveFile; content: string }> {
 		const file = await this.file(id);
-		if (file.mimeType === FOLDER) throw new Error('A folder has no file content.');
+		if (file.mimeType === FOLDER) throw new Error(phrase('driveFolderContent'));
 		const native = file.mimeType.startsWith('application/vnd.google-apps.');
 		const exportType = file.mimeType === 'application/vnd.google-apps.document' ? 'text/plain'
 			: file.mimeType === 'application/vnd.google-apps.spreadsheet' ? 'text/csv' : undefined;
-		if (native && !exportType) throw new Error('Open this Google file in its native editor or download it.');
+		if (native && !exportType) throw new Error(phrase('driveNative'));
 		if (!native && !file.mimeType.startsWith('text/') && !['application/json', 'application/xml', 'application/javascript'].includes(file.mimeType))
-			throw new Error('Download this file to view its binary content.');
+			throw new Error(phrase('driveBinary'));
 		const path = exportType
 			? `/drive/v3/files/${encodeURIComponent(id)}/export?mimeType=${encodeURIComponent(exportType)}`
 			: `/drive/v3/files/${encodeURIComponent(id)}?alt=media`;
@@ -112,7 +113,7 @@ export class DriveClient {
 	}
 
 	async create(input: DriveCreateInput): Promise<DriveFile> {
-		if (!input?.name?.trim()) throw new Error('File name is required.');
+		if (!input?.name?.trim()) throw new Error(phrase('driveName'));
 		if (input.mimeType === FOLDER) {
 			const response = await this.request(`/drive/v3/files?fields=${encodeURIComponent(FIELDS)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: input.name, mimeType: FOLDER, parents: input.parentId ? [input.parentId] : undefined }) });
 			return response.json() as Promise<DriveFile>;
@@ -132,7 +133,7 @@ export class DriveClient {
 			await this.request(`/drive/v3/files/${encodeURIComponent(id)}?${params}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(metadata) });
 		}
 		if (input.content !== undefined) {
-			if (current.mimeType.startsWith('application/vnd.google-apps.')) throw new Error('Edit Google Docs content in its native editor.');
+			if (current.mimeType.startsWith('application/vnd.google-apps.')) throw new Error(phrase('driveDocs'));
 			await this.request(`/upload/drive/v3/files/${encodeURIComponent(id)}?uploadType=media&fields=${encodeURIComponent(FIELDS)}`, { method: 'PATCH', headers: { 'Content-Type': current.mimeType }, body: input.content });
 		}
 		return this.file(id);
@@ -144,7 +145,7 @@ export class DriveClient {
 
 	async downloadInfo(id: string): Promise<{ file: DriveFile; name: string }> {
 		const file = await this.file(id);
-		if (file.mimeType === FOLDER) throw new Error('A folder cannot be downloaded as a file.');
+		if (file.mimeType === FOLDER) throw new Error(phrase('driveFolder'));
 		const native = file.mimeType.startsWith('application/vnd.google-apps.');
 		return { file, name: basename(native ? `${file.name}.pdf` : file.name) };
 	}
@@ -155,7 +156,7 @@ export class DriveClient {
 			? `/drive/v3/files/${encodeURIComponent(id)}/export?mimeType=application%2Fpdf`
 			: `/drive/v3/files/${encodeURIComponent(id)}?alt=media`;
 		const response = await this.request(path);
-		if (!response.body) throw new Error('Google Drive returned no file content.');
+		if (!response.body) throw new Error(phrase('driveEmpty'));
 		await pipeline(Readable.fromWeb(response.body as never), createWriteStream(destination));
 	}
 
@@ -167,7 +168,7 @@ export class DriveClient {
 			body: JSON.stringify(existing ? {} : { name, mimeType, parents: [parentId] }),
 		});
 		const location = session.headers.get('location');
-		if (!location) throw new Error('Google Drive returned no upload address.');
+		if (!location) throw new Error(phrase('driveNoUpload'));
 		const response = await fetch(location, {
 			method: 'PUT',
 			headers: { 'Content-Type': mimeType, 'Content-Length': String(size) },
@@ -175,7 +176,7 @@ export class DriveClient {
 			duplex: 'half',
 		} as RequestInit);
 		if (!response.ok)
-			throw new Error(`Google Drive request failed (${response.status}): ${(await response.text()).slice(0, 500)}`);
+			throw new Error(phrase('driveFailed', { status: response.status, detail: (await response.text()).slice(0, 500) }));
 	}
 
 	async sync(folderPath: string): Promise<DriveSyncResult> {

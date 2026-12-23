@@ -11,6 +11,7 @@ import type { KeyedLimiter } from '../limiter';
 import { retainedUser } from './retained';
 import { summarize } from './summarize';
 import { SESSION_MESSAGES_BACKUP_FILE, SESSION_MESSAGES_FILE } from '../session/session_types';
+import { phrase } from '../../phrase';
 
 export async function compactConversation(
 	config: Config,
@@ -30,7 +31,7 @@ export async function compactConversation(
 	const summary = await summarize(previous, resolvedSessionId, model, providerLimiter, (event) =>
 		traceCall(root, resolvedSessionId, event)
 	);
-	if (!summary.trim()) throw new Error('Conversation compaction produced an empty summary.');
+	if (!summary.trim()) throw new Error(phrase('compactEmpty'));
 
 	const next = [{ role: 'summary' as const, content: summary.trim() }, ...retained];
 	const folder = sessionFolderName(resolvedSessionId);

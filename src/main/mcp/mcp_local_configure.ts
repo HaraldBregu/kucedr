@@ -8,6 +8,7 @@ import { readLocalMcpServer } from './mcp_local_read';
 import { mcpLocalDiscoveryRoots, mcpLocalRoot } from './mcp_local_root';
 import { setLocalMcpEnvironment, setMcpServerInstalled } from './mcp_store_state';
 import { localMcpIdentity } from './mcp_local_identity';
+import { phrase } from '../phrase';
 
 export function configureLocalMcpServer(
 	id: string,
@@ -17,15 +18,15 @@ export function configureLocalMcpServer(
 	const serverId = id.trim().toLowerCase();
 	if (!serverId) throw new Error('Connector ID is required.');
 	if (!input || input.type !== 'stdio')
-		throw new Error('Local MCP servers require stdio configuration.');
+		throw new Error(phrase('mcpStdioOnly'));
 	if (typeof input.command !== 'string' || !input.command.trim()) {
-		throw new Error('A non-empty command is required.');
+		throw new Error(phrase('mcpCommand'));
 	}
 	if (
 		input.args !== undefined &&
 		(!Array.isArray(input.args) || input.args.some((item) => typeof item !== 'string'))
 	) {
-		throw new Error('Arguments must be an array of strings.');
+		throw new Error(phrase('mcpArguments'));
 	}
 	if (
 		input.env !== undefined &&
@@ -34,23 +35,23 @@ export function configureLocalMcpServer(
 			Array.isArray(input.env) ||
 			Object.values(input.env).some((item) => typeof item !== 'string'))
 	) {
-		throw new Error('Environment variables must be a string-to-string object.');
+		throw new Error(phrase('mcpEnvironment'));
 	}
 	if (input.cwd !== undefined && typeof input.cwd !== 'string') {
-		throw new Error('cwd must be a string.');
+		throw new Error(phrase('mcpCwd'));
 	}
 	if (
 		input.require_approval !== undefined &&
 		input.require_approval !== 'always' &&
 		input.require_approval !== 'never'
 	) {
-		throw new Error('require_approval must be "always" or "never".');
+		throw new Error(phrase('mcpApproval'));
 	}
 	if (input.defer_loading !== undefined && typeof input.defer_loading !== 'boolean') {
-		throw new Error('defer_loading must be a boolean.');
+		throw new Error(phrase('mcpDefer'));
 	}
 	if (input.enabled !== undefined && typeof input.enabled !== 'boolean') {
-		throw new Error('enabled must be a boolean.');
+		throw new Error(phrase('mcpEnabled'));
 	}
 
 	const localRoot = path.resolve(root);
@@ -58,7 +59,7 @@ export function configureLocalMcpServer(
 	const discovered = listLocalMcpServers(searchRoots).servers.find(
 		(entry) => entry.id === serverId
 	);
-	if (!discovered?.path) throw new Error(`No local MCP server "${id}".`);
+	if (!discovered?.path) throw new Error(phrase('mcpNoLocal', { id }));
 	let server = discovered;
 	let serverPath = discovered.path;
 
@@ -69,19 +70,19 @@ export function configureLocalMcpServer(
 	if (declared) {
 		serverPath = path.join(localRoot, serverId);
 		if (existsSync(path.join(serverPath, 'mcp.json')))
-			throw new Error(`A local MCP server with ID "${serverId}" already exists.`);
+			throw new Error(phrase('mcpLocalExists', { serverId }));
 	} else if (!isInstalled) {
 		const importResult = importLocalMcpServers([serverPath], root);
 		if (importResult.imported.length === 0) {
 			throw new Error(
-				importResult.skipped[0]?.reason ?? `Unable to configure local MCP server "${id}".`
+				importResult.skipped[0]?.reason ?? phrase('mcpNotConfigured', { id })
 			);
 		}
 		serverPath = path.resolve(root, server.id);
 		server = readLocalMcpServer(serverPath);
 	}
 	if (server.data.type !== 'stdio')
-		throw new Error('Local MCP servers require stdio configuration.');
+		throw new Error(phrase('mcpStdioOnly'));
 	const serverData = server.data;
 
 	const manifestPath = path.join(serverPath, 'mcp.json');
@@ -112,7 +113,7 @@ export function configureLocalMcpServer(
 	}
 
 	const configured = readLocalMcpServer(serverPath);
-	if (configured.data.type !== 'stdio') throw new Error('Expected a local MCP server.');
+	if (configured.data.type !== 'stdio') throw new Error(phrase('mcpExpectedLocal'));
 	// Values left empty, or no env at all, keep what is stored while the program stays the same.
 	const same = localMcpIdentity(configured.data) === localMcpIdentity(serverData);
 	const stored = same ? serverData.env : undefined;

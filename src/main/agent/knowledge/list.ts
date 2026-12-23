@@ -5,6 +5,7 @@ import { lstat, opendir } from 'node:fs/promises';
 import path from 'node:path';
 import { validateFilePath } from '../files/validate';
 import { KNOWLEDGE_MAX_DEPTH, KNOWLEDGE_MAX_ENTRIES } from './limits';
+import { phrase } from '../../phrase';
 
 export async function listKnowledgeFiles(
 	root: string,
@@ -23,7 +24,7 @@ export async function listKnowledgeFiles(
 	const pending = [{ relative: '', depth: 0 }];
 	const files: string[] = [];
 	if (++budget.entries > KNOWLEDGE_MAX_ENTRIES)
-		throw new Error('Knowledge folder exceeds the entry limit.');
+		throw new Error(phrase('knowledgeEntryLimit'));
 	while (pending.length > 0) {
 		signal?.throwIfAborted();
 		const current = pending.pop()!;
@@ -40,7 +41,7 @@ export async function listKnowledgeFiles(
 				signal?.throwIfAborted();
 				if (entry.name.startsWith('.') || entry.name === 'node_modules') continue;
 				if (++budget.entries > KNOWLEDGE_MAX_ENTRIES)
-					throw new Error('Knowledge folder exceeds the entry limit.');
+					throw new Error(phrase('knowledgeEntryLimit'));
 				const relative = path.join(current.relative, entry.name);
 				const stat = await lstat(path.join(canonicalRoot, relative)).catch(
 					(error: NodeJS.ErrnoException) => {
@@ -52,7 +53,7 @@ export async function listKnowledgeFiles(
 				else if (stat?.isDirectory()) pending.push({ relative, depth: current.depth + 1 });
 				else if (stat?.isFile()) files.push(relative);
 				if (JSON.stringify(validateFilePath(directory)) !== identity)
-					throw new Error('Knowledge directory changed while listing.');
+					throw new Error(phrase('knowledgeListingChanged'));
 			}
 		} catch (error) {
 			signal?.throwIfAborted();

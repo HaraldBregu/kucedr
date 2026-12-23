@@ -4,6 +4,7 @@ import path from 'node:path';
 import { workspaceFileType } from '../../shared/workspace';
 import { resolveWorkspaceFile } from './workspace';
 import { workspaceEntryName } from './workspace_name';
+import { phrase } from '../phrase';
 
 export async function importWorkspaceAsset(
 	root: string,
@@ -13,7 +14,7 @@ export async function importWorkspaceAsset(
 ): Promise<string> {
 	const normalizedName = workspaceEntryName(name).replace(/[\s()<>[\]#%?]+/g, '-');
 	if (!['image', 'audio', 'video', 'pdf'].includes(workspaceFileType(normalizedName).kind)) {
-		throw new Error('Workspace file is not a supported asset.');
+		throw new Error(phrase('assetUnsupported'));
 	}
 	const assets = path.join(path.dirname(await resolveWorkspaceFile(root, documentPath)), 'assets');
 	await fs.mkdir(assets, { recursive: true });

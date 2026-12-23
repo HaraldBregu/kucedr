@@ -37,6 +37,7 @@ import {
 	getProviderId as getTranscribeProviderId,
 	setSelection as setTranscribeSelection,
 } from '../../selection';
+import { phrase } from '../../../phrase';
 
 const realtimeSessions = new Map<string, SttActiveRealtimeSession>();
 
@@ -84,7 +85,7 @@ export function saveSelection(
 		)
 	) {
 		throw new SttProviderUnsupportedError(
-			`Speech-to-text model does not support ${apiTypes.join(' or ')} transcription: ${modelLabel(normalizedProviderId, normalizedModelId)}`
+			phrase('sttModelTypes', { apiTypes: apiTypes.join(' or '), normalizedProviderId: modelLabel(normalizedProviderId, normalizedModelId) })
 		);
 	}
 	setTranscribeSelection(mode ?? 'transcribe', normalizedProviderId, normalizedModelId);
@@ -133,7 +134,7 @@ export async function startRealtime(
 	const adapter = buildSttAdapter(provider, model.name);
 	if (!adapter.startRealtime) {
 		throw new SttProviderUnsupportedError(
-			`Speech-to-text provider does not support realtime transcription: ${provider.name}`
+			phrase('sttNoRealtime', { name: provider.name })
 		);
 	}
 
@@ -189,12 +190,12 @@ export async function cancelRealtime(sessionId: string): Promise<void> {
 
 function resolveProviderId(providerId: string | undefined): string {
 	const fallback = providerId ?? defaultProviderId('speech-to-text');
-	if (!fallback) throw new SttProviderUnsupportedError('No speech-to-text provider is installed.');
+	if (!fallback) throw new SttProviderUnsupportedError(phrase('sttNone'));
 	const normalized = normalizeProviderId(fallback);
 	if (supportsCapability(normalized, 'speech-to-text')) {
 		return normalized;
 	}
-	throw new SttProviderUnsupportedError(`Speech-to-text provider is not supported: ${normalized}`);
+	throw new SttProviderUnsupportedError(phrase('sttUnsupported', { normalized }));
 }
 
 function resolveModelId(
@@ -205,7 +206,7 @@ function resolveModelId(
 	if (modelId) {
 		if (!supportsSpeechToTextApiType(providerId, modelId, apiType)) {
 			throw new SttProviderUnsupportedError(
-				`Speech-to-text model does not support ${apiType} transcription: ${modelLabel(providerId, modelId)}`
+				phrase('sttModelTypes', { apiTypes: apiType, normalizedProviderId: modelLabel(providerId, modelId) })
 			);
 		}
 		return modelId;
@@ -216,7 +217,7 @@ function resolveModelId(
 	);
 	if (!model) {
 		throw new SttProviderUnsupportedError(
-			`Speech-to-text provider has no ${apiType} transcription model: ${defaultProvider(providerId)?.name ?? providerId}`
+			phrase('sttNoModel', { apiType, name: defaultProvider(providerId)?.name ?? providerId })
 		);
 	}
 	return model.id;
@@ -230,7 +231,7 @@ function modelLabel(providerId: string, modelId: string): string {
 function resolveProvider(providerId: string, model: CatalogModel): SttProviderSpec {
 	const provider = getProviderSpecFromProviderStore(providerId, model);
 	if (!provider.apiKey) {
-		throw new SttProviderAuthError(`${provider.name} API key not configured.`);
+		throw new SttProviderAuthError(phrase('apiKeyMissing', { provider: provider.name }));
 	}
 	return provider;
 }

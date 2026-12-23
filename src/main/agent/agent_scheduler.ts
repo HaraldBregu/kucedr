@@ -1,3 +1,5 @@
+import { phrase } from '../phrase';
+
 export type AgentRunPriority = 'high' | 'normal' | 'low';
 
 interface SchedulerOptions {
@@ -44,7 +46,7 @@ export class AgentRunScheduler {
 	run<T>(key: string, task: () => Promise<T>, options: SchedulerOptions = {}): Promise<T> {
 		return new Promise<T>((resolve, reject) => {
 			if (options.signal?.aborted) {
-				reject(options.signal.reason ?? new DOMException('Run cancelled.', 'AbortError'));
+				reject(options.signal.reason ?? new DOMException(phrase('runCancelled'), 'AbortError'));
 				return;
 			}
 			const entry: QueuedRun<T> = {
@@ -63,7 +65,7 @@ export class AgentRunScheduler {
 					const index = this.queue.indexOf(entry as QueuedRun<unknown>);
 					if (index === -1) return;
 					this.queue.splice(index, 1);
-					reject(options.signal?.reason ?? new DOMException('Run cancelled.', 'AbortError'));
+					reject(options.signal?.reason ?? new DOMException(phrase('runCancelled'), 'AbortError'));
 					this.pump();
 				};
 				options.signal.addEventListener('abort', entry.onAbort, { once: true });

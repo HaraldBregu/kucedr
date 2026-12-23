@@ -9,10 +9,11 @@ import { restoreHold } from './restore_hold';
 import { same } from './same';
 import { settleHold } from './settle';
 import { sync } from './sync';
+import { phrase, type PhraseKey } from '../phrase';
 
 // Folders whose files can run on this computer: plugin code and scripts, connector (MCP) servers
 // and their commands, and skills.
-export const CODE: Record<string, string> = { plugins: 'plugins', mcp: 'connector servers', skills: 'skills' };
+export const CODE: Record<string, PhraseKey> = { plugins: 'codePlugins', mcp: 'codeConnectors', skills: 'codeSkills' };
 
 // Restore must not bring code that runs before the user agrees. The script writes the restored files
 // of the code folders into `held.path` instead, and they are used only if the user chooses it. For a
@@ -57,13 +58,13 @@ export async function holdRestoredCode<T>(
 		if (changed.length) {
 			const options: MessageBoxOptions = {
 				type: 'warning',
-				buttons: ['Keep this computer’s', 'Use restored'],
+				buttons: [phrase('restoredKeep'), phrase('restoredUse')],
 				cancelId: 0,
 				defaultId: 0,
 				noLink: true,
-				message: `The backup has different ${changed.map((name) => CODE[name]).join(', ')}.`,
+				message: phrase('restoredDiffers', { value: changed.map((name) => phrase(CODE[name])).join(', ') }),
 				detail:
-					'They can run code on this computer, so they stay off until you choose. Use the restored ones only if you made this backup yourself.',
+					phrase('restoredWarning'),
 			};
 			const window = BrowserWindow.getFocusedWindow();
 			const { response } = await (window ? dialog.showMessageBox(window, options) : dialog.showMessageBox(options));

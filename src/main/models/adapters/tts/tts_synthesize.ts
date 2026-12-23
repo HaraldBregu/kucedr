@@ -16,6 +16,7 @@ import { buildSpeechAdapter } from './tts_factory';
 import { SpeechProviderAuthError, SpeechProviderUnsupportedError } from './tts_errors';
 import { getModelId, getProviderId, resolveOptions } from '../../selection';
 import type { SpeechProviderSpec } from './tts_types';
+import { phrase } from '../../../phrase';
 
 export async function synthesize(
 	request: SpeechSynthesisRequest,
@@ -49,7 +50,7 @@ function resolveProviderId(providerId: string): string {
 		return normalized;
 	}
 	throw new SpeechProviderUnsupportedError(
-		`Text-to-speech provider is not supported: ${normalized}`
+		phrase('ttsProviderUnsupported', { normalized })
 	);
 }
 
@@ -58,7 +59,7 @@ function resolveModelId(providerId: string, modelId: string | undefined): string
 	const normalized = modelId.trim();
 	if (!findModel(providerId, 'text-to-speech', normalized)) {
 		throw new SpeechProviderUnsupportedError(
-			`Text-to-speech model is not supported: ${providerId}/${normalized}`
+			phrase('ttsModelUnsupported', { providerId, normalized })
 		);
 	}
 	return normalized;
@@ -92,7 +93,7 @@ function resolveProvider(providerId: string, modelId: string): SpeechProviderSpe
 		spec.baseURL = model.url || spec.baseURL;
 	}
 	if (!spec.apiKey) {
-		throw new SpeechProviderAuthError(`${spec.name} API key not configured.`);
+		throw new SpeechProviderAuthError(phrase('apiKeyMissing', { provider: spec.name }));
 	}
 	return spec;
 }

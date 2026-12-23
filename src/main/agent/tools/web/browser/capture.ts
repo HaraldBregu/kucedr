@@ -1,10 +1,11 @@
 import { createDecipheriv } from 'node:crypto';
-import { LOCKED, offerFor, saveLogin, setNever } from '../../../../browser/passwords';
+import { offerFor, saveLogin, setNever } from '../../../../browser/passwords';
 import { BrowserChannels } from '../../../../../shared/ipc_channels_definitions';
 import { rememberForm } from '../../../../browser/forms';
 import { kept } from '../../../../browser/kept';
 import { workspaceScope } from '../../../../workspaces/scope';
 import { acting, paneEvents, type BrowserTab } from './pane';
+import { phrase } from '../../../../phrase';
 
 export const CAPTURE_PREFIX = 'kucedr-capture:';
 
@@ -66,7 +67,7 @@ export function answerOffer(tab: BrowserTab, answer: 'save' | 'never' | 'dismiss
 		if (answer === 'never') setNever(offer.url, true);
 	} catch (error) {
 		// Locked behind the primary password: the offer stays until the user opens them and saves.
-		if (error instanceof Error && error.message === LOCKED) {
+		if (error instanceof Error && error.message === phrase('passwordsLocked')) {
 			tab.pendingFill = undefined;
 			tab.host?.webContents.send(BrowserChannels.passwordsLocked, tab.id);
 			return;

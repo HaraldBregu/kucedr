@@ -29,6 +29,7 @@ import { conflictingMemories } from './conflicts';
 import { expiredMemories } from './expire';
 import { retireMemories } from './retire';
 import { tidyMemory } from './tidy';
+import { phrase } from '../phrase';
 
 const IDLE_MS = 120_000;
 const TIDY_MS = 24 * 60 * 60_000;
@@ -188,7 +189,7 @@ export class Memory implements MemoryService {
 		this.started = true;
 		await this.dependencies.sweep?.().catch(() => undefined);
 		await this.initialize().catch((error: unknown) => {
-			this.error = error instanceof Error ? error.message : 'Memory initialization failed.';
+			this.error = error instanceof Error ? error.message : phrase('memoryNotStarted');
 		});
 		await this.expire().catch(() => undefined);
 		this.caughtUp = false;
@@ -218,7 +219,7 @@ export class Memory implements MemoryService {
 		await this.lock(async () => {
 			const current = await this.read();
 			if (expected !== undefined && current !== expected)
-				throw new Error('Memory changed while editing. Reload before saving.');
+				throw new Error(phrase('memoryEdited'));
 			const previous = parseMemories(current);
 			const kept = new Set(parseMemories(markdown).map((entry) => entry.id));
 			await this.replace(
@@ -229,9 +230,9 @@ export class Memory implements MemoryService {
 	}
 	async remember(fact: string, source?: string): Promise<MemoryEntry> {
 		const text = fact.trim().replace(/\s+/gu, ' ');
-		if (!text || text.length > MEMORY_FACT_MAX_LENGTH) throw new Error('A memory fact is required.');
+		if (!text || text.length > MEMORY_FACT_MAX_LENGTH) throw new Error(phrase('memoryFact'));
 		if (privateContent(text))
-			throw new Error('Memory does not store credentials or sensitive private information.');
+			throw new Error(phrase('memorySensitive'));
 		this.invalidate();
 		return this.lock(async () => {
 			const markdown = await this.read();
@@ -259,15 +260,15 @@ export class Memory implements MemoryService {
 	}
 	async update(id: string, fact: string): Promise<void> {
 		const text = fact.trim().replace(/\s+/gu, ' ');
-		if (!text || text.length > MEMORY_FACT_MAX_LENGTH) throw new Error('A memory fact is required.');
+		if (!text || text.length > MEMORY_FACT_MAX_LENGTH) throw new Error(phrase('memoryFact'));
 		if (privateContent(text))
-			throw new Error('Memory does not store credentials or sensitive private information.');
+			throw new Error(phrase('memorySensitive'));
 		this.invalidate();
 		await this.lock(async () => {
 			const markdown = await this.read();
 			const entries = parseMemories(markdown);
 			const entry = entries.find((item) => item.id === id);
-			if (!entry) throw new Error('Memory changed while editing. Reload before saving.');
+			if (!entry) throw new Error(phrase('memoryEdited'));
 			const lines = markdown.split('\n');
 			const next = parseMemories(`- ${text}`)[0].id;
 			const other = next === id ? undefined : entries.find((item) => item.id === next);
@@ -385,7 +386,7 @@ export class Memory implements MemoryService {
 		this.active = work(signal)
 			.catch((error: unknown) => {
 				if (!controller.signal.aborted)
-					this.error = error instanceof Error ? error.message : 'Memory refresh failed.';
+					this.error = error instanceof Error ? error.message : phrase('memoryNotRefreshed');
 			})
 			.then(() => {
 				this.active = undefined;

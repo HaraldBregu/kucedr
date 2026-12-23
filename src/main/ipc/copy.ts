@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 
 import { resolveWorkspaceFile } from './workspace';
+import { phrase } from '../phrase';
 
 export async function copyIntoWorkspace(
 	root: string,
@@ -11,10 +12,10 @@ export async function copyIntoWorkspace(
 	const resolvedRoot = await fs.realpath(root);
 	const resolvedDestination = await resolveWorkspaceFile(root, destinationDirectoryPath || '.');
 	if (path.resolve(resolvedRoot, destinationDirectoryPath || '.') !== resolvedDestination) {
-		throw new Error('Workspace symlinks cannot be used as import destinations.');
+		throw new Error(phrase('symlinkImport'));
 	}
 	if (!(await fs.stat(resolvedDestination)).isDirectory()) {
-		throw new Error('Import destination is not a folder.');
+		throw new Error(phrase('importNotFolder'));
 	}
 	const imported: string[] = [];
 	for (const source of sources) {

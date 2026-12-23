@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type { Workspace } from '../workspaces/types';
 import { logCase, readCaseLog } from './log';
+import { phrase } from '../phrase';
 
 // DER, just enough for an RFC 3161 TimeStampReq: no dependency is needed for a fixed structure.
 function tlv(tag: number, body: Buffer): Buffer {
@@ -51,8 +52,8 @@ export function timestampService(workspace: Workspace): string {
 }
 
 export function setTimestampService(workspace: Workspace, url: string): void {
-	if (!workspace.case) throw new Error('Only a sealed case keeps a timestamp service.');
-	if (url && !/^https?:\/\//i.test(url)) throw new Error('Enter the service address, starting with https://.');
+	if (!workspace.case) throw new Error(phrase('timestampSealedOnly'));
+	if (url && !/^https?:\/\//i.test(url)) throw new Error(phrase('timestampAddress'));
 	mkdirSync(workspace.case, { recursive: true, mode: 0o700 });
 	writeFileSync(settingsFile(workspace), JSON.stringify({ url }), { mode: 0o600 });
 }
@@ -61,9 +62,9 @@ export function setTimestampService(workspace: Workspace, url: string): void {
 // the whole chain up to it in time. The token is kept in the case and the request is logged.
 export async function timestampLog(workspace: Workspace): Promise<{ file: string; digest: string }> {
 	const url = timestampService(workspace);
-	if (!workspace.case || !url) throw new Error('Choose a timestamp service for this case first.');
+	if (!workspace.case || !url) throw new Error(phrase('timestampChoose'));
 	const head = readCaseLog(workspace).at(-1);
-	if (!head) throw new Error('The case log is empty, so there is nothing to timestamp yet.');
+	if (!head) throw new Error(phrase('timestampEmpty'));
 	const digest = createHash('sha256').update(head.hash).digest();
 	const nonce = randomBytes(8);
 	nonce[0] = (nonce[0] & 0x7f) || 1;
@@ -73,16 +74,16 @@ export async function timestampLog(workspace: Workspace): Promise<{ file: string
 		body: new Uint8Array(timestampRequest(digest, nonce)),
 		signal: AbortSignal.timeout(30_000),
 	});
-	if (!response.ok) throw new Error(`The timestamp service answered ${response.status}.`);
+	if (!response.ok) throw new Error(phrase('timestampStatus', { status: response.status }));
 	const token = Buffer.from(await response.arrayBuffer());
 	const granted = status(token);
-	if (granted !== 0 && granted !== 1) throw new Error('The timestamp service did not grant the request.');
+	if (granted !== 0 && granted !== 1) throw new Error(phrase('timestampRefused'));
 	if (!token.includes(digest) || !token.includes(nonce))
-		throw new Error('The timestamp service answered with a token for another request, so nothing was saved.');
+		throw new Error(phrase('timestampOther'));
 	const directory = path.join(workspace.case, 'timestamps');
 	mkdirSync(directory, { recursive: true, mode: 0o700 });
 	const file = path.join(directory, `log-${head.seq}-${Date.now()}.tsr`);
-	if (existsSync(file)) throw new Error('A timestamp with that name is already there.');
+	if (existsSync(file)) throw new Error(phrase('timestampExists'));
 	writeFileSync(file, token, { mode: 0o600 });
 	logCase('timestamp', { service: url, entry: head.seq, digest: digest.toString('hex'), token: path.basename(file) }, workspace);
 	return { file, digest: digest.toString('hex') };

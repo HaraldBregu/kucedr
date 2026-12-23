@@ -14,6 +14,7 @@ import { pluginDirs } from '../../plugins/plugins_dirs';
 import { externalSources } from './skills_sources';
 import { SKILL_FILE } from './skills_limits';
 import { skillLoads } from '../../../shared/skill_loads';
+import { phrase } from '../../phrase';
 
 export function createSkillRegistrySnapshot(harness?: string): SkillRegistrySnapshot {
 	const skills: SkillInfo[] = [];
@@ -89,7 +90,7 @@ export function createSkillRegistrySnapshot(harness?: string): SkillRegistrySnap
 				const shadowed: SkillDiagnostic = {
 					level: 'warning',
 					code: 'duplicate-name',
-					message: `A ${source} skill named "${skill.name}" is shadowed by this ${existing.source} skill.`,
+					message: phrase('skillShadowed', { source, name: skill.name, source2: existing.source }),
 				};
 				diagnostics.push(shadowed);
 				existing.diagnostics = [...(existing.diagnostics ?? []), shadowed];

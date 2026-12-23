@@ -83,6 +83,7 @@ import type { EventBus } from '../event_bus';
 import type { WindowContextManager } from '../window_context';
 import type { IpcModule } from './core/module';
 import { TrustedRenderer } from './core/trusted';
+import { phrase } from '../phrase';
 
 const WISH_MS = 2_000;
 const LAYOUT_MS = 200;
@@ -101,8 +102,8 @@ const commandSchema = z.object({
 });
 function checkConnections(value: unknown): BrowserConnections {
 	const { tor, proxy } = z.object({ tor: z.string().trim().max(300), proxy: z.string().trim().max(300) }).parse(value);
-	if (tor && !HOST_PORT.test(tor)) throw new Error('Enter the Tor address as host:port, for example 127.0.0.1:9150.');
-	if (proxy && !acceptedProxy(proxy)) throw new Error('Enter the proxy as socks5://host:port or http://host:port.');
+	if (tor && !HOST_PORT.test(tor)) throw new Error(phrase('torAddress'));
+	if (proxy && !acceptedProxy(proxy)) throw new Error(phrase('proxyAddress'));
 	return { tor, proxy };
 }
 const viewSchema = z
@@ -212,18 +213,18 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 		trusted.query(BrowserChannels.bookmarks, () => library().bookmarks);
 		trusted.command(BrowserChannels.bookmarksAdd, (place) => {
 			const next = placeSchema.parse(place);
-			if (!/^https?:\/\/[^/\s]+/i.test(next.url)) throw new Error('Only web pages can be bookmarked.');
+			if (!/^https?:\/\/[^/\s]+/i.test(next.url)) throw new Error(phrase('bookmarkWebOnly'));
 			const current = library();
-			if (current.bookmarks.some((item) => item.url === next.url)) throw new Error('That address is already bookmarked.');
+			if (current.bookmarks.some((item) => item.url === next.url)) throw new Error(phrase('bookmarkExists'));
 			library({ ...current, bookmarks: [...current.bookmarks, next] });
 		});
 		trusted.command(BrowserChannels.bookmarksUpdate, (url, place) => {
 			const target = urlSchema.parse(url);
 			const next = placeSchema.parse(place);
-			if (!/^https?:\/\/[^/\s]+/i.test(next.url)) throw new Error('Enter a web address that starts with https://.');
+			if (!/^https?:\/\/[^/\s]+/i.test(next.url)) throw new Error(phrase('enterHttps'));
 			const current = library();
 			if (next.url !== target && current.bookmarks.some((item) => item.url === next.url))
-				throw new Error('That address is already bookmarked.');
+				throw new Error(phrase('bookmarkExists'));
 			library({ ...current, bookmarks: current.bookmarks.map((item) => (item.url === target ? next : item)) });
 		});
 		trusted.command(BrowserChannels.bookmarksDelete, (urls) => removeBookmarks(urlsSchema.parse(urls)));
@@ -313,9 +314,9 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 			const typed = z.string().max(1024).nullable().parse(password);
 			const asked = targetId.optional().parse(id);
 			if (typed === null) {
-				if (!primaryState().touch) throw new Error('Touch ID is not set up for saved passwords.');
-				await systemPreferences.promptTouchID('open your saved passwords').catch(() => {
-					throw new Error('Touch ID did not confirm it is you.');
+				if (!primaryState().touch) throw new Error(phrase('touchIdNotSet'));
+				await systemPreferences.promptTouchID(phrase('touchIdReason')).catch(() => {
+					throw new Error(phrase('touchIdRefused'));
 				});
 				unlockWithTouch();
 			} else unlockPrimary(typed);
@@ -337,7 +338,7 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 			const window = BrowserWindow.fromWebContents(sender);
 			const options = {
 				properties: ['openFile' as const],
-				filters: [{ name: 'Passwords', extensions: ['csv'] }],
+				filters: [{ name: phrase('passwords'), extensions: ['csv'] }],
 			};
 			const result = await (window ? dialog.showOpenDialog(window, options) : dialog.showOpenDialog(options));
 			if (result.canceled || !result.filePaths[0]) return null;
@@ -347,12 +348,12 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 			// is only a risk, so offer to move it to the bin (never deleted without asking).
 			const offer = {
 				type: 'question' as const,
-				buttons: ['Keep the file', process.platform === 'win32' ? 'Move to Recycle Bin' : 'Move to Trash'],
+				buttons: [phrase('keepFile'), process.platform === 'win32' ? phrase('moveToRecycleBin') : phrase('moveToTrash')],
 				cancelId: 0,
 				defaultId: 1,
 				noLink: true,
-				message: 'Move the exported password file to the bin?',
-				detail: `${file}\n\nIt holds every password in plain text. Your passwords are now kept encrypted in Kucedr.`,
+				message: phrase('exportedMove'),
+				detail: phrase('exportedDetail', { file }),
 			};
 			const answer = await (window ? dialog.showMessageBox(window, offer) : dialog.showMessageBox(offer));
 			if (answer.response === 1) await shell.trashItem(file).catch(() => undefined);
@@ -362,8 +363,8 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 		trusted.commandWithEvent(BrowserChannels.passwordsClear, async ({ sender }) => {
 			const confirmed = await confirmDeletion(
 				sender,
-				`Delete all ${countLogins()} saved passwords?`,
-				'Every saved password is removed from this computer. This cannot be undone.'
+				phrase('deleteAllPasswords', { value: countLogins() }),
+				phrase('deleteAllDetail')
 			);
 			if (confirmed) clearLogins();
 			return confirmed;
@@ -387,7 +388,7 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 		const secret = async (loginId: unknown, passphrase: unknown): Promise<string> => {
 			await verifyUser(z.string().max(1024).optional().parse(passphrase));
 			const login = secretFor(z.string().max(64).parse(loginId));
-			if (!login) throw new Error('That saved password is no longer available.');
+			if (!login) throw new Error(phrase('passwordGone'));
 			const text = login.password.toString('utf8');
 			login.password.fill(0);
 			return text;
@@ -412,16 +413,16 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 			const window = BrowserWindow.fromWebContents(sender);
 			const warning = {
 				type: 'warning' as const,
-				buttons: ['Cancel', 'Export'],
+				buttons: [phrase('cancel'), phrase('export')],
 				cancelId: 0,
 				defaultId: 0,
 				noLink: true,
-				message: `Export ${countLogins()} saved passwords?`,
-				detail: 'The file is not encrypted: anyone who can open it can read every password. Delete it once it has been imported.',
+				message: phrase('exportPasswords', { value: countLogins() }),
+				detail: phrase('exportWarning'),
 			};
 			const answer = await (window ? dialog.showMessageBox(window, warning) : dialog.showMessageBox(warning));
 			if (answer.response !== 1) return false;
-			const options = { defaultPath: 'Kucedr Passwords.csv', filters: [{ name: 'CSV', extensions: ['csv'] }] };
+			const options = { defaultPath: phrase('exportFileName'), filters: [{ name: 'CSV', extensions: ['csv'] }] };
 			const result = await (window ? dialog.showSaveDialog(window, options) : dialog.showSaveDialog(options));
 			if (result.canceled || !result.filePath) return false;
 			writeFileSync(result.filePath, exportLogins(), { mode: 0o600 });
@@ -433,11 +434,11 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 		);
 		trusted.commandWithEvent(BrowserChannels.addressesDelete, async ({ sender }, id) => {
 			const address = listAddresses().find((item) => item.id === z.string().max(64).parse(id));
-			if (!address) throw new Error('That address is no longer saved.');
+			if (!address) throw new Error(phrase('addressGone'));
 			const confirmed = await confirmDeletion(
 				sender,
-				`Delete the saved address${address.name ? ` for ${address.name}` : ''}?`,
-				'It is removed from this computer. This cannot be undone.'
+				address.name ? phrase('deleteAddressFor', { name: address.name }) : phrase('deleteAddress'),
+				phrase('deleteAddressDetail')
 			);
 			if (confirmed) deleteAddress(address.id);
 			return confirmed;
@@ -449,8 +450,8 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 		});
 		trusted.command(BrowserChannels.passwordsFill, async (id, loginId) => {
 			const tab = findTab(targetId.parse(id));
-			if (!tab) throw new Error('This tab is closed.');
-			if (tab.route !== 'direct') throw new Error('Saved passwords are not used in this tab.');
+			if (!tab) throw new Error(phrase('tabClosed'));
+			if (tab.route !== 'direct') throw new Error(phrase('passwordsNotHere'));
 			await fillOrUnlock(tab, z.string().max(64).parse(loginId));
 		});
 		trusted.command(BrowserChannels.downloadAnswer, (id, answer) => {
@@ -484,7 +485,7 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 		trusted.query(BrowserChannels.vpnLocations, async () => [...((await vpnProvider()?.locations()) ?? [])]);
 		trusted.command(BrowserChannels.vpnConnect, async (id) => {
 			const provider = vpnProvider();
-			if (!provider) throw new Error('No VPN provider is installed.');
+			if (!provider) throw new Error(phrase('vpnNone'));
 			requireUnrestrictedNetwork();
 			await provider.connect(z.string().min(1).max(100).parse(id));
 		});
@@ -501,8 +502,8 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 			if (!directory) return true;
 			const confirmed = await confirmDeletion(
 				sender,
-				'Move the earlier agent browser profile to the bin?',
-				`${directory}\n\nIt holds the sign-ins and history of the browser the assistant used before the browser pane.`
+				phrase('profileMove'),
+				phrase('profileDetail', { directory })
 			);
 			if (confirmed) await shell.trashItem(directory);
 			return confirmed;

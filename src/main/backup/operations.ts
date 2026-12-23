@@ -7,6 +7,7 @@ import type {
 	StoragePushResult,
 } from '../../shared/storage_types';
 import { describeStorageError } from '../storage/storage_error';
+import { phrase } from '../phrase';
 
 type StorageTransferResult = StoragePushResult | StoragePullResult;
 
@@ -78,7 +79,7 @@ export class StorageOperations {
 		const current = this.status;
 		if (current?.state === 'running') {
 			if (current.operation === operation) return current;
-			throw new Error('A cloud operation is already running for this storage.');
+			throw new Error(phrase('backupRunning'));
 		}
 
 		const status: StorageOperationStatus = {
@@ -115,7 +116,7 @@ export class StorageOperations {
 				running.operation === 'backup'
 					? await this.dependencies.lock(() =>
 							this.stopping
-								? Promise.reject(new Error('Backup stopped.'))
+								? Promise.reject(new Error(phrase('backupStopped')))
 								: this.dependencies.backup()
 						)
 					: await this.dependencies.lock(this.dependencies.restore);

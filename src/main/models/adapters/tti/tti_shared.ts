@@ -1,5 +1,6 @@
 import { ImageProviderAuthError, ImageProviderRequestError } from './tti_errors';
 import type { ImageGenerationResult } from './tti_types';
+import { phrase } from '../../../phrase';
 
 export async function requestJson<T>(
 	providerName: string,
@@ -8,12 +9,12 @@ export async function requestJson<T>(
 ): Promise<T> {
 	const response = await fetch(url, init);
 	if (response.status === 401 || response.status === 403) {
-		throw new ImageProviderAuthError(`${providerName}: authentication failed.`);
+		throw new ImageProviderAuthError(phrase('authFailed', { name: providerName }));
 	}
 	if (!response.ok) {
 		const detail = await response.text().catch(() => '');
 		throw new ImageProviderRequestError(
-			`${providerName} request failed (${response.status}): ${detail}`
+			phrase('providerRequestFailed', { name: providerName, status: response.status, value: detail })
 		);
 	}
 	return (await response.json()) as T;
@@ -25,7 +26,7 @@ export async function fetchImageAsBase64(
 ): Promise<ImageGenerationResult> {
 	const response = await fetch(url, { signal });
 	if (!response.ok) {
-		throw new ImageProviderRequestError(`Failed to download generated image (${response.status}).`);
+		throw new ImageProviderRequestError(phrase('imageNotDownloaded', { status: response.status }));
 	}
 	const base64 = Buffer.from(await response.arrayBuffer()).toString('base64');
 	return { base64, mimeType: response.headers.get('content-type') ?? detectMimeType(base64) };
@@ -53,5 +54,5 @@ export async function poll<T>(
 		if (result !== undefined) return result;
 		await new Promise((resolve) => setTimeout(resolve, intervalMs));
 	}
-	throw new ImageProviderRequestError(`${providerName}: image generation timed out.`);
+	throw new ImageProviderRequestError(phrase('imageTimedOut', { providerName }));
 }

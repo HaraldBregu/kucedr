@@ -11,6 +11,7 @@ import type {
 	SttRealtimeEventHandler,
 } from './stt_types';
 import type { SttTranscriptionResult, SttUsage } from '../../../../shared/stt_transcription';
+import { phrase } from '../../../phrase';
 
 const PLAIN_STT_PATH = 'stt';
 const PLAIN_STT_AUTH_SCHEME = 'Bearer';
@@ -36,7 +37,7 @@ export interface PlainSttAdapterOptions extends SttProviderSpec {
 }
 
 export function createPlainSttAdapter(opts: PlainSttAdapterOptions): SttAdapter {
-	if (!opts.apiKey) throw new SttProviderAuthError(`${opts.name} API key not configured.`);
+	if (!opts.apiKey) throw new SttProviderAuthError(phrase('apiKeyMissing', { provider: opts.name }));
 	const provider = opts;
 	const fetcher = opts.fetchFactory ?? fetch;
 
@@ -154,7 +155,7 @@ function createPlainRealtimeConnection(
 			return;
 		}
 		if (data.type === 'error') {
-			emitError(data.message ?? `${request.providerName} realtime transcription error.`);
+			emitError(data.message ?? phrase('sttRealtimeError', { providerName: request.providerName }));
 		}
 	};
 

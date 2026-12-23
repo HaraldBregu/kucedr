@@ -4,12 +4,13 @@ import { getRagConfiguration } from './rag_store';
 import { ragJob } from './job';
 import { ragIndexingSignature } from './signature';
 import type { RagIndexResult } from './types';
+import { phrase } from '../../../phrase';
 
 export async function runRagIndexing(trigger: RagIndexTrigger = 'manual'): Promise<RagIndexResult> {
 	const job = ragJob();
-	if (job.running) throw new Error('Knowledge indexing is already running.');
+	if (job.running) throw new Error(phrase('knowledgeRunning'));
 	const configuration = getRagConfiguration();
-	if (configuration.enabled !== true) throw new Error('Knowledge is disabled.');
+	if (configuration.enabled !== true) throw new Error(phrase('knowledgeDisabled'));
 	const controller = new AbortController();
 	Object.assign(job, {
 		running: true,

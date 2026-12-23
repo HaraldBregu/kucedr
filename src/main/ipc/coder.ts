@@ -12,6 +12,7 @@ import type { WindowContextManager } from '../window_context';
 import { registerCommandWithEvent, registerQueryWithEvent } from './core/gateway';
 import type { IpcModule } from './core/module';
 import { TrustedRenderer } from './core/trusted';
+import { phrase } from '../phrase';
 
 const CODING_APP_ID = 'coder';
 
@@ -133,7 +134,7 @@ export class CoderIpc implements IpcModule<CodingIpcDependencies> {
 			if (!getNotificationsEnabled() || !Notification.isSupported()) return;
 			if (BrowserWindow.getFocusedWindow()) return;
 			const notification = new Notification({
-				title: approval.harness || 'Coding agent',
+				title: approval.harness || phrase('codingAgent'),
 				body: (
 					loadTranslations(getLanguage(), 'main') as unknown as {
 						notifications: { run: Record<string, string> };

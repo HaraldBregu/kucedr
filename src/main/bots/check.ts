@@ -16,6 +16,7 @@ import { codingHarnesses } from '../coding/harnesses';
 import { realPath } from '../shared/real_path';
 import { checkFolder } from './folder';
 import { checkTask } from './task';
+import { phrase } from '../phrase';
 
 const SHADOWS = ['none', 'soft', 'hard', 'glow'];
 const COLOR = /^#[0-9a-f]{6}$/i;
@@ -23,11 +24,11 @@ const IMAGE = /^[a-z]{1,40}$/;
 
 export function checkBot(input: BotInput): Omit<Bot, 'id' | 'createdAt' | 'workspace' | 'status' | 'runs'> {
 	const name = typeof input?.name === 'string' ? input.name.trim() : '';
-	if (!name || name.length > BOT_NAME_MAX) throw new Error('A bot needs a name of at most 60 characters.');
+	if (!name || name.length > BOT_NAME_MAX) throw new Error(phrase('botNameRule'));
 	const detail = input.detail === undefined ? '' : typeof input.detail === 'string' ? input.detail.trim() : undefined;
-	if (detail === undefined || detail.length > BOT_DETAIL_MAX) throw new Error("A bot's detail must be at most 60 characters.");
+	if (detail === undefined || detail.length > BOT_DETAIL_MAX) throw new Error(phrase('botDetailRule'));
 	if (typeof input.description !== 'string' || input.description.length > BOT_DESCRIPTION_MAX)
-		throw new Error('What the bot does must be at most 20,000 characters.');
+		throw new Error(phrase('botDescriptionRule'));
 	const { avatar, model, harness, voice, transcription } = input;
 	if (
 		!avatar ||
@@ -66,17 +67,17 @@ export function checkBot(input: BotInput): Omit<Bot, 'id' | 'createdAt' | 'works
 		input.folder !== undefined &&
 		(typeof input.folder !== 'string' || !path.isAbsolute(input.folder) || !existsSync(input.folder) || !statSync(input.folder).isDirectory())
 	)
-		throw new Error("A bot's folder must be the absolute path of an existing folder.");
+		throw new Error(phrase('botFolderRule'));
 	const folder = input.folder ? realPath(input.folder) : undefined;
 	if (folder) checkFolder(folder);
 	if (input.tasks !== undefined && (!Array.isArray(input.tasks) || input.tasks.length > 20))
-		throw new Error('A bot can have at most 20 background tasks.');
+		throw new Error(phrase('botTaskLimit'));
 	const tasks = (input.tasks ?? []).map(checkTask);
 	const skills = botSkills(input);
 	if (new Set(tasks.map((task) => task.id)).size !== tasks.length) throw new Error('Invalid background tasks.');
 	// A task picks within the bot's kind: a model on a bot on a model, a coding agent on one on an agent.
 	if (tasks.some((task) => (task.model && harness) || (task.harness && !harness)))
-		throw new Error(harness ? 'A bot on a coding agent runs its tasks on a coding agent, not a model.' : 'A bot on a model runs its tasks on a model, not a coding agent.');
+		throw new Error(harness ? phrase('botHarnessTasks') : phrase('botModelTasks'));
 	return {
 		name,
 		...(detail ? { detail } : {}),

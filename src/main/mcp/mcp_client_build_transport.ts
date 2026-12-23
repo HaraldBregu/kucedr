@@ -15,6 +15,7 @@ import { getMcpOauth, saveMcpOauth } from './mcp_store';
 import { createMcpFetch } from './mcp_fetch';
 import { createGoogleMcpFetch } from './mcp_google_fetch';
 import { parseMcpUrl } from './url';
+import { phrase } from '../phrase';
 
 export function buildTransport(id: string, data: McpData, shellPath?: string): Transport {
 	if (data.type === 'stdio') {
@@ -41,7 +42,7 @@ export function buildTransport(id: string, data: McpData, shellPath?: string): T
 		!getMcpOauth(id).client_id
 	) {
 		throw new Error(
-			`${service.name} remote MCP requires a personal access token. ${service.name} does not support dynamic client registration.`
+			phrase('mcpServiceToken', { name: service.name })
 		);
 	}
 	const headers =

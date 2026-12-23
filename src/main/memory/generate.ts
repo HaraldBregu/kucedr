@@ -3,6 +3,7 @@ import { MEMORY_FACT_MAX_LENGTH, type MemoryConfig } from '../../shared/memory_t
 import { parseMemories } from './parse';
 import { privateContent } from './private';
 import type { MemoryChanges, MemoryDependencies, SourceMessage } from './types';
+import { phrase } from '../phrase';
 
 const SYSTEM_PROMPT = `You maintain the MEMORY.md document for a desktop assistant. Each existing bullet record is shown with its ID in square brackets. Return only the changes, as one JSON object without code fences or commentary: {"add":[{"section":"Facts","text":"..."}],"remove":["memory-0123456789abcdef"]}. Return {"add":[],"remove":[]} when nothing changes. To change a record, remove its ID and add the new text.
 
@@ -81,6 +82,6 @@ export async function generateMemory(
 	try {
 		return schema.parse(JSON.parse(reply));
 	} catch {
-		throw new Error('Memory model returned an invalid change list.');
+		throw new Error(phrase('memoryChanges'));
 	}
 }

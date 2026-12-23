@@ -18,6 +18,7 @@ import { savePage } from './save';
 import { strip } from './strip';
 import { target } from './target';
 import { zoom } from './zoom';
+import { phrase } from '../../../../phrase';
 
 export async function command(request: BrowserPaneCommand): Promise<void> {
 	if (isLocked()) return;
@@ -30,7 +31,7 @@ export async function command(request: BrowserPaneCommand): Promise<void> {
 		return;
 	}
 	if (request.command === 'reopen') return reopen();
-	if (!tab) throw new Error('This tab is closed.');
+	if (!tab) throw new Error(phrase('tabClosed'));
 	const contents = tab.view.webContents;
 	switch (request.command) {
 		case 'back':

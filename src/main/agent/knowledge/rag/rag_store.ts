@@ -17,6 +17,7 @@ import { DEFAULT_SYNC_CRON_EXPRESSION } from '../../../../shared/schedule';
 import { currentWorkspace } from '../../../workspaces/current';
 import { resolveWorkspace } from '../../../workspaces/resolve';
 import { normalizeRagIndexName } from './rag_index_name';
+import { phrase } from '../../../phrase';
 
 const DEFAULT_RAG_CONFIGURATION: RagConfiguration = {
 	enabled: false,
@@ -106,13 +107,13 @@ export function saveRagConfiguration(configuration: RagConfiguration): RagConfig
 	];
 	const cronExpression = configuration.cronExpression.trim().replace(/\s+/g, ' ');
 	if (configuration.scheduleEnabled && !cron.validate(cronExpression)) {
-		throw new Error('Knowledge indexing schedule must be a valid cron expression.');
+		throw new Error(phrase('knowledgeCron'));
 	}
 	const timezone = configuration.timezone?.trim() || DEFAULT_RAG_CONFIGURATION.timezone!;
 	try {
 		new Intl.DateTimeFormat('en', { timeZone: timezone });
 	} catch {
-		throw new Error('Knowledge indexing timezone must be a valid IANA timezone.');
+		throw new Error(phrase('knowledgeTimezone'));
 	}
 	const databaseProviderId = configuration.databaseProviderId?.trim() ?? '';
 	const databaseId = configuration.databaseId?.trim() ?? '';
@@ -122,10 +123,10 @@ export function saveRagConfiguration(configuration: RagConfiguration): RagConfig
 		Boolean(databaseProviderId) !== Boolean(databaseId) ||
 		(databaseId && !localDatabase && !supportsVectorDatabase(databaseProviderId, databaseId))
 	)
-		throw new Error('Select a supported Knowledge database.');
+		throw new Error(phrase('knowledgeSelectDatabase'));
 	const minimumScore = configuration.minimumScore ?? 0;
 	if (!Number.isFinite(minimumScore) || minimumScore < 0 || minimumScore > 1)
-		throw new Error('Knowledge minimum similarity must be between 0 and 1.');
+		throw new Error(phrase('knowledgeSimilarity'));
 	const saved = sanitizeRagConsent({
 		enabled: configuration.enabled === true,
 		indexName,

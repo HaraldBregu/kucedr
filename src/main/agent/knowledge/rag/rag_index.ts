@@ -31,6 +31,7 @@ import type {
 	VectorReuse,
 	VectorSource,
 } from './types';
+import { phrase } from '../../../phrase';
 
 const BATCH_SIZE = 64;
 const SKIPPED_LISTED = 200;
@@ -43,16 +44,16 @@ export async function indexRag(
 ): Promise<RagIndexResult> {
 	const selectedIndexName = normalizeRagIndexName(indexName);
 	const sources = [...new Set(folders.map((folder) => folder.trim()).filter(Boolean))];
-	if (sources.length === 0) throw new Error('Choose at least one source folder before indexing.');
+	if (sources.length === 0) throw new Error(phrase('knowledgeChooseFolder'));
 
 	const configuration = getRagConfiguration();
-	if (!configuration.enabled) throw new Error('Enable Knowledge before indexing.');
+	if (!configuration.enabled) throw new Error(phrase('knowledgeEnableIndex'));
 	if (configuration.indexName !== selectedIndexName)
-		throw new Error('Select the Knowledge index before indexing.');
+		throw new Error(phrase('knowledgeSelectIndexing'));
 	const providerId = configuration.embeddingProviderId.trim();
 	const modelId = configuration.embeddingModelId.trim();
 	if (!providerId || !modelId) {
-		throw new Error('Select an embedding provider and model before indexing.');
+		throw new Error(phrase('knowledgeModelFirst'));
 	}
 	assertRagConsent(configuration, providerId, modelId, selectedIndexName, true);
 	const embeddingRecipient = ragService(providerId, modelId);
@@ -117,7 +118,7 @@ export async function indexRag(
 		);
 		signal.throwIfAborted();
 		if (embedded.providerId !== providerId || embedded.modelId !== modelId) {
-			throw new Error('Embedding provider did not use the selected provider and model.');
+			throw new Error(phrase('knowledgeWrongModel'));
 		}
 		vectorValues += embedded.embeddings.reduce((count, vector) => count + vector.length, 0);
 		if (
@@ -133,7 +134,7 @@ export async function indexRag(
 			throw new Error('Invalid or excessive embedding vectors.');
 		dimensions ??= embedded.dimensions;
 		if (embedded.dimensions !== dimensions) {
-			throw new Error('Embedding dimensions changed while indexing.');
+			throw new Error(phrase('knowledgeDimensionsChanged'));
 		}
 		for (const vector of embedded.embeddings) validateVector(vector, dimensions);
 		for (const [offset, record] of batch.entries())
@@ -340,7 +341,7 @@ export async function indexRag(
 			} catch (cleanupError) {
 				throw new AggregateError(
 					[error, cleanupError],
-					'RAG indexing failed; its staging namespace cleanup also failed: ' + generation,
+					phrase('knowledgeCleanup', { generation }),
 					{ cause: cleanupError }
 				);
 			}

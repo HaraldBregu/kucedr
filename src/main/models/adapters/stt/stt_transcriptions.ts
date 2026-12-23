@@ -13,6 +13,7 @@ import type {
 	SttRealtimeEventHandler,
 } from './stt_types';
 import type { SttTranscriptionResult, SttUsage } from '../../../../shared/stt_transcription';
+import { phrase } from '../../../phrase';
 
 const REALTIME_PATH = 'realtime';
 const REALTIME_AUTH_SCHEME = 'Bearer';
@@ -34,7 +35,7 @@ type RealtimeServerEvent = {
 };
 
 export function createTranscriptionsSttAdapter(opts: TranscriptionsSttAdapterOptions): SttAdapter {
-	if (!opts.apiKey) throw new SttProviderAuthError(`${opts.name} API key not configured.`);
+	if (!opts.apiKey) throw new SttProviderAuthError(phrase('apiKeyMissing', { provider: opts.name }));
 	const provider = opts;
 	const intent = provider.protocol === INTENT_PROTOCOL;
 	const factory =
@@ -153,12 +154,12 @@ function createRealtimeConnection(
 			return;
 		}
 		if (event.type === 'conversation.item.input_audio_transcription.failed') {
-			emitError(event.error?.message ?? `${request.providerName} realtime transcription failed.`);
+			emitError(event.error?.message ?? phrase('sttRealtimeFailed', { providerName: request.providerName }));
 			socket.close(1011, 'transcription failed');
 			return;
 		}
 		if (event.type === 'error') {
-			emitError(event.error?.message ?? `${request.providerName} realtime transcription error.`);
+			emitError(event.error?.message ?? phrase('sttRealtimeError', { providerName: request.providerName }));
 		}
 	};
 

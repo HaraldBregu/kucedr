@@ -1,5 +1,6 @@
 import { accessSync, constants } from 'node:fs';
 import path from 'node:path';
+import { phrase } from '../phrase';
 
 export interface DetectedShell {
 	readonly executable: string;
@@ -32,7 +33,7 @@ export class ShellDetector {
 		const executable = candidates.find(
 			(candidate): candidate is string => Boolean(candidate && this.isExecutable(candidate))
 		);
-		if (!executable) throw new Error('No supported shell executable was found.');
+		if (!executable) throw new Error(phrase('shellNone'));
 		return this.unixShell(executable);
 	}
 
@@ -59,7 +60,7 @@ export class ShellDetector {
 
 	private detectWindowsShell(): DetectedShell {
 		const [first] = this.windowsShells();
-		if (!first) throw new Error('PowerShell and Command Prompt are unavailable.');
+		if (!first) throw new Error(phrase('shellWindows'));
 		return first;
 	}
 

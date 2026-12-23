@@ -20,6 +20,7 @@ import { isAnonymous } from '../session/session_is_anonymous';
 import { chatRoute } from '../chat_route';
 import { RealtimeVoiceManager } from './manager';
 import { confirmTool } from './confirm';
+import { phrase } from '../../phrase';
 
 export function createRealtimeVoiceManager(agent: Agent, eventBus: EventBus): RealtimeVoiceManager {
 	const manager = new RealtimeVoiceManager({
@@ -50,7 +51,7 @@ export function createRealtimeVoiceManager(agent: Agent, eventBus: EventBus): Re
 			const apiKey = provider?.apiKey.trim() ?? '';
 			if (!apiKey) {
 				throw new Error(
-					`${provider?.name || providerId || 'Provider'} API key is required for realtime voice.`
+					phrase('voiceKeyRequired', { name: provider?.name || providerId || 'Provider' })
 				);
 			}
 
@@ -61,7 +62,7 @@ export function createRealtimeVoiceManager(agent: Agent, eventBus: EventBus): Re
 			const model = configuredModelId
 				? models.find((candidate) => candidate.id === configuredModelId)
 				: (models.find((candidate) => candidate.default) ?? models[0]);
-			if (!model) throw new Error('Configured realtime voice model is not supported.');
+			if (!model) throw new Error(phrase('voiceModelUnsupported'));
 			const providerName = provider?.name || model.provider.name;
 			const protocol = realtimeVoiceProtocol(model, providerName);
 

@@ -10,6 +10,7 @@ import type {
 } from './account';
 import { DeviceAccountBinding } from './binding';
 import { isAuthCallback } from './callback';
+import { phrase } from '../phrase';
 
 interface AccountBinding {
 	accept(userId: string): boolean;
@@ -129,7 +130,7 @@ export class AuthService {
 	}
 
 	async updatePassword(password: string): Promise<AuthState> {
-		if (!this.session) throw new Error('The recovery session has expired.');
+		if (!this.session) throw new Error(phrase('recoveryExpired'));
 		const user = await this.accountProvider().updatePassword(password);
 		this.applySession('session', { ...this.session, user });
 		return this.getState();
@@ -148,11 +149,11 @@ export class AuthService {
 		try {
 			const url = new URL(value);
 			if (!isAuthCallback(url)) {
-				throw new Error('The authentication link is invalid.');
+				throw new Error(phrase('authLinkInvalid'));
 			}
-			if (url.searchParams.has('error')) throw new Error('The authentication link was rejected.');
+			if (url.searchParams.has('error')) throw new Error(phrase('authLinkRejected'));
 			const code = url.searchParams.get('code');
-			if (!code || code.length > 2048) throw new Error('The authentication link has expired.');
+			if (!code || code.length > 2048) throw new Error(phrase('authLinkExpired'));
 			this.accountChangeAllowed = true;
 			const session = await this.accountProvider().exchangeCode(code);
 			const recovery =
@@ -166,7 +167,7 @@ export class AuthService {
 			const error =
 				cause instanceof Error && cause.name === 'AccountMismatchError'
 					? this.accountMismatchError().message
-					: 'Sign-in could not be completed. Please try again.';
+					: phrase('signInFailed');
 			this.setState({ ...this.state, error });
 			throw new Error(error, { cause });
 		} finally {
@@ -212,7 +213,7 @@ export class AuthService {
 	}
 
 	private accountProvider(): AccountProvider {
-		if (!this.provider) throw new Error('Kucedr account services are unavailable.');
+		if (!this.provider) throw new Error(phrase('accountUnavailable'));
 		return this.provider;
 	}
 
@@ -227,7 +228,7 @@ export class AuthService {
 
 	private accountMismatchError(): Error {
 		const error = new Error(
-			'This local Kucedr profile belongs to another account. Use that account or a separate operating-system profile.'
+			phrase('profileOtherAccount')
 		);
 		error.name = 'AccountMismatchError';
 		return error;

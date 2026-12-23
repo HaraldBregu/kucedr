@@ -31,6 +31,7 @@ import { listBots } from '../bots/list';
 import { currentWorkspace } from '../workspaces/current';
 import { readWorkspaces } from '../workspaces/read';
 import { withinWorkspace } from '../workspaces/within';
+import { phrase } from '../phrase';
 
 // The vault key stays on the machine: it never leaves in an export.
 const PRIVATE_SETTINGS = ['vault.json', 'mask.json', 'lock.json', 'picked-files.json'];
@@ -171,7 +172,7 @@ export class DataController {
 	async purge(scope: DataScope, confirmationId: string): Promise<DataPurgeResult> {
 		if (scope.kind === 'rag' && ragJob().running)
 			throw new Error(
-				'Cancel Knowledge indexing or wait for it to finish before purging its data.'
+				phrase('purgeWhileIndexing')
 			);
 		const pending = this.pendingPurges.get(confirmationId);
 		this.pendingPurges.delete(confirmationId);
@@ -180,7 +181,7 @@ export class DataController {
 			Date.parse(pending.preview.expiresAt) <= Date.now() ||
 			pending.scopeHash !== scopeHash(scope)
 		) {
-			throw new Error('Purge confirmation is missing, expired, or does not match the scope.');
+			throw new Error(phrase('purgeConfirmation'));
 		}
 
 		let remoteNamespacesDeleted = 0;
@@ -206,7 +207,7 @@ export class DataController {
 				);
 			}
 		} else if (scope.kind === 'memory') {
-			if (!this.agent.memory) throw new Error('Memory service is unavailable.');
+			if (!this.agent.memory) throw new Error(phrase('memoryUnavailable'));
 			await this.agent.memory.clear();
 		} else {
 			for (const sessionId of scope.sessionIds) await this.agent.deleteSession(sessionId);
@@ -300,16 +301,16 @@ function scopeHash(scope: DataScope): string {
 }
 
 function describeScope(scope: DataScope): string {
-	if (scope.kind === 'memory') return 'all persistent memory facts';
-	if (scope.kind === 'sessions') return `${scope.sessionIds.length} selected assistant session(s)`;
+	if (scope.kind === 'memory') return phrase('scopeMemory');
+	if (scope.kind === 'sessions') return phrase('scopeSessions', { count: scope.sessionIds.length });
 	if (scope.mode === 'local_namespace') {
-		return `local RAG namespace ${scope.generation} in ${scope.indexName}`;
+		return phrase('scopeLocal', { generation: scope.generation, indexName: scope.indexName });
 	}
 	if (scope.mode === 'remote_namespace') {
-		return `remote vector database namespace ${scope.generation} in ${scope.indexName}`;
+		return phrase('scopeRemote', { generation: scope.generation, indexName: scope.indexName });
 	}
 	if (scope.mode === 'remote_all_namespaces') {
-		return `all Kucedr-owned remote vector database namespaces in ${scope.indexName}`;
+		return phrase('scopeRemoteAll', { indexName: scope.indexName });
 	}
-	return `all local RAG data in ${scope.indexName}`;
+	return phrase('scopeLocalAll', { indexName: scope.indexName });
 }

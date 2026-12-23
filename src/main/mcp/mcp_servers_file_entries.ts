@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { McpServerInfo } from '../../shared/mcp_types';
 import { parseLocalMcpServer } from './mcp_local_parse';
+import { phrase } from '../phrase';
 
 export interface McpServerEntry {
 	readonly name: string;
@@ -26,10 +27,10 @@ export function mcpServersFileEntries(root: string): McpServerEntry[] {
 	try {
 		value = JSON.parse(readFileSync(file, 'utf8'));
 	} catch {
-		return failed('servers.json is not valid JSON.');
+		return failed(phrase('serversNotJson'));
 	}
 	if (!value || typeof value !== 'object' || Array.isArray(value)) {
-		return failed('servers.json must map server ids to server configs.');
+		return failed(phrase('serversMap'));
 	}
 	return Object.entries(value).map(([id, entry]) => ({
 		name: id,

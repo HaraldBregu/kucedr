@@ -27,6 +27,7 @@ import { botNotes } from '../notes';
 import { sessionBot } from '../session';
 import type { OpenWork } from '../store';
 import type { BotTools } from '../tools/serve';
+import { phrase } from '../../phrase';
 
 // How a piece of work ends: with a reply, on an error or because it was stopped, and when.
 export type WorkEnd = (reply?: string, error?: string, stopped?: boolean, endedAt?: number) => void;
@@ -332,9 +333,9 @@ export class TerminalChats {
 		}
 		void withinWorkspace(workspace.id, async () => {
 			const { program } = sessionTerminal(workspace.sessions, sessionId);
-			if (!program) throw new Error('This chat has no terminal program.');
+			if (!program) throw new Error(phrase('terminalNoProgram'));
 			sendToWorkspace(workspace.id, AgentChannels.sessionsChanged);
-			if (!this.programs) throw new Error('Terminals are not available.');
+			if (!this.programs) throw new Error(phrase('terminalsUnavailable'));
 			if (bot.folder) checkFolder(bot.folder);
 			await this.programs.open(sessionId, program, bot.folder ?? path.resolve(workspace.files));
 			// The work was stopped while its program started.
@@ -344,13 +345,13 @@ export class TerminalChats {
 			}
 			const started = this.open.get(sessionId);
 			// A program started without the bot's launch never tells its turns, so the work would never end.
-			if (!started) throw new Error(`The ${program} terminal could not start as this bot.`);
+			if (!started) throw new Error(phrase('terminalNotBot', { program }));
 			// The user opened the chat first, without the message.
 			if (!work.taken) void this.type(sessionId, started, work);
 		}).catch((error: unknown) => {
 			if (this.work.get(sessionId) !== work) return;
 			this.close(sessionId);
-			this.finish(sessionId, undefined, toError(error, 'The terminal could not start.').message);
+			this.finish(sessionId, undefined, toError(error, phrase('terminalNotStarted')).message);
 		});
 	}
 
@@ -367,7 +368,7 @@ export class TerminalChats {
 		let unseen = 0;
 		for (let tries = 0; tries < TRIES && waits(); await delay(QUIET_MS)) {
 			if (chat.draft && chat.at === undefined && !botNeeds.has(sessionId) && Date.now() - chat.touched > HELD_MS)
-				this.asking(sessionId, chat, 'A message waits until what is written in its terminal is sent, or cleared with Ctrl+U.');
+				this.asking(sessionId, chat, phrase('terminalDraftWaits'));
 			if (busy() || (Date.now() - chat.printed < QUIET_MS && noise++ < QUIET_TRIES)) continue;
 			if (chat.stopped && chat.program === 'claude') {
 				chat.stopped = undefined;
@@ -383,7 +384,7 @@ export class TerminalChats {
 				this.programs?.type(sessionId, `${handed(work.text)} `, true);
 				if (!(await this.shows(sessionId, shown))) {
 					tries = 0;
-					if (unseen++) this.asking(sessionId, chat, 'Its terminal does not take a message: it shows something that waits for you.');
+					if (unseen++) this.asking(sessionId, chat, phrase('terminalAsks'));
 					continue;
 				}
 				// Stopped meanwhile: what was typed goes again.
@@ -394,7 +395,7 @@ export class TerminalChats {
 			for (let waited = 0; waited < TAKEN_MS && waits(); waited += QUIET_MS) await delay(QUIET_MS);
 		}
 		if (!waits()) return;
-		this.finish(sessionId, undefined, 'The terminal did not take the message.');
+		this.finish(sessionId, undefined, phrase('terminalRefused'));
 		this.left(sessionId);
 	}
 
@@ -512,7 +513,7 @@ export class TerminalChats {
 			if (reply === undefined) {
 				const again = work.hushed;
 				work.hushed = chat.hushed = true;
-				this.asking(sessionId, chat, chat.at === undefined ? 'It was stopped in the middle of its work, which goes on with what you write in its terminal.' : 'Its terminal has gone quiet in the middle of its work.', again);
+				this.asking(sessionId, chat, chat.at === undefined ? phrase('terminalStopped') : phrase('terminalQuiet'), again);
 			}
 			if (chat.at === undefined) chat.idle = setTimeout(check, STOPPED_MS).unref();
 		};

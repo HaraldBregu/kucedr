@@ -3,6 +3,7 @@ import { findModel } from '../../../models';
 import { selectedVectorDatabaseConnection } from '../../../database/vector_connection';
 import { embeddingEndpoint } from '../../../models/embedding/endpoint';
 import type { RagConfiguration } from '../../../../shared/rag_types';
+import { phrase } from '../../../phrase';
 
 export function ragRecipient(
 	kind: 'embedding' | 'mirror',
@@ -21,7 +22,7 @@ export function ragRecipient(
 			.digest('hex');
 	}
 	if (!findModel(providerId, 'embedding', modelId))
-		throw new Error('Select a supported embedding provider in Knowledge settings.');
+		throw new Error(phrase('knowledgeSelectProvider'));
 	const { model, url, apiKey } = embeddingEndpoint(providerId, modelId);
 	if (model.location === 'local') {
 		return createHash('sha256')
@@ -30,7 +31,7 @@ export function ragRecipient(
 	}
 	if (!apiKey && model.authentication !== 'none')
 		throw new Error(
-			`Configure your ${model.provider.name} API key in Settings → Providers → Models.`
+			phrase('providerKeyModels', { name: model.provider.name })
 		);
 	return createHash('sha256')
 		.update(JSON.stringify([providerId, modelId, url, apiKey]))

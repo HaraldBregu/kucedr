@@ -5,6 +5,7 @@ import { ZipArchive } from 'archiver';
 import unzipper from 'unzipper';
 
 import { resolveWorkspaceFile } from './workspace';
+import { phrase } from '../phrase';
 
 export async function archiveWorkspaceEntry(
 	root: string,
@@ -15,11 +16,11 @@ export async function archiveWorkspaceEntry(
 	const resolvedRoot = await fs.realpath(root);
 	const source = await resolveWorkspaceFile(root, entryPath);
 	if (path.resolve(resolvedRoot, entryPath) !== source) {
-		throw new Error('Workspace symlinks cannot be archived.');
+		throw new Error(phrase('symlinkArchive'));
 	}
 	const sourceStats = await fs.stat(source);
 	if (!sourceStats.isFile() && !sourceStats.isDirectory()) {
-		throw new Error('Workspace path is not a file or folder.');
+		throw new Error(phrase('notFileOrFolder'));
 	}
 	const relativePath = (target: string) => path.relative(resolvedRoot, target).split(path.sep).join('/');
 
@@ -54,13 +55,13 @@ export async function archiveWorkspaceEntry(
 	}
 
 	if (!sourceStats.isFile() || path.extname(source).toLowerCase() !== '.zip') {
-		throw new Error('Only ZIP files can be extracted.');
+		throw new Error(phrase('zipOnly'));
 	}
 	const destinationDirectory = path.dirname(source);
 	const archive = await unzipper.Open.file(source);
 	const destinations = archive.files.map((entry) => {
 		if (entry.type !== 'File' && entry.type !== 'Directory') {
-			throw new Error('ZIP archives with links cannot be extracted.');
+			throw new Error(phrase('zipLinks'));
 		}
 		const destination = path.resolve(destinationDirectory, entry.path);
 		const relativeDestination = path.relative(destinationDirectory, destination);
@@ -69,18 +70,18 @@ export async function archiveWorkspaceEntry(
 			relativeDestination.startsWith(`..${path.sep}`) ||
 			path.isAbsolute(relativeDestination)
 		) {
-			throw new Error('ZIP archive contains a path outside the workspace.');
+			throw new Error(phrase('zipOutside'));
 		}
 		return { destination, entry };
 	});
 	for (const { destination } of destinations) {
 		for (let current = destination; current !== destinationDirectory; current = path.dirname(current)) {
 			const stats = await fs.lstat(current).catch(() => null);
-			if (stats?.isSymbolicLink()) throw new Error('Workspace symlinks cannot be extracted into.');
+			if (stats?.isSymbolicLink()) throw new Error(phrase('symlinkExtract'));
 		}
 		try {
 			await fs.access(destination);
-			throw new Error(`An item named "${path.basename(destination)}" already exists.`);
+			throw new Error(phrase('itemExists', { destination: path.basename(destination) }));
 		} catch (error) {
 			if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
 		}

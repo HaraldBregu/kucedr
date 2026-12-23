@@ -3,6 +3,7 @@ import { inputDefault } from './defaults';
 import { speechResult } from './tts_audio';
 import type { SpeechProviderSpec, SpeechAdapterRequest } from './tts_types';
 import type { SpeechSynthesisResult } from '../../../../shared/speech_types';
+import { phrase } from '../../../phrase';
 
 const SILENCE_TIMEOUT_MS = 60_000;
 
@@ -33,7 +34,7 @@ export async function synthesizeDialogue(
 	const audio = await new Promise<Buffer>((resolve, reject) => {
 		let completed = false;
 		const timer = setTimeout(() => {
-			reject(new Error(`${provider.name} dialogue stopped answering.`));
+			reject(new Error(phrase('dialogueStopped', { name: provider.name })));
 			socket.terminate();
 		}, SILENCE_TIMEOUT_MS);
 		socket.once('open', () => {
@@ -44,7 +45,7 @@ export async function synthesizeDialogue(
 		socket.once('error', reject);
 		socket.once('close', () => {
 			clearTimeout(timer);
-			if (!completed) reject(new Error(`${provider.name} dialogue ended before final audio.`));
+			if (!completed) reject(new Error(phrase('dialogueEnded', { name: provider.name })));
 		});
 		socket.on('message', (message) => {
 			timer.refresh();
@@ -55,7 +56,7 @@ export async function synthesizeDialogue(
 				return;
 			}
 			if (data.error) {
-				reject(new Error(`${provider.name} dialogue failed:${JSON.stringify(data.error)}`));
+				reject(new Error(phrase('dialogueFailed', { name: provider.name, error: JSON.stringify(data.error) })));
 				socket.close();
 				return;
 			}

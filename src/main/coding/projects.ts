@@ -6,6 +6,7 @@ import { openStore } from '../shared/open_store';
 import { userDataLocation } from '../shared/user_data_location';
 import type { CodingProject } from '../../shared/coding_types';
 import { agentLocation } from '../shared/agent_location';
+import { phrase } from '../phrase';
 
 interface StoredCodingProject extends Omit<CodingProject, 'available'> {
 	readonly archived?: boolean;
@@ -107,7 +108,7 @@ export class CodingProjectStore {
 		if (!path.isAbsolute(directory)) throw new Error('Coding project directory must be absolute.');
 		const absoluteDirectory = path.resolve(directory);
 		if (!existsSync(absoluteDirectory) || !statSync(absoluteDirectory).isDirectory()) {
-			throw new Error('Coding project directory is unavailable.');
+			throw new Error(phrase('codingFolderMissing'));
 		}
 		return realpathSync.native(absoluteDirectory);
 	}

@@ -5,6 +5,7 @@ import { infoFile } from '../agent/session/session_info_file';
 import { listWorkspaces } from '../workspaces/list';
 import { resolveWorkspace } from '../workspaces/resolve';
 import { channelRecord } from './record';
+import { phrase } from '../phrase';
 
 export function channelPlace(id: string, conversation: string): { workspace: WorkspaceInfo; session: string } {
 	const { workspace: saved = DEFAULT_WORKSPACE, session: chat = '' } = channelRecord(id);
@@ -15,9 +16,7 @@ export function channelPlace(id: string, conversation: string): { workspace: Wor
 		channelRecord(id, (next) => {
 			delete next.workspace;
 		});
-		throw new Error(
-			`${workspace ? 'this chat was deleted in the app' : 'the workspace this chat worked in was removed or its folder was not found'}, so it is back in the Personal workspace. Send your message again if it is meant for there.`
-		);
+		throw new Error(phrase(workspace ? 'channelChatDeleted' : 'channelWorkspaceGone'));
 	}
 	let session = '';
 	channelRecord(id, (next) => {

@@ -8,6 +8,7 @@ import { registerCommandWithEvent, registerQueryWithEvent } from './core/gateway
 import type { IpcModule } from './core/module';
 import { TrustedRenderer } from './core/trusted';
 import { currentWorkspace } from '../workspaces/current';
+import { phrase } from '../phrase';
 
 export interface LibraryIpcDependencies {
 	windows: WindowContextManager;
@@ -30,7 +31,7 @@ export class LibraryIpc implements IpcModule<LibraryIpcDependencies> {
 		registerCommandWithEvent(LibraryChannels.select, async (event, destinationFolder) => {
 			const window = trusted.assert(event);
 			const result = await dialog.showOpenDialog(window, {
-				title: 'Upload files to Library',
+				title: phrase('libraryUpload'),
 				properties: ['openFile', 'multiSelections'],
 			});
 			if (result.canceled || result.filePaths.length === 0) return undefined;

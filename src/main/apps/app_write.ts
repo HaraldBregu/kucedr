@@ -9,6 +9,7 @@ import type {
 } from '../../shared/app_window_settings';
 import { resolveAppWindowSettings } from '../../shared/app_window_resolve';
 import { isAppWindowSettings } from '../../shared/app_window_validate';
+import { phrase } from '../phrase';
 
 export function writeAppWindowSettings(
 	{ id, plugin }: Pick<App, 'id' | 'plugin'>,
@@ -21,7 +22,7 @@ export function writeAppWindowSettings(
 		return resolveAppWindowSettings(settings);
 	}
 	const manifest = readAppManifest(id, appLocation);
-	if (!manifest) throw new Error(`App manifest not found or invalid: ${id}`);
+	if (!manifest) throw new Error(phrase('appManifestMissing', { id }));
 	const { window: _window, ...withoutWindow } = manifest;
 	const next =
 		Object.keys(settings).length === 0 ? withoutWindow : { ...withoutWindow, window: settings };

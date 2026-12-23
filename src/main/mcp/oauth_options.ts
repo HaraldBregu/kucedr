@@ -2,6 +2,7 @@ import { resolveMcpEndpoint } from './endpoint';
 import { findMcpService } from './manifest';
 import type { McpOAuthProviderParams } from './mcp_types';
 import { pluginSettings } from '../plugins/plugins_settings';
+import { phrase } from '../phrase';
 
 export function mcpOAuthOptions(serverUrl: string): Partial<McpOAuthProviderParams> {
 	const service = findMcpService(resolveMcpEndpoint(serverUrl, true));
@@ -19,7 +20,7 @@ export function mcpOAuthOptions(serverUrl: string): Partial<McpOAuthProviderPara
 			)
 			.map((setting) => setting.label);
 		throw new Error(
-			`Set ${labels.join(' and ')} in the ${service.provider.name} plugin settings before connecting this MCP server.`
+			phrase('mcpSetFirst', { labels: labels.join(' and '), name: service.provider.name })
 		);
 	}
 	const scope = service.scopes?.join(' ');

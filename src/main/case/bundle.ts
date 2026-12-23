@@ -6,6 +6,7 @@ import type { Workspace } from '../workspaces/types';
 import { listCaptures } from './captures';
 import { readCaseLog } from './log';
 import { readCapture } from './read';
+import { phrase } from '../phrase';
 
 const csv = (value: unknown): string => {
 	const text = String(value ?? '').replace(/^[=+\-@\t\r]/, "'$&");
@@ -43,7 +44,7 @@ tool call.
 export function exportBundle(workspace: Workspace, name: string, destination: string): string {
 	const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
 	const directory = path.join(destination, `${name.replace(/[/\\:]/g, '-')} evidence ${stamp}`);
-	if (existsSync(directory)) throw new Error('A bundle with that name is already there.');
+	if (existsSync(directory)) throw new Error(phrase('bundleExists'));
 	mkdirSync(path.join(directory, 'captures'), { recursive: true });
 	const captures = listCaptures(workspace);
 	for (const capture of captures)

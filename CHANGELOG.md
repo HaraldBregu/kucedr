@@ -39,7 +39,7 @@ All notable changes to this project are documented in this file.
 - A terminal bot's chat has Split, Find and more in its header, and each of several panes has a bar with the title of its session, to drag it, show it alone or close it. Shift+Enter writes a new line in the coding agents, and the panes are laid out again when you come back to the chat.
 - A bot on Claude Code has an Ultracode switch, which lets it split big work over many agents of its own, also in its terminals. While Claude is not signed in under Settings › Coding, the bot's models are those your own Claude Code offers, for its terminals. Both hold for the terminals you start or reopen from then on.
 - Settings › Shortcuts lists the terminal's keys, with new ones for a new terminal, closing one, and going to the next, the previous and the pane beside.
-- Every screen is in Italian too when you choose Italian. Some dialogs and error messages are still in English.
+- Every screen is in Italian too when you choose Italian, with its dialogs, menus and error messages. What the operating system or an online service answers stays in its own words.
 - A new backup passphrase is typed twice, and a saved one can be removed.
 - The shortcuts for a new chat and for dictation work from every page.
 

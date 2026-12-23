@@ -3,6 +3,7 @@ import { scanPlugins } from './plugins_scan';
 import { safeStorage } from 'electron';
 import { isSafeStorageAvailable } from '../shared/safe_storage';
 import { listChannels } from '../channels/list';
+import { phrase } from '../phrase';
 
 export function savePluginSettings(id: string, values: Record<string, string | null>): void {
 	const plugin = scanPlugins().find((entry) => entry.id === id)?.manifest;
@@ -23,7 +24,7 @@ export function savePluginSettings(id: string, values: Record<string, string | n
 		const value = input?.trim();
 		if (!value) continue;
 		if (secret) {
-			if (!isSafeStorageAvailable()) throw new Error('Secure storage is unavailable.');
+			if (!isSafeStorageAvailable()) throw new Error(phrase('secureStorage'));
 			Object.defineProperty(secrets, key, {
 				value: safeStorage.encryptString(value).toString('base64'), enumerable: true,
 			});

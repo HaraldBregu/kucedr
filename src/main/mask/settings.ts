@@ -6,6 +6,7 @@ import { writeFileAtomic } from '../browser/write';
 import { readSealed } from '../vault/read';
 import { seal } from '../vault/seal';
 import { settingsLocation } from '../shared/settings_location';
+import { phrase } from '../phrase';
 
 export const maskFile = path.join(settingsLocation(), 'mask.json');
 const MAX_TERM = 200;
@@ -25,7 +26,7 @@ export function getMask(): MaskSettings {
 		// account name: on unless the user turned it off.
 		if ((error as NodeJS.ErrnoException).code === 'ENOENT') saved = { terms: [os.homedir()] };
 	}
-	if (!saved) throw new Error(`The details to hide from the model could not be read from ${maskFile}.`);
+	if (!saved) throw new Error(phrase('maskUnread', { maskFile }));
 	settings = {
 		personal: saved.personal !== false,
 		terms: Array.isArray(saved.terms) ? saved.terms.filter((term) => typeof term === 'string') : [],
@@ -38,7 +39,7 @@ export function setMask(next: MaskSettings): MaskSettings {
 	getMask();
 	const terms = [...new Set(next.terms.map((term) => (typeof term === 'string' ? term.trim() : '')))];
 	if (terms.some((term) => !term || term.length > MAX_TERM))
-		throw new Error(`Enter a term of 1 to ${MAX_TERM} characters.`);
+		throw new Error(phrase('maskTerm', { MAX_TERM }));
 	settings = { personal: next.personal, terms };
 	mkdirSync(path.dirname(maskFile), { recursive: true, mode: 0o700 });
 	writeFileAtomic(maskFile, seal(JSON.stringify(settings)));

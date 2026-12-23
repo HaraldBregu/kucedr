@@ -10,6 +10,7 @@ import { BrowserChannels } from '../../../../../shared/ipc_channels_definitions'
 import { CAPTURE_PREFIX } from './capture';
 import { evaluate, frameWorlds } from './frames';
 import { acting, type BrowserTab, type FrameWorld } from './pane';
+import { phrase } from '../../../../phrase';
 
 export const WORLD = 4118;
 
@@ -479,7 +480,7 @@ async function pollWorld(tab: BrowserTab, frame: FrameWorld | undefined): Promis
 	// Only names and sites go to the page's private world; ids and passwords stay in main.
 	const items = logins.map((login) => ({
 		label: login.username || hostOf(login.url),
-		detail: login.savedFor ? `Saved for ${login.savedFor}` : hostOf(login.url),
+		detail: login.savedFor ? phrase('loginSavedFor', { savedFor: login.savedFor }) : hostOf(login.url),
 	}));
 	// push right away so the list appears without waiting for the next poll
 	await probe(tab, frame, JSON.stringify({ seq: state.seq, items })).catch(() => undefined);

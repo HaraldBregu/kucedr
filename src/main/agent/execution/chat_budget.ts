@@ -7,6 +7,7 @@ import {
 import type { RuntimeEvent } from '../types';
 import { inputFingerprint } from '../permissions/input_fingerprint';
 import { waitForUserInput } from '../user_input/user_input_pending';
+import { phrase } from '../../phrase';
 
 export class RunBudgetStopped extends Error {}
 
@@ -39,10 +40,10 @@ export class ChatRunBudget {
 		const remaining = (this.limits.tokens ?? Infinity) - this.tokens - input;
 		const reasons: string[] = [];
 		if (this.limits.turns !== undefined && this.turns >= this.limits.turns)
-			reasons.push(`This run has used ${this.turns} of ${this.limits.turns} model turns.`);
+			reasons.push(phrase('budgetTurns', { turns: this.turns, turns2: this.limits.turns }));
 		if (remaining < 1)
 			reasons.push(
-				`This run has used ${this.tokens} of ${this.limits.tokens} tokens. The next input needs about ${input} tokens.`
+				phrase('budgetTokens', { tokens: this.tokens, tokens2: this.limits.tokens, input })
 			);
 		if (reasons.length) {
 			const requestId = crypto.randomUUID();
@@ -71,7 +72,7 @@ export class ChatRunBudget {
 					{
 						id: RUN_BUDGET_QUESTION_ID,
 						header: 'Run budget',
-						question: `${reasons.join(' ')} Allow one more model call?`,
+						question: phrase('budgetQuestion', { reasons: reasons.join(' ') }),
 						options: [
 							{ label: 'Stop', description: 'Finish this run here.' },
 							{ label: 'Continue', description: 'Allow one more model call.' },

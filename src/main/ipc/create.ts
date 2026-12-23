@@ -3,6 +3,7 @@ import path from 'node:path';
 
 import { resolveWorkspaceFile } from './workspace';
 import { workspaceEntryName } from './workspace_name';
+import { phrase } from '../phrase';
 
 export async function createWorkspaceEntry(
 	root: string,
@@ -15,7 +16,7 @@ export async function createWorkspaceEntry(
 	const resolvedRoot = await fs.realpath(root);
 	const resolvedParent = await resolveWorkspaceFile(root, parentPath || '.');
 	const parentStats = await fs.stat(resolvedParent);
-	if (!parentStats.isDirectory()) throw new Error('Workspace parent path is not a folder.');
+	if (!parentStats.isDirectory()) throw new Error(phrase('parentNotFolder'));
 
 	const targetPath = path.join(resolvedParent, normalizedName);
 	try {
@@ -23,7 +24,7 @@ export async function createWorkspaceEntry(
 		else await fs.writeFile(targetPath, '', { flag: 'wx' });
 	} catch (error) {
 		if ((error as NodeJS.ErrnoException).code === 'EEXIST') {
-			throw new Error(`An item named "${normalizedName}" already exists.`, { cause: error });
+			throw new Error(phrase('itemExists', { destination: normalizedName }), { cause: error });
 		}
 		throw error;
 	}

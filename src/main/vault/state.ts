@@ -8,6 +8,7 @@ import { isSafeStorageAvailable } from '../shared/safe_storage';
 import { convertVault } from './convert';
 import { vaultKey } from './key';
 import { settingsLocation } from '../shared/settings_location';
+import { phrase } from '../phrase';
 
 const file = path.join(settingsLocation(), 'vault.json');
 
@@ -48,9 +49,9 @@ export function registerVaultHook(hook: () => void): void {
 
 export function setVault(next: boolean, upgraded = false): VaultState {
 	if (typeof next !== 'boolean') throw new Error('Invalid encryption setting.');
-	if (broken) throw new Error('Encryption settings could not be read, so nothing was changed.');
+	if (broken) throw new Error(phrase('vaultUnread'));
 	if (next && !key) {
-		if (!isSafeStorageAvailable()) throw new Error('Secure storage is unavailable.');
+		if (!isSafeStorageAvailable()) throw new Error(phrase('secureStorage'));
 		key = safeStorage.encryptString(randomBytes(32).toString('base64')).toString('base64');
 	}
 	if (next) vaultKey();

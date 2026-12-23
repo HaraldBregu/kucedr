@@ -29,6 +29,7 @@ import { inputs } from './inputs';
 import { atomicWrite } from '../shared/atomic_write';
 import { userDataLocation } from '../shared/user_data_location';
 import { CUSTOM_PROVIDER_ID } from '../../shared/providers/custom';
+import { phrase } from '../phrase';
 
 export interface ProviderStoreIpcDeps {
 	windows: WindowContextManager;
@@ -93,13 +94,13 @@ export class ProviderStoreIpc implements IpcModule<ProviderStoreIpcDeps> {
 			return dialog
 				.showMessageBox(window, {
 					type: 'warning',
-					buttons: ['Cancel', 'Use anyway'],
+					buttons: [phrase('cancel'), phrase('useAnyway')],
 					cancelId: 0,
 					defaultId: 0,
 					noLink: true,
-					message: `Connect to ${new URL(input.baseUrl).host} without encryption?`,
+					message: phrase('unencrypted', { host: new URL(input.baseUrl).host }),
 					detail:
-						'This endpoint uses http://, so your API key, your messages and the replies travel unencrypted and anyone on the same network can read them. Use it only on a network you trust.',
+						phrase('unencryptedDetail'),
 				})
 				.then((answer) => (answer.response === 1 ? save() : undefined));
 		});
@@ -107,7 +108,7 @@ export class ProviderStoreIpc implements IpcModule<ProviderStoreIpcDeps> {
 			trusted.assert(event);
 			const provider = loadProviders().find((entry) => entry.id === this.id(id));
 			if (provider?.authentication !== 'eulogin' || !provider.authorizeUrl || !provider.tokenUrl)
-				throw new Error('This provider has no sign-in.');
+				throw new Error(phrase('providerNoSignIn'));
 			const apiKey = await login(provider.authorizeUrl, provider.tokenUrl, logger);
 			return savedProvider(
 				setProvider({ id: provider.id, name: provider.name, apiKey, baseUrl: provider.baseUrl }, 'models')
@@ -142,7 +143,7 @@ export class ProviderStoreIpc implements IpcModule<ProviderStoreIpcDeps> {
 		const kind = this.kind(record.kind);
 		const id = this.id(record.id);
 		if (id === CUSTOM_PROVIDER_ID && kind !== 'models')
-			throw new Error('Custom providers support models only.');
+			throw new Error(phrase('customModelsOnly'));
 		const stored = getProvider(id, kind);
 		const editable =
 			kind === 'models'
@@ -156,8 +157,8 @@ export class ProviderStoreIpc implements IpcModule<ProviderStoreIpcDeps> {
 		const entered = typeof record.apiKey === 'string' ? record.apiKey.trim() : '';
 		const apiKey =
 			entered || (stored && (!baseUrl || stored.baseUrl === baseUrl) ? stored.apiKey : '');
-		if (!apiKey && stored?.apiKey) throw new Error('Enter the API key again to change the base URL.');
-		if (!apiKey || apiKey.length > 16_384) throw new Error('The provider API key is invalid.');
+		if (!apiKey && stored?.apiKey) throw new Error(phrase('keyAgain'));
+		if (!apiKey || apiKey.length > 16_384) throw new Error(phrase('providerKeyInvalid'));
 		return baseUrl ? { kind, id, apiKey, baseUrl } : { kind, id, apiKey };
 	}
 
@@ -176,7 +177,7 @@ export class ProviderStoreIpc implements IpcModule<ProviderStoreIpcDeps> {
 		baseUrl?: string
 	): StoredProvider {
 		if (id === CUSTOM_PROVIDER_ID) {
-			if (!baseUrl) throw new Error('Custom provider configuration is invalid.');
+			if (!baseUrl) throw new Error(phrase('customInvalid'));
 			return { id, name: 'Custom model provider', apiKey, baseUrl };
 		}
 		if (kind === 'models') {
@@ -192,7 +193,7 @@ export class ProviderStoreIpc implements IpcModule<ProviderStoreIpcDeps> {
 				getEnabledPluginProviders().database.includes(`${entry.provider.id}/${entry.id}`)
 			)
 		) {
-			throw new Error('Enable this database in Plugins before configuring it.');
+			throw new Error(phrase('databaseEnable'));
 		}
 		return {
 			id,
@@ -204,16 +205,16 @@ export class ProviderStoreIpc implements IpcModule<ProviderStoreIpcDeps> {
 
 	private baseUrl(value: unknown): string {
 		const baseUrl = typeof value === 'string' ? value.trim().replace(/\/+$/, '') : '';
-		if (!baseUrl || baseUrl.length > 2_048) throw new Error('The provider base URL is invalid.');
+		if (!baseUrl || baseUrl.length > 2_048) throw new Error(phrase('baseUrlInvalid'));
 		try {
 			const url = new URL(baseUrl);
 			if (url.protocol !== 'http:' && url.protocol !== 'https:') throw new Error();
 		} catch {
-			throw new Error('The provider base URL is invalid.');
+			throw new Error(phrase('baseUrlInvalid'));
 		}
 		if (endpoint(baseUrl) === 'refuse')
 			throw new Error(
-				'A custom endpoint must use https://, unless it is on this machine or the local network. Enter a machine on your network by its IP address or .local name.'
+				phrase('customHttps')
 			);
 		return baseUrl;
 	}
@@ -224,7 +225,7 @@ export class ProviderStoreIpc implements IpcModule<ProviderStoreIpcDeps> {
 		if (record.id !== undefined && !stored) throw new Error('Unknown provider.');
 		const baseUrl = this.baseUrl(stored ? stored.baseUrl : record.baseUrl);
 		if (!stored && endpoint(baseUrl) === 'warn')
-			throw new Error('Save the custom endpoint before listing its models.');
+			throw new Error(phrase('customSaveFirst'));
 		const url = new URL('models', `${baseUrl}/`);
 		const apiKey = stored
 			? stored.apiKey
@@ -241,10 +242,10 @@ export class ProviderStoreIpc implements IpcModule<ProviderStoreIpcDeps> {
 		} catch {
 			return [];
 		}
-		if (!response.ok) throw new Error('Could not load models from the custom provider.');
+		if (!response.ok) throw new Error(phrase('customModelsFailed'));
 		const body = (await response.json()) as { data?: unknown };
 		if (!Array.isArray(body.data))
-			throw new Error('The custom provider returned an invalid model list.');
+			throw new Error(phrase('customModelsInvalid'));
 		return [
 			...new Set(
 				body.data
@@ -283,7 +284,7 @@ export class ProviderStoreIpc implements IpcModule<ProviderStoreIpcDeps> {
 
 	private async fetchModels(id: string): Promise<ProviderModel[]> {
 		const provider = loadProviders().find((entry) => entry.id === id);
-		if (!provider?.modelsUrl) throw new Error('This provider has no live model list.');
+		if (!provider?.modelsUrl) throw new Error(phrase('providerNoList'));
 		const { modelsUrl, modelUrl } = provider;
 		const { discoveryInputs } = provider;
 		const typed = await Promise.all(
@@ -366,11 +367,11 @@ export class ProviderStoreIpc implements IpcModule<ProviderStoreIpcDeps> {
 		});
 		if (!response.ok)
 			throw new Error(
-				`Could not load models from the provider (HTTP ${response.status}: ${(await response.text()).slice(0, 200)}).`
+				phrase('providerModelsFailed', { status: response.status, value: (await response.text()).slice(0, 200) })
 			);
 		const body = (await response.json()) as unknown;
 		const list = Array.isArray(body) ? body : (body as { data?: unknown } | null)?.data;
-		if (!Array.isArray(list)) throw new Error('The provider returned an invalid model list.');
+		if (!Array.isArray(list)) throw new Error(phrase('providerModelsInvalid'));
 		return list;
 	}
 

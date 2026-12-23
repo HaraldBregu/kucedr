@@ -23,6 +23,7 @@ import { price } from '../../models/adapters/llm/price';
 import { prefixHashes } from './run_prefix_hashes';
 import { mergeProviderItems } from '../session/session_merge_provider_items';
 import { runPluginHooks } from '../../plugins';
+import { phrase } from '../../phrase';
 
 export interface ModelTurnStream {
 	stream(request: LlmRequest): AsyncIterable<LlmEvent>;
@@ -274,7 +275,7 @@ export async function* runModelTurn(
 						context.estimatedTokens > loadedWindow
 					)
 						throw new Error(
-							`This prompt is about ${context.estimatedTokens} tokens, but the model was loaded with a context of ${loadedWindow} tokens, so the model did not see all of it and the reply was stopped. Load the model with a larger context, or send the message again.`
+							phrase('contextLoadedSmall', { estimatedTokens: context.estimatedTokens, loadedWindow })
 						);
 					continue;
 				}

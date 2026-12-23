@@ -11,6 +11,7 @@ import { DriveChannels } from '../../shared/ipc_channels_definitions';
 import { getMcpOauth } from '../mcp';
 import { DriveClient } from '../drive/client';
 import { pluginSettings } from '../plugins/plugins_settings';
+import { phrase } from '../phrase';
 
 export class DriveIpc implements IpcModule<{ windows: WindowContextManager; apps: AppRegistry }> {
 	readonly name = 'drive';
@@ -47,7 +48,7 @@ export class DriveIpc implements IpcModule<{ windows: WindowContextManager; apps
 		registerCommandWithEvent(DriveChannels.download, async (event, id) => {
 			const window = trusted.assert(event);
 			const { file, name } = await drive.downloadInfo(id);
-			const options = { defaultPath: name, title: 'Download from Google Drive' };
+			const options = { defaultPath: name, title: phrase('driveDownload') };
 			const selected = window ? await dialog.showSaveDialog(window, options) : await dialog.showSaveDialog(options);
 			if (!selected.filePath) return '';
 			await drive.download(id, selected.filePath, file);
@@ -55,14 +56,14 @@ export class DriveIpc implements IpcModule<{ windows: WindowContextManager; apps
 		});
 		registerCommandWithEvent(DriveChannels.chooseFolder, async (event) => {
 			const window = trusted.assert(event);
-			const options: Electron.OpenDialogOptions = { title: 'Choose a folder to back up to Google Drive', properties: ['openDirectory'] };
+			const options: Electron.OpenDialogOptions = { title: phrase('driveChoose'), properties: ['openDirectory'] };
 			const selected = window ? await dialog.showOpenDialog(window, options) : await dialog.showOpenDialog(options);
 			this.selectedFolder = selected.filePaths[0];
 			return this.selectedFolder;
 		});
 		registerCommandWithEvent(DriveChannels.sync, (event, folderPath) => {
 			trusted.assert(event);
-			if (!this.selectedFolder || folderPath !== this.selectedFolder) throw new Error('Choose the local folder before backing it up.');
+			if (!this.selectedFolder || folderPath !== this.selectedFolder) throw new Error(phrase('driveChooseFirst'));
 			return drive.sync(join(this.selectedFolder));
 		});
 	}

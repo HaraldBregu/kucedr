@@ -7,8 +7,7 @@ import { vpnRoute } from '../../../../vpn/state';
 import { askPermission } from './ask';
 import { guard } from './guard';
 import { holdDownload } from './hold';
-
-export const VPN_DOWN = 'The VPN is not connected. Connect in Settings → Browser, then open a new VPN tab.';
+import { phrase } from '../../../../phrase';
 
 export const connectedVia = new Map<string, string>();
 
@@ -20,26 +19,26 @@ const prepared = new Map<string, Promise<void>>();
 
 async function proxyRules(route: BrowserRoute): Promise<string> {
 	if (isPrivacyEnabled()) {
-		if (route === 'tor') throw new Error('Tor tabs are unavailable while Privacy Mode is on.');
-		if (route === 'vpn') throw new Error('VPN tabs are unavailable while Privacy Mode is on.');
+		if (route === 'tor') throw new Error(phrase('torPrivacy'));
+		if (route === 'vpn') throw new Error(phrase('vpnPrivacy'));
 		const proxy = getPrivacyRoute();
-		if (!proxy) throw new Error('Privacy Mode is blocking online access.');
+		if (!proxy) throw new Error(phrase('privacyBlocks'));
 		return proxy;
 	}
 	if (route === 'tor') {
 		const address = await findTor();
 		if (!address)
-			throw new Error('Tor is not running. Start Tor Browser or the Tor service, or set its address in Settings → Browser, then open a new Tor tab.');
+			throw new Error(phrase('torNotRunning'));
 		// socks5 hands host names to Tor, so no name is looked up on this connection.
 		return `socks5://${address}`;
 	}
 	if (route === 'vpn') {
 		const address = vpnRoute();
-		if (!address) throw new Error(VPN_DOWN);
+		if (!address) throw new Error(phrase('vpnDown'));
 		return address;
 	}
 	const proxy = connections().proxy;
-	if (!proxy) throw new Error('No proxy is set. Add one in Settings → Browser, then open a new proxy tab.');
+	if (!proxy) throw new Error(phrase('proxyMissing'));
 	return proxy;
 }
 

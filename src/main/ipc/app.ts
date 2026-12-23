@@ -122,6 +122,7 @@ import { checkHelloAvailability, unlockWithHello } from '../lock/hello';
 import { unlockWithTouchId } from '../lock/touch';
 import { resetLock } from '../lock/reset';
 import { TrustedRenderer } from './core/trusted';
+import { phrase } from '../phrase';
 
 export interface AppIpcDeps {
 	logger: LoggerService;
@@ -259,7 +260,7 @@ async function uploadProvider(
 
 	const manifest = readProviderFile(source, 'manifest.json');
 	if (manifest === undefined) {
-		throw new Error('Selected folder is not a provider (missing manifest.json).');
+		throw new Error(phrase('providerFolder'));
 	}
 	const errors = validateProviderManifest(manifest);
 	if (errors.length > 0) {
@@ -317,11 +318,11 @@ function showImageContextMenu(event: IpcMainInvokeEvent, requestedPath: string):
 	const window = BrowserWindow.fromWebContents(event.sender);
 	const image = nativeImage.createFromPath(imagePath);
 	const menu = Menu.buildFromTemplate([
-		{ label: 'Open', click: () => void shell.openPath(imagePath) },
-		{ label: 'Open File Location', click: () => shell.showItemInFolder(imagePath) },
+		{ label: phrase('open'), click: () => void shell.openPath(imagePath) },
+		{ label: phrase('openLocation'), click: () => shell.showItemInFolder(imagePath) },
 		{ type: 'separator' },
 		{
-			label: 'Copy Image',
+			label: phrase('copyImage'),
 			enabled: !image.isEmpty(),
 			click: () =>
 				void clipboard.write([
@@ -332,9 +333,9 @@ function showImageContextMenu(event: IpcMainInvokeEvent, requestedPath: string):
 					}),
 				]),
 		},
-		{ label: 'Copy Path', click: () => clipboard.writeText(imagePath) },
+		{ label: phrase('copyPath'), click: () => clipboard.writeText(imagePath) },
 		{ type: 'separator' },
-		{ label: 'Save As…', click: () => void saveImageAs(imagePath, window) },
+		{ label: phrase('saveAs'), click: () => void saveImageAs(imagePath, window) },
 	]);
 	menu.popup(window ? { window } : {});
 }
@@ -363,12 +364,12 @@ function showAudioContextMenu(event: IpcMainInvokeEvent, requestedPath: string):
 	const audioPath = validatedAudioPath(requestedPath);
 	const window = BrowserWindow.fromWebContents(event.sender);
 	const menu = Menu.buildFromTemplate([
-		{ label: 'Open', click: () => void shell.openPath(audioPath) },
-		{ label: 'Open File Location', click: () => shell.showItemInFolder(audioPath) },
+		{ label: phrase('open'), click: () => void shell.openPath(audioPath) },
+		{ label: phrase('openLocation'), click: () => shell.showItemInFolder(audioPath) },
 		{ type: 'separator' },
-		{ label: 'Copy Path', click: () => clipboard.writeText(audioPath) },
+		{ label: phrase('copyPath'), click: () => clipboard.writeText(audioPath) },
 		{ type: 'separator' },
-		{ label: 'Save As…', click: () => void saveImageAs(audioPath, window) },
+		{ label: phrase('saveAs'), click: () => void saveImageAs(audioPath, window) },
 	]);
 	menu.popup(window ? { window } : {});
 }
@@ -392,12 +393,12 @@ function showVideoContextMenu(event: IpcMainInvokeEvent, requestedPath: string):
 	const videoPath = validatedVideoPath(requestedPath);
 	const window = BrowserWindow.fromWebContents(event.sender);
 	const menu = Menu.buildFromTemplate([
-		{ label: 'Open', click: () => void shell.openPath(videoPath) },
-		{ label: 'Open File Location', click: () => shell.showItemInFolder(videoPath) },
+		{ label: phrase('open'), click: () => void shell.openPath(videoPath) },
+		{ label: phrase('openLocation'), click: () => shell.showItemInFolder(videoPath) },
 		{ type: 'separator' },
-		{ label: 'Copy Path', click: () => clipboard.writeText(videoPath) },
+		{ label: phrase('copyPath'), click: () => clipboard.writeText(videoPath) },
 		{ type: 'separator' },
-		{ label: 'Save As…', click: () => void saveImageAs(videoPath, window) },
+		{ label: phrase('saveAs'), click: () => void saveImageAs(videoPath, window) },
 	]);
 	menu.popup(window ? { window } : {});
 }
@@ -450,7 +451,7 @@ export class AppIpc implements IpcModule {
 					!listThemes().some(
 						(item) => item.enabled && item.plugin.id === selection.pluginId && item.id === selection.themeId
 					)
-				) throw new Error('Theme is unavailable.');
+				) throw new Error(phrase('themeUnavailable'));
 				setStoredSelectedTheme(selection);
 				emitThemeChangeEvent();
 			}, AppChannels.setSelectedTheme)

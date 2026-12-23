@@ -3,6 +3,7 @@ import { ModelCallRefused } from '../execution/budget';
 import { RunBudgetStopped } from '../execution/chat_budget';
 import { addAssistantMessage, toResult, tryAppendRun, type SessionState } from '../session';
 import type { RuntimeEvent, RuntimeInput } from '../types';
+import { phrase } from '../../phrase';
 
 // Every run ends the same way, whoever answered in it: its events are kept in the chat's run log, what stops it is told, and
 // run_finished comes last.
@@ -24,7 +25,7 @@ export async function* settle(
 	} catch (failure) {
 		const error = timedOut() ? signal.reason : failure;
 		if (error instanceof ModelCallRefused) {
-			const content = 'Execution budget exhausted; the model was not called again.';
+			const content = phrase('budgetExhausted');
 			session.finalText = content;
 			const events: RuntimeEvent[] = [
 				{ type: 'model_call_delta', delta: content },

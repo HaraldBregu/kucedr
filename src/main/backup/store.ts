@@ -10,6 +10,7 @@ import { pluginScripts } from '../plugins';
 import { storageProviders } from '../storage/providers';
 import { DEFAULT_SYNC_CRON_EXPRESSION } from './types';
 import { isValidJson } from './valid';
+import { phrase } from '../phrase';
 
 const defaults: StorageSyncSettings = {
 	paths: [],
@@ -63,7 +64,7 @@ export function saveStorageSettings(settings: StorageSyncSettings): StorageSyncS
 		saved.serviceId &&
 		!pluginScripts('STORAGE').some((script) => script.name === saved.serviceId)
 	)
-		throw new Error('The selected storage service was not found.');
+		throw new Error(phrase('backupServiceMissing'));
 	if (saved.providerId || saved.syncEnabled) storageProviders.resolve(saved.providerId);
 	store.store = saved;
 	restrictSettingsFile(store.path);

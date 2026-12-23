@@ -11,6 +11,7 @@ import type {
 	SttRealtimeEventHandler,
 } from './stt_types';
 import type { SttTranscriptionResult, SttUsage } from '../../../../shared/stt_transcription';
+import { phrase } from '../../../phrase';
 
 const LISTEN_PATH = 'listen';
 const LISTEN_V2_PATH = '../v2/listen';
@@ -36,7 +37,7 @@ export interface ListenSttAdapterOptions extends SttProviderSpec {
 }
 
 export function createListenSttAdapter(opts: ListenSttAdapterOptions): SttAdapter {
-	if (!opts.apiKey) throw new SttProviderAuthError(`${opts.name} API key not configured.`);
+	if (!opts.apiKey) throw new SttProviderAuthError(phrase('apiKeyMissing', { provider: opts.name }));
 	const provider = opts;
 	const fetcher = opts.fetchFactory ?? fetch;
 
@@ -154,7 +155,7 @@ function createListenRealtimeConnection(
 			return;
 		}
 		if (data.type === 'Error') {
-			emitError(data.description ?? `${request.providerName} realtime transcription error.`);
+			emitError(data.description ?? phrase('sttRealtimeError', { providerName: request.providerName }));
 			return;
 		}
 		if (data.type === 'CloseStream') {

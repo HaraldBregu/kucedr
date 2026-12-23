@@ -3,6 +3,7 @@ import { AGENT_TEXT_ATTACHMENT_EXTENSIONS } from '../../../shared/agent_files';
 import { attachmentLimitError } from '../../../shared/attachment_limit';
 import type { AgentInputFile, AgentPromptInputCapabilities } from '../../../shared/agent_types';
 import type { PromptAttachmentBlock } from './types';
+import { phrase } from '../../phrase';
 
 const IMAGE_FORMATS = [
 	{
@@ -42,15 +43,15 @@ export function preflightPromptAttachments(
 					return character === '/' || character === '\\' || code < 0x20 || code === 0x7f;
 				})
 			)
-				throw new Error(`Attachment "${file.name || 'unnamed'}" must use a safe basename.`);
+				throw new Error(phrase('attachmentBasename', { name: file.name || 'unnamed' }));
 			const extension = path.extname(file.name).toLowerCase();
 			const data = file.data.trim();
 			if (data.length % 4 === 1 || !/^[a-zA-Z0-9+/]*={0,2}$/.test(data))
-				throw new Error(`Attachment "${file.name}" contains invalid base64 data.`);
+				throw new Error(phrase('attachmentDamaged', { name: file.name }));
 			const bytes = Buffer.from(data, 'base64');
 			const canonical = bytes.toString('base64').replace(/=+$/, '');
 			if (canonical !== data.replace(/=+$/, ''))
-				throw new Error(`Attachment "${file.name}" contains invalid base64 data.`);
+				throw new Error(phrase('attachmentDamaged', { name: file.name }));
 
 			const image = IMAGE_FORMATS.find((format) => format.matches(bytes));
 			const pdf = bytes.length >= 5 && bytes.toString('ascii', 0, 5) === '%PDF-';
@@ -65,7 +66,7 @@ export function preflightPromptAttachments(
 				);
 				if (!rule)
 					throw new Error(
-						`The model does not take "${file.name}" (${mimeType}). Remove the file or choose another model.`
+						phrase('attachmentRefused', { name: file.name, mimeType })
 					);
 				return image
 					? {
@@ -88,7 +89,7 @@ export function preflightPromptAttachments(
 
 			if (!(AGENT_TEXT_ATTACHMENT_EXTENSIONS as readonly string[]).includes(extension))
 				throw new Error(
-					`The model cannot read "${file.name}": its content is not an image, a PDF or text that it takes. Remove the file or save it in another format.`
+					phrase('attachmentUnreadable', { name: file.name })
 				);
 			let text: string | undefined;
 			try {
@@ -98,7 +99,7 @@ export function preflightPromptAttachments(
 			}
 			if (text === undefined)
 				throw new Error(
-					`The model cannot read "${file.name}" because it is not UTF-8 text. Save it as UTF-8 or remove it.`
+					phrase('attachmentNotText', { name: file.name })
 				);
 			return {
 				type: 'text_file',
@@ -113,7 +114,8 @@ export function preflightPromptAttachments(
 		blocks
 			.filter((block) => block.type !== 'text_file')
 			.map((block) => ({ name: block.name, size: block.bytes })),
-		capabilities.rules
+		capabilities.rules,
+		phrase
 	);
 	if (limitError) throw new Error(limitError);
 	return blocks;

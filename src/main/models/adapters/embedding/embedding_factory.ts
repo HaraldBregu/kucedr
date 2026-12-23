@@ -6,6 +6,7 @@ import { createEmbeddingsAdapter } from './embeddings';
 import { createEmbeddingsInputTypeAdapter } from './embeddings_input_type';
 import { createEmbeddingsTaskAdapter } from './embeddings_task';
 import type { EmbeddingAdapter, EmbeddingProviderSpec } from './embedding_types';
+import { phrase } from '../../../phrase';
 
 export interface EmbeddingProtocol {
 	create(spec: EmbeddingProviderSpec): EmbeddingAdapter;
@@ -25,6 +26,6 @@ export function embeddingProtocol(model: CatalogModel): EmbeddingProtocol {
 	const protocol = model.metadata?.protocol;
 	const entry = protocol && Object.hasOwn(PROTOCOLS, protocol) ? PROTOCOLS[protocol] : undefined;
 	if (!entry)
-		throw new Error(`${model.name} (${model.provider.name}) declares no supported protocol.`);
+		throw new Error(phrase('noProtocolNamed', { name: model.name, name2: model.provider.name }));
 	return entry;
 }

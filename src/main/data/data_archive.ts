@@ -4,6 +4,7 @@ import { TASKS_STORE_MARKER } from '../agent/agent_profile_tasks_storage';
 import { LINE_PREFIX } from '../vault/seal_line';
 import { unseal } from '../vault/unseal';
 import { unsealLine } from '../vault/unseal_line';
+import { phrase } from '../phrase';
 
 export interface DataArchiveFile {
 	path: string;
@@ -25,7 +26,7 @@ export class DataArchive {
 			if ((error as NodeJS.ErrnoException).code === 'ENOENT') return;
 			throw error;
 		}
-		if (stats.isSymbolicLink()) throw new Error(`Refusing to export symlink: ${archivePath}`);
+		if (stats.isSymbolicLink()) throw new Error(phrase('exportSymlink', { archivePath }));
 		if (!stats.isFile()) return;
 		const content = readable(unseal(await fs.readFile(filePath)), archivePath);
 		const bytes = edit ? edit(path.basename(filePath), content) : content;
@@ -54,7 +55,7 @@ export class DataArchive {
 		for (const entry of entries.sort((left, right) => left.name.localeCompare(right.name))) {
 			const filePath = path.join(root, entry.name);
 			const archivePath = path.join(prefix, entry.name);
-			if (entry.isSymbolicLink()) throw new Error(`Refusing to export symlink: ${archivePath}`);
+			if (entry.isSymbolicLink()) throw new Error(phrase('exportSymlink', { archivePath }));
 			if (entry.isDirectory()) await this.addTree(filePath, archivePath, exclude, edit);
 			else if (entry.isFile() && !exclude(entry.name)) await this.addFile(filePath, archivePath, edit);
 		}

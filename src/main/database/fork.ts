@@ -3,6 +3,7 @@ import { utilityProcess } from 'electron';
 import { commandEnvironment } from '../agent/execution/environment';
 import type { PluginScript } from '../plugins/scripts/plugin_script_list';
 import { requireUnrestrictedNetwork } from '../privacy/state';
+import { phrase } from '../phrase';
 
 /** Runs a VECTOR script in a utility process with one message and returns its result. */
 export async function forkVectorScript<T>(
@@ -35,7 +36,7 @@ export async function forkVectorScript<T>(
 		});
 		child.once('exit', (code) => {
 			signal?.removeEventListener('abort', abort);
-			reject(new Error(`${script.title} exited with code ${code}.`));
+			reject(new Error(phrase('scriptExited', { title: script.title, code })));
 		});
 		child.postMessage(message);
 	});

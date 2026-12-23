@@ -5,6 +5,7 @@ import { origin } from '../agent/tools/web/browser/origin';
 import { words } from '../agent/tools/web/browser/words';
 import { canFill, markUsed, secretFor } from './passwords';
 import { still } from './still';
+import { phrase } from '../phrase';
 
 // Tags the password field and the username field before it, so each can be focused by
 // marker without a selector ever carrying the value. The form is the one holding the field the
@@ -81,16 +82,16 @@ async function type(
 // It is never returned to the renderer, and the tab is marked so the agent cannot script-read it.
 export async function fillLogin(tab: BrowserTab, id: string, frame?: FrameWorld): Promise<boolean> {
 	if (tab.scripted || tab.family?.has(origin(tab, frame)))
-		throw new Error('Saved passwords are not filled on this page because a script was run here or in a window linked to it. Reload the page or open it in a new tab first.');
+		throw new Error(phrase('fillScripted'));
 	const login = secretFor(id);
-	if (!login) throw new Error('That saved password is no longer available.');
+	if (!login) throw new Error(phrase('passwordGone'));
 	try {
 		// Re-check the tab's real address here, not the page's own report, before using the secret.
 		const fits = (url: string): boolean => canFill(login.url, url);
 		if (!fits(frame?.url ?? tab.view.webContents.getURL()))
-			throw new Error('This saved password is for a different, secure site.');
+			throw new Error(phrase('passwordOtherSite'));
 		const found = (await run(tab, frame, LOCATE)) as { username: boolean; password: boolean };
-		if (!found.username && !found.password) throw new Error('No sign-in field is visible on this page.');
+		if (!found.username && !found.password) throw new Error(phrase('passwordNoField'));
 		const named = found.username && login.username !== '' && (await type(tab, frame, 'username', login.username, fits));
 		const typed = found.password && (await type(tab, frame, 'password', login.password.toString('utf8'), fits));
 		if (typed) {

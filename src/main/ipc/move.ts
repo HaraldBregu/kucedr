@@ -5,6 +5,7 @@ import path from 'node:path';
 import { workspaceFileType } from '../../shared/workspace';
 import { atomicWrite } from '../shared/atomic_write';
 import { resolveWorkspaceFile } from './workspace';
+import { phrase } from '../phrase';
 
 export async function moveWorkspaceEntry(
 	root: string,
@@ -14,21 +15,21 @@ export async function moveWorkspaceEntry(
 	const resolvedRoot = await fs.realpath(root);
 	const resolvedSource = await resolveWorkspaceFile(root, sourcePath);
 	if (path.resolve(resolvedRoot, sourcePath) !== resolvedSource) {
-		throw new Error('Workspace symlinks cannot be moved.');
+		throw new Error(phrase('symlinkMove'));
 	}
-	if (resolvedSource === resolvedRoot) throw new Error('The workspace root cannot be moved.');
+	if (resolvedSource === resolvedRoot) throw new Error(phrase('rootMove'));
 
 	const sourceStats = await fs.stat(resolvedSource);
 	if (!sourceStats.isFile() && !sourceStats.isDirectory()) {
-		throw new Error('Workspace path is not a file or folder.');
+		throw new Error(phrase('notFileOrFolder'));
 	}
 
 	const resolvedDestination = await resolveWorkspaceFile(root, destinationDirectoryPath || '.');
 	if (path.resolve(resolvedRoot, destinationDirectoryPath || '.') !== resolvedDestination) {
-		throw new Error('Workspace symlinks cannot be used as move destinations.');
+		throw new Error(phrase('symlinkDestination'));
 	}
 	const destinationStats = await fs.stat(resolvedDestination);
-	if (!destinationStats.isDirectory()) throw new Error('Move destination is not a folder.');
+	if (!destinationStats.isDirectory()) throw new Error(phrase('moveNotFolder'));
 
 	if (sourceStats.isDirectory()) {
 		const relativeDestination = path.relative(resolvedSource, resolvedDestination);
@@ -38,7 +39,7 @@ export async function moveWorkspaceEntry(
 				relativeDestination !== '..' &&
 				!path.isAbsolute(relativeDestination))
 		) {
-			throw new Error('A folder cannot be moved into itself.');
+			throw new Error(phrase('moveIntoSelf'));
 		}
 	}
 
@@ -49,7 +50,7 @@ export async function moveWorkspaceEntry(
 
 	try {
 		await fs.lstat(targetPath);
-		throw new Error(`An item named "${path.basename(resolvedSource)}" already exists.`);
+		throw new Error(phrase('itemExists', { destination: path.basename(resolvedSource) }));
 	} catch (error) {
 		if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
 	}

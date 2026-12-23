@@ -6,6 +6,7 @@ import { parseMemories } from './parse';
 import { privateContent } from './private';
 import { retireMemories } from './retire';
 import type { MemoryDependencies, StoredEntry } from './types';
+import { phrase } from '../phrase';
 
 const SYSTEM_PROMPT = `You tidy the long-term memory of a desktop assistant. Each record is shown with its ID in square brackets and the day it was saved. Return only one JSON object without code fences or commentary: {"merge":[{"from":["memory-0123456789abcdef"],"text":"..."}]}. Each merge replaces the records in from with one new record. Return {"merge":[]} when nothing needs it.
 
@@ -108,6 +109,6 @@ export async function tidyMemory(
 		if (dropped <= most) next = tidied;
 	}
 	if (next === markdown && answers.some((answer) => answer.status === 'rejected'))
-		throw new Error('The memory tidy-up failed. It will be tried again in a day.');
+		throw new Error(phrase('memoryTidyFailed'));
 	return next;
 }

@@ -10,6 +10,7 @@ import { adoptRagManifest } from './adopt';
 import { ragService } from './service';
 import { assertRagCurrent } from './current';
 import type { RagMatch, RagSearchDependencies, VectorHit } from './types';
+import { phrase } from '../../../phrase';
 
 const CANDIDATES = 50;
 const FUSION = 60;
@@ -24,9 +25,9 @@ export async function searchRag(
 ): Promise<RagMatch[]> {
 	const selectedIndexName = normalizeRagIndexName(indexName);
 	const configuration = getRagConfiguration();
-	if (!configuration.enabled) throw new Error('Enable Knowledge before searching.');
+	if (!configuration.enabled) throw new Error(phrase('knowledgeEnableSearch'));
 	if (configuration.indexName !== selectedIndexName)
-		throw new Error('Select the Knowledge index before searching.');
+		throw new Error(phrase('knowledgeSelectSearch'));
 	const texts = [
 		...new Set((typeof query === 'string' ? [query] : query).map((text) => text.trim())),
 	];
@@ -48,7 +49,7 @@ export async function searchRag(
 		const index = vectorStore.getIndex(selectedIndexName);
 		if (!index) return [];
 		if ((index.indexName ?? DEFAULT_RAG_INDEX_NAME) !== selectedIndexName) {
-			throw new Error('Generate the selected Knowledge index before searching.');
+			throw new Error(phrase('knowledgeGenerateFirst'));
 		}
 
 		if (
@@ -56,7 +57,7 @@ export async function searchRag(
 			configuration.embeddingModelId !== index.modelId
 		)
 			throw new Error(
-				'The embedding model changed. Rebuild the selected Knowledge index before searching.'
+				phrase('knowledgeModelChanged')
 			);
 		assertRagConsent(configuration, index.providerId, index.modelId, selectedIndexName);
 		const manifest = adoptRagManifest(configuration);
@@ -68,7 +69,7 @@ export async function searchRag(
 					JSON.stringify(manifest.folders) !== JSON.stringify(configuration.folders)))
 		)
 			throw new Error(
-				'The embedding service or source folders changed. Rebuild the Knowledge index before searching.'
+				phrase('knowledgeServiceChanged')
 			);
 		const key = (text: string): string => `${index.providerId}\0${index.modelId}\0${text}`;
 		const missing = texts.filter((text) => !cache.has(key(text)));
@@ -90,10 +91,10 @@ export async function searchRag(
 		signal.throwIfAborted();
 		if (embedded) {
 			if (embedded.providerId !== index.providerId || embedded.modelId !== index.modelId) {
-				throw new Error('Embedding provider did not use the indexed provider and model.');
+				throw new Error(phrase('knowledgeWrongIndexed'));
 			}
 			if (embedded.embeddings.length !== missing.length || embedded.dimensions !== index.dimensions)
-				throw new Error('Query embedding dimensions do not match the selected Knowledge index.');
+				throw new Error(phrase('knowledgeQueryDimensions'));
 			for (const [offset, text] of missing.entries()) {
 				validateVector(embedded.embeddings[offset], index.dimensions);
 				cache.set(key(text), embedded.embeddings[offset]);
@@ -108,7 +109,7 @@ export async function searchRag(
 			current.embeddingProviderId !== index.providerId ||
 			current.embeddingModelId !== index.modelId
 		)
-			throw new Error('Knowledge settings changed while searching. Try again.');
+			throw new Error(phrase('knowledgeChangedSearching'));
 		assertRagConsent(current, index.providerId, index.modelId, selectedIndexName);
 
 		const scan = dependencies.vectors ? undefined : (await import('./scan')).scanRag;

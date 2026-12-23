@@ -1,6 +1,7 @@
 import { ImageProviderAuthError, ImageProviderRequestError } from './tti_errors';
 import { fetchImageAsBase64, requestJson } from './tti_shared';
 import type { ImageAdapter, ImageProviderSpec } from './tti_types';
+import { phrase } from '../../../phrase';
 
 type ImageGenerationResponse = {
 	data?: { image_urls?: string[] };
@@ -8,7 +9,7 @@ type ImageGenerationResponse = {
 };
 
 export function createImageGenerationAdapter(spec: ImageProviderSpec): ImageAdapter {
-	if (!spec.apiKey) throw new ImageProviderAuthError(`${spec.name} API key not configured.`);
+	if (!spec.apiKey) throw new ImageProviderAuthError(phrase('apiKeyMissing', { provider: spec.name }));
 	return {
 		async generate(request) {
 			const response = await requestJson<ImageGenerationResponse>(
@@ -38,7 +39,7 @@ export function createImageGenerationAdapter(spec: ImageProviderSpec): ImageAdap
 			);
 			if (response.base_resp?.status_code || !response.data?.image_urls?.[0])
 				throw new ImageProviderRequestError(
-					`${spec.name}: ${response.base_resp?.status_msg ?? 'response contained no image'}`
+					`${spec.name}: ${response.base_resp?.status_msg ?? phrase('answerNoImage')}`
 				);
 			return fetchImageAsBase64(response.data.image_urls[0], request.signal);
 		},

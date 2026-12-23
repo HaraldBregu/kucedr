@@ -11,6 +11,7 @@ import type { WindowContextManager } from '../window_context';
 import { registerCommandWithEvent, registerQueryWithEvent } from './core/gateway';
 import type { IpcModule } from './core/module';
 import { TrustedRenderer } from './core/trusted';
+import { phrase } from '../phrase';
 
 export interface AuthIpcDeps {
 	auth: AuthService;
@@ -77,7 +78,7 @@ export class AuthIpc implements IpcModule<AuthIpcDeps> {
 		};
 		if (record.displayName === undefined) return credentials;
 		if (typeof record.displayName !== 'string' || record.displayName.trim().length > 80) {
-			throw new Error('Display name is invalid.');
+			throw new Error(phrase('displayName'));
 		}
 		return { ...credentials, displayName: record.displayName.trim() || undefined };
 	}
@@ -95,21 +96,21 @@ export class AuthIpc implements IpcModule<AuthIpcDeps> {
 			value.length > 254 ||
 			!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
 		) {
-			throw new Error('Enter a valid email address.');
+			throw new Error(phrase('emailInvalid'));
 		}
 		return value.trim().toLowerCase();
 	}
 
 	private currentPassword(value: unknown): string {
 		if (typeof value !== 'string' || value.length === 0) {
-			throw new Error('Password is required.');
+			throw new Error(phrase('passwordRequired'));
 		}
 		return value;
 	}
 
 	private newPassword(value: unknown): string {
 		if (typeof value !== 'string' || value.length < 8 || value.length > 1024) {
-			throw new Error('Password must contain at least eight characters.');
+			throw new Error(phrase('passwordShort'));
 		}
 		return value;
 	}

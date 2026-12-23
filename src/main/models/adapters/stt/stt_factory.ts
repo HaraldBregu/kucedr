@@ -12,6 +12,7 @@ import { createSessionSttAdapter } from './stt_session';
 import { createPlainSttAdapter } from './stt_plain';
 import { SttProviderUnsupportedError } from './stt_errors';
 import type { SttAdapter, SttProviderSpec } from './stt_types';
+import { phrase } from '../../../phrase';
 
 const STT_PROTOCOLS: Readonly<Record<string, (spec: SttProviderSpec) => SttAdapter>> = {
 	transcriptions: createTranscriptionsSttAdapter,
@@ -34,7 +35,7 @@ export function buildSttAdapter(provider: SttProviderSpec, modelName: string): S
 	const create = provider.protocol ? STT_PROTOCOLS[provider.protocol] : undefined;
 	if (!create) {
 		throw new SttProviderUnsupportedError(
-			`${modelName} (${provider.name}) declares no supported protocol.`
+			phrase('noProtocolNamed', { name: modelName, name2: provider.name })
 		);
 	}
 	return create(provider);

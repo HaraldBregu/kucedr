@@ -11,6 +11,7 @@ import type {
 	SttRealtimeEventHandler,
 } from './stt_types';
 import type { SttTranscriptionResult } from '../../../../shared/stt_transcription';
+import { phrase } from '../../../phrase';
 
 const SPEECH_STT_PATH = 'speech-to-text';
 const SPEECH_REALTIME_STT_PATH = 'speech-to-text/realtime';
@@ -36,7 +37,7 @@ export interface SpeechSttAdapterOptions extends SttProviderSpec {
 }
 
 export function createSpeechSttAdapter(opts: SpeechSttAdapterOptions): SttAdapter {
-	if (!opts.apiKey) throw new SttProviderAuthError(`${opts.name} API key not configured.`);
+	if (!opts.apiKey) throw new SttProviderAuthError(phrase('apiKeyMissing', { provider: opts.name }));
 	const provider = opts;
 	const fetcher = opts.fetchFactory ?? fetch;
 
@@ -147,7 +148,7 @@ function createSpeechRealtimeConnection(
 			return;
 		}
 		if (data.error || data.message_type === 'error') {
-			emitError(data.error ?? `${request.providerName} realtime transcription error.`);
+			emitError(data.error ?? phrase('sttRealtimeError', { providerName: request.providerName }));
 			if (finishing) socket.close(1000, 'completed');
 		}
 	};

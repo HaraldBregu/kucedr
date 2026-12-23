@@ -3,6 +3,7 @@ import { isInternalMessage } from './run_internal';
 import { isSkillMessage } from './run_skill_message';
 import { discoveredToolIds } from './run_discovered';
 import { turnStart } from './run_turn_start';
+import { phrase } from '../../phrase';
 
 export const CONTEXT_BYTES_PER_TOKEN = 3;
 export const MAX_CONTEXT_TOOL_RESULT_TOKENS = 2_048;
@@ -149,15 +150,15 @@ export function fitModelContext(input: ModelContextBudgetInput): ModelContextBud
 		) + 32;
 	if (mandatoryTokens > maxTurnInputTokens) {
 		const parts = [
-			...(protectedSystemPrompt ? ['The mode instructions'] : []),
-			...(requiredContextMessages.length > 0 ? ['the loaded skill instructions'] : []),
-			'the workspace context, current user turn, and available tool schemas',
+			...(protectedSystemPrompt ? [phrase('contextMode')] : []),
+			...(requiredContextMessages.length > 0 ? [phrase('contextSkill')] : []),
+			phrase('contextRest'),
 		].join(', ');
 		throw new Error(
 			`${parts.charAt(0).toUpperCase()}${parts.slice(1)} ${
 				input.contextWindow
-					? `need about ${mandatoryTokens} tokens, but this model's context of ${input.contextWindow} tokens leaves ${maxTurnInputTokens} for input. Load the model with a larger context if it runs on this machine, or choose a model with a larger one.`
-					: 'exceed the model context budget.'
+					? phrase('contextTooSmall', { mandatoryTokens, contextWindow: input.contextWindow, maxTurnInputTokens })
+					: phrase('contextExceeded')
 			}`
 		);
 	}

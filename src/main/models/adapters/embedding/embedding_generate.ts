@@ -2,6 +2,7 @@ import type { CatalogModel } from '../../../../shared/model_types';
 import { blank } from '../../../mask/blank';
 import { embeddingProtocol } from './embedding_factory';
 import { validateEmbeddingVectors } from './validate';
+import { phrase } from '../../../phrase';
 
 const BATCH_SIZE = 64;
 
@@ -39,7 +40,7 @@ export async function generateEmbeddings(options: GenerateEmbeddingsOptions): Pr
 		const batchDimensions = validateEmbeddingVectors(batch, texts.length, model.provider.name);
 		dimensions ??= batchDimensions;
 		if (dimensions !== batchDimensions) {
-			throw new Error('Embedding dimensions changed between batches.');
+			throw new Error(phrase('embeddingDimensions'));
 		}
 		embeddings.push(...batch);
 	}

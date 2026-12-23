@@ -37,6 +37,7 @@ import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
 import type { WindowContextManager } from '../window_context';
 import { registerCommandWithEvent, registerQueryWithEvent } from './core/gateway';
 import { TrustedRenderer } from './core/trusted';
+import { phrase } from '../phrase';
 
 export class BotsIpc {
 	readonly name = 'bots';
@@ -93,8 +94,8 @@ export class BotsIpc {
 		registerCommandWithEvent(BotChannels.move, async (event, id: string, workspace: string) => {
 			trusted.assert(event);
 			const bot = workspaceBots(currentWorkspace().id).find((item) => item.id === id);
-			if (!bot) throw new Error('Bot not found.');
-			if (bot.status || bots.atWork(id)) throw new Error('The bot is working. Move it when it is done.');
+			if (!bot) throw new Error(phrase('botNotFound'));
+			if (bot.status || bots.atWork(id)) throw new Error(phrase('botWorking'));
 			const { folder } = bot;
 			if (folder) withinWorkspace(String(workspace), () => checkFolder(folder));
 			await bots.stopBot(id);
@@ -107,7 +108,7 @@ export class BotsIpc {
 		});
 		registerCommandWithEvent(BotChannels.copy, (event, id: string, workspace: string) => {
 			trusted.assert(event);
-			if (!workspaceBots(currentWorkspace().id).some((bot) => bot.id === id)) throw new Error('Bot not found.');
+			if (!workspaceBots(currentWorkspace().id).some((bot) => bot.id === id)) throw new Error(phrase('botNotFound'));
 			copyBot(id, String(workspace));
 			changed(currentWorkspace().id, String(workspace));
 		});
@@ -116,7 +117,7 @@ export class BotsIpc {
 			trusted.assert(event);
 			const workspace = currentWorkspace();
 			const bot = workspaceBots(workspace.id).find((item) => item.id === id);
-			if (!bot) throw new Error('Bot not found.');
+			if (!bot) throw new Error(phrase('botNotFound'));
 			if (typeof sessionId !== 'string' || !isUuid(sessionId)) throw new Error('Invalid chat id.');
 			if (program && !terminalPrograms.some((name) => name === program)) throw new Error('Invalid terminal program.');
 			pendingBots.set(sessionId, id);
@@ -126,7 +127,7 @@ export class BotsIpc {
 		});
 		registerCommandWithEvent(BotChannels.run, (event, id: string, task: string) => {
 			trusted.assert(event);
-			if (!workspaceBots(currentWorkspace().id).some((bot) => bot.id === id)) throw new Error('Bot not found.');
+			if (!workspaceBots(currentWorkspace().id).some((bot) => bot.id === id)) throw new Error(phrase('botNotFound'));
 			bots.runTask(id, task, 'manual');
 		});
 		registerCommandWithEvent(BotChannels.hook, async (event, id: string, task: string) => {
@@ -135,7 +136,7 @@ export class BotsIpc {
 				.find((bot) => bot.id === id)
 				?.tasks?.find((item) => item.id === task)?.hook;
 			const token = hook ? hookOpen(hook) : '';
-			if (!token) throw new Error('This task has no address yet. Save the bot first.');
+			if (!token) throw new Error(phrase('hookNoAddress'));
 			return { port: await serveHooks(hookRun), token };
 		});
 		registerCommandWithEvent(BotChannels.folder, async (event) => {
@@ -161,7 +162,7 @@ export class BotsIpc {
 			return bots.listSessions(id);
 		});
 		const memory = (id: string): MemoryService => {
-			if (!workspaceBots(currentWorkspace().id).some((bot) => bot.id === id)) throw new Error('Bot not found.');
+			if (!workspaceBots(currentWorkspace().id).some((bot) => bot.id === id)) throw new Error(phrase('botNotFound'));
 			return memoryFor(botMemory(currentWorkspace(), id));
 		};
 		registerCommandWithEvent(BotChannels.openMemory, async (event, id: string) => {

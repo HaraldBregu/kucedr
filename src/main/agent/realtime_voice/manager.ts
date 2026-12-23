@@ -22,6 +22,7 @@ import type {
 } from '../../models/adapters/realtime_voice';
 import type { RealtimeVoiceConversation, RealtimeVoiceConversationFactory } from './conversation';
 import { RealtimeVoiceToolRuntime } from './tool_runtime';
+import { phrase } from '../../phrase';
 
 export interface ResolvedRealtimeVoiceConfiguration extends Omit<
 	RealtimeVoiceAdapterRequest,
@@ -137,7 +138,7 @@ export class RealtimeVoiceManager {
 		active.conversation.signal?.addEventListener('abort', active.onInvalidated, { once: true });
 		if (active.conversation.signal?.aborted) {
 			await this.close(active, true);
-			throw new Error('Conversation is no longer active.');
+			throw new Error(phrase('conversationInactive'));
 		}
 		this.emit(active, { type: 'state', sessionId: info.id, status: 'connecting' });
 
@@ -177,7 +178,7 @@ export class RealtimeVoiceManager {
 				this.generations.get(windowId) !== generation
 			) {
 				await connection.stop();
-				throw new Error('Realtime voice session was stopped during connection.');
+				throw new Error(phrase('voiceStoppedConnecting'));
 			}
 			active.connection = connection;
 			this.emit(active, {
@@ -205,13 +206,13 @@ export class RealtimeVoiceManager {
 			throw new Error('Invalid realtime voice audio chunk.');
 		}
 		if (active.pendingInputCharacters + audio.length > REALTIME_VOICE_MAX_AUDIO_BASE64_LENGTH) {
-			throw new Error('Realtime voice input queue is full.');
+			throw new Error(phrase('voiceQueueFull'));
 		}
 		active.pendingInputCharacters += audio.length;
 		const task = active.inputTail
 			.then(async () => {
 				if (active.controller.signal.aborted) return;
-				if (!active.connection) throw new Error('Realtime voice connection is not ready.');
+				if (!active.connection) throw new Error(phrase('voiceNotReady'));
 				await active.connection.appendAudio(audio);
 			})
 			.finally(() => {
@@ -260,7 +261,7 @@ export class RealtimeVoiceManager {
 
 	private requireCurrentGeneration(windowId: number, generation: number): void {
 		if (this.generations.get(windowId) !== generation) {
-			throw new Error('Realtime voice session start was superseded.');
+			throw new Error(phrase('voiceSuperseded'));
 		}
 	}
 
@@ -401,7 +402,7 @@ export class RealtimeVoiceManager {
 		active.conversation.dispose?.();
 		this.byId.delete(active.info.id);
 		if (this.byWindow.get(active.windowId) === active) this.byWindow.delete(active.windowId);
-		active.controller.abort(new DOMException('Realtime voice session stopped.', 'AbortError'));
+		active.controller.abort(new DOMException(phrase('voiceStopped'), 'AbortError'));
 		rejectPendingToolPermissions(active.info.id);
 		this.emit(active, { type: 'state', sessionId: active.info.id, status: 'ending' });
 		try {

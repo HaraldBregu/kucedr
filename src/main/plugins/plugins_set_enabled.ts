@@ -1,8 +1,9 @@
 import { CORE_PLUGIN_ID } from '../../shared/plugin_types';
 import { pluginsStore } from './plugins_store';
+import { phrase } from '../phrase';
 
 export function setPluginEnabled(id: string, enabled: boolean): void {
-	if (id === CORE_PLUGIN_ID) throw new Error('The core plugin cannot be disabled.');
+	if (id === CORE_PLUGIN_ID) throw new Error(phrase('pluginCore'));
 	const disabled = new Set(pluginsStore.get('disabled'));
 	const allowed = new Set(pluginsStore.get('enabled'));
 	if (enabled) {

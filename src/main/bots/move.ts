@@ -6,13 +6,14 @@ import { freeName } from './free';
 import { botMemory } from './memory';
 import { botStore } from './store';
 import { unwaitBot } from './unwait';
+import { phrase } from '../phrase';
 
 // The bot's memory goes with it to the other workspace; the caller moves its chats.
 export function moveBot(id: string, target: string): void {
 	const bots = botStore().get('bots');
 	const bot = bots.find((item) => item.id === id);
-	if (!bot) throw new Error('Bot not found.');
-	if (bot.status) throw new Error('The bot is working. Move it when it is done.');
+	if (!bot) throw new Error(phrase('botNotFound'));
+	if (bot.status) throw new Error(phrase('botWorking'));
 	const from = botMemory(resolveWorkspace(bot.workspace ?? DEFAULT_WORKSPACE), id).memory;
 	const to = botMemory(resolveWorkspace(target), id).memory;
 	if (from !== to && existsSync(from)) {

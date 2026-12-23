@@ -40,13 +40,8 @@ import { isRedirected } from './permissions/redirected';
 import { readPolicy } from './sandbox/policy';
 import { toolFolders } from './sandbox/tools';
 import { makeParents } from './sandbox/parents';
+import { phrase } from '../phrase';
 
-const WINDOWS_SANDBOX_GUIDANCE =
-	'Open Settings > Permissions and complete Windows sandbox setup; administrator or IT approval may be required. Chat and non-command tools remain available.';
-const LINUX_SANDBOX_GUIDANCE =
-	'Ask IT to provide bubblewrap, socat, and ripgrep and permit unprivileged user namespaces. Chat and non-command tools remain available.';
-const OTHER_SANDBOX_GUIDANCE =
-	'Ask your administrator to enable command sandboxing for this machine. Chat and non-command tools remain available.';
 const CLOSED_BELOW_CWD =
 	/\/\.(?:vscode|idea|claude\/(?:commands|agents)|git\/hooks)(?:\/|$)|\/\.(?:git\/config|gitconfig|gitmodules|bashrc|bash_profile|zshrc|zprofile|profile|ripgreprc|mcp\.json)$/i;
 const GIT_SETTINGS =
@@ -239,15 +234,15 @@ export class ExecSandbox {
 	async status(): Promise<SandboxStatus> {
 		const guidance =
 			process.platform === 'win32'
-				? WINDOWS_SANDBOX_GUIDANCE
+				? phrase('sandboxWindows')
 				: process.platform === 'linux'
-					? LINUX_SANDBOX_GUIDANCE
-					: OTHER_SANDBOX_GUIDANCE;
+					? phrase('sandboxLinux')
+					: phrase('sandboxOther');
 		if (!SandboxManager.isSupportedPlatform()) {
 			return {
 				state: 'unavailable',
 				platform: process.platform,
-				message: `Command sandboxing is unavailable on ${process.platform}. ${guidance}`,
+				message: phrase('sandboxUnavailableHelp', { platform: process.platform, guidance }),
 			};
 		}
 		try {
@@ -285,7 +280,7 @@ export class ExecSandbox {
 			return {
 				state: 'setup_required',
 				platform: process.platform,
-				message: 'Windows sandbox setup was cancelled.',
+				message: phrase('sandboxCancelled'),
 			};
 		}
 		await this.invalidate();
@@ -314,7 +309,7 @@ export class ExecSandbox {
 		try {
 			if (this.fingerprint === fingerprint && SandboxManager.isSandboxingEnabled()) return;
 			if (!SandboxManager.isSupportedPlatform()) {
-				throw new Error(`Command sandboxing is unavailable on ${process.platform}.`);
+				throw new Error(phrase('sandboxUnavailable', { platform: process.platform }));
 			}
 			await fs.mkdir(this.temporaryDirectory, { recursive: true });
 			if (SandboxManager.isSandboxingEnabled()) {
@@ -326,12 +321,12 @@ export class ExecSandbox {
 			} catch (cause) {
 				const guidance =
 					process.platform === 'win32'
-						? WINDOWS_SANDBOX_GUIDANCE
+						? phrase('sandboxWindows')
 						: process.platform === 'linux'
-							? LINUX_SANDBOX_GUIDANCE
-							: OTHER_SANDBOX_GUIDANCE;
+							? phrase('sandboxLinux')
+							: phrase('sandboxOther');
 				const detail = cause instanceof Error ? cause.message : String(cause);
-				throw new Error(`Command sandbox is unavailable. ${guidance}\n${detail}`, { cause });
+				throw new Error(phrase('sandboxFailed', { guidance, detail }), { cause });
 			}
 			this.fingerprint = fingerprint;
 		} finally {

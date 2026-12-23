@@ -4,6 +4,7 @@ import type { CommandSites } from '../../../shared/sites';
 import { writeFileAtomic } from '../../browser/write';
 import { settingsLocation } from '../../shared/settings_location';
 import { isSite } from './site';
+import { phrase } from '../../phrase';
 
 const file = path.join(settingsLocation(), 'sites.json');
 
@@ -36,7 +37,7 @@ export function setSites(next: CommandSites): CommandSites {
 	if (typeof next?.strict !== 'boolean' || !Array.isArray(next.hosts)) throw new Error('Invalid site list.');
 	const hosts = [...new Set(next.hosts.map(siteHost))];
 	const bad = hosts.find((host) => !isSite(host));
-	if (bad !== undefined) throw new Error(`Enter a site name like example.com, not "${bad}".`);
+	if (bad !== undefined) throw new Error(phrase('siteName', { bad }));
 	sites = { strict: next.strict, hosts };
 	mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
 	writeFileAtomic(file, JSON.stringify(sites));

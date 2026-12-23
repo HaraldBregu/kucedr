@@ -56,6 +56,7 @@ import {
 	llmThinkingEffort,
 	llmToTranscriptEntry,
 } from './llm_shared';
+import { phrase } from '../../../phrase';
 
 const FIRST_TOKEN_TIMEOUT_MS = 20_000;
 const UPLOAD_BYTES_PER_MS = 100;
@@ -296,8 +297,8 @@ export class LlmModel implements LlmAdapter {
 			const known = findModel(id, 'llm', req.model);
 			throw new Error(
 				known
-					? `${known.name} (${providerName(provider)}) declares no supported protocol.`
-					: `The model "${req.model}" is no longer offered by ${providerName(provider)}. Choose another model.`
+					? phrase('noProtocolNamed', { name: known.name, name2: providerName(provider) })
+					: phrase('modelRetired', { model: req.model, provider: providerName(provider) })
 			);
 		}
 		yield* model?.dsml ? dsml(stream()) : stream();
@@ -565,7 +566,7 @@ export class LlmModel implements LlmAdapter {
 				break;
 			case 'response.failed':
 				throw Object.assign(
-					new Error(event.response.error?.message ?? `${name} response failed.`),
+					new Error(event.response.error?.message ?? phrase('responseFailed', { name })),
 					{ code: event.response.error?.code }
 				);
 			case 'error':
@@ -853,7 +854,7 @@ export class LlmModel implements LlmAdapter {
 
 	private createChatClient(provider: LlmProviderSpec, modelId: string): OpenAI {
 		if (!provider.apiKey && provider.authentication !== 'none')
-			throw new LlmProviderAuthError(`${providerName(provider)} API key not configured.`, provider.id);
+			throw new LlmProviderAuthError(phrase('apiKeyMissing', { provider: providerName(provider) }), provider.id);
 		const factory =
 			this.chatClientFactory ??
 			((c) =>
@@ -874,7 +875,7 @@ export class LlmModel implements LlmAdapter {
 
 	private createMessagesClient(provider: LlmProviderSpec, modelId: string): Anthropic {
 		if (!provider.apiKey)
-			throw new LlmProviderAuthError(`${providerName(provider)} API key not configured.`, provider.id);
+			throw new LlmProviderAuthError(phrase('apiKeyMissing', { provider: providerName(provider) }), provider.id);
 		const factory =
 			this.messagesClientFactory ??
 			((c) => anthropicClient({ apiKey: c.apiKey, baseURL: c.baseURL, maxRetries: 0 }));
@@ -910,7 +911,7 @@ export class LlmModel implements LlmAdapter {
 			throw new LlmContextOverflowError(msg);
 		}
 		if ((status === 400 || status === 404) && msg.includes(model))
-			throw new Error(`${msg.replace(/\.?$/, '.')} Choose another model.`);
+			throw new Error(phrase('chooseAnotherModel', { value: msg.replace(/\.?$/, '.') }));
 		throw err;
 	}
 }

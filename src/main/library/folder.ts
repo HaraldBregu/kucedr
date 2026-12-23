@@ -1,6 +1,7 @@
 import { mkdir, realpath, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { currentWorkspace } from '../workspaces/current';
+import { phrase } from '../phrase';
 
 export async function resolveLibraryFolder(
 	relativePath: string,
@@ -12,11 +13,11 @@ export async function resolveLibraryFolder(
 	const candidate = path.resolve(resolvedRoot, relativePath || '.');
 	const inside = path.relative(resolvedRoot, candidate);
 	if (inside === '..' || inside.startsWith(`..${path.sep}`) || path.isAbsolute(inside)) {
-		throw new Error('Library folder must stay inside the library.');
+		throw new Error(phrase('libraryFolderInside'));
 	}
 	const resolvedFolder = await realpath(candidate);
 	if (resolvedFolder !== candidate || !(await stat(resolvedFolder)).isDirectory()) {
-		throw new Error('Library folder is not a regular directory.');
+		throw new Error(phrase('libraryFolderMissing'));
 	}
 	return resolvedFolder;
 }
