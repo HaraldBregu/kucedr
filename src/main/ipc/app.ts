@@ -486,8 +486,8 @@ export class AppIpc implements IpcModule {
 			AppChannels.installUpdate,
 			wrapTrustedHandler(async () => {
 				requireUnrestrictedNetwork();
-				// ponytail: unsigned mac builds can't self-install; sign + notarize to drop this branch
-				if (process.platform === 'darwin') {
+				// ponytail: unsigned mac and Windows builds can't self-install; sign them to drop this branch
+				if (process.platform !== 'linux') {
 					await shell.openExternal(
 						`${__APP_HOMEPAGE__}/releases/tag/v${availableUpdateVersion}`
 					);
