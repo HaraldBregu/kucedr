@@ -9,7 +9,11 @@ import type {
 	RealtimeVoiceAdapterEvent,
 	RealtimeVoiceConnection,
 } from '../../models/adapters/realtime_voice';
-import { rejectPendingToolPermissions, settleSpokenPermission } from '../permissions';
+import {
+	awaitsToolPermission,
+	rejectPendingToolPermissions,
+	settleSpokenPermission,
+} from '../permissions';
 import { parseToolArgs } from '../../shared/parse_tool_args';
 import type { RealtimeVoiceConversation } from './conversation';
 import { voiceBrowsing } from './browsing';
@@ -296,7 +300,9 @@ export class RealtimeVoiceToolRuntime {
 		const approve = args.approve === true;
 		const entry = this.awaiting.get(id);
 		let output: string;
-		if (!entry)
+		if (![...this.awaiting.keys()].some(awaitsToolPermission))
+			output = 'Error: no approval is waiting. It may have been answered on its card already.';
+		else if (!entry || !awaitsToolPermission(id))
 			output =
 				'Error: no approval with that id is waiting for a spoken answer. If the user is answering an approval card, tell them to press a button on it.';
 		else if (!entry.spoken)
