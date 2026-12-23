@@ -475,8 +475,8 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		for (const own of this.tasks.values()) add(own.session, own.bot, { own });
 		// One that waits for an answer is kept with what came for it meanwhile, and one that ended until the chat it is for has heard; the
 		// next message of a terminal chat is kept with that.
-		const untold = ({ callerSession, report }: JobRecord): string | undefined =>
-			report && (!this.terminals.working(callerSession) || this.terminals.queued(callerSession, report)) ? report : undefined;
+		const untold = ({ callerSession, status, report }: JobRecord): string | undefined =>
+			report && (status === 'waiting' || !this.terminals.holds(callerSession, report)) ? report : undefined;
 		const jobs = [...this.jobs.values()].filter((job) => job.status === 'running' || (!job.silent && (job.status === 'waiting' || untold(job))));
 		for (const job of jobs) {
 			// The bot that handed it over hears of its end, though its own work has ended.
@@ -579,7 +579,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 					if (text) {
 						this.left.delete(session);
 						if (end) this.terminals.start(bot, session, text, job?.callers.at(-1) ?? own?.trigger, end, job?.reported);
-						else void this.tellTerminal(bot, session, workspaceId, text);
+						else if (!untold.some((item) => item.callerSession === session && item.report === text)) void this.tellTerminal(bot, session, workspaceId, text);
 					} else if (!running) {
 						// What the user had asked it themselves they see when they open the chat.
 						if (end) fail('Its terminal closed while the app was closed.');
