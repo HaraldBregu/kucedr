@@ -34,12 +34,12 @@ import { triggerSchema } from './trigger';
 import { OWN_SKILL_HARNESS } from '../../../shared/skills_types';
 
 // One background task of a bot.
-export const taskProperties = z.object({
+export const taskProperties = z.strictObject({
 	id: z.string().optional().describe('On update, the id of a task the bot has, from action show: the task stays that task, with its runs and, for a web request, its address. Left out, the task is new.'),
 	text: z.string().trim().min(1).max(BOT_TASK_MAX).describe('What to do, written in full because nobody is there to explain it.'),
 	trigger: triggerSchema.optional().describe('What starts it; left out, it runs only when the user or you start it.'),
 	harness: z
-		.object({
+		.strictObject({
 			id: z.string().min(1).describe('The coding agent by id, such as claude or opencode; on a terminal bot, one whose program is installed.'),
 			modelId: z.string().min(1).optional().describe("One of that agent's models; left out, the bot's model when it is the bot's agent, else the agent's own."),
 			effort: z.enum(CODING_THINKING_LEVELS).optional().describe("How hard it thinks; left out, as for modelId."),
@@ -48,7 +48,7 @@ export const taskProperties = z.object({
 		.optional()
 		.describe("Bots on a coding agent only: the agent the task runs on, in place of the bot's, in a terminal on a terminal bot. Left out, the bot's agent and settings; set it only when the user names another agent or setting for this task."),
 	model: z
-		.object({ providerId: z.string().min(1), modelId: z.string().min(1) })
+		.strictObject({ providerId: z.string().min(1), modelId: z.string().min(1) })
 		.optional()
 		.describe("Bots on a model only: the model the task runs on, in place of the bot's. Left out, the bot's model; set it only when the user names another model for this task."),
 	effort: z.enum(MODEL_REASONING_EFFORTS).optional().describe("With model: how hard it thinks; left out, the bot's effort when it is the bot's model, else the model's own."),
@@ -84,9 +84,9 @@ export const botProperties = z.strictObject({
 		.max(20)
 		.optional()
 		.describe('The background tasks the bot does by itself, each in a chat of its own. On update the list replaces the tasks the bot has, so give every task that stays with its id, changed or not; an empty list removes them.'),
-	model: z.object({ providerId: z.string().min(1), modelId: z.string().min(1) }).optional().describe("The bot's model; the app default when left out. On update it takes a bot off its coding agent."),
+	model: z.strictObject({ providerId: z.string().min(1), modelId: z.string().min(1) }).optional().describe("The bot's model; the app default when left out. On update it takes a bot off its coding agent."),
 	harness: z
-		.object({
+		.strictObject({
 			id: z.string().min(1).describe('The coding agent by id, such as claude or codex; one that is not signed in runs with terminal true, where the user signs in.'),
 			modelId: z.string().min(1).optional().describe("One of that agent's models; its own default when left out, which is usually right."),
 			effort: z.enum(CODING_THINKING_LEVELS).optional().describe("How hard it thinks; the agent's own default when left out."),
@@ -107,7 +107,7 @@ export const botProperties = z.strictObject({
 		.optional()
 		.describe('A coding agent that answers as the bot in place of a model, with its own tools, skills and MCP servers, so model, effort, skills and the tool fields do not apply and tools is not needed. On update, null puts the bot back on a model.'),
 	transcription: z
-		.object({ providerId: z.string().min(1), modelId: z.string().min(1) })
+		.strictObject({ providerId: z.string().min(1), modelId: z.string().min(1) })
 		.optional()
 		.describe("The speech-to-text model that writes down what the user dictates in the bot's chats; the one in Settings when left out."),
 	effort: z.enum(MODEL_REASONING_EFFORTS).optional(),
@@ -131,7 +131,7 @@ export const botProperties = z.strictObject({
 });
 
 // One change to one bot: the bot by its current name, and only the fields that change.
-export const botUpdate = z.object({
+export const botUpdate = z.strictObject({
 	name: z.string().trim().min(1).describe('The current name of the bot to change.'),
 	properties: botProperties
 		.refine((fields) => Object.keys(fields).length > 0, 'properties needs at least one field to change.')

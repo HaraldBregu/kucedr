@@ -7,7 +7,7 @@ import { retask } from './retask';
 import { shownTasks } from './shown';
 import { triggerSchema } from './trigger';
 
-const inputSchema = z.object({
+const inputSchema = z.strictObject({
 	action: z.enum(['show', 'add', 'change', 'remove']),
 	id: z.string().optional().describe('change, remove: the id of the task, from show.'),
 	text: z
@@ -18,7 +18,7 @@ const inputSchema = z.object({
 		.optional()
 		.describe('add, change: what to do, written in full because nobody is there to explain it.'),
 	trigger: z
-		.union([triggerSchema, z.object({ kind: z.literal('none') })])
+		.union([triggerSchema, z.strictObject({ kind: z.literal('none') })])
 		.optional()
 		.describe('add, change: what starts the task. none, or left out on add: it runs only when the user or the main agent starts it.'),
 });

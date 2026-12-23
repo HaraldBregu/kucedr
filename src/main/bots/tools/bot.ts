@@ -6,8 +6,7 @@ import type { Tool } from '../../agent/types';
 import type { CodingSessions } from '../../coding/background';
 import { botNeeds } from '../needs';
 import { delegate, type BotJobs } from './delegate';
-import { harnesses } from './harnesses';
-import { codingHarnesses } from '../../coding/harnesses';
+import { checkEngines } from './engines';
 import { manage, botProperties, botUpdate, taskProperties } from './manage';
 import { triggerSchema } from './trigger';
 
@@ -56,7 +55,7 @@ export function botTool(jobs: BotJobs, chain: readonly string[], coding?: Pick<C
 				.partial()
 				.extend({
 					id: z.string().optional().describe('The id of a task the bot has, from action list or show; left out, the task is new.'),
-					trigger: z.union([triggerSchema, z.object({ kind: z.literal('none') })]).optional().describe('What starts it; kind none takes the trigger away, so only you or the user start it.'),
+					trigger: z.union([triggerSchema, z.strictObject({ kind: z.literal('none') })]).optional().describe('What starts it; kind none takes the trigger away, so only you or the user start it.'),
 					remove: z.boolean().optional().describe('true deletes the task with the id.'),
 				})
 				.optional()
@@ -80,7 +79,7 @@ export function botTool(jobs: BotJobs, chain: readonly string[], coding?: Pick<C
 				{
 					error: (issue) =>
 						issue.code === 'unrecognized_keys'
-							? `${issue.keys.join(', ')} cannot stand beside action. A bot's own fields, such as description or detail, go inside properties, or inside each entry of bots or updates, and those of a background task inside task.`
+							? `${issue.keys.join(', ')} cannot stand beside action. A bot's own fields, such as description or detail, go inside properties, inside each entry of bots or inside properties of each entry of updates, and those of a background task inside task.`
 							: undefined,
 				}
 			)
@@ -100,6 +99,7 @@ export function botTool(jobs: BotJobs, chain: readonly string[], coding?: Pick<C
 				({ action, bots, properties }) => action !== 'create' || bots !== undefined || properties !== undefined,
 				'create: bots needs at least one bot.'
 			)
+			.refine(({ bots, updates, properties }) => !properties || !(bots ?? updates), 'properties stands in place of bots or updates, not beside them.')
 			.refine(({ action, names }) => action !== 'delete' || names !== undefined, 'delete: names needs at least one bot name.')
 			.refine(
 				({ action, name, task }) => action !== 'task' || (Boolean(name) && Boolean(task?.id ? Object.keys(task).length > 1 : task?.text && !task.remove)),
@@ -117,30 +117,13 @@ export function botTool(jobs: BotJobs, chain: readonly string[], coding?: Pick<C
 			if (!user && needed({ action, name, text, session, keys })?.approval)
 				throw new Error(`bot ${action}: this needs the user's yes, and no message of theirs started this turn. Tell them what you would do, and do it once they have agreed.`);
 			if (action === 'create' || action === 'update' || action === 'delete') {
-				// A bot on a coding agent that is not signed in runs in its terminal, where the user signs in with the agent's own program.
 				// One bot in properties stands for a list of one.
 				const made = bots ?? (action === 'create' && properties ? [properties] : []);
 				const edits = updates ?? (action === 'update' && name ? [{ name, properties: properties ?? {} }] : []);
-				const picked = [...made, ...edits.map((edit) => edit.properties)].flatMap((item) => (item.harness ? [item.harness] : []));
-				// One whose last check failed counts as signed out until it is checked again.
-				const absent = new Set(picked.map(({ id }) => id).filter((id) => !coding?.agents().some((agent) => agent.name === id)));
-				await Promise.all([...absent].map((id) => coding?.check(id)));
-				const known = picked.length ? await harnesses(coding) : [];
-				for (const harness of picked) {
-					const { id, modelId, terminal } = harness;
-					const found = known.find((item) => item.id === id);
-					if (!found) {
-						const all = codingHarnesses().map((entry) => entry.info.id);
-						if (!all.includes(id)) throw new Error(`${action}: no coding agent has the id "${id}". Coding agents: ${all.join(', ')}.`);
-						harness.terminal = true;
-						continue;
-					}
-					// With no models listed the agent could not be asked for them, so nothing speaks against the one given.
-					if (modelId && found.models.length && !(terminal && id === 'claude') && !found.models.some((model) => model.id === modelId))
-						throw new Error(`${action}: ${found.name} has no model "${modelId}". Its models: ${found.models.map((model) => model.id).join(', ')}.`);
-				}
+				await checkEngines(action, coding, [...made.map((item) => ({ properties: item })), ...edits]);
 				return manage(action, { bots: made, updates: edits, names }, jobs.stopBot);
 			}
+			if (action === 'task' && task) await checkEngines(action, coding, [{ name, properties: { tasks: [task] } }]);
 			return delegate(jobs, chain, { action, name, query, text, session, allow, answers, task, keys });
 		},
 	});
