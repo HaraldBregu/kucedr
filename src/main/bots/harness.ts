@@ -550,7 +550,8 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 				const { sessions } = resolveWorkspace(workspaceId);
 				if (!bot) throw new Error('The bot was deleted.');
 				const running = this.terminals.has(session);
-				if (running || sessionTerminal(sessions, session).program) {
+				const terminal = bot.harness?.terminal;
+				if ((running && (terminal || state.turn)) || (terminal && sessionTerminal(sessions, session).program)) {
 					if (running) {
 						this.left.delete(session);
 						this.mark(id, session, status);
