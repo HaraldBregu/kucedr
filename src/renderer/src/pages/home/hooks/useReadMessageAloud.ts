@@ -1,6 +1,6 @@
 import i18next from 'i18next';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { markdownToPlainText } from '@/lib/plain';
+import { markdownToPlainText } from '@shared/plain';
 
 function synthesisErrorMessage(error: unknown): string {
 	if (error instanceof Error && error.message.trim().length > 0) {
@@ -44,8 +44,7 @@ export function useReadMessageAloud(): {
 	}, []);
 
 	const speak = useCallback((markdown: string): void => {
-		const text = markdownToPlainText(markdown);
-		if (!text || speakingRef.current) return;
+		if (!markdownToPlainText(markdown) || speakingRef.current) return;
 
 		const voiceApi = window.models.voice;
 		if (!voiceApi?.synthesize) {
@@ -61,7 +60,7 @@ export function useReadMessageAloud(): {
 
 		void (async () => {
 			try {
-				const result = await voiceApi.synthesize({ text });
+				const result = await voiceApi.synthesize({ text: markdown });
 				if (runIdRef.current !== runId) return;
 				await playSpeechAudio(result.mimeType, result.audio);
 			} catch (error) {
