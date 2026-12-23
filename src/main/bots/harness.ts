@@ -34,6 +34,7 @@ import { registry, SPECIAL_KEYS } from '../agent/tools/core/process';
 import type { RuntimeInput, Tool } from '../agent/types';
 import { channelReady } from '../channels/ready';
 import { channelSession } from '../channels/session';
+import { channelStarted } from '../channels/started';
 import type { CodingSessions } from '../coding/background';
 import { codingHarnesses } from '../coding/harnesses';
 import { emit } from '../events';
@@ -614,6 +615,8 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 				}
 		this.saveWork();
 		this.terminals.hear();
+		// What an agent still asks the user in a chat app would find it without a connection yet, and could not be answered there.
+		await Promise.all([...this.jobs.values()].filter((job) => job.status === 'running' && !job.silent).map((job) => channelStarted(this.began(job))));
 		await programs?.ready();
 		if (!locked) this.coding?.endHeld(followed);
 	}
