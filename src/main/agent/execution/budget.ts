@@ -82,7 +82,6 @@ export class ExecutionBudget {
 		if (this.outputBytes >= (this.limits.output ?? 2_000_000)) this.exhausted = true;
 	}
 
-	// What the token ceiling leaves for the reply to a call with this input.
 	left(inputTokens: number): number {
 		const { inputTokens: read, outputTokens: written } = this.usage;
 		return (this.limits.tokens ?? Number.POSITIVE_INFINITY) - read - written - this.estimatedTokens - this.reservedTokens - Math.ceil(inputTokens);

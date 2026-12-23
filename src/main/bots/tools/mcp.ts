@@ -1,7 +1,6 @@
 import { mcpToolName } from '../../agent/tools/mcp/name';
 import { getMcpServers, getMcpToolCatalog } from '../../mcp';
 
-// The MCP tools given to a bot by the ids its settings list them with; a tool with a long or unusual name has another in a model's list.
 export function mcpIds(ids: readonly string[], kept: readonly string[] = []): string[] {
 	const called = new Set<string>();
 	const known = new Map<string, string>();

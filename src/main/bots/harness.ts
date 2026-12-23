@@ -106,7 +106,6 @@ type JobRecord = {
 	report?: string;
 	// The bot's own background task this is a run of, when the main chat started one.
 	own?: string;
-	// As saved: the background task the chat that handed it over is a run of, and the bots whose runs led to that chat.
 	callerTask?: string;
 	callerChain?: readonly string[];
 	// The chat that handed it over was stopped or deleted, so nobody hears what comes of it.
@@ -145,7 +144,6 @@ const TERMINALS = 4;
 // How much of what a coding agent asks a permission for is shown.
 const ASKED = 1000;
 
-// How much of a bot's reply the bots that wait for it are told.
 const REPORTED = 4000;
 
 // ponytail: a bot that starts a command again each time it ends is woken at most this often in a row; the next message starts anew.
@@ -261,7 +259,6 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		return bot && taskedBot(bot, bot.tasks?.find((item) => item.id === task));
 	}
 
-	// The background task a chat belongs to, also from an earlier start of the app.
 	private taskOf(bot: Bot, sessionId: string): string | undefined {
 		return this.taskChats.get(sessionId) ?? bot.runs?.find((run) => run.session === sessionId)?.task;
 	}
@@ -275,7 +272,6 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		return this.botOf(currentWorkspace().sessions, sessionId)?.model;
 	}
 
-	// The bot's effort holds while the chat runs the bot's model, the app's default when it has none; another model uses the chat's own effort.
 	private effortOf(bot: Bot, modelId?: string): ModelReasoningEffort | undefined {
 		return modelId === (bot.model?.modelId ?? getModelId()) ? bot.effort : undefined;
 	}
@@ -941,7 +937,6 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		return { jobs, chain };
 	}
 
-	// The chat a bot asked hears that another one answered it. job: as it was then.
 	private passed(job: JobRecord, name: string): void {
 		void this.notifyCaller({ ...job }, `Bot ${name} got the answer it waited for from another chat, which is also told what comes of the task you sent. Nothing more comes of it here, so do not send it again.`);
 	}
@@ -994,8 +989,6 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		});
 	}
 
-	// Tells the chat that handed a task over what the bot's coding agent waits on, one request at a time, so an answer is always for
-	// the one that was told.
 	private putAsk(job: JobRecord): void {
 		const ask = job.open?.[0];
 		if (!ask) return;
@@ -1256,7 +1249,6 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		return job.status === 'running' || [...this.jobs.values()].some((item) => item.status === 'running' && !item.silent && this.boss(item) === job);
 	}
 
-	// Whether a bot led to what other bots work on, or have just ended.
 	private led(botId: string): boolean {
 		const own = (session: string): boolean => this.chains.get(session)?.includes(botId) === true;
 		return (
@@ -1279,7 +1271,6 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 	// chain: the bots whose runs led to that work; a bot in it is not started by its end.
 	private ended(botId: string, workspaceId: string, session: string, chain: readonly string[], startedAt: number, reply?: string, failure?: string, task?: string, endedAt = Date.now()): void {
 		// Its own tasks record their runs where they settle; any other work ends a run here, so a later success clears an earlier failure.
-		// A later turn in the chat of a task's latest run, such as one a result woke, is still that run.
 		const at = new Date(endedAt).toISOString();
 		const last = task ? listBots().find((bot) => bot.id === botId)?.runs?.find((run) => run.task === task) : undefined;
 		const run = last?.session === session ? last : undefined;
@@ -1384,7 +1375,6 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 				this.startTask(run, message);
 			});
 		} catch (error) {
-			// Nothing runs that would free the task again.
 			this.tasks.delete(taskId);
 			this.jobs.delete(sessionId);
 			throw error;
@@ -1440,7 +1430,6 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		const { from, threadId, kind } = message;
 		if (kind !== 'task') {
 			const job = this.jobs.get(threadId);
-			// One that waits for an answer from here can still be told that it was stopped there.
 			if (job?.address !== from || !(job.status === 'running' || (job.status === 'waiting' && kind === 'error'))) return;
 			clearTimeout(job.unanswered);
 			const body = `<${UNTRUSTED_TAG} source="bot">\n${message.body.replace(new RegExp(UNTRUSTED_TAG, 'gi'), (marker) => marker.replace('_', ' '))}\n</${UNTRUSTED_TAG}>`;
@@ -1501,7 +1490,6 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 				const times = this.woken.get(session) ?? 0;
 				if (!command || command.seen || this.leaving || times >= WAKES) return;
 				this.woken.set(session, times + 1);
-				// One started after the task of the chat had ended is no part of that.
 				const job = this.jobs.get(session);
 				const later = job?.finishedAt !== undefined && job.status !== 'running' && job.status !== 'waiting' && command.startedAt > Date.parse(job.finishedAt);
 				void this.notifyCaller({ callerSession: session, workspaceId, ...(later ? { callers: [bot.id] } : {}) }, report);
@@ -1533,7 +1521,6 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		const told = bot && this.isTerminal(session, sessions) ? this.tellTerminal(bot, session, workspaceId, report) : this.onSettled?.(session, workspaceId, report);
 		this.saveWork();
 		void told?.then((outcome) => {
-			// Without one the chat never took it in: it is told again at the next start.
 			if (outcome === undefined || job.report !== report) return;
 			job.report = undefined;
 			this.saveWork();

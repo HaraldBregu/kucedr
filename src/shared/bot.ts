@@ -147,7 +147,6 @@ export interface BotsApi {
 	// The bots of every workspace, for the bots window.
 	all(): Promise<BotChats[]>;
 	create(input: BotInput, workspace?: string): Promise<Bot>;
-	// change: only these fields and tasks, by id, are taken from the input; without it all of it.
 	update(id: string, input: BotInput, change?: BotChange): Promise<Bot>;
 	remove(id: string): Promise<void>;
 	// To another workspace: a move takes the bot's chats and memory along, a copy only its setup.

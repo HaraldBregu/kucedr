@@ -233,7 +233,6 @@ const runCline: SdkAdapter = async (run, io) => {
 	// Each turn of the loop starts a new paragraph of the session's text.
 	let spoke = false;
 	let gap = false;
-	// Cline's --retries, six when not set: the mistakes in a row, turns in which every tool failed, it makes before it stops.
 	const retries = run.retries ?? 6;
 	let mistakes = 0;
 	let worked = false;

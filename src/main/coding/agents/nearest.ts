@@ -1,7 +1,5 @@
-// The reasoning efforts agents name, from least to most.
 export const EFFORTS = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
 
-// The requested effort when the model has it, otherwise the nearest one it has.
 export const nearest = (wanted: string, supported: readonly string[]): string | undefined =>
 	supported.includes(wanted)
 		? wanted

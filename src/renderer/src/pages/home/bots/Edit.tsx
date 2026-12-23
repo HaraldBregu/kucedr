@@ -82,7 +82,6 @@ export function BotEdit({
 }: {
 	readonly open: boolean;
 	readonly bot?: Bot;
-	// The bot's runs as they are now; those of bot when left out.
 	readonly runs?: Bot['runs'];
 	readonly from?: Bot;
 	readonly workspace?: Pick<WorkspaceInfo, 'id' | 'folder'>;
@@ -327,7 +326,6 @@ export function BotEdit({
 			...(skills ? { skills } : {}),
 			...((bot ?? from)?.online ? { online: true } : {}),
 			tools,
-			// One the form does not list, such as an MCP tool or memory, stays.
 			toolsAsk: toolsAsk.filter((id) => on(id) || !BOT_TOOL_IDS.includes(id)),
 			mcp,
 			tasks,
@@ -338,7 +336,6 @@ export function BotEdit({
 			.then((saved) => {
 				if (live) {
 					own.current = saved;
-					// The secret of a web request is made as its task is saved.
 					setTasks((current) =>
 						current.map((task) => {
 							const hook = saved.tasks?.find((item) => item.id === task.id)?.hook;

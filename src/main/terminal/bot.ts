@@ -72,7 +72,6 @@ export interface TerminalTurn {
 	readonly resume?: string;
 	readonly transcript?: string;
 	readonly error?: string;
-	// It left something running in the background or set for later, where the program tells.
 	readonly behind?: boolean;
 }
 

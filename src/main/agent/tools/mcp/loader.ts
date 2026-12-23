@@ -15,7 +15,6 @@ export interface SilentMcpServer {
 	readonly error?: string;
 }
 
-// only: the ids of the tools the run may have, as the settings write them or as a model calls them; the others take no place.
 export async function loadMcpTools(
 	signal?: AbortSignal,
 	only?: readonly string[]

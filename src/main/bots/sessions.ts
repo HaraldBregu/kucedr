@@ -2,8 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
-// Changes the lines of sessions.md in a bot's notes folder. The folder is the agents' too, so the file is written through a new,
-// unguessable temporary file.
+// The folder is the agents' too, so the file is written through a new, unguessable temporary file.
 export function editSessions(folder: string, edit: (lines: string[]) => string[]): void {
 	const file = path.join(folder, 'sessions.md');
 	let lines: string[];

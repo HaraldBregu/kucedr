@@ -29,7 +29,6 @@ export async function checkEngines(action: string, coding: Pick<CodingSessions, 
 		...tasks.flatMap((task) => (task.harness ? [{ ...task.harness, kept: task.id !== undefined }] : [])),
 	]);
 	if (!picked.length) return;
-	// One whose last check failed counts as signed out until it is checked again.
 	const absent = new Set(picked.map(({ id }) => id).filter((id) => !coding?.agents().some((agent) => agent.name === id)));
 	await Promise.all([...absent].map((id) => coding?.check(id)));
 	const known = await harnesses(coding);
@@ -41,7 +40,6 @@ export async function checkEngines(action: string, coding: Pick<CodingSessions, 
 			if (kept) continue;
 			throw new Error(`${action}: ${id} is not signed in. Ask the user to sign in under Settings > Coding, or use another coding agent or a model.`);
 		}
-		// With no models listed the agent could not be asked for them, so nothing speaks against the one given.
 		if (modelId && found.models.length && !found.models.some((model) => model.id === modelId))
 			throw new Error(`${action}: ${found.name} has no model "${modelId}". Its models: ${found.models.map((model) => model.id).join(', ')}.`);
 	}

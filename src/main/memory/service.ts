@@ -415,7 +415,6 @@ export class Memory implements MemoryService {
 			const { revision } = this;
 			// The first turn after start also catches up on what earlier runs left pending.
 			await (this.caughtUp ? this.run('capture', sessionId) : this.run('startup'));
-			// A fact saved or deleted meanwhile ended the run before it was done.
 			if (revision !== this.revision) {
 				this.changedSessions.add(sessionId);
 				continue;

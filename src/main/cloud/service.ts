@@ -22,7 +22,6 @@ export class AuthService {
 	private providerSessionVersion = 0;
 	private initialized = false;
 	private settle: () => void = () => undefined;
-	// Until then nobody can say whether the user is signed in: the session kept on this computer has been read, or could not be.
 	readonly restored = new Promise<void>((resolve) => (this.settle = resolve));
 	private accountChangeAllowed = false;
 	private readonly stateListeners = new Set<(state: AuthState) => void>();

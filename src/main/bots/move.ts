@@ -19,7 +19,6 @@ export async function moveBot(id: string, target: string): Promise<void> {
 	if (from !== to) for (const folder of [from, to]) await dropMemory(folder);
 	if (from !== to && existsSync(from)) {
 		mkdirSync(path.dirname(to), { recursive: true });
-		// What it kept there before its workspace became a sealed case, or after, goes along beside what it keeps now.
 		if (existsSync(to)) renameSync(to, path.join(from, `earlier-${Date.now()}`));
 		renameSync(from, to);
 	}

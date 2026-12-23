@@ -2,8 +2,6 @@ import { readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 
-// How Pi opens the session of a bot's chat in a folder: by its id, which makes it the first time. Pi keeps its sessions per folder
-// and would start an empty one after the bot's folder changed, so there it gets a copy of what was said last under that id.
 export function piSession(id: string, folder: string, environment: Readonly<Record<string, string | undefined>>): string[] {
 	const own = ['--session-id', id];
 	try {

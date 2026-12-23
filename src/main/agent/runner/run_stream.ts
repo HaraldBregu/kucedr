@@ -142,7 +142,6 @@ async function* loop(
 ): AsyncGenerator<RuntimeEvent> {
 	const selectedModel = getAgentProfileModel(input.toolProfile ?? 'chat', 'textToText');
 	const providerId = input.providerId ?? selectedModel.providerId;
-	// Work that starts with the app can come before the account is signed in again.
 	if (getResolvedProvider(providerId)?.authentication === 'account') await accountRestored();
 	const provider = getResolvedProvider(providerId);
 	const modelId = input.model ?? selectedModel.modelId;

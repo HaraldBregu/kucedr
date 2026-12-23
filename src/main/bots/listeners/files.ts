@@ -58,7 +58,6 @@ export function filesListener(
 	try {
 		watcher = fs.watch(folder, { recursive: true }, heard);
 	} catch (error) {
-		// Linux watches each folder in it by itself, and one of them may be closed to the user: then only its own files count.
 		if (process.platform !== 'linux') throw error;
 		watcher = fs.watch(folder, heard);
 	}

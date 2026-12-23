@@ -678,7 +678,6 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 		);
 	}
 
-	// What a chat's model button shows; effort: the one its runs use whatever is picked there.
 	shownModel(sessionId: string): (MemoryRoute & { effort?: ModelReasoningEffort }) | undefined {
 		return this.getSessionModel(sessionId);
 	}

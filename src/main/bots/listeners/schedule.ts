@@ -8,7 +8,6 @@ import { missed } from '../../tasks/tasks_missed';
 export function scheduleListener(bot: Bot, trigger: BotTrigger, fire: () => void, first: boolean, task: BotTask): (() => void) | undefined {
 	if (trigger.kind !== 'schedule' || !cron.validate(trigger.cron)) return undefined;
 	const from = [bot.runs?.find((run) => run.task === task.id)?.at, trigger.since].flatMap((at) => (at ? [Date.parse(at)] : []));
-	// A copied bot has the schedule of the one it was made from.
 	const owed = first && from.length > 0 && missed(trigger.cron, new Date(Math.max(Date.parse(bot.createdAt), ...from)));
 	const job = cron.schedule(trigger.cron, () => fire(), { timezone: Intl.DateTimeFormat().resolvedOptions().timeZone });
 	job.on('execution:missed', () => fire());

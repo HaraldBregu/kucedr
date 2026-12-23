@@ -6,7 +6,6 @@ export function accountToken(): string | null {
 	return current();
 }
 
-/** Settles once the account saved on this computer is signed in again after a start, or cannot be. */
 export function accountRestored(): Promise<void> {
 	return restored;
 }
