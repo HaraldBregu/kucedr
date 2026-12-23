@@ -17,7 +17,10 @@ export async function removeBot(id: string): Promise<void> {
 			.map((item) => unwaitBot(item, (other) => other === id))
 	);
 	if (!bot) return;
-	const { memory } = botMemory(resolveWorkspace(bot.workspace ?? DEFAULT_WORKSPACE), id);
-	await dropMemory(memory);
-	rmSync(memory, { recursive: true, force: true });
+	// A bot of a sealed case can have one from before the case was sealed too, where the other workspaces keep theirs.
+	for (const workspace of [bot.workspace ?? DEFAULT_WORKSPACE, DEFAULT_WORKSPACE]) {
+		const { memory } = botMemory(resolveWorkspace(workspace), id);
+		await dropMemory(memory);
+		rmSync(memory, { recursive: true, force: true });
+	}
 }

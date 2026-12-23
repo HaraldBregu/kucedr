@@ -92,7 +92,7 @@ export class BotsIpc {
 			if (!workspaceBots(currentWorkspace().id).some((bot) => bot.id === id)) throw new Error('Bot not found.');
 			if (bots.atWork(id)) throw new Error('The bot is working. Move it when it is done.');
 			const chats = bots.listSessions(id);
-			moveBot(id, String(workspace));
+			await moveBot(id, String(workspace));
 			listenBots();
 			await Promise.all(chats.map((chat) => bots.moveSession(chat.id, String(workspace))));
 			changed(currentWorkspace().id, String(workspace));
