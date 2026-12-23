@@ -128,7 +128,7 @@ const SHOWN_MS = 3_000;
 const ENTER_MS = 500;
 const TAKEN_MS = 8_000;
 const OVER_MS = 3_000;
-const HOLD_MS = 30_000;
+const HOLD_MS = 10 * 60_000;
 
 // What a terminal sends by itself: that it has the focus, where the mouse is, answers to a program's questions.
 // eslint-disable-next-line no-control-regex
@@ -569,8 +569,9 @@ export class TerminalChats {
 		chat.settle = settle;
 		const look = (): void => {
 			if (chat.settle !== settle) return;
-			if (transcript && continued(transcript, endedAt)) chat.settle = undefined;
-			else if (Date.now() - Math.max(since, chat.printed) < OVER_MS && Date.now() - since < HOLD_MS) setTimeout(look, QUIET_MS).unref();
+			const goes = transcript ? continued(transcript, endedAt) : undefined;
+			if (goes) chat.settle = undefined;
+			else if (goes === undefined && Date.now() - Math.max(since, chat.printed) < OVER_MS && Date.now() - since < HOLD_MS) setTimeout(look, QUIET_MS).unref();
 			else {
 				settle();
 				this.left(sessionId);

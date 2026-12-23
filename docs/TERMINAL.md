@@ -89,8 +89,9 @@ it, the chat shows as waiting for the user, and what they write next goes on wit
 after a stop with nothing written, it ends as stopped. Claude Code tells of a stop from version 2.1.335
 on. Codex can end a turn while a question of its is still open: the work goes on with the user's answer,
 or ends after the same five minutes with what Codex said last. Claude Code tells the end of a turn before a
-goal or a stop hook sends it on, so its turn counts as over once the program has printed nothing for three
-seconds, or after 30 (`hold` in `engines/terminal.ts`, `src/main/terminal/continued.ts`).
+goal or a stop hook sends it on, so its turn counts as over once its session file says that all such hooks
+have run and none sent it on. Where the file does not say, it is over once the program has printed nothing
+for three seconds, or after ten minutes (`hold` in `engines/terminal.ts`, `src/main/terminal/continued.ts`).
 
 A program runs on without a window once the user has written something of their own in it. Any other is
 closed as soon as no window shows it and nothing is left to do in it, so that chats opened only to read
