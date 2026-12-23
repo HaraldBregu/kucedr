@@ -59,10 +59,9 @@ export function Controls({
 	const fallbackLevel = levels.find((level) => level === fallback.thinkingLevel);
 
 	const save = (next: Harness): void => {
-		const { id, createdAt: _createdAt, workspace: _workspace, status: _status, runs: _runs, ...rest } = bot;
 		setError('');
 		void window.bots
-			.update(id, { ...rest, harness: next })
+			.update(bot.id, { ...bot, harness: next }, { fields: ['harness'] })
 			.then(onSaved)
 			.catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)));
 	};

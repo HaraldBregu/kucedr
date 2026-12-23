@@ -109,11 +109,9 @@ export function Engine({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: 
 
 	// Saves the bot with what answers for it replaced; the rest of its setup stays as it is.
 	const save = (engine: Pick<BotInput, 'harness' | 'model' | 'effort'>): void => {
-		const { id, createdAt: _createdAt, workspace: _workspace, status: _status, runs: _runs, harness: _harness, model: _model, effort: _effort, voice: _voice, ...rest } = bot;
-		const input: BotInput = { ...rest, ...Object.fromEntries(Object.entries(engine).filter(([, value]) => value !== undefined)) };
 		setError('');
 		void window.bots
-			.update(id, input)
+			.update(bot.id, { ...bot, harness: undefined, model: undefined, effort: undefined, voice: undefined, ...engine }, { fields: ['harness', 'model', 'effort', 'voice'] })
 			.then(onSaved)
 			.catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)));
 	};
@@ -134,7 +132,7 @@ export function Engine({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: 
 							const kept = terminal || signed.find((agent) => agent.id === harness?.id)?.models.some((item) => item.id === harness?.modelId);
 							save({
 								harness: harness
-									? { ...harness, terminal, modelId: kept ? harness.modelId : '', ultra: terminal && harness.ultra }
+									? { ...harness, terminal, modelId: kept ? harness.modelId : '', ultra: terminal && harness.ultra, plan: terminal ? undefined : harness.plan }
 									: { id: (terminal ? terminals : signed)[0].id, modelId: '', toolMode: 'coding', terminal },
 							});
 						}}
@@ -182,6 +180,7 @@ export function Engine({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: 
 										plan: harness.plan && next?.features?.includes('plan'),
 										fast: harness.fast && picked?.fast,
 										ultra: harness.ultra && (harness.terminal ? claude.ultra(providerId, modelId) : picked?.ultra),
+										...(providerId === harness.id ? {} : { worktree: undefined, retries: undefined }),
 									},
 								});
 							} else {
