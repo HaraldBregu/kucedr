@@ -1555,11 +1555,13 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		return told;
 	}
 
-	// The program of a terminal chat gets a report as its next message; its reply to that comes back.
-	private tellTerminal(bot: Bot, session: string, workspaceId: string, report: string): Promise<string | undefined> {
+	// The program of a terminal chat gets a report as its next message; its reply to that comes back. again: the one before closed
+	// without having taken it.
+	private tellTerminal(bot: Bot, session: string, workspaceId: string, report: string, again = false): Promise<string | undefined> {
 		const startedAt = Date.now();
 		return new Promise((resolve) => {
 			const end: WorkEnd = (reply, error, stopped, endedAt, taken) => {
+				if (error && !taken && !again && !this.terminals.has(session)) return resolve(this.tellTerminal(bot, session, workspaceId, report, true));
 				resolve(reply ?? (stopped || taken ? '' : undefined));
 				if (!stopped) this.rested(bot.id, workspaceId, session, startedAt, reply, error, endedAt);
 			};
