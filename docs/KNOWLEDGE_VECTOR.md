@@ -8,6 +8,8 @@ SQLite store (`src/main/agent/knowledge/rag/sqlite.ts`) still indexes and serves
 - **Settings → Scripts → Vector DB**: the script's detail page holds the API key. It is saved
   with `window.database.saveKey` in `providers/vector.json`, keyed by script name and encrypted
   with `safeStorage`. The renderer can only ask `hasKey`; the key is never sent back.
+  Without a key of its own, the built-in script uses the one saved for the Pinecone plugin while
+  that plugin is on.
 - **Settings → Knowledge → Storage**: select the script (`databaseProviderId: 'script'`,
   `databaseId: <script name>`) and give mirror consent. **Configure databases** opens the
   selected script's page.
@@ -71,7 +73,7 @@ npx jest --selectProjects main --testPathPatterns 'tests/unit/main/(rag|ipc/data
 ```
 
 Manually:
-1. Save the Pinecone key on Settings → Scripts → Vector DB.
+1. Save the Pinecone key on Settings → Scripts → Vector DB, or on the Pinecone plugin's page.
 2. Select **Bootstrap / Vector DB** in Knowledge → Storage, give consent, and rebuild the index.
 3. Check that the `kucedr-<uuid>` namespace appears in Pinecone and that local search still
    returns matches.
