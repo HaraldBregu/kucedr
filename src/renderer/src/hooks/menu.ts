@@ -1,3 +1,4 @@
+import i18next from 'i18next';
 import { useCallback, type MouseEvent } from 'react';
 import type { ContextMenuDescriptor } from '@shared/window_types';
 
@@ -13,7 +14,7 @@ export function useContextMenu(
 			const hasSelection = Boolean(window.getSelection()?.toString().trim());
 			const menu: ContextMenuDescriptor[] = hasSelection
 				? [
-						{ type: 'role', role: 'copy' },
+						{ type: 'role', role: 'copy', label: i18next.t('common.copy', 'Copy') },
 						...(list.length ? [{ type: 'separator' } as const] : []),
 						...list,
 					]

@@ -467,20 +467,20 @@ export const CodeMirrorEditor = forwardRef<CodeMirrorEditorHandle, CodeMirrorEdi
 					void window.win.showContextMenu(
 						readOnly
 							? [
-									{ type: 'role', role: 'copy' },
-									{ type: 'role', role: 'selectAll' },
+									{ type: 'role', role: 'copy', label: i18next.t('common.copy', 'Copy') },
+									{ type: 'role', role: 'selectAll', label: i18next.t('common.selectAll', 'Select All') },
 								]
 							: [
-									{ type: 'role', role: 'undo' },
-									{ type: 'role', role: 'redo' },
+									{ type: 'role', role: 'undo', label: i18next.t('common.undo', 'Undo') },
+									{ type: 'role', role: 'redo', label: i18next.t('common.redo', 'Redo') },
 									{ type: 'separator' },
-									{ type: 'role', role: 'cut' },
-									{ type: 'role', role: 'copy' },
-									{ type: 'role', role: 'paste' },
-									{ type: 'role', role: 'pasteAndMatchStyle' },
-									{ type: 'role', role: 'delete' },
+									{ type: 'role', role: 'cut', label: i18next.t('common.cut', 'Cut') },
+									{ type: 'role', role: 'copy', label: i18next.t('common.copy', 'Copy') },
+									{ type: 'role', role: 'paste', label: i18next.t('common.paste', 'Paste') },
+									{ type: 'role', role: 'pasteAndMatchStyle', label: i18next.t('common.pasteAndMatchStyle', 'Paste and Match Style') },
+									{ type: 'role', role: 'delete', label: i18next.t('common.delete', 'Delete') },
 									{ type: 'separator' },
-									{ type: 'role', role: 'selectAll' },
+									{ type: 'role', role: 'selectAll', label: i18next.t('common.selectAll', 'Select All') },
 									{ type: 'separator' },
 									{
 										id: 'save',
