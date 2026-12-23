@@ -29,7 +29,7 @@ A skill here is a folder with a `SKILL.md` (agentskills.io format) plus optional
    - `code-review`, `webapp-testing` (drives `use_web_browser`), `frontend-design`
    - Kucedr-only (`harnesses: [kucedr]`), built on the agent's own tools: `develop` (file tools with undo, `bash`), `processes` (`bash` background and `process`), `delegate` (`subagent`, `agent`, `create_task`), `explore-code` (read-only survey with parallel subagents), `refactor` (`patch` with tests before and after), `ship` (commit, and push and `gh` with `elevated` access)
 5. **Assistant routines tied to app features**
-   - `weekly-review` (tasks + memory + `HEALTH.md`), `inbox-triage` and `calendar-planning` once Gmail/Calendar are fully wired
+   - `weekly-review` (tasks + memory), `inbox-triage` and `calendar-planning` once Gmail/Calendar are fully wired
 
 **First batch:** `skill-creator`, `deep-research`, `media`. One per type, each testable without credentials.
 

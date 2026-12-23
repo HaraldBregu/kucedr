@@ -65,7 +65,7 @@ Rules:
    - `chart`, `draw`, `maps`: `["CHAT", "EDITOR"]`, which matches today's behaviour. Narrow any of them, such as `maps` to `["EDITOR"]`, if wanted.
    - `backup-s3`: `["STORAGE"]`.
 7. **`docs/PLUGIN_SCRIPTS.md`:** update the manifest example, the rules (`useCases`, `EDITOR` ⇒ `fence`, the legacy mapping) and the host sections.
-8. **`packages/sdk` and the `kucedr-plugins` repo template:** replace any `type` field the same way.
+8. **The `kucedr-plugins` repo template:** replace any `type` field the same way.
 
 ## Verification
 

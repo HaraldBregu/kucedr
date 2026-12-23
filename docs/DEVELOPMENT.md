@@ -44,7 +44,7 @@ cd kucedr
 npm ci
 ```
 
-`npm ci` uses the committed lockfile, links the four workspaces, and rebuilds Electron native dependencies through the root `postinstall`
+`npm ci` uses the committed lockfile, links the four workspaces, and downloads Electron through the root `postinstall`
 script.
 
 Use `npm install` instead of `npm ci` only when intentionally adding, removing, or updating
@@ -162,7 +162,7 @@ npm run test:renderer       # Renderer Jest project
 Run one Jest test file by passing its path:
 
 ```sh
-npm run test:main -- tests/unit/main/agent/session/session-model-messages.test.ts
+npm run test:main -- tests/unit/main/agent/session/session-state.test.ts
 npm run test:renderer -- tests/unit/renderer/knowledge-settings.test.tsx
 ```
 
@@ -251,8 +251,10 @@ Build installers on the native target operating system:
 | Linux            | `npm run dist:linux:appimage` | x64 `.AppImage`                                  |
 | Linux            | `npm run dist:linux:portable` | x64 `.AppImage` and `.tar.gz`                    |
 
-Artifacts are written to the root `dist/` directory. Local packaging never uploads because
-`electron-builder.json` sets `publish` to `null`.
+Artifacts are written to the root `dist/` directory. Local packaging never uploads: `dist:win`,
+`dist:mac` and `dist:linux` pass `--publish never`, and without that option electron-builder publishes
+only on a CI server. The GitHub repository named under `publish` in `electron-builder.json` is where a
+packaged app looks for updates.
 
 Code signing is currently off: `electron-builder.json` sets macOS `notarize` to `false` and
 Windows `forceCodeSigning` to `false`, so beta installers are unsigned. Signing a build requires
@@ -311,13 +313,15 @@ npm run build
 xvfb-run -a npm run test:e2e
 ```
 
+Its `links` job checks on macOS, Windows and Linux that a `kucedr://plugins/<id>` link opens the app.
+
 Newer pushes cancel an older in-progress CI run for the same branch. A cancelled run
 therefore does not necessarily mean a test failed; inspect the newest run.
 
 ## Push a normal change
 
-Pull requests targeting `main` and pushes to `main` run the `verify` job, which validates the
-change without deploying anything. A push to a feature branch alone triggers nothing until
+Pull requests targeting `main` and pushes to `main` run the `verify` and `links` jobs, which validate
+the change without deploying anything. A push to a feature branch alone triggers nothing until
 a pull request exists.
 
 Create a branch:
@@ -332,6 +336,7 @@ Before committing:
 git status --short
 git diff --check
 npm run typecheck
+npm run build:packages
 npm run test:packages
 npm run build
 ```
@@ -354,7 +359,7 @@ before merging into `main`.
 | `v1.2.3`     | `Pipeline`             | Unsigned installers in a GitHub Release |
 
 `Pipeline` runs its `prepare` and `build` jobs on every push to `main` and on manual dispatch
-after `verify` passes: they build and upload installers as workflow artifacts, but only a
+after `verify` and `links` pass: they build and upload installers as workflow artifacts, but only a
 `v*.*.*` tag publishes a GitHub Release.
 Superseded branch runs are cancelled; a tag run always finishes.
 
@@ -466,8 +471,8 @@ The root manifest version and tag must match exactly.
    npm ci
    npm run typecheck
    npm run build
-   npm run test:packages
    npm run build:packages
+   npm run test:packages
    ```
 
 4. Commit and push the release version:
@@ -560,6 +565,5 @@ npm ci
 
 - Electron assets are published only after all platform builds succeed. Fix the failure
   and rerun the workflow for the same tag.
-- npm cannot republish an existing version. If publication completed, increment the
-  package version instead of rerunning it.
+- If the GitHub Release was already published, increment the version instead of rerunning it.
 - Never overwrite an existing release tag with a different commit.

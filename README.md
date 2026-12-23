@@ -162,7 +162,7 @@ chat and other supported features from running.
 - `src/shared` contains cross-process types and API contracts.
 - `src/main/terminal` contains the PTY lifecycle behind the typed terminal IPC API. See [Terminal IPC Architecture](docs/TERMINAL.md).
 - `resources/plugins` contains bundled plugins, apps, and scripts.
-- `src/main/agent` contains sessions, tools, skills, memory, schedules, health runs, sandboxing, and permission policy.
+- `src/main/agent` contains sessions, tools, skills, memory, sandboxing, and permission policy; `src/main/tasks` contains scheduled tasks.
 - `src/main/models` contains provider-specific model integrations. See
   [Provider Reference](docs/PROVIDERS.md) for the built-in catalog and runtime support matrix.
 - `src/main/cloud` and `src/main/storage` keep account and cloud behavior behind replaceable ports.

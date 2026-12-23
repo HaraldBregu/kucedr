@@ -15,7 +15,7 @@ Replace values in angle brackets with your own disposable test data. Record the 
 | Generated media | [Images, video, music, and sound effects](media.md)                               |
 | Speech          | [Dictation, realtime conversation, and read aloud](voice.md)                      |
 | Devices         | [Microphone, camera, and screen capture](devices.md)                              |
-| Agent work      | [Files, commands, schedules, and health checks](agent.md)                         |
+| Agent work      | [Files, commands, and schedules](agent.md)                                        |
 | Personal data   | [Knowledge, memory, Workspace, Library, and backup](data.md)                      |
 | Extensions      | [Skills, generic MCP, and apps](integrations.md)         |
 | Google services | [Gmail, Calendar, Drive, Docs, Sheets, Maps, Contacts, and Gmail SMTP](google.md) |

@@ -16,7 +16,7 @@ one package that can contain several kinds of contributions:
 | **skills**    | `SKILL.md` instruction packages for the agent                                                                                        | No code                                                  |
 
 Users install plugins from the in-app catalog, from an https URL, or by uploading a folder or `.tgz`
-archive. The CLI is not part of this plan.
+archive.
 
 ## 1. Goals and non-goals
 
@@ -37,7 +37,7 @@ Non-goals for v1:
 
 | Need                      | Existing piece                                                                                                                                                                                                                     |
 | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Manifest validation       | Manifest v4 zod schema in `packages/cli/src/manifest.ts` (`pluginManifestSchema`), entry checks in `entries.ts`, and path safety in `pluginpath.ts`. Section 4 extends this.                                                       |
+| Manifest validation       | Zod schema in `src/shared/plugin_manifest.ts` (`pluginManifestSchema`), and content checks in `src/main/plugins/plugins_validate_contents.ts`. Section 4 describes both. |
 | Remote models             | `readCatalog()` in `src/main/models.ts` reads providers from the manifests of enabled plugins and `~/.kucedr/providers/<id>/`.                                                                                                     |
 | Running unknown providers | `streamProvider()` in `src/main/models/adapters/llm/llm_model.ts` falls back to OpenAI-compatible chat for any provider id it doesn't recognize.                                                                                   |
 | Local models              | The `ollama` plugin of the catalogue plus `ModelLocation = 'remote' \| 'local'` in `src/shared/provider_types.ts`.                                                                                                                 |
@@ -420,7 +420,7 @@ Following the `src/main/apps/` style, each file holds one function:
 | `plugins_protocol.ts` | Serves `kucedr-plugin://<plugin-id>/...` from the plugin folder and rejects any path that escapes it.                                                                                                                                                                         |
 | `models_download.ts`  | Downloads local model weights through Ollama pull, or by URL plus a `sha256` check.                                                                                                                                                                                           |
 
-Archives are extracted with `tar` (already used by the CLI; add it to the root `dependencies`).
+Archives are extracted with `tar`.
 Extraction rejects symlinks and entries that escape the target folder. npm tarballs unpack into
 `package/`, and install uses that folder when present. The desktop never shells out to `npm`.
 

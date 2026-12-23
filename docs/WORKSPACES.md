@@ -119,7 +119,7 @@ The scope is entered in a few places only:
 | A voice call               | The voice window's workspace, kept for the session            |
 | A browser tab's own events | The tab's workspace                                           |
 | Knowledge indexing on a schedule | The workspace whose schedule fired                      |
-| Health, startup            | `default`                                                     |
+| Startup                    | `default`                                                     |
 
 `agentLocation()` still exists and means the default workspace's files: the bootstrap and profile
 files, Coder projects and the default backup folders use it. `libraryLocation()` and `sessionsRoot()`
@@ -144,7 +144,7 @@ Main checks the folder, using its real path, before saving it (`folder.ts`):
 Behaviour:
 
 - **Nothing is written into the folder.** `BOOTSTRAP.md` is seeded only into the default workspace,
-  and the legacy `MEMORY.md` and `HEALTH.md` migrations run only there.
+  and the legacy `MEMORY.md` migration runs only there.
 - **The folder is trusted** like any workspace folder: the agent reads and writes it without
   asking, and runs in every other workspace are denied it, except for reading a skills folder
   inside it ([Isolation](#isolation)).
@@ -224,7 +224,6 @@ processes, voice, tasks, index jobs or other windows.
   `workspaceId`, with a missing value meaning `default`. A schedule fires in its own workspace,
   whatever the windows show. Task tools and the task IPC only see the caller's workspace, and a call
   on another workspace's schedule is refused as not found.
-- **Health** runs in the default workspace.
 
 ## Isolation
 
@@ -286,7 +285,7 @@ A non-default workspace stores an override in `~/.kucedr/settings/chat-<id>.json
 - Settings → Chat shows **Use default model** in a non-default workspace. Turning it on deletes the
   override (`clearModel`); `getModelScope` says whether one exists.
 - A run pins its provider and model when it is admitted.
-- Tasks, voice and health keep their own shared models.
+- Tasks and voice keep their own shared models.
 
 ## Workspace management
 

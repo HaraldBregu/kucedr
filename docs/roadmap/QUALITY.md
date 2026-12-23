@@ -137,8 +137,6 @@ place, what is wrong, and the corrected text.
   Write "`persist:agent-browser` for the default workspace, `persist:agent-browser-<id>` for each
   other workspace, shared by that workspace's direct tabs". :34 lists search-engine keys among the
   keys the guard checks; only search keys saved by older builds are.
-- [DEVELOPMENT.md](../DEVELOPMENT.md):289-290 says `publish` is null; `electron-builder.json` sets a
-  GitHub publish target, so every packaged build checks GitHub for updates.
 - [ARCHITECTURE.md](../ARCHITECTURE.md):12, :21 and :27 mention channel services that no longer
   exist.
 - [COMPUTER.md](COMPUTER.md):23 said Accessibility trust is never checked, and the status lines of

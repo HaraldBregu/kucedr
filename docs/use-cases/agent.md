@@ -20,10 +20,3 @@ Use disposable data. File writes and commands can request permission outside the
 2. Open **Settings → Tasks**, find the record, and use **Run now**.
 
 **Pass:** The task appears with its prompt and schedule, and Run now produces a task run/session result. Pause or delete the disposable task after testing. Background runs cannot pause for interactive tool approval.
-
-## Run a health checklist
-
-1. Configure a Health model. In **Settings → Health**, save a short `HEALTH.md` checklist such as “Check whether the agent workspace contains `test-<RUN>.md`; report `HEALTH_OK` if it does.”
-2. Set an interval and inspect the next health result while Kucedr remains open.
-
-**Pass:** A health run occurs and its result follows the checklist. An empty or heading-only checklist is skipped. Restore your previous checklist and interval afterward.

@@ -42,7 +42,7 @@ workspace commands, end-to-end setup, and release procedures.
 | `src/renderer/src` | React pages, components, state, and translations                          |
 | `src/preload`      | Narrow, typed bridge from renderer to main process                        |
 | `src/shared`       | Cross-process types and API contracts                                     |
-| `resources`        | App assets, bundled apps, MCP examples, and provider manifests            |
+| `resources`        | App assets, translations, and the bundled plugins                         |
 | `tests`            | Jest main/renderer tests and Playwright end-to-end tests                  |
 | `docs`             | Product guides, architecture, development, and operational references     |
 
@@ -52,7 +52,7 @@ Run checks closest to the changed behavior during development:
 
 ```bash
 npm run typecheck:app
-npm run test:main -- tests/unit/main/agent/session/session-model-messages.test.ts
+npm run test:main -- tests/unit/main/agent/session/session-state.test.ts
 npm run test:renderer -- tests/unit/renderer/knowledge-settings.test.tsx
 ```
 

@@ -13,7 +13,7 @@ This reference describes the current checkout; see [Development](DEVELOPMENT.md)
 | Main IPC               | Registers operations and validates access to privileged services                              | `src/main/ipc`                             |
 | Preload                | Exposes typed capabilities through Electron context bridges                                   | `src/preload/index.ts`                     |
 | Renderer               | React pages, settings, chat, voice, localization, and interaction state                       | `src/renderer/src`                         |
-| Shared contracts       | Types, IPC channel names, and serialization shared across processes and SDK                   | `src/shared`                               |
+| Shared contracts       | Types, IPC channel names, and serialization shared across processes                           | `src/shared`                               |
 | Bots                   | The bots' own harness, apart from the main agent's; see [Bots](#bots)                         | `src/main/bots`                            |
 | Agents daemon          | Runs bots' terminal programs and coding-agent turns apart from the app (not on Windows)        | `src/main/daemon`                          |
 
@@ -105,7 +105,8 @@ so it shares neither data nor the single-instance lock with an installed app.
 | `settings/`          | App, agent, RAG, task, account, and integration configuration              |
 | `providers/`         | Provider manifests and saved model, database, search, and storage settings |
 | `memory/`            | Memory configuration, run snapshots, processing state, and `MEMORY.md`     |
-| `workspace/`         | Default agent working directory and personalization Markdown files         |
+| `workspace/`         | Default agent working directory                                            |
+| `system/`            | Identity, soul, and user profiles                                          |
 | `sessions/`          | Conversation/session persistence                                           |
 | `agents/`            | Socket and token of the agents daemon                                      |
 | `skills/`            | Installed skill instructions                                               |
@@ -114,8 +115,8 @@ so it shares neither data nor the single-instance lock with an installed app.
 | `rag/vectors.sqlite` | Local RAG vectors and source records                                       |
 
 Model, database, and search API keys are encrypted with secure device storage in
-`providers/settings.json`, or in `plugins/settings.json` for a provider whose plugin has a key
-setting; keys saved as entered by earlier versions are encrypted the first time
+`providers/settings.json`, in `providers/vector.json` for a vector database, or in
+`plugins/settings.json` for a provider whose plugin has a key setting; keys saved as entered by earlier versions are encrypted the first time
 they are read. Storage secret keys use secure device storage. Account sessions are encrypted when secure
 storage is available, otherwise retained only in memory. Do not assume the entire profile is
 encrypted. See [Account and Cloud Architecture](CLOUD.md) for account binding and backup scope.
@@ -155,6 +156,5 @@ storage policies independently of client checks; see [Supabase](SUPABASE.md) and
 
 Verify architecture changes across main services, shared contracts, preload bridges, IPC, and
 renderer consumers. Run the relevant tests and `npm run typecheck:app` for code changes.
-Documentation-only changes should verify source references and relative links. The CI and
-Electron release workflows run automatically; the npm publish definition is still
-`.yml.disabled`.
+Documentation-only changes should verify source references and relative links. The `Pipeline`
+workflow checks, builds, and releases the app; see [Deployment](DEVELOPMENT.md#deployment).

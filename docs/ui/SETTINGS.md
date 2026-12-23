@@ -69,8 +69,9 @@ Settings uses both immediate and explicit persistence:
 
 - Provider/model selectors, simple application preferences, channel policy changes, and many
   service choices save when changed.
-- Permissions, Storage sync, MCP and task capability forms provide explicit
-  save or submit actions where multiple values belong together.
+- Permissions, the task form and the storage connection form provide explicit
+  save or submit actions where multiple values belong together. The fields of Storage sync and of an
+  MCP server save when they are changed or left.
 - Provider secrets should use password inputs that start empty, show `************` once a key is
   saved, and offer replace and remove only. Saved keys never reach the renderer; saving with an
   empty field keeps the stored key.
