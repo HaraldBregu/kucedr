@@ -81,6 +81,7 @@ All notable changes to this project are documented in this file.
 - A bot on Codex no longer takes over a repository's own Codex settings. The repository's AGENTS.md files still count.
 - A bot on OpenCode says that it needs OpenCode 1 when another version is installed.
 - A Markdown document that the Text view cannot keep whole is read-only there and is edited in Raw. The workspace no longer opens text files over 10 MB.
+- Files you paste, drop or insert into a document go to an `assets` folder beside it, made when needed. That is where Move unused assets to Trash looks. Files already beside your documents stay where they are.
 
 ### Fixed
 

@@ -15,14 +15,16 @@ export async function importWorkspaceAsset(
 	if (!['image', 'audio', 'video', 'pdf'].includes(workspaceFileType(normalizedName).kind)) {
 		throw new Error('Workspace file is not a supported asset.');
 	}
-	const directory = path.dirname(await resolveWorkspaceFile(root, documentPath));
+	const assets = path.join(path.dirname(await resolveWorkspaceFile(root, documentPath)), 'assets');
+	await fs.mkdir(assets, { recursive: true });
+	const directory = await resolveWorkspaceFile(root, assets);
 	const extension = path.extname(normalizedName);
 	const base = path.basename(normalizedName, extension);
 	for (let index = 0; ; index += 1) {
 		const fileName = index ? `${base}-${index}${extension}` : normalizedName;
 		try {
 			await fs.writeFile(path.join(directory, fileName), data, { flag: 'wx' });
-			return fileName;
+			return `assets/${fileName}`;
 		} catch (error) {
 			if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
 		}
