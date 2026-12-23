@@ -801,11 +801,13 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 				this.saveWork();
 			},
 			// Only in a task a bot or a chat from a channel handed over: the app's own chats keep their requests where they are, and so do
-			// a channel without a connection and a chat stopped or deleted meanwhile when one comes.
+			// a bot without the tool to answer, a channel without a connection and a chat stopped or deleted meanwhile when one comes.
 			...(handed?.status === 'running'
 				? {
 						permit: (request: CoderInteraction) =>
-							!handed.silent && (boss || channelReady(handed.callerSession)) ? this.scheduler.waiting(callerSession, this.askCaller(handed, request)) : undefined,
+							!handed.silent && (boss ? boss.harness || botTools(boss).includes('bot_answer') : channelReady(handed.callerSession))
+								? this.scheduler.waiting(callerSession, this.askCaller(handed, request))
+								: undefined,
 					}
 				: {}),
 			answer: (botId, session, reply) => {
