@@ -45,12 +45,13 @@ export async function* codingRun(
 ): AsyncGenerator<RuntimeEvent> {
 	const { id, modelId, effort, toolMode, ...modes } = harness;
 	let agent = coding?.agents().find((item) => item.name === id);
+	let failure: string | undefined;
 	if (coding && !agent && !attach) {
-		await coding.check(id);
+		failure = await coding.check(id);
 		agent = coding.agents().find((item) => item.name === id);
 	}
 	if (!coding || (!agent && !attach))
-		throw new Error(`This bot runs on the coding agent "${id}", which is not signed in. Sign in under Settings > Coding.`);
+		throw new Error(failure ? `This bot runs on the coding agent "${id}", which cannot be used: ${failure}` : `This bot runs on the coding agent "${id}", which is not signed in. Sign in under Settings > Coding.`);
 	const workspace = currentWorkspace();
 	const title = agent?.title ?? codingHarnesses().find(({ info }) => info.id === id)?.info.name ?? id;
 	const model = modelId ?? title;

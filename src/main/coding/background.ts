@@ -18,6 +18,7 @@ import type {
 } from '../../shared/coding_types';
 import { writeFileAtomic } from '../browser/write';
 import { readSealed } from '../vault/read';
+import { toError } from '../ipc/core/error';
 import { isVaultLocked } from '../vault/locked';
 import { seal } from '../vault/seal';
 import type { Coder } from './coding';
@@ -166,8 +167,11 @@ export class CodingSessions {
 		}));
 	}
 
-	async check(name: string): Promise<void> {
-		await this.coder.listModels(name).catch(() => undefined);
+	async check(name: string): Promise<string | undefined> {
+		return this.coder.listModels(name).then(
+			() => undefined,
+			(error: unknown) => toError(error, 'It could not be asked.').message
+		);
 	}
 
 	// The models a signed-in agent can run, for start's model field.

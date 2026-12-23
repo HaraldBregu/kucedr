@@ -5,6 +5,7 @@ import { pathToFileURL } from 'node:url';
 import type { Bot } from '../../shared/bot';
 import type { TerminalProgram } from '../../shared/terminal';
 import type { BotTools } from '../bots/tools/serve';
+import { supportedOpencode } from '../coding/agents/supported';
 import { commandVersion } from '../coding/command';
 import { compareVersions } from '../plugins/plugins_version_compare';
 import { hookRun } from '../tasks/tasks_hook_run';
@@ -149,6 +150,7 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 		const header = launchFile(id, 'header');
 		const dispose = endLaunch(id, bot.closed);
 		try {
+			if (program === 'opencode') await supportedOpencode(environment.PATH);
 			const { modelId, effort, toolMode, plan, ultra } = bot.harness ?? {};
 			const mark = `kucedr-chat-${session}`;
 			const cline = program === 'cline' ? clineFolders(environment) : undefined;

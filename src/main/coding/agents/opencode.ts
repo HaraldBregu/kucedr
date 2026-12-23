@@ -19,6 +19,7 @@ import { TOOLS_SERVER } from '../../../shared/hook';
 import type { AgentModule, HostIO, HostRun, SdkAdapter } from '../host/protocol';
 import { mountSkills } from '../skills/mount';
 import { installed } from './installed';
+import { supportedOpencode } from './supported';
 import { opencodeData } from '../../shared/opencode_data';
 import { OPENCODE_READS } from '../../shared/opencode_reads';
 
@@ -85,6 +86,7 @@ const start = (cwd: string, config: Config = {}, signal?: AbortSignal): Promise<
 // Servers that start at the same moment, as when several bots go on at the app's start, can find OpenCode's database locked or
 // still being made by one another and stop; such a one is started again.
 const serve = async (cwd: string, config?: Config, signal?: AbortSignal, tries = 5): ReturnType<typeof start> => {
+	await supportedOpencode();
 	try {
 		return await start(cwd, config, signal);
 	} catch (error) {
