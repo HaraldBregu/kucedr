@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import path from 'node:path';
 import type { Bot, BotTask, BotTrigger } from '../../../shared/bot';
 import { DEFAULT_WORKSPACE } from '../../../shared/workspaces_types';
 import { DEFAULT_QUIET_SECONDS, MAX_TRIGGER_PATHS } from '../../tasks/tasks_limits';
@@ -35,13 +36,16 @@ export function filesListener(
 			})
 		)
 			return;
-		if (changed.size < MAX_TRIGGER_PATHS) changed.add(name!);
+		changed.add(path.join(trigger.folder, name!));
 		clearTimeout(timer);
 		timer = setTimeout(
 			() => {
 				const names = [...changed];
 				changed.clear();
-				fire(`Files changed in the watched folder (names only, as JSON data; their contents are not included):\n${JSON.stringify(names)}`);
+				const more = names.length - MAX_TRIGGER_PATHS;
+				fire(
+					`Files changed in the folder you watch${trigger.folder ? `, ${trigger.folder}` : ''} (paths from the workspace files, as JSON data; their contents are not included):\n${JSON.stringify(names.slice(0, MAX_TRIGGER_PATHS))}${more > 0 ? `\n${more} more changed that are not named here; look in the folder.` : ''}`
+				);
 			},
 			triggerDelay(DEFAULT_QUIET_SECONDS * 1000, current?.runs?.find((run) => run.task === task.id)?.at, Date.now())
 		);
