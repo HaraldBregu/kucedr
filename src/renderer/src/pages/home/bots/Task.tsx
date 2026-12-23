@@ -3,13 +3,14 @@ import { Bot as BotIcon, ChevronDown, ChevronRight, Clock, Folder, Hand, Laptop,
 import { useTranslation } from 'react-i18next';
 import { BOT_TASK_MAX, type Bot, type BotTaskInput, type BotTrigger } from '@shared/bot';
 import { BOT_PAUSE_AFTER } from '@shared/bot_paused';
-import { CODING_THINKING_LEVELS, type CodingThinkingLevel } from '@shared/coding_types';
+import type { CodingThinkingLevel } from '@shared/coding_types';
 import { ModelProviderSelect, type ModelProviderGroup } from '@/components/model-provider-select';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { cn } from '@/lib/utils';
+import { codingLevels } from '../effort/coding';
 import { effortLevels } from '../effort/levels';
 import type { ModelGroup } from '../groups';
 import { BotRow } from './Row';
@@ -34,12 +35,13 @@ const STARTS: Record<Exclude<Category, 'manual'>, BotTrigger> = {
 
 // One background task in the bot form: what the bot does by itself, what kind of thing starts it and that kind's own settings.
 // With onRemove it is a task in the bot's list, shown as one line that opens; without, the task being added, open as it is.
-// botId: the saved bot the task belongs to; bots: the other bots of the workspace, which the task can wait for;
+// botId: the saved bot the task belongs to; folder: the bot's own; bots: the other bots of the workspace, which the task can wait for;
 // paused: its last runs failed, so it no longer starts by itself; onOpen: the line opens the task on a page of its own instead.
 // agents: the coding agents a bot on one can run the task on in place of its own; models: the models a bot on a model can.
 export function BotTaskRow({
 	task,
 	botId,
+	folder,
 	bots = [],
 	agents,
 	models,
@@ -50,8 +52,9 @@ export function BotTaskRow({
 }: {
 	readonly task: BotTaskInput;
 	readonly botId?: string;
+	readonly folder?: string;
 	readonly bots?: readonly Bot[];
-	readonly agents?: readonly (Omit<ModelProviderGroup, 'models'> & { readonly models: readonly { readonly id: string; readonly name: string; readonly thinkingLevels?: readonly CodingThinkingLevel[] }[] })[];
+	readonly agents?: readonly (Omit<ModelProviderGroup, 'models'> & { readonly fallback?: string; readonly models: readonly { readonly id: string; readonly name: string; readonly thinkingLevels?: readonly CodingThinkingLevel[] }[] })[];
 	readonly models?: readonly ModelGroup[];
 	readonly paused?: boolean;
 	readonly onChange: (task: BotTaskInput) => void;
@@ -65,9 +68,8 @@ export function BotTaskRow({
 	const set = (next: BotTrigger): void => onChange({ ...rest, trigger: next });
 	const { harness, model, effort, ...bare } = task;
 	const efforts = model ? effortLevels(models ?? [], model.providerId, model.modelId) : { levels: [] };
-	const thinking = (agents?.find((agent) => agent.id === harness?.id)?.models.find((model) => model.id === harness?.modelId)?.thinkingLevels ?? CODING_THINKING_LEVELS).filter(
-		(level): level is Exclude<CodingThinkingLevel, 'off'> => level !== 'off'
-	);
+	const agent = agents?.find((item) => item.id === harness?.id);
+	const thinking = codingLevels(harness?.id, agent?.models, harness?.modelId || agent?.fallback);
 	const select = 'h-8 max-w-56 gap-1.5 px-2 text-sm font-normal text-muted-foreground shadow-none hover:text-foreground [&>svg:last-child]:hidden';
 	const clear = (label: string): ReactElement => (
 		<Button type="button" variant="ghost" size="icon-sm" aria-label={label} title={label} onClick={() => onChange(bare)}>
@@ -142,7 +144,7 @@ export function BotTaskRow({
 							</ToggleGroup>
 						</BotRow>
 						{(trigger?.kind === 'schedule' || trigger?.kind === 'start') && <TimeTrigger trigger={trigger} onChange={set} />}
-						{trigger?.kind === 'files' && <FilesTrigger trigger={trigger} onChange={set} />}
+						{trigger?.kind === 'files' && <FilesTrigger trigger={trigger} root={folder} onChange={set} />}
 						{trigger?.kind === 'event' && <EventTrigger trigger={trigger} bots={bots} onChange={set} />}
 						{trigger?.kind === 'device' && <DeviceTrigger trigger={trigger} onChange={set} />}
 						{agents && (

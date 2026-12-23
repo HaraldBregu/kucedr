@@ -37,9 +37,9 @@ export interface BotStatus {
 
 // What starts one of a bot's background tasks; a new kind needs a listener in main/bots/listeners.
 export type BotTrigger =
-	// Five-field cron.
-	| { readonly kind: 'schedule'; readonly cron: string }
-	// A folder inside the workspace files, relative to them; empty is the files folder itself.
+	// Five-field cron. since: when it was set, written by the app; one saved before that was kept has none.
+	| { readonly kind: 'schedule'; readonly cron: string; readonly since?: string }
+	// A folder inside the one the bot works in, relative to it; empty is that folder itself.
 	| { readonly kind: 'files'; readonly folder: string }
 	| { readonly kind: 'start' }
 	// A request to the app's address on this computer.
@@ -131,6 +131,11 @@ export type BotTaskInput = Omit<BotTask, 'id'> & { readonly id?: string };
 
 export type BotInput = Omit<Bot, 'id' | 'createdAt' | 'workspace' | 'status' | 'runs' | 'tasks'> & { readonly tasks?: readonly BotTaskInput[] };
 
+export interface BotChange {
+	readonly fields: readonly Exclude<keyof BotInput, 'tasks'>[];
+	readonly tasks?: readonly string[];
+}
+
 // A bot with the chats the user has with it, latest first.
 export interface BotChats {
 	readonly bot: Bot;
@@ -141,8 +146,8 @@ export interface BotsApi {
 	list(): Promise<Bot[]>;
 	// The bots of every workspace, for the bots window.
 	all(): Promise<BotChats[]>;
-	create(input: BotInput): Promise<Bot>;
-	update(id: string, input: BotInput): Promise<Bot>;
+	create(input: BotInput, workspace?: string): Promise<Bot>;
+	update(id: string, input: BotInput, change?: BotChange): Promise<Bot>;
 	remove(id: string): Promise<void>;
 	// To another workspace: a move takes the bot's chats and memory along, a copy only its setup.
 	move(id: string, workspace: string): Promise<void>;
@@ -155,10 +160,10 @@ export interface BotsApi {
 	run(id: string, task: string): Promise<void>;
 	// Where a saved webhook task takes its requests on this computer, with its secret.
 	hook(id: string, task: string): Promise<{ port: number; token: string }>;
-	// Lets the user pick a folder for a files trigger, starting in the workspace files; the answer is relative to them, and nothing when they cancel.
-	folder(): Promise<string | undefined>;
+	// Lets the user pick a folder for a files trigger inside root, the bot's own folder, or the workspace files without one; the answer is relative to it, and nothing when they cancel.
+	folder(root?: string): Promise<string | undefined>;
 	// Lets the user pick the folder a bot works in, anywhere; its absolute path, and nothing when they cancel.
-	directory(): Promise<string | undefined>;
+	directory(root?: string): Promise<string | undefined>;
 	// Shows the bot's memory file in its folder.
 	openMemory(id: string): Promise<void>;
 	// What the bot remembers, and taking one item out of it by its id.

@@ -19,6 +19,7 @@ import { limitToolOutput } from './run_limit_output';
 import { untrusted } from './untrusted';
 import { ImageOutput } from '../tools/image_output';
 import type { ChildOutcome } from '../tools/core/subagents';
+import { named } from '../tools/mcp/named';
 import type { KeyedMutex } from '../mutex';
 import type { AgentUserInputQuestion } from '../../../shared/agent_types';
 import { waitForUserInput } from '../user_input/user_input_pending';
@@ -346,7 +347,7 @@ export async function* runToolCall(
 			? 'ask'
 			: getToolConfiguration(security.toolProfile ?? 'chat', toolReference, usedScope).permission;
 		const hardApproval = needsApproval(tool, capability) || spokenPageAction || sharedShell;
-		const asksFirst = security.askFirst?.includes(tool.id) === true;
+		const asksFirst = named(security.askFirst ?? [], tool);
 		const checkPermission = (
 			setting = security.granted && configured !== 'deny' ? 'allow' : asksFirst && configured === 'allow' ? 'ask' : configured
 		): ReturnType<typeof resolvePermission> =>
@@ -362,7 +363,7 @@ export async function* runToolCall(
 			});
 		let resolution = checkPermission();
 		if (!capability) resolution = { ...resolution, mode: 'deny', persistable: false };
-		const mcpPolicy = tool.policy?.kind === 'mcp' && !hardApproval ? tool.policy : undefined;
+		const mcpPolicy = tool.policy?.kind === 'mcp' && !hardApproval && !asksFirst ? tool.policy : undefined;
 		const lasting = main.name === 'bot' && (toolAccess.exec?.length ?? 0) > 0;
 		const persistable = resolution.persistable || Boolean(mcpPolicy) || Boolean(plugged?.changed) || lasting;
 		const spoken =

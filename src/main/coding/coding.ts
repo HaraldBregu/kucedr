@@ -151,10 +151,15 @@ export class Coder {
 	}
 	async deleteSession(projectId: string, id: string) {
 		this.assertIdle(id);
-		const session = this.requireSession(id);
+		const session = this.sessions.read(id);
+		if (!session) return false;
 		this.assertProject(session, projectId);
 		if (session.nativeSessionId)
-			await this.requireHarness(session.runtime).deleteSession?.(session.nativeSessionId);
+			try {
+				await this.requireHarness(session.runtime).deleteSession?.(session.nativeSessionId);
+			} catch (error) {
+				console.warn('[coding]', "The agent's own copy of a session could not be deleted.", error);
+			}
 		return this.sessions.delete(id);
 	}
 	private canonicalDirectory(directory: string): string {
@@ -204,6 +209,8 @@ export class Coder {
 			)
 				emit(value);
 		};
+		let defaultModel = false;
+		let former: string | undefined;
 		try {
 			const candidate = this.sessions.read(id);
 			if (candidate) {
@@ -218,9 +225,11 @@ export class Coder {
 					throw new Error('Save session settings before starting a run.');
 				const changes = {
 					...(request.toolMode ? { toolMode: request.toolMode } : {}),
-					...(request.modelId ? { modelId: request.modelId } : {}),
+					...(request.modelId !== undefined ? { modelId: request.modelId } : {}),
 					...(request.thinkingLevel ? { thinkingLevel: request.thinkingLevel } : {}),
 				};
+				defaultModel = request.modelId === '' && session.settings.modelId !== '';
+				if (defaultModel) former = session.settings.modelId;
 				if ((Object.keys(changes) as (keyof typeof changes)[]).some((key) => changes[key] !== session!.settings[key])) {
 					session = { ...session, settings: { ...session.settings, ...changes } };
 					this.sessions.save(session);
@@ -268,6 +277,7 @@ export class Coder {
 				cwd: session.workingDirectory,
 				settings: session.settings,
 				nativeSessionId: session.nativeSessionId,
+				...(defaultModel ? { defaultModel } : {}),
 				skills,
 				...(request.system ? { system: request.system } : {}),
 				...(request.files?.length ? { files: request.files } : {}),
@@ -317,6 +327,7 @@ export class Coder {
 			};
 			const output = await this.requireHarness(session.runtime).run(request.input, context);
 			run.controller.signal.throwIfAborted();
+			former = undefined;
 			publish({ type: 'status', status: 'completed' });
 			this.dependencies.projects.touch(session.projectId);
 			return { projectId: session.projectId, sessionId: id, output };
@@ -336,6 +347,7 @@ export class Coder {
 				const snapshot = this.sessions.snapshot(session);
 				this.sessions.save({
 					...session,
+					...(former ? { settings: { ...session.settings, modelId: former } } : {}),
 					updatedAt: new Date().toISOString(),
 					messageCount: snapshot.session.messageCount,
 				});

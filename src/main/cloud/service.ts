@@ -21,6 +21,8 @@ export class AuthService {
 	private session: AccountSession | null = null;
 	private providerSessionVersion = 0;
 	private initialized = false;
+	private settle: () => void = () => undefined;
+	readonly restored = new Promise<void>((resolve) => (this.settle = resolve));
 	private accountChangeAllowed = false;
 	private readonly stateListeners = new Set<(state: AuthState) => void>();
 	private readonly sessionListeners = new Set<(session: AccountSession | null) => void>();
@@ -38,6 +40,7 @@ export class AuthService {
 		this.initialized = true;
 		if (!this.provider) {
 			this.setState({ status: 'unconfigured', persistence: 'memory' });
+			this.settle();
 			return;
 		}
 		const restoreVersion = this.providerSessionVersion;
@@ -54,6 +57,8 @@ export class AuthService {
 			if (this.providerSessionVersion === restoreVersion) {
 				this.applySession('session', null);
 			}
+		} finally {
+			this.settle();
 		}
 	}
 

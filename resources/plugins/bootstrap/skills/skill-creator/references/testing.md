@@ -50,7 +50,7 @@ Write the checks before the first run, so the results cannot bend them. A good c
 
 ## Run
 
-For each case, start two subagents in one `subagent` call (it takes up to three):
+For each case, make two `subagent` calls with one task each. Tasks that share a call get read-only tools, so they could save no file and run no command:
 
 - **With the skill.** The prompt names the skill folder and the task:
 

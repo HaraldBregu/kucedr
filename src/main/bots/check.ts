@@ -71,7 +71,7 @@ export function checkBot(input: BotInput): Omit<Bot, 'id' | 'createdAt' | 'works
 	if (folder) checkFolder(folder);
 	if (input.tasks !== undefined && (!Array.isArray(input.tasks) || input.tasks.length > 20))
 		throw new Error('A bot can have at most 20 background tasks.');
-	const tasks = (input.tasks ?? []).map(checkTask);
+	const tasks = (input.tasks ?? []).map((task) => checkTask(task, folder));
 	const skills = botSkills(input);
 	if (new Set(tasks.map((task) => task.id)).size !== tasks.length) throw new Error('Invalid background tasks.');
 	// A task picks within the bot's kind: a model on a bot on a model, a coding agent on one on an agent.
@@ -103,6 +103,7 @@ export function checkBot(input: BotInput): Omit<Bot, 'id' | 'createdAt' | 'works
 		...(input.mcp?.length ? { mcp: [...new Set(input.mcp)] } : {}),
 		...(input.toolsAsk?.length ? { toolsAsk: [...new Set(input.toolsAsk)] } : {}),
 		...(folder ? { folder } : {}),
-		...(input.online === true && !harness ? { online: true } : {}),		...(tasks.length ? { tasks } : {}),
+		...(input.online === true && !harness ? { online: true } : {}),
+		...(tasks.length ? { tasks } : {}),
 	};
 }

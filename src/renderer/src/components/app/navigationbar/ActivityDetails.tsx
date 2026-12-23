@@ -67,13 +67,15 @@ export function ActivityDetails({
 						<div className="min-h-24 flex-1 overflow-y-auto rounded-md border pt-3">
 							<Transcript session={session} />
 						</div>
-						<Textarea
-							value={text}
-							rows={2}
-							placeholder={t('activity.message')}
-							aria-label={t('activity.message')}
-							onChange={(event) => setText(event.target.value)}
-						/>
+						{(live || !session.bot) && (
+							<Textarea
+								value={text}
+								rows={2}
+								placeholder={t('activity.message')}
+								aria-label={t('activity.message')}
+								onChange={(event) => setText(event.target.value)}
+							/>
+						)}
 						{error ? (
 							<p role="alert" className="text-xs text-destructive">
 								{error}
@@ -93,23 +95,25 @@ export function ActivityDetails({
 									{t('activity.delete')}
 								</Button>
 							)}
-							{(session.status === 'cancelled' || session.status === 'failed') && (
+							{!session.bot && (session.status === 'cancelled' || session.status === 'failed') && (
 								<Button type="button" variant="outline" onClick={() => void run(window.coder.resumeActivity(session.id))}>
 									{t('activity.continue')}
 								</Button>
 							)}
-							<Button
-								type="button"
-								disabled={sending || !text.trim()}
-								onClick={() => {
-									setSending(true);
-									void run(window.coder.sendActivity(session.id, text.trim()).then(() => setText(''))).finally(() =>
-										setSending(false)
-									);
-								}}
-							>
-								{t('activity.send')}
-							</Button>
+							{(live || !session.bot) && (
+								<Button
+									type="button"
+									disabled={sending || !text.trim()}
+									onClick={() => {
+										setSending(true);
+										void run(window.coder.sendActivity(session.id, text.trim()).then(() => setText(''))).finally(() =>
+											setSending(false)
+										);
+									}}
+								>
+									{t('activity.send')}
+								</Button>
+							)}
 						</DialogFooter>
 					</>
 				)}

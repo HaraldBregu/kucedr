@@ -1,4 +1,4 @@
-import { formatUploadedTextFile } from '../../agent/attachments';
+import { formatUploadedTextFile, type PromptAttachmentBlock } from '../../agent/attachments';
 import { deliverFollowUps } from '../../agent/runner/run_follow_ups';
 import { addAssistantMessage, recordTurn, toResult, type SessionState } from '../../agent/session';
 import { isAnonymous } from '../../agent/session/session_is_anonymous';
@@ -9,6 +9,7 @@ import type { CodingSessions } from '../../coding/background';
 import type { HostTools } from '../../coding/host/protocol';
 import { codingHarnesses } from '../../coding/harnesses';
 import { promptMemory } from '../../memory/prompt';
+import { unlogged } from '../../memory/unlogged';
 import type { Bot } from '../../../shared/bot';
 import type { CoderInteraction, CoderInteractionResponse } from '../../../shared/coding_types';
 import type { MemoryService } from '../../../shared/memory_types';
@@ -44,12 +45,13 @@ export async function* codingRun(
 ): AsyncGenerator<RuntimeEvent> {
 	const { id, modelId, effort, toolMode, ...modes } = harness;
 	let agent = coding?.agents().find((item) => item.name === id);
+	let failure: string | undefined;
 	if (coding && !agent && !attach) {
-		await coding.check(id);
+		failure = await coding.check(id);
 		agent = coding.agents().find((item) => item.name === id);
 	}
 	if (!coding || (!agent && !attach))
-		throw new Error(`This bot runs on the coding agent "${id}", which is not signed in. Sign in under Settings > Coding.`);
+		throw new Error(failure ? `This bot runs on the coding agent "${id}", which cannot be used: ${failure}` : `This bot runs on the coding agent "${id}", which is not signed in. Sign in under Settings > Coding.`);
 	const workspace = currentWorkspace();
 	const title = agent?.title ?? codingHarnesses().find(({ info }) => info.id === id)?.info.name ?? id;
 	const model = modelId ?? title;
@@ -64,10 +66,7 @@ export async function* codingRun(
 	const kept = memory && !isAnonymous(session.sessionsPath, session.id) ? memory : undefined;
 	const stored = kept?.getConfig().includeInPrompt ? await kept.read().catch(() => null) : null;
 	// The line this chat left in the memory about itself is left out: the agent has its own turns.
-	const own = `<!-- kucedr:source:${session.id.toLowerCase()} -->`;
-	const remembered = stored
-		? promptMemory(stored.split('\n').filter((line) => !(line.includes(own) && line.includes('Session on '))).join('\n'), input.message)
-		: '';
+	const remembered = stored ? promptMemory(unlogged(stored, session.id), input.message) : '';
 	// Who the bot is goes into the agent's system prompt on every turn; its memory goes ahead of the chat's first message and,
 	// on later turns, only what is new in it, since it changes from turn to turn and a changed system prompt is read again in full.
 	const instructions = remembered ? `## Memory\nWhat you kept from earlier sessions. Apply it only when relevant.\n${remembered}` : '';
@@ -76,9 +75,12 @@ export async function* codingRun(
 	const shown = (request: CoderInteraction): boolean => windowId !== undefined || (input.type === 'default' && request.kind === 'input');
 	// What the app itself says to the bot, such as that it closed in the middle of a turn, comes as a message of its own.
 	let task = input.message || (input.messages ?? []).map((message) => toTextContent(message.content)).join('\n');
+	if (input.explicitSkill) task = `Use the "${input.explicitSkill}" skill.\n\n${task}`;
 	// The attachments go with the first message: text files as part of it, images and PDFs as they are.
-	let texts = (input.files ?? []).flatMap((file) => (file.type === 'text_file' ? [formatUploadedTextFile(file.text)] : []));
-	let files = (input.files ?? []).flatMap((file) => (file.type === 'text_file' ? [] : [{ name: file.name, mimeType: file.mimeType, base64: file.base64 }]));
+	const asked = attach ? undefined : session.messages.at(-1);
+	const sent = (asked?.role === 'user' && typeof asked.content !== 'string' ? asked.content : []) as PromptAttachmentBlock[];
+	let texts = sent.flatMap((file) => (file.type === 'text_file' ? [formatUploadedTextFile(file.text)] : []));
+	let files = sent.flatMap((file) => (file.type === 'image' || file.type === 'document' ? [{ name: file.name, mimeType: file.mimeType, base64: file.base64 }] : []));
 	do {
 		// Every agent starts over the same way: its session is dropped, and the next message opens a new one with the bot's instructions.
 		if (/^\/(clear|new)\s*$/.test(task)) {

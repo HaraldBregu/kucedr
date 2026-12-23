@@ -15,14 +15,14 @@ Work a bot does by itself, each task in a chat of its own. Set them in `tasks` o
 - `id`: only on update, for a task that stays, from `show`. Never on create.
 - At most 20 tasks per bot.
 
-A task runs with every tool the bot has, without asking: tools in `toolsAsk` run too. `ask` is not available. Several tasks of a bot can run at once, beside its chats; the same task does not start again while it runs. A task that failed three times in a row is paused until a run the user or you start goes well.
+A task runs with every tool the bot has, without asking: tools in `toolsAsk` run too. `ask` is not available. Some calls need the user's yes each time and are refused in a task: starting a recording, a site sign-in, work for a bot on another machine, an MCP tool set to always ask, and folders or sites the user has not allowed yet. They work only in the user's own chat with the bot. Several tasks of a bot can run at once, beside its chats; the same task does not start again while it runs. A task that failed three times in a row is paused until a run the user or you start goes well.
 
 ## Triggers
 
 | `kind` | Fields | Starts the task |
 |---|---|---|
 | `schedule` | `cron`: five fields, such as `0 9 * * 1-5` for weekdays at 09:00 | On the schedule, at most once every 5 minutes. |
-| `files` | `folder`: a folder in the workspace files, relative to them; `""` is the files folder itself | When a file in that folder changes. The folder must exist. |
+| `files` | `folder`: a folder in the one the bot works in (its own `folder`, else the workspace files), relative to it; `""` is all of it | When a file in that folder changes. The folder must exist. |
 | `start` | none | When the app starts. |
 | `webhook` | none | When a request reaches the app's address on this computer. The task gets the request's body as untrusted data. The user copies the ready command from the task in the bot's settings; you cannot read the address or its secret. |
 | `event` | `bot`: the name of a bot of the workspace, any bot when left out; `outcome`: `done`, `failed` or `command`, either of the first two when left out; `command`: with that outcome, a text the command holds, such as `npm test` | When that bot ends a piece of work: a reply in a chat with the user, a task handed to it, or one of its own tasks. The task gets that bot's last reply. With `outcome: "command"`: each time a command ends that a coding agent ran in one of its terminals; the task gets the command, its exit code and the end of its output. An agent runs many commands, so name one in `command`. A bot is never started by work it led to itself. The bot must exist already: one made in the same `create` call is refused, so add such a task afterwards. |
@@ -56,7 +56,7 @@ One task: read its `id` with `bot` action `show`, then use action `task`, which 
 ```
 
 - Without `id` it adds a new task, and `text` is required.
-- With `id` only the fields given change. `"trigger": { "kind": "none" }` takes the trigger away.
+- With `id` only the fields given change; a `harness` is replaced whole, but keeps its `toolMode` when that is left out. `"trigger": { "kind": "none" }` takes the trigger away.
 - `"remove": true` deletes it.
 
 Several tasks: send the whole list in `update`: every task that stays with its `id` (changed or not), each new task without one. A task left out is removed; `[]` removes all.

@@ -67,11 +67,11 @@ import { findBrowserProfiles } from './agent/permissions/browsers';
 import { paneEvents, paneTabs } from './agent/tools/web/browser/pane';
 import { history } from './browser/history';
 import { configurePrivacy } from './privacy/configure';
-import { isPrivacyEnabled, privacyChanged } from './privacy/state';
+import { privacyChanged } from './privacy/state';
 import { rewriteTaskPrompts } from './tasks/tasks_rewrite';
 import { checkHelloAvailability } from './lock/hello';
 import { enableVaultOnFreshInstall } from './vault/fresh';
-import { isVaultEnabled, registerVaultHook } from './vault/state';
+import { registerVaultHook } from './vault/state';
 import { saveTabs } from './browser/snapshot';
 import { deleteAnonymousSessions } from './agent/session/session_delete_anonymous_sessions';
 import { openAppWindows } from './apps/app_render';
@@ -116,12 +116,6 @@ const { eventBus, appState, windowFactory, logger, windowContextManager, agentSe
 const mainWindow = new Main(appState, windowFactory, windowContextManager);
 const botsWindow = new BotsWindow(appState, windowFactory, windowContextManager);
 const openBots = (): void => (isLocked() ? mainWindow.showOrCreate() : botsWindow.show());
-const startedEarly = !isPrivacyEnabled() && !isVaultEnabled();
-if (startedEarly) {
-	botHarness.start();
-	agentService.start(logger);
-	startRagSchedule(logger);
-}
 privacyChanged.on('change', (state) => eventBus.broadcast(AppChannels.privacyChanged, state));
 lockChanged.on('change', (state: LockState) => {
 	eventBus.broadcast(AppChannels.lockChanged, state);
@@ -294,12 +288,10 @@ app.whenReady().then(async () => {
 	// Caches whether Windows Hello is configured so the lock screens can offer it.
 	if (process.platform === 'win32')
 		void checkHelloAvailability().then(() => lockChanged.emit('change', getLock()));
-	if (!startedEarly) {
-		await configurePrivacy();
-		botHarness.start();
-		agentService.start(logger);
-		startRagSchedule(logger);
-	}
+	await configurePrivacy();
+	botHarness.start();
+	agentService.start(logger);
+	startRagSchedule(logger);
 	watchIdle();
 	watchPasswordLock();
 	void findBrowserProfiles().catch((error) => logger.error('Permissions', 'Browser profile scan failed', error));

@@ -28,7 +28,7 @@ export function reportRun(
 			run.chatId,
 			run.workspaceId,
 			run.id,
-			`A background command you started in this conversation has ended. This is a status report from the application, not a request. ${ended} Read its output with the process tool if you need it, then go on with what it was for, or end your turn when nothing is left to do.`
+			`A background command you started in this conversation has ended. This is a status report from the application, not a request. ${ended} Read its output with process_poll if you need it, then go on with what it was for, or end your turn when nothing is left to do.`
 		)
 	)
 		return;

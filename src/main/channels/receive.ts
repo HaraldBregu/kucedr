@@ -21,6 +21,7 @@ const LATE_MS = 15 * 60_000;
 const MAX_TEXT = 8000;
 const PER_MINUTE = 20;
 const recent = new Map<string, number[]>();
+const lags = new Map<string, number>();
 const told = new Set<string>();
 const lines = new KeyedMutex();
 
@@ -59,6 +60,9 @@ export async function receive(channelId: string, raw: unknown, io: ChannelIo, no
 	channelRecord(channelId, (next) => {
 		next.seen = [...next.seen, messageId].slice(-200);
 	});
+	const lag = now - (at ?? now);
+	const usual = Math.min(lags.get(channelId) ?? lag, lag);
+	lags.set(channelId, usual);
 	const from = `${channelId}\n${sender.id}`;
 	const times = (recent.get(from) ?? []).filter((time) => time > now - 60_000);
 	if (times.length >= PER_MINUTE) {
@@ -100,7 +104,7 @@ export async function receive(channelId: string, raw: unknown, io: ChannelIo, no
 		const current = channelRecord(channelId);
 		if (!Object.hasOwn(current.links, sender.id)) return;
 		if (current.session !== session) throw new Error('a new chat was started before its turn came. Send it again if it still matters.');
-		const reply = await converse(channelId, { sender: sender.id, conversation: conversation.id }, text, now, io.run);
+		const reply = await converse(channelId, { sender: sender.id, conversation: conversation.id }, text, now - lag + usual, io.run);
 		if (reply === '') io.send(conversation.id, 'The run ended without an answer.');
 	} catch (error) {
 		io.send(conversation.id, `Could not answer: ${error instanceof Error ? error.message : String(error)}`);

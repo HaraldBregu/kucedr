@@ -38,7 +38,7 @@ export default {
 	hooks: {
 		async beforeRun(context) {
 			if (!own(context)) return undefined;
-			const answer = await post({ hook_event_name: 'UserPromptSubmit', prompt: said(context.snapshot.messages.at(-1)) }, WAIT);
+			const answer = await post({ hook_event_name: 'UserPromptSubmit', prompt: said(context.snapshot.messages.at(-1)), session_id: session }, WAIT);
 			const appendContext = answer?.hookSpecificOutput?.additionalContext;
 			return typeof appendContext === 'string' && appendContext ? { appendContext } : undefined;
 		},

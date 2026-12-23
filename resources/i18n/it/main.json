@@ -1033,9 +1033,7 @@
 				"everyMinutes": "Ogni {{count}} minuti",
 				"everyHour": "Ogni ora",
 				"everyHours": "Ogni {{count}} ore",
-				"daily": "Ogni giorno",
 				"dailyAt": "Ogni giorno alle {{time}}",
-				"monthly": "Ogni mese",
 				"monthlyAt": "Ogni mese alle {{time}}"
 			},
 			"nextRun": "Prossima",
@@ -3084,7 +3082,7 @@
 			"retry": "Riprova",
 			"title": "Rigenerare la risposta?",
 			"action": "Rigenera",
-			"confirm": "Rigenerare questa risposta? I messaggi successivi verranno eliminati. I file modificati dalle risposte eliminate non vengono ripristinati."
+			"confirm": "Rigenerare questa risposta? Il tuo messaggio precedente viene inviato di nuovo e tutto ciò che segue quel messaggio viene eliminato. I file modificati dalle risposte eliminate non vengono ripristinati."
 		},
 		"background_one": "{{count}} comando in background in esecuzione",
 		"background_other": "{{count}} comandi in background in esecuzione",

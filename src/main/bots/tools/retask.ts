@@ -24,6 +24,7 @@ export function retask(botId: string, { remove, trigger, ...change }: TaskChange
 		// Another model does not take over the effort picked for the one before it.
 		...(change.model ? { effort: undefined } : {}),
 		...change,
+		...(change.harness && task?.harness ? { harness: { toolMode: task.harness.toolMode, ...change.harness } } : {}),
 		...(starts && starts.kind !== 'none' ? { trigger: starts } : {}),
 	};
 	const saved = updateBot(botId, { ...bot, tasks: remove ? tasks.filter((item) => item !== task) : task ? tasks.map((item) => (item === task ? next : item)) : [...tasks, next] });

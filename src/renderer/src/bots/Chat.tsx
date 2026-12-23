@@ -21,6 +21,7 @@ import { AttachmentTray } from '@/pages/home/attachments/Tray';
 import { FollowUps } from '@/pages/home/components/FollowUps';
 import { LibraryPicker } from '@/pages/home/components/LibraryPicker';
 import { RecorderError } from '@/pages/home/components/RecorderError';
+import { ReplyPreview } from '@/pages/home/components/Reply';
 import { ActiveSkills } from '@/pages/home/components/Skills';
 import { VoiceButton } from '@/pages/home/components/VoiceButton';
 import { welcomeMessage } from '@/pages/home/context';
@@ -78,6 +79,7 @@ export function Chat({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: (b
 							onRegenerate={agent.regenerate}
 							onContinue={agent.continueReply}
 							readOnly={agent.readOnly}
+							coding={Boolean(bot.harness)}
 							bot={agent.bot ?? bot}
 						/>
 						<ChatContainerScrollAnchor className="h-6" />
@@ -129,6 +131,7 @@ export function Chat({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: (b
 						onVoiceConfirm={() => void speech.confirm()}
 						onFilesChange={files.add}
 						filesAccept={files.accept}
+						header={agent.replyTo ? <ReplyPreview name={bot.name} content={agent.replyTo.content} onCancel={agent.clearReply} /> : undefined}
 						belowContent={
 							<div className="flex items-center justify-between pt-0.5">
 								<div className="flex items-center gap-1.5">

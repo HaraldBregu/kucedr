@@ -528,6 +528,7 @@ function PageContent(): ReactElement {
 						expanded={false}
 						onValueChange={agent.setInput}
 						skillIds={activeSkillIds}
+						skills={(agent.bot ?? startedBot)?.skills}
 						harness={agent.harness}
 						history={promptHistory}
 						isLoading={agent.isLoading}
@@ -537,7 +538,7 @@ function PageContent(): ReactElement {
 						onEditorReady={setEditor}
 						header={
 							agent.replyTo ? (
-								<ReplyPreview content={agent.replyTo.content} onCancel={agent.clearReply} />
+								<ReplyPreview name={(agent.bot ?? startedBot)?.name} content={agent.replyTo.content} onCancel={agent.clearReply} />
 							) : undefined
 						}
 						belowContent={
@@ -756,6 +757,7 @@ function PageContent(): ReactElement {
 										onRegenerate={agent.regenerate}
 										onContinue={agent.continueReply}
 										readOnly={agent.readOnly}
+										coding={Boolean(agent.harness)}
 										bot={agent.bot ?? startedBot}
 									/>
 									<ChatContainerScrollAnchor className="h-[calc(var(--composer-height,7rem)+3rem)]" />

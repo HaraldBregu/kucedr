@@ -335,6 +335,7 @@ export interface CodingActivitySession {
 	readonly startedAt: string;
 	readonly lastEventAt?: string;
 	readonly review?: boolean;
+	readonly bot?: boolean;
 	readonly lastEvent?: string;
 	readonly changedFiles: readonly string[];
 	readonly usage?: CodingUsage;

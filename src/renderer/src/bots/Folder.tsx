@@ -10,10 +10,9 @@ export function Folder({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: 
 	const [error, setError] = useState('');
 	const fail = (reason: unknown): void => setError(reason instanceof Error ? reason.message : String(reason));
 	const save = (folder?: string): void => {
-		const { id, createdAt: _createdAt, workspace: _workspace, status: _status, runs: _runs, folder: _folder, ...rest } = bot;
 		setError('');
 		void window.bots
-			.update(id, { ...rest, ...(folder ? { folder } : {}) })
+			.update(bot.id, { ...bot, folder }, { fields: ['folder'] })
 			.then(onSaved)
 			.catch(fail);
 	};

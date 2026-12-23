@@ -51,6 +51,7 @@ export function toHistoryMessages(message: Message): AgentHistoryMessage[] {
 
 	return [
 		{
+			...(message.id ? { id: message.id } : {}),
 			role: 'user',
 			content,
 			...(message.compaction ? { compaction: message.compaction } : {}),

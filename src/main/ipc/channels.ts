@@ -1,8 +1,9 @@
 import { app } from 'electron';
 import { z } from 'zod';
 import { whenQuitting } from '../quit/when';
-import { AgentChannels, AppChannels } from '../../shared/ipc_channels_definitions';
+import { AppChannels } from '../../shared/ipc_channels_definitions';
 import type { Agent } from '../agent/agent';
+import { announce } from '../announce';
 import type { AppRegistry } from '../apps/app_registry';
 import { channelWatchers } from '../channels/changed';
 import { linkCode } from '../channels/code';
@@ -29,19 +30,16 @@ export class ChannelsIpc implements IpcModule<Dependencies> {
 	register({ windows, apps, agent }: Dependencies, eventBus: EventBus): void {
 		const trusted = new TrustedRenderer(windows, apps);
 		// A message from a channel is a turn of the main agent in the workspace its chat works in; with a note, that turn goes on there.
-		const run: ChannelIo['run'] = (sessionId, text, { workspace, at, note }) => {
-			const sent = withinWorkspace(workspace, () =>
+		const run: ChannelIo['run'] = (sessionId, text, { workspace, at, note }) =>
+			withinWorkspace(workspace, () =>
 				agent.send(text, 'main', {
 					type: 'background',
 					sessionId,
 					writtenAt: at,
 					...(note ? { reuseLastUserMessage: true, internal: note } : {}),
-					streamEvent: (event) => eventBus.broadcastToWindows(AgentChannels.response, event),
+					streamEvent: announce(eventBus, sessionId, workspace),
 				})
 			);
-			eventBus.broadcastToWindows(AgentChannels.runStarted, { sessionId, workspaceId: workspace });
-			return sent;
-		};
 		const known = (id: unknown): string => {
 			const channel = listChannels().find((item) => item.id === id);
 			if (!channel) throw new Error('Unknown channel.');

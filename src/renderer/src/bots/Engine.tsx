@@ -1,16 +1,27 @@
 import { useEffect, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Bot, BotInput } from '@shared/bot';
-import { CODING_THINKING_LEVELS, type CodingThinkingLevel } from '@shared/coding_types';
+import type { CodingHarnessInfo, CodingModel, CodingThinkingLevel, CodingToolMode } from '@shared/coding_types';
 import { ModelProviderSelect } from '@/components/model-provider-select';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { providerIdsFor, providerModels } from '@/lib/providers';
 import { useClaude } from '@/pages/home/bots/claude';
+import { codingLevels } from '@/pages/home/effort/coding';
 import { effortLevels } from '@/pages/home/effort/levels';
 import { modelGroups, type ModelGroup } from '@/pages/home/groups';
 import { CUSTOM_PROVIDER_ID } from '@shared/providers/custom';
 
-type Agent = { id: string; name: string; icon?: string; iconDark?: string; ultraName?: string; models: { id: string; name: string; thinkingLevels?: readonly CodingThinkingLevel[]; ultra?: boolean }[] };
+type Agent = {
+	id: string;
+	name: string;
+	icon?: string;
+	iconDark?: string;
+	features?: CodingHarnessInfo['features'];
+	ultraName?: string;
+	fallback: string;
+	toolMode?: CodingToolMode;
+	models: Pick<CodingModel, 'id' | 'name' | 'thinkingLevels' | 'fast' | 'ultra'>[];
+};
 
 const BUTTON = 'h-8 max-w-full gap-1.5 px-2 text-sm font-normal text-muted-foreground shadow-none hover:text-foreground [&>svg:last-child]:hidden';
 
@@ -33,10 +44,21 @@ export function Engine({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: 
 			.listHarnesses()
 			.then((list) =>
 				Promise.all(
-					list.map(async ({ id, name, icon, iconDark, ultraName }) => {
+					list.map(async ({ id, name, icon, iconDark, features, ultraName }) => {
 						const providers = (await window.coding.listModels(id).catch(() => undefined))?.providers ?? [];
+						const saved = await window.coding.getSettings(id).catch(() => undefined);
 						const models = providers.some((provider) => provider.configured) ? providers.flatMap((provider) => provider.models) : [];
-						return { id, name, icon, iconDark, ultraName, models: [...new Map(models.map((item) => [item.id, { id: item.id, name: item.name, thinkingLevels: item.thinkingLevels, ultra: item.ultra }])).values()] };
+						return {
+							id,
+							name,
+							icon,
+							iconDark,
+							features,
+							ultraName,
+							fallback: saved?.modelId ?? '',
+							toolMode: saved?.toolMode,
+							models: [...new Map(models.map((item) => [item.id, { id: item.id, name: item.name, thinkingLevels: item.thinkingLevels, fast: item.fast, ultra: item.ultra }])).values()],
+						};
 					})
 				)
 			)
@@ -68,23 +90,22 @@ export function Engine({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: 
 	const ready = agents
 		.filter((agent) => agent.models.length > 0 || agent.id === harness?.id)
 		.map((agent) => (agent.id === 'claude' && agent.models.length === 0 ? { ...agent, models: [...claude] } : agent));
-	const levelsFor = (id: string, modelId: string): Exclude<CodingThinkingLevel, 'off'>[] =>
-		(ready.find((agent) => agent.id === id)?.models.find((item) => item.id === modelId)?.thinkingLevels ?? CODING_THINKING_LEVELS).filter(
-			(level): level is Exclude<CodingThinkingLevel, 'off'> => level !== 'off'
-		);
+	const levelsFor = (id: string, modelId: string): ReturnType<typeof codingLevels> => {
+		const agent = ready.find((item) => item.id === id);
+		return codingLevels(id, agent?.models, modelId || agent?.fallback);
+	};
 	const efforts = harness ? { levels: levelsFor(harness.id, harness.modelId ?? ''), fallback: undefined } : effortLevels(groups, model.providerId, model.modelId);
 	const effort = harness ? (harness.effort === 'off' ? undefined : harness.effort) : bot.effort;
 
 	// Saves the bot with what answers for it replaced; the rest of its setup stays as it is.
 	const save = (engine: Pick<BotInput, 'harness' | 'model' | 'effort'>): void => {
-		const { id, createdAt: _createdAt, workspace: _workspace, status: _status, runs: _runs, harness: _harness, model: _model, effort: _effort, voice: _voice, ...rest } = bot;
-		const input: BotInput = { ...rest, ...Object.fromEntries(Object.entries(engine).filter(([, value]) => value !== undefined)) };
 		setError('');
 		void window.bots
-			.update(id, input)
+			.update(bot.id, { ...bot, harness: undefined, model: undefined, effort: undefined, voice: undefined, ...engine }, { fields: ['harness', 'model', 'effort', 'voice'] })
 			.then(onSaved)
 			.catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)));
 	};
+	const toolMode = harness?.toolMode ?? (ready.find((agent) => agent.id === harness?.id)?.toolMode === 'auto' ? 'auto' : 'coding');
 	const keepModel = (): Pick<BotInput, 'model' | 'effort'> => ({ model: bot.model, effort: bot.effort });
 
 	return (
@@ -126,11 +147,22 @@ export function Engine({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: 
 						modelId={harness ? (harness.modelId ?? '') : model.modelId}
 						onChange={(providerId, modelId) => {
 							if (harness) {
-								// The effort stays only if the new model has it.
+								// A mode or effort stays only if the new model has it.
 								const kept = levelsFor(providerId, modelId).find((level) => level === effort) as CodingThinkingLevel | undefined;
 								const next = ready.find((agent) => agent.id === providerId);
-								const picked = next?.models.find((item) => item.id === modelId);
-								save({ harness: { ...harness, id: providerId, modelId, effort: kept, ultra: Boolean(harness.ultra && (picked ? picked.ultra : next?.ultraName)) } });
+								const picked = next?.models.find((item) => item.id === (modelId || next.fallback));
+								save({
+									harness: {
+										...harness,
+										id: providerId,
+										modelId,
+										effort: kept,
+										plan: harness.plan && next?.features?.includes('plan'),
+										fast: harness.fast && picked?.fast,
+										ultra: Boolean(harness.ultra && (picked ? picked.ultra : next?.ultraName)),
+										...(providerId === harness.id ? {} : { worktree: undefined, retries: undefined }),
+									},
+								});
 							} else {
 								const kept = effortLevels(groups, providerId, modelId).levels.find((level) => level === bot.effort);
 								save({ model: { providerId, modelId }, effort: kept });
@@ -161,11 +193,11 @@ export function Engine({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: 
 					<div className="text-xs text-muted-foreground">{t('bots.harnessPermissions', 'Permissions')}</div>
 					<div className="-ml-2 flex min-w-0 pt-0.5">
 						<Select
-							value={harness.toolMode ?? 'coding'}
-							onValueChange={(value) => value && value !== (harness.toolMode ?? 'coding') && save({ harness: { ...harness, toolMode: value as 'coding' | 'auto' } })}
+							value={toolMode}
+							onValueChange={(value) => value && value !== toolMode && save({ harness: { ...harness, toolMode: value as 'coding' | 'auto' } })}
 						>
 							<SelectTrigger className="max-w-full border-0 bg-transparent px-2 text-sm font-normal text-muted-foreground shadow-none hover:text-foreground dark:bg-transparent" aria-label={t('bots.harnessPermissions', 'Permissions')}>
-								<SelectValue>{harness.toolMode === 'auto' ? t('bots.harnessAllow', 'Allow edits and commands') : t('bots.harnessAsk', 'Ask first')}</SelectValue>
+								<SelectValue>{toolMode === 'auto' ? t('bots.harnessAllow', 'Allow edits and commands') : t('bots.harnessAsk', 'Ask first')}</SelectValue>
 							</SelectTrigger>
 							<SelectContent>
 								<SelectItem value="coding">{t('bots.harnessAsk', 'Ask first')}</SelectItem>

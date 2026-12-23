@@ -2,7 +2,7 @@ import { existsSync, realpathSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { BrowserWindow, dialog, shell } from 'electron';
-import type { BotInput } from '../../shared/bot';
+import type { BotChange, BotInput } from '../../shared/bot';
 import { AgentChannels, BotChannels } from '../../shared/ipc_channels_definitions';
 import { terminalPrograms, type TerminalProgram } from '../../shared/terminal';
 import { isUuid } from '../agent/session/session_is_uuid';
@@ -13,11 +13,13 @@ import type { MemoryService } from '../../shared/memory_types';
 import { botMemory } from '../bots/memory';
 import { copyBot } from '../bots/copy';
 import { createBot } from '../bots/create';
+import { fitTasks } from '../bots/fit';
 import type { BotHarness } from '../bots/harness';
 import { listBots } from '../bots/list';
 import { listenBots } from '../bots/listen';
 import { memoryFor } from '../memory/for';
 import { memoryPath } from '../memory/path';
+import { mergeBot } from '../bots/merge';
 import { moveBot } from '../bots/move';
 import { removeBot } from '../bots/remove';
 import { hookOpen } from '../tasks/tasks_hook_open';
@@ -44,7 +46,7 @@ export class BotsIpc {
 	}: {
 		windows: WindowContextManager;
 		apps: AppRegistry;
-		bots: Pick<BotHarness, 'atWork' | 'listSessions' | 'moveSession' | 'runTask' | 'stopBot'>;
+		bots: Pick<BotHarness, 'atWork' | 'listSessions' | 'moveSession' | 'runTask' | 'stopBot' | 'terminals'>;
 	}): void {
 		const trusted = new TrustedRenderer(windows, apps);
 		const changed = (...workspaces: string[]): void => {
@@ -68,16 +70,18 @@ export class BotsIpc {
 				}
 			});
 		});
-		registerCommandWithEvent(BotChannels.create, (event, input: BotInput) => {
+		registerCommandWithEvent(BotChannels.create, (event, input: BotInput, target?: string) => {
 			trusted.assert(event);
-			const bot = createBot(input);
-			changed(currentWorkspace().id);
+			const workspace = target === undefined ? currentWorkspace() : resolveWorkspace(String(target));
+			const bot = workspaceScope.run(workspace, () => createBot(fitTasks(input)));
+			changed(workspace.id);
 			return bot;
 		});
-		registerCommandWithEvent(BotChannels.update, (event, id: string, input: BotInput) => {
+		registerCommandWithEvent(BotChannels.update, (event, id: string, input: BotInput, change?: BotChange) => {
 			trusted.assert(event);
-			const workspace = resolveWorkspace(listBots().find((item) => item.id === id)?.workspace ?? DEFAULT_WORKSPACE);
-			const bot = workspaceScope.run(workspace, () => updateBot(id, input));
+			const current = listBots().find((item) => item.id === id);
+			const workspace = resolveWorkspace(current?.workspace ?? DEFAULT_WORKSPACE);
+			const bot = workspaceScope.run(workspace, () => updateBot(id, fitTasks(current && change ? mergeBot(current, input, change) : input)));
 			changed(workspace.id);
 			return bot;
 		});
@@ -90,9 +94,10 @@ export class BotsIpc {
 		registerCommandWithEvent(BotChannels.move, async (event, id: string, workspace: string) => {
 			trusted.assert(event);
 			if (!workspaceBots(currentWorkspace().id).some((bot) => bot.id === id)) throw new Error('Bot not found.');
-			if (bots.atWork(id)) throw new Error('The bot is working. Move it when it is done.');
+			if (bots.atWork(id)) throw new Error('The bot has work open. Move it when that is done or stopped.');
 			const chats = bots.listSessions(id);
-			moveBot(id, String(workspace));
+			bots.terminals.stopBot(id);
+			await moveBot(id, String(workspace));
 			listenBots();
 			await Promise.all(chats.map((chat) => bots.moveSession(chat.id, String(workspace))));
 			changed(currentWorkspace().id, String(workspace));
@@ -130,21 +135,21 @@ export class BotsIpc {
 			if (!token) throw new Error('This task has no address yet. Save the bot first.');
 			return { port: await serveHooks(hookRun), token };
 		});
-		registerCommandWithEvent(BotChannels.folder, async (event) => {
+		registerCommandWithEvent(BotChannels.folder, async (event, own?: string) => {
 			trusted.assert(event);
-			const root = realpathSync(currentWorkspace().files);
+			const root = realpathSync(own || currentWorkspace().files);
 			const window = BrowserWindow.fromWebContents(event.sender);
 			const options = { defaultPath: root, properties: ['openDirectory' as const] };
 			const result = await (window ? dialog.showOpenDialog(window, options) : dialog.showOpenDialog(options));
 			const picked = result.filePaths[0];
 			if (result.canceled || !picked) return undefined;
-			// A folder outside the workspace files cannot be watched, and triggerFolder says so.
+			// A folder outside the one the bot works in cannot be watched, and triggerFolder says so.
 			return path.relative(root, triggerFolder(root, picked));
 		});
-		registerCommandWithEvent(BotChannels.directory, async (event) => {
+		registerCommandWithEvent(BotChannels.directory, async (event, root?: string) => {
 			trusted.assert(event);
 			const window = BrowserWindow.fromWebContents(event.sender);
-			const options = { defaultPath: currentWorkspace().files, properties: ['openDirectory' as const, 'createDirectory' as const] };
+			const options = { defaultPath: root || currentWorkspace().files, properties: ['openDirectory' as const, 'createDirectory' as const] };
 			const result = await (window ? dialog.showOpenDialog(window, options) : dialog.showOpenDialog(options));
 			return result.canceled ? undefined : result.filePaths[0];
 		});

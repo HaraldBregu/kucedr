@@ -1,8 +1,6 @@
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { homedir } from 'node:os';
 import path from 'node:path';
 import {
 	createOpencodeClient,
@@ -10,6 +8,7 @@ import {
 	type Event,
 	type OpencodeClient,
 	type Part,
+	type PermissionRule,
 	type PermissionRuleset,
 	type QuestionInfo,
 	type ToolPart,
@@ -19,18 +18,21 @@ import { TOOLS_SERVER } from '../../../shared/hook';
 import type { AgentModule, HostIO, HostRun, SdkAdapter } from '../host/protocol';
 import { mountSkills } from '../skills/mount';
 import { installed } from './installed';
+import { EFFORTS, nearest } from './nearest';
+import { supportedOpencode } from './supported';
 import { opencodeData } from '../../shared/opencode_data';
+import { opencodeInstructions } from '../../shared/opencode_instructions';
+import { opencodeFolderPlugin } from '../../shared/opencode_plugin';
 import { OPENCODE_READS } from '../../shared/opencode_reads';
 
-// OpenCode's reasoning variants from least to most; Kucedr's effort maps onto the nearest one a model has.
-const EFFORTS = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
 // What OpenCode's question gets when nobody can answer it.
 const UNANSWERED = 'Nobody can answer while you work. Do what you can without the answer, then end your reply with these questions.';
 
 // The installed opencode, served headless on a free local port for one call or turn, behind a password only this process
 // knows. It runs with the user's own sign-ins, settings and sessions, which the opencode command shares. A folder's
 // opencode.json and .opencode are not read: their plugins and tools are code that would run before Kucedr could ask, and
-// their permissions would let tools past it. The SDK's own server start is not used, since nothing there ties the server to
+// their permissions would let tools past it; the plugins still run from OpenCode 1.19 on, so a run that asks does not start
+// where there are some. The SDK's own server start is not used, since nothing there ties the server to
 // this process: here a shell holds it and ends it once this process closes the shell's input, as it does when it ends,
 // however it went. The shell gives its own output away, so the server's output ends with the server.
 // ponytail: on Windows a worker that crashes leaves its server running; a job object would tie them.
@@ -85,6 +87,7 @@ const start = (cwd: string, config: Config = {}, signal?: AbortSignal): Promise<
 // Servers that start at the same moment, as when several bots go on at the app's start, can find OpenCode's database locked or
 // still being made by one another and stop; such a one is started again.
 const serve = async (cwd: string, config?: Config, signal?: AbortSignal, tries = 5): ReturnType<typeof start> => {
+	await supportedOpencode();
 	try {
 		return await start(cwd, config, signal);
 	} catch (error) {
@@ -210,17 +213,6 @@ const deleteSession: AgentModule['deleteSession'] = async (home, id) => {
 	}
 };
 
-// The project's AGENTS.md, or else CLAUDE.md, of every folder from the session's up to the home folder, as OpenCode reads
-// them; it reads no project settings here, so it is told where they are.
-const instructions = (cwd: string): string[] => {
-	const files: string[] = [];
-	for (let folder = cwd; folder !== homedir() && folder !== path.dirname(folder); folder = path.dirname(folder)) {
-		const file = ['AGENTS.md', 'CLAUDE.md'].map((name) => path.join(folder, name)).find((candidate) => existsSync(candidate));
-		if (file) files.push(file);
-	}
-	return files;
-};
-
 // The session's rules, after OpenCode's own and the user's, so they decide: read-only and plan sessions keep only the tools
 // that read, full access asks for nothing, and otherwise every other tool asks Kucedr.
 // Kucedr's keys and sign-ins stay closed to every tool that reads, last so they win.
@@ -238,27 +230,54 @@ const rules = (run: HostRun): PermissionRuleset => {
 	];
 };
 
-// The requested effort when the model has it, otherwise the nearest variant it has.
-const nearest = (wanted: string, supported: readonly string[]): string | undefined =>
-	supported.includes(wanted)
-		? wanted
-		: [...supported].sort(
-				(a, b) => Math.abs(EFFORTS.indexOf(a) - EFFORTS.indexOf(wanted)) - Math.abs(EFFORTS.indexOf(b) - EFFORTS.indexOf(wanted))
-			)[0];
+// The agents that could still use a tool unasked, told to ask: what the user's settings allow after their rule for all tools, or
+// give to one agent, comes after Kucedr's rules, and a subagent's session takes over only what the main one's rules deny.
+const asking = async (client: OpencodeClient, permission: Readonly<Record<string, PermissionRule['action']>>): Promise<NonNullable<Config['agent']>> => {
+	const { data: agents } = await client.app.agents(undefined, { throwOnError: true });
+	return Object.fromEntries(
+		agents.flatMap(({ name, permission: own }) => {
+			const all = own.findLastIndex((rule) => rule.permission === '*' && rule.pattern === '*');
+			const later = own.slice(Math.max(all, 0));
+			const free = later.filter(
+				(rule, at) =>
+					rule.action === 'allow' &&
+					rule.permission !== 'external_directory' &&
+					permission[rule.permission] !== 'allow' &&
+					!later.slice(at + 1).some((next) => next.permission === rule.permission && next.pattern === '*')
+			);
+			const asks = Object.fromEntries(free.map((rule) => [rule.permission, 'ask' as const]));
+			return free.length ? [[name, { permission: '*' in asks ? { ...permission, ...asks } : asks }]] : [];
+		})
+	);
+};
 
 // OpenCode works in the session's folder with the session's model and effort, keeps the session among the user's own and
 // asks Kucedr before any tool that changes or runs something. A correction goes in as one more message, which OpenCode takes
 // at its next step.
 const runOpencode: SdkAdapter = async (run, io) => {
+	const plugin = run.fullAccess && !run.plan ? undefined : opencodeFolderPlugin(run.cwd);
+	if (plugin) throw new Error(`OpenCode would run a plugin of the folder it works in without asking: ${plugin}. Move it out of the folder, or set the bot to Allow edits and commands, without Plan.`);
 	// OpenCode finds Kucedr's skills in their folder under its home.
 	const skills = await mountSkills('opencode', run.home, run.skills ?? []);
 	const permission = rules(run);
-	const { client, close } = await serve(run.cwd, {
-		instructions: instructions(run.cwd),
+	const settings = {
+		instructions: opencodeInstructions(run.cwd),
 		skills: { paths: [skills] },
 		// A subagent's session takes over only what the session's rules deny, so every agent gets what they allow and ask too.
 		permission: Object.fromEntries(permission.filter((rule) => rule.pattern === '*').map((rule) => [rule.permission, rule.action])),
-	});
+	};
+	let server = await serve(run.cwd, settings);
+	if (!run.fullAccess && !run.plan && !run.readOnly) {
+		const agent = await asking(server.client, settings.permission).catch((error: unknown) => {
+			server.close();
+			throw error;
+		});
+		if (Object.keys(agent).length) {
+			server.close();
+			server = await serve(run.cwd, { ...settings, agent });
+		}
+	}
+	const { client, close } = server;
 	const cancelled = (): Error => new Error('OpenCode run cancelled.');
 	let finish!: () => void;
 	let fail!: (error: Error) => void;
@@ -290,9 +309,12 @@ const runOpencode: SdkAdapter = async (run, io) => {
 			? await client.session.update({ sessionID: run.sessionId, permission }, { throwOnError: true })
 			: await client.session.create({ permission }, { throwOnError: true });
 		io.saveSession(session.id);
-		const [providerID, ...rest] = (run.modelId ?? '').split('/');
+		const { data: listed } = run.modelId || run.defaultModel ? await client.provider.list(undefined, { throwOnError: true }) : { data: undefined };
+		const { data: config } = run.defaultModel ? await client.config.get(undefined, { throwOnError: true }) : { data: undefined };
+		const first = listed?.connected.find((id) => listed.default[id]);
+		const named = run.modelId ?? config?.model ?? (run.defaultModel && first ? `${first}/${listed?.default[first]}` : '');
+		const [providerID, ...rest] = named.split('/');
 		const model = rest.length ? { providerID, modelID: rest.join('/') } : undefined;
-		const { data: listed } = model ? await client.provider.list(undefined, { throwOnError: true }) : { data: undefined };
 		const variants = Object.keys(listed?.all.find((provider) => provider.id === providerID)?.models[rest.join('/')]?.variants ?? {});
 		const supported = variants.filter((variant) => EFFORTS.includes(variant));
 		const variant = supported.length ? nearest(run.thinking === 'off' ? 'none' : run.thinking, supported) : undefined;
@@ -314,6 +336,8 @@ const runOpencode: SdkAdapter = async (run, io) => {
 		let gap = false;
 		let sending = 0;
 		let spent = '';
+		const waited = new Map<string, number>();
+		let tooLong = '';
 		let grace: NodeJS.Timeout | undefined;
 		const say = (delta: string): void => {
 			if (gap) io.emit({ type: 'text-delta', delta: '\n\n' });
@@ -399,7 +423,7 @@ const runOpencode: SdkAdapter = async (run, io) => {
 		const ready = new Promise<void>((resolve) => (connected = resolve));
 		const handle = (event: Event): void => {
 			if (event.type === 'server.connected') return connected();
-			if (event.type === 'session.created' && event.properties.info.parentID && family.has(event.properties.info.parentID))
+			if ((event.type === 'session.created' || event.type === 'session.updated') && event.properties.info.parentID && family.has(event.properties.info.parentID))
 				family.add(event.properties.info.id);
 			else if (event.type === 'permission.asked' && family.has(event.properties.sessionID))
 				void permit(event.properties).catch(() => undefined);
@@ -412,9 +436,10 @@ const runOpencode: SdkAdapter = async (run, io) => {
 					return;
 				}
 				answered.add(info.parentID);
-				if (replies.has(info.id)) return;
+				if (info.summary || replies.has(info.id)) return;
 				// Each assistant message starts a new paragraph of the session's text; the reply is the last one's.
 				replies.add(info.id);
+				tooLong = '';
 				gap = spoke;
 				output = '';
 			} else if (event.type === 'message.part.updated' && replies.has(event.properties.part.messageID)) {
@@ -446,18 +471,28 @@ const runOpencode: SdkAdapter = async (run, io) => {
 				if (usage.inputTokens + usage.outputTokens === 0 || JSON.stringify(usage) === spent) return;
 				spent = JSON.stringify(usage);
 				io.emit(usage);
-			} else if (event.type === 'session.status' && event.properties.sessionID === session.id && event.properties.status.type === 'busy')
-				clearTimeout(grace);
-			else if (event.type === 'session.idle' && event.properties.sessionID === session.id) {
+			} else if (event.type === 'session.status' && family.has(event.properties.sessionID)) {
+				const { sessionID, status } = event.properties;
+				if (status.type === 'busy' && sessionID === session.id) clearTimeout(grace);
+				else if (status.type === 'retry') {
+					const limited = (status.attempt === 1 ? 0 : (waited.get(sessionID) ?? 0)) + status.next - Date.now();
+					waited.set(sessionID, limited);
+					if (status.action || limited > 300_000) fail(new Error(status.action?.message ?? status.message));
+					else if (status.attempt === 1) io.emit({ type: 'text-delta', delta: `${status.message} OpenCode tries again.\n\n` });
+				}
+			} else if (event.type === 'session.idle' && event.properties.sessionID === session.id) {
 				clearTimeout(grace);
 				if (io.signal.aborted) return fail(cancelled());
+				if (tooLong) return fail(new Error(tooLong));
 				// A correction still on its way, or one OpenCode took just as it stopped, sets it working again within moments.
 				if (sending || [...asked].some((id) => !answered.has(id))) grace = setTimeout(finish, 2000);
 				else finish();
 			} else if (event.type === 'session.error' && event.properties.sessionID === session.id && event.properties.error) {
 				const { error } = event.properties;
 				const message = (error.data as { message?: unknown }).message;
-				fail(io.signal.aborted || error.name === 'MessageAbortedError' ? cancelled() : new Error(typeof message === 'string' && message ? message : error.name));
+				const said = typeof message === 'string' && message ? message : error.name;
+				if (error.name === 'ContextOverflowError' && !io.signal.aborted) tooLong = said;
+				else fail(io.signal.aborted || error.name === 'MessageAbortedError' ? cancelled() : new Error(said));
 			}
 		};
 		const { stream } = await client.event.subscribe(undefined, { signal: events.signal, sseMaxRetryAttempts: 1 });

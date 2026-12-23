@@ -78,6 +78,8 @@ export function BotPanel({
 		localStorage.setItem('bot-panel-width', String(clamped));
 	};
 
+	const [changes, setChanges] = useState(0);
+	const reload = (): void => setChanges((count) => count + 1);
 	const load = useCallback((): void => {
 		void window.bots
 			.list()
@@ -90,7 +92,7 @@ export function BotPanel({
 					(pending?.sessionId === sessionId
 						? entries.find((item) => item.bot.id === pending.botId)
 						: entries.find((item) => item.bot.id === botId));
-				setFound(entry && { ...entry, bots: list });
+				setFound(entry && { ...entry, chats: entry.chats.filter((chat) => !chat.archived || chat.id === sessionId), bots: list });
 				setSetup((current) =>
 					current?.id === entry?.bot.id &&
 					(JSON.stringify({ ...current, status: undefined, runs: undefined }) === JSON.stringify({ ...entry?.bot, status: undefined, runs: undefined }))
@@ -104,7 +106,7 @@ export function BotPanel({
 	useEffect(() => {
 		load();
 		return window.agent.onSessionsChanged(load);
-	}, [load]);
+	}, [load, changes]);
 
 	useEffect(() => {
 		void window.coding
@@ -137,7 +139,7 @@ export function BotPanel({
 		selection.clear();
 		if (ids.includes(sessionId))
 			setSessionId(chats.find((other) => !ids.includes(other.id))?.id ?? crypto.randomUUID());
-		load();
+		reload();
 	};
 	const remove = (targets: AgentSessionSummary[]): void => {
 		setError('');
@@ -153,7 +155,7 @@ export function BotPanel({
 			.then(() => leave(targets.map((item) => item.id)))
 			.catch(() => setError(t('settings.chatHistory.errors.archive')));
 	};
-	const chat =(item: AgentSessionSummary): ReactElement => {
+	const chat = (item: AgentSessionSummary, list = false): ReactElement => {
 		const title = item.title?.trim() || untitled;
 		const current = item.id === sessionId;
 		const program = item.program ?? bot.harness?.id;
@@ -166,6 +168,7 @@ export function BotPanel({
 			openBotChatMenu({
 				chat: item,
 				title,
+				coding: Boolean(bot.harness),
 				count: targets.length,
 				t,
 				confirm,
@@ -176,7 +179,7 @@ export function BotPanel({
 				onError: (key) => fail(key)(),
 			});
 		};
-		if (renaming === item.id)
+		if (list && renaming === item.id)
 			return (
 				<li key={item.id} className="flex min-w-0 items-center">
 					<Input
@@ -200,7 +203,7 @@ export function BotPanel({
 								.renameSession(item.id, next)
 								.then(() => {
 									if (current) setSessionTitle?.(next, item.id);
-									load();
+									reload();
 								})
 								.catch(fail('rename'));
 						}}
@@ -348,19 +351,18 @@ export function BotPanel({
 			/>
 			{dialog}
 			<BotEdit
+				key={setup?.id}
 				inline
 				open
 				bot={setup}
-				onSaved={(saved) => {
-					setSetup((current) => (current?.id === saved.id ? saved : current));
-					load();
-				}}
+				runs={bot.runs}
+				onSaved={(saved) => setSetup((current) => (current?.id === saved.id ? saved : current))}
 				toolbar={toggle}
 				top={
 					<>
 					{waiting.length > 0 && (
 						<BotSection id="needs" bare title={t('bots.needsYou', 'Needs you')}>
-							<ul className="flex min-w-0 flex-col gap-1">{waiting.map(chat)}</ul>
+							<ul className="flex min-w-0 flex-col gap-1">{waiting.map((item) => chat(item))}</ul>
 						</BotSection>
 					)}
 					<BotSection
@@ -402,7 +404,7 @@ export function BotPanel({
 						)}
 						{chats.length === 0 && <p className="px-3 py-1 text-xs text-muted-foreground">{t('bots.noChats', 'No chats yet')}</p>}
 						<nav aria-label={sessionsTitle}>
-								<ul className="flex min-w-0 flex-col gap-1">{chats.map(chat)}</ul>
+								<ul className="flex min-w-0 flex-col gap-1">{chats.map((item) => chat(item, true))}</ul>
 							</nav>
 					</BotSection>
 					</>

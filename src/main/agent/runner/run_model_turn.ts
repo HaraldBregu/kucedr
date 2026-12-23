@@ -6,7 +6,7 @@ import type { Message, MessageContentBlock, RuntimeEvent, RuntimeInput, Tool } f
 import type { ModelTurn } from './run_loop_types';
 import { setTimeout as wait } from 'node:timers/promises';
 import { isTransientModelError } from './run_is_transient_model_error';
-import { modelOutputLimit } from './run_model_output_limit';
+import { DEFAULT_MODEL_OUTPUT_TOKENS, modelOutputLimit } from './run_model_output_limit';
 import { modelInputLimit, MODEL_CONTEXT_SAFETY_TOKENS } from './run_model_input_limit';
 import { fitModelContext } from './run_model_context_budget';
 import type { KeyedLimiter } from '../limiter';
@@ -138,9 +138,12 @@ export async function* runModelTurn(
 		let usage: ModelTurn['usage'];
 		const providerItems: MessageContentBlock[] = [];
 		const pending = new Map<string, { name: string; argsText: string; masked?: string }>();
+		const left = budget?.left(context.estimatedTokens) ?? Number.POSITIVE_INFINITY;
 		const outputTokens = chatBudget
 			? yield* chatBudget.beforeCall(context.estimatedTokens, maxTokens, signal)
-			: maxTokens;
+			: left < DEFAULT_MODEL_OUTPUT_TOKENS
+				? maxTokens
+				: Math.min(maxTokens, left);
 		let invoked = false;
 		const lease = providerLimiter
 			? await providerLimiter.acquire(provider.id.trim().toLowerCase(), signal)

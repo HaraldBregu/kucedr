@@ -13,14 +13,16 @@ import { whenOnline } from './online';
 
 // Starts listening for one trigger of a bot's task and returns how to stop; fire starts the task, with what set it off as detail
 // and, when another bot's run did, the bots whose runs led to it as chain.
-// first is true only the first time the listeners are set up after the app starts; lost is called when the listener stopped by itself.
+// first is true only the first time the listeners are set up after the app starts; lost is called when the listener stopped by itself;
+// led tells whether other bots are at work on something the bot led to, or were a moment ago.
 type Listener = (
 	bot: Bot,
 	trigger: BotTrigger,
 	fire: (detail?: string, chain?: readonly string[]) => boolean,
 	first: boolean,
 	task: BotTask,
-	lost: () => void
+	lost: () => void,
+	led: () => boolean
 ) => (() => void) | undefined;
 
 // Everything that can start a background task. A new kind is a member of BotTrigger, a file in listeners and a line here.
@@ -39,6 +41,7 @@ const RETRY_MS = 60_000;
 // The running listeners by what they listen for, so a change to one bot leaves the others' timers and watchers as they are.
 const open = new Map<string, () => void>();
 let runner: ((botId: string, taskId: string, kind: BotTrigger['kind'], detail?: string, chain?: readonly string[]) => boolean) | undefined;
+let led: (botId: string) => boolean = () => false;
 let listened = false;
 let retry: NodeJS.Timeout | undefined;
 
@@ -48,17 +51,19 @@ function listenerKey(bot: Bot, task: BotTask, trigger: BotTrigger): string {
 	let files = '';
 	if (trigger.kind === 'files')
 		try {
-			files = resolveWorkspace(workspace).files;
+			files = bot.folder ?? resolveWorkspace(workspace).files;
 		} catch {
 			// The listener says why when it starts.
 		}
-	return JSON.stringify([bot.id, task.id, workspace, trigger, task.hook ?? '', files]);
+	const zone = trigger.kind === 'schedule' ? Intl.DateTimeFormat().resolvedOptions().timeZone : '';
+	return JSON.stringify([bot.id, task.id, workspace, trigger, task.hook ?? '', files, zone]);
 }
 
 // Listens for every background task of every bot, in every workspace; called again whenever the bots change.
-// Without run it keeps the one from the last call, for callers that cannot reach the agent.
-export function listenBots(run = runner): void {
+// Without run and leads it keeps those from the last call, for callers that cannot reach the agent.
+export function listenBots(run = runner, leads = led): void {
 	runner = run;
+	led = leads;
 	clearTimeout(retry);
 	retry = undefined;
 	if (!run) {
@@ -92,13 +97,13 @@ export function listenBots(run = runner): void {
 				return false;
 			}
 		};
-		const fire = (detail?: string, chain?: readonly string[]): boolean => whenOnline(bot, key, () => start(detail, chain));
+		const fire = (detail?: string, chain?: readonly string[]): boolean => whenOnline(bot, task.id, key, () => start(detail, chain));
 		const lost = (): void => {
 			if (!open.delete(key)) return;
 			again();
 		};
 		try {
-			open.set(key, listeners[trigger.kind](bot, trigger, fire, first, task, lost) ?? (() => undefined));
+			open.set(key, listeners[trigger.kind](bot, trigger, fire, first, task, lost, () => led(bot.id)) ?? (() => undefined));
 		} catch (error) {
 			console.warn('[Bot]', `${bot.name}: the ${trigger.kind} listener was not started.`, error);
 			again();
