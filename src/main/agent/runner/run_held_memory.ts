@@ -1,4 +1,5 @@
 import { promptMemory } from '../../memory/prompt';
+import { unlogged } from '../../memory/unlogged';
 
 // The memory a chat was given and keeps, so its system prompt stays the same and the provider's cache of the chat holds.
 export interface HeldMemory {
@@ -31,7 +32,7 @@ export function heldMemory(
 		if (held.text.split('\n').every((line) => live.has(line.replace(/ \(saved \d{4}-\d{2}-\d{2}\)$/, '').trim())))
 			return held;
 	}
-	const taken = { text: promptMemory(stored, ''), at: new Date(now), model, usedAt: now };
+	const taken = { text: promptMemory(unlogged(stored, sessionId), ''), at: new Date(now), model, usedAt: now };
 	chats.set(sessionId, taken);
 	return taken;
 }

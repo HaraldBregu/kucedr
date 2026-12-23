@@ -9,6 +9,7 @@ import type { CodingSessions } from '../../coding/background';
 import type { HostTools } from '../../coding/host/protocol';
 import { codingHarnesses } from '../../coding/harnesses';
 import { promptMemory } from '../../memory/prompt';
+import { unlogged } from '../../memory/unlogged';
 import type { Bot } from '../../../shared/bot';
 import type { CoderInteraction, CoderInteractionResponse } from '../../../shared/coding_types';
 import type { MemoryService } from '../../../shared/memory_types';
@@ -64,10 +65,7 @@ export async function* codingRun(
 	const kept = memory && !isAnonymous(session.sessionsPath, session.id) ? memory : undefined;
 	const stored = kept?.getConfig().includeInPrompt ? await kept.read().catch(() => null) : null;
 	// The line this chat left in the memory about itself is left out: the agent has its own turns.
-	const own = `<!-- kucedr:source:${session.id.toLowerCase()} -->`;
-	const remembered = stored
-		? promptMemory(stored.split('\n').filter((line) => !(line.includes(own) && line.includes('Session on '))).join('\n'), input.message)
-		: '';
+	const remembered = stored ? promptMemory(unlogged(stored, session.id), input.message) : '';
 	// Who the bot is goes into the agent's system prompt on every turn; its memory goes ahead of the chat's first message and,
 	// on later turns, only what is new in it, since it changes from turn to turn and a changed system prompt is read again in full.
 	const instructions = remembered ? `## Memory\nWhat you kept from earlier sessions. Apply it only when relevant.\n${remembered}` : '';

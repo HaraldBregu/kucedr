@@ -22,6 +22,7 @@ import { conflictingMemories } from './conflicts';
 import { expiredMemories } from './expire';
 import { retireMemories } from './retire';
 import { tidyMemory } from './tidy';
+import { LOGGED } from './unlogged';
 
 const IDLE_MS = 120_000;
 const TIDY_MS = 24 * 60 * 60_000;
@@ -138,6 +139,7 @@ export class Memory implements MemoryService {
 			const { [id]: _hidden, ...withheld } = this.state.withheld ?? {};
 			this.persist({ ...this.state, checkpoints, withheld });
 		});
+		for (const entry of await this.list()) if (entry.source === id && entry.fact.startsWith(LOGGED)) await this.forget(entry.id);
 	}
 
 	async configure(patch: Partial<MemoryConfig>): Promise<MemoryConfig> {
@@ -410,8 +412,14 @@ export class Memory implements MemoryService {
 			if (!this.started || !this.state.config.enabled) return;
 			const [sessionId] = this.changedSessions;
 			this.changedSessions.delete(sessionId);
+			const { revision } = this;
 			// The first turn after start also catches up on what earlier runs left pending.
 			await (this.caughtUp ? this.run('capture', sessionId) : this.run('startup'));
+			// A fact saved or deleted meanwhile ended the run before it was done.
+			if (revision !== this.revision) {
+				this.changedSessions.add(sessionId);
+				continue;
+			}
 			this.caughtUp = true;
 			if (!this.error && (await this.untidy().catch(() => false)) && this.started)
 				await this.track((signal) => this.tidy(signal, sessionId), 15);

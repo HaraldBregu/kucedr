@@ -352,14 +352,16 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 					}),
 			...(memory
 				? {
-						keep: async ({ id, messages }, reply) => {
-							await memory
-								.capture(id, messages, providerId && model ? { providerId, modelId: model } : undefined, true)
-								.catch(() => undefined);
-							// One line per session in the bot's memory, so its other sessions know what this one did. A coding agent's turns are
-							// logged where they end, with the files they changed.
+						keep: async ({ id, messages, toolCalls }, reply) => {
+							// One line per session in the bot's memory, so its other sessions know what this one did, but not what the user had it
+							// forget. A coding agent's turns are logged where they end, with the files they changed.
 							const asked = message || options.internal;
-							if (!harness && asked && reply && memory.getConfig().enabled) await logSession(memory, id, asked, reply, []);
+							const forgot = toolCalls.some((call) => {
+								const { name, input } = mainCall(call.name, call.args);
+								return name === 'memory' && input.action === 'forget';
+							});
+							if (!harness && asked && reply && memory.getConfig().enabled) await logSession(memory, id, forgot ? undefined : asked, reply, []).catch(() => undefined);
+							await memory.capture(id, messages, providerId && model ? { providerId, modelId: model } : undefined, true);
 						},
 					}
 				: {}),
