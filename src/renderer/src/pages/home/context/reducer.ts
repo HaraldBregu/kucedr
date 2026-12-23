@@ -485,7 +485,7 @@ export function historyToChatMessages(history: AgentHistoryMessage[]): HomeChatM
 			if (content.length > 0 || attachments.length > 0)
 				out.push(
 					{
-						...createUserMessage(`user-history-${index}`, content, attachments, message.followUp, message.createdAtMs),
+						...createUserMessage(message.id ? `user-${message.id}` : `user-history-${index}`, content, attachments, message.followUp, message.createdAtMs),
 						...(message.compaction ? { compaction: message.compaction } : {}),
 					}
 				);
@@ -614,7 +614,7 @@ export function agentChatReducer(state: AgentChatState, action: AgentChatAction)
 				messages: [
 					...state.messages.slice(0, index),
 					createUserMessage(
-						action.messageId,
+						action.userMessageId ?? action.messageId,
 						action.content,
 						existing.role === 'user' ? existing.attachments : undefined,
 						false,

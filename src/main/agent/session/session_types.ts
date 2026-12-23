@@ -38,6 +38,7 @@ export interface SessionResult {
 }
 
 export interface SessionInput {
+	runId?: string;
 	task: string;
 	message: string;
 	files?: PromptAttachmentBlock[];

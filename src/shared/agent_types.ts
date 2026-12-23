@@ -269,6 +269,7 @@ export type AgentHistoryContentBlock =
 	  };
 
 export interface AgentHistoryMessage {
+	id?: string;
 	compaction?: { summary: string };
 	runId?: string;
 	role: 'user' | 'agent' | 'assistant' | 'tool' | 'summary';

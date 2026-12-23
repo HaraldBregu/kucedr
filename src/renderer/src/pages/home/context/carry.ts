@@ -14,14 +14,10 @@ export function carry(shown: readonly HomeChatMessage[], stored: readonly HomeCh
 	const broken = (message: HomeChatMessage): boolean =>
 		message.role === 'agent' && (message.state === 'error' || message.state === 'cancelled') && (!message.runId || message.runId !== running);
 	const before = turns(shown);
-	const now = turns(stored);
-	const more = Math.max(0, before.length - now.length);
-	const [last, ...tries] = before[before.length - 1];
-	const unsent = more > 0 && tries.length > 0 && tries.every(broken) && last.content !== now[now.length - 1][0]?.content;
-	const shift = unsent ? more - 1 : more;
-	const messages = now.flatMap(([user, ...stays], index) => {
-		const [sent, ...replies] = before[index + shift] ?? [];
-		if (sent?.role !== 'user' || user?.role !== 'user' || (sent.content !== user.content && !/^\/skill\s/i.test(sent.content))) return now[index];
+	const messages = turns(stored).flatMap((turn) => {
+		const [user, ...stays] = turn;
+		const [sent, ...replies] = before.find(([one]) => one?.role === 'user' && one.id === user?.id) ?? [];
+		if (sent?.role !== 'user' || user?.role !== 'user' || (sent.content !== user.content && !/(^|\n)\/skill\s/i.test(sent.content))) return turn;
 		const kept = stays.map(
 			(reply) =>
 				replies.find((other) => sameRun(other, reply) && (other.state === 'error' || (other.state === 'cancelled' && !reply.content.includes(other.content)))) ?? reply
@@ -29,7 +25,10 @@ export function carry(shown: readonly HomeChatMessage[], stored: readonly HomeCh
 		replies.forEach((reply, place) => {
 			if (broken(reply) && !kept.some((other) => other === reply || sameRun(other, reply))) kept.splice(place, 0, reply);
 		});
-		return [sent.id.startsWith('user-history-') ? user : { ...user, id: sent.id, content: sent.content }, ...kept];
+		return [{ ...user, content: sent.content }, ...kept];
 	});
-	return unsent && last.role === 'user' && last.attachments?.some(({ file }) => file) ? [...messages, last, ...tries] : messages;
+	const [last, ...tries] = before[before.length - 1];
+	const failed = tries.filter(broken);
+	const unsent = last?.role === 'user' && last.attachments?.some(({ file }) => file) && failed.length > 0 && !stored.some(({ id }) => id === last.id);
+	return unsent ? [...messages, last, ...failed] : messages;
 }

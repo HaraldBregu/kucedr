@@ -238,6 +238,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 				dispatchChat({
 					type: 'resubmit_user_message',
 					messageId: sendOptions.replaceMessageId,
+					...(sendOptions.resend ? { userMessageId: `user-${runId}` } : {}),
 					content: displayContent,
 					agentMessageId,
 					submittedAtMs,
@@ -245,7 +246,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 			} else {
 				dispatchChat({
 					type: 'submit_user_message',
-					userMessageId: messageId('user'),
+					userMessageId: `user-${runId}`,
 					agentMessageId,
 					content: displayContent,
 					attachments: files.map((file) => ({
@@ -484,13 +485,12 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 			const user = chatState.messages.slice(0, index).findLast((message) => message.role === 'user');
 			if (!agent || user?.role !== 'user') return false;
 			const users = chatState.messages.filter((message) => message.role === 'user');
-			const userOffsetFromEnd = users.length - 1 - users.indexOf(user);
 			const stored = historyToChatMessages(
 				(await agent.getSessionSnapshot(sessionId)).messages
-			).filter((message) => message.role === 'user').length;
-			const resend = stored === users.length - 1 && userOffsetFromEnd === 0;
-			if (!resend && stored !== users.length) return false;
-			if (!resend && !(await agent.editUserMessage(sessionId, userOffsetFromEnd))) return false;
+			).filter((message) => message.role === 'user');
+			const at = stored.findIndex(({ id }) => id === user.id);
+			const resend = at < 0 && user === users.at(-1);
+			if (!resend && (at < 0 || !(await agent.editUserMessage(sessionId, stored.length - 1 - at)))) return false;
 			return sendPrompt(
 				user.content,
 				resend ? (user.attachments ?? []).flatMap((attachment) => attachment.file ?? []) : [],
@@ -630,7 +630,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 				if (active.status === 'queued' && active.message) {
 					dispatchChat({
 						type: 'submit_user_message',
-						userMessageId: messageId('user'),
+						userMessageId: `user-${active.runId}`,
 						agentMessageId: messageId('agent'),
 						content: active.message,
 						submittedAtMs: Date.now(),

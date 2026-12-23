@@ -18,6 +18,7 @@ export type AgentChatAction =
 	| {
 			type: 'resubmit_user_message';
 			messageId: string;
+			userMessageId?: string;
 			content: string;
 			agentMessageId: string;
 			submittedAtMs?: number;
