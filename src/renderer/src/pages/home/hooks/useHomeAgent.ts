@@ -88,11 +88,6 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 		followUpsRef.current = next;
 		setFollowUps(next);
 	}, []);
-	const keepHeld = useCallback((): void => {
-		const held = followUpsRef.current.flatMap((followUp) => (followUp.held ? [followUp.text] : []));
-		if (held.length === 0) return;
-		draftRef.current = { ...draftRef.current, text: [...held, draftRef.current.text].filter(Boolean).join('\n\n'), dirty: true };
-	}, []);
 	const restoreFollowUps = useCallback((): void => {
 		const queued = followUpsRef.current.map((followUp) => followUp.text).join('\n\n');
 		if (!queued) return;
@@ -112,33 +107,29 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 		currentSessionIdRef.current = sessionId;
 		unreadRunRef.current = false;
 		elsewhereRunIdRef.current = undefined;
-		keepHeld();
 		updateFollowUps([]);
 		setReplyTo(null);
 		flushDraft();
 		if (adoptedSessionIdRef.current !== sessionId) setInput(readDraft(sessionId));
 		adoptedSessionIdRef.current = undefined;
-	}, [flushDraft, keepHeld, sessionId, updateFollowUps]);
+	}, [flushDraft, sessionId, updateFollowUps]);
 	useEffect(() => {
+		const text = [...followUpsRef.current.flatMap((followUp) => (followUp.held ? [followUp.text] : [])), input].filter(Boolean).join('\n\n');
 		draftRef.current = {
 			sessionId: resolvedSessionRef.current?.sessionId ?? sessionId,
-			text: input,
-			dirty: Boolean(input) || unsentRef.current?.sessionId !== sessionId,
+			text,
+			dirty: Boolean(text) || unsentRef.current?.sessionId !== sessionId,
 		};
 		const timer = window.setTimeout(flushDraft, DRAFT_DELAY_MS);
 		return () => window.clearTimeout(timer);
-	}, [flushDraft, input, sessionId]);
+	}, [flushDraft, followUps, input, sessionId]);
 	useEffect(() => {
-		const leave = (): void => {
-			keepHeld();
+		window.addEventListener('beforeunload', flushDraft);
+		return () => {
+			window.removeEventListener('beforeunload', flushDraft);
 			flushDraft();
 		};
-		window.addEventListener('beforeunload', leave);
-		return () => {
-			window.removeEventListener('beforeunload', leave);
-			leave();
-		};
-	}, [flushDraft, keepHeld]);
+	}, [flushDraft]);
 
 	const focusInput = useCallback((): void => {
 		inputRef.current?.focus();
