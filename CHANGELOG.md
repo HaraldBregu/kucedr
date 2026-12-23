@@ -138,6 +138,7 @@ All notable changes to this project are documented in this file.
 - A terminal's output looks as it did when you reload the window or open a chat again, also when it was printed at another width.
 - After a restart of the computer the terminals under the chat start in the folder and on the shell they had, no longer all in the workspace folder.
 - A text copied from a web page can no longer hide codes that end the paste into a terminal early and run what follows.
+- Computer use works on Intel Macs. Their installers had only the desktop driver of Apple silicon, so every use failed.
 - The Linux .deb installs on Debian 13, Ubuntu 25.10 and Ubuntu 26.04. It asked for a package they no longer have.
 - Kucedr has its icon in the Linux application menu.
 
