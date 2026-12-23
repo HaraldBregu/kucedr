@@ -10,7 +10,7 @@ type Sessions = Parameters<typeof sweepChats>[0];
 // Sweeps every workspace at start and each hour, inside its own scope.
 export function startRetention(sessions: Sessions, logger: LoggerService): void {
 	const sweep = (): void => {
-		// Unreadable chats would look like unpinned chats of the default workspace.
+		// Unreadable chats would look like chats of the default workspace.
 		if (isVaultLocked()) return;
 		for (const id of [DEFAULT_WORKSPACE, ...readWorkspaces().map((record) => record.id)])
 			void withinWorkspace(id, () => sweepChats(sessions)).catch((error) =>

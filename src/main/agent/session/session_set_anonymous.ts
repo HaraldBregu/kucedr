@@ -16,7 +16,7 @@ export function setAnonymous(sessionId: string, root: string, enabled: boolean):
 	try {
 		info = JSON.parse(readSealed(filePath)) as Record<string, unknown>;
 	} catch {
-		info = {};
+		info = { pinned: true };
 	}
 	const { anonymous: _anonymous, ...rest } = info;
 	atomicWriteFile(

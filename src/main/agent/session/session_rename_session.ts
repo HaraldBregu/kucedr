@@ -11,7 +11,7 @@ export function renameSession(sessionId: string, root: string, title: string): v
 	try {
 		info = JSON.parse(content) as Record<string, unknown>;
 	} catch {
-		info = {};
+		info = { pinned: true };
 	}
 	atomicWriteFile(filePath, `${JSON.stringify({ ...info, title }, null, '\t')}\n`);
 }

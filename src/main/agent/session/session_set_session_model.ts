@@ -16,7 +16,7 @@ export function setSessionModel(sessionId: string, root: string, model: MemoryRo
 	try {
 		info = JSON.parse(readSealed(filePath)) as Record<string, unknown>;
 	} catch {
-		info = {};
+		info = { pinned: true };
 	}
 	atomicWriteFile(
 		filePath,

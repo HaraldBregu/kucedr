@@ -18,17 +18,17 @@ const infos = new Map<string, { stamp: string; info: Record<string, unknown> }>(
 
 function sessionInfo(filePath: string): Record<string, unknown> {
 	try {
-		const stats = lstatSync(filePath);
-		if (stats.isSymbolicLink()) return {};
+		const stats = lstatSync(filePath, { throwIfNoEntry: false });
+		if (!stats || stats.isSymbolicLink()) return {};
 		const stamp = `${stats.mtimeMs}:${stats.size}`;
 		const cached = infos.get(filePath);
 		if (cached?.stamp === stamp) return cached.info;
 		const parsed = JSON.parse(readSealed(filePath)) as unknown;
-		const info = isRecord(parsed) ? parsed : {};
+		const info = isRecord(parsed) ? parsed : { pinned: true };
 		infos.set(filePath, { stamp, info });
 		return info;
 	} catch {
-		return {};
+		return { pinned: true };
 	}
 }
 

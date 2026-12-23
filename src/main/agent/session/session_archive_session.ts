@@ -11,7 +11,7 @@ export function archiveSession(sessionId: string, root: string, archived: boolea
 	try {
 		info = JSON.parse(content) as Record<string, unknown>;
 	} catch {
-		info = {};
+		info = { pinned: true };
 	}
 	atomicWriteFile(filePath, `${JSON.stringify({ ...info, archived }, null, '\t')}\n`);
 }

@@ -11,7 +11,7 @@ export function moveSession(sessionId: string, root: string, workspace: string):
 	try {
 		info = JSON.parse(content) as Record<string, unknown>;
 	} catch {
-		info = {};
+		info = { pinned: true };
 	}
 	atomicWriteFile(filePath, `${JSON.stringify({ ...info, workspace }, null, '\t')}\n`);
 }
