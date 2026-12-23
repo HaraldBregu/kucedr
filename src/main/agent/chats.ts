@@ -32,6 +32,7 @@ import { lastModel } from './session/last_model';
 import { pendingModels } from './session/session_pending_models';
 import { sessionModel } from './session/session_session_model';
 import { sessionStarter } from './session/session_starter';
+import { storeTitle } from './session/session_store_title';
 import { setSessionModel } from './session/session_set_session_model';
 import { sessionType } from './session/session_session_type';
 import { toHistoryMessages } from './session/session_to_history_messages';
@@ -494,6 +495,7 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 				await plan?.keep?.(session, response).catch(() => undefined);
 			try {
 				if (session.pendingMessages && failed === undefined) persist(session);
+				else if (session.pendingMessages) storeTitle(session.sessionsPath, session.id, session.messages);
 			} finally {
 				releaseSession(session);
 			}
