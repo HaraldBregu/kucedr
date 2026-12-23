@@ -9,6 +9,7 @@ import { LoggerService } from './shared';
 import { AppRegistry, AppStorage } from './apps/app_index';
 
 import { Agent } from './agent/agent';
+import { announce } from './announce';
 import { BotHarness } from './bots/harness';
 import { EveryChat } from './chats';
 import { ExecSandbox } from './agent/sandbox';
@@ -18,7 +19,7 @@ import { readBackupFailure, writeBackupFailure } from './backup/failure';
 import { holdRestoredCode } from './backup/hold';
 import { withStorageLock } from './storage';
 import { preventStorageSuspension } from './storage/storage_suspension';
-import { AgentChannels, AppChannels, StorageChannels } from '../shared/ipc_channels_definitions';
+import { AppChannels, StorageChannels } from '../shared/ipc_channels_definitions';
 import type { StoragePullResult, StoragePushResult } from '../shared/storage_types';
 import { Coding, CodingProjectStore, CodingStore } from './coding';
 import { CodingSessions } from './coding/background';
@@ -110,11 +111,7 @@ export function bootstrapServices(): BootstrapResult {
 			const target = presentWorkspace(workspaceId);
 			if (!existsSync(infoFile(resolveWorkspace(target).sessions, sessionId))) return '';
 			const chat = channelCase(sessionId, target);
-			const sent = withinWorkspace(target, () =>
-				chats.wake(chat, report, (event) => eventBus.broadcastToWindows(AgentChannels.response, event))
-			);
-			eventBus.broadcastToWindows(AgentChannels.runStarted, { sessionId: chat, workspaceId: target });
-			return sent;
+			return withinWorkspace(target, () => chats.wake(chat, report, announce(eventBus, chat, target)));
 		});
 		return run.catch((error: unknown) =>
 			logger.error('Agent', 'Could not report finished background work', error)
@@ -122,10 +119,7 @@ export function bootstrapServices(): BootstrapResult {
 	};
 	codingSessions.onSettled = wake;
 	botHarness.onSettled = wake;
-	botHarness.onStarted = (sessionId, workspaceId) => {
-		eventBus.broadcastToWindows(AgentChannels.runStarted, { sessionId, workspaceId });
-		return (event) => eventBus.broadcastToWindows(AgentChannels.response, event);
-	};
+	botHarness.onStarted = (sessionId, workspaceId) => announce(eventBus, sessionId, workspaceId);
 	eventListeners.add((event) => eventBus.emit('work:event', event));
 	const busy = (chatId: string, workspaceId: string): boolean =>
 		withinWorkspace(presentWorkspace(workspaceId), () => chats.of(chatId).getSessionSnapshot(chatId).activeRun !== undefined);

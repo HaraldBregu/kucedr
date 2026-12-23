@@ -60,6 +60,8 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 	const [historyLoading, setHistoryLoading] = useState(false);
 	const [historyError, setHistoryError] = useState(false);
 	const [historyAttempt, setHistoryAttempt] = useState(0);
+	const retryHistory = useCallback(() => setHistoryAttempt((attempt) => attempt + 1), []);
+	const unreadRunRef = useRef(false);
 	const requestIdRef = useRef(0);
 	const requestActiveRef = useRef(false);
 	const activeRunIdRef = useRef<string | undefined>(undefined);
@@ -88,6 +90,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 	}, [updateFollowUps]);
 	useEffect(() => {
 		currentSessionIdRef.current = sessionId;
+		unreadRunRef.current = false;
 		updateFollowUps([]);
 		setReplyTo(null);
 		flushDraft();
@@ -147,7 +150,8 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 				.catch(() => undefined);
 		dispatchChat({ type: 'cancel_active', completedAtMs: Date.now() });
 		restoreFollowUps();
-	}, [dispatchChat, restoreFollowUps]);
+		if (unreadRunRef.current) retryHistory();
+	}, [dispatchChat, restoreFollowUps, retryHistory]);
 
 	const sendPrompt = useCallback(
 		async (
@@ -351,7 +355,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 						() => void sendPromptRef.current?.(queued, [], { preserveInput: true }),
 						0
 					);
-				}
+				} else if (requestIdRef.current === requestId && unreadRunRef.current) retryHistory();
 				return true;
 			} catch (error) {
 				if (activeRunIdRef.current === runId) activeRunIdRef.current = undefined;
@@ -363,6 +367,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 					dispatchChat({ type: 'error_active', errorText: message, completedAtMs: Date.now() });
 					failedSessionRef.current = resolvedSessionRef.current?.sessionId;
 				}
+				if (requestIdRef.current === requestId && unreadRunRef.current) retryHistory();
 				return false;
 			} finally {
 				restoreDraft();
@@ -380,7 +385,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 				}
 			}
 		},
-		[dispatchChat, flushDraft, restoreFollowUps, sessionId, setSessionId, updateFollowUps]
+		[dispatchChat, flushDraft, restoreFollowUps, retryHistory, sessionId, setSessionId, updateFollowUps]
 	);
 	useEffect(() => {
 		sendPromptRef.current = sendPrompt;
@@ -543,6 +548,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 		)
 			.then((snapshot) => {
 				if (!snapshot || cancelled || localInteractionRef.current) return;
+				unreadRunRef.current = false;
 				setStarted({ sessionId, by: snapshot.asking ? undefined : snapshot.delegatedBy, harness: snapshot.harness, bot: snapshot.bot });
 				const users = snapshot.messages.flatMap((message, index) =>
 					message.role === 'user' ? [index] : []
@@ -608,11 +614,12 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 		};
 	}, [dispatchChat, sessionId, updateFollowUps, historyAttempt]);
 
-	const retryHistory = useCallback(() => setHistoryAttempt((attempt) => attempt + 1), []);
 	useEffect(
 		() =>
 			getAgentApi()?.onRunStarted((run) => {
-				if (run.sessionId === sessionId && !requestActiveRef.current) retryHistory();
+				if (run.sessionId !== sessionId) return;
+				unreadRunRef.current = true;
+				if (!requestActiveRef.current) retryHistory();
 			}),
 		[retryHistory, sessionId]
 	);
