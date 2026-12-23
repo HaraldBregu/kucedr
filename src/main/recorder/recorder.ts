@@ -12,6 +12,7 @@ import type {
 import { isTrustedAppRendererUrl } from '../protocol';
 
 const COMPLETION_GRACE_MS = 15_000;
+const QUIT_GRACE_MS = 1_500;
 const MAX_RECORDING_BYTES = 256 * 1024 * 1024;
 const MAX_CHUNK_BYTES = 8 * 1024 * 1024;
 const MAX_PENDING_CHUNKS = 8;
@@ -197,6 +198,15 @@ export function createRecorder(channels: { command: string; event: string }): Re
 		);
 	}
 
+	function waitFor(id: string): Promise<Recording> {
+		const recording = recordings.get(id);
+		if (!recording) return Promise.reject(new Error(`Unknown recording: ${id}`));
+		if (!isActive(recording)) return Promise.resolve(recording);
+		return new Promise((resolve) => {
+			waiters.set(id, [...(waiters.get(id) ?? []), resolve]);
+		});
+	}
+
 	return {
 		start(config) {
 			const url = typeof config?.url === 'string' ? config.url.trim() : '';
@@ -324,11 +334,11 @@ export function createRecorder(channels: { command: string; event: string }): Re
 			await finish(result);
 		},
 		async destroy() {
-			const active = [...recordings.values()].filter(isActive);
-			active.forEach((recording) => {
-				sendCommand(recording.id, { type: 'cancel', id: recording.id });
-				settle({ ...recording, status: 'cancelled' });
-			});
+			const active = [...recordings.values()].filter(isActive).map(({ id }) => id);
+			active.forEach(stop);
+			const grace = setTimeout(() => active.forEach((id) => void finish({ id })), QUIT_GRACE_MS);
+			await Promise.all(active.map(waitFor));
+			clearTimeout(grace);
 			await Promise.all([...writers.keys()].map((id) => closeWriter(id, true)));
 			timeouts.forEach((timer) => clearTimeout(timer));
 			timeouts.clear();
@@ -339,13 +349,6 @@ export function createRecorder(channels: { command: string; event: string }): Re
 		list() {
 			return [...recordings.values()];
 		},
-		waitFor(id) {
-			const recording = recordings.get(id);
-			if (!recording) return Promise.reject(new Error(`Unknown recording: ${id}`));
-			if (!isActive(recording)) return Promise.resolve(recording);
-			return new Promise((resolve) => {
-				waiters.set(id, [...(waiters.get(id) ?? []), resolve]);
-			});
-		},
+		waitFor,
 	};
 }
