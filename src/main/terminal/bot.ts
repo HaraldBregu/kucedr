@@ -327,6 +327,7 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 						// The owner set this bot to auto, which is the consent Claude Code's bypass dialog asks for.
 						...(bypass ? { skipDangerousModePermissionPrompt: true } : {}),
 						...(ultra ? { ultracode: true } : {}),
+						disableAllHooks: false,
 						hooks: {
 							UserPromptSubmit: hook,
 							Stop: hook,
