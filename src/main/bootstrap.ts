@@ -108,7 +108,7 @@ export function bootstrapServices(): BootstrapResult {
 	const wake = (sessionId: string, workspaceId: string, report?: string): Promise<unknown> => {
 		const run = Promise.resolve().then(() => {
 			const target = presentWorkspace(workspaceId);
-			if (!existsSync(infoFile(resolveWorkspace(target).sessions, sessionId))) return;
+			if (!existsSync(infoFile(resolveWorkspace(target).sessions, sessionId))) return '';
 			const chat = channelCase(sessionId, target);
 			const sent = withinWorkspace(target, () =>
 				chats.wake(chat, report, (event) => eventBus.broadcastToWindows(AgentChannels.response, event))
