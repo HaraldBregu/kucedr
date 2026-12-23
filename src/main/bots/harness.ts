@@ -794,8 +794,10 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 					return !job || !selfOpened(job) || !this.unfinished(job) || !asked.includes(job.callerSession);
 				});
 				for (const item of chosen) this.halt(item, callerSession);
+				const starts = self === 'main' && !session ? this.heldStarts(botId) : [];
+				for (const key of starts) held.delete(key);
 				this.saveWork();
-				return chosen.length > 0;
+				return chosen.length + starts.length > 0;
 			},
 			stopBot: (botId) => this.stopBot(botId, callerSession),
 			run: (botId, taskId) => {
@@ -1039,9 +1041,13 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 			this.runsOf(botId).length > 0 ||
 			[...this.left.values()].some((item) => item.bot === botId) ||
 			[...this.jobs.values()].some((job) => (job.bot === botId || (job.callers.at(-1) === botId && !job.silent)) && this.unfinished(job)) ||
-			// The key of a trigger's start begins with its bot.
-			[...held.keys()].some((key) => key.startsWith(JSON.stringify([botId]).slice(0, -1)))
+			this.heldStarts(botId).length > 0
 		);
+	}
+
+	// The starts of a bot's triggers that wait for the network, whose keys begin with their bot.
+	private heldStarts(botId: string): string[] {
+		return [...held.keys()].filter((key) => key.startsWith(JSON.stringify([botId]).slice(0, -1)));
 	}
 
 	// Marks a job as stopped and declines what its coding agent waits on. The chat that waits for it is told, unless the stop came
