@@ -17,6 +17,7 @@ Folder backup to S3-compatible storage. A backup **service** is a plugin script 
 |---|---|
 | `store.ts` | Settings in `~/.kucedr/storage/settings.json`: `serviceId`, `providerId`, `paths`, `syncEnabled`, `syncCronExpression`. Saving rejects an unknown script or provider. |
 | `normalize.ts` | Settings validation; rejects an invalid cron expression. |
+| `usable.ts` | What is left of a settings file that fails that check: each value that is valid by itself, the default for the others. `store.ts` reads it so, without a schedule, until the settings are saved again; the file stays as it is. |
 | `schedule.ts` | `node-cron` task (`noOverlap`); rescheduled after every save; `nextStorageSync()` for the UI. A time that passes while the computer sleeps or the app is busy starts one backup a minute later, once the network is back. A time with no folder to back up is skipped. |
 | `run.ts` | One scheduled backup and its logging (`Auto sync started`, then the uploaded and unchanged counts, or an error line with the reason when the run or any file failed). A schedule runs only with a script, a provider, folders or **Include workspaces**, and `syncEnabled`. |
 | `operations.ts` | `StorageOperations`: one running operation, status revisions, wait/settle (quit waits for a running restore, not a backup). |
