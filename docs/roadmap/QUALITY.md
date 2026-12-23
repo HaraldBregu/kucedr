@@ -165,7 +165,8 @@ place, what is wrong, and the corrected text.
     sent, and coding agents get your prompts and files as they are."
   - :1426 says commands "can never reach this computer, your local network or cloud metadata".
     Write "Sandboxed commands the assistant runs cannot reach this computer, your local network or
-    cloud metadata. A command you approve to run outside the sandbox can."
+    cloud metadata. A command you approve to run outside the sandbox can." Corrected 2026-12-23,
+    in the approval card too.
   - :2669, the full export, names sessions, memory and the knowledge index only. Write "Save
     assistant sessions, persistent memory, the local knowledge index, app settings (including the
     app lock passphrase hash and the terms you hide from the model) and saved provider entries in
