@@ -137,7 +137,7 @@ Kucedr uses an iterative tool-calling loop:
 3. Run requested tools, stream their activity into the conversation, and append results to the transcript.
 4. Continue until the model returns no tool calls, the request is cancelled, an error occurs, or the run's 32 model calls are used up.
 
-Each model turn allows the output set for the model, else the limit its description gives, up to a quarter of its context window, or 8,192 tokens when no limit is known. The app retries a call that failed for a passing reason up to twice, before any output shows.
+Each model turn allows the output set for the model, else the limit its description gives, up to a quarter of its context window. A model known only from its provider's live list gets the limit given there, up to 32,768 tokens, and one with no known limit gets 8,192. The app retries a call that failed for a passing reason up to twice, before any output shows.
 
 Home sends each prompt at the reasoning effort the user saved for the model in the composer's model menu or in the reasoning effort select of Settings → Assistant, or at `medium` when none is saved; the prompt's text does not change it. The main-process IPC normalizer carries effort, context mode, and tool allow/deny lists into the run. The model adapter receives effort, context mode changes the supplied context, and tool lists filter available tools.
 
