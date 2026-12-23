@@ -2,7 +2,7 @@
 
 ## When `bot` refuses a call
 
-The error names the problem. Fix that property and call again; never work around the tool. A refused call saves nothing and asks the user nothing.
+The error names the problem. Fix that property and call again; never work around the tool. A refused call saves nothing. One with an unknown or missing field asks the user nothing; for any other refusal below they were asked already, so put everything right before you call again.
 
 | Error says | Fix |
 |---|---|

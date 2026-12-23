@@ -78,6 +78,8 @@ export function BotPanel({
 		localStorage.setItem('bot-panel-width', String(clamped));
 	};
 
+	const [changes, setChanges] = useState(0);
+	const reload = (): void => setChanges((count) => count + 1);
 	const load = useCallback((): void => {
 		void window.bots
 			.list()
@@ -104,7 +106,7 @@ export function BotPanel({
 	useEffect(() => {
 		load();
 		return window.agent.onSessionsChanged(load);
-	}, [load]);
+	}, [load, changes]);
 
 	useEffect(() => {
 		void window.coding
@@ -137,7 +139,7 @@ export function BotPanel({
 		selection.clear();
 		if (ids.includes(sessionId))
 			setSessionId(chats.find((other) => !ids.includes(other.id))?.id ?? crypto.randomUUID());
-		load();
+		reload();
 	};
 	const remove = (targets: AgentSessionSummary[]): void => {
 		setError('');
@@ -201,7 +203,7 @@ export function BotPanel({
 								.renameSession(item.id, next)
 								.then(() => {
 									if (current) setSessionTitle?.(next, item.id);
-									load();
+									reload();
 								})
 								.catch(fail('rename'));
 						}}
