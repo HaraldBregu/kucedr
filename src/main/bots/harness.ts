@@ -696,9 +696,17 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 				const busy = held !== undefined && this.active(held);
 				if (busy && session)
 					throw new Error('bot send: that conversation is still working; send without session to start the task beside it.');
-				// One that waits for the answer of another chat takes none from here.
-				const asks = !session && held?.status === 'waiting' && held.callerSession !== callerSession;
-				return this.runJob(botId, text, busy || asks ? undefined : target, chain, callerSession, { user, written });
+				// One that waits for the answer of another chat takes none from here, as long as one can still come from there. The main agent
+				// may give it from any chat, which is then told what comes of the task; the one that was asked hears of that.
+				const asker = held && this.boss(held);
+				const answerable = held?.callers.length === 1 || (asker !== undefined && (asker.status === 'waiting' || this.active(asker)));
+				const asks = held?.status === 'waiting' && held.callerSession !== callerSession && !held.silent && answerable;
+				if (asks && session && self !== 'main')
+					throw new Error('bot send: that conversation waits for the answer of another chat of yours; send without session to start the task beside it.');
+				const job = this.runJob(botId, text, busy || (asks && !session) ? undefined : target, chain, callerSession, { user, written });
+				if (asks && session && held)
+					void this.notifyCaller({ ...held }, `Bot ${listBots().find((bot) => bot.id === botId)?.name ?? botId} got the answer it waited for from another chat, which is also told what comes of the task you sent. Nothing more comes of it here, so do not send it again.`);
+				return job;
 			},
 			status: (botId) =>
 				this.jobsOf(botId)
@@ -1395,7 +1403,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 			if (outcome === undefined || job.report !== report) return;
 			job.report = undefined;
 			this.saveWork();
-		});
+		}, () => undefined);
 		return told;
 	}
 
