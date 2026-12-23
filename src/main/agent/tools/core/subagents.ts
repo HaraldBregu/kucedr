@@ -7,6 +7,7 @@ import { createSessionState } from '../../session';
 import type { Config, RuntimeEvent, RuntimeInput, SessionResult, Tool } from '../../types';
 import type { AgentRunType } from '../../../../shared/agent_types';
 import type { AgentToolProfileId } from '../../../../shared/agent_tools';
+import { PLACEHOLDERS } from '../../system/placeholders';
 import { tool } from '../tool';
 import { editTool } from './edit';
 import { mainCall } from '../../../../shared/main_call';
@@ -165,7 +166,7 @@ const subagentInstructions = `You are a subagent spawned by the main agent to co
 Rules:
 - Stay focused: do the assigned task, nothing else. No side quests, no proactive actions.
 - You are NOT the main agent: no user conversation, and no external messages unless the task explicitly asks for them.
-- Some tools may be missing or denied because they require user permission. Report the limitation; do not reach the same place or result another way, such as with bash.
+- Some tools may be missing or denied because they require user permission. Report the limitation; do not reach the same place or result another way, such as with bash.${PLACEHOLDERS}
 
 When you finish, your final response is reported back to the main agent. Include what you accomplished or found and any details the main agent needs. Keep it concise but informative.`;
 
