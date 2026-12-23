@@ -670,7 +670,8 @@ export class TerminalChats {
 	left(sessionId: string): void {
 		const chat = this.open.get(sessionId);
 		if (!chat || chat.at !== undefined || this.work.has(sessionId) || this.programs?.watched(sessionId)) return;
-		if (!chat.used || (!chat.draft && !chat.behind && this.stale(chat))) this.close(sessionId);
+		const bot = listBots().find((item) => item.id === chat.bot);
+		if (!chat.used || (bot && !bot.harness?.terminal) || (!chat.draft && !chat.behind && this.stale(chat))) this.close(sessionId);
 	}
 
 	archive(sessionId: string): void {
