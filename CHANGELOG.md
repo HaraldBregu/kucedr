@@ -43,6 +43,7 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
+- The assistant and bots on a model ask before they read a file or list a folder outside the workspace and the folders you trust. In 1.3.0 only files that may hold passwords or keys asked. A background task cannot ask and is refused there, so trust the folders it needs in Settings › Permissions. On macOS and Linux their commands no longer see the rest of your home folder and of connected drives, apart from the folders of programming tools.
 - A bot has two types in place of three: Model, which was called Agent, and Harness, a coding agent. Terminal is no longer a type, since a terminal is now a kind of chat that every bot can have. Your terminal bots become Harness bots and their terminals stay as they are, but work handed to them and their background tasks now run in a chat. For that their coding agent must be signed in under Settings › Coding; a sign-in in its own program counts only in a terminal.
 - The assistant and the bots start with only the core tools (files, commands, web search and web pages, subagents, skills and questions) and load the others when a task needs them, as Claude Code does. A tool stays loaded for the rest of the chat.
 - A bot has exactly the tools you pick for it. A tool added to Kucedr later stays off in the bots you already have until you pick it; the bots you have keep the tools they had. Picking a tool also picks the ones it cannot work without, such as reading a page for clicking on it. Bots can now make several replacements in one file in one step too.
@@ -61,6 +62,7 @@ All notable changes to this project are documented in this file.
 - With the keyboard in the browser, Cmd/Ctrl+F finds in the page and Cmd/Ctrl+D bookmarks it. Elsewhere they still open Search and Chat history.
 - A page keeps its hold on a window it opens: it can fill it, get messages from it and close it. Tabs in Privacy Mode and Tor, proxy and VPN tabs still open plain tabs.
 - Clear history also forgets the closed browser tabs.
+- In a workspace that connects through Tor, a proxy or a VPN, tasks, bots, subagents and chats from a chat app open no page in a browser unless you agreed to a direct connection for it. Web search and reading a page as text still connect directly.
 - Chats from a chat app no longer show in the chat list, in its search or in the recent chats. Settings › Chat history lists them with the chat app's name. An answer sent to the chat app no longer raises a desktop notification too. Chats ended with /new in 1.3.0 stay in the list, since nothing recorded where they came from.
 - With ten or fewer MCP tools the assistant has all of them from the start of a chat, without searching for them.
 - Allow on a single MCP tool wins over its server's Always require approval. Bots then run it without asking.
@@ -91,6 +93,7 @@ All notable changes to this project are documented in this file.
 - A bot on OpenCode that asks first or plans does not work in a folder that has OpenCode plugins of its own, and says so, because OpenCode runs them without asking. A bot cannot open an OpenCode terminal there either; you can.
 - A bot on OpenCode with no model picked offers no effort, since OpenCode takes one only together with a model.
 - Retry and Regenerate ask you first whenever more goes than that reply, such as the answer to a bot's result that came after it, and say what happens. They leave the chat alone, and show you what is new, when it changes while they ask, when it holds a message from another window that this one has not shown yet, or when a bot's result waits there for its turn.
+- Automatic Memory is tidied once a day when at least ten entries are new: the model merges duplicates and shortens long entries. What it replaces is kept as retired, and so is a copy of the memory from before.
 
 ### Fixed
 
@@ -226,6 +229,7 @@ All notable changes to this project are documented in this file.
 - An agent whose sign-in could not be checked once is checked again before a bot is made for it.
 - The assistant sees what a bot remembers of its terminals, and searches the memory without being asked to.
 - Tasks from other people's bots can use all of their 200,000 tokens, where they ended at about a third, and their end is told as it was. Images count among their three paid calls.
+- A bot no longer gets your user profile for a task from another person's bot, whose answer goes to that person.
 - Deleting a bot, or a workspace that was a sealed case, also deletes what was remembered before or during that time, and Export of your local data includes what bots remember.
 - A bot that asks for your permission while it works for another bot goes on with all of that work when you answer in its own chat. It asks once, also when the app starts again in between or it was answered elsewhere, and a yes from your phone reaches it after a restart.
 - A message from your phone counts from when you wrote it, so one that was held up is not taken as a yes to what a bot asked later.
