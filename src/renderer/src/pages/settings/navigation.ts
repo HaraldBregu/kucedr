@@ -194,19 +194,19 @@ export const SETTINGS_DETAIL_ITEMS: readonly SettingsDetailItem[] = [
 	{
 		path: '/settings/general/media/microphone',
 		labelKey: 'settings.system.media.microphone.label',
-		descriptionKey: 'settings.microphone.systemPermissionDescription',
+		descriptionKey: 'settings.access.items.microphone.description',
 		keywords: 'microphone audio recorder permission activate disable',
 	},
 	{
 		path: '/settings/general/media/camera',
 		labelKey: 'settings.system.media.camera.label',
-		descriptionKey: 'settings.camera.systemPermissionDescription',
+		descriptionKey: 'settings.access.items.camera.description',
 		keywords: 'camera webcam video permission activate disable',
 	},
 	{
 		path: '/settings/general/media/screen',
-		labelKey: 'settings.application.screenRecording',
-		descriptionKey: 'settings.application.screenRecordingDescription',
+		labelKey: 'settings.access.items.screen.title',
+		descriptionKey: 'settings.access.items.screen.description',
 		keywords: 'permission capture screen',
 	},
 	// Services

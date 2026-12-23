@@ -9,6 +9,7 @@ import { SetupChatStep } from './components/SetupChatStep';
 import { SetupProviderStep } from './components/SetupProviderStep';
 import { SetupStepProgress } from './components/SetupStepProgress';
 import { SetupPluginsStep } from './components/SetupPluginsStep';
+import { SetupPermissionsStep } from './components/SetupPermissionsStep';
 import {
 	getErrorMessage,
 	getSelectedServiceModel,
@@ -91,9 +92,7 @@ const StartPage: React.FC = () => {
 	}
 
 	function finishSetup(): void {
-		void handleSaveModels().then(async (saved) => {
-			if (!saved) return;
-			const complete = await refreshConfiguration();
+		void refreshConfiguration().then((complete) => {
 			if (!complete) {
 				dispatch({
 					type: 'SET_ERROR',
@@ -112,6 +111,12 @@ const StartPage: React.FC = () => {
 			handleContinueModelProvider();
 			return;
 		}
+		if (step === 'chat') {
+			void handleSaveModels().then((saved) => {
+				if (saved) dispatch({ type: 'GO_TO_STEP', step: 'permissions' });
+			});
+			return;
+		}
 		finishSetup();
 	}
 
@@ -127,6 +132,8 @@ const StartPage: React.FC = () => {
 		}
 
 		if (step === 'extras') return <SetupPluginsStep onReady={setPluginsReady} />;
+
+		if (step === 'permissions') return <SetupPermissionsStep />;
 
 		const AssistantStep = SetupChatStep;
 		return (
@@ -216,7 +223,7 @@ const StartPage: React.FC = () => {
 							>
 								{savingConfig
 									? t('start.saving')
-									: step === 'chat'
+									: step === 'permissions'
 										? t('start.finish')
 										: t('start.continue')}
 								{isBusy ? (

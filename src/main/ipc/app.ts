@@ -113,6 +113,7 @@ import type { ExecSandbox } from '../agent/sandbox';
 import type { WindowContextManager } from '../window_context';
 import { getPrivacy, requireUnrestrictedNetwork, setPrivacy } from '../privacy/state';
 import { restart } from '../privacy/restart';
+import { askForNotifications } from '../notifications/ask';
 import { getVault, setVault } from '../vault/state';
 import { getLock, lock, setLock, unlock } from '../lock/state';
 import { getSites, setSites } from '../agent/sandbox/sites';
@@ -140,6 +141,7 @@ const SYSTEM_PREFERENCE_PANES: Partial<
 		ScreenCapture: 'x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture',
 		Camera: 'x-apple.systempreferences:com.apple.preference.security?Privacy_Camera',
 		Microphone: 'x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone',
+		Notifications: 'x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=com.kucedr.kucedr',
 	},
 	win32: {
 		Camera: 'ms-settings:privacy-webcam',
@@ -966,6 +968,11 @@ export class AppIpc implements IpcModule {
 				}
 				return screenCaptureSettings();
 			}, AppChannels.requestScreenCapturePermission)
+		);
+
+		ipcMain.handle(
+			AppChannels.requestNotificationPermission,
+			wrapTrustedHandler(askForNotifications, AppChannels.requestNotificationPermission)
 		);
 
 		logger.info('AppIpc', `Registered ${this.name} module`);

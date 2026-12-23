@@ -374,6 +374,7 @@ export const AppChannels = {
 	requestCameraPermission: 'app:request-camera-permission',
 	getScreenCapturePermission: 'app:get-screen-capture-permission',
 	requestScreenCapturePermission: 'app:request-screen-capture-permission',
+	requestNotificationPermission: 'app:request-notification-permission',
 	openVideo: 'app:open-video',
 	showImageContextMenu: 'app:show-image-context-menu',
 	showVideoContextMenu: 'app:show-video-context-menu',

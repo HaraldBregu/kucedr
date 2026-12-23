@@ -911,6 +911,7 @@ export interface AppInvokeChannelMap {
 		args: [];
 		result: import('./app_types').ScreenCapturePermissionSettings;
 	};
+	[AppChannels.requestNotificationPermission]: { args: []; result: 'granted' | 'denied' };
 	[AppChannels.models]: {
 		args: [];
 		result: import('./model_types').CatalogModel[];

@@ -249,6 +249,9 @@ export const app: AppApi = {
 	requestScreenCapturePermission: () => {
 		return typedInvokeUnwrap(AppChannels.requestScreenCapturePermission);
 	},
+	requestNotificationPermission: () => {
+		return typedInvokeUnwrap(AppChannels.requestNotificationPermission);
+	},
 	openVideo: (path: string): Promise<void> => {
 		const normalizedPath = optionalTrimmedString(path);
 		if (!normalizedPath) throw new Error('Invalid video path.');

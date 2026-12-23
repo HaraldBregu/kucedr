@@ -770,6 +770,7 @@ export interface AppApi extends AppStorageApi {
 	requestCameraPermission: () => Promise<CameraPermissionSettings>;
 	getScreenCapturePermission: () => Promise<ScreenCapturePermissionSettings>;
 	requestScreenCapturePermission: () => Promise<ScreenCapturePermissionSettings>;
+	requestNotificationPermission: () => Promise<'granted' | 'denied'>;
 	openVideo: (path: string) => Promise<void>;
 	showImageContextMenu: (path: string) => Promise<void>;
 	showVideoContextMenu: (path: string) => Promise<void>;

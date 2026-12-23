@@ -181,7 +181,7 @@ export const MODEL_SERVICE_DEFINITIONS: readonly ModelServiceDefinition[] = [
 	},
 ];
 
-export const SETUP_STEPS: readonly SetupStep[] = ['extras', 'modelProvider', 'chat'];
+export const SETUP_STEPS: readonly SetupStep[] = ['extras', 'modelProvider', 'chat', 'permissions'];
 
 export const ONBOARDING_STEPS: readonly OnboardingStep[] = ['auth', ...SETUP_STEPS];
 
@@ -190,6 +190,7 @@ export const ONBOARDING_STEP_TITLES: Record<Exclude<OnboardingStep, 'landing'>, 
 	modelProvider: 'start.progress.model',
 	chat: 'start.progress.chat',
 	extras: 'start.progress.extras',
+	permissions: 'start.progress.permissions',
 };
 
 export const STEP_COPY: Record<SetupStep, { title: string; description: string }> = {
@@ -204,6 +205,10 @@ export const STEP_COPY: Record<SetupStep, { title: string; description: string }
 	extras: {
 		title: 'start.steps.extras.title',
 		description: 'start.steps.extras.description',
+	},
+	permissions: {
+		title: 'start.steps.permissions.title',
+		description: 'start.steps.permissions.description',
 	},
 };
 

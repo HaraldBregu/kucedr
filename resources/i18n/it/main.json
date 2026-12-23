@@ -8,11 +8,15 @@
 		"errors": { "needModel": "Salva una chiave API per un provider di modelli di chat, oppure avvia un modello locale, per continuare.", "checkAccess": "Impossibile verificare l'accesso ai provider salvati.", "notVerified": "Impossibile verificare la configurazione dell'assistente.", "loadModels": "Impossibile caricare i modelli.", "saveModels": "Impossibile salvare i modelli scelti." },
 		"chatModel": { "title": "Modello di chat", "description": "Chat, ragionamento e pianificazione.", "placeholder": "Seleziona un modello", "section": "Assistente di chat" },
 		"auth": { "titleRecovery": "Scegli una nuova password", "titleSignUp": "Crea il tuo account Kucedr", "titleForgot": "Reimposta la password", "titleSignIn": "Accedi a Kucedr", "descriptionRecovery": "Il link di recupero è valido. Imposta una nuova password per continuare.", "descriptionSignUp": "Facoltativo. Puoi saltare questo passaggio e creare un account più tardi da Impostazioni › Account.", "descriptionForgot": "Ti invieremo via email un link di recupero sicuro.", "descriptionSignIn": "Facoltativo. Puoi saltare questo passaggio e accedere più tardi da Impostazioni › Account.", "mismatch": "Le password non coincidono.", "failed": "Autenticazione non riuscita.", "googleFailed": "Accesso con Google non riuscito.", "unavailableTitle": "I servizi account di Kucedr non sono disponibili", "unavailableDescription": "L'accesso non è disponibile al momento. Puoi continuare a usare Kucedr su questo dispositivo.", "checkEmail": "Controlla la tua email", "confirmationSent": "Abbiamo inviato un link di conferma a {{email}}.", "yourEmail": "il tuo indirizzo email", "resendFailed": "Impossibile inviare di nuovo l'email.", "resend": "Invia di nuovo la conferma", "backToSignIn": "Torna all'accesso", "recoverySent": "Controlla la tua email: troverai un link di recupero.", "googleSignUp": "Registrati con Google", "googleSignIn": "Accedi con Google", "orContinue": "Oppure continua con", "email": "Email", "emailPlaceholder": "tu@esempio.com", "newPassword": "Nuova password", "password": "Password", "forgotPassword": "Password dimenticata?", "hidePassword": "Nascondi password", "showPassword": "Mostra password", "confirmPassword": "Conferma password", "updatePassword": "Aggiorna password", "createAccount": "Crea account", "sendRecovery": "Invia link di recupero", "signIn": "Accedi", "haveAccount": "Hai già un account?", "noAccount": "Non hai un account?", "createAnAccount": "Crea un account", "notPersisted": "La sessione non verrà mantenuta dopo il riavvio.", "legal": "Continuando, accetti i nostri <terms>Termini di servizio</terms> e l'<privacy>Informativa sulla privacy</privacy>." },
-		"progress": { "account": "Account", "model": "Modello", "chat": "Chat", "extras": "Plugin" },
+		"progress": { "account": "Account", "model": "Modello", "chat": "Chat", "extras": "Plugin", "permissions": "Permessi" },
 		"steps": {
 			"modelProvider": { "title": "Connetti un modello", "description": "Aggiungi una chiave API per almeno un provider di modelli di chat, oppure avvia un modello locale. Potrai aggiungerne altri in Impostazioni." },
 			"chat": { "title": "Configura la chat", "description": "Scegli il modello di chat. Gli agenti di coding sono facoltativi." },
-			"extras": { "title": "Installa i plugin", "description": "Installa almeno un provider di modelli, come OpenAI, Anthropic o Ollama, per iniziare a chattare. Gli altri plugin sono facoltativi; potrai aggiungerli più tardi nelle Impostazioni." }
+			"extras": { "title": "Installa i plugin", "description": "Installa almeno un provider di modelli, come OpenAI, Anthropic o Ollama, per iniziare a chattare. Gli altri plugin sono facoltativi; potrai aggiungerli più tardi nelle Impostazioni." },
+			"permissions": {
+				"title": "Scegli i permessi",
+				"description": "Il sistema ti lascia decidere cosa può usare Kucedr. Qui è tutto facoltativo: puoi continuare senza e consentirlo più tardi in Impostazioni › Permessi."
+			}
 		},
 		"plugins": { "progress": "{{received}} di {{total}}", "builtIn": "Integrato", "offline": "Impossibile caricare i plugin. Controlla la connessione e riprova.", "failed": "Installazione non riuscita: {{message}}" },
 		"coding": "Agenti di coding per i bot",
@@ -348,7 +352,7 @@
 				"models": "Modelli disponibili dai tuoi plugin",
 				"cron": "Programma, controlla e gestisci le attività ricorrenti.",
 				"heartbeat": "Controlli periodici agente",
-				"permissions": "Cartelle, sandbox e approvazioni condivise da chat, voce e attività",
+				"permissions": "Permessi di sistema, cartelle, sandbox e approvazioni",
 				"apps": "App installate",
 				"scripts": "Script forniti dai plugin",
 				"knowledge": "Indicizza i documenti per cercare risposte basate sui file.",
@@ -653,10 +657,6 @@
 			"privacyPolicy": "Informativa sulla privacy",
 			"securityPolicy": "Politica di sicurezza",
 			"thirdPartyNotices": "Avvisi di terze parti",
-			"screenRecording": "Registrazione Schermo",
-			"screenRecordingDescription": "Gestisci i permessi di registrazione schermo",
-			"requestScreenRecording": "Richiedi accesso allo schermo",
-			"openScreenRecording": "Apri Registrazione Schermo",
 			"menuBar": "Mostra icona nel menu",
 			"menuBarDescription": "Mostra o nascondi l'icona di Kucedr nella barra dei menu",
 			"windowSize": "Dimensioni finestra",
@@ -704,7 +704,7 @@
 		"system": {
 			"actionsDescription": "Apri i pannelli richiesti del sistema operativo e controlla il comportamento energetico in background.",
 			"mediaPermissions": {
-				"title": "Permessi media",
+				"title": "Microfono, fotocamera e schermo",
 				"description": "Controlla l'accesso a fotocamera e microfono usato dalle funzionalita di Kucedr."
 			},
 			"media": {
@@ -728,9 +728,7 @@
 				"screen": {
 					"label": "Schermo",
 					"description": "Cattura lo schermo e il microfono per verificare l'accesso alla registrazione dello schermo.",
-					"microphoneUnavailable": "La registrazione dello schermo continuerà senza l'audio del microfono. Consenti l'accesso al microfono per includerlo.",
-					"permissionHelp": "Consenti l'app attiva in Impostazioni di Sistema → Privacy e Sicurezza → Registrazione schermo e audio di sistema, quindi chiudila completamente e riavviala. Le esecuzioni di sviluppo appaiono come Electron; le build pacchettizzate come Kucedr.",
-					"requestError": "La cattura dello schermo è stata annullata o negata. Abilita l'app attiva in Registrazione schermo e audio di sistema, quindi chiudila completamente e riavviala."
+					"microphoneUnavailable": "La registrazione dello schermo continuerà senza l'audio del microfono. Consenti l'accesso al microfono per includerlo."
 				},
 				"test": {
 					"title": "Prova di registrazione",
@@ -743,16 +741,7 @@
 					"audioIdle": "Premi Avvia prova per registrare un breve campione audio."
 				}
 			},
-			"permissionStatus": {
-				"not-determined": "Non richiesto",
-				"granted": "Attivo",
-				"denied": "Bloccato",
-				"restricted": "Limitato",
-				"unknown": "Sconosciuto",
-				"unsupported": "Non supportato"
-			},
 			"errors": {
-				"openPreference": "Impossibile aprire il pannello preferenze di sistema.",
 				"keepAwakeLoad": "Impossibile caricare lo stato mantieni attivo.",
 				"keepAwakeSave": "Impossibile salvare l'impostazione mantieni attivo."
 			}
@@ -829,54 +818,6 @@
 				"pin": "Impossibile aggiornare le chat fissate.",
 				"rename": "Impossibile rinominare la chat. Riprova.",
 				"openFolder": "Impossibile aprire la cartella della cronologia chat."
-			}
-		},
-		"microphone": {
-			"title": "Permessi microfono",
-			"description": "Controlla se Kucedr puo registrare audio dal campo prompt.",
-			"recording": "Registrazione audio",
-			"recordingDescription": "Consenti la registrazione dal microfono nel campo prompt di Kucedr.",
-			"systemPermission": "Permesso di sistema",
-			"systemPermissionDescription": "Accesso al microfono del sistema operativo per Kucedr.",
-			"actions": {
-				"activate": "Attiva",
-				"check": "Controlla",
-				"request": "Richiedi accesso",
-				"openSettings": "Apri impostazioni",
-				"refresh": "Aggiorna permesso microfono"
-			},
-			"status": {
-				"not-determined": "Non richiesto",
-				"granted": "Attivo",
-				"denied": "Bloccato",
-				"restricted": "Limitato",
-				"unknown": "Sconosciuto",
-				"unsupported": "Non supportato"
-			},
-			"errors": {
-				"load": "Impossibile caricare il permesso microfono.",
-				"save": "Impossibile salvare l'impostazione del microfono.",
-				"request": "Impossibile richiedere l'accesso al microfono."
-			}
-		},
-		"camera": {
-			"title": "Permessi fotocamera",
-			"description": "Controlla se Kucedr puo usare la webcam.",
-			"access": "Accesso fotocamera",
-			"accessDescription": "Consenti alle funzionalita di Kucedr di usare la fotocamera.",
-			"systemPermission": "Permesso di sistema",
-			"systemPermissionDescription": "Accesso alla fotocamera del sistema operativo per Kucedr.",
-			"actions": {
-				"activate": "Attiva",
-				"check": "Controlla",
-				"request": "Richiedi accesso",
-				"openSettings": "Apri impostazioni",
-				"refresh": "Aggiorna permesso fotocamera"
-			},
-			"errors": {
-				"load": "Impossibile caricare il permesso fotocamera.",
-				"save": "Impossibile salvare l'impostazione della fotocamera.",
-				"request": "Impossibile richiedere l'accesso alla fotocamera."
 			}
 		},
 		"developer": {
@@ -2787,6 +2728,39 @@
 				"storage": "Archiviazione cloud",
 				"other": "Altri file"
 			}
+		},
+		"access": {
+			"title": "Permessi di sistema",
+			"description": "Il sistema ti lascia decidere cosa può usare Kucedr. Consenti solo ciò che ti serve: tutto il resto funziona anche senza.",
+			"allow": "Consenti…",
+			"allowed": "Consentito",
+			"blocked": "Bloccato",
+			"restricted": "Limitato",
+			"openMac": "Apri Impostazioni di Sistema",
+			"openWindows": "Apri Impostazioni di Windows",
+			"notificationsAsked": "macOS lo chiede in alto a destra sullo schermo. Appena consenti, compare una notifica di prova.",
+			"reopenTitle": "L'hai consentito in Impostazioni di Sistema?",
+			"reopenDescription": "Riapri Kucedr perché abbia effetto.",
+			"reopen": "Riapri Kucedr",
+			"later": "macOS chiede da solo quando Kucedr, o un programma che esegui al suo interno, apre per la prima volta una cartella come Documenti, contatta un dispositivo della tua rete o controlla un'altra app.",
+			"items": {
+				"microphone": {
+					"title": "Microfono",
+					"description": "Per la dettatura, la chat vocale e le registrazioni, e per i siti che autorizzi nel browser."
+				},
+				"camera": {
+					"title": "Fotocamera",
+					"description": "Per le registrazioni che chiedi e per i siti che autorizzi nel browser."
+				},
+				"screen": {
+					"title": "Registrazione schermo",
+					"description": "Per le registrazioni dello schermo che chiedi in chat. macOS può chiederlo di nuovo ogni tanto."
+				},
+				"notifications": {
+					"title": "Notifiche",
+					"description": "Per avvisarti quando una risposta è pronta, una chat ha bisogno di te o un'attività finisce. Scegliendo Consenti ne arriva una di prova."
+				}
+			}
 		}
 	},
 	"dialogs": {
@@ -3530,7 +3504,8 @@
 			"background": "Continua in background",
 			"quit": "Esci comunque",
 			"cancel": "Annulla"
-		}
+		},
+		"test": "Le notifiche sono attive."
 	},
 	"creativityPresets": {
 		"precise": "Preciso",

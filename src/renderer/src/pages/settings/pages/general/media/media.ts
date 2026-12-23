@@ -9,8 +9,6 @@ export interface SystemMedia {
 	readonly constraints: MediaStreamConstraints;
 	/** Whether the capture has a video track to preview. */
 	readonly video: boolean;
-	/** Queryable OS permission, when one exists. */
-	readonly permission?: 'camera' | 'microphone';
 }
 
 export const SYSTEM_MEDIA: readonly SystemMedia[] = [
@@ -21,7 +19,6 @@ export const SYSTEM_MEDIA: readonly SystemMedia[] = [
 		source: 'user',
 		constraints: { video: true },
 		video: true,
-		permission: 'camera',
 	},
 	{
 		id: 'microphone',
@@ -30,7 +27,6 @@ export const SYSTEM_MEDIA: readonly SystemMedia[] = [
 		source: 'user',
 		constraints: { audio: true },
 		video: false,
-		permission: 'microphone',
 	},
 	{
 		id: 'screen',

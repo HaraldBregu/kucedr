@@ -110,6 +110,8 @@ try {
 		await page.getByRole('heading', { name: 'Set up your chat' }).waitFor({ timeout: 120_000 });
 		await page.getByTestId('setup-assistant').getByRole('button', { name: 'Chat model' }).click();
 		await page.getByRole('menuitemradio', { name: new RegExp(MODEL, 'i') }).first().click();
+		await page.getByRole('button', { name: 'Continue', exact: true }).click();
+		await page.getByRole('heading', { name: 'Choose permissions' }).waitFor();
 		const [chat] = await Promise.all([
 			app.waitForEvent('window'),
 			page.getByRole('button', { name: 'Finish', exact: true }).click(),
@@ -194,7 +196,7 @@ const report = {
 	flags: ['--user-data-dir', '--log-net-log', ...flags],
 	steps: [
 		`idle: first launch on a new data folder, then ${idleMinutes} minutes at the welcome screen with no input`,
-		`setup: Get started, skip sign-in, install the Ollama plugin from the catalogue, continue past providers with a local model server on port ${PORT}, choose its model, Finish; the main window then checks GitHub for updates`,
+		`setup: Get started, skip sign-in, install the Ollama plugin from the catalogue, continue past providers with a local model server on port ${PORT}, choose its model, continue past the permissions without asking for any, Finish; the main window then checks GitHub for updates`,
 		'chat: one message to the local model, its reply, then 10 seconds',
 		`control: one request from Electron's net module to the local model server, to show that the net log records`,
 	],

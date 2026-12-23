@@ -8,11 +8,15 @@
 		"errors": { "needModel": "Save an API key for a chat model provider, or start a local model, to continue.", "checkAccess": "Could not check saved provider access.", "notVerified": "Your assistant configuration could not be verified.", "loadModels": "Could not load models.", "saveModels": "Could not save your model selections." },
 		"chatModel": { "title": "Chat model", "description": "Chat, reasoning, and planning.", "placeholder": "Select a model", "section": "Chat assistant" },
 		"auth": { "titleRecovery": "Choose a new password", "titleSignUp": "Create your Kucedr account", "titleForgot": "Reset your password", "titleSignIn": "Sign in to Kucedr", "descriptionRecovery": "Your recovery link is valid. Set a new password to continue.", "descriptionSignUp": "Optional. You can skip this and create an account later from Settings › Account.", "descriptionForgot": "We will email you a secure recovery link.", "descriptionSignIn": "Optional. You can skip this and sign in later from Settings › Account.", "mismatch": "The passwords do not match.", "failed": "Authentication failed.", "googleFailed": "Google sign-in failed.", "unavailableTitle": "Kucedr account services are unavailable", "unavailableDescription": "Sign-in is not available right now. You can continue using Kucedr on this device.", "checkEmail": "Check your email", "confirmationSent": "We sent a confirmation link to {{email}}.", "yourEmail": "your email address", "resendFailed": "Could not resend email.", "resend": "Resend confirmation", "backToSignIn": "Back to sign in", "recoverySent": "Check your email for a recovery link.", "googleSignUp": "Sign up with Google", "googleSignIn": "Sign in with Google", "orContinue": "Or continue with", "email": "Email", "emailPlaceholder": "you@example.com", "newPassword": "New password", "password": "Password", "forgotPassword": "Forgot password?", "hidePassword": "Hide password", "showPassword": "Show password", "confirmPassword": "Confirm password", "updatePassword": "Update password", "createAccount": "Create account", "sendRecovery": "Send recovery link", "signIn": "Sign in", "haveAccount": "Already have an account?", "noAccount": "Don't have an account?", "createAnAccount": "Create an account", "notPersisted": "Your session will not persist after restart.", "legal": "By continuing, you agree to our <terms>Terms of Service</terms> and <privacy>Privacy Policy</privacy>." },
-		"progress": { "account": "Account", "model": "Model", "chat": "Chat", "extras": "Plugins" },
+		"progress": { "account": "Account", "model": "Model", "chat": "Chat", "extras": "Plugins", "permissions": "Permissions" },
 		"steps": {
 			"modelProvider": { "title": "Connect a model", "description": "Add an API key for at least one chat model provider, or run a local model. You can add more providers later in Settings." },
 			"chat": { "title": "Set up your chat", "description": "Pick your chat model. Coding agents are optional." },
-			"extras": { "title": "Install plugins", "description": "Install at least one model provider, like OpenAI, Anthropic or Ollama, to start chatting. Other plugins are optional; you can add them later in Settings." }
+			"extras": { "title": "Install plugins", "description": "Install at least one model provider, like OpenAI, Anthropic or Ollama, to start chatting. Other plugins are optional; you can add them later in Settings." },
+			"permissions": {
+				"title": "Choose permissions",
+				"description": "Your system lets you decide what Kucedr may use. Everything here is optional: you can continue without it and allow it later in Settings › Permissions."
+			}
 		},
 		"plugins": { "progress": "{{received}} of {{total}}", "builtIn": "Built in", "offline": "Could not load plugins. Check your connection and try again.", "failed": "Could not install: {{message}}" },
 		"coding": "Coding agents for bots",
@@ -348,7 +352,7 @@
 				"models": "Models available from your plugins",
 				"cron": "Schedule, review, and manage recurring tasks for Kucedr.",
 				"heartbeat": "Periodic agent checks",
-				"permissions": "Folders, sandbox and approvals shared by chat, voice and tasks",
+				"permissions": "System permissions, folders, sandbox and approvals",
 				"apps": "Installed apps",
 				"scripts": "Scripts provided by plugins",
 				"knowledge": "Index your documents for search and grounded answers.",
@@ -653,10 +657,6 @@
 			"privacyPolicy": "Privacy Policy",
 			"securityPolicy": "Security Policy",
 			"thirdPartyNotices": "Third-Party Notices",
-			"screenRecording": "Screen Recording",
-			"screenRecordingDescription": "Manage screen recording permissions",
-			"requestScreenRecording": "Request Screen Access",
-			"openScreenRecording": "Open Screen Recording",
 			"menuBar": "Show Tray Icon",
 			"menuBarDescription": "Show or hide the Kucedr icon in the system tray",
 			"windowSize": "Window size",
@@ -704,7 +704,7 @@
 		"system": {
 			"actionsDescription": "Open required operating system panels and control background power behavior.",
 			"mediaPermissions": {
-				"title": "Media permissions",
+				"title": "Microphone, camera and screen",
 				"description": "Control camera and microphone access used by Kucedr features."
 			},
 			"media": {
@@ -728,9 +728,7 @@
 				"screen": {
 					"label": "Screen",
 					"description": "Capture the screen and microphone to verify screen recording access.",
-					"microphoneUnavailable": "Screen recording will continue without microphone audio. Allow microphone access to include it.",
-					"permissionHelp": "Allow the active app in System Settings → Privacy & Security → Screen & System Audio Recording, then fully quit and relaunch it. Development runs appear as Electron; packaged builds appear as Kucedr.",
-					"requestError": "Screen capture was cancelled or denied. Enable the active app in Screen & System Audio Recording, then fully quit and relaunch it."
+					"microphoneUnavailable": "Screen recording will continue without microphone audio. Allow microphone access to include it."
 				},
 				"test": {
 					"title": "Recording test",
@@ -743,16 +741,7 @@
 					"audioIdle": "Press Start test to record a short audio sample."
 				}
 			},
-			"permissionStatus": {
-				"not-determined": "Not Asked",
-				"granted": "Active",
-				"denied": "Blocked",
-				"restricted": "Restricted",
-				"unknown": "Unknown",
-				"unsupported": "Unsupported"
-			},
 			"errors": {
-				"openPreference": "Could not open the system preference pane.",
 				"keepAwakeLoad": "Could not load keep-awake status.",
 				"keepAwakeSave": "Could not save keep-awake setting."
 			}
@@ -829,54 +818,6 @@
 				"pin": "Could not update the pinned chats.",
 				"rename": "Could not rename the chat. Try again.",
 				"openFolder": "Could not open the chat history folder."
-			}
-		},
-		"microphone": {
-			"title": "Microphone permissions",
-			"description": "Control whether Kucedr can record audio from the prompt input.",
-			"recording": "Audio recording",
-			"recordingDescription": "Allow prompt input microphone recording inside Kucedr.",
-			"systemPermission": "System permission",
-			"systemPermissionDescription": "Current operating system microphone access for Kucedr.",
-			"actions": {
-				"activate": "Activate",
-				"check": "Check",
-				"request": "Request Access",
-				"openSettings": "Open Settings",
-				"refresh": "Refresh microphone permission"
-			},
-			"status": {
-				"not-determined": "Not Asked",
-				"granted": "Active",
-				"denied": "Blocked",
-				"restricted": "Restricted",
-				"unknown": "Unknown",
-				"unsupported": "Unsupported"
-			},
-			"errors": {
-				"load": "Could not load microphone permission.",
-				"save": "Could not save microphone setting.",
-				"request": "Could not request microphone access."
-			}
-		},
-		"camera": {
-			"title": "Camera permissions",
-			"description": "Control whether Kucedr can use the webcam.",
-			"access": "Camera access",
-			"accessDescription": "Allow Kucedr features to use the camera.",
-			"systemPermission": "System permission",
-			"systemPermissionDescription": "Current operating system camera access for Kucedr.",
-			"actions": {
-				"activate": "Activate",
-				"check": "Check",
-				"request": "Request Access",
-				"openSettings": "Open Settings",
-				"refresh": "Refresh camera permission"
-			},
-			"errors": {
-				"load": "Could not load camera permission.",
-				"save": "Could not save camera setting.",
-				"request": "Could not request camera access."
 			}
 		},
 		"developer": {
@@ -2787,6 +2728,39 @@
 				"storage": "Cloud storage",
 				"other": "Other files"
 			}
+		},
+		"access": {
+			"title": "System permissions",
+			"description": "Your system lets you decide what Kucedr may use. Allow only what you need: everything else works without it.",
+			"allow": "Allow…",
+			"allowed": "Allowed",
+			"blocked": "Blocked",
+			"restricted": "Restricted",
+			"openMac": "Open System Settings",
+			"openWindows": "Open Windows Settings",
+			"notificationsAsked": "macOS asks at the top right of the screen. Once you allow it, a test notification appears.",
+			"reopenTitle": "Allowed it in System Settings?",
+			"reopenDescription": "Reopen Kucedr so that it takes effect.",
+			"reopen": "Reopen Kucedr",
+			"later": "macOS asks by itself when Kucedr, or a program you run in it, first opens a folder such as Documents, reaches a device on your network or controls another app.",
+			"items": {
+				"microphone": {
+					"title": "Microphone",
+					"description": "For dictation, voice chat and recordings, and for websites you allow in the browser."
+				},
+				"camera": {
+					"title": "Camera",
+					"description": "For recordings you ask for, and for websites you allow in the browser."
+				},
+				"screen": {
+					"title": "Screen Recording",
+					"description": "For screen recordings you ask for in chat. macOS may ask again now and then."
+				},
+				"notifications": {
+					"title": "Notifications",
+					"description": "To tell you when a reply is ready, a chat needs you or a task ends. Choosing Allow sends a test."
+				}
+			}
 		}
 	},
 	"dialogs": {
@@ -3530,7 +3504,8 @@
 			"background": "Keep running in the background",
 			"quit": "Quit anyway",
 			"cancel": "Cancel"
-		}
+		},
+		"test": "Notifications are on."
 	},
 	"creativityPresets": {
 		"precise": "Precise",

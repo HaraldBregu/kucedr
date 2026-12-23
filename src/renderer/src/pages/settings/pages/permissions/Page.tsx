@@ -30,6 +30,8 @@ import {
 	SettingsRow,
 	SettingsSection,
 } from '../../components';
+import { SystemAccess } from '../../components/access';
+import { SYSTEM_GRANTS } from '../../components/grants';
 import Agents from './Agents';
 import Sandbox from './Sandbox';
 
@@ -219,6 +221,14 @@ const PermissionsPage: React.FC = () => {
 						rules: permissions.dropped.join(', '),
 					})}
 				</SettingsNotice>
+			)}
+			{SYSTEM_GRANTS.length > 0 && (
+				<SettingsSection
+					title={t('settings.access.title')}
+					description={t('settings.access.description')}
+				>
+					<SystemAccess />
+				</SettingsSection>
 			)}
 			<SettingsNotice>{t('settings.permissions.locationsNotice')}</SettingsNotice>
 			<Sandbox />
