@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { History, ChevronDown, ChevronRight, ChevronUp, Replace, ReplaceAll, LoaderCircle, X } from 'lucide-react';
 import { LayoutGroup, motion, useReducedMotion } from 'motion/react';
+import i18next from 'i18next';
 import { useTranslation } from 'react-i18next';
 import type { WorkspaceTreeEntry } from '@shared/agent_types';
 import type { WorkspaceReader } from '@shared/app_types';
@@ -10,6 +11,7 @@ import { AudioPlayer } from '@/components/audio-player';
 import { Markdown } from '@/components/prompt-kit/markdown';
 import { RemoteImage } from '@/components/remote-image';
 import { Button } from '@/components/ui/button';
+import { active as space } from '@/spaces/active';
 import { scoped } from '@/spaces/scoped';
 import { spaced } from '@/spaces/spaced';
 import { ButtonGroup } from '@/components/ui/button-group';
@@ -62,7 +64,7 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, r
 	const [toolbarTarget, setToolbarTarget] = useState<HTMLDivElement | null>(null);
 	const [content, setContent] = useState('');
 	const [raw, setRaw] = useState(false);
-	const [revision, setRevision] = useState(0);
+	const [revision, setRevision] = useState(() => Date.now());
 	const [loading, setLoading] = useState(() => file !== null && !['image', 'audio', 'video', 'pdf', 'docx', 'unsupported'].includes(workspaceFileType(file.path).kind));
 	const [error, setError] = useState('');
 	const [saveError, setSaveError] = useState('');
@@ -82,6 +84,7 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, r
 	const disk = useRef('');
 	const conflict = useRef(false);
 	const gone = useRef(false);
+	const [workspace] = useState(() => space.id);
 	const [place] = useState(() => scoped(file?.path ?? ''));
 	const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 	const saveQueue = useRef(Promise.resolve());
@@ -95,7 +98,7 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, r
 	if (mediaUrl && file) {
 		mediaUrl.pathname = `/${file.path.replaceAll('\\', '/')}`;
 		spaced(mediaUrl);
-		if (revision) mediaUrl.searchParams.set('revision', String(revision));
+		mediaUrl.searchParams.set('revision', String(revision));
 	}
 	const searchable = kind !== null && !media && kind !== 'docx' && kind !== 'unsupported';
 	const refreshes = kind === 'sheet' || kind === 'docx' || kind === 'pdf' || kind === 'image';
@@ -163,7 +166,7 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, r
 		};
 		saveQueue.current = saveQueue.current.then(async () => {
 			if (pendingContent.current !== nextContent) return;
-			const latest = await window.agent.readWorkspaceFile(filePath);
+			const latest = await window.agent.readWorkspaceFile(filePath, workspace);
 			if (latest !== disk.current) {
 				conflict.current = true;
 				pendingContent.current = null;
@@ -172,12 +175,12 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, r
 				return;
 			}
 			const text = latest.includes('\r\n') ? value.replace(/\r?\n/g, '\r\n') : value;
-			await window.agent.writeWorkspaceFile(filePath, text);
+			await window.agent.writeWorkspaceFile(filePath, text, workspace);
 			disk.current = text;
 			if (pendingContent.current === nextContent) pendingContent.current = null;
 			setSaveError('');
 		}).catch((cause: unknown) => report(cause instanceof Error ? cause.message : t('workspaceSidebar.saveError', 'Unable to save file.')));
-	}, [filePath, place, settle, show, t]);
+	}, [filePath, place, settle, show, t, workspace]);
 
 	useEffect(() => () => { save(); }, [save]);
 	useEffect(() => {
@@ -212,18 +215,18 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, r
 			return () => { active = false; };
 		}
 		setLoading(true);
-		void window.agent.readWorkspaceFile(filePath)
+		void window.agent.readWorkspaceFile(filePath, workspace)
 			.then((value) => {
 				if (active) show(value);
 			})
 			.catch((cause: unknown) => {
-				if (active) setError(cause instanceof Error ? cause.message : t('workspaceSidebar.fileError', 'Unable to open file.'));
+				if (active) setError(cause instanceof Error ? cause.message : i18next.t('workspaceSidebar.fileError', 'Unable to open file.'));
 			})
 			.finally(() => {
 				if (active) setLoading(false);
 			});
 		return () => { active = false; };
-	}, [filePath, kind, media, place, show, t]);
+	}, [filePath, kind, media, place, show, workspace]);
 	useEffect(() => {
 		if (!filePath || !(searchable || refreshes)) return undefined;
 		const name = (path: string): string => path.replaceAll('\\', '/').normalize();
@@ -238,7 +241,7 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, r
 			}
 			saveQueue.current = saveQueue.current.then(async () => {
 				if (!active || pendingContent.current) return;
-				const latest = await window.agent.readWorkspaceFile(filePath);
+				const latest = await window.agent.readWorkspaceFile(filePath, workspace);
 				if (active && !pendingContent.current && latest !== disk.current) show(latest);
 			}).catch(() => undefined);
 		});
@@ -247,7 +250,7 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, r
 			window.clearTimeout(timer);
 			unsubscribe();
 		};
-	}, [filePath, refreshes, searchable, show]);
+	}, [filePath, refreshes, searchable, show, workspace]);
 	useEffect(() => {
 		if (!searchable) return undefined;
 		const find = (): void => {

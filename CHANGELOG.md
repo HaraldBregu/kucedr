@@ -205,6 +205,7 @@ All notable changes to this project are documented in this file.
 - Changing the language while a new bot or a task form is open no longer drops what you typed.
 - Word documents, PDFs and images open in the workspace show the new version when the file changes on disk, as text files and spreadsheets do.
 - When you leave the workspace and your last edit cannot be saved, because another program changed the file or the disk refuses it, a notification says so and the file says why when you open it again.
+- An edit typed just before you switch workspaces is saved in the workspace it was typed in. It was dropped, or saved over a file of the same name and content in the other one.
 - A message whose run fails before it starts comes back to the message field and is no longer kept in the chat as well, so sending it again does not leave it there twice.
 
 ### Security
