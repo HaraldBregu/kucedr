@@ -2,6 +2,13 @@
 
 Open the System pages in Settings. Test with your own camera, microphone, and a window containing only disposable content. Operating-system permission may require reopening the app; see [media permissions](../FEATURES.md#media-permissions-and-tests).
 
+## Allow what the system asks for
+
+1. Open **Settings → Permissions** and choose **Allow** next to an entry under System permissions. On Linux, read the Command sandbox card instead.
+2. Answer the question of the operating system.
+
+**Pass:** The question gives Kucedr's reason, the entry shows **Allowed**, and it still does after a restart. After a refusal the button opens the system's settings. Notifications and Local Network on macOS have no state that Kucedr can read, so check those two in System Settings.
+
 ## Record and play microphone audio
 
 1. Open **Settings → System → Microphone**, grant permission if asked, and start its test recording.

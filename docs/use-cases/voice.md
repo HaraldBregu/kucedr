@@ -1,6 +1,6 @@
 # Voice use cases
 
-Configure the relevant model in Agent settings and check microphone permission under System. Transcription, realtime conversation, and read aloud use independent selections. See [voice behavior](../ui/HOME.md#voice-input-and-playback).
+Configure the relevant model in Agent settings and check the microphone under **Settings → Permissions**. Transcription, realtime conversation, and read aloud use independent selections. See [voice behavior](../ui/HOME.md#voice-input-and-playback).
 
 ## Dictate into the composer
 

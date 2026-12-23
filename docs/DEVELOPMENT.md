@@ -319,6 +319,15 @@ re-enabling those options and supplying `CSC_LINK` and `CSC_KEY_PASSWORD` (plus 
 notarization credentials for macOS). There are no development/staging distribution scripts in the
 current root manifest.
 
+`scripts/uuid.cjs` gives the macOS program a build ID of its own while electron-builder packs it.
+Electron ships the same ID in every app of one version, and macOS tells apps apart by it when it
+keeps the answer to its Local Network question.
+
+On Linux the command sandbox starts bubblewrap through `resources/bwrap`. It keeps the AppArmor
+profile that the `.deb` installs for `kucedr-desktop`, because Ubuntu 26.04 has one for bubblewrap
+that stops the sandbox. The name in that file must stay the `executableName` in
+`electron-builder.json`.
+
 Building `.rpm` locally requires the `rpm` tool on the build machine (`sudo apt-get install rpm`
 on Debian and Ubuntu).
 

@@ -449,12 +449,14 @@ There are no bundled app source folders in this checkout. The built-in Workspace
 
 ### Media permissions and tests
 
+- Settings › Permissions, and the last step of the start page, list what the operating system lets the user decide, each with its reason and a button that asks. Nothing is asked before a click, and everything is optional.
+  - macOS: Microphone, Camera, Screen Recording, Notifications, and Local Network. macOS asks by itself, with Kucedr's reason, when Kucedr or a program started in it first opens a protected folder, controls another app, or uses Bluetooth.
+  - Windows: Microphone and Camera, as set in its privacy settings, and the setup of the command sandbox, which an administrator approves once.
+  - Linux: whether the command sandbox can start, and what to do when it cannot.
+- Recording, dictating and voice conversations ask for what they need when they start, and say how to allow it when the system blocks it. The browser pane does the same for a website you allowed to use the camera or the microphone.
 - System pages are available for Microphone, Camera, and Screen capture.
-- On macOS, Kucedr displays microphone/camera permission status, can request access, and opens the relevant System Settings pane.
-- Screen capture opens its OS settings pane.
 - Microphone can be recorded and played back.
 - Camera and screen capture show a live preview, can record, stop, retry, and play the result. Screen recordings include the selected microphone when access is granted, and remain usable as video-only if it is unavailable.
-- On non-macOS platforms, the explicit system permission status is reported as unknown and the current application-level microphone/camera toggle handlers do not disable capture.
 - Display capture selects one display or window per recording. macOS 15+ uses Electron's native system picker when available; other platforms use a native Kucedr source chooser when Electron returns multiple sources. Linux PipeWire environments may expose only one portal-mediated source.
 - Background recorder tools stream WebM chunks to a main-process-owned file with ordered writes, bounded in-flight buffering, no silent overwrite, and completion only after the file is closed. Screen recordings include microphone audio when available; system-audio loopback is not enabled.
 
@@ -532,8 +534,8 @@ Known boundaries:
 ## 8. Platform and packaging
 
 - Windows: NSIS installer (not code-signed yet; `forceCodeSigning: false`) and no-install portable executable for x64; the installer supports a selectable directory and desktop shortcut, while both retain per-user app data.
-- macOS: PKG and DMG targets for x64 and arm64, dark-mode support, hardened runtime, and microphone/camera entitlements.
-- Linux: no-install AppImage and tar archive for x64, plus DEB packaging with declared system dependencies.
+- macOS: PKG and DMG targets for x64 and arm64, dark-mode support, hardened runtime, and entitlements for the microphone, the camera, and automation of other apps.
+- Linux: no-install AppImage and tar archive for x64, plus DEB packaging with declared system dependencies. The DEB also brings the AppArmor profile without which Ubuntu 24.04 and later do not let the command sandbox start, so the agent runs commands there only when Kucedr was installed from it.
 - English and Italian translation catalogs and a locale selector are present, but localization is partial: major first-run and Home copy, including suggestions and the editor placeholder, remains hardcoded in English. The Windows installer additionally declares Italian, English, Spanish, French, and German installer languages.
 
 ## Source map
