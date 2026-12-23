@@ -55,7 +55,8 @@ function listenerKey(bot: Bot, task: BotTask, trigger: BotTrigger): string {
 		} catch {
 			// The listener says why when it starts.
 		}
-	return JSON.stringify([bot.id, task.id, workspace, trigger, task.hook ?? '', files]);
+	const zone = trigger.kind === 'schedule' ? Intl.DateTimeFormat().resolvedOptions().timeZone : '';
+	return JSON.stringify([bot.id, task.id, workspace, trigger, task.hook ?? '', files, zone]);
 }
 
 // Listens for every background task of every bot, in every workspace; called again whenever the bots change.
