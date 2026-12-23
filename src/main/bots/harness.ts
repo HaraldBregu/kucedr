@@ -707,8 +707,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 				if (asks && session && self !== 'main')
 					throw new Error('bot send: that conversation waits for the answer of another chat of yours; send without session to start the task beside it.');
 				const job = this.runJob(botId, text, busy || (asks && !session) ? undefined : target, chain, callerSession, { user, written });
-				if (asks && session && held)
-					void this.notifyCaller({ ...held }, `Bot ${listBots().find((bot) => bot.id === botId)?.name ?? botId} got the answer it waited for from another chat, which is also told what comes of the task you sent. Nothing more comes of it here, so do not send it again.`);
+				if (asks && session && held) this.passed(held, listBots().find((bot) => bot.id === botId)?.name ?? botId);
 				return job;
 			},
 			status: (botId) =>
@@ -789,6 +788,8 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 				const held = session ? this.jobs.get(session) : undefined;
 				if (session && (session === callerSession || (held ? held.bot !== id : sessionBot(currentWorkspace().sessions, session))))
 					throw new Error('bot send: that session belongs to another bot.');
+				if (held?.status === 'waiting' && held.callerSession !== callerSession && self !== 'main')
+					throw new Error('bot send: that conversation waits for the answer of another chat of yours; send without session to start another.');
 				const label = `${target.name} (${id})`;
 				const job: JobRecord = {
 					bot: id,
@@ -822,8 +823,10 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 					clearTimeout(job.unanswered);
 					if (current) this.jobs.set(job.session, current);
 					else this.jobs.delete(job.session);
+					this.saveWork();
 					throw error;
 				}
+				if (current?.status === 'waiting' && current.callerSession !== callerSession) this.passed(current, label);
 				return view(job);
 			},
 			ask: (question) => {
@@ -866,6 +869,11 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 			},
 		};
 		return { jobs, chain };
+	}
+
+	// The chat a bot asked hears that another one answered it. job: as it was then.
+	private passed(job: JobRecord, name: string): void {
+		void this.notifyCaller({ ...job }, `Bot ${name} got the answer it waited for from another chat, which is also told what comes of the task you sent. Nothing more comes of it here, so do not send it again.`);
 	}
 
 	// The app's bot tools as a bot's coding agent is offered them in a chat. turn: whether the user's own message started the turn it
@@ -1316,7 +1324,8 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		const { from, threadId, kind } = message;
 		if (kind !== 'task') {
 			const job = this.jobs.get(threadId);
-			if (job?.address !== from || job.status !== 'running') return;
+			// One that waits for an answer from here can still be told that it was stopped there.
+			if (job?.address !== from || !(job.status === 'running' || (job.status === 'waiting' && kind === 'error'))) return;
 			clearTimeout(job.unanswered);
 			const body = `<${UNTRUSTED_TAG} source="bot">\n${message.body.replace(new RegExp(UNTRUSTED_TAG, 'gi'), (marker) => marker.replace('_', ' '))}\n</${UNTRUSTED_TAG}>`;
 			if (kind !== 'ack') this.settleJob(job, job.label ?? from, kind, body);
