@@ -13,6 +13,7 @@ import { toError } from '../../ipc/core/error';
 import { promptMemory } from '../../memory/prompt';
 import { awakeTimeout } from '../../shared/timeout';
 import type { BotTerminal, BotTerminals, TerminalCommand, TerminalTurn } from '../../terminal/bot';
+import { continued } from '../../terminal/continued';
 import { handed } from '../../terminal/handed';
 import { currentWorkspace } from '../../workspaces/current';
 import { resolveWorkspace } from '../../workspaces/resolve';
@@ -108,6 +109,7 @@ interface OpenChat {
 	behind?: boolean;
 	// The app ends its program: what that still tells counts for nothing.
 	closing?: boolean;
+	settle?: () => void;
 	// For a program that ran on while the app was closed: what its turn did since a time is told from now on.
 	hear?: (since: number) => void;
 }
@@ -127,6 +129,8 @@ const QUIET_TRIES = 20;
 const SHOWN_MS = 3_000;
 const ENTER_MS = 500;
 const TAKEN_MS = 8_000;
+const OVER_MS = 3_000;
+const HOLD_MS = 30_000;
 
 // What a terminal sends by itself: that it has the focus, where the mouse is, answers to a program's questions.
 // eslint-disable-next-line no-control-regex
@@ -235,6 +239,8 @@ export class TerminalChats {
 			tools: this.host.tools(bot, sessionId, () => ({ user: Boolean(chat.wrote) && !this.work.get(sessionId)?.taken, at: chat.wrote ?? 0 })),
 			working: (asked, at, quietly = false, began, session) => {
 				if (!live()) return;
+				if (quietly) chat.settle = undefined;
+				else chat.settle?.();
 				const wrote = began ?? chat.wrote;
 				if (began !== undefined) chat.itself = began === 0;
 				try {
@@ -261,14 +267,16 @@ export class TerminalChats {
 				this.watch(sessionId, chat);
 			},
 			rested: () => {
-				if (live()) this.rest(sessionId, chat);
+				if (!live()) return;
+				chat.settle?.();
+				this.rest(sessionId, chat);
 			},
 			// A permission the program waits for may be that of another command that runs beside it, so it stays.
 			ran: (command) => {
 				if (live()) this.host.ran(bot.id, workspace.id, sessionId, command);
 			},
 			ended: (turn) => {
-				// What the turn ends is settled at once, before any wait lets a stop, a close or a deletion of the chat come between.
+				// What the turn ends is settled at once, or by a stop, a close or a deletion of the chat that comes before it is.
 				if (!live()) return;
 				const open = this.work.get(sessionId);
 				const given = open?.taken;
@@ -279,20 +287,24 @@ export class TerminalChats {
 				else this.calm(sessionId, chat);
 				// The app stopped it, and its program tells an end all the same.
 				const stopped = chat.stopped && chat.at !== undefined;
-				Object.assign(chat, { at: undefined, wrote: 0, answered: undefined, behind: turn.behind });
-				this.watch(sessionId, chat);
 				const { asked, reply, startedAt, endedAt, error } = turn;
 				own = turn.resume ?? own;
 				last = { ...turn, ...(own ? { resume: own } : {}) };
 				note(last, false);
-				// The turn that took the work of the chat ends it. A turn that ended on an error fails the work, or itself, and is not kept in
-				// the chat.
-				if (asks) this.host.save();
-				else if (given) this.finish(sessionId, error ? undefined : reply, error, false, endedAt);
-				else {
-					if (!this.work.has(sessionId)) this.host.mark(bot.id, sessionId);
-					if (!stopped) this.host.ended(bot.id, workspace.id, sessionId, { startedAt, endedAt, ...(error ? { error } : { reply }), ...(chat.itself ? { itself: true } : {}) });
-				}
+				const settle = (): void => {
+					Object.assign(chat, { at: undefined, wrote: 0, answered: undefined, behind: turn.behind, settle: undefined });
+					this.watch(sessionId, chat);
+					// The turn that took the work of the chat ends it. A turn that ended on an error fails the work, or itself, and is not kept in
+					// the chat.
+					if (asks) this.host.save();
+					else if (given) this.finish(sessionId, error ? undefined : reply, error, false, endedAt);
+					else {
+						if (!this.work.has(sessionId)) this.host.mark(bot.id, sessionId);
+						if (!stopped) this.host.ended(bot.id, workspace.id, sessionId, { startedAt, endedAt, ...(error ? { error } : { reply }), ...(chat.itself ? { itself: true } : {}) });
+					}
+				};
+				if (program === 'claude' && !error) this.hold(sessionId, chat, turn, settle);
+				else settle();
 				// Kept before this returns: the agents daemon then forgets the turn.
 				try {
 					if (!error) {
@@ -310,12 +322,14 @@ export class TerminalChats {
 			},
 			asking: (text) => {
 				if (!live()) return;
+				chat.settle = undefined;
 				if (text) this.asking(sessionId, chat, text);
 				else this.calm(sessionId, chat);
 			},
 			closed: (code, printed) => {
 				clearTimeout(chat.idle);
 				if (this.open.get(sessionId) !== chat) return;
+				chat.settle?.();
 				this.calm(sessionId, chat);
 				this.open.delete(sessionId);
 				if (last) note(last, true);
@@ -546,6 +560,26 @@ export class TerminalChats {
 		chat.idle = awakeTimeout(check, IDLE_MS).unref();
 	}
 
+	private hold(sessionId: string, chat: OpenChat, { transcript, endedAt }: TerminalTurn, settle: () => void): void {
+		const since = Date.now();
+		chat.at ??= endedAt;
+		chat.settle = settle;
+		const look = (): void => {
+			if (chat.settle !== settle) return;
+			if (transcript && continued(transcript, endedAt)) chat.settle = undefined;
+			else if (Date.now() - Math.max(since, chat.printed) < OVER_MS && Date.now() - since < HOLD_MS) setTimeout(look, QUIET_MS).unref();
+			else {
+				settle();
+				this.left(sessionId);
+			}
+		};
+		setTimeout(look, QUIET_MS).unref();
+	}
+
+	settle(): void {
+		for (const chat of this.open.values()) chat.settle?.();
+	}
+
 	// A turn is over without an end; work the chat was given goes on with the next.
 	private rest(sessionId: string, chat: OpenChat): void {
 		this.calm(sessionId, chat);
@@ -666,9 +700,11 @@ export class TerminalChats {
 	// any other program is closed.
 	stop(sessionId: string, interrupt = false): void {
 		const dropped = this.work.get(sessionId)?.next.splice(0) ?? [];
+		const chat = this.open.get(sessionId);
+		const held = chat?.settle;
+		held?.();
 		this.finish(sessionId, undefined, undefined, true);
 		for (const { end } of dropped) end(undefined, undefined, true);
-		const chat = this.open.get(sessionId);
 		if (!interrupt || !chat || !this.programs?.watched(sessionId)) {
 			if (chat?.at !== undefined && !this.host.leaving()) this.host.mark(chat.bot, sessionId);
 			this.close(sessionId);
@@ -683,6 +719,7 @@ export class TerminalChats {
 			setTimeout(() => escape(left - 1), ENTER_MS).unref();
 		};
 		if (chat.at !== undefined) chat.stopped = Date.now();
+		if (held) this.programs.type(sessionId, '\x1b');
 		escape({ claude: 1, codex: 1, opencode: 2, pi: 20, cline: 20 }[chat.program]);
 	}
 
@@ -700,6 +737,7 @@ export class TerminalChats {
 	// A deleted chat is not noted again.
 	forget(sessionId: string): void {
 		const chat = this.open.get(sessionId);
+		chat?.settle?.();
 		this.open.delete(sessionId);
 		if (chat) {
 			clearTimeout(chat.idle);

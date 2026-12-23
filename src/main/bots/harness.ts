@@ -638,6 +638,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 	// Before the app quits: what the bots have open stays on disk as it is, to go on at the next start. A quit after an error
 	// nothing caught, which sets an exit code, counts as a crash. Before start() there is nothing to save over what is on disk.
 	leave(): void {
+		this.terminals.settle();
 		if (this.tries.size > 0 && !process.exitCode) {
 			this.tries.clear();
 			this.saveWork();
@@ -649,6 +650,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 	// The user quits with the bots' work stopped: what the agents daemon would go on with ends too. A terminal bot's work does not
 	// go on at the next start, so it ends here as stopped, and its caller is not told of it; another user's bot is.
 	stopHeld(): void {
+		this.terminals.settle();
 		for (const session of this.terminals.atWork()) {
 			const job = this.jobs.get(session);
 			if (job && (job.status === 'waiting' || this.active(job))) this.endJob(job, undefined, true);
