@@ -186,8 +186,6 @@ const runCline: SdkAdapter = async (run, io) => {
 		...(info?.capabilities?.includes('reasoning')
 			? { modelOptions: run.thinking === 'off' ? { thinking: false } : { reasoningEffort: nearest(run.thinking, efforts) ?? run.thinking } }
 			: {}),
-		// Cline's --retries: the mistakes in a row it makes before it stops.
-		...(run.retries ? { execution: { maxConsecutiveMistakes: run.retries } } : {}),
 		...(headers ? { headers } : {}),
 		tools: [...tools, ...own],
 		toolPolicies: Object.fromEntries([
@@ -235,9 +233,17 @@ const runCline: SdkAdapter = async (run, io) => {
 	// Each turn of the loop starts a new paragraph of the session's text.
 	let spoke = false;
 	let gap = false;
+	// Cline's --retries, six when not set: the mistakes in a row, turns in which every tool failed, it makes before it stops.
+	const retries = run.retries ?? 6;
+	let mistakes = 0;
+	let worked = false;
 	agent.subscribe((event) => {
 		if (event.type === 'turn-started') gap = spoke;
-		else if (event.type === 'assistant-text-delta') {
+		else if (event.type === 'turn-finished' && event.toolCallCount) {
+			mistakes = worked ? 0 : mistakes + 1;
+			worked = false;
+			if (mistakes === retries) agent.abort();
+		} else if (event.type === 'assistant-text-delta') {
 			if (gap) io.emit({ type: 'text-delta', delta: '\n\n' });
 			gap = false;
 			spoke = true;
@@ -257,6 +263,7 @@ const runCline: SdkAdapter = async (run, io) => {
 		} else if (event.type === 'tool-finished') {
 			const { toolCallId, toolName, input } = event.toolCall;
 			const failed = JSON.stringify(event.message.content).includes('"isError":true');
+			if (!failed) worked = true;
 			if (toolName === 'run_commands') {
 				const result = event.message.content.find((part) => part.type === 'tool-result');
 				const output = result?.type === 'tool-result' ? result.output : undefined;
@@ -316,6 +323,7 @@ const runCline: SdkAdapter = async (run, io) => {
 	await mkdir(path.dirname(file), { recursive: true });
 	await writeFile(`${file}.tmp`, JSON.stringify(result.messages), { mode: 0o600 });
 	await rename(`${file}.tmp`, file);
+	if (mistakes >= retries) throw new Error(`Cline stopped after ${mistakes} mistakes in a row.`);
 	if (io.signal.aborted || result.status === 'aborted') throw new Error('Cline run cancelled.');
 	if (result.error) throw result.error;
 	return result.outputText;
