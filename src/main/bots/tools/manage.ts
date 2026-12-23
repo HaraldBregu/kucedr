@@ -229,7 +229,7 @@ export async function manage(
 			description: description ?? current.description,
 			detail: current.detail,
 			model: current.model,
-			effort: current.effort,
+			effort: rest.model && (rest.model.modelId !== current.model?.modelId || rest.model.providerId !== current.model.providerId) ? undefined : current.effort,
 			transcription: current.transcription,
 			skills: botSkills(current),
 			online: current.online,
