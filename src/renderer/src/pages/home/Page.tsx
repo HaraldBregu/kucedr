@@ -439,6 +439,7 @@ function PageContent(): ReactElement {
 	const codingSessions = useMemo(() => activity.sessions.filter((session) => session.chatId === chatSessionId), [activity.sessions, chatSessionId]);
 	const sources = (links.length > 0 || codingSessions.length > 0) && !showEmptyConversation;
 	const [sourcesPopover, setSourcesPopover] = useState(false);
+	const composerShown = !(agent.readOnly || terminal || agent.opening);
 	useLayoutEffect(() => {
 		const composer = composerRef.current;
 		if (!composer) return;
@@ -449,7 +450,7 @@ function PageContent(): ReactElement {
 		};
 		updateSpacing();
 		return resize(composer, updateSpacing);
-	}, [showEmptyConversation, voiceCall]);
+	}, [showEmptyConversation, voiceCall, composerShown]);
 	const attachmentDisabled = voiceMode !== null || voiceBusy;
 
 	const submitPrompt = (): Promise<void> => files.send(agent, () => setChatSearch({ query: '' }));
@@ -791,7 +792,7 @@ function PageContent(): ReactElement {
 						</>
 					)}
 					{/* A bot-to-bot or background-task chat has no prompt and nothing below it. */}
-					{agent.readOnly || terminal || agent.opening ? null : voiceCall ? (
+					{!composerShown ? null : voiceCall ? (
 						<div ref={composerRef} className="absolute inset-x-0 bottom-0 z-20">
 							<VoicePanel
 								chatSessionId={chatSessionId}
