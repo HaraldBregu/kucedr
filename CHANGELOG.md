@@ -96,7 +96,7 @@ All notable changes to this project are documented in this file.
 - A chat whose details file is damaged is no longer deleted by the deletion period. A pinned chat could go that way.
 - Kucedr starts when a settings file holds a value of the wrong type, with the default for that value. Scheduled backup stays off while one of its settings is invalid, until you save them again.
 - A file you attached stays readable while another chat or an unsent message uses it. Clear history also removes the pasted files of messages that Compact had dropped.
-- Settings › Privacy says that Deepgram may use what it receives to improve its models unless you opt out, and where the option for speech is.
+- Every request to Deepgram now opts out of the use of your audio and text to improve its models, for transcription, speech and voice conversations. The option for speech is gone, because it is always on.
 - Kucedr starts, in English, when its settings name a language this version does not have. It stopped with an error at every start.
 - A provider key entered under Settings › Providers or in the chat replaces the one saved on the plugin's page, and a reset there removes it. The old key stayed in use.
 - One saved key your computer can no longer decrypt affects that provider only. Every chat failed, on a local model too.

@@ -1850,7 +1850,7 @@
 				"caseServicesDescription": "In questo caso sigillato, l'impronta del registro del caso che marchi temporalmente va a questo servizio.",
 				"media": "Media e voce",
 				"mediaDescription": "Il testo per immagini, suoni, video e sintesi vocale, le registrazioni da trascrivere e le conversazioni vocali dal vivo vanno a questi provider di modelli.",
-				"deepgramDescription": "Deepgram può usare l'audio e il testo che riceve per migliorare i suoi modelli, se non ti opponi. Per Aura 2 attiva “mip opt out” in Impostazioni › Assistente › Sintesi vocale. Per la trascrizione e le conversazioni vocali Kucedr non ha questa opzione: chiedi a Deepgram di escludere il tuo account.",
+				"deepgramDescription": "Ogni richiesta a Deepgram chiede di non usare il tuo audio e il tuo testo per migliorare i suoi modelli.",
 				"tools": "Server di strumenti remoti",
 				"toolsDescription": "Quando l'assistente usa uno di questi strumenti, la richiesta e i dati che contiene vanno a quel server.",
 				"extensions": "Plugin e strumenti",

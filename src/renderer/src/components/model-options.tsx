@@ -30,6 +30,7 @@ const RESERVED_INPUTS = new Set([
 	'max_tokens',
 	'maxOutputTokens',
 	'metadata',
+	'mip_opt_out',
 	'stream',
 	'stream_options',
 	'tool_choice',

@@ -47,6 +47,7 @@ export function createListenSttAdapter(opts: ListenSttAdapterOptions): SttAdapte
 			const body = Buffer.from(await file.arrayBuffer());
 			const endpoint = new URL(LISTEN_PATH, `${provider.baseURL}/`);
 			endpoint.searchParams.set('model', request.modelId);
+			endpoint.searchParams.set('mip_opt_out', 'true');
 			if (request.language) endpoint.searchParams.set('language', request.language);
 			if (request.prompt)
 				endpoint.searchParams.set(
@@ -217,6 +218,7 @@ function listenRealtimeUrl(
 	const url = new URL(v2 ? LISTEN_V2_PATH : LISTEN_PATH, `${provider.baseURL}/`);
 	url.protocol = url.protocol === 'http:' ? 'ws:' : 'wss:';
 	url.searchParams.set('model', request.modelId);
+	url.searchParams.set('mip_opt_out', 'true');
 	url.searchParams.set('encoding', LINEAR16_ENCODING);
 	url.searchParams.set('sample_rate', String(request.sampleRate));
 	if (v2) {

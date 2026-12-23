@@ -122,6 +122,7 @@ export function createAgentVoiceAdapter(
 					if (event.type === 'Welcome') {
 						send({
 							type: 'Settings',
+							mip_opt_out: true,
 							audio: {
 								input: { encoding: 'linear16', sample_rate: REALTIME_VOICE_SAMPLE_RATE },
 								output: {
