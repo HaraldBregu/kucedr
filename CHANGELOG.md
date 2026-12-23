@@ -140,6 +140,7 @@ All notable changes to this project are documented in this file.
 - A text copied from a web page can no longer hide codes that end the paste into a terminal early and run what follows.
 - The Linux .deb installs on Debian 13, Ubuntu 25.10 and Ubuntu 26.04. It asked for a package they no longer have.
 - Kucedr has its icon in the Linux application menu.
+- The macOS install script replaces the app. It copied the new version into the old one, which kept files the new version no longer has.
 
 ### Removed
 
