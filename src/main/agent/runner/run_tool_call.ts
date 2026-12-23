@@ -364,7 +364,7 @@ export async function* runToolCall(
 			});
 		let resolution = checkPermission();
 		if (!capability) resolution = { ...resolution, mode: 'deny', persistable: false };
-		const mcpPolicy = tool.policy?.kind === 'mcp' && !hardApproval ? tool.policy : undefined;
+		const mcpPolicy = tool.policy?.kind === 'mcp' && !hardApproval && !asksFirst ? tool.policy : undefined;
 		const lasting = main.name === 'bot' && (toolAccess.exec?.length ?? 0) > 0;
 		const persistable = resolution.persistable || Boolean(mcpPolicy) || Boolean(plugged?.changed) || lasting;
 		const spoken =
