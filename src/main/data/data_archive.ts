@@ -12,10 +12,12 @@ export interface DataArchiveFile {
 	data: string;
 }
 
+type ArchiveEdit = (name: string, content: Buffer) => Buffer | undefined;
+
 export class DataArchive {
 	private readonly entries: DataArchiveFile[] = [];
 
-	async addFile(filePath: string, archivePath: string): Promise<void> {
+	async addFile(filePath: string, archivePath: string, edit?: ArchiveEdit): Promise<void> {
 		let stats;
 		try {
 			stats = await fs.lstat(filePath);
@@ -25,7 +27,9 @@ export class DataArchive {
 		}
 		if (stats.isSymbolicLink()) throw new Error(`Refusing to export symlink: ${archivePath}`);
 		if (!stats.isFile()) return;
-		const bytes = readable(unseal(await fs.readFile(filePath)), archivePath);
+		const content = readable(unseal(await fs.readFile(filePath)), archivePath);
+		const bytes = edit ? edit(path.basename(filePath), content) : content;
+		if (!bytes) return;
 		this.entries.push({
 			path: archivePath.split(path.sep).join('/'),
 			bytes: bytes.byteLength,
@@ -37,7 +41,8 @@ export class DataArchive {
 	async addTree(
 		root: string,
 		prefix: string,
-		exclude: (name: string) => boolean = () => false
+		exclude: (name: string) => boolean = () => false,
+		edit?: ArchiveEdit
 	): Promise<void> {
 		let entries;
 		try {
@@ -50,8 +55,8 @@ export class DataArchive {
 			const filePath = path.join(root, entry.name);
 			const archivePath = path.join(prefix, entry.name);
 			if (entry.isSymbolicLink()) throw new Error(`Refusing to export symlink: ${archivePath}`);
-			if (entry.isDirectory()) await this.addTree(filePath, archivePath, exclude);
-			else if (entry.isFile() && !exclude(entry.name)) await this.addFile(filePath, archivePath);
+			if (entry.isDirectory()) await this.addTree(filePath, archivePath, exclude, edit);
+			else if (entry.isFile() && !exclude(entry.name)) await this.addFile(filePath, archivePath, edit);
 		}
 	}
 

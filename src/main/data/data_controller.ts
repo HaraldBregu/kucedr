@@ -24,8 +24,10 @@ import { isLocalRagDatabase } from '../../shared/rag_database';
 import { ragJob } from '../agent/knowledge/rag/job';
 import { userDataLocation } from '../shared/user_data_location';
 import { readStorageUsage } from './storage_usage';
+import { without } from './without';
 import { settingsLocation } from '../shared/settings_location';
 import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
+import { listBots } from '../bots/list';
 import { currentWorkspace } from '../workspaces/current';
 import { readWorkspaces } from '../workspaces/read';
 import { withinWorkspace } from '../workspaces/within';
@@ -111,14 +113,26 @@ export class DataController {
 	async exportAll(filePath: string): Promise<DataExportResult> {
 		const archive = new DataArchive();
 		const current = this.agent.config.workspace.id;
+		const workspaces = readWorkspaces();
+		const cases = workspaces.filter((record) => record.sealed && record.id !== current);
 		for (const id of [
 			DEFAULT_WORKSPACE,
-			...readWorkspaces()
-				.filter((record) => !record.sealed || record.id === current)
-				.map((record) => record.id),
+			...workspaces.filter((record) => !cases.includes(record)).map((record) => record.id),
 		])
 			await withinWorkspace(id, () => this.addWorkspace(archive));
-		await archive.addTree(settingsLocation(), 'settings', (name) => PRIVATE_SETTINGS.includes(name));
+		const sealed = cases.map((record) => record.id);
+		const own = [
+			...sealed,
+			...listBots().flatMap((bot) => (bot.workspace && sealed.includes(bot.workspace) ? [bot.id] : [])),
+		];
+		const pictures = cases.map((record) => record.image);
+		await archive.addTree(
+			settingsLocation(),
+			'settings',
+			(name) =>
+				PRIVATE_SETTINGS.includes(name) || pictures.includes(name) || own.some((id) => name.includes(id)),
+			(name, content) => without(name, content, own)
+		);
 		await archive.addTree(path.join(userDataLocation(), 'providers'), 'providers');
 		const scope = { kind: 'all' } as const;
 		const files = archive.files();
