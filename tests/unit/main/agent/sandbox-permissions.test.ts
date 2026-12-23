@@ -97,14 +97,15 @@ describe('ExecSandbox permissions', () => {
 
 	it('removes a runtime cache write restriction only for its approved invocation', async () => {
 		const sandbox = new ExecSandbox();
+		const cache = realPath('/tmp/claude');
 		if (process.platform === 'win32') {
 			await expect(sandbox.wrap('pwd', '/workspace', 'approved-cache', undefined, [{ kind: 'exec', root: '/tmp/claude' }])).rejects.toThrow('unavailable on Windows');
 			return;
 		}
-		await sandbox.wrap('pwd', '/workspace', 'approved-cache', undefined, [{ kind: 'exec', root: '/tmp/claude' }]);
+		await sandbox.wrap('pwd', '/workspace', 'approved-cache', undefined, [{ kind: 'exec', root: cache }]);
 		const approved = wrapWithSandboxArgv.mock.calls.at(-1)?.[2];
 		expect(approved.filesystem.denyWrite).not.toContain('/tmp/claude');
-		expect(approved.filesystem.allowWrite).toContain('/tmp/claude');
+		expect(approved.filesystem.allowWrite).toContain(cache);
 		await sandbox.wrap('pwd', '/workspace', 'unapproved-cache');
 		expect(wrapWithSandboxArgv.mock.calls.at(-1)?.[2].filesystem.denyWrite).toContain('/tmp/claude');
 	});
