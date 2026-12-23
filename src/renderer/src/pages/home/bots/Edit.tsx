@@ -37,7 +37,7 @@ import { providerIdsFor, providerModels } from '@/lib/providers';
 import { modelGroups, type ModelGroup } from '../groups';
 import { effortLevels } from '../effort/levels';
 import type { ModelReasoningEffort } from '@shared/agent_types';
-import { CODING_THINKING_LEVELS, type CodingHarnessInfo, type CodingModel, type CodingThinkingLevel } from '@shared/coding_types';
+import { CODING_THINKING_LEVELS, type CodingHarnessInfo, type CodingModel, type CodingThinkingLevel, type CodingToolMode } from '@shared/coding_types';
 import type { LibraryFile } from '@shared/library_types';
 import type { SkillInfo } from '@shared/skills_types';
 import { terminalPrograms } from '@shared/terminal';
@@ -132,7 +132,7 @@ export function BotEdit({
 	const ultraId = useId();
 	// The coding agents with the models they can run; one that is not signed in has none.
 	const [agents, setAgents] = useState<
-		{ id: string; name: string; icon?: string; iconDark?: string; features?: CodingHarnessInfo['features']; fallback: string; models: ({ id: string; name: string; thinkingLevels?: readonly CodingThinkingLevel[] } & Pick<CodingModel, 'fast' | 'ultra'>)[] }[]
+		{ id: string; name: string; icon?: string; iconDark?: string; features?: CodingHarnessInfo['features']; fallback: string; toolMode?: CodingToolMode; models: ({ id: string; name: string; thinkingLevels?: readonly CodingThinkingLevel[] } & Pick<CodingModel, 'fast' | 'ultra'>)[] }[]
 	>([]);
 	// The coding agents' programs installed here, which a terminal bot runs with their own sign-ins.
 	const [programs, setPrograms] = useState<readonly string[]>([]);
@@ -200,7 +200,7 @@ export function BotEdit({
 				Promise.all(
 					list.map(async ({ id, name, icon, iconDark, features }) => {
 						const providers = (await window.coding.listModels(id).catch(() => undefined))?.providers ?? [];
-						const fallback = (await window.coding.getSettings(id).catch(() => undefined))?.modelId ?? '';
+						const saved = await window.coding.getSettings(id).catch(() => undefined);
 						const models = providers.some((provider) => provider.configured) ? providers.flatMap((provider) => provider.models) : [];
 						return {
 							id,
@@ -208,7 +208,8 @@ export function BotEdit({
 							icon,
 							iconDark,
 							features,
-							fallback,
+							fallback: saved?.modelId ?? '',
+							toolMode: saved?.toolMode,
 							models: [...new Map(models.map((item) => [item.id, { id: item.id, name: item.name, thinkingLevels: item.thinkingLevels, fast: item.fast, ultra: item.ultra }])).values()],
 						};
 					})
@@ -260,6 +261,7 @@ export function BotEdit({
 		.map((group) => (group.id === 'claude' && claude.models.length ? { ...group, models: claude.models } : group));
 	const ready = harness?.terminal ? terminals : signed;
 	const agent = ready.find((group) => group.id === harness?.id);
+	const toolMode = harness?.toolMode ?? (!harness?.terminal && agent?.toolMode === 'auto' ? 'auto' : 'coding');
 	// A coding agent's efforts are its model's own; none picked leaves the agent's effort in Settings > Coding.
 	// In a terminal OpenCode takes one only with a model picked for it.
 	const thinking =
@@ -753,15 +755,15 @@ export function BotEdit({
 				{harness && (
 				<BotRow icon={Shield} title={t('bots.harnessPermissions', 'Permissions')}>
 					<Select
-						value={harness.toolMode ?? 'coding'}
+						value={toolMode}
 						onValueChange={(value) => {
-							if (!value) return;
+							if (!value || value === toolMode) return;
 							setHarness({ ...harness, toolMode: value as 'coding' | 'auto' });
 							touch();
 						}}
 					>
 						<SelectTrigger className="w-auto" aria-label={t('bots.harnessPermissions', 'Permissions')}>
-							<SelectValue>{harness.toolMode === 'auto' ? t('bots.harnessAllow', 'Allow edits and commands') : t('bots.harnessAsk', 'Ask first')}</SelectValue>
+							<SelectValue>{toolMode === 'auto' ? t('bots.harnessAllow', 'Allow edits and commands') : t('bots.harnessAsk', 'Ask first')}</SelectValue>
 						</SelectTrigger>
 						<SelectContent>
 							<SelectItem value="coding">{t('bots.harnessAsk', 'Ask first')}</SelectItem>
