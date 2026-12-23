@@ -278,7 +278,7 @@ export class CodingSessions {
 			signal.addEventListener('abort', stop, { once: true });
 			if (signal.aborted) stop();
 			await entry.turn.finally(() => signal.removeEventListener('abort', stop));
-			if (!command && !attach && entry.status !== 'failed') {
+			if (!command && !attach && entry.status === 'idle') {
 				entry.given = lines;
 				this.save();
 			}
