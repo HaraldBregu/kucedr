@@ -20,7 +20,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ````
 
-## @ai-sdk/provider-utils@4.0.69 (Apache-2.0), @ai-sdk/provider-utils@5.0.0 (Apache-2.0), @ai-sdk/provider-utils@5.0.88 (Apache-2.0), @aws-sdk/credential-provider-http@3.972.89 (Apache-2.0), @aws-sdk/credential-provider-login@3.972.94 (Apache-2.0), @aws-sdk/nested-clients@3.998.5 (Apache-2.0), @cline/agents@0.2.0 (Apache-2.0), @cline/core@0.2.0 (not stated), @cline/llms@0.2.0 (not stated), @cline/sdk@0.2.0 (Apache-2.0), @cline/shared@0.2.0 (not stated), @earendil-works/pi-agent-core@1.8.0 (MIT), @earendil-works/pi-ai@1.8.0 (MIT), @earendil-works/pi-codemode@1.8.0 (MIT), @earendil-works/pi-coding-agent@1.8.0 (MIT), @earendil-works/pi-mcp@1.8.0 (MIT), @earendil-works/pi-schema@1.8.0 (MIT), @earendil-works/pi-telemetry@1.8.0 (MIT), @earendil-works/pi-tui@1.8.0 (MIT), @esbuild/darwin-arm64@0.28.2 (MIT), @napi-rs/canvas-darwin-arm64@1.2.0 (MIT), @opencode-ai/sdk@1.19.6 (MIT), @simple-git/argv-parser@1.1.1 (MIT), @streamparser/json@0.0.21 (MIT), @tokenizer/token@0.3.0 (MIT), @trycua/cua-driver@0.73.1 (MIT), @ubjs/core@0.31.0-3 (MPL-2.0), @ubjs/node-darwin-arm64@0.31.0-3 (MPL-2.0), @ubjs/node@0.31.0-3 (MPL-2.0), agent-base@6.0.2 (MIT), assert-plus@1.0.0 (MIT), data-uri-to-buffer@4.0.1 (MIT), https-proxy-agent@5.0.1 (MIT), isarray@1.0.0 (MIT), lazy-val@1.0.5 (MIT), node-rsa@1.1.1 (MIT), proxy-agent-negotiate@1.1.0 (MIT), react-remove-scroll-bar@2.3.8 (MIT), simple-git@3.36.0 (MIT), victory-vendor@37.3.6 (MIT AND ISC)
+## @ai-sdk/provider-utils@4.0.69 (Apache-2.0), @ai-sdk/provider-utils@5.0.0 (Apache-2.0), @ai-sdk/provider-utils@5.0.88 (Apache-2.0), @aws-sdk/credential-provider-http@3.972.89 (Apache-2.0), @aws-sdk/credential-provider-login@3.972.94 (Apache-2.0), @aws-sdk/nested-clients@3.998.5 (Apache-2.0), @cline/agents@0.2.0 (Apache-2.0), @cline/core@0.2.0 (not stated), @cline/llms@0.2.0 (not stated), @cline/sdk@0.2.0 (Apache-2.0), @cline/shared@0.2.0 (not stated), @earendil-works/pi-agent-core@1.8.0 (MIT), @earendil-works/pi-ai@1.8.0 (MIT), @earendil-works/pi-codemode@1.8.0 (MIT), @earendil-works/pi-coding-agent@1.8.0 (MIT), @earendil-works/pi-mcp@1.8.0 (MIT), @earendil-works/pi-schema@1.8.0 (MIT), @earendil-works/pi-telemetry@1.8.0 (MIT), @earendil-works/pi-tui@1.8.0 (MIT), @esbuild/darwin-arm64@0.28.2 (MIT), @napi-rs/canvas-darwin-arm64@1.2.0 (MIT), @opencode-ai/sdk@1.19.6 (MIT), @simple-git/argv-parser@1.1.1 (MIT), @streamparser/json@0.0.21 (MIT), @tokenizer/token@0.3.0 (MIT), @trycua/cua-driver@0.73.1 (MIT), @ubjs/core@0.31.0-3 (MPL-2.0), @ubjs/node-darwin-arm64@0.31.0-3 (MPL-2.0), @ubjs/node@0.31.0-3 (MPL-2.0), agent-base@6.0.2 (MIT), assert-plus@1.0.0 (MIT), data-uri-to-buffer@4.0.1 (MIT), https-proxy-agent@5.0.1 (MIT), isarray@1.0.0 (MIT), lazy-val@1.0.5 (MIT), node-rsa@1.1.1 (MIT), proxy-agent-negotiate@1.1.0 (MIT), react-remove-scroll-bar@2.3.8 (MIT), simple-git@3.36.0 (MIT)
 
 The package includes no license file.
 
@@ -1318,7 +1318,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ````
 
-## @codemirror/autocomplete@6.20.3 (MIT), @codemirror/commands@6.11.1 (MIT), @codemirror/lang-angular@0.1.4 (MIT), @codemirror/lang-cpp@6.0.3 (MIT), @codemirror/lang-css@6.3.1 (MIT), @codemirror/lang-html@6.4.12 (MIT), @codemirror/lang-java@6.0.2 (MIT), @codemirror/lang-javascript@6.2.5 (MIT), @codemirror/lang-json@6.0.2 (MIT), @codemirror/lang-less@6.0.2 (MIT), @codemirror/lang-markdown@6.5.2 (MIT), @codemirror/lang-php@6.0.2 (MIT), @codemirror/lang-python@6.2.1 (MIT), @codemirror/lang-rust@6.0.2 (MIT), @codemirror/lang-sass@6.0.2 (MIT), @codemirror/lang-sql@6.10.0 (MIT), @codemirror/lang-vue@0.1.3 (MIT), @codemirror/lang-wast@6.0.2 (MIT), @codemirror/lang-xml@6.1.0 (MIT), @codemirror/language-data@6.5.2 (MIT), @codemirror/language@6.12.4 (MIT), @codemirror/legacy-modes@6.5.4 (MIT), @codemirror/lint@6.9.7 (MIT), @codemirror/search@6.7.2 (MIT), @codemirror/state@6.7.6 (MIT), @codemirror/theme-one-dark@6.1.3 (MIT), @codemirror/view@6.43.13 (MIT)
+## @codemirror/autocomplete@6.20.3 (MIT), @codemirror/commands@6.11.1 (MIT), @codemirror/lang-angular@0.1.4 (MIT), @codemirror/lang-cpp@6.0.3 (MIT), @codemirror/lang-css@6.3.1 (MIT), @codemirror/lang-html@6.4.12 (MIT), @codemirror/lang-java@6.0.2 (MIT), @codemirror/lang-javascript@6.2.5 (MIT), @codemirror/lang-json@6.0.2 (MIT), @codemirror/lang-less@6.0.2 (MIT), @codemirror/lang-markdown@6.5.3 (MIT), @codemirror/lang-php@6.0.2 (MIT), @codemirror/lang-python@6.2.1 (MIT), @codemirror/lang-rust@6.0.2 (MIT), @codemirror/lang-sass@6.0.2 (MIT), @codemirror/lang-sql@6.10.0 (MIT), @codemirror/lang-vue@0.1.3 (MIT), @codemirror/lang-wast@6.0.2 (MIT), @codemirror/lang-xml@6.1.0 (MIT), @codemirror/language-data@6.5.2 (MIT), @codemirror/language@6.12.4 (MIT), @codemirror/legacy-modes@6.5.4 (MIT), @codemirror/lint@6.9.7 (MIT), @codemirror/search@6.7.2 (MIT), @codemirror/state@6.7.6 (MIT), @codemirror/theme-one-dark@6.1.3 (MIT), @codemirror/view@6.43.13 (MIT)
 
 ````text
 MIT License
@@ -1665,7 +1665,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 ````
 
-## @fontsource-variable/literata@5.3.0 (OFL-1.1)
+## @fontsource-variable/literata@5.3.1 (OFL-1.1)
 
 ````text
 Copyright 2017 The Literata Project Authors (https://github.com/googlefonts/literata) Literata-Italic[opsz,wght].ttf: Copyright 2017 The Literata Project Authors (https://github.com/googlefonts/literata)
@@ -3358,7 +3358,7 @@ b)  If You are located in the US or Canada: This Developer Agreement shall be go
 13. MISCELLANEOUS: This Developer Agreement is the complete agreement for the API and Tools licensed (including reference to information/documentation contained in a URL). This Developer Agreement supersedes all prior or contemporaneous agreements or representations with regards to the subject matter of this Developer Agreement. If any term of this Developer Agreement is found to be invalid or unenforceable, the surviving provisions shall remain effective. SAP's failure to enforce any right or provisions stipulated in this Developer Agreement will not constitute a waiver of such provision, or any other provision of this Developer Agreement.
 ````
 
-## @shikijs/core@4.6.0 (MIT), @shikijs/engine-javascript@4.6.0 (MIT), @shikijs/engine-oniguruma@4.6.0 (MIT), @shikijs/langs@4.6.0 (MIT), @shikijs/primitive@4.6.0 (MIT), @shikijs/themes@4.6.0 (MIT), @shikijs/types@4.6.0 (MIT), shiki@4.6.0 (MIT)
+## @shikijs/core@4.6.1 (MIT), @shikijs/engine-javascript@4.6.1 (MIT), @shikijs/engine-oniguruma@4.6.1 (MIT), @shikijs/langs@4.6.1 (MIT), @shikijs/primitive@4.6.1 (MIT), @shikijs/themes@4.6.1 (MIT), @shikijs/types@4.6.1 (MIT), shiki@4.6.1 (MIT)
 
 ````text
 MIT License
@@ -3824,26 +3824,6 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-## @tokenizer/inflate@0.6.0 (MIT)
-
-````text
-Copyright (c) 2024, Borewit
-All rights reserved.
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
-documentation files (the "Software"), to deal in the Software without restriction, including without limitation the
-rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit
-persons to whom the Software is furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all copies or substantial portions of the
-Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
-WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
-COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
-OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-````
-
 ## @trycua/cua-driver-darwin-arm64@0.73.1 (MIT AND MPL-2.0)
 
 ````text
@@ -4149,6 +4129,80 @@ Apache License
 Apache License 2.0
 
 See the LICENSE file in the root of this repository.
+````
+
+## @xterm/addon-fit@0.11.0 (MIT), @xterm/addon-unicode11@0.9.0 (MIT)
+
+````text
+Copyright (c) 2019, The xterm.js authors (https://github.com/xtermjs/xterm.js)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+````
+
+## @xterm/addon-search@0.16.0 (MIT), @xterm/addon-web-links@0.12.0 (MIT)
+
+````text
+Copyright (c) 2017, The xterm.js authors (https://github.com/xtermjs/xterm.js)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+````
+
+## @xterm/xterm@6.0.0 (MIT)
+
+````text
+Copyright (c) 2017-2019, The xterm.js authors (https://github.com/xtermjs/xterm.js)
+Copyright (c) 2014-2016, SourceLair Private Company (https://www.sourcelair.com)
+Copyright (c) 2012-2013, Christopher Jeffrey (https://github.com/chjj/)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
 ````
 
 ## abort-controller@3.0.0 (MIT)
@@ -5462,7 +5516,7 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ````
 
-## chalk@6.0.0 (MIT), conf@15.1.0 (MIT), debounce-fn@6.0.0 (MIT), dot-prop@10.1.0 (MIT), electron-store@11.0.2 (MIT), env-paths@3.0.0 (MIT), escape-string-regexp@5.0.0 (MIT), file-type@22.3.0 (MIT), get-east-asian-width@1.6.0 (MIT), is-plain-obj@4.1.0 (MIT), is-stream@2.0.1 (MIT), is-stream@4.0.1 (MIT), mimic-function@5.0.1 (MIT), tagged-tag@1.0.0 (MIT), uint8array-extras@1.6.0 (MIT)
+## chalk@6.0.0 (MIT), conf@15.1.0 (MIT), debounce-fn@6.0.0 (MIT), dot-prop@10.1.0 (MIT), electron-store@11.0.2 (MIT), env-paths@3.0.0 (MIT), escape-string-regexp@5.0.0 (MIT), get-east-asian-width@1.6.0 (MIT), is-plain-obj@4.1.0 (MIT), is-stream@2.0.1 (MIT), is-stream@4.0.1 (MIT), mimic-function@5.0.1 (MIT), tagged-tag@1.0.0 (MIT), uint8array-extras@1.6.0 (MIT)
 
 ````text
 MIT License
@@ -5981,7 +6035,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ````
 
-## content-type@1.0.5 (MIT), content-type@2.1.0 (MIT), content-type@3.1.1 (MIT)
+## content-type@1.0.5 (MIT), content-type@2.1.0 (MIT)
 
 ````text
 (The MIT License)
@@ -6370,10 +6424,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ````
 
-## d3-array@3.2.4 (ISC)
+## d3-array@3.2.5 (ISC), d3-color@3.1.1 (ISC), d3-format@3.1.3 (ISC), d3-interpolate@3.0.2 (ISC), d3-scale@4.0.3 (ISC), d3-shape@3.2.1 (ISC), d3-time-format@4.1.1 (ISC), d3-time@3.1.1 (ISC), d3-timer@3.0.2 (ISC)
 
 ````text
-Copyright 2010-2023 Mike Bostock
+Copyright 2010-2026 Mike Bostock
 
 Permission to use, copy, modify, and/or distribute this software for any purpose
 with or without fee is hereby granted, provided that the above copyright notice
@@ -6388,28 +6442,10 @@ TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 ````
 
-## d3-color@3.1.0 (ISC), d3-shape@3.2.0 (ISC), d3-time@3.1.0 (ISC)
+## d3-ease@3.0.2 (BSD-3-Clause)
 
 ````text
-Copyright 2010-2022 Mike Bostock
-
-Permission to use, copy, modify, and/or distribute this software for any purpose
-with or without fee is hereby granted, provided that the above copyright notice
-and this permission notice appear in all copies.
-
-THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
-REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
-FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
-INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
-OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
-TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
-THIS SOFTWARE.
-````
-
-## d3-ease@3.0.1 (BSD-3-Clause)
-
-````text
-Copyright 2010-2021 Mike Bostock
+Copyright 2010-2026 Mike Bostock
 Copyright 2001 Robert Penner
 All rights reserved.
 
@@ -6439,46 +6475,10 @@ ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ````
 
-## d3-format@3.1.2 (ISC)
+## d3-path@3.1.1 (ISC)
 
 ````text
-Copyright 2010-2026 Mike Bostock
-
-Permission to use, copy, modify, and/or distribute this software for any purpose
-with or without fee is hereby granted, provided that the above copyright notice
-and this permission notice appear in all copies.
-
-THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
-REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
-FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
-INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
-OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
-TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
-THIS SOFTWARE.
-````
-
-## d3-interpolate@3.0.1 (ISC), d3-scale@4.0.2 (ISC), d3-time-format@4.1.0 (ISC), d3-timer@3.0.1 (ISC)
-
-````text
-Copyright 2010-2021 Mike Bostock
-
-Permission to use, copy, modify, and/or distribute this software for any purpose
-with or without fee is hereby granted, provided that the above copyright notice
-and this permission notice appear in all copies.
-
-THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
-REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
-FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
-INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
-OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
-TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
-THIS SOFTWARE.
-````
-
-## d3-path@3.1.0 (ISC)
-
-````text
-Copyright 2015-2022 Mike Bostock
+Copyright 2015-2026 Mike Bostock
 
 Permission to use, copy, modify, and/or distribute this software for any purpose
 with or without fee is hereby granted, provided that the above copyright notice
@@ -10593,7 +10593,7 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 OTHER DEALINGS IN THE SOFTWARE.
 ````
 
-## marked@17.0.6 (MIT), marked@18.0.11 (MIT), marked@18.1.1 (MIT)
+## marked@17.0.6 (MIT), marked@18.0.11 (MIT), marked@18.4.1 (MIT)
 
 ````text
 # License information
@@ -10904,7 +10904,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-## music-metadata@12.3.4 (MIT), token-types@6.2.0 (MIT)
+## music-metadata@13.3.1 (MIT), token-types@6.2.0 (MIT)
 
 ````text
 The MIT License (MIT)
@@ -11899,32 +11899,6 @@ Apache License
    limitations under the License.
 ````
 
-## orb-ui@0.10.1 (MIT)
-
-````text
-MIT License
-
-Copyright (c) 2026 Alexander Chen
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-````
-
 ## orderedmap@2.1.1 (MIT), w3c-keyname@2.2.8 (MIT)
 
 ````text
@@ -12303,7 +12277,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-## playwright-core@1.64.1 (Apache-2.0)
+## playwright-core@1.66.0 (Apache-2.0)
 
 ````text
 Apache License
@@ -13291,7 +13265,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-## recharts@3.10.1 (MIT)
+## recharts@3.11.3 (MIT)
 
 ````text
 The MIT License (MIT)
@@ -14050,7 +14024,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ````
 
-## strtok3@10.7.0 (MIT)
+## strtok3@10.8.0 (MIT)
 
 ````text
 MIT License
@@ -14957,6 +14931,161 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE
 ````
 
+## victory-vendor@38.1.1 (MIT AND ISC AND BSD-3-Clause)
+
+````text
+The MIT License (MIT)
+
+Copyright (c) 2015-2026 Nearform.
+
+Copyright (c) 2016-2020 Alexey Svetliakov <https://github.com/asvetliakov>,
+snerks <https://github.com/snerks>, Krzysztof Cebula <https://github.com
+Havret>, Vitaliy Polyanskiy <https://github.com/alreadyExisted>, James Lismore
+<https://github.com/jlismore>, Stack Builders <https://github.com
+stackbuilders>, Esteban Ibarra <https://github.com/ibarrae>, Dominic Lee
+<https://github.com/dominictwlee>, Dave Vedder <https://github.com
+veddermatic>, Alec Flett <https://github.com/alecf> and potentially other
+DefinitelyTyped contributors.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+================================================================================
+Third-party software
+================================================================================
+
+`victory-vendor` bundles transpiled copies of the following libraries in
+`lib-vendor/` (used by the CommonJS build). Their licenses are reproduced
+below. The original license file for each library is also available at
+`lib-vendor/<library>/LICENSE`.
+
+--------------------------------------------------------------------------------
+d3-array (ISC), d3-color (ISC), d3-format (ISC), d3-interpolate (ISC),
+d3-path (ISC), d3-scale (ISC), d3-shape (ISC), d3-time (ISC),
+d3-time-format (ISC), d3-timer (ISC), internmap (ISC)
+--------------------------------------------------------------------------------
+
+Copyright 2010-2022 Mike Bostock
+Copyright 2010-2021 Mike Bostock
+Copyright 2015-2021 Mike Bostock
+Copyright 2021 Mike Bostock
+
+Permission to use, copy, modify, and/or distribute this software for any purpose
+with or without fee is hereby granted, provided that the above copyright notice
+and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
+REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
+FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
+INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
+OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
+TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
+THIS SOFTWARE.
+
+--------------------------------------------------------------------------------
+d3-ease (BSD-3-Clause)
+--------------------------------------------------------------------------------
+
+Copyright 2010-2021 Mike Bostock
+Copyright 2001 Robert Penner
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification,
+are permitted provided that the following conditions are met:
+
+* Redistributions of source code must retain the above copyright notice, this
+  list of conditions and the following disclaimer.
+
+* Redistributions in binary form must reproduce the above copyright notice,
+  this list of conditions and the following disclaimer in the documentation
+  and/or other materials provided with the distribution.
+
+* Neither the name of the author nor the names of contributors may be used to
+  endorse or promote products derived from this software without specific prior
+  written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR
+ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON
+ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+--------------------------------------------------------------------------------
+d3-voronoi (BSD-3-Clause)
+--------------------------------------------------------------------------------
+
+Copyright 2010-2016 Mike Bostock
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification,
+are permitted provided that the following conditions are met:
+
+* Redistributions of source code must retain the above copyright notice, this
+  list of conditions and the following disclaimer.
+
+* Redistributions in binary form must reproduce the above copyright notice,
+  this list of conditions and the following disclaimer in the documentation
+  and/or other materials provided with the distribution.
+
+* Neither the name of the author nor the names of contributors may be used to
+  endorse or promote products derived from this software without specific prior
+  written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR
+ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON
+ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+Copyright (C) 2010-2013 Raymond Hill
+https://github.com/gorhill/Javascript-Voronoi
+
+Licensed under The MIT License
+http://en.wikipedia.org/wiki/MIT_License
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software is furnished to do so,
+subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+````
+
 ## voca@1.4.1 (MIT)
 
 ````text
@@ -15074,7 +15203,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ````
 
-## ws@8.23.0 (MIT)
+## ws@8.23.2 (MIT)
 
 ````text
 Copyright (c) 2011 Einar Otto Stangvik <einaros@gmail.com>
