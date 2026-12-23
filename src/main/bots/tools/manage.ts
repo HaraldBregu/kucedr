@@ -40,13 +40,13 @@ export const taskProperties = z.strictObject({
 	trigger: triggerSchema.optional().describe('What starts it; left out, it runs only when the user or you start it.'),
 	harness: z
 		.strictObject({
-			id: z.string().min(1).describe('The coding agent by id, such as claude or opencode; on a terminal bot, one whose program is installed.'),
+			id: z.string().min(1).describe('The coding agent by id, such as claude or opencode.'),
 			modelId: z.string().min(1).optional().describe("One of that agent's models; left out, the bot's model when it is the bot's agent, else the agent's own."),
 			effort: z.enum(CODING_THINKING_LEVELS).optional().describe("How hard it thinks; left out, as for modelId."),
 			toolMode: z.enum(['coding', 'auto']).optional().describe("coding: it asks first; auto: it changes files and runs commands without asking. The bot's own when left out."),
 		})
 		.optional()
-		.describe("Bots on a coding agent only: the agent the task runs on, in place of the bot's, in a terminal on a terminal bot. Left out, the bot's agent and settings; set it only when the user names another agent or setting for this task."),
+		.describe("Bots on a coding agent only: the agent the task runs on, in place of the bot's. Left out, the bot's agent and settings; set it only when the user names another agent or setting for this task."),
 	model: z
 		.strictObject({ providerId: z.string().min(1), modelId: z.string().min(1) })
 		.optional()
@@ -87,7 +87,7 @@ export const botProperties = z.strictObject({
 	model: z.strictObject({ providerId: z.string().min(1), modelId: z.string().min(1) }).optional().describe("The bot's model; the app default when left out. On update it takes a bot off its coding agent."),
 	harness: z
 		.strictObject({
-			id: z.string().min(1).describe('The coding agent by id, such as claude or codex; one that is not signed in runs with terminal true, where the user signs in.'),
+			id: z.string().min(1).describe('The coding agent by id, such as claude or codex; the user signs in to it under Settings > Coding.'),
 			modelId: z.string().min(1).optional().describe("One of that agent's models; its own default when left out, which is usually right."),
 			effort: z.enum(CODING_THINKING_LEVELS).optional().describe("How hard it thinks; the agent's own default when left out."),
 			toolMode: z.enum(['coding', 'auto']).optional().describe("coding: it asks before it changes files or runs commands; auto: it does both without asking. When left out, a bot that has one keeps it, and a new one takes the agent's own setting; in a terminal it then asks first."),
@@ -95,12 +95,6 @@ export const botProperties = z.strictObject({
 			fast: z.boolean().optional().describe("Faster, pricier answers, on the Codex models that have them; not in a terminal."),
 			ultra: z.boolean().optional().describe("It splits big work over many agents of its own: Claude's ultracode, Codex's ultra effort. In a terminal, Claude's only."),
 			worktree: z.boolean().optional().describe('Cline only: each chat works in a detached git worktree of its own, so the files stay untouched; not in a terminal.'),
-			terminal: z
-				.boolean()
-				.optional()
-				.describe(
-					"The bot works in the agent's own program (Claude Code, Codex, OpenCode, Pi or Cline) in a terminal, with all of its own commands, in the bot's folder. The program starts as the bot, with its model, effort, permissions and memory. The user talks to it in the terminal; each task it is handed and each of its background tasks opens a terminal of its own in the background, which the user can open and which you read with action read. The end of each turn counts as the bot's work for other bots' triggers, and a trigger can also wait for the end of a command it runs. The program must be installed on the computer. Off when left out; on update the harness is replaced whole, so send true again to keep it."
-				),
 			retries: z.number().int().min(1).max(50).optional().describe("Cline only: mistakes in a row before it gives up; Cline's own default when left out."),
 		})
 		.nullable()

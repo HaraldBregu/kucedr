@@ -6,6 +6,7 @@ const OUTBOUND = new Set([
 	'bash',
 	'process',
 	'use_computer',
+	'terminal',
 ]);
 
 const TO_BOTS = new Set<unknown>(['send', 'type', 'create', 'update', 'task']);

@@ -10,7 +10,6 @@ export function openBotChatMenu({
 	chat,
 	title,
 	count,
-	terminal,
 	t,
 	confirm,
 	onNew,
@@ -23,8 +22,6 @@ export function openBotChatMenu({
 	readonly title: string;
 	// More than one: the chat is one of that many selected, and the menu only deletes them.
 	readonly count: number;
-	// The chat is a terminal session, whose program has its own commands to clear and compact.
-	readonly terminal: boolean;
 	readonly t: TFunction;
 	readonly confirm: ReturnType<typeof useConfirmation>['confirm'];
 	readonly onNew: () => void;
@@ -44,7 +41,7 @@ export function openBotChatMenu({
 				? [{ id: 'selection', label: t('settings.chatHistory.selectedCount', { total: count }), enabled: false }]
 				: [
 						{ id: 'rename', label: t('common.rename', 'Rename') },
-						...(terminal
+						...(chat.program
 							? []
 							: [
 									{ id: 'clear', label: t('settings.chatHistory.clear') },

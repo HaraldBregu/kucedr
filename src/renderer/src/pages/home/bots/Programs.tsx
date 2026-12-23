@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactElement } from 'react';
-import { Plus } from 'lucide-react';
+import { SquareTerminal } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { CodingHarnessInfo } from '@shared/coding_types';
 import type { TerminalProgram } from '@shared/terminal';
@@ -7,7 +7,7 @@ import { ProviderAvatar } from '@/components/provider-avatar';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
-// The Plus of a terminal bot's sessions: the coding agents' programs installed here, the bot's default first, each starting a new terminal session on it.
+// The terminal button of a bot's chats: the coding agents' programs installed here, the bot's own first, each starting a new terminal chat on it.
 export function Programs({ fallback, agents, onPick }: { readonly fallback: string; readonly agents: readonly CodingHarnessInfo[]; readonly onPick: (program: TerminalProgram) => void }): ReactElement {
 	const { t } = useTranslation();
 	const [programs, setPrograms] = useState<TerminalProgram[]>([]);
@@ -33,7 +33,7 @@ export function Programs({ fallback, agents, onPick }: { readonly fallback: stri
 		>
 			<DropdownMenuTrigger asChild>
 				<Button type="button" variant="ghost" size="icon-sm" aria-label={label} title={label}>
-					<Plus />
+					<SquareTerminal />
 				</Button>
 			</DropdownMenuTrigger>
 			<DropdownMenuContent align="end" className="w-52">

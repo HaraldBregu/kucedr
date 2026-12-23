@@ -55,6 +55,6 @@ export async function readBot(
 		...(paused.length ? { pausedTasks: paused } : {}),
 		memory: facts.slice(0, FACTS),
 		...(facts.length > FACTS ? { olderFactsNotShown: facts.length - FACTS } : {}),
-		...(bot.harness?.terminal ? { notes: noted(botNotes(bot)) } : {}),
+		...(chats.some((chat) => chat.program) ? { notes: noted(botNotes(bot)) } : {}),
 	};
 }

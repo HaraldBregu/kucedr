@@ -68,6 +68,27 @@ export const BOTS_SPLITS: readonly BotSplit[] = [
 			'Cancel the open jobs of the bot called name (or a network bot id), or only the one whose session is passed.',
 	},
 	{
+		id: 'terminal_open',
+		of: 'terminal',
+		fixed: { action: 'open' },
+		fields: ['agent', 'text', 'session'],
+		required: ['text'],
+		label: 'Open terminal',
+		editor: 'Opens a terminal where a coding agent, such as Claude Code or Codex, does a task as this bot. It asks you before it changes files or runs commands.',
+		description:
+			'Open a terminal on the user\'s computer where a coding agent\'s own program does a task as you, with your description, memory and notes, in your folder, and return at once with its session. Use it for work in files or code that such an agent does better than you, or when the user asks for one. agent is claude, codex, pi, cline or opencode, and its program must be installed. It sees nothing of this chat, so text must carry everything it needs. It asks the user before it changes files or runs commands, so it can wait for them. You are told in this chat when it finishes, fails or has a question, so do not poll: go on with what you can or end your turn. With session, from an earlier terminal_open, text goes to that terminal instead: the answer to its question, or what to do next.',
+	},
+	{
+		id: 'terminal_stop',
+		of: 'terminal',
+		fixed: { action: 'stop' },
+		fields: ['session'],
+		required: ['session'],
+		label: 'Stop terminal',
+		editor: 'Stops the work in a terminal this bot opened.',
+		description: 'Stop the work in a terminal you opened, by its session from terminal_open.',
+	},
+	{
 		id: 'setup_show',
 		of: 'setup',
 		fixed: { action: 'show' },

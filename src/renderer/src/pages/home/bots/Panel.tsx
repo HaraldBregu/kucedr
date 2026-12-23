@@ -57,7 +57,7 @@ export function BotPanel({
 	// The chat being renamed in place.
 	const [renaming, setRenaming] = useState<string>();
 	const [error, setError] = useState('');
-	// The coding agents, for the names and icons of a terminal bot's programs.
+	// The coding agents, for the names and icons of the bot's own and of its terminals.
 	const [agents, setAgents] = useState<CodingHarnessInfo[]>([]);
 	const [hidden, setHidden] = useState(() => localStorage.getItem('bot-panel-hidden') === '1');
 	const [foldSeen, setFoldSeen] = useState(fold);
@@ -131,8 +131,6 @@ export function BotPanel({
 
 	if (!found) return null;
 	const { bot, chats, bots } = found;
-	// A terminal bot's chats are terminal sessions, each on the program it started with.
-	const terminal = bot.harness?.terminal;
 	const untitled = t('settings.chatHistory.untitled', 'Untitled');
 	// The chats with ids were archived or deleted.
 	const leave = (ids: string[]): void => {
@@ -158,7 +156,7 @@ export function BotPanel({
 	const chat =(item: AgentSessionSummary): ReactElement => {
 		const title = item.title?.trim() || untitled;
 		const current = item.id === sessionId;
-		const program = bot.harness && (item.program ?? bot.harness.id);
+		const program = item.program ?? bot.harness?.id;
 		const isSelected = selection.selected.has(item.id);
 		const fail = (key: string) => (): void => setError(t(`settings.chatHistory.errors.${key}`));
 		const menu = (): void => {
@@ -169,7 +167,6 @@ export function BotPanel({
 				chat: item,
 				title,
 				count: targets.length,
-				terminal: Boolean(terminal && item.program),
 				t,
 				confirm,
 				onNew: () => start(),
@@ -249,13 +246,13 @@ export function BotPanel({
 						<span className="ml-auto min-w-0 pl-2 text-xs text-amber-500" title={item.needs}>
 							{item.needs}
 						</span>
-					) : item.delegatedBy && (
+					) : item.delegatedBy && item.delegatedBy !== bot.id && (
 						<span className="ml-auto shrink-0 pl-2 text-xs text-muted-foreground">
 							{describeStarter(item.delegatedBy, bots, t)}
 						</span>
 					)}
-					{terminal && item.program && (
-						<span className={cn('shrink-0 pl-2 text-xs text-muted-foreground', !item.delegatedBy && 'ml-auto')}>
+					{item.program && (
+						<span className={cn('shrink-0 pl-2 text-xs text-muted-foreground', !item.needs && (!item.delegatedBy || item.delegatedBy === bot.id) && 'ml-auto')}>
 							{agents.find((agent) => agent.id === item.program)?.name ?? item.program}
 						</span>
 					)}
@@ -270,8 +267,8 @@ export function BotPanel({
 	};
 	// The chats that wait for the user, background ones too, first.
 	const waiting = chats.filter((item) => item.needs);
-	const sessionsTitle = terminal ? t('bots.terminalSessions', 'Terminal sessions') : t('bots.chatList', 'Chats');
-	// Starts a new chat with the bot, a terminal session on program for a terminal bot, and opens it.
+	const sessionsTitle = t('bots.chatList', 'Chats');
+	// Starts a new chat with the bot, with program a terminal on it, and opens it.
 	const start = (program?: TerminalProgram): void =>
 		void newChat(bot, program)
 			.then((id) => {
@@ -368,51 +365,48 @@ export function BotPanel({
 							<ul className="flex min-w-0 flex-col gap-1">{waiting.map(chat)}</ul>
 						</BotSection>
 					)}
-					{(chats.length > 0 || terminal) && (
-						<BotSection
-							id="chats"
-							bare
-							onContextMenu={(event) => {
-								event.preventDefault();
-								openBotListMenu({
-									chats,
-									picked: chats.filter((item) => selection.selected.has(item.id)),
-									t,
-									onNew: () => start(),
-									onSelectAll: selection.all,
-									onArchive: archive,
-									onDelete: remove,
-								});
-							}}
-							title={sessionsTitle}
-							action={
-								terminal ? (
-									<Programs fallback={bot.harness?.id ?? ''} agents={agents} onPick={start} />
-								) : (
-									<Button
-										type="button"
-										variant="ghost"
-										size="icon-sm"
-										aria-label={t('navigationBar.newChat', 'New chat')}
-										title={t('navigationBar.newChat', 'New chat')}
-										onClick={() => start()}
-									>
-										<Plus />
-									</Button>
-								)
-							}
-						>
-							{error && (
-								<p role="alert" className="px-3 pt-2 text-xs text-destructive">
-									{error}
-								</p>
-							)}
-							{chats.length === 0 && <p className="px-3 py-1 text-xs text-muted-foreground">{t('bots.noSessions', 'No terminal sessions yet')}</p>}
-							<nav aria-label={sessionsTitle}>
-									<ul className="flex min-w-0 flex-col gap-1">{chats.map(chat)}</ul>
-								</nav>
-						</BotSection>
-					)}
+					<BotSection
+						id="chats"
+						bare
+						onContextMenu={(event) => {
+							event.preventDefault();
+							openBotListMenu({
+								chats,
+								picked: chats.filter((item) => selection.selected.has(item.id)),
+								t,
+								onNew: () => start(),
+								onSelectAll: selection.all,
+								onArchive: archive,
+								onDelete: remove,
+							});
+						}}
+						title={sessionsTitle}
+						action={
+							<>
+								<Button
+									type="button"
+									variant="ghost"
+									size="icon-sm"
+									aria-label={t('navigationBar.newChat', 'New chat')}
+									title={t('navigationBar.newChat', 'New chat')}
+									onClick={() => start()}
+								>
+									<Plus />
+								</Button>
+								<Programs fallback={bot.harness?.id ?? ''} agents={agents} onPick={start} />
+							</>
+						}
+					>
+						{error && (
+							<p role="alert" className="px-3 pt-2 text-xs text-destructive">
+								{error}
+							</p>
+						)}
+						{chats.length === 0 && <p className="px-3 py-1 text-xs text-muted-foreground">{t('bots.noChats', 'No chats yet')}</p>}
+						<nav aria-label={sessionsTitle}>
+								<ul className="flex min-w-0 flex-col gap-1">{chats.map(chat)}</ul>
+							</nav>
+					</BotSection>
 					</>
 				}
 			>

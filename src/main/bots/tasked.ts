@@ -1,7 +1,7 @@
 import type { Bot, BotTask } from '../../shared/bot';
 
 // A bot as one of its background tasks runs it: on the model or coding agent the task picked in place of the bot's, with the
-// bot's effort or agent settings where the task picked the bot's own and left them out; permissions and terminal stay the bot's.
+// bot's effort or agent settings where the task picked the bot's own and left them out; permissions stay the bot's.
 export function taskedBot(bot: Bot, task?: BotTask): Bot {
 	if (task?.model && !bot.harness) {
 		const { effort, ...rest } = bot;
@@ -12,7 +12,7 @@ export function taskedBot(bot: Bot, task?: BotTask): Bot {
 	if (task?.harness && bot.harness)
 		return {
 			...bot,
-			harness: { ...(task.harness.id === bot.harness.id ? bot.harness : { toolMode: bot.harness.toolMode, terminal: bot.harness.terminal }), ...task.harness },
+			harness: { ...(task.harness.id === bot.harness.id ? bot.harness : { toolMode: bot.harness.toolMode }), ...task.harness },
 		};
 	return bot;
 }

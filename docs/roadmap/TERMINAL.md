@@ -40,7 +40,7 @@ preload API (`src/main/terminal/manager.ts`, `src/main/terminal/shell.ts`,
 `src/main/ipc/terminal.ts`, `src/preload/terminal.ts`). [Terminal](../TERMINAL.md) documents it.
 
 On 2026-11-19 nothing used it: there was no terminal screen in the app. Since December the drawer and
-the terminal bots do.
+the bots' terminals do.
 
 ## Found in the review
 

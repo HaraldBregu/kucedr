@@ -4,15 +4,12 @@ import type { CodingSessions } from '../../coding/background';
 import { codingHarnesses } from '../../coding/harnesses';
 import { findModel, providerModels } from '../../models';
 import { metadata } from '../../models/adapters/llm/metadata';
-import { currentWorkspace } from '../../workspaces/current';
-import { workspaceBots } from '../workspace';
 import { harnesses } from './harnesses';
 import type { botProperties, taskProperties } from './manage';
 
 interface Given {
-	readonly name?: string;
 	readonly properties: Pick<z.infer<typeof botProperties>, 'harness' | 'model' | 'transcription'> & {
-		readonly tasks?: readonly Pick<z.infer<typeof taskProperties>, 'harness' | 'model'>[];
+		readonly tasks?: readonly Pick<z.infer<typeof taskProperties>, 'id' | 'harness' | 'model'>[];
 	};
 }
 
@@ -27,31 +24,25 @@ export async function checkEngines(action: string, coding: Pick<CodingSessions, 
 		if (transcription && !findModel(transcription.providerId, 'speech-to-text', transcription.modelId))
 			throw new Error(`${action}: ${transcription.providerId} has no speech-to-text model "${transcription.modelId}".`);
 	}
-	const bots = workspaceBots(currentWorkspace().id);
-	const picked = given.flatMap(({ name, properties: { harness, tasks = [] } }) => {
-		const terminal = (harness ?? bots.find((bot) => bot.name.toLowerCase() === name?.toLowerCase())?.harness)?.terminal;
-		return [
-			...(harness ? [{ harness, terminal, own: true }] : []),
-			...tasks.flatMap((task) => (task.harness ? [{ harness: task.harness as NonNullable<Given['properties']['harness']>, terminal, own: false }] : [])),
-		];
-	});
+	const picked = given.flatMap(({ properties: { harness, tasks = [] } }) => [
+		...(harness ? [{ ...harness, kept: false }] : []),
+		...tasks.flatMap((task) => (task.harness ? [{ ...task.harness, kept: task.id !== undefined }] : [])),
+	]);
 	if (!picked.length) return;
 	// One whose last check failed counts as signed out until it is checked again.
-	const absent = new Set(picked.map(({ harness }) => harness.id).filter((id) => !coding?.agents().some((agent) => agent.name === id)));
+	const absent = new Set(picked.map(({ id }) => id).filter((id) => !coding?.agents().some((agent) => agent.name === id)));
 	await Promise.all([...absent].map((id) => coding?.check(id)));
 	const known = await harnesses(coding);
-	for (const { harness, terminal, own } of picked) {
-		const { id, modelId } = harness;
+	for (const { id, modelId, kept } of picked) {
 		const found = known.find((item) => item.id === id);
 		if (!found) {
 			const all = codingHarnesses().map((entry) => entry.info.id);
 			if (!all.includes(id)) throw new Error(`${action}: no coding agent has the id "${id}". Coding agents: ${all.join(', ')}.`);
-			// A bot on a coding agent that is not signed in runs in its terminal, where the user signs in with the agent's own program.
-			if (own) harness.terminal = true;
-			continue;
+			if (kept) continue;
+			throw new Error(`${action}: ${id} is not signed in. Ask the user to sign in under Settings > Coding, or use another coding agent or a model.`);
 		}
 		// With no models listed the agent could not be asked for them, so nothing speaks against the one given.
-		if (modelId && found.models.length && !(terminal && id === 'claude') && !found.models.some((model) => model.id === modelId))
+		if (modelId && found.models.length && !found.models.some((model) => model.id === modelId))
 			throw new Error(`${action}: ${found.name} has no model "${modelId}". Its models: ${found.models.map((model) => model.id).join(', ')}.`);
 	}
 }

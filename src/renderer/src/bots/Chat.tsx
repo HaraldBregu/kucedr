@@ -56,12 +56,9 @@ export function Chat({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: (b
 	}, [agent.chatState.messages]);
 	const messages = useMemo(() => agent.chatState.messages.filter((message) => message.id !== welcomeMessage.id), [agent.chatState.messages]);
 
-	// A terminal bot's chat shows nothing until it is known whether it is a terminal or one of its read-only chats.
-	if (bot.harness?.terminal && agent.opening) return <div className="flex-1" />;
-	// A bot set to use a terminal shows its agent's own program in place of the chat, the one the chat started with; so does a
-	// read-only chat opened for work handed to it, which has a program. Older read-only chats, with none, stay chats.
-	if ((!agent.readOnly || agent.harness?.program) && bot.harness?.terminal && agent.harness?.folder)
-		return <Terminal key={sessionId} program={(agent.harness.program ?? bot.harness.id) as TerminalProgram} cwd={bot.folder ?? agent.harness.folder} session={sessionId} bot={bot.id} />;
+	// A terminal chat shows its coding agent's own program; a read-only one from before chats kept their program stays a chat.
+	if (agent.harness?.terminal && agent.harness.folder && (!agent.readOnly || agent.harness.program))
+		return <Terminal key={sessionId} program={(agent.harness.program ?? agent.harness.id) as TerminalProgram} cwd={bot.folder ?? agent.harness.folder} session={sessionId} bot={bot.id} />;
 
 	return (
 		<>
@@ -88,8 +85,8 @@ export function Chat({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: (b
 					</div>
 				</ChatContainerRoot>
 			</div>
-			{/* A bot-to-bot or background-task chat has no prompt and nothing below it. */}
-			{agent.readOnly ? null : (
+			{/* A bot-to-bot or background-task chat has no prompt and nothing below it, nor one that may open as a terminal. */}
+			{agent.readOnly || agent.opening ? null : (
 				<div className="mx-auto w-full max-w-3xl px-4 pb-3">
 					{files.error && (
 						<p role="alert" className="mb-2 text-xs text-destructive">

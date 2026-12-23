@@ -3,9 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { Bot, BotInput } from '@shared/bot';
 import { CODING_THINKING_LEVELS, type CodingHarnessInfo, type CodingModel, type CodingThinkingLevel, type CodingToolMode } from '@shared/coding_types';
 import { ModelProviderSelect } from '@/components/model-provider-select';
-import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Switch } from '@/components/ui/switch';
 import { providerIdsFor, providerModels } from '@/lib/providers';
 import { useClaude } from '@/pages/home/bots/claude';
 import { effortLevels } from '@/pages/home/effort/levels';
@@ -18,6 +16,7 @@ type Agent = {
 	icon?: string;
 	iconDark?: string;
 	features?: CodingHarnessInfo['features'];
+	ultraName?: string;
 	fallback: string;
 	toolMode?: CodingToolMode;
 	models: Pick<CodingModel, 'id' | 'name' | 'thinkingLevels' | 'fast' | 'ultra'>[];
@@ -25,13 +24,11 @@ type Agent = {
 
 const BUTTON = 'h-8 max-w-full gap-1.5 px-2 text-sm font-normal text-muted-foreground shadow-none hover:text-foreground [&>svg:last-child]:hidden';
 
-// What answers for the bot, changed in place: a coding agent (harness) with its permissions and, for Claude Code in a terminal, ultracode, or a model, each with its effort. Every change is saved at once.
+// What answers for the bot, changed in place: a coding agent (harness) with its permissions, or a model, each with its effort. Every change is saved at once.
 export function Engine({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: (bot: Bot) => void }): ReactElement {
 	const { t } = useTranslation();
 	const [groups, setGroups] = useState<ModelGroup[]>([]);
 	const [agents, setAgents] = useState<Agent[]>([]);
-	// The coding agents' programs installed here, which a terminal bot runs with their own sign-ins.
-	const [programs, setPrograms] = useState<readonly string[]>([]);
 	// The app's model, shown for a bot that has none of its own.
 	const [fallback, setFallback] = useState({ providerId: '', modelId: '' });
 	const [error, setError] = useState('');
@@ -46,7 +43,7 @@ export function Engine({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: 
 			.listHarnesses()
 			.then((list) =>
 				Promise.all(
-					list.map(async ({ id, name, icon, iconDark, features }) => {
+					list.map(async ({ id, name, icon, iconDark, features, ultraName }) => {
 						const providers = (await window.coding.listModels(id).catch(() => undefined))?.providers ?? [];
 						const saved = await window.coding.getSettings(id).catch(() => undefined);
 						const models = providers.some((provider) => provider.configured) ? providers.flatMap((provider) => provider.models) : [];
@@ -56,6 +53,7 @@ export function Engine({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: 
 							icon,
 							iconDark,
 							features,
+							ultraName,
 							fallback: saved?.modelId ?? '',
 							toolMode: saved?.toolMode,
 							models: [...new Map(models.map((item) => [item.id, { id: item.id, name: item.name, thinkingLevels: item.thinkingLevels, fast: item.fast, ultra: item.ultra }])).values()],
@@ -65,10 +63,6 @@ export function Engine({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: 
 			)
 			.then((next) => active && setAgents(next))
 			.catch(() => active && setAgents([]));
-		void window.terminalAPI
-			.programs()
-			.then((next) => active && setPrograms(next))
-			.catch(() => undefined);
 		return () => {
 			active = false;
 		};
@@ -89,21 +83,16 @@ export function Engine({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: 
 	}, [bot.workspace]);
 
 	const { harness } = bot;
-	const claude = useClaude(Boolean(harness?.terminal));
+	const claude = useClaude(harness?.id === 'claude' && agents.some((agent) => agent.id === 'claude' && agent.models.length === 0));
 	const model = bot.model ?? fallback;
-	// The coding agents a bot can run on: signed in, or the one it runs on already; a terminal bot's, installed here.
-	const signed = agents.filter((agent) => agent.models.length > 0 || agent.id === harness?.id);
-	const terminals = agents
-		.filter((agent) => programs.includes(agent.id) || agent.id === harness?.id)
-		.map((agent) => (agent.id === 'claude' && claude.models.length ? { ...agent, models: claude.models } : agent));
-	const ready = harness?.terminal ? terminals : signed;
-	// In a terminal OpenCode takes an effort only with a model picked for it.
+	// The coding agents a bot can run on: signed in, or the one it runs on already.
+	const ready = agents
+		.filter((agent) => agent.models.length > 0 || agent.id === harness?.id)
+		.map((agent) => (agent.id === 'claude' && agent.models.length === 0 ? { ...agent, models: [...claude] } : agent));
 	const levelsFor = (id: string, modelId: string): Exclude<CodingThinkingLevel, 'off'>[] =>
-		harness?.terminal && id === 'opencode' && !modelId
-			? []
-			: (ready.find((agent) => agent.id === id)?.models.find((item) => item.id === modelId)?.thinkingLevels ?? CODING_THINKING_LEVELS).filter(
-					(level): level is Exclude<CodingThinkingLevel, 'off'> => level !== 'off'
-				);
+		(ready.find((agent) => agent.id === id)?.models.find((item) => item.id === modelId)?.thinkingLevels ?? CODING_THINKING_LEVELS).filter(
+			(level): level is Exclude<CodingThinkingLevel, 'off'> => level !== 'off'
+		);
 	const efforts = harness ? { levels: levelsFor(harness.id, harness.modelId ?? ''), fallback: undefined } : effortLevels(groups, model.providerId, model.modelId);
 	const effort = harness ? (harness.effort === 'off' ? undefined : harness.effort) : bot.effort;
 
@@ -115,7 +104,7 @@ export function Engine({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: 
 			.then(onSaved)
 			.catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)));
 	};
-	const toolMode = harness?.toolMode ?? (!harness?.terminal && ready.find((agent) => agent.id === harness?.id)?.toolMode === 'auto' ? 'auto' : 'coding');
+	const toolMode = harness?.toolMode ?? (ready.find((agent) => agent.id === harness?.id)?.toolMode === 'auto' ? 'auto' : 'coding');
 	const keepModel = (): Pick<BotInput, 'model' | 'effort'> => ({ model: bot.model, effort: bot.effort });
 
 	return (
@@ -124,29 +113,19 @@ export function Engine({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: 
 				<div className="text-xs text-muted-foreground">{t('bots.type', 'Type')}</div>
 				<div className="-ml-2 flex min-w-0 pt-0.5">
 					<Select
-						value={harness ? (harness.terminal ? 'terminal' : 'harness') : 'agent'}
+						value={harness ? 'harness' : 'model'}
 						onValueChange={(value) => {
-							if (!value || value === (harness ? (harness.terminal ? 'terminal' : 'harness') : 'agent')) return;
-							if (value === 'agent') return save(keepModel());
-							const terminal = value === 'terminal' || undefined;
-							const kept = terminal || signed.find((agent) => agent.id === harness?.id)?.models.some((item) => item.id === harness?.modelId);
-							save({
-								harness: harness
-									? { ...harness, terminal, modelId: kept ? harness.modelId : '', ultra: terminal && harness.ultra, plan: terminal ? undefined : harness.plan }
-									: { id: (terminal ? terminals : signed)[0].id, modelId: '', toolMode: 'coding', terminal },
-							});
+							if (!value || value === (harness ? 'harness' : 'model')) return;
+							save(value === 'model' ? keepModel() : { harness: { id: ready[0].id, modelId: '', toolMode: 'coding' } });
 						}}
 					>
 						<SelectTrigger className="max-w-full border-0 bg-transparent px-2 text-sm font-normal text-muted-foreground shadow-none hover:text-foreground dark:bg-transparent" aria-label={t('bots.type', 'Type')}>
-							<SelectValue>{harness?.terminal ? t('bots.typeTerminal', 'Terminal') : harness ? t('bots.typeHarness', 'Harness') : t('bots.typeAgent', 'Agent')}</SelectValue>
+							<SelectValue>{harness ? t('bots.typeHarness', 'Harness') : t('bots.typeModel', 'Model')}</SelectValue>
 						</SelectTrigger>
 						<SelectContent>
-							<SelectItem value="agent">{t('bots.typeAgent', 'Agent')}</SelectItem>
-							<SelectItem value="harness" disabled={!harness && signed.length === 0}>
+							<SelectItem value="model">{t('bots.typeModel', 'Model')}</SelectItem>
+							<SelectItem value="harness" disabled={!harness && ready.length === 0}>
 								{t('bots.typeHarness', 'Harness')}
-							</SelectItem>
-							<SelectItem value="terminal" disabled={!harness && terminals.length === 0}>
-								{t('bots.typeTerminal', 'Terminal')}
 							</SelectItem>
 						</SelectContent>
 					</Select>
@@ -179,7 +158,7 @@ export function Engine({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: 
 										effort: kept,
 										plan: harness.plan && next?.features?.includes('plan'),
 										fast: harness.fast && picked?.fast,
-										ultra: harness.ultra && (harness.terminal ? claude.ultra(providerId, modelId) : picked?.ultra),
+										ultra: Boolean(harness.ultra && (picked ? picked.ultra : next?.ultraName)),
 										...(providerId === harness.id ? {} : { worktree: undefined, retries: undefined }),
 									},
 								});
@@ -208,16 +187,6 @@ export function Engine({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: 
 					</p>
 				)}
 			</div>
-			{harness?.terminal && claude.ultra(harness.id, harness.modelId) && (
-				<div className="min-w-0">
-					<Label htmlFor="bot-details-ultra" title={t('bots.ultraTip', 'Split big work over many agents of its own')} className="text-xs font-normal text-muted-foreground">
-						{t('bots.ultracode', 'Ultracode')}
-					</Label>
-					<div className="flex pt-1.5">
-						<Switch id="bot-details-ultra" checked={Boolean(harness.ultra)} onCheckedChange={(ultra) => save({ harness: { ...harness, ultra } })} />
-					</div>
-				</div>
-			)}
 			{harness && (
 				<div className="min-w-0">
 					<div className="text-xs text-muted-foreground">{t('bots.harnessPermissions', 'Permissions')}</div>

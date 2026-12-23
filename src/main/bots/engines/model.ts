@@ -28,7 +28,7 @@ export function modelParts(
 ): RunParts {
 	const askFirst = botIds(bot.toolsAsk);
 	return {
-		own: (on) => ownTools(bot, { jobs, chain, windowed, peers: on('bot') && !remote, coding }),
+		own: (on) => ownTools(bot, { jobs, chain, windowed, peers: on('bot') && !remote, terminals: !remote, coding }),
 		// Another user's task runs no commands: the sandbox reads files outside the workspace, where its file tools are refused.
 		...(remote ? { without: ['bash', 'process'] } : {}),
 		...(bot.skills ? { skills: bot.skills } : {}),

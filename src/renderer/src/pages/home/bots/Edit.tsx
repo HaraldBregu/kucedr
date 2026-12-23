@@ -132,14 +132,12 @@ export function BotEdit({
 	const [groups, setGroups] = useState<ModelGroup[]>([]);
 	// The coding agent that answers in place of Kucedr's own agent, with its model; an empty model is the agent's own in Settings > Coding.
 	const [harness, setHarness] = useState<NonNullable<Bot['harness']> & { readonly modelId: string }>();
-	const claude = useClaude(Boolean(harness?.terminal));
 	const ultraId = useId();
 	// The coding agents with the models they can run; one that is not signed in has none.
 	const [agents, setAgents] = useState<
-		{ id: string; name: string; icon?: string; iconDark?: string; features?: CodingHarnessInfo['features']; fallback: string; toolMode?: CodingToolMode; models: ({ id: string; name: string; thinkingLevels?: readonly CodingThinkingLevel[] } & Pick<CodingModel, 'fast' | 'ultra'>)[] }[]
+		{ id: string; name: string; icon?: string; iconDark?: string; features?: CodingHarnessInfo['features']; ultraName?: string; fallback: string; toolMode?: CodingToolMode; models: ({ id: string; name: string; thinkingLevels?: readonly CodingThinkingLevel[] } & Pick<CodingModel, 'fast' | 'ultra'>)[] }[]
 	>([]);
-	// The coding agents' programs installed here, which a terminal bot runs with their own sign-ins.
-	const [programs, setPrograms] = useState<readonly string[]>([]);
+	const claude = useClaude(harness?.id === 'claude' && agents.some((group) => group.id === 'claude' && group.models.length === 0));
 	// Inline, a change waits a moment and then saves the bot; the bot it saved does not reload the form.
 	const live = Boolean(inline && bot);
 	const [changed, setChanged] = useState(0);
@@ -202,15 +200,11 @@ export function BotEdit({
 			.then((configured) => modelGroups(configured.find((provider) => provider.id === CUSTOM_PROVIDER_ID)))
 			.then(setGroups)
 			.catch(() => setGroups(providerIdsFor('llm').map((id) => ({ id, models: providerModels(id, 'llm') }))));
-		void window.terminalAPI
-			.programs()
-			.then(setPrograms)
-			.catch(() => setPrograms([]));
 		void window.coding
 			.listHarnesses()
 			.then((list) =>
 				Promise.all(
-					list.map(async ({ id, name, icon, iconDark, features }) => {
+					list.map(async ({ id, name, icon, iconDark, features, ultraName }) => {
 						const providers = (await window.coding.listModels(id).catch(() => undefined))?.providers ?? [];
 						const saved = await window.coding.getSettings(id).catch(() => undefined);
 						const models = providers.some((provider) => provider.configured) ? providers.flatMap((provider) => provider.models) : [];
@@ -220,6 +214,7 @@ export function BotEdit({
 							icon,
 							iconDark,
 							features,
+							ultraName,
 							fallback: saved?.modelId ?? '',
 							toolMode: saved?.toolMode,
 							models: [...new Map(models.map((item) => [item.id, { id: item.id, name: item.name, thinkingLevels: item.thinkingLevels, fast: item.fast, ultra: item.ultra }])).values()],
@@ -268,20 +263,16 @@ export function BotEdit({
 			})
 			.catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)));
 	};
-	// The coding agents a bot can run on: signed in, or the one it runs on already; a terminal bot's, installed here.
-	const signed = agents.filter((group) => group.models.length > 0 || group.id === harness?.id);
-	const terminals = agents
-		.filter((group) => programs.includes(group.id) || group.id === harness?.id)
-		.map((group) => (group.id === 'claude' && claude.models.length ? { ...group, models: claude.models } : group));
-	const ready = harness?.terminal ? terminals : signed;
+	// The coding agents a bot can run on: signed in, or the one it runs on already.
+	const ready = agents
+		.filter((group) => group.models.length > 0 || group.id === harness?.id)
+		.map((group) => (group.id === 'claude' && group.models.length === 0 ? { ...group, models: [...claude] } : group));
 	const agent = ready.find((group) => group.id === harness?.id);
-	const toolMode = harness?.toolMode ?? (!harness?.terminal && agent?.toolMode === 'auto' ? 'auto' : 'coding');
+	const toolMode = harness?.toolMode ?? (agent?.toolMode === 'auto' ? 'auto' : 'coding');
+	// None for an agent's own default that is not known; Claude Code then still offers its ultracode, which it leaves off on a model without it.
+	const current = agent?.models.find((item) => item.id === (harness?.modelId || agent.fallback));
 	// A coding agent's efforts are its model's own; none picked leaves the agent's effort in Settings > Coding.
-	// In a terminal OpenCode takes one only with a model picked for it.
-	const thinking =
-		harness?.terminal && harness.id === 'opencode' && !harness.modelId
-			? []
-			: (agent?.models.find((item) => item.id === harness?.modelId)?.thinkingLevels ?? CODING_THINKING_LEVELS).filter((level) => level !== 'off');
+	const thinking = (agent?.models.find((item) => item.id === harness?.modelId)?.thinkingLevels ?? CODING_THINKING_LEVELS).filter((level) => level !== 'off');
 	const efforts = harness ? { levels: thinking, fallback: undefined } : effortLevels(groups, model.providerId, model.modelId);
 	// Every speech-to-text model, each provider with the choice to go back to the one in Settings.
 	const speech = providerIdsFor('speech-to-text').map((id) => ({ id, models: [{ id: '', name: t('bots.harnessModel', 'Default') }, ...providerModels(id, 'speech-to-text')] }));
@@ -651,30 +642,20 @@ export function BotEdit({
 			<div className="shrink-0 overflow-hidden rounded-xl bg-muted/50">
 				<BotRow icon={BotIcon} title={t('bots.type', 'Type')}>
 					<Select
-						value={harness ? (harness.terminal ? 'terminal' : 'harness') : 'agent'}
+						value={harness ? 'harness' : 'model'}
 						onValueChange={(value) => {
 							if (!value) return;
 							touch(ENGINE, tasks.map((task) => task.id));
-							if (value === 'agent') return setHarness(undefined);
-							const terminal = value === 'terminal' || undefined;
-							const kept = terminal || signed.find((group) => group.id === harness?.id)?.models.some((item) => item.id === harness?.modelId);
-							setHarness(
-								harness
-									? { ...harness, terminal, modelId: kept ? harness.modelId : '', ultra: terminal && harness.ultra, plan: terminal ? undefined : harness.plan }
-									: { id: (terminal ? terminals : signed)[0].id, modelId: '', toolMode: 'coding', terminal }
-							);
+							setHarness(value === 'model' ? undefined : (harness ?? { id: ready[0].id, modelId: '', toolMode: 'coding' }));
 						}}
 					>
 						<SelectTrigger className="w-auto" aria-label={t('bots.type', 'Type')}>
-							<SelectValue>{harness?.terminal ? t('bots.typeTerminal', 'Terminal') : harness ? t('bots.typeHarness', 'Harness') : t('bots.typeAgent', 'Agent')}</SelectValue>
+							<SelectValue>{harness ? t('bots.typeHarness', 'Harness') : t('bots.typeModel', 'Model')}</SelectValue>
 						</SelectTrigger>
 						<SelectContent>
-							<SelectItem value="agent">{t('bots.typeAgent', 'Agent')}</SelectItem>
-							<SelectItem value="harness" disabled={!harness && signed.length === 0}>
+							<SelectItem value="model">{t('bots.typeModel', 'Model')}</SelectItem>
+							<SelectItem value="harness" disabled={!harness && ready.length === 0}>
 								{t('bots.typeHarness', 'Harness')}
-							</SelectItem>
-							<SelectItem value="terminal" disabled={!harness && terminals.length === 0}>
-								{t('bots.typeTerminal', 'Terminal')}
 							</SelectItem>
 						</SelectContent>
 					</Select>
@@ -705,7 +686,7 @@ export function BotEdit({
 								effort: undefined,
 								plan: harness.plan && next?.features?.includes('plan'),
 								fast: harness.fast && picked?.fast,
-								ultra: harness.ultra && (harness.terminal ? claude.ultra(providerId, modelId) : picked?.ultra),
+								ultra: Boolean(harness.ultra && (picked ? picked.ultra : next?.ultraName)),
 								...(providerId === harness.id ? {} : { worktree: undefined, retries: undefined }),
 							});
 						}}
@@ -724,8 +705,8 @@ export function BotEdit({
 						labels={{ label: t('bots.model', 'Model'), placeholder: harness?.modelId || undefined }}
 					/>
 				</BotRow>
-				{harness?.terminal && claude.ultra(harness.id, harness.modelId) && (
-				<BotRow icon={Workflow} title={<Label htmlFor={ultraId} title={t('bots.ultraTip', 'Split big work over many agents of its own')} className="text-sm font-normal">{t('bots.ultracode', 'Ultracode')}</Label>}>
+				{harness && (harness.ultra || (current ? current.ultra : agent?.ultraName)) && (
+				<BotRow icon={Workflow} title={<Label htmlFor={ultraId} title={t('bots.ultraTip', 'Split big work over many agents of its own')} className="text-sm font-normal">{agent?.ultraName ?? t('bots.ultra', 'Ultra')}</Label>}>
 					<Switch
 						id={ultraId}
 						checked={Boolean(harness.ultra)}
@@ -737,7 +718,6 @@ export function BotEdit({
 					/>
 				</BotRow>
 				)}
-				{!harness?.terminal && (
 				<BotRow icon={Mic} title={<span title={t('bots.transcriptionHint', "Writes down what you dictate in the bot's chats.")}>{t('bots.transcription', 'Transcription model')}</span>}>
 					<ModelProviderSelect
 						idPrefix="bot-transcription"
@@ -756,7 +736,6 @@ export function BotEdit({
 						labels={{ label: t('bots.transcription', 'Transcription model'), placeholder: t('bots.harnessModel', 'Default') }}
 					/>
 				</BotRow>
-				)}
 				<BotRow icon={Folder} title={<span title={t('bots.folderHint', 'The folder the bot works in. Without one it works in the workspace files.')}>{t('bots.folder', 'Folder')}</span>}>
 					<Button
 						type="button"
@@ -876,7 +855,7 @@ export function BotEdit({
 								botId={bot?.id}
 								folder={folder}
 								bots={others}
-								agents={harness && (harness.terminal ? terminals : signed)} models={harness ? undefined : groups}
+								agents={harness && ready} models={harness ? undefined : groups}
 								paused={Boolean(task.id && task.trigger && taskPaused(runs, task.id))}
 								onChange={changeTask}
 								onRemove={() => removeTask(task.id)}
@@ -898,7 +877,7 @@ export function BotEdit({
 						</DialogHeader>
 						{draft && (
 							<div className="-ml-3">
-								<BotTaskRow task={draft} folder={folder} bots={others} agents={harness && (harness.terminal ? terminals : signed)} models={harness ? undefined : groups} onChange={setDraft} />
+								<BotTaskRow task={draft} folder={folder} bots={others} agents={harness && ready} models={harness ? undefined : groups} onChange={setDraft} />
 							</div>
 						)}
 						<DialogFooter>
@@ -963,7 +942,7 @@ export function BotEdit({
 					<div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-2.5 pt-2 pb-4">
 						<p className="px-3 text-sm text-muted-foreground">{ownHint}</p>
 						<div className="overflow-hidden rounded-xl bg-muted/50">
-							<BotTaskRow task={draft} folder={folder} bots={others} agents={harness && (harness.terminal ? terminals : signed)} models={harness ? undefined : groups} onChange={setDraft} />
+							<BotTaskRow task={draft} folder={folder} bots={others} agents={harness && ready} models={harness ? undefined : groups} onChange={setDraft} />
 						</div>
 						<div className="flex justify-end gap-2">
 							<Button
@@ -983,7 +962,7 @@ export function BotEdit({
 					<div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-2.5 pt-2 pb-4">
 						<p className="px-3 text-sm text-muted-foreground">{ownHint}</p>
 						<div className="overflow-hidden rounded-xl bg-muted/50">
-							<BotTaskRow key={opened.id} task={opened} botId={bot?.id} folder={folder} bots={others} agents={harness && (harness.terminal ? terminals : signed)} models={harness ? undefined : groups} onChange={changeTask} />
+							<BotTaskRow key={opened.id} task={opened} botId={bot?.id} folder={folder} bots={others} agents={harness && ready} models={harness ? undefined : groups} onChange={changeTask} />
 						</div>
 						<div className="overflow-hidden rounded-xl bg-muted/50">
 							<BotRow
