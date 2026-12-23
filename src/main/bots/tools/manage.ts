@@ -168,7 +168,8 @@ export async function manage(
 		if (unknown.length) throw new Error(`${action}: no tool of a bot has the id ${unknown.map((id) => `"${id}"`).join(', ')}, so it cannot ask first.`);
 		return ids?.flatMap((id) => (id.startsWith('mcp__') ? mcpIds([id], kept) : [id]));
 	};
-	const checkAgent = (harness: unknown, { effort, online }: { effort?: unknown; online?: boolean }): void => {
+	const checkAgent = (harness: unknown, { model, effort, online }: { model?: unknown; effort?: unknown; online?: boolean }): void => {
+		if (harness && model) throw new Error(`${action}: a bot runs on a model or on a coding agent, not both; the agent's model goes in harness, as modelId.`);
 		if (harness && effort) throw new Error(`${action}: a bot on a coding agent takes its effort inside harness.`);
 		if (harness && online) throw new Error(`${action}: only a bot on a model can be online.`);
 	};
