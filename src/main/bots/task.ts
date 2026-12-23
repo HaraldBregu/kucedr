@@ -30,6 +30,7 @@ export function checkTask(input: BotTaskInput, folder?: string): BotTask {
 	if ((model !== undefined && (typeof model?.providerId !== 'string' || typeof model.modelId !== 'string')) || (effort !== undefined && !MODEL_REASONING_EFFORTS.includes(effort)))
 		throw new Error('Invalid background task model.');
 	if (harness && model) throw new Error('A background task runs on a model or on a coding agent, not both.');
+	if (effort && !model) throw new Error("A background task's effort goes with a model of its own; on a coding agent it goes inside harness.");
 	const own = harness
 		? { harness: { id: harness.id, ...(harness.modelId ? { modelId: harness.modelId } : {}), ...(harness.effort ? { effort: harness.effort } : {}), ...(harness.toolMode ? { toolMode: harness.toolMode } : {}) } }
 		: model?.providerId && model.modelId
