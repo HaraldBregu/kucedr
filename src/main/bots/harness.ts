@@ -1390,12 +1390,12 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		job.report = report;
 		const told = bot?.harness?.terminal ? this.tellTerminal(bot, session, workspaceId, report) : this.onSettled?.(session, workspaceId, report);
 		this.saveWork();
-		const heard = (): void => {
-			if (job.report !== report) return;
+		void told?.then((outcome) => {
+			// Without one the chat never took it in: it is told again at the next start.
+			if (outcome === undefined || job.report !== report) return;
 			job.report = undefined;
 			this.saveWork();
-		};
-		void told?.then(heard, heard);
+		});
 		return told;
 	}
 
@@ -1404,7 +1404,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		const startedAt = Date.now();
 		return new Promise((resolve) => {
 			const end: WorkEnd = (reply, error, stopped, endedAt) => {
-				resolve(reply);
+				resolve(reply ?? (stopped ? '' : undefined));
 				if (!stopped) this.rested(bot.id, workspaceId, session, startedAt, reply, error, endedAt);
 			};
 			this.terminals.start(bot, session, report, sessionStarter(resolveWorkspace(workspaceId).sessions, session), end, true);
