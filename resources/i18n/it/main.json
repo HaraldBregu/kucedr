@@ -104,39 +104,6 @@
 		"startCapture": "Avvia Cattura Schermo",
 		"stopCapture": "Ferma Cattura"
 	},
-	"bluetooth": {
-		"title": "Gestore Bluetooth",
-		"description": "Scansiona e connetti dispositivi Bluetooth",
-		"notAvailable": "Bluetooth Non Disponibile",
-		"platformInfo": "Piattaforma: {{platform}} - L'API Web Bluetooth potrebbe non essere abilitata",
-		"notSupported": "Il tuo browser o sistema non supporta il Bluetooth",
-		"error": "Errore:",
-		"connectedDevice": "Dispositivo Connesso",
-		"disconnect": "Disconnetti",
-		"scanning": "Scansione...",
-		"availableDevices": "Dispositivi Disponibili",
-		"scanDevices": "Scansiona Dispositivi",
-		"noDevicesFound": "Nessun dispositivo trovato",
-		"clickToScan": "Clicca \"Scansiona Dispositivi\" per cercare dispositivi Bluetooth",
-		"connected": "Connesso",
-		"platformInformation": "Informazioni Piattaforma",
-		"platform": "Piattaforma:",
-		"bluetoothSupported": "Bluetooth Supportato:",
-		"webBluetoothAPI": "API Web Bluetooth:",
-		"browserSupport": "Supporto Browser:",
-		"yes": "Sì",
-		"no": "No",
-		"available": "Disponibile",
-		"notAvailableShort": "Non Disponibile",
-		"enabled": "Abilitato",
-		"disabled": "Disabilitato",
-		"note": "Nota:",
-		"bluetoothRequirements": "Il supporto Bluetooth richiede:",
-		"requirement1": "API Web Bluetooth abilitata nel browser",
-		"requirement2": "Hardware Bluetooth disponibile sul sistema",
-		"requirement3": "Autorizzazioni appropriate concesse",
-		"requirement4": "Connessione HTTPS o localhost (requisito di sicurezza)"
-	},
 	"network": {
 		"title": "Gestore Rete",
 		"description": "Monitora la connettività internet e le interfacce di rete",
@@ -633,7 +600,6 @@
 			"microphone": "Microfono",
 			"camera": "Fotocamera",
 			"screen": "Schermo",
-			"bluetooth": "Bluetooth",
 			"network": "Rete",
 			"lifecycle": "Ciclo di Vita",
 			"windows": "Finestre",
@@ -687,9 +653,6 @@
 			"privacyPolicy": "Informativa sulla privacy",
 			"securityPolicy": "Politica di sicurezza",
 			"thirdPartyNotices": "Avvisi di terze parti",
-			"accessibility": "Accessibilità",
-			"accessibilityDescription": "Gestisci i permessi di accessibilità",
-			"openAccessibility": "Apri Accessibilità",
 			"screenRecording": "Registrazione Schermo",
 			"screenRecordingDescription": "Gestisci i permessi di registrazione schermo",
 			"requestScreenRecording": "Richiedi accesso allo schermo",
@@ -787,108 +750,6 @@
 				"restricted": "Limitato",
 				"unknown": "Sconosciuto",
 				"unsupported": "Non supportato"
-			},
-			"availability": {
-				"yes": "Si",
-				"oftenYes": "Spesso si",
-				"sometimes": "A volte",
-				"comingSoon": "In arrivo"
-			},
-			"capabilities": {
-				"title": "Capacita di sistema",
-				"description": "Riferimento di cio che Kucedr puo usare tramite il sistema operativo.",
-				"groups": {
-					"core": {
-						"title": "Accesso desktop base",
-						"description": "Finestre, file, rete, lavoro in background e informazioni dispositivo."
-					},
-					"media": {
-						"title": "Media e sensori",
-						"description": "Fotocamera, microfono, riproduzione, notifiche e posizione."
-					},
-					"devices": {
-						"title": "Dispositivi",
-						"description": "Dispositivi esterni e accesso agli appunti."
-					},
-					"privileged": {
-						"title": "Operazioni privilegiate",
-						"description": "Operazioni che normalmente richiedono fiducia elevata."
-					}
-				},
-				"items": {
-					"openWindowsAndUi": {
-						"title": "Aprire finestre e UI",
-						"note": "Comportamento base di un'app desktop."
-					},
-					"readWriteFiles": {
-						"title": "Leggere/scrivere file",
-						"note": "Di solito limitato dai permessi utente."
-					},
-					"accessInternetNetwork": {
-						"title": "Accedere a internet/rete",
-						"note": "HTTP, socket, API, server, ecc."
-					},
-					"startOtherPrograms": {
-						"title": "Avviare altri programmi",
-						"note": "Soggetto a permessi."
-					},
-					"accessSystemInformation": {
-						"title": "Accedere alle informazioni di sistema",
-						"note": "CPU, RAM, versione OS, info dispositivo, ecc."
-					},
-					"useWebcam": {
-						"title": "Usare la webcam",
-						"note": "Di solito richiede il permesso fotocamera."
-					},
-					"useMicrophoneRecordVoice": {
-						"title": "Usare il microfono / registrare voce",
-						"note": "Di solito richiede il permesso microfono."
-					},
-					"playAudioVideo": {
-						"title": "Riprodurre audio/video",
-						"note": "Altoparlanti, file multimediali, streaming."
-					},
-					"sendNotifications": {
-						"title": "Inviare notifiche",
-						"note": "Tramite il sistema notifiche del sistema operativo."
-					},
-					"useGpsLocation": {
-						"title": "Usare GPS/posizione",
-						"note": "Richiede hardware e permesso del sistema operativo."
-					},
-					"useBluetooth": {
-						"title": "Usare Bluetooth",
-						"note": "Tramite API Bluetooth del sistema operativo, spesso controllate da permessi."
-					},
-					"accessUsbDevices": {
-						"title": "Accedere a dispositivi USB",
-						"note": "Dipende da driver e permessi."
-					},
-					"usePrinterScanner": {
-						"title": "Usare stampante/scanner",
-						"note": "Tramite API di stampa/scansione del sistema operativo."
-					},
-					"readClipboard": {
-						"title": "Leggere gli appunti",
-						"note": "Alcuni sistemi operativi avvisano o limitano questa azione."
-					},
-					"changeSystemSettings": {
-						"title": "Cambiare impostazioni di sistema",
-						"note": "Di solito richiede admin/root."
-					},
-					"installServicesDaemons": {
-						"title": "Installare servizi/daemon",
-						"note": "Usato da updater, VPN, antivirus, ecc."
-					},
-					"accessLowLevelHardwareDirectly": {
-						"title": "Accedere direttamente a hardware low-level",
-						"note": "Richiede driver o API privilegiate."
-					},
-					"installDrivers": {
-						"title": "Installare driver",
-						"note": "Spesso richiede firma/approvazione di fiducia."
-					}
-				}
 			},
 			"errors": {
 				"openPreference": "Impossibile aprire il pannello preferenze di sistema.",

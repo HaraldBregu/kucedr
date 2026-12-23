@@ -23,6 +23,7 @@ if (process.defaultApp && !app.commandLine.hasSwitch('user-data-dir'))
 	app.setPath('userData', `${app.getPath('userData')}_debug`);
 restrictUserData();
 setStartupProxy();
+app.commandLine.appendSwitch('disable-blink-features', 'WebBluetooth,Serial');
 setupVpn(app.isPackaged);
 app.userAgentFallback = app.userAgentFallback
 	.split(' ')

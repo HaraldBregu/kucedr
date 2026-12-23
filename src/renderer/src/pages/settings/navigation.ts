@@ -205,22 +205,9 @@ export const SETTINGS_DETAIL_ITEMS: readonly SettingsDetailItem[] = [
 	},
 	{
 		path: '/settings/general/media/screen',
-		labelKey: 'settings.application.accessibility',
-		descriptionKey: 'settings.application.accessibilityDescription',
-		keywords: 'permission system',
-	},
-	{
-		path: '/settings/general',
 		labelKey: 'settings.application.screenRecording',
 		descriptionKey: 'settings.application.screenRecordingDescription',
 		keywords: 'permission capture screen',
-	},
-	{
-		path: '/settings/general',
-		labelKey: 'settings.system.capabilities.title',
-		descriptionKey: 'settings.system.capabilities.description',
-		keywords:
-			'windows files network webcam microphone audio bluetooth usb printer scanner clipboard notifications gps location system information drivers daemons hardware',
 	},
 	// Services
 	{
@@ -317,7 +304,7 @@ export const SETTINGS_DETAIL_ITEMS: readonly SettingsDetailItem[] = [
 		labelKey: 'settings.tabs.permissions',
 		descriptionKey: 'settings.overview.descriptions.permissions',
 		keywords:
-			'permissions permission directory recursive tool write edit exec allow deny ask voice task scheduled locations protected',
+			'permissions permission system microphone camera screen recording notifications directory recursive tool write edit exec allow deny ask voice task scheduled locations protected',
 	},
 	// Model services
 	...SETTINGS_MODEL_SERVICE_ITEMS,

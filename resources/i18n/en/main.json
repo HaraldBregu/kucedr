@@ -104,39 +104,6 @@
 		"startCapture": "Start Screen Capture",
 		"stopCapture": "Stop Capture"
 	},
-	"bluetooth": {
-		"title": "Bluetooth Manager",
-		"description": "Scan and connect to Bluetooth devices",
-		"notAvailable": "Bluetooth Not Available",
-		"platformInfo": "Platform: {{platform}} - Web Bluetooth API might not be enabled",
-		"notSupported": "Your browser or system does not support Bluetooth",
-		"error": "Error:",
-		"connectedDevice": "Connected Device",
-		"disconnect": "Disconnect",
-		"scanning": "Scanning...",
-		"availableDevices": "Available Devices",
-		"scanDevices": "Scan Devices",
-		"noDevicesFound": "No devices found",
-		"clickToScan": "Click \"Scan Devices\" to search for Bluetooth devices",
-		"connected": "Connected",
-		"platformInformation": "Platform Information",
-		"platform": "Platform:",
-		"bluetoothSupported": "Bluetooth Supported:",
-		"webBluetoothAPI": "Web Bluetooth API:",
-		"browserSupport": "Browser Support:",
-		"yes": "Yes",
-		"no": "No",
-		"available": "Available",
-		"notAvailableShort": "Not Available",
-		"enabled": "Enabled",
-		"disabled": "Disabled",
-		"note": "Note:",
-		"bluetoothRequirements": "Bluetooth support requires:",
-		"requirement1": "Web Bluetooth API enabled in your browser",
-		"requirement2": "Bluetooth hardware available on your system",
-		"requirement3": "Appropriate permissions granted",
-		"requirement4": "HTTPS or localhost connection (security requirement)"
-	},
 	"network": {
 		"title": "Network Manager",
 		"description": "Monitor internet connectivity and network interfaces",
@@ -633,7 +600,6 @@
 			"microphone": "Microphone",
 			"camera": "Camera",
 			"screen": "Screen",
-			"bluetooth": "Bluetooth",
 			"network": "Network",
 			"lifecycle": "Lifecycle",
 			"windows": "Windows",
@@ -687,9 +653,6 @@
 			"privacyPolicy": "Privacy Policy",
 			"securityPolicy": "Security Policy",
 			"thirdPartyNotices": "Third-Party Notices",
-			"accessibility": "Accessibility",
-			"accessibilityDescription": "Manage accessibility permissions",
-			"openAccessibility": "Open Accessibility",
 			"screenRecording": "Screen Recording",
 			"screenRecordingDescription": "Manage screen recording permissions",
 			"requestScreenRecording": "Request Screen Access",
@@ -787,108 +750,6 @@
 				"restricted": "Restricted",
 				"unknown": "Unknown",
 				"unsupported": "Unsupported"
-			},
-			"availability": {
-				"yes": "Yes",
-				"oftenYes": "Often yes",
-				"sometimes": "Sometimes",
-				"comingSoon": "Coming soon"
-			},
-			"capabilities": {
-				"title": "System capabilities",
-				"description": "Reference of what Kucedr can use through the operating system.",
-				"groups": {
-					"core": {
-						"title": "Core desktop access",
-						"description": "Windows, files, networking, background work, and device information."
-					},
-					"media": {
-						"title": "Media and sensors",
-						"description": "Camera, microphone, playback, notifications, and location."
-					},
-					"devices": {
-						"title": "Devices",
-						"description": "External devices and clipboard access."
-					},
-					"privileged": {
-						"title": "Privileged operations",
-						"description": "Operations that normally require elevated trust."
-					}
-				},
-				"items": {
-					"openWindowsAndUi": {
-						"title": "Open windows and UI",
-						"note": "Basic desktop app behavior."
-					},
-					"readWriteFiles": {
-						"title": "Read/write files",
-						"note": "Usually limited by user permissions."
-					},
-					"accessInternetNetwork": {
-						"title": "Access internet/network",
-						"note": "HTTP, sockets, APIs, servers, etc."
-					},
-					"startOtherPrograms": {
-						"title": "Start other programs",
-						"note": "Subject to permissions."
-					},
-					"accessSystemInformation": {
-						"title": "Access system information",
-						"note": "CPU, RAM, OS version, device info, etc."
-					},
-					"useWebcam": {
-						"title": "Use webcam",
-						"note": "Usually needs camera permission."
-					},
-					"useMicrophoneRecordVoice": {
-						"title": "Use microphone / record voice",
-						"note": "Usually needs microphone permission."
-					},
-					"playAudioVideo": {
-						"title": "Play audio/video",
-						"note": "Speakers, media files, streaming."
-					},
-					"sendNotifications": {
-						"title": "Send notifications",
-						"note": "Through OS notification system."
-					},
-					"useGpsLocation": {
-						"title": "Use GPS/location",
-						"note": "Requires hardware and OS permission."
-					},
-					"useBluetooth": {
-						"title": "Use Bluetooth",
-						"note": "Through OS Bluetooth APIs, often permission-controlled."
-					},
-					"accessUsbDevices": {
-						"title": "Access USB devices",
-						"note": "Depends on drivers and permissions."
-					},
-					"usePrinterScanner": {
-						"title": "Use printer/scanner",
-						"note": "Through OS print/scan APIs."
-					},
-					"readClipboard": {
-						"title": "Read clipboard",
-						"note": "Some OSes warn or restrict this."
-					},
-					"changeSystemSettings": {
-						"title": "Change system settings",
-						"note": "Usually requires admin/root."
-					},
-					"installServicesDaemons": {
-						"title": "Install services/daemons",
-						"note": "Used by updaters, VPNs, antivirus, etc."
-					},
-					"accessLowLevelHardwareDirectly": {
-						"title": "Access low-level hardware directly",
-						"note": "Needs drivers or privileged APIs."
-					},
-					"installDrivers": {
-						"title": "Install drivers",
-						"note": "Often requires signing/trust approval."
-					}
-				}
 			},
 			"errors": {
 				"openPreference": "Could not open the system preference pane.",
