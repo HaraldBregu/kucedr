@@ -20,7 +20,7 @@ const needed = (input: Record<string, unknown>): ToolCapability | undefined => {
 
 // jobs and chain: the bot jobs of this run and its caller chain, the bots already running with the caller last, "main" for the main chat.
 // coding: the coding agents a bot can run on. user: the user's own message started the run; what a bot or a task reports is no yes.
-export function botTool(jobs: BotJobs, chain: readonly string[], coding?: Pick<CodingSessions, 'agents' | 'models'>, user = true): Tool {
+export function botTool(jobs: BotJobs, chain: readonly string[], coding?: Pick<CodingSessions, 'agents' | 'check' | 'models'>, user = true): Tool {
 	return tool({
 		id: 'bot',
 		category: 'delegation',
@@ -122,6 +122,9 @@ export function botTool(jobs: BotJobs, chain: readonly string[], coding?: Pick<C
 				const made = bots ?? (action === 'create' && properties ? [properties] : []);
 				const edits = updates ?? (action === 'update' && name ? [{ name, properties: properties ?? {} }] : []);
 				const picked = [...made, ...edits.map((edit) => edit.properties)].flatMap((item) => (item.harness ? [item.harness] : []));
+				// One whose last check failed counts as signed out until it is checked again.
+				const absent = picked.filter(({ id }) => !coding?.agents().some((agent) => agent.name === id));
+				await Promise.all(absent.map(({ id }) => coding?.check(id)));
 				const known = picked.length ? await harnesses(coding) : [];
 				for (const harness of picked) {
 					const { id, modelId, terminal } = harness;
@@ -132,8 +135,9 @@ export function botTool(jobs: BotJobs, chain: readonly string[], coding?: Pick<C
 						harness.terminal = true;
 						continue;
 					}
-					if (modelId && !(terminal && id === 'claude') && !found.models.some((model) => model.id === modelId))
-						throw new Error(`${action}: ${found.name} has no model "${modelId}". Its models: ${found.models.map((model) => model.id).join(', ') || 'none'}.`);
+					// With no models listed the agent could not be asked for them, so nothing speaks against the one given.
+					if (modelId && found.models.length && !(terminal && id === 'claude') && !found.models.some((model) => model.id === modelId))
+						throw new Error(`${action}: ${found.name} has no model "${modelId}". Its models: ${found.models.map((model) => model.id).join(', ')}.`);
 				}
 				return manage(action, { bots: made, updates: edits, names }, jobs.stopBot);
 			}

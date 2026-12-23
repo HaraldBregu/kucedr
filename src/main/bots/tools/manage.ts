@@ -189,7 +189,7 @@ export async function manage(
 		});
 		const made = inputs.map((input) => createBot(input));
 		changed();
-		return made.map((item) => ({ name: item.name, id: item.id }));
+		return made.map(({ name, id, harness }) => ({ name, id, ...(harness ? { harness } : {}) }));
 	}
 	const find = (target: string | undefined) => {
 		const found = bots.find((item) => item.name.toLowerCase() === target?.toLowerCase());
@@ -253,5 +253,5 @@ export async function manage(
 	if (new Set(edits.map((edit) => edit.input.name.toLowerCase())).size !== edits.length) throw new Error('update: two bots in updates get the same name.');
 	const saved = edits.map(({ id, input }) => updateBot(id, input));
 	changed();
-	return saved.map((item) => ({ name: item.name, id: item.id }));
+	return saved.map(({ name, id, harness }) => ({ name, id, ...(harness ? { harness } : {}) }));
 }
