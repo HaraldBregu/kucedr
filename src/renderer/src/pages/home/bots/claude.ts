@@ -6,7 +6,7 @@ import type { CodingModel } from '@shared/coding_types';
 export function useClaude(terminal: boolean): { readonly models: CodingModel[]; readonly ultra: (program: string, modelId?: string) => boolean } {
 	const [models, setModels] = useState<CodingModel[]>([]);
 	useEffect(() => {
-		if (!terminal || models.length) return;
+		if (!terminal) return;
 		let active = true;
 		void window.coding
 			.listModels('claude', true)
@@ -15,7 +15,7 @@ export function useClaude(terminal: boolean): { readonly models: CodingModel[]; 
 		return () => {
 			active = false;
 		};
-	}, [terminal, models.length]);
+	}, [terminal]);
 	return {
 		models,
 		ultra: (program, modelId) => {

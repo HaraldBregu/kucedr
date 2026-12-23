@@ -21,7 +21,7 @@ export function signals(term: Terminal, told: Signals): (dark: boolean) => void 
 	term.onTitleChange((title) => {
 		// The signs programs turn in front of their title while they work, and those they rest with.
 		const [, signs, text] = /^((?:[\s\u2800-\u28ff\u25d0-\u25d3✳✶✻✽✢·●○*]|\[ [!.] \])*)(.*)$/su.exec(title) ?? ['', '', title];
-		told.title(text.replace(/\p{Cc}/gu, '').trim(), /[\u2800-\u28ff\u25d0-\u25d3]/u.test(signs));
+		told.title(text.replace(/\p{Cc}/gu, '').trim(), /[\u2801-\u28ff\u25d0-\u25d3]/u.test(signs));
 	});
 	parser.registerOscHandler(9, (data) => {
 		const [, state, percent] = /^4;(\d)(?:;(\d+))?/.exec(data) ?? [];
