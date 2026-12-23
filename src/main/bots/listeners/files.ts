@@ -22,7 +22,9 @@ export function filesListener(
 	led: () => boolean
 ): (() => void) | undefined {
 	if (trigger.kind !== 'files') return undefined;
-	const folder = triggerFolder(bot.folder ?? resolveWorkspace(bot.workspace ?? DEFAULT_WORKSPACE).files, trigger.folder);
+	const { files } = resolveWorkspace(bot.workspace ?? DEFAULT_WORKSPACE);
+	const outside = bot.folder && fs.existsSync(bot.folder) && !fs.existsSync(path.join(bot.folder, trigger.folder));
+	const folder = triggerFolder(outside ? files : (bot.folder ?? files), trigger.folder);
 	const changed = new Set<string>();
 	let timer: NodeJS.Timeout | undefined;
 	const heard = (_event: string, file: string | null): void => {
@@ -37,7 +39,7 @@ export function filesListener(
 			})
 		)
 			return;
-		changed.add(path.join(trigger.folder, file!));
+		changed.add(path.join(outside ? folder : trigger.folder, file!));
 		clearTimeout(timer);
 		timer = setTimeout(
 			() => {
