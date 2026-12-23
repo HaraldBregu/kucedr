@@ -1247,9 +1247,7 @@
 				"everyMinutes": "Every {{count}} minutes",
 				"everyHour": "Every hour",
 				"everyHours": "Every {{count}} hours",
-				"daily": "Every day",
 				"dailyAt": "Every day at {{time}}",
-				"monthly": "Every month",
 				"monthlyAt": "Every month at {{time}}"
 			},
 			"nextRun": "Next",

@@ -1247,9 +1247,7 @@
 				"everyMinutes": "Ogni {{count}} minuti",
 				"everyHour": "Ogni ora",
 				"everyHours": "Ogni {{count}} ore",
-				"daily": "Ogni giorno",
 				"dailyAt": "Ogni giorno alle {{time}}",
-				"monthly": "Ogni mese",
 				"monthlyAt": "Ogni mese alle {{time}}"
 			},
 			"nextRun": "Prossima",
