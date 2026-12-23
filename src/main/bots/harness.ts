@@ -228,6 +228,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		// Before the listeners, which start no task that is still open.
 		this.restore();
 		registerVaultHook(() => this.saveWork());
+		botStore().onDidChange('bots', () => this.terminals.changed());
 		// What the bots wait on comes and goes without a mark.
 		setInterval(() => this.keepAwake(), 60_000).unref();
 		listenBots(

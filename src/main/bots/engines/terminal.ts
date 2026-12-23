@@ -21,6 +21,7 @@ import { withinWorkspace } from '../../workspaces/within';
 import { checkFolder } from '../folder';
 import { noteGone } from '../gone';
 import { noteSession } from '../handoff';
+import { listBots } from '../list';
 import { botNeeds } from '../needs';
 import { noted } from '../noted';
 import { botNotes } from '../notes';
@@ -73,6 +74,8 @@ interface OpenChat {
 	readonly bot: string;
 	readonly workspace: string;
 	readonly program: TerminalProgram;
+	// What of its bot's settings its program started with.
+	readonly settings: string;
 	// Since when it works on a turn, and whether with nothing to see, as while a subagent of its works.
 	at?: number;
 	quietly?: boolean;
@@ -99,6 +102,8 @@ interface OpenChat {
 	// When its last turn was stopped, until the next starts. Claude Code then puts a message it had not answered yet back where the
 	// user writes.
 	stopped?: number;
+	// Its last turn left something running or set for later, which ends with its program.
+	behind?: boolean;
 	// The app ends its program: what that still tells counts for nothing.
 	closing?: boolean;
 	// For a program that ran on while the app was closed: what its turn did since a time is told from now on.
@@ -129,6 +134,8 @@ const KEYS = /\x1b(?:\[[\d;?]*[A-Za-z~]|O.|.)/g;
 
 const delay = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms).unref());
 const squash = (text: string): string => text.replace(/[\s\p{Cc}]+/gu, '');
+// What of a bot's settings its programs take when they start.
+const settingsOf = ({ description, harness, folder }: Bot): string => JSON.stringify([description, harness, folder]);
 // Whether a turn is about a message the app gave: the program may have put a file or its text in the place of an @name or a /command.
 const took = (asked: string, given: string): boolean =>
 	given
@@ -181,7 +188,7 @@ export class TerminalChats {
 				// The notes miss this session's line; its turn is kept in the chat.
 			}
 		};
-		const chat: OpenChat = { bot: bot.id, workspace: workspace.id, program, printed: 0, rest: '', touched: 0, used: adopted };
+		const chat: OpenChat = { bot: bot.id, workspace: workspace.id, program, settings: settingsOf(bot), printed: 0, rest: '', touched: 0, used: adopted };
 		// Kept as soon as a turn starts in it: one that is stopped or cut off tells no end.
 		let own = resume;
 		const keep = (session: string | undefined): void => {
@@ -268,7 +275,7 @@ export class TerminalChats {
 				else this.calm(sessionId, chat);
 				// The app stopped it, and its program tells an end all the same.
 				const stopped = chat.stopped && chat.at !== undefined;
-				Object.assign(chat, { at: undefined, wrote: 0, answered: undefined });
+				Object.assign(chat, { at: undefined, wrote: 0, answered: undefined, behind: turn.behind });
 				this.watch(sessionId, chat);
 				const { asked, reply, startedAt, endedAt, error } = turn;
 				own = turn.resume ?? own;
@@ -620,10 +627,23 @@ export class TerminalChats {
 	}
 
 	// No window shows a chat any more, or what went on in it is over: its program is closed when nobody uses it, since one that was
-	// opened only to read would run for good. Opening the chat again resumes the agent's session.
+	// opened only to read would run for good, or when its bot's settings are no longer those it runs with. Opening the chat again
+	// resumes the agent's session.
 	left(sessionId: string): void {
 		const chat = this.open.get(sessionId);
-		if (chat && !chat.used && chat.at === undefined && !this.work.has(sessionId) && !this.programs?.watched(sessionId)) this.close(sessionId);
+		if (!chat || chat.at !== undefined || this.work.has(sessionId) || this.programs?.watched(sessionId)) return;
+		if (!chat.used || (!chat.draft && !chat.behind && this.stale(chat))) this.close(sessionId);
+	}
+
+	// The bots changed: a chat whose program runs with older settings starts it anew when it is opened again.
+	changed(): void {
+		for (const [session, chat] of this.open) if (this.stale(chat)) this.left(session);
+	}
+
+	// Whether its bot's settings are no longer those a chat's program started with.
+	private stale({ bot, settings }: OpenChat): boolean {
+		const now = listBots().find((item) => item.id === bot);
+		return now !== undefined && settingsOf(now) !== settings;
 	}
 
 	private close(sessionId: string): void {
