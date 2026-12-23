@@ -25,20 +25,19 @@ export function filesListener(
 	const folder = triggerFolder(bot.folder ?? resolveWorkspace(bot.workspace ?? DEFAULT_WORKSPACE).files, trigger.folder);
 	const changed = new Set<string>();
 	let timer: NodeJS.Timeout | undefined;
-	const watcher = fs.watch(folder, { recursive: process.platform !== 'linux' }, (_event, file) => {
-		const name = file === null ? null : String(file);
-		if (!acceptChange(trigger, name, { running: false, now: Date.now() })) return;
+	const heard = (_event: string, file: string | null): void => {
+		if (!acceptChange(trigger, file, { running: false, now: Date.now() })) return;
 		const current = listBots().find((item) => item.id === bot.id);
 		const last = current?.runs?.[0]?.at;
 		if (
-			!acceptChange(trigger, name, {
+			!acceptChange(trigger, file, {
 				running: Boolean(current?.status) || led(),
 				...(last ? { endedAt: Date.parse(last) } : {}),
 				now: Date.now(),
 			})
 		)
 			return;
-		changed.add(path.join(trigger.folder, name!));
+		changed.add(path.join(trigger.folder, file!));
 		clearTimeout(timer);
 		timer = setTimeout(
 			() => {
@@ -52,7 +51,15 @@ export function filesListener(
 			triggerDelay(DEFAULT_QUIET_SECONDS * 1000, current?.runs?.find((run) => run.task === task.id)?.at, Date.now())
 		);
 		timer.unref();
-	});
+	};
+	let watcher: fs.FSWatcher;
+	try {
+		watcher = fs.watch(folder, { recursive: true }, heard);
+	} catch (error) {
+		// Linux watches each folder in it by itself, and one of them may be closed to the user: then only its own files count.
+		if (process.platform !== 'linux') throw error;
+		watcher = fs.watch(folder, heard);
+	}
 	const close = (): void => {
 		clearTimeout(timer);
 		watcher.close();
