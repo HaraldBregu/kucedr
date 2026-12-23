@@ -628,8 +628,8 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		} else if (own) withinWorkspace(workspaceId, () => this.startTask(own, text, start));
 		else
 			void this.onSettled?.(session, workspaceId, start.internal).then((outcome) => {
-				// Without an outcome the run never started: its chat is gone, or the folder it works in.
-				if (outcome === undefined && this.left.has(session)) fail('It could not go on after the restart: its chat or its folder was not found.');
+				// Without an outcome the run never started: the folder it works in is gone.
+				if (outcome === undefined && this.left.has(session)) fail('It could not go on after the restart: its folder was not found.');
 				else this.drop(session);
 			});
 	}
