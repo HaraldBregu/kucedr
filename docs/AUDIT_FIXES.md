@@ -8,8 +8,8 @@ point was `dev` at `0924e4af7a`; version 1.3.0 has most of these faults.
 | --------- | ------- |
 | Critical  | 1       |
 | High      | 10      |
-| Medium    | 191     |
-| Low       | 218     |
+| Medium    | 192     |
+| Low       | 217     |
 | **Total** | **420** |
 
 - **Critical:** content from outside could run code, reach secrets or destroy data with the default settings.
@@ -52,8 +52,10 @@ point was `dev` at `0924e4af7a`; version 1.3.0 has most of these faults.
 
 ## Limits and open choices
 
-- A bot on Codex can read files that the Permissions page blocks for the other agents. Closing them
-  would take the network from commands you approve. The page and [Security](../SECURITY.md) say so.
+- On Windows the commands of a bot on Codex can still read the places where Kucedr keeps keys and
+  sign-ins. On macOS and Linux they are closed. This was not tried on Windows, so it is not used there.
+  It rests on a Codex switch still marked as under development: if Codex drops it, the places stay
+  closed, but a command you approve has no network.
 - Deepgram may use what it receives to improve its models unless you opt out. What is sent has not
   changed; Settings › Privacy says it and names the option. Opting out by default is a product choice.
 - In a voice conversation, an action approved with the button runs to its end, also when you speak.
@@ -73,7 +75,9 @@ function is deployed.
 - The app was checked again after the last round. Its menus and error messages follow the chosen language.
   Its file pickers and dialogs, the lock during computer use and the voice approvals were not tried in the
   running app.
-- Nothing was run on Windows or Linux, and no DEB or RPM package was built.
+- The Codex change was run against the installed Codex 0.179 with a scripted model, on macOS and in a Linux
+  container.
+- Nothing else was run on Linux and nothing on Windows, and no DEB or RPM package was built.
 - No real model provider, voice service, chat app, storage bucket or signed-in coding agent was used.
 - The test suite was not run and no test was changed. These files probably expect the old behaviour or
   need a fuller stand-in, and renderer tests that replace the translation function may need new texts.
@@ -603,6 +607,7 @@ function is deployed.
 
 | Severity | What was wrong, and what happens now                                                                                                                                                                                                                  | Commit       |
 | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| Medium   | The commands of a bot on Codex could read the places where Kucedr keeps keys and other agents' sign-ins without asking. On macOS and Linux these are now closed, also to a command you approve, which can still use the network.                      | `35198a711f` |
 | Medium   | Locking Kucedr did not stop a chat that was using the computer. Locking now stops computer use and the chat that holds it, and every screen action is refused until Kucedr is unlocked. The lock texts say so.                                        | `ea88c23d48` |
 | Medium   | A chat whose details file was damaged counted as unpinned, so the deletion period could delete a pinned chat. Such a chat is now kept until the user unpins or deletes it.                                                                            | `69bfd6c673` |
 | Medium   | A settings file with a value of the wrong type could stop the start. Kucedr now uses the default for that value and leaves the file's own until it is saved again. A file without settings is set aside.                                              | `2b6f3bc1a8` |
@@ -616,7 +621,6 @@ function is deployed.
 | Medium   | Dialogs, file pickers, menus and errors written by the app's main process appeared in English with Italian chosen. About 850 such texts now follow the chosen language and change with it at once; the English wording is unchanged.                  | `3bdc9dc5ef` |
 | Low      | Replacing the API key of the knowledge embedding model forced a full rebuild of the index. The index now belongs to the service and model, not the key, and one made by an earlier version is accepted as it is.                                      | `f4beea60b0` |
 | Low      | The bundled Pinecone script failed without a key of its own, although a key was saved for the Pinecone plugin. It now uses the plugin's key while that plugin is on; its own key still comes first.                                                   | `a1f1223d67` |
-| Low      | The Permissions page and the docs did not say which location rules bots on Codex follow. They now say plainly what such a bot may read and what it asks for. Only the texts changed.                                                                  | `b338a87b6b` |
 | Low      | Deleting or clearing a chat made an attached file unreadable for other chats that had sent it and for unsent messages holding it. The file now stays readable until no chat and no draft uses it.                                                     | `f7f876b70a` |
 | Low      | A password change still under way when the user signed out could save the session again and sign them back in. An account answer that arrives after signing out is now dropped and cleared; only a new sign-in counts.                                | `3640869447` |
 | Low      | After Compact, clearing a chat left the pasted files of the removed messages on disk. Clear history now removes every copy in the chat's folder that no unsent message holds.                                                                         | `f7f876b70a` |
