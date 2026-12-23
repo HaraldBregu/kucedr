@@ -34,7 +34,8 @@ export function askPermission(route: BrowserRoute): Handler {
 			return callback(false);
 		const origin = new URL(details.requestingUrl).origin;
 		if (kinds.every((kind) => tab.granted?.has(`${origin} ${kind}`))) return callback(true);
-		const earlier = tab.permission?.origin === origin ? tab.permission : undefined;
+		const earlier =
+			tab.permission?.origin === origin && !tab.permission.blocked ? tab.permission : undefined;
 		if (!earlier) answerPermission(tab, 'dismiss');
 		tab.permission = {
 			site: new URL(origin).host,

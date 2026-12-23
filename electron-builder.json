@@ -52,6 +52,7 @@
 	"nodeGypRebuild": false,
 	"buildDependenciesFromSource": false,
 	"npmRebuild": true,
+	"afterPack": "./scripts/uuid.cjs",
 	"mac": {
 		"target": [
 			{
@@ -81,6 +82,7 @@
 			"NSDownloadsFolderUsageDescription": "Kucedr saves files you download here. Programs you run in it may need this folder too.",
 			"NSRemovableVolumesUsageDescription": "Kucedr, or a program you run in it, needs files on a removable disk.",
 			"NSNetworkVolumesUsageDescription": "Kucedr, or a program you run in it, needs files on a network disk.",
+			"NSFileProviderDomainUsageDescription": "Kucedr, or a program you run in it, needs files in a cloud drive folder.",
 			"CFBundleDocumentTypes": [
 				{
 					"CFBundleTypeName": "Kucedr File",

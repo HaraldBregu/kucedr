@@ -2,6 +2,7 @@ import { useMemo, useRef, useState, type ReactElement } from 'react';
 import type { Editor } from '@tiptap/react';
 import { ArrowUp, Square } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
 import type { Bot } from '@shared/bot';
 import type { TerminalProgram } from '@shared/terminal';
 import { PromptEditor } from '@/components/prompt-editor';
@@ -35,6 +36,7 @@ import { Controls } from './Controls';
 // coding agent has that agent's controls in place of the model.
 export function Chat({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: (bot: Bot) => void }): ReactElement {
 	const { t } = useTranslation();
+	const navigate = useNavigate();
 	const { sessionId } = useChatSession();
 	const voice = useVoiceMode();
 	const agent = useHomeAgent({ setMode: voice.updateMode });
@@ -44,7 +46,7 @@ export function Chat({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: (b
 	const [library, setLibrary] = useState(false);
 	const [model, setModel] = useState<{ providerId: string; modelId: string; contextWindow?: number }>();
 	const files = useAttachments({ sessionId, harnessId: agent.harness?.id, model });
-	const speech = useVoiceInput({ voice, editor, loading: agent.isLoading, model: (agent.bot ?? bot).transcription });
+	const speech = useVoiceInput({ voice, editor, loading: agent.isLoading, onSettings: () => navigate('/settings/general/media/microphone'), model: (agent.bot ?? bot).transcription });
 	const dictating = voice.voiceMode === 'dictation';
 	const submit = (): void => void files.send(agent);
 	const history = useMemo(() => agent.chatState.messages.flatMap((message) => (message.role === 'user' && message.content !== '' ? [message.content] : [])), [agent.chatState.messages]);
@@ -93,7 +95,7 @@ export function Chat({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: (b
 							{files.error}
 						</p>
 					)}
-					<RecorderError message={speech.error} />
+					<RecorderError message={speech.error} actionLabel={speech.errorAction?.label} onAction={speech.errorAction?.action} />
 					{agent.harness ? null : <ActiveSkills skillIds={skillIds} disabled={agent.isLoading} onRemove={agent.unloadSkill} />}
 					<FollowUps followUps={agent.followUps} onRemove={agent.removeFollowUp} />
 					{files.attachments.length > 0 ? (

@@ -24,7 +24,7 @@ export async function discover(root: string, depth: number, closed = false): Pro
 		budget -= batch.length;
 		await Promise.all(
 			batch.map(async (directory) => {
-				if (closed && has(directory, PROFILES_ROOT_FILE, PROFILES_LIST_FILE)) {
+				if (closed && has(directory, PROFILES_ROOT_FILE, PROFILES_LIST_FILE, 'NativeMessagingHosts')) {
 					if (has(directory, PROFILES_LIST_FILE, 'Default', 'First Run') || holdsData(directory))
 						found.push(directory);
 					return;

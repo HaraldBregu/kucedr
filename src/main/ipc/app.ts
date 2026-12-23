@@ -114,6 +114,7 @@ import type { WindowContextManager } from '../window_context';
 import { getPrivacy, requireUnrestrictedNetwork, setPrivacy } from '../privacy/state';
 import { restart } from '../privacy/restart';
 import { askForNotifications } from '../notifications/ask';
+import { askForLocalNetwork } from '../network';
 import { getVault, setVault } from '../vault/state';
 import { getLock, lock, setLock, unlock } from '../lock/state';
 import { getSites, setSites } from '../agent/sandbox/sites';
@@ -142,6 +143,7 @@ const SYSTEM_PREFERENCE_PANES: Partial<
 		Microphone: 'x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone',
 		Notifications: 'x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=com.kucedr.kucedr',
 		FilesAndFolders: 'x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders',
+		LocalNetwork: 'x-apple.systempreferences:com.apple.preference.security?Privacy_LocalNetwork',
 	},
 	win32: {
 		Camera: 'ms-settings:privacy-webcam',
@@ -973,6 +975,11 @@ export class AppIpc implements IpcModule {
 		ipcMain.handle(
 			AppChannels.requestNotificationPermission,
 			wrapTrustedHandler(askForNotifications, AppChannels.requestNotificationPermission)
+		);
+
+		ipcMain.handle(
+			AppChannels.requestLocalNetworkPermission,
+			wrapTrustedHandler(askForLocalNetwork, AppChannels.requestLocalNetworkPermission)
 		);
 
 		logger.info('AppIpc', `Registered ${this.name} module`);

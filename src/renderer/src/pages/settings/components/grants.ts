@@ -1,9 +1,9 @@
-import { Bell, Camera, Mic, MonitorUp, type LucideIcon } from 'lucide-react';
+import { Bell, Camera, Mic, MonitorUp, Network, type LucideIcon } from 'lucide-react';
 import { openDevice } from '@/lib/device';
 import { platform } from '@/lib/platform';
 import type { MicrophoneSystemPermissionStatus, SystemPreferencePaneId } from '@shared/app_types';
 
-export type GrantId = 'microphone' | 'camera' | 'screen' | 'notifications';
+export type GrantId = 'microphone' | 'camera' | 'screen' | 'notifications' | 'network';
 export type GrantStatus = MicrophoneSystemPermissionStatus;
 
 export interface SystemGrant {
@@ -16,6 +16,7 @@ export interface SystemGrant {
 }
 
 let notifications: GrantStatus = 'unknown';
+let network: GrantStatus = 'unknown';
 
 const DEVICES: readonly SystemGrant[] = [
 	{
@@ -58,6 +59,14 @@ const MAC_ONLY: readonly SystemGrant[] = [
 		tellsRefusal: false,
 		read: () => Promise.resolve(notifications),
 		ask: async () => (notifications = await window.app.requestNotificationPermission()),
+	},
+	{
+		id: 'network',
+		icon: Network,
+		pane: 'LocalNetwork',
+		tellsRefusal: false,
+		read: () => Promise.resolve(network),
+		ask: async () => (network = await window.app.requestLocalNetworkPermission()),
 	},
 ];
 

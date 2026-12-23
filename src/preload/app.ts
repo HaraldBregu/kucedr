@@ -249,6 +249,9 @@ export const app: AppApi = {
 	requestNotificationPermission: () => {
 		return typedInvokeUnwrap(AppChannels.requestNotificationPermission);
 	},
+	requestLocalNetworkPermission: () => {
+		return typedInvokeUnwrap(AppChannels.requestLocalNetworkPermission);
+	},
 	openVideo: (path: string): Promise<void> => {
 		const normalizedPath = optionalTrimmedString(path);
 		if (!normalizedPath) throw new Error('Invalid video path.');

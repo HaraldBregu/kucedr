@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Mic, MicOff } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -33,6 +34,7 @@ export function VoicePanel({
 	readonly chatSessionId: string;
 	readonly onClosed: () => void;
 }): React.JSX.Element {
+	const { t } = useTranslation();
 	const voice = useRealtimeVoice({ chatSessionId, onClosed, closeOnError: false });
 	const isEnding = voice.status === 'ending';
 	const navigate = useNavigate();
@@ -66,6 +68,11 @@ export function VoicePanel({
 				{voice.requiresConfiguration ? (
 					<Button type="button" variant="link" size="sm" className="self-center" onClick={() => navigate('/settings/voice')}>
 						Open voice settings
+					</Button>
+				) : null}
+				{/micro(ph|f)on/i.test(voice.errorMessage ?? '') ? (
+					<Button type="button" variant="link" size="sm" className="self-center" onClick={() => navigate('/settings/general/media/microphone')}>
+						{t('settings.access.openMicrophone')}
 					</Button>
 				) : null}
 				<div className="flex flex-wrap items-center justify-between gap-3 rounded-[16px] border border-border/60 bg-muted p-3 shadow-sm shadow-foreground/5 dark:border-input">

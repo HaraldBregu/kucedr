@@ -2736,7 +2736,7 @@
 			"reopenTitle": "Allowed it in System Settings?",
 			"reopenDescription": "Reopen Kucedr so that it takes effect.",
 			"reopen": "Reopen Kucedr",
-			"later": "macOS asks by itself when Kucedr, or a program you run in it, first opens a folder such as Documents, reaches a device on your network or controls another app.",
+			"later": "macOS asks by itself when Kucedr, or a program you run in it, first opens a folder such as Documents or controls another app.",
 			"items": {
 				"microphone": {
 					"title": "Microphone",
@@ -2753,8 +2753,13 @@
 				"notifications": {
 					"title": "Notifications",
 					"description": "To tell you when a reply is ready, a chat needs you or a task ends. Choosing Allow sends a test."
+				},
+				"network": {
+					"title": "Local Network",
+					"description": "For a model server, a storage server or a website on your own network."
 				}
-			}
+			},
+			"openMicrophone": "Open microphone settings"
 		}
 	},
 	"dialogs": {

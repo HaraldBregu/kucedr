@@ -47,7 +47,8 @@ export type SystemPreferencePaneId =
 	| 'Camera'
 	| 'Microphone'
 	| 'Notifications'
-	| 'FilesAndFolders';
+	| 'FilesAndFolders'
+	| 'LocalNetwork';
 
 export const APP_LANGUAGES = ['en', 'it'] as const;
 

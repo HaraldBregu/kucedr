@@ -9,3 +9,4 @@ NSDesktopFolderUsageDescription = "Kucedr, o un programma che esegui al suo inte
 NSDownloadsFolderUsageDescription = "Kucedr salva qui i file che scarichi. Anche i programmi che esegui al suo interno possono averne bisogno.";
 NSRemovableVolumesUsageDescription = "Kucedr, o un programma che esegui al suo interno, ha bisogno di file su un disco rimovibile.";
 NSNetworkVolumesUsageDescription = "Kucedr, o un programma che esegui al suo interno, ha bisogno di file su un disco di rete.";
+NSFileProviderDomainUsageDescription = "Kucedr, o un programma che esegui al suo interno, ha bisogno di file in una cartella di un servizio cloud.";

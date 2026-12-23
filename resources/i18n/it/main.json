@@ -2736,7 +2736,7 @@
 			"reopenTitle": "L'hai consentito in Impostazioni di Sistema?",
 			"reopenDescription": "Riapri Kucedr perché abbia effetto.",
 			"reopen": "Riapri Kucedr",
-			"later": "macOS chiede da solo quando Kucedr, o un programma che esegui al suo interno, apre per la prima volta una cartella come Documenti, contatta un dispositivo della tua rete o controlla un'altra app.",
+			"later": "macOS chiede da solo quando Kucedr, o un programma che esegui al suo interno, apre per la prima volta una cartella come Documenti o controlla un'altra app.",
 			"items": {
 				"microphone": {
 					"title": "Microfono",
@@ -2753,8 +2753,13 @@
 				"notifications": {
 					"title": "Notifiche",
 					"description": "Per avvisarti quando una risposta è pronta, una chat ha bisogno di te o un'attività finisce. Scegliendo Consenti ne arriva una di prova."
+				},
+				"network": {
+					"title": "Rete locale",
+					"description": "Per un server di modelli, un archivio o un sito nella tua rete."
 				}
-			}
+			},
+			"openMicrophone": "Apri le impostazioni del microfono"
 		}
 	},
 	"dialogs": {
