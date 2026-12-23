@@ -74,6 +74,7 @@ export async function summarize(
 				trace(result.value);
 			result = await iterator.next();
 		}
+		deadline.throwIfAborted();
 		summary = result.value.content.trim();
 		if (!summary || result.value.toolCalls.length > 0)
 			throw new Error('Conversation compaction did not return a usable summary.');

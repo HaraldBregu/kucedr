@@ -662,9 +662,9 @@ async function* loop(
 					cachedTokens: turn.usage?.cachedTokens,
 					cacheWriteTokens: turn.usage?.cacheWriteTokens,
 				}, input.runId, turn.stopReason === 'max_tokens');
+				if (signal.aborted) return;
 				if (
 					!synthesisOnly &&
-					!signal.aborted &&
 					!isExhausted(session) &&
 					(yield* deliverFollowUps(session, input))
 				) {

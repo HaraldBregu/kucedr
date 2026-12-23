@@ -677,7 +677,7 @@ export class LlmModel implements LlmAdapter {
 			}
 			await stream.done();
 		} catch (err) {
-			this.throwProviderError(err, req.model);
+			if (!req.signal?.aborted) this.throwProviderError(err, req.model);
 		}
 
 		yield { type: 'message_end', stopReason, usage };
