@@ -139,7 +139,7 @@ export function McpServerForm({
 	const isGitHubRemote = Boolean(catalogService?.oauth?.credentials_required);
 	const isGoogleRemote = Boolean(catalogService?.oauth?.client_id_setting);
 
-	const buildEntry = (): McpData => {
+	const buildEntry = (address = url): McpData => {
 		const now = new Date().toISOString();
 		const base = {
 			name: name.trim() || undefined,
@@ -154,7 +154,7 @@ export function McpServerForm({
 					...(initial?.entry.type === 'http' ? initial.entry : {}),
 					...base,
 					type: 'http',
-					url: url.trim(),
+					url: address.trim(),
 					token: isGoogleRemote ? undefined : token.trim() || (cleared.token ? '' : undefined),
 					settings: catalogService?.settings ? settings : undefined,
 					client_id: isGoogleRemote ? undefined : clientId.trim() || undefined,
@@ -198,12 +198,12 @@ export function McpServerForm({
 	};
 
 	const isValid = Boolean(serverId && (type === 'http' ? url.trim() : command.trim()));
-	const save = async (): Promise<void> => {
-		if (!isValid) return;
+	const save = async (address = url): Promise<void> => {
+		if (!serverId || !(type === 'http' ? address : command).trim()) return;
 		setSaving(true);
 		setError(null);
 		try {
-			await submitRef.current(serverId, buildEntry());
+			await submitRef.current(serverId, buildEntry(address));
 		} catch (err) {
 			setError(err instanceof Error ? err.message : String(err));
 		} finally {
@@ -243,7 +243,11 @@ export function McpServerForm({
 		type,
 		url,
 	]);
-	useEffect(() => () => pending.current?.(), []);
+	const leave = useRef<() => void>(() => undefined);
+	useEffect(() => {
+		leave.current = () => (address === url ? pending.current?.() : void save(address));
+	});
+	useEffect(() => () => leave.current(), []);
 
 	// ponytail: OAuth needs the server in the store first, so persist before starting
 	const persist = async (): Promise<void> => {
