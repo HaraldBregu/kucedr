@@ -85,7 +85,7 @@ All notable changes to this project are documented in this file.
 - Changing `.opencode`, `opencode.json`, `.cline` or `.clinerules` asks you first, as `.claude` and `.codex` do. OpenCode and Cline run code that stands there.
 - A bot on OpenCode that asks first or plans does not work in a folder that has OpenCode plugins of its own, and says so, because OpenCode runs them without asking. A bot cannot open an OpenCode terminal there either; you can.
 - A bot on OpenCode with no model picked offers no effort, since OpenCode takes one only together with a model.
-- Retry and Regenerate ask you first whenever more goes than that reply, such as the answer to a bot's result that came after it, and say what happens. When the chat changes while they ask, they leave it alone.
+- Retry and Regenerate ask you first whenever more goes than that reply, such as the answer to a bot's result that came after it, and say what happens. They leave the chat alone, and show you what is new, when it changes while they ask, when it holds a message from another window that this one has not shown yet, or when a bot's result waits there for its turn.
 
 ### Fixed
 
@@ -171,7 +171,7 @@ All notable changes to this project are documented in this file.
 - A bot you stop, or that is deleted, no longer leaves its question open in the chat it asked, nor wakes that chat with an old result after a restart. Whoever sent the task hears that it was stopped, where it was told that it had failed.
 - When a bot's question is answered from another chat, the chat it was asked in hears of it, and the result still comes there.
 - A reply the app starts in an open chat, such as one to a bot's result, shows while you watch also when another reply was running, shows once, and no longer leaves the chat at work until you press Stop.
-- A chat open in two windows shows the reply written in the other one once it ends.
+- A bot's chat open in two windows shows the reply written in the other one once it ends.
 - A chat with a bot takes a new name, picture or model of the bot without being opened again, and closes in the bots window when the bot is deleted.
 - Always allow for a folder, picked in the chat of a bot with a folder of its own, no longer takes that folder from the assistant, or the workspace files from the bot.
 - Changing a bot in its form no longer undoes what the assistant changed in the same bot meanwhile, or turns "follow the app's model" into today's model. What you change just before closing the panel is saved, and a refused name no longer stops every other change without a word.

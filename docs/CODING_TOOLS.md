@@ -541,7 +541,7 @@ and as the program of a bot's terminal ([terminal/opencode.ts](../src/main/termi
   keep only the reading tools, full access allows everything, Ask asks Kucedr for every other tool. A subagent has
   a session of its own, which takes over only what these rules deny, and what the user's settings allow after their
   rule for all tools, or give to one agent, comes after Kucedr's. So a run that asks looks at the rules of every agent
-  first, and starts OpenCode again with `ask` for those that could act unasked. A refusal
+  first, and starts OpenCode again with `ask` for each tool that would run unasked; an agent's other rules stay. A refusal
   carries a reason, so OpenCode goes on without the tool. OpenCode's questions go to the chat or are answered
   that nobody can answer. Effort is the model's nearest variant. A correction is one more message, which
   OpenCode takes at its next step; the turn ends at the session's idle, two seconds later when a correction
