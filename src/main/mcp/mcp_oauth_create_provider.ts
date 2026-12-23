@@ -82,7 +82,7 @@ export function createOAuthProvider(params: McpOAuthProviderParams): OAuthClient
 			for (const [key, value] of Object.entries(params.authorizationParams ?? {})) {
 				url.searchParams.set(key, value);
 			}
-			if (!params.onRedirect) throw new Error('Connect this MCP server with OAuth in Settings.');
+			if (!params.onRedirect) throw new Error(phrase('mcpConnectFirst'));
 			params.onRedirect(url);
 		},
 		saveCodeVerifier(value) {

@@ -475,11 +475,11 @@ const runCodex: SdkAdapter = async (run, io) => {
 			}
 			if (method === 'item/fileChange/requestApproval') {
 				const files = (changes.get(String(params.itemId)) ?? []).map((file) => path.relative(run.cwd, file));
-				const approved = await io.approve('edit', { path: files.join(', ') || String(params.reason ?? 'a file change') });
+				const approved = await io.approve('edit', { path: files.join(', ') || String(params.reason ?? phrase('agentFileChange')) });
 				return { decision: approved ? 'accept' : 'decline' };
 			}
 			if (method === 'item/permissions/requestApproval') {
-				const approved = await io.approve('permissions', { reason: String(params.reason ?? 'more access') });
+				const approved = await io.approve('permissions', { reason: String(params.reason ?? phrase('agentMoreAccess')) });
 				return { permissions: approved ? params.permissions : {}, scope: 'turn' };
 			}
 			if (method === 'item/tool/requestUserInput') {

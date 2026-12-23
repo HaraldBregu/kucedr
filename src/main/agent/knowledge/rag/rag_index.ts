@@ -131,7 +131,7 @@ export async function indexRag(
 					vector.length !== embedded.dimensions || vector.some((value) => !Number.isFinite(value))
 			)
 		)
-			throw new Error('Invalid or excessive embedding vectors.');
+			throw new Error(phrase('knowledgeVectorsInvalid'));
 		dimensions ??= embedded.dimensions;
 		if (embedded.dimensions !== dimensions) {
 			throw new Error(phrase('knowledgeDimensionsChanged'));

@@ -6097,6 +6097,13 @@
 		"joinAnd": " and ",
 		"joinOr": " or ",
 		"exitSignal": "signal",
-		"attachmentUnnamed": "unnamed"
+		"attachmentUnnamed": "unnamed",
+		"knowledgeQueryInvalid": "Query is empty, oversized or contains credential-like content.",
+		"knowledgeVectorsInvalid": "Invalid or excessive embedding vectors.",
+		"knowledgeVectorInvalid": "Invalid embedding vector or dimensions.",
+		"mcpConnectFirst": "Connect this MCP server with OAuth in Settings.",
+		"agentFileChange": "a file change",
+		"agentMoreAccess": "more access",
+		"agentQuestion": "Question"
 	}
 }

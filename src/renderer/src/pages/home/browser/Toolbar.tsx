@@ -25,7 +25,6 @@ import type {
 	BrowserPaneTab,
 } from '../../../../../shared/browser';
 import type { BrowserPlace } from '../../../../../shared/browser_import';
-import { loginLabel } from '../../../../../shared/login_label';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -171,7 +170,10 @@ export function BrowserToolbar({
 						logins.length === 1
 							? logins[0].id
 							: await window.win.showContextMenu(
-									logins.map((login) => ({ id: login.id, label: loginLabel(login) }))
+									logins.map(({ id, username, url, savedFor }) => ({
+										id,
+										label: `${username || url}${savedFor ? ` · ${t('mainProcess.loginSavedFor', { savedFor })}` : ''}`,
+									}))
 								);
 					if (choice)
 						void window.browserPane

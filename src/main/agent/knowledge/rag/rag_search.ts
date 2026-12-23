@@ -36,7 +36,7 @@ export async function searchRag(
 		texts.length > 3 ||
 		texts.some((text) => !text || text.length > 16_000 || containsSecret(text))
 	)
-		throw new Error('Query is empty, oversized or contains credential-like content.');
+		throw new Error(phrase('knowledgeQueryInvalid'));
 	if (!Number.isInteger(topK) || topK < 1 || topK > 100)
 		throw new Error('Knowledge result count must be between 1 and 100.');
 	const vectorStore = dependencies.vectors ?? ragVectorStore();
