@@ -94,6 +94,7 @@ import { Model } from './Model';
 import { Usage } from './Usage';
 import { Announcer } from './Announcer';
 import { EncryptedNotice } from './Encrypted';
+import { Failed } from './Failed';
 import { Microphone } from './Microphone';
 import { AttachmentButton } from './attachments/Button';
 import { AttachmentTray } from './attachments/Tray';
@@ -738,19 +739,7 @@ function PageContent(): ReactElement {
 						<div className="flex min-h-0 flex-1 overflow-y-auto pb-[var(--composer-height,7rem)]">
 							<div className="m-auto flex w-full max-w-3xl flex-col items-center px-4 py-10">
 								{agent.historyError ? (
-									<Empty role="alert" className="flex-none border-0 p-0">
-										<EmptyHeader>
-											<EmptyTitle>{t('chat.loadFailed.title', 'Could not load this chat')}</EmptyTitle>
-											<EmptyDescription>
-												{t('chat.loadFailed.description', 'Its messages could not be read. Try again, or start a new chat.')}
-											</EmptyDescription>
-										</EmptyHeader>
-										<EmptyContent>
-											<Button type="button" variant="outline" size="sm" onClick={agent.retryHistory}>
-												{t('browserPane.retry', 'Try again')}
-											</Button>
-										</EmptyContent>
-									</Empty>
+									<Failed onRetry={agent.retryHistory} />
 								) : (
 									voiceCall ? null : <EmptyConversation avatar={startedBot?.avatar} />
 								)}

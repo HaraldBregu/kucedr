@@ -11,6 +11,7 @@ import { PromptInputAction, PromptInputActions } from '@/components/ui/prompt-in
 import { ScrollButton } from '@/components/ui/scroll-button';
 import { useChatSession } from '@/contexts/chat-session';
 import type { StickToBottomContext } from '@/hooks/use-stick-to-bottom';
+import { Failed } from '@/pages/home/Failed';
 import { Messages } from '@/pages/home/Messages';
 import { Microphone } from '@/pages/home/Microphone';
 import { Model } from '@/pages/home/Model';
@@ -68,6 +69,7 @@ export function Chat({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: (b
 			<div className="relative flex min-h-0 flex-1 flex-col">
 				<ChatContainerRoot className="min-h-0 flex-1 p-0 [scrollbar-gutter:auto]" contextRef={scroll}>
 					<ChatContainerContent className="mx-auto min-h-full w-full max-w-3xl gap-5 px-6 pt-6">
+						{agent.historyError && messages.length === 0 && <Failed onRetry={agent.retryHistory} />}
 						<Messages
 							sessionId={sessionId}
 							messages={messages}
