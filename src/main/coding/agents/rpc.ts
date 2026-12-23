@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
+import { phrase } from '../../phrase';
 
 export type Params = Record<string, unknown>;
 
@@ -42,7 +43,7 @@ export function rpc(
 	});
 	child.on('error', fail);
 	child.stdin.on('error', fail);
-	child.on('exit', (code) => fail(new Error(`${options.name} exited (${code ?? 'signal'}). ${stderr.trim()}`.trim())));
+	child.on('exit', (code) => fail(new Error(phrase('agentExited', { name: options.name, code: code ?? 'signal', detail: stderr.trim() }).trim())));
 	const connection: Rpc = {
 		request: <T>(method: string, params: Params = {}) =>
 			new Promise<T>((resolve, reject) => {
@@ -54,7 +55,7 @@ export function rpc(
 		notify: (method, params = {}) => write({ method, params }),
 		closed,
 		close: () => {
-			fail(new Error(`${options.name} connection closed.`));
+			fail(new Error(phrase('agentConnectionClosed', { name: options.name })));
 			child.kill();
 		},
 	};
@@ -76,7 +77,7 @@ export function rpc(
 		else if (message.id !== undefined) {
 			const waiting = pending.get(message.id);
 			pending.delete(message.id);
-			if (message.error) waiting?.reject(new Error(message.error.message ?? `${options.name} request failed.`));
+			if (message.error) waiting?.reject(new Error(message.error.message ?? phrase('agentRequestFailed', { name: options.name })));
 			else waiting?.resolve(message.result);
 		}
 	});

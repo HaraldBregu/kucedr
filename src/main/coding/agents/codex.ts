@@ -10,9 +10,10 @@ import { mountSkills } from '../skills/mount';
 import { hidden } from './hidden';
 import { installed } from './installed';
 import { rpc, type Params, type Rpc } from './rpc';
+import { phrase } from '../../phrase';
 
-const CHATGPT = 'ChatGPT account';
-const API_KEY = 'OpenAI API key';
+const chatgpt = (): string => phrase('agentAccount', { name: 'ChatGPT' });
+const apiKeyName = (): string => phrase('agentKeyOf', { name: 'OpenAI' });
 // Codex's reasoning levels from least to most; Kucedr's effort maps onto the nearest one a model has.
 const EFFORTS = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
 
@@ -78,18 +79,18 @@ const ask = async (io: HostIO, question: string, options?: string[]): Promise<st
 		questions: [{ id: 'answer', question, ...(options ? { options } : { secret: true, provider: 'openai' }) }],
 	});
 	const answer = response.answers?.answer;
-	if (!response.approved || !answer) throw new Error('Sign-in cancelled.');
+	if (!response.approved || !answer) throw new Error(phrase('agentSignInCancelled'));
 	return answer;
 };
 
 // Signs Codex in with a ChatGPT account, through a code entered on OpenAI's site, or with an OpenAI
 // API key. Codex keeps either in its auth.json under Kucedr's data.
 const login: AgentModule['login'] = async (home, _apiKey, io) => {
-	const way = await ask(io, 'Sign in to Codex with', [CHATGPT, API_KEY]);
-	if (way === API_KEY) {
-		const key = await ask(io, 'Paste your OpenAI API key.');
+	const way = await ask(io, phrase('agentSignInWith', { name: 'Codex' }), [chatgpt(), apiKeyName()]);
+	if (way === apiKeyName()) {
+		const key = await ask(io, phrase('agentPasteKey', { name: 'OpenAI' }));
 		const { code, output } = await cli(home, ['login', '--with-api-key'], { signal: io.signal, input: key });
-		if (code !== 0) throw new Error(output.trim() || 'Codex could not save the API key.');
+		if (code !== 0) throw new Error(output.trim() || phrase('codexKeyNotSaved'));
 		return { configured: true, type: 'api_key', source: 'openai' };
 	}
 	let shown = false;
@@ -103,7 +104,7 @@ const login: AgentModule['login'] = async (home, _apiKey, io) => {
 			io.auth({ type: 'device-code', userCode, verificationUri: url, expiresInSeconds: 900 });
 		},
 	});
-	if (code !== 0) throw new Error(output.trim().split('\n').at(-1) || 'Codex sign-in failed.');
+	if (code !== 0) throw new Error(output.trim().split('\n').at(-1) || phrase('agentSignInFailed', { name: 'Codex' }));
 	return { configured: true, type: 'oauth', source: 'chatgpt' };
 };
 
@@ -157,7 +158,7 @@ const catalog: AgentModule['catalog'] = async (home) => {
 		const apiKey = account.type === 'apiKey';
 		return {
 			account: apiKey ? 'api_key' : 'oauth',
-			accounts: [{ id: 'codex', name: apiKey ? API_KEY : CHATGPT }],
+			accounts: [{ id: 'codex', name: apiKey ? apiKeyName() : chatgpt() }],
 			models: (await models(connection).catch(() => []))
 				.filter((model) => !model.hidden)
 				.map((model) => {
@@ -236,7 +237,7 @@ const runCodex: SdkAdapter = async (run, io) => {
 	const starts = !run.sessionId && /^\/goal(?:\s|$)/.test(run.input);
 	const instructions = [starts && guide, run.system].filter(Boolean).join('\n\n');
 	const connection = await server(run.home, run.cwd);
-	const cancelled = (): Error => new Error('Codex run cancelled.');
+	const cancelled = (): Error => new Error(phrase('harnessCancelled', { name: 'Codex' }));
 	let finish!: () => void;
 	let fail!: (error: Error) => void;
 	// Once the run ends it takes no more corrections; the chat agent's next one starts a new turn.
@@ -458,7 +459,7 @@ const runCodex: SdkAdapter = async (run, io) => {
 				active = false;
 				turnId = undefined;
 				if (io.signal.aborted || turn.status === 'interrupted') fail(cancelled());
-				else if (turn.status === 'failed') fail(new Error(turn.error?.message ?? 'Codex run failed.'));
+				else if (turn.status === 'failed') fail(new Error(turn.error?.message ?? phrase('agentRunFailed', { name: 'Codex' })));
 				else next();
 			}
 		};
@@ -509,9 +510,9 @@ const runCodex: SdkAdapter = async (run, io) => {
 			finish();
 		};
 		if (!aim) start(run.input, run.files);
-		else if (objective === 'clear') void connection.request('thread/goal/clear', { threadId }).then(() => say('Goal cleared.'), fail);
+		else if (objective === 'clear') void connection.request('thread/goal/clear', { threadId }).then(() => say(phrase('codexGoalCleared')), fail);
 		else if (objective === 'pause')
-			void connection.request('thread/goal/set', { threadId, status: 'paused', origin: 'user' }).then(() => say('Goal paused.'), fail);
+			void connection.request('thread/goal/set', { threadId, status: 'paused', origin: 'user' }).then(() => say(phrase('codexGoalPaused')), fail);
 		else if (objective === 'resume') {
 			goal = true;
 			void connection.request('thread/goal/set', { threadId, status: 'active', origin: 'user' }).catch(fail);
@@ -519,7 +520,7 @@ const runCodex: SdkAdapter = async (run, io) => {
 		else if (!objective)
 			void connection
 				.request<{ goal: { objective: string; status: string } | null }>('thread/goal/get', { threadId })
-				.then(({ goal: current }) => say(current ? `Goal (${current.status}): ${current.objective}` : 'No goal is set.'), fail);
+				.then(({ goal: current }) => say(current ? phrase('codexGoal', { status: current.status, objective: current.objective }) : phrase('codexNoGoal')), fail);
 		else {
 			goal = true;
 			void connection.request('thread/goal/set', { threadId, objective, status: 'active', origin: 'user' }).catch(fail);
@@ -542,7 +543,7 @@ const runCodex: SdkAdapter = async (run, io) => {
 
 // Codex's commands that Kucedr carries out; the others belong to its own app.
 const commands: AgentModule['commands'] = async () => [
-	{ name: 'goal', description: 'Set a goal: Codex keeps working until it is met', hint: '<objective> | pause | resume | clear' },
+	{ name: 'goal', description: phrase('codexGoalCommand'), hint: '<objective> | pause | resume | clear' },
 ];
 
 export default { run: runCodex, login, logout, catalog, commands, deleteSession } satisfies AgentModule;

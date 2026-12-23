@@ -23,6 +23,7 @@ import { anthropicClient } from '../../models/adapters/clients/anthropic';
 import { mountSkills } from '../skills/mount';
 import { installed } from './installed';
 import { hidden } from './hidden';
+import { phrase } from '../../phrase';
 
 // Skill loads the instructions of one of Kucedr's skills; what a skill then runs asks like any command.
 const READ_ONLY = ['Read', 'Grep', 'Glob', 'Skill'];
@@ -47,9 +48,6 @@ const TOOLS = [
 const EDITS = ['Edit', 'Write', 'MultiEdit', 'NotebookEdit'];
 
 const executable = (): string => installed('claude');
-
-const ACCOUNT = 'Claude account';
-const API_KEY = 'Anthropic API key';
 
 const config = (home: string): string => path.join(home, 'config');
 
@@ -132,7 +130,7 @@ const ask = async (io: HostIO, question: string, options?: string[]): Promise<st
 		questions: [{ id: 'answer', question, ...(options ? { options } : { secret: true, provider: 'anthropic' }) }],
 	});
 	const answer = response.answers?.answer;
-	if (!response.approved || !answer) throw new Error('Sign-in cancelled.');
+	if (!response.approved || !answer) throw new Error(phrase('agentSignInCancelled'));
 	return answer;
 };
 
@@ -141,10 +139,11 @@ const ask = async (io: HostIO, question: string, options?: string[]): Promise<st
 // what it gets; Kucedr never sees it. The API key goes to Kucedr's credentials.
 // ponytail: no pasted code for a browser on another machine; add it when someone signs in over SSH.
 const login: AgentModule['login'] = async (home, _apiKey, io) => {
-	if ((await ask(io, 'Sign in to Claude with', [ACCOUNT, API_KEY])) === API_KEY)
-		return { configured: true, type: 'api_key', source: 'anthropic', apiKey: await ask(io, 'Paste your Anthropic API key.') };
+	const key = phrase('agentKeyOf', { name: 'Anthropic' });
+	if ((await ask(io, phrase('agentSignInWith', { name: 'Claude' }), [phrase('agentAccount', { name: 'Claude' }), key])) === key)
+		return { configured: true, type: 'api_key', source: 'anthropic', apiKey: await ask(io, phrase('agentPasteKey', { name: 'Anthropic' })) };
 	await cli(home, ['auth', 'login', '--claudeai'], io.signal).catch((error: { stderr?: string }) => {
-		throw new Error(error.stderr?.trim().split('\n').at(-1) || 'Claude sign-in failed.');
+		throw new Error(error.stderr?.trim().split('\n').at(-1) || phrase('agentSignInFailed', { name: 'Claude' }));
 	});
 	return { configured: true, type: 'oauth', source: 'claude.ai' };
 };
@@ -435,10 +434,10 @@ const runClaude: SdkAdapter = async (run, io) => {
 		}
 	}
 	clearTimeout(grace);
-	if (io.signal.aborted || !result) throw new Error('Claude run cancelled.');
+	if (io.signal.aborted || !result) throw new Error(phrase('harnessCancelled', { name: 'Claude' }));
 	if (result.subtype === 'success' && !result.is_error) return result.result;
 	if (result.subtype === 'success') throw new Error(result.result);
-	throw new Error(result.errors?.join('\n') || `Claude stopped: ${result.subtype}.`);
+	throw new Error(result.errors?.join('\n') || phrase('agentStoppedWith', { name: 'Claude', reason: result.subtype }));
 };
 
 const removeSession: AgentModule['deleteSession'] = async (home, id) => {

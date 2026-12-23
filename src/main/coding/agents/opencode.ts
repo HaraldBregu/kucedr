@@ -23,6 +23,7 @@ import { hidden } from './hidden';
 import { installed } from './installed';
 import { opencodeData } from '../../shared/opencode_data';
 import { OPENCODE_READS } from '../../shared/opencode_reads';
+import { phrase } from '../../phrase';
 
 // OpenCode's reasoning variants from least to most; Kucedr's effort maps onto the nearest one a model has.
 const EFFORTS = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
@@ -58,7 +59,7 @@ const start = (cwd: string, config: Config = {}, signal?: AbortSignal): Promise<
 		let output = '';
 		const timer = setTimeout(() => {
 			close();
-			reject(new Error('OpenCode did not start within 30 seconds.'));
+			reject(new Error(phrase('openCodeSlow')));
 		}, 30_000);
 		const read = (data: Buffer): void => {
 			output = (output + data.toString()).slice(-4000);
@@ -75,7 +76,7 @@ const start = (cwd: string, config: Config = {}, signal?: AbortSignal): Promise<
 		server.stderr.on('data', read);
 		server.stdout.on('close', () => {
 			clearTimeout(timer);
-			reject(new Error(`OpenCode stopped. ${output.trim()}`.trim()));
+			reject(new Error(`${phrase('openCodeStopped')} ${output.trim()}`.trim()));
 		});
 		server.on('error', (error) => {
 			clearTimeout(timer);
@@ -111,7 +112,7 @@ const ask = async (io: HostIO, question: string, options?: readonly string[], pr
 		questions: [{ id: 'answer', question, ...(options ? { options } : provider ? { secret: true, provider } : {}) }],
 	});
 	const answer = response.answers?.answer;
-	if (!response.approved || !answer) throw new Error('Sign-in cancelled.');
+	if (!response.approved || !answer) throw new Error(phrase('agentSignInCancelled'));
 	return answer;
 };
 
@@ -125,11 +126,11 @@ const login: AgentModule['login'] = async (home, _apiKey, io) => {
 			client.provider.auth(undefined, { throwOnError: true }),
 		]);
 		const providers = [...listed.all].sort((left, right) => left.name.localeCompare(right.name));
-		const name = await ask(io, 'Choose the provider OpenCode signs in to.', providers.map((provider) => provider.name));
+		const name = await ask(io, phrase('agentChooseProvider', { name: 'OpenCode' }), providers.map((provider) => provider.name));
 		const provider = providers.find((item) => item.name === name);
-		if (!provider) throw new Error(`OpenCode has no provider ${name}.`);
-		const choices = methods[provider.id] ?? [{ type: 'api' as const, label: 'API key' }];
-		const label = choices.length > 1 ? await ask(io, `Sign in to ${provider.name} with`, choices.map((method) => method.label)) : '';
+		if (!provider) throw new Error(phrase('agentNoProvider', { agent: 'OpenCode', name }));
+		const choices = methods[provider.id] ?? [{ type: 'api' as const, label: phrase('agentKey') }];
+		const label = choices.length > 1 ? await ask(io, phrase('agentSignInWith', { name: provider.name }), choices.map((method) => method.label)) : '';
 		const index = Math.max(0, choices.findIndex((method) => method.label === label));
 		const method = choices[index];
 		const inputs: Record<string, string> = {};
@@ -141,7 +142,7 @@ const login: AgentModule['login'] = async (home, _apiKey, io) => {
 		}
 		const extra = Object.keys(inputs).length ? inputs : undefined;
 		if (method.type === 'api') {
-			const key = await ask(io, `Paste your ${provider.name} API key.`, undefined, provider.id);
+			const key = await ask(io, phrase('agentPasteKey', { name: provider.name }), undefined, provider.id);
 			await client.auth.set({ providerID: provider.id, auth: { type: 'api', key, ...(extra ? { metadata: extra } : {}) } });
 			return { configured: true, type: 'api_key', source: provider.id };
 		}
@@ -149,12 +150,12 @@ const login: AgentModule['login'] = async (home, _apiKey, io) => {
 			{ providerID: provider.id, method: index, ...(extra ? { inputs: extra } : {}) },
 			{ throwOnError: true }
 		);
-		if (!started) throw new Error(`OpenCode cannot sign in to ${provider.name} with ${method.label}.`);
+		if (!started) throw new Error(phrase('openCodeNoSignIn', { name: provider.name, method: method.label }));
 		io.auth({ type: 'auth-url', url: started.url, ...(started.instructions ? { instructions: started.instructions } : {}) });
-		const code = started.method === 'code' ? await ask(io, started.instructions || 'Paste the code from the browser.') : '';
+		const code = started.method === 'code' ? await ask(io, started.instructions || phrase('openCodePasteCode')) : '';
 		// Without a code to paste, OpenCode answers once the browser has signed in, or the sign-in was cancelled.
 		await client.provider.oauth.callback({ providerID: provider.id, method: index, ...(code ? { code } : {}) }).catch((error: unknown) => {
-			throw io.signal.aborted ? new Error('Sign-in cancelled.') : error;
+			throw io.signal.aborted ? new Error(phrase('agentSignInCancelled')) : error;
 		});
 		return { configured: true, type: 'oauth', source: provider.id };
 	} finally {
@@ -262,7 +263,7 @@ const runOpencode: SdkAdapter = async (run, io) => {
 		// A subagent's session takes over only what the session's rules deny, so every agent gets what they allow and ask too.
 		permission: Object.fromEntries(permission.filter((rule) => rule.pattern === '*').map((rule) => [rule.permission, rule.action])),
 	});
-	const cancelled = (): Error => new Error('OpenCode run cancelled.');
+	const cancelled = (): Error => new Error(phrase('harnessCancelled', { name: 'OpenCode' }));
 	let finish!: () => void;
 	let fail!: (error: Error) => void;
 	// Once the run ends it takes no more corrections; the chat agent's next one starts a new turn.
@@ -466,7 +467,7 @@ const runOpencode: SdkAdapter = async (run, io) => {
 		const { stream } = await client.event.subscribe(undefined, { signal: events.signal, sseMaxRetryAttempts: 1 });
 		void (async () => {
 			for await (const event of stream) handle(event as Event);
-			fail(io.signal.aborted ? cancelled() : new Error('OpenCode stopped.'));
+			fail(io.signal.aborted ? cancelled() : new Error(phrase('openCodeStopped')));
 		})().catch((error: unknown) => fail(error instanceof Error ? error : new Error(String(error))));
 		await Promise.race([ready, done]);
 		abort = () => {

@@ -9,6 +9,7 @@ import type { CodingHarness, HarnessContext, HarnessOptions } from './types';
 import { killTree } from './tree';
 import { stores } from '../stores';
 import { workerPath } from '../../shared/worker_path';
+import { phrase, spoken } from '../../phrase';
 
 interface Listener {
 	readonly signal?: AbortSignal;
@@ -27,7 +28,7 @@ export class SdkHarness implements CodingHarness {
 		try {
 			return (await this.host(context.held?.attach ? undefined : this.turn(input, context), { signal: context.signal, context })) as string;
 		} catch (error) {
-			if (context.signal.aborted) throw new Error(`${this.options.name} run cancelled.`, { cause: error });
+			if (context.signal.aborted) throw new Error(phrase('harnessCancelled', { name: this.options.name }), { cause: error });
 			throw error;
 		}
 	}
@@ -38,7 +39,7 @@ export class SdkHarness implements CodingHarness {
 		const model = sdk.setup === 'model' ? sdk.model(context.settings) : undefined;
 		const apiKey = sdk.setup === 'model' ? undefined : this.options.getApiKey();
 		if (sdk.setup === 'key' && !apiKey)
-			throw new Error(`Save an API key for ${this.options.name} in Settings > Coding.`);
+			throw new Error(phrase('harnessSaveKey', { name: this.options.name }));
 		return {
 			type: 'run',
 			entry: sdk.entry,
@@ -168,7 +169,7 @@ export class SdkHarness implements CodingHarness {
 		const abort = (): void => {
 			post({ type: 'abort' });
 			// An agent that does not stop by itself is ended below; the agents daemon tells nobody when it does that.
-			stopTimer = setTimeout(() => fail(new Error(`${this.options.name} did not stop.`)), 3000);
+			stopTimer = setTimeout(() => fail(new Error(phrase('harnessNotStopped', { name: this.options.name }))), 3000);
 		};
 		signal?.addEventListener('abort', abort, { once: true });
 		const steers = new Map<string, (taken: boolean) => void>();
@@ -185,7 +186,7 @@ export class SdkHarness implements CodingHarness {
 			return await new Promise<unknown>((resolve, reject) => {
 				fail = reject;
 				listen((reply) => {
-					if (reply.type === 'exit') reject(new Error(`${this.options.name} stopped (${reply.code}).`));
+					if (reply.type === 'exit') reject(new Error(phrase('harnessStopped', { name: this.options.name, code: reply.code })));
 					else if (reply.type === 'done') resolve(reply.output);
 					else if (reply.type === 'error') reject(new Error(reply.message));
 					else if (reply.type === 'steered') {
@@ -221,7 +222,9 @@ export class SdkHarness implements CodingHarness {
 							})
 							.then((response) => post({ type: 'approval', requestId: reply.requestId, response }));
 				});
-				if (message) post(message);
+				if (!message) return;
+				post({ type: 'phrases', texts: spoken.texts });
+				post(message);
 			});
 		} finally {
 			signal?.removeEventListener('abort', abort);

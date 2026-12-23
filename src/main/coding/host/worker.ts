@@ -3,6 +3,7 @@ import type { CoderInteractionResponse } from '../../../shared/coding_types';
 import { processLevels } from '../harness/levels';
 import { stopProcesses } from '../harness/stop';
 import type { AgentModule, FromHost, HostCall, HostIO, ToHost } from './protocol';
+import { phrase, spoken } from '../../phrase';
 
 // Runs one coding-agent SDK turn in a process of its own, so a hang or crash in the agent or its tools never takes down the
 // app and Stop can end it by killing the process: a utility process of the app or, for a bot's turn, one of the agents
@@ -65,7 +66,7 @@ const call = async (agent: AgentModule, message: HostCall): Promise<unknown> => 
 		return agent.catalog ? agent.catalog(message.home, message.apiKey, message.terminal) : agent.check?.(message.home);
 	if (message.method === 'commands') return agent.commands?.(message.home, message.apiKey) ?? [];
 	if (message.method === 'login') {
-		if (!agent.login) throw new Error('Save an API key to connect this harness.');
+		if (!agent.login) throw new Error(phrase('harnessKey'));
 		return agent.login(message.home, message.apiKey, io);
 	}
 	if (message.method === 'logout') return agent.logout?.(message.home, message.account);
@@ -78,7 +79,8 @@ controller.signal.addEventListener('abort', () => {
 });
 
 const handle = (message: ToHost): void => {
-	if (message.type === 'approval') {
+	if (message.type === 'phrases') spoken.texts = message.texts;
+	else if (message.type === 'approval') {
 		approvals.get(message.requestId)?.(message.response);
 		approvals.delete(message.requestId);
 	} else if (message.type === 'steer') {
