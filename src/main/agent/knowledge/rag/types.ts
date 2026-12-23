@@ -53,6 +53,7 @@ export interface RagManifest {
 	dimensions: number;
 	completedAt: string;
 	embeddingRecipient?: string;
+	seed?: string;
 	mirrorRecipient?: string;
 	folders?: string[];
 }

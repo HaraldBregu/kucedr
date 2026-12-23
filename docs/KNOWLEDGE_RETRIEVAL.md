@@ -219,7 +219,8 @@ Today's 846 ms comes on top of the embedding network call, and it blocks the mai
 - Keyword search runs while the embedding request is in flight. The results are merged with vector hits by reciprocal rank fusion (k = 60), from 50 candidates per list.
 
 **Step 4, fast reindexing**
-- A new table, `rag_sources`, stores each source's size, modification time, stamp (chunk version and embedding recipient) and fingerprint.
+- A new table, `rag_sources`, stores each source's size, modification time, stamp (chunk version and embedding service) and fingerprint.
+  - The embedding service is the provider, the model and the address, without the API key (since 2026-12-23). After a new key the user confirms the disclosure again, and the index stays as it is. An index from an earlier version is taken over while the key it was made with is still saved.
   - A file whose size and modification time match, with the same stamp and rows still in the index, is reused without reading it.
   - A file whose time changed but whose text did not is still reused by its fingerprint.
 - `publish` no longer re-inserts reused rows. It moves them to the new generation with one `UPDATE` per source, inside the same transaction, so a failed run still leaves the old index active.

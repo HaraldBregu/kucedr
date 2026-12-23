@@ -1,4 +1,5 @@
 import cron, { type ScheduledTask } from 'node-cron';
+import { adoptRagManifest } from './adopt';
 import { cancelRagIndexing } from './cancel';
 import { ragJob } from './job';
 import { runRagIndexing } from './run';
@@ -71,6 +72,7 @@ function schedule(): void {
 	tasks.delete(workspace.id);
 	const logger = scheduleLogger;
 	const configuration = getRagConfiguration();
+	adoptRagManifest(configuration);
 	if (
 		!logger ||
 		configuration.enabled !== true ||

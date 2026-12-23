@@ -3,8 +3,8 @@ import { ragJob } from './job';
 import { getRagNextRun } from './rag_schedule';
 import { getRagConfiguration } from './rag_store';
 import { ragVectorStore } from './vector';
-import { readRagManifest } from './rag_manifest';
-import { ragRecipient } from './recipient';
+import { adoptRagManifest } from './adopt';
+import { ragService } from './service';
 import path from 'node:path';
 
 export function getRagStatus(): RagStatus {
@@ -13,7 +13,7 @@ export function getRagStatus(): RagStatus {
 	const store = ragVectorStore();
 	try {
 		const index = store.getIndex(configuration.indexName);
-		const manifest = readRagManifest(configuration.indexName);
+		const manifest = adoptRagManifest(configuration);
 		const sourceStats = index ? store.summary(configuration.indexName).byPath : [];
 		let requiresIndexing = Boolean(
 			index &&
@@ -24,14 +24,7 @@ export function getRagStatus(): RagStatus {
 			try {
 				requiresIndexing ||= Boolean(
 					(manifest.embeddingRecipient &&
-						manifest.embeddingRecipient !==
-							ragRecipient(
-								'embedding',
-								index.providerId,
-								index.modelId,
-								configuration.indexName,
-								configuration
-							)) ||
+						manifest.embeddingRecipient !== ragService(index.providerId, index.modelId)) ||
 					(manifest.folders &&
 						JSON.stringify(manifest.folders) !== JSON.stringify(configuration.folders))
 				);

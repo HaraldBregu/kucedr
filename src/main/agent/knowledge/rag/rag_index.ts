@@ -4,7 +4,9 @@ import { createRagMirror } from './mirror';
 import { assertRagConsent } from './consent';
 import { assertRagCurrent } from './current';
 import { validateVector } from './validate';
+import { adoptRagManifest } from './adopt';
 import { ragRecipient } from './recipient';
+import { ragService } from './service';
 import { purgeRagManifest } from './rag_manifest_purge';
 import { isLocalRagDatabase } from '../../../../shared/rag_database';
 import type { RagSkipped } from '../../../../shared/rag_status';
@@ -18,7 +20,7 @@ import {
 import { SelectedEmbeddingProvider } from './embedding';
 import { normalizeRagIndexName } from './rag_index_name';
 import { collectRagSources } from './source';
-import { readRagManifest, writeRagManifest } from './rag_manifest';
+import { writeRagManifest } from './rag_manifest';
 import { getRagConfiguration } from './rag_store';
 import { chunkSpans } from './spans';
 import { ragVectorStore } from './vector';
@@ -53,13 +55,12 @@ export async function indexRag(
 		throw new Error('Select an embedding provider and model before indexing.');
 	}
 	assertRagConsent(configuration, providerId, modelId, selectedIndexName, true);
-	const embeddingRecipient = ragRecipient(
-		'embedding',
-		providerId,
-		modelId,
-		selectedIndexName,
-		configuration
-	);
+	const embeddingRecipient = ragService(providerId, modelId);
+	const previous = adoptRagManifest(configuration);
+	const seed =
+		previous?.embeddingRecipient === embeddingRecipient && previous.seed
+			? previous.seed
+			: embeddingRecipient;
 
 	const mirror = isLocalRagDatabase(configuration)
 		? undefined
@@ -80,7 +81,7 @@ export async function indexRag(
 	const pending: Omit<VectorRecord, 'vector'>[] = [];
 	const sending: Promise<void>[] = [];
 	const skipped: RagSkipped[] = [];
-	const stamp = `${VERSION}\0${embeddingRecipient}`;
+	const stamp = `${VERSION}\0${seed}`;
 	const active = vectorStore.getIndex(selectedIndexName);
 	const concurrency = Math.max(
 		1,
@@ -192,7 +193,7 @@ export async function indexRag(
 			const sourceFingerprint = segments
 				? createHash('sha256')
 						.update(`${VERSION}\0`)
-						.update(embeddingRecipient)
+						.update(seed)
 						.update('\0')
 						.update(shown)
 						.update('\0')
@@ -266,7 +267,7 @@ export async function indexRag(
 		const mirrorRecipient = mirror
 			? ragRecipient('mirror', providerId, modelId, selectedIndexName, configuration)
 			: undefined;
-		const manifest = dependencies.scheduled ? readRagManifest(selectedIndexName) : undefined;
+		const manifest = dependencies.scheduled ? previous : undefined;
 		if (
 			active &&
 			manifest?.activeNamespace === active.generation &&
@@ -321,6 +322,7 @@ export async function indexRag(
 			dimensions,
 			completedAt,
 			embeddingRecipient,
+			seed,
 			mirrorRecipient,
 			folders: [...sources],
 		});

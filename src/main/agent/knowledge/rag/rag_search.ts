@@ -6,8 +6,8 @@ import { SelectedEmbeddingProvider } from './embedding';
 import { normalizeRagIndexName } from './rag_index_name';
 import { ragVectorStore } from './vector';
 import { validateVector } from './validate';
-import { readRagManifest } from './rag_manifest';
-import { ragRecipient } from './recipient';
+import { adoptRagManifest } from './adopt';
+import { ragService } from './service';
 import { assertRagCurrent } from './current';
 import type { RagMatch, RagSearchDependencies, VectorHit } from './types';
 
@@ -59,18 +59,11 @@ export async function searchRag(
 				'The embedding model changed. Rebuild the selected Knowledge index before searching.'
 			);
 		assertRagConsent(configuration, index.providerId, index.modelId, selectedIndexName);
-		const manifest = readRagManifest(selectedIndexName);
+		const manifest = adoptRagManifest(configuration);
 		if (
 			manifest?.activeNamespace === index.generation &&
 			((manifest.embeddingRecipient &&
-				manifest.embeddingRecipient !==
-					ragRecipient(
-						'embedding',
-						index.providerId,
-						index.modelId,
-						selectedIndexName,
-						configuration
-					)) ||
+				manifest.embeddingRecipient !== ragService(index.providerId, index.modelId)) ||
 				(manifest.folders &&
 					JSON.stringify(manifest.folders) !== JSON.stringify(configuration.folders)))
 		)
