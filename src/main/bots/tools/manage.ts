@@ -91,7 +91,7 @@ export const botProperties = z.strictObject({
 			modelId: z.string().min(1).optional().describe("One of that agent's models; its own default when left out, which is usually right."),
 			effort: z.enum(CODING_THINKING_LEVELS).optional().describe("How hard it thinks; the agent's own default when left out."),
 			toolMode: z.enum(['coding', 'auto']).optional().describe("coding: it asks before it changes files or runs commands; auto: it does both without asking. When left out, a bot that has one keeps it, and a new one takes the agent's own setting; in a terminal it then asks first."),
-			plan: z.boolean().optional().describe('It only plans and changes nothing; every coding agent has it.'),
+			plan: z.boolean().optional().describe('It only plans and changes nothing; every coding agent has it. When left out, a bot that only plans goes on so; false ends it.'),
 			fast: z.boolean().optional().describe("Faster, pricier answers, on the Codex models that have them; not in a terminal."),
 			ultra: z.boolean().optional().describe("It splits big work over many agents of its own: Claude's ultracode, Codex's ultra effort. In a terminal, Claude's only."),
 			worktree: z.boolean().optional().describe('Cline only: each chat works in a detached git worktree of its own, so the files stay untouched; not in a terminal.'),
@@ -244,7 +244,7 @@ export async function manage(
 				rest.harness === null || (rest.model && !rest.harness)
 					? undefined
 					: rest.harness
-						? { ...(rest.harness.id === current.harness?.id ? { toolMode: current.harness.toolMode } : {}), ...rest.harness }
+						? { toolMode: current.harness?.toolMode, plan: current.harness?.plan, ...rest.harness }
 						: current.harness,
 			// A model or a coding agent given takes the place of a voice model.
 			voice: rest.model || rest.harness ? undefined : current.voice,

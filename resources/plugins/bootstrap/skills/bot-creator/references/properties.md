@@ -35,7 +35,7 @@ Names are matched ignoring case. Every entry is checked before any is saved.
 | `skills` | Optional | Names of installed skills the bot may load, from `skill` action `list`; none when left out. | Replaces the list. |
 | `model` | Optional | `{ "providerId": "...", "modelId": "..." }`; the app default when left out. | Sets the model and takes the bot off a coding agent. |
 | `effort` | Optional | `none`, `instant`, `minimal`, `low`, `medium`, `high`, `xhigh` or `max`, for a model. Only when the user asks. | Replaces it. |
-| `harness` | Optional | A coding agent the bot runs on. See `harness.md`. | Replaces the whole setting: send every part that stays. `null` puts the bot back on a model. |
+| `harness` | Optional | A coding agent the bot runs on. See `harness.md`. | Replaces the setting: send every part that stays; only `toolMode` and `plan` are kept when left out. `null` puts the bot back on a model. |
 | `transcription` | Optional | `{ "providerId": "...", "modelId": "..." }`, the speech-to-text model for what the user dictates in its chats; the one in Settings when left out. | Replaces it. |
 | `folder` | Optional | The absolute path of an existing folder the bot works in, in place of the workspace files. Not the home folder or one above it, not Kucedr's data, not inside or around another workspace's folder. | `null` puts it back on the workspace files. |
 | `tasks` | Optional | Up to 20 background tasks. See `tasks.md`. On create, no task has an `id`. | Replaces the whole list: every task that stays keeps its `id`; a new one has none; `[]` removes them all. |
