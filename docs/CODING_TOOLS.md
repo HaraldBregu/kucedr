@@ -554,7 +554,8 @@ and as the program of a bot's terminal ([terminal/opencode.ts](../src/main/termi
   SDK speaks to 1.x only, so a bot's chat on it is refused with that reason, and Settings > Coding says so
   (`coding/agents/supported.ts`).
 - **Limits.** OpenCode waits for a usage limit by itself, for hours when a plan is used up. The chat is told, and
-  the turn ends when the wait is longer than five minutes.
+  the turn ends when its waits add up to more than five minutes. A subagent has a session of its own: its limits and
+  requests count for the turn too, also those of one the agent goes on with.
 - Checked outside the app against the installed opencode 1.15.12 and a scripted model: every mode, approvals,
   corrections, stop, questions, provider errors, API-key sign-in and sign-out, an OAuth start cancelled, the
   real terminal launch with the hook server in a PTY, and workers killed during the server's start. Not run in
@@ -576,7 +577,7 @@ Found by an audit of all bots and checked by reading and typecheck, most of it n
   say (six when not set), and shortens its conversation when the model's context is full
   (`coding/agents/shorten.ts`): what the user wrote and the newest rest stay, of what came before only what the
   agent said. Its worktree stays when its chat is cleared while it holds changes that are not committed or
-  commits on no branch.
+  commits on no branch. A folder that git ignores gets none, since git would not see what is made there.
 - **Requests** of a turn go to the chat that handed the work over one at a time, and name the page, search or
   notebook they are for.
 - **Pictures with a goal** are refused on Codex, which drops them.

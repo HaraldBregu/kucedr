@@ -79,11 +79,12 @@ All notable changes to this project are documented in this file.
 - The chats of a bot on a coding agent start over in the new folder when the bot's folder changes. The agent went on in the old one, and once that was gone every message failed.
 - A bot that waits for an answer, or for work it handed to another bot, cannot be moved to another workspace until that is over.
 - A bot copied or moved to another workspace no longer keeps a folder, or a task that watches one, that the new workspace does not have.
-- In a terminal of a bot on Codex that asks first, only you answer, whatever reviewer your Codex settings name. In one a bot opened itself, your Codex hooks are off and tools you once allowed for good ask again, and a folder that allows such tools itself is one that Codex has you confirm at each start.
+- In a terminal of a bot on Codex that asks first, only you answer, whatever reviewer your Codex settings name. In one a bot opened itself, your Codex hooks are off and tools you once allowed for good ask again, and a folder that allows tools or commands itself, or lies in a repository that does, is one that Codex has you confirm at each start.
 - In a bot's terminal, tools set to Ask first and a task for another person's bot are refused with the reason, since nobody can be asked there. The bot says in its reply what it wanted to do; in its own chat the same asks you.
 - Changing `.opencode`, `opencode.json`, `.cline` or `.clinerules` asks you first, as `.claude` and `.codex` do. OpenCode and Cline run code that stands there.
 - A bot on OpenCode that asks first or plans does not work in a folder that has OpenCode plugins of its own, and says so, because OpenCode runs them without asking. A bot cannot open an OpenCode terminal there either; you can.
 - A bot on OpenCode with no model picked offers no effort, since OpenCode takes one only together with a model.
+- Retry and Regenerate ask you first whenever more goes than that reply, such as the answer to a bot's result that came after it, and say what happens.
 
 ### Fixed
 
@@ -194,7 +195,7 @@ All notable changes to this project are documented in this file.
 - Moving a bot to another workspace closes its terminals, which went on in the old one.
 - A bot on Cline goes on when its chat has filled the model's context, runs with the effort picked for it, stops after as many mistakes in a row as its Retries say, six unless you set them, knows its folder, can open pictures, and keeps a worktree that holds work when its chat is cleared.
 - A bot on a coding agent says what to do when its model or agent is not offered any more. Cline went on with a model of another account, and Pi with its own default.
-- A bot on OpenCode says in its chat when it waits for a usage limit, and ends its turn when the waits add up to more than five minutes. With OpenCode 2 it says that its chats need version 1.
+- A bot on OpenCode says in its chat when it or a subagent waits for a usage limit, and ends its turn when the waits add up to more than five minutes. What a subagent asks that it goes on with reaches you, where the turn waited for ever. With OpenCode 2 it says that its chats need version 1.
 - The chat of a bot on a coding agent goes back to the agent's default model when you pick it, gets the bot's memory again when its first turn was stopped, and can be cleared or deleted when its agent is no longer installed.
 - Codex says that it takes no pictures together with a goal. They were dropped without a word.
 - A chat with a bot on Claude that rested for more than 30 days can go on.
@@ -210,13 +211,13 @@ All notable changes to this project are documented in this file.
 - The runs of a background task that started again while an earlier one waited are listed with how each ended.
 - Stopping a bot also stops a start that waits for the network.
 - A task that starts after another bot no longer starts by a turn that bot's terminal began by itself.
-- A bot's result is not told again after a restart to a chat that went on with it.
-- A bot's result that arrives in the open chat leaves the rest of the window alone. It ended dictation, moved the focus into the prompt, scrolled to the end, closed a message you were editing and took away a reply that had failed.
+- A bot's result is told once after a restart: not again to a chat that went on with it, and not twice when the work failed as Kucedr started.
+- A bot's result that arrives in the open chat leaves the rest of the window alone. It ended dictation, moved the focus into the prompt, scrolled to the end, closed a message you were editing and took away a reply that had failed or that you had stopped.
 - A message you write while a reply is running is sent once and never lost when you open another chat, another workspace or Settings before it was taken. It comes back in the prompt of its chat when the reply ends without it.
 - What a stopped reply still writes no longer ends up in the next one.
 - Retry in a chat with a coding agent sends the files of the message again.
 - When a conversation gets too long for OpenCode and it shortens it, the reply still comes, without its notes in it.
-- A bot on Cline with a worktree works in a folder that is not committed yet, and what it reads there is checked against the worktree.
+- A bot on Cline with a worktree works in a folder that is not committed yet, and what it reads there is checked against the worktree. In a folder that git ignores it says that a worktree would not keep its work, which was deleted with the chat.
 - A bot can open an OpenCode terminal also when node is on the PATH of your shell only.
 
 ## [1.3.0] - 2026-12-21
