@@ -11,12 +11,12 @@ A bot can answer through a coding agent, in place of a model. The agent brings i
 | Field | Rule |
 |---|---|
 | `id` | Required. The coding agent: `claude`, `codex`, `cline`, `pi` or `opencode`. One the user signed in to in Settings → Coding works in the bot's chat; one that is not signed in is saved with `terminal: true`, where the user signs in with the agent's own program. There is no action that lists the signed-in ones: ask the user. |
-| `modelId` | One of that agent's models. Leave it out unless the user names one: the agent's default is usually right. A wrong one is refused with the agent's models. |
+| `modelId` | One of that agent's models. Leave it out unless the user names one: the agent's default is usually right. A wrong one is refused with the agent's models. For `claude` with `terminal: true` it is not checked: give `opus`, `sonnet`, `haiku`, `fable` or a full model id. |
 | `effort` | `off`, `minimal`, `low`, `medium`, `high`, `xhigh` or `max`: the agent's thinking levels, not the model efforts. The agent's default when left out. |
 | `toolMode` | `coding`: it asks before it changes files or runs commands; `auto`: it does both without asking. The agent's own setting in Settings → Coding when left out. Set `auto` only when the user asks. |
 | `plan` | `true`: it only plans and changes nothing. Every agent has it. |
 | `fast` | `true`: faster, pricier answers, on the Codex models that have them. |
-| `ultra` | `true`: it splits big work over many agents of its own (Claude's ultracode, Codex's ultra effort). |
+| `ultra` | `true`: it splits big work over many agents of its own (Claude's ultracode, Codex's ultra effort). In a terminal, Claude's only. |
 | `worktree` | Cline only. `true`: each chat works in a detached git worktree of its own, so the files stay untouched. |
 | `retries` | Cline only. Mistakes in a row before it gives up, 1-50. |
 | `terminal` | `true`: the bot's chats show the agent's own program in a terminal, with all of its commands. See below. |

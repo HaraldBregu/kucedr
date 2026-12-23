@@ -12,7 +12,7 @@ export const coding: CodingApi = {
 		if (!isCodingSettings(settings)) throw new Error('Invalid coding settings.');
 		return typedInvokeUnwrap(CodingChannels.saveSettings, settings);
 	},
-	listModels: (runtime) => typedInvokeUnwrap(CodingChannels.listModels, runtime),
+	listModels: (runtime, terminal) => typedInvokeUnwrap(CodingChannels.listModels, runtime, terminal),
 	listCommands: (runtime) => typedInvokeUnwrap(CodingChannels.listCommands, runtime),
 	connect: (onEvent, runtime) => {
 		const unsubscribe = typedOn(CodingChannels.authEvent, (event) => onEvent?.(event));

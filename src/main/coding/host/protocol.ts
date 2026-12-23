@@ -75,6 +75,7 @@ export interface HostCall {
 	readonly apiKey?: string;
 	readonly sessionId?: string;
 	readonly account?: string;
+	readonly terminal?: boolean;
 }
 
 export type ToHost =
@@ -132,11 +133,12 @@ export interface AgentCatalog {
 
 // What an agent plugin's entry exports by default. `check` confirms the agent is installed and
 // signed in; agents with their own models and accounts export `catalog`, `login` and `logout`.
-// `logout` with an account signs out of that one provider only.
+// `logout` with an account signs out of that one provider only, and `catalog` with terminal, which only Claude heeds, tells what the
+// user's own Claude Code offers with their own sign-in.
 export interface AgentModule {
 	readonly run: SdkAdapter;
 	readonly check?: (home: string) => Promise<void>;
-	readonly catalog?: (home: string, apiKey?: string) => Promise<AgentCatalog>;
+	readonly catalog?: (home: string, apiKey?: string, terminal?: boolean) => Promise<AgentCatalog>;
 	/** The agent's own slash commands, for agents that take them as a message. */
 	readonly commands?: (home: string, apiKey?: string) => Promise<CodingCommand[]>;
 	readonly login?: (home: string, apiKey: string | undefined, io: HostIO) => Promise<AgentLogin>;

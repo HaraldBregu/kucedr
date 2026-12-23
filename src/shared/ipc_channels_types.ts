@@ -88,7 +88,7 @@ export interface CodingInvokeChannelMap {
 		result: import('./coding_types').CodingSettings;
 	};
 	[CodingChannels.listModels]: {
-		args: [runtime?: import('./coding_types').CoderHarness];
+		args: [runtime?: import('./coding_types').CoderHarness, terminal?: boolean];
 		result: import('./coding_types').CodingCatalog;
 	};
 	[CodingChannels.listCommands]: {

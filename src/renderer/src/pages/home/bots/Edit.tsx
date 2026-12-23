@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactElement, type ReactNode } from 'react';
-import { Bot as BotIcon, ChevronRight, Cpu, Folder, ImageUp, Library, ListTodo, Loader2, Mic, Network, Pencil, Play, Plus, Puzzle, Shield, Sparkles, Wrench, X } from 'lucide-react';
+import { useEffect, useId, useRef, useState, type CSSProperties, type MouseEvent, type ReactElement, type ReactNode } from 'react';
+import { Bot as BotIcon, ChevronRight, Cpu, Folder, ImageUp, Library, ListTodo, Loader2, Mic, Network, Pencil, Play, Plus, Puzzle, Shield, Sparkles, Workflow, Wrench, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import {
 	BOT_DESCRIPTION_MAX,
@@ -29,6 +29,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { loadable } from '@/lib/loadable';
 import { cn } from '@/lib/utils';
@@ -42,6 +43,7 @@ import type { SkillInfo } from '@shared/skills_types';
 import { terminalPrograms } from '@shared/terminal';
 import { libraryFileUrl } from '@/pages/library/url';
 import { MediaModel } from '../../workspace/MediaModel';
+import { useClaude } from './claude';
 import { Picker, type PickerGroup } from './Picker';
 import { BOT_TOOL_GROUPS } from './tools';
 import { BotMemory } from './Memory';
@@ -123,6 +125,8 @@ export function BotEdit({
 	const [groups, setGroups] = useState<ModelGroup[]>([]);
 	// The coding agent that answers in place of Kucedr's own agent, with its model; an empty model is the agent's own in Settings > Coding.
 	const [harness, setHarness] = useState<NonNullable<Bot['harness']> & { readonly modelId: string }>();
+	const claude = useClaude(Boolean(harness?.terminal));
+	const ultraId = useId();
 	// The coding agents with the models they can run; one that is not signed in has none.
 	const [agents, setAgents] = useState<
 		{ id: string; name: string; icon?: string; iconDark?: string; features?: CodingHarnessInfo['features']; fallback: string; models: ({ id: string; name: string; thinkingLevels?: readonly CodingThinkingLevel[] } & Pick<CodingModel, 'fast' | 'ultra'>)[] }[]
@@ -246,11 +250,13 @@ export function BotEdit({
 			})
 			.catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)));
 	};
-	const agent = agents.find((group) => group.id === harness?.id);
 	// The coding agents a bot can run on: signed in, or the one it runs on already; a terminal bot's, installed here.
 	const signed = agents.filter((group) => group.models.length > 0 || group.id === harness?.id);
-	const terminals = agents.filter((group) => programs.includes(group.id) || group.id === harness?.id);
+	const terminals = agents
+		.filter((group) => programs.includes(group.id) || group.id === harness?.id)
+		.map((group) => (group.id === 'claude' && claude.models.length ? { ...group, models: claude.models } : group));
 	const ready = harness?.terminal ? terminals : signed;
+	const agent = ready.find((group) => group.id === harness?.id);
 	// A coding agent's efforts are its model's own; none picked leaves the agent's effort in Settings > Coding.
 	const thinking = (agent?.models.find((item) => item.id === harness?.modelId)?.thinkingLevels ?? CODING_THINKING_LEVELS).filter((level) => level !== 'off');
 	const efforts = harness ? { levels: thinking, fallback: undefined } : effortLevels(groups, model.providerId, model.modelId);
@@ -602,7 +608,12 @@ export function BotEdit({
 							touch();
 							if (value === 'agent') return setHarness(undefined);
 							const terminal = value === 'terminal' || undefined;
-							setHarness(harness ? { ...harness, terminal } : { id: (terminal ? terminals : signed)[0].id, modelId: '', toolMode: 'coding', terminal });
+							const kept = terminal || signed.find((group) => group.id === harness?.id)?.models.some((item) => item.id === harness?.modelId);
+							setHarness(
+								harness
+									? { ...harness, terminal, modelId: kept ? harness.modelId : '', ultra: terminal && harness.ultra }
+									: { id: (terminal ? terminals : signed)[0].id, modelId: '', toolMode: 'coding', terminal }
+							);
 						}}
 					>
 						<SelectTrigger className="w-auto" aria-label={t('bots.type', 'Type')}>
@@ -633,7 +644,7 @@ export function BotEdit({
 						onChange={(providerId, modelId) => {
 							touch();
 							if (!harness) return setModel({ providerId, modelId });
-							const next = agents.find((group) => group.id === providerId);
+							const next = ready.find((group) => group.id === providerId);
 							const picked = next?.models.find((item) => item.id === (modelId || next.fallback));
 							setHarness({
 								...harness,
@@ -642,7 +653,7 @@ export function BotEdit({
 								effort: undefined,
 								plan: harness.plan && next?.features?.includes('plan'),
 								fast: harness.fast && picked?.fast,
-								ultra: harness.ultra && picked?.ultra,
+								ultra: harness.ultra && (harness.terminal ? claude.ultra(providerId, modelId) : picked?.ultra),
 							});
 						}}
 						disabled={harness ? ready.length === 0 : groups.length === 0}
@@ -657,9 +668,22 @@ export function BotEdit({
 						}}
 						showFieldLabel={false}
 						buttonClassName="h-8 max-w-56 gap-1.5 px-2 text-sm font-normal text-muted-foreground shadow-none hover:text-foreground [&>svg:last-child]:hidden"
-						labels={{ label: t('bots.model', 'Model') }}
+						labels={{ label: t('bots.model', 'Model'), placeholder: harness?.modelId || undefined }}
 					/>
 				</BotRow>
+				{harness?.terminal && claude.ultra(harness.id, harness.modelId) && (
+				<BotRow icon={Workflow} title={<Label htmlFor={ultraId} title={t('bots.ultraTip', 'Split big work over many agents of its own')} className="text-sm font-normal">{t('bots.ultracode', 'Ultracode')}</Label>}>
+					<Switch
+						id={ultraId}
+						checked={Boolean(harness.ultra)}
+						onCheckedChange={(ultra) => {
+							setHarness({ ...harness, ultra });
+							touch();
+						}}
+						className="shrink-0"
+					/>
+				</BotRow>
+				)}
 				{!harness?.terminal && (
 				<BotRow icon={Mic} title={<span title={t('bots.transcriptionHint', "Writes down what you dictate in the bot's chats.")}>{t('bots.transcription', 'Transcription model')}</span>}>
 					<ModelProviderSelect

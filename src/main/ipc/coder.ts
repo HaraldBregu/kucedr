@@ -57,9 +57,9 @@ export class CoderIpc implements IpcModule<CodingIpcDependencies> {
 			if (!isCodingSettings(settings)) throw new Error('Invalid coding settings.');
 			return coding.saveSettings(settings);
 		});
-		registerQueryWithEvent(CodingChannels.listModels, (event, runtime) => {
+		registerQueryWithEvent(CodingChannels.listModels, (event, runtime, terminal) => {
 			assertCodingCaller(event);
-			return coding.listModels(runtime);
+			return coding.listModels(runtime, terminal === true);
 		});
 		registerQueryWithEvent(CodingChannels.listCommands, (event, runtime) => {
 			assertCodingCaller(event);

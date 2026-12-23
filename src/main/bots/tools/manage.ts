@@ -91,7 +91,7 @@ export const botProperties = z.strictObject({
 			toolMode: z.enum(['coding', 'auto']).optional().describe("coding: it asks before it changes files or runs commands; auto: it does both without asking. The agent's own setting when left out."),
 			plan: z.boolean().optional().describe('It only plans and changes nothing; every coding agent has it.'),
 			fast: z.boolean().optional().describe("Faster, pricier answers, on the Codex models that have them."),
-			ultra: z.boolean().optional().describe("It splits big work over many agents of its own: Claude's ultracode, Codex's ultra effort."),
+			ultra: z.boolean().optional().describe("It splits big work over many agents of its own: Claude's ultracode, Codex's ultra effort. In a terminal, Claude's only."),
 			worktree: z.boolean().optional().describe('Cline only: each chat works in a detached git worktree of its own, so the files stay untouched.'),
 			terminal: z
 				.boolean()
