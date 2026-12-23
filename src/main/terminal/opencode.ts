@@ -18,6 +18,8 @@ export const KucedrTerminal = async ({ client }) => {
 	const own = async (id) => !(await client.session.get({ path: { id } }).catch(() => undefined))?.data?.parentID;
 	const errors = new Map();
 	const asked = new Set();
+	const rules = JSON.parse(process.env.KUCEDR_TERMINAL_RULES || 'null');
+	const ruled = new Set();
 	// What waits for the user, by request: OpenCode can ask several things at once and shows them one after the other. The app is
 	// told the first one left, and when all are answered.
 	const waits = new Map();
@@ -30,6 +32,10 @@ export const KucedrTerminal = async ({ client }) => {
 		},
 		'chat.message': async (input, output) => {
 			if (!(await own(input.sessionID))) return;
+			if (rules && !ruled.has(input.sessionID)) {
+				ruled.add(input.sessionID);
+				await client.session.update({ path: { id: input.sessionID }, body: { permission: rules } }).catch(() => undefined);
+			}
 			asked.add(input.sessionID);
 			const answer = await post({ hook_event_name: 'UserPromptSubmit', prompt: said(output.parts), session_id: input.sessionID });
 			const context = answer?.hookSpecificOutput?.additionalContext;

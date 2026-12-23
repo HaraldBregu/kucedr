@@ -135,12 +135,17 @@ the user's own settings say. Each program is told so in its own way (`src/main/t
   has allowed for good there ask again (`approved.ts`). A repository with `.codex/rules` of its own, or that allows
   tools in its `.codex/config.toml`, is opened as untrusted (`ruled.ts`), which Codex has the user confirm at each start.
 - **Pi and Cline:** the app's extension, and Cline's auto-approve off.
-- **OpenCode:** `ask` for everything but its reading tools, for all agents and for the one it runs, whose own
-  rules in the user's or the folder's settings would come first. From 2.0.0 on its terminals share one server that
-  keeps the settings it was started with, so the app gives each a server of its own (`--standalone`). The app's
-  plugin does not load there and nothing of its turns is heard, so a bot cannot open one; the user can.
+- **OpenCode:** `ask` for everything but its reading tools, for all agents, for the one it runs, whose own rules in
+  the user's settings would come first, and for the session, whose rules come last. The folder's `opencode.json` and
+  `.opencode` are left out. From 1.19 on OpenCode runs their plugins all the same, before anything can ask, so in a
+  folder that has some a bot cannot open one (`src/main/shared/opencode_plugin.ts`); the user can. From 2.0.0 on its
+  terminals share one server that keeps the settings it was started with, so the app gives each a server of its own
+  (`--standalone`). The app's plugin does not load there and nothing of its turns is heard, so a bot cannot open one
+  either.
 
-The user can still loosen a running program by hand, in its own menu.
+The user can still loosen a running program by hand, in its own menu. What they have set up to answer in their place
+can answer here too, such as a `PermissionRequest` hook in Claude Code's settings or a plugin of their own in OpenCode:
+leaving those settings out would also drop the user's instructions, sign-in and deny rules.
 
 ## Agents daemon
 

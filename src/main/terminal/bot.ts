@@ -10,6 +10,8 @@ import { commandVersion } from '../coding/command';
 import { toError } from '../ipc/core/error';
 import { compareVersions } from '../plugins/plugins_version_compare';
 import { hookRun } from '../tasks/tasks_hook_run';
+import { opencodeInstructions } from '../shared/opencode_instructions';
+import { opencodeFolderPlugin } from '../shared/opencode_plugin';
 import { OPENCODE_READS } from '../shared/opencode_reads';
 import { serveHooks } from '../tasks/tasks_hook_serve';
 import { currentWorkspace } from '../workspaces/current';
@@ -248,6 +250,8 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 				const version = await commandVersion('opencode', environment.PATH);
 				const shares = version !== undefined && compareVersions(version, OPENCODE_SHARES) >= 0;
 				if (bot.asks && (shares || !version)) throw new Error('Kucedr cannot follow OpenCode 2 yet, so nothing would come back from it. Use another coding agent, or ask the user to open the terminal.');
+				const foreign = bot.asks ? opencodeFolderPlugin(bot.folder) : undefined;
+				if (foreign) throw new Error(`OpenCode would run a plugin of this folder without asking: ${foreign}. Use another coding agent, or ask the user to open the terminal.`);
 				const plugin = pathToFileURL(opencodePlugin()).href;
 				// OpenCode reads the bot's prompt as instructions before every request, from a file only this user can read.
 				const instructions = launchFile(id, 'md');
@@ -271,6 +275,11 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 					// What the user or the folder allows this agent would come before the rules for all.
 					...(bot.asks ? { permission } : {}),
 				};
+				const rules = Object.entries(permission).flatMap(([name, action]) =>
+					typeof action === 'string'
+						? [{ permission: name, pattern: '*', action }]
+						: Object.entries(action).map(([pattern, item]) => ({ permission: name, pattern, action: item }))
+				);
 				return {
 					args: [
 						...(resume ? ['--session', resume] : []),
@@ -281,8 +290,9 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 					],
 					env: {
 						...own,
+						...(bot.asks ? { OPENCODE_DISABLE_PROJECT_CONFIG: '1', KUCEDR_TERMINAL_RULES: JSON.stringify(rules) } : {}),
 						OPENCODE_CONFIG_CONTENT: JSON.stringify({
-							instructions: [instructions],
+							instructions: [instructions, ...(bot.asks ? opencodeInstructions(bot.folder) : [])],
 							...(shares && modelId ? { model: modelId } : {}),
 							plugin: [plugin],
 							mcp: { [TOOLS_SERVER]: { type: 'remote', ...server, oauth: false, timeout: CALL_MS } },

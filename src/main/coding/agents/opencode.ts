@@ -1,8 +1,6 @@
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { homedir } from 'node:os';
 import path from 'node:path';
 import {
 	createOpencodeClient,
@@ -22,6 +20,8 @@ import { installed } from './installed';
 import { EFFORTS, nearest } from './nearest';
 import { supportedOpencode } from './supported';
 import { opencodeData } from '../../shared/opencode_data';
+import { opencodeInstructions } from '../../shared/opencode_instructions';
+import { opencodeFolderPlugin } from '../../shared/opencode_plugin';
 import { OPENCODE_READS } from '../../shared/opencode_reads';
 
 // What OpenCode's question gets when nobody can answer it.
@@ -30,7 +30,8 @@ const UNANSWERED = 'Nobody can answer while you work. Do what you can without th
 // The installed opencode, served headless on a free local port for one call or turn, behind a password only this process
 // knows. It runs with the user's own sign-ins, settings and sessions, which the opencode command shares. A folder's
 // opencode.json and .opencode are not read: their plugins and tools are code that would run before Kucedr could ask, and
-// their permissions would let tools past it. The SDK's own server start is not used, since nothing there ties the server to
+// their permissions would let tools past it; the plugins still run from OpenCode 1.19 on, so a run that asks does not start
+// where there are some. The SDK's own server start is not used, since nothing there ties the server to
 // this process: here a shell holds it and ends it once this process closes the shell's input, as it does when it ends,
 // however it went. The shell gives its own output away, so the server's output ends with the server.
 // ponytail: on Windows a worker that crashes leaves its server running; a job object would tie them.
@@ -211,17 +212,6 @@ const deleteSession: AgentModule['deleteSession'] = async (home, id) => {
 	}
 };
 
-// The project's AGENTS.md, or else CLAUDE.md, of every folder from the session's up to the home folder, as OpenCode reads
-// them; it reads no project settings here, so it is told where they are.
-const instructions = (cwd: string): string[] => {
-	const files: string[] = [];
-	for (let folder = cwd; folder !== homedir() && folder !== path.dirname(folder); folder = path.dirname(folder)) {
-		const file = ['AGENTS.md', 'CLAUDE.md'].map((name) => path.join(folder, name)).find((candidate) => existsSync(candidate));
-		if (file) files.push(file);
-	}
-	return files;
-};
-
 // The session's rules, after OpenCode's own and the user's, so they decide: read-only and plan sessions keep only the tools
 // that read, full access asks for nothing, and otherwise every other tool asks Kucedr.
 // Kucedr's keys and sign-ins stay closed to every tool that reads, last so they win.
@@ -243,11 +233,13 @@ const rules = (run: HostRun): PermissionRuleset => {
 // asks Kucedr before any tool that changes or runs something. A correction goes in as one more message, which OpenCode takes
 // at its next step.
 const runOpencode: SdkAdapter = async (run, io) => {
+	const plugin = run.fullAccess && !run.plan ? undefined : opencodeFolderPlugin(run.cwd);
+	if (plugin) throw new Error(`OpenCode would run a plugin of the folder it works in without asking: ${plugin}. Move it out of the folder, or set the bot to Allow edits and commands, without Plan.`);
 	// OpenCode finds Kucedr's skills in their folder under its home.
 	const skills = await mountSkills('opencode', run.home, run.skills ?? []);
 	const permission = rules(run);
 	const { client, close } = await serve(run.cwd, {
-		instructions: instructions(run.cwd),
+		instructions: opencodeInstructions(run.cwd),
 		skills: { paths: [skills] },
 		// A subagent's session takes over only what the session's rules deny, so every agent gets what they allow and ask too.
 		permission: Object.fromEntries(permission.filter((rule) => rule.pattern === '*').map((rule) => [rule.permission, rule.action])),

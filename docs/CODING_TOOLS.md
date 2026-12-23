@@ -535,7 +535,8 @@ and as the program of a bot's terminal ([terminal/opencode.ts](../src/main/termi
   client talks to it. The SDK's own server start is not used: a shell holds the server and ends it when the
   worker closes the shell's input, so a worker killed at any moment leaves no server behind (not on Windows).
   A folder's `opencode.json` and `.opencode` stay off (`OPENCODE_DISABLE_PROJECT_CONFIG`); its AGENTS.md, or
-  else CLAUDE.md, of every folder up to the home folder go in as instructions.
+  else CLAUDE.md, of every folder up to the home folder go in as instructions. OpenCode 1.19 runs the plugins in
+  them all the same, so a run that asks, plans or only reads does not start in a folder that has some, and says so.
 - **Permissions** are the session's own rules, which come after OpenCode's and the user's: read only and plan
   keep only the reading tools, full access allows everything, Ask asks Kucedr for every other tool. A refusal
   carries a reason, so OpenCode goes on without the tool. OpenCode's questions go to the chat or are answered
