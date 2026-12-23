@@ -639,6 +639,12 @@ export class TerminalChats {
 		if (!chat.used || (!chat.draft && !chat.behind && this.stale(chat))) this.close(sessionId);
 	}
 
+	archive(sessionId: string): void {
+		const chat = this.open.get(sessionId);
+		if (chat) chat.used = undefined;
+		this.left(sessionId);
+	}
+
 	// The bots changed: a chat whose program runs with older settings starts it anew when it is opened again.
 	changed(): void {
 		for (const [session, chat] of this.open) if (this.stale(chat)) this.left(session);

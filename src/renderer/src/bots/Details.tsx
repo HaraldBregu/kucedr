@@ -35,7 +35,7 @@ const clampWidth = (width: number): number => Math.min(MAX_WIDTH, Math.max(MIN_W
 export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: (bot: Bot) => void }): ReactElement {
 	const { t, i18n } = useTranslation();
 	const { sessionId, setSessionId } = useChatSession();
-	const [chats, setChats] = useState<AgentSessionSummary[]>([]);
+	const [listed, setChats] = useState<AgentSessionSummary[]>([]);
 	const [editingId, setEditingId] = useState<string>();
 	const [error, setError] = useState('');
 	const { confirm, dialog } = useConfirmation();
@@ -76,6 +76,7 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 	const workspace = bot.workspace ?? DEFAULT_WORKSPACE;
 	// A terminal bot's chats are terminal sessions, each on the program it started with.
 	const terminal = bot.harness?.terminal;
+	const chats = listed.filter((chat) => !chat.archived || chat.id === sessionId);
 	const selection = useChatSelection(chats, sessionId);
 	const start = (): void => void newChat(bot).then(setSessionId).catch(() => undefined);
 	// The chats with ids were archived or deleted.

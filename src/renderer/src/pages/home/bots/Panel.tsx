@@ -90,7 +90,7 @@ export function BotPanel({
 					(pending?.sessionId === sessionId
 						? entries.find((item) => item.bot.id === pending.botId)
 						: entries.find((item) => item.bot.id === botId));
-				setFound(entry && { ...entry, bots: list });
+				setFound(entry && { ...entry, chats: entry.chats.filter((chat) => !chat.archived || chat.id === sessionId), bots: list });
 				setSetup((current) =>
 					current?.id === entry?.bot.id &&
 					(JSON.stringify({ ...current, status: undefined, runs: undefined }) === JSON.stringify({ ...entry?.bot, status: undefined, runs: undefined }))

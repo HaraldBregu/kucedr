@@ -1486,6 +1486,11 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		});
 	}
 
+	override async archiveSession(sessionId: string, archived: boolean): Promise<void> {
+		await super.archiveSession(sessionId, archived);
+		if (archived) this.terminals.archive(sessionId);
+	}
+
 	override deleteSession(sessionId: string): Promise<void> {
 		const bot = sessionBot(currentWorkspace().sessions, sessionId);
 		const job = this.jobs.get(sessionId);
