@@ -94,8 +94,8 @@ The final stage should load existing selections and available models. **Chat Ass
 Only the primary **Model** selection is required. **Finish** should stay disabled while model data
 is loading, while configuration is saving, or until the primary assistant selection is valid.
 Voice and Transcription selections may save when changed; Finish should save every valid selected
-service. Task and Health check models are configured later from Settings and should not appear as
-editable rows here.
+service. The task model is configured later from Settings and should not appear as an editable row
+here.
 
 Search Engine should only allow selection among search providers connected earlier or in Settings.
 Voice, transcription, realtime conversation, search, and generated-media models remain optional.

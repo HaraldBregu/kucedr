@@ -172,8 +172,7 @@ Field rules:
     a built-in provider id;
   - a skill needs a valid `SKILL.md`.
 
-The desktop schema lives in `src/shared/plugin_manifest.ts`. The CLI keeps its own v4 schema in
-`packages/cli/src/manifest.ts`, because the CLI is out of scope.
+The desktop schema lives in `src/shared/plugin_manifest.ts`.
 
 ## 5. Contribution kinds
 

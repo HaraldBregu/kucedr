@@ -33,7 +33,7 @@ Home contains the conversation, composer, session sidebar, and tool activity. Se
 | Integrations and MCP | External service connections and tool servers                                                        |
 | Apps                 | Import, inspect, open, remove, or register external apps                                             |
 
-From Agent or route search, open Tools, Skills, Tasks, Chat History, Knowledge, Health, and Permissions. The Coding entry is marked **Soon**; `/code` redirects to Workspace. The [Settings reference](ui/SETTINGS.md) explains save behavior and routes.
+From Agent or route search, open Tools, Skills, Tasks, Chat History, Knowledge, and Permissions. The old `/code` address redirects to Workspace. The [Settings reference](ui/SETTINGS.md) explains save behavior and routes.
 
 ## Conversations and tools
 
@@ -53,7 +53,7 @@ Background tasks cannot stop to ask for approval: an operation requiring an inte
 
 ### Personalization and memory
 
-The agent workspace can hold `IDENTITY.md`, `SOUL.md`, `USER.md`, `HEALTH.md`, and `BOOTSTRAP.md`. Profile files are created when their corresponding profile is saved. Kucedr generates `AGENTS.md` from the completed identity, soul, and user profiles; edit those source profiles through their update tools rather than editing `AGENTS.md`. `HEALTH.md` supplies the health checklist. Durable memory is managed separately under `~/.kucedr/memory`.
+The identity, soul, and user profiles are kept as `IDENTITY.md`, `SOUL.md`, and `USER.md` in `~/.kucedr/system`, each created when that profile is saved; ask the assistant to change them. Durable memory is managed separately under `~/.kucedr/memory`.
 
 Memory is captured and updated asynchronously from saved conversations. You can ask the assistant to correct or forget a fact; a forget request takes effect after the memory module processes the saved conversation. Use **Settings → Memory** to enable memory and select its model and type. Memory, conversation history, and folder indexing are separate stores; deleting one does not imply deleting all of them.
 
@@ -70,11 +70,9 @@ For images, music/audio, or video, connect a supported provider and select its m
 
 Camera and screen tests live under System. On macOS, changing Screen Recording permission may require quitting and reopening the same installed app. Development and packaged apps can have different permission identities.
 
-## Tasks and health checks
+## Tasks
 
-Ask the assistant to create a scheduled task with a clear prompt and schedule. Open Tasks to verify the saved cron expression, enabled state, and selected task model. Open its detail page to run it now, change its enabled state or tool allowlist, or delete it. Creating schedules and editing their prompts or cron expressions remains agent-driven.
-
-Health runs execute the `HEALTH.md` checklist at the configured interval. Select a model, set the interval and active range, write the checklist, and save. Empty or heading-only checklists are skipped. A response of `HEALTH_OK` means no attention is needed; other responses are logged. Some stored health delivery options are not consumed by the runner; see [Health limitations](FEATURES.md#periodic-health-checks).
+Create a scheduled task in Tasks, or ask the assistant for one with a clear prompt and schedule. A task the assistant creates is saved turned off and with no tools until you tick them and turn it on. Open a task's detail page to run it now, turn it on or off, edit its prompt, schedule, model, tools and limits, or delete it. See [Scheduled tasks](FEATURES.md#scheduled-tasks).
 
 Keep Kucedr running for its in-process schedulers to execute. Verify an automation with **Run now** where available and inspect its resulting session or logs before relying on it unattended.
 
@@ -97,7 +95,7 @@ Retrieval queries search a local SQLite index using the same model that created 
 
 ### Skills, plugins, and MCP
 
-Skills provide instructions and resources the agent can load. Link a folder of skills with Add folder on the Skills page, or ask the agent to create one, and inspect their details and diagnostics on that page. A plugin can package skills, apps, MCP servers, and provider definitions, but CLI-installed plugin contributions are not yet activated by the desktop runtime. Installation and manifest rules are documented in [Plugins](PLUGINS.md).
+Skills provide instructions and resources the agent can load. Link a folder of skills with Add folder on the Skills page, or ask the agent to create one, and inspect their details and diagnostics on that page. A plugin can package skills, apps, MCP servers, scripts, themes, and provider definitions; install one from Settings → Plugins. Installation and manifest rules are documented in [Plugins](PLUGINS.md).
 
 Model Context Protocol (MCP) servers expose tools through remote HTTP or local commands. Servers come from plugins, from the catalogue, or from local packages and a `servers.json` file under `~/.kucedr/mcp/servers`. Settings → MCP servers lists them all and has no form for adding or removing one. Turn a server on there, configure its credentials, test the connection, and inspect its tools before relying on it. Authentication depends on the server; turning one on is not proof that authentication or tool execution succeeded. Turning a server off keeps its entry and its configuration.
 
@@ -129,6 +127,5 @@ For development failures, follow [Development](DEVELOPMENT.md). For a security i
 - [Routes](../src/renderer/src/router.tsx) and [Settings navigation](../src/renderer/src/pages/settings/navigation.ts)
 - [Assistant settings](../src/renderer/src/pages/settings/pages/assistant/Page.tsx)
 - [Folder retrieval settings](../src/renderer/src/pages/settings/pages/knowledge/Page.tsx)
-- [Storage controls](../src/renderer/src/pages/settings/pages/storage/Page.tsx)
-- [Health execution](../src/main/health/run.ts)
+- [Storage controls](../src/renderer/src/pages/settings/pages/cloud/Page.tsx)
 - [Agent knowledge implementation](../src/main/agent/knowledge/)

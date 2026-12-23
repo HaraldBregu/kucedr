@@ -16,9 +16,9 @@ npm ci
 npm run dev
 ```
 
-The root lockfile manages the desktop app, SDK, and CLI. The website has its own repository,
+The root lockfile manages the desktop app and the bundled packages. The website has its own repository,
 [kucedr-web](https://github.com/HaraldBregu/kucedr-web), with its own lockfile and commands. Do not add separate lockfiles to
-`packages/sdk` or `packages/cli`.
+the bundled packages.
 
 If the normal command cannot start on Linux, `npm run dev-linux` disables Electron's sandbox for
 local development. Do not use that override in production builds.
@@ -42,8 +42,6 @@ workspace commands, end-to-end setup, and release procedures.
 | `src/renderer/src` | React pages, components, state, and translations                          |
 | `src/preload`      | Narrow, typed bridge from renderer to main process                        |
 | `src/shared`       | Cross-process types and API contracts                                     |
-| `packages/sdk`     | Embedded app APIs and optional compatible-server HTTP client              |
-| `packages/cli`     | Desktop launcher, plugin installer, and terminal interface                |
 | `resources`        | App assets, bundled apps, MCP examples, and provider manifests            |
 | `tests`            | Jest main/renderer tests and Playwright end-to-end tests                  |
 | `docs`             | Product guides, architecture, development, and operational references     |
@@ -56,8 +54,6 @@ Run checks closest to the changed behavior during development:
 npm run typecheck:app
 npm run test:main -- tests/unit/main/agent/session/session-model-messages.test.ts
 npm run test:renderer -- tests/unit/renderer/knowledge-settings.test.tsx
-npm run sdk:test
-npm run cli:test
 ```
 
 The test paths above are examples; substitute the tests relevant to your change.
@@ -75,8 +71,8 @@ npm run build
 npm run test:e2e
 ```
 
-Checked-in GitHub Actions workflows currently use `.yml.disabled` filenames, so automatic CI is
-not a substitute for local evidence. Report the commands run, results, and any baseline failures.
+The `Pipeline` workflow runs this gate on pull requests to `main`; it is not a substitute for local
+evidence. Report the commands run, results, and any baseline failures.
 Packaging and publishing checks belong to the [development and release guide](docs/DEVELOPMENT.md).
 
 ### Documentation Changes

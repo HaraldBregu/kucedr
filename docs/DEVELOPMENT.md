@@ -3,20 +3,13 @@
 This is the canonical workflow for developing, testing, pushing, and deploying Kucedr from
 the monorepo.
 
-Kucedr contains three independently versioned products. The website is a fourth, developed and
-released from its own repository, [kucedr-web](https://github.com/HaraldBregu/kucedr-web)
-(`npm run dev`, `npm run build` there); this repository has no website workspace or scripts.
-`pipeline.yml` is active;
-`npm-publish.yml.disabled` is still inactive, so npm deployments described below cannot run yet:
+The repository ships one product, the Electron app, through GitHub Releases. The website is
+developed and released from its own repository,
+[kucedr-web](https://github.com/HaraldBregu/kucedr-web) (`npm run dev`, `npm run build` there);
+this repository has no website workspace or scripts.
 
-| Product      | Manifest                    | Workspace name | Deployment destination |
-| ------------ | --------------------------- | -------------- | ---------------------- |
-| Electron app | `package.json`              | root package   | GitHub Releases        |
-| SDK          | `packages/sdk/package.json` | `@kucedr/sdk`  | npm                    |
-| CLI          | `packages/cli/package.json` | `@kucedr/cli`  | npm                    |
-
-The private root package manages the Electron application and both npm workspaces through
-one root `package-lock.json`. The previously documented `packages/examples/projects` directory is absent in this checkout.
+The private root package manages the app and four npm workspaces, the Notes app and three scripts of
+the bundled plugin under `resources/plugins/bootstrap`, through one root `package-lock.json`.
 
 ## Prerequisites
 
@@ -51,13 +44,12 @@ cd kucedr
 npm ci
 ```
 
-`npm ci` uses the committed lockfile, links `@kucedr/sdk` and `@kucedr/cli` as local
-workspaces, and rebuilds Electron native dependencies through the root `postinstall`
+`npm ci` uses the committed lockfile, links the four workspaces, and rebuilds Electron native dependencies through the root `postinstall`
 script.
 
 Use `npm install` instead of `npm ci` only when intentionally adding, removing, or updating
 dependencies. Commit both the affected `package.json` and the root `package-lock.json`.
-Do not create lockfiles inside `packages/sdk` or `packages/cli`.
+Do not create lockfiles inside the workspaces.
 
 ## MCP OAuth callback setup
 
@@ -154,55 +146,6 @@ configured from the application settings.
 See [Account and Cloud Architecture](CLOUD.md) for the provider-neutral boundaries and
 [Supabase Adapter](SUPABASE.md) for the current infrastructure-specific development setup.
 
-### Develop the SDK
-
-Build or test only the SDK from the repository root:
-
-```sh
-npm run sdk:build
-npm run sdk:test
-```
-
-The smoke test validates the embedded bridge and the loopback HTTP client. It binds a
-temporary `127.0.0.1` port, so run it from a terminal with permission to open a local
-listener.
-
-Inspect the exact files that would be published:
-
-```sh
-npm pack --dry-run --workspace @kucedr/sdk
-```
-
-### Develop the CLI
-
-Build and test only the CLI:
-
-```sh
-npm run cli:build
-npm run cli:test
-node packages/cli/dist/bin.js --help
-```
-
-Optionally link the development CLI globally:
-
-```sh
-npm link ./packages/cli
-kucedr --version
-kucedr --help
-```
-
-Remove the global link when finished:
-
-```sh
-npm unlink --global @kucedr/cli
-```
-
-Inspect the publishable CLI tarball:
-
-```sh
-npm pack --dry-run --workspace @kucedr/cli
-```
-
 ## Test the repository
 
 ### Fast checks while coding
@@ -211,11 +154,9 @@ Run the checks closest to the code being changed:
 
 ```sh
 npm run typecheck:app       # Electron main, preload, and renderer TypeScript
-npm run typecheck:packages  # SDK and CLI TypeScript
+npm run typecheck:packages  # Bundled packages that have a typecheck
 npm run test:main           # Main-process and integration Jest projects
 npm run test:renderer       # Renderer Jest project
-npm run sdk:test            # SDK build and smoke test
-npm run cli:test            # CLI test suite
 ```
 
 Run one Jest test file by passing its path:
@@ -263,7 +204,7 @@ Also verify formatting without rewriting files:
 npm run format:check
 ```
 
-The `CI` workflow runs this gate. Run it locally before submitting changes.
+The `Pipeline` workflow runs this gate. Run it locally before submitting changes.
 
 ### Production build
 
@@ -273,7 +214,7 @@ Build the Electron application:
 npm run build
 ```
 
-Build both publishable packages:
+Build the bundled packages:
 
 ```sh
 npm run build:packages
@@ -285,8 +226,8 @@ Build the Electron app and available workspaces:
 npm run build:all
 ```
 
-Successful Electron output is written to `out/`. SDK and CLI output is written below each
-package's `dist/` directory.
+Successful Electron output is written to `out/`. The output of a bundled package is written inside
+its own folder.
 
 Run the compiled Electron app without creating an installer:
 
@@ -364,12 +305,10 @@ version tags, and manual dispatch. Its `verify` job verification commands are:
 
 ```sh
 npm ci
+npm run build:packages
 npm run quality:check
 npm run build
 xvfb-run -a npm run test:e2e
-npm run build:packages
-npm pack --dry-run --workspace @kucedr/sdk
-npm pack --dry-run --workspace @kucedr/cli
 ```
 
 Newer pushes cancel an older in-progress CI run for the same branch. A cancelled run
@@ -378,7 +317,7 @@ therefore does not necessarily mean a test failed; inspect the newest run.
 ## Push a normal change
 
 Pull requests targeting `main` and pushes to `main` run the `verify` job, which validates the
-change without deploying any product. A push to a feature branch alone triggers nothing until
+change without deploying anything. A push to a feature branch alone triggers nothing until
 a pull request exists.
 
 Create a branch:
@@ -413,20 +352,13 @@ before merging into `main`.
 | Tag          | Workflow               | Result                                  |
 | ------------ | ---------------------- | --------------------------------------- |
 | `v1.2.3`     | `Pipeline`             | Unsigned installers in a GitHub Release |
-| `sdk-v1.2.3` | `Publish npm package`  | `@kucedr/sdk@1.2.3` on npm              |
-| `cli-v1.2.3` | `Publish npm package`  | `@kucedr/cli@1.2.3` on npm              |
-
-Versions are independent. Releasing the SDK does not release the CLI or Electron app.
 
 `Pipeline` runs its `prepare` and `build` jobs on every push to `main` and on manual dispatch
 after `verify` passes: they build and upload installers as workflow artifacts, but only a
 `v*.*.*` tag publishes a GitHub Release.
-Superseded branch runs are cancelled; a tag run always finishes. `Publish npm package` is still
-stored as `npm-publish.yml.disabled` and must be enabled before any npm release tag is pushed.
+Superseded branch runs are cancelled; a tag run always finishes.
 
-### One-time GitHub and npm setup
-
-#### Electron build configuration
+### Build configuration
 
 The release build is unsigned. It sets `CSC_IDENTITY_AUTO_DISCOVERY=false` so a certificate in
 the runner keychain is never picked up, and no signing or notarization secrets are required.
@@ -444,46 +376,17 @@ They are Actions **variables**, not secrets, because both values are public clie
 Without them the installers build but cloud sign-in stays disabled. See
 [Supabase Adapter](SUPABASE.md).
 
-#### Initial npm publication
-
-The npm packages must exist before trusted publishing can be configured. At the time of
-the initial bootstrap, confirm that the `@kucedr` scope belongs to the intended npm account
-or organization, then publish each package once from a protected maintainer machine:
-
-```sh
-npm ci
-npm run test:packages
-npm login
-npm whoami
-npm publish --workspace @kucedr/sdk --access public
-npm publish --workspace @kucedr/cli --access public
-```
-
-After both packages exist:
-
-1. Create a protected GitHub environment named `npm` and require a reviewer.
-2. Open the trusted publisher settings for each npm package.
-3. Select GitHub Actions.
-4. Set owner `HaraldBregu`, repository `kucedr`, workflow `npm-publish.yml`, and
-   environment `npm`. The values are case-sensitive.
-5. Test the next package version with a tag-based release.
-6. Revoke any bootstrap token and remove it from GitHub.
-
-The workflow uses GitHub OpenID Connect with `id-token: write`; it does not need an
-`NPM_TOKEN`.
-
 ### Release safety rules
 
 - Always pass `--no-git-tag-version` to `npm version`. A bare `npm version` creates a
   generic `vX.Y.Z` tag that can trigger the Electron workflow accidentally.
-- Push one explicit product tag. Never use `git push --tags`.
+- Push one explicit tag. Never use `git push --tags`.
 - Never move or reuse a release tag.
-- Never publish all workspaces together. Use one explicit `--workspace` value.
 - Wait for CI on the version commit before pushing its deployment tag.
 
-### Release preflight for every product
+### Release preflight
 
-Run this preflight before the Electron, SDK, or CLI instructions below:
+Run this preflight before the release below:
 
 ```sh
 git switch main
@@ -495,7 +398,7 @@ Continue only when `git status --short` has no output. This ensures the version 
 release tag are created from the current `main` branch rather than an unmerged feature
 branch.
 
-Before an Electron release, also run the performance check and compare it with the baseline in
+Also run the performance check and compare it with the baseline in
 [Performance](roadmap/PERFORMANCE.md#performance-check-27). Quit `npm run dev` first, because the
 build rewrites `out/`:
 
@@ -548,7 +451,7 @@ installers.
 
 The root manifest version and tag must match exactly.
 
-1. Complete the shared [release preflight](#release-preflight-for-every-product).
+1. Complete the [release preflight](#release-preflight).
 
 2. Set the next version without creating npm's automatic tag:
 
@@ -575,7 +478,7 @@ The root manifest version and tag must match exactly.
    git push kucedr main
    ```
 
-5. Wait for the latest `CI` run on that commit to succeed.
+5. Wait for the latest `Pipeline` run on that commit to succeed.
 
 6. Create an annotated tag on the verified commit and push only that tag:
 
@@ -610,110 +513,6 @@ Verify:
 5. Install and launch each artifact on its target operating system. Because the beta artifacts
    are unsigned, macOS Gatekeeper and Windows SmartScreen warn on first launch.
 
-### Release the SDK
-
-1. Complete the shared [release preflight](#release-preflight-for-every-product).
-
-2. Update only the SDK version:
-
-   ```sh
-   npm version 0.1.1 --workspace @kucedr/sdk --no-git-tag-version
-   ```
-
-3. Verify the manifest, tests, build, and tarball:
-
-   ```sh
-   node -p "require('./packages/sdk/package.json').version"
-   npm run typecheck --workspace @kucedr/sdk
-   npm test --workspace @kucedr/sdk
-   npm pack --dry-run --workspace @kucedr/sdk
-   ```
-
-4. Commit and push:
-
-   ```sh
-   git add packages/sdk/package.json package-lock.json
-   git commit -m "release sdk v0.1.1"
-   git push kucedr main
-   ```
-
-5. Wait for CI, then tag the same commit:
-
-   ```sh
-   git tag -a sdk-v0.1.1 -m "@kucedr/sdk v0.1.1"
-   git push kucedr sdk-v0.1.1
-   ```
-
-6. Verify the published version and provenance:
-
-   ```sh
-   npm view @kucedr/sdk@0.1.1 version
-   npm view @kucedr/sdk@0.1.1 dist
-   ```
-
-### Release the CLI
-
-1. Complete the shared [release preflight](#release-preflight-for-every-product).
-
-2. Update the CLI package version:
-
-   ```sh
-   npm version 0.1.1 --workspace @kucedr/cli --no-git-tag-version
-   ```
-
-   The CLI currently also declares its displayed version in
-   `packages/cli/src/program.ts`. Update the `.version('...')` value to exactly `0.1.1`.
-
-3. Verify the manifest, displayed version, tests, build, and tarball:
-
-   ```sh
-   node -p "require('./packages/cli/package.json').version"
-   npm run typecheck --workspace @kucedr/cli
-   npm test --workspace @kucedr/cli
-   npm run build --workspace @kucedr/cli
-   node packages/cli/dist/bin.js --version
-   npm pack --dry-run --workspace @kucedr/cli
-   ```
-
-   The two version commands must both print `0.1.1`.
-
-4. Commit and push:
-
-   ```sh
-   git add packages/cli/package.json packages/cli/src/program.ts package-lock.json
-   git commit -m "release cli v0.1.1"
-   git push kucedr main
-   ```
-
-5. Wait for CI, then tag the same commit:
-
-   ```sh
-   git tag -a cli-v0.1.1 -m "@kucedr/cli v0.1.1"
-   git push kucedr cli-v0.1.1
-   ```
-
-6. Verify the published package:
-
-   ```sh
-   npm view @kucedr/cli@0.1.1 version
-   npm install --global @kucedr/cli@0.1.1
-   kucedr --version
-   kucedr --help
-   ```
-
-### Manually dispatch an npm release
-
-The `Publish npm package` workflow can also be started from GitHub Actions:
-
-1. Open **Actions → Publish npm package → Run workflow**.
-2. Select the branch or tag containing the exact package version.
-3. Select `sdk` or `cli`.
-4. Enter the exact semantic version from that package's `package.json`.
-5. Approve the protected `npm` environment when prompted.
-
-The workflow stops if the version differs from the selected manifest or already exists on
-npm.
-
 ## Recovery and troubleshooting
 
 ### A tag does not match the manifest
@@ -725,18 +524,7 @@ the right tag:
 git tag --delete incorrect-tag
 ```
 
-If the tag was already pushed, increment the product version and create a new release tag.
-
-### An npm version already exists
-
-npm versions are immutable. Deprecate the bad version if necessary, fix the package,
-increment its version, and publish a new tag:
-
-```sh
-npm deprecate @kucedr/sdk@0.1.1 "Use a newer version"
-```
-
-Use the equivalent package name for the CLI.
+If the tag was already pushed, increment the version and create a new release tag.
 
 ### Electron signing fails
 

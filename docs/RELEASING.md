@@ -5,9 +5,9 @@ The canonical release instructions are now part of
 
 The guide covers:
 
-- local development for the Electron app, SDK, CLI, and example project;
+- local development;
 - unit, integration, end-to-end, coverage, package, and CI checks;
 - normal branch pushes;
-- one-time npm trusted-publisher and desktop-signing setup;
-- tag-based Electron, SDK, and CLI deployments;
+- the build configuration and code signing;
+- tag-based releases;
 - deployment verification, recovery, and troubleshooting.

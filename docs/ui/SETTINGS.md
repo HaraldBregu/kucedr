@@ -69,7 +69,7 @@ Settings uses both immediate and explicit persistence:
 
 - Provider/model selectors, simple application preferences, channel policy changes, and many
   service choices save when changed.
-- Permissions, Health, Storage sync, MCP and task capability forms provide explicit
+- Permissions, Storage sync, MCP and task capability forms provide explicit
   save or submit actions where multiple values belong together.
 - Provider secrets should use password inputs that start empty, show `************` once a key is
   saved, and offer replace and remove only. Saved keys never reach the renderer; saving with an
@@ -129,7 +129,7 @@ Assistant is the central model and behavior page. It should provide collapsible 
 - the active configured web-search engine.
 
 Only search engines with stored credentials should be selectable. The same page should link to
-Chat history, Health, Permissions, Knowledge, and Data management.
+Chat history, Permissions, Knowledge, and Data management.
 
 Run budgets set optional turn and token limits for each new main chat run. Leave either field empty to disable that limit. Token checks use estimated input before sending and provider usage when available afterward. When the next call exceeds the allowance, the user can stop or continue for one call. Compaction and subagent calls made during the run count toward both limits when each call ends; the run pauses only before its next main call. Memory updates run after the reply and are not limited. Background runs have no run budget; a scheduled task sets its own ceilings in its form: tokens per run, which stops the run before a model call that could pass it, and cost per month, which holds the next run once reached or while a call of the month has no known cost.
 
@@ -137,7 +137,7 @@ Run budgets set optional turn and token limits for each new main chat run. Leave
 
 Voice settings configure realtime conversation and provide access to voice history and tool settings. Coding (`/settings/coding`) lists the coding agents the assistant can start, with sign-in and approval mode; `/code` redirects to Workspace.
 
-## Background tasks and Health
+## Background tasks
 
 Background tasks should select a dedicated provider and model, then list stored schedules with
 their prompt or message, cron expression, and enabled state. Selecting a task should open its
@@ -147,19 +147,11 @@ Task details should show the schedule metadata and provide:
 
 - **Run now**;
 - confirmed deletion;
-- the agent prompt, when applicable;
-- enabled state and a comma-separated tool allowlist for agent tasks.
+- the agent prompt, the tools, and the limits;
+- enabled state and **Edit**, which opens the task form.
 
-Task creation and cron editing are not direct Settings forms; they remain agent-driven.
-
-Health should configure its provider and model, interval, output target, direct-message policy,
-active date range, and `HEALTH.md` checklist. Model changes save immediately; the remaining values
-and checklist use the page's Save action. Off, one-minute, 30-minute, and one-hour interval choices
-are available.
-
-The current Health UI uses calendar dates for the active range rather than times of day. Its target
-selector can choose none, the last active session, or preserve an already-stored custom target; it
-cannot introduce a new session ID.
+New task and Edit use one form: name, description, instructions, schedule or trigger, model, tools
+and limits, with one Save action.
 
 ## Providers and model services
 

@@ -19,7 +19,7 @@ This reference describes the current checkout; see [Development](DEVELOPMENT.md)
 
 The renderer invokes preload methods rather than importing Node filesystem or provider SDKs.
 Main services publish state through the event bus and IPC. Window closure cancels associated
-agent/coding work and voice activity. Shutdown stops terminals and agent work, closes windows,
+chats and voice activity. Shutdown stops terminals and agent work, closes windows,
 settles backup operations, and then destroys cloud/account/channel services. What bots do in the
 agents daemon outlives the app and is followed again at the next start; see
 [Agents daemon](TERMINAL.md#agents-daemon).
@@ -28,7 +28,7 @@ agents daemon outlives the app and is followed again at the next start; see
 
 `src/main/agent/agent.ts` coordinates sessions, run admission, cancellation, tasks, goals, and
 streamed responses. The runner in `src/main/agent/runner` builds model context and dispatches
-available tools. Main conversations, channel conversations, scheduled tasks, health runs,
+available tools. Main conversations, channel conversations, scheduled tasks,
 subagents, and voice sessions have explicit session categories and scheduling priorities.
 [Agent state, hooks and modes](AGENT_STATE.md) reviews run state and modes and proposes their refactor.
 
@@ -75,8 +75,7 @@ wakes reach a chat through `src/main/chats.ts`, which picks the harness the chat
 
 ## Knowledge, memory, and RAG
 
-Workspace instruction files include `AGENTS.md`, `BOOTSTRAP.md`, `HEALTH.md`, `IDENTITY.md`,
-`SOUL.md`, and `USER.md`. The standalone memory module stores its configuration and
+The profiles `IDENTITY.md`, `SOUL.md`, and `USER.md` are in the data folder's `system/`. The standalone memory module stores its configuration and
 UUID-named Markdown run snapshots and consolidated `MEMORY.md` under `~/.kucedr/memory`; the memory processor reads these snapshots instead of the session store. Conversation history and memory remain separate from the
 searchable RAG index.
 
@@ -130,20 +129,13 @@ Folder backup independently uses a user-selected S3-compatible provider through
 and are not bidirectional synchronization. Vector database configuration belongs to RAG and
 does not configure folder backups.
 
-## Embedded apps, SDK, CLI, and website
+## Embedded apps and website
 
 Managed apps are discovered and loaded by `src/main/apps`. Registered external debug folders
 execute from their selected location rather than being copied into managed storage. App entry
 validation and resource protocols constrain file access; installed apps keep their own data.
 
-The SDK in `packages/sdk` exposes typed embedded bridges and a separate `connect()` HTTP client.
-The latter defaults to `http://127.0.0.1:8765`, uses a bearer token, and expects a compatible server.
-The current desktop runtime does not start that SDK server or generate its token. SDK smoke tests
-use a test server and do not prove a desktop HTTP endpoint exists. Embedded app integration is
-documented in the [SDK README](../packages/sdk/README.md).
-
-The [CLI](../packages/cli/README.md) launches the desktop app, installs plugins, and provides a
-terminal UI. It is independently packaged from Electron and the SDK. The website is developed
+How an app reaches Kucedr in each mode is documented in [Apps](APPS.md). The website is developed
 and released from its own repository, [kucedr-web](https://github.com/HaraldBregu/kucedr-web).
 
 ## Security boundaries

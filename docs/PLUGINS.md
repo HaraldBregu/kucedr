@@ -168,9 +168,4 @@ the built entry file.
 - `configSchema` / `uiHints` settings forms and `permissions`.
 - A host bridge (theme tokens, conversation, agent) for apps opened in extension mode.
 - An install confirmation dialog listing what a plugin adds.
-- Local model downloads, the plugin catalog, and updates.
-
-## CLI
-
-The Kucedr CLI (`packages/cli`) still uses its own manifest version 4 and installs to a separate
-data directory. The desktop app doesn't read CLI-installed plugins.
+- Local model downloads.
