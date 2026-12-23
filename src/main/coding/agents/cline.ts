@@ -195,7 +195,7 @@ const runCline: SdkAdapter = async (run, io) => {
 		]),
 		requestToolApproval: async (request) => {
 			if (READ_ONLY.includes(request.toolName))
-				return hidden(run, request.input) ? { approved: false, reason: 'Kucedr keeps keys and sign-ins there.' } : { approved: true };
+				return hidden({ ...run, cwd }, request.input) ? { approved: false, reason: 'Kucedr keeps keys and sign-ins there.' } : { approved: true };
 			const input = (request.input ?? {}) as Record<string, unknown>;
 			const commands = input.commands;
 			const summary =
