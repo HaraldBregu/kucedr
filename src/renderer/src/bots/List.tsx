@@ -34,8 +34,10 @@ const storedCollapsed = (): string[] => {
 	}
 };
 
+const newest = ({ chats }: BotChats): BotChats['chats'][number] | undefined => chats.find((chat) => !chat.archived);
+
 const latest = (item: BotChats): number => {
-	const chat = item.chats[0];
+	const chat = newest(item);
 	return chat ? (chat.lastMessageAtMs ?? chat.updatedAtMs ?? chat.createdAtMs) : 0;
 };
 
@@ -71,7 +73,7 @@ export function List({
 				const workspace = item.bot.workspace ?? DEFAULT_WORKSPACE;
 				await window.workspaces.select(workspace);
 				active.id = workspace;
-				const sessionId = chat ?? item.chats[0]?.id ?? (await newChat(item.bot));
+				const sessionId = chat ?? newest(item)?.id ?? (await newChat(item.bot));
 				localStorage.setItem('bots-window-bot', item.bot.id);
 				setError('');
 				onSelect(item.bot, sessionId);
@@ -219,7 +221,7 @@ export function List({
 										<span className="grid min-w-0 flex-1 gap-0.5">
 											<span className="flex items-baseline gap-2">
 												<span className="truncate text-sm font-medium">{bot.name}</span>
-												{chats[0] && <span className="ml-auto shrink-0 text-xs text-muted-foreground">{ago(latest(item), i18n.language)}</span>}
+												{newest(item) && <span className="ml-auto shrink-0 text-xs text-muted-foreground">{ago(latest(item), i18n.language)}</span>}
 											</span>
 											{working ? (
 												<TextShimmer duration={2} className="truncate text-sm" style={{ '--foreground': 'var(--sidebar-foreground)' } as CSSProperties}>
@@ -231,7 +233,7 @@ export function List({
 												</span>
 											) : (
 												<span className="truncate text-sm text-muted-foreground">
-													{bot.detail?.trim() || chats[0]?.title?.trim() || (scheduled ? describeSchedule(scheduled, t) : t('bots.noChats', 'No chats yet'))}
+													{bot.detail?.trim() || newest(item)?.title?.trim() || (scheduled ? describeSchedule(scheduled, t) : t('bots.noChats', 'No chats yet'))}
 												</span>
 											)}
 										</span>
