@@ -926,7 +926,10 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 				);
 				if (other) throw new Error('bot answer: that bot waits in more than one task from this chat; pass the session of the one you answer.');
 				const ask = job?.open?.[0];
-				if (!job?.open || !ask) throw new Error('bot answer: that bot waits on nothing from this chat.');
+				if (!job?.open || !ask) {
+					for (const item of this.jobsOf(botId)) if (item.callerSession === callerSession) item.put = undefined;
+					throw new Error('bot answer: that bot waits on nothing from this chat.');
+				}
 				const question = ask.request.kind === 'input';
 				if (!question && (!user || (callers.length ? ask.put : ask.at) > written))
 					throw new Error(
