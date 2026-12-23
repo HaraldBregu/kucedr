@@ -12,6 +12,7 @@ export default tseslint.config(
 			'**/out',
 			'**/scripts/*.cjs',
 			'**/*.cjs',
+			'.claude/worktrees/**',
 			'project/**',
 			'resources/plugins/**',
 		],
