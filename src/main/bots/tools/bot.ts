@@ -123,8 +123,8 @@ export function botTool(jobs: BotJobs, chain: readonly string[], coding?: Pick<C
 				const edits = updates ?? (action === 'update' && name ? [{ name, properties: properties ?? {} }] : []);
 				const picked = [...made, ...edits.map((edit) => edit.properties)].flatMap((item) => (item.harness ? [item.harness] : []));
 				// One whose last check failed counts as signed out until it is checked again.
-				const absent = picked.filter(({ id }) => !coding?.agents().some((agent) => agent.name === id));
-				await Promise.all(absent.map(({ id }) => coding?.check(id)));
+				const absent = new Set(picked.map(({ id }) => id).filter((id) => !coding?.agents().some((agent) => agent.name === id)));
+				await Promise.all([...absent].map((id) => coding?.check(id)));
 				const known = picked.length ? await harnesses(coding) : [];
 				for (const harness of picked) {
 					const { id, modelId, terminal } = harness;
