@@ -19,6 +19,7 @@ import { resolveWorkspace } from '../../workspaces/resolve';
 import { sendToWorkspace } from '../../workspaces/send';
 import { withinWorkspace } from '../../workspaces/within';
 import { checkFolder } from '../folder';
+import { noteGone } from '../gone';
 import { noteSession } from '../handoff';
 import { botNeeds } from '../needs';
 import { noted } from '../noted';
@@ -183,6 +184,13 @@ export class TerminalChats {
 		const chat: OpenChat = { bot: bot.id, workspace: workspace.id, program, printed: 0, rest: '', touched: 0, used: adopted };
 		const since = adopted ? new Promise<number>((resolve) => (chat.hear = resolve)) : undefined;
 		this.open.set(sessionId, chat);
+		// The others taken on again are not all known yet while one is.
+		if (!adopted)
+			try {
+				noteGone(notes, (id) => this.open.has(id));
+			} catch {
+				// They stay as they were.
+			}
 		// A deleted chat and one the app is closing keep nothing more.
 		const live = (): boolean => this.open.get(sessionId) === chat && !chat.closing;
 		return {
