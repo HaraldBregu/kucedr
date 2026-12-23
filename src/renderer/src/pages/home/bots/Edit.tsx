@@ -66,6 +66,7 @@ const randomAvatar = (): BotAvatar => {
 export function BotEdit({
 	open,
 	bot,
+	runs = bot?.runs,
 	from,
 	inline,
 	onOpenChange,
@@ -76,6 +77,8 @@ export function BotEdit({
 }: {
 	readonly open: boolean;
 	readonly bot?: Bot;
+	// The bot's runs as they are now; those of bot when left out.
+	readonly runs?: Bot['runs'];
 	readonly from?: Bot;
 	readonly inline?: boolean;
 	readonly onOpenChange?: (open: boolean) => void;
@@ -834,7 +837,7 @@ export function BotEdit({
 								folder={folder}
 								bots={others}
 								agents={harness && (harness.terminal ? terminals : signed)} models={harness ? undefined : groups}
-								paused={Boolean(task.id && task.trigger && taskPaused(bot?.runs, task.id))}
+								paused={Boolean(task.id && task.trigger && taskPaused(runs, task.id))}
 								onChange={changeTask}
 								onRemove={() => removeTask(task.id)}
 								onOpen={inline && task.id ? () => setPage({ task: task.id! }) : undefined}

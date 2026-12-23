@@ -353,6 +353,7 @@ export function BotPanel({
 				inline
 				open
 				bot={setup}
+				runs={bot.runs}
 				onSaved={(saved) => {
 					setSetup((current) => (current?.id === saved.id ? saved : current));
 					load();
