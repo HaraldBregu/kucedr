@@ -164,8 +164,9 @@ export class TerminalChats {
 	// A bot's terminal chat, run by program: what the program starts with, the agent's own session it resumes,
 	// the bot's memory and notes as they are now, and what each turn it ends does, as in a coding agent's chat: the turn kept in
 	// the chat with the program, a line in the notes every session of the bot shares, and the end of the work the chat was given,
-	// or for any other turn the end that other bots' triggers wait for. adopted: its program ran on while the app was closed.
-	async chat(sessionId: string, program: TerminalProgram, adopted = false): Promise<BotTerminal | undefined> {
+	// or for any other turn the end that other bots' triggers wait for. adopted: its program ran on while the app was closed, with the
+	// settings the bot had when it was launched.
+	async chat(sessionId: string, program: TerminalProgram, adopted = false, launched?: string): Promise<BotTerminal | undefined> {
 		const workspace = currentWorkspace();
 		const config = { location: path.resolve(workspace.files), workspace };
 		const bot = sessionBot(workspace.sessions, sessionId);
@@ -198,7 +199,7 @@ export class TerminalChats {
 				// The notes miss this session's line; its turn is kept in the chat.
 			}
 		};
-		const chat: OpenChat = { bot: bot.id, workspace: workspace.id, program, settings: settingsOf(bot), printed: 0, rest: '', touched: 0, used: adopted };
+		const chat: OpenChat = { bot: bot.id, workspace: workspace.id, program, settings: launched ?? settingsOf(bot), printed: 0, rest: '', touched: 0, used: adopted };
 		let thread = resume;
 		const keep = (session: string | undefined): void => {
 			thread = session ?? thread;
@@ -236,6 +237,7 @@ export class TerminalChats {
 			...(resume ? { resume } : {}),
 			// A chat keeps the agent it started with; the bot's settings are for its own one.
 			...(asks ? { asks, harness: { ...(own ?? { id: program, plan: bot.harness?.plan }), toolMode: 'coding' } } : own ? { harness: own } : {}),
+			settings: chat.settings,
 			folder: bot.folder ?? path.resolve(workspace.files),
 			notes,
 			memory: async () => [await recall(true), noted(notes, sessionId)].filter(Boolean).join('\n\n'),
@@ -644,6 +646,7 @@ export class TerminalChats {
 			chat.hear?.(chat.at ?? Date.now());
 			chat.hear = undefined;
 		}
+		this.changed();
 	}
 
 	// A message the app gave a chat that its program has not taken yet.

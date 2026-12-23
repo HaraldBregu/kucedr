@@ -14,7 +14,7 @@ export type BotAdopt = (launch: TerminalLaunch, port?: number) => Promise<((code
 // ended while it was closed is lost.
 export function botAdopt(terminal: BotTerminalOf): BotAdopt {
 	return async (launch) => {
-		const bot = await withinWorkspace(launch.workspace, () => terminal(launch.session, launch.program));
+		const bot = await withinWorkspace(launch.workspace, () => terminal(launch.session, launch.program, launch.settings));
 		if (!bot) return undefined;
 		await serveHooks(hookRun);
 		// Its notes may have changed while the app was closed, so its next message gets them anew.

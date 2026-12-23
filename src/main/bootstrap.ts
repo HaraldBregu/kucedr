@@ -163,7 +163,7 @@ export function bootstrapServices(): BootstrapResult {
 		undefined,
 		botLaunch((session, program) => botHarness.terminals.chat(session, program)),
 		daemon,
-		botAdopt((session, program) => botHarness.terminals.chat(session, program, true)),
+		botAdopt((session, program, settings) => botHarness.terminals.chat(session, program, true, settings)),
 		// Up to 1.3.0 the daemon had no version in its name.
 		daemon && new AgentsDaemon(agentsFolder, 'agents')
 	);

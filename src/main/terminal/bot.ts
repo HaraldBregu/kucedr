@@ -48,7 +48,7 @@ export type BotLaunch = (
 ) => Promise<{ readonly args: string[]; readonly env?: Record<string, string>; readonly dispose: (code?: number, last?: string) => void; readonly launch?: TerminalLaunch } | undefined>;
 
 // A bot chat's program as launched: the id and token its hooks reach the app with, the bot's workspace, the agent's session
-// it resumed, the message it started with, the CODEX_HOME it runs with and when it started.
+// it resumed, the message it started with, the CODEX_HOME and the bot's settings it runs with and when it started.
 export interface TerminalLaunch {
 	readonly id: string;
 	readonly token: string;
@@ -58,6 +58,7 @@ export interface TerminalLaunch {
 	readonly resume?: string;
 	readonly task?: string;
 	readonly home?: string;
+	readonly settings?: string;
 	readonly startedAt?: number;
 }
 
@@ -96,7 +97,7 @@ export interface TerminalCommand {
 // it says, or with no text for nobody any more; closed: the program is gone, whether it ended or was ended, with its exit code when it exited by itself and the end of
 // what it printed when it failed, or with no code why it did not start.
 // asks: the bot opened the chat by itself, so its program asks the user before it changes a file or runs a command, whatever they or
-// the folder it works in allow elsewhere. folder: where the program works.
+// the folder it works in allow elsewhere. folder: where the program works. settings: those of the bot's it runs with, to compare.
 // since: for a program that ran on while the app was closed, when the turn it was at then began, or now for one at none; given once
 // every such chat is set up, so that whoever waits for its end hears of it.
 export interface BotTerminal {
@@ -105,6 +106,7 @@ export interface BotTerminal {
 	readonly resume?: string;
 	readonly harness?: Bot['harness'];
 	readonly asks?: boolean;
+	readonly settings: string;
 	readonly folder: string;
 	readonly notes: string;
 	readonly memory: () => Promise<string>;
@@ -118,7 +120,7 @@ export interface BotTerminal {
 	readonly since?: Promise<number>;
 }
 
-export type BotTerminalOf = (session: string, program: TerminalProgram) => Promise<BotTerminal | undefined>;
+export type BotTerminalOf = (session: string, program: TerminalProgram, settings?: string) => Promise<BotTerminal | undefined>;
 
 // What the agent asks of the terminals, set at startup: start a bot chat's program in main, with no window, inside the bot's
 // workspace scope; end it; whether a window shows it, any or the one given by its web contents; type into it, paste as one paste;
@@ -186,6 +188,7 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 				...(resume ? { resume } : {}),
 				...(first ? { task: first } : {}),
 				...(home ? { home } : {}),
+				settings: bot.settings,
 				startedAt: Date.now(),
 			};
 			// A resumed Claude Code session holds the notes as they were when it last ran, so its first message gets them anew.
