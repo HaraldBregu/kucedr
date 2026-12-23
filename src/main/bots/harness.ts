@@ -475,11 +475,9 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		for (const own of this.tasks.values()) add(own.session, own.bot, { own });
 		// One that waits for an answer is kept with what came for it meanwhile, and one that ended until the chat it is for has heard; the
 		// next message of a terminal chat is kept with that.
-		const jobs = [...this.jobs.values()].filter(
-			(job) =>
-				job.status === 'running' ||
-				(!job.silent && (job.status === 'waiting' || (job.report && (!this.terminals.working(job.callerSession) || this.terminals.queued(job.callerSession, job.report)))))
-		);
+		const untold = ({ callerSession, report }: JobRecord): string | undefined =>
+			report && (!this.terminals.working(callerSession) || this.terminals.queued(callerSession, report)) ? report : undefined;
+		const jobs = [...this.jobs.values()].filter((job) => job.status === 'running' || (!job.silent && (job.status === 'waiting' || untold(job))));
 		for (const job of jobs) {
 			// The bot that handed it over hears of its end, though its own work has ended.
 			const caller = this.jobs.get(job.callerSession);
@@ -487,7 +485,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 			const { open, unanswered: _unanswered, ...kept } = job;
 			const ask = open?.[0];
 			const put = ask && (this.boss(job) ? ask.put : ask.at) !== Infinity ? ask.text : kept.put;
-			const from = { put, callerTask: this.taskChats.get(job.callerSession), callerChain: this.chains.get(job.callerSession) };
+			const from = { report: untold(job), put, callerTask: this.taskChats.get(job.callerSession), callerChain: this.chains.get(job.callerSession) };
 			add(job.session, job.bot, { job: sealLine(JSON.stringify({ ...kept, ...from })) });
 		}
 		botStore().set('left', [
