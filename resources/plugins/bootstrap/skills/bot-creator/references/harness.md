@@ -47,4 +47,4 @@ A bot in a terminal puts its permission to the user in the terminal, and `list` 
 
 ## Changing it
 
-On update, `harness` replaces the whole setting: send every field that stays, `terminal: true` included. `harness: null`, or giving `model` without `harness`, puts the bot back on a model. It then uses the `toolsOff`, `tools` and `skills` it had before; read them with `show` and set them for the job.
+On update, `harness` replaces the whole setting: send every field that stays, `terminal: true` included. `harness: null`, or giving `model` without `harness`, puts the bot back on a model. It then uses the `tools` and `skills` it had before; after the change read them with `show` and set them for the job.

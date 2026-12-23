@@ -22,7 +22,7 @@ The main agent and its bots share these tools under different ids. A tool with a
 | Agent | Bot | Does |
 |---|---|---|
 | `ask` | `ask` | Pause so the user picks from options; only in a chat with the user. One to three questions, two or three options each. |
-| `subagent` | `subagent` | Delegate independent, long work to one to three subagents. They never see the chat or the skill: put every needed detail in the prompt. They have no `ask`, `skill`, `subagent`, `bot`, `caller` or `setup_*` tools. |
+| `subagent` | `subagent` | Delegate independent, long work to one to three subagents; two or three in one call get read-only tools. They never see the chat or the skill: put every needed detail in the prompt. They have no `ask`, `skill`, `subagent`, `bot`, `caller` or `setup_*` tools. |
 | `bot` action `list`, `show`, `send`, `answer`, `status`, `stop` | `bot_list`, `bot_show`, `bot_send`, `bot_answer`, `bot_status`, `bot_stop` | Find bots, hand one work, answer it, follow or stop it. Only the agent has `create`, `update`, `delete`, `task` (one background task of a bot), `run` (start one now), `read` (a bot's chats, runs and memory) and `type` (into a bot's terminal), and its `stop` ends everything a bot works on. |
 | none | `caller` | Ask whoever handed the bot its task a question or for permission. |
 
@@ -44,7 +44,7 @@ The main agent and its bots share these tools under different ids. A tool with a
 | `application` action `settings`, `map`, `script_list`, `script_load`, `script_run` | `settings`, `show_map`, `script_list`, `script_load`, `script_run` | App settings, a map, plugin scripts. A bot has each only when it is picked for it. |
 | `application` action `record_start`, `record_status`, `record_stop` with `source` `microphone`, `camera` or `screen`; `record_select_source` | `record_microphone_start`, `record_camera_status`, `record_screen_stop` and so on; `record_screen_select_source` | Record sound, camera or screen. A bot has each only when it is picked for it. |
 | `knowledge` | `knowledge` | Search the user's indexed documents; read around a result by `chunkId`. |
-| `memory` action `remember`, `forget` | `memory_remember`, `memory_forget` | Save or delete a durable fact about the user, only on explicit request. |
+| `memory` action `search`, `remember`, `forget` | `memory_search`, `memory_remember`, `memory_forget` | Look up saved facts; save or delete a durable fact about the user, only on explicit request. |
 | `skill` action `load`, `list`, `unload` | `skill_load`, `skill_list`, `skill_unload` | Load another skill by name, list skills, or unload a loaded skill when its task is finished. A bot sees only the skills picked for it. |
 | `profile` action `read`, `write`, `complete` | none | Read or replace the identity, soul or user profile. |
 | `task` action `list`, `create`, `update`, `delete`, `run` | none | The app's scheduled or on-demand background tasks. New tasks start disabled. |

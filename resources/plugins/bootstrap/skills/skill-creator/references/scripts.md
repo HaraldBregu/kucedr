@@ -15,7 +15,7 @@ The reader runs scripts with `bash`, which runs in a sandbox:
 - **Writes stay in the workspace.** A write anywhere else needs the folder named in `additionalRoots` and the user's approval; writes inside `~/.kucedr`, the skill's own folder included, are always refused. A script takes its output path as an argument, and the skill passes a workspace path.
 - **No network by default.** A command that reaches a site needs the host in `allowHosts`, and the user approves hosts not yet allowed. Name every host the script contacts in `SKILL.md`.
 - **Saved sign-ins are hidden** (`~/.npmrc`, `~/.pypirc`, `~/.git-credentials`, gcloud, az). A command that needs one must run with `elevated: true`, which the user approves each time.
-- **Output is cut** at about 90,000 characters each for stdout and stderr. Write large results to a file and print a short summary.
+- **Output is cut** to its last 2,000 lines or 50 KB, stdout and stderr together, and the result names the file with all of it. Write large results to a file and print a short summary.
 - **Long runs**: `timeout` in seconds stops a slow command; `background: true` starts it and returns at once, and `process` action `poll` or `log` (bot: `process_poll`, `process_log`) follows it.
 - **No terminal input.** Nothing can answer a prompt. Use `pty: true` only for a program that refuses to run without a terminal.
 
