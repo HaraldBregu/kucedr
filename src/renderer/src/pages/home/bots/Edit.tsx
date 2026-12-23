@@ -37,9 +37,10 @@ import { loadable } from '@/lib/loadable';
 import { cn } from '@/lib/utils';
 import { providerIdsFor, providerModels } from '@/lib/providers';
 import { modelGroups, type ModelGroup } from '../groups';
+import { codingLevels } from '../effort/coding';
 import { effortLevels } from '../effort/levels';
 import type { ModelReasoningEffort } from '@shared/agent_types';
-import { CODING_THINKING_LEVELS, type CodingHarnessInfo, type CodingModel, type CodingThinkingLevel, type CodingToolMode } from '@shared/coding_types';
+import type { CodingHarnessInfo, CodingModel, CodingThinkingLevel, CodingToolMode } from '@shared/coding_types';
 import type { LibraryFile } from '@shared/library_types';
 import type { SkillInfo } from '@shared/skills_types';
 import { libraryFileUrl } from '@/pages/library/url';
@@ -277,7 +278,9 @@ export function BotEdit({
 	// None for an agent's own default that is not known; Claude Code then still offers its ultracode, which it leaves off on a model without it.
 	const current = agent?.models.find((item) => item.id === (harness?.modelId || agent.fallback));
 	// A coding agent's efforts are its model's own; none picked leaves the agent's effort in Settings > Coding.
-	const thinking = (agent?.models.find((item) => item.id === harness?.modelId)?.thinkingLevels ?? CODING_THINKING_LEVELS).filter((level) => level !== 'off');
+	const thinking = codingLevels(harness?.id, agent?.models, harness?.modelId || agent?.fallback);
+	// A task that picks no model on the bot's agent runs on the bot's.
+	const offered = harness && ready.map((group) => (group.id === harness.id && harness.modelId ? { ...group, fallback: harness.modelId } : group));
 	const efforts = harness ? { levels: thinking, fallback: undefined } : effortLevels(groups, model.providerId, model.modelId);
 	// Every speech-to-text model, each provider with the choice to go back to the one in Settings.
 	const speech = providerIdsFor('speech-to-text').map((id) => ({ id, models: [{ id: '', name: t('bots.harnessModel', 'Default') }, ...providerModels(id, 'speech-to-text')] }));
@@ -858,7 +861,7 @@ export function BotEdit({
 								botId={bot?.id}
 								folder={folder || workspace?.folder}
 								bots={others}
-								agents={harness && ready} models={harness ? undefined : groups}
+								agents={offered} models={harness ? undefined : groups}
 								paused={Boolean(task.id && task.trigger && taskPaused(runs, task.id))}
 								onChange={changeTask}
 								onRemove={() => removeTask(task.id)}
@@ -880,7 +883,7 @@ export function BotEdit({
 						</DialogHeader>
 						{draft && (
 							<div className="-ml-3">
-								<BotTaskRow task={draft} folder={folder || workspace?.folder} bots={others} agents={harness && ready} models={harness ? undefined : groups} onChange={setDraft} />
+								<BotTaskRow task={draft} folder={folder || workspace?.folder} bots={others} agents={offered} models={harness ? undefined : groups} onChange={setDraft} />
 							</div>
 						)}
 						<DialogFooter>
@@ -945,7 +948,7 @@ export function BotEdit({
 					<div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-2.5 pt-2 pb-4">
 						<p className="px-3 text-sm text-muted-foreground">{ownHint}</p>
 						<div className="overflow-hidden rounded-xl bg-muted/50">
-							<BotTaskRow task={draft} folder={folder || workspace?.folder} bots={others} agents={harness && ready} models={harness ? undefined : groups} onChange={setDraft} />
+							<BotTaskRow task={draft} folder={folder || workspace?.folder} bots={others} agents={offered} models={harness ? undefined : groups} onChange={setDraft} />
 						</div>
 						<div className="flex justify-end gap-2">
 							<Button
@@ -965,7 +968,7 @@ export function BotEdit({
 					<div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-2.5 pt-2 pb-4">
 						<p className="px-3 text-sm text-muted-foreground">{ownHint}</p>
 						<div className="overflow-hidden rounded-xl bg-muted/50">
-							<BotTaskRow key={opened.id} task={opened} botId={bot?.id} folder={folder || workspace?.folder} bots={others} agents={harness && ready} models={harness ? undefined : groups} onChange={changeTask} />
+							<BotTaskRow key={opened.id} task={opened} botId={bot?.id} folder={folder || workspace?.folder} bots={others} agents={offered} models={harness ? undefined : groups} onChange={changeTask} />
 						</div>
 						<div className="overflow-hidden rounded-xl bg-muted/50">
 							<BotRow

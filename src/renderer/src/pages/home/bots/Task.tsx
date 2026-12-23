@@ -3,13 +3,14 @@ import { Bot as BotIcon, ChevronDown, ChevronRight, Clock, Folder, Hand, Laptop,
 import { useTranslation } from 'react-i18next';
 import { BOT_TASK_MAX, type Bot, type BotTaskInput, type BotTrigger } from '@shared/bot';
 import { BOT_PAUSE_AFTER } from '@shared/bot_paused';
-import { CODING_THINKING_LEVELS, type CodingThinkingLevel } from '@shared/coding_types';
+import type { CodingThinkingLevel } from '@shared/coding_types';
 import { ModelProviderSelect, type ModelProviderGroup } from '@/components/model-provider-select';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { cn } from '@/lib/utils';
+import { codingLevels } from '../effort/coding';
 import { effortLevels } from '../effort/levels';
 import type { ModelGroup } from '../groups';
 import { BotRow } from './Row';
@@ -53,7 +54,7 @@ export function BotTaskRow({
 	readonly botId?: string;
 	readonly folder?: string;
 	readonly bots?: readonly Bot[];
-	readonly agents?: readonly (Omit<ModelProviderGroup, 'models'> & { readonly models: readonly { readonly id: string; readonly name: string; readonly thinkingLevels?: readonly CodingThinkingLevel[] }[] })[];
+	readonly agents?: readonly (Omit<ModelProviderGroup, 'models'> & { readonly fallback?: string; readonly models: readonly { readonly id: string; readonly name: string; readonly thinkingLevels?: readonly CodingThinkingLevel[] }[] })[];
 	readonly models?: readonly ModelGroup[];
 	readonly paused?: boolean;
 	readonly onChange: (task: BotTaskInput) => void;
@@ -67,9 +68,8 @@ export function BotTaskRow({
 	const set = (next: BotTrigger): void => onChange({ ...rest, trigger: next });
 	const { harness, model, effort, ...bare } = task;
 	const efforts = model ? effortLevels(models ?? [], model.providerId, model.modelId) : { levels: [] };
-	const thinking = (agents?.find((agent) => agent.id === harness?.id)?.models.find((model) => model.id === harness?.modelId)?.thinkingLevels ?? CODING_THINKING_LEVELS).filter(
-		(level): level is Exclude<CodingThinkingLevel, 'off'> => level !== 'off'
-	);
+	const agent = agents?.find((item) => item.id === harness?.id);
+	const thinking = codingLevels(harness?.id, agent?.models, harness?.modelId || agent?.fallback);
 	const select = 'h-8 max-w-56 gap-1.5 px-2 text-sm font-normal text-muted-foreground shadow-none hover:text-foreground [&>svg:last-child]:hidden';
 	const clear = (label: string): ReactElement => (
 		<Button type="button" variant="ghost" size="icon-sm" aria-label={label} title={label} onClick={() => onChange(bare)}>

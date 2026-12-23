@@ -2,11 +2,12 @@ import { useEffect, useState, type ReactElement } from 'react';
 import { GitBranch, ListChecks, RotateCcw, Target, Workflow, Zap, type LucideIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot } from '@shared/bot';
-import { CODING_THINKING_LEVELS, type CodingHarnessInfo, type CodingModel, type CodingThinkingLevel } from '@shared/coding_types';
+import type { CodingHarnessInfo, CodingModel, CodingThinkingLevel } from '@shared/coding_types';
 import { ModelProviderSelect } from '@/components/model-provider-select';
 import { PromptInputAction } from '@/components/ui/prompt-input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Toggle } from '@/components/ui/toggle';
+import { codingLevels } from '@/pages/home/effort/coding';
 
 type Harness = NonNullable<Bot['harness']>;
 
@@ -52,8 +53,7 @@ export function Controls({
 	}, [harness.id]);
 
 	const modelOf = (id: string): CodingModel | undefined => models.find((model) => model.id === (id || fallback.modelId));
-	const levelsOf = (id: string): Exclude<CodingThinkingLevel, 'off'>[] =>
-		(modelOf(id)?.thinkingLevels ?? CODING_THINKING_LEVELS).filter((level): level is Exclude<CodingThinkingLevel, 'off'> => level !== 'off');
+	const levelsOf = (id: string): ReturnType<typeof codingLevels> => codingLevels(harness.id, models, id || fallback.modelId);
 	const model = modelOf(harness.modelId ?? '');
 	const levels = levelsOf(harness.modelId ?? '');
 	const fallbackLevel = levels.find((level) => level === fallback.thinkingLevel);

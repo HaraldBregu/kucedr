@@ -1,11 +1,12 @@
 import { useEffect, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Bot, BotInput } from '@shared/bot';
-import { CODING_THINKING_LEVELS, type CodingHarnessInfo, type CodingModel, type CodingThinkingLevel, type CodingToolMode } from '@shared/coding_types';
+import type { CodingHarnessInfo, CodingModel, CodingThinkingLevel, CodingToolMode } from '@shared/coding_types';
 import { ModelProviderSelect } from '@/components/model-provider-select';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { providerIdsFor, providerModels } from '@/lib/providers';
 import { useClaude } from '@/pages/home/bots/claude';
+import { codingLevels } from '@/pages/home/effort/coding';
 import { effortLevels } from '@/pages/home/effort/levels';
 import { modelGroups, type ModelGroup } from '@/pages/home/groups';
 import { CUSTOM_PROVIDER_ID } from '@shared/providers/custom';
@@ -89,10 +90,10 @@ export function Engine({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: 
 	const ready = agents
 		.filter((agent) => agent.models.length > 0 || agent.id === harness?.id)
 		.map((agent) => (agent.id === 'claude' && agent.models.length === 0 ? { ...agent, models: [...claude] } : agent));
-	const levelsFor = (id: string, modelId: string): Exclude<CodingThinkingLevel, 'off'>[] =>
-		(ready.find((agent) => agent.id === id)?.models.find((item) => item.id === modelId)?.thinkingLevels ?? CODING_THINKING_LEVELS).filter(
-			(level): level is Exclude<CodingThinkingLevel, 'off'> => level !== 'off'
-		);
+	const levelsFor = (id: string, modelId: string): ReturnType<typeof codingLevels> => {
+		const agent = ready.find((item) => item.id === id);
+		return codingLevels(id, agent?.models, modelId || agent?.fallback);
+	};
 	const efforts = harness ? { levels: levelsFor(harness.id, harness.modelId ?? ''), fallback: undefined } : effortLevels(groups, model.providerId, model.modelId);
 	const effort = harness ? (harness.effort === 'off' ? undefined : harness.effort) : bot.effort;
 
