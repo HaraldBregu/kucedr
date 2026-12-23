@@ -473,6 +473,7 @@ const runCodex: SdkAdapter = async (run, io) => {
 			void connection
 				.request<{ goal: { objective: string; status: string } | null }>('thread/goal/get', { threadId })
 				.then(({ goal: current }) => say(current ? `Goal (${current.status}): ${current.objective}` : 'No goal is set.'), fail);
+		else if (run.files?.length) fail(new Error('Codex takes no pictures with a goal. Send them first, then set the goal.'));
 		else {
 			goal = true;
 			void connection.request('thread/goal/set', { threadId, objective, status: 'active', origin: 'user' }).catch(fail);
