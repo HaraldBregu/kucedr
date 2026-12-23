@@ -489,6 +489,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 				// A chat goes on with one run, whose end is that of all it had open; what its coding agent asked it asks again.
 				if (item.own) job.own = item.own.task;
 				if (job.status === 'running') job.report = undefined;
+				if (job.own) this.taskChats.set(item.session, job.own);
 				if (job.callerTask) this.taskChats.set(job.callerSession, job.callerTask);
 				if (job.callerChain) this.chains.set(job.callerSession, job.callerChain);
 				this.jobs.set(item.session, job);
@@ -518,8 +519,9 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		for (const { bot: id, session, status, own, text, ...state } of [...this.left.values()]) {
 			if (!this.left.has(session)) continue;
 			const found = listBots().find((item) => item.id === id);
-			const bot = found && taskedBot(found, found.tasks?.find((item) => item.id === own?.task));
 			const job = this.running(session);
+			const task = own?.task ?? job?.own;
+			const bot = found && taskedBot(found, found.tasks?.find((item) => item.id === task));
 			const end = job ? this.jobEnd(job) : own ? this.taskEnd(own) : undefined;
 			const fail = (error: string): void => {
 				this.drop(session);
@@ -560,8 +562,8 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 					// A coding agent may have been cut off before it had the message it was to work on.
 					const asked = bot.harness && lastAsked(sessions, session, GO_ON);
 					const start = text && end ? { text } : { internal: asked ? `${GO_ON} If you do not know it yet, this is the last message you were given:\n\n${asked}` : GO_ON };
-					whenOnline(bot, own?.task, session, () => {
-						if (this.left.has(session)) this.follow(session, workspaceId, start, fail);
+					whenOnline(bot, task, session, () => {
+						if (this.left.has(session) || this.running(session) || this.ownRun(session)) this.follow(session, workspaceId, start, fail);
 						return true;
 					});
 				}
@@ -604,7 +606,8 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 	// Work that was open when the app closed is over: it ended, could not go on, or was stopped before it did. The turn its
 	// coding agent may still have in the agents daemon ends with it when nobody follows that.
 	private drop(session: string): void {
-		const own = this.left.get(session)?.own;
+		const waited = held.delete(session);
+		const own = this.left.get(session)?.own ?? (waited ? this.ownRun(session) : undefined);
 		if (own) this.tasks.delete(own.task);
 		if (this.left.delete(session)) this.saveWork();
 		this.coding?.endTurn(session);
