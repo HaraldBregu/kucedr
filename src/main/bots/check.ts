@@ -93,7 +93,7 @@ export function checkBot(input: BotInput): Omit<Bot, 'id' | 'createdAt' | 'works
 			...(avatar.file ? { file: avatar.file } : {}),
 		},
 		...(harness
-			? { harness: { id: harness.id, ...(harness.modelId ? { modelId: harness.modelId } : {}), ...(harness.effort ? { effort: harness.effort } : {}), ...(harness.toolMode ? { toolMode: harness.toolMode } : {}), ...(harness.plan ? { plan: true } : {}), ...(harness.fast ? { fast: true } : {}), ...(harness.ultra ? { ultra: true } : {}), ...(harness.worktree ? { worktree: true } : {}), ...(harness.terminal ? { terminal: true } : {}), ...(harness.retries ? { retries: harness.retries } : {}) } }
+			? { harness: { id: harness.id, ...(harness.modelId ? { modelId: harness.modelId } : {}), ...(harness.effort ? { effort: harness.effort } : {}), ...(harness.toolMode ? { toolMode: harness.toolMode } : {}), ...(harness.plan ? { plan: true } : {}), ...(harness.fast ? { fast: true } : {}), ...(harness.ultra ? { ultra: true } : {}), ...(harness.worktree && !harness.terminal ? { worktree: true } : {}), ...(harness.terminal ? { terminal: true } : {}), ...(harness.retries ? { retries: harness.retries } : {}) } }
 			: voice?.providerId && voice.modelId
 				? { voice: { providerId: voice.providerId, modelId: voice.modelId } }
 				: {

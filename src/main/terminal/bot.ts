@@ -205,6 +205,7 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 						// Without a mode it starts in the one the user last used.
 						plan ? '--plan' : '--act',
 						'--auto-approve', String(toolMode === 'auto'),
+						...(bot.harness?.retries ? ['--retries', String(bot.harness.retries)] : []),
 						// It replaces Cline's own system prompt, as the SDK run does.
 						'-s', bot.prompt,
 						...task,

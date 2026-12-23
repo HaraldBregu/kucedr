@@ -94,7 +94,7 @@ export const botProperties = z.strictObject({
 			plan: z.boolean().optional().describe('It only plans and changes nothing; every coding agent has it.'),
 			fast: z.boolean().optional().describe("Faster, pricier answers, on the Codex models that have them; not in a terminal."),
 			ultra: z.boolean().optional().describe("It splits big work over many agents of its own: Claude's ultracode, Codex's ultra effort. In a terminal, Claude's only."),
-			worktree: z.boolean().optional().describe('Cline only: each chat works in a detached git worktree of its own, so the files stay untouched.'),
+			worktree: z.boolean().optional().describe('Cline only: each chat works in a detached git worktree of its own, so the files stay untouched; not in a terminal.'),
 			terminal: z
 				.boolean()
 				.optional()
