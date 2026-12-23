@@ -237,8 +237,16 @@ const asking = async (client: OpencodeClient, permission: Readonly<Record<string
 	return Object.fromEntries(
 		agents.flatMap(({ name, permission: own }) => {
 			const all = own.findLastIndex((rule) => rule.permission === '*' && rule.pattern === '*');
-			const free = own.slice(Math.max(all, 0)).filter((rule) => rule.action === 'allow' && rule.permission !== 'external_directory' && permission[rule.permission] !== 'allow');
-			return free.length ? [[name, { permission: { ...permission, ...Object.fromEntries(free.map((rule) => [rule.permission, 'ask' as const])) } }]] : [];
+			const later = own.slice(Math.max(all, 0));
+			const free = later.filter(
+				(rule, at) =>
+					rule.action === 'allow' &&
+					rule.permission !== 'external_directory' &&
+					permission[rule.permission] !== 'allow' &&
+					!later.slice(at + 1).some((next) => next.permission === rule.permission && next.pattern === '*')
+			);
+			const asks = Object.fromEntries(free.map((rule) => [rule.permission, 'ask' as const]));
+			return free.length ? [[name, { permission: '*' in asks ? { ...permission, ...asks } : asks }]] : [];
 		})
 	);
 };
