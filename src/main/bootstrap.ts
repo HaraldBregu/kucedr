@@ -147,7 +147,7 @@ export function bootstrapServices(): BootstrapResult {
 			? new SupabaseAccountProvider(cloudClient, cloudConfig, authStorage)
 			: undefined;
 	const authService = new AuthService(accountProvider ?? null);
-	setAccountToken(() => authService.getAccessToken());
+	setAccountToken(() => authService.getAccessToken(), authService.restored);
 	authService.onStateChanged(() => eventBus.broadcastToWindows(AppChannels.modelsChanged));
 	// A crash can leave a bot marked as working.
 	unmarkBots();

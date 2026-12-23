@@ -1,4 +1,5 @@
 import type { MemoryService } from '../../../shared/memory_types';
+import { accountRestored } from '../../cloud/token';
 import { getResolvedProvider } from '../../settings_store';
 import { isAnonymous } from '../session/session_is_anonymous';
 import { getModelId, getModelOptions, getProviderId, getRunBudget, getToolConfiguration } from '../agent_store';
@@ -140,7 +141,10 @@ async function* loop(
 	backgroundBrowser?: Tool
 ): AsyncGenerator<RuntimeEvent> {
 	const selectedModel = getAgentProfileModel(input.toolProfile ?? 'chat', 'textToText');
-	const provider = getResolvedProvider(input.providerId ?? selectedModel.providerId);
+	const providerId = input.providerId ?? selectedModel.providerId;
+	// Work that starts with the app can come before the account is signed in again.
+	if (getResolvedProvider(providerId)?.authentication === 'account') await accountRestored();
+	const provider = getResolvedProvider(providerId);
 	const modelId = input.model ?? selectedModel.modelId;
 	const storedModel =
 		(input.toolProfile ?? 'chat') === 'chat'
@@ -194,7 +198,6 @@ async function* loop(
 		: fullSnapshot;
 
 	if (!provider || !modelId) {
-		const providerId = input.providerId ?? selectedModel.providerId;
 		throw new Error(
 			providerId && modelId
 				? `The model provider "${providerId}" is not installed or has no API key. Choose another model.`
