@@ -4,6 +4,10 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-23
+
+Changes since 1.3.0 (2026-12-21). On Windows, the Update button of 1.3.0 cannot install this version: download the installer from the [release page](https://github.com/HaraldBregu/kucedr/releases) and run it.
+
 ### Added
 
 - A bot can open a terminal by itself, where Claude Code, Codex, Pi, Cline or OpenCode does a task as that bot, with its description, memory and notes. The result, a failure or a question comes back in the chat that opened it, and the bot can go on there, answer or stop it. Such a terminal always asks you before it changes files or runs commands, also when the bot or the program is set not to ask, and shows under Needs you while it waits. A bot reaches only the terminals it opened itself, four at work at most. Bots on a coding agent have this at once, and so do new bots on a model; for the bots you have on a model, pick Terminal in their tools. OpenCode 2 works only in terminals you open.
