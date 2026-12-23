@@ -56,7 +56,7 @@ One task: read its `id` with `bot` action `show`, then use action `task`, which 
 ```
 
 - Without `id` it adds a new task, and `text` is required.
-- With `id` only the fields given change. `"trigger": { "kind": "none" }` takes the trigger away.
+- With `id` only the fields given change; a `harness` is replaced whole, but keeps its `toolMode` when that is left out. `"trigger": { "kind": "none" }` takes the trigger away.
 - `"remove": true` deletes it.
 
 Several tasks: send the whole list in `update`: every task that stays with its `id` (changed or not), each new task without one. A task left out is removed; `[]` removes all.

@@ -43,7 +43,7 @@ export const taskProperties = z.strictObject({
 			id: z.string().min(1).describe('The coding agent by id, such as claude or opencode.'),
 			modelId: z.string().min(1).optional().describe("One of that agent's models; left out, the bot's model when it is the bot's agent, else the agent's own."),
 			effort: z.enum(CODING_THINKING_LEVELS).optional().describe("How hard it thinks; left out, as for modelId."),
-			toolMode: z.enum(['coding', 'auto']).optional().describe("coding: it asks first; auto: it changes files and runs commands without asking. The bot's own when left out."),
+			toolMode: z.enum(['coding', 'auto']).optional().describe("coding: it asks first; auto: it changes files and runs commands without asking. When left out, action task keeps the one the task has; else it is the bot's own."),
 		})
 		.optional()
 		.describe("Bots on a coding agent only: the agent the task runs on, in place of the bot's. Left out, the bot's agent and settings; set it only when the user names another agent or setting for this task."),
