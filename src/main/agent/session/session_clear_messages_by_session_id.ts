@@ -1,9 +1,9 @@
 import { existsSync, rmSync, writeFileSync } from 'node:fs';
+import { clearAttachments } from '../../attachments/clear';
 import { releaseAttachments } from '../../attachments/release';
 import { seal } from '../../vault/seal';
 import { isUuid } from './session_is_uuid';
 import { legacyFilePath } from './session_legacy_file_path';
-import { loadMessagesBySessionId } from './session_load_messages_by_session_id';
 import { messagesBackupFile } from './session_messages_backup_file';
 import { messagesFile } from './session_messages_file';
 import { sessionFolderName } from './session_session_folder_name';
@@ -24,11 +24,12 @@ export function clearMessagesBySessionId(
 		currentPath && existsSync(currentPath) ? currentPath : legacyFilePath(root, sessionId);
 	if (!existsSync(filePath)) return;
 	try {
-		releaseAttachments(loadMessagesBySessionId(sessionId, root, false));
+		releaseAttachments(sessionId, root);
 	} catch {
 		void 0;
 	}
 	if (isUuid(sessionId)) {
+		clearAttachments(sessionId);
 		const backupPath = messagesBackupFile(root, sessionId);
 		writeMessagesFile(filePath, backupPath, '[]\n');
 		writeFileSync(backupPath, seal('[]\n'));

@@ -1,4 +1,5 @@
 import { scoped } from '@/spaces/scoped';
+import { holdAttachments } from './hold';
 import { DRAFT_STORAGE_KEY } from './read';
 import { anonymousDrafts } from '../draft/anonymous';
 import { MAX_DRAFTS } from '../draft/save';
@@ -13,6 +14,7 @@ export function saveDraftAttachments(
 	const anonymous = anonymousDrafts.get(sessionId);
 	if (anonymous) {
 		anonymous.attachments = entries;
+		holdAttachments();
 		return;
 	}
 	try {
@@ -33,6 +35,7 @@ export function saveDraftAttachments(
 				)
 			)
 		);
+		holdAttachments();
 	} catch {
 		return;
 	}

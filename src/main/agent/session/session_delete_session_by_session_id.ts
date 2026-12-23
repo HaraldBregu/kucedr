@@ -1,11 +1,11 @@
 import { existsSync, rmSync } from 'node:fs';
 import path from 'node:path';
+import { drafted } from '../../attachments/drafted';
 import { attachmentsFolder } from '../../attachments/folder';
 import { releaseAttachments } from '../../attachments/release';
 import { messagesFile } from './session_messages_file';
 import { isUuid } from './session_is_uuid';
 import { legacyFilePath } from './session_legacy_file_path';
-import { loadMessagesBySessionId } from './session_load_messages_by_session_id';
 import { sessionFolderName } from './session_session_folder_name';
 import { sessionPath } from './session_session_path';
 import type { SessionCoordinator } from './coordinator';
@@ -17,7 +17,7 @@ export function deleteSessionBySessionId(
 ): void {
 	if (isUuid(sessionId)) coordinator?.invalidate(messagesFile(root, sessionId));
 	try {
-		releaseAttachments(loadMessagesBySessionId(sessionId, root, false));
+		releaseAttachments(sessionId, root, drafted(sessionId));
 	} catch {
 		void 0;
 	}

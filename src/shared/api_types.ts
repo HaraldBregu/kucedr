@@ -241,6 +241,7 @@ export interface AgentApi {
 	readPromptFile: (filePath: string) => Promise<Uint8Array>;
 	savePromptFile: (name: string, data: Uint8Array, sessionId: string) => Promise<string>;
 	dropPromptFile: (filePath: string) => Promise<void>;
+	holdPromptFiles: (drafts: Record<string, string[]>) => void;
 	readWorkspaceAsset: (filePath: string) => Promise<WorkspaceAsset>;
 	writeWorkspaceFile: (filePath: string, content: string) => Promise<void>;
 	writeWorkspaceMarkdown: (filePath: string, content: string) => Promise<void>;

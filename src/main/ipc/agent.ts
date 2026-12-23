@@ -9,9 +9,11 @@ import { randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
 import { watch, type FSWatcher } from 'node:fs';
 import path from 'node:path';
+import { z } from 'zod';
 import { realPath } from '../shared/real_path';
 import { dropAttachment } from '../attachments/drop';
 import { attachmentsFolder } from '../attachments/folder';
+import { holdFiles } from '../attachments/hold';
 import { pickFile } from '../attachments/pick';
 import { readable } from '../attachments/readable';
 import { saveAttachment } from '../attachments/save';
@@ -366,6 +368,7 @@ export function normalizeAgentSendRuntimeOptions(options: unknown): AgentRunOpti
 			: {}),
 		...(sessionId ? { sessionId } : {}),
 		...(options.reuseLastUserMessage === true ? { reuseLastUserMessage: true } : {}),
+		...(options.draft === true ? { draft: true } : {}),
 		...(optionalTrimmedString(options.replyTo)
 			? { replyTo: optionalTrimmedString(options.replyTo) }
 			: {}),
@@ -1007,6 +1010,15 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 				if (typeof filePath === 'string' && path.isAbsolute(filePath)) pickFile(filePath);
 			} catch (error) {
 				logger.warn('AgentIpc', 'Rejected picked prompt file', error);
+			}
+		});
+
+		ipcMain.on(AgentChannels.holdPromptFiles, (event, drafts: unknown) => {
+			try {
+				mainAccess(event as unknown as IpcMainInvokeEvent);
+				holdFiles(z.record(z.string(), z.array(z.string())).parse(drafts));
+			} catch (error) {
+				logger.warn('AgentIpc', 'Rejected held prompt files', error);
 			}
 		});
 

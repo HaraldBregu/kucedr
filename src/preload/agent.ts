@@ -1,4 +1,4 @@
-import { typedInvokeUnwrap, typedOn } from '../shared/ipc_types';
+import { typedInvokeUnwrap, typedOn, typedSend } from '../shared/ipc_types';
 import { AgentChannels } from '../shared/ipc_channels_definitions';
 import type { AgentApi } from './index.d';
 import type { PublicProvider } from '../shared';
@@ -45,6 +45,7 @@ function normalizeAgentSendRuntimeOptions(options?: AgentRunOptions): AgentRunOp
 			? { workspaceId: optionalTrimmedString(options.workspaceId) }
 			: {}),
 		...(options.reuseLastUserMessage === true ? { reuseLastUserMessage: true } : {}),
+		...(options.draft === true ? { draft: true } : {}),
 		...(optionalTrimmedString(options.replyTo)
 			? { replyTo: optionalTrimmedString(options.replyTo) }
 			: {}),
@@ -277,6 +278,7 @@ export const agent: AgentApi = {
 	savePromptFile: (name, data, sessionId) =>
 		typedInvokeUnwrap(AgentChannels.savePromptFile, name, data, sessionId),
 	dropPromptFile: (filePath) => typedInvokeUnwrap(AgentChannels.dropPromptFile, filePath),
+	holdPromptFiles: (drafts) => typedSend(AgentChannels.holdPromptFiles, drafts),
 	readWorkspaceAsset: (filePath) => {
 		const normalizedFilePath = optionalTrimmedString(filePath);
 		if (!normalizedFilePath) throw new Error('Invalid workspace file path.');

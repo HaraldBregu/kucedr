@@ -1,4 +1,5 @@
 import { scoped } from '@/spaces/scoped';
+import { holdAttachments } from './hold';
 import { DRAFT_STORAGE_KEY } from './read';
 
 export const draftMoves: { from: string; to: string }[] = [];
@@ -15,6 +16,7 @@ export function moveDraftAttachments(from: string, to: string): void {
 		delete drafts[from];
 		drafts[to] = entries;
 		localStorage.setItem(scoped(DRAFT_STORAGE_KEY), JSON.stringify(drafts));
+		holdAttachments();
 	} catch {
 		return;
 	}

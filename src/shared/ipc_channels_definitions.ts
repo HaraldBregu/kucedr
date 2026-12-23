@@ -43,6 +43,7 @@ export const AgentChannels = {
 	savePromptFile: 'agent:prompt:file:save',
 	pickPromptFile: 'agent:prompt:file:pick',
 	dropPromptFile: 'agent:prompt:file:drop',
+	holdPromptFiles: 'agent:prompt:files:hold',
 	readWorkspaceAsset: 'agent:workspace:asset:read',
 	writeWorkspaceFile: 'agent:workspace:file:write',
 	writeWorkspaceMarkdown: 'agent:workspace:markdown:write',

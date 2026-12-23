@@ -1753,6 +1753,9 @@ export interface AgentSendChannelMap {
 	[AgentChannels.pickPromptFile]: {
 		args: [filePath: string];
 	};
+	[AgentChannels.holdPromptFiles]: {
+		args: [drafts: Record<string, string[]>];
+	};
 }
 
 export interface SendChannelMap extends WindowSendChannelMap, TerminalSendChannelMap, AgentSendChannelMap {}
