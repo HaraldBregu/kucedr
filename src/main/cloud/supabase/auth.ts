@@ -10,6 +10,8 @@ import type { CloudConfig } from '../config';
 import { publicAuthError } from '../error';
 import type { AuthStorage } from '../session';
 
+export const SIGN_OUT_MS = 5_000;
+
 export class SupabaseAccountProvider implements AccountProvider {
 	constructor(
 		private readonly client: SupabaseClient,
@@ -114,11 +116,15 @@ export class SupabaseAccountProvider implements AccountProvider {
 	}
 
 	async signOut(): Promise<void> {
-		const { error } = await this.client.auth.signOut({ scope: 'local' });
-		if (error) {
-			this.storage.clear();
-			throw publicAuthError(error);
-		}
+		let timeout: ReturnType<typeof setTimeout> | undefined;
+		const result = await Promise.race([
+			this.client.auth.signOut({ scope: 'local' }),
+			new Promise<null>((resolve) => {
+				timeout = setTimeout(() => resolve(null), SIGN_OUT_MS);
+			}),
+		]).finally(() => clearTimeout(timeout));
+		if (!result || result.error) this.storage.clear();
+		if (result?.error) throw publicAuthError(result.error);
 	}
 
 	async exchangeCode(code: string): Promise<AccountSession> {
