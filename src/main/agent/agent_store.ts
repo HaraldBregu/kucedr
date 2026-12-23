@@ -232,10 +232,13 @@ export function getPermissions(): PermissionsSchema {
 }
 export function setPermissions(permissions: PermissionsSchema): PermissionsSchema {
 	const workspace = currentWorkspace();
-	const stored = withoutDefaultPermissions(normalizePermissionsSchema(permissions).permissions, {
-		root: path.resolve(workspace.files),
-		recursive: true,
-	});
+	const own: PermissionRule = { root: path.resolve(workspace.files), recursive: true };
+	const given = normalizePermissionsSchema(permissions).permissions;
+	const before = normalizePermissionsSchema(storedPermissions(workspace)).permissions;
+	const stored = withoutDefaultPermissions(given, own);
+	for (const kind of ['read', 'write', 'exec'] as const)
+		if ([given, before].every((rules) => rules[kind].allow.some((rule) => rule.root === own.root && rule.recursive)))
+			stored[kind].allow.push(own);
 	if (workspace.id === DEFAULT_WORKSPACE) {
 		const { droppedRules: _droppedRules, ...document } = getAgentProfileDocument('chat');
 		setAgentProfileDocument('chat', { ...document, permissions: stored });
@@ -247,24 +250,18 @@ export function addPermissionRule(
 	bucket: PermissionBucket,
 	rule: PermissionRule
 ): void {
-	const permissions = getPermissions();
 	if (
-		permissions[kind][bucket].some(
+		getPermissions()[kind][bucket].some(
 			(entry) => entry.root === rule.root && entry.recursive === rule.recursive
 		)
 	)
 		return;
 	const workspace = currentWorkspace();
-	storePermissions(
-		workspace,
-		withoutDefaultPermissions(
-			{
-				...permissions,
-				[kind]: { ...permissions[kind], [bucket]: [...permissions[kind][bucket], { ...rule }] },
-			},
-			{ root: path.resolve(workspace.files), recursive: true }
-		)
-	);
+	const { permissions } = normalizePermissionsSchema(storedPermissions(workspace));
+	storePermissions(workspace, {
+		...permissions,
+		[kind]: { ...permissions[kind], [bucket]: [...permissions[kind][bucket], { ...rule }] },
+	});
 }
 export function resetPermissions(): PermissionsSchema {
 	return setPermissions(EMPTY_PERMISSIONS);
