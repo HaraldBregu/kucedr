@@ -533,7 +533,7 @@ Known boundaries:
 
 - Windows: NSIS installer (not code-signed yet; `forceCodeSigning: false`) and no-install portable executable for x64; the installer supports a selectable directory and desktop shortcut, while both retain per-user app data.
 - macOS: PKG and DMG targets for x64 and arm64, dark-mode support, hardened runtime, and microphone/camera entitlements.
-- Linux: no-install AppImage and tar archive for x64, plus DEB packaging with declared system dependencies.
+- Linux: no-install AppImage and tar archive for x64, plus DEB and RPM packages with declared system dependencies.
 - English and Italian translation catalogs and a locale selector are present. The screens take their texts from them; the confirmation and file dialogs and the errors that the main process writes are in English only. The Windows installer additionally declares Italian, English, Spanish, French, and German installer languages.
 
 ## Source map
@@ -544,7 +544,7 @@ The main implementation areas behind this reference are:
 - [Settings pages](../src/renderer/src/pages/settings/)
 - [Agent runtime and tools](../src/main/agent/)
 - [Apps](../src/main/apps/)
-- [Storage sync](../src/renderer/src/pages/settings/pages/storage/)
+- [Storage sync](../src/renderer/src/pages/settings/pages/cloud/)
 - [Account and cloud architecture](CLOUD.md)
 - [Provider catalog declarations](../resources/plugins/)
 - [Provider catalog loader](../src/main/models.ts)

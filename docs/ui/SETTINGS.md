@@ -284,7 +284,7 @@ required. Filesystem policy should:
 - [General](../../src/renderer/src/pages/settings/pages/general/Page.tsx)
 - [Assistant settings](../../src/renderer/src/pages/settings/pages/assistant/Page.tsx)
 - [Provider settings](../../src/renderer/src/pages/settings/pages/providers/Page.tsx)
-- [Storage settings](../../src/renderer/src/pages/settings/pages/storage/Page.tsx)
+- [Storage settings](../../src/renderer/src/pages/settings/pages/cloud/Page.tsx)
 - [Task settings](../../src/renderer/src/pages/settings/pages/tasks/Page.tsx)
 - [System media settings](../../src/renderer/src/pages/settings/pages/general/media/)
 - [Knowledge settings](../../src/renderer/src/pages/settings/pages/knowledge/Page.tsx)
