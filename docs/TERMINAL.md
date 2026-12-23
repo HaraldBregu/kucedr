@@ -130,8 +130,9 @@ the user's own settings say. Each program is told so in its own way (`src/main/t
 - **Codex:** `-a on-request -s read-only` with the user as reviewer. What only reads runs; a write or the
   network needs a yes, and a write tried without asking fails. Its saved rules would still run a command unasked
   and outside the sandbox, and a hook can answer a request, so it gets a `CODEX_HOME` of links to the user's own
-  without `rules` and `hooks.json` (`linked.ts`). A repository with `.codex/rules` of its own is opened as
-  untrusted (`ruled.ts`), which Codex has the user confirm at each start.
+  without `rules` and `hooks.json` (`linked.ts`), and hooks are off, also those in its settings. MCP tools the user
+  has allowed for good there ask again (`approved.ts`). A repository with `.codex/rules` of its own, or that allows
+  tools in its `.codex/config.toml`, is opened as untrusted (`ruled.ts`), which Codex has the user confirm at each start.
 - **Pi and Cline:** the app's extension, and Cline's auto-approve off.
 - **OpenCode:** `ask` for everything but its reading tools, for all agents and for the one it runs, whose own
   rules in the user's or the folder's settings would come first. From 2.0.0 on its terminals share one server that
