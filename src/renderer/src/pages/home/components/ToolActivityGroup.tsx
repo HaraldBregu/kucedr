@@ -1,4 +1,5 @@
 import { useState, type ReactElement } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Check, ChevronRight, CircleCheck, CircleX, LoaderCircle } from 'lucide-react';
 import { useNow } from '@/components/hooks/use-now';
 import { Tool } from '@/components/prompt-kit/tool';
@@ -27,7 +28,8 @@ function clock(ms: number): string {
 }
 
 function Step({ tool }: { readonly tool: AgentToolPart }): ReactElement {
-	const result = toolResult(tool);
+	const { t } = useTranslation();
+	const result = toolResult(tool, t);
 	return (
 		<Tool
 			toolPart={
@@ -35,16 +37,16 @@ function Step({ tool }: { readonly tool: AgentToolPart }): ReactElement {
 					? { ...tool, output: commandOutput(tool) || undefined, outputText: undefined }
 					: tool
 			}
-			label={toolName(tool)}
+			label={toolName(tool, t)}
 			summary={toolSummary(tool)}
-			verb={toolVerb(tool)}
+			verb={toolVerb(tool, t)}
 			result={
 				result?.text ? (
 					<>
 						{result.failed ? (
-							<CircleX aria-label="Failed" className="size-3 text-destructive" />
+							<CircleX aria-label={t('chat.tool.failed', 'Failed')} className="size-3 text-destructive" />
 						) : (
-							<Check aria-label="Completed" className="size-3" />
+							<Check aria-label={t('chat.tool.completed', 'Completed')} className="size-3" />
 						)}
 						{result.text}
 					</>
@@ -76,13 +78,14 @@ export function ToolActivityGroup({
 	readonly stepsOnly?: boolean;
 	readonly className?: string;
 }): ReactElement {
+	const { t } = useTranslation();
 	const [isOpen, setIsOpen] = useState(false);
 	const running = tools.filter(isToolRunning);
 	const isBusy = isActive || running.length > 0;
 	const now = useNow(isBusy, 1000);
 	const current = running[running.length - 1];
 	const step = current ? tools.indexOf(current) + 1 : tools.length;
-	const label = current ? toolActivityLabel(current) : 'Thinking…';
+	const label = current ? toolActivityLabel(current, t) : t('chat.status.thinkingNow', 'Thinking…');
 	const totalMs =
 		startedAtMs !== undefined && completedAtMs !== undefined
 			? completedAtMs - startedAtMs
@@ -106,7 +109,7 @@ export function ToolActivityGroup({
 					<LoaderCircle className="size-3 shrink-0 animate-spin text-muted-foreground motion-reduce:animate-none" />
 					<span className="truncate font-medium">{label}</span>
 					<span className="shrink-0 opacity-75">
-						step {step} of {tools.length}
+						{t('toolActivity.step', { step, total: tools.length, defaultValue: 'step {{step}} of {{total}}' })}
 					</span>
 					{startedAtMs !== undefined && (
 						<span className="ml-2 shrink-0 font-mono text-xs tabular-nums">{clock(now - startedAtMs)}</span>
@@ -132,9 +135,9 @@ export function ToolActivityGroup({
 					>
 						<CircleCheck className="-ml-[3px] size-4.5 shrink-0" />
 						<span>
-							Finished in <span className="font-semibold text-foreground">{elapsedLabel(totalMs)}</span>
+							{t('toolActivity.finishedIn', 'Finished in')} <span className="font-semibold text-foreground">{elapsedLabel(totalMs)}</span>
 						</span>
-						<span>· {tools.length} {tools.length === 1 ? 'step' : 'steps'}</span>
+						<span>· {t('toolActivity.steps', { count: tools.length, defaultValue: '{{count}} steps' })}</span>
 						<ChevronRight
 							className={cn('size-3.5 shrink-0 transition-transform', isOpen && 'rotate-90')}
 						/>

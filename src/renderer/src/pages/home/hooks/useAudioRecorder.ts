@@ -1,3 +1,4 @@
+import i18next from 'i18next';
 import { getMicrophoneConstraints } from '@/lib/microphone/constraints';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { MicrophonePermissionSettings } from '@shared/app_types';
@@ -90,11 +91,11 @@ async function getAppMicrophonePermission(): Promise<MicrophonePermissionSetting
 function recorderErrorMessage(error: unknown): string {
 	if (error instanceof DOMException) {
 		if (error.name === 'NotAllowedError' || error.name === 'SecurityError') {
-			return 'Microphone access is blocked. Allow microphone access and try again.';
+			return i18next.t('voice.errors.blocked', 'Microphone access is blocked. Allow microphone access and try again.');
 		}
 
 		if (error.name === 'NotFoundError' || error.name === 'DevicesNotFoundError') {
-			return 'No microphone was found.';
+			return i18next.t('voice.errors.missing', 'No microphone was found.');
 		}
 	}
 
@@ -102,7 +103,7 @@ function recorderErrorMessage(error: unknown): string {
 		return error.message;
 	}
 
-	return 'Audio recording failed.';
+	return i18next.t('voice.errors.recording', 'Audio recording failed.');
 }
 
 function stopStream(stream: MediaStream | null): void {
@@ -172,7 +173,7 @@ export function useAudioRecorder() {
 		if (!canRecordAudio()) {
 			setPermissionState('unsupported');
 			setStatus('error');
-			setErrorMessage('Audio recording is not supported in this environment.');
+			setErrorMessage(i18next.t('voice.errors.recordingUnsupported', 'Audio recording is not supported in this environment.'));
 			return false;
 		}
 
@@ -186,13 +187,13 @@ export function useAudioRecorder() {
 			const nextPermissionState = await queryMicrophonePermission();
 			setPermissionState(nextPermissionState);
 			if (nextPermissionState === 'denied') {
-				throw new Error('Microphone access is blocked. Allow microphone access and try again.');
+				throw new Error(i18next.t('voice.errors.blocked', 'Microphone access is blocked. Allow microphone access and try again.'));
 			}
 
 			const appPermission = await getAppMicrophonePermission();
 			if (appPermission && !appPermission.enabled) {
 				setPermissionState('disabled');
-				throw new Error('Microphone recording is disabled in Settings.');
+				throw new Error(i18next.t('voice.errors.disabled', 'Microphone recording is disabled in Settings.'));
 			}
 
 			if (
@@ -200,7 +201,7 @@ export function useAudioRecorder() {
 				appPermission?.systemStatus === 'restricted'
 			) {
 				setPermissionState('denied');
-				throw new Error('Microphone access is blocked. Allow microphone access and try again.');
+				throw new Error(i18next.t('voice.errors.blocked', 'Microphone access is blocked. Allow microphone access and try again.'));
 			}
 
 			const stream = await navigator.mediaDevices.getUserMedia({
@@ -228,7 +229,7 @@ export function useAudioRecorder() {
 
 			recorder.onerror = (): void => {
 				setStatus('error');
-				setErrorMessage('Audio recording failed.');
+				setErrorMessage(i18next.t('voice.errors.recording', 'Audio recording failed.'));
 			};
 
 			recorder.onstop = (): void => {

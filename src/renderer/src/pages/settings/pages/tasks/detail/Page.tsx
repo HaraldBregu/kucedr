@@ -310,7 +310,12 @@ const TaskDetailsPage: React.FC = () => {
 							? t('settings.cron.detail.allTools')
 							: task.toolsAllow.length === 0
 								? t('settings.cron.detail.noTools')
-								: task.toolsAllow.map((id) => TOOL_NAMES.get(id) ?? id).join(', ')}
+								: task.toolsAllow
+										.map((id) => {
+											const name = TOOL_NAMES.get(id);
+											return name ? t(`agentTools.names.${name}`, { defaultValue: name }) : id;
+										})
+										.join(', ')}
 					</p>
 				</Card>
 			</SettingsSection>

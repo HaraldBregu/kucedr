@@ -35,7 +35,7 @@ export function Talk({ disabled }: { readonly disabled?: boolean }): React.JSX.E
 									setVoiceError(
 										error instanceof Error && error.message.trim()
 										? error.message
-										: 'Voice could not be opened.'
+										: t('voice.openFailed', 'Voice could not be opened.')
 									);
 								});
 						}}

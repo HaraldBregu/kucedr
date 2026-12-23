@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { Editor } from '@tiptap/react';
 import { useAudioRecorder, useRealtimeDictation, useVoiceButtonMode } from '.';
 import { dictationLanguage } from './language';
@@ -26,6 +27,7 @@ export function useVoiceInput({
 	// The speech-to-text model of the chat's bot; without it the one in Settings writes.
 	readonly model?: { providerId: string; modelId: string };
 }) {
+	const { t } = useTranslation();
 	const { mode, setMode, voiceMode, setVoiceMode, activeDictationMode, setActiveDictationMode, updateMode } = voice;
 	const insertion = useInsertion(editor);
 	const dictation = useRealtimeDictation({ onTranscript: insertion.write });
@@ -55,19 +57,19 @@ export function useVoiceInput({
 		activeDictationMode === 'record' ? recorder.setMuted : dictation.setMuted;
 	const voiceErrorMessage =
 		transcriptionErrorMessage ?? recorder.errorMessage ?? dictation.errorMessage;
-	const voiceErrorAction = onSettings && voiceErrorMessage?.toLowerCase().includes('microphone')
+	const voiceErrorAction = onSettings && /micro(ph|f)on/i.test(voiceErrorMessage ?? '')
 		? {
-				label: 'Open Microphone settings',
+				label: t('composer.dictation.openSettings', 'Open Microphone settings'),
 				action: onSettings,
 			}
 		: undefined;
 	const voiceButtonDisabledReason =
 		voiceButtonMode === 'disabled'
-			? 'Choose a speech-to-text provider and model in Settings.'
+			? t('composer.dictation.choose', 'Choose a speech-to-text provider and model in Settings.')
 			: voiceBusy
-				? 'Wait for the current voice operation to finish.'
+				? t('composer.dictation.busy', 'Wait for the current voice operation to finish.')
 				: loading
-					? 'Wait for the current response to finish.'
+					? t('composer.dictation.waitForReply', 'Wait for the current response to finish.')
 					: undefined;
 
 	useEffect(() => {
@@ -101,7 +103,7 @@ export function useVoiceInput({
 				? await readVoiceButtonMode(model).catch(() => voiceButtonMode)
 				: voiceButtonMode;
 		if (buttonMode === 'disabled') {
-			setTranscriptionErrorMessage('Choose a speech-to-text provider and model in Settings.');
+			setTranscriptionErrorMessage(t('composer.dictation.choose', 'Choose a speech-to-text provider and model in Settings.'));
 			return;
 		}
 		insertion.begin();
@@ -151,7 +153,7 @@ export function useVoiceInput({
 				const message =
 					error instanceof Error && error.message.trim()
 						? error.message
-						: 'Speech transcription failed.';
+						: t('settings.modelServices.testTranscribeError', 'Speech transcription failed.');
 				if (transcriptionRunRef.current === runId) setTranscriptionErrorMessage(message);
 			} finally {
 				if (transcriptionRunRef.current === runId) {
@@ -199,6 +201,6 @@ export function useVoiceInput({
 		muted: activeVoiceMuted,
 		stream: activeVoiceStream,
 		setMuted: activeVoiceSetMuted,
-		status: activeDictationMode === 'record' ? (transcribingRecording ? 'Transcribing…' : 'Recording') : dictationBusy ? (dictationStatus === 'finishing' ? 'Finishing…' : 'Connecting…') : 'Listening',
+		status: activeDictationMode === 'record' ? (transcribingRecording ? t('settings.modelServices.testTranscribeTranscribing', 'Transcribing…') : t('composer.dictation.recording', 'Recording')) : dictationBusy ? (dictationStatus === 'finishing' ? t('composer.dictation.finishing', 'Finishing…') : t('voice.status.connecting', 'Connecting…')) : t('voice.status.listening', 'Listening'),
 	};
 }

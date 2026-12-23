@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Mic, MicOff } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -9,14 +10,14 @@ import { Orb } from './components/orb/Orb';
 import { ToolPermissionCard } from './components/ToolPermissionCard';
 
 const STATUS: Record<RealtimeVoiceUiStatus, string> = {
-	idle: 'Starting…',
-	'checking-permission': 'Checking microphone…',
-	connecting: 'Connecting…',
-	listening: 'Listening',
-	thinking: 'Thinking…',
-	speaking: 'Speaking',
-	ending: 'Ending…',
-	error: 'Voice stopped',
+	idle: 'voice.status.starting',
+	'checking-permission': 'voice.status.checking',
+	connecting: 'voice.status.connecting',
+	listening: 'voice.status.listening',
+	thinking: 'voice.status.thinking',
+	speaking: 'voice.status.speaking',
+	ending: 'voice.status.ending',
+	error: 'voice.status.stopped',
 };
 
 function formatDuration(elapsedMs: number): string {
@@ -33,6 +34,7 @@ export function VoicePanel({
 	readonly chatSessionId: string;
 	readonly onClosed: () => void;
 }): React.JSX.Element {
+	const { t } = useTranslation();
 	const voice = useRealtimeVoice({ chatSessionId, onClosed, closeOnError: false });
 	const isEnding = voice.status === 'ending';
 	const navigate = useNavigate();
@@ -65,7 +67,7 @@ export function VoicePanel({
 				) : null}
 				{voice.requiresConfiguration ? (
 					<Button type="button" variant="link" size="sm" className="self-center" onClick={() => navigate('/settings/voice')}>
-						Open voice settings
+						{t('voice.openSettings', 'Open voice settings')}
 					</Button>
 				) : null}
 				<div className="flex flex-wrap items-center justify-between gap-3 rounded-[16px] border border-border/60 bg-muted p-3 shadow-sm shadow-foreground/5 dark:border-input">
@@ -73,7 +75,7 @@ export function VoicePanel({
 						<Orb analyser={voice.analyser} status={voice.status} muted={voice.isMuted} />
 						<div>
 							<p role="status" aria-live="polite" className="text-sm font-medium">
-								{voice.isMuted && voice.status === 'listening' ? 'Microphone off' : STATUS[voice.status]}
+								{voice.isMuted && voice.status === 'listening' ? t('voice.microphoneOff', 'Microphone off') : t(STATUS[voice.status])}
 							</p>
 							<span className="font-mono text-xs tabular-nums text-muted-foreground">{formatDuration(voice.elapsedMs)}</span>
 						</div>
@@ -83,7 +85,7 @@ export function VoicePanel({
 							type="button"
 							variant="ghost"
 							size="icon"
-							aria-label={voice.isMuted ? 'Enable microphone' : 'Disable microphone'}
+							aria-label={voice.isMuted ? t('voice.enableMicrophone', 'Enable microphone') : t('voice.disableMicrophone', 'Disable microphone')}
 							disabled={!voice.stream || isEnding}
 							onClick={() => voice.setMuted(!voice.isMuted)}
 							className={cn('size-8 rounded-full', voice.isMuted && 'text-destructive hover:text-destructive')}
@@ -92,12 +94,12 @@ export function VoicePanel({
 						</Button>
 						{voice.isActive ? (
 							<Button type="button" variant="ghost" size="sm" className="h-8 rounded-full text-xs text-muted-foreground" disabled={isEnding} onClick={() => void voice.continueAsText()}>
-								Continue as text
+								{t('voice.continueAsText', 'Continue as text')}
 							</Button>
 						) : null}
-						<Button type="button" size="sm" className="h-8 min-w-16 rounded-full" aria-label="End Voice" disabled={isEnding} onClick={() => void voice.end()}>
+						<Button type="button" size="sm" className="h-8 min-w-16 rounded-full" aria-label={t('composer.endVoice', 'End Voice')} disabled={isEnding} onClick={() => void voice.end()}>
 							{isEnding ? <TypingLoader size="sm" /> : null}
-							{voice.status === 'error' ? 'Close' : 'End'}
+							{voice.status === 'error' ? t('common.close', 'Close') : t('composer.end', 'End')}
 						</Button>
 					</div>
 				</div>

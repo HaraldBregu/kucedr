@@ -1,3 +1,4 @@
+import i18next from 'i18next';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ChatMode } from '@/contexts/chat-mode';
 import {
@@ -276,7 +277,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 				setIsLoading(false);
 				dispatchChat({
 					type: 'error_active',
-					errorText: 'Agent API is unavailable.',
+					errorText: i18next.t('chat.errors.unavailable', 'Agent API is unavailable.'),
 					completedAtMs: Date.now(),
 				});
 				restoreDraft();
@@ -405,7 +406,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 				restoreFollowUps();
 				if (currentSessionIdRef.current === sessionId) {
 					setIsLoading(false);
-					const message = error instanceof Error ? error.message : 'Agent request failed.';
+					const message = error instanceof Error ? error.message : i18next.t('chat.errors.request', 'Agent request failed.');
 					dispatchChat({
 						type: 'error_active',
 						errorText: message,

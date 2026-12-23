@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useStickToBottomContext } from '@/hooks/use-stick-to-bottom';
 import { cn } from '@/lib/utils';
 import type { HomeChatMessage } from './context/state';
 
 export function ChatOutline({ messages }: { readonly messages: readonly HomeChatMessage[] }): React.JSX.Element | null {
+	const { t } = useTranslation();
 	const { scrollRef, contentRef, stopScroll } = useStickToBottomContext();
 	const [active, setActive] = useState<string>();
 	const [hovered, setHovered] = useState<number | null>(null);
@@ -19,13 +21,13 @@ export function ChatOutline({ messages }: { readonly messages: readonly HomeChat
 			if (!message.content.trim() && !message.attachments?.length) continue;
 			current = {
 				id: message.id,
-				title: message.content.trim() || message.attachments?.map((attachment) => attachment.name).join(', ') || 'Attachments',
+				title: message.content.trim() || message.attachments?.map((attachment) => attachment.name).join(', ') || t('settings.models.details.attachments', 'Attachments'),
 				responses: [],
 			};
 			found.push(current);
 		}
 		return found.map(({ responses, ...turn }) => ({ ...turn, response: responses.join('\n').trim() }));
-	}, [messages]);
+	}, [messages, t]);
 	const first = turns[0]?.id;
 	const ids = turns.map((turn) => turn.id).join();
 	useEffect(() => {
@@ -55,7 +57,7 @@ export function ChatOutline({ messages }: { readonly messages: readonly HomeChat
 	}, [scrollRef, contentRef, first, ids]);
 	if (turns.length < 2) return null;
 	return (
-		<nav aria-label="Conversation outline" onMouseLeave={() => setHovered(null)} className="absolute left-1 top-1/2 z-10 max-h-[50%] -translate-y-1/2 overflow-y-auto py-2">
+		<nav aria-label={t('chat.outline', 'Conversation outline')} onMouseLeave={() => setHovered(null)} className="absolute left-1 top-1/2 z-10 max-h-[50%] -translate-y-1/2 overflow-y-auto py-2">
 			{turns.map((turn, index) => (
 				<Tooltip key={turn.id}>
 					<TooltipTrigger delay={0} render={

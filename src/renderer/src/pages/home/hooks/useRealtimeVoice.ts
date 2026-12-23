@@ -1,3 +1,4 @@
+import i18next from 'i18next';
 import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { modelsFor } from '@/lib/providers';
 import { HomeAgentContext } from '../context/context';
@@ -261,7 +262,7 @@ export function useRealtimeVoice({
 					setStatus('listening');
 					return;
 				case 'error': {
-					failSession(event.message || 'Realtime Voice failed.', sessionId);
+					failSession(event.message || i18next.t('voice.errors.realtime', 'Realtime Voice failed.'), sessionId);
 					return;
 				}
 				case 'closed':
@@ -293,14 +294,14 @@ export function useRealtimeVoice({
 			pendingSessionEventsRef.current = [];
 			if (!isConfigured) {
 				errorLatchedRef.current = true;
-				setErrorMessage('Configure a supported realtime voice provider and model in Settings.');
+				setErrorMessage(i18next.t('voice.errors.configure', 'Configure a supported realtime voice provider and model in Settings.'));
 				setRequiresConfiguration(true);
 				setStatus('error');
 				return false;
 			}
 			if (!isSupported) {
 				errorLatchedRef.current = true;
-				setErrorMessage('Realtime voice is not supported in this environment.');
+				setErrorMessage(i18next.t('voice.errors.realtimeUnsupported', 'Realtime voice is not supported in this environment.'));
 				setStatus('error');
 				return false;
 			}

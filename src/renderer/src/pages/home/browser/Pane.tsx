@@ -185,7 +185,7 @@ export function BrowserPane({
 		<section
 			ref={root}
 			tabIndex={-1}
-			aria-label="Browser"
+			aria-label={t('settings.browser.title', 'Browser')}
 			data-browser-pane={blank(active) ? 'start' : 'page'}
 			className="flex h-full min-w-0 flex-col bg-background outline-none"
 			onFocus={() => {
@@ -320,7 +320,7 @@ export function BrowserPane({
 			>
 				{busy ? (
 					<span role="status" className="sr-only">
-						The assistant is using this page
+						{t('browserPane.assistantBusy', 'The assistant is using this page')}
 					</span>
 				) : null}
 				<BrowserScreen

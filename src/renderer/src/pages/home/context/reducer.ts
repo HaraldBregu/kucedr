@@ -1,3 +1,4 @@
+import i18next from 'i18next';
 import type { AgentHistoryMessage, AgentResponseEvent, AgentToolCallStatus } from '@/lib/compat';
 import { mainCall } from '@shared/main_call';
 import { RUN_BUDGET_TOOL_PREFIX } from '@shared/agent_types';
@@ -434,8 +435,8 @@ function addToolResultToMessages(
 			? content
 			: hasError
 				? resolvedStatus === 'rejected'
-					? 'Tool call was rejected.'
-					: 'Tool call failed.'
+					? i18next.t('chat.tool.callRejected', 'Tool call was rejected.')
+					: i18next.t('chat.tool.callFailed', 'Tool call failed.')
 				: undefined;
 
 	for (let index = messages.length - 1; index >= 0; index--) {

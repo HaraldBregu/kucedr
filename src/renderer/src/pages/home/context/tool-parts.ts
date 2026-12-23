@@ -1,3 +1,4 @@
+import i18next from 'i18next';
 import type { ToolPart } from '@/components/prompt-kit/tool';
 import { mainCall } from '@shared/main_call';
 import { TOOL_SEARCH_ID } from '@shared/agent_tools';
@@ -109,7 +110,7 @@ export function applyAgentResponseEventToTools(
 			if (event.toolName === TOOL_SEARCH_ID) return undefined;
 			const isError = event.status !== 'ok';
 			const errorText =
-				event.errorText ?? (isError ? event.outputText || 'Tool call failed.' : undefined);
+				event.errorText ?? (isError ? event.outputText || i18next.t('chat.tool.callFailed', 'Tool call failed.') : undefined);
 
 			return updateAgentToolPart(tools, event.toolCallId, {
 				type: mainCall(event.toolName, {}).name,

@@ -281,7 +281,7 @@ export function BotEdit({
 				})
 			)
 			.then((result) => {
-				if (!result.path) throw new Error('Unable to save the generated image.');
+				if (!result.path) throw new Error(t('bots.imageNotSaved', 'Unable to save the generated image.'));
 				const file = result.path;
 				pick({ ...(avatar ?? randomAvatar()), file });
 			})
@@ -787,9 +787,13 @@ export function BotEdit({
 					<Picker
 						label={t('bots.tools', 'Tools')}
 						groups={BOT_TOOL_GROUPS.map((group) => ({
-							title: group.titleKey.charAt(0).toUpperCase() + group.titleKey.slice(1),
+							title: t(`agentTools.groups.${group.titleKey}`, { defaultValue: group.titleKey.charAt(0).toUpperCase() + group.titleKey.slice(1) }),
 							icon: group.icon,
-							items: group.tools.map(([label, id, description]) => ({ id, label, description })),
+							items: group.tools.map(([label, id, description]) => ({
+								id,
+								label: t(`agentTools.names.${label}`, { defaultValue: label }),
+								description: description && t(`agentTools.descriptions.${id}`, { defaultValue: description }),
+							})),
 						}))}
 						selected={BOT_TOOL_GROUPS.flatMap((group) => group.tools.map(([, id]) => id)).filter(on)}
 						onToggle={(ids, enabled) => {
@@ -815,9 +819,13 @@ export function BotEdit({
 					<Picker
 						label={t('bots.toolsAsk', 'Ask first')}
 						groups={BOT_TOOL_GROUPS.map((group) => ({
-							title: group.titleKey.charAt(0).toUpperCase() + group.titleKey.slice(1),
+							title: t(`agentTools.groups.${group.titleKey}`, { defaultValue: group.titleKey.charAt(0).toUpperCase() + group.titleKey.slice(1) }),
 							icon: group.icon,
-							items: group.tools.filter(([, id]) => on(id)).map(([label, id, description]) => ({ id, label, description })),
+							items: group.tools.filter(([, id]) => on(id)).map(([label, id, description]) => ({
+								id,
+								label: t(`agentTools.names.${label}`, { defaultValue: label }),
+								description: description && t(`agentTools.descriptions.${id}`, { defaultValue: description }),
+							})),
 						})).filter((group) => group.items.length > 0)}
 						selected={toolsAsk.filter(on)}
 						onToggle={(ids, ask) => {

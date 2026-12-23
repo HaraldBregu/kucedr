@@ -508,7 +508,7 @@ function PageContent(): ReactElement {
 					addFiles(Array.from(event.dataTransfer.files));
 					return;
 				}
-				void droppedLibraryFiles(event.dataTransfer.getData(LIBRARY_DRAG_TYPE)).then(addLibraryFiles).catch(() => setAttachmentError('Could not attach Library files. Please try again.'));
+				void droppedLibraryFiles(event.dataTransfer.getData(LIBRARY_DRAG_TYPE)).then(addLibraryFiles).catch(() => setAttachmentError(t('attachments.libraryFailed', 'Could not attach Library files. Please try again.')));
 			}}
 			className="absolute inset-x-0 bottom-0 z-20 flex justify-center pb-2 pt-3"
 		>
@@ -516,8 +516,7 @@ function PageContent(): ReactElement {
 			<div className="mx-auto w-full max-w-4xl px-4">
 				{online ? null : (
 					<p role="status" className="mb-2 text-xs text-muted-foreground">
-						You&apos;re offline. Local models still work; cloud models, web search and connected services
-						need a connection.
+						{t('chat.offline', "You're offline. Local models still work; cloud models, web search and connected services need a connection.")}
 					</p>
 				)}
 				<ChatBackground sessionId={chatSessionId} />
@@ -538,8 +537,8 @@ function PageContent(): ReactElement {
 					<div className="pointer-events-none absolute inset-x-0 bottom-full h-12 bg-gradient-to-b from-transparent to-background" />
 					<PromptEditor
 						key={showEmptyConversation ? 'empty' : 'chat'}
-						placeholder={showEmptyConversation ? 'Ask anything' : agent.isLoading ? 'Send follow-up' : 'Reply'}
-						ariaLabel="Message your assistant"
+						placeholder={showEmptyConversation ? t('composer.askAnything', 'Ask anything') : agent.isLoading ? t('composer.sendFollowUp', 'Send follow-up') : t('chat.message.reply', 'Reply')}
+						ariaLabel={t('composer.message', 'Message your assistant')}
 						value={agent.input}
 						expanded={false}
 						onValueChange={agent.setInput}
@@ -715,14 +714,14 @@ function PageContent(): ReactElement {
 												variant="ghost"
 												size="icon"
 												className="rounded-full"
-												aria-label="Show browser"
+												aria-label={t('browserPane.show', 'Show browser')}
 												onClick={() => setBrowserHidden(false)}
 											>
 												<Globe className="size-4" strokeWidth={1.8} />
 											</Button>
 										}
 									/>
-									<TooltipContent side="bottom">Show browser</TooltipContent>
+									<TooltipContent side="bottom">{t('browserPane.show', 'Show browser')}</TooltipContent>
 								</Tooltip>
 							) : null}
 							<div className="flex flex-col items-center gap-1">
@@ -740,14 +739,14 @@ function PageContent(): ReactElement {
 								{agent.historyError ? (
 									<Empty role="alert" className="flex-none border-0 p-0">
 										<EmptyHeader>
-											<EmptyTitle>Could not load this chat</EmptyTitle>
+											<EmptyTitle>{t('chat.loadFailed.title', 'Could not load this chat')}</EmptyTitle>
 											<EmptyDescription>
-												Its messages could not be read. Try again, or start a new chat.
+												{t('chat.loadFailed.description', 'Its messages could not be read. Try again, or start a new chat.')}
 											</EmptyDescription>
 										</EmptyHeader>
 										<EmptyContent>
 											<Button type="button" variant="outline" size="sm" onClick={agent.retryHistory}>
-												Try again
+												{t('browserPane.retry', 'Try again')}
 											</Button>
 										</EmptyContent>
 									</Empty>
@@ -783,7 +782,7 @@ function PageContent(): ReactElement {
 									<div className="mx-auto flex w-full max-w-4xl justify-center">
 										<ScrollButton
 											type="button"
-											aria-label="Scroll to latest"
+											aria-label={t('chat.scrollToLatest', 'Scroll to latest')}
 											className="pointer-events-auto dark:bg-muted dark:hover:bg-accent"
 										/>
 									</div>
@@ -811,7 +810,7 @@ function PageContent(): ReactElement {
 				{shellShown ? (
 					<>
 						<Separator
-							aria-label="Resize terminal"
+							aria-label={t('terminal.resize', 'Resize terminal')}
 							className="relative h-px shrink-0 bg-border outline-none after:absolute after:inset-x-0 after:-top-1 after:h-2 hover:bg-ring focus-visible:bg-ring"
 						/>
 						<Panel id="home-terminal" defaultSize="35%" minSize={120} className="flex min-h-0 min-w-0 flex-col">
@@ -838,7 +837,7 @@ function PageContent(): ReactElement {
 			{browserOpen && !browserCovers && !libraryOpen ? (
 				<>
 					<Separator
-						aria-label="Resize browser"
+						aria-label={t('browserPane.resize', 'Resize browser')}
 						className="relative w-px shrink-0 bg-border outline-none after:absolute after:inset-y-0 after:-left-1 after:w-2 hover:bg-ring focus-visible:bg-ring"
 					/>
 					<Panel id="home-browser" defaultSize="45%" minSize={320} className="min-w-0">

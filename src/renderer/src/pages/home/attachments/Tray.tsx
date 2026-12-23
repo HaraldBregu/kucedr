@@ -1,4 +1,5 @@
 import type { ReactElement } from 'react';
+import { useTranslation } from 'react-i18next';
 import { FileAudioIcon, FileCodeIcon, FileImageIcon, FileTextIcon, TableIcon, X } from 'lucide-react';
 import { AudioPlayer } from '@/components/audio-player';
 import {
@@ -33,6 +34,7 @@ export function AttachmentTray({
 	readonly attachments: readonly PromptAttachment[];
 	readonly onRemove: (id: string) => void;
 }): ReactElement | null {
+	const { t } = useTranslation();
 	if (attachments.length === 0) return null;
 
 	return (
@@ -40,7 +42,7 @@ export function AttachmentTray({
 			{attachments.map((attachment) => {
 				const isAudio = attachment.kind === 'audio';
 				const title = isAudio
-					? `Audio ${formatDuration(attachment.durationMs ?? 0)}`
+					? t('attachments.audio', { duration: formatDuration(attachment.durationMs ?? 0), defaultValue: 'Audio {{duration}}' })
 					: attachment.file.name;
 				const extension = attachment.file.name.split('.').pop()?.toUpperCase() ?? 'FILE';
 				const isImage = attachment.file.type.startsWith('image/');
@@ -85,7 +87,7 @@ export function AttachmentTray({
 						<AttachmentActions>
 							<AttachmentAction
 								type="button"
-								aria-label={`Remove ${title}`}
+								aria-label={t('attachments.remove', { name: title, defaultValue: 'Remove {{name}}' })}
 								onClick={() => onRemove(attachment.id)}
 							>
 								<X className="size-3.5" />

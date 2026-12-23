@@ -353,7 +353,7 @@ export function liveTerminal(
 			id = crypto.randomUUID();
 			const shell = id;
 			Object.assign(live, { title: undefined, busy: false, progress: undefined });
-			term.write(`\r\n\x1b[2m[${start.program} exited with code ${event.exitCode}]\x1b[0m\r\n`);
+			term.write(`\r\n\x1b[2m[${i18next.t('terminal.programExited', { program: start.program, code: event.exitCode, defaultValue: '{{program}} exited with code {{code}}' })}]\x1b[0m\r\n`);
 			window.terminalAPI
 				.create({ id, cwd: start.cwd, cols: term.cols, rows: term.rows })
 				.then((created) => {

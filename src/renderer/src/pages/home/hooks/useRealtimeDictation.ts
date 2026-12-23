@@ -1,3 +1,4 @@
+import i18next from 'i18next';
 import { getMicrophoneConstraints } from '@/lib/microphone/constraints';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { SttRealtimeEvent } from '@shared/stt_transcription';
@@ -33,10 +34,10 @@ async function getAppMicrophoneEnabled(): Promise<boolean> {
 function dictationErrorMessage(error: unknown): string {
 	if (error instanceof DOMException) {
 		if (error.name === 'NotAllowedError' || error.name === 'SecurityError') {
-			return 'Microphone access is blocked. Allow microphone access and try again.';
+			return i18next.t('voice.errors.blocked', 'Microphone access is blocked. Allow microphone access and try again.');
 		}
 		if (error.name === 'NotFoundError' || error.name === 'DevicesNotFoundError') {
-			return 'No microphone was found.';
+			return i18next.t('voice.errors.missing', 'No microphone was found.');
 		}
 	}
 
@@ -44,7 +45,7 @@ function dictationErrorMessage(error: unknown): string {
 		return error.message;
 	}
 
-	return 'Live dictation failed.';
+	return i18next.t('voice.errors.dictation', 'Live dictation failed.');
 }
 
 
@@ -190,7 +191,7 @@ export function useRealtimeDictation({
 		if (status === 'recording' || status === 'connecting') return true;
 		if (!canCaptureAudio()) {
 			setStatus('error');
-			setErrorMessage('Live dictation is not supported in this environment.');
+			setErrorMessage(i18next.t('voice.errors.dictationUnsupported', 'Live dictation is not supported in this environment.'));
 			return false;
 		}
 
@@ -204,10 +205,10 @@ export function useRealtimeDictation({
 		try {
 			const transcriptionApi = window.models.transcribe;
 			if (!transcriptionApi) {
-				throw new Error('Speech-to-text API is unavailable.');
+				throw new Error(i18next.t('voice.errors.transcriptionUnavailable', 'Speech-to-text API is unavailable.'));
 			}
 			if (!(await getAppMicrophoneEnabled())) {
-				throw new Error('Microphone recording is disabled in Settings.');
+				throw new Error(i18next.t('voice.errors.disabled', 'Microphone recording is disabled in Settings.'));
 			}
 
 			const mediaStream = await navigator.mediaDevices.getUserMedia({

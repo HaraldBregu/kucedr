@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import { Download, X } from 'lucide-react';
 import type { BrowserDownload } from '../../../../../shared/browser';
 import { Button } from '@/components/ui/button';
@@ -12,28 +12,24 @@ export function BrowserDownloadBar({
 	readonly onAnswer: (answer: 'save' | 'cancel' | 'dismiss' | 'show') => void;
 }): ReactElement {
 	const { t } = useTranslation();
+	const file = <span className="font-medium" />;
 	const running = download.state === 'asking' || download.state === 'saving';
 	return (
-		<div role="region" aria-label="Download" className="flex shrink-0 items-center gap-2 border-b bg-muted/50 px-3 py-2 text-xs">
+		<div role="region" aria-label={t('browserPane.blocked.download', 'Download')} className="flex shrink-0 items-center gap-2 border-b bg-muted/50 px-3 py-2 text-xs">
 			<Download className="size-4 shrink-0 text-muted-foreground" />
 			<p className="min-w-0 flex-1 truncate" role="status">
 				{download.state === 'asking' ? (
-					<>
-						Download <span className="font-medium">{download.file}</span>
-						{download.site ? ` from ${download.site}` : ''}?
-					</>
+					<Trans
+						i18nKey={download.site ? 'browserPane.download.askFrom' : 'browserPane.download.ask'}
+						values={{ name: download.file, site: download.site }}
+						components={{ file }}
+					/>
 				) : download.state === 'saving' ? (
-					<>
-						Downloading <span className="font-medium">{download.file}</span>…
-					</>
+					<Trans i18nKey="browserPane.download.saving" values={{ name: download.file }} components={{ file }} />
 				) : download.state === 'done' ? (
-					<>
-						Saved <span className="font-medium">{download.file}</span> to Downloads.
-					</>
+					<Trans i18nKey="browserPane.download.saved" values={{ name: download.file }} components={{ file }} />
 				) : (
-					<>
-						<span className="font-medium">{download.file}</span> could not be downloaded.
-					</>
+					<Trans i18nKey="browserPane.download.failed" values={{ name: download.file }} components={{ file }} />
 				)}
 			</p>
 			{download.progress === undefined ? null : (
@@ -48,7 +44,7 @@ export function BrowserDownloadBar({
 			) : null}
 			{download.state === 'asking' ? (
 				<Button type="button" size="sm" onClick={() => onAnswer('save')}>
-					Download
+					{t('common.download', 'Download')}
 				</Button>
 			) : null}
 			{download.retry ? (
@@ -58,15 +54,15 @@ export function BrowserDownloadBar({
 			) : null}
 			{download.state === 'done' ? (
 				<Button type="button" size="sm" variant="ghost" onClick={() => onAnswer('show')}>
-					Show in folder
+					{t('browserPane.download.show', 'Show in folder')}
 				</Button>
 			) : null}
 			<Button
 				type="button"
 				size="icon-sm"
 				variant="ghost"
-				aria-label={running ? 'Cancel download' : 'Close'}
-				title={running ? 'Cancel download' : 'Close'}
+				aria-label={running ? t('browserPane.download.cancel', 'Cancel download') : t('common.close', 'Close')}
+				title={running ? t('browserPane.download.cancel', 'Cancel download') : t('common.close', 'Close')}
 				onClick={() => onAnswer(running ? 'cancel' : 'dismiss')}
 			>
 				<X />

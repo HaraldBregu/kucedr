@@ -38,6 +38,11 @@ const Agents: React.FC = () => {
 			});
 	}, []);
 
+	const toolName = (id: string): string => {
+		const name = NAMES.get(id);
+		return name ? t(`agentTools.names.${name}`, { defaultValue: name }) : id;
+	};
+
 	const revoke = (profileId: AgentToolProfileId): void => {
 		setRevoking(true);
 		setError(null);
@@ -76,7 +81,7 @@ const Agents: React.FC = () => {
 													.map(({ tool, expiresAt, workspace }) =>
 														[
 															tool.kind === 'builtin'
-																? (NAMES.get(tool.id) ?? tool.id)
+																? toolName(tool.id)
 																: `${tool.serverId}: ${tool.toolName}`,
 															...(expiresAt
 																? [
@@ -121,7 +126,7 @@ const Agents: React.FC = () => {
 						{uses.map((use, index) => (
 							<SettingsRow
 								key={`${use.time}:${index}`}
-								title={[NAMES.get(use.tool) ?? use.tool, ...(use.action ? [use.action] : [])].join(
+								title={[toolName(use.tool), ...(use.action ? [use.action] : [])].join(
 									' · '
 								)}
 								description={

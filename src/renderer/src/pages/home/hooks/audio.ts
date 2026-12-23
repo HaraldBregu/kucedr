@@ -1,3 +1,4 @@
+import i18next from 'i18next';
 import type { MicrophonePermissionSettings } from '@shared/app_types';
 import { toBase64 } from '@shared/base64';
 
@@ -35,29 +36,29 @@ export async function getAppMicrophoneEnabled(): Promise<boolean> {
 
 export async function ensureAppMicrophoneAccess(): Promise<void> {
 	const settings = await window.app.getMicrophonePermission();
-	if (!settings.enabled) throw new Error('Microphone recording is disabled in Settings.');
+	if (!settings.enabled) throw new Error(i18next.t('voice.errors.disabled', 'Microphone recording is disabled in Settings.'));
 	if (settings.systemStatus === 'denied' || settings.systemStatus === 'restricted') {
-		throw new Error('Microphone access is blocked. Allow microphone access and try again.');
+		throw new Error(i18next.t('voice.errors.blocked', 'Microphone access is blocked. Allow microphone access and try again.'));
 	}
 	if (!settings.canRequest) return;
 
 	const requested = await window.app.requestMicrophonePermission();
 	if (requested.systemStatus === 'denied' || requested.systemStatus === 'restricted') {
-		throw new Error('Microphone access is blocked. Allow microphone access and try again.');
+		throw new Error(i18next.t('voice.errors.blocked', 'Microphone access is blocked. Allow microphone access and try again.'));
 	}
 }
 
 export function dictationErrorMessage(error: unknown): string {
 	if (error instanceof DOMException) {
 		if (error.name === 'NotAllowedError' || error.name === 'SecurityError') {
-			return 'Microphone access is blocked. Allow microphone access and try again.';
+			return i18next.t('voice.errors.blocked', 'Microphone access is blocked. Allow microphone access and try again.');
 		}
 		if (error.name === 'NotFoundError' || error.name === 'DevicesNotFoundError') {
-			return 'No microphone was found.';
+			return i18next.t('voice.errors.missing', 'No microphone was found.');
 		}
 	}
 	if (error instanceof Error && error.message.trim().length > 0) return error.message;
-	return 'Live dictation failed.';
+	return i18next.t('voice.errors.dictation', 'Live dictation failed.');
 }
 
 export function mergeDictationText(baseText: string, transcript: string): string {
@@ -190,14 +191,14 @@ export async function getAppMicrophonePermission(): Promise<MicrophonePermission
 export function recorderErrorMessage(error: unknown): string {
 	if (error instanceof DOMException) {
 		if (error.name === 'NotAllowedError' || error.name === 'SecurityError') {
-			return 'Microphone access is blocked. Allow microphone access and try again.';
+			return i18next.t('voice.errors.blocked', 'Microphone access is blocked. Allow microphone access and try again.');
 		}
 		if (error.name === 'NotFoundError' || error.name === 'DevicesNotFoundError') {
-			return 'No microphone was found.';
+			return i18next.t('voice.errors.missing', 'No microphone was found.');
 		}
 	}
 	if (error instanceof Error && error.message.trim().length > 0) return error.message;
-	return 'Audio recording failed.';
+	return i18next.t('voice.errors.recording', 'Audio recording failed.');
 }
 
 export function objectUrlForBlob(blob: Blob): string | undefined {

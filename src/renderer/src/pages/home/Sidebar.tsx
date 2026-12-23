@@ -683,7 +683,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 										if (isActive) setSessionTitle?.(nextTitle, session.id);
 									}).catch(() => setActionError(t('settings.chatHistory.errors.rename')));
 						}}
-						aria-label={`Rename ${title}`}
+						aria-label={t('settings.chatHistory.renameTitle', { title, defaultValue: 'Rename {{title}}' })}
 						className="h-8 min-w-0 flex-1 border-0 bg-transparent shadow-none outline-none ring-0 focus-visible:border-0 focus-visible:ring-0 dark:bg-transparent"
 					/>
 				) : (

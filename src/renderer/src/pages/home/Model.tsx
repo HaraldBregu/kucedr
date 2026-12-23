@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactElement } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ModelProviderSelect } from '@/components/model-provider-select';
 import { cn } from '@/lib/utils';
 import { providerIdsFor, providerModels, providers } from '@/lib/providers';
@@ -24,6 +25,7 @@ export function Model({
 	compact?: boolean;
 	onContext?: (context: { providerId: string; modelId: string; contextWindow?: number }) => void;
 }): ReactElement {
+	const { t } = useTranslation();
 	const [groups, setGroups] = useState<{ id: string; discoveryLabel?: string; models: ProviderModel[] }[]>([]);
 	const [providerId, setProviderId] = useState('');
 	const [modelId, setModelId] = useState('');
@@ -174,11 +176,11 @@ export function Model({
 					'h-9 min-w-0 rounded-full px-2 text-sm text-foreground shadow-none hover:text-foreground dark:hover:bg-accent',
 					compact && 'h-7 rounded-md text-xs'
 				)}
-				labels={{ label: 'Change model' }}
+				labels={{ label: t('composer.changeModel', 'Change model') }}
 			/>
 			{error ? (
 				<span role="alert" className="text-xs text-destructive">
-					Model unavailable
+					{t('composer.modelUnavailable', 'Model unavailable')}
 				</span>
 			) : null}
 		</div>

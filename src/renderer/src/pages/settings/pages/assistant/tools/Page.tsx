@@ -35,10 +35,10 @@ const ToolsPage: React.FC<{ profile?: AgentToolProfileId }> = ({ profile = 'chat
 		tools: group.tools.filter(
 			([name, id, description]) =>
 				isAgentToolAllowedForProfile(profile, { kind: 'builtin', id }) &&
-				matches(name, id, description)
+				matches(t(`agentTools.names.${name}`, { defaultValue: name }), id, t(`agentTools.descriptions.${id}`, { defaultValue: description }))
 		),
 	}));
-	const showSearchWeb = matches('Search web', 'search_web', t('settings.searchEngine.defaultDescription'));
+	const showSearchWeb = matches(t('agentTools.names.Search web', 'Search web'), 'search_web', t('settings.searchEngine.defaultDescription'));
 	const showMediaTool = matches(
 		'media',
 		t('settings.modelServices.mediaToolName'),
@@ -121,12 +121,12 @@ const ToolsPage: React.FC<{ profile?: AgentToolProfileId }> = ({ profile = 'chat
 				<SettingsPanel>
 					{showSearchWeb && (
 						<SettingsRow
-							title="Search web"
+							title={t('agentTools.names.Search web', 'Search web')}
 							media={<SearchIcon className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />}
 							description={t('settings.searchEngine.defaultDescription')}
 							actions={
 								<ToolPermissionControl
-									name="Search web"
+									name={t('agentTools.names.Search web', 'Search web')}
 									value={toolProfile?.tools?.search_web?.permission ?? 'allow'}
 									disabled={!toolProfile || fileToolsSaving}
 									onChange={(permission) =>
@@ -138,8 +138,9 @@ const ToolsPage: React.FC<{ profile?: AgentToolProfileId }> = ({ profile = 'chat
 						/>
 					)}
 					{visibleGroups.flatMap((group) =>
-						group.tools.map(([name, id, description]) => {
+						group.tools.map(([toolName, id, description]) => {
 							const Icon = group.icon;
+							const name = t(`agentTools.names.${toolName}`, { defaultValue: toolName });
 						const settings = toolProfile?.tools?.[id] ?? { permission: 'allow' };
 						return (
 							<SettingsRow
@@ -151,7 +152,7 @@ const ToolsPage: React.FC<{ profile?: AgentToolProfileId }> = ({ profile = 'chat
 										aria-hidden="true"
 									/>
 								}
-								description={description}
+								description={t(`agentTools.descriptions.${id}`, { defaultValue: description })}
 								actions={
 									isAgentToolConfigurable({ kind: 'builtin', id }) ? (
 										<ToolPermissionControl

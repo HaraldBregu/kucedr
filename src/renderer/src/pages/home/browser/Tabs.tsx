@@ -55,7 +55,7 @@ export function BrowserTabs({
 			<div
 				ref={list}
 				role="tablist"
-				aria-label="Browser tabs"
+				aria-label={t('browserPane.tab.list', 'Browser tabs')}
 				style={NO_DRAG}
 				className={cn(
 					'flex min-w-0 items-center gap-1 overflow-x-auto transition-[padding] [scrollbar-width:none]',
@@ -185,8 +185,8 @@ export function BrowserTabs({
 									type="button"
 									variant="ghost"
 									size="icon-xs"
-									aria-label={`Close ${label}`}
-									title="Close tab"
+									aria-label={t('browserPane.tab.close', { name: label, defaultValue: 'Close {{name}}' })}
+									title={t('settings.shortcuts.keys.browserCloseTab', 'Close tab')}
 									className={cn(
 										'mr-1.5 size-5 shrink-0 rounded-full',
 										!selected && 'hidden group-focus-within/tab:inline-flex group-hover/tab:inline-flex'
@@ -204,8 +204,8 @@ export function BrowserTabs({
 				type="button"
 				variant="ghost"
 				size="icon-xs"
-				aria-label="New tab"
-				title="New tab"
+				aria-label={t('settings.shortcuts.keys.browserNewTab', 'New tab')}
+				title={t('settings.shortcuts.keys.browserNewTab', 'New tab')}
 				style={NO_DRAG}
 				className="size-6 shrink-0 rounded-full"
 				onClick={() => onNew()}
@@ -242,8 +242,8 @@ export function BrowserTabs({
 					type="button"
 					variant="ghost"
 					size="icon-xs"
-					aria-label="All tabs"
-					title="All tabs"
+					aria-label={t('browserPane.tab.all', 'All tabs')}
+					title={t('browserPane.tab.all', 'All tabs')}
 					style={NO_DRAG}
 					className="ml-auto size-6 shrink-0 rounded-full"
 					onClick={() =>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
 import type { BrowserPaneTab } from '../../../../../shared/browser';
 import { isRemoteUrl } from '@/lib/remote';
@@ -6,6 +7,7 @@ import { bookmarked } from './bookmarked';
 import { choose } from './choose';
 
 export function useBookmark(tab: BrowserPaneTab): { readonly saved: boolean; readonly toggle: () => Promise<void> } {
+	const { t } = useTranslation();
 	const [saved, setSaved] = useState(false);
 	const location = useLocation();
 	const refresh = (): void => void bookmarked(tab.url).then(setSaved);
@@ -21,18 +23,18 @@ export function useBookmark(tab: BrowserPaneTab): { readonly saved: boolean; rea
 		const folders = await window.browserPane.bookmarkFolders();
 		await choose([
 			{
-				label: 'Move to folder',
+				label: t('browserPane.bookmark.move', 'Move to folder'),
 				items: [
-					{ label: 'Top level', run: () => move('') },
+					{ label: t('settings.browser.bookmarksPage.top', 'Top level'), run: () => move('') },
 					...folders.slice(0, 200).map((folder) => ({ label: folder.replace(/\//g, ' › '), run: () => move(folder) })),
 				],
 			},
 			{
-				label: 'Remove bookmark',
+				label: t('browserPane.bookmark.remove', 'Remove bookmark'),
 				run: () => window.browserPane.bookmarksDelete([tab.url]).then(refresh),
 			},
 			{
-				label: 'Edit bookmarks…',
+				label: t('browserPane.bookmark.edit', 'Edit bookmarks…'),
 				run: () => {
 					window.location.hash = '#/settings/browser/bookmarks';
 				},

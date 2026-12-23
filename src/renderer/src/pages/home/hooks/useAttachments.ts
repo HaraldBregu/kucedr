@@ -1,3 +1,4 @@
+import i18next from 'i18next';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AgentPromptInputCapabilities } from '@shared/agent_types';
 import { attachmentLimitError } from '@shared/attachment_limit';
@@ -134,7 +135,10 @@ export function useAttachments({
 				setAttachmentError(
 					[
 						rejected.length > 0
-							? `${rejected.map((file) => file.name).join(', ')} can't be attached to this model.`
+							? i18next.t('attachments.unsupported', {
+									names: rejected.map((file) => file.name).join(', '),
+									defaultValue: "{{names}} can't be attached to this model.",
+								})
 							: undefined,
 						limitError,
 					]
@@ -170,7 +174,7 @@ export function useAttachments({
 				);
 			} catch {
 				if (sessionRef.current === movedDraft(sessionId, moves))
-					setAttachmentError('Could not attach Library files. Please try again.');
+					setAttachmentError(i18next.t('attachments.libraryFailed', 'Could not attach Library files. Please try again.'));
 			}
 		},
 		[addFiles, sessionId, moves]
@@ -179,7 +183,7 @@ export function useAttachments({
 	const send = async (agent: Pick<ReturnType<typeof useHomeAgent>, 'isLoading' | 'input' | 'handleSubmit'>, onSent?: () => void): Promise<void> => {
 		if (agent.isLoading) {
 			if (agent.input.trim().length > 0 && attachments.length > 0) {
-				setAttachmentError('Wait for the reply to finish to send files.');
+				setAttachmentError(i18next.t('attachments.waitForReply', 'Wait for the reply to finish to send files.'));
 				return;
 			}
 			await agent.handleSubmit();
@@ -197,7 +201,10 @@ export function useAttachments({
 		if (unsupported.length > 0 || limitError) {
 			setAttachmentError(
 				unsupported.length > 0
-					? `${unsupported.map((attachment) => attachment.file.name).join(', ')} can't be sent to this model. Remove it to send.`
+					? i18next.t('attachments.unsendable', {
+							names: unsupported.map((attachment) => attachment.file.name).join(', '),
+							defaultValue: "{{names}} can't be sent to this model. Remove it to send.",
+						})
 					: (limitError ?? null)
 			);
 			return;

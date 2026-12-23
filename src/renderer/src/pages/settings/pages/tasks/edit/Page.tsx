@@ -501,12 +501,12 @@ const TaskEditPage: React.FC = () => {
 									<SettingsRow
 										key={tool.id}
 										icon={tool.icon}
-										title={tool.name}
-										description={tool.description}
+										title={t(`agentTools.names.${tool.name}`, { defaultValue: tool.name })}
+										description={t(tool.id === 'search_web' ? 'agentTools.searchesWeb' : `agentTools.descriptions.${tool.id}`, { defaultValue: tool.description })}
 										actionClassName="w-auto justify-end"
 										actions={
 											<Checkbox
-												aria-label={tool.name}
+												aria-label={t(`agentTools.names.${tool.name}`, { defaultValue: tool.name })}
 												checked={toolsAllow?.includes(tool.id) ?? true}
 												onCheckedChange={(checked) =>
 													setToolsAllow((current = TOOLS.map((item) => item.id)) =>
