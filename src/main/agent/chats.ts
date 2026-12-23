@@ -456,7 +456,12 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 					request.id,
 					streamingToolArgs
 				)) {
-					this.emit(record, responseEvent);
+					this.emit(
+						record,
+						responseEvent.type === 'run_finished' && responseEvent.stopReason === 'error' && session.pendingMessages
+							? { ...responseEvent, unsaved: true }
+							: responseEvent
+					);
 				}
 			}
 			return {

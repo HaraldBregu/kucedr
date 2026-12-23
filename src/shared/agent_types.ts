@@ -565,6 +565,7 @@ export type AgentRunStreamEvent =
 			stopReason: AgentRunStopReason;
 			outputChars: number;
 			usage?: AgentTokenUsage;
+			unsaved?: boolean;
 	  };
 
 export type AgentResponseEvent = AgentRunStreamEvent & {
