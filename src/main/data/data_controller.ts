@@ -11,6 +11,8 @@ import type {
 	StorageUsage,
 } from '../../shared/data_types';
 import type { Config } from '../agent/types';
+import { botMemory } from '../bots/memory';
+import { workspaceBots } from '../bots/workspace';
 import { memoryPath } from '../memory/path';
 import { MEMORY_FILE } from '../memory/path';
 import { sessionPath } from '../agent/session';
@@ -113,7 +115,13 @@ export class DataController {
 
 	async exportAll(filePath: string): Promise<DataExportResult> {
 		const archive = new DataArchive();
-		await archive.addFile(memoryPath(this.agent.config.workspace), path.join('memory', MEMORY_FILE));
+		const { workspace } = this.agent.config;
+		await archive.addFile(memoryPath(workspace), path.join('memory', MEMORY_FILE));
+		for (const { id } of workspaceBots(workspace.id)) {
+			const own = path.join('memory', 'bots', id);
+			await archive.addFile(memoryPath(botMemory(workspace, id)), path.join(own, MEMORY_FILE));
+			await archive.addTree(path.join(botMemory(workspace, id).memory, 'notes'), path.join(own, 'notes'));
+		}
 		for (const session of this.agent.listSessions('all')) {
 			await archive.addTree(
 				sessionPath(this.agent.config.workspace.sessions, session.id),
