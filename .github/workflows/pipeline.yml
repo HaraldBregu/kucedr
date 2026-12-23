@@ -92,7 +92,7 @@ jobs:
             platform: mac
             dist: npm run dist:mac
             app: dist-check/mac-arm64/Kucedr.app/Contents/MacOS/Kucedr
-          - os: ubuntu-latest
+          - os: ubuntu-24.04
             platform: linux
             dist: npm run dist:linux
             app: dist-check/linux-unpacked/kucedr-desktop
