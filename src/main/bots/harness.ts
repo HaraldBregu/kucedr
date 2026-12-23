@@ -740,13 +740,11 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 					throw new Error('bot send: that conversation is still working; send without session to start the task beside it.');
 				// One that waits for the answer of another chat takes none from here, as long as one can still come from there. The main agent
 				// may give it from any chat, which is then told what comes of the task; the one that was asked hears of that.
-				const asker = held && this.boss(held);
-				const answerable = held?.callers.length === 1 || (asker !== undefined && (asker.status === 'waiting' || this.active(asker)));
-				const asks = held?.status === 'waiting' && held.callerSession !== callerSession && !held.silent && answerable;
+				const asks = held !== undefined && this.asksElsewhere(held, callerSession);
 				if (asks && session && self !== 'main')
 					throw new Error('bot send: that conversation waits for the answer of another chat of yours; send without session to start the task beside it.');
 				const job = this.runJob(botId, text, busy || (asks && !session) ? undefined : target, chain, callerSession, { user, written });
-				if (asks && session && held) this.passed(held, listBots().find((bot) => bot.id === botId)?.name ?? botId);
+				if (held && asks && session) this.passed(held, listBots().find((bot) => bot.id === botId)?.name ?? botId);
 				return job;
 			},
 			open: (program, text, session) => {
@@ -755,6 +753,8 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 				if (session) this.opened(self, session);
 				const held = session ? this.jobs.get(session) : undefined;
 				if (held && this.active(held)) throw new Error('terminal open: that terminal is still working; you are told when it is done.');
+				if (held && this.asksElsewhere(held, callerSession))
+					throw new Error('terminal open: that terminal waits for the answer of another chat of yours; leave session out to open a new one.');
 				if (this.jobsOf(self).filter((job) => selfOpened(job) && job.status === 'running').length >= TERMINALS)
 					throw new Error(`terminal open: ${TERMINALS} terminals you opened are at work already; wait for one to end or stop one.`);
 				const target = session ?? randomUUID();
@@ -1079,6 +1079,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 			job.silent = true;
 			for (const ask of job.open?.splice(0) ?? []) ask.resolve({ approved: false });
 			if (works) this.halt(job.session, session);
+			else if (job.status === 'waiting') job.status = 'stopped';
 		}
 		if (handed.length) this.saveWork();
 		registry.hush(session);
@@ -1241,6 +1242,12 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 	// The task in which a bot handed a job on; none when it did so for the user, as in the terminal of a task that has ended.
 	private boss({ callerSession, callers }: Pick<JobRecord, 'callerSession'> & Partial<JobRecord>): JobRecord | undefined {
 		return callers?.length === 1 ? undefined : this.jobs.get(callerSession);
+	}
+
+	private asksElsewhere(job: JobRecord, callerSession: string): boolean {
+		const asker = this.boss(job);
+		const answerable = job.callers.length === 1 || (asker !== undefined && (asker.status === 'waiting' || this.active(asker)));
+		return job.status === 'waiting' && job.callerSession !== callerSession && !job.silent && answerable;
 	}
 
 	// Whether a task goes on by itself: the bot works on it, or on what it handed on in it, whose result wakes its chat again.
