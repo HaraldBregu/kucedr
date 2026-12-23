@@ -153,7 +153,7 @@ export function BotPanel({
 			.then(() => leave(targets.map((item) => item.id)))
 			.catch(() => setError(t('settings.chatHistory.errors.archive')));
 	};
-	const chat =(item: AgentSessionSummary): ReactElement => {
+	const chat = (item: AgentSessionSummary, list = false): ReactElement => {
 		const title = item.title?.trim() || untitled;
 		const current = item.id === sessionId;
 		const program = item.program ?? bot.harness?.id;
@@ -176,7 +176,7 @@ export function BotPanel({
 				onError: (key) => fail(key)(),
 			});
 		};
-		if (renaming === item.id)
+		if (list && renaming === item.id)
 			return (
 				<li key={item.id} className="flex min-w-0 items-center">
 					<Input
@@ -362,7 +362,7 @@ export function BotPanel({
 					<>
 					{waiting.length > 0 && (
 						<BotSection id="needs" bare title={t('bots.needsYou', 'Needs you')}>
-							<ul className="flex min-w-0 flex-col gap-1">{waiting.map(chat)}</ul>
+							<ul className="flex min-w-0 flex-col gap-1">{waiting.map((item) => chat(item))}</ul>
 						</BotSection>
 					)}
 					<BotSection
@@ -404,7 +404,7 @@ export function BotPanel({
 						)}
 						{chats.length === 0 && <p className="px-3 py-1 text-xs text-muted-foreground">{t('bots.noChats', 'No chats yet')}</p>}
 						<nav aria-label={sessionsTitle}>
-								<ul className="flex min-w-0 flex-col gap-1">{chats.map(chat)}</ul>
+								<ul className="flex min-w-0 flex-col gap-1">{chats.map((item) => chat(item, true))}</ul>
 							</nav>
 					</BotSection>
 					</>
