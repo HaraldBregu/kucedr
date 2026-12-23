@@ -1364,7 +1364,8 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 	// A command that a bot left running in the background ended: its chat is told once the turn it is in is over, unless the bot saw
 	// the end itself. False when the chat is no bot's.
 	commandEnded(session: string, workspaceId: string, processId: string, report: string): boolean {
-		if (!sessionBot(resolveWorkspace(workspaceId).sessions, session)) return false;
+		const bot = sessionBot(resolveWorkspace(presentWorkspace(workspaceId)).sessions, session);
+		if (!bot) return false;
 		const turn = [...this.runs.values()].findLast((record) => record.request.sessionId === session);
 		void Promise.resolve(turn?.completion)
 			.catch(() => undefined)
@@ -1375,7 +1376,10 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 				const times = this.woken.get(session) ?? 0;
 				if (!command || command.seen || this.leaving || times >= WAKES) return;
 				this.woken.set(session, times + 1);
-				void this.notifyCaller({ callerSession: session, workspaceId }, report);
+				// One started after the task of the chat had ended is no part of that.
+				const job = this.jobs.get(session);
+				const later = job?.finishedAt !== undefined && job.status !== 'running' && job.status !== 'waiting' && command.startedAt > Date.parse(job.finishedAt);
+				void this.notifyCaller({ callerSession: session, workspaceId, ...(later ? { callers: [bot.id] } : {}) }, report);
 			});
 		return true;
 	}

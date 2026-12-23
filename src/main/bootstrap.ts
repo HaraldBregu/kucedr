@@ -128,7 +128,7 @@ export function bootstrapServices(): BootstrapResult {
 	};
 	eventListeners.add((event) => eventBus.emit('work:event', event));
 	const busy = (chatId: string, workspaceId: string): boolean =>
-		withinWorkspace(workspaceId, () => chats.of(chatId).getSessionSnapshot(chatId).activeRun !== undefined);
+		withinWorkspace(presentWorkspace(workspaceId), () => chats.of(chatId).getSessionSnapshot(chatId).activeRun !== undefined);
 	eventBus.on('work:event', ({ payload }) => {
 		reportRun(payload as WorkEvent, busy, wake, (...told) => botHarness.commandEnded(...told));
 		reportTask(payload as WorkEvent, busy, wake);
