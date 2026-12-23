@@ -2,6 +2,7 @@ import type { AgentHistoryMessage, AgentResponseEvent, AgentToolCallStatus } fro
 import { mainCall } from '@shared/main_call';
 import { RUN_BUDGET_TOOL_PREFIX } from '@shared/agent_types';
 import type { AgentChatAction } from './actions';
+import { carry } from './carry';
 import {
 	applyAgentResponseEventToTools,
 	type AgentToolPart,
@@ -728,7 +729,7 @@ export function agentChatReducer(state: AgentChatState, action: AgentChatAction)
 		case 'restore_history': {
 			const restored = historyToChatMessages(action.history);
 			return {
-				messages: restored.length > 0 ? [welcomeMessage, ...restored] : [welcomeMessage],
+				messages: [welcomeMessage, ...(action.again ? carry(state.messages, restored, action.again.running) : restored)],
 				activeAgentId: undefined,
 				activeRunId: undefined,
 			};

@@ -77,6 +77,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 		undefined
 	);
 	const currentSessionIdRef = useRef(sessionId);
+	const shownSessionIdRef = useRef<string | undefined>(undefined);
 	const [followUps, setFollowUps] = useState<FollowUp[]>([]);
 	const followUpsRef = useRef<FollowUp[]>([]);
 	const sendPromptRef = useRef<
@@ -565,6 +566,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 		activeRunIdRef.current = undefined;
 		if (failedSessionRef.current !== sessionId) failedSessionRef.current = undefined;
 		localInteractionRef.current = failedSessionRef.current === sessionId;
+		const again = shownSessionIdRef.current === sessionId;
 		const pending: AgentResponseEvent[] = [];
 		const collect = (event: AgentResponseEvent): void => void pending.push(event);
 		let applyLive: (event: AgentResponseEvent) => void = collect;
@@ -572,7 +574,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 		window.queueMicrotask(() => {
 			if (cancelled) return;
 			if (!requestActiveRef.current) setIsLoading(false);
-			setHistoryLoading(true);
+			setHistoryLoading(!again);
 			setHistoryError(false);
 		});
 		(sessionId === DEFAULT_CHAT_SESSION_ID
@@ -595,8 +597,10 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 				const replayed = active
 					? snapshot.messages.findIndex((message) => message.runId === active.runId)
 					: -1;
+				shownSessionIdRef.current = sessionId;
 				dispatchChat({
 					type: 'restore_history',
+					...(again ? { again: { running: active?.runId } } : {}),
 					history:
 						runStart !== undefined && snapshot.messages[runStart].content === active?.message
 							? snapshot.messages.slice(0, runStart + 1)

@@ -39,5 +39,5 @@ export type AgentChatAction =
 	| { type: 'complete_active'; response: string; completedAtMs?: number }
 	| { type: 'cancel_active'; completedAtMs?: number }
 	| { type: 'error_active'; errorText: string; completedAtMs?: number }
-	| { type: 'restore_history'; history: AgentHistoryMessage[] }
+	| { type: 'restore_history'; history: AgentHistoryMessage[]; again?: { readonly running?: string } }
 	| { type: 'reset' };
