@@ -5,7 +5,6 @@ export function requiresExplicitRequest(tool: Tool): boolean {
 	return [
 		'use_computer',
 		'media',
-		'memory',
 		'task',
 	].includes(mainCall(tool.id, {}).name);
 }
