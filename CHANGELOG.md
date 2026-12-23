@@ -71,7 +71,7 @@ All notable changes to this project are documented in this file.
 - Choosing how long chats are kept asks before any is deleted, and covers every workspace. It asked nothing, and passed over workspaces you had not opened.
 - With a backup passphrase set, a restore passes over the files in the bucket that are not encrypted and names them. To restore an older backup made without a passphrase, remove the passphrase first.
 - Export everything holds the chats of every workspace in readable form, and leaves out the app lock and the terms you hide from the model. A sealed case is in it only when the window shows that case.
-- In a workspace that connects through Tor, a proxy or a VPN, tasks, bots, subagents and chats from a chat app open no web page unless you agreed to a direct connection for it.
+- In a workspace that connects through Tor, a proxy or a VPN, tasks, bots, subagents and chats from a chat app open no page in a browser unless you agreed to a direct connection for it. Web search and reading a page as text still connect directly.
 - An MCP tool you always allow asks again when its server changes what the tool does or takes.
 - Uninstalling a plugin also removes its provider key and its sign-in and closes its app windows.
 - A built-in skill or MCP server keeps its name: one of the same name from an installed plugin is not used.
@@ -166,7 +166,7 @@ All notable changes to this project are documented in this file.
 - Kucedr has its icon in the Linux application menu.
 - Kucedr no longer offers to open .tsrct files, which it ignored.
 - The app is about 60 MB smaller. It held its resources folder twice.
-- A task, a backup or an indexing run that came due while the computer slept starts a minute after it wakes, once the network is back, and on Linux scheduled times stay right after sleep.
+- A backup or an indexing run that came due while the computer slept starts a minute after it wakes, once the network is back, and so does a task with Run missed runs at start on. On Linux scheduled times stay right after sleep.
 - Starting Kucedr again always brings back its main or setup window, also while another of its windows is open.
 - The tray icon opens its menu on Linux, and the setup window and the lock screen have window buttons on Windows and Linux.
 - The check marks in the menu bar follow what you change in Settings.
@@ -188,6 +188,7 @@ All notable changes to this project are documented in this file.
 - Editing a local MCP server keeps its saved secrets and arguments with spaces. Servers listed in `servers.json` can be turned on and edited, and after a plugin update its server starts in the new version.
 - A bot that moves to another folder starts its chats over there, and model providers you install show in the Bots window without a restart.
 - Window settings of a plugin's app survive a plugin update.
+- With the saved passwords locked, adding or changing one asks for the primary password first. It failed, with nowhere to type it.
 - The end of a chat stays above the message field when you open it after writing in another one. The last lines were hidden behind it.
 - Closing Settings with Escape saves the field you were typing in.
 - The bots window says when a chat could not be read and lets you try again. It showed an empty chat.
@@ -201,8 +202,7 @@ All notable changes to this project are documented in this file.
 - More kinds of keys, and IBANs in lower case or with dashes, are hidden from the model, and nothing is sent while the details to hide cannot be read. Tasks for another user's bot always have personal details masked.
 - A voice conversation started from an anonymous chat is anonymous too, and an anonymous chat's unsent message is never written to disk. Plugin hooks do not run in anonymous chats and sealed cases.
 - Text removed from the knowledge index is also erased from its database file.
-- Deleting a sealed case also deletes its own memory, knowledge and Library, and what was said in it is not learned after it is unsealed.
-- A primary password is also asked for before a saved login is added or changed.
+- Deleting a workspace that was a sealed case before also deletes what it kept as one: its memory, knowledge, Library, captures and log. What was said in a sealed case is not learned after it is unsealed.
 
 ## [1.3.0] - 2026-12-21
 
