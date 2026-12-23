@@ -154,10 +154,15 @@ export class Coder {
 	}
 	async deleteSession(projectId: string, id: string) {
 		this.assertIdle(id);
-		const session = this.requireSession(id);
+		const session = this.sessions.read(id);
+		if (!session) return false;
 		this.assertProject(session, projectId);
 		if (session.nativeSessionId)
-			await this.requireHarness(session.runtime).deleteSession?.(session.nativeSessionId);
+			try {
+				await this.requireHarness(session.runtime).deleteSession?.(session.nativeSessionId);
+			} catch (error) {
+				console.warn('[coding]', "The agent's own copy of a session could not be deleted.", error);
+			}
 		return this.sessions.delete(id);
 	}
 	private canonicalDirectory(directory: string): string {
