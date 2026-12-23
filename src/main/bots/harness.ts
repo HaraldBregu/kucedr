@@ -569,7 +569,13 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 				fail(toError(error, 'The work could not go on.').message);
 			}
 		}
-		for (const job of [...this.jobs.values()]) if (job.report && job.status !== 'running') void this.notifyCaller(job, job.report);
+		for (const job of [...this.jobs.values()])
+			if (job.report && job.status !== 'running')
+				try {
+					void this.notifyCaller(job, job.report);
+				} catch (error) {
+					console.warn('[Bot]', 'A result could not be told.', error);
+				}
 		this.saveWork();
 		this.terminals.hear();
 		await programs?.ready();
