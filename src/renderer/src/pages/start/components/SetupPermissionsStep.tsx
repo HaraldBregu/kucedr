@@ -17,8 +17,8 @@ export function SetupPermissionsStep(): React.JSX.Element {
 				description={t(STEP_COPY.permissions.description)}
 			/>
 			<div className="mt-6 flex flex-col gap-4">
-				{SYSTEM_GRANTS.length > 0 && <SystemAccess />}
 				{!IS_MAC && <Sandbox />}
+				{SYSTEM_GRANTS.length > 0 && <SystemAccess />}
 			</div>
 		</div>
 	);
