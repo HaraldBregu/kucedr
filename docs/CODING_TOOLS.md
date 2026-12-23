@@ -411,7 +411,7 @@ Each has a recommendation, used above unless changed:
 
 ## ACP built 2026-12-04
 
-- `harness/acp.ts` (gone since 2026-12-07) uses the official `@agentclientprotocol/sdk`, pinned
+- `harness/acp.ts` (removed later the same day, when the agents moved to SDKs) uses the official `@agentclientprotocol/sdk`, pinned
   to 2.8.0, instead of hand-written framing. It speaks stable ACP v1: `initialize` without file or
   terminal capabilities, `session/new`, `session/load` (replayed updates dropped), `session/prompt`,
   `session/cancel`; permission requests go through Ask and pick `allow_once` or a reject option;

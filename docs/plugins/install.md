@@ -9,7 +9,7 @@
 | Local folder | `installPlugin(folder)` | Internal, called by the two above |
 | Manual | Copy a folder into `~/.kucedr/plugins/<id>` | Picked up by the watcher; starts switched off |
 
-A `kucedr://plugins/<id>` link opens that plugin's page in Settings → Plugins (`plugins_link.ts`); it installs nothing. The agent's plugin tool (`src/main/agent/tools/plugins/`) lists, installs, updates and uninstalls catalog plugins, and each change asks the user first.
+A `kucedr://plugins/<id>` link opens that plugin's page in Settings → Plugins (`plugins_link.ts`); it installs nothing. The agent's plugin tool (`src/main/agent/tools/plugins/`) lists, installs, updates and uninstalls catalog plugins, and each change asks the user first, except in a chat that came from a chat app, where nothing asks (see [CHANNELS.md](../CHANNELS.md)).
 
 ## Catalog
 

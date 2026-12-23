@@ -163,7 +163,7 @@ the run does reads that value:
 - **Media:** generated media, recordings and browser screenshots are saved in the run's Library, the
   shared one except in a sealed case.
 - **Memory:** `memoryFor(workspace)` is a lazy map of memory services by folder: one for the shared
-  memory and one for each sealed case.
+  memory, one for each sealed case and one for each bot.
 - **Knowledge:** the settings store, vector file, search worker, indexing job and schedule are shared
   too, and separate only in a sealed case.
 - **Browser:** tabs carry their workspace and are created in its partition. Popups inherit it. Tab
@@ -196,8 +196,8 @@ chat the switch closes (2026-12-14).
 - `Agent.listActivity()` counts live chat and task runs per workspace: running, or waiting for an
   approval or an answer. Every window is told when it changes.
 - The switcher shows it next to each workspace, for example "Client work · 1 running · 1 needs you".
-- A notification names the workspace, unless it is a sealed case. Clicking it opens the chat; a
-  window showing another workspace switches to the chat's workspace first.
+- A notification names the workspace, unless it is the default one or a sealed case. Clicking it
+  opens the chat; a window showing another workspace switches to the chat's workspace first.
 - Approvals still expire after 120 seconds and questions after 10 minutes.
 
 ## Windows

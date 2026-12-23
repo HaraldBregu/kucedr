@@ -5,7 +5,7 @@ These tests cover separate stores. Workspace contains the files of the current w
 ## Retrieve from Knowledge
 
 1. Place a disposable text file containing `KUCEDR-KNOWLEDGE-<RUN>` and a unique fact in a chosen folder.
-2. In **Settings → Knowledge**, turn on **Enable Knowledge** and **Allow embedding access**, and select the **Database** and **Embedding model**. A remote database also needs **Store plaintext knowledge in the vector database**.
+2. In **Settings → Knowledge**, turn on **Enable Knowledge**, select the **Database** and **Embedding model**, then turn on **Allow embedding access**. A remote database also needs **Store plaintext knowledge in the vector database**.
 3. Under **Source folders** use **Choose folder**, then **Run indexing**. When the status is **Index ready**, confirm the test passage appears in **Search**.
 4. Send: “Use my indexed knowledge to find `KUCEDR-KNOWLEDGE-<RUN>`. Give the fact and source path.”
 

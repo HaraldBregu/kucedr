@@ -90,7 +90,8 @@ Rules:
 - The folder name must match the manifest `id`. All ids use lowercase kebab-case.
 - **Plugins stay in their own folder.** Their files are never copied into `~/.kucedr/apps`,
   `providers`, or `skills`. Only local MCP servers get a copy, which still runs from the plugin folder
-  (section 5.3). Uninstalling a plugin deletes its folder and what was saved for it.
+  (section 5.3). Uninstalling a plugin deletes its folder, its settings and secrets, and the MCP
+  servers saved from it; the data its apps stored stays.
 - **Loaders get extra roots.** Each existing loader keeps its logic and also scans the matching
   folder of every enabled plugin. There is no second registry.
 - **Contribution ids are folder names.** Each contribution lives in `<kind>/<id>/` and is
@@ -214,14 +215,15 @@ Plugins used to have a separate `extensions/<id>/` kind with its own manifest (`
 ### 5.3 MCP servers
 
 A plugin's `mcp/` folder holds its servers in three forms. A server's id is its folder name or its
-`servers.json` key.
+`servers.json` key; an `mcp.json` may set its own `id`.
 
 - **Server folders:** `mcp/<id>/mcp.json` uses the existing local MCP format (`command`, `args`,
   `cwd`, `env`, `require_approval`), next to the server's own files. Folders support stdio only,
   as they do in `~/.kucedr/mcp/servers`.
 - **`mcp/servers.json`:** one file with any number of servers, keyed by server id. Each value
   uses the same fields as `mcp.json`, plus `"type": "http"` with a `url` for remote servers
-  (https, or http on loopback). A stdio entry's `cwd` is relative to `mcp/`.
+  (https, or http on loopback). A stdio entry's `cwd` is relative to `mcp/`. Settings cannot switch on a
+  stdio entry yet, so give such a server its own folder.
 
   ```json
   {
@@ -235,7 +237,7 @@ A plugin's `mcp/` folder holds its servers in three forms. A server's id is its 
   (see [plugins/providers.md](plugins/providers.md)).
 - The first two are read by `listLocalMcpServers()` (`mcp_servers_file_entries.ts` for `servers.json`),
   which `mcpLocalDiscoveryRoots()` points at `pluginDirs('mcp')`. Plugin servers keep
-  `source: 'local'` and run as separate processes, as local servers do today.
+  `source: 'local'`; stdio ones run as separate processes, as local servers do today.
 - Local servers from `mcp/<id>/mcp.json` and remote ones from `mcp/<id>/manifest.json` are saved enabled
   at install (`mcp_plugin_enable.ts`), as the user's own copy, which then takes precedence. Without that
   copy a plugin server is off, whatever its `enabled` says (`mcp_plugin_disabled.ts`).

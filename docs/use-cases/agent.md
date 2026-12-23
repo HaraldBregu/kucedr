@@ -19,11 +19,11 @@ Use disposable data. File writes and commands can request permission outside the
 1. Send: “Create a scheduled task named `Kucedr task <RUN>` that asks for a one-line greeting every day at 09:00 in my local time zone. Show the cron expression and prompt before saving.”
 2. Open **Settings → Tasks**, find the record, and use **Run now**. Then open **Reports**.
 
-**Pass:** The task appears with its prompt and schedule, and its run appears in **Reports** as **Run by hand** with the greeting. The assistant saves a new task switched off and without tools; only you can choose its tools and switch it on. Tasks use the chat model unless **LLM Model** on the Tasks page names another. Delete the disposable task after testing. Background runs cannot pause for interactive tool approval.
+**Pass:** The task appears with its prompt and schedule, and its run appears in **Reports** as **Run by hand** with the greeting. The assistant saves a new task switched off and without tools; only you can choose its tools and switch it on. Tasks use the chat model until you choose another under **LLM Model** on the Tasks page or in the task itself. Delete the disposable task after testing. Background runs cannot pause for interactive tool approval.
 
 ## Create a bot
 
-1. In the chat sidebar choose **New bot**. Set **Name** to `Kucedr bot <RUN>`, write “End every reply with `KUCEDR-<RUN>`.” under **What it does**, and choose **Create**.
+1. In the chat sidebar choose **New bot**. Type `Kucedr bot <RUN>` in the name field at the top, write “End every reply with `KUCEDR-<RUN>`.” in the large text box, and choose **Create**.
 2. In the chat that opens, send: “Say hello in one sentence.”
 
 **Pass:** The bot has its own row in the sidebar, and its reply ends with the marker. Right-click the row and choose **Delete bot** afterward; its chats move to the main chat list.

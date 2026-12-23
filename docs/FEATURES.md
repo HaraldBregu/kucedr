@@ -69,7 +69,7 @@ Provider API keys are sealed with the OS keychain in Kucedr's local application 
 - Multiple files can be attached to one request: picked, dropped, pasted, or taken from the Library. The tray shows filenames, types, sizes, removal actions, image previews, and recorded-audio playback.
 - Queued files persist as session drafts. Sending captures them for the agent request and clears the tray.
 - Submitted attachments render with the user message and are restored from conversation history.
-- Every chat model takes text files. Images and PDFs need a model whose manifest declares them.
+- Files need a chat model whose manifest declares images or PDFs. Such a model takes those and text files; with any other model the composer takes no files.
 - Files are checked against the selected model's attachment rules when added and before sending: a type the model cannot read, or a file over the manifest's count or size limits, is refused with a message. Files with no size limit in the manifest, including text files, are limited to 5 MB.
 
 ### Slash commands
@@ -123,7 +123,7 @@ This group covers what makes Kucedr an agent rather than a chat window: the tool
 
 Kucedr uses an iterative tool-calling loop:
 
-1. Build a system prompt from the base assistant contract, the editable profile, rules, workspace metadata, a listing of the workspace's root folder, tool descriptions, and any loaded skill. Main chats also get memory. Keys and other hidden values are replaced with placeholders such as `[SECRET_1]`.
+1. Build a system prompt from the base assistant contract, rules, workspace metadata, a listing of the workspace's root folder, tool descriptions, and any loaded skill. Main chats also get the editable profile and memory. Keys and other hidden values are replaced with placeholders such as `[SECRET_1]`.
 2. Stream a model turn and collect text, reasoning continuity where supported, and tool calls.
 3. Run requested tools, stream their activity into the conversation, and append results to the transcript.
 4. Continue until the model returns no tool calls, the request is cancelled, an error occurs, or 32 model turns are used; the model is then asked for a final answer without tools.
@@ -142,7 +142,7 @@ Home sends each prompt at the reasoning effort the user saved for the model, or 
 
 | Area       | Tools and behavior                                                                                                                                                                                                  |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Files      | `read` returns up to 2,000 lines or 50 KB of a UTF-8 file per call, from an offset, for files up to 2 MiB. `write` creates or overwrites a file. `edit` replaces one or more exact, unique passages and can undo or redo the last change. `patch` adds, deletes, moves, and updates several files after checking them all. |
+| Files      | `read` returns up to 2,000 lines or 50 KB of a UTF-8 file per call. A file over 2 MiB needs an offset or a limit. `write` creates or overwrites a file. `edit` replaces one or more exact, unique passages and can undo or redo the last change. `patch` adds, deletes, moves, and updates several files after checking them all. |
 | Commands   | `bash` runs a shell command in the command sandbox with working directory, environment, timeout (up to 24 hours), background running, and an optional PTY (not on Windows). It returns the last 2,000 lines or 50 KB. `elevated: true` runs the command on the host after approval. |
 | Processes  | `process` lists, polls, reads the log of, types into, sends keys to, and kills background commands. Each chat keeps the last 20 finished ones.                                                                       |
 | Web search | `search_web` returns 1–20 results, 5 by default, from a search service of an installed plugin. It is there only when a service has its key saved in **Settings › Services**.                                         |
@@ -150,7 +150,7 @@ Home sends each prompt at the reasoning effort the user saved for the model, or 
 | Browser    | `use_web_browser` drives the browser pane beside the chat: manage tabs; navigate; take DOM/text snapshots, screenshots, PDFs, or page archives; read console output; click, type, press, hover, drag, select, fill, scroll, wait, or evaluate; and sign in with a saved password after approval. Background runs use a headless browser of their own with a temporary profile. |
 | Computer   | `use_computer` sees and controls the apps of the computer. It is off until switched on in **Settings › Computer use**, works in chats only, and asks once per chat.                                                   |
 | Media      | `media` creates one to three images, a video, or a sound, saved in the Library by default.                                                                                                                          |
-| App        | `application` reads the app settings, runs plugin scripts, and records the microphone, camera, or screen for up to 10 minutes. Starting a recording asks.                                                            |
+| App        | `application` reads the app settings, runs plugin scripts, and records the microphone, camera, or screen, for a set time of up to 10 minutes or until stopped. Starting a recording asks.                                                            |
 | Knowledge  | `knowledge` searches the indexed documents. It is there when Knowledge is on and its consents are given.                                                                                                             |
 | Skills     | `skill` lists skills and loads or unloads one for the chat. See [Skills](#skills).                                                                                                                                  |
 | MCP        | Server tools appear as `mcp__<server>__<tool>`. See [MCP servers](#mcp-servers).                                                                                                                                     |
@@ -227,7 +227,7 @@ Important boundaries:
 - Windows does not support per-invocation filesystem overrides. An outside location must be trusted persistently before a Windows sandboxed command can write to it.
 - On macOS and Linux, permission edits apply to newly wrapped commands without stopping already-running sandbox sessions. Windows sandbox policy changes require reinitialization and may stop active sandboxed commands.
 - A command that reads or lists an outside directory must declare it in `readRoots`; an outside working directory counts as one. Kucedr asks before spawning the command, and a read approval grants no write access. Undeclared outside reads and writes are blocked by the sandbox; retry with the directory in `readRoots` or `additionalRoots`.
-- Commands never reach this computer, the local network, or cloud metadata addresses. With **Only allowed sites** in **Settings › Privacy**, a command in a chat asks before it reaches another site, and in a task it is refused.
+- Commands in the sandbox never reach this computer, the local network, or cloud metadata addresses. With **Only allowed sites** in **Settings › Privacy**, a command in a chat asks before it reaches another site, and in a task it is refused.
 - A tool call that would send a hidden key out of the computer is blocked.
 - Background calls never bypass stored permissions. Because they cannot display an approval request, an **Ask** result is denied.
 - Relative policy paths such as `Desktop/**` resolve from the user home directory.
@@ -269,7 +269,7 @@ MCP settings provide:
 - Dynamic discovery of local server packages from `~/.kucedr/mcp/servers` and the `mcp` folders of installed plugins. Configuring a plugin's local server copies it to `~/.kucedr/mcp/servers`.
 - A live connection test on each server's detail page that reports tool count and latency. The current Settings page has no control to remove a server, upload a local package, open its folder, or refresh the list.
 
-No settings page adds a custom server. Servers come from plugins, from a folder in `~/.kucedr/mcp/servers`, or from an entry of a `servers.json` file there.
+No settings page adds a custom server. Servers come from plugins, from a folder in `~/.kucedr/mcp/servers`, or from an entry with `"type": "http"` of a `servers.json` file there. A command in that file cannot be switched on; give it a folder.
 
 Each discovered local server lives in its own folder and contains an `mcp.json` manifest:
 
@@ -304,20 +304,20 @@ Kucedr persists schedule records with:
 - A name, an optional description, and an agent prompt.
 - A trigger: a cron expression, a change in a workspace folder, or a webhook on this computer.
 - A provider and model, and the tools the task may use.
-- Limits: tokens per run and cost per month, 200,000 tokens and $5 for a new task.
+- Limits: tokens per run and cost per month. The form for a new task starts with 200,000 tokens and $5; a task the agent creates has no limits until the user sets them.
 - Enabled or paused state, created and updated timestamps, and its last 20 runs.
 
 A cron task runs at most once every 5 minutes, and at most 3 tasks run at once. A folder task waits until the folder has been
 quiet for 5 to 3,600 seconds, 30 by default. A webhook accepts a `POST` with a bearer token and a JSON or text body of up to
 64 KB, at most 10 a minute. A task can also work through a queue of up to 100 items, with up to 5 retries for each.
 
-The Tasks settings screen selects the default task model and tools, and lists each task with a switch, its reports, and the spend of the
-month. Task details offer **Run now** or **Stop**, **Edit**, the run history, and confirmed deletion. A task can be set to
+The Tasks settings screen selects the default task model and tools, and lists each task with a switch and the spend of the
+month. Its **Reports** page shows what each run reported. Task details offer **Run now** or **Stop**, **Edit**, the run history, and confirmed deletion. A task can be set to
 propose its file changes, which wait up to 14 days to be accepted or discarded.
 
 Tasks run as background agents with only the tools ticked for them. Tasks saved before tool choices were recorded keep every
 tool that is on for tasks. A task the agent creates is saved switched off and without tools, and reports to the chat it was
-made in; changing its prompt or schedule switches it off again, and only the user can switch it on. A task that is off cannot be run.
+made in; when the agent changes the prompt or schedule of a task, the task is switched off again. Only the user can switch it on, and the agent cannot run a task that is off.
 
 A failed run is shown on the task and raises a notification, and a task pauses after three failed runs in a row. A run missed
 while Kucedr was closed can be made up once at the next start.
@@ -495,7 +495,7 @@ window opens, and deletes it. The built-in Workspace is a main-window route, not
 
 ### Local data
 
-Kucedr stores its data in `~/.kucedr` and its app settings and logs in Electron's application-data directory:
+Kucedr stores its data, app settings, and logs in `~/.kucedr`. Chromium state, such as the site data of browser tabs, and crash dumps are in Electron's application-data directory.
 
 | Area        | Stored data                                                                                                                                 |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------- |

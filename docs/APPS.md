@@ -8,7 +8,7 @@ The Workspace file browser is a page of the main Kucedr window, not an app. See 
 
 1. Install a plugin that contains the app from **Settings → Plugins**. Its apps appear in **Settings → Apps** while the plugin is on.
 2. Use **Open** on the app card to open it in its default mode. Apps also open from the command menu and from the `/` menu of the composer. Click the card for its details: ID, version, category, author, plugin, and window settings.
-3. To remove an app that came with a plugin, disable or remove the plugin. An app folder you placed in `~/.kucedr/apps/` has a delete button on its details page. Confirming deletion permanently removes the folder and the app's stored data.
+3. To remove an app that came with a plugin, disable or remove the plugin. Bootstrap is always on, so its apps stay. An app folder you placed in `~/.kucedr/apps/` has a delete button on its details page. Confirming deletion permanently removes the folder and the app's stored data.
 
 An app's folder name is its ID. It must begin with a lowercase letter or a digit, followed only by lowercase letters, digits, underscores, or hyphens. Each card shows the app's version and author; the author comes from the app manifest's optional `author`, or from the plugin that provides the app.
 
@@ -71,7 +71,7 @@ Open Workspace with its button next to **New Chat** in the home sidebar, or at `
 - The **Create** button adds files and folders and imports them from the computer; files can also be dropped onto the tree. The search field filters by name.
 - Entries can be selected together, dragged to another folder, and handled with the keyboard. The context menu creates, renames, and deletes entries, moves or copies them to another workspace, shows them in the file manager, and exports a ZIP. Deletion asks first and is permanent.
 - Markdown opens in **Text** and **Raw** views; other text and code open in a code editor. Changes are saved automatically. A Markdown file with HTML comments can be edited only in **Raw**.
-- Images, audio, video, PDFs, Word documents (`.docx`), and sheets (`.csv`, `.tsv`, `.xls`, `.xlsx`) open in viewers that do not change the file. Other files show "This file cannot be previewed."
+- Images, audio, video, PDFs, Word documents (`.docx`), and sheets (`.csv`, `.tsv`, `.xls`, `.xlsx`) open in viewers that do not change the file. Other binary files show a message instead, such as "This file cannot be previewed."
 - The viewer finds text in Markdown, text, code, and sheets, and replaces it in Markdown. The Markdown toolbar formats text, inserts media from the computer, the Library, or a URL, and edits or generates content with AI. A Markdown file can be exported as Markdown, HTML, or PDF.
 
 Files added or removed outside the page refresh the tree.
