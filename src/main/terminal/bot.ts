@@ -26,6 +26,7 @@ import { saved } from './saved';
 import { hookUrl, TERMINAL_HOOK_PREFIX, TOOLS_SERVER } from '../../shared/hook';
 import { launchFile } from './launch';
 
+const quoted = (text: string): string => `'${text.replaceAll("'", "'\\''")}'`;
 // How long a program lets a call of the app's tools take.
 const CALL_MS = 600_000;
 // The first Claude Code that tells of a turn that was stopped; one just before it warns of the hook at every start.
@@ -291,7 +292,7 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 						'-c', `developer_instructions=${JSON.stringify(`${bot.prompt}\n\n(${mark})`)}`, '-c', `notify=${JSON.stringify([...curl, '-d'])}`,
 						'-c', `mcp_servers.${TOOLS_SERVER}.url=${JSON.stringify(server.url)}`,
 						// Prints the header with the token.
-						'-c', `mcp_servers.${TOOLS_SERVER}.http_headers_helper=${JSON.stringify(process.platform === 'win32' ? `type "${tools}"` : `cat '${tools}'`)}`,
+						'-c', `mcp_servers.${TOOLS_SERVER}.http_headers_helper=${JSON.stringify(process.platform === 'win32' ? `type "${tools}"` : `cat ${quoted(tools)}`)}`,
 						'-c', `mcp_servers.${TOOLS_SERVER}.default_tools_approval_mode="approve"`,
 						// Codex's models find other servers' tools only when they search for them.
 						'-c', `features.code_mode.direct_only_tool_namespaces=["mcp__${TOOLS_SERVER}"]`,
@@ -305,7 +306,7 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 					launch,
 				};
 			// Claude Code blocks a prompt or a stop when a hook exits with 2, which curl does on a bad option; it never may here.
-			const command = { type: 'command', command: `${curl.map((part) => `'${part}'`).join(' ')} --data-binary @- || true` };
+			const command = { type: 'command', command: `${curl.map(quoted).join(' ')} --data-binary @- || true` };
 			const hook = [{ hooks: [command] }];
 			const bypass = !plan && toolMode === 'auto';
 			const version = await commandVersion('claude', environment.PATH);
