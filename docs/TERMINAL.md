@@ -132,8 +132,9 @@ the user's own settings say. Each program is told so in its own way (`src/main/t
   network needs a yes, and a write tried without asking fails. Its saved rules would still run a command unasked
   and outside the sandbox, and a hook can answer a request, so it gets a `CODEX_HOME` of links to the user's own
   without `rules` and `hooks.json` (`linked.ts`), and hooks are off, also those in its settings. MCP tools the user
-  has allowed for good there ask again (`approved.ts`). A repository with `.codex/rules` of its own, or that allows
-  tools in its `.codex/config.toml`, is opened as untrusted (`ruled.ts`), which Codex has the user confirm at each start.
+  has allowed for good there ask again (`approved.ts`). From the repository's root down to the bot's folder,
+  each folder with `.codex/rules` of its own, or that allows tools in its `.codex/config.toml`, is taken as untrusted
+  (`ruled.ts`), which Codex has the user confirm at each start.
 - **Pi and Cline:** the app's extension, and Cline's auto-approve off.
 - **OpenCode:** `ask` for everything but its reading tools. The app's plugin puts these rules in place of what the
   user's settings allow for all or for one agent, subagents too. The folder's `opencode.json` and `.opencode` are

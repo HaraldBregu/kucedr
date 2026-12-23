@@ -321,8 +321,9 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 									? ['-a', 'never', '-s', 'danger-full-access']
 									: ['-a', 'on-request', '-s', 'workspace-write']),
 						// Commands a folder allows for good run unasked, and outside the sandbox. Codex says at its start that it leaves them out.
-						...(bot.asks && ruled(bot.folder) ? ['-c', `projects={${JSON.stringify(bot.folder)}={trust_level="untrusted"}}`] : []),
-						...(bot.asks ? ['-c', 'features.hooks=false', ...approved(home)] : []),
+						...(bot.asks
+							? ['-c', `projects={${ruled(bot.folder).map((at) => `${JSON.stringify(at)}={trust_level="untrusted"}`).join(',')}}`, '-c', 'features.hooks=false', ...approved(home)]
+							: []),
 						// Not with --add-dir: Codex does not start with that in a read-only sandbox, its own choice in a folder it does not know
 						// yet, nor on a resumed session.
 						'-c', `sandbox_workspace_write.writable_roots=${JSON.stringify([bot.notes])}`,
