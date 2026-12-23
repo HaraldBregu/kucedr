@@ -1498,7 +1498,7 @@
 			"title": "Browser",
 			"description": "Porta segnalibri, cronologia e motore di ricerca dai browser che usi già",
 			"importTitle": "Importa dati di navigazione",
-			"importDescription": "Kucedr cerca i profili dei browser su questo computer e importa ciò che trova. Legge una copia, non modifica mai l'altro browser e nulla lascia questo computer. Password e accessi non vengono importati.",
+			"importDescription": "Kucedr cerca i profili dei browser su questo computer e importa ciò che trova. Legge una copia, non modifica mai l'altro browser e nulla lascia questo computer. Le password non vengono importate, gli accessi solo se li scegli qui sotto.",
 			"importOfferTitle": "Vuoi portare i dati del browser in Kucedr?",
 			"importOfferDescription": "Questi profili contengono segnalibri o cronologia da importare. Rivedi la selezione e scegli cosa portare in Kucedr.",
 			"importOfferLater": "Non ora",
@@ -1517,7 +1517,7 @@
 			"reopenTabs": "Riapri le schede all'avvio",
 			"reopenTabsDescription": "Apre le schede del browser aperte alla chiusura di Kucedr, alla pagina e alla posizione in cui erano.",
 			"signIns": "Accessi",
-			"signInsDescription": "I siti restano collegati. Solo dai browser trovati su questo computer; su macOS il sistema chiede una volta per browser. Non disponibile per i browser della famiglia Chrome su Windows. Alcuni siti chiudono comunque una sessione importata.",
+			"signInsDescription": "I siti restano collegati. Solo dai browser trovati su questo computer. Su macOS il sistema chiede la password del Mac una volta per browser, a nome di \"security\": scegli Consenti, non Consenti sempre. Non disponibile per i browser della famiglia Chrome su Windows. Alcuni siti chiudono comunque una sessione importata.",
 			"signInsDone": "{{count}} accessi trasferiti.",
 			"oldProfile": "Browser precedente dell'assistente",
 			"oldProfileDescription": "Il browser usato dall'assistente prima del pannello ha lasciato i suoi accessi su questo computer. Portali nel pannello, poi sposta la vecchia cartella nel cestino.",
@@ -1681,7 +1681,11 @@
 				"count": "{{count}} pagine",
 				"search": "Cerca nella cronologia",
 				"empty": "Nessuna cronologia."
-			}
+			},
+			"importDescriptionMac": "Trova browser cerca i profili dei browser su questo Mac. Kucedr legge una copia, non modifica mai l'altro browser e nulla lascia questo Mac. Le password non vengono importate, gli accessi solo se li scegli qui sotto. macOS può bloccare un browser all'inizio: in quel caso compare qui con un pulsante per consentirlo.",
+			"find": "Trova browser",
+			"closed": "macOS blocca questo browser per Kucedr. Attiva {{app}} sotto Kucedr in File e cartelle, poi trova di nuovo i browser.",
+			"importOfferClosed": "Questi browser sono su questo Mac. Kucedr non ha aperto i loro dati: scegli tu cosa portare."
 		},
 		"editor": {
 			"font": "Carattere",

@@ -20,7 +20,7 @@ const needed = (input: Record<string, unknown>): ToolCapability | undefined => {
 
 // jobs and chain: the bot jobs of this run and its caller chain, the bots already running with the caller last, "main" for the main chat.
 // coding: the coding agents a bot can run on. user: the user's own message started the run; what a bot or a task reports is no yes.
-export function botTool(jobs: BotJobs, chain: readonly string[], coding?: Pick<CodingSessions, 'agents' | 'models'>, user = true): Tool {
+export function botTool(jobs: BotJobs, chain: readonly string[], coding?: Pick<CodingSessions, 'agents' | 'check' | 'models'>, user = true): Tool {
 	return tool({
 		id: 'bot',
 		category: 'delegation',
@@ -121,7 +121,7 @@ export function botTool(jobs: BotJobs, chain: readonly string[], coding?: Pick<C
 				const made = bots ?? (action === 'create' && properties ? [properties] : []);
 				const edits = updates ?? (action === 'update' && name ? [{ name, properties: properties ?? {} }] : []);
 				const picked = [...made, ...edits.map((edit) => edit.properties)].flatMap((item) => (item.harness ? [item.harness] : []));
-				const known = picked.length ? await harnesses(coding) : [];
+				const known = await harnesses(picked.map(({ id }) => id), coding);
 				for (const harness of picked) {
 					const { id, modelId } = harness;
 					const found = known.find((item) => item.id === id);

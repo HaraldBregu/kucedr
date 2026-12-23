@@ -1559,7 +1559,7 @@ export interface BrowserInvokeChannelMap {
 		args: [request: import('./browser').BrowserPaneView | null];
 		result: void;
 	};
-	[BrowserChannels.sources]: { args: []; result: import('./browser_import').BrowserSource[] };
+	[BrowserChannels.sources]: { args: [open?: boolean]; result: import('./browser_import').BrowserSource[] };
 	[BrowserChannels.importData]: {
 		args: [request: import('./browser_import').BrowserImportRequest];
 		result: import('./browser_import').BrowserImportSummary;

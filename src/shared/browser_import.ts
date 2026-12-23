@@ -7,6 +7,7 @@ export interface BrowserSource {
 	readonly used: number;
 	// Its sign-ins can be brought over on this system.
 	readonly signIns?: boolean;
+	readonly closed?: boolean;
 }
 
 export interface BrowserPlace {

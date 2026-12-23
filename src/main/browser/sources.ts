@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { statSync } from 'node:fs';
+import { readdir } from 'node:fs/promises';
 import path from 'node:path';
 import type { BrowserSource } from '../../shared/browser_import';
 import { discover } from './discover';
@@ -18,8 +19,22 @@ export const foundProfiles = new Map<string, string>();
 // The application each found profile belongs to, which names its Keychain item for sign-ins.
 export const foundApps = new Map<string, string>();
 
-export async function browserSources(): Promise<BrowserSource[]> {
+export async function browserSources(open = true): Promise<BrowserSource[]> {
 	const sources: BrowserSource[] = [];
+	if (process.platform === 'darwin') {
+		for (const root of dataRoots())
+			for (const home of await discover(root, SEARCH_DEPTH, true))
+				if (!open || !(await readdir(home).catch(() => null)))
+					sources.push({
+						id: home,
+						...label(root, home, true),
+						folder: path.relative(root, home),
+						kinds: [],
+						used: 0,
+						closed: true,
+					});
+		if (!open) return sources;
+	}
 	foundProfiles.clear();
 	foundApps.clear();
 	for (const root of dataRoots())

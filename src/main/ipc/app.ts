@@ -141,6 +141,7 @@ const SYSTEM_PREFERENCE_PANES: Partial<
 		Camera: 'x-apple.systempreferences:com.apple.preference.security?Privacy_Camera',
 		Microphone: 'x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone',
 		Notifications: 'x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=com.kucedr.kucedr',
+		FilesAndFolders: 'x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders',
 	},
 	win32: {
 		Camera: 'ms-settings:privacy-webcam',

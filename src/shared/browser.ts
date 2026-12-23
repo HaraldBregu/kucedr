@@ -159,7 +159,7 @@ export interface BrowserPaneApi {
 	passwordsUnlock(password: string | null): Promise<void>;
 	passwordsLock(): Promise<void>;
 	passwordsPrimarySet(current: string, next: string | null, touch: boolean): Promise<void>;
-	sources(): Promise<BrowserSource[]>;
+	sources(open?: boolean): Promise<BrowserSource[]>;
 	importData(request: BrowserImportRequest): Promise<BrowserImportSummary>;
 	importPicked(request: BrowserImportPick): Promise<BrowserImportSummary | null>;
 	suggest(text: string): Promise<BrowserPlace[]>;

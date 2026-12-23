@@ -20,6 +20,7 @@ import { history } from '../browser/history';
 import { library } from '../browser/library';
 import { confirmDeletion } from '../browser/confirm';
 import { concealed } from '../browser/concealed';
+import { copies } from '../browser/copies';
 import { bookmarksHtml } from '../browser/html';
 import {
 	addFolder,
@@ -177,7 +178,7 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 				current.view.webContents.focus();
 			else wishes.set(sender, Date.now());
 		});
-		trusted.query(BrowserChannels.sources, () => browserSources());
+		trusted.query(BrowserChannels.sources, (open) => browserSources(open !== false));
 		trusted.command(BrowserChannels.importData, async (request) => {
 			const chosen = importSchema.parse(request);
 			const files = chosen.sources.flatMap((id) => {
@@ -390,8 +391,11 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 		trusted.command(BrowserChannels.passwordsCopy, async (loginId, passphrase) => {
 			const text = await secret(loginId, passphrase);
 			await clipboard.write([concealed(text)]);
+			const written = await copies();
 			setTimeout(() => {
-				void clipboard.readText().then((current) => current === text && clipboard.clear());
+				void copies().then(async (now) => {
+					if (written && now ? now === written : (await clipboard.readText()) === text) clipboard.clear();
+				});
 			}, 30_000).unref();
 		});
 		trusted.commandWithEvent(BrowserChannels.passwordsExport, async ({ sender }, passphrase) => {

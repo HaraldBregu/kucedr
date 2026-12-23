@@ -144,9 +144,6 @@ export class Coder {
 	signedInHarnesses() {
 		return this.listHarnesses().filter((harness) => this.signedIn.has(harness.id));
 	}
-	async checkSignIns(): Promise<void> {
-		await Promise.allSettled(this.listHarnesses().map((harness) => this.listModels(harness.id)));
-	}
 	async getSession(projectId: string, id: string) {
 		const session = this.requireSession(id);
 		this.assertProject(session, projectId);

@@ -101,7 +101,6 @@ export function bootstrapServices(): BootstrapResult {
 		...(process.env.APPIMAGE ? {} : { daemon }),
 	});
 	const codingSessions = new CodingSessions(codingService);
-	void codingService.checkSignIns();
 	const agentService = new Agent(new ExecSandbox(), memoryFor, codingSessions);
 	const botHarness = new BotHarness(agentService, memoryFor, codingSessions);
 	agentService.staff = botHarness;

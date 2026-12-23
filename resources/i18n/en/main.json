@@ -1498,7 +1498,7 @@
 			"title": "Browser",
 			"description": "Bring bookmarks, history and the search engine from the browsers you already use",
 			"importTitle": "Import browsing data",
-			"importDescription": "Kucedr looks for browser profiles on this computer and brings in what it finds. It reads a copy, never changes the other browser, and nothing leaves this computer. Passwords and sign-ins are not imported.",
+			"importDescription": "Kucedr looks for browser profiles on this computer and brings in what it finds. It reads a copy, never changes the other browser, and nothing leaves this computer. Passwords are not imported, and sign-ins only if you choose them below.",
 			"importOfferTitle": "Bring your browser data to Kucedr?",
 			"importOfferDescription": "These browser profiles have bookmarks or history you can import. Review the selection and choose what to bring into Kucedr.",
 			"importOfferLater": "Not now",
@@ -1517,7 +1517,7 @@
 			"reopenTabs": "Reopen tabs at start",
 			"reopenTabsDescription": "Open the browser tabs that were open when Kucedr last closed, at the page and scroll position they had.",
 			"signIns": "Sign-ins",
-			"signInsDescription": "Sites stay signed in. Only from browsers found on this computer; on macOS the system asks once per browser. Not available for Chrome-family browsers on Windows. Some sites end an imported session anyway.",
+			"signInsDescription": "Sites stay signed in. Only from browsers found on this computer. On macOS the system asks for your Mac password once per browser, in the name of \"security\": choose Allow, not Always Allow. Not available for Chrome-family browsers on Windows. Some sites end an imported session anyway.",
 			"signInsDone": "{{count}} sign-ins brought over.",
 			"oldProfile": "Earlier agent browser",
 			"oldProfileDescription": "The browser the assistant used before the browser pane left its sign-ins on this computer. Bring them into the pane, then move the old folder to the bin.",
@@ -1681,7 +1681,11 @@
 				"count": "{{count}} pages",
 				"search": "Search history",
 				"empty": "No history."
-			}
+			},
+			"importDescriptionMac": "Find browsers looks for browser profiles on this Mac. Kucedr reads a copy, never changes the other browser, and nothing leaves this Mac. Passwords are not imported, and sign-ins only if you choose them below. macOS may block a browser at first: it is then listed here with a button to allow it.",
+			"find": "Find browsers",
+			"closed": "macOS blocks this browser for Kucedr. Turn on {{app}} under Kucedr in Files & Folders, then find browsers again.",
+			"importOfferClosed": "These browsers are on this Mac. Kucedr has not opened their data: you choose what to bring over."
 		},
 		"editor": {
 			"font": "Font",

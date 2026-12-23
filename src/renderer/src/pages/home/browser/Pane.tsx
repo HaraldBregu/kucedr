@@ -80,7 +80,7 @@ export function BrowserPane({
 	useEffect(() => {
 		if (window.localStorage.getItem(IMPORT_OFFER_KEY)) return;
 		let active = true;
-		void window.browserPane.sources().then((sources) => {
+		void window.browserPane.sources(false).then((sources) => {
 			if (!active || sources.length === 0) return;
 			window.localStorage.setItem(IMPORT_OFFER_KEY, 'shown');
 			setImportSources(sources);
