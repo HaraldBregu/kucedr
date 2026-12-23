@@ -169,7 +169,7 @@ export function Engine({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: 
 						effort={effort && efforts.levels.includes(effort) ? effort : undefined}
 						defaultEffort={efforts.fallback}
 						onEffortChange={(next) =>
-							harness ? save({ harness: { ...harness, effort: next as CodingThinkingLevel | undefined } }) : save({ ...keepModel(), effort: next })
+							harness ? save({ harness: { ...harness, effort: next as CodingThinkingLevel | undefined } }) : save({ model: next && model.modelId ? model : bot.model, effort: next })
 						}
 						showFieldLabel={false}
 						buttonClassName={BUTTON}
