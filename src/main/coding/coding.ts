@@ -213,6 +213,8 @@ export class Coder {
 				emit(value);
 		};
 		let defaultModel = false;
+		// The model of before, kept until the agent's own default has answered: until then its session goes on with that one.
+		let former: string | undefined;
 		try {
 			const candidate = this.sessions.read(id);
 			if (candidate) {
@@ -231,6 +233,7 @@ export class Coder {
 					...(request.thinkingLevel ? { thinkingLevel: request.thinkingLevel } : {}),
 				};
 				defaultModel = request.modelId === '' && session.settings.modelId !== '';
+				if (defaultModel) former = session.settings.modelId;
 				if ((Object.keys(changes) as (keyof typeof changes)[]).some((key) => changes[key] !== session!.settings[key])) {
 					session = { ...session, settings: { ...session.settings, ...changes } };
 					this.sessions.save(session);
@@ -328,6 +331,7 @@ export class Coder {
 			};
 			const output = await this.requireHarness(session.runtime).run(request.input, context);
 			run.controller.signal.throwIfAborted();
+			former = undefined;
 			publish({ type: 'status', status: 'completed' });
 			this.dependencies.projects.touch(session.projectId);
 			return { projectId: session.projectId, sessionId: id, output };
@@ -347,6 +351,7 @@ export class Coder {
 				const snapshot = this.sessions.snapshot(session);
 				this.sessions.save({
 					...session,
+					...(former ? { settings: { ...session.settings, modelId: former } } : {}),
 					updatedAt: new Date().toISOString(),
 					messageCount: snapshot.session.messageCount,
 				});
