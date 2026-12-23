@@ -37,6 +37,9 @@ All notable changes to this project are documented in this file.
 - A terminal bot's chat has Split, Find and more in its header, and each of several panes has a bar with the title of its session, to drag it, show it alone or close it. Shift+Enter writes a new line in the coding agents, and the panes are laid out again when you come back to the chat.
 - A terminal bot on Claude Code can run on any model your own Claude Code offers, and an Ultracode switch lets it split big work over many agents of its own. Both are in the bot's form and in its details in the bots window, and hold for the sessions you start or reopen from then on.
 - Settings › Shortcuts lists the terminal's keys, with new ones for a new terminal, closing one, and going to the next, the previous and the pane beside.
+- Every screen is in Italian too when you choose Italian. Some dialogs and error messages are still in English.
+- A new backup passphrase is typed twice, and a saved one can be removed.
+- The shortcuts for a new chat and for dictation work from every page.
 
 ### Changed
 
@@ -64,6 +67,17 @@ All notable changes to this project are documented in this file.
 - The assistant reads your local MCP servers in `~/.kucedr/mcp/servers` without asking, and a command can run one there to test it. It still cannot change them, and the app's own MCP settings stay closed.
 - Killing a terminal in which a command still runs asks first, and so do closing a bot's pane while its agent works and pasting several lines into a shell that would run each of them at once.
 - While a terminal has the keyboard, the keys it shares with the app are the terminal's: Cmd+D splits it and Cmd+K clears it on a Mac, and on Windows and Linux Ctrl with a letter goes to the program that runs. The terminal has the keyboard when it opens, and the chat gets it back when the terminal hides.
+- Automatic Memory learns only from what is said after you turn it on. It took in every earlier chat too.
+- Choosing how long chats are kept asks before any is deleted, and covers every workspace. It asked nothing, and passed over workspaces you had not opened.
+- With a backup passphrase set, a restore passes over the files in the bucket that are not encrypted and names them. To restore an older backup made without a passphrase, remove the passphrase first.
+- Export everything holds the chats of every workspace in readable form, and leaves out the app lock and the terms you hide from the model. A sealed case is in it only when the window shows that case.
+- In a workspace that connects through Tor, a proxy or a VPN, tasks, bots, subagents and chats from a chat app open no web page unless you agreed to a direct connection for it.
+- An MCP tool you always allow asks again when its server changes what the tool does or takes.
+- Uninstalling a plugin also removes its provider key and its sign-in and closes its app windows.
+- A built-in skill or MCP server keeps its name: one of the same name from an installed plugin is not used.
+- A bot on Codex no longer takes over a repository's own Codex settings. The repository's AGENTS.md files still count.
+- A bot on OpenCode says that it needs OpenCode 1 when another version is installed.
+- A Markdown document that the Text view cannot keep whole is read-only there and is edited in Raw. The workspace no longer opens text files over 10 MB.
 
 ### Fixed
 
@@ -152,6 +166,40 @@ All notable changes to this project are documented in this file.
 - Kucedr has its icon in the Linux application menu.
 - Kucedr no longer offers to open .tsrct files, which it ignored.
 - The app is about 60 MB smaller. It held its resources folder twice.
+- A task, a backup or an indexing run that came due while the computer slept starts a minute after it wakes, once the network is back, and on Linux scheduled times stay right after sleep.
+- Starting Kucedr again always brings back its main or setup window, also while another of its windows is open.
+- The tray icon opens its menu on Linux, and the setup window and the lock screen have window buttons on Windows and Linux.
+- The check marks in the menu bar follow what you change in Settings.
+- Kucedr quits also when a restore waits for a storage server that no longer answers, and keeps what was recorded when you quit during a recording.
+- Signing out takes at most five seconds without a connection, and always clears the saved session.
+- A chat whose encrypted file is damaged opens from its backup.
+- Deleting a chat also removes the files pasted into it, the full output of its commands and its unsent message.
+- A message goes to the workspace and the chat it was written in, and one that waits for a reply to end stays with its chat when you leave the page.
+- A chat that a provider refuses as too long is summarized and goes on, and a reply that breaks off says why.
+- Edit and Regenerate work after a message that could not be sent.
+- A cancelled MCP sign-in no longer ends the reply.
+- Live dictation goes on after a pause, shows the words as you say them with xAI too, says why it ended and frees the microphone.
+- A recording started in a voice call is saved when the call ends.
+- Notes keep tables, pictures and front matter, and neither Notes nor the workspace editor saves over a file that changed on disk meanwhile.
+- The workspace shows changes another program makes to an open document or spreadsheet, keeps links right when a file moves, and reads CSV files with accents.
+- Indexing goes on past a folder that cannot be read, and a scheduled run that finds no change uploads nothing.
+- A backup goes on past a folder that cannot be read, says why a file failed, and streams large files to Google Drive. A restore keeps file permissions and brings back workspaces whose folder is gone.
+- A task that finds no free place starts later, does not start itself again with the changes you accept from it, and runs again once a missing workspace folder is located.
+- Editing a local MCP server keeps its saved secrets and arguments with spaces. Servers listed in `servers.json` can be turned on and edited, and after a plugin update its server starts in the new version.
+- A bot that moves to another folder starts its chats over there, and model providers you install show in the Bots window without a restart.
+- Window settings of a plugin's app survive a plugin update.
+
+### Security
+
+- A saved sign-in the assistant wants to use names the site and the account on its approval card, and is filled only on that site and only in fields you can see.
+- An approval card shows the whole input of the call.
+- Computer use stays out of Kucedr's own windows, stops as soon as you turn it off, and asks again after that.
+- Commands in the sandbox can no longer change a repository's own Git settings or the project settings of OpenCode and Cline, and the read tools of coding agents stay out of the files that hold sign-ins.
+- More kinds of keys, and IBANs in lower case or with dashes, are hidden from the model, and nothing is sent while the details to hide cannot be read. Tasks for another user's bot always have personal details masked.
+- A voice conversation started from an anonymous chat is anonymous too, and an anonymous chat's unsent message is never written to disk. Plugin hooks do not run in anonymous chats and sealed cases.
+- Text removed from the knowledge index is also erased from its database file.
+- Deleting a sealed case also deletes its own memory, knowledge and Library, and what was said in it is not learned after it is unsealed.
+- A primary password is also asked for before a saved login is added or changed.
 
 ## [1.3.0] - 2026-12-21
 
