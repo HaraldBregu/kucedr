@@ -14,7 +14,7 @@ import {
 import { taskPaused } from '@shared/bot_paused';
 import { withNeeds } from '@shared/bot_needs';
 import { botSkills } from '@shared/bot_skills';
-import { BOT_DEFAULT_TOOLS, botTools } from '@shared/bot_tools';
+import { BOT_DEFAULT_TOOLS, BOT_TOOL_IDS, botTools } from '@shared/bot_tools';
 import { BOT_SPLITS } from '@shared/bot_splits';
 import { botIds } from '@shared/bot_ids';
 import { BotAvatarView } from '@/components/app/bots/avatar';
@@ -304,7 +304,8 @@ export function BotEdit({
 			...(skills ? { skills } : {}),
 			...((bot ?? from)?.online ? { online: true } : {}),
 			tools,
-			toolsAsk: toolsAsk.filter(on),
+			// One the form does not list, such as an MCP tool or memory, stays.
+			toolsAsk: toolsAsk.filter((id) => on(id) || !BOT_TOOL_IDS.includes(id)),
 			mcp,
 			// A task keeps what it picked only while the bot runs on that kind: a model, a coding agent or a terminal program.
 			tasks: tasks.map(({ harness: agent, model: picked, effort: level, ...task }) => ({
