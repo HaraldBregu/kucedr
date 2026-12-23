@@ -133,7 +133,8 @@
 		"triggerWebhookSave": "Save the bot to get the address and its secret.",
 		"webhook": {"address": "Address", "addressHint": "The address stays the same when the app restarts, unless another program has taken its port.", "copyAddress": "Copy address", "secret": "Secret", "secretHint": "Sent with each request as a bearer token.", "copySecret": "Copy secret", "command": "Ready command", "commandHint": "A curl line with the address and the secret, to try it from a terminal."},
 		"webhookCopy": "Copy command",
-		"webhookCopied": "Copied"
+		"webhookCopied": "Copied",
+		"ultracode": "Ultracode"
 	},
 	"start": {
 		"landing": { "titleTop": "One personal assistant.", "titleBottom": "Unlimited tools.", "lead": "Choose what Kucedr can access on your computer.", "body": "Schedule recurring work and extend your assistant with AI models, skills and apps." },

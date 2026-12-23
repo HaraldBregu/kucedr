@@ -84,7 +84,7 @@ export function Chat({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: (b
 						<ChatContainerScrollAnchor className="h-6" />
 					</ChatContainerContent>
 					<div className="pointer-events-none absolute inset-x-0 bottom-3 z-30 flex justify-center">
-						<ScrollButton type="button" aria-label="Scroll to latest" className="pointer-events-auto dark:bg-muted dark:hover:bg-accent" />
+						<ScrollButton type="button" aria-label={t('chat.scrollToLatest', 'Scroll to latest')} className="pointer-events-auto dark:bg-muted dark:hover:bg-accent" />
 					</div>
 				</ChatContainerRoot>
 			</div>
@@ -180,20 +180,20 @@ export function Chat({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: (b
 									className="size-8 rounded-full [&_svg]:size-4"
 								/>
 								{agent.isLoading && (
-									<PromptInputAction tooltip="Stop generation">
-										<Button type="button" variant="ghost" size="icon" className="size-8 rounded-full" aria-label="Stop generation" onClick={agent.stopResponse}>
+									<PromptInputAction tooltip={t('composer.stop', 'Stop generation')}>
+										<Button type="button" variant="ghost" size="icon" className="size-8 rounded-full" aria-label={t('composer.stop', 'Stop generation')} onClick={agent.stopResponse}>
 											<Square className="size-4 fill-current" />
 										</Button>
 									</PromptInputAction>
 								)}
 								{(agent.input.trim() || (!agent.isLoading && files.attachments.length > 0)) && (
-									<PromptInputAction tooltip="Send message" showTooltipWhenDisabled>
+									<PromptInputAction tooltip={t('composer.send', 'Send message')} showTooltipWhenDisabled>
 										<Button
 											type="button"
 											variant="ghost"
 											size="icon"
 											className="size-8 rounded-full"
-											aria-label="Send message"
+											aria-label={t('composer.send', 'Send message')}
 											onClick={submit}
 										>
 											<ArrowUp className="size-5" />

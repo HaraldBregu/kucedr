@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { Menu } from 'lucide-react';
 import type { AppNavigationBarButton as AppNavigationBarButtonDescriptor } from '@shared/window_types';
@@ -19,6 +20,7 @@ export function AppNavigationBar({
 	leftButtons = [],
 	rightButtons = [],
 }: AppNavigationBarProps): React.JSX.Element {
+	const { t } = useTranslation();
 	const isMaximized = useAppWindowState();
 
 	return (
@@ -33,12 +35,12 @@ export function AppNavigationBar({
 								size="icon"
 								className="ml-2 rounded-full"
 								onClick={() => window.win.popupMenu()}
-								aria-label="Application menu"
+								aria-label={t('navigationBar.applicationMenu', 'Application menu')}
 							>
 								<Menu strokeWidth={1.5} />
 							</Button>
 						} />
-						<TooltipContent side="bottom">{"Application menu"}</TooltipContent>
+						<TooltipContent side="bottom">{t('navigationBar.applicationMenu', 'Application menu')}</TooltipContent>
 					</Tooltip>
 				) : null}
 				{leftButtons.map((button) => (

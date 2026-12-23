@@ -183,7 +183,7 @@ export function ModelProviderSelect({
 				{tabs.length > 1 && (
 					<div
 						className="flex shrink-0 items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-						aria-label="Providers"
+						aria-label={t('settings.providers.title', 'Providers')}
 					>
 						{tabs.map((group) => {
 							const active = activeProviderId === group.id;
@@ -233,8 +233,8 @@ export function ModelProviderSelect({
 								</div>
 								<input
 									type="range"
-									aria-label="Reasoning effort"
-									aria-valuetext={effort ?? defaultEffort ?? 'Automatic'}
+									aria-label={t('settings.modelServices.effort', 'Reasoning effort')}
+									aria-valuetext={effort ?? defaultEffort ?? t('settings.modelServices.effortAutomatic', 'Automatic')}
 									min={0}
 									max={Math.max(1, effortLevels.length)}
 									disabled={effortLevels.length === 0}
@@ -245,10 +245,10 @@ export function ModelProviderSelect({
 								/>
 							</div>
 							<span
-								title={effortLevels.length ? undefined : 'Effort unavailable for this model'}
+								title={effortLevels.length ? undefined : t('settings.modelServices.effortUnavailable', 'Effort unavailable for this model')}
 								className="w-16 shrink-0 truncate text-xs font-medium capitalize text-foreground"
 							>
-								{effortLevels.length ? (effort ?? defaultEffort ?? 'Automatic') : 'Effort unavailable for this model'}
+								{effortLevels.length ? (effort ?? defaultEffort ?? t('settings.modelServices.effortAutomatic', 'Automatic')) : t('settings.modelServices.effortUnavailable', 'Effort unavailable for this model')}
 							</span>
 						</div>
 					)}

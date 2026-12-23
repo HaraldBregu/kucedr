@@ -13,6 +13,7 @@ import type { ModelInputSchema } from '@shared/model_types';
 import { SettingsRow } from '@pages/settings/components';
 import { ChevronDown } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 
 interface ModelOptionsProps {
@@ -44,6 +45,7 @@ export function ModelOptions({
 	padded = true,
 	onChange,
 }: ModelOptionsProps): React.JSX.Element | null {
+	const { t } = useTranslation();
 	const [cleared, setCleared] = useState<string>();
 	const entries: Array<{ path: string[]; schema: ModelInputSchema }> = [];
 	const pending = Object.entries(inputs).map(([key, schema]) => ({ path: [key], schema }));
@@ -93,8 +95,8 @@ export function ModelOptions({
 			[];
 		const defaultLabel =
 			schema.default === undefined
-				? 'Provider default'
-				: `Provider default (${String(schema.default)})`;
+				? t('settings.models.details.default', 'Provider default')
+				: t('settings.models.details.defaultValue', { value: String(schema.default), defaultValue: 'Provider default ({{value}})' });
 		let node: React.JSX.Element;
 		if (choices.length > 0) {
 			const selectedIndex = choices.findIndex((choice) => Object.is(choice.value, value));
@@ -216,14 +218,14 @@ export function ModelOptions({
 				inlineAdvanced ? (
 					<>
 						<div className={cn('py-3 text-xs font-medium text-muted-foreground', padded && 'px-4')}>
-							Advanced properties
+							{t('settings.models.details.advancedProperties', 'Advanced properties')}
 						</div>
 						{advanced}
 					</>
 				) : (
 					<Collapsible>
 						<CollapsibleTrigger className="group flex min-h-10 w-full items-center justify-between px-4 py-3 text-left text-xs font-medium text-muted-foreground hover:bg-muted/40 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
-							<span>Advanced</span>
+							<span>{t('settings.models.details.advanced', 'Advanced')}</span>
 							<ChevronDown className="size-3.5 transition-transform group-data-panel-open:rotate-180" />
 						</CollapsibleTrigger>
 						<CollapsibleContent className="border-t border-border/60">{advanced}</CollapsibleContent>

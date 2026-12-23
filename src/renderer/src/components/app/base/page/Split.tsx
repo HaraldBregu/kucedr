@@ -1,4 +1,5 @@
 import React, { useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { NavigationBar } from '@/components/app/navigationbar/NavigationBar';
 import { Toggle } from './Toggle';
 import { cn } from '@/lib/utils';
@@ -30,7 +31,7 @@ interface SplitProps extends Omit<React.ComponentProps<'div'>, 'children'> {
 export function Split({
 	children,
 	sidebar,
-	sidebarLabel = 'Navigation',
+	sidebarLabel,
 	navigationContent,
 	navigationTitle,
 	navigationActions,
@@ -40,9 +41,11 @@ export function Split({
 	style,
 	...props
 }: SplitProps): React.JSX.Element {
+	const { t } = useTranslation();
 	const { state, dispatch, isMobile, sidebarWidth, minSidebarWidth, setSidebarWidth } =
 		usePageContext();
 	const [resizing, setResizing] = useState(false);
+	const label = sidebarLabel ?? t('navigationBar.navigation', 'Navigation');
 	const header = (
 		<header data-slot="sidebar-header" className={cn('flex h-12 shrink-0 items-center gap-2 pr-3', IS_MAC ? 'pl-20' : 'pl-3')} style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}>
 			{(isMobile || state.sidebarOpen) && <Toggle showTitle />}
@@ -67,7 +70,7 @@ export function Split({
 				className="sr-only z-50 rounded-md bg-background px-3 py-2 text-sm focus:not-sr-only focus:absolute focus:left-1/2 focus:top-2 focus:-translate-x-1/2 focus-visible:ring-2 focus-visible:ring-ring"
 				onClick={() => document.getElementById('split-pane-main')?.focus()}
 			>
-				Skip to content
+				{t('navigationBar.skipToContent', 'Skip to content')}
 			</button>
 			{isMobile ? (
 				<Sheet
@@ -81,13 +84,13 @@ export function Split({
 						showCloseButton={false}
 					>
 						<SheetHeader className="sr-only">
-							<SheetTitle>{sidebarLabel}</SheetTitle>
-							<SheetDescription>{sidebarLabel}</SheetDescription>
+							<SheetTitle>{label}</SheetTitle>
+							<SheetDescription>{label}</SheetDescription>
 						</SheetHeader>
 						<aside
 							id="split-pane-sidebar"
 							data-slot="split-pane-sidebar"
-							aria-label={sidebarLabel}
+							aria-label={label}
 							className="flex h-full min-h-0 flex-col"
 						>
 							{header}
@@ -104,7 +107,7 @@ export function Split({
 						data-collapsible={state.sidebarOpen ? '' : 'icon'}
 						data-variant="sidebar"
 						data-side="left"
-						aria-label={sidebarLabel}
+						aria-label={label}
 						className={cn(
 							'group peer relative z-30 flex w-(--split-pane-sidebar-width) shrink-0 flex-col border-r border-sidebar-border/60 bg-sidebar text-sidebar-foreground data-[collapsible=icon]:w-(--sidebar-width-icon) data-[collapsible=icon]:border-transparent data-[collapsible=icon]:bg-background',
 							!resizing && 'transition-[width] duration-200 ease-linear motion-reduce:transition-none'
@@ -121,13 +124,13 @@ export function Split({
 							type="button"
 							data-slot="split-pane-resizer"
 							role="separator"
-							aria-label="Resize sidebar"
+							aria-label={t('navigationBar.resizeSidebar', 'Resize sidebar')}
 							aria-orientation="vertical"
 							aria-valuemin={minSidebarWidth}
 							aria-valuemax={MAX_SIDEBAR_WIDTH}
 							aria-valuenow={sidebarWidth}
 							tabIndex={0}
-							title="Resize sidebar"
+							title={t('navigationBar.resizeSidebar', 'Resize sidebar')}
 							className="absolute inset-y-0 -right-1.5 z-20 w-3 cursor-col-resize touch-none outline-none after:absolute after:inset-y-0 after:left-1/2 after:w-px after:-translate-x-1/2 hover:after:bg-sidebar-border focus-visible:after:bg-ring"
 							onKeyDown={(event) => {
 								if (event.key === 'ArrowLeft') {

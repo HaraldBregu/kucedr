@@ -1,9 +1,11 @@
 import React, { useEffect, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
 import { useOnboarding } from '@/contexts/useOnboarding';
 import { usePrivacy } from '@/hooks/privacy';
 
 export function StartupGate({ children }: { readonly children: ReactNode }): React.JSX.Element {
+	const { t } = useTranslation();
 	const { phase } = useOnboarding();
 	const location = useLocation();
 	const { state: privacy } = usePrivacy();
@@ -19,7 +21,7 @@ export function StartupGate({ children }: { readonly children: ReactNode }): Rea
 	}, [target, startWindow]);
 
 	if (!privacyOpen && target !== (startWindow ? 'start' : 'main')) {
-		return <div className="h-screen bg-background" aria-label="Loading application" />;
+		return <div className="h-screen bg-background" aria-label={t('common.loadingApp', 'Loading application')} />;
 	}
 
 	return <>{children}</>;

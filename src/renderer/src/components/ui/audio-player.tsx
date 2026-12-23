@@ -3,6 +3,7 @@ import { Slider as SliderPrimitive } from '@base-ui/react/slider';
 import { useRender } from '@base-ui/react/use-render';
 import { createContext, useContext, useEffect, useEffectEvent, useMemo, useState } from 'react';
 import type { ComponentProps, CSSProperties, KeyboardEvent, ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import {
 	VolumeControl,
@@ -277,13 +278,14 @@ export interface AudioPlayerPlayProps extends Omit<useRender.ComponentProps<'but
 }
 
 export const AudioPlayerPlay = ({ children, className, ...props }: AudioPlayerPlayProps) => {
+	const { t } = useTranslation();
 	const { player } = useAudioPlayerPart('AudioPlayerPlay');
 	const loading = player.status === 'loading';
 	const content =
 		typeof children === 'function' ? children({ loading, playing: player.playing }) : children;
 	return usePlayerButton(
 		'audio-player-play',
-		player.playing ? 'Pause' : 'Play',
+		player.playing ? t('player.pause', 'Pause') : t('player.play', 'Play'),
 		() => {
 			player.toggle();
 		},
@@ -354,6 +356,7 @@ export const AudioPlayerSeek = ({
 	className,
 	...props
 }: AudioPlayerSeekProps) => {
+	const { t } = useTranslation();
 	const { player } = useAudioPlayerPart('AudioPlayerSeek');
 	const [time, setTime] = useState(player.currentTime);
 	const [dragValue, setDragValue] = useState<number | null>(null);
@@ -401,10 +404,10 @@ export const AudioPlayerSeek = ({
 						data-slot="audio-player-seek-range"
 					/>
 					<SliderPrimitive.Thumb
-						aria-label="Seek"
+						aria-label={t('player.seek', 'Seek')}
 						className="bg-background ring-foreground/15 hover:ring-ring/30 focus-visible:ring-ring/40 block size-3 shrink-0 rounded-full shadow-sm ring-1 outline-hidden transition-[box-shadow] hover:ring-4 focus-visible:ring-4"
 						data-slot="audio-player-seek-thumb"
-						getAriaValueText={() => `${formatTime(value)} of ${formatTime(duration)}`}
+						getAriaValueText={() => t('player.position', { at: formatTime(value), total: formatTime(duration), defaultValue: '{{at}} of {{total}}' })}
 						onKeyDown={(event) => {
 							const amount = event.shiftKey ? largeStep : step;
 							if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {

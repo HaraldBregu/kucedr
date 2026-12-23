@@ -133,7 +133,8 @@
 		"triggerWebhookSave": "Salva il bot per ottenere l'indirizzo e il segreto.",
 		"webhook": {"address": "Indirizzo", "addressHint": "L'indirizzo resta lo stesso quando l'app si riavvia, a meno che un altro programma non abbia occupato la sua porta.", "copyAddress": "Copia indirizzo", "secret": "Segreto", "secretHint": "Inviato con ogni richiesta come token bearer.", "copySecret": "Copia segreto", "command": "Comando pronto", "commandHint": "Una riga curl con l'indirizzo e il segreto, per provarlo da un terminale."},
 		"webhookCopy": "Copia comando",
-		"webhookCopied": "Copiato"
+		"webhookCopied": "Copiato",
+		"ultracode": "Ultracode"
 	},
 	"start": {
 		"landing": { "titleTop": "Un solo assistente personale.", "titleBottom": "Strumenti illimitati.", "lead": "Scegli a cosa può accedere Kucedr sul tuo computer.", "body": "Programma le attività ricorrenti e aggiungi modelli AI, abilità e app." },

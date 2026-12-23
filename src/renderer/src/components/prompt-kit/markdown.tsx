@@ -1,6 +1,7 @@
 'use client';
 
 import { memo, useId, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { Components, Options } from 'react-markdown';
 import ReactMarkdown from 'react-markdown';
 import { marked } from 'marked';
@@ -34,6 +35,7 @@ function extractLanguage(className?: string): string {
 
 const initialComponents: Partial<Components> = {
 	code: function CodeComponent({ className, children, ...props }) {
+		const { t } = useTranslation();
 		const [copied, setCopied] = useState(false);
 		const isInline =
 			!props.node?.position?.start.line ||
@@ -67,7 +69,7 @@ const initialComponents: Partial<Components> = {
 								variant="ghost"
 								size="icon-xs"
 								className="mt-2 bg-code text-muted-foreground hover:text-foreground"
-								aria-label="Copy code"
+								aria-label={t('chat.copyCode', 'Copy code')}
 								onClick={() =>
 									void navigator.clipboard
 										.writeText(String(children).replace(/\n$/, ''))
@@ -81,7 +83,7 @@ const initialComponents: Partial<Components> = {
 					>
 						{copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
 					</TooltipTrigger>
-					<TooltipContent>{copied ? 'Copied' : 'Copy'}</TooltipContent>
+					<TooltipContent>{copied ? t('common.copied', 'Copied') : t('common.copy', 'Copy')}</TooltipContent>
 				</Tooltip>
 				</div>
 				<CodeBlockCode code={String(children)} language={language} />

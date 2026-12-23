@@ -1,4 +1,5 @@
 import { useEffect, useId, useState, type KeyboardEvent, type ReactElement, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useEditorState, type Editor } from '@tiptap/react';
 import { Bot as BotIcon, Folder } from 'lucide-react';
 import type { WorkspaceTreeEntry } from '@shared/agent_types';
@@ -20,6 +21,7 @@ function PromptFolders({
 	readonly editor?: Editor | null;
 	readonly children: ReactNode;
 }): ReactElement {
+	const { t } = useTranslation();
 	const listId = useId();
 	const [folders, setFolders] = useState<string[]>([]);
 	const [bots, setBots] = useState<Bot[]>([]);
@@ -135,7 +137,7 @@ function PromptFolders({
 				onOpenAutoFocus={(event) => event.preventDefault()}
 				onCloseAutoFocus={(event) => event.preventDefault()}
 			>
-				<div id={listId} role="listbox" aria-label="Bots and folders" className="max-h-72 overflow-y-auto">
+				<div id={listId} role="listbox" aria-label={t('composer.botsAndFolders', 'Bots and folders')} className="max-h-72 overflow-y-auto">
 					{items.map((item, index) => (
 						<button
 							key={item.key}

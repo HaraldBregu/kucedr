@@ -136,6 +136,7 @@ function PromptSlash({
 		void window.app.setSelectedTheme(next).then(() => setSelectedTheme(next));
 	};
 
+	const themeGroup = t('settings.theme.title', 'Theme');
 	const items: SlashItem[] =
 		query === null
 			? []
@@ -180,34 +181,34 @@ function PromptSlash({
 						insert: `${command} `,
 					})),
 					...apps.map((app) => ({
-						group: 'Apps',
+						group: t('settings.tabs.apps', 'Apps'),
 						label: app.title,
 						icon: AppWindow,
 						run: () => void openApp(app),
 					})),
 					{
-						group: 'Apps',
-						label: 'Browser',
+						group: t('settings.tabs.apps', 'Apps'),
+						label: t('settings.browser.title', 'Browser'),
 						icon: Globe,
 						run: () => window.dispatchEvent(new Event(APP_EVENTS.showBrowser)),
 					},
 					{
-						group: 'Apps',
-						label: 'Terminal',
+						group: t('settings.tabs.apps', 'Apps'),
+						label: t('terminal.title', 'Terminal'),
 						icon: SquareTerminal,
 						// The emptied message takes the focus in the next frame, before the terminal it opens.
 						run: () => requestAnimationFrame(() => window.dispatchEvent(new Event(APP_EVENTS.showTerminal))),
 					},
 					...SETTINGS_NAVIGATION.filter((item) => SETTINGS_PATHS.includes(item.path)).map(
 						(item) => ({
-							group: 'Settings',
+							group: t('settings.title', 'Settings'),
 							label: t(item.labelKey),
 							icon: item.icon,
 							run: () => navigate(item.path),
 						})
 					),
 					...(IS_MAC ? [{
-						group: 'Settings',
+						group: t('settings.title', 'Settings'),
 						label: t('settings.application.sidebarTranslucency'),
 						icon: Layers,
 						checked: sidebarTranslucency ?? false,
@@ -219,30 +220,30 @@ function PromptSlash({
 						},
 					}] : []),
 					{
-						group: 'Theme',
+						group: themeGroup,
 						label: t('settings.theme.default'),
-						hint: activeTheme ? undefined : 'Active',
+						hint: activeTheme ? undefined : t('settings.searchEngine.active', 'Active'),
 						icon: Palette,
 						run: () => chooseTheme(null),
 					},
 					...themes.map((item) => ({
-						group: 'Theme',
+						group: themeGroup,
 						label: `${item.title} · ${item.plugin.name}`,
-						hint: item === activeTheme ? 'Active' : undefined,
+						hint: item === activeTheme ? t('settings.searchEngine.active', 'Active') : undefined,
 						icon: Palette,
 						run: () => chooseTheme({ pluginId: item.plugin.id, themeId: item.id }),
 					})),
 					{
-						group: 'Files',
-						label: 'Upload files',
-						hint: filesAccept === '' ? "This model doesn't accept files." : undefined,
+						group: t('command.categories.files', 'Files'),
+						label: t('slash.uploadFiles', 'Upload files'),
+						hint: filesAccept === '' ? t('slash.noFiles', "This model doesn't accept files.") : undefined,
 						icon: MonitorUp,
 						disabled: filesAccept === '',
 						run: triggerFileUpload,
 					},
 				].filter((item: SlashItem) => `${item.group} ${item.eyebrow ?? ''} ${item.label}`.toLowerCase().includes(query));
 	const open = items.length > 0 && !dismissed;
-	const previewing = open && items[selected]?.group === 'Theme';
+	const previewing = open && items[selected]?.group === themeGroup;
 	useEffect(() => {
 		const before = themeBeforePreview.current;
 		if (previewing || !before) return;
@@ -262,7 +263,7 @@ function PromptSlash({
 
 	const execute = (item: SlashItem): void => {
 		if (item.disabled) return;
-		if (item.group === 'Theme') themeBeforePreview.current = undefined;
+		if (item.group === themeGroup) themeBeforePreview.current = undefined;
 		item.run?.();
 		setValue(item.insert ?? '');
 	};
@@ -272,7 +273,7 @@ function PromptSlash({
 		if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
 			const next = (selected + (event.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length;
 			setSelected(next);
-			if (items[next].group === 'Theme') {
+			if (items[next].group === themeGroup) {
 				themeBeforePreview.current ??= { theme: selectedTheme };
 				items[next].run?.();
 			}
@@ -296,7 +297,7 @@ function PromptSlash({
 				onOpenAutoFocus={(event) => event.preventDefault()}
 				onCloseAutoFocus={(event) => event.preventDefault()}
 			>
-				<div id={listId} role="listbox" aria-label="Commands" className="max-h-72 overflow-y-auto">
+				<div id={listId} role="listbox" aria-label={t('terminal.commands', 'Commands')} className="max-h-72 overflow-y-auto">
 					{items.map((item, index) => (
 						<div key={`${item.group}-${item.eyebrow ?? ''}-${item.label}`}>
 							{item.group !== items[index - 1]?.group ? (

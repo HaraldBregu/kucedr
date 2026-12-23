@@ -111,7 +111,7 @@ export const NavigationBar = React.memo(function NavigationBar({
 								}}
 							>
 								<Plus className="size-3" />
-								New
+								{t('navigationBar.new', 'New')}
 							</DropdownMenuItem>
 						</div>
 						<DropdownMenuSeparator />
