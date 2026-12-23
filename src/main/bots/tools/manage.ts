@@ -174,6 +174,10 @@ export async function manage(
 		if (unknown.length) throw new Error(`${action}: no tool of a bot has the id ${unknown.map((id) => `"${id}"`).join(', ')}, so it cannot ask first.`);
 		return ids?.flatMap((id) => (id.startsWith('mcp__') ? mcpIds([id], kept) : [id]));
 	};
+	const checkAgent = (harness: unknown, { effort, online }: { effort?: unknown; online?: boolean }): void => {
+		if (harness && effort) throw new Error(`${action}: a bot on a coding agent takes its effort inside harness.`);
+		if (harness && online) throw new Error(`${action}: only a bot on a model can be online.`);
+	};
 	const bots = workspaceBots(workspace.id);
 	const changed = (): void => {
 		listenBots();
@@ -191,6 +195,7 @@ export async function manage(
 			checkPicture(picture);
 			checkSkills(rest.skills);
 			checkTools(rest.tools);
+			checkAgent(rest.harness, rest);
 			if (rest.tasks?.some((task) => task.id)) throw new Error('create: a new bot has no tasks yet, so leave id out of its tasks.');
 			return checkBot({ skills: [], ...rest, harness: rest.harness ?? undefined, folder: rest.folder ?? undefined, tools: rest.tools && withNeeds(rest.tools), mcp: rest.mcp && mcpIds(rest.mcp), toolsAsk: askIds(rest.toolsAsk), name, description, avatar: { from: color, to: color, angle: 0, shadow: shadow ?? 'none', image, ...(picture ? { file: picture } : {}) } });
 		});
@@ -256,6 +261,7 @@ export async function manage(
 				...(picture ? { file: picture } : {}),
 			},
 		};
+		checkAgent(input.harness, rest);
 		if (checkBot(input).tasks?.some((task) => task.trigger?.kind === 'event' && task.trigger.bot === current.id))
 			throw new Error(`update: the bot "${current.name}" cannot wait for itself: its own work never starts its tasks.`);
 		if (nameTaken(bots, workspace.id, input.name, current.id)) throw new Error(`update: a bot named "${input.name}" already exists.`);
