@@ -6,6 +6,7 @@ import { restrictSettingsFile } from '../shared/restrict_settings_file';
 import { storageLocation } from '../storage/local/paths';
 import { isProtectedStoragePath } from '../storage/storage_protected';
 import { normalizeStorageSettings } from './normalize';
+import { usableSettings } from './usable';
 import { pluginScripts } from '../plugins';
 import { storageProviders } from '../storage/providers';
 import { DEFAULT_SYNC_CRON_EXPRESSION } from './types';
@@ -47,7 +48,13 @@ export function migrateStorageSettings(legacy: unknown): void {
 }
 
 export function getStorageSettings(): StorageSyncSettings {
-	return normalizeStorageSettings(unprotected(store.store));
+	const saved = unprotected(store.store);
+	try {
+		return normalizeStorageSettings(saved);
+	} catch (error) {
+		console.warn('[Storage] A saved backup setting is not valid; backup runs on no schedule until the settings are saved again.', error);
+		return normalizeStorageSettings({ ...usableSettings(saved, defaults), syncEnabled: false });
+	}
 }
 
 function unprotected(settings: StorageSyncSettings): StorageSyncSettings {
