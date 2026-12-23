@@ -50,7 +50,9 @@ Built 2026-12-02, with the open decisions taken as recommended below.
   per chat, for the whole screen, and the card says so (`src/main/computer/allowed.ts`, the rule in
   `capability.ts`, now evaluated in the run's scope so it knows the chat). Turning computer use off
   forgets which chats were allowed. The chat's Stop ends the
-  call at once by stopping the driver process. The tool's row in the chat ("Using computer…") is
+  call at once by stopping the driver process. Since 2026-12-23 locking Kucedr with the app lock does
+  the same and stops the chat that holds the computer, and no action starts while it is locked
+  (`src/main/runtime.ts`, `enabled.ts`). The tool's row in the chat ("Using computer…") is
   the indicator; no separate system-wide indicator was added.
 - **24.5 One chat at a time.** The chat that used the computer holds it until two minutes after its
   last call; another chat is told it is busy.

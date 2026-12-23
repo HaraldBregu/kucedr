@@ -122,6 +122,11 @@ const { eventBus, appState, windowFactory, logger, windowContextManager, agentSe
 const mainWindow = new Main(appState, windowFactory, windowContextManager);
 const botsWindow = new BotsWindow(appState, windowFactory, windowContextManager);
 const openBots = (): void => (isLocked() ? mainWindow.showOrCreate() : botsWindow.show());
+const stopComputerUse = (): void => {
+	const holder = computerHolder();
+	stopDriver();
+	if (holder) chats.run(holder.runId)?.cancel(holder.runId);
+};
 removeOutputs();
 const startedEarly = !isPrivacyEnabled() && !isVaultEnabled();
 if (startedEarly) {
@@ -145,6 +150,7 @@ lockChanged.on('change', (state: LockState) => {
 		else if (unlocking && ready) window.showInactive();
 	}
 	if (!state.locked) return;
+	stopComputerUse();
 	botsWindow.hide();
 	for (const tab of paneShown.values()) tab.view.setVisible(false);
 	paneShown.clear();
@@ -216,11 +222,7 @@ const trayManager = new Tray({
 		}
 	},
 	isComputerHeld: () => computerHolder() !== undefined,
-	onStopComputerUse: () => {
-		const holder = computerHolder();
-		stopDriver();
-		if (holder) chats.run(holder.runId)?.cancel(holder.runId);
-	},
+	onStopComputerUse: stopComputerUse,
 });
 
 const menuManager = new Menu({
