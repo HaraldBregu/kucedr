@@ -188,6 +188,9 @@ All notable changes to this project are documented in this file.
 - Editing a local MCP server keeps its saved secrets and arguments with spaces. Servers listed in `servers.json` can be turned on and edited, and after a plugin update its server starts in the new version.
 - A bot that moves to another folder starts its chats over there, and model providers you install show in the Bots window without a restart.
 - Window settings of a plugin's app survive a plugin update.
+- The end of a chat stays above the message field when you open it after writing in another one. The last lines were hidden behind it.
+- Closing Settings with Escape saves the field you were typing in.
+- The bots window says when a chat could not be read and lets you try again. It showed an empty chat.
 
 ### Security
 
