@@ -54,7 +54,7 @@ function unprotected(settings: StorageSyncSettings): StorageSyncSettings {
 	if (!Array.isArray(settings.paths)) return settings;
 	return {
 		...settings,
-		paths: settings.paths.filter((entry) => typeof entry !== 'string' || !isProtectedStoragePath(entry)),
+		paths: settings.paths.filter((entry) => typeof entry === 'string' && !isProtectedStoragePath(entry)),
 	};
 }
 

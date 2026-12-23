@@ -65,7 +65,7 @@ restrictSettingsFile(mcpStorePath);
 
 export function getMcpServersState(): McpRecord[] {
 	let hasPlaintextSecrets = false;
-	const servers = store.get('servers').map((stored) => {
+	const servers = store.get('servers').filter(isMcpRecord).map((stored) => {
 		const opened = openMcpRecord(stored, volatileSecrets.get(stored.id));
 		hasPlaintextSecrets ||= opened.hasPlaintextSecrets;
 		return opened.record;
@@ -75,7 +75,7 @@ export function getMcpServersState(): McpRecord[] {
 }
 
 export function setMcpServersState(value: McpRecord[]): void {
-	const saved = new Map(store.get('servers').map((stored) => [stored.id, stored]));
+	const saved = new Map(store.get('servers').filter(isMcpRecord).map((stored) => [stored.id, stored]));
 	const nextVolatileSecrets = new Map<string, McpSecrets>();
 	const servers = value.map((record) => {
 		const sealed = sealMcpRecord(record);

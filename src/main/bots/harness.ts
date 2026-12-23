@@ -466,7 +466,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 	// agents ran on in the agents daemon and are followed again, and any other bot is told to go on.
 	// ponytail: a reply to another user's bot is lost when messaging is not connected yet as its task ends.
 	private restore(): void {
-		const saved = botStore().get('left');
+		const saved = botStore().get('left').filter((item) => typeof item?.session === 'string');
 		// Without the vault key none of it can be read, so it stays on disk for a start that has the key.
 		const locked = isVaultLocked();
 		if (locked) this.unread = saved;
