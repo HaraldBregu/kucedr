@@ -526,7 +526,8 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 			(record) =>
 				record.request.category === 'main' &&
 				record.request.sessionId === sessionId &&
-				(anywhere || record.request.workspaceId === id)
+				(anywhere || record.request.workspaceId === id) &&
+				!record.responseEvents.some((event) => event.type === 'run_finished')
 		);
 		return {
 			messages: this.getLastMessages(sessionId),
