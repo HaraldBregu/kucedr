@@ -184,6 +184,7 @@ const runPi: SdkAdapter = async (run, io) => {
 	const [provider, ...rest] = (run.modelId ?? '').split('/');
 	// ponytail: without a "provider/model" id, Pi picks its default model of a signed-in provider.
 	const model = runtime.getModel(provider, rest.join('/'));
+	if (run.modelId && !model) throw new Error(`The model ${run.modelId} is not available. Pick another for this bot.`);
 
 	const { tools } = run;
 	const own = (tools?.list ?? []).map(({ name, description, inputSchema }): ToolDefinition => ({

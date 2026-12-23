@@ -129,9 +129,9 @@ const runCline: SdkAdapter = async (run, io) => {
 	const ids = signedIn(manager);
 	if (!ids.length) throw new Error('Sign in to Cline in Settings > Coding.');
 	const [chosen, ...rest] = (run.modelId ?? '').split('/');
-	const providerId = ids.includes(chosen) ? chosen : ids[0];
-	const modelId =
-		providerId === chosen && rest.length ? rest.join('/') : (await Llms.getProvider(providerId))?.defaultModelId;
+	if (run.modelId && !(ids.includes(chosen) && rest.length)) throw new Error(`The model ${run.modelId} is not available. Pick another for this bot.`);
+	const providerId = run.modelId ? chosen : ids[0];
+	const modelId = rest.join('/') || (await Llms.getProvider(providerId))?.defaultModelId;
 	if (!modelId) throw new Error(`Cline has no model for ${providerId}.`);
 	const token = await new RuntimeOAuthTokenManager({ providerSettingsManager: manager }).resolveProviderApiKey({
 		providerId,
