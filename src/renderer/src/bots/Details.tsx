@@ -221,6 +221,7 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 								chat,
 								title,
 								count: targets.length,
+								terminal: Boolean(terminal && chat.program),
 								t,
 								confirm,
 								onNew: start,

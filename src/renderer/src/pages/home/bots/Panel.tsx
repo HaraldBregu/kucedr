@@ -169,6 +169,7 @@ export function BotPanel({
 				chat: item,
 				title,
 				count: targets.length,
+				terminal: Boolean(terminal && item.program),
 				t,
 				confirm,
 				onNew: () => start(),
