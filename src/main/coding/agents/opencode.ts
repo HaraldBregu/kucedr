@@ -8,6 +8,7 @@ import {
 	type Event,
 	type OpencodeClient,
 	type Part,
+	type PermissionRule,
 	type PermissionRuleset,
 	type QuestionInfo,
 	type ToolPart,
@@ -229,6 +230,19 @@ const rules = (run: HostRun): PermissionRuleset => {
 	];
 };
 
+// The agents that could still use a tool unasked, told to ask: what the user's settings allow after their rule for all tools, or
+// give to one agent, comes after Kucedr's rules, and a subagent's session takes over only what the main one's rules deny.
+const asking = async (client: OpencodeClient, permission: Readonly<Record<string, PermissionRule['action']>>): Promise<NonNullable<Config['agent']>> => {
+	const { data: agents } = await client.app.agents(undefined, { throwOnError: true });
+	return Object.fromEntries(
+		agents.flatMap(({ name, permission: own }) => {
+			const all = own.findLastIndex((rule) => rule.permission === '*' && rule.pattern === '*');
+			const free = own.slice(Math.max(all, 0)).filter((rule) => rule.action === 'allow' && rule.permission !== 'external_directory' && permission[rule.permission] !== 'allow');
+			return free.length ? [[name, { permission: { ...permission, ...Object.fromEntries(free.map((rule) => [rule.permission, 'ask' as const])) } }]] : [];
+		})
+	);
+};
+
 // OpenCode works in the session's folder with the session's model and effort, keeps the session among the user's own and
 // asks Kucedr before any tool that changes or runs something. A correction goes in as one more message, which OpenCode takes
 // at its next step.
@@ -238,12 +252,24 @@ const runOpencode: SdkAdapter = async (run, io) => {
 	// OpenCode finds Kucedr's skills in their folder under its home.
 	const skills = await mountSkills('opencode', run.home, run.skills ?? []);
 	const permission = rules(run);
-	const { client, close } = await serve(run.cwd, {
+	const settings = {
 		instructions: opencodeInstructions(run.cwd),
 		skills: { paths: [skills] },
 		// A subagent's session takes over only what the session's rules deny, so every agent gets what they allow and ask too.
 		permission: Object.fromEntries(permission.filter((rule) => rule.pattern === '*').map((rule) => [rule.permission, rule.action])),
-	});
+	};
+	let server = await serve(run.cwd, settings);
+	if (!run.fullAccess && !run.plan && !run.readOnly) {
+		const agent = await asking(server.client, settings.permission).catch((error: unknown) => {
+			server.close();
+			throw error;
+		});
+		if (Object.keys(agent).length) {
+			server.close();
+			server = await serve(run.cwd, { ...settings, agent });
+		}
+	}
+	const { client, close } = server;
 	const cancelled = (): Error => new Error('OpenCode run cancelled.');
 	let finish!: () => void;
 	let fail!: (error: Error) => void;
