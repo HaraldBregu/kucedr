@@ -42,8 +42,8 @@ These are the rows the offers depend on most, in the order to take them.
 | # | Item | Why the offers need it | Left | Size |
 | --- | --- | --- | --- | --- |
 | 26.88 | [The pipeline runs on `dev`](FIXES.md) | Nothing checks `dev` before a release. The last five runs, all on 2026-11-25, failed | `dev` in the pipeline's branches; the deleted folders left the audit and Dependabot 2026-12-08 | S |
-| 26.150 | [Tests that read provider folders the tree no longer has](FIXES.md) | The green baseline (22.1) is gone | The fix in its row; its unit tests were fixed 2026-12-08 | S |
-| 26.117, 26.52 | [Setup that ends with a local model](FIXES.md) | A demo on a clean machine, and a studio that runs its own model | The Ollama plugin was bundled again until 2026-12-05; it now comes from the catalogue. The rest of the two rows is not marked fixed | S each |
+| 26.150 | [Tests that read provider folders the tree no longer has](FIXES.md) | The green baseline (22.1) is gone | Nothing: its tests were fixed 2026-12-08 and 2026-12-09, its docs by 2026-12-23 | S |
+| 26.117, 26.52 | [Setup that ends with a local model](FIXES.md) | A demo on a clean machine, and a studio that runs its own model | The Ollama plugin was bundled again until 2026-12-05; it now comes from the catalogue. Both rows are partly fixed since 2026-12-15: offline, or with only a local server, setup still cannot end | S each |
 | The rows fixed on 2026-12-02 | [Fixes from the code audit](FIXES.md) | Among them the failures at launch on Windows, Linux and Apple silicon. Each is marked "not run in the app" | The check in each row, in a built app on the three systems | S each |
 | Step 1 | [Open items](OPEN.md#the-three-pillars-added-2026-12-02) | A release must not be less private than v1.2.0 | As listed there | S each |
 | 6.1, 21.8 | [Signed, notarised and fused builds](DISTRIBUTION.md) | Every offer: a firm does not install an unsigned build | All but part of 21.8: the `NODE_OPTIONS`, inspector and asar fuses were set and the DYLD entitlement dropped 2026-12-07. Offers records two Windows routes that may not need a company: an open-source code-signing certificate issued to an individual, and a signing service for open-source projects. Neither was checked | L |
@@ -116,7 +116,7 @@ All of these are in the roadmap already. The test moves them up.
 | 15.6 | [Local models with a usable context](LOCAL.md) | The one recorded local run was cut to 4,098 tokens | S, then M |
 | 15.3 | [Local knowledge](LOCAL.md) | Search over the client's folders sends text to a hosted embedding model today | M |
 | 13.9 | [Local-only switch](SHIELD.md) | "Nothing leaves this computer" needs a switch and its capture | M |
-| 25.18 | Due-diligence memo for an anti-money-laundering file (new) | A skill, in Italian, that drafts the memo for a client file from the case's documents and captures, every sentence cited, with what could not be verified listed. Its sections come from the first studios, not from this page | The `case-memo` skill and the screening tool (25.11), both removed 2026-12-10; 25.14 | S |
+| 25.18 | Due-diligence memo for an anti-money-laundering file (new) | A skill, in Italian, that drafts the memo for a client file from the case's documents and captures, every sentence cited, with what could not be verified listed. Its sections come from the first studios, not from this page. Builds on the `case-memo` skill and the screening tool (25.11), both removed 2026-12-10, and on 25.14 | S |
 
 Left to the setup visit, not to the app: installing a local model, and the programs the Word and
 PDF skills need.

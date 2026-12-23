@@ -1,6 +1,6 @@
 # 3. User experience
 
-Part of the [Roadmap](README.md). Status: 3.1–3.9, 3.11–3.37 and 3.39–3.43 are built, 3.10 in part; 3.34 was removed again 2026-12-07 and 3.44 2026-12-10 (see each row).
+Part of the [Roadmap](README.md). Status: 3.1–3.9, 3.11–3.37 and 3.39–3.43 are built, 3.10 in part; 3.34 was removed again 2026-12-07, the graph of 3.33 2026-12-09 and 3.44 2026-12-10 (see each row).
 
 | # | Feature | What the user gets | Builds on | Size |
 | --- | --- | --- | --- | --- |

@@ -60,7 +60,7 @@ for the rest of the computer.
 - **Page fetch and link previews** (`fetch_web_page`, `src/main/unfurl.ts`) go through
   `src/main/public.ts`: `.onion` and local names are refused before any lookup, then any name that
   resolves to a private address. `fetch_web_page` also refuses malware hosts and stored keys in the
-  address on every redirect hop; link previews check neither. Only a preview's page request goes
+  address on every redirect hop; link previews do too since 2026-12-02. Only a preview's page request goes
   through `public.ts`: its `og:image` and icon are fetched by `remoteImage`, which judges the host
   by name only, with no lookup and no `.onion` check (`src/main/remote_image.ts:7-16`).
   `search_web` refuses a query that carries a stored key.

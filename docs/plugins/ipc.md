@@ -41,7 +41,7 @@ The `runs`, `runLog`, `stopRun` and `onRunsChanged` members of `window.scripts` 
 | Plugin detail | `pages/settings/pages/plugins/{Plugin,Detail,Meta}.tsx` | settings fields from `inputSchema`, enable, remove, open folder, contributions |
 | Onboarding | `pages/start/components/SetupPluginsStep.tsx` | list, available, installCatalog, cancelInstall, remove, setEnabled |
 | Settings → Privacy | `pages/settings/pages/privacy/Destinations.tsx` | traffic |
-| Settings → Apps / Skills / MCP / Scripts / Models / Services | `pages/settings/pages/*` | show the owning `plugin` for each item |
+| Settings → Apps / Skills / MCP Servers / Scripts / Models / Services | `pages/settings/pages/*` | show the owning `plugin` for each item |
 | Chat | `pages/home/components/PluginScriptCard.tsx`, `AssistantMessage.tsx` | script frames |
 | Documents | `pages/workspace/CodeBlock.tsx`, `Properties.tsx` | script fences |
 

@@ -44,7 +44,7 @@ keyboard, approved once per chat. The points below that this replaced say so.
   type_text, press_key, hotkey, scroll and set_value (`src/main/agent/tools/system/use_computer.ts`).
   Used on explicit request, loaded up front like the browser tool. Replaced that evening: the
   actions are now screenshot, clicks, mouse_move, drag, scroll, type, key, open_app, list_apps and
-  wait, and since 2026-12-22 the tool is loaded with `tool_search`.
+  wait, and since 2026-12-03 the tool is loaded with `tool_search`.
 - **24.3 Permissions setup.** Settings → Computer use: the switch (off by default), whether
   Accessibility and Screen Recording are granted, a button that asks for Accessibility or opens the
   right pane, and the note that a relaunch is needed and that grants may be asked again after an

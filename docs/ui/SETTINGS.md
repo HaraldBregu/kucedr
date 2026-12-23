@@ -139,7 +139,8 @@ list prices or your own prices, estimated, or unknown. Coding agents are listed 
 - **Kept by providers** asks providers to keep less, when an installed provider offers it.
 - **Configured data destinations** lists the services that receive data, and which feature uses them.
 - **Command network access** can limit the assistant's commands to the sites you list.
-- **Export all local data** writes sessions, memory, and the local knowledge index to one file.
+- **Export all local data** writes the workspace's sessions, memory, and local knowledge index, and the
+  app's settings and providers, to one unencrypted file.
 - **Storage use** shows the space each area takes and can delete chats after 7, 30, 90, or 365 days
   without activity. Logs older than 30 days are removed at start.
 - **Data management** exports or purges the sessions. Memory and Knowledge have the same controls for

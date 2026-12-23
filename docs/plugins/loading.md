@@ -70,7 +70,7 @@ Disabling hides every contribution but the MCP servers saved from the plugin, wh
 
 `PluginInfo` (`src/shared/plugin_types.ts`) has `id`, `name`, `version`, `description`, `categories`, `author`, `website`, `icon`, `iconDark`, `builtIn`, `core`, `enabled`, `error`, `contributes` (ids per kind), and `settings`.
 
-`pluginOwner()` lets other subsystems tell that something came from a plugin. Skills use it to refuse deletion; MCP uses it to start plugin servers disabled.
+`pluginOwner()` lets other subsystems tell that something came from a plugin. Skills use it to refuse deletion; MCP uses it to keep a plugin's server off until the user's own copy of its config, which installing the plugin saves, turns it on (see [mcp.md](mcp.md)).
 
 ## Conflicts between plugins
 

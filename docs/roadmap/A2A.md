@@ -27,7 +27,7 @@ A desktop app sits behind a router, so nothing can call it directly. Each signed
 bot network on listens on the private Realtime channel `agent:<account id>`; a sender posts a
 broadcast to the recipient's channel. Two rules on `realtime.messages` say who may use a channel:
 an account listens only on its own, any signed-in account may send. Nothing waits anywhere, so a
-task reaches a bot only while its owner's app is open: the receiver answers every task for a reachable bot at once
+task reaches a bot only while its owner's app is open: the receiver answers every task for a reachable bot that is within the rate limits of 29.4 at once
 with `ack` or `error`, and a sender that hears nothing for 15 seconds fails the job as "not
 reachable".
 

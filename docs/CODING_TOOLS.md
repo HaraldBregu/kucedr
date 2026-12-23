@@ -133,7 +133,7 @@ signed-in check, refreshed on catalog change and connect or disconnect, comes wi
   `bash` cannot be checked path by path, so a command whose folders lie inside a held folder
   always asks first, and no standing or timed grant skips that question. Without anyone to ask,
   such as in a scheduled run, it is denied. Read-only sessions hold nothing.
-- **Killed when the app quits** and when the chat is deleted; a bot's turn goes on in the
+- **Killed when the app quits**, but since 2026-12-07 not when the chat is deleted; a bot's turn goes on in the
   [agents daemon](TERMINAL.md#agents-daemon) when the app crashes. The journal stays, but
   a bot's chat that is deleted takes its session and log with it.
 - **Resumable later.** After a restart, `send` to a stored session resumes it through the

@@ -2,7 +2,7 @@
 
 Status: plan, written 2026-12-06. Not built. Roadmap item: [10.17](roadmap/WORKSPACES.md). Code it
 builds on has gone since: coding agents from plugins on 2026-12-07, agent modes and the separate skill
-and script tools (now `skill` and `plugin_tool`) on 2026-12-10, and the `agent` tool of step 8 on
+and script tools (now `skill` and `application`) on 2026-12-10, and the `agent` tool of step 8 on
 2026-12-13.
 
 A role scopes a workspace to one job, for example Doctor, Personal trainer or Hacker. The

@@ -1,7 +1,7 @@
 # Roadmap
 
 Status: proposal, written 2026-11-19. `dev` was released as v1.3.0 on 2026-12-21, unsigned (6.1),
-the first release since v1.2.0. Built since the proposal, up to 2026-12-02: the long-chat streaming
+the first published on GitHub since v1.2.0. Built since the proposal, up to 2026-12-02: the long-chat streaming
 measurement (2.5, reopened 2026-12-02), storage management (1.7), sealed credentials on disk (1.2),
 the first release of app-wide Privacy Mode (1.10, switched off again 2026-12-04), the backup
 portability warning (1.12), the first four agent efficiency features ([2.1–2.8](PERFORMANCE.md)), a
@@ -27,7 +27,7 @@ Settings empty and loading states (3.14), smoother first-run setup (3.17), a use
 (3.16), visual consistency updates (3.15), desktop plugin archive limits (21.4), secrets, the user's
 terms and, by a switch, personal details hidden from the model (21.14), and a green test baseline
 (22.1); on 2026-12-02 the password manager and primary password (23.13, 23.14), sign-in import and
-the agent signing in (23.5, 23.7, 23.8), computer use (24.1–24.6, 24.9), the sealed case (10.10) and
+the agent signing in (23.5, 23.7, 23.8), computer use (24.1–24.5, 24.9, 24.11, 24.12), the sealed case (10.10) and
 cases and evidence (25.3–25.12). Each area file says what was built after that and what is left.
 Each feature gets its own detailed plan before any implementation starts.
 
@@ -60,7 +60,7 @@ on an outside decision.
 | --- | --- | --- |
 | 1 | [Privacy](PRIVACY.md) | Privacy centre, sealed credentials, encrypted data, app lock, encrypted backup, private chat, storage management, account deletion, encrypted sync, app-wide Privacy Mode, screen lock with a password, protection levels for personal data, quiet start, providers asked to keep less, search services that keep less, personal details hidden by default, anonymous mode, backup filters, backup that says what happened |
 | 2 | [Performance and agent efficiency](PERFORMANCE.md) | Automatic compaction, run insights, run budgets, lighter first message, smooth streaming, instant start, performance check, spend tracking, every model call traced, long chats that stream smoothly, research benchmark, one effort per chat, failures shown within 30 s, compaction at any window size, read-only tools run together, cache-stable tools and skills, chat list without full loads, cache settings that keep less, memory rewrite off the chat path, a smaller fixed prompt, honest output limits, fewer waits before the first call, central reasoning brain, spend that matches the invoice |
-| 3 | [User experience](EXPERIENCE.md) | Notifications, search across chats, regenerate, "/" menu, shortcut guide, failure states, undo, attachment checks, browser pane, chat export and import, agent cursor in the browser pane, browser control from the chat, interface polish (in-app confirmations, empty and loading states, visual consistency, a useful empty chat, smoother setup, find any setting, Library page UI), tray click and menu names, a better lock screen, a better start page, sign-in asked once, better file attachments, a clean empty chat, tray menu on left click, command menu that remembers its search, composer background, chat sources card, window size remembered, browser pane width remembered, performance graph, restore from backup at start, good and bad on replies, Activity page, calendar in the app, drafts and dictation parts left, background work shown in the chat, workspace avatar parts left, chat categories kept with the chats, moving files between workspaces, presets that reach further |
+| 3 | [User experience](EXPERIENCE.md) | Notifications, search across chats, regenerate, "/" menu, shortcut guide, failure states, undo, attachment checks, browser pane, chat export and import, agent cursor in the browser pane, browser control from the chat, interface polish (in-app confirmations, empty and loading states, visual consistency, a useful empty chat, smoother setup, find any setting, Library page UI), tray click and menu names, a better lock screen, a better start page, sign-in asked once, better file attachments, a clean empty chat, tray menu on left click, command menu that remembers its search, composer background, chat sources card, window size remembered, browser pane width remembered, performance graph (removed 2026-12-09), restore from backup at start (removed 2026-12-07), good and bad on replies, Activity page, drafts and dictation parts left, background work shown in the chat, workspace avatar parts left, chat categories kept with the chats, moving files between workspaces, presets that reach further (removed 2026-12-10) |
 | 4 | [Accessibility](ACCESSIBILITY.md) | Screen-reader chat, full keyboard use, high contrast and text size, named controls, automatic checks |
 | 5 | [Reliability and updates](RELIABILITY.md) | Stable and beta channels, crash recovery, replies that survive leaving Home, runs that pick up where they stopped, updates without an identifier |
 | 6 | [Distribution and trust](DISTRIBUTION.md) | Signed builds, website and user docs, arm64 builds, legal pages, reproducible Linux build, outside audit |
@@ -81,12 +81,12 @@ on an outside decision.
 | 21 | [Security hardening](SECURITY.md) | The security audit items still open, sensitive data sealed before it reaches the model, ask before reading credential files, asynchronous keystore calls, attachment metadata stripped, a verified confidential provider, HTTPS for custom endpoints, hidden values kept off the other paths, grants per workspace and from plugins, timed approval, a complete use log |
 | 22 | [Quality](QUALITY.md) | Green tests, coverage in CI, real-app checks, docs that match the app, clean-install network check |
 | 23 | [Browser import](BROWSER.md) | Bookmarks, history, passwords, sign-ins and settings from Chrome, Firefox and other browsers; saved passwords, addresses and form history suggested under the field; secure password store and password manager; bookmarks managed in Settings; mouse back and forward for the pane; tabs restored after a crash, browsing history, bookmarks that cannot be lost, drag tabs to reorder, saved passwords that work, clear cookies and site data, sign-in the pane cannot do, the pane as a full browser |
-| 24 | [Computer use](COMPUTER.md) | Desktop driver, computer tool, permissions setup, approval and Stop, one chat at a time, background control, screenshots to the model, provider computer tools, screen text marked untrusted, separate computer, computer use that works, computer use in the tray |
+| 24 | [Computer use](COMPUTER.md) | Desktop driver, computer tool, permissions setup, approval and Stop, one chat at a time, background control (dropped 2026-12-02), screenshots to the model, provider computer tools, screen text marked untrusted, separate computer, computer use that works, computer use in the tray |
 | 25 | [Cases and evidence](EVIDENCE.md) | Capture record, page archive, captures in the case, chained case log, capture what the agent reads, claims linked to captures, evidence bundle and check, trusted timestamps; chronology and memo skill, screening connector and hostile-link mode (removed 2026-12-10) |
 | 26 | [Fixes from the code audit](FIXES.md) | The defects a code audit of `dev` found on 2026-12-02, each with its fix, a check and a size, by pillar; the security fixes are kept out of the public repo until they ship |
 | 27 | [Publication on macOS and Windows](PUBLICATION.md) | Legal entity, Apple Developer account, signed and notarised macOS builds, Windows code signing, signing in CI, SmartScreen reputation, Microsoft Store, Mac App Store |
 | 28 | [Bots](BOTS.md) | Bots per workspace, each with its own prompt, model, tools, skills, memory and chats; bots on coding agents and in terminals, background tasks with triggers, work and questions between bots and the main agent; left: in-app check, job state in the interface, long jobs, who may talk to whom, a page per bot, voice |
-| 29 | [Agent-to-agent](A2A.md) | Bots reachable by other users' bots through a live Supabase relay that stores nothing and an online bot registry (built, waiting for the registry itself); proposed: third-party A2A agents added by URL and called through the bot tool, public bots behind a Supabase A2A endpoint with their own keys and push notifications |
+| 29 | [Agent-to-agent](A2A.md) | Bots reachable by other users' bots through a live Supabase relay that stores nothing and an online bot registry (built, waiting for the registry itself and the relay's migration on the server); proposed: third-party A2A agents added by URL and called through the bot tool, public bots behind a Supabase A2A endpoint with their own keys and push notifications |
 
 Features are numbered by area, for example 3.9 is the browser pane. What is not built yet is listed
 on one page: [Open items](OPEN.md).
@@ -98,8 +98,8 @@ Since 2026-12-02 the order follows the product mission's three points, in four s
 
 1. **Before any release from `dev`.** v1.3.0 was released from `dev` on 2026-12-21; what [Open
    items](OPEN.md#the-three-pillars-added-2026-12-02) still lists here was open then. Small items
-   that need no outside decision, and the critical and high rows of [area 26](FIXES.md). First come
-   the places where `dev` is less private than v1.2.0: updates without an identifier (5.5), link
+   that need no outside decision, and the critical and high rows of [area 26](FIXES.md). First came
+   the places where `dev` was less private than v1.2.0 (closed 2026-12-02): updates without an identifier (5.5), link
    previews only after a click (the 3.30 change), a quiet start (1.15) and a cache key derived on
    the machine (2.18). Then the rest of the privacy step (13.16, 22.5), the cryptography step (1.16,
    21.14, 1.3, 21.15) and the performance step (2.9, 2.7, the first part of 2.10, 2.12, the first
@@ -129,10 +129,10 @@ terminal back end (14.1).
 **The investigation desk** (Target, proposal 2026-11-27). Its trust gates are inside the steps
 above: signed builds (6.1), the vault on and complete (1.3), local knowledge (15.3), a real Tor and
 proxy check, and a recorded local-model run. Cases and evidence (25.3–25.12), the sealed case
-(10.10), computer use (24.1–24.6, 24.9) and more browser import were built on 2026-12-02, ahead of
+(10.10), computer use (24.1–24.5, 24.9, 24.11, 24.12) and more browser import were built on 2026-12-02, ahead of
 this order; the mission puts new work on them after the three points, and their audit fixes are in
 area 26. The per-case route (12.4 follow-up) and proxy profiles (12.5) wait for paying firms.
-Computer use beyond what is built (24), coding agents (20), the rest of the terminal (14.5–14.7),
+Computer use and coding agents beyond what is built (24, 20), the rest of the terminal (14.5–14.7),
 integrations (17), the rest of browser import (23) and the plugin catalogue (8) wait.
 
 **What can be sold** (Offers, proposal 2026-12-03). [Order of work for the offers](OFFERS.md)

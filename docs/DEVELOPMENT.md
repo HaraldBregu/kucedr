@@ -50,10 +50,12 @@ npm install --global npm@11.13.0
 Clone the repository and install all root and workspace dependencies:
 
 ```sh
-git clone https://github.com/HaraldBregu/kucedr.git
+git clone --origin kucedr https://github.com/HaraldBregu/kucedr.git
 cd kucedr
 npm ci
 ```
+
+The commands below push to and pull from a remote named `kucedr`; without `--origin` Git names it `origin`.
 
 `npm ci` uses the committed lockfile and links the four workspaces. The root `postinstall` script
 installs the Electron binary and makes the `node-pty` helper executable on macOS.
@@ -461,10 +463,10 @@ catalogue and picks the local model server's model, and sends one chat. It recor
 Chromium's net log and from the main process's Node sockets, writes `dist/network-<platform>.json`
 and exits with 1 when a host is neither loopback nor in `ALLOWED` in `scripts/network.mjs`,
 when one of the two recordings saw nothing, or when the machine slept during the run, so keep it
-awake. It does not see programs the app starts. On macOS and Windows a `--dir` build carries no
-`app-update.yml`, so the app's own update check is not in the report there. The `build` job of the
-pipeline makes the same build and runs the check on macOS, Windows and Linux, and uploads the three
-reports with the installers.
+awake. It does not see programs the app starts. The app's own update check is not in the report
+either: a `--dir` build has no `app-update.yml` on macOS and Windows, and on Linux the updater works
+only from an AppImage or an installed package. The `build` job of the pipeline makes the same build
+and runs the check on macOS, Windows and Linux, and uploads the three reports with the installers.
 
 ### Release the Electron app
 

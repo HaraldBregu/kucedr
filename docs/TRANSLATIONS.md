@@ -1,7 +1,7 @@
 # Pluggable translations
 
-Status: plan, written 2026-12-07. Not built, except that a language change reaches the other open
-windows since 2026-12-20 (`AppChannels.languageChanged`). Roadmap items: [7.3 and 7.4](roadmap/LANGUAGES.md),
+Status: plan, written 2026-12-07. Not built, except that a language picked in the native menu reaches the other open
+windows since 2026-12-20 (`AppChannels.languageChanged`); one picked in Settings does not. Roadmap items: [7.3 and 7.4](roadmap/LANGUAGES.md),
 and role labels for [10.17](roadmap/WORKSPACES.md) ([Workspace roles](ROLES.md)).
 
 Two features share one mechanism:
