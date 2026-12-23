@@ -60,8 +60,9 @@ export const Messages = memo(function Messages({
 		async (messageId: string): Promise<void> => {
 			const current = latest.current;
 			const index = current.messages.findIndex((message) => message.id === messageId);
+			const asked = current.messages.findLastIndex((message, at) => at < index && message.role === 'user');
 			if (
-				current.messages.slice(index + 1).some((later) => later.role === 'user') &&
+				asked < current.messages.length - 2 &&
 				!(await confirm({ title: t('chat.regenerate.title', 'Regenerate response?'), description: t('chat.regenerate.confirm'), confirmLabel: t('chat.regenerate.action', 'Regenerate') }))
 			)
 				return;

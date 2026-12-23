@@ -3249,7 +3249,7 @@
 			"retry": "Retry",
 			"title": "Regenerate response?",
 			"action": "Regenerate",
-			"confirm": "Regenerate this reply? The messages after it will be discarded. Files changed by the discarded replies are not restored."
+			"confirm": "Regenerate this reply? Your message before it is sent again, and everything after that message is discarded. Files changed by the discarded replies are not restored."
 		},
 		"background_one": "{{count}} background command running",
 		"background_other": "{{count}} background commands running",
