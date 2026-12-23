@@ -417,7 +417,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 
 	// Keeps what the bots have open on disk, at every start and end, so it goes on at the next start however the app closed.
 	private saveWork(): void {
-		if (this.leaving) return;
+		if (this.leaving || isVaultLocked()) return;
 		const work = new Map(this.left);
 		const add = (session: string, bot: string, more: Partial<OpenWork>): void => {
 			const chain = this.chains.get(session);
@@ -1225,8 +1225,8 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 	// chain: the bots whose runs led to this one, when another bot's run set it off; the end of this run is told on with this bot added.
 	// from: the main chat that started it, whose handed over task it is then, whether the user's message there did, and when that came.
 	runTask(botId: string, taskId: string, trigger: BotRun['trigger'], detail?: string, chain: readonly string[] = [], from?: { readonly session: string; readonly user: boolean; readonly written: number }): boolean {
-		// What starts while the app closes would be cut off and not kept.
-		if (this.leaving) return false;
+		// What starts while the app closes would be cut off and not kept, and without the vault key no chat can be written.
+		if (this.leaving || (trigger !== 'manual' && isVaultLocked())) return false;
 		const bot = listBots().find((item) => item.id === botId);
 		const task = bot?.tasks?.find((item) => item.id === taskId);
 		if (!bot || !task) {
