@@ -310,6 +310,7 @@ const runOpencode: SdkAdapter = async (run, io) => {
 		let gap = false;
 		let sending = 0;
 		let spent = '';
+		let limited = 0;
 		let grace: NodeJS.Timeout | undefined;
 		const say = (delta: string): void => {
 			if (gap) io.emit({ type: 'text-delta', delta: '\n\n' });
@@ -447,8 +448,9 @@ const runOpencode: SdkAdapter = async (run, io) => {
 				const { status } = event.properties;
 				if (status.type === 'busy') clearTimeout(grace);
 				else if (status.type === 'retry') {
-					if (status.action || status.next - Date.now() > 300_000) fail(new Error(status.action?.message ?? status.message));
-					else if (status.attempt === 1) io.emit({ type: 'thinking-delta', delta: `${status.message} OpenCode tries again.\n\n` });
+					if (status.attempt === 1 || !limited) limited = Date.now();
+					if (status.action || status.next - limited > 300_000) fail(new Error(status.action?.message ?? status.message));
+					else if (status.attempt === 1) io.emit({ type: 'text-delta', delta: `${status.message} OpenCode tries again.\n\n` });
 				}
 			} else if (event.type === 'session.idle' && event.properties.sessionID === session.id) {
 				clearTimeout(grace);
