@@ -318,7 +318,16 @@ export function BotEdit({
 		setError('');
 		void (bot ? window.bots.update(bot.id, input) : window.bots.create(input))
 			.then((saved) => {
-				if (live) own.current = saved;
+				if (live) {
+					own.current = saved;
+					// The secret of a web request is made as its task is saved.
+					setTasks((current) =>
+						current.map((task) => {
+							const hook = saved.tasks?.find((item) => item.id === task.id)?.hook;
+							return hook ? { ...task, hook } : task;
+						})
+					);
+				}
 				onSaved(saved, !bot);
 			})
 			.catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)))
