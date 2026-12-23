@@ -20,7 +20,7 @@ export function mcpOAuthOptions(serverUrl: string): Partial<McpOAuthProviderPara
 			)
 			.map((setting) => setting.label);
 		throw new Error(
-			phrase('mcpSetFirst', { labels: labels.join(' and '), name: service.provider.name })
+			phrase('mcpSetFirst', { labels: labels.join(phrase('joinAnd')), name: service.provider.name })
 		);
 	}
 	const scope = service.scopes?.join(' ');

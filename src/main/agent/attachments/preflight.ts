@@ -43,7 +43,7 @@ export function preflightPromptAttachments(
 					return character === '/' || character === '\\' || code < 0x20 || code === 0x7f;
 				})
 			)
-				throw new Error(phrase('attachmentBasename', { name: file.name || 'unnamed' }));
+				throw new Error(phrase('attachmentBasename', { name: file.name || phrase('attachmentUnnamed') }));
 			const extension = path.extname(file.name).toLowerCase();
 			const data = file.data.trim();
 			if (data.length % 4 === 1 || !/^[a-zA-Z0-9+/]*={0,2}$/.test(data))

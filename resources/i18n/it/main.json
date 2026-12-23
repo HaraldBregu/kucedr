@@ -6093,6 +6093,10 @@
 		"channelIncomplete": "Questa risposta non è completa: l'esecuzione si è fermata prima della fine.",
 		"personalName": "Personale",
 		"knowledgeEntryLimit": "La cartella della conoscenza supera il limite di elementi.",
-		"knowledgeListingChanged": "La cartella della conoscenza è cambiata durante la lettura."
+		"knowledgeListingChanged": "La cartella della conoscenza è cambiata durante la lettura.",
+		"joinAnd": " e ",
+		"joinOr": " o ",
+		"exitSignal": "segnale",
+		"attachmentUnnamed": "senza nome"
 	}
 }

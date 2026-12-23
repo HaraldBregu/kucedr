@@ -43,7 +43,7 @@ export function rpc(
 	});
 	child.on('error', fail);
 	child.stdin.on('error', fail);
-	child.on('exit', (code) => fail(new Error(phrase('agentExited', { name: options.name, code: code ?? 'signal', detail: stderr.trim() }).trim())));
+	child.on('exit', (code) => fail(new Error(phrase('agentExited', { name: options.name, code: code ?? phrase('exitSignal'), detail: stderr.trim() }).trim())));
 	const connection: Rpc = {
 		request: <T>(method: string, params: Params = {}) =>
 			new Promise<T>((resolve, reject) => {

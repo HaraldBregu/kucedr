@@ -85,7 +85,7 @@ export function saveSelection(
 		)
 	) {
 		throw new SttProviderUnsupportedError(
-			phrase('sttModelTypes', { apiTypes: apiTypes.join(' or '), normalizedProviderId: modelLabel(normalizedProviderId, normalizedModelId) })
+			phrase('sttModelTypes', { apiTypes: apiTypes.join(phrase('joinOr')), normalizedProviderId: modelLabel(normalizedProviderId, normalizedModelId) })
 		);
 	}
 	setTranscribeSelection(mode ?? 'transcribe', normalizedProviderId, normalizedModelId);

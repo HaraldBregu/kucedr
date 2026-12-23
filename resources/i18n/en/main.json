@@ -6093,6 +6093,10 @@
 		"channelIncomplete": "This answer is not complete: the run stopped before its end.",
 		"personalName": "Personal",
 		"knowledgeEntryLimit": "Knowledge folder exceeds the entry limit.",
-		"knowledgeListingChanged": "Knowledge directory changed while listing."
+		"knowledgeListingChanged": "Knowledge directory changed while listing.",
+		"joinAnd": " and ",
+		"joinOr": " or ",
+		"exitSignal": "signal",
+		"attachmentUnnamed": "unnamed"
 	}
 }
