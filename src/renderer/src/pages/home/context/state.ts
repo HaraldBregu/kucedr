@@ -15,6 +15,7 @@ export interface UserMessage {
 	readonly attachments?: readonly UserAttachment[];
 	readonly followUp?: boolean;
 	readonly createdAtMs?: number;
+	readonly position?: number;
 }
 
 export interface SummaryMessage {

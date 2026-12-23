@@ -486,6 +486,7 @@ export function historyToChatMessages(history: AgentHistoryMessage[]): HomeChatM
 				out.push(
 					{
 						...createUserMessage(message.id ? `user-${message.id}` : `user-history-${index}`, content, attachments, message.followUp, message.createdAtMs),
+						position: index,
 						...(message.compaction ? { compaction: message.compaction } : {}),
 					}
 				);
