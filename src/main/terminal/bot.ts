@@ -156,13 +156,14 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 			const { modelId, effort, toolMode, plan, ultra } = bot.harness ?? {};
 			const mark = `kucedr-chat-${session}`;
 			const cline = program === 'cline' ? clineFolders(environment) : undefined;
-			// Codex keeps its sessions under the CODEX_HOME it runs with, which can come from the user's shell.
+			// Codex keeps its sessions under the CODEX_HOME it runs with, which can come from the user's shell, as Claude Code's own folder can.
 			const home = environment.CODEX_HOME;
+			const config = environment.CLAUDE_CONFIG_DIR ?? path.join(homedir(), '.claude');
 			const resume =
 				bot.resume &&
 				(program === 'codex'
 					? marked(mark, home)?.thread
-					: (program === 'claude' && saved(bot.resume)) || (program === 'opencode' && kept(bot.resume, environment)) || (cline && existsSync(path.join(cline.data, 'sessions', bot.resume)))
+					: (program === 'claude' && saved(bot.resume, config)) || (program === 'opencode' && kept(bot.resume, environment)) || (cline && existsSync(path.join(cline.data, 'sessions', bot.resume)))
 						? bot.resume
 						: undefined);
 			// OpenCode and Cline send a message given on their command line only in a new session.
@@ -307,7 +308,6 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 			const command = { type: 'command', command: `${curl.map((part) => `'${part}'`).join(' ')} --data-binary @- || true` };
 			const hook = [{ hooks: [command] }];
 			const bypass = !plan && toolMode === 'auto';
-			const config = environment.CLAUDE_CONFIG_DIR ?? path.join(homedir(), '.claude');
 			const version = await commandVersion('claude', environment.PATH);
 			return {
 				args: [
