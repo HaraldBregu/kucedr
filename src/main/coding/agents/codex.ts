@@ -5,6 +5,7 @@ import { stripVTControlCharacters } from 'node:util';
 import { CODING_THINKING_LEVELS, type CodingThinkingLevel } from '../../../shared/coding_types';
 import { TOOLS_SERVER } from '../../../shared/hook';
 import type { AgentModule, HostIO, HostRun, SdkAdapter } from '../host/protocol';
+import { realPath } from '../../shared/real_path';
 import { repository } from '../repository';
 import { mountSkills } from '../skills/mount';
 import { hidden } from './hidden';
@@ -266,26 +267,45 @@ const runCodex: SdkAdapter = async (run, io) => {
 	};
 	io.signal.addEventListener('abort', abort, { once: true });
 	try {
+		const closes = !run.fullAccess && process.platform !== 'win32';
 		const options = {
 			cwd: run.cwd,
 			...(run.modelId ? { model: run.modelId } : {}),
-			// A command the sandbox refuses comes back as a request: the user answers it, and a read-only
-			// session declines it. With on-request Codex dropped it silently, unasked and unreported.
-			approvalPolicy: run.fullAccess
-				? 'never'
-				: {
-						granular: {
-							sandbox_approval: true,
-							rules: !run.readOnly,
-							skill_approval: false,
-							request_permissions: !run.readOnly,
-							mcp_elicitations: false,
-						},
-					},
+			// Codex asks for one command at a time to use the network or to write elsewhere only with on-request. Where it cannot
+			// close files to its commands, a command the sandbox refuses comes back as a request, which a read-only session declines.
+			...(run.fullAccess
+				? { approvalPolicy: 'never', sandbox: 'danger-full-access' }
+				: closes
+					? { approvalPolicy: 'on-request' }
+					: {
+							approvalPolicy: {
+								granular: {
+									sandbox_approval: true,
+									rules: !run.readOnly,
+									skill_approval: false,
+									request_permissions: !run.readOnly,
+									mcp_elicitations: false,
+								},
+							},
+							sandbox: run.readOnly ? 'read-only' : 'workspace-write',
+						}),
 			approvalsReviewer: 'user',
 			...(instructions ? { developerInstructions: instructions } : {}),
 			config: {
 				projects: Object.fromEntries(folders.map((folder) => [trustKey(folder), { trust_level: 'untrusted' }])),
+				...(closes
+					? {
+							default_permissions: 'kucedr',
+							permissions: {
+								kucedr: {
+									extends: run.readOnly ? ':read-only' : ':workspace',
+									filesystem: Object.fromEntries([...run.hidden, path.join(run.home, 'codex', 'auth.json')].map((file) => [realPath(file), 'deny'])),
+								},
+							},
+							'features.exec_permission_approvals': true,
+							suppress_unstable_features_warning: true,
+						}
+					: {}),
 				...(run.tools
 					? {
 							[`mcp_servers.${TOOLS_SERVER}`]: {
@@ -299,7 +319,6 @@ const runCodex: SdkAdapter = async (run, io) => {
 						}
 					: {}),
 			},
-			sandbox: run.readOnly ? 'read-only' : run.fullAccess ? 'danger-full-access' : 'workspace-write',
 		};
 		const opened = await connection.request<{ thread: { id: string }; model: string }>(
 			run.sessionId ? 'thread/resume' : 'thread/start',
@@ -467,10 +486,15 @@ const runCodex: SdkAdapter = async (run, io) => {
 			if (run.readOnly && method.endsWith('/requestApproval'))
 				return method === 'item/permissions/requestApproval' ? { permissions: {}, scope: 'turn' } : { decision: 'decline' };
 			if (method === 'item/commandExecution/requestApproval') {
-				const approved = await io.approve('command', {
-					command: String(params.command ?? ''),
-					...(params.reason ? { reason: String(params.reason) } : {}),
-				});
+				const extra = params.additionalPermissions as { network?: { enabled?: boolean } | null; fileSystem?: { write?: string[] | null } | null } | null;
+				const reason = [
+					params.reason,
+					extra?.network?.enabled && phrase('agentNetwork'),
+					extra?.fileSystem?.write?.length && phrase('agentWrite', { paths: extra.fileSystem.write.join(', ') }),
+				]
+					.filter(Boolean)
+					.join(' · ');
+				const approved = await io.approve('command', { command: String(params.command ?? ''), ...(reason ? { reason } : {}) });
 				return { decision: approved ? 'accept' : 'decline' };
 			}
 			if (method === 'item/fileChange/requestApproval') {

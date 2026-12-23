@@ -1649,7 +1649,7 @@
 			}
 		},
 		"permissions": {
-			"locationsNotice": "These locations apply to Kucedr's own agents: chat, voice and tasks. Bots that run on a coding agent, such as Claude or Codex, follow that agent's own rules instead. On Codex, commands can read any file on this computer without asking, also where Kucedr keeps keys and sign-ins; without full access they ask before they use the network or write outside the bot's folder. Workspace access is allowed by default. Blocked locations override grants, including inside the workspace. Sandboxed commands also respect blocked read and write locations. Tasks and other runs without a window can only use trusted locations.",
+			"locationsNotice": "These locations apply to Kucedr's own agents: chat, voice and tasks. Bots that run on a coding agent, such as Claude or Codex, follow that agent's own rules instead. On Codex, commands can read the files on this computer without asking, except where Kucedr keeps keys and sign-ins (on Windows and with full access, there too); without full access they ask before they use the network or write outside the bot's folder. Workspace access is allowed by default. Blocked locations override grants, including inside the workspace. Sandboxed commands also respect blocked read and write locations. Tasks and other runs without a window can only use trusted locations.",
 			"droppedNotice_one": "{{count}} saved rule could not be converted to an exact folder: {{rules}}. Save or reset this page to dismiss this notice.",
 			"droppedNotice_other": "{{count}} saved rules could not be converted to exact folders: {{rules}}. Save or reset this page to dismiss this notice.",
 			"exactPath": "This path only",
@@ -6104,6 +6104,8 @@
 		"mcpConnectFirst": "Connect this MCP server with OAuth in Settings.",
 		"agentFileChange": "a file change",
 		"agentMoreAccess": "more access",
+		"agentNetwork": "network access",
+		"agentWrite": "write access to {{paths}}",
 		"agentQuestion": "Question"
 	}
 }

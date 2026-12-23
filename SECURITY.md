@@ -89,9 +89,10 @@ app-store JSON values, prompts, shared logs, or committed MCP manifests.
   (`kucedr-agents`, not on Windows). It is reached over a Unix socket and a token only the user can
   read; what it takes on a loopback port needs the token of the program that posts. A permission asked
   while the app is closed waits for the user, unless the bot is set to edit and run commands without asking.
-- A bot on Codex runs its commands in Codex's own sandbox, not Kucedr's. That sandbox reads the whole disk
-  without asking, the places where Kucedr keeps keys and sign-ins included; the network and writes
-  outside the bot's folder need the user's approval, unless the bot has full access.
+- A bot on Codex runs its commands in Codex's own sandbox, not Kucedr's. That sandbox reads the disk without
+  asking, except where Kucedr keeps keys and sign-ins: those stay closed also to a command the user approves.
+  The network and writes outside the bot's folder need the user's approval. A bot with full access has no
+  sandbox, and on Windows Codex's commands can read those places too.
 - A coding agent in a terminal that a bot opened by itself asks before it changes files or runs commands,
   whatever the bot's setting is. It runs with the desktop user's authority, its own sign-in and its own
   tools: what you turned off for the bot does not bind it, and it sends the bot's description, memory and

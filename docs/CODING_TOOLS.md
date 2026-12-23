@@ -451,12 +451,14 @@ are gone.
   streaming input, Pi `steer`, Cline's pending user message. The worker reports whether the agent
   took it; one that comes as the turn ends is refused, and `send` then waits for the turn to end and
   runs the text as the next turn. The session log shows a taken correction as a user message.
-- **Codex** runs over its bundled `codex app-server`, with the granular approval policy of its
-  experimental API (the codex version is pinned). Ask: `workspace-write` sandbox; a command the
-  sandbox refuses, such as a write outside the folder, comes to Activity as a request, and so do the
-  model's own requests for more access. With `on-request` such a command was dropped silently,
-  unasked and unlogged. Read only: `read-only` sandbox; a refused command is declined at once and
-  logged. Full access: `danger-full-access`, never asks. Questions (`requestUserInput`) go to the chat agent. The effort
+- **Codex** runs over the installed `codex app-server`. Ask: a permission profile of Kucedr's own that
+  extends `:workspace` and denies the places with keys and sign-ins, with the `on-request` policy. The
+  sandbox refuses a write outside the folder or the network, and the model then asks for that one command
+  (`exec_permission_approvals`, which Codex 0.179 still marks as under development); without that switch
+  an approved command would run without the network. Read only: the same with `:read-only`; what the model
+  asks for is declined at once. `sandbox` is not sent, because Codex then ignores the profile. On Windows,
+  where the profile was not tried: the `workspace-write` or `read-only` sandbox with the granular policy,
+  and no place is closed. Full access: `danger-full-access`, never asks. Questions (`requestUserInput`) go to the chat agent. The effort
   is mapped to the nearest level the model supports, and the model list comes from `model/list`.
   Every folder from the repository's root to the session's is marked untrusted, so Codex runs no MCP server or
   hook of a repository's `.codex`; Codex skips `AGENTS.md` in such a folder, so Kucedr reads those files, up to
@@ -571,6 +573,6 @@ and as the program of a bot's terminal ([terminal/opencode.ts](../src/main/termi
 - Harnesses with terminal-only sign-in must be signed in outside the app until area 14.
 - The model may delegate small edits, which is slower and spends the user's harness quota. The tool
   description keeps small edits on the built-in tools.
-- Codex in Ask mode runs commands inside its sandbox without asking, and that sandbox reads the whole
-  disk, the places where Kucedr keeps keys and sign-ins included; it asks only when the sandbox
-  refuses one or the model wants more access.
+- Codex in Ask mode runs commands inside its sandbox without asking, and that sandbox reads the disk
+  except the places where Kucedr keeps keys and sign-ins (on Windows those too); it asks when the model
+  wants more access.

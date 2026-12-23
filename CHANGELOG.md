@@ -90,6 +90,7 @@ All notable changes to this project are documented in this file.
 - Delete all on the Voice and Task history pages says what it deletes. It warned that every saved chat would go.
 - Settings › Account counts the voice chats of the included model under Voice, so the rows add up to what you used.
 - A model outside the catalogue gets its real limits once its provider can be reached again. Until a restart it worked with guessed ones.
+- The commands of a bot on Codex can no longer read the places where Kucedr keeps keys and the coding agents' sign-ins, on macOS and Linux, also when you approve a command. A card for a Codex command says when it wants the network or another folder.
 - Locking Kucedr stops a chat that is using the computer, and no screen action runs until it is unlocked.
 - Replacing the API key of the embedding model keeps the knowledge index. It was built again from the start.
 - A chat whose details file is damaged is no longer deleted by the deletion period. A pinned chat could go that way.
