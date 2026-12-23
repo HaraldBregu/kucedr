@@ -208,11 +208,17 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, r
 		return () => { active = false; };
 	}, [filePath, kind, media, show, t]);
 	useEffect(() => {
-		if (!filePath || !searchable || kind === 'sheet') return undefined;
+		if (!filePath || !searchable) return undefined;
 		const name = (path: string): string => path.replaceAll('\\', '/').normalize();
 		let active = true;
+		let sheetTimer: number | undefined;
 		const unsubscribe = window.agent.onWorkspaceChanged((event) => {
 			if (name(event.path) !== name(filePath)) return;
+			if (kind === 'sheet') {
+				window.clearTimeout(sheetTimer);
+				sheetTimer = window.setTimeout(() => setRevision((current) => current + 1), 300);
+				return;
+			}
 			saveQueue.current = saveQueue.current.then(async () => {
 				if (!active || pendingContent.current) return;
 				const latest = await window.agent.readWorkspaceFile(filePath);
@@ -221,6 +227,7 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, r
 		});
 		return () => {
 			active = false;
+			window.clearTimeout(sheetTimer);
 			unsubscribe();
 		};
 	}, [filePath, kind, searchable, show]);
@@ -326,7 +333,7 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, r
 				</Suspense>
 			) : kind === 'sheet' ? (
 				<Suspense fallback={<div className="p-4 text-sm text-muted-foreground">{t('workspaceSidebar.fileLoading', 'Loading file…')}</div>}>
-					<SheetViewer ref={sheetRef} key={file.path} path={file.path} zoom={scale} query={findQuery} onMatchCount={setSheetMatchCount} />
+					<SheetViewer ref={sheetRef} key={file.path} path={file.path} revision={revision} zoom={scale} query={findQuery} onMatchCount={setSheetMatchCount} />
 				</Suspense>
 			) : kind === 'markdown' && visibleMarkdownMode === 'preview' && raw ? (
 				<div className="min-h-0 flex-1 overflow-auto">

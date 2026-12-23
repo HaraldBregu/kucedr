@@ -7,6 +7,7 @@ import { isUtf8 } from './Utf8';
 
 interface SheetViewerProps {
 	readonly path: string;
+	readonly revision: number;
 	readonly zoom?: number;
 	readonly query: string;
 	readonly onMatchCount: (count: number | null) => void;
@@ -21,7 +22,7 @@ interface SheetMatch {
 	readonly column: number;
 }
 
-export function SheetViewer({ path, zoom, query, onMatchCount, ref }: SheetViewerProps): React.JSX.Element {
+export function SheetViewer({ path, revision, zoom, query, onMatchCount, ref }: SheetViewerProps): React.JSX.Element {
 	const [book, setBook] = useState<WorkBook>();
 	const [sheet, setSheet] = useState('');
 	const [error, setError] = useState('');
@@ -48,20 +49,18 @@ export function SheetViewer({ path, zoom, query, onMatchCount, ref }: SheetViewe
 
 	useEffect(() => {
 		let active = true;
-		setError('');
-		setBook(undefined);
 		void window.agent.readWorkspaceAsset(path)
 			.then(({ data }) => {
 				if (!active) return;
 				const next = read(data, { type: 'array', dense: true, codepage: /\.[ct]sv$/i.test(path) && isUtf8(data) ? 65001 : undefined });
 				setBook(next);
-				setSheet(next.SheetNames[0] ?? '');
+				setSheet((current) => (next.SheetNames.includes(current) ? current : (next.SheetNames[0] ?? '')));
 			})
 			.catch((cause: unknown) => {
 				if (active) setError(cause instanceof Error ? cause.message : 'Unable to open file.');
 			});
 		return () => { active = false; };
-	}, [path]);
+	}, [path, revision]);
 	useEffect(() => { onMatchCount(count); }, [count, onMatchCount]);
 	useEffect(() => {
 		const edges = [before.current, after.current].filter((edge) => edge !== null);
@@ -98,8 +97,7 @@ export function SheetViewer({ path, zoom, query, onMatchCount, ref }: SheetViewe
 		},
 	}));
 
-	if (error) return <p className="p-4 text-sm text-destructive" role="alert">{error}</p>;
-	if (!book) return <div className="flex-1" />;
+	if (!book) return error ? <p className="p-4 text-sm text-destructive" role="alert">{error}</p> : <div className="flex-1" />;
 	const needle = query.toLocaleLowerCase();
 
 	return (
