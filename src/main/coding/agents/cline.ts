@@ -116,7 +116,7 @@ const worktree = async (home: string, sessionId: string, cwd: string, io: HostIO
 	});
 	const tree = path.join(home, 'worktrees', sessionId.replace(/[^\w-]/g, ''));
 	if (!existsSync(tree)) {
-		if (await git(cwd, ['check-ignore', cwd]).catch(() => '')) throw new Error("This bot's folder is one that git ignores, so a worktree would not keep its work. Turn Worktree off, or pick another folder.");
+		if (await git(cwd, ['check-ignore', path.join(cwd, 'new')]).catch(() => '')) throw new Error("This bot's folder is one that git ignores, so a worktree would not keep its work. Turn Worktree off, or pick another folder.");
 		await git(root, ['worktree', 'add', '--detach', tree]);
 		io.emit({ type: 'text-delta', delta: `Working in a git worktree of its own: ${tree}\n\n` });
 	}
