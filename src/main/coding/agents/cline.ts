@@ -312,9 +312,13 @@ const runCline: SdkAdapter = async (run, io) => {
 
 const deleteSession: AgentModule['deleteSession'] = async (home, id) => {
 	await rm(path.join(home, 'sessions', `${id.replace(/[^\w-]/g, '')}.json`), { force: true });
-	// The session's worktree goes with it, its changes included.
+	// The session's worktree goes with it, unless it holds work that is nowhere else: changes not committed, or commits on no branch.
 	const tree = path.join(home, 'worktrees', id.replace(/[^\w-]/g, ''));
-	if (existsSync(tree)) await git(tree, ['worktree', 'remove', '--force', tree]);
+	if (!existsSync(tree)) return;
+	const work = await git(tree, ['status', '--porcelain'])
+		.then((changes) => changes || git(tree, ['rev-list', '-n', '1', 'HEAD', '--not', '--branches', '--tags', '--remotes']))
+		.catch(() => 'unknown');
+	if (!work) await git(tree, ['worktree', 'remove', '--force', tree]).catch(() => undefined);
 };
 
 export default { run: runCline, login, logout, catalog, deleteSession } satisfies AgentModule;
