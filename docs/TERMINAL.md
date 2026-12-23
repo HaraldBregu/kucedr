@@ -73,12 +73,15 @@ its hooks, a plugin, or its session file (`src/main/terminal/listen.ts`):
 - **The program's exit** ends what was still open: work it was handed fails when no reply came.
 
 Main types a message into the program once it is idle: the text as a bracketed paste, then Enter once
-the program shows it. It never types behind what the user has started to write: after two minutes they
-are told that a message waits until that is sent, or cleared with Ctrl+U. A question or permission the
-program shows is the user's to answer: a program that shows nothing of the pasted text has one up, so no
-Enter follows and the user is told that it waits. An answer they began and left halfway shows as waiting
-again after 30 quiet seconds. A message the program has not taken yet is given again after a restart of
-the app.
+the program shows it. A message or a task goes in as the agent, the bot or the user wrote it, with no
+line of the app's in front; what comes back from work the bot handed on, and what set a task off, are
+told in the app's words. A text the program could read as a command, an option, a file or a subcommand
+has a blank in front that shows nothing (`src/main/terminal/handed.ts`), when it starts the program too.
+Main never types behind what the user has started to write: after two minutes they are told that a
+message waits until that is sent, or cleared with Ctrl+U. A question or permission the program shows is
+the user's to answer: a program that shows nothing of the pasted text has one up, so no Enter follows
+and the user is told that it waits. An answer they began and left halfway shows as waiting again after
+30 quiet seconds. A message the program has not taken yet is given again after a restart of the app.
 
 Work the app gave a chat ends with the turn that took it, as failed when that turn failed or its program
 exited first. When the user stops that turn, or the program goes quiet for 30 seconds in the middle of

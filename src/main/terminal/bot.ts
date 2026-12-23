@@ -121,7 +121,7 @@ export interface BotTerminals {
 }
 
 // A bot's terminal chat: its agent's own program starts as the bot, with the bot's prompt and, on the bot's default program,
-// its model, effort and permissions; when the chat was opened for a message of the app's, such as work handed to the bot, with
+// its model, effort, permissions and ultracode; when the chat was opened for a message of the app's, such as work handed to the bot, with
 // that as its first message, sent at once. Every session of the bot shares its notes folder, whatever program runs it: Claude Code
 // keeps its auto memory there, the others are told in their prompt to keep MEMORY.md. They all tell the app each turn they start
 // and end, or end on an error, and each command they ran, through the server Tasks uses for its webhooks, with a token of the
@@ -146,7 +146,7 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 		const dispose = endLaunch(id, bot.closed);
 		try {
 			if (program === 'opencode') await checkOpencode(environment.PATH);
-			const { modelId, effort, toolMode, plan } = bot.harness ?? {};
+			const { modelId, effort, toolMode, plan, ultra } = bot.harness ?? {};
 			const mark = `kucedr-chat-${session}`;
 			const cline = program === 'cline' ? clineFolders(environment) : undefined;
 			// Codex keeps its sessions under the CODEX_HOME it runs with, which can come from the user's shell.
@@ -318,6 +318,7 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 						permissions: { allow: [`mcp__${TOOLS_SERVER}__*`] },
 						// The owner set this bot to auto, which is the consent Claude Code's bypass dialog asks for.
 						...(bypass ? { skipDangerousModePermissionPrompt: true } : {}),
+						...(ultra ? { ultracode: true } : {}),
 						hooks: {
 							UserPromptSubmit: hook,
 							Stop: hook,

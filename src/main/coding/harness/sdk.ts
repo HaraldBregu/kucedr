@@ -62,14 +62,14 @@ export class SdkHarness implements CodingHarness {
 		};
 	}
 
-	async listModels(): Promise<CodingCatalog> {
+	async listModels(terminal = false): Promise<CodingCatalog> {
 		const sdk = this.options.sdk;
 		if (sdk?.setup === 'model') return sdk.catalog();
 		const apiKey = this.options.getApiKey();
 		const managed = sdk !== undefined && sdk.setup === undefined;
 		const catalog =
 			managed || (sdk?.setup === 'key' && apiKey)
-				? ((await this.call('catalog')) as AgentCatalog | undefined)
+				? ((await this.call('catalog', {}, { terminal })) as AgentCatalog | undefined)
 				: undefined;
 		const oauth = this.options.provider.authentication === 'oauth2';
 		return {
@@ -119,7 +119,7 @@ export class SdkHarness implements CodingHarness {
 	private async call(
 		method: HostCall['method'],
 		listener: Listener = {},
-		target: Pick<HostCall, 'sessionId' | 'account'> = {}
+		target: Pick<HostCall, 'sessionId' | 'account' | 'terminal'> = {}
 	): Promise<unknown> {
 		const sdk = this.options.sdk;
 		if (!sdk) throw new Error(`${this.options.name} has no SDK.`);

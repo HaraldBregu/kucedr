@@ -72,7 +72,7 @@ const signedIn = async (home: string): Promise<boolean> =>
 	);
 
 // Asks the CLI a question as a run starts it; no model is called.
-const inquire = async <T>(home: string, apiKey: string | undefined, question: (conversation: Query) => Promise<T>): Promise<T> => {
+const inquire = async <T>(home: string, env: NodeJS.ProcessEnv, question: (conversation: Query) => Promise<T>): Promise<T> => {
 	const abortController = new AbortController();
 	const conversation = query({
 		// No message is sent: the stream only keeps the CLI open for the question.
@@ -88,7 +88,7 @@ const inquire = async <T>(home: string, apiKey: string | undefined, question: (c
 			cwd: home,
 			abortController,
 			pathToClaudeCodeExecutable: executable(),
-			env: environment(home, apiKey),
+			env,
 			settingSources: [],
 			skills: [],
 			tools: TOOLS,
@@ -101,17 +101,18 @@ const inquire = async <T>(home: string, apiKey: string | undefined, question: (c
 	}
 };
 
-// Every Claude model the API key can use, or the ones the signed-in Claude account's plan offers.
-const catalog: AgentModule['catalog'] = async (home, apiKey) => {
+// Every Claude model the API key can use, or the ones the signed-in Claude account's plan offers; in a terminal, the ones the user's
+// own Claude Code offers, with their own sign-in.
+const catalog: AgentModule['catalog'] = async (home, apiKey, terminal) => {
 	const models: CodingModel[] = [];
-	if (apiKey) {
+	if (apiKey && !terminal) {
 		for await (const model of anthropicClient({ apiKey }).models.list())
 			models.push({ id: model.id, name: model.display_name, reasoning: true, contextWindow: model.max_input_tokens ?? 0 });
 		return { account: 'api_key', models };
 	}
-	if (!(await signedIn(home))) return { models };
+	if (!terminal && !(await signedIn(home))) return { models };
 	// Ultracode needs a model with the xhigh effort, as Claude Code's docs say.
-	for (const model of await inquire(home, undefined, (conversation) => conversation.supportedModels()))
+	for (const model of await inquire(home, terminal ? process.env : environment(home), (conversation) => conversation.supportedModels()))
 		models.push({
 			id: model.value,
 			name: model.displayName,
@@ -120,7 +121,7 @@ const catalog: AgentModule['catalog'] = async (home, apiKey) => {
 			...(model.supportedEffortLevels ? { thinkingLevels: model.supportedEffortLevels } : {}),
 			...(model.supportedEffortLevels?.includes('xhigh') ? { ultra: true } : {}),
 		});
-	return { account: 'oauth', models };
+	return terminal ? { models } : { account: 'oauth', models };
 };
 
 const ask = async (io: HostIO, question: string, options?: string[]): Promise<string> => {
@@ -447,7 +448,7 @@ const removeSession: AgentModule['deleteSession'] = async (home, id) => {
 
 // Claude's slash commands.
 const commands: AgentModule['commands'] = async (home, apiKey) =>
-	(await inquire(home, apiKey, (conversation) => conversation.supportedCommands()))
+	(await inquire(home, environment(home, apiKey), (conversation) => conversation.supportedCommands()))
 		.filter(({ name }) => !name.startsWith('_'))
 		.map(({ name, description, argumentHint }) => ({ name, description, ...(argumentHint ? { hint: argumentHint } : {}) }));
 

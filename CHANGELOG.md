@@ -35,6 +35,7 @@ All notable changes to this project are documented in this file.
 - A new terminal can start on any shell installed on your computer, terminals can be dragged into another order in the list, and one pane can be shown alone for a while.
 - Files dropped on a terminal put their paths at the prompt, and the text of all terminals can be made larger or smaller with the usual zoom keys.
 - A terminal bot's chat has Split, Find and more in its header, and each of several panes has a bar with the title of its session, to drag it, show it alone or close it. Shift+Enter writes a new line in the coding agents, and the panes are laid out again when you come back to the chat.
+- A terminal bot on Claude Code can run on any model your own Claude Code offers, and an Ultracode switch lets it split big work over many agents of its own. Both are in the bot's form and in its details in the bots window, and hold for the sessions you start or reopen from then on.
 - Settings › Shortcuts lists the terminal's keys, with new ones for a new terminal, closing one, and going to the next, the previous and the pane beside.
 
 ### Changed
@@ -49,6 +50,7 @@ All notable changes to this project are documented in this file.
 - Each channel has one chat, shared by the phones linked to it, instead of one for each conversation. In a sealed case it has a separate one, and nothing goes from one to the other.
 - Bots have a queue of their own, so they no longer hold up your chats with the assistant, and those on a coding agent no longer hold up the others while they work long or wait for a permission. Up to eight of each kind work at once.
 - Kucedr types a message into a bot's terminal only when the terminal can take it, never into a question it shows or behind something you have started to write. When that holds a message up, the bot shows under Needs you; sending your text or clearing it with Ctrl+U lets the message through. A terminal you have written in stays open after the bot has taken in another bot's result there.
+- A message or a task for a terminal bot reaches its coding agent as the assistant or the other bot wrote it, without a line of Kucedr's in front. One that starts with a sign, such as / or !, is a single word or only names a picture gets an invisible character in front, so that the program takes it as text and not as a command or a file.
 - A plugin's local MCP servers are on as soon as the plugin is installed, as its remote ones are, so installing a plugin can start a program on your computer. Their tools still ask before each call unless you allow them, and a server you turned off stays off when the plugin updates.
 - Quit anyway, in the question Kucedr asks when you quit while bots work, stops every working bot, terminal bots too. Keep running stays hidden until the chat that waits for a bot's result has taken it in.
 - Browser tabs are rounded rectangles with space above and below them. A tab a page opens sits next to that page's tab, and Cmd/Ctrl-click or a middle click on a link opens it in the background.

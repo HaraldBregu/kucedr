@@ -580,7 +580,7 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 		);
 		if (sessionType(config.workspace.sessions, resolvedSessionId) !== 'main')
 			return Promise.reject(new Error('Only main chat sessions can be compacted.'));
-		const model = this.getSessionModel(resolvedSessionId);
+		const model = this.keepModel(resolvedSessionId);
 		return this.scheduler.run(
 			resolvedSessionId,
 			() =>

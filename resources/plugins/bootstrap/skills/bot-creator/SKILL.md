@@ -1,7 +1,7 @@
 ---
 name: bot-creator
 description: Create, change, try out or delete a Kucedr bot - a named helper in the current workspace's Bots sidebar with its own instructions, avatar, model or coding agent, tools, skills, folder and background tasks. Use when the user asks to make a bot, set one up for a job or a schedule, give a bot tools, skills, a folder or a coding agent such as Claude Code or Codex, change what a bot does or when it runs by itself, rename or remove a bot, even if they call it an assistant, agent or helper. Not for handing an existing bot a piece of work, nor for working out which bots a goal needs (mvp-creator).
-version: 3.2.0
+version: 3.2.1
 harnesses: [kucedr]
 license: MIT
 metadata:
@@ -130,7 +130,7 @@ Delete only when the user asked for it. Name the bots and say that their memory 
 - A bot never has `task` or `profile`; it keeps its own background tasks with its `setup` tool. `memory` and `ask` are always on.
 - Giving `model` on update takes the bot off its coding agent, and giving `model` or `harness` drops a voice model set in its settings.
 - A bot cannot hand work back up the line that reached it: `bot_send` offers no bot already working on this conversation, the caller included. A helper answers its caller in its reply, or asks it with `caller`.
-- There is no action that lists the coding agents. A wrong `harness.id` is refused with the ones the app knows, a wrong `modelId` with that agent's models: offer those to the user. An agent that is not signed in is taken with `terminal: true`, and the user signs in there.
+- There is no action that lists the coding agents. A wrong `harness.id` is refused with the ones the app knows, a wrong `modelId` with that agent's models: offer those to the user. Only that of Claude Code in a terminal is not checked. An agent that is not signed in is taken with `terminal: true`, and the user signs in there.
 
 ## Reference files
 

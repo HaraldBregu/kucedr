@@ -62,7 +62,7 @@ const io: HostIO = {
 
 const call = async (agent: AgentModule, message: HostCall): Promise<unknown> => {
 	if (message.method === 'catalog')
-		return agent.catalog ? agent.catalog(message.home, message.apiKey) : agent.check?.(message.home);
+		return agent.catalog ? agent.catalog(message.home, message.apiKey, message.terminal) : agent.check?.(message.home);
 	if (message.method === 'commands') return agent.commands?.(message.home, message.apiKey) ?? [];
 	if (message.method === 'login') {
 		if (!agent.login) throw new Error('Save an API key to connect this harness.');

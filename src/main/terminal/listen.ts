@@ -2,7 +2,7 @@ import { hookDigest } from '../tasks/tasks_hook_digest';
 import { hooks, runners, type HookAnswer } from '../tasks/tasks_hook_state';
 import type { BotTerminal, TerminalLaunch } from './bot';
 import { followCodex } from './codex';
-import { handed, unhanded } from './handed';
+import { unhanded } from './handed';
 import { marked } from './marked';
 
 const OUTPUT = 2_000;
@@ -18,9 +18,9 @@ export function listenTurns(
 ): void {
 	const { program, home } = launch;
 	const mark = `kucedr-chat-${launch.session}`;
-	const first = launch.task ? handed(launch.task) : undefined;
+	const first = launch.task;
 	// The message given on the command line is the first turn's, which the program may not report. Those of the app are kept
-	// without the line they are given behind.
+	// without the blank some are given behind.
 	let asked = unhanded(launch.task ?? '');
 	let startedAt = launch.startedAt ?? Date.now();
 	// Claude Code stopped while a subagent or workflow of its works; the wake-up when it is done goes on with the same

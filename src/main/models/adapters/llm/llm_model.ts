@@ -313,7 +313,7 @@ export class LlmModel implements LlmAdapter {
 			try {
 				yield* completeResponses(client, req, providerName(provider), cache);
 			} catch (error) {
-				this.throwProviderError(error);
+				this.throwProviderError(error, req.model);
 			}
 			return;
 		}
@@ -404,7 +404,7 @@ export class LlmModel implements LlmAdapter {
 				}
 			}
 		} catch (err) {
-			this.throwProviderError(err);
+			this.throwProviderError(err, req.model);
 		}
 
 		for (const state of callsByOutputIndex.values()) {
@@ -583,7 +583,7 @@ export class LlmModel implements LlmAdapter {
 			try {
 				yield* completeMessages(client, req, cache);
 			} catch (error) {
-				this.throwProviderError(error);
+				this.throwProviderError(error, req.model);
 			}
 			return;
 		}
@@ -677,7 +677,7 @@ export class LlmModel implements LlmAdapter {
 			}
 			await stream.done();
 		} catch (err) {
-			this.throwProviderError(err);
+			this.throwProviderError(err, req.model);
 		}
 
 		yield { type: 'message_end', stopReason, usage };
@@ -701,7 +701,7 @@ export class LlmModel implements LlmAdapter {
 					model,
 				});
 			} catch (error) {
-				this.throwProviderError(error);
+				this.throwProviderError(error, req.model);
 			}
 			return;
 		}
@@ -841,7 +841,7 @@ export class LlmModel implements LlmAdapter {
 				}
 			}
 		} catch (err) {
-			this.throwProviderError(err);
+			this.throwProviderError(err, req.model);
 		}
 
 		for (const state of pending.values()) {
@@ -897,7 +897,7 @@ export class LlmModel implements LlmAdapter {
 		};
 	}
 
-	private throwProviderError(err: unknown): never {
+	private throwProviderError(err: unknown, model: string): never {
 		const status = (err as { status?: number }).status ?? 0;
 		const msg = (err as Error).message ?? String(err);
 		if (status === 401 || status === 403) throw new LlmProviderAuthError(msg, this.provider?.id);
@@ -909,6 +909,8 @@ export class LlmModel implements LlmAdapter {
 		) {
 			throw new LlmContextOverflowError(msg);
 		}
+		if ((status === 400 || status === 404) && msg.includes(model))
+			throw new Error(`${msg.replace(/\.?$/, '.')} Choose another model.`);
 		throw err;
 	}
 }
