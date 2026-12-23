@@ -28,6 +28,7 @@ import { currentWorkspace } from '../../workspaces/current';
 import { sendToWorkspace } from '../../workspaces/send';
 import { createSkillRegistrySnapshot } from '../../agent/skills';
 import { mainOnly } from './main';
+import { mcpIds } from './mcp';
 import { triggerSchema } from './trigger';
 import { OWN_SKILL_HARNESS } from '../../../shared/skills_types';
 
@@ -185,7 +186,7 @@ export async function manage(
 			checkSkills(rest.skills);
 			checkTools(rest.tools);
 			if (rest.tasks?.some((task) => task.id)) throw new Error('create: a new bot has no tasks yet, so leave id out of its tasks.');
-			return checkBot({ skills: [], ...rest, harness: rest.harness ?? undefined, folder: rest.folder ?? undefined, tools: rest.tools && withNeeds(rest.tools), name, description, avatar: { from: color, to: color, angle: 0, shadow: shadow ?? 'none', image, ...(picture ? { file: picture } : {}) } });
+			return checkBot({ skills: [], ...rest, harness: rest.harness ?? undefined, folder: rest.folder ?? undefined, tools: rest.tools && withNeeds(rest.tools), mcp: rest.mcp && mcpIds(rest.mcp), name, description, avatar: { from: color, to: color, angle: 0, shadow: shadow ?? 'none', image, ...(picture ? { file: picture } : {}) } });
 		});
 		const made = inputs.map((input) => createBot(input));
 		changed();
@@ -226,10 +227,10 @@ export async function manage(
 			transcription: current.transcription,
 			skills: botSkills(current),
 			toolsAsk: botIds(current.toolsAsk),
-			mcp: current.mcp,
 			online: current.online,
 			tasks: current.tasks,
 			...rest,
+			mcp: rest.mcp ? mcpIds(rest.mcp) : current.mcp,
 			tools: rest.tools ? withNeeds(rest.tools) : botTools(current),
 			folder: rest.folder === null ? undefined : (rest.folder ?? current.folder),
 			// A model given without a coding agent means the bot goes back to a model.
