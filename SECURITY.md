@@ -9,8 +9,8 @@ and the security boundaries in the current application.
 Only the latest published desktop release receives security fixes. Older releases are unsupported;
 update before checking whether an issue is already fixed.
 
-For SDK, CLI, and bundled MCP reports, include the affected package name and version alongside the
-desktop version. Find desktop builds on [GitHub Releases](https://github.com/HaraldBregu/kucedr/releases).
+For a plugin or a bundled MCP server, include its name and version alongside the desktop version.
+Find desktop builds on [GitHub Releases](https://github.com/HaraldBregu/kucedr/releases).
 
 ## Reporting a Vulnerability
 
@@ -20,7 +20,7 @@ credentials, or exploit details in public issues or pull requests.
 Include:
 
 - A description of the issue, impact, and affected security boundary.
-- Desktop or package version, operating system, and relevant configuration.
+- Desktop version, operating system, and relevant configuration.
 - Minimal reproduction steps or a proof of concept using disposable data.
 - Redacted logs or screenshots, if needed to demonstrate the result.
 - Whether the issue is reproducible on the latest release.
@@ -38,7 +38,7 @@ Reports about these repository components are in scope:
 - Exposure or unauthorized use of provider credentials, MCP OAuth tokens, or account sessions.
 - Cross-app access to another app's data or privileged Coder and terminal APIs.
 - Exposure of conversations, memory, Library files, Workspace data, or synchronized content.
-- Vulnerabilities in the SDK, CLI plugin handling, bundled MCP servers, or checked-in backend functions.
+- Vulnerabilities in plugin handling, bundled MCP servers, or checked-in backend functions.
 
 For issues in an external provider or MCP service, report to that service as well. Include how
 Kucedr contributes to the issue when reporting it here.
@@ -49,7 +49,7 @@ Credentials do not all use the same storage mechanism:
 
 | Data                                            | Current behavior                                                                                            |
 | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Model, database, and search API keys            | Encrypted with `safeStorage` in `~/.kucedr/providers/settings.json`, or in `~/.kucedr/plugins/settings.json` for a provider whose plugin has a key setting; saving a new key requires secure storage. Keys saved as plaintext by earlier versions are encrypted the first time they are read with secure storage available |
+| Model, database, and search API keys            | Encrypted with `safeStorage` in `~/.kucedr/providers/settings.json`, in `~/.kucedr/providers/vector.json` for a vector database, or in `~/.kucedr/plugins/settings.json` for a provider whose plugin has a key setting; saving a new key requires secure storage. Keys saved as plaintext by earlier versions are encrypted the first time they are read with secure storage available |
 | Plugin settings                                 | Fields the plugin declares with `format: password` are encrypted with `safeStorage` and need secure storage to be saved; all other fields are plain text in `~/.kucedr/plugins/settings.json` |
 | Storage provider secret keys                    | Encrypted with Electron `safeStorage`; saving or opening them requires secure storage availability          |
 | MCP secrets and local-server environment values | Encrypted with `safeStorage` when available; otherwise retained in memory                                   |
@@ -84,7 +84,7 @@ app-store JSON values, prompts, shared logs, or committed MCP manifests.
 - MCP approval follows each server's settings. Local stdio servers run as local processes, and remote
   servers receive data supplied to their tools. Review servers and their approval settings before enabling them.
 - Coder tools and native terminal processes can execute with the desktop user's authority. A project
-  working directory is not a security sandbox. See the [SDK boundaries](packages/sdk/README.md#whats-available).
+  working directory is not a security sandbox.
 - Bots on a coding agent and terminal bots run in a background process that outlives the app
   (`kucedr-agents`, not on Windows). It is reached over a Unix socket and a token only the user can
   read; what it takes on a loopback port needs the token of the program that posts. A permission asked
@@ -98,6 +98,8 @@ the rest of the machine. Install trusted extensions and review permissions befor
 Local use does not require a Kucedr account. External model requests, embeddings, MCP calls,
 and web browsing can send task inputs or results to the configured services.
 Their retention and processing policies apply to that data.
+Requests to the models included with a Kucedr account pass through Kucedr's backend function to the
+model provider. The function records the model and what each request used, not its content.
 
 Folder backup uploads selected content to configured storage, encrypted with the backup passphrase
 when one is set ([Backup](docs/BACKUP.md#encryption)). Version history sync is designed
