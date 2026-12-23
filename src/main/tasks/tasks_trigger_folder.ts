@@ -9,9 +9,9 @@ const inside = (parent: string, child: string): boolean => {
 export function triggerFolder(root: string, folder: string): string {
 	const realRoot = fs.realpathSync(root);
 	const candidate = path.resolve(realRoot, folder);
-	if (!inside(realRoot, candidate)) throw new Error('The trigger folder is outside the workspace.');
+	if (!inside(realRoot, candidate)) throw new Error(`The trigger folder must be inside ${root}.`);
 	const real = fs.realpathSync(candidate);
-	if (!inside(realRoot, real)) throw new Error('The trigger folder is outside the workspace.');
+	if (!inside(realRoot, real)) throw new Error(`The trigger folder must be inside ${root}.`);
 	if (!fs.statSync(real).isDirectory()) throw new Error('The trigger folder is not a folder.');
 	return real;
 }

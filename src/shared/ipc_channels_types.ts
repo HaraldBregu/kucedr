@@ -1882,7 +1882,7 @@ export interface MemoryInvokeChannelMap {
 	[BotChannels.sessions]: { args: [id: string]; result: import('./agent_types').AgentSessionSummary[] };
 	[BotChannels.run]: { args: [id: string, task: string]; result: void };
 	[BotChannels.hook]: { args: [id: string, task: string]; result: { port: number; token: string } };
-	[BotChannels.folder]: { args: []; result: string | undefined };
+	[BotChannels.folder]: { args: [root?: string]; result: string | undefined };
 	[BotChannels.directory]: { args: []; result: string | undefined };
 	[BotChannels.openMemory]: { args: [id: string]; result: void };
 	[BotChannels.memories]: { args: [id: string]; result: MemoryEntry[] };

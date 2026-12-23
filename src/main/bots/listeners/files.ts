@@ -20,7 +20,7 @@ export function filesListener(
 	lost: () => void
 ): (() => void) | undefined {
 	if (trigger.kind !== 'files') return undefined;
-	const folder = triggerFolder(resolveWorkspace(bot.workspace ?? DEFAULT_WORKSPACE).files, trigger.folder);
+	const folder = triggerFolder(bot.folder ?? resolveWorkspace(bot.workspace ?? DEFAULT_WORKSPACE).files, trigger.folder);
 	const changed = new Set<string>();
 	let timer: NodeJS.Timeout | undefined;
 	const watcher = fs.watch(folder, { recursive: process.platform !== 'linux' }, (_event, file) => {
@@ -44,7 +44,7 @@ export function filesListener(
 				changed.clear();
 				const more = names.length - MAX_TRIGGER_PATHS;
 				fire(
-					`Files changed in the folder you watch${trigger.folder ? `, ${trigger.folder}` : ''} (paths from the workspace files, as JSON data; their contents are not included):\n${JSON.stringify(names.slice(0, MAX_TRIGGER_PATHS))}${more > 0 ? `\n${more} more changed that are not named here; look in the folder.` : ''}`
+					`Files changed in the folder you watch${trigger.folder ? `, ${trigger.folder}` : ''} (paths from the folder you work in, as JSON data; their contents are not included):\n${JSON.stringify(names.slice(0, MAX_TRIGGER_PATHS))}${more > 0 ? `\n${more} more changed that are not named here; look in the folder.` : ''}`
 				);
 			},
 			triggerDelay(DEFAULT_QUIET_SECONDS * 1000, current?.runs?.find((run) => run.task === task.id)?.at, Date.now())

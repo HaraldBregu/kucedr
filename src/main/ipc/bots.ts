@@ -131,15 +131,15 @@ export class BotsIpc {
 			if (!token) throw new Error('This task has no address yet. Save the bot first.');
 			return { port: await serveHooks(hookRun), token };
 		});
-		registerCommandWithEvent(BotChannels.folder, async (event) => {
+		registerCommandWithEvent(BotChannels.folder, async (event, own?: string) => {
 			trusted.assert(event);
-			const root = realpathSync(currentWorkspace().files);
+			const root = realpathSync(own || currentWorkspace().files);
 			const window = BrowserWindow.fromWebContents(event.sender);
 			const options = { defaultPath: root, properties: ['openDirectory' as const] };
 			const result = await (window ? dialog.showOpenDialog(window, options) : dialog.showOpenDialog(options));
 			const picked = result.filePaths[0];
 			if (result.canceled || !picked) return undefined;
-			// A folder outside the workspace files cannot be watched, and triggerFolder says so.
+			// A folder outside the one the bot works in cannot be watched, and triggerFolder says so.
 			return path.relative(root, triggerFolder(root, picked));
 		});
 		registerCommandWithEvent(BotChannels.directory, async (event) => {

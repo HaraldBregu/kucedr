@@ -39,7 +39,7 @@ export interface BotStatus {
 export type BotTrigger =
 	// Five-field cron.
 	| { readonly kind: 'schedule'; readonly cron: string }
-	// A folder inside the workspace files, relative to them; empty is the files folder itself.
+	// A folder inside the one the bot works in, relative to it; empty is that folder itself.
 	| { readonly kind: 'files'; readonly folder: string }
 	| { readonly kind: 'start' }
 	// A request to the app's address on this computer.
@@ -155,8 +155,8 @@ export interface BotsApi {
 	run(id: string, task: string): Promise<void>;
 	// Where a saved webhook task takes its requests on this computer, with its secret.
 	hook(id: string, task: string): Promise<{ port: number; token: string }>;
-	// Lets the user pick a folder for a files trigger, starting in the workspace files; the answer is relative to them, and nothing when they cancel.
-	folder(): Promise<string | undefined>;
+	// Lets the user pick a folder for a files trigger inside root, the bot's own folder, or the workspace files without one; the answer is relative to it, and nothing when they cancel.
+	folder(root?: string): Promise<string | undefined>;
 	// Lets the user pick the folder a bot works in, anywhere; its absolute path, and nothing when they cancel.
 	directory(): Promise<string | undefined>;
 	// Shows the bot's memory file in its folder.

@@ -48,7 +48,7 @@ function listenerKey(bot: Bot, task: BotTask, trigger: BotTrigger): string {
 	let files = '';
 	if (trigger.kind === 'files')
 		try {
-			files = resolveWorkspace(workspace).files;
+			files = bot.folder ?? resolveWorkspace(workspace).files;
 		} catch {
 			// The listener says why when it starts.
 		}

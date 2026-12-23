@@ -822,6 +822,7 @@ export function BotEdit({
 								key={task.id}
 								task={task}
 								botId={bot?.id}
+								folder={folder}
 								bots={others}
 								agents={harness && (harness.terminal ? terminals : signed)} models={harness ? undefined : groups}
 								paused={Boolean(task.id && task.trigger && taskPaused(bot?.runs, task.id))}
@@ -845,7 +846,7 @@ export function BotEdit({
 						</DialogHeader>
 						{draft && (
 							<div className="-ml-3">
-								<BotTaskRow task={draft} bots={others} agents={harness && (harness.terminal ? terminals : signed)} models={harness ? undefined : groups} onChange={setDraft} />
+								<BotTaskRow task={draft} folder={folder} bots={others} agents={harness && (harness.terminal ? terminals : signed)} models={harness ? undefined : groups} onChange={setDraft} />
 							</div>
 						)}
 						<DialogFooter>
@@ -910,7 +911,7 @@ export function BotEdit({
 					<div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-2.5 pt-2 pb-4">
 						<p className="px-3 text-sm text-muted-foreground">{ownHint}</p>
 						<div className="overflow-hidden rounded-xl bg-muted/50">
-							<BotTaskRow task={draft} bots={others} agents={harness && (harness.terminal ? terminals : signed)} models={harness ? undefined : groups} onChange={setDraft} />
+							<BotTaskRow task={draft} folder={folder} bots={others} agents={harness && (harness.terminal ? terminals : signed)} models={harness ? undefined : groups} onChange={setDraft} />
 						</div>
 						<div className="flex justify-end gap-2">
 							<Button
@@ -930,7 +931,7 @@ export function BotEdit({
 					<div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-2.5 pt-2 pb-4">
 						<p className="px-3 text-sm text-muted-foreground">{ownHint}</p>
 						<div className="overflow-hidden rounded-xl bg-muted/50">
-							<BotTaskRow key={opened.id} task={opened} botId={bot?.id} bots={others} agents={harness && (harness.terminal ? terminals : signed)} models={harness ? undefined : groups} onChange={changeTask} />
+							<BotTaskRow key={opened.id} task={opened} botId={bot?.id} folder={folder} bots={others} agents={harness && (harness.terminal ? terminals : signed)} models={harness ? undefined : groups} onChange={changeTask} />
 						</div>
 						<div className="overflow-hidden rounded-xl bg-muted/50">
 							<BotRow

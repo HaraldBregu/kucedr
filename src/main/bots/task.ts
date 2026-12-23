@@ -14,8 +14,8 @@ import { currentWorkspace } from '../workspaces/current';
 import { listBots } from './list';
 import { workspaceBots } from './workspace';
 
-// One background task as it is saved: trimmed, with an id and a trigger that can be listened for.
-export function checkTask(input: BotTaskInput): BotTask {
+// One background task as it is saved: trimmed, with an id and a trigger that can be listened for. folder: the bot's own.
+export function checkTask(input: BotTaskInput, folder?: string): BotTask {
 	const text = typeof input?.text === 'string' ? input.text.trim() : '';
 	if (!text || text.length > BOT_TASK_MAX) throw new Error('A background task needs a description of at most 4,000 characters.');
 	const { trigger, harness, model, effort } = input;
@@ -37,9 +37,8 @@ export function checkTask(input: BotTaskInput): BotTask {
 			: {};
 	const id = typeof input.id === 'string' && input.id ? input.id : randomUUID();
 	if (trigger === undefined) return { id, text, ...own };
-	const stored = listBots()
-		.flatMap((bot) => bot.tasks ?? [])
-		.find((task) => task.id === id);
+	const owner = listBots().find((bot) => bot.tasks?.some((task) => task.id === id));
+	const stored = owner?.tasks?.find((task) => task.id === id);
 	if (trigger.kind === 'start') return { id, text, ...own, trigger: { kind: 'start' } };
 	if (trigger.kind === 'schedule') {
 		const cron = typeof trigger.cron === 'string' ? normalizeCron(trigger.cron) : '';
@@ -72,11 +71,11 @@ export function checkTask(input: BotTaskInput): BotTask {
 	}
 	if (trigger.kind !== 'files' || typeof trigger.folder !== 'string' || trigger.folder.length > BOT_FOLDER_MAX)
 		throw new Error('Invalid background task trigger.');
-	if (stored?.trigger?.kind === 'files' && stored.trigger.folder === trigger.folder) return { id, text, ...own, trigger: stored.trigger };
-	const root = currentWorkspace().files;
+	if (stored?.trigger?.kind === 'files' && stored.trigger.folder === trigger.folder && owner?.folder === folder) return { id, text, ...own, trigger: stored.trigger };
+	const root = folder ?? currentWorkspace().files;
 	try {
 		return { id, text, ...own, trigger: { kind: 'files', folder: path.relative(fs.realpathSync(root), triggerFolder(root, trigger.folder)) } };
 	} catch (error) {
-		throw new Error(error instanceof Error && !('code' in error) ? error.message : 'The trigger folder was not found in the workspace files.', { cause: error });
+		throw new Error(error instanceof Error && !('code' in error) ? error.message : `The trigger folder was not found in ${root}.`, { cause: error });
 	}
 }
