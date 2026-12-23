@@ -7,6 +7,6 @@ export function codingLevels(
 	models: readonly { readonly id: string; readonly thinkingLevels?: readonly CodingThinkingLevel[] }[] | undefined,
 	modelId: string | undefined
 ): Level[] {
-	if (agent === 'opencode' && !modelId) return [];
+	if (agent === 'opencode' && modelId === '') return [];
 	return (models?.find((model) => model.id === modelId)?.thinkingLevels ?? CODING_THINKING_LEVELS).filter((level): level is Level => level !== 'off');
 }
