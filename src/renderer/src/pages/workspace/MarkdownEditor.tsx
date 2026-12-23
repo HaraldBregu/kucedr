@@ -11,6 +11,7 @@ import { NodeSelection, Selection, TextSelection } from '@tiptap/pm/state';
 import { EditorContent, ReactNodeViewRenderer, useEditor, type NodeViewProps } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import { workspaceFileType } from '@shared/workspace';
+import { editorMarked } from '@/lib/marked';
 import { isRemoteUrl } from '@/lib/remote';
 import { libraryFileUrl } from '@/pages/library/url';
 import { importWorkspaceAssets } from './Assets';
@@ -101,7 +102,7 @@ export function WorkspaceMarkdownEditor({
 			}),
 			Placeholder.configure({ placeholder: ({ node, pos, hasAnchor }) => node.type.name !== 'paragraph' ? '' : pos === 0 ? 'Start writing, or type / for options…' : hasAnchor ? 'Type / for options…' : '', showOnlyCurrent: false }),
 			SelectionHighlight.configure({ className: 'workspace-selection' }),
-			Markdown.configure({ markedOptions: { gfm: true } }),
+			Markdown.configure({ marked: editorMarked, markedOptions: { gfm: true } }),
 			WorkspaceSearch.configure({ onMatchCount }),
 			Extension.create({
 				name: 'workspaceShortcuts',

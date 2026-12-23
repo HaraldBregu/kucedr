@@ -3,6 +3,7 @@ import { Placeholder } from '@tiptap/extensions';
 import { Markdown } from '@tiptap/markdown';
 import { EditorContent, useEditor, type Editor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
+import { editorMarked } from '@/lib/marked';
 import { openMention } from '@/lib/mention';
 import { cn } from '@/lib/utils';
 
@@ -61,7 +62,7 @@ function TextEditor({
 				placeholder: ({ editor: current }) =>
 					(current.options.editorProps.attributes as Record<string, string>)['aria-placeholder'] ?? '',
 			}),
-			Markdown,
+			Markdown.configure({ marked: editorMarked }),
 		],
 		content: value ?? '',
 		contentType: 'markdown',
