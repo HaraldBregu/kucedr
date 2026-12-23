@@ -49,6 +49,7 @@ The main agent and its bots share these tools under different ids. A tool with a
 | `profile` action `read`, `write`, `complete` | none | Read or replace the identity, soul or user profile. |
 | `task` action `list`, `create`, `update`, `delete`, `run` | none | The app's scheduled or on-demand background tasks. New tasks start disabled. |
 | `bot` action `task` | `setup_show`, `setup_add`, `setup_change`, `setup_remove` | A bot's background tasks; the bot's own tools for them only in a chat with the user. |
+| `workspace` action `list` | none | The user's workspaces, each with its name and folder. |
 | `plugin_tool` | none | Find, install, update or remove Kucedr plugins. |
 
 Plugin scripts (charts, backups, the Knowledge mirror and whatever other plugins add) are not tools. A skill runs one with `application` action `script_load` with the script `name` first (bot: `script_load`), then action `script_run` with the input the loaded instructions describe (bot: `script_run`).
