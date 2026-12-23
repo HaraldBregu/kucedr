@@ -22,6 +22,7 @@ export class AuthService {
 	private providerSessionVersion = 0;
 	private initialized = false;
 	private accountChangeAllowed = false;
+	private signedOut = false;
 	private readonly stateListeners = new Set<(state: AuthState) => void>();
 	private readonly sessionListeners = new Set<(session: AccountSession | null) => void>();
 	private state: AuthState = { status: 'loading', persistence: 'memory' };
@@ -137,6 +138,7 @@ export class AuthService {
 	async signOut(): Promise<AuthState> {
 		// A local sign-out always clears this device; only the server-side revoke can fail, for example offline.
 		await this.provider?.signOut().catch(() => undefined);
+		this.signedOut = true;
 		this.binding?.clear();
 		this.applySession('session', null);
 		return this.getState();
@@ -181,7 +183,7 @@ export class AuthService {
 	}
 
 	private applySession(event: AccountSessionEvent, session: AccountSession | null): void {
-		if (session && !this.accepts(session.user.id)) {
+		if (session && ((this.signedOut && !this.accountChangeAllowed) || !this.accepts(session.user.id))) {
 			this.session = null;
 			this.sessionListeners.forEach((listener) => listener(null));
 			this.setState({ status: 'signedOut', persistence: this.persistence() });
@@ -189,6 +191,7 @@ export class AuthService {
 			return;
 		}
 		this.session = session;
+		if (session) this.signedOut = false;
 		this.sessionListeners.forEach((listener) => listener(session));
 		if (!session) {
 			this.setState({ status: 'signedOut', persistence: this.persistence() });
