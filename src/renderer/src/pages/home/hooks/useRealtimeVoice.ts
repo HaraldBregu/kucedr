@@ -197,7 +197,6 @@ export function useRealtimeVoice({
 					setStatus(event.status);
 					return;
 				case 'input_speech_started':
-					setPendingPermission((pending) => (pending?.spoken ? pending : undefined));
 					stopPlayback();
 					setStatus('listening');
 					return;
@@ -256,7 +255,6 @@ export function useRealtimeVoice({
 				case 'assistant_audio_done':
 					return;
 				case 'interrupted':
-					setPendingPermission((pending) => (pending?.spoken ? pending : undefined));
 					stopPlayback();
 					dispatchChat({ type: 'complete_active', response: '', completedAtMs: Date.now() });
 					setStatus('listening');

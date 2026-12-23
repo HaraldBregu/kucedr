@@ -44,7 +44,6 @@ export interface PendingToolPermission {
 	readonly timed: boolean;
 	readonly allowOnce: boolean;
 	readonly expiresAt: string;
-	readonly spoken?: boolean;
 }
 
 export interface PendingUserInput extends AgentUserInputScope {

@@ -185,6 +185,7 @@ All notable changes to this project are documented in this file.
 - A cancelled MCP sign-in no longer ends the reply.
 - Live dictation goes on after a pause, shows the words as you say them with xAI too, says why it ended and frees the microphone.
 - A recording started in a voice call is saved when the call ends.
+- In a voice conversation, an approval that needs a button stays open while you speak, and the assistant tells you to press it. Saying yes refused it.
 - Notes keep tables, pictures and front matter, and neither Notes nor the workspace editor saves over a file that changed on disk meanwhile.
 - The workspace shows changes another program makes to an open document or spreadsheet, keeps links right when a file moves, and reads CSV files with accents.
 - Indexing goes on past a folder that cannot be read, and a scheduled run that finds no change uploads nothing.
