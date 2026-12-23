@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import type { WorkspaceTreeEntry } from '@shared/agent_types';
 import type { WorkspaceReader } from '@shared/app_types';
@@ -11,6 +12,7 @@ import { WorkspaceBreadcrumb } from './Breadcrumb';
 const SELECTED_FILE_KEY = 'workspace-selected-file';
 
 export default function WorkspacePage(): React.JSX.Element {
+	const { t } = useTranslation();
 	const location = useLocation();
 	const navigate = useNavigate();
 	const navigationType = useNavigationType();
@@ -72,7 +74,7 @@ export default function WorkspacePage(): React.JSX.Element {
 	const viewer = <WorkspaceViewer ref={flushRef} key={path} file={selectedFile} onFileSelect={openFile} wide={wide} onWideChange={handleWideChange} reader={reader} onReaderChange={handleReaderChange} />;
 	return (
 		<PageContainer className="overflow-hidden text-foreground">
-			<Split overlayNavigation navigationClassName="bg-(--app-sidebar-background)" sidebar={sidebar} sidebarLabel="Workspace files" navigationContent={<WorkspaceBreadcrumb entries={files} path={selectedFile?.path ?? ''} onFileSelect={openFile} />}>
+			<Split overlayNavigation navigationClassName="bg-(--app-sidebar-background)" sidebar={sidebar} sidebarLabel={t('workspaceSidebar.files', 'Workspace files')} navigationContent={<WorkspaceBreadcrumb entries={files} path={selectedFile?.path ?? ''} onFileSelect={openFile} />}>
 				{viewer}
 
 			</Split>

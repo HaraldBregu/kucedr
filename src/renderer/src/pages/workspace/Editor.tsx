@@ -1,3 +1,4 @@
+import i18next from 'i18next';
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
 import {
 	defaultKeymap,
@@ -363,13 +364,13 @@ export const CodeMirrorEditor = forwardRef<CodeMirrorEditorHandle, CodeMirrorEdi
 								searchMatches,
 							]
 						: [EditorView.lineWrapping, noteEditorTheme, searchHighlight, searchMatches]),
-					placeholder(code ? '' : 'Start writing...'),
+					placeholder(code ? '' : i18next.t('workspaceEditor.startWriting', 'Start writing...')),
 					editabilityRef.current.of([
 						EditorState.readOnly.of(initialReadOnlyRef.current),
 						EditorView.editable.of(!initialReadOnlyRef.current),
 					]),
 					EditorView.contentAttributes.of({
-						'aria-label': code ? 'Code editor' : 'Note content',
+						'aria-label': code ? i18next.t('workspaceEditor.codeEditor', 'Code editor') : i18next.t('workspaceEditor.noteContent', 'Note content'),
 						'aria-multiline': 'true',
 						autocapitalize: code ? 'off' : 'sentences',
 						spellcheck: code ? 'false' : 'true',
@@ -483,7 +484,7 @@ export const CodeMirrorEditor = forwardRef<CodeMirrorEditorHandle, CodeMirrorEdi
 									{ type: 'separator' },
 									{
 										id: 'save',
-										label: 'Save',
+										label: i18next.t('common.save', 'Save'),
 										accelerator: 'CommandOrControl+S',
 										enabled: canSave,
 									},

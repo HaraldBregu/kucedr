@@ -1,4 +1,5 @@
 import { useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Extension, mergeAttributes, type JSONContent } from '@tiptap/core';
 import { CodeBlock } from '@tiptap/extension-code-block';
 import { Image } from '@tiptap/extension-image';
@@ -65,6 +66,7 @@ export function WorkspaceMarkdownEditor({
 	onMatchCount,
 	ref,
 }: WorkspaceMarkdownEditorProps): React.JSX.Element {
+	const { t } = useTranslation();
 	const [toolbarBottom, setToolbarBottom] = useState(0);
 	const [linkOpen, setLinkOpen] = useState(false);
 	const [libraryOpen, setLibraryOpen] = useState(false);
@@ -100,7 +102,7 @@ export function WorkspaceMarkdownEditor({
 					};
 				},
 			}),
-			Placeholder.configure({ placeholder: ({ node, pos, hasAnchor }) => node.type.name !== 'paragraph' ? '' : pos === 0 ? 'Start writing, or type / for options…' : hasAnchor ? 'Type / for options…' : '', showOnlyCurrent: false }),
+			Placeholder.configure({ placeholder: ({ node, pos, hasAnchor }) => node.type.name !== 'paragraph' ? '' : pos === 0 ? t('workspaceEditor.startWritingSlash', 'Start writing, or type / for options…') : hasAnchor ? t('workspaceEditor.slashHint', 'Type / for options…') : '', showOnlyCurrent: false }),
 			SelectionHighlight.configure({ className: 'workspace-selection' }),
 			Markdown.configure({ marked: editorMarked, markedOptions: { gfm: true } }),
 			WorkspaceSearch.configure({ onMatchCount }),
@@ -144,7 +146,7 @@ export function WorkspaceMarkdownEditor({
 		editorProps: {
 			attributes: {
 				role: 'textbox',
-				'aria-label': 'Markdown preview editor',
+				'aria-label': t('workspaceEditor.markdownEditor', 'Markdown preview editor'),
 				'aria-multiline': 'true',
 				class: 'workspace-markdown-preview min-h-[50vh] outline-none',
 			},
@@ -215,7 +217,7 @@ export function WorkspaceMarkdownEditor({
 				tr.setSelection(Selection.near(tr.doc.resolve(after + 1)));
 				return true;
 			}).run();
-		}).catch((cause: unknown) => onError(cause instanceof Error ? cause.message : 'Unable to add file.'));
+		}).catch((cause: unknown) => onError(cause instanceof Error ? cause.message : t('workspaceEditor.addFileFailed', 'Unable to add file.')));
 		return true;
 	};
 
@@ -260,7 +262,7 @@ export function WorkspaceMarkdownEditor({
 				}
 				void window.agent.readPromptFile(file.path)
 					.then((data) => insertFiles([new File([new Uint8Array(data)], file.name)]))
-					.catch((cause: unknown) => onError(cause instanceof Error ? cause.message : 'Unable to add file.'));
+					.catch((cause: unknown) => onError(cause instanceof Error ? cause.message : t('workspaceEditor.addFileFailed', 'Unable to add file.')));
 			}} /> : null}
 			{previewImage ? <WorkspaceImagePreview {...previewImage} onClose={() => setPreviewImage(null)} /> : null}
 			<input ref={fileInputRef} type="file" multiple hidden accept="image/*,audio/*,video/*,application/pdf" onChange={(event) => {

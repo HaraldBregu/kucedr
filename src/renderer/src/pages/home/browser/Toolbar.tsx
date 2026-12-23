@@ -113,14 +113,14 @@ export function BrowserToolbar({
 	};
 	const actions = [
 		{
-			label: t('settings.shortcuts.keys.back', 'Back'),
+			label: t('start.back', 'Back'),
 			icon: ArrowLeft,
 			disabled: !tab.back,
 			run: (focus: boolean) => onCommand('back', { focus }),
 			list: () => onCommand('entries', { back: true }),
 		},
 		{
-			label: t('settings.shortcuts.keys.forward', 'Forward'),
+			label: t('browserPane.forward', 'Forward'),
 			icon: ArrowRight,
 			disabled: !tab.forward,
 			run: (focus: boolean) => onCommand('forward', { focus }),

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useEditorState, type Editor } from '@tiptap/react';
 import { cn } from '@/lib/utils';
 
@@ -12,6 +13,7 @@ interface WorkspaceOutlineProps {
 }
 
 export function WorkspaceOutline({ editor, container }: WorkspaceOutlineProps): React.JSX.Element | null {
+	const { t } = useTranslation();
 	const [active, setActive] = useState(0);
 	const clicked = useRef(-1);
 	const headings = useEditorState({
@@ -51,7 +53,7 @@ export function WorkspaceOutline({ editor, container }: WorkspaceOutlineProps): 
 	}, [container, editor, headings]);
 	if (headings.length < minimumHeadings) return null;
 	return (
-		<nav aria-label="On this page" className="group absolute right-2 top-1/2 z-30 -translate-y-1/2">
+		<nav aria-label={t('workspaceEditor.onThisPage', 'On this page')} className="group absolute right-2 top-1/2 z-30 -translate-y-1/2">
 			<div aria-hidden className="flex flex-col items-end gap-1 p-2 transition-opacity group-focus-within:opacity-0 group-hover:opacity-0">
 				{headings.map(({ level }, index) => (
 					<span key={index} className={cn('h-0.5 rounded-full transition-colors', bars[level - 1] ?? 'w-2', index === active ? 'bg-foreground' : 'bg-muted-foreground/30')} />
@@ -72,7 +74,7 @@ export function WorkspaceOutline({ editor, container }: WorkspaceOutlineProps): 
 								(editor.view.nodeDOM(pos) as HTMLElement | null)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 							}}
 						>
-							{text || 'Untitled'}
+							{text || t('appLayout.untitled', 'Untitled')}
 						</button>
 					</li>
 				))}

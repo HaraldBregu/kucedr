@@ -458,7 +458,7 @@ function PageContent(): ReactElement {
 		voiceMode === 'dictation' ? undefined : (
 			<AttachmentButton
 				disabled={attachmentDisabled || filesAccept === ''}
-				disabledReason={filesAccept === '' ? "This model doesn't accept files." : undefined}
+				disabledReason={filesAccept === '' ? t('slash.noFiles', "This model doesn't accept files.") : undefined}
 				onLibrarySelect={() => setLibraryPickerOpen(true)}
 				className="size-7 rounded-md"
 			/>

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
 	NodeViewContent,
 	NodeViewWrapper,
@@ -14,6 +15,7 @@ import { pluginScriptRef, type PluginScriptRef } from '../../../../shared/plugin
 import { ScriptProperties } from './Properties';
 
 export function WorkspaceCodeBlock({ node, editor, getPos }: NodeViewProps): React.JSX.Element {
+	const { t } = useTranslation();
 	const { byFence } = usePluginScripts();
 	// ponytail: a block stamped under 2s ago was just inserted, so its form opens; pass a flag through the insert command if this ever misfires
 	const [formOpen, setFormOpen] = useState(() => {
@@ -85,20 +87,20 @@ export function WorkspaceCodeBlock({ node, editor, getPos }: NodeViewProps): Rea
 		<NodeViewWrapper className="my-5">
 			<div contentEditable={false} className="relative">
 				{editable && editor.isEditable ? (
-					<Button type="button" variant="outline" size="sm" aria-label={`${script.title} properties`} aria-expanded={formOpen} className="absolute right-2 top-2 z-10" onClick={() => {
+					<Button type="button" variant="outline" size="sm" aria-label={t('workspaceEditor.scriptProperties', { name: script.title, defaultValue: '{{name}} properties' })} aria-expanded={formOpen} className="absolute right-2 top-2 z-10" onClick={() => {
 						setDraft(undefined);
 						setFormOpen(!formOpen);
 					}}>
-						<Settings2 />{formOpen ? 'Done' : 'Edit'}
+						<Settings2 />{formOpen ? t('settings.library.done', 'Done') : t('common.edit', 'Edit')}
 					</Button>
 				) : null}
 				{input !== undefined ? (
 					<PluginScriptFrame script={script} input={input} />
 				) : (
-					<p className="mb-1 text-xs text-destructive">Invalid {script.title} JSON</p>
+					<p className="mb-1 text-xs text-destructive">{t('workspaceEditor.invalidScript', { name: script.title, defaultValue: 'Invalid {{name}} JSON' })}</p>
 				)}
 				{editable && formOpen && script.inputSchema ? (
-					<div role="group" aria-label={`${script.title} properties`} className="mt-2 rounded-md border p-3 text-sm leading-normal">
+					<div role="group" aria-label={t('workspaceEditor.scriptProperties', { name: script.title, defaultValue: '{{name}} properties' })} className="mt-2 rounded-md border p-3 text-sm leading-normal">
 						<ScriptProperties schema={script.inputSchema} value={draft ?? input} onChange={(next) => setDraft(next as Record<string, unknown>)} />
 					</div>
 				) : null}

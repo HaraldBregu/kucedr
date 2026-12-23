@@ -106,7 +106,7 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, r
 		event.stopPropagation();
 		void imported.then((items) => {
 			editorRef.current?.wrapSelection(items.map(({ file: asset, src, image }) => `${image ? '!' : ''}[${asset.name.replace(/\.[^.]+$/, '')}](${src})`).join('\n\n'), '');
-		}).catch((cause: unknown) => setSaveError(cause instanceof Error ? cause.message : 'Unable to add file.'));
+		}).catch((cause: unknown) => setSaveError(cause instanceof Error ? cause.message : t('workspaceEditor.addFileFailed', 'Unable to add file.')));
 	};
 	const openLink = (href: string): void => {
 		if (!file) return;
@@ -284,22 +284,22 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, r
 				<div role="search" className="pointer-events-none w-80 max-w-[calc(100%-8rem)]">
 					<div className="pointer-events-auto space-y-1 rounded-lg border bg-background/70 p-1.5 shadow-sm backdrop-blur-md">
 					<div className="flex min-w-0 items-center gap-1">
-						{kind === 'markdown' ? <Button type="button" variant="ghost" size="icon-sm" className="size-5 shrink-0 rounded-sm" aria-label="Toggle replace" aria-expanded={replaceOpen} onClick={() => setReplaceOpen(!replaceOpen)}>{replaceOpen ? <ChevronDown className="size-3.5" /> : <ChevronRight className="size-3.5" />}</Button> : null}
-						<Input ref={findInputRef} autoFocus aria-label="Find in file" placeholder="Find" value={findQuery} className="h-7 min-w-0 flex-1 rounded-sm bg-muted/40 px-2 text-xs" onChange={(event) => {
+						{kind === 'markdown' ? <Button type="button" variant="ghost" size="icon-sm" className="size-5 shrink-0 rounded-sm" aria-label={t('workspaceEditor.toggleReplace', 'Toggle replace')} aria-expanded={replaceOpen} onClick={() => setReplaceOpen(!replaceOpen)}>{replaceOpen ? <ChevronDown className="size-3.5" /> : <ChevronRight className="size-3.5" />}</Button> : null}
+						<Input ref={findInputRef} autoFocus aria-label={t('workspaceSidebar.findInFile', 'Find in file')} placeholder={t('terminal.find', 'Find')} value={findQuery} className="h-7 min-w-0 flex-1 rounded-sm bg-muted/40 px-2 text-xs" onChange={(event) => {
 							setFindOpen(true);
 							setFindQuery(event.target.value);
 							if (event.target.value) finder.current?.find(event.target.value, 'next'); else finder.current?.clearSearch();
 						}} onKeyDown={(event) => { if (event.key === 'Escape') closeFind(); if (event.key === 'Enter') finder.current?.find(findQuery, event.shiftKey ? 'previous' : 'next'); }} />
-						<Button type="button" variant="ghost" size="icon-sm" className="size-5 shrink-0 rounded-sm" title="Previous match" aria-label="Previous match" disabled={!matchCount} onClick={() => finder.current?.find(findQuery, 'previous')}><ChevronUp className="size-3.5" /></Button>
-						<Button type="button" variant="ghost" size="icon-sm" className="size-5 shrink-0 rounded-sm" title="Next match" aria-label="Next match" disabled={!matchCount} onClick={() => finder.current?.find(findQuery, 'next')}><ChevronDown className="size-3.5" /></Button>
-						<Button type="button" variant="ghost" size="icon-sm" className="size-5 shrink-0 rounded-sm" title="Clear search" aria-label="Clear search" onClick={closeFind}><X className="size-3.5" /></Button>
+						<Button type="button" variant="ghost" size="icon-sm" className="size-5 shrink-0 rounded-sm" title={t('settings.shortcuts.keys.browserFindPrevious', 'Previous match')} aria-label={t('settings.shortcuts.keys.browserFindPrevious', 'Previous match')} disabled={!matchCount} onClick={() => finder.current?.find(findQuery, 'previous')}><ChevronUp className="size-3.5" /></Button>
+						<Button type="button" variant="ghost" size="icon-sm" className="size-5 shrink-0 rounded-sm" title={t('settings.shortcuts.keys.browserFindNext', 'Next match')} aria-label={t('settings.shortcuts.keys.browserFindNext', 'Next match')} disabled={!matchCount} onClick={() => finder.current?.find(findQuery, 'next')}><ChevronDown className="size-3.5" /></Button>
+						<Button type="button" variant="ghost" size="icon-sm" className="size-5 shrink-0 rounded-sm" title={t('settings.filter.clear', 'Clear search')} aria-label={t('settings.filter.clear', 'Clear search')} onClick={closeFind}><X className="size-3.5" /></Button>
 					</div>
 					{kind === 'markdown' && replaceOpen ? <div className="flex min-w-0 items-center gap-1 pl-6 pr-6">
-						<Input aria-label="Replace with" placeholder="Replace" value={replaceText} className="h-7 min-w-0 flex-1 rounded-sm bg-muted/40 px-2 text-xs" onChange={(event) => setReplaceText(event.target.value)} onKeyDown={(event) => { if (event.key === 'Escape') closeFind(); if (event.key === 'Enter') replacer.current?.replace(findQuery, replaceText, event.metaKey || event.ctrlKey); }} />
-						<Button type="button" variant="ghost" size="icon-sm" className="size-5 shrink-0 rounded-sm" title="Replace" aria-label="Replace" disabled={!matchCount} onClick={() => replacer.current?.replace(findQuery, replaceText, false)}><Replace className="size-3.5" /></Button>
-						<Button type="button" variant="ghost" size="icon-sm" className="size-5 shrink-0 rounded-sm" title="Replace all" aria-label="Replace all" disabled={!matchCount} onClick={() => replacer.current?.replace(findQuery, replaceText, true)}><ReplaceAll className="size-3.5" /></Button>
+						<Input aria-label={t('workspaceEditor.replaceWith', 'Replace with')} placeholder={t('workspaceSidebar.replace', 'Replace')} value={replaceText} className="h-7 min-w-0 flex-1 rounded-sm bg-muted/40 px-2 text-xs" onChange={(event) => setReplaceText(event.target.value)} onKeyDown={(event) => { if (event.key === 'Escape') closeFind(); if (event.key === 'Enter') replacer.current?.replace(findQuery, replaceText, event.metaKey || event.ctrlKey); }} />
+						<Button type="button" variant="ghost" size="icon-sm" className="size-5 shrink-0 rounded-sm" title={t('workspaceSidebar.replace', 'Replace')} aria-label={t('workspaceSidebar.replace', 'Replace')} disabled={!matchCount} onClick={() => replacer.current?.replace(findQuery, replaceText, false)}><Replace className="size-3.5" /></Button>
+						<Button type="button" variant="ghost" size="icon-sm" className="size-5 shrink-0 rounded-sm" title={t('workspaceEditor.replaceAll', 'Replace all')} aria-label={t('workspaceEditor.replaceAll', 'Replace all')} disabled={!matchCount} onClick={() => replacer.current?.replace(findQuery, replaceText, true)}><ReplaceAll className="size-3.5" /></Button>
 					</div> : null}
-					{findQuery && matchCount !== null ? <p aria-live="polite" className={`pl-6 pt-1 text-xs ${matchCount ? 'text-muted-foreground' : 'text-destructive'}`}>{matchCount ? `${matchCount} ${matchCount === 1 ? 'match' : 'matches'}` : 'No results'}</p> : null}
+					{findQuery && matchCount !== null ? <p aria-live="polite" className={`pl-6 pt-1 text-xs ${matchCount ? 'text-muted-foreground' : 'text-destructive'}`}>{matchCount ? `${matchCount} ${matchCount === 1 ? t('workspaceEditor.match', 'match') : t('workspaceEditor.matches', 'matches')}` : t('terminal.noMatches', 'No results')}</p> : null}
 					</div>
 				</div>
 			) : null}
@@ -364,11 +364,11 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, r
 
 			</div>
 			{file ? (
-				<footer aria-label="File information" className="flex min-h-8 shrink-0 flex-wrap items-center gap-x-3 gap-y-1 px-2 py-1.5 sm:px-3">
+				<footer aria-label={t('workspaceEditor.fileInformation', 'File information')} className="flex min-h-8 shrink-0 flex-wrap items-center gap-x-3 gap-y-1 px-2 py-1.5 sm:px-3">
 					<div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
 						{typeof file.size === 'number' ? <span>{formatFileSize(file.size)}</span> : null}
-						{kind === 'markdown' ? <span>{words} words</span> : null}
-						{file.updatedAt || file.createdAt ? <time dateTime={file.updatedAt || file.createdAt} aria-label={`${file.updatedAt ? 'Updated' : 'Created'} ${new Date((file.updatedAt || file.createdAt)!).toLocaleString()}`} className="inline-flex items-center gap-1"><History className="size-3" aria-hidden="true" />{new Date((file.updatedAt || file.createdAt)!).toLocaleString()}</time> : null}
+						{kind === 'markdown' ? <span>{t('workspaceEditor.words', { words, defaultValue: '{{words}} words' })}</span> : null}
+						{file.updatedAt || file.createdAt ? <time dateTime={file.updatedAt || file.createdAt} aria-label={t(file.updatedAt ? 'workspaceEditor.updatedAt' : 'workspaceEditor.createdAt', { date: new Date((file.updatedAt || file.createdAt)!).toLocaleString(), defaultValue: `${file.updatedAt ? 'Updated' : 'Created'} {{date}}` })} className="inline-flex items-center gap-1"><History className="size-3" aria-hidden="true" />{new Date((file.updatedAt || file.createdAt)!).toLocaleString()}</time> : null}
 					</div>
 					<Popover>
 						<PopoverTrigger asChild>
@@ -386,7 +386,7 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, r
 					{kind === 'markdown' ? (
 						<LayoutGroup id="workspace-markdown-mode">
 							<ButtonGroup role="group" aria-label={t('workspaceSidebar.markdownView', 'Markdown view')}>
-								{([{ mode: 'source', label: 'Raw' }, { mode: 'preview', label: 'Text' }] as const).map(({ mode, label }) => {
+								{([{ mode: 'source', label: t('workspaceEditor.raw', 'Raw') }, { mode: 'preview', label: t('settings.embedding.input', 'Text') }] as const).map(({ mode, label }) => {
 									const active = visibleMarkdownMode === mode;
 									return (
 										<Button

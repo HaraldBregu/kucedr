@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import i18next from 'i18next';
 import { useTranslation } from 'react-i18next';
 import type { AccountUsage } from '@shared/auth_types';
 import { AlertCircle, LoaderCircle } from 'lucide-react';
@@ -31,8 +32,8 @@ const AccountPage: React.FC = () => {
 		void window.auth
 			.usage()
 			.then(setUsage)
-			.catch((cause) => setError(cause instanceof Error ? cause.message : t('settings.account.usageFailed', 'Could not load usage.')));
-	}, [signedIn, t]);
+			.catch((cause) => setError(cause instanceof Error ? cause.message : i18next.t('settings.account.usageFailed', 'Could not load usage.')));
+	}, [signedIn]);
 
 	return (
 		<SettingsPageShell>

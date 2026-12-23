@@ -136,7 +136,7 @@ export function Chat({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: (b
 									{dictating ? null : (
 										<AttachmentButton
 											disabled={speech.busy || files.accept === ''}
-											disabledReason={files.accept === '' ? "This model doesn't accept files." : undefined}
+											disabledReason={files.accept === '' ? t('slash.noFiles', "This model doesn't accept files.") : undefined}
 											onLibrarySelect={() => setLibrary(true)}
 											className="size-7 rounded-md"
 										/>

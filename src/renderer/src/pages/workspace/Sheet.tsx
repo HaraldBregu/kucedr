@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import i18next from 'i18next';
 import { read, utils, type WorkBook } from 'xlsx';
 import { Table, TableBody, TableCell, TableRow } from '@/components/ui/table';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -57,7 +58,7 @@ export function SheetViewer({ path, revision, zoom, query, onMatchCount, ref }: 
 				setSheet((current) => (next.SheetNames.includes(current) ? current : (next.SheetNames[0] ?? '')));
 			})
 			.catch((cause: unknown) => {
-				if (active) setError(cause instanceof Error ? cause.message : 'Unable to open file.');
+				if (active) setError(cause instanceof Error ? cause.message : i18next.t('workspaceSidebar.fileError', 'Unable to open file.'));
 			});
 		return () => { active = false; };
 	}, [path, revision]);

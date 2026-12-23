@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import i18next from 'i18next';
 import { renderAsync } from 'docx-preview';
 import { handleExternalLinkClick } from '@/lib/external-links';
 
@@ -12,7 +13,7 @@ export function DocxViewer({ path, zoom }: { readonly path: string; readonly zoo
 		void window.agent.readWorkspaceAsset(path)
 			.then(({ data }) => (active && ref.current ? renderAsync(data, ref.current, undefined, { useBase64URL: true, renderAltChunks: false }) : undefined))
 			.catch((cause: unknown) => {
-				if (active) setError(cause instanceof Error ? cause.message : 'Unable to open file.');
+				if (active) setError(cause instanceof Error ? cause.message : i18next.t('workspaceSidebar.fileError', 'Unable to open file.'));
 			});
 		return () => { active = false; };
 	}, [path]);
