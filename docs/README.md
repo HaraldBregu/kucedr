@@ -43,6 +43,7 @@ These guides describe the checked-in implementation; provider availability and o
 - [Supabase](SUPABASE.md): account infrastructure and local backend setup.
 - [Releasing](RELEASING.md): release entry point and deployment references.
 - [Security](../SECURITY.md): security policy and vulnerability reporting.
+- [Audit fixes, December 2026](AUDIT_FIXES.md): what the review of the whole application found and changed, by area.
 - [Agent review](AGENT_REVIEW.md): engineering review of the agent runtime; consult current source before treating findings as current defects.
 
 ## Keep documentation current
