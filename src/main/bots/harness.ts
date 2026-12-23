@@ -1112,23 +1112,25 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 			if (this.leaving) return;
 			this.drop(job.session);
 			const open = this.jobs.get(job.session) === job && job.status === 'running';
-			const error = stopped ? 'The run was stopped.' : failure;
 			// Results from bots this one handed work to wake it again in the same chat, also when its run failed; a question it has goes first.
-			if (open && !stopped && (error || !job.question) && job.inbox.length) {
+			if (open && !stopped && (failure || !job.question) && job.inbox.length) {
 				withinWorkspace(job.workspaceId, () => this.runJob(job.bot, job.inbox.join('\n\n'), job.session, job.callers, job.callerSession, { reported: true }));
 				return;
 			}
 			if (run) this.endRun(run, stopped ? undefined : failure, endedAt);
 			if (!open) return;
-			// What it handed on does not take up again what the user stopped.
-			if (stopped) this.hush(job.session);
+			if (stopped) {
+				this.endJob(job);
+				this.saveWork();
+				return;
+			}
 			const name = listBots().find((item) => item.id === job.bot)?.name ?? job.bot;
-			const kind = error ? 'error' : job.question ? 'question' : 'reply';
-			this.settleJob(job, name, kind, error ?? job.question ?? reply ?? '');
+			const kind = failure ? 'error' : job.question ? 'question' : 'reply';
+			this.settleJob(job, name, kind, failure ?? job.question ?? reply ?? '');
 			// A question is not an end, nor is what it says while work it handed on goes on, and what another user's bot asked for starts
 			// nothing here.
-			if (kind !== 'question' && !stopped && !isRemote(job.callers) && !this.active(job))
-				this.ended(job.bot, job.workspaceId, job.session, this.chains.get(job.session) ?? [], Date.parse(job.startedAt), reply, error, job.own, endedAt);
+			if (kind !== 'question' && !isRemote(job.callers) && !this.active(job))
+				this.ended(job.bot, job.workspaceId, job.session, this.chains.get(job.session) ?? [], Date.parse(job.startedAt), reply, failure, job.own, endedAt);
 		};
 	}
 
