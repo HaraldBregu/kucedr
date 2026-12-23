@@ -129,7 +129,7 @@ export function Chat({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: (b
 						onVoiceConfirm={() => void speech.confirm()}
 						onFilesChange={files.add}
 						filesAccept={files.accept}
-						header={agent.replyTo ? <ReplyPreview content={agent.replyTo.content} onCancel={agent.clearReply} /> : undefined}
+						header={agent.replyTo ? <ReplyPreview name={bot.name} content={agent.replyTo.content} onCancel={agent.clearReply} /> : undefined}
 						belowContent={
 							<div className="flex items-center justify-between pt-0.5">
 								<div className="flex items-center gap-1.5">

@@ -538,7 +538,7 @@ function PageContent(): ReactElement {
 						onEditorReady={setEditor}
 						header={
 							agent.replyTo ? (
-								<ReplyPreview content={agent.replyTo.content} onCancel={agent.clearReply} />
+								<ReplyPreview name={(agent.bot ?? startedBot)?.name} content={agent.replyTo.content} onCancel={agent.clearReply} />
 							) : undefined
 						}
 						belowContent={
