@@ -13,13 +13,16 @@ export async function* settle(
 	run: AsyncGenerator<RuntimeEvent>
 ): AsyncGenerator<RuntimeEvent> {
 	let terminal = false;
+	const timedOut = (): boolean => signal.reason instanceof DOMException && signal.reason.name === 'TimeoutError';
 	try {
 		for await (const event of run) {
 			tryAppendRun(session, event);
 			yield event;
 			if (event.type === 'run_finished') terminal = true;
 		}
-	} catch (error) {
+		if (!terminal && timedOut()) throw signal.reason;
+	} catch (failure) {
+		const error = timedOut() ? signal.reason : failure;
 		if (error instanceof ModelCallRefused) {
 			const content = 'Execution budget exhausted; the model was not called again.';
 			session.finalText = content;
@@ -48,11 +51,7 @@ export async function* settle(
 		tryAppendRun(session, errorEvent);
 		yield errorEvent;
 		if (!terminal) {
-			session.stopReason = signal.aborted
-				? signal.reason instanceof DOMException && signal.reason.name === 'TimeoutError'
-					? 'timeout'
-					: 'cancelled'
-				: 'error';
+			session.stopReason = signal.aborted ? (timedOut() ? 'timeout' : 'cancelled') : 'error';
 			const event = { type: 'run_finished', result: toResult(session, 'success') } as const;
 			tryAppendRun(session, event);
 			yield event;
@@ -61,11 +60,7 @@ export async function* settle(
 		return;
 	}
 	if (!terminal) {
-		session.stopReason = signal.aborted
-			? signal.reason instanceof DOMException && signal.reason.name === 'TimeoutError'
-				? 'timeout'
-				: 'cancelled'
-			: 'error';
+		session.stopReason = signal.aborted ? 'cancelled' : 'error';
 		const event = { type: 'run_finished', result: toResult(session, 'success') } as const;
 		tryAppendRun(session, event);
 		yield event;

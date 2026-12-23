@@ -662,7 +662,7 @@ async function* loop(
 					cachedTokens: turn.usage?.cachedTokens,
 					cacheWriteTokens: turn.usage?.cacheWriteTokens,
 				}, input.runId, turn.stopReason === 'max_tokens');
-				signal.throwIfAborted();
+				if (signal.aborted) return;
 				if (
 					!synthesisOnly &&
 					!isExhausted(session) &&
