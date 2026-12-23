@@ -145,10 +145,11 @@ const runCline: SdkAdapter = async (run, io) => {
 				.catch(() => [])
 		: [];
 	const cwd = run.worktree && !run.readOnly ? await worktree(run.home, sessionId, run.cwd, io) : run.cwd;
+	process.chdir(cwd);
 	const skills = run.skills ?? [];
 	// Cline's plan mode: it reads and edits nothing. Without the runtime's guard against commands that write, it runs none.
 	const edits = !run.readOnly && !run.plan;
-	const system = [run.system, run.plan ? PLAN : ''].filter(Boolean).join('\n\n');
+	const system = [run.system, `You work in the folder ${cwd}. Give paths in full.`, run.plan ? PLAN : ''].filter(Boolean).join('\n\n');
 	const tools = createDefaultTools({
 		executors: { ...createDefaultExecutors(), skills: skillsExecutor(skills) },
 		cwd,
@@ -210,7 +211,8 @@ const runCline: SdkAdapter = async (run, io) => {
 			return approved ? { approved } : { approved, reason: 'The user declined this.' };
 		},
 		consumePendingUserMessage: () => steering.splice(0).join('\n\n') || undefined,
-		...(system ? { systemPrompt: system } : {}),
+		systemPrompt: system,
+		toolContextMetadata: { modelSupportsImages: !info?.capabilities || info.capabilities.includes('images') },
 		...(history.length ? { initialMessages: history } : {}),
 	});
 	io.saveSession(sessionId);
