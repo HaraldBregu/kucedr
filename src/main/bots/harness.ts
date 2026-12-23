@@ -942,7 +942,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 	// from there. by: that chat; quiet: nobody here is told; another user's bot always is.
 	private endJob(job: JobRecord, by?: string, quiet = false): void {
 		const awaited = this.active(job);
-		const ended: JobRecord = { ...job, status: 'stopped', finishedAt: new Date().toISOString() };
+		const ended: JobRecord = { ...job, report: undefined, status: 'stopped', finishedAt: new Date().toISOString() };
 		this.jobs.set(job.session, ended);
 		for (const ask of job.open?.splice(0) ?? []) ask.resolve({ approved: false });
 		this.hush(job.session);
