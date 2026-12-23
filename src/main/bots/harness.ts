@@ -312,6 +312,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		const workspace = currentWorkspace();
 		const bot = this.botOf(workspace.sessions, sessionId);
 		if (!bot) throw new Error('The bot of this chat was deleted.');
+		if ((bot.workspace ?? DEFAULT_WORKSPACE) !== workspace.id) throw new Error(`${bot.name} was moved to another workspace. Start a new chat with it there.`);
 		if (this.isTerminal(sessionId)) throw new Error('This chat is a terminal: its coding agent answers there.');
 		if (!options.internal && !this.jobs.get(sessionId)?.reported) this.woken.delete(sessionId);
 		if (options.internal) for (const job of this.jobs.values()) if (job.callerSession === sessionId && job.report === options.internal) job.report = undefined;
