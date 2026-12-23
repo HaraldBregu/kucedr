@@ -133,7 +133,6 @@ const startedEarly = !isPrivacyEnabled() && !isVaultEnabled();
 if (startedEarly) {
 	botHarness.start();
 	agentService.start(logger);
-	startRagSchedule(logger);
 }
 privacyChanged.on('change', (state) => eventBus.broadcast(AppChannels.privacyChanged, state));
 let wasLocked = isLocked();
@@ -329,8 +328,8 @@ app.whenReady().then(async () => {
 		await configurePrivacy();
 		botHarness.start();
 		agentService.start(logger);
-		startRagSchedule(logger);
 	}
+	startRagSchedule(logger);
 	resumeSchedules();
 	watchIdle();
 	watchPasswordLock();

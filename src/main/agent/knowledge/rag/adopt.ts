@@ -5,10 +5,11 @@ import { ragService } from './service';
 import type { RagManifest } from './types';
 
 export function adoptRagManifest(configuration: RagConfiguration): RagManifest | undefined {
-	const manifest = readRagManifest(configuration.indexName);
-	if (!manifest?.embeddingRecipient) return manifest;
-	const { providerId, modelId, indexName, embeddingRecipient } = manifest;
+	let manifest: RagManifest | undefined;
 	try {
+		manifest = readRagManifest(configuration.indexName);
+		if (!manifest?.embeddingRecipient) return manifest;
+		const { providerId, modelId, indexName, embeddingRecipient } = manifest;
 		const service = ragService(providerId, modelId);
 		if (
 			embeddingRecipient === service ||
