@@ -74,6 +74,7 @@ import type {
 	AgentUserInputScope,
 	WorkspaceChangeEvent,
 	WorkspaceTreeEntry,
+	ModelReasoningEffort,
 } from './agent_types';
 import type {
 	AgentToolConfiguration,
@@ -216,7 +217,7 @@ export interface AgentApi {
 	openSessionFolder: (sessionId: string) => Promise<void>;
 	renameSession: (sessionId: string, title: string) => Promise<void>;
 	pinSession: (sessionId: string, pinned: boolean) => Promise<void>;
-	getSessionModel: (sessionId: string) => Promise<{ providerId: string; modelId: string } | undefined>;
+	getSessionModel: (sessionId: string) => Promise<{ providerId: string; modelId: string; effort?: ModelReasoningEffort } | undefined>;
 	setSessionModel: (sessionId: string, model: { providerId: string; modelId: string }) => Promise<boolean>;
 	moveSession: (sessionId: string, workspaceId: string) => Promise<void>;
 	categorizeSession: (sessionId: string, category: string | null) => Promise<void>;

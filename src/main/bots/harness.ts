@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
-import type { AgentResponseEvent, AgentSessionSnapshot, AgentSessionSummary } from '../../shared/agent_types';
+import type { AgentResponseEvent, AgentSessionSnapshot, AgentSessionSummary, ModelReasoningEffort } from '../../shared/agent_types';
 import type { Bot, BotRun, BotStatus } from '../../shared/bot';
 import { botIds } from '../../shared/bot_ids';
 import { BOT_PAUSE_AFTER, taskPaused } from '../../shared/bot_paused';
@@ -14,7 +14,7 @@ import { mainCall } from '../../shared/main_call';
 import type { MemoryRoute, MemoryService } from '../../shared/memory_types';
 import type { BotMessage } from '../../shared/messaging';
 import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
-import { getModelId } from '../agent/agent_store';
+import { getModelId, getProviderId } from '../agent/agent_store';
 import { harnessPromptCapabilities } from '../agent/attachments';
 import { Chats, type RunOptions, type RunPlan } from '../agent/chats';
 import { ExecutionBudget } from '../agent/execution/budget';
@@ -259,6 +259,18 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		return this.botOf(currentWorkspace().sessions, sessionId)?.model;
 	}
 
+	// The bot's effort holds while the chat runs the bot's model, the app's default when it has none; another model uses the chat's own effort.
+	private effortOf(bot: Bot, modelId?: string): ModelReasoningEffort | undefined {
+		return modelId === (bot.model?.modelId ?? getModelId()) ? bot.effort : undefined;
+	}
+
+	override shownModel(sessionId: string): ReturnType<Chats<BotRunOptions>['shownModel']> {
+		const model = this.getSessionModel(sessionId);
+		const bot = this.botOf(currentWorkspace().sessions, sessionId);
+		const effort = bot && this.effortOf(bot, model?.modelId ?? getModelId());
+		return effort ? { providerId: getProviderId() ?? '', modelId: getModelId() ?? '', ...model, effort } : model;
+	}
+
 	protected override coded(sessionId: string): boolean {
 		return this.botOf(currentWorkspace().sessions, sessionId)?.harness !== undefined;
 	}
@@ -327,8 +339,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		const modelId = options.model ?? options.modelId;
 		const input: RuntimeInput = {
 			...this.input(record, {
-				// The bot's effort holds while the chat runs the bot's model, the app's default when it has none; another model uses the chat's own effort.
-				effort: bot.effort && modelId === (bot.model?.modelId ?? getModelId()) ? bot.effort : options.effort,
+				effort: this.effortOf(bot, modelId) ?? options.effort,
 				toolsAllow: options.toolsAllow,
 				toolsDeny: [...(options.toolsDeny ?? []), ...this.off(bot)],
 				...(bot.harness ? { capabilities: harnessPromptCapabilities(bot.harness.id), persist: true } : {}),

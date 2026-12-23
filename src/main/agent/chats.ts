@@ -52,6 +52,7 @@ import type {
 	AgentRunOptions,
 	AgentSessionSnapshot,
 	AgentSessionSummary,
+	ModelReasoningEffort,
 } from '../../shared/agent_types';
 import type { AgentToolProfileId } from '../../shared/agent_tools';
 import { AgentChannels } from '../../shared/ipc_channels_definitions';
@@ -674,6 +675,11 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 			this.model(sessionId) ??
 			(sessionStarter(sessions, sessionId) || channelSession(sessionId) ? undefined : lastModel(sessions, sessionId))
 		);
+	}
+
+	// What a chat's model button shows; effort: the one its runs use whatever is picked there.
+	shownModel(sessionId: string): (MemoryRoute & { effort?: ModelReasoningEffort }) | undefined {
+		return this.getSessionModel(sessionId);
 	}
 
 	setSessionModel(sessionId: string, model: MemoryRoute): boolean {
