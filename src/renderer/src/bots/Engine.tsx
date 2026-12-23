@@ -78,10 +78,13 @@ export function Engine({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: 
 		.filter((agent) => programs.includes(agent.id) || agent.id === harness?.id)
 		.map((agent) => (agent.id === 'claude' && claude.models.length ? { ...agent, models: claude.models } : agent));
 	const ready = harness?.terminal ? terminals : signed;
+	// In a terminal OpenCode takes an effort only with a model picked for it.
 	const levelsFor = (id: string, modelId: string): Exclude<CodingThinkingLevel, 'off'>[] =>
-		(ready.find((agent) => agent.id === id)?.models.find((item) => item.id === modelId)?.thinkingLevels ?? CODING_THINKING_LEVELS).filter(
-			(level): level is Exclude<CodingThinkingLevel, 'off'> => level !== 'off'
-		);
+		harness?.terminal && id === 'opencode' && !modelId
+			? []
+			: (ready.find((agent) => agent.id === id)?.models.find((item) => item.id === modelId)?.thinkingLevels ?? CODING_THINKING_LEVELS).filter(
+					(level): level is Exclude<CodingThinkingLevel, 'off'> => level !== 'off'
+				);
 	const efforts = harness ? { levels: levelsFor(harness.id, harness.modelId ?? ''), fallback: undefined } : effortLevels(groups, model.providerId, model.modelId);
 	const effort = harness ? (harness.effort === 'off' ? undefined : harness.effort) : bot.effort;
 

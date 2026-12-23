@@ -261,7 +261,11 @@ export function BotEdit({
 	const ready = harness?.terminal ? terminals : signed;
 	const agent = ready.find((group) => group.id === harness?.id);
 	// A coding agent's efforts are its model's own; none picked leaves the agent's effort in Settings > Coding.
-	const thinking = (agent?.models.find((item) => item.id === harness?.modelId)?.thinkingLevels ?? CODING_THINKING_LEVELS).filter((level) => level !== 'off');
+	// In a terminal OpenCode takes one only with a model picked for it.
+	const thinking =
+		harness?.terminal && harness.id === 'opencode' && !harness.modelId
+			? []
+			: (agent?.models.find((item) => item.id === harness?.modelId)?.thinkingLevels ?? CODING_THINKING_LEVELS).filter((level) => level !== 'off');
 	const efforts = harness ? { levels: thinking, fallback: undefined } : effortLevels(groups, model.providerId, model.modelId);
 	// Every speech-to-text model, each provider with the choice to go back to the one in Settings.
 	const speech = providerIdsFor('speech-to-text').map((id) => ({ id, models: [{ id: '', name: t('bots.harnessModel', 'Default') }, ...providerModels(id, 'speech-to-text')] }));
