@@ -279,8 +279,8 @@ required. Filesystem policy should:
   failure or restore the prior value.
 - Local-command MCP arguments are split on whitespace once the field is edited, so an argument
   with a space cannot be typed there. Saving any other field keeps the arguments as they are.
-- Some Account, MCP and provider copy remains hardcoded in English while most Settings copy
-  uses the translation catalogs.
+- Errors and confirmation dialogs written by the main process are in English only; the pages
+  themselves use the translation catalogs.
 
 ## Implementation reference
 

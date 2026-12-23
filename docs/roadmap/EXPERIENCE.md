@@ -96,9 +96,8 @@ switch. A click does nothing when every window is closed.
   the surveyed size (131 chats, 43 MB) that is enough. An index, using the built-in SQLite the
   knowledge store already uses, comes when a search takes longer than about a third of a second.
 - _Complications._ Saved messages have no ids; the chat view numbers them by position after
-  filtering, so search has to return the same position. The strings in `Search.tsx` are hard-coded
-  English. If data is encrypted at rest (1.3), search runs after decryption, which a direct read
-  handles and an index would not without more work.
+  filtering, so search has to return the same position. If data is encrypted at rest (1.3), search
+  runs after decryption, which a direct read handles and an index would not without more work.
 - _Open decision._ Recommended: search what the user and the assistant wrote, not tool output.
 - _Check._ A word known to be in an old chat is found, and opening the result lands on that message.
 

@@ -109,7 +109,7 @@ All of these are in the roadmap already. The test moves them up.
 | # | Item | Why the studio needs it | Size |
 | --- | --- | --- | --- |
 | 21.14 | [Masking checked in the running app](SECURITY.md) | Tax codes and IBANs are in every client file. The check is in step 1 already | S |
-| 7.1 | [Complete Italian](LANGUAGES.md) | About 270 strings in screens and 38 in dialogs are still English | M |
+| 7.1 | [Complete Italian](LANGUAGES.md) | The screens are done; about 38 dialog and error texts of the main process are still English | M |
 | 15.6 | [Local models with a usable context](LOCAL.md) | The one recorded local run was cut to 4,098 tokens | S, then M |
 | 15.3 | [Local knowledge](LOCAL.md) | Search over the client's folders sends text to a hosted embedding model today | M |
 | 13.9 | [Local-only switch](SHIELD.md) | "Nothing leaves this computer" needs a switch and its capture | M |
