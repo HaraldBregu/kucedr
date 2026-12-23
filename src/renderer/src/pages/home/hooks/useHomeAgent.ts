@@ -320,7 +320,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 				let responseSoundPlayed = false;
 				const onEvent = (event: AgentResponseEvent): void => {
 					if (event.agentId !== HOME_AGENT_ID) return;
-					if (event.type === 'follow_up' && requestIdRef.current === requestId)
+					if (event.type === 'follow_up')
 						updateFollowUps(
 							followUpsRef.current.filter((followUp) => followUp.id !== event.id)
 						);
@@ -370,27 +370,29 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 				playSound('send');
 				response = await agent.send(trimmed, runtimeOptions, onEvent);
 				clearDraft();
-				if (activeRunIdRef.current === runId) activeRunIdRef.current = undefined;
+				const shown = activeRunIdRef.current === runId;
+				if (shown) activeRunIdRef.current = undefined;
 				if (requestIdRef.current === requestId) requestActiveRef.current = false;
 				if (isCurrentSession() && !stoppedRunIdsRef.current.has(runId)) {
 					setIsLoading(false);
 					dispatchChat({ type: 'complete_active', response, completedAtMs: Date.now() });
 				}
-				if (requestIdRef.current === requestId && isCurrentSession()) {
+				if (shown && isCurrentSession()) {
 					if (followUpsRef.current.length > 0) sendFollowUps();
 					else if (unreadRunRef.current) retryHistory();
 				}
 				return true;
 			} catch (error) {
-				if (activeRunIdRef.current === runId) activeRunIdRef.current = undefined;
+				const shown = activeRunIdRef.current === runId;
+				if (shown) activeRunIdRef.current = undefined;
 				if (requestIdRef.current === requestId) requestActiveRef.current = false;
 				if (currentSessionIdRef.current === sessionId && !stoppedRunIdsRef.current.has(runId)) {
-					if (requestIdRef.current === requestId) restoreFollowUps();
+					if (shown) restoreFollowUps();
 					setIsLoading(false);
 					const message = error instanceof Error ? error.message : 'Agent request failed.';
 					dispatchChat({ type: 'error_active', errorText: message, completedAtMs: Date.now() });
 					failedSessionRef.current = resolvedSessionRef.current?.sessionId;
-					if (requestIdRef.current === requestId && unreadRunRef.current) retryHistory();
+					if (shown && unreadRunRef.current) retryHistory();
 				}
 				return false;
 			} finally {
@@ -717,6 +719,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 			requestIdRef.current += 1;
 			resolvedSessionRef.current = undefined;
 			requestActiveRef.current = false;
+			activeRunIdRef.current = undefined;
 		};
 	}, []);
 
