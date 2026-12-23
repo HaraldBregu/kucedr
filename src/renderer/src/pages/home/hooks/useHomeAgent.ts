@@ -34,6 +34,8 @@ type WindowWithOptionalAgent = Window & {
 
 type FollowUp = AgentFollowUp & { readonly held?: boolean };
 
+const sentRuns = new Map<string, { sessionId: string; followUps: FollowUp[] }>();
+
 const DRAFT_DELAY_MS = 400;
 
 function getAgentApi(): Window['agent'] | undefined {
@@ -103,16 +105,22 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 			0
 		);
 	}, [updateFollowUps]);
+	const leaveFollowUps = useCallback((): void => {
+		const left = followUpsRef.current.filter((followUp) => !followUp.held);
+		const run = [...sentRuns.values()].findLast((item) => item.sessionId === draftRef.current.sessionId);
+		if (run && left.length > 0) run.followUps = left;
+	}, []);
 	useEffect(() => {
 		currentSessionIdRef.current = sessionId;
 		unreadRunRef.current = false;
 		elsewhereRunIdRef.current = undefined;
-		updateFollowUps([]);
+		leaveFollowUps();
+		updateFollowUps([...sentRuns.values()].flatMap((run) => (run.sessionId === sessionId ? run.followUps.splice(0) : [])));
 		setReplyTo(null);
 		flushDraft();
 		if (adoptedSessionIdRef.current !== sessionId) setInput(readDraft(sessionId));
 		adoptedSessionIdRef.current = undefined;
-	}, [flushDraft, sessionId, updateFollowUps]);
+	}, [flushDraft, leaveFollowUps, sessionId, updateFollowUps]);
 	useEffect(() => {
 		const text = [...followUpsRef.current.flatMap((followUp) => (followUp.held ? [followUp.text] : [])), input].filter(Boolean).join('\n\n');
 		draftRef.current = {
@@ -198,6 +206,8 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 			requestActiveRef.current = true;
 			activeRunIdRef.current = runId;
 			sentRunIdsRef.current.add(runId);
+			const run = { sessionId, followUps: [] as FollowUp[] };
+			sentRuns.set(runId, run);
 			localInteractionRef.current = true;
 			const submittedAtMs = Date.now();
 			const held = draftRef.current.text;
@@ -314,13 +324,16 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 				let responseSoundPlayed = false;
 				const onEvent = (event: AgentResponseEvent): void => {
 					if (event.agentId !== HOME_AGENT_ID) return;
-					if (event.type === 'follow_up')
+					if (event.type === 'follow_up') {
 						updateFollowUps(
 							followUpsRef.current.filter((followUp) => followUp.id !== event.id)
 						);
+						run.followUps = run.followUps.filter((followUp) => followUp.id !== event.id);
+					}
 					if (event.type === 'run_started') {
 						clearDraft();
 						resolvedSessionId = event.sessionId;
+						run.sessionId = event.sessionId;
 						if (pick) savePick(sessionId);
 						if (event.sessionId !== sessionId) {
 							resolvedSessionRef.current = { requestId, sessionId: event.sessionId };
@@ -390,6 +403,9 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 				}
 				return false;
 			} finally {
+				sentRuns.delete(runId);
+				if (run.followUps.length > 0)
+					saveDraft(run.sessionId, [...run.followUps.map((followUp) => followUp.text), readDraft(run.sessionId, workspaceId)].filter(Boolean).join('\n\n'), workspaceId);
 				restoreDraft();
 				const resolved = resolvedSessionRef.current;
 				if (resolved?.requestId === requestId) {
@@ -603,6 +619,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 				});
 				if (!active) {
 					if (followUpsRef.current.some((followUp) => followUp.held)) sendFollowUps();
+					else restoreFollowUps();
 					return;
 				}
 				activeRunIdRef.current = active.runId;
@@ -718,12 +735,13 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 
 	useEffect(() => {
 		return () => {
+			leaveFollowUps();
 			requestIdRef.current += 1;
 			resolvedSessionRef.current = undefined;
 			requestActiveRef.current = false;
 			activeRunIdRef.current = undefined;
 		};
-	}, []);
+	}, [leaveFollowUps]);
 
 	useEffect(() => {
 		const newChat = (): void => {

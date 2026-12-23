@@ -1,5 +1,5 @@
 import { drafts } from './all';
 
-export function readDraft(sessionId: string): string {
-	return drafts()[sessionId]?.text ?? '';
+export function readDraft(sessionId: string, workspaceId?: string): string {
+	return drafts(workspaceId)[sessionId]?.text ?? '';
 }
