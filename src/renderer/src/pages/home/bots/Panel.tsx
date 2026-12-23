@@ -354,10 +354,7 @@ export function BotPanel({
 				open
 				bot={setup}
 				runs={bot.runs}
-				onSaved={(saved) => {
-					setSetup((current) => (current?.id === saved.id ? saved : current));
-					load();
-				}}
+				onSaved={(saved) => setSetup((current) => (current?.id === saved.id ? saved : current))}
 				toolbar={toggle}
 				top={
 					<>
