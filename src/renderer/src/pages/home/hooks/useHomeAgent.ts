@@ -462,42 +462,46 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 		[sendPrompt]
 	);
 
-	const editUserMessage = useCallback(
-		async (messageId: string, userOffsetFromEnd: number, content: string): Promise<boolean> => {
+	const editStored = useCallback(
+		async (messageId: string, content?: string): Promise<boolean | undefined> => {
 			const agent = getAgentApi();
 			if (!agent) return false;
-			const shown = chatState.messages.filter((message) => message.role === 'user').length;
-			const stored = historyToChatMessages(
-				(await agent.getSessionSnapshot(sessionId)).messages
-			).filter((message) => message.role === 'user').length;
-			if (stored !== shown) return false;
-			const updated = await agent.editUserMessage(sessionId, userOffsetFromEnd, content);
-			if (!updated) return false;
-			return sendPrompt(content, [], { replaceMessageId: messageId });
+			const { messages, activeRun } = await agent.getSessionSnapshot(sessionId);
+			const stored = historyToChatMessages(messages).filter((message) => message.role === 'user');
+			const at = stored.findIndex(({ id }) => id === messageId);
+			if (at < 0) return undefined;
+			if (
+				(!activeRun || activeRun.status === 'cancelling') &&
+				stored.every(({ id }) => chatState.messages.some((message) => message.id === id))
+			)
+				return agent.editUserMessage(sessionId, stored.length - 1 - at, content);
+			retryHistory();
+			return false;
 		},
-		[chatState.messages, sendPrompt, sessionId]
+		[chatState.messages, retryHistory, sessionId]
+	);
+
+	const editUserMessage = useCallback(
+		async (messageId: string, content: string): Promise<boolean> =>
+			(await editStored(messageId, content)) ? sendPrompt(content, [], { replaceMessageId: messageId }) : false,
+		[editStored, sendPrompt]
 	);
 
 	const regenerate = useCallback(
 		async (agentMessageId: string): Promise<boolean> => {
-			const agent = getAgentApi();
 			const index = chatState.messages.findIndex((message) => message.id === agentMessageId);
 			const user = chatState.messages.slice(0, index).findLast((message) => message.role === 'user');
-			if (!agent || user?.role !== 'user') return false;
-			const users = chatState.messages.filter((message) => message.role === 'user');
-			const stored = historyToChatMessages(
-				(await agent.getSessionSnapshot(sessionId)).messages
-			).filter((message) => message.role === 'user');
-			const at = stored.findIndex(({ id }) => id === user.id);
-			const resend = at < 0 && user === users.at(-1);
-			if (!resend && (at < 0 || !(await agent.editUserMessage(sessionId, stored.length - 1 - at)))) return false;
+			if (user?.role !== 'user') return false;
+			const edited = await editStored(user.id);
+			const resend = edited === undefined && user === chatState.messages.findLast((message) => message.role === 'user');
+			if (!edited && !resend) return false;
 			return sendPrompt(
 				user.content,
 				resend ? (user.attachments ?? []).flatMap((attachment) => attachment.file ?? []) : [],
 				{ replaceMessageId: user.id, preserveInput: true, resend }
 			);
 		},
-		[chatState.messages, sendPrompt, sessionId]
+		[chatState.messages, editStored, sendPrompt]
 	);
 
 	// useEffect(() => {

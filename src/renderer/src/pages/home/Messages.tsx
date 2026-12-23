@@ -27,11 +27,7 @@ export const Messages = memo(function Messages({
 	readonly isLoading: boolean;
 	readonly voiceMode: boolean;
 	readonly activeAgentId?: string;
-	readonly onEdit: (
-		messageId: string,
-		userOffsetFromEnd: number,
-		content: string
-	) => Promise<boolean>;
+	readonly onEdit: (messageId: string, content: string) => Promise<boolean>;
 	readonly onReply: (message: { id: string; content: string }) => void;
 	readonly onRegenerate: (messageId: string) => Promise<boolean>;
 	readonly onContinue: (prompt: string) => void;
@@ -47,15 +43,7 @@ export const Messages = memo(function Messages({
 	useEffect(() => {
 		latest.current = { messages, onEdit, onRegenerate };
 	});
-	const edit = useCallback((messageId: string, content: string): Promise<boolean> => {
-		const current = latest.current;
-		const index = current.messages.findIndex((message) => message.id === messageId);
-		return current.onEdit(
-			messageId,
-			current.messages.slice(index + 1).filter((message) => message.role === 'user').length,
-			content
-		);
-	}, []);
+	const edit = useCallback((messageId: string, content: string): Promise<boolean> => latest.current.onEdit(messageId, content), []);
 	const regenerate = useCallback(
 		async (messageId: string): Promise<void> => {
 			const current = latest.current;
