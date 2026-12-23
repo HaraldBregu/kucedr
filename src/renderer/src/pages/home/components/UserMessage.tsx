@@ -139,7 +139,7 @@ export function UserMessage({
 									className="rounded-full"
 									aria-label="Submit edit"
 									title="Submit edit"
-									disabled={isSaving || !draft.trim()}
+									disabled={isSaving || !canEdit || !draft.trim()}
 								>
 									<ArrowUp className="size-4" />
 								</Button>
