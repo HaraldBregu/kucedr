@@ -19,6 +19,7 @@ import {
 import type { AgentModule, HostIO, SdkAdapter } from '../host/protocol';
 import { callTool } from '../host/tools';
 import { hidden } from './hidden';
+import { shorten } from './shorten';
 import { skillsExecutor } from '../skills/executor';
 import { packageVersion } from '../version';
 
@@ -171,10 +172,12 @@ const runCline: SdkAdapter = async (run, io) => {
 		openAiCodex: { accessToken: token.apiKey, ...(token.accountId ? { accountId: token.accountId } : {}) },
 	});
 	const steering: string[] = [];
+	const info = (await Llms.getModelsForProvider(providerId))[modelId];
 	const agent = new Agent({
 		providerId,
 		modelId,
 		apiKey: token.apiKey,
+		prepareTurn: shorten(info?.maxInputTokens ?? info?.contextWindow ?? 128_000),
 		...(run.thinking === 'off' ? {} : { reasoningEffort: run.thinking }),
 		// Cline's --retries: the mistakes in a row it makes before it stops.
 		...(run.retries ? { execution: { maxConsecutiveMistakes: run.retries } } : {}),
