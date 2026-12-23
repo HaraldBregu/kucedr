@@ -114,11 +114,11 @@ const logout: AgentModule['logout'] = async (home) => {
 };
 
 // Codex's app server, the protocol its own apps use: approvals, steering and interrupts go through it.
-const server = async (home: string, cwd: string): Promise<Rpc> => {
+const server = async (home: string, cwd: string, args: readonly string[] = []): Promise<Rpc> => {
 	const { executable, env } = await program(home);
 	const connection = rpc(
 		executable,
-		['app-server', '-c', 'analytics.enabled=false', '-c', 'feedback.enabled=false', '-c', 'check_for_update_on_startup=false'],
+		['app-server', '-c', 'analytics.enabled=false', '-c', 'feedback.enabled=false', '-c', 'check_for_update_on_startup=false', ...args],
 		{ cwd, env, name: 'Codex' }
 	);
 	// The experimental API carries the granular approval policy.
@@ -128,6 +128,32 @@ const server = async (home: string, cwd: string): Promise<Rpc> => {
 	});
 	connection.notify('initialized');
 	return connection;
+};
+
+const closing = (run: HostRun): string[] => {
+	const files = [...run.hidden, path.join(run.home, 'codex', 'auth.json')].map((file) => `${JSON.stringify(realPath(file))}="deny"`);
+	return [
+		'default_permissions="kucedr"',
+		`permissions.kucedr.extends="${run.readOnly ? ':read-only' : ':workspace'}"`,
+		`permissions.kucedr.filesystem={${[...new Set(files)].join(',')}}`,
+	].flatMap((setting) => ['-c', setting]);
+};
+
+// On Windows only some of Codex's sandboxes close files to commands; with the others it refuses to run any command.
+const enforced = async (connection: Rpc, cwd: string): Promise<boolean> => {
+	try {
+		const { status } = await connection.request<{ status: string }>('windowsSandbox/readiness');
+		if (status !== 'ready') return false;
+		const { exitCode } = await connection.request<{ exitCode: number }>('command/exec', {
+			command: ['cmd.exe', '/d', '/c', 'exit', '0'],
+			cwd,
+			permissionProfile: 'kucedr',
+			timeoutMs: 10_000,
+		});
+		return exitCode === 0;
+	} catch {
+		return false;
+	}
 };
 
 const models = async (connection: Rpc): Promise<Model[]> => {
@@ -237,7 +263,7 @@ const runCodex: SdkAdapter = async (run, io) => {
 	const guide = await guides(run, folders);
 	const starts = !run.sessionId && /^\/goal(?:\s|$)/.test(run.input);
 	const instructions = [starts && guide, run.system].filter(Boolean).join('\n\n');
-	const connection = await server(run.home, run.cwd);
+	const connection = await server(run.home, run.cwd, run.fullAccess ? [] : closing(run));
 	const cancelled = (): Error => new Error(phrase('harnessCancelled', { name: 'Codex' }));
 	let finish!: () => void;
 	let fail!: (error: Error) => void;
@@ -267,7 +293,7 @@ const runCodex: SdkAdapter = async (run, io) => {
 	};
 	io.signal.addEventListener('abort', abort, { once: true });
 	try {
-		const closes = !run.fullAccess && process.platform !== 'win32';
+		const closes = !run.fullAccess && (process.platform !== 'win32' || (await enforced(connection, run.cwd)));
 		const options = {
 			cwd: run.cwd,
 			...(run.modelId ? { model: run.modelId } : {}),
@@ -295,13 +321,6 @@ const runCodex: SdkAdapter = async (run, io) => {
 				projects: Object.fromEntries(folders.map((folder) => [trustKey(folder), { trust_level: 'untrusted' }])),
 				...(closes
 					? {
-							default_permissions: 'kucedr',
-							permissions: {
-								kucedr: {
-									extends: run.readOnly ? ':read-only' : ':workspace',
-									filesystem: Object.fromEntries([...run.hidden, path.join(run.home, 'codex', 'auth.json')].map((file) => [realPath(file), 'deny'])),
-								},
-							},
 							'features.exec_permission_approvals': true,
 							suppress_unstable_features_warning: true,
 						}

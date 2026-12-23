@@ -92,7 +92,8 @@ app-store JSON values, prompts, shared logs, or committed MCP manifests.
 - A bot on Codex runs its commands in Codex's own sandbox, not Kucedr's. That sandbox reads the disk without
   asking, except where Kucedr keeps keys and sign-ins: those stay closed also to a command the user approves.
   The network and writes outside the bot's folder need the user's approval. A bot with full access has no
-  sandbox, and on Windows Codex's commands can read those places too.
+  sandbox. On Windows this holds where Codex's own `elevated` sandbox is set up; with its older sandbox, or
+  none, commands can read those places too.
 - A coding agent in a terminal that a bot opened by itself asks before it changes files or runs commands,
   whatever the bot's setting is. It runs with the desktop user's authority, its own sign-in and its own
   tools: what you turned off for the bot does not bind it, and it sends the bot's description, memory and

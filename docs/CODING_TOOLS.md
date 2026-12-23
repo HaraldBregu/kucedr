@@ -456,9 +456,10 @@ are gone.
   sandbox refuses a write outside the folder or the network, and the model then asks for that one command
   (`exec_permission_approvals`, which Codex 0.179 still marks as under development); without that switch
   an approved command would run without the network. Read only: the same with `:read-only`; what the model
-  asks for is declined at once. `sandbox` is not sent, because Codex then ignores the profile. On Windows,
-  where the profile was not tried: the `workspace-write` or `read-only` sandbox with the granular policy,
-  and no place is closed. Full access: `danger-full-access`, never asks. Questions (`requestUserInput`) go to the chat agent. The effort
+  asks for is declined at once. `sandbox` is not sent, because Codex then ignores the profile. On Windows
+  Kucedr first asks Codex whether its sandbox is ready and runs one empty command under the profile. If either
+  fails, as with the older `unelevated` sandbox, the turn uses the `workspace-write` or `read-only` sandbox with
+  the granular policy, and no place is closed. Full access: `danger-full-access`, never asks. Questions (`requestUserInput`) go to the chat agent. The effort
   is mapped to the nearest level the model supports, and the model list comes from `model/list`.
   Every folder from the repository's root to the session's is marked untrusted, so Codex runs no MCP server or
   hook of a repository's `.codex`; Codex skips `AGENTS.md` in such a folder, so Kucedr reads those files, up to
@@ -574,5 +575,5 @@ and as the program of a bot's terminal ([terminal/opencode.ts](../src/main/termi
 - The model may delegate small edits, which is slower and spends the user's harness quota. The tool
   description keeps small edits on the built-in tools.
 - Codex in Ask mode runs commands inside its sandbox without asking, and that sandbox reads the disk
-  except the places where Kucedr keeps keys and sign-ins (on Windows those too); it asks when the model
+  except the places where Kucedr keeps keys and sign-ins (on Windows only with Codex's `elevated` sandbox); it asks when the model
   wants more access.
