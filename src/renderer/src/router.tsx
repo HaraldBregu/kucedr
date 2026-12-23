@@ -976,3 +976,10 @@ const routes: RouteObject[] = [
 ];
 
 export const router = createHashRouter(routes);
+
+let pathname = router.state.location.pathname;
+router.subscribe(({ location }) => {
+	if (location.pathname === pathname) return;
+	if (pathname.startsWith('/settings')) (document.activeElement as HTMLElement | null)?.blur();
+	pathname = location.pathname;
+});
