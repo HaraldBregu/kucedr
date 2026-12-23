@@ -439,9 +439,14 @@ const runOpencode: SdkAdapter = async (run, io) => {
 				if (usage.inputTokens + usage.outputTokens === 0 || JSON.stringify(usage) === spent) return;
 				spent = JSON.stringify(usage);
 				io.emit(usage);
-			} else if (event.type === 'session.status' && event.properties.sessionID === session.id && event.properties.status.type === 'busy')
-				clearTimeout(grace);
-			else if (event.type === 'session.idle' && event.properties.sessionID === session.id) {
+			} else if (event.type === 'session.status' && event.properties.sessionID === session.id) {
+				const { status } = event.properties;
+				if (status.type === 'busy') clearTimeout(grace);
+				else if (status.type === 'retry') {
+					if (status.action || status.next - Date.now() > 300_000) fail(new Error(status.action?.message ?? status.message));
+					else if (status.attempt === 1) io.emit({ type: 'thinking-delta', delta: `${status.message} OpenCode tries again.\n\n` });
+				}
+			} else if (event.type === 'session.idle' && event.properties.sessionID === session.id) {
 				clearTimeout(grace);
 				if (io.signal.aborted) return fail(cancelled());
 				// A correction still on its way, or one OpenCode took just as it stopped, sets it working again within moments.
