@@ -74,6 +74,7 @@ export async function* codingRun(
 	const shown = (request: CoderInteraction): boolean => windowId !== undefined || (input.type === 'default' && request.kind === 'input');
 	// What the app itself says to the bot, such as that it closed in the middle of a turn, comes as a message of its own.
 	let task = input.message || (input.messages ?? []).map((message) => toTextContent(message.content)).join('\n');
+	if (input.explicitSkill) task = `Use the "${input.explicitSkill}" skill.\n\n${task}`;
 	// The attachments go with the first message: text files as part of it, images and PDFs as they are.
 	let texts = (input.files ?? []).flatMap((file) => (file.type === 'text_file' ? [formatUploadedTextFile(file.text)] : []));
 	let files = (input.files ?? []).flatMap((file) => (file.type === 'text_file' ? [] : [{ name: file.name, mimeType: file.mimeType, base64: file.base64 }]));
