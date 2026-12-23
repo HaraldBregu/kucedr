@@ -8,9 +8,9 @@ point was `dev` at `0924e4af7a`; version 1.3.0 has most of these faults.
 | --------- | ------- |
 | Critical  | 1       |
 | High      | 10      |
-| Medium    | 180     |
-| Low       | 194     |
-| **Total** | **385** |
+| Medium    | 191     |
+| Low       | 218     |
+| **Total** | **420** |
 
 - **Critical:** content from outside could run code, reach secrets or destroy data with the default settings.
 - **High:** the same under a common condition, or ordinary use lost data or broke a main feature.
@@ -24,8 +24,11 @@ point was `dev` at `0924e4af7a`; version 1.3.0 has most of these faults.
 2. A second reviewer tried to disprove each finding. This left 511 reports, many of them about the same
    fault.
 3. Each fault was fixed at its cause. Another reviewer then checked every fix, five more read the
-   whole change together, and two checked the late corrections. They corrected 72 faults in the fixes.
-4. The result was built and run on macOS with a separate data folder and a scripted model.
+   whole change together, and two checked the late corrections. They corrected 79 faults in the fixes,
+   those of the last round included.
+4. A last round took the findings first set aside because they change how the product works, the small
+   defects the reviews had left, and the texts that were in English only.
+5. The result was built and run on macOS with a separate data folder and a scripted model.
 
 ## What to know after updating
 
@@ -39,22 +42,23 @@ point was `dev` at `0924e4af7a`; version 1.3.0 has most of these faults.
 - Markdown files the Text view cannot write back unchanged open read-only there. Edit them in Raw.
 - Commands that a scheduled task leaves running stop when its run ends.
 - A bot on Codex no longer loads the settings a repository keeps in its own `.codex` folder.
-- Computer use cannot click or type in Kucedr's own windows.
+- Computer use cannot click or type in Kucedr's own windows. Locking Kucedr stops a chat that is using
+  the computer.
+- Read aloud no longer sends hidden values to the voice provider. The voice says "email 1" in their place.
+- Files pasted, dropped or inserted into a document go to an `assets` folder beside it.
+- In a voice conversation, an approval that needs a button stays open while you speak. A spoken "yes"
+  still does not approve it.
 - An older version of Kucedr cannot open saved logins once a primary password is set with this one.
 
-## Left for a decision
+## Limits and open choices
 
-These change how the product works, so nothing was changed:
-
-- whether a spoken "yes" may approve writing files in the workspace;
-- whether read aloud should speak placeholders in place of hidden values. Today the speech provider
-  gets the real text;
-- whether Deepgram requests opt out of model improvement, which may change the price;
-- whether locking Kucedr should also stop a chat that is using the computer;
-- whether a file used in two chats stays readable in one after the other is deleted;
-- where pasted files go, since "Move unused assets to Trash" looks only in `assets` folders;
-- whether a new embedding key should keep the existing index. The change needs one full rebuild;
-- whether Knowledge should use the key saved in the Pinecone plugin, or the plugin should go.
+- A bot on Codex can read files that the Permissions page blocks for the other agents. Closing them
+  would take the network from commands you approve. The page and [Security](../SECURITY.md) say so.
+- Deepgram may use what it receives to improve its models unless you opt out. What is sent has not
+  changed; Settings › Privacy says it and names the option. Opting out by default is a product choice.
+- In a voice conversation, an action approved with the button runs to its end, also when you speak.
+  The End button stops it. With Gemini voice models the service can still close an approval.
+- Messages of the operating system, online services and model providers appear in their own words.
 
 The account function `kucedr-ai` now sets tokens aside before a call. This takes effect once the
 function is deployed.
@@ -66,10 +70,13 @@ function is deployed.
   a file that changes on disk, 56 pages in English and in Italian, and quitting. A profile made with
   1.3.0 opens with its chat and settings, and the chat goes on.
 - Many fixes were also shown with small scripts outside the app; the others were traced in the code.
+- The last round was checked in the same way. Its Italian dialogs, the lock during computer use and the
+  voice approvals were not tried in the running app.
 - Nothing was run on Windows or Linux, and no DEB or RPM package was built.
-- Real model providers, voice services, chat apps, coding agents and storage buckets were not contacted.
+- No real model provider, voice service, chat app, storage bucket or signed-in coding agent was used.
 - The test suite was not run and no test was changed. These files probably expect the old behaviour or
-  need a fuller stand-in, and renderer tests that replace the translation function may need new texts:
+  need a fuller stand-in, and renderer tests that replace the translation function may need new texts.
+  The list was made by reading and may not be complete:
 
   - `tests/e2e/plugin-links.spec.ts`
   - `tests/unit/main/agent/attachments.test.ts`
@@ -590,3 +597,43 @@ function is deployed.
 | Low      | The feature list gave a limit of 20 turns, 8,192 output tokens for every model and one retry. It now gives 32 model calls, each model's own output limit and up to two retries, and the finished backlog entry is gone.                        | `60b59a6330` |
 | Low      | Some guides still described the removed health checks, SDK and CLI, tested packages before building them, gave a wrong reason why local builds never upload, and one link was newly broken. They now match the repository.                     | `4ea3204a22` |
 | Low      | Editing a Markdown file in the Text view removed the line break at its end. It is kept.                                                                                                                                                        | `9cad2b48d2` |
+
+### The last round
+
+| Severity | What was wrong, and what happens now                                                                                                                                                                                                                  | Commit       |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| Medium   | Locking Kucedr did not stop a chat that was using the computer. Locking now stops computer use and the chat that holds it, and every screen action is refused until Kucedr is unlocked. The lock texts say so.                                        | `ea88c23d48` |
+| Medium   | A chat whose details file was damaged counted as unpinned, so the deletion period could delete a pinned chat. Such a chat is now kept until the user unpins or deletes it.                                                                            | `69bfd6c673` |
+| Medium   | A settings file with a value of the wrong type could stop the start. Kucedr now uses the default for that value and leaves the file's own until it is saved again. A file without settings is set aside.                                              | `2b6f3bc1a8` |
+| Medium   | An invalid schedule, size limit, pattern or folder in the backup settings, such as a Windows folder on a Mac, stopped the start. Valid values are now used, defaults replace the others, and scheduled backup stays off until the settings are saved. | `53e9a01f27` |
+| Medium   | In a voice conversation, answering an approval that needs a click by speaking refused it. It now stays open, and the assistant says that the button must be pressed. A spoken yes still approves no such action.                                      | `7510235631` |
+| Medium   | Nothing said that Deepgram may use what it receives to improve its models. Settings, Privacy and the docs now say so and name the opt-out the app has for Aura 2. What is sent has not changed.                                                       | `86d0158d97` |
+| Medium   | A message whose run failed before it started was kept in the chat and also returned to the message field, so sending it again stored it twice. It is now kept only once its run has started.                                                          | `6987c99df3` |
+| Medium   | Emptying a bot's name in its panel silently stopped all its other settings from being saved. They are now saved under the last name it had, and the empty field shows an error in English and Italian.                                                | `e727022cde` |
+| Medium   | Leaving the workspace just as another program changed the file dropped your last edit without a word. A notification now says so, and the file says why when opened again. A save that fails on leaving is reported too.                              | `51b09b2d74` |
+| Medium   | An edit typed just before switching workspaces was dropped, or written over a file with the same path and content in the other workspace. The open file is now always read and saved in the workspace it was opened in.                               | `e4ebeebee6` |
+| Medium   | Dialogs, file pickers, menus and errors written by the app's main process appeared in English with Italian chosen. About 850 such texts now follow the chosen language and change with it at once; the English wording is unchanged.                  | `3bdc9dc5ef` |
+| Low      | Replacing the API key of the knowledge embedding model forced a full rebuild of the index. The index now belongs to the service and model, not the key, and one made by an earlier version is accepted as it is.                                      | `f4beea60b0` |
+| Low      | The bundled Pinecone script failed without a key of its own, although a key was saved for the Pinecone plugin. It now uses the plugin's key while that plugin is on; its own key still comes first.                                                   | `a1f1223d67` |
+| Low      | The Permissions page and the docs did not say which location rules bots on Codex follow. They now say plainly what such a bot may read and what it asks for. Only the texts changed.                                                                  | `b338a87b6b` |
+| Low      | Deleting or clearing a chat made an attached file unreadable for other chats that had sent it and for unsent messages holding it. The file now stays readable until no chat and no draft uses it.                                                     | `f7f876b70a` |
+| Low      | A password change still under way when the user signed out could save the session again and sign them back in. An account answer that arrives after signing out is now dropped and cleared; only a new sign-in counts.                                | `3640869447` |
+| Low      | After Compact, clearing a chat left the pasted files of the removed messages on disk. Clear history now removes every copy in the chat's folder that no unsent message holds.                                                                         | `f7f876b70a` |
+| Low      | One wrong entry in the saved MCP servers, backup folders or open bot work could stop the start. That entry is now skipped and the others are used.                                                                                                    | `4ff5b03879` |
+| Low      | An entry that is not a bot in the saved list of bots stopped the start. It is now left out when the file is read, and the other bots stay.                                                                                                            | `53e9a01f27` |
+| Low      | Files pasted, dropped or inserted into a document landed beside it, where Move unused assets to Trash never looks. They now go to an assets folder beside the document, made when needed. Files already there stay where they are.                    | `80aaa0fd46` |
+| Low      | Read aloud sent the voice provider the keys, terms and personal details that are hidden from the model. They are now left out, and the voice says "email 1" or "secret 1" in their place.                                                             | `5fb5b12269` |
+| Low      | Changing the app language while a new bot or a task form was open reloaded the form and dropped what was typed. The text now stays and only the labels change.                                                                                        | `e727022cde` |
+| Low      | Settings fields that save when you leave them lost typed text on Back, Forward, a swipe or the New chat shortcut. The router now leaves the field before any page change, so every way out saves it.                                                  | `18229ac45a` |
+| Low      | Word documents, PDFs and images open in the workspace kept showing the old version when the file changed on disk. They now reload, as text files and spreadsheets do.                                                                                 | `51b09b2d74` |
+| Low      | Read aloud removed the Markdown before it looked for hidden values, so a password with stars or similar signs in it was split and still sent in pieces. Values are now hidden first, then the Markdown is removed.                                    | `7e9887edb0` |
+| Low      | An image that changed on disk was right while open, but opening another file and coming back showed the old picture from the cache. Each opening now loads the file as it is.                                                                         | `e4ebeebee6` |
+| Low      | Changing the language in another window reloaded the file open in the workspace, which dropped the undo history and could show the text from before the last edit. The editor now stays as it is.                                                     | `e4ebeebee6` |
+| Low      | Sign-in questions, command replies and errors of the coding agents, which run in a separate process, were in English only. The app now hands that process the texts of the chosen language with its work.                                             | `e4f367940e` |
+| Low      | The right-click menu for copy, paste and undo in the pages and the file editor, and the coding agents' descriptions in Settings, had no Italian text. They now follow the chosen language.                                                            | `6bc9b736bf` |
+| Low      | Errors from starting, compacting and stopping a chat, renaming it, attaching files, copying to another workspace and choosing folders were in English only. They now follow the chosen language.                                                      | `4730f443bb` |
+| Low      | The message asking to connect an MCP server in Settings stayed in English because the code recognised it by its English words. It now follows the chosen language and still brings up the sign-in request in both languages.                          | `8eab75e28d` |
+| Low      | Three errors from searching and indexing Knowledge, about an unusable search text or invalid embeddings, were in English only. They now follow the chosen language.                                                                                   | `8eab75e28d` |
+| Low      | The browser's menu for choosing a saved login said "saved for" in English with Italian chosen. It now uses the same translated words as the sign-in approval.                                                                                         | `8eab75e28d` |
+| Low      | When Codex gave no reason, its approval cards showed an English stand-in, and questions from coding agents carried an English heading for screen readers. Both now follow the chosen language.                                                        | `8eab75e28d` |
+| Low      | Two Italian texts on the Coding settings page sent people to a page called "Fornitori", which is named "Provider" in the app. They now give the right name.                                                                                           | `8eab75e28d` |

@@ -90,6 +90,11 @@ All notable changes to this project are documented in this file.
 - Delete all on the Voice and Task history pages says what it deletes. It warned that every saved chat would go.
 - Settings › Account counts the voice chats of the included model under Voice, so the rows add up to what you used.
 - A model outside the catalogue gets its real limits once its provider can be reached again. Until a restart it worked with guessed ones.
+- Locking Kucedr stops a chat that is using the computer, and no screen action runs until it is unlocked.
+- Replacing the API key of the embedding model keeps the knowledge index. It was built again from the start.
+- A chat whose details file is damaged is no longer deleted by the deletion period. A pinned chat could go that way.
+- Kucedr starts when a settings file holds a value of the wrong type, with the default for that value. Scheduled backup stays off while one of its settings is invalid, until you save them again.
+- A file you attached stays readable while another chat or an unsent message uses it. Clear history also removes the pasted files of messages that Compact had dropped.
 - Settings › Privacy says that Deepgram may use what it receives to improve its models unless you opt out, and where the option for speech is.
 - Kucedr starts, in English, when its settings name a language this version does not have. It stopped with an error at every start.
 - A provider key entered under Settings › Providers or in the chat replaces the one saved on the plugin's page, and a reset there removes it. The old key stayed in use.
