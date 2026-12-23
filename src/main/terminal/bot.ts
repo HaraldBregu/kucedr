@@ -279,7 +279,7 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 						...(modelId ? ['-m', modelId] : []),
 						...(effort ? ['-c', `model_reasoning_effort=${JSON.stringify(effort === 'off' ? 'none' : effort)}`] : []),
 						// As in the SDK run, whatever the user's own config says.
-						...(plan ? ['-s', 'read-only'] : ['-a', toolMode === 'auto' ? 'never' : 'on-request', '-s', 'workspace-write']),
+						...(plan ? ['-s', 'read-only'] : toolMode === 'auto' ? ['-a', 'never', '-s', 'danger-full-access'] : ['-a', 'on-request', '-s', 'workspace-write']),
 						// Not with --add-dir: Codex does not start with that in a read-only sandbox, its own choice in a folder it does not know
 						// yet, nor on a resumed session.
 						'-c', `sandbox_workspace_write.writable_roots=${JSON.stringify([bot.notes])}`,
