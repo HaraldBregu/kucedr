@@ -277,10 +277,12 @@ export class PtyManager {
 
 	private async spawn(owner: WebContents | undefined, request: TerminalCreateRequest): Promise<TerminalSessionInfo> {
 		const own = this.shellDetector.detect();
-		const environment = await this.environmentManager.get(own.executable);
+		let environment = await this.environmentManager.get(own.executable);
 		const shell = (request.shell && this.shellDetector.list().find((item) => this.shellDetector.name(item) === request.shell)) || own;
 		const cwd = this.resolveCwd(request.cwd);
 		const program = request.program ? installed(request.program, environment.PATH) : undefined;
+		const folder = program && globalThis.process.platform !== 'win32' ? path.dirname(program) : undefined;
+		if (folder && !environment.PATH?.split(path.delimiter).includes(folder)) environment = { ...environment, PATH: [folder, environment.PATH].filter(Boolean).join(path.delimiter) };
 		const daemon = request.session
 			? await this.daemon?.connect().then(
 					() => this.daemon,
