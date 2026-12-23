@@ -44,12 +44,14 @@ it('flags two values for the same statement', () => {
 
 it('keeps the newest and remembered records within the chat budget, without retired ones', () => {
 	const old = Array.from(
-		{ length: 30 },
+		{ length: 300 },
 		(_, i) => `- Old note ${i}. <!-- kucedr:created:2026-01-01T00:00:00.000Z -->`
 	);
 	const store = `## Facts\n${old.join('\n')}\n- New note. <!-- kucedr:created:2026-06-01T00:00:00.000Z -->\n- Gone. <!-- kucedr:retired:2026-06-01T00:00:00.000Z --> <!-- kucedr:reason:expired -->\n## Remembered\n- Pinned note.`;
 	const prompt = promptMemory(store, 'hello');
-	expect(prompt.split('\n').filter((line) => line.startsWith('- '))).toHaveLength(20);
+	const records = prompt.split('\n').filter((line) => line.startsWith('- '));
+	expect(records.join('').length).toBeLessThanOrEqual(6000);
+	expect(records.length).toBeLessThan(old.length);
 	expect(prompt).toContain('Pinned note');
 	expect(prompt).toContain('New note');
 	expect(prompt).not.toContain('Gone');

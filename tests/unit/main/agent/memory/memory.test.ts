@@ -8,6 +8,7 @@ function setup(initialized = true) {
   initialized, checkpoints: {}, suppressed: [], lastSuccess: null,
  };
  let markdown = '# Memory\n\nManual notes remain here.\n';
+ let copy = '';
  const route = { providerId: 'provider', modelId: 'model' };
  const sessions: SourceSession[] = [{ id: 'chat', route, messages: [{ fingerprint: 'first', role: 'user', text: 'I prefer concise answers.' }] }];
 	const infer = jest.fn(async () => '{"add":[],"remove":[]}');
@@ -18,6 +19,7 @@ function setup(initialized = true) {
  const dependencies: MemoryDependencies = {
   store: { load: () => structuredClone(state), save: (next) => { state = structuredClone(next); } },
 		sources: jest.fn(async (id?: string) => structuredClone(sessions).filter((session) => !id || session.id === id)), exists, read: async () => markdown, write,
+		readCopy: async () => copy, writeCopy: async (next) => { copy = next; },
 		writeSession, removeSession, infer,
   local: jest.fn(() => false),
   validate: jest.fn(),

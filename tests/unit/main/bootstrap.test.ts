@@ -22,7 +22,8 @@ it('settles storage operations before cloud and auth teardown', async () => {
 	const services = {
 		logger: { info: jest.fn(), destroy: jest.fn() },
 		terminalManager: { shutdown: jest.fn() },
-		agentService: { leave: jest.fn(), destroy: jest.fn() },
+		agentService: { destroy: jest.fn() },
+		botHarness: { leave: jest.fn(), cancelAll: jest.fn() },
 		codingService: { destroy: jest.fn() },
 		realtimeVoiceManager: { stopAll: jest.fn(async () => undefined) },
 		windowContextManager: { destroyAll: jest.fn(async () => undefined) },
