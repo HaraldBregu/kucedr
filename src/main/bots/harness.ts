@@ -38,6 +38,7 @@ import { emit } from '../events';
 import { toError } from '../ipc/core/error';
 import { getMessaging } from '../messaging/current';
 import { notifyMessage } from '../notifications/message';
+import { SELF_QUIET_MS } from '../tasks/tasks_limits';
 import type { TerminalCommand } from '../terminal/bot';
 import { isVaultLocked } from '../vault/locked';
 import { sealLine } from '../vault/seal_line';
@@ -223,7 +224,10 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		registerVaultHook(() => this.saveWork());
 		// What the bots wait on comes and goes without a mark.
 		setInterval(() => this.keepAwake(), 60_000).unref();
-		listenBots((id, task, kind, detail, chain) => this.runTask(id, task, kind, detail, chain));
+		listenBots(
+			(id, task, kind, detail, chain) => this.runTask(id, task, kind, detail, chain),
+			(id) => this.led(id)
+		);
 	}
 
 	// The bot of a chat as it runs there: in a background task's chat, on the model or coding agent the task picked.
@@ -1110,6 +1114,15 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 	private active(job: JobRecord): boolean {
 		if (job.status === 'waiting' || job.status === 'stopped') return false;
 		return job.status === 'running' || [...this.jobs.values()].some((item) => item.status === 'running' && !item.silent && this.boss(item) === job);
+	}
+
+	// Whether a bot led to what other bots work on, or have just ended.
+	private led(botId: string): boolean {
+		const own = (session: string): boolean => this.chains.get(session)?.includes(botId) === true;
+		return (
+			[...botLoops.values()].some((loops) => loops.some((loop) => own(loop.session))) ||
+			listBots().some(({ runs }) => runs?.[0] && Date.now() - Date.parse(runs[0].at) < SELF_QUIET_MS && own(runs[0].session))
+		);
 	}
 
 	// The run of a bot's own task in a chat, while it works.

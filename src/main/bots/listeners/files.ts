@@ -9,7 +9,8 @@ import { triggerFolder } from '../../tasks/tasks_trigger_folder';
 import { resolveWorkspace } from '../../workspaces/resolve';
 import { listBots } from '../list';
 
-// A change in the task's folder, once the folder has been quiet; what the bot itself writes while it works is not counted.
+// A change in the task's folder, once the folder has been quiet; what the bot itself writes while it works is not counted, nor what
+// other bots write in work it led to.
 // ponytail: changes that settle while the bot is busy with something else are dropped; queue them if that loses work.
 export function filesListener(
 	bot: Bot,
@@ -17,7 +18,8 @@ export function filesListener(
 	fire: (detail: string) => void,
 	_first: boolean,
 	task: BotTask,
-	lost: () => void
+	lost: () => void,
+	led: () => boolean
 ): (() => void) | undefined {
 	if (trigger.kind !== 'files') return undefined;
 	const folder = triggerFolder(bot.folder ?? resolveWorkspace(bot.workspace ?? DEFAULT_WORKSPACE).files, trigger.folder);
@@ -30,7 +32,7 @@ export function filesListener(
 		const last = current?.runs?.[0]?.at;
 		if (
 			!acceptChange(trigger, name, {
-				running: Boolean(current?.status),
+				running: Boolean(current?.status) || led(),
 				...(last ? { endedAt: Date.parse(last) } : {}),
 				now: Date.now(),
 			})
