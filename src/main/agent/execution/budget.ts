@@ -23,6 +23,7 @@ export class ExecutionBudget {
 			tokens?: number;
 			calls?: number;
 			paid?: number;
+			images?: boolean;
 			output?: number;
 			micros?: () => number | undefined;
 		} = {}
@@ -57,10 +58,10 @@ export class ExecutionBudget {
 		return undefined;
 	}
 
-	// Images are not capped per run; video, sound and other paid calls are.
+	// Images are not capped per run unless the limits say so; video, sound and other paid calls are.
 	private paid(tool: Tool | undefined, input: Record<string, unknown>): number {
 		const main = mainCall(tool?.id ?? '', input);
-		if (main.name === 'media' && main.input.kind === 'image') return 0;
+		if (!this.limits.images && main.name === 'media' && main.input.kind === 'image') return 0;
 		const capability =
 			typeof tool?.capability === 'function' ? tool.capability(input) : tool?.capability;
 		if (!capability?.effects.includes('paid')) return 0;
@@ -79,6 +80,12 @@ export class ExecutionBudget {
 	observeOutput(bytes: number): void {
 		this.outputBytes += bytes;
 		if (this.outputBytes >= (this.limits.output ?? 2_000_000)) this.exhausted = true;
+	}
+
+	// What the token ceiling leaves for the reply to a call with this input.
+	left(inputTokens: number): number {
+		const { inputTokens: read, outputTokens: written } = this.usage;
+		return (this.limits.tokens ?? Number.POSITIVE_INFINITY) - read - written - this.estimatedTokens - this.reservedTokens - Math.ceil(inputTokens);
 	}
 
 	reserveModel(
