@@ -76,7 +76,7 @@ work and messages. The bots run on a harness of their own (`src/main/bots/harnes
   shows them in place of Kucedr's skills and task commands; Pi, Codex and Cline list none. `/clear`
   is Kucedr's for every agent: it drops the agent's session, and the next message opens a new
   one. Checked against the real Claude CLI with a scripted model server, not with an account.
-  Its chats offer no Edit, Regenerate and Compact, since the agent keeps the conversation itself; a last reply
+  Edit, Regenerate and Compact are off in its chats, since the agent keeps the conversation itself; a last reply
   that failed can be tried again (2026-12-23).
   Several chats of one such bot share that memory and the folder and write in it at the same
   time, with no folder lock; each turn starts with what the bot's other chats of the last day are

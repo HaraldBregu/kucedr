@@ -73,7 +73,7 @@ All notable changes to this project are documented in this file.
 - Plan mode holds for bots on Claude and Codex: while it is on nothing is changed and only commands that read run, also when the bot may do more without asking.
 - When a bot on a coding agent asks for several permissions in work a chat handed it, that chat gets them one after the other, so your yes counts for the one you were shown. A request to open a web page, search the web or run a notebook cell says which one.
 - What you write while the app takes in a bot's result goes out as a message of your own right after it, so a yes in it counts.
-- A chat with a bot on a coding agent has no Edit, Regenerate and Compact, since the agent keeps the conversation itself and did the work twice. A last reply that failed can be tried again. A bot's terminal has no Clear and Compact in its menu, as its program has commands of its own for both.
+- Edit, Regenerate and Compact are off in a chat with a bot on a coding agent, since the agent keeps the conversation itself and did the work twice. A last reply that failed can be tried again. A bot's terminal has no Clear and Compact in its menu, as its program has commands of its own for both.
 - A bot's session that has ended has no Continue in Activity. What it started there reached no chat; write in the bot's chat instead.
 - Bots are left out of anonymous chats. What such a chat handed to a bot was kept, and went into that bot's memory.
 - The chats of a bot on a coding agent start over in the new folder when the bot's folder changes. The agent went on in the old one, and once that was gone every message failed.
