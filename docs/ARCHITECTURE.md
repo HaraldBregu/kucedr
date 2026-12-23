@@ -47,21 +47,27 @@ command access. The terminal service is a separate typed IPC capability; see
 The bots have a harness of their own, `src/main/bots/harness.ts`, apart from the main agent's. It
 holds everything a bot runs with: its chats and memory, a queue of the bots' own, the tools, MCP
 tools and skills picked for each bot, the work handed to them and between them, their background
-tasks and the listeners that start those (`src/main/bots/listeners`). A bot runs in one of three ways,
-each an engine in `src/main/bots/engines`:
+tasks and the listeners that start those (`src/main/bots/listeners`). There are two types of bot, on a
+model and on a coding agent (`Bot.harness`), and either can have terminals. The chat decides, not the
+bot: one whose `info.json` names a program is a terminal, every other runs on what the bot runs on.
+Each way is an engine in `src/main/bots/engines`:
 
-| Engine     | The bot runs on                                                  | Tools                                                                           |
+| Engine     | The chat runs on                                                 | Tools                                                                           |
 | ---------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------- |
 | `model`    | A model, through the shared run loop                             | Those picked for the bot, one tool per action                                   |
 | `coding`   | A coding agent through its SDK, one turn at a time               | The agent's own, and the app's bot tools (`src/main/bots/tools/host.ts`)        |
 | `terminal` | A coding agent's own program in a terminal, one program per chat | The program's own, and the app's bot tools through an MCP server or a plugin     |
 
 - **The app's bot tools** are one set for all three (`src/main/bots/tools/own.ts`): the other bots
-  (`bot_send` and the rest), `caller` for whoever handed the bot its task, and in a chat with the user
-  `setup` for its background tasks. Coding agents reach them over the app's loopback hook server, each
+  (`bot_send` and the rest), `terminal_open` and `terminal_stop` for terminals of its own, `caller` for
+  whoever handed the bot its task, and in a chat with the user `setup` for its background tasks. Coding agents reach them over the app's loopback hook server, each
   chat with a token of its own (`src/main/bots/tools/serve.ts`).
 - **Messages between bots** return at once. The reply, a question or a permission request comes back as
   a message in the sender's own chat; for a terminal it is typed into the program once that is idle.
+- **A terminal a bot opens** (`src/main/bots/tools/terminal.ts`) is a job the bot is its own caller of: the
+  result, a failure or a question comes back in the chat that opened it. The program works as the bot and
+  always asks the user before it writes or runs anything (`asks` in `src/main/terminal/bot.ts`), whatever
+  the bot's own permissions are. A bot reaches only terminals it opened itself, at most four at work.
 - **What a terminal does** is told by the program itself (`src/main/terminal/listen.ts` and one file
   per program): a turn's start and end, each command with its exit code, and anything that waits for
   the user. These become the work events that start other bots' tasks (`src/main/events`).

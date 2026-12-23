@@ -182,7 +182,7 @@ export function bootstrapServices(): BootstrapResult {
 	terminalManager.printed = (session, data) => botHarness.terminals.printed(session, data);
 	terminalManager.typed = (session, data) => botHarness.terminals.typed(session, data);
 	terminalManager.left = (session) => botHarness.terminals.left(session);
-	// Work handed to a terminal bot runs in a bot chat's program started here, with no window.
+	// The work of a terminal a bot opened by itself runs in a program started here, with no window.
 	botHarness.terminals.programs = {
 		open: (session, program, cwd) => terminalManager.create(undefined, { id: session, session, program, cwd, cols: 120, rows: 32 }).then(() => undefined),
 		close: (session) => void terminalManager.close(session),

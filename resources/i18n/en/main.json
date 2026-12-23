@@ -45,6 +45,7 @@
 		"type": "Type",
 		"typeAgent": "Agent",
 		"typeHarness": "Harness",
+		"typeModel": "Model",
 		"typeTerminal": "Terminal",
 		"harness": "Harness",
 		"harnessModel": "Default",
@@ -4162,7 +4163,7 @@
 		},
 		"quit": {
 			"message": "Bots still working: {{count}}",
-			"detail": "Keep running hides Kucedr until they finish, then it quits. Quit anyway stops them; all but terminal bots go on where they left off when you open Kucedr again.",
+			"detail": "Keep running hides Kucedr until they finish, then it quits. Quit anyway stops them; all but the work in terminals goes on where it left off when you open Kucedr again.",
 			"background": "Keep running in the background",
 			"quit": "Quit anyway",
 			"cancel": "Cancel"

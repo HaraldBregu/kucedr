@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties, type MouseEvent, type ReactElement } from 'react';
-import { MoreVertical, Plus } from 'lucide-react';
+import { CircleAlert, MoreVertical, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { CHAT_TITLE_MAX, type AgentSessionSummary } from '@shared/agent_types';
 import type { Bot } from '@shared/bot';
@@ -40,7 +40,7 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 	const [error, setError] = useState('');
 	const { confirm, dialog } = useConfirmation();
 	const workspaces = useWorkspaces();
-	// The coding agents, for the names and icons of a terminal bot's programs.
+	// The coding agents, for the names and icons of the bot's own and of its terminals.
 	const [agents, setAgents] = useState<CodingHarnessInfo[]>([]);
 	const [width, setWidthState] = useState(() => clampWidth(Number(localStorage.getItem(WIDTH_KEY)) || 288));
 	const setWidth = (next: number): void => {
@@ -74,8 +74,6 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 	}, []);
 
 	const workspace = bot.workspace ?? DEFAULT_WORKSPACE;
-	// A terminal bot's chats are terminal sessions, each on the program it started with.
-	const terminal = bot.harness?.terminal;
 	const selection = useChatSelection(chats, sessionId);
 	const start = (): void => void newChat(bot).then(setSessionId).catch(() => undefined);
 	// The chats with ids were archived or deleted.
@@ -185,11 +183,9 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 					id="chats"
 					dense
 					onContextMenu={openListMenu}
-					title={terminal ? t('bots.terminalSessions', 'Terminal sessions') : t('bots.chatList', 'Chats')}
+					title={t('bots.chatList', 'Chats')}
 					action={
-						terminal ? (
-							<Programs fallback={bot.harness?.id ?? ''} agents={agents} onPick={(program) => void newChat(bot, program).then(setSessionId).catch(() => undefined)} />
-						) : (
+						<>
 							<Button
 								type="button"
 								variant="ghost"
@@ -200,18 +196,19 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 							>
 								<Plus />
 							</Button>
-						)
+							<Programs fallback={bot.harness?.id ?? ''} agents={agents} onPick={(program) => void newChat(bot, program).then(setSessionId).catch(() => undefined)} />
+						</>
 					}
 				>
 					{chats.length === 0 && (
 						<BotRow
 							dense
-							title={<span className="text-muted-foreground">{terminal ? t('bots.noSessions', 'No terminal sessions yet') : t('bots.noChats', 'No chats yet')}</span>}
+							title={<span className="text-muted-foreground">{t('bots.noChats', 'No chats yet')}</span>}
 						/>
 					)}
 					{chats.map((chat) => {
 						const title = chat.title?.trim() || t('settings.chatHistory.untitled', 'Untitled');
-						const program = bot.harness && (chat.program ?? bot.harness.id);
+						const program = chat.program ?? bot.harness?.id;
 						// The same menu as the bot chats in the main window, from a right-click or the ⋮ button.
 						const openMenu = (): void => {
 							const targets = selection.targets(chat);
@@ -277,7 +274,7 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 									}}
 									title={
 										<span className="flex min-w-0 items-center gap-2">
-											<ChatIcon chat={chat} program={program} agents={agents} />
+											{chat.needs ? <CircleAlert className="size-4 shrink-0 text-amber-500" aria-hidden="true" /> : <ChatIcon chat={chat} program={program} agents={agents} />}
 											{/* A chat at work shimmers, as in the main window's sidebar. */}
 											{chat.runStatus ? (
 												<TextShimmer
@@ -293,7 +290,12 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 										</span>
 									}
 								>
-									{terminal && chat.program && (
+									{chat.needs && (
+										<span className="min-w-0 truncate text-xs text-amber-500" title={chat.needs}>
+											{chat.needs}
+										</span>
+									)}
+									{chat.program && (
 										<span className="shrink-0 text-xs text-muted-foreground">{agents.find((agent) => agent.id === chat.program)?.name ?? chat.program}</span>
 									)}
 									<span className="shrink-0 text-xs text-muted-foreground group-focus-within/chat:invisible group-hover/chat:invisible">

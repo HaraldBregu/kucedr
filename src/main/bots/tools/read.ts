@@ -47,6 +47,6 @@ export async function readBot(
 		runs: (bot.runs ?? []).slice(0, 10),
 		...(paused.length ? { pausedTasks: paused } : {}),
 		memory: ((await memory?.list().catch(() => [])) ?? []).filter((entry) => !entry.retiredAt).map((entry) => entry.fact),
-		...(bot.harness?.terminal ? { notesFolder: botNotes(bot) } : {}),
+		...(chats.some((chat) => chat.program) ? { notesFolder: botNotes(bot) } : {}),
 	};
 }

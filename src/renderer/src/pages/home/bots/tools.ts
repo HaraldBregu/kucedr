@@ -1,4 +1,4 @@
-import { AppWindow } from 'lucide-react';
+import { AppWindow, SquareTerminal } from 'lucide-react';
 import { BOT_SPLITS } from '@shared/bot_splits';
 import { ORDERED_AGENT_TOOL_GROUPS } from '../../settings/pages/assistant/tools/groups';
 
@@ -23,4 +23,5 @@ export const BOT_TOOL_GROUPS = [
 		],
 	})),
 	{ titleKey: 'application', icon: AppWindow, tools: functions('application', ['Application', 'application', '']) },
+	{ titleKey: 'terminal', icon: SquareTerminal, tools: functions('terminal', ['Terminal', 'terminal', '']) },
 ];

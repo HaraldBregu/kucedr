@@ -1,7 +1,7 @@
 import { botIds } from './bot_ids';
 
 // Functions that are no use without another: a page action takes its refs from a snapshot, a script is found and read before it
-// runs, and a long command is followed with poll.
+// runs, a long command is followed with poll, and an opened terminal can be stopped.
 const NEEDS: Readonly<Record<string, readonly string[]>> = {
 	web_browser_click: ['web_browser_snapshot'],
 	web_browser_type: ['web_browser_snapshot'],
@@ -12,6 +12,7 @@ const NEEDS: Readonly<Record<string, readonly string[]>> = {
 	script_load: ['script_list'],
 	script_run: ['script_list', 'script_load'],
 	bash: ['process_poll'],
+	terminal_open: ['terminal_stop'],
 };
 
 // Picked tool ids with the functions they need.

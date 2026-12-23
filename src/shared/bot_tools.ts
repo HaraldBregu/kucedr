@@ -11,14 +11,14 @@ export const BOT_TOOL_IDS: readonly string[] = [
 	...BOT_SPLITS.filter((split) => !GIVEN.includes(split.of)).map((split) => split.id),
 ];
 
-// What a new bot starts with: files, commands, subagents and the other bots.
-export const BOT_DEFAULT_TOOLS: readonly string[] = botIds(['read', 'write', 'edit', 'patch', 'bash', 'process', 'subagent', 'bot']).filter((id) => BOT_TOOL_IDS.includes(id));
+// What a new bot starts with: files, commands, subagents, the other bots and terminals.
+export const BOT_DEFAULT_TOOLS: readonly string[] = botIds(['read', 'write', 'edit', 'patch', 'bash', 'process', 'subagent', 'bot', 'terminal']).filter((id) => BOT_TOOL_IDS.includes(id));
 
-// The tools a bot has. One saved before they were listed names the ones switched off instead, and lists only media and application functions.
+// The tools a bot has. One saved before they were listed names the ones switched off instead, and lists only media, application and terminal functions.
 export function botTools(bot: Pick<Bot, 'tools' | 'toolsOff'>): string[] {
 	if (!bot.toolsOff) return bot.tools ? botIds(bot.tools).filter((id) => BOT_TOOL_IDS.includes(id)) : [...BOT_DEFAULT_TOOLS];
 	const off = botIds(bot.toolsOff);
 	const listed = botIds(bot.tools ?? (bot.toolsOff.includes('media') ? [] : ['media']));
-	const picked = BOT_SPLITS.filter((split) => split.of === 'media' || split.of === 'application').map((split) => split.id);
+	const picked = BOT_SPLITS.filter((split) => ['media', 'application', 'terminal'].includes(split.of)).map((split) => split.id);
 	return BOT_TOOL_IDS.filter((id) => (picked.includes(id) ? listed.includes(id) : !off.includes(id)));
 }

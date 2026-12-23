@@ -1,7 +1,7 @@
 ---
 name: bot-creator
 description: Create, change, try out or delete a Kucedr bot - a named helper in the current workspace's Bots sidebar with its own instructions, avatar, model or coding agent, tools, skills, folder and background tasks. Use when the user asks to make a bot, set one up for a job or a schedule, give a bot tools, skills, a folder or a coding agent such as Claude Code or Codex, change what a bot does or when it runs by itself, rename or remove a bot, even if they call it an assistant, agent or helper. Not for handing an existing bot a piece of work, nor for working out which bots a goal needs (mvp-creator).
-version: 3.2.1
+version: 3.3.0
 harnesses: [kucedr]
 license: MIT
 metadata:
@@ -15,8 +15,8 @@ Makes, changes and deletes the user's bots through the `bot` tool. The app store
 ## How bots work
 
 - **A bot is an agent with its own instructions.** Its `description` is its prompt, sent on every turn; the user sees it as **What it does**; every other bot of the workspace has its first lines in its own prompt, to know what to ask it for. There is no other prompt field.
-- **It answers through a model or a coding agent.** On a model it has Kucedr's tools, under its own ids: one tool per action, such as `web_browser_open` for `use_web_browser` action `open`. On a coding agent (`harness`, such as Claude or Codex) it has that agent's tools, skills and MCP servers instead, plus the app's own tools for other bots and background tasks; with `harness.terminal` it works in the agent's own program in a terminal, where the user talks to it.
-- **It works when asked, or by itself.** In its own chat, when the main agent or another bot hands it work, and in its background `tasks`, each started by a trigger: a schedule, a file change, the app start, a web request, another bot finishing or ending a command in its terminal, or a signal of the computer.
+- **It answers through a model or a coding agent.** On a model it has Kucedr's tools, under its own ids: one tool per action, such as `web_browser_open` for `use_web_browser` action `open`. On a coding agent (`harness`, such as Claude or Codex) it has that agent's tools, skills and MCP servers instead, plus the app's own tools for other bots, terminals and background tasks. Either kind can also have terminals, where a coding agent's own program works as the bot: the user starts one from the bot's chat list, and the bot opens one itself with `terminal_open`.
+- **It works when asked, or by itself.** In its own chat, when the main agent or another bot hands it work, and in its background `tasks`, each started by a trigger: a schedule, a file change, the app start, a web request, another bot finishing or ending a command in one of its terminals, or a signal of the computer.
 - **Bots talk to each other.** Whatever it runs on, a bot can send the others work and messages by itself with `bot_send`. It works on, and the reply comes back to it as a message. You need not carry messages between them.
 - **It has its own memory and folder.** Memory is per bot; it works in the workspace files, or in its own `folder`.
 - **Only the main chat manages bots.** `create`, `update`, `delete` and `task` are refused in a bot's own chat. In the app each call asks the user once to approve, and is refused in a run that no message of the user started, such as one that answers a bot's report. In a chat that came from a chat app, such as Telegram, where your instructions have a Chat app section, nothing asks. Always get the user's yes in step 7, and change or delete only what they asked for. A call saves nothing when one entry is invalid.
@@ -130,7 +130,7 @@ Delete only when the user asked for it. Name the bots and say that their memory 
 - A bot never has `task` or `profile`; it keeps its own background tasks with its `setup` tool. `memory` and `ask` are always on.
 - Giving `model` on update takes the bot off its coding agent, and giving `model` or `harness` drops a voice model set in its settings.
 - A bot cannot hand work back up the line that reached it: `bot_send` offers no bot already working on this conversation, the caller included. A helper answers its caller in its reply, or asks it with `caller`.
-- There is no action that lists the coding agents. A wrong `harness.id` is refused with the ones the app knows, a wrong `modelId` with that agent's models: offer those to the user. Only that of Claude Code in a terminal is not checked. An agent that is not signed in is taken with `terminal: true`, and the user signs in there.
+- There is no action that lists the coding agents. A wrong `harness.id` is refused with the ones the app knows, a wrong `modelId` with that agent's models: offer those to the user. An agent that is not signed in is refused: the user signs in under Settings → Coding first.
 
 ## Reference files
 
@@ -138,7 +138,7 @@ Delete only when the user asked for it. Name the bots and say that their memory 
 - `references/tools.md`: read in step 3, for the tool ids, the default list and what to turn on for which job.
 - `references/description.md`: read in step 4, before writing or rewriting a description.
 - `references/tasks.md`: read in step 5, for background tasks and their triggers.
-- `references/harness.md`: read when the bot runs on a coding agent or in a terminal.
+- `references/harness.md`: read when the bot runs on a coding agent, or works in terminals.
 - `references/examples.md`: read when you want complete create and update calls to model one on.
 - `references/testing.md`: read in step 10, before trying a bot out.
 - `references/troubleshooting.md`: read when `bot` refuses a call or a bot does not behave as set up.

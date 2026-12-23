@@ -2,7 +2,7 @@
 
 Complete `bot` calls to model new ones on. Copy the shape, not the content.
 
-Sections: 1. A researcher with web tools and a morning task · 2. A developer on Claude Code, in a terminal · 3. A designer with image tools, a skill and a watched folder · 4. Changing a bot's tasks · 5. A bot that waits for another
+Sections: 1. A researcher with web tools and a morning task · 2. A developer on Claude Code · 3. A designer with image tools, a skill and a watched folder · 4. Changing a bot's tasks · 5. A bot that waits for another
 
 ## 1. A researcher with web tools and a morning task
 
@@ -31,7 +31,7 @@ Sections: 1. A researcher with web tools and a morning task · 2. A developer on
 
 Why: `search_web` and `fetch_web_page` are added to the starting list because the job needs them; `bash` and `process` are left out because it never runs commands; the task text stands on its own.
 
-## 2. A developer on Claude Code, in a terminal
+## 2. A developer on Claude Code
 
 ```json
 {
@@ -43,7 +43,7 @@ Why: `search_web` and `fetch_web_page` are added to the starting list because th
       "description": "You are Forge, the developer of the user's website in this folder. You fix bugs and build small features the user describes.\n\n## Rules\n\n- Run the tests with npm test before saying a change is done, because the user deploys straight from main.\n- Never push; the user reviews and pushes.",
       "image": "developer",
       "color": "#7a3fd1",
-      "harness": { "id": "claude", "toolMode": "coding", "terminal": true },
+      "harness": { "id": "claude", "toolMode": "coding" },
       "folder": "/Users/jane/Projects/website"
     }
   ]
@@ -115,7 +115,7 @@ Why: the task that stays keeps its `id`, the new one has none, and the list is s
 
 Why: Scout must exist before this task is saved. When both bots are new, create them first, then add this task with action `task`.
 
-A task can also wait for a command in a terminal bot's terminal, here every run of the tests that Forge's coding agent makes:
+A task can also wait for a command in one of a bot's terminals, here every run of the tests there:
 
 ```json
 { "text": "Forge just ran the tests. If they failed, read the end of the output you got, find the cause in the files and tell Forge with bot_send what to change. If they passed, do nothing.", "trigger": { "kind": "event", "bot": "Forge", "outcome": "command", "command": "npm test" } }

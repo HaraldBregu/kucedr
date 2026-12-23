@@ -41,5 +41,6 @@ The error names the problem. Fix that property and call again; never work around
 | A background task never runs | No trigger, a `files` folder outside the workspace files, or the app was closed at the time | Check the task with `show`. Triggers fire only while the app runs; a schedule missed while it was closed runs once at the next start, but only for a task that has run before. After three failures in a row a task is paused: read why with `read`, put it right, then start it with `run`. |
 | A background task stalls or guesses | The text assumes someone can answer | Say in the text what to do when something is missing. |
 | A coding-agent bot waits | Its agent asked for a permission | Put it to the user; after they reply, `bot` action `answer` with `allow`. |
-| A terminal bot waits | Its program asks for a permission or shows a question | `read` with its `session` shows it. Put it to the user; after they reply, press their choice with `type`. |
-| A terminal bot does not open | The agent's program is not installed | Tell the user to install it, or turn `terminal` off. |
+| A bot's terminal waits | Its program asks for a permission or shows a question | `read` with its `session` shows it. Put it to the user; after they reply, press their choice with `type`. |
+| A bot's terminal does not open | The agent's program is not installed, or is OpenCode 2 in a terminal the bot opens | Tell the user to install it, or name another agent in the bot's description. |
+| A coding-agent bot fails with "not signed in" | Its agent has no sign-in in Kucedr; one in the agent's own program counts only in a terminal | The user signs in under Settings → Coding, or picks another agent. |

@@ -100,6 +100,28 @@ keyboard can do (`bot` action `type`). A text is sent or dropped before any othe
 asked before a command of the program (text that starts with `!` or `/`), a key that picks something,
 and anything typed while the terminal waits for them.
 
+## Terminals a bot opens
+
+A bot opens a terminal with `terminal_open` (`src/main/bots/tools/terminal.ts`). Nobody may be watching, so
+the program asks the user before it changes a file or runs a command, whatever the bot's permissions and
+the user's own settings say. Each program is told so in its own way (`src/main/terminal/bot.ts`):
+
+- **Claude Code:** `ask` rules for `Bash`, `PowerShell`, `Edit`, `Write` and `NotebookEdit`, which come before
+  every allow rule. `Edit` alone does not cover `Write`. Its sandbox's auto-allow is off, which would run commands
+  past those rules.
+- **Codex:** `-a on-request -s read-only` with the user as reviewer. What only reads runs; a write or the
+  network needs a yes, and a write tried without asking fails. Its saved rules would still run a command unasked
+  and outside the sandbox, and a hook can answer a request, so it gets a `CODEX_HOME` of links to the user's own
+  without `rules` and `hooks.json` (`linked.ts`). A repository with `.codex/rules` of its own is opened as
+  untrusted (`ruled.ts`), which Codex has the user confirm at each start.
+- **Pi and Cline:** the app's extension, and Cline's auto-approve off.
+- **OpenCode:** `ask` for everything but its reading tools, for all agents and for the one it runs, whose own
+  rules in the user's or the folder's settings would come first. From 2.0.0 on its terminals share one server that
+  keeps the settings it was started with, so the app gives each a server of its own (`--standalone`). The app's
+  plugin does not load there and nothing of its turns is heard, so a bot cannot open one; the user can.
+
+The user can still loosen a running program by hand, in its own menu.
+
 ## Agents daemon
 
 `kucedr-agents` is a process of its own, so what bots do goes on when the app quits, crashes or
@@ -133,7 +155,7 @@ What the bots have open is in `settings/bots.json` (`left`), written at every st
 `BotHarness.restore` reads it at the next start and follows what the daemon still has. Any other bot is told to go
 on, after at most three crashes in a row with less than an hour between them, and terminal work whose
 program is gone is kept as failed. A quit does not count as a crash, and Quit anyway ends the work of
-terminal bots as stopped.
+terminals as stopped; a chat that opened one is told so at the next start.
 
 ## Development
 
@@ -175,11 +197,14 @@ cross-platform artifacts cannot be fully validated from one host OS.
   their output again in the next window that opens them.
 - Type in a bot chat, show another chat and go back: its program kept running, is drawn again from the
   replay in its modes (alternate screen, cursor, mouse), and takes this window's size.
-- Open an old session of a terminal bot, which starts its program again, type nothing and leave it: the
+- Open an old terminal of a bot, which starts its program again, type nothing and leave it: the
   program ends.
-- Kill the app while a terminal bot and a bot on a coding agent work, wait until they are done, and
+- Kill the app while a bot's terminal and a bot on a coding agent work, wait until they are done, and
   open it again: both replies are in their chats once, and `kucedr-agents` ends after the next quit.
 - Do the same while one waits for a permission: it shows under Needs you, and goes on once answered.
+- Have a bot on a model and one on a coding agent, set to edit without asking, open a terminal on each
+  program: it asks before the first file change and the first command, also where the user's and the
+  folder's settings allow both, and the result comes back in the chat that opened it.
 - Quit while bots work: Keep running hides the app and quits it when they are done; Quit anyway leaves
   no program or worker behind.
 - Verify commands installed through Homebrew, nvm, pnpm, Bun, Cargo, pyenv, and rbenv are found on
