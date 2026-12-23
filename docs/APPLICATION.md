@@ -10,8 +10,9 @@ Use a packaged desktop release, or follow [Development](DEVELOPMENT.md) to run f
 2. Sign in, create an account, or choose **Skip and continue**.
 3. Save a model-provider API key in the Model stage. Typing a key without saving does not complete this step.
 4. Optionally connect a search provider.
-5. Select the assistant provider and model, then finish setup. Voice, transcription, media, and search selections are optional.
-6. Send a short message in Home and verify that a response arrives.
+5. Select the assistant provider and model. Voice, transcription, media, and search selections are optional.
+6. Allow what you want Kucedr to use on your computer, such as the microphone, then finish setup. Everything there is optional and stays available in Settings › Permissions.
+7. Send a short message in Home and verify that a response arrives.
 
 Setup checks whether an assistant provider and model are stored; it does not prove that the credentials work. If the first request fails, check the saved key, model selection, and provider access. [Start page](ui/START.md) explains returning-user and password-recovery behavior.
 

@@ -17,12 +17,13 @@ Open Kucedr
   -> configuration incomplete: Model API keys
        -> Search Engine
        -> Assistant setup
+       -> Permissions
        -> verify configuration
        -> Home
 ```
 
-The footer presents five visible stages: **Welcome**, **Account**, **Model**, **Search providers**, and
-**Models**. Configuration checks happen between stages and do not
+The footer presents six visible stages: **Welcome**, **Account**, **Model**, **Search providers**,
+**Models**, and **Permissions**. Configuration checks happen between stages and do not
 add another progress item.
 
 ## Entry and routing
@@ -42,6 +43,7 @@ add another progress item.
 | Model            | Save an API key for a catalog model provider       | Yes                  |
 | Search providers | Connect a web-search provider                      | No                   |
 | Models           | Select the primary assistant provider and model    | Assistant only       |
+| Permissions      | Allow what the operating system asks for           | No                   |
 
 ### 1. Welcome
 
@@ -89,16 +91,29 @@ so **Continue** should remain available without a configured provider.
 
 ### 5. Assistant setup
 
-The final stage should load existing selections and available models. **Chat Assistant** contains LLM Model, Voice, and Transcription. **Voice Assistant** contains realtime voice configuration. **Tools** contains Search Engine, Image, Video, and Audio.
+This stage should load existing selections and available models. **Chat Assistant** contains LLM Model, Voice, and Transcription. **Voice Assistant** contains realtime voice configuration. **Tools** contains Search Engine, Image, Video, and Audio.
 
-Only the primary **Model** selection is required. **Finish** should stay disabled while model data
+Only the primary **Model** selection is required. **Continue** should stay disabled while model data
 is loading, while configuration is saving, or until the primary assistant selection is valid.
-Voice and Transcription selections may save when changed; Finish should save every valid selected
+Voice and Transcription selections may save when changed; Continue should save every valid selected
 service. Task and Health check models are configured later from Settings and should not appear as
 editable rows here.
 
 Search Engine should only allow selection among search providers connected earlier or in Settings.
 Voice, transcription, realtime conversation, search, and generated-media models remain optional.
+
+### 6. Permissions
+
+The last stage should list what the operating system lets the user decide, each entry with its
+reason, its state and its own button. It should ask for nothing before a click, and **Finish** should
+always be available. [Settings › Permissions](SETTINGS.md#permissions-and-sandbox) shows the same list
+later.
+
+| System  | Entries                                                            |
+| ------- | ------------------------------------------------------------------ |
+| macOS   | Microphone, Camera, Screen Recording, Notifications, Local Network |
+| Windows | Command sandbox setup, Microphone, Camera                          |
+| Linux   | Command sandbox: whether it can start, and what to do when not     |
 
 ## Back, completion, and errors
 
@@ -108,7 +123,8 @@ Voice, transcription, realtime conversation, search, and generated-media models 
 - Controls that can repeat a save should be disabled while that save is running.
 - Provider-key validation and final save or verification failures should keep the user on the
   current stage and show an accessible inline error.
-- Finish should save the selected services and recheck the required assistant provider and model.
+- Continue on the Models stage should save the selected services before it opens Permissions.
+- Finish should recheck the required assistant provider and model.
   A successful check should navigate to `/home`; a failed check should keep the user on `/start`.
 
 Setup completeness checks for the presence of a stored assistant provider and model ID. It does

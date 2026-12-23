@@ -105,16 +105,14 @@ idle, listening, thinking, and speaking visual states.
 
 System should link to separate Microphone, Camera, and Screen capture pages.
 
-- Microphone and Camera should show the operating-system permission status when available, request
-  access, and open the related system settings pane.
-- Screen capture should open the operating-system screen-recording settings pane.
+- Microphone, Camera and, on macOS, Screen capture should show the operating-system permission, ask for
+  it, and open the related system settings pane, in the same row as in Permissions.
 - Each page should provide a capture test. Microphone records audio; Camera and Screen show a live
   preview and record video.
 - After a recording, the page should provide playback and a retry action.
 - Permission and capture failures should stay visible on the detail page.
 
-On platforms where explicit operating-system status is unavailable, permission status may remain
-unknown. Screen testing uses the display source supplied by Electron and does not provide an
+Linux has no such permissions, so its pages show only the test. Screen testing uses the display source supplied by Electron and does not provide an
 additional Kucedr source picker.
 
 ## Assistant and Voice
@@ -248,8 +246,18 @@ Kucedr settings. Registry and connection diagnostics should remain visible.
 
 ## Permissions and sandbox
 
-Permissions should show sandbox readiness, allow a status recheck, and offer Windows setup when
-required. Filesystem policy should:
+Permissions should first list the system permissions Kucedr can use, each with its reason, its state
+and one button that asks, or that opens the system's settings once only the user can change it there:
+
+- macOS: Microphone, Camera, Screen Recording, Notifications and Local Network. macOS does not tell an
+  app whether Notifications and Local Network are allowed, so these two show no state until they were
+  asked for. A note says that macOS asks by itself for folders and for control of other apps;
+- Windows: Microphone and Camera, with what its privacy settings say;
+- Linux: none.
+
+It should then show sandbox readiness, allow a status recheck, and offer Windows setup when required.
+On Linux the check starts the sandbox once and names the cause when it fails: missing programs, or a
+system that blocks it. Filesystem policy should:
 
 - show the agent workspace as trusted by default for read, write, and execution, while explicit deny rules can still override that default;
 - add trusted or blocked directories from manual input or a folder picker;

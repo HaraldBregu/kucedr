@@ -74,9 +74,12 @@ Choose a package for your operating system from [GitHub Releases](https://github
 The builds are not code-signed yet, so the system warns on first launch:
 
 - **macOS:** open the app once, then choose **Open Anyway** in System Settings › Privacy & Security.
-  Or run `xattr -cr /Applications/Kucedr.app` in Terminal.
+  Or run `xattr -cr /Applications/Kucedr.app` in Terminal. After an update macOS can take the new build
+  for another app: it then asks again for permissions you gave, and for your Mac's password to open
+  the keys Kucedr has saved.
 - **Windows:** in the SmartScreen dialog, choose **More info**, then **Run anyway**.
-- **Linux:** make the AppImage executable with `chmod +x Kucedr-*.AppImage`.
+- **Linux:** make the AppImage executable with `chmod +x Kucedr-*.AppImage`. On Ubuntu use the `.deb`:
+  from Ubuntu 24.04 on, the agent can run commands only when Kucedr was installed from it.
 
 ### Run from source
 
@@ -136,8 +139,9 @@ respectively. Windows and Linux builds support x64; macOS builds support x64 and
 If the latest Kucedr release has no matching portable build, the script reports it and stops.
 
 On Windows, download `Kucedr-Portable-<version>-x64.exe` and run it directly. It temporarily
-extracts its application files while Kucedr is running, but does not install shortcuts,
-file associations, or uninstall records and does not require administrator access.
+extracts its application files while Kucedr is running, but does not install file associations or
+uninstall records and does not require administrator access. Its first notification adds a shortcut
+to the Start menu, which Windows needs to show it.
 
 On Linux, download the AppImage, mark it executable, and launch it. If AppImage mounting or FUSE
 is unavailable, extract the `.tar.gz` release and run `kucedr-desktop` from the extracted folder.
