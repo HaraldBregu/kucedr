@@ -264,7 +264,8 @@ Build installers on the native target operating system:
 
 Artifacts are written to the root `dist/` directory. `dist:win`, `dist:mac`, and `dist:linux` pass
 `--publish never`. The other commands do not: `electron-builder.json` names the GitHub repository as
-publisher for the app's update check, and electron-builder uploads there on its own when it runs in CI.
+publisher for the app's update check, and in CI electron-builder uploads there on its own when it finds
+a version tag or a draft release.
 Run those commands only on your own machine.
 
 Code signing is currently off: `electron-builder.json` sets macOS `notarize` to `false` and

@@ -8,7 +8,7 @@ Use services or test accounts that you control. Settings configuration alone is 
 2. Open the plugin and check what it brings, then open the matching Settings page, such as **Services**.
 3. Return to the plugin, choose **Uninstall**, and confirm.
 
-**Pass:** The service appears in **Settings → Services** after the installation and is gone after the removal. Uninstalling also removes the plugin's saved settings and sign-ins, so do not use a plugin you need.
+**Pass:** The service appears in **Settings → Services** after the installation and is gone after the removal. Uninstalling also removes the plugin's saved settings and the sign-ins of its MCP servers, so do not use a plugin you need. A model key saved outside the plugin's page, such as during setup, stays.
 
 ## Activate a skill
 
@@ -20,7 +20,7 @@ Use services or test accounts that you control. Settings configuration alone is 
 ## Call a generic MCP server
 
 1. Install a plugin that brings a server, or put a local server package in `~/.kucedr/mcp/servers`. The Microsoft plugin's **Microsoft Learn** server needs no sign-in.
-2. In **Settings → MCP**, make sure the server is on, open it, run **Test**, and note a name under **Tools**.
+2. In **Settings → MCP Servers**, make sure the server is on, open it, run **Test**, and note a name under **Tools**.
 3. In a new chat ask the assistant to call that tool with harmless input, and choose **Allow once** on the permission card.
 
 **Pass:** Test reports the number of tools, and chat activity shows a step named after the server and the tool with a valid result.

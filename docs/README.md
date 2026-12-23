@@ -31,6 +31,7 @@ These guides describe the checked-in implementation; provider availability and o
 - [Contributing](../CONTRIBUTING.md): repository workflow and contribution rules.
 - [Plugins](PLUGINS.md): how plugins load, install, and run today. The [plugin guide](plugins/README.md) has a page for each part: manifest, apps, MCP servers, providers, scripts, skills, themes, and settings.
 - [Plugin scripts](PLUGIN_SCRIPTS.md): scripts that draw in the chat, such as charts. [Script hooks](PLUGIN_SCRIPT_HOOKS.md) run before and after each tool call.
+- [Skills](SKILLS.md): where skills come from, their front matter, and how they load. [Bootstrap skills](BOOTSTRAP_SKILLS.md) lists the ones that ship with the app.
 - [Dynamic providers](DYNAMIC_PROVIDERS.md): the manifest fields and protocol ids behind every model provider.
 - [Knowledge vector service](KNOWLEDGE_VECTOR.md): the plugin script that mirrors the knowledge index to a remote database.
 - [Terminal](TERMINAL.md): native terminal lifecycle, IPC, and the agents daemon.
@@ -49,16 +50,16 @@ These guides describe the checked-in implementation; provider availability and o
 [Open items](roadmap/OPEN.md) is what is not built yet. The pages below are dated: read the status at the top
 of each one first, and check the source before treating a finding or a step as current.
 
-| Area                     | Pages                                                                                                                                                                                                                                        |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Agent runtime            | [Turn](AGENT_TURN.md), [state and hooks](AGENT_STATE.md), [follow-up messages](AGENT_FOLLOW_UP.md), [chat sessions](CHAT_SESSIONS.md), [prompt cache](PROMPT_CACHE.md), [review of 2026-09-05](AGENT_REVIEW.md)                              |
-| Tools                    | [Tools and subagents](AGENT_TOOLS.md), [selection](TOOL_SELECTION.md), [implementations](TOOL_IMPLEMENTATION.md), [parallel calls](PARALLEL_TOOLS.md)                                                                                        |
-| Permissions and security | [Security review](PERMISSIONS_SECURITY.md), [follow-up](PERMISSIONS_FOLLOWUP.md), [tool permissions](PERMISSIONS_PLAN.md), [permissions across agents](PERMISSIONS_AGENTS.md), [security audit](SECURITY_AUDIT.md)                           |
-| Browser pane             | [First plan](AGENT_BROWSER_PLAN.md), [control from the chat](BROWSER_CONTROL.md), [tabs, history and bookmarks](BROWSER_RESTORE.md), [routes and shield](BROWSER_ROUTES.md)                                                                  |
-| Bots and coding agents   | [Bot changes, 2026-12-13 to 2026-12-14](BOTS_CHANGES.md), [coding agent tools](CODING_TOOLS.md), [coding chat](CODING_CHAT.md)                                                                                                               |
-| Plugins and skills       | [Plugin system](PLUGIN_SYSTEM.md), [plugins repository](PLUGINS_REPO.md), [script use cases](PLUGIN_SCRIPT_USE_CASES.md), [themes](PLUGIN_THEMES_PLAN.md), [charts](CHARTS.md), [skills](SKILLS.md), [bootstrap skills](BOOTSTRAP_SKILLS.md) |
-| Knowledge and storage    | [Knowledge retrieval](KNOWLEDGE_RETRIEVAL.md), [cloud file synchronization](STORAGE_SYNC.md)                                                                                                                                                 |
-| Interface and product    | [Chat categories and workspace UI](CHAT_WORKSPACE_UI.md), [workspace roles](ROLES.md), [translations](TRANSLATIONS.md), [Target plan](TARGET_PLAN.md)                                                                                        |
+| Area                     | Pages                                                                                                                                                                                                              |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Agent runtime            | [Turn](AGENT_TURN.md), [state and hooks](AGENT_STATE.md), [follow-up messages](AGENT_FOLLOW_UP.md), [chat sessions](CHAT_SESSIONS.md), [prompt cache](PROMPT_CACHE.md), [review of 2026-09-05](AGENT_REVIEW.md)    |
+| Tools                    | [Tools and subagents](AGENT_TOOLS.md), [selection](TOOL_SELECTION.md), [implementations](TOOL_IMPLEMENTATION.md), [parallel calls](PARALLEL_TOOLS.md)                                                              |
+| Permissions and security | [Security review](PERMISSIONS_SECURITY.md), [follow-up](PERMISSIONS_FOLLOWUP.md), [tool permissions](PERMISSIONS_PLAN.md), [permissions across agents](PERMISSIONS_AGENTS.md), [security audit](SECURITY_AUDIT.md) |
+| Browser pane             | [First plan](AGENT_BROWSER_PLAN.md), [control from the chat](BROWSER_CONTROL.md), [tabs, history and bookmarks](BROWSER_RESTORE.md), [routes and shield](BROWSER_ROUTES.md)                                        |
+| Bots and coding agents   | [Bot changes, 2026-12-13 to 2026-12-14](BOTS_CHANGES.md), [coding agent tools](CODING_TOOLS.md), [coding chat](CODING_CHAT.md)                                                                                     |
+| Plugins and skills       | [Plugin system](PLUGIN_SYSTEM.md), [plugins repository](PLUGINS_REPO.md), [script use cases](PLUGIN_SCRIPT_USE_CASES.md), [themes](PLUGIN_THEMES_PLAN.md), [charts](CHARTS.md)                                     |
+| Knowledge and storage    | [Knowledge retrieval](KNOWLEDGE_RETRIEVAL.md), [cloud file synchronization](STORAGE_SYNC.md)                                                                                                                       |
+| Interface and product    | [Chat categories and workspace UI](CHAT_WORKSPACE_UI.md), [workspace roles](ROLES.md), [translations](TRANSLATIONS.md), [Target plan](TARGET_PLAN.md)                                                              |
 
 ## Keep documentation current
 

@@ -8,9 +8,9 @@ For permission-specific examples, see the [Gmail, Calendar, and Drive OAuth scop
 
 1. Create a Google OAuth client and register the callback described in [Development](../DEVELOPMENT.md#mcp-oauth-callback-setup).
 2. In **Settings → Plugins**, install the Google plugin, open it, and save **Client ID** and **Client Secret** under **Configuration**. The **API key** there is for Google's models.
-3. In **Settings → MCP**, open the desired Google server and choose **Connect with OAuth**. Grant only the account access you intend to test.
+3. In **Settings → MCP Servers**, open the desired Google server and choose **Connect with OAuth**. Grant only the account access you intend to test.
 4. When the page shows **Authenticated**, run **Test** and record the tool names and descriptions.
-5. Start a fresh chat, name the service in the prompt, and expand the resulting step, such as **Gmail · search_threads**, to verify execution. Kucedr asks before each call unless the tool is set to **Always Allow** on the server's page.
+5. Start a fresh chat, name the service in the prompt, and expand the resulting step, such as **Gmail · search_threads**, to verify execution. Kucedr asks before each call until you allow the tool, for example with **Always Allow** on the server's page.
 
 For Contacts, tool names and schemas come from the live server catalog. If **Test** does not list a matching tool, mark that scenario **blocked by catalog** and record the available names; do not assume a tool exists from the service description.
 

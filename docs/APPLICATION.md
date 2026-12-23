@@ -21,7 +21,7 @@ Home contains the conversation, the composer, tool activity, and a sidebar with 
 
 | Area                              | What to configure or inspect                                                                         |
 | --------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Home sidebar                      | Switch workspaces; start, search, sort, pin, and archive chats; open bots                            |
+| Home sidebar                      | Switch workspaces; start, search, group, pin, and archive chats; open bots                           |
 | Workspace                         | Browse the files of the workspace; create, rename, and delete entries; edit Markdown, text, and code |
 | Library                           | Collections or list view, upload, preview, move, download, and delete local files                    |
 | Activity, in the title bar        | Coding agents, scripts, and tasks at work, and requests that wait for an answer                      |
@@ -43,11 +43,11 @@ Attach files through the composer, or drop or paste them into it. Queued files r
 
 Review inline questions and permission requests when they appear.
 
-Chat history persists locally. Rename, clear, compact, export, pin, archive, or delete a session from its sidebar context menu. Clear and compact require confirmation; archive and delete can be undone for six seconds. **Chat history** in Settings → Chat also lists archived chats and offers confirmation-backed deletion. A chat in **Anonymous mode** uses no memory and no profile, and is erased when the app restarts. See [Home](ui/HOME.md) for exact composer, transcript, and session behavior.
+Chat history persists locally. Rename, clear, compact, export, pin, archive, or delete a session from its sidebar context menu. Clear and compact require confirmation; archive and delete can be undone for six seconds. **Chat history** in Settings → Chat also lists archived chats and offers confirmation-backed deletion. A chat in **Anonymous mode** uses no memory and no profile, and is erased when the app restarts; in a workspace other than Personal it stays until you delete it. See [Home](ui/HOME.md) for exact composer, transcript, and session behavior.
 
 ### Permissions
 
-Review **Settings → Permissions** before asking the assistant to change files or run commands outside its workspace. Locations are trusted or blocked separately for reading, writing, and running commands; blocked locations take precedence. Interactive requests offer **Deny** and **Allow once**, and, where they apply, **Allow for 1 hour**, **Trust this location**, or **Allow always**.
+Review **Settings → Permissions** before asking the assistant to change files or run commands outside its workspace. Locations are trusted or blocked separately for reading, writing, and running commands; blocked locations take precedence. Interactive requests offer **Deny** and, where they apply, **Allow once**, **Allow for 1 hour**, **Trust this location**, or **Allow always**.
 
 Scheduled tasks cannot stop to ask for approval: an operation requiring an interactive decision is denied. OS device permissions and command sandbox readiness remain separate from tool enablement. Disabling a tool is also different from denying a filesystem location.
 
@@ -75,7 +75,7 @@ A bot can also have background tasks. A task runs when you start it, on a schedu
 
 ## Browser and terminal
 
-The browser pane opens next to the chat, with tabs, bookmarks, history, downloads, and saved passwords. A tab can be private or use a Tor, proxy, or VPN connection. **Settings → Browser** sets up those connections and imports data from other browsers. The assistant can open pages and act on them in this pane; a colored border shows when it does, and Stop ends it.
+The browser pane opens next to the chat, with tabs, bookmarks, history, downloads, and saved passwords. A tab can be private or use a Tor or proxy connection, or a VPN when a plugin provides one; none does yet. **Settings → Browser** sets up those connections and imports data from other browsers. The assistant can open pages and act on them in this pane; a colored border shows when it does, and Stop ends it.
 
 `` Ctrl+` `` opens the terminal below the chat, in the folder of the workspace. Its shells keep running while it is closed.
 
@@ -88,7 +88,7 @@ Configure transcription for dictation, speech synthesis for reading responses al
 3. Use **Dictate** to speak into the composer and confirm the transcript, or **Voice** to talk with the assistant.
 4. End the Voice session to release capture and playback resources, or choose **Continue as text** to keep it as a chat.
 
-For images, music, sound, or video, connect a provider that has such a model, select it in **Settings → Chat**, then ask the assistant in chat. The built-in Kucedr plugin has image models only. Agent-generated media appears inline and is saved to the Library (`~/.kucedr/library`) by default; supported context-menu actions open, reveal, or save local output. Request a specific directory to save elsewhere. Recordings, browser screenshots, and browser PDFs use the same default. The Library also holds files you import into it. [Providers](PROVIDERS.md) lists the providers for each kind of model.
+For images, music, sound, or video, connect a provider that has such a model, select it in **Settings → Chat**, then ask the assistant in chat. Of these, the built-in Kucedr plugin has only an image model. Agent-generated media appears inline and is saved to the Library (`~/.kucedr/library`) by default; supported context-menu actions open, reveal, or save local output. Request a specific directory to save elsewhere. Recordings, browser screenshots, and browser PDFs use the same default. The Library also holds files you import into it. [Providers](PROVIDERS.md) lists the providers for each kind of model.
 
 Microphone, camera, and screen tests are in **Settings → General**. On macOS, changing Screen Recording permission may require quitting and reopening the same installed app. Development and packaged apps can have different permission identities.
 
@@ -121,7 +121,7 @@ A plugin can package model providers, MCP servers, skills, apps, scripts, web se
 
 Skills provide instructions and resources the agent can load. They come with plugins, from folders you link in **Settings → Skills**, and from `~/.kucedr/skills`, where the assistant saves the skills you ask it to make. The Skills page shows their details and diagnostics.
 
-Model Context Protocol (MCP) servers expose tools through remote HTTP or local commands. Turn on a server that a plugin offers in **Settings → MCP**, or place a local package under `~/.kucedr/mcp/servers`; then configure its credentials, test the connection, and inspect its tools before relying on it. Authentication depends on the server; turning a server on is not proof that authentication or tool execution succeeded. MCP tools ask before each use unless you allow them.
+Model Context Protocol (MCP) servers expose tools through remote HTTP or local commands. Installing a plugin turns on the servers it offers, except one that still needs a setting, such as Microsoft's tenant ID. You can also place a local package under `~/.kucedr/mcp/servers`, which stays off until you turn it on. In **Settings → MCP Servers**, configure the credentials of a server, test the connection, and inspect its tools before relying on it. Authentication depends on the server; turning a server on is not proof that authentication or tool execution succeeded. MCP tools ask before each use unless you allow them.
 
 ### Channels
 
@@ -135,7 +135,7 @@ To back up folders, open **Settings → Cloud**. Select the storage service, ent
 
 Prompts, selected files, tool inputs, and generated data can leave the device through configured model providers, search services, MCP servers, channels, and storage. Local-only account mode does not make these services offline. **Settings → Privacy** lists the services that receive data. It can also lock the app, hide keys and personal details from the model, and limit the sites that commands reach.
 
-Chats, memory, attachments, the profile, and browser data are encrypted by default with a key in the system keychain. Workspace files, the Library, and the knowledge index are not, so do not treat the entire data directory as encrypted.
+Chats, memory, attachments, the profile, and browser history, bookmarks, and tabs are encrypted by default with a key in the system keychain. Workspace files, the Library, and the knowledge index are not, so do not treat the entire data directory as encrypted.
 
 Kucedr checks for updates when it opens and every four hours. A button in the sidebar offers a new version: on macOS it opens the release page, on Windows and Linux it installs the update. **Settings → General** selects stable or beta releases, or turns the checks off.
 

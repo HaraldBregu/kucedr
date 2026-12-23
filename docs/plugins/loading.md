@@ -56,7 +56,7 @@ The cache is cleared:
 
 A bundled plugin is on unless its id is in `disabled`. A user plugin is off unless its id is in `enabled`: installing one adds it, copying a folder in by hand does not. `setPluginEnabled(id, enabled)` updates both lists. `CORE_PLUGIN_ID` (`'bootstrap'`) cannot be disabled.
 
-Disabling hides every contribution: `pluginDirs()` and `pluginProviders()` skip disabled ids. `listThemes()` still lists a disabled plugin's themes, marked `enabled: false`. The files stay on disk.
+Disabling hides every contribution but the MCP servers saved from the plugin, which stay listed, unused: `pluginDirs()` and `pluginProviders()` skip disabled ids. `listThemes()` still lists a disabled plugin's themes, marked `enabled: false`. The files stay on disk.
 
 ## Accessors
 

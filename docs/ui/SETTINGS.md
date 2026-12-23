@@ -27,7 +27,7 @@ Settings is a dialog over the page it was opened from, which stays open behind i
 sidebar footer, the **Settings** button of an empty chat, the command menu, and `Cmd+,` on macOS.
 
 - The left column lists the pages in groups. Its **Search settings** field filters them by name.
-- The header shows a breadcrumb. **Settings** opens a menu of all pages, a parent page is a link, and
+- The header shows a breadcrumb. **Settings** opens a menu of the sidebar pages, a parent page is a link, and
   the current page is plain text.
 - `Escape`, the close button, and a click outside the dialog return to the page behind it.
 - Pages use a centered column with a page header, sections, rows, and shared loading, notice, and
@@ -62,7 +62,7 @@ Providers is not in the sidebar; the command menu opens it.
 | Extensions    | Plugins      | `plugins`           | `:pluginId`, `marketplace/:pluginId`, `:kind/:providerId/:entryId`                           |
 |               | Models       | `models`            | `:type/:providerId/:modelId`                                                                 |
 |               | Skills       | `skills`            | `skilldetails/:skillId`                                                                      |
-|               | MCP          | `mcp`               | `:mcpServerId`                                                                               |
+|               | MCP Servers  | `mcp`               | `:mcpServerId`                                                                               |
 |               | Scripts      | `scripts`           | `:scriptName`                                                                                |
 |               | Services     | `services`          | `:providerId/:serviceId`                                                                     |
 |               | Apps         | `apps`              | `:appId`                                                                                     |
@@ -76,7 +76,7 @@ These older routes redirect:
 | `storage`                                                  | Cloud                              |
 | `knowledge-base`, `agent/rag`, `agent/knowledge-base`      | Knowledge                          |
 | `agent/policies`, `voice/permissions`, `tasks/permissions` | Permissions                        |
-| `agent/skills`, `agent/tasks`, `agent/mcp`                 | Skills, Tasks, MCP                 |
+| `agent/skills`, `agent/tasks`, `agent/mcp`                 | Skills, Tasks, MCP Servers         |
 | `transcribe`, `speech-to-text`                             | Chat                               |
 | `apps/appdetails/:appId`                                   | The app's page                     |
 | `model-services/:serviceId/details/*`                      | Chat for the assistant, or General |
@@ -86,9 +86,9 @@ An unknown Settings route shows the app's 404 page.
 
 ## Command menu
 
-`Cmd/Ctrl+F` and the search button in the title bar open the command menu while Home, Workspace, or
-Settings is showing. The shortcut is off while a workspace file is open. With the keyboard in the
-browser pane, `Cmd/Ctrl+F` finds in the page.
+`Cmd/Ctrl+F` and the search button next to the sidebar toggle open the command menu while Home,
+Workspace, or Settings is showing. The shortcut is off while a workspace file is open. With the
+keyboard in the browser pane, `Cmd/Ctrl+F` finds in the page.
 
 - The tabs are **All**, **Files**, **Plugins**, **Apps**, **Models**, and **Other**. **All** also lists
   the main routes and the Settings pages.
@@ -132,8 +132,8 @@ list prices or your own prices, estimated, or unknown. Coding agents are listed 
 
 - **App lock** asks for a passphrase of at least four characters when Kucedr opens and after the
   computer has been idle. Touch ID or Windows Hello can stand in for it.
-- **Encrypt data on this device** encrypts chats, memory, attachments, the profile, and browser data
-  with a key kept by the system keychain.
+- **Encrypt data on this device** encrypts chats, memory, attachments, the profile, and browser
+  history, bookmarks, and tabs with a key protected by the system keychain.
 - **Hidden from the model** replaces keys, passwords, and the terms you list with placeholders before
   a chat is sent. **Hide personal details** adds emails, phone numbers, card numbers, and similar data.
 - **Kept by providers** asks providers to keep less, when an installed provider offers it.
@@ -164,11 +164,11 @@ General provides:
 Microphone, Camera, and Screen each have a page:
 
 - They show the operating-system permission status, request access, and open the system settings.
-- The microphone page also chooses the input device and the dictation language.
+- The microphone page also chooses the input device.
 - Each page has a recording test with playback and a retry action.
 
 On platforms where the operating system gives no explicit status, the permission status stays
-unknown. The screen test uses the display source supplied by Electron and has no source picker.
+unknown. The screen test asks which display or window to record when there is more than one.
 
 ### Shortcuts
 
@@ -180,7 +180,7 @@ Terminal.
 Workspaces lists the workspaces and creates new ones. Each has a page with:
 
 - its name, picture, color, and shape;
-- its folder, which can be opened or, when it is missing, located again;
+- its folder, which can be opened and, except for Personal, located again;
 - the **Sealed case** switch with the case log, captures, trusted timestamps, and evidence export;
 - the connection for new browser tabs;
 - the number of chats, and how many are running or waiting;
@@ -188,7 +188,7 @@ Workspaces lists the workspaces and creates new ones. Each has a page with:
 - **Delete workspace**, confirmed by typing its name. Its chats move to Personal unless you choose to
   delete them, and its folder is kept.
 
-Personal cannot be renamed or deleted. See [Workspaces](../WORKSPACES.md).
+Personal cannot be renamed, sealed, or deleted. See [Workspaces](../WORKSPACES.md).
 
 ## Agents
 
@@ -237,7 +237,7 @@ The task form has:
 
 - a name, instructions, model, and the tools the task may use;
 - a five-field cron schedule, at most every five minutes. Without one, the task runs only on
-  **Run now**;
+  **Run now** or one of the triggers below;
 - **Run missed runs at start**;
 - **Propose changes**, which works on a copy of the folder until you accept or discard the result in
   Reports;
@@ -292,7 +292,7 @@ on the script's own page. See [Backup](../BACKUP.md).
   Windows.
 - **Locations** lists trusted and blocked folders for reading, writing, and running commands. The
   workspace is always trusted. Blocked folders win over trusted ones, also inside the workspace.
-- **Agents** lists the tools you always allow for chat, voice, tasks, and coding, and can revoke them.
+- **Agents** lists the tools you always allow for chat, voice, and tasks, and can revoke them.
 - **Recent activity** lists the latest tool uses and what was decided.
 - **Protected locations** lists the folders that are always blocked.
 
@@ -310,7 +310,8 @@ Recording permissions.
   CSV file.
 - See what is stored, clear history or site data, and delete bookmarks.
 - Choose the search engine, whether the assistant's pointer is drawn, and whether tabs reopen at start.
-- Set up the Tor, proxy, and VPN connections that tabs can use.
+- Set up the Tor and proxy connections that tabs can use. A VPN needs a plugin that provides one; none
+  does yet.
 
 Passwords, addresses, and bookmarks each have a page to add, edit, and delete entries. History has a
 page to search and delete visited pages. A primary password can lock the saved passwords.
@@ -318,8 +319,8 @@ page to search and delete visited pages. A primary password can lock the saved p
 ### Bot network
 
 **Allow the bot network** is off by default and needs a Kucedr account. When it is on, a bot you mark as
-reachable takes tasks from other users' bots, and your bots can hand tasks to theirs. The page shows the
-address of your account.
+reachable takes tasks from other users' bots, and your bots can hand tasks to theirs. No bot is listed
+there yet. The page shows the address of your account.
 
 ### Channels
 
@@ -332,7 +333,8 @@ minutes. See [Channels](../CHANNELS.md).
 ### Plugins
 
 Plugins shows installed plugins and the catalog together, with search and categories. A plugin can be
-installed, updated, enabled, disabled, and uninstalled; the core plugin is always on.
+installed, updated, enabled, disabled, and uninstalled. Built-in plugins cannot be uninstalled, and the
+core plugin is always on.
 
 A plugin's page shows its details, its configuration, and what it contains: models, remote and local MCP
 servers, vector databases, services, apps, skills, themes, and scripts. A model provider is connected
@@ -349,11 +351,11 @@ Skills lists the installed skills. **Linked folders** adds skill folders that ar
 skill's page shows its folder, content hash, compatibility, tools, bundled files, and diagnostics; it
 can download the skill and delete it after confirmation. See [Skills](../SKILLS.md).
 
-### MCP
+### MCP Servers
 
-MCP lists the saved servers, the packages in `~/.kucedr/mcp/servers`, and the services that plugins offer
-but that are not added yet. Search and a **Local** or **Remote** filter narrow the list. Turning on an
-offered service adds it and tests it.
+The page lists the saved servers, the packages in `~/.kucedr/mcp/servers`, and the services that
+plugins offer but that are not added yet. Search and a **Local** or **Remote** filter narrow the list.
+Turning on an offered service adds it and tests it.
 
 A server's page has its switch, configuration, connection test, OAuth sign-in for remote servers, and
 tools, each with its own permission. Saving a local package writes to its `mcp.json`; other servers are
@@ -385,7 +387,7 @@ sign-in, connects a custom provider by URL, and lists the MCP services that plug
 - The command menu opens Cloud for its **Search providers**, **Agent runtime**, and **Scheduled tasks**
   entries, and the Screen page for **Accessibility**. Those settings are in Services, Tasks, and
   Computer use.
-- MCP has no control to add a custom server or to remove a saved one.
+- MCP Servers has no control to add a custom server or to remove a saved one.
 - Some model selectors display the first catalog option as a fallback without saving it until the user
   makes an explicit change.
 - Pages with a **Save** action do not warn before navigation with unsaved changes.

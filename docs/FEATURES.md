@@ -110,7 +110,7 @@ agent answers, the menu lists that agent's commands and `/clear` in place of ski
 - Sidebar search finds text in the user and assistant messages of the current workspace's chats, archived ones included.
 - Switching sessions restores the stored transcript.
 - Stored transcripts remain complete. What a model call receives is fitted to the model's context window, see [Agent runtime](#agent-runtime).
-- An anonymous chat has no memory or profile and is deleted at the next start.
+- An anonymous chat has no memory or profile and is deleted at the next start. In a workspace other than Personal it stays until the user deletes it.
 - **Settings › Chat** includes a history page with title and creation date, archived chats, opening the folder, and confirmation-backed deletion of one chat or all. Voice and Tasks have history pages of their own.
 - Session storage is separated into `main`, `task`, `subagent`, and `voice` categories.
 - Each stored session can contain `messages.json`, append-only `run.jsonl`, and the latest system prompt in `SYSTEM.md`.
@@ -136,7 +136,7 @@ The output limit of a model turn comes from the model's manifest, and is 8,192 t
 
 Input is fitted to the model's context window, which counts as 128,000 tokens when it is unknown and never more than 1,000,000. Old tool results are replaced by a note first, then the oldest turns are left out. A main chat is also compacted automatically, at 80% of the input limit or 200,000 tokens: the model then sees a summary in place of the earlier messages, while the stored transcript stays.
 
-Home sends each prompt at the reasoning effort the user saved for the model, or at `medium` when none is saved and the model supports it; the prompt's text does not change it. The main-process IPC normalizer carries effort, context mode, and tool allow/deny lists into the run. The model adapter receives effort, context mode changes the supplied context, and tool lists filter available tools.
+Home sends each prompt at the reasoning effort the user saved for the model, or at `medium` when none is saved. A model whose manifest marks its effort as `strict` gets none then. The prompt's text does not change it. The main-process IPC normalizer carries effort, context mode, and tool allow/deny lists into the run. The model adapter receives effort, context mode changes the supplied context, and tool lists filter available tools.
 
 ### Built-in tools
 
@@ -145,7 +145,7 @@ Home sends each prompt at the reasoning effort the user saved for the model, or 
 | Files      | `read` returns up to 2,000 lines or 50 KB of a UTF-8 file per call. A file over 2 MiB needs an offset or a limit. `write` creates or overwrites a file. `edit` replaces one or more exact, unique passages and can undo or redo the last change. `patch` adds, deletes, moves, and updates several files after checking them all. |
 | Commands   | `bash` runs a shell command in the command sandbox with working directory, environment, timeout (up to 24 hours), background running, and an optional PTY (not on Windows). It returns the last 2,000 lines or 50 KB. `elevated: true` runs the command on the host after approval. |
 | Processes  | `process` lists, polls, reads the log of, types into, sends keys to, and kills background commands. Each chat keeps the last 20 finished ones.                                                                       |
-| Web search | `search_web` returns 1–20 results, 5 by default, from a search service of an installed plugin. It is there only when a service has its key saved in **Settings › Services**.                                         |
+| Web search | `search_web` returns 1–20 results, 5 by default, from a search service of an installed plugin. It is there when a service has its key saved in **Settings › Services**, or needs none.                                         |
 | Web fetch  | `fetch_web_page` reads a public page as text or JSON, with up to three redirects, 30 seconds, and 1,000,000 bytes. It returns 20,000 characters by default. Private, loopback, and link-local targets are refused at every redirect. |
 | Browser    | `use_web_browser` drives the browser pane beside the chat: manage tabs; navigate; take DOM/text snapshots, screenshots, PDFs, or page archives; read console output; click, type, press, hover, drag, select, fill, scroll, wait, or evaluate; and sign in with a saved password after approval. Background runs use a headless browser of their own with a temporary profile. |
 | Computer   | `use_computer` sees and controls the apps of the computer. It is off until switched on in **Settings › Computer use**, works in chats only, and asks once per chat.                                                   |
@@ -183,9 +183,9 @@ The Permissions screen provides persistent controls for sensitive tools:
 - Library is not a trusted location. Media, recorder, and browser screenshot or PDF tools still save there when no directory is given, because that is their own output folder; a block rule on Library stops them. Other tools need a location rule to change files in Library.
 - Other tools use their capability policy; sensor access and external effects retain separate approval requirements.
 - Chat, voice, and tasks each have their own **Allow**, **Ask**, or **Deny** per tool, which can end after a time or hold for one workspace. Tasks can use only the tools that work without the user. A bot has its own list of tools and of those that ask.
-- An interactive permission card offers **Deny** and **Allow once**, and where they apply **Allow for 1 hour** (a tool that is only set to ask, in this workspace), **Trust this location**, or **Allow always** (an MCP tool, new sites for commands, or changed plugin capabilities). It expires after two minutes.
+- An interactive permission card offers **Deny** and, where they apply, **Allow once**, **Allow for 1 hour** (a tool that is only set to ask, in this workspace), **Trust this location**, or **Allow always** (an MCP tool, new sites for commands, or changed plugin capabilities). It expires after two minutes.
 - Trusting a location stores a recursive containing-folder glob for the requesting capability.
-- Credential files, such as `.env` files, key files, and package or cloud sign-ins, ask every time and cannot be allowed for good.
+- Reading a credential file, such as an `.env` file, a key file, or a package or cloud sign-in, asks every time and cannot be allowed for good.
 - Protected locations are always refused: SSH, cloud, and password folders, keychains, browser profiles, other workspaces, sealed cases, and Kucedr's own stores.
 - Resetting restores the default workspace path glob in all three buckets and removes every other location.
 
@@ -262,7 +262,7 @@ Kucedr supports two MCP transport types:
 
 MCP settings provide:
 
-- One unified list for remote services, configured commands, local packages, and the services that plugins offer, which stay off until they are switched on.
+- One unified list for remote services, configured commands, local packages, and the services that plugins offer. Installing a plugin turns its services on. One that still needs a setting, such as Microsoft's tenant ID, and anything placed by hand, a plugin folder or a local package, stays off until it is switched on.
 - An enable/disable action in the server list, registry diagnostics, and test results on each server's detail page.
 - A detail page with the server's configuration, saved as it changes, and an **Allow**, **Ask**, or **Deny** for each of its tools. A saved secret is never shown again, only its last four characters.
 - OAuth authorization for HTTP servers without a bearer token, including reauthorization.
@@ -344,6 +344,9 @@ model, or a coding agent (Claude Code, Codex, Cline, OpenCode, or Pi, set up in 
 agent's own program in a terminal. The user chats with it from the Home sidebar, and the main agent and other bots can hand it
 work. By default it works in the workspace; it can be given another folder.
 
+In a terminal, a bot on Claude Code can run on any model that the user's own Claude Code offers. Its **Ultracode** switch lets it
+split big work over many agents of its own.
+
 A bot can have background tasks, each in a chat of its own. A task starts by hand, on a cron schedule, when a file in a
 workspace folder changes, when the app starts, on a webhook, when another bot ends its work, or when the computer wakes,
 unlocks, comes online, or switches to battery. The last 20 runs of a bot are kept.
@@ -406,14 +409,14 @@ Media can be generated by agent tools during a conversation. **Settings › Chat
 See [Settings UI](ui/SETTINGS.md) for the canonical navigation, persistence, and page behavior.
 
 - `/settings` and the application Settings entry points open Settings directly.
-- The sidebar has an account group (Account, Usage, Privacy) and the groups App (General, Shortcuts, Workspaces), Agents (Chat, Voice, Editor, Coding, Tasks), Brain (Memory, Knowledge, Cloud), Access (Permissions, Computer use, Browser, Bot network, Channels), and Extensions (Plugins, Models, Skills, MCP, Scripts, Services, Apps).
+- The sidebar has an account group (Account, Usage, Privacy) and the groups App (General, Shortcuts, Workspaces), Agents (Chat, Voice, Editor, Coding, Tasks), Brain (Memory, Knowledge, Cloud), Access (Permissions, Computer use, Browser, Bot network, Channels), and Extensions (Plugins, Models, Skills, MCP Servers, Scripts, Services, Apps).
 - The sidebar can be filtered, and deeper resource pages open from the group pages and the settings search.
 - **Cloud** selects a storage connection, folders, a schedule, backup, and restore.
 - Deep pages use breadcrumbs.
 - `Cmd/Ctrl+F` opens a route and setting search palette, except with the keyboard in the browser pane.
 - Unknown routes show a 404 recovery view; route failures show retry, restart, or Home actions.
 - Page transitions respect the operating system's reduced-motion preference.
-- **Services** stores the keys of the web search services that plugins offer. The first one with a key is the default.
+- **Services** stores the keys of the web search services that plugins offer. The first one that has its key, or needs none, is the default.
 
 ### Plugins
 
@@ -522,7 +525,7 @@ required by the requested operation. Only folders selected in Cloud are included
 **Settings › Privacy** can:
 
 - List the services that receive data, feature by feature.
-- Lock the app with a passphrase of at least 4 characters, Touch ID, or Windows Hello: when it opens, after a chosen idle time, and when the screen locks or the computer sleeps.
+- Lock the app when it opens, after a chosen idle time, and when the screen locks or the computer sleeps. The lock needs a passphrase of at least 4 characters; Touch ID or Windows Hello can stand in for typing it.
 - Turn the encryption of data on this device on or off.
 - Hide values from the model. Keys and passwords Kucedr recognises, and terms the user adds, are always replaced by placeholders; emails, phone numbers, IBANs, card numbers, tax codes, and VAT numbers can be too. Text in images, PDFs, and audio is still sent, and coding agents get prompts and files as they are.
 - Ask model providers not to store or train on the data. Models with no such service then stop answering. The switch shows only when an installed model offers this choice.
@@ -533,9 +536,9 @@ required by the requested operation. Only folders selected in Cloud are included
 - Renderer windows use Electron sandboxing, context isolation, disabled Node integration, web security, and insecure-content blocking.
 - Windows cannot navigate away from the app's own page or open new windows from a link.
 - Renderer capabilities are exposed through typed preload APIs rather than direct Node access.
-- App views use an isolated Electron session. They read only their own folder and media files of the workspace, and get no clipboard reads, camera, microphone, or screen capture.
+- App views use an isolated Electron session. They read only their own folder and media files of the Personal workspace, and get no clipboard reads, camera, microphone, or screen capture.
 - Renderer agent requests are always mapped to the `default` run type; renderers cannot request privileged background execution.
-- Microphone, camera, and screen capture are granted only to the main page of Kucedr's own windows.
+- Microphone, camera, and screen capture are granted only to the main page of Kucedr's own windows. A website in the browser pane can get the camera and microphone when the user agrees, never the screen.
 - Native media context menus validate that files are inside the workspace, the Library, or Kucedr's media folders.
 
 Known boundaries:

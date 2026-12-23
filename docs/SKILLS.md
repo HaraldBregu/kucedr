@@ -73,7 +73,7 @@ An unknown name does not stop the reply. The agent gets a note with the names th
 ## Bots, tasks and coding agents
 
 - **Bots** load the skills picked in their settings. A bot with none picked has no `skill` tool.
-- **Background tasks** have the `skill` tool.
+- **Background tasks** have the `skill` tool when it is ticked for the task.
 - **Subagents** do not have it.
 - **Coding agents** (Claude, Codex, Cline, Pi and OpenCode) are offered the same skills, limited by `harnesses`, with one skill per name (`src/main/coding/skills/offered.ts`). Claude, Codex and OpenCode find them as links in a skills folder under the home Kucedr gives them, Pi gets the paths, and Cline gets them through its own skills tool.
 

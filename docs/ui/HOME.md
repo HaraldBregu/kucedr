@@ -60,8 +60,9 @@ A chat with no messages and no active run shows:
 The chat of a bot shows its avatar. The greeting disappears with the first message and while Voice is
 open. The internal welcome message never appears in the transcript.
 
-An empty chat also has the **Anonymous mode** toggle. An anonymous chat uses no memory and no profile,
-and it is erased with its browser tabs when the app restarts.
+An empty chat that is not a bot's also has the **Anonymous mode** toggle. An anonymous chat uses no
+memory and no profile, and it is erased with its browser tabs when the app restarts. In a workspace
+other than Personal the chat itself stays until it is deleted.
 
 ## Prompt composer
 
@@ -97,9 +98,8 @@ The placeholder is **Ask anything** in an empty chat, **Send follow-up** while a
 ## Attachments
 
 **Add attachment** takes files **From Library** or **From computer**. The tray shows the name, type,
-size, and removal action of each queued file, with previews for images and recorded audio. Queued
-files are saved with the draft of the session and restored when the user returns to it. Sending clears
-the tray.
+size, and removal action of each queued file, with previews for images. Queued files are saved with
+the draft of the session and restored when the user returns to it. Sending clears the tray.
 
 The picker follows the model or coding agent of the chat. It is disabled for a model that takes no
 files, and a file of another type or over the size or count limit is refused with a message above the
@@ -136,7 +136,7 @@ lets it go on for one model call.
 - Render non-empty user content in a right-aligned Markdown bubble.
 - Provide Copy and inline Edit actions.
 - Saving an edit sends the message again and drops the turns after it.
-- Editing is disabled while a reply runs, while voice UI is active, and in read-only chats.
+- Editing is disabled while a reply runs, while the user dictates, and in read-only chats.
 - Show submitted attachments alongside the user message, including after transcript restoration.
 
 ### Assistant messages
@@ -149,12 +149,12 @@ lets it go on for one model call.
   changed are not restored.
 - **Good response** and **Bad response** rate a reply. **Performance** shows its model, times, tokens,
   and cost.
-- Badges mark values that were hidden from the model and tool calls that ran under an earlier
-  permission.
+- Badges mark values that the current settings hide from the model and tool calls that ran under an
+  earlier permission.
 - Render generated images, audio, and video inline. Local media context menus expose their supported
   open, reveal, copy, or save actions.
-- A bot's reply shows the bot, the text, Copy, Reply, and the time. Its header opens the steps and the
-  other actions.
+- A bot's reply shows the bot, the text, Copy, Reply, and the time. When it has steps, its header opens
+  them and the other actions.
 - In a sealed case, a list below the reply shows its claims, each with its captures or **Unverified**.
 
 ## Tool activity and inline decisions

@@ -93,7 +93,7 @@ that has grown past **Maximum file size** or that matches one of the **Exclude p
 deleted for a folder:
 
 - when one of its files could not be read or uploaded in that run;
-- when it turns up empty while its backup still holds files. The run then fails and names the folder,
+- when it turns up empty while its backup still holds files. The run then reports a failure,
   since an unmounted or emptied folder would otherwise wipe the only copy;
 - when it keeps a bare name that another folder may share, see
   [Where each folder is stored](#where-each-folder-is-stored).

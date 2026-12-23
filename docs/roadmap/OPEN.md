@@ -337,7 +337,7 @@ fixed on 2026-12-15: 64 renderer-only packages and @types/three moved to devDepe
 to 762 MB and started with no missing module; chat, Coder, the browser pane and computer use were
 not run in it. @radix-ui/react-separator, react-slider and react-tooltip, imported nowhere, were removed.
 The medium row 26.94 was fixed on 2026-12-16: when a selected folder turns up empty while its backup
-still holds files, nothing is deleted and the run fails, naming the folder (checked against a
+still holds files, nothing is deleted and the run fails, without naming the folder (checked against a
 stand-in bucket, not run in the app). A failed S3 request now carries the provider's own error as
 its cause, so the log says what happened.
 The medium row 26.93 was fixed in part on 2026-12-16 and stays open: the skill creator, renamed

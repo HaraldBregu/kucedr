@@ -16,7 +16,7 @@ This reference describes the current checkout; see [Development](DEVELOPMENT.md)
 | Shared contracts | Types, IPC channel names, and serialization shared across processes | `src/shared` |
 | Bots | The bots' own harness, apart from the main agent's; see [Bots](#bots) | `src/main/bots` |
 | Agents daemon | Runs bots' terminal programs and coding-agent turns apart from the app (not on Windows) | `src/main/daemon` |
-| Utility processes | Run the computer-use driver, coding-agent SDK turns, and the backup script outside the main process | `src/main/computer/worker.ts`, `src/main/coding/host/worker.ts`, `src/main/backup/fork.ts` |
+| Utility processes | Run the computer-use driver, coding-agent SDK turns, channels, and the backup and vector database scripts outside the main process | `src/main/computer/worker.ts`, `src/main/coding/host/worker.ts`, `src/main/channels/start.ts`, `src/main/backup/fork.ts`, `src/main/database/fork.ts` |
 
 The renderer invokes preload methods rather than importing Node filesystem or provider SDKs.
 Main services publish state through the event bus and IPC. Window closure cancels associated
@@ -121,7 +121,7 @@ so it shares neither data nor the single-instance lock with an installed app.
 | `sessions/` | Conversation/session persistence |
 | `attachments/` | Attached files with no path of their own, such as pasted images, until their chat is deleted |
 | `agents/` | Socket and token of the agents daemon |
-| `coder/` | Coding-agent projects and sessions, and each agent's own home and sign-in |
+| `coder/` | Coding-agent projects and sessions, and each agent's own home and sign-in, except the sign-ins OpenCode shares with the `opencode` command |
 | `terminal/` | Files that connect terminal programs to the app |
 | `browser/` | Browser pane tabs, history, bookmarks, and saved passwords, with a folder per workspace |
 | `skills/` | Installed skill instructions |
@@ -150,8 +150,9 @@ Account authentication and cloud records use provider-neutral ports with Supabas
 `src/main/cloud`. Their environment configuration belongs to the distributor/main process.
 Folder backup (`src/main/backup`) independently runs a `STORAGE` plugin script against the storage
 provider the user selected, S3-compatible with the bundled script; account sign-in is not required.
-Backup and restore retain unmatched files and are not bidirectional synchronization. Vector database
-configuration belongs to RAG and does not configure folder backups.
+A backup deletes stored files that are gone from their folder, and a restore keeps unmatched local
+files; neither is bidirectional synchronization. Vector database configuration belongs to RAG and
+does not configure folder backups.
 
 ## Plugins, embedded apps, and website
 

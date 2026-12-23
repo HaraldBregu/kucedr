@@ -27,12 +27,12 @@ A plugin is one folder that can contribute seven kinds of things:
 
 `bootstrap` ships the built-in apps, skills, scripts and themes. `kucedr` is the provider of Kucedr's
 own models. [plugins/bundled.md](plugins/bundled.md) lists what they hold. Every other plugin comes
-from the catalogue.
+from the catalogue or is a folder copied into `~/.kucedr/plugins`, which starts switched off.
 
 Plugin files are never copied into `~/.kucedr/apps`, `providers`, or `skills`: each loader also scans
 the matching folder of every enabled plugin. Only local MCP servers get a copy, in
-`~/.kucedr/mcp/servers`, which still runs from the plugin folder. Removing a plugin deletes its folder
-and what was saved for it.
+`~/.kucedr/mcp/servers`, which still runs from the plugin folder. Removing a plugin deletes its folder,
+its settings and secrets, and the MCP servers saved from it.
 
 ## Layout
 
@@ -129,7 +129,8 @@ Settings → Plugins, the first-run setup and the agent's plugin tool install pa
 - each skill passes `validateSkill()`.
 
 It also refuses the ids of built-in plugins. A new plugin starts switched on, and its MCP servers are
-saved switched on. An update keeps the plugin's state and settings.
+saved switched on, except entries of `servers.json` and remote ones whose address still has a
+placeholder. An update keeps the plugin's state and settings.
 [plugins/install.md](plugins/install.md) has every step.
 
 Kucedr never runs `npm install` or lifecycle scripts, so a stdio MCP server must be bundled.
@@ -137,7 +138,8 @@ Kucedr never runs `npm install` or lifecycle scripts, so a stdio MCP server must
 ## Enabling, disabling, removing
 
 - `setPluginEnabled()` switches a plugin on or off. The core plugin can't be disabled. A disabled
-  plugin's contributions disappear from every list at once.
+  plugin's contributions disappear at once, but the MCP servers saved from it stay listed, unused,
+  in Settings → MCP Servers.
 - `removePlugin()` deletes an installed plugin's folder with its settings and the MCP servers saved
   from it. Built-in plugins can't be removed.
 - Deleting a plugin's app from Settings → Apps is refused; disable or remove the plugin instead.

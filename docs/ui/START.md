@@ -27,12 +27,11 @@ After Welcome, the header shows one dot for each of the four stages: **Account**
 ## Entry and routing
 
 - `/`, `/auth`, `/setup`, and `/config` redirect to `/home`. Only the start window loads `/start`.
-- At launch Kucedr creates the start window hidden and shows it only when setup is needed. It has a
-  fixed size of 880 by 680 pixels.
+- At launch Kucedr creates the start window hidden and shows it only when setup is needed or the app
+  lock asks for its passphrase. It has a fixed size of 880 by 680 pixels.
 - A window shows a blank loading surface while readiness is checked. When setup is complete, the main
   window opens and the start window closes. When it is incomplete, the start window opens in place of
   the main window.
-- Settings → Privacy opens without this check when device encryption is on or needs a restart.
 - Changing a stage does not change the route and adds no browser history.
 
 ## Stage requirements
@@ -47,11 +46,11 @@ After Welcome, the header shows one dot for each of the four stages: **Account**
 
 ### 1. Welcome
 
-Welcome introduces Kucedr and has one action, **Get started**. While the session is being restored,
-the button is disabled and reads **Checking your session…**.
+Welcome introduces Kucedr and has one action, **Get started**. In local-only mode, the button is
+disabled and reads **Checking your session…** while the session is being restored.
 
-**Get started** opens Account, or Plugins for a user who is already signed in or local-only. A user
-whose configuration is complete does not see Welcome.
+**Get started** opens Account, or Plugins for a user who is already signed in or local-only. Such a
+user does not see Welcome once the configuration is complete.
 
 ### 2. Account
 

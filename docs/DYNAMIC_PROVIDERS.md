@@ -9,7 +9,7 @@ Everything Kucedr knows about a model provider comes from manifests. This page l
 - `<plugin>/manifest.json`: the provider level, with title, website, icon, `order`, `iconFullBleed`, `retention` and `settings.inputSchema`.
 - `<plugin>/models/<model>/manifest.json`: the model level, with `type`, `url`, `default`, `location`, `authentication`, `sampleRate` and `metadata`.
 
-Code that implements a wire protocol stays in code. It is **selected** by `metadata.protocol` from a registry keyed by protocol id. Protocol ids, file names and identifiers name the wire shape (`chat-completions`, `messages`, `responses`, `live`, `bidi`, …), never a vendor. Adapters never branch on provider or model ids and never embed model lists. A behaviour that differs per model is a manifest field. Error messages use the provider's name (`ResolvedProvider.name`, `PublicProvider.name`) and the model's `name`.
+Code that implements a wire protocol stays in code. It is **selected** by `metadata.protocol` from a registry keyed by protocol id. Protocol ids, file names and identifiers name the wire shape (`chat-completions`, `messages`, `responses`, `live`, `bidi`, …), never a vendor. Adapters do not branch on provider or model ids or embed model lists; the one exception is `speech-synthesizer`, whose default voice depends on the model id. A behaviour that differs per model is a manifest field. Error messages use the provider's name (`ResolvedProvider.name`, `PublicProvider.name`) and the model's `name`.
 
 A model whose `protocol` is missing or unknown is not dropped at load. Using it fails with "`<model name>` (`<provider name>`) declares no supported protocol." The only code default is `chat-completions` for a provider without a manifest, which is the custom OpenAI-compatible endpoint.
 
@@ -17,7 +17,7 @@ Exceptions that stay as literals:
 - SDK package names in imports (`openai`, `@anthropic-ai/sdk`).
 - Wire field names and values a protocol defines (`prompt_tokens_details`, a header's name, the `type` a socket protocol expects).
 - The format tags on `reasoning_item` and `provider_item` (`'openai' | 'anthropic' | 'deepseek'`), which are stored in users' session files. Code emits and reads them as format tags and chooses one by protocol or flag, never by provider id.
-- Features that belong to one product: the built-in coding agents (`src/main/coding`), Google Drive, which uses the OAuth client of the `google` plugin, and the tenant of the Microsoft MCP servers.
+- Features that belong to one product: the built-in coding agents (`src/main/coding`), Google Drive, which uses the OAuth client of the `google` plugin, the tenant of the Microsoft MCP servers, and realtime voice with a Kucedr account, which connects to OpenAI's address.
 
 ## Fields
 
@@ -30,7 +30,7 @@ Every field is optional unless stated. The types are in `src/shared/model_types.
 | `website` | Plugin website, `https` only. |
 | `authentication` | `api-key`, `oauth2`, `eulogin`, `account` or `none`. `eulogin` signs in through the browser with `authorizeUrl` and `tokenUrl`, `account` uses the Kucedr account, `none` needs no key. |
 | `order` | Display rank in provider lists. Lower comes first, and providers without it follow. |
-| `iconFullBleed` | Icon artwork fills the avatar without inner padding. |
+| `iconFullBleed` | For icon artwork that fills the avatar without inner padding; no page uses it yet. |
 | `retention` | What the provider says it keeps, and for how long, as one or two sentences. Shown beside the provider in Settings → Privacy → Configured data destinations. |
 | `settings.inputSchema.properties.apiKey` | The key field on the plugin's page. `format: "password"` makes the saved value encrypted. |
 | `settings.inputSchema.properties.baseUrl` | A base URL field for the provider on the Providers page (`title`, `description`, `format: "uri"`, `pattern`, `examples`, `errorMessage`). The value is checked but not saved: only the custom provider keeps a base URL of its own. |
@@ -48,7 +48,7 @@ The plugin manifest is strict: an older app refuses a plugin with a field it doe
 | `location` | Required: `remote` or `local`. |
 | `authentication` | Required, one of the values above. |
 | `default` | This model's provider is the default for its capability when nothing is configured. With several, the first by name is used. |
-| `apiTypes`, `realtime`, `sampleRate` | Speech to text: `batch` and `stream` support, a live-only choice, and the audio sample rate in Hz. |
+| `apiTypes`, `realtime`, `sampleRate` | Speech to text: `batch` and `stream` support, whether the model streams live, and the audio sample rate in Hz. |
 | `discoveryOnly`, `discoveryUrl` | The entry stands for models listed from the provider's API. `discoveryUrl` lists the models of a type other than chat. |
 | `metadata.protocol` | Wire protocol id; selects the adapter. A discovery-only manifest carries it for the listed models. |
 | `metadata.documentationUrl` | The provider page that documents the model. |
@@ -72,7 +72,7 @@ The plugin manifest is strict: an older app refuses a plugin with a field it doe
 | `metadata.endpoint`, `metadata.apiModelId`, `metadata.promptField` | Submit path, wire model id and prompt field name when they differ from the protocol's own. `{model}` in `endpoint` becomes the wire model id. |
 | `metadata.inputTemplates`, `metadata.concurrency` | Embedding: `{ query?, document? }` prefixes with `{text}`; how many requests the provider accepts at the same time while indexing. |
 | `metadata.discoveryInputs`, `metadata.families` | Discovery-only manifests: inputs for the listed models, and `[{ match, metadata }]`, metadata merged for listed model ids containing `match`. |
-| `metadata.inputs.<key>` | The request fields the model supports, as a JSON Schema subset, plus `exclusive` (setting one property clears its siblings), `conflicts` (inputs cleared when this one is set) and `maxItems` (embedding: texts per request). Defaults (`default`, first `enum`) are the only source of default voices, languages and formats. |
+| `metadata.inputs.<key>` | The request fields the model supports, as a JSON Schema subset, plus `exclusive` (setting one property clears its siblings), `conflicts` (inputs cleared when this one is set) and `maxItems` (embedding: texts per request). Defaults (`default`, first `enum`) are the source of default voices, languages and formats; some text-to-speech adapters fall back to a built-in format or voice. |
 
 `metadata.harness`, `metadata.inputs.<key>.role` and `metadata.inputs.<key>.hidden` are in the types, but no code reads them.
 

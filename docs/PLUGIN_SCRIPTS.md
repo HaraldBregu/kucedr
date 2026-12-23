@@ -37,7 +37,7 @@ dist/             build output; metadata.entry points here (gitignored in this r
 ```json
 {
 	"title": "Chart",
-	"description": "Render bar, line, area, pie, scatter, radar and other charts from data, with an optional title.",
+	"description": "Render bar, horizontal bar, stacked bar, line, area, stacked area, pie, doughnut, scatter or radar charts from data, with an optional title.",
 	"author": "Harald Bregu",
 	"type": "UI",
 	"metadata": { "version": "1.0.0", "category": "data", "entry": "dist/index.mjs", "instructions": "instructions.md" },

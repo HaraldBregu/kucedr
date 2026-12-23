@@ -134,7 +134,7 @@ Kucedr stores them in `~/.kucedr/plugins/settings.json`, uses the tenant ID to r
 
 ## 5. Connect and verify
 
-1. In **Settings → MCP** (`/settings/mcp`), switch on the Microsoft service you configured. When no
+1. In **Settings → MCP Servers** (`/settings/mcp`), switch on the Microsoft service you configured. When no
    valid tenant ID is saved, Kucedr asks for both IDs first.
 2. Open the service and select **Connect with OAuth**.
 3. Sign in with the licensed work or school account in the configured tenant and complete consent.

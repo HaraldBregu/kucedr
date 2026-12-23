@@ -14,12 +14,12 @@ Plugin scripts (`<plugin>/scripts/<id>/`) have a `type`: `UI`, `STORAGE` or `VEC
 
 These agents run tools through one function, `runToolCall` (`src/main/agent/runner/run_tool_call.ts`):
 
-| Agent        | Path                                                                      |
-| ------------ | ------------------------------------------------------------------------- |
-| chat, tasks  | `agent.ts` → `run_stream.ts` → `runToolCalls` → `runToolCall`             |
-| subagents    | `tools/core/subagents.ts` → `run_stream.ts` → same path                   |
-| MCP recovery | `run_mcp_recovery.ts` → `runToolCalls`                                    |
-| voice        | `realtime_voice/tool_runtime.ts` → `runToolCall` (`toolProfile: 'voice'`) |
+| Agent        | Path                                                                       |
+| ------------ | -------------------------------------------------------------------------- |
+| chat, tasks  | `agent.ts` → `chats.ts` → `run_stream.ts` → `runToolCalls` → `runToolCall` |
+| subagents    | `tools/core/subagents.ts` → `run_stream.ts` → same path                    |
+| MCP recovery | `run_mcp_recovery.ts` → `runToolCalls`                                     |
+| voice        | `realtime_voice/tool_runtime.ts` → `runToolCall` (`toolProfile: 'voice'`)  |
 
 So the hooks are added in `runToolCall` and nowhere else. A bot that runs on a coding agent, such as Claude Code or Codex, makes its tool calls and model turns in that agent, so they run no hooks. Neither do the Kucedr tools it is given (`src/main/bots/tools/serve.ts`).
 
