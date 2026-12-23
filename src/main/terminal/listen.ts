@@ -93,7 +93,7 @@ export function listenTurns(
 				if (!itself) asked = unhanded(prompt);
 				startedAt = at;
 			}
-			bot.working(asked, startedAt, false, !itself ? at : waiting ? undefined : 0);
+			bot.working(asked, startedAt, false, !itself ? at : waiting ? undefined : 0, typeof event.session_id === 'string' ? event.session_id : undefined);
 			if (listed) setTimeout(listed, 3_000);
 			// What was written while the app was closed has been answered since, without the notes.
 			if (at < since) return 202;
@@ -189,7 +189,7 @@ export function listenTurns(
 				else if (item?.type === 'UserMessage') {
 					turn = id;
 					asked = unhanded(item.content?.map((part) => part.text ?? '').join('\n') ?? '');
-					bot.working(asked, startedAt, false, at);
+					bot.working(asked, startedAt, false, at, thread);
 				} else if (item?.type === 'CommandExecution' && item.status !== 'declined' && at >= since) {
 					// As with the other programs, one that ended while the app was closed is no news.
 					const [, flag, line] = item.command ?? [];

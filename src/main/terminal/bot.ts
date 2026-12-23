@@ -78,7 +78,8 @@ export interface TerminalCommand {
 // notes: the folder of notes every session of the bot shares, whatever program runs it; memory() is their text as it is now.
 // tools: the app's tools for the bot, such as the one that sends another bot a message.
 // working: a turn started at a time with a message, or goes on; quietly: with nothing to see, as while a subagent works; wrote:
-// when the user wrote that message, 0 when the program started the turn by itself, nothing when the same turn goes on.
+// when the user wrote that message, 0 when the program started the turn by itself, nothing when the same turn goes on; resume: the
+// agent's own session the turn is in.
 // rested: the user stopped the turn, which ends nothing. ran: a command ended.
 // ended: a turn the program ended; asking: the program waits for a person, such as on a permission it asks for, with what
 // it says, or with no text for nobody any more; closed: the program is gone, whether it ended or was ended, with its exit code when it exited by itself and the end of
@@ -93,7 +94,7 @@ export interface BotTerminal {
 	readonly notes: string;
 	readonly memory: () => Promise<string>;
 	readonly tools: BotTools;
-	readonly working: (asked: string, at: number, quietly?: boolean, wrote?: number) => void;
+	readonly working: (asked: string, at: number, quietly?: boolean, wrote?: number, resume?: string) => void;
 	readonly rested: () => void;
 	readonly ran: (command: TerminalCommand) => void;
 	readonly ended: (turn: TerminalTurn) => void;

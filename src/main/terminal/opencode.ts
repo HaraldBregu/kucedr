@@ -31,7 +31,7 @@ export const KucedrTerminal = async ({ client }) => {
 		'chat.message': async (input, output) => {
 			if (!(await own(input.sessionID))) return;
 			asked.add(input.sessionID);
-			const answer = await post({ hook_event_name: 'UserPromptSubmit', prompt: said(output.parts) });
+			const answer = await post({ hook_event_name: 'UserPromptSubmit', prompt: said(output.parts), session_id: input.sessionID });
 			const context = answer?.hookSpecificOutput?.additionalContext;
 			if (typeof context === 'string' && context)
 				output.parts.push({ id: part(), sessionID: input.sessionID, messageID: output.message.id, type: 'text', text: context, synthetic: true });

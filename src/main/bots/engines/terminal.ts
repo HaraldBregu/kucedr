@@ -182,6 +182,12 @@ export class TerminalChats {
 			}
 		};
 		const chat: OpenChat = { bot: bot.id, workspace: workspace.id, program, printed: 0, rest: '', touched: 0, used: adopted };
+		// Kept as soon as a turn starts in it: one that is stopped or cut off tells no end.
+		let own = resume;
+		const keep = (session: string | undefined): void => {
+			own = session ?? own;
+			setSessionTerminal(sessionId, workspace.sessions, { program, ...(own ? { resume: own } : {}) });
+		};
 		const since = adopted ? new Promise<number>((resolve) => (chat.hear = resolve)) : undefined;
 		this.open.set(sessionId, chat);
 		const gone = (runs: (id: string) => boolean): void => {
@@ -218,8 +224,13 @@ export class TerminalChats {
 			notes,
 			memory: async () => [await recall(), noted(notes, sessionId)].filter(Boolean).join('\n\n'),
 			tools: this.host.tools(bot, sessionId, () => ({ user: Boolean(chat.wrote) && !this.work.get(sessionId)?.taken, at: chat.wrote ?? 0 })),
-			working: (asked, at, quietly = false, wrote = chat.wrote) => {
+			working: (asked, at, quietly = false, wrote = chat.wrote, session) => {
 				if (!live()) return;
+				try {
+					if (session && session !== own) keep(session);
+				} catch {
+					// Its end keeps it.
+				}
 				// A message Codex's file tells late does not answer what it asked since.
 				if (at >= (chat.asked ?? 0)) this.calm(sessionId, chat);
 				const given = this.work.get(sessionId);
@@ -259,8 +270,9 @@ export class TerminalChats {
 				const stopped = chat.stopped && chat.at !== undefined;
 				Object.assign(chat, { at: undefined, wrote: 0, answered: undefined });
 				this.watch(sessionId, chat);
-				const { asked, reply, startedAt, endedAt, resume: own, error } = turn;
-				last = { ...turn, ...((own ?? resume) ? { resume: own ?? resume } : {}) };
+				const { asked, reply, startedAt, endedAt, error } = turn;
+				own = turn.resume ?? own;
+				last = { ...turn, ...(own ? { resume: own } : {}) };
 				note(last, false);
 				// The turn that took the work of the chat ends it. A turn that ended on an error fails the work, or itself, and is not kept in
 				// the chat.
@@ -278,7 +290,7 @@ export class TerminalChats {
 						addAssistantMessage(session, reply, []);
 						session.lease?.release();
 					}
-					setSessionTerminal(sessionId, workspace.sessions, { program, ...((own ?? resume) ? { resume: own ?? resume } : {}) });
+					keep(own);
 				} catch (failure) {
 					console.warn('[Bot]', 'A reply could not be kept in its chat; its terminal still shows it.', failure);
 				} finally {
