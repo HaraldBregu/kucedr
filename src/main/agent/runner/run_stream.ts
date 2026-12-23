@@ -265,16 +265,11 @@ async function* loop(
 
 	// An agent with picked MCP tools has only those; a server that never listed its tools has none to pick.
 	const loadMcp = async (): ReturnType<typeof loadMcpTools> => {
-		const mcp = await loadMcpTools(signal);
 		const only = parts.mcp;
+		const mcp = await loadMcpTools(signal, only);
 		if (!only) return mcp;
-		const picked = (tool: Tool): boolean =>
-			tool.policy?.kind === 'mcp' &&
-			(only.includes(tool.id) || only.includes(`mcp__${tool.policy.serverId}__${tool.policy.toolName}`));
 		return {
 			...mcp,
-			tools: mcp.tools.filter(picked),
-			entries: mcp.entries.filter((entry) => picked(entry.tool)),
 			uncataloged: [],
 			silent: (mcp.silent ?? []).filter(({ serverId }) => only.some((id) => id.startsWith(`mcp__${serverId}__`))),
 		};
