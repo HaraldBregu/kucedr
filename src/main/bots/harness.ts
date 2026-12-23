@@ -29,7 +29,7 @@ import { sessionTerminal } from '../agent/session/session_terminal';
 import type { Staff } from '../agent/staff';
 import type { AgentRunRecord } from '../agent/state';
 import { registry, SPECIAL_KEYS } from '../agent/tools/core/process';
-import type { Tool } from '../agent/types';
+import type { RuntimeInput, Tool } from '../agent/types';
 import { channelReady } from '../channels/ready';
 import { channelSession } from '../channels/session';
 import type { CodingSessions } from '../coding/background';
@@ -308,13 +308,16 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 			(chain?.length && own?.written) || queuedAt
 		);
 		const modelId = options.model ?? options.modelId;
-		const input = this.input(record, {
-			// The bot's effort holds while the chat runs the bot's model, the app's default when it has none; another model uses the chat's own effort.
-			effort: bot.effort && modelId === (bot.model?.modelId ?? getModelId()) ? bot.effort : options.effort,
-			toolsAllow: options.toolsAllow,
-			toolsDeny: [...(options.toolsDeny ?? []), ...this.off(bot)],
-			...(bot.harness ? { capabilities: harnessPromptCapabilities(bot.harness.id), persist: true } : {}),
-		});
+		const input: RuntimeInput = {
+			...this.input(record, {
+				// The bot's effort holds while the chat runs the bot's model, the app's default when it has none; another model uses the chat's own effort.
+				effort: bot.effort && modelId === (bot.model?.modelId ?? getModelId()) ? bot.effort : options.effort,
+				toolsAllow: options.toolsAllow,
+				toolsDeny: [...(options.toolsDeny ?? []), ...this.off(bot)],
+				...(bot.harness ? { capabilities: harnessPromptCapabilities(bot.harness.id), persist: true } : {}),
+			}),
+			...(starter ? { type: 'background' as const } : {}),
+		};
 		const { providerId, model } = input;
 		const { harness } = bot;
 		return {
