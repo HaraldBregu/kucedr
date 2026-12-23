@@ -181,7 +181,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		leaving: () => this.leaving,
 		memory: (botId) => this.memories?.(botMemory(currentWorkspace(), botId)),
 		role: (bot, session, working) => {
-			const starter = delegatedSessions.get(session);
+			const starter = sessionStarter(currentWorkspace().sessions, session);
 			return this.role(
 				bot,
 				session,
@@ -1045,7 +1045,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 	// ponytail: a bot keeps its four latest ended jobs for status; older ones are in its chats. One whose handed on work still
 	// runs stays too: that work wakes it, and its caller hears of it.
 	private keepJob(job: JobRecord): void {
-		const ended = this.jobsOf(job.bot).filter((item) => item.session !== job.session && item.status !== 'waiting' && !item.report && !this.active(item));
+		const ended = this.jobsOf(job.bot).filter((item) => item.session !== job.session && item.status !== 'waiting' && !item.report && !this.active(item) && !registry.running(item.session));
 		for (const old of ended.slice(0, -4)) this.jobs.delete(old.session);
 		this.jobs.delete(job.session);
 		this.jobs.set(job.session, job);
