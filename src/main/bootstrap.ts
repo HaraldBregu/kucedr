@@ -20,7 +20,6 @@ import { withStorageLock } from './storage';
 import { preventStorageSuspension } from './storage/storage_suspension';
 import { AgentChannels, AppChannels, StorageChannels } from '../shared/ipc_channels_definitions';
 import type { StoragePullResult, StoragePushResult } from '../shared/storage_types';
-import { DEFAULT_WORKSPACE } from '../shared/workspaces_types';
 import { Coding, CodingProjectStore, CodingStore } from './coding';
 import { CodingSessions } from './coding/background';
 import { eventListeners, reportRun, reportTask } from './events';
@@ -31,7 +30,7 @@ import { app } from 'electron';
 import { existsSync } from 'node:fs';
 import { infoFile } from './agent/session/session_info_file';
 import { channelCase } from './channels/case';
-import { readWorkspaces } from './workspaces/read';
+import { presentWorkspace } from './workspaces/present';
 import { resolveWorkspace } from './workspaces/resolve';
 import { withinWorkspace } from './workspaces/within';
 import { EnvironmentManager } from './terminal/environment';
@@ -108,9 +107,7 @@ export function bootstrapServices(): BootstrapResult {
 	const chats = new EveryChat(agentService, botHarness);
 	const wake = (sessionId: string, workspaceId: string, report?: string): Promise<unknown> => {
 		const run = Promise.resolve().then(() => {
-			const target = readWorkspaces().some((entry) => entry.id === workspaceId)
-				? workspaceId
-				: DEFAULT_WORKSPACE;
+			const target = presentWorkspace(workspaceId);
 			if (!existsSync(infoFile(resolveWorkspace(target).sessions, sessionId))) return;
 			const chat = channelCase(sessionId, target);
 			const sent = withinWorkspace(target, () =>

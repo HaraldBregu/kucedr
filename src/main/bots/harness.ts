@@ -45,6 +45,7 @@ import { sealLine } from '../vault/seal_line';
 import { registerVaultHook } from '../vault/state';
 import { unsealLine } from '../vault/unseal_line';
 import { currentWorkspace } from '../workspaces/current';
+import { presentWorkspace } from '../workspaces/present';
 import { resolveWorkspace } from '../workspaces/resolve';
 import { sendToWorkspace } from '../workspaces/send';
 import type { Workspace } from '../workspaces/types';
@@ -1376,7 +1377,8 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 				);
 			return undefined;
 		}
-		const { callerSession: session, workspaceId } = job;
+		const session = job.callerSession;
+		const workspaceId = presentWorkspace(job.workspaceId);
 		const { sessions } = resolveWorkspace(workspaceId);
 		const bot = this.botOf(sessions, session);
 		job.report = report;
