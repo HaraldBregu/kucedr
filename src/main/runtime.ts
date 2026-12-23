@@ -37,6 +37,7 @@ import type { AppLanguage } from '../shared/app_types';
 import { Menu } from './menu';
 import { setKeepAwake } from './keep_awake';
 import { startUpdater } from './updater';
+import { resumeSchedules } from './shared/resume';
 import { userDataLocation } from './shared/user_data_location';
 import { destroyAllApps, ensureApps, watchApps } from './apps/app_index';
 import { ShortcutManager } from './shortcuts';
@@ -327,6 +328,7 @@ app.whenReady().then(async () => {
 		agentService.start(logger);
 		startRagSchedule(logger);
 	}
+	resumeSchedules();
 	watchIdle();
 	watchPasswordLock();
 	void findBrowserProfiles().catch((error) => logger.error('Permissions', 'Browser profile scan failed', error));
