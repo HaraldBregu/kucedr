@@ -941,7 +941,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 	// Marks a job as stopped and declines what its coding agent waits on. The chat that waits for it is told, unless the stop came
 	// from there. by: that chat; quiet: nobody here is told; another user's bot always is.
 	private endJob(job: JobRecord, by?: string, quiet = false): void {
-		const awaited = this.active(job);
+		const awaited = job.status === 'waiting' || this.active(job);
 		const ended: JobRecord = { ...job, report: undefined, status: 'stopped', finishedAt: new Date().toISOString() };
 		this.jobs.set(job.session, ended);
 		for (const ask of job.open?.splice(0) ?? []) ask.resolve({ approved: false });
