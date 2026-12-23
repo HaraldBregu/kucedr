@@ -118,11 +118,6 @@ place, what is wrong, and the corrected text.
   secure device storage in the local provider settings file, and search keys and keys entered on a
   plugin page in `plugins/settings.json`; Settings shows only whether a key is saved" and "Provider
   secrets stay in the main process; the provider preload API returns only whether a key is saved".
-- [FEATURES.md](../FEATURES.md):146, :148, :161 and :231 give a 20-turn limit, one retry, a visible
-  Chrome profile for background browsing and `readOnlyHint` tools that never ask. Write "the run's
-  32 model calls are used up"; "a failed call is retried up to twice by the app before any output
-  shows, on top of each SDK client's own 2 retries"; "background runs use a headless Chrome with a
-  temporary profile"; "a server's `readOnlyHint` does not skip approval".
 - [FEATURES.md](../FEATURES.md):501 and [WORKSPACES.md](../WORKSPACES.md):10-16 and :27-65 say
   every workspace has its own memory, knowledge and Library. Only a sealed case does
   ([Workspaces](WORKSPACES.md), 10.10); they are shared otherwise. (Memory 18.3 and the roadmap
