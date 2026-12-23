@@ -977,12 +977,12 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		);
 	}
 
-	// Whether a bot has work open, also some that waits for its turn, for the network or for another bot.
+	// Whether a bot has work open, also some that waits for its turn, for the network, for an answer or for another bot.
 	atWork(botId: string): boolean {
 		return (
 			this.runsOf(botId).length > 0 ||
 			[...this.left.values()].some((item) => item.bot === botId) ||
-			this.jobsOf(botId).some((job) => this.active(job)) ||
+			[...this.jobs.values()].some((job) => (job.bot === botId || (job.callers.at(-1) === botId && !job.silent)) && (job.status === 'waiting' || this.active(job))) ||
 			// The key of a trigger's start begins with its bot.
 			[...held.keys()].some((key) => key.startsWith(JSON.stringify([botId]).slice(0, -1)))
 		);

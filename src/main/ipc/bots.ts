@@ -90,7 +90,7 @@ export class BotsIpc {
 		registerCommandWithEvent(BotChannels.move, async (event, id: string, workspace: string) => {
 			trusted.assert(event);
 			if (!workspaceBots(currentWorkspace().id).some((bot) => bot.id === id)) throw new Error('Bot not found.');
-			if (bots.atWork(id)) throw new Error('The bot is working. Move it when it is done.');
+			if (bots.atWork(id)) throw new Error('The bot has work open. Move it when that is done or stopped.');
 			const chats = bots.listSessions(id);
 			bots.terminals.stopBot(id);
 			await moveBot(id, String(workspace));
