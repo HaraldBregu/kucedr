@@ -1205,8 +1205,9 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		const job = this.jobs.get(session);
 		const bot = listBots().find((item) => item.id === botId);
 		// The user answered here what the bot had asked the chat that handed it a task: the task goes on, and that chat hears of it. Not
-		// while a request that led to the question is still open, nor before what the bot handed on since has come back.
-		if (job?.status === 'waiting' && !itself && !this.asks(session) && !this.handing(session, ending)) {
+		// while a request that led to the question is still open, nor before what the bot handed on in the user's own turn has come back.
+		const open = [...this.jobs.values()].some((item) => item.callerSession === session && item.open?.[0] && !job?.inbox.includes(item.open[0].notice));
+		if (job?.status === 'waiting' && !itself && !open && !this.handing(session, ending, job)) {
 			Object.assign(job, { status: 'running', question: undefined });
 			this.jobEnd(job)(reply, failure, false, endedAt);
 		} else if (!this.handing(session, ending)) this.ended(botId, workspaceId, session, this.chains.get(session) ?? [], startedAt, reply, failure, bot && this.taskOf(bot, session), endedAt);
@@ -1219,11 +1220,11 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 	}
 
 	// Whether work this chat handed to other bots is still going, or what came of some waits for its turn there: the chat's end is told
-	// when it has taken the last result in. ending: the run that ends there now.
-	private handing(sessionId: string, ending?: AgentRunRecord<BotRunOptions>): boolean {
+	// when it has taken the last result in. ending: the run that ends there now; led: a task whose own handed on work does not count.
+	private handing(sessionId: string, ending?: AgentRunRecord<BotRunOptions>, led?: JobRecord): boolean {
 		return (
 			this.terminals.reported(sessionId) ||
-			[...this.jobs.values()].some((job) => job.callerSession === sessionId && !job.silent && this.active(job)) ||
+			[...this.jobs.values()].some((job) => job.callerSession === sessionId && !job.silent && this.active(job) && (!led || this.boss(job) !== led)) ||
 			[...this.runs.values()].some((run) => run !== ending && run.request.sessionId === sessionId && run.request.options.internal !== undefined)
 		);
 	}
