@@ -71,6 +71,7 @@ export type BrowserSitePermission = 'camera' | 'microphone';
 export interface BrowserPermissionRequest {
 	readonly site: string;
 	readonly kinds: readonly BrowserSitePermission[];
+	readonly blocked?: boolean;
 }
 
 export interface BrowserConnections {

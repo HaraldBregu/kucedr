@@ -5,6 +5,7 @@ import { camera, microphone, screen } from '../../../recorder';
 import { mediaDirectory } from '../../../shared/media_directory';
 import { recordingOwner } from '../../recordings/owner';
 import { rememberRecording } from '../../recordings/remember';
+import { askForRecording } from '../system/consent';
 import { captureSource } from '../system/capture';
 
 const recorders = { camera, microphone, screen };
@@ -31,6 +32,8 @@ export async function record({ source, action, target, sourceId, duration, direc
 	if (action === 'start') {
 		const capture = source === 'screen' ? await captureSource(target, sourceId) : undefined;
 		if (typeof capture === 'object') return capture;
+		await askForRecording(source);
+		signal?.throwIfAborted();
 		const owner = recordingOwner(recorder);
 		const url = path.join(mediaDirectory(directory), path.basename(filename ?? `${source}-${Date.now()}.webm`));
 		if (fs.existsSync(url)) throw new Error(`Recording file already exists: ${url}`);

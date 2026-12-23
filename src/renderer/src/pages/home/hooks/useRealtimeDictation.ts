@@ -2,7 +2,14 @@ import { getMicrophoneConstraints } from '@/lib/microphone/constraints';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { SttRealtimeEvent } from '@shared/stt_transcription';
 import { dictationLanguage } from './language';
-import { AUDIO_BUFFER_SIZE, CLOCK_INTERVAL_MS, pcm16ToBase64, resampleToPcm16, stopStream } from './audio';
+import {
+	AUDIO_BUFFER_SIZE,
+	CLOCK_INTERVAL_MS,
+	ensureAppMicrophoneAccess,
+	pcm16ToBase64,
+	resampleToPcm16,
+	stopStream,
+} from './audio';
 
 export type RealtimeDictationStatus =
 	| 'idle'
@@ -19,15 +26,6 @@ function canCaptureAudio(): boolean {
 			typeof navigator.mediaDevices.getUserMedia === 'function' &&
 			typeof AudioContext !== 'undefined'
 	);
-}
-
-async function getAppMicrophoneEnabled(): Promise<boolean> {
-	try {
-		const settings = await window.app.getMicrophonePermission();
-		return settings.enabled && settings.systemStatus !== 'denied' && settings.systemStatus !== 'restricted';
-	} catch {
-		return true;
-	}
 }
 
 function dictationErrorMessage(error: unknown): string {
@@ -202,9 +200,7 @@ export function useRealtimeDictation({
 			if (!transcriptionApi) {
 				throw new Error('Speech-to-text API is unavailable.');
 			}
-			if (!(await getAppMicrophoneEnabled())) {
-				throw new Error('Microphone recording is disabled in Settings.');
-			}
+			await ensureAppMicrophoneAccess();
 
 			const mediaStream = await navigator.mediaDevices.getUserMedia({
 				audio: await getMicrophoneConstraints({

@@ -6,7 +6,6 @@ import {
 	net,
 	protocol,
 	session,
-	systemPreferences,
 	webContents,
 } from 'electron';
 import { pathToFileURL } from 'node:url';
@@ -265,26 +264,6 @@ export function setupMediaPermissionHandlers(appRegistry: AppRegistry): void {
 					callback({});
 					return;
 				}
-				if (process.platform === 'darwin') {
-					let status: string;
-					try {
-						status = systemPreferences.getMediaAccessStatus('screen');
-					} catch {
-						status = 'unknown';
-					}
-					if (status === 'denied' || status === 'restricted') {
-						callback({});
-						showDisplayCaptureMessage(parentWindow, {
-							type: 'error',
-							title: 'Screen Recording Permission Required',
-							message: 'Kucedr cannot access the screen.',
-							detail:
-								'Open System Settings → Privacy & Security → Screen Recording, enable Kucedr, then fully quit and relaunch the packaged app.',
-							buttons: ['OK'],
-						});
-						return;
-					}
-				}
 				desktopCapturer
 					.getSources({ types: ['screen', 'window'], thumbnailSize: { width: 0, height: 0 } })
 					.then((sources) => {
@@ -335,7 +314,9 @@ export function setupMediaPermissionHandlers(appRegistry: AppRegistry): void {
 							detail:
 								process.platform === 'linux'
 									? 'On Wayland, check PipeWire and xdg-desktop-portal. On X11, verify that the desktop session exposes the display to Electron.'
-									: 'Check the operating system screen-capture permission and try again.',
+									: process.platform === 'darwin'
+										? 'Allow Screen Recording for Kucedr in Settings > Permissions, then reopen Kucedr.'
+										: 'Close other capture sessions and try again.',
 							buttons: ['OK'],
 						});
 					});

@@ -454,9 +454,9 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 					z.object({ username: z.string().max(1024), password: z.string().max(4096) }).nullable().parse(credentials)
 				);
 		});
-		trusted.command(BrowserChannels.permissionAnswer, (id, answer) => {
+		trusted.command(BrowserChannels.permissionAnswer, async (id, answer) => {
 			const tab = findTab(targetId.parse(id));
-			if (tab) answerPermission(tab, z.enum(['allow', 'block', 'dismiss']).parse(answer));
+			if (tab) await answerPermission(tab, z.enum(['allow', 'block', 'dismiss']).parse(answer));
 		});
 		trusted.command(BrowserChannels.dangerContinue, (id) => {
 			const tab = findTab(targetId.parse(id));

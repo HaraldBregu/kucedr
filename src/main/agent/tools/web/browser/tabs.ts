@@ -38,7 +38,15 @@ export function tabs(): BrowserPaneState {
 			...(tab.blocked.length ? { blocked: [...tab.blocked] } : {}),
 			...(tab.trackers ? { trackers: tab.trackers } : {}),
 			...(tab.danger ? { danger: tab.danger } : {}),
-			...(tab.permission ? { permission: { site: tab.permission.site, kinds: [...tab.permission.kinds] } } : {}),
+			...(tab.permission
+				? {
+						permission: {
+							site: tab.permission.site,
+							kinds: [...tab.permission.kinds],
+							...(tab.permission.blocked ? { blocked: true } : {}),
+						},
+					}
+				: {}),
 			...(tab.icon ? { icon: tab.icon } : {}),
 			...(tab.route !== 'direct'
 				? {}

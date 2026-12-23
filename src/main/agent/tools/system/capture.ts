@@ -13,7 +13,13 @@ export async function captureSource(
 	);
 	if (!sourceId && (target === 'workspace' || target === 'application') && !shown)
 		throw new Error('No window shows this workspace, so the app window cannot be recorded.');
-	const sources = await desktopCapturer.getSources({ types: ['screen', 'window'] });
+	const sources = await desktopCapturer.getSources({ types: ['screen', 'window'] }).catch((cause: unknown) => {
+		if (process.platform !== 'darwin') throw cause;
+		throw new Error(
+			'macOS has not allowed Screen Recording for Kucedr yet. The user can allow it in Settings > Permissions, then reopen Kucedr.',
+			{ cause }
+		);
+	});
 	if (sources.length === 0) {
 		throw new Error('No display or window is available to record.');
 	}

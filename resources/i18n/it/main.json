@@ -3139,7 +3139,12 @@
 		"both": "{{site}} vuole usare la fotocamera e il microfono.",
 		"allow": "Consenti",
 		"block": "Blocca",
-		"close": "Chiudi"
+		"close": "Chiudi",
+		"blocked": {
+			"camera": "{{site}} non può usare la fotocamera: il sistema la blocca per Kucedr.",
+			"microphone": "{{site}} non può usare il microfono: il sistema lo blocca per Kucedr."
+		},
+		"settings": "Apri Impostazioni"
 	},
 	"browserDanger": {
 		"title": "Sito pericoloso bloccato",

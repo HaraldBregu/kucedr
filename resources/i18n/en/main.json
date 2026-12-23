@@ -3139,7 +3139,12 @@
 		"both": "{{site}} wants to use your camera and microphone.",
 		"allow": "Allow",
 		"block": "Block",
-		"close": "Close"
+		"close": "Close",
+		"blocked": {
+			"camera": "{{site}} cannot use your camera: your system blocks it for Kucedr.",
+			"microphone": "{{site}} cannot use your microphone: your system blocks it for Kucedr."
+		},
+		"settings": "Open Settings"
 	},
 	"browserDanger": {
 		"title": "Dangerous site blocked",
