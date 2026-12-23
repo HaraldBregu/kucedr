@@ -62,6 +62,7 @@ All notable changes to this project are documented in this file.
 - With the keyboard in the browser, Cmd/Ctrl+F finds in the page and Cmd/Ctrl+D bookmarks it. Elsewhere they still open Search and Chat history.
 - A page keeps its hold on a window it opens: it can fill it, get messages from it and close it. Tabs in Privacy Mode and Tor, proxy and VPN tabs still open plain tabs.
 - Clear history also forgets the closed browser tabs.
+- The lists of trackers, ads, cookie banners and malware sites the browser goes by are from 23 December 2026.
 - In a workspace that connects through Tor, a proxy or a VPN, tasks, bots, subagents and chats from a chat app open no page in a browser unless you agreed to a direct connection for it. Web search and reading a page as text still connect directly.
 - Chats from a chat app no longer show in the chat list, in its search or in the recent chats. Settings › Chat history lists them with the chat app's name. An answer sent to the chat app no longer raises a desktop notification too. Chats ended with /new in 1.3.0 stay in the list, since nothing recorded where they came from.
 - With ten or fewer MCP tools the assistant has all of them from the start of a chat, without searching for them.
