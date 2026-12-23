@@ -1,6 +1,7 @@
 import { rmSync } from 'node:fs';
 import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
 import { dropMemory } from '../memory/drop';
+import { buildWorkspace } from '../workspaces/build';
 import { resolveWorkspace } from '../workspaces/resolve';
 import { botMemory } from './memory';
 import { botStore } from './store';
@@ -17,9 +18,9 @@ export async function removeBot(id: string): Promise<void> {
 			.map((item) => unwaitBot(item, (other) => other === id))
 	);
 	if (!bot) return;
-	// A bot of a sealed case can have one from before the case was sealed too, where the other workspaces keep theirs.
-	for (const workspace of [bot.workspace ?? DEFAULT_WORKSPACE, DEFAULT_WORKSPACE]) {
-		const { memory } = botMemory(resolveWorkspace(workspace), id);
+	const { id: home, root, files } = resolveWorkspace(bot.workspace ?? DEFAULT_WORKSPACE);
+	for (const sealed of [false, true]) {
+		const { memory } = botMemory(buildWorkspace(home, root, files, sealed), id);
 		await dropMemory(memory);
 		rmSync(memory, { recursive: true, force: true });
 	}
