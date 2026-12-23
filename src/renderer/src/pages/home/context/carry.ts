@@ -27,8 +27,9 @@ export function carry(shown: readonly HomeChatMessage[], stored: readonly HomeCh
 		});
 		return [{ ...user, content: sent.content }, ...kept];
 	});
-	const [last, ...tries] = before[before.length - 1];
-	const failed = tries.filter(broken);
-	const unsent = last?.role === 'user' && last.attachments?.some(({ file }) => file) && failed.length > 0 && !stored.some(({ id }) => id === last.id);
-	return unsent ? [...messages, last, ...failed] : messages;
+	const [unsent, ...tries] =
+		before
+			.slice(before.findLastIndex(([one]) => stored.some(({ id }) => id === one?.id)) + 1)
+			.findLast(([one, ...replies]) => one?.role === 'user' && one.attachments?.some(({ file }) => file) && replies.some(broken)) ?? [];
+	return unsent ? [...messages, unsent, ...tries.filter(broken)] : messages;
 }
