@@ -351,6 +351,7 @@ export function BotPanel({
 			/>
 			{dialog}
 			<BotEdit
+				key={setup?.id}
 				inline
 				open
 				bot={setup}

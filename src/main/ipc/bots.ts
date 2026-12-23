@@ -2,7 +2,7 @@ import { existsSync, realpathSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { BrowserWindow, dialog, shell } from 'electron';
-import type { BotInput } from '../../shared/bot';
+import type { BotChange, BotInput } from '../../shared/bot';
 import { AgentChannels, BotChannels } from '../../shared/ipc_channels_definitions';
 import { terminalPrograms, type TerminalProgram } from '../../shared/terminal';
 import { isUuid } from '../agent/session/session_is_uuid';
@@ -13,11 +13,13 @@ import type { MemoryService } from '../../shared/memory_types';
 import { botMemory } from '../bots/memory';
 import { copyBot } from '../bots/copy';
 import { createBot } from '../bots/create';
+import { fitTasks } from '../bots/fit';
 import type { BotHarness } from '../bots/harness';
 import { listBots } from '../bots/list';
 import { listenBots } from '../bots/listen';
 import { memoryFor } from '../memory/for';
 import { memoryPath } from '../memory/path';
+import { mergeBot } from '../bots/merge';
 import { moveBot } from '../bots/move';
 import { removeBot } from '../bots/remove';
 import { hookOpen } from '../tasks/tasks_hook_open';
@@ -70,14 +72,15 @@ export class BotsIpc {
 		});
 		registerCommandWithEvent(BotChannels.create, (event, input: BotInput) => {
 			trusted.assert(event);
-			const bot = createBot(input);
+			const bot = createBot(fitTasks(input));
 			changed(currentWorkspace().id);
 			return bot;
 		});
-		registerCommandWithEvent(BotChannels.update, (event, id: string, input: BotInput) => {
+		registerCommandWithEvent(BotChannels.update, (event, id: string, input: BotInput, change?: BotChange) => {
 			trusted.assert(event);
-			const workspace = resolveWorkspace(listBots().find((item) => item.id === id)?.workspace ?? DEFAULT_WORKSPACE);
-			const bot = workspaceScope.run(workspace, () => updateBot(id, input));
+			const current = listBots().find((item) => item.id === id);
+			const workspace = resolveWorkspace(current?.workspace ?? DEFAULT_WORKSPACE);
+			const bot = workspaceScope.run(workspace, () => updateBot(id, fitTasks(current && change ? mergeBot(current, input, change) : input)));
 			changed(workspace.id);
 			return bot;
 		});

@@ -1,5 +1,5 @@
 import type { MemoryConfig, MemoryEntry, MemoryStatus } from './memory_types';
-import type { Bot, BotInput } from './bot';
+import type { Bot, BotChange, BotInput } from './bot';
 import type { SpeechSynthesisRequest, SpeechSynthesisResult } from './speech_types';
 import type {
 	RealtimeVoiceEvent,
@@ -1874,7 +1874,7 @@ export interface MemoryInvokeChannelMap {
 	[BotChannels.list]: { args: []; result: Bot[] };
 	[BotChannels.all]: { args: []; result: import('./bot').BotChats[] };
 	[BotChannels.create]: { args: [input: BotInput]; result: Bot };
-	[BotChannels.update]: { args: [id: string, input: BotInput]; result: Bot };
+	[BotChannels.update]: { args: [id: string, input: BotInput, change?: BotChange]; result: Bot };
 	[BotChannels.remove]: { args: [id: string]; result: void };
 	[BotChannels.move]: { args: [id: string, workspace: string]; result: void };
 	[BotChannels.copy]: { args: [id: string, workspace: string]; result: void };

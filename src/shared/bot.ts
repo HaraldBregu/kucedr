@@ -131,6 +131,11 @@ export type BotTaskInput = Omit<BotTask, 'id'> & { readonly id?: string };
 
 export type BotInput = Omit<Bot, 'id' | 'createdAt' | 'workspace' | 'status' | 'runs' | 'tasks'> & { readonly tasks?: readonly BotTaskInput[] };
 
+export interface BotChange {
+	readonly fields: readonly Exclude<keyof BotInput, 'tasks'>[];
+	readonly tasks?: readonly string[];
+}
+
 // A bot with the chats the user has with it, latest first.
 export interface BotChats {
 	readonly bot: Bot;
@@ -142,7 +147,8 @@ export interface BotsApi {
 	// The bots of every workspace, for the bots window.
 	all(): Promise<BotChats[]>;
 	create(input: BotInput): Promise<Bot>;
-	update(id: string, input: BotInput): Promise<Bot>;
+	// change: only these fields and tasks, by id, are taken from the input; without it all of it.
+	update(id: string, input: BotInput, change?: BotChange): Promise<Bot>;
 	remove(id: string): Promise<void>;
 	// To another workspace: a move takes the bot's chats and memory along, a copy only its setup.
 	move(id: string, workspace: string): Promise<void>;
