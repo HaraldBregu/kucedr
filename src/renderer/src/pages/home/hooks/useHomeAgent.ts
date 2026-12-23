@@ -62,6 +62,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 	const [historyAttempt, setHistoryAttempt] = useState(0);
 	const retryHistory = useCallback(() => setHistoryAttempt((attempt) => attempt + 1), []);
 	const unreadRunRef = useRef(false);
+	const wokenRunIdRef = useRef<string | undefined>(undefined);
 	const requestIdRef = useRef(0);
 	const requestActiveRef = useRef(false);
 	const activeRunIdRef = useRef<string | undefined>(undefined);
@@ -87,6 +88,15 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 		if (!queued) return;
 		updateFollowUps([]);
 		setInput((current) => [queued, current].filter(Boolean).join('\n\n'));
+	}, [updateFollowUps]);
+	const sendFollowUps = useCallback((): void => {
+		const queued = followUpsRef.current.map((followUp) => followUp.text).join('\n\n');
+		if (!queued) return;
+		updateFollowUps([]);
+		window.setTimeout(
+			() => void sendPromptRef.current?.(queued, [], { preserveInput: true }),
+			0
+		);
 	}, [updateFollowUps]);
 	useEffect(() => {
 		currentSessionIdRef.current = sessionId;
@@ -348,26 +358,22 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 					setIsLoading(false);
 					dispatchChat({ type: 'complete_active', response, completedAtMs: Date.now() });
 				}
-				if (requestIdRef.current === requestId && followUpsRef.current.length > 0) {
-					const queued = followUpsRef.current.map((followUp) => followUp.text).join('\n\n');
-					updateFollowUps([]);
-					window.setTimeout(
-						() => void sendPromptRef.current?.(queued, [], { preserveInput: true }),
-						0
-					);
-				} else if (requestIdRef.current === requestId && unreadRunRef.current) retryHistory();
+				if (requestIdRef.current === requestId && isCurrentSession()) {
+					if (followUpsRef.current.length > 0) sendFollowUps();
+					else if (unreadRunRef.current) retryHistory();
+				}
 				return true;
 			} catch (error) {
 				if (activeRunIdRef.current === runId) activeRunIdRef.current = undefined;
 				requestActiveRef.current = false;
-				if (requestIdRef.current === requestId) restoreFollowUps();
 				if (currentSessionIdRef.current === sessionId) {
+					if (requestIdRef.current === requestId) restoreFollowUps();
 					setIsLoading(false);
 					const message = error instanceof Error ? error.message : 'Agent request failed.';
 					dispatchChat({ type: 'error_active', errorText: message, completedAtMs: Date.now() });
 					failedSessionRef.current = resolvedSessionRef.current?.sessionId;
+					if (requestIdRef.current === requestId && unreadRunRef.current) retryHistory();
 				}
-				if (requestIdRef.current === requestId && unreadRunRef.current) retryHistory();
 				return false;
 			} finally {
 				restoreDraft();
@@ -385,7 +391,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 				}
 			}
 		},
-		[dispatchChat, flushDraft, restoreFollowUps, retryHistory, sessionId, setSessionId, updateFollowUps]
+		[dispatchChat, flushDraft, restoreFollowUps, retryHistory, sendFollowUps, sessionId, setSessionId, updateFollowUps]
 	);
 	useEffect(() => {
 		sendPromptRef.current = sendPrompt;
@@ -395,11 +401,16 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 		(id: string): void => {
 			const runId = activeRunIdRef.current;
 			if (!runId) return;
+			const remove = (): void =>
+				updateFollowUps(followUpsRef.current.filter((followUp) => followUp.id !== id));
+			if (wokenRunIdRef.current === runId) {
+				remove();
+				return;
+			}
 			void getAgentApi()
 				?.cancelFollowUp(runId, id)
 				.then((removed) => {
-					if (removed)
-						updateFollowUps(followUpsRef.current.filter((followUp) => followUp.id !== id));
+					if (removed) remove();
 				})
 				.catch(() => undefined);
 		},
@@ -488,6 +499,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 				setInput('');
 				setReplyTo(null);
 				updateFollowUps([...followUpsRef.current, followUp]);
+				if (wokenRunIdRef.current === runId) return Promise.resolve(true);
 				return agent
 					.followUp(runId, followUp)
 					.catch(() => false)
@@ -573,6 +585,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 				});
 				if (!active) return;
 				activeRunIdRef.current = active.runId;
+				wokenRunIdRef.current = active.message === undefined ? active.runId : undefined;
 				setIsLoading(true);
 				if (active.status === 'queued' && active.message) {
 					dispatchChat({
@@ -593,9 +606,12 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 					if (event.type === 'follow_up')
 						updateFollowUps(followUpsRef.current.filter((followUp) => followUp.id !== event.id));
 					if (event.type !== 'run_finished' || event.agentId !== HOME_AGENT_ID) return;
-					if (activeRunIdRef.current === active.runId) activeRunIdRef.current = undefined;
+					if (activeRunIdRef.current !== active.runId) return;
+					activeRunIdRef.current = undefined;
 					setIsLoading(false);
 					dispatchChat({ type: 'complete_active', response: '', completedAtMs: Date.now() });
+					if (event.stopReason === 'error') restoreFollowUps();
+					else sendFollowUps();
 				};
 				pending.forEach((event) => applyLive(event));
 			})
@@ -616,7 +632,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 			offResponse();
 			resolvedSessionRef.current = undefined;
 		};
-	}, [dispatchChat, sessionId, updateFollowUps, historyAttempt]);
+	}, [dispatchChat, restoreFollowUps, sendFollowUps, sessionId, updateFollowUps, historyAttempt]);
 
 	useEffect(
 		() =>
