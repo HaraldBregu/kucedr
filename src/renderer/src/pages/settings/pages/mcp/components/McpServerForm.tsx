@@ -140,6 +140,8 @@ export function McpServerForm({
 	const isGoogleRemote = Boolean(catalogService?.oauth?.client_id_setting);
 
 	const buildEntry = (address = url): McpData => {
+		const service = findCatalogMcpService(address, mcps());
+		const google = Boolean(service?.oauth?.client_id_setting);
 		const now = new Date().toISOString();
 		const base = {
 			name: name.trim() || undefined,
@@ -155,10 +157,10 @@ export function McpServerForm({
 					...base,
 					type: 'http',
 					url: address.trim(),
-					token: isGoogleRemote ? undefined : token.trim() || (cleared.token ? '' : undefined),
-					settings: catalogService?.settings ? settings : undefined,
-					client_id: isGoogleRemote ? undefined : clientId.trim() || undefined,
-					client_secret: isGoogleRemote
+					token: google ? undefined : token.trim() || (cleared.token ? '' : undefined),
+					settings: service?.settings ? settings : undefined,
+					client_id: google ? undefined : clientId.trim() || undefined,
+					client_secret: google
 						? undefined
 						: clientSecret.trim() || (cleared.client_secret ? '' : undefined),
 				}
