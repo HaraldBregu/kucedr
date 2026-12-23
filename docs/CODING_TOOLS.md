@@ -570,7 +570,7 @@ Found by an audit of all bots and checked by reading and typecheck, most of it n
 - **Model and effort.** Picking Default goes back to the agent's default model in a chat that had another. Cline
   and Pi refuse a model they no longer have, in place of another one of their own. An effort becomes the nearest
   one the model has (`coding/agents/nearest.ts`), for Cline too, which had ignored it.
-- **Plan mode** on Claude and Codex changes nothing and runs no command, whatever the bot may do unasked.
+- **Plan mode** on Claude and Codex changes nothing and runs only commands that read, whatever the bot may do unasked.
 - **Cline** gets the folder it works in, opens pictures, stops after as many failed turns in a row as its Retries
   say (six when not set), and shortens its conversation when the model's context is full
   (`coding/agents/shorten.ts`): what the user wrote and the newest rest stay, of what came before only what the

@@ -70,7 +70,7 @@ All notable changes to this project are documented in this file.
 - A bot's terminal on Codex that may edit and run commands without asking has full access now, as Codex has in a bot's chat and as the other programs have. It stayed in its own sandbox before, so installs, pushes and writes outside the folder failed.
 - A bot's open terminals take a change of its permissions, model, effort, instructions or folder. One that only waits is closed once no window shows it, and opening it again goes on with the same conversation on the new settings.
 - Ask first also holds in a Claude Code terminal for commands and edits that rules in your own or the folder's Claude Code settings allow. Reading does not ask.
-- Plan mode holds for bots on Claude and Codex: nothing is changed and no command runs while it is on, also when the bot may do both without asking.
+- Plan mode holds for bots on Claude and Codex: while it is on nothing is changed and only commands that read run, also when the bot may do more without asking.
 - When a bot on a coding agent asks for several permissions in work a chat handed it, that chat gets them one after the other, so your yes counts for the one you were shown. A request to open a web page, search the web or run a notebook cell says which one.
 - What you write while the app takes in a bot's result goes out as a message of your own right after it, so a yes in it counts.
 - A chat with a bot on a coding agent has no Edit, Regenerate and Compact, since the agent keeps the conversation itself and did the work twice. A last reply that failed can be tried again. A bot's terminal has no Clear and Compact in its menu, as its program has commands of its own for both.
