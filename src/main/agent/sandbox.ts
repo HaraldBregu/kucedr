@@ -40,6 +40,7 @@ import { isRedirected } from './permissions/redirected';
 import { readPolicy } from './sandbox/policy';
 import { toolFolders } from './sandbox/tools';
 import { makeParents } from './sandbox/parents';
+import { bwrap } from './sandbox/bwrap';
 import { probe } from './sandbox/probe';
 import { shareApp } from './sandbox/share';
 
@@ -141,7 +142,7 @@ export class ExecSandbox {
 		const hosts = [...refused];
 		refused.clear();
 		const annotated = SandboxManager.annotateStderrWithSandboxFailures(commandId, stderr);
-		if (/^(?:bwrap|apply-seccomp): /.test(stderr))
+		if (/^(?:\S*\/)?(?:bwrap|apply-seccomp): /.test(stderr))
 			return `${stderr}\nThe command sandbox cannot start on this computer. Tell the user to open Settings > Permissions.`;
 		const output = stderr.replaceAll('\r', '');
 		const named = (text: string): boolean =>
@@ -429,8 +430,9 @@ export class ExecSandbox {
 			enableWeakerNetworkIsolation: false,
 			allowAppleEvents: false,
 			allowPty: true,
+			javaAgentJarPath: this.vendoredJavaAgentPath(),
 			...(process.platform === 'win32' ? { windows: { srtWin: { path: windowsPath } } } : {}),
-			...(process.platform === 'linux' ? { seccomp: { applyPath: seccompPath } } : {}),
+			...(process.platform === 'linux' ? { bwrapPath: bwrap(), seccomp: { applyPath: seccompPath } } : {}),
 		};
 		return {
 			config,
@@ -477,14 +479,12 @@ export class ExecSandbox {
 			enableWeakerNetworkIsolation: false,
 			allowAppleEvents: false,
 			allowPty: false,
-			javaAgentJarPath: this.unpackedPath(
-				path.resolve(path.dirname(VENDORED_SRT_WIN_EXE), '..', '..', 'java-proxy-agent', 'srt-proxy-agent.jar')
-			),
+			javaAgentJarPath: this.vendoredJavaAgentPath(),
 			...(process.platform === 'win32'
 				? { windows: { srtWin: { path: this.vendoredWindowsPath() } } }
 				: {}),
 			...(process.platform === 'linux'
-				? { seccomp: { applyPath: this.vendoredSeccompPath() } }
+				? { bwrapPath: bwrap(), seccomp: { applyPath: this.vendoredSeccompPath() } }
 				: {}),
 		};
 		await fs.writeFile(settingsPath, JSON.stringify(config), { mode: 0o600 });
@@ -516,6 +516,12 @@ export class ExecSandbox {
 
 	private vendoredWindowsPath(): string {
 		return this.unpackedPath(VENDORED_SRT_WIN_EXE);
+	}
+
+	private vendoredJavaAgentPath(): string {
+		return this.unpackedPath(
+			path.resolve(path.dirname(VENDORED_SRT_WIN_EXE), '..', '..', 'java-proxy-agent', 'srt-proxy-agent.jar')
+		);
 	}
 
 	private vendoredSeccompPath(): string {

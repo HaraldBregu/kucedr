@@ -1320,8 +1320,7 @@
 			"sandboxHelp": {
 				"setup": "The agent can run commands only after this setup. It adds a hidden Windows account, srt-sandbox, which runs them apart from your own and has no direct network access.",
 				"missing": "The agent cannot run commands yet, because programs are missing. Install them, then check again:\n\nsudo apt install bubblewrap socat ripgrep\n\nOn Fedora: sudo dnf install bubblewrap socat ripgrep",
-				"blocked": "This system does not let Kucedr start the sandbox, so the agent cannot run commands. On Ubuntu, install Kucedr from the .deb package, which brings the permission it needs. Everything else works.\n\n{{detail}}",
-				"helper": "The security settings of this system stop the sandbox, so the agent cannot run commands. Everything else works.\n\n{{detail}}"
+				"blocked": "This system does not let Kucedr start the sandbox, so the agent cannot run commands. On Ubuntu, install Kucedr from the .deb package, which brings the permission it needs. Everything else works.\n\n{{detail}}"
 			}
 		},
 		"coding": {

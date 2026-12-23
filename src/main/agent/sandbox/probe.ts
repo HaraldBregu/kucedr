@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import type { SandboxStatus } from '../../../shared/sandbox';
+import { bwrap } from './bwrap';
 
 const run = promisify(execFile);
 const ISOLATION = [
@@ -14,12 +15,10 @@ const ISOLATION = [
 export async function probe(
 	helper: string
 ): Promise<Pick<SandboxStatus, 'cause' | 'message'> | undefined> {
-	return run('bwrap', [...ISOLATION, helper, '/bin/sh', '-c', 'true'], { timeout: 10_000 }).then(
+	return run(bwrap(), [...ISOLATION, helper, '/bin/sh', '-c', 'true'], { timeout: 10_000 }).then(
 		() => undefined,
-		(error: Error & { stderr?: string }) => ({
-			cause: error.stderr?.startsWith('apply-seccomp:')
-				? ('helper' as const)
-				: ('blocked' as const),
+		(error: Error & { code?: unknown; stderr?: string }) => ({
+			cause: error.code === 127 ? ('missing' as const) : ('blocked' as const),
 			message: (error.stderr || error.message).trim(),
 		})
 	);
