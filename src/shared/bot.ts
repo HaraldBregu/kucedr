@@ -37,8 +37,8 @@ export interface BotStatus {
 
 // What starts one of a bot's background tasks; a new kind needs a listener in main/bots/listeners.
 export type BotTrigger =
-	// Five-field cron.
-	| { readonly kind: 'schedule'; readonly cron: string }
+	// Five-field cron. since: when it was set, written by the app; one saved before that was kept has none.
+	| { readonly kind: 'schedule'; readonly cron: string; readonly since?: string }
 	// A folder inside the one the bot works in, relative to it; empty is that folder itself.
 	| { readonly kind: 'files'; readonly folder: string }
 	| { readonly kind: 'start' }

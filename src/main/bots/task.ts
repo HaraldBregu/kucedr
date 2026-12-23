@@ -43,7 +43,7 @@ export function checkTask(input: BotTaskInput, folder?: string): BotTask {
 	if (trigger.kind === 'schedule') {
 		const cron = typeof trigger.cron === 'string' ? normalizeCron(trigger.cron) : '';
 		if (!cron) throw new Error('A scheduled background task needs a cron expression.');
-		return { id, text, ...own, trigger: { kind: 'schedule', cron } };
+		return { id, text, ...own, trigger: stored?.trigger?.kind === 'schedule' && stored.trigger.cron === cron ? stored.trigger : { kind: 'schedule', cron, since: new Date().toISOString() } };
 	}
 	if (trigger.kind === 'webhook') {
 		// The secret is the app's to set: the one the task was saved with stays while it can still be read, and one that comes in is not taken.
