@@ -184,7 +184,7 @@ export class CodingSessions {
 		const folder = this.folder(request.folder);
 		const agent = this.agent(request.name, request.type);
 		if (request.model && !(await this.models(agent.id)).some((model) => model.id === request.model))
-			throw new Error(`${agent.name} has no model ${request.model}. List them with action models.`);
+			throw new Error(`${agent.name} has no model ${request.model}. Pick another for this bot.`);
 		const saved = this.coder.getSettings(agent.id);
 		const settings: CodingSettings = {
 			...saved,
@@ -296,7 +296,7 @@ export class CodingSessions {
 		if (agent) return agent;
 		throw new Error(
 			name
-				? `No signed-in agent named ${name}${type ? ` of type ${type}` : ''}. List them with action agents.`
+				? `No signed-in agent named ${name}${type ? ` of type ${type}` : ''}. Sign in to it in Settings > Coding.`
 				: 'No agent is signed in. Sign in to one in Settings > Coding.'
 		);
 	}
