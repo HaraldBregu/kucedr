@@ -8,7 +8,7 @@ export async function commandVersion(name: string, searched?: string): Promise<s
 	try {
 		const { stdout } = await promisify(execFile)(installed(name, searched), ['--version'], {
 			timeout: 5000,
-			env: { ...process.env, ...TELEMETRY_OPT_OUTS },
+			env: { ...process.env, ...(searched ? { PATH: searched } : {}), ...TELEMETRY_OPT_OUTS },
 		});
 		return /\d+\.\d+\.\d+[\w.-]*/.exec(stdout)?.[0];
 	} catch {
