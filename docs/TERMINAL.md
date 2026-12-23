@@ -96,9 +96,9 @@ A program runs on without a window once the user has written something of their 
 closed as soon as no window shows it and nothing is left to do in it, so that chats opened only to read
 leave nothing running; opening the chat again resumes the agent's session. One that was idle when the
 app takes it on again after a restart may have been written in before, so it runs on too. A program takes
-the bot's permissions, model, effort, instructions and folder only when it starts, so once those change, an
-idle one is closed the same way even when it was written in, unless a text waits there to be sent or it
-left something running. All of a bot's programs are closed when the bot moves to another workspace, and the
+the bot's permissions, model, effort, instructions, tools and folder only when it starts, so once those change,
+an idle one is closed the same way even when it was written in, unless a text waits there to be sent or it
+left something running. A tool taken from the bot is refused at once in a program that runs on. All of a bot's programs are closed when the bot moves to another workspace, and the
 files a launch wrote are removed at the next start when its program ended unheard (`leftover.ts`).
 
 **Ask first** in a terminal the user opened holds for Claude Code whatever its settings allow: what the
@@ -106,6 +106,11 @@ allow rules of the user's or the folder's settings let through asks, reading apa
 (`src/main/terminal/allowed.ts`), and its sandbox runs no command by itself. Hooks run there also when those
 settings switch them off, since the app hears of the turns only through them. A bot that may edit and run
 commands without asking has full access on Codex too.
+
+The app's bot tools run in a terminal without the program asking, so a call that needs the user's yes is
+refused there: a task for another user's bot, and on a bot on a model the tools set to **Ask first**
+(`src/main/bots/tools/serve.ts`). The agent is told to say in its reply what it wanted to do; in the bot's own
+chat the same call asks.
 
 The main agent can read what a terminal shows (`PtyManager.screen`) and type there for what only a
 keyboard can do (`bot` action `type`). A text is sent or dropped before any other key. The user is

@@ -16,13 +16,17 @@ const VERSION = '2025-06-18';
 
 // tools: those the bot has, all of them or the ones its present turn may use. Each request stands alone, so an app that started
 // again in the middle of a turn answers the next one as if nothing had been.
-export function serveTools(workspaceId: string, tools: (all: boolean) => readonly Tool[]): BotTools {
+export function serveTools(workspaceId: string, tools: (all: boolean) => readonly Tool[], askFirst: () => readonly string[]): BotTools {
 	const list = tools(true).map(({ id, description, schema }) => ({ name: id, description, inputSchema: { ...schema, type: 'object' as const } }));
 	const call = async (name: unknown, input: unknown): Promise<{ content: { type: 'text'; text: string }[]; isError?: true }> => {
 		try {
 			const tool = tools(false).find((item) => item.id === name);
 			if (!tool) throw new Error(`${String(name)} cannot be used here.`);
-			const output = JSON.stringify((await tool.run(tool.parseInput(input ?? {}))) ?? null);
+			const given = tool.parseInput(input ?? {});
+			const { capability } = tool;
+			if (askFirst().includes(tool.id) || (typeof capability === 'function' ? capability(given) : capability)?.approval)
+				throw new Error(`${tool.id}: this needs the user's yes, which cannot be asked for here. Say in your reply what you wanted to do; it works in the bot's own chat, where the user is asked.`);
+			const output = JSON.stringify((await tool.run(given)) ?? null);
 			return { content: [{ type: 'text', text: untrusted(tool, output, mainCall(tool.id, input).input.action) }] };
 		} catch (error) {
 			return { content: [{ type: 'text', text: error instanceof Error ? error.message : String(error) }], isError: true };

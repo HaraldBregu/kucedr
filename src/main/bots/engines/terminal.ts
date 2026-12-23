@@ -1,5 +1,6 @@
 import path from 'node:path';
 import type { Bot, BotStatus } from '../../../shared/bot';
+import { botTools } from '../../../shared/bot_tools';
 import { AgentChannels } from '../../../shared/ipc_channels_definitions';
 import type { MemoryService } from '../../../shared/memory_types';
 import { READS_OWN_MEMORY, type TerminalProgram } from '../../../shared/terminal';
@@ -137,7 +138,7 @@ const KEYS = /\x1b(?:\[[\d;?]*[A-Za-z~]|O.|.)/g;
 
 const delay = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms).unref());
 const squash = (text: string): string => text.replace(/[\s\p{Cc}]+/gu, '');
-const settingsOf = ({ description, harness, folder }: Bot): string => JSON.stringify([description, harness, folder]);
+const settingsOf = ({ description, harness, folder, tools, toolsOff }: Bot): string => JSON.stringify([description, harness, folder, harness ? undefined : botTools({ tools, toolsOff })]);
 // Whether a turn is about a message the app gave: the program may have put a file or its text in the place of an @name or a /command.
 const took = (asked: string, given: string): boolean =>
 	given

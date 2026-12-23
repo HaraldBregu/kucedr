@@ -944,12 +944,13 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 	// The app's bot tools as a bot's coding agent is offered them in a chat. turn: whether the user's own message started the turn it
 	// is in, and when that came; a message the app gave it is no word of the user's.
 	private offered(bot: Bot, session: string, turn: () => { readonly user: boolean; readonly at: number }): BotTools {
+		const current = (): Bot => listBots().find((item) => item.id === bot.id) ?? bot;
 		return serveTools(bot.workspace ?? DEFAULT_WORKSPACE, (all) => {
 			const { user, at } = turn();
 			const handed = this.running(session);
 			const { jobs, chain } = this.calls(bot.id, handed?.callers ?? [], session, handed ? !handed.reported && handed.user !== false : user, handed?.written ?? at);
 			// In a terminal of a bot on a model the agent has no more of the app's tools than were picked for the bot.
-			const off = bot.harness ? [] : this.off(bot);
+			const off = bot.harness ? [] : this.off(current());
 			return botToolset(
 				ownTools(bot, {
 					jobs,
@@ -960,7 +961,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 					coding: this.coding,
 				})
 			).filter((tool) => !off.includes(tool.id));
-		});
+		}, () => (bot.harness ? [] : botIds(current().toolsAsk)));
 	}
 
 	// A bot's coding agent wants a permission or has a question in a task another bot or a chat from a channel handed it: that one

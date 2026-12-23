@@ -89,7 +89,7 @@ work and messages. The bots run on a harness of their own (`src/main/bots/harnes
   Allowed tools run without asking, also in handed tasks. "Ask first" tools show the approval in
   a chat with the user, also when that chat goes on by itself, after a result or a restart. In the bot's own background work (its task, or a task from the main chat
   or another of the user's bots) nobody can answer and they run without asking; in a task from
-  another user they are refused (`runner/run_tool_call.ts`). Tools the app-wide rules deny stay
+  another user (`runner/run_tool_call.ts`) and in the bot's terminals (`bots/tools/serve.ts`) they are refused. Tools the app-wide rules deny stay
   denied. Added 2026-12-11, background rule changed 2026-12-13.
   A call that asks for what it touches, not for its tool's setting (a key file such as `.env`, a
   place outside the trusted folders, a command outside the sandbox, a site not yet allowed, an
