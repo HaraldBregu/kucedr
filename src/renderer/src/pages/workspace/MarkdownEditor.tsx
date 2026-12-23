@@ -141,7 +141,7 @@ export function WorkspaceMarkdownEditor({
 			if (markdownShape(separateImages(value)) !== markdownShape(created.getMarkdown())) onLossy();
 		},
 		onUpdate: ({ editor: updatedEditor, transaction }) => {
-			if (transaction.docChanged && !transaction.getMeta(AI_DRAFT)) onChangeRef.current(() => updatedEditor.getMarkdown());
+			if (transaction.docChanged && !transaction.getMeta(AI_DRAFT)) onChangeRef.current(() => updatedEditor.getMarkdown() + (value.endsWith('\n') ? '\n' : ''));
 		},
 		editorProps: {
 			attributes: {
