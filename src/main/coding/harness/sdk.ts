@@ -51,6 +51,7 @@ export class SdkHarness implements CodingHarness {
 			fullAccess: context.settings.toolMode === 'auto',
 			thinking: context.settings.thinkingLevel,
 			...(context.settings.modelId ? { modelId: context.settings.modelId } : {}),
+			...(context.defaultModel ? { defaultModel: true } : {}),
 			...(model ? { model } : {}),
 			...(apiKey ? { apiKey } : {}),
 			skills: context.skills,

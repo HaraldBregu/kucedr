@@ -562,7 +562,7 @@ export class CodingSessions {
 						...request,
 						...(entry.system ? { system: entry.system } : {}),
 						...(entry.toolMode ? { toolMode: entry.toolMode } : {}),
-						...(entry.bot && entry.model ? { modelId: entry.model } : {}),
+						...(entry.bot ? { modelId: entry.model ?? '' } : {}),
 						...(entry.bot && entry.effort ? { thinkingLevel: entry.effort } : {}),
 						...(entry.modes ? { modes: entry.modes } : {}),
 					},

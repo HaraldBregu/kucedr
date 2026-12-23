@@ -212,6 +212,7 @@ export class Coder {
 			)
 				emit(value);
 		};
+		let defaultModel = false;
 		try {
 			const candidate = this.sessions.read(id);
 			if (candidate) {
@@ -226,9 +227,10 @@ export class Coder {
 					throw new Error('Save session settings before starting a run.');
 				const changes = {
 					...(request.toolMode ? { toolMode: request.toolMode } : {}),
-					...(request.modelId ? { modelId: request.modelId } : {}),
+					...(request.modelId !== undefined ? { modelId: request.modelId } : {}),
 					...(request.thinkingLevel ? { thinkingLevel: request.thinkingLevel } : {}),
 				};
+				defaultModel = request.modelId === '' && session.settings.modelId !== '';
 				if ((Object.keys(changes) as (keyof typeof changes)[]).some((key) => changes[key] !== session!.settings[key])) {
 					session = { ...session, settings: { ...session.settings, ...changes } };
 					this.sessions.save(session);
@@ -276,6 +278,7 @@ export class Coder {
 				cwd: session.workingDirectory,
 				settings: session.settings,
 				nativeSessionId: session.nativeSessionId,
+				...(defaultModel ? { defaultModel } : {}),
 				skills,
 				...(request.system ? { system: request.system } : {}),
 				...(request.files?.length ? { files: request.files } : {}),

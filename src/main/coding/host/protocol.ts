@@ -54,6 +54,7 @@ export interface HostRun extends CodingModes {
 	readonly fullAccess: boolean;
 	readonly thinking: CodingThinkingLevel;
 	readonly modelId?: string;
+	readonly defaultModel?: boolean;
 	readonly model?: HostModel;
 	readonly apiKey?: string;
 	readonly skills?: readonly HostSkill[];

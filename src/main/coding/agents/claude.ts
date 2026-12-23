@@ -298,7 +298,7 @@ const runClaude: SdkAdapter = async (run, io) => {
 			includePartialMessages: true,
 			permissionMode: run.plan ? 'plan' : 'default',
 			tools: run.readOnly ? READ_ONLY : run.ultra ? [...TOOLS, 'Workflow'] : TOOLS,
-			...(run.modelId ? { model: run.modelId } : {}),
+			...(run.modelId || run.defaultModel ? { model: run.modelId ?? 'default' } : {}),
 			effort: run.thinking === 'off' || run.thinking === 'minimal' ? 'low' : run.thinking,
 			...(run.sessionId ? { resume: run.sessionId } : {}),
 			...(run.tools ? { mcpServers: offer(run.tools) } : {}),

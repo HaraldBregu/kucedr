@@ -283,9 +283,12 @@ const runOpencode: SdkAdapter = async (run, io) => {
 			? await client.session.update({ sessionID: run.sessionId, permission }, { throwOnError: true })
 			: await client.session.create({ permission }, { throwOnError: true });
 		io.saveSession(session.id);
-		const [providerID, ...rest] = (run.modelId ?? '').split('/');
+		const { data: listed } = run.modelId || run.defaultModel ? await client.provider.list(undefined, { throwOnError: true }) : { data: undefined };
+		const { data: config } = run.defaultModel ? await client.config.get(undefined, { throwOnError: true }) : { data: undefined };
+		const first = listed?.connected.find((id) => listed.default[id]);
+		const named = run.modelId ?? config?.model ?? (run.defaultModel && first ? `${first}/${listed?.default[first]}` : '');
+		const [providerID, ...rest] = named.split('/');
 		const model = rest.length ? { providerID, modelID: rest.join('/') } : undefined;
-		const { data: listed } = model ? await client.provider.list(undefined, { throwOnError: true }) : { data: undefined };
 		const variants = Object.keys(listed?.all.find((provider) => provider.id === providerID)?.models[rest.join('/')]?.variants ?? {});
 		const supported = variants.filter((variant) => EFFORTS.includes(variant));
 		const variant = supported.length ? nearest(run.thinking === 'off' ? 'none' : run.thinking, supported) : undefined;

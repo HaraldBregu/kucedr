@@ -21,6 +21,7 @@ type Model = {
 	readonly model: string;
 	readonly displayName: string;
 	readonly hidden: boolean;
+	readonly isDefault?: boolean;
 	readonly supportedReasoningEfforts: readonly { readonly reasoningEffort: string }[];
 	readonly serviceTiers?: readonly { readonly id: string }[];
 };
@@ -224,9 +225,11 @@ const runCodex: SdkAdapter = async (run, io) => {
 	io.signal.addEventListener('abort', abort, { once: true });
 	try {
 		const still = run.readOnly || run.plan === true;
+		const known = await models(connection).catch(() => []);
+		const named = run.modelId ?? (run.defaultModel ? known.find((item) => item.isDefault)?.model : undefined);
 		const options = {
 			cwd: run.cwd,
-			...(run.modelId ? { model: run.modelId } : {}),
+			...(named ? { model: named } : {}),
 			// A command the sandbox refuses comes back as a request: the user answers it, and a read-only
 			// or planning session declines it. With on-request Codex dropped it silently, unasked and unreported.
 			approvalPolicy: run.fullAccess && !still
@@ -265,7 +268,7 @@ const runCodex: SdkAdapter = async (run, io) => {
 		threadId = opened.thread.id;
 		// A new thread is written to disk with its first turn; until then it cannot be resumed.
 		let saved = Boolean(run.sessionId);
-		const model = (await models(connection).catch(() => [])).find((item) => item.model === opened.model);
+		const model = known.find((item) => item.model === opened.model);
 		const supported = model?.supportedReasoningEfforts.map((item) => item.reasoningEffort) ?? [];
 		const level =
 			run.ultra && supported.includes('ultra')
