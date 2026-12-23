@@ -286,8 +286,8 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 	}
 
 	// Who a bot is, for its system prompt, and what kind of session it is in.
-	private role(bot: Bot, session: string, callers?: readonly string[], trigger?: BotRun['trigger']): string {
-		return `Your name is ${bot.name}.${bot.description ? `\n\n${bot.description}` : ''}\n\n${botSituation(session, callers, trigger)}${isRemote(callers) ? '' : botPeers(bot, callers)}${bot.harness ? `\n\nThe tools named above are Kucedr's. In your own list their names may start with that of its server, ${TOOLS_SERVER}.${bot.harness.terminal && !callers && !trigger ? '' : ' What you leave running in the background is stopped when your turn ends, so wait for it in the turn when your reply needs it.'}` : ''}`;
+	private role(bot: Bot, session: string, callers?: readonly string[], trigger?: BotRun['trigger'], windowed = true): string {
+		return `Your name is ${bot.name}.${bot.description ? `\n\n${bot.description}` : ''}\n\n${botSituation(session, callers, trigger, windowed)}${isRemote(callers) ? '' : botPeers(bot, callers)}${bot.harness ? `\n\nThe tools named above are Kucedr's. In your own list their names may start with that of its server, ${TOOLS_SERVER}.${bot.harness.terminal && !callers && !trigger ? '' : ' What you leave running in the background is stopped when your turn ends, so wait for it in the turn when your reply needs it.'}` : ''}`;
 	}
 
 	protected plan(record: AgentRunRecord<BotRunOptions>): RunPlan {
@@ -326,8 +326,8 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		};
 		// What another user's bot sent is not kept: it could plant facts for every later run.
 		const memory = remote ? undefined : this.memories?.(botMemory(workspace, bot.id));
-		const role = this.role(bot, sessionId, chain, trigger);
 		const windowed = options.windowId !== undefined && options.streamEvent !== undefined;
+		const role = this.role(bot, sessionId, chain, trigger, windowed);
 		const own = this.jobs.get(sessionId);
 		const calls = this.calls(
 			bot.id,
