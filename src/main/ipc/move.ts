@@ -1,3 +1,4 @@
+import { isUtf8 } from 'node:buffer';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
@@ -55,7 +56,8 @@ export async function moveWorkspaceEntry(
 
 	await fs.rename(resolvedSource, targetPath);
 	if (sourceStats.isFile() && workspaceFileType(targetPath).kind === 'markdown') {
-		const content = await fs.readFile(targetPath, 'utf8');
+		const bytes = await fs.readFile(targetPath);
+		const content = bytes.toString('utf8');
 		const encoded = (directory: string): string =>
 			`/${directory
 				.split(path.sep)
@@ -70,7 +72,7 @@ export async function moveWorkspaceEntry(
 			(match, _fence, _code, prefix?: string, link?: string) =>
 				!prefix || !link || /^([a-z][a-z\d+.-]*:|\/|#)/i.test(link) ? match : `${prefix}${link.replace(/^[^?#]+/, moved)}`
 		);
-		if (rewritten !== content) await atomicWrite(targetPath, rewritten, undefined, sourceStats.mode & 0o7777);
+		if (rewritten !== content && isUtf8(bytes)) await atomicWrite(targetPath, rewritten, undefined, sourceStats.mode & 0o7777);
 	}
 	return path.relative(resolvedRoot, targetPath).split(path.sep).join('/');
 }
