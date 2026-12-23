@@ -102,6 +102,9 @@ the rest of the machine. Install trusted extensions and review permissions befor
 Local use does not require a Kucedr account. External model requests, embeddings, MCP calls,
 and web browsing can send task inputs or results to the configured services.
 Their retention and processing policies apply to that data.
+Deepgram may use the audio and text it receives to improve its models unless you opt out: the Aura 2
+option `mip opt out` in Settings › Assistant › Speech synthesis does so for speech, and for transcription
+and voice conversations, which have no such option in Kucedr, Deepgram has to opt your account out.
 Requests to the models included with a Kucedr account pass through Kucedr's backend function to the
 model provider. The function records the model and what each request used, not its content.
 

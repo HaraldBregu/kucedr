@@ -1843,6 +1843,7 @@
 				"caseServicesDescription": "In this sealed case, the digest of the case log you timestamp goes to this service.",
 				"media": "Media and voice",
 				"mediaDescription": "Text for images, sound, video and speech, recordings to transcribe and live voice conversations go to these model providers.",
+				"deepgramDescription": "Deepgram may use the audio and text it receives to improve its models unless you opt out. For Aura 2, turn on “mip opt out” in Settings › Assistant › Speech synthesis. For transcription and voice conversations Kucedr has no such option: ask Deepgram to opt your account out.",
 				"tools": "Remote tool servers",
 				"toolsDescription": "When the assistant uses one of these tools, its request and the data in it go to that server.",
 				"extensions": "Plugins and tools",

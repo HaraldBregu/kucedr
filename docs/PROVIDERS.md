@@ -47,6 +47,9 @@ Most integrations use one API key. The exceptions are:
 - **Kling** expects the value saved in the API-key field to use `accessKey:secretKey` format.
 - **Brave** and **Tavily** can use `BRAVE_API_KEY` and `TAVILY_API_KEY` respectively when no key is
   stored in Settings.
+- **Deepgram** may use the audio and text it receives to improve its models unless you opt out. The Aura 2
+  option `mip opt out` (Settings › Assistant › Speech synthesis) does so for speech. Transcription and
+  voice conversations have no such option in Kucedr, so Deepgram has to opt the account out.
 - **Pika** 2.5 and audio require a Pika developer API key. Existing Pika 2.2 requires fal.run credentials.
 - **Qwen embeddings** require a workspace endpoint, saved as Qwen's base URL in Connections:
   `https://{workspace}.{region}.maas.aliyuncs.com/compatible-mode/v1`, with region

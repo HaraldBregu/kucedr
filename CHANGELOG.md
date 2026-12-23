@@ -89,6 +89,7 @@ All notable changes to this project are documented in this file.
 - Delete all on the Voice and Task history pages says what it deletes. It warned that every saved chat would go.
 - Settings › Account counts the voice chats of the included model under Voice, so the rows add up to what you used.
 - A model outside the catalogue gets its real limits once its provider can be reached again. Until a restart it worked with guessed ones.
+- Settings › Privacy says that Deepgram may use what it receives to improve its models unless you opt out, and where the option for speech is.
 - Kucedr starts, in English, when its settings name a language this version does not have. It stopped with an error at every start.
 - A provider key entered under Settings › Providers or in the chat replaces the one saved on the plugin's page, and a reset there removes it. The old key stayed in use.
 - One saved key your computer can no longer decrypt affects that provider only. Every chat failed, on a local model too.
