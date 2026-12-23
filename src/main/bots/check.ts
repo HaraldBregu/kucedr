@@ -103,6 +103,7 @@ export function checkBot(input: BotInput): Omit<Bot, 'id' | 'createdAt' | 'works
 		...(input.mcp?.length ? { mcp: [...new Set(input.mcp)] } : {}),
 		...(input.toolsAsk?.length ? { toolsAsk: [...new Set(input.toolsAsk)] } : {}),
 		...(folder ? { folder } : {}),
-		...(input.online === true && !harness ? { online: true } : {}),		...(tasks.length ? { tasks } : {}),
+		...(input.online === true && !harness ? { online: true } : {}),
+		...(tasks.length ? { tasks } : {}),
 	};
 }

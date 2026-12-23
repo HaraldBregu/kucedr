@@ -146,7 +146,7 @@ export interface BotsApi {
 	list(): Promise<Bot[]>;
 	// The bots of every workspace, for the bots window.
 	all(): Promise<BotChats[]>;
-	create(input: BotInput): Promise<Bot>;
+	create(input: BotInput, workspace?: string): Promise<Bot>;
 	// change: only these fields and tasks, by id, are taken from the input; without it all of it.
 	update(id: string, input: BotInput, change?: BotChange): Promise<Bot>;
 	remove(id: string): Promise<void>;
@@ -164,7 +164,7 @@ export interface BotsApi {
 	// Lets the user pick a folder for a files trigger inside root, the bot's own folder, or the workspace files without one; the answer is relative to it, and nothing when they cancel.
 	folder(root?: string): Promise<string | undefined>;
 	// Lets the user pick the folder a bot works in, anywhere; its absolute path, and nothing when they cancel.
-	directory(): Promise<string | undefined>;
+	directory(root?: string): Promise<string | undefined>;
 	// Shows the bot's memory file in its folder.
 	openMemory(id: string): Promise<void>;
 	// What the bot remembers, and taking one item out of it by its id.

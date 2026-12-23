@@ -252,6 +252,7 @@ export function List({
 			</div>
 			<BotEdit
 				open={editing}
+				workspace={workspaces.find((item) => item.id === space)}
 				onOpenChange={setEditing}
 				top={
 					<div className="shrink-0 overflow-hidden rounded-xl bg-muted/50">
@@ -276,11 +277,7 @@ export function List({
 				onSaved={(bot, created) => {
 					setEditing(false);
 					if (!created) return load();
-					// The bot is made in the workspace this window is on, then moved to the chosen one.
-					void (space === (bot.workspace ?? DEFAULT_WORKSPACE) ? Promise.resolve() : window.bots.move(bot.id, space))
-						.then(() => open({ bot: { ...bot, workspace: space }, chats: [] }))
-						.catch(() => setError(t('bots.errors.start', 'The chat could not be started.')))
-						.finally(load);
+					void open({ bot, chats: [] }).finally(load);
 				}}
 			/>
 		</>

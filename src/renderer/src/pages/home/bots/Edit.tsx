@@ -53,6 +53,7 @@ import { BotSection } from './Section';
 import { BotTaskRow } from './Task';
 import { openTasksMenu } from './tasksMenu';
 import { CUSTOM_PROVIDER_ID } from '@shared/providers/custom';
+import { DEFAULT_WORKSPACE, type WorkspaceInfo } from '@shared/workspaces_types';
 
 // A saved list as the one-function tools the editor shows: a main tool id gives way to its functions.
 const functions = (ids?: readonly string[]): string[] => botIds(ids).filter((id) => !BOT_SPLITS.some((split) => split.of === id));
@@ -71,6 +72,7 @@ export function BotEdit({
 	bot,
 	runs = bot?.runs,
 	from,
+	workspace,
 	inline,
 	onOpenChange,
 	onSaved,
@@ -83,6 +85,7 @@ export function BotEdit({
 	// The bot's runs as they are now; those of bot when left out.
 	readonly runs?: Bot['runs'];
 	readonly from?: Bot;
+	readonly workspace?: Pick<WorkspaceInfo, 'id' | 'folder'>;
 	readonly inline?: boolean;
 	readonly onOpenChange?: (open: boolean) => void;
 	readonly onSaved: (bot: Bot, created: boolean) => void;
@@ -186,10 +189,6 @@ export function BotEdit({
 			.then((listed) => setServers(listed.filter((server) => server.items.length > 0)))
 			.catch(() => setServers([]));
 		setTasks((current) => mergeTasks((source?.tasks ?? []).map((task) => (bot ? task : { ...task, id: crypto.randomUUID() })), current, [...ids]));
-		void window.bots
-			.list()
-			.then((list) => setOthers(list.filter((item) => item.id !== bot?.id)))
-			.catch(() => setOthers([]));
 		if (free('skills')) setSkills(source ? botSkills(source) : []);
 		void window.skills
 			.list()
@@ -235,6 +234,13 @@ export function BotEdit({
 				.then(([provider, modelId]) => setModel({ providerId: provider?.id ?? '', modelId: modelId ?? '' }))
 				.catch(() => undefined);
 	}, [open, bot, from, t]);
+	const space = workspace?.id;
+	useEffect(() => {
+		if (!open) return;
+		void (space ? window.bots.all().then((all) => all.map((item) => item.bot).filter((item) => (item.workspace ?? DEFAULT_WORKSPACE) === space)) : window.bots.list())
+			.then((list) => setOthers(list.filter((item) => item.id !== bot?.id)))
+			.catch(() => setOthers([]));
+	}, [open, bot, space]);
 	useEffect(() => {
 		if (!run || !bot) return;
 		const check = (): void =>
@@ -328,7 +334,7 @@ export function BotEdit({
 		};
 		setSaving(true);
 		setError(named ? '' : t('bots.nameNeeded', 'A bot needs a name.'));
-		void (bot ? window.bots.update(bot.id, input, live ? change : undefined) : window.bots.create(input))
+		void (bot ? window.bots.update(bot.id, input, live ? change : undefined) : window.bots.create(input, space))
 			.then((saved) => {
 				if (live) {
 					own.current = saved;
@@ -745,7 +751,7 @@ export function BotEdit({
 						className="max-w-56 font-normal text-muted-foreground"
 						onClick={() =>
 							void window.bots
-								.directory()
+								.directory(workspace?.folder)
 								.then((picked) => {
 									if (!picked) return;
 									setFolder(picked);
@@ -853,7 +859,7 @@ export function BotEdit({
 								key={task.id}
 								task={task}
 								botId={bot?.id}
-								folder={folder}
+								folder={folder || workspace?.folder}
 								bots={others}
 								agents={harness && ready} models={harness ? undefined : groups}
 								paused={Boolean(task.id && task.trigger && taskPaused(runs, task.id))}
@@ -877,7 +883,7 @@ export function BotEdit({
 						</DialogHeader>
 						{draft && (
 							<div className="-ml-3">
-								<BotTaskRow task={draft} folder={folder} bots={others} agents={harness && ready} models={harness ? undefined : groups} onChange={setDraft} />
+								<BotTaskRow task={draft} folder={folder || workspace?.folder} bots={others} agents={harness && ready} models={harness ? undefined : groups} onChange={setDraft} />
 							</div>
 						)}
 						<DialogFooter>
@@ -942,7 +948,7 @@ export function BotEdit({
 					<div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-2.5 pt-2 pb-4">
 						<p className="px-3 text-sm text-muted-foreground">{ownHint}</p>
 						<div className="overflow-hidden rounded-xl bg-muted/50">
-							<BotTaskRow task={draft} folder={folder} bots={others} agents={harness && ready} models={harness ? undefined : groups} onChange={setDraft} />
+							<BotTaskRow task={draft} folder={folder || workspace?.folder} bots={others} agents={harness && ready} models={harness ? undefined : groups} onChange={setDraft} />
 						</div>
 						<div className="flex justify-end gap-2">
 							<Button
@@ -962,7 +968,7 @@ export function BotEdit({
 					<div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-2.5 pt-2 pb-4">
 						<p className="px-3 text-sm text-muted-foreground">{ownHint}</p>
 						<div className="overflow-hidden rounded-xl bg-muted/50">
-							<BotTaskRow key={opened.id} task={opened} botId={bot?.id} folder={folder} bots={others} agents={harness && ready} models={harness ? undefined : groups} onChange={changeTask} />
+							<BotTaskRow key={opened.id} task={opened} botId={bot?.id} folder={folder || workspace?.folder} bots={others} agents={harness && ready} models={harness ? undefined : groups} onChange={changeTask} />
 						</div>
 						<div className="overflow-hidden rounded-xl bg-muted/50">
 							<BotRow

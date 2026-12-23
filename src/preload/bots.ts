@@ -5,7 +5,7 @@ import { typedInvokeUnwrap } from '../shared/ipc_types';
 export const bots: BotsApi = {
 	list: () => typedInvokeUnwrap(BotChannels.list),
 	all: () => typedInvokeUnwrap(BotChannels.all),
-	create: (input) => typedInvokeUnwrap(BotChannels.create, input),
+	create: (input, workspace) => typedInvokeUnwrap(BotChannels.create, input, workspace),
 	update: (id, input, change) => typedInvokeUnwrap(BotChannels.update, id, input, change),
 	remove: (id) => typedInvokeUnwrap(BotChannels.remove, id),
 	move: (id, workspace) => typedInvokeUnwrap(BotChannels.move, id, workspace),
@@ -15,7 +15,7 @@ export const bots: BotsApi = {
 	run: (id, task) => typedInvokeUnwrap(BotChannels.run, id, task),
 	hook: (id, task) => typedInvokeUnwrap(BotChannels.hook, id, task),
 	folder: (root) => typedInvokeUnwrap(BotChannels.folder, root),
-	directory: () => typedInvokeUnwrap(BotChannels.directory),
+	directory: (root) => typedInvokeUnwrap(BotChannels.directory, root),
 	openMemory: (id) => typedInvokeUnwrap(BotChannels.openMemory, id),
 	memories: (id) => typedInvokeUnwrap(BotChannels.memories, id),
 	forget: (id, match) => typedInvokeUnwrap(BotChannels.forget, id, match),

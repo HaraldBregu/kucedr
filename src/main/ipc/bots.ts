@@ -70,10 +70,11 @@ export class BotsIpc {
 				}
 			});
 		});
-		registerCommandWithEvent(BotChannels.create, (event, input: BotInput) => {
+		registerCommandWithEvent(BotChannels.create, (event, input: BotInput, target?: string) => {
 			trusted.assert(event);
-			const bot = createBot(fitTasks(input));
-			changed(currentWorkspace().id);
+			const workspace = target === undefined ? currentWorkspace() : resolveWorkspace(String(target));
+			const bot = workspaceScope.run(workspace, () => createBot(fitTasks(input)));
+			changed(workspace.id);
 			return bot;
 		});
 		registerCommandWithEvent(BotChannels.update, (event, id: string, input: BotInput, change?: BotChange) => {
@@ -145,10 +146,10 @@ export class BotsIpc {
 			// A folder outside the one the bot works in cannot be watched, and triggerFolder says so.
 			return path.relative(root, triggerFolder(root, picked));
 		});
-		registerCommandWithEvent(BotChannels.directory, async (event) => {
+		registerCommandWithEvent(BotChannels.directory, async (event, root?: string) => {
 			trusted.assert(event);
 			const window = BrowserWindow.fromWebContents(event.sender);
-			const options = { defaultPath: currentWorkspace().files, properties: ['openDirectory' as const, 'createDirectory' as const] };
+			const options = { defaultPath: root || currentWorkspace().files, properties: ['openDirectory' as const, 'createDirectory' as const] };
 			const result = await (window ? dialog.showOpenDialog(window, options) : dialog.showOpenDialog(options));
 			return result.canceled ? undefined : result.filePaths[0];
 		});
