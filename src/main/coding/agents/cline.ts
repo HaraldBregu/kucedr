@@ -145,6 +145,7 @@ const runCline: SdkAdapter = async (run, io) => {
 				.catch(() => [])
 		: [];
 	const cwd = run.worktree && !run.readOnly ? await worktree(run.home, sessionId, run.cwd, io) : run.cwd;
+	await mkdir(cwd, { recursive: true });
 	process.chdir(cwd);
 	const skills = run.skills ?? [];
 	// Cline's plan mode: it reads and edits nothing. Without the runtime's guard against commands that write, it runs none.
