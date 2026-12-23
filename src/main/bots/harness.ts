@@ -634,7 +634,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 	stopHeld(): void {
 		for (const session of this.terminals.atWork()) {
 			const job = this.jobs.get(session);
-			if (job) this.endJob(job, undefined, true);
+			if (job && (job.status === 'waiting' || this.active(job))) this.endJob(job, undefined, true);
 			this.terminals.stop(session);
 		}
 		this.leave();
