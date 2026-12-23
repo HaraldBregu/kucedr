@@ -88,12 +88,24 @@ exited first. When the user stops that turn, or the program goes quiet for 30 se
 it, the chat shows as waiting for the user, and what they write next goes on with the work; five minutes
 after a stop with nothing written, it ends as stopped. Claude Code tells of a stop from version 2.1.335
 on. Codex can end a turn while a question of its is still open: the work goes on with the user's answer,
-or ends after the same five minutes with what Codex said last.
+or ends after the same five minutes with what Codex said last. Claude Code tells the end of a turn before a
+goal or a stop hook sends it on, so its turn counts as over once the program has printed nothing for three
+seconds, or after 30 (`hold` in `engines/terminal.ts`, `src/main/terminal/continued.ts`).
 
 A program runs on without a window once the user has written something of their own in it. Any other is
 closed as soon as no window shows it and nothing is left to do in it, so that chats opened only to read
 leave nothing running; opening the chat again resumes the agent's session. One that was idle when the
-app takes it on again after a restart may have been written in before, so it runs on too.
+app takes it on again after a restart may have been written in before, so it runs on too. A program takes
+the bot's permissions, model, effort, instructions and folder only when it starts, so once those change, an
+idle one is closed the same way even when it was written in, unless a text waits there to be sent or it
+left something running. All of a bot's programs are closed when the bot moves to another workspace, and the
+files a launch wrote are removed at the next start when its program ended unheard (`leftover.ts`).
+
+**Ask first** in a terminal the user opened holds for Claude Code whatever its settings allow: what the
+allow rules of the user's or the folder's settings let through asks, reading apart
+(`src/main/terminal/allowed.ts`), and its sandbox runs no command by itself. Hooks run there also when those
+settings switch them off, since the app hears of the turns only through them. A bot that may edit and run
+commands without asking has full access on Codex too.
 
 The main agent can read what a terminal shows (`PtyManager.screen`) and type there for what only a
 keyboard can do (`bot` action `type`). A text is sent or dropped before any other key. The user is

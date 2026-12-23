@@ -511,6 +511,8 @@ controls each one from Activity.
   session waits for, with Stop all, Stop, Continue, Delete and Details. Details opens the session's
   log and changed files with a message box: the message steers a running session or starts the
   next turn of a stopped or finished one (`coding:activity:send`, `coding:activity:delete`).
+  Since 2026-12-23 a bot's session has Continue and the message box only while its turn runs: a turn
+  started here was none of the bot's, had none of the app's tools and reached no chat.
 - Known gaps: a read-only session started later can run before a queued writing one; a queue
   behind a session that waits for the user waits with it; queued sessions of a deleted chat still
   start.
@@ -548,11 +550,35 @@ and as the program of a bot's terminal ([terminal/opencode.ts](../src/main/termi
 - **OpenCode 2** (checked 2026-12-23 with 2.6.7 in a terminal): it has no `--model` and `--agent`, so the model goes
   in with the settings and a plan is kept by the permissions alone; it does not load the app's plugin, so turns,
   waits and the bot's memory notes do not reach the app or it, and a bot cannot open such a terminal itself. The
-  model list in the app asks its server for something it does not know and stays empty.
+  SDK speaks to 1.x only, so a bot's chat on it is refused with that reason, and Settings > Coding says so
+  (`coding/agents/supported.ts`).
+- **Limits.** OpenCode waits for a usage limit by itself, for hours when a plan is used up. The chat is told, and
+  the turn ends when the wait is longer than five minutes.
 - Checked outside the app against the installed opencode 1.15.12 and a scripted model: every mode, approvals,
   corrections, stop, questions, provider errors, API-key sign-in and sign-out, an OAuth start cancelled, the
   real terminal launch with the hook server in a PTY, and workers killed during the server's start. Not run in
   the app.
+
+## Bots on coding agents, fixed 2026-12-23
+
+Found by an audit of all bots and checked by reading and typecheck, most of it not with a real agent.
+
+- **Session and folder.** A chat's session is bound to its agent and folder. When the bot gets another agent or
+  another folder, the chat starts over there. Clear, Delete and such a change also work when the agent can no
+  longer delete its own copy. Claude's sessions are kept until the chat is deleted (`cleanupPeriodDays`; its
+  default deletes one that rested for 30 days).
+- **Model and effort.** Picking Default goes back to the agent's default model in a chat that had another. Cline
+  and Pi refuse a model they no longer have, in place of another one of their own. An effort becomes the nearest
+  one the model has (`coding/agents/nearest.ts`), for Cline too, which had ignored it.
+- **Plan mode** on Claude and Codex changes nothing and runs no command, whatever the bot may do unasked.
+- **Cline** gets the folder it works in, opens pictures, stops after as many failed turns in a row as its Retries
+  say (six when not set), and shortens its conversation when the model's context is full
+  (`coding/agents/shorten.ts`): what the user wrote and the newest rest stay, of what came before only what the
+  agent said. Its worktree stays when its chat is cleared while it holds changes that are not committed or
+  commits on no branch.
+- **Requests** of a turn go to the chat that handed the work over one at a time, and name the page, search or
+  notebook they are for.
+- **Pictures with a goal** are refused on Codex, which drops them.
 
 ## Known limitations
 
