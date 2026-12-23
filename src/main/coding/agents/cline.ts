@@ -19,6 +19,7 @@ import {
 import type { AgentModule, HostIO, SdkAdapter } from '../host/protocol';
 import { callTool } from '../host/tools';
 import { hidden } from './hidden';
+import { EFFORTS, nearest } from './nearest';
 import { shorten } from './shorten';
 import { skillsExecutor } from '../skills/executor';
 import { packageVersion } from '../version';
@@ -173,12 +174,17 @@ const runCline: SdkAdapter = async (run, io) => {
 	});
 	const steering: string[] = [];
 	const info = (await Llms.getModelsForProvider(providerId))[modelId];
+	const efforts = EFFORTS.filter(
+		(effort) => effort !== 'none' && info?.reasoningOptions?.some((option) => option.type === 'effort' && option.values.some((value) => value === effort))
+	);
 	const agent = new Agent({
 		providerId,
 		modelId,
 		apiKey: token.apiKey,
 		prepareTurn: shorten(info?.maxInputTokens ?? info?.contextWindow ?? 128_000),
-		...(run.thinking === 'off' ? {} : { reasoningEffort: run.thinking }),
+		...(info?.capabilities?.includes('reasoning')
+			? { modelOptions: run.thinking === 'off' ? { thinking: false } : { reasoningEffort: nearest(run.thinking, efforts) ?? run.thinking } }
+			: {}),
 		// Cline's --retries: the mistakes in a row it makes before it stops.
 		...(run.retries ? { execution: { maxConsecutiveMistakes: run.retries } } : {}),
 		...(headers ? { headers } : {}),

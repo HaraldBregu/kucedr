@@ -19,12 +19,11 @@ import { TOOLS_SERVER } from '../../../shared/hook';
 import type { AgentModule, HostIO, HostRun, SdkAdapter } from '../host/protocol';
 import { mountSkills } from '../skills/mount';
 import { installed } from './installed';
+import { EFFORTS, nearest } from './nearest';
 import { supportedOpencode } from './supported';
 import { opencodeData } from '../../shared/opencode_data';
 import { OPENCODE_READS } from '../../shared/opencode_reads';
 
-// OpenCode's reasoning variants from least to most; Kucedr's effort maps onto the nearest one a model has.
-const EFFORTS = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
 // What OpenCode's question gets when nobody can answer it.
 const UNANSWERED = 'Nobody can answer while you work. Do what you can without the answer, then end your reply with these questions.';
 
@@ -239,14 +238,6 @@ const rules = (run: HostRun): PermissionRuleset => {
 		...closed,
 	];
 };
-
-// The requested effort when the model has it, otherwise the nearest variant it has.
-const nearest = (wanted: string, supported: readonly string[]): string | undefined =>
-	supported.includes(wanted)
-		? wanted
-		: [...supported].sort(
-				(a, b) => Math.abs(EFFORTS.indexOf(a) - EFFORTS.indexOf(wanted)) - Math.abs(EFFORTS.indexOf(b) - EFFORTS.indexOf(wanted))
-			)[0];
 
 // OpenCode works in the session's folder with the session's model and effort, keeps the session among the user's own and
 // asks Kucedr before any tool that changes or runs something. A correction goes in as one more message, which OpenCode takes
