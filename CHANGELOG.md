@@ -141,6 +141,7 @@ All notable changes to this project are documented in this file.
 - The Linux .deb installs on Debian 13, Ubuntu 25.10 and Ubuntu 26.04. It asked for a package they no longer have.
 - Kucedr has its icon in the Linux application menu.
 - On Windows the Update button opens the release page, as on macOS. It downloaded an installer the app then refused, without a word.
+- One saved key your computer can no longer decrypt affects that provider only. Every chat failed, on a local model too.
 - The macOS install script replaces the app. It copied the new version into the old one, which kept files the new version no longer has.
 
 ### Removed
