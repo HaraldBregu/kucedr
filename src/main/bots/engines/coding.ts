@@ -1,4 +1,4 @@
-import { formatUploadedTextFile } from '../../agent/attachments';
+import { formatUploadedTextFile, type PromptAttachmentBlock } from '../../agent/attachments';
 import { deliverFollowUps } from '../../agent/runner/run_follow_ups';
 import { addAssistantMessage, recordTurn, toResult, type SessionState } from '../../agent/session';
 import { isAnonymous } from '../../agent/session/session_is_anonymous';
@@ -77,8 +77,10 @@ export async function* codingRun(
 	let task = input.message || (input.messages ?? []).map((message) => toTextContent(message.content)).join('\n');
 	if (input.explicitSkill) task = `Use the "${input.explicitSkill}" skill.\n\n${task}`;
 	// The attachments go with the first message: text files as part of it, images and PDFs as they are.
-	let texts = (input.files ?? []).flatMap((file) => (file.type === 'text_file' ? [formatUploadedTextFile(file.text)] : []));
-	let files = (input.files ?? []).flatMap((file) => (file.type === 'text_file' ? [] : [{ name: file.name, mimeType: file.mimeType, base64: file.base64 }]));
+	const asked = attach ? undefined : session.messages.at(-1);
+	const sent = (asked?.role === 'user' && typeof asked.content !== 'string' ? asked.content : []) as PromptAttachmentBlock[];
+	let texts = sent.flatMap((file) => (file.type === 'text_file' ? [formatUploadedTextFile(file.text)] : []));
+	let files = sent.flatMap((file) => (file.type === 'image' || file.type === 'document' ? [{ name: file.name, mimeType: file.mimeType, base64: file.base64 }] : []));
 	do {
 		// Every agent starts over the same way: its session is dropped, and the next message opens a new one with the bot's instructions.
 		if (/^\/(clear|new)\s*$/.test(task)) {
