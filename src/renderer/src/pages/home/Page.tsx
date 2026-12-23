@@ -528,6 +528,7 @@ function PageContent(): ReactElement {
 						expanded={false}
 						onValueChange={agent.setInput}
 						skillIds={activeSkillIds}
+						skills={(agent.bot ?? startedBot)?.skills}
 						harness={agent.harness}
 						history={promptHistory}
 						isLoading={agent.isLoading}
