@@ -80,7 +80,7 @@ Provider API keys are sealed with the OS keychain in Kucedr's local application 
 ### Attachments
 
 - Multiple files can be attached to one request. The tray shows filenames, types, sizes, removal actions, image previews, and recorded-audio playback.
-- An unsent message and its files are kept as a draft of their chat, unencrypted, and the draft goes when the chat is deleted. An anonymous chat's draft is held in memory only. Sending captures them for the agent request and clears the tray.
+- An unsent message and its files are kept as a draft of their chat, unencrypted, and the draft goes when the chat is deleted. An anonymous chat's draft is held in memory only. Sending captures them for the agent request and clears the tray. If the run fails before it starts, for example because no model is chosen, they come back to the message field and are not kept in the chat.
 - Submitted attachments render with the user message and are restored from conversation history.
 - Files are checked against the selected model's attachment rules when added and before sending: a type the model cannot read, or a file over the manifest's count or size limits, is refused with a message. Files with no size limit in the manifest, including text files, are limited to 5 MB.
 

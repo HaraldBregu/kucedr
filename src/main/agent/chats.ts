@@ -396,7 +396,11 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 			init(
 				session,
 				this.config,
-				options.reuseLastUserMessage ? { ...input, message: '' } : input,
+				options.reuseLastUserMessage
+					? { ...input, message: '' }
+					: options.draft
+						? { ...input, deferPersist: true }
+						: input,
 				request.category,
 				this.sessions
 			);
@@ -449,6 +453,7 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 					result = event.result;
 					response = event.result.text || response;
 				}
+				if (event.type === 'run_started' && !input.deferPersist && session.pendingMessages) persist(session);
 
 				for (const responseEvent of runtimeEventToAgentEvents(
 					event,
@@ -560,8 +565,9 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 				(anywhere || record.request.workspaceId === id) &&
 				record.responseEvents.at(-1)?.type !== 'run_finished'
 		);
+		const held = active && active.lifecycle.status !== 'queued' ? active.lifecycle.session?.pendingMessages : undefined;
 		return {
-			messages: this.getLastMessages(sessionId),
+			messages: [...this.getLastMessages(sessionId), ...(held ?? []).flatMap(toHistoryMessages)],
 			...(delegatedBy ? { delegatedBy } : {}),
 			...(active
 				? {

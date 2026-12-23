@@ -220,7 +220,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 				if (unsentRef.current?.runId !== runId) return;
 				unsentRef.current = undefined;
 				if (currentSessionIdRef.current !== sessionId) return;
-				setInput((current) => current || held);
+				setInput((current) => [held, current].filter(Boolean).join('\n\n'));
 				sendOptions.onUnsent?.();
 			};
 			const clearDraft = (): void => {
@@ -319,6 +319,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 					...(sendOptions.replaceMessageId && !sendOptions.resend
 						? { reuseLastUserMessage: true }
 						: {}),
+					...(!sendOptions.preserveInput || sendOptions.resend ? { draft: true } : {}),
 					...(inputFiles.length > 0 ? { files: inputFiles } : {}),
 				};
 				let response = '';
@@ -564,7 +565,10 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 			}
 			return sendPrompt(prompt, files, {
 				replyTo: replyTo?.content,
-				onUnsent,
+				onUnsent: () => {
+					setReplyTo((current) => current ?? replyTo);
+					onUnsent?.();
+				},
 			});
 		},
 		[input, isLoading, replyTo, sendPrompt, stopResponse, updateFollowUps]

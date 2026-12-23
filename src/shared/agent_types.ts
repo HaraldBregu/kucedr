@@ -131,6 +131,7 @@ export interface AgentRunOptions {
 	sessionId?: string;
 	workspaceId?: string;
 	reuseLastUserMessage?: boolean;
+	draft?: boolean;
 	replyTo?: string;
 	providerId?: string;
 	model?: string;
