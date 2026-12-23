@@ -223,19 +223,20 @@ const runCodex: SdkAdapter = async (run, io) => {
 	};
 	io.signal.addEventListener('abort', abort, { once: true });
 	try {
+		const still = run.readOnly || run.plan === true;
 		const options = {
 			cwd: run.cwd,
 			...(run.modelId ? { model: run.modelId } : {}),
 			// A command the sandbox refuses comes back as a request: the user answers it, and a read-only
-			// session declines it. With on-request Codex dropped it silently, unasked and unreported.
-			approvalPolicy: run.fullAccess
+			// or planning session declines it. With on-request Codex dropped it silently, unasked and unreported.
+			approvalPolicy: run.fullAccess && !still
 				? 'never'
 				: {
 						granular: {
 							sandbox_approval: true,
-							rules: !run.readOnly,
+							rules: !still,
 							skill_approval: false,
-							request_permissions: !run.readOnly,
+							request_permissions: !still,
 							mcp_elicitations: false,
 						},
 					},
@@ -255,7 +256,7 @@ const runCodex: SdkAdapter = async (run, io) => {
 						},
 					}
 				: {}),
-			sandbox: run.readOnly ? 'read-only' : run.fullAccess ? 'danger-full-access' : 'workspace-write',
+			sandbox: still ? 'read-only' : run.fullAccess ? 'danger-full-access' : 'workspace-write',
 		};
 		const opened = await connection.request<{ thread: { id: string }; model: string }>(
 			run.sessionId ? 'thread/resume' : 'thread/start',
@@ -415,7 +416,7 @@ const runCodex: SdkAdapter = async (run, io) => {
 			}
 		};
 		connection.onRequest = async (method, params) => {
-			if (run.readOnly && method.endsWith('/requestApproval'))
+			if (still && method.endsWith('/requestApproval'))
 				return method === 'item/permissions/requestApproval' ? { permissions: {}, scope: 'turn' } : { decision: 'decline' };
 			if (method === 'item/commandExecution/requestApproval') {
 				const approved = await io.approve('command', {

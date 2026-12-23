@@ -338,6 +338,7 @@ const runClaude: SdkAdapter = async (run, io) => {
 					};
 				}
 				if (run.readOnly) return { behavior: 'deny', message: 'This session is read only.' };
+				if (run.plan && (toolName === 'Bash' || EDITS.includes(toolName))) return { behavior: 'deny', message: 'Plan mode is on: nothing is changed. Put it in your plan.' };
 				const command = input.command ?? input.file_path ?? input.notebook_path ?? input.path ?? input.url ?? input.query ?? JSON.stringify(input);
 				const approved = await io.approve(toolName, { command: typeof command === 'string' ? command : toolName });
 				return approved ? { behavior: 'allow', updatedInput: input } : { behavior: 'deny', message: 'The user declined this.' };
