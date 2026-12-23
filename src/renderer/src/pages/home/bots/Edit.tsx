@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type MouseEvent, type ReactElement, type ReactNode } from 'react';
 import { Bot as BotIcon, ChevronRight, Cpu, Folder, ImageUp, Library, ListTodo, Loader2, Mic, Network, Pencil, Play, Plus, Puzzle, Shield, Sparkles, Workflow, Wrench, X } from 'lucide-react';
+import i18next from 'i18next';
 import { useTranslation } from 'react-i18next';
 import {
 	BOT_DESCRIPTION_MAX,
@@ -143,7 +144,7 @@ export function BotEdit({
 		if (!open || (bot && bot === own.current)) return;
 		const source = bot ?? from;
 		setAvatar(source?.avatar ?? randomAvatar());
-		setName(bot?.name ?? (from ? t('bots.copyName', { name: from.name, defaultValue: '{{name}} copy' }).slice(0, BOT_NAME_MAX) : ''));
+		setName(bot?.name ?? (from ? i18next.t('bots.copyName', { name: from.name, defaultValue: '{{name}} copy' }).slice(0, BOT_NAME_MAX) : ''));
 		setDetail(source?.detail ?? '');
 		setDescription(source?.description ?? '');
 		setTranscription(source?.transcription ?? { providerId: '', modelId: '' });
@@ -216,7 +217,7 @@ export function BotEdit({
 			void Promise.all([window.agent.getProvider(), window.agent.getModelId()])
 				.then(([provider, modelId]) => (source ? setFallback : setModel)({ providerId: provider?.id ?? '', modelId: modelId ?? '' }))
 				.catch(() => undefined);
-	}, [open, bot, from, t]);
+	}, [open, bot, from]);
 	useEffect(() => {
 		if (!run || !bot) return;
 		const check = (): void =>
@@ -283,9 +284,10 @@ export function BotEdit({
 			.finally(() => setDrawing(false));
 	};
 	const save = (): void => {
-		if (!avatar || !name.trim()) return;
+		const named = name.trim() || (live && bot?.name);
+		if (!avatar || !named) return;
 		const input: BotInput = {
-			name: name.trim(),
+			name: named,
 			detail: detail.trim(),
 			description,
 			avatar,
@@ -405,6 +407,7 @@ export function BotEdit({
 			{tasks.length ? <Plus className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" /> : <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
 		</BotRow>
 	);
+	const unnamed = live && !name.trim();
 	const about = (
 		<>
 				<Input
@@ -413,6 +416,8 @@ export function BotEdit({
 					value={name}
 					maxLength={BOT_NAME_MAX}
 					aria-label={t('bots.name', 'Name')}
+					aria-invalid={unnamed}
+					aria-describedby={unnamed ? 'bot-name-error' : undefined}
 					onChange={(event) => {
 						setName(event.target.value);
 						touch();
@@ -420,6 +425,11 @@ export function BotEdit({
 					placeholder={t('bots.namePlaceholder', 'Researcher')}
 					className="h-9 min-w-0 rounded-lg bg-transparent px-2.5 text-base font-medium focus-visible:outline-none! disabled:border-0 disabled:px-0 md:text-base dark:bg-input/30 dark:disabled:bg-transparent"
 				/>
+				{unnamed && (
+					<p id="bot-name-error" role="alert" className="px-2.5 text-sm text-destructive">
+						{t('bots.nameMissing', { name: bot?.name, defaultValue: 'A bot needs a name. Until you type one, it stays {{name}}.' })}
+					</p>
+				)}
 				<Input
 					id="bot-detail"
 					value={detail}
@@ -585,7 +595,7 @@ export function BotEdit({
 							className="flex min-w-0 flex-1 items-center gap-2 rounded-lg p-1 text-left outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
 						>
 							<span className="flex min-w-0 flex-1 flex-col gap-1">
-								<span className="truncate text-lg font-medium">{name}</span>
+								<span className="truncate text-lg font-medium">{unnamed ? bot?.name : name}</span>
 								{detail && <span className="truncate text-base text-muted-foreground">{detail}</span>}
 							</span>
 							<ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />

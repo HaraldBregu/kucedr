@@ -201,6 +201,8 @@ All notable changes to this project are documented in this file.
 - The end of a chat stays above the message field when you open it after writing in another one. The last lines were hidden behind it.
 - Closing Settings with Escape saves the field you were typing in.
 - The bots window says when a chat could not be read and lets you try again. It showed an empty chat.
+- With the name of a bot emptied in its panel, the other settings are saved again, under the last name it had, and the empty field says so.
+- Changing the language while a new bot or a task form is open no longer drops what you typed.
 
 ### Security
 

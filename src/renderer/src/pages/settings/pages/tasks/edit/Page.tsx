@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import i18next from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
 import { AlertTriangle, Copy } from 'lucide-react';
@@ -75,7 +76,7 @@ const TaskEditPage: React.FC = () => {
 			.list()
 			.then((tasks) => {
 				const task = tasks.find((item) => item.id === id);
-				if (!task) throw new Error(t('settings.cron.notFoundDescription'));
+				if (!task) throw new Error(i18next.t('settings.cron.notFoundDescription'));
 				setName(task.name);
 				setPrompt(task.prompt);
 				setCronExpression(task.cronExpression ?? '');
@@ -101,7 +102,7 @@ const TaskEditPage: React.FC = () => {
 			})
 			.catch((caught: unknown) => setError(caught instanceof Error ? caught.message : String(caught)))
 			.finally(() => setLoading(false));
-	}, [id, t]);
+	}, [id]);
 
 	const hookRequest = async (action: () => Promise<void>): Promise<void> => {
 		setError(null);
