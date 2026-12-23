@@ -402,7 +402,6 @@ const runOpencode: SdkAdapter = async (run, io) => {
 					return;
 				}
 				answered.add(info.parentID);
-				// Its own summary of a session that got too long is no reply.
 				if (info.summary || replies.has(info.id)) return;
 				// Each assistant message starts a new paragraph of the session's text; the reply is the last one's.
 				replies.add(info.id);

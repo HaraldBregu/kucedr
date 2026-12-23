@@ -279,7 +279,6 @@ export function BotEdit({
 	const current = agent?.models.find((item) => item.id === (harness?.modelId || agent.fallback));
 	// A coding agent's efforts are its model's own; none picked leaves the agent's effort in Settings > Coding.
 	const thinking = codingLevels(harness?.id, agent?.models, harness?.modelId || agent?.fallback);
-	// A task that picks no model on the bot's agent runs on the bot's.
 	const offered = harness && ready.map((group) => (group.id === harness.id && harness.modelId ? { ...group, fallback: harness.modelId } : group));
 	const efforts = harness ? { levels: thinking, fallback: undefined } : effortLevels(groups, model.providerId, model.modelId);
 	// Every speech-to-text model, each provider with the choice to go back to the one in Settings.

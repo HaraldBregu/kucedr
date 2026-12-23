@@ -21,7 +21,6 @@ const LATE_MS = 15 * 60_000;
 const MAX_TEXT = 8000;
 const PER_MINUTE = 20;
 const recent = new Map<string, number[]>();
-// The shortest way a channel's message has had here; its server's clock may differ from this one.
 const lags = new Map<string, number>();
 const told = new Set<string>();
 const lines = new KeyedMutex();

@@ -213,7 +213,6 @@ export class Coder {
 				emit(value);
 		};
 		let defaultModel = false;
-		// The model of before, kept until the agent's own default has answered: until then its session goes on with that one.
 		let former: string | undefined;
 		try {
 			const candidate = this.sessions.read(id);

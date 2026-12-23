@@ -115,7 +115,6 @@ type JobRecord = {
 	// What the bot's coding agent waits on from the caller, oldest first; an input is a question, the rest a permission. at: when the
 	// caller's chat was told; put: when a caller that works for another chat itself had put it to that one.
 	open?: { text: string; request: CoderInteraction; notice: string; at: number; put: number; resolve: (response: CoderInteractionResponse) => void }[];
-	// The first of those the user had been asked when the app closed; the agent asks it again.
 	put?: string;
 	// A task sent to a bot on another machine: where it went, how to name it, and the wait for word that it arrived.
 	address?: string;
@@ -611,7 +610,6 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		for (const job of [...this.jobs.values()])
 			if (job.report && job.status !== 'running')
 				try {
-					// A chat may have had it from a run that then failed.
 					if (wentOn(resolveWorkspace(presentWorkspace(job.workspaceId)).sessions, job.callerSession, job.report)) job.report = undefined;
 					else void this.notifyCaller(job, job.report);
 				} catch (error) {
@@ -619,7 +617,6 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 				}
 		this.saveWork();
 		this.terminals.hear();
-		// What an agent still asks the user in a chat app would find it without a connection yet, and could not be answered there.
 		await Promise.all([...this.jobs.values()].filter((job) => job.status === 'running' && !job.silent).map((job) => channelStarted(this.began(job))));
 		await programs?.ready();
 		this.terminals.changed();
@@ -1065,7 +1062,6 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		);
 	}
 
-	// The starts of a bot's triggers that wait for the network, whose keys begin with their bot.
 	private heldStarts(botId: string): string[] {
 		return [...held.keys()].filter((key) => key.startsWith(JSON.stringify([botId]).slice(0, -1)));
 	}
