@@ -604,7 +604,7 @@ export function BotEdit({
 					<Select
 						value={harness ? (harness.terminal ? 'terminal' : 'harness') : 'agent'}
 						onValueChange={(value) => {
-							if (!value) return;
+							if (!value || value === (harness ? (harness.terminal ? 'terminal' : 'harness') : 'agent')) return;
 							touch();
 							if (value === 'agent') return setHarness(undefined);
 							const terminal = value === 'terminal' || undefined;
