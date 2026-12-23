@@ -654,9 +654,10 @@ export class TerminalChats {
 		return work?.taken ? undefined : work?.text;
 	}
 
-	// Whether this is the message the chat has, not one that waits behind it.
+	// Whether this is the message the chat has, and none with the same words waits behind it.
 	holds(sessionId: string, text: string): boolean {
-		return this.work.get(sessionId)?.text === text;
+		const work = this.work.get(sessionId);
+		return work?.text === text && !work.next.some((item) => item.text === text);
 	}
 
 	// Ends the work a chat was given, once, and clears the bot's working mark; it takes what waits after that first, so that who
