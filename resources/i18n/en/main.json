@@ -2615,7 +2615,7 @@
 			"caseExport": "Export evidence…",
 			"caseExported": "Evidence bundle written to {{folder}}.",
 			"caseCheck": "Check a bundle…",
-			"caseCheckOk": "Checked: {{files}} files match manifest.json, every capture and its record match what the case log recorded, and the log's {{entries}} entries chain together. {{stamped}}",
+			"caseCheckOk": "Checked: {{files}} files match manifest.json, every capture and its record match what the case log recorded, and the log's entries ({{entries}}) chain together. {{stamped}}",
 			"caseCheckStamped": "The bundle holds a timestamp token for entries 1 to {{entry}}. Kucedr did not check who signed it; the OpenSSL command in integrity.md does.",
 			"caseCheckUnstamped": "No trusted timestamp covers the log, so nothing here fixes when it was written.",
 			"bundle": "Evidence bundle",

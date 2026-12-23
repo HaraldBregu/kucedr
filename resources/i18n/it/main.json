@@ -2615,7 +2615,7 @@
 			"caseExport": "Esporta prove…",
 			"caseExported": "Pacchetto di prove scritto in {{folder}}.",
 			"caseCheck": "Verifica un pacchetto…",
-			"caseCheckOk": "Controllato: {{files}} file corrispondono a manifest.json, ogni acquisizione e la sua scheda corrispondono a quanto annotato nel registro del caso e le {{entries}} voci del registro sono concatenate. {{stamped}}",
+			"caseCheckOk": "Controllato: {{files}} file corrispondono a manifest.json, ogni acquisizione e la sua scheda corrispondono a quanto annotato nel registro del caso e le voci del registro ({{entries}}) sono concatenate. {{stamped}}",
 			"caseCheckStamped": "Il pacchetto contiene una marca temporale per le voci da 1 a {{entry}}. Kucedr non ha controllato chi l'ha firmata: lo fa il comando OpenSSL in integrity.md.",
 			"caseCheckUnstamped": "Nessuna marca temporale fidata copre il registro, quindi nulla qui fissa quando è stato scritto.",
 			"bundle": "Pacchetto di prove",
