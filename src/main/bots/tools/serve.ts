@@ -1,6 +1,8 @@
+import { untrusted } from '../../agent/runner/untrusted';
 import type { Tool } from '../../agent/types';
 import type { ToolShape } from '../../coding/host/protocol';
 import type { HookAnswer } from '../../tasks/tasks_hook_state';
+import { mainCall } from '../../../shared/main_call';
 import { withinWorkspace } from '../../workspaces/within';
 
 // The app's tools for a bot on a coding agent: what they are, and what answers a request for them in MCP, the protocol every coding
@@ -20,7 +22,8 @@ export function serveTools(workspaceId: string, tools: (all: boolean) => readonl
 		try {
 			const tool = tools(false).find((item) => item.id === name);
 			if (!tool) throw new Error(`${String(name)} cannot be used here.`);
-			return { content: [{ type: 'text', text: JSON.stringify((await tool.run(tool.parseInput(input ?? {}))) ?? null) }] };
+			const output = JSON.stringify((await tool.run(tool.parseInput(input ?? {}))) ?? null);
+			return { content: [{ type: 'text', text: untrusted(tool, output, mainCall(tool.id, input).input.action) }] };
 		} catch (error) {
 			return { content: [{ type: 'text', text: error instanceof Error ? error.message : String(error) }], isError: true };
 		}
