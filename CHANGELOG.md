@@ -203,6 +203,8 @@ All notable changes to this project are documented in this file.
 - The bots window says when a chat could not be read and lets you try again. It showed an empty chat.
 - With the name of a bot emptied in its panel, the other settings are saved again, under the last name it had, and the empty field says so.
 - Changing the language while a new bot or a task form is open no longer drops what you typed.
+- Word documents, PDFs and images open in the workspace show the new version when the file changes on disk, as text files and spreadsheets do.
+- When you leave the workspace and your last edit cannot be saved, because another program changed the file or the disk refuses it, a notification says so and the file says why when you open it again.
 
 ### Security
 

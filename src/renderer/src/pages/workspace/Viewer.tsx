@@ -10,6 +10,7 @@ import { AudioPlayer } from '@/components/audio-player';
 import { Markdown } from '@/components/prompt-kit/markdown';
 import { RemoteImage } from '@/components/remote-image';
 import { Button } from '@/components/ui/button';
+import { scoped } from '@/spaces/scoped';
 import { spaced } from '@/spaces/spaced';
 import { ButtonGroup } from '@/components/ui/button-group';
 import { Input } from '@/components/ui/input';
@@ -41,6 +42,8 @@ const WorkspaceMarkdownEditor = lazy(async () => {
 	const module = await import('./MarkdownEditor');
 	return { default: module.WorkspaceMarkdownEditor };
 });
+
+const unseen = new Map<string, string>();
 
 interface WorkspaceViewerProps {
 	readonly file: WorkspaceTreeEntry | null;
@@ -78,6 +81,8 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, r
 	const pendingContent = useRef<{ value: string | (() => string) } | null>(null);
 	const disk = useRef('');
 	const conflict = useRef(false);
+	const gone = useRef(false);
+	const [place] = useState(() => scoped(file?.path ?? ''));
 	const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 	const saveQueue = useRef(Promise.resolve());
 	const scale = reader.size / 18;
@@ -90,8 +95,10 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, r
 	if (mediaUrl && file) {
 		mediaUrl.pathname = `/${file.path.replaceAll('\\', '/')}`;
 		spaced(mediaUrl);
+		if (revision) mediaUrl.searchParams.set('revision', String(revision));
 	}
 	const searchable = kind !== null && !media && kind !== 'docx' && kind !== 'unsupported';
+	const refreshes = kind === 'sheet' || kind === 'docx' || kind === 'pdf' || kind === 'image';
 	const visibleMarkdownMode = kind === 'markdown' && findOpen && raw ? 'source' : markdownMode;
 	const textSearch = kind === 'markdown' && visibleMarkdownMode === 'preview';
 	const toolbarAvailable = textSearch && !raw;
@@ -149,6 +156,11 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, r
 		const value = settle();
 		const nextContent = pendingContent.current;
 		if (!filePath || nextContent === null || value === null) return;
+		const report = (message: string): void => {
+			if (!gone.current) return setSaveError(message);
+			unseen.set(place, message);
+			void window.app.notify(t('workspaceSidebar.unsavedAway', 'Your last edit to a workspace file was not saved. Open the file to see why.')).catch(() => undefined);
+		};
 		saveQueue.current = saveQueue.current.then(async () => {
 			if (pendingContent.current !== nextContent) return;
 			const latest = await window.agent.readWorkspaceFile(filePath);
@@ -156,7 +168,7 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, r
 				conflict.current = true;
 				pendingContent.current = null;
 				show(latest);
-				setSaveError(t('workspaceSidebar.changedOnDisk', 'Another program changed this file while you were typing. You now see its version, and your last edit was not saved.'));
+				report(t('workspaceSidebar.changedOnDisk', 'Another program changed this file while you were typing. You now see its version, and your last edit was not saved.'));
 				return;
 			}
 			const text = latest.includes('\r\n') ? value.replace(/\r?\n/g, '\r\n') : value;
@@ -164,10 +176,14 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, r
 			disk.current = text;
 			if (pendingContent.current === nextContent) pendingContent.current = null;
 			setSaveError('');
-		}).catch((cause: unknown) => setSaveError(cause instanceof Error ? cause.message : t('workspaceSidebar.saveError', 'Unable to save file.')));
-	}, [filePath, settle, show, t]);
+		}).catch((cause: unknown) => report(cause instanceof Error ? cause.message : t('workspaceSidebar.saveError', 'Unable to save file.')));
+	}, [filePath, place, settle, show, t]);
 
 	useEffect(() => () => { save(); }, [save]);
+	useEffect(() => {
+		gone.current = false;
+		return () => { gone.current = true; };
+	}, []);
 	useImperativeHandle(ref, () => () => {
 		conflict.current = false;
 		save();
@@ -189,7 +205,8 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, r
 		let active = true;
 		setContent('');
 		setError('');
-		setSaveError('');
+		setSaveError(unseen.get(place) ?? '');
+		unseen.delete(place);
 		if (!filePath || media || kind === 'docx' || kind === 'sheet' || kind === 'unsupported') {
 			setLoading(false);
 			return () => { active = false; };
@@ -206,17 +223,17 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, r
 				if (active) setLoading(false);
 			});
 		return () => { active = false; };
-	}, [filePath, kind, media, show, t]);
+	}, [filePath, kind, media, place, show, t]);
 	useEffect(() => {
-		if (!filePath || !searchable) return undefined;
+		if (!filePath || !(searchable || refreshes)) return undefined;
 		const name = (path: string): string => path.replaceAll('\\', '/').normalize();
 		let active = true;
-		let sheetTimer: number | undefined;
+		let timer: number | undefined;
 		const unsubscribe = window.agent.onWorkspaceChanged((event) => {
 			if (name(event.path) !== name(filePath)) return;
-			if (kind === 'sheet') {
-				window.clearTimeout(sheetTimer);
-				sheetTimer = window.setTimeout(() => setRevision((current) => current + 1), 300);
+			if (refreshes) {
+				window.clearTimeout(timer);
+				timer = window.setTimeout(() => setRevision((current) => current + 1), 300);
 				return;
 			}
 			saveQueue.current = saveQueue.current.then(async () => {
@@ -227,10 +244,10 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, r
 		});
 		return () => {
 			active = false;
-			window.clearTimeout(sheetTimer);
+			window.clearTimeout(timer);
 			unsubscribe();
 		};
-	}, [filePath, kind, searchable, show]);
+	}, [filePath, refreshes, searchable, show]);
 	useEffect(() => {
 		if (!searchable) return undefined;
 		const find = (): void => {
@@ -326,10 +343,10 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, r
 			) : kind === 'video' ? (
 				<div className="flex min-h-0 flex-1 items-center justify-center p-4"><video controls src={mediaUrl?.toString()} className="max-h-full max-w-full" /></div>
 			) : kind === 'pdf' ? (
-				<iframe title={file.name} src={mediaUrl?.toString()} className="min-h-0 flex-1" />
+				<iframe key={revision} title={file.name} src={mediaUrl?.toString()} className="min-h-0 flex-1" />
 			) : kind === 'docx' ? (
 				<Suspense fallback={<div className="p-4 text-sm text-muted-foreground">{t('workspaceSidebar.fileLoading', 'Loading file…')}</div>}>
-					<DocxViewer key={file.path} path={file.path} zoom={scale} />
+					<DocxViewer key={file.path} path={file.path} revision={revision} zoom={scale} />
 				</Suspense>
 			) : kind === 'sheet' ? (
 				<Suspense fallback={<div className="p-4 text-sm text-muted-foreground">{t('workspaceSidebar.fileLoading', 'Loading file…')}</div>}>
