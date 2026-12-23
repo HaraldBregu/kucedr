@@ -329,7 +329,12 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 				let responseSoundPlayed = false;
 				const onEvent = (event: AgentResponseEvent): void => {
 					if (event.agentId !== HOME_AGENT_ID) return;
-					if (files.length === 0 || event.type === 'run_started') ran = true;
+					if (
+						files.length === 0 ||
+						event.type === 'run_started' ||
+						(event.type === 'run_finished' && event.stopReason !== 'error')
+					)
+						ran = true;
 					if (event.type === 'follow_up') takeFollowUp(runId, event.id);
 					if (event.type === 'run_started') {
 						clearDraft();
