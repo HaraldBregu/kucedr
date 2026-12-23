@@ -47,7 +47,7 @@ export function ToolPermissionCard({
 	const lines = detail.split('\n').length;
 	const collapsed = !expanded && (lines > 5 || detail.length > 400);
 	const action = t(`toolPermission.actions.${main.name}`, {
-		defaultValue: TOOL_ACTIONS[main.name] ?? `use ${main.name}`,
+		defaultValue: TOOL_ACTIONS[main.name] ?? t('toolPermission.useTool', { name: main.name }),
 	});
 	const sensitiveOperation = permission.reason === 'sensitive_operation';
 	const wholeChat = main.name === 'use_computer' && input.action !== 'list_apps' && !permission.timed;
