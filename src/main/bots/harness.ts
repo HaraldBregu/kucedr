@@ -104,6 +104,9 @@ type JobRecord = {
 	report?: string;
 	// The bot's own background task this is a run of, when the main chat started one.
 	own?: string;
+	// As saved: the background task the chat that handed it over is a run of, and the bots whose runs led to that chat.
+	callerTask?: string;
+	callerChain?: readonly string[];
 	// The chat that handed it over was stopped or deleted, so nobody hears what comes of it.
 	silent?: true;
 	// What the bot's coding agent waits on from the caller, oldest first; an input is a question, the rest a permission. at: when the
@@ -446,7 +449,8 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 			const caller = this.jobs.get(job.callerSession);
 			if (caller && !jobs.includes(caller)) jobs.push(caller);
 			const { open: _open, unanswered: _unanswered, ...kept } = job;
-			add(job.session, job.bot, { job: sealLine(JSON.stringify(kept)) });
+			const from = { callerTask: this.taskChats.get(job.callerSession), callerChain: this.chains.get(job.callerSession) };
+			add(job.session, job.bot, { job: sealLine(JSON.stringify({ ...kept, ...from })) });
 		}
 		botStore().set('left', [
 			...this.unread,
@@ -483,6 +487,8 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 				// A chat goes on with one run, whose end is that of all it had open; what its coding agent asked it asks again.
 				if (item.own) job.own = item.own.task;
 				if (job.status === 'running') job.report = undefined;
+				if (job.callerTask) this.taskChats.set(job.callerSession, job.callerTask);
+				if (job.callerChain) this.chains.set(job.callerSession, job.callerChain);
 				this.jobs.set(item.session, job);
 				delegatedSessions.set(item.session, job.callers.at(-1)!);
 			}
