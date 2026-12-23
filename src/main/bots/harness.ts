@@ -552,6 +552,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		const { programs } = this.terminals;
 		await programs?.adopt(locked);
 		const followed: string[] = [];
+		const untold = [...this.jobs.values()].filter((job) => job.report && job.status !== 'running');
 		for (const { bot: id, session, status, own, text, ...state } of [...this.left.values()]) {
 			if (!this.left.has(session)) continue;
 			const found = listBots().find((item) => item.id === id);
@@ -607,8 +608,8 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 				fail(toError(error, 'The work could not go on.').message);
 			}
 		}
-		for (const job of [...this.jobs.values()])
-			if (job.report && job.status !== 'running')
+		for (const job of untold)
+			if (job.report)
 				try {
 					if (wentOn(resolveWorkspace(presentWorkspace(job.workspaceId)).sessions, job.callerSession, job.report, Date.parse(job.finishedAt ?? '') || 0)) job.report = undefined;
 					else void this.notifyCaller(job, job.report);
