@@ -48,8 +48,8 @@ export interface TerminalHost {
 	readonly ran: (botId: string, workspaceId: string, session: string, command: TerminalCommand) => void;
 	// The program of a chat waits for the user; settles once those who are told have been.
 	readonly asking: (session: string, workspaceId: string, text: string) => Promise<unknown> | undefined;
-	// A turn ended that no work waited for.
-	readonly ended: (botId: string, workspaceId: string, session: string, turn: { reply?: string; error?: string; startedAt: number; endedAt: number }) => void;
+	// A turn ended that no work waited for; itself: the program began it, with nobody writing.
+	readonly ended: (botId: string, workspaceId: string, session: string, turn: { reply?: string; error?: string; startedAt: number; endedAt: number; itself?: boolean }) => void;
 }
 
 // A message the app gives a chat and what waits for the end of its turn. report: it is what came of work the bot handed on; typed:
@@ -79,8 +79,10 @@ interface OpenChat {
 	// Since when it works on a turn, and whether with nothing to see, as while a subagent of its works.
 	at?: number;
 	quietly?: boolean;
-	// When the user wrote what the turn works on; 0 when the program started it by itself, as when a command it left running ended.
+	// When the user wrote what the turn works on; 0 when the program started it by itself, as when a command it left running ended,
+	// which itself tells apart from what the main agent typed.
 	wrote?: number;
+	itself?: boolean;
 	// When its program printed last, the end of that, in which a notification may be cut off, and what waits for it to go quiet.
 	printed: number;
 	rest: string;
@@ -231,8 +233,10 @@ export class TerminalChats {
 			notes,
 			memory: async () => [await recall(), noted(notes, sessionId)].filter(Boolean).join('\n\n'),
 			tools: this.host.tools(bot, sessionId, () => ({ user: Boolean(chat.wrote) && !this.work.get(sessionId)?.taken, at: chat.wrote ?? 0 })),
-			working: (asked, at, quietly = false, wrote = chat.wrote, session) => {
+			working: (asked, at, quietly = false, began, session) => {
 				if (!live()) return;
+				const wrote = began ?? chat.wrote;
+				if (began !== undefined) chat.itself = began === 0;
 				try {
 					if (session && session !== own) keep(session);
 				} catch {
@@ -287,7 +291,7 @@ export class TerminalChats {
 				else if (given) this.finish(sessionId, error ? undefined : reply, error, false, endedAt);
 				else {
 					if (!this.work.has(sessionId)) this.host.mark(bot.id, sessionId);
-					if (!stopped) this.host.ended(bot.id, workspace.id, sessionId, { startedAt, endedAt, ...(error ? { error } : { reply }) });
+					if (!stopped) this.host.ended(bot.id, workspace.id, sessionId, { startedAt, endedAt, ...(error ? { error } : { reply }), ...(chat.itself ? { itself: true } : {}) });
 				}
 				// Kept before this returns: the agents daemon then forgets the turn.
 				try {
