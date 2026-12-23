@@ -78,6 +78,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 	);
 	const currentSessionIdRef = useRef(sessionId);
 	const shownSessionIdRef = useRef<string | undefined>(undefined);
+	const elsewhereRunIdRef = useRef<string | undefined>(undefined);
 	const [followUps, setFollowUps] = useState<FollowUp[]>([]);
 	const followUpsRef = useRef<FollowUp[]>([]);
 	const sendPromptRef = useRef<
@@ -110,6 +111,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 	useEffect(() => {
 		currentSessionIdRef.current = sessionId;
 		unreadRunRef.current = false;
+		elsewhereRunIdRef.current = undefined;
 		keepHeld();
 		updateFollowUps([]);
 		setReplyTo(null);
@@ -613,6 +615,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 					return;
 				}
 				activeRunIdRef.current = active.runId;
+				elsewhereRunIdRef.current = undefined;
 				stoppedRunIdsRef.current.delete(active.runId);
 				wokenRunIdRef.current = active.message === undefined ? active.runId : undefined;
 				setIsLoading(true);
@@ -688,8 +691,12 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 							const next = { ...current, harness, bot };
 							return JSON.stringify(next) === JSON.stringify(current) ? current : next;
 						});
-						const runId = activeRunIdRef.current;
-						if (runId && !sentRunIdsRef.current.has(runId) && activeRun?.runId !== runId) retryHistory();
+						const runId = activeRunIdRef.current ?? elsewhereRunIdRef.current;
+						if (!runId && activeRun && !sentRunIdsRef.current.has(activeRun.runId)) elsewhereRunIdRef.current = activeRun.runId;
+						if (!runId || sentRunIdsRef.current.has(runId) || activeRun?.runId === runId) return;
+						elsewhereRunIdRef.current = undefined;
+						if (requestActiveRef.current) unreadRunRef.current = true;
+						else retryHistory();
 					})
 					.catch(() => undefined);
 			}),

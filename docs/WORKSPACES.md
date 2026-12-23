@@ -195,8 +195,10 @@ processes, voice, tasks, index jobs or other windows.
 - **New windows:** File → New Window opens the default workspace, as before, and so does a window
   opened for a file. **Open in new window** in the switcher opens a chosen workspace.
 - **Same workspace in two windows** is allowed. Both get its chat-list, file and tab events. As
-  before, a reply streams in the window that started it; another window that has the chat open shows
-  it once it ends. A browser tab is drawn in one window at a time.
+  before, a reply streams in the window that started it. Another window that has a bot's chat open shows
+  it once it ends, and so it is with any chat opened while the reply is written; a chat with the
+  assistant that was open there before shows it when it is opened again. A browser tab is drawn in one
+  window at a time.
 - **Events:** chat-list, file-tree and browser-tab events go only to windows showing that workspace.
   Theme, language, zoom, tray and the model catalog stay global.
 - **Voice:** the voice window takes the workspace of the window that opened it. A voice call
