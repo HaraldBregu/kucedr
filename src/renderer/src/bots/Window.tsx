@@ -30,7 +30,7 @@ export function Window(): ReactElement {
 		(list: BotChats[]): void =>
 			setOpen((current) => {
 				const fresh = current && list.find((item) => item.bot.id === current.bot.id)?.bot;
-				return current && fresh ? { ...current, bot: fresh } : current;
+				return current && fresh ? { ...current, bot: fresh } : undefined;
 			}),
 		[]
 	);
