@@ -18,6 +18,7 @@ export function Layout(): React.JSX.Element {
 				if (open) return;
 				const owner = (details.event?.target as Element | null)?.closest?.('[role="dialog"]');
 				if (details.reason === 'escape-key' && owner && owner !== popup.current) return details.cancel();
+				(document.activeElement as HTMLElement | null)?.blur();
 				navigate(background);
 			}}
 		>
