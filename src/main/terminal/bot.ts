@@ -18,6 +18,7 @@ import { listenTurns } from './listen';
 import { marked } from './marked';
 import { opencodePlugin } from './opencode';
 import { piExtension } from './pi';
+import { piSession } from './pisession';
 import { saved } from './saved';
 import { hookUrl, TERMINAL_HOOK_PREFIX, TOOLS_SERVER } from '../../shared/hook';
 import { launchFile } from './launch';
@@ -27,13 +28,14 @@ const CALL_MS = 600_000;
 // The first Claude Code that tells of a turn that was stopped; one just before it warns of the hook at every start.
 const TELLS_STOPS = '2.1.335';
 
-// environment: the one the program runs with; env: added to it. port: where the agents daemon that runs it takes its hooks,
+// environment and folder: those the program runs with; env: added to it. port: where the agents daemon that runs it takes its hooks,
 // else the app does. dispose takes the program's exit code when it exited by itself, -1 when a signal ended it, and the end of
 // what it printed when it failed. launch: what its turns are heard by, kept with a program the agents daemon runs.
 export type BotLaunch = (
 	program: TerminalProgram,
 	session: string,
 	environment: Readonly<Record<string, string | undefined>>,
+	folder: string,
 	port?: number
 ) => Promise<{ readonly args: string[]; readonly env?: Record<string, string>; readonly dispose: (code?: number, last?: string) => void; readonly launch?: TerminalLaunch } | undefined>;
 
@@ -139,7 +141,7 @@ export interface BotTerminals {
 // ponytail: Codex runs a project's hooks only once they are trusted, so its chats get the notes when they start or resume.
 // ponytail: the prompt, with the bot's memory and notes in it, is still on the command line, where other processes can read it.
 export function botLaunch(terminal: BotTerminalOf): BotLaunch {
-	return async (program, session, environment, port): ReturnType<BotLaunch> => {
+	return async (program, session, environment, folder, port): ReturnType<BotLaunch> => {
 		const bot = await terminal(session, program);
 		if (!bot) return undefined;
 		const id = `${TERMINAL_HOOK_PREFIX}${randomUUID()}`;
@@ -211,8 +213,7 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 				return {
 					args: [
 						'--append-system-prompt', bot.prompt,
-						// Pi opens the chat's own session by its id, and makes it by the chat's the first time.
-						'--session-id', bot.resume ?? session,
+						...piSession(bot.resume ?? session, folder, environment),
 						...(modelId ? ['--model', modelId] : []),
 						// Pi takes every effort and fits it to the model.
 						...(effort ? ['--thinking', effort] : []),
