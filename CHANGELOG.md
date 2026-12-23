@@ -68,7 +68,7 @@ All notable changes to this project are documented in this file.
 - Killing a terminal in which a command still runs asks first, and so do closing a bot's pane while its agent works and pasting several lines into a shell that would run each of them at once.
 - While a terminal has the keyboard, the keys it shares with the app are the terminal's: Cmd+D splits it and Cmd+K clears it on a Mac, and on Windows and Linux Ctrl with a letter goes to the program that runs. The terminal has the keyboard when it opens, and the chat gets it back when the terminal hides.
 - A bot's terminal on Codex that may edit and run commands without asking has full access now, as Codex has in a bot's chat and as the other programs have. It stayed in its own sandbox before, so installs, pushes and writes outside the folder failed.
-- A bot's open terminals take a change of its permissions, model, effort, instructions or folder. One that only waits is closed once no window shows it, and opening it again goes on with the same conversation on the new settings.
+- A bot's open terminals take a change of its permissions, model, effort, instructions or folder. One that only waits is closed once no window shows it, also when the app started again meanwhile, and opening it again goes on with the same conversation on the new settings.
 - Ask first also holds in a Claude Code terminal for commands and edits that rules in your own or the folder's Claude Code settings allow. Reading does not ask.
 - Plan mode holds for bots on Claude and Codex: while it is on nothing is changed and only commands that read run, also when the bot may do more without asking.
 - When a bot on a coding agent asks for several permissions in work a chat handed it, that chat gets them one after the other, so your yes counts for the one you were shown. A request to open a web page, search the web or run a notebook cell says which one.
@@ -79,6 +79,11 @@ All notable changes to this project are documented in this file.
 - The chats of a bot on a coding agent start over in the new folder when the bot's folder changes. The agent went on in the old one, and once that was gone every message failed.
 - A bot that waits for an answer, or for work it handed to another bot, cannot be moved to another workspace until that is over.
 - A bot copied or moved to another workspace no longer keeps a folder, or a task that watches one, that the new workspace does not have.
+- In a terminal of a bot on Codex that asks first, only you answer, whatever reviewer your Codex settings name. In one a bot opened itself, your Codex hooks are off and tools you once allowed for good ask again, and a folder that allows such tools itself is one that Codex has you confirm at each start.
+- In a bot's terminal, tools set to Ask first and a task for another person's bot are refused with the reason, since nobody can be asked there. The bot says in its reply what it wanted to do; in its own chat the same asks you.
+- Changing `.opencode`, `opencode.json`, `.cline` or `.clinerules` asks you first, as `.claude` and `.codex` do. OpenCode and Cline run code that stands there.
+- A bot on OpenCode that asks first or plans does not work in a folder that has OpenCode plugins of its own, and says so, because OpenCode runs them without asking. A bot cannot open an OpenCode terminal there either; you can.
+- A bot on OpenCode with no model picked offers no effort, since OpenCode takes one only together with a model.
 
 ### Fixed
 
@@ -188,8 +193,8 @@ All notable changes to this project are documented in this file.
 - A bot's terminal is told when it is closed, so its other sessions no longer leave work alone for one that ended, and files with its instructions are no longer left on disk after the computer shut down.
 - Moving a bot to another workspace closes its terminals, which went on in the old one.
 - A bot on Cline goes on when its chat has filled the model's context, runs with the effort picked for it, stops after as many mistakes in a row as its Retries say, six unless you set them, knows its folder, can open pictures, and keeps a worktree that holds work when its chat is cleared.
-- A bot on Cline or Pi says when its model is not offered any more. Cline went on with a model of another account, and Pi with its own default.
-- A bot on OpenCode says when it waits for a usage limit, and ends its turn when that takes longer than five minutes. With OpenCode 2 it says that its chats need version 1.
+- A bot on a coding agent says what to do when its model or agent is not offered any more. Cline went on with a model of another account, and Pi with its own default.
+- A bot on OpenCode says in its chat when it waits for a usage limit, and ends its turn when the waits add up to more than five minutes. With OpenCode 2 it says that its chats need version 1.
 - The chat of a bot on a coding agent goes back to the agent's default model when you pick it, gets the bot's memory again when its first turn was stopped, and can be cleared or deleted when its agent is no longer installed.
 - Codex says that it takes no pictures together with a goal. They were dropped without a word.
 - A chat with a bot on Claude that rested for more than 30 days can go on.
@@ -198,6 +203,21 @@ All notable changes to this project are documented in this file.
 - The assistant sees what a bot remembers of its terminals, and searches the memory without being asked to.
 - Tasks from other people's bots can use all of their 200,000 tokens, where they ended at about a third, and their end is told as it was. Images count among their three paid calls.
 - Deleting a bot, or a workspace that was a sealed case, also deletes what was remembered before or during that time, and Export of your local data includes what bots remember.
+- A bot that asks for your permission while it works for another bot goes on with all of that work when you answer in its own chat. It asks once, also when the app starts again in between or it was answered elsewhere, and a yes from your phone reaches it after a restart.
+- A message from your phone counts from when you wrote it, so one that was held up is not taken as a yes to what a bot asked later.
+- A bot keeps its permission and plan mode when the assistant puts it on another coding agent, and a background task keeps the permission picked for it when the model or effort of its agent changes.
+- The assistant no longer sets up background work that is refused every time, such as using your computer, and is told when an effort given without a model cannot be saved.
+- The runs of a background task that started again while an earlier one waited are listed with how each ended.
+- Stopping a bot also stops a start that waits for the network.
+- A task that starts after another bot no longer starts by a turn that bot's terminal began by itself.
+- A bot's result is not told again after a restart to a chat that went on with it.
+- A bot's result that arrives in the open chat leaves the rest of the window alone. It ended dictation, moved the focus into the prompt, scrolled to the end, closed a message you were editing and took away a reply that had failed.
+- A message you write while a reply is running is sent once and never lost when you open another chat, another workspace or Settings before it was taken. It comes back in the prompt of its chat when the reply ends without it.
+- What a stopped reply still writes no longer ends up in the next one.
+- Retry in a chat with a coding agent sends the files of the message again.
+- When a conversation gets too long for OpenCode and it shortens it, the reply still comes, without its notes in it.
+- A bot on Cline with a worktree works in a folder that is not committed yet, and what it reads there is checked against the worktree.
+- A bot can open an OpenCode terminal also when node is on the PATH of your shell only.
 
 ## [1.3.0] - 2026-12-21
 
