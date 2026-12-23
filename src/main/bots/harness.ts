@@ -269,7 +269,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 
 	// Who a bot is, for its system prompt, and what kind of session it is in.
 	private role(bot: Bot, session: string, callers?: readonly string[], trigger?: BotRun['trigger']): string {
-		return `Your name is ${bot.name}.${bot.description ? `\n\n${bot.description}` : ''}\n\n${botSituation(session, callers, trigger)}${isRemote(callers) ? '' : botPeers(bot)}${bot.harness ? `\n\nThe tools named above are Kucedr's. In your own list their names may start with that of its server, ${TOOLS_SERVER}.` : ''}`;
+		return `Your name is ${bot.name}.${bot.description ? `\n\n${bot.description}` : ''}\n\n${botSituation(session, callers, trigger)}${isRemote(callers) ? '' : botPeers(bot)}${bot.harness ? `\n\nThe tools named above are Kucedr's. In your own list their names may start with that of its server, ${TOOLS_SERVER}.${bot.harness.terminal && !callers && !trigger ? '' : ' What you leave running in the background is stopped when your turn ends, so wait for it in the turn when your reply needs it.'}` : ''}`;
 	}
 
 	protected plan(record: AgentRunRecord<BotRunOptions>): RunPlan {
