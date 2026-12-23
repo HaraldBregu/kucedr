@@ -66,6 +66,7 @@ export const Messages = memo(function Messages({
 				!(await confirm({ title: t('chat.regenerate.title', 'Regenerate response?'), description: t('chat.regenerate.confirm'), confirmLabel: t('chat.regenerate.action', 'Regenerate') }))
 			)
 				return;
+			if (latest.current.messages !== current.messages) return;
 			await current.onRegenerate(messageId);
 		},
 		[confirm, t]
