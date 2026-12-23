@@ -937,6 +937,8 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 				if (question ? answers.length === 0 : reply.allow === undefined)
 					throw new Error(question ? 'bot answer: a question needs answers.' : 'bot answer: a permission needs allow.');
 				job.open.shift();
+				const asker = this.boss(job);
+				if (asker) asker.inbox = asker.inbox.filter((item) => item !== ask.notice);
 				this.saveWork();
 				ask.resolve(
 					question
@@ -1226,7 +1228,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 	// its run, when a model or a coding agent of the app's answered; itself: a program in a terminal began it with nobody writing.
 	private rested(botId: string, workspaceId: string, session: string, startedAt: number, reply?: string, failure?: string, endedAt?: number, ending?: AgentRunRecord<BotRunOptions>, itself = false): void {
 		const job = this.jobs.get(session);
-		if (itself && job?.status === 'waiting') return;
+		if (itself && (job?.status === 'waiting' || sessionStarter(resolveWorkspace(presentWorkspace(workspaceId)).sessions, session) === botId)) return;
 		const bot = listBots().find((item) => item.id === botId);
 		// The user answered here what the bot had asked the chat that handed it a task: the task goes on, and that chat hears of it. Not
 		// while a request that led to the question is still open, nor before what the bot handed on in the user's own turn has come back.
