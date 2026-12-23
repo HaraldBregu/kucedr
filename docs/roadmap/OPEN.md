@@ -28,7 +28,7 @@ takes the key as a header, such as xAI's).
 | # | Item | Pillar | Size |
 | --- | --- | --- | --- |
 | 13.16 | [Pane hygiene](SHIELD.md): a capture on Windows and Linux showing no spellcheck dictionary request (checked in the built app on macOS on all four routes 2026-12-07) | Privacy | S |
-| 22.5 | [Clean-install network check](QUALITY.md): a decision on whether a recording inside the app is enough for Privacy T1 (v1.3.0 carries the reports from macOS, Windows and Linux, and all three passed) | Privacy | S |
+| 22.5 | [Clean-install network check](QUALITY.md): a decision on whether a recording inside the app is enough for Privacy T1 (v1.3.0 carries the reports from macOS, Windows and Linux, and all three passed), and the app's own update check, which is in none of them | Privacy | S |
 | 1.16 | [Providers asked to keep less](PRIVACY.md): the `keepLess` and `retention` manifests in the plugins repo, and one tool turn on an OpenAI reasoning model with a real key (the app side was built 2026-12-03, not run in the app) | Cryptography | S |
 | 21.14 | [Masking checked in the running app](SECURITY.md): canaries in tool arguments, voice and embeddings, the 200-document identifier set and the timing in the app (`npm run mask` passed on a built app 2026-12-07, and the two defects found that day were fixed); a restated password still goes out after a restart | Cryptography | S |
 | 1.3 | [The vault finished](PRIVACY.md): a picked file, a send with attachments and the chat deletion, in the composer with a catalogue model that takes files (a paste staged sealed and removed from a draft, the upgraded install, both answers, the conversion time and a start killed partway were checked in the built app on macOS 2026-12-07) | Cryptography | S |
@@ -297,7 +297,7 @@ Rows fully built that day have left the list: 3.41-3.44, 16.9-16.12, 18.7-18.9, 
 | 22.2 | [Coverage in CI](QUALITY.md) | All | S |
 | 22.3 | [Real-app checks](QUALITY.md) | All | M |
 | 22.4 | [Docs match the app](QUALITY.md) | Each feature doc naming its status, and three in-app texts found 2026-12-02 (the statements in the docs were corrected by 2026-12-23) | S |
-| 22.5 | [Clean-install network check](QUALITY.md) | A decision on whether a recording inside the app is enough for Privacy T1 or a packet capture is still needed. v1.3.0 (2026-12-21) carries the reports from macOS, Windows and Linux, and all three passed: nothing in 30 idle minutes but Windows' own `wpad` lookup, only GitHub's hosts in setup and nothing off the machine in the chat | S |
+| 22.5 | [Clean-install network check](QUALITY.md) | A decision on whether a recording inside the app is enough for Privacy T1 or a packet capture is still needed, and the app's own update check in the reports: the build they test cannot make it. v1.3.0 (2026-12-21) carries the reports from macOS, Windows and Linux, and all three passed: nothing in 30 idle minutes but Windows' own `wpad` lookup, only GitHub's hosts in setup and nothing off the machine in the chat | S |
 
 ## 23 to 25. Browser, computer use, evidence
 

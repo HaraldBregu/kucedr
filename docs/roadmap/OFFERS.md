@@ -49,7 +49,7 @@ These are the rows the offers depend on most, in the order to take them.
 | 6.1, 21.8 | [Signed, notarised and fused builds](DISTRIBUTION.md) | Every offer: a firm does not install an unsigned build | All but part of 21.8: the `NODE_OPTIONS`, inspector and asar fuses were set and the DYLD entitlement dropped 2026-12-07. Offers records two Windows routes that may not need a company: an open-source code-signing certificate issued to an individual, and a signing service for open-source projects. Neither was checked | L |
 | Gate 4 | A run against a real Tor and a real proxy, with a capture | The desk's route claim | All | S |
 | Gate 5 | A recorded local-model run with a context of at least 32K | The studio's local claim. Needs the first part of 15.6 | All | S |
-| 22.5 | [Clean-install network check](QUALITY.md) | Published with the release | Nothing for the release: v1.3.0 (2026-12-21) carries the reports from the three systems | S–M |
+| 22.5 | [Clean-install network check](QUALITY.md) | Published with the release | The app's own update check: it is in none of the reports from the three systems that v1.3.0 (2026-12-21) carries | S–M |
 | 22.4 | [Docs match the app](QUALITY.md) | The README, FEATURES.md and the application guide do not mention the browser pane, the shield, Privacy Mode, masking or cases, and the changelog stops at 1.2.0 (since 2026-12-21 it covers 1.3.0, and FEATURES.md the pane, masking and cases; Privacy Mode is switched off since 2026-12-04) | Those pages, with the release | S |
 
 ## 2. For the two tests
