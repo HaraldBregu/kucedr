@@ -260,7 +260,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 	}
 
 	private taskOf(bot: Bot, sessionId: string): string | undefined {
-		return this.taskChats.get(sessionId) ?? bot.runs?.find((run) => run.session === sessionId)?.task;
+		return this.taskChats.get(sessionId) ?? bot.runs?.find((run) => run.session === sessionId && run.task)?.task;
 	}
 
 	protected override memoryOf(sessionId: string): MemoryService | undefined {
@@ -1274,8 +1274,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 	private ended(botId: string, workspaceId: string, session: string, chain: readonly string[], startedAt: number, reply?: string, failure?: string, task?: string, endedAt = Date.now()): void {
 		// Its own tasks record their runs where they settle; any other work ends a run here, so a later success clears an earlier failure.
 		const at = new Date(endedAt).toISOString();
-		const last = task ? listBots().find((bot) => bot.id === botId)?.runs?.find((run) => run.task === task) : undefined;
-		const run = last?.session === session ? last : undefined;
+		const run = task ? listBots().find((bot) => bot.id === botId)?.runs?.find((item) => item.task === task && item.session === session) : undefined;
 		if (run?.at !== at) {
 			recordRun(botId, { at, session, ...(run ? { task, trigger: run.trigger } : { trigger: 'manual' }), durationMs: endedAt - startedAt, ...(failure ? { error: failure } : {}) });
 			sendToWorkspace(workspaceId, AgentChannels.sessionsChanged);
