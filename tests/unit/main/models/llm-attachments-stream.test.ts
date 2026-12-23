@@ -128,7 +128,7 @@ describe('LLM streaming attachment payloads', () => {
 	});
 
 	it('uses Anthropic image and PDF payloads', async () => {
-		const stream = jest.fn().mockReturnValue(emptyStream());
+		const stream = jest.fn().mockReturnValue({ ...emptyStream(), done: async () => undefined });
 		const model = new LlmModel({
 			messagesClientFactory: () => ({ messages: { stream } }) as never,
 		});

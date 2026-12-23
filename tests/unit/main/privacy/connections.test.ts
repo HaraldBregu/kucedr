@@ -18,6 +18,7 @@ const OUTBOUND = new RegExp(
 	[
 		String.raw`(?<!\w)fetch\((?!pathToFileURL\()`,
 		String.raw`publicRequest\(`,
+		String.raw`\b(?:openai|anthropic)Client\(`,
 		String.raw`privacyWebSocket\(`,
 		String.raw`\bnet\.request\(`,
 		String.raw`new (?:WebSocket|EventSource|XMLHttpRequest)\(`,
@@ -34,8 +35,10 @@ const INBOUND = 'src/main/tasks/tasks_hook_serve.ts';
 const LISTED: Record<string, string> = {
 	'src/main/models/adapters/': 'chat',
 	'src/main/agent/runner/run_is_transient_model_error.ts': 'chat',
-	// The fetch the model SDK clients are built with; it has no destination of its own.
+	// The model SDK clients and the fetch they are built with; they have no destination of their own.
 	'src/main/shared/sdk_fetch.ts': 'chat',
+	'src/main/shared/anthropic_client.ts': 'chat',
+	'src/main/shared/openai_client.ts': 'chat',
 	'src/main/models/live.ts': 'modelLists',
 	'src/main/models/loaded.ts': 'modelLists',
 	'src/main/ipc/provider.ts': 'modelLists',
