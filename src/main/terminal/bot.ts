@@ -1,5 +1,6 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { Bot } from '../../shared/bot';
@@ -12,6 +13,7 @@ import { hookRun } from '../tasks/tasks_hook_run';
 import { OPENCODE_READS } from '../shared/opencode_reads';
 import { serveHooks } from '../tasks/tasks_hook_serve';
 import { currentWorkspace } from '../workspaces/current';
+import { allowed } from './allowed';
 import { clineFolders } from './cline';
 import { endLaunch } from './end';
 import { kept } from './kept';
@@ -305,6 +307,7 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 			const command = { type: 'command', command: `${curl.map((part) => `'${part}'`).join(' ')} --data-binary @- || true` };
 			const hook = [{ hooks: [command] }];
 			const bypass = !plan && toolMode === 'auto';
+			const config = environment.CLAUDE_CONFIG_DIR ?? path.join(homedir(), '.claude');
 			const version = await commandVersion('claude', environment.PATH);
 			return {
 				args: [
@@ -319,7 +322,8 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 					`--mcp-config=${tools}`,
 					'--settings', JSON.stringify({
 						autoMemoryDirectory: bot.notes,
-						permissions: { allow: [`mcp__${TOOLS_SERVER}__*`] },
+						permissions: { allow: [`mcp__${TOOLS_SERVER}__*`], ...(bypass ? {} : { ask: allowed(config, folder) }) },
+						...(bypass ? {} : { sandbox: { autoAllowBashIfSandboxed: false } }),
 						// The owner set this bot to auto, which is the consent Claude Code's bypass dialog asks for.
 						...(bypass ? { skipDangerousModePermissionPrompt: true } : {}),
 						...(ultra ? { ultracode: true } : {}),
