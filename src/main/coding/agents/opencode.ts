@@ -311,6 +311,7 @@ const runOpencode: SdkAdapter = async (run, io) => {
 		let sending = 0;
 		let spent = '';
 		let limited = 0;
+		let tooLong = '';
 		let grace: NodeJS.Timeout | undefined;
 		const say = (delta: string): void => {
 			if (gap) io.emit({ type: 'text-delta', delta: '\n\n' });
@@ -413,6 +414,7 @@ const runOpencode: SdkAdapter = async (run, io) => {
 				if (info.summary || replies.has(info.id)) return;
 				// Each assistant message starts a new paragraph of the session's text; the reply is the last one's.
 				replies.add(info.id);
+				tooLong = '';
 				gap = spoke;
 				output = '';
 			} else if (event.type === 'message.part.updated' && replies.has(event.properties.part.messageID)) {
@@ -455,13 +457,16 @@ const runOpencode: SdkAdapter = async (run, io) => {
 			} else if (event.type === 'session.idle' && event.properties.sessionID === session.id) {
 				clearTimeout(grace);
 				if (io.signal.aborted) return fail(cancelled());
+				if (tooLong) return fail(new Error(tooLong));
 				// A correction still on its way, or one OpenCode took just as it stopped, sets it working again within moments.
 				if (sending || [...asked].some((id) => !answered.has(id))) grace = setTimeout(finish, 2000);
 				else finish();
 			} else if (event.type === 'session.error' && event.properties.sessionID === session.id && event.properties.error) {
 				const { error } = event.properties;
 				const message = (error.data as { message?: unknown }).message;
-				fail(io.signal.aborted || error.name === 'MessageAbortedError' ? cancelled() : new Error(typeof message === 'string' && message ? message : error.name));
+				const said = typeof message === 'string' && message ? message : error.name;
+				if (error.name === 'ContextOverflowError' && !io.signal.aborted) tooLong = said;
+				else fail(io.signal.aborted || error.name === 'MessageAbortedError' ? cancelled() : new Error(said));
 			}
 		};
 		const { stream } = await client.event.subscribe(undefined, { signal: events.signal, sseMaxRetryAttempts: 1 });

@@ -38,7 +38,7 @@ export const KucedrTerminal = async ({ client }) => {
 		},
 		event: async ({ event }) => {
 			const properties = event.properties ?? {};
-			if (event.type === 'session.error' && properties.sessionID && properties.error) errors.set(properties.sessionID, properties.error);
+			if (event.type === 'session.error' && properties.sessionID && properties.error && properties.error.name !== 'ContextOverflowError') errors.set(properties.sessionID, properties.error);
 			else if (event.type === 'permission.asked' || event.type === 'question.asked') {
 				waits.set(properties.id, properties.permission ? \`OpenCode asks to use \${properties.permission}\` : \`OpenCode asks: \${properties.questions?.[0]?.question ?? ''}\`);
 				if (waits.size === 1) void tell();
