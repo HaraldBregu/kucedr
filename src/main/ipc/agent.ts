@@ -13,6 +13,7 @@ import { z } from 'zod';
 import { realPath } from '../shared/real_path';
 import { dropAttachment } from '../attachments/drop';
 import { attachmentsFolder } from '../attachments/folder';
+import { held } from '../attachments/held';
 import { holdFiles } from '../attachments/hold';
 import { pickFile } from '../attachments/pick';
 import { readable } from '../attachments/readable';
@@ -952,10 +953,12 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			AgentChannels.readWorkspaceFile,
 			wrapAgentHandler(
 				workspaceAccess,
-				async (filePath: unknown): Promise<string> => {
+				async (filePath: unknown, workspaceId: unknown): Promise<string> => {
 					const normalizedFilePath = optionalTrimmedString(filePath);
 					if (!normalizedFilePath) throw new Error('Invalid workspace file path.');
-					return readWorkspaceTextFile(workspacePath(agent.config), normalizedFilePath);
+					return withinWorkspace(optionalTrimmedString(workspaceId) ?? currentWorkspace().id, () =>
+						readWorkspaceTextFile(workspacePath(agent.config), normalizedFilePath)
+					);
 				},
 				AgentChannels.readWorkspaceFile
 			)
@@ -1014,10 +1017,14 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			}
 		});
 
-		ipcMain.on(AgentChannels.holdPromptFiles, (event, drafts: unknown) => {
+		ipcMain.on(AgentChannels.holdPromptFiles, (event, drafts: unknown, anonymous: unknown) => {
 			try {
 				mainAccess(event as unknown as IpcMainInvokeEvent);
-				holdFiles(z.record(z.string(), z.array(z.string())).parse(drafts));
+				const files = z.record(z.string(), z.array(z.string()));
+				const { id } = event.sender;
+				if (!held.anonymous.has(id)) event.sender.once('destroyed', () => held.anonymous.delete(id));
+				held.anonymous.set(id, files.parse(anonymous));
+				holdFiles(files.parse(drafts));
 			} catch (error) {
 				logger.warn('AgentIpc', 'Rejected held prompt files', error);
 			}
@@ -1040,11 +1047,13 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			AgentChannels.writeWorkspaceFile,
 			wrapAgentHandler(
 				workspaceAccess,
-				async (filePath: unknown, content: unknown): Promise<void> => {
+				async (filePath: unknown, content: unknown, workspaceId: unknown): Promise<void> => {
 					const normalizedFilePath = optionalTrimmedString(filePath);
 					if (!normalizedFilePath) throw new Error('Invalid workspace file path.');
 					if (typeof content !== 'string') throw new Error('Invalid workspace file content.');
-					await writeWorkspaceFile(workspacePath(agent.config), normalizedFilePath, content);
+					await withinWorkspace(optionalTrimmedString(workspaceId) ?? currentWorkspace().id, () =>
+						writeWorkspaceFile(workspacePath(agent.config), normalizedFilePath, content)
+					);
 				},
 				AgentChannels.writeWorkspaceFile
 			)

@@ -193,7 +193,7 @@ export interface AgentInvokeChannelMap {
 		args: [];
 		result: import('./agent_types').WorkspaceTreeEntry[];
 	};
-	[AgentChannels.readWorkspaceFile]: { args: [filePath: string]; result: string };
+	[AgentChannels.readWorkspaceFile]: { args: [filePath: string, workspaceId?: string]; result: string };
 	[AgentChannels.readPromptFile]: { args: [filePath: string]; result: Uint8Array };
 	[AgentChannels.savePromptFile]: { args: [name: string, data: Uint8Array, sessionId: string]; result: string };
 	[AgentChannels.dropPromptFile]: { args: [filePath: string]; result: void };
@@ -202,7 +202,7 @@ export interface AgentInvokeChannelMap {
 		result: import('./workspace').WorkspaceAsset;
 	};
 	[AgentChannels.writeWorkspaceFile]: {
-		args: [filePath: string, content: string];
+		args: [filePath: string, content: string, workspaceId?: string];
 		result: void;
 	};
 	[AgentChannels.writeWorkspaceMarkdown]: {
@@ -1754,7 +1754,7 @@ export interface AgentSendChannelMap {
 		args: [filePath: string];
 	};
 	[AgentChannels.holdPromptFiles]: {
-		args: [drafts: Record<string, string[]>];
+		args: [drafts: Record<string, string[]>, anonymous: Record<string, string[]>];
 	};
 }
 
