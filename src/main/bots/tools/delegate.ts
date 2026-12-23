@@ -118,7 +118,7 @@ export async function delegate(
 	if (NETWORK_BOT_ID.test(name)) {
 		if (input.action === 'show') {
 			const found = (await jobs.remote().catch(() => [])).find((item) => item.id === name);
-			if (!found) throw new Error(`bot show: no network bot has the id "${input.name}". Use action list.`);
+			if (!found) throw new Error(`bot show: no network bot has the id "${input.name}". List the bots to see which there are.`);
 			return { network: true, ...found, jobs: states(name) };
 		}
 		if (input.action === 'status') return { jobs: jobs.status(name) };
@@ -129,7 +129,7 @@ export async function delegate(
 		return { session, status };
 	}
 	const bot = others.find((item) => item.name.toLowerCase() === name);
-	if (!bot) throw new Error(`bot ${input.action}: no other bot is named "${input.name}". Use action list.`);
+	if (!bot) throw new Error(`bot ${input.action}: no other bot is named "${input.name}". List the bots to see their names.`);
 	// The whole bot, in the fields update takes, so a change can start from what it has.
 	if (input.action === 'show')
 		return {

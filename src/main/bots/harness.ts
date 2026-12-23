@@ -793,13 +793,13 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 				const own = listBots().find((bot) => bot.id === self);
 				if (own && !own.online) throw new Error('bot send: this bot may not reach bots on other machines.');
 				const target = (await botRegistry()).find((bot) => bot.id === id);
-				if (!target) throw new Error(`bot send: the registry lists no bot with the id "${id}". Use action list.`);
+				if (!target) throw new Error(`bot send: the registry lists no bot with the id "${id}". List the bots to see which there are.`);
 				if (target.address === messaging.status().address)
 					throw new Error('bot send: that bot is one of your own; send to it by its name.');
 				// A bot on another machine takes one task at a time.
 				const sent = this.jobsOf(id);
 				if (sent.some((item) => item.status === 'running'))
-					throw new Error('bot send: that bot is still working; check status or stop it first.');
+					throw new Error('bot send: that bot is still working. Wait for its reply or stop it first.');
 				const waiting = sent.find((item) => item.status === 'waiting' && item.callerSession === callerSession);
 				const held = session ? this.jobs.get(session) : undefined;
 				if (session && (session === callerSession || (held ? held.bot !== id : sessionBot(currentWorkspace().sessions, session))))

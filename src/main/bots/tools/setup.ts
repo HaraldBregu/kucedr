@@ -35,7 +35,7 @@ export function setupTool(botId: string): Tool {
 		inputSchema,
 		execute: async ({ action, id, text, trigger }) => {
 			if (action === 'add' && !text) throw new Error('add: text is required.');
-			if ((action === 'change' || action === 'remove') && !id) throw new Error(`${action}: id is required. Use action show.`);
+			if ((action === 'change' || action === 'remove') && !id) throw new Error(`${action}: id is required. Show your tasks to see their ids.`);
 			if (action !== 'show')
 				retask(botId, action === 'remove' ? { id, remove: true } : { ...(action === 'change' ? { id } : {}), ...(text ? { text } : {}), ...(trigger ? { trigger } : {}) });
 			const bot = listBots().find((item) => item.id === botId);
