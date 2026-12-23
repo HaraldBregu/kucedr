@@ -646,7 +646,6 @@ export class TerminalChats {
 			chat.hear?.(chat.at ?? Date.now());
 			chat.hear = undefined;
 		}
-		this.changed();
 	}
 
 	// A message the app gave a chat that its program has not taken yet.

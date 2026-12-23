@@ -99,7 +99,8 @@ leave nothing running; opening the chat again resumes the agent's session. One t
 app takes it on again after a restart may have been written in before, so it runs on too. A program takes
 the bot's permissions, model, effort, instructions, tools and folder only when it starts, so once those change,
 an idle one is closed the same way even when it was written in, unless a text waits there to be sent or it
-left something running. A tool taken from the bot is refused at once in a program that runs on. All of a bot's programs are closed when the bot moves to another workspace, and the
+left something running. After a restart the app knows of neither, so there such a program is closed all the same.
+A tool taken from the bot is refused at once in a program that runs on. All of a bot's programs are closed when the bot moves to another workspace, and the
 files a launch wrote are removed at the next start when its program ended unheard (`leftover.ts`).
 
 **Ask first** in a terminal the user opened holds for Claude Code whatever its settings allow: what the

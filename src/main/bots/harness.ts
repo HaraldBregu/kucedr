@@ -622,6 +622,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		// What an agent still asks the user in a chat app would find it without a connection yet, and could not be answered there.
 		await Promise.all([...this.jobs.values()].filter((job) => job.status === 'running' && !job.silent).map((job) => channelStarted(this.began(job))));
 		await programs?.ready();
+		this.terminals.changed();
 		if (!locked) this.coding?.endHeld(followed);
 	}
 
