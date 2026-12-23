@@ -175,7 +175,7 @@ async function* loop(
 			);
 	};
 	const toolProfile = input.toolProfile ?? 'chat';
-	const ask = input.type !== 'background';
+	const ask = input.type !== 'background' && (input.approvalWindowId !== undefined || options.parts?.security?.answerable === true);
 	const anonymous = session.category === 'main' && isAnonymous(session.sessionsPath, session.id);
 	const parts = options.parts ?? {};
 	const filterRuntimeTools = (candidates: Tool[]): Tool[] =>
