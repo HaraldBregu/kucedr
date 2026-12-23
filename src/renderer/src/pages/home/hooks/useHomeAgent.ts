@@ -558,15 +558,19 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 							-1 - snapshot.activeRun.events.filter((event) => event.type === 'follow_up').length
 						)
 					: undefined;
+				const active = snapshot.activeRun;
+				const replayed = active
+					? snapshot.messages.findIndex((message) => message.runId === active.runId)
+					: -1;
 				dispatchChat({
 					type: 'restore_history',
 					history:
-						runStart !== undefined &&
-						snapshot.messages[runStart].content === snapshot.activeRun?.message
+						runStart !== undefined && snapshot.messages[runStart].content === active?.message
 							? snapshot.messages.slice(0, runStart + 1)
-							: snapshot.messages,
+							: replayed < 0
+								? snapshot.messages
+								: snapshot.messages.slice(0, replayed),
 				});
-				const active = snapshot.activeRun;
 				if (!active) return;
 				activeRunIdRef.current = active.runId;
 				setIsLoading(true);
