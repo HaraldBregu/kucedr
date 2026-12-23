@@ -130,8 +130,8 @@ export interface BotTerminals {
 // codex.ts). A Stop of Claude Code's while a subagent or workflow of its works ends no turn: the Stop after that work wakes it does.
 // They also tell when they wait for the user: Claude Code from its Notification hook, Codex with a notification to its terminal.
 // Under the same id and token the app answers their calls of its own tools, which Pi and Cline offer from the app's code in them and
-// the others take as an MCP server, beside the user's own. All but Codex also get the notes again before a message when another
-// session has changed them, and a resumed Claude Code session before its first. All resume the chat's own session of their agent;
+// the others take as an MCP server, beside the user's own. All but Codex also get the notes again before a message when they
+// have changed, and a resumed Claude Code session before its first. All resume the chat's own session of their agent;
 // Pi keeps one session per chat, under the chat's id.
 // ponytail: Codex runs a project's hooks only once they are trusted, so its chats get the notes when they start or resume.
 // ponytail: the prompt, with the bot's memory and notes in it, is still on the command line, where other processes can read it.

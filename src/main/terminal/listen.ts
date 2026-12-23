@@ -101,7 +101,7 @@ export function listenTurns(
 				(now): HookAnswer => {
 					if (now === known) return 202;
 					known = now;
-					const context = now ? `Your memory changed since this session started, from your other chats. It is now:\n${now}` : 'Your memory is now empty.';
+					const context = now ? `Your memory changed since you were last given it, from this session or another. It is now:\n${now}` : 'Your memory is now empty.';
 					return { status: 200, json: { hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: context } } };
 				},
 				() => 202
