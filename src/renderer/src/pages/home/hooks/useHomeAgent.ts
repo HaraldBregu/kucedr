@@ -69,6 +69,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 	const requestActiveRef = useRef(false);
 	const activeRunIdRef = useRef<string | undefined>(undefined);
 	const sentRunIdsRef = useRef(new Set<string>());
+	const stoppedRunIdsRef = useRef(new Set<string>());
 	const localInteractionRef = useRef(false);
 	const failedSessionRef = useRef<string | undefined>(undefined);
 	const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -166,13 +167,15 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 		requestIdRef.current += 1;
 		requestActiveRef.current = false;
 		setIsLoading(false);
-		if (runId)
+		if (runId) {
+			stoppedRunIdsRef.current.add(runId);
 			void getAgentApi()
 				?.cancel(runId)
 				.then((cancelled) => {
 					if (!cancelled && !sentRunIdsRef.current.has(runId)) retryHistory();
 				})
 				.catch(() => undefined);
+		}
 		dispatchChat({ type: 'cancel_active', completedAtMs: Date.now() });
 		restoreFollowUps();
 		if (unreadRunRef.current) retryHistory();
@@ -360,7 +363,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 						}
 					}
 					if (event.type === 'text_delta') response += event.delta;
-					if (isCurrentSession()) {
+					if (isCurrentSession() && !stoppedRunIdsRef.current.has(runId)) {
 						dispatchChat({ type: 'apply_response_event', event, receivedAtMs: Date.now() });
 					}
 				};
@@ -368,8 +371,8 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 				response = await agent.send(trimmed, runtimeOptions, onEvent);
 				clearDraft();
 				if (activeRunIdRef.current === runId) activeRunIdRef.current = undefined;
-				requestActiveRef.current = false;
-				if (isCurrentSession()) {
+				if (requestIdRef.current === requestId) requestActiveRef.current = false;
+				if (isCurrentSession() && !stoppedRunIdsRef.current.has(runId)) {
 					setIsLoading(false);
 					dispatchChat({ type: 'complete_active', response, completedAtMs: Date.now() });
 				}
@@ -380,8 +383,8 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 				return true;
 			} catch (error) {
 				if (activeRunIdRef.current === runId) activeRunIdRef.current = undefined;
-				requestActiveRef.current = false;
-				if (currentSessionIdRef.current === sessionId) {
+				if (requestIdRef.current === requestId) requestActiveRef.current = false;
+				if (currentSessionIdRef.current === sessionId && !stoppedRunIdsRef.current.has(runId)) {
 					if (requestIdRef.current === requestId) restoreFollowUps();
 					setIsLoading(false);
 					const message = error instanceof Error ? error.message : 'Agent request failed.';
@@ -604,6 +607,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 					return;
 				}
 				activeRunIdRef.current = active.runId;
+				stoppedRunIdsRef.current.delete(active.runId);
 				wokenRunIdRef.current = active.message === undefined ? active.runId : undefined;
 				setIsLoading(true);
 				if (active.status === 'queued' && active.message) {
@@ -620,7 +624,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 				}
 				if (sentRunIdsRef.current.has(active.runId)) return;
 				applyLive = (event) => {
-					if (event.runId !== active.runId || (event.seq ?? -1) < active.events.length) return;
+					if (event.runId !== active.runId || (event.seq ?? -1) < active.events.length || stoppedRunIdsRef.current.has(active.runId)) return;
 					dispatchChat({ type: 'apply_response_event', event, receivedAtMs: Date.now() });
 					if (event.type === 'follow_up')
 						updateFollowUps(followUpsRef.current.filter((followUp) => followUp.id !== event.id));
