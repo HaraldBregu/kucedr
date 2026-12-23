@@ -157,6 +157,9 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 		if (runId)
 			void getAgentApi()
 				?.cancel(runId)
+				.then((cancelled) => {
+					if (!cancelled && !sentRunIdsRef.current.has(runId)) retryHistory();
+				})
 				.catch(() => undefined);
 		dispatchChat({ type: 'cancel_active', completedAtMs: Date.now() });
 		restoreFollowUps();
@@ -642,6 +645,29 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 				if (!requestActiveRef.current) retryHistory();
 			}),
 		[retryHistory, sessionId]
+	);
+
+	const botChat = started?.sessionId === sessionId && Boolean(started.bot);
+	useEffect(
+		() =>
+			getAgentApi()?.onSessionsChanged(() => {
+				const followed = activeRunIdRef.current;
+				if (!botChat && (!followed || sentRunIdsRef.current.has(followed))) return;
+				void getAgentApi()
+					?.getSessionSnapshot(sessionId)
+					.then(({ harness, bot, activeRun }) => {
+						if (currentSessionIdRef.current !== sessionId) return;
+						setStarted((current) => {
+							if (current?.sessionId !== sessionId) return current;
+							const next = { ...current, harness, bot };
+							return JSON.stringify(next) === JSON.stringify(current) ? current : next;
+						});
+						const runId = activeRunIdRef.current;
+						if (runId && !sentRunIdsRef.current.has(runId) && activeRun?.runId !== runId) retryHistory();
+					})
+					.catch(() => undefined);
+			}),
+		[botChat, retryHistory, sessionId]
 	);
 
 	useEffect(() => {
