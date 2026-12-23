@@ -51,7 +51,7 @@ Credentials do not all use the same storage mechanism:
 | Data | Current behavior |
 | --- | --- |
 | Model, database, and search API keys | Encrypted with `safeStorage` in `~/.kucedr/providers/settings.json`, or in `~/.kucedr/plugins/settings.json` for a provider whose plugin has a key setting; saving a new key requires secure storage. Keys saved as plaintext by earlier versions are encrypted the first time they are read with secure storage available |
-| Plugin secrets, vector script keys, and the Anthropic API key of the Claude coding agent | Encrypted with `safeStorage`; saving one requires secure storage. A coding agent keeps any other key or sign-in itself, in its folder under `~/.kucedr/coder`, and OpenCode in the `auth.json` it shares with the `opencode` command |
+| Plugin secrets, vector script keys, and the Anthropic API key of the Claude coding agent | Encrypted with `safeStorage`; saving one requires secure storage. A coding agent keeps any other key or sign-in itself, in its folder under `~/.kucedr/coder`, with two exceptions: on macOS Claude keeps an account sign-in in the Keychain, and OpenCode uses the `auth.json` it shares with the `opencode` command |
 | Storage provider secret keys and backup passphrases | Encrypted with `safeStorage`; saving or opening them requires secure storage |
 | Saved browser passwords | Encrypted with a key that `safeStorage` protects, or with the optional primary password |
 | MCP secrets and local-server environment values | Encrypted with `safeStorage` when available; otherwise retained in memory |

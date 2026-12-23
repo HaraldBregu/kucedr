@@ -121,7 +121,7 @@ so it shares neither data nor the single-instance lock with an installed app.
 | `sessions/` | Conversation/session persistence |
 | `attachments/` | Attached files with no path of their own, such as pasted images, until their chat is deleted |
 | `agents/` | Socket and token of the agents daemon |
-| `coder/` | Coding-agent projects and sessions, and each agent's own home and sign-in, except the sign-ins OpenCode shares with the `opencode` command |
+| `coder/` | Coding-agent projects and sessions, and each agent's own home and sign-in, except Claude's account sign-in on macOS, which is in the Keychain, and the sign-ins OpenCode shares with the `opencode` command |
 | `terminal/` | Files that connect terminal programs to the app |
 | `browser/` | Browser pane tabs, history, bookmarks, and saved passwords, with a folder per workspace |
 | `skills/` | Installed skill instructions |
