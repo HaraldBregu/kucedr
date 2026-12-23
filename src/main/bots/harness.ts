@@ -241,8 +241,13 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 	// The bot of a chat as it runs there: in a background task's chat, on the model or coding agent the task picked.
 	private botOf(sessions: string, sessionId: string): Bot | undefined {
 		const bot = sessionBot(sessions, sessionId);
-		const task = this.taskChats.get(sessionId);
+		const task = bot && this.taskOf(bot, sessionId);
 		return bot && taskedBot(bot, bot.tasks?.find((item) => item.id === task));
+	}
+
+	// The background task a chat belongs to, also from an earlier start of the app.
+	private taskOf(bot: Bot, sessionId: string): string | undefined {
+		return this.taskChats.get(sessionId) ?? bot.runs?.find((run) => run.session === sessionId)?.task;
 	}
 
 	protected override memoryOf(sessionId: string): MemoryService | undefined {
@@ -1112,12 +1117,13 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 	// its run, when a model or a coding agent of the app's answered; itself: a program in a terminal began it with nobody writing.
 	private rested(botId: string, workspaceId: string, session: string, startedAt: number, reply?: string, failure?: string, endedAt?: number, ending?: AgentRunRecord<BotRunOptions>, itself = false): void {
 		const job = this.jobs.get(session);
+		const bot = listBots().find((item) => item.id === botId);
 		// The user answered here what the bot had asked the chat that handed it a task: the task goes on, and that chat hears of it. Not
 		// while a request that led to the question is still open, nor before what the bot handed on since has come back.
 		if (job?.status === 'waiting' && !itself && !this.asks(session) && !this.handing(session, ending)) {
 			Object.assign(job, { status: 'running', question: undefined });
 			this.jobEnd(job)(reply, failure, false, endedAt);
-		} else if (!this.handing(session, ending)) this.ended(botId, workspaceId, session, this.chains.get(session) ?? [], startedAt, reply, failure, this.taskChats.get(session), endedAt);
+		} else if (!this.handing(session, ending)) this.ended(botId, workspaceId, session, this.chains.get(session) ?? [], startedAt, reply, failure, bot && this.taskOf(bot, session), endedAt);
 	}
 
 	// A command a coding agent ran in a bot's terminal ended. An agent runs many, so it is told only while a task waits for one.
