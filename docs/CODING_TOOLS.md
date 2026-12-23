@@ -571,5 +571,6 @@ and as the program of a bot's terminal ([terminal/opencode.ts](../src/main/termi
 - Harnesses with terminal-only sign-in must be signed in outside the app until area 14.
 - The model may delegate small edits, which is slower and spends the user's harness quota. The tool
   description keeps small edits on the built-in tools.
-- Codex in Ask mode runs commands inside its sandbox without asking; it asks only when the sandbox
+- Codex in Ask mode runs commands inside its sandbox without asking, and that sandbox reads the whole
+  disk, the places where Kucedr keeps keys and sign-ins included; it asks only when the sandbox
   refuses one or the model wants more access.

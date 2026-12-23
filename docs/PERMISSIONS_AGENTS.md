@@ -149,6 +149,8 @@ Still to do for several workspaces: a profile saved by an older version contains
 
 Coder runs Codex with Codex's own sandbox (`workspace-write`) and approvals (`coding/harness/codex.ts:184`). Trusted and blocked locations from the Permissions page do not apply there, and neither do the protected ones; the same holds for bots on Claude, Pi, Cline and OpenCode. The Permissions page says so since 2026-12-23; mapping blocks to the coding agents is a later decision.
 
+What a bot on Codex may do without full access: its commands read any file on the computer without asking, also where Kucedr keeps keys and the sign-ins of the other coding agents, which the other agents' read tools are refused. They write only in the bot's folder and in the temporary folder, and use no network; anything more comes to the user as a request. Codex can close files to its commands, but then an approved command also runs without the network and a refused write no longer comes back as a request (Codex 0.179, tried on macOS on 2026-12-23), so Kucedr does not use that. Its switch for asking the network one command at a time is still marked as under development.
+
 ## A simpler shape (optional)
 
 Today the answer to "which paths does this tool touch" is spread over name lists in six files (`isWritePermissionTool`, `TASK_TOOLS`, `MEDIA_TOOLS`, `AGENT_FILES`, the sets in `execution/capability.ts`) and a resolver with eight positional arguments. Findings 1, 4 and 7 come from that.
