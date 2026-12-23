@@ -16,7 +16,9 @@ import {
 	VideoChannels,
 } from '../../shared/ipc_channels_definitions';
 import { embedding, image, sound, text, video, voice } from '../models/index';
+import { spoken } from '../mask/spoken';
 import { saveMedia } from '../shared/media';
+import { SPEECH_MAX_TEXT_LENGTH } from '../../shared/speech_types';
 import {
 	getModelId,
 	getOptions,
@@ -129,7 +131,9 @@ export class ModelsIpc implements IpcModule<ModelsIpcDependencies> {
 			return getOptions('video');
 		});
 
-		trusted.command(SpeechChannels.synthesize, (request) => voice.synthesize(request));
+		trusted.command(SpeechChannels.synthesize, (request) =>
+			voice.synthesize({ ...request, text: spoken(request?.text).slice(0, SPEECH_MAX_TEXT_LENGTH) })
+		);
 		trusted.command(SpeechChannels.createVoice, async (request) => {
 			const result = await voice.synthesize(request);
 			const extension = result.mimeType === 'audio/mpeg' ? 'mp3' : result.mimeType.split('/')[1]?.split('+')[0] || 'mp3';

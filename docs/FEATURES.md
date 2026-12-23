@@ -96,7 +96,8 @@ picker.
 - With a batch-only model, Kucedr records audio locally, submits it when recording stops, and appends the returned transcript.
 - Dictation includes microphone permission checks, elapsed time, a waveform, confirm, cancel, and
   error states. The current dictation panel does not expose mute.
-- Assistant responses can be read aloud through the configured text-to-speech provider.
+- Assistant responses can be read aloud through the configured text-to-speech provider. It gets the
+  text with the values hidden from the model left out; the voice says "email 1" or "secret 1" there.
 - With a supported OpenAI or xAI realtime model configured, the empty-composer voice action starts
   a full-duplex session with microphone capture, assistant audio playback, transcript messages,
   interruption, tool activity, permissions, and generated media in the normal conversation.

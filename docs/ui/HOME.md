@@ -201,8 +201,9 @@ persona, whose animation follows the session state, a microphone button that mut
 
 ### Read aloud
 
-**Read message aloud** should convert assistant Markdown to plain text, synthesize it with the
-selected text-to-speech service, and play it. While playback is being prepared or played, the
+**Read message aloud** should convert assistant Markdown to plain text, replace the values hidden
+from the model with their kind and number ("email 1"), synthesize it with the selected
+text-to-speech service, and play it. While playback is being prepared or played, the
 action should be disabled; synthesis errors should be reflected on the action.
 
 ## Loading and error states

@@ -1901,7 +1901,7 @@
 			},
 			"personal": {
 				"title": "Nascosto al modello",
-				"description": "Le chiavi e le password che Kucedr riconosce vengono sostituite con segnaposto come [SECRET_1] prima che la chat venga inviata, e rimesse al loro posto su questo dispositivo nella risposta e nelle azioni degli strumenti. Il testo in immagini, PDF e audio viene comunque inviato, e gli agenti di coding ricevono i tuoi prompt e file così come sono.",
+				"description": "Le chiavi e le password che Kucedr riconosce vengono sostituite con segnaposto come [SECRET_1] prima che la chat venga inviata, e rimesse al loro posto su questo dispositivo nella risposta e nelle azioni degli strumenti. La lettura ad alta voce invia al provider vocale “email 1” o “segreto 1” al loro posto. Il testo in immagini, PDF e audio viene comunque inviato, e gli agenti di coding ricevono i tuoi prompt e file così come sono.",
 				"details": "Nascondi i dati personali",
 				"detailsDescription": "Nascondi anche email, IBAN, numeri di carta, numeri di telefono italiani o che iniziano con + e il prefisso del paese, codici fiscali e partite IVA italiane.",
 				"add": "Nascondi un termine",
@@ -5070,6 +5070,15 @@
 		}
 	},
 	"voice": {
+		"hidden": {
+			"SECRET": "segreto {{number}}",
+			"TERM": "termine nascosto {{number}}",
+			"EMAIL": "email {{number}}",
+			"PHONE": "numero di telefono {{number}}",
+			"IBAN": "IBAN {{number}}",
+			"CARD": "numero di carta {{number}}",
+			"TAX_ID": "codice fiscale {{number}}"
+		},
 		"status": {
 			"starting": "Avvio…",
 			"checking": "Verifica del microfono…",

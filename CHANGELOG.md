@@ -82,6 +82,7 @@ All notable changes to this project are documented in this file.
 - A bot on OpenCode says that it needs OpenCode 1 when another version is installed.
 - A Markdown document that the Text view cannot keep whole is read-only there and is edited in Raw. The workspace no longer opens text files over 10 MB.
 - Files you paste, drop or insert into a document go to an `assets` folder beside it, made when needed. That is where Move unused assets to Trash looks. Files already beside your documents stay where they are.
+- Read aloud no longer sends the voice provider the keys, passwords, terms and personal details that are hidden from the model. The voice says "email 1" or "secret 1" in their place.
 
 ### Fixed
 

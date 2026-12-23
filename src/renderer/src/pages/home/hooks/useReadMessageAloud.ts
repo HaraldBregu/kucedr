@@ -1,6 +1,5 @@
 import i18next from 'i18next';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { SPEECH_MAX_TEXT_LENGTH } from '@shared/speech_types';
 import { markdownToPlainText } from '@/lib/plain';
 
 function synthesisErrorMessage(error: unknown): string {
@@ -45,7 +44,7 @@ export function useReadMessageAloud(): {
 	}, []);
 
 	const speak = useCallback((markdown: string): void => {
-		const text = markdownToPlainText(markdown).slice(0, SPEECH_MAX_TEXT_LENGTH);
+		const text = markdownToPlainText(markdown);
 		if (!text || speakingRef.current) return;
 
 		const voiceApi = window.models.voice;

@@ -1901,7 +1901,7 @@
 			},
 			"personal": {
 				"title": "Hidden from the model",
-				"description": "Keys and passwords that Kucedr recognises are replaced with placeholders such as [SECRET_1] before a chat is sent, and put back on this device in the reply and in tool actions. Text in images, PDFs and audio is still sent, and coding agents get your prompts and files as they are.",
+				"description": "Keys and passwords that Kucedr recognises are replaced with placeholders such as [SECRET_1] before a chat is sent, and put back on this device in the reply and in tool actions. Read aloud sends the voice provider “email 1” or “secret 1” in their place. Text in images, PDFs and audio is still sent, and coding agents get your prompts and files as they are.",
 				"details": "Hide personal details",
 				"detailsDescription": "Also hide emails, IBANs, card numbers, phone numbers that are Italian or start with + and the country code, and Italian tax codes and VAT numbers.",
 				"add": "Hide a term",
@@ -5070,6 +5070,15 @@
 		}
 	},
 	"voice": {
+		"hidden": {
+			"SECRET": "secret {{number}}",
+			"TERM": "hidden term {{number}}",
+			"EMAIL": "email {{number}}",
+			"PHONE": "phone number {{number}}",
+			"IBAN": "IBAN {{number}}",
+			"CARD": "card number {{number}}",
+			"TAX_ID": "tax number {{number}}"
+		},
 		"status": {
 			"starting": "Starting…",
 			"checking": "Checking microphone…",
