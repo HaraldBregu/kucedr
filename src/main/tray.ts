@@ -12,10 +12,6 @@ interface TrayManagerCallbacks {
 	getMicrophoneInputs?: () => Promise<readonly MicrophoneInput[]>;
 	getMicrophoneInputId?: () => string;
 	onMicrophoneInputChange?: (inputId: string) => void;
-	isComputerUseEnabled: () => boolean;
-	onComputerUseChange: (enabled: boolean) => void;
-	isComputerHeld: () => boolean;
-	onStopComputerUse: () => void;
 }
 
 export interface MicrophoneInput {
@@ -104,7 +100,6 @@ export class Tray {
 		}
 		const m = loadTranslations(this.currentLanguage, 'tray');
 		const selectedMicrophoneId = this.callbacks.getMicrophoneInputId?.() ?? 'default';
-		const computerHeld = this.callbacks.isComputerHeld();
 		const microphoneItems: Electron.MenuItemConstructorOptions[] = [
 			{
 				label: m.microphoneDefault || 'System default',
@@ -135,21 +130,6 @@ export class Tray {
 			{
 				label: m.microphone || 'Microphone',
 				submenu: microphoneItems,
-			},
-			{ type: 'separator' },
-			{
-				label: m.computerUse || 'Computer use',
-				type: 'checkbox',
-				checked: this.callbacks.isComputerUseEnabled(),
-				click: (item) => this.callbacks.onComputerUseChange(item.checked),
-			},
-			...(computerHeld
-				? [{ label: m.computerUseActive || 'Controlling the computer', enabled: false }]
-				: []),
-			{
-				label: m.stopComputerUse || 'Stop computer use',
-				enabled: computerHeld,
-				click: () => this.callbacks.onStopComputerUse(),
 			},
 			{ type: 'separator' },
 			{

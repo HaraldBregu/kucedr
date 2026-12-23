@@ -188,22 +188,6 @@
 			"address": "Your address",
 			"addressDescription": "Other bots reach this account as {{address}}. It goes into the registry entry of each bot you list."
 		},
-		"computer": {
-			"title": "Computer use",
-			"description": "Let the assistant use apps on this computer, outside the browser pane.",
-			"enable": "Allow computer use",
-			"enableDescription": "Off by default. When on, the assistant asks once per chat before it sees your screen and takes the mouse and keyboard, and Stop ends it at once. It works from screenshots, moves the real pointer, opens apps and types like a person, and never uses it in voice or scheduled tasks. Screenshots go to your model provider.",
-			"permissions": "System permissions",
-			"permissionsDescription": "macOS lets an app read and use other apps only with these permissions.",
-			"accessibility": "Accessibility",
-			"accessibilityMissing": "Needed to read windows and to click and type in them.",
-			"screenRecording": "Screen Recording",
-			"screenRecordingMissing": "Needed to take screenshots of the screen.",
-			"granted": "Allowed.",
-			"allow": "Allow…",
-			"openSettings": "Open System Settings",
-			"relaunch": "After changing a permission in System Settings, quit and reopen Kucedr for it to take effect. Until builds are signed, macOS may ask again after an update."
-		},
 		"shortcuts": {
 			"title": "Shortcuts",
 			"description": "Browse the shortcuts available in Kucedr, the workspace editor, browser tabs, and terminals.",

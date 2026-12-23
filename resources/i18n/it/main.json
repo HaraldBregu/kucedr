@@ -188,22 +188,6 @@
 			"address": "Il tuo indirizzo",
 			"addressDescription": "Gli altri bot raggiungono questo account come {{address}}. Va nella voce di registro di ogni bot che pubblichi."
 		},
-		"computer": {
-			"title": "Uso del computer",
-			"description": "Consenti all'assistente di usare le app di questo computer, fuori dal pannello del browser.",
-			"enable": "Consenti l'uso del computer",
-			"enableDescription": "Disattivato di norma. Quando è attivo, l'assistente chiede una volta per chat prima di vedere lo schermo e prendere mouse e tastiera, e Interrompi lo ferma subito. Lavora da screenshot, muove il puntatore reale, apre le app e scrive come una persona, e non è mai usato nella voce o nelle attività pianificate. Gli screenshot vanno al tuo fornitore del modello.",
-			"permissions": "Permessi di sistema",
-			"permissionsDescription": "macOS consente a un'app di leggere e usare altre app solo con questi permessi.",
-			"accessibility": "Accessibilità",
-			"accessibilityMissing": "Serve per leggere le finestre e per fare clic e scrivere al loro interno.",
-			"screenRecording": "Registrazione schermo",
-			"screenRecordingMissing": "Serve per fare screenshot dello schermo.",
-			"granted": "Consentito.",
-			"allow": "Consenti…",
-			"openSettings": "Apri Impostazioni di Sistema",
-			"relaunch": "Dopo aver cambiato un permesso in Impostazioni di Sistema, chiudi e riapri Kucedr perché abbia effetto. Finché le build non sono firmate, macOS potrebbe chiederlo di nuovo dopo un aggiornamento."
-		},
 		"shortcuts": {
 			"title": "Scorciatoie",
 			"description": "Consulta le scorciatoie disponibili in Kucedr, nell'editor dell'area di lavoro, nelle schede del browser e nei terminali.",

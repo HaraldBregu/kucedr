@@ -1,7 +1,16 @@
 # 24. Computer use
 
-Part of the [Roadmap](README.md). Status: 24.1–24.6 and 24.9 built 2026-12-02 on macOS (see
-[Built](#built)); 24.7, 24.8 and 24.10 proposal.
+Part of the [Roadmap](README.md). Status: removed 2026-12-23. 24.1–24.5, 24.9, 24.11, 24.12 and part
+of 24.7 were built 2026-12-02 and shipped in 1.3.0; 24.6 was built and dropped the same day; 24.8 and
+24.10 were never built.
+
+> **2026-12-23: removed.** The owner asked whether Kucedr needs computer use, and to remove it if it does not. The only recorded uses are trials on 2026-12-02 and 2026-12-03, and no run is recorded with the driver version that shipped in 1.3.0. It also worked against privacy, one of the mission's three points: each step sent a picture of the whole screen to the model provider, which masking does not cover, and one approval covered the screen for the rest of the chat. The tool, its driver, the settings page, the tray entries, the twelve bot functions and the Accessibility check are gone. The saved switch is ignored, and chats that used the tool still open.
+>
+> What shipped was not the tool under [Built](#built), which read the accessibility tree and asked per app, but its rewrite of the same evening (`7fed86dfb4`): screenshots and the real mouse and keyboard, asked once per chat.
+>
+> Before it returns it needs a recurring task that no connector, command, script or website can do; approval per app; pictures of the approved app only; signed builds (6.1); and a recorded run in the packaged app. The driver's own MCP server (`cua-driver mcp`, see [Cua](#cua)) could bring it back as a plugin; nobody has tried that with Kucedr.
+>
+> The rest of this page is history.
 
 The agent works in apps on the user's computer, outside the browser pane. It reads what is on screen, clicks, types and reports back, and the user can watch it and stop it. This was checked against the checkout and the Cua repository on 2026-11-26.
 

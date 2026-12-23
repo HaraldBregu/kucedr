@@ -87,7 +87,6 @@ import { resolveWorkspace } from '../workspaces/resolve';
 import { workspaceScope } from '../workspaces/scope';
 import { sendToWorkspace } from '../workspaces/send';
 import type { Workspace } from '../workspaces/types';
-import { computerHolder, releaseComputer } from '../computer/lease';
 import { scrub } from '../shield/scrub';
 
 const RUN_PRIORITIES: Record<SessionCategory, AgentRunPriority> = {
@@ -812,7 +811,6 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 		if (!cancelled) return false;
 		rejectPendingToolPermissions(runId);
 		interruptPendingUserInput(runId);
-		if (computerHolder()?.runId === runId) releaseComputer();
 		return true;
 	}
 

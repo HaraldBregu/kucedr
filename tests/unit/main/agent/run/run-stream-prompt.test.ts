@@ -37,7 +37,6 @@ jest.mock('../../../../../src/main/settings_store', () => ({
 	getModelId: jest.fn(() => 'test-model'),
 	getResolvedProvider: jest.fn(() => ({ id: 'test-provider', apiKey: 'key' })),
 	getProvider: jest.fn(),
-	getComputerUse: jest.fn(() => false),
 	getAgentMessaging: jest.fn(() => false),
 }));
 

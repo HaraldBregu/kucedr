@@ -20,7 +20,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ````
 
-## @ai-sdk/provider-utils@4.0.69 (Apache-2.0), @ai-sdk/provider-utils@5.0.0 (Apache-2.0), @ai-sdk/provider-utils@5.0.88 (Apache-2.0), @aws-sdk/credential-provider-http@3.972.89 (Apache-2.0), @aws-sdk/credential-provider-login@3.972.94 (Apache-2.0), @aws-sdk/nested-clients@3.998.5 (Apache-2.0), @cline/agents@0.2.0 (Apache-2.0), @cline/core@0.2.0 (not stated), @cline/llms@0.2.0 (not stated), @cline/sdk@0.2.0 (Apache-2.0), @cline/shared@0.2.0 (not stated), @earendil-works/pi-agent-core@1.8.0 (MIT), @earendil-works/pi-ai@1.8.0 (MIT), @earendil-works/pi-codemode@1.8.0 (MIT), @earendil-works/pi-coding-agent@1.8.0 (MIT), @earendil-works/pi-mcp@1.8.0 (MIT), @earendil-works/pi-schema@1.8.0 (MIT), @earendil-works/pi-telemetry@1.8.0 (MIT), @earendil-works/pi-tui@1.8.0 (MIT), @esbuild/darwin-arm64@0.28.2 (MIT), @napi-rs/canvas-darwin-arm64@1.2.0 (MIT), @opencode-ai/sdk@1.19.6 (MIT), @simple-git/argv-parser@1.1.1 (MIT), @streamparser/json@0.0.21 (MIT), @tokenizer/token@0.3.0 (MIT), @trycua/cua-driver@0.73.1 (MIT), @ubjs/core@0.31.0-3 (MPL-2.0), @ubjs/node-darwin-arm64@0.31.0-3 (MPL-2.0), @ubjs/node@0.31.0-3 (MPL-2.0), agent-base@6.0.2 (MIT), assert-plus@1.0.0 (MIT), data-uri-to-buffer@4.0.1 (MIT), https-proxy-agent@5.0.1 (MIT), isarray@1.0.0 (MIT), lazy-val@1.0.5 (MIT), node-rsa@1.1.1 (MIT), proxy-agent-negotiate@1.1.0 (MIT), react-remove-scroll-bar@2.3.8 (MIT), simple-git@3.36.0 (MIT), victory-vendor@37.3.6 (MIT AND ISC)
+## @ai-sdk/provider-utils@4.0.69 (Apache-2.0), @ai-sdk/provider-utils@5.0.0 (Apache-2.0), @ai-sdk/provider-utils@5.0.88 (Apache-2.0), @aws-sdk/credential-provider-http@3.972.89 (Apache-2.0), @aws-sdk/credential-provider-login@3.972.94 (Apache-2.0), @aws-sdk/nested-clients@3.998.5 (Apache-2.0), @cline/agents@0.2.0 (Apache-2.0), @cline/core@0.2.0 (not stated), @cline/llms@0.2.0 (not stated), @cline/sdk@0.2.0 (Apache-2.0), @cline/shared@0.2.0 (not stated), @earendil-works/pi-agent-core@1.8.0 (MIT), @earendil-works/pi-ai@1.8.0 (MIT), @earendil-works/pi-codemode@1.8.0 (MIT), @earendil-works/pi-coding-agent@1.8.0 (MIT), @earendil-works/pi-mcp@1.8.0 (MIT), @earendil-works/pi-schema@1.8.0 (MIT), @earendil-works/pi-telemetry@1.8.0 (MIT), @earendil-works/pi-tui@1.8.0 (MIT), @esbuild/darwin-arm64@0.28.2 (MIT), @napi-rs/canvas-darwin-arm64@1.2.0 (MIT), @opencode-ai/sdk@1.19.6 (MIT), @simple-git/argv-parser@1.1.1 (MIT), @streamparser/json@0.0.21 (MIT), @tokenizer/token@0.3.0 (MIT), agent-base@6.0.2 (MIT), assert-plus@1.0.0 (MIT), data-uri-to-buffer@4.0.1 (MIT), https-proxy-agent@5.0.1 (MIT), isarray@1.0.0 (MIT), lazy-val@1.0.5 (MIT), node-rsa@1.1.1 (MIT), proxy-agent-negotiate@1.1.0 (MIT), react-remove-scroll-bar@2.3.8 (MIT), simple-git@3.36.0 (MIT), victory-vendor@37.3.6 (MIT AND ISC)
 
 The package includes no license file.
 
@@ -3842,27 +3842,6 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
 COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
 OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-````
-
-## @trycua/cua-driver-darwin-arm64@0.73.1 (MIT AND MPL-2.0)
-
-````text
-# Cua Driver Node runtime notice
-
-`cua_driver_node_runtime.node` is a compatibility build derived from the N-API
-runtime in `uniffi-bindgen-react-native` 0.31.0-3, copyright its contributors
-and licensed under the Mozilla Public License 2.0.
-
-The corresponding source is the pinned npm development dependency plus the
-deterministic transformations in `scripts/build-node-runtime.mjs`. Those
-transformations add `scripts/node-runtime-trampoline-cache.rs`, which is
-`runtimes/napi/src/callback/cache.rs` from `uniffi-bindgen-react-native` commit
-5d24b38 (jhugman/uniffi-bindgen-react-native#440, released in 0.31.0-4),
-unmodified apart from an added `SPDX-License-Identifier: MPL-2.0` line and
-under the same license. The source and build script are
-available in the Cua repository at the release tag that matches this package.
-
-<https://www.mozilla.org/MPL/2.0/>
 ````
 
 ## @types/d3-array@3.2.2 (MIT), @types/d3-color@3.1.3 (MIT), @types/d3-ease@3.0.2 (MIT), @types/d3-interpolate@3.0.4 (MIT), @types/d3-path@3.1.1 (MIT), @types/d3-scale@4.0.9 (MIT), @types/d3-shape@3.2.0 (MIT), @types/d3-time@3.0.4 (MIT), @types/d3-timer@3.0.2 (MIT), @types/debug@4.1.13 (MIT), @types/estree-jsx@1.0.5 (MIT), @types/estree@1.0.10 (MIT), @types/hast@3.0.5 (MIT), @types/mdast@4.0.4 (MIT), @types/ms@2.1.0 (MIT), @types/node@26.1.2 (MIT), @types/triple-beam@1.3.5 (MIT), @types/unist@2.0.11 (MIT), @types/unist@3.0.3 (MIT), @types/use-sync-external-store@0.0.6 (MIT)

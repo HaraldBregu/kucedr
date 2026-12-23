@@ -37,7 +37,6 @@ Add only what the job needs:
 | `search_web`, `fetch_web_page` | Looking things up on the web. |
 | `terminal` | Opening a coding agent's own program in a terminal for a task, such as Claude Code or Codex for a change in the code. It asks the user before it writes or runs anything. See `harness.md`. |
 | `use_web_browser` | Clicking through sites, forms and sign-ins in the browser pane. Only to read pages: `web_browser_open`, `web_browser_snapshot`. |
-| `use_computer` | Driving apps on the user's screen. Only when the user asks for it. |
 | `knowledge` | Searching the user's indexed documents. |
 | `create_image`, `create_video`, `create_sound` | Generating media with the configured provider. |
 | `settings` | Reading the app's settings, without changing them. |
@@ -47,7 +46,7 @@ Add only what the job needs:
 | `record_camera_start`, `record_camera_status`, `record_camera_stop` | Recording the camera. |
 | `record_screen_start`, `record_screen_status`, `record_screen_stop`, `record_screen_select_source` | Recording the screen. |
 
-A model picks the right tool less well from a long list. A bot that needs the browser rarely also needs the computer.
+A model picks the right tool less well from a long list.
 
 ## Always on, never on
 

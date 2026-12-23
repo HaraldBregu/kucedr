@@ -266,9 +266,6 @@ export const DriveChannels = {
 export const AppChannels = {
 	shortcut: 'app:shortcut',
 	getPrivacy: 'app:get-privacy',
-	computerStatus: 'app:computer-status',
-	computerSet: 'app:computer-set',
-	computerAskAccessibility: 'app:computer-ask-accessibility',
 	messagingStatus: 'app:messaging-status',
 	messagingSet: 'app:messaging-set',
 	channelsState: 'app:channels-state',

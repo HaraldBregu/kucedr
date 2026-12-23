@@ -141,7 +141,6 @@ export function toolActivityLabel(tool: AgentToolPart): string {
 	if (t === 'agent') return 'Working with agent…';
 	if (t === 'search_web') return 'Searching on web…';
 	if (t === 'use_web_browser' || t === 'fetch_web_page') return 'Browsing web…';
-	if (t === 'use_computer') return 'Using computer…';
 	return 'Working…';
 }
 
@@ -155,7 +154,6 @@ const TOOL_DETAILS: Record<string, readonly [name: string, keys: readonly string
 	search_web: ['Search web', ['query'], 'Searching'],
 	fetch_web_page: ['Fetch web page', ['url'], 'Loading'],
 	use_web_browser: ['Use web browser', ['url', 'action'], 'Browsing'],
-	use_computer: ['Use computer', ['action'], 'Working'],
 	media: ['Create media', ['prompt'], 'Generating'],
 	memory: ['Memory', ['fact', 'action'], 'Saving'],
 	knowledge: ['Knowledge', ['query', 'action'], 'Searching'],

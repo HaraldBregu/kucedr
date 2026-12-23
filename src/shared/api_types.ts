@@ -656,9 +656,6 @@ export interface AppApi extends AppStorageApi {
 	getLaunchState: () => Promise<AppLaunchState>;
 	onTrayEnabledChanged: (callback: (enabled: boolean) => void) => () => void;
 	getPrivacy: () => Promise<import('./privacy').PrivacyState>;
-	computerStatus: () => Promise<import('./computer').ComputerStatus>;
-	computerSet: (enabled: boolean) => Promise<import('./computer').ComputerStatus>;
-	computerAskAccessibility: () => Promise<import('./computer').ComputerStatus>;
 	messagingStatus: () => Promise<import('./messaging').MessagingStatus>;
 	messagingSet: (enabled: boolean) => Promise<import('./messaging').MessagingStatus>;
 	channelsState: () => Promise<import('./channel').ChannelsState>;

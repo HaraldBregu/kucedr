@@ -17,8 +17,6 @@ import { taskTool } from '../tools/tasks/task';
 import { fetchWebPageTool } from '../tools/web/fetch_web_page';
 import { getSearchWebTools } from '../tools/web/search_web';
 import { useWebBrowserTool } from '../tools/web/use_web_browser';
-import { useComputerTool } from '../tools/system/use_computer';
-import { getComputerUse } from '../../settings_store';
 
 export function builtinTools(
 	sandbox: ExecSandbox,
@@ -35,7 +33,6 @@ export function builtinTools(
 		...getSearchWebTools(),
 		fetchWebPageTool,
 		useWebBrowserTool,
-		...(getComputerUse() ? [useComputerTool] : []),
 		...modelTools(),
 		mediaTool(limits.trace),
 		applicationTool(),

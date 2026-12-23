@@ -88,7 +88,7 @@ All notable changes to this project are documented in this file.
 - A terminal bot set to ask first asks also when your own Claude Code or Codex settings let everything run.
 - When a bot's chat cannot go on after a restart, since its folder is gone, the bot says so. It stopped without a word.
 - Continue in Activity no longer starts a second coding agent beside one that kept working while Kucedr was closed.
-- Keep running in the background ends a voice conversation, which kept the microphone on in an app you had quit, and Kucedr then quits by itself also when a bot used the computer.
+- Keep running in the background ends a voice conversation, which kept the microphone on in an app you had quit.
 - On a Mac, bots keep working while Kucedr asks whether to quit, and a full-screen window no longer leaves a black screen when you close it or click the tray icon.
 - Quitting, or stopping a chat, while it waits for a permission no longer counts as your No, which the assistant read when the chat went on.
 - A bot's trigger you removed no longer starts the run that was waiting for the network.
@@ -138,6 +138,10 @@ All notable changes to this project are documented in this file.
 - A terminal's output looks as it did when you reload the window or open a chat again, also when it was printed at another width.
 - After a restart of the computer the terminals under the chat start in the folder and on the shell they had, no longer all in the workspace folder.
 - A text copied from a web page can no longer hide codes that end the paste into a terminal early and run what follows.
+
+### Removed
+
+- Computer use, with its page in Settings and its entries in the tray menu: the assistant and your bots no longer see your screen or take your mouse and keyboard. Each step sent a picture of your whole screen to the model provider, and hiding keys and personal details does not work on pictures. The browser pane and screen recording stay. If you allowed Kucedr under Accessibility in macOS System Settings, you can take it off that list.
 
 ## [1.3.0] - 2026-12-21
 

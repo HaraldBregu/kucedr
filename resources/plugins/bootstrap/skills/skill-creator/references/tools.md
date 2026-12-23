@@ -27,7 +27,7 @@ The main agent and its bots share these tools under different ids. A tool with a
 | none | `terminal_open`, `terminal_stop` | A task in a terminal where a coding agent's own program works as the bot, asking the user before it writes or runs anything; not on every bot. |
 | none | `caller` | Ask whoever handed the bot its task a question or for permission. |
 
-## Web, screen and media
+## Web and media
 
 | Agent | Bot | Does |
 |---|---|---|
@@ -35,7 +35,6 @@ The main agent and its bots share these tools under different ids. A tool with a
 | `fetch_web_page` | `fetch_web_page` | Fetch a URL as readable text. |
 | `use_web_browser` action `status`, `start`, `stop`, `tabs`, `open`, `focus`, `close`, `navigate`, `snapshot`, `screenshot`, `pdf`, `archive`, `console`, `sign_in` | `web_browser_` plus the action: `web_browser_open`, `web_browser_snapshot`, `web_browser_sign_in` | Drive the browser pane. |
 | `use_web_browser` action `act` with `kind` `click`, `type`, `press`, `hover`, `drag`, `select`, `fill`, `wait`, `evaluate`, `scroll` | `web_browser_` plus the kind: `web_browser_click`, `web_browser_fill` | Interact with the open page. |
-| `use_computer` action `screenshot`, `left_click`, `double_click`, `right_click`, `mouse_move`, `left_click_drag`, `scroll`, `type`, `key`, `open_app`, `list_apps`, `wait` | `computer_` plus the action: `computer_screenshot`, `computer_left_click` | Real mouse and keyboard on the user's screen. Optional, and only in a chat with the user. |
 | `media` with `kind` `image`, `video`, `sound` | `create_image`, `create_video`, `create_sound` | Generate media with the configured provider. A bot has each only when it is picked for it. |
 
 ## App, knowledge and memory

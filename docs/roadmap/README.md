@@ -21,7 +21,7 @@ proxy (1.10), restore holding code (21.3), the DNS-rebinding check (21.5) and sa
 1 (21.10), most
 of the terminal back end (14.1), workspaces from a picked folder with one workspace per window (10.1–10.4, 10.6–10.9), the shortcut guide (3.5), themed renderer confirmations (3.13), consistent Settings empty and loading states (3.14), smoother first-run setup (3.17), a useful empty chat (3.16), visual consistency updates (3.15), desktop plugin archive limits (21.4), secrets, the user's terms and, by a switch, personal details hidden from the model (21.14), and a green test baseline
 (22.1); on 2026-12-02 the password manager and primary password (23.13, 23.14), sign-in import
-and the agent signing in (23.5, 23.7, 23.8), computer use (24.1–24.6, 24.9), the sealed case
+and the agent signing in (23.5, 23.7, 23.8), computer use (24.1–24.6, 24.9, removed 2026-12-23), the sealed case
 (10.10) and cases and evidence (25.3–25.12); each
 area file says what is left. Each feature
 gets its own detailed plan before any implementation starts.
@@ -76,7 +76,7 @@ on an outside decision.
 | 21 | [Security hardening](SECURITY.md) | The security audit items still open, sensitive data sealed before it reaches the model, ask before reading credential files, asynchronous keystore calls, attachment metadata stripped, a verified confidential provider, HTTPS for custom endpoints, hidden values kept off the other paths, grants per workspace and from plugins, timed approval, a complete use log |
 | 22 | [Quality](QUALITY.md) | Green tests, coverage in CI, real-app checks, docs that match the app, clean-install network check |
 | 23 | [Browser import](BROWSER.md) | Bookmarks, history, passwords, sign-ins and settings from Chrome, Firefox and other browsers; saved passwords, addresses and form history suggested under the field; secure password store and password manager; bookmarks managed in Settings; mouse back and forward for the pane; tabs restored after a crash, browsing history, bookmarks that cannot be lost, drag tabs to reorder, saved passwords that work, clear cookies and site data, sign-in the pane cannot do, the pane as a full browser |
-| 24 | [Computer use](COMPUTER.md) | Desktop driver, computer tool, permissions setup, approval and Stop, one chat at a time, background control, screenshots to the model, provider computer tools, screen text marked untrusted, separate computer, computer use that works, computer use in the tray |
+| 24 | [Computer use](COMPUTER.md) | Removed 2026-12-23; the page keeps what was built and why it went |
 | 25 | [Cases and evidence](EVIDENCE.md) | Capture record, page archive, captures in the case, chained case log, capture what the agent reads, claims linked to captures, evidence bundle and check, trusted timestamps, chronology and memo skill, screening connector, hostile-link mode |
 | 26 | [Fixes from the code audit](FIXES.md) | The defects a code audit of `dev` found on 2026-12-02, each with its fix, a check and a size, by pillar; the security fixes are kept out of the public repo until they ship |
 | 27 | [Publication on macOS and Windows](PUBLICATION.md) | Legal entity, Apple Developer account, signed and notarised macOS builds, Windows code signing, signing in CI, SmartScreen reputation, Microsoft Store, Mac App Store |
@@ -122,10 +122,10 @@ terminal back end (14.1).
 **The investigation desk** (Target, proposal 2026-11-27). Its trust gates are inside the steps
 above: signed builds (6.1), the vault on and complete (1.3), local knowledge (15.3), a real Tor and
 proxy check, and a recorded local-model run. Cases and evidence (25.3–25.12), the sealed case
-(10.10), computer use (24.1–24.6, 24.9) and more browser import were built on 2026-12-02, ahead of
-this order; the mission puts new work on them after the three points, and their audit fixes are in
-area 26. The per-case route (12.4 follow-up) and proxy profiles (12.5) wait for paying firms.
-Computer use beyond what is built (24), the coding page (20), the rest of the terminal (14.5–14.7),
+(10.10) and more browser import were built on 2026-12-02, ahead of this order; the mission puts new
+work on them after the three points, and their audit fixes are in area 26. Computer use (24), built
+the same day, was removed on 2026-12-23. The per-case route (12.4 follow-up) and proxy profiles
+(12.5) wait for paying firms. The coding page (20), the rest of the terminal (14.5–14.7),
 integrations (17), the rest of browser import (23) and the plugin catalogue (8) wait.
 
 **What can be sold** (Offers, proposal 2026-12-03). [Order of work for the offers](OFFERS.md)
@@ -161,11 +161,6 @@ The user-experience area was chosen to be planned in detail first; see
 - The coding agent tool (20.6) comes before the wake turn (20.11), and the sandbox (20.2) before both.
 - Sealed credentials (1.2) and the workspace decision (10) come before imported passwords and
   sign-ins are stored (23.3–23.5).
-- Signed builds (6.1) come before computer use on macOS (24.3), because Accessibility and Screen
-  Recording grants do not hold across unsigned updates.
-- Untrusted content marking (13.10) comes before the agent acts on what it reads from the screen
-  (24.2, 24.9).
-- Model downloads (15.2) come before a separate computer (24.10).
 - The capture record (25.1) comes before the case log, claims table and bundle (25.4–25.8). The
   sealed case (10.10) and delete (10.5) come before captures live in the case (25.3).
 - Checkout and entitlements (9.2, 9.3) come before the desk licence (9.6).
@@ -228,8 +223,8 @@ From the product mission (2026-12-01), each with its recommendation; none is dec
   paying professionals ask (21.18).
 - **Outside audit.** After the network view (13.8) and the clean-install check (22.5), when the
   first licences sell, with the network claims and the vault in scope (6.7).
-- **Computer use and cases by default.** Added 2026-12-02: keep computer use off, and do not
-  offer the evidence bundle check as proof, until their rows in [area 26](FIXES.md) are fixed.
+- **Cases by default.** Added 2026-12-02: do not offer the evidence bundle check as proof until its
+  rows in [area 26](FIXES.md) are fixed.
 - **Evidence and cases.** Added the afternoon of 2026-12-02 from the mission: they wait while the
   three points come first; what is built stays; if firms prepay, the investigation desk returns as
   a fourth point.

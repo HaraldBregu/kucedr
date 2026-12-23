@@ -42,7 +42,7 @@ The visible sidebar is grouped as follows:
 | App        | General, Shortcuts, Workspaces                                       |
 | Agents     | Chat, Voice, Editor, Coding, Tasks                                   |
 | Brain      | Memory, Knowledge, Library, Storage                                  |
-| Access     | Permissions, Computer, Browser                                       |
+| Access     | Permissions, Browser                                                 |
 | Extensions | Plugins, Models, Skills, MCP, Scripts, Services, Apps                |
 
 The `/settings` route redirects to `/settings/general`. The username link, title-bar user button,

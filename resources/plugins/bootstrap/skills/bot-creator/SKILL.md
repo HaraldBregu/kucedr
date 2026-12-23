@@ -1,7 +1,7 @@
 ---
 name: bot-creator
 description: Create, change, try out or delete a Kucedr bot - a named helper in the current workspace's Bots sidebar with its own instructions, avatar, model or coding agent, tools, skills, folder and background tasks. Use when the user asks to make a bot, set one up for a job or a schedule, give a bot tools, skills, a folder or a coding agent such as Claude Code or Codex, change what a bot does or when it runs by itself, rename or remove a bot, even if they call it an assistant, agent or helper. Not for handing an existing bot a piece of work, nor for working out which bots a goal needs (mvp-creator).
-version: 3.3.0
+version: 3.3.1
 harnesses: [kucedr]
 license: MIT
 metadata:
@@ -48,7 +48,7 @@ Run `bot` action `list`. It shows each bot with its detail, the start of its des
 When the user wants several bots, settle all of them before creating any. Ask the user, with `ask` when it is available, only for what the chat does not already say:
 
 1. **Job**: what the bot is for, with one or two real example requests, and what a good answer looks like.
-2. **Abilities**: what it must reach: the web, the browser, the user's documents, images, the user's screen, other bots, a folder.
+2. **Abilities**: what it must reach: the web, the browser, the user's documents, images, other bots, a folder.
 3. **When it works**: only when asked, or also by itself, and on what (a time, a file change, another bot finishing).
 4. **How it answers**: the default model, a model the user names, or a coding agent such as Claude or Codex.
 
@@ -118,7 +118,7 @@ Delete only when the user asked for it. Name the bots and say that their memory 
 
 ## Rules
 
-- Never delete a bot, turn on `use_computer`, set `online`, or switch `harness.toolMode` to `auto` unless the user asked for it: each lets a bot act with less oversight.
+- Never delete a bot, set `online`, or switch `harness.toolMode` to `auto` unless the user asked for it: each lets a bot act with less oversight.
 - Never put passwords, keys or other secrets in a description or a task: the bot reads them on every turn and they show in its settings.
 - Give each bot only the tools, skills and MCP tools its job needs; every extra one is something it can misuse.
 - Put every bot of one request into one call.

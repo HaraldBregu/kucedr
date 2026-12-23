@@ -75,13 +75,14 @@ from `dev` that carries step 1, with its published clean-install check (22.5).
 **Step 4: large or paid.** Command and plugin limits (13.4), a reproducible Linux build (6.6), an
 outside audit (6.7), built-in Tor (11.4) and a verified confidential provider (21.18).
 
-**Waits, by the mission:** new work on cases and evidence (25), computer use (24), the coding page
+**Waits, by the mission:** new work on cases and evidence (25), the coding page
 (20), the rest of the terminal (14.5–14.7), integrations (17), more browser import (23), the plugin
 catalogue and paid plugins (8), Kucedr Storage (9.1), voice approvals (19.3), more languages
 (7.2), and the consumer features: the bundled games and personal apps, the personal skills, media
 generation as a headline feature and a hosted Kucedr Cloud (added the afternoon of 2026-12-02;
-nothing is removed from the code). 25.3–25.12, 24.1–24.6, 24.9, 10.10 and parts of 23 were built on 2026-12-02 ahead of this
-order; their audit fixes are in area 26.
+nothing is removed from the code). 25.3–25.12, 10.10 and parts of 23 were built on 2026-12-02 ahead of this
+order; their audit fixes are in area 26. Computer use (24), built that day too, was removed on
+2026-12-23.
 
 ## Added 2026-11-27 and 2026-11-28
 
@@ -146,7 +147,7 @@ Rows fully built that day have left the list: 3.39, 3.41-3.44, 16.9-16.12, 18.7-
 | 1.6 | Private chat | All | M |
 | 1.8 | Account and cloud data deletion | All | M |
 | 1.9 | Encrypted sync across devices | All | L |
-| 1.10 | App-wide Privacy Mode | The known gaps listed in the area file (loopback spellings fixed 2026-11-28; the computer-use driver and Ollama cloud models found 2026-12-02) | L |
+| 1.10 | App-wide Privacy Mode | The known gaps listed in the area file (loopback spellings fixed 2026-11-28; Ollama cloud models found 2026-12-02) | L |
 | 1.11 | Lost app lock passphrase | All: the lock screen and dialog do not say how to get back in (checked 2026-12-02) | S |
 | 1.16 | Providers asked to keep less | In the plugins repo: `metadata.keepLess` on the two OpenRouter model manifests, without which the Settings → Privacy switch stays hidden and no request carries "deny", and a `retention` text per catalogue provider, checked against its published policy (the bundled Ollama manifest has its own). One tool turn on an OpenAI reasoning model with a real key, to confirm `store: false` accepts resent reasoning items. The switch and the recipient view opened in the app (the app side was built 2026-12-03, not run in the app) | S |
 | 1.17 | Search services that keep less | All | S–M |
@@ -276,13 +277,12 @@ Rows fully built that day have left the list: 3.39, 3.41-3.44, 16.9-16.12, 18.7-
 | 22.4 | [Docs match the app](QUALITY.md) | Each feature doc naming its status (stale statements fixed 2026-11-28), and the statements found 2026-12-02 | S |
 | 22.5 | [Clean-install network check](QUALITY.md) | The runs on Windows and Linux, by hand or once the pipeline gets past `npm audit` (26.88); a release that carries the three reports; a decision on whether a recording inside the app is enough for Privacy T1 or a packet capture is still needed. Run on a packaged macOS arm64 build 2026-12-07, with the script brought up to date with setup | S–M |
 
-## 23 to 25. Browser, computer use, evidence
+## 23 and 25. Browser, evidence
 
 | # | Item | Left | Size |
 | --- | --- | --- | --- |
 | 23 | [Browser](BROWSER.md#not-implemented-yet) | The rest of the "Not implemented yet" list | — |
 | 23.22 | [Clear cookies and site data](BROWSER.md) | Clearing the back lists of open tabs with the history | S |
-| 24.7, 24.8, 24.10 | [Computer use](COMPUTER.md) | Screenshots to the model, provider computer tools, separate computer (24.1–24.6 and 24.9 built 2026-12-02; their audit fixes are in area 26) | L |
 | 25.4, 25.8, 25.9 | [Cases and evidence](EVIDENCE.md) | Built 2026-12-02; the gaps the audit found in the log, the bundle check and the timestamps are in area 26 | — |
 
 ## 26. [Fixes from the code audit](FIXES.md)
@@ -327,6 +327,10 @@ the app and none run in the app: the medium rows 26.16, 26.50 and 26.98 and the 
 26.31, 26.32, 26.53, 26.122, 26.123 and 26.141. 26.50 marks a deleted workspace's partition folder
 and removes it at the next start; folders orphaned before that stay. The case 26.98 left open, a
 large download whose bar is dismissed before its hash is done, was fixed on 2026-12-21.
+The medium rows 26.9, 26.45, 26.46 and 26.90 and the low rows 26.23 and 26.128 were closed on
+2026-12-23, because computer use was removed ([24](COMPUTER.md)). The Codex program that 26.90 also
+names left the app on 2026-12-15 (`ab61546776`). The medium row 26.89 and the low row 26.127 had been
+fixed on 2026-12-02 and shipped in 1.3.0.
 
 Fifteen rows were found in the re-check, in the work done after the audit. Most of them sit in
 uncommitted changes (the start and main windows, setup, and the provider plugins moved to the

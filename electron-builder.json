@@ -47,9 +47,7 @@
 	"asarUnpack": [
 		"node_modules/@anthropic-ai/sandbox-runtime/vendor/**/*",
 		"node_modules/@silvia-odwyer/photon-node/**/*",
-		"node_modules/node-pty/**/*",
-		"node_modules/@trycua/**/*",
-		"node_modules/@ubjs/**/*"
+		"node_modules/node-pty/**/*"
 	],
 	"nodeGypRebuild": false,
 	"buildDependenciesFromSource": false,

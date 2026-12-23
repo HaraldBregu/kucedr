@@ -1,7 +1,6 @@
 import {
 	getAgentMessaging,
 	getChatTextSize,
-	getComputerUse,
 	getFont,
 	getKeepAwake,
 	getLanguage,
@@ -24,7 +23,6 @@ export function settings() {
 		keepAwake: getKeepAwake(),
 		notifications: getNotificationsEnabled(),
 		soundFeedback: getSoundFeedbackEnabled(),
-		computerUse: getComputerUse(),
 		agentMessaging: getAgentMessaging(),
 		updateChannel: getUpdateChannel(),
 	};

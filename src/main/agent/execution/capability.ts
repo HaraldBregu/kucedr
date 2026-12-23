@@ -2,8 +2,6 @@ import type { AgentToolEffect } from '../../../shared/agent_types';
 import { NETWORK_BOT_ID } from '../../../shared/messaging';
 import { workspaceRoute } from '../../workspaces/route';
 import { workspaceScope } from '../../workspaces/scope';
-import { isAllowed } from '../../computer/allowed';
-import { executionScope } from './scope';
 
 export interface ToolCapability {
 	readonly effects: readonly AgentToolEffect[];
@@ -75,14 +73,6 @@ export function builtinCapability(
 		return {
 			effects: ['list', 'log', 'poll'].includes(action) ? ['read'] : ['execute'],
 		};
-	// Listing apps needs no approval; seeing the screen or taking the mouse and keyboard asks once per chat.
-	if (id === 'use_computer') {
-		if (input.action === 'list_apps') return { effects: ['read'] };
-		return {
-			effects: input.action === 'screenshot' || input.action === 'wait' ? ['sensor'] : ['sensor', 'execute'],
-			approval: !isAllowed(executionScope.getStore()?.sessionId ?? ''),
-		};
-	}
 	if (id === 'use_web_browser') {
 		if (input.action === 'screenshot' || input.action === 'archive') return { effects: ['read', 'write'] };
 		if (input.action === 'pdf') return { effects: ['external', 'write'] };

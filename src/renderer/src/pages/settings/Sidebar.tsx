@@ -41,7 +41,7 @@ const SETTINGS_SIDEBAR_GROUPS = [
 	{
 		id: 'access',
 		titleKey: 'settings.overview.groups.access',
-		items: byPath(['/settings/agent/permissions', '/settings/computer', '/settings/browser', '/settings/messaging', '/settings/channels']),
+		items: byPath(['/settings/agent/permissions', '/settings/browser', '/settings/messaging', '/settings/channels']),
 	},
 	{
 		id: 'extensions',

@@ -4,7 +4,6 @@ import {
 	Globe,
 	Image as ImageIcon,
 	ListTodo,
-	Monitor,
 	Network,
 	Settings,
 	Sparkles,
@@ -53,11 +52,6 @@ const AGENT_TOOL_GROUPS: readonly AgentToolGroup[] = [
 		],
 	},
 	{
-		titleKey: 'computer',
-		icon: Monitor,
-		tools: [['Use computer', 'use_computer', 'Reads and uses apps on this computer, after approval per app.']],
-	},
-	{
 		titleKey: 'media',
 		icon: ImageIcon,
 		tools: [
@@ -102,7 +96,6 @@ export const ORDERED_AGENT_TOOL_GROUPS = [
 	'system',
 	'core',
 	'web',
-	'computer',
 	'media',
 	'knowledge',
 	'skills',

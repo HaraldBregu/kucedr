@@ -325,10 +325,8 @@ export async function* runToolCall(
 			isError = !answers;
 		}
 	} else {
-		// In the run's scope, so a rule that depends on the chat (computer use) sees which one it is.
-		const declared = executionScope.run(scope, () =>
-			typeof tool.capability === 'function' ? tool.capability(canonicalInput) : tool.capability
-		);
+		const declared =
+			typeof tool.capability === 'function' ? tool.capability(canonicalInput) : tool.capability;
 		const plugged = tool.policy?.kind === 'mcp' ? pluginTool(tool.policy.serverId) : undefined;
 		const capability =
 			declared && plugged

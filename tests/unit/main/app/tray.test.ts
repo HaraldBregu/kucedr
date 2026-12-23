@@ -49,10 +49,6 @@ it('lists microphone inputs and checks the persisted selection', async () => {
 		onToggleChat: jest.fn(),
 		onOpenBots: jest.fn(),
 		onQuit: jest.fn(),
-		isComputerUseEnabled: () => false,
-		onComputerUseChange: jest.fn(),
-		isComputerHeld: () => false,
-		onStopComputerUse: jest.fn(),
 		getMicrophoneInputs: async () => [
 			{ id: 'built-in', label: 'Built-in microphone' },
 			{ id: 'usb', label: 'USB microphone' },
@@ -88,10 +84,6 @@ it('toggles the chat on a left click and opens the tray menu on a right click', 
 		onToggleChat,
 		onOpenBots: jest.fn(),
 		onQuit: jest.fn(),
-		isComputerUseEnabled: () => false,
-		onComputerUseChange: jest.fn(),
-		isComputerHeld: () => false,
-		onStopComputerUse: jest.fn(),
 	});
 
 	tray.create();

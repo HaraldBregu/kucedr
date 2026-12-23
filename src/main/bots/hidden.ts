@@ -12,8 +12,7 @@ export function runHidden(busy: () => boolean, quit: () => void): void {
 	for (const win of BrowserWindow.getAllWindows()) hide(win);
 	app.dock?.hide();
 	const timer = setInterval(() => {
-		// The pointer shown while a bot uses the computer is a window too, the only one that takes no focus.
-		if (BrowserWindow.getAllWindows().some((win) => win.isVisible() && win.isFocusable())) {
+		if (BrowserWindow.getAllWindows().some((win) => win.isVisible())) {
 			clearInterval(timer);
 			void app.dock?.show();
 			return;

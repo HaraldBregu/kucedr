@@ -71,7 +71,6 @@ const SkippedPage = lazy(() => import('./pages/settings/pages/knowledge/skipped/
 const PermissionsPage = lazy(() => import('./pages/settings/pages/permissions/Page'));
 const CodingSettingsPage = lazy(() => import('./pages/settings/pages/coding/Page'));
 const CodingDetailPage = lazy(() => import('./pages/settings/pages/coding/Detail'));
-const ComputerSettingsPage = lazy(() => import('./pages/settings/pages/computer/Page'));
 const MessagingSettingsPage = lazy(() => import('./pages/settings/pages/messaging/Page'));
 const ChannelsSettingsPage = lazy(() => import('./pages/settings/pages/channels/Page'));
 const AssistantPage = lazy(() => import('./pages/settings/pages/assistant/Page'));
@@ -691,14 +690,6 @@ const routes: RouteObject[] = [
 					{
 						path: 'voice/permissions',
 						element: <Navigate to="/settings/agent/permissions" replace />,
-					},
-					{
-						path: 'computer',
-						element: (
-							<SettingsRouteWrapper>
-								<ComputerSettingsPage />
-							</SettingsRouteWrapper>
-						),
 					},
 					{
 						path: 'messaging',

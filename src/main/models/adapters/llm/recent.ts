@@ -2,7 +2,7 @@ import type { LlmTranscriptEntry } from './llm_types';
 
 const KEEP_IMAGES = 3;
 
-/** Keeps only the latest tool images, such as screenshots, so a long computer-use run stays in context. */
+/** Keeps only the latest tool images, such as screenshots, so a long run stays in context. */
 export function keepRecentImages(entries: LlmTranscriptEntry[]): LlmTranscriptEntry[] {
 	let kept = 0;
 	return entries

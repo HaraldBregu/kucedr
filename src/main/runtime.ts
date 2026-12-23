@@ -27,11 +27,7 @@ import {
 	getMicrophoneInputId,
 	setMicrophoneInputId,
 	recordAppLaunch,
-	getComputerUse,
-	setComputerUse,
 } from './settings_store';
-import { stopDriver } from './computer/driver';
-import { computerHolder } from './computer/lease';
 import type { AppLanguage } from '../shared/app_types';
 import { Menu } from './menu';
 import { setKeepAwake } from './keep_awake';
@@ -198,17 +194,6 @@ const trayManager = new Tray({
 	onMicrophoneInputChange: (inputId) => {
 		setMicrophoneInputId(inputId);
 		trayManager.updateContextMenu();
-	},
-	isComputerUseEnabled: () => getComputerUse(),
-	onComputerUseChange: (enabled) => {
-		setComputerUse(enabled);
-		if (!getComputerUse()) stopDriver();
-	},
-	isComputerHeld: () => computerHolder() !== undefined,
-	onStopComputerUse: () => {
-		const holder = computerHolder();
-		stopDriver();
-		if (holder) chats.run(holder.runId)?.cancel(holder.runId);
 	},
 });
 

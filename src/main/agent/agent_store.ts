@@ -65,7 +65,6 @@ const RUNTIME_TOOL_KEYS = {
 	search_web: 'search_web',
 	fetch_web_page: 'fetch_web_page',
 	use_web_browser: 'use_web_browser',
-	use_computer: 'use_computer',
 	messages: 'messages',
 	media: 'media',
 	application: 'application',

@@ -137,7 +137,6 @@ const SYSTEM_PREFERENCE_PANES: Partial<
 	Record<NodeJS.Platform, Partial<Record<SystemPreferencePaneId, string>>>
 > = {
 	darwin: {
-		Accessibility: 'x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility',
 		ScreenCapture: 'x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture',
 		Camera: 'x-apple.systempreferences:com.apple.preference.security?Privacy_Camera',
 		Microphone: 'x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone',

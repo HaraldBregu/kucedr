@@ -154,7 +154,7 @@ no buyer has asked.
   provider (21.18) and an outside audit (6.7).
 - **Cases and evidence (25)** leave "Waits, by the mission" when a test passes. The roadmap's open
   decision already says the desk returns as a fourth point if firms prepay.
-- **Everything else in "Waits, by the mission" still waits:** computer use, the coding page, the
+- **Everything else in "Waits, by the mission" still waits:** the coding page, the
   terminal panel, integrations, more browser import, the plugin catalogue, voice approvals and
   more languages.
 

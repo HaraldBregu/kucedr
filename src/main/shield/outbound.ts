@@ -5,7 +5,6 @@ const OUTBOUND = new Set([
 	'media',
 	'bash',
 	'process',
-	'use_computer',
 	'terminal',
 ]);
 

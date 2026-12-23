@@ -42,7 +42,7 @@ export interface ScreenCapturePermissionSettings {
 	readonly systemStatus: MicrophoneSystemPermissionStatus;
 }
 
-export type SystemPreferencePaneId = 'Accessibility' | 'ScreenCapture' | 'Camera' | 'Microphone' | 'Notifications';
+export type SystemPreferencePaneId = 'ScreenCapture' | 'Camera' | 'Microphone' | 'Notifications';
 
 export const APP_LANGUAGES = ['en', 'it'] as const;
 
