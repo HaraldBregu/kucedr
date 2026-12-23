@@ -150,7 +150,7 @@ All notable changes to this project are documented in this file.
 - A recording on a Linux desktop with Wayland takes the screen or window you pick in the system's window, and closing that window shows no error.
 - The button that asks macOS for Screen Recording works in the installed app. It asked only in development builds.
 - A coding agent that waits for you no longer makes macOS ask about notifications while you look at Kucedr.
-- The .deb brings the system libraries Kucedr needs.
+- The Linux .deb installs on Debian 13, Ubuntu 25.10 and Ubuntu 26.04. It asked for a package they no longer have.
 
 ### Removed
 
