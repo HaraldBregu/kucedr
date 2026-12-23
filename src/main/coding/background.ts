@@ -305,12 +305,7 @@ export class CodingSessions {
 		const entry = this.owned(workspaceId, id);
 		entry.chatId = chatId;
 		while (this.active(entry)) {
-			if (!files.length && (await this.coder.steer(entry.runId, text, OWNER))) {
-				entry.lastEvent = `steered: ${text}`;
-				entry.events.push(entry.lastEvent);
-				this.onChange?.();
-				return this.summary(entry);
-			}
+			if (!files.length && (await this.steer(entry, text))) return this.summary(entry);
 			await entry.turn;
 		}
 		const { pending } = entry;
@@ -362,6 +357,7 @@ export class CodingSessions {
 					...this.tracked(entry),
 					...(entry.model ? { model: entry.model } : {}),
 					...(entry.review ? { review: true } : {}),
+					...(entry.bot ? { bot: true } : {}),
 					...(entry.lastEvent ? { lastEvent: entry.lastEvent } : {}),
 					changedFiles: [...entry.changedFiles],
 					...(entry.usage ? { usage: entry.usage } : {}),
@@ -403,7 +399,7 @@ export class CodingSessions {
 
 	async resume(id: string): Promise<boolean> {
 		const entry = this.live.get(id);
-		if (!entry || this.unfinished(entry)) return false;
+		if (!entry || entry.bot || this.unfinished(entry)) return false;
 		this.checkHeld(entry);
 		if (entry.pending) await this.begin(entry, entry.pending);
 		else await this.send(entry.chatId, entry.workspaceId, id, 'Continue where you left off.');
@@ -414,7 +410,8 @@ export class CodingSessions {
 		const entry = this.live.get(id);
 		if (!entry) return false;
 		this.checkHeld(entry);
-		await this.send(entry.chatId, entry.workspaceId, id, text);
+		if (!entry.bot) await this.send(entry.chatId, entry.workspaceId, id, text);
+		else if (!this.active(entry) || !(await this.steer(entry, text))) throw new Error("This bot's turn is over. Write to it in its chat.");
 		return true;
 	}
 
@@ -427,6 +424,14 @@ export class CodingSessions {
 
 	private active(entry: Live): boolean {
 		return entry.status === 'running' || entry.status === 'waiting';
+	}
+
+	private async steer(entry: Live, text: string): Promise<boolean> {
+		if (!(await this.coder.steer(entry.runId, text, OWNER))) return false;
+		entry.lastEvent = `steered: ${text}`;
+		entry.events.push(entry.lastEvent);
+		this.onChange?.();
+		return true;
 	}
 
 	// Right after a start of the app the agents daemon may still run a session's turn that nobody follows yet: another turn would

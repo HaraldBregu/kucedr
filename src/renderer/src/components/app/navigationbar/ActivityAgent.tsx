@@ -55,7 +55,7 @@ export function ActivityAgent({
 							<Square className="fill-current" />
 						</Button>
 					)}
-					{(session.status === 'cancelled' || session.status === 'failed') && (
+					{!session.bot && (session.status === 'cancelled' || session.status === 'failed') && (
 						<Button type="button" variant="ghost" size="icon-xs" aria-label={t('activity.continue')} onClick={() => run(window.coder.resumeActivity(session.id))}>
 							<Play />
 						</Button>
