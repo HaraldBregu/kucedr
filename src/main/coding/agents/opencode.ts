@@ -302,7 +302,7 @@ const runOpencode: SdkAdapter = async (run, io) => {
 		let gap = false;
 		let sending = 0;
 		let spent = '';
-		let limited = 0;
+		const waited = new Map<string, number>();
 		let tooLong = '';
 		let grace: NodeJS.Timeout | undefined;
 		const say = (delta: string): void => {
@@ -389,7 +389,7 @@ const runOpencode: SdkAdapter = async (run, io) => {
 		const ready = new Promise<void>((resolve) => (connected = resolve));
 		const handle = (event: Event): void => {
 			if (event.type === 'server.connected') return connected();
-			if (event.type === 'session.created' && event.properties.info.parentID && family.has(event.properties.info.parentID))
+			if ((event.type === 'session.created' || event.type === 'session.updated') && event.properties.info.parentID && family.has(event.properties.info.parentID))
 				family.add(event.properties.info.id);
 			else if (event.type === 'permission.asked' && family.has(event.properties.sessionID))
 				void permit(event.properties).catch(() => undefined);
@@ -437,12 +437,13 @@ const runOpencode: SdkAdapter = async (run, io) => {
 				if (usage.inputTokens + usage.outputTokens === 0 || JSON.stringify(usage) === spent) return;
 				spent = JSON.stringify(usage);
 				io.emit(usage);
-			} else if (event.type === 'session.status' && event.properties.sessionID === session.id) {
-				const { status } = event.properties;
-				if (status.type === 'busy') clearTimeout(grace);
+			} else if (event.type === 'session.status' && family.has(event.properties.sessionID)) {
+				const { sessionID, status } = event.properties;
+				if (status.type === 'busy' && sessionID === session.id) clearTimeout(grace);
 				else if (status.type === 'retry') {
-					if (status.attempt === 1 || !limited) limited = Date.now();
-					if (status.action || status.next - limited > 300_000) fail(new Error(status.action?.message ?? status.message));
+					const limited = (status.attempt === 1 ? 0 : (waited.get(sessionID) ?? 0)) + status.next - Date.now();
+					waited.set(sessionID, limited);
+					if (status.action || limited > 300_000) fail(new Error(status.action?.message ?? status.message));
 					else if (status.attempt === 1) io.emit({ type: 'text-delta', delta: `${status.message} OpenCode tries again.\n\n` });
 				}
 			} else if (event.type === 'session.idle' && event.properties.sessionID === session.id) {
