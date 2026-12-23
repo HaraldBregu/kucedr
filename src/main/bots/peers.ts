@@ -19,7 +19,7 @@ export function botPeers(bot: Bot): string {
 		...others.map((other) => `- ${about(other, 500)}`),
 		...(sends && others.some((other) => other.harness)
 			? [
-					"A bot on a coding agent works in the workspace's files with that agent's own tools: ask it to read, write, run or fix code. When its agent needs a permission in a task you handed it, you are told; that is always the user's to give. Put the request to them in your reply, or in a task you were handed yourself to whoever handed it to you with the caller tool, and pass their answer on with bot_answer. One in a terminal puts it to the user there itself.",
+					"A bot on a coding agent works in the workspace's files with that agent's own tools: ask it to read, write, run or fix code. When its agent needs a permission in a task you handed it, you are told; that is always the user's to give. Put the request to them in your reply, or in a task you were handed yourself to whoever handed it to you with the caller tool, and pass their answer on with bot_answer.",
 				]
 			: []),
 	].join('\n');

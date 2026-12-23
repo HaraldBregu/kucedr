@@ -484,7 +484,7 @@ There are no bundled app source folders in this checkout. The built-in Workspace
 
 ### Terminal
 
-- Shells in a drawer under the chat, opened with the Terminal button in the sidebar footer, the `/` menu or Ctrl+`, and the coding agents of terminal bots in their own programs. Both split into panes, search their output and open the files and links printed in them. In zsh and bash each command shows how it ended, and its output can be copied or put in the chat's message. See [Terminal](TERMINAL.md#in-the-window).
+- Shells in a drawer under the chat, opened with the Terminal button in the sidebar footer, the `/` menu or Ctrl+`, and the coding agents of bots in their own programs. Any bot can have such terminals beside its chats: the user starts one from the bot's chat list, or the bot opens one itself for a task, which then asks before it changes files or runs commands. Both split into panes, search their output and open the files and links printed in them. In zsh and bash each command shows how it ended, and its output can be copied or put in the chat's message. See [Terminal](TERMINAL.md#in-the-window).
 
 ## 7. Privacy, storage, and security
 

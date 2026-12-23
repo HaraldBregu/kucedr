@@ -22,8 +22,9 @@ The main agent and its bots share these tools under different ids. A tool with a
 | Agent | Bot | Does |
 |---|---|---|
 | `ask` | `ask` | Pause so the user picks from options; only in a chat with the user. One to three questions, two or three options each. |
-| `subagent` | `subagent` | Delegate independent, long work to one to three subagents. They never see the chat or the skill: put every needed detail in the prompt. They have no `ask`, `skill`, `subagent`, `bot`, `caller` or `setup_*` tools. |
+| `subagent` | `subagent` | Delegate independent, long work to one to three subagents. They never see the chat or the skill: put every needed detail in the prompt. They have no `ask`, `skill`, `subagent`, `bot`, `terminal_*`, `caller` or `setup_*` tools. |
 | `bot` action `list`, `show`, `send`, `answer`, `status`, `stop` | `bot_list`, `bot_show`, `bot_send`, `bot_answer`, `bot_status`, `bot_stop` | Find bots, hand one work, answer it, follow or stop it. Only the agent has `create`, `update`, `delete`, `task` (one background task of a bot), `run` (start one now), `read` (a bot's chats, runs and memory) and `type` (into a bot's terminal), and its `stop` ends everything a bot works on. |
+| none | `terminal_open`, `terminal_stop` | A task in a terminal where a coding agent's own program works as the bot, asking the user before it writes or runs anything; not on every bot. |
 | none | `caller` | Ask whoever handed the bot its task a question or for permission. |
 
 ## Web, screen and media

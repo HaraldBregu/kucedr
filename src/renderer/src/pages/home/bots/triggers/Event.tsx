@@ -26,16 +26,13 @@ export function EventTrigger({
 		failed: t('bots.event.failed', 'Fails'),
 		command: t('bots.event.command', 'Ends a command'),
 	};
-	// Only a bot in a terminal tells of its commands.
-	const terminal = (id?: string): boolean => bots.some((bot) => (!id || bot.id === id) && bot.harness?.terminal);
 	const commands = trigger.outcome === 'command';
 	const set = (bot: string | undefined, outcome: EventStart['outcome'], command = trigger.command): void =>
 		onChange({ kind: 'event', ...(bot ? { bot } : {}), ...(outcome ? { outcome } : {}), ...(outcome === 'command' && command ? { command } : {}) });
-	const pick = (bot: string | undefined): void => set(bot, commands && !terminal(bot) ? undefined : trigger.outcome);
 	return (
 		<>
 			<BotRow title={t('bots.event.bot', 'Bot')}>
-				<Select value={trigger.bot ?? 'any'} onValueChange={(value) => value && pick(value === 'any' ? undefined : value)}>
+				<Select value={trigger.bot ?? 'any'} onValueChange={(value) => value && set(value === 'any' ? undefined : value, trigger.outcome)}>
 					<SelectTrigger className="w-auto" aria-label={t('bots.event.bot', 'Bot')}>
 						<SelectValue>{bots.find((bot) => bot.id === trigger.bot)?.name ?? anyBot}</SelectValue>
 					</SelectTrigger>
@@ -51,20 +48,18 @@ export function EventTrigger({
 			</BotRow>
 			<BotRow
 				title={t('bots.event.outcome', 'When it')}
-				hint={commands ? t('bots.triggerCommandHint', 'The task starts each time a command ends that this bot ran in its terminal. It gets the command, its exit code and the end of its output.') : t('bots.triggerEventHint', 'The task starts each time that bot ends a piece of work: a reply in a chat with you, a task handed to it or one of its own background tasks. It gets the last reply. A bot is never started by work it led to itself.')}
+				hint={commands ? t('bots.triggerCommandHint', 'The task starts each time a command ends that this bot ran in a terminal. It gets the command, its exit code and the end of its output.') : t('bots.triggerEventHint', 'The task starts each time that bot ends a piece of work: a reply in a chat with you, a task handed to it or one of its own background tasks. It gets the last reply. A bot is never started by work it led to itself.')}
 			>
 				<Select value={trigger.outcome ?? 'any'} onValueChange={(value) => value && set(trigger.bot, value === 'any' ? undefined : (value as EventStart['outcome']))}>
 					<SelectTrigger className="w-auto" aria-label={t('bots.event.outcome', 'When it')}>
 						<SelectValue>{outcomes[trigger.outcome ?? 'any']}</SelectValue>
 					</SelectTrigger>
 					<SelectContent>
-						{(Object.keys(outcomes) as (keyof typeof outcomes)[])
-							.filter((value) => value !== 'command' || commands || terminal(trigger.bot))
-							.map((value) => (
-								<SelectItem key={value} value={value}>
-									{outcomes[value]}
-								</SelectItem>
-							))}
+						{(Object.keys(outcomes) as (keyof typeof outcomes)[]).map((value) => (
+							<SelectItem key={value} value={value}>
+								{outcomes[value]}
+							</SelectItem>
+						))}
 					</SelectContent>
 				</Select>
 			</BotRow>

@@ -58,7 +58,7 @@ export interface BotTask {
 	readonly text: string;
 	// Without it the task runs only when the user or the main agent starts it.
 	readonly trigger?: BotTrigger;
-	// A bot on a coding agent: the agent the task runs on, in place of the bot's, in a terminal on a terminal bot. Its model and
+	// A bot on a coding agent: the agent the task runs on, in place of the bot's. Its model and
 	// effort, left out, are the agent's own, or the bot's when it is the bot's agent; its permissions, left out, the bot's.
 	readonly harness?: { readonly id: string; readonly modelId?: string; readonly effort?: CodingThinkingLevel; readonly toolMode?: 'coding' | 'auto' };
 	// A bot on a model: the model the task runs on, in place of the bot's, with its effort; left out, the model's own effort,
@@ -100,9 +100,9 @@ export interface Bot {
 	// whether it asks before it changes files and runs commands (coding) or not (auto); left out, they are the agent's own in Settings > Coding. It works in the workspace's files with its own tools, skills and MCP servers,
 	// so model, effort, skills and the tool lists below do not apply, and it takes no tasks from other users.
 	// plan, fast and ultra are the agent's modes of those names, used where the agent and its model have them.
-	// terminal shows the agent's own program in a terminal in place of the bot's chat. This agent is then only the default: the user
-	// may start a terminal chat on another one, and work handed to the bot and its own tasks each open a new terminal chat on it.
-	readonly harness?: { readonly id: string; readonly modelId?: string; readonly effort?: CodingThinkingLevel; readonly toolMode?: 'coding' | 'auto'; readonly terminal?: boolean } & CodingModes;
+	// A chat of any bot can be a terminal instead, which runs a coding agent's own program as the bot: the chat keeps which, and
+	// these settings are for a program of this agent.
+	readonly harness?: { readonly id: string; readonly modelId?: string; readonly effort?: CodingThinkingLevel; readonly toolMode?: 'coding' | 'auto' } & CodingModes;
 	// A voice-to-voice model that talks with the user in place of a chat model, so model and effort do not apply; never together with harness.
 	readonly voice?: { readonly providerId: string; readonly modelId: string };
 	// The speech-to-text model that writes down what the user dictates in the bot's chats; left out, it is the one in Settings.
@@ -148,7 +148,7 @@ export interface BotsApi {
 	move(id: string, workspace: string): Promise<void>;
 	copy(id: string, workspace: string): Promise<void>;
 	// Marks a chat that has not started yet as belonging to the bot; with program, a terminal chat run by that coding agent's
-	// program in place of the bot's own one, listed at once.
+	// program, listed at once.
 	start(id: string, sessionId: string, program?: TerminalProgram): Promise<void>;
 	sessions(id: string): Promise<AgentSessionSummary[]>;
 	// Starts one of the bot's background tasks now.

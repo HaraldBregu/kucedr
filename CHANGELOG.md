@@ -6,6 +6,8 @@ All notable changes to this project are documented in this file.
 
 ### Added
 
+- A bot can open a terminal by itself, where Claude Code, Codex, Pi, Cline or OpenCode does a task as that bot, with its description, memory and notes. The result, a failure or a question comes back in the chat that opened it, and the bot can go on there, answer or stop it. Such a terminal always asks you before it changes files or runs commands, also when the bot or the program is set not to ask, and shows under Needs you while it waits. A bot reaches only the terminals it opened itself, four at work at most. Bots on a coding agent have this at once, and so do new bots on a model; for the bots you have on a model, pick Terminal in their tools. OpenCode 2 works only in terminals you open.
+- Every bot can have terminals beside its chats, bots on a model too: Start terminal in its chat list opens one on the coding agent you pick. What a terminal did is in the bot's memory, so its chats know of it.
 - From a chat app such as Telegram you can work in all your workspaces. A channel starts in Personal; ask the assistant for another workspace and the chat goes on there, with its files and its bots. It tells you where it works when you ask, and asks when it is not clear which workspace you mean. The app's windows stay as they are.
 - Ask the assistant which workspaces you have, in any chat: it knows their names and folders, which one the chat works in, and which are sealed or have lost their folder.
 - From a chat app, the assistant can make, change and delete your bots. Your message is the approval: nothing asks again. When the coding agent of a bot you started from the chat app needs a permission, in a terminal too, the request comes there and your reply answers it.
@@ -35,11 +37,12 @@ All notable changes to this project are documented in this file.
 - A new terminal can start on any shell installed on your computer, terminals can be dragged into another order in the list, and one pane can be shown alone for a while.
 - Files dropped on a terminal put their paths at the prompt, and the text of all terminals can be made larger or smaller with the usual zoom keys.
 - A terminal bot's chat has Split, Find and more in its header, and each of several panes has a bar with the title of its session, to drag it, show it alone or close it. Shift+Enter writes a new line in the coding agents, and the panes are laid out again when you come back to the chat.
-- A terminal bot on Claude Code can run on any model your own Claude Code offers, and an Ultracode switch lets it split big work over many agents of its own. Both are in the bot's form and in its details in the bots window, and hold for the sessions you start or reopen from then on.
+- A bot on Claude Code has an Ultracode switch, which lets it split big work over many agents of its own, also in its terminals. While Claude is not signed in under Settings › Coding, the bot's models are those your own Claude Code offers, for its terminals. Both hold for the terminals you start or reopen from then on.
 - Settings › Shortcuts lists the terminal's keys, with new ones for a new terminal, closing one, and going to the next, the previous and the pane beside.
 
 ### Changed
 
+- A bot has two types in place of three: Model, which was called Agent, and Harness, a coding agent. Terminal is no longer a type, since a terminal is now a kind of chat that every bot can have. Your terminal bots become Harness bots and their terminals stay as they are, but work handed to them and their background tasks now run in a chat. For that their coding agent must be signed in under Settings › Coding; a sign-in in its own program counts only in a terminal.
 - The assistant and the bots start with only the core tools (files, commands, web search and web pages, subagents, skills and questions) and load the others when a task needs them, as Claude Code does. A tool stays loaded for the rest of the chat.
 - A bot has exactly the tools you pick for it. A tool added to Kucedr later stays off in the bots you already have until you pick it; the bots you have keep the tools they had. Picking a tool also picks the ones it cannot work without, such as reading a page for clicking on it. Bots can now make several replacements in one file in one step too.
 - The assistant's command tool returns less and says what it left out. The output of a command comes as one stream in the order it was printed, cut to its last 2,000 lines or 50 KB, with a note that names the file holding all of it. Checking on a running command returns only what is new since the last check. The tool that manages running commands has five actions in place of ten: list, check, read the log, send keys or text, and stop; bots lose the five tools that repeated them. A command gets no colours, no pager and no input unless it asks for a terminal.
@@ -67,6 +70,8 @@ All notable changes to this project are documented in this file.
 
 ### Fixed
 
+- A bot's terminal on OpenCode 2 starts when the bot has a model or only plans, and keeps to the bot's permissions. Terminals of OpenCode 2 shared the settings of the first one that was open.
+- When a bot's terminal cannot start, the bot is told why.
 - In a workspace where you never opened a chat, your first message starts a chat of its own. It went into the newest chat there, even a bot's.
 - A chat on a model its provider no longer offers says so and asks you to choose another.
 - A bot on a coding agent that was working when Kucedr quit is told to go on at the next start. Its turn started with no text before.

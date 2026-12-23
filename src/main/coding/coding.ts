@@ -123,7 +123,7 @@ export class Coder {
 		return key;
 	}
 	// Each check records whether the agent is signed in, so the main agent only sees signed-in agents. terminal, for Claude only: what
-	// the user's own Claude Code offers, as a terminal bot runs it, which says nothing of that.
+	// the user's own Claude Code offers, as a bot's terminal runs it, which says nothing of that.
 	async listModels(runtime?: CoderHarness, terminal = false) {
 		const selected = this.getSettings(runtime).runtime;
 		if (terminal) return this.requireHarness(selected).listModels(true);

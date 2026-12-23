@@ -1,6 +1,7 @@
 import type { Bot, BotStatus } from '../../../shared/bot';
 import type { CoderInteraction, CoderInteractionResponse } from '../../../shared/coding_types';
 import { NETWORK_BOT_ID, type RemoteBot } from '../../../shared/messaging';
+import type { TerminalProgram } from '../../../shared/terminal';
 import { botSkills } from '../../../shared/bot_skills';
 import { botTools } from '../../../shared/bot_tools';
 import { botIds } from '../../../shared/bot_ids';
@@ -29,6 +30,9 @@ export interface BotJob {
 
 export interface BotJobs {
 	send(botId: string, text: string, session: string | undefined): BotJob;
+	// The running bot opens a terminal on a coding agent's program as itself, or goes on in one it opened, and stops the work of one.
+	open(program: TerminalProgram | undefined, text: string, session: string | undefined): BotJob;
+	close(session: string): boolean;
 	// A bot's jobs, newest first: each runs in a chat of its own.
 	status(botId: string): BotJob[];
 	// What the bot works on now, whoever started it, oldest first.

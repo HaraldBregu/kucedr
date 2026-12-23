@@ -103,15 +103,14 @@ export class BotsIpc {
 			copyBot(id, String(workspace));
 			changed(currentWorkspace().id, String(workspace));
 		});
-		// With program, a terminal chat of a bot that runs on a coding agent: it is written at once, so its list shows it.
+		// With program, a terminal chat: it is written at once, so its list shows it.
 		registerCommandWithEvent(BotChannels.start, (event, id: string, sessionId: string, program?: TerminalProgram) => {
 			trusted.assert(event);
 			const workspace = currentWorkspace();
 			const bot = workspaceBots(workspace.id).find((item) => item.id === id);
 			if (!bot) throw new Error('Bot not found.');
 			if (typeof sessionId !== 'string' || !isUuid(sessionId)) throw new Error('Invalid chat id.');
-			if (program && (!terminalPrograms.some((name) => name === program) || !bot.harness?.terminal))
-				throw new Error('Invalid terminal program.');
+			if (program && !terminalPrograms.some((name) => name === program)) throw new Error('Invalid terminal program.');
 			pendingBots.set(sessionId, id);
 			if (!program) return;
 			startInfo(workspace.sessions, sessionId, { workspace: workspace.id, bot: id, program });

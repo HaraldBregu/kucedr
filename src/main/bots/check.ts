@@ -12,7 +12,6 @@ import {
 import { botSkills } from '../../shared/bot_skills';
 import { botTools } from '../../shared/bot_tools';
 import { CODING_THINKING_LEVELS } from '../../shared/coding_types';
-import { terminalPrograms } from '../../shared/terminal';
 import { codingHarnesses } from '../coding/harnesses';
 import { realPath } from '../shared/real_path';
 import { checkFolder } from './folder';
@@ -52,7 +51,7 @@ export function checkBot(input: BotInput): Omit<Bot, 'id' | 'createdAt' | 'works
 			(harness.modelId !== undefined && typeof harness.modelId !== 'string') ||
 			(harness.effort !== undefined && !CODING_THINKING_LEVELS.includes(harness.effort)) ||
 			(harness.toolMode !== undefined && harness.toolMode !== 'coding' && harness.toolMode !== 'auto') ||
-			[harness.plan, harness.fast, harness.ultra, harness.worktree, harness.terminal].some((mode) => mode !== undefined && typeof mode !== 'boolean') ||
+			[harness.plan, harness.fast, harness.ultra, harness.worktree].some((mode) => mode !== undefined && typeof mode !== 'boolean') ||
 			(harness.retries !== undefined && (!Number.isInteger(harness.retries) || harness.retries < 1 || harness.retries > 50)))
 	)
 		throw new Error('Invalid bot coding agent.');
@@ -75,11 +74,9 @@ export function checkBot(input: BotInput): Omit<Bot, 'id' | 'createdAt' | 'works
 	const tasks = (input.tasks ?? []).map(checkTask);
 	const skills = botSkills(input);
 	if (new Set(tasks.map((task) => task.id)).size !== tasks.length) throw new Error('Invalid background tasks.');
-	// A task picks within the bot's kind: a model on a bot on a model, a coding agent on one on an agent, a program on a terminal bot.
+	// A task picks within the bot's kind: a model on a bot on a model, a coding agent on one on an agent.
 	if (tasks.some((task) => (task.model && harness) || (task.harness && !harness)))
 		throw new Error(harness ? 'A bot on a coding agent runs its tasks on a coding agent, not a model.' : 'A bot on a model runs its tasks on a model, not a coding agent.');
-	if (harness?.terminal && tasks.some((task) => task.harness && !terminalPrograms.some((name) => name === task.harness?.id)))
-		throw new Error(`A terminal bot's task runs on one of ${terminalPrograms.join(', ')}.`);
 	return {
 		name,
 		...(detail ? { detail } : {}),
@@ -93,7 +90,7 @@ export function checkBot(input: BotInput): Omit<Bot, 'id' | 'createdAt' | 'works
 			...(avatar.file ? { file: avatar.file } : {}),
 		},
 		...(harness
-			? { harness: { id: harness.id, ...(harness.modelId ? { modelId: harness.modelId } : {}), ...(harness.effort ? { effort: harness.effort } : {}), ...(harness.toolMode ? { toolMode: harness.toolMode } : {}), ...(harness.plan ? { plan: true } : {}), ...(harness.fast ? { fast: true } : {}), ...(harness.ultra ? { ultra: true } : {}), ...(harness.worktree ? { worktree: true } : {}), ...(harness.terminal ? { terminal: true } : {}), ...(harness.retries ? { retries: harness.retries } : {}) } }
+			? { harness: { id: harness.id, ...(harness.modelId ? { modelId: harness.modelId } : {}), ...(harness.effort ? { effort: harness.effort } : {}), ...(harness.toolMode ? { toolMode: harness.toolMode } : {}), ...(harness.plan ? { plan: true } : {}), ...(harness.fast ? { fast: true } : {}), ...(harness.ultra ? { ultra: true } : {}), ...(harness.worktree ? { worktree: true } : {}), ...(harness.retries ? { retries: harness.retries } : {}) } }
 			: voice?.providerId && voice.modelId
 				? { voice: { providerId: voice.providerId, modelId: voice.modelId } }
 				: {

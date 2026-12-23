@@ -523,7 +523,7 @@ controls each one from Activity.
 ## OpenCode built 2026-12-16
 
 OpenCode is a fifth harness, run through `@opencode-ai/sdk` ([agents/opencode.ts](../src/main/coding/agents/opencode.ts))
-and as a terminal bot's program ([terminal/opencode.ts](../src/main/terminal/opencode.ts)).
+and as the program of a bot's terminal ([terminal/opencode.ts](../src/main/terminal/opencode.ts)).
 
 - **The user's own OpenCode.** Unlike the other harnesses, it shares the sign-ins, settings and sessions of the
   installed `opencode` command, as the OpenCode plugin did on 2026-12-04: sign-in in Settings > Coding writes
@@ -540,11 +540,15 @@ and as a terminal bot's program ([terminal/opencode.ts](../src/main/terminal/ope
   that nobody can answer. Effort is the model's nearest variant. A correction is one more message, which
   OpenCode takes at its next step; the turn ends at the session's idle, two seconds later when a correction
   was still on its way.
-- **Terminal bots** get the bot's prompt as an instructions file only the user can read, a plugin that reports
+- **Bots' terminals** get the bot's prompt as an instructions file only the user can read, a plugin that reports
   turns, permission waits and questions to the hook server and adds changed notes to a message, effort as the
   agent's variant, Ask as `ask` for edits, commands and the web, and the notes folder outside the project
   allowed. A chat resumes its session only when OpenCode's database has it, since OpenCode refuses to start on
   one it lacks.
+- **OpenCode 2** (checked 2026-12-23 with 2.6.7 in a terminal): it has no `--model` and `--agent`, so the model goes
+  in with the settings and a plan is kept by the permissions alone; it does not load the app's plugin, so turns,
+  waits and the bot's memory notes do not reach the app or it, and a bot cannot open such a terminal itself. The
+  model list in the app asks its server for something it does not know and stays empty.
 - Checked outside the app against the installed opencode 1.15.12 and a scripted model: every mode, approvals,
   corrections, stop, questions, provider errors, API-key sign-in and sign-out, an OAuth start cancelled, the
   real terminal launch with the hook server in a PTY, and workers killed during the server's start. Not run in

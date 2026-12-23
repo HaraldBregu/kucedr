@@ -1,6 +1,6 @@
 # Bot tools
 
-What a bot on a model can use, how `tools`, `toolsAsk` and `mcp` set it, and what to give for which job. A bot on a coding agent has that agent's tools instead, and none of these fields apply; of the app's tools it has only those for other bots, `caller` and `setup`.
+What a bot on a model can use, how `tools`, `toolsAsk` and `mcp` set it, and what to give for which job. A bot on a coding agent has that agent's tools instead, and none of these fields apply; of the app's tools it has only those for other bots, `terminal_open`, `terminal_stop`, `caller` and `setup`.
 
 ## How a bot sees its tools
 
@@ -35,6 +35,7 @@ Add only what the job needs:
 | Add | For |
 |---|---|
 | `search_web`, `fetch_web_page` | Looking things up on the web. |
+| `terminal` | Opening a coding agent's own program in a terminal for a task, such as Claude Code or Codex for a change in the code. It asks the user before it writes or runs anything. See `harness.md`. |
 | `use_web_browser` | Clicking through sites, forms and sign-ins in the browser pane. Only to read pages: `web_browser_open`, `web_browser_snapshot`. |
 | `use_computer` | Driving apps on the user's screen. Only when the user asks for it. |
 | `knowledge` | Searching the user's indexed documents. |

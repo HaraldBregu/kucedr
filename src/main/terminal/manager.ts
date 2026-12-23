@@ -281,6 +281,7 @@ export class PtyManager {
 				)
 			: undefined;
 		const bot = request.program && request.session ? await this.launch?.(request.program, request.session, environment, daemon?.port) : undefined;
+		if (request.program && request.session && !bot) throw new Error('The bot of this terminal was not found.');
 		const marks = program ? undefined : integrate(shell, environment);
 		const detectedShell = program ? { executable: program, args: bot?.args ?? [] } : { executable: shell.executable, args: marks?.args ?? [] };
 		const createdAt = Date.now();
