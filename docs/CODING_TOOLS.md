@@ -538,7 +538,10 @@ and as the program of a bot's terminal ([terminal/opencode.ts](../src/main/termi
   else CLAUDE.md, of every folder up to the home folder go in as instructions. OpenCode 1.19 runs the plugins in
   them all the same, so a run that asks, plans or only reads does not start in a folder that has some, and says so.
 - **Permissions** are the session's own rules, which come after OpenCode's and the user's: read only and plan
-  keep only the reading tools, full access allows everything, Ask asks Kucedr for every other tool. A refusal
+  keep only the reading tools, full access allows everything, Ask asks Kucedr for every other tool. A subagent has
+  a session of its own, which takes over only what these rules deny, and what the user's settings allow after their
+  rule for all tools, or give to one agent, comes after Kucedr's. So a run that asks looks at the rules of every agent
+  first, and starts OpenCode again with `ask` for those that could act unasked. A refusal
   carries a reason, so OpenCode goes on without the tool. OpenCode's questions go to the chat or are answered
   that nobody can answer. Effort is the model's nearest variant. A correction is one more message, which
   OpenCode takes at its next step; the turn ends at the session's idle, two seconds later when a correction
@@ -576,8 +579,10 @@ Found by an audit of all bots and checked by reading and typecheck, most of it n
 - **Cline** gets the folder it works in, opens pictures, stops after as many failed turns in a row as its Retries
   say (six when not set), and shortens its conversation when the model's context is full
   (`coding/agents/shorten.ts`): what the user wrote and the newest rest stay, of what came before only what the
-  agent said. Its worktree stays when its chat is cleared while it holds changes that are not committed or
-  commits on no branch. A folder that git ignores gets none, since git would not see what is made there.
+  agent said. The results of its last calls always stay, cut in the middle when they are too long. Its worktree
+  stays when its chat is cleared while it holds changes that are not committed or commits on no branch. A folder that
+  git ignores gets none, nor one in which it ignores new files that it would take at the root of the repository, since
+  git would not see what is made there.
 - **Requests** of a turn go to the chat that handed the work over one at a time, and name the page, search or
   notebook they are for.
 - **Pictures with a goal** are refused on Codex, which drops them.

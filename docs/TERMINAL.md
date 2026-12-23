@@ -81,7 +81,8 @@ Main never types behind what the user has started to write: after two minutes th
 message waits until that is sent, or cleared with Ctrl+U. A question or permission the program shows is
 the user's to answer: a program that shows nothing of the pasted text has one up, so no Enter follows
 and the user is told that it waits. An answer they began and left halfway shows as waiting again after
-30 quiet seconds. A message the program has not taken yet is given again after a restart of the app.
+30 quiet seconds. A message the program has not taken yet is given again after a restart of the app, and
+a result or a question once more to the chat's next program when this one closes before it has taken it.
 
 Work the app gave a chat ends with the turn that took it, as failed when that turn failed or its program
 exited first. When the user stops that turn, or the program goes quiet for 30 seconds in the middle of
