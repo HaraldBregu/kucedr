@@ -334,7 +334,6 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 				since: new Date().toISOString(),
 			}
 		);
-		sendToWorkspace(workspace.id, AgentChannels.sessionsChanged);
 		// A turn in a chat with the user ends like a task for the bots that wait for this one; a turn that was stopped starts nothing.
 		// Tasks handed over and the bot's own tasks tell of their end where they settle.
 		record.ended = (reply, stop, failed) => {
@@ -434,6 +433,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		if (!status) this.tries.delete(session);
 		this.saveWork();
 		this.keepAwake();
+		sendToWorkspace(listBots().find((item) => item.id === bot)?.workspace ?? DEFAULT_WORKSPACE, AgentChannels.sessionsChanged);
 	}
 
 	// The computer stays awake while a bot works, not while all it does is wait for the user, unless the answer comes from a chat
@@ -1563,11 +1563,12 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 	// The workspace's chats with bots, or with one of them, those they were handed or started themselves included.
 	listSessions(bot?: string): AgentSessionSummary[] {
 		const { id, sessions } = currentWorkspace();
+		const working = new Set([...botLoops.values()].flat().map((loop) => loop.session));
 		return this.listed('main', listSessions(sessions, 'main', id, bot ?? true, this.ids()), (session) => {
 			if (bot && sessionBot(sessions, session)?.id !== bot) return undefined;
 			const delegatedBy = delegatedSessions.get(session);
 			return delegatedBy ? { delegatedBy } : {};
-		});
+		}).map((chat) => (working.has(chat.id) ? { runStatus: 'running', ...chat } : chat));
 	}
 
 	override async archiveSession(sessionId: string, archived: boolean): Promise<void> {
