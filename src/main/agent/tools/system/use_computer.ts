@@ -5,7 +5,7 @@ import { driverCall, driverPid, DRIVER_SESSION } from '../../../computer/driver'
 import { screenshot } from '../../../computer/screenshot';
 import { pointer } from '../../../computer/pointer';
 import { ownsPoint } from '../../../computer/own';
-import { getComputerUse } from '../../../settings_store';
+import { requireComputerUse } from '../../../computer/enabled';
 import { allowChat } from '../../../computer/allowed';
 import { computerHolder, holdComputer, releaseComputer } from '../../../computer/lease';
 import { executionScope } from '../../execution/scope';
@@ -147,8 +147,7 @@ export const useComputerTool = tool({
 		seconds: z.number().min(0.1).max(30).optional().describe('wait: how long. Default 1.'),
 	}),
 	execute: async (input, signal) => {
-		if (!getComputerUse())
-			throw new Error('Computer use is off. The user can turn it on in Settings → Computer use.');
+		requireComputerUse();
 		const scope = executionScope.getStore();
 		const chat = scope?.sessionId ?? '';
 		const holder = computerHolder();

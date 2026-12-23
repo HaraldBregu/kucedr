@@ -1,4 +1,5 @@
 import { utilityProcess, type UtilityProcess } from 'electron';
+import { requireComputerUse } from './enabled';
 import { DRIVER_ENV } from './env';
 import { releaseComputer } from './lease';
 import { workerPath } from '../shared/worker_path';
@@ -47,6 +48,7 @@ function start(): UtilityProcess {
 // the driver is stopped, so nothing it was doing goes on.
 export function driverCall(tool: string, args: Record<string, unknown>, signal?: AbortSignal): Promise<DriverReply> {
 	signal?.throwIfAborted();
+	requireComputerUse();
 	child ??= start();
 	const id = ++next;
 	const running = child;
