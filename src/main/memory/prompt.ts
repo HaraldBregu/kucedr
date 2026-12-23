@@ -84,10 +84,11 @@ export function promptMemory(markdown: string, query: string): string {
 		.join('\n')
 		.slice(0, 4000);
 	return [
-		lines
-			.map((item) => item.text)
-			.join('\n')
-			.trimEnd(),
+		lines.some((item) => !/^(?:#{1,6}\s.*)?$/.test(item.text.trim())) &&
+			lines
+				.map((item) => item.text)
+				.join('\n')
+				.trimEnd(),
 		relevant && '## Summaries\n' + relevant,
 	]
 		.filter(Boolean)
