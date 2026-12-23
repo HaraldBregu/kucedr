@@ -1,0 +1,11 @@
+NSMicrophoneUsageDescription = "Kucedr usa il microfono per la dettatura, le chat vocali, le registrazioni che avvii e le pagine web che autorizzi. Anche i programmi che esegui nel suo terminale possono usarlo.";
+NSCameraUsageDescription = "Kucedr usa la fotocamera per i video che gli chiedi di registrare e per le pagine web che autorizzi. Anche i programmi che esegui nel suo terminale possono usarla.";
+NSAudioCaptureUsageDescription = "Un programma che esegui in Kucedr vuole registrare l'audio di questo Mac.";
+NSAppleEventsUsageDescription = "Un programma che esegui in Kucedr vuole controllare un'altra app.";
+NSLocalNetworkUsageDescription = "Kucedr si collega ai dispositivi della tua rete che hai configurato, come un server di modelli, un archivio o una pagina web. Anche i programmi che esegui in Kucedr possono farlo.";
+NSBluetoothAlwaysUsageDescription = "Un programma che hai aperto in Kucedr vuole usare il Bluetooth. Kucedr non lo usa.";
+NSDocumentsFolderUsageDescription = "Kucedr, o un programma che esegui al suo interno, ha bisogno di file nella cartella Documenti.";
+NSDesktopFolderUsageDescription = "Kucedr, o un programma che esegui al suo interno, ha bisogno di file sulla Scrivania.";
+NSDownloadsFolderUsageDescription = "Kucedr salva qui i file che scarichi. Anche i programmi che esegui al suo interno possono averne bisogno.";
+NSRemovableVolumesUsageDescription = "Kucedr, o un programma che esegui al suo interno, ha bisogno di file su un disco rimovibile.";
+NSNetworkVolumesUsageDescription = "Kucedr, o un programma che esegui al suo interno, ha bisogno di file su un disco di rete.";

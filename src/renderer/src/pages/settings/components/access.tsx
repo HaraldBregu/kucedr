@@ -56,9 +56,9 @@ export function SystemAccess({ ids }: { readonly ids?: readonly GrantId[] }): Re
 		if (!status) return null;
 		if (status === 'granted')
 			return <Badge variant="secondary">{t('settings.access.allowed')}</Badge>;
-		if (status === 'restricted')
+		if (status === 'restricted' && IS_MAC)
 			return <Badge variant="outline">{t('settings.access.restricted')}</Badge>;
-		const blocked = grant.tellsRefusal && status === 'denied';
+		const blocked = grant.tellsRefusal && (status === 'denied' || status === 'restricted');
 		const manual = blocked || sent.includes(grant.id);
 		const label = manual
 			? t(IS_MAC ? 'settings.access.openMac' : 'settings.access.openWindows')
@@ -121,9 +121,7 @@ export function SystemAccess({ ids }: { readonly ids?: readonly GrantId[] }): Re
 				)}
 			</SettingsPanel>
 			{IS_MAC && !ids && (
-				<p className="px-3 text-xs leading-4 text-muted-foreground">
-					{t('settings.access.later')}
-				</p>
+				<p className="px-3 text-xs leading-4 text-muted-foreground">{t('settings.access.later')}</p>
 			)}
 		</div>
 	);

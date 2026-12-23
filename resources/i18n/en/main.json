@@ -1252,7 +1252,7 @@
 			"sandboxSetup": "Set up sandbox",
 			"sandboxSettingUp": "Setting up…",
 			"sandboxRecheck": "Check again",
-			"sandboxSetupHint": "Windows will request administrator approval once.",
+			"sandboxSetupHint": "Windows asks an administrator to allow srt-win.exe, publisher unknown. If no window opens, click the blinking shield in the taskbar.",
 			"sandboxSetupFailed": "Could not set up the sandbox.",
 			"sandboxStates": {
 				"ready": "Ready",
@@ -1316,6 +1316,12 @@
 				"approve_always": "Always allowed",
 				"deny": "Denied",
 				"reject": "Rejected"
+			},
+			"sandboxHelp": {
+				"setup": "The agent can run commands only after this setup. It adds a hidden Windows account, srt-sandbox, which runs them apart from your own and has no direct network access.",
+				"missing": "The agent cannot run commands yet, because programs are missing. Install them, then check again:\n\nsudo apt install bubblewrap socat ripgrep\n\nOn Fedora: sudo dnf install bubblewrap socat ripgrep",
+				"blocked": "This system does not let Kucedr start the sandbox, so the agent cannot run commands. On Ubuntu, install Kucedr from the .deb package, which brings the permission it needs. Everything else works.\n\n{{detail}}",
+				"helper": "The security settings of this system stop the sandbox, so the agent cannot run commands. Everything else works.\n\n{{detail}}"
 			}
 		},
 		"coding": {

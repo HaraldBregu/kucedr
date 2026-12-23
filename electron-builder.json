@@ -70,10 +70,17 @@
 		"icon": "./resources/icons/mac/icon.icns",
 		"extendInfo": {
 			"LSApplicationCategoryType": "public.app-category.utilities",
-			"NSMicrophoneUsageDescription": "Kucedr needs access to your microphone for audio recording features.",
-			"NSCameraUsageDescription": "Kucedr needs access to your camera for video recording features.",
-			"NSBluetoothAlwaysUsageDescription": "Kucedr needs access to Bluetooth to connect and manage Bluetooth devices.",
-			"NSBluetoothPeripheralUsageDescription": "Kucedr needs access to Bluetooth peripherals for device connectivity.",
+			"NSMicrophoneUsageDescription": "Kucedr uses the microphone for dictation, voice chats, recordings you start and web pages you allow. Programs you run in its terminal may use it too.",
+			"NSCameraUsageDescription": "Kucedr uses the camera for videos you ask it to record and for web pages you allow. Programs you run in its terminal may use it too.",
+			"NSAudioCaptureUsageDescription": "A program you run in Kucedr wants to record the sound of this Mac.",
+			"NSAppleEventsUsageDescription": "A program you run in Kucedr wants to control another app.",
+			"NSLocalNetworkUsageDescription": "Kucedr connects to devices on your network that you set up, such as a model server, a storage server or a web page. Programs you run in Kucedr may do so too.",
+			"NSBluetoothAlwaysUsageDescription": "A program you opened in Kucedr wants to use Bluetooth. Kucedr itself does not use it.",
+			"NSDocumentsFolderUsageDescription": "Kucedr, or a program you run in it, needs files in your Documents folder.",
+			"NSDesktopFolderUsageDescription": "Kucedr, or a program you run in it, needs files on your Desktop.",
+			"NSDownloadsFolderUsageDescription": "Kucedr saves files you download here. Programs you run in it may need this folder too.",
+			"NSRemovableVolumesUsageDescription": "Kucedr, or a program you run in it, needs files on a removable disk.",
+			"NSNetworkVolumesUsageDescription": "Kucedr, or a program you run in it, needs files on a network disk.",
 			"CFBundleDocumentTypes": [
 				{
 					"CFBundleTypeName": "Kucedr File",
@@ -105,6 +112,7 @@
 		"notarize": false,
 		"type": "distribution",
 		"extraResources": [
+			{ "from": "./resources", "to": ".", "filter": ["it.lproj/**"] },
 			{
 				"from": "./resources",
 				"to": "resources",
@@ -185,7 +193,6 @@
 			"libxss1",
 			"libasound2",
 			"libatk-bridge2.0-0",
-			"libgdk-pixbuf2.0-0",
 			"libx11-xcb1",
 			"libxcomposite1",
 			"libxdamage1",
@@ -198,7 +205,10 @@
 			"libcups2",
 			"libexpat1",
 			"libpulse0",
-			"libv4l-0",
+			"libnotify4",
+			"libsecret-1-0",
+			"libgbm1",
+			"xdg-utils",
 			"bubblewrap",
 			"socat",
 			"ripgrep"

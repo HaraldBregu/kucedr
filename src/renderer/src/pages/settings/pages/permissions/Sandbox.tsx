@@ -56,6 +56,7 @@ const Sandbox: React.FC = () => {
 
 	const ready = status?.state === 'ready';
 	const canSetup = status?.platform === 'win32' && status.state === 'setup_required';
+	const help = canSetup ? 'setup' : status?.cause;
 	const label = busy
 		? t('settings.permissions.sandboxChecking')
 		: status
@@ -76,8 +77,12 @@ const Sandbox: React.FC = () => {
 				<Badge variant={ready ? 'secondary' : 'outline'}>{label}</Badge>
 			</CardHeader>
 			<CardContent className="space-y-3 px-4!">
-				{status?.message && (
-					<p className="whitespace-pre-line text-xs text-muted-foreground">{status.message}</p>
+				{(help || status?.message) && (
+					<p className="whitespace-pre-line text-xs text-muted-foreground">
+						{help
+							? t(`settings.permissions.sandboxHelp.${help}`, { detail: status?.message })
+							: status?.message}
+					</p>
 				)}
 				{error && <p className="text-xs text-destructive">{error}</p>}
 				{canSetup && (

@@ -49,6 +49,8 @@ app.on('open-url', (event, url) => {
 	if (!authLinks.push(url)) pluginLinks.push(url);
 });
 
+if (process.platform === 'win32' && app.isPackaged) app.setAppUserModelId('com.kucedr.kucedr');
+
 if (!app.requestSingleInstanceLock()) {
 	app.quit();
 } else {

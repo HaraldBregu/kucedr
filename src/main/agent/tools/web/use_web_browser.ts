@@ -131,6 +131,7 @@ async function ensureStarted(signal?: AbortSignal): Promise<BrowserContext> {
 				`--host-resolver-rules=${process.platform === 'win32' ? ONION_RULES : `${ONION_RULES}, ${sinkhole()}`}`,
 				`--webrtc-ip-handling-policy=${webrtc(false)}`,
 				`--disable-features=${DISABLED_FEATURES.join(',')}`,
+				'--disable-blink-features=WebBluetooth,Serial',
 			],
 		}).then(async (launched) => {
 			if (session.closed || signal?.aborted) {

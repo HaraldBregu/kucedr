@@ -307,16 +307,15 @@ export function setupMediaPermissionHandlers(appRegistry: AppRegistry): void {
 					})
 					.catch(() => {
 						callback({});
+						if (process.platform === 'linux') return;
 						showDisplayCaptureMessage(parentWindow, {
 							type: 'error',
 							title: 'Desktop Capture Unavailable',
 							message: 'Kucedr could not access desktop capture.',
 							detail:
-								process.platform === 'linux'
-									? 'On Wayland, check PipeWire and xdg-desktop-portal. On X11, verify that the desktop session exposes the display to Electron.'
-									: process.platform === 'darwin'
-										? 'Allow Screen Recording for Kucedr in Settings > Permissions, then reopen Kucedr.'
-										: 'Close other capture sessions and try again.',
+								process.platform === 'darwin'
+									? 'Allow Screen Recording for Kucedr in Settings > Permissions, then reopen Kucedr.'
+									: 'Close other capture sessions and try again.',
 							buttons: ['OK'],
 						});
 					});

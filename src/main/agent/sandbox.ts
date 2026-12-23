@@ -40,6 +40,8 @@ import { isRedirected } from './permissions/redirected';
 import { readPolicy } from './sandbox/policy';
 import { toolFolders } from './sandbox/tools';
 import { makeParents } from './sandbox/parents';
+import { probe } from './sandbox/probe';
+import { shareApp } from './sandbox/share';
 
 const WINDOWS_SANDBOX_GUIDANCE =
 	'Open Settings > Permissions and complete Windows sandbox setup; administrator or IT approval may be required. Chat and non-command tools remain available.';
@@ -139,6 +141,8 @@ export class ExecSandbox {
 		const hosts = [...refused];
 		refused.clear();
 		const annotated = SandboxManager.annotateStderrWithSandboxFailures(commandId, stderr);
+		if (/^(?:bwrap|apply-seccomp): /.test(stderr))
+			return `${stderr}\nThe command sandbox cannot start on this computer. Tell the user to open Settings > Permissions.`;
 		const output = stderr.replaceAll('\r', '');
 		const named = (text: string): boolean =>
 			text
@@ -260,9 +264,13 @@ export class ExecSandbox {
 				return {
 					state: process.platform === 'win32' ? 'setup_required' : 'unavailable',
 					platform: process.platform,
+					...(process.platform === 'linux' ? { cause: 'missing' as const } : {}),
 					message: `${[...dependencies.errors, ...dependencies.warnings].join('\n')}\n${guidance}`,
 				};
 			}
+			const failure =
+				process.platform === 'linux' ? await probe(this.vendoredSeccompPath()) : undefined;
+			if (failure) return { state: 'unavailable', platform: process.platform, ...failure };
 			return { state: 'ready', platform: process.platform };
 		} catch (error) {
 			return {
@@ -317,6 +325,7 @@ export class ExecSandbox {
 				await this.stopChildren();
 				await SandboxManager.reset();
 			}
+			if (process.platform === 'win32') await shareApp();
 			try {
 				await SandboxManager.initialize(config, egress);
 			} catch (cause) {
