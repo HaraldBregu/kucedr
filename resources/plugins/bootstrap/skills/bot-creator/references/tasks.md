@@ -15,7 +15,7 @@ Work a bot does by itself, each task in a chat of its own. Set them in `tasks` o
 - `id`: only on update, for a task that stays, from `show`. Never on create.
 - At most 20 tasks per bot.
 
-A task runs with every tool the bot has, without asking: tools in `toolsAsk` run too. `ask` is not available. Several tasks of a bot can run at once, beside its chats; the same task does not start again while it runs. A task that failed three times in a row is paused until a run the user or you start goes well.
+A task runs with every tool the bot has, without asking: tools in `toolsAsk` run too. `ask` is not available. Some calls need the user's yes each time and are refused in a task: seeing or using the screen, starting a recording, a site sign-in, and work for a bot on another machine. They work only in the user's own chat with the bot. Several tasks of a bot can run at once, beside its chats; the same task does not start again while it runs. A task that failed three times in a row is paused until a run the user or you start goes well.
 
 ## Triggers
 

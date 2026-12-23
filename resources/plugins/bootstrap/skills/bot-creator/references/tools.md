@@ -49,6 +49,8 @@ Add only what the job needs:
 
 A model picks the right tool less well from a long list. A bot that needs the browser rarely also needs the computer.
 
+Using the computer asks the user once in each chat, and starting a recording asks every time. Nobody can answer in a background task or in work handed to the bot, so both are refused there.
+
 ## Always on, never on
 
 - Always on: `ask` (only in a chat with the user), `memory` (except in a task from another user), and `caller` when another agent handed it the work. `setup`, which reads and changes the bot's own background tasks, is there in a chat with the user.
@@ -58,7 +60,7 @@ A model picks the right tool less well from a long list. A bot that needs the br
 
 ## toolsAsk
 
-Tool ids that ask the user before each use in a chat with them, such as `["bash", "web_browser_click"]`. Nobody is there to answer in the bot's background work, so there they run without asking; in a task from another user they are refused. Use it for tools the user wants to watch, not as a substitute for leaving a tool out.
+Tool ids that ask the user before each use in a chat with them, such as `["bash", "web_browser_click"]`. Nobody is there to answer in the bot's background work, so there they run without asking; in a task from another user and in the bot's terminals they are refused. Use it for tools the user wants to watch, not as a substitute for leaving a tool out.
 
 ## mcp
 

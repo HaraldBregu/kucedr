@@ -128,7 +128,7 @@ Delete only when the user asked for it. Name the bots and say that their memory 
 - A field beside `action` is refused: a bot's own fields go inside `properties`, or inside each entry of `bots` or `updates`.
 - A bot has only the tools in `tools`. A main tool id (`use_web_browser`) gives all its functions, a function id (`web_browser_click`) only that one. `show` lists them as function ids.
 - A bot never has `task` or `profile`; it keeps its own background tasks with its `setup` tool. `memory` and `ask` are always on.
-- Giving `model` on update takes the bot off its coding agent, and giving `model` or `harness` drops a voice model set in its settings.
+- Giving `model` on update takes the bot off its coding agent.
 - A bot cannot hand work back up the line that reached it: `bot_send` offers no bot already working on this conversation, the caller included. A helper answers its caller in its reply, or asks it with `caller`.
 - There is no action that lists the coding agents. A wrong `harness.id` is refused with the ones the app knows, a wrong `modelId` with that agent's models: offer those to the user. An agent that is not signed in is refused: the user signs in under Settings → Coding first.
 
