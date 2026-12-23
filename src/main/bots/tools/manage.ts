@@ -12,6 +12,7 @@ import {
 } from '../../../shared/bot';
 import { withNeeds } from '../../../shared/bot_needs';
 import { botSkills } from '../../../shared/bot_skills';
+import { BOT_SPLITS } from '../../../shared/bot_splits';
 import { BOT_TOOL_IDS, botTools } from '../../../shared/bot_tools';
 import { botIds } from '../../../shared/bot_ids';
 import { CODING_THINKING_LEVELS } from '../../../shared/coding_types';
@@ -168,6 +169,11 @@ export async function manage(
 		const unknown = (tools ?? []).filter((id) => !botIds([id]).some((own) => BOT_TOOL_IDS.includes(own)));
 		if (unknown.length) throw new Error(`${action}: a bot cannot be given ${unknown.map((id) => `"${id}"`).join(', ')} in tools. It takes ${BOT_TOOL_IDS.join(', ')}, or a tool id of yours for all its functions; MCP tools go in mcp.`);
 	};
+	const askIds = (ids: readonly string[] | undefined, kept: readonly string[] = []): string[] | undefined => {
+		const unknown = (ids ?? []).filter((id) => !id.startsWith('mcp__') && !kept.includes(id) && !botIds([id]).some((own) => BOT_TOOL_IDS.includes(own) || BOT_SPLITS.some((split) => split.id === own)));
+		if (unknown.length) throw new Error(`${action}: no tool of a bot has the id ${unknown.map((id) => `"${id}"`).join(', ')}, so it cannot ask first.`);
+		return ids?.flatMap((id) => (id.startsWith('mcp__') ? mcpIds([id], kept) : [id]));
+	};
 	const bots = workspaceBots(workspace.id);
 	const changed = (): void => {
 		listenBots();
@@ -186,7 +192,7 @@ export async function manage(
 			checkSkills(rest.skills);
 			checkTools(rest.tools);
 			if (rest.tasks?.some((task) => task.id)) throw new Error('create: a new bot has no tasks yet, so leave id out of its tasks.');
-			return checkBot({ skills: [], ...rest, harness: rest.harness ?? undefined, folder: rest.folder ?? undefined, tools: rest.tools && withNeeds(rest.tools), mcp: rest.mcp && mcpIds(rest.mcp), name, description, avatar: { from: color, to: color, angle: 0, shadow: shadow ?? 'none', image, ...(picture ? { file: picture } : {}) } });
+			return checkBot({ skills: [], ...rest, harness: rest.harness ?? undefined, folder: rest.folder ?? undefined, tools: rest.tools && withNeeds(rest.tools), mcp: rest.mcp && mcpIds(rest.mcp), toolsAsk: askIds(rest.toolsAsk), name, description, avatar: { from: color, to: color, angle: 0, shadow: shadow ?? 'none', image, ...(picture ? { file: picture } : {}) } });
 		});
 		const made = inputs.map((input) => createBot(input));
 		changed();
@@ -226,11 +232,11 @@ export async function manage(
 			effort: current.effort,
 			transcription: current.transcription,
 			skills: botSkills(current),
-			toolsAsk: botIds(current.toolsAsk),
 			online: current.online,
 			tasks: current.tasks,
 			...rest,
-			mcp: rest.mcp ? mcpIds(rest.mcp) : current.mcp,
+			mcp: rest.mcp ? mcpIds(rest.mcp, current.mcp) : current.mcp,
+			toolsAsk: rest.toolsAsk ? askIds(rest.toolsAsk, botIds(current.toolsAsk)) : botIds(current.toolsAsk),
 			tools: rest.tools ? withNeeds(rest.tools) : botTools(current),
 			folder: rest.folder === null ? undefined : (rest.folder ?? current.folder),
 			// A model given without a coding agent means the bot goes back to a model.
