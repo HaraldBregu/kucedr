@@ -1137,8 +1137,12 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 	// chain: the bots whose runs led to that work; a bot in it is not started by its end.
 	private ended(botId: string, workspaceId: string, session: string, chain: readonly string[], startedAt: number, reply?: string, failure?: string, task?: string, endedAt = Date.now()): void {
 		// Its own tasks record their runs where they settle; any other work ends a run here, so a later success clears an earlier failure.
-		if (!task) {
-			recordRun(botId, { at: new Date(endedAt).toISOString(), session, trigger: 'manual', durationMs: endedAt - startedAt, ...(failure ? { error: failure } : {}) });
+		// A later turn in the chat of a task's latest run, such as one a result woke, is still that run.
+		const at = new Date(endedAt).toISOString();
+		const last = task ? listBots().find((bot) => bot.id === botId)?.runs?.find((run) => run.task === task) : undefined;
+		const run = last?.session === session ? last : undefined;
+		if (run?.at !== at) {
+			recordRun(botId, { at, session, ...(run ? { task, trigger: run.trigger } : { trigger: 'manual' }), durationMs: endedAt - startedAt, ...(failure ? { error: failure } : {}) });
 			sendToWorkspace(workspaceId, AgentChannels.sessionsChanged);
 		}
 		emit(failure ? 'bot.failed' : 'bot.finished', `bot/${botId}`, {
