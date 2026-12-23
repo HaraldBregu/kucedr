@@ -275,11 +275,6 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 					// What the user or the folder allows this agent would come before the rules for all.
 					...(bot.asks ? { permission } : {}),
 				};
-				const rules = Object.entries(permission).flatMap(([name, action]) =>
-					typeof action === 'string'
-						? [{ permission: name, pattern: '*', action }]
-						: Object.entries(action).map(([pattern, item]) => ({ permission: name, pattern, action: item }))
-				);
 				return {
 					args: [
 						...(resume ? ['--session', resume] : []),
@@ -290,7 +285,7 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 					],
 					env: {
 						...own,
-						...(bot.asks ? { OPENCODE_DISABLE_PROJECT_CONFIG: '1', KUCEDR_TERMINAL_RULES: JSON.stringify(rules) } : {}),
+						...(bot.asks ? { OPENCODE_DISABLE_PROJECT_CONFIG: '1', KUCEDR_TERMINAL_RULES: JSON.stringify(permission) } : {}),
 						OPENCODE_CONFIG_CONTENT: JSON.stringify({
 							instructions: [instructions, ...(bot.asks ? opencodeInstructions(bot.folder) : [])],
 							...(shares && modelId ? { model: modelId } : {}),
