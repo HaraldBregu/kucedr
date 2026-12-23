@@ -161,7 +161,6 @@
 				"Type": "Application",
 				"Name": "Kucedr",
 				"Comment": "Your desktop AI copilot for everyday tasks",
-				"Icon": "kucedr",
 				"Terminal": false,
 				"Categories": "Office;WordProcessor;AI;",
 				"MimeType": "application/x-kucedr-document;",
