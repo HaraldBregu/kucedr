@@ -887,10 +887,6 @@ export interface AppInvokeChannelMap {
 		args: [];
 		result: import('./app_types').MicrophonePermissionSettings;
 	};
-	[AppChannels.setMicrophoneEnabled]: {
-		args: [enabled: boolean];
-		result: import('./app_types').MicrophonePermissionSettings;
-	};
 	[AppChannels.requestMicrophonePermission]: {
 		args: [];
 		result: import('./app_types').MicrophonePermissionSettings;
@@ -901,10 +897,6 @@ export interface AppInvokeChannelMap {
 	};
 	[AppChannels.getCameraPermission]: {
 		args: [];
-		result: import('./app_types').CameraPermissionSettings;
-	};
-	[AppChannels.setCameraEnabled]: {
-		args: [enabled: boolean];
 		result: import('./app_types').CameraPermissionSettings;
 	};
 	[AppChannels.requestCameraPermission]: {

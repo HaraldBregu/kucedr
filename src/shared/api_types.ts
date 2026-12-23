@@ -764,11 +764,9 @@ export interface AppApi extends AppStorageApi {
 	getMicrophoneInputId: () => Promise<string>;
 	setMicrophoneInputId: (inputId: string) => Promise<void>;
 	getMicrophonePermission: () => Promise<MicrophonePermissionSettings>;
-	setMicrophoneEnabled: (enabled: boolean) => Promise<MicrophonePermissionSettings>;
 	requestMicrophonePermission: () => Promise<MicrophonePermissionSettings>;
 	openSystemPreference: (pane: SystemPreferencePaneId) => Promise<void>;
 	getCameraPermission: () => Promise<CameraPermissionSettings>;
-	setCameraEnabled: (enabled: boolean) => Promise<CameraPermissionSettings>;
 	requestCameraPermission: () => Promise<CameraPermissionSettings>;
 	getScreenCapturePermission: () => Promise<ScreenCapturePermissionSettings>;
 	requestScreenCapturePermission: () => Promise<ScreenCapturePermissionSettings>;

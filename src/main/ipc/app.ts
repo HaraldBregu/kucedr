@@ -34,6 +34,7 @@ import type {
 	MicrophoneSystemPermissionStatus,
 	CameraPermissionSettings,
 	CameraSystemPermissionStatus,
+	ScreenCapturePermissionSettings,
 	SystemPreferencePaneId,
 	AppLanguage,
 	AppTheme,
@@ -131,26 +132,28 @@ export interface AppIpcDeps {
 	windows: WindowContextManager;
 }
 
-const SYSTEM_PREFERENCE_PANES: Record<SystemPreferencePaneId, string> = {
-	Accessibility: 'x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility',
-	ScreenCapture: 'x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture',
-	Camera: 'x-apple.systempreferences:com.apple.preference.security?Privacy_Camera',
-	Microphone: 'x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone',
+const SYSTEM_PREFERENCE_PANES: Partial<
+	Record<NodeJS.Platform, Partial<Record<SystemPreferencePaneId, string>>>
+> = {
+	darwin: {
+		Accessibility: 'x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility',
+		ScreenCapture: 'x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture',
+		Camera: 'x-apple.systempreferences:com.apple.preference.security?Privacy_Camera',
+		Microphone: 'x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone',
+	},
+	win32: {
+		Camera: 'ms-settings:privacy-webcam',
+		Microphone: 'ms-settings:privacy-microphone',
+	},
 };
 
-let devScreenCaptureWarmup: Promise<void> | undefined;
-
-function warmUpDevScreenCapture(): Promise<void> {
-	if (devScreenCaptureWarmup) return devScreenCaptureWarmup;
-	devScreenCaptureWarmup = Promise.race([
+async function askForScreenCapture(): Promise<void> {
+	await Promise.race([
 		desktopCapturer
 			.getSources({ types: ['screen'], thumbnailSize: { width: 1, height: 1 } })
-			.then(() => undefined),
+			.catch(() => undefined),
 		new Promise<void>((resolve) => setTimeout(resolve, 1500)),
-	])
-		.then(() => undefined)
-		.catch(() => undefined);
-	return devScreenCaptureWarmup;
+	]);
 }
 
 const lightContrastColors: AppThemeColors = {
@@ -191,7 +194,7 @@ function getThemeData(): AppThemeData {
 }
 
 function getMicrophoneSystemStatus(): MicrophoneSystemPermissionStatus {
-	if (process.platform !== 'darwin') return 'unknown';
+	if (process.platform === 'linux') return 'unknown';
 
 	try {
 		return systemPreferences.getMediaAccessStatus('microphone');
@@ -214,7 +217,7 @@ function microphoneSettings(): MicrophonePermissionSettings {
 }
 
 function getCameraSystemStatus(): CameraSystemPermissionStatus {
-	if (process.platform !== 'darwin') return 'unknown';
+	if (process.platform === 'linux') return 'unknown';
 	try {
 		return systemPreferences.getMediaAccessStatus('camera');
 	} catch {
@@ -232,6 +235,13 @@ function cameraSettings(): CameraPermissionSettings {
 		enabled: true,
 		systemStatus,
 		canRequest: canRequestCameraAccess(systemStatus),
+	};
+}
+
+function screenCaptureSettings(): ScreenCapturePermissionSettings {
+	return {
+		systemStatus:
+			process.platform === 'darwin' ? systemPreferences.getMediaAccessStatus('screen') : 'unknown',
 	};
 }
 
@@ -862,13 +872,6 @@ export class AppIpc implements IpcModule {
 		);
 
 		ipcMain.handle(
-			AppChannels.setMicrophoneEnabled,
-			wrapSimpleHandler((_enabled: boolean) => {
-				return microphoneSettings();
-			}, AppChannels.setMicrophoneEnabled)
-		);
-
-		ipcMain.handle(
 			AppChannels.requestMicrophonePermission,
 			wrapTrustedHandler(async () => {
 				if (process.platform === 'darwin') {
@@ -881,7 +884,7 @@ export class AppIpc implements IpcModule {
 		ipcMain.handle(
 			AppChannels.openSystemPreference,
 			wrapTrustedHandler(async (pane: SystemPreferencePaneId) => {
-				const url = SYSTEM_PREFERENCE_PANES[pane];
+				const url = SYSTEM_PREFERENCE_PANES[process.platform]?.[pane];
 				if (!url) {
 					throw new Error(`Unknown system preference pane: ${pane}`);
 				}
@@ -894,13 +897,6 @@ export class AppIpc implements IpcModule {
 			wrapSimpleHandler(() => {
 				return cameraSettings();
 			}, AppChannels.getCameraPermission)
-		);
-
-		ipcMain.handle(
-			AppChannels.setCameraEnabled,
-			wrapSimpleHandler((_enabled: boolean) => {
-				return cameraSettings();
-			}, AppChannels.setCameraEnabled)
 		);
 
 		ipcMain.handle(
@@ -958,39 +954,17 @@ export class AppIpc implements IpcModule {
 		ipcMain.handle(
 			AppChannels.getScreenCapturePermission,
 			wrapSimpleHandler(() => {
-				if (process.platform !== 'darwin') {
-					return { systemStatus: 'unknown', requiresRelaunch: false };
-				}
-				try {
-					const systemStatus = systemPreferences.getMediaAccessStatus('screen');
-					return {
-						systemStatus,
-						requiresRelaunch: systemStatus === 'granted',
-					};
-				} catch {
-					return { systemStatus: 'unknown', requiresRelaunch: false };
-				}
+				return screenCaptureSettings();
 			}, AppChannels.getScreenCapturePermission)
 		);
 
 		ipcMain.handle(
 			AppChannels.requestScreenCapturePermission,
 			wrapTrustedHandler(async () => {
-				if (process.platform === 'darwin' && !app.isPackaged) {
-					let status = systemPreferences.getMediaAccessStatus('screen');
-					if (status !== 'granted') {
-						await warmUpDevScreenCapture();
-						status = systemPreferences.getMediaAccessStatus('screen');
-					}
-					return { systemStatus: status, requiresRelaunch: status === 'granted' };
+				if (process.platform === 'darwin' && screenCaptureSettings().systemStatus !== 'granted') {
+					await askForScreenCapture();
 				}
-				if (process.platform !== 'darwin') {
-					return { systemStatus: 'unknown', requiresRelaunch: false };
-				}
-				return {
-					systemStatus: systemPreferences.getMediaAccessStatus('screen'),
-					requiresRelaunch: false,
-				};
+				return screenCaptureSettings();
 			}, AppChannels.requestScreenCapturePermission)
 		);
 

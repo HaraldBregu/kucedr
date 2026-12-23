@@ -231,9 +231,6 @@ export const app: AppApi = {
 	getMicrophonePermission: () => {
 		return typedInvokeUnwrap(AppChannels.getMicrophonePermission);
 	},
-	setMicrophoneEnabled: (enabled: boolean) => {
-		return typedInvokeUnwrap(AppChannels.setMicrophoneEnabled, enabled);
-	},
 	requestMicrophonePermission: () => {
 		return typedInvokeUnwrap(AppChannels.requestMicrophonePermission);
 	},
@@ -242,9 +239,6 @@ export const app: AppApi = {
 	},
 	getCameraPermission: () => {
 		return typedInvokeUnwrap(AppChannels.getCameraPermission);
-	},
-	setCameraEnabled: (enabled: boolean) => {
-		return typedInvokeUnwrap(AppChannels.setCameraEnabled, enabled);
 	},
 	requestCameraPermission: () => {
 		return typedInvokeUnwrap(AppChannels.requestCameraPermission);

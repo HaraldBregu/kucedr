@@ -40,7 +40,6 @@ export interface CameraPermissionSettings {
 
 export interface ScreenCapturePermissionSettings {
 	readonly systemStatus: MicrophoneSystemPermissionStatus;
-	readonly requiresRelaunch: boolean;
 }
 
 export type SystemPreferencePaneId = 'Accessibility' | 'ScreenCapture' | 'Camera' | 'Microphone';
