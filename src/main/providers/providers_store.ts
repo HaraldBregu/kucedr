@@ -32,6 +32,7 @@ export const providersStore = openStore<ProvidersStoreState>({
 	cwd: path.resolve(userDataLocation(), 'providers'),
 	accessPropertiesByDotNotation: false,
 	defaults,
+	deserialize: JSON.parse,
 });
 
 export const providersStorePath = providersStore.path;
