@@ -4,18 +4,23 @@ import { hookSeal } from '../tasks/tasks_hook_seal';
 import { hookToken } from '../tasks/tasks_hook_token';
 import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
 import { resolveWorkspace } from '../workspaces/resolve';
+import { withinWorkspace } from '../workspaces/within';
+import { checkFolder } from './folder';
 import { freeName } from './free';
 import { placeBot } from './place';
 import { botStore } from './store';
 import { unwaitBot } from './unwait';
+import { phrase } from '../phrase';
 
 // A new bot in the other workspace with the same setup; memory, chats and runs stay with the original.
 export function copyBot(id: string, target: string): Bot {
 	const bots = botStore().get('bots');
 	const bot = bots.find((item) => item.id === id);
-	if (!bot) throw new Error('Bot not found.');
+	if (!bot) throw new Error(phrase('botNotFound'));
 	const { status: _status, runs: _runs, tasks, ...rest } = bot;
 	const workspace = resolveWorkspace(target).id;
+	const { folder } = bot;
+	if (folder) withinWorkspace(workspace, () => checkFolder(folder));
 	const copy: Bot = unwaitBot(
 		placeBot(
 			{

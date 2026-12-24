@@ -33,7 +33,7 @@ svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .bubble button:hover{background:var(--hover);color:var(--ink)}
 .bubble button.on{background:var(--active);color:var(--ink)}
 .sep{width:1px;height:16px;margin:0 4px;background:var(--line)}
-.status{margin-left:auto;font-size:12px;color:var(--muted);white-space:nowrap}
+.status{margin-left:auto;min-width:0;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .editor{flex:1;min-height:0;overflow-y:auto;position:relative;padding:20px 32px 48px}
 .tiptap{outline:none;max-width:720px;margin:0 auto;min-height:100%;font-size:15px;line-height:1.65}
 .tiptap>*:first-child{margin-top:0}
@@ -52,6 +52,11 @@ svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .tiptap pre code{background:none;padding:0}
 .tiptap a{color:var(--accent)}
 .tiptap hr{border:0;border-top:1px solid var(--line);margin:1.2em 0}
+.tiptap .tableWrapper{overflow-x:auto;margin:0 0 .6em}
+.tiptap table{border-collapse:collapse}
+.tiptap th,.tiptap td{border:1px solid var(--line);padding:4px 10px;text-align:left;vertical-align:top}
+.tiptap th{background:var(--side);font-weight:600}
+.tiptap td p,.tiptap th p{margin:0}
 .tiptap p.is-editor-empty:first-child::before{content:attr(data-placeholder);color:var(--muted);float:left;height:0;pointer-events:none}
 .empty{position:absolute;inset:46px 0 0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:var(--muted);background:var(--bg)}
 .empty p{margin:0}

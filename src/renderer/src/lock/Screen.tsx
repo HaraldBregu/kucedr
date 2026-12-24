@@ -2,9 +2,11 @@ import React, { useState } from 'react';
 import { Fingerprint } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { LogoView } from '@/components/app/base/logo-view';
+import { WindowControls } from '@/components/app/navigationbar/components/WindowControls';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { IS_MAC } from '@/lib/platform';
 
 export function Screen({
 	touchId,
@@ -34,7 +36,13 @@ export function Screen({
 
 	return (
 		<main className="flex h-screen flex-col bg-background text-foreground">
-			<div className="h-12 shrink-0" style={{ WebkitAppRegion: 'drag' } as React.CSSProperties} />
+			<div className="flex h-12 shrink-0 justify-end" style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}>
+				{IS_MAC ? null : (
+					<div className="h-full" style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}>
+						<WindowControls />
+					</div>
+				)}
+			</div>
 			<div className="flex flex-1 items-center justify-center p-6 pb-18">
 				<div className="flex w-full max-w-xs flex-col items-center gap-6 text-center">
 					<LogoView className="size-12 !bg-current dark:!bg-current" />

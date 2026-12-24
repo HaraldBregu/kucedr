@@ -10,10 +10,11 @@ import { readSkill } from './skills_read';
 import { pickDirectories } from './skills_pick_directories';
 import { validateSkill } from './skills_validate';
 import { validateSkillPackage } from './skills_validate_package';
+import { phrase } from '../../phrase';
 
 export async function importSkills(): Promise<SkillImportResult | undefined> {
 	const sources = await pickDirectories({
-		title: 'Select skill folder(s) to upload',
+		title: phrase('skillUploadTitle'),
 		properties: ['openDirectory', 'multiSelections'],
 	});
 	if (!sources) return undefined;
@@ -38,7 +39,7 @@ export async function importSkills(): Promise<SkillImportResult | undefined> {
 			skipped.push({
 				name: id,
 				sourcePath: source,
-				reason: 'A skill with this name already exists. Delete it before importing a replacement.',
+				reason: phrase('skillExists'),
 			});
 			continue;
 		}
@@ -57,7 +58,7 @@ export async function importSkills(): Promise<SkillImportResult | undefined> {
 			installed = true;
 			fs.rmSync(temporaryParent, { recursive: true, force: true });
 			const info = readSkill(destination, id);
-			if (!info) throw new Error('Imported skill could not be read after installation.');
+			if (!info) throw new Error(phrase('skillUnreadable'));
 			imported.push(info);
 		} catch (error) {
 			if (installed) fs.rmSync(destination, { recursive: true, force: true });

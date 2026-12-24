@@ -7,6 +7,7 @@ import { entries, extract } from 'tar';
 import type { PluginInfo } from '../../shared/plugin_types';
 import { MAX_ARCHIVE_BYTES, MAX_ARCHIVE_ENTRIES } from './limits';
 import { installPlugin, type ExpectedPlugin } from './plugins_install';
+import { phrase } from '../phrase';
 
 export async function installPluginArchive(
 	archive: Blob,
@@ -23,9 +24,9 @@ export async function installPluginArchive(
 		count += 1;
 		bytes += entry.size;
 		if (count > MAX_ARCHIVE_ENTRIES)
-			throw new Error(`Plugin archives can contain at most ${MAX_ARCHIVE_ENTRIES} entries.`);
+			throw new Error(phrase('pluginEntries', { MAX_ARCHIVE_ENTRIES }));
 		if (!Number.isSafeInteger(entry.size) || entry.size < 0 || bytes > MAX_ARCHIVE_BYTES)
-			throw new Error(`The unpacked plugin archive exceeds the limit of ${MAX_ARCHIVE_BYTES} bytes.`);
+			throw new Error(phrase('pluginUnpacked', { MAX_ARCHIVE_BYTES }));
 	}
 
 	const temporary = await mkdtemp(path.join(os.tmpdir(), 'kucedr-plugin-'));
@@ -44,7 +45,7 @@ export async function installPluginArchive(
 		);
 		const wrapper = folders.length === 1 && folders[0].isDirectory() ? folders[0].name : undefined;
 		if (!wrapper || !existsSync(path.join(temporary, wrapper, subpath, 'manifest.json'))) {
-			throw new Error('The archive has no manifest.json at its root.');
+			throw new Error(phrase('pluginNoManifest'));
 		}
 		return await installPlugin(path.join(temporary, wrapper, subpath), expected, signal);
 	} finally {

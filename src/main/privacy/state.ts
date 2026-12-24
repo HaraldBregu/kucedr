@@ -1,6 +1,7 @@
 import { EventEmitter } from 'node:events';
 import type { PrivacyState } from '../../shared/privacy';
 import { connections } from '../browser/connections';
+import { phrase } from '../phrase';
 
 const events = new EventEmitter();
 
@@ -36,5 +37,5 @@ export function setPrivacyStatus(next: PrivacyState['status']): void {
 }
 
 export function requireUnrestrictedNetwork(): void {
-	if (active) throw new Error('This feature is unavailable while Privacy Mode is on.');
+	if (active) throw new Error(phrase('privacyUnavailable'));
 }

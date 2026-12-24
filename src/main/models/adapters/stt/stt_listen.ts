@@ -11,6 +11,7 @@ import type {
 	SttRealtimeEventHandler,
 } from './stt_types';
 import type { SttTranscriptionResult, SttUsage } from '../../../../shared/stt_transcription';
+import { phrase } from '../../../phrase';
 
 const LISTEN_PATH = 'listen';
 const LISTEN_V2_PATH = '../v2/listen';
@@ -36,7 +37,7 @@ export interface ListenSttAdapterOptions extends SttProviderSpec {
 }
 
 export function createListenSttAdapter(opts: ListenSttAdapterOptions): SttAdapter {
-	if (!opts.apiKey) throw new SttProviderAuthError(`${opts.name} API key not configured.`);
+	if (!opts.apiKey) throw new SttProviderAuthError(phrase('apiKeyMissing', { provider: opts.name }));
 	const provider = opts;
 	const fetcher = opts.fetchFactory ?? fetch;
 
@@ -46,6 +47,7 @@ export function createListenSttAdapter(opts: ListenSttAdapterOptions): SttAdapte
 			const body = Buffer.from(await file.arrayBuffer());
 			const endpoint = new URL(LISTEN_PATH, `${provider.baseURL}/`);
 			endpoint.searchParams.set('model', request.modelId);
+			endpoint.searchParams.set('mip_opt_out', 'true');
 			if (request.language) endpoint.searchParams.set('language', request.language);
 			if (request.prompt)
 				endpoint.searchParams.set(
@@ -124,9 +126,11 @@ function createListenRealtimeConnection(
 	let partial = '';
 
 	const emitDelta = (itemId: string, transcript: string): void => {
-		const delta = transcript.startsWith(partial) ? transcript.slice(partial.length) : transcript;
+		const item = { sessionId: request.sessionId, itemId, contentIndex: 0 };
+		const delta = transcript.startsWith(partial) ? transcript.slice(partial.length) : undefined;
 		partial = transcript;
-		if (delta) emit({ type: 'delta', sessionId: request.sessionId, itemId, contentIndex: 0, delta });
+		if (delta) emit({ type: 'delta', ...item, delta });
+		else if (delta === undefined) emit({ type: 'completed', ...item, transcript });
 	};
 
 	const emitCompleted = (itemId: string, transcript: string): void => {
@@ -152,7 +156,7 @@ function createListenRealtimeConnection(
 			return;
 		}
 		if (data.type === 'Error') {
-			emitError(data.description ?? `${request.providerName} realtime transcription error.`);
+			emitError(data.description ?? phrase('sttRealtimeError', { providerName: request.providerName }));
 			return;
 		}
 		if (data.type === 'CloseStream') {
@@ -214,6 +218,7 @@ function listenRealtimeUrl(
 	const url = new URL(v2 ? LISTEN_V2_PATH : LISTEN_PATH, `${provider.baseURL}/`);
 	url.protocol = url.protocol === 'http:' ? 'ws:' : 'wss:';
 	url.searchParams.set('model', request.modelId);
+	url.searchParams.set('mip_opt_out', 'true');
 	url.searchParams.set('encoding', LINEAR16_ENCODING);
 	url.searchParams.set('sample_rate', String(request.sampleRate));
 	if (v2) {

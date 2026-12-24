@@ -51,6 +51,7 @@ export interface MemoryService {
 	// now: extract right away instead of after the chat has been idle for a while.
 	capture(sessionId: string, messages: readonly MemoryMessage[], route?: MemoryRoute, now?: boolean): Promise<void>;
 	remove(sessionId: string): Promise<void>;
+	disregard(chats: readonly { id: string; messages: readonly MemoryMessage[] }[]): Promise<void>;
 	start(): Promise<void>;
 	stop(): Promise<void>;
 }

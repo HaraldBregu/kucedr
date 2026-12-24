@@ -3,6 +3,7 @@ import { Slider as SliderPrimitive } from '@base-ui/react/slider';
 import { useRender } from '@base-ui/react/use-render';
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
 import type { ComponentProps } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { useAudioConfig } from '@/hooks/use-audio-config';
 import type { AudioSize } from '@/hooks/use-audio-config';
@@ -73,8 +74,9 @@ export const VolumeControlMute = ({
 	children,
 	...props
 }: VolumeControlMuteProps) => {
+	const { t } = useTranslation();
 	const { disabled, level, muted, toggleMuted } = useVolumeControl('VolumeControlMute');
-	const label = muted ? 'Unmute' : 'Mute';
+	const label = muted ? t('player.unmute', 'Unmute') : t('player.mute', 'Mute');
 
 	return useRender({
 		defaultTagName: 'button',
@@ -112,6 +114,7 @@ export type VolumeControlSliderProps = Omit<
 >;
 
 export const VolumeControlSlider = ({ className, ...props }: VolumeControlSliderProps) => {
+	const { t } = useTranslation();
 	const { commit, disabled, muted, orientation, position, setPosition, step, volume } =
 		useVolumeControl('VolumeControlSlider');
 	const horizontal = orientation === 'horizontal';
@@ -155,10 +158,10 @@ export const VolumeControlSlider = ({ className, ...props }: VolumeControlSlider
 						data-slot="volume-control-range"
 					/>
 					<SliderPrimitive.Thumb
-						aria-label="Volume"
+						aria-label={t('player.volume', 'Volume')}
 						className="bg-background ring-foreground/15 hover:ring-ring/30 focus-visible:ring-ring/40 block size-(--volume-thumb-size) shrink-0 rounded-full shadow-sm ring-1 outline-hidden transition-[box-shadow] hover:ring-4 focus-visible:ring-4"
 						data-slot="volume-control-thumb"
-						getAriaValueText={() => (muted ? 'Muted' : `${Math.round(volume * PERCENT)}%`)}
+						getAriaValueText={() => (muted ? t('player.muted', 'Muted') : `${Math.round(volume * PERCENT)}%`)}
 					/>
 				</SliderPrimitive.Track>
 			</SliderPrimitive.Control>
@@ -221,6 +224,7 @@ export const VolumeControl = ({
 	children,
 	...props
 }: VolumeControlProps) => {
+	const { t } = useTranslation();
 	const config = useAudioConfig();
 	const size = sizeProp ?? config.size ?? 'default';
 	const disabled = disabledProp ?? config.disabled ?? false;
@@ -298,7 +302,7 @@ export const VolumeControl = ({
 				data-orientation={orientation}
 				data-slot="volume-control"
 				role="group"
-				aria-label="Volume"
+				aria-label={t('player.volume', 'Volume')}
 				{...props}
 			>
 				{children ?? (

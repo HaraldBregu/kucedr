@@ -1,6 +1,7 @@
 import { ImageProviderAuthError, ImageProviderRequestError } from './tti_errors';
 import { fetchImageAsBase64, poll, requestJson, IMAGE_POLL_ATTEMPTS, IMAGE_POLL_INTERVAL_MS } from './tti_shared';
 import type { ImageAdapter, ImageProviderSpec } from './tti_types';
+import { phrase } from '../../../phrase';
 
 type SubmitResponse = { id?: string; polling_url?: string };
 type ResultResponse = { status?: string; result?: { sample?: string } };
@@ -9,7 +10,7 @@ export function createPollingImageAdapter(
 	spec: ImageProviderSpec,
 	references: boolean
 ): ImageAdapter {
-	if (!spec.apiKey) throw new ImageProviderAuthError(`${spec.name} API key not configured.`);
+	if (!spec.apiKey) throw new ImageProviderAuthError(phrase('apiKeyMissing', { provider: spec.name }));
 	const baseURL = spec.baseURL;
 	const headers = { 'x-key': spec.apiKey, 'Content-Type': 'application/json' };
 
@@ -43,12 +44,12 @@ export function createPollingImageAdapter(
 				});
 				if (result.status === 'Ready') {
 					if (!result.result?.sample) {
-						throw new ImageProviderRequestError(`${spec.name}: result contained no image.`);
+						throw new ImageProviderRequestError(phrase('resultNoImage', { name: spec.name }));
 					}
 					return result.result.sample;
 				}
 				if (result.status === 'Error' || result.status === 'Failed') {
-					throw new ImageProviderRequestError(`${spec.name}: generation failed.`);
+					throw new ImageProviderRequestError(phrase('generationEnded', { name: spec.name }));
 				}
 				return undefined;
 			});

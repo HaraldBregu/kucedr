@@ -15,7 +15,6 @@ export function normalizeDataScope(value: unknown): DataScope {
 		const sessionIds = [
 			...new Set(input.sessionIds.map((sessionId) => requireUuidSessionId(sessionId))),
 		];
-		if (sessionIds.length > 500) throw new Error('Select no more than 500 assistant sessions.');
 		return { kind: 'sessions', sessionIds };
 	}
 	if (input.kind === 'rag') {

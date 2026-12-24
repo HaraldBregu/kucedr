@@ -48,7 +48,8 @@ export class TaskIpc implements IpcModule<TaskIpcDependencies> {
 		const trusted = new TrustedRenderer(windows, apps);
 		const parseRequest = (
 			request: unknown
-		): Omit<TaskScheduleCreateRequest, 'model' | 'queue' | 'fileTrigger'> & {
+		): Omit<TaskScheduleCreateRequest, 'model' | 'queue' | 'fileTrigger' | 'toolsAllow'> & {
+			toolsAllow?: string[];
 			model?: TaskModel | null;
 			queue?: TaskQueueRequest | null;
 			fileTrigger?: TaskFileTrigger | null;
@@ -86,8 +87,8 @@ export class TaskIpc implements IpcModule<TaskIpcDependencies> {
 				!prompt.trim() ||
 				(description !== undefined && typeof description !== 'string') ||
 				(cronExpression !== undefined && typeof cronExpression !== 'string') ||
-				!Array.isArray(toolsAllow) ||
-				toolsAllow.some((tool) => typeof tool !== 'string')
+				(toolsAllow !== undefined &&
+					(!Array.isArray(toolsAllow) || toolsAllow.some((tool) => typeof tool !== 'string')))
 			)
 				throw new Error('Invalid task.');
 			return {
@@ -117,6 +118,7 @@ export class TaskIpc implements IpcModule<TaskIpcDependencies> {
 		registerCommandWithEvent(TaskChannels.create, (event, request: unknown) => {
 			trusted.assert(event);
 			const parsed = parseRequest(request);
+			if (!parsed.toolsAllow) throw new Error('Invalid task.');
 			return createSchedule({
 				...parsed,
 				model: parsed.model ?? undefined,

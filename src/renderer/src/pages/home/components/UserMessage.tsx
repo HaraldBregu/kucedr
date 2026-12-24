@@ -74,9 +74,9 @@ export function UserMessage({
 		setEditError(null);
 		try {
 			if (await onEdit(nextContent)) setIsEditing(false);
-			else setEditError('Could not save changes.');
+			else setEditError(t('chat.message.saveFailed', 'Could not save changes.'));
 		} catch {
-			setEditError('Could not save changes.');
+			setEditError(t('chat.message.saveFailed', 'Could not save changes.'));
 		} finally {
 			setIsSaving(false);
 		}
@@ -98,13 +98,13 @@ export function UserMessage({
 				{isEditing ? (
 					<form
 						className="w-[min(36rem,75vw)] max-w-full rounded-xl border border-input bg-background p-2 shadow-sm"
-						aria-label="Edit message"
+						aria-label={t('chat.message.edit', 'Edit message')}
 						onSubmit={(event) => void submitEdit(event)}
 					>
 						<Textarea
 							autoFocus
 							value={draft}
-							aria-label="Edit message text"
+							aria-label={t('chat.message.editText', 'Edit message text')}
 							className="max-h-60 min-h-24 resize-y border-0 bg-transparent shadow-none focus-visible:border-transparent focus-visible:ring-0 focus-visible:outline-none! dark:bg-transparent"
 							disabled={isSaving}
 							onChange={(event) => setDraft(event.target.value)}
@@ -122,8 +122,8 @@ export function UserMessage({
 									type="button"
 									variant="ghost"
 									size="icon-sm"
-									aria-label="Cancel edit"
-									title="Cancel edit"
+									aria-label={t('chat.message.cancelEdit', 'Cancel edit')}
+									title={t('chat.message.cancelEdit', 'Cancel edit')}
 									disabled={isSaving}
 									onClick={() => {
 										setDraft(content);
@@ -137,8 +137,8 @@ export function UserMessage({
 									type="submit"
 									size="icon-sm"
 									className="rounded-full"
-									aria-label="Submit edit"
-									title="Submit edit"
+									aria-label={t('chat.message.submitEdit', 'Submit edit')}
+									title={t('chat.message.submitEdit', 'Submit edit')}
 									disabled={isSaving || !canEdit || !draft.trim()}
 								>
 									<ArrowUp className="size-4" />
@@ -166,8 +166,8 @@ export function UserMessage({
 							variant="ghost"
 							size="icon-xs"
 							className="text-muted-foreground hover:text-foreground"
-							aria-label="Copy message"
-							title="Copy message"
+							aria-label={t('chat.message.copy', 'Copy message')}
+							title={t('chat.message.copy', 'Copy message')}
 							disabled={!content.trim()}
 							onClick={copyMessage}
 						>
@@ -178,8 +178,8 @@ export function UserMessage({
 							variant="ghost"
 							size="icon-xs"
 							className="text-muted-foreground hover:text-foreground"
-							aria-label="Edit message"
-							title="Edit message"
+							aria-label={t('chat.message.edit', 'Edit message')}
+							title={t('chat.message.edit', 'Edit message')}
 							disabled={!canEdit || !onEdit || !content.trim()}
 							onClick={() => {
 								setDraft(content);

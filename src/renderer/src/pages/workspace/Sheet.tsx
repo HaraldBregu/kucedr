@@ -1,16 +1,19 @@
-import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import i18next from 'i18next';
 import { read, utils, type WorkBook } from 'xlsx';
 import { Near } from '@/components/near';
 import { Table, TableBody, TableCell, TableRow } from '@/components/ui/table';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useWhole } from '@/hooks/whole';
 import type { CodeMirrorEditorHandle } from './Editor';
+import { isUtf8 } from './Utf8';
 
 // How many rows are drawn at first; each time the end of them comes near it is at least twice as many.
 const ROWS = 200;
 
 interface SheetViewerProps {
 	readonly path: string;
+	readonly revision: number;
 	readonly zoom?: number;
 	readonly query: string;
 	readonly onMatchCount: (count: number | null) => void;
@@ -23,7 +26,7 @@ interface SheetMatch {
 	readonly column: number;
 }
 
-export function SheetViewer({ path, zoom, query, onMatchCount, ref }: SheetViewerProps): React.JSX.Element {
+export function SheetViewer({ path, revision, zoom, query, onMatchCount, ref }: SheetViewerProps): React.JSX.Element {
 	const [book, setBook] = useState<WorkBook>();
 	const [sheet, setSheet] = useState('');
 	const [error, setError] = useState('');
@@ -33,30 +36,33 @@ export function SheetViewer({ path, zoom, query, onMatchCount, ref }: SheetViewe
 	const tableRef = useRef<HTMLTableElement>(null);
 	const spotRef = useRef<HTMLTableCellElement>(null);
 	const tables = useMemo(() => (book ? book.SheetNames.map((name) => utils.sheet_to_json<(string | null)[]>(book.Sheets[name], { header: 1, raw: false, defval: '' })) : []), [book]);
-	const locate = (text: string): SheetMatch[] => {
+	const locate = useCallback((text: string): SheetMatch[] => {
 		const needle = text.toLocaleLowerCase();
-		if (!book || !needle) return [];
-		return tables.flatMap((rows, table) => rows.flatMap((row, index) => row.flatMap((cell, column) => ((cell ?? '').toLocaleLowerCase().includes(needle) ? [{ sheet: book.SheetNames[table], row: index, column }] : []))));
-	};
-	const count = book ? locate(query).length : null;
+		const matches: SheetMatch[] = [];
+		if (!book || !needle) return matches;
+		tables.forEach((rows, table) => rows.forEach((row, index) => row.forEach((cell, column) => {
+			if (cell && cell.toLocaleLowerCase().includes(needle)) matches.push({ sheet: book.SheetNames[table], row: index, column });
+		})));
+		return matches;
+	}, [book, tables]);
+	const count = useMemo(() => (book ? locate(query).length : null), [book, locate, query]);
+	const rows = tables[book?.SheetNames.indexOf(sheet) ?? -1] ?? [];
+	const total = rows.length;
 
 	useEffect(() => {
 		let active = true;
-		setError('');
-		setBook(undefined);
-		setDrawn(ROWS);
 		void window.agent.readWorkspaceAsset(path)
 			.then(({ data }) => {
 				if (!active) return;
-				const next = read(data, { type: 'array', dense: true });
+				const next = read(data, { type: 'array', dense: true, codepage: /\.[ct]sv$/i.test(path) && isUtf8(data) ? 65001 : undefined });
 				setBook(next);
-				setSheet(next.SheetNames[0] ?? '');
+				setSheet((current) => (next.SheetNames.includes(current) ? current : (next.SheetNames[0] ?? '')));
 			})
 			.catch((cause: unknown) => {
-				if (active) setError(cause instanceof Error ? cause.message : 'Unable to open file.');
+				if (active) setError(cause instanceof Error ? cause.message : i18next.t('workspaceSidebar.fileError', 'Unable to open file.'));
 			});
 		return () => { active = false; };
-	}, [path]);
+	}, [path, revision]);
 	useWhole(() => setDrawn(Infinity));
 	useEffect(() => { onMatchCount(count); }, [count, onMatchCount]);
 	useEffect(() => { spotRef.current?.scrollIntoView({ block: 'center', inline: 'center' }); }, [spot]);
@@ -82,10 +88,8 @@ export function SheetViewer({ path, zoom, query, onMatchCount, ref }: SheetViewe
 		},
 	}));
 
-	if (error) return <p className="p-4 text-sm text-destructive" role="alert">{error}</p>;
-	if (!book) return <div className="flex-1" />;
-	const rows = tables[book.SheetNames.indexOf(sheet)] ?? [];
-	const rest = rows.length - drawn;
+	if (!book) return error ? <p className="p-4 text-sm text-destructive" role="alert">{error}</p> : <div className="flex-1" />;
+	const rest = total - drawn;
 	const needle = query.toLocaleLowerCase();
 
 	return (

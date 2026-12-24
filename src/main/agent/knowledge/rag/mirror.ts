@@ -7,6 +7,7 @@ import { assertRagConsent } from './consent';
 import { getRagConfiguration } from './rag_store';
 import type { RagMirror } from './types';
 import { isLocalRagDatabase } from '../../../../shared/rag_database';
+import { phrase } from '../../../phrase';
 
 export function createRagMirror(): RagMirror | undefined {
 	const configuration = getRagConfiguration();
@@ -39,7 +40,7 @@ function assertMirrorCurrent(connection: VectorDatabaseConnection, indexName: st
 			databaseId: configuration.databaseId || undefined,
 		})
 	) {
-		throw new Error('The vector database account changed during indexing.');
+		throw new Error(phrase('knowledgeAccountChanged'));
 	}
 	assertRagConsent(
 		configuration,

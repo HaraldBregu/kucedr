@@ -1,5 +1,7 @@
+import { phrase } from '../phrase';
+
 export class VaultError extends Error {
-	constructor() {
-		super('Encrypted data could not be opened with the system keystore.');
+	constructor(readonly damaged = false) {
+		super(phrase('vaultClosed'));
 	}
 }

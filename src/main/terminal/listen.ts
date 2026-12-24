@@ -4,6 +4,7 @@ import type { BotTerminal, TerminalLaunch } from './bot';
 import { followCodex } from './codex';
 import { unhanded } from './handed';
 import { marked } from './marked';
+import { phrase } from '../phrase';
 
 const OUTPUT = 2_000;
 
@@ -65,7 +66,7 @@ export function listenTurns(
 	const codexEnded = (id: string | undefined, question: string, reply: string, at: number, own: unknown, error?: string): void => {
 		if (id && id === last) return;
 		last = id;
-		ended(question, reply, error || (reply ? undefined : 'Codex ended the turn without a reply.'), at, own);
+		ended(question, reply, error || (reply ? undefined : phrase('codexNoReply')), at, own);
 	};
 	hooks.set(launch.id, hookDigest(launch.token));
 	runners.set(launch.id, (body, at = Date.now()) => {

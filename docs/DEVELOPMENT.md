@@ -201,11 +201,11 @@ npm run quality:check
 
 It runs, in order, and stops at the first step that fails:
 
-1. `quality:audit`: `npm audit` of the production dependencies (`scripts/audit.mjs`). It fails with
-   1 when an advisory rated high or critical is not listed as known in `scripts/advisories.json`,
-   and with 2 when the audit could not run at all (no network, a registry error), so an audit that
-   did not happen is never a pass. Known advisories that are no longer reported are named, so the
-   list can shrink.
+1. `quality:audit`: `npm audit` of the production dependencies and of the packages Vite bundles into
+   the renderer (`scripts/audit.mjs`). It fails with 1 when an advisory rated high or critical is
+   not listed as known in `scripts/advisories.json`, and with 2 when the audit could not run at all
+   (no network, a registry error), so an audit that did not happen is never a pass. Known advisories
+   that are no longer reported are named, so the list can shrink.
 2. App typechecks, and the typecheck of any bundled package that has one.
 3. `quality:lint`: ESLint as a gate (`scripts/warnings.mjs`). Any error fails. Warnings are counted
    per rule against `scripts/warnings.json`, grouped by what they can break, and a rule with more
@@ -356,6 +356,7 @@ Before committing:
 git status --short
 git diff --check
 npm run typecheck
+npm run build:packages
 npm run test:packages
 npm run build
 ```
@@ -555,7 +556,7 @@ the right tag:
 git tag --delete incorrect-tag
 ```
 
-If the tag was already pushed, increment the product version and create a new release tag.
+If the tag was already pushed, increment the version and create a new release tag.
 
 ### Electron signing fails
 

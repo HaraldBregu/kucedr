@@ -20,6 +20,7 @@ import { traceCall } from '../agent/session/trace';
 import { localProvider } from './local';
 import { sweepLeftovers } from './sweep';
 import { modelOutputLimit } from '../agent/runner/run_model_output_limit';
+import { phrase } from '../phrase';
 
 export { memoryPath } from './path';
 
@@ -73,7 +74,7 @@ export function createMemory(workspace: Workspace): MemoryService {
 		},
 		infer: async (config, systemPrompt, request, signal, sessionId) => {
 			const provider = getResolvedProvider(config.providerId);
-			if (!provider) throw new Error('Memory provider is not configured.');
+			if (!provider) throw new Error(phrase('memoryNoProvider'));
 			const call = { purpose: 'memory', providerId: config.providerId, model: config.modelId };
 			if (sessionId)
 				traceCall(workspace.sessions, sessionId, { type: 'model_call_start', ...call });
@@ -101,8 +102,8 @@ export function createMemory(workspace: Workspace): MemoryService {
 				});
 			signal.throwIfAborted();
 			if (response.stopReason === 'max_tokens')
-				throw new Error('Memory model response was truncated. Increase its output tokens.');
-			if (!response.content.trim()) throw new Error('Memory model returned an empty response.');
+				throw new Error(phrase('memoryTruncated'));
+			if (!response.content.trim()) throw new Error(phrase('memoryEmpty'));
 			return response.content;
 		},
 	});

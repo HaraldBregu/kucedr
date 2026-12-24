@@ -18,6 +18,7 @@ import type { IpcModule } from './core/module';
 import type { WindowContextManager } from '../window_context';
 import { TrustedRenderer } from './core/trusted';
 import { resolveAppWindowSettings } from '../../shared/app_window_resolve';
+import { phrase } from '../phrase';
 
 export interface AppsIpcDeps {
 	windowFactory: WindowFactory;
@@ -37,14 +38,14 @@ export class AppsIpc implements IpcModule<AppsIpcDeps> {
 		registerQueryWithEvent(AppsChannels.getSettings, (event, appId) => {
 			trusted.assert(event);
 			const app = listApps().find((item) => item.id === appId);
-			if (!app) throw new Error(`App not found: ${appId}`);
+			if (!app) throw new Error(phrase('appNotFound', { appId }));
 			return resolveAppWindowSettings(app.window ?? {});
 		});
 		registerCommandWithEvent(AppsChannels.setSettings, (event, appId, settings) => {
 			trusted.assert(event);
 			const app = listApps().find((item) => item.id === appId);
-			if (!app) throw new Error(`App not found: ${appId}`);
-			return writeAppWindowSettings(app.id, settings);
+			if (!app) throw new Error(phrase('appNotFound', { appId }));
+			return writeAppWindowSettings(app, settings);
 		});
 		registerQueryWithEvent(AppsChannels.list, (event) => {
 			trusted.assert(event);
@@ -53,9 +54,9 @@ export class AppsIpc implements IpcModule<AppsIpcDeps> {
 		registerCommandWithEvent(AppsChannels.open, (event, appId: string) => {
 			trusted.assert(event);
 			const app = listApps().find((item) => item.id === appId);
-			if (!app) throw new Error(`App not found: ${appId}`);
+			if (!app) throw new Error(phrase('appNotFound', { appId }));
 			if ((app.mode ?? 'extension') === 'extension') {
-				throw new Error(`${app.title} only opens inside Kucedr.`);
+				throw new Error(phrase('appOnlyInside', { title: app.title }));
 			}
 			loadApp(windowFactory, app);
 		});
@@ -66,18 +67,18 @@ export class AppsIpc implements IpcModule<AppsIpcDeps> {
 		registerCommandWithEvent(AppsChannels.delete, async (event, appId) => {
 			const window = trusted.assert(event);
 			const app = listApps().find((item) => item.id === appId);
-			if (!app) throw new Error(`App not found: ${appId}`);
+			if (!app) throw new Error(phrase('appNotFound', { appId }));
 			const options = {
 				type: 'warning' as const,
-				title: 'Delete App',
-				buttons: ['Cancel', 'Delete App'],
+				title: phrase('deleteApp'),
+				buttons: [phrase('cancel'), phrase('deleteApp')],
 				cancelId: 0,
 				defaultId: 0,
 				noLink: true,
-				message: `${app.debugPath ? 'Remove' : 'Delete'} “${app.title}”?`,
+				message: phrase(app.debugPath ? 'removeAppTitle' : 'deleteAppTitle', { title: app.title }),
 				detail: app.debugPath
-					? 'This removes the debug folder from Kucedr without deleting files from the source folder.'
-					: 'This permanently deletes the app and all of its stored data from Kucedr. This action cannot be undone.',
+					? phrase('deleteAppDebug')
+					: phrase('deleteAppStored'),
 			};
 			const result = await dialog.showMessageBox(window, options);
 			if (result.response !== 1) return false;
@@ -93,14 +94,14 @@ export class AppsIpc implements IpcModule<AppsIpcDeps> {
 		registerQueryWithEvent(AppsChannels.selectDebugPath, async (event) => {
 			const window = trusted.assert(event);
 			const result = await dialog.showOpenDialog(window, {
-				title: 'Select debug app folder',
+				title: phrase('selectDebugApp'),
 				properties: ['openDirectory'],
 			});
 			return result.canceled ? undefined : result.filePaths[0];
 		});
 		const extensionApp = (appId: string): string => {
 			const app = listApps().find((item) => item.id === appId);
-			if (!app || app.mode === 'window') throw new Error(`App not found: ${appId}`);
+			if (!app || app.mode === 'window') throw new Error(phrase('appNotFound', { appId }));
 			return app.id;
 		};
 		registerQueryWithEvent(AppsChannels.getStoreValue, (event, appId, key) => {

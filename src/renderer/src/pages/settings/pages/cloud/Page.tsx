@@ -113,6 +113,9 @@ const CloudPage: React.FC = () => {
 	const hasFolders =
 		Boolean(storage?.paths.length) ||
 		Boolean(storage?.includeWorkspaces && workspaceFolders.some((workspace) => !workspace.missing));
+	const restorable =
+		Boolean(storage?.paths.length) ||
+		Boolean(storage?.includeWorkspaces && workspaceFolders.length);
 	const selectedService = services.find((service) => service.name === storage?.serviceId);
 	const selectedProvider = providers.find((provider) => provider.id === storage?.providerId);
 	const runningOperation = operationStatus?.state === 'running' ? operationStatus : undefined;
@@ -143,6 +146,12 @@ const CloudPage: React.FC = () => {
 		operationStatus?.operation === 'backup' && operationStatus.skipped
 			? ` ${t('settings.storage.operation.backup.skipped', { count: operationStatus.skipped })}`
 			: '';
+	const reasonText =
+		operationStatus?.state === 'partial' && operationStatus.error ? ` ${operationStatus.error}` : '';
+	const othersText =
+		operationStatus?.operation === 'restore' && operationStatus.others?.length
+			? ` ${t('settings.storage.operation.restore.others', { names: operationStatus.others.join(', ') })}`
+			: '';
 	const operationNeedsAttention =
 		operationStatus?.state === 'failed' || operationStatus?.state === 'partial';
 
@@ -156,6 +165,7 @@ const CloudPage: React.FC = () => {
 				setNextRun(await window.storage.getNextRun());
 				return saved;
 			} catch {
+				setDraft((current) => (current === next ? null : current));
 				setError(t('settings.storage.errors.saveSync'));
 				return undefined;
 			}
@@ -235,7 +245,10 @@ const CloudPage: React.FC = () => {
 		setCustomSchedule(value === 'custom');
 		setCronDraft(undefined);
 		setCronInvalid(false);
-		if (value === 'custom') return;
+		if (value === 'custom') {
+			void updateDraft({ ...storage, syncEnabled: true });
+			return;
+		}
 		if (value === 'off') {
 			void updateDraft({ ...storage, syncEnabled: false });
 			return;
@@ -445,7 +458,7 @@ const CloudPage: React.FC = () => {
 						)}
 						<Button
 							variant="outline"
-							disabled={controlsDisabled || !hasFolders}
+							disabled={controlsDisabled || !restorable}
 							onClick={() => setRestoreOpen(true)}
 						>
 							<Download className="size-3.5" />
@@ -561,7 +574,7 @@ const CloudPage: React.FC = () => {
 							aria-atomic="true"
 						>
 							<SettingsNotice
-								autoDismiss={operationStatus?.state === 'succeeded'}
+								autoDismiss={operationStatus?.state === 'succeeded' && !othersText}
 								icon={operationNeedsAttention ? AlertTriangle : FolderSync}
 								variant={operationStatus?.state === 'failed' ? 'destructive' : 'default'}
 								className={
@@ -571,7 +584,9 @@ const CloudPage: React.FC = () => {
 								}
 							>
 								{operationStatusText}
+								{reasonText}
 								{skippedText}
+								{othersText}
 							</SettingsNotice>
 						</div>
 					)}
@@ -587,7 +602,7 @@ const CloudPage: React.FC = () => {
 						open={restoreOpen}
 						onOpenChange={setRestoreOpen}
 						disabled={controlsDisabled}
-						hasFolders={hasFolders}
+						hasFolders={restorable}
 						onRestore={() => void runRestore()}
 					/>
 				</>

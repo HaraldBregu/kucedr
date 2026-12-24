@@ -56,6 +56,7 @@ import { outbound } from '../../shield/outbound';
 import { emit, emitLimited } from '../../events';
 import type { CodingSessions } from '../../coding/background';
 import { mainCall } from '../../../shared/main_call';
+import { phrase } from '../../phrase';
 
 export interface ToolCallSecurityContext {
 	runId: string;
@@ -181,7 +182,12 @@ export async function* runToolCall(
 							question: `Authorize ${checked.serverName ?? checked.serverId}?`,
 							options: [
 								{ label: 'Authorize', description: 'Continue the run after OAuth succeeds.' },
-								{ label: 'Cancel', description: 'End the run without authorization.' },
+								{
+									label: 'Cancel',
+									description: canonicalInput.force
+										? 'End the run without authorization.'
+										: 'Continue the run without this server.',
+								},
 							],
 						},
 					];
@@ -275,7 +281,7 @@ export async function* runToolCall(
 						{
 							id: 'screen-source',
 							header: 'Screen',
-							question: 'Choose the display or window to record.',
+							question: phrase('screenQuestion'),
 							options: (
 								canonicalInput.sources as Array<{ id: string; name: string; type: string }>
 							).map((source) => ({
@@ -416,7 +422,7 @@ export async function* runToolCall(
 					approvalId,
 					toolCallId: toolCall.id,
 					toolName: toolCall.name,
-					input: redactApprovalInput({ ...canonicalInput, ...(capability?.asks ? { asks: capability.asks } : {}) }, toolCall.name),
+					input: redactApprovalInput({ ...canonicalInput, ...capability?.asks }, toolCall.name),
 					mode: 'ask',
 					targets: plugged?.changed ? [plugged.changed] : resolution.approvalTargets,
 					reason: plugged?.changed
@@ -514,6 +520,7 @@ export async function* runToolCall(
 				await runPluginHooks('PRE_TOOL_USE', {
 					agent: security.toolProfile ?? 'chat',
 					runId: security.runId,
+					sessionId: scope.sessionId,
 					toolCallId: toolCall.id,
 					toolName: toolCall.name,
 					tool: hookedTool,
@@ -634,6 +641,7 @@ export async function* runToolCall(
 		void runPluginHooks('POST_TOOL_USE', {
 			agent: security.toolProfile ?? 'chat',
 			runId: security.runId,
+			sessionId: scope.sessionId,
 			toolCallId: toolCall.id,
 			toolName: toolCall.name,
 			tool: hookedTool,
@@ -647,13 +655,17 @@ export async function* runToolCall(
 	security.budget?.observeOutput(Buffer.byteLength(formatToolOutput(output), 'utf8'));
 	// In a sealed case every tool call and its approval goes into the case log; what the tool read
 	// went to the model provider with the next request.
-	logCase('tool', {
-		tool: toolCall.name,
-		input: JSON.stringify(redactApprovalInput(toolCall.masked ?? canonicalInput ?? {}, toolCall.name)).slice(0, 2_000),
-		...(permissionOutcome ? { approval: permissionOutcome } : {}),
-		error: Boolean(isError),
-		chat: scope.sessionId,
-	});
+	try {
+		logCase('tool', {
+			tool: toolCall.name,
+			input: JSON.stringify(redactApprovalInput(toolCall.masked ?? canonicalInput ?? {}, toolCall.name)).slice(0, 2_000),
+			...(permissionOutcome ? { approval: permissionOutcome } : {}),
+			error: Boolean(isError),
+			chat: scope.sessionId,
+		});
+	} catch (error) {
+		abortError ??= { reason: error };
+	}
 	if (
 		permissionOutcome &&
 		!currentWorkspace().case &&

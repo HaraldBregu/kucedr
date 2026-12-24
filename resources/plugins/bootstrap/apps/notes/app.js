@@ -2,15 +2,24 @@ const $ = (id) => document.getElementById(id)
 const workspace = window.agent
 const FOLDER_ICON = '<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>'
 
+const FRONT_MATTER = /^---\r?\n(?:(?:#.*\r?\n)*[^\s#].*?:[\s\S]*?\r?\n)?---[ \t]*(?:\r?\n|$)\s*/
+const CODE = /^[ \t]*(```|~~~)[\s\S]*?(?:^[ \t]*\1|$(?![\s\S]))|`[^`\n]*`/gm
+const LONG_FENCE = /^[ \t]*(?:````|~~~~)/m
+const LOSSY = /<[!?]|&(?!(?:amp|lt|gt|quot|nbsp);)[a-z]\w+;|<\/?(?!(?:u|b|i|s|em|strong|del|br)\s*\/?>)[a-z][\w-]*(?:\s[^>]*)?\/?>|(?<!\\)\[\^|\[\[|\[!\[|\]\(<|^\s*>\s*\[!/im
+
 let folder = null
 let notes = []
 let current = null
 let loaded = ''
+let front = ''
+let locked = false
 let dirty = false
 let renaming = false
 let timer
+let queue = Promise.resolve()
 
 const label = (path) => path.split('/').pop().replace(/\.md$/, '')
+const queued = (action) => (...args) => (queue = queue.catch(() => {}).then(() => action(...args)))
 const status = (message) => { $('status').textContent = message }
 const guard = (action) => () => action().catch((error) => status(error.message))
 
@@ -40,7 +49,7 @@ async function list() {
 }
 
 async function setup() {
-	await save()
+	await save().catch((error) => status(error.message))
 	const all = directories(await workspace.listWorkspaceFiles())
 	$('folders').replaceChildren(...all.map((entry) => {
 		const item = document.createElement('li')
@@ -65,12 +74,14 @@ async function choose(path) {
 	store.set('folder', path)
 	$('setup').hidden = true
 	$('folder-label').textContent = path
+	await save()
 	current = null
 	await list()
 	await open(notes[0]?.path ?? null)
 }
 
 function render() {
+	editor.setEditable(!!current && !locked, false)
 	if (renaming) return
 	$('list').replaceChildren(...notes.map((note) => {
 		const item = document.createElement('li')
@@ -90,36 +101,80 @@ function render() {
 		return item
 	}))
 	$('layout').classList.toggle('blank', !current)
-	editor.setEditable(!!current, false)
 }
 
-async function save() {
+function free(base) {
+	let name = base
+	for (let n = 2; notes.some((note) => note.path === `${folder}/${name}.md`); n += 1) name = `${base} ${n}`
+	return `${name}.md`
+}
+
+function edited() {
+	const content = front + editor.getMarkdown()
+	return loaded.includes('\r\n') ? content.replace(/\r?\n/g, '\r\n') : content
+}
+
+function show(content) {
+	front = content.match(FRONT_MATTER)?.[0] ?? ''
+	const body = content.slice(front.length)
+	locked = LONG_FENCE.test(body) || LOSSY.test(body.replace(CODE, ''))
+	loaded = content
+	dirty = false
+	editor.chain().setMeta('addToHistory', false).setContent(body, { contentType: 'markdown', emitUpdate: false }).run()
+	status(locked ? 'Read-only: editing here would lose formatting. Use the workspace instead.' : '')
+	render()
+}
+
+async function write() {
 	clearTimeout(timer)
 	if (!current || !dirty) return
-	const content = editor.getMarkdown()
-	dirty = false
-	await workspace.writeWorkspaceFile(current, content)
+	let disk = await workspace.readWorkspaceFile(current).catch(() => null)
+	if (!current || !dirty) return
+	const content = edited()
+	const changed = disk !== loaded
+	if (changed) {
+		current = await workspace.createWorkspaceFile(folder, free(`${label(current)} (edited)`))
+		notes = [{ path: current, updatedAt: new Date().toISOString() }, ...notes]
+		disk = ''
+		store.set('note', current)
+		render()
+	}
 	loaded = content
-	status('Saved')
+	dirty = false
+	try {
+		await workspace.writeWorkspaceFile(current, content)
+	} catch (error) {
+		loaded = disk
+		dirty = true
+		throw error
+	}
+	status(changed ? `Changed outside Notes. Your edits are in “${label(current)}”` : 'Saved')
 }
 
-async function open(path) {
-	await save()
+const save = queued(write)
+
+const open = queued(async (path) => {
+	await write()
+	const content = path ? await workspace.readWorkspaceFile(path) : ''
 	current = path
-	loaded = path ? await workspace.readWorkspaceFile(path) : ''
-	editor.commands.setContent(loaded, { contentType: 'markdown', emitUpdate: false })
-	dirty = false
-	status('')
-	render()
+	show(content)
 	store.set('note', path)
 	if (path) editor.commands.focus('start')
-}
+})
+
+const reload = queued(async () => {
+	const path = current
+	if (!path || dirty) return
+	const content = await workspace.readWorkspaceFile(path)
+	if (dirty || path !== current || content === loaded) return
+	const { from, to } = editor.state.selection
+	show(content)
+	editor.commands.setTextSelection({ from, to })
+})
 
 async function add() {
 	if (!folder) return
-	let name = 'Untitled'
-	for (let n = 2; notes.some((note) => note.path === `${folder}/${name}.md`); n += 1) name = `Untitled ${n}`
-	const path = await workspace.createWorkspaceFile(folder, `${name}.md`)
+	const path = await workspace.createWorkspaceFile(folder, free('Untitled'))
 	await list()
 	await open(path)
 }
@@ -166,12 +221,9 @@ async function refresh() {
 	if (!$('setup').hidden) return setup()
 	await list()
 	if (!$('setup').hidden) return
-	if (current && !notes.some((note) => note.path === current)) return open(notes[0]?.path ?? null)
-	if (!current || dirty || editor.isFocused) return
-	const content = await workspace.readWorkspaceFile(current)
-	if (content === loaded) return
-	loaded = content
-	editor.commands.setContent(content, { contentType: 'markdown', emitUpdate: false })
+	const missing = () => current && !notes.some((note) => note.path === current)
+	if (missing()) await save()
+	return missing() ? open(notes[0]?.path ?? null) : reload()
 }
 
 function sidebar(open) {
@@ -213,9 +265,11 @@ addEventListener('keydown', (event) => {
 	}
 })
 addEventListener('beforeunload', () => {
-	if (current && dirty) workspace.writeWorkspaceFile(current, editor.getMarkdown())
+	if (current && dirty) workspace.writeWorkspaceFile(current, edited())
 })
-workspace.onWorkspaceChanged(guard(refresh))
+workspace.onWorkspaceChanged((event) => {
+	if (event.type !== 'change' || event.path.replaceAll('\\', '/') === current) guard(refresh)()
+})
 
 guard(async () => {
 	const [shown, saved, last] = await Promise.all([store.get('sidebar'), store.get('folder'), store.get('note')])

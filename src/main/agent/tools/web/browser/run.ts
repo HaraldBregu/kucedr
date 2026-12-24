@@ -18,7 +18,7 @@ import { connectedVia } from './prepare';
 import { saveCapture, type CaptureKind } from './record';
 import { findTab } from './find';
 import { workspaceTabs } from './local';
-import { acting, pane, type BrowserTab } from './pane';
+import { acting, pane, paneDownloads, type BrowserTab } from './pane';
 import { settle } from './settle';
 import { shown } from './shown';
 import { SNAPSHOT_SCRIPT } from './snapshot';
@@ -129,6 +129,9 @@ export async function run(params: BrowserRun, signal?: AbortSignal, watch?: (tab
 			title: tab.view.webContents.getTitle(),
 			...(tab.route === 'direct' ? {} : { route: tab.route }),
 			...(tab.blocked.length ? { blocked: tab.blocked.slice(-10) } : {}),
+			...(paneDownloads.some((download) => download.targetId === tab.id && download.state === 'asking')
+				? { note: 'A download from this tab waits for the user to agree in the browser pane. Tell the user, and keep this tab open: closing it cancels the download.' }
+				: {}),
 		});
 	const capture = (tab: BrowserTab, clip?: Rectangle): Promise<Capture> => {
 		const contents = tab.view.webContents;
@@ -305,14 +308,19 @@ export async function run(params: BrowserRun, signal?: AbortSignal, watch?: (tab
 		// Kucedr fills a login the user saved, after the user approved the call; the model gets the
 		// username only, never the password, and scripts are blocked on the page afterwards.
 		case 'sign_in': {
+			if (!params.url) throw new Error('sign_in requires url, the address of the sign-in page.');
+			const site = new URL(address(params.url)).origin;
 			const tab = await current();
 			if (tab.route !== 'direct') throw new Error('Saved logins are used in normal tabs only, not in private, Tor or proxy tabs.');
-			const logins = matchLogins(tab.view.webContents.getURL());
+			const shownUrl = tab.view.webContents.getURL();
+			const logins = matchLogins(shownUrl);
 			if (!logins.length)
 				throw new Error('No saved login for this site. Ask the user to sign in in the pane, or to save the login first.');
+			if (new URL(shownUrl).origin !== site)
+				throw new Error(`This tab is on ${new URL(shownUrl).origin}, not on ${site}. Pass the address of the page the tab shows.`);
 			const login = params.username ? logins.find((item) => item.username === params.username) : logins[0];
 			if (!login)
-				throw new Error(`No saved login with that username here. Saved: ${logins.map((item) => item.username || '(no username)').join(', ')}.`);
+				throw new Error('No saved login with that username here. Leave username out to use the first saved login, or ask the user which one to use.');
 			await dismissAutofill(tab);
 			await fillOrUnlock(tab, login.id).finally(() => dismissAutofill(tab));
 			return JSON.stringify({

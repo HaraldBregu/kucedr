@@ -20,6 +20,7 @@ import type {
 	LlmTranscriptEntry,
 	LlmUserContentBlock,
 } from './llm_types';
+import { phrase } from '../../../phrase';
 
 type ReasoningContentBlock = Extract<LlmContentBlock, { type: 'reasoning' }>;
 
@@ -106,7 +107,7 @@ function toUserContent(content: Message['content']): string | LlmUserContentBloc
 			) {
 				const name = typeof block.name === 'string' ? block.name : 'unnamed attachment';
 				if (block.mimeType !== 'application/pdf') {
-					throw new Error(`${name}: only PDF document attachments can be serialized.`);
+					throw new Error(phrase('pdfOnly', { name }));
 				}
 				return {
 					type: 'document',
@@ -129,14 +130,14 @@ function toDataUrl(mimeType: string, base64: string): string {
 
 function requireSupportedImageMimeType(value: unknown, label: string): string {
 	if (typeof value !== 'string' || !SUPPORTED_IMAGE_MIME_TYPES.has(value)) {
-		throw new Error(`${label}: unsupported image MIME type ${String(value)}.`);
+		throw new Error(phrase('imageType', { label, value: String(value) }));
 	}
 	return value;
 }
 
 function requirePdfDocument(block: Extract<LlmUserContentBlock, { type: 'document' }>): void {
 	if (block.mimeType !== 'application/pdf') {
-		throw new Error(`${block.name}: only application/pdf documents can be serialized.`);
+		throw new Error(phrase('pdfTypeOnly', { name: block.name }));
 	}
 }
 
@@ -502,7 +503,7 @@ function toChatUserContent(
 		}
 		requirePdfDocument(block);
 		if (!documentPart) {
-			throw new Error(`${block.name}: this chat adapter does not support document attachments.`);
+			throw new Error(phrase('noDocuments', { name: block.name }));
 		}
 		if (documentPart === 'file') {
 			return {

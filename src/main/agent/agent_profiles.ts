@@ -15,6 +15,8 @@ import {
 	type AgentToolReference,
 	type AgentToolScope,
 } from '../../shared/agent_tools';
+import { getMcpToolCatalog } from '../mcp/mcp_catalog_get';
+import { mcpToolHash } from '../mcp/mcp_catalog_tool_hash';
 import { getMcpToolPermission } from '../mcp/mcp_tool_permission';
 import { deserializeTaskStore, serializeTaskStore } from './agent_profile_tasks_storage';
 import { live } from './permissions/live';
@@ -105,10 +107,11 @@ function profileStore(profileId: AgentToolProfileId): Store<Partial<AgentProfile
 
 function normalizeToolConfiguration(value: unknown): AgentToolConfiguration {
 	if (value && typeof value === 'object') {
-		const { permission, expiresAt, workspace } = value as {
+		const { permission, expiresAt, workspace, hash } = value as {
 			permission?: unknown;
 			expiresAt?: unknown;
 			workspace?: unknown;
+			hash?: unknown;
 		};
 		if (permission === 'ask' || permission === 'allow' || permission === 'deny') {
 			return permission === 'allow'
@@ -116,6 +119,7 @@ function normalizeToolConfiguration(value: unknown): AgentToolConfiguration {
 						permission,
 						...(typeof expiresAt === 'string' ? { expiresAt } : {}),
 						...(typeof workspace === 'string' ? { workspace } : {}),
+						...(typeof hash === 'string' ? { hash } : {}),
 					}
 				: { permission };
 		}
@@ -127,6 +131,14 @@ const current = (
 	tools: Record<string, AgentToolConfiguration>
 ): Record<string, AgentToolConfiguration> =>
 	Object.fromEntries(Object.entries(tools).filter(([, settings]) => live(settings)));
+
+const definition = (serverId: string, toolName: string): string | undefined => {
+	const tool = getMcpToolCatalog(serverId)?.find((entry) => entry.name === toolName);
+	return tool && mcpToolHash(tool);
+};
+
+const unchanged = (serverId: string, toolName: string, { hash }: AgentToolConfiguration): boolean =>
+	hash === undefined || hash === definition(serverId, toolName);
 
 const parsed = new Map<AgentToolProfileId, { stamp: string; profile: AgentProfileStore }>();
 
@@ -297,7 +309,14 @@ export function getAgentProfileTools(profileId: AgentToolProfileId): AgentToolPr
 	const profile = read(profileId);
 	return {
 		tools: { ...DEFAULT_TOOL_SETTINGS, ...profile.tools },
-		mcp: structuredClone(profile.mcpTools),
+		mcp: Object.fromEntries(
+			Object.entries(profile.mcpTools).map(([serverId, tools]) => [
+				serverId,
+				Object.fromEntries(
+					Object.entries(tools).filter(([toolName, settings]) => unchanged(serverId, toolName, settings))
+				),
+			])
+		),
 	};
 }
 
@@ -310,13 +329,35 @@ export function setAgentProfileTool(
 	if (tool.kind === 'builtin') {
 		current.tools[tool.id] = { ...settings };
 	} else {
+		const hash = settings.permission === 'allow' ? definition(tool.serverId, tool.toolName) : undefined;
 		current.mcpTools[tool.serverId] = {
 			...current.mcpTools[tool.serverId],
-			[tool.toolName]: { ...settings },
+			[tool.toolName]: { ...settings, ...(hash ? { hash } : {}) },
 		};
 	}
 	write(profileId, current);
 	return getAgentProfileTools(profileId);
+}
+
+export function limitAgentProfileMcpTools(
+	serverId: string,
+	permission: 'ask' | 'deny',
+	toolName?: string
+): void {
+	const looser = permission === 'deny' ? ['allow', 'ask'] : ['allow'];
+	for (const profileId of AGENT_TOOL_PROFILE_IDS) {
+		const profile = read(profileId);
+		if (!Object.hasOwn(profile.mcpTools, serverId)) continue;
+		const tools = Object.entries(profile.mcpTools[serverId]);
+		const kept = tools.filter(
+			([name, settings]) => (toolName !== undefined && name !== toolName) || !looser.includes(settings.permission)
+		);
+		if (kept.length === tools.length) continue;
+		write(profileId, {
+			...profile,
+			mcpTools: { ...profile.mcpTools, [serverId]: Object.fromEntries(kept) },
+		});
+	}
 }
 
 export function getAgentProfileGrant(
@@ -331,7 +372,8 @@ export function getAgentProfileGrant(
 				? profile.mcpTools[tool.serverId]
 				: {};
 	const key = tool.kind === 'builtin' ? tool.id : tool.toolName;
-	return Object.hasOwn(tools, key) ? tools[key] : undefined;
+	const grant = Object.hasOwn(tools, key) ? tools[key] : undefined;
+	return grant && tool.kind === 'mcp' && !unchanged(tool.serverId, key, grant) ? undefined : grant;
 }
 
 export function getAgentToolDefault(tool: AgentToolReference, scope?: AgentToolScope): AgentToolPermission {
@@ -354,10 +396,12 @@ export function listAgentProfileGrants(profileId: AgentToolProfileId): AgentTool
 			settings,
 		})),
 		...Object.entries(profile.mcpTools).flatMap(([serverId, tools]) =>
-			Object.entries(tools).map(([toolName, settings]) => ({
-				tool: { kind: 'mcp' as const, serverId, toolName },
-				settings,
-			}))
+			Object.entries(tools)
+				.filter(([toolName, settings]) => unchanged(serverId, toolName, settings))
+				.map(([toolName, settings]) => ({
+					tool: { kind: 'mcp' as const, serverId, toolName },
+					settings,
+				}))
 		),
 	]
 		.filter(({ tool, settings }) => settings.permission === 'allow' && isAgentToolConfigurable(tool))

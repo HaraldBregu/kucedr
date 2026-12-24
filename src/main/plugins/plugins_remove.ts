@@ -9,11 +9,12 @@ import { getMcpServersState } from '../mcp/mcp_store_state';
 import { readPluginMcpServers } from './plugins_mcp_read';
 import { scanPlugins, refreshPlugins } from './plugins_scan';
 import { pluginsStore } from './plugins_store';
+import { phrase } from '../phrase';
 
 export async function removePlugin(id: string): Promise<void> {
 	const plugin = scanPlugins().find((item) => item.id === id);
-	if (!plugin) throw new Error(`Plugin "${id}" is not installed.`);
-	if (plugin.builtIn) throw new Error('Built-in plugins can be disabled but not removed.');
+	if (!plugin) throw new Error(phrase('pluginNotInstalled', { id }));
+	if (plugin.builtIn) throw new Error(phrase('pluginBuiltIn'));
 	const address = (url: string): string | undefined =>
 		URL.canParse(url)
 			? new URL(url).href.replace(/\/agents\/tenants\/[^/]+\//, '/agents/tenants/-/')

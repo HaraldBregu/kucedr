@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from 'react';
+import i18next from 'i18next';
+import { useTranslation } from 'react-i18next';
 import type { AccountUsage } from '@shared/auth_types';
 import { AlertCircle, LoaderCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -17,6 +19,7 @@ import {
 } from '../../components';
 
 const AccountPage: React.FC = () => {
+	const { t } = useTranslation();
 	const { state, localOnly } = useAuth();
 	const [signInOpen, setSignInOpen] = useState(false);
 	const [sessionBusy, setSessionBusy] = useState(false);
@@ -29,18 +32,18 @@ const AccountPage: React.FC = () => {
 		void window.auth
 			.usage()
 			.then(setUsage)
-			.catch((cause) => setError(cause instanceof Error ? cause.message : 'Could not load usage.'));
+			.catch((cause) => setError(cause instanceof Error ? cause.message : i18next.t('settings.account.usageFailed', 'Could not load usage.')));
 	}, [signedIn]);
 
 	return (
 		<SettingsPageShell>
 			<SettingsPageHeader
-				title="Account"
-				description="Manage your sign-in status."
+				title={t('settings.tabs.account', 'Account')}
+				description={t('settings.account.description', 'Manage your sign-in status.')}
 				action={
 					!signedIn ? (
 						<Button type="button" size="xs" onClick={() => setSignInOpen(true)}>
-							Login
+							{t('settings.account.login', 'Login')}
 						</Button>
 					) : undefined
 				}
@@ -57,40 +60,43 @@ const AccountPage: React.FC = () => {
 			) : null}
 			{signedIn ? (
 				<>
-					<SettingsSection title="Identity">
+					<SettingsSection title={t('settings.account.identity', 'Identity')}>
 						<SettingsPanel>
-							<SettingsRow title="Status">
-								<SettingsValue>Signed in</SettingsValue>
+							<SettingsRow title={t('settings.channels.status', 'Status')}>
+								<SettingsValue>{t('settings.coding.signedIn', 'Signed in')}</SettingsValue>
 							</SettingsRow>
-							<SettingsRow title="Email">
-								<SettingsValue>{state.user?.email ?? 'Unavailable'}</SettingsValue>
+							<SettingsRow title={t('start.auth.email', 'Email')}>
+								<SettingsValue>{state.user?.email ?? t('settings.permissions.sandboxUnavailable', 'Unavailable')}</SettingsValue>
 							</SettingsRow>
-							<SettingsRow title="Account ID">
-								<SettingsValue>{state.user?.id ?? 'Unavailable'}</SettingsValue>
+							<SettingsRow title={t('settings.account.id', 'Account ID')}>
+								<SettingsValue>{state.user?.id ?? t('settings.permissions.sandboxUnavailable', 'Unavailable')}</SettingsValue>
 							</SettingsRow>
 						</SettingsPanel>
 					</SettingsSection>
 					{usage ? (
-						<SettingsSection title="Plan & usage">
+						<SettingsSection title={t('settings.account.plan', 'Plan & usage')}>
 							<SettingsPanel>
-								<SettingsRow title="Monthly tokens">
+								<SettingsRow title={t('settings.account.monthlyTokens', 'Monthly tokens')}>
 									<SettingsValue>{usage.monthlyTokens.toLocaleString()}</SettingsValue>
 								</SettingsRow>
-								<SettingsRow title="Used this month">
+								<SettingsRow title={t('settings.cron.ceilings.spent', 'Used this month')}>
 									<SettingsValue>{usage.used.toLocaleString()}</SettingsValue>
 								</SettingsRow>
-								<SettingsRow title="Remaining">
+								<SettingsRow title={t('settings.account.remaining', 'Remaining')}>
 									<SettingsValue>{usage.remaining.toLocaleString()}</SettingsValue>
 								</SettingsRow>
-								<SettingsRow title="Resets">
+								<SettingsRow title={t('settings.account.resets', 'Resets')}>
 									<SettingsValue>{new Date(usage.periodEnd).toLocaleDateString()}</SettingsValue>
 								</SettingsRow>
 								{(
 									[
-										['Chat', usage.byKind.llm],
-										['Voice', usage.byKind.tts],
-										['Transcription', usage.byKind.stt],
-										['Images', usage.byKind.image],
+										[t('navigationBar.chat', 'Chat'), usage.byKind.llm],
+										[
+											t('settings.tabs.voice', 'Voice'),
+											usage.used - usage.byKind.llm - usage.byKind.stt - usage.byKind.image,
+										],
+										[t('settings.modelServices.transcriptionName', 'Transcription'), usage.byKind.stt],
+										[t('settings.library.filters.images', 'Images'), usage.byKind.image],
 									] as const
 								).map(([title, used]) => (
 									<SettingsRow key={title} title={title}>
@@ -100,11 +106,11 @@ const AccountPage: React.FC = () => {
 							</SettingsPanel>
 						</SettingsSection>
 					) : null}
-					<SettingsSection title="Session">
+					<SettingsSection title={t('settings.account.session', 'Session')}>
 						<SettingsPanel>
 							<SettingsRow
-								title="Sign out"
-								description="You can continue using Kucedr on this device after signing out."
+								title={t('settings.sidebar.signOut', 'Sign out')}
+								description={t('settings.account.signOutDescription', 'You can continue using Kucedr on this device after signing out.')}
 							>
 								<Button
 									type="button"
@@ -121,19 +127,19 @@ const AccountPage: React.FC = () => {
 												void window.auth
 													.signOut()
 													.catch((cause) =>
-														setError(cause instanceof Error ? cause.message : 'Could not sign out.')
+														setError(cause instanceof Error ? cause.message : t('settings.account.signOutFailed', 'Could not sign out.'))
 													)
 													.finally(() => setSessionBusy(false));
 											})
 											.catch((cause) =>
-												setError(cause instanceof Error ? cause.message : 'Could not sign out.')
+												setError(cause instanceof Error ? cause.message : t('settings.account.signOutFailed', 'Could not sign out.'))
 											);
 									}}
 								>
 									{sessionBusy ? (
 										<LoaderCircle className="animate-spin" aria-hidden="true" />
 									) : null}
-									Sign out
+									{t('settings.sidebar.signOut', 'Sign out')}
 								</Button>
 							</SettingsRow>
 						</SettingsPanel>

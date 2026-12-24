@@ -257,7 +257,8 @@ sessions, or leaving Home stops the session and releases audio resources.
 
 ### Read aloud
 
-**Read message aloud** converts assistant Markdown to plain text, synthesizes it with the selected
+**Read message aloud** converts assistant Markdown to plain text, replaces the values hidden
+from the model with their kind and number ("email 1"), synthesizes it with the selected
 text-to-speech model, and plays it. While playback is being prepared or played, the action is disabled;
 synthesis errors show on the action.
 

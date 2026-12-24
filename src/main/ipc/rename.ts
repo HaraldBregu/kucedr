@@ -3,6 +3,7 @@ import path from 'node:path';
 
 import { resolveWorkspaceFile } from './workspace';
 import { workspaceEntryName } from './workspace_name';
+import { phrase } from '../phrase';
 
 export async function renameWorkspaceEntry(
 	root: string,
@@ -12,13 +13,13 @@ export async function renameWorkspaceEntry(
 	const resolvedRoot = await fs.realpath(root);
 	const resolvedSource = await resolveWorkspaceFile(root, sourcePath);
 	if (path.resolve(resolvedRoot, sourcePath) !== resolvedSource) {
-		throw new Error('Workspace symlinks cannot be renamed.');
+		throw new Error(phrase('symlinkRename'));
 	}
-	if (resolvedSource === resolvedRoot) throw new Error('The workspace root cannot be renamed.');
+	if (resolvedSource === resolvedRoot) throw new Error(phrase('rootRename'));
 
 	const sourceStats = await fs.stat(resolvedSource);
 	if (!sourceStats.isFile() && !sourceStats.isDirectory()) {
-		throw new Error('Workspace path is not a file or folder.');
+		throw new Error(phrase('notFileOrFolder'));
 	}
 
 	const normalizedName = workspaceEntryName(name);
@@ -30,7 +31,7 @@ export async function renameWorkspaceEntry(
 	try {
 		await fs.lstat(targetPath);
 		if ((await fs.realpath(targetPath)) !== resolvedSource) {
-			throw new Error(`An item named "${normalizedName}" already exists.`);
+			throw new Error(phrase('itemExists', { destination: normalizedName }));
 		}
 	} catch (error) {
 		if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;

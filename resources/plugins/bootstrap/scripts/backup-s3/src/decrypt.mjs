@@ -34,6 +34,7 @@ export async function decrypt(source, file, aad, passphrase, keys) {
 			} catch {
 				throw Object.assign(new Error('The backup passphrase is wrong, or the backup was changed.'), {
 					fatal: true,
+					wrong: true,
 				});
 			}
 			yield rest;

@@ -4,6 +4,12 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- Every screen is in Italian too when you choose Italian, with its dialogs, menus and error messages. What the operating system or an online service answers stays in its own words.
+- A new backup passphrase is typed twice, and a saved one can be removed.
+- The shortcuts for a new chat and for dictation work from every page.
+
 ### Changed
 
 - Kucedr takes far less of your processor and memory. While it waits for a reply or a command runs it takes about a tenth of the processor time it did, while it writes a reply about a third, and a command left running in the background costs next to nothing. It needs about half the memory, and with many chats that no longer grows while it waits. For this a reply appears in 15 small steps a second and spinners move 8 times a second, and code gets its colours once the model pauses.
@@ -12,6 +18,18 @@ All notable changes to this project are documented in this file.
 - The bots window is closed for good a minute after you close it, unless a bot still answers in it, a terminal runs in it, something plays in it or the form of a new bot is open. Opened again, it shows the same chat and what you had not sent.
 - Undo of file changes is kept for the ten chats used last.
 - Kucedr now asks too when you quit while the assistant works on a reply, a scheduled task or a coding session you continued in Activity; until now quitting cut these off without a word. Keep running hides Kucedr and quits it once they are done. Work that waits for your answer keeps it hidden until you give it.
+- Automatic Memory learns only from what is said after you turn it on. It took in every earlier chat too.
+- Choosing how long chats are kept asks before any is deleted, and covers every workspace. It asked nothing, and passed over workspaces you had not opened.
+- With a backup passphrase set, a restore passes over the files in the bucket that are not encrypted and names them. To restore an older backup made without a passphrase, remove the passphrase first.
+- Export everything holds the chats of every workspace in readable form, and leaves out the app lock and the terms you hide from the model. A sealed case is in it only when the window shows that case.
+- An MCP tool you always allow asks again when its server changes what the tool does or takes.
+- Uninstalling a plugin also removes its provider key and its sign-in and closes its app windows.
+- A built-in skill or MCP server keeps its name: one of the same name from an installed plugin is not used.
+- A bot on Codex no longer takes over a repository's own Codex settings. The repository's AGENTS.md files still count.
+- A bot on OpenCode says that it needs OpenCode 1 when another version is installed.
+- A Markdown document that the Text view cannot keep whole is read-only there and is edited in Raw. The workspace no longer opens text files over 10 MB.
+- Files you paste, drop or insert into a document go to an `assets` folder beside it, made when needed. That is where Move unused assets to Trash looks. Files already beside your documents stay where they are.
+- Read aloud no longer sends the voice provider the keys, passwords, terms and personal details that are hidden from the model. The voice says "email 1" or "secret 1" in their place.
 
 ### Fixed
 
@@ -21,6 +39,66 @@ All notable changes to this project are documented in this file.
 - Cmd/Ctrl+F over Settings no longer also opens find in the workspace file behind it.
 - Escape in the command menu closes only the menu, not the dialog under it too.
 - An app picked in the command menu or opened from Settings, while Home or the Library was behind, now opens. Settings closed and nothing came.
+- Settings › Assistant shows no model as chosen when none is, or when the chosen one is gone. It showed the first in the list.
+- Delete all on the Voice and Task history pages says what it deletes. It warned that every saved chat would go.
+- Settings › Account counts the voice chats of the included model under Voice, so the rows add up to what you used.
+- A model outside the catalogue gets its real limits once its provider can be reached again. Until a restart it worked with guessed ones.
+- The commands of a bot on Codex can no longer read the places where Kucedr keeps keys and the coding agents' sign-ins, also when you approve a command. On Windows this needs Codex's elevated sandbox. A card for a Codex command says when it wants the network or another folder.
+- Replacing the API key of the embedding model keeps the knowledge index. It was built again from the start.
+- A chat whose details file is damaged is no longer deleted by the deletion period. A pinned chat could go that way.
+- Kucedr starts when a settings file holds a value of the wrong type, with the default for that value. Scheduled backup stays off while one of its settings is invalid, until you save them again.
+- A file you attached stays readable while another chat or an unsent message uses it. Clear history also removes the pasted files of messages that Compact had dropped.
+- Every request to Deepgram now opts out of the use of your audio and text to improve its models, for transcription, speech and voice conversations. The option for speech is gone, because it is always on.
+- Kucedr starts, in English, when its settings name a language this version does not have. It stopped with an error at every start.
+- A provider key entered under Settings › Providers or in the chat replaces the one saved on the plugin's page, and a reset there removes it. The old key stayed in use.
+- Indexing a folder goes on after a short outage or a rate limit at the embedding provider. One refused request threw away everything it had done.
+- An update that cannot be installed says so.
+- The Linux .rpm brings bubblewrap, socat and ripgrep with it, so the assistant can run commands after an install on Fedora or openSUSE.
+- Kucedr no longer offers to open .tsrct files, which it ignored.
+- The app is about 60 MB smaller. It held its resources folder twice.
+- A backup or an indexing run that came due while the computer slept starts a minute after it wakes, once the network is back, and so does a task with Run missed runs at start on. On Linux scheduled times stay right after sleep.
+- Starting Kucedr again always brings back its main or setup window, also while another of its windows is open.
+- The tray icon opens its menu on Linux, and the setup window and the lock screen have window buttons on Windows and Linux.
+- The check marks in the menu bar follow what you change in Settings.
+- Kucedr quits also when a restore waits for a storage server that no longer answers, and keeps what was recorded when you quit during a recording.
+- Signing out takes at most five seconds without a connection, and always clears the saved session.
+- A chat whose encrypted file is damaged opens from its backup.
+- Deleting a chat also removes the files pasted into it, the full output of its commands and its unsent message.
+- A message goes to the workspace and the chat it was written in, and one that waits for a reply to end stays with its chat when you leave the page.
+- A chat that a provider refuses as too long is summarized and goes on, and a reply that breaks off says why.
+- Edit and Regenerate work after a message that could not be sent.
+- A cancelled MCP sign-in no longer ends the reply.
+- Live dictation goes on after a pause, shows the words as you say them with xAI too, says why it ended and frees the microphone.
+- A recording started in a voice call is saved when the call ends.
+- In a voice conversation, an approval that needs a button stays open while you speak, and the assistant tells you to press it. Saying yes refused it.
+- Notes keep tables, pictures and front matter, and neither Notes nor the workspace editor saves over a file that changed on disk meanwhile.
+- The workspace shows changes another program makes to an open document or spreadsheet, keeps links right when a file moves, and reads CSV files with accents.
+- Indexing goes on past a folder that cannot be read, and a scheduled run that finds no change uploads nothing.
+- A backup goes on past a folder that cannot be read, says why a file failed, and streams large files to Google Drive. A restore keeps file permissions and brings back workspaces whose folder is gone.
+- A task that finds no free place starts later, does not start itself again with the changes you accept from it, and runs again once a missing workspace folder is located.
+- Editing a local MCP server keeps its saved secrets and arguments with spaces. Servers listed in `servers.json` can be turned on and edited, and after a plugin update its server starts in the new version.
+- A bot that moves to another folder starts its chats over there, and model providers you install show in the Bots window without a restart.
+- Window settings of a plugin's app survive a plugin update.
+- With the saved passwords locked, adding or changing one asks for the primary password first. It failed, with nowhere to type it.
+- The end of a chat stays above the message field when you open it after writing in another one. The last lines were hidden behind it.
+- Leaving a Settings page saves the field you were typing in, whichever way you leave: Escape, Back and Forward, a swipe or the shortcut for a new chat.
+- The bots window says when a chat could not be read and lets you try again. It showed an empty chat.
+- With the name of a bot emptied in its panel, the other settings are saved again, under the last name it had, and the empty field says so.
+- Changing the language while a new bot or a task form is open no longer drops what you typed.
+- Word documents, PDFs and images open in the workspace show the new version when the file changes on disk, as text files and spreadsheets do.
+- When you leave the workspace and your last edit cannot be saved, because another program changed the file or the disk refuses it, a notification says so and the file says why when you open it again.
+- An edit typed just before you switch workspaces is saved in the workspace it was typed in. It was dropped, or saved over a file of the same name and content in the other one.
+- A message whose run fails before it starts comes back to the message field and is no longer kept in the chat as well, so sending it again does not leave it there twice.
+
+### Security
+
+- A saved sign-in the assistant wants to use names the site and the account on its approval card, and is filled only on that site and only in fields you can see.
+- An approval card shows the whole input of the call.
+- Commands in the sandbox can no longer change a repository's own Git settings or the project settings of OpenCode and Cline, and the read tools of coding agents stay out of the files that hold sign-ins.
+- More kinds of keys, and IBANs in lower case or with dashes, are hidden from the model, and nothing is sent while the details to hide cannot be read. Tasks for another user's bot always have personal details masked.
+- A voice conversation started from an anonymous chat is anonymous too, and an anonymous chat's unsent message is never written to disk. Plugin hooks do not run in anonymous chats and sealed cases.
+- Text removed from the knowledge index is also erased from its database file.
+- Deleting a workspace that was a sealed case before also deletes what it kept as one: its memory, knowledge, Library, captures and log. What was said in a sealed case is not learned after it is unsealed.
 
 ## [1.4.0] - 2026-12-24
 

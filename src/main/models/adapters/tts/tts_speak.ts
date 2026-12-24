@@ -11,7 +11,6 @@ const SPEAK_QUERY_OPTIONS = [
 	'bit_rate',
 	'callback',
 	'callback_method',
-	'mip_opt_out',
 	'speed',
 ] as const;
 
@@ -19,6 +18,7 @@ export function createSpeakSpeechAdapter(provider: SpeechProviderSpec): SpeechAd
 	return {
 		async synthesize(request: SpeechAdapterRequest): Promise<SpeechSynthesisResult> {
 			const endpoint = new URL(SPEAK_PATH, `${provider.baseURL}/`);
+			endpoint.searchParams.set('mip_opt_out', 'true');
 			const optionVoice = request.options?.voice;
 			const voice =
 				request.voice ??

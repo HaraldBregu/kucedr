@@ -1,3 +1,5 @@
+import { phrase } from '../../../phrase';
+
 type Job = {
 	id?: string;
 	status?: string;
@@ -23,28 +25,28 @@ export async function generateJobMedia(
 	let job: Job;
 	for (let attempt = 0; attempt < 120; attempt++) {
 		if (response.status === 401 || response.status === 403)
-			throw new errors.auth(`${provider.name}: authentication failed.`);
+			throw new errors.auth(phrase('authFailed', { name: provider.name }));
 		if (!response.ok)
 			throw new errors.request(
-				`${provider.name} request failed (${response.status}): ${await response.text()}`
+				phrase('providerRequestFailed', { name: provider.name, status: response.status, value: await response.text() })
 			);
 		job = (await response.json()) as Job;
 		if (job.status === 'failed')
 			throw new errors.request(
-				`${provider.name}: ${typeof job.error === 'string' ? job.error : (job.error?.message ?? 'generation failed')}`
+				`${provider.name}: ${typeof job.error === 'string' ? job.error : (job.error?.message ?? phrase('generationFailed'))}`
 			);
 		if (job.status === 'completed') {
 			const url = job.output?.audio?.url ?? job.output?.video?.url;
-			if (!url) throw new errors.request(`${provider.name}: result contained no media.`);
+			if (!url) throw new errors.request(phrase('noMedia', { name: provider.name }));
 			const media = await fetch(url, { signal });
 			if (!media.ok)
-				throw new errors.request(`${provider.name}: could not download media (${media.status}).`);
+				throw new errors.request(phrase('mediaNotDownloaded', { name: provider.name, status: media.status }));
 			return {
 				base64: Buffer.from(await media.arrayBuffer()).toString('base64'),
 				mimeType: media.headers.get('content-type') ?? 'audio/mpeg',
 			};
 		}
-		if (!job.id) throw new errors.request(`${provider.name}: generation was not accepted.`);
+		if (!job.id) throw new errors.request(phrase('generationRefused', { name: provider.name }));
 		signal?.throwIfAborted();
 		if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, 5000));
 		response = await fetch(`${baseURL}/v1/media/jobs/${encodeURIComponent(job.id)}`, {
@@ -52,5 +54,5 @@ export async function generateJobMedia(
 			signal,
 		});
 	}
-	throw new errors.request(`${provider.name}: generation timed out.`);
+	throw new errors.request(phrase('generationTimedOut', { name: provider.name }));
 }

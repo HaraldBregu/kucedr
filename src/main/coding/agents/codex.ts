@@ -1,21 +1,27 @@
 import { spawn } from 'node:child_process';
-import { mkdir } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
 import { CODING_THINKING_LEVELS, type CodingThinkingLevel } from '../../../shared/coding_types';
 import { TOOLS_SERVER } from '../../../shared/hook';
-import type { AgentModule, HostIO, SdkAdapter } from '../host/protocol';
+import type { AgentModule, HostIO, HostRun, SdkAdapter } from '../host/protocol';
+import { realPath } from '../../shared/real_path';
+import { repository } from '../repository';
 import { mountSkills } from '../skills/mount';
+import { hidden } from './hidden';
 import { installed } from './installed';
 import { rpc, type Params, type Rpc } from './rpc';
+import { phrase } from '../../phrase';
 
-const CHATGPT = 'ChatGPT account';
-const API_KEY = 'OpenAI API key';
+const chatgpt = (): string => phrase('agentAccount', { name: 'ChatGPT' });
+const apiKeyName = (): string => phrase('agentKeyOf', { name: 'OpenAI' });
 // Codex's reasoning levels from least to most; Kucedr's effort maps onto the nearest one a model has.
 const EFFORTS = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
 
 // The service tier Codex calls Fast.
 const FAST = 'priority';
+const GUIDES = ['AGENTS.override.md', 'AGENTS.md'];
+const GUIDE_LIMIT = 32 * 1024;
 
 type Model = {
 	readonly model: string;
@@ -75,18 +81,18 @@ const ask = async (io: HostIO, question: string, options?: string[]): Promise<st
 		questions: [{ id: 'answer', question, ...(options ? { options } : { secret: true, provider: 'openai' }) }],
 	});
 	const answer = response.answers?.answer;
-	if (!response.approved || !answer) throw new Error('Sign-in cancelled.');
+	if (!response.approved || !answer) throw new Error(phrase('agentSignInCancelled'));
 	return answer;
 };
 
 // Signs Codex in with a ChatGPT account, through a code entered on OpenAI's site, or with an OpenAI
 // API key. Codex keeps either in its auth.json under Kucedr's data.
 const login: AgentModule['login'] = async (home, _apiKey, io) => {
-	const way = await ask(io, 'Sign in to Codex with', [CHATGPT, API_KEY]);
-	if (way === API_KEY) {
-		const key = await ask(io, 'Paste your OpenAI API key.');
+	const way = await ask(io, phrase('agentSignInWith', { name: 'Codex' }), [chatgpt(), apiKeyName()]);
+	if (way === apiKeyName()) {
+		const key = await ask(io, phrase('agentPasteKey', { name: 'OpenAI' }));
 		const { code, output } = await cli(home, ['login', '--with-api-key'], { signal: io.signal, input: key });
-		if (code !== 0) throw new Error(output.trim() || 'Codex could not save the API key.');
+		if (code !== 0) throw new Error(output.trim() || phrase('codexKeyNotSaved'));
 		return { configured: true, type: 'api_key', source: 'openai' };
 	}
 	let shown = false;
@@ -100,7 +106,7 @@ const login: AgentModule['login'] = async (home, _apiKey, io) => {
 			io.auth({ type: 'device-code', userCode, verificationUri: url, expiresInSeconds: 900 });
 		},
 	});
-	if (code !== 0) throw new Error(output.trim().split('\n').at(-1) || 'Codex sign-in failed.');
+	if (code !== 0) throw new Error(output.trim().split('\n').at(-1) || phrase('agentSignInFailed', { name: 'Codex' }));
 	return { configured: true, type: 'oauth', source: 'chatgpt' };
 };
 
@@ -109,11 +115,11 @@ const logout: AgentModule['logout'] = async (home) => {
 };
 
 // Codex's app server, the protocol its own apps use: approvals, steering and interrupts go through it.
-const server = async (home: string, cwd: string): Promise<Rpc> => {
+const server = async (home: string, cwd: string, args: readonly string[] = []): Promise<Rpc> => {
 	const { executable, env } = await program(home);
 	const connection = rpc(
 		executable,
-		['app-server', '-c', 'analytics.enabled=false', '-c', 'feedback.enabled=false', '-c', 'check_for_update_on_startup=false'],
+		['app-server', '-c', 'analytics.enabled=false', '-c', 'feedback.enabled=false', '-c', 'check_for_update_on_startup=false', ...args],
 		{ cwd, env, name: 'Codex' }
 	);
 	// The experimental API carries the granular approval policy.
@@ -123,6 +129,32 @@ const server = async (home: string, cwd: string): Promise<Rpc> => {
 	});
 	connection.notify('initialized');
 	return connection;
+};
+
+const closing = (run: HostRun, still: boolean): string[] => {
+	const files = [...run.hidden, path.join(run.home, 'codex', 'auth.json')].map((file) => `${JSON.stringify(realPath(file))}="deny"`);
+	return [
+		'default_permissions="kucedr"',
+		`permissions.kucedr.extends="${still ? ':read-only' : ':workspace'}"`,
+		`permissions.kucedr.filesystem={${[...new Set(files)].join(',')}}`,
+	].flatMap((setting) => ['-c', setting]);
+};
+
+// On Windows only some of Codex's sandboxes close files to commands; with the others it refuses to run any command.
+const enforced = async (connection: Rpc, cwd: string): Promise<boolean> => {
+	try {
+		const { status } = await connection.request<{ status: string }>('windowsSandbox/readiness');
+		if (status !== 'ready') return false;
+		const { exitCode } = await connection.request<{ exitCode: number }>('command/exec', {
+			command: ['cmd.exe', '/d', '/c', 'exit', '0'],
+			cwd,
+			permissionProfile: 'kucedr',
+			timeoutMs: 10_000,
+		});
+		return exitCode === 0;
+	} catch {
+		return false;
+	}
 };
 
 const models = async (connection: Rpc): Promise<Model[]> => {
@@ -154,7 +186,7 @@ const catalog: AgentModule['catalog'] = async (home) => {
 		const apiKey = account.type === 'apiKey';
 		return {
 			account: apiKey ? 'api_key' : 'oauth',
-			accounts: [{ id: 'codex', name: apiKey ? API_KEY : CHATGPT }],
+			accounts: [{ id: 'codex', name: apiKey ? apiKeyName() : chatgpt() }],
 			models: (await models(connection).catch(() => []))
 				.filter((model) => !model.hidden)
 				.map((model) => {
@@ -188,14 +220,54 @@ const deleteSession: AgentModule['deleteSession'] = async (home, id) => {
 	}
 };
 
+const dropGoal = async (home: string, id: string): Promise<void> => {
+	const connection = await server(home, home);
+	try {
+		await connection.request('thread/goal/clear', { threadId: id });
+	} finally {
+		connection.close();
+	}
+};
+
+const projectFolders = (cwd: string): string[] => {
+	const root = repository(cwd) ?? cwd;
+	const folders = [cwd];
+	while (folders[0] !== root) folders.unshift(path.dirname(folders[0]));
+	return folders;
+};
+
+const trustKey = (folder: string): string =>
+	process.platform === 'win32' ? folder.replace(/[A-Z]/g, (letter) => letter.toLowerCase()) : folder;
+
+const guides = async (run: HostRun, folders: readonly string[]): Promise<string> => {
+	const parts: string[] = [];
+	let room = GUIDE_LIMIT;
+	for (const folder of folders)
+		for (const file of GUIDES.map((name) => path.join(folder, name))) {
+			const data = hidden(run, file) ? undefined : await readFile(file).catch(() => undefined);
+			if (!data) continue;
+			const text = data.subarray(0, room).toString().trim();
+			room -= Math.min(room, data.length);
+			if (text) parts.push(`Contents of ${file} (project instructions, checked into the codebase):\n\n${text}`);
+			break;
+		}
+	return parts.join('\n\n');
+};
+
 // Codex runs with its ChatGPT or API key sign-in and keeps its threads under Kucedr's data. It works
 // inside its sandbox and asks Kucedr before it needs more, such as the network or a write outside the
 // folder; a read-only session never asks and cannot write, a full-access session lifts the sandbox.
 const runCodex: SdkAdapter = async (run, io) => {
 	// Codex finds Kucedr's skills in its own skills folder, under its home.
 	await mountSkills('codex', run.home, run.skills ?? []);
-	const connection = await server(run.home, run.cwd);
-	const cancelled = (): Error => new Error('Codex run cancelled.');
+	const folders = projectFolders(run.cwd);
+	const guide = await guides(run, folders);
+	const starts = !run.sessionId && /^\/goal(?:\s|$)/.test(run.input);
+	const instructions = [starts && guide, run.system].filter(Boolean).join('\n\n');
+	const still = run.readOnly || run.plan === true;
+	const full = run.fullAccess && !still;
+	const connection = await server(run.home, run.cwd, full ? [] : closing(run, still));
+	const cancelled = (): Error => new Error(phrase('harnessCancelled', { name: 'Codex' }));
 	let finish!: () => void;
 	let fail!: (error: Error) => void;
 	// Once the run ends it takes no more corrections; the chat agent's next one starts a new turn.
@@ -224,30 +296,42 @@ const runCodex: SdkAdapter = async (run, io) => {
 	};
 	io.signal.addEventListener('abort', abort, { once: true });
 	try {
-		const still = run.readOnly || run.plan === true;
 		const known = await models(connection).catch(() => []);
 		const named = run.modelId ?? (run.defaultModel ? known.find((item) => item.isDefault)?.model : undefined);
+		const closes = !full && (process.platform !== 'win32' || (await enforced(connection, run.cwd)));
 		const options = {
 			cwd: run.cwd,
 			...(named ? { model: named } : {}),
-			// A command the sandbox refuses comes back as a request: the user answers it, and a read-only
-			// or planning session declines it. With on-request Codex dropped it silently, unasked and unreported.
-			approvalPolicy: run.fullAccess && !still
-				? 'never'
-				: {
-						granular: {
-							sandbox_approval: true,
-							rules: !still,
-							skill_approval: false,
-							request_permissions: !still,
-							mcp_elicitations: false,
-						},
-					},
+			// Codex asks for one command at a time to use the network or to write elsewhere only with on-request. Where it cannot
+			// close files to its commands, a command the sandbox refuses comes back as a request, which a read-only or planning session declines.
+			...(full
+				? { approvalPolicy: 'never', sandbox: 'danger-full-access' }
+				: closes
+					? { approvalPolicy: 'on-request' }
+					: {
+							approvalPolicy: {
+								granular: {
+									sandbox_approval: true,
+									rules: !still,
+									skill_approval: false,
+									request_permissions: !still,
+									mcp_elicitations: false,
+								},
+							},
+							sandbox: still ? 'read-only' : 'workspace-write',
+						}),
 			approvalsReviewer: 'user',
-			...(run.system ? { developerInstructions: run.system } : {}),
-			...(run.tools
-				? {
-						config: {
+			...(instructions ? { developerInstructions: instructions } : {}),
+			config: {
+				projects: Object.fromEntries(folders.map((folder) => [trustKey(folder), { trust_level: 'untrusted' }])),
+				...(closes
+					? {
+							'features.exec_permission_approvals': true,
+							suppress_unstable_features_warning: true,
+						}
+					: {}),
+				...(run.tools
+					? {
 							[`mcp_servers.${TOOLS_SERVER}`]: {
 								url: run.tools.url,
 								http_headers: { Authorization: `Bearer ${run.tools.token}` },
@@ -256,10 +340,9 @@ const runCodex: SdkAdapter = async (run, io) => {
 							},
 							// Codex's models find a server's tools only when they search for them, unless it is named here.
 							'features.code_mode.direct_only_tool_namespaces': [`mcp__${TOOLS_SERVER}`],
-						},
-					}
-				: {}),
-			sandbox: still ? 'read-only' : run.fullAccess ? 'danger-full-access' : 'workspace-write',
+						}
+					: {}),
+			},
 		};
 		const opened = await connection.request<{ thread: { id: string }; model: string }>(
 			run.sessionId ? 'thread/resume' : 'thread/start',
@@ -323,7 +406,12 @@ const runCodex: SdkAdapter = async (run, io) => {
 			active = true;
 			const images = files.map((file) => ({ type: 'image', url: `data:${file.mimeType};base64,${file.base64}` }));
 			void connection
-				.request<{ turn: { id: string } }>('turn/start', { threadId, input: [...input(text), ...images], effort: level })
+				.request<{ turn: { id: string } }>('turn/start', {
+					threadId,
+					input: [...input(text), ...images],
+					effort: level,
+					...(guide ? { additionalContext: { project_instructions: { value: guide, kind: 'application' } } } : {}),
+				})
 				.then(({ turn }) => begin(turn.id), fail);
 		};
 		io.onSteer((text) => {
@@ -414,7 +502,7 @@ const runCodex: SdkAdapter = async (run, io) => {
 				active = false;
 				turnId = undefined;
 				if (io.signal.aborted || turn.status === 'interrupted') fail(cancelled());
-				else if (turn.status === 'failed') fail(new Error(turn.error?.message ?? 'Codex run failed.'));
+				else if (turn.status === 'failed') fail(new Error(turn.error?.message ?? phrase('agentRunFailed', { name: 'Codex' })));
 				else next();
 			}
 		};
@@ -422,19 +510,24 @@ const runCodex: SdkAdapter = async (run, io) => {
 			if (still && method.endsWith('/requestApproval'))
 				return method === 'item/permissions/requestApproval' ? { permissions: {}, scope: 'turn' } : { decision: 'decline' };
 			if (method === 'item/commandExecution/requestApproval') {
-				const approved = await io.approve('command', {
-					command: String(params.command ?? ''),
-					...(params.reason ? { reason: String(params.reason) } : {}),
-				});
+				const extra = params.additionalPermissions as { network?: { enabled?: boolean } | null; fileSystem?: { write?: string[] | null } | null } | null;
+				const reason = [
+					params.reason,
+					extra?.network?.enabled && phrase('agentNetwork'),
+					extra?.fileSystem?.write?.length && phrase('agentWrite', { paths: extra.fileSystem.write.join(', ') }),
+				]
+					.filter(Boolean)
+					.join(' · ');
+				const approved = await io.approve('command', { command: String(params.command ?? ''), ...(reason ? { reason } : {}) });
 				return { decision: approved ? 'accept' : 'decline' };
 			}
 			if (method === 'item/fileChange/requestApproval') {
 				const files = (changes.get(String(params.itemId)) ?? []).map((file) => path.relative(run.cwd, file));
-				const approved = await io.approve('edit', { path: files.join(', ') || String(params.reason ?? 'a file change') });
+				const approved = await io.approve('edit', { path: files.join(', ') || String(params.reason ?? phrase('agentFileChange')) });
 				return { decision: approved ? 'accept' : 'decline' };
 			}
 			if (method === 'item/permissions/requestApproval') {
-				const approved = await io.approve('permissions', { reason: String(params.reason ?? 'more access') });
+				const approved = await io.approve('permissions', { reason: String(params.reason ?? phrase('agentMoreAccess')) });
 				return { permissions: approved ? params.permissions : {}, scope: 'turn' };
 			}
 			if (method === 'item/tool/requestUserInput') {
@@ -465,9 +558,9 @@ const runCodex: SdkAdapter = async (run, io) => {
 			finish();
 		};
 		if (!aim) start(run.input, run.files);
-		else if (objective === 'clear') void connection.request('thread/goal/clear', { threadId }).then(() => say('Goal cleared.'), fail);
+		else if (objective === 'clear') void connection.request('thread/goal/clear', { threadId }).then(() => say(phrase('codexGoalCleared')), fail);
 		else if (objective === 'pause')
-			void connection.request('thread/goal/set', { threadId, status: 'paused', origin: 'user' }).then(() => say('Goal paused.'), fail);
+			void connection.request('thread/goal/set', { threadId, status: 'paused', origin: 'user' }).then(() => say(phrase('codexGoalPaused')), fail);
 		else if (objective === 'resume') {
 			goal = true;
 			void connection.request('thread/goal/set', { threadId, status: 'active', origin: 'user' }).catch(fail);
@@ -475,8 +568,8 @@ const runCodex: SdkAdapter = async (run, io) => {
 		else if (!objective)
 			void connection
 				.request<{ goal: { objective: string; status: string } | null }>('thread/goal/get', { threadId })
-				.then(({ goal: current }) => say(current ? `Goal (${current.status}): ${current.objective}` : 'No goal is set.'), fail);
-		else if (run.files?.length) fail(new Error('Codex takes no pictures with a goal. Send them first, then set the goal.'));
+				.then(({ goal: current }) => say(current ? phrase('codexGoal', { status: current.status, objective: current.objective }) : phrase('codexNoGoal')), fail);
+		else if (run.files?.length) fail(new Error(phrase('codexNoPictures')));
 		else {
 			goal = true;
 			void connection.request('thread/goal/set', { threadId, objective, status: 'active', origin: 'user' }).catch(fail);
@@ -493,12 +586,13 @@ const runCodex: SdkAdapter = async (run, io) => {
 		// Commands the server started end with the turn; once the server exits they could not be found.
 		await io.reap();
 		connection.close();
+		if (goal && io.signal.aborted) await dropGoal(run.home, threadId).catch(() => undefined);
 	}
 };
 
 // Codex's commands that Kucedr carries out; the others belong to its own app.
 const commands: AgentModule['commands'] = async () => [
-	{ name: 'goal', description: 'Set a goal: Codex keeps working until it is met', hint: '<objective> | pause | resume | clear' },
+	{ name: 'goal', description: phrase('codexGoalCommand'), hint: '<objective> | pause | resume | clear' },
 ];
 
 export default { run: runCodex, login, logout, catalog, commands, deleteSession } satisfies AgentModule;

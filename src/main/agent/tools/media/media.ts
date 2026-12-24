@@ -87,7 +87,7 @@ export function mediaTool(trace?: (event: RuntimeEvent) => void): Tool {
 			const options = (await inlineFiles(
 				((rest as Record<string, unknown>)[kind] as Record<string, unknown> | undefined) ?? {}
 			)) as Record<string, unknown>;
-			let startedAt = Date.now();
+			const startedAt = Date.now();
 			if (kind === 'video') {
 				const { base64, mimeType } = await createVideo({ prompt, options }, signal);
 				record('video', { seconds: seconds('video', options), requests: 1 }, startedAt);
@@ -100,12 +100,19 @@ export function mediaTool(trace?: (event: RuntimeEvent) => void): Tool {
 				const ext = mimeType.includes('mpeg') ? 'mp3' : mimeType.split('/')[1]?.split('+')[0] || 'mp3';
 				return { path: await saveMedia('sound', ext, base64, directory, signal), mimeType };
 			}
-			const images: Array<{ path: string; mimeType: string }> = [];
-			for (let index = 0; index < count; index++) {
-				try {
-					startedAt = Date.now();
-					const { base64, mimeType } = await createImage({ prompt, options }, signal);
+			const generated = await Promise.allSettled(
+				Array.from({ length: count }, async () => {
+					const image = await createImage({ prompt, options }, signal);
 					record('image', { images: 1 }, startedAt);
+					return image;
+				})
+			);
+			const images: Array<{ path: string; mimeType: string }> = [];
+			const failures: unknown[] = [];
+			for (const [index, result] of generated.entries()) {
+				try {
+					if (result.status === 'rejected') throw result.reason;
+					const { base64, mimeType } = result.value;
 					const ext = mimeType.split('/')[1]?.split('+')[0] || 'png';
 					const path = await saveMedia(
 						count === 1 ? 'image' : `image-${index + 1}`,
@@ -116,15 +123,18 @@ export function mediaTool(trace?: (event: RuntimeEvent) => void): Tool {
 					);
 					images.push({ path, mimeType });
 				} catch (error) {
-					if (images.length === 0) throw error;
-					return {
-						path: images[0].path,
-						mimeType: images[0].mimeType,
-						images,
-						error: `Generated ${images.length} of ${count} images: ${error instanceof Error ? error.message : String(error)}`,
-					};
+					failures.push(error);
 				}
 			}
+			const [failure] = failures;
+			if (images.length === 0) throw failure;
+			if (failures.length > 0)
+				return {
+					path: images[0].path,
+					mimeType: images[0].mimeType,
+					images,
+					error: `Generated ${images.length} of ${count} images: ${failure instanceof Error ? failure.message : String(failure)}`,
+				};
 			return { path: images[0].path, mimeType: images[0].mimeType, images };
 		},
 	});

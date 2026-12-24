@@ -1,7 +1,9 @@
+import { phrase } from '../../../phrase';
+
 export function orderedEmbeddings(payload: unknown, count: number, provider: string): number[][] {
 	const data = (payload as { data?: unknown } | null)?.data;
 	if (!Array.isArray(data) || data.length !== count) {
-		throw new Error(`${provider} returned malformed embeddings.`);
+		throw new Error(phrase('embeddingMalformed', { provider }));
 	}
 	const embeddings: number[][] = new Array(count);
 	for (const item of data) {
@@ -13,7 +15,7 @@ export function orderedEmbeddings(payload: unknown, count: number, provider: str
 			embeddings[index] !== undefined ||
 			!Array.isArray(item?.embedding)
 		) {
-			throw new Error(`${provider} returned malformed embedding indexes.`);
+			throw new Error(phrase('embeddingIndexes', { provider }));
 		}
 		embeddings[index] = item.embedding;
 	}

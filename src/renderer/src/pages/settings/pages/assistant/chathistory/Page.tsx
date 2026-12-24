@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { useConfirmation } from '@/components/ui/confirmation';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import type { AgentSessionCategory, AgentSessionSummary } from '@/lib/compat';
+import { forgetDraft } from '@/pages/home/draft/forget';
 import {
 	SettingsEmptyState,
 	SettingsLoadingRows,
@@ -83,6 +84,7 @@ const ChatHistoryPage: React.FC<ChatHistoryPageProps> = ({ category }) => {
 		setError(null);
 		try {
 			await window.agent.deleteSession(session.id);
+			forgetDraft(session.id);
 			setSessions((current) => current.filter((entry) => entry.id !== session.id));
 		} catch (deleteError) {
 			setError(firstErrorMessage(deleteError, t('settings.chatHistory.errors.delete')));
@@ -104,12 +106,17 @@ const ChatHistoryPage: React.FC<ChatHistoryPageProps> = ({ category }) => {
 	};
 
 	const handleDeleteAll = async (): Promise<void> => {
-		if (!(await confirm({ title: t('settings.chatHistory.title'), description: t('settings.chatHistory.confirmDelete') }))) return;
+		const description = category
+			? t('settings.chatHistory.confirmDeleteCount', { count: sessions.length })
+			: t('settings.chatHistory.confirmDelete');
+		if (!(await confirm({ title: t(titleKey), description }))) return;
 		setActionsOpen(false);
 		setDeletingAll(true);
 		setError(null);
 		try {
-			await Promise.all(sessions.map((session) => window.agent.deleteSession(session.id)));
+			await Promise.all(
+				sessions.map((session) => window.agent.deleteSession(session.id).then(() => forgetDraft(session.id)))
+			);
 			setSessions([]);
 		} catch (deleteError) {
 			setError(firstErrorMessage(deleteError, t('settings.chatHistory.errors.delete')));
@@ -252,7 +259,7 @@ const ChatHistoryPage: React.FC<ChatHistoryPageProps> = ({ category }) => {
 									)}
 									{deletingAll
 										? t('settings.chatHistory.deleting')
-										: t('settings.chatHistory.delete')}
+										: t(category ? 'settings.chatHistory.clear' : 'settings.chatHistory.delete')}
 								</button>
 							</div>
 						</PopoverContent>

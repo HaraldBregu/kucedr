@@ -4,6 +4,7 @@ import { defaultProviderId, providerModels } from '../../models';
 import { getModelId, getProviderId } from '../selection';
 import { embeddingEndpoint } from './endpoint';
 import { validateEmbeddingVectors } from '../adapters/embedding/validate';
+import { phrase } from '../../phrase';
 
 export async function createEmbedding(
 	request: EmbeddingRequest,
@@ -25,13 +26,13 @@ export async function createEmbedding(
 	const modelId =
 		(request.modelId ?? getModelId('embedding'))?.trim() ||
 		providerModels(providerId, 'embedding')[0]?.id;
-	if (!modelId) throw new Error(`No embedding models available for provider: ${providerId}`);
+	if (!modelId) throw new Error(phrase('embeddingNoModels', { providerId }));
 	const { model, url, apiKey } = embeddingEndpoint(providerId, modelId);
 	if (request.requireRemote && model.location === 'local') {
-		throw new Error('A remote embedding provider is required.');
+		throw new Error(phrase('embeddingRemote'));
 	}
 	if (!apiKey && model.location !== 'local' && model.authentication !== 'none') {
-		throw new Error(`${model.provider.name} API key not configured.`);
+		throw new Error(phrase('apiKeyMissing', { provider: model.provider.name }));
 	}
 
 	const embeddings = await generateEmbeddings({

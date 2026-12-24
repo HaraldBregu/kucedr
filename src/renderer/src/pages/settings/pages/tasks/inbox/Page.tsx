@@ -118,7 +118,13 @@ const TaskInboxPage: React.FC = () => {
 								<p className="min-w-0 flex-1 truncate text-sm font-medium">{report.name}</p>
 								{report.read === false && <Badge>{t('settings.cron.inbox.unread')}</Badge>}
 								{report.stopped ? (
-									<Badge variant="destructive">{t('settings.cron.inbox.stopped')}</Badge>
+									<Badge variant="destructive">
+										{t(
+											report.stopped === 'month'
+												? 'settings.cron.inbox.stoppedMonth'
+												: 'settings.cron.inbox.stopped'
+										)}
+									</Badge>
 								) : report.cancelled ? (
 									<Badge variant="outline">{t('settings.cron.history.stopped')}</Badge>
 								) : report.error ? (

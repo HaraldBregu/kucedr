@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { Stats } from 'node:fs';
+import { phrase } from '../phrase';
 
 const SKIPPED = new Set(['.git', 'node_modules']);
 const MAX_FILES = 5000;
@@ -18,7 +19,7 @@ export async function walk(root: string): Promise<Map<string, Stats>> {
 				const stats = await fs.stat(full);
 				bytes += stats.size;
 				if (files.size >= MAX_FILES || bytes > MAX_BYTES) {
-					throw new Error('The folder is too large to work on a copy.');
+					throw new Error(phrase('taskFolderLarge'));
 				}
 				files.set(path.relative(root, full), stats);
 			}

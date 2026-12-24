@@ -15,6 +15,7 @@ import {
 import { listSkillResources } from './skills_resources';
 import { stripFrontmatter } from './skills_strip_frontmatter';
 import { validateSkill } from './skills_validate';
+import { phrase } from '../../phrase';
 
 export async function inspectSkill(
 	snapshot: SkillRegistrySnapshot,
@@ -28,13 +29,13 @@ export async function inspectSkill(
 	const validation = validateSkill(skill.folderPath);
 	if (!validation.valid)
 		throw new Error(
-			`Skill "${skill.name}" is malformed: ${validation.issues.map((issue) => issue.message).join('; ')}`
+			phrase('skillMalformed', { name: skill.name, value: validation.issues.map((issue) => issue.message).join('; ') })
 		);
 	const canonicalRoot = fs.realpathSync(skill.folderPath);
 	const skillPath = fs.realpathSync(path.join(canonicalRoot, SKILL_FILE));
 	const source = fs.readFileSync(skillPath, 'utf8');
 	if (Buffer.byteLength(source, 'utf8') > SKILL_MAX_BYTES)
-		throw new Error(`Skill "${skill.name}" exceeds the ${SKILL_MAX_BYTES}-byte limit.`);
+		throw new Error(phrase('skillFileTooLarge', { name: skill.name, SKILL_MAX_BYTES }));
 	const hash = createHash('sha256').update(source).digest('hex');
 	const instructions = stripFrontmatter(source);
 	const lineCount = instructions.split(/\r?\n/).length;
@@ -44,7 +45,7 @@ export async function inspectSkill(
 		warnings.push({
 			level: 'warning',
 			code: 'large-instructions',
-			message: `Skill instructions are about ${estimatedTokens} tokens across ${lineCount} lines; under 5,000 tokens and 500 lines is recommended.`,
+			message: phrase('skillLong', { estimatedTokens, lineCount }),
 		});
 	}
 	const { resources, skipped } = listSkillResources(canonicalRoot);
@@ -52,7 +53,7 @@ export async function inspectSkill(
 		warnings.push({
 			level: 'warning',
 			code: 'skipped-resources',
-			message: `Skipped links that are not files inside the skill: ${skipped.join(', ')}.`,
+			message: phrase('skillLinksSkipped', { skipped: skipped.join(', ') }),
 		});
 	}
 	return {

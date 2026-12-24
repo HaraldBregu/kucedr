@@ -2,10 +2,12 @@ import type { AgentResponseEvent, AgentSessionSummary } from '../shared/agent_ty
 import type { MemoryService } from '../shared/memory_types';
 import type { Agent } from './agent/agent';
 import type { Chats } from './agent/chats';
+import { sessionWorkspace } from './agent/session/session_session_workspace';
 import type { Config, RunSignal } from './agent/types';
 import type { BotHarness } from './bots/harness';
 import { sessionBot } from './bots/session';
 import { currentWorkspace } from './workspaces/current';
+import { withinWorkspace } from './workspaces/within';
 
 // Every chat of the app. The main agent and the bots each have a harness of their own; a window or a setting reaches a chat
 // through the one it belongs to, and a run through the one that has it.
@@ -59,10 +61,12 @@ export class EveryChat {
 	}
 
 	deleteSession(sessionId: string): Promise<void> {
-		const deleted = this.of(sessionId).deleteSession(sessionId);
-		// After that: a bot's chat that waits for work it handed on still counts as open there, so its caller is told that nothing comes.
-		this.bots.hush(sessionId);
-		return deleted;
+		return withinWorkspace(sessionWorkspace(currentWorkspace().sessions, sessionId), () => {
+			const deleted = this.of(sessionId).deleteSession(sessionId);
+			// After that: a bot's chat that waits for work it handed on still counts as open there, so its caller is told that nothing comes.
+			this.bots.hush(sessionId);
+			return deleted;
+		});
 	}
 
 	listActivity(): Record<string, { running: number; waiting: number }> {

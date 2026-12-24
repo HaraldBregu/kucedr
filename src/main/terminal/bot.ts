@@ -30,6 +30,7 @@ import { ruled } from './ruled';
 import { saved } from './saved';
 import { hookUrl, TERMINAL_HOOK_PREFIX, TOOLS_SERVER } from '../../shared/hook';
 import { launchFile } from './launch';
+import { phrase } from '../phrase';
 
 const quoted = (text: string): string => `'${text.replaceAll("'", "'\\''")}'`;
 // How long a program lets a call of the app's tools take.
@@ -390,7 +391,7 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 				launch,
 			};
 		} catch (error) {
-			dispose(undefined, toError(error, 'The terminal could not start.').message);
+			dispose(undefined, toError(error, phrase('terminalNotStarted')).message);
 			throw error;
 		}
 	};

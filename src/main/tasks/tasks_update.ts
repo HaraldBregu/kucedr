@@ -1,11 +1,12 @@
 import { clone } from './tasks_clone';
 import { writeState } from './tasks_write_state';
 import type { TaskSchedule } from './tasks_types';
+import { phrase } from '../phrase';
 
 export function update(scheduleId: string, patch: Partial<TaskSchedule>): TaskSchedule {
 	return writeState((state) => {
 		const index = state.schedules.findIndex((schedule) => schedule.id === scheduleId);
-		if (index === -1) throw new Error(`Task schedule not found: ${scheduleId}`);
+		if (index === -1) throw new Error(phrase('taskMissing', { scheduleId }));
 		const current = state.schedules[index]!;
 		const next: TaskSchedule = {
 			...current,

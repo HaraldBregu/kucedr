@@ -38,6 +38,7 @@ export interface RagIndexDependencies {
 	vectors?: VectorStore;
 	mirror?: RagMirror;
 	signal?: AbortSignal;
+	scheduled?: boolean;
 	progress?: (done: number, total: number) => void;
 }
 
@@ -52,6 +53,8 @@ export interface RagManifest {
 	dimensions: number;
 	completedAt: string;
 	embeddingRecipient?: string;
+	seed?: string;
+	mirrorRecipient?: string;
 	folders?: string[];
 }
 
@@ -159,6 +162,7 @@ export interface VectorStore {
 	): number;
 	source(indexName: string, sourceId: string): VectorSource | undefined;
 	publish(publication: VectorPublication): void;
+	touch(indexName: string, completedAt: string): void;
 	search(indexName: string, vector: readonly number[], topK: number): VectorHit[];
 	keyword(indexName: string, query: string, topK: number): string[];
 	chunks(indexName: string, ids: readonly string[]): VectorChunk[];

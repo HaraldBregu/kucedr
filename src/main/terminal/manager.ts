@@ -28,6 +28,7 @@ import type { TerminalSession } from './session';
 import type { ShellDetector } from './shell';
 import { scrub } from '../shield/scrub';
 import { runners } from '../tasks/tasks_hook_state';
+import { phrase } from '../phrase';
 
 export type PtySpawn = (
 	file: string,
@@ -92,7 +93,7 @@ export class PtyManager {
 	// while main is closing it, a create waits for it to go and starts it anew. After shutdown no create starts anything.
 	async create(owner: WebContents | undefined, request: TerminalCreateRequest): Promise<TerminalSessionInfo> {
 		if (request.session) await this.adopting;
-		if (this.stopped) throw new Error('The terminals are shut down.');
+		if (this.stopped) throw new Error(phrase('terminalsClosed'));
 		if (request.session !== undefined && request.session !== request.id) {
 			throw new Error('A bot chat terminal must use the chat id.');
 		}
@@ -109,14 +110,20 @@ export class PtyManager {
 			throw new Error(`Terminal session already exists: ${request.id}`);
 		}
 		if (this.sessions.size + this.pending.size >= maximumSessions) {
-			throw new Error(`Close a terminal first: at most ${maximumSessions} can be open.`);
+			throw new Error(phrase('terminalLimit', { maximumSessions }));
 		}
-		const spawned = this.spawn(owner, request);
+		let left = false;
+		const onNavigation = (_event: Electron.Event, _url: string, isSameDocument: boolean, isMainFrame: boolean): void => {
+			if (isMainFrame && !isSameDocument) left = true;
+		};
+		if (!request.session) owner?.on('did-start-navigation', onNavigation);
+		const spawned = this.spawn(owner, request, () => left || owner?.isDestroyed() === true);
 		this.pending.set(request.id, spawned);
 		try {
 			return await spawned;
 		} finally {
 			this.pending.delete(request.id);
+			owner?.removeListener('did-start-navigation', onNavigation);
 		}
 	}
 
@@ -282,7 +289,7 @@ export class PtyManager {
 		}
 	}
 
-	private async spawn(owner: WebContents | undefined, request: TerminalCreateRequest): Promise<TerminalSessionInfo> {
+	private async spawn(owner: WebContents | undefined, request: TerminalCreateRequest, gone: () => boolean): Promise<TerminalSessionInfo> {
 		const own = this.shellDetector.detect();
 		let environment = await this.environmentManager.get(own.executable);
 		const shell = (request.shell && this.shellDetector.list().find((item) => this.shellDetector.name(item) === request.shell)) || own;
@@ -297,24 +304,22 @@ export class PtyManager {
 				)
 			: undefined;
 		const bot = request.program && request.session ? await this.launch?.(request.program, request.session, environment, daemon?.port) : undefined;
-		if (request.program && request.session && !bot) throw new Error('The bot of this terminal was not found.');
+		if (request.program && request.session && !bot) throw new Error(phrase('terminalBotMissing'));
 		const marks = program ? undefined : integrate(shell, environment);
 		const detectedShell = program ? { executable: program, args: bot?.args ?? [] } : { executable: shell.executable, args: marks?.args ?? [] };
 		const createdAt = Date.now();
 		let process: Pty;
 		try {
-			if (owner?.isDestroyed()) throw new Error('The terminal window is no longer available.');
+			const spawnPty = daemon ? undefined : (this.spawnPty ?? (await import('node-pty')).spawn);
+			if (gone()) throw new Error(phrase('terminalWindowGone'));
 			const options = { name: 'xterm-256color', cols: request.cols, rows: request.rows, cwd, env: { ...environment, ...bot?.env, ...marks?.env } };
 			if (daemon) {
 				const kept: Kept = { shell: detectedShell.executable, args: detectedShell.args, cwd, createdAt, session: request.id, ...(bot?.launch ? { launch: bot.launch } : {}) };
 				// An id of its own for each program: one closed for a restart of its chat may still be ending.
 				process = await daemon.spawn(randomUUID(), detectedShell.executable, detectedShell.args, options, kept, bot?.launch);
-			} else {
-				const spawnPty = this.spawnPty ?? (await import('node-pty')).spawn;
-				process = spawnPty(detectedShell.executable, detectedShell.args, options);
-			}
+			} else process = spawnPty!(detectedShell.executable, detectedShell.args, options);
 		} catch (error) {
-			const message = `Unable to start ${detectedShell.executable}: ${error instanceof Error ? error.message : String(error)}`;
+			const message = phrase('terminalStart', { executable: detectedShell.executable, value: error instanceof Error ? error.message : String(error) });
 			bot?.dispose(undefined, message);
 			throw new Error(message, { cause: error });
 		}
@@ -379,7 +384,7 @@ export class PtyManager {
 	// the modes set by output the buffer has lost come first. The program then redraws for the window; node-pty signals it only when the size
 	// changes, so an unchanged size is changed and set back.
 	private attach(session: TerminalSession, owner: WebContents | undefined, request: TerminalCreateRequest): TerminalSessionInfo {
-		if (owner?.isDestroyed()) throw new Error('The terminal window is no longer available.');
+		if (owner?.isDestroyed()) throw new Error(phrase('terminalWindowGone'));
 		this.flush(session);
 		if (!owner) return { ...this.info(session), replay: this.replay(session) };
 		session.viewers.add(owner);
@@ -411,7 +416,7 @@ export class PtyManager {
 	private viewedSession(ownerId: number, id: string): TerminalSession | undefined {
 		const session = this.sessions.get(id);
 		if (session && !this.viewer(session, ownerId)) {
-			throw new Error('Terminal session is owned by another window.');
+			throw new Error(phrase('terminalOtherWindow'));
 		}
 		return session;
 	}
@@ -420,9 +425,9 @@ export class PtyManager {
 		const cwd = requested ?? homedir();
 		if (!path.isAbsolute(cwd)) throw new Error('Terminal working directory must be absolute.');
 		try {
-			if (!statSync(cwd).isDirectory()) throw new Error('Path is not a directory.');
+			if (!statSync(cwd).isDirectory()) throw new Error(phrase('terminalNotFolder'));
 		} catch {
-			throw new Error(`Terminal working directory is unavailable: ${cwd}`);
+			throw new Error(phrase('terminalFolderMissing', { cwd }));
 		}
 		return cwd;
 	}

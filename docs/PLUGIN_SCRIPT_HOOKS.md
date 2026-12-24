@@ -9,6 +9,7 @@ Plugin scripts (`<plugin>/scripts/<id>/`) have a `type`: `UI`, `STORAGE` or `VEC
 - Hooks are side-effect scripts: logging, notifying, syncing, and so on. They never change, block or break a tool call.
 - Several hook scripts can be installed, and every one of the matching type runs.
 - A hook that crashes, is slow or misbehaves is logged and ignored. A `PRE` hook can only delay a call, by up to its 10 s timeout.
+- No hook runs in a sealed case or in an anonymous chat, their subagents and summaries included, so a log script keeps nothing of them.
 
 ## One change covers all agents
 
@@ -57,6 +58,7 @@ So the hooks are added in `runToolCall` and nowhere else. A bot that runs on a c
   	"event": "PRE_TOOL_USE",
   	"agent": "chat",
   	"runId": "…",
+  	"sessionId": "…",
   	"toolCallId": "…",
   	"toolName": "bash",
   	"tool": {
@@ -73,6 +75,7 @@ So the hooks are added in `runToolCall` and nowhere else. A bot that runs on a c
   `POST_TOOL_USE` also has `output` (what the model sees: text, or a list of parts when the tool returned images), `isError` and `durationMs`.
 
 - `settings` holds the values saved in Settings → Scripts (see [Setup](#setup)).
+- `sessionId` is the chat the call belongs to; for a subagent it is the chat that started it.
 - stdout is ignored. A non-zero exit or a timeout is logged with its stderr (`console.warn('[plugins] hook …')`) and has no other effect.
 
 ## Setup

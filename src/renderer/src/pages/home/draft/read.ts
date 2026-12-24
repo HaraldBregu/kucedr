@@ -1,5 +1,7 @@
 import { drafts } from './all';
+import { anonymousDrafts } from './anonymous';
 
-export function readDraft(sessionId: string, workspaceId?: string): string {
-	return drafts(workspaceId)[sessionId]?.text ?? '';
+export function readDraft(sessionId: string, workspace?: string): string {
+	const anonymous = anonymousDrafts.get(sessionId);
+	return (anonymous ?? drafts(workspace)[sessionId])?.text ?? '';
 }

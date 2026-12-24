@@ -2,6 +2,7 @@ import type { Bot, BotTaskInput, BotTrigger } from '../../../shared/bot';
 import { AgentChannels } from '../../../shared/ipc_channels_definitions';
 import { DEFAULT_WORKSPACE } from '../../../shared/workspaces_types';
 import { sendToWorkspace } from '../../workspaces/send';
+import { withinWorkspace } from '../../workspaces/within';
 import { listBots } from '../list';
 import { listenBots } from '../listen';
 import { updateBot } from '../update';
@@ -27,8 +28,11 @@ export function retask(botId: string, { remove, trigger, ...change }: TaskChange
 		...(change.harness && task?.harness ? { harness: { toolMode: task.harness.toolMode, ...change.harness } } : {}),
 		...(starts && starts.kind !== 'none' ? { trigger: starts } : {}),
 	};
-	const saved = updateBot(botId, { ...bot, tasks: remove ? tasks.filter((item) => item !== task) : task ? tasks.map((item) => (item === task ? next : item)) : [...tasks, next] });
+	const workspace = bot.workspace ?? DEFAULT_WORKSPACE;
+	const saved = withinWorkspace(workspace, () =>
+		updateBot(botId, { ...bot, tasks: remove ? tasks.filter((item) => item !== task) : task ? tasks.map((item) => (item === task ? next : item)) : [...tasks, next] })
+	);
 	listenBots();
-	sendToWorkspace(bot.workspace ?? DEFAULT_WORKSPACE, AgentChannels.sessionsChanged);
+	sendToWorkspace(workspace, AgentChannels.sessionsChanged);
 	return saved;
 }

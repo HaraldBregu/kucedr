@@ -4,6 +4,7 @@ import type { OAuthClientInformationMixed } from '@modelcontextprotocol/sdk/shar
 import type { McpOAuthProviderParams, McpOAuthState } from './mcp_types';
 import { clientMetadata } from './mcp_oauth_client_metadata';
 import { getMcpOAuthRedirectUrl } from './redirect';
+import { phrase } from '../phrase';
 
 export function createOAuthProvider(params: McpOAuthProviderParams): OAuthClientProvider {
 	const { storage } = params;
@@ -81,7 +82,7 @@ export function createOAuthProvider(params: McpOAuthProviderParams): OAuthClient
 			for (const [key, value] of Object.entries(params.authorizationParams ?? {})) {
 				url.searchParams.set(key, value);
 			}
-			if (!params.onRedirect) throw new Error('Connect this MCP server with OAuth in Settings.');
+			if (!params.onRedirect) throw new Error(phrase('mcpConnectFirst'));
 			params.onRedirect(url);
 		},
 		saveCodeVerifier(value) {
@@ -89,7 +90,7 @@ export function createOAuthProvider(params: McpOAuthProviderParams): OAuthClient
 		},
 		codeVerifier() {
 			const verifier = codeVerifier;
-			if (!verifier) throw new Error('Missing OAuth code verifier. Start the login flow again.');
+			if (!verifier) throw new Error(phrase('oauthVerifier'));
 			return verifier;
 		},
 		discoveryState() {

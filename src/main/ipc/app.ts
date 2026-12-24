@@ -125,6 +125,7 @@ import { checkHelloAvailability, unlockWithHello } from '../lock/hello';
 import { unlockWithTouchId } from '../lock/touch';
 import { resetLock } from '../lock/reset';
 import { TrustedRenderer } from './core/trusted';
+import { phrase } from '../phrase';
 
 export interface AppIpcDeps {
 	logger: LoggerService;
@@ -273,7 +274,7 @@ async function uploadProvider(
 
 	const manifest = readProviderFile(source, 'manifest.json');
 	if (manifest === undefined) {
-		throw new Error('Selected folder is not a provider (missing manifest.json).');
+		throw new Error(phrase('providerFolder'));
 	}
 	const errors = validateProviderManifest(manifest);
 	if (errors.length > 0) {
@@ -300,7 +301,11 @@ async function saveImageAs(imagePath: string, window: BrowserWindow | null): Pro
 		? await dialog.showSaveDialog(window, options)
 		: await dialog.showSaveDialog(options);
 	if (result.canceled || !result.filePath) return;
-	await copyFile(imagePath, result.filePath);
+	try {
+		await copyFile(imagePath, result.filePath);
+	} catch (error) {
+		dialog.showErrorBox(app.getName(), error instanceof Error ? error.message : String(error));
+	}
 }
 
 function validatedAgentImagePath(requestedPath: string): string {
@@ -325,24 +330,26 @@ function validatedAgentImagePath(requestedPath: string): string {
 function showImageContextMenu(event: IpcMainInvokeEvent, requestedPath: string): void {
 	const imagePath = validatedAgentImagePath(requestedPath);
 	const window = BrowserWindow.fromWebContents(event.sender);
+	const image = nativeImage.createFromPath(imagePath);
 	const menu = Menu.buildFromTemplate([
-		{ label: 'Open', click: () => void shell.openPath(imagePath) },
-		{ label: 'Open File Location', click: () => shell.showItemInFolder(imagePath) },
+		{ label: phrase('open'), click: () => void shell.openPath(imagePath) },
+		{ label: phrase('openLocation'), click: () => shell.showItemInFolder(imagePath) },
 		{ type: 'separator' },
 		{
-			label: 'Copy Image',
+			label: phrase('copyImage'),
+			enabled: !image.isEmpty(),
 			click: () =>
 				void clipboard.write([
 					new ClipboardItem({
-						'image/png': new Blob([new Uint8Array(nativeImage.createFromPath(imagePath).toPNG())], {
+						'image/png': new Blob([new Uint8Array(image.toPNG())], {
 							type: 'image/png',
 						}),
 					}),
 				]),
 		},
-		{ label: 'Copy Path', click: () => clipboard.writeText(imagePath) },
+		{ label: phrase('copyPath'), click: () => clipboard.writeText(imagePath) },
 		{ type: 'separator' },
-		{ label: 'Save As…', click: () => void saveImageAs(imagePath, window) },
+		{ label: phrase('saveAs'), click: () => void saveImageAs(imagePath, window) },
 	]);
 	menu.popup(window ? { window } : {});
 }
@@ -371,12 +378,12 @@ function showAudioContextMenu(event: IpcMainInvokeEvent, requestedPath: string):
 	const audioPath = validatedAudioPath(requestedPath);
 	const window = BrowserWindow.fromWebContents(event.sender);
 	const menu = Menu.buildFromTemplate([
-		{ label: 'Open', click: () => void shell.openPath(audioPath) },
-		{ label: 'Open File Location', click: () => shell.showItemInFolder(audioPath) },
+		{ label: phrase('open'), click: () => void shell.openPath(audioPath) },
+		{ label: phrase('openLocation'), click: () => shell.showItemInFolder(audioPath) },
 		{ type: 'separator' },
-		{ label: 'Copy Path', click: () => clipboard.writeText(audioPath) },
+		{ label: phrase('copyPath'), click: () => clipboard.writeText(audioPath) },
 		{ type: 'separator' },
-		{ label: 'Save As…', click: () => void saveImageAs(audioPath, window) },
+		{ label: phrase('saveAs'), click: () => void saveImageAs(audioPath, window) },
 	]);
 	menu.popup(window ? { window } : {});
 }
@@ -400,12 +407,12 @@ function showVideoContextMenu(event: IpcMainInvokeEvent, requestedPath: string):
 	const videoPath = validatedVideoPath(requestedPath);
 	const window = BrowserWindow.fromWebContents(event.sender);
 	const menu = Menu.buildFromTemplate([
-		{ label: 'Open', click: () => void shell.openPath(videoPath) },
-		{ label: 'Open File Location', click: () => shell.showItemInFolder(videoPath) },
+		{ label: phrase('open'), click: () => void shell.openPath(videoPath) },
+		{ label: phrase('openLocation'), click: () => shell.showItemInFolder(videoPath) },
 		{ type: 'separator' },
-		{ label: 'Copy Path', click: () => clipboard.writeText(videoPath) },
+		{ label: phrase('copyPath'), click: () => clipboard.writeText(videoPath) },
 		{ type: 'separator' },
-		{ label: 'Save As…', click: () => void saveImageAs(videoPath, window) },
+		{ label: phrase('saveAs'), click: () => void saveImageAs(videoPath, window) },
 	]);
 	menu.popup(window ? { window } : {});
 }
@@ -444,6 +451,7 @@ export class AppIpc implements IpcModule {
 			emitThemeChangeEvent();
 		}, AppChannels.setSidebarTranslucency));
 		eventBus.on('plugins:changed', emitThemeChangeEvent);
+		eventBus.on('theme:changed', emitThemeChangeEvent);
 		ipcMain.handle(AppChannels.themes, wrapTrustedHandler(() => listThemes(), AppChannels.themes));
 		ipcMain.handle(
 			AppChannels.getSelectedTheme,
@@ -457,7 +465,7 @@ export class AppIpc implements IpcModule {
 					!listThemes().some(
 						(item) => item.enabled && item.plugin.id === selection.pluginId && item.id === selection.themeId
 					)
-				) throw new Error('Theme is unavailable.');
+				) throw new Error(phrase('themeUnavailable'));
 				setStoredSelectedTheme(selection);
 				emitThemeChangeEvent();
 			}, AppChannels.setSelectedTheme)
@@ -570,6 +578,8 @@ export class AppIpc implements IpcModule {
 			wrapTrustedHandler((enabled: boolean) => {
 				setStoredTrayEnabled(enabled);
 				eventBus.emit('tray:set-enabled', { enabled });
+				const menuItem = Menu.getApplicationMenu()?.getMenuItemById('menu-bar');
+				if (menuItem) menuItem.checked = enabled;
 				eventBus.broadcast(AppChannels.trayEnabledChanged, enabled);
 			}, AppChannels.setTrayEnabled)
 		);
@@ -593,6 +603,8 @@ export class AppIpc implements IpcModule {
 			wrapTrustedHandler((enabled: boolean) => {
 				applyKeepAwake(enabled);
 				setStoredKeepAwake(enabled);
+				const menuItem = Menu.getApplicationMenu()?.getMenuItemById('keep-awake');
+				if (menuItem) menuItem.checked = enabled;
 				eventBus.broadcast(AppChannels.keepAwakeChanged, enabled);
 			}, AppChannels.setKeepAwake)
 		);
@@ -829,6 +841,8 @@ export class AppIpc implements IpcModule {
 			wrapTrustedHandler((theme: AppTheme) => {
 				setStoredTheme(theme);
 				nativeTheme.themeSource = theme;
+				const menuItem = Menu.getApplicationMenu()?.getMenuItemById(`theme-${theme}`);
+				if (menuItem) menuItem.checked = true;
 				emitThemeChangeEvent();
 			}, AppChannels.setTheme)
 		);

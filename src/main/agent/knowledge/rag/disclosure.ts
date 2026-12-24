@@ -1,5 +1,6 @@
 import type { RagConfiguration } from '../../../../shared/rag_types';
 import { ragRecipient } from './recipient';
+import { phrase } from '../../../phrase';
 
 export function authorizeRagDisclosure(configuration: RagConfiguration): RagConfiguration {
 	const next = { ...configuration };
@@ -9,7 +10,7 @@ export function authorizeRagDisclosure(configuration: RagConfiguration): RagConf
 			embedding.providerId !== next.embeddingProviderId ||
 			embedding.modelId !== next.embeddingModelId
 		)
-			throw new Error('Select the embedding provider and model before granting disclosure.');
+			throw new Error(phrase('knowledgeSelectModel'));
 		next.embeddingConsent = {
 			...embedding,
 			recipient: ragRecipient(
@@ -24,7 +25,7 @@ export function authorizeRagDisclosure(configuration: RagConfiguration): RagConf
 	const mirror = next.mirrorConsent;
 	if (mirror?.version === 1 && !mirror.recipient) {
 		if (mirror.indexName !== next.indexName)
-			throw new Error('Select the index before granting remote vector database storage.');
+			throw new Error(phrase('knowledgeSelectIndexStorage'));
 		next.mirrorConsent = {
 			...mirror,
 			recipient: ragRecipient(

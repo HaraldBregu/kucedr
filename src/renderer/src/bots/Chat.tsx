@@ -12,6 +12,7 @@ import { PromptInputAction, PromptInputActions } from '@/components/ui/prompt-in
 import { ScrollButton } from '@/components/ui/scroll-button';
 import { useChatSession } from '@/contexts/chat-session';
 import type { StickToBottomContext } from '@/hooks/use-stick-to-bottom';
+import { Failed } from '@/pages/home/Failed';
 import { Messages } from '@/pages/home/Messages';
 import { Microphone } from '@/pages/home/Microphone';
 import { Model } from '@/pages/home/Model';
@@ -57,7 +58,7 @@ export function Chat({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: (b
 		}
 		return [];
 	}, [agent.chatState.messages]);
-	const messages = useMemo(() => agent.chatState.messages.filter((message) => message.id !== welcomeMessage.id), [agent.chatState.messages]);
+	const messages = useMemo(() => (agent.opening ? [] : agent.chatState.messages.filter((message) => message.id !== welcomeMessage.id)), [agent.chatState.messages, agent.opening]);
 
 	// A terminal chat shows its coding agent's own program; a read-only one from before chats kept their program stays a chat.
 	if (agent.harness?.terminal && agent.harness.folder && (!agent.readOnly || agent.harness.program))
@@ -68,6 +69,7 @@ export function Chat({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: (b
 			<div className="relative flex min-h-0 flex-1 flex-col">
 				<ChatContainerRoot className="min-h-0 flex-1 p-0 [scrollbar-gutter:auto]" contextRef={scroll}>
 					<ChatContainerContent className="mx-auto min-h-full w-full max-w-3xl gap-5 px-6 pt-6">
+						{agent.historyError && messages.length === 0 && <Failed onRetry={agent.retryHistory} />}
 						<Messages
 							sessionId={sessionId}
 							messages={messages}
@@ -85,7 +87,7 @@ export function Chat({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: (b
 						<ChatContainerScrollAnchor className="h-6" />
 					</ChatContainerContent>
 					<div className="pointer-events-none absolute inset-x-0 bottom-3 z-30 flex justify-center">
-						<ScrollButton type="button" aria-label="Scroll to latest" className="pointer-events-auto dark:bg-muted dark:hover:bg-accent" />
+						<ScrollButton type="button" aria-label={t('chat.scrollToLatest', 'Scroll to latest')} className="pointer-events-auto dark:bg-muted dark:hover:bg-accent" />
 					</div>
 				</ChatContainerRoot>
 			</div>
@@ -138,7 +140,7 @@ export function Chat({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: (b
 									{dictating ? null : (
 										<AttachmentButton
 											disabled={speech.busy || files.accept === ''}
-											disabledReason={files.accept === '' ? "This model doesn't accept files." : undefined}
+											disabledReason={files.accept === '' ? t('slash.noFiles', "This model doesn't accept files.") : undefined}
 											onLibrarySelect={() => setLibrary(true)}
 											className="size-7 rounded-md"
 										/>
@@ -182,20 +184,20 @@ export function Chat({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: (b
 									className="size-8 rounded-full [&_svg]:size-4"
 								/>
 								{agent.isLoading && (
-									<PromptInputAction tooltip="Stop generation">
-										<Button type="button" variant="ghost" size="icon" className="size-8 rounded-full" aria-label="Stop generation" onClick={agent.stopResponse}>
+									<PromptInputAction tooltip={t('composer.stop', 'Stop generation')}>
+										<Button type="button" variant="ghost" size="icon" className="size-8 rounded-full" aria-label={t('composer.stop', 'Stop generation')} onClick={agent.stopResponse}>
 											<Square className="size-4 fill-current" />
 										</Button>
 									</PromptInputAction>
 								)}
 								{(agent.input.trim() || (!agent.isLoading && files.attachments.length > 0)) && (
-									<PromptInputAction tooltip="Send message" showTooltipWhenDisabled>
+									<PromptInputAction tooltip={t('composer.send', 'Send message')} showTooltipWhenDisabled>
 										<Button
 											type="button"
 											variant="ghost"
 											size="icon"
 											className="size-8 rounded-full"
-											aria-label="Send message"
+											aria-label={t('composer.send', 'Send message')}
 											onClick={submit}
 										>
 											<ArrowUp className="size-5" />

@@ -16,11 +16,17 @@ interface WorkspaceViewActionsProps {
 	readonly markdown: boolean;
 	readonly toolbar: boolean;
 	readonly onToolbarChange?: (toolbar: boolean) => void;
+	readonly onError: (message: string) => void;
 }
 
-export function WorkspaceViewActions({ wide, onWideChange, onFind, name, path, content, markdown, toolbar, onToolbarChange }: WorkspaceViewActionsProps): React.JSX.Element {
+export function WorkspaceViewActions({ wide, onWideChange, onFind, name, path, content, markdown, toolbar, onToolbarChange, onError }: WorkspaceViewActionsProps): React.JSX.Element {
 	const { t } = useTranslation();
 	const base = name.replace(/\.[^.]+$/, '') || 'document';
+	const save = (format: 'md' | 'html' | 'pdf'): void => {
+		void (format === 'md' ? Promise.resolve(content) : inlineImages(path, content).then((inlined) => html(base, inlined)))
+			.then((document) => window.app.exportDocument(base, format, document))
+			.catch((cause: unknown) => onError(t('workspaceSidebar.exportError', { reason: cause instanceof Error ? cause.message : String(cause), defaultValue: 'Unable to export the file. {{reason}}' })));
+	};
 	return (
 		<div className="ml-auto flex items-center gap-0.5">
 			{onToolbarChange ? <Tooltip>
@@ -61,9 +67,9 @@ export function WorkspaceViewActions({ wide, onWideChange, onFind, name, path, c
 					}}><Copy />{t('workspaceSidebar.copyFormatted', 'Copy as formatted text')}</DropdownMenuItem> : null}
 					{markdown ? <>
 						<DropdownMenuSeparator />
-						<DropdownMenuItem onSelect={() => void window.app.exportDocument(base, 'md', content)}><Download />{t('workspaceSidebar.exportMarkdown', 'Export as Markdown')}</DropdownMenuItem>
-						<DropdownMenuItem onSelect={() => void inlineImages(path, content).then((inlined) => window.app.exportDocument(base, 'html', html(base, inlined)))}><Download />{t('workspaceSidebar.exportHtml', 'Export as formatted text (HTML)')}</DropdownMenuItem>
-						<DropdownMenuItem onSelect={() => void inlineImages(path, content).then((inlined) => window.app.exportDocument(base, 'pdf', html(base, inlined)))}><Download />{t('workspaceSidebar.exportPdf', 'Export as PDF')}</DropdownMenuItem>
+						<DropdownMenuItem onSelect={() => save('md')}><Download />{t('workspaceSidebar.exportMarkdown', 'Export as Markdown')}</DropdownMenuItem>
+						<DropdownMenuItem onSelect={() => save('html')}><Download />{t('workspaceSidebar.exportHtml', 'Export as formatted text (HTML)')}</DropdownMenuItem>
+						<DropdownMenuItem onSelect={() => save('pdf')}><Download />{t('workspaceSidebar.exportPdf', 'Export as PDF')}</DropdownMenuItem>
 					</> : null}
 				</DropdownMenuContent>
 			</DropdownMenu>

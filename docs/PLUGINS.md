@@ -22,6 +22,7 @@ A plugin is one folder that can contribute seven kinds of things:
 | --- | --- |
 | `resources/plugins/<id>/` | Built-in plugins, packaged with the app (`bundledPluginsRoot()`): `bootstrap` and `kucedr`. They can't be removed, and an installed plugin can't use their ids. |
 | `resources/plugins/bootstrap/` | The core plugin (`CORE_PLUGIN_ID`). It can't be disabled either. |
+
 | `~/.kucedr/plugins/<id>/` | Plugins installed from Settings → Plugins (`pluginsRoot()`). |
 | `~/.kucedr/plugins/settings.json` | `pluginsStore`: which plugins are on, and their settings, secrets, approved capabilities and script settings (see [plugins/loading.md](plugins/loading.md#enabled-state)). |
 
@@ -141,7 +142,8 @@ Kucedr never runs `npm install` or lifecycle scripts, so a stdio MCP server must
   plugin's contributions disappear at once, but the MCP servers saved from it stay listed, unused,
   in Settings → MCP Servers.
 - `removePlugin()` deletes an installed plugin's folder with its settings and the MCP servers saved
-  from it. Built-in plugins can't be removed.
+  from it. `uninstallPlugin()`, which Settings and the agent call, also removes its provider key and
+  sign-in and closes its app windows. Built-in plugins can't be removed.
 - Deleting a plugin's app from Settings → Apps is refused; disable or remove the plugin instead.
 
 ## Apps

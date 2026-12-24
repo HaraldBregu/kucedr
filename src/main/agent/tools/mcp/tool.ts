@@ -12,6 +12,7 @@ import { MCP_CONNECT_TIMEOUT_MS, MCP_MAX_OUTPUT_BYTES, MCP_TOOL_TIMEOUT_MS } fro
 import { mcpToolName } from './name';
 import { mcpOutputText } from './output';
 import { mcpInputParser } from './schema';
+import { phrase } from '../../../phrase';
 
 export function mcpTool(
 	client: McpClient | (() => Promise<McpClient>),
@@ -58,7 +59,8 @@ export function mcpTool(
 				const message = error instanceof Error ? error.message : String(error);
 				if (
 					error instanceof UnauthorizedError ||
-					/unauthori[sz]ed|(?:^|\bHTTP\W{0,3}|\bstatus(?: code)?\W{0,3})401\b|authentication required|insufficient_scope|Connect this MCP server with OAuth in Settings\./i.test(message)
+					/unauthori[sz]ed|(?:^|\bHTTP\W{0,3}|\bstatus(?: code)?\W{0,3})401\b|authentication required|insufficient_scope/i.test(message) ||
+					message.includes(phrase('mcpConnectFirst'))
 				) {
 					const server = getMcpServers()[serverId];
 					if (

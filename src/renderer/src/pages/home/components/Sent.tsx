@@ -27,7 +27,7 @@ export function Sent({ tools }: { readonly tools: readonly AgentToolPart[] }): R
 					<ul>
 						{sent.map((tool) => (
 							<li key={tool.toolCallId} className="break-words">
-								{`${toolPartLabel(tool)}: ${(tool.sent ?? []).map((kind) => t(`chat.hidden.kinds.${kind}`)).join(', ')}`}
+								{`${toolPartLabel(tool, t)}: ${(tool.sent ?? []).map((kind) => t(`chat.hidden.kinds.${kind}`)).join(', ')}`}
 							</li>
 						))}
 					</ul>

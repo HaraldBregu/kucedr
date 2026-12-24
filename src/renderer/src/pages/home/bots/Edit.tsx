@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type MouseEvent, type ReactElement, type ReactNode } from 'react';
 import { Bot as BotIcon, ChevronRight, Cpu, Folder, ImageUp, Library, ListTodo, Loader2, Mic, Network, Pencil, Play, Plus, Puzzle, Shield, Sparkles, Workflow, Wrench, X } from 'lucide-react';
+import i18next from 'i18next';
 import { useTranslation } from 'react-i18next';
 import {
 	BOT_DESCRIPTION_MAX,
@@ -17,7 +18,6 @@ import { withNeeds } from '@shared/bot_needs';
 import { botSkills } from '@shared/bot_skills';
 import { mergeTasks } from '@shared/bot_tasks';
 import { BOT_DEFAULT_TOOLS, BOT_TOOL_IDS, botTools } from '@shared/bot_tools';
-import { BOT_SPLITS } from '@shared/bot_splits';
 import { botIds } from '@shared/bot_ids';
 import { BotAvatarView } from '@/components/app/bots/avatar';
 import { avatarPrompt } from '@/components/app/bots/prompt';
@@ -57,7 +57,7 @@ import { CUSTOM_PROVIDER_ID } from '@shared/providers/custom';
 import { DEFAULT_WORKSPACE, type WorkspaceInfo } from '@shared/workspaces_types';
 
 // A saved list as the one-function tools the editor shows: a main tool id gives way to its functions.
-const functions = (ids?: readonly string[]): string[] => botIds(ids).filter((id) => !BOT_SPLITS.some((split) => split.of === id));
+const functions = (ids?: readonly string[]): string[] => botIds(ids).filter((id) => botIds([id]).length === 1);
 
 const randomAvatar = (): BotAvatar => {
 	const styles = avatarStyles();
@@ -161,7 +161,7 @@ export function BotEdit({
 		const { fields, tasks: ids } = pending.current;
 		const free = (field: BotChange['fields'][number]): boolean => !fields.has(field);
 		if (free('avatar')) setAvatar(source?.avatar ?? randomAvatar());
-		if (free('name')) setName(bot?.name ?? (from ? t('bots.copyName', { name: from.name, defaultValue: '{{name}} copy' }).slice(0, BOT_NAME_MAX) : ''));
+		if (free('name')) setName(bot?.name ?? (from ? i18next.t('bots.copyName', { name: from.name, defaultValue: '{{name}} copy' }).slice(0, BOT_NAME_MAX) : ''));
 		if (free('detail')) setDetail(source?.detail ?? '');
 		if (free('description')) setDescription(source?.description ?? '');
 		if (free('transcription')) setTranscription(source?.transcription ?? { providerId: '', modelId: '' });
@@ -209,7 +209,7 @@ export function BotEdit({
 			void Promise.all([window.agent.getProvider(), window.agent.getModelId()])
 				.then(([provider, modelId]) => setModel({ providerId: provider?.id ?? '', modelId: modelId ?? '' }))
 				.catch(() => undefined);
-	}, [open, bot, from, t]);
+	}, [open, bot, from]);
 	const space = workspace?.id;
 	useEffect(() => {
 		if (!open) return;
@@ -279,7 +279,7 @@ export function BotEdit({
 				})
 			)
 			.then((result) => {
-				if (!result.path) throw new Error('Unable to save the generated image.');
+				if (!result.path) throw new Error(t('bots.imageNotSaved', 'Unable to save the generated image.'));
 				picture(result.path);
 			})
 			.catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)))
@@ -312,7 +312,7 @@ export function BotEdit({
 			tasks,
 		};
 		setSaving(true);
-		setError(named ? '' : t('bots.nameNeeded', 'A bot needs a name.'));
+		setError('');
 		void (bot ? window.bots.update(bot.id, input, live ? change : undefined) : window.bots.create(input, space))
 			.then((saved) => {
 				if (live) {
@@ -420,6 +420,7 @@ export function BotEdit({
 			{tasks.length ? <Plus className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" /> : <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
 		</BotRow>
 	);
+	const unnamed = live && !name.trim();
 	const about = (
 		<>
 				<Input
@@ -428,6 +429,8 @@ export function BotEdit({
 					value={name}
 					maxLength={BOT_NAME_MAX}
 					aria-label={t('bots.name', 'Name')}
+					aria-invalid={unnamed}
+					aria-describedby={unnamed ? 'bot-name-error' : undefined}
 					onChange={(event) => {
 						setName(event.target.value);
 						touch(['name']);
@@ -435,6 +438,11 @@ export function BotEdit({
 					placeholder={t('bots.namePlaceholder', 'Researcher')}
 					className="h-9 min-w-0 rounded-lg bg-transparent px-2.5 text-base font-medium focus-visible:outline-none! disabled:border-0 disabled:px-0 md:text-base dark:bg-input/30 dark:disabled:bg-transparent"
 				/>
+				{unnamed && (
+					<p id="bot-name-error" role="alert" className="px-2.5 text-sm text-destructive">
+						{t('bots.nameMissing', { name: bot?.name, defaultValue: 'A bot needs a name. Until you type one, it stays {{name}}.' })}
+					</p>
+				)}
 				<Input
 					id="bot-detail"
 					value={detail}
@@ -600,7 +608,7 @@ export function BotEdit({
 							className="flex min-w-0 flex-1 items-center gap-2 rounded-lg p-1 text-left outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
 						>
 							<span className="flex min-w-0 flex-1 flex-col gap-1">
-								<span className="truncate text-lg font-medium">{name}</span>
+								<span className="truncate text-lg font-medium">{unnamed ? bot?.name : name}</span>
 								{detail && <span className="truncate text-base text-muted-foreground">{detail}</span>}
 							</span>
 							<ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -790,9 +798,13 @@ export function BotEdit({
 					<Picker
 						label={t('bots.tools', 'Tools')}
 						groups={BOT_TOOL_GROUPS.map((group) => ({
-							title: group.titleKey.charAt(0).toUpperCase() + group.titleKey.slice(1),
+							title: t(`agentTools.groups.${group.titleKey}`, { defaultValue: group.titleKey.charAt(0).toUpperCase() + group.titleKey.slice(1) }),
 							icon: group.icon,
-							items: group.tools.map(([label, id, description]) => ({ id, label, description })),
+							items: group.tools.map(([label, id, description]) => ({
+								id,
+								label: t(`agentTools.names.${label}`, { defaultValue: label }),
+								description: description && t(`agentTools.descriptions.${id}`, { defaultValue: description }),
+							})),
 						}))}
 						selected={BOT_TOOL_GROUPS.flatMap((group) => group.tools.map(([, id]) => id)).filter(on)}
 						onToggle={(ids, enabled) => {
@@ -818,9 +830,13 @@ export function BotEdit({
 					<Picker
 						label={t('bots.toolsAsk', 'Ask first')}
 						groups={BOT_TOOL_GROUPS.map((group) => ({
-							title: group.titleKey.charAt(0).toUpperCase() + group.titleKey.slice(1),
+							title: t(`agentTools.groups.${group.titleKey}`, { defaultValue: group.titleKey.charAt(0).toUpperCase() + group.titleKey.slice(1) }),
 							icon: group.icon,
-							items: group.tools.filter(([, id]) => on(id)).map(([label, id, description]) => ({ id, label, description })),
+							items: group.tools.filter(([, id]) => on(id)).map(([label, id, description]) => ({
+								id,
+								label: t(`agentTools.names.${label}`, { defaultValue: label }),
+								description: description && t(`agentTools.descriptions.${id}`, { defaultValue: description }),
+							})),
 						})).filter((group) => group.items.length > 0)}
 						selected={toolsAsk.filter(on)}
 						onToggle={(ids, ask) => {

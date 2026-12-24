@@ -1,5 +1,6 @@
 import type { StorageProviderInput } from '../../../shared/storage_types';
 import { storageProviderIdentifier } from './identifier';
+import { phrase } from '../../phrase';
 
 export function normalizeStorageProvider(value: unknown): StorageProviderInput {
 	if (!value || typeof value !== 'object' || Array.isArray(value)) {
@@ -15,17 +16,17 @@ export function normalizeStorageProvider(value: unknown): StorageProviderInput {
 		}
 		values[field] = text.trim();
 		if (field !== 'endpoint' && !values[field]) {
-			throw new Error(`Storage provider ${field} is required.`);
+			throw new Error(phrase('storageField', { field }));
 		}
 	}
 	if (/[/\\?#\s]/.test(values.bucket))
-		throw new Error('Storage bucket must be a bucket name, without a path.');
+		throw new Error(phrase('storageBucket'));
 	if (values.endpoint) {
 		let endpoint: URL;
 		try {
 			endpoint = new URL(values.endpoint);
 		} catch {
-			throw new Error('Storage endpoint must be a valid HTTP or HTTPS URL.');
+			throw new Error(phrase('storageEndpoint'));
 		}
 		if (
 			!['http:', 'https:'].includes(endpoint.protocol) ||
@@ -35,7 +36,7 @@ export function normalizeStorageProvider(value: unknown): StorageProviderInput {
 			values.endpoint.includes('#')
 		) {
 			throw new Error(
-				'Storage endpoint must be an HTTP or HTTPS URL without credentials, query, or fragment.'
+				phrase('storageEndpointClean')
 			);
 		}
 		const segments = endpoint.pathname.replace(/\/+$/, '').split('/');
@@ -59,12 +60,13 @@ export function normalizeStorageProvider(value: unknown): StorageProviderInput {
 	}
 	if (
 		input.passphrase !== undefined &&
+		input.passphrase !== null &&
 		(typeof input.passphrase !== 'string' || input.passphrase.length > 1024)
 	) {
 		throw new Error('Invalid backup passphrase.');
 	}
-	if (input.passphrase && input.passphrase.length < 8) {
-		throw new Error('The backup passphrase must be at least 8 characters.');
+	if (typeof input.passphrase === 'string' && input.passphrase && input.passphrase.length < 8) {
+		throw new Error(phrase('backupPassphrase'));
 	}
 	return {
 		...(id === undefined ? {} : { id }),
@@ -75,6 +77,6 @@ export function normalizeStorageProvider(value: unknown): StorageProviderInput {
 		accessKeyId: values.accessKeyId,
 		forcePathStyle: input.forcePathStyle,
 		secretAccessKey: (input.secretAccessKey as string | undefined)?.trim(),
-		passphrase: input.passphrase as string | undefined,
+		passphrase: input.passphrase as string | null | undefined,
 	};
 }

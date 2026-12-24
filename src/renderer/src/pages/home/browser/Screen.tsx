@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactElement } from 'react';
+import { useTranslation } from 'react-i18next';
 
 const SAMPLES = [0.1, 0.5, 0.9];
 
@@ -11,6 +12,7 @@ export function BrowserScreen({
 	readonly suppressed?: boolean;
 	readonly cover?: ReactElement;
 }): ReactElement {
+	const { t } = useTranslation();
 	const box = useRef<HTMLDivElement>(null);
 	const covered = cover !== undefined;
 	useEffect(() => () => window.browserPane.view(null), []);
@@ -76,7 +78,7 @@ export function BrowserScreen({
 	}, [targetId, suppressed, covered]);
 
 	return (
-		<div ref={box} aria-label="Web page" className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto bg-background p-6">
+		<div ref={box} aria-label={t('browserPane.page', 'Web page')} className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto bg-background p-6">
 			{cover}
 		</div>
 	);

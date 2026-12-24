@@ -5,6 +5,7 @@ import { listAddresses } from './addresses';
 import { ADDRESS_KIND } from './kind';
 import { secure } from './passwords';
 import { still } from './still';
+import { phrase } from '../phrase';
 
 // A private world of its own, so the page cannot redirect the fill into other fields.
 const WORLD = 4120;
@@ -14,12 +15,24 @@ const WORLD = 4120;
 const LOCATE = `(() => {
 	const kind = ${ADDRESS_KIND};
 	for (const el of document.querySelectorAll('[data-agent-address]')) el.removeAttribute('data-agent-address');
-	const visible = (el) => {
-		const rect = el.getBoundingClientRect();
-		const style = getComputedStyle(el);
-		return rect.width > 0 && rect.height > 0 && style.visibility !== 'hidden' && style.display !== 'none';
-	};
 	const focused = document.activeElement;
+	const visible = (el) => {
+		if (el === focused) return true;
+		const rect = el.getBoundingClientRect();
+		let right = rect.right + scrollX;
+		let bottom = rect.bottom + scrollY;
+		for (let box = el.parentElement; box && box !== document.scrollingElement; box = box.parentElement) {
+			right += box.scrollLeft;
+			bottom += box.scrollTop;
+		}
+		return (
+			rect.width >= 4 &&
+			rect.height >= 4 &&
+			right > 0 &&
+			bottom > 0 &&
+			el.checkVisibility({ opacityProperty: true, visibilityProperty: true })
+		);
+	};
 	const found = [];
 	for (const el of ((focused && focused.form) || document).querySelectorAll('input, select, textarea')) {
 		const k = visible(el) && !el.disabled && !el.readOnly ? kind(el) : '';
@@ -39,9 +52,10 @@ function value(address: BrowserAddress, kind: string): string {
 
 export async function fillAddress(tab: BrowserTab, id: string, frame?: FrameWorld): Promise<void> {
 	const address = listAddresses().find((entry) => entry.id === id);
-	if (!address) throw new Error('That address is no longer saved.');
-	const url = frame?.url ?? tab.view.webContents.getURL();
-	if (!secure(url)) throw new Error('Addresses are only filled on secure pages.');
+	if (!address) throw new Error(phrase('addressGone'));
+	const url = frame?.url ?? tab.view.webContents.mainFrame.url;
+	if (!secure(url)) throw new Error(phrase('addressSecureOnly'));
+	const { origin } = new URL(url);
 	const run = (code: string): Promise<unknown> =>
 		frame ? evaluate(tab, frame, code, true) : tab.view.webContents.executeJavaScriptInIsolatedWorld(WORLD, [{ code }], true);
 	const fields = JSON.parse((await run(LOCATE)) as string) as { kind: string; select: boolean; focused: boolean }[];
@@ -52,6 +66,7 @@ export async function fillAddress(tab: BrowserTab, id: string, frame?: FrameWorl
 		if (field.select) {
 			// The option whose value or label is the saved text, as the page would set it itself.
 			await run(`(() => {
+				if (location.origin !== ${JSON.stringify(origin)}) return;
 				const el = ${target};
 				const want = ${JSON.stringify(text.toLowerCase())};
 				const option = el && [...el.options].find((o) => o.value.toLowerCase() === want || o.text.trim().toLowerCase() === want);
@@ -62,10 +77,15 @@ export async function fillAddress(tab: BrowserTab, id: string, frame?: FrameWorl
 			})()`);
 			continue;
 		}
-		const focused = (await run(`(() => { const el = ${target}; if (!el) return false; el.focus(); el.select(); return true; })()`)) as boolean;
-		if (!focused) continue;
-		await still(tab, frame, (now) => now.startsWith(`${new URL(url).origin}/`));
-		await tab.view.webContents.debugger.sendCommand('Input.insertText', { text }, frame?.session);
+		await still(tab, frame, (now) => now.startsWith(`${origin}/`));
+		await run(`(() => {
+			if (location.origin !== ${JSON.stringify(origin)}) return;
+			const el = ${target};
+			if (!el) return;
+			el.focus();
+			el.select();
+			if (document.activeElement === el) document.execCommand('insertText', false, ${JSON.stringify(text)});
+		})()`);
 	}
 	const start = fields.findIndex((field) => field.focused);
 	await run(`(() => {

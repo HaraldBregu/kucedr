@@ -99,7 +99,9 @@ export function Destinations(): React.JSX.Element {
 					next.push({
 						title: t('settings.privacy.destinations.media'),
 						name: mediaNames.join(', '),
-						description: t('settings.privacy.destinations.mediaDescription'),
+						description: mediaIds.includes('deepgram')
+							? `${t('settings.privacy.destinations.mediaDescription')} ${t('settings.privacy.destinations.deepgramDescription')}`
+							: t('settings.privacy.destinations.mediaDescription'),
 						retention: mediaIds
 							.flatMap((id, index) => (retention(id) ? [`${mediaNames[index]}: ${retention(id)}`] : []))
 							.join(' '),

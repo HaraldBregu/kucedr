@@ -10,7 +10,8 @@ const MAX_RUNS = 100;
 export function saveRuns(): void {
 	const records = runRecords();
 	try {
-		for (const id of [...records.keys()].slice(0, -MAX_RUNS)) {
+		const ended = [...records.values()].filter((run) => run.state !== 'running');
+		for (const { id } of ended.slice(0, -MAX_RUNS)) {
 			records.delete(id);
 			rmSync(runFile(`${id}.log`), { force: true });
 		}

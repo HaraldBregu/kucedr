@@ -1,16 +1,19 @@
 import { BrowserWindow, dialog, shell } from 'electron';
 import { existsSync } from 'node:fs';
 import type { WorkspaceContents } from '../../shared/workspaces_types';
+import { activate } from '../tasks/tasks_activate';
 import { listSchedules } from '../tasks/tasks_list_schedules';
 import { z } from 'zod';
 import { WorkspacesChannels } from '../../shared/ipc_channels_definitions';
 import { DEFAULT_WORKSPACE, WORKSPACE_PRESETS, WORKSPACE_SHAPES } from '../../shared/workspaces_types';
+import { ragJob } from '../agent/knowledge/rag/job';
 import type { AppRegistry } from '../apps/app_registry';
 import type { BotHarness } from '../bots/harness';
 import { listenBots } from '../bots/listen';
 import { workspaceBots } from '../bots/workspace';
 import type { EveryChat } from '../chats';
 import type { EventBus } from '../event_bus';
+import { leaveCase } from '../memory/leave';
 import type { WindowContextManager } from '../window_context';
 import { boundWorkspaces } from '../workspaces/bound';
 import { createWorkspace } from '../workspaces/create';
@@ -32,11 +35,14 @@ import { setWorkspaceRoute } from '../workspaces/route';
 import { switchWorkspace } from '../workspaces/switch';
 import { BROWSER_ROUTES } from '../../shared/browser';
 import { resolveWorkspace } from '../workspaces/resolve';
+import { workspaceScope } from '../workspaces/scope';
+import { sealedWorkspace } from '../workspaces/sealed';
 import { workspaceSessions } from '../workspaces/sessions';
 import { withinWorkspace } from '../workspaces/within';
 import { registerCommandWithEvent, registerQueryWithEvent } from './core/gateway';
 import type { IpcModule } from './core/module';
 import { TrustedRenderer } from './core/trusted';
+import { phrase } from '../phrase';
 
 export interface WorkspacesIpcDeps {
 	chats: EveryChat;
@@ -105,6 +111,7 @@ export class WorkspacesIpc implements IpcModule<WorkspacesIpcDeps> {
 			const folder = await pick(trusted.assert(event), { properties: ['openDirectory'] });
 			if (!folder) return false;
 			locateWorkspace(workspaceId, folder);
+			withinWorkspace(workspaceId, () => listSchedules().forEach(activate));
 			listenBots();
 			changed();
 			return true;
@@ -118,7 +125,7 @@ export class WorkspacesIpc implements IpcModule<WorkspacesIpcDeps> {
 			const workspaceId = identifier.parse(id);
 			const file = await pick(trusted.assert(event), {
 				properties: ['openFile'],
-				filters: [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'webp'] }],
+				filters: [{ name: phrase('images'), extensions: ['png', 'jpg', 'jpeg', 'webp'] }],
 			});
 			if (!file) return false;
 			setWorkspaceImage(workspaceId, file);
@@ -137,6 +144,7 @@ export class WorkspacesIpc implements IpcModule<WorkspacesIpcDeps> {
 					})),
 					tasks: listSchedules().map((schedule) => schedule.name),
 					browser: existsSync(workspace.browser),
+					case: existsSync(sealedWorkspace(workspaceId).case ?? ''),
 				};
 			});
 		};
@@ -152,10 +160,12 @@ export class WorkspacesIpc implements IpcModule<WorkspacesIpcDeps> {
 		registerCommandWithEvent(WorkspacesChannels.remove, async (event, id, deleteChats) => {
 			trusted.assert(event);
 			const workspaceId = identifier.parse(id);
-			if (workspaceId === DEFAULT_WORKSPACE) throw new Error('The Personal workspace cannot be deleted.');
+			if (workspaceId === DEFAULT_WORKSPACE) throw new Error(phrase('personalKept'));
 			const activity = chats.listActivity()[workspaceId];
 			if (activity?.running || activity?.waiting)
-				throw new Error('Stop the chats running in this workspace first.');
+				throw new Error(phrase('stopChats'));
+			if (workspaceScope.run(sealedWorkspace(workspaceId), ragJob).running)
+				throw new Error(phrase('deleteWhileIndexing'));
 			for (const bot of workspaceBots(workspaceId)) await bots.stopBot(bot.id, undefined, true);
 			const { chats: kept } = contents(workspaceId);
 			await withinWorkspace(workspaceId, () =>
@@ -167,9 +177,10 @@ export class WorkspacesIpc implements IpcModule<WorkspacesIpcDeps> {
 					)
 				)
 			);
-			await removeWorkspace(workspaceId);
+			const left = await removeWorkspace(workspaceId);
 			changed();
 			onChanged?.();
+			return left;
 		});
 		registerCommandWithEvent(WorkspacesChannels.removeImage, (event, id) => {
 			trusted.assert(event);
@@ -189,7 +200,7 @@ export class WorkspacesIpc implements IpcModule<WorkspacesIpcDeps> {
 		registerCommandWithEvent(WorkspacesChannels.setRoute, (event, id, route) => {
 			trusted.assert(event);
 			const workspaceId = identifier.parse(id);
-			if (!listWorkspaces().some((workspace) => workspace.id === workspaceId)) throw new Error('Workspace not found.');
+			if (!listWorkspaces().some((workspace) => workspace.id === workspaceId)) throw new Error(phrase('workspaceNotFound'));
 			setWorkspaceRoute(workspaceId, z.enum(BROWSER_ROUTES).parse(route));
 			changed();
 		});
@@ -204,7 +215,7 @@ export class WorkspacesIpc implements IpcModule<WorkspacesIpcDeps> {
 			trusted.assert(event);
 			const workspace = resolveWorkspace(identifier.parse(id));
 			const capture = listCaptures(workspace).find((entry) => entry.file === z.string().max(512).parse(file));
-			if (!capture) throw new Error('That capture is not in this case.');
+			if (!capture) throw new Error(phrase('captureNotHere'));
 			const failed = await shell.openPath(path.join(workspace.library, capture.file));
 			if (failed) throw new Error(failed);
 		});
@@ -212,14 +223,14 @@ export class WorkspacesIpc implements IpcModule<WorkspacesIpcDeps> {
 			const window = trusted.assert(event);
 			const workspaceId = identifier.parse(id);
 			const workspace = resolveWorkspace(workspaceId);
-			if (!workspace.case) throw new Error('Only a sealed case has evidence to export.');
-			const name = listWorkspaces().find((entry) => entry.id === workspaceId)?.name ?? 'Case';
-			const destination = await pick(window, { properties: ['openDirectory', 'createDirectory'], buttonLabel: 'Export here' });
+			if (!workspace.case) throw new Error(phrase('exportSealedOnly'));
+			const name = listWorkspaces().find((entry) => entry.id === workspaceId)?.name ?? phrase('case');
+			const destination = await pick(window, { properties: ['openDirectory', 'createDirectory'], buttonLabel: phrase('exportHere') });
 			return destination ? exportBundle(workspace, name, destination) : null;
 		});
 		registerCommandWithEvent(WorkspacesChannels.caseCheck, async (event) => {
 			const window = trusted.assert(event);
-			const directory = await pick(window, { properties: ['openDirectory'], buttonLabel: 'Check' });
+			const directory = await pick(window, { properties: ['openDirectory'], buttonLabel: phrase('check') });
 			return directory ? checkBundle(directory) : null;
 		});
 		registerQueryWithEvent(WorkspacesChannels.caseTimestampService, (event, id) => {
@@ -237,9 +248,18 @@ export class WorkspacesIpc implements IpcModule<WorkspacesIpcDeps> {
 			changed();
 			return result;
 		});
-		registerCommandWithEvent(WorkspacesChannels.setSealed, (event, id, sealed) => {
+		registerCommandWithEvent(WorkspacesChannels.setSealed, async (event, id, sealed) => {
 			trusted.assert(event);
-			setSealed(identifier.parse(id), z.boolean().parse(sealed));
+			const workspaceId = identifier.parse(id);
+			const next = z.boolean().parse(sealed);
+			const workspace = resolveWorkspace(workspaceId);
+			if (!next && workspace.case) {
+				const activity = chats.listActivity()[workspaceId];
+				if (activity?.running || activity?.waiting)
+					throw new Error(phrase('stopChats'));
+				await leaveCase(workspace, resolveWorkspace(DEFAULT_WORKSPACE));
+			}
+			setSealed(workspaceId, next);
 			changed();
 		});
 	}

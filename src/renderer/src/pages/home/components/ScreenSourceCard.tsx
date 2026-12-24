@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import type { AgentToolPart, PendingUserInput } from '../context';
@@ -46,6 +47,7 @@ export function ScreenSourceCard({
 	readonly tool: AgentToolPart;
 	readonly pending?: PendingUserInput;
 }): ReactElement | null {
+	const { t } = useTranslation();
 	const sources = useMemo(() => sourcesFromTool(tool), [tool]);
 	const result = useMemo(() => resultFromTool(tool), [tool]);
 	const [submitting, setSubmitting] = useState(false);
@@ -63,10 +65,10 @@ export function ScreenSourceCard({
 				<CardContent>
 					<div ref={resolvedRef} tabIndex={-1} className="flex items-center justify-between gap-3 outline-none">
 						<CardTitle className="min-w-0 truncate text-sm">
-							{result.status === 'resolved' ? 'Screen selected' : 'Screen selection interrupted'}
+							{result.status === 'resolved' ? t('chat.screenSource.selected', 'Screen selected') : t('chat.screenSource.interrupted', 'Screen selection interrupted')}
 						</CardTitle>
 						<span className="max-w-[60%] truncate text-right text-xs text-muted-foreground">
-							{source?.name ?? 'No screen source was selected.'}
+							{source?.name ?? t('chat.screenSource.none', 'No screen source was selected.')}
 						</span>
 					</div>
 				</CardContent>
@@ -83,9 +85,9 @@ export function ScreenSourceCard({
 			const accepted = await window.agent.respondUserInput(pending, [
 				{ questionId: 'screen-source', answer: sourceId },
 			]);
-			if (!accepted) setError('This selection is no longer active. Start screen recording again.');
+			if (!accepted) setError(t('chat.screenSource.expired', 'This selection is no longer active. Start screen recording again.'));
 		} catch (cause) {
-			setError(cause instanceof Error ? cause.message : 'Could not select this screen source.');
+			setError(cause instanceof Error ? cause.message : t('chat.screenSource.failed', 'Could not select this screen source.'));
 		} finally {
 			setSubmitting(false);
 		}
@@ -94,10 +96,10 @@ export function ScreenSourceCard({
 	return (
 		<Card className="max-w-2xl gap-4 border-info/30 py-4">
 			<CardHeader className="px-4">
-				<CardTitle className="text-sm">Choose a screen to record</CardTitle>
+				<CardTitle className="text-sm">{t('chat.screenSource.choose', 'Choose a screen to record')}</CardTitle>
 			</CardHeader>
 			<CardContent className="space-y-2 px-4">
-				<ul aria-label="Available screen sources" className="space-y-2">
+				<ul aria-label={t('chat.screenSource.available', 'Available screen sources')} className="space-y-2">
 					{sources.map((source) => (
 						<li key={source.id}>
 							<Button
@@ -109,7 +111,7 @@ export function ScreenSourceCard({
 							>
 								<span className="min-w-0 flex-1 whitespace-normal font-medium">{source.name}</span>
 								<span className="shrink-0 text-right text-xs text-muted-foreground">
-									{source.type === 'screen' ? 'Display' : 'Window'}
+									{source.type === 'screen' ? t('chat.screenSource.display', 'Display') : t('settings.workspaces.window', 'Window')}
 								</span>
 							</Button>
 						</li>

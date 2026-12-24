@@ -8,7 +8,7 @@ The folder name is the script name: lowercase letters, digits and single hyphens
 
 | `type` | Runs | Use for |
 |---|---|---|
-| `UI` (default) | When the agent calls `script` (action `run`), and when a matching code fence is shown | Turning JSON input into an HTML view in the chat or a document |
+| `UI` (default) | When the agent calls `application` (action `script_run`), and when a matching code fence is shown | Turning JSON input into an HTML view in the chat or a document |
 | `PRE_TOOL_USE` | Before every agent tool call | Logging, notifying, auditing |
 | `POST_TOOL_USE` | After every agent tool call | The same, with the tool output |
 | `PRE_MODEL_TURN` | Before every model call | Usage tracking |
@@ -111,7 +111,7 @@ The HTML is shown in a sandboxed frame with scripts allowed and nothing else:
 
 ### instructions.md
 
-The agent loads this file with `script` (action `load`) before it calls `script` (action `run`). Write it for that reader:
+The agent loads this file with `application` (action `script_load`) before it calls `application` (action `script_run`). Write it for that reader:
 
 ```markdown
 # badge
@@ -136,7 +136,7 @@ State when to use the script, every input field with type, limits and default, a
 - stdin: one JSON event (below). stdout is ignored.
 - A hook cannot change, block or fail a tool call or model call. A non-zero exit or a timeout is logged by the app and otherwise ignored.
 - `PRE_*` hooks are awaited, so the agent waits for them: keep them fast. `POST_*` hooks run in the background.
-- Every hook of a type runs for every event; there is no filter. Filter inside the script, for example on `toolName`.
+- Every hook of a type runs for every event, except in sealed cases and anonymous chats, where none runs; there is no filter. Filter inside the script, for example on `toolName`.
 - `metadata.instructions` is not needed. Add a `README.md` to the script folder that explains what the hook does and what it stores.
 
 Tool events:
@@ -146,6 +146,7 @@ Tool events:
 	"event": "PRE_TOOL_USE",
 	"agent": "chat",
 	"runId": "...",
+	"sessionId": "...",
 	"toolCallId": "...",
 	"toolName": "bash",
 	"tool": { "name": "bash", "description": "...", "category": "...", "source": { "kind": "builtin", "id": "bash" } },
@@ -216,4 +217,4 @@ The first must exit 0 and leave an HTML document in `out.html` beside the plugin
 
 Hook script: pipe a sample event with a `settings` object pointing at a scratch folder and confirm the side effect.
 
-After install, the user finds the script under Settings → Scripts. For a `UI` script, ask them to request it in a new chat; you can then call `script` (action `load`) and `script` (action `run`) with its name.
+Once the plugin is installed and turned on, the user finds the script under Settings → Scripts. For a `UI` script, ask them to request it in a new chat; you can then call `application` (action `script_load`, then `script_run`) with its name.

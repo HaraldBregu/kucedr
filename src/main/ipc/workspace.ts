@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { phrase } from '../phrase';
 
 export async function resolveWorkspaceFile(root: string, filePath: string): Promise<string> {
 	const resolvedRoot = await fs.realpath(root);
@@ -10,7 +11,7 @@ export async function resolveWorkspaceFile(root: string, filePath: string): Prom
 		lexicalRelativePath.startsWith(`..${path.sep}`) ||
 		path.isAbsolute(lexicalRelativePath)
 	) {
-		throw new Error('Workspace file path resolves outside workspace.');
+		throw new Error(phrase('pathOutside'));
 	}
 
 	const resolvedFile = await fs.realpath(candidate);
@@ -20,7 +21,7 @@ export async function resolveWorkspaceFile(root: string, filePath: string): Prom
 		relativePath.startsWith(`..${path.sep}`) ||
 		path.isAbsolute(relativePath)
 	) {
-		throw new Error('Workspace file path resolves outside workspace.');
+		throw new Error(phrase('pathOutside'));
 	}
 	return resolvedFile;
 }

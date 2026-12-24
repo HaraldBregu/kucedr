@@ -17,6 +17,7 @@ import { currentWorkspace } from '../../workspaces/current';
 import { logSession } from '../log';
 import { botOthers } from '../others';
 import { interaction } from './interaction';
+import { phrase } from '../../phrase';
 
 // What a turn of a bot on a coding agent runs with. system: who the bot is and what kind of session this is; attach: the agent's
 // turn ran on while the app was closed and is followed from there; memory: the bot's own, none for another user's task (remote);
@@ -51,7 +52,7 @@ export async function* codingRun(
 		agent = coding.agents().find((item) => item.name === id);
 	}
 	if (!coding || (!agent && !attach))
-		throw new Error(failure ? `This bot runs on the coding agent "${id}", which cannot be used: ${failure}` : `This bot runs on the coding agent "${id}", which is not signed in. Sign in under Settings > Coding.`);
+		throw new Error(failure ? phrase('botHarnessUnusable', { id, failure }) : phrase('botHarnessSignedOut', { id }));
 	const workspace = currentWorkspace();
 	const title = agent?.title ?? codingHarnesses().find(({ info }) => info.id === id)?.info.name ?? id;
 	const model = modelId ?? title;
@@ -85,7 +86,7 @@ export async function* codingRun(
 		// Every agent starts over the same way: its session is dropped, and the next message opens a new one with the bot's instructions.
 		if (/^\/(clear|new)\s*$/.test(task)) {
 			await coding.remove(session.id);
-			const cleared = `${title} starts over with an empty context from your next message.`;
+			const cleared = phrase('botStartsOver', { title });
 			recordTurn(session, { content: cleared, model, toolCalls: [] });
 			yield { type: 'model_call_delta', delta: cleared };
 			yield { type: 'assistant_message', content: cleared, toolCalls: [] };
@@ -146,7 +147,7 @@ export async function* codingRun(
 			// The agent keeps nothing between chats, so each one leaves a line in the bot's memory for the next.
 			if (kept?.getConfig().enabled) await logSession(kept, session.id, task || worked, text, changedFiles).catch(() => undefined);
 		}
-		if (status === 'failed') throw new Error(error ?? `${title} failed.`);
+		if (status === 'failed') throw new Error(error ?? phrase('botEngineFailed', { title }));
 		if (status !== 'idle') {
 			session.stopReason = 'cancelled';
 			break;

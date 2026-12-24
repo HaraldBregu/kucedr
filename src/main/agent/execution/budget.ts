@@ -1,5 +1,6 @@
 import { mainCall } from '../../../shared/main_call';
 import type { SessionUsage, Tool } from '../types';
+import { phrase } from '../../phrase';
 
 export class ModelCallRefused extends Error {}
 
@@ -99,7 +100,7 @@ export class ExecutionBudget {
 		) {
 			this.exhausted = true;
 			this.monthStopped = true;
-			throw new Error('Monthly cost ceiling reached before model invocation.');
+			throw new Error(phrase('monthCeilingReached'));
 		}
 		const reservation = Math.ceil(inputTokens + outputTokens);
 		const consumed = this.usage.inputTokens + this.usage.outputTokens + this.estimatedTokens;

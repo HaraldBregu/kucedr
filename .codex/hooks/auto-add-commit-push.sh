@@ -45,7 +45,10 @@ fi
 
 git add -A
 
-git restore --staged -- '*.env' '*.pem' '*.key' 'credentials.json' 2>/dev/null || true
+git reset -q -- '*.env' '*.pem' '*.key' ':(glob)**/credentials.json' || {
+	log "skip: could not unstage secret files"
+	finish
+}
 
 if git diff --cached --quiet; then
 	log "skip: no safe staged changes"

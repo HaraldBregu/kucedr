@@ -12,6 +12,7 @@ import type {
 import { isTrustedAppRendererUrl } from '../protocol';
 
 const COMPLETION_GRACE_MS = 15_000;
+const QUIT_GRACE_MS = 1_500;
 const MAX_RECORDING_BYTES = 256 * 1024 * 1024;
 const MAX_CHUNK_BYTES = 8 * 1024 * 1024;
 const MAX_PENDING_CHUNKS = 8;
@@ -24,6 +25,7 @@ type RecordingWriter = {
 	pending: number;
 	size: number;
 	hasChunk: boolean;
+	full: boolean;
 };
 
 export interface Recorder {
@@ -43,11 +45,12 @@ export function createRecorder(channels: { command: string; event: string }): Re
 	const waiters = new Map<string, Array<(recording: Recording) => void>>();
 	const timeouts = new Map<string, NodeJS.Timeout>();
 	const captureHosts = new Map<string, WebContents>();
+	const hostListeners = new Map<string, () => void>();
 	const writers = new Map<string, RecordingWriter>();
 
 	function broadcast(channel: string, payload: unknown): void {
 		BrowserWindow.getAllWindows().forEach((win) => {
-			if (!win.isDestroyed()) win.webContents.send(channel, payload);
+			if (!win.isDestroyed() && !win.webContents.isDestroyed()) win.webContents.send(channel, payload);
 		});
 	}
 
@@ -75,6 +78,9 @@ export function createRecorder(channels: { command: string; event: string }): Re
 		const timer = timeouts.get(recording.id);
 		if (timer) clearTimeout(timer);
 		timeouts.delete(recording.id);
+		const lost = hostListeners.get(recording.id);
+		if (lost) captureHosts.get(recording.id)?.off('did-navigate', lost).off('destroyed', lost);
+		hostListeners.delete(recording.id);
 		captureHosts.delete(recording.id);
 		const pending = waiters.get(recording.id);
 		waiters.delete(recording.id);
@@ -129,8 +135,10 @@ export function createRecorder(channels: { command: string; event: string }): Re
 	async function writeChunk(recording: Recording, chunk: RecorderCaptureChunk): Promise<void> {
 		const writer = writers.get(recording.id);
 		if (!writer) throw new Error('Recording writer is unavailable.');
-		if (writer.size + chunk.data.byteLength > MAX_RECORDING_BYTES) {
-			throw new Error('Recording data is too large.');
+		writer.full ||= writer.size + chunk.data.byteLength > MAX_RECORDING_BYTES;
+		if (writer.full) {
+			stop(recording.id);
+			return;
 		}
 		const handle = await openWriter(recording);
 		let offset = 0;
@@ -141,6 +149,62 @@ export function createRecorder(channels: { command: string; event: string }): Re
 		}
 		writer.size += chunk.data.byteLength;
 		writer.hasChunk = true;
+	}
+
+	async function finish(result: RecorderCaptureResult): Promise<void> {
+		const writer = writers.get(result.id);
+		await writer?.chain.catch(() => undefined);
+		const recording = recordings.get(result.id);
+		if (!isActive(recording) || recording.status === 'saving') return;
+		if (result.error || !writer?.hasChunk) {
+			await fail(result.id, result.error ?? 'Recording produced no data.');
+			return;
+		}
+		set({ ...recording, status: 'saving' });
+		try {
+			await writer.chain;
+			const current = recordings.get(result.id);
+			if (!current || !isActive(current)) return;
+			await writer.handle?.close();
+			writers.delete(result.id);
+			settle({
+				...current,
+				status: 'completed',
+				mimeType: result.mimeType,
+				size: writer.size,
+				...(writer.full
+					? { error: 'Stopped at the 256 MB limit. Everything recorded before it is saved.' }
+					: {}),
+			});
+		} catch (error) {
+			await fail(result.id, error);
+		}
+	}
+
+	function stop(id: string): void {
+		const recording = recordings.get(id);
+		if (!recording || (recording.status !== 'recording' && recording.status !== 'selecting'))
+			return;
+		set({ ...recording, status: 'stopping' });
+		sendCommand(id, { type: 'stop', id });
+		clearTimeout(timeouts.get(id));
+		timeouts.set(
+			id,
+			setTimeout(() => {
+				if (recordings.get(id)?.status !== 'stopping') return;
+				sendCommand(id, { type: 'cancel', id });
+				void finish({ id });
+			}, COMPLETION_GRACE_MS)
+		);
+	}
+
+	function waitFor(id: string): Promise<Recording> {
+		const recording = recordings.get(id);
+		if (!recording) return Promise.reject(new Error(`Unknown recording: ${id}`));
+		if (!isActive(recording)) return Promise.resolve(recording);
+		return new Promise((resolve) => {
+			waiters.set(id, [...(waiters.get(id) ?? []), resolve]);
+		});
 	}
 
 	return {
@@ -177,7 +241,11 @@ export function createRecorder(channels: { command: string; event: string }): Re
 				status: 'selecting',
 				startedAt: Date.now(),
 			};
-			captureHosts.set(recording.id, captureWindow.webContents);
+			const host = captureWindow.webContents;
+			const lost = (): void => void finish({ id: recording.id });
+			host.once('did-navigate', lost).once('destroyed', lost);
+			captureHosts.set(recording.id, host);
+			hostListeners.set(recording.id, lost);
 			writers.set(recording.id, {
 				handle: null,
 				ownsFile: false,
@@ -186,6 +254,7 @@ export function createRecorder(channels: { command: string; event: string }): Re
 				pending: 0,
 				size: 0,
 				hasChunk: false,
+				full: false,
 			});
 			set(recording);
 			sendCommand(recording.id, {
@@ -208,13 +277,7 @@ export function createRecorder(channels: { command: string; event: string }): Re
 			}
 			return recording;
 		},
-		stop(id) {
-			const recording = recordings.get(id);
-			if (!recording || (recording.status !== 'recording' && recording.status !== 'selecting'))
-				return;
-			set({ ...recording, status: 'stopping' });
-			sendCommand(id, { type: 'stop', id });
-		},
+		stop,
 		cancel(id) {
 			const recording = recordings.get(id);
 			if (!isActive(recording)) return;
@@ -224,7 +287,7 @@ export function createRecorder(channels: { command: string; event: string }): Re
 		},
 		async chunk(chunk, senderId) {
 			const recording = recordings.get(chunk?.id);
-			if (!isActive(recording)) return;
+			if (!isActive(recording) || recording.status === 'saving') return;
 			if (captureHosts.get(chunk.id)?.id !== senderId) {
 				throw new Error('Recording chunk came from a different capture host.');
 			}
@@ -248,6 +311,7 @@ export function createRecorder(channels: { command: string; event: string }): Re
 				await fail(chunk.id, 'Recording output cannot keep up with capture.');
 				return;
 			}
+			if (recording.status === 'selecting') set({ ...recording, status: 'recording' });
 			writer.nextSequence += 1;
 			writer.pending += 1;
 			const operation = writer.chain.then(() => writeChunk(recording, chunk));
@@ -267,39 +331,14 @@ export function createRecorder(channels: { command: string; event: string }): Re
 			if (captureHosts.get(result.id)?.id !== senderId) {
 				throw new Error('Recording completion came from a different capture host.');
 			}
-			const writer = writers.get(result.id);
-			if (result.error) {
-				await writer?.chain.catch(() => undefined);
-				if (isActive(recordings.get(result.id))) await fail(result.id, result.error);
-				return;
-			}
-			if (!writer?.hasChunk) {
-				await fail(result.id, 'Recording produced no data.');
-				return;
-			}
-			set({ ...recording, status: 'saving' });
-			try {
-				await writer.chain;
-				const current = recordings.get(result.id);
-				if (!current || !isActive(current)) return;
-				await writer.handle?.close();
-				writers.delete(result.id);
-				settle({
-					...current,
-					status: 'completed',
-					mimeType: result.mimeType,
-					size: writer.size,
-				});
-			} catch (error) {
-				await fail(result.id, error);
-			}
+			await finish(result);
 		},
 		async destroy() {
-			const active = [...recordings.values()].filter(isActive);
-			active.forEach((recording) => {
-				sendCommand(recording.id, { type: 'cancel', id: recording.id });
-				settle({ ...recording, status: 'cancelled' });
-			});
+			const active = [...recordings.values()].filter(isActive).map(({ id }) => id);
+			active.forEach(stop);
+			const grace = setTimeout(() => active.forEach((id) => void finish({ id })), QUIT_GRACE_MS);
+			await Promise.all(active.map(waitFor));
+			clearTimeout(grace);
 			await Promise.all([...writers.keys()].map((id) => closeWriter(id, true)));
 			timeouts.forEach((timer) => clearTimeout(timer));
 			timeouts.clear();
@@ -310,13 +349,6 @@ export function createRecorder(channels: { command: string; event: string }): Re
 		list() {
 			return [...recordings.values()];
 		},
-		waitFor(id) {
-			const recording = recordings.get(id);
-			if (!recording) return Promise.reject(new Error(`Unknown recording: ${id}`));
-			if (!isActive(recording)) return Promise.resolve(recording);
-			return new Promise((resolve) => {
-				waiters.set(id, [...(waiters.get(id) ?? []), resolve]);
-			});
-		},
+		waitFor,
 	};
 }

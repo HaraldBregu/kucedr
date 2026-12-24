@@ -23,12 +23,13 @@ import { EFFORTS, nearest } from './nearest';
 import { shorten } from './shorten';
 import { skillsExecutor } from '../skills/executor';
 import { packageVersion } from '../version';
+import { phrase } from '../../phrase';
 
 const READ_ONLY = ['read_files', 'search_codebase', 'skills'];
-const OAUTH: Record<string, string> = {
-	cline: 'Cline account',
-	'openai-codex': 'ChatGPT subscription',
-	oca: 'Oracle Code Assist',
+const OAUTH: Record<string, () => string> = {
+	cline: () => phrase('agentAccount', { name: 'Cline' }),
+	'openai-codex': () => phrase('agentSubscription', { name: 'ChatGPT' }),
+	oca: () => 'Oracle Code Assist',
 };
 // Cline's own words for its plan mode.
 const PLAN =
@@ -53,15 +54,15 @@ const ask = async (io: HostIO, question: string, options?: readonly string[]): P
 		questions: [{ id: 'answer', question, ...(options ? { options } : {}) }],
 	});
 	const answer = response.answers?.answer;
-	if (!response.approved || !answer) throw new Error('Sign-in cancelled.');
+	if (!response.approved || !answer) throw new Error(phrase('agentSignInCancelled'));
 	return answer;
 };
 
 // Signs in to a Cline account, a ChatGPT subscription or Oracle Code Assist. The tokens stay in
 // Cline's provider settings under Kucedr's data.
 const login: AgentModule['login'] = async (home, _apiKey, io) => {
-	const name = await ask(io, 'Choose the account Cline signs in with.', Object.values(OAUTH));
-	const id = Object.keys(OAUTH).find((key) => OAUTH[key] === name) ?? name;
+	const name = await ask(io, phrase('clineChooseAccount'), Object.values(OAUTH).map((label) => label()));
+	const id = Object.keys(OAUTH).find((key) => OAUTH[key]() === name) ?? name;
 	await loginAndSaveProviderOAuthCredentials(settings(home), id, {
 		callbacks: {
 			onAuth: ({ url, instructions }) => io.auth({ type: 'auth-url', url, ...(instructions ? { instructions } : {}) }),
@@ -88,7 +89,7 @@ const catalog: AgentModule['catalog'] = async (home) => {
 		ids.map(async (id) =>
 			Object.entries(await Llms.getModelsForProvider(id)).map(([model, info]) => ({
 				id: `${id}/${model}`,
-				name: `${OAUTH[id]} · ${info.name ?? model}`,
+				name: `${OAUTH[id]()} · ${info.name ?? model}`,
 				reasoning: info.capabilities?.includes('reasoning') === true,
 				contextWindow: info.contextWindow ?? 0,
 				// The reasoning efforts Cline's SDK takes, with none as off.
@@ -100,7 +101,7 @@ const catalog: AgentModule['catalog'] = async (home) => {
 	);
 	return {
 		...(ids.length ? { account: 'oauth' as const } : {}),
-		accounts: ids.map((id) => ({ id, name: OAUTH[id] })),
+		accounts: ids.map((id) => ({ id, name: OAUTH[id]() })),
 		models: models.flat(),
 	};
 };
@@ -112,14 +113,14 @@ const git = async (folder: string, args: string[]): Promise<string> =>
 // made on its first turn and kept for the next. Changes not yet committed in the folder are not in it.
 const worktree = async (home: string, sessionId: string, cwd: string, io: HostIO): Promise<string> => {
 	const root = await git(cwd, ['rev-parse', '--show-toplevel']).catch(() => {
-		throw new Error('A worktree needs the folder to be in a git repository.');
+		throw new Error(phrase('clineWorktreeGit'));
 	});
 	const tree = path.join(home, 'worktrees', sessionId.replace(/[^\w-]/g, ''));
 	if (!existsSync(tree)) {
 		const ignored = (file: string): Promise<boolean> => git(cwd, ['check-ignore', file]).then(Boolean, () => false);
 		if ((await ignored(cwd)) || ((await ignored(path.join(cwd, 'new'))) && !(await ignored(path.join(root, 'new'))))) throw new Error("This bot's folder is one that git ignores, so a worktree would not keep its work. Turn Worktree off, or pick another folder.");
 		await git(root, ['worktree', 'add', '--detach', tree]);
-		io.emit({ type: 'text-delta', delta: `Working in a git worktree of its own: ${tree}\n\n` });
+		io.emit({ type: 'text-delta', delta: `${phrase('clineWorktree', { tree })}\n\n` });
 	}
 	return path.join(tree, path.relative(root, cwd));
 };
@@ -129,16 +130,16 @@ const worktree = async (home: string, sessionId: string, cwd: string, io: HostIO
 const runCline: SdkAdapter = async (run, io) => {
 	const manager = settings(run.home);
 	const ids = signedIn(manager);
-	if (!ids.length) throw new Error('Sign in to Cline in Settings > Coding.');
+	if (!ids.length) throw new Error(phrase('agentSignInFirst', { name: 'Cline' }));
 	const [chosen, ...rest] = (run.modelId ?? '').split('/');
-	if (run.modelId && !(ids.includes(chosen) && rest.length)) throw new Error(`The model ${run.modelId} is not available. Pick another for this bot.`);
+	if (run.modelId && !(ids.includes(chosen) && rest.length)) throw new Error(phrase('clineModelGone', { model: run.modelId }));
 	const providerId = run.modelId ? chosen : ids[0];
 	const modelId = rest.join('/') || (await Llms.getProvider(providerId))?.defaultModelId;
-	if (!modelId) throw new Error(`Cline has no model for ${providerId}.`);
+	if (!modelId) throw new Error(phrase('clineNoModel', { providerId }));
 	const token = await new RuntimeOAuthTokenManager({ providerSettingsManager: manager }).resolveProviderApiKey({
 		providerId,
 	});
-	if (!token) throw new Error('Sign in to Cline again in Settings > Coding.');
+	if (!token) throw new Error(phrase('agentSignInAgain', { name: 'Cline' }));
 	const sessionId = run.sessionId ?? randomUUID();
 	const file = path.join(run.home, 'sessions', `${sessionId.replace(/[^\w-]/g, '')}.json`);
 	const history = run.sessionId
@@ -225,7 +226,7 @@ const runCline: SdkAdapter = async (run, io) => {
 		agent.notifyPendingUserMessage();
 		return true;
 	});
-	io.signal.addEventListener('abort', () => agent.abort(new Error('Cline run cancelled.')), { once: true });
+	io.signal.addEventListener('abort', () => agent.abort(new Error(phrase('harnessCancelled', { name: 'Cline' }))), { once: true });
 	const paths = (input: unknown): string[] => {
 		const value = (input ?? {}) as Record<string, unknown>;
 		const found = [value.path, value.file_path, ...(Array.isArray(value.paths) ? value.paths : [])];
@@ -325,8 +326,8 @@ const runCline: SdkAdapter = async (run, io) => {
 	await mkdir(path.dirname(file), { recursive: true });
 	await writeFile(`${file}.tmp`, JSON.stringify(result.messages), { mode: 0o600 });
 	await rename(`${file}.tmp`, file);
-	if (mistakes >= retries) throw new Error(`Cline stopped after ${mistakes} mistakes in a row.`);
-	if (io.signal.aborted || result.status === 'aborted') throw new Error('Cline run cancelled.');
+	if (mistakes >= retries) throw new Error(phrase('clineMistakes', { count: mistakes }));
+	if (io.signal.aborted || result.status === 'aborted') throw new Error(phrase('harnessCancelled', { name: 'Cline' }));
 	if (result.error) throw result.error;
 	return result.outputText;
 };

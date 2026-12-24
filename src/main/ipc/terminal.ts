@@ -18,6 +18,7 @@ import { ShellDetector } from '../terminal/shell';
 import type { WindowContextManager } from '../window_context';
 import { wrapIpcHandler } from './core/error_handler';
 import type { IpcModule } from './core/module';
+import { phrase } from '../phrase';
 
 const terminalIdPattern = /^[a-zA-Z0-9][a-zA-Z0-9_-]{7,127}$/;
 const maximumTerminalDataLength = 1024 * 1024;
@@ -98,7 +99,7 @@ export class TerminalIpc implements IpcModule<TerminalIpcDeps> {
 				this.assertTrustedSender(event, windows, apps);
 				const file = this.path(value);
 				const [found] = await locate(file, [file]);
-				if (!found) throw new Error('The file is no longer there.');
+				if (!found) throw new Error(phrase('fileGone'));
 				shell.showItemInFolder(found.path);
 			}, TerminalChannels.reveal)
 		);

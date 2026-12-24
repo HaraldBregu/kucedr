@@ -1,8 +1,8 @@
 import { app } from 'electron';
 import { copyFileSync, existsSync, renameSync } from 'node:fs';
 import path from 'node:path';
-import { logCase } from '../../../../case/log';
 import { discardDownload } from './discard';
+import { logDownload } from './log';
 import { paneEvents, type PaneDownload } from './pane';
 
 function freePath(folder: string, name: string): string {
@@ -29,7 +29,6 @@ export function finishDownload(download: PaneDownload): void {
 	} catch {
 		download.state = 'failed';
 	}
-	if (download.state === 'done' && download.sha256)
-		logCase('download', { file: download.file, site: download.site, sha256: download.sha256 }, download.workspace);
+	if (download.state === 'done' && download.sha256) logDownload(download);
 	paneEvents.emit('change');
 }

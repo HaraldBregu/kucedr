@@ -87,8 +87,10 @@ import { ownTools } from './tools/own';
 import { readBot } from './tools/read';
 import { serveTools, type BotTools } from './tools/serve';
 import { botToolset } from './tools/tools';
+import { unlogSession } from './unlog';
 import { unmarkBots } from './unmark';
 import { workspaceBots } from './workspace';
+import { phrase } from '../phrase';
 
 type JobRecord = {
 	-readonly [key in keyof BotJob]: BotJob[key];
@@ -294,7 +296,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 	protected override folder(sessionId: string): string | undefined {
 		const folder = sessionBot(currentWorkspace().sessions, sessionId)?.folder;
 		if (!folder) return undefined;
-		if (!existsSync(folder)) throw new Error(`This bot's folder was not found: ${folder}. Pick another in its settings.`);
+		if (!existsSync(folder)) throw new Error(phrase('botFolderMissing', { folder }));
 		// A workspace made or moved after the bot was saved can overlap its folder.
 		checkFolder(folder);
 		return folder;
@@ -310,9 +312,9 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		const { sessionId, message, options, queuedAt } = record.request;
 		const workspace = currentWorkspace();
 		const bot = this.botOf(workspace.sessions, sessionId);
-		if (!bot) throw new Error('The bot of this chat was deleted.');
-		if ((bot.workspace ?? DEFAULT_WORKSPACE) !== workspace.id) throw new Error(`${bot.name} was moved to another workspace. Start a new chat with it there.`);
-		if (this.isTerminal(sessionId)) throw new Error('This chat is a terminal: its coding agent answers there.');
+		if (!bot) throw new Error(phrase('botOfChatDeleted'));
+		if ((bot.workspace ?? DEFAULT_WORKSPACE) !== workspace.id) throw new Error(phrase('botMoved', { name: bot.name }));
+		if (this.isTerminal(sessionId)) throw new Error(phrase('botChatTerminal'));
 		if (!options.internal && !this.jobs.get(sessionId)?.reported) this.woken.delete(sessionId);
 		if (options.internal) for (const job of this.jobs.values()) if (job.callerSession === sessionId && job.report === options.internal) job.report = undefined;
 		const starter =
@@ -339,7 +341,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		record.ended = (reply, stop, failed) => {
 			this.mark(bot.id, sessionId);
 			if (!chain && stop !== 'cancelled')
-				this.rested(bot.id, workspace.id, sessionId, startedAt, reply, failed ?? (stop === 'error' ? 'The run failed.' : stop === 'timeout' ? 'The run timed out.' : undefined), undefined, record);
+				this.rested(bot.id, workspace.id, sessionId, startedAt, reply, failed ?? (stop === 'error' ? phrase('runFailed') : stop === 'timeout' ? phrase('runTimedOut') : undefined), undefined, record);
 		};
 		// What another user's bot sent is not kept: it could plant facts for every later run.
 		const memory = remote ? undefined : this.memories?.(botMemory(workspace, bot.id));
@@ -503,7 +505,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 	// agents ran on in the agents daemon and are followed again, and any other bot is told to go on.
 	// ponytail: a reply to another user's bot is lost when messaging is not connected yet as its task ends.
 	private restore(): void {
-		const saved = botStore().get('left');
+		const saved = botStore().get('left').filter((item) => typeof item?.session === 'string');
 		// Without the vault key none of it can be read, so it stays on disk for a start that has the key.
 		const locked = isVaultLocked();
 		if (locked) this.unread = saved;
@@ -567,7 +569,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 			const workspaceId = own?.workspaceId ?? job?.workspaceId ?? bot?.workspace ?? DEFAULT_WORKSPACE;
 			try {
 				const { sessions } = resolveWorkspace(workspaceId);
-				if (!bot) throw new Error('The bot was deleted.');
+				if (!bot) throw new Error(phrase('botDeleted'));
 				const running = this.terminals.has(session);
 				if (this.isTerminal(session, sessions)) {
 					if (running) {
@@ -582,7 +584,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 						else if (!untold.some((item) => item.callerSession === session && item.report === text)) void this.tellTerminal(bot, session, workspaceId, text);
 					} else if (!running) {
 						// What the user had asked it themselves they see when they open the chat.
-						if (end) fail('Its terminal closed while the app was closed.');
+						if (end) fail(phrase('botTerminalClosed'));
 						else this.drop(session);
 					}
 				}
@@ -592,7 +594,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 				} else {
 					const last = this.tries.get(session);
 					const count = last && Date.now() - last.at < RETRY_WITHIN_MS ? last.count + 1 : 1;
-					if (count > RETRIES) throw new Error('The app closed again and again while the bot worked on this.');
+					if (count > RETRIES) throw new Error(phrase('botAppClosed'));
 					this.tries.set(session, { count, at: Date.now() });
 					// A coding agent may have been cut off before it had the message it was to work on.
 					const asked = bot.harness && lastAsked(sessions, session, GO_ON);
@@ -603,7 +605,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 					});
 				}
 			} catch (error) {
-				fail(toError(error, 'The work could not go on.').message);
+				fail(toError(error, phrase('botWorkEnded')).message);
 			}
 		}
 		for (const job of untold)
@@ -636,7 +638,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		else
 			void this.onSettled?.(session, workspaceId, start.internal).then((outcome) => {
 				// Without an outcome the run never started: the folder it works in is gone.
-				if (outcome === undefined && this.left.has(session)) fail('It could not go on after the restart: its folder was not found.');
+				if (outcome === undefined && this.left.has(session)) fail(phrase('botNotResumed'));
 				else this.drop(session);
 			});
 	}
@@ -1188,8 +1190,8 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 			this.dispatch(text, 'main', { type: 'background', sessionId: job.session, runId: job.runId, chain: job.callers, ...more, ...(streamEvent ? { streamEvent } : {}) })
 		).then(
 			({ text: reply, stopReason }) =>
-				end(reply, stopReason === 'timeout' ? 'The run timed out.' : stopReason === 'error' ? 'The run failed.' : undefined, stopReason === 'cancelled'),
-			(error: unknown) => end(undefined, toError(error, 'Bot run failed.').message)
+				end(reply, stopReason === 'timeout' ? phrase('runTimedOut') : stopReason === 'error' ? phrase('runFailed') : undefined, stopReason === 'cancelled'),
+			(error: unknown) => end(undefined, toError(error, phrase('botRunFailed')).message)
 		);
 		this.saveWork();
 	}
@@ -1373,11 +1375,11 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		const bot = listBots().find((item) => item.id === botId);
 		const task = bot?.tasks?.find((item) => item.id === taskId);
 		if (!bot || !task) {
-			if (trigger === 'manual') throw new Error('That background task no longer exists.');
+			if (trigger === 'manual') throw new Error(phrase('botTaskGone'));
 			return false;
 		}
 		if (this.tasks.has(taskId)) {
-			if (trigger === 'manual') throw new Error('That background task is already running.');
+			if (trigger === 'manual') throw new Error(phrase('botTaskRunning'));
 			return false;
 		}
 		if (trigger !== 'manual' && taskPaused(bot.runs, taskId)) {
@@ -1422,12 +1424,12 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 			streamEvent: (event) => {
 				show?.(event);
 				if (event.type === 'run_state' && event.state === 'error') failure = event.label;
-				if (event.type === 'run_finished' && event.stopReason === 'timeout') failure = 'The run timed out.';
-				if (event.type === 'run_finished' && event.stopReason === 'error') failure ??= 'The run failed.';
+				if (event.type === 'run_finished' && event.stopReason === 'timeout') failure = phrase('runTimedOut');
+				if (event.type === 'run_finished' && event.stopReason === 'error') failure ??= phrase('runFailed');
 			},
 		}).then(
 			({ text: reply, stopReason }) => end(reply, failure, stopReason === 'cancelled'),
-			(error: unknown) => end(undefined, toError(error, 'The run failed.').message)
+			(error: unknown) => end(undefined, toError(error, phrase('runFailed')).message)
 		);
 		this.saveWork();
 	}
@@ -1603,6 +1605,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 
 	override deleteSession(sessionId: string): Promise<void> {
 		const bot = sessionBot(currentWorkspace().sessions, sessionId);
+		const memory = this.memoryOf(sessionId);
 		const terminal = this.isTerminal(sessionId);
 		const job = this.jobs.get(sessionId);
 		if (job) this.endJob(job);
@@ -1617,7 +1620,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 			} catch {
 				// Its line stays until newer sessions push it out.
 			}
-		return super.deleteSession(sessionId);
+		return super.deleteSession(sessionId).then(() => memory && unlogSession(memory, sessionId).catch(() => undefined));
 	}
 }
 

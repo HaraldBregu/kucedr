@@ -7,7 +7,7 @@ export interface ToolCapability {
 	readonly effects: readonly AgentToolEffect[];
 	readonly approval?: boolean;
 	// What the user is told with the call they approve, besides its input.
-	readonly asks?: string;
+	readonly asks?: Readonly<Record<string, unknown>>;
 }
 
 const READ = new Set(['read', 'ask', 'caller', 'workspace']);

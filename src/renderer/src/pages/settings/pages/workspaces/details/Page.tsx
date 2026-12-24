@@ -14,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { BROWSER_ROUTES, type BrowserRoute } from '@shared/browser';
 import { useSpaces } from '@/spaces/context';
 import { DEFAULT_WORKSPACE, WORKSPACE_NAME_MAX, WORKSPACE_SHAPES, type WorkspaceContents, type WorkspaceShape } from '@shared/workspaces_types';
-import type { BundleCheck, CaseInfo } from '@shared/case';
+import type { CaseInfo } from '@shared/case';
 import {
 	SettingsEmptyState,
 	SettingsNotice,
@@ -43,11 +43,12 @@ const WorkspaceDetailsPage: React.FC = () => {
 
 	useEffect(() => setName(workspace?.name ?? ''), [workspace?.name]);
 	useEffect(() => {
-		if (workspace?.sealed) {
-			void window.workspaces.caseInfo(workspaceId).then(setCaseInfo, () => setCaseInfo(undefined));
-			void window.workspaces.caseTimestampService(workspaceId).then(setStampService, () => undefined);
-		} else setCaseInfo(undefined);
+		if (workspace?.sealed) void window.workspaces.caseInfo(workspaceId).then(setCaseInfo, () => setCaseInfo(undefined));
+		else setCaseInfo(undefined);
 	}, [workspaceId, workspace?.sealed, workspaces]);
+	useEffect(() => {
+		if (workspace?.sealed) void window.workspaces.caseTimestampService(workspaceId).then(setStampService, () => undefined);
+	}, [workspaceId, workspace?.sealed]);
 	useEffect(() => {
 		void window.workspaces.contents(workspaceId).then(setContents, () => setContents(undefined));
 	}, [workspaceId, workspaces]);
@@ -83,9 +84,11 @@ const WorkspaceDetailsPage: React.FC = () => {
 	};
 	const remove = (deleteChats: boolean): void => {
 		setDeleting(false);
-		void attempt(window.workspaces.remove(workspace.id, deleteChats)).then((removed) => {
-			if (removed) void navigate('/settings/workspaces');
-		});
+		void attempt(
+			window.workspaces
+				.remove(workspace.id, deleteChats)
+				.then((left) => navigate('/settings/workspaces', { state: { left } }))
+		);
 	};
 
 	return (
@@ -239,40 +242,9 @@ const WorkspaceDetailsPage: React.FC = () => {
 								}
 								actionClassName="w-auto justify-end gap-2"
 								actions={
-									<>
-										<Button
-											type="button"
-											variant="outline"
-											size="sm"
-											onClick={exportCase}
-										>
-											{t('settings.workspaces.caseExport')}
-										</Button>
-										<Button
-											type="button"
-											variant="outline"
-											size="sm"
-											onClick={() =>
-												void window.workspaces.caseCheck().then((result: BundleCheck | null) => {
-													if (!result) return;
-													setCaseNotice({
-														text: result.ok
-															? t('settings.workspaces.caseCheckOk', {
-																	files: result.files,
-																	entries: result.logEntries,
-																	stamped: result.stampedThrough
-																		? t('settings.workspaces.caseCheckStamped', { entry: result.stampedThrough })
-																		: t('settings.workspaces.caseCheckUnstamped'),
-																})
-															: [t('settings.workspaces.caseCheckFailed'), ...result.problems].join(' '),
-														failed: !result.ok,
-													});
-												}, (reason: unknown) => setCaseNotice({ text: String(reason instanceof Error ? reason.message : reason), failed: true }))
-											}
-										>
-											{t('settings.workspaces.caseCheck')}
-										</Button>
-									</>
+									<Button type="button" variant="outline" size="sm" onClick={exportCase}>
+										{t('settings.workspaces.caseExport')}
+									</Button>
 								}
 							/>
 						) : null}

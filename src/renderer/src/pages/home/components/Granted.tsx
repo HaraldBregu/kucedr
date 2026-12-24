@@ -27,7 +27,7 @@ export function Granted({ tools }: { readonly tools: readonly AgentToolPart[] })
 					<ul>
 						{granted.map((tool) => (
 							<li key={tool.toolCallId} className="break-words">
-								{toolPartLabel(tool)}
+								{toolPartLabel(tool, t)}
 							</li>
 						))}
 					</ul>

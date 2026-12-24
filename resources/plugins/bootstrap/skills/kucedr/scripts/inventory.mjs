@@ -50,7 +50,7 @@ const report = {
 	folder: root,
 	files: files.length,
 	bytes: files.reduce((total, file) => total + file.size, 0),
-	lastChange: day(Math.max(0, ...files.map((file) => file.mtimeMs))),
+	lastChange: day(files.reduce((latest, file) => Math.max(latest, file.mtimeMs), 0)),
 	staleDays: Number(values.stale),
 	staleFiles: files.filter((file) => file.mtimeMs < cutoff).length,
 	areas: largest(areas.values()).map((area) => ({ ...area, changed: day(area.changed) })),

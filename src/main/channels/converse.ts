@@ -2,6 +2,7 @@ import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
 import { channelPlace } from './place';
 import type { ChannelIo } from './receive';
 import { channelRecord } from './record';
+import { phrase } from '../phrase';
 
 const MOVES = 10;
 
@@ -28,5 +29,5 @@ export async function converse(
 		if (next.session !== place.session) return reply;
 		place = next;
 	}
-	throw new Error(`the agent changed workspace more than ${MOVES} times for this message, so it was stopped.`);
+	throw new Error(phrase('channelMovedTooOften', { max: MOVES }));
 }

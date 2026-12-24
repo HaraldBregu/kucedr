@@ -45,7 +45,6 @@ export interface PendingToolPermission {
 	readonly timed: boolean;
 	readonly allowOnce: boolean;
 	readonly expiresAt: string;
-	readonly spoken?: boolean;
 }
 
 export interface PendingUserInput extends AgentUserInputScope {
@@ -68,6 +67,7 @@ export interface AgentMessage {
 	readonly pendingPermission?: PendingToolPermission;
 	readonly pendingUserInput?: PendingUserInput;
 	readonly errorText?: string;
+	readonly unsent?: boolean;
 	readonly keyProvider?: string;
 	readonly startedAtMs?: number;
 	readonly completedAtMs?: number;

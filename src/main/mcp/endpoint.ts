@@ -1,4 +1,5 @@
 import { pluginSettings } from '../plugins/plugins_settings';
+import { phrase } from '../phrase';
 
 export function resolveMcpEndpoint(value: string, required = false): string {
 	if (!URL.canParse(value)) return value;
@@ -12,7 +13,7 @@ export function resolveMcpEndpoint(value: string, required = false): string {
 	if (!tenantId) {
 		if (required)
 			throw new Error(
-				'Set Tenant ID in the Microsoft plugin settings before connecting Microsoft 365 MCP servers.'
+				phrase('microsoftTenant')
 			);
 		return value;
 	}
@@ -22,7 +23,7 @@ export function resolveMcpEndpoint(value: string, required = false): string {
 	) {
 		if (required)
 			throw new Error(
-				'Tenant ID must be a nonzero Microsoft Entra Directory (tenant) ID.'
+				phrase('microsoftTenantId')
 			);
 		return value;
 	}

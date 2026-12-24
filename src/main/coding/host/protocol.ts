@@ -10,6 +10,7 @@ import type {
 	CodingModes,
 	CodingThinkingLevel,
 } from '../../../shared/coding_types';
+import type { Phrases } from '../../phrase';
 import type { HarnessEvent } from '../harness/types';
 
 export interface HostModel {
@@ -80,6 +81,7 @@ export interface HostCall {
 }
 
 export type ToHost =
+	| { readonly type: 'phrases'; readonly texts: Phrases }
 	| HostRun
 	| HostCall
 	| { readonly type: 'approval'; readonly requestId: string; readonly response: CoderInteractionResponse }

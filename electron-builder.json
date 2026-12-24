@@ -4,26 +4,12 @@
 	"copyright": "© 2026 Kucedr Project. All rights reserved.",
 	"files": [
 		"out/**",
-		"resources/**",
 		"THIRD_PARTY_NOTICES.md",
-		"!resources/bin/**",
-		"!resources/sounds/**",
-		"!resources/svgs/**",
 		"!node_modules/@sap/**",
 		"!node_modules/@anthropic-ai/claude-agent-sdk-*/**",
 		"!**/*.map"
 	],
 	"icon": "./resources/icons/win/icon.ico",
-	"fileAssociations": [
-		{
-			"ext": "tsrct",
-			"name": "Kucedr Document",
-			"description": "Kucedr Document File",
-			"mimeType": "application/x-kucedr-document",
-			"role": "Manager",
-			"icon": "./resources/icons/icon.png"
-		}
-	],
 	"protocols": [
 		{
 			"name": "Kucedr Authentication",
@@ -166,7 +152,6 @@
 				"Comment": "Your desktop AI copilot for everyday tasks",
 				"Terminal": false,
 				"Categories": "Office;WordProcessor;AI;",
-				"MimeType": "application/x-kucedr-document;",
 				"StartupNotify": true,
 				"StartupWMClass": "Kucedr"
 			}
@@ -216,6 +201,16 @@
 			"bubblewrap",
 			"socat",
 			"ripgrep"
+		]
+	},
+	"rpm": {
+		"fpm": [
+			"--rpm-tag",
+			"Recommends: bubblewrap",
+			"--rpm-tag",
+			"Recommends: socat",
+			"--rpm-tag",
+			"Recommends: ripgrep"
 		]
 	},
 	"win": {

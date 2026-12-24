@@ -2,9 +2,10 @@ import { externalUrl } from '../../../../external';
 import { openExternal } from '../../../../handoff';
 import type { BrowserTab } from './pane';
 import { signin } from './signin';
+import { phrase } from '../../../../phrase';
 
 export async function handoff(tab: BrowserTab): Promise<void> {
-	if (tab.route !== 'direct') throw new Error('Only direct tabs open in the default browser.');
+	if (tab.route !== 'direct') throw new Error(phrase('directTabsOnly'));
 	const contents = tab.view.webContents;
 	const history = contents.navigationHistory;
 	const url = contents.getURL();
@@ -17,6 +18,6 @@ export async function handoff(tab: BrowserTab): Promise<void> {
 					.find((entry) => /^https?:/i.test(entry.url) && !signin(entry.url))?.url ?? tab.opener)
 			: undefined;
 	const target = externalUrl(start ?? url);
-	if (!target) throw new Error('This page cannot be opened in the default browser.');
+	if (!target) throw new Error(phrase('pageNotHandedOff'));
 	await openExternal(target);
 }

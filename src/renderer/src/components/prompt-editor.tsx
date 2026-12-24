@@ -1,5 +1,6 @@
 import { useRef, useState, type KeyboardEvent, type ReactElement } from 'react';
 import type { Editor } from '@tiptap/react';
+import { escapeMarkdown } from '@/lib/escape';
 import {
 	PromptInput,
 	usePromptInput,
@@ -47,14 +48,14 @@ function PromptEditorArea({
 	const handleHistoryKey = (event: KeyboardEvent<HTMLDivElement>): void => {
 		if (!history || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')) return;
 		if (event.shiftKey || event.altKey || event.metaKey || event.ctrlKey) return;
-		const browsing = value !== '' && value === history[historyIndexRef.current];
+		const browsing = value !== '' && value === escapeMarkdown(history[historyIndexRef.current] ?? '');
 		if (!browsing && (value !== '' || event.key === 'ArrowDown')) return;
 		const index = browsing
 			? historyIndexRef.current + (event.key === 'ArrowUp' ? -1 : 1)
 			: history.length - 1;
 		if (index < 0) return;
 		historyIndexRef.current = index;
-		setValue(history[index] ?? '');
+		setValue(escapeMarkdown(history[index] ?? ''));
 		event.preventDefault();
 	};
 

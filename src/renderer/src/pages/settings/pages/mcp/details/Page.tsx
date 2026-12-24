@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
 import { AlertTriangle, FlaskConical, Globe, HardDrive, Hash, Plug, RefreshCw } from 'lucide-react';
 import type { McpData, McpServerInfo, McpTestResult, McpToolDetail } from '@shared/mcp_types';
@@ -21,6 +22,7 @@ import { ToolPermissionControl } from '../../assistant/tools/Permission';
 import Meta from '../../plugins/Meta';
 
 const McpDetailsPage: React.FC = () => {
+	const { t } = useTranslation();
 	const { mcpServerId } = useParams<{ mcpServerId: string }>();
 	const id = mcpServerId ?? '';
 	const [server, setServer] = useState<McpServerInfo | null>(null);
@@ -66,9 +68,7 @@ const McpDetailsPage: React.FC = () => {
 		setSuccess('');
 		setTestResult(undefined);
 		try {
-			if (server.source === 'local') {
-				if (data.type !== 'stdio')
-					throw new Error('Local MCP servers require stdio configuration.');
+			if (server.source === 'local' && data.type === 'stdio') {
 				setServer(await window.mcp.configureLocal(serverId, data));
 			} else {
 				await window.mcp.upsert(serverId, data);
@@ -77,7 +77,7 @@ const McpDetailsPage: React.FC = () => {
 				setSaved(true);
 			}
 			setTools((await window.mcp.catalog(serverId))?.toolDetails ?? []);
-			setSuccess('MCP server saved.');
+			setSuccess(t('settings.mcp.savedNotice', 'MCP server saved.'));
 		} catch (caught) {
 			setError(caught instanceof Error ? caught.message : String(caught));
 			throw caught;
@@ -126,7 +126,7 @@ const McpDetailsPage: React.FC = () => {
 	if (loading) {
 		return (
 			<SettingsPageShell>
-				<SettingsPageHeader title="MCP server" />
+				<SettingsPageHeader title={t('settings.integrations.mcpType', 'MCP server')} />
 				<SettingsPanel>
 					<SettingsLoadingRows rows={4} />
 				</SettingsPanel>
@@ -137,7 +137,7 @@ const McpDetailsPage: React.FC = () => {
 	if (!server) {
 		return (
 			<SettingsPageShell>
-				<SettingsPageHeader title="MCP server" />
+				<SettingsPageHeader title={t('settings.integrations.mcpType', 'MCP server')} />
 				{error && (
 					<SettingsNotice variant="destructive" icon={AlertTriangle}>
 						{error}
@@ -146,8 +146,8 @@ const McpDetailsPage: React.FC = () => {
 				<SettingsPanel>
 					<SettingsEmptyState
 						icon={Plug}
-						title="Server not found"
-						description="The MCP server may have been removed."
+						title={t('settings.mcp.notFoundTitle', 'Server not found')}
+						description={t('settings.mcp.notFoundDescription', 'The MCP server may have been removed.')}
 						className="min-h-28"
 					/>
 				</SettingsPanel>
@@ -158,10 +158,10 @@ const McpDetailsPage: React.FC = () => {
 	const title = server.data.name ?? server.id;
 	const description =
 		server.source === 'local'
-			? (server.path ?? 'Filesystem package')
+			? (server.path ?? t('settings.mcp.filesystemPackage', 'Filesystem package'))
 			: server.data.type === 'http'
 				? server.data.url
-				: 'Configured local command';
+				: t('settings.mcp.localCommand', 'Configured local command');
 
 	return (
 		<SettingsPageShell>
@@ -174,8 +174,8 @@ const McpDetailsPage: React.FC = () => {
 					<p className="mt-1.5 max-w-2xl break-all text-base leading-5 text-muted-foreground">{description}</p>
 					<Meta rows={[
 						{ key: 'id', title: 'ID', icon: Hash, value: server.id },
-						{ key: 'type', title: 'Type', icon: server.data.type === 'http' ? Globe : HardDrive, value: server.data.type === 'http' ? 'Remote' : 'Local' },
-						{ key: 'plugin', title: 'Plugin', icon: Plug, value: server.plugin?.name },
+						{ key: 'type', title: t('settings.services.type', 'Type'), icon: server.data.type === 'http' ? Globe : HardDrive, value: server.data.type === 'http' ? t('settings.filter.categories.remote', 'Remote') : t('settings.filter.categories.local', 'Local') },
+						{ key: 'plugin', title: t('settings.services.plugin', 'Plugin'), icon: Plug, value: server.plugin?.name },
 					].filter((row) => row.value)} />
 				</div>
 				<Switch
@@ -186,21 +186,20 @@ const McpDetailsPage: React.FC = () => {
 							.then(() => (enabled ? test() : undefined))
 							.catch(() => undefined)
 					}
-					aria-label={`${server.data.enabled === false ? 'Enable' : 'Disable'} ${title}`}
+					aria-label={t(server.data.enabled === false ? 'settings.mcp.enableNamed' : 'settings.mcp.disableNamed', { name: title, defaultValue: `${server.data.enabled === false ? 'Enable' : 'Disable'} {{name}}` })}
 				/>
 			</header>
 
 			{!saved && (
 				<SettingsNotice>
 					{server.data.type === 'http' && server.data.url.includes('{tenantId}')
-						? 'Provided by a plugin. Replace {tenantId} in the URL with your tenant ID, add the client ID, then save to add it.'
-						: 'Provided by a plugin and not added yet. Turn it on or save the configuration to add it.'}
+						? t('settings.mcp.unsavedTenant', 'Provided by a plugin. Replace {tenantId} in the URL with your tenant ID, add the client ID, then save to add it.')
+						: t('settings.mcp.unsaved', 'Provided by a plugin and not added yet. Turn it on or save the configuration to add it.')}
 				</SettingsNotice>
 			)}
 			{server.data.type === 'stdio' && (
 				<SettingsNotice>
-					Save, enable or test only local server commands you trust. They run with your desktop
-					account&apos;s privileges.
+					{t('settings.mcp.localTrust', "Save, enable or test only local server commands you trust. They run with your desktop account's privileges.")}
 				</SettingsNotice>
 			)}
 			{error && (
@@ -216,11 +215,11 @@ const McpDetailsPage: React.FC = () => {
 			)}
 
 			<SettingsSection
-				title="Configuration"
+				title={t('settings.integrations.plugin.configuration', 'Configuration')}
 				description={
 					server.source === 'local'
-						? 'Changes are saved to this package’s mcp.json.'
-						: 'Changes are saved in Kucedr settings.'
+						? t('settings.mcp.savedToPackage', 'Changes are saved to this package’s mcp.json.')
+						: t('settings.mcp.savedToSettings', 'Changes are saved in Kucedr settings.')
 				}
 			>
 				<SettingsPanel>
@@ -239,7 +238,7 @@ const McpDetailsPage: React.FC = () => {
 						) : (
 							<FlaskConical className="size-3.5" />
 						)}
-						{testing ? 'Testing' : 'Test'}
+						{testing ? t('settings.mcp.testing', 'Testing') : t('settings.modelServices.test', 'Test')}
 					</Button>
 				</div>
 				{testResult && (
@@ -248,15 +247,15 @@ const McpDetailsPage: React.FC = () => {
 						icon={testResult.ok ? undefined : AlertTriangle}
 					>
 						{testResult.ok
-							? `${testResult.toolCount} tool${testResult.toolCount === 1 ? '' : 's'} · ${testResult.durationMs} ms`
-							: testResult.error || 'Unable to connect.'}
+							? `${t('settings.mcp.toolCount', { count: testResult.toolCount, defaultValue: '{{count}} tools' })} · ${testResult.durationMs} ms`
+							: testResult.error || t('settings.mcp.connectFailed', 'Unable to connect.')}
 					</SettingsNotice>
 				)}
 			</SettingsSection>
 
-			<SettingsSection title="Tools" description="Default permission for each tool on this server.">
+			<SettingsSection title={t('settings.modelServices.tools', 'Tools')} description={t('settings.mcp.toolsDescription', 'Default permission for each tool on this server.')}>
 				{tools.length === 0 && (
-					<SettingsNotice>No tools loaded yet. Run Test to load them.</SettingsNotice>
+					<SettingsNotice>{t('settings.mcp.noToolsYet', 'No tools loaded yet. Run Test to load them.')}</SettingsNotice>
 				)}
 				{tools.length > 0 && (
 					<SettingsPanel>
@@ -277,7 +276,7 @@ const McpDetailsPage: React.FC = () => {
 								/>
 								{tool.inputSchema && (
 									<details className="px-4 pb-3 text-xs">
-										<summary className="cursor-pointer text-muted-foreground">Input schema</summary>
+										<summary className="cursor-pointer text-muted-foreground">{t('settings.mcp.inputSchema', 'Input schema')}</summary>
 										<pre className="mt-2 max-h-64 overflow-auto rounded-md bg-muted p-3 text-xs">{JSON.stringify(tool.inputSchema, null, 2)}</pre>
 									</details>
 								)}

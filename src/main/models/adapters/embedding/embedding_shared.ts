@@ -1,4 +1,6 @@
 import type { EmbeddingProviderSpec } from './embedding_types';
+import { fetchWithRetry } from './retry';
+import { phrase } from '../../../phrase';
 
 export async function requestEmbeddings(
 	spec: EmbeddingProviderSpec,
@@ -11,14 +13,14 @@ export async function requestEmbeddings(
 	};
 	if (spec.apiKey) headers.Authorization = `Bearer ${spec.apiKey}`;
 
-	const response = await fetch(spec.baseURL, {
+	const response = await fetchWithRetry(spec.baseURL, {
 		method: 'POST',
 		headers,
 		body: JSON.stringify(body),
 		signal,
 	});
 	if (!response.ok) {
-		throw new Error(`${spec.name} embeddings failed (${response.status}): ${response.statusText}`);
+		throw new Error(phrase('embeddingsFailed', { name: spec.name, status: response.status, statusText: response.statusText }));
 	}
 	const payload: unknown = await response.json();
 	if (
@@ -27,7 +29,7 @@ export async function requestEmbeddings(
 		'model' in payload &&
 		payload.model !== spec.model
 	) {
-		throw new Error(`${spec.name} did not use the selected embedding model.`);
+		throw new Error(phrase('embeddingWrongModel', { name: spec.name }));
 	}
 	return payload;
 }

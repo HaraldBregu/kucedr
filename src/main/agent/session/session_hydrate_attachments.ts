@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
+import { VaultError } from '../../vault/error';
 import { unseal } from '../../vault/unseal';
 import type { Message } from '../types';
 import { sessionFolderName } from './session_session_folder_name';
@@ -37,9 +38,14 @@ export function hydrateAttachments(
 						if (!existsSync(filePath)) {
 							return { type: 'text', text: '[missing attachment payload omitted]' };
 						}
-						const payload = unseal(readFileSync(filePath));
+						let payload: Buffer | undefined;
+						try {
+							payload = unseal(readFileSync(filePath));
+						} catch (error) {
+							if (!(error instanceof VaultError && error.damaged)) throw error;
+						}
 						if (
-							payload.length !== bytes ||
+							payload?.length !== bytes ||
 							createHash('sha256').update(payload).digest('hex') !== id
 						) {
 							return { type: 'text', text: '[corrupt attachment payload omitted]' };

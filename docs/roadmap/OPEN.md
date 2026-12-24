@@ -167,7 +167,7 @@ Rows fully built that day have left the list: 3.41-3.44, 16.9-16.12, 18.7-18.9, 
 | --- | --- | --- | --- |
 | 1.3 | Encrypted data at rest | The plain files listed in the area file (the knowledge index, media library, Chromium partitions, logs and others), a decision on converting the bot and sealed-case memory and case logs of installs that already had encryption on (the conversion covers them since 2026-12-17, not run in the app), a notice when no keystore exists, exports that open each chat's run record and the task prompts, and a run in the app of what was built 2026-12-03 (the vault on for upgraded installs with its notice, a conversion stopped partway finished at the next start, attachments and the picked-files list sealed, addresses converted). Staged attachment copies and picked paths of a paste never sent and of a cleared chat are not removed. The start-up conversion runs before the window opens, and a file that can never be read makes every start try again (26.35, 26.74). `tests/unit/renderer/home-attachments.test.tsx` needs `dropPromptFile` in its mock | L |
 | 1.4 | App lock | One run of Windows Hello on a Windows machine: the PowerShell bridge was rewritten 2026-11-30 after a read found it could never report a result, and has not been run | S |
-| 1.5 | Encrypted backup | A passphrase required for new backups; the raw vault key sent only to the bundled script (added 2026-12-02) | S |
+| 1.5 | Encrypted backup | A passphrase required for new backups (the raw vault key goes only to the bundled script since 2026-12-22) | S |
 | 1.6 | Private chat | All | M |
 | 1.8 | Account and cloud data deletion | All | M |
 | 1.9 | Encrypted sync across devices | All | L |
@@ -187,7 +187,7 @@ Rows fully built that day have left the list: 3.41-3.44, 16.9-16.12, 18.7-18.9, 
 | 2.10 | Long chats stream smoothly | First part: a stream into a long chat in the built app, with tool calls and a reply that has images, and the frame figures from 2.7's `npm run perf`. An SDK app that read `argsText` on tool-argument deltas now gets an empty string there and the whole text on `tool_call_input`. While the window is hidden, deltas wait for the next other event of the run. Still worked out with each batch of deltas, about 15 times a second since 2.25: the links of the reply being streamed, the outline's list, the page around the chat and the token count. Realtime voice still sends the whole argument on each delta (built 2026-12-03, not run in the app). Second part, not started: a virtualised chat list; since 2.25 a chat draws its last 30 messages and more on the way up, but takes none out again | S, then M |
 | 2.12 | One effort per chat | The model button and the effort slider opened in the built app on a model with a saved effort, one without, a DeepSeek model (shows `low`) and an OpenRouter model (shows "Automatic"), and a level picked in Settings → Assistant shown on the button. The Settings select does not follow a level changed in the composer, and its "Provider default" entry sends `medium`. The target: task 5 of 2.11 before and after, three repeats on two providers; the "before" run needs a build older than `c6feca95a3`. The default level, which 2.11 sets. The slider's first stop shows the level's name without the word "default". Short first messages now go at `medium` instead of `none` and may start later. Every main chat now carries the `## Workspace` prompt section (built 2026-12-03, not run in the app) | S |
 | 2.13 | Failures show within 30 s | The error within 30 s and the "Retrying" notes were checked in the built app on macOS 2026-12-07. On the chat-completions protocol a provider that sends response headers and then nothing still waits for the 10-minute run timer. Calls made without streaming (compaction, scheduled tasks) and providers that need no key (Ollama) have no 20 s limit. Whether 20 s is too short for a provider that holds back its headers while a model reasons, or for a local server with a key that is loading a model. The memory rewrite and the text actions now make one attempt, not three. 26.102 was to ship with this and was fixed on 2026-12-22 (built 2026-12-03, checked by script, not run in the app) | S |
-| 2.17 | Chat list and opening without full loads | The sidebar in the built app: a new chat, a rename made in Settings, a deletion, a run in another window, and a chat with large attachments opened. The list benchmark of 2.7, which must seed stored titles or measure a second refresh. The watcher on Windows and Linux. A chat written before this build gets its stored title at its next message. Settings chat history, Usage and retention still go through the folder four times, and 26.15, 26.18 and 26.113 stay open (built 2026-12-03, checked by script, not run in the app) | S |
+| 2.17 | Chat list and opening without full loads | The sidebar in the built app: a new chat, a rename made in Settings, a deletion, a run in another window, and a chat with large attachments opened. The list benchmark of 2.7, which must seed stored titles or measure a second refresh. The watcher on Windows and Linux. A chat written before this build gets its stored title at its next message. Settings chat history, Usage and retention still go through the folder four times, and 26.15 and 26.113 stay open; 26.18 was partly fixed on 2026-12-22 (built 2026-12-03, checked by script, not run in the app) | S |
 | 2.21 | Honest output limits | The check in the built app: a reply cut at the limit with its notice and Continue, the error on a turn that ends at the limit with no text, and a scheduled task on a Claude model with the 128,000 cap. In the plugins repo: a maximum on the manifests that declare none, which keep 8,192 (five Claude models, GPT-5.4 to 5.6, every xAI, Google, Mistral and MiniMax model, IteraCompute's Qwen, OpenRouter Auto and FreeAI's Free; counted again 2026-12-23), and in this repo on the four chat models bundled with the app. The larger cap leaves less input, so compaction starts earlier. With a token budget a failed request is charged the full cap, now up to 128,000 (26.146). The notice names the output limit even when the budget made the cut. A tool call cut at the limit still runs with incomplete arguments. Tasks, subagents and voice get no mark. The unit tests whose rule changed were edited and not run (built 2026-12-03, checked by script, not run in the app) | S |
 | 2.14 | Compaction at any window size | The seeded long chat of 2.11 that checks the 200K cap and a compaction below it. Nothing is shown while the summary is written, and all summariser parts share one 5-minute limit, so a chat of several megabytes can still fail to compact. A current turn that alone is over 200K goes above the cap. Tasks, subagents, voice and the text actions are not capped. A failed compaction is remembered in memory only, and a short outage turns automatic compaction off for that chat until a restart, a manual compaction or a clear. 26.71 and 26.110 stay open (built 2026-12-03, checked by script, not run in the app) | S |
 | 2.15 | Read-only tools run together | A turn with several searches and page fetches in the built app, which should take about the time of the slowest call (or task timings from 2.11). In the plugins repo: a request rate or concurrency in the search manifests, which the app would then honour per engine; until then an engine with a low rate (Brave's free plan, about 1 per second) can answer 429 to all but one search of a group. Plugin hooks and case-log lines for a group come in completion order. The output-bytes budget can pass its limit by one group's other outputs (built 2026-12-03, checked by script, not run in the app) | S |
@@ -330,9 +330,11 @@ row 26.63 was fixed on 2026-12-03 with 3.30 (not run in the app). Two medium row
 part on 2026-12-03 with 1.3 (not run in the app): 26.68 (saved addresses are converted; a sealed
 case's memory and log, and each bot's memory, since 2026-12-17, checked by a unit test and not run
 in the app; an install that already had encryption on is not converted by itself, see
-[Privacy](PRIVACY.md#installs-that-had-encryption-on-before-2026-12-17)) and 26.74, which stays
-open (a conversion stopped partway is run again at the next start; a file that can never be
-opened still stops it). The medium row 26.3 was
+[Privacy](PRIVACY.md#installs-that-had-encryption-on-before-2026-12-17)) and 26.74 (a conversion
+stopped partway is run again at the next start); the rest of 26.74 was fixed on 2026-12-23: a
+damaged file is kept as it is and no longer stops the conversion. The backup and account rows 26.35,
+26.47, 26.73, 26.107, 26.116, 26.134 and 26.140 are fixed too (2026-12-22 and 23, not run in the
+app). The medium row 26.3 was
 fixed on 2026-12-15: 64 renderer-only packages and @types/three moved to devDependencies, and
 `npm run notices` lists the ones the renderer bundles. The packaged macOS arm64 app went from 915 MB
 to 762 MB and started with no missing module; chat, Coder, the browser pane and computer use were
@@ -341,18 +343,18 @@ The medium row 26.94 was fixed on 2026-12-16: when a selected folder turns up em
 still holds files, nothing is deleted and the run fails, without naming the folder (checked against a
 stand-in bucket, not run in the app). A failed S3 request now carries the provider's own error as
 its cause, so the log says what happened.
-The medium row 26.93 was fixed in part on 2026-12-16 and stays open: the skill creator, renamed
-`kucedr-skill-creator`, builds the skill in the workspace and installs, changes or removes it in
-`~/.kucedr/skills` with one elevated `bash` call the user approves (not run in the app). Since
+The medium row 26.93 was fixed on 2026-12-23 (not run in the app). The skill creator builds in
+`~/.kucedr/skills`, where each write asks the user. Since
 2026-12-22 the agent reads `~/.kucedr/mcp/servers` without asking and commands can run a server
-there, so the mcp-builder list and test steps work (checked with a driver, not run in the app). Its
-`write` steps into that folder are still refused, as is the plugin-creator copy into
-`~/.kucedr/plugins`.
+there, so the mcp-builder list and test steps work (checked with a driver, not run in the app). The
+mcp-builder and plugin-creator skills now build and test in the workspace, then install and update
+with one elevated `bash` call the user approves.
 Ten browser rows were fixed on 2026-12-17, each checked with a driver or a bare Electron run outside
 the app and none run in the app: the medium rows 26.16, 26.50 and 26.98 and the low rows 26.21,
 26.31, 26.32, 26.53, 26.122, 26.123 and 26.141. 26.50 marks a deleted workspace's partition folder
 and removes it at the next start; folders orphaned before that stay. The case 26.98 left open, a
-large download whose bar is dismissed before its hash is done, was fixed on 2026-12-21.
+large download whose bar is dismissed before its hash is done, was fixed on 2026-12-21. 26.75, the
+cost of guessing a primary password, was fixed on 2026-12-22 and checked the same way.
 The medium rows 26.9, 26.45, 26.46 and 26.90 and the low rows 26.23 and 26.128 were closed on
 2026-12-23, because computer use was removed ([24](COMPUTER.md)). The Codex program that 26.90 also
 names left the app on 2026-12-15 (`ab61546776`). The medium row 26.89 and the low row 26.127 had been

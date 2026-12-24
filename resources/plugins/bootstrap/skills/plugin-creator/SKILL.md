@@ -11,7 +11,7 @@ A Kucedr plugin is a folder with a `manifest.json` and one or more contribution 
 
 | Kind | Folder | What it adds | Read |
 |---|---|---|---|
-| Script | `scripts/<name>/` | A renderer the agent calls with `script` (action `run`), or a hook that runs around every tool call or model turn | `scripts.md` |
+| Script | `scripts/<name>/` | A renderer the agent calls with `application` (action `script_run`), or a hook that runs around every tool call or model turn | `scripts.md` |
 | App | `apps/<id>/` | A local HTML app, inside the main window or in its own window | `apps.md` |
 | Theme | `themes/<id>/` | Light and dark colour tokens selectable in Settings | `themes.md` |
 
@@ -21,11 +21,7 @@ A plugin can also carry `skills/<name>/` folders (same format as user skills) an
 
 Ask the user (with `ask` when available) what the plugin should add, then map each wish to a kind from the table. Settle:
 
-- the plugin id: lowercase letters, digits and single hyphens (`^[a-z0-9]+(?:-[a-z0-9]+)*$`). It must not be `kucedr` and must not equal the id of a plugin that ships with the app (for example `bootstrap`, `openai`, `ollama`, `brave`). Check what exists:
-
-```bash
-ls ~/.kucedr/plugins 2>/dev/null
-```
+- the plugin id: lowercase letters, digits and single hyphens (`^[a-z0-9]+(?:-[a-z0-9]+)*$`). It must not be `kucedr` and must not equal the id of a plugin that ships with the app (for example `bootstrap`, `openai`, `ollama`, `brave`). Check what exists with `plugin_tool` (action `list`).
 
 - a title, a one-sentence description and the author name;
 - one id per contribution, in the same lowercase-hyphen form.
@@ -34,7 +30,7 @@ Build the smallest plugin that does what was asked. Do not add kinds the user di
 
 ## Step 2: Build in the workspace
 
-Create the plugin as a folder named exactly like its id inside the current workspace, not directly in `~/.kucedr/plugins`. The app watches that folder and loads half-written plugins.
+Create the plugin as a folder named exactly like its id inside the current workspace, not directly in `~/.kucedr/plugins`: `write` and sandboxed commands cannot change that folder, and the app watches it and loads half-written plugins.
 
 ```
 <id>/
@@ -120,28 +116,31 @@ Both must print nothing, apart from an optional `README.md`.
 
 ## Step 6: Install
 
-Installing changes the user's app, so ask before you do it. Then copy the finished folder:
+Installing changes the user's app, so ask before you do it. Then copy the finished folder with one `bash` call with `elevated: true`, which they approve:
 
 ```bash
-test -e ~/.kucedr/plugins/<id> && echo exists || { mkdir -p ~/.kucedr/plugins && cp -R <id> ~/.kucedr/plugins/; }
+test -e ~/.kucedr/plugins/<id> && echo exists || { mkdir -p ~/.kucedr/plugins/<id> && cp -R <id>/. ~/.kucedr/plugins/<id>/; }
 ```
+
+Do not name `~/.kucedr` in `additionalRoots`: the call is then refused.
 
 If it prints `exists`, the plugin is already installed: tell the user it will be updated, get their agreement, and follow "Updating and removing". Never touch `~/.kucedr/plugins/settings.json`, and never edit other plugins.
 
-The app picks the folder up within moments; no restart is needed. Plugins are enabled by default.
+The app picks the folder up within moments; no restart is needed. A copied plugin starts turned off: only the user can turn it on, in Settings → Plugins. An update keeps it on or off as it was.
 
 ## Step 7: Confirm with the user
 
 You cannot see the Settings window. Ask the user to check:
 
 - Settings → Plugins lists the plugin with no error. An error there is the first failed manifest check; fix it in the workspace copy and copy again.
-- Each contribution appears where its reference file says: Settings → Scripts, Settings → Apps, or the theme picker in Settings → General.
+- They turn the plugin on there. Until then none of its contributions appears.
+- Each contribution then appears where its reference file says: Settings → Scripts, Settings → Apps, or the theme picker in Settings → General.
 
-If the plugin is listed without an error but a contribution is missing, that contribution's own manifest is invalid: re-run step 5 for it.
+If the plugin is on and listed without an error but a contribution is missing, that contribution's own manifest is invalid: re-run step 5 for it.
 
 ## Updating and removing
 
-- To update: edit the workspace copy, raise `version`, and copy its contents over the installed folder with `cp -R <id>/. ~/.kucedr/plugins/<id>/`. This does not delete files you removed from the plugin; name those to the user and delete them one by one after they agree.
+- To update: edit the workspace copy, raise `version`, and copy its contents over the installed folder with `cp -R <id>/. ~/.kucedr/plugins/<id>/`, again in one `bash` call with `elevated: true` after the user agrees. This does not delete files you removed from the plugin; name those to the user and delete them the same way after they agree.
 - To remove: the user removes it in Settings → Plugins, or disables it there to keep the files.
 - When two plugins offer the same script name or app id, the one that loads first wins and the other is skipped silently. Choose specific ids.
 

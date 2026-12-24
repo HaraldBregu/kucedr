@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
 import { loadModels } from './lib/providers';
+import { holdAttachments } from './pages/home/attachments/hold';
 import './i18n';
 import './index.css';
 import { IS_MAC } from '@/lib/platform';
@@ -27,5 +28,6 @@ const render = (): void => {
 };
 
 render();
+holdAttachments();
 void loadModels().then(render).catch(() => undefined);
 window.app.onModelsChanged(() => void loadModels().then(render).catch(() => undefined));

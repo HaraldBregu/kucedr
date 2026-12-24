@@ -1,4 +1,4 @@
-import { typedInvokeUnwrap, typedOn } from '../shared/ipc_types';
+import { typedInvokeUnwrap, typedOn, typedSend } from '../shared/ipc_types';
 import { AgentChannels } from '../shared/ipc_channels_definitions';
 import type { AgentApi } from './index.d';
 import type { PublicProvider } from '../shared';
@@ -41,7 +41,11 @@ function normalizeAgentSendRuntimeOptions(options?: AgentRunOptions): AgentRunOp
 		...(optionalTrimmedString(options.sessionId)
 			? { sessionId: optionalTrimmedString(options.sessionId) }
 			: {}),
+		...(optionalTrimmedString(options.workspaceId)
+			? { workspaceId: optionalTrimmedString(options.workspaceId) }
+			: {}),
 		...(options.reuseLastUserMessage === true ? { reuseLastUserMessage: true } : {}),
+		...(options.draft === true ? { draft: true } : {}),
 		...(optionalTrimmedString(options.replyTo)
 			? { replyTo: optionalTrimmedString(options.replyTo) }
 			: {}),
@@ -261,10 +265,10 @@ export const agent: AgentApi = {
 	onWorkspaceChanged: (callback) => {
 		return typedOn(AgentChannels.workspaceChanged, callback);
 	},
-	readWorkspaceFile: (filePath: string): Promise<string> => {
+	readWorkspaceFile: (filePath: string, workspaceId?: string): Promise<string> => {
 		const normalizedFilePath = optionalTrimmedString(filePath);
 		if (!normalizedFilePath) throw new Error('Invalid workspace file path.');
-		return typedInvokeUnwrap(AgentChannels.readWorkspaceFile, normalizedFilePath);
+		return typedInvokeUnwrap(AgentChannels.readWorkspaceFile, normalizedFilePath, workspaceId);
 	},
 	readPromptFile: (filePath: string): Promise<Uint8Array> => {
 		const normalizedFilePath = optionalTrimmedString(filePath);
@@ -274,16 +278,17 @@ export const agent: AgentApi = {
 	savePromptFile: (name, data, sessionId) =>
 		typedInvokeUnwrap(AgentChannels.savePromptFile, name, data, sessionId),
 	dropPromptFile: (filePath) => typedInvokeUnwrap(AgentChannels.dropPromptFile, filePath),
+	holdPromptFiles: (drafts, anonymous) => typedSend(AgentChannels.holdPromptFiles, drafts, anonymous),
 	readWorkspaceAsset: (filePath) => {
 		const normalizedFilePath = optionalTrimmedString(filePath);
 		if (!normalizedFilePath) throw new Error('Invalid workspace file path.');
 		return typedInvokeUnwrap(AgentChannels.readWorkspaceAsset, normalizedFilePath);
 	},
-	writeWorkspaceFile: (filePath, content) => {
+	writeWorkspaceFile: (filePath, content, workspaceId) => {
 		const normalizedFilePath = optionalTrimmedString(filePath);
 		if (!normalizedFilePath) throw new Error('Invalid workspace file path.');
 		if (typeof content !== 'string') throw new Error('Invalid workspace file content.');
-		return typedInvokeUnwrap(AgentChannels.writeWorkspaceFile, normalizedFilePath, content);
+		return typedInvokeUnwrap(AgentChannels.writeWorkspaceFile, normalizedFilePath, content, workspaceId);
 	},
 	writeWorkspaceMarkdown: (filePath, content) => {
 		const normalizedFilePath = optionalTrimmedString(filePath);

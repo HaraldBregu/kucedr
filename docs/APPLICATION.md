@@ -40,7 +40,7 @@ The [Settings reference](ui/SETTINGS.md) explains save behavior and routes.
 
 Start a new chat or select an existing session in the sidebar. Enter a request and send it; while a run is active, use Stop to cancel, or send another message to queue it as a follow-up. Tool activity shows what the assistant requested, its inputs, output, and errors. Expand a step when you need to inspect an action.
 
-Attach files through the composer, or drop or paste them into it. Queued files remain with the session as drafts and submitted files appear in the conversation. The composer refuses a file that the selected model cannot take or that is too large. Type `/` for skills, bots, task commands, apps, and files, and `@` to mention a bot or a folder.
+Attach files through the composer, or drop or paste them into it. Queued files remain with the session as drafts and submitted files appear in the conversation. The composer refuses a file that the selected model cannot take or that is too large; a file the model does not take after all, or text that is not UTF-8, stops the message with an error that names the file, and the message returns to the composer. Type `/` for skills, bots, task commands, apps, and files, and `@` to mention a bot or a folder.
 
 Review inline questions and permission requests when they appear.
 
@@ -106,11 +106,11 @@ To configure folder retrieval:
 1. Install a provider with an embedding model in **Settings → Plugins** and save its key on the plugin's page.
 2. Open **Settings → Knowledge**, turn it on, and choose source folders with the folder picker.
 3. Select the embedding model and approve embedding access.
-4. Keep Local SQLite, or select a remote database that a plugin offers. A remote database keeps a copy of the index: enter its account details on its page in **Settings → Scripts** and approve remote storage too.
+4. Keep Local SQLite, or select a remote database that a plugin offers. A remote database keeps a copy of the index: enter its account details on its page in **Settings → Scripts** and approve remote storage too. Without a key there, Vector DB uses the one of the Pinecone plugin while that plugin is on.
 5. Run indexing, inspect the published model and dimensions, and test a query to verify expected passages and paths. Minimum similarity filters results; scores vary by model.
 6. Choose an indexing frequency or custom cron expression and time zone. The next run is displayed; scheduled jobs run while Kucedr is running. Manual and scheduled runs share a single job and can be cancelled.
 
-Retrieval queries search a local SQLite index using the same model that created its vectors. Unchanged files reuse embeddings; changed files are embedded again and deleted files leave the next generation. A failed scan preserves the previous index; a successful empty scan clears local results. Model, endpoint, and source selection changes require a rebuild. Consent is bound to the configured service and account. Export and purge controls are scoped to the displayed local or remote data. Read the selected scope before using Purge.
+Retrieval queries search a local SQLite index using the same model that created its vectors. Unchanged files reuse embeddings; changed files are embedded again and deleted files leave the next generation. A failed scan preserves the previous index; a successful empty scan clears local results. A subfolder that cannot be read, or lies more than 12 levels deep, is skipped and listed with the skipped files, and the rest is indexed. Model, endpoint, and source selection changes require a rebuild. Consent is bound to the configured service and account. Export and purge controls are scoped to the displayed local or remote data. Read the selected scope before using Purge.
 
 ## Connect external capabilities
 

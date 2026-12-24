@@ -4,23 +4,24 @@ import { useControllableState } from '@radix-ui/react-use-controllable-state';
 import { Monitor, Moon, Sun } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 
 const themes = [
 	{
 		key: 'system',
 		icon: Monitor,
-		label: 'System theme',
+		labelKey: 'settings.theme.systemTheme',
 	},
 	{
 		key: 'light',
 		icon: Sun,
-		label: 'Light theme',
+		labelKey: 'settings.theme.lightTheme',
 	},
 	{
 		key: 'dark',
 		icon: Moon,
-		label: 'Dark theme',
+		labelKey: 'settings.theme.darkTheme',
 	},
 ];
 
@@ -37,6 +38,7 @@ export const ThemeSwitcher = ({
 	defaultValue = 'system',
 	className,
 }: ThemeSwitcherProps) => {
+	const { t } = useTranslation();
 	const [theme, setTheme] = useControllableState({
 		defaultProp: defaultValue,
 		prop: value,
@@ -57,12 +59,12 @@ export const ThemeSwitcher = ({
 				className
 			)}
 		>
-			{themes.map(({ key, icon: Icon, label }) => {
+			{themes.map(({ key, icon: Icon, labelKey }) => {
 				const isActive = theme === key;
 
 				return (
 					<button
-						aria-label={label}
+						aria-label={t(labelKey)}
 						aria-pressed={isActive}
 						className="relative h-6 w-6 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
 						key={key}

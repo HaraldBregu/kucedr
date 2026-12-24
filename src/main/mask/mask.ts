@@ -7,12 +7,14 @@ import { session } from './session';
 // found in one text is hidden in all of them. Numbers follow the order of first appearance, so an
 // append-only chat keeps the same placeholder for a value from turn to turn.
 // ponytail: the map lives for one request only; a compacted chat can renumber its placeholders.
-// Values are swapped longest first across the whole text, so two values that overlap ("anna
-// rossi@x.it" with the term "Anna Rossi") leave part of one visible; swap by match position if
-// that matters.
+// Values are swapped from left to right, the longest one where several start, so two values that
+// overlap ("anna rossi@x.it" with the term "Anna Rossi") leave part of one visible.
 export function mask(request: LlmStreamRequest): { request: LlmStreamRequest; values: Map<string, string> } {
 	const masker = session();
-	map(request, masker.hide);
+	map(request, (text) => {
+		masker.read(text);
+		return text;
+	});
 	if (!masker.values.size) return { request, values: masker.values };
 	return { request: map(request, masker.hide), values: masker.values };
 }

@@ -8,6 +8,7 @@ import { writeFileAtomic } from '../browser/write';
 import { resetAvailable } from './available';
 import { helloAvailable } from './hello';
 import { settingsLocation } from '../shared/settings_location';
+import { phrase } from '../phrase';
 
 interface Config {
 	readonly enabled: boolean;
@@ -60,7 +61,7 @@ export function getLock(): LockState {
 }
 
 export function setLock(update: LockUpdate): LockState {
-	if (locked) throw new Error('Unlock the app first.');
+	if (locked) throw new Error(phrase('unlockFirst'));
 	if (typeof update?.enabled !== 'boolean') throw new Error('Invalid app lock setting.');
 	const {
 		enabled,
@@ -88,12 +89,12 @@ export function setLock(update: LockUpdate): LockState {
 	let { salt, hash } = config;
 	if (passphrase !== undefined) {
 		if (typeof passphrase !== 'string' || passphrase.length < 4) {
-			throw new Error('The passphrase needs at least 4 characters.');
+			throw new Error(phrase('passphraseShort'));
 		}
 		salt = randomBytes(16).toString('base64');
 		hash = derive(passphrase, salt).toString('base64');
 	}
-	if (enabled && !hash) throw new Error('Choose a passphrase to turn on the app lock.');
+	if (enabled && !hash) throw new Error(phrase('passphraseChoose'));
 	const next: Config = { enabled, salt, hash, touchId, hello, idleMinutes };
 	mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
 	writeFileAtomic(file, JSON.stringify(next));
@@ -109,18 +110,18 @@ export function unlock(passphrase: string): LockState {
 
 // Throws unless this is the app lock's passphrase; repeated failures wait 30 seconds, as unlocking does.
 export function checkPassphrase(passphrase: string): void {
-	if (!config.enabled) throw new Error('Turn on the app lock first.');
+	if (!config.enabled) throw new Error(phrase('lockOnFirst'));
 	const wait = Math.ceil((blockedUntil - Date.now()) / 1000);
-	if (wait > 0) throw new Error(`Too many attempts. Try again in ${wait} seconds.`);
-	if (!passphrase) throw new Error('Enter the passphrase.');
+	if (wait > 0) throw new Error(phrase('tooManyWait', { wait }));
+	if (!passphrase) throw new Error(phrase('passphraseEnter'));
 	const expected = Buffer.from(config.hash, 'base64');
 	const actual = derive(String(passphrase), config.salt);
 	if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) {
 		failures += 1;
-		if (failures < 5) throw new Error('Wrong passphrase.');
+		if (failures < 5) throw new Error(phrase('passphraseWrong'));
 		failures = 0;
 		blockedUntil = Date.now() + 30_000;
-		throw new Error('Too many attempts. Try again in 30 seconds.');
+		throw new Error(phrase('tooManyThirty'));
 	}
 	failures = 0;
 }

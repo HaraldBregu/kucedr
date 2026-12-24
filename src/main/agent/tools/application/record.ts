@@ -31,6 +31,7 @@ export async function record({ source, action, target, sourceId, duration, direc
 		throw new Error('Screen source selection must be executed by the agent runtime.');
 	if (action === 'start') {
 		const capture = source === 'screen' ? await captureSource(target, sourceId) : undefined;
+		signal?.throwIfAborted();
 		if (typeof capture === 'object') return capture;
 		await askForRecording(source);
 		signal?.throwIfAborted();

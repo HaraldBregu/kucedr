@@ -1,12 +1,12 @@
+import i18next from 'i18next';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { SPEECH_MAX_TEXT_LENGTH } from '@shared/speech_types';
-import { markdownToPlainText } from '@/lib/plain';
+import { markdownToPlainText } from '@shared/plain';
 
 function synthesisErrorMessage(error: unknown): string {
 	if (error instanceof Error && error.message.trim().length > 0) {
 		return error.message;
 	}
-	return 'Speech synthesis failed.';
+	return i18next.t('voice.errors.synthesis', 'Speech synthesis failed.');
 }
 
 async function playSpeechAudio(mimeType: string, base64: string): Promise<void> {
@@ -20,7 +20,7 @@ async function playSpeechAudio(mimeType: string, base64: string): Promise<void> 
 	try {
 		await new Promise<void>((resolve, reject) => {
 			audio.onended = () => resolve();
-			audio.onerror = () => reject(new Error('Audio playback failed.'));
+			audio.onerror = () => reject(new Error(i18next.t('voice.errors.playback', 'Audio playback failed.')));
 			void audio.play().catch(reject);
 		});
 	} finally {
@@ -44,12 +44,11 @@ export function useReadMessageAloud(): {
 	}, []);
 
 	const speak = useCallback((markdown: string): void => {
-		const text = markdownToPlainText(markdown).slice(0, SPEECH_MAX_TEXT_LENGTH);
-		if (!text || speakingRef.current) return;
+		if (!markdownToPlainText(markdown) || speakingRef.current) return;
 
 		const voiceApi = window.models.voice;
 		if (!voiceApi?.synthesize) {
-			setErrorMessage('Voice API is unavailable.');
+			setErrorMessage(i18next.t('voice.errors.voiceUnavailable', 'Voice API is unavailable.'));
 			return;
 		}
 
@@ -61,7 +60,7 @@ export function useReadMessageAloud(): {
 
 		void (async () => {
 			try {
-				const result = await voiceApi.synthesize({ text });
+				const result = await voiceApi.synthesize({ text: markdown });
 				if (runIdRef.current !== runId) return;
 				await playSpeechAudio(result.mimeType, result.audio);
 			} catch (error) {

@@ -54,7 +54,7 @@ export default function CodingDetailPage(): React.JSX.Element {
 		<SettingsPageShell>
 			<SettingsPageHeader
 				title={harness.name}
-				description={harness.description}
+				description={t(`settings.coding.descriptions.${harness.id}`, { defaultValue: harness.description })}
 				iconNode={<CodingAvatar harness={harness} />}
 				iconPosition="top"
 			/>

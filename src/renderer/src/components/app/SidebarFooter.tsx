@@ -55,6 +55,7 @@ export function AppSidebarFooter(): React.JSX.Element {
 	const { state: lockState } = useLock();
 	const [updateVersion, setUpdateVersion] = useState<string | null>(null);
 	const [updating, setUpdating] = useState(false);
+	const [updateFailed, setUpdateFailed] = useState(false);
 	const [usage, setUsage] = useState<AccountUsage | null>(null);
 	const { current } = useSpaces();
 	// ponytail: refreshed on session changes, which creating or deleting a bot sets off
@@ -93,11 +94,12 @@ export function AppSidebarFooter(): React.JSX.Element {
 							type="button"
 							size="sm"
 							className="w-full group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:px-0"
-							title={t('settings.sidebar.update', { version: updateVersion })}
+							title={updateFailed ? t('settings.sidebar.updateFailed') : t('settings.sidebar.update', { version: updateVersion })}
 							disabled={updating}
 							onClick={() => {
 								setUpdating(true);
-								void window.app.installUpdate().finally(() => setUpdating(false));
+								setUpdateFailed(false);
+								void window.app.installUpdate().catch(() => setUpdateFailed(true)).finally(() => setUpdating(false));
 							}}
 						>
 							<Download />
@@ -107,6 +109,11 @@ export function AppSidebarFooter(): React.JSX.Element {
 									: t('settings.sidebar.update', { version: updateVersion })}
 							</span>
 						</Button>
+						{updateFailed ? (
+							<p role="alert" className="px-2 pt-1 text-xs text-destructive group-data-[collapsible=icon]:hidden">
+								{t('settings.sidebar.updateFailed')}
+							</p>
+						) : null}
 					</SidebarMenuItem>
 				) : null}
 				<SidebarMenuItem className="group-data-[collapsible=icon]:flex group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:gap-1">
@@ -116,7 +123,7 @@ export function AppSidebarFooter(): React.JSX.Element {
 								size="lg"
 								tooltip={accountItem.title}
 								aria-label={t('settings.sidebar.accountMenu', { name: accountItem.title })}
-								className="h-10 pr-20data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground group-data-[collapsible=icon]:justify-center"
+								className="h-10 pr-20 data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground group-data-[collapsible=icon]:justify-center"
 							>
 								<accountItem.icon className="size-4 shrink-0" strokeWidth={1.8} />
 								<span className="min-w-0 flex-1 truncate text-left text-sm font-medium group-data-[collapsible=icon]:hidden">

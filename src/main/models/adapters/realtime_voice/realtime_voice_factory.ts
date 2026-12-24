@@ -9,6 +9,7 @@ import type {
 	RealtimeVoiceModelSpec,
 	RealtimeVoiceProviderSpec,
 } from './realtime_voice_types';
+import { phrase } from '../../../phrase';
 
 export interface RealtimeVoiceProtocol {
 	readonly tools: boolean;
@@ -36,7 +37,7 @@ export function realtimeVoiceProtocol(
 ): RealtimeVoiceProtocol {
 	const protocol = model.metadata?.protocol;
 	if (!protocol || !Object.hasOwn(PROTOCOLS, protocol))
-		throw new Error(`${model.name} (${providerName}) declares no supported protocol.`);
+		throw new Error(phrase('noProtocolNamed', { name: model.name, name2: providerName }));
 	return PROTOCOLS[protocol];
 }
 

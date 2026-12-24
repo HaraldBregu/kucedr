@@ -50,7 +50,7 @@ Credentials do not all use the same storage mechanism:
 
 | Data | Current behavior |
 | --- | --- |
-| Model, database, and search API keys | Encrypted with `safeStorage` in `~/.kucedr/providers/settings.json`, or in `~/.kucedr/plugins/settings.json` for a provider whose plugin has a key setting; saving a new key requires secure storage. Keys saved as plaintext by earlier versions are encrypted the first time they are read with secure storage available |
+| Model, database, and search API keys | Encrypted with `safeStorage` in `~/.kucedr/providers/settings.json`, in `~/.kucedr/providers/vector.json` for a vector database, or in `~/.kucedr/plugins/settings.json` for a provider whose plugin has a key setting; saving a new key requires secure storage. Keys saved as plaintext by earlier versions are encrypted the first time they are read with secure storage available |
 | Plugin secrets, vector script keys, and the Anthropic API key of the Claude coding agent | Encrypted with `safeStorage`; saving one requires secure storage. A coding agent keeps any other key or sign-in itself, in its folder under `~/.kucedr/coder`, with two exceptions: on macOS Claude keeps an account sign-in in the Keychain, and OpenCode uses the `auth.json` it shares with the `opencode` command |
 | Storage provider secret keys and backup passphrases | Encrypted with `safeStorage`; saving or opening them requires secure storage |
 | Saved browser passwords | Encrypted with a key that `safeStorage` protects, or with the optional primary password |
@@ -65,13 +65,15 @@ Do not include secrets in app data, prompts, shared logs, or committed plugin ma
 
 ## Data on This Device
 
-Kucedr encrypts chats, memory, attachments, profiles, browser history, bookmarks and tabs, coding
-session records, and a sealed case's log with AES-256-GCM. The key is protected by `safeStorage`; if
+Kucedr encrypts chats, memory, attachments, profiles, scheduled tasks, run records, browser history,
+bookmarks, tabs, form data, addresses and saved passwords, coding session records, and a sealed case's
+log with AES-256-GCM. Packaged builds also encrypt the browser's cookies with a key from the system. The key is protected by `safeStorage`; if
 the system loses it, this data cannot be recovered. Encryption is on by default where secure storage
 is available, and **Settings › Privacy** turns it on or off.
 
-It does not cover workspace files, the Library, the knowledge index, app data, most settings, or the
-files a coding agent keeps for itself. Exports are readable, and a backup is encrypted for upload only
+It does not cover workspace files, the Library, the knowledge index, unsent drafts, long command
+output, the rest of a site's data, app data, most settings, or the files a coding agent keeps for
+itself. Exports are readable, and a backup is encrypted for upload only
 with a backup passphrase. Protect the Kucedr profile, exported files, and backups accordingly.
 
 The app lock hides Kucedr's windows behind a passphrase, Touch ID, or Windows Hello. It does not add
@@ -98,6 +100,11 @@ encryption: whoever can read the files of your computer account is not stopped b
   over a Unix socket and a token only the user can read; what it takes on a loopback port needs the
   token of the program that posts. A permission asked while the app is closed waits for the user,
   unless the bot is set to edit and run commands without asking.
+- A bot on Codex runs its commands in Codex's own sandbox, not Kucedr's. That sandbox reads the disk without
+  asking, except where Kucedr keeps keys and sign-ins: those stay closed also to a command the user approves.
+  The network and writes outside the bot's folder need the user's approval. A bot with full access has no
+  sandbox. On Windows this holds where Codex's own `elevated` sandbox is set up; with its older sandbox, or
+  none, commands can read those places too.
 - A coding agent in a terminal that a bot opened by itself asks before it changes files or runs commands,
   whatever the bot's setting is. It runs with the desktop user's authority, its own sign-in and its own
   tools: what you turned off for the bot does not bind it, and it sends the bot's description, memory and

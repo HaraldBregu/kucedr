@@ -33,6 +33,7 @@ import type { IpcModule } from './core/module';
 import type { AppRegistry } from '../apps/app_registry';
 import type { WindowContextManager } from '../window_context';
 import { TrustedRenderer } from './core/trusted';
+import { createMcpFetch } from '../mcp/mcp_fetch';
 import { parseMcpUrl } from '../mcp/url';
 import { envNames } from '../mcp/mcp_env_names';
 import { getMcpOAuthRedirectUrl } from '../mcp/redirect';
@@ -40,6 +41,7 @@ import { registeredPort } from '../mcp/port';
 import { externalUrl } from '../external';
 import { openExternal } from '../handoff';
 import { requireUnrestrictedNetwork } from '../privacy/state';
+import { phrase } from '../phrase';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
 	return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
@@ -142,7 +144,7 @@ function getHttpMcpServer(id: string): {
 } {
 	const connectorId = resolveMcpId(id);
 	const entry = getMcpServers()[connectorId];
-	if (!entry || entry.type !== 'http') throw new Error(`No http MCP server "${id}".`);
+	if (!entry || entry.type !== 'http') throw new Error(phrase('mcpNoHttp', { id }));
 	return {
 		id: connectorId,
 		url: entry.url,
@@ -199,7 +201,7 @@ export class McpIpc implements IpcModule<McpIpcDeps> {
 		registerCommandWithEvent(McpChannels.importLocal, async (event) => {
 			const window = trusted.assert(event);
 			const options: Electron.OpenDialogOptions = {
-				title: 'Import local MCP servers',
+				title: phrase('mcpImport'),
 				properties: ['openDirectory', 'multiSelections'],
 			};
 			const result = window
@@ -299,23 +301,27 @@ export class McpIpc implements IpcModule<McpIpcDeps> {
 						},
 					});
 					if (managedCredentials || force) await provider.invalidateCredentials?.('tokens');
-					const result = await auth(provider, { serverUrl });
+					const result = await auth(provider, { serverUrl, fetchFn: createMcpFetch() });
 					if (result === 'AUTHORIZED') {
 						const listed = await testMcpServer(server.id);
-						if (!listed.ok) throw new Error(listed.error ?? 'Failed to list MCP tools.');
+						if (!listed.ok) throw new Error(listed.error ?? phrase('mcpToolsFailed'));
 						return { status: 'authorized' };
 					}
 					if (!authorizationUrl)
-						throw new Error(`MCP server "${id}" did not return an authorization URL.`);
+						throw new Error(phrase('mcpNoAuthUrl', { id }));
 					const target = externalUrl(authorizationUrl);
 					if (!target)
-						throw new Error(`MCP server "${id}" returned an unsupported authorization URL.`);
+						throw new Error(phrase('mcpAuthUrl', { id }));
 					await openExternal(target);
 					const code = await callback.code;
-					const finish = await auth(provider, { serverUrl, authorizationCode: code });
-					if (finish !== 'AUTHORIZED') throw new Error(`OAuth authorization failed for "${id}".`);
+					const finish = await auth(provider, {
+						serverUrl,
+						authorizationCode: code,
+						fetchFn: createMcpFetch(),
+					});
+					if (finish !== 'AUTHORIZED') throw new Error(phrase('mcpOauthFailed', { id }));
 					const listed = await testMcpServer(server.id);
-					if (!listed.ok) throw new Error(listed.error ?? 'Failed to list MCP tools.');
+					if (!listed.ok) throw new Error(listed.error ?? phrase('mcpToolsFailed'));
 					const window = BrowserWindow.fromWebContents(event.sender);
 					if (window) {
 						if (window.isMinimized()) window.restore();

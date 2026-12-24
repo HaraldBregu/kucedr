@@ -503,7 +503,7 @@ export default function PluginPage(): React.JSX.Element {
 					{account ? (
 						<SettingsPanel>
 							<SettingsRow
-								title="Kucedr account"
+								title={t('settings.integrations.authTypes.account', 'Kucedr account')}
 								description={t(signedIn ? 'settings.providers.configured' : 'settings.providers.notConfigured')}
 							>
 								{!signedIn && (
@@ -540,7 +540,7 @@ export default function PluginPage(): React.JSX.Element {
 													variant="ghost"
 													size="icon-sm"
 													disabled={busy}
-													aria-label="Options for EU Login"
+													aria-label={t('settings.providers.options', { name: 'EU Login' })}
 												>
 													<MoreHorizontal className="size-4" />
 												</Button>
@@ -553,12 +553,12 @@ export default function PluginPage(): React.JSX.Element {
 														})
 													}
 												>
-													Sign in again
+													{t('settings.providers.signInAgain', 'Sign in again')}
 												</DropdownMenuItem>
 												<DropdownMenuItem
 													onSelect={() => void run(() => window.provider.remove(signIn.id, 'models'))}
 												>
-													Reset
+													{t('settings.providers.reset', 'Reset')}
 												</DropdownMenuItem>
 											</DropdownMenuContent>
 										</DropdownMenu>
@@ -667,7 +667,7 @@ export default function PluginPage(): React.JSX.Element {
 															setEditingSetting(key);
 														}}
 													>
-														Connect
+														{t('settings.searchEngine.connect', 'Connect')}
 													</Button>
 												) : (
 													<DropdownMenu>
@@ -676,7 +676,7 @@ export default function PluginPage(): React.JSX.Element {
 																variant="ghost"
 																size="icon-sm"
 																disabled={busy}
-																aria-label={`Options for ${setting.title ?? key}`}
+																aria-label={t('settings.providers.options', { name: setting.title ?? key })}
 															>
 																<MoreHorizontal className="size-4" />
 															</Button>
@@ -688,10 +688,10 @@ export default function PluginPage(): React.JSX.Element {
 																	setEditingSetting(key);
 																}}
 															>
-																Edit API key
+																{t('settings.providers.editApiKey', 'Edit API key')}
 															</DropdownMenuItem>
 															<DropdownMenuItem onSelect={() => void saveSetting(key, null)}>
-																Reset
+																{t('settings.providers.reset', 'Reset')}
 															</DropdownMenuItem>
 														</DropdownMenuContent>
 													</DropdownMenu>

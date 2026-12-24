@@ -1,3 +1,4 @@
+import i18next, { type TFunction } from 'i18next';
 import type { AgentMessage, AgentRunState } from '../context';
 
 const runStateLabels: Record<AgentRunState, string> = {
@@ -22,18 +23,18 @@ export function isRunningState(state: AgentRunState): boolean {
 	);
 }
 
-function formatElapsedSeconds(message: AgentMessage): string | undefined {
+function elapsedSeconds(message: AgentMessage): number | undefined {
 	if (message.startedAtMs === undefined || message.completedAtMs === undefined) {
 		return undefined;
 	}
 
-	const seconds = Math.max(1, Math.ceil((message.completedAtMs - message.startedAtMs) / 1000));
-	return `${seconds} second${seconds === 1 ? '' : 's'}`;
+	return Math.max(1, Math.ceil((message.completedAtMs - message.startedAtMs) / 1000));
 }
 
 export function statusLabel(
 	message: AgentMessage,
-	toolSelection?: { selecting: string; selected: (names: string) => string }
+	toolSelection?: { selecting: string; selected: (names: string) => string },
+	t: TFunction = i18next.t
 ): string {
 	if (message.toolSelection && toolSelection) {
 		if (message.toolSelection.state === 'selecting') return toolSelection.selecting;
@@ -43,16 +44,16 @@ export function statusLabel(
 		return toolSelection.selected(names);
 	}
 	if (message.state === 'answering' && message.tools.length > 0) {
-		return 'Answering with tool results';
+		return t('chat.status.answeringWithResults', 'Answering with tool results');
 	}
 
 	if (message.state === 'completed') {
-		const elapsed = formatElapsedSeconds(message);
+		const count = elapsedSeconds(message);
 		if (message.tools.length > 0) {
-			return elapsed ? `Finished in ${elapsed}` : 'Finished';
+			return count ? t('chat.status.finishedIn', { count, defaultValue: 'Finished in {{count}} seconds' }) : t('chat.status.finished', 'Finished');
 		}
-		return elapsed ? `Thought for ${elapsed}` : 'Thought for a moment';
+		return count ? t('chat.status.thoughtFor', { count, defaultValue: 'Thought for {{count}} seconds' }) : t('chat.status.thoughtMoment', 'Thought for a moment');
 	}
 
-	return runStateLabels[message.state];
+	return t(`chat.status.states.${message.state}`, { defaultValue: runStateLabels[message.state] });
 }

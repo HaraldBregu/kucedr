@@ -9,6 +9,8 @@ SQLite store (`src/main/agent/knowledge/rag/sqlite.ts`) still indexes and serves
   with `window.database.saveKey` in `providers/vector.json`, keyed by script name and encrypted
   with `safeStorage`. The renderer can only ask `hasKey`, which answers with the key's last
   four characters at most; the key itself is never sent back.
+  Without a key of its own, the built-in script uses the one saved for the Pinecone plugin while
+  that plugin is on.
 - **Settings → Knowledge → Storage**: select the script (`databaseProviderId: 'script'`,
   `databaseId: <script name>`) and give mirror consent. **Configure databases** opens the
   selected script's page.
@@ -30,7 +32,8 @@ Kucedr posts one message on `process.parentPort`:
 
 - `operation`: one of the following.
   - `upload`: create the serverless index (AWS us-east-1, cosine) if it is missing, check it,
-    then upsert in batches of 64 into the `generation` namespace.
+    then upsert into the `generation` namespace in batches of at most 64, fewer for large vectors
+    so that a request stays under Pinecone's 2 MB.
   - `discard`: delete the `generation` namespace.
   - `purge`: delete that `generation`, or, when none is given, every `kucedr-*` namespace.
 - Only `id`, `path`, `text` and `vector` of each record leave the app.
@@ -44,7 +47,7 @@ The script replies with one message and exits:
 
 | File | Responsibility |
 |---|---|
-| `fork.ts` | `forkVectorScript`: runs a VECTOR script in a `utilityProcess`. An aborted signal kills the child. |
+| `fork.ts` | `forkVectorScript`: runs a VECTOR script in a `utilityProcess` with the short environment that commands get, not the app's. An aborted signal kills the child. |
 | `vector_script.ts` | `vectorScriptAdapter`: wraps a script as a `VectorDatabaseAdapter` with its API key, consent recipient `['script', name, indexName, apiKey]`, and upload/discard/purge. |
 | `vector_keys.ts` | Encrypted API keys per VECTOR script (`vectorScriptKey`, `saveVectorScriptKey`). |
 | `vector_adapters.ts` | Lists `pluginScripts('VECTOR')` as vector databases. |
@@ -71,7 +74,7 @@ npx jest --selectProjects main --testPathPatterns 'tests/unit/main/(rag|ipc/data
 ```
 
 Manually:
-1. Save the Pinecone key on Settings → Scripts → Vector DB.
+1. Save the Pinecone key on Settings → Scripts → Vector DB, or on the Pinecone plugin's page.
 2. Select **Bootstrap / Vector DB** in Knowledge → Storage, give consent, and rebuild the index.
 3. Check that the `kucedr-<uuid>` namespace appears in Pinecone and that local search still
    returns matches.

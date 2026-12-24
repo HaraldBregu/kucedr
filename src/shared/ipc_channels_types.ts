@@ -193,7 +193,7 @@ export interface AgentInvokeChannelMap {
 		args: [];
 		result: import('./agent_types').WorkspaceTreeEntry[];
 	};
-	[AgentChannels.readWorkspaceFile]: { args: [filePath: string]; result: string };
+	[AgentChannels.readWorkspaceFile]: { args: [filePath: string, workspaceId?: string]; result: string };
 	[AgentChannels.readPromptFile]: { args: [filePath: string]; result: Uint8Array };
 	[AgentChannels.savePromptFile]: { args: [name: string, data: Uint8Array, sessionId: string]; result: string };
 	[AgentChannels.dropPromptFile]: { args: [filePath: string]; result: void };
@@ -202,7 +202,7 @@ export interface AgentInvokeChannelMap {
 		result: import('./workspace').WorkspaceAsset;
 	};
 	[AgentChannels.writeWorkspaceFile]: {
-		args: [filePath: string, content: string];
+		args: [filePath: string, content: string, workspaceId?: string];
 		result: void;
 	};
 	[AgentChannels.writeWorkspaceMarkdown]: {
@@ -1605,7 +1605,7 @@ export interface BrowserInvokeChannelMap {
 	[BrowserChannels.passwordsNeverRemove]: { args: [site: string]; result: void };
 	[BrowserChannels.passwordsMatch]: { args: [targetId: string]; result: import('./browser_import').BrowserLogin[] };
 	[BrowserChannels.passwordsFill]: { args: [targetId: string, id: string]; result: void };
-	[BrowserChannels.passwordsUnlock]: { args: [password: string | null]; result: void };
+	[BrowserChannels.passwordsUnlock]: { args: [password: string | null, targetId?: string]; result: void };
 	[BrowserChannels.passwordsLock]: { args: []; result: void };
 	[BrowserChannels.passwordsPrimarySet]: { args: [current: string, next: string | null, touch: boolean]; result: void };
 	[BrowserChannels.passwordsAdd]: { args: [change: import('./browser_import').BrowserLoginChange]; result: void };
@@ -1744,6 +1744,9 @@ export interface AgentSendChannelMap {
 	[AgentChannels.pickPromptFile]: {
 		args: [filePath: string];
 	};
+	[AgentChannels.holdPromptFiles]: {
+		args: [drafts: Record<string, string[]>, anonymous: Record<string, string[]>];
+	};
 }
 
 export interface SendChannelMap extends WindowSendChannelMap, TerminalSendChannelMap, AgentSendChannelMap {}
@@ -1807,7 +1810,10 @@ export interface WorkspacesInvokeChannelMap {
 		result: import('./workspaces_types').WorkspaceContents;
 	};
 	[WorkspacesChannels.reveal]: { args: [id: string]; result: void };
-	[WorkspacesChannels.remove]: { args: [id: string, deleteChats: boolean]; result: void };
+	[WorkspacesChannels.remove]: {
+		args: [id: string, deleteChats: boolean];
+		result: import('./workspaces_types').LeftIndex | null;
+	};
 }
 
 export interface PluginsEventChannelMap {

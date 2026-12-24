@@ -5,6 +5,7 @@ import { isBroadTarget } from './broad';
 import { isConfigTarget } from './config_target';
 import { isCredentialTarget } from './credential_target';
 import { isRedirected } from './redirected';
+import { protectedRoots } from './protected';
 import { isProtectedTarget } from './protected_target';
 import { ruleMatches } from './rule_matches';
 import { isSkillTarget } from './skill_target';
@@ -44,11 +45,12 @@ export function resolvePermission({
 		grants: [],
 		persistable: false,
 	};
+	const roots = entries.some(({ own }) => !own) ? protectedRoots() : undefined;
 	if (
 		setting === 'deny' ||
 		entries.some(
 			({ kind, target, own }) =>
-				(!own && isProtectedTarget(target, kind === 'read' ? 'read' : 'write')) ||
+				(!own && isProtectedTarget(target, kind === 'read' ? 'read' : 'write', roots)) ||
 				(kind === 'exec' || access.host ? KINDS : access.exec ? [kind, 'exec' as const] : [kind]).some((ruleKind) =>
 					permissions[ruleKind].deny.some((rule) => ruleMatches(rule, target))
 				)

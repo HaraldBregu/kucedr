@@ -7,11 +7,18 @@ import type {
 	MemoryStatus,
 } from '../../shared/memory_types';
 import { MEMORY_FACT_MAX_LENGTH } from '../../shared/memory_types';
-import type { MemoryDependencies, MemoryState, SourceMessage, SourceSession } from './types';
+import type {
+	MemoryChanges,
+	MemoryDependencies,
+	MemoryState,
+	SourceMessage,
+	SourceSession,
+} from './types';
 import { parseMemories } from './parse';
 import { recall } from './recall';
 import { fingerprint } from './fingerprint';
 import { snapshotMarkdown } from './snapshot';
+import { snapshotSource } from './snapshot_source';
 import { generateMemory } from './generate';
 import { stampMemories } from './stamp';
 import { appendMemory } from './append';
@@ -23,6 +30,7 @@ import { expiredMemories } from './expire';
 import { retireMemories } from './retire';
 import { tidyMemory } from './tidy';
 import { LOGGED } from './unlogged';
+import { phrase } from '../phrase';
 
 const IDLE_MS = 120_000;
 const TIDY_MS = 24 * 60 * 60_000;
@@ -141,6 +149,12 @@ export class Memory implements MemoryService {
 		});
 		for (const entry of await this.list()) if (entry.source === id && entry.fact.startsWith(LOGGED)) await this.forget(entry.id);
 	}
+	async disregard(chats: readonly { id: string; messages: readonly MemoryMessage[] }[]): Promise<void> {
+		const sources = chats.map(({ id, messages }) =>
+			snapshotSource(id.toLowerCase(), snapshotMarkdown(id.toLowerCase(), messages))
+		);
+		await this.lock(async () => this.withhold(sources));
+	}
 
 	async configure(patch: Partial<MemoryConfig>): Promise<MemoryConfig> {
 		return this.lock(async () => {
@@ -152,8 +166,22 @@ export class Memory implements MemoryService {
 				config.modelOptions = patch.modelOptions ?? {};
 			}
 			this.dependencies.validate(config);
+			const sources =
+				config.enabled && !this.state.config.enabled ? await this.dependencies.sources() : [];
 			this.invalidate();
-			this.persist({ ...this.state, config });
+			const state = { ...this.state, config };
+			for (const { id, messages } of sources) {
+				const seen = new Set(state.checkpoints[id]);
+				const fingerprints = messages.map((message) => message.fingerprint);
+				const held = fingerprints.filter((value) => !seen.has(value));
+				if (!held.length) continue;
+				state.withheld = {
+					...state.withheld,
+					[id]: [...(state.withheld?.[id] ?? []), ...held],
+				};
+				state.checkpoints = { ...state.checkpoints, [id]: fingerprints };
+			}
+			this.persist(state);
 			return this.getConfig();
 		});
 	}
@@ -163,7 +191,7 @@ export class Memory implements MemoryService {
 		this.started = true;
 		await this.dependencies.sweep?.().catch(() => undefined);
 		await this.initialize().catch((error: unknown) => {
-			this.error = error instanceof Error ? error.message : 'Memory initialization failed.';
+			this.error = error instanceof Error ? error.message : phrase('memoryNotStarted');
 		});
 		await this.expire().catch(() => undefined);
 		this.caughtUp = false;
@@ -193,7 +221,7 @@ export class Memory implements MemoryService {
 		await this.lock(async () => {
 			const current = await this.read();
 			if (expected !== undefined && current !== expected)
-				throw new Error('Memory changed while editing. Reload before saving.');
+				throw new Error(phrase('memoryEdited'));
 			const previous = parseMemories(current);
 			const kept = new Set(parseMemories(markdown).map((entry) => entry.id));
 			await this.replace(
@@ -204,9 +232,9 @@ export class Memory implements MemoryService {
 	}
 	async remember(fact: string, source?: string): Promise<MemoryEntry> {
 		const text = fact.trim().replace(/\s+/gu, ' ');
-		if (!text || text.length > MEMORY_FACT_MAX_LENGTH) throw new Error('A memory fact is required.');
+		if (!text || text.length > MEMORY_FACT_MAX_LENGTH) throw new Error(phrase('memoryFact'));
 		if (privateContent(text))
-			throw new Error('Memory does not store credentials or sensitive private information.');
+			throw new Error(phrase('memorySensitive'));
 		this.invalidate();
 		return this.lock(async () => {
 			const markdown = await this.read();
@@ -234,23 +262,25 @@ export class Memory implements MemoryService {
 	}
 	async update(id: string, fact: string): Promise<void> {
 		const text = fact.trim().replace(/\s+/gu, ' ');
-		if (!text || text.length > MEMORY_FACT_MAX_LENGTH) throw new Error('A memory fact is required.');
+		if (!text || text.length > MEMORY_FACT_MAX_LENGTH) throw new Error(phrase('memoryFact'));
 		if (privateContent(text))
-			throw new Error('Memory does not store credentials or sensitive private information.');
+			throw new Error(phrase('memorySensitive'));
 		this.invalidate();
 		await this.lock(async () => {
 			const markdown = await this.read();
 			const entries = parseMemories(markdown);
 			const entry = entries.find((item) => item.id === id);
-			if (!entry) throw new Error('Memory changed while editing. Reload before saving.');
+			if (!entry) throw new Error(phrase('memoryEdited'));
 			const lines = markdown.split('\n');
 			const next = parseMemories(`- ${text}`)[0].id;
-			if (next !== id && entries.some((item) => item.id === next)) lines.splice(entry.lineIndex, 1);
-			else
+			const other = next === id ? undefined : entries.find((item) => item.id === next);
+			const returns = Boolean(other?.retiredAt && !entry.retiredAt);
+			if (!other || returns)
 				lines[entry.lineIndex] = lines[entry.lineIndex].replace(
 					/^(\s*[-*]\s+)(?:\[memory-[a-f0-9]{16}\] )?.+?((?: <!-- kucedr:[^>]* -->)*)$/i,
 					(_line, bullet: string, markers: string) => `${bullet}${text}${markers}`
 				);
+			if (other) lines.splice((returns ? other : entry).lineIndex, 1);
 			await this.replace(stampMemories(lines.join('\n'), markdown), [id]);
 		});
 	}
@@ -358,7 +388,7 @@ export class Memory implements MemoryService {
 		this.active = work(signal)
 			.catch((error: unknown) => {
 				if (!controller.signal.aborted)
-					this.error = error instanceof Error ? error.message : 'Memory refresh failed.';
+					this.error = error instanceof Error ? error.message : phrase('memoryNotRefreshed');
 			})
 			.then(() => {
 				this.active = undefined;
@@ -412,11 +442,11 @@ export class Memory implements MemoryService {
 			if (!this.started || !this.state.config.enabled) return;
 			const [sessionId] = this.changedSessions;
 			this.changedSessions.delete(sessionId);
-			const { revision } = this;
 			// The first turn after start also catches up on what earlier runs left pending.
+			const revision = this.revision;
 			await (this.caughtUp ? this.run('capture', sessionId) : this.run('startup'));
 			if (revision !== this.revision) {
-				this.changedSessions.add(sessionId);
+				if (this.started) this.changedSessions.add(sessionId);
 				continue;
 			}
 			this.caughtUp = true;
@@ -517,7 +547,10 @@ export class Memory implements MemoryService {
 		const queues = sources
 			.filter((source) => !withheld.includes(source) && (explicit || source.route))
 			.map((source) => {
-				const processed = new Set(this.state.checkpoints[source.id]);
+				const processed = new Set([
+					...(this.state.checkpoints[source.id] ?? []),
+					...(this.state.withheld?.[source.id] ?? []),
+				]);
 				return {
 					source,
 					config: explicit ? config : { ...config, ...source.route, modelOptions: {} },
@@ -525,10 +558,12 @@ export class Memory implements MemoryService {
 				};
 			});
 		this.pending = queues.reduce((total, { pending }) => total + pending.length, 0);
-		let batches = 0;
+		const calls = new Map<string, number>();
+		let failure: unknown;
 		for (const { source, config: model, pending: unprocessed } of queues) {
+			const route = `${model.providerId} ${model.modelId}`;
 			let pending = unprocessed;
-			while (pending.length && batches < 20) {
+			while (pending.length && (calls.get(route) ?? 0) < 20) {
 				signal.throwIfAborted();
 				const batch: SourceMessage[] = [];
 				let size = 0;
@@ -544,17 +579,24 @@ export class Memory implements MemoryService {
 					.slice(-1);
 				const revision = this.revision;
 				const markdown = await this.read();
-				const changes = await generateMemory(
-					this.dependencies,
-					model,
-					batch,
-					markdown,
-					signal,
-					context,
-					source.id,
-					source.updatedAt ? new Date(source.updatedAt) : undefined
-				);
-				batches += 1;
+				calls.set(route, (calls.get(route) ?? 0) + 1);
+				let changes: MemoryChanges | undefined;
+				try {
+					changes = await generateMemory(
+						this.dependencies,
+						model,
+						batch,
+						markdown,
+						signal,
+						context,
+						source.id,
+						source.updatedAt ? new Date(source.updatedAt) : undefined
+					);
+				} catch (error) {
+					signal.throwIfAborted();
+					failure ??= error;
+					break;
+				}
 				const committed = await this.lock(async () => {
 					signal.throwIfAborted();
 					if (revision !== this.revision || markdown !== (await this.read())) return false;
@@ -594,6 +636,7 @@ export class Memory implements MemoryService {
 				pending = pending.slice(batch.length);
 			}
 		}
+		if (failure) throw failure;
 		await this.lock(async () => {
 			signal.throwIfAborted();
 			this.persist({ ...this.state, lastSuccess: new Date().toISOString() });

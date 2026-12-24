@@ -22,6 +22,7 @@ import type { AppRegistry } from './apps/app_registry';
 import { isAppId } from './apps/app_id';
 import { appDirectory } from './apps/app_directory';
 import { frameResponse } from './frames/response';
+import { phrase } from './phrase';
 
 const MEDIA_FILE =
 	/\.(png|jpe?g|gif|webp|bmp|svg|ico|avif|mp4|mov|webm|m4v|mp3|wav|ogg|oga|ogv|flac|m4a|aac|opus|pdf)$/i;
@@ -271,12 +272,12 @@ export function setupMediaPermissionHandlers(appRegistry: AppRegistry): void {
 							callback({});
 							showDisplayCaptureMessage(parentWindow, {
 								type: 'error',
-								title: 'Desktop Capture Unavailable',
-								message: 'Kucedr could not find a display or window to record.',
+								title: phrase('captureUnavailable'),
+								message: phrase('captureNothing'),
 								detail:
 									process.platform === 'linux'
-										? 'On Wayland, ensure PipeWire and xdg-desktop-portal are running and that your desktop portal supports screen sharing. On X11, retry after confirming that a display is available.'
-										: 'Close other capture sessions and try again.',
+										? phrase('captureLinuxNone')
+										: phrase('captureClose'),
 								buttons: ['OK'],
 							});
 							return;
@@ -287,9 +288,9 @@ export function setupMediaPermissionHandlers(appRegistry: AppRegistry): void {
 						}
 						const picker = {
 							type: 'question' as const,
-							title: 'Choose a screen to record',
-							message: 'Select the display or window to capture.',
-							buttons: [...sources.map((source) => source.name || 'Untitled source'), 'Cancel'],
+							title: phrase('captureChoose'),
+							message: phrase('captureSelect'),
+							buttons: [...sources.map((source) => source.name || phrase('captureUntitled')), phrase('cancel')],
 							cancelId: sources.length,
 							noLink: true,
 						};
@@ -310,12 +311,10 @@ export function setupMediaPermissionHandlers(appRegistry: AppRegistry): void {
 						if (process.platform === 'linux') return;
 						showDisplayCaptureMessage(parentWindow, {
 							type: 'error',
-							title: 'Desktop Capture Unavailable',
-							message: 'Kucedr could not access desktop capture.',
+							title: phrase('captureUnavailable'),
+							message: phrase('captureFailed'),
 							detail:
-								process.platform === 'darwin'
-									? 'Allow Screen Recording for Kucedr in Settings > Permissions, then reopen Kucedr.'
-									: 'Close other capture sessions and try again.',
+								phrase(process.platform === 'darwin' ? 'captureMac' : 'captureBusy'),
 							buttons: ['OK'],
 						});
 					});

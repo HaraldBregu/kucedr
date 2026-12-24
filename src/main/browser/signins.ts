@@ -15,13 +15,15 @@ export function signInStore(directory: string): 'firefox' | 'chromium' | undefin
 
 // The browser's Keychain item, named after it: "Chrome Safe Storage", "Brave Safe Storage" and so
 // on. A name with no item fails without a prompt, so the first that exists is the one asked for.
-async function chromiumKey(app: string): Promise<Buffer> {
+async function chromiumKey(app: string, keys: Map<string, Promise<Buffer>>): Promise<Buffer> {
 	if (process.platform !== 'darwin') return mockKey();
 	const names = [...new Set([`${app} Safe Storage`, `${app.split(' ')[0]} Safe Storage`])];
 	let failure: unknown;
 	for (const name of names) {
 		try {
-			return await keychainKey(name);
+			const key = keys.get(name) ?? keychainKey(name);
+			keys.set(name, key);
+			return await key;
 		} catch (error) {
 			failure = error;
 		}
@@ -29,9 +31,9 @@ async function chromiumKey(app: string): Promise<Buffer> {
 	throw failure;
 }
 
-export async function importSignIns(directory: string, app: string): Promise<number> {
+export async function importSignIns(directory: string, app: string, keys: Map<string, Promise<Buffer>>): Promise<number> {
 	const store = signInStore(directory);
 	if (store === 'firefox') return addSignIns(readFirefoxCookies(directory));
-	if (store === 'chromium') return addSignIns(readChromiumCookies(directory, await chromiumKey(app)));
+	if (store === 'chromium') return addSignIns(readChromiumCookies(directory, await chromiumKey(app, keys)));
 	return 0;
 }

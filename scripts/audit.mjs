@@ -1,11 +1,15 @@
 // Checks the dependencies against known advisories.
-//   node scripts/audit.mjs            the gate: only what ships (no dev dependencies); exits 1 when an advisory at or
-//                                     above the level in advisories.json is not listed there as known
+//   node scripts/audit.mjs            the gate: only what ships (the dependencies and the packages bundled into the
+//                                     renderer); exits 1 when an advisory at or above the level in advisories.json is
+//                                     not listed there as known
 //   node scripts/audit.mjs --report   every dependency, nothing fails on what is found
 // Either way it exits 2 when the audit could not run or its reply could not be read, so a network failure is never a pass.
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { bundled } from './bundled.mjs';
 
 const args = process.argv.slice(2);
 const report = args.includes('--report');
@@ -15,11 +19,20 @@ const file = args.includes('--known')
 const { level, known } = JSON.parse(readFileSync(file, 'utf8'));
 const LEVELS = ['info', 'low', 'moderate', 'high', 'critical'];
 
+const folder = mkdtempSync(path.join(tmpdir(), 'kucedr-audit-'));
+const manifest = JSON.parse(readFileSync('package.json', 'utf8'));
+for (const name of bundled) {
+	manifest.dependencies[name] = manifest.devDependencies[name];
+	delete manifest.devDependencies[name];
+}
+writeFileSync(path.join(folder, 'package.json'), JSON.stringify(manifest));
+copyFileSync('package-lock.json', path.join(folder, 'package-lock.json'));
 const npm = spawnSync(
 	process.platform === 'win32' ? 'npm.cmd' : 'npm',
-	['audit', '--json', ...(report ? [] : ['--omit=dev'])],
-	{ encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, shell: process.platform === 'win32' }
+	['audit', '--json', '--package-lock-only', ...(report ? [] : ['--omit=dev'])],
+	{ cwd: folder, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, shell: process.platform === 'win32' }
 );
+rmSync(folder, { recursive: true, force: true });
 let reply;
 try {
 	reply = JSON.parse(npm.stdout);

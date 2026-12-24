@@ -1,4 +1,5 @@
 import type { ReactElement } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Mic } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -18,9 +19,10 @@ export function VoiceButton({
 	readonly mode: VoiceButtonMode;
 	readonly className?: string;
 }): ReactElement {
+	const { t } = useTranslation();
 	const isDisabled = disabled || mode === 'disabled';
 	const reason =
-		mode === 'disabled' ? 'Choose a speech-to-text provider and model in Settings.' : disabledReason;
+		mode === 'disabled' ? t('composer.dictation.choose', 'Choose a speech-to-text provider and model in Settings.') : disabledReason;
 
 	const button = (
 		<Button
@@ -28,7 +30,7 @@ export function VoiceButton({
 			variant="ghost"
 			size="icon"
 			className={cn('size-9 rounded-full text-foreground hover:bg-accent [&_svg]:size-5', className)}
-			aria-label="Dictate"
+			aria-label={t('composer.dictation.dictate', 'Dictate')}
 			aria-description={reason}
 			disabled={isDisabled}
 			onClick={onVoiceModeRequest}
@@ -44,7 +46,7 @@ export function VoiceButton({
 				render={isDisabled ? <span className="inline-flex">{button}</span> : button}
 			/>
 			<TooltipContent side="top" className="flex-col items-start gap-1">
-				<span>Dictate</span>
+				<span>{t('composer.dictation.dictate', 'Dictate')}</span>
 				{reason ? <span className="opacity-70">{reason}</span> : null}
 			</TooltipContent>
 		</Tooltip>

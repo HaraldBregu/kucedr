@@ -13,6 +13,7 @@ export function finishRun(id: string, exitCode: number | null, signal: string | 
 	flushTail(id);
 	if (!run || run.state === 'interrupted') return;
 	if (live) saveTail(id, live);
+	runRecords().delete(id);
 	runRecords().set(id, {
 		...run,
 		state: exitCode === 0 ? 'done' : 'failed',

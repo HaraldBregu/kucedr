@@ -16,6 +16,7 @@ import type { AppRegistry } from '../apps/app_registry';
 import type { WindowContextManager } from '../window_context';
 import { TrustedRenderer } from './core/trusted';
 import { storageProviders } from '../storage/providers';
+import { phrase } from '../phrase';
 
 export interface StorageIpcDeps {
 	appRegistry: AppRegistry;
@@ -40,7 +41,7 @@ export class StorageIpc implements IpcModule<StorageIpcDeps> {
 				input.id === getStorageSettings().providerId
 			) {
 				throw new Error(
-					'The selected storage provider cannot change while a cloud operation is running.'
+					phrase('storageChangeRunning')
 				);
 			}
 			return storageProviders.save(input);
@@ -51,7 +52,7 @@ export class StorageIpc implements IpcModule<StorageIpcDeps> {
 			const selected = settings.providerId === id;
 			if (selected && storageOperations.isRunning()) {
 				throw new Error(
-					'The selected storage provider cannot be removed while a cloud operation is running.'
+					phrase('storageRemoveRunning')
 				);
 			}
 			const removed = storageProviders.remove(id);
@@ -72,7 +73,7 @@ export class StorageIpc implements IpcModule<StorageIpcDeps> {
 		registerCommandWithEvent(StorageChannels.saveSettings, (event, settings) => {
 			trusted.assert(event);
 			if (storageOperations.isRunning()) {
-				throw new Error('Storage settings cannot change while a cloud operation is running.');
+				throw new Error(phrase('storageSettingsRunning'));
 			}
 			const saved = saveStorageSettings(settings);
 			rescheduleStorageSync();
@@ -93,7 +94,7 @@ export class StorageIpc implements IpcModule<StorageIpcDeps> {
 		registerCommandWithEvent(StorageChannels.adoptRoot, (event, folder) => {
 			trusted.assert(event);
 			if (storageOperations.isRunning()) {
-				throw new Error('Storage settings cannot change while a cloud operation is running.');
+				throw new Error(phrase('storageSettingsRunning'));
 			}
 			adoptRoot(String(folder));
 		});

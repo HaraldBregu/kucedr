@@ -87,6 +87,8 @@ export function watchModels(onChange: () => void): void {
 			refreshProviderCatalog();
 			clearTimeout(timer);
 			timer = setTimeout(onChange, 100);
+		}).on('error', () => {
+			watching = false;
 		});
 		watching = true;
 	} catch {

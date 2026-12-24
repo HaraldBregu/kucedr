@@ -11,6 +11,7 @@ import type {
 	SttRealtimeEventHandler,
 } from './stt_types';
 import type { SttTranscriptionResult, SttUsage } from '../../../../shared/stt_transcription';
+import { phrase } from '../../../phrase';
 
 const PLAIN_STT_PATH = 'stt';
 const PLAIN_STT_AUTH_SCHEME = 'Bearer';
@@ -26,8 +27,9 @@ type PlainTranscriptionResponse = {
 type PlainRealtimeResponse = {
 	type?: string;
 	text?: string;
-	delta?: string;
-	error?: { message?: unknown };
+	is_final?: boolean;
+	speech_final?: boolean;
+	message?: string;
 };
 
 export interface PlainSttAdapterOptions extends SttProviderSpec {
@@ -35,7 +37,7 @@ export interface PlainSttAdapterOptions extends SttProviderSpec {
 }
 
 export function createPlainSttAdapter(opts: PlainSttAdapterOptions): SttAdapter {
-	if (!opts.apiKey) throw new SttProviderAuthError(`${opts.name} API key not configured.`);
+	if (!opts.apiKey) throw new SttProviderAuthError(phrase('apiKeyMissing', { provider: opts.name }));
 	const provider = opts;
 	const fetcher = opts.fetchFactory ?? fetch;
 
@@ -85,7 +87,7 @@ export function createPlainSttAdapter(opts: PlainSttAdapterOptions): SttAdapter 
 			request: SttAdapterRealtimeStartRequest,
 			emit: SttRealtimeEventHandler
 		): Promise<SttRealtimeConnection> {
-			const socket = privacyWebSocket(plainRealtimeUrl(provider.baseURL), {
+			const socket = privacyWebSocket(plainRealtimeUrl(provider.baseURL, request), {
 				headers: {
 					Authorization: `${PLAIN_STT_AUTH_SCHEME} ${provider.apiKey}`,
 				},
@@ -102,6 +104,8 @@ function createPlainRealtimeConnection(
 	emit: SttRealtimeEventHandler
 ): SttRealtimeConnection {
 	let closed = false;
+	let finished = '';
+	let locked = '';
 	let transcript = '';
 
 	const emitError = (message: string): void => {
@@ -122,31 +126,36 @@ function createPlainRealtimeConnection(
 			return;
 		}
 
-		if (data.type === 'transcript.partial' && data.delta) {
-			transcript += data.delta;
-			emit({
-				type: 'delta',
-				sessionId: request.sessionId,
-				itemId: request.sessionId,
-				contentIndex: 0,
-				delta: data.delta,
-			});
-			return;
-		}
-		if (data.type === 'transcript.done') {
-			const finalTranscript = data.text ?? transcript;
+		if (data.type === 'transcript.partial') {
+			const text = data.text?.trim() ?? '';
+			if (data.speech_final) {
+				finished = join(finished, text || locked);
+				locked = '';
+			} else if (data.is_final) locked = join(locked, text);
+			transcript =
+				data.is_final || data.speech_final ? join(finished, locked) : join(finished, locked, text);
 			emit({
 				type: 'completed',
 				sessionId: request.sessionId,
 				itemId: request.sessionId,
 				contentIndex: 0,
-				transcript: finalTranscript,
+				transcript,
+			});
+			return;
+		}
+		if (data.type === 'transcript.done') {
+			emit({
+				type: 'completed',
+				sessionId: request.sessionId,
+				itemId: request.sessionId,
+				contentIndex: 0,
+				transcript: data.text || transcript,
 			});
 			socket.close(1000, 'completed');
 			return;
 		}
 		if (data.type === 'error') {
-			emitError(errorMessage(data.error, `${request.providerName} realtime transcription error.`));
+			emitError(data.message ?? phrase('sttRealtimeError', { providerName: request.providerName }));
 		}
 	};
 
@@ -176,9 +185,13 @@ function plainSttUrl(baseURL: string): URL {
 	return new URL(PLAIN_STT_PATH, `${baseURL}/`);
 }
 
-function plainRealtimeUrl(baseURL: string): string {
+function plainRealtimeUrl(baseURL: string, request: SttAdapterRealtimeStartRequest): string {
 	const url = plainSttUrl(baseURL);
 	url.protocol = url.protocol === 'http:' ? 'ws:' : 'wss:';
+	url.searchParams.set('encoding', 'pcm');
+	url.searchParams.set('sample_rate', String(request.sampleRate));
+	url.searchParams.set('interim_results', 'true');
+	if (request.language) url.searchParams.set('language', request.language);
 	return url.toString();
 }
 
@@ -190,15 +203,8 @@ async function waitForOpen(socket: WebSocket): Promise<void> {
 	});
 }
 
-function errorMessage(error: unknown, fallback: string): string {
-	if (
-		error &&
-		typeof error === 'object' &&
-		typeof (error as { message?: unknown }).message === 'string'
-	) {
-		return (error as { message: string }).message;
-	}
-	return fallback;
+function join(...parts: string[]): string {
+	return parts.filter(Boolean).join(' ');
 }
 
 function toUsage(data: PlainTranscriptionResponse): SttUsage | undefined {

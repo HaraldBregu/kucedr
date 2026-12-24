@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
+import { useTranslation } from 'react-i18next';
 import { useStickToBottomContext } from '@/hooks/use-stick-to-bottom';
 import type { HomeChatMessage } from './context/state';
 import { Mark } from './Mark';
@@ -7,6 +8,7 @@ import { Mark } from './Mark';
 const PREVIEW_CHARS = 400;
 
 export function ChatOutline({ messages, onAll }: { readonly messages: readonly HomeChatMessage[]; readonly onAll: () => void }): React.JSX.Element | null {
+	const { t } = useTranslation();
 	const { scrollRef, contentRef, stopScroll } = useStickToBottomContext();
 	const [active, setActive] = useState<string>();
 	const [hovered, setHovered] = useState<number | null>(null);
@@ -21,13 +23,13 @@ export function ChatOutline({ messages, onAll }: { readonly messages: readonly H
 			if (!message.content.trim() && !message.attachments?.length) continue;
 			current = {
 				id: message.id,
-				title: message.content.trim() || message.attachments?.map((attachment) => attachment.name).join(', ') || 'Attachments',
+				title: message.content.trim() || message.attachments?.map((attachment) => attachment.name).join(', ') || t('settings.models.details.attachments', 'Attachments'),
 				responses: [],
 			};
 			found.push(current);
 		}
 		return found.map(({ responses, ...turn }) => ({ ...turn, response: responses.join('\n').trim().slice(0, PREVIEW_CHARS) }));
-	}, [messages]);
+	}, [messages, t]);
 	const ids = turns.map((turn) => turn.id).join();
 	useEffect(() => {
 		const viewport = scrollRef.current;
@@ -77,7 +79,7 @@ export function ChatOutline({ messages, onAll }: { readonly messages: readonly H
 	}, [scrollRef, contentRef, stopScroll, onAll]);
 	if (turns.length < 2) return null;
 	return (
-		<nav aria-label="Conversation outline" onMouseLeave={() => setHovered(null)} className="absolute left-1 top-1/2 z-10 max-h-[50%] -translate-y-1/2 overflow-y-auto py-2">
+		<nav aria-label={t('chat.outline', 'Conversation outline')} onMouseLeave={() => setHovered(null)} className="absolute left-1 top-1/2 z-10 max-h-[50%] -translate-y-1/2 overflow-y-auto py-2">
 			{turns.map((turn, index) => (
 				<Mark
 					key={turn.id}

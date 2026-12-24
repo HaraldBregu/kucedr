@@ -268,7 +268,8 @@ The assistant can also create and change tasks in a chat.
 - **Enable Knowledge** turns on indexing and search.
 - **Source folders** are indexed with their subfolders. Skipped files are listed with the reason.
 - **Embedding** selects the embedding model and records consent to send it document text.
-- **Storage** is Local SQLite or a vector database script from a plugin, set up under **Scripts**. A
+- **Storage** is Local SQLite or a vector database script from a plugin, set up under **Scripts**. Without a key there,
+  Vector DB uses the one of the Pinecone plugin. A
   remote database needs its own consent.
 - **Indexing** runs now or on a schedule and shows progress, the last run, and the next one.
 - **Search** sets the minimum similarity and tests a query.
@@ -397,14 +398,14 @@ sign-in, connects a custom provider by URL, and lists the MCP services that plug
 - The command menu opens Cloud for its **Search providers**, **Agent runtime**, and **Scheduled tasks**
   entries. Those settings are in Services and Tasks.
 - MCP Servers has no control to add a custom server or to remove a saved one.
-- Some model selectors display the first catalog option as a fallback without saving it until the user
-  makes an explicit change.
+- A model selector shows no model as chosen when none is saved, or when the saved one is gone.
 - Pages with a **Save** action do not warn before navigation with unsaved changes.
 - Some optimistic application, assistant-option, channel, and folder actions do not surface a
   failure or restore the prior value.
-- Local-command MCP arguments are split on whitespace, so quoted arguments are not preserved.
-- Some Account, MCP, provider, and tool-permission copy is in English only, while most Settings copy uses
-  the translation catalogs.
+- Local-command MCP arguments are split on whitespace once the field is edited, so an argument with a
+  space cannot be typed there. Saving any other field keeps the arguments as they are.
+- Messages of the operating system and of online services, and those about a broken plugin package,
+  appear as they come, mostly in English, also when the app is in Italian.
 
 ## Implementation reference
 

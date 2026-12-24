@@ -32,6 +32,7 @@ export interface CoderSession extends CodingSessionSummary {
 }
 
 export class CoderSessions {
+	private readonly folders = new Map<string, string>();
 	constructor(
 		private readonly directory = path.join(codingSessionsLocation(), 'records'),
 		private readonly workspacesDirectory = path.resolve(directory, '..', '..', 'workspaces')
@@ -138,11 +139,16 @@ export class CoderSessions {
 	}
 	private file(id: string, extension: string): string {
 		if (!/^[a-zA-Z0-9_-]{1,160}$/.test(id)) throw new Error('Invalid Coder session id.');
+		const known = this.folders.get(id);
+		if (known && existsSync(path.join(known, id + '.json'))) return path.join(known, id + extension);
+		this.folders.delete(id);
 		if (existsSync(this.workspacesDirectory)) {
 			for (const entry of readdirSync(this.workspacesDirectory, { withFileTypes: true })) {
 				if (!entry.isDirectory()) continue;
 				const directory = this.workspaceSessions(entry.name);
-				if (existsSync(path.join(directory, id + '.json'))) return path.join(directory, id + extension);
+				if (!existsSync(path.join(directory, id + '.json'))) continue;
+				this.folders.set(id, directory);
+				return path.join(directory, id + extension);
 			}
 		}
 		return path.join(this.directory, id + extension);

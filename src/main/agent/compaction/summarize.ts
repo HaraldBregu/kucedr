@@ -9,6 +9,7 @@ import type { KeyedLimiter } from '../limiter';
 import { transcriptLine } from './transcript';
 import { splitChunks } from './chunks';
 import { textContent } from './text';
+import { phrase } from '../../phrase';
 
 const MAX_SUMMARY_TOKENS = 2_000;
 
@@ -29,7 +30,7 @@ export async function summarize(
 		options: route?.providerId === getProviderId() && route?.modelId === getModelId() ? getModelOptions() : {},
 	};
 	const provider = getResolvedProvider(profile.providerId);
-	if (!provider || !profile.modelId) throw new Error('Chat compaction requires a configured text model.');
+	if (!provider || !profile.modelId) throw new Error(phrase('compactNeedsModel'));
 	const contextWindow = await resolveContextWindow(provider, profile.modelId);
 	const chunks = splitChunks(
 		(seeded ? messages.slice(1) : messages).map(transcriptLine).filter(Boolean).join('\n\n'),
@@ -46,6 +47,7 @@ export async function summarize(
 			message: '',
 			agentId: 'compaction',
 			contextMode: 'minimal',
+			scope: { ownerId: `compact:${sessionId}`, source: 'child', sessionId, runId: `compact:${sessionId}` },
 		};
 		const iterator = runModelTurn(
 			input,
@@ -73,9 +75,10 @@ export async function summarize(
 				trace(result.value);
 			result = await iterator.next();
 		}
+		deadline.throwIfAborted();
 		summary = result.value.content.trim();
 		if (!summary || result.value.toolCalls.length > 0)
-			throw new Error('Conversation compaction did not return a usable summary.');
+			throw new Error(phrase('compactUnusable'));
 	}
 	return summary;
 }

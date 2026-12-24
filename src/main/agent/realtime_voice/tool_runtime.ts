@@ -9,7 +9,11 @@ import type {
 	RealtimeVoiceAdapterEvent,
 	RealtimeVoiceConnection,
 } from '../../models/adapters/realtime_voice';
-import { rejectPendingToolPermissions, settleSpokenPermission } from '../permissions';
+import {
+	awaitsToolPermission,
+	rejectPendingToolPermissions,
+	settleSpokenPermission,
+} from '../permissions';
 import { parseToolArgs } from '../../shared/parse_tool_args';
 import type { RealtimeVoiceConversation } from './conversation';
 import { voiceBrowsing } from './browsing';
@@ -55,7 +59,7 @@ export class RealtimeVoiceToolRuntime {
 	private readonly pending = new Set<string>();
 	private readonly completed = new Set<string>();
 	private readonly silent = new Set<string>();
-	private readonly awaiting = new Map<string, { runId: string; heard: boolean }>();
+	private readonly awaiting = new Map<string, { runId: string; heard: boolean; spoken: boolean }>();
 	private readonly controllers = new Map<string, AbortController>();
 	private tail = Promise.resolve();
 	private calls = 0;
@@ -86,6 +90,7 @@ export class RealtimeVoiceToolRuntime {
 	}
 
 	heard(): void {
+		this.webCalls = 0;
 		for (const entry of this.awaiting.values()) entry.heard = true;
 	}
 
@@ -152,10 +157,11 @@ export class RealtimeVoiceToolRuntime {
 
 	private async run(event: Extract<ToolAdapterEvent, { type: 'tool_call' }>): Promise<void> {
 		const parent = this.responses.get(event.responseId)!;
-		const response = {
-			...parent,
-			signal: AbortSignal.any([parent.signal, this.controllers.get(event.callId)!.signal]),
-		};
+		const controller = this.controllers.get(event.callId)!;
+		const abort = () => controller.abort(parent.signal.reason);
+		if (parent.signal.aborted) abort();
+		else parent.signal.addEventListener('abort', abort, { once: true });
+		const response = { ...parent, signal: controller.signal };
 		try {
 			const tool = this.dependencies.tools.find((candidate) => candidate.id === event.name);
 			const args = parseToolArgs(event.arguments);
@@ -227,13 +233,15 @@ export class RealtimeVoiceToolRuntime {
 			)) {
 				if (runtimeEvent.type === 'tool_permission_request') {
 					this.emit(runtimeEvent, response.runId);
-					if (runtimeEvent.spoken) {
-						this.awaiting.set(runtimeEvent.approvalId, { runId: response.runId, heard: false });
-						void this.dependencies
-							.connection()
-							?.say?.(this.question(runtimeEvent))
-							.catch(this.dependencies.onError);
-					}
+					this.awaiting.set(runtimeEvent.approvalId, {
+						runId: response.runId,
+						heard: false,
+						spoken: runtimeEvent.spoken === true,
+					});
+					void this.dependencies
+						.connection()
+						?.say?.(this.question(runtimeEvent))
+						.catch(this.dependencies.onError);
 				}
 				if (runtimeEvent.type === 'tool_call_end') {
 					if (runtimeEvent.sent) persistedToolCall.sent = runtimeEvent.sent;
@@ -264,6 +272,8 @@ export class RealtimeVoiceToolRuntime {
 				response
 			);
 		} finally {
+			parent.signal.removeEventListener('abort', abort);
+			this.controllers.delete(event.callId);
 			for (const [id, entry] of this.awaiting)
 				if (entry.runId === response.runId) this.awaiting.delete(id);
 			this.pending.delete(event.callId);
@@ -271,9 +281,17 @@ export class RealtimeVoiceToolRuntime {
 		}
 	}
 
-	private question(request: { approvalId: string; toolName: string; targets: string[] }): string {
+	private question(request: {
+		approvalId: string;
+		toolName: string;
+		targets: string[];
+		spoken?: boolean;
+	}): string {
 		const target = request.targets[0]?.slice(0, 120);
-		return `[System notice, not from the user] The action "${request.toolName}"${target ? ` on ${target}` : ''} is waiting for the user's approval (id ${request.approvalId}). Ask the user aloud, in one short plain sentence, whether to go ahead. Once they clearly answer yes or no, call ${CONFIRM_TOOL_ID} with this id. Never answer for them.`;
+		const waiting = `[System notice, not from the user] The action "${request.toolName}"${target ? ` on ${target}` : ''} is waiting for the user's approval (id ${request.approvalId}).`;
+		return request.spoken
+			? `${waiting} Ask the user aloud, in one short plain sentence, whether to go ahead. Once they clearly answer yes or no, call ${CONFIRM_TOOL_ID} with this id. Never answer for them.`
+			: `${waiting} A spoken answer cannot settle it. Tell the user aloud, in one short plain sentence, what is waiting and that they must press a button on the approval card in Kucedr. If they answer by voice, tell them again to press the button. Do not start the action again.`;
 	}
 
 	private async confirm(event: Extract<ToolAdapterEvent, { type: 'tool_call' }>): Promise<void> {
@@ -282,7 +300,14 @@ export class RealtimeVoiceToolRuntime {
 		const approve = args.approve === true;
 		const entry = this.awaiting.get(id);
 		let output: string;
-		if (!entry) output = 'Error: no approval with that id is waiting for a spoken answer.';
+		if (![...this.awaiting.keys()].some(awaitsToolPermission))
+			output = 'Error: no approval is waiting. It may have been answered on its card already.';
+		else if (!entry || !awaitsToolPermission(id))
+			output =
+				'Error: no approval with that id is waiting for a spoken answer. If the user is answering an approval card, tell them to press a button on it.';
+		else if (!entry.spoken)
+			output =
+				'Error: a spoken answer cannot settle this approval. It is still waiting: tell the user to press a button on the approval card in Kucedr.';
 		else if (approve && !entry.heard)
 			output = 'Error: the user has not answered yet. Ask them aloud first.';
 		else if (

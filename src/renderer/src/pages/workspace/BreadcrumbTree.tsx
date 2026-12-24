@@ -1,4 +1,5 @@
 import { useState, type KeyboardEvent } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ChevronRight, File, Folder, FolderOpen } from 'lucide-react';
 import type { WorkspaceTreeEntry } from '@shared/agent_types';
 
@@ -10,6 +11,7 @@ interface WorkspaceBreadcrumbTreeProps {
 }
 
 export function WorkspaceBreadcrumbTree({ entries, onFileSelect, selectedPath, level = 0 }: WorkspaceBreadcrumbTreeProps): React.JSX.Element {
+	const { t } = useTranslation();
 	const normalizedSelectedPath = selectedPath.replace(/\\/g, '/');
 	const selectedAncestors = entries.filter((entry) => entry.type === 'directory' && normalizedSelectedPath.startsWith(`${entry.path.replace(/\\/g, '/')}/`));
 	const [expanded, setExpanded] = useState<Set<string>>(() => new Set(selectedAncestors.map((entry) => entry.path)));
@@ -35,7 +37,7 @@ export function WorkspaceBreadcrumbTree({ entries, onFileSelect, selectedPath, l
 		next?.focus();
 	};
 	return (
-		<ul role={level === 0 ? 'tree' : 'group'} aria-label={level === 0 ? 'Workspace files' : undefined} className={level === 0 ? 'space-y-0.5 p-1' : 'space-y-0.5'} onKeyDown={level === 0 ? onKeyDown : undefined}>
+		<ul role={level === 0 ? 'tree' : 'group'} aria-label={level === 0 ? t('workspaceSidebar.files', 'Workspace files') : undefined} className={level === 0 ? 'space-y-0.5 p-1' : 'space-y-0.5'} onKeyDown={level === 0 ? onKeyDown : undefined}>
 			{entries.map((entry, index) => {
 				const directory = entry.type === 'directory';
 				const open = expanded.has(entry.path);

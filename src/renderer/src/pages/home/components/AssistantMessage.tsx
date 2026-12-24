@@ -255,10 +255,16 @@ export const AssistantMessage = memo(function AssistantMessage({
 		hasTools ||
 		(message.state !== 'idle' && message.state !== 'completed') ||
 		Boolean(message.errorText);
-	const label = statusLabel(message, {
+	const label = statusLabel(message.toolSelection ? {
+		...message,
+		toolSelection: {
+			...message.toolSelection,
+			names: message.toolSelection.names.map((name) => t(`agentTools.names.${name}`, { defaultValue: name })),
+		},
+	} : message, {
 		selecting: t('chat.toolSelection.selecting'),
 		selected: (names) => t('chat.toolSelection.selected', { tools: names }),
-	});
+	}, t);
 	const labelContent = statusLabelContent(message, isStreaming, label);
 	const statusClassName = cn(
 		'truncate py-1 text-base font-medium',
@@ -295,7 +301,7 @@ export const AssistantMessage = memo(function AssistantMessage({
 	};
 
 	const readAloudTitle =
-		speakErrorMessage ?? (isSpeaking ? 'Reading message aloud' : 'Read message aloud');
+		speakErrorMessage ?? (isSpeaking ? t('chat.message.readingAloud', 'Reading message aloud') : t('chat.message.readAloud', 'Read message aloud'));
 
 	const [viewer, setViewer] = useState<{ images: ViewerImage[]; index: number | null }>({ images: [], index: null });
 	const openImage = (event: MouseEvent<HTMLDivElement>): void => {
@@ -452,8 +458,8 @@ export const AssistantMessage = memo(function AssistantMessage({
 							variant="ghost"
 							size="icon-xs"
 							className="text-muted-foreground hover:text-foreground"
-							aria-label="Copy message"
-							title="Copy message"
+							aria-label={t('chat.message.copy', 'Copy message')}
+							title={t('chat.message.copy', 'Copy message')}
 							onClick={copyMessage}
 						>
 							<Copy className="size-3.5" />
@@ -466,7 +472,7 @@ export const AssistantMessage = memo(function AssistantMessage({
 								'text-muted-foreground hover:text-foreground',
 								speakErrorMessage && 'text-destructive hover:text-destructive'
 							)}
-							aria-label="Read message aloud"
+							aria-label={t('chat.message.readAloud', 'Read message aloud')}
 							title={readAloudTitle}
 							disabled={isSpeaking}
 							onClick={speakMessage}
@@ -478,8 +484,8 @@ export const AssistantMessage = memo(function AssistantMessage({
 							variant="ghost"
 							size="icon-xs"
 							className="text-muted-foreground hover:text-foreground"
-							aria-label="Reply"
-							title="Reply"
+							aria-label={t('chat.message.reply', 'Reply')}
+							title={t('chat.message.reply', 'Reply')}
 							disabled={!onReply || !messageText}
 							onClick={() => onReply?.({ id: message.id, content: messageText })}
 						>
@@ -576,6 +582,9 @@ export const AssistantMessage = memo(function AssistantMessage({
 						{labelContent}
 					</span>
 				</div>
+			)}
+			{message.state === 'error' && message.errorText && message.errorText !== messageText && (
+				<p className="text-sm text-destructive">{message.errorText}</p>
 			)}
 			{onRegenerate && canRegenerate && message.state === 'error' && message.keyProvider && (
 				<KeyCard providerId={message.keyProvider} onSaved={() => onRegenerate(message.id)} />

@@ -460,12 +460,19 @@ are gone.
   took it; one that comes as the turn ends is refused, and `send` then waits for the turn to end and
   runs the text as the next turn. The session log shows a taken correction as a user message.
 - **Codex** runs over the `codex app-server` of the program installed here (a bundled, pinned one until
-  2026-12-15), with the granular approval policy of its experimental API. Ask: `workspace-write` sandbox; a command the
-  sandbox refuses, such as a write outside the folder, comes to Activity as a request, and so do the
-  model's own requests for more access. With `on-request` such a command was dropped silently,
-  unasked and unlogged. Read only: `read-only` sandbox; a refused command is declined at once and
-  logged. Full access: `danger-full-access`, never asks. Questions (`requestUserInput`) go to the chat agent. The effort
+  2026-12-15), with its experimental API. Ask: a permission profile of Kucedr's own that
+  extends `:workspace` and denies the places with keys and sign-ins, with the `on-request` policy. The
+  sandbox refuses a write outside the folder or the network, and the model then asks for that one command
+  (`exec_permission_approvals`, which Codex 0.179 still marks as under development); without that switch
+  an approved command would run without the network. Read only: the same with `:read-only`; what the model
+  asks for is declined at once. `sandbox` is not sent, because Codex then ignores the profile. On Windows
+  Kucedr first asks Codex whether its sandbox is ready and runs one empty command under the profile. If either
+  fails, as with the older `unelevated` sandbox, the turn uses the `workspace-write` or `read-only` sandbox with
+  the granular policy, and no place is closed. Full access: `danger-full-access`, never asks. Questions (`requestUserInput`) go to the chat agent. The effort
   is mapped to the nearest level the model supports, and the model list comes from `model/list`.
+  Every folder from the repository's root to the session's is marked untrusted, so Codex runs no MCP server or
+  hook of a repository's `.codex`; Codex skips `AGENTS.md` in such a folder, so Kucedr reads those files, up to
+  32 KB, and sends their text with each turn. Stopping a goal clears it, whichever way Codex was installed.
 - **Claude** gets Claude Code's own system prompt (the `claude_code` preset: without one the SDK
   sends an empty prompt) and the project's `CLAUDE.md` files read as text, up to the home folder.
   Project settings, hooks and permission rules stay off. `AskUserQuestion` is reported as a question,
@@ -482,7 +489,8 @@ are gone.
   commands go first (`reap` in the worker): once a CLI or server exits, what it was running belongs to
   the system and could no longer be found. The process tree is ended last (`harness/tree.ts`).
 - **Delete** removes a session that is not running, its log, and the harness's own copy (Codex
-  `thread/delete`, Claude `deleteSession`, Pi and Cline session files).
+  `thread/delete`, Claude `deleteSession`, Pi and Cline session files). When the harness is gone or cannot
+  delete its copy, that is logged and the rest is deleted all the same.
 - Checked 2026-12-08 and 2026-12-09 outside the app, each adapter driving its real program: Pi with
   live models; Codex's app-server with a live model, then against a scripted Responses API; the Claude
   CLI against a scripted Messages API; Cline's SDK against a scripted chat completions API. For each:
@@ -535,6 +543,8 @@ controls each one from Activity.
 OpenCode is a fifth harness, run through `@opencode-ai/sdk` ([agents/opencode.ts](../src/main/coding/agents/opencode.ts))
 and as the program of a bot's terminal ([terminal/opencode.ts](../src/main/terminal/opencode.ts)).
 
+- **OpenCode 1.** Version 2 has another API and other options, and the SDK has no release for it: a turn, the model
+  list and a terminal bot then end with a message that says version 1 is needed.
 - **The user's own OpenCode.** Unlike the other harnesses, it shares the sign-ins, settings and sessions of the
   installed `opencode` command, as the OpenCode plugin did on 2026-12-04: sign-in in Settings > Coding writes
   OpenCode's own `auth.json` through its server, and its free OpenCode Zen models count as signed in. Moving its
@@ -563,7 +573,7 @@ and as the program of a bot's terminal ([terminal/opencode.ts](../src/main/termi
   in with the settings and a plan is kept by the permissions alone; it does not load the app's plugin, so turns,
   waits and the bot's memory notes do not reach the app or it, and a bot cannot open such a terminal itself. The
   SDK speaks to 1.x only, so a bot's chat on it is refused with that reason, and Settings > Coding says so
-  (`coding/agents/supported.ts`).
+  (`coding/opencode.ts`).
 - **Limits.** OpenCode waits for a usage limit by itself, for hours when a plan is used up. The chat is told, and
   the turn ends when its waits add up to more than five minutes. A subagent has a session of its own: its limits and
   requests count for the turn too, also those of one the agent goes on with.
@@ -603,5 +613,6 @@ Found by an audit of all bots and checked by reading and typecheck, most of it n
   (`CodingSessions`).
 - Sessions do not survive a quit that goes ahead, a bot's turn apart; a stored session can be resumed
   with `send`.
-- Codex in Ask mode runs commands inside its sandbox without asking; it asks only when the sandbox
-  refuses one or the model wants more access.
+- Codex in Ask mode runs commands inside its sandbox without asking, and that sandbox reads the disk
+  except the places where Kucedr keeps keys and sign-ins (on Windows only with Codex's `elevated` sandbox); it asks when the model
+  wants more access.

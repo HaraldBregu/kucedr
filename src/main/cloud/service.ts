@@ -10,6 +10,7 @@ import type {
 } from './account';
 import { DeviceAccountBinding } from './binding';
 import { isAuthCallback } from './callback';
+import { phrase } from '../phrase';
 
 interface AccountBinding {
 	accept(userId: string): boolean;
@@ -24,6 +25,7 @@ export class AuthService {
 	private settle: () => void = () => undefined;
 	readonly restored = new Promise<void>((resolve) => (this.settle = resolve));
 	private accountChangeAllowed = false;
+	private signedOut = false;
 	private readonly stateListeners = new Set<(state: AuthState) => void>();
 	private readonly sessionListeners = new Set<(session: AccountSession | null) => void>();
 	private state: AuthState = { status: 'loading', persistence: 'memory' };
@@ -133,7 +135,7 @@ export class AuthService {
 	}
 
 	async updatePassword(password: string): Promise<AuthState> {
-		if (!this.session) throw new Error('The recovery session has expired.');
+		if (!this.session) throw new Error(phrase('recoveryExpired'));
 		const user = await this.accountProvider().updatePassword(password);
 		this.applySession('session', { ...this.session, user });
 		return this.getState();
@@ -142,6 +144,7 @@ export class AuthService {
 	async signOut(): Promise<AuthState> {
 		// A local sign-out always clears this device; only the server-side revoke can fail, for example offline.
 		await this.provider?.signOut().catch(() => undefined);
+		this.signedOut = true;
 		this.binding?.clear();
 		this.applySession('session', null);
 		return this.getState();
@@ -151,11 +154,11 @@ export class AuthService {
 		try {
 			const url = new URL(value);
 			if (!isAuthCallback(url)) {
-				throw new Error('The authentication link is invalid.');
+				throw new Error(phrase('authLinkInvalid'));
 			}
-			if (url.searchParams.has('error')) throw new Error('The authentication link was rejected.');
+			if (url.searchParams.has('error')) throw new Error(phrase('authLinkRejected'));
 			const code = url.searchParams.get('code');
-			if (!code || code.length > 2048) throw new Error('The authentication link has expired.');
+			if (!code || code.length > 2048) throw new Error(phrase('authLinkExpired'));
 			this.accountChangeAllowed = true;
 			const session = await this.accountProvider().exchangeCode(code);
 			const recovery =
@@ -169,7 +172,7 @@ export class AuthService {
 			const error =
 				cause instanceof Error && cause.name === 'AccountMismatchError'
 					? this.accountMismatchError().message
-					: 'Sign-in could not be completed. Please try again.';
+					: phrase('signInFailed');
 			this.setState({ ...this.state, error });
 			throw new Error(error, { cause });
 		} finally {
@@ -186,7 +189,7 @@ export class AuthService {
 	}
 
 	private applySession(event: AccountSessionEvent, session: AccountSession | null): void {
-		if (session && !this.accepts(session.user.id)) {
+		if (session && ((this.signedOut && !this.accountChangeAllowed) || !this.accepts(session.user.id))) {
 			this.session = null;
 			this.sessionListeners.forEach((listener) => listener(null));
 			this.setState({ status: 'signedOut', persistence: this.persistence() });
@@ -194,6 +197,7 @@ export class AuthService {
 			return;
 		}
 		this.session = session;
+		if (session) this.signedOut = false;
 		this.sessionListeners.forEach((listener) => listener(session));
 		if (!session) {
 			this.setState({ status: 'signedOut', persistence: this.persistence() });
@@ -214,7 +218,7 @@ export class AuthService {
 	}
 
 	private accountProvider(): AccountProvider {
-		if (!this.provider) throw new Error('Kucedr account services are unavailable.');
+		if (!this.provider) throw new Error(phrase('accountUnavailable'));
 		return this.provider;
 	}
 
@@ -229,7 +233,7 @@ export class AuthService {
 
 	private accountMismatchError(): Error {
 		const error = new Error(
-			'This local Kucedr profile belongs to another account. Use that account or a separate operating-system profile.'
+			phrase('profileOtherAccount')
 		);
 		error.name = 'AccountMismatchError';
 		return error;

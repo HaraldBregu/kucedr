@@ -7,6 +7,7 @@ import { readSealed } from '../vault/read';
 import { seal } from '../vault/seal';
 import { writeFileAtomic } from './write';
 import { BROWSER_FILES } from './stores';
+import { phrase } from '../phrase';
 
 // Names, emails, phone numbers and postal addresses the user saved for filling forms, per workspace.
 const cache = new Map<string, BrowserAddress[]>();
@@ -42,9 +43,9 @@ export function saveAddress(id: string | null, values: BrowserAddressValues): vo
 		const value = values[field]?.trim();
 		if (value) Object.assign(entry, { [field]: value });
 	}
-	if (Object.keys(entry).length === 1) throw new Error('Fill in at least one field.');
+	if (Object.keys(entry).length === 1) throw new Error(phrase('addressEmpty'));
 	const { file, addresses } = load();
-	if (id && !addresses.some((address) => address.id === id)) throw new Error('That address is no longer saved.');
+	if (id && !addresses.some((address) => address.id === id)) throw new Error(phrase('addressGone'));
 	save(file, id ? addresses.map((address) => (address.id === id ? entry : address)) : [...addresses, entry]);
 }
 

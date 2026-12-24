@@ -2,14 +2,15 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 
 import { resolveWorkspaceFile } from './workspace';
+import { phrase } from '../phrase';
 
 export async function duplicateWorkspaceFile(root: string, sourcePath: string): Promise<string> {
 	const resolvedRoot = await fs.realpath(root);
 	const resolvedSource = await resolveWorkspaceFile(root, sourcePath);
 	if (path.resolve(resolvedRoot, sourcePath) !== resolvedSource) {
-		throw new Error('Workspace symlinks cannot be duplicated.');
+		throw new Error(phrase('symlinkDuplicate'));
 	}
-	if (!(await fs.stat(resolvedSource)).isFile()) throw new Error('Workspace path is not a file.');
+	if (!(await fs.stat(resolvedSource)).isFile()) throw new Error(phrase('notFile'));
 
 	const extension = path.extname(resolvedSource);
 	const baseName = path.basename(resolvedSource, extension);

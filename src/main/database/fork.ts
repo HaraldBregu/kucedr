@@ -1,8 +1,9 @@
 import path from 'node:path';
 import { utilityProcess } from 'electron';
-import { TELEMETRY_OPT_OUTS } from '../agent/execution/optouts';
+import { commandEnvironment } from '../agent/execution/environment';
 import type { PluginScript } from '../plugins/scripts/plugin_script_list';
 import { requireUnrestrictedNetwork } from '../privacy/state';
+import { phrase } from '../phrase';
 
 /** Runs a VECTOR script in a utility process with one message and returns its result. */
 export async function forkVectorScript<T>(
@@ -18,7 +19,7 @@ export async function forkVectorScript<T>(
 		{
 			cwd: script.directory,
 			serviceName: `${script.title} (${script.plugin.name})`,
-			env: { ...process.env, ...TELEMETRY_OPT_OUTS },
+			env: commandEnvironment(),
 		}
 	);
 	return new Promise<T>((resolve, reject) => {
@@ -35,7 +36,7 @@ export async function forkVectorScript<T>(
 		});
 		child.once('exit', (code) => {
 			signal?.removeEventListener('abort', abort);
-			reject(new Error(`${script.title} exited with code ${code}.`));
+			reject(new Error(phrase('scriptExited', { title: script.title, code })));
 		});
 		child.postMessage(message);
 	});

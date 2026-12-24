@@ -9,6 +9,7 @@ import type { ModelCache } from '../../../../shared/model_types';
 import type { LlmProviderEvent, LlmStreamRequest } from './llm_types';
 import { llmBuildResponseInput, llmHasFunctionCall, llmIsRecord } from './llm_shared';
 import { tokens } from './tokens';
+import { phrase } from '../../../phrase';
 
 export async function* responses(
 	client: OpenAI,
@@ -109,7 +110,7 @@ export async function* responses(
 	}
 
 	if (response.status === 'failed')
-		throw new Error(response.error?.message ?? `${name} response failed.`);
+		throw new Error(response.error?.message ?? phrase('responseFailed', { name }));
 	const stopReason =
 		response.status === 'incomplete'
 			? response.incomplete_details?.reason === 'max_output_tokens'

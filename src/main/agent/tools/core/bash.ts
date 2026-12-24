@@ -21,6 +21,7 @@ import { resolveExecRoots } from '../../permissions/resolve_exec_roots';
 import { namedCredentials } from '../../permissions/named';
 import { requireUnrestrictedNetwork } from '../../../privacy/state';
 import { SITE_HOST } from '../../../../shared/sites';
+import { isSite } from '../../sandbox/site';
 import { opened } from '../../sandbox/sites';
 import { finishRun, noteOutput, startRun } from '../../../runs';
 import { emitOutput } from '../../../events';
@@ -70,7 +71,14 @@ const execInputSchema = z.object({
 			`Directories or single files outside the workspace the command only reads or lists, workdir excepted. Relative to workdir. The user is asked unless they trust them, so give the file when one is enough.${process.platform === 'win32' ? ' Read a single file with more < file or PowerShell: type, copy, findstr and dir need its whole folder.' : ''}`
 		),
 	allowHosts: z
-		.array(z.string().trim().toLowerCase().regex(SITE_HOST))
+		.array(
+			z
+				.string()
+				.trim()
+				.toLowerCase()
+				.regex(SITE_HOST)
+				.refine(isSite, 'Name one site, such as example.com, not a whole ending such as com.')
+		)
 		.max(20)
 		.optional()
 		.describe(
@@ -184,10 +192,10 @@ async function runExec(
 	if (executionMode === 'sandbox') sandbox.track(child);
 	registry.track(scope, child);
 	child.stdin.on('error', () => undefined);
-	if (!pty || backgroundInput === true) child.stdin.end();
+	if (!pty) child.stdin.end();
 	child.stdout.setEncoding('utf8');
 	child.stderr.setEncoding('utf8');
-	const logPath = path.join(sandbox.temporaryDirectory, `bash-${commandId}.log`);
+	const logPath = path.join(sandbox.temporaryDirectory, `bash-${scope.sessionId}-${commandId}.log`);
 	let log: WriteStream | undefined;
 	let output = '';
 	let chars = 0;
@@ -200,8 +208,12 @@ async function runExec(
 		bytes += Buffer.byteLength(chunk);
 		newlines += chunk.split('\n').length - 1;
 		if (!log && (bytes > MAX_BYTES || newlines >= MAX_LINES)) {
-			mkdirSync(sandbox.temporaryDirectory, { recursive: true });
-			log = createWriteStream(logPath);
+			try {
+				mkdirSync(sandbox.temporaryDirectory, { recursive: true });
+			} catch {
+				void 0;
+			}
+			log = createWriteStream(logPath, { flags: 'wx' });
 			log.on('error', () => undefined);
 			log.write(output);
 		}
@@ -260,7 +272,9 @@ async function runExec(
 			child.stderr.on('data', follow);
 			child.once('close', (exitCode, signal) => {
 				if (executionMode === 'sandbox') {
+					const before = session.output.length;
 					session.output = sandbox.annotate(commandId, session.output, exitCode !== 0);
+					session.received += session.output.length - before;
 				}
 				cleanupSandbox();
 				session.exited = true;

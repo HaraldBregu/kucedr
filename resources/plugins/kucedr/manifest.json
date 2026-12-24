@@ -3,14 +3,13 @@
 	"id": "kucedr",
 	"title": "Kucedr",
 	"version": "1.3.0",
-	"description": "Chat, voice, realtime voice, transcription and image models included with your Kucedr account, the Kucedr blog MCP server, and a Google search skill.",
+	"description": "Chat, voice, realtime voice, transcription and image models included with your Kucedr account, and a Google search skill.",
 	"categories": [
 		"LLM",
 		"TTS",
 		"STT",
 		"IMAGE",
-		"REALTIME",
-		"MCP"
+		"REALTIME"
 	],
 	"author": "Harald Bregu",
 	"website": "https://kucedr.com",

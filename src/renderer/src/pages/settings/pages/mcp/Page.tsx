@@ -121,8 +121,8 @@ const McpPage = (): React.JSX.Element => {
 				await window.mcp.test(server.id);
 				await load();
 			}
-		} catch {
-			// The card keeps its previous state when saving fails.
+		} catch (caught) {
+			setError(caught instanceof Error ? caught.message : String(caught));
 		} finally {
 			setSavingId(null);
 		}
@@ -131,8 +131,8 @@ const McpPage = (): React.JSX.Element => {
 	return (
 		<SettingsPageShell>
 			<SettingsPageHeader
-				title="MCP servers"
-				description="Manage remote services and local MCP server packages."
+				title={t('settings.integrations.plugin.mcp', 'MCP servers')}
+				description={t('settings.mcp.pageDescription', 'Manage remote services and local MCP server packages.')}
 			/>
 
 			<SettingsFilter filter={filter} />
@@ -151,8 +151,8 @@ const McpPage = (): React.JSX.Element => {
 			{!loading && servers.length === 0 && (
 				<SettingsEmptyState
 					icon={PlugZap}
-					title="No MCP servers"
-					description="No MCP servers are available."
+					title={t('settings.mcp.empty', 'No MCP servers')}
+					description={t('settings.mcp.noneAvailable', 'No MCP servers are available.')}
 				/>
 			)}
 
@@ -202,10 +202,10 @@ const McpPage = (): React.JSX.Element => {
 													{enabled && (
 														<span>
 															{savingId === server.id
-																? 'Loading tools'
+																? t('settings.mcp.loadingTools', 'Loading tools')
 																: server.toolCount === undefined
-																	? 'No tools loaded'
-																	: `${server.toolCount} tool${server.toolCount === 1 ? '' : 's'}`}
+																	? t('settings.mcp.noToolsLoaded', 'No tools loaded')
+																	: t('settings.mcp.toolCount', { count: server.toolCount, defaultValue: '{{count}} tools' })}
 														</span>
 													)}
 													{server.plugin && (
@@ -225,7 +225,7 @@ const McpPage = (): React.JSX.Element => {
 												onClick={(event) => event.stopPropagation()}
 												onKeyDown={(event) => event.stopPropagation()}
 												onCheckedChange={(checked) => void setEnabled(server, checked)}
-												aria-label={`${enabled ? 'Disable' : 'Enable'} ${title}`}
+												aria-label={t(enabled ? 'settings.mcp.disableNamed' : 'settings.mcp.enableNamed', { name: title, defaultValue: `${enabled ? 'Disable' : 'Enable'} {{name}}` })}
 											/>
 											<ChevronRight className="size-4 shrink-0 text-muted-foreground" />
 										</CardHeader>

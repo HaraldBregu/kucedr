@@ -10,6 +10,7 @@ import { BrowserChannels } from '../../../../../shared/ipc_channels_definitions'
 import { CAPTURE_PREFIX } from './capture';
 import { evaluate, frameWorlds } from './frames';
 import { acting, type BrowserTab, type FrameWorld } from './pane';
+import { phrase } from '../../../../phrase';
 
 export const WORLD = 4118;
 
@@ -225,7 +226,19 @@ const SCRIPT = `((payloadJson) => {
 			},
 			true
 		);
-		document.addEventListener('input', (e) => { if (e.isTrusted && e.target === af.el && af.all.length) { af.typed = true; af.filter(); } }, true);
+		const entered = new WeakMap();
+		let edited = null;
+		document.addEventListener('beforeinput', (e) => { if (e.isTrusted) edited = e.target; }, true);
+		document.addEventListener(
+			'input',
+			(e) => {
+				if (!e.isTrusted) return;
+				if (e.target instanceof HTMLInputElement && e.target === edited) entered.set(e.target, e.target.value);
+				edited = null;
+				if (e.target === af.el && af.all.length) { af.typed = true; af.filter(); }
+			},
+			true
+		);
 		document.addEventListener(
 			'mousedown',
 			(e) => {
@@ -281,7 +294,7 @@ const SCRIPT = `((payloadJson) => {
 			if (!af.key) return;
 			const inputs = [...document.querySelectorAll('input')].filter(visible);
 			const password = inputs.find((el) => el.type === 'password' && el.value);
-			if (!password) return;
+			if (!password || entered.get(password) !== password.value) return;
 			const username = inputs
 				.slice(0, inputs.indexOf(password))
 				.reverse()
@@ -314,7 +327,7 @@ const SCRIPT = `((payloadJson) => {
 			},
 			true
 		);
-		window.addEventListener('pagehide', () => af.capture(), true);
+		window.addEventListener('pagehide', (e) => { if (e.isTrusted) af.capture(); }, true);
 		document.addEventListener(
 			'keydown',
 			(e) => {
@@ -467,7 +480,7 @@ async function pollWorld(tab: BrowserTab, frame: FrameWorld | undefined): Promis
 	// Only names and sites go to the page's private world; ids and passwords stay in main.
 	const items = logins.map((login) => ({
 		label: login.username || hostOf(login.url),
-		detail: login.savedFor ? `Saved for ${login.savedFor}` : hostOf(login.url),
+		detail: login.savedFor ? phrase('loginSavedFor', { savedFor: login.savedFor }) : hostOf(login.url),
 	}));
 	// push right away so the list appears without waiting for the next poll
 	await probe(tab, frame, JSON.stringify({ seq: state.seq, items })).catch(() => undefined);

@@ -8,13 +8,16 @@ import type {
 	SttRealtimeConnection,
 	SttRealtimeEventHandler,
 } from './stt_types';
+import { phrase } from '../../../phrase';
+
+const START_TIMEOUT_MS = 15_000;
 
 export function createDuplexSttAdapter(provider: SttProviderSpec): SttAdapter {
-	if (!provider.apiKey) throw new SttProviderAuthError(`${provider.name} API key not configured.`);
+	if (!provider.apiKey) throw new SttProviderAuthError(phrase('apiKeyMissing', { provider: provider.name }));
 	return {
 		async transcribe() {
 			throw new SttProviderUnsupportedError(
-				`${provider.name} does not expose a batch speech-to-text adapter in this runtime.`
+				phrase('sttNoBatch', { name: provider.name })
 			);
 		},
 		startRealtime: (request, emit) => streaming(provider, request, emit),
@@ -64,7 +67,7 @@ async function streaming(
 		if (event.header?.event === 'task-started') resolveStarted();
 		if (event.header?.event === 'task-failed') {
 			const error = new Error(
-				event.header.error_message || `${request.providerName} transcription failed.`
+				event.header.error_message || phrase('sttFailed', { providerName: request.providerName })
 			);
 			rejectStarted(error);
 			emit({ type: 'error', sessionId: request.sessionId, message: error.message });
@@ -101,7 +104,7 @@ async function streaming(
 		emit({ type: 'error', sessionId: request.sessionId, message: error.message });
 	});
 	socket.once('close', () => {
-		rejectStarted(new Error(`${request.providerName} transcription connection closed.`));
+		rejectStarted(new Error(phrase('sttClosed', { providerName: request.providerName })));
 		if (!closed) {
 			closed = true;
 			emit({ type: 'closed', sessionId: request.sessionId });
@@ -132,7 +135,11 @@ async function streaming(
 			})
 		);
 	});
-	await started;
+	const timer = setTimeout(() => {
+		rejectStarted(new Error(phrase('sttNotStarted', { providerName: request.providerName })));
+		socket.terminate();
+	}, START_TIMEOUT_MS);
+	await started.finally(() => clearTimeout(timer));
 	return {
 		async appendAudio(audio) {
 			socket.send(Buffer.from(audio, 'base64'));

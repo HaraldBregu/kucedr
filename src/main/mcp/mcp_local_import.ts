@@ -14,6 +14,7 @@ import { readLocalMcpServer } from './mcp_local_read';
 import { mcpLocalRoot } from './mcp_local_root';
 import { localMcpIdentity } from './mcp_local_identity';
 import { setLocalMcpEnvironment } from './mcp_store_state';
+import { phrase } from '../phrase';
 
 export function importLocalMcpServers(
 	sources: readonly string[],
@@ -27,10 +28,10 @@ export function importLocalMcpServers(
 		let destination: string | undefined;
 		try {
 			const server = readLocalMcpServer(source);
-			if (server.data.type !== 'stdio') throw new Error('Expected a local MCP server.');
+			if (server.data.type !== 'stdio') throw new Error(phrase('mcpExpectedLocal'));
 			const target = path.join(root, server.id);
 			if (existsSync(target)) {
-				throw new Error(`A local MCP server with ID "${server.id}" already exists.`);
+				throw new Error(phrase('mcpLocalExists', { serverId: server.id }));
 			}
 			destination = target;
 			temporary = mkdtempSync(path.join(root, '.import-'));
@@ -51,7 +52,7 @@ export function importLocalMcpServers(
 			rmSync(temporary, { recursive: true, force: true });
 			temporary = undefined;
 			const installed = readLocalMcpServer(destination);
-			if (installed.data.type !== 'stdio') throw new Error('Expected a local MCP server.');
+			if (installed.data.type !== 'stdio') throw new Error(phrase('mcpExpectedLocal'));
 			setLocalMcpEnvironment(server.id, localMcpIdentity(installed.data), server.data.env);
 			imported.push(readLocalMcpServer(destination));
 			destination = undefined;

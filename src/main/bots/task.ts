@@ -13,11 +13,12 @@ import { triggerFolder } from '../tasks/tasks_trigger_folder';
 import { currentWorkspace } from '../workspaces/current';
 import { listBots } from './list';
 import { workspaceBots } from './workspace';
+import { phrase } from '../phrase';
 
 // One background task as it is saved: trimmed, with an id and a trigger that can be listened for. folder: the bot's own.
 export function checkTask(input: BotTaskInput, folder?: string): BotTask {
 	const text = typeof input?.text === 'string' ? input.text.trim() : '';
-	if (!text || text.length > BOT_TASK_MAX) throw new Error('A background task needs a description of at most 4,000 characters.');
+	if (!text || text.length > BOT_TASK_MAX) throw new Error(phrase('taskText'));
 	const { trigger, harness, model, effort } = input;
 	if (
 		harness !== undefined &&
@@ -26,11 +27,11 @@ export function checkTask(input: BotTaskInput, folder?: string): BotTask {
 			(harness.effort !== undefined && !CODING_THINKING_LEVELS.includes(harness.effort)) ||
 			(harness.toolMode !== undefined && harness.toolMode !== 'coding' && harness.toolMode !== 'auto'))
 	)
-		throw new Error(`A background task's coding agent must be one of ${codingHarnesses().map((entry) => entry.info.id).join(', ')}.`);
+		throw new Error(phrase('taskHarness', { value: codingHarnesses().map((entry) => entry.info.id).join(', ') }));
 	if ((model !== undefined && (typeof model?.providerId !== 'string' || typeof model.modelId !== 'string')) || (effort !== undefined && !MODEL_REASONING_EFFORTS.includes(effort)))
 		throw new Error('Invalid background task model.');
-	if (harness && model) throw new Error('A background task runs on a model or on a coding agent, not both.');
-	if (effort && !model) throw new Error("A background task's effort goes with a model of its own; on a coding agent it goes inside harness.");
+	if (harness && model) throw new Error(phrase('taskEngine'));
+	if (effort && !model) throw new Error(phrase('taskEffort'));
 	const own = harness
 		? { harness: { id: harness.id, ...(harness.modelId ? { modelId: harness.modelId } : {}), ...(harness.effort ? { effort: harness.effort } : {}), ...(harness.toolMode ? { toolMode: harness.toolMode } : {}) } }
 		: model?.providerId && model.modelId
@@ -43,7 +44,7 @@ export function checkTask(input: BotTaskInput, folder?: string): BotTask {
 	if (trigger.kind === 'start') return { id, text, ...own, trigger: { kind: 'start' } };
 	if (trigger.kind === 'schedule') {
 		const cron = typeof trigger.cron === 'string' ? normalizeCron(trigger.cron) : '';
-		if (!cron) throw new Error('A scheduled background task needs a cron expression.');
+		if (!cron) throw new Error(phrase('taskCron'));
 		return { id, text, ...own, trigger: stored?.trigger?.kind === 'schedule' && stored.trigger.cron === cron ? stored.trigger : { kind: 'schedule', cron, since: new Date().toISOString() } };
 	}
 	if (trigger.kind === 'webhook') {
@@ -63,7 +64,7 @@ export function checkTask(input: BotTaskInput, folder?: string): BotTask {
 			!wanted || (stored?.trigger?.kind === 'event' && stored.trigger.bot === wanted)
 				? wanted
 				: workspaceBots(currentWorkspace().id).find((item) => item.id === wanted || item.name.toLowerCase() === wanted.toLowerCase())?.id;
-		if (wanted && !bot) throw new Error('The bot to wait for was not found in this workspace.');
+		if (wanted && !bot) throw new Error(phrase('taskBotMissing'));
 		return { id, text, ...own, trigger: { kind: 'event', ...(bot ? { bot } : {}), ...(outcome ? { outcome } : {}), ...(command ? { command } : {}) } };
 	}
 	if (trigger.kind === 'device') {
@@ -77,6 +78,6 @@ export function checkTask(input: BotTaskInput, folder?: string): BotTask {
 	try {
 		return { id, text, ...own, trigger: { kind: 'files', folder: path.relative(fs.realpathSync(root), triggerFolder(root, trigger.folder)) } };
 	} catch (error) {
-		throw new Error(error instanceof Error && !('code' in error) ? error.message : `The trigger folder was not found in ${root}.`, { cause: error });
+		throw new Error(error instanceof Error && !('code' in error) ? error.message : phrase('taskFolderMissing', { root }), { cause: error });
 	}
 }

@@ -5,23 +5,24 @@ import { MAX_RUNNING_TASKS } from './tasks_limits';
 import { running } from './tasks_module_state';
 import { trigger } from './tasks_trigger';
 import type { TaskScheduledTask } from './tasks_types';
+import { phrase } from '../phrase';
 
 export function runScheduleNow(scheduleId: string): TaskScheduledTask {
 	const schedule = getSchedule(scheduleId);
 	const hold = held(schedule);
-	if (running.has(scheduleId)) throw new Error(`Task schedule is already running: ${scheduleId}`);
+	if (running.has(scheduleId)) throw new Error(phrase('taskRunning', { scheduleId }));
 	if (running.size >= MAX_RUNNING_TASKS)
-		throw new Error(`${MAX_RUNNING_TASKS} tasks are already running. Try again when one finishes.`);
+		throw new Error(phrase('tasksFull', { MAX_RUNNING_TASKS }));
 	if (hold === 'month')
 		throw new Error(
-			'This task reached its monthly cost ceiling. It runs again next month, or after the ceiling is raised.'
+			phrase('taskMonthCeiling')
 		);
 	if (hold === 'unknown')
 		throw new Error(
-			'A model call of this task reported no cost this month, so its monthly cost ceiling cannot be checked. It runs again next month, or after the ceiling is removed.'
+			phrase('taskMonthUnknown')
 		);
 	if (schedule?.queue && schedule.queue.items.length === 0)
-		throw new Error('The queue of this task is empty, so there is nothing to run.');
-	if (fire(scheduleId, 'manual') === 'missing') throw new Error(`Task schedule not found: ${scheduleId}`);
+		throw new Error(phrase('taskQueueEmpty'));
+	if (fire(scheduleId, 'manual') === 'missing') throw new Error(phrase('taskMissing', { scheduleId }));
 	return trigger(scheduleId);
 }

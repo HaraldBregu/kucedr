@@ -35,20 +35,19 @@ export function ToolPermissionCard({
 	// A bot's one-function tool asks as the main tool call it stands for.
 	const main = mainCall(permission.toolName, permission.input);
 	const input = main.input;
-	const processPayload = [input.action, input.text ?? input.literal ?? input.bytes]
+	const processPayload = main.name === 'process' && [input.action, input.bytes ?? input.literal ?? input.text]
 		.filter((value): value is string => typeof value === 'string' && value.length > 0)
 		.join(': ');
-	const detail = typeof input.command === 'string'
-		? input.command
-		: typeof input.path === 'string'
+	const environment = main.name === 'bash' ? Object.entries(input.env ?? {}).map(([key, value]) => `${key}=${JSON.stringify(value)}`) : [];
+	const detail = typeof input.command === 'string' && !/^(?:bot$|mcp__|mdl__)/.test(main.name)
+		? [...environment, input.command].join('\n')
+		: typeof input.path === 'string' && (['read', 'write', 'edit'].includes(main.name) || Object.keys(input).length === 1)
 			? input.path
-			: typeof input.directory === 'string'
-				? input.directory
-				: (main.name !== 'bot' && processPayload) || JSON.stringify(input, null, 2);
+			: processPayload || JSON.stringify(input, null, 2);
 	const lines = detail.split('\n').length;
 	const collapsed = !expanded && (lines > 5 || detail.length > 400);
 	const action = t(`toolPermission.actions.${main.name}`, {
-		defaultValue: TOOL_ACTIONS[main.name] ?? `use ${main.name}`,
+		defaultValue: TOOL_ACTIONS[main.name] ?? t('toolPermission.useTool', { name: main.name }),
 	});
 	const sensitiveOperation = permission.reason === 'sensitive_operation';
 	const hostExecution = permission.reason === 'host_execution';

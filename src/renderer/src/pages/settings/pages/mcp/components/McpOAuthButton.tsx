@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Check, KeyRound } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
@@ -11,9 +12,11 @@ export function McpOAuthButton({
 	readonly id: string;
 	readonly beforeStart?: () => Promise<void>;
 }): React.JSX.Element {
+	const { t } = useTranslation();
 	const [phase, setPhase] = useState<Phase>('idle');
 	const [error, setError] = useState<string | null>(null);
 	const [authenticated, setAuthenticated] = useState<boolean | null>(null);
+	const [again, setAgain] = useState(false);
 
 	useEffect(() => {
 		let cancelled = false;
@@ -35,7 +38,7 @@ export function McpOAuthButton({
 		setPhase('busy');
 		try {
 			await beforeStart?.();
-			await window.mcp.oauthStart(id);
+			await (again ? window.mcp.oauthStart(id, true) : window.mcp.oauthStart(id));
 			setAuthenticated(true);
 			setPhase('done');
 		} catch (err) {
@@ -48,17 +51,18 @@ export function McpOAuthButton({
 		return (
 			<div className="flex items-center gap-1.5 text-13 text-muted-foreground">
 				<Check className="size-3.5 text-primary" />
-				Authenticated
+				{t('settings.mcp.authenticated', 'Authenticated')}
 				<Button
 					type="button"
 					variant="ghost"
 					size="sm"
 					onClick={() => {
+						setAgain(true);
 						setAuthenticated(false);
 						setPhase('idle');
 					}}
 				>
-					Re-authenticate
+					{t('settings.mcp.reauthenticate', 'Re-authenticate')}
 				</Button>
 			</div>
 		);
@@ -75,10 +79,10 @@ export function McpOAuthButton({
 			>
 				<KeyRound className="size-3.5" />
 				{phase === 'busy'
-					? 'Connecting'
+					? t('settings.mcp.status.connecting', 'Connecting')
 					: authenticated === null
-						? 'Checking authentication'
-						: 'Connect with OAuth'}
+						? t('settings.mcp.checkingAuthentication', 'Checking authentication')
+						: t('settings.mcp.connectOAuth', 'Connect with OAuth')}
 			</Button>
 			{error && <p className="text-13 text-destructive">{error}</p>}
 		</div>

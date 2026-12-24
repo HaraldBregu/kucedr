@@ -7,7 +7,7 @@ export const confirmTool: Tool = {
 	name: 'Confirm action',
 	category: 'core',
 	description:
-		'Answer the approval that is waiting for the user. Call it only after you asked the user aloud and they clearly said yes or no; never to decide for them. It does nothing when no approval is waiting.',
+		'Answer the approval that is waiting for the user. Call it only after you asked the user aloud and they clearly said yes or no; never to decide for them. It does nothing when no approval is waiting. Some approvals can only be settled with a button on the approval card; it then says so, and you tell the user to press it.',
 	schema: {
 		type: 'object',
 		properties: {

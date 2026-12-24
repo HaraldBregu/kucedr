@@ -20,7 +20,7 @@ This reference describes the current checkout; see [Development](DEVELOPMENT.md)
 
 The renderer invokes preload methods rather than importing Node filesystem or provider SDKs.
 Main services publish state through the event bus and IPC. Window closure cancels associated
-agent/coding work and voice activity. Shutdown stops terminals and agent work, closes windows,
+chats and voice activity. Shutdown stops terminals and agent work, closes windows,
 settles backup operations, and then destroys the cloud-record and account services. What bots do in the
 agents daemon outlives the app and is followed again at the next start; see
 [Agents daemon](TERMINAL.md#agents-daemon).

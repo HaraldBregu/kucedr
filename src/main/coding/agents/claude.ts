@@ -17,12 +17,13 @@ import {
 } from '@anthropic-ai/claude-agent-sdk';
 import type { CodingFile, CodingModel, CodingUsage } from '../../../shared/coding_types';
 import { TOOLS_SERVER } from '../../../shared/hook';
-import type { AgentModule, HostIO, HostTools, SdkAdapter } from '../host/protocol';
+import type { AgentModule, HostIO, HostRun, HostTools, SdkAdapter } from '../host/protocol';
 import { callTool } from '../host/tools';
 import { anthropicClient } from '../../shared/anthropic_client';
 import { mountSkills } from '../skills/mount';
 import { installed } from './installed';
 import { hidden } from './hidden';
+import { phrase } from '../../phrase';
 
 // Skill loads the instructions of one of Kucedr's skills; what a skill then runs asks like any command.
 const READ_ONLY = ['Read', 'Grep', 'Glob', 'Skill'];
@@ -47,9 +48,6 @@ const TOOLS = [
 const EDITS = ['Edit', 'Write', 'MultiEdit', 'NotebookEdit'];
 
 const executable = (): string => installed('claude');
-
-const ACCOUNT = 'Claude account';
-const API_KEY = 'Anthropic API key';
 
 const config = (home: string): string => path.join(home, 'config');
 
@@ -132,7 +130,7 @@ const ask = async (io: HostIO, question: string, options?: string[]): Promise<st
 		questions: [{ id: 'answer', question, ...(options ? { options } : { secret: true, provider: 'anthropic' }) }],
 	});
 	const answer = response.answers?.answer;
-	if (!response.approved || !answer) throw new Error('Sign-in cancelled.');
+	if (!response.approved || !answer) throw new Error(phrase('agentSignInCancelled'));
 	return answer;
 };
 
@@ -141,10 +139,11 @@ const ask = async (io: HostIO, question: string, options?: string[]): Promise<st
 // what it gets; Kucedr never sees it. The API key goes to Kucedr's credentials.
 // ponytail: no pasted code for a browser on another machine; add it when someone signs in over SSH.
 const login: AgentModule['login'] = async (home, _apiKey, io) => {
-	if ((await ask(io, 'Sign in to Claude with', [ACCOUNT, API_KEY])) === API_KEY)
-		return { configured: true, type: 'api_key', source: 'anthropic', apiKey: await ask(io, 'Paste your Anthropic API key.') };
+	const key = phrase('agentKeyOf', { name: 'Anthropic' });
+	if ((await ask(io, phrase('agentSignInWith', { name: 'Claude' }), [phrase('agentAccount', { name: 'Claude' }), key])) === key)
+		return { configured: true, type: 'api_key', source: 'anthropic', apiKey: await ask(io, phrase('agentPasteKey', { name: 'Anthropic' })) };
 	await cli(home, ['auth', 'login', '--claudeai'], io.signal).catch((error: { stderr?: string }) => {
-		throw new Error(error.stderr?.trim().split('\n').at(-1) || 'Claude sign-in failed.');
+		throw new Error(error.stderr?.trim().split('\n').at(-1) || phrase('agentSignInFailed', { name: 'Claude' }));
 	});
 	return { configured: true, type: 'oauth', source: 'claude.ai' };
 };
@@ -155,12 +154,12 @@ const logout: AgentModule['logout'] = async (home) => {
 
 // The project's CLAUDE.md files, from the folder up to the home folder, read as text: loading them
 // through Claude's project settings would also run the repo's hooks and honor its permission rules.
-const memory = async (cwd: string): Promise<string> => {
+const memory = async (run: HostRun): Promise<string> => {
 	const parts: string[] = [];
 	const home = homedir();
-	for (let folder = cwd; folder !== home && folder !== path.dirname(folder); folder = path.dirname(folder))
+	for (let folder = run.cwd; folder !== home && folder !== path.dirname(folder); folder = path.dirname(folder))
 		for (const file of [path.join(folder, 'CLAUDE.md'), path.join(folder, '.claude', 'CLAUDE.md')]) {
-			const text = (await readFile(file, 'utf8').catch(() => '')).trim();
+			const text = hidden(run, file) ? '' : (await readFile(file, 'utf8').catch(() => '')).trim();
 			if (text) parts.unshift(`Contents of ${file} (project instructions, checked into the codebase):\n\n${text}`);
 		}
 	return parts.join('\n\n');
@@ -255,7 +254,7 @@ const runClaude: SdkAdapter = async (run, io) => {
 			await new Promise<void>((resolve) => (wake = resolve));
 		}
 	}
-	const append = [await memory(run.cwd), run.system].filter(Boolean).join('\n\n');
+	const append = [await memory(run), run.system].filter(Boolean).join('\n\n');
 	const skills = await mountSkills('claude', run.home, run.skills ?? []);
 	const tools = new Map<string, string>();
 	const paths = new Map<string, string>();
@@ -338,8 +337,9 @@ const runClaude: SdkAdapter = async (run, io) => {
 				}
 				if (run.readOnly) return { behavior: 'deny', message: 'This session is read only.' };
 				if (run.plan && (toolName === 'Bash' || EDITS.includes(toolName))) return { behavior: 'deny', message: 'Plan mode is on: nothing is changed. Put it in your plan.' };
-				const command = input.command ?? input.file_path ?? input.notebook_path ?? input.path ?? input.url ?? input.query ?? JSON.stringify(input);
-				const approved = await io.approve(toolName, { command: typeof command === 'string' ? command : toolName });
+				const command =
+					input.command ?? input.file_path ?? input.notebook_path ?? input.path ?? input.url ?? input.query ?? input.prompt;
+				const approved = await io.approve(toolName, { command: typeof command === 'string' ? command : JSON.stringify(input) });
 				return approved ? { behavior: 'allow', updatedInput: input } : { behavior: 'deny', message: 'The user declined this.' };
 			},
 		},
@@ -435,10 +435,10 @@ const runClaude: SdkAdapter = async (run, io) => {
 		}
 	}
 	clearTimeout(grace);
-	if (io.signal.aborted || !result) throw new Error('Claude run cancelled.');
+	if (io.signal.aborted || !result) throw new Error(phrase('harnessCancelled', { name: 'Claude' }));
 	if (result.subtype === 'success' && !result.is_error) return result.result;
 	if (result.subtype === 'success') throw new Error(result.result);
-	throw new Error(result.errors?.join('\n') || `Claude stopped: ${result.subtype}.`);
+	throw new Error(result.errors?.join('\n') || phrase('agentStoppedWith', { name: 'Claude', reason: result.subtype }));
 };
 
 const removeSession: AgentModule['deleteSession'] = async (home, id) => {

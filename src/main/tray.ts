@@ -73,7 +73,8 @@ export class Tray {
 	 * Rebuild the context menu (useful for updating dynamic labels)
 	 */
 	updateContextMenu(): void {
-		this.buildContextMenu();
+		if (process.platform === 'linux') void this.refreshMicrophoneInputs().then(() => this.buildContextMenu());
+		else this.buildContextMenu();
 	}
 
 	private showContextMenu(): void {
@@ -136,5 +137,6 @@ export class Tray {
 				click: () => this.callbacks.onQuit(),
 			},
 		]);
+		if (process.platform === 'linux') this.tray.setContextMenu(this.contextMenu);
 	}
 }

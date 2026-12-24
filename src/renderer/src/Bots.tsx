@@ -5,6 +5,7 @@ import { loadCatalog } from './lib/providers';
 import { Forward } from './bots/Forward';
 import { Window } from './bots/Window';
 import { AppProvider } from './contexts';
+import { holdAttachments } from './pages/home/attachments/hold';
 import { LockGate } from './lock/Gate';
 import './i18n';
 import './index.css';
@@ -35,6 +36,8 @@ const render = (): void => {
 	);
 };
 
+holdAttachments();
 void loadCatalog()
 	.catch(() => undefined)
 	.finally(render);
+window.app.onModelsChanged(() => void loadCatalog().then(render).catch(() => undefined));

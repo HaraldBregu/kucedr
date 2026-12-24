@@ -1,13 +1,16 @@
 import type { EventBus } from '../event_bus';
 import type { AppRegistry } from '../apps/app_registry';
 import type { WindowContextManager } from '../window_context';
+import { destroyRemovedApps } from '../apps/app_destroy_removed';
 import { AppChannels, PluginsChannels } from '../../shared/ipc_channels_definitions';
 import * as plugins from '../plugins';
 import { configuredPluginSettings } from '../plugins/configured';
+import { uninstallPlugin } from '../plugins/uninstall';
 import { refreshProviderCatalog } from '../models';
 import { registerCommandWithEvent, registerQueryWithEvent } from './core/gateway';
 import type { IpcModule } from './core/module';
 import { TrustedRenderer } from './core/trusted';
+import { phrase } from '../phrase';
 
 export interface PluginsIpcDependencies {
 	windows: WindowContextManager;
@@ -27,6 +30,7 @@ export class PluginsIpc implements IpcModule<PluginsIpcDependencies> {
 			eventBus.emit('plugins:changed', {});
 		};
 		plugins.watchPlugins(changed);
+		eventBus.on('plugins:restored', changed);
 
 		registerQueryWithEvent(PluginsChannels.list, (event) => {
 			trusted.assert(event);
@@ -66,7 +70,7 @@ export class PluginsIpc implements IpcModule<PluginsIpcDependencies> {
 				changed();
 				return installed;
 			} catch (error) {
-				if (controller.signal.aborted) throw new Error('Download cancelled.', { cause: error });
+				if (controller.signal.aborted) throw new Error(phrase('downloadCancelled'), { cause: error });
 				throw error;
 			} finally {
 				if (installs.get(id) === controller) installs.delete(id);
@@ -78,7 +82,7 @@ export class PluginsIpc implements IpcModule<PluginsIpcDependencies> {
 		});
 		registerCommandWithEvent(PluginsChannels.remove, async (event, id: string) => {
 			trusted.assert(event);
-			await plugins.removePlugin(id);
+			await uninstallPlugin(id);
 			changed();
 		});
 		registerCommandWithEvent(PluginsChannels.open, (event, id: string) => {
@@ -89,6 +93,7 @@ export class PluginsIpc implements IpcModule<PluginsIpcDependencies> {
 			trusted.assert(event);
 			plugins.setPluginEnabled(id, enabled);
 			changed();
+			destroyRemovedApps();
 		});
 		registerQueryWithEvent(PluginsChannels.getSettings, (event, id: string) => {
 			trusted.assert(event);

@@ -1,4 +1,5 @@
 import type { ReactElement } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import type { HomeChatMessage } from './context/state';
@@ -24,14 +25,20 @@ export function Usage({
 	className?: string;
 	ringOnly?: boolean;
 }): ReactElement {
+	const { t } = useTranslation();
 	const usage = contextTokens(messages, providerId, modelId, draft);
 	const cached = cachedPercent(messages);
 	const limit = contextWindow ?? usage.contextWindow;
 	const percent = limit ? Math.min(100, Math.round((usage.tokens / limit) * 100)) : undefined;
 	const estimated = usage.estimated || hasAttachments;
 	const label = limit
-		? `${estimated ? 'Estimated context' : 'Context'}: ${usage.tokens.toLocaleString()} / ${limit.toLocaleString()} tokens (${percent}% used)`
-		: 'Context window unavailable';
+		? t(estimated ? 'chat.usage.estimated' : 'chat.usage.context', {
+				used: usage.tokens.toLocaleString(),
+				limit: limit.toLocaleString(),
+				percent,
+				defaultValue: `${estimated ? 'Estimated context' : 'Context'}: {{used}} / {{limit}} tokens ({{percent}}% used)`,
+			})
+		: t('chat.usage.unavailable', 'Context window unavailable');
 	return (
 		<Tooltip>
 			<TooltipTrigger
@@ -49,7 +56,7 @@ export function Usage({
 								: 'text-muted-foreground'
 					)}
 					role="progressbar"
-					aria-label="Context window used"
+					aria-label={t('chat.usage.used', 'Context window used')}
 					aria-valuemin={0}
 					aria-valuemax={100}
 					aria-valuenow={percent}
@@ -82,19 +89,22 @@ export function Usage({
 				<span>{label}</span>
 				{cached.last !== undefined ? (
 					<span>
-						Cached {cached.last}% of input last turn, {cached.session}% this chat
+						{t('chat.usage.cached', {
+							last: cached.last,
+							session: cached.session,
+							defaultValue: 'Cached {{last}}% of input last turn, {{session}}% this chat',
+						})}
 					</span>
 				) : null}
 				{!usage.measured ? (
 					<span>
-						Estimate of conversation and draft; instructions and tools are included when a request
-						starts.
+						{t('chat.usage.estimateNote', 'Estimate of conversation and draft; instructions and tools are included when a request starts.')}
 					</span>
 				) : null}
 				{hasAttachments ? (
-					<span>Attachment tokens are counted after the provider processes them.</span>
+					<span>{t('chat.usage.attachmentsNote', 'Attachment tokens are counted after the provider processes them.')}</span>
 				) : null}
-				{!limit ? <span>The provider has not reported a context limit for this model.</span> : null}
+				{!limit ? <span>{t('chat.usage.noLimit', 'The provider has not reported a context limit for this model.')}</span> : null}
 			</TooltipContent>
 		</Tooltip>
 	);

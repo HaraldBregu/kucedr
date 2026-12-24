@@ -1,4 +1,5 @@
 import { useRef, useState, type ReactElement } from 'react';
+import { useTranslation } from 'react-i18next';
 import { KeyRound, LoaderCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -11,6 +12,7 @@ export function McpAuthorizationCard({
 	readonly tool: AgentToolPart;
 	readonly pending?: PendingUserInput;
 }): ReactElement | null {
+	const { t } = useTranslation();
 	const [connecting, setConnecting] = useState(false);
 	const [cancelling, setCancelling] = useState(false);
 	const [submittedAuthorization, setSubmittedAuthorization] = useState(false);
@@ -63,7 +65,7 @@ export function McpAuthorizationCard({
 		const accepted = await window.agent.respondUserInput(pending, [
 			{ questionId: 'mcp-authorization', answer },
 		]);
-		if (!accepted) setError('This authorization request is no longer active.');
+		if (!accepted) setError(t('chat.authorization.expired', 'This authorization request is no longer active.'));
 		return accepted;
 	};
 
@@ -105,17 +107,17 @@ export function McpAuthorizationCard({
 				<div className="min-w-0 space-y-1">
 					<CardTitle className="break-words text-sm">
 						{stopped
-							? 'Authorization cancelled'
+							? t('chat.authorization.cancelled', 'Authorization cancelled')
 							: failed
-								? 'Authorization failed'
-								: `Authorize ${serverName}`}
+								? t('chat.authorization.failed', 'Authorization failed')
+								: t('chat.authorization.title', { name: serverName, defaultValue: 'Authorize {{name}}' })}
 					</CardTitle>
 					<p className="text-xs text-muted-foreground">
-						{stopped
-							? 'This request has stopped.'
-							: failed
-								? 'No authorization was saved.'
-								: 'Authentication is required to continue.'}
+						{stopped && input?.force === true
+							? t('chat.authorization.stopped', 'This request has stopped.')
+							: stopped || failed
+								? t('chat.authorization.notSaved', 'No authorization was saved.')
+								: t('chat.authorization.required', 'Authentication is required to continue.')}
 					</p>
 				</div>
 			</CardHeader>
@@ -123,8 +125,8 @@ export function McpAuthorizationCard({
 				<CardContent className="space-y-3 px-4 pb-4 pl-16 text-sm">
 					<p className="text-xs text-muted-foreground">
 						{toolName
-							? `After authorization, ${toolName} will be retried automatically.`
-							: 'After authorization, the tool call will be retried automatically.'}
+							? t('chat.authorization.retryNamed', { name: toolName, defaultValue: 'After authorization, {{name}} will be retried automatically.' })
+							: t('chat.authorization.retry', 'After authorization, the tool call will be retried automatically.')}
 					</p>
 					<div className="flex flex-wrap items-center gap-2">
 						<Button
@@ -134,7 +136,7 @@ export function McpAuthorizationCard({
 							onClick={() => void authorize()}
 						>
 							{connecting && <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />}
-							{connecting ? 'Waiting for authorization…' : 'Authorize'}
+							{connecting ? t('chat.authorization.waiting', 'Waiting for authorization…') : t('chat.authorization.authorize', 'Authorize')}
 						</Button>
 						<Button
 							type="button"
@@ -143,7 +145,7 @@ export function McpAuthorizationCard({
 							disabled={cancelling}
 							onClick={() => void cancel()}
 						>
-							Cancel
+							{t('common.cancel', 'Cancel')}
 						</Button>
 					</div>
 					{error && (

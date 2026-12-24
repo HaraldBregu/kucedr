@@ -1,4 +1,5 @@
 import { type ComponentProps, type ReactElement } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Maximize } from 'lucide-react';
 import {
 	VideoPlayer as VideoPlayerRoot,
@@ -23,6 +24,7 @@ export function VideoPlayer({
 	preload = 'metadata',
 	...props
 }: VideoPlayerProps): ReactElement {
+	const { t } = useTranslation();
 	return (
 		<VideoPlayerRoot
 			className={cn(
@@ -48,8 +50,8 @@ export function VideoPlayer({
 							variant="ghost"
 							size="icon"
 							className="size-auto self-stretch rounded-none border-0 bg-background p-2.5 text-foreground hover:bg-accent hover:text-accent-foreground"
-							aria-label="Open video"
-							title="Open video"
+							aria-label={t('player.openVideo', 'Open video')}
+							title={t('player.openVideo', 'Open video')}
 							onClick={onOpenFile}
 						>
 							<Maximize className="size-5" />

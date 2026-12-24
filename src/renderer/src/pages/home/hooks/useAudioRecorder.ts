@@ -1,3 +1,4 @@
+import i18next from 'i18next';
 import { getMicrophoneConstraints } from '@/lib/microphone/constraints';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CLOCK_INTERVAL_MS, ensureAppMicrophoneAccess } from './audio';
@@ -78,11 +79,11 @@ async function queryMicrophonePermission(): Promise<AudioRecorderPermissionState
 function recorderErrorMessage(error: unknown): string {
 	if (error instanceof DOMException) {
 		if (error.name === 'NotAllowedError' || error.name === 'SecurityError') {
-			return 'Microphone access is blocked. Allow microphone access and try again.';
+			return i18next.t('voice.errors.blocked', 'Microphone access is blocked. Allow microphone access and try again.');
 		}
 
 		if (error.name === 'NotFoundError' || error.name === 'DevicesNotFoundError') {
-			return 'No microphone was found.';
+			return i18next.t('voice.errors.missing', 'No microphone was found.');
 		}
 	}
 
@@ -90,7 +91,7 @@ function recorderErrorMessage(error: unknown): string {
 		return error.message;
 	}
 
-	return 'Audio recording failed.';
+	return i18next.t('voice.errors.recording', 'Audio recording failed.');
 }
 
 function stopStream(stream: MediaStream | null): void {
@@ -112,6 +113,7 @@ export function useAudioRecorder() {
 	const [stream, setStream] = useState<MediaStream | null>(null);
 
 	const recorderRef = useRef<MediaRecorder | null>(null);
+	const startRunRef = useRef(0);
 	const streamRef = useRef<MediaStream | null>(null);
 	const chunksRef = useRef<Blob[]>([]);
 	const startedAtMsRef = useRef(0);
@@ -159,10 +161,12 @@ export function useAudioRecorder() {
 		if (!canRecordAudio()) {
 			setPermissionState('unsupported');
 			setStatus('error');
-			setErrorMessage('Audio recording is not supported in this environment.');
+			setErrorMessage(i18next.t('voice.errors.recordingUnsupported', 'Audio recording is not supported in this environment.'));
 			return false;
 		}
 
+		const runId = startRunRef.current + 1;
+		startRunRef.current = runId;
 		setStatus('checking-permission');
 		setErrorMessage(null);
 		setElapsedMs(0);
@@ -171,7 +175,7 @@ export function useAudioRecorder() {
 			const nextPermissionState = await queryMicrophonePermission();
 			setPermissionState(nextPermissionState);
 			if (nextPermissionState === 'denied') {
-				throw new Error('Microphone access is blocked. Allow microphone access and try again.');
+				throw new Error(i18next.t('voice.errors.blocked', 'Microphone access is blocked. Allow microphone access and try again.'));
 			}
 
 			await ensureAppMicrophoneAccess();
@@ -182,11 +186,15 @@ export function useAudioRecorder() {
 					noiseSuppression: true,
 				}),
 			});
+			if (startRunRef.current !== runId) {
+				stopStream(stream);
+				return true;
+			}
+			streamRef.current = stream;
 			const mimeType = supportedMimeType();
 			const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
 
 			recorderRef.current = recorder;
-			streamRef.current = stream;
 			setStream(stream);
 			chunksRef.current = [];
 			startedAtMsRef.current = Date.now();
@@ -197,7 +205,7 @@ export function useAudioRecorder() {
 
 			recorder.onerror = (): void => {
 				setStatus('error');
-				setErrorMessage('Audio recording failed.');
+				setErrorMessage(i18next.t('voice.errors.recording', 'Audio recording failed.'));
 			};
 
 			recorder.onstop = (): void => {
@@ -242,6 +250,7 @@ export function useAudioRecorder() {
 			startClock();
 			return true;
 		} catch (error) {
+			if (startRunRef.current !== runId) return true;
 			resetRecorder();
 			setStatus('error');
 			setErrorMessage(recorderErrorMessage(error));
@@ -271,6 +280,7 @@ export function useAudioRecorder() {
 	}, [resetRecorder, stopClock]);
 
 	const cancel = useCallback(async (): Promise<void> => {
+		startRunRef.current += 1;
 		const recorder = recorderRef.current;
 		if (!recorder || recorder.state === 'inactive') {
 			resetRecorder();
@@ -296,6 +306,7 @@ export function useAudioRecorder() {
 
 	useEffect(() => {
 		return () => {
+			startRunRef.current += 1;
 			const recorder = recorderRef.current;
 			stopClock();
 			if (recorder && recorder.state !== 'inactive') {

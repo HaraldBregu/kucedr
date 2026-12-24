@@ -1,3 +1,5 @@
+import { phrase } from '../../../phrase';
+
 export function realtimeVoiceCloseError(
 	code: unknown,
 	reason: unknown,
@@ -20,6 +22,6 @@ export function realtimeVoiceCloseError(
 					: '';
 	const closeReason = rawReason.trim();
 	if (closeCode === 1000 && !closeReason) return null;
-	const detail = closeReason || (closeCode ? `code ${closeCode}` : 'unexpectedly');
+	const detail = closeReason || (closeCode ? phrase('closeCode', { closeCode }) : phrase('closeUnexpected'));
 	return new Error(`${fallback} (${detail}).`);
 }

@@ -7,6 +7,7 @@ import type { IDisposable, IPtyForkOptions } from 'node-pty';
 import type { FromChild, HostChild } from '../coding/host/protocol';
 import type { HookAnswer } from '../tasks/tasks_hook_state';
 import type { Pty } from '../terminal/pty';
+import { phrase } from '../phrase';
 
 // A program the daemon runs: meta is what the app gave it to know the program by when it starts again.
 export interface HeldPty {
@@ -82,7 +83,7 @@ export class AgentsDaemon {
 
 	// The programs the daemon runs from an earlier start of the app; a daemon that went away is started again.
 	connect(): Promise<readonly HeldPty[]> {
-		if (this.closed) return Promise.reject(new Error('The app is closing.'));
+		if (this.closed) return Promise.reject(new Error(phrase('appIsClosing')));
 		this.connecting ??= this.open().catch((error: unknown) => {
 			this.connecting = undefined;
 			throw error;
@@ -222,7 +223,7 @@ export class AgentsDaemon {
 			if (!socket) {
 				// The next try starts another, and one that came up late would run beside it.
 				started.kill();
-				throw new Error('The agents daemon did not start.');
+				throw new Error(phrase('daemonNotStarted'));
 			}
 		}
 		this.socket = socket;
@@ -256,12 +257,12 @@ export class AgentsDaemon {
 			socket.on('close', () => {
 				clearTimeout(timer);
 				if (this.closed) return;
-				reject(new Error('The agents daemon did not answer.'));
+				reject(new Error(phrase('daemonNoAnswer')));
 				this.connecting = undefined;
 				this.socket = undefined;
 				this.port = undefined;
 				for (const id of [...this.listeners.keys()]) this.exited(id, { exitCode: 1, signal: 9 });
-				for (const { reject: fail } of this.waiting.values()) fail(new Error('The agents daemon closed.'));
+				for (const { reject: fail } of this.waiting.values()) fail(new Error(phrase('daemonClosed')));
 				this.waiting.clear();
 				const turns = [...this.turns.values()];
 				this.turns.clear();

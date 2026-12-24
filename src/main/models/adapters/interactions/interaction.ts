@@ -1,3 +1,5 @@
+import { phrase } from '../../../phrase';
+
 export type InteractionContent = {
 	type?: string;
 	data?: string;
@@ -24,15 +26,15 @@ export async function requestInteraction(
 		body: JSON.stringify(body),
 	});
 	if (response.status === 401 || response.status === 403)
-		throw new errors.auth(`${provider.name}: authentication failed.`);
+		throw new errors.auth(phrase('authFailed', { name: provider.name }));
 	if (!response.ok)
 		throw new errors.request(
-			`${provider.name} request failed (${response.status}): ${await response.text()}`
+			phrase('providerRequestFailed', { name: provider.name, status: response.status, value: await response.text() })
 		);
 	const interaction = (await response.json()) as Interaction;
 	if (interaction.error || ['failed', 'cancelled', 'incomplete'].includes(interaction.status ?? ''))
 		throw new errors.request(
-			`${provider.name}: generation failed. ${interaction.error?.message ?? interaction.status ?? ''}`.trim()
+			phrase('generationFailedWhy', { name: provider.name, message: interaction.error?.message ?? interaction.status ?? '' }).trim()
 		);
 	return (
 		interaction.steps

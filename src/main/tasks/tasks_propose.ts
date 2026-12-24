@@ -16,10 +16,16 @@ export async function propose(
 	await pruneProposals();
 	const source = resolveWorkspace(schedule.workspaceId ?? DEFAULT_WORKSPACE).files;
 	const dir = proposalDir(schedule.id, id);
-	const files = await prepare(source, dir);
+	const free = { tokens: 0, costMicros: 0, unknownCalls: 0 };
+	let files: string;
+	try {
+		files = await prepare(source, dir);
+	} catch (error) {
+		return { error: error instanceof Error ? error.message : String(error), usage: free };
+	}
 	if (signal.aborted) {
 		await fs.rm(dir, { recursive: true, force: true });
-		return { cancelled: true, usage: { tokens: 0, costMicros: 0, unknownCalls: 0 } };
+		return { cancelled: true, usage: free };
 	}
 	const result = await run(schedule, signal, { files }).catch(
 		(error): TaskRunResult => ({ error: error instanceof Error ? error.message : String(error) })

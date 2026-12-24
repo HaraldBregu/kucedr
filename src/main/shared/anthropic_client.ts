@@ -11,7 +11,7 @@ export function anthropicClient(options: {
 		...options,
 		authToken: null,
 		defaultHeaders: {
-			...envHeaders('ANTHROPIC_CUSTOM_HEADERS'),
+			...(options.baseURL || !process.env.ANTHROPIC_BASE_URL ? envHeaders('ANTHROPIC_CUSTOM_HEADERS') : {}),
 			'x-api-key': options.apiKey,
 			'anthropic-version': '2023-06-01',
 		},

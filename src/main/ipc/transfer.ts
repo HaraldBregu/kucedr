@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 
 import { resolveWorkspaceFile } from './workspace';
+import { phrase } from '../phrase';
 
 // ponytail: relative Markdown links to files left behind are not rewritten
 export async function transferWorkspaceEntry(
@@ -15,13 +16,13 @@ export async function transferWorkspaceEntry(
 	const resolvedRoot = await fs.realpath(root);
 	const resolvedSource = await resolveWorkspaceFile(root, sourcePath);
 	if (path.resolve(resolvedRoot, sourcePath) !== resolvedSource) {
-		throw new Error('Workspace symlinks cannot be moved.');
+		throw new Error(phrase('symlinkMove'));
 	}
-	if (resolvedSource === resolvedRoot) throw new Error('The workspace root cannot be moved.');
+	if (resolvedSource === resolvedRoot) throw new Error(phrase('rootMove'));
 
 	const sourceStats = await fs.stat(resolvedSource);
 	if (!sourceStats.isFile() && !sourceStats.isDirectory()) {
-		throw new Error('Workspace path is not a file or folder.');
+		throw new Error(phrase('notFileOrFolder'));
 	}
 
 	const resolvedTarget = await fs.realpath(targetRoot);
@@ -30,7 +31,7 @@ export async function transferWorkspaceEntry(
 		return relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative);
 	};
 	if (inside(resolvedRoot, resolvedTarget) || inside(resolvedTarget, resolvedRoot)) {
-		throw new Error('Choose another workspace.');
+		throw new Error(phrase('otherWorkspace'));
 	}
 
 	const exists = async (candidate: string): Promise<boolean> => {
@@ -70,7 +71,7 @@ export async function transferWorkspaceEntry(
 				copied = true;
 			}
 		}
-		if (copied) await fs.cp(resolvedSource, targetPath, { recursive: true, errorOnExist: true, force: false });
+		if (copied) await fs.cp(resolvedSource, targetPath, { recursive: true, errorOnExist: true, force: false, verbatimSymlinks: true });
 	} catch (error) {
 		await fs.rm(targetPath, { recursive: true, force: true });
 		if (replaced) await fs.rename(replaced, targetPath);

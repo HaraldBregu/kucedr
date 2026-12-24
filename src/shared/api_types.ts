@@ -238,12 +238,13 @@ export interface AgentApi {
 	getWorkspaceLocation: () => Promise<string>;
 	listWorkspaceFiles: () => Promise<WorkspaceTreeEntry[]>;
 	onWorkspaceChanged: (callback: (event: WorkspaceChangeEvent) => void) => () => void;
-	readWorkspaceFile: (filePath: string) => Promise<string>;
+	readWorkspaceFile: (filePath: string, workspaceId?: string) => Promise<string>;
 	readPromptFile: (filePath: string) => Promise<Uint8Array>;
 	savePromptFile: (name: string, data: Uint8Array, sessionId: string) => Promise<string>;
 	dropPromptFile: (filePath: string) => Promise<void>;
+	holdPromptFiles: (drafts: Record<string, string[]>, anonymous: Record<string, string[]>) => void;
 	readWorkspaceAsset: (filePath: string) => Promise<WorkspaceAsset>;
-	writeWorkspaceFile: (filePath: string, content: string) => Promise<void>;
+	writeWorkspaceFile: (filePath: string, content: string, workspaceId?: string) => Promise<void>;
 	writeWorkspaceMarkdown: (filePath: string, content: string) => Promise<void>;
 	importWorkspaceAsset: (documentPath: string, name: string, data: Uint8Array) => Promise<string>;
 	cleanWorkspaceAssets: (documentPath: string) => Promise<number>;

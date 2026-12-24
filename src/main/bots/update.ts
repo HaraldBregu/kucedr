@@ -3,11 +3,12 @@ import { checkBot } from './check';
 import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
 import { botStore } from './store';
 import { nameTaken } from './taken';
+import { phrase } from '../phrase';
 
 export function updateBot(id: string, input: BotInput): Bot {
 	const bots = botStore().get('bots');
 	const current = bots.find((bot) => bot.id === id);
-	if (!current) throw new Error('Bot not found.');
+	if (!current) throw new Error(phrase('botNotFound'));
 	const bot: Bot = {
 		...checkBot(input),
 		id,
@@ -17,9 +18,9 @@ export function updateBot(id: string, input: BotInput): Bot {
 		createdAt: current.createdAt,
 	};
 	if (bot.tasks?.some((task) => task.trigger?.kind === 'event' && task.trigger.bot === id))
-		throw new Error('A bot cannot wait for itself: its own work never starts its tasks.');
+		throw new Error(phrase('botWaitsSelf'));
 	if (nameTaken(bots, current.workspace ?? DEFAULT_WORKSPACE, bot.name, id))
-		throw new Error(`A bot named "${bot.name}" already exists in this workspace.`);
+		throw new Error(phrase('botNameTaken', { name: bot.name }));
 	botStore().set('bots', bots.map((item) => (item.id === id ? bot : item)));
 	return bot;
 }

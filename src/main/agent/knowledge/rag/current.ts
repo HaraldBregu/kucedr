@@ -1,5 +1,6 @@
 import type { RagConfiguration } from '../../../../shared/rag_types';
 import { getRagConfiguration } from './rag_store';
+import { phrase } from '../../../phrase';
 
 export function assertRagCurrent(configuration: RagConfiguration): void {
 	const current = getRagConfiguration();
@@ -12,6 +13,6 @@ export function assertRagCurrent(configuration: RagConfiguration): void {
 		current.databaseId !== configuration.databaseId ||
 		JSON.stringify(current.folders) !== JSON.stringify(configuration.folders)
 	) {
-		throw new Error('Knowledge settings changed. Run indexing again with the selected settings.');
+		throw new Error(phrase('knowledgeSettingsChanged'));
 	}
 }

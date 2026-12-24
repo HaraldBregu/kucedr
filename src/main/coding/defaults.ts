@@ -1,5 +1,6 @@
 import type { CodingSettings } from '../../shared/coding_types';
 import { codingHarnesses } from './harnesses';
+import { phrase } from '../phrase';
 
 export function codingDefaults(runtime?: string): CodingSettings {
 	const harnesses = codingHarnesses();
@@ -7,7 +8,7 @@ export function codingDefaults(runtime?: string): CodingSettings {
 		harnesses.find((item) => item.info.id === runtime) ??
 		harnesses.find((item) => item.default) ??
 		harnesses[0];
-	if (!selected) throw new Error('No coding harness is installed.');
+	if (!selected) throw new Error(phrase('codingNone'));
 	return {
 		runtime: selected.info.id,
 		providerId: selected.info.provider.id,

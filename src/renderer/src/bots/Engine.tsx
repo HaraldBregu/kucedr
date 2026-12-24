@@ -5,7 +5,7 @@ import type { Bot, BotInput } from '@shared/bot';
 import type { CodingThinkingLevel } from '@shared/coding_types';
 import { ModelProviderSelect } from '@/components/model-provider-select';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { providerIdsFor, providerModels } from '@/lib/providers';
+import { providerIdsFor, providerModels, providers } from '@/lib/providers';
 import { useAgents } from '@/pages/home/bots/agents';
 import { useClaude } from '@/pages/home/bots/claude';
 import { codingLevels } from '@/pages/home/effort/coding';
@@ -25,6 +25,7 @@ export function Engine({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: 
 	// The app's model, shown for a bot that has none of its own.
 	const [fallback, setFallback] = useState({ providerId: '', modelId: '' });
 	const [error, setError] = useState('');
+	const catalog = providers();
 
 	useEffect(() => setAsked(0), [bot.id]);
 
@@ -37,7 +38,7 @@ export function Engine({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: 
 		return () => {
 			active = false;
 		};
-	}, []);
+	}, [catalog]);
 
 	useEffect(() => {
 		let active = true;

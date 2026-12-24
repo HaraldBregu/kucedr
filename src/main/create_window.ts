@@ -24,6 +24,7 @@ const START_WINDOW_HEIGHT = 680;
 export class Main {
 	private window: BrowserWindow | null = null;
 	private start: BrowserWindow | null = null;
+	private route: string | null = null;
 	private readonly appWindows = new Set<BrowserWindow>();
 	private onWindowVisibilityChange?: () => void;
 
@@ -222,9 +223,10 @@ export class Main {
 			this.createLauncherWindow({
 				closeToTray: true,
 				workspaceId: this.lastWorkspace(),
-				content: { hash: 'home' },
+				content: { hash: this.route ?? 'home' },
 			});
 		}
+		this.route = null;
 		start?.close();
 	}
 
@@ -242,7 +244,8 @@ export class Main {
 	showRoute(route: string): void {
 		const win = this.getPreferredWindow();
 		if (!win) {
-			this.createLauncherWindow({ closeToTray: true, content: { hash: route } });
+			this.route = route;
+			this.create();
 			return;
 		}
 
@@ -283,6 +286,7 @@ export class Main {
 	}
 
 	createAdditionalWindow(workspaceId?: string): BrowserWindow {
+		if (this.start && !this.start.isDestroyed()) return this.create();
 		return this.createLauncherWindow({ workspaceId });
 	}
 

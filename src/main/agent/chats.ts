@@ -9,6 +9,7 @@ import {
 	createSessionState,
 	init,
 	loadMessages,
+	persist,
 	renameSession as renameStoredSession,
 	pinSession as pinStoredSession,
 	moveSession as moveStoredSession,
@@ -31,11 +32,13 @@ import { lastModel } from './session/last_model';
 import { pendingModels } from './session/session_pending_models';
 import { sessionModel } from './session/session_session_model';
 import { sessionStarter } from './session/session_starter';
+import { storeTitle } from './session/session_store_title';
 import { setSessionModel } from './session/session_set_session_model';
 import { sessionType } from './session/session_session_type';
 import { toHistoryMessages } from './session/session_to_history_messages';
 import type { HeldMemory } from './runner/run_held_memory';
 import { stream } from './runner/run_stream';
+import { modelUnavailable } from './runner/unavailable';
 import type { RunParts } from './runner/parts';
 import { runtimeEventToAgentEvents } from './runner/run_agent_events';
 import { normalizeStopReason } from './runner/run_stop_reason';
@@ -59,6 +62,7 @@ import { AgentChannels } from '../../shared/ipc_channels_definitions';
 import { formatReplyMessage } from '../../shared/reply';
 import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
 import { toError } from '../ipc/core/error';
+import { said } from '../memory/said';
 import { AgentRunScheduler, type AgentRunPriority } from './agent_scheduler';
 import { KeyedLimiter } from './limiter';
 import { KeyedMutex } from './mutex';
@@ -72,6 +76,7 @@ import {
 	type AgentRunOutcome,
 	type AgentRunRecord,
 } from './state';
+import { getResolvedProvider } from '../settings_store';
 import { getModelId, getProviderId } from './agent_store';
 import { getAgentProfileModel } from './agent_profiles';
 import { chatRoute } from './chat_route';
@@ -89,6 +94,8 @@ import { workspaceScope } from '../workspaces/scope';
 import { sendToWorkspace } from '../workspaces/send';
 import type { Workspace } from '../workspaces/types';
 import { scrub } from '../shield/scrub';
+import { phrase } from '../phrase';
+
 
 const RUN_PRIORITIES: Record<SessionCategory, AgentRunPriority> = {
 	main: 'high',
@@ -213,7 +220,7 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 		const category = AGENT_CATEGORIES[normalizedAgentId] ?? 'main';
 		const workspace = currentWorkspace();
 		if (workspace.id !== DEFAULT_WORKSPACE && !existsSync(workspace.files))
-			throw new Error('This workspace folder was not found. Locate it to continue.');
+			throw new Error(phrase('workspaceFolderMissing'));
 		const sessionId = resolveSessionId(
 			options.sessionId,
 			workspace.sessions,
@@ -310,7 +317,7 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 			? capabilities
 				? preflightPromptAttachments(options.files, capabilities)
 				: (() => {
-						throw new Error('Attachments require a valid configured prompt model.');
+						throw new Error(phrase('attachmentsNeedModel'));
 					})()
 			: [];
 		return {
@@ -382,10 +389,21 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 			if (controller.signal.aborted) return { text: '', stopReason: 'cancelled' };
 			plan = this.plan(record);
 			const { input, memory, budget, parts, unlimited, events: own } = plan;
+			if (
+				!own &&
+				request.category === 'main' &&
+				request.windowId !== undefined &&
+				!(input.model && getResolvedProvider(input.providerId))
+			)
+				throw modelUnavailable(input.providerId, input.model);
 			init(
 				session,
 				this.config,
-				options.reuseLastUserMessage ? { ...input, message: '' } : input,
+				options.reuseLastUserMessage
+					? { ...input, message: '' }
+					: options.draft
+						? { ...input, deferPersist: true }
+						: input,
 				request.category,
 				this.sessions
 			);
@@ -400,8 +418,8 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 				clearTimeout(timeoutTimer);
 				if (unlimited) return;
 				timeoutTimer = awakeTimeout(
-					() => timeoutController.abort(new DOMException('Run timed out.', 'TimeoutError')),
-					10 * 60_000
+					() => timeoutController.abort(new DOMException(phrase('chatRunTimedOut'), 'TimeoutError')),
+					11 * 60_000
 				);
 			};
 			startTimeout();
@@ -438,6 +456,7 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 					result = event.result;
 					response = event.result.text || response;
 				}
+				if (event.type === 'run_started' && !input.deferPersist && session.pendingMessages) persist(session);
 
 				for (const responseEvent of runtimeEventToAgentEvents(
 					event,
@@ -445,7 +464,12 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 					request.id,
 					streamingToolArgs
 				)) {
-					this.emit(record, responseEvent);
+					this.emit(
+						record,
+						responseEvent.type === 'run_finished' && responseEvent.stopReason === 'error' && session.pendingMessages
+							? { ...responseEvent, unsaved: true }
+							: responseEvent
+					);
 				}
 			}
 			return {
@@ -461,7 +485,7 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 			if (controller.signal.aborted) {
 				return { text: response, stopReason: 'cancelled', ...(result ? { result } : {}) };
 			}
-			const cause = toError(error, 'Agent request failed.');
+			const cause = toError(error, phrase('requestFailed'));
 			failed = cause.message;
 			throw cause;
 		} finally {
@@ -470,7 +494,12 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 			record.ended?.(response, stopReason, failed);
 			if (session.id && request.category === 'main' && !isAnonymous(session.sessionsPath, session.id))
 				await plan?.keep?.(session, response).catch(() => undefined);
-			releaseSession(session);
+			try {
+				if (session.pendingMessages && failed === undefined) persist(session);
+				else if (session.pendingMessages) storeTitle(session.sessionsPath, session.id, session.messages);
+			} finally {
+				releaseSession(session);
+			}
 		}
 	}
 
@@ -488,7 +517,9 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 				: event.type === 'user_input_request'
 					? event.questions[0]?.question || 'question'
 					: event.type === 'run_finished' ||
-						  ((event.type === 'tool_call_result' || event.type === 'user_input_result') &&
+						  ((event.type === 'tool_call_result' ||
+								event.type === 'user_input_result' ||
+								event.type === 'tool_permission_result') &&
 								event.toolCallId === record.waitingCall)
 						? undefined
 						: record.waiting;
@@ -508,6 +539,12 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 				phase: 'waiting',
 				reason: event.type === 'tool_permission_request' ? 'approval' : 'question',
 			});
+	}
+
+	answered(runId: string): void {
+		const record = this.runs.get(runId);
+		if (record?.waiting === undefined || !record.waitingCall) return;
+		this.emit(record, { type: 'tool_permission_result', toolCallId: record.waitingCall, agentId: record.request.agentId, runId });
 	}
 
 	listActivity(): Record<string, { running: number; waiting: number }> {
@@ -545,8 +582,9 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 				(anywhere || record.request.workspaceId === id) &&
 				!record.responseEvents.some((event) => event.type === 'run_finished')
 		);
+		const held = active && active.lifecycle.status !== 'queued' ? active.lifecycle.session?.pendingMessages : undefined;
 		return {
-			messages: this.getLastMessages(sessionId),
+			messages: [...this.getLastMessages(sessionId), ...(held ?? []).flatMap(toHistoryMessages)],
 			...(delegatedBy ? { delegatedBy } : {}),
 			...(active
 				? {
@@ -570,18 +608,19 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 			config.workspace.id
 		);
 		if (sessionType(config.workspace.sessions, resolvedSessionId) !== 'main')
-			return Promise.reject(new Error('Only main chat sessions can be compacted.'));
+			return Promise.reject(new Error(phrase('compactMainOnly')));
 		const model = this.keepModel(resolvedSessionId);
 		return this.scheduler.run(
 			resolvedSessionId,
-			async () => {
-				const result = await compactConversation(config, resolvedSessionId, model, this.providerLimiter);
-				if (result.status === 'compacted') {
-					this.compactionFailed.delete(resolvedSessionId);
-					this.heldMemory.delete(resolvedSessionId);
-				}
-				return result;
-			},
+			() =>
+				workspaceScope.run(config.workspace, async () => {
+					const result = await compactConversation(config, resolvedSessionId, model, this.providerLimiter);
+					if (result.status === 'compacted') {
+						this.compactionFailed.delete(resolvedSessionId);
+						this.heldMemory.delete(resolvedSessionId);
+					}
+					return result;
+				}),
 			{ priority: 'high' }
 		);
 	}
@@ -633,7 +672,7 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 		return this.scheduler.run(
 			sessionId,
 			async () => renameStoredSession(sessionId, root, title),
-			{ priority: 'high' }
+			{ priority: 'high', free: true }
 		);
 	}
 
@@ -642,7 +681,7 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 		return this.scheduler.run(
 			sessionId,
 			async () => pinStoredSession(sessionId, root, pinned),
-			{ priority: 'high' }
+			{ priority: 'high', free: true }
 		);
 	}
 
@@ -650,11 +689,17 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 		const workspace = currentWorkspace();
 		const target = resolveWorkspace(workspaceId);
 		if (sessionWorkspace(workspace.sessions, sessionId) !== workspace.id)
-			return Promise.reject(new Error('Assistant session not found.'));
+			return Promise.reject(new Error(phrase('chatNotFound')));
 		return this.scheduler.run(
 			sessionId,
-			async () => moveStoredSession(sessionId, workspace.sessions, target.id),
-			{ priority: 'high' }
+			async () => {
+				if (workspace.case && workspace.memory !== target.memory)
+					await this.memories?.(target).disregard([
+						{ id: sessionId, messages: said(sessionId, workspace.sessions) },
+					]);
+				moveStoredSession(sessionId, workspace.sessions, target.id);
+			},
+			{ priority: 'high', free: true }
 		);
 	}
 
@@ -663,7 +708,7 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 		return this.scheduler.run(
 			sessionId,
 			async () => categorizeStoredSession(sessionId, root, category),
-			{ priority: 'high' }
+			{ priority: 'high', free: true }
 		);
 	}
 
@@ -672,7 +717,7 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 		return this.scheduler.run(
 			sessionId,
 			async () => archiveStoredSession(sessionId, root, archived),
-			{ priority: 'high' }
+			{ priority: 'high', free: true }
 		);
 	}
 
@@ -738,7 +783,7 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 						.catch(() => undefined);
 				return updated;
 			},
-			{ priority: 'high' }
+			{ priority: 'high', free: true }
 		);
 	}
 
@@ -760,7 +805,7 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 					rating,
 					this.sessions
 				),
-			{ priority: 'high' }
+			{ priority: 'high', free: true }
 		);
 	}
 
@@ -786,7 +831,7 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 				this.compactionFailed.delete(resolvedSessionId);
 				await memory?.remove(resolvedSessionId).catch(() => undefined);
 			},
-			{ priority: 'high' }
+			{ priority: 'high', free: true }
 		);
 	}
 
@@ -814,7 +859,7 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 				this.compactionFailed.delete(resolvedSessionId);
 				await memory?.remove(resolvedSessionId).catch(() => undefined);
 			},
-			{ priority: 'high' }
+			{ priority: 'high', free: true }
 		);
 	}
 
@@ -830,8 +875,9 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 	cancel(runId: string, windowId?: number): boolean {
 		const record = this.runs.get(runId);
 		if (!record || !this.steers(record, windowId)) return false;
-		const cancelled = cancelRun(record, new DOMException('Run cancelled.', 'AbortError'));
+		const cancelled = cancelRun(record, new DOMException(phrase('runCancelled'), 'AbortError'));
 		if (!cancelled) return false;
+		record.followUps.length = 0;
 		rejectPendingToolPermissions(runId);
 		interruptPendingUserInput(runId);
 		return true;
@@ -860,7 +906,7 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 		rejectPendingToolPermissions();
 		interruptPendingUserInput();
 		for (const record of this.runs.values()) {
-			cancelRun(record, new DOMException('Application shutting down.', 'AbortError'));
+			cancelRun(record, new DOMException(phrase('appClosing'), 'AbortError'));
 		}
 	}
 

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { FileCodeIcon, FileImageIcon, FileTextIcon, TableIcon } from 'lucide-react';
 import {
 	Attachment,
@@ -12,6 +13,7 @@ import { formatFileSize } from '../attachments/size';
 import type { UserAttachment } from '../context/state';
 
 export function Attachments({ attachments }: { readonly attachments: readonly UserAttachment[] }): React.JSX.Element {
+	const { t } = useTranslation();
 	const images = attachments.filter((attachment) => attachment.kind === 'image');
 	const files = attachments.filter((attachment) => attachment.kind !== 'image');
 	const imageColumns = Math.min(images.length, 4);
@@ -21,7 +23,7 @@ export function Attachments({ attachments }: { readonly attachments: readonly Us
 			{images.length > 0 ? (
 				<AttachmentGroup
 					role="group"
-					aria-label="Attached images"
+					aria-label={t('attachments.images', 'Attached images')}
 					className="grid max-w-full gap-0 overflow-hidden! rounded-[16px] py-0"
 					style={{
 						width: `${imageColumns * 4}rem`,
@@ -46,7 +48,7 @@ export function Attachments({ attachments }: { readonly attachments: readonly Us
 			{files.length > 0 ? (
 				<AttachmentGroup
 					role="list"
-					aria-label="Attached files"
+					aria-label={t('attachments.files', 'Attached files')}
 					className="ml-auto w-64 max-w-full flex-col gap-2 overflow-x-visible!"
 				>
 					{files.map((attachment, index) => {

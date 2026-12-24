@@ -10,7 +10,7 @@ How several main chat sessions run at the same time, what happens to a run when 
 
 ## Summary
 
-- **The main process runs chats in parallel correctly.** One run per chat, up to three at once. The saved traces hold four cases of two chats running together, and all four ended with `end_turn`.
+- **The main process runs chats in parallel correctly.** One run per chat, up to three at once, and a fourth for the user's own chat while a background task holds one of the three. The saved traces hold four cases of two chats running together, and all four ended with `end_turn`.
 - **The unfinished answers come from the renderer.** A run's life and its live stream both belong to the `useHomeAgent` instance that started it. When the Home page unmounts (opening Workspace or Settings), the hook cancels one run, and that run can belong to a chat that is not on screen. A run that survives is shown frozen when the user comes back.
 - **Switching between chats while staying on the Home page did not fail** in any text-only test. With a tool call in the run, the in-flight answer is drawn twice.
 - **Plan:** steps 1 to 3 fix every fault reproduced here and should ship together. Step 4 is recommended. Step 5 is optional cleanup.
@@ -28,7 +28,7 @@ How several main chat sessions run at the same time, what happens to a run when 
 | Piece | Where | What it does |
 | --- | --- | --- |
 | Run registry | `src/main/agent/state/` | One record per run: request, `AbortController`, every event emitted so far (`responseEvents`), status `queued` / `running` / `cancelling`. Deleted when the run completes. |
-| Scheduler | `agent_scheduler.ts`, `agent.ts:114` | One run per session id at a time. Three runs in total, shared by chats, tasks and health. Chats have priority; every fourth dequeue lets a lower priority through. |
+| Scheduler | `agent_scheduler.ts`, `agent.ts:114` | One run per session id at a time. Three runs in total, shared by chats, tasks and health, and one more for a chat while a task holds one of them. Chats have priority; every fourth dequeue lets a lower priority through. Renaming, pinning, moving, archiving, rating, editing, clearing and deleting a chat take no slot: each waits only for the run in that chat. |
 | Provider limiter | `limiter.ts`, `agent.ts:117` | Three model calls at once per provider. Subagents call `stream()` directly, so they take no scheduler slot. |
 | Resource mutex | `mutex.ts`, `runner/run_tool_call.ts:400` | Tool calls that touch the same directory run one after the other. |
 | Session lease | `session/coordinator.ts` | Clearing, deleting or editing a conversation aborts the run that holds it. |
@@ -73,7 +73,7 @@ Traces: of 354 runs, 19 ended `cancelled`. None of them coincides with a run sta
 | F4 | Med | The default session id `home` is not a UUID. Main resolves it to a real id, and `onEvent` then compares the id on screen with the resolved one and drops every event until the run ends. | `src/renderer/src/contexts/chat-session.ts:3`; `session/session_resolve_session_id.ts`; `useHomeAgent.ts:261` | S8 |
 | F5 | Med | A chat in the background that needs the user cannot say so. An approval expires after 120 s and the tool is denied; a question expires after ten minutes. The card is only inside that chat, and the sidebar shows the same shimmer as for a working run. A waiting run also holds one of the three slots. | `runner/run_tool_call.ts:308`, `:162`; `Sidebar.tsx:460` | By reading. No prompt has expired in the traces so far. |
 | F6 | Low | The fourth run queues silently. Tasks and health share the three slots. | `agent.ts:114` | S9. The longest queue delay in the traces is 43 ms. |
-| F7 | Low | Rename, pin, archive and categorize go through the run scheduler. They wait for that chat's run to end, and all of them wait while three runs are active. Each is one synchronous read and write of `info.json`. | `agent.ts:464-494` | By reading |
+| F7 | Low | Rename, pin, archive and categorize go through the run scheduler. They wait for that chat's run to end; since 2026-12-23 they no longer wait for the runs of other chats. Each is one synchronous read and write of `info.json`. | `agent.ts:464-494` | By reading |
 | F8 | Low | `listSessions` runs every 1.5 s on the main thread, which every stream shares. For a chat without a stored title it parses the whole `messages.json`. | `Sidebar.tsx:91`; `session/session_list_sessions.ts:13-36` | This profile: 37 of 59 chats, 7.9 MB, 16–23 ms per call |
 | F9 | Low | `responseEvents` keeps every delta, and each `tool_call_args_delta` carries the cumulative text. The snapshot copies all of it and the renderer replays one dispatch per event. | `agent.ts:404-407` | By reading. Same as AGENT_STATE R3 and AGENT_TURN correctness 7. |
 | F10 | Low | The trace does not say who cancelled a run, so the 19 cancelled runs cannot be split into Stop and navigation. A cancelled answer is stored as an ordinary assistant message, so after a reload nothing shows that it was cut. | `agent.ts:556-564` | Traces; S4 |

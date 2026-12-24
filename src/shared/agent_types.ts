@@ -131,6 +131,7 @@ export interface AgentRunOptions {
 	sessionId?: string;
 	workspaceId?: string;
 	reuseLastUserMessage?: boolean;
+	draft?: boolean;
 	replyTo?: string;
 	providerId?: string;
 	model?: string;
@@ -531,6 +532,7 @@ export type AgentRunStreamEvent =
 			detail?: string;
 			spoken?: boolean;
 	  }
+	| { type: 'tool_permission_result'; toolCallId: string }
 	| {
 			type: 'user_input_request';
 			requestId: string;
@@ -565,6 +567,7 @@ export type AgentRunStreamEvent =
 			stopReason: AgentRunStopReason;
 			outputChars: number;
 			usage?: AgentTokenUsage;
+			unsaved?: boolean;
 	  };
 
 export type AgentResponseEvent = AgentRunStreamEvent & {

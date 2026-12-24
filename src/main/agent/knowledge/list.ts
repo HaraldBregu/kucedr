@@ -5,6 +5,7 @@ import { lstat, opendir } from 'node:fs/promises';
 import path from 'node:path';
 import { validateFilePath } from '../files/validate';
 import { KNOWLEDGE_MAX_DEPTH, KNOWLEDGE_MAX_ENTRIES } from './limits';
+import { phrase } from '../../phrase';
 
 export async function listKnowledgeFiles(
 	root: string,
@@ -23,28 +24,41 @@ export async function listKnowledgeFiles(
 	const pending = [{ relative: '', depth: 0 }];
 	const files: string[] = [];
 	if (++budget.entries > KNOWLEDGE_MAX_ENTRIES)
-		throw new Error('Knowledge folder exceeds the entry limit.');
+		throw new Error(phrase('knowledgeEntryLimit'));
 	while (pending.length > 0) {
 		signal?.throwIfAborted();
 		const current = pending.pop()!;
-		if (current.depth > KNOWLEDGE_MAX_DEPTH)
-			throw new Error('Knowledge folder exceeds the depth limit.');
-		const directory = path.join(canonicalRoot, current.relative);
-		const identity = JSON.stringify(validateFilePath(directory));
-		const handle = await opendir(directory);
-		for await (const entry of handle) {
+		const shown = path.join(path.basename(canonicalRoot), current.relative);
+		if (current.depth > KNOWLEDGE_MAX_DEPTH) {
+			skipped.push({ path: shown, reason: 'limit' });
+			continue;
+		}
+		try {
+			const directory = path.join(canonicalRoot, current.relative);
+			const identity = JSON.stringify(validateFilePath(directory));
+			const handle = await opendir(directory);
+			for await (const entry of handle) {
+				signal?.throwIfAborted();
+				if (entry.name.startsWith('.') || entry.name === 'node_modules') continue;
+				if (++budget.entries > KNOWLEDGE_MAX_ENTRIES)
+					throw new Error(phrase('knowledgeEntryLimit'));
+				const relative = path.join(current.relative, entry.name);
+				const stat = await lstat(path.join(canonicalRoot, relative)).catch(
+					(error: NodeJS.ErrnoException) => {
+						if (error.code !== 'ENOENT') throw error;
+					}
+				);
+				if (stat?.isSymbolicLink())
+					skipped.push({ path: path.join(shown, entry.name), reason: 'symlink' });
+				else if (stat?.isDirectory()) pending.push({ relative, depth: current.depth + 1 });
+				else if (stat?.isFile()) files.push(relative);
+				if (JSON.stringify(validateFilePath(directory)) !== identity)
+					throw new Error(phrase('knowledgeListingChanged'));
+			}
+		} catch (error) {
 			signal?.throwIfAborted();
-			if (entry.name.startsWith('.') || entry.name === 'node_modules') continue;
-			if (++budget.entries > KNOWLEDGE_MAX_ENTRIES)
-				throw new Error('Knowledge folder exceeds the entry limit.');
-			const relative = path.join(current.relative, entry.name);
-			const stat = await lstat(path.join(canonicalRoot, relative));
-			if (stat.isSymbolicLink())
-				skipped.push({ path: path.join(path.basename(canonicalRoot), relative), reason: 'symlink' });
-			else if (stat.isDirectory()) pending.push({ relative, depth: current.depth + 1 });
-			else if (stat.isFile()) files.push(relative);
-			if (JSON.stringify(validateFilePath(directory)) !== identity)
-				throw new Error('Knowledge directory changed while listing.');
+			if (!current.relative || budget.entries > KNOWLEDGE_MAX_ENTRIES) throw error;
+			skipped.push({ path: shown, reason: 'unreadable' });
 		}
 	}
 	return files.sort();

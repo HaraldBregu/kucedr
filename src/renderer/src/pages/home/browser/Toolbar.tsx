@@ -25,7 +25,6 @@ import type {
 	BrowserPaneTab,
 } from '../../../../../shared/browser';
 import type { BrowserPlace } from '../../../../../shared/browser_import';
-import { loginLabel } from '../../../../../shared/login_label';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -113,22 +112,22 @@ export function BrowserToolbar({
 	};
 	const actions = [
 		{
-			label: 'Back',
+			label: t('start.back', 'Back'),
 			icon: ArrowLeft,
 			disabled: !tab.back,
 			run: (focus: boolean) => onCommand('back', { focus }),
 			list: () => onCommand('entries', { back: true }),
 		},
 		{
-			label: 'Forward',
+			label: t('browserPane.forward', 'Forward'),
 			icon: ArrowRight,
 			disabled: !tab.forward,
 			run: (focus: boolean) => onCommand('forward', { focus }),
 			list: () => onCommand('entries'),
 		},
 		tab.loading
-			? { label: 'Stop loading', icon: X, disabled: false, run: (focus: boolean) => onCommand('stop', { focus }) }
-			: { label: 'Reload', icon: RotateCw, disabled: false, run: (focus: boolean) => onCommand('reload', { focus }) },
+			? { label: t('browserPane.stopLoading', 'Stop loading'), icon: X, disabled: false, run: (focus: boolean) => onCommand('stop', { focus }) }
+			: { label: t('settings.shortcuts.keys.browserReload', 'Reload'), icon: RotateCw, disabled: false, run: (focus: boolean) => onCommand('reload', { focus }) },
 	];
 	const vpn = useVpn();
 	const look = tab.route === 'direct' ? undefined : ROUTE_LOOKS[tab.route];
@@ -141,9 +140,9 @@ export function BrowserToolbar({
 	const blocked = tab.blocked ?? [];
 	const count = blocked.filter((item) => item.reason !== 'tracker').length + (tab.trackers ?? 0);
 	const trailing = [
-		{ label: 'Stop the assistant', icon: Square, show: Boolean(onStopAgent), run: () => onStopAgent?.() },
+		{ label: t('browserPane.stopAssistant', 'Stop the assistant'), icon: Square, show: Boolean(onStopAgent), run: () => onStopAgent?.() },
 		{
-			label: `${count} blocked ${count === 1 ? 'request' : 'requests'} on this page`,
+			label: t('browserPane.blockedRequests', { count, defaultValue: '{{count}} blocked requests on this page' }),
 			icon: ShieldAlert,
 			show: blocked.length > 0,
 			run: () =>
@@ -162,7 +161,7 @@ export function BrowserToolbar({
 				]),
 		},
 		{
-			label: 'Fill a saved password',
+			label: t('browserPane.fillPassword', 'Fill a saved password'),
 			icon: KeyRound,
 			show: hasLogins,
 			run: () =>
@@ -171,7 +170,10 @@ export function BrowserToolbar({
 						logins.length === 1
 							? logins[0].id
 							: await window.win.showContextMenu(
-									logins.map((login) => ({ id: login.id, label: loginLabel(login) }))
+									logins.map(({ id, username, url, savedFor }) => ({
+										id,
+										label: `${username || url}${savedFor ? ` · ${t('mainProcess.loginSavedFor', { savedFor })}` : ''}`,
+									}))
 								);
 					if (choice)
 						void window.browserPane
@@ -186,7 +188,7 @@ export function BrowserToolbar({
 			run: () => void choose(downloadChoices(downloads, t, onDownload)),
 		},
 		{ label: t('browserPane.menu.title'), icon: EllipsisVertical, show: true, run: onMenu },
-		{ label: 'Hide browser', icon: PanelRightClose, show: true, run: onClose },
+		{ label: t('browserPane.hide', 'Hide browser'), icon: PanelRightClose, show: true, run: onClose },
 	];
 
 	return (
@@ -234,8 +236,8 @@ export function BrowserToolbar({
 						/>
 						<Input
 							ref={field}
-							aria-label="Address"
-							placeholder="Search or enter an address"
+							aria-label={t('settings.browser.bookmarksPage.address', 'Address')}
+							placeholder={t('browserPane.addressPlaceholder', 'Search or enter an address')}
 							autoComplete="off"
 							autoFocus={asked}
 							value={address}
@@ -295,9 +297,9 @@ export function BrowserToolbar({
 								type="button"
 								variant="ghost"
 								size="icon-xs"
-								aria-label={saved ? 'Edit bookmark' : 'Bookmark this page'}
+								aria-label={saved ? t('settings.browser.bookmarksPage.edit', 'Edit bookmark') : t('settings.shortcuts.keys.browserBookmark', 'Bookmark this page')}
 								aria-pressed={saved}
-								title={saved ? 'Edit bookmark' : 'Bookmark this page'}
+								title={saved ? t('settings.browser.bookmarksPage.edit', 'Edit bookmark') : t('settings.shortcuts.keys.browserBookmark', 'Bookmark this page')}
 								className="rounded-full"
 								onClick={onBookmark}
 							>
@@ -308,7 +310,7 @@ export function BrowserToolbar({
 					{showing ? (
 						<ul
 							role="listbox"
-							aria-label="Address suggestions"
+							aria-label={t('browserPane.suggestions', 'Address suggestions')}
 							className="absolute inset-x-0 top-[calc(100%+6px)] z-50 max-h-80 overflow-y-auto rounded-xl border border-border/70 bg-popover p-1 text-xs shadow-lg"
 						>
 							{list.map((place, index) => (

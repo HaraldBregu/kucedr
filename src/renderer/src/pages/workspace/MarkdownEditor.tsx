@@ -1,4 +1,5 @@
 import { useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Extension, mergeAttributes, type JSONContent } from '@tiptap/core';
 import { CodeBlock } from '@tiptap/extension-code-block';
 import { Image } from '@tiptap/extension-image';
@@ -11,13 +12,17 @@ import { NodeSelection, Selection, TextSelection } from '@tiptap/pm/state';
 import { EditorContent, ReactNodeViewRenderer, useEditor, type NodeViewProps } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import { workspaceFileType } from '@shared/workspace';
+import { editorMarked } from '@/lib/marked';
 import { isRemoteUrl } from '@/lib/remote';
 import { libraryFileUrl } from '@/pages/library/url';
 import { importWorkspaceAssets } from './Assets';
 import { WorkspaceAudio } from './Audio';
 import { WorkspaceCodeBlock } from './CodeBlock';
+import { AI_DRAFT } from './Draft';
 import type { CodeMirrorEditorHandle } from './Editor';
+import { separateImages } from './Images';
 import { searchKey, WorkspaceSearch } from './Search';
+import { markdownShape } from './Shape';
 import { workspaceResourceUrl } from './Resource';
 import { WorkspaceLibraryPicker } from './LibraryPicker';
 import { WorkspaceImagePreview } from './Preview';
@@ -34,8 +39,9 @@ interface WorkspaceMarkdownEditorProps {
 	readonly toolbarTarget: HTMLElement | null;
 	readonly path: string;
 	readonly value: string;
-	readonly onChange: (value: string) => void;
+	readonly onChange: (read: () => string) => void;
 	readonly onSave: () => void;
+	readonly onLossy: () => void;
 	readonly onError: (message: string) => void;
 	readonly onOpenLink: (href: string) => void;
 	readonly onFind: () => void;
@@ -51,6 +57,7 @@ export function WorkspaceMarkdownEditor({
 	value,
 	onChange,
 	onSave,
+	onLossy,
 	onError,
 	onOpenLink,
 	wide,
@@ -59,6 +66,7 @@ export function WorkspaceMarkdownEditor({
 	onMatchCount,
 	ref,
 }: WorkspaceMarkdownEditorProps): React.JSX.Element {
+	const { t } = useTranslation();
 	const [toolbarBottom, setToolbarBottom] = useState(0);
 	const [linkOpen, setLinkOpen] = useState(false);
 	const [libraryOpen, setLibraryOpen] = useState(false);
@@ -79,10 +87,6 @@ export function WorkspaceMarkdownEditor({
 			TaskList,
 			TaskItem.configure({ nested: true }),
 			Image.extend({
-				renderHTML({ HTMLAttributes }) {
-					const src = typeof HTMLAttributes.src === 'string' ? workspaceResourceUrl(path, HTMLAttributes.src) : HTMLAttributes.src;
-					return ['img', mergeAttributes(this.options.HTMLAttributes, HTMLAttributes, { src })];
-				},
 				// ponytail: audio lives in the image node so `![alt](file.mp3)` round-trips through markdown; give it its own node if it needs more than playback
 				addNodeView() {
 					const audio = ReactNodeViewRenderer((props: NodeViewProps) => <WorkspaceAudio {...props} path={path} />, { stopEvent: () => true });
@@ -98,9 +102,9 @@ export function WorkspaceMarkdownEditor({
 					};
 				},
 			}),
-			Placeholder.configure({ placeholder: ({ node, pos, hasAnchor }) => node.type.name !== 'paragraph' ? '' : pos === 0 ? 'Start writing, or type / for options…' : hasAnchor ? 'Type / for options…' : '', showOnlyCurrent: false }),
+			Placeholder.configure({ placeholder: ({ node, pos, hasAnchor }) => node.type.name !== 'paragraph' ? '' : pos === 0 ? t('workspaceEditor.startWritingSlash', 'Start writing, or type / for options…') : hasAnchor ? t('workspaceEditor.slashHint', 'Type / for options…') : '', showOnlyCurrent: false }),
 			SelectionHighlight.configure({ className: 'workspace-selection' }),
-			Markdown.configure({ markedOptions: { gfm: true } }),
+			Markdown.configure({ marked: editorMarked, markedOptions: { gfm: true } }),
 			WorkspaceSearch.configure({ onMatchCount }),
 			Extension.create({
 				name: 'workspaceShortcuts',
@@ -131,15 +135,18 @@ export function WorkspaceMarkdownEditor({
 				},
 			}),
 		],
-		content: value,
+		content: separateImages(value),
 		contentType: 'markdown',
+		onCreate: ({ editor: created }) => {
+			if (markdownShape(separateImages(value)) !== markdownShape(created.getMarkdown())) onLossy();
+		},
 		onUpdate: ({ editor: updatedEditor, transaction }) => {
-			if (transaction.docChanged) onChangeRef.current(updatedEditor.getMarkdown());
+			if (transaction.docChanged && !transaction.getMeta(AI_DRAFT)) onChangeRef.current(() => updatedEditor.getMarkdown() + (value.endsWith('\n') ? '\n' : ''));
 		},
 		editorProps: {
 			attributes: {
 				role: 'textbox',
-				'aria-label': 'Markdown preview editor',
+				'aria-label': t('workspaceEditor.markdownEditor', 'Markdown preview editor'),
 				'aria-multiline': 'true',
 				class: 'workspace-markdown-preview min-h-[50vh] outline-none',
 			},
@@ -210,13 +217,14 @@ export function WorkspaceMarkdownEditor({
 				tr.setSelection(Selection.near(tr.doc.resolve(after + 1)));
 				return true;
 			}).run();
-		}).catch((cause: unknown) => onError(cause instanceof Error ? cause.message : 'Unable to add file.'));
+		}).catch((cause: unknown) => onError(cause instanceof Error ? cause.message : t('workspaceEditor.addFileFailed', 'Unable to add file.')));
 		return true;
 	};
 
 	return (
 		<div
 			className="flex min-h-0 flex-1 flex-col"
+			onBlur={onSave}
 			onKeyDown={(event) => {
 				if (!event.metaKey && !event.ctrlKey) return;
 				const key = event.key.toLowerCase();
@@ -254,7 +262,7 @@ export function WorkspaceMarkdownEditor({
 				}
 				void window.agent.readPromptFile(file.path)
 					.then((data) => insertFiles([new File([new Uint8Array(data)], file.name)]))
-					.catch((cause: unknown) => onError(cause instanceof Error ? cause.message : 'Unable to add file.'));
+					.catch((cause: unknown) => onError(cause instanceof Error ? cause.message : t('workspaceEditor.addFileFailed', 'Unable to add file.')));
 			}} /> : null}
 			{previewImage ? <WorkspaceImagePreview {...previewImage} onClose={() => setPreviewImage(null)} /> : null}
 			<input ref={fileInputRef} type="file" multiple hidden accept="image/*,audio/*,video/*,application/pdf" onChange={(event) => {
@@ -284,7 +292,7 @@ export function WorkspaceMarkdownEditor({
 					attrs: { language: script.fence },
 					content: [{ type: 'text', text: JSON.stringify({ script: pluginScriptRef(script.name, script.version, script.plugin), input: script.inputSchema?.examples?.[0] ?? {} }, null, 2) }],
 				}).run();
-			}}wide={wide} onWideChange={onWideChange} onFind={onFind} />
+			}}wide={wide} onWideChange={onWideChange} onFind={onFind} onSave={onSave} />
 			<WorkspaceOutline editor={editor} container={scrollRef} />
 			</div>
 		</div>

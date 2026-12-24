@@ -620,7 +620,8 @@ Build each of these only when a real plugin needs it.
   4. **Install from the catalog:** after publishing a test `index.json`, Install and then Update
      both work. Changing `integrity` makes the install fail.
   5. **Disable and remove:** disabling removes every contribution but the MCP servers
-     saved from the plugin, which stay listed, and removing deletes the folder.
+     saved from the plugin, which stay listed, and closes the plugin's app windows. Removing also
+     deletes the folder, its settings, and its provider key and sign-in.
   6. **Reject bad packages:** a malformed manifest, a `../` entry, or a newer `minAppVersion` is
      rejected, a symlink in the archive is left out, and nothing else is left in `~/.kucedr/plugins`.
 - Run `npm run dev` and check the whole flow end to end.

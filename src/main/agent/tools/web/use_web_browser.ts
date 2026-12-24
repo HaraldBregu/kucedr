@@ -9,9 +9,11 @@ import { strip } from '../../../shield/strip';
 import { verdict, type ShieldRequest } from '../../../shield/verdict';
 import { webrtc } from '../../../shield/webrtc';
 import { publicUrl } from '../../../public';
+import { matchLogins } from '../../../browser/passwords';
 import { currentWorkspace } from '../../../workspaces/current';
 import { workspaceRoute } from '../../../workspaces/route';
 import { requireUnrestrictedNetwork } from '../../../privacy/state';
+import { builtinCapability, type ToolCapability } from '../../execution/capability';
 import { executionScope } from '../../execution/scope';
 import { mediaAccess } from '../../permissions/media_access';
 import { tool } from '../tool';
@@ -77,6 +79,15 @@ const DISABLED_FEATURES = [
 	'msEdgeUpdateLaunchServicesPreferredVersion',
 	'AutofillServerCommunication',
 ];
+
+function needed(input: Record<string, unknown>): ToolCapability | undefined {
+	const known = builtinCapability('use_web_browser', input);
+	if (!known || input.action !== 'sign_in' || !URL.canParse(String(input.url))) return known;
+	const url = new URL(String(input.url)).origin;
+	const login = input.username ? undefined : matchLogins(url)[0];
+	return { ...known, asks: { url, ...(login ? { username: login.username } : {}) } };
+}
+
 const pageOwners = new WeakMap<Page, string>();
 
 function trackPage(page: Page, session: BrowserSession = browserSession()): string {
@@ -375,14 +386,14 @@ export const useWebBrowserTool = tool({
 	category: 'web',
 	name: 'Use web browser',
 	description:
-		"Drive the browser pane beside the chat for interactive web tasks: sign-ins, clicks, forms, scrolling, screenshots, PDFs, full-page archives (MHTML) and pages that need JavaScript. Heavier than fetch_web_page, so prefer that for plain reading. Flow: snapshot for element refs, act on refs, snapshot again; refs change after navigation or the user's input. Without a targetId, actions go to the tab this reply last used, else the tab on screen (\"this page\"), else this chat's last tab. screenshot, pdf and archive return a SHA-256 and a record file saved beside them; cite captures by path. On a sign-in page, sign_in fills a saved login after the user approves, without showing you the password; then submit with act. Close only tabs you opened.",
+		"Drive the browser pane beside the chat for interactive web tasks: sign-ins, clicks, forms, scrolling, screenshots, PDFs, full-page archives (MHTML) and pages that need JavaScript. Heavier than fetch_web_page, so prefer that for plain reading. Flow: snapshot for element refs, act on refs, snapshot again; refs change after navigation or the user's input. Without a targetId, actions go to the tab this reply last used, else the tab on screen (\"this page\"), else this chat's last tab. screenshot, pdf and archive return a SHA-256 and a record file saved beside them; cite captures by path. On a sign-in page, sign_in with that page's url fills a saved login after the user approves, without showing you the password; then submit with act. Close only tabs you opened.",
 	inputSchema: z.object({
 		action: z.enum(ACTIONS).describe('Browser command to run.'),
 		targetId: z
 			.string()
 			.optional()
 			.describe('Tab id from "tabs" output, which marks the tab on screen ("shown") and this chat\'s tabs ("mine").'),
-		url: z.string().optional().describe('URL for open/navigate.'),
+		url: z.string().optional().describe('URL for open/navigate; sign_in: address of the sign-in page the tab shows, which the user sees with the request.'),
 		route: z
 			.enum(BROWSER_ROUTES)
 			.optional()
@@ -427,6 +438,7 @@ export const useWebBrowserTool = tool({
 			.optional()
 			.describe('sign_in: which saved login to use when the site has several. Default: the first.'),
 	}),
+	capability: needed,
 	access: ({ action, directory }) =>
 		action === 'snapshot' || action === 'screenshot' || action === 'pdf' || action === 'archive' ? mediaAccess(directory) : {},
 	execute: async (params, signal) => {

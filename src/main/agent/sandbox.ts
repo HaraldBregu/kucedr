@@ -47,19 +47,14 @@ import { probe } from './sandbox/probe';
 import { reachable } from './sandbox/reachable';
 import { shareHelper } from './sandbox/share';
 import { start } from './sandbox/start';
+import { phrase } from '../phrase';
 
-const WINDOWS_SANDBOX_GUIDANCE =
-	'Open Settings > Permissions and complete Windows sandbox setup; administrator or IT approval may be required. Chat and non-command tools remain available.';
-const WINDOWS_RIGHTS_GUIDANCE =
-	'Windows did not change the rights of a folder or file, so no command runs: the user may not change them, the drive keeps none (such as exFAT), or the folder holds too many files. Tell the user which one it is when it is named below: they can take it out of the trusted or blocked locations in Settings > Permissions, or remove the workspace there. Chat and non-command tools remain available.';
-const LINUX_SANDBOX_GUIDANCE =
-	'Ask IT to provide bubblewrap, socat, and ripgrep and permit unprivileged user namespaces. Chat and non-command tools remain available.';
-const OTHER_SANDBOX_GUIDANCE =
-	'Ask your administrator to enable command sandboxing for this machine. Chat and non-command tools remain available.';
 const HIDDEN_GUIDANCE =
 	'Saved sign-ins, history files and system programs such as ps or top stay closed to sandboxed commands whatever folder is opened: run the command again with elevated: true, which asks the user.';
 const CLOSED_BELOW_CWD =
 	/\/\.(?:vscode|idea|claude\/(?:commands|agents)|git\/hooks)(?:\/|$)|\/\.(?:git\/config|gitconfig|gitmodules|bashrc|bash_profile|zshrc|zprofile|profile|ripgreprc|mcp\.json)$/i;
+const GIT_SETTINGS =
+	/(?:^|[\s/\\'"`:])\.git(?:[/\\]+(?:hooks|config|config\.worktree|commondir)(?![\w.-])|[/\\]*(?![\w./\\-]))/i;
 
 export interface SandboxedCommand {
 	command: string;
@@ -155,12 +150,11 @@ export class ExecSandbox {
 			return `${stderr}\nThe command sandbox cannot start on this computer. Tell the user to open Settings > Permissions.`;
 		const output = stderr.replaceAll('\r', '');
 		const named = (text: string): boolean =>
+			GIT_SETTINGS.test(text) ||
 			text
 				.toLowerCase()
 				.split(/[\s/\\'"`:]+/)
-				.some((part, index, parts) =>
-					part === '.git' ? ['hooks', 'config'].includes(parts[index + 1]) : CONFIG_NAMES.includes(part)
-				);
+				.some((part) => part !== '.git' && CONFIG_NAMES.includes(part));
 		const permissions = getPermissions();
 		const writable = [
 			...permissions.exec.allow,
@@ -176,11 +170,14 @@ export class ExecSandbox {
 		const scratch: PermissionRule = { root: this.temporaryDirectory, recursive: true };
 		const ruled = (file: string, ...kinds: PermissionKind[]): boolean =>
 			kinds.some((kind) => permissions[kind].deny.some((rule) => ruleMatches(rule, file)));
+		let guarded: ReturnType<typeof protectedRoots> | undefined;
+		const sealedFor = (file: string, kind: 'read' | 'write'): boolean =>
+			isProtectedTarget(file, kind, (guarded ??= protectedRoots()));
 		const free = (file: string): boolean =>
 			[...writable, scratch].some((rule) => ruleMatches(rule, file)) &&
 			!stays(file) &&
 			!ruled(file, 'read', 'write', 'exec') &&
-			(ruleMatches(scratch, file) || !isProtectedTarget(file, 'write'));
+			(ruleMatches(scratch, file) || !sealedFor(file, 'write'));
 		const [, moved, target] =
 			output.match(
 				/(?:rename|cannot move) ['"`]?(\/[^\s'"`:]+)['"`]? to ['"`]?(\S+?)['"`]?: (?:Operation not permitted|Permission denied|Read-only file system)/
@@ -208,7 +205,7 @@ export class ExecSandbox {
 							(line) =>
 								/operation not permitted|permission denied/i.test(line) && named(line.replace(/^\S+: line \d+: /, ''))
 						));
-		const sealed = blocked && (['read', 'write'] as const).find((kind) => isProtectedTarget(blocked, kind));
+		const sealed = blocked && (['read', 'write'] as const).find((kind) => sealedFor(blocked, kind));
 		const signIn = (file: string): boolean => sandboxCredentials().some((root) => samePathOrWithin(file, root));
 		const hidden = blocked && ((/^\/(usr\/)?s?bin\//.test(blocked) && !isFolder(blocked)) || signIn(blocked));
 		const ask =
@@ -256,15 +253,15 @@ export class ExecSandbox {
 	async status(): Promise<SandboxStatus> {
 		const guidance =
 			process.platform === 'win32'
-				? WINDOWS_SANDBOX_GUIDANCE
+				? phrase('sandboxWindows')
 				: process.platform === 'linux'
-					? LINUX_SANDBOX_GUIDANCE
-					: OTHER_SANDBOX_GUIDANCE;
+					? phrase('sandboxLinux')
+					: phrase('sandboxOther');
 		if (!SandboxManager.isSupportedPlatform()) {
 			return {
 				state: 'unavailable',
 				platform: process.platform,
-				message: `Command sandboxing is unavailable on ${process.platform}. ${guidance}`,
+				message: phrase('sandboxUnavailableHelp', { platform: process.platform, guidance }),
 			};
 		}
 		try {
@@ -306,7 +303,7 @@ export class ExecSandbox {
 			return {
 				state: 'setup_required',
 				platform: process.platform,
-				message: 'Windows sandbox setup was cancelled.',
+				message: phrase('sandboxCancelled'),
 			};
 		}
 		await shareHelper(srtWin);
@@ -331,7 +328,7 @@ export class ExecSandbox {
 		await this.turn(async () => {
 			if (ready()) return;
 			if (!SandboxManager.isSupportedPlatform()) {
-				throw new Error(`Command sandboxing is unavailable on ${process.platform}.`);
+				throw new Error(phrase('sandboxUnavailable', { platform: process.platform }));
 			}
 			await fs.mkdir(this.temporaryDirectory, { recursive: true });
 			if (SandboxManager.isSandboxingEnabled()) await this.reset();
@@ -343,13 +340,11 @@ export class ExecSandbox {
 				const detail = cause instanceof Error ? cause.message : String(cause);
 				const guidance =
 					process.platform === 'win32'
-						? /srt-win acl|icacls/.test(detail)
-							? WINDOWS_RIGHTS_GUIDANCE
-							: WINDOWS_SANDBOX_GUIDANCE
+						? phrase(/srt-win acl|icacls/.test(detail) ? 'sandboxRights' : 'sandboxWindows')
 						: process.platform === 'linux'
-							? LINUX_SANDBOX_GUIDANCE
-							: OTHER_SANDBOX_GUIDANCE;
-				throw new Error(`Command sandbox is unavailable. ${guidance}\n${detail}`, { cause });
+							? phrase('sandboxLinux')
+							: phrase('sandboxOther');
+				throw new Error(phrase('sandboxFailed', { guidance, detail }), { cause });
 			}
 			this.fingerprint = fingerprint;
 		});

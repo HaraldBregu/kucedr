@@ -21,6 +21,7 @@ import { CODING_THINKING_LEVELS } from '../../../shared/coding_types';
 import type { AgentModule, HostIO, SdkAdapter } from '../host/protocol';
 import { callTool } from '../host/tools';
 import { hidden } from './hidden';
+import { phrase } from '../../phrase';
 
 const READ_ONLY = ['read', 'grep', 'find', 'ls'];
 // The words of Pi's own plan-mode extension. Its bash allowlist is not carried over: plan mode has the read-only tools.
@@ -70,7 +71,7 @@ const ask = async (io: HostIO, prompt: Prompt, provider?: string): Promise<strin
 		})
 		.then((response) => {
 			const value = response.answers?.answer;
-			if (!response.approved || !value) throw new Error('Sign-in cancelled.');
+			if (!response.approved || !value) throw new Error(phrase('agentSignInCancelled'));
 			return options?.find((option) => option.label === value)?.id ?? value;
 		});
 	const { signal } = prompt;
@@ -104,7 +105,7 @@ const login: AgentModule['login'] = async (home, _apiKey, io) => {
 		.sort((left, right) => left.name.localeCompare(right.name));
 	const id = await ask(io, {
 		type: 'select',
-		message: 'Choose the provider Pi signs in to.',
+		message: phrase('agentChooseProvider', { name: 'Pi' }),
 		options: providers.map((provider) => ({ id: provider.id, label: provider.name })),
 	});
 	const interaction: Interaction = {
@@ -130,7 +131,7 @@ const login: AgentModule['login'] = async (home, _apiKey, io) => {
 		oauth && apiKey?.login
 			? ((await ask(io, {
 					type: 'select',
-					message: `Sign in to ${providerName(runtime, id)} with`,
+					message: phrase('agentSignInWith', { name: providerName(runtime, id) }),
 					options: [
 						{ id: 'oauth', label: oauth.loginLabel ?? oauth.name },
 						{ id: 'api_key', label: apiKey.name },
@@ -180,7 +181,7 @@ const runPi: SdkAdapter = async (run, io) => {
 	const agentDir = path.join(run.home, 'agent');
 	const sessionDir = path.join(run.home, 'sessions');
 	const runtime = await open(run.home);
-	if (!(await signedIn(runtime)).length) throw new Error('Sign in to Pi in Settings > Coding.');
+	if (!(await signedIn(runtime)).length) throw new Error(phrase('agentSignInFirst', { name: 'Pi' }));
 	const [provider, ...rest] = (run.modelId ?? '').split('/');
 	// ponytail: without a "provider/model" id, Pi picks its default model of a signed-in provider.
 	const model = runtime.getModel(provider, rest.join('/'));
@@ -222,6 +223,7 @@ const runPi: SdkAdapter = async (run, io) => {
 		additionalSkillPaths: (run.skills ?? []).map((skill) => skill.folder),
 		noPromptTemplates: true,
 		noThemes: true,
+		agentsFilesOverride: ({ agentsFiles }) => ({ agentsFiles: agentsFiles.filter((file) => !hidden(run, file.path)) }),
 		...(run.system || run.plan ? { appendSystemPrompt: [run.system, run.plan ? PLAN : ''].filter(Boolean) as string[] } : {}),
 	});
 	await resourceLoader.reload();
@@ -324,9 +326,9 @@ const runPi: SdkAdapter = async (run, io) => {
 			await session.prompt(next.join('\n\n'));
 		}
 		accepting = false;
-		if (io.signal.aborted) throw new Error('Pi run cancelled.');
+		if (io.signal.aborted) throw new Error(phrase('harnessCancelled', { name: 'Pi' }));
 		const last = session.messages.at(-1);
-		if (last?.role === 'assistant' && last.stopReason === 'error') throw new Error(last.errorMessage ?? 'Pi run failed.');
+		if (last?.role === 'assistant' && last.stopReason === 'error') throw new Error(last.errorMessage ?? phrase('agentRunFailed', { name: 'Pi' }));
 		return session.getLastAssistantText() ?? '';
 	} finally {
 		// The session's running totals; the cost is Pi's own estimate from its price list.
@@ -352,11 +354,11 @@ const deleteSession: AgentModule['deleteSession'] = async (home, id) => {
 
 // Pi's commands that Kucedr carries out; the others belong to its own app.
 const commands: AgentModule['commands'] = async () => [
-	{ name: 'compact', description: 'Summarize the conversation to free its context', hint: '[what to keep]' },
-	{ name: 'export', description: 'Save the session in the workspace files, as HTML or JSONL', hint: '[html | jsonl]' },
-	{ name: 'fork', description: 'Go back to before one of your messages; the old branch stays', hint: '[message number]' },
-	{ name: 'tree', description: 'List the branches of the session or switch to one', hint: '[branch number]' },
-	{ name: 'share', description: 'Share the session as a secret GitHub gist', hint: '' },
+	{ name: 'compact', description: phrase('piCompactCommand'), hint: phrase('piCompactHint') },
+	{ name: 'export', description: phrase('piExportCommand'), hint: '[html | jsonl]' },
+	{ name: 'fork', description: phrase('piForkCommand'), hint: phrase('piForkHint') },
+	{ name: 'tree', description: phrase('piTreeCommand'), hint: phrase('piTreeHint') },
+	{ name: 'share', description: phrase('piShareCommand'), hint: '' },
 ];
 
 // What the model reads where the user left one branch of the session for another.
@@ -377,11 +379,13 @@ const leaves = (nodes: readonly SessionTreeNode[]): SessionEntry[] =>
 const act = async (session: AgentSession, manager: SessionManager, name: string, arg: string, cwd: string): Promise<string> => {
 	if (name === 'compact') {
 		const { tokensBefore, estimatedTokensAfter } = await session.compact(arg || undefined);
-		return `Compacted the conversation from ${tokensBefore} tokens${estimatedTokensAfter ? ` to about ${estimatedTokensAfter}` : ''}.`;
+		return estimatedTokensAfter
+			? phrase('piCompactedTo', { before: tokensBefore, after: estimatedTokensAfter })
+			: phrase('piCompacted', { before: tokensBefore });
 	}
 	if (name === 'export') {
 		const file = path.join(cwd, `pi-session-${session.sessionId}.${arg === 'jsonl' ? 'jsonl' : 'html'}`);
-		return `Saved the session to ${arg === 'jsonl' ? session.exportToJsonl(file) : await session.exportToHtml(file)}`;
+		return phrase('piExported', { file: arg === 'jsonl' ? session.exportToJsonl(file) : await session.exportToHtml(file) });
 	}
 	if (name === 'share') {
 		// As Pi's /share does without a Radius sign-in: the HTML export as a secret gist, with Pi's viewer for it.
@@ -389,34 +393,38 @@ const act = async (session: AgentSession, manager: SessionManager, name: string,
 		try {
 			const file = await session.exportToHtml(path.join(folder, 'session.html'));
 			const { stdout } = await promisify(execFile)('gh', ['gist', 'create', '--public=false', file]).catch((error: { stderr?: string; message: string }) => {
-				throw new Error(`The GitHub CLI could not create the gist: ${error.stderr?.trim() || error.message}`);
+				throw new Error(phrase('piGistFailed', { error: error.stderr?.trim() || error.message }));
 			});
 			const gist = stdout.trim();
-			return `Shared the session as a secret gist: ${gist}\nView it at https://pi.dev/session/#${gist.split('/').pop()}`;
+			return phrase('piShared', { gist, url: `https://pi.dev/session/#${gist.split('/').pop()}` });
 		} finally {
 			await rm(folder, { recursive: true, force: true });
 		}
 	}
 	if (name === 'fork') {
 		const messages = session.getUserMessagesForForking();
-		if (!messages.length) return 'There is no message to go back to yet.';
-		if (!arg) return `Your messages; /fork with a number goes back to before it:\n${messages.map((message, index) => `${index + 1}. ${message.text.slice(0, 100)}`).join('\n')}`;
+		if (!messages.length) return phrase('piForkNone');
+		if (!arg) return phrase('piForkList', { list: messages.map((message, index) => `${index + 1}. ${message.text.slice(0, 100)}`).join('\n') });
 		const target = messages[Number(arg) - 1];
-		if (!target) throw new Error(`There is no message ${arg}; /fork alone lists them.`);
+		if (!target) throw new Error(phrase('piForkMissing', { number: arg }));
 		// Written to the session file as a branch point, since the next turn opens the session afresh.
 		manager.branchWithSummary(manager.getEntry(target.entryId)?.parentId ?? null, LEFT);
-		return `Pi went back to before message ${arg}: "${target.text.slice(0, 100)}". Your next message takes its place; the old branch stays, and /tree lists the branches.`;
+		return phrase('piForked', { number: arg, text: target.text.slice(0, 100) });
 	}
 	const branches = leaves(manager.getTree());
 	const current = manager.getLeafId();
 	// A branch is named after the last message the user sent on it.
-	const named = branches.map((leaf) => manager.getBranch(leaf.id).map(said).filter(Boolean).at(-1) ?? '(no message)');
+	const named = branches.map((leaf) => manager.getBranch(leaf.id).map(said).filter(Boolean).at(-1) ?? phrase('piNoMessage'));
 	if (!arg)
-		return `The branches of the session; /tree with a number switches to one:\n${branches.map((leaf, index) => `${index + 1}. ${named[index].slice(0, 100)}${leaf.id === current ? ' (current)' : ''}`).join('\n')}`;
+		return phrase('piTreeList', {
+			list: branches
+				.map((leaf, index) => `${index + 1}. ${leaf.id === current ? phrase('piCurrent', { branch: named[index].slice(0, 100) }) : named[index].slice(0, 100)}`)
+				.join('\n'),
+		});
 	const target = branches[Number(arg) - 1];
-	if (!target) throw new Error(`There is no branch ${arg}; /tree alone lists them.`);
+	if (!target) throw new Error(phrase('piTreeMissing', { number: arg }));
 	if (target.id !== current) manager.branchWithSummary(target.id, LEFT);
-	return `Pi is on branch ${arg} now: "${named[Number(arg) - 1].slice(0, 100)}".`;
+	return phrase('piTreeSwitched', { number: arg, text: named[Number(arg) - 1].slice(0, 100) });
 };
 
 export default { run: runPi, login, logout, catalog, commands, deleteSession } satisfies AgentModule;

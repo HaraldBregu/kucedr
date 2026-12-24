@@ -16,7 +16,7 @@ export async function readActivity(logDirectory: string | null): Promise<Activit
 
 				return readFile(path.join(logDirectory, file), 'utf8').then((contents) => ({
 					date: match[1],
-					value: contents.split(/\r?\n/).filter(Boolean).length,
+					value: contents.split(/\r?\n/).filter((line) => line && !line.includes('[MemoryMonitor]')).length,
 				}));
 			})
 		);

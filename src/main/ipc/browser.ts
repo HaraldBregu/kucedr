@@ -1,5 +1,6 @@
 import { BrowserWindow, clipboard, dialog, session, shell, systemPreferences, type WebContents } from 'electron';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, rmSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
 import { z } from 'zod';
 import { BROWSER_COMMANDS, BROWSER_ROUTES, type BrowserConnections } from '../../shared/browser';
 import { SEARCH_ENGINES } from '../../shared/engines';
@@ -18,6 +19,7 @@ import { profileFiles } from '../browser/files';
 import { importFiles } from '../browser/import';
 import { history } from '../browser/history';
 import { library } from '../browser/library';
+import { BROWSER_FILES } from '../browser/stores';
 import { confirmDeletion } from '../browser/confirm';
 import { concealed } from '../browser/concealed';
 import { copies } from '../browser/copies';
@@ -64,7 +66,8 @@ import { answerOffer } from '../agent/tools/web/browser/capture';
 import { answerPermission } from '../agent/tools/web/browser/answer';
 import { pass } from '../agent/tools/web/browser/pass';
 import { answerDownload } from '../agent/tools/web/browser/release';
-import { getPrivacy, privacyChanged, requireUnrestrictedNetwork } from '../privacy/state';
+import { requireUnrestrictedNetwork } from '../privacy/state';
+import { whenQuitting } from '../quit/when';
 import { vpnProvider } from '../vpn/registry';
 import { vpnChanged, vpnStatus } from '../vpn/state';
 import { connections } from '../browser/connections';
@@ -82,6 +85,7 @@ import type { EventBus } from '../event_bus';
 import type { WindowContextManager } from '../window_context';
 import type { IpcModule } from './core/module';
 import { TrustedRenderer } from './core/trusted';
+import { phrase } from '../phrase';
 
 const WISH_MS = 2_000;
 const LAYOUT_MS = 200;
@@ -100,8 +104,8 @@ const commandSchema = z.object({
 });
 function checkConnections(value: unknown): BrowserConnections {
 	const { tor, proxy } = z.object({ tor: z.string().trim().max(300), proxy: z.string().trim().max(300) }).parse(value);
-	if (tor && !HOST_PORT.test(tor)) throw new Error('Enter the Tor address as host:port, for example 127.0.0.1:9150.');
-	if (proxy && !acceptedProxy(proxy)) throw new Error('Enter the proxy as socks5://host:port or http://host:port.');
+	if (tor && !HOST_PORT.test(tor)) throw new Error(phrase('torAddress'));
+	if (proxy && !acceptedProxy(proxy)) throw new Error(phrase('proxyAddress'));
 	return { tor, proxy };
 }
 const viewSchema = z
@@ -154,7 +158,7 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 			const focused = BrowserWindow.getFocusedWindow();
 			for (const tab of new Set(paneShown.values()))
 				if (tab.route === 'direct' && tab.host === focused && !tab.view.webContents.isDestroyed() && !(tab.chat && acting.has(tab.chat)))
-					void workspaceScope.run(tab.workspace, () => pollAutofill(tab));
+					void workspaceScope.run(tab.workspace, () => pollAutofill(tab)).catch(() => undefined);
 		}, 250).unref();
 		setInterval(restTabs, 30_000).unref();
 
@@ -190,12 +194,13 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 			const summary = importFiles(files, chosen);
 			if (!chosen.signIns) return summary;
 			let signIns = 0;
+			const keys = new Map<string, Promise<Buffer>>();
 			const errors = [...summary.errors];
 			for (const id of chosen.sources) {
 				const directory = foundProfiles.get(id);
 				if (!directory) continue;
 				try {
-					signIns += await importSignIns(directory, foundApps.get(id) ?? '');
+					signIns += await importSignIns(directory, foundApps.get(id) ?? '', keys);
 				} catch (error) {
 					errors.push(error instanceof Error ? error.message : String(error));
 				}
@@ -211,18 +216,18 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 		trusted.query(BrowserChannels.bookmarks, () => library().bookmarks);
 		trusted.command(BrowserChannels.bookmarksAdd, (place) => {
 			const next = placeSchema.parse(place);
-			if (!/^https?:\/\/[^/\s]+/i.test(next.url)) throw new Error('Only web pages can be bookmarked.');
+			if (!/^https?:\/\/[^/\s]+/i.test(next.url)) throw new Error(phrase('bookmarkWebOnly'));
 			const current = library();
-			if (current.bookmarks.some((item) => item.url === next.url)) throw new Error('That address is already bookmarked.');
+			if (current.bookmarks.some((item) => item.url === next.url)) throw new Error(phrase('bookmarkExists'));
 			library({ ...current, bookmarks: [...current.bookmarks, next] });
 		});
 		trusted.command(BrowserChannels.bookmarksUpdate, (url, place) => {
 			const target = urlSchema.parse(url);
 			const next = placeSchema.parse(place);
-			if (!/^https?:\/\/[^/\s]+/i.test(next.url)) throw new Error('Enter a web address that starts with https://.');
+			if (!/^https?:\/\/[^/\s]+/i.test(next.url)) throw new Error(phrase('enterHttps'));
 			const current = library();
 			if (next.url !== target && current.bookmarks.some((item) => item.url === next.url))
-				throw new Error('That address is already bookmarked.');
+				throw new Error(phrase('bookmarkExists'));
 			library({ ...current, bookmarks: current.bookmarks.map((item) => (item.url === target ? next : item)) });
 		});
 		trusted.command(BrowserChannels.bookmarksDelete, (urls) => removeBookmarks(urlsSchema.parse(urls)));
@@ -252,9 +257,10 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 			forget(target);
 		});
 		trusted.commandWithEvent(BrowserChannels.historyClear, async ({ sender }) => {
+			const count = history().length;
 			const confirmed = await confirmDeletion(
 				sender,
-				text().clearHistoryConfirm.replace('{{count}}', String(history().length)),
+				text()[count === 1 ? 'clearHistoryConfirm_one' : 'clearHistoryConfirm_other'].replace('{{count}}', String(count)),
 				text().clearHistoryDetail
 			);
 			if (confirmed) {
@@ -276,13 +282,16 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 			library({ ...library(), search: url });
 		});
 		trusted.commandWithEvent(BrowserChannels.bookmarksClear, async ({ sender }) => {
-			const current = library();
+			const count = library().bookmarks.length;
 			const confirmed = await confirmDeletion(
 				sender,
-				text().deleteBookmarksConfirm.replace('{{count}}', String(current.bookmarks.length)),
+				text()[count === 1 ? 'deleteBookmarksConfirm_one' : 'deleteBookmarksConfirm_other'].replace('{{count}}', String(count)),
 				text().deleteBookmarksDetail
 			);
-			if (confirmed) library({ ...library(), bookmarks: [] });
+			if (confirmed) {
+				library({ ...library(), bookmarks: [] });
+				rmSync(path.join(currentWorkspace().browser, `${BROWSER_FILES.library}.bak`), { force: true });
+			}
 			return confirmed;
 		});
 		trusted.commandWithEvent(BrowserChannels.bookmarksExport, async ({ sender }) => {
@@ -302,23 +311,23 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 			primary: primaryState(),
 			touchIdAvailable: process.platform === 'darwin' && systemPreferences.canPromptTouchID(),
 		}));
-		// Opens the saved passwords with the primary password, or Touch ID when null, then fills a
-		// login picked while they were locked.
-		trusted.command(BrowserChannels.passwordsUnlock, async (password) => {
+		// Opens the saved passwords with the primary password, or Touch ID when null, then fills the
+		// login picked in the tab the user was asked for.
+		trusted.command(BrowserChannels.passwordsUnlock, async (password, id) => {
 			const typed = z.string().max(1024).nullable().parse(password);
+			const asked = targetId.optional().parse(id);
 			if (typed === null) {
-				if (!primaryState().touch) throw new Error('Touch ID is not set up for saved passwords.');
-				await systemPreferences.promptTouchID('open your saved passwords').catch(() => {
-					throw new Error('Touch ID did not confirm it is you.');
+				if (!primaryState().touch) throw new Error(phrase('touchIdNotSet'));
+				await systemPreferences.promptTouchID(phrase('touchIdReason')).catch(() => {
+					throw new Error(phrase('touchIdRefused'));
 				});
 				unlockWithTouch();
 			} else unlockPrimary(typed);
-			for (const tab of paneTabs.values()) {
-				const pending = tab.pendingFill;
-				tab.pendingFill = undefined;
-				if (pending && !tab.view.webContents.isDestroyed())
-					await workspaceScope.run(tab.workspace, () => fillLogin(tab, pending.id, pending.frame)).catch(() => undefined);
-			}
+			const tab = asked && findTab(asked);
+			const pending = tab ? tab.pendingFill : undefined;
+			if (!tab || !pending) return;
+			tab.pendingFill = undefined;
+			if (!tab.view.webContents.isDestroyed()) await fillLogin(tab, pending.id, pending.frame).catch(() => undefined);
 		});
 		trusted.command(BrowserChannels.passwordsLock, () => lockPasswords());
 		trusted.command(BrowserChannels.passwordsPrimarySet, async (current, next, touch) => {
@@ -332,7 +341,7 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 			const window = BrowserWindow.fromWebContents(sender);
 			const options = {
 				properties: ['openFile' as const],
-				filters: [{ name: 'Passwords', extensions: ['csv'] }],
+				filters: [{ name: phrase('passwords'), extensions: ['csv'] }],
 			};
 			const result = await (window ? dialog.showOpenDialog(window, options) : dialog.showOpenDialog(options));
 			if (result.canceled || !result.filePaths[0]) return null;
@@ -342,12 +351,12 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 			// is only a risk, so offer to move it to the bin (never deleted without asking).
 			const offer = {
 				type: 'question' as const,
-				buttons: ['Keep the file', process.platform === 'win32' ? 'Move to Recycle Bin' : 'Move to Trash'],
+				buttons: [phrase('keepFile'), process.platform === 'win32' ? phrase('moveToRecycleBin') : phrase('moveToTrash')],
 				cancelId: 0,
 				defaultId: 1,
 				noLink: true,
-				message: 'Move the exported password file to the bin?',
-				detail: `${file}\n\nIt holds every password in plain text. Your passwords are now kept encrypted in Kucedr.`,
+				message: phrase('exportedMove'),
+				detail: phrase('exportedDetail', { file }),
 			};
 			const answer = await (window ? dialog.showMessageBox(window, offer) : dialog.showMessageBox(offer));
 			if (answer.response === 1) await shell.trashItem(file).catch(() => undefined);
@@ -357,8 +366,8 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 		trusted.commandWithEvent(BrowserChannels.passwordsClear, async ({ sender }) => {
 			const confirmed = await confirmDeletion(
 				sender,
-				`Delete all ${countLogins()} saved passwords?`,
-				'Every saved password is removed from this computer. This cannot be undone.'
+				phrase('deleteAllPasswords', { value: countLogins() }),
+				phrase('deleteAllDetail')
 			);
 			if (confirmed) clearLogins();
 			return confirmed;
@@ -382,39 +391,43 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 		const secret = async (loginId: unknown, passphrase: unknown): Promise<string> => {
 			await verifyUser(z.string().max(1024).optional().parse(passphrase));
 			const login = secretFor(z.string().max(64).parse(loginId));
-			if (!login) throw new Error('That saved password is no longer available.');
+			if (!login) throw new Error(phrase('passwordGone'));
 			const text = login.password.toString('utf8');
 			login.password.fill(0);
 			return text;
 		};
 		trusted.command(BrowserChannels.passwordsReveal, (loginId, passphrase) => secret(loginId, passphrase));
-		// Copied in main, so the password never reaches the window; cleared after 30 seconds unless
-		// something else was copied since.
+		// Copied in main, so the password never reaches the window; cleared after 30 seconds, or when
+		// the app quits, unless something else was copied since.
+		let copied: { text: string; written?: string } | undefined;
+		const uncopy = async (copy: typeof copied): Promise<void> => {
+			if (!copy) return;
+			if (copied === copy) copied = undefined;
+			const now = await copies();
+			if (copy.written && now ? now === copy.written : (await clipboard.readText()) === copy.text) clipboard.clear();
+		};
 		trusted.command(BrowserChannels.passwordsCopy, async (loginId, passphrase) => {
 			const text = await secret(loginId, passphrase);
 			await clipboard.write([concealed(text)]);
-			const written = await copies();
-			setTimeout(() => {
-				void copies().then(async (now) => {
-					if (written && now ? now === written : (await clipboard.readText()) === text) clipboard.clear();
-				});
-			}, 30_000).unref();
+			copied = { text, written: await copies() };
+			setTimeout(uncopy, 30_000, copied).unref();
 		});
+		whenQuitting(() => void uncopy(copied));
 		trusted.commandWithEvent(BrowserChannels.passwordsExport, async ({ sender }, passphrase) => {
 			await verifyUser(z.string().max(1024).optional().parse(passphrase));
 			const window = BrowserWindow.fromWebContents(sender);
 			const warning = {
 				type: 'warning' as const,
-				buttons: ['Cancel', 'Export'],
+				buttons: [phrase('cancel'), phrase('export')],
 				cancelId: 0,
 				defaultId: 0,
 				noLink: true,
-				message: `Export ${countLogins()} saved passwords?`,
-				detail: 'The file is not encrypted: anyone who can open it can read every password. Delete it once it has been imported.',
+				message: phrase('exportPasswords', { value: countLogins() }),
+				detail: phrase('exportWarning'),
 			};
 			const answer = await (window ? dialog.showMessageBox(window, warning) : dialog.showMessageBox(warning));
 			if (answer.response !== 1) return false;
-			const options = { defaultPath: 'Kucedr Passwords.csv', filters: [{ name: 'CSV', extensions: ['csv'] }] };
+			const options = { defaultPath: phrase('exportFileName'), filters: [{ name: 'CSV', extensions: ['csv'] }] };
 			const result = await (window ? dialog.showSaveDialog(window, options) : dialog.showSaveDialog(options));
 			if (result.canceled || !result.filePath) return false;
 			writeFileSync(result.filePath, exportLogins(), { mode: 0o600 });
@@ -426,11 +439,11 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 		);
 		trusted.commandWithEvent(BrowserChannels.addressesDelete, async ({ sender }, id) => {
 			const address = listAddresses().find((item) => item.id === z.string().max(64).parse(id));
-			if (!address) throw new Error('That address is no longer saved.');
+			if (!address) throw new Error(phrase('addressGone'));
 			const confirmed = await confirmDeletion(
 				sender,
-				`Delete the saved address${address.name ? ` for ${address.name}` : ''}?`,
-				'It is removed from this computer. This cannot be undone.'
+				address.name ? phrase('deleteAddressFor', { name: address.name }) : phrase('deleteAddress'),
+				phrase('deleteAddressDetail')
 			);
 			if (confirmed) deleteAddress(address.id);
 			return confirmed;
@@ -442,8 +455,8 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 		});
 		trusted.command(BrowserChannels.passwordsFill, async (id, loginId) => {
 			const tab = findTab(targetId.parse(id));
-			if (!tab) throw new Error('This tab is closed.');
-			if (tab.route !== 'direct') throw new Error('Saved passwords are not used in this tab.');
+			if (!tab) throw new Error(phrase('tabClosed'));
+			if (tab.route !== 'direct') throw new Error(phrase('passwordsNotHere'));
 			await fillOrUnlock(tab, z.string().max(64).parse(loginId));
 		});
 		trusted.command(BrowserChannels.downloadAnswer, (id, answer) => {
@@ -471,14 +484,13 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 		trusted.query(BrowserChannels.connections, () => connections());
 		trusted.command(BrowserChannels.connectionsSet, (value) => {
 			connections(checkConnections(value));
-			privacyChanged.emit('change', getPrivacy());
 		});
 		vpnChanged.on('change', () => trusted.broadcast(BrowserChannels.vpnChanged, vpnStatus()));
 		trusted.query(BrowserChannels.vpn, () => vpnStatus());
 		trusted.query(BrowserChannels.vpnLocations, async () => [...((await vpnProvider()?.locations()) ?? [])]);
 		trusted.command(BrowserChannels.vpnConnect, async (id) => {
 			const provider = vpnProvider();
-			if (!provider) throw new Error('No VPN provider is installed.');
+			if (!provider) throw new Error(phrase('vpnNone'));
 			requireUnrestrictedNetwork();
 			await provider.connect(z.string().min(1).max(100).parse(id));
 		});
@@ -495,8 +507,8 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 			if (!directory) return true;
 			const confirmed = await confirmDeletion(
 				sender,
-				'Move the earlier agent browser profile to the bin?',
-				`${directory}\n\nIt holds the sign-ins and history of the browser the assistant used before the browser pane.`
+				phrase('profileMove'),
+				phrase('profileDetail', { directory })
 			);
 			if (confirmed) await shell.trashItem(directory);
 			return confirmed;

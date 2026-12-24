@@ -263,7 +263,7 @@ export function CommandMenu({
 }: CommandMenuProps = {}): React.JSX.Element {
 	const navigate = useNavigate();
 	const location = useLocation();
-	const { sessionId } = useChatSession();
+	const { sessionId, setSessionId } = useChatSession();
 	const { t } = useTranslation();
 	const [internalOpen, setInternalOpen] = useState(false);
 	const [search, setSearch] = useState('');
@@ -431,6 +431,7 @@ export function CommandMenu({
 
 	useEffect(() => {
 		return window.app.onShortcut((shortcut) => {
+			if (location.pathname === '/start') return;
 			if (document.activeElement?.closest('[data-browser-pane="page"]') && (shortcut === 'commandMenu' || shortcut === 'chatHistory'))
 				return;
 			if (shortcut.startsWith('browser')) {
@@ -469,14 +470,17 @@ export function CommandMenu({
 					dictate: APP_EVENTS.dictate,
 				}[shortcut];
 				if (location.pathname !== '/home') {
-					navigateTo('/home');
-					window.setTimeout(() => window.dispatchEvent(new Event(eventName)), 0);
+					if (shortcut === 'newChat') setSessionId(crypto.randomUUID());
+					setOpen(false);
+					navigate('/home', {
+						state: { event: shortcut === 'newChat' ? APP_EVENTS.focusChatInput : eventName },
+					});
 				} else {
 					window.dispatchEvent(new Event(eventName));
 				}
 			}
 		});
-	}, [location.pathname, navigateTo, open, searchEnabled, sessionId, setOpen]);
+	}, [location.pathname, navigate, navigateTo, open, searchEnabled, sessionId, setOpen, setSessionId]);
 
 	return (
 		<CommandDialog

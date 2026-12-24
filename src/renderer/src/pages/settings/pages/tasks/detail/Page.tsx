@@ -23,6 +23,7 @@ import { describeSchedule } from '../schedule';
 import { describeSpend } from '../spend';
 import { ORDERED_AGENT_TOOL_GROUPS } from '../../assistant/tools/groups';
 import { APP_EVENTS } from '@/lib/events';
+import { forgetDraft } from '@/pages/home/draft/forget';
 
 type Task = Awaited<ReturnType<typeof window.tasks.status>>[number];
 type TaskHistory = Awaited<ReturnType<typeof window.tasks.history>>;
@@ -186,6 +187,7 @@ const TaskDetailsPage: React.FC = () => {
 		setError(null);
 		try {
 			await window.agent.deleteSession(sessionId);
+			forgetDraft(sessionId);
 			setHistory((current) => current.filter((session) => session.id !== sessionId));
 		} catch (caught) {
 			setError(caught instanceof Error ? caught.message : String(caught));
@@ -308,7 +310,12 @@ const TaskDetailsPage: React.FC = () => {
 							? t('settings.cron.detail.allTools')
 							: task.toolsAllow.length === 0
 								? t('settings.cron.detail.noTools')
-								: task.toolsAllow.map((id) => TOOL_NAMES.get(id) ?? id).join(', ')}
+								: task.toolsAllow
+										.map((id) => {
+											const name = TOOL_NAMES.get(id);
+											return name ? t(`agentTools.names.${name}`, { defaultValue: name }) : id;
+										})
+										.join(', ')}
 					</p>
 				</Card>
 			</SettingsSection>

@@ -148,7 +148,10 @@ export function bootstrapServices(): BootstrapResult {
 		},
 		{
 			backup: () => forkSync<StoragePushResult>('backup'),
-			restore: () => holdRestoredCode(() => forkSync<StoragePullResult>('restore')),
+			restore: () =>
+				holdRestoredCode((held) => forkSync<StoragePullResult>('restore', held)).finally(() =>
+					eventBus.emit('plugins:restored', {})
+				),
 			stop: stopSync,
 			lock: withStorageLock,
 			preventSuspension: preventStorageSuspension,
@@ -186,7 +189,6 @@ export function bootstrapServices(): BootstrapResult {
 	);
 	eventBus.on('window:closed', (event) => {
 		chats.cancelWindow((event.payload as { windowId: number }).windowId);
-		codingService.cancelWindow((event.payload as { windowId: number }).windowId);
 		void realtimeVoiceManager.stopWindow((event.payload as { windowId: number }).windowId);
 	});
 
@@ -229,11 +231,11 @@ export async function cleanup(services: MainServices): Promise<void> {
 		storageOperations,
 	} = services;
 	logger.info('Bootstrap', 'Starting cleanup');
-	const recorderCleanup = Promise.all([microphone.destroy(), camera.destroy(), screen.destroy()]);
+	const recorderCleanup = [microphone.destroy(), camera.destroy(), screen.destroy()];
 	// What the bots have open is kept for the next start, before anything here ends it.
 	botHarness.leave();
 	terminalManager.shutdown();
-	await Promise.all([...memories.values()].map((memory) => memory.stop()));
+	await Promise.all([...recorderCleanup, ...[...memories.values()].map((memory) => memory.stop())]);
 	eventListeners.clear();
 	botHarness.cancelAll();
 	agentService.destroy();
@@ -242,7 +244,6 @@ export async function cleanup(services: MainServices): Promise<void> {
 	await realtimeVoiceManager.stopAll();
 	await windowContextManager.destroyAll();
 	await storageOperations.settle();
-	await recorderCleanup;
 	services.stopMessaging?.();
 	await cloudService.destroy();
 	authService.destroy();

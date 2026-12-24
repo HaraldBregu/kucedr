@@ -18,7 +18,7 @@ import { getErrorMessage } from '../../../../start/setupConstants';
 import { SettingsField, SettingsNotice } from '../../../components';
 
 const FIELDS = [
-	{ key: 'name', type: 'text', placeholder: 'My storage' },
+	{ key: 'name', type: 'text', placeholder: '' },
 	{ key: 'bucket', type: 'text', placeholder: 'my-bucket' },
 	{ key: 'region', type: 'text', placeholder: 'us-east-1' },
 	{ key: 'endpoint', type: 'url', placeholder: 'https://s3.example.com' },
@@ -61,7 +61,10 @@ export default function StorageForm({
 	});
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState('');
+	const [confirmation, setConfirmation] = useState('');
+	const mismatch = !!draft.passphrase && draft.passphrase !== confirmation;
 	const canSave =
+		!mismatch &&
 		[draft.name, draft.bucket, draft.region, draft.accessKeyId].every((value) => value.trim()) &&
 		(!preset || !!draft.endpoint.trim()) &&
 		(provider?.hasSecretAccessKey || !!draft.secretAccessKey?.trim());
@@ -89,7 +92,11 @@ export default function StorageForm({
 						setError('');
 						void window.storage
 							.saveProvider(draft)
-							.then(onSaved)
+							.then((saved) => {
+								setDraft((current) => ({ ...current, passphrase: '' }));
+								setConfirmation('');
+								onSaved(saved);
+							})
 							.catch((err: unknown) => {
 								setError(getErrorMessage(err, t('settings.storageProviders.saveError')));
 							})
@@ -173,6 +180,7 @@ export default function StorageForm({
 										autoComplete="off"
 										autoFocus={field.key === 'name'}
 										spellCheck={false}
+										disabled={field.key === 'passphrase' && draft.passphrase === null}
 										aria-describedby={description ? `storage-${field.key}-description` : undefined}
 										required={
 											(field.key !== 'endpoint' || !!preset) &&
@@ -184,7 +192,9 @@ export default function StorageForm({
 												? (preset?.metadata.endpointTemplate ?? field.placeholder)
 												: field.key === 'secretAccessKey'
 													? (provider?.secretHint ?? field.placeholder)
-													: field.placeholder
+													: field.key === 'name'
+														? t('settings.storageProviders.namePlaceholder', 'My storage')
+														: field.placeholder
 										}
 										value={draft[field.key] ?? ''}
 										onChange={(event) =>
@@ -194,6 +204,46 @@ export default function StorageForm({
 								</SettingsField>
 							);
 						})}
+						{draft.passphrase && (
+							<SettingsField
+								id="storage-passphrase-confirm"
+								label={t('settings.privacy.lock.confirm')}
+								description={
+									confirmation && mismatch ? t('settings.privacy.lock.mismatch') : undefined
+								}
+								className="sm:col-span-2"
+							>
+								<Input
+									id="storage-passphrase-confirm"
+									type="password"
+									autoComplete="off"
+									spellCheck={false}
+									required
+									aria-invalid={!!confirmation && mismatch}
+									aria-describedby={
+										confirmation && mismatch ? 'storage-passphrase-confirm-description' : undefined
+									}
+									value={confirmation}
+									onChange={(event) => setConfirmation(event.target.value)}
+								/>
+							</SettingsField>
+						)}
+						{provider?.hasPassphrase && (
+							<SettingsField
+								id="storage-passphrase-remove"
+								label={t('settings.storageProviders.fields.removePassphrase')}
+								description={t('settings.storageProviders.removePassphraseHint')}
+								className="sm:col-span-2"
+							>
+								<Switch
+									id="storage-passphrase-remove"
+									checked={draft.passphrase === null}
+									onCheckedChange={(checked) =>
+										setDraft((current) => ({ ...current, passphrase: checked ? null : '' }))
+									}
+								/>
+							</SettingsField>
+						)}
 						<SettingsField
 							id="storage-path-style"
 							label={t('settings.storageProviders.fields.forcePathStyle')}

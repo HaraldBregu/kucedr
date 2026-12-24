@@ -18,7 +18,7 @@ import { fillWindow } from './fill';
 import { answerPermission } from './answer';
 import { acting, pane, paneDownloads, paneEvents, paneShown, paneTabs, type BrowserTab } from './pane';
 import { vpnChanged } from '../../../../vpn/state';
-import { prepare, VPN_DOWN, vpnBroken } from './prepare';
+import { prepare, vpnBroken } from './prepare';
 import { answerDownload } from './release';
 import { disguise } from './disguise';
 import { attachFrames } from './frames';
@@ -43,6 +43,7 @@ import { workspaceRoute } from '../../../../workspaces/route';
 import { workspaceScope } from '../../../../workspaces/scope';
 import { isAnonymous } from '../../../session/session_is_anonymous';
 import { CONSOLE_BUFFER_MAX } from './limits';
+import { phrase } from '../../../../phrase';
 
 const PAGE = /^(https?:|blob:|about:blank)/i;
 const PRESS = /^(mouseDown|rawKeyDown|keyDown|gestureTap|touchEnd)$/;
@@ -173,7 +174,7 @@ export function createTab(
 		tab.blocked.length = 0;
 		tab.trackers = 0;
 		tab.danger = undefined;
-		tab.error = route === 'vpn' && vpnBroken(partition) ? VPN_DOWN : undefined;
+		tab.error = route === 'vpn' && vpnBroken(partition) ? phrase('vpnDown') : undefined;
 		tab.refused = undefined;
 		tab.pointer = undefined;
 		tab.login = undefined;
@@ -186,7 +187,7 @@ export function createTab(
 		if (!icon) return;
 		const page = site;
 		void tab.ready
-			.then(() => (contents.isDestroyed() ? undefined : favicon(contents.session, icon)))
+			.then(() => (contents.isDestroyed() ? undefined : favicon(contents.session, icon, page || 'null')))
 			.then((data) => {
 				if (!data || contents.isDestroyed() || site !== page) return;
 				tab.icon = data;
@@ -196,7 +197,7 @@ export function createTab(
 	});
 	contents.on('did-fail-load', (_event, code, description, _url, isMainFrame) => {
 		if (!isMainFrame || code === -3) return;
-		tab.error = description || `Error ${code}`;
+		tab.error = description || phrase('pageError', { code });
 		tab.keyboard = false;
 		tab.icon = undefined;
 		site = '';
@@ -277,7 +278,7 @@ export function createTab(
 		event.preventDefault();
 	});
 	const vpnWatch = (): void => {
-		tab.error = vpnBroken(partition) ? VPN_DOWN : undefined;
+		tab.error = vpnBroken(partition) ? phrase('vpnDown') : undefined;
 		changed();
 	};
 	if (route === 'vpn') vpnChanged.on('change', vpnWatch);

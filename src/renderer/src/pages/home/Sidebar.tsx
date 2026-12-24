@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Briefcase, Check, ChevronRight, FolderPlus, LayoutPanelLeft, Library, ListFilter, MoreVertical, Pin, PinOff, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -26,7 +26,7 @@ import type { AgentSessionSummary } from '@/lib/compat';
 import { html } from '@/lib/html';
 import { cn } from '@/lib/utils';
 import { playSound } from '@/lib/sounds/play';
-import { CHAT_TITLE_MAX, type AgentSessionSearchResult } from '@shared/agent_types';
+import { CHAT_TITLE_MAX, type AgentSessionSearchResult, type ChatCategories } from '@shared/agent_types';
 import { DEFAULT_WORKSPACE } from '@shared/workspaces_types';
 import type { OpenExtension } from './components/ExtensionPage';
 import { scoped } from '@/spaces/scoped';
@@ -36,6 +36,7 @@ import { Spaces } from './Spaces';
 import { Bots } from './bots/Bots';
 import { Rows } from './Rows';
 import { ChatIcon } from './bots/Kind';
+import { forgetDraft } from './draft/forget';
 import { stored } from './stored';
 import { transcript } from './transcript';
 import { APP_EVENTS } from '@/lib/events';
@@ -73,11 +74,12 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 	const [assignments, setAssignments] = useState<Record<string, string>>({});
 	const [collapsed, setCollapsed] = useState<string[]>([]);
 	const [categoriesLoaded, setCategoriesLoaded] = useState(false);
+	const savedCategories = useRef<string>(undefined);
 	const [hidden, setHidden] = useState<string[]>(() => stored('chat-hidden-groups', []));
 	const [editingCategoryId, setEditingCategoryId] = useState<string>();
 	const [dropTarget, setDropTarget] = useState<string>();
 	const [search, setSearch] = useState('');
-	const [undo, setUndo] = useState<{ action: 'archive' | 'delete'; ids: string[] }>();
+	const [undo, setUndo] = useState<{ action: 'archive' | 'delete'; ids: string[]; workspace?: string }>();
 	const undone = useRef(false);
 	const [deleted, setDeleted] = useState<string[]>([]);
 	const { current: currentWorkspace, workspaces } = useSpaces();
@@ -90,6 +92,12 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 		}),
 	}));
 
+	const showCategories = useCallback(({ categories, assignments, collapsed }: ChatCategories): void => {
+		savedCategories.current = JSON.stringify({ categories, assignments, collapsed });
+		setCategories(categories);
+		setAssignments(assignments);
+		setCollapsed(collapsed);
+	}, []);
 	useEffect(() => {
 		let active = true;
 		void window.agent
@@ -109,18 +117,20 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 			})
 			.then((saved) => {
 				if (!active) return;
-				setCategories(saved.categories);
-				setAssignments(saved.assignments);
-				setCollapsed(saved.collapsed);
+				showCategories(saved);
 				setCategoriesLoaded(true);
 			})
 			.catch(() => undefined);
 		return () => {
 			active = false;
 		};
-	}, []);
+	}, [showCategories]);
 	useEffect(() => {
-		if (categoriesLoaded) void window.agent.setCategories({ categories, assignments, collapsed }).catch(() => undefined);
+		if (!categoriesLoaded) return;
+		const next = JSON.stringify({ categories, assignments, collapsed });
+		if (next === savedCategories.current) return;
+		savedCategories.current = next;
+		void window.agent.setCategories({ categories, assignments, collapsed }).catch(() => undefined);
 	}, [categoriesLoaded, categories, assignments, collapsed]);
 	useEffect(() => localStorage.setItem(scoped('chat-hidden-groups'), JSON.stringify(hidden)), [hidden]);
 	useEffect(() => {
@@ -149,6 +159,16 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 					setError(true);
 					setLoading(false);
 				});
+			const known = savedCategories.current;
+			if (known === undefined) return;
+			void window.agent
+				.getCategories()
+				.then((saved) => {
+					if (!active || !saved || savedCategories.current !== known) return;
+					const { categories, assignments, collapsed } = saved;
+					if (JSON.stringify({ categories, assignments, collapsed }) !== known) showCategories(saved);
+				})
+				.catch(() => undefined);
 		};
 		load();
 		const offSessionsChanged = window.agent.onSessionsChanged(load);
@@ -157,7 +177,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 			active = false;
 			offSessionsChanged();
 		};
-	}, [refreshKey, sessionId]);
+	}, [refreshKey, sessionId, showCategories]);
 
 	const retrySessions = (): void => {
 		setLoading(true);
@@ -180,7 +200,10 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 		undone.current = false;
 		const finish = (): void => {
 			if (undo.action !== 'delete' || undone.current) return;
-			void Promise.all(undo.ids.map((id) => window.agent.deleteSession(id))).catch(() => {
+			for (const id of undo.ids) forgetDraft(id, undo.workspace);
+			void Promise.all(
+				undo.ids.map((id) => window.agent.deleteSession(id).then(() => forgetDraft(id, undo.workspace)))
+			).catch(() => {
 				setDeleted((current) => current.filter((id) => !undo.ids.includes(id)));
 				setActionError(deleteError);
 			});
@@ -236,7 +259,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 		setActionError('');
 		clearSelection();
 		setDeleted((current) => [...current, ...ids]);
-		setUndo({ action: 'delete', ids });
+		setUndo({ action: 'delete', ids, workspace: currentWorkspace });
 		if (currentSessionId && ids.includes(currentSessionId)) setSessionId(crypto.randomUUID());
 	};
 
@@ -289,15 +312,17 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 	};
 
 	const moveToWorkspace = async (ids: string[], workspaceId: string, category?: ChatCategory): Promise<void> => {
-		if (!ids.length) return;
-		const workspace = workspaces.find((item) => item.id === workspaceId);
-		const name = workspaceId === DEFAULT_WORKSPACE ? t('spaces.personal') : (workspace?.name ?? workspaceId);
-		const confirmed = await window.win.confirmSwitch(
-			t('spaces.confirmMoveTitle', { count: ids.length, name }),
-			t('spaces.confirmMoveDetail'),
-			t('spaces.confirmMove')
-		);
-		if (!confirmed) return;
+		if (!ids.length && !category) return;
+		if (ids.length) {
+			const workspace = workspaces.find((item) => item.id === workspaceId);
+			const name = workspaceId === DEFAULT_WORKSPACE ? t('spaces.personal') : (workspace?.name ?? workspaceId);
+			const confirmed = await window.win.confirmSwitch(
+				t('spaces.confirmMoveTitle', { count: ids.length, name }),
+				t('spaces.confirmMoveDetail'),
+				t('spaces.confirmMove')
+			);
+			if (!confirmed) return;
+		}
 		const moved = new Set(ids);
 		setActionError('');
 		clearSelection();
@@ -660,7 +685,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 										if (isActive) setSessionTitle?.(nextTitle, session.id);
 									}).catch(() => setActionError(t('settings.chatHistory.errors.rename')));
 						}}
-						aria-label={`Rename ${title}`}
+						aria-label={t('settings.chatHistory.renameTitle', { title, defaultValue: 'Rename {{title}}' })}
 						className="h-8 min-w-0 flex-1 border-0 bg-transparent shadow-none outline-none ring-0 focus-visible:border-0 focus-visible:ring-0 dark:bg-transparent"
 					/>
 				) : (

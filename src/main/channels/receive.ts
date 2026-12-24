@@ -6,6 +6,7 @@ import { KeyedMutex } from '../agent/mutex';
 import { converse } from './converse';
 import { hello } from './hello';
 import { channelRecord } from './record';
+import { phrase } from '../phrase';
 
 // Ids become keys of the saved record, so they start with a letter or digit.
 const id = z.string().regex(/^[A-Za-z0-9][\w.:@+-]{0,199}$/);
@@ -54,7 +55,7 @@ export async function receive(channelId: string, raw: unknown, io: ChannelIo, no
 			next.links[sender.id] = { name: sender.name?.trim() || sender.id, since: new Date(now).toISOString(), conversation: conversation.id };
 		});
 		channelsChanged();
-		io.send(conversation.id, `Linked. ${hello(channelId)}`);
+		io.send(conversation.id, phrase('channelLinked', { hello: hello(channelId) }));
 		return;
 	}
 	channelRecord(channelId, (next) => {
@@ -68,7 +69,7 @@ export async function receive(channelId: string, raw: unknown, io: ChannelIo, no
 	if (times.length >= PER_MINUTE) {
 		if (times.length === PER_MINUTE) {
 			recent.set(from, [...times, now]);
-			io.send(conversation.id, 'Too many messages. Wait a minute and send again.');
+			io.send(conversation.id, phrase('channelTooMany'));
 		}
 		return;
 	}
@@ -76,7 +77,7 @@ export async function receive(channelId: string, raw: unknown, io: ChannelIo, no
 	const place = `${channelId}\n${conversation.id}`;
 	if (at !== undefined && now - at > LATE_MS) {
 		// Said once for a run of late messages, not for each.
-		if (!told.has(place)) io.send(conversation.id, 'Kucedr was not running when you sent this, so it was not answered. Send it again if it still matters.');
+		if (!told.has(place)) io.send(conversation.id, phrase('channelLate'));
 		told.add(place);
 		return;
 	}
@@ -89,11 +90,11 @@ export async function receive(channelId: string, raw: unknown, io: ChannelIo, no
 				delete next.workspace;
 				delete next.cases;
 			});
-		io.send(conversation.id, text === '/new' ? 'Started a new chat in the Personal workspace.' : hello(channelId));
+		io.send(conversation.id, text === '/new' ? phrase('channelNewChat') : hello(channelId));
 		return;
 	}
 	if (text.length > MAX_TEXT) {
-		io.send(conversation.id, `That message is too long: ${text.length} characters, and the limit is ${MAX_TEXT}.`);
+		io.send(conversation.id, phrase('channelTooLong', { length: text.length, limit: MAX_TEXT }));
 		return;
 	}
 	const { session } = channelRecord(channelId, (next) => {
@@ -103,11 +104,11 @@ export async function receive(channelId: string, raw: unknown, io: ChannelIo, no
 	try {
 		const current = channelRecord(channelId);
 		if (!Object.hasOwn(current.links, sender.id)) return;
-		if (current.session !== session) throw new Error('a new chat was started before its turn came. Send it again if it still matters.');
+		if (current.session !== session) throw new Error(phrase('channelChatChanged'));
 		const reply = await converse(channelId, { sender: sender.id, conversation: conversation.id }, text, now - lag + usual, io.run);
-		if (reply === '') io.send(conversation.id, 'The run ended without an answer.');
+		if (reply === '') io.send(conversation.id, phrase('channelNoAnswer'));
 	} catch (error) {
-		io.send(conversation.id, `Could not answer: ${error instanceof Error ? error.message : String(error)}`);
+		io.send(conversation.id, phrase('channelFailed', { error: error instanceof Error ? error.message : String(error) }));
 	} finally {
 		release();
 	}

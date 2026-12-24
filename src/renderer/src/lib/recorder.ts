@@ -94,6 +94,10 @@ function createCaptureHost(
 			if (capture.discard || capture.stopRequested) {
 				stopStream(capture);
 				captures.delete(id);
+				if (!capture.discard)
+					await api
+						.complete({ id, error: 'Recording stopped before capture began.' })
+						.catch(() => undefined);
 				return;
 			}
 			const mimeType = supportedMimeType(

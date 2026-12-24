@@ -1,4 +1,5 @@
 import type { ReactElement } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ArrowUp, Square } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Button } from '@/components/ui/button';
@@ -13,7 +14,8 @@ export function PromptSubmit({
 	readonly onAction: () => void;
 	readonly disabled?: boolean;
 }): ReactElement {
-	const label = isLoading ? 'Stop generation' : 'Send message';
+	const { t } = useTranslation();
+	const label = isLoading ? t('composer.stop', 'Stop generation') : t('composer.send', 'Send message');
 	const iconKey = isLoading ? 'stop' : 'send';
 	const icon = isLoading ? (
 		<Square className="size-4 fill-current" />

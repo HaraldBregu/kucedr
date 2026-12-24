@@ -94,6 +94,7 @@ import { Model } from './Model';
 import { Usage } from './Usage';
 import { Announcer } from './Announcer';
 import { EncryptedNotice } from './Encrypted';
+import { Failed } from './Failed';
 import { Microphone } from './Microphone';
 import { AttachmentButton } from './attachments/Button';
 import { AttachmentTray } from './attachments/Tray';
@@ -342,11 +343,10 @@ function PageContent(): ReactElement {
 	);
 	const voiceCall = (location.state as { voice?: string } | null)?.voice === chatSessionId;
 	useEffect(() => {
-		const opened = (location.state as { openExtension?: OpenExtension } | null)?.openExtension;
-		if (opened) {
-			setOpenExtension(opened);
-			navigate(location, { replace: true, state: null });
-		}
+		const requested = (location.state as { openExtension?: OpenExtension } | null)?.openExtension;
+		if (!requested) return;
+		setOpenExtension(requested);
+		navigate(location, { replace: true, state: null });
 	}, [location, navigate]);
 
 	useEffect(() => {
@@ -371,6 +371,21 @@ function PageContent(): ReactElement {
 			window.removeEventListener(APP_EVENTS.searchChat, search);
 		};
 	}, [updateMode]);
+	const [requestedEvent, setRequestedEvent] = useState<string>();
+	useEffect(() => {
+		const event = (location.state as { event?: string } | null)?.event;
+		if (!event) return;
+		setRequestedEvent(event);
+		navigate(location.pathname, { replace: true, state: null });
+	}, [location.state, location.pathname, navigate]);
+	useEffect(() => {
+		if (!requestedEvent || agent.opening) return;
+		const timer = window.setTimeout(() => {
+			setRequestedEvent(undefined);
+			window.dispatchEvent(new Event(requestedEvent));
+		});
+		return () => window.clearTimeout(timer);
+	}, [requestedEvent, agent.opening]);
 	const [online, setOnline] = useState(navigator.onLine);
 	useEffect(() => {
 		const update = (): void => setOnline(navigator.onLine);
@@ -382,8 +397,8 @@ function PageContent(): ReactElement {
 		};
 	}, []);
 	const visibleMessages = useMemo(
-		() => agent.chatState.messages.filter((message) => message.id !== welcomeMessage.id),
-		[agent.chatState.messages]
+		() => (agent.opening ? [] : agent.chatState.messages.filter((message) => message.id !== welcomeMessage.id)),
+		[agent.chatState.messages, agent.opening]
 	);
 	const promptHistory = useMemo(
 		() =>
@@ -439,6 +454,7 @@ function PageContent(): ReactElement {
 	const codingSessions = useMemo(() => activity.sessions.filter((session) => session.chatId === chatSessionId), [activity.sessions, chatSessionId]);
 	const sources = (links.length > 0 || codingSessions.length > 0) && !showEmptyConversation;
 	const [sourcesPopover, setSourcesPopover] = useState(false);
+	const composerShown = !(agent.readOnly || terminal || agent.opening);
 	useLayoutEffect(() => {
 		const composer = composerRef.current;
 		if (!composer) return;
@@ -449,7 +465,7 @@ function PageContent(): ReactElement {
 		};
 		updateSpacing();
 		return resize(composer, updateSpacing);
-	}, [showEmptyConversation, voiceCall]);
+	}, [showEmptyConversation, voiceCall, composerShown]);
 	const attachmentDisabled = voiceMode !== null || voiceBusy;
 
 	const submitPrompt = (): Promise<void> => files.send(agent, () => setChatSearch({ query: '' }));
@@ -458,7 +474,7 @@ function PageContent(): ReactElement {
 		voiceMode === 'dictation' ? undefined : (
 			<AttachmentButton
 				disabled={attachmentDisabled || filesAccept === ''}
-				disabledReason={filesAccept === '' ? "This model doesn't accept files." : undefined}
+				disabledReason={filesAccept === '' ? t('slash.noFiles', "This model doesn't accept files.") : undefined}
 				onLibrarySelect={() => setLibraryPickerOpen(true)}
 				className="size-7 rounded-md"
 			/>
@@ -508,7 +524,7 @@ function PageContent(): ReactElement {
 					addFiles(Array.from(event.dataTransfer.files));
 					return;
 				}
-				void droppedLibraryFiles(event.dataTransfer.getData(LIBRARY_DRAG_TYPE)).then(addLibraryFiles).catch(() => setAttachmentError('Could not attach Library files. Please try again.'));
+				void droppedLibraryFiles(event.dataTransfer.getData(LIBRARY_DRAG_TYPE)).then(addLibraryFiles).catch(() => setAttachmentError(t('attachments.libraryFailed', 'Could not attach Library files. Please try again.')));
 			}}
 			className="absolute inset-x-0 bottom-0 z-20 flex justify-center pb-2 pt-3"
 		>
@@ -516,8 +532,7 @@ function PageContent(): ReactElement {
 			<div className="mx-auto w-full max-w-4xl px-4">
 				{online ? null : (
 					<p role="status" className="mb-2 text-xs text-muted-foreground">
-						You&apos;re offline. Local models still work; cloud models, web search and connected services
-						need a connection.
+						{t('chat.offline', "You're offline. Local models still work; cloud models, web search and connected services need a connection.")}
 					</p>
 				)}
 				<ChatBackground sessionId={chatSessionId} />
@@ -538,8 +553,8 @@ function PageContent(): ReactElement {
 					<div className="pointer-events-none absolute inset-x-0 bottom-full h-12 bg-gradient-to-b from-transparent to-background" />
 					<PromptEditor
 						key={showEmptyConversation ? 'empty' : 'chat'}
-						placeholder={showEmptyConversation ? 'Ask anything' : agent.isLoading ? 'Send follow-up' : 'Reply'}
-						ariaLabel="Message your assistant"
+						placeholder={showEmptyConversation ? t('composer.askAnything', 'Ask anything') : agent.isLoading ? t('composer.sendFollowUp', 'Send follow-up') : t('chat.message.reply', 'Reply')}
+						ariaLabel={t('composer.message', 'Message your assistant')}
 						value={agent.input}
 						expanded={false}
 						onValueChange={agent.setInput}
@@ -714,14 +729,14 @@ function PageContent(): ReactElement {
 												variant="ghost"
 												size="icon"
 												className="rounded-full"
-												aria-label="Show browser"
+												aria-label={t('browserPane.show', 'Show browser')}
 												onClick={() => setBrowserHidden(false)}
 											>
 												<Globe className="size-4" strokeWidth={1.8} />
 											</Button>
 										}
 									/>
-									<TooltipContent side="bottom">Show browser</TooltipContent>
+									<TooltipContent side="bottom">{t('browserPane.show', 'Show browser')}</TooltipContent>
 								</Tooltip>
 							) : null}
 							<div className="flex flex-col items-center gap-1">
@@ -737,19 +752,7 @@ function PageContent(): ReactElement {
 						<div className="flex min-h-0 flex-1 overflow-y-auto pb-[var(--composer-height,7rem)]">
 							<div className="m-auto flex w-full max-w-3xl flex-col items-center px-4 py-10">
 								{agent.historyError ? (
-									<Empty role="alert" className="flex-none border-0 p-0">
-										<EmptyHeader>
-											<EmptyTitle>Could not load this chat</EmptyTitle>
-											<EmptyDescription>
-												Its messages could not be read. Try again, or start a new chat.
-											</EmptyDescription>
-										</EmptyHeader>
-										<EmptyContent>
-											<Button type="button" variant="outline" size="sm" onClick={agent.retryHistory}>
-												Try again
-											</Button>
-										</EmptyContent>
-									</Empty>
+									<Failed onRetry={agent.retryHistory} />
 								) : (
 									voiceCall ? null : <EmptyConversation avatar={startedBot?.avatar} />
 								)}
@@ -784,7 +787,7 @@ function PageContent(): ReactElement {
 									<div className="mx-auto flex w-full max-w-4xl justify-center">
 										<ScrollButton
 											type="button"
-											aria-label="Scroll to latest"
+											aria-label={t('chat.scrollToLatest', 'Scroll to latest')}
 											className="pointer-events-auto dark:bg-muted dark:hover:bg-accent"
 										/>
 									</div>
@@ -793,7 +796,7 @@ function PageContent(): ReactElement {
 						</>
 					)}
 					{/* A bot-to-bot or background-task chat has no prompt and nothing below it. */}
-					{agent.readOnly || terminal || agent.opening ? null : voiceCall ? (
+					{!composerShown ? null : voiceCall ? (
 						<div ref={composerRef} className="absolute inset-x-0 bottom-0 z-20">
 							<VoicePanel
 								chatSessionId={chatSessionId}
@@ -812,7 +815,7 @@ function PageContent(): ReactElement {
 				{shellShown ? (
 					<>
 						<Separator
-							aria-label="Resize terminal"
+							aria-label={t('terminal.resize', 'Resize terminal')}
 							className="relative h-px shrink-0 bg-border outline-none after:absolute after:inset-x-0 after:-top-1 after:h-2 hover:bg-ring focus-visible:bg-ring"
 						/>
 						<Panel id="home-terminal" defaultSize="35%" minSize={120} className="flex min-h-0 min-w-0 flex-col">
@@ -839,7 +842,7 @@ function PageContent(): ReactElement {
 			{browserOpen && !browserCovers && !libraryOpen ? (
 				<>
 					<Separator
-						aria-label="Resize browser"
+						aria-label={t('browserPane.resize', 'Resize browser')}
 						className="relative w-px shrink-0 bg-border outline-none after:absolute after:inset-y-0 after:-left-1 after:w-2 hover:bg-ring focus-visible:bg-ring"
 					/>
 					<Panel id="home-browser" defaultSize="45%" minSize={320} className="min-w-0">

@@ -8,6 +8,7 @@ import { isSafeStorageAvailable } from '../shared/safe_storage';
 import { convertVault } from './convert';
 import { vaultKey } from './key';
 import { settingsLocation } from '../shared/settings_location';
+import { phrase } from '../phrase';
 
 const file = path.join(settingsLocation(), 'vault.json');
 
@@ -48,9 +49,9 @@ export function registerVaultHook(hook: () => void): void {
 
 export function setVault(next: boolean, upgraded = false): VaultState {
 	if (typeof next !== 'boolean') throw new Error('Invalid encryption setting.');
-	if (broken) throw new Error('Encryption settings could not be read, so nothing was changed.');
+	if (broken) throw new Error(phrase('vaultUnread'));
 	if (next && !key) {
-		if (!isSafeStorageAvailable()) throw new Error('Secure storage is unavailable.');
+		if (!isSafeStorageAvailable()) throw new Error(phrase('secureStorage'));
 		key = safeStorage.encryptString(randomBytes(32).toString('base64')).toString('base64');
 	}
 	if (next) vaultKey();
@@ -67,6 +68,13 @@ export function resumeVault(): void {
 	if (pending) convert();
 }
 
+export function sealRestored(): void {
+	if (!enabled || broken) return;
+	pending = true;
+	save(enabled, notice, true);
+	convert();
+}
+
 function save(on: boolean, told: boolean, converting: boolean): void {
 	writeFileAtomic(
 		file,
@@ -75,10 +83,18 @@ function save(on: boolean, told: boolean, converting: boolean): void {
 }
 
 function convert(): void {
-	convertVault();
+	if (enabled || key) vaultKey();
+	const failures: unknown[] = [];
 	// The tasks store is sealed through electron-store, not as a plain file, so it is
 	// rewritten under the vault's new state by whichever store registered a hook.
-	for (const hook of vaultHooks) hook();
+	for (const step of [convertVault, ...vaultHooks]) {
+		try {
+			step();
+		} catch (error) {
+			failures.push(error);
+		}
+	}
+	if (failures.length) throw failures[0];
 	save(enabled, notice, false);
 	pending = false;
 }

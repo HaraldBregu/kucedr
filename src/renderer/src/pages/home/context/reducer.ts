@@ -1,3 +1,4 @@
+import i18next from 'i18next';
 import type { AgentHistoryMessage, AgentResponseEvent, AgentToolCallStatus } from '@/lib/compat';
 import { mainCall } from '@shared/main_call';
 import { RUN_BUDGET_TOOL_PREFIX } from '@shared/agent_types';
@@ -249,6 +250,14 @@ function applyResponseEvent(
 		);
 	}
 
+	if (event.type === 'tool_permission_result') {
+		return updateAgentMessage(ensured.state, ensured.message.id, (message) =>
+			message.pendingPermission?.toolCallId === event.toolCallId
+				? { ...message, pendingPermission: undefined }
+				: message
+		);
+	}
+
 	if (event.type === 'user_input_request') {
 		return updateAgentMessage(
 			{ ...ensured.state, activeAgentId: ensured.message.id, activeRunId: messageRunId },
@@ -367,7 +376,11 @@ function applyResponseEvent(
 		event,
 		ensured.state.pendingTurnOutputTokens
 	);
-	if (!tools) return ensured.state;
+	const separated = (content: string): string => (content.trim() ? `${content.trimEnd()}\n\n` : content);
+	if (!tools) {
+		if (event.type !== 'tool_call_start') return ensured.state;
+		return updateAgentMessage(ensured.state, ensured.message.id, (message) => ({ ...message, content: separated(message.content) }));
+	}
 	const loaded =
 		event.type === 'tool_call_result' && mainCall(event.toolName, {}).name === 'skill'
 			? (event.output as { activated?: unknown; id?: unknown; unloaded?: unknown; ids?: unknown } | null)
@@ -396,7 +409,7 @@ function applyResponseEvent(
 				message.pendingPermission?.toolCallId === event.toolCallId
 					? undefined
 					: message.pendingPermission,
-			content: event.type === 'tool_call_start' ? '' : message.content,
+			content: event.type === 'tool_call_start' ? separated(message.content) : message.content,
 			streamedChars:
 				event.type === 'tool_call_args_delta'
 					? (message.streamedChars ?? 0) + event.jsonDelta.length
@@ -421,8 +434,8 @@ function addToolResultToMessages(
 			? content
 			: hasError
 				? resolvedStatus === 'rejected'
-					? 'Tool call was rejected.'
-					: 'Tool call failed.'
+					? i18next.t('chat.tool.callRejected', 'Tool call was rejected.')
+					: i18next.t('chat.tool.callFailed', 'Tool call failed.')
 				: undefined;
 
 	for (let index = messages.length - 1; index >= 0; index--) {
@@ -524,7 +537,7 @@ export function historyToChatMessages(history: AgentHistoryMessage[]): HomeChatM
 		}
 
 		out.push({
-			id: `agent-history-${index}`,
+			id: `agent-${message.runId ? `${message.runId}-` : ''}history-${index}`,
 			runId: message.runId,
 			role: 'agent',
 			type: 'agent',
@@ -572,9 +585,10 @@ export function agentChatReducer(state: AgentChatState, action: AgentChatAction)
 				undefined,
 				action.submittedAtMs
 			);
+			const last = state.messages.at(-1);
 			return {
 				messages: [
-					...state.messages,
+					...(last && isAgentMessage(last) && last.unsent ? state.messages.slice(0, -2) : state.messages),
 					...(action.content || action.attachments?.length
 						? [createUserMessage(action.userMessageId, action.content, action.attachments, false, action.submittedAtMs)]
 						: []),
@@ -648,6 +662,7 @@ export function agentChatReducer(state: AgentChatState, action: AgentChatAction)
 		case 'apply_response_event':
 			return applyResponseEvent(state, action.event, action.receivedAtMs, action.messageRunId);
 		case 'complete_active': {
+			if (action.runId && state.activeRunId !== action.runId) return state;
 			const current = activeAgent(state);
 			if (!current) {
 				if (action.response.trim().length === 0) return state;
@@ -716,6 +731,7 @@ export function agentChatReducer(state: AgentChatState, action: AgentChatAction)
 				content: message.content || action.errorText,
 				state: 'error',
 				errorText: action.errorText,
+				unsent: action.unsent && !message.runId,
 				pendingPermission: undefined,
 				pendingUserInput: undefined,
 				tools: settleRunningTools(message.tools, true),
@@ -724,6 +740,8 @@ export function agentChatReducer(state: AgentChatState, action: AgentChatAction)
 			}));
 			return { ...nextState, activeAgentId: undefined, activeRunId: undefined };
 		}
+		case 'mark_unsent':
+			return updateAgentMessage(state, action.messageId, (message) => ({ ...message, unsent: true }));
 		case 'restore_history': {
 			const restored = historyToChatMessages(action.history);
 			return {

@@ -18,6 +18,7 @@ import { setAppNavigationBar } from '../apps/app_navigationbar_set';
 import { dispatchAppNavigationBarButton } from '../apps/app_navigationbar_click';
 import { getWindowSize, setWindowSize } from '../settings_store';
 import { WINDOW_SIZES, type WindowSize } from '../../shared/window_size';
+import { phrase } from '../phrase';
 
 const contextMenuRoles = new Set<ContextMenuRole>([
 	'undo',
@@ -186,6 +187,8 @@ export class WindowIpc implements IpcModule<WindowIpcDeps> {
 				const { width, height } = WINDOW_SIZES[size];
 				win.setSize(width, height, true);
 				setWindowSize(size);
+				const menuItem = ElectronMenu.getApplicationMenu()?.getMenuItemById(`window-size-${size}`);
+				if (menuItem) menuItem.checked = true;
 			}, 'window:set-size')
 		);
 
@@ -303,19 +306,19 @@ export class WindowIpc implements IpcModule<WindowIpcDeps> {
 				const result = win
 					? await dialog.showMessageBox(win, {
 							type: 'warning',
-							title: 'Sign out?',
-							message: 'Are you sure you want to sign out?',
-							detail: 'You can continue using Kucedr on this device after signing out.',
-							buttons: ['Cancel', 'Sign out'],
+							title: phrase('signOut'),
+							message: phrase('signOutSure'),
+							detail: phrase('signOutDetail'),
+							buttons: [phrase('cancel'), phrase('signOutButton')],
 							defaultId: 0,
 							cancelId: 0,
 						})
 					: await dialog.showMessageBox({
 							type: 'warning',
-							title: 'Sign out?',
-							message: 'Are you sure you want to sign out?',
-							detail: 'You can continue using Kucedr on this device after signing out.',
-							buttons: ['Cancel', 'Sign out'],
+							title: phrase('signOut'),
+							message: phrase('signOutSure'),
+							detail: phrase('signOutDetail'),
+							buttons: [phrase('cancel'), phrase('signOutButton')],
 							defaultId: 0,
 							cancelId: 0,
 						});
@@ -327,7 +330,7 @@ export class WindowIpc implements IpcModule<WindowIpcDeps> {
 			WindowChannels.confirmDelete,
 			wrapIpcHandler(async (event, message: string, detail: string) => {
 				if (!trusted(event)) throw new Error('Privileged IPC is unavailable to this renderer.');
-				const options = { type: 'warning' as const, message, detail, buttons: ['Cancel', 'Delete'], defaultId: 0, cancelId: 0 };
+				const options = { type: 'warning' as const, message, detail, buttons: [phrase('cancel'), phrase('delete')], defaultId: 0, cancelId: 0 };
 				const win = BrowserWindow.fromWebContents(event.sender);
 				const result = win ? await dialog.showMessageBox(win, options) : await dialog.showMessageBox(options);
 				return result.response === 1;
@@ -338,8 +341,8 @@ export class WindowIpc implements IpcModule<WindowIpcDeps> {
 			WindowChannels.confirmSwitch,
 			wrapIpcHandler(async (event, message: string, detail: string, confirmLabel?: string) => {
 				if (!trusted(event)) throw new Error('Privileged IPC is unavailable to this renderer.');
-				const label = typeof confirmLabel === 'string' && confirmLabel.trim() ? confirmLabel.slice(0, 40) : 'Switch';
-				const options = { type: 'question' as const, message, detail, buttons: ['Cancel', label], defaultId: 1, cancelId: 0 };
+				const label = typeof confirmLabel === 'string' && confirmLabel.trim() ? confirmLabel.slice(0, 40) : phrase('switch');
+				const options = { type: 'question' as const, message, detail, buttons: [phrase('cancel'), label], defaultId: 1, cancelId: 0 };
 				const win = BrowserWindow.fromWebContents(event.sender);
 				const result = win ? await dialog.showMessageBox(win, options) : await dialog.showMessageBox(options);
 				return result.response === 1;

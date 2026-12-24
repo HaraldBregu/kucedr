@@ -4,10 +4,10 @@ import { emit } from '../events/emit';
 import { charge } from './tasks_charge';
 import { exists } from './tasks_exists';
 import { held } from './tasks_held';
-import { DISARM_AFTER_FAILURES, MAX_RUNNING_TASKS } from './tasks_limits';
+import { DISARM_AFTER_FAILURES, MAX_RUNNING_TASKS, MAX_TRIGGER_PATHS } from './tasks_limits';
 import { propose } from './tasks_propose';
 import { requireSchedule } from './tasks_require_schedule';
-import { ended as endedAt, runner, running } from './tasks_module_state';
+import { ended as endedAt, runner, running, waiting } from './tasks_module_state';
 import { settleQueue } from './tasks_settle_queue';
 import { strike } from './tasks_strike';
 import { unscheduleJob } from './tasks_unschedule_job';
@@ -39,7 +39,18 @@ export function fire(
 		console.warn('[Task]', `Schedule ${scheduleId} skipped: previous run still in progress.`);
 		return 'running';
 	} else if (running.size >= MAX_RUNNING_TASKS) {
-		console.warn('[Task]', `Schedule ${scheduleId} skipped: ${running.size} tasks already running.`);
+		const waits = by === 'schedule' || by === 'files';
+		if (waits) {
+			const names = new Set([...(waiting.get(scheduleId)?.changed ?? []), ...(changed ?? [])]);
+			waiting.set(scheduleId, {
+				by,
+				...(names.size > 0 ? { changed: [...names].slice(0, MAX_TRIGGER_PATHS) } : {}),
+			});
+		}
+		console.warn(
+			'[Task]',
+			`Schedule ${scheduleId} ${waits ? 'waits' : 'skipped'}: ${running.size} tasks already running.`
+		);
 		return 'capacity';
 	} else if (held(schedule)) {
 		console.warn('[Task]', `Schedule ${scheduleId} skipped: held by its monthly cost ceiling.`);
@@ -68,7 +79,12 @@ export function fire(
 			// A schedule never runs twice at once, so a new last chat belongs to this run.
 			const sessionId = current.sessionIds.at(-1);
 			const at = new Date().toISOString();
-			const failures = strike(current.failures, Boolean(error));
+			const queue =
+				item && current.queue && !cancelled ? settleQueue(current.queue, item.id, error) : undefined;
+			const retried = Boolean(error) && queue?.items.some((left) => left.id === item?.id);
+			const failures = retried ? (current.failures ?? 0) : strike(current.failures, Boolean(error));
+			const raised =
+				stopped === 'month' && current.ceilings?.monthMicros !== schedule.ceilings?.monthMicros;
 			const disarm = current.enabled && failures >= DISARM_AFTER_FAILURES;
 			if (disarm) {
 				console.warn('[Task]', `Schedule ${scheduleId} paused after ${failures} failed runs in a row.`);
@@ -84,7 +100,7 @@ export function fire(
 						trigger: by,
 						durationMs: Date.now() - startedAt,
 						...(usage ? { usage } : {}),
-						...(stopped ? { stopped } : {}),
+						...(stopped && !raised ? { stopped } : {}),
 						...(cancelled ? { cancelled } : {}),
 						...(proposal ? { proposal } : {}),
 						read: false,
@@ -93,7 +109,7 @@ export function fire(
 				].slice(0, 20),
 				spend: charge(current, usage),
 				...(cancelled ? {} : { failures }),
-				...(item && current.queue && !cancelled ? { queue: settleQueue(current.queue, item.id, error) } : {}),
+				...(queue ? { queue } : {}),
 				...(disarm ? { enabled: false } : {}),
 			});
 		};
@@ -131,7 +147,14 @@ export function fire(
 							}
 						: {}),
 				});
-			});
+				for (const [id, next] of waiting) {
+					if (running.size >= MAX_RUNNING_TASKS) break;
+					if (running.has(id)) continue;
+					waiting.delete(id);
+					fire(id, next.by, next.changed);
+				}
+			})
+			.catch((error) => console.error('[Task]', `The run of schedule ${scheduleId} could not be recorded.`, error));
 	}
 	return 'started';
 }

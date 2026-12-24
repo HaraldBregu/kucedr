@@ -10,12 +10,14 @@ import type {
 	StoredProviderKind,
 } from '../shared/provider_types';
 import { accountToken } from './cloud/token';
+import { speak } from './speak';
 import { migrateStorageSettings } from './backup/store';
 import { migrateMcpStoreFromProviders } from './mcp/mcp_store_state';
 import { getTaskState, setTaskState, taskStorePath } from './tasks/tasks_store';
 import type { PersistedTaskState } from './tasks/tasks_types';
 import {
 	UPDATE_CHANNELS,
+	APP_LANGUAGES,
 	type AppLanguage,
 	type AppLaunchState,
 	type AppTheme,
@@ -111,6 +113,7 @@ const store = openStore<AppSettingsState>({
 	accessPropertiesByDotNotation: false,
 	defaults: DEFAULT_APP_SETTINGS,
 });
+speak(getLanguage());
 
 type LegacyAppSettingsState = AppSettingsState & {
 	cloud?: unknown;
@@ -185,7 +188,7 @@ export function getLastWorkspace(): string {
 }
 
 export function setLastWorkspace(id: string): void {
-	store.set('lastWorkspace', id);
+	if (getLastWorkspace() !== id) store.set('lastWorkspace', id);
 }
 
 export function getKeepAwake(): boolean {
@@ -328,11 +331,13 @@ export function setWorkspaceReader(reader: WorkspaceReader): void {
 }
 
 export function getLanguage(): AppLanguage {
-	return store.get('language');
+	const language = store.get('language');
+	return APP_LANGUAGES.includes(language) ? language : DEFAULT_APP_SETTINGS.language;
 }
 
 export function setLanguage(language: AppLanguage): void {
 	store.set('language', language);
+	speak(getLanguage());
 }
 
 export function getTheme(): AppTheme {

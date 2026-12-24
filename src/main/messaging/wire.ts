@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { BotMessage } from '../../shared/messaging';
 import type { AuthService } from '../cloud/service';
 import { session } from '../mask/session';
+import { getMask } from '../mask/settings';
 import { getAgentMessaging } from '../settings_store';
 import { setMessaging } from './current';
 import { supabaseRelay } from './relay';
@@ -12,7 +13,7 @@ export function startMessaging(client: SupabaseClient, auth: AuthService, bots: 
 		relay: supabaseRelay(client),
 		enabled: getAgentMessaging,
 		address: () => auth.getSignedInUserId(),
-		hide: (text) => session().hide(text),
+		hide: (text) => session({ ...getMask(), personal: true }).hide(text),
 		dispatch: bots,
 	});
 	setMessaging(messaging);

@@ -4,6 +4,7 @@ import { isAppId } from './app_id';
 import { appsRoot } from './app_root';
 import { removeDebugApp } from './app_debug_remove';
 import { listApps } from './app_list';
+import { phrase } from '../phrase';
 
 export function deleteApp(id: string, appLocation?: string): void {
 	if (appLocation === undefined && removeDebugApp(id)) return;
@@ -11,7 +12,7 @@ export function deleteApp(id: string, appLocation?: string): void {
 		appLocation === undefined ? listApps().find((app) => app.id === id)?.plugin : undefined;
 	if (plugin) {
 		throw new Error(
-			`This app comes from the ${plugin.name} plugin. Disable or remove the plugin instead.`
+			phrase('appFromPlugin', { name: plugin.name })
 		);
 	}
 	const root = path.resolve(appsRoot(appLocation));

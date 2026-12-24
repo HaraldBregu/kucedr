@@ -25,12 +25,13 @@ export async function readWorkspaceTree(
 				name: entry.name,
 				path: relativePath,
 				type: 'directory',
-				children: await readWorkspaceTree(root, absolutePath),
+				children: await readWorkspaceTree(root, absolutePath).catch(() => []),
 			});
 			continue;
 		}
 		if (entry.isFile()) {
-			const stats = await fs.stat(absolutePath);
+			const stats = await fs.stat(absolutePath).catch(() => null);
+			if (!stats) continue;
 			result.push({
 				name: entry.name,
 				path: relativePath,

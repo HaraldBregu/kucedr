@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactElement } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Library } from 'lucide-react';
 import type { LibraryFile } from '../../../../../shared/library_types';
 import { Button } from '@/components/ui/button';
@@ -21,6 +22,7 @@ export function LibraryPicker({
 	readonly onOpenChange: (open: boolean) => void;
 	readonly onSelect: (files: LibraryFile[]) => void;
 }): ReactElement {
+	const { t } = useTranslation();
 	const [files, setFiles] = useState<LibraryFile[]>([]);
 	const [selectedPaths, setSelectedPaths] = useState<Set<string>>(new Set());
 	const [loading, setLoading] = useState(false);
@@ -52,20 +54,20 @@ export function LibraryPicker({
 		<Dialog open={open} onOpenChange={onOpenChange}>
 			<DialogContent className="sm:max-w-lg">
 				<DialogHeader>
-					<DialogTitle>Add from Library</DialogTitle>
-					<DialogDescription>Select one or more files from your app Library.</DialogDescription>
+					<DialogTitle>{t('attachments.library.title', 'Add from Library')}</DialogTitle>
+					<DialogDescription>{t('attachments.library.description', 'Select one or more files from your app Library.')}</DialogDescription>
 				</DialogHeader>
 				<div className="max-h-80 overflow-y-auto rounded-lg border">
 					{loading ? (
-						<p className="px-4 py-8 text-center text-sm text-muted-foreground">Loading Library…</p>
+						<p className="px-4 py-8 text-center text-sm text-muted-foreground">{t('attachments.library.loading', 'Loading Library…')}</p>
 					) : error ? (
 						<p className="px-4 py-8 text-center text-sm text-destructive">
-							Library could not be loaded.
+							{t('attachments.library.failed', 'Library could not be loaded.')}
 						</p>
 					) : files.length === 0 ? (
 						<div className="flex flex-col items-center gap-2 px-4 py-10 text-center text-muted-foreground">
 							<Library className="size-6" />
-							<p className="text-sm">Your Library is empty.</p>
+							<p className="text-sm">{t('attachments.library.empty', 'Your Library is empty.')}</p>
 						</div>
 					) : (
 						files.map((file) => {
@@ -102,7 +104,7 @@ export function LibraryPicker({
 				</div>
 				<DialogFooter>
 					<Button variant="outline" onClick={() => onOpenChange(false)}>
-						Cancel
+						{t('common.cancel', 'Cancel')}
 					</Button>
 					<Button
 						disabled={selectedPaths.size === 0}
@@ -111,7 +113,7 @@ export function LibraryPicker({
 							onOpenChange(false);
 						}}
 					>
-						Add {selectedPaths.size > 0 ? selectedPaths.size : ''}
+						{t('settings.permissions.add', 'Add')} {selectedPaths.size > 0 ? selectedPaths.size : ''}
 					</Button>
 				</DialogFooter>
 			</DialogContent>

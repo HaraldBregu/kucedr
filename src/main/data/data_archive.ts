@@ -1,6 +1,10 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { TASKS_STORE_MARKER } from '../agent/agent_profile_tasks_storage';
+import { LINE_PREFIX } from '../vault/seal_line';
 import { unseal } from '../vault/unseal';
+import { unsealLine } from '../vault/unseal_line';
+import { phrase } from '../phrase';
 
 export interface DataArchiveFile {
 	path: string;
@@ -9,10 +13,12 @@ export interface DataArchiveFile {
 	data: string;
 }
 
+type ArchiveEdit = (name: string, content: Buffer) => Buffer | undefined;
+
 export class DataArchive {
 	private readonly entries: DataArchiveFile[] = [];
 
-	async addFile(filePath: string, archivePath: string): Promise<void> {
+	async addFile(filePath: string, archivePath: string, edit?: ArchiveEdit): Promise<void> {
 		let stats;
 		try {
 			stats = await fs.lstat(filePath);
@@ -20,9 +26,11 @@ export class DataArchive {
 			if ((error as NodeJS.ErrnoException).code === 'ENOENT') return;
 			throw error;
 		}
-		if (stats.isSymbolicLink()) throw new Error(`Refusing to export symlink: ${archivePath}`);
+		if (stats.isSymbolicLink()) throw new Error(phrase('exportSymlink', { archivePath }));
 		if (!stats.isFile()) return;
-		const bytes = unseal(await fs.readFile(filePath));
+		const content = readable(unseal(await fs.readFile(filePath)), archivePath);
+		const bytes = edit ? edit(path.basename(filePath), content) : content;
+		if (!bytes) return;
 		this.entries.push({
 			path: archivePath.split(path.sep).join('/'),
 			bytes: bytes.byteLength,
@@ -34,7 +42,8 @@ export class DataArchive {
 	async addTree(
 		root: string,
 		prefix: string,
-		exclude: (name: string) => boolean = () => false
+		exclude: (name: string) => boolean = () => false,
+		edit?: ArchiveEdit
 	): Promise<void> {
 		let entries;
 		try {
@@ -46,9 +55,9 @@ export class DataArchive {
 		for (const entry of entries.sort((left, right) => left.name.localeCompare(right.name))) {
 			const filePath = path.join(root, entry.name);
 			const archivePath = path.join(prefix, entry.name);
-			if (entry.isSymbolicLink()) throw new Error(`Refusing to export symlink: ${archivePath}`);
-			if (entry.isDirectory()) await this.addTree(filePath, archivePath, exclude);
-			else if (entry.isFile() && !exclude(entry.name)) await this.addFile(filePath, archivePath);
+			if (entry.isSymbolicLink()) throw new Error(phrase('exportSymlink', { archivePath }));
+			if (entry.isDirectory()) await this.addTree(filePath, archivePath, exclude, edit);
+			else if (entry.isFile() && !exclude(entry.name)) await this.addFile(filePath, archivePath, edit);
 		}
 	}
 
@@ -68,5 +77,23 @@ export class DataArchive {
 
 	bytes(): number {
 		return this.entries.reduce((total, entry) => total + entry.bytes, 0);
+	}
+}
+
+function readable(bytes: Buffer, archivePath: string): Buffer {
+	if (bytes.subarray(0, TASKS_STORE_MARKER.length).toString('latin1') === TASKS_STORE_MARKER)
+		return opened(bytes, () =>
+			unseal(Buffer.from(bytes.subarray(TASKS_STORE_MARKER.length).toString('latin1'), 'base64'))
+		);
+	if (!archivePath.endsWith('.jsonl') || !bytes.includes(LINE_PREFIX)) return bytes;
+	const lines = bytes.toString('utf8').split('\n');
+	return Buffer.from(lines.map((line) => opened(line, () => unsealLine(line))).join('\n'), 'utf8');
+}
+
+function opened<T>(sealed: T, open: () => T): T {
+	try {
+		return open();
+	} catch {
+		return sealed;
 	}
 }

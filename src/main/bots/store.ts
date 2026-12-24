@@ -2,6 +2,7 @@ import type Store from 'electron-store';
 import type { Bot, BotStatus } from '../../shared/bot';
 import { openStore } from '../shared/open_store';
 import { settingsLocation } from '../shared/settings_location';
+import { typed } from '../shared/typed';
 
 // One of a bot's own tasks at work in a chat, with what set it off.
 export interface TaskRun {
@@ -42,10 +43,17 @@ let store: Store<BotData> | undefined;
 // ponytail: every bot in one file; split per bot if bots grow large.
 export function botStore(): Store<BotData> {
 	if (store) return store;
+	const defaults: BotData = { bots: [], left: [] };
+	const { serialize, deserialize } = typed<BotData>(defaults);
 	store = openStore<BotData>({
 		name: 'bots',
 		cwd: settingsLocation(),
-		defaults: { bots: [], left: [] },
+		defaults,
+		serialize,
+		deserialize: (text) => {
+			const data = deserialize(text);
+			return { ...data, bots: (data.bots ?? []).filter((bot) => typeof bot === 'object' && bot !== null) };
+		},
 	});
 	// Bots saved before what they do was kept as description kept it as prompt; the prompt wins over a short description saved beside it.
 	const bots = store.get('bots') as (Bot & { prompt?: string })[];

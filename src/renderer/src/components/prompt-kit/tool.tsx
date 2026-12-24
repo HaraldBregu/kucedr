@@ -1,6 +1,7 @@
 'use client';
 
 import { createElement, useState, type CSSProperties, type ElementType, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
 	AudioLines,
 	AppWindow,
@@ -142,27 +143,29 @@ export function toolIcon(
 }
 
 function StatusIcon({ state }: { readonly state: ToolPart['state'] }) {
+	const { t } = useTranslation();
 	if (state === 'output-error') {
-		return <CircleX aria-label="Failed" className="size-3 shrink-0 text-destructive" />;
+		return <CircleX aria-label={t('chat.tool.failed', 'Failed')} className="size-3 shrink-0 text-destructive" />;
 	}
 	if (state === 'output-available') {
-		return <Check aria-label="Completed" className="size-3 shrink-0 text-muted-foreground/70" />;
+		return <Check aria-label={t('chat.tool.completed', 'Completed')} className="size-3 shrink-0 text-muted-foreground/70" />;
 	}
 	return (
 		<LoaderCircle
-			aria-label="Running"
+			aria-label={t('chat.tool.running', 'Running')}
 			className="size-3 shrink-0 animate-spin text-muted-foreground"
 		/>
 	);
 }
 
 function ToolInput({ input }: { readonly input: unknown }) {
+	const { t } = useTranslation();
 	if (!isRecord(input) || Object.keys(input).length === 0) return null;
 
 	return (
 		<div>
 			<h4 className="mb-1 text-xs font-medium uppercase tracking-wider text-muted-foreground/70">
-				Input
+				{t('chat.tool.input', 'Input')}
 			</h4>
 			<div className="max-h-40 overflow-auto font-mono text-xs text-muted-foreground">
 				{Object.entries(input).map(([key, value]) => (
@@ -185,6 +188,7 @@ function delegationResult(output: unknown): unknown {
 }
 
 function DelegationOutput({ output }: { readonly output: unknown }) {
+	const { t } = useTranslation();
 	const result = delegationResult(output);
 	const outcomes = Array.isArray(result) ? result : [result];
 	const statuses = outcomes.reduce<Record<string, number>>((summary, outcome) => {
@@ -201,13 +205,13 @@ function DelegationOutput({ output }: { readonly output: unknown }) {
 	return (
 		<div>
 			<h4 className="mb-1 text-xs font-medium uppercase tracking-wider text-muted-foreground/70">
-				Subagent result
+				{t('chat.tool.subagentResult', 'Subagent result')}
 			</h4>
 			<div className="space-y-1.5 text-xs text-muted-foreground">
 				<div className="flex flex-wrap gap-x-2 gap-y-0.5">
 					{Object.entries(statuses).map(([status, count]) => (
 						<span key={status}>
-							{count} {status}
+							{count} {t(`chat.tool.statuses.${status}`, { defaultValue: status })}
 						</span>
 					))}
 				</div>
@@ -218,6 +222,7 @@ function DelegationOutput({ output }: { readonly output: unknown }) {
 }
 
 function DelegationTasks({ input, output }: { readonly input: unknown; readonly output: unknown }) {
+	const { t } = useTranslation();
 	if (!isRecord(input) || !Array.isArray(input.tasks)) return null;
 	const result = delegationResult(output);
 	const outcomes: unknown[] = Array.isArray(result) ? result : [result];
@@ -229,10 +234,10 @@ function DelegationTasks({ input, output }: { readonly input: unknown; readonly 
 	);
 
 	return (
-		<div className="mt-1 space-y-1 border-l border-border/60 pl-3" aria-label="Subagent activity">
+		<div className="mt-1 space-y-1 border-l border-border/60 pl-3" aria-label={t('chat.tool.subagentActivity', 'Subagent activity')}>
 			{input.tasks.map((task, index) => {
 				const record = isRecord(task) ? task : {};
-				const id = typeof record.id === 'string' ? record.id : `Subagent ${index + 1}`;
+				const id = typeof record.id === 'string' ? record.id : t('chat.tool.subagentNumber', { number: index + 1, defaultValue: 'Subagent {{number}}' });
 				const taskText = typeof record.task === 'string' ? record.task : '';
 				const outcome = byId.get(id);
 				const status = rejected
@@ -240,25 +245,26 @@ function DelegationTasks({ input, output }: { readonly input: unknown; readonly 
 					: isRecord(outcome) && typeof outcome.status === 'string'
 						? outcome.status
 						: 'working';
+				const label = t(`chat.tool.statuses.${status}`, { defaultValue: status });
 				const failed = status === 'failed' || status === 'cancelled' || status === 'exhausted';
 				return (
 					<div key={id} className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
 						{status === 'working' ? (
-							<LoaderCircle aria-label={`${id} working`} className="size-3 shrink-0 animate-spin" />
+							<LoaderCircle aria-label={`${id} ${label}`} className="size-3 shrink-0 animate-spin" />
 						) : failed ? (
 							<CircleX
-								aria-label={`${id} ${status}`}
+								aria-label={`${id} ${label}`}
 								className="size-3 shrink-0 text-destructive"
 							/>
 						) : (
-							<Check aria-label={`${id} completed`} className="size-3 shrink-0" />
+							<Check aria-label={`${id} ${t('chat.tool.statuses.completed', 'completed')}`} className="size-3 shrink-0" />
 						)}
 						<span className="shrink-0 font-medium text-foreground/80">{id}</span>
 						<span className="truncate" title={taskText}>
-							{taskText || status}
+							{taskText || label}
 						</span>
 						<span className="ml-auto shrink-0 text-xs capitalize text-muted-foreground/70">
-							{status}
+							{label}
 						</span>
 					</div>
 				);
@@ -268,13 +274,14 @@ function DelegationTasks({ input, output }: { readonly input: unknown; readonly 
 }
 
 function ToolOutput({ output, type }: { readonly output: unknown; readonly type: string }) {
+	const { t } = useTranslation();
 	if (output === undefined) return null;
 	if (type === 'subagent' || type === 'subagents') return <DelegationOutput output={output} />;
 
 	return (
 		<div>
 			<h4 className="mb-1 text-xs font-medium uppercase tracking-wider text-muted-foreground/70">
-				Output
+				{t('chat.tool.output', 'Output')}
 			</h4>
 			<div className="max-h-60 overflow-auto font-mono text-xs text-muted-foreground">
 				<pre className="whitespace-pre-wrap">{formatValue(output)}</pre>
@@ -294,6 +301,7 @@ function Tool({
 	className,
 	style,
 }: ToolProps) {
+	const { t } = useTranslation();
 	const [isOpen, setIsOpen] = useState(defaultOpen);
 	const { state, toolCallId } = toolPart;
 	const input = toolPart.input ?? (toolPart.inputText ? { raw: toolPart.inputText } : undefined);
@@ -365,7 +373,7 @@ function Tool({
 						{state === 'output-error' && toolPart.errorText && (
 							<div>
 								<h4 className="mb-1 text-xs font-medium uppercase tracking-wider text-destructive/80">
-									Error
+									{t('chat.tool.error', 'Error')}
 								</h4>
 								<div className="text-xs text-destructive">
 									{toolPart.errorText}
@@ -374,7 +382,7 @@ function Tool({
 						)}
 
 						{state === 'input-streaming' && (
-							<div className="text-xs text-muted-foreground">Processing tool call...</div>
+							<div className="text-xs text-muted-foreground">{t('chat.tool.processing', 'Processing tool call...')}</div>
 						)}
 
 						{toolCallId && (
@@ -383,7 +391,7 @@ function Tool({
 								{displayTokens !== undefined && displayTokens > 0 && (
 									<span className="shrink-0 tabular-nums">
 										{tokensAreEstimated ? '~' : ''}
-										{displayTokens.toLocaleString()} tok
+										{t('chat.tool.tokens', { tokens: displayTokens.toLocaleString(), defaultValue: '{{tokens}} tok' })}
 									</span>
 								)}
 							</div>

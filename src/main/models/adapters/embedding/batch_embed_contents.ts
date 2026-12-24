@@ -1,11 +1,13 @@
 import type { EmbeddingAdapter, EmbeddingProviderSpec } from './embedding_types';
+import { fetchWithRetry } from './retry';
+import { phrase } from '../../../phrase';
 
 export function createBatchEmbedContentsAdapter(spec: EmbeddingProviderSpec): EmbeddingAdapter {
 	return {
 		async embed(request) {
 			const model = spec.model.replace(/^models\//, '');
 			const baseURL = spec.baseURL.replace(/\/$/, '');
-			const response = await fetch(`${baseURL}/models/${model}:batchEmbedContents`, {
+			const response = await fetchWithRetry(`${baseURL}/models/${model}:batchEmbedContents`, {
 				method: 'POST',
 				headers: { 'Content-Type': 'application/json', 'x-goog-api-key': spec.apiKey },
 				body: JSON.stringify({
@@ -24,7 +26,7 @@ export function createBatchEmbedContentsAdapter(spec: EmbeddingProviderSpec): Em
 			});
 			if (!response.ok) {
 				throw new Error(
-					`${spec.name} embeddings failed (${response.status}): ${response.statusText}`
+					phrase('embeddingsFailed', { name: spec.name, status: response.status, statusText: response.statusText })
 				);
 			}
 			const payload = (await response.json()) as { embeddings?: { values?: number[] }[] };

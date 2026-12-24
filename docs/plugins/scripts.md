@@ -120,7 +120,7 @@ A fenced block whose language is a script's `fence` renders that script (`src/re
 
 `forkSync(operation)` (`src/main/backup/fork.ts`) runs the `STORAGE` script the user picked in the backup settings (`serviceId`) with `utilityProcess.fork`. Contract:
 
-- parent → child, one message: `{ operation: 'backup' | 'restore', provider, roots: [{ path, prefix, prune }], protectedRoot, vaultKey?, maxFileMb?, excludePatterns? }`
+- parent → child, one message: `{ operation: 'backup' | 'restore', provider, roots: [{ path, prefix, prune }], protectedRoot, held?, vaultKey?, maxFileMb?, excludePatterns? }`
 - child → parent, one message on `process.parentPort`: `{ result }` or `{ error: string }`
 - the parent kills the child after the reply; an exit with no reply rejects
 
@@ -128,7 +128,7 @@ A fenced block whose language is a script's `fence` renders that script (`src/re
 
 ## VECTOR scripts
 
-Each enabled `VECTOR` script is a vector database to pick in the Knowledge settings; its API key is saved on the script's page, encrypted, in `~/.kucedr/providers/vector.json`. `forkVectorScript()` (`src/main/database/fork.ts`) runs it with the same message and reply contract: one message `{ operation: 'upload' | 'discard' | 'purge', provider: { apiKey }, indexName, generation?, … }`, one reply `{ result }` or `{ error }`. `upload` also gets `dimensions` and `records: [{ id, path, text, vector }]`; `purge` replies with `{ deleted }`. Bundled implementation: `bootstrap/scripts/vector-db`, see [KNOWLEDGE_VECTOR.md](../KNOWLEDGE_VECTOR.md).
+Each enabled `VECTOR` script is a vector database to pick in the Knowledge settings; its API key is saved on the script's page, encrypted, in `~/.kucedr/providers/vector.json`. `forkVectorScript()` (`src/main/database/fork.ts`) runs it with the same message and reply contract: one message `{ operation: 'upload' | 'discard' | 'purge', provider: { apiKey }, indexName, generation?, … }`, one reply `{ result }` or `{ error }`. `upload` also gets `dimensions` and `records: [{ id, path, text, vector }]`; `purge` replies with `{ deleted }`. On a restore, `held` is `{ path, folders }`: the script creates `held.path` and writes the files that belong in `folders` (plugins, connector servers and skills) of the data folder there, and Kucedr asks the user before it uses them. For a script that does not create `held.path`, Kucedr swaps changed folders back after the restore. Bundled implementation: `bootstrap/scripts/vector-db`, see [KNOWLEDGE_VECTOR.md](../KNOWLEDGE_VECTOR.md).
 
 ## Bundled scripts
 

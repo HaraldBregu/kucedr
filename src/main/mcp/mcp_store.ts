@@ -11,6 +11,7 @@ import { mcpCatalogIdentity } from './mcp_catalog_identity';
 import { clearMcpToolCatalog } from './mcp_catalog_clear';
 import { disabledPluginServer } from './mcp_disabled_plugin_server';
 import { mcpServerErrors } from './mcp_server_errors';
+import { phrase } from '../phrase';
 
 export function getMcpServers(): McpSettings {
 	const servers: McpSettings = {};
@@ -49,7 +50,7 @@ export function getMcpOauth(id: string): McpOAuthState {
 
 export function saveMcpOauth(id: string, state: McpOAuthState): void {
 	const record = getMcpServersState().find((entry) => entry.id === id);
-	if (!record) throw new Error(`No MCP server "${id}".`);
+	if (!record) throw new Error(phrase('mcpNoServer', { id }));
 	setMcpServersState(
 		getMcpServersState().map((entry) =>
 			entry.id === id ? ({ id, ...splitRecord(entry).data, ...state } as McpRecord) : entry

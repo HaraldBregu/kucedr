@@ -13,6 +13,7 @@ Related guides:
 
 ## Where providers come from
 
+
 | Source | Contents |
 | --- | --- |
 | `resources/plugins/kucedr` | Built in. Chat, speech, realtime voice and image models that run with a Kucedr account and need no API key. |
@@ -29,7 +30,7 @@ See [Settings UI](ui/SETTINGS.md) for the complete Settings navigation.
 3. Choose the models. **Settings → Chat** has the chat, compaction, speech synthesis, transcription, music, image and video models. Realtime voice is in **Settings → Voice**, scheduled work in **Settings → Tasks**, memory in **Settings → Memory** and embeddings in **Settings → Knowledge**.
 4. Save a web search key in **Settings → Services**.
 
-The **Providers** page shows the same model and search keys on one page, together with the custom provider and the default MCP servers. Open it from the command menu. When a chat model has no key, or the provider refuses the saved one, the chat shows a card to enter it and try again. A refused key that was saved on the plugin's page has to be replaced there.
+The **Providers** page shows the same model and search keys on one page, together with the custom provider and the default MCP servers. Open it from the command menu. When a chat model has no key, or the provider refuses the saved one, the chat shows a card to enter it and try again.
 
 ### Credentials
 
@@ -38,9 +39,11 @@ The **Providers** page shows the same model and search keys on one page, togethe
 | A plugin's page, **Settings → Services**, a search key on the Providers page | `~/.kucedr/plugins/settings.json` |
 | A model key on the Providers page, setup, the card in a chat, EU Login | `~/.kucedr/providers/settings.json` |
 
-Keys are encrypted with secure device storage in both files, and a new key is refused when secure storage is unavailable. When both files hold a key for a provider, the plugin's key is used. The window receives only a hint: the last four characters of a longer key.
+Keys are encrypted with secure device storage in both files, and a new key is refused when secure storage is unavailable. A key entered under Settings → Providers or in the chat replaces the one saved on the plugin's page, and a reset there removes it. The window receives only a hint: the last four characters of a longer key.
 
 Requests, attachments and the key are sent to the provider when Kucedr calls it. The provider's billing, quotas, regional availability, safety rules and data retention apply. Settings → Privacy shows what a provider says it keeps when its manifest declares `retention`.
+
+Deepgram uses the audio and text it receives to improve its models unless a request opts out. Kucedr sends `mip_opt_out` with every request. Deepgram says since 5 March 2026 that this does not change the listed rates of its Pay as you Go and Growth plans; other contracts may say otherwise.
 
 ### Custom provider
 
@@ -143,7 +146,7 @@ These models have no adapter. Each entry in the model's `metadata.operations` be
 
 The `search_web` tool calls a service as its `metadata.search` describes. It uses the first service with a saved key unless the call names another one.
 
-The remote copy of the Knowledge index is not a provider. It runs through a `VECTOR` script with its own key, see [Knowledge vector service](KNOWLEDGE_VECTOR.md). A `vector_databases` entry in a plugin, such as Pinecone's, is listed on the plugin's page only.
+The remote copy of the Knowledge index is not a provider. It runs through a `VECTOR` script with its own key, or with the one of the Pinecone plugin when it has none, see [Knowledge vector service](KNOWLEDGE_VECTOR.md). A `vector_databases` entry in a plugin, such as Pinecone's, is listed on the plugin's page only.
 
 ## Source of truth
 

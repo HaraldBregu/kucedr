@@ -22,15 +22,16 @@ Scheduled backups run while Kucedr is open.
 |---|---|
 | `store.ts` | Settings in `~/.kucedr/storage/settings.json`: `serviceId`, `providerId`, `paths`, `includeWorkspaces`, `maxFileMb`, `excludePatterns`, `syncEnabled`, `syncCronExpression`. Saving rejects an unknown script or provider. |
 | `normalize.ts` | Settings validation; rejects an invalid cron expression, an invalid pattern, and more than 100 patterns. |
+| `usable.ts` | What is left of a settings file that fails that check: each value that is valid by itself, the default for the others. `store.ts` reads it so, without a schedule, until the settings are saved again; the file stays as it is. |
 | `paths.ts` | The folders of a run: the selected ones, plus the workspace folders that exist when **Include workspaces** is on. |
-| `schedule.ts` | `node-cron` task (`noOverlap`); rescheduled after every save; `nextStorageSync()` for the UI. |
-| `run.ts` | One scheduled backup and its logging (`Auto sync started`, then the uploaded and unchanged counts, or an error line with the reason when the run or any file failed). A schedule runs only with a script, a provider, folders, and `syncEnabled`. |
+| `schedule.ts` | `node-cron` task (`noOverlap`); rescheduled after every save; `nextStorageSync()` for the UI. A time that passes while the computer sleeps or the app is busy starts one backup a minute later, once the network is back. A time with no folder to back up is skipped. |
+| `run.ts` | One scheduled backup and its logging (`Auto sync started`, then the uploaded and unchanged counts, or an error line with the reason when the run or any file failed). A schedule runs only with a script, a provider, folders or **Include workspaces**, and `syncEnabled`. |
 | `operations.ts` | `StorageOperations`: one running operation, status revisions, stop, wait/settle (quit waits for a running restore, not a backup). |
 | `failure.ts` | Keeps the status of the last failed or partial backup in `storage/backup-status.json`, so the Cloud page still shows it after a restart. The next complete backup clears it. |
 | `fork.ts` | Runs the selected STORAGE script in a utility process with the saved provider, folders, limits and protected root (the script's `inputSchema`), with the command environment. |
 | `assign.ts`, `owners.ts` | Give each folder its place in the bucket and keep it in `storage/roots.json`. |
 | `legacy.ts`, `shared.ts`, `adopt.ts` | The folders that keep a bare name, and the user's choice to let one delete; see [Where each folder is stored](#where-each-folder-is-stored). |
-| `hold.ts` | Copies the `plugins`, `mcp` and `skills` folders aside before a restore. When the restore changes them, the old ones go back and a dialog asks whether to use the restored ones, because they can run code. A `ready` marker lists the folders that existed. |
+| `hold.ts` | Keeps restored `plugins`, `mcp` and `skills` out of the live folders, because they can run code: the script writes them to `storage/restore-hold/held`, and a dialog asks whether to use them. For a script that writes into the live folders, the old ones are swapped back after the restore. A `ready` marker lists the folders that existed. |
 | `settle.ts`, `recover.ts` | Finish that swap. At startup, before plugins load, a restore that stopped halfway gets the old folders back, or the restored ones when the user had already chosen them. |
 | `sweep.ts` | At startup of the installed app, removes upload files a crash left in the temp folder. |
 
@@ -59,8 +60,11 @@ Backup / Restore / schedule ──▶ backup/operations ──▶ backup/fork �
 The storage form has an optional **Backup passphrase**. It is saved next to the S3 provider and
 sealed with `safeStorage` like the secret key (`encryptedPassphrase`); the renderer only sees
 `hasPassphrase`, and saving with the field empty keeps the saved passphrase. It must be at least
-8 characters. A lost passphrase makes the encrypted backups unrecoverable. When data encryption is on
-and no passphrase is saved, both pages warn that the backup can only be restored on this device.
+8 characters and is typed twice. **Remove the saved passphrase** clears it. A lost passphrase makes the
+encrypted backups unrecoverable. When data encryption is on and no passphrase is saved, both pages warn
+that the backup can only be restored on this device. When the system keystore no longer opens the saved
+keys of a connection, it is still listed and asks for its secret key again; other connections are not
+affected.
 
 With a passphrase, `backup-s3` encrypts every file into its staging file before upload, so no
 plaintext copy is written to the temp folder. Each object is:
@@ -71,17 +75,29 @@ plaintext copy is written to the temp folder. Each object is:
 
 The object key is the additional authenticated data, so an object cannot be moved to another
 key. The key is `scrypt(passphrase, salt, 32, N 2^17, r 8, p 1)`, with one random salt per run. Files sealed by the encrypted data folder (`"\0kvault1"`) are opened with the
-vault key (sent by `fork.ts` only for a backup with a passphrase) and their plaintext is
+vault key (sent by `fork.ts` only for a backup with a passphrase, and only to the bundled script) and their plaintext is
 encrypted, so the backup restores on another device; without the vault key they are encrypted as
 they are. Append-only files sealed line by line (`run.jsonl`, Coder transcripts: lines starting
 `v1:`; any `.jsonl` file is checked) have each sealed line opened the same way, and plain lines are
-kept (`unvault.mjs`, since 2026-11-28). Without a passphrase, files upload unchanged, as before.
+kept (`unvault.mjs`, since 2026-11-28). A line that does not open, such as a user's own text that
+starts with `v1:`, is kept byte for byte. Without a passphrase, files upload unchanged, as before.
 
 Restore decrypts objects that start with `"\0kbackup"` into a second temp file next to the target
-and renames it only after the tag verifies. A missing or wrong passphrase, or a changed object,
-stops the whole restore. Other objects restore as they are, so older unencrypted buckets still
-work. After a restore, `fork.ts` runs `convertVault()` when the encrypted data folder is on, so
-restored plaintext is sealed again, and rewrites the prompts of the scheduled tasks to match.
+and renames it only after the tag verifies. A wrong passphrase stops the whole restore, and so does a
+missing one when the oldest and the newest object of every folder are encrypted (`unencrypted.mjs`).
+When one of them is not, the bucket mixes both: the encrypted objects are reported as failed and the
+others are restored.
+When the passphrase opened another object or one of the markers below, an object it does not open was
+left from an earlier passphrase or was changed: it is reported as failed and the restore goes on.
+With a passphrase set, an object that is not encrypted is reported as failed too and not restored,
+since anyone who can write to the bucket could have put it there. To restore an older unencrypted
+backup, remove the passphrase first. After a restore, `fork.ts` seals restored plaintext again
+(`sealRestored()`) when the encrypted data folder is on, tries again at the next start if that fails,
+and rewrites the prompts of the scheduled tasks to match.
+
+On macOS and Linux each object keeps the file's permissions (`mode` metadata), and a restore sets
+them again. An object without them takes those of the file it replaces, or is readable only by its
+owner.
 
 Not hidden: object keys still show folder and file names, and object sizes show file sizes
 (plus 52 bytes).
@@ -92,7 +108,8 @@ A file removed from a folder is removed from its backup at the next complete run
 that has grown past **Maximum file size** or that matches one of the **Exclude patterns**. Nothing is
 deleted for a folder:
 
-- when one of its files could not be read or uploaded in that run;
+- when one of its files or subfolders could not be read or uploaded in that run. The other files are
+  still backed up, and a subfolder that an exclude pattern matches with `/` at its end is passed over;
 - when it turns up empty while its backup still holds files. The run then reports a failure,
   since an unmounted or emptied folder would otherwise wipe the only copy;
 - when it keeps a bare name that another folder may share, see
@@ -105,7 +122,8 @@ keeps the others.
 
 The script (`protected.mjs`, `walk.mjs`) never reads or writes these inside Kucedr's data folder:
 
-- `settings`, `providers`, `storage`, `credentials`, `agents`, `browser` and `agent-browser`;
+- `settings`, `providers`, `storage`, `credentials`, `agents`, `logs`, `terminal`, `browser` and
+  `agent-browser`; a restore skips older objects under `logs` and `terminal`;
 - the `browser` folder of each workspace;
 - everything in `coder` except Kucedr's own `sessions`, `workspaces`, `projects.json` and
   `settings.json`, since the homes of the coding agents hold sign-ins;
@@ -140,20 +158,25 @@ The script deletes only for a folder sent with `prune: true`.
 A restore reads the folder's own place. When that holds nothing, as on a new computer or after a
 reinstall, it restores from the one other place stored under the folder's name (`Documents/` or
 `Documents~<id>/`). With several such places nothing is restored and the error names them; there
-is no way yet to choose one in the app.
+is no way yet to choose one in the app. When the folder's own place holds files and the bucket also
+has another one under its name, the Cloud page says so after the restore. A restore also covers the
+workspaces of **Include workspaces** whose folder is gone, and creates that folder again.
 
 ## Unchanged files
 
 A backup lists each folder's prefix first and uploads only the files that are new or changed: a
 file is unchanged when its stored object has the expected size (the file size, plus 52 bytes when
 encrypted) and is not older than the file's modification and status change times. A run that is
-stopped, for example by quitting the app, continues from there on the next run. With a passphrase
-and the vault key, files sealed by the encrypted data folder are opened before upload, so they
-never match in size and are uploaded every time.
+stopped, for example by quitting the app, continues from there on the next run. A file that changes
+while it uploads is uploaded again, at most three times. With a passphrase and the vault key, files
+sealed whole by the encrypted data folder are opened before upload, so their object is expected to be
+36 bytes smaller. Files sealed line by line do not match in size and are uploaded every time.
 
-With a passphrase, `since.mjs` keeps a sealed empty object `.kucedr-backup` at the bucket root.
-When the passphrase does not open it, the object is written again and every file stored before it is
-uploaded again, so the files of a run never stay under an older passphrase.
+With a passphrase, `since.mjs` keeps a sealed empty object for each folder at the bucket root, named
+`.kucedr-backup~` and the folder's place, such as `.kucedr-backup~Documents~1a2b3c4d`. When the
+passphrase does not open it, the object is written again and every object of the folder stored before
+it is uploaded again. Computers with different passphrases can so share one bucket. A folder without
+such an object uses the older `.kucedr-backup` of the whole bucket while the passphrase opens it.
 
 ## Verification
 

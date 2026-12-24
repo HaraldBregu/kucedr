@@ -20,7 +20,13 @@ export async function upload(client, bucket, source, key, encryption) {
 		try {
 			await new Upload({
 				client,
-				params: { Bucket: bucket, Key: key, Body: body, ContentLength: size },
+				params: {
+					Bucket: bucket,
+					Key: key,
+					Body: body,
+					ContentLength: size,
+					...(process.platform === 'win32' ? {} : { Metadata: { mode: (original.mode & 0o777).toString(8) } }),
+				},
 				partSize: Math.max(8 * 1024 * 1024, Math.ceil(size / 10_000)),
 				queueSize: 2,
 				leavePartsOnError: false,

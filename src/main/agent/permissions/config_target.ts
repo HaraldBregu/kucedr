@@ -23,6 +23,8 @@ export const CONFIG_NAMES = [
 	'.profile',
 ];
 
+export const GIT_NAMES = ['hooks', 'config', 'config.worktree', 'commondir'];
+
 export function isConfigTarget(target: string): boolean {
 	return target
 		.toLowerCase()

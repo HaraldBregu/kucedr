@@ -175,7 +175,7 @@ export function AgentMediaModelConfiguration({
 		}));
 		try {
 			if (capability === 'speech-to-text' && api.saveSelection) {
-				if (!(await api.saveSelection(providerId, modelId))) throw new Error('Unable to save model');
+				if (!(await api.saveSelection(providerId, modelId))) throw new Error(t('settings.modelServices.saveModelError', 'Unable to save model'));
 			} else {
 				await api.setProviderId(providerId);
 				await api.setModelId(modelId);

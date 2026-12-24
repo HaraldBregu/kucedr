@@ -55,10 +55,10 @@ export function Discover(): ReactElement {
 				<section aria-labelledby="home-recent-chats">
 					<div className="mb-3">
 						<h2 id="home-recent-chats" className="text-sm font-medium">
-							Recent chats
+							{t('home.recentChats', 'Recent chats')}
 						</h2>
 					</div>
-					<div className="flex snap-x gap-3 overflow-x-auto pb-2" aria-label="Recent chats">
+					<div className="flex snap-x gap-3 overflow-x-auto pb-2" aria-label={t('home.recentChats', 'Recent chats')}>
 						{sessions.map((session) => (
 							<Card key={session.id} className="w-64 shrink-0 snap-start gap-0 rounded-lg py-0">
 								<button
@@ -80,7 +80,7 @@ export function Discover(): ReactElement {
 										<time
 											dateTime={new Date(session.updatedAtMs ?? session.createdAtMs).toISOString()}
 										>
-											{session.updatedAtMs == null ? 'Created' : 'Updated'}{' '}
+											{session.updatedAtMs == null ? t('settings.cron.details.createdAt', 'Created') : t('settings.cron.details.updatedAt', 'Updated')}{' '}
 											{new Date(session.updatedAtMs ?? session.createdAtMs).toLocaleString(
 												undefined,
 												{
@@ -101,16 +101,16 @@ export function Discover(): ReactElement {
 			<section aria-labelledby="home-plugins">
 				<div className="mb-3 flex items-center justify-between gap-3">
 					<h2 id="home-plugins" className="text-sm font-medium">
-						Plugins
+						{t('chat.empty.plugins', 'Plugins')}
 					</h2>
 					<Link
 						to="/settings/plugins"
 						className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 					>
-						View all <ArrowUpRight className="size-3.5" aria-hidden="true" />
+						{t('home.viewAll', 'View all')} <ArrowUpRight className="size-3.5" aria-hidden="true" />
 					</Link>
 				</div>
-				<div className="flex snap-x gap-3 overflow-x-auto pb-2" aria-label="Plugins">
+				<div className="flex snap-x gap-3 overflow-x-auto pb-2" aria-label={t('chat.empty.plugins', 'Plugins')}>
 					{plugins.map((plugin) => (
 						<Card
 							key={`${plugin.provider.id}/${plugin.id}`}
@@ -136,16 +136,16 @@ export function Discover(): ReactElement {
 					))}
 					{plugins.length === 0 && (
 						<Card className="w-64 shrink-0 rounded-lg px-4 py-4 text-sm text-muted-foreground">
-							No plugins available.
+							{t('home.noPlugins', 'No plugins available.')}
 						</Card>
 					)}
 				</div>
 			</section>
 			<section aria-labelledby="home-configure">
 				<h2 id="home-configure" className="mb-3 text-sm font-medium">
-					Configuration
+					{t('settings.integrations.plugin.configuration', 'Configuration')}
 				</h2>
-				<div className="flex snap-x gap-3 overflow-x-auto pb-2" aria-label="Configuration">
+				<div className="flex snap-x gap-3 overflow-x-auto pb-2" aria-label={t('settings.integrations.plugin.configuration', 'Configuration')}>
 					{setupItems.map((item) => (
 						<Card key={item.path} className="w-64 shrink-0 snap-start gap-0 rounded-lg py-0">
 							<Link

@@ -3,9 +3,10 @@ import { openaiClient } from '../../../shared/openai_client';
 import { ImageProviderAuthError, ImageProviderRequestError } from './tti_errors';
 import { detectMimeType, fetchImageAsBase64 } from './tti_shared';
 import type { ImageAdapter, ImageProviderSpec } from './tti_types';
+import { phrase } from '../../../phrase';
 
 export function createSdkImageAdapter(spec: ImageProviderSpec): ImageAdapter {
-	if (!spec.apiKey) throw new ImageProviderAuthError(`${spec.name} API key not configured.`);
+	if (!spec.apiKey) throw new ImageProviderAuthError(phrase('apiKeyMissing', { provider: spec.name }));
 	const client = openaiClient({ apiKey: spec.apiKey, baseURL: spec.baseURL, maxRetries: 0 });
 
 	return {
@@ -32,7 +33,7 @@ export function createSdkImageAdapter(spec: ImageProviderSpec): ImageAdapter {
 				return { base64: image.b64_json, mimeType: detectMimeType(image.b64_json) };
 			}
 			if (image?.url) return fetchImageAsBase64(image.url, request.signal);
-			throw new ImageProviderRequestError(`${spec.name}: response contained no image.`);
+			throw new ImageProviderRequestError(phrase('noImage', { name: spec.name }));
 		},
 	};
 }

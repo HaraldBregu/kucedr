@@ -238,9 +238,7 @@ Verify:
 
 - **Role labels outside the renderer.** They do not reach the native menu, OS notifications, the Voice window or app shell windows, which are not bound to a workspace. They never reach the tray or the lock screen, which have no workspace either.
 - **Plugins cannot improve the bundled `en` or `it`.**
-- **Many strings stay English in every pack, and roles cannot relabel them:**
-  - about 270 hard-coded English strings in the screens;
-  - about 38 hard-coded dialog and error texts in the main process (LANGUAGES.md 7.1).
+- **Some strings stay English in every pack, and roles cannot relabel them:** messages about a broken plugin package, checks on requests no screen sends, and texts written for the agent. The other dialog, menu and error texts of the main process are in the `mainProcess` section of `main.json`; `phrase()` in `src/main/phrase.ts` reads them in the language set by `speak()`, and the coding agents' process gets them with its work. A pack can translate them once step 1 is built; role labels do not reach them.
 - **A plugin language shows English for the first frame of a cold start**, until its bundle arrives over IPC.
 - **No "not installed" note in the picker** when a selected pack is disabled. The picker simply shows English.
 - **No deny-list for safety prompts.** A plugin could reword them in a role label or a language pack; plugins are trusted at the same level as their scripts and MCP servers.

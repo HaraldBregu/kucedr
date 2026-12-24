@@ -18,7 +18,7 @@ export function readTheme(directory: string, plugin: PluginSource, enabled: bool
 				/^[a-z][a-z0-9-]*$/.test(key) &&
 				typeof val === 'string' &&
 				val.length > 0 &&
-				!/[;{}]/.test(val)
+				!/[;{}<]/.test(val)
 		);
 	if (
 		theme.id !== id ||

@@ -30,7 +30,10 @@ export async function locate(
 		const found = (await tab.view.webContents.executeJavaScript(script, true)) as
 			| string
 			| { x: number; y: number };
-		if (typeof found !== 'string') return found;
+		if (typeof found !== 'string') {
+			if (Number.isFinite(found.x) && Number.isFinite(found.y)) return found;
+			throw new Error(`The position of element ${ref} could not be read.`);
+		}
 		if (Date.now() > deadline) throw new Error(`Element ${ref} ${found}.`);
 		await sleep(100);
 	}

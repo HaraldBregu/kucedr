@@ -59,6 +59,7 @@ export class SqliteVectorStore implements VectorStore {
 		this.database.exec(`
 			PRAGMA journal_mode = WAL;
 			PRAGMA foreign_keys = ON;
+			PRAGMA secure_delete = ON;
 			CREATE TABLE IF NOT EXISTS rag_indexes (
 				index_name TEXT PRIMARY KEY,
 				active_generation TEXT NOT NULL,
@@ -320,6 +321,13 @@ export class SqliteVectorStore implements VectorStore {
 			this.database.exec('ROLLBACK');
 			throw error;
 		}
+		this.database.exec('PRAGMA wal_checkpoint(TRUNCATE)');
+	}
+
+	touch(indexName: string, completedAt: string): void {
+		this.database
+			.prepare('UPDATE rag_indexes SET completed_at = ? WHERE index_name = ?')
+			.run(completedAt, indexName);
 	}
 
 	search(indexName: string, vector: readonly number[], topK: number): VectorHit[] {
@@ -406,25 +414,32 @@ export class SqliteVectorStore implements VectorStore {
 		if (!index || (generation && generation !== index.generation)) {
 			return { records: 0, indexRemoved: false };
 		}
+		let records: number | bigint;
+		let indexRemoved: boolean;
 		this.database.exec('BEGIN IMMEDIATE');
 		try {
-			const records = generation
+			records = generation
 				? this.database
 						.prepare('DELETE FROM rag_chunks WHERE index_name = ? AND generation = ?')
 						.run(indexName, generation).changes
 				: this.database.prepare('DELETE FROM rag_chunks WHERE index_name = ?').run(indexName)
 						.changes;
-			const indexRemoved =
+			indexRemoved =
 				this.database.prepare('DELETE FROM rag_indexes WHERE index_name = ?').run(indexName)
 					.changes > 0;
 			this.deleteSourcesStatement.run(indexName);
 			this.database.exec(`INSERT INTO rag_chunks_fts(rag_chunks_fts) VALUES('rebuild')`);
 			this.database.exec('COMMIT');
-			return { records: Number(records), indexRemoved };
 		} catch (error) {
 			this.database.exec('ROLLBACK');
 			throw error;
 		}
+		this.database.exec(`
+			VACUUM;
+			INSERT INTO rag_chunks_fts(rag_chunks_fts) VALUES('rebuild');
+			PRAGMA wal_checkpoint(TRUNCATE);
+		`);
+		return { records: Number(records), indexRemoved };
 	}
 
 	warm(indexName: string): void {

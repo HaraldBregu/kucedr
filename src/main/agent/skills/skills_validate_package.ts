@@ -7,6 +7,7 @@ import {
 	SKILL_RESOURCE_MAX_BYTES,
 } from './skills_limits';
 import { resolveSkillResource } from './skills_resolve_resource';
+import { phrase } from '../../phrase';
 
 export function validateSkillPackage(root: string): void {
 	const canonicalRoot = fs.realpathSync(root);
@@ -16,7 +17,7 @@ export function validateSkillPackage(root: string): void {
 	while (pending.length > 0) {
 		const current = pending.pop() as { directory: string; depth: number };
 		if (current.depth > SKILL_PACKAGE_MAX_DEPTH)
-			throw new Error(`Skill package exceeds the maximum depth of ${SKILL_PACKAGE_MAX_DEPTH}.`);
+			throw new Error(phrase('skillDepth', { SKILL_PACKAGE_MAX_DEPTH }));
 		for (const entry of fs.readdirSync(current.directory, { withFileTypes: true })) {
 			const absolutePath = path.join(current.directory, entry.name);
 			if (entry.isSymbolicLink()) {
@@ -28,18 +29,18 @@ export function validateSkillPackage(root: string): void {
 				continue;
 			}
 			if (!entry.isFile() && !entry.isSymbolicLink())
-				throw new Error(`Skill package contains unsupported file type: ${entry.name}.`);
+				throw new Error(phrase('skillFileType', { name: entry.name }));
 			const size = fs.statSync(absolutePath).size;
 			if (size > SKILL_RESOURCE_MAX_BYTES)
 				throw new Error(
-					`Skill resource exceeds the ${SKILL_RESOURCE_MAX_BYTES}-byte limit: ${entry.name}.`
+					phrase('skillResourceLimit', { SKILL_RESOURCE_MAX_BYTES, name: entry.name })
 				);
 			files += 1;
 			bytes += size;
 			if (files > SKILL_PACKAGE_MAX_FILES)
-				throw new Error(`Skill package exceeds the ${SKILL_PACKAGE_MAX_FILES}-file limit.`);
+				throw new Error(phrase('skillFileCount', { SKILL_PACKAGE_MAX_FILES }));
 			if (bytes > SKILL_PACKAGE_MAX_BYTES)
-				throw new Error(`Skill package exceeds the ${SKILL_PACKAGE_MAX_BYTES}-byte limit.`);
+				throw new Error(phrase('skillPackageLimit', { SKILL_PACKAGE_MAX_BYTES }));
 		}
 	}
 }

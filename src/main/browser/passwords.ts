@@ -13,6 +13,7 @@ import { currentWorkspace } from '../workspaces/current';
 import { readLogins } from './csv';
 import { writeFileAtomic } from './write';
 import { BROWSER_FILES } from './stores';
+import { phrase } from '../phrase';
 
 export interface LoginListing {
 	readonly id: string;
@@ -39,7 +40,7 @@ interface Store {
 	readonly key?: string;
 	// With a primary password: the store key encrypted with a key stretched from it, and, when the
 	// user allows Touch ID, a copy sealed by the keystore that only a Touch ID check opens.
-	readonly primary?: { readonly salt: string; readonly wrapped: string; readonly touch?: string };
+	readonly primary?: { readonly salt: string; readonly n?: number; readonly wrapped: string; readonly touch?: string };
 	readonly logins: Entry[];
 	// Hosts where the user chose "Never for this site".
 	readonly never?: string[];
@@ -121,17 +122,15 @@ function load(): { store: Store | undefined; broken: boolean } {
 	return cached;
 }
 
-export const LOCKED = 'Saved passwords are locked. Enter your primary password to use them.';
-
 function unseal(store: Store): Buffer {
 	let storeKey = storeKeys.get(file());
 	if (storeKey) return storeKey;
-	if (store.primary || !store.key) throw new Error(LOCKED);
-	if (!isSafeStorageAvailable()) throw new Error('The system keystore is unavailable, so saved passwords cannot be opened.');
+	if (store.primary || !store.key) throw new Error(phrase('passwordsLocked'));
+	if (!isSafeStorageAvailable()) throw new Error(phrase('keystoreClosed'));
 	try {
 		storeKey = Buffer.from(safeStorage.decryptString(Buffer.from(store.key, 'base64')), 'base64');
 	} catch {
-		throw new Error('Your saved passwords could not be opened with the system keystore.');
+		throw new Error(phrase('keystoreFailed'));
 	}
 	storeKeys.set(file(), storeKey);
 	return storeKey;
@@ -172,10 +171,10 @@ export function passwordsAvailable(): boolean {
 
 // The current store, or a new empty one with a fresh key. Refuses a store that cannot be read.
 function writable(): Store {
-	if (!isSafeStorageAvailable()) throw new Error('The system keystore is unavailable, so passwords cannot be stored safely.');
+	if (!isSafeStorageAvailable()) throw new Error(phrase('keystoreUnsafe'));
 	const { store, broken } = load();
 	if (broken)
-		throw new Error('Your saved passwords could not be read, so nothing was saved — saving would have overwritten them.');
+		throw new Error(phrase('passwordsNotOverwritten'));
 	if (store) return store;
 	const storeKey = randomBytes(32);
 	storeKeys.set(file(), storeKey);
@@ -226,13 +225,13 @@ export function clearLogins(): void {
 // An empty password keeps the one saved.
 export function updateLogin(id: string, change: { url: string; username: string; password: string }): void {
 	const { store, broken } = load();
-	if (broken || !store) throw new Error('Your saved passwords could not be read.');
+	if (broken || !store) throw new Error(phrase('passwordsUnread'));
 	const parsed = parse(change.url);
-	if (!parsed || !/^https?:$/.test(parsed.protocol)) throw new Error('Enter a web address that starts with https://.');
+	if (!parsed || !/^https?:$/.test(parsed.protocol)) throw new Error(phrase('enterHttps'));
 	const entry = store.logins.find((login) => login.id === id);
-	if (!entry) throw new Error('That saved password is no longer available.');
+	if (!entry) throw new Error(phrase('passwordGone'));
 	if (!change.password && host(parsed.href) !== host(entry.url))
-		throw new Error('Enter the password to save it for another site.');
+		throw new Error(phrase('passwordForSite'));
 	const key = unseal(store);
 	const kept = change.password ? undefined : decrypt(key, entry);
 	const password = change.password || kept!.toString('utf8');
@@ -291,9 +290,9 @@ let deleted: { file: string; entry: Entry } | undefined;
 
 export function deleteLogin(id: string): void {
 	const { store, broken } = load();
-	if (broken || !store) throw new Error('Your saved passwords could not be read.');
+	if (broken || !store) throw new Error(phrase('passwordsUnread'));
 	const entry = store.logins.find((login) => login.id === id);
-	if (!entry) throw new Error('That saved password is no longer available.');
+	if (!entry) throw new Error(phrase('passwordGone'));
 	deleted = { file: file(), entry };
 	save({ ...store, logins: store.logins.filter((login) => login.id !== id) });
 }
@@ -310,12 +309,12 @@ export function restoreLogin(): void {
 // refused rather than replaced.
 export function addLogin(change: { url: string; username: string; password: string }): void {
 	const parsed = parse(/^[a-z][a-z0-9+.-]*:\/\//i.test(change.url) ? change.url : `https://${change.url}`);
-	if (!parsed || !/^https?:$/.test(parsed.protocol) || !parsed.host) throw new Error('Enter the site’s web address.');
-	if (!change.password) throw new Error('Enter the password.');
+	if (!parsed || !/^https?:$/.test(parsed.protocol) || !parsed.host) throw new Error(phrase('enterSite'));
+	if (!change.password) throw new Error(phrase('enterPassword'));
 	const existing = load().store?.logins.some(
 		(login) => host(login.url) === parsed.host.toLowerCase() && login.username === change.username
 	);
-	if (existing) throw new Error('A password for this username on this site is already saved.');
+	if (existing) throw new Error(phrase('passwordExists'));
 	saveLogin(parsed.href, change.username, Buffer.from(change.password));
 }
 
@@ -328,8 +327,8 @@ export function markUsed(id: string): void {
 // Every saved login in the CSV layout other browsers import (name, url, username, password).
 export function exportLogins(): string {
 	const { store, broken } = load();
-	if (broken) throw new Error('Your saved passwords could not be read.');
-	if (!store?.logins.length) throw new Error('There are no saved passwords to export.');
+	if (broken) throw new Error(phrase('passwordsUnread'));
+	if (!store?.logins.length) throw new Error(phrase('passwordsNone'));
 	const key = unseal(store);
 	const cell = (value: string): string => (/[",\n\r]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value);
 	const rows = store.logins.map((entry) => {
@@ -341,9 +340,12 @@ export function exportLogins(): string {
 	return ['name,url,username,password', ...rows].join('\n') + '\n';
 }
 
-// scrypt with N = 2^15: a fraction of a second here, costly for anyone guessing offline.
-function stretch(password: string, salt: Buffer): Buffer {
-	return scryptSync(password.normalize('NFKC'), salt, 32, { N: 2 ** 15, r: 8, p: 1, maxmem: 64 * 1024 * 1024 });
+const STRETCH_N = 2 ** 17;
+
+// scrypt: a fraction of a second here, costly for anyone guessing offline. A store with no n was
+// made with N = 2^15.
+function stretch(password: string, salt: Buffer, n = 2 ** 15): Buffer {
+	return scryptSync(password.normalize('NFKC'), salt, 32, { N: n, r: 8, p: 1, maxmem: 256 * 1024 * 1024 });
 }
 
 function wrap(kek: Buffer, storeKey: Buffer): string {
@@ -376,9 +378,10 @@ export function unlockPrimary(password: string): void {
 	const { store, broken } = load();
 	if (broken || !store?.primary) return;
 	const wait = Math.ceil((blockedUntil - Date.now()) / 1000);
-	if (wait > 0) throw new Error(`Too many attempts. Try again in ${wait} seconds.`);
+	if (wait > 0) throw new Error(phrase('tooManyWait', { wait }));
 	try {
-		storeKeys.set(file(), unwrap(stretch(password, Buffer.from(store.primary.salt, 'base64')), store.primary.wrapped));
+		const { salt, n, wrapped } = store.primary;
+		storeKeys.set(file(), unwrap(stretch(password, Buffer.from(salt, 'base64'), n), wrapped));
 		failures = 0;
 	} catch {
 		failures += 1;
@@ -386,14 +389,14 @@ export function unlockPrimary(password: string): void {
 			failures = 0;
 			blockedUntil = Date.now() + 30_000;
 		}
-		throw new Error('Wrong primary password.');
+		throw new Error(phrase('primaryWrong'));
 	}
 }
 
 // After a Touch ID check by the caller: opens the store with the keystore-sealed copy.
 export function unlockWithTouch(): void {
 	const { store } = load();
-	if (!store?.primary?.touch) throw new Error('Touch ID is not set up for saved passwords.');
+	if (!store?.primary?.touch) throw new Error(phrase('touchIdNotSet'));
 	storeKeys.set(file(), Buffer.from(safeStorage.decryptString(Buffer.from(store.primary.touch, 'base64')), 'base64'));
 }
 
@@ -415,19 +418,31 @@ export function setPrimary(current: string, next: string | null, touch: boolean)
 		save({ ...rest, key: safeStorage.encryptString(storeKey.toString('base64')).toString('base64') });
 		return;
 	}
-	if (next.length < 8) throw new Error('The primary password needs at least 8 characters.');
+	if (next.length < 8) throw new Error(phrase('primaryShort'));
 	const salt = randomBytes(16);
+	const fresh = randomBytes(32);
 	const { key: _, ...rest } = store;
 	save({
 		...rest,
+		logins: store.logins.map((entry) => {
+			const password = decrypt(storeKey, entry);
+			const secret = encrypt(fresh, entry.id, entry.url, entry.username, password);
+			password.fill(0);
+			return { ...entry, secret };
+		}),
 		primary: {
 			salt: salt.toString('base64'),
-			wrapped: wrap(stretch(next, salt), storeKey),
+			n: STRETCH_N,
+			wrapped: wrap(stretch(next, salt, STRETCH_N), fresh),
 			...(touch && process.platform === 'darwin'
-				? { touch: safeStorage.encryptString(storeKey.toString('base64')).toString('base64') }
+				? { touch: safeStorage.encryptString(fresh.toString('base64')).toString('base64') }
 				: {}),
 		},
 	});
+	storeKeys.set(file(), fresh);
+	storeKey.fill(0);
+	deleted = undefined;
+	rmSync(`${file()}.bak`, { force: true });
 }
 
 // Which system keystore seals the store key.
@@ -439,11 +454,13 @@ export function keystoreName(): string {
 
 export function matchLogins(url: string): LoginListing[] {
 	if (!secure(url)) return [];
-	return (load().store?.logins ?? []).flatMap(({ id, url: at, username }) => {
-		const match = relation(url, at);
-		if (!match) return [];
-		return [{ id, url: at, username, ...(match === 'related' ? { savedFor: host(at) } : {}) }];
-	});
+	return (load().store?.logins ?? [])
+		.flatMap(({ id, url: at, username }): LoginListing[] => {
+			const match = relation(url, at);
+			if (!match) return [];
+			return [{ id, url: at, username, ...(match === 'related' ? { savedFor: host(at) } : {}) }];
+		})
+		.sort((a, b) => Number(Boolean(a.savedFor)) - Number(Boolean(b.savedFor)));
 }
 
 // Returned only to the fill code in main, never over IPC, never to the model. The password is a

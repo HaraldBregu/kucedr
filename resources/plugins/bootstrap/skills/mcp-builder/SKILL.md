@@ -7,13 +7,13 @@ license: MIT
 
 # MCP builder
 
-You scaffold a small stdio MCP server in the user's Kucedr data folder, test it from the shell, and hand it to the user to switch on. Kucedr starts the server as a child process and talks to it over stdin and stdout.
+You scaffold a small stdio MCP server in the workspace, test it from the shell, install it in the user's Kucedr data folder once the user agrees, and hand it to them to switch on. Kucedr starts the server as a child process and talks to it over stdin and stdout.
 
 ## How Kucedr finds local servers
 
 - User servers live in `~/.kucedr/mcp/servers/`. Each child folder with an `mcp.json` is one server. The folder name is the server id unless `mcp.json` sets `id`.
 - A file `~/.kucedr/mcp/servers/servers.json` can declare several servers in one object keyed by id. Only entries in that file may use `"type": "http"` with a `url`.
-- Ids are lowercase letters, digits and single hyphens. Two servers with the same id in that folder is an error shown in Settings. A server the user added through Settings with the same id wins, and the folder is ignored.
+- Ids are lowercase letters, digits and single hyphens. Two folders with the same id is an error shown in Settings; a folder wins over an entry of `servers.json` with the same id. A server the user added through Settings with the same id wins, and the folder is ignored.
 - A folder that has `manifest.json` but no `mcp.json` is skipped. Do not put a `manifest.json` in a local server folder.
 - A new local server is listed but **off**. Writing `"enabled": true` in `mcp.json` does not start it: the user must turn it on in Settings → MCP servers. Never edit `~/.kucedr/mcp/settings.json` or `tools.json`; the app owns them.
 - The agent sees each tool as `mcp__<server-id>__<tool-name>`. Names longer than 64 characters are shortened with a hash, so keep ids and tool names short.
@@ -49,7 +49,9 @@ Pick the id, then make sure it is free:
 ls ~/.kucedr/mcp/servers 2>/dev/null
 ```
 
-Create `~/.kucedr/mcp/servers/<id>/` by writing the two files below with `write`. If the folder exists, read it and ask before changing anything.
+If the id is taken, read that folder and ask whether to update it or pick another id.
+
+Build in the workspace: create the folder `<id>/` there by writing the two files below with `write`. To change an installed server, copy its folder into the workspace first (`cp -R ~/.kucedr/mcp/servers/<id> .`) and work on the copy. `write`, `edit` and sandboxed commands cannot change `~/.kucedr`; step 7 installs the finished folder.
 
 ## Step 4: Write server.mjs
 
@@ -156,7 +158,7 @@ Secrets: do not write API keys into `mcp.json`; the file is plain text. Leave `e
 Run the server by hand and feed it the handshake, a tool listing and one call per tool:
 
 ```bash
-cd ~/.kucedr/mcp/servers/<id> && printf '%s\n' \
+cd <id> && printf '%s\n' \
   '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"check","version":"0"}}}' \
   '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
   '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
@@ -167,12 +169,22 @@ cd ~/.kucedr/mcp/servers/<id> && printf '%s\n' \
 Expect exactly three lines of JSON: the `initialize` result, the tool list, and a `content` result without `isError`. Also send one call with bad arguments and confirm it returns `isError: true` with a useful message. Fix and rerun until all of this holds. Check that `mcp.json` parses:
 
 ```bash
-node -e "JSON.parse(require('fs').readFileSync('mcp.json','utf8'))" && echo ok
+cd <id> && node -e "JSON.parse(require('fs').readFileSync('mcp.json','utf8'))" && echo ok
 ```
 
 Use the `bash` tool for these. If a tool changes real data, test it against a throwaway target or ask the user first.
 
-## Step 7: Hand over
+## Step 7: Install
+
+Ask the user before you install. Then copy the finished folder with one `bash` call with `elevated: true`, which they approve:
+
+```bash
+mkdir -p ~/.kucedr/mcp/servers/<id> && cp -R <id>/. ~/.kucedr/mcp/servers/<id>/
+```
+
+Do not name `~/.kucedr` in `additionalRoots`: the call is then refused. To update the server later, copy the installed folder into the workspace again as in step 3, because Settings keeps the user's choices in its `mcp.json`; change and test that copy, then run the same command.
+
+## Step 8: Hand over
 
 You cannot switch the server on. Tell the user to:
 
@@ -187,9 +199,9 @@ Also tell them the folder path, the tools you built, and any environment variabl
 
 | Symptom | Check |
 |---|---|
-| Not listed | Folder is directly under `~/.kucedr/mcp/servers/` and contains `mcp.json`, not `manifest.json`. |
+| Not listed | Step 7 ran, and the folder is directly under `~/.kucedr/mcp/servers/` and contains `mcp.json`, not `manifest.json`. |
 | "mcp.json is not valid JSON" | Trailing commas, comments, single backslashes in Windows paths. |
-| "Server ID must use lowercase letters, numbers, and single hyphens" | Rename the folder. |
+| "Server ID must use lowercase letters, numbers, and single hyphens" | Rename the folder in the workspace, install it again, and remove the old folder the same way after the user agrees. |
 | "Local server at ... is ignored" | A server with the same id was added through Settings. Pick another id or have the user remove that one. |
 | Test fails or times out (15 seconds) | `command` is not an absolute path, the script prints non-JSON to stdout, or it exits on start. Rerun step 6. |
 | Tools listed but calls fail | Missing environment variable, or `run` did not return a string. |

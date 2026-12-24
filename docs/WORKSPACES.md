@@ -51,7 +51,7 @@ case in a sealed case. Its memory and knowledge settings are whole, including th
 the embedding model, and start with knowledge off and no embedding model chosen.
 
 Turning **Sealed case** off returns the workspace to the shared memory, knowledge and Library. What
-the case kept stays on disk.
+the case kept stays on disk until the workspace is deleted.
 
 ## Layout
 

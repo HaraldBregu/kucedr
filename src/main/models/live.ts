@@ -5,6 +5,8 @@ export interface LiveModelLimits {
 	maxOutputTokens?: number;
 }
 
+const RETRY_MS = 60_000;
+
 const discovered = new Map<string, Promise<Map<string, LiveModelLimits>>>();
 
 function positive(value: unknown): number | undefined {
@@ -17,21 +19,21 @@ export async function liveModelLimits(
 ): Promise<LiveModelLimits | undefined> {
 	const modelsUrl = loadProviders().find((entry) => entry.id === providerId)?.modelsUrl;
 	if (!modelsUrl) return undefined;
-	// ponytail: one live lookup per provider per app run; if it fails the catalog fallbacks stay until restart
+	// ponytail: one live lookup per provider per app run; a failed one leaves the catalog fallbacks for a minute
 	let models = discovered.get(providerId);
 	if (!models) {
 		models = fetch(modelsUrl, { signal: AbortSignal.timeout(10_000) })
-			.then(
-				(response) =>
-					response.json() as Promise<{
-						data?: Array<{
-							id?: unknown;
-							context_length?: unknown;
-							context_window?: unknown;
-							max_output_tokens?: unknown;
-						}>;
-					}>
-			)
+			.then((response) => {
+				if (!response.ok) throw new Error(`HTTP ${response.status}`);
+				return response.json() as Promise<{
+					data?: Array<{
+						id?: unknown;
+						context_length?: unknown;
+						context_window?: unknown;
+						max_output_tokens?: unknown;
+					}>;
+				}>;
+			})
 			.then(
 				(body) =>
 					new Map(
@@ -50,7 +52,10 @@ export async function liveModelLimits(
 						)
 					)
 			)
-			.catch(() => new Map<string, LiveModelLimits>());
+			.catch(() => {
+				setTimeout(() => discovered.delete(providerId), RETRY_MS).unref();
+				return new Map<string, LiveModelLimits>();
+			});
 		discovered.set(providerId, models);
 	}
 	return (await models).get(modelId);

@@ -14,7 +14,7 @@ import { triggerSchema } from './trigger';
 const needed = (input: Record<string, unknown>): ToolCapability | undefined => {
 	const known = builtinCapability('bot', input);
 	const asks = input.action === 'type' ? botNeeds.get(String(input.session)) : undefined;
-	return known && asks ? { ...known, approval: true, asks } : known;
+	return known && asks ? { ...known, approval: true, asks: { asks } } : known;
 };
 
 // jobs and chain: the bot jobs of this run and its caller chain, the bots already running with the caller last, "main" for the main chat.

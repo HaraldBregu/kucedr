@@ -233,9 +233,20 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 			const baseUrl = setting ? entry.baseUrl?.trim() : undefined;
 			if (setting && baseUrl && !acceptsBaseUrl(setting, baseUrl))
 				throw new Error(
-					setting.errorMessage ?? `Enter a valid ${provider.name} ${setting.title ?? 'base URL'}.`
+					setting.errorMessage ??
+						t('settings.providers.errors.invalidBaseUrl', {
+							provider: provider.name,
+							setting: setting.title ?? t('settings.providers.errors.baseUrl', 'base URL'),
+							defaultValue: 'Enter a valid {{provider}} {{setting}}.',
+						})
 				);
-			await window.provider.set({ id: providerId, apiKey, kind, ...(baseUrl ? { baseUrl } : {}) });
+			const saved = await window.provider.set({
+				id: providerId,
+				apiKey,
+				kind,
+				...(setting ? { baseUrl: baseUrl ?? '' } : {}),
+			});
+			if (!saved) return;
 			updateProviderEntry(providerId, {
 				apiKey: '',
 				apiKeySaved: true,
@@ -456,7 +467,7 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 								</div>
 							)}
 							<Input
-								aria-label={`${provider.name} API key`}
+								aria-label={t('settings.providers.apiKeyLabel', { name: provider.name, defaultValue: '{{name}} API key' })}
 								autoComplete="off"
 								autoFocus={autoFocus}
 								className="h-8 min-w-0 flex-1 rounded-md border-input bg-card px-2.5 text-xs font-semibold placeholder:text-muted-foreground"

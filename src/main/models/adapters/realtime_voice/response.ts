@@ -1,3 +1,5 @@
+import { phrase } from '../../../phrase';
+
 export function realtimeVoiceResponseError(response: {
 	readonly status?: string;
 	readonly status_details?: {
@@ -9,6 +11,6 @@ export function realtimeVoiceResponseError(response: {
 	return (
 		response.status_details?.error?.message?.trim() ||
 		response.status_details?.reason?.trim() ||
-		'Realtime voice response failed.'
+		phrase('realtimeResponseFailed')
 	);
 }

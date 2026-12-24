@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -20,6 +21,7 @@ interface PropertiesProps {
 
 /** A form for a script's input: one field per property, rows for lists, and JSON only for values with no known shape. */
 export function ScriptProperties({ schema: declared, value, onChange, id = 'script-property', inline, root = value }: PropertiesProps): React.JSX.Element {
+	const { t } = useTranslation();
 	const [invalid, setInvalid] = useState(false);
 	const [name, setName] = useState('');
 	const free = declared.type === 'object' && !declared.properties;
@@ -75,13 +77,13 @@ export function ScriptProperties({ schema: declared, value, onChange, id = 'scri
 						<div className="min-w-0 flex-1">
 							<ScriptProperties inline root={root} id={`${id}-${index}`} schema={itemSchema} value={item} onChange={(next) => onChange(items.map((current, position) => position === index ? next : current))} />
 						</div>
-						<Button type="button" variant="ghost" size="icon-sm" aria-label="Remove" disabled={items.length <= (schema.minItems ?? 0)} onClick={() => onChange(items.filter((_, position) => position !== index))}>
+						<Button type="button" variant="ghost" size="icon-sm" aria-label={t('common.remove', 'Remove')} disabled={items.length <= (schema.minItems ?? 0)} onClick={() => onChange(items.filter((_, position) => position !== index))}>
 							<Trash2 />
 						</Button>
 					</div>
 				))}
 				<Button type="button" variant="outline" size="sm" className="self-start" disabled={items.length >= (schema.maxItems ?? Infinity)} onClick={() => onChange([...items, blank])}>
-					<Plus />Add
+					<Plus />{t('settings.permissions.add', 'Add')}
 				</Button>
 			</div>
 		);
@@ -105,12 +107,12 @@ export function ScriptProperties({ schema: declared, value, onChange, id = 'scri
 				{free ? (
 					<div className="flex w-full gap-1">
 						{/* ponytail: new fields start as text; edit the block's JSON for numbers or nested values */}
-						<Input aria-label="New field name" placeholder="New field" className="h-8 text-sm" value={name} onChange={(event) => setName(event.target.value)} />
+						<Input aria-label={t('workspaceEditor.newFieldName', 'New field name')} placeholder={t('workspaceEditor.newField', 'New field')} className="h-8 text-sm" value={name} onChange={(event) => setName(event.target.value)} />
 						<Button type="button" variant="outline" size="sm" disabled={!name.trim() || name.trim() in object} onClick={() => {
 							onChange({ ...object, [name.trim()]: '' });
 							setName('');
 						}}>
-							<Plus />Add
+							<Plus />{t('settings.permissions.add', 'Add')}
 						</Button>
 					</div>
 				) : null}
@@ -136,7 +138,7 @@ export function ScriptProperties({ schema: declared, value, onChange, id = 'scri
 					}
 				}}
 			/>
-			{invalid ? <p className="text-xs text-destructive">Invalid JSON</p> : null}
+			{invalid ? <p className="text-xs text-destructive">{t('workspaceEditor.invalidJson', 'Invalid JSON')}</p> : null}
 		</>
 	);
 }

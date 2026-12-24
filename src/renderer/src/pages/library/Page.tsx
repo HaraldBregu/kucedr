@@ -70,6 +70,7 @@ const LibraryPage: React.FC = () => {
 		},
 		[files, currentFolder, query, filter]
 	);
+	const narrowed = query.trim() !== '' || filter !== 'all';
 	const orderedFiles = useMemo(() => sortLibraryFiles(currentFiles, sort), [currentFiles, sort]);
 	const collections = useMemo(() => {
 		const result = new Map<string, { count: number; covers: LibraryFile[] }>();
@@ -347,7 +348,7 @@ const LibraryPage: React.FC = () => {
 								{ type: 'separator' },
 								{
 									id: 'delete',
-									label: t('settings.library.delete', { name: file.name }),
+									label: t('settings.library.delete', { name: file.name.slice(0, 80) }),
 									enabled: deletingPath !== file.relativePath && !uploading,
 								},
 							]
@@ -357,7 +358,7 @@ const LibraryPage: React.FC = () => {
 								{ type: 'separator' },
 								{
 									id: 'delete',
-									label: t('settings.library.delete', { name: file.name }),
+									label: t('settings.library.delete', { name: file.name.slice(0, 80) }),
 									enabled: deletingPath !== file.relativePath && !uploading,
 								},
 							]
@@ -463,11 +464,19 @@ const LibraryPage: React.FC = () => {
 						<SettingsPanel>
 							<SettingsEmptyState
 								icon={currentFolder ? Folder : Library}
-								title={currentFolder ? t('settings.library.emptyFolder') : t('library.empty')}
+								title={
+									narrowed
+										? t('command.empty')
+										: currentFolder
+											? t('settings.library.emptyFolder')
+											: t('library.empty')
+								}
 								description={
-									currentFolder
-										? t('settings.library.emptyFolderDescription')
-										: t('settings.library.emptyDescription')
+									narrowed
+										? undefined
+										: currentFolder
+											? t('settings.library.emptyFolderDescription')
+											: t('settings.library.emptyDescription')
 								}
 							/>
 						</SettingsPanel>

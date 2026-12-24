@@ -3,6 +3,7 @@ import { Placeholder } from '@tiptap/extensions';
 import { Markdown } from '@tiptap/markdown';
 import { EditorContent, useEditor, type Editor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
+import { editorMarked } from '@/lib/marked';
 import { openMention } from '@/lib/mention';
 import { cn } from '@/lib/utils';
 
@@ -57,8 +58,11 @@ function TextEditor({
 	const editor = useEditor({
 		extensions: [
 			StarterKit,
-			Placeholder.configure({ placeholder }),
-			Markdown,
+			Placeholder.configure({
+				placeholder: ({ editor: current }) =>
+					(current.options.editorProps.attributes as Record<string, string>)['aria-placeholder'] ?? '',
+			}),
+			Markdown.configure({ marked: editorMarked }),
 		],
 		content: value ?? '',
 		contentType: 'markdown',
@@ -78,6 +82,7 @@ function TextEditor({
 				role: 'textbox',
 				'aria-multiline': 'true',
 				...(ariaLabel ? { 'aria-label': ariaLabel } : {}),
+				...(placeholder ? { 'aria-placeholder': placeholder } : {}),
 				class: 'outline-none',
 			},
 			handleClick: (_view, _pos, event) => openMention((event.target as HTMLElement).closest('a')?.getAttribute('href')),

@@ -12,6 +12,7 @@ import { readPluginServices } from './plugins_services_read';
 import { readPluginMcpServers } from './plugins_mcp_read';
 import { pluginProvider } from './plugins_provider';
 import { compareVersions } from './plugins_version_compare';
+import { phrase } from '../phrase';
 
 export type ReadPlugin = PluginManifest & {
 	readonly contributes: Record<PluginKind, string[]>;
@@ -45,7 +46,7 @@ export function readPlugin(
 		throw new Error(`The folder name must match the plugin id "${manifest.id}".`);
 	}
 	if (manifest.minAppVersion && compareVersions(app.getVersion(), manifest.minAppVersion) < 0) {
-		throw new Error(`Requires Kucedr ${manifest.minAppVersion} or newer.`);
+		throw new Error(phrase('pluginNeedsVersion', { minAppVersion: manifest.minAppVersion }));
 	}
 	// ponytail: built-in plugins ship with the app; their script workspaces may hold npm .bin links
 	if (!builtIn) assertNoLinks(directory);

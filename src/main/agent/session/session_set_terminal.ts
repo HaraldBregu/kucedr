@@ -11,7 +11,7 @@ export function setSessionTerminal(sessionId: string, root: string, terminal: Se
 	try {
 		info = JSON.parse(readSealed(filePath)) as Record<string, unknown>;
 	} catch {
-		info = {};
+		info = { pinned: true };
 	}
 	if (JSON.stringify(info.terminal) === JSON.stringify(terminal)) return;
 	atomicWriteFile(filePath, `${JSON.stringify({ ...info, terminal }, null, '\t')}\n`);

@@ -9,6 +9,9 @@ import type { AccountProvider, AccountSession, AccountSessionEvent, AccountUser 
 import type { CloudConfig } from '../config';
 import { publicAuthError } from '../error';
 import type { AuthStorage } from '../session';
+import { phrase } from '../../phrase';
+
+export const SIGN_OUT_MS = 5_000;
 
 export class SupabaseAccountProvider implements AccountProvider {
 	constructor(
@@ -72,7 +75,7 @@ export class SupabaseAccountProvider implements AccountProvider {
 			url.username ||
 			url.password
 		) {
-			throw new Error('The account service returned an invalid sign-in URL.');
+			throw new Error(phrase('signInUrl'));
 		}
 		return url.toString();
 	}
@@ -114,13 +117,25 @@ export class SupabaseAccountProvider implements AccountProvider {
 	}
 
 	async signOut(): Promise<void> {
-		const { error } = await this.client.auth.signOut({ scope: 'local' });
-		if (error) throw publicAuthError(error);
+		let timeout: ReturnType<typeof setTimeout> | undefined;
+		const result = await Promise.race([
+			this.client.auth.signOut({ scope: 'local' }),
+			new Promise<null>((resolve) => {
+				timeout = setTimeout(() => resolve(null), SIGN_OUT_MS);
+			}),
+		]).finally(() => clearTimeout(timeout));
+		if (!result || result.error) this.storage.clear();
+		if (result?.error) throw publicAuthError(result.error);
 	}
 
 	async exchangeCode(code: string): Promise<AccountSession> {
+		const key = `sb-${new URL(this.config.url).hostname.split('.')[0]}-auth-token-code-verifier`;
+		const verifier = this.storage.getItem(key);
 		const { data, error } = await this.client.auth.exchangeCodeForSession(code);
-		if (error) throw publicAuthError(error);
+		if (error) {
+			if (verifier !== null && this.storage.getItem(key) === null) this.storage.setItem(key, verifier);
+			throw publicAuthError(error);
+		}
 		return this.session(data.session);
 	}
 
