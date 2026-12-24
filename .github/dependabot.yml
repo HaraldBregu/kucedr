@@ -6,6 +6,26 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        exclude-patterns:
+          - '@anthropic-ai/sandbox-runtime'
+        update-types:
+          - minor
+          - patch
+      vite:
+        patterns:
+          - vite
+          - '@vitejs/plugin-react'
+          - electron-vite
+        update-types:
+          - major
+      i18next:
+        patterns:
+          - i18next
+          - react-i18next
+        update-types:
+          - major
 
   - package-ecosystem: github-actions
     directory: /
