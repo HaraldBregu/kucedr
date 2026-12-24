@@ -19,11 +19,14 @@ const BUTTON = 'h-8 max-w-full gap-1.5 px-2 text-sm font-normal text-muted-foreg
 export function Engine({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: (bot: Bot) => void }): ReactElement {
 	const { t } = useTranslation();
 	const [groups, setGroups] = useState<ModelGroup[]>([]);
-	const [picking, setPicking] = useState(false);
-	const { agents, loading } = useAgents(true, picking ? undefined : (bot.harness?.id ?? ''));
+	const [asked, setAsked] = useState(0);
+	const { agents, loading } = useAgents(true, asked ? undefined : (bot.harness?.id ?? ''), asked);
+	const ask = (): void => setAsked((count) => (count && loading ? count : count + 1));
 	// The app's model, shown for a bot that has none of its own.
 	const [fallback, setFallback] = useState({ providerId: '', modelId: '' });
 	const [error, setError] = useState('');
+
+	useEffect(() => setAsked(0), [bot.id]);
 
 	useEffect(() => {
 		let active = true;
@@ -51,7 +54,7 @@ export function Engine({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: 
 	}, [bot.workspace]);
 
 	const { harness } = bot;
-	const claude = useClaude(harness?.id === 'claude' && agents.some((agent) => agent.id === 'claude' && agent.models.length === 0));
+	const claude = useClaude(!loading && harness?.id === 'claude' && agents.some((agent) => agent.id === 'claude' && agent.models.length === 0));
 	const model = bot.model ?? fallback;
 	// The coding agents a bot can run on: signed in, or the one it runs on already.
 	const ready = agents
@@ -82,7 +85,7 @@ export function Engine({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: 
 				<div className="-ml-2 flex min-w-0 pt-0.5">
 					<Select
 						value={harness ? 'harness' : 'model'}
-						onOpenChange={(next) => next && setPicking(true)}
+						onOpenChange={(next) => next && ask()}
 						onValueChange={(value) => {
 							if (!value || value === (harness ? 'harness' : 'model')) return;
 							save(value === 'model' ? keepModel() : { harness: { id: ready[0].id, modelId: '', toolMode: 'coding' } });
@@ -137,8 +140,8 @@ export function Engine({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: 
 								save({ model: { providerId, modelId }, effort: kept });
 							}
 						}}
-						onOpen={() => harness && setPicking(true)}
-						disabled={harness ? ready.length === 0 : groups.length === 0}
+						onOpen={() => harness && ask()}
+						disabled={harness ? loading && ready.find((agent) => agent.id === harness.id)?.fallback === undefined : groups.length === 0}
 						inline
 						compactPopover
 						effortLevels={efforts.levels}

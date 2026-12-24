@@ -1415,8 +1415,9 @@
 				"browsing": "Browsing",
 				"browsingName": "The sites opened, {{engine}}",
 				"browsingDescription": "Browser tabs and the assistant's background browser contact the sites they open. Words typed in the address bar go to the search engine shown here.",
-				"coding": "Coding agent {{name}}",
-				"codingDescription": "Coding sessions send your prompts and the files the agent reads to the accounts it is signed in to.",
+				"coding": "Coding agents",
+				"codingDescription": "Coding sessions send your prompts and the files an agent reads to the accounts it is signed in to. Settings > Coding shows them.",
+				"reviewCoding": "Review agents",
 				"drive": "Google Drive",
 				"driveDescription": "Plugin apps that use Google Drive list, read and write your files through Google.",
 				"caseServices": "Case services: {{name}}",
@@ -2737,7 +2738,7 @@
 			"reopenTitle": "Allowed it in System Settings?",
 			"reopenDescription": "Reopen Kucedr so that it takes effect.",
 			"reopen": "Reopen Kucedr",
-			"later": "If you skip one, macOS asks when Kucedr first needs it. It also asks when Kucedr, or a program you run in it, first opens a folder such as Documents or controls another app.",
+			"later": "Notifications you skip stay off. If you skip another one, macOS asks when Kucedr first needs it. It also asks when Kucedr, or a program you run in it, first opens a folder such as Documents or controls another app.",
 			"items": {
 				"microphone": {
 					"title": "Microphone",

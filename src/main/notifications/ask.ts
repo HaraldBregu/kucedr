@@ -1,11 +1,12 @@
 import { setTimeout as delay } from 'node:timers/promises';
 import { app, Notification } from 'electron';
 import { loadTranslations } from '../i18n';
-import { getLanguage } from '../settings_store';
+import { getLanguage, setNotificationsEnabled } from '../settings_store';
 
 const TRIES = 60;
 
 export async function askForNotifications(): Promise<'granted' | 'denied'> {
+	setNotificationsEnabled(true);
 	const body = (
 		loadTranslations(getLanguage(), 'main') as unknown as { notifications: { test: string } }
 	).notifications.test;

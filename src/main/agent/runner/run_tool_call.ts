@@ -613,7 +613,7 @@ export async function* runToolCall(
 				} else {
 					const message = error instanceof Error ? error.message : String(error);
 					const blocked = process.platform === 'darwin' && (error as NodeJS.ErrnoException | undefined)?.code === 'EPERM';
-					output = `Error: tool '${toolCall.name}' failed: ${message}${blocked ? '. macOS may block this place for Kucedr. The user can allow it in Settings > Permissions.' : ''}`;
+					output = `Error: tool '${toolCall.name}' failed: ${message}${blocked ? '. The file may be locked, or macOS may block this place for Kucedr: the user can allow places in System Settings > Privacy & Security.' : ''}`;
 				}
 				isError = true;
 			}

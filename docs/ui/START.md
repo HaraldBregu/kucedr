@@ -120,6 +120,8 @@ later.
 | Windows | Command sandbox setup, Microphone, Camera                          |
 | Linux   | Command sandbox: whether it can start, and what to do when not     |
 
+Skipped notifications should stay off, so that a first notice does not make macOS ask.
+
 Local Network should be left out before macOS 15, which does not ask for it. Screen Recording should
 come last, since it takes effect only once Kucedr was reopened.
 

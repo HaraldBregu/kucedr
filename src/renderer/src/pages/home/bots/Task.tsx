@@ -37,7 +37,7 @@ const STARTS: Record<Exclude<Category, 'manual'>, BotTrigger> = {
 // With onRemove it is a task in the bot's list, shown as one line that opens; without, the task being added, open as it is.
 // botId: the saved bot the task belongs to; folder: the bot's own; bots: the other bots of the workspace, which the task can wait for;
 // paused: its last runs failed, so it no longer starts by itself; onOpen: the line opens the task on a page of its own instead.
-// agents: the coding agents a bot on one can run the task on in place of its own; models: the models a bot on a model can.
+// agents: the coding agents a bot on one can run the task on in place of its own, onPick when their list opens; models: the models a bot on a model can.
 export function BotTaskRow({
 	task,
 	botId,
@@ -45,6 +45,7 @@ export function BotTaskRow({
 	bots = [],
 	agents,
 	models,
+	onPick,
 	paused,
 	onChange,
 	onRemove,
@@ -56,6 +57,7 @@ export function BotTaskRow({
 	readonly bots?: readonly Bot[];
 	readonly agents?: readonly (Omit<ModelProviderGroup, 'models'> & { readonly fallback?: string; readonly models: readonly { readonly id: string; readonly name: string; readonly thinkingLevels?: readonly CodingThinkingLevel[] }[] })[];
 	readonly models?: readonly ModelGroup[];
+	readonly onPick?: () => void;
 	readonly paused?: boolean;
 	readonly onChange: (task: BotTaskInput) => void;
 	readonly onRemove?: () => void;
@@ -155,6 +157,7 @@ export function BotTaskRow({
 									providerId={harness?.id ?? ''}
 									modelId={harness?.modelId ?? ''}
 									onChange={(id, modelId) => onChange({ ...task, harness: { id, ...(modelId ? { modelId } : {}), ...(harness?.toolMode ? { toolMode: harness.toolMode } : {}) } })}
+									onOpen={onPick}
 									disabled={agents.length === 0}
 									inline
 									compactPopover

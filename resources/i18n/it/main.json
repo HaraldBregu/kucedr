@@ -1415,8 +1415,9 @@
 				"browsing": "Navigazione",
 				"browsingName": "I siti aperti, {{engine}}",
 				"browsingDescription": "Le schede del browser e il browser in background dell'assistente contattano i siti che aprono. Le parole digitate nella barra degli indirizzi vanno al motore di ricerca indicato qui.",
-				"coding": "Agente di coding {{name}}",
-				"codingDescription": "Le sessioni di coding inviano i tuoi prompt e i file letti dall'agente agli account a cui è collegato.",
+				"coding": "Agenti di coding",
+				"codingDescription": "Le sessioni di coding inviano i tuoi prompt e i file letti da un agente agli account a cui è collegato. Li trovi in Impostazioni > Coding.",
+				"reviewCoding": "Controlla gli agenti",
 				"drive": "Google Drive",
 				"driveDescription": "Le app dei plugin che usano Google Drive elencano, leggono e scrivono i tuoi file tramite Google.",
 				"caseServices": "Servizi del caso: {{name}}",
@@ -2737,7 +2738,7 @@
 			"reopenTitle": "L'hai consentito in Impostazioni di Sistema?",
 			"reopenDescription": "Riapri Kucedr perché abbia effetto.",
 			"reopen": "Riapri Kucedr",
-			"later": "Se ne salti uno, macOS lo chiede quando Kucedr ne ha bisogno per la prima volta. Lo chiede anche quando Kucedr, o un programma che esegui al suo interno, apre per la prima volta una cartella come Documenti o controlla un'altra app.",
+			"later": "Se salti le notifiche, restano disattivate. Se salti un altro permesso, macOS lo chiede quando Kucedr ne ha bisogno per la prima volta. Lo chiede anche quando Kucedr, o un programma che esegui al suo interno, apre per la prima volta una cartella come Documenti o controlla un'altra app.",
 			"items": {
 				"microphone": {
 					"title": "Microfono",

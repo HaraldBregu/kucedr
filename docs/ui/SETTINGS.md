@@ -253,8 +253,8 @@ and one button that asks, or that opens the system's settings once only the user
   app whether Notifications and Local Network are allowed, so these two show no state until they were
   asked for. No link leads straight to Local Network, so its row then names the place in System Settings.
   Files and folders only opens the system's settings, since macOS asks for a place when it is
-  first opened. A note says that macOS asks later for what was skipped, and by itself for folders and for
-  control of other apps;
+  first opened. A note says that skipped notifications stay off, that macOS asks later for the others, and
+  by itself for folders and for control of other apps;
 - Windows: Microphone and Camera, with what its privacy settings say;
 - Linux: none.
 
