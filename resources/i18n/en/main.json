@@ -2735,7 +2735,7 @@
 			"restricted": "The administrator of this Mac or its parental controls block it. Kucedr cannot ask for it.",
 			"openMac": "Open System Settings",
 			"openWindows": "Open Windows Settings",
-			"notificationsAsked": "macOS asks at the top right of the screen. If nothing appears there, turn on notifications for Kucedr in System Settings.",
+			"notificationsAsked": "macOS asks at the top right of the screen; if you allowed it before, a test appears there instead. If nothing appears, turn on notifications for Kucedr in System Settings.",
 			"networkAsked": "If you did not allow it, turn it on in System Settings, under Privacy & Security › Local Network.",
 			"reopenTitle": "Allowed it in System Settings?",
 			"reopenDescription": "Reopen Kucedr so that it takes effect.",
@@ -2756,7 +2756,7 @@
 				},
 				"notifications": {
 					"title": "Notifications",
-					"description": "To tell you when a reply is ready, a chat needs you or a task ends. Choosing Allow sends a test."
+					"description": "To tell you when a reply is ready, a chat needs you or a task ends."
 				},
 				"network": {
 					"title": "Local Network",

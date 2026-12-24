@@ -21,9 +21,7 @@ export function SystemAccess({
 	const grants = SYSTEM_GRANTS.filter((grant) => !ids || ids.includes(grant.id));
 	const reopen =
 		IS_MAC &&
-		grants.some(
-			({ id }) => id !== 'notifications' && sent.includes(id) && statuses[id] === 'denied'
-		);
+		grants.some(({ id }) => sent.includes(id) && statuses[id] === 'denied');
 
 	useEffect(() => {
 		const read = (): void => {
@@ -59,7 +57,7 @@ export function SystemAccess({
 
 	const description = ({ id }: SystemGrant): string => {
 		if (IS_MAC && statuses[id] === 'restricted') return t('settings.access.restricted');
-		if ((id === 'notifications' || id === 'network') && sent.includes(id) && statuses[id] !== 'granted')
+		if ((id === 'notifications' || id === 'network') && sent.includes(id))
 			return t(`settings.access.${id}Asked`);
 		return t(`settings.access.items.${id}.description`);
 	};

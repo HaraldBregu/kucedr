@@ -15,9 +15,6 @@ export interface SystemGrant {
 	readonly ask: () => Promise<GrantStatus>;
 }
 
-let notifications: GrantStatus = 'unknown';
-let network: GrantStatus = 'unknown';
-
 const DEVICES: readonly SystemGrant[] = [
 	{
 		id: 'microphone',
@@ -49,16 +46,16 @@ const MAC_ONLY: readonly SystemGrant[] = [
 		icon: Bell,
 		pane: 'Notifications',
 		tellsRefusal: false,
-		read: () => Promise.resolve(notifications),
-		ask: async () => (notifications = await window.app.requestNotificationPermission()),
+		read: () => Promise.resolve('unknown'),
+		ask: () => window.app.requestNotificationPermission(),
 	},
 	{
 		id: 'network',
 		icon: Network,
 		pane: 'LocalNetwork',
 		tellsRefusal: false,
-		read: () => Promise.resolve(network),
-		ask: async () => (network = await window.app.requestLocalNetworkPermission()),
+		read: () => Promise.resolve('unknown'),
+		ask: () => window.app.requestLocalNetworkPermission(),
 	},
 	{
 		id: 'screen',

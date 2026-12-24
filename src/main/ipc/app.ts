@@ -665,7 +665,7 @@ export class AppIpc implements IpcModule {
 			AppChannels.setNotificationsEnabled,
 			wrapTrustedHandler((enabled: boolean) => {
 				setStoredNotificationsEnabled(enabled);
-				if (enabled && process.platform === 'darwin') void askForNotifications();
+				if (enabled && process.platform === 'darwin') askForNotifications();
 			}, AppChannels.setNotificationsEnabled)
 		);
 

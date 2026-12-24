@@ -250,8 +250,9 @@ and one button that asks, or that opens the system's settings once only the user
 
 - macOS: Microphone, Camera, Notifications, Local Network (from macOS 15 on) and Screen Recording, which
   comes last because it takes effect only after a reopen. macOS does not tell an
-  app whether Notifications and Local Network are allowed, so these two show no state until they were
-  asked for. No link leads straight to Local Network, so its row then names the place in System Settings.
+  app whether Notifications and Local Network are allowed, so these two never show a state. Once asked
+  for, their rows say what to do when no question appeared. No link leads straight to Local Network, so
+  its row names the place in System Settings.
   Files and folders only opens the system's settings, since macOS asks for a place when it is
   first opened. A note says that skipped notifications stay off, that macOS asks later for the others, and
   by itself for folders and for control of other apps;

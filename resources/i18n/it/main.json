@@ -2735,7 +2735,7 @@
 			"restricted": "Lo blocca l'amministratore di questo Mac o il controllo parentale. Kucedr non può chiederlo.",
 			"openMac": "Apri Impostazioni di Sistema",
 			"openWindows": "Apri Impostazioni di Windows",
-			"notificationsAsked": "macOS lo chiede in alto a destra sullo schermo. Se non compare nulla, attiva le notifiche di Kucedr in Impostazioni di Sistema.",
+			"notificationsAsked": "macOS lo chiede in alto a destra sullo schermo; se le avevi già consentite, lì compare una notifica di prova. Se non compare nulla, attiva le notifiche di Kucedr in Impostazioni di Sistema.",
 			"networkAsked": "Se non l'hai consentito, attivalo in Impostazioni di Sistema, in Privacy e sicurezza › Rete locale.",
 			"reopenTitle": "L'hai consentito in Impostazioni di Sistema?",
 			"reopenDescription": "Riapri Kucedr perché abbia effetto.",
@@ -2756,7 +2756,7 @@
 				},
 				"notifications": {
 					"title": "Notifiche",
-					"description": "Per avvisarti quando una risposta è pronta, una chat ha bisogno di te o un'attività finisce. Scegliendo Consenti ne arriva una di prova."
+					"description": "Per avvisarti quando una risposta è pronta, una chat ha bisogno di te o un'attività finisce."
 				},
 				"network": {
 					"title": "Rete locale",
