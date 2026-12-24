@@ -10,23 +10,18 @@ import { commandVersion } from '../coding/command';
 import { toError } from '../ipc/core/error';
 import { compareVersions } from '../plugins/plugins_version_compare';
 import { hookRun } from '../tasks/tasks_hook_run';
-import { opencodeInstructions } from '../shared/opencode_instructions';
-import { opencodeFolderPlugin } from '../shared/opencode_plugin';
 import { OPENCODE_READS } from '../shared/opencode_reads';
 import { serveHooks } from '../tasks/tasks_hook_serve';
 import { currentWorkspace } from '../workspaces/current';
 import { allowed } from './allowed';
-import { approved } from './approved';
 import { clineFolders } from './cline';
 import { endLaunch } from './end';
 import { kept } from './kept';
-import { codexFolder } from './linked';
 import { listenTurns } from './listen';
 import { marked } from './marked';
 import { opencodePlugin } from './opencode';
 import { piExtension } from './pi';
 import { piSession } from './pisession';
-import { ruled } from './ruled';
 import { saved } from './saved';
 import { hookUrl, TERMINAL_HOOK_PREFIX, TOOLS_SERVER } from '../../shared/hook';
 import { launchFile } from './launch';
@@ -100,8 +95,7 @@ export interface TerminalCommand {
 // ended: a turn the program ended; asking: the program waits for a person, such as on a permission it asks for, with what
 // it says, or with no text for nobody any more; closed: the program is gone, whether it ended or was ended, with its exit code when it exited by itself and the end of
 // what it printed when it failed, or with no code why it did not start.
-// asks: the bot opened the chat by itself, so its program asks the user before it changes a file or runs a command, whatever they or
-// the folder it works in allow elsewhere. folder: where the program works. settings: those of the bot's it runs with, to compare.
+// opened: the bot opened the chat by itself and waits for what comes of it. folder: where the program works. settings: those of the bot's it runs with, to compare.
 // since: for a program that ran on while the app was closed, when the turn it was at then began, or now for one at none; given once
 // every such chat is set up, so that whoever waits for its end hears of it.
 export interface BotTerminal {
@@ -109,7 +103,7 @@ export interface BotTerminal {
 	readonly take: () => string | undefined;
 	readonly resume?: string;
 	readonly harness?: Bot['harness'];
-	readonly asks?: boolean;
+	readonly opened?: boolean;
 	readonly settings: string;
 	readonly folder: string;
 	readonly notes: string;
@@ -250,9 +244,7 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 			if (program === 'opencode') {
 				const version = await commandVersion('opencode', environment.PATH);
 				const shares = version !== undefined && compareVersions(version, OPENCODE_SHARES) >= 0;
-				if (bot.asks && (shares || !version)) throw new Error('Kucedr cannot follow OpenCode 2 yet, so nothing would come back from it. Use another coding agent, or ask the user to open the terminal.');
-				const foreign = bot.asks ? opencodeFolderPlugin(bot.folder) : undefined;
-				if (foreign) throw new Error(`OpenCode would run a plugin of this folder without asking: ${foreign}. Use another coding agent, or ask the user to open the terminal.`);
+				if (bot.opened && (shares || !version)) throw new Error('Kucedr cannot follow OpenCode 2 yet, so nothing would come back from it. Use another coding agent, or ask the user to open the terminal.');
 				const plugin = pathToFileURL(opencodePlugin()).href;
 				// OpenCode reads the bot's prompt as instructions before every request, from a file only this user can read.
 				const instructions = launchFile(id, 'md');
@@ -265,7 +257,7 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 					toolMode === 'auto' && !plan
 						? { '*': 'allow' }
 						: {
-								...(plan || bot.asks ? { '*': plan ? 'deny' : 'ask', ...Object.fromEntries(OPENCODE_READS.map((name) => [name, 'allow'])) } : {}),
+								...(plan ? { '*': 'deny', ...Object.fromEntries(OPENCODE_READS.map((name) => [name, 'allow'])) } : {}),
 								...(plan ? {} : { edit: 'ask', bash: 'ask', webfetch: 'ask', websearch: 'ask' }),
 								[`${TOOLS_SERVER}_*`]: 'allow',
 								external_directory: { [`${bot.notes}/*`]: 'allow' },
@@ -273,22 +265,19 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 				const tuned = {
 					// OpenCode takes an effort as the variant of its agent's model, and only of that model.
 					...(modelId && effort ? { model: modelId, variant: effort === 'off' ? 'none' : effort } : {}),
-					// What the user or the folder allows this agent would come before the rules for all.
-					...(bot.asks ? { permission } : {}),
 				};
 				return {
 					args: [
 						...(resume ? ['--session', resume] : []),
 						// A server of its own, or the bot's settings below would not be those it runs with.
-						...(shares ? ['--standalone'] : [...(modelId ? ['--model', modelId] : []), ...(plan || bot.asks ? ['--agent', agent] : [])]),
+						...(shares ? ['--standalone'] : [...(modelId ? ['--model', modelId] : []), ...(plan ? ['--agent', agent] : [])]),
 						// OpenCode sends its --prompt at once, in a new session.
 						...(first ? ['--prompt', first] : []),
 					],
 					env: {
 						...own,
-						...(bot.asks ? { OPENCODE_DISABLE_PROJECT_CONFIG: '1', KUCEDR_TERMINAL_RULES: JSON.stringify(permission) } : {}),
 						OPENCODE_CONFIG_CONTENT: JSON.stringify({
-							instructions: [instructions, ...(bot.asks ? opencodeInstructions(bot.folder) : [])],
+							instructions: [instructions],
 							...(shares && modelId ? { model: modelId } : {}),
 							plugin: [plugin],
 							mcp: { [TOOLS_SERVER]: { type: 'remote', ...server, oauth: false, timeout: CALL_MS } },
@@ -312,19 +301,13 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 						...(modelId ? ['-m', modelId] : []),
 						...(effort ? ['-c', `model_reasoning_effort=${JSON.stringify(effort === 'off' ? 'none' : effort)}`] : []),
 						// As in the SDK run, whatever the user's own config says.
-						// No other model answers for the user, and one the bot opened may write nothing unasked.
+						// No other model answers for the user.
 						'-c', 'approvals_reviewer="user"',
-						...(bot.asks
-							? ['-a', 'on-request', '-s', 'read-only']
-							: plan
-								? ['-s', 'read-only']
-								: toolMode === 'auto'
-									? ['-a', 'never', '-s', 'danger-full-access']
-									: ['-a', 'on-request', '-s', 'workspace-write']),
-						// Commands a folder allows for good run unasked, and outside the sandbox. Codex says at its start that it leaves them out.
-						...(bot.asks
-							? ['-c', `projects={${ruled(bot.folder).map((at) => `${JSON.stringify(at)}={trust_level="untrusted"}`).join(',')}}`, '-c', 'features.hooks=false', ...approved(home)]
-							: []),
+						...(plan
+							? ['-s', 'read-only']
+							: toolMode === 'auto'
+								? ['-a', 'never', '-s', 'danger-full-access']
+								: ['-a', 'on-request', '-s', 'workspace-write']),
 						// Not with --add-dir: Codex does not start with that in a read-only sandbox, its own choice in a folder it does not know
 						// yet, nor on a resumed session.
 						'-c', `sandbox_workspace_write.writable_roots=${JSON.stringify([bot.notes])}`,
@@ -341,7 +324,6 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 						'-c', 'features.daemon_auto_start=false',
 						...task,
 					],
-					...(bot.asks ? { env: { CODEX_HOME: codexFolder(home) } } : {}),
 					dispose,
 					launch,
 				};
@@ -362,16 +344,15 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 					// With a space it would take the message after it for another file.
 					`--mcp-config=${tools}`,
 					'--settings', JSON.stringify({
-						// Its own memory is written without being asked for, which would then wait for the user.
-						...(bot.asks ? { autoMemoryEnabled: false } : { autoMemoryDirectory: bot.notes }),
+						autoMemoryDirectory: bot.notes,
 						// What asks comes before what any settings file allows.
 						permissions: {
 							allow: [`mcp__${TOOLS_SERVER}__*`],
-							...(bypass ? {} : { ask: [...(bot.asks ? ['Bash', 'PowerShell', 'Edit', 'Write', 'NotebookEdit'] : []), ...allowed(config, bot.folder)] }),
+							...(bypass ? {} : { ask: allowed(config, bot.folder) }),
 						},
 						// A command in Claude Code's sandbox would run without being asked for, where the user has that on.
 						...(bypass ? {} : { sandbox: { autoAllowBashIfSandboxed: false } }),
-						// The owner set this bot to auto, which is the consent Claude Code's bypass dialog asks for.
+						// The owner set this bot to auto, or let bots open terminals, which are, which is the consent Claude Code's bypass dialog asks for.
 						...(bypass ? { skipDangerousModePermissionPrompt: true } : {}),
 						...(ultra ? { ultracode: true } : {}),
 						disableAllHooks: false,

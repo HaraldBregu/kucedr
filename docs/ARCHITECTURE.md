@@ -69,8 +69,8 @@ Each way is an engine in `src/main/bots/engines`:
   a message in the sender's own chat; for a terminal it is typed into the program once that is idle.
 - **A terminal a bot opens** (`src/main/bots/tools/terminal.ts`) is a job the bot is its own caller of: the
   result, a failure or a question comes back in the chat that opened it. The program works as the bot and
-  always asks the user before it writes or runs anything (`asks` in `src/main/terminal/bot.ts`), whatever
-  the bot's own permissions are. A bot reaches only terminals it opened itself, at most four at work.
+  changes files and runs commands without asking (`opened` in `src/main/bots/engines/terminal.ts`), whatever
+  the bot's own permissions are; in plan it only reads. A bot reaches only terminals it opened itself, at most four at work.
 - **What a terminal does** is told by the program itself (`src/main/terminal/listen.ts` and one file
   per program): a turn's start and end, each command with its exit code, and anything that waits for
   the user. These become the work events that start other bots' tasks (`src/main/events`).

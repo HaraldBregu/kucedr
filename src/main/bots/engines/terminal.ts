@@ -172,8 +172,8 @@ export class TerminalChats {
 		const config = { location: path.resolve(workspace.files), workspace };
 		const bot = sessionBot(workspace.sessions, sessionId);
 		if (!bot) return undefined;
-		// One the bot opened by itself asks before it changes or runs anything, whatever the bot is set to.
-		const asks = sessionStarter(workspace.sessions, sessionId) === bot.id;
+		// One the bot opened by itself changes files and runs commands without asking, whatever the bot is set to; in plan it only reads.
+		const opened = sessionStarter(workspace.sessions, sessionId) === bot.id;
 		const own = program === bot.harness?.id ? bot.harness : undefined;
 		const memory = this.host.memory(bot.id);
 		// Without the line this chat left in the memory about itself; later without any chat's, which change with each turn of theirs and
@@ -222,8 +222,8 @@ export class TerminalChats {
 			prompt: [
 				this.host.role(bot, sessionId, Boolean(work)),
 				remembered,
-				`## Notes\nEvery session of this bot shares the notes folder ${notes}, whichever coding agent runs it. MEMORY.md there is your index: one short line per note, longer notes in other files of that folder. ${asks ? 'Read it when it is relevant, but write nothing there: put what a later session needs in your last reply.' : 'Read it when it is relevant and keep it up to date with what a later session needs: decisions, progress, open work and where things are.'} sessions.md there is the app's: one line per session, with where its agent keeps it. Do not edit it.`,
-				noted(notes, sessionId, asks || !READS_OWN_MEMORY.has(program)),
+				`## Notes\nEvery session of this bot shares the notes folder ${notes}, whichever coding agent runs it. MEMORY.md there is your index: one short line per note, longer notes in other files of that folder. Read it when it is relevant and keep it up to date with what a later session needs: decisions, progress, open work and where things are. sessions.md there is the app's: one line per session, with where its agent keeps it. Do not edit it.`,
+				noted(notes, sessionId, !READS_OWN_MEMORY.has(program)),
 			]
 				.filter(Boolean)
 				.join('\n\n'),
@@ -237,7 +237,7 @@ export class TerminalChats {
 			},
 			...(resume ? { resume } : {}),
 			// A chat keeps the agent it started with; the bot's settings are for its own one.
-			...(asks ? { asks, harness: { ...(own ?? { id: program, plan: bot.harness?.plan }), toolMode: 'coding' } } : own ? { harness: own } : {}),
+			...(opened ? { opened, harness: { ...(own ?? { id: program, plan: bot.harness?.plan }), toolMode: 'auto' } } : own ? { harness: own } : {}),
 			settings: chat.settings,
 			folder: bot.folder ?? path.resolve(workspace.files),
 			notes,
