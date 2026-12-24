@@ -41,6 +41,7 @@ import { readPolicy } from './sandbox/policy';
 import { toolFolders } from './sandbox/tools';
 import { makeParents } from './sandbox/parents';
 import { bwrap } from './sandbox/bwrap';
+import { closeShared } from './sandbox/close';
 import { probe } from './sandbox/probe';
 import { reachable } from './sandbox/reachable';
 import { shareHelper } from './sandbox/share';
@@ -210,7 +211,7 @@ export class ExecSandbox {
 							? `No approval lets a sandboxed command or the file tools write there: write somewhere else, such as the workspace. A command that only reads there may need the folder in readRoots${here}.`
 							: settings
 								? `That path is or lies in a settings folder or file, such as .git/hooks, .git/config, .claude, .codex, .vscode, .idea or .mcp.json. A command may read one outside the workspace once its folder is in readRoots${here}, but may not create or change one inside the workspace or below a folder given in additionalRoots: change it with write or edit, or run the command again with elevated: true. Both ask the user.`
-								: `Run the command again with the outside folder in readRoots when it only reads it${here}, or in additionalRoots when it writes there: the app then asks the user with an approval card.${process.platform === 'darwin' ? ' If the command had the folder that way already, macOS itself blocks it for Kucedr: the user can allow it in Settings > Permissions.' : ''}`;
+								: `Run the command again with the outside folder in readRoots when it only reads it${here}, or in additionalRoots when it writes there: the app then asks the user with an approval card.${process.platform === 'darwin' ? ' If the command had the folder that way already, something else closes it: a saved sign-in or key file, which needs elevated: true, the rights of the file itself, or macOS, where the user can allow it in System Settings > Privacy & Security.' : ''}`;
 		if (hosts.length > 0) {
 			return `${annotated.replaceAll('(user denied)', '(not on the allowed sites)')}\nNetwork access to ${hosts.join(', ')} was refused: commands may only reach the sites allowed in Settings > Privacy. Retry with allowHosts listing the sites the command needs to ask the user.`;
 		}
@@ -310,7 +311,7 @@ export class ExecSandbox {
 	}
 
 	private async ensureReady(): Promise<void> {
-		const { config, fingerprint } = await this.configuration();
+		const { config, apart, fingerprint } = await this.configuration();
 		if (this.fingerprint === fingerprint && SandboxManager.isSandboxingEnabled()) return;
 		const previous = this.transition;
 		let release: (() => void) | undefined;
@@ -329,7 +330,10 @@ export class ExecSandbox {
 				await SandboxManager.reset();
 			}
 			try {
-				if (process.platform === 'win32') await shareHelper(resolveSrtWin({ path: this.vendoredWindowsPath() }));
+				if (process.platform === 'win32') {
+					await shareHelper(resolveSrtWin({ path: this.vendoredWindowsPath() }));
+					await closeShared(apart);
+				}
 				await SandboxManager.initialize(config, egress);
 			} catch (cause) {
 				const guidance =
@@ -349,6 +353,7 @@ export class ExecSandbox {
 
 	private async configuration(approved: readonly PermissionGrant[] = []): Promise<{
 		config: SandboxRuntimeConfig;
+		apart: string[];
 		fingerprint: string;
 	}> {
 		await fs.mkdir(this.readOnlyDirectory, { recursive: true });
@@ -416,10 +421,14 @@ export class ExecSandbox {
 						settled
 					);
 		const filesystem = { ...reads, allowWrite, denyWrite };
+		let apart: string[] = [];
 		if (process.platform === 'win32') {
 			const opened = [...reads.allowRead, ...allowWrite];
 			filesystem.denyRead = reachable(denyRead, opened);
 			filesystem.denyWrite = reachable(denyWrite, opened).filter((target) => !filesystem.denyRead.includes(target));
+			apart = [...new Set([...explicitReadDenies, ...explicitWriteDenies, ...guarded.foreign].map(realPath))].filter(
+				(target) => existsSync(target) && !filesystem.denyRead.includes(target) && !filesystem.denyWrite.includes(target)
+			);
 		}
 		const config: SandboxRuntimeConfig = {
 			network: {
@@ -440,8 +449,9 @@ export class ExecSandbox {
 		};
 		return {
 			config,
+			apart,
 			fingerprint: process.platform === 'win32'
-				? JSON.stringify({ filesystem, network: config.network })
+				? JSON.stringify({ filesystem, apart, network: config.network })
 				: JSON.stringify({ network: config.network }),
 		};
 	}
