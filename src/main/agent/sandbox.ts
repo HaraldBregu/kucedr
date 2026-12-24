@@ -56,6 +56,8 @@ const LINUX_SANDBOX_GUIDANCE =
 	'Ask IT to provide bubblewrap, socat, and ripgrep and permit unprivileged user namespaces. Chat and non-command tools remain available.';
 const OTHER_SANDBOX_GUIDANCE =
 	'Ask your administrator to enable command sandboxing for this machine. Chat and non-command tools remain available.';
+const HIDDEN_GUIDANCE =
+	'Saved sign-ins, history files and system programs such as ps or top stay closed to sandboxed commands whatever folder is opened: run the command again with elevated: true, which asks the user.';
 const CLOSED_BELOW_CWD =
 	/\/\.(?:vscode|idea|claude\/(?:commands|agents)|git\/hooks)(?:\/|$)|\/\.(?:git\/config|gitconfig|gitmodules|bashrc|bash_profile|zshrc|zprofile|profile|ripgreprc|mcp\.json)$/i;
 
@@ -121,6 +123,7 @@ export class ExecSandbox {
 			cwd,
 			{ commandId, commandText: command }
 		);
+		if (!this.fingerprint) throw new Error('Permission changed before execution.');
 		return {
 			command: wrapped.argv[0],
 			args: wrapped.argv.slice(1),
@@ -206,8 +209,8 @@ export class ExecSandbox {
 								/operation not permitted|permission denied/i.test(line) && named(line.replace(/^\S+: line \d+: /, ''))
 						));
 		const sealed = blocked && (['read', 'write'] as const).find((kind) => isProtectedTarget(blocked, kind));
-		const hidden =
-			blocked && (/^\/(usr\/)?s?bin\//.test(blocked) || sandboxCredentials().some((root) => samePathOrWithin(blocked, root)));
+		const signIn = (file: string): boolean => sandboxCredentials().some((root) => samePathOrWithin(file, root));
+		const hidden = blocked && ((/^\/(usr\/)?s?bin\//.test(blocked) && !isFolder(blocked)) || signIn(blocked));
 		const ask =
 			sealed === 'read'
 				? 'That place is closed to the agent: no approval opens it.'
@@ -218,10 +221,10 @@ export class ExecSandbox {
 						: sealed
 							? `No approval lets a sandboxed command or the file tools write there: write somewhere else, such as the workspace. A command that only reads there may need the folder in readRoots${here}.`
 							: hidden
-								? 'Saved sign-ins, history files and system programs such as ps or top stay closed to sandboxed commands whatever folder is opened: run the command again with elevated: true, which asks the user.'
+								? HIDDEN_GUIDANCE
 								: settings
 									? `That path is or lies in a settings folder or file, such as .git/hooks, .git/config, .claude, .codex, .vscode, .idea or .mcp.json. A command may read one outside the workspace once its folder is in readRoots${here}, but may not create or change one inside the workspace or below a folder given in additionalRoots: change it with write or edit, or run the command again with elevated: true. Both ask the user.`
-									: `Run the command again with the outside folder, or the one file it needs, in readRoots when it only reads it${here}, or with the folder in additionalRoots when it writes there: the app then asks the user with an approval card.${process.platform === 'darwin' ? ' If the command had the folder that way already, something else closes it: the sandbox (saved sign-ins, key files and other processes need elevated: true), the rights of the file itself, or macOS, where the user can allow it in System Settings > Privacy & Security.' : process.platform === 'win32' ? ' If the folder is trusted already, Windows does not let the user open it to commands: run the command again with elevated: true, which asks the user.' : ''}`;
+									: `Run the command again with the outside folder, or the one file it needs, in readRoots when it only reads it${here}, or with the folder in additionalRoots when it writes there: the app then asks the user with an approval card.${process.platform === 'darwin' ? ' If the command had the folder that way already, something else closes it: the sandbox (saved sign-ins, key files and other processes need elevated: true), the rights of the file itself, or macOS, where the user can allow it in System Settings > Privacy & Security.' : process.platform === 'win32' ? ' For one file use more < file or PowerShell: type, copy, findstr and dir need its whole folder. If the folder is trusted already, something else closes it: a place the user blocked, another workspace, a saved sign-in, a settings file such as .git/config, or the rights of the file itself. Tell the user, or run the command again with elevated: true, which asks the user.' : ''}`;
 		if (hosts.length > 0) {
 			return `${annotated.replaceAll('(user denied)', '(not on the allowed sites)')}\nNetwork access to ${hosts.join(', ')} was refused: commands may only reach the sites allowed in Settings > Privacy. Retry with allowHosts listing the sites the command needs to ask the user.`;
 		}
@@ -231,8 +234,9 @@ export class ExecSandbox {
 		if (/operation not permitted|permission denied|read-only file system|access is denied|\bEPERM\b/i.test(stderr)) {
 			return `${stderr}\nThe sandbox may have blocked this operation. ${ask} A command that listens on a port or connects to a local service needs elevated.`;
 		}
-		if ([...stderr.matchAll(/(?<![^\s'"`:])(\/[^\s'"`:]+)['"`]?: No such file or directory/g)].some(([, file]) => existsSync(file))) {
-			return `${stderr}\nThat path exists, but the sandbox hides folders the user has not opened to commands. To ask the user, list that folder or file in readRoots when the command only reads it, or the folder in additionalRoots when it writes there.`;
+		const missing = [...stderr.matchAll(/(?<![^\s'"`:])(\/[^\s'"`:]+)['"`]?: No such file or directory/g)].find(([, file]) => existsSync(file))?.[1];
+		if (missing) {
+			return `${stderr}\nThat path exists, but the sandbox hides it. ${signIn(missing) ? HIDDEN_GUIDANCE : 'To ask the user, list that folder or file in readRoots when the command only reads it, or the folder in additionalRoots when it writes there.'}`;
 		}
 		return stderr;
 	}
@@ -311,31 +315,26 @@ export class ExecSandbox {
 	}
 
 	async invalidate(): Promise<void> {
+		await this.turn(() => this.reset());
+	}
+
+	async reset(): Promise<void> {
 		this.fingerprint = undefined;
 		await this.stopChildren();
 		await SandboxManager.reset();
 	}
 
-	async reset(): Promise<void> {
-		await this.invalidate();
-	}
-
 	private async ensureReady(): Promise<void> {
 		const { config, apart, fingerprint } = await this.configuration();
-		if (this.fingerprint === fingerprint && SandboxManager.isSandboxingEnabled()) return;
-		const previous = this.transition;
-		let release: (() => void) | undefined;
-		this.transition = new Promise<void>((resolve) => {
-			release = resolve;
-		});
-		await previous;
-		try {
-			if (this.fingerprint === fingerprint && SandboxManager.isSandboxingEnabled()) return;
+		const ready = (): boolean => this.fingerprint === fingerprint && SandboxManager.isSandboxingEnabled();
+		if (ready()) return;
+		await this.turn(async () => {
+			if (ready()) return;
 			if (!SandboxManager.isSupportedPlatform()) {
 				throw new Error(`Command sandboxing is unavailable on ${process.platform}.`);
 			}
 			await fs.mkdir(this.temporaryDirectory, { recursive: true });
-			if (SandboxManager.isSandboxingEnabled()) await this.invalidate();
+			if (SandboxManager.isSandboxingEnabled()) await this.reset();
 			try {
 				if (process.platform === 'win32') await shareHelper(resolveSrtWin({ path: this.vendoredWindowsPath() }));
 				await start(config);
@@ -353,9 +352,13 @@ export class ExecSandbox {
 				throw new Error(`Command sandbox is unavailable. ${guidance}\n${detail}`, { cause });
 			}
 			this.fingerprint = fingerprint;
-		} finally {
-			release?.();
-		}
+		});
+	}
+
+	private async turn(work: () => Promise<void>): Promise<void> {
+		const current = this.transition.then(work);
+		this.transition = current.catch(() => undefined);
+		await current;
 	}
 
 	private async configuration(approved: readonly PermissionGrant[] = []): Promise<{
@@ -441,7 +444,7 @@ export class ExecSandbox {
 				(target) => existsSync(target) && !filesystem.denyRead.includes(target) && !filesystem.denyWrite.includes(target)
 			);
 			files = [...opened, ...explicitReadDenies, ...explicitWriteDenies, ...guarded.foreign, ...configs].map((target) =>
-				String(statSync(target, { bigint: true, throwIfNoEntry: false })?.ino)
+				existsSync(target) ? String(statSync(target, { bigint: true }).ino) : ''
 			);
 		}
 		const config: SandboxRuntimeConfig = {

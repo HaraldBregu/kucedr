@@ -128,7 +128,7 @@ export function Engine({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: 
 							}
 						}}
 						onOpen={() => harness && ask()}
-						disabled={harness ? loading && !ready.find((agent) => agent.id === harness.id)?.models[0] : groups.length === 0}
+						disabled={harness ? loading && ready.find((agent) => agent.id === harness.id)?.fallback === undefined : groups.length === 0}
 						inline
 						compactPopover
 						effortLevels={efforts.levels}

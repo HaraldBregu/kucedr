@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { CodingHarnessInfo, CodingModel } from '@shared/coding_types';
 
 type Agent = Pick<CodingHarnessInfo, 'id' | 'name' | 'icon' | 'iconDark' | 'features' | 'ultraName'> & {
-	readonly fallback: string;
+	readonly fallback?: string;
 	readonly models: readonly CodingModel[];
 };
 
@@ -11,10 +11,11 @@ export function useAgents(open: boolean, only: string | undefined, asked: number
 	useEffect(() => {
 		if (!open) return;
 		let active = true;
+		setListed((before) => ({ ...before, asked: -1 }));
 		void window.coding
 			.listHarnesses()
 			.then((list) => {
-				const agents = list.map(({ id, name, icon, iconDark, features, ultraName }): Agent => ({ id, name, icon, iconDark, features, ultraName, fallback: '', models: [] }));
+				const agents = list.map(({ id, name, icon, iconDark, features, ultraName }): Agent => ({ id, name, icon, iconDark, features, ultraName, models: [] }));
 				if (active) setListed((before) => (before.agents.length ? before : { ...before, agents }));
 				return Promise.all(
 					agents.map(async (agent) => {

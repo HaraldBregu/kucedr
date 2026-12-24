@@ -624,7 +624,7 @@ export function BotEdit({
 							});
 						}}
 						onOpen={() => harness && ask()}
-						disabled={harness ? loading && !agent?.models[0] : groups.length === 0}
+						disabled={harness ? loading && agent?.fallback === undefined : groups.length === 0}
 						inline
 						compactPopover
 						effortLevels={efforts.levels}
@@ -639,7 +639,7 @@ export function BotEdit({
 						labels={{ label: t('bots.model', 'Model'), placeholder: harness?.modelId || undefined }}
 					/>
 				</BotRow>
-				{harness && (harness.ultra || (current ? current.ultra : (!loading || agent?.models[0]) && agent?.ultraName)) && (
+				{harness && (harness.ultra || (current ? current.ultra : (agent?.models[0] || (agent?.fallback !== undefined && !harness.modelId)) && agent?.ultraName)) && (
 				<BotRow icon={Workflow} title={<Label htmlFor={ultraId} title={t('bots.ultraTip', 'Split big work over many agents of its own')} className="text-sm font-normal">{agent?.ultraName ?? t('bots.ultra', 'Ultra')}</Label>}>
 					<Switch
 						id={ultraId}
