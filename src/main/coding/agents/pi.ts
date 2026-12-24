@@ -20,6 +20,7 @@ import {
 import { CODING_THINKING_LEVELS } from '../../../shared/coding_types';
 import type { AgentModule, HostIO, SdkAdapter } from '../host/protocol';
 import { callTool } from '../host/tools';
+import { EXCLUDED, excluded } from './excluded';
 import { hidden } from './hidden';
 import { phrase } from '../../phrase';
 
@@ -199,6 +200,7 @@ const runPi: SdkAdapter = async (run, io) => {
 	const gate: ExtensionFactory = (pi) => {
 		pi.on('tool_call', async (event) => {
 			if (names.includes(event.toolName)) return undefined;
+			if (excluded(run, event.input)) return { block: true, reason: EXCLUDED };
 			if (READ_ONLY.includes(event.toolName))
 				return hidden(run, event.input) ? { block: true, reason: 'Kucedr keeps keys and sign-ins there.' } : undefined;
 			if (run.readOnly) return { block: true, reason: 'This session is read only.' };

@@ -4,7 +4,7 @@ import type { WorkspaceContents } from '../../shared/workspaces_types';
 import { activate } from '../tasks/tasks_activate';
 import { listSchedules } from '../tasks/tasks_list_schedules';
 import { z } from 'zod';
-import { WorkspacesChannels } from '../../shared/ipc_channels_definitions';
+import { AgentChannels, WorkspacesChannels } from '../../shared/ipc_channels_definitions';
 import { DEFAULT_WORKSPACE, WORKSPACE_PRESETS, WORKSPACE_SHAPES } from '../../shared/workspaces_types';
 import { ragJob } from '../agent/knowledge/rag/job';
 import type { AppRegistry } from '../apps/app_registry';
@@ -17,11 +17,15 @@ import { leaveCase } from '../memory/leave';
 import type { WindowContextManager } from '../window_context';
 import { boundWorkspaces } from '../workspaces/bound';
 import { createWorkspace } from '../workspaces/create';
+import { excludeFolders } from '../workspaces/exclude';
+import { exclusions } from '../workspaces/exclusions';
+import { workspaceFolder } from '../workspaces/folder';
 import { setWorkspaceImage } from '../workspaces/image';
 import { setWorkspacePreset } from '../workspaces/preset';
 import { setWorkspaceShape } from '../workspaces/shape';
 import { listWorkspaces } from '../workspaces/list';
 import { locateWorkspace } from '../workspaces/locate';
+import { readWorkspaces } from '../workspaces/read';
 import { renameWorkspace } from '../workspaces/rename';
 import { removeWorkspace } from '../workspaces/remove';
 import { setSealed } from '../workspaces/seal';
@@ -90,15 +94,51 @@ export class WorkspacesIpc implements IpcModule<WorkspacesIpcDeps> {
 			switchWorkspace(event.sender, identifier.parse(id));
 			onChanged?.();
 		});
-		registerCommandWithEvent(WorkspacesChannels.create, async (event) => {
+		const picked = new Map<number, string>();
+		const relatives = z.array(z.string().max(4096)).max(1000);
+		registerCommandWithEvent(WorkspacesChannels.pick, async (event) => {
 			const folder = await pick(trusted.assert(event), {
 				properties: ['openDirectory', 'createDirectory'],
 			});
 			if (!folder) return null;
-			const record = createWorkspace(folder);
+			const real = workspaceFolder(folder);
+			const { sender } = event;
+			if (!picked.has(sender.id)) sender.once('destroyed', () => picked.delete(sender.id));
+			picked.set(sender.id, real);
+			return real;
+		});
+		registerCommandWithEvent(WorkspacesChannels.pickExcluded, async (event, id) => {
+			const window = trusted.assert(event);
+			const folder =
+				id === undefined
+					? picked.get(event.sender.id)
+					: readWorkspaces().find((entry) => entry.id === identifier.parse(id))?.folder;
+			if (!folder) throw new Error(phrase(id === undefined ? 'workspaceNotPicked' : 'excludedOwnFolder'));
+			const result = await dialog.showOpenDialog(window, {
+				defaultPath: folder,
+				buttonLabel: phrase('excludedPick'),
+				properties: ['openDirectory', 'multiSelections'],
+			});
+			return result.canceled ? [] : exclusions(folder, result.filePaths);
+		});
+		registerCommandWithEvent(WorkspacesChannels.create, (event, excluded) => {
+			trusted.assert(event);
+			const folder = picked.get(event.sender.id);
+			if (!folder) throw new Error(phrase('workspaceNotPicked'));
+			const record = createWorkspace(folder, relatives.parse(excluded));
+			picked.delete(event.sender.id);
 			changed();
 			onChanged?.();
-			return { id: record.id, name: record.name, folder: record.folder, missing: false };
+			return listWorkspaces().find((workspace) => workspace.id === record.id)!;
+		});
+		registerCommandWithEvent(WorkspacesChannels.setExcluded, (event, id, excluded) => {
+			trusted.assert(event);
+			const workspaceId = identifier.parse(id);
+			excludeFolders(workspaceId, relatives.parse(excluded));
+			withinWorkspace(workspaceId, () => listSchedules().forEach(activate));
+			listenBots();
+			changed();
+			trusted.broadcast(AgentChannels.workspaceChanged, { type: 'rename', path: '' });
 		});
 		registerCommandWithEvent(WorkspacesChannels.rename, (event, id, name) => {
 			trusted.assert(event);

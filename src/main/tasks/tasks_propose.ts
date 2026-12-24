@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises';
 import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
+import { excludedFolders } from '../workspaces/excluded';
 import { resolveWorkspace } from '../workspaces/resolve';
 import { collect } from './tasks_collect';
 import { prepare } from './tasks_prepare';
@@ -14,12 +15,13 @@ export async function propose(
 	id: string
 ): Promise<TaskRunResult> {
 	await pruneProposals();
-	const source = resolveWorkspace(schedule.workspaceId ?? DEFAULT_WORKSPACE).files;
+	const workspace = schedule.workspaceId ?? DEFAULT_WORKSPACE;
+	const source = resolveWorkspace(workspace).files;
 	const dir = proposalDir(schedule.id, id);
 	const free = { tokens: 0, costMicros: 0, unknownCalls: 0 };
 	let files: string;
 	try {
-		files = await prepare(source, dir);
+		files = await prepare(source, dir, excludedFolders(workspace));
 	} catch (error) {
 		return { error: error instanceof Error ? error.message : String(error), usage: free };
 	}

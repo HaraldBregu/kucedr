@@ -61,6 +61,7 @@ export class SdkHarness implements CodingHarness {
 			...context.modes,
 			env: {},
 			hidden: stores(this.options.directory),
+			...(context.excluded?.length ? { excluded: context.excluded } : {}),
 		};
 	}
 

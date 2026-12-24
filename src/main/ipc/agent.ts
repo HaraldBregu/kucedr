@@ -21,6 +21,7 @@ import { saveAttachment } from '../attachments/save';
 import { staged } from '../attachments/staged';
 import { unseal } from '../vault/unseal';
 import { currentWorkspace } from '../workspaces/current';
+import { excludedFolders } from '../workspaces/excluded';
 import { sessionStarter } from '../agent/session/session_starter';
 import { isAnonymous } from '../agent/session/session_is_anonymous';
 import type { IpcModule } from './core/module';
@@ -119,6 +120,7 @@ import {
 import { modelTools } from '../agent/tools/model/tools';
 import { listAgentProfileGrants, revokeAgentProfileGrants } from '../agent/agent_profiles';
 import { builtinCapability } from '../agent/execution/capability';
+import { isPathWithin } from '../agent/permissions/permissions_path';
 import { capabilityScope } from '../agent/permissions/scope';
 import { readUses } from '../agent/permissions/uses';
 import {
@@ -460,24 +462,27 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 				);
 			}, AgentChannels.viewSession)
 		);
-		const watched = new Map<string, { root: string; watcher: FSWatcher }>();
+		const watched = new Map<string, { root: string; left: string; watcher: FSWatcher }>();
 		const startWorkspaceWatcher = (root: string): void => {
 			const { id } = agent.config.workspace;
 			const current = watched.get(id);
-			if (current?.root === root) return;
+			const excluded = excludedFolders(id);
+			const left = excluded.join('\n');
+			if (current?.root === root && current.left === left) return;
 			current?.watcher.close();
 			watched.delete(id);
 			// ponytail: one native recursive watcher (FSEvents on macOS); chokidar opened a handle per directory and hit EMFILE
 			try {
 				const watcher = watch(root, { recursive: true }, (type, file) => {
 					if (!file || file.split(path.sep).some((part) => part === '.git' || part === 'node_modules')) return;
+					if (excluded.some((folder) => isPathWithin(folder, path.join(root, file)))) return;
 					const event: WorkspaceChangeEvent = { type, path: file };
 					for (const contents of workspaceContents(id))
 						if (renderer.seesWorkspace(contents)) contents.send(AgentChannels.workspaceChanged, event);
 				}).on('error', () => {
 					if (watched.get(id)?.watcher === watcher) watched.delete(id);
 				});
-				watched.set(id, { root, watcher });
+				watched.set(id, { root, left, watcher });
 			} catch (error) {
 				logger.warn('AgentIpc', 'Workspace folder could not be watched', error);
 			}
@@ -942,7 +947,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 				(): Promise<WorkspaceTreeEntry[]> => {
 					const root = workspacePath(agent.config);
 					startWorkspaceWatcher(root);
-					return readWorkspaceTree(root);
+					return readWorkspaceTree(root, excludedFolders(agent.config.workspace.id));
 				},
 				AgentChannels.listWorkspaceFiles
 			)

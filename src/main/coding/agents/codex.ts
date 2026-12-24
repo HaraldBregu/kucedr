@@ -132,7 +132,7 @@ const server = async (home: string, cwd: string, args: readonly string[] = []): 
 };
 
 const closing = (run: HostRun, still: boolean): string[] => {
-	const files = [...run.hidden, path.join(run.home, 'codex', 'auth.json')].map((file) => `${JSON.stringify(realPath(file))}="deny"`);
+	const files = [...run.hidden, ...(run.excluded ?? []), path.join(run.home, 'codex', 'auth.json')].map((file) => `${JSON.stringify(realPath(file))}="deny"`);
 	return [
 		'default_permissions="kucedr"',
 		`permissions.kucedr.extends="${still ? ':read-only' : ':workspace'}"`,

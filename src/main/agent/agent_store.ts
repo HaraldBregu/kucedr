@@ -19,6 +19,7 @@ import type { MemoryRoute } from '../../shared/memory_types';
 import { agentLocation } from '../shared/agent_location';
 import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
 import { currentWorkspace } from '../workspaces/current';
+import { excludedFolders } from '../workspaces/excluded';
 import { resolveWorkspace } from '../workspaces/resolve';
 import { getResolvedProvider } from '../settings_store';
 import { chatOverride } from './override';
@@ -227,7 +228,8 @@ export function getPermissions(): PermissionsSchema {
 			workspaceRule,
 			legacyLibraryRule
 		),
-		workspaceRule
+		workspaceRule,
+		excludedFolders(workspace.id)
 	);
 }
 export function setPermissions(permissions: PermissionsSchema): PermissionsSchema {

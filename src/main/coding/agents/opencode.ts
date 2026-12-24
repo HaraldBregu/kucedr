@@ -18,6 +18,7 @@ import { TOOLS_SERVER } from '../../../shared/hook';
 import type { AgentModule, HostIO, HostRun, SdkAdapter } from '../host/protocol';
 import { mountSkills } from '../skills/mount';
 import { checkOpencode } from '../opencode';
+import { EXCLUDED, excluded } from './excluded';
 import { hidden } from './hidden';
 import { installed } from './installed';
 import { EFFORTS, nearest } from './nearest';
@@ -217,13 +218,22 @@ const deleteSession: AgentModule['deleteSession'] = async (home, id) => {
 
 // The session's rules, after OpenCode's own and the user's, so they decide: read-only and plan sessions keep only the tools
 // that read, full access asks for nothing, and otherwise every other tool asks Kucedr.
-// Kucedr's keys and sign-ins stay closed to every tool that reads, last so they win.
+// Kucedr's keys and sign-ins stay closed to every tool that reads, and the folders the workspace excludes to those that change
+// files too, last so they win.
+// ponytail: OpenCode names an edit from the folder it takes as the project, here tried as the session's and as the root; with a
+// project above the session's folder only a session that asks is held, by the whole path in its request.
 const rules = (run: HostRun): PermissionRuleset => {
-	const closed = ['read', 'list'].flatMap((permission) =>
-		run.hidden.flatMap((folder) =>
-			[folder, `${folder}/*`].map((pattern) => ({ permission, pattern, action: 'deny' as const }))
-		)
-	);
+	const deny = (permissions: string[], folders: readonly string[]): PermissionRuleset =>
+		permissions.flatMap((permission) =>
+			folders.flatMap((folder) => [folder, `${folder}/*`].map((pattern) => ({ permission, pattern, action: 'deny' as const })))
+		);
+	const closed = [
+		...deny(['read', 'list'], run.hidden),
+		...deny(
+			['read', 'list', 'edit'],
+			(run.excluded ?? []).flatMap((folder) => [folder, folder.replace(/^[\\/]+/, ''), path.relative(run.cwd, folder)])
+		),
+	];
 	if (run.fullAccess && !run.plan) return [{ permission: '*', pattern: '*', action: 'allow' }, ...closed];
 	return [
 		{ permission: '*', pattern: '*', action: run.readOnly || run.plan ? 'deny' : 'ask' },
@@ -398,6 +408,8 @@ const runOpencode: SdkAdapter = async (run, io) => {
 			io.emit({ type: 'tool-end', toolCallId: callID, toolName: name, isError: failed, ...(!failed && files.length ? { paths: files } : {}) });
 		};
 		const permit = async (request: { id: string; permission: string; patterns: string[]; metadata: Record<string, unknown> }): Promise<void> => {
+			if (['read', 'list', 'edit', 'external_directory'].includes(request.permission) && excluded(run, { path: [request.metadata.filepath, ...request.patterns] }))
+				return void (await client.permission.reply({ requestID: request.id, reply: 'reject', message: EXCLUDED }));
 			const what = request.patterns.join(', ') || request.permission;
 			// The patterns of a command are only its parts, without a cd, a loop, a redirect or what joins them.
 			const approved = !run.readOnly && (await io.approve(request.permission, request.permission === 'bash' ? { command: request.metadata.command ?? what } : { path: what }));

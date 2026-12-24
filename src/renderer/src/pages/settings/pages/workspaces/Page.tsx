@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { AlertTriangle, Check, ChevronRight, FolderPlus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useSpaces } from '@/spaces/context';
+import { Create } from '@/spaces/Create';
 import type { LeftIndex } from '@shared/workspaces_types';
 import { Space } from '../../../home/Space';
 import {
@@ -20,6 +21,7 @@ const WorkspacesPage: React.FC = () => {
 	const { current, workspaces } = useSpaces();
 	const left = (useLocation().state as { left?: LeftIndex | null } | null)?.left;
 	const [error, setError] = useState('');
+	const [creating, setCreating] = useState<string>();
 	const [checked, setChecked] = useState<{ text: string; failed: boolean }>();
 
 	const check = (): void =>
@@ -43,10 +45,8 @@ const WorkspacesPage: React.FC = () => {
 		);
 	const create = (): void => {
 		setError('');
-		void window.workspaces.create().then(
-			(workspace) => {
-				if (workspace) void navigate(`/settings/workspaces/${workspace.id}`);
-			},
+		void window.workspaces.pick().then(
+			(folder) => setCreating(folder ?? undefined),
 			(reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason))
 		);
 	};
@@ -63,6 +63,15 @@ const WorkspacesPage: React.FC = () => {
 					</Button>
 				}
 			/>
+			{creating && (
+				<Create
+					folder={creating}
+					onClose={(created) => {
+						setCreating(undefined);
+						if (created) void navigate(`/settings/workspaces/${created.id}`);
+					}}
+				/>
+			)}
 			{error && (
 				<SettingsNotice variant="destructive" icon={AlertTriangle}>
 					{error}

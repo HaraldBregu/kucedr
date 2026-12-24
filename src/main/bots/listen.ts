@@ -1,5 +1,6 @@
 import type { Bot, BotTask, BotTrigger } from '../../shared/bot';
 import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
+import { excludedFolders } from '../workspaces/excluded';
 import { resolveWorkspace } from '../workspaces/resolve';
 import { held } from './hold';
 import { listBots } from './list';
@@ -51,7 +52,7 @@ function listenerKey(bot: Bot, task: BotTask, trigger: BotTrigger): string {
 	let files = '';
 	if (trigger.kind === 'files')
 		try {
-			files = bot.folder ?? resolveWorkspace(workspace).files;
+			files = [bot.folder ?? resolveWorkspace(workspace).files, ...excludedFolders(workspace)].join('\n');
 		} catch {
 			// The listener says why when it starts.
 		}

@@ -408,7 +408,10 @@ export const AuthChannels = {
 export const WorkspacesChannels = {
 	list: 'workspaces:list',
 	select: 'workspaces:select',
+	pick: 'workspaces:pick',
+	pickExcluded: 'workspaces:excluded:pick',
 	create: 'workspaces:create',
+	setExcluded: 'workspaces:excluded:set',
 	rename: 'workspaces:rename',
 	locate: 'workspaces:locate',
 	openWindow: 'workspaces:open-window',
