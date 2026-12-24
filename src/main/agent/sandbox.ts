@@ -210,7 +210,7 @@ export class ExecSandbox {
 							? `No approval lets a sandboxed command or the file tools write there: write somewhere else, such as the workspace. A command that only reads there may need the folder in readRoots${here}.`
 							: settings
 								? `That path is or lies in a settings folder or file, such as .git/hooks, .git/config, .claude, .codex, .vscode, .idea or .mcp.json. A command may read one outside the workspace once its folder is in readRoots${here}, but may not create or change one inside the workspace or below a folder given in additionalRoots: change it with write or edit, or run the command again with elevated: true. Both ask the user.`
-								: `Run the command again with the outside folder in readRoots when it only reads it${here}, or in additionalRoots when it writes there: the app then asks the user with an approval card.`;
+								: `Run the command again with the outside folder in readRoots when it only reads it${here}, or in additionalRoots when it writes there: the app then asks the user with an approval card.${process.platform === 'darwin' ? ' If the command had the folder that way already, macOS itself blocks it for Kucedr: the user can allow it in Settings > Permissions.' : ''}`;
 		if (hosts.length > 0) {
 			return `${annotated.replaceAll('(user denied)', '(not on the allowed sites)')}\nNetwork access to ${hosts.join(', ')} was refused: commands may only reach the sites allowed in Settings > Privacy. Retry with allowHosts listing the sites the command needs to ask the user.`;
 		}

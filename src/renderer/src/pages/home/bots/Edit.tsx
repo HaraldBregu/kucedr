@@ -37,11 +37,12 @@ import { providerIdsFor, providerModels } from '@/lib/providers';
 import { modelGroups, type ModelGroup } from '../groups';
 import { effortLevels } from '../effort/levels';
 import type { ModelReasoningEffort } from '@shared/agent_types';
-import { CODING_THINKING_LEVELS, type CodingHarnessInfo, type CodingModel, type CodingThinkingLevel } from '@shared/coding_types';
+import { CODING_THINKING_LEVELS } from '@shared/coding_types';
 import type { LibraryFile } from '@shared/library_types';
 import type { SkillInfo } from '@shared/skills_types';
 import { libraryFileUrl } from '@/pages/library/url';
 import { MediaModel } from '../../workspace/MediaModel';
+import { useAgents } from './agents';
 import { useClaude } from './claude';
 import { Picker, type PickerGroup } from './Picker';
 import { BOT_TOOL_GROUPS } from './tools';
@@ -126,9 +127,8 @@ export function BotEdit({
 	const [harness, setHarness] = useState<NonNullable<Bot['harness']> & { readonly modelId: string }>();
 	const ultraId = useId();
 	// The coding agents with the models they can run; one that is not signed in has none.
-	const [agents, setAgents] = useState<
-		{ id: string; name: string; icon?: string; iconDark?: string; features?: CodingHarnessInfo['features']; ultraName?: string; fallback: string; models: ({ id: string; name: string; thinkingLevels?: readonly CodingThinkingLevel[] } & Pick<CodingModel, 'fast' | 'ultra'>)[] }[]
-	>([]);
+	const [picking, setPicking] = useState(!inline);
+	const { agents, loading } = useAgents(open, picking || (harness && (draft || typeof page === 'object')) ? undefined : (harness?.id ?? ''));
 	const claude = useClaude(harness?.id === 'claude' && agents.some((group) => group.id === 'claude' && group.models.length === 0));
 	// Inline, a change waits a moment and then saves the bot; the bot it saved does not reload the form.
 	const live = Boolean(inline && bot);
@@ -184,29 +184,6 @@ export function BotEdit({
 			.then((configured) => modelGroups(configured.find((provider) => provider.id === CUSTOM_PROVIDER_ID)))
 			.then(setGroups)
 			.catch(() => setGroups(providerIdsFor('llm').map((id) => ({ id, models: providerModels(id, 'llm') }))));
-		void window.coding
-			.listHarnesses()
-			.then((list) =>
-				Promise.all(
-					list.map(async ({ id, name, icon, iconDark, features, ultraName }) => {
-						const providers = (await window.coding.listModels(id).catch(() => undefined))?.providers ?? [];
-						const fallback = (await window.coding.getSettings(id).catch(() => undefined))?.modelId ?? '';
-						const models = providers.some((provider) => provider.configured) ? providers.flatMap((provider) => provider.models) : [];
-						return {
-							id,
-							name,
-							icon,
-							iconDark,
-							features,
-							ultraName,
-							fallback,
-							models: [...new Map(models.map((item) => [item.id, { id: item.id, name: item.name, thinkingLevels: item.thinkingLevels, fast: item.fast, ultra: item.ultra }])).values()],
-						};
-					})
-				)
-			)
-			.then(setAgents)
-			.catch(() => setAgents([]));
 		const thinking = source?.harness?.effort;
 		setEffort(source?.harness ? (thinking === 'off' ? undefined : thinking) : source?.effort);
 		setHarness(source?.harness ? { ...source.harness, modelId: source.harness.modelId ?? '' } : undefined);
@@ -597,6 +574,7 @@ export function BotEdit({
 				<BotRow icon={BotIcon} title={t('bots.type', 'Type')}>
 					<Select
 						value={harness ? 'harness' : 'model'}
+						onOpenChange={(next) => next && setPicking(true)}
 						onValueChange={(value) => {
 							if (!value) return;
 							touch();
@@ -610,6 +588,7 @@ export function BotEdit({
 							<SelectItem value="model">{t('bots.typeModel', 'Model')}</SelectItem>
 							<SelectItem value="harness" disabled={!harness && ready.length === 0}>
 								{t('bots.typeHarness', 'Harness')}
+								{loading && <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}
 							</SelectItem>
 						</SelectContent>
 					</Select>
@@ -640,6 +619,7 @@ export function BotEdit({
 								ultra: Boolean(harness.ultra && (picked ? picked.ultra : next?.ultraName)),
 							});
 						}}
+						onOpen={() => harness && setPicking(true)}
 						disabled={harness ? ready.length === 0 : groups.length === 0}
 						inline
 						compactPopover

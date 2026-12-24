@@ -611,7 +611,8 @@ export async function* runToolCall(
 					output = 'Cancelled; an in-flight effect may still be settling.';
 				} else {
 					const message = error instanceof Error ? error.message : String(error);
-					output = `Error: tool '${toolCall.name}' failed: ${message}`;
+					const blocked = process.platform === 'darwin' && (error as NodeJS.ErrnoException | undefined)?.code === 'EPERM';
+					output = `Error: tool '${toolCall.name}' failed: ${message}${blocked ? '. macOS may block this place for Kucedr. The user can allow it in Settings > Permissions.' : ''}`;
 				}
 				isError = true;
 			}

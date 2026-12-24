@@ -68,7 +68,7 @@ Configure transcription for dictation, text-to-speech for reading responses alou
 
 For images, music/audio, or video, connect a supported provider and select its media model in Agent settings, then ask the assistant in chat. Agent-generated media appears inline and is saved to `~/.kucedr/library` by default; supported context-menu actions open, reveal, or save local output. Request a specific directory to save elsewhere. Recordings, browser screenshots, and browser PDFs use the same default. Library also holds files you import into it. A catalog entry alone does not establish an implemented generation adapter: consult [Providers](PROVIDERS.md).
 
-Camera and screen tests live under System. On macOS, changing Screen Recording permission may require quitting and reopening the same installed app. Development and packaged apps can have different permission identities.
+The microphone, camera and screen tests live under **Settings → General → Microphone, camera and screen**. On macOS, changing Screen Recording permission may require quitting and reopening the same installed app. Development and packaged apps can have different permission identities.
 
 ## Tasks and health checks
 

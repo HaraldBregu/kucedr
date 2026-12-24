@@ -87,6 +87,7 @@ interface ModelProviderSelectProps {
 	readonly providerId: string;
 	readonly modelId: string;
 	readonly onChange: (nextProviderId: string, nextModelId: string) => void;
+	readonly onOpen?: () => void;
 	readonly disabled?: boolean;
 	readonly inline?: boolean;
 	readonly compactPopover?: boolean;
@@ -105,6 +106,7 @@ export function ModelProviderSelect({
 	providerId,
 	modelId,
 	onChange,
+	onOpen,
 	disabled = false,
 	inline = false,
 	compactPopover = false,
@@ -146,7 +148,10 @@ export function ModelProviderSelect({
 			open={open}
 			onOpenChange={(next) => {
 				setOpen(next);
-				if (next) setActiveProviderId(providerId || tabs[0]?.id || '');
+				if (next) {
+					setActiveProviderId(providerId || tabs[0]?.id || '');
+					onOpen?.();
+				}
 				if (!next) setModelSearch('');
 			}}
 		>

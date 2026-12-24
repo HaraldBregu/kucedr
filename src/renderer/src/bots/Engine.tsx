@@ -1,16 +1,16 @@
 import { useEffect, useState, type ReactElement } from 'react';
+import { Loader2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot, BotInput } from '@shared/bot';
 import { CODING_THINKING_LEVELS, type CodingThinkingLevel } from '@shared/coding_types';
 import { ModelProviderSelect } from '@/components/model-provider-select';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { providerIdsFor, providerModels } from '@/lib/providers';
+import { useAgents } from '@/pages/home/bots/agents';
 import { useClaude } from '@/pages/home/bots/claude';
 import { effortLevels } from '@/pages/home/effort/levels';
 import { modelGroups, type ModelGroup } from '@/pages/home/groups';
 import { CUSTOM_PROVIDER_ID } from '@shared/providers/custom';
-
-type Agent = { id: string; name: string; icon?: string; iconDark?: string; ultraName?: string; models: { id: string; name: string; thinkingLevels?: readonly CodingThinkingLevel[]; ultra?: boolean }[] };
 
 const BUTTON = 'h-8 max-w-full gap-1.5 px-2 text-sm font-normal text-muted-foreground shadow-none hover:text-foreground [&>svg:last-child]:hidden';
 
@@ -18,7 +18,8 @@ const BUTTON = 'h-8 max-w-full gap-1.5 px-2 text-sm font-normal text-muted-foreg
 export function Engine({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: (bot: Bot) => void }): ReactElement {
 	const { t } = useTranslation();
 	const [groups, setGroups] = useState<ModelGroup[]>([]);
-	const [agents, setAgents] = useState<Agent[]>([]);
+	const [picking, setPicking] = useState(false);
+	const { agents, loading } = useAgents(true, picking ? undefined : (bot.harness?.id ?? ''));
 	// The app's model, shown for a bot that has none of its own.
 	const [fallback, setFallback] = useState({ providerId: '', modelId: '' });
 	const [error, setError] = useState('');
@@ -29,19 +30,6 @@ export function Engine({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: 
 			.then((configured) => modelGroups(configured.find((provider) => provider.id === CUSTOM_PROVIDER_ID)))
 			.catch(() => providerIdsFor('llm').map((id) => ({ id, models: providerModels(id, 'llm') })))
 			.then((next) => active && setGroups(next));
-		void window.coding
-			.listHarnesses()
-			.then((list) =>
-				Promise.all(
-					list.map(async ({ id, name, icon, iconDark, ultraName }) => {
-						const providers = (await window.coding.listModels(id).catch(() => undefined))?.providers ?? [];
-						const models = providers.some((provider) => provider.configured) ? providers.flatMap((provider) => provider.models) : [];
-						return { id, name, icon, iconDark, ultraName, models: [...new Map(models.map((item) => [item.id, { id: item.id, name: item.name, thinkingLevels: item.thinkingLevels, ultra: item.ultra }])).values()] };
-					})
-				)
-			)
-			.then((next) => active && setAgents(next))
-			.catch(() => active && setAgents([]));
 		return () => {
 			active = false;
 		};
@@ -94,6 +82,7 @@ export function Engine({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: 
 				<div className="-ml-2 flex min-w-0 pt-0.5">
 					<Select
 						value={harness ? 'harness' : 'model'}
+						onOpenChange={(next) => next && setPicking(true)}
 						onValueChange={(value) => {
 							if (!value || value === (harness ? 'harness' : 'model')) return;
 							save(value === 'model' ? keepModel() : { harness: { id: ready[0].id, modelId: '', toolMode: 'coding' } });
@@ -106,6 +95,7 @@ export function Engine({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: 
 							<SelectItem value="model">{t('bots.typeModel', 'Model')}</SelectItem>
 							<SelectItem value="harness" disabled={!harness && ready.length === 0}>
 								{t('bots.typeHarness', 'Harness')}
+								{loading && <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}
 							</SelectItem>
 						</SelectContent>
 					</Select>
@@ -136,6 +126,7 @@ export function Engine({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: 
 								save({ model: { providerId, modelId }, effort: kept });
 							}
 						}}
+						onOpen={() => harness && setPicking(true)}
 						disabled={harness ? ready.length === 0 : groups.length === 0}
 						inline
 						compactPopover
