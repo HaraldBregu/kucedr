@@ -260,7 +260,7 @@ async function runExec(
 			child.stderr.on('data', follow);
 			child.once('close', (exitCode, signal) => {
 				if (executionMode === 'sandbox') {
-					session.output = sandbox.annotate(commandId, session.output);
+					session.output = sandbox.annotate(commandId, session.output, exitCode !== 0);
 				}
 				cleanupSandbox();
 				session.exited = true;
@@ -337,7 +337,7 @@ async function runExec(
 				reject(abortSignal?.reason ?? new Error('Exec cancelled.'));
 				return;
 			}
-			const result = shown(executionMode === 'sandbox' ? sandbox.annotate(commandId, output) : output);
+			const result = shown(executionMode === 'sandbox' ? sandbox.annotate(commandId, output, exitCode !== 0) : output);
 			cleanupSandbox();
 			resolve({
 				command,

@@ -42,7 +42,8 @@ import { toolFolders } from './sandbox/tools';
 import { makeParents } from './sandbox/parents';
 import { bwrap } from './sandbox/bwrap';
 import { probe } from './sandbox/probe';
-import { shareApp } from './sandbox/share';
+import { reachable } from './sandbox/reachable';
+import { shareHelper } from './sandbox/share';
 
 const WINDOWS_SANDBOX_GUIDANCE =
 	'Open Settings > Permissions and complete Windows sandbox setup; administrator or IT approval may be required. Chat and non-command tools remain available.';
@@ -138,11 +139,11 @@ export class ExecSandbox {
 		});
 	}
 
-	annotate(commandId: string, stderr: string): string {
+	annotate(commandId: string, stderr: string, failed: boolean): string {
 		const hosts = [...refused];
 		refused.clear();
 		const annotated = SandboxManager.annotateStderrWithSandboxFailures(commandId, stderr);
-		if (/^(?:\S*\/)?(?:bwrap|apply-seccomp): /.test(stderr))
+		if (failed && /^(?:\S*\/)?(?:bwrap|apply-seccomp): /.test(stderr))
 			return `${stderr}\nThe command sandbox cannot start on this computer. Tell the user to open Settings > Permissions.`;
 		const output = stderr.replaceAll('\r', '');
 		const named = (text: string): boolean =>
@@ -293,6 +294,7 @@ export class ExecSandbox {
 				message: 'Windows sandbox setup was cancelled.',
 			};
 		}
+		await shareHelper(srtWin);
 		await this.invalidate();
 		return this.status();
 	}
@@ -326,8 +328,8 @@ export class ExecSandbox {
 				await this.stopChildren();
 				await SandboxManager.reset();
 			}
-			if (process.platform === 'win32') await shareApp();
 			try {
+				if (process.platform === 'win32') await shareHelper(resolveSrtWin({ path: this.vendoredWindowsPath() }));
 				await SandboxManager.initialize(config, egress);
 			} catch (cause) {
 				const guidance =
@@ -413,6 +415,12 @@ export class ExecSandbox {
 						sharedSkills().filter(kept),
 						settled
 					);
+		const filesystem = { ...reads, allowWrite, denyWrite };
+		if (process.platform === 'win32') {
+			const opened = [...reads.allowRead, ...allowWrite];
+			filesystem.denyRead = reachable(denyRead, opened);
+			filesystem.denyWrite = reachable(denyWrite, opened).filter((target) => !filesystem.denyRead.includes(target));
+		}
 		const config: SandboxRuntimeConfig = {
 			network: {
 				allowedDomains: [],
@@ -421,11 +429,7 @@ export class ExecSandbox {
 				allowUnixSockets: [],
 				allowAllUnixSockets: false,
 			},
-			filesystem: {
-				...reads,
-				allowWrite,
-				denyWrite,
-			},
+			filesystem,
 			enableWeakerNestedSandbox: false,
 			enableWeakerNetworkIsolation: false,
 			allowAppleEvents: false,
@@ -437,7 +441,7 @@ export class ExecSandbox {
 		return {
 			config,
 			fingerprint: process.platform === 'win32'
-				? JSON.stringify({ allowRead: reads.allowRead, allowWrite, denyRead, denyWrite, network: config.network })
+				? JSON.stringify({ filesystem, network: config.network })
 				: JSON.stringify({ network: config.network }),
 		};
 	}
