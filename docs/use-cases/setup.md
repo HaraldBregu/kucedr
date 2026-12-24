@@ -4,11 +4,11 @@ Use a fresh test profile for first-run scenarios so existing conversations and c
 
 ## Finish first run without an account
 
-1. Open Kucedr with a fresh test profile, choose **Get started**, then **Skip and continue** on Account.
-2. Save a valid model-provider key. Continue past the optional Search providers stage.
-3. Select an Assistant provider and model, then choose **Finish**.
+1. Open Kucedr with a fresh test profile, choose **Get started**, then **Skip** on Account.
+2. Install the plugin of a model provider, continue, and save a valid key for it.
+3. Select the chat model and continue. On Permissions, choose **Finish** without allowing anything.
 
-**Pass:** Home opens and a short chat request succeeds. Typing a key without saving it should not satisfy the Model stage. Account sign-in is optional; configured model requests still use the selected provider.
+**Pass:** Home opens and a short chat request succeeds. Typing a key without saving it should not satisfy the Model stage, no coding agent should start without **Check**, and the system should not have asked for anything. Account sign-in is optional; configured model requests still use the selected provider.
 
 ## Configure a search engine separately
 

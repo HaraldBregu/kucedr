@@ -382,6 +382,7 @@ app.whenReady().then(async () => {
 // Core window and quit-state handlers are managed by setupAppLifecycle.
 
 app.on('will-quit', () => {
+	if (quitHold.reopen) app.relaunch();
 	setKeepAwake(false);
 	services.terminalManager.shutdown();
 });

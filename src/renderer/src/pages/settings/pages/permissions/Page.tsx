@@ -227,7 +227,7 @@ const PermissionsPage: React.FC = () => {
 					title={t('settings.access.title')}
 					description={t('settings.access.description')}
 				>
-					<SystemAccess />
+					<SystemAccess folders />
 				</SettingsSection>
 			)}
 			<SettingsNotice>{t('settings.permissions.locationsNotice')}</SettingsNotice>

@@ -47,6 +47,7 @@ export function guardQuit(appState: AppState, bots: Pick<BotHarness, 'stopHeld'>
 		// One just brought back may not count as visible yet.
 		void (win && (mac || win.isVisible()) ? dialog.showMessageBox(win, question) : dialog.showMessageBox(question)).then(({ response }) => {
 			asking = false;
+			quitHold.reopen &&= response === 1;
 			if (response === 1) {
 				bots.stopHeld();
 				quit();

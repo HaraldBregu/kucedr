@@ -303,7 +303,7 @@ export const SETTINGS_DETAIL_ITEMS: readonly SettingsDetailItem[] = [
 		labelKey: 'settings.tabs.permissions',
 		descriptionKey: 'settings.overview.descriptions.permissions',
 		keywords:
-			'permissions permission system microphone camera screen recording notifications directory recursive tool write edit exec allow deny ask voice task scheduled locations protected',
+			'permissions permission system microphone camera screen recording notifications local network directory recursive tool write edit exec allow deny ask voice task scheduled locations protected',
 	},
 	// Model services
 	...SETTINGS_MODEL_SERVICE_ITEMS,

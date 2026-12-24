@@ -252,6 +252,8 @@ export const app: AppApi = {
 	requestLocalNetworkPermission: () => {
 		return typedInvokeUnwrap(AppChannels.requestLocalNetworkPermission);
 	},
+	asksForLocalNetwork:
+		process.platform === 'darwin' && Number.parseInt(process.getSystemVersion(), 10) >= 15,
 	openVideo: (path: string): Promise<void> => {
 		const normalizedPath = optionalTrimmedString(path);
 		if (!normalizedPath) throw new Error('Invalid video path.');

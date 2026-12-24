@@ -14,8 +14,8 @@
 			"chat": { "title": "Set up your chat", "description": "Pick your chat model. Coding agents are optional." },
 			"extras": { "title": "Install plugins", "description": "Install at least one model provider, like OpenAI, Anthropic or Ollama, to start chatting. Other plugins are optional; you can add them later in Settings." },
 			"permissions": {
-				"title": "Choose permissions",
-				"description": "Your system lets you decide what Kucedr may use. Everything here is optional: you can continue without it and allow it later in Settings › Permissions."
+				"title": "Check permissions",
+				"description": "See what your system lets Kucedr use, and allow what you want. Everything here is optional: you can change it later in Settings › Permissions."
 			}
 		},
 		"plugins": { "progress": "{{received}} of {{total}}", "builtIn": "Built in", "offline": "Could not load plugins. Check your connection and try again.", "failed": "Could not install: {{message}}" },
@@ -1244,7 +1244,7 @@
 			"browse": "Browse for folder",
 			"add": "Add",
 			"sandboxTitle": "Command sandbox",
-			"sandboxDescription": "OS-level isolation keeps command writes inside approved directories.",
+			"sandboxDescription": "Commands the agent runs can change files only in the folders you approve.",
 			"sandboxChecking": "Checking…",
 			"sandboxUnavailable": "Unavailable",
 			"sandboxSetup": "Set up sandbox",
@@ -1319,7 +1319,8 @@
 				"setup": "The agent can run commands only after this setup. It adds a hidden Windows account, srt-sandbox, which runs them apart from your own and has no direct network access.",
 				"missing": "The agent cannot run commands yet, because programs are missing. Install them, then check again:\n\nsudo apt install bubblewrap socat ripgrep\n\nOn Fedora: sudo dnf install bubblewrap socat ripgrep",
 				"blocked": "This system does not let Kucedr start the sandbox, so the agent cannot run commands. On Ubuntu, install Kucedr from the .deb package, which brings the permission it needs. Everything else works.\n\n{{detail}}"
-			}
+			},
+			"sandboxDescriptionWindows": "Commands the agent runs can change files only in the folders you approve and in places open to every user of this PC, such as a second drive."
 		},
 		"coding": {
 			"title": "Coding",
@@ -1371,7 +1372,9 @@
 			"notFound": "This coding agent is not installed.",
 			"approvals": "Approvals",
 			"ask": "Ask before acting",
-			"askDescription": "A coding agent asks before it runs a command or changes a file it may not change on its own. The request waits for you under the Activity button in the top bar. Each agent's page can give it full access instead."
+			"askDescription": "A coding agent asks before it runs a command or changes a file it may not change on its own. The request waits for you under the Activity button in the top bar. Each agent's page can give it full access instead.",
+			"check": "Check",
+			"checkDescription": "Checking starts {{name}} to see whether you are signed in."
 		},
 		"privacy": {
 			"title": "Privacy",
@@ -2726,14 +2729,15 @@
 			"allow": "Allow…",
 			"allowed": "Allowed",
 			"blocked": "Blocked",
-			"restricted": "Restricted",
+			"restricted": "The administrator of this Mac or its parental controls block it. Kucedr cannot ask for it.",
 			"openMac": "Open System Settings",
 			"openWindows": "Open Windows Settings",
-			"notificationsAsked": "macOS asks at the top right of the screen. Once you allow it, a test notification appears.",
+			"notificationsAsked": "macOS asks at the top right of the screen. If nothing appears there, turn on notifications for Kucedr in System Settings.",
+			"networkAsked": "If you did not allow it, turn it on in System Settings, under Privacy & Security › Local Network.",
 			"reopenTitle": "Allowed it in System Settings?",
 			"reopenDescription": "Reopen Kucedr so that it takes effect.",
 			"reopen": "Reopen Kucedr",
-			"later": "macOS asks by itself when Kucedr, or a program you run in it, first opens a folder such as Documents or controls another app.",
+			"later": "If you skip one, macOS asks when Kucedr first needs it. It also asks when Kucedr, or a program you run in it, first opens a folder such as Documents or controls another app.",
 			"items": {
 				"microphone": {
 					"title": "Microphone",
@@ -2754,6 +2758,10 @@
 				"network": {
 					"title": "Local Network",
 					"description": "For a model server, a storage server or a website on your own network."
+				},
+				"folders": {
+					"title": "Files and folders",
+					"description": "For files in Documents, on the Desktop, in Downloads, in cloud folders or on another disk. macOS asks when one of these places is first opened."
 				}
 			},
 			"openMicrophone": "Open microphone settings"

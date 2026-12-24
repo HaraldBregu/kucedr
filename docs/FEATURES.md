@@ -48,18 +48,16 @@ contract.
 
 ### First-run setup
 
-The first launch uses a single `/start` flow with five visible stages: **Welcome**, **Account**,
-**Model**, **Search providers**, and **Models**. Account sign-in is optional; users
+The first launch opens a start window with **Welcome** and five stages: **Account**, **Plugins**,
+**Model**, **Chat**, and **Permissions**. Account sign-in is optional; users
 can continue in local-only mode. After sign-in or local-only continuation, Kucedr checks for a
 stored Assistant provider and model. A complete configuration opens Home, while an incomplete one
-continues through setup. A restored signed-in user runs this check automatically and skips Welcome
-and Account.
+continues through setup. A restored signed-in user runs this check automatically and skips Account.
 
-The Model stage requires at least one saved model-provider API key. Search is optional. The final
-Models stage offers Assistant,
-Voice, Transcription, Image, Audio, Video, realtime conversation, and search configuration, but
-only the Assistant selection is required to finish. Task model selection remains on its
-own Settings page.
+Plugins needs one enabled plugin with chat models, Model a saved API key of a chat provider or a
+local one that needs no key, such as Ollama, and Chat the Assistant model. Coding agents are optional
+there and start only when **Check** is pressed. Permissions lists what the operating system lets the
+user decide, all of it optional. Speech, search, media, and task models are chosen later in Settings.
 
 See [Start Page Flow](ui/START.md) for routing, authentication branches, navigation behavior,
 validation, persistence, and completion rules. The same provider keys and service selections can
@@ -215,6 +213,7 @@ Important boundaries:
 - A sandboxed command cannot create or change a settings folder or file inside the workspace or below a trusted or approved folder: `.git/hooks`, `.git/config`, `.claude`, `.codex`, `.pi`, `.opencode`, `opencode.json`, `opencode.jsonc`, `.cline`, `.clinerules`, `.vscode`, `.idea`, `.mcp.json`, `.gitconfig`, `.gitmodules`, `.ripgreprc` and the shell start files (`sandbox/configs.ts`; on macOS at any depth, on Linux and Windows the ones that already exist directly in the folder). The write and edit tools ask before changing one, and `elevated: true` runs the command on the host. So `git init`, `git clone` and `git remote add` in the workspace need `elevated: true`. On macOS the sandbox runtime also closes its own list (`.vscode`, `.idea`, `.git/hooks`, `.git/config`, `.claude/commands`, `.claude/agents`, `.mcp.json`, `.gitconfig`, `.gitmodules`, `.ripgreprc` and the shell start files) below the app's working directory. For an app started from Finder that is the disk root, so there these names are closed everywhere; under `npm run dev` it is the checkout.
 - A command that intentionally needs host execution must use `elevated: true`. Host execution always requires interactive approval and cannot be persisted as a trusted location.
 - Windows does not support per-invocation filesystem overrides. An outside location must be trusted persistently before a Windows sandboxed command can write to it.
+- On Windows a sandboxed command runs as the account `srt-sandbox`, which the setup creates. In the user's home folder that account can open only the workspace, trusted locations and skill folders, so a program installed for the user alone does not run there. Elsewhere it can read and change what any user of the PC can, such as a folder on a second drive, unless a rule blocks the place. A block counts for what exists when the command starts.
 - On macOS and Linux, permission edits apply to newly wrapped commands without stopping already-running sandbox sessions. Windows sandbox policy changes require reinitialization and may stop active sandboxed commands.
 - A command that reads or lists an outside directory must declare it in `readRoots`; an outside working directory counts as one. Kucedr asks before spawning the command, and a read approval grants no write access. Undeclared outside reads and writes are blocked by the sandbox; retry with the directory in `readRoots` or `additionalRoots`.
 - Background calls never bypass stored permissions. Because they cannot display an approval request, an **Ask** result is denied.
@@ -449,12 +448,12 @@ There are no bundled app source folders in this checkout. The built-in Workspace
 
 ### Media permissions and tests
 
-- Settings › Permissions, and the last step of the start page, list what the operating system lets the user decide, each with its reason and a button that asks. Nothing is asked before a click, and everything is optional.
-  - macOS: Microphone, Camera, Screen Recording, Notifications, and Local Network. macOS asks by itself, with Kucedr's reason, when Kucedr or a program started in it first opens a protected folder, controls another app, or uses Bluetooth.
-  - Windows: Microphone and Camera, as set in its privacy settings, and the setup of the command sandbox, which an administrator approves once.
+- Settings › Permissions, and the last step of the start page, list what the operating system lets the user decide, each with its reason and a button that asks. The list asks for nothing before a click, and everything is optional.
+  - macOS: Microphone, Camera, Notifications, Local Network (from macOS 15 on), and Screen Recording, which takes effect after Kucedr is reopened. macOS asks for an entry that was skipped when Kucedr first needs it. It also asks by itself, with Kucedr's reason, when Kucedr or a program started in it first opens a protected folder, controls another app, uses Bluetooth, or opens the photo or music library. Settings › Permissions leads to Files and Folders in System Settings too.
+  - Windows: Microphone and Camera, as set in its privacy settings, and the setup of the command sandbox, which an administrator approves once. Windows itself does not ask for the microphone or the camera, so a recording that its settings block fails with a message that says so.
   - Linux: whether the command sandbox can start, and what to do when it cannot.
 - Recording, dictating and voice conversations ask for what they need when they start, and say how to allow it when the system blocks it. The browser pane does the same for a website you allowed to use the camera or the microphone.
-- System pages are available for Microphone, Camera, and Screen capture.
+- Settings › General has a page for the microphone, the camera, and the screen, each with a test.
 - Microphone can be recorded and played back.
 - Camera and screen capture show a live preview, can record, stop, retry, and play the result. Screen recordings include the selected microphone when access is granted, and remain usable as video-only if it is unavailable.
 - Display capture selects one display or window per recording. macOS 15+ uses Electron's native system picker when available; other platforms use a native Kucedr source chooser when Electron returns multiple sources. Linux PipeWire environments may expose only one portal-mediated source.
@@ -534,7 +533,7 @@ Known boundaries:
 ## 8. Platform and packaging
 
 - Windows: NSIS installer (not code-signed yet; `forceCodeSigning: false`) and no-install portable executable for x64; the installer supports a selectable directory and desktop shortcut, while both retain per-user app data.
-- macOS: PKG and DMG targets for x64 and arm64, dark-mode support, hardened runtime, and entitlements for the microphone, the camera, and automation of other apps.
+- macOS: PKG and DMG targets for x64 and arm64 and dark-mode support. The builds are not signed yet; once they are, the hardened runtime applies, with entitlements for the microphone, the camera, and automation of other apps.
 - Linux: no-install AppImage and tar archive for x64, plus DEB packaging with declared system dependencies. The DEB also brings the AppArmor profile without which Ubuntu 24.04 and later do not let the command sandbox start, so the agent runs commands there only when Kucedr was installed from it.
 - English and Italian translation catalogs and a locale selector are present, but localization is partial: major first-run and Home copy, including suggestions and the editor placeholder, remains hardcoded in English. The Windows installer additionally declares Italian, English, Spanish, French, and German installer languages.
 

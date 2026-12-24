@@ -16,15 +16,18 @@ type Status = { provider?: CodingProvider; error?: string };
 export function CodingAccount({
 	harness,
 	showAccounts,
+	onDemand = false,
 	onClick,
 	onChange,
 }: {
 	readonly harness: CodingHarnessInfo;
 	readonly showAccounts?: boolean;
+	readonly onDemand?: boolean;
 	readonly onClick?: () => void;
 	readonly onChange?: () => void;
 }): React.JSX.Element {
 	const { t } = useTranslation();
+	const [asked, setAsked] = useState(!onDemand);
 	const [status, setStatus] = useState<Status | null>(null);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState('');
@@ -40,7 +43,9 @@ export function CodingAccount({
 			);
 	}, [harness.id]);
 
-	useEffect(check, [check]);
+	useEffect(() => {
+		if (asked) check();
+	}, [asked, check]);
 
 	const act = (action: () => Promise<unknown>): void => {
 		setBusy(true);
@@ -76,7 +81,9 @@ export function CodingAccount({
 	const description = error
 		? error
 		: !status
-			? t('settings.coding.checking')
+			? t(asked ? 'settings.coding.checking' : 'settings.coding.checkDescription', {
+					name: harness.name,
+				})
 			: status.error
 				? status.error
 				: managed
@@ -97,7 +104,11 @@ export function CodingAccount({
 				actionClassName="w-auto justify-end"
 				actions={
 					<div onClick={(event) => event.stopPropagation()}>
-						{managed ? null : busy ? (
+						{!asked ? (
+							<Button type="button" variant="outline" onClick={() => setAsked(true)}>
+								{t('settings.coding.check')}
+							</Button>
+						) : managed ? null : busy ? (
 							<Button
 								type="button"
 								variant="outline"

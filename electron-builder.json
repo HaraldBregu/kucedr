@@ -83,6 +83,9 @@
 			"NSRemovableVolumesUsageDescription": "Kucedr, or a program you run in it, needs files on a removable disk.",
 			"NSNetworkVolumesUsageDescription": "Kucedr, or a program you run in it, needs files on a network disk.",
 			"NSFileProviderDomainUsageDescription": "Kucedr, or a program you run in it, needs files in a cloud drive folder.",
+			"NSAppDataUsageDescription": "Kucedr, or a program you run in it, needs files that belong to another app.",
+			"NSPhotoLibraryUsageDescription": "A program you run in Kucedr wants to open your photo library. Kucedr itself does not use it.",
+			"NSAppleMusicUsageDescription": "A program you run in Kucedr wants to open your music and media library. Kucedr itself does not use it.",
 			"CFBundleDocumentTypes": [
 				{
 					"CFBundleTypeName": "Kucedr File",

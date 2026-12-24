@@ -15,7 +15,7 @@ const ISOLATION = [
 export async function probe(
 	helper: string
 ): Promise<Pick<SandboxStatus, 'cause' | 'message'> | undefined> {
-	return run(bwrap(), [...ISOLATION, helper, '/bin/sh', '-c', 'true'], { timeout: 10_000 }).then(
+	return run(bwrap() ?? 'bwrap', [...ISOLATION, helper, '/bin/sh', '-c', 'true'], { timeout: 10_000 }).then(
 		() => undefined,
 		(error: Error & { code?: unknown; stderr?: string }) => ({
 			cause: error.code === 127 ? ('missing' as const) : ('blocked' as const),

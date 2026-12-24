@@ -1,13 +1,19 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, RotateCcw } from 'lucide-react';
+import { AlertTriangle, Folder, RotateCcw } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { IS_MAC } from '@/lib/platform';
 import { SYSTEM_GRANTS, type GrantId, type GrantStatus, type SystemGrant } from './grants';
 import { SettingsNotice, SettingsPanel, SettingsRow } from './index';
 
-export function SystemAccess({ ids }: { readonly ids?: readonly GrantId[] }): React.JSX.Element {
+export function SystemAccess({
+	ids,
+	folders,
+}: {
+	readonly ids?: readonly GrantId[];
+	readonly folders?: boolean;
+}): React.JSX.Element {
 	const { t } = useTranslation();
 	const [statuses, setStatuses] = useState<Partial<Record<GrantId, GrantStatus>>>({});
 	const [sent, setSent] = useState<readonly GrantId[]>([]);
@@ -51,13 +57,20 @@ export function SystemAccess({ ids }: { readonly ids?: readonly GrantId[] }): Re
 		void window.app.openSystemPreference(pane).catch(fail);
 	};
 
+	const description = ({ id }: SystemGrant): string => {
+		if (IS_MAC && statuses[id] === 'restricted') return t('settings.access.restricted');
+		if ((id === 'notifications' || id === 'network') && sent.includes(id) && statuses[id] !== 'granted')
+			return t(`settings.access.${id}Asked`);
+		return t(`settings.access.items.${id}.description`);
+	};
+
 	const actions = (grant: SystemGrant): React.JSX.Element | null => {
 		const status = statuses[grant.id];
 		if (!status) return null;
 		if (status === 'granted')
 			return <Badge variant="secondary">{t('settings.access.allowed')}</Badge>;
 		if (status === 'restricted' && IS_MAC)
-			return <Badge variant="outline">{t('settings.access.restricted')}</Badge>;
+			return <Badge variant="outline">{t('settings.access.blocked')}</Badge>;
 		const blocked = grant.tellsRefusal && (status === 'denied' || status === 'restricted');
 		const manual = blocked || sent.includes(grant.id);
 		const label = manual
@@ -92,13 +105,7 @@ export function SystemAccess({ ids }: { readonly ids?: readonly GrantId[] }): Re
 						key={grant.id}
 						icon={grant.icon}
 						title={t(`settings.access.items.${grant.id}.title`)}
-						description={t(
-							grant.id === 'notifications' &&
-								sent.includes(grant.id) &&
-								statuses.notifications === 'unknown'
-								? 'settings.access.notificationsAsked'
-								: `settings.access.items.${grant.id}.description`
-						)}
+						description={description(grant)}
 						actions={actions(grant)}
 					/>
 				))}
@@ -115,6 +122,24 @@ export function SystemAccess({ ids }: { readonly ids?: readonly GrantId[] }): Re
 								onClick={() => void window.app.restart().catch(fail)}
 							>
 								{t('settings.access.reopen')}
+							</Button>
+						}
+					/>
+				)}
+				{IS_MAC && folders && (
+					<SettingsRow
+						icon={Folder}
+						title={t('settings.access.items.folders.title')}
+						description={t('settings.access.items.folders.description')}
+						actions={
+							<Button
+								type="button"
+								variant="outline"
+								size="xs"
+								aria-label={`${t('settings.access.openMac')} ${t('settings.access.items.folders.title')}`}
+								onClick={() => void window.app.openSystemPreference('FilesAndFolders').catch(fail)}
+							>
+								{t('settings.access.openMac')}
 							</Button>
 						}
 					/>

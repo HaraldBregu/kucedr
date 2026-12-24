@@ -103,17 +103,16 @@ idle, listening, thinking, and speaking visual states.
 
 ## System media
 
-System should link to separate Microphone, Camera, and Screen capture pages.
+General should link to separate Microphone, Camera, and Screen pages.
 
-- Microphone, Camera and, on macOS, Screen capture should show the operating-system permission, ask for
+- Microphone, Camera and, on macOS, Screen should show the operating-system permission, ask for
   it, and open the related system settings pane, in the same row as in Permissions.
 - Each page should provide a capture test. Microphone records audio; Camera and Screen show a live
   preview and record video.
 - After a recording, the page should provide playback and a retry action.
 - Permission and capture failures should stay visible on the detail page.
 
-Linux has no such permissions, so its pages show only the test. Screen testing uses the display source supplied by Electron and does not provide an
-additional Kucedr source picker.
+Linux has no such permissions, so its pages show only the test.
 
 ## Assistant and Voice
 
@@ -249,13 +248,18 @@ Kucedr settings. Registry and connection diagnostics should remain visible.
 Permissions should first list the system permissions Kucedr can use, each with its reason, its state
 and one button that asks, or that opens the system's settings once only the user can change it there:
 
-- macOS: Microphone, Camera, Screen Recording, Notifications and Local Network. macOS does not tell an
+- macOS: Microphone, Camera, Notifications, Local Network (from macOS 15 on) and Screen Recording, which
+  comes last because it takes effect only after a reopen. macOS does not tell an
   app whether Notifications and Local Network are allowed, so these two show no state until they were
-  asked for. A note says that macOS asks by itself for folders and for control of other apps;
+  asked for. No link leads straight to Local Network, so its row then names the place in System Settings.
+  Files and folders only opens the system's settings, since macOS asks for a place when it is
+  first opened. A note says that macOS asks later for what was skipped, and by itself for folders and for
+  control of other apps;
 - Windows: Microphone and Camera, with what its privacy settings say;
 - Linux: none.
 
 It should then show sandbox readiness, allow a status recheck, and offer Windows setup when required.
+On Windows it also says that commands reach places open to every user of the PC.
 On Linux the check starts the sandbox once and names the cause when it fails: missing programs, or a
 system that blocks it. Filesystem policy should:
 

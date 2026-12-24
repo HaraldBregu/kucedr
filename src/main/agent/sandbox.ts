@@ -42,7 +42,8 @@ import { toolFolders } from './sandbox/tools';
 import { makeParents } from './sandbox/parents';
 import { bwrap } from './sandbox/bwrap';
 import { probe } from './sandbox/probe';
-import { shareApp } from './sandbox/share';
+import { reachable } from './sandbox/reachable';
+import { shareHelper } from './sandbox/share';
 
 const WINDOWS_SANDBOX_GUIDANCE =
 	'Open Settings > Permissions and complete Windows sandbox setup; administrator or IT approval may be required. Chat and non-command tools remain available.';
@@ -138,11 +139,11 @@ export class ExecSandbox {
 		});
 	}
 
-	annotate(commandId: string, stderr: string): string {
+	annotate(commandId: string, stderr: string, failed: boolean): string {
 		const hosts = [...refused];
 		refused.clear();
 		const annotated = SandboxManager.annotateStderrWithSandboxFailures(commandId, stderr);
-		if (/^(?:\S*\/)?(?:bwrap|apply-seccomp): /.test(stderr))
+		if (failed && /^(?:\S*\/)?(?:bwrap|apply-seccomp): /.test(stderr))
 			return `${stderr}\nThe command sandbox cannot start on this computer. Tell the user to open Settings > Permissions.`;
 		const output = stderr.replaceAll('\r', '');
 		const named = (text: string): boolean =>
@@ -209,7 +210,7 @@ export class ExecSandbox {
 							? `No approval lets a sandboxed command or the file tools write there: write somewhere else, such as the workspace. A command that only reads there may need the folder in readRoots${here}.`
 							: settings
 								? `That path is or lies in a settings folder or file, such as .git/hooks, .git/config, .claude, .codex, .vscode, .idea or .mcp.json. A command may read one outside the workspace once its folder is in readRoots${here}, but may not create or change one inside the workspace or below a folder given in additionalRoots: change it with write or edit, or run the command again with elevated: true. Both ask the user.`
-								: `Run the command again with the outside folder in readRoots when it only reads it${here}, or in additionalRoots when it writes there: the app then asks the user with an approval card.`;
+								: `Run the command again with the outside folder in readRoots when it only reads it${here}, or in additionalRoots when it writes there: the app then asks the user with an approval card.${process.platform === 'darwin' ? ' If the command had the folder that way already, macOS itself blocks it for Kucedr: the user can allow it in Settings > Permissions.' : ''}`;
 		if (hosts.length > 0) {
 			return `${annotated.replaceAll('(user denied)', '(not on the allowed sites)')}\nNetwork access to ${hosts.join(', ')} was refused: commands may only reach the sites allowed in Settings > Privacy. Retry with allowHosts listing the sites the command needs to ask the user.`;
 		}
@@ -293,6 +294,7 @@ export class ExecSandbox {
 				message: 'Windows sandbox setup was cancelled.',
 			};
 		}
+		await shareHelper(srtWin);
 		await this.invalidate();
 		return this.status();
 	}
@@ -326,8 +328,8 @@ export class ExecSandbox {
 				await this.stopChildren();
 				await SandboxManager.reset();
 			}
-			if (process.platform === 'win32') await shareApp();
 			try {
+				if (process.platform === 'win32') await shareHelper(resolveSrtWin({ path: this.vendoredWindowsPath() }));
 				await SandboxManager.initialize(config, egress);
 			} catch (cause) {
 				const guidance =
@@ -413,6 +415,12 @@ export class ExecSandbox {
 						sharedSkills().filter(kept),
 						settled
 					);
+		const filesystem = { ...reads, allowWrite, denyWrite };
+		if (process.platform === 'win32') {
+			const opened = [...reads.allowRead, ...allowWrite];
+			filesystem.denyRead = reachable(denyRead, opened);
+			filesystem.denyWrite = reachable(denyWrite, opened).filter((target) => !filesystem.denyRead.includes(target));
+		}
 		const config: SandboxRuntimeConfig = {
 			network: {
 				allowedDomains: [],
@@ -421,11 +429,7 @@ export class ExecSandbox {
 				allowUnixSockets: [],
 				allowAllUnixSockets: false,
 			},
-			filesystem: {
-				...reads,
-				allowWrite,
-				denyWrite,
-			},
+			filesystem,
 			enableWeakerNestedSandbox: false,
 			enableWeakerNetworkIsolation: false,
 			allowAppleEvents: false,
@@ -437,7 +441,7 @@ export class ExecSandbox {
 		return {
 			config,
 			fingerprint: process.platform === 'win32'
-				? JSON.stringify({ allowRead: reads.allowRead, allowWrite, denyRead, denyWrite, network: config.network })
+				? JSON.stringify({ filesystem, network: config.network })
 				: JSON.stringify({ network: config.network }),
 		};
 	}
