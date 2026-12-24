@@ -2735,6 +2735,7 @@
 			"openMac": "Apri Impostazioni di Sistema",
 			"openWindows": "Apri Impostazioni di Windows",
 			"notificationsAsked": "macOS lo chiede in alto a destra sullo schermo. Se non compare nulla, attiva le notifiche di Kucedr in Impostazioni di Sistema.",
+			"networkAsked": "Se non l'hai consentito, attivalo in Impostazioni di Sistema, in Privacy e sicurezza › Rete locale.",
 			"reopenTitle": "L'hai consentito in Impostazioni di Sistema?",
 			"reopenDescription": "Riapri Kucedr perché abbia effetto.",
 			"reopen": "Riapri Kucedr",

@@ -2735,6 +2735,7 @@
 			"openMac": "Open System Settings",
 			"openWindows": "Open Windows Settings",
 			"notificationsAsked": "macOS asks at the top right of the screen. If nothing appears there, turn on notifications for Kucedr in System Settings.",
+			"networkAsked": "If you did not allow it, turn it on in System Settings, under Privacy & Security › Local Network.",
 			"reopenTitle": "Allowed it in System Settings?",
 			"reopenDescription": "Reopen Kucedr so that it takes effect.",
 			"reopen": "Reopen Kucedr",

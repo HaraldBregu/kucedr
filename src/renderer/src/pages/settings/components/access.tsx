@@ -59,8 +59,8 @@ export function SystemAccess({
 
 	const description = ({ id }: SystemGrant): string => {
 		if (IS_MAC && statuses[id] === 'restricted') return t('settings.access.restricted');
-		if (id === 'notifications' && sent.includes(id) && statuses[id] !== 'granted')
-			return t('settings.access.notificationsAsked');
+		if ((id === 'notifications' || id === 'network') && sent.includes(id) && statuses[id] !== 'granted')
+			return t(`settings.access.${id}Asked`);
 		return t(`settings.access.items.${id}.description`);
 	};
 
