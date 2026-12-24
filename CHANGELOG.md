@@ -39,7 +39,7 @@ All notable changes to this project are documented in this file.
 - A terminal bot's chat has Split, Find and more in its header, and each of several panes has a bar with the title of its session, to drag it, show it alone or close it. Shift+Enter writes a new line in the coding agents, and the panes are laid out again when you come back to the chat.
 - A bot on Claude Code has an Ultracode switch, which lets it split big work over many agents of its own, also in its terminals. While Claude is not signed in under Settings › Coding, the bot's models are those your own Claude Code offers, for its terminals. Both hold for the terminals you start or reopen from then on.
 - Settings › Shortcuts lists the terminal's keys, with new ones for a new terminal, closing one, and going to the next, the previous and the pane beside.
-- Settings › Permissions and a new last step of the start page list what your system lets you decide, each with the reason and a button that asks: the microphone, the camera, screen recording, notifications and your local network on a Mac, and on Windows the microphone, the camera and the setup for running commands. On Linux they tell whether commands can run, and what to do when they cannot. Nothing is asked before you click, and you can leave out all of it.
+- Settings › Permissions and a new last step of the start page list what your system lets you decide, each with the reason and a button that asks: the microphone, the camera, notifications, your local network and screen recording on a Mac, and on Windows the microphone, the camera and the setup for running commands. On Linux they tell whether commands can run, and what to do when they cannot. The list asks for nothing before you click, and you can leave out all of it: macOS then asks when Kucedr first needs it.
 
 ### Changed
 
@@ -69,8 +69,8 @@ All notable changes to this project are documented in this file.
 - Killing a terminal in which a command still runs asks first, and so do closing a bot's pane while its agent works and pasting several lines into a shell that would run each of them at once.
 - While a terminal has the keyboard, the keys it shares with the app are the terminal's: Cmd+D splits it and Cmd+K clears it on a Mac, and on Windows and Linux Ctrl with a letter goes to the program that runs. The terminal has the keyboard when it opens, and the chat gets it back when the terminal hides.
 - Dictating, recording and talking to the assistant ask your system when you start them. When it blocks the microphone, the camera or the screen, you get a way to its settings, and the browser pane says so when a website you allowed cannot use them.
-- The questions macOS asks in Kucedr's name say what for, in Italian too.
-- Kucedr no longer opens the folders of other browsers, runs your coding programs or reads the clipboard by itself, for which macOS could ask you, or block Kucedr, out of nowhere. Settings › Browser looks for your other browsers when you ask it to, and names the ones macOS blocks.
+- The questions macOS asks in Kucedr's name for the microphone, the camera, your local network, your folders, Bluetooth and control of other apps say what for, in Italian too.
+- Kucedr no longer opens the folders of other browsers, runs your coding programs or reads the clipboard by itself, for which macOS could ask you, or block Kucedr, out of nowhere. Settings › Browser looks for your other browsers when you ask it to, and names the ones macOS blocks. The start page checks a coding program when you press Check.
 - Websites in the browser pane cannot use Bluetooth or serial devices.
 
 ### Fixed
@@ -144,7 +144,8 @@ All notable changes to this project are documented in this file.
 - After a restart of the computer the terminals under the chat start in the folder and on the shell they had, no longer all in the workspace folder.
 - A text copied from a web page can no longer hide codes that end the paste into a terminal early and run what follows.
 - The assistant can run commands on Ubuntu 26.04 when Kucedr is installed from the .deb. A new security setting there stopped every command.
-- The assistant can run commands on Windows when Kucedr is installed for you alone, as the installer does unless you choose otherwise. The account that runs them could not open Kucedr's folder.
+- The assistant can run commands on Windows. The account that runs them could not open Kucedr's folder when it was installed for you alone, as the installer does unless you choose otherwise. In a home folder with many files the app also froze for minutes and then gave up.
+- On Windows the assistant tells you when the system blocks the microphone or the camera for a recording you asked for, and where to allow it.
 - On Linux a command no longer fails because the app itself is in your home folder.
 - On Linux, Settings › Permissions calls the command sandbox ready only when a command can really start in it.
 - A recording on a Linux desktop with Wayland takes the screen or window you pick in the system's window, and closing that window shows no error.

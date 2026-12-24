@@ -7,10 +7,10 @@ Kucedr is a desktop AI assistant for conversations, tools, local work, web resea
 Use a packaged desktop release, or follow [Development](DEVELOPMENT.md) to run from source. Model requests require credentials for a supported provider and network access. A Kucedr account is optional; local-only mode still sends requests to the providers you configure.
 
 1. Open Kucedr and select **Get started**.
-2. Sign in, create an account, or choose **Skip and continue**.
-3. Save a model-provider API key in the Model stage. Typing a key without saving does not complete this step.
-4. Optionally connect a search provider.
-5. Select the assistant provider and model. Voice, transcription, media, and search selections are optional.
+2. Sign in, create an account, or choose **Skip**.
+3. Install at least one plugin with chat models, such as the one of your model provider.
+4. Save an API key of a chat provider in the Model stage. Typing a key without saving does not complete this step. A local provider such as Ollama needs no key.
+5. Select the chat model. Coding agents are optional: **Check** starts one to see whether you are signed in. Voice, transcription, media, and search are set later in Settings.
 6. Allow what you want Kucedr to use on your computer, such as the microphone, then finish setup. Everything there is optional and stays available in Settings › Permissions.
 7. Send a short message in Home and verify that a response arrives.
 
@@ -116,7 +116,7 @@ Prompts, selected files, tool inputs, and generated data can leave the device th
 | Setup finishes but chat fails      | Saved provider key, supported assistant model, network access, and the returned provider error       |
 | A tool is unavailable              | Tools settings, enabled skill/MCP configuration, connection diagnostics, and run-specific allowlists |
 | A file or command action is denied | Target paths, explicit deny rules, sandbox readiness, and whether the run can request approval       |
-| Dictation or voice fails           | Correct service model, microphone access in both Kucedr and the OS, and the inline error             |
+| Dictation or voice fails           | Correct service model, Microphone in Settings › Permissions, and the inline error                    |
 | Indexing is disabled               | Enabled state, explicit database, embedding model, folders, index name, and matching disclosures     |
 | Backup controls are unavailable    | Selected storage provider, its credentials, and current operation/loading status                     |
 | An app is missing or will not open | Valid manifest, built entry file, import/debug registration, and the Apps error; see [Apps](APPS.md) |
