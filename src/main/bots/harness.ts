@@ -707,7 +707,8 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 	private working(botId: string): BotWork[] {
 		return (botLoops.get(botId) ?? []).map(({ session, kind, task, since }) => {
 			const needs = this.needs(session);
-			return { session, kind, task, since, ...(needs ? { needs } : {}) };
+			const { program } = sessionTerminal(currentWorkspace().sessions, session);
+			return { session, kind, task, since, ...(program ? { program } : {}), ...(needs ? { needs } : {}) };
 		});
 	}
 
