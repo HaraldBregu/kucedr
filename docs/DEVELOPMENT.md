@@ -323,10 +323,11 @@ current root manifest.
 Electron ships the same ID in every app of one version, and macOS tells apps apart by it when it
 keeps the answer to its Local Network question.
 
-On Linux the command sandbox starts bubblewrap through `resources/bwrap`. It keeps the AppArmor
-profile that the `.deb` installs for `kucedr-desktop`, because Ubuntu 26.04 has one for bubblewrap
-that stops the sandbox. The name in that file must stay the `executableName` in
-`electron-builder.json`.
+On Linux the command sandbox starts bubblewrap through the `resources/bwrap` that the package puts in
+`/opt/Kucedr`, where commands can't change it. It keeps the AppArmor profile that the `.deb` installs
+for `kucedr-desktop`, because Ubuntu 26.04 has one for bubblewrap that stops the sandbox. The name in
+that file must stay the `executableName` in `electron-builder.json`, and the folder the
+`productName`.
 
 Building `.rpm` locally requires the `rpm` tool on the build machine (`sudo apt-get install rpm`
 on Debian and Ubuntu).
