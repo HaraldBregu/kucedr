@@ -1,11 +1,17 @@
-# Kucedr file sync backend
+# Kucedr Supabase backend
 
-This directory contains migrations and Edge Functions for authenticated version history sync
-between Kucedr devices. It is separate from the desktop's local profile and the older folder-backup
-mode. The desktop app does not call this backend yet: the sync code is not wired in, and folder
-backup is what Settings → Cloud runs (checked 2026-12-17). See the
-[Supabase adapter guide](../docs/SUPABASE.md) for account infrastructure and
-[Cloud file synchronization](../docs/STORAGE_SYNC.md) for the full data flow.
+This directory contains the migrations and Edge Functions of the Kucedr account backend.
+
+| Part                            | Migrations                           | Edge Functions                                                              | Called by the app                                                                   |
+| ------------------------------- | ------------------------------------ | --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Account usage and Kucedr models | `20261220120000` to `20261221120000` | `kucedr-ai`                                                                 | Yes                                                                                 |
+| Bot network                     | `20261211180000`                     | None                                                                        | Yes, when Settings → Bot network is on                                              |
+| File sync                       | `20260923000000`, `20260924140017`   | `storage-provider`, `storage-upload`, `storage-publish`, `storage-download` | Not yet: the sync code is not wired in, and Settings → Cloud runs the folder backup |
+
+File sync is the authenticated version history sync between Kucedr devices. It is separate from the
+desktop's local profile and the older folder-backup mode. See the
+[Supabase adapter guide](../docs/SUPABASE.md) for the client side and the project settings, and
+[Cloud file synchronization](../docs/STORAGE_SYNC.md) for the full data flow of file sync.
 
 ## Deployment Prerequisites
 
@@ -15,9 +21,19 @@ The checked-in files do not establish that a target project is deployed or valid
 
 Apply both `migrations/20260923000000_storage_versions.sql` and
 `migrations/20260924140017_storage_provider_connections.sql`, in order, to the Supabase project
-before deploying the storage Edge Functions. These migrations add only `storage_*` objects; they
-do not change existing chat or backup tables. Deploy `storage-provider`, `storage-upload`,
-`storage-publish`, and `storage-download` with Supabase JWT verification enabled.
+before deploying the storage Edge Functions. These migrations add only `storage_*` objects, and the
+`pgcrypto` extension if it is missing; they do not change existing chat or backup tables. Deploy
+`storage-provider`, `storage-upload`, `storage-publish`, and `storage-download` with Supabase JWT
+verification enabled.
+
+Apply all six migrations from `migrations/20261220120000_kucedr_accounts.sql` to
+`migrations/20261221120000_usage_realtime_kind.sql` before deploying `kucedr-ai`. They create
+`accounts` with the monthly allowance, `usage` with one row for each metered call, a trigger on
+`auth.users` that adds an account for every new user, and the `account()` function the app reads the
+allowance with. Existing users get an account when the migration runs. A user can read only their own
+rows, and only the service role writes. `kucedr-ai` checks the caller's token itself. The models it
+serves are listed in its `index.ts`, and the prices of those that OpenAI serves in `cost.ts`;
+OpenRouter reports the cost of each chat call.
 
 `migrations/20261211180000_agent_relay.sql` is separate and optional: it adds two policies on
 `realtime.messages` for the bot network (Settings > Bot network). An account may listen only on its own private
@@ -48,19 +64,25 @@ npx supabase migration repair --remote --status applied <version>
 To check: `select policyname from pg_policies where schemaname = 'realtime' and policyname like 'agent_relay_%';`
 returns two rows.
 
+`scripts/drop_all.sql` is the way back: it drops every `storage_*` and `agent_*` table, `accounts`, `usage` and
+`profiles` in the `public` schema, with their functions and all their data. It leaves the two `agent_relay_*`
+policies in place. Nothing runs it automatically.
+
 ## Backend Secrets
 
-Set these secrets in the Edge Function environment:
+The functions read these variables from the Edge Function environment:
 
 | Variable                                     | Purpose                                                                                                                   |
 | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | `SUPABASE_URL`                               | Project API URL                                                                                                           |
 | `SUPABASE_ANON_KEY`                          | Public key used to validate the caller's user JWT                                                                         |
-| `SUPABASE_SERVICE_ROLE_KEY`                  | Server-only key for the restricted publication RPCs                                                                       |
+| `SUPABASE_SERVICE_ROLE_KEY`                  | Server-only key for the restricted publication RPCs, and for `kucedr-ai` to read the allowance and record usage           |
+| `OPENROUTER_API_KEY`, `OPENAI_API_KEY`       | Server-only keys `kucedr-ai` forwards calls with: chat to OpenRouter, everything else to OpenAI                           |
 | `STORAGE_PROVIDER_ENCRYPTION_KEY`            | Base64-encoded 32-byte AES-GCM key used to encrypt saved provider credentials on the server                               |
 | `S3_BUCKET`, `S3_REGION`, `S3_PREFIX`        | Legacy environment-backed versions with no provider ID; keep their original values while those versions remain accessible |
 | `S3_ENDPOINT`, `S3_FORCE_PATH_STYLE`         | Legacy endpoint and path-style settings, if used                                                                          |
 | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | Legacy server-only S3 credentials, if legacy versions exist                                                               |
+| `S3_PROVIDER_ID`                             | ID of the saved provider that may finish a legacy upload reserved without a provider ID                                   |
 
 Generate a fresh backend encryption key with `openssl rand -base64 32` and set it through the
 Supabase Dashboard's Edge Function Secrets or `supabase secrets set --env-file <ignored-file>`.
@@ -70,9 +92,10 @@ coordinated re-encryption or provider re-registration procedure.
 
 ## Provider Registration
 
-When a user first syncs with a saved S3-compatible provider, the authenticated
-`storage-provider` function registers that provider's bucket, region, endpoint, path-style
-setting, prefix, and credentials. The backend encrypts the access-key fields with the key above
+Before it transfers anything, each sync run sends the saved S3-compatible provider to the
+authenticated `storage-provider` function, which registers its bucket, region, endpoint, path-style
+setting, prefix, and credentials, or updates the credentials. The backend encrypts the access-key
+fields with `STORAGE_PROVIDER_ENCRYPTION_KEY`
 and stores them in `storage_provider_connections`; authenticated clients cannot read or write
 that table directly. The same provider ID may rotate credentials, while its bucket, region,
 endpoint, path style, and prefix remain fixed. The prefix defaults to empty for providers that

@@ -1,6 +1,6 @@
 # Prompt Cache — Hits, Misses and Plan
 
-> **Status:** analysis and plan, 2026-11-12 (revised the same day after an audit against the OpenAI prompt-caching guide, the Anthropic prompt-caching docs and the DeepSeek KV-cache docs). Steps 1–5 implemented the same day; see "Landed" at the end. Step 6 is not done.
+> **Status:** analysis and plan, 2026-11-12 (revised the same day after an audit against the OpenAI prompt-caching guide, the Anthropic prompt-caching docs and the DeepSeek KV-cache docs). Steps 1–5 implemented the same day; see "Landed". Step 6 is not done. "What exists" and the findings describe the code before them. Since 2026-12-22 the run context, the memory and the app's notes are in the system prompt, not in the history; see the last section.
 
 ## Why
 
@@ -188,25 +188,25 @@ Only after steps 1–3, and only if traces show chats reaching the limit.
 - The session id now reaches the adapters as `LlmStreamRequest.sessionId`.
 
 **Step 2, append-only history**
-- The run context (file listing, clock, memory) is saved once per run as an internal user message just before the user's message (`session/session_add_run_context.ts`).
+- The run context (file listing, clock, memory) is saved once per run as an internal user message just before the user's message (`session/session_add_run_context.ts`). Replaced 2026-12-22: it is part of the system prompt and no longer saved.
   - The file listing is replaced by "Unchanged since the previous run context." when it matches the last full one. Memory is always sent in full, so trimming cannot lose it.
   - Edit-and-resend replaces the stale context in front of the reused message.
   - Deferred runs insert it into `pendingMessages`.
-- Mode state, finalization and synthesis notes are added as internal messages after the history (`session/session_add_internal_message.ts`), once each time they change. The system prompt keeps only the mode's static protected prompt.
+- Mode state, finalization and synthesis notes are added as internal messages after the history (`session/session_add_internal_message.ts`), once each time they change. The system prompt keeps only the mode's static protected prompt. Modes were removed 2026-12-10, and since 2026-12-22 the notes end the system prompt and are not saved.
 - Loaded skill instructions are rebuilt for every call and not saved. Since 2026-12-03 (2.16) they are sent as an internal message at a fixed place in the history: just before the first reply of the unbroken run of replies whose `skillIds` stamp holds the skill, or after the history when no reply carries it yet (`runner/run_skill_context.ts`). A skill loaded in one call is appended after the history in the next, and from then on sits just before that call's reply, so the earlier prefix stays the same. Unloading or editing a skill misses from its place on, not from the first message. When `fitModelContext` has to trim, it moves the skill text to the front, where it was before, so it is never dropped.
 - Internal messages are hidden from the chat history, memory snapshots, compaction transcripts, voice history and the chat title fallback.
 - `fitModelContext` and compaction do not treat them as user turns (`runner/run_internal.ts`, `runner/run_turn_start.ts`).
-- For Mistral, a note that follows a tool result is folded into the tool message, because Mistral rejects a user message right after a tool message.
+- For Mistral, a note that follows a tool result is folded into the tool message, because Mistral rejects a user message right after a tool message. Removed 2026-11-15.
 - `run_attach_context.ts` is deleted.
 
 **Step 3, stable tools**
 - Tools loaded by `tool_search` are restored from the chat history at run start, after `tool_search`, in their original order (`runner/run_discovered.ts`, `restored` in `run_discovery.ts`).
-- Since 2026-12-22 only the core tools start loaded (`CORE_TOOL_IDS` in `runner/run_stream.ts`: read, write, edit, patch, bash, process, search_web, fetch_web_page, subagent, skill, ask, plus the agent's own tools; the built-in tools still waiting are named beside the question, `system/waiting.ts`), as in Claude Code, and nothing is preloaded from words in the chat. On a model without `cache.deferTools` each load changes the tools array, so the next call misses the cache once; the loaded tools then stay for the chat. The MCP authorization prompt still reacts only to the current message. Which servers are on, what they say about themselves, and why one has no tools, is in the run context, not in the system prompt.
-- The Tools section has no Loaded or Not-loaded markers and lists the eligible tools in a fixed order.
+- Since 2026-12-22 only the core tools start loaded (`CORE_TOOL_IDS` in `runner/run_stream.ts`: read, write, edit, patch, bash, process, search_web, fetch_web_page, subagent, skill, ask, plus the agent's own tools and those of an MCP server set to `defer_loading: false`; the built-in tools still waiting are named in the run context, `system/waiting.ts`), as in Claude Code, and nothing is preloaded from words in the chat. On a model without `cache.deferTools` each load changes the tools array, so the next call misses the cache once; the loaded tools then stay for the chat. The MCP authorization prompt still reacts only to the current message. Which servers are on, what they say about themselves, and why one has no tools, is in the system prompt, after the run context.
+- The Tools section has no Loaded or Not-loaded markers and lists the eligible tools in a fixed order; since 2026-12-20 only those outside the starting set.
 - Synthesis turns keep the tools. A tool call there is skipped with one re-prompt, and that retry turn sends no tools, as before, so it cannot loop or fail on tool calls.
-- A skill's `allowed-tools` is enforced in the runner (`skillBlocked` with `selectSkillTools`) instead of removing tools from the request.
+- A skill's `allowed-tools` is enforced in the runner (`skillBlocked` with `selectSkillTools`) instead of removing tools from the request. Removed 2026-11-14: `allowed-tools` is no longer enforced.
 - `subagent` is loaded from the start in main chats since 2026-12-03 (2.16), so the first delegation needs no `tool_search` turn.
-- Deferred tools (2.16, 2026-12-03, not run against the API): on a model whose manifest has `cache.deferTools: true` and the `messages` protocol, each call sends every eligible tool, with `defer_loading: true` on those outside the run's starting set (`runner/run_request_tools.ts`). A tool loaded by `tool_search` stays deferred, and its `tool_search` result carries a `tool_reference` block for it (`models/adapters/llm/references.ts`), so the tools array is the same before and after a load and in the next run. That result carries only the `tool_reference` blocks, the shape Anthropic documents. An active tool whose `tool_search` result was compacted away is sent normally. A `tool_search` for the exact id of a loaded tool returns it again. Deferred schemas are left out of the token estimate unless a `tool_search` result in the sent history references them. No manifest sets the flag yet, and OpenAI, DeepSeek and xAI have no route.
+- Deferred tools (2.16, 2026-12-03, not run against the API): on a model whose manifest has `cache.deferTools: true` and the `messages` protocol, each call sends every eligible tool, with `defer_loading: true` on those outside the run's starting set (`runner/run_request_tools.ts`). A tool loaded by `tool_search` stays deferred, and its `tool_search` result carries a `tool_reference` block for it (`models/adapters/llm/references.ts`), so the tools array is the same before and after a load and in the next run. That result carries only the `tool_reference` blocks, the shape Anthropic documents. An active tool whose `tool_search` result was compacted away is sent normally. A `tool_search` for the exact id of a loaded tool returns it again. Deferred schemas are left out of the token estimate unless a `tool_search` result in the sent history references them. The Anthropic manifests in the plugins registry set the flag since 2026-12-22, but its catalogue does not list that version (1.3.2) yet, so deferral is still off. OpenAI, DeepSeek and xAI have no route.
 
 **Step 4, manifest cache data** (`src/shared/model_types.ts`)
 - **New metadata fields:** `cache` (`readTokens`, `writeTokens`, `requestDefaults`, `sessionKey`, `breakpoints`), plus the flags `clampEffort`, `dsml`, `reasoningContent` and `families`.
@@ -311,7 +311,7 @@ Not confirmed: a live OpenAI call, and the unit suite. Re-measure turn 1 of new 
 | Provider | How it caches (docs) | What the agent now sends |
 |---|---|---|
 | Anthropic | Explicit `cache_control` | Top-level `cache_control`, plus a breakpoint on the system block (unchanged) |
-| OpenAI gpt-5.4/5.5 | Implicit, 2,048-token steps; `prompt_cache_key` routes | `prompt_cache_key` = session id (unchanged) |
+| OpenAI gpt-5.4/5.5 | Implicit, 2,048-token steps; `prompt_cache_key` routes | `prompt_cache_key` = session id (unchanged); since 2026-12-02 a key derived from it on the machine (`models/adapters/llm/key.ts`), also for OpenRouter |
 | OpenAI gpt-5.6+/6 | Implicit at the latest user or tool message; explicit breakpoints | Developer message with a breakpoint (above) |
 | xAI Grok | Per server; the `x-grok-conv-id` header routes a conversation to one server | **New:** `x-grok-conv-id` = session id, via `cache.sessionHeader` |
 | OpenRouter, any model | `session_id` turns on sticky routing from the first request | **New:** `session_id` = session id; reads `prompt_tokens_details.cache_write_tokens` |
@@ -339,9 +339,9 @@ Not confirmed: a live OpenAI call, and the unit suite. Re-measure turn 1 of new 
 
 ## Memory back in the system prompt (2026-12-22)
 
-- The owner wants memory in the system prompt, not in the messages. `addMemoryPrompt` (`system/system_add_memory_prompt.ts`) adds it near the end of the system prompt; the run context keeps the file listing, the clock, knowledge, MCP servers and work.
+- The owner wants memory in the system prompt, not in the messages. `addMemoryPrompt` (`system/system_add_memory_prompt.ts`) adds it near the end of the system prompt; the run context keeps the file listing, the clock, knowledge, MCP servers and work. Later the same day the run context and the MCP servers went into the system prompt as well, with the date in place of the clock.
 - The clock was what changed on every run. The facts change only when memory is rewritten, and then the next run misses the cache from the memory section on, history included.
 - Summaries were ranked against each message, so they would have changed the system prompt on almost every run. They are no longer sent to the chat.
-- Chats from before this change keep the memory in their stored run contexts; `session_scrub_run_context.ts` still removes forgotten facts from them.
+- Chats from before this change hold the memory in their stored run contexts, which are left out when the chat is read (`session/session_from_stored.ts`).
 - **Held copy.** A chat keeps the memory text it was given (`runner/run_held_memory.ts`), so memory written in the background leaves its system prompt alone. It takes a new copy after 30 minutes without a model call, after compaction, on another model, after an app restart, or when a line it holds was forgotten, edited or replaced.
 - The prompt says when the copy was taken. When other chats saved facts since, the run context says so in one line (`runner/run_newer_memory.ts`), and the `memory` tool's `search` action finds them, summaries included.

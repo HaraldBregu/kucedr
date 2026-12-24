@@ -26,12 +26,16 @@ Give Kucedr a project folder and ask it to turn meeting notes into a brief, comp
 with a PDF, or draft a follow-up email. You can type or speak, watch each tool run in the chat,
 and decide which actions need your approval.
 
-- **Organize projects.** Keep files, chats, memory, and scheduled tasks separate in
+- **Organize projects.** Keep files, chats, browser sessions, and scheduled tasks separate in
   [workspaces](docs/WORKSPACES.md). Search indexed documents and bring source excerpts into chat.
-- **Research and write.** Search the web, browse pages, and edit Markdown alongside your files.
+- **Research and write.** Search the web, browse pages in the built-in browser, and edit Markdown
+  alongside your files.
 - **Work on code.** Inspect a repository, make targeted edits, and run commands or tests.
+- **Lead a team of bots.** Give each bot its own prompt, tools, and chats, and run it on a model or on a
+  coding agent such as Claude Code or Codex. Hand it work from your chat.
 - **Create media.** Choose models for speech, images, music, and video independently of chat.
-- **Automate routines.** Schedule recurring tasks and checklist runs while Kucedr is running.
+- **Automate routines.** Run tasks on a schedule, when files change, or from a webhook while Kucedr is
+  running.
 - **Extend your agent.** Install [plugins](docs/PLUGINS.md), reuse [skills](docs/SKILLS.md),
   connect MCP servers, or reach your agent through [chat channels](docs/CHANNELS.md).
 
@@ -40,8 +44,9 @@ Explore the [application guide](docs/APPLICATION.md) for a walkthrough.
 
 ## Control and Privacy
 
-- **Local data.** Kucedr stores conversations, settings, and memory on your computer. You can use
-  the app without a Kucedr account.
+- **Local data.** Kucedr stores conversations, settings, and memory on your computer. By default it
+  encrypts chats and memory where secure device storage is available. You can use the app without a
+  Kucedr account.
 - **External services.** Hosted models, websites, and connected tools can receive prompts, files,
   and tool results. Check your embedding provider before indexing private documents. Optional
   backups upload selected folders to your configured storage.
@@ -124,8 +129,9 @@ npm run test:e2e
 npm run build                # Type-check and create a production build
 npm run dist:win             # Windows x64 installer and portable executable
 npm run dist:win:portable    # Windows x64 portable executable only
-npm run dist:mac             # macOS package for x64 and arm64
+npm run dist:mac             # macOS DMG, PKG, and portable zip for x64 and arm64
 npm run dist:mac:dmg         # macOS DMG for x64 and arm64
+npm run dist:linux           # Linux deb, rpm, AppImage, and tar.gz archive
 npm run dist:linux:appimage  # Linux AppImage
 npm run dist:linux:portable  # Linux AppImage and tar.gz archive
 ```
@@ -134,7 +140,7 @@ npm run dist:linux:portable  # Linux AppImage and tar.gz archive
 
 With Node.js 22 or newer, run `bash scripts/install.sh` on macOS or Linux, or from Git Bash on Windows.
 It selects the latest published Kucedr release for the current OS and architecture, then places
-the portable app in `%LOCALAPPDATA%\\Programs\\Kucedr`, `~/Applications`, or `~/.local/bin`,
+the portable app in `%LOCALAPPDATA%\Programs\Kucedr`, `~/Applications`, or `~/.local/bin`,
 respectively. Windows and Linux builds support x64; macOS builds support x64 and arm64.
 If the latest Kucedr release has no matching portable build, the script reports it and stops.
 
@@ -154,9 +160,9 @@ Kucedr settings, conversations, workspace files, and generated data remain under
 extracted application; the profile data remains in place.
 
 Portable packaging does not bypass AppLocker, WDAC, Linux `noexec`, endpoint security, or network
-policy. Protected command execution may require administrator or IT setup, and browser automation
-requires an installed, permitted Google Chrome. Kucedr reports these limitations without preventing
-chat and other supported features from running.
+policy. Protected command execution may require administrator or IT setup, and browser automation in
+background runs, such as scheduled tasks, requires an installed, permitted Google Chrome. Kucedr reports
+these limitations without preventing chat and other supported features from running.
 
 ## Project Structure
 
@@ -165,10 +171,11 @@ chat and other supported features from running.
 - `src/preload` exposes the narrow bridge between the renderer and main process.
 - `src/shared` contains cross-process types and API contracts.
 - `src/main/terminal` contains the PTY lifecycle behind the typed terminal IPC API. See [Terminal IPC Architecture](docs/TERMINAL.md).
-- `resources/plugins` contains bundled plugins, apps, and scripts.
-- `src/main/agent` contains sessions, tools, skills, memory, schedules, health runs, sandboxing, and permission policy.
+- `resources/plugins` contains the two bundled plugins, `bootstrap` and `kucedr`, with their apps, scripts, skills, themes, and models.
+- `src/main/agent` contains sessions, tools, skills, knowledge, sandboxing, and permission policy.
+- `src/main/bots`, `src/main/memory`, `src/main/tasks`, and `src/main/plugins` contain the bots, memory, scheduled tasks, and plugin installation.
 - `src/main/models` contains provider-specific model integrations. See
-  [Provider Reference](docs/PROVIDERS.md) for the built-in catalog and runtime support matrix.
+  [Provider Reference](docs/PROVIDERS.md) for where providers come from and what the runtime supports.
 - `src/main/cloud` and `src/main/storage` keep account and cloud behavior behind replaceable ports.
   See [Account and Cloud Architecture](docs/CLOUD.md).
 

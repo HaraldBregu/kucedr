@@ -1,9 +1,9 @@
 # 25. Cases and evidence
 
-Part of the [Roadmap](README.md). Status: proposal, written 2026-11-27 for the
+Part of the [Roadmap](README.md). Status: built, written 2026-11-27 for the
 investigation desk. 25.1 and 25.2 built 2026-11-27
-([Target: first implementation plan](../TARGET_PLAN.md)); 25.3–25.9 built; 25.10–25.12 removed 2026-12-10
-2026-12-02 (see [Built 2026-12-02](#built-2026-12-02)).
+([Target: first implementation plan](../TARGET_PLAN.md)); 25.3–25.12 built 2026-12-02
+(see [Built 2026-12-02](#built-2026-12-02)), and 25.10–25.12 removed 2026-12-10.
 
 What a page looked like, where it came from, when, and over which route, kept so someone else can
 check it. The buyers are investigation firms, due-diligence boutiques and AML consultants
@@ -14,17 +14,20 @@ check it. The buyers are investigation firms, due-diligence boutiques and AML co
 - **Screenshots, PDFs and archives.** `use_web_browser` saves an element or full-page PNG, a PDF
   or an MHTML archive of the tab into the Library, with `<file>.json` beside it: final address,
   title, UTC time, route and proxy host, Privacy Mode, workspace, chat, app version and SHA-256
-  (`src/main/agent/tools/web/browser/record.ts`). The requested address before redirects and the
-  case folder are not recorded yet.
+  (`src/main/agent/tools/web/browser/record.ts`). The requested address before redirects is not
+  recorded yet.
 - **Routes.** Each pane tab knows its route (direct, private, proxy, Tor) and never falls back
   (`src/main/agent/tools/web/browser/prepare.ts`).
 - **Cases.** A workspace is a picked folder with its own chats, browser sign-ins, tasks and
-  permission rules ([Workspaces](WORKSPACES.md)). Memory, knowledge and the Library are shared.
+  permission rules ([Workspaces](WORKSPACES.md)). Memory, knowledge and the Library are shared,
+  except in a sealed case, which has its own.
 - **Record.** Each chat's `run.jsonl` has one timestamped line per run event
   (`src/main/agent/session/session_append_run.ts`). With the vault on, each line is sealed on its
-  own; it is not yet tamper-evident or per case.
-- **Verification and writing.** Fact-check mode, the `deep-research` skill, the `docx`, `pdf` and
-  `doc-coauthoring` skills, and workspace export to Markdown, HTML and PDF.
+  own; it is not tamper-evident or per case. A case keeps a
+  chained log of its own beside it (25.4).
+- **Verification and writing.** The `deep-research` skill, the `docx`, `pdf` and
+  `doc-coauthoring` skills, and workspace export to Markdown, HTML and PDF. Fact-check mode was removed
+  2026-12-10.
 
 ## Features
 
@@ -33,11 +36,11 @@ check it. The buyers are investigation firms, due-diligence boutiques and AML co
 | 25.1 | Capture record | Every screenshot, PDF and archive writes a record beside the file: case, requested and final address, title, UTC time, route (and proxy host), tab, who asked (user or agent, chat), SHA-256 of the bytes | The `screenshot` and `pdf` actions in `run.ts`; the tab's route from `prepare.ts`; Node's `crypto` | S–M |
 | 25.2 | Page archive | A full copy of the page (MHTML) beside the screenshot, recorded the same way | Electron's `webContents.savePage(path, 'MHTML')`; no new dependency | S |
 | 25.3 | Captures in the case | Captures go into the case's folder, are listed in a Captures view for the case, open in place, and leave with the case on export or delete | 25.1; the workspace folder (10.1); delete (10.5) | M |
-| 25.4 | Case log | An append-only log per case: captures, page visits, the agent's tool calls and approvals, each entry carrying the hash of the one before, so a removed or edited entry shows. Encrypted at rest; exported as JSON and readable text | `run.jsonl`; the vault ([Privacy](PRIVACY.md), 1.3). Found 2026-12-02: lines written before the vault is turned on stayed plain, since conversion did not visit the case folder (it does since 2026-12-17, not run in the app; an install that already had the vault on keeps its plain lines until a conversion runs, see [Privacy](PRIVACY.md#installs-that-had-encryption-on-before-2026-12-17)); tool inputs are logged after hidden values are put back; the chain shows an edited or removed entry but not a cut at the end, and anyone who can write the file can rebuild it unless a timestamp (25.9) fixes its head in time ([Fixes from the code audit](FIXES.md)) | M |
+| 25.4 | Case log | An append-only log per case: captures, page visits, the agent's tool calls and approvals, each entry carrying the hash of the one before, so a removed or edited entry shows. Encrypted at rest; exported as JSON and readable text | `run.jsonl`; the vault ([Privacy](PRIVACY.md), 1.3). Found 2026-12-02: lines written before the vault is turned on stayed plain, since conversion did not visit the case folder (it does since 2026-12-17, not run in the app; an install that already had the vault on keeps its plain lines until a conversion runs, see [Privacy](PRIVACY.md#installs-that-had-encryption-on-before-2026-12-17)); tool inputs were logged after hidden values are put back (fixed the same day: the log keeps the placeholders); the chain shows an edited or removed entry but not a cut at the end, and anyone who can write the file can rebuild it unless a timestamp (25.9) fixes its head in time ([Fixes from the code audit](FIXES.md)) | M |
 | 25.5 | Capture what the agent reads | A case setting: every page the agent snapshots or fetches also gets a capture record | 25.1; `snapshot` and `fetch_web_page` | S |
 | 25.6 | Claims linked to captures | Fact-check is the case default. A claims table lists each claim of a case answer with the captures behind it; a claim with none is marked unverified | Fact-check mode; 25.1 ids | M |
 | 25.7 | Evidence bundle | One export: the memo (PDF and Markdown), the evidence list (id, address, time, route, hash), the captured files, the case log and an integrity note that describes the method. Links resolve inside the bundle | Workspace export (`src/main/export.ts`); 25.1–25.4 | M |
-| 25.8 | Bundle check | Recompute every hash and the log chain, in the app or from the CLI; a colleague opens the bundle in a fresh profile | `packages/cli`; 25.7. Found 2026-12-02: both checks take the file list from the bundle's own manifest, never compare a capture with the SHA-256 the chained log recorded for it, miss files left out of the manifest and a cut at the end of the log, and ignore the timestamp tokens, yet report the bundle as intact; the CLI that the bundle points its reader to is not published (6.5) ([Fixes from the code audit](FIXES.md)) | S |
+| 25.8 | Bundle check | Recompute every hash and the log chain, in the app or from the CLI; a colleague opens the bundle in a fresh profile | `packages/cli`; 25.7. Found 2026-12-02: both checks take the file list from the bundle's own manifest, never compare a capture with the SHA-256 the chained log recorded for it, miss files left out of the manifest and a cut at the end of the log, and ignore the timestamp tokens, yet report the bundle as intact; the CLI that the bundle points its reader to is not published (6.5) ([Fixes from the code audit](FIXES.md)). Fixed the same day, not run in the app: the check compares each capture, the log's end and each timestamp token with the log and names files the manifest leaves out (`src/main/case/check.ts`). The CLI was deleted 2026-12-04, and the bundle now points to Check a bundle in the app | S |
 | 25.9 | Trusted timestamps | An RFC 3161 token per capture or per log head from a timestamp service the user chooses, for example a qualified eIDAS one where Italian practice expects it | 25.1, 25.4; DER encoding of the request (dependency decision). Found 2026-12-02: the token the service returns is stored without checking its signature, its message imprint or the nonce; `http://` services are accepted although the form asks for `https://`; about 1 request in 512 carries a nonce that strict DER readers refuse; and the digest is taken over the head hash's 64 hex characters, which the integrity note does not say ([Fixes from the code audit](FIXES.md)) | M |
 | 25.10 | Chronology and memo skill | A bundled skill that drafts a chronology or memo from the case's captures, every sentence linked to one | Built 2026-12-02, removed 2026-12-10 | S |
 | 25.11 | Screening connector | Connect the firm's own screening account (for example ComplyAdvantage or OpenSanctions) so hits arrive in the case as sources | Built 2026-12-02 as a tool, removed 2026-12-10 | M |
@@ -74,7 +77,7 @@ its own folder, so its captures already stay in the case.
   Under each answer in a case, a
   collapsible table lists the answer's claims with the captures behind them (a click opens the
   capture) and marks a claim with none "Unverified" (`Claims.tsx`, `claim.ts`). Fact-check mode
-  itself is not switched on; the rules do its job in a case.
+  itself is not switched on; the rules do its job in a case. The mode was removed 2026-12-10.
 - **25.9 Trusted timestamps.** Each case can name an RFC 3161 service (Settings → Workspaces → the
   case). "Timestamp the log" sends it the SHA-256 of the latest log entry's hash, which fixes the
   whole chain up to that entry in time; the request is encoded by hand in DER, with no new

@@ -2,7 +2,7 @@
 
 Status: built 2026-11-23; see [Status](#status). Roadmap items 23.17–23.20 in
 [Browser import](roadmap/BROWSER.md). Paths are relative to `src/main/` unless they start with
-`src/` or `docs/`.
+`src/` or `docs/`. "What the code does today" describes the code before this was built.
 
 ## Status
 
@@ -41,8 +41,8 @@ profile, a mock model for the agent visit).
 
 ### Differences from the plan
 
-- The start-up restore and the quit writes are in `runtime.ts`, not `index.ts`: `index.ts` only
-  takes the single-instance lock and imports `runtime.ts`.
+- The start-up restore (through `workspaces/open.ts`) and the quit writes run from `runtime.ts`, not
+  `index.ts`, which takes the single-instance lock and imports `runtime.ts`.
 - `.bak` is one write behind, so after a damaged file the last change before the damage is lost.
 - Showing a restored tab counts as a visit of its page, since its load is a normal navigation.
 - `library.json` is written without `history`; the move happens when `library.json` is first read
@@ -142,7 +142,8 @@ tab.
 
 - `entries` and `index` come from `navigationHistory.getAllEntries()` and `getActiveIndex()`,
   capped at the last 50 entries per tab and 100 tabs.
-- `pageState` (scroll position and form values) is dropped; see the open decisions.
+- `pageState` (scroll position and form values) is dropped; see the open decisions. The scroll
+  position is saved by itself since 2026-12-02.
 - Left out: entries that are not `http` or `https`, empty tabs, and later private and Tor tabs
   ([Private and VPN browsing](roadmap/VPN.md), [Tor](roadmap/TOR.md)). The agent's run (`owner`)
   is not saved; a restored tab belongs to its chat but to no run.
@@ -255,18 +256,18 @@ Changed: `agent/tools/web/browser/pane.ts` (the `position` field), `create.ts` (
 - Nothing new is sent off the machine; all three files stay in `~/.kucedr/browser`, which the agent
   cannot read.
 - No new dependencies.
-- Private and Tor tabs, when they exist, are never recorded or restored, and closing one keeps
+- Private, Tor, proxy and VPN tabs are never recorded or restored, and closing one keeps
   nothing for Reopen closed tab. That list holds the addresses and titles of the last 25 closed
   direct tabs, in memory only, and Clear history empties it.
 - Encrypted data at rest ([Privacy](roadmap/PRIVACY.md), 1.3) covers `tabs.json` and
-  `history.json` when it is built.
+  `history.json` while it is on.
 - With separate workspaces ([Multiple workspaces](roadmap/WORKSPACES.md), 10.3), the whole
-  `browser` folder becomes per workspace; nothing here assumes there is only one.
+  `browser` folder is per workspace since 2026-11-26; nothing here assumes there is only one.
 
 ## Open decisions
 
 Decided 2026-11-23 as recommended below: history moves to `history.json`; tabs are always restored,
-no setting; only the user's visits are recorded; `pageState` is dropped; 5,000 entries, no time
+no setting (a switch in Settings → Browser since 2026-12-02); only the user's visits are recorded; `pageState` is dropped; 5,000 entries, no time
 limit; restored tabs keep a view each (measured above).
 
 - **Moving history out of `library.json`.** Recommended: yes, so bookmarks are not rewritten on

@@ -1,6 +1,6 @@
 # Plugin Script Use Cases
 
-Status: planned. This extends [PLUGIN_SCRIPTS.md](PLUGIN_SCRIPTS.md).
+Status: planned, not built. This extends [PLUGIN_SCRIPTS.md](PLUGIN_SCRIPTS.md). Scripts still have one `type`, and [plugins/scripts.md](plugins/scripts.md) describes how they work today. The file paths, tool names and bundled scripts below are the ones from when this plan was written.
 
 ## Context
 

@@ -1,18 +1,20 @@
 # Script contributions (`scripts/`)
 
-A script is a small Node program a plugin ships. It has one of two types (`PLUGIN_SCRIPT_TYPES`):
+A script is a small Node program a plugin ships. Its `type` (`PLUGIN_SCRIPT_TYPES`) says when it runs:
 
 | Type | Runs | Purpose |
 |---|---|---|
 | `UI` (default) | `child_process.spawn` with Electron as Node, one run per render | Turns JSON input into a self-contained HTML document shown in chats and documents |
 | `STORAGE` | `utilityProcess.fork`, one run per operation | Backs up and restores folders to cloud storage |
+| `VECTOR` | `utilityProcess.fork`, one run per operation | Mirrors the Knowledge index to a vector database |
+| `PRE_TOOL_USE`, `POST_TOOL_USE`, `PRE_MODEL_TURN`, `POST_MODEL_TURN` | `child_process.spawn` with Electron as Node, one run per event | Hooks around the agent's tool calls and model turns. See [PLUGIN_SCRIPT_HOOKS.md](../PLUGIN_SCRIPT_HOOKS.md) |
 
 ## Folder
 
 ```
 scripts/<name>/
   manifest.json
-  instructions.md      loaded by the agent through load_script
+  instructions.md      loaded by the agent through script_load; optional for hooks
   dist/index.mjs       the entry (any relative path)
   src/, package.json   build sources; not read by the app
 ```
@@ -26,14 +28,15 @@ The folder name is the script `name` and must be kebab-case. Ship the **built** 
 | Field | Required | Rule |
 |---|---|---|
 | `title` | yes | Non-empty. |
-| `description` | yes | 1–1024 chars. Shown to the agent in the Scripts list. |
+| `description` | yes | 1–1024 chars. For `UI` scripts, `script_list` shows it to the agent. |
 | `author` | no | |
-| `type` | no | `UI` (default) or `STORAGE`. |
+| `type` | no | One of the types above. Default `UI`. |
 | `metadata.version` | yes | Non-empty. Stored in the script ref. |
 | `metadata.category` | yes | Non-empty, e.g. `data`, `sync`. |
 | `metadata.entry` | yes | Relative path; file must exist. |
-| `metadata.instructions` | yes | Relative path to a `.md` file; must exist. |
-| `inputSchema` | no | `{ type: "object", … }`, any extra JSON Schema keys. Used by Settings and the document script form. |
+| `metadata.instructions` | yes, but optional for hooks | Relative path to a `.md` file; must exist. |
+| `inputSchema` | no | `{ type: "object", … }`, any extra JSON Schema keys. Used by the document script form. |
+| `settings` | no | `{ inputSchema: { type: "object", properties, required? } }` with `string` and `boolean` properties. See [Script settings](#script-settings). |
 | `fence` | no | Kebab-case code-fence language that renders this script in markdown. |
 | `height` | no | Initial frame height, 80–2000, default 320. |
 
@@ -51,7 +54,11 @@ Example (`bootstrap/scripts/chart/manifest.json`, abridged):
 }
 ```
 
-`pluginScripts(type)` (`plugin_script_list.ts`) lists the scripts of enabled plugins. The first plugin to claim a name wins, and scripts that fail to read are skipped with a console warning.
+`pluginScripts(type)` (`plugin_script_list.ts`) lists the scripts of enabled plugins. Bundled plugins claim names first, then user plugins in id order; later claims and scripts that fail to read are skipped with a console warning.
+
+### Script settings
+
+Settings → Scripts → *script* builds a form from `settings.inputSchema`: a switch for `boolean`, a text field for `string`, with a folder picker for `format: "directory"`. The values are stored as strings, unencrypted, under `scriptSettings[<name>]` in `~/.kucedr/plugins/settings.json`. Hook scripts get them with each event; the other types do not read them.
 
 ## UI scripts
 
@@ -64,7 +71,7 @@ Example (`bootstrap/scripts/chart/manifest.json`, abridged):
 - expects a complete HTML document on **stdout** and exit code 0
 - on a non-zero exit, rejects with stderr (or `exited with code N`). Scripts validate their input and write a clear message to stderr; the agent sees it and can fix the input.
 - 10 s timeout, 2 MB output cap
-- the last 30 results are cached in memory by `(directory, name, input, theme)`. Failures are not cached.
+- the last 30 results are cached in memory by `(directory, plugin version, script version, name, input, theme)`. Failures are not cached.
 
 Minimal entry:
 
@@ -81,21 +88,21 @@ process.stdout.write(`<!doctype html><html><body>${input.text}</body></html>`);
 
 - calls `window.scripts.render(name, input, theme)` and re-renders when the app theme changes
 - `pluginScriptDocument()` (`document.ts`) adds, right after `<head>` (or at the top if there is no head):
-  - a CSP: `default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: https://tile.openstreetmap.org; font-src data:`
+  - a CSP: `default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:`
   - `:root { color-scheme; --<token>: <value>; … }` with the app's theme colors as CSS variables (`--background`, `--foreground`, `--ring`, …)
-- shows the result in `<iframe sandbox="allow-scripts" srcdoc>`. There is no same-origin access and no network apart from OpenStreetMap tiles. All JS and CSS must be inlined.
+- hands the document to `window.scripts.frame(html)`, which keeps the last 200 in memory and returns a `kucedr-script://frame/<id>` address that serves it with the same CSP as a header (`src/main/frames/`)
+- shows it in `<iframe sandbox="allow-scripts">`. There is no same-origin access and no network. All JS and CSS must be inlined, and images and fonts must be data URLs.
 - resizes the frame when the page posts `{ type: 'kucedr:script-height', height }` to its parent (clamped to 80–2000)
 
 ### Agent use
 
-When at least one UI script is enabled:
+Three actions of the `application` tool (`src/main/agent/tools/application/`) reach the UI scripts. A bot gets each as a tool of its own with the same name:
 
-- `addScriptsPrompt()` (`src/main/agent/system/system_add_scripts_prompt.ts`) adds a `# Scripts` section to the system prompt. It lists each script's name, title, description, fence, ref JSON, and instructions path, plus usage rules.
-- `run_builtin_tools.ts` adds two read-only tools:
-  - `load_script { name }` → returns `instructions.md`
-  - `run_script { name, input }` → renders once (light theme) to validate, then returns `{ ok, shown, script: PluginScriptRef }`
+- `script_list` → `{ name, title, description }` of each script
+- `script_load { name }` → `instructions.md`
+- `script_run { name, input }` → renders once (light theme) to validate, then returns `{ ok, shown, script: PluginScriptRef }`
 
-The chat shows a `run_script` result as a `PluginScriptCard`, which renders the frame from the tool call's `name` and `input`.
+The chat shows a `script_run` call as a `PluginScriptCard`, which renders the frame from the call's `name` and `input`.
 
 ### In markdown and documents
 
@@ -103,22 +110,26 @@ A fenced block whose language is a script's `fence` renders that script (`src/re
 
 ````markdown
 ```chart
-{"script": {"name": "chart", "version": "1.0.0", "plugin": "bootstrap", "pluginVersion": "1.4.0"}, "input": { … }}
+{"script": {"name": "chart", "version": "1.0.0", "plugin": "bootstrap", "pluginVersion": "1.6.0", "createdAt": "…"}, "input": { … }}
 ```
 ````
 
-`script` is a `PluginScriptRef` (`src/shared/plugin_script_ref.ts`): which script and plugin version produced the block, kept so stored content can be migrated when scripts change.
+`script` is a `PluginScriptRef` (`src/shared/plugin_script_ref.ts`): which script and plugin version produced the block, kept so stored content can be migrated when scripts change. A block that holds only the input is rendered too, and the editor adds the ref. The document toolbar's Insert script menu lists the scripts with a `fence`, and a script with an `inputSchema` gets a form (`Properties.tsx`).
 
 ## STORAGE scripts
 
-`forkSync(operation)` (`src/main/storage/fork.ts`) takes the **first** `STORAGE` script (`pluginScripts('STORAGE')[0]`) and runs it with `utilityProcess.fork`. Contract:
+`forkSync(operation)` (`src/main/backup/fork.ts`) runs the `STORAGE` script the user picked in the backup settings (`serviceId`) with `utilityProcess.fork`. Contract:
 
-- parent → child, one message: `{ operation: 'backup' | 'restore', provider, roots: [{ path, prefix }], protectedRoot }`
+- parent → child, one message: `{ operation: 'backup' | 'restore', provider, roots: [{ path, prefix, prune }], protectedRoot, vaultKey?, maxFileMb?, excludePatterns? }`
 - child → parent, one message on `process.parentPort`: `{ result }` or `{ error: string }`
 - the parent kills the child after the reply; an exit with no reply rejects
 
-`protectedRoot` is the Kucedr data folder. The script must never read or write its settings, providers, or storage subfolders. Bundled implementation: `bootstrap/scripts/backup-s3`.
+`protectedRoot` is the Kucedr data folder. The script must never read or write its protected subfolders, such as `settings`, `providers`, `storage` and the browser profiles; the bundled script's `instructions.md` lists them all. `prune` is true only when no other folder can store under the prefix, `vaultKey` opens files of the encrypted data folder for a backup with a passphrase, and `maxFileMb` and `excludePatterns` say which files to skip. Bundled implementation: `bootstrap/scripts/backup-s3`, see [BACKUP.md](../BACKUP.md).
+
+## VECTOR scripts
+
+Each enabled `VECTOR` script is a vector database to pick in the Knowledge settings; its API key is saved on the script's page, encrypted, in `~/.kucedr/providers/vector.json`. `forkVectorScript()` (`src/main/database/fork.ts`) runs it with the same message and reply contract: one message `{ operation: 'upload' | 'discard' | 'purge', provider: { apiKey }, indexName, generation?, … }`, one reply `{ result }` or `{ error }`. `upload` also gets `dimensions` and `records: [{ id, path, text, vector }]`; `purge` replies with `{ deleted }`. Bundled implementation: `bootstrap/scripts/vector-db`, see [KNOWLEDGE_VECTOR.md](../KNOWLEDGE_VECTOR.md).
 
 ## Bundled scripts
 
-`bootstrap/scripts`: `chart` (Recharts), `maps` (OpenStreetMap), `draw` (all `UI`), `backup-s3` (`STORAGE`), `vector-db` (`VECTOR`).
+`bootstrap/scripts`: `chart` (`UI`, Recharts), `backup-s3` (`STORAGE`), `vector-db` (`VECTOR`), and the hooks `pre-tool-log`, `post-tool-log`, `pre-model-log` and `post-model-log`.

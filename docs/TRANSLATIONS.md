@@ -1,6 +1,7 @@
 # Pluggable translations
 
-Status: plan, written 2026-12-07. Not built. Roadmap items: [7.3 and 7.4](roadmap/LANGUAGES.md),
+Status: plan, written 2026-12-07. Not built, except that a language picked in the native menu reaches the other open
+windows since 2026-12-20 (`AppChannels.languageChanged`); one picked in Settings does not. Roadmap items: [7.3 and 7.4](roadmap/LANGUAGES.md),
 and role labels for [10.17](roadmap/WORKSPACES.md) ([Workspace roles](ROLES.md)).
 
 Two features share one mechanism:
@@ -17,7 +18,7 @@ the starter roles, `WorkspaceRecord.role`, `listRoles`, `missingPlugins` and `se
 
 ## Decisions
 
-1. **"Mode" in the request means the workspace role** (roadmap 10.17, docs/ROLES.md). It does not mean agent modes in `src/main/agent/modes`. If agent modes should relabel too, confirm that before starting step 6.
+1. **"Mode" in the request means the workspace role** (roadmap 10.17, docs/ROLES.md). It does not mean agent modes, which were in `src/main/agent/modes` and were removed 2026-12-10.
 
 2. **New plugin kind: `languages`.** Each language code gets its own folder, which follows the existing rule in `pluginContents`:
    ```
@@ -36,7 +37,7 @@ the starter roles, `WorkspaceRecord.role`, `listRoles`, `missingPlugins` and `se
 
 4. **Conflicts.**
    - Plugins can only add new languages. The bundled codes are reserved, so a plugin that ships `languages/en` or `languages/it` fails validation.
-   - When two plugins ship the same code, the first in `scanPlugins()` order wins and the second is logged with `console.warn`. This is the same rule `listModes` uses.
+   - When two plugins ship the same code, the first in `scanPlugins()` order wins and the second is logged with `console.warn`. This is the rule `listModes` used until agent modes were removed.
    - Disabled plugins are left out completely, through `pluginDirs`.
    - A code must match `^[a-z]{2,3}(-[A-Z]{2})?$` and be the same as both the folder name and `manifest.id`.
 
@@ -179,7 +180,7 @@ Files:
   - `readPersistedLanguage` drops the en/it check.
   - The localStorage cache stores the effective code.
   - **The `useEffect([language])` no longer calls `window.app.setLanguage`. Only the picker's explicit choice writes the setting.** Without this change, the English fallback would overwrite a stored `fr`.
-  - The hydration and the two listeners move out of `AppProvider` into a module that every renderer entry imports: `main.tsx`, `Main.tsx`, `Voice.tsx` and `AppWindow.tsx`. App shell windows (`app.html`, `AppShell`) have no `AppProvider` today, so they would otherwise never switch language and would stay English once a plugin language is chosen.
+  - The hydration and the two listeners move out of `AppProvider` into a module that every renderer entry imports: `main.tsx`, `Main.tsx`, `Voice.tsx` and `AppWindow.tsx` (now `Main.tsx`, `Bots.tsx` and `AppWindow.tsx`; the Voice window was removed 2026-12-14). App shell windows (`app.html`, `AppShell`) have no `AppProvider` today, so they would otherwise never switch language and would stay English once a plugin language is chosen.
 - `pages/settings/pages/general/Page.tsx`:
   - `LANGUAGE_OPTIONS` comes from `languages`, with each language shown by its own name.
   - Remove `settings.language.en` and `.it` from both `main.json` files.
@@ -187,7 +188,7 @@ Files:
 Verify:
 - Pick Français: every open window relabels without a reload, including an app shell window, and keys the pack lacks show in English.
 - During a chat run, the other windows do not fetch translations again (watch the `app:translations` calls).
-- Switching from the native menu updates every window. Today none of them change.
+- Switching from the native menu updates every window. This works since 2026-12-20, app shell windows aside.
 - Disable the plugin: every window turns English, and `cat` of the settings file shows `language` is still `fr`. Re-enable it: French comes back.
 - Restart with `fr` selected: French shows once hydration finishes.
 

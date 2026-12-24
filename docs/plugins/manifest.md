@@ -14,18 +14,20 @@
   skills/<skill-id>/     SKILL.md and resources
   scripts/<script-id>/   manifest.json, instructions.md, built entry
   themes/<theme-id>/     manifest.json with light and dark tokens
+  channels/              manifest.json and its script: the plugin's one chat channel
 ```
 
 The folder name must equal the manifest `id` (for installed and bundled plugins; see [loading.md](loading.md)).
 
 ## Contribution kinds
 
-`PLUGIN_KINDS` in `src/shared/plugin_types.ts`: `apps`, `mcp`, `providers`, `skills`, `scripts`, `themes`.
+`PLUGIN_KINDS` in `src/shared/plugin_types.ts`: `apps`, `mcp`, `providers`, `skills`, `scripts`, `themes`, `channels`.
 
 `pluginContents()` (`src/main/plugins/plugins_contents.ts`) computes the contribution ids of each kind:
 
 - For `apps`, `mcp`, `skills`, `scripts`, and `themes`: every child **folder** of `<kind>/` is one contribution, sorted by name. Dotfiles and a top-level `README.md` are skipped. Any other file is an error (`<kind>/<name> must be a folder.`). See [themes.md](themes.md) for theme manifests.
 - `mcp/` also counts the keys of `mcp/servers.json`. An id that is both a folder and a `servers.json` key is an error.
+- `channels/` holds one channel, not a folder per channel. When `channels/manifest.json` exists, the contribution is the single id `channel`. See [CHANNELS.md](../CHANNELS.md).
 - `providers` is not a folder. It is `[<plugin id>]` when the manifest (plus `models/`, `services/`, and remote `mcp/*/manifest.json`) defines a provider, else empty. See [providers.md](providers.md).
 
 A plugin with no contributions at all is rejected: `A plugin must contain at least one contribution.`
@@ -43,10 +45,14 @@ Validated by `pluginManifestSchema` (`src/shared/plugin_manifest.ts`). The objec
 | `description` | yes | Non-empty. |
 | `author` | yes | Non-empty. |
 | `categories` | no | Array of non-empty strings, e.g. `["LLM"]`, `["SEARCH"]`, `["CORE"]`. |
-| `website` | no | Must be an `https://` URL. When missing, `pluginWebsites` (`src/shared/plugin_websites.ts`) supplies a default by id. |
+| `website` | no | Must be an `https://` URL. |
 | `minAppVersion` | no | Semver. The plugin fails to load if the app version is lower. |
 | `icon` | no | File name in `assets/`: `png`, `svg`, `jpg`, `jpeg`, or `webp`. Must exist and be ≤ 256 KB. |
 | `iconDark` | no | Same rules; shown in dark mode. |
+| `iconFullBleed` | no | Boolean: meant to let the provider icon fill its avatar with no padding; no screen reads it yet. |
+| `order` | no | Whole number, 0 or more. Rank of the provider in Settings → Providers and setup; connected providers come first, then lower first, providers without it last. |
+| `capabilities` | no | One to four of `read`, `write`, `external`, `spend`: what the tools of the plugin's remote MCP servers do. See [mcp.md](mcp.md). |
+| `retention` | no | Non-empty text on how the provider keeps the data it is sent. |
 | `settings` | no | `{ inputSchema: { type: "object", properties, required? } }`. See [settings.md](settings.md). |
 
 Provider fields are accepted as `unknown` here and validated later by `validateProviderManifest()` (`src/shared/providers/validation.ts`): `authentication`, `apiKeyUrl`, `baseUrl`, `modelsUrl`, `modelUrl`, `icon_dark_url`, `icon_light_url`, `instructions`, `models`, `mcp_servers`, `vector_databases`, `web_search`, `storage`.
@@ -85,8 +91,8 @@ Provider fields are accepted as `unknown` here and validated later by `validateP
 	"schemaVersion": 5,
 	"id": "bootstrap",
 	"title": "Bootstrap",
-	"version": "1.4.0",
-	"description": "Core plugin with the built-in apps, MCP servers, skills, and scripts.",
+	"version": "1.6.0",
+	"description": "Core plugin with the built-in apps, scripts, themes and skills.",
 	"categories": ["CORE"],
 	"author": "Harald Bregu",
 	"icon": "icon.svg",
@@ -100,7 +106,7 @@ Provider fields are accepted as `unknown` here and validated later by `validateP
 
 1. `manifest.json` exists and is valid JSON.
 2. Schema passes; issues are joined as `path: message`.
-3. Folder name equals `id` (skipped for staged installs, which pass `expectedId = null`).
+3. Folder name equals `id`. A staged install compares with the catalog id instead, or skips the check when it did not come from the catalog.
 4. `minAppVersion` ≤ app version.
 5. No symbolic links anywhere in the folder — **user plugins only**. Bundled plugins skip this because their script workspaces can contain npm `.bin` links.
 6. `icon` / `iconDark` exist under `assets/` and are ≤ 256 KB.
@@ -108,4 +114,4 @@ Provider fields are accepted as `unknown` here and validated later by `validateP
 8. The provider is built from manifest + `models/` + `services/` + remote `mcp/` and validated.
 9. Contribution ids are computed; at least one must exist.
 
-Per-contribution validation (apps, MCP, scripts, skills) runs only at install time, in `validatePluginContents()`. See [install.md](install.md).
+Per-contribution validation (apps, MCP, scripts, skills, themes, channels) runs only at install time, in `validatePluginContents()`. See [install.md](install.md).

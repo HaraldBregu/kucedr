@@ -1,5 +1,11 @@
 # Chat Home categories + Workspace / Formatted-text UI
 
+Status: plan, built 2026-11-09 and 2026-11-10, with differences. Categories, the chats in them and the
+collapsed state are kept in `categories.json` beside the chats since 2026-12-09, one file per workspace
+since 2026-12-10, not in the settings store. Full width is the `workspaceWideContent` setting, not
+localStorage. The styles of section 3 gave way to the editor's note style and reader themes on
+2026-12-04.
+
 Paths are relative to `src/`.
 
 ## 1. Chat Home: categories

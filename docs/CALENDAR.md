@@ -6,7 +6,7 @@ The live run on 2026-09-28 invoked all nine tools. Eight succeeded. `respond_to_
 
 ## Record the session
 
-Start with: “Start recording the Kucedr application screen with `screen_recorder` target `application`. Report its ID and path.” At the end, stop the recording by ID, call `screen_recorder_status` with `wait` true, and confirm `completed` and the WebM path.
+Start with: “Start recording the Kucedr application screen: call `application` with action `record_start`, source `screen`, and target `application`. Report its ID and path.” Choose **Allow once** on the permission card. At the end, call `application` with action `record_stop` and that ID, then with action `record_status` and `wait` true, and confirm `completed` and the WebM path.
 
 ## Discover and create
 
@@ -30,4 +30,4 @@ Start with: “Start recording the Kucedr application screen with `screen_record
 
 10. **`delete_event`** — “Call Google Calendar `delete_event` on `<SELF_EMAIL>` for `<EVENT_ID>` with `notificationLevel` `NONE`. Then call `search_events` for `Kucedr Calendar MCP test <RUN>` and confirm an empty result. Call `get_event` for `<EVENT_ID>` and report the deleted-resource result.”
 
-Report one result for each of the nine distinct Calendar tools. If a tool call fails with `unknown tool`, retry it through tool discovery and record both attempts.
+Report one result for each of the nine distinct Calendar tools. If a call fails because the tool is not loaded, have the assistant find it with `tool_search`, call it again, and record both attempts.

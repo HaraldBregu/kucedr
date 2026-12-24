@@ -1,6 +1,9 @@
 # Workspace roles
 
-Status: plan, written 2026-12-06. Not built. Roadmap item: [10.17](roadmap/WORKSPACES.md).
+Status: plan, written 2026-12-06. Not built. Roadmap item: [10.17](roadmap/WORKSPACES.md). Code it
+builds on has gone since: coding agents from plugins on 2026-12-07, agent modes and the separate skill
+and script tools (now `skill` and `application`) on 2026-12-10, and the `agent` tool of step 8 on
+2026-12-13.
 
 A role scopes a workspace to one job, for example Doctor, Personal trainer or Hacker. The
 workspace's runs see only the skills, MCP servers, apps, scripts and coding agents the role
@@ -171,7 +174,7 @@ Each step is checked with `npm run typecheck` plus manual checks in `npm run dev
 ### 14. Docs
 - New `docs/plugins/roles.md`, modelled on `modes.md`.
 - Add `roles` to the kinds in `docs/plugins/manifest.md:24` and `docs/plugins/README.md`. That list already lacks `agents` (not fixed here).
-- `docs/WORKSPACES.md`: the registry `role` field, the model order (override, then role, then global) and `setRole`. Its paths are already out of date (not fixed here).
+- `docs/WORKSPACES.md`: the registry `role` field, the model order (override, then role, then global) and `setRole`.
 - Mark 10.17 in `docs/roadmap/WORKSPACES.md`.
 - **Verify:** the links resolve.
 

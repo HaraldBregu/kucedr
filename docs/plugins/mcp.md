@@ -28,7 +28,7 @@ Parsed by `parseLocalMcpServer()` (`mcp_local_parse.ts`):
 | `command` | Required for stdio. |
 | `args` | String array. |
 | `env` | String → string object. |
-| `cwd` | String. |
+| `cwd` | String, resolved against the server folder. Defaults to that folder; for `servers.json` it is `mcp/`. |
 | `name` | Display name. |
 | `require_approval` | `always` or `never`. |
 | `enabled` | Boolean. |
@@ -44,4 +44,8 @@ Parsed by `parseLocalMcpServer()` (`mcp_local_parse.ts`):
 
 ## Plugin servers start on at install
 
-`pluginServerDisabled()` (`mcp_plugin_disabled.ts`) uses `pluginOwner(server.path)` to tag each plugin server with its `plugin` and force `enabled: false`. Only the user's own copy of a server's config can turn it on. Installing or updating the plugin saves that copy, enabled and with `require_approval: "always"`, for each server folder with an `mcp.json` (`enablePluginMcpServers()` in `mcp_plugin_enable.ts`), so its process starts right after the install to list its tools. A server the user already has, on or off, is left alone, and so is one of a disabled plugin. Entries of `servers.json` and servers of a plugin folder copied in by hand stay off.
+`pluginServerDisabled()` (`mcp_plugin_disabled.ts`) uses `pluginOwner(server.path)` to tag each plugin server with its `plugin` and force `enabled: false`. Only the user's own copy of a server's config can turn it on: in `~/.kucedr/mcp/servers`, or in `~/.kucedr/mcp/settings.json` for an http entry of `servers.json`. Installing or updating the plugin saves that copy, enabled and with `require_approval: "always"`, for each server folder with an `mcp.json` that has no copy yet (`enablePluginMcpServers()` in `mcp_plugin_enable.ts`), so its process starts right after the install to list its tools. A copy that already exists keeps its settings, on or off; an update points it at the plugin's new command and lists its tools again (`refreshPluginMcpServers()` in `mcp_plugin_refresh.ts`). Servers of a disabled plugin, entries of `servers.json`, and servers of a plugin folder copied in by hand stay off. Settings can switch on an http entry of `servers.json`, but not a stdio one, which has no folder to copy: give such a server its own folder. Removing the plugin deletes the copies that run from its folder.
+
+## Capabilities
+
+`capabilities` in the plugin manifest says what the tools of its remote servers do: `read`, `write`, `external` (send data out) or `spend` (cost money). They are added to the effects of each of those tools (`pluginTool()` in `src/main/agent/permissions/plugin.ts`), so the permission set for that kind of effect applies. Installing the plugin approves the capabilities it declares. When an update declares others, every call of its tools asks first and shows the change, until the user allows it always; a chat that came from a chat app never asks (see [CHANNELS.md](../CHANNELS.md)).

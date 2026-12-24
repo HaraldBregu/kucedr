@@ -1,6 +1,6 @@
 # Tool Implementations: Review & Fix Plan
 
-> **Status:** analysis, 2026-11-14. This is the third pass. [AGENT_TOOLS.md](AGENT_TOOLS.md) covered loading, discovery, execution, the prompt and subagents; this pass looks inside each built-in tool. Paths are relative to `src/main/`. Findings marked ✔ were re-checked in code by hand; the rest were verified by a reviewer reading the code, with node snippets where noted.
+> **Status:** analysis, 2026-11-14, implemented the same day (§5), with a fourth pass on 2026-11-18 (§6). This is the third pass. [AGENT_TOOLS.md](AGENT_TOOLS.md) covered loading, discovery, execution, the prompt and subagents; this pass looks inside each built-in tool. Paths are relative to `src/main/`. Findings marked ✔ were re-checked in code by hand; the rest were verified by a reviewer reading the code, with node snippets where noted. On 2026-12-10 the tools were merged into action-based ones (`create_image` is now part of `media`, the recorders of `application`, `update_user` of `profile`); the health check was removed 2026-12-02.
 >
 > **Rejected reviewer claim:** "`capability.ts` / `media_output_tool.ts` list deleted recorder tools". The recorder tool ids still exist; only their files were merged into `tools/system/recorder.ts`.
 
@@ -158,12 +158,12 @@ Ordered by risk. Each step stands alone.
 - **Version checks for profile `update_*` tools:** this needs store and IPC changes.
 - **`files/remove.ts` re-validation:** it isn't redundant; it catches swapped parent symlinks.
 - **Sharing the read loop:** one copy is async, the other sync.
-- **The gateway check in `readonly.ts`:** a test still references it.
+- **The gateway check in `readonly.ts`:** a test still references it. Removed 2026-12-10.
 - **Writes on vfat:** `chmod` there may fail with EPERM. Not handled.
 
 **Not run:** tests. Beyond the ones in [AGENT_TOOLS.md](AGENT_TOOLS.md), expect updates in the bash/process, patch, fetch and budget tests.
 
-**Not doing:** marking untrusted web text needs a prompt-format decision first, so it's tracked here rather than designed now.
+**Not doing:** marking untrusted web text needs a prompt-format decision first, so it's tracked here rather than designed now. Built 2026-11-27: web and MCP results reach the model inside an `untrusted_content` block (`runner/untrusted.ts`).
 
 ## 6. Fourth pass (2026-11-18)
 
@@ -189,18 +189,18 @@ Typecheck and eslint are clean. No tests were written or run. Each fix except th
 - **MCP `readOnlyHint` doesn't set `Tool.readOnly`:** deliberate, see the deviations in [AGENT_TOOLS.md](AGENT_TOOLS.md).
 - **Skill `allowed-tools` isn't enforced:** deliberate, see Phase 1 in [SKILLS.md](SKILLS.md).
 - **`bash` locks its working directory across runs:** it did before the access refactor too (C8).
-- **`run_script`:** no host-side input validation by design ([PLUGIN_SCRIPTS.md](PLUGIN_SCRIPTS.md)), and the 10 s spawn timeout bounds it. Its `READ` class is descriptive; only `paid` and `approval` are enforced.
-- **`RUNTIME_TOOL_KEYS` lacks `load_script`, `run_script` and `request_mcp_authorization`:** Settings never lists them. `AGENT_RUNTIME_TOOL_IDS` is an unused export.
+- **`run_script` (now the `script_run` action of `application`):** no host-side input validation by design ([PLUGIN_SCRIPTS.md](PLUGIN_SCRIPTS.md)), and the 10 s spawn timeout bounds it. Its `READ` class is descriptive; only `paid` and `approval` are enforced.
+- **`RUNTIME_TOOL_KEYS` lacks `load_script`, `run_script` and `request_mcp_authorization`:** Settings never lists them. `AGENT_RUNTIME_TOOL_IDS` is an unused export. Since 2026-12-10 the script tools are actions of `application`, which is in the list and in Settings, and since 2026-12-09 `ipc/agent.ts` uses the export.
 - **Exact-id `tool_search` for a loaded tool loads unrelated tools:** it doesn't. The ranker keeps `_` inside a term, so `create_image` is one token.
 - **A tool set to Ask never offers "always":** intended; change the setting instead.
 
 **Open**
-- **Screen capture targets.** `workspace` matches any window whose title contains "workspace", and both `workspace` and `application` fall back to the first window of any app. `recorder-tools.test.ts` pins the title match, so this needs a decision on what `workspace` means.
+- **Screen capture targets.** `workspace` matches any window whose title contains "workspace", and both `workspace` and `application` fall back to the first window of any app. `recorder-tools.test.ts` pins the title match, so this needs a decision on what `workspace` means. Done 2026-12-17: both record the window that shows the workspace, found by its id, and no longer fall back to the first window of any app.
 - **Run-start MCP authorization** leaves the new server's tools unloaded, so the model spends one `tool_search` turn.
-- **`run_task_now`** returns the task even when it is already running or no runner is registered (`tasks/tasks_fire.ts`).
-- **Profile JSON that fails to parse** makes `getUser` throw on every run through `profileStatus`. The soul and identity getters were reported the same and not re-read.
+- **`run_task_now`** (now the `run` action of `task`) returns the task even when no runner is registered (`tasks/tasks_fire.ts`). One that is already running is refused.
+- **Profile JSON that fails to parse** makes `getUser` throw on every run through `profileStatus`. The soul and identity getters were reported the same and not re-read. Gone 2026-12-05: the three profiles are Markdown files.
 - **Non-object JSON arguments** (`__parsed`) are stripped by zod, so an all-optional tool runs with defaults.
-- **MCP images** still don't reach the model, because tool results are text-only.
+- **MCP images** still don't reach the model, because tool results are text-only. Built 2026-12-22, for models that take images (`tools/mcp/images.ts`).
 
 **Lower-priority reports, read afterwards: no change needed**
 - **Voice error path** (`realtime_voice/tool_runtime.ts:217`): `runToolCall` only throws on abort. Any other error is shown to the user through `onError`.

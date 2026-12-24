@@ -6,31 +6,34 @@ This reference describes the current checkout; see [Development](DEVELOPMENT.md)
 
 ## Process and service boundaries
 
-| Layer                  | Responsibility                                                                                | Source                                     |
-| ---------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| Main entry and runtime | Single-instance lock, auth deep links, lifecycle, tray, shortcuts, scheduling, shutdown       | `src/main/index.ts`, `src/main/runtime.ts` |
-| Composition root       | Creates agent, coding, account, cloud-record, storage, terminal, window, and channel services | `src/main/bootstrap.ts`                    |
-| Main IPC               | Registers operations and validates access to privileged services                              | `src/main/ipc`                             |
-| Preload                | Exposes typed capabilities through Electron context bridges                                   | `src/preload/index.ts`                     |
-| Renderer               | React pages, settings, chat, voice, localization, and interaction state                       | `src/renderer/src`                         |
-| Shared contracts       | Types, IPC channel names, and serialization shared across processes and SDK                   | `src/shared`                               |
-| Bots                   | The bots' own harness, apart from the main agent's; see [Bots](#bots)                         | `src/main/bots`                            |
-| Agents daemon          | Runs bots' terminal programs and coding-agent turns apart from the app (not on Windows)        | `src/main/daemon`                          |
+| Layer | Responsibility | Source |
+| --- | --- | --- |
+| Main entry and runtime | Single-instance lock, account and plugin links, lifecycle, tray, shortcuts, scheduling, shutdown | `src/main/index.ts`, `src/main/runtime.ts` |
+| Composition root | Creates the agent, bot, coding, voice, app, account, cloud-record, backup, terminal, and window services | `src/main/bootstrap.ts` |
+| Main IPC | Registers operations and validates access to privileged services | `src/main/ipc` |
+| Preload | Exposes typed capabilities through Electron context bridges | `src/preload/index.ts` |
+| Renderer | React pages, settings, chat, voice, localization, and interaction state | `src/renderer/src` |
+| Shared contracts | Types, IPC channel names, and serialization shared across processes | `src/shared` |
+| Bots | The bots' own harness, apart from the main agent's; see [Bots](#bots) | `src/main/bots` |
+| Agents daemon | Runs bots' terminal programs and coding-agent turns apart from the app (not on Windows) | `src/main/daemon` |
+| Utility processes | Run coding-agent SDK turns, channels, and the backup and vector database scripts outside the main process | `src/main/coding/host/worker.ts`, `src/main/channels/start.ts`, `src/main/backup/fork.ts`, `src/main/database/fork.ts` |
 
 The renderer invokes preload methods rather than importing Node filesystem or provider SDKs.
 Main services publish state through the event bus and IPC. Window closure cancels associated
 agent/coding work and voice activity. Shutdown stops terminals and agent work, closes windows,
-settles backup operations, and then destroys cloud/account/channel services. What bots do in the
+settles backup operations, and then destroys the cloud-record and account services. What bots do in the
 agents daemon outlives the app and is followed again at the next start; see
 [Agents daemon](TERMINAL.md#agents-daemon).
 
 ## Agent execution
 
-`src/main/agent/agent.ts` coordinates sessions, run admission, cancellation, tasks, goals, and
-streamed responses. The runner in `src/main/agent/runner` builds model context and dispatches
-available tools. Main conversations, channel conversations, scheduled tasks, health runs,
-subagents, and voice sessions have explicit session categories and scheduling priorities.
-[Agent state, hooks and modes](AGENT_STATE.md) reviews run state and modes and proposes their refactor.
+`src/main/agent/chats.ts` coordinates sessions, run admission, cancellation, and streamed responses;
+`src/main/agent/agent.ts` builds the main agent on it, with channel chats and scheduled tasks. The
+runner in `src/main/agent/runner` builds model context and dispatches available tools. Main
+conversations, scheduled tasks, subagents, and voice sessions have explicit session categories and
+scheduling priorities; a channel conversation is a main one.
+[Agent state, hooks and modes](AGENT_STATE.md) is an earlier review of run state; agent modes have been
+removed since.
 
 Tools live under `src/main/agent/tools`; provider-specific text, speech, image, audio, video,
 embedding, and realtime adapters live under `src/main/models`. MCP servers provide additional
@@ -81,21 +84,26 @@ wakes reach a chat through `src/main/chats.ts`, which picks the harness the chat
 
 ## Knowledge, memory, and RAG
 
-Workspace instruction files include `AGENTS.md`, `BOOTSTRAP.md`, `HEALTH.md`, `IDENTITY.md`,
-`SOUL.md`, and `USER.md`. The standalone memory module stores its configuration and
-UUID-named Markdown run snapshots and consolidated `MEMORY.md` under `~/.kucedr/memory`; the memory processor reads these snapshots instead of the session store. Conversation history and memory remain separate from the
-searchable RAG index.
+The profile files `IDENTITY.md`, `SOUL.md`, and `USER.md` live in `~/.kucedr/system` and go into the
+prompt of the main agent's chats. A first run also writes `BOOTSTRAP.md`, a one-time setup workflow, to
+the default workspace folder; it is not put in the prompt, and the `profile` tool deletes it when setup is
+complete.
+
+The standalone memory module stores its configuration and UUID-named Markdown run snapshots and
+consolidated `MEMORY.md` under `~/.kucedr/memory`; the memory processor reads these snapshots instead of
+the session store. Each bot has a memory of its own in `memory/bots/<id>`. Conversation history and memory
+remain separate from the searchable RAG index.
 
 RAG configuration selects source folders, an embedding provider/model, a vector database, and
-an index name. Indexing validates source paths, rejects symlinks and unsafe content, reads
-bounded UTF-8 text, and chunks it with exact source ranges and bounded overlap. Local SQLite is
-available independently of remote databases. Embedding access requires recipient-bound consent;
+an index name. Indexing validates source paths, skips symlinks and files that hold credentials, reads
+bounded text from UTF-8, HTML, PDF, and Office files, and chunks it with exact source ranges and bounded
+overlap. Local SQLite is available independently of remote databases. Embedding access requires recipient-bound consent;
 remote mirroring separately requires consent for plaintext chunks, paths, and vectors.
 
 `rag_index.ts` reuses unchanged source embeddings, optionally uploads a remote generation, and atomically maintains the local SQLite
-index. `rag_search.ts` embeds the query and searches local vectors, returning source paths,
-line ranges, checksums, timestamps, text, and scores. The `knowledge` tool returns these
-results as evidence, or an explicit limitation/abstention when disabled or empty. Local vector
+index. `rag_search.ts` embeds up to three phrasings of a query, ranks local chunks by vector and by
+keyword, and merges the rankings, returning source paths, line ranges, checksums, timestamps, text, and
+scores. The `knowledge` tool returns these results as evidence, or an explicit limitation/abstention when disabled or empty. Local vector
 search therefore still involves the selected embedding service for each query. The current
 tool is not an automatic cited-wiki compiler. Provider adapters preserve input order, use document/query task modes, reject malformed vectors and silent truncation, and bound request batches. Published manifests track embedding recipients and source folders separately for each index; searches reject stale selections. Manual and cron runs use one cancellable coordinator with status and timezone-aware scheduling while the app is running.
 
@@ -107,49 +115,64 @@ Chromium state and crash dumps uses Electron's own platform-specific paths. An a
 repository uses `~/.kucedr_debug` and a `Kucedr_debug` folder for its Electron runtime data instead,
 so it shares neither data nor the single-instance lock with an installed app.
 
-| Profile path         | Purpose                                                                    |
-| -------------------- | -------------------------------------------------------------------------- |
-| `settings/`          | App, agent, RAG, task, account, and integration configuration              |
-| `providers/`         | Provider manifests and saved model, database, search, and storage settings |
-| `memory/`            | Memory configuration, run snapshots, processing state, and `MEMORY.md`     |
-| `workspace/`         | Default agent working directory and personalization Markdown files         |
-| `sessions/`          | Conversation/session persistence                                           |
-| `agents/`            | Socket and token of the agents daemon                                      |
-| `skills/`            | Installed skill instructions                                               |
-| `apps/`              | Managed application files and per-app data                                 |
-| `library/`           | Default generated media, recordings, browser screenshots/PDFs, and imported files |
-| `rag/vectors.sqlite` | Local RAG vectors and source records                                       |
+| Profile path | Purpose |
+| --- | --- |
+| `settings/` | App, agent, bot, channel, task, account, workspace, and permission settings |
+| `providers/` | Provider manifests the user adds, and saved model, database, search, and storage settings |
+| `plugins/` | Installed plugins and their settings |
+| `mcp/` | Configured MCP servers, local server folders, and the known tools of each server |
+| `system/` | Profile files: `IDENTITY.md`, `SOUL.md`, and `USER.md` |
+| `memory/` | Memory configuration, run snapshots, processing state, `MEMORY.md`, and each bot's memory |
+| `workspace/` | Folder of the default workspace, the agent's working directory; other workspaces use a folder the user picks |
+| `sessions/` | Conversation/session persistence |
+| `attachments/` | Attached files with no path of their own, such as pasted images, until their chat is deleted |
+| `agents/` | Socket and token of the agents daemon |
+| `coder/` | Coding-agent projects and sessions, and each agent's own home and sign-in, except Claude's account sign-in on macOS, which is in the Keychain, and the sign-ins OpenCode shares with the `opencode` command |
+| `terminal/` | Files that connect terminal programs to the app |
+| `browser/` | Browser pane tabs, history, bookmarks, and saved passwords, with a folder per workspace |
+| `skills/` | Installed skill instructions |
+| `apps/` | Managed application files and per-app data |
+| `library/` | Default generated media, recordings, browser screenshots/PDFs, and imported files |
+| `rag/` | Knowledge configuration and `vectors.sqlite`, the local vectors and source records |
+| `storage/` | Folder backup settings and state |
+| `proposals/` | File changes a scheduled task proposes, until they are accepted or discarded |
+| `sealed/<id>/` | A sealed case's own memory, knowledge index, library, and case log |
+| `logs/` | App log and run, tool, and event records |
+| `cache/` | Fetched model lists |
+| `sandbox/`, `readonly/` | Temporary files of sandboxed commands |
 
 Model, database, and search API keys are encrypted with secure device storage in
-`providers/settings.json`; keys saved as entered by earlier versions are encrypted the first time
+`providers/settings.json`, or in `plugins/settings.json` for a provider whose plugin has a key
+setting; keys saved as entered by earlier versions are encrypted the first time
 they are read. Storage secret keys use secure device storage. Account sessions are encrypted when secure
-storage is available, otherwise retained only in memory. Do not assume the entire profile is
-encrypted. See [Account and Cloud Architecture](CLOUD.md) for account binding and backup scope.
+storage is available, otherwise retained only in memory. Chats, memory, and other parts of the profile
+are encrypted on the device by default, but not all of it: see
+[Data on this device](../SECURITY.md#data-on-this-device) for what is covered and
+[Account and Cloud Architecture](CLOUD.md) for account binding and backup scope.
 
 ## Account, backup, and external services
 
 Account authentication and cloud records use provider-neutral ports with Supabase adapters in
 `src/main/cloud`. Their environment configuration belongs to the distributor/main process.
-Folder backup independently uses a user-selected S3-compatible provider through
-`src/main/storage`; account sign-in is not required. Backup and restore retain unmatched files
-and are not bidirectional synchronization. Vector database configuration belongs to RAG and
+Folder backup (`src/main/backup`) independently runs a `STORAGE` plugin script against the storage
+provider the user selected, S3-compatible with the bundled script; account sign-in is not required.
+A backup deletes stored files that are gone from their folder, and a restore keeps unmatched local
+files; neither is bidirectional synchronization. Vector database configuration belongs to RAG and
 does not configure folder backups.
 
-## Embedded apps, SDK, CLI, and website
+## Plugins, embedded apps, and website
+
+Plugins bring apps, MCP servers, providers, skills, scripts, themes, and channels.
+`src/main/plugins` installs them from the plugin catalogue or a folder and lists what each one
+contributes; only `bootstrap` and `kucedr` ship with the app. See [Plugins](PLUGINS.md).
 
 Managed apps are discovered and loaded by `src/main/apps`. Registered external debug folders
 execute from their selected location rather than being copied into managed storage. App entry
-validation and resource protocols constrain file access; installed apps keep their own data.
+validation and resource protocols constrain file access; installed apps keep their own data. The
+bridge an app can call is described in [Apps](APPS.md).
 
-The SDK in `packages/sdk` exposes typed embedded bridges and a separate `connect()` HTTP client.
-The latter defaults to `http://127.0.0.1:8765`, uses a bearer token, and expects a compatible server.
-The current desktop runtime does not start that SDK server or generate its token. SDK smoke tests
-use a test server and do not prove a desktop HTTP endpoint exists. Embedded app integration is
-documented in the [SDK README](../packages/sdk/README.md).
-
-The [CLI](../packages/cli/README.md) launches the desktop app, installs plugins, and provides a
-terminal UI. It is independently packaged from Electron and the SDK. The website is developed
-and released from its own repository, [kucedr-web](https://github.com/HaraldBregu/kucedr-web).
+The website is developed and released from its own repository,
+[kucedr-web](https://github.com/HaraldBregu/kucedr-web).
 
 ## Security boundaries
 
@@ -168,6 +191,5 @@ storage policies independently of client checks; see [Supabase](SUPABASE.md) and
 
 Verify architecture changes across main services, shared contracts, preload bridges, IPC, and
 renderer consumers. Run the relevant tests and `npm run typecheck:app` for code changes.
-Documentation-only changes should verify source references and relative links. The CI and
-Electron release workflows run automatically; the npm publish definition is still
-`.yml.disabled`.
+Documentation-only changes should verify source references and relative links. Checks and releases
+run in one workflow, `.github/workflows/pipeline.yml`.

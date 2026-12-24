@@ -2,12 +2,12 @@
 
 > **2026-12-13:** the `agent` tool was removed on the owner's request. The chat agent and bots on a model can no longer start, steer or read coding sessions; a coding agent is reached only by a bot that runs on it ([Bots](roadmap/BOTS.md), 28.22). Since 2026-12-22 the main agent can read such a bot's chats and stop or steer its work through the `bot` tool. Settings › Coding, the harness adapters, the folder queue and Activity stay. What follows describes the tool as it was.
 >
-> **2026-12-16:** the ACP adapter described in the first sections is gone too. The five coding agents (Claude, Codex, Cline, Pi and, since this date, OpenCode) run through their own SDKs or servers, Factory Droid has none, and Settings › Coding shows the version of the installed `claude`, `codex` and `opencode` programs. The dated sections further down are the current record.
+> **2026-12-16:** the ACP adapter and the harness manifests described in the first sections are gone too; the agents are listed in `src/main/coding/harnesses.ts`. The five coding agents (Claude, Codex, Cline, Pi and, since this date, OpenCode) run through their own SDKs or servers, Factory Droid has none, and Settings › Coding shows the version of the installed `claude`, `codex` and `opencode` programs. The dated sections further down are the current record.
 
-Status: proposal, 2026-11-26, reworked 2026-12-04. Steps 2–6 built 2026-12-04 with Codex, checked
+Status: built but for step 1, and partly replaced since (see the notes above). Proposed 2026-11-26, reworked 2026-12-04. Steps 2–6 built 2026-12-04 with Codex, checked
 with a fake harness and a production build, not run in the app. Step 8 built the same day for Claude
-Agent, OpenCode and Cline, checked against a fake ACP agent, not run with a real one. Steps 1 and 7
-open (see [Implementation order](#implementation-order)). Roadmap items
+Agent, OpenCode and Cline, checked against a fake ACP agent, not run with a real one. Step 7 built
+2026-12-08, step 1 open (see [Implementation order](#implementation-order)). Roadmap items
 20.1, 20.2, 20.5–20.9 and 20.11 ([roadmap/CODING.md](roadmap/CODING.md)) and the Activity page
 (3.36, [roadmap/EXPERIENCE.md](roadmap/EXPERIENCE.md)).
 
@@ -33,14 +33,16 @@ agent starts a coding session, keeps talking to the user, and reports when the s
 
 ## What exists today
 
+This is the state of 2026-12-04, before the plan was built.
+
 - `src/main/coding` is the back end of the hidden coding page: a `Coder` service, a session
   store and journal, sealed credentials and per-harness home folders. All of it is kept.
 - `src/main/coding/harness` defines `CodingHarness`. [protocols.ts](../src/main/coding/harness/protocols.ts)
   maps a protocol ID to an adapter, and only `app-server` exists.
 - [harnesses.ts](../src/main/coding/harnesses.ts) lists harnesses from manifests with
   `modelsFor('coding-agent')`. Codex is the only one (`resources/plugins/openai/models/codex`).
-- Codex is launched with flags hard-coded in [rpc.ts](../src/main/coding/harness/rpc.ts), from a
-  binary found in the app's `node_modules` ([executable.ts](../src/main/coding/harness/executable.ts)).
+- Codex is launched with flags hard-coded in `harness/rpc.ts`, from a
+  binary found in the app's `node_modules` (`harness/executable.ts`).
 - The main agent has no way to call any of this. The closest precedent is the `process` tool
   ([process.ts](../src/main/agent/tools/core/process.ts)): background bash processes in a registry
   owned by the chat, polled with a wait, stopped with their process tree.
@@ -131,8 +133,9 @@ signed-in check, refreshed on catalog change and connect or disconnect, comes wi
   `bash` cannot be checked path by path, so a command whose folders lie inside a held folder
   always asks first, and no standing or timed grant skips that question. Without anyone to ask,
   such as in a scheduled run, it is denied. Read-only sessions hold nothing.
-- **Killed when the app quits** and when the chat is deleted; a bot's turn goes on in the
-  [agents daemon](TERMINAL.md#agents-daemon) when the app crashes. The journal stays. While a session
+- **Killed when the app quits**, but since 2026-12-07 not when the chat is deleted; a bot's turn goes on in the
+  [agents daemon](TERMINAL.md#agents-daemon) when the app crashes. The journal stays, but
+  a bot's chat that is deleted takes its session and log with it. While a session
   works the quit asks first, and Keep running hides the app until it is done.
 - **Resumable later.** After a restart, `send` to a stored session resumes it through the
   harness's native session ID.
@@ -218,7 +221,7 @@ the user's own approval settings for it apply. Settings > Coding says which one 
 
 ### `app-server` (Codex)
 
-Exists ([app_server.ts](../src/main/coding/harness/app_server.ts)). Changes:
+Exists (`harness/app_server.ts`; since 2026-12-08 in [agents/codex.ts](../src/main/coding/agents/codex.ts)). Changes:
 
 - Launch arguments come from the manifest.
 - On `fileChange` completion, the adapter reads the item's changes, so `changedFiles` can be
@@ -271,7 +274,8 @@ permission. So:
   main agent's bash can't read harness sign-ins. API keys go through the protocol where it supports
   that (Codex does). Where only an environment variable works (`apiKeyEnv`), Settings > Coding says that
   commands the harness runs can see the key.
-- **Privacy Mode** blocks every harness (`requireUnrestrictedNetwork`), and the tool says so.
+- **Privacy Mode** blocks every harness (`requireUnrestrictedNetwork`), and the tool says so. The
+  mode is switched off since 2026-12-04.
 - **Budget:** a session doesn't count as a paid call. The harness spends the user's own
   subscription or key, and the card shows the harness name. Each wake turn is one normal model call.
 
@@ -377,7 +381,9 @@ Aider has no protocol and is not covered.
 Each has a recommendation, used above unless changed:
 
 - **Bundled vs user-installed harnesses.** Recommended: only Codex bundled; other harnesses are
-  installed by the user and found on `PATH`, with their manifests shipped in the app.
+  installed by the user and found on `PATH`, with their manifests shipped in the app. As built: Cline and
+  Pi run from their SDKs in the app; Claude, Codex (since 2026-12-15) and OpenCode from the user's
+  installed programs.
 - **Own home or the user's.** Recommended: per manifest. Use a separate home where the harness
   supports it, so the user's own auto-approve settings don't apply inside Kucedr; otherwise say that
   they do.
@@ -392,7 +398,7 @@ Each has a recommendation, used above unless changed:
 ## Built 2026-12-04
 
 - `CodingSessions` ([background.ts](../src/main/coding/background.ts)) and the `coding` tool, with the
-  Activity page (`src/renderer/src/pages/activity`), Settings > Coding
+  Activity page (`src/renderer/src/pages/activity`, since the same day a popover in the navigation bar), Settings > Coding
   (`src/renderer/src/pages/settings/pages/coding`), Ask approvals with an OS notification, and the wake
   turn (`onSettled` in [bootstrap.ts](../src/main/bootstrap.ts), an internal message to `Agent.send`,
   and `agent:run-started` so an open chat shows the reply live).
@@ -401,16 +407,17 @@ Each has a recommendation, used above unless changed:
 - Not built: the approval card in the chat (approvals are on the Activity page and in the OS
   notification only), the session result card (the wake turn's reply stands in for it), `coding` in
   Settings > Tools, Auto (hidden until step 1), and recent sessions surviving a restart (the Activity
-  page lists this run's sessions, at most 20 finished).
+  page lists this run's sessions, at most 20 finished). Built since: Auto as Full access and sessions kept over a
+  restart (2026-12-07), approvals in a bot's chat (2026-12-13).
 
 ## ACP built 2026-12-04
 
-- [acp.ts](../src/main/coding/harness/acp.ts) uses the official `@agentclientprotocol/sdk`, pinned
+- `harness/acp.ts` (removed later the same day, when the agents moved to SDKs) uses the official `@agentclientprotocol/sdk`, pinned
   to 2.8.0, instead of hand-written framing. It speaks stable ACP v1: `initialize` without file or
   terminal capabilities, `session/new`, `session/load` (replayed updates dropped), `session/prompt`,
   `session/cancel`; permission requests go through Ask and pick `allow_once` or a reject option;
   read-only sessions reject without asking.
-- The agents come from the ACP registry: [acp_agents.ts](../src/main/coding/acp_agents.ts) holds
+- The agents come from the ACP registry: `acp_agents.ts` holds
   Claude Agent, OpenCode, Cline, Cursor, Factory Droid and Oh My Pi with their command, arguments, any fixed environment and install hint. Oh My Pi is not in
   the registry; its `omp acp` comes from its README. Only agents the user
   installed run: the command is looked up on the login-shell `PATH`, and nothing is downloaded with
@@ -452,8 +459,8 @@ are gone.
   streaming input, Pi `steer`, Cline's pending user message. The worker reports whether the agent
   took it; one that comes as the turn ends is refused, and `send` then waits for the turn to end and
   runs the text as the next turn. The session log shows a taken correction as a user message.
-- **Codex** runs over its bundled `codex app-server`, with the granular approval policy of its
-  experimental API (the codex version is pinned). Ask: `workspace-write` sandbox; a command the
+- **Codex** runs over the `codex app-server` of the program installed here (a bundled, pinned one until
+  2026-12-15), with the granular approval policy of its experimental API. Ask: `workspace-write` sandbox; a command the
   sandbox refuses, such as a write outside the folder, comes to Activity as a request, and so do the
   model's own requests for more access. With `on-request` such a command was dropped silently,
   unasked and unlogged. Read only: `read-only` sandbox; a refused command is declined at once and
@@ -461,8 +468,8 @@ are gone.
   is mapped to the nearest level the model supports, and the model list comes from `model/list`.
 - **Claude** gets Claude Code's own system prompt (the `claude_code` preset: without one the SDK
   sends an empty prompt) and the project's `CLAUDE.md` files read as text, up to the home folder.
-  Project settings, hooks and permission rules stay off. `AskUserQuestion` is reported as a question
-  and declined. The run ends when Claude reports idle with nothing left to read: the conversation is
+  Project settings, hooks and permission rules stay off. `AskUserQuestion` is reported as a question,
+  answered in the bot's chat when the user is there (since 2026-12-13) and declined otherwise. The run ends when Claude reports idle with nothing left to read: the conversation is
   closed then, because its CLI would otherwise wait up to ten minutes for a background shell. Its
   tools are set by Kucedr: the coding ones (read, search, edit, write, bash, subagents, tasks, web);
   Workflow, ScheduleWakeup, worktrees and the like start work Kucedr cannot see or end. Commands run
@@ -497,8 +504,8 @@ controls each one from Activity.
   `queued` and starts by itself when that turn ends, oldest session first; `waitsFor` names the
   session ahead. This covers `start` and `send` to an idle session. `send` to a queued session adds
   the text to the waiting turn. `stop` takes it out of the queue, and Continue or `send` puts it
-  back. Nothing starts by itself after a restart: a queued session loads as stopped and keeps its
-  instruction. There is no limit on how many sessions run at once.
+  back. After a restart a queued session keeps its place and starts once its folder is free. A bot's
+  sessions share the workspace's files and never queue (since 2026-12-14). There is no limit on how many sessions run at once.
 - **Distribution.** The `agent` tool is loaded in every main chat with a signed-in agent, no longer
   found through `tool_search`. Its description tells the model to split a job into independent
   tasks, one session each, and to spread them using `running`, the count of sessions each agent
@@ -596,9 +603,5 @@ Found by an audit of all bots and checked by reading and typecheck, most of it n
   (`CodingSessions`).
 - Sessions do not survive a quit that goes ahead, a bot's turn apart; a stored session can be resumed
   with `send`.
-- ACP is young and its adapters are early. Resume support varies by harness.
-- Harnesses with terminal-only sign-in must be signed in outside the app until area 14.
-- The model may delegate small edits, which is slower and spends the user's harness quota. The tool
-  description keeps small edits on the built-in tools.
 - Codex in Ask mode runs commands inside its sandbox without asking; it asks only when the sandbox
   refuses one or the model wants more access.

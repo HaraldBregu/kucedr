@@ -91,8 +91,8 @@ Verify: behavior unchanged. Compare the `run_started.tools` event and the system
 
 ## Current state
 
-- `filterEligibleTools` in `run_stream.ts` is the single pipeline: `filterTools` (`toolsAllow`/`toolsDeny`) → `extension.allows` (modes) → `filterProfileTools` (settings) → `isAgentToolAllowedForProfile` (per-profile allowlist).
-- `list_skills`, `load_skill` and `tool_search` are created outside that pipeline, so `toolIdEnabled` in `run_stream.ts` applies the same allow/deny, settings and profile checks to them by id.
-- **Tasks profile** (runs unattended, never prompts): `filterProfileTools` also drops tools set to `ask` and tools whose capability requires approval; MCP tools whose default is `ask` are treated as `allow` (`getAgentProfileTool`); scheduled runs deny the task-mutation tools (`SCHEDULED_TASK_TOOLS_DENY` in `agent.ts`).
-- Task tools are preloaded when the message mentions tasks or schedules (`requestedTaskTools`); otherwise they load through `tool_search`.
-- The MCP loader reads the persisted catalog once per run. There is no mid-run `onChanged` update; the list changes only through MCP authorization recovery.
+- `filterEligibleTools` in `run_stream.ts` is the single pipeline: `filterTools` (`toolsAllow`/`toolsDeny`) → `filterProfileTools` (settings) → `isAgentToolAllowedForProfile` (per-profile allowlist).
+- `skill` and `tool_search` are created outside that pipeline, so `toolIdEnabled` in `run_stream.ts` applies the same allow/deny, settings and profile checks to them by id.
+- **Tasks profile** (runs unattended, never prompts): `filterProfileTools` also drops tools set to `ask` and tools whose capability requires approval; since 2026-12-07 that includes MCP tools whose default is `ask`; in a scheduled run the `task` tool can only list tasks (`tools/tasks/task.ts`).
+- Since 2026-12-22 only the core tools start loaded (`CORE_TOOL_IDS` in `run_stream.ts`), with the agent's own tools and those of an MCP server set to `defer_loading: false`; every other tool, `task` included, loads through `tool_search`, and no words in a message preload one.
+- The MCP loader reads the persisted catalog at the start of a run and again after a sign-in made there. Since 2026-12-22 it also reads it when a message sent during the run is delivered and after a `plugin_tool` call (`refreshMcp` in `run_stream.ts`). There is no `onChanged` update.

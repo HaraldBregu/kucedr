@@ -1,6 +1,6 @@
 # Agent Turn — Analysis & Changes
 
-> **Status:** analysis done on 2026-11-10. Implementation of the five items in "Order of work" started on 2026-11-11; see "Current state" at the end for what landed.
+> **Status:** analysis done on 2026-11-10. Implementation of the five items in "Order of work" started on 2026-11-11; see "Current state" for what landed, and rounds 2–5 after it. Since 2026-12-22 the run context, the memory and the app's notes are in the system prompt ([PROMPT_CACHE.md](PROMPT_CACHE.md#memory-back-in-the-system-prompt-2026-12-22)), and only a core set of tools is attached at the start.
 
 ## Scope
 
@@ -38,7 +38,7 @@ Consequences:
 2. **Long sessions sat at a context cap that was too low.** Models picked from a provider's live list (OpenRouter, iteraCompute) are not in the catalog, so `findModel` returned nothing and the run fell back to a 128K window and 8,192 output tokens. On `openrouter/~deepseek/deepseek-flash-latest` input never exceeded 99K tokens and 58% of calls were above 80K, while the same model on the native provider reached 318K. The estimator counts 3 bytes per token, so the usable budget was roughly 90K real tokens.
 3. **Model round trips.** Each turn costs about 9 s and re-sends the whole context. `tool_search`-only turns were 9% of all turns historically and 3% after `bash`, `search_web` and `fetch_web_page` were preloaded on 2026-11-09; 13% of recent runs still started with one. The most-searched remaining tools were `use_web_browser`, `process`, `run_task_now` and the three `create_*` tools. 14 runs (4%) hit the 32-turn cap doing ordinary work, one `bash` call per turn.
 4. **Reasoning effort was dropped for most providers.** It was forwarded only for openai, anthropic, xai, openrouter, cohere and zai. For deepseek the two flags that would send it (`reasoningEffortEnabled`, `thinkingModeEnabled`) are never set, so those runs thought at the provider default on every turn. One trace shows a 69 s turn whose only output was a `tool_search` call.
-5. **MCP connections are opened and closed per run.** The first call to a server in a run took a median 1.3 s against 0.17 s for later calls (61 calls, small sample).
+5. **MCP connections are opened and closed per run.** The first call to a server in a run took a median 1.3 s against 0.17 s for later calls (61 calls, small sample). Connections are kept between runs since 2026-12-08.
 
 ## Findings: correctness
 
@@ -77,7 +77,7 @@ Landed on 2026-11-11:
 
 - **Stable prefix.** The clock moved out of `addBasePrompt` into `system/clock.ts` and is appended last by `buildSystemPrompt`. `run_stream.ts` builds the prompt once per tool set and reuses it across turns, so the clock and the directory listing are fixed for the run. The clock is therefore the run's start time, not the turn's.
 - **Cached tokens.** `LlmUsage.cachedTokens` is filled by all six adapter paths and written to `model_call_end` in `run.jsonl`. The Anthropic requests send top-level `cache_control`.
-- **MCP hint.** A named server's tools are preloaded next to the built-ins; the hint no longer removes or hides anything, and the "<word> mcp" branch is gone.
+- **MCP hint.** A named server's tools are preloaded next to the built-ins; the hint no longer removes or hides anything, and the "<word> mcp" branch is gone. Since 2026-12-22 it preloads nothing and only offers the sign-in of a server that has not listed its tools.
 - **Context budget.** Results of the current turn are omitted oldest first and only while that turn does not fit. `resolveContextWindow` reads the window from the provider's live model list when the catalog has none (one lookup per provider per app run).
 - **Timeout.** Ten minutes without any event, paused while waiting on `ask`, MCP authorization or a permission prompt, and reported as `timeout`.
 - **Small ones.** Undo history is kept in memory for the ten main chats used last; effort is sent to deepseek as `reasoning_effort`; provider errors with status 429 or 5xx are no longer classified as context overflow; a hook whose required boolean is off is not spawned.
@@ -90,9 +90,9 @@ Automatic compaction now summarizes older turns for model requests and preserves
 
 Not done:
 
-- Cross-run caching of the history. The first turn of each run still misses, because three things in the system prompt can change between runs: the clock (always), the directory listing (when files were added) and the memory block (when the memory module updated it). All three would have to move behind the history, as context attached to the newest message.
-- Correctness item 7. The cumulative `argsText` on `tool_call_args_delta` is part of the event type the SDK package exports, so dropping it is an API change for apps.
-- The 8,192 output default for live-list models, the 3-bytes-per-token estimator, and the remaining tools, skills and MCP points above.
+- Cross-run caching of the history. The first turn of each run still misses, because three things in the system prompt can change between runs: the clock (always), the directory listing (when files were added) and the memory block (when the memory module updated it). All three would have to move behind the history, as context attached to the newest message. Done 2026-11-12 ([PROMPT_CACHE.md](PROMPT_CACHE.md), step 2). Since 2026-12-22 they are in the system prompt again, with the date in place of the clock and a copy of the memory held for each chat.
+- Correctness item 7. The cumulative `argsText` on `tool_call_args_delta` is part of the event type the SDK package exports, so dropping it is an API change for apps. Done 2026-12-03 for chat runs ([2.10](roadmap/PERFORMANCE.md)); the SDK was removed the day after.
+- The 3-bytes-per-token estimator, the order in which the 64-tool MCP cap fills, and a `tool_search` by description that loads up to 5 tools. Since 2026-11-12 a live-list model gets the output maximum its list gives, up to 32,768, instead of 8,192. The other tools, skills and MCP points above were done later or found harmless in round 3.
 - Tests for the timeout, undo history, hook check, deepseek effort and error classification.
 
 Tests: the five that encoded the old behaviour were updated (`system-prompt`, `run-discovery`, `run-stream-prompt`, `llm-nonstream`) and two were added (current-turn trimming in `run-model-context-budget`, the live-list window in `models/context`). Compared with the commit before this work, these changes add no failures to the main suite. 56 of its files still fail for reasons that predate this work or come from other changes.
@@ -142,8 +142,8 @@ Not worth doing: session persistence, settings and memory reads, startup, MCP st
 
 ### Landed (2026-11-12)
 
-- **Batching.** The `## Tools` section asks for independent tool calls in one response. Running read-only tools at the same time was not done: tool time is under 1 s on average, so the saving comes from having fewer turns, not from concurrency.
-- **Preloading.** `use_web_browser`, `process`, `create_image`, `create_video` and `create_sound` are now in the required set in `run_stream.ts`.
+- **Batching.** The `## Tools` section asks for independent tool calls in one response. Running read-only tools at the same time was not done: tool time is under 1 s on average, so the saving comes from having fewer turns, not from concurrency. Built 2026-12-03 ([2.15](roadmap/PERFORMANCE.md)).
+- **Preloading.** `use_web_browser`, `process`, `create_image`, `create_video` and `create_sound` are now in the required set in `run_stream.ts`. Since 2026-12-22 only `process` of these is.
 - **Run context.** `buildRunContext` (`system/system_build_run_context.ts`) builds the filesystem listing, the clock and memory once per run. `attachRunContext` (`runner/run_attach_context.ts`) adds it as the first text block of the run's user message in the request only, so it is never saved to the history. `buildSystemPrompt` now takes a `runContext` flag. `run_stream` passes `false`, so the system prompt and the earlier history stay identical from run to run. Realtime voice keeps the default and is unchanged. **Correction (same day):** the previous user message then renders without its block on the next run. Providers that only reuse a prefix that ended an earlier request (Anthropic, OpenAI GPT-5.6+, DeepSeek) therefore still miss on turn 1. Only fixed-interval caching benefits. The fix, saving the block into the stored message, is in `PROMPT_CACHE.md` (finding A, plan step 2). `buildWorkspaceContext` no longer takes memory.
 
 Checked: `typecheck:node` and eslint pass. A bundled check confirmed that two prompt builds are byte-identical, that the clock and filesystem listing are absent from the run prompt and still present for voice, and that the context is attached to the right message without changing the saved message. Not run: the unit suite. `run-stream-prompt`, `system-prompt` and `system-filesystem` probably still expect the old layout. Not confirmed: a live model call. Restart the dev app before measuring.
@@ -333,7 +333,7 @@ Only Anthropic (direct, and Claude through OpenRouter) and OpenAI 5.6+ can reuse
 **Finding 2, a smaller fixed prefix**
 - **`## Tools`:** each line is now `` `id` — summary ``. The `(Name)` and the per-category description lines are gone, and `toolCategoryRegistry` keeps labels only. That is −1.7 KB (~420 tokens) on every call.
   - The section still lists every eligible tool in a fixed order, so it does not change when `tool_search` loads a tool. Listing only the tools that are not attached would have changed the system prompt mid-run, so it was not done.
-- **Run context:** every `##` section except the clock is now deduped against the last full copy. Before, only the file listing was. Memory and its sub-sections are covered whatever their names.
+- **Run context:** every `##` section except the clock is now deduped against the last full copy. Before, only the file listing was. Memory and its sub-sections are covered whatever their names. Removed 2026-12-22, with the expansion under Trimming: run contexts are no longer saved.
   - In the saved chats, memory was identical in 28 of 28 consecutive runs, so each follow-up run carries about 7.5 KB (~1.9K tokens) less.
 - **Trimming:** `fitModelContext` expands an "Unchanged" marker back to the full text, via `session/session_expand_run_context.ts`, when trimming drops the message that holds the full copy. Memory therefore cannot be lost near the limit.
   - Expansion runs inside every size check, so the estimate includes it. Requests that are not trimmed are untouched.
@@ -442,7 +442,7 @@ A command started with a `timeout` and without `background` now holds the turn u
 
 ### On-demand memory summaries (2026-11-25)
 
-Main chat now includes durable memory and selects saved conversation summaries by the words in the current request. The selection runs locally for each new request, including follow-ups. In a synthetic fixture with 15 summaries, an unrelated opening request included 93 bytes of memory from a 5,736-byte file. The 10.6K-token first call above was measured before this change.
+Main chat now includes durable memory and selects saved conversation summaries by the words in the current request. The selection runs locally for each new request, including follow-ups. In a synthetic fixture with 15 summaries, an unrelated opening request included 93 bytes of memory from a 5,736-byte file. The 10.6K-token first call above was measured before this change. Replaced 2026-12-22: summaries are no longer sent, and the `memory` tool finds them with its `search` action.
 
 ### Re-measuring
 Re-run the per-call analysis with `since` set after 2026-11-18, and compare:

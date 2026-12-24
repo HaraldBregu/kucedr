@@ -162,7 +162,8 @@ Steps 1 and 2 are one track; step 3 is independent and can run in parallel.
   line by line, written to a temporary file and renamed.
 - `src/main/vault/fresh.ts`: on ready, with no `settings/vault.json` and no `sessions` folder and
   the keystore available, the vault is turned on. `runtime.ts` keeps the early service start for
-  that case, since there is nothing to read yet.
+  that case, since there is nothing to read yet. Since 2026-12-03 an install that already has chats and
+  no saved choice is turned on too, and is told once on Home.
 
 ## What was checked
 
@@ -177,7 +178,7 @@ In the built app with an isolated profile, a mock model and a local page at
 - `run.jsonl`: all 116 lines were `v1:`; the spend report still read the runs' provider from them.
   Turning the vault off made them plain, on again sealed, readable each time.
 - A profile with a `sessions` folder and no vault file starts with the vault off and writes no
-  vault file.
+  vault file (until 2026-12-03, see above).
 
 Not checked: proxy and Tor tabs (the `proxy` field), Privacy Mode on, the archive in a background
 run, Run insights in the UI, Windows and Linux. MHTML was checked on one local page, not on the

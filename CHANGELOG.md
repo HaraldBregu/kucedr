@@ -87,7 +87,6 @@ Changes since 1.3.0 (2026-12-21). On Windows, the Update button of 1.3.0 cannot 
 - The lists of trackers, ads, cookie banners and malware sites the browser goes by are from 23 December 2026.
 - In a workspace that connects through Tor, a proxy or a VPN, tasks, bots, subagents and chats from a chat app open no page in a browser unless you agreed to a direct connection for it. Web search and reading a page as text still connect directly.
 - Chats from a chat app no longer show in the chat list, in its search or in the recent chats. Settings › Chat history lists them with the chat app's name. An answer sent to the chat app no longer raises a desktop notification too. Chats ended with /new in 1.3.0 stay in the list, since nothing recorded where they came from.
-- With ten or fewer MCP tools the assistant has all of them from the start of a chat, without searching for them.
 - Allow on a single MCP tool wins over its server's Always require approval. Bots then run it without asking.
 - Local MCP servers get the PATH of your terminal, so `node`, `npx` and other programs are found when Kucedr is opened from the Finder or the Dock. No other variable of your terminal reaches them.
 - The assistant reads your local MCP servers in `~/.kucedr/mcp/servers` without asking, and a command can run one there to test it. It still cannot change them, and the app's own MCP settings stay closed.

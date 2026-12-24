@@ -1,117 +1,115 @@
 # Start Page Flow
 
-The start page is Kucedr's single entry point for first-run onboarding and incomplete assistant
-configuration. It has a window of its own, which should stay on `/start` until Kucedr has a stored
-assistant provider and model and setup is finished, then give way to the main window on `/home`. A
-restored signed-in user with incomplete configuration should see Welcome before setup, without
-repeating Account.
+The start page is the first-run setup of Kucedr. It has a window of its own, which stays open until
+Kucedr has a stored chat provider and model. Then the main window opens on `/home`.
 
 ## Flow at a glance
 
 ```text
 Open Kucedr
-  -> Restore authentication
-       -> signed in: check assistant configuration, then Welcome if incomplete
-       -> signed out: Welcome -> Account or local-only mode -> check assistant configuration
-       -> password recovery: Account -> check assistant configuration
-  -> configuration complete: Home
-  -> configuration incomplete: Plugins
-       -> Model
-       -> Chat
-       -> Permissions
-       -> verify configuration
-       -> Home
+  -> Restore authentication and read the stored configuration
+       -> signed in or local-only, with a chat provider and model: main window on Home
+       -> password recovery: start window on Account
+       -> anything else: start window
+            -> Welcome
+            -> Account (left out when already signed in or local-only)
+            -> Plugins
+            -> Model
+            -> Chat
+            -> Permissions
+            -> verify configuration
+            -> main window on Home
 ```
 
-After **Welcome**, the header shows a dot for each of the five stages: **Account**, **Plugins**,
-**Model**, **Chat**, and **Permissions**. Configuration checks happen between stages and do not add
-another dot.
+After Welcome, the header shows one dot for each of the five stages: **Account**, **Plugins**,
+**Model**, **Chat** and **Permissions**. A screen reader reads the name and number of the stage, such as
+"Account · 1 of 5". The panel on the left shows the logo and the version of the app.
 
 ## Entry and routing
 
-- `/`, `/auth`, `/setup`, and `/config` should resolve to `/home`.
-- The main window should show a neutral loading surface while readiness is checked, then remain when
-  setup is complete or give way to the start window when it is not.
-- Every onboarding stage should remain on `/start`; changing a stage must not add browser history.
-- A start window should open the main window and close once setup is complete.
+- `/`, `/auth`, `/setup`, and `/config` redirect to `/home`. Only the start window loads `/start`.
+- At launch Kucedr creates the start window hidden and shows it only when setup is needed or the app
+  lock asks for its passphrase. It has a fixed size of 880 by 680 pixels.
+- A window shows a blank loading surface while readiness is checked. When setup is complete, the main
+  window opens and the start window closes. When it is incomplete, the start window opens in place of
+  the main window.
+- Changing a stage does not change the route and adds no browser history.
 
 ## Stage requirements
 
-| Stage       | Expected action                                                    | Required to continue        |
-| ----------- | ------------------------------------------------------------------ | --------------------------- |
-| Welcome     | Start the onboarding flow                                          | For incomplete setup        |
-| Account     | Sign in, create an account, or continue local-only                 | No account required         |
-| Plugins     | Install plugins                                                    | One plugin with chat models |
-| Model       | Save an API key for a chat provider, or have a local model running | Yes                         |
-| Chat        | Select the chat model; check coding agents                         | Chat model only             |
-| Permissions | Allow what the operating system asks for                           | No                          |
+| Stage       | Expected action                                                 | Required to continue        |
+| ----------- | --------------------------------------------------------------- | --------------------------- |
+| Welcome     | Start the setup                                                 | For incomplete setup        |
+| Account     | Sign in, create an account, or skip                             | No account required         |
+| Plugins     | Install more model providers                                    | One plugin with chat models |
+| Model       | Use the Kucedr account, save an API key, or start a local model | One of them                 |
+| Chat        | Choose the chat model; coding agents are optional               | Chat model only             |
+| Permissions | Allow what Kucedr may use on the computer                       | Nothing                     |
 
 ### 1. Welcome
 
-For a user with incomplete setup, the first stage should introduce Kucedr and provide one primary
-**Get started** action. While the authentication or configuration state is unresolved, that action
-should be disabled and labeled **Checking your session…**.
+Welcome introduces Kucedr and has one action, **Get started**. In local-only mode, the button is
+disabled and reads **Checking your session…** while the session is being restored.
 
-Selecting **Get started** records that onboarding has started for the current renderer session. A
-restored signed-in user should skip Account, check the assistant configuration automatically, and
-go directly to Home when configured or see Welcome before the Plugins stage when incomplete.
+**Get started** opens Account, or Plugins for a user who is already signed in or local-only. Such a
+user does not see Welcome once the configuration is complete.
 
 ### 2. Account
 
-The Account stage should default to sign-in and also support Google sign-in, account creation,
-email confirmation, confirmation-email resend, password-reset requests, and password recovery.
+The Account stage opens on sign-in, with email and password or with Google. From there the user can
+create an account or ask for a password-reset email. A new account has to be confirmed by email, and
+**Resend confirmation** sends that email again.
 
-An account is optional. Outside password recovery, the footer should provide **Skip**, which uses
-Kucedr in local-only mode.
+An account is optional. **Skip** in the footer goes on in local-only mode. This stage has no Back.
 
-If Kucedr account services are unavailable, the page should explain that sign-in is
-unavailable while leaving Skip available. It must not expose
-infrastructure configuration or provider names. Password recovery should take priority over the
-normal flow and hide the footer Skip action until recovery is complete.
+If Kucedr account services are unavailable, the page says so and Skip still works. Password recovery
+comes before the normal flow: the page asks for a new password and hides Skip.
 
-After a successful sign-in or local-only continuation, Kucedr should check the stored assistant
-configuration. A stored assistant provider and model ID count as complete and lead directly to
-Home. An incomplete configuration begins the Plugins stage.
+After a sign-in or Skip, Kucedr reads the stored configuration. With a stored chat provider and model
+ID the main window opens. Without them setup goes on with Plugins.
 
 ### 3. Plugins
 
-The Plugins stage should list the installed plugins and the catalog, plugins with chat models first,
-with a search field. Each entry should support installing, cancelling, retrying, and uninstalling,
-and show the progress of its download. When the catalog cannot be loaded, the stage should say so
-and offer **Try again**.
+Model providers come from plugins. The Plugins stage lists the installed plugins and the catalog, with
+a search field. Plugins with chat models carry a **Chat** badge and come first in the catalog. The
+user can install, update, enable, or uninstall a plugin. A running install shows its progress and can
+be cancelled. Built-in plugins cannot be uninstalled.
 
-**Continue** should only be available while no installation runs and an enabled plugin without an
-error brings chat models.
+**Continue** needs one enabled plugin with chat models, and waits for a running install. The built-in
+Kucedr plugin is such a plugin, so a user can go on without installing anything.
+
+If the catalog cannot be loaded, the page says so and offers **Try again**.
 
 ### 4. Model
 
-The Model stage should list the model providers of the installed plugins. Each provider card should
-support opening the provider's API setup page, connecting, saving, cancelling, and replacing a key.
-Saved keys should be masked.
+The Model stage lists the providers with chat models from the enabled plugins. A card can open the
+provider's API key page, save a key, replace it, or reset it. A saved key is masked. The Kucedr
+provider uses the Kucedr account in place of a key: it is ready for a signed-in user and offers
+**Sign in to Kucedr** to others. A local provider such as Ollama needs no key.
 
-**Continue** should only advance when a chat provider has a saved API key, or when a provider that
-needs none, such as Ollama, lists a chat model. A value typed into a card but not saved does not
-satisfy the requirement. If validation or provider loading fails, the user should remain on this
-stage and see an inline error.
+**Continue** needs a saved API key or a sign-in for one of these providers, or a local provider that
+lists a chat model. A key that is typed but not saved does not count. If the check fails, the user
+stays on this stage and sees an inline error.
 
 ### 5. Chat
 
-This stage should load the stored selection and the available models, and preselect a chat model when
-none is stored. **Continue** should stay disabled while model data is loading, while configuration is
-saving, or until a chat model is selected, and should save the selection. Setup counts as complete
-from then on, so a restart opens the main window.
-
-Coding agents are optional. The stage should start one only when its **Check** is pressed, to see
+The Chat stage has one **Chat model** row. When no model is stored, Kucedr selects the first available
+one. Below it, **Coding agents for bots** lists the built-in coding agents, such as Claude and Codex,
+with their sign-in. This part is optional, and an agent starts only when its **Check** is pressed, to see
 whether the user is signed in.
 
-Speech, realtime conversation, search, generated media, and the model of tasks are configured later
-in Settings and should not appear here.
+**Continue** is disabled while models load, while the selection is saved, and until a chat model is
+selected. It saves the selection, and setup counts as complete from then on, so a restart opens the main
+window.
+
+The models for voice, transcription, images, video, music, and tasks, and the web-search services, are
+chosen later in [Settings](SETTINGS.md).
 
 ### 6. Permissions
 
-The last stage should list what the operating system lets the user decide, each entry with its
-reason, its state and its own button. It should ask for nothing before a click, and **Finish** should
-always be available. [Settings › Permissions](SETTINGS.md#permissions-and-sandbox) shows the same list
+The last stage lists what the operating system lets the user decide, each entry with its
+reason, its state and its own button. It asks for nothing before a click, and **Finish** is
+always available. [Settings › Permissions](SETTINGS.md#permissions-and-sandbox) shows the same list
 later.
 
 | System  | Entries                                                            |
@@ -120,46 +118,46 @@ later.
 | Windows | Command sandbox setup, Microphone, Camera                          |
 | Linux   | Command sandbox: whether it can start, and what to do when not     |
 
-Skipped notifications should stay off, so that a first notice does not make macOS ask.
+Skipped notifications stay off, so that a first notice does not make macOS ask.
 
-Local Network should be left out before macOS 15, which does not ask for it. Screen Recording should
-come last, since it takes effect only once Kucedr was reopened.
+Local Network is left out before macOS 15, which does not ask for it. Screen Recording
+comes last, since it takes effect only once Kucedr was reopened.
 
 ## Back, completion, and errors
 
-- Back from a setup stage should move to the preceding setup stage.
-- Back from Plugins should return a local-only user to Account so they can sign in, and a signed-in
-  user to Welcome.
-- Controls that can repeat a save should be disabled while that save is running.
-- Provider-key validation and final save or verification failures should keep the user on the
-  current stage and show an accessible inline error.
-- Continue on the Chat stage should save the selected model before it opens Permissions.
-- Finish should recheck the required assistant provider and model.
-  A successful check should open the main window; a failed check should keep the user on `/start`.
+- Back from Permissions opens Chat, Back from Chat opens Model, and Back from Model opens Plugins.
+- Back from Plugins returns a local-only user to Account so they can sign in. A signed-in user returns
+  to Welcome.
+- Back and Continue are disabled while models load or the selection is saved.
+- An error keeps the user on the current stage. It shows above the footer until the user moves the
+  focus into the page.
+- Finish reads the stored provider and model again. The main window then
+  opens on `/home`. If the check fails, the user stays on `/start`.
 
-Setup completeness checks for the presence of a stored assistant provider and model ID. It does
-not test provider credentials or make a model request. Provider and service configuration should
-remain editable later in Settings.
+Setup completeness checks for the presence of a stored chat provider and model ID. It does not test
+provider credentials or make a model request. Provider and service configuration remains editable
+later in Settings.
 
 ## Session behavior
 
-The onboarding-started flag should use session storage, so that it survives a renderer refresh but
-not a restart. The local-only choice should use local storage and last until the user signs in or goes
-back to Account. Provider keys, model selections, and other completed configuration use their existing
-application stores.
+The onboarding-started flag uses session storage. It survives a reload of the start window, not a
+restart. The local-only choice uses local storage and survives a restart. Signing in clears it, and
+signing out sets it. Provider keys, model selections, and other completed configuration use their
+existing application stores.
 
 If secure authentication persistence is unavailable and authentication falls back to memory, the
-Account stage should tell the user that the signed-in session will not persist after restart.
+Account stage tells the user that the session will not persist after restart.
 
 ## Implementation reference
 
 - [Route gate](../../src/renderer/src/auth/Gate.tsx)
+- [Start and main windows](../../src/main/create_window.ts)
 - [Onboarding state](../../src/renderer/src/contexts/OnboardingProvider.tsx)
 - [Start page](../../src/renderer/src/pages/start/StartPage.tsx)
 - [Step definitions](../../src/renderer/src/pages/start/setupConstants.ts)
 - [Authentication behavior](../../src/renderer/src/pages/start/components/AuthStep.tsx)
-- [Permission list](../../src/renderer/src/pages/settings/components/access.tsx)
 - [Start-flow tests](../../tests/unit/renderer/auth-gate.test.tsx)
+- [Account-step tests](../../tests/unit/renderer/auth-step.test.tsx)
 - [Model-step tests](../../tests/unit/renderer/setup-models-step.test.tsx)
 
 After configuration succeeds, continue with [Home UI](HOME.md).

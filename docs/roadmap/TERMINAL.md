@@ -60,14 +60,15 @@ Read from code on 2026-11-19; nothing here was run.
   number of sessions.
 - **Three separate command paths.** The agent's `bash` tool
   (`src/main/agent/tools/core/bash.ts`), its `process` tool
-  (`src/main/agent/tools/core/process.ts`) and the coding page (`src/main/coding/shell.ts`) each run
-  commands their own way. None appears in a user terminal.
+  (`src/main/agent/tools/core/process.ts`) and the coding page (`src/main/coding/shell.ts`, removed
+  2026-12-09) each run commands their own way. None appears in a user terminal.
 - **Single line of defence.** Plugin app views load the same preload and can see the terminal API;
   only the main-process sender check stops them.
 - **Tests.** CI (`.github/workflows/pipeline.yml`) never runs the smoke test
   (`scripts/terminal-smoke.cjs`), and nothing checks that the native module loads in packaged
   builds. Linux has no prebuilt binary and builds it at package time.
-- **Doc drift.** [Terminal](../TERMINAL.md) describes an install step the project does not use.
+- **Doc drift.** [Terminal](../TERMINAL.md) describes an install step the project does not use. Fixed
+  2026-11-28.
 
 ## Features
 
@@ -87,8 +88,8 @@ Read from code on 2026-11-19; nothing here was run.
   agent types messages and keys into it ([Bots](BOTS.md), 28.29). For the user's own shell the
   recommendation stays no by default. It proposes, the
   user runs. Direct typing only with approval, under the same permission rules as its own commands.
-- **Where the panel lives.** Recommended: a bottom panel in Workspace first, since it opens in the
-  workspace folder; Home later if wanted.
+- **Where the panel lives.** Decided by the build of 2026-12-22: a drawer under the chat, in Home. The
+  recommendation was a bottom panel in Workspace first, since it opens in the workspace folder.
 - **Order.** 14.1 and 14.4 before any screen is built on the back end.
 - **Network.** Commands the user types are the user's own and are not filtered; commands the agent
   runs follow the [Network shield](SHIELD.md), 13.4.

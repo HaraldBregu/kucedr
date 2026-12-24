@@ -4,41 +4,54 @@ Folder backup to S3-compatible storage. A backup **service** is a plugin script 
 `STORAGE`. The built-in one is `resources/plugins/bootstrap/scripts/backup-s3`.
 
 - **Settings → Scripts → <script>**: the script's detail page holds the storage connection
-  (bucket, region, endpoint, access key, secret key). It saves an S3 provider with
-  `window.storage.saveProvider` (`storage/providers/*`; the secret is encrypted with
-  `safeStorage`) and stores its ID as `providerId` in the backup settings.
-- **Settings → Cloud**: select the STORAGE script (`serviceId`), choose folders, and set the cron
-  schedule. **Configure** opens the selected script's detail page. A running backup has a Stop
-  button (since 2026-12-15); a stopped backup continues from where it was at the next run.
+  (name, bucket, region, endpoint, access key, secret key, optional passphrase, path-style
+  addressing). It saves an S3 provider with `window.storage.saveProvider` (`storage/providers/*`)
+  in `~/.kucedr/providers/settings.json`, with the secret key encrypted by `safeStorage`, and
+  stores its ID as `providerId` in the backup settings.
+- **Settings → Cloud**: select the STORAGE script (`serviceId`), choose folders, and set the
+  schedule: an interval from 15 minutes to 7 days, or a cron expression. **Configure** opens the
+  selected script's detail page. **Include workspaces** adds the folder of every workspace other
+  than Personal. **Maximum file size** and **Exclude patterns** leave files out. A running backup
+  has a Stop button; a stopped backup continues from where it was at the next run.
+
+Scheduled backups run while Kucedr is open.
 
 ## Main process: `src/main/backup/`
 
 | File | Responsibility |
 |---|---|
-| `store.ts` | Settings in `~/.kucedr/storage/settings.json`: `serviceId`, `providerId`, `paths`, `syncEnabled`, `syncCronExpression`. Saving rejects an unknown script or provider. |
-| `normalize.ts` | Settings validation; rejects an invalid cron expression. |
+| `store.ts` | Settings in `~/.kucedr/storage/settings.json`: `serviceId`, `providerId`, `paths`, `includeWorkspaces`, `maxFileMb`, `excludePatterns`, `syncEnabled`, `syncCronExpression`. Saving rejects an unknown script or provider. |
+| `normalize.ts` | Settings validation; rejects an invalid cron expression, an invalid pattern, and more than 100 patterns. |
+| `paths.ts` | The folders of a run: the selected ones, plus the workspace folders that exist when **Include workspaces** is on. |
 | `schedule.ts` | `node-cron` task (`noOverlap`); rescheduled after every save; `nextStorageSync()` for the UI. |
 | `run.ts` | One scheduled backup and its logging (`Auto sync started`, then the uploaded and unchanged counts, or an error line with the reason when the run or any file failed). A schedule runs only with a script, a provider, folders, and `syncEnabled`. |
-| `operations.ts` | `StorageOperations`: one running operation, status revisions, wait/settle (quit waits for a running restore, not a backup). |
-| `fork.ts` | Runs the selected STORAGE script in a utility process with the saved provider, folders, and protected root (the script's `inputSchema`), with the command environment. |
-| `hold.ts` | Holds the restored plugins, connector servers and skills aside until the user chooses them; a `ready` marker lists the folders that existed. |
-| `recover.ts` | At startup, before plugins load, puts back the code folders of a restore that stopped while `ready` was still there. |
+| `operations.ts` | `StorageOperations`: one running operation, status revisions, stop, wait/settle (quit waits for a running restore, not a backup). |
+| `failure.ts` | Keeps the status of the last failed or partial backup in `storage/backup-status.json`, so the Cloud page still shows it after a restart. The next complete backup clears it. |
+| `fork.ts` | Runs the selected STORAGE script in a utility process with the saved provider, folders, limits and protected root (the script's `inputSchema`), with the command environment. |
+| `assign.ts`, `owners.ts` | Give each folder its place in the bucket and keep it in `storage/roots.json`. |
+| `legacy.ts`, `shared.ts`, `adopt.ts` | The folders that keep a bare name, and the user's choice to let one delete; see [Where each folder is stored](#where-each-folder-is-stored). |
+| `hold.ts` | Copies the `plugins`, `mcp` and `skills` folders aside before a restore. When the restore changes them, the old ones go back and a dialog asks whether to use the restored ones, because they can run code. A `ready` marker lists the folders that existed. |
+| `settle.ts`, `recover.ts` | Finish that swap. At startup, before plugins load, a restore that stopped halfway gets the old folders back, or the restored ones when the user had already chosen them. |
+| `sweep.ts` | At startup of the installed app, removes upload files a crash left in the temp folder. |
 
-Version-history sync (`storage/cloud/*`) uses the same `providerId`.
+`same.ts`, `flush.ts`, `sync.ts`, `valid.ts` and `restore_hold.ts` are small helpers of these.
+Version-history sync (`storage/cloud/*`) would use the same `providerId`, but nothing starts it; see
+[Storage sync](STORAGE_SYNC.md).
 
 ## IPC (`window.storage`, trusted renderers only)
 
 `listProviders` / `saveProvider` / `removeProvider`, `getSettings` / `saveSettings`,
-`getNextRun`, `pickFolders`, `syncFolders`, `backup`, `restore`, `getOperationStatus`, and
-`onOperationStatusChanged`. The Cloud page lists services with `window.scripts.list()`, filtered
-to `type === 'STORAGE'`.
+`getNextRun`, `pickFolders`, `syncFolders`, `sharedRoots` / `adoptRoot`, `backup`, `stop`,
+`restore`, `getOperationStatus`, and `onOperationStatusChanged`. The Cloud page lists services with
+`window.scripts.list()`, filtered to `type === 'STORAGE'`. Settings and the selected provider cannot
+change while an operation runs. Removing the selected provider also turns the schedule off.
 
 ## Data flow
 
 ```
 Scripts → backup-s3 ──saveProvider──▶ storage/providers (encrypted)   settings.providerId
 Settings → Cloud ──saveSettings──▶ backup/store (serviceId, paths, cron) ──▶ backup/schedule
-Upload / schedule ──▶ backup/operations ──▶ backup/fork ──▶ selected STORAGE script ──▶ S3
+Backup / Restore / schedule ──▶ backup/operations ──▶ backup/fork ──▶ selected STORAGE script ──▶ S3
 ```
 
 ## Encryption
@@ -46,7 +59,8 @@ Upload / schedule ──▶ backup/operations ──▶ backup/fork ──▶ se
 The storage form has an optional **Backup passphrase**. It is saved next to the S3 provider and
 sealed with `safeStorage` like the secret key (`encryptedPassphrase`); the renderer only sees
 `hasPassphrase`, and saving with the field empty keeps the saved passphrase. It must be at least
-8 characters. A lost passphrase makes the encrypted backups unrecoverable.
+8 characters. A lost passphrase makes the encrypted backups unrecoverable. When data encryption is on
+and no passphrase is saved, both pages warn that the backup can only be restored on this device.
 
 With a passphrase, `backup-s3` encrypts every file into its staging file before upload, so no
 plaintext copy is written to the temp folder. Each object is:
@@ -67,13 +81,37 @@ Restore decrypts objects that start with `"\0kbackup"` into a second temp file n
 and renames it only after the tag verifies. A missing or wrong passphrase, or a changed object,
 stops the whole restore. Other objects restore as they are, so older unencrypted buckets still
 work. After a restore, `fork.ts` runs `convertVault()` when the encrypted data folder is on, so
-restored plaintext is sealed again.
+restored plaintext is sealed again, and rewrites the prompts of the scheduled tasks to match.
 
 Not hidden: object keys still show folder and file names, and object sizes show file sizes
-(plus 52 bytes). Backups stay a mirror without history: a file removed from a folder is removed from
-its backup at the next complete run. A folder that turns up empty while its backup still holds files
-is the exception: nothing is deleted and the run fails, naming the folder, since an unmounted or
-emptied folder would otherwise wipe the only copy (since 2026-12-16).
+(plus 52 bytes).
+
+## A mirror, without history
+
+A file removed from a folder is removed from its backup at the next complete run, and so is a file
+that has grown past **Maximum file size** or that matches one of the **Exclude patterns**. Nothing is
+deleted for a folder:
+
+- when one of its files could not be read or uploaded in that run;
+- when it turns up empty while its backup still holds files. The run then reports a failure,
+  since an unmounted or emptied folder would otherwise wipe the only copy;
+- when it keeps a bare name that another folder may share, see
+  [Where each folder is stored](#where-each-folder-is-stored).
+
+A restore writes the stored files into the selected folders, replaces files of the same name and
+keeps the others.
+
+## What is left out
+
+The script (`protected.mjs`, `walk.mjs`) never reads or writes these inside Kucedr's data folder:
+
+- `settings`, `providers`, `storage`, `credentials`, `agents`, `browser` and `agent-browser`;
+- the `browser` folder of each workspace;
+- everything in `coder` except Kucedr's own `sessions`, `workspaces`, `projects.json` and
+  `settings.json`, since the homes of the coding agents hold sign-ins;
+- the files of each app except its `data` folder.
+
+Symbolic links and `.kucedr-recovery` folders are skipped everywhere.
 
 ## How many folders
 
@@ -81,9 +119,8 @@ A user may select up to 32 folders (`STORAGE_MAX_FOLDERS`); the Cloud page says 
 would pass it and saves nothing. A folder counts once however it is spelled: paths are made real
 first, then duplicates are dropped, then the limit is checked (`storage/storage_paths.ts`). The
 workspace folders added by **Include workspaces** do not count towards the limit, and every one of
-them is backed up; before 2026-12-17 a 33rd folder of either kind made the whole run fail with
-"Invalid storage folders." Every folder is still checked before anything is transferred: a
-filesystem root or Kucedr's own protected data stops the run.
+them is backed up. Every folder is still checked before anything is transferred: a filesystem root,
+or a folder of Kucedr's own that holds keys, sign-ins or logs, stops the run.
 
 ## Where each folder is stored
 
@@ -115,19 +152,20 @@ and the vault key, files sealed by the encrypted data folder are opened before u
 never match in size and are uploaded every time.
 
 With a passphrase, `since.mjs` keeps a sealed empty object `.kucedr-backup` at the bucket root.
-When the passphrase does not open it, the object is written again and every object stored before
-it is uploaded again, so a bucket never keeps objects of two passphrases.
+When the passphrase does not open it, the object is written again and every file stored before it is
+uploaded again, so the files of a run never stay under an older passphrase.
 
 ## Verification
 
 ```sh
 npm run typecheck:app
-npx jest --selectProjects main tests/unit/main/storage tests/unit/main/ipc/storage.test.ts \
-  tests/unit/main/preload/storage.test.ts tests/unit/main/cloud/storage-sync-schedule.test.ts
+npx jest --selectProjects main tests/unit/main/storage tests/unit/main/backup \
+  tests/unit/main/ipc/storage.test.ts tests/unit/main/preload/storage.test.ts \
+  tests/unit/main/cloud/storage-sync-schedule.test.ts
 ```
 
-`tests/unit/main/storage/roundtrip.test.ts` runs the script's backup and restore against a local
-S3 endpoint (`tests/mocks/s3.ts`) and compares the restored files with the originals.
+`tests/unit/main/storage/roundtrip.test.ts` and `owners.test.ts` run the script's backup and restore
+against a local S3 endpoint (`tests/mocks/s3.ts`) and compare the restored files with the originals.
 
 Checked 2026-11-28 by running the script's `push` and `pull` against a minimal local S3 server:
 every stored object starts with `"\0kbackup"`, holds no plaintext and is 52 bytes longer than its
@@ -136,6 +174,6 @@ one byte of an object is changed, the restore stops with a clear message and lea
 whole-sealed and a line-sealed vault file restore as plaintext when the vault key is sent.
 
 Manually: save a bucket on the Backup S3 script page, select **Backup S3** under
-Settings → Cloud, add a folder, and run Upload. Set the custom cron `*/1 * * * *` and check that
+Settings → Cloud, add a folder, and press **Backup**. Set the custom cron `*/1 * * * *` and check that
 "Next backup" appears; an invalid expression shows an inline error and keeps the previous
 schedule.

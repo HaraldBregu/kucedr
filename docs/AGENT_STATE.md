@@ -1,7 +1,10 @@
 # Agent state, hooks and modes
 
 Status: proposal, 2026-11-09, reviewed against the working tree of `afd036cf2e` with uncommitted changes.
-Nothing here is implemented. Decisions taken: modes stay data-only and are enforced by host hooks; main owns
+It was not built as designed: agent modes and their tracked state were removed on 2026-12-10, and a chat's
+unfinished run is still not marked interrupted. Parts of it exist in another form: a timed-out run ends as
+`timeout` and its timer stops while the user is asked, plugin scripts run around tool calls and model turns, and
+a bot's open work goes on after a restart. Decisions taken then: modes stay data-only and are enforced by host hooks; main owns
 each chat's active modes; runs are not resumed, but unfinished runs are marked interrupted at startup. Paths are relative to `src/main/agent/` unless they
 start with `src/`, `docs/` or `resources/`. Severity is High (wrong result or data/security impact), Med
 (robustness or performance), or Low (cleanup).

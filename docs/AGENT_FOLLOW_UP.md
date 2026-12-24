@@ -1,6 +1,6 @@
 # Agent follow-up messages
 
-Status: implemented. The queued chips live in `useHomeAgent` state (not the chat reducer). When their chat is left they wait with the run (`sentRuns`): they come back as chips when the chat is opened again, and go in front of its draft when the run ends without taking them. One written while a bot's report is taken in is held back until then, and is part of the chat's draft from the start.
+Status: implemented; "Context" describes the app before it. The queued chips live in `useHomeAgent` state (not the chat reducer). When their chat is left they wait with the run (`sentRuns`): they come back as chips when the chat is opened again, and go in front of its draft when the run ends without taking them. One written while a bot's report is taken in is held back until then, and is part of the chat's draft from the start.
 
 ## Context
 

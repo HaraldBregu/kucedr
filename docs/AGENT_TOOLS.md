@@ -1,6 +1,6 @@
 # Agent Tools & Subagents: Analysis & Refactoring Plan
 
-> **Status:** proposal, 2026-11-13, second full pass. It covers tool definitions, loading and discovery, execution, MCP, skills, the prompt, voice and subagents. It builds on [TOOL_SELECTION.md](TOOL_SELECTION.md) (Phases 1–2 done), [AGENT_STATE.md](AGENT_STATE.md) and [AGENT_TURN.md](AGENT_TURN.md). Line numbers are from `dev` at `5be4573a5c`. Every finding was checked in code. One reviewer claim, "`Tool.readOnly` is never read", was rejected: `modes/allows.ts:10` reads it.
+> **Status:** analysis and plan, 2026-11-13, second full pass; steps 1–6 implemented 2026-11-14, with the deviations under "Implementation status". It covers tool definitions, loading and discovery, execution, MCP, skills, the prompt, voice and subagents. It builds on [TOOL_SELECTION.md](TOOL_SELECTION.md) (Phases 1–2 done), [AGENT_STATE.md](AGENT_STATE.md) and [AGENT_TURN.md](AGENT_TURN.md). Line numbers are from `dev` at `5be4573a5c`. Section 1 describes the code of that date, except its items on MCP and on calls in a turn. Since then the tools were merged into action-based ones (`load_skill` is now `skill`) and agent modes were removed (2026-12-10), and only a core set of tools is attached at the start (2026-12-22, [PROMPT_CACHE.md](PROMPT_CACHE.md)). Every finding was checked in code. One reviewer claim, "`Tool.readOnly` is never read", was rejected: `modes/allows.ts:10` reads it.
 
 ## 1. How it works today
 
@@ -8,7 +8,7 @@ One run = one `stream()` call (`runner/run_stream.ts`). Tools are rebuilt on eve
 
 1. **Candidates** (`:217-233`): `builtinTools()` (`run_builtin_tools.ts:46`, about 45 tools). Some are conditional: `search_web`, `query_knowledge`, plugin scripts, and `mdl__*` from model manifests. `undo`/`redo` are bound to this session's file history. Bootstrap runs get 4 setup tools instead. Subagents pass `options.tools`.
 2. **Skills** (`:259-263`): `list_skills`/`load_skill` are added only when a regex finds "skill" in the chat.
-3. **MCP** (`:277`): `loadMcpTools()` reads the persisted catalog. Connections are lazy and shared across runs (`tools/mcp/pool.ts`): a run holds each connection it uses until it ends, and a connection closes five idle minutes after the last run lets go, at once when its settings change or it fails, and when the privacy route changes or the app quits. At most 64 tools.
+3. **MCP** (`:277`): `loadMcpTools()` reads the persisted catalog. Connections are lazy and shared across runs (`tools/mcp/pool.ts`): a run holds each connection it uses until it ends, and a connection closes five idle minutes after the last run lets go, at once when it fails, when a run next uses the server after its settings changed, and when the privacy route changes or the app quits. At most 64 tools.
 4. **Subagents** (`:290-310`): `subagent` and `subagents` are built here, around a snapshot of the parent's tools.
 5. **Filter**: `filterEligibleTools` applies allow/deny, mode, settings and profile. It runs 6× per run over the full list (`:244,290,322,354,355`; `run_discovery.ts:37-38`).
 6. **Discovery** (`run_discovery.ts`):
@@ -173,7 +173,7 @@ Small, local changes:
 
 ### Coding agent tool (separate plan)
 
-A new delegation tool, `use_coding_agent`, hands coding work to an external harness (Codex, and through the `acp` adapter Cline, Pi, OpenCode and others), run inside the app sandbox. Plan: [CODING_TOOLS.md](CODING_TOOLS.md), roadmap 20.5–20.8.
+A new delegation tool, `use_coding_agent`, hands coding work to an external harness (Codex, and through the `acp` adapter Cline, Pi, OpenCode and others), run inside the app sandbox. Plan: [CODING_TOOLS.md](CODING_TOOLS.md), roadmap 20.5–20.8. Built 2026-12-04 as the `agent` tool and removed 2026-12-13: a coding agent is reached only through a bot that runs on it.
 
 ## Implementation status (2026-11-14)
 
@@ -190,10 +190,10 @@ A new delegation tool, `use_coding_agent`, hands coding work to an external harn
   - C8 (narrowed): `read` locks the file, not its directory, but only for the resource mutex. Permission targets are unchanged.
   - C11: on abort, the call still emits `tool_call_end` and the POST hook, then rethrows. File history is recorded when the execution settles, including after a timeout.
   - C12: truncation is now UTF-8 safe and the marker fits inside the limit.
-- **Step 3:** one `subagent` tool (1–3 tasks, category `delegation`, not preloaded). Parallel children get tools with `readOnly: true`. The renderer handles single-task output.
+- **Step 3:** one `subagent` tool (1–3 tasks, category `delegation`, not preloaded until 2026-12-03). Parallel children get tools with `readOnly: true`. The renderer handles single-task output.
 - **Step 4:** `filterEligibleTools` now runs once before discovery. `capability.ts` reclassifies K1–K4.
 - **Step 5**
-  - Exact-id search loads only that tool, and the default limit is 3.
+  - Exact-id search loads only that tool, and the default limit is 3 (5 again since 2026-12-22).
   - Ranking ignores the raw schema JSON and computes document frequency once.
   - Every prompt tool line is now a one-sentence summary; the full description travels with the attached schema in every adapter. Re-applying that to the last saved prompt gives 23.3 KB → 11.6 KB.
   - `system_tool_options.ts` is deleted, and the task-tool example requests are cut.
@@ -217,20 +217,20 @@ A new delegation tool, `use_coding_agent`, hands coding work to an external harn
 - C4 is moot: the skills refactor removed skill tool gating, and `allowed-tools` is now parsed but unused.
 
 **Still open**
-- C9: the stdio MCP backfill isn't retried.
+- C9: the stdio MCP backfill isn't retried after a failure until a server is changed or tested in Settings. Since 2026-12-22 the system prompt names the server and the reason.
 - C13: MCP name suffixes depend on load order.
 - `getMcpServers()` rescans the plugin directories once per unconfigured MCP tool permission check.
 - `bash` and a write inside its root don't serialize.
 - The lock wait isn't capped by the tool timeout.
-- Plus the AGENT_TURN MCP items.
+- Of the AGENT_TURN MCP items, the order in which the 64-tool cap fills. Connections are kept between runs since 2026-12-08, the 401 check is stricter since 2026-11-18, and connecting has its own timeout since 2026-12-22.
 
 **Not run (per CLAUDE.md):** tests. These test files will need updating for the new APIs: `tools/subagent.test.ts`, `run/run-discovery.test.ts` (`selectedCanonicalIds`, limit 5), `system/system-prompt.test.ts` (Options suffix, full descriptions), and any budget tests that reference `web`/`outcomes`.
 
 ## 4. Not doing (and when to)
 
-- **Parallel tool calls inside a turn.** These would remove the main reason for a parallel delegation path, but they touch locks, approvals and ordering. Do it after step 2 makes locking correct.
+- **Parallel tool calls inside a turn.** These would remove the main reason for a parallel delegation path, but they touch locks, approvals and ordering. Do it after step 2 makes locking correct. Built 2026-12-03 for read-only tools ([2.15](roadmap/PERFORMANCE.md)).
 - **Child progress events, persisted child sessions, and approval passthrough for children.** Do these once delegation shows up in traces at more than a handful of uses.
-- **Enforcing `external`/`execute`/`sensor`/`persistence` effects (K5).** Only if users ask for per-effect permissions.
-- **Keeping MCP connections across runs; fairer 64-tool cap ordering; stricter 401 detection.** These are tracked in AGENT_TURN.md, so they're not repeated here.
-- **Replacing the task/skill keyword regexes.** They're cheap and work; revisit after step 5 lowers the cost of a `tool_search` turn.
+- **Enforcing `external`/`execute`/`sensor`/`persistence` effects (K5).** Only if users ask for per-effect permissions. Since 2026-12-09 voice asks by default before a tool with any of these effects except `sensor`.
+- **Keeping MCP connections across runs; fairer 64-tool cap ordering; stricter 401 detection.** These are tracked in AGENT_TURN.md, so they're not repeated here. The first was built 2026-12-08, the last 2026-11-18.
+- **Replacing the task/skill keyword regexes.** They're cheap and work; revisit after step 5 lowers the cost of a `tool_search` turn. Both are gone: the skill one since 2026-12-10, the task one since 2026-12-22.
 - **Splitting `run_tool_call.ts`'s per-tool special cases (AGENT_STATE K3).** That belongs to the AGENT_STATE plan.

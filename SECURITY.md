@@ -9,8 +9,8 @@ and the security boundaries in the current application.
 Only the latest published desktop release receives security fixes. Older releases are unsupported;
 update before checking whether an issue is already fixed.
 
-For SDK, CLI, and bundled MCP reports, include the affected package name and version alongside the
-desktop version. Find desktop builds on [GitHub Releases](https://github.com/HaraldBregu/kucedr/releases).
+For a report about a plugin, include its id and version alongside the desktop version. Find desktop
+builds on [GitHub Releases](https://github.com/HaraldBregu/kucedr/releases).
 
 ## Reporting a Vulnerability
 
@@ -20,7 +20,7 @@ credentials, or exploit details in public issues or pull requests.
 Include:
 
 - A description of the issue, impact, and affected security boundary.
-- Desktop or package version, operating system, and relevant configuration.
+- Desktop or plugin version, operating system, and relevant configuration.
 - Minimal reproduction steps or a proof of concept using disposable data.
 - Redacted logs or screenshots, if needed to demonstrate the result.
 - Whether the issue is reproducible on the latest release.
@@ -36,9 +36,10 @@ Reports about these repository components are in scope:
 - Electron sandbox, context isolation, navigation, preload, or IPC bypasses.
 - Unauthorized file access, path traversal, command execution, or permission bypasses.
 - Exposure or unauthorized use of provider credentials, MCP OAuth tokens, or account sessions.
-- Cross-app access to another app's data or privileged Coder and terminal APIs.
-- Exposure of conversations, memory, Library files, Workspace data, or synchronized content.
-- Vulnerabilities in the SDK, CLI plugin handling, bundled MCP servers, or checked-in backend functions.
+- An app reaching another app's data or the APIs reserved for Kucedr's own pages, such as terminals.
+- Exposure of conversations, memory, Library files, workspace files, or backups, also between
+  workspaces and out of a sealed case.
+- Vulnerabilities in plugin installation, the bundled plugins, or the checked-in backend functions.
 
 For issues in an external provider or MCP service, report to that service as well. Include how
 Kucedr contributes to the issue when reporting it here.
@@ -47,20 +48,34 @@ Kucedr contributes to the issue when reporting it here.
 
 Credentials do not all use the same storage mechanism:
 
-| Data                                            | Current behavior                                                                                            |
-| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Model, database, and search API keys            | Encrypted with `safeStorage` in `~/.kucedr/providers/settings.json`; saving a new key requires secure storage. Keys saved as plaintext by earlier versions are encrypted the first time they are read with secure storage available |
-| Storage provider secret keys                    | Encrypted with Electron `safeStorage`; saving or opening them requires secure storage availability          |
-| MCP secrets and local-server environment values | Encrypted with `safeStorage` when available; otherwise retained in memory                                   |
-| Account sessions                                | Encrypted when secure storage is available; fall back to memory when it is unavailable or persistence fails |
+| Data | Current behavior |
+| --- | --- |
+| Model, database, and search API keys | Encrypted with `safeStorage` in `~/.kucedr/providers/settings.json`, or in `~/.kucedr/plugins/settings.json` for a provider whose plugin has a key setting; saving a new key requires secure storage. Keys saved as plaintext by earlier versions are encrypted the first time they are read with secure storage available |
+| Plugin secrets, vector script keys, and the Anthropic API key of the Claude coding agent | Encrypted with `safeStorage`; saving one requires secure storage. A coding agent keeps any other key or sign-in itself, in its folder under `~/.kucedr/coder`, with two exceptions: on macOS Claude keeps an account sign-in in the Keychain, and OpenCode uses the `auth.json` it shares with the `opencode` command |
+| Storage provider secret keys and backup passphrases | Encrypted with `safeStorage`; saving or opening them requires secure storage |
+| Saved browser passwords | Encrypted with a key that `safeStorage` protects, or with the optional primary password |
+| MCP secrets and local-server environment values | Encrypted with `safeStorage` when available; otherwise retained in memory |
+| Account sessions | Encrypted when secure storage is available; fall back to memory when it is unavailable or persistence fails |
 
 The secure-storage availability check rejects Linux's `basic_text` backend. Memory-only secrets
 are not retained across app restarts. These protections depend on the operating system and do not
 protect against a compromised desktop account.
 
-Conversations, memory, settings, and workspace files are local data, not an encrypted vault.
-Protect the Kucedr profile, exported files, and backups accordingly. Do not include secrets in
-app-store JSON values, prompts, shared logs, or committed MCP manifests.
+Do not include secrets in app data, prompts, shared logs, or committed plugin manifests.
+
+## Data on This Device
+
+Kucedr encrypts chats, memory, attachments, profiles, browser history, bookmarks and tabs, coding
+session records, and a sealed case's log with AES-256-GCM. The key is protected by `safeStorage`; if
+the system loses it, this data cannot be recovered. Encryption is on by default where secure storage
+is available, and **Settings › Privacy** turns it on or off.
+
+It does not cover workspace files, the Library, the knowledge index, app data, most settings, or the
+files a coding agent keeps for itself. Exports are readable, and a backup is encrypted for upload only
+with a backup passphrase. Protect the Kucedr profile, exported files, and backups accordingly.
+
+The app lock hides Kucedr's windows behind a passphrase, Touch ID, or Windows Hello. It does not add
+encryption: whoever can read the files of your computer account is not stopped by it.
 
 ## Execution and Integration Boundaries
 
@@ -73,14 +88,16 @@ app-store JSON values, prompts, shared logs, or committed MCP manifests.
 - Chats from a linked channel are the exception: nobody can approve anything there, so actions that
   resolve to `ask` run, commands outside the sandbox included, in every workspace. Link only a phone
   you trust with the computer, and unlink a lost one in Settings › Channels.
-- MCP approval follows each server's settings. Local stdio servers run as local processes, and remote
-  servers receive data supplied to their tools. Review servers and their approval settings before enabling them.
-- Coder tools and native terminal processes can execute with the desktop user's authority. A project
-  working directory is not a security sandbox. See the [SDK boundaries](packages/sdk/README.md#whats-available).
+- MCP approval follows the setting of each tool, then of its server. Local stdio servers run as local
+  processes, and remote servers receive data supplied to their tools. Review servers and their
+  approval settings before enabling them.
+- Coding agents and native terminal processes can execute with the desktop user's authority. A working
+  folder is not a security sandbox. See [Terminal](docs/TERMINAL.md).
 - Bots on a coding agent and bots' terminals run in a background process that outlives the app
-  (`kucedr-agents`, not on Windows). It is reached over a Unix socket and a token only the user can
-  read; what it takes on a loopback port needs the token of the program that posts. A permission asked
-  while the app is closed waits for the user, unless the bot is set to edit and run commands without asking.
+  (`kucedr-agents`; not on Windows, and an AppImage runs coding agents in the app). It is reached
+  over a Unix socket and a token only the user can read; what it takes on a loopback port needs the
+  token of the program that posts. A permission asked while the app is closed waits for the user,
+  unless the bot is set to edit and run commands without asking.
 - A coding agent in a terminal that a bot opened by itself asks before it changes files or runs commands,
   whatever the bot's setting is. It runs with the desktop user's authority, its own sign-in and its own
   tools: what you turned off for the bot does not bind it, and it sends the bot's description, memory and
@@ -93,7 +110,9 @@ the rest of the machine. Install trusted extensions and review permissions befor
 
 Local use does not require a Kucedr account. External model requests, embeddings, MCP calls,
 and web browsing can send task inputs or results to the configured services.
-Their retention and processing policies apply to that data.
+Their retention and processing policies apply to that data. **Settings › Privacy** lists the services
+in use and what each one receives. Keys and passwords Kucedr recognizes are replaced with placeholders
+before a chat is sent; coding agents get prompts and files as they are.
 
 Folder backup uploads selected content to configured storage, encrypted with the backup passphrase
 when one is set ([Backup](docs/BACKUP.md#encryption)). Version history sync is designed

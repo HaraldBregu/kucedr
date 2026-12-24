@@ -1,5 +1,7 @@
 # Permissions across agents — review and better solutions
 
+Status: findings 1, 2, 4, 7, 8 and 9 were fixed by 2026-11-22 (`PERMISSIONS_PLAN.md`, `PERMISSIONS_SECURITY.md`), 6 in this pass and 3 on 2026-12-21. Findings 5 and 10 are as described. The health agent was removed 2026-12-02. The tables and line numbers below describe 2026-11-10.
+
 Reviewed 2026-11-10 on `dev`. Scope: how chat, voice, tasks, health, subagents and Coder decide whether a tool call may run: `src/main/agent/permissions/*`, `runner/run_tool_call.ts`, `runner/run_tools.ts`, `agent_store.ts`, `agent_profiles.ts`, `sandbox.ts`, `tools/media/inline.ts`, `coding/harness/codex.ts`.
 
 Earlier reviews: `PERMISSIONS_SECURITY.md` (findings #1–#8) and `PERMISSIONS_FOLLOWUP.md`. This document does not repeat them, except where a finding is still open.
@@ -121,7 +123,7 @@ So the workspace is the only default location for changes, not for reads.
 
 **Fixed in this pass.** `setPermissions` used to store the merged result of `withDefaultPermissions`, so a dropped default stayed on disk; this is why Library remained in existing profiles. Now only the user's own rules are saved and the workspace is added on load (see "Changed in this pass").
 
-Still to do for several workspaces: a profile saved by an older version contains the default workspace path, which stays trusted after switching to another workspace. The cleanup planned in `WORKSPACES.md` ("Stop trusting the previous workspace") is only needed for those old lists.
+Still to do for several workspaces: a profile saved by an older version contains the default workspace path, which stays trusted after switching to another workspace. The cleanup planned in `WORKSPACES.md` ("Stop trusting the previous workspace") is only needed for those old lists. Closed 2026-11-26: each workspace keeps its own list.
 
 ### 7. Unattended runs are handled by two mechanisms
 

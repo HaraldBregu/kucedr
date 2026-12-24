@@ -40,7 +40,7 @@ Sources: [Agent](../src/main/agent/agent.ts#L104), [runtime](../src/main/agent/r
 | Approval reuse     | Bound to run, tool, canonical input fingerprint, window and expiry. “Always” can persist recursive directory rules. Successful reads remember the containing directory for the run.                                            |
 | Schedules/health   | Schedules intentionally default to all tools except task mutation tools; an empty saved allowlist is treated as default. Health explicitly passes `toolsAllow: []` to disable tools.                                           |
 
-Sources: [IPC trust](../src/main/ipc/core/trusted.ts#L13), [approval caller](../src/main/ipc/agent.ts#L328), [resolver](../src/main/agent/permissions/resolve_tool_permission.ts#L12), [workspace policy](../src/main/agent/permissions/with_workspace_permissions.ts#L5), [sandbox](../src/main/agent/sandbox.ts#L219), [read reuse](../src/main/agent/context/context_remember_tool.ts#L3), [schedule defaults](../src/main/agent/agent.ts#L129), [health](../src/main/health/run.ts).
+Sources: [IPC trust](../src/main/ipc/core/trusted.ts#L13), [approval caller](../src/main/ipc/agent.ts#L328), resolver (`src/main/agent/permissions/resolve_tool_permission.ts:12`), workspace policy (`src/main/agent/permissions/with_workspace_permissions.ts:5`), [sandbox](../src/main/agent/sandbox.ts#L219), [read reuse](../src/main/agent/context/context_remember_tool.ts#L3), [schedule defaults](../src/main/agent/agent.ts#L129), health (`src/main/health/run.ts`).
 
 ### Controls worth preserving
 
@@ -51,7 +51,7 @@ Sources: [IPC trust](../src/main/ipc/core/trusted.ts#L13), [approval caller](../
 - Skill package/resource containment, activation hashes and actual tool narrowing; workspace routing metadata is identified as user-controlled.
 - Session UUID/containment checks, atomic snapshots and backups, attachment checksums, and semantic traces excluding raw model/tool content.
 
-Examples: [approval registry](../src/main/agent/permissions/permissions_pending.ts), [skill tool intersection](../src/main/agent/runner/run_skill_tools.ts), [session containment](../src/main/agent/session/session_contained_path.ts), [trace projection](../src/main/agent/session/session_trace_entry.ts).
+Examples: [approval registry](../src/main/agent/permissions/permissions_pending.ts), skill tool intersection (`src/main/agent/runner/run_skill_tools.ts`), [session containment](../src/main/agent/session/session_contained_path.ts), [trace projection](../src/main/agent/session/session_trace_entry.ts).
 
 ## Findings
 
@@ -69,7 +69,7 @@ Acceptance: `always` prevents invocation until matching approval; background exe
 
 The resolver classifies tools by ID and otherwise permits them. Browser actions can click, submit or evaluate JavaScript in a persistent signed-in profile without a separate effect grant. Camera/microphone recording and paid media generation are classified as writes to their destination directory; choosing the already trusted workspace can satisfy that check without authorizing recording or spending. OS recording permissions still apply.
 
-Evidence: [default allow](../src/main/agent/permissions/resolve_tool_permission.ts#L27), [write classification](../src/main/agent/permissions/directory_permission_targets.ts#L44), [browser operations](../src/main/agent/tools/web/use_web_browser.ts#L185), [camera](../src/main/agent/tools/system/camera_recorder.ts#L9).
+Evidence: default allow (`src/main/agent/permissions/resolve_tool_permission.ts:27`), write classification (`src/main/agent/permissions/directory_permission_targets.ts:44`), [browser operations](../src/main/agent/tools/web/use_web_browser.ts#L185), camera (`src/main/agent/tools/system/camera_recorder.ts:9`).
 
 Refactor: require every exposed tool/action to declare effects and resources; evaluate them in one deterministic policy function. Separate destination access from external actions, sensing, and paid calls. Reuse explicit owner grants within their declared scope rather than prompting for every harmless substep. Unclassified capabilities must be unavailable until classified.
 
@@ -79,7 +79,7 @@ Acceptance: an unknown tool is denied; a trusted output directory alone cannot a
 
 The process registry has no owner/run/session identity: another run can enumerate processes and retrieve host-process output, or write to a sandboxed process's stdin. The browser likewise uses one global persistent context and global tab map. Process `kill`/`clear`/`remove` have a separate hard approval.
 
-Evidence: [process registry](../src/main/agent/tools/core/process.ts#L9), [process resolution](../src/main/agent/permissions/resolve_tool_permission.ts#L29), [browser globals](../src/main/agent/tools/web/use_web_browser.ts#L42). A temporary test confirmed an unrelated run could read a registered host process's fixture output.
+Evidence: [process registry](../src/main/agent/tools/core/process.ts#L9), process resolution (`src/main/agent/permissions/resolve_tool_permission.ts:29`), [browser globals](../src/main/agent/tools/web/use_web_browser.ts#L42). A temporary test confirmed an unrelated run could read a registered host process's fixture output.
 
 Refactor: carry an immutable caller scope from the adapter into execution. Scope process/browser/recording handles to their owner and grant explicit sharing when needed. Scheduled runs need bounded capabilities appropriate to the originating request. Preserve documented schedule defaults until deliberately changing that contract; do not silently reinterpret stored empty lists during refactoring.
 
@@ -89,7 +89,7 @@ Acceptance: run B cannot enumerate/read/control run A's resources without a shar
 
 General file tools authorize a canonical target, then later execute the original path after asynchronous approval/lock waits. A symlink or parent directory can change in that interval. A deterministic test swapped a selected symlink during lock acquisition: `read` returned bytes from an explicitly denied outside directory.
 
-Evidence: [canonical targets](../src/main/agent/permissions/tool_permission_targets.ts#L24), [authorization/execution gap](../src/main/agent/runner/run_tool_call.ts#L139), [raw file read](../src/main/agent/tools/core/read.ts#L22).
+Evidence: canonical targets (`src/main/agent/permissions/tool_permission_targets.ts:24`), [authorization/execution gap](../src/main/agent/runner/run_tool_call.ts#L139), [raw file read](../src/main/agent/tools/core/read.ts#L22).
 
 Refactor: route file effects through a shared authorized filesystem boundary. Bind execution to a validated object/parent, revalidate after waits and immediately before effects, and define a symlink policy. Use descriptor-based/no-follow operations or an isolated filesystem executor where necessary; a second `realpath` alone is not a complete race defense.
 
@@ -101,7 +101,7 @@ Workspace denies are deliberately removed, and exec grants deliberately imply re
 
 Normal shell processes additionally inherit the entire application environment. If the launcher environment contains secrets, filesystem restrictions cannot prevent the command from observing those variables.
 
-Evidence: [workspace normalization](../src/main/agent/permissions/with_workspace_permissions.ts#L5), [UI contract](../src/renderer/src/pages/settings/pages/permissions/Page.tsx#L112), [sandbox scope](../src/main/agent/sandbox.ts#L223), [environment inheritance](../src/main/agent/tools/core/bash.ts#L120), [read-directory reuse](../src/main/agent/context/context_remember_tool.ts#L9).
+Evidence: workspace normalization (`src/main/agent/permissions/with_workspace_permissions.ts:5`), [UI contract](../src/renderer/src/pages/settings/pages/permissions/Page.tsx#L112), [sandbox scope](../src/main/agent/sandbox.ts#L223), [environment inheritance](../src/main/agent/tools/core/bash.ts#L120), [read-directory reuse](../src/main/agent/context/context_remember_tool.ts#L9).
 
 Refactor: define one effective filesystem contract shared by native tools and shell configuration. Keep workspace access as a default grant, with explicit deny precedence if protective subpaths are supported. Separate network policy and trusted helper environment from command environment. Approval UI must describe directory/run reuse and full shell authority. These semantic changes must be intentional and tested, without rewriting existing stored rules.
 
@@ -175,7 +175,7 @@ Acceptance: oversized files are rejected before full allocation; file/corpus/tim
 
 Skills are marked user-controlled, yet their full instructions are appended to system instructions and preserved as protected system content. Context budgeting can truncate the ordinary system prompt to its first 1,536 characters while retaining that skill content. This is a verified placement/retention weakness, not a demonstrated model jailbreak. Deterministic tool authorization remains the actual security boundary.
 
-Evidence: [skill trust](../src/main/agent/skills/skills_read.ts#L50), [instruction insertion](../src/main/agent/system/system_add_skill_prompt.ts#L16), [protected context](../src/main/agent/runner/run_stream.ts#L257), [context truncation](../src/main/agent/runner/run_model_context_budget.ts#L111).
+Evidence: [skill trust](../src/main/agent/skills/skills_read.ts#L50), instruction insertion (`src/main/agent/system/system_add_skill_prompt.ts:16`), [protected context](../src/main/agent/runner/run_stream.ts#L257), [context truncation](../src/main/agent/runner/run_model_context_budget.ts#L111).
 
 Refactor: preserve the complete immutable core contract; place activated skill instructions in clearly scoped subordinate context. Retain activation records, hashes, resource restrictions and tool-set intersection. Evaluate malicious skill/tool/wiki content without relying on prompt wording to enforce permissions.
 

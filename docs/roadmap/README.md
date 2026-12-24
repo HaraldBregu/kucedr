@@ -1,30 +1,35 @@
 # Roadmap
 
-Status: proposal, written 2026-11-19. Built since: the long-chat streaming measurement (2.5, reopened 2026-12-02), storage management (1.7), sealed credentials on disk (1.2), the first
-release of app-wide Privacy Mode (1.10), the backup portability warning (1.12), the first four agent efficiency
-   features ([2.1–2.8](PERFORMANCE.md)), a chat list that updates on change (2.6), the performance
-check (2.7), completion
-notifications (3.1), search across chats (3.2), regenerate and retry (3.3), the full "/" menu
-(3.4), offline and failure states (3.6, 15.4), undo and the archive view (3.7), attachment checks
-(3.8), the browser pane (3.9), the agent cursor (3.11), browser control from the chat (3.12) and most of
-browser import
-(23), screen-reader chat, keyboard use, high contrast and named controls (4.1–4.4), update
-channels and crash recovery (5.1, 5.2), replies that survive leaving Home (5.3), the legal pages and third-party notices (6.4), setup with a local model (15.1), the task form, failed-run notices and
-task limits (16.1, 16.3, 16.5), seeing and editing memory and remembering in chat (18.1, 18.2),
-fast knowledge retrieval (18.6), knowledge sources at a glance (18.4), the honest model catalogue (8.9), the one-time browser import offer (23.1), voice mute, status and transcripts (19.1, 19.2),
-private, Tor and proxy tabs with the first network shield pieces (11.1–11.3, 12.1, 12.2, 13.3,
-13.5, 13.11, part of 13.6), first parts of 13.7 and 13.13, the sign-in callback port (13.14), on
-2026-11-27 tracker blocking (13.1 without ads), untrusted content marking (13.10), malware site
-blocking (13.12 without phishing), the pane's shield in background browsing, `.onion` kept off the
-normal DNS, SOCKS4 refused, less fingerprintable Tor tabs, local models kept off Privacy Mode's
-proxy (1.10), restore holding code (21.3), the DNS-rebinding check (21.5) and sandbox egress step
-1 (21.10), most
-of the terminal back end (14.1), workspaces from a picked folder with one workspace per window (10.1–10.4, 10.6–10.9), the shortcut guide (3.5), themed renderer confirmations (3.13), consistent Settings empty and loading states (3.14), smoother first-run setup (3.17), a useful empty chat (3.16), visual consistency updates (3.15), desktop plugin archive limits (21.4), secrets, the user's terms and, by a switch, personal details hidden from the model (21.14), and a green test baseline
-(22.1); on 2026-12-02 the password manager and primary password (23.13, 23.14), sign-in import
-and the agent signing in (23.5, 23.7, 23.8), computer use (24.1–24.6, 24.9, removed 2026-12-23), the sealed case
-(10.10) and cases and evidence (25.3–25.12); each
-area file says what is left. Each feature
-gets its own detailed plan before any implementation starts.
+Status: proposal, written 2026-11-19. `dev` was released as v1.3.0 on 2026-12-21, unsigned (6.1),
+the first published on GitHub since v1.2.0. Built since the proposal, up to 2026-12-02: the long-chat streaming
+measurement (2.5, reopened 2026-12-02), storage management (1.7), sealed credentials on disk (1.2),
+the first release of app-wide Privacy Mode (1.10, switched off again 2026-12-04), the backup
+portability warning (1.12), the first four agent efficiency features ([2.1–2.8](PERFORMANCE.md)), a
+chat list that updates on change (2.6), the performance check (2.7), completion notifications (3.1),
+search across chats (3.2), regenerate and retry (3.3), the full "/" menu (3.4), offline and failure
+states (3.6, 15.4), undo and the archive view (3.7), attachment checks (3.8), the browser pane
+(3.9), the agent cursor (3.11), browser control from the chat (3.12) and most of browser import
+(23), screen-reader chat, keyboard use, high contrast and named controls (4.1–4.4), update channels
+and crash recovery (5.1, 5.2), replies that survive leaving Home (5.3), the legal pages and
+third-party notices (6.4), setup with a local model (15.1), the task form, failed-run notices and
+task limits (16.1, 16.3, 16.5), seeing and editing memory and remembering in chat (18.1, 18.2), fast
+knowledge retrieval (18.6), knowledge sources at a glance (18.4), the honest model catalogue (8.9),
+the one-time browser import offer (23.1), voice mute, status and transcripts (19.1, 19.2), private,
+Tor and proxy tabs with the first network shield pieces (11.1–11.3, 12.1, 12.2, 13.3, 13.5, 13.11,
+part of 13.6), first parts of 13.7 and 13.13, the sign-in callback port (13.14), on 2026-11-27
+tracker blocking (13.1 without ads), untrusted content marking (13.10), malware site blocking (13.12
+without phishing), the pane's shield in background browsing, `.onion` kept off the normal DNS,
+SOCKS4 refused, less fingerprintable Tor tabs, local models kept off Privacy Mode's proxy (1.10),
+restore holding code (21.3), the DNS-rebinding check (21.5) and sandbox egress step 1 (21.10), most
+of the terminal back end (14.1), workspaces from a picked folder with one workspace per window
+(10.1–10.4, 10.6–10.9), the shortcut guide (3.5), themed renderer confirmations (3.13), consistent
+Settings empty and loading states (3.14), smoother first-run setup (3.17), a useful empty chat
+(3.16), visual consistency updates (3.15), desktop plugin archive limits (21.4), secrets, the user's
+terms and, by a switch, personal details hidden from the model (21.14), and a green test baseline
+(22.1); on 2026-12-02 the password manager and primary password (23.13, 23.14), sign-in import and
+the agent signing in (23.5, 23.7, 23.8), computer use (24.1–24.5, 24.9, 24.11, 24.12, removed 2026-12-23), the sealed case (10.10) and
+cases and evidence (25.3–25.12). Each area file says what was built after that and what is left.
+Each feature gets its own detailed plan before any implementation starts.
 
 On 2026-12-02 the roadmap took in the product mission's three points, agent performance, privacy
 and cryptography, which come before everything else (the mission is in the product docs, kept
@@ -55,33 +60,33 @@ on an outside decision.
 | --- | --- | --- |
 | 1 | [Privacy](PRIVACY.md) | Privacy centre, sealed credentials, encrypted data, app lock, encrypted backup, private chat, storage management, account deletion, encrypted sync, app-wide Privacy Mode, screen lock with a password, protection levels for personal data, quiet start, providers asked to keep less, search services that keep less, personal details hidden by default, anonymous mode, backup filters, backup that says what happened |
 | 2 | [Performance and agent efficiency](PERFORMANCE.md) | Automatic compaction, run insights, run budgets, lighter first message, smooth streaming, instant start, performance check, spend tracking, every model call traced, long chats that stream smoothly, research benchmark, one effort per chat, failures shown within 30 s, compaction at any window size, read-only tools run together, cache-stable tools and skills, chat list without full loads, cache settings that keep less, memory rewrite off the chat path, a smaller fixed prompt, honest output limits, fewer waits before the first call, central reasoning brain, spend that matches the invoice |
-| 3 | [User experience](EXPERIENCE.md) | Notifications, search across chats, regenerate, "/" menu, shortcut guide, failure states, undo, attachment checks, browser pane, chat export and import, agent cursor in the browser pane, browser control from the chat, interface polish (in-app confirmations, empty and loading states, visual consistency, a useful empty chat, smoother setup, find any setting, Library page UI), tray click and menu names, a better lock screen, a better start page, sign-in asked once, better file attachments, a clean empty chat, tray menu on left click, command menu that remembers its search, composer background, chat sources card, window size remembered, browser pane width remembered, performance graph, restore from backup at start, good and bad on replies, Activity page, calendar in the app, drafts and dictation parts left, background work shown in the chat, workspace avatar parts left, chat categories kept with the chats, moving files between workspaces, presets that reach further |
+| 3 | [User experience](EXPERIENCE.md) | Notifications, search across chats, regenerate, "/" menu, shortcut guide, failure states, undo, attachment checks, browser pane, chat export and import, agent cursor in the browser pane, browser control from the chat, interface polish (in-app confirmations, empty and loading states, visual consistency, a useful empty chat, smoother setup, find any setting, Library page UI), tray click and menu names, a better lock screen, a better start page, sign-in asked once, better file attachments, a clean empty chat, tray menu on left click, command menu that remembers its search, composer background, chat sources card, window size remembered, browser pane width remembered, performance graph (removed 2026-12-09), restore from backup at start (removed 2026-12-07), good and bad on replies, Activity page, drafts and dictation parts left, background work shown in the chat, workspace avatar parts left, chat categories kept with the chats, moving files between workspaces, presets that reach further (removed 2026-12-10) |
 | 4 | [Accessibility](ACCESSIBILITY.md) | Screen-reader chat, full keyboard use, high contrast and text size, named controls, automatic checks |
 | 5 | [Reliability and updates](RELIABILITY.md) | Stable and beta channels, crash recovery, replies that survive leaving Home, runs that pick up where they stopped, updates without an identifier |
-| 6 | [Distribution and trust](DISTRIBUTION.md) | Signed builds, website and user docs, arm64 builds, legal pages, published CLI and SDK, reproducible Linux build, outside audit |
+| 6 | [Distribution and trust](DISTRIBUTION.md) | Signed builds, website and user docs, arm64 builds, legal pages, reproducible Linux build, outside audit |
 | 7 | [Languages](LANGUAGES.md) | Complete Italian, more languages, languages from plugins, role labels |
 | 8 | [Plugins](PLUGINS.md) | Catalogue, sign-in (OAuth) for plugins, paid plugins, app bridge |
 | 9 | [Payments and paid services](PAYMENTS.md) | Kucedr Storage, plans and checkout, entitlements, subscription management |
-| 10 | [Workspaces and windows](WORKSPACES.md) | Workspaces from a picked folder and switcher, separate chats and sign-ins, sealed cases with their own memory, a workspace per window, open in new window, work that continues in the background, drag and drop into workspace folders from outside, workspaces in the app menu, Excel and Word files in the workspace, last workspace reopened, workspace AI replies complete, roles that scope a workspace to one job, workspace personas |
+| 10 | [Workspaces and windows](WORKSPACES.md) | Workspaces from a picked folder and switcher, separate chats and sign-ins, sealed cases with their own memory, a workspace per window, open in new window, work that continues in the background, drag and drop into workspace folders from outside, workspaces in the app menu, Excel and Word files in the workspace, last workspace reopened, workspace AI replies complete, roles that scope a workspace to one job, workspace personas (removed 2026-12-10) |
 | 11 | [Tor and .onion sites](TOR.md) | Tor tabs in the browser pane, separate circuits per tab |
 | 12 | [Private and VPN browsing](VPN.md) | Private tabs, proxy and VPN routes for the browser pane, HTTPS-only routed tabs, VPN with a chosen location |
 | 13 | [Network shield](SHIELD.md) | Tracker blocking, site rules, secret guard, local network protection, network view, untrusted content marking, download protection, ads, pop-ups and cookie banners removed, pane hygiene, background Chrome sandboxed, telemetry opt-outs for programs Kucedr starts, the agent following the tab's route, DNS hints kept on the tab's route |
 | 14 | [Terminal](TERMINAL.md) | Back-end fixes, terminal panel, tabs, clean environment, terminal and chat together |
 | 15 | [Local models and offline use](LOCAL.md) | Setup with a local model, model downloads, local knowledge, offline behaviour, local models with a usable context, Ollama cloud models marked as remote |
 | 16 | [Automation](AUTOMATION.md) | Create and edit tasks, run history, failures surfaced, catch-up, health check removed, propose then accept, file and webhook triggers, queue tasks, a team for one run |
-| 17 | [Integrations](INTEGRATIONS.md) | One-click Google and Microsoft sign-in, complete mail tools, connector management, agent-to-agent messages |
+| 17 | [Integrations](INTEGRATIONS.md) | One-click Google and Microsoft sign-in, complete mail tools, connector management, chat apps as channel plugins (Telegram first); agent-to-agent messages moved to 29 |
 | 18 | [Memory and knowledge](MEMORY.md) | See and edit memory, remember and forget in chat, knowledge sources at a glance, fast knowledge retrieval, forget everywhere, memory with a budget, old memories retired, memory checked with a real model |
 | 19 | [Voice](VOICE.md) | Mute and status, transcripts where available, approvals by voice, voice control of the browser |
-| 20 | [Coding agents](CODING.md) | Coding page removed, coding agents in the app sandbox, more coding harnesses (Claude, Codex, OpenCode, Cursor, Antigravity, Grok Build, Devin CLI, Pi, Oh My Pi, Factory Droid), a background coding tool for the main agent with live progress on the Activity page, Ask or Auto, steering, and the agent woken when a session ends, compare two harnesses, several sessions collected as one, skills in every harness |
+| 20 | [Coding agents](CODING.md) | Coding page removed, coding agents in the app sandbox, five built-in coding agents (Claude, Codex, Cline, Pi, OpenCode), reached through a bot since 2026-12-13, live progress under Activity, Ask or Auto, steering, the agent woken when a session ends, compare two harnesses, several sessions collected as one, skills in every harness, a worktree per session |
 | 21 | [Security hardening](SECURITY.md) | The security audit items still open, sensitive data sealed before it reaches the model, ask before reading credential files, asynchronous keystore calls, attachment metadata stripped, a verified confidential provider, HTTPS for custom endpoints, hidden values kept off the other paths, grants per workspace and from plugins, timed approval, a complete use log |
 | 22 | [Quality](QUALITY.md) | Green tests, coverage in CI, real-app checks, docs that match the app, clean-install network check |
 | 23 | [Browser import](BROWSER.md) | Bookmarks, history, passwords, sign-ins and settings from Chrome, Firefox and other browsers; saved passwords, addresses and form history suggested under the field; secure password store and password manager; bookmarks managed in Settings; mouse back and forward for the pane; tabs restored after a crash, browsing history, bookmarks that cannot be lost, drag tabs to reorder, saved passwords that work, clear cookies and site data, sign-in the pane cannot do, the pane as a full browser |
 | 24 | [Computer use](COMPUTER.md) | Removed 2026-12-23; the page keeps what was built and why it went |
-| 25 | [Cases and evidence](EVIDENCE.md) | Capture record, page archive, captures in the case, chained case log, capture what the agent reads, claims linked to captures, evidence bundle and check, trusted timestamps, chronology and memo skill, screening connector, hostile-link mode |
+| 25 | [Cases and evidence](EVIDENCE.md) | Capture record, page archive, captures in the case, chained case log, capture what the agent reads, claims linked to captures, evidence bundle and check, trusted timestamps; chronology and memo skill, screening connector and hostile-link mode (removed 2026-12-10) |
 | 26 | [Fixes from the code audit](FIXES.md) | The defects a code audit of `dev` found on 2026-12-02, each with its fix, a check and a size, by pillar; the security fixes are kept out of the public repo until they ship |
 | 27 | [Publication on macOS and Windows](PUBLICATION.md) | Legal entity, Apple Developer account, signed and notarised macOS builds, Windows code signing, signing in CI, SmartScreen reputation, Microsoft Store, Mac App Store |
-| 28 | [Bots](BOTS.md) | Bots per workspace, each with its own prompt, model, tools, skills, memory and chats; background tasks from the main agent and other bots, questions back to the caller; left: in-app check, job state, MCP tools, triggers, voice |
-| 29 | [Agent-to-agent](A2A.md) | Bots reachable by other users' bots through a live Supabase relay that stores nothing, an online bot registry, third-party A2A agents added by URL and called through the bot tool, public bots behind a Supabase A2A endpoint with their own keys and push notifications |
+| 28 | [Bots](BOTS.md) | Bots per workspace, each with its own prompt, model, tools, skills, memory and chats; bots on coding agents and in terminals, background tasks with triggers, work and questions between bots and the main agent; left: in-app check, job state in the interface, long jobs, who may talk to whom, a page per bot, voice |
+| 29 | [Agent-to-agent](A2A.md) | Bots reachable by other users' bots through a live Supabase relay that stores nothing and an online bot registry (built, waiting for the registry itself and the relay's migration on the server); proposed: third-party A2A agents added by URL and called through the bot tool, public bots behind a Supabase A2A endpoint with their own keys and push notifications |
 
 Features are numbered by area, for example 3.9 is the browser pane. What is not built yet is listed
 on one page: [Open items](OPEN.md).
@@ -91,17 +96,19 @@ on one page: [Open items](OPEN.md).
 Since 2026-12-02 the order follows the product mission's three points, in four steps
 ([Open items](OPEN.md#the-three-pillars-added-2026-12-02) lists every item):
 
-1. **Before any release from `dev`.** Small items that need no outside decision, and the critical
-   and high rows of [area 26](FIXES.md). First come the places where `dev` is less private than
-   v1.2.0: updates without an identifier (5.5), link previews only after a click (the 3.30
-   change), a quiet start (1.15) and a cache key derived on the machine (2.18). Then the rest of
-   the privacy step (13.16, 22.5), the cryptography step (1.16, 21.14, 1.3,
-   21.15) and the performance step (2.9, 2.7, the first part of 2.10, 2.12, the first
+1. **Before any release from `dev`.** v1.3.0 was released from `dev` on 2026-12-21; what [Open
+   items](OPEN.md#the-three-pillars-added-2026-12-02) still lists here was open then. Small items
+   that need no outside decision, and the critical and high rows of [area 26](FIXES.md). First came
+   the places where `dev` was less private than v1.2.0 (closed 2026-12-02): updates without an identifier (5.5), link
+   previews only after a click (the 3.30 change), a quiet start (1.15) and a cache key derived on
+   the machine (2.18). Then the rest of the privacy step (13.16, 22.5), the cryptography step (1.16,
+   21.14, 1.3, 21.15) and the performance step (2.9, 2.7, the first part of 2.10, 2.12, the first
    part of 15.6, 2.17, 2.21).
 2. **The release.** Signed, notarised and fused builds (6.1, 21.8); a run against a real Tor and a
    real proxy with a capture (Target gate 4); a recorded local-model run (gate 5); a release that
    carries step 1, with its published clean-install check (22.5). Claims about encryption, keys,
-   routes and connections wait for it.
+   routes and connections wait for it. v1.3.0 carries the check's reports from macOS, Windows and
+   Linux; it is not signed.
 3. **After the release.** The M items: the benchmark (2.11) and the performance work it checks
    (2.14–2.16, 2.19, 2.20, 2.22); Local only (13.9), the network view (13.8), the agent following
    the tab's route (13.19), separate Tor circuits (11.5), HTTPS-only routed tabs (12.6), search
@@ -125,17 +132,18 @@ proxy check, and a recorded local-model run. Cases and evidence (25.3–25.12), 
 (10.10) and more browser import were built on 2026-12-02, ahead of this order; the mission puts new
 work on them after the three points, and their audit fixes are in area 26. Computer use (24), built
 the same day, was removed on 2026-12-23. The per-case route (12.4 follow-up) and proxy profiles
-(12.5) wait for paying firms. The coding page (20), the rest of the terminal (14.5–14.7),
+(12.5) wait for paying firms. Coding agents beyond what is built (20), the rest of the terminal (14.5–14.7),
 integrations (17), the rest of browser import (23) and the plugin catalogue (8) wait.
 
 **What can be sold** (Offers, proposal 2026-12-03). [Order of work for the offers](OFFERS.md)
 keeps steps 1 and 2, runs two buyer tests that need no new code, and orders what follows by their
-results: the memo that travels (the parts left of 25.1 and 25.7, the case rows of area 26, the
-published CLI and seven proposed items, 25.13–25.18 and 22.6), then routes for the desk or the
-studio's machine, then selling (9.2–9.4, 9.6). Nothing in it is decided.
+results: the memo that travels (the parts left of 25.1 and 25.7, the case rows of area 26 and
+seven proposed items, 25.13–25.18 and 22.6), then routes for the desk or the studio's machine, then
+selling (9.2–9.4, 9.6). Nothing in it is decided. The published CLI it also counts on (6.5) was
+dropped 2026-12-04; a bundle is checked in the app.
 
-The Settings search item (3.18) and the previously listed user-experience improvements are built;
-the Library page UI (3.19) remains planned. See [User experience in detail](EXPERIENCE.md#user-experience-in-detail)
+The Settings search item (3.18), the previously listed user-experience improvements and, since
+2026-12-19, the Library page (3.19) are built. See [User experience in detail](EXPERIENCE.md#user-experience-in-detail)
 for implementation scope.
 
 The user-experience area was chosen to be planned in detail first; see
@@ -158,7 +166,8 @@ The user-experience area was chosen to be planned in detail first; see
 - Legal pages (6.4) come before one-click Google and Microsoft sign-in (17.1) and before the first
   sale (9).
 - A green test baseline (22.1) comes before new automatic checks (2.7, 4.5, 14.7).
-- The coding agent tool (20.6) comes before the wake turn (20.11), and the sandbox (20.2) before both.
+- The coding agent tool (20.6) and the wake turn (20.11) were built 2026-12-04, before the sandbox
+  (20.2), which is still open.
 - Sealed credentials (1.2) and the workspace decision (10) come before imported passwords and
   sign-ins are stored (23.3–23.5).
 - The capture record (25.1) comes before the case log, claims table and bundle (25.4–25.8). The
@@ -184,8 +193,8 @@ The user-experience area was chosen to be planned in detail first; see
 ## Not planned
 
 - **A mobile or web companion.** Only encrypted sync (1.9) touches other devices.
-- **A crash-reporting or analytics service.** The app has none; the update check sends a random
-  install ID until [Reliability](RELIABILITY.md) 5.5 removes it.
+- **A crash-reporting or analytics service.** The app has none; since 2026-12-02 the update check
+  sends the same fixed ID for every install ([Reliability](RELIABILITY.md) 5.5).
 - **Copy protection for paid plugins**, and a **VPN for the whole computer**.
 - **Speed bought with privacy.** Server-side conversation state, cache prewarming and performance
   data sent to a server are rejected by the mission; measurements stay on the machine (2.11), and a
@@ -193,32 +202,38 @@ The user-experience area was chosen to be planned in detail first; see
 
 ## Open decisions for the three pillars
 
-From the product mission (2026-12-01), each with its recommendation; none is decided.
+From the product mission (2026-12-01), each with its recommendation. A date says what was built or
+decided since; the others are open.
 
 - **Update checks.** Ask once at setup, with "yes" as the default; never send an ID; route checks
-  through Privacy Mode instead of stopping them (5.5).
+  through Privacy Mode instead of stopping them (5.5). Built 2026-12-02; the question was removed
+  2026-12-21, so checks start with the main window and Settings → General has Stable, Beta and Off.
 - **Link previews.** Off by default, with a "Load previews" button in each chat; never for links
-  from tool input or output (the 3.30 change).
+  from tool input or output (the 3.30 change). Built 2026-12-02.
 - **Per-chat cache key.** Keep one, so providers can reuse their cache, but derive it on the
-  machine and list it in Settings → Privacy (2.18).
+  machine and list it in Settings → Privacy (2.18). The key was built 2026-12-02; Settings → Privacy
+  does not name it.
 - **One network setting.** Normal, Through my proxy (Privacy Mode) and Local only, as one choice in
-  Settings → Privacy (13.9).
+  Settings → Privacy (13.9). Privacy Mode is switched off since 2026-12-04 (1.10).
 - **Default effort.** One effort per chat, medium unless the user picks another, until the
-  benchmark shows a level that keeps the pass rate (2.12).
+  benchmark shows a level that keeps the pass rate (2.12). Built 2026-12-03.
 - **Personal details always hidden.** IBANs and card numbers always; the codice fiscale always
   once its check character is verified; emails and phone numbers behind the switch; a switch per
-  case (21.14).
+  case (21.14). Built 2026-12-02 as one switch for all of them, on unless the user turns it off.
 - **Upgraded installs.** Turn the vault on at the first start of the first release that carries
-  1.3's finish, with a notice and a way back (1.3).
+  1.3's finish, with a notice and a way back (1.3). Built 2026-12-03.
 - **Provider retention.** `store: false` on every OpenAI request; OpenRouter's "deny" as a choice
-  in Settings → Privacy; Anthropic's 1-hour cache only as an opt-in (1.16, 2.18).
+  in Settings → Privacy; Anthropic's 1-hour cache only as an opt-in (1.16, 2.18). The first two were
+  built 2026-12-03; the choice stays hidden until a model's manifest declares `keepLess`.
 - **Per-run limits.** Keep the limits as safety limits (32 model calls, 100 tool calls, 3 paid tool
   items, where a call for several media or model-operation items counts each, and 2 MB of tool
   output per run), say in the chat when a run hits one, let a case raise them, and reword "no usage
   caps". A run can make 34 model calls today, not 32 (corrected the afternoon of 2026-12-02).
-- **Sign-in.** Hide it, and stop the automatic refresh, until a paid service exists (1.15).
+- **Sign-in.** Hide it, and stop the automatic refresh, until a paid service exists (1.15). Overtaken
+  2026-12-20: a Kucedr account now includes models, and setup offers the sign-in as an optional step.
 - **Fingerprinting.** Out of scope for claims, with a plain statement that Kucedr's browser is
-  easier to recognise than Tor Browser; remove the marks that name Kucedr (13.16).
+  easier to recognise than Tor Browser; remove the marks that name Kucedr (13.16). The marks were
+  removed 2026-12-03.
 - **Confidential provider.** After signed builds, as a documented proxy route; built in only if
   paying professionals ask (21.18).
 - **Outside audit.** After the network view (13.8) and the clean-install check (22.5), when the
