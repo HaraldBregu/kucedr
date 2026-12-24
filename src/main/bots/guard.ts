@@ -8,11 +8,14 @@ import type { BotHarness } from './harness';
 import { runHidden } from './hidden';
 import { botLoops } from './loops';
 
-// A quit while bots work asks first: keep them running hidden until they finish, quit anyway, which stops them, or cancel. It
-// runs ahead of the other quit handlers and holds the quit meanwhile, so they wait for the quit that goes ahead.
+// A quit while bots or the assistant work asks first: keep them running hidden until they finish, quit anyway, which stops them,
+// or cancel. It runs ahead of the other quit handlers and holds the quit meanwhile, so they wait for the quit that goes ahead.
+// assistant: how many of its chats, tasks and coding sessions are unfinished, those that wait for the user too, and whether one is
+// at work.
 // main: the window the question belongs to while it shows. A Mac brings it back for that, since macOS halts the whole app, bots
 // too, for a question that belongs to no window.
-export function guardQuit(appState: AppState, bots: Pick<BotHarness, 'stopHeld'>, busy: () => boolean, voice: Pick<RealtimeVoiceManager, 'stopAll'>, main: () => BrowserWindow | null): void {
+export function guardQuit(appState: AppState, bots: Pick<BotHarness, 'busy' | 'stopHeld'>, assistant: { unfinished: () => number; busy: () => boolean }, voice: Pick<RealtimeVoiceManager, 'stopAll'>, main: () => BrowserWindow | null): void {
+	const unfinished = (): number => [...botLoops.values()].reduce((sum, loops) => sum + loops.length, assistant.unfinished());
 	let decided = false;
 	let asking = false;
 	const quit = (): void => {
@@ -20,9 +23,9 @@ export function guardQuit(appState: AppState, bots: Pick<BotHarness, 'stopHeld'>
 		app.quit();
 	};
 	app.prependListener('before-quit', (event) => {
-		const count = [...botLoops.values()].reduce((sum, loops) => sum + loops.length, 0);
+		const count = unfinished();
 		quitHold.held = !decided && count > 0;
-		// Once a quit goes ahead the app is closing, so a bot that starts meanwhile does not hold it.
+		// Once a quit goes ahead the app is closing, so work that starts meanwhile does not hold it.
 		decided ||= count === 0;
 		if (!quitHold.held) return;
 		event.preventDefault();
@@ -54,7 +57,7 @@ export function guardQuit(appState: AppState, bots: Pick<BotHarness, 'stopHeld'>
 			} else if (response === 0) {
 				// Nobody could end a voice conversation in a hidden window, and it keeps the microphone on.
 				void voice.stopAll();
-				runHidden(busy, quit);
+				runHidden(() => unfinished() > 0 || bots.busy || assistant.busy(), assistant.busy, quit);
 			}
 		});
 	});

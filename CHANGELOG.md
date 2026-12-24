@@ -11,6 +11,7 @@ All notable changes to this project are documented in this file.
 - A browser tab that nobody has looked at or used for a minute rests, as background tabs do in other browsers, until you or the assistant go back to it.
 - The bots window is closed for good a minute after you close it, unless a bot still answers in it, a terminal runs in it, something plays in it or the form of a new bot is open. Opened again, it shows the same chat and what you had not sent.
 - Undo of file changes is kept for the ten chats used last.
+- Kucedr now asks too when you quit while the assistant works on a reply, a scheduled task or a coding session you continued in Activity; until now quitting cut these off without a word. Keep running hides Kucedr and quits it once they are done. Work that waits for your answer keeps it hidden until you give it.
 
 ### Fixed
 

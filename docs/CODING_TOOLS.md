@@ -132,7 +132,8 @@ signed-in check, refreshed on catalog change and connect or disconnect, comes wi
   always asks first, and no standing or timed grant skips that question. Without anyone to ask,
   such as in a scheduled run, it is denied. Read-only sessions hold nothing.
 - **Killed when the app quits** and when the chat is deleted; a bot's turn goes on in the
-  [agents daemon](TERMINAL.md#agents-daemon) when the app crashes. The journal stays.
+  [agents daemon](TERMINAL.md#agents-daemon) when the app crashes. The journal stays. While a session
+  works the quit asks first, and Keep running hides the app until it is done.
 - **Resumable later.** After a restart, `send` to a stored session resumes it through the
   harness's native session ID.
 - **Stopping**: the adapter interrupts the turn, waits briefly, then stops the whole process tree,
@@ -593,7 +594,8 @@ Found by an audit of all bots and checked by reading and typecheck, most of it n
 - A coding session's turn has no time limit, so a request left unanswered waits until the user
   answers or stops the session. A read-only session's turn is stopped after 30 minutes
   (`CodingSessions`).
-- Sessions do not survive quitting, a bot's turn apart; a stored session can be resumed with `send`.
+- Sessions do not survive a quit that goes ahead, a bot's turn apart; a stored session can be resumed
+  with `send`.
 - ACP is young and its adapters are early. Resume support varies by harness.
 - Harnesses with terminal-only sign-in must be signed in outside the app until area 14.
 - The model may delegate small edits, which is slower and spends the user's harness quota. The tool

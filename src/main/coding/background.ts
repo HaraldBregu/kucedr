@@ -448,6 +448,18 @@ export class CodingSessions {
 		return this.active(entry) || entry.status === 'queued';
 	}
 
+	private untapped(): Live[] {
+		return [...(this.loaded?.values() ?? [])].filter((entry) => !entry.stopped && !this.taps.has(entry.id));
+	}
+
+	get unfinishedSessions(): number {
+		return this.untapped().filter((entry) => this.unfinished(entry)).length;
+	}
+
+	get busy(): boolean {
+		return this.untapped().some((entry) => entry.status === 'running');
+	}
+
 	// Ends the current turn, or takes a queued one out of the queue; neither wakes the chat.
 	private halt(entry: Live): boolean {
 		entry.stopped = true;

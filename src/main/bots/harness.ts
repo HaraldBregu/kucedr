@@ -446,7 +446,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 			...[...this.jobs.values()].filter((job) => job.open?.length && !phoned(job)).map((job) => job.session),
 			...[...this.runs.values()].filter((run) => run.waiting).map((run) => run.request.sessionId),
 		]);
-		stayAwake([...botLoops.values()].some((loops) => loops.some((loop) => !waits.has(loop.session))));
+		stayAwake('bots', [...botLoops.values()].some((loops) => loops.some((loop) => !waits.has(loop.session))));
 	}
 
 	// Keeps what the bots have open on disk, at every start and end, so it goes on at the next start however the app closed.

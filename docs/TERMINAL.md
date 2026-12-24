@@ -233,7 +233,8 @@ cross-platform artifacts cannot be fully validated from one host OS.
   program: it asks before the first file change and the first command, also where the user's and the
   folder's settings allow both, and the result comes back in the chat that opened it.
 - Quit while bots work: Keep running hides the app and quits it when they are done; Quit anyway leaves
-  no program or worker behind.
+  no program or worker behind. Do the same while the assistant replies, a scheduled task runs and a
+  coding session continued in Activity works.
 - Verify commands installed through Homebrew, nvm, pnpm, Bun, Cargo, pyenv, and rbenv are found on
   macOS when they are available in the normal login shell.
 - Verify an app view and a second window cannot control another owner's PTY.
