@@ -3,6 +3,7 @@ import { getPermissions } from '../agent/agent_store';
 import { isRedirected } from '../agent/permissions/redirected';
 import { samePathOrWithin } from '../agent/permissions/same_path_or_within';
 import { currentWorkspace } from '../workspaces/current';
+import { excludedFolders } from '../workspaces/excluded';
 import { readWorkspaces } from '../workspaces/read';
 import { phrase } from '../phrase';
 
@@ -17,4 +18,6 @@ export function checkFolder(folder: string): void {
 		readWorkspaces().some((record) => record.id !== id && (samePathOrWithin(folder, record.folder) || samePathOrWithin(record.folder, folder)))
 	)
 		throw new Error(phrase('botFolderForbidden', { folder }));
+	if (excludedFolders(id).some((excluded) => samePathOrWithin(folder, excluded)))
+		throw new Error(phrase('botFolderExcluded', { folder }));
 }

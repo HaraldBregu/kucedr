@@ -13,6 +13,7 @@ const record = z.object({
 	preset: z.number().int().min(0).max(WORKSPACE_PRESETS - 1).optional().catch(undefined),
 	shape: z.enum(WORKSPACE_SHAPES).optional().catch(undefined),
 	sealed: z.boolean().optional(),
+	excluded: z.array(z.string()).optional(),
 });
 
 export function readWorkspaces(): WorkspaceRecord[] {

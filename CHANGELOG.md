@@ -9,6 +9,7 @@ All notable changes to this project are documented in this file.
 - Every screen is in Italian too when you choose Italian, with its dialogs, menus and error messages. What the operating system or an online service answers stays in its own words.
 - A new backup passphrase is typed twice, and a saved one can be removed.
 - The shortcuts for a new chat and for dictation work from every page.
+- A workspace can exclude folders of its own folder: choose them when you create the workspace, or later in Settings > Workspaces. Files does not show them, and the assistant and bots neither read nor change them. A bot on a coding agent is told to stay out and its file tools refuse them; what its own commands reach depends on that agent.
 
 ### Changed
 

@@ -191,6 +191,7 @@ The Permissions screen provides persistent controls for sensitive tools:
 - Trusting a location stores a recursive containing-folder glob for the requesting capability.
 - Reading a credential file, such as an `.env` file, a key file, or a package or cloud sign-in, asks every time and cannot be allowed for good.
 - Protected locations are always refused: SSH, cloud, and password folders, keychains, browser profiles, other workspaces, sealed cases, and Kucedr's own stores.
+- A workspace with its own folder can exclude folders inside it, in the dialog that creates it or later in Settings > Workspaces. Files and the `@` list do not show them, the system prompt names them and leaves them out of the root listing, a task that proposes changes does not copy them, a change inside them starts no task, and a bot cannot have its folder there. For Kucedr's agents and for sandboxed commands they are blocked like a blocked location, also with full access, and they survive a reset of the locations. They are kept in `workspaces.json` relative to the workspace folder. Backup and knowledge sources keep their own choice of folders. On Windows each excluded folder is a closed place inside an opened folder, with the cost at the first command described below; this was not tried on Windows. Bots on a coding agent: see [Permissions across agents](PERMISSIONS_AGENTS.md).
 - Resetting restores the default workspace path glob in all three buckets and removes every other location.
 
 Permissions use this top-level structure:

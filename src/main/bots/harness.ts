@@ -48,6 +48,7 @@ import { sealLine } from '../vault/seal_line';
 import { registerVaultHook } from '../vault/state';
 import { unsealLine } from '../vault/unseal_line';
 import { currentWorkspace } from '../workspaces/current';
+import { excludedFolders } from '../workspaces/excluded';
 import { presentWorkspace } from '../workspaces/present';
 import { resolveWorkspace } from '../workspaces/resolve';
 import { sendToWorkspace } from '../workspaces/send';
@@ -305,7 +306,9 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 	// Who a bot is, for its system prompt, and what kind of session it is in.
 	private role(bot: Bot, session: string, callers?: readonly string[], trigger?: BotRun['trigger'], windowed = true): string {
 		const terminal = this.isTerminal(session);
-		return `Your name is ${bot.name}.${bot.description ? `\n\n${bot.description}` : ''}\n\n${botSituation(bot.id, session, callers, trigger, windowed)}${isRemote(callers) ? '' : botPeers(bot, callers)}${bot.harness || terminal ? `\n\nThe tools named above are Kucedr's. In your own list their names may start with that of its server, ${TOOLS_SERVER}.${terminal && !callers && !trigger ? '' : ' What you leave running in the background is stopped when your turn ends, so wait for it in the turn when your reply needs it.'}` : ''}`;
+		// A coding agent has tools of its own, which the app's rules do not all reach.
+		const excluded = bot.harness || terminal ? excludedFolders(currentWorkspace().id) : [];
+		return `Your name is ${bot.name}.${bot.description ? `\n\n${bot.description}` : ''}\n\n${botSituation(bot.id, session, callers, trigger, windowed)}${isRemote(callers) ? '' : botPeers(bot, callers)}${bot.harness || terminal ? `\n\nThe tools named above are Kucedr's. In your own list their names may start with that of its server, ${TOOLS_SERVER}.${terminal && !callers && !trigger ? '' : ' What you leave running in the background is stopped when your turn ends, so wait for it in the turn when your reply needs it.'}` : ''}${excluded.length ? `\n\nThe user excluded these folders from this workspace: ${JSON.stringify(excluded)}. Do not read, list, search or change anything in them, with any tool or command. When the work needs one of them, say so in your reply instead.` : ''}`;
 	}
 
 	protected plan(record: AgentRunRecord<BotRunOptions>): RunPlan {

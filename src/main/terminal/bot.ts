@@ -10,11 +10,13 @@ import { commandVersion } from '../coding/command';
 import { toError } from '../ipc/core/error';
 import { compareVersions } from '../plugins/plugins_version_compare';
 import { hookRun } from '../tasks/tasks_hook_run';
+import { claudeDenies } from '../shared/claude_denies';
 import { opencodeInstructions } from '../shared/opencode_instructions';
 import { opencodeFolderPlugin } from '../shared/opencode_plugin';
 import { OPENCODE_READS } from '../shared/opencode_reads';
 import { serveHooks } from '../tasks/tasks_hook_serve';
 import { currentWorkspace } from '../workspaces/current';
+import { excludedFolders } from '../workspaces/excluded';
 import { allowed } from './allowed';
 import { approved } from './approved';
 import { clineFolders } from './cline';
@@ -367,6 +369,7 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 						// What asks comes before what any settings file allows.
 						permissions: {
 							allow: [`mcp__${TOOLS_SERVER}__*`],
+							deny: claudeDenies(excludedFolders(launch.workspace)),
 							...(bypass ? {} : { ask: [...(bot.asks ? ['Bash', 'PowerShell', 'Edit', 'Write', 'NotebookEdit'] : []), ...allowed(config, bot.folder)] }),
 						},
 						// A command in Claude Code's sandbox would run without being asked for, where the user has that on.

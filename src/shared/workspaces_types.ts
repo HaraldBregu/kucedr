@@ -2,6 +2,7 @@ export const DEFAULT_WORKSPACE = 'default';
 export const DEFAULT_WORKSPACE_NAME = 'Personal';
 export const WORKSPACE_PRESETS = 10;
 export const WORKSPACE_NAME_MAX = 64;
+export const WORKSPACE_EXCLUDED_MAX = 100;
 export const WORKSPACE_SHAPES = ['circle', 'rounded', 'square', 'hexagon', 'none'] as const;
 export type WorkspaceShape = (typeof WORKSPACE_SHAPES)[number];
 
@@ -15,6 +16,9 @@ export interface WorkspaceRecord {
 	shape?: WorkspaceShape;
 	// A sealed case keeps its own memory, knowledge and Library, apart from every other workspace.
 	sealed?: boolean;
+	// Folders inside the workspace folder that are no part of the workspace, relative to it with `/` between names:
+	// Files does not show them and no agent reads or changes them.
+	excluded?: string[];
 }
 
 export interface WorkspaceInfo {
@@ -29,6 +33,7 @@ export interface WorkspaceInfo {
 	/** The connection new browser tabs in this workspace take unless one is chosen. */
 	route: import('./browser').BrowserRoute;
 	sealed?: boolean;
+	excluded?: string[];
 	running?: number;
 	waiting?: number;
 }
@@ -53,7 +58,12 @@ export interface WorkspacesState {
 export interface WorkspacesApi {
 	list(): Promise<WorkspacesState>;
 	select(id: string): Promise<void>;
-	create(): Promise<WorkspaceInfo | null>;
+	// A new workspace starts with a folder the user picks; the app keeps the pick, so the window never names the folder.
+	pick(): Promise<string | null>;
+	// Folders to leave out, picked inside the folder of the workspace, or of the last pick when no workspace is given.
+	pickExcluded(id?: string): Promise<string[]>;
+	create(excluded: string[]): Promise<WorkspaceInfo>;
+	setExcluded(id: string, excluded: string[]): Promise<void>;
 	rename(id: string, name: string): Promise<void>;
 	locate(id: string): Promise<boolean>;
 	openWindow(id: string): Promise<void>;

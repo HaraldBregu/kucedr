@@ -2,10 +2,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { Bot, BotTask, BotTrigger } from '../../../shared/bot';
 import { DEFAULT_WORKSPACE } from '../../../shared/workspaces_types';
+import { isPathWithin } from '../../agent/permissions/permissions_path';
 import { DEFAULT_QUIET_SECONDS, MAX_TRIGGER_PATHS } from '../../tasks/tasks_limits';
 import { acceptChange } from '../../tasks/tasks_trigger_accept';
 import { triggerDelay } from '../../tasks/tasks_trigger_delay';
 import { triggerFolder } from '../../tasks/tasks_trigger_folder';
+import { excludedFolders } from '../../workspaces/excluded';
 import { resolveWorkspace } from '../../workspaces/resolve';
 import { listBots } from '../list';
 
@@ -25,9 +27,11 @@ export function filesListener(
 	const { files } = resolveWorkspace(bot.workspace ?? DEFAULT_WORKSPACE);
 	const outside = bot.folder && fs.existsSync(bot.folder) && !fs.existsSync(path.join(bot.folder, trigger.folder));
 	const folder = triggerFolder(outside ? files : (bot.folder ?? files), trigger.folder);
+	const excluded = excludedFolders(bot.workspace ?? DEFAULT_WORKSPACE);
 	const changed = new Set<string>();
 	let timer: NodeJS.Timeout | undefined;
 	const heard = (_event: string, file: string | null): void => {
+		if (file !== null && excluded.some((left) => isPathWithin(left, path.join(folder, file)))) return;
 		if (!acceptChange(trigger, file, { running: false, now: Date.now() })) return;
 		const current = listBots().find((item) => item.id === bot.id);
 		const last = current?.runs?.[0]?.at;

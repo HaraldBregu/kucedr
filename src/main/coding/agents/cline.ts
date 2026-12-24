@@ -18,6 +18,7 @@ import {
 } from '@cline/sdk';
 import type { AgentModule, HostIO, SdkAdapter } from '../host/protocol';
 import { callTool } from '../host/tools';
+import { EXCLUDED, excluded } from './excluded';
 import { hidden } from './hidden';
 import { EFFORTS, nearest } from './nearest';
 import { shorten } from './shorten';
@@ -197,6 +198,9 @@ const runCline: SdkAdapter = async (run, io) => {
 			...own.map((tool) => [tool.name, { autoApprove: true }]),
 		]),
 		requestToolApproval: async (request) => {
+			// read_files also takes its paths bare, as one string or a list.
+			if (excluded({ ...run, cwd }, request.toolName === 'read_files' ? { files: request.input } : request.input))
+				return { approved: false, reason: EXCLUDED };
 			if (READ_ONLY.includes(request.toolName))
 				return hidden({ ...run, cwd }, request.input) ? { approved: false, reason: 'Kucedr keeps keys and sign-ins there.' } : { approved: true };
 			const input = (request.input ?? {}) as Record<string, unknown>;

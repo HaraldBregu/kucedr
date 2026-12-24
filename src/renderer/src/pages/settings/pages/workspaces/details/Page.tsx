@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { BROWSER_ROUTES, type BrowserRoute } from '@shared/browser';
 import { useSpaces } from '@/spaces/context';
+import { Excluded } from '@/spaces/Excluded';
 import { DEFAULT_WORKSPACE, WORKSPACE_NAME_MAX, WORKSPACE_SHAPES, type WorkspaceContents, type WorkspaceShape } from '@shared/workspaces_types';
 import type { CaseInfo } from '@shared/case';
 import {
@@ -62,6 +63,7 @@ const WorkspaceDetailsPage: React.FC = () => {
 	}
 
 	const personal = workspace.id === DEFAULT_WORKSPACE;
+	const excluded = workspace.excluded ?? [];
 	const exportCase = (): void =>
 		void window.workspaces.caseExport(workspace.id).then(
 			(folder) => folder && setCaseNotice({ text: t('settings.workspaces.caseExported', { folder }) }),
@@ -215,6 +217,21 @@ const WorkspaceDetailsPage: React.FC = () => {
 						)}
 					</SettingsRow>
 				</SettingsPanel>
+				{!personal && (
+					<Excluded
+						folders={excluded}
+						onPick={() =>
+							void attempt(
+								window.workspaces
+									.pickExcluded(workspace.id)
+									.then((picked) => (picked.length ? window.workspaces.setExcluded(workspace.id, [...excluded, ...picked]) : undefined))
+							)
+						}
+						onRemove={(removed) =>
+							void attempt(window.workspaces.setExcluded(workspace.id, excluded.filter((folder) => folder !== removed)))
+						}
+					/>
+				)}
 			</SettingsSection>
 
 			{!personal ? (

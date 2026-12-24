@@ -15,6 +15,7 @@ import type {
 import { isCodingSettings } from '../../shared/coding_types';
 import { userDataLocation } from '../shared/user_data_location';
 import { recordCoderUse } from '../agent/permissions/coder';
+import { excludedFolders } from '../workspaces/excluded';
 import { workspaceScope } from '../workspaces/scope';
 import { CodingStore } from './store';
 import { CodingProjectStore } from './projects';
@@ -283,6 +284,7 @@ export class Coder {
 				...(request.system ? { system: request.system } : {}),
 				...(request.files?.length ? { files: request.files } : {}),
 				...(request.modes ? { modes: request.modes } : {}),
+				...(workspace ? { excluded: excludedFolders(workspace.id) } : {}),
 				...(held ? { held: { id: runId, attach: held.attach } } : {}),
 				...(held?.tools ? { tools: held.tools } : {}),
 				signal: run.controller.signal,

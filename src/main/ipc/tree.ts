@@ -5,27 +5,29 @@ import { LITTER_FILES, LITTER_FOLDERS } from '../shared/litter';
 
 export async function readWorkspaceTree(
 	root: string,
-	directory = root
+	excluded: readonly string[] = [],
+	directory = root,
+	skipped: ReadonlySet<string> = new Set(excluded.map((folder) => folder.normalize()))
 ): Promise<WorkspaceTreeEntry[]> {
 	const entries = await fs.readdir(directory, { withFileTypes: true });
 	const result: WorkspaceTreeEntry[] = [];
 
 	for (const entry of entries) {
+		const absolutePath = path.join(directory, entry.name);
 		if (
 			LITTER_FILES.has(entry.name) ||
 			entry.name.startsWith('._') ||
-			(entry.isDirectory() && LITTER_FOLDERS.has(entry.name))
+			(entry.isDirectory() && (LITTER_FOLDERS.has(entry.name) || skipped.has(absolutePath.normalize())))
 		) {
 			continue;
 		}
-		const absolutePath = path.join(directory, entry.name);
 		const relativePath = path.relative(root, absolutePath) || entry.name;
 		if (entry.isDirectory()) {
 			result.push({
 				name: entry.name,
 				path: relativePath,
 				type: 'directory',
-				children: await readWorkspaceTree(root, absolutePath).catch(() => []),
+				children: await readWorkspaceTree(root, excluded, absolutePath, skipped).catch(() => []),
 			});
 			continue;
 		}

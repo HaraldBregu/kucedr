@@ -20,8 +20,10 @@ import { TOOLS_SERVER } from '../../../shared/hook';
 import type { AgentModule, HostIO, HostRun, HostTools, SdkAdapter } from '../host/protocol';
 import { callTool } from '../host/tools';
 import { anthropicClient } from '../../shared/anthropic_client';
+import { claudeDenies } from '../../shared/claude_denies';
 import { mountSkills } from '../skills/mount';
 import { installed } from './installed';
+import { EXCLUDED, excluded } from './excluded';
 import { hidden } from './hidden';
 import { phrase } from '../../phrase';
 
@@ -292,7 +294,12 @@ const runClaude: SdkAdapter = async (run, io) => {
 			// inline in a skill would run on load, before Kucedr could ask, so none does.
 			plugins: [{ type: 'local', path: path.dirname(skills) }],
 			skills: (run.skills ?? []).map((skill) => `${path.basename(path.dirname(skills))}:${skill.name}`),
-			settings: { disableSkillShellExecution: true, cleanupPeriodDays: 3650, ...(run.ultra ? { ultracode: true } : {}) },
+			settings: {
+				disableSkillShellExecution: true,
+				cleanupPeriodDays: 3650,
+				...(run.ultra ? { ultracode: true } : {}),
+				...(run.excluded?.length ? { permissions: { deny: claudeDenies(run.excluded) } } : {}),
+			},
 			includePartialMessages: true,
 			permissionMode: run.plan ? 'plan' : 'default',
 			tools: run.readOnly ? READ_ONLY : run.ultra ? [...TOOLS, 'Workflow'] : TOOLS,
@@ -302,6 +309,7 @@ const runClaude: SdkAdapter = async (run, io) => {
 			...(run.tools ? { mcpServers: offer(run.tools) } : {}),
 			canUseTool: async (toolName, input) => {
 				if (toolName.startsWith(`mcp__${TOOLS_SERVER}__`)) return { behavior: 'allow', updatedInput: input };
+				if (excluded(run, input)) return { behavior: 'deny', message: EXCLUDED };
 				if (READ_ONLY.includes(toolName))
 					return hidden(run, input)
 						? { behavior: 'deny', message: 'Kucedr keeps keys and sign-ins there.' }

@@ -56,6 +56,8 @@ export interface HarnessContext {
 	/** Images and PDFs sent with the input. */
 	readonly files?: readonly CodingFile[];
 	readonly modes?: CodingModes;
+	/** Folders the workspace excludes, which the agent neither reads nor changes. */
+	readonly excluded?: readonly string[];
 	/** The turn goes on in the agents daemon when the app closes, under this id; attach: it runs there already. */
 	readonly held?: { readonly id: string; readonly attach: boolean };
 	readonly signal: AbortSignal;

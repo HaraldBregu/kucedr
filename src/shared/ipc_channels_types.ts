@@ -1785,10 +1785,13 @@ export interface WorkspacesInvokeChannelMap {
 		result: import('./workspaces_types').WorkspacesState;
 	};
 	[WorkspacesChannels.select]: { args: [id: string]; result: void };
+	[WorkspacesChannels.pick]: { args: []; result: string | null };
+	[WorkspacesChannels.pickExcluded]: { args: [id?: string]; result: string[] };
 	[WorkspacesChannels.create]: {
-		args: [];
-		result: import('./workspaces_types').WorkspaceInfo | null;
+		args: [excluded: string[]];
+		result: import('./workspaces_types').WorkspaceInfo;
 	};
+	[WorkspacesChannels.setExcluded]: { args: [id: string, excluded: string[]]; result: void };
 	[WorkspacesChannels.rename]: { args: [id: string, name: string]; result: void };
 	[WorkspacesChannels.locate]: { args: [id: string]; result: boolean };
 	[WorkspacesChannels.openWindow]: { args: [id: string]; result: void };

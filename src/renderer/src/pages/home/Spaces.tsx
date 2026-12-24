@@ -14,6 +14,7 @@ import {
 import { SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { cn } from '@/lib/utils';
 import { useSpaces } from '@/spaces/context';
+import { Create } from '@/spaces/Create';
 import { DEFAULT_WORKSPACE } from '@shared/workspaces_types';
 import { Space } from './Space';
 import { SpaceEdit } from './SpaceEdit';
@@ -22,6 +23,7 @@ export function Spaces({ className }: { readonly className?: string } = {}): Rea
 	const { t } = useTranslation();
 	const { current, workspaces, select } = useSpaces();
 	const [editing, setEditing] = useState(false);
+	const [creating, setCreating] = useState<string>();
 	const [error, setError] = useState('');
 	const shown = workspaces.find((workspace) => workspace.id === current);
 	if (!shown) return null;
@@ -65,13 +67,7 @@ export function Spaces({ className }: { readonly className?: string } = {}): Rea
 					))}
 					<DropdownMenuSeparator />
 					<DropdownMenuItem
-						onSelect={() =>
-							attempt(
-								window.workspaces
-									.create()
-									.then((created) => (created ? select(created.id) : undefined))
-							)
-						}
+						onSelect={() => attempt(window.workspaces.pick().then((folder) => setCreating(folder ?? undefined)))}
 					>
 						<FolderPlus />
 						{t('spaces.create')}
@@ -106,6 +102,15 @@ export function Spaces({ className }: { readonly className?: string } = {}): Rea
 				</p>
 			)}
 			{editing && <SpaceEdit workspace={shown} onClose={() => setEditing(false)} />}
+			{creating && (
+				<Create
+					folder={creating}
+					onClose={(created) => {
+						setCreating(undefined);
+						if (created) attempt(select(created.id));
+					}}
+				/>
+			)}
 		</SidebarMenuItem>
 	);
 }
