@@ -1,7 +1,7 @@
 import { useCallback, useContext, useEffect, useRef, useState, type ReactElement } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Check, ChevronRight, CircleAlert, LoaderCircle, Plus, Search, SlidersHorizontal, X } from 'lucide-react';
+import { Check, ChevronRight, CircleAlert, LoaderCircle, Pause, Plus, Search, SlidersHorizontal, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot, BotAvatar } from '@shared/bot';
 import type { AgentSessionSummary } from '@shared/agent_types';
@@ -162,6 +162,7 @@ export function Bots(): ReactElement {
 					id: `run:${task.id}`,
 					label: t('bots.runTask', { task: task.text.split('\n')[0].slice(0, 40), defaultValue: 'Run now: {{task}}' }),
 				})),
+				{ id: 'pause', label: bot.paused ? t('bots.resume', 'Resume') : t('bots.pause', 'Pause') },
 				{ id: 'edit', label: t('bots.edit', 'Edit bot') },
 				{ id: 'copy', label: t('bots.copy', 'Copy bot') },
 				...(others.length
@@ -180,6 +181,10 @@ export function Bots(): ReactElement {
 					void window.bots
 						.run(bot.id, action.slice(4))
 						.then(load)
+						.catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)));
+				if (action === 'pause')
+					void window.bots
+						.pause(bot.id, !bot.paused)
 						.catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)));
 				if (action === 'edit') {
 					const chat = chats[bot.id]?.[0];
@@ -342,7 +347,7 @@ export function Bots(): ReactElement {
 													</span>
 												)}
 											</span>
-											{/* What the bot is doing, how its last own run ended, its detail, its latest chat, or when it runs next. */}
+											{/* What the bot is doing, that it is paused, how its last own run ended, its detail, its latest chat, or when it runs next. */}
 											{waiting ? (
 												<span className="flex min-w-0 items-center gap-1 text-xs text-amber-500" title={waiting.needs}>
 													<CircleAlert className="size-3 shrink-0" aria-hidden="true" />
@@ -356,6 +361,11 @@ export function Bots(): ReactElement {
 												>
 													{bot.status?.task ?? t('bots.working', 'Working')}
 												</TextShimmer>
+											) : bot.paused ? (
+												<span className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
+													<Pause className="size-3 shrink-0 fill-current" aria-hidden="true" />
+													<span className="truncate">{t('bots.paused', 'Paused')}</span>
+												</span>
 											) : failure ? (
 												<span className="truncate text-xs text-destructive" title={failure}>
 													{t('bots.failedShort', 'Last run failed')}

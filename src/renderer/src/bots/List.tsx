@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactElement } from 'react';
-import { ChevronRight, Folder, LoaderCircle, Plus, Search } from 'lucide-react';
+import { ChevronRight, Folder, LoaderCircle, Pause, Plus, Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot, BotChats } from '@shared/bot';
 import { DEFAULT_WORKSPACE } from '@shared/workspaces_types';
@@ -242,6 +242,11 @@ export function List({
 												<TextShimmer duration={2} className="truncate text-sm" style={{ '--foreground': 'var(--sidebar-foreground)' } as CSSProperties}>
 													{bot.status?.task ?? t('bots.working', 'Working')}
 												</TextShimmer>
+											) : bot.paused ? (
+												<span className="flex min-w-0 items-center gap-1 text-sm text-muted-foreground">
+													<Pause className="size-3 shrink-0 fill-current" aria-hidden="true" />
+													<span className="truncate">{t('bots.paused', 'Paused')}</span>
+												</span>
 											) : failure ? (
 												<span className="truncate text-sm text-destructive" title={failure}>
 													{t('bots.failedShort', 'Last run failed')}

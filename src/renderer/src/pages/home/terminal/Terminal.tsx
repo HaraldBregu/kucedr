@@ -16,6 +16,7 @@ import { Pane } from './Pane';
 import { Recent } from './Recent';
 import { resize } from './resize';
 import { swap } from './swap';
+import { useChats } from './useChats';
 import { usePanes } from './usePanes';
 import { useShown } from './useShown';
 
@@ -136,6 +137,10 @@ export function Terminal({
 	};
 	const current = placed.some(({ id }) => id === used) ? used : session;
 	const live = useShown(current);
+	const chats = useChats(bot);
+	const pause = (id: string, paused: boolean): void => {
+		if (bot) void window.bots.pause(bot, paused, id).catch(() => undefined);
+	};
 	// The page's header comes with this or after it, and anew after a visit to the library.
 	const [slot, setSlot] = useState<HTMLElement | null>(null);
 	const place = useEffectEvent(() => setSlot(bot ? document.getElementById('terminal-slot') : null));
@@ -144,7 +149,15 @@ export function Terminal({
 	return (
 		<div className="relative min-h-0 flex-1">
 			{dialog}
-			{slot && <Actions live={live} slot={slot} pane={{ several, closable: current !== session }} />}
+			{slot && (
+				<Actions
+					live={live}
+					slot={slot}
+					pane={{ several, closable: current !== session }}
+					chat={chats.find(({ id }) => id === current)}
+					onPause={(paused) => pause(current, paused)}
+				/>
+			)}
 			{recent && <Recent session={recent} onClose={() => setRecent(undefined)} />}
 			{placed.map(({ id, left, top, width, height }) => (
 				<div
@@ -177,6 +190,8 @@ export function Terminal({
 						closable={id !== session || Boolean(onAct)}
 						bar={Boolean(bot) && several}
 						alone={alone === id}
+						paused={chats.find((chat) => chat.id === id)?.paused}
+						onResume={() => pause(id, false)}
 					/>
 					{over === id && <div className="pointer-events-none absolute inset-0 z-20 bg-primary/10" />}
 				</div>

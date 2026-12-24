@@ -324,6 +324,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 					...(inputFiles.length > 0 ? { files: inputFiles } : {}),
 				};
 				let response = '';
+				let stopped = false;
 				let resolvedSessionId = sessionId;
 				const isCurrentSession = (): boolean =>
 					currentSessionIdRef.current === resolvedSessionId ||
@@ -333,6 +334,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 				const onEvent = (event: AgentResponseEvent): void => {
 					if (event.agentId !== HOME_AGENT_ID) return;
 					ran = !(event.type === 'run_finished' && event.unsaved);
+					if (event.type === 'run_finished') stopped = event.stopReason === 'cancelled';
 					if (event.type === 'follow_up') {
 						updateFollowUps(
 							followUpsRef.current.filter((followUp) => followUp.id !== event.id)
@@ -394,6 +396,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 					dispatchChat({ type: 'complete_active', response, completedAtMs: Date.now() });
 				}
 				if (shown && isCurrentSession()) {
+					if (stopped) restoreFollowUps();
 					if (followUpsRef.current.length > 0) sendFollowUps();
 					else if (unreadRunRef.current) retryHistory();
 				}
@@ -681,7 +684,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 					activeRunIdRef.current = undefined;
 					setIsLoading(false);
 					dispatchChat({ type: 'complete_active', response: '', completedAtMs: Date.now() });
-					if (event.stopReason === 'error') restoreFollowUps();
+					if (event.stopReason === 'error' || event.stopReason === 'cancelled') restoreFollowUps();
 					else sendFollowUps();
 				};
 				pending.forEach((event) => applyLive(event));
