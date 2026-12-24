@@ -145,7 +145,7 @@ it('keeps a bot chat running without its window and replays it to the next one',
 	const second = createOwner(2);
 
 	await manager.create(first, chat);
-	expect(spawn).toHaveBeenCalledWith('/bin/claude', ['--bot'], expect.objectContaining({ env: { PATH: '/usr/bin', BOT: '1' } }));
+	expect(spawn).toHaveBeenCalledWith('/bin/claude', ['--bot'], expect.objectContaining({ env: { PATH: '/bin:/usr/bin', BOT: '1' } }));
 	pty.emitData('hello ');
 	first.emit('destroyed');
 	expect(pty.kill).not.toHaveBeenCalled();

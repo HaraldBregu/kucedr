@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import type { CodingHarnessInfo, CodingModel } from '@shared/coding_types';
+import type { CodingHarnessInfo, CodingModel, CodingToolMode } from '@shared/coding_types';
 
 type Agent = Pick<CodingHarnessInfo, 'id' | 'name' | 'icon' | 'iconDark' | 'features' | 'ultraName'> & {
 	readonly fallback?: string;
+	readonly toolMode?: CodingToolMode;
 	readonly models: readonly CodingModel[];
 };
 
@@ -21,9 +22,9 @@ export function useAgents(open: boolean, only: string | undefined, asked: number
 					agents.map(async (agent) => {
 						if (!active || (only !== undefined && agent.id !== only)) return agent;
 						const providers = (await window.coding.listModels(agent.id).catch(() => undefined))?.providers ?? [];
-						const fallback = (await window.coding.getSettings(agent.id).catch(() => undefined))?.modelId ?? '';
+						const saved = await window.coding.getSettings(agent.id).catch(() => undefined);
 						const models = providers.some((provider) => provider.configured) ? providers.flatMap((provider) => provider.models) : [];
-						return { ...agent, fallback, models: [...new Map(models.map((item) => [item.id, item])).values()] };
+						return { ...agent, fallback: saved?.modelId ?? '', toolMode: saved?.toolMode, models: [...new Map(models.map((item) => [item.id, item])).values()] };
 					})
 				);
 			})

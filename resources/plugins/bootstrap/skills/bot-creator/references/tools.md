@@ -13,7 +13,7 @@ A bot has the tools in this list and no others. Each entry is either:
 - a main tool id, which gives all its functions: `use_web_browser`;
 - a function id, which gives only that one: `web_browser_open`.
 
-A function that needs another brings it along: the page actions bring `web_browser_snapshot`, `script_run` brings `script_list` and `script_load`, and `bash` brings `process_poll`.
+A function that needs another brings it along: the page actions bring `web_browser_snapshot`, `script_run` brings `script_list` and `script_load`, `bash` brings `process_poll`, `bot_send` brings `bot_answer`, and `terminal_open` brings `terminal_stop`.
 
 Start from this list, which has the files, commands, subagents and other bots:
 
@@ -48,6 +48,8 @@ Add only what the job needs:
 
 A model picks the right tool less well from a long list.
 
+Starting a recording asks the user every time. Nobody can answer in a background task or in work handed to the bot, so it is refused there.
+
 ## Always on, never on
 
 - Always on: `ask` (only in a chat with the user), `memory` (except in a task from another user), and `caller` when another agent handed it the work. `setup`, which reads and changes the bot's own background tasks, is there in a chat with the user.
@@ -57,7 +59,7 @@ A model picks the right tool less well from a long list.
 
 ## toolsAsk
 
-Tool ids that ask the user before each use in a chat with them, such as `["bash", "web_browser_click"]`. Nobody is there to answer in the bot's background work, so there they run without asking; in a task from another user they are refused. Use it for tools the user wants to watch, not as a substitute for leaving a tool out.
+Tool ids that ask the user before each use in a chat with them, such as `["bash", "web_browser_click"]`. Nobody is there to answer in the bot's background work, so there they run without asking; in a task from another user and in the bot's terminals they are refused. Use it for tools the user wants to watch, not as a substitute for leaving a tool out.
 
 ## mcp
 

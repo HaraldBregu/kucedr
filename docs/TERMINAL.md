@@ -81,19 +81,39 @@ Main never types behind what the user has started to write: after two minutes th
 message waits until that is sent, or cleared with Ctrl+U. A question or permission the program shows is
 the user's to answer: a program that shows nothing of the pasted text has one up, so no Enter follows
 and the user is told that it waits. An answer they began and left halfway shows as waiting again after
-30 quiet seconds. A message the program has not taken yet is given again after a restart of the app.
+30 quiet seconds. A message the program has not taken yet is given again after a restart of the app, and
+a result or a question once more to the chat's next program when this one closes before it has taken it.
 
 Work the app gave a chat ends with the turn that took it, as failed when that turn failed or its program
 exited first. When the user stops that turn, or the program goes quiet for 30 seconds in the middle of
 it, the chat shows as waiting for the user, and what they write next goes on with the work; five minutes
 after a stop with nothing written, it ends as stopped. Claude Code tells of a stop from version 2.1.335
 on. Codex can end a turn while a question of its is still open: the work goes on with the user's answer,
-or ends after the same five minutes with what Codex said last.
+or ends after the same five minutes with what Codex said last. Claude Code tells the end of a turn before a
+goal or a stop hook sends it on, so its turn counts as over once its session file says that all such hooks
+have run and none sent it on. Where the file does not say, it is over once the program has printed nothing
+for three seconds, or after ten minutes (`hold` in `engines/terminal.ts`, `src/main/terminal/continued.ts`).
 
 A program runs on without a window once the user has written something of their own in it. Any other is
 closed as soon as no window shows it and nothing is left to do in it, so that chats opened only to read
 leave nothing running; opening the chat again resumes the agent's session. One that was idle when the
-app takes it on again after a restart may have been written in before, so it runs on too.
+app takes it on again after a restart may have been written in before, so it runs on too. A program takes
+the bot's permissions, model, effort, instructions, tools and folder only when it starts, so once those change,
+an idle one is closed the same way even when it was written in, unless a text waits there to be sent or it
+left something running. After a restart the app knows of neither, so there such a program is closed all the same.
+A tool taken from the bot is refused at once in a program that runs on. All of a bot's programs are closed when the bot moves to another workspace, and the
+files a launch wrote are removed at the next start when its program ended unheard (`leftover.ts`).
+
+**Ask first** in a terminal the user opened holds for Claude Code whatever its settings allow: what the
+allow rules of the user's or the folder's settings let through asks, reading apart
+(`src/main/terminal/allowed.ts`), and its sandbox runs no command by itself. Hooks run there also when those
+settings switch them off, since the app hears of the turns only through them. A bot that may edit and run
+commands without asking has full access on Codex too.
+
+The app's bot tools run in a terminal without the program asking, so a call that needs the user's yes is
+refused there: a task for another user's bot, and on a bot on a model the tools set to **Ask first**
+(`src/main/bots/tools/serve.ts`). The agent is told to say in its reply what it wanted to do; in the bot's own
+chat the same call asks.
 
 The main agent can read what a terminal shows (`PtyManager.screen`) and type there for what only a
 keyboard can do (`bot` action `type`). A text is sent or dropped before any other key. The user is
@@ -112,15 +132,22 @@ the user's own settings say. Each program is told so in its own way (`src/main/t
 - **Codex:** `-a on-request -s read-only` with the user as reviewer. What only reads runs; a write or the
   network needs a yes, and a write tried without asking fails. Its saved rules would still run a command unasked
   and outside the sandbox, and a hook can answer a request, so it gets a `CODEX_HOME` of links to the user's own
-  without `rules` and `hooks.json` (`linked.ts`). A repository with `.codex/rules` of its own is opened as
-  untrusted (`ruled.ts`), which Codex has the user confirm at each start.
+  without `rules` and `hooks.json` (`linked.ts`), and hooks are off, also those in its settings. MCP tools the user
+  has allowed for good there ask again (`approved.ts`). From the repository's root down to the bot's folder,
+  each folder with `.codex/rules` of its own, or that allows tools in its `.codex/config.toml`, is taken as untrusted
+  (`ruled.ts`), which Codex has the user confirm at each start.
 - **Pi and Cline:** the app's extension, and Cline's auto-approve off.
-- **OpenCode:** `ask` for everything but its reading tools, for all agents and for the one it runs, whose own
-  rules in the user's or the folder's settings would come first. From 2.0.0 on its terminals share one server that
-  keeps the settings it was started with, so the app gives each a server of its own (`--standalone`). The app's
-  plugin does not load there and nothing of its turns is heard, so a bot cannot open one; the user can.
+- **OpenCode:** `ask` for everything but its reading tools. The app's plugin puts these rules in place of what the
+  user's settings allow for all or for one agent, subagents too. The folder's `opencode.json` and `.opencode` are
+  left out. From 1.19 on OpenCode runs their plugins all the same, before anything can ask, so in a
+  folder that has some a bot cannot open one (`src/main/shared/opencode_plugin.ts`); the user can. From 2.0.0 on its
+  terminals share one server that keeps the settings it was started with, so the app gives each a server of its own
+  (`--standalone`). The app's plugin does not load there and nothing of its turns is heard, so a bot cannot open one
+  either.
 
-The user can still loosen a running program by hand, in its own menu.
+The user can still loosen a running program by hand, in its own menu. What they have set up to answer in their place
+can answer here too, such as a `PermissionRequest` hook in Claude Code's settings or a plugin of their own in OpenCode:
+leaving those settings out would also drop the user's instructions, sign-in and deny rules.
 
 ## Agents daemon
 

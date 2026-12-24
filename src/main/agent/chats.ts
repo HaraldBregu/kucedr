@@ -52,6 +52,7 @@ import type {
 	AgentRunOptions,
 	AgentSessionSnapshot,
 	AgentSessionSummary,
+	ModelReasoningEffort,
 } from '../../shared/agent_types';
 import type { AgentToolProfileId } from '../../shared/agent_tools';
 import { AgentChannels } from '../../shared/ipc_channels_definitions';
@@ -338,7 +339,7 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 			...(internal
 				? {
 						messages: [
-							{ role: 'system' as const, content: internal },
+							{ role: 'system' as const, content: internal, createdAtMs: Date.now() },
 						],
 					}
 				: {}),
@@ -524,7 +525,8 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 			(record) =>
 				record.request.category === 'main' &&
 				record.request.sessionId === sessionId &&
-				(anywhere || record.request.workspaceId === id)
+				(anywhere || record.request.workspaceId === id) &&
+				!record.responseEvents.some((event) => event.type === 'run_finished')
 		);
 		return {
 			messages: this.getLastMessages(sessionId),
@@ -673,6 +675,10 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 			this.model(sessionId) ??
 			(sessionStarter(sessions, sessionId) || channelSession(sessionId) ? undefined : lastModel(sessions, sessionId))
 		);
+	}
+
+	shownModel(sessionId: string): (MemoryRoute & { effort?: ModelReasoningEffort }) | undefined {
+		return this.getSessionModel(sessionId);
 	}
 
 	setSessionModel(sessionId: string, model: MemoryRoute): boolean {

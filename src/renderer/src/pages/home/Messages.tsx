@@ -19,6 +19,7 @@ export const Messages = memo(function Messages({
 	onRegenerate,
 	onContinue,
 	readOnly,
+	coding,
 	bot,
 }: {
 	readonly sessionId?: string;
@@ -26,16 +27,13 @@ export const Messages = memo(function Messages({
 	readonly isLoading: boolean;
 	readonly voiceMode: boolean;
 	readonly activeAgentId?: string;
-	readonly onEdit: (
-		messageId: string,
-		userOffsetFromEnd: number,
-		content: string
-	) => Promise<boolean>;
+	readonly onEdit: (messageId: string, content: string) => Promise<boolean>;
 	readonly onReply: (message: { id: string; content: string }) => void;
 	readonly onRegenerate: (messageId: string) => Promise<boolean>;
 	readonly onContinue: (prompt: string) => void;
 	// The chat can be read but not written in: no edit, reply, regenerate or continue.
 	readonly readOnly?: boolean;
+	readonly coding?: boolean;
 	// The bot the chat belongs to, shown on its replies.
 	readonly bot?: { readonly name: string; readonly avatar: BotAvatar };
 }): ReactElement {
@@ -45,24 +43,18 @@ export const Messages = memo(function Messages({
 	useEffect(() => {
 		latest.current = { messages, onEdit, onRegenerate };
 	});
-	const edit = useCallback((messageId: string, content: string): Promise<boolean> => {
-		const current = latest.current;
-		const index = current.messages.findIndex((message) => message.id === messageId);
-		return current.onEdit(
-			messageId,
-			current.messages.slice(index + 1).filter((message) => message.role === 'user').length,
-			content
-		);
-	}, []);
+	const edit = useCallback((messageId: string, content: string): Promise<boolean> => latest.current.onEdit(messageId, content), []);
 	const regenerate = useCallback(
 		async (messageId: string): Promise<void> => {
 			const current = latest.current;
 			const index = current.messages.findIndex((message) => message.id === messageId);
+			const asked = current.messages.findLastIndex((message, at) => at < index && message.role === 'user');
 			if (
-				current.messages.slice(index + 1).some((later) => later.role === 'user') &&
+				asked < current.messages.length - 2 &&
 				!(await confirm({ title: t('chat.regenerate.title', 'Regenerate response?'), description: t('chat.regenerate.confirm'), confirmLabel: t('chat.regenerate.action', 'Regenerate') }))
 			)
 				return;
+			if (latest.current.messages !== current.messages) return;
 			await current.onRegenerate(messageId);
 		},
 		[confirm, t]
@@ -81,7 +73,7 @@ export const Messages = memo(function Messages({
 						<Turn
 							key={message.id}
 							message={message}
-							canEdit={!isLoading && !voiceMode && !readOnly}
+							canEdit={!isLoading && !voiceMode && !readOnly && !coding}
 							onEdit={edit}
 						/>
 					);
@@ -118,7 +110,7 @@ export const Messages = memo(function Messages({
 						className={groupedAssistantClassName}
 						onReply={readOnly ? undefined : onReply}
 						canRegenerate={!isLoading && !voiceMode}
-						onRegenerate={!readOnly && firstUser >= 0 && firstUser < index ? regenerate : undefined}
+						onRegenerate={!readOnly && firstUser >= 0 && firstUser < index && (!coding || (message.state === 'error' && index === messages.length - 1)) ? regenerate : undefined}
 						canAct={index === messages.length - 1 && message.state === 'completed' && !isLoading}
 						onContinue={readOnly ? undefined : onContinue}
 					/>

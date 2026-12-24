@@ -46,6 +46,7 @@ export interface HarnessContext {
 	readonly cwd: string;
 	readonly settings: CodingSettings;
 	readonly nativeSessionId?: string;
+	readonly defaultModel?: boolean;
 	/** The skills this run offers the agent. */
 	readonly skills: readonly HostSkill[];
 	/** Added to the agent's own system prompt for this turn. */

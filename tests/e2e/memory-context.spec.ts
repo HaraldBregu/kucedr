@@ -7,6 +7,11 @@ import { launchMain } from './helpers';
 
 test('a new chat includes durable memory and recalls a matching summary on demand', async () => {
 	const requests: string[] = [];
+	const calls = [
+		undefined,
+		{ name: 'tool_search', arguments: JSON.stringify({ query: 'memory' }) },
+		{ name: 'memory', arguments: JSON.stringify({ action: 'search', query: 'heliotrope' }) },
+	];
 	const server = createServer(async (request, response) => {
 		if (request.url === '/v1/models') {
 			response.setHeader('content-type', 'application/json');
@@ -17,12 +22,15 @@ test('a new chat includes durable memory and recalls a matching summary on deman
 		for await (const chunk of request) body += chunk.toString();
 		requests.push(body);
 		response.setHeader('content-type', 'text/event-stream');
-		const reply = 'Fixture reply ' + requests.length;
+		const call = calls[requests.length - 1];
+		const reply = call
+			? { tool_calls: [{ index: 0, id: 'call-' + requests.length, type: 'function', function: call }] }
+			: { content: 'Fixture reply ' + requests.length };
 		response.write('data: ' + JSON.stringify({
-			choices: [{ index: 0, delta: { role: 'assistant', content: reply }, finish_reason: null }],
+			choices: [{ index: 0, delta: { role: 'assistant', ...reply }, finish_reason: null }],
 		}) + '\n\n');
 		response.write('data: ' + JSON.stringify({
-			choices: [{ index: 0, delta: {}, finish_reason: 'stop' }],
+			choices: [{ index: 0, delta: {}, finish_reason: call ? 'tool_calls' : 'stop' }],
 		}) + '\n\n');
 		response.end('data: [DONE]\n\n');
 	});
@@ -54,9 +62,10 @@ test('a new chat includes durable memory and recalls a matching summary on deman
 		await expect(page.getByRole('button', { name: 'Stop generation' })).toHaveCount(0);
 		await editor.fill('Tell me about heliotrope.');
 		await editor.press('Enter');
-		await expect(page.getByText('Fixture reply 2', { exact: true })).toBeVisible();
-		expect(requests[1]).toContain(detail);
-		expect(requests[1]).not.toContain(unrelated);
+		await expect(page.getByText('Fixture reply 4', { exact: true })).toBeVisible();
+		expect(requests[1]).not.toContain(detail);
+		expect(requests[3]).toContain(detail);
+		expect(requests[3]).not.toContain(unrelated);
 	} finally {
 		await closeApp(app, userDataDir);
 		await new Promise<void>((resolve) => server.close(() => resolve()));

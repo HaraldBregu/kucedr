@@ -269,6 +269,7 @@ export type AgentHistoryContentBlock =
 	  };
 
 export interface AgentHistoryMessage {
+	id?: string;
 	compaction?: { summary: string };
 	runId?: string;
 	role: 'user' | 'agent' | 'assistant' | 'tool' | 'summary';
@@ -365,7 +366,7 @@ export interface AgentSessionSnapshot {
 	// place of the chat, on a bot on a model too.
 	harness?: { id: string; name: string; modelId?: string; folder?: string; terminal?: boolean; program?: string };
 	// The bot the chat belongs to.
-	bot?: { id: string; name: string; avatar: BotAvatar; transcription?: { providerId: string; modelId: string } };
+	bot?: { id: string; name: string; avatar: BotAvatar; transcription?: { providerId: string; modelId: string }; skills?: readonly string[] };
 	activeRun?: {
 		runId: string;
 		message?: string;

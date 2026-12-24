@@ -2,6 +2,7 @@ import type { AgentHistoryMessage, AgentResponseEvent, AgentToolCallStatus } fro
 import { mainCall } from '@shared/main_call';
 import { RUN_BUDGET_TOOL_PREFIX } from '@shared/agent_types';
 import type { AgentChatAction } from './actions';
+import { carry } from './carry';
 import {
 	applyAgentResponseEventToTools,
 	type AgentToolPart,
@@ -484,7 +485,8 @@ export function historyToChatMessages(history: AgentHistoryMessage[]): HomeChatM
 			if (content.length > 0 || attachments.length > 0)
 				out.push(
 					{
-						...createUserMessage(`user-history-${index}`, content, attachments, message.followUp, message.createdAtMs),
+						...createUserMessage(message.id ? `user-${message.id}` : `user-history-${index}`, content, attachments, message.followUp, message.createdAtMs),
+						position: index,
 						...(message.compaction ? { compaction: message.compaction } : {}),
 					}
 				);
@@ -613,7 +615,7 @@ export function agentChatReducer(state: AgentChatState, action: AgentChatAction)
 				messages: [
 					...state.messages.slice(0, index),
 					createUserMessage(
-						action.messageId,
+						action.userMessageId ?? action.messageId,
 						action.content,
 						existing.role === 'user' ? existing.attachments : undefined,
 						false,
@@ -728,7 +730,7 @@ export function agentChatReducer(state: AgentChatState, action: AgentChatAction)
 		case 'restore_history': {
 			const restored = historyToChatMessages(action.history);
 			return {
-				messages: restored.length > 0 ? [welcomeMessage, ...restored] : [welcomeMessage],
+				messages: [welcomeMessage, ...(action.again ? carry(state.messages, restored, action.again.running) : restored)],
 				activeAgentId: undefined,
 				activeRunId: undefined,
 			};

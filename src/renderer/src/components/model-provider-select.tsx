@@ -172,7 +172,7 @@ export function ModelProviderSelect({
 				>
 					{selectedGroup && <ProviderIcon group={selectedGroup} />}
 					<span className={cn('min-w-0 truncate', selectedModel && 'capitalize')}>{buttonLabel}</span>
-					{onEffortChange && (effort ?? defaultEffort) && (
+					{(effort ?? defaultEffort) && (
 						<span className="shrink-0 text-muted-foreground capitalize">{effort ?? defaultEffort}</span>
 					)}
 					{!compactPopover && (

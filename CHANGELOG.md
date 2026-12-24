@@ -4,6 +4,10 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-24
+
+Changes since 1.3.0 (2026-12-21). On Windows, the Update button of 1.3.0 cannot install this version: download the installer from the [release page](https://github.com/HaraldBregu/kucedr/releases) and run it.
+
 ### Added
 
 - A bot can open a terminal by itself, where Claude Code, Codex, Pi, Cline or OpenCode does a task as that bot, with its description, memory and notes. The result, a failure or a question comes back in the chat that opened it, and the bot can go on there, answer or stop it. Such a terminal always asks you before it changes files or runs commands, also when the bot or the program is set not to ask, and shows under Needs you while it waits. A bot reaches only the terminals it opened itself, four at work at most. Bots on a coding agent have this at once, and so do new bots on a model; for the bots you have on a model, pick Terminal in their tools. OpenCode 2 works only in terminals you open.
@@ -43,6 +47,7 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
+- The assistant and bots on a model ask before they read a file or list a folder outside the workspace and the folders you trust. In 1.3.0 only files that may hold passwords or keys asked. A background task cannot ask and is refused there, so trust the folders it needs in Settings › Permissions. On macOS and Linux their commands no longer see the rest of your home folder and of connected drives, apart from the folders of programming tools.
 - A bot has two types in place of three: Model, which was called Agent, and Harness, a coding agent. Terminal is no longer a type, since a terminal is now a kind of chat that every bot can have. Your terminal bots become Harness bots and their terminals stay as they are, but work handed to them and their background tasks now run in a chat. For that their coding agent must be signed in under Settings › Coding; a sign-in in its own program counts only in a terminal.
 - The assistant and the bots start with only the core tools (files, commands, web search and web pages, subagents, skills and questions) and load the others when a task needs them, as Claude Code does. A tool stays loaded for the rest of the chat.
 - A bot has exactly the tools you pick for it. A tool added to Kucedr later stays off in the bots you already have until you pick it; the bots you have keep the tools they had. Picking a tool also picks the ones it cannot work without, such as reading a page for clicking on it. Bots can now make several replacements in one file in one step too.
@@ -61,6 +66,8 @@ All notable changes to this project are documented in this file.
 - With the keyboard in the browser, Cmd/Ctrl+F finds in the page and Cmd/Ctrl+D bookmarks it. Elsewhere they still open Search and Chat history.
 - A page keeps its hold on a window it opens: it can fill it, get messages from it and close it. Tabs in Privacy Mode and Tor, proxy and VPN tabs still open plain tabs.
 - Clear history also forgets the closed browser tabs.
+- The lists of trackers, ads, cookie banners and malware sites the browser goes by are from 23 December 2026.
+- In a workspace that connects through Tor, a proxy or a VPN, tasks, bots, subagents and chats from a chat app open no page in a browser unless you agreed to a direct connection for it. Web search and reading a page as text still connect directly.
 - Chats from a chat app no longer show in the chat list, in its search or in the recent chats. Settings › Chat history lists them with the chat app's name. An answer sent to the chat app no longer raises a desktop notification too. Chats ended with /new in 1.3.0 stay in the list, since nothing recorded where they came from.
 - With ten or fewer MCP tools the assistant has all of them from the start of a chat, without searching for them.
 - Allow on a single MCP tool wins over its server's Always require approval. Bots then run it without asking.
@@ -72,9 +79,33 @@ All notable changes to this project are documented in this file.
 - The questions macOS asks in Kucedr's name for the microphone, the camera, your local network, your folders, Bluetooth and control of other apps say what for, in Italian too.
 - Kucedr no longer opens the folders of other browsers, starts all your coding programs or reads the clipboard by itself, for which macOS could ask you, or block Kucedr, out of nowhere. Settings › Browser looks for your other browsers when you ask it to, and names the ones macOS blocks. The start page checks a coding program when you press Check, and a bot's settings start only the one the bot runs on until you go to pick another. Settings › Privacy starts none and leads to Settings › Coding, which checks them all when you open it.
 - Websites in the browser pane cannot use Bluetooth or serial devices.
+- A bot's terminal on Codex that may edit and run commands without asking has full access now, as Codex has in a bot's chat and as the other programs have. It stayed in its own sandbox before, so installs, pushes and writes outside the folder failed.
+- A bot's open terminals take a change of its permissions, model, effort, instructions or folder. One that only waits is closed once no window shows it, also when the app started again meanwhile, and opening it again goes on with the same conversation on the new settings.
+- Ask first also holds in a Claude Code terminal for commands and edits that rules in your own or the folder's Claude Code settings allow. Reading does not ask.
+- A bot on OpenCode set to Ask first also asks for what its subagents do. When your OpenCode settings allow a tool, for all agents or for one, a subagent ran commands and changed files after a single yes.
+- Plan mode holds for bots on Claude and Codex: while it is on nothing is changed and only commands that read run, also when the bot may do more without asking.
+- When a bot on a coding agent asks for several permissions in work a chat handed it, that chat gets them one after the other, so your yes counts for the one you were shown. A request to open a web page, search the web or run a notebook cell says which one.
+- What you write while the app takes in a bot's result goes out as a message of your own right after it, so a yes in it counts.
+- Edit, Regenerate and Compact are off in a chat with a bot on a coding agent, since the agent keeps the conversation itself and did the work twice. A last reply that failed can be tried again. A bot's terminal has no Clear and Compact in its menu, as its program has commands of its own for both.
+- A bot's session that has ended has no Continue in Activity. What it started there reached no chat; write in the bot's chat instead.
+- Bots are left out of anonymous chats. What such a chat handed to a bot was kept, and went into that bot's memory.
+- The chats of a bot on a coding agent start over in the new folder when the bot's folder changes. The agent went on in the old one, and once that was gone every message failed.
+- A bot that waits for an answer, or for work it handed to another bot, cannot be moved to another workspace until that is over.
+- A bot copied or moved to another workspace no longer keeps a folder, or a task that watches one, that the new workspace does not have.
+- In a terminal of a bot on Codex that asks first, only you answer, whatever reviewer your Codex settings name. In one a bot opened itself, your Codex hooks are off and tools you once allowed for good ask again, and a folder that allows tools or commands itself, or lies in a repository that does, is one that Codex has you confirm at each start.
+- In a bot's terminal, tools set to Ask first and a task for another person's bot are refused with the reason, since nobody can be asked there. The bot says in its reply what it wanted to do; in its own chat the same asks you.
+- Changing `.opencode`, `opencode.json`, `.cline` or `.clinerules` asks you first, as `.claude` and `.codex` do. OpenCode and Cline run code that stands there.
+- A bot on OpenCode that asks first or plans does not work in a folder that has OpenCode plugins of its own, and says so, because OpenCode runs them without asking. A bot cannot open an OpenCode terminal there either; you can.
+- A bot on OpenCode with no model picked offers no effort, since OpenCode takes one only together with a model.
+- Retry and Regenerate ask you first whenever more goes than that reply, such as the answer to a bot's result that came after it, and say what happens. They leave the chat alone, and show you what is new, when it changes while they ask, when it holds a message from another window that this one has not shown yet, or when a bot's result waits there for its turn.
+- Automatic Memory is tidied once a day when at least ten entries are new: the model merges duplicates and shortens long entries. What it replaces is kept as retired, and so is a copy of the memory from before.
 
 ### Fixed
 
+- Gemini models finish a reply that uses tools, and run every tool they ask for at once. The request after the first tool was refused.
+- A Claude reply that breaks off because of an error at Anthropic says so. It could look like a finished answer.
+- A chat begun on another model goes on with Claude when an earlier reply held only a line break before a tool call.
+- Keys, organisations and headers set for other programs on your computer no longer go to model providers with Kucedr's requests.
 - A bot's terminal on OpenCode 2 starts when the bot has a model or only plans, and keeps to the bot's permissions. Terminals of OpenCode 2 shared the settings of the first one that was open.
 - When a bot's terminal cannot start, the bot is told why.
 - In a workspace where you never opened a chat, your first message starts a chat of its own. It went into the newest chat there, even a bot's.
@@ -153,6 +184,76 @@ All notable changes to this project are documented in this file.
 - The button that asks macOS for Screen Recording works in the installed app. It asked only in development builds.
 - A coding agent that waits for you no longer makes macOS ask about notifications while you look at Kucedr.
 - The Linux .deb installs on Debian 13, Ubuntu 25.10 and Ubuntu 26.04. It asked for a package they no longer have.
+- Kucedr has its icon in the Linux application menu.
+- Terminals and terminal bots start on Ubuntu 24.04, Debian 12 and Debian 13. The Linux builds needed a newer system library than those have.
+- On Windows the Update button opens the release page, as on macOS. It downloaded an installer the app then refused, without a word.
+- One saved key your computer can no longer decrypt affects that provider only. Every chat failed, on a local model too.
+- The macOS install script replaces the app. It copied the new version into the old one, which kept files the new version no longer has.
+- A bot's image tool is no longer stopped after three images in one run.
+- An effort picked for a bot on the app's default model is used, and the bot's chat shows the effort it runs with.
+- A new chat of a bot follows the bot when you give it another model later. It kept the model the bot had when the chat began.
+- A tool a bot must ask before asks also when it is an MCP tool with a long or unusual name, and changing the bot in its form no longer drops the mark from tools the form does not list. The approval has no Allow always there, which let the assistant use the tool without asking while the bot went on asking.
+- A bot has the MCP tools picked for it also when other servers have more than 64, and one with a long or unusual name shows as picked in its form.
+- A bot learns from chats of a single message too, no longer brings back what you just had it forget, and forgets a chat that was deleted or cleared.
+- A bot told what your saved values and keys are replaced with uses them as they are, and so do subagents.
+- A bot asks its caller several questions in one turn without losing any but the last, and goes on with a conversation it started also after a restart.
+- A background task that was woken by a result works in the headless browser as before, no longer in your browser tabs, and keeps the model or coding agent picked for it, also after a restart.
+- A task that handed work on is recorded with how it ended, not as done after its first turn, and its result reaches the chat that asked also when you wrote in the bot's chat meanwhile.
+- A bot's result, question or failure is kept until the chat it is for has taken it in, and dropped when that chat is gone. It could be lost when that chat's run failed, or be told to nobody at every start.
+- A bot you stop, or that is deleted, no longer leaves its question open in the chat it asked, nor wakes that chat with an old result after a restart. Whoever sent the task hears that it was stopped, where it was told that it had failed.
+- When a bot's question is answered from another chat, the chat it was asked in hears of it, and the result still comes there.
+- A reply the app starts in an open chat, such as one to a bot's result, shows while you watch also when another reply was running, shows once, and no longer leaves the chat at work until you press Stop.
+- A bot's chat open in two windows shows the reply written in the other one once it ends.
+- A chat with a bot takes a new name, picture or model of the bot without being opened again, and closes in the bots window when the bot is deleted.
+- Always allow for a folder, picked in the chat of a bot with a folder of its own, no longer takes that folder from the assistant, or the workspace files from the bot.
+- Changing a bot in its form no longer undoes what the assistant changed in the same bot meanwhile, or turns "follow the app's model" into today's model. What you change just before closing the panel is saved, and a refused name no longer stops every other change without a word.
+- A new bot made in the bots window for another workspace is made there at once, so its folder and triggers are checked against the right workspace.
+- The type of a bot can be changed in the bots window also when its tasks have a model or coding agent of their own.
+- The settings of a bot on a coding agent show the permission it really runs with. They said Ask first for a bot that follows an agent set to allow everything.
+- A reply you quote shows above the prompt in the bots window too, with the name of the bot it came from.
+- Archived chats of a bot leave its lists, and a terminal that works shows as working in them and is not removed by the chat retention setting.
+- The slash menu in a bot's chat lists only that bot's skills and, in the bots window, only what opens there.
+- A task's schedule reads as it runs: "Every day" stands only where that is so.
+- A background task's schedule follows the computer to another time zone, and after a start only catches up on times since it was set.
+- A task that starts when files change watches the folder its bot works in, folders inside it on Linux too, and is no longer started by files the system writes, or again and again by what other bots write in work it led to. The bot is told where the changed files are and when there are more than it is shown.
+- A task that starts with the app waits until your account is signed in and, on Windows and Linux, until saved secrets can be read, and no bot starts by itself while the system withholds the encryption key, which made the app quit.
+- The address of a task's web request shows as soon as the task is saved. A bot is told when the text of a request, or another bot's reply, was too long and cut.
+- When your shell answers slowly once, coding agents, terminals and MCP servers no longer go without your PATH until the app starts again.
+- A coding agent installed with npm in a folder that is not on your PATH starts. On Windows the app says that it cannot start those yet, where it told you to install them.
+- A terminal opens with its conversation also when its first turn was stopped, and on Claude Code when your shell sets `CLAUDE_CONFIG_DIR`.
+- Terminals on Claude Code and Codex start for users whose home folder has an apostrophe in its name, and Kucedr hears a Claude Code terminal whose settings turn hooks off.
+- A goal or a stop hook keeps a Claude Code terminal at work: the first end was taken for the last, so the result came too early and the program could be closed in the middle.
+- A terminal's chat on Pi goes on with its conversation after the bot's folder changed.
+- A bot's terminal is told when it is closed, so its other sessions no longer leave work alone for one that ended, and files with its instructions are no longer left on disk after the computer shut down.
+- Moving a bot to another workspace closes its terminals, which went on in the old one.
+- A bot on Cline goes on when its chat has filled the model's context, runs with the effort picked for it, stops after as many mistakes in a row as its Retries say, six unless you set them, knows its folder, can open pictures, and keeps a worktree that holds work when its chat is cleared.
+- A bot on a coding agent says what to do when its model or agent is not offered any more. Cline went on with a model of another account, and Pi with its own default.
+- A bot on OpenCode says in its chat when it or a subagent waits for a usage limit, and ends its turn when the waits add up to more than five minutes. What a subagent asks that it goes on with reaches you, where the turn waited for ever. With OpenCode 2 it says that its chats need version 1.
+- The chat of a bot on a coding agent goes back to the agent's default model when you pick it, gets the bot's memory again when its first turn was stopped, and can be cleared or deleted when its agent is no longer installed.
+- Codex says that it takes no pictures together with a goal. They were dropped without a word.
+- A chat with a bot on Claude that rested for more than 30 days can go on.
+- A bot asked for on a coding agent, model or setting that does not exist is refused with the reason, where it was made without it. An effort picked for another model is dropped when the model changes.
+- An agent whose sign-in could not be checked once is checked again before a bot is made for it.
+- The assistant sees what a bot remembers of its terminals, and searches the memory without being asked to.
+- Tasks from other people's bots can use all of their 200,000 tokens, where they ended at about a third, and their end is told as it was. Images count among their three paid calls.
+- A bot no longer gets your user profile for a task from another person's bot, whose answer goes to that person.
+- Deleting a bot, or a workspace that was a sealed case, also deletes what was remembered before or during that time, and Export of your local data includes what bots remember.
+- A bot that asks for your permission while it works for another bot goes on with all of that work when you answer in its own chat. It asks once, also when the app starts again in between or it was answered elsewhere, and a yes from your phone reaches it after a restart.
+- A message from your phone counts from when you wrote it, so one that was held up is not taken as a yes to what a bot asked later.
+- A bot keeps its permission and plan mode when the assistant puts it on another coding agent, and a background task keeps the permission picked for it when the model or effort of its agent changes.
+- The assistant no longer sets up background work that is refused every time, such as starting a recording, and is told when an effort given without a model cannot be saved.
+- The runs of a background task that started again while an earlier one waited are listed with how each ended.
+- Stopping a bot also stops a start that waits for the network.
+- A task that starts after another bot no longer starts by a turn that bot's terminal began by itself.
+- A bot's result or question is told once after a restart: not again to a chat that went on with it, not twice in a terminal it waited for, and not twice when the work failed as Kucedr started. One that waits for a terminal goes to its next program when that one closes first.
+- A bot that keeps nothing in its memory is no longer told in its terminal that the memory changed or is now empty.
+- A bot's result that arrives in the open chat leaves the rest of the window alone. It ended dictation, moved the focus into the prompt, scrolled to the end, closed a message you were editing and took away a reply that had failed or that you had stopped, or a message with files that was never sent.
+- A message you write while a reply is running is sent once and never lost when you open another chat, another workspace or Settings before it was taken. It comes back in the prompt of its chat when the reply ends without it.
+- What a stopped reply still writes no longer ends up in the next one.
+- Retry in a chat with a coding agent sends the files of the message again.
+- When a conversation gets too long for OpenCode and it shortens it, the reply still comes, without its notes in it.
+- A bot on Cline with a worktree works in a folder that is not committed yet, and what it reads there is checked against the worktree. In a folder that git ignores, or whose contents it ignores, it says that a worktree would not keep its work, which was deleted with the chat.
+- A bot can open an OpenCode terminal also when node is on the PATH of your shell only.
 
 ### Removed
 

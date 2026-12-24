@@ -92,7 +92,7 @@ jobs:
             platform: mac
             dist: npm run dist:mac
             app: dist-check/mac-arm64/Kucedr.app/Contents/MacOS/Kucedr
-          - os: ubuntu-latest
+          - os: ubuntu-24.04
             platform: linux
             dist: npm run dist:linux
             app: dist-check/linux-unpacked/kucedr-desktop
@@ -193,7 +193,7 @@ jobs:
         with:
           name: Kucedr v${{ needs.prepare.outputs.version }} beta
           prerelease: true
-          body: "These builds are not code-signed yet. On first launch, macOS and Windows warn; see [Download the desktop app](https://github.com/HaraldBregu/kucedr#download-the-desktop-app) for the steps."
+          body: "[What is new](https://github.com/HaraldBregu/kucedr/blob/${{ github.ref_name }}/CHANGELOG.md) is in the changelog. On Windows, the Update button of 1.3.0 cannot install a new version: download the installer below and run it. These builds are not code-signed yet. On first launch, macOS and Windows warn; see [Download the desktop app](https://github.com/HaraldBregu/kucedr#download-the-desktop-app) for the steps."
           generate_release_notes: true
           fail_on_unmatched_files: true
           files: dist/*

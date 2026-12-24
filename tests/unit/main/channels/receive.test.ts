@@ -57,7 +57,7 @@ describe('a message from a channel', () => {
 		expect(channelRecord('chat-b').links).toEqual({});
 	});
 
-	it('keeps a chat per conversation, starts another on /new, and handles a repeated message once', async () => {
+	it('keeps one chat for everyone linked to a channel, starts another on /new, and handles a repeated message once', async () => {
 		const channel = io();
 		for (const sender of ['30', '31']) await receive('chat-c', message(sender, `/link ${linkCode('chat-c')}`), channel, NOW);
 		await receive('chat-c', message('30', 'one'), channel, NOW);
@@ -68,13 +68,13 @@ describe('a message from a channel', () => {
 		expect(channel.runs.map(([, text]) => text)).toEqual(['one', 'two', 'other']);
 		const [first, second, other] = channel.runs.map(([session]) => session);
 		expect(second).toBe(first);
-		expect(other).not.toBe(first);
-		expect(channelSession(first!)).toEqual({ id: 'chat-c', conversation: '30' });
+		expect(other).toBe(first);
+		expect(channelSession(first!)).toEqual({ id: 'chat-c', conversation: '31' });
 
 		await receive('chat-c', message('30', '/new'), channel, NOW);
 		await receive('chat-c', message('30', 'three'), channel, NOW);
 		expect(channel.runs.at(-1)![0]).not.toBe(first);
-		expect(channel.sent.at(-1)).toEqual(['30', 'Started a new chat.']);
+		expect(channel.sent.at(-1)).toEqual(['30', 'Started a new chat in the Personal workspace.']);
 	});
 
 	it('ignores groups, tells a late message once, limits the rate, and reports a failed run', async () => {

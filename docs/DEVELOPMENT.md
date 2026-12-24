@@ -526,12 +526,14 @@ ship with the app and are linked from Settings → General, and commit the resul
 npm run notices
 ```
 
-Refresh the bundled tracker list (roadmap 13.1) and malware list (13.12) before each release and
-commit them; the app never downloads them:
+Refresh the bundled tracker list (roadmap 13.1), malware list (13.12), ad list and cookie banner
+list (both 13.15) before each release and commit them; the app never downloads them:
 
 ```sh
 curl -fsSL -o resources/shield/easyprivacy.txt https://easylist.to/easylist/easyprivacy.txt
 curl -fsSL -o resources/shield/urlhaus.txt https://malware-filter.gitlab.io/malware-filter/urlhaus-filter-domains-online.txt
+curl -fsSL -o resources/shield/easylist.txt https://easylist.to/easylist/easylist.txt
+curl -fsSL -o resources/shield/easylist-cookie.txt https://secure.fanboy.co.nz/fanboy-cookiemonster.txt
 ```
 
 The performance check launches the built app with a throwaway profile three times, then streams a 600-chunk reply

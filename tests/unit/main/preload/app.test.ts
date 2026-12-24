@@ -6,6 +6,7 @@ jest.mock('electron', () => ({
 	ipcRenderer: { invoke, on, removeListener },
 	webUtils: { getPathForFile: jest.fn() },
 }));
+process.getSystemVersion = () => '15.0';
 
 import { app } from '../../../../src/preload/app';
 import { AppChannels } from '../../../../src/shared/ipc_channels_definitions';

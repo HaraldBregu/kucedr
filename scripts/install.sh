@@ -77,8 +77,11 @@ case "$platform" in
 			exit 1
 		fi
 		mkdir -p "$HOME/Applications"
-		ditto "$temporary/mount/Kucedr.app" "$HOME/Applications/Kucedr.app"
 		location="$HOME/Applications/Kucedr.app"
+		rm -rf "$location.new"
+		ditto "$temporary/mount/Kucedr.app" "$location.new"
+		rm -rf "$location"
+		mv "$location.new" "$location"
 		;;
 	win32)
 		local_app_data="$(cygpath -u "${LOCALAPPDATA:-$HOME/AppData/Local}")"

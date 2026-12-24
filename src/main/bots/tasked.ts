@@ -12,7 +12,7 @@ export function taskedBot(bot: Bot, task?: BotTask): Bot {
 	if (task?.harness && bot.harness)
 		return {
 			...bot,
-			harness: { ...(task.harness.id === bot.harness.id ? bot.harness : { toolMode: bot.harness.toolMode }), ...task.harness },
+			harness: { ...(task.harness.id === bot.harness.id ? bot.harness : { toolMode: bot.harness.toolMode, plan: bot.harness.plan }), ...task.harness },
 		};
 	return bot;
 }

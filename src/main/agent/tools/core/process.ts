@@ -91,6 +91,10 @@ class SessionRegistry {
 		return this.sessions.delete(id);
 	}
 
+	running(sessionId: string): boolean {
+		return [...this.sessions.values()].some((session) => session.scope.sessionId === sessionId && !session.exited && !session.seen);
+	}
+
 	// Nobody is to be told how the commands end that a chat left running.
 	hush(sessionId: string): void {
 		for (const session of this.sessions.values()) if (session.scope.sessionId === sessionId) session.seen = true;

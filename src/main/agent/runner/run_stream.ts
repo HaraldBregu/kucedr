@@ -1,4 +1,5 @@
 import type { MemoryService } from '../../../shared/memory_types';
+import { accountRestored } from '../../cloud/token';
 import { getResolvedProvider } from '../../settings_store';
 import { isAnonymous } from '../session/session_is_anonymous';
 import { getModelId, getModelOptions, getProviderId, getRunBudget, getToolConfiguration } from '../agent_store';
@@ -140,7 +141,9 @@ async function* loop(
 	backgroundBrowser?: Tool
 ): AsyncGenerator<RuntimeEvent> {
 	const selectedModel = getAgentProfileModel(input.toolProfile ?? 'chat', 'textToText');
-	const provider = getResolvedProvider(input.providerId ?? selectedModel.providerId);
+	const providerId = input.providerId ?? selectedModel.providerId;
+	if (getResolvedProvider(providerId)?.authentication === 'account') await accountRestored();
+	const provider = getResolvedProvider(providerId);
 	const modelId = input.model ?? selectedModel.modelId;
 	const storedModel =
 		(input.toolProfile ?? 'chat') === 'chat'
@@ -171,7 +174,7 @@ async function* loop(
 			);
 	};
 	const toolProfile = input.toolProfile ?? 'chat';
-	const ask = input.type !== 'background';
+	const ask = input.type !== 'background' && (input.approvalWindowId !== undefined || options.parts?.security?.answerable === true);
 	const anonymous = session.category === 'main' && isAnonymous(session.sessionsPath, session.id);
 	const parts = options.parts ?? {};
 	const filterRuntimeTools = (candidates: Tool[]): Tool[] =>
@@ -194,7 +197,6 @@ async function* loop(
 		: fullSnapshot;
 
 	if (!provider || !modelId) {
-		const providerId = input.providerId ?? selectedModel.providerId;
 		throw new Error(
 			providerId && modelId
 				? `The model provider "${providerId}" is not installed or has no API key. Choose another model.`
@@ -265,16 +267,11 @@ async function* loop(
 
 	// An agent with picked MCP tools has only those; a server that never listed its tools has none to pick.
 	const loadMcp = async (): ReturnType<typeof loadMcpTools> => {
-		const mcp = await loadMcpTools(signal);
 		const only = parts.mcp;
+		const mcp = await loadMcpTools(signal, only);
 		if (!only) return mcp;
-		const picked = (tool: Tool): boolean =>
-			tool.policy?.kind === 'mcp' &&
-			(only.includes(tool.id) || only.includes(`mcp__${tool.policy.serverId}__${tool.policy.toolName}`));
 		return {
 			...mcp,
-			tools: mcp.tools.filter(picked),
-			entries: mcp.entries.filter((entry) => picked(entry.tool)),
 			uncataloged: [],
 			silent: (mcp.silent ?? []).filter(({ serverId }) => only.some((id) => id.startsWith(`mcp__${serverId}__`))),
 		};

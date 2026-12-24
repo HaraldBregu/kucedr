@@ -1,5 +1,6 @@
 import { SOUL_FILE, USER_FILE } from '../../agent/system';
 import type { RunParts } from '../../agent/runner/parts';
+import { named } from '../../agent/tools/mcp/named';
 import type { CodingSessions } from '../../coding/background';
 import type { Bot } from '../../../shared/bot';
 import { botIds } from '../../../shared/bot_ids';
@@ -34,9 +35,9 @@ export function modelParts(
 		mcp: bot.mcp ?? [],
 		// A bot has one tool per function of each main tool, split from the tools built for this run.
 		shape: botToolset,
-		shared: (tool) => !(askFirst.includes(tool.id) && (remote || talks)),
+		shared: (tool) => !(named(askFirst, tool) && (remote || talks)),
 		unattended: !remote,
-		profile: [SOUL_FILE, USER_FILE],
+		profile: remote ? [SOUL_FILE] : [SOUL_FILE, USER_FILE],
 		prompt: (tools, listed, profile) => buildBotPrompt(role, tools, listed, profile),
 		note: () => (remote ? '' : botNow(bot.id, session)),
 		security: { ...(remote ? {} : { fullAccess: true }), askFirst, ...(talks ? { answerable: true } : {}) },

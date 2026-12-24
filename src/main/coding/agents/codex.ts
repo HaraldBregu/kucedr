@@ -21,6 +21,7 @@ type Model = {
 	readonly model: string;
 	readonly displayName: string;
 	readonly hidden: boolean;
+	readonly isDefault?: boolean;
 	readonly supportedReasoningEfforts: readonly { readonly reasoningEffort: string }[];
 	readonly serviceTiers?: readonly { readonly id: string }[];
 };
@@ -223,19 +224,22 @@ const runCodex: SdkAdapter = async (run, io) => {
 	};
 	io.signal.addEventListener('abort', abort, { once: true });
 	try {
+		const still = run.readOnly || run.plan === true;
+		const known = await models(connection).catch(() => []);
+		const named = run.modelId ?? (run.defaultModel ? known.find((item) => item.isDefault)?.model : undefined);
 		const options = {
 			cwd: run.cwd,
-			...(run.modelId ? { model: run.modelId } : {}),
+			...(named ? { model: named } : {}),
 			// A command the sandbox refuses comes back as a request: the user answers it, and a read-only
-			// session declines it. With on-request Codex dropped it silently, unasked and unreported.
-			approvalPolicy: run.fullAccess
+			// or planning session declines it. With on-request Codex dropped it silently, unasked and unreported.
+			approvalPolicy: run.fullAccess && !still
 				? 'never'
 				: {
 						granular: {
 							sandbox_approval: true,
-							rules: !run.readOnly,
+							rules: !still,
 							skill_approval: false,
-							request_permissions: !run.readOnly,
+							request_permissions: !still,
 							mcp_elicitations: false,
 						},
 					},
@@ -255,7 +259,7 @@ const runCodex: SdkAdapter = async (run, io) => {
 						},
 					}
 				: {}),
-			sandbox: run.readOnly ? 'read-only' : run.fullAccess ? 'danger-full-access' : 'workspace-write',
+			sandbox: still ? 'read-only' : run.fullAccess ? 'danger-full-access' : 'workspace-write',
 		};
 		const opened = await connection.request<{ thread: { id: string }; model: string }>(
 			run.sessionId ? 'thread/resume' : 'thread/start',
@@ -264,7 +268,7 @@ const runCodex: SdkAdapter = async (run, io) => {
 		threadId = opened.thread.id;
 		// A new thread is written to disk with its first turn; until then it cannot be resumed.
 		let saved = Boolean(run.sessionId);
-		const model = (await models(connection).catch(() => [])).find((item) => item.model === opened.model);
+		const model = known.find((item) => item.model === opened.model);
 		const supported = model?.supportedReasoningEfforts.map((item) => item.reasoningEffort) ?? [];
 		const level =
 			run.ultra && supported.includes('ultra')
@@ -415,7 +419,7 @@ const runCodex: SdkAdapter = async (run, io) => {
 			}
 		};
 		connection.onRequest = async (method, params) => {
-			if (run.readOnly && method.endsWith('/requestApproval'))
+			if (still && method.endsWith('/requestApproval'))
 				return method === 'item/permissions/requestApproval' ? { permissions: {}, scope: 'turn' } : { decision: 'decline' };
 			if (method === 'item/commandExecution/requestApproval') {
 				const approved = await io.approve('command', {
@@ -472,6 +476,7 @@ const runCodex: SdkAdapter = async (run, io) => {
 			void connection
 				.request<{ goal: { objective: string; status: string } | null }>('thread/goal/get', { threadId })
 				.then(({ goal: current }) => say(current ? `Goal (${current.status}): ${current.objective}` : 'No goal is set.'), fail);
+		else if (run.files?.length) fail(new Error('Codex takes no pictures with a goal. Send them first, then set the goal.'));
 		else {
 			goal = true;
 			void connection.request('thread/goal/set', { threadId, objective, status: 'active', origin: 'user' }).catch(fail);

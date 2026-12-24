@@ -18,6 +18,7 @@ import type {
 } from '../../shared/coding_types';
 import { writeFileAtomic } from '../browser/write';
 import { readSealed } from '../vault/read';
+import { toError } from '../ipc/core/error';
 import { isVaultLocked } from '../vault/locked';
 import { seal } from '../vault/seal';
 import type { Coder } from './coding';
@@ -166,8 +167,11 @@ export class CodingSessions {
 		}));
 	}
 
-	async check(name: string): Promise<void> {
-		await this.coder.listModels(name).catch(() => undefined);
+	async check(name: string): Promise<string | undefined> {
+		return this.coder.listModels(name).then(
+			() => undefined,
+			(error: unknown) => toError(error, 'It could not be asked.').message
+		);
 	}
 
 	// The models a signed-in agent can run, for start's model field.
@@ -180,7 +184,7 @@ export class CodingSessions {
 		const folder = this.folder(request.folder);
 		const agent = this.agent(request.name, request.type);
 		if (request.model && !(await this.models(agent.id)).some((model) => model.id === request.model))
-			throw new Error(`${agent.name} has no model ${request.model}. List them with action models.`);
+			throw new Error(`${agent.name} has no model ${request.model}. Pick another for this bot.`);
 		const saved = this.coder.getSettings(agent.id);
 		const settings: CodingSettings = {
 			...saved,
@@ -237,14 +241,14 @@ export class CodingSessions {
 	// of the first task and after that only their new lines, the note ahead of every task.
 	// A task that starts with a slash is one of the agent's own commands and goes as it is, since anything ahead of it would make it plain text.
 	// attach: the turn ran on in the agents daemon while the app was closed, and is followed from there; it takes no new task.
-	// ponytail: a chat whose bot moved to another agent starts over there without the old agent's context; replay the chat if that is missed.
+	// ponytail: a chat whose bot moved to another agent or folder starts over there without the old agent's context; replay the chat if that is missed.
 	async turn(
 		request: CodingStart & { id: string; name: string; workspaceId: string; note?: string; attach?: boolean },
 		chat: BotChat,
 		signal: AbortSignal
 	): Promise<CodingSessionSummary> {
 		const known = this.live.get(request.id);
-		if (known && !request.attach && (known.harness !== request.name || known.workspaceId !== request.workspaceId)) await this.delete(known.workspaceId, known.id);
+		if (known && !request.attach && (known.harness !== request.name || known.workspaceId !== request.workspaceId || known.folder !== this.folder(request.folder))) await this.delete(known.workspaceId, known.id);
 		this.taps.set(request.id, chat);
 		try {
 			const { note, attach, ...start } = request;
@@ -274,7 +278,7 @@ export class CodingSessions {
 			signal.addEventListener('abort', stop, { once: true });
 			if (signal.aborted) stop();
 			await entry.turn.finally(() => signal.removeEventListener('abort', stop));
-			if (!command && !attach && entry.status !== 'failed') {
+			if (!command && !attach && entry.status === 'idle') {
 				entry.given = lines;
 				this.save();
 			}
@@ -292,7 +296,7 @@ export class CodingSessions {
 		if (agent) return agent;
 		throw new Error(
 			name
-				? `No signed-in agent named ${name}${type ? ` of type ${type}` : ''}. List them with action agents.`
+				? `No signed-in agent named ${name}${type ? ` of type ${type}` : ''}. Sign in to it in Settings > Coding.`
 				: 'No agent is signed in. Sign in to one in Settings > Coding.'
 		);
 	}
@@ -305,12 +309,7 @@ export class CodingSessions {
 		const entry = this.owned(workspaceId, id);
 		entry.chatId = chatId;
 		while (this.active(entry)) {
-			if (!files.length && (await this.coder.steer(entry.runId, text, OWNER))) {
-				entry.lastEvent = `steered: ${text}`;
-				entry.events.push(entry.lastEvent);
-				this.onChange?.();
-				return this.summary(entry);
-			}
+			if (!files.length && (await this.steer(entry, text))) return this.summary(entry);
 			await entry.turn;
 		}
 		const { pending } = entry;
@@ -362,6 +361,7 @@ export class CodingSessions {
 					...this.tracked(entry),
 					...(entry.model ? { model: entry.model } : {}),
 					...(entry.review ? { review: true } : {}),
+					...(entry.bot ? { bot: true } : {}),
 					...(entry.lastEvent ? { lastEvent: entry.lastEvent } : {}),
 					changedFiles: [...entry.changedFiles],
 					...(entry.usage ? { usage: entry.usage } : {}),
@@ -403,7 +403,7 @@ export class CodingSessions {
 
 	async resume(id: string): Promise<boolean> {
 		const entry = this.live.get(id);
-		if (!entry || this.unfinished(entry)) return false;
+		if (!entry || entry.bot || this.unfinished(entry)) return false;
 		this.checkHeld(entry);
 		if (entry.pending) await this.begin(entry, entry.pending);
 		else await this.send(entry.chatId, entry.workspaceId, id, 'Continue where you left off.');
@@ -414,7 +414,8 @@ export class CodingSessions {
 		const entry = this.live.get(id);
 		if (!entry) return false;
 		this.checkHeld(entry);
-		await this.send(entry.chatId, entry.workspaceId, id, text);
+		if (!entry.bot) await this.send(entry.chatId, entry.workspaceId, id, text);
+		else if (!this.active(entry) || !(await this.steer(entry, text))) throw new Error("This bot's turn is over. Write to it in its chat.");
 		return true;
 	}
 
@@ -427,6 +428,14 @@ export class CodingSessions {
 
 	private active(entry: Live): boolean {
 		return entry.status === 'running' || entry.status === 'waiting';
+	}
+
+	private async steer(entry: Live, text: string): Promise<boolean> {
+		if (!(await this.coder.steer(entry.runId, text, OWNER))) return false;
+		entry.lastEvent = `steered: ${text}`;
+		entry.events.push(entry.lastEvent);
+		this.onChange?.();
+		return true;
 	}
 
 	// Right after a start of the app the agents daemon may still run a session's turn that nobody follows yet: another turn would
@@ -553,7 +562,7 @@ export class CodingSessions {
 						...request,
 						...(entry.system ? { system: entry.system } : {}),
 						...(entry.toolMode ? { toolMode: entry.toolMode } : {}),
-						...(entry.bot && entry.model ? { modelId: entry.model } : {}),
+						...(entry.bot ? { modelId: entry.model ?? '' } : {}),
 						...(entry.bot && entry.effort ? { thinkingLevel: entry.effort } : {}),
 						...(entry.modes ? { modes: entry.modes } : {}),
 					},

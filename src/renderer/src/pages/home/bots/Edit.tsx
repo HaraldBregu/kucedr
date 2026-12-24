@@ -8,13 +8,15 @@ import {
 	BOT_PICTURE,
 	type Bot,
 	type BotAvatar,
+	type BotChange,
 	type BotInput,
 	type BotTaskInput,
 } from '@shared/bot';
 import { taskPaused } from '@shared/bot_paused';
 import { withNeeds } from '@shared/bot_needs';
 import { botSkills } from '@shared/bot_skills';
-import { BOT_DEFAULT_TOOLS, botTools } from '@shared/bot_tools';
+import { mergeTasks } from '@shared/bot_tasks';
+import { BOT_DEFAULT_TOOLS, BOT_TOOL_IDS, botTools } from '@shared/bot_tools';
 import { BOT_SPLITS } from '@shared/bot_splits';
 import { botIds } from '@shared/bot_ids';
 import { BotAvatarView } from '@/components/app/bots/avatar';
@@ -35,9 +37,9 @@ import { loadable } from '@/lib/loadable';
 import { cn } from '@/lib/utils';
 import { providerIdsFor, providerModels } from '@/lib/providers';
 import { modelGroups, type ModelGroup } from '../groups';
+import { codingLevels } from '../effort/coding';
 import { effortLevels } from '../effort/levels';
 import type { ModelReasoningEffort } from '@shared/agent_types';
-import { CODING_THINKING_LEVELS } from '@shared/coding_types';
 import type { LibraryFile } from '@shared/library_types';
 import type { SkillInfo } from '@shared/skills_types';
 import { libraryFileUrl } from '@/pages/library/url';
@@ -52,6 +54,7 @@ import { BotSection } from './Section';
 import { BotTaskRow } from './Task';
 import { openTasksMenu } from './tasksMenu';
 import { CUSTOM_PROVIDER_ID } from '@shared/providers/custom';
+import { DEFAULT_WORKSPACE, type WorkspaceInfo } from '@shared/workspaces_types';
 
 // A saved list as the one-function tools the editor shows: a main tool id gives way to its functions.
 const functions = (ids?: readonly string[]): string[] => botIds(ids).filter((id) => !BOT_SPLITS.some((split) => split.of === id));
@@ -61,12 +64,16 @@ const randomAvatar = (): BotAvatar => {
 	return styles[Math.floor(Math.random() * styles.length)];
 };
 
+const ENGINE: BotChange['fields'] = ['harness', 'model', 'effort', 'voice'];
+
 // Creates a bot, or edits one when bot is given, or creates a copy of from; inline, the form sits in the page instead of a dialog
 // and every change to the bot is saved as it is made.
 export function BotEdit({
 	open,
 	bot,
+	runs = bot?.runs,
 	from,
+	workspace,
 	inline,
 	onOpenChange,
 	onSaved,
@@ -76,7 +83,9 @@ export function BotEdit({
 }: {
 	readonly open: boolean;
 	readonly bot?: Bot;
+	readonly runs?: Bot['runs'];
 	readonly from?: Bot;
+	readonly workspace?: Pick<WorkspaceInfo, 'id' | 'folder'>;
 	readonly inline?: boolean;
 	readonly onOpenChange?: (open: boolean) => void;
 	readonly onSaved: (bot: Bot, created: boolean) => void;
@@ -98,6 +107,7 @@ export function BotEdit({
 	const [detail, setDetail] = useState('');
 	const [description, setDescription] = useState('');
 	const [model, setModel] = useState({ providerId: '', modelId: '' });
+	const [chosen, setChosen] = useState(false);
 	const [effort, setEffort] = useState<ModelReasoningEffort>();
 	// The speech-to-text model for dictation in the bot's chats; an empty model is the one in Settings.
 	const [transcription, setTranscription] = useState({ providerId: '', modelId: '' });
@@ -135,22 +145,30 @@ export function BotEdit({
 	const live = Boolean(inline && bot);
 	const [changed, setChanged] = useState(0);
 	const own = useRef<Bot>(undefined);
-	const touch = (): void => {
-		if (live) setChanged((count) => count + 1);
+	const pending = useRef({ fields: new Set<BotChange['fields'][number]>(), tasks: new Set<string>() });
+	const flush = useRef<() => void>(undefined);
+	const closed = useRef(false);
+	const touch = (fields: BotChange['fields'], ids: readonly (string | undefined)[] = []): void => {
+		if (!live) return;
+		for (const field of fields) pending.current.fields.add(field);
+		for (const id of ids) if (id) pending.current.tasks.add(id);
+		setChanged((count) => count + 1);
 	};
 
 	useEffect(() => {
 		if (!open || (bot && bot === own.current)) return;
 		const source = bot ?? from;
-		setAvatar(source?.avatar ?? randomAvatar());
-		setName(bot?.name ?? (from ? t('bots.copyName', { name: from.name, defaultValue: '{{name}} copy' }).slice(0, BOT_NAME_MAX) : ''));
-		setDetail(source?.detail ?? '');
-		setDescription(source?.description ?? '');
-		setTranscription(source?.transcription ?? { providerId: '', modelId: '' });
-		setFolder(source?.folder ?? '');
-		setTools(source ? botTools(source) : [...BOT_DEFAULT_TOOLS]);
-		setToolsAsk(functions(source?.toolsAsk));
-		setMcp([...(source?.mcp ?? [])]);
+		const { fields, tasks: ids } = pending.current;
+		const free = (field: BotChange['fields'][number]): boolean => !fields.has(field);
+		if (free('avatar')) setAvatar(source?.avatar ?? randomAvatar());
+		if (free('name')) setName(bot?.name ?? (from ? t('bots.copyName', { name: from.name, defaultValue: '{{name}} copy' }).slice(0, BOT_NAME_MAX) : ''));
+		if (free('detail')) setDetail(source?.detail ?? '');
+		if (free('description')) setDescription(source?.description ?? '');
+		if (free('transcription')) setTranscription(source?.transcription ?? { providerId: '', modelId: '' });
+		if (free('folder')) setFolder(source?.folder ?? '');
+		if (free('tools')) setTools(source ? botTools(source) : [...BOT_DEFAULT_TOOLS]);
+		if (free('toolsAsk')) setToolsAsk(functions(source?.toolsAsk));
+		if (free('mcp')) setMcp([...(source?.mcp ?? [])]);
 		void window.mcp
 			.registry()
 			.then((registry) =>
@@ -170,12 +188,8 @@ export function BotEdit({
 			)
 			.then((listed) => setServers(listed.filter((server) => server.items.length > 0)))
 			.catch(() => setServers([]));
-		setTasks((source?.tasks ?? []).map((task) => (bot ? task : { ...task, id: crypto.randomUUID() })));
-		void window.bots
-			.list()
-			.then((list) => setOthers(list.filter((item) => item.id !== bot?.id)))
-			.catch(() => setOthers([]));
-		setSkills(source ? botSkills(source) : []);
+		setTasks((current) => mergeTasks((source?.tasks ?? []).map((task) => (bot ? task : { ...task, id: crypto.randomUUID() })), current, [...ids]));
+		if (free('skills')) setSkills(source ? botSkills(source) : []);
 		void window.skills
 			.list()
 			.then((items) => setInstalled(loadable(items).filter((skill, index, all) => all.findIndex((other) => other.name === skill.name) === index)))
@@ -186,14 +200,23 @@ export function BotEdit({
 			.then(setGroups)
 			.catch(() => setGroups(providerIdsFor('llm').map((id) => ({ id, models: providerModels(id, 'llm') }))));
 		const thinking = source?.harness?.effort;
-		setEffort(source?.harness ? (thinking === 'off' ? undefined : thinking) : source?.effort);
+		if (!free('harness')) return;
+		if (free('effort')) setEffort(source?.harness ? (thinking === 'off' ? undefined : thinking) : source?.effort);
 		setHarness(source?.harness ? { ...source.harness, modelId: source.harness.modelId ?? '' } : undefined);
+		setChosen(Boolean(source?.model));
 		if (source?.model) setModel(source.model);
 		else
 			void Promise.all([window.agent.getProvider(), window.agent.getModelId()])
 				.then(([provider, modelId]) => setModel({ providerId: provider?.id ?? '', modelId: modelId ?? '' }))
 				.catch(() => undefined);
 	}, [open, bot, from, t]);
+	const space = workspace?.id;
+	useEffect(() => {
+		if (!open) return;
+		void (space ? window.bots.all().then((all) => all.map((item) => item.bot).filter((item) => (item.workspace ?? DEFAULT_WORKSPACE) === space)) : window.bots.list())
+			.then((list) => setOthers(list.filter((item) => item.id !== bot?.id)))
+			.catch(() => setOthers([]));
+	}, [open, bot, space]);
 	useEffect(() => {
 		if (!run || !bot) return;
 		const check = (): void =>
@@ -206,34 +229,36 @@ export function BotEdit({
 				.catch(() => undefined);
 		return window.agent.onSessionsChanged(check);
 	}, [run, bot]);
-	// Another bot opens on its settings.
-	useEffect(() => {
-		setPage(undefined);
-		setDraft(undefined);
-		setAsked(0);
-	}, [bot?.id, open]);
+	useEffect(() => setAsked(0), [open]);
 
+	const picture = (file: string): void => {
+		const next = { ...(avatar ?? randomAvatar()), file };
+		if (closed.current && bot) void window.bots.update(bot.id, { ...bot, avatar: next }, { fields: ['avatar'] }).catch(() => undefined);
+		else pick(next);
+	};
 	const upload = (): void => {
 		setError('');
 		void window.library
 			.select()
 			.then((files) => {
 				const file = files?.find((entry) => BOT_PICTURE.test(entry.name))?.path;
-				if (file) pick({ ...(avatar ?? randomAvatar()), file });
+				if (file) picture(file);
 			})
 			.catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)));
 	};
 	// The coding agents a bot can run on: signed in, or the one it runs on already.
-	const offered = (used?: string) =>
+	const usable = (used?: string) =>
 		agents
 			.filter((group) => group.models.length > 0 || group.id === harness?.id || group.id === used)
 			.map((group) => (group.id === 'claude' && group.models.length === 0 ? { ...group, models: [...claude] } : group));
-	const ready = offered();
+	const ready = usable();
 	const agent = ready.find((group) => group.id === harness?.id);
+	const toolMode = harness?.toolMode ?? (agent?.toolMode === 'auto' ? 'auto' : 'coding');
 	// None for an agent's own default that is not known; Claude Code then still offers its ultracode, which it leaves off on a model without it.
 	const current = agent?.models.find((item) => item.id === (harness?.modelId || agent.fallback));
 	// A coding agent's efforts are its model's own; none picked leaves the agent's effort in Settings > Coding.
-	const thinking = (agent?.models.find((item) => item.id === harness?.modelId)?.thinkingLevels ?? CODING_THINKING_LEVELS).filter((level) => level !== 'off');
+	const thinking = codingLevels(harness?.id, agent?.models, harness?.modelId || agent?.fallback);
+	const offered = (used?: string) => harness && usable(used).map((group) => (group.id === harness.id && harness.modelId ? { ...group, fallback: harness.modelId } : group));
 	const efforts = harness ? { levels: thinking, fallback: undefined } : effortLevels(groups, model.providerId, model.modelId);
 	// Every speech-to-text model, each provider with the choice to go back to the one in Settings.
 	const speech = providerIdsFor('speech-to-text').map((id) => ({ id, models: [{ id: '', name: t('bots.harnessModel', 'Default') }, ...providerModels(id, 'speech-to-text')] }));
@@ -255,23 +280,26 @@ export function BotEdit({
 			)
 			.then((result) => {
 				if (!result.path) throw new Error('Unable to save the generated image.');
-				const file = result.path;
-				pick({ ...(avatar ?? randomAvatar()), file });
+				picture(result.path);
 			})
 			.catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)))
 			.finally(() => setDrawing(false));
 	};
 	const save = (): void => {
-		if (!avatar || !name.trim()) return;
+		const named = name.trim();
+		if (!avatar || (!named && !live)) return;
+		const { fields, tasks: ids } = pending.current;
+		const change: BotChange = { fields: [...fields].filter((field) => named || field !== 'name'), tasks: [...ids] };
+		pending.current = { fields: new Set(named || !fields.has('name') ? [] : ['name']), tasks: new Set() };
 		const input: BotInput = {
-			name: name.trim(),
+			name: named,
 			detail: detail.trim(),
 			description,
 			avatar,
 			...(harness
 				? { harness: { ...harness, effort: thinking.find((level) => level === effort) ?? (harness.effort === 'off' ? 'off' : undefined) } }
 				: {
-						...(model.providerId && model.modelId ? { model } : {}),
+						...(model.providerId && model.modelId && (chosen || !live) ? { model } : {}),
 						...(effort && (efforts.levels.includes(effort) || !groups.find((group) => group.id === model.providerId)?.models.some((item) => item.id === model.modelId)) ? { effort } : {}),
 					}),
 			...(transcription.providerId && transcription.modelId ? { transcription } : {}),
@@ -279,50 +307,71 @@ export function BotEdit({
 			...(skills ? { skills } : {}),
 			...((bot ?? from)?.online ? { online: true } : {}),
 			tools,
-			toolsAsk: toolsAsk.filter(on),
+			toolsAsk: toolsAsk.filter((id) => on(id) || !BOT_TOOL_IDS.includes(id)),
 			mcp,
-			// A task keeps what it picked only while the bot runs on that kind: a model or a coding agent.
-			tasks: tasks.map(({ harness: agent, model: picked, effort: level, ...task }) => ({
-				...task,
-				...(harness && agent ? { harness: agent } : {}),
-				...(!harness && picked ? { model: picked, ...(level ? { effort: level } : {}) } : {}),
-			})),
+			tasks,
 		};
 		setSaving(true);
-		setError('');
-		void (bot ? window.bots.update(bot.id, input) : window.bots.create(input))
+		setError(named ? '' : t('bots.nameNeeded', 'A bot needs a name.'));
+		void (bot ? window.bots.update(bot.id, input, live ? change : undefined) : window.bots.create(input, space))
 			.then((saved) => {
-				if (live) own.current = saved;
+				if (live) {
+					own.current = saved;
+					setTasks((current) =>
+						current.map((task) => {
+							const hook = saved.tasks?.find((item) => item.id === task.id)?.hook;
+							return hook ? { ...task, hook } : task;
+						})
+					);
+				}
 				onSaved(saved, !bot);
 			})
-			.catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)))
+			.catch((reason: unknown) => {
+				for (const field of change.fields) pending.current.fields.add(field);
+				for (const id of change.tasks ?? []) pending.current.tasks.add(id);
+				setError(reason instanceof Error ? reason.message : String(reason));
+			})
 			.finally(() => setSaving(false));
 	};
 
 	// The save of the render that made the change, so a change made just before another bot opens goes to its own bot.
 	useEffect(() => {
 		if (!changed) return;
-		const timer = setTimeout(save, 400);
+		flush.current = () => {
+			flush.current = undefined;
+			save();
+		};
+		const timer = setTimeout(() => flush.current?.(), 400);
 		return () => clearTimeout(timer);
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [changed]);
+	useEffect(() => {
+		const leave = (): void => flush.current?.();
+		closed.current = false;
+		window.addEventListener('beforeunload', leave);
+		return () => {
+			closed.current = true;
+			window.removeEventListener('beforeunload', leave);
+			leave();
+		};
+	}, []);
 	const pick = (next: BotAvatar): void => {
 		setAvatar(next);
-		touch();
+		touch(['avatar']);
 	};
 	const addTask = (task: BotTaskInput): void => {
 		setTasks([...tasks, task]);
 		setDraft(undefined);
 		setPage(undefined);
-		touch();
+		touch([], [task.id]);
 	};
 	const changeTask = (next: BotTaskInput): void => {
 		setTasks((current) => current.map((item) => (item.id === next.id ? next : item)));
-		touch();
+		touch([], [next.id]);
 	};
 	const removeTask = (id?: string): void => {
 		setTasks((current) => current.filter((item) => item.id !== id));
-		touch();
+		touch([], [id]);
 	};
 	const opened = typeof page === 'object' ? tasks.find((task) => task.id === page.task) : undefined;
 	const ownHint = t('bots.ownHint', 'Work the bot does by itself in a chat of its own, on a schedule, on a trigger or when you start it. You can read that chat but not write in it.');
@@ -362,7 +411,7 @@ export function BotEdit({
 				}).then((confirmed) => {
 					if (!confirmed) return;
 					setTasks([]);
-					touch();
+					touch([], tasks.map((task) => task.id));
 				}),
 		});
 	};
@@ -381,7 +430,7 @@ export function BotEdit({
 					aria-label={t('bots.name', 'Name')}
 					onChange={(event) => {
 						setName(event.target.value);
-						touch();
+						touch(['name']);
 					}}
 					placeholder={t('bots.namePlaceholder', 'Researcher')}
 					className="h-9 min-w-0 rounded-lg bg-transparent px-2.5 text-base font-medium focus-visible:outline-none! disabled:border-0 disabled:px-0 md:text-base dark:bg-input/30 dark:disabled:bg-transparent"
@@ -393,7 +442,7 @@ export function BotEdit({
 					aria-label={t('bots.detail', 'Detail')}
 					onChange={(event) => {
 						setDetail(event.target.value);
-						touch();
+						touch(['detail']);
 					}}
 					placeholder={t('bots.detailPlaceholder', 'Its specialization, such as Developer or Social media')}
 					className="h-8 min-w-0 rounded-lg bg-transparent px-2.5 text-sm text-muted-foreground focus-visible:outline-none! dark:bg-input/30"
@@ -402,7 +451,7 @@ export function BotEdit({
 					value={description}
 					onValueChange={(next) => {
 						setDescription(next);
-						touch();
+						touch(['description']);
 					}}
 				>
 					<Textarea
@@ -411,7 +460,7 @@ export function BotEdit({
 						maxLength={BOT_DESCRIPTION_MAX}
 						onChange={(event) => {
 							setDescription(event.target.value);
-							touch();
+							touch(['description']);
 						}}
 						placeholder={t('bots.aboutPlaceholder', 'Reads the news every morning and writes a short brief.')}
 						className="max-h-64 min-h-16 focus-visible:outline-none! focus-visible:border-input focus-visible:ring-0"
@@ -581,7 +630,7 @@ export function BotEdit({
 						onOpenChange={(next) => next && ask()}
 						onValueChange={(value) => {
 							if (!value) return;
-							touch();
+							touch(ENGINE, tasks.map((task) => task.id));
 							setHarness(value === 'model' ? undefined : (harness ?? { id: ready[0].id, modelId: '', toolMode: 'coding' }));
 						}}
 					>
@@ -609,8 +658,11 @@ export function BotEdit({
 						providerId={harness ? harness.id : model.providerId}
 						modelId={harness ? harness.modelId : model.modelId}
 						onChange={(providerId, modelId) => {
-							touch();
-							if (!harness) return setModel({ providerId, modelId });
+							touch(ENGINE);
+							if (!harness) {
+								setChosen(true);
+								return setModel({ providerId, modelId });
+							}
 							const next = ready.find((group) => group.id === providerId);
 							const picked = next?.models.find((item) => item.id === (modelId || next.fallback));
 							setHarness({
@@ -621,6 +673,7 @@ export function BotEdit({
 								plan: harness.plan && next?.features?.includes('plan'),
 								fast: harness.fast && picked?.fast,
 								ultra: Boolean(harness.ultra && (picked ? picked.ultra : next?.ultraName)),
+								...(providerId === harness.id ? {} : { worktree: undefined, retries: undefined }),
 							});
 						}}
 						onOpen={() => harness && ask()}
@@ -632,7 +685,7 @@ export function BotEdit({
 						defaultEffort={efforts.fallback}
 						onEffortChange={(next) => {
 							setEffort(next);
-							touch();
+							touch([harness ? 'harness' : 'effort']);
 						}}
 						showFieldLabel={false}
 						buttonClassName="h-8 max-w-56 gap-1.5 px-2 text-sm font-normal text-muted-foreground shadow-none hover:text-foreground [&>svg:last-child]:hidden"
@@ -646,7 +699,7 @@ export function BotEdit({
 						checked={Boolean(harness.ultra)}
 						onCheckedChange={(ultra) => {
 							setHarness({ ...harness, ultra });
-							touch();
+							touch(['harness']);
 						}}
 						className="shrink-0"
 					/>
@@ -660,7 +713,7 @@ export function BotEdit({
 						modelId={transcription.modelId}
 						onChange={(providerId, modelId) => {
 							setTranscription({ providerId, modelId });
-							touch();
+							touch(['transcription']);
 						}}
 						disabled={speech.length === 0}
 						inline
@@ -679,11 +732,11 @@ export function BotEdit({
 						className="max-w-56 font-normal text-muted-foreground"
 						onClick={() =>
 							void window.bots
-								.directory()
+								.directory(workspace?.folder)
 								.then((picked) => {
 									if (!picked) return;
 									setFolder(picked);
-									touch();
+									touch(['folder']);
 								})
 								.catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)))
 						}
@@ -693,7 +746,7 @@ export function BotEdit({
 					{folder && (
 						<Button type="button" variant="ghost" size="icon-sm" aria-label={t('bots.folderClear', 'Use the workspace')} title={t('bots.folderClear', 'Use the workspace')} onClick={() => {
 							setFolder('');
-							touch();
+							touch(['folder']);
 						}}>
 							<X />
 						</Button>
@@ -702,15 +755,15 @@ export function BotEdit({
 				{harness && (
 				<BotRow icon={Shield} title={t('bots.harnessPermissions', 'Permissions')}>
 					<Select
-						value={harness.toolMode ?? 'coding'}
+						value={toolMode}
 						onValueChange={(value) => {
-							if (!value) return;
+							if (!value || value === toolMode) return;
 							setHarness({ ...harness, toolMode: value as 'coding' | 'auto' });
-							touch();
+							touch(['harness']);
 						}}
 					>
 						<SelectTrigger className="w-auto" aria-label={t('bots.harnessPermissions', 'Permissions')}>
-							<SelectValue>{harness.toolMode === 'auto' ? t('bots.harnessAllow', 'Allow edits and commands') : t('bots.harnessAsk', 'Ask first')}</SelectValue>
+							<SelectValue>{toolMode === 'auto' ? t('bots.harnessAllow', 'Allow edits and commands') : t('bots.harnessAsk', 'Ask first')}</SelectValue>
 						</SelectTrigger>
 						<SelectContent>
 							<SelectItem value="coding">{t('bots.harnessAsk', 'Ask first')}</SelectItem>
@@ -729,7 +782,7 @@ export function BotEdit({
 						selected={skills ?? installed.map((skill) => skill.name)}
 						onToggle={(names, on) => {
 							setSkills((current = installed.map((skill) => skill.name)) => (on ? [...new Set([...current, ...names])] : current.filter((name) => !names.includes(name))));
-							touch();
+							touch(['skills']);
 						}}
 					/>
 				</BotRow>
@@ -744,7 +797,7 @@ export function BotEdit({
 						selected={BOT_TOOL_GROUPS.flatMap((group) => group.tools.map(([, id]) => id)).filter(on)}
 						onToggle={(ids, enabled) => {
 							toggle(ids, enabled);
-							touch();
+							touch(['tools', 'toolsAsk']);
 						}}
 					/>
 				</BotRow>
@@ -756,7 +809,7 @@ export function BotEdit({
 							selected={mcp}
 							onToggle={(ids, enabled) => {
 								setMcp((current) => (enabled ? [...new Set([...current, ...ids])] : current.filter((id) => !ids.includes(id))));
-								touch();
+								touch(['mcp']);
 							}}
 						/>
 					</BotRow>
@@ -772,7 +825,7 @@ export function BotEdit({
 						selected={toolsAsk.filter(on)}
 						onToggle={(ids, ask) => {
 							setToolsAsk((current) => (ask ? [...new Set([...current, ...ids])] : current.filter((id) => !ids.includes(id))));
-							touch();
+							touch(['toolsAsk']);
 						}}
 					/>
 				</BotRow>
@@ -787,10 +840,11 @@ export function BotEdit({
 								key={task.id}
 								task={task}
 								botId={bot?.id}
+								folder={folder || workspace?.folder}
 								bots={others}
-								agents={harness && offered(task.harness?.id)} models={harness ? undefined : groups}
+								agents={offered(task.harness?.id)} models={harness ? undefined : groups}
 								onPick={ask}
-								paused={Boolean(task.id && task.trigger && taskPaused(bot?.runs, task.id))}
+								paused={Boolean(task.id && task.trigger && taskPaused(runs, task.id))}
 								onChange={changeTask}
 								onRemove={() => removeTask(task.id)}
 								onOpen={inline && task.id ? () => setPage({ task: task.id! }) : undefined}
@@ -811,7 +865,7 @@ export function BotEdit({
 						</DialogHeader>
 						{draft && (
 							<div className="-ml-3">
-								<BotTaskRow task={draft} bots={others} agents={harness && offered(draft.harness?.id)} models={harness ? undefined : groups} onPick={ask} onChange={setDraft} />
+								<BotTaskRow task={draft} folder={folder || workspace?.folder} bots={others} agents={offered(draft.harness?.id)} models={harness ? undefined : groups} onPick={ask} onChange={setDraft} />
 							</div>
 						)}
 						<DialogFooter>
@@ -876,7 +930,7 @@ export function BotEdit({
 					<div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-2.5 pt-2 pb-4">
 						<p className="px-3 text-sm text-muted-foreground">{ownHint}</p>
 						<div className="overflow-hidden rounded-xl bg-muted/50">
-							<BotTaskRow task={draft} bots={others} agents={harness && offered(draft.harness?.id)} models={harness ? undefined : groups} onPick={ask} onChange={setDraft} />
+							<BotTaskRow task={draft} folder={folder || workspace?.folder} bots={others} agents={offered(draft.harness?.id)} models={harness ? undefined : groups} onPick={ask} onChange={setDraft} />
 						</div>
 						<div className="flex justify-end gap-2">
 							<Button
@@ -896,7 +950,7 @@ export function BotEdit({
 					<div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-2.5 pt-2 pb-4">
 						<p className="px-3 text-sm text-muted-foreground">{ownHint}</p>
 						<div className="overflow-hidden rounded-xl bg-muted/50">
-							<BotTaskRow key={opened.id} task={opened} botId={bot?.id} bots={others} agents={harness && offered(opened.harness?.id)} models={harness ? undefined : groups} onPick={ask} onChange={changeTask} />
+							<BotTaskRow key={opened.id} task={opened} botId={bot?.id} folder={folder || workspace?.folder} bots={others} agents={offered(opened.harness?.id)} models={harness ? undefined : groups} onPick={ask} onChange={changeTask} />
 						</div>
 						<div className="overflow-hidden rounded-xl bg-muted/50">
 							<BotRow
@@ -950,7 +1004,14 @@ export function BotEdit({
 						)}
 					</div>
 				) : page === 'about' ? (
-					<div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-2.5 pt-2 pb-4">{about}</div>
+					<div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-2.5 pt-2 pb-4">
+						{about}
+						{error && (
+							<p role="alert" className="text-sm text-destructive">
+								{error}
+							</p>
+						)}
+					</div>
 				) : (
 					form
 				)}

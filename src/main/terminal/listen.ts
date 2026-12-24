@@ -48,7 +48,7 @@ export function listenTurns(
 			...(typeof output === 'string' && output.trim() ? { output: output.trim().slice(-OUTPUT) } : {}),
 		});
 	};
-	const ended = (question: string, reply: string, error: unknown, at: number, own: unknown, transcript?: unknown): void => {
+	const ended = (question: string, reply: string, error: unknown, at: number, own: unknown, transcript?: unknown, left?: boolean): void => {
 		bot.ended({
 			asked: question,
 			reply,
@@ -57,6 +57,7 @@ export function listenTurns(
 			...(typeof own === 'string' && own ? { resume: own } : {}),
 			...(typeof transcript === 'string' && transcript ? { transcript } : {}),
 			...(typeof error === 'string' && error ? { error } : {}),
+			...(left ? { behind: true } : {}),
 		});
 		startedAt = at;
 	};
@@ -93,7 +94,7 @@ export function listenTurns(
 				if (!itself) asked = unhanded(prompt);
 				startedAt = at;
 			}
-			bot.working(asked, startedAt, false, !itself ? at : waiting ? undefined : 0);
+			bot.working(asked, startedAt, false, !itself ? at : waiting ? undefined : 0, typeof event.session_id === 'string' ? event.session_id : undefined);
 			if (listed) setTimeout(listed, 3_000);
 			// What was written while the app was closed has been answered since, without the notes.
 			if (at < since) return 202;
@@ -101,7 +102,7 @@ export function listenTurns(
 				(now): HookAnswer => {
 					if (now === known) return 202;
 					known = now;
-					const context = now ? `Your memory changed since this session started, from your other chats. It is now:\n${now}` : 'Your memory is now empty.';
+					const context = now ? `Your memory changed since you were last given it, from this session or another. It is now:\n${now}` : 'Your memory is empty.';
 					return { status: 200, json: { hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: context } } };
 				},
 				() => 202
@@ -158,7 +159,8 @@ export function listenTurns(
 		}
 		const failed = name === 'StopFailure';
 		if (!failed && name !== 'Stop') return 202;
-		waiting = Array.isArray(event.background_tasks) && event.background_tasks.some((item) => ['subagent', 'workflow'].includes((item as { type?: unknown } | null)?.type as string));
+		const [running, set] = [event.background_tasks, event.session_crons].map((items): unknown[] => (Array.isArray(items) ? items : []));
+		waiting = running.some((item) => ['subagent', 'workflow'].includes((item as { type?: unknown } | null)?.type as string));
 		if (waiting) {
 			bot.working(asked, startedAt, true);
 			return 202;
@@ -168,7 +170,7 @@ export function listenTurns(
 		const error = failed
 			? [event.error, event.error_details || event.last_assistant_message].filter((part) => typeof part === 'string' && part).join(': ') || 'unknown'
 			: event.error;
-		ended(asked, failed ? '' : String(event.last_assistant_message ?? ''), error, at, event.session_id, event.transcript_path);
+		ended(asked, failed ? '' : String(event.last_assistant_message ?? ''), error, at, event.session_id, event.transcript_path, running.length + set.length > 0);
 		return 202;
 	});
 	if (program !== 'codex') return;
@@ -189,7 +191,7 @@ export function listenTurns(
 				else if (item?.type === 'UserMessage') {
 					turn = id;
 					asked = unhanded(item.content?.map((part) => part.text ?? '').join('\n') ?? '');
-					bot.working(asked, startedAt, false, at);
+					bot.working(asked, startedAt, false, at, thread);
 				} else if (item?.type === 'CommandExecution' && item.status !== 'declined' && at >= since) {
 					// As with the other programs, one that ended while the app was closed is no news.
 					const [, flag, line] = item.command ?? [];

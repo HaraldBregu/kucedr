@@ -32,7 +32,7 @@ export const BOTS_SPLITS: readonly BotSplit[] = [
 		label: 'Send task to bot',
 		editor: 'Hands a bot a task, or answers a waiting bot, and returns at once.',
 		description:
-			'Start a bot on a task and return at once with the job\'s session; the bot sees nothing of this chat, so text must carry everything it needs. You are told in this chat when it finishes, fails or has a question, so do not poll; a waiting bot gets your answer through send, with the job\'s session when it has more than one question open, and passing an ended job\'s session continues that conversation. name is the bot name from bot_list, or a network bot\'s id, whose task leaves this device and asks the user first.',
+			'Start a bot on a task and return at once with the job\'s session; the bot sees nothing of this chat, so text must carry everything it needs. You are told in this chat when it finishes, fails or has a question, so do not poll; a waiting bot gets your answer through send, with the job\'s session, and passing an ended job\'s session continues that conversation. name is the bot name from bot_list, or a network bot\'s id, whose task leaves this device and asks the user first.',
 	},
 	{
 		id: 'bot_answer',

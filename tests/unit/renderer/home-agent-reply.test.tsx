@@ -5,14 +5,15 @@ const mockDispatch = jest.fn();
 const mockSetMode = jest.fn();
 const mockSetSessionId = jest.fn();
 let mockSessionId = 'chat-one';
+let mockMessages: { id: string; role: 'user' | 'agent'; content: string }[] = [];
 const send = jest.fn();
 const editUserMessage = jest.fn();
 const firstMessage = { id: 'assistant-one', content: 'First suggestion.\nMore details.' };
 const secondMessage = { id: 'assistant-two', content: 'Another suggestion.' };
 
 jest.mock('../../../src/renderer/src/pages/home/context', () => ({
-	useHomeAgentContext: () => ({ chatState: { messages: [] }, dispatchChat: mockDispatch }),
-	historyToChatMessages: () => [],
+	useHomeAgentContext: () => ({ chatState: { messages: mockMessages }, dispatchChat: mockDispatch }),
+	historyToChatMessages: () => mockMessages,
 }));
 
 jest.mock('../../../src/renderer/src/contexts/chat-session', () => ({
@@ -44,6 +45,7 @@ jest.mock('../../../src/renderer/src/lib/providers', () => ({
 
 beforeEach(() => {
 	mockSessionId = 'chat-one';
+	mockMessages = [];
 	send.mockReset();
 	editUserMessage.mockReset();
 	mockDispatch.mockClear();
@@ -61,6 +63,7 @@ beforeEach(() => {
 			getSessionModel: jest.fn().mockResolvedValue(undefined),
 			onResponse: jest.fn(() => () => undefined),
 			onRunStarted: jest.fn(() => () => undefined),
+			onSessionsChanged: jest.fn(() => () => undefined),
 		},
 	});
 	Object.defineProperty(window, 'app', {
@@ -70,10 +73,15 @@ beforeEach(() => {
 });
 
 it('resubmits an edited user message without adding it to the session twice', async () => {
+	mockMessages = [
+		{ id: 'user-1', role: 'user', content: 'Question' },
+		{ id: 'agent-1', role: 'agent', content: 'Answer' },
+		{ id: 'user-2', role: 'user', content: 'Next question' },
+	];
 	const { result } = renderHook(() => useHomeAgent({ setMode: mockSetMode }));
 
 	await act(async () => {
-		expect(await result.current.editUserMessage('user-1', 1, 'Updated question')).toBe(true);
+		expect(await result.current.editUserMessage('user-1', 'Updated question')).toBe(true);
 	});
 
 	expect(editUserMessage).toHaveBeenCalledWith('chat-one', 1, 'Updated question');

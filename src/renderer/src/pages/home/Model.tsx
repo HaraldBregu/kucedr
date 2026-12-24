@@ -28,6 +28,7 @@ export function Model({
 	const [providerId, setProviderId] = useState('');
 	const [modelId, setModelId] = useState('');
 	const [effort, setEffort] = useState<ModelReasoningEffort>();
+	const [fixed, setFixed] = useState(false);
 	const [localProvider, setLocalProvider] =
 		useState<Awaited<ReturnType<NonNullable<typeof window.provider>['list']>>[number]>();
 	const [saving, setSaving] = useState(false);
@@ -52,7 +53,7 @@ export function Model({
 	useEffect(() => {
 		let active = true;
 		const select = async (): Promise<void> => {
-			const selection = await (workspace
+			const selection: { providerId: string; modelId: string; effort?: ModelReasoningEffort } = await (workspace
 				? window.app.getWorkspaceModel()
 				: Promise.all([window.agent.getProvider(), window.agent.getModelId(), sessionId ? window.agent.getSessionModel(sessionId) : undefined]).then(
 						([provider, modelId, saved]) => (sessionId ? readPick(sessionId) : undefined) ?? saved ?? { providerId: provider?.id ?? '', modelId: modelId ?? '' }
@@ -60,7 +61,8 @@ export function Model({
 			if (!active) return;
 			setProviderId(selection.providerId);
 			setModelId(selection.modelId);
-			setEffort(readEffort(selection.providerId, selection.modelId));
+			setEffort(selection.effort ?? readEffort(selection.providerId, selection.modelId));
+			setFixed(selection.effort !== undefined);
 		};
 		const refresh = async (): Promise<void> => {
 			try {
@@ -112,11 +114,13 @@ export function Model({
 		setSaving(true);
 		setError(false);
 		try {
+			let own: ModelReasoningEffort | undefined;
 			if (workspace) await window.app.setWorkspaceModel({ providerId: nextProviderId, modelId: nextModelId });
 			else if (sessionId) {
 				const pick = { providerId: nextProviderId, modelId: nextModelId };
 				const saved = await window.agent.setSessionModel(sessionId, pick);
 				savePick(sessionId, saved ? undefined : pick);
+				if (saved) own = (await window.agent.getSessionModel(sessionId))?.effort;
 			}
 			else {
 				if (!(await window.agent.setProvider(provider))) throw new Error('Provider was not saved');
@@ -125,7 +129,8 @@ export function Model({
 			}
 			setProviderId(nextProviderId);
 			setModelId(nextModelId);
-			setEffort(readEffort(nextProviderId, nextModelId));
+			setEffort(own ?? readEffort(nextProviderId, nextModelId));
+			setFixed(own !== undefined);
 		} catch {
 			setError(true);
 		} finally {
@@ -161,14 +166,18 @@ export function Model({
 				effortLevels={effortLevels}
 				effort={selectedEffort}
 				defaultEffort={defaultEffort}
-				onEffortChange={(nextEffort) => {
-					try {
-						saveEffort(providerId, modelId, nextEffort);
-						setEffort(nextEffort);
-					} catch {
-						setError(true);
-					}
-				}}
+				onEffortChange={
+					fixed
+						? undefined
+						: (nextEffort) => {
+								try {
+									saveEffort(providerId, modelId, nextEffort);
+									setEffort(nextEffort);
+								} catch {
+									setError(true);
+								}
+							}
+				}
 				showFieldLabel={false}
 				buttonClassName={cn(
 					'h-9 min-w-0 rounded-full px-2 text-sm text-foreground shadow-none hover:text-foreground dark:hover:bg-accent',

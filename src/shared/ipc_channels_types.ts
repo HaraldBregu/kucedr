@@ -1,5 +1,5 @@
 import type { MemoryConfig, MemoryEntry, MemoryStatus } from './memory_types';
-import type { Bot, BotInput } from './bot';
+import type { Bot, BotChange, BotInput } from './bot';
 import type { SpeechSynthesisRequest, SpeechSynthesisResult } from './speech_types';
 import type {
 	RealtimeVoiceEvent,
@@ -1864,8 +1864,8 @@ export interface MemoryInvokeChannelMap {
 	[MemoryChannels.clear]: { args: []; result: void };
 	[BotChannels.list]: { args: []; result: Bot[] };
 	[BotChannels.all]: { args: []; result: import('./bot').BotChats[] };
-	[BotChannels.create]: { args: [input: BotInput]; result: Bot };
-	[BotChannels.update]: { args: [id: string, input: BotInput]; result: Bot };
+	[BotChannels.create]: { args: [input: BotInput, workspace?: string]; result: Bot };
+	[BotChannels.update]: { args: [id: string, input: BotInput, change?: BotChange]; result: Bot };
 	[BotChannels.remove]: { args: [id: string]; result: void };
 	[BotChannels.move]: { args: [id: string, workspace: string]; result: void };
 	[BotChannels.copy]: { args: [id: string, workspace: string]; result: void };
@@ -1873,8 +1873,8 @@ export interface MemoryInvokeChannelMap {
 	[BotChannels.sessions]: { args: [id: string]; result: import('./agent_types').AgentSessionSummary[] };
 	[BotChannels.run]: { args: [id: string, task: string]; result: void };
 	[BotChannels.hook]: { args: [id: string, task: string]; result: { port: number; token: string } };
-	[BotChannels.folder]: { args: []; result: string | undefined };
-	[BotChannels.directory]: { args: []; result: string | undefined };
+	[BotChannels.folder]: { args: [root?: string]; result: string | undefined };
+	[BotChannels.directory]: { args: [root?: string]; result: string | undefined };
 	[BotChannels.openMemory]: { args: [id: string]; result: void };
 	[BotChannels.memories]: { args: [id: string]; result: MemoryEntry[] };
 	[BotChannels.forget]: { args: [id: string, match: string]; result: void };

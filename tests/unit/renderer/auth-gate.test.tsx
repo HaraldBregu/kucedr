@@ -36,6 +36,10 @@ jest.mock('../../../src/renderer/src/pages/start/components/SetupChatStep', () =
 	SetupChatStep: () => <h1>Chat assistant</h1>,
 }));
 
+jest.mock('../../../src/renderer/src/pages/start/components/SetupPermissionsStep', () => ({
+	SetupPermissionsStep: () => <h1>Choose permissions</h1>,
+}));
+
 function Location(): React.JSX.Element {
 	const location = useLocation();
 	return <output aria-label="Current route">{location.pathname}</output>;
@@ -274,7 +278,7 @@ it('shows Welcome before setup for a restored unconfigured signed-in user', asyn
 	expect(screen.queryByRole('heading', { name: 'Plugins' })).not.toBeInTheDocument();
 	await user.click(screen.getByRole('button', { name: 'Get started' }));
 	expect(await screen.findByRole('heading', { name: 'Plugins' })).toBeInTheDocument();
-	expect(within(document.querySelector('header')!).getByRole('status')).toHaveTextContent('Plugins · 2 of 4');
+	expect(within(document.querySelector('header')!).getByRole('status')).toHaveTextContent('Plugins · 2 of 5');
 	expect(screen.getByLabelText('Current route')).toHaveTextContent('/start');
 });
 
@@ -374,7 +378,7 @@ it('leaves setup for home after configuration is refreshed', async () => {
 	await waitFor(() => expect(window.win.openMain).toHaveBeenCalled());
 });
 
-it('continues to chat, goes back, and saves only on Finish', async () => {
+it('continues to chat, goes back, saves on Continue, and opens the app only on Finish', async () => {
 	const user = userEvent.setup();
 	const provider = { id: 'openai', name: 'OpenAI', baseUrl: '' };
 	const model = { id: 'test-model', name: 'Test model' };
@@ -418,13 +422,18 @@ it('continues to chat, goes back, and saves only on Finish', async () => {
 		await user.click(screen.getByRole('button', { name: 'Continue' }));
 		await user.click(await screen.findByRole('button', { name: 'Continue' }));
 		expect(await screen.findByRole('heading', { name: 'Chat assistant' })).toBeInTheDocument();
-		expect(within(document.querySelector('header')!).getByRole('status')).toHaveTextContent('Chat · 4 of 4');
+		expect(within(document.querySelector('header')!).getByRole('status')).toHaveTextContent('Chat · 4 of 5');
 		expect(save).not.toHaveBeenCalled();
 		await user.click(screen.getByRole('button', { name: 'Back' }));
 		expect(screen.getByRole('heading', { name: 'Connect a model' })).toBeInTheDocument();
 		expect(screen.getByRole('button', { name: 'Continue' })).toBeEnabled();
 		await user.click(screen.getByRole('button', { name: 'Continue' }));
-		await user.click(await screen.findByRole('button', { name: 'Finish' }));
+		expect(await screen.findByRole('heading', { name: 'Chat assistant' })).toBeInTheDocument();
+		await user.click(screen.getByRole('button', { name: 'Continue' }));
+		expect(await screen.findByRole('heading', { name: 'Choose permissions' })).toBeInTheDocument();
+		expect(within(document.querySelector('header')!).getByRole('status')).toHaveTextContent('Permissions · 5 of 5');
+		expect(window.win.openMain).not.toHaveBeenCalled();
+		await user.click(screen.getByRole('button', { name: 'Finish' }));
 		await waitFor(() => expect(window.win.openMain).toHaveBeenCalled());
 		expect(save).toHaveBeenCalledTimes(1);
 	} finally {

@@ -36,6 +36,7 @@ it('generates the run id before send and reuses it for Stop', async () => {
 			getSessionModel: jest.fn().mockResolvedValue(undefined),
 			onResponse: jest.fn(() => () => undefined),
 			onRunStarted: jest.fn(() => () => undefined),
+			onSessionsChanged: jest.fn(() => () => undefined),
 		},
 	});
 

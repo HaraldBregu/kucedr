@@ -10,6 +10,10 @@ export function shownTasks(tasks: readonly BotTask[] = []): Omit<BotTask, 'hook'
 		text,
 		...(harness ? { harness } : {}),
 		...(model ? { model, ...(effort ? { effort } : {}) } : {}),
-		...(trigger ? { trigger: trigger.kind === 'event' && trigger.bot ? { ...trigger, bot: bots.find((bot) => bot.id === trigger.bot)?.name ?? trigger.bot } : trigger } : {}),
+		...(trigger?.kind === 'schedule'
+			? { trigger: { kind: trigger.kind, cron: trigger.cron } }
+			: trigger
+				? { trigger: trigger.kind === 'event' && trigger.bot ? { ...trigger, bot: bots.find((bot) => bot.id === trigger.bot)?.name ?? trigger.bot } : trigger }
+				: {}),
 	}));
 }

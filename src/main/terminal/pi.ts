@@ -17,11 +17,11 @@ const SOURCE = `export default function (pi) {
 			parameters: inputSchema,
 			execute: async (id, input, signal) => ({ content: [{ type: 'text', text: await call(name, input, signal) }], details: {} }),
 		});
-	pi.on('before_agent_start', async (event) => {
+	pi.on('before_agent_start', async (event, ctx) => {
 		reply = '';
 		error = '';
 		if (event.messageType !== 'user') return undefined;
-		const answer = await post({ hook_event_name: 'UserPromptSubmit', prompt: event.prompt });
+		const answer = await post({ hook_event_name: 'UserPromptSubmit', prompt: event.prompt, session_id: ctx.sessionManager.getSessionId() });
 		const context = answer?.hookSpecificOutput?.additionalContext;
 		return typeof context === 'string' && context ? { message: { customType: 'kucedr-notes', content: context, display: false } } : undefined;
 	});

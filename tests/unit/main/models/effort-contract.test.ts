@@ -25,6 +25,7 @@ it.each([true, false])('sends supported effort to OpenAI with streaming=%s', asy
 
 it.each([true, false])('sends supported effort to Anthropic with streaming=%s', async (streaming) => {
 	const stream = jest.fn().mockReturnValue(Object.assign((async function* () { yield* []; })(), {
+		done: async () => undefined,
 		finalMessage: async () => ({ content: [], stop_reason: 'end_turn', usage: { input_tokens: 0, output_tokens: 0 } }),
 	}));
 	const model = new LlmModel({ messagesClientFactory: () => ({ messages: { stream } }) as never });

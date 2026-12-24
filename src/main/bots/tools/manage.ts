@@ -12,6 +12,7 @@ import {
 } from '../../../shared/bot';
 import { withNeeds } from '../../../shared/bot_needs';
 import { botSkills } from '../../../shared/bot_skills';
+import { BOT_SPLITS } from '../../../shared/bot_splits';
 import { BOT_TOOL_IDS, botTools } from '../../../shared/bot_tools';
 import { botIds } from '../../../shared/bot_ids';
 import { CODING_THINKING_LEVELS } from '../../../shared/coding_types';
@@ -28,25 +29,26 @@ import { currentWorkspace } from '../../workspaces/current';
 import { sendToWorkspace } from '../../workspaces/send';
 import { createSkillRegistrySnapshot } from '../../agent/skills';
 import { mainOnly } from './main';
+import { mcpIds } from './mcp';
 import { triggerSchema } from './trigger';
 import { OWN_SKILL_HARNESS } from '../../../shared/skills_types';
 
 // One background task of a bot.
-export const taskProperties = z.object({
+export const taskProperties = z.strictObject({
 	id: z.string().optional().describe('On update, the id of a task the bot has, from action show: the task stays that task, with its runs and, for a web request, its address. Left out, the task is new.'),
 	text: z.string().trim().min(1).max(BOT_TASK_MAX).describe('What to do, written in full because nobody is there to explain it.'),
 	trigger: triggerSchema.optional().describe('What starts it; left out, it runs only when the user or you start it.'),
 	harness: z
-		.object({
+		.strictObject({
 			id: z.string().min(1).describe('The coding agent by id, such as claude or opencode.'),
 			modelId: z.string().min(1).optional().describe("One of that agent's models; left out, the bot's model when it is the bot's agent, else the agent's own."),
 			effort: z.enum(CODING_THINKING_LEVELS).optional().describe("How hard it thinks; left out, as for modelId."),
-			toolMode: z.enum(['coding', 'auto']).optional().describe("coding: it asks first; auto: it changes files and runs commands without asking. The bot's own when left out."),
+			toolMode: z.enum(['coding', 'auto']).optional().describe("coding: it asks first; auto: it changes files and runs commands without asking. When left out, action task keeps the one the task has; else it is the bot's own."),
 		})
 		.optional()
 		.describe("Bots on a coding agent only: the agent the task runs on, in place of the bot's. Left out, the bot's agent and settings; set it only when the user names another agent or setting for this task."),
 	model: z
-		.object({ providerId: z.string().min(1), modelId: z.string().min(1) })
+		.strictObject({ providerId: z.string().min(1), modelId: z.string().min(1) })
 		.optional()
 		.describe("Bots on a model only: the model the task runs on, in place of the bot's. Left out, the bot's model; set it only when the user names another model for this task."),
 	effort: z.enum(MODEL_REASONING_EFFORTS).optional().describe("With model: how hard it thinks; left out, the bot's effort when it is the bot's model, else the model's own."),
@@ -82,24 +84,24 @@ export const botProperties = z.strictObject({
 		.max(20)
 		.optional()
 		.describe('The background tasks the bot does by itself, each in a chat of its own. On update the list replaces the tasks the bot has, so give every task that stays with its id, changed or not; an empty list removes them.'),
-	model: z.object({ providerId: z.string().min(1), modelId: z.string().min(1) }).optional().describe("The bot's model; the app default when left out. On update it takes a bot off its coding agent."),
+	model: z.strictObject({ providerId: z.string().min(1), modelId: z.string().min(1) }).optional().describe("The bot's model; the app default when left out. On update it takes a bot off its coding agent."),
 	harness: z
-		.object({
+		.strictObject({
 			id: z.string().min(1).describe('The coding agent by id, such as claude or codex; the user signs in to it under Settings > Coding.'),
 			modelId: z.string().min(1).optional().describe("One of that agent's models; its own default when left out, which is usually right."),
 			effort: z.enum(CODING_THINKING_LEVELS).optional().describe("How hard it thinks; the agent's own default when left out."),
-			toolMode: z.enum(['coding', 'auto']).optional().describe("coding: it asks before it changes files or runs commands; auto: it does both without asking. The agent's own setting when left out."),
-			plan: z.boolean().optional().describe('It only plans and changes nothing; every coding agent has it.'),
-			fast: z.boolean().optional().describe("Faster, pricier answers, on the Codex models that have them."),
+			toolMode: z.enum(['coding', 'auto']).optional().describe("coding: it asks before it changes files or runs commands; auto: it does both without asking. When left out, a bot that has one keeps it, and a new one takes the agent's own setting; in a terminal it then asks first."),
+			plan: z.boolean().optional().describe('It only plans and changes nothing; every coding agent has it. When left out, a bot that only plans goes on so; false ends it.'),
+			fast: z.boolean().optional().describe("Faster, pricier answers, on the Codex models that have them; not in a terminal."),
 			ultra: z.boolean().optional().describe("It splits big work over many agents of its own: Claude's ultracode, Codex's ultra effort. In a terminal, Claude's only."),
-			worktree: z.boolean().optional().describe('Cline only: each chat works in a detached git worktree of its own, so the files stay untouched.'),
+			worktree: z.boolean().optional().describe('Cline only: each chat works in a detached git worktree of its own, so the files stay untouched; not in a terminal.'),
 			retries: z.number().int().min(1).max(50).optional().describe("Cline only: mistakes in a row before it gives up; Cline's own default when left out."),
 		})
 		.nullable()
 		.optional()
 		.describe('A coding agent that answers as the bot in place of a model, with its own tools, skills and MCP servers, so model, effort, skills and the tool fields do not apply and tools is not needed. On update, null puts the bot back on a model.'),
 	transcription: z
-		.object({ providerId: z.string().min(1), modelId: z.string().min(1) })
+		.strictObject({ providerId: z.string().min(1), modelId: z.string().min(1) })
 		.optional()
 		.describe("The speech-to-text model that writes down what the user dictates in the bot's chats; the one in Settings when left out."),
 	effort: z.enum(MODEL_REASONING_EFFORTS).optional(),
@@ -123,7 +125,7 @@ export const botProperties = z.strictObject({
 });
 
 // One change to one bot: the bot by its current name, and only the fields that change.
-export const botUpdate = z.object({
+export const botUpdate = z.strictObject({
 	name: z.string().trim().min(1).describe('The current name of the bot to change.'),
 	properties: botProperties
 		.refine((fields) => Object.keys(fields).length > 0, 'properties needs at least one field to change.')
@@ -161,6 +163,16 @@ export async function manage(
 		const unknown = (tools ?? []).filter((id) => !botIds([id]).some((own) => BOT_TOOL_IDS.includes(own)));
 		if (unknown.length) throw new Error(`${action}: a bot cannot be given ${unknown.map((id) => `"${id}"`).join(', ')} in tools. It takes ${BOT_TOOL_IDS.join(', ')}, or a tool id of yours for all its functions; MCP tools go in mcp.`);
 	};
+	const askIds = (ids: readonly string[] | undefined, kept: readonly string[] = []): string[] | undefined => {
+		const unknown = (ids ?? []).filter((id) => !id.startsWith('mcp__') && !kept.includes(id) && !botIds([id]).some((own) => BOT_TOOL_IDS.includes(own) || BOT_SPLITS.some((split) => split.id === own)));
+		if (unknown.length) throw new Error(`${action}: no tool of a bot has the id ${unknown.map((id) => `"${id}"`).join(', ')}, so it cannot ask first.`);
+		return ids?.flatMap((id) => (id.startsWith('mcp__') ? mcpIds([id], kept) : [id]));
+	};
+	const checkAgent = (harness: unknown, { model, effort, online }: { model?: unknown; effort?: unknown; online?: boolean }): void => {
+		if (harness && model) throw new Error(`${action}: a bot runs on a model or on a coding agent, not both; the agent's model goes in harness, as modelId.`);
+		if (harness && effort) throw new Error(`${action}: a bot on a coding agent takes its effort inside harness.`);
+		if (harness && online) throw new Error(`${action}: only a bot on a model can be online.`);
+	};
 	const bots = workspaceBots(workspace.id);
 	const changed = (): void => {
 		listenBots();
@@ -178,12 +190,13 @@ export async function manage(
 			checkPicture(picture);
 			checkSkills(rest.skills);
 			checkTools(rest.tools);
+			checkAgent(rest.harness, rest);
 			if (rest.tasks?.some((task) => task.id)) throw new Error('create: a new bot has no tasks yet, so leave id out of its tasks.');
-			return checkBot({ skills: [], ...rest, harness: rest.harness ?? undefined, folder: rest.folder ?? undefined, tools: rest.tools && withNeeds(rest.tools), name, description, avatar: { from: color, to: color, angle: 0, shadow: shadow ?? 'none', image, ...(picture ? { file: picture } : {}) } });
+			return checkBot({ skills: [], ...rest, harness: rest.harness ?? undefined, folder: rest.folder ?? undefined, tools: rest.tools && withNeeds(rest.tools), mcp: rest.mcp && mcpIds(rest.mcp), toolsAsk: askIds(rest.toolsAsk), name, description, avatar: { from: color, to: color, angle: 0, shadow: shadow ?? 'none', image, ...(picture ? { file: picture } : {}) } });
 		});
 		const made = inputs.map((input) => createBot(input));
 		changed();
-		return made.map((item) => ({ name: item.name, id: item.id }));
+		return made.map(({ name, id, harness }) => ({ name, id, ...(harness ? { harness } : {}) }));
 	}
 	const find = (target: string | undefined) => {
 		const found = bots.find((item) => item.name.toLowerCase() === target?.toLowerCase());
@@ -216,18 +229,23 @@ export async function manage(
 			description: description ?? current.description,
 			detail: current.detail,
 			model: current.model,
-			effort: current.effort,
+			effort: rest.model && (rest.model.modelId !== current.model?.modelId || rest.model.providerId !== current.model.providerId) ? undefined : current.effort,
 			transcription: current.transcription,
 			skills: botSkills(current),
-			toolsAsk: botIds(current.toolsAsk),
-			mcp: current.mcp,
 			online: current.online,
 			tasks: current.tasks,
 			...rest,
+			mcp: rest.mcp ? mcpIds(rest.mcp, current.mcp) : current.mcp,
+			toolsAsk: rest.toolsAsk ? askIds(rest.toolsAsk, botIds(current.toolsAsk)) : botIds(current.toolsAsk),
 			tools: rest.tools ? withNeeds(rest.tools) : botTools(current),
 			folder: rest.folder === null ? undefined : (rest.folder ?? current.folder),
 			// A model given without a coding agent means the bot goes back to a model.
-			harness: rest.harness === null || (rest.model && !rest.harness) ? undefined : (rest.harness ?? current.harness),
+			harness:
+				rest.harness === null || (rest.model && !rest.harness)
+					? undefined
+					: rest.harness
+						? { toolMode: current.harness?.toolMode, plan: current.harness?.plan, ...rest.harness }
+						: current.harness,
 			// A model or a coding agent given takes the place of a voice model.
 			voice: rest.model || rest.harness ? undefined : current.voice,
 			avatar: {
@@ -238,6 +256,7 @@ export async function manage(
 				...(picture ? { file: picture } : {}),
 			},
 		};
+		checkAgent(input.harness, rest);
 		if (checkBot(input).tasks?.some((task) => task.trigger?.kind === 'event' && task.trigger.bot === current.id))
 			throw new Error(`update: the bot "${current.name}" cannot wait for itself: its own work never starts its tasks.`);
 		if (nameTaken(bots, workspace.id, input.name, current.id)) throw new Error(`update: a bot named "${input.name}" already exists.`);
@@ -247,5 +266,5 @@ export async function manage(
 	if (new Set(edits.map((edit) => edit.input.name.toLowerCase())).size !== edits.length) throw new Error('update: two bots in updates get the same name.');
 	const saved = edits.map(({ id, input }) => updateBot(id, input));
 	changed();
-	return saved.map((item) => ({ name: item.name, id: item.id }));
+	return saved.map(({ name, id, harness }) => ({ name, id, ...(harness ? { harness } : {}) }));
 }

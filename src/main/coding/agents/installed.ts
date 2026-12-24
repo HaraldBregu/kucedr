@@ -9,6 +9,11 @@ export const installed = (name: string, searched = process.env.PATH ?? ''): stri
 	const folders = [...searched.split(path.delimiter), ...programFolders()];
 	const file = process.platform === 'win32' ? `${name}.exe` : name;
 	const found = folders.filter(Boolean).map((folder) => path.join(folder, file)).find((candidate) => existsSync(candidate));
-	if (!found) throw new Error(`The ${name} program is not installed. Install it, then try again.`);
+	if (!found)
+		throw new Error(
+			process.platform === 'win32'
+				? `${file} was not found. On Windows only a program installed as an .exe can be used, not one installed with npm.`
+				: `The ${name} program is not installed. Install it, then try again.`
+		);
 	return found;
 };

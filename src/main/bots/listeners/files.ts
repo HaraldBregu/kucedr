@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import path from 'node:path';
 import type { Bot, BotTask, BotTrigger } from '../../../shared/bot';
 import { DEFAULT_WORKSPACE } from '../../../shared/workspaces_types';
 import { DEFAULT_QUIET_SECONDS, MAX_TRIGGER_PATHS } from '../../tasks/tasks_limits';
@@ -8,7 +9,8 @@ import { triggerFolder } from '../../tasks/tasks_trigger_folder';
 import { resolveWorkspace } from '../../workspaces/resolve';
 import { listBots } from '../list';
 
-// A change in the task's folder, once the folder has been quiet; what the bot itself writes while it works is not counted.
+// A change in the task's folder, once the folder has been quiet; what the bot itself writes while it works is not counted, nor what
+// other bots write in work it led to.
 // ponytail: changes that settle while the bot is busy with something else are dropped; queue them if that loses work.
 export function filesListener(
 	bot: Bot,
@@ -16,37 +18,49 @@ export function filesListener(
 	fire: (detail: string) => void,
 	_first: boolean,
 	task: BotTask,
-	lost: () => void
+	lost: () => void,
+	led: () => boolean
 ): (() => void) | undefined {
 	if (trigger.kind !== 'files') return undefined;
-	const folder = triggerFolder(resolveWorkspace(bot.workspace ?? DEFAULT_WORKSPACE).files, trigger.folder);
+	const { files } = resolveWorkspace(bot.workspace ?? DEFAULT_WORKSPACE);
+	const outside = bot.folder && fs.existsSync(bot.folder) && !fs.existsSync(path.join(bot.folder, trigger.folder));
+	const folder = triggerFolder(outside ? files : (bot.folder ?? files), trigger.folder);
 	const changed = new Set<string>();
 	let timer: NodeJS.Timeout | undefined;
-	const watcher = fs.watch(folder, { recursive: process.platform !== 'linux' }, (_event, file) => {
-		const name = file === null ? null : String(file);
-		if (!acceptChange(trigger, name, { running: false, now: Date.now() })) return;
+	const heard = (_event: string, file: string | null): void => {
+		if (!acceptChange(trigger, file, { running: false, now: Date.now() })) return;
 		const current = listBots().find((item) => item.id === bot.id);
 		const last = current?.runs?.[0]?.at;
 		if (
-			!acceptChange(trigger, name, {
-				running: Boolean(current?.status),
+			!acceptChange(trigger, file, {
+				running: Boolean(current?.status) || led(),
 				...(last ? { endedAt: Date.parse(last) } : {}),
 				now: Date.now(),
 			})
 		)
 			return;
-		if (changed.size < MAX_TRIGGER_PATHS) changed.add(name!);
+		changed.add(path.join(outside ? folder : trigger.folder, file!));
 		clearTimeout(timer);
 		timer = setTimeout(
 			() => {
 				const names = [...changed];
 				changed.clear();
-				fire(`Files changed in the watched folder (names only, as JSON data; their contents are not included):\n${JSON.stringify(names)}`);
+				const more = names.length - MAX_TRIGGER_PATHS;
+				fire(
+					`Files changed in the folder you watch${trigger.folder ? `, ${trigger.folder}` : ''} (paths from the folder you work in, as JSON data; their contents are not included):\n${JSON.stringify(names.slice(0, MAX_TRIGGER_PATHS))}${more > 0 ? `\n${more} more changed that are not named here; look in the folder.` : ''}`
+				);
 			},
 			triggerDelay(DEFAULT_QUIET_SECONDS * 1000, current?.runs?.find((run) => run.task === task.id)?.at, Date.now())
 		);
 		timer.unref();
-	});
+	};
+	let watcher: fs.FSWatcher;
+	try {
+		watcher = fs.watch(folder, { recursive: true }, heard);
+	} catch (error) {
+		if (process.platform !== 'linux') throw error;
+		watcher = fs.watch(folder, heard);
+	}
 	const close = (): void => {
 		clearTimeout(timer);
 		watcher.close();

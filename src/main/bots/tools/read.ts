@@ -6,12 +6,15 @@ import { loadMessagesBySessionId } from '../../agent/session/session_load_messag
 import { toTextContent } from '../../agent/session/session_to_text_content';
 import { currentWorkspace } from '../../workspaces/current';
 import { listBots } from '../list';
+import { noted } from '../noted';
 import { botNotes } from '../notes';
 
-// ponytail: the latest chats and messages only, each message cut; page through them when the main agent needs older ones.
+// ponytail: the latest chats, messages and facts only, each cut; page through them when the main agent needs older ones.
 const CHATS = 20;
 const MESSAGES = 12;
 const TEXT = 4000;
+const FACTS = 60;
+const FACT = 500;
 
 // What the main agent reads of a bot: its chats, its last runs and what it remembers or, of one chat, how it went on last and what
 // its terminal shows now.
@@ -41,12 +44,17 @@ export async function readBot(
 			...(shown === undefined ? {} : { screen: shown }),
 		};
 	}
+	const facts = ((await memory?.list().catch(() => [])) ?? [])
+		.filter((entry) => !entry.retiredAt)
+		.sort((left, right) => (right.createdAt ?? '').localeCompare(left.createdAt ?? ''))
+		.map((entry) => entry.fact.slice(0, FACT));
 	const paused = (bot.tasks ?? []).filter((task) => task.trigger && taskPaused(bot.runs, task.id)).map((task) => task.id);
 	return {
 		chats: chats.slice(0, CHATS).map(view),
 		runs: (bot.runs ?? []).slice(0, 10),
 		...(paused.length ? { pausedTasks: paused } : {}),
-		memory: ((await memory?.list().catch(() => [])) ?? []).filter((entry) => !entry.retiredAt).map((entry) => entry.fact),
-		...(chats.some((chat) => chat.program) ? { notesFolder: botNotes(bot) } : {}),
+		memory: facts.slice(0, FACTS),
+		...(facts.length > FACTS ? { olderFactsNotShown: facts.length - FACTS } : {}),
+		...(chats.some((chat) => chat.program) ? { notes: noted(botNotes(bot)) } : {}),
 	};
 }

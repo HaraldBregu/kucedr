@@ -106,7 +106,7 @@ it('allows overwriting workspace names beginning with two dots', async () => {
 	expect(fs.readFileSync(path.join(workspace, '..cache/file.txt'), 'utf8')).toBe('new');
 });
 
-it.each(([undefined, 'task', 'child'] as const).flatMap((source) => ['kill', 'clear', 'remove'].map((action) => [action, source] as const)))('allows %s for an owned workspace sandbox process (source: %s)', async (action, source) => {
+it.each(([undefined, 'task', 'child'] as const).flatMap((source) => ['kill', 'poll', 'log'].map((action) => [action, source] as const)))('allows %s for an owned workspace sandbox process (source: %s)', async (action, source) => {
 	const session = { id: action, scope: source ? { ...scope, source } : scope, workdir: workspace, roots: [workspace], executionMode: 'sandbox' } as ProcessSession;
 	registry.register(session);
 	try {

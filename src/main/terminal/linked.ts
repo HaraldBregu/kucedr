@@ -4,7 +4,7 @@ import { codexHome } from '../shared/codex_home';
 import { userDataLocation } from '../shared/user_data_location';
 
 // The CODEX_HOME of a terminal a bot opened: the user's own through links, with its sign-in, settings and sessions, but without
-// the rules and hooks, which can run a command or answer for the user unasked and which Codex has no option to leave out here.
+// the rules and hooks, which can run a command or answer for the user unasked. Codex has no option to leave out the rules.
 // It stays in place, since Codex notes the paths of its sessions.
 // ponytail: Windows links files only for administrators or in developer mode, so there such a terminal may not start; a sign-in
 // Codex keeps in the system's keychain is not found here, and Codex asks for one.

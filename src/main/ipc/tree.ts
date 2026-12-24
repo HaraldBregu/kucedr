@@ -1,30 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { WorkspaceTreeEntry } from '../../shared/agent_types';
-
-const ignoredWorkspaceEntryNames = new Set([
-	'.DS_Store',
-	'.LSOverride',
-	'.VolumeIcon.icns',
-	'Icon\r',
-	'Thumbs.db',
-	'ehthumbs.db',
-	'ehthumbs_vista.db',
-	'desktop.ini',
-]);
-const ignoredWorkspaceDirectoryNames = new Set([
-	'.AppleDouble',
-	'.DocumentRevisions-V100',
-	'.Spotlight-V100',
-	'.TemporaryItems',
-	'.Trashes',
-	'.fseventsd',
-	'$RECYCLE.BIN',
-	'System Volume Information',
-	'lost+found',
-	'.git',
-	'node_modules',
-]);
+import { LITTER_FILES, LITTER_FOLDERS } from '../shared/litter';
 
 export async function readWorkspaceTree(
 	root: string,
@@ -35,9 +12,9 @@ export async function readWorkspaceTree(
 
 	for (const entry of entries) {
 		if (
-			ignoredWorkspaceEntryNames.has(entry.name) ||
+			LITTER_FILES.has(entry.name) ||
 			entry.name.startsWith('._') ||
-			(entry.isDirectory() && ignoredWorkspaceDirectoryNames.has(entry.name))
+			(entry.isDirectory() && LITTER_FOLDERS.has(entry.name))
 		) {
 			continue;
 		}

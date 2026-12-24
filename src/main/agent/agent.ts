@@ -164,6 +164,7 @@ export class Agent extends Chats {
 		const channel = main && options.windowId === undefined ? channelSession(sessionId) : undefined;
 		const linked = channel && channelReader(sessionId) ? channel : undefined;
 		const sender = linked !== undefined && options.writtenAt !== undefined;
+		const anonymous = main && isAnonymous(currentWorkspace().sessions, sessionId);
 		const input: RuntimeInput = {
 			...this.input(record, {
 				effort: options.effort,
@@ -184,15 +185,18 @@ export class Agent extends Chats {
 						parts: {
 							own: (on) => [
 								pluginTool,
-								...(this.staff && on('bot')
+								...(this.staff && on('bot') && !anonymous
 									? [this.staff.tool(sessionId, sender || (options.windowId !== undefined && !options.internal), options.writtenAt ?? queuedAt)]
 									: []),
 								workspaceTool(sessionId, linked && { id: linked.id, sender }),
 							],
 							profile: [IDENTITY_FILE, SOUL_FILE, USER_FILE],
-							// What the bots are at holds words of other chats, so an anonymous one is not told.
+							// What the bots are at holds words of other chats, and what they are sent stays in theirs, so an anonymous one has none.
 							note: (on) =>
-								[digest(sessionId, currentWorkspace().id), on('bot') && !isAnonymous(currentWorkspace().sessions, sessionId) ? this.staff?.note() : ''].filter(Boolean).join('\n\n'),
+								[
+									digest(sessionId, currentWorkspace().id),
+									!on('bot') ? '' : anonymous ? "This chat is anonymous, so the user's bots cannot be used in it: they keep what they are sent. Say so when they are asked for." : this.staff?.note(),
+								].filter(Boolean).join('\n\n'),
 							...(linked ? { ending: channelNote(linked.id), unattended: true, security: { granted: true } } : {}),
 						},
 					}

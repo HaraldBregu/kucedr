@@ -1,6 +1,6 @@
 # Agent follow-up messages
 
-Status: implemented. The queued chips live in `useHomeAgent` state (not the chat reducer), and switching session clears them.
+Status: implemented. The queued chips live in `useHomeAgent` state (not the chat reducer). When their chat is left they wait with the run (`sentRuns`): they come back as chips when the chat is opened again, and go in front of its draft when the run ends without taking them. One written while a bot's report is taken in is held back until then, and is part of the chat's draft from the start.
 
 ## Context
 
@@ -62,7 +62,7 @@ Nothing like this exists today (no queue, steer or inject code). The main proces
 - Attachments, `/skill` commands and reply-to on follow-ups: text only. Add when asked.
 - Editing a queued follow-up: remove and retype.
 - Resetting the turn/tool budget on delivery: a follow-up shares the run's budget (32 model turns).
-- Queued chips surviving a Home page remount: the delivery event still rebuilds the transcript, only the "waiting" chip is lost.
+- Queued chips surviving a reload of the window: the delivery event still rebuilds the transcript, only the "waiting" chip is lost.
 - Follow-ups for Voice, tasks and subagents.
 
 ## To verify while implementing

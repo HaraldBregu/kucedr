@@ -22,6 +22,7 @@ import type { BotLaunch, TerminalLaunch } from './bot';
 import type { Pty } from './pty';
 import type { EnvironmentManager } from './environment';
 import { integrate } from './integrate';
+import { removeLeftover } from './leftover';
 import { screenText } from './screen';
 import type { TerminalSession } from './session';
 import type { ShellDetector } from './shell';
@@ -232,8 +233,14 @@ export class PtyManager {
 	// bots' programs tell, and that they exited, for the next start.
 	adopt(ready: Promise<unknown>, locked = false): Promise<void> {
 		this.adopting = ready.then(async () => {
+			let known = !locked;
 			for (const daemon of [this.earlier, this.daemon])
-				await (daemon && this.takeOn(daemon, locked).catch((error: unknown) => this.logger.warn('PtyManager', 'The agents daemon is not available', error)));
+				await (daemon &&
+					this.takeOn(daemon, locked).catch((error: unknown) => {
+						known = false;
+						this.logger.warn('PtyManager', 'The agents daemon is not available', error);
+					}));
+			if (known) removeLeftover();
 		});
 		return this.adopting;
 	}
@@ -270,10 +277,12 @@ export class PtyManager {
 
 	private async spawn(owner: WebContents | undefined, request: TerminalCreateRequest): Promise<TerminalSessionInfo> {
 		const own = this.shellDetector.detect();
-		const environment = await this.environmentManager.get(own.executable);
+		let environment = await this.environmentManager.get(own.executable);
 		const shell = (request.shell && this.shellDetector.list().find((item) => this.shellDetector.name(item) === request.shell)) || own;
 		const cwd = this.resolveCwd(request.cwd);
 		const program = request.program ? installed(request.program, environment.PATH) : undefined;
+		const folder = program && globalThis.process.platform !== 'win32' ? path.dirname(program) : undefined;
+		if (folder && !environment.PATH?.split(path.delimiter).includes(folder)) environment = { ...environment, PATH: [folder, environment.PATH].filter(Boolean).join(path.delimiter) };
 		const daemon = request.session
 			? await this.daemon?.connect().then(
 					() => this.daemon,

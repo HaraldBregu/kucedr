@@ -1,7 +1,7 @@
 import { useEffect, useState, type KeyboardEvent, type ReactElement, type ReactNode } from 'react';
 import { AppWindow, Bot as BotIcon, Check, Globe, Layers, ListTodo, MonitorUp, Palette, Sparkles, SquareTerminal, type LucideIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import type { Bot } from '@shared/bot';
 import type { CodingCommand } from '@shared/coding_types';
 import type { App } from '@shared/installed_app_types';
@@ -54,6 +54,7 @@ function PromptSlash({
 }): ReactElement {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
+	const botsWindow = useLocation().pathname === '/';
 	const openApp = useOpenApp();
 	const { value, setValue, triggerFileUpload, filesAccept } = usePromptInput();
 	const [selected, setSelected] = useState(0);
@@ -177,7 +178,7 @@ function PromptSlash({
 						icon: ListTodo,
 						insert: `${command} `,
 					})),
-					...apps.map((app) => ({
+					...apps.filter((app) => !botsWindow || app.mode === 'window').map((app) => ({
 						group: 'Apps',
 						label: app.title,
 						icon: AppWindow,
@@ -189,13 +190,13 @@ function PromptSlash({
 						icon: Globe,
 						run: () => window.dispatchEvent(new Event(APP_EVENTS.showBrowser)),
 					},
-					{
+					...(botsWindow ? [] : [{
 						group: 'Apps',
 						label: 'Terminal',
 						icon: SquareTerminal,
 						// The emptied message takes the focus in the next frame, before the terminal it opens.
 						run: () => requestAnimationFrame(() => window.dispatchEvent(new Event(APP_EVENTS.showTerminal))),
-					},
+					}]),
 					...SETTINGS_NAVIGATION.filter((item) => SETTINGS_PATHS.includes(item.path)).map(
 						(item) => ({
 							group: 'Settings',

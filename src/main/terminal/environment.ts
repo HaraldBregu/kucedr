@@ -41,6 +41,7 @@ export class EnvironmentManager {
 				this.logger.warn('EnvironmentManager', 'Unable to read the login-shell environment', {
 					error: error instanceof Error ? error.message : String(error),
 				});
+				this.loginEnvironment = undefined;
 				return {};
 			});
 			login = await this.loginEnvironment;

@@ -3,6 +3,8 @@ import { BrowserWindow, ipcMain } from 'electron';
 import { AgentIpc, normalizeAgentSendRuntimeOptions } from '../../../../src/main/ipc/agent';
 import { AgentChannels } from '../../../../src/shared/ipc_channels_definitions';
 import type { Agent } from '../../../../src/main/agent/agent';
+import type { BotHarness } from '../../../../src/main/bots/harness';
+import { EveryChat } from '../../../../src/main/chats';
 import type { EventBus } from '../../../../src/main/event_bus';
 import type { LoggerService } from '../../../../src/main/shared';
 import * as permissionsApi from '../../../../src/main/agent/permissions';
@@ -11,6 +13,8 @@ import * as ragRun from '../../../../src/main/agent/knowledge/rag/run';
 import * as ragStatus from '../../../../src/main/agent/knowledge/rag/status';
 import * as ragCancel from '../../../../src/main/agent/knowledge/rag/cancel';
 import * as ragDisclosure from '../../../../src/main/agent/knowledge/rag/disclosure';
+
+const bots = { has: () => false, listSessions: () => [] } as unknown as BotHarness;
 
 describe('AgentIpc run ownership', () => {
 	beforeEach(() => {
@@ -30,6 +34,7 @@ describe('AgentIpc run ownership', () => {
 		const agent = {
 			send,
 			cancel,
+			has: () => true,
 			config: { location: '/agent' },
 		} as unknown as Agent;
 		const eventBus = { sendTo: jest.fn() } as unknown as EventBus;
@@ -41,6 +46,8 @@ describe('AgentIpc run ownership', () => {
 			{
 				logger,
 				agent,
+				bots,
+				chats: new EveryChat(agent, bots),
 				windows: { has: (id: number) => id === 7 } as never,
 				apps: { has: () => false } as never,
 			},
@@ -96,13 +103,16 @@ describe('AgentIpc run ownership', () => {
 		const reset = jest.spyOn(permissionsApi, 'resetPermissions').mockReturnValue(policy);
 		const present = jest.spyOn(permissionsApi, 'permissionsView').mockReturnValue(view);
 		const invalidate = jest.fn().mockResolvedValue(undefined);
+		const agent = { config: { location: '/agent' }, sandbox: { invalidate } } as unknown as Agent;
 		const sender = { mainFrame: { ...appPage } };
 		const event = { sender, senderFrame: sender.mainFrame };
 		(BrowserWindow.fromWebContents as jest.Mock).mockReturnValue({ id: 7, webContents: sender });
 		new AgentIpc().register(
 			{
 				logger: { info: jest.fn() } as unknown as LoggerService,
-				agent: { config: { location: '/agent' }, sandbox: { invalidate } } as unknown as Agent,
+				agent,
+				bots,
+				chats: new EveryChat(agent, bots),
 				windows: { has: (id: number) => id === 7 } as never,
 				apps: { has: () => false } as never,
 			},
@@ -151,6 +161,8 @@ describe('AgentIpc run ownership', () => {
 			{
 				logger: { info: jest.fn() } as unknown as LoggerService,
 				agent,
+				bots,
+				chats: new EveryChat(agent, bots),
 				windows: { has: (id: number) => id === 7 } as never,
 				apps: { has: () => false } as never,
 			},
@@ -178,6 +190,8 @@ describe('AgentIpc run ownership', () => {
 			{
 				logger: { info: jest.fn() } as unknown as LoggerService,
 				agent,
+				bots,
+				chats: new EveryChat(agent, bots),
 				windows: { has: (id: number) => id === 7 } as never,
 				apps: { has: () => false } as never,
 			},
@@ -203,6 +217,8 @@ describe('AgentIpc run ownership', () => {
 			{
 				logger: { info: jest.fn() } as unknown as LoggerService,
 				agent,
+				bots,
+				chats: new EveryChat(agent, bots),
 				windows: { has: () => false } as never,
 				apps: { has: () => false } as never,
 			},
@@ -221,13 +237,16 @@ describe('AgentIpc run ownership', () => {
 
 	it('rejects assistant execution and policy changes from app views', async () => {
 		const send = jest.fn();
+		const agent = { send, config: { location: '/agent' } } as unknown as Agent;
 		const sender = { id: 22, mainFrame: { ...appPage } };
 		const event = { sender, senderFrame: sender.mainFrame };
 		(BrowserWindow.fromWebContents as jest.Mock).mockReturnValue({ id: 7, webContents: sender });
 		new AgentIpc().register(
 			{
 				logger: { info: jest.fn() } as unknown as LoggerService,
-				agent: { send, config: { location: '/agent' } } as unknown as Agent,
+				agent,
+				bots,
+				chats: new EveryChat(agent, bots),
 				windows: { has: () => true } as never,
 				apps: { has: () => true } as never,
 			},
@@ -269,13 +288,16 @@ describe('AgentIpc run ownership', () => {
 			.spyOn(ragStatus, 'getRagStatus')
 			.mockReturnValue({ running: true, outcome: 'running' } as never);
 		const cancel = jest.spyOn(ragCancel, 'cancelRagIndexing').mockImplementation(() => undefined);
+		const agent = { config: { location: '/agent' } } as unknown as Agent;
 		const sender = { mainFrame: { ...appPage } };
 		const event = { sender, senderFrame: sender.mainFrame };
 		(BrowserWindow.fromWebContents as jest.Mock).mockReturnValue({ id: 7, webContents: sender });
 		new AgentIpc().register(
 			{
 				logger: { info: jest.fn() } as unknown as LoggerService,
-				agent: { config: { location: '/agent' } } as unknown as Agent,
+				agent,
+				bots,
+				chats: new EveryChat(agent, bots),
 				windows: { has: (id: number) => id === 7 } as never,
 				apps: { has: () => false } as never,
 			},

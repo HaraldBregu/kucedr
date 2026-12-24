@@ -2,9 +2,9 @@ import { scoped } from '@/spaces/scoped';
 
 export const DRAFTS_STORAGE_KEY = 'kucedr-prompt-drafts';
 
-export function drafts(): Record<string, { text: string; at: number }> {
+export function drafts(workspaceId?: string): Record<string, { text: string; at: number }> {
 	try {
-		const stored = JSON.parse(localStorage.getItem(scoped(DRAFTS_STORAGE_KEY)) ?? '{}') as Record<
+		const stored = JSON.parse(localStorage.getItem(scoped(DRAFTS_STORAGE_KEY, workspaceId)) ?? '{}') as Record<
 			string,
 			{ text?: unknown; at?: unknown } | null
 		> | null;

@@ -42,6 +42,7 @@ export function init(
 	const additions = sanitizeMessages(input.messages ?? []);
 	if (input.message || (input.files?.length ?? 0) > 0) {
 		additions.push({
+			...(input.runId ? { id: input.runId } : {}),
 			role: 'user',
 			content: toUserContent(input.message, input.files ?? []),
 			createdAtMs: Date.now(),

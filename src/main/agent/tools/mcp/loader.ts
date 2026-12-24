@@ -38,9 +38,7 @@ export async function loadMcpTools(
 	const uncataloged: Array<{ serverId: string; serverName: string }> = [];
 	const silent: SilentMcpServer[] = [];
 	const held = new Map<string, PooledMcpClient>();
-	const servers = Object.entries(getMcpServers())
-		.filter(([id]) => !only || only.includes(id))
-		.sort(([left], [right]) => left.localeCompare(right));
+	const servers = Object.entries(getMcpServers()).sort(([left], [right]) => left.localeCompare(right));
 	const enabledServers = servers.filter(([, data]) => data.enabled !== false);
 	const diagnostics: McpDiscoveryDiagnostics = {
 		configuredServers: servers.length,
@@ -66,7 +64,14 @@ export async function loadMcpTools(
 			continue;
 		}
 		const instructions = getMcpInstructions(id);
+		let wanted = false;
 		for (const [index, listedTool] of listed.entries()) {
+			const runtimeName = mcpToolName(id, listedTool.name, usedNames);
+			if (only && !only.includes(runtimeName) && !only.includes(`mcp__${id}__${listedTool.name}`)) {
+				usedNames.add(runtimeName);
+				continue;
+			}
+			wanted = true;
 			if (tools.length >= MCP_MAX_TOOLS) {
 				diagnostics.truncated = true;
 				diagnostics.rejectedTools += listed.length - index;
@@ -74,7 +79,6 @@ export async function loadMcpTools(
 				break;
 			}
 			try {
-				const runtimeName = mcpToolName(id, listedTool.name, usedNames);
 				const built = mcpTool(
 					async () => {
 						if (closed) throw new Error('MCP run has ended.');
@@ -116,7 +120,7 @@ export async function loadMcpTools(
 				diagnostics.failures.push({ serverId: id, phase: 'schema', toolName: listedTool.name });
 			}
 		}
-		if (!entries.some((entry) => entry.serverId === id))
+		if (wanted && !entries.some((entry) => entry.serverId === id))
 			silent.push({
 				serverId: id,
 				serverName: data.name?.trim() || id,

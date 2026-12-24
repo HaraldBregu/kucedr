@@ -42,7 +42,7 @@ export type LlmEvent =
 	| { type: 'model_call_delta'; delta: string }
 	| {
 			type: 'model_provider_item';
-			provider: 'openai' | 'deepseek' | 'anthropic';
+			provider: 'openai' | 'deepseek' | 'anthropic' | 'google';
 			item: unknown;
 	  }
 	| { type: 'model_tool_call_start'; id: string; name: string }
@@ -81,7 +81,7 @@ export type LlmProviderEvent =
 	| { type: 'response_created'; id: string }
 	| {
 			type: 'reasoning_item';
-			provider?: 'openai' | 'deepseek' | 'anthropic';
+			provider?: 'openai' | 'deepseek' | 'anthropic' | 'google';
 			item: unknown;
 	  }
 	| { type: 'text_delta'; text: string }
@@ -122,7 +122,7 @@ export type LlmProviderEvent =
 export type LlmContentBlock =
 	| { type: 'text'; text: string }
 	| { type: 'reasoning'; provider: 'openai' | 'deepseek' | 'anthropic'; item: unknown }
-	| { type: 'provider_item'; provider: 'openai' | 'anthropic'; item: unknown }
+	| { type: 'provider_item'; provider: 'openai' | 'anthropic' | 'google'; item: unknown }
 	| {
 			type: 'tool_use';
 			toolUseId: string;

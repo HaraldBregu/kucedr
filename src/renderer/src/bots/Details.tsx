@@ -35,7 +35,7 @@ const clampWidth = (width: number): number => Math.min(MAX_WIDTH, Math.max(MIN_W
 export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: (bot: Bot) => void }): ReactElement {
 	const { t, i18n } = useTranslation();
 	const { sessionId, setSessionId } = useChatSession();
-	const [chats, setChats] = useState<AgentSessionSummary[]>([]);
+	const [listed, setChats] = useState<AgentSessionSummary[]>([]);
 	const [editingId, setEditingId] = useState<string>();
 	const [error, setError] = useState('');
 	const { confirm, dialog } = useConfirmation();
@@ -74,6 +74,7 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 	}, []);
 
 	const workspace = bot.workspace ?? DEFAULT_WORKSPACE;
+	const chats = listed.filter((chat) => !chat.archived || chat.id === sessionId);
 	const selection = useChatSelection(chats, sessionId);
 	const start = (): void => void newChat(bot).then(setSessionId).catch(() => undefined);
 	// The chats with ids were archived or deleted.
@@ -217,6 +218,7 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 							openBotChatMenu({
 								chat,
 								title,
+								coding: Boolean(bot.harness),
 								count: targets.length,
 								t,
 								confirm,

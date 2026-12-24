@@ -2,7 +2,7 @@
 
 ## When `bot` refuses a call
 
-The error names the problem. Fix that property and call again; never work around the tool. A refused call saves nothing and asks the user nothing.
+The error names the problem. Fix that property and call again; never work around the tool. A refused call saves nothing. One with an unknown or missing field asks the user nothing; for any other refusal below they were asked already, so put everything right before you call again.
 
 | Error says | Fix |
 |---|---|
@@ -25,7 +25,7 @@ The error names the problem. Fix that property and call again; never work around
 | "a new bot has no tasks yet, so leave id out of its tasks" | Remove `id` from the tasks on create. |
 | "... has no task with the id ..." | Read the bot with `show` and use the ids it gives. |
 | "A scheduled background task needs a cron expression" | Give five-field cron, at most once every 5 minutes. |
-| "The trigger folder was not found in the workspace files" | Use an existing folder, relative to the workspace files. |
+| "The trigger folder was not found in ..." | Use an existing folder, relative to the one the bot works in: its own, else the workspace files. |
 | "The bot to wait for was not found in this workspace" | Use the exact name of a bot of this workspace, from `list`. |
 | "A bot can have at most 20 background tasks" | Merge tasks or drop some. |
 | "... at most 4,000 characters", "... at most 20,000 characters", "... at most 60 characters" | Shorten the task text, description, name or detail; move long procedures into a skill. |
@@ -38,7 +38,7 @@ The error names the problem. Fix that property and call again; never work around
 | Cannot load a skill | The skill is not in `skills`, or the bot runs on a coding agent | Add it to `skills`; a coding-agent bot uses that agent's skills. |
 | Ignores part of its description | Too long, or prose where steps are needed | Cut to under 300 words; number the steps; move procedures into a skill. |
 | Other bots never ask it | Its first lines do not say what it is for | Rewrite the opening sentence as who it is and what it does. |
-| A background task never runs | No trigger, a `files` folder outside the workspace files, or the app was closed at the time | Check the task with `show`. Triggers fire only while the app runs; a schedule missed while it was closed runs once at the next start, but only for a task that has run before. After three failures in a row a task is paused: read why with `read`, put it right, then start it with `run`. |
+| A background task never runs | No trigger, or the app was closed at the time | Check the task with `show`. Triggers fire only while the app runs; a schedule missed while it was closed runs once at the next start. After three failures in a row a task is paused: read why with `read`, put it right, then start it with `run`. |
 | A background task stalls or guesses | The text assumes someone can answer | Say in the text what to do when something is missing. |
 | A coding-agent bot waits | Its agent asked for a permission | Put it to the user; after they reply, `bot` action `answer` with `allow`. |
 | A bot's terminal waits | Its program asks for a permission or shows a question | `read` with its `session` shows it. Put it to the user; after they reply, press their choice with `type`. |

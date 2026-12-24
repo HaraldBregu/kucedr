@@ -603,7 +603,7 @@ test('Workspace AI uses and replaces selected text', async () => {
 	await editor.click();
 	await page.keyboard.press('Home');
 	for (let index = 0; index < 6; index++) await page.keyboard.press('ArrowRight');
-	for (let index = 0; index < 5; index++) await page.keyboard.press('Shift+ArrowRight');
+	for (let index = 0; index < 5; index++) await page.keyboard.press('Shift+ArrowRight', { delay: 30 });
 	await page.getByRole('toolbar', { name: 'Selection formatting' }).getByRole('button', { name: 'Edit with AI' }).click();
 	const composer = editor.locator('[data-slot="inline-ai-composer"]');
 	await expect(composer.getByRole('status')).toHaveText('Selected 7–12');

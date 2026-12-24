@@ -19,6 +19,8 @@ import {
 import type { AgentModule, HostIO, SdkAdapter } from '../host/protocol';
 import { callTool } from '../host/tools';
 import { hidden } from './hidden';
+import { EFFORTS, nearest } from './nearest';
+import { shorten } from './shorten';
 import { skillsExecutor } from '../skills/executor';
 import { packageVersion } from '../version';
 
@@ -114,6 +116,8 @@ const worktree = async (home: string, sessionId: string, cwd: string, io: HostIO
 	});
 	const tree = path.join(home, 'worktrees', sessionId.replace(/[^\w-]/g, ''));
 	if (!existsSync(tree)) {
+		const ignored = (file: string): Promise<boolean> => git(cwd, ['check-ignore', file]).then(Boolean, () => false);
+		if ((await ignored(cwd)) || ((await ignored(path.join(cwd, 'new'))) && !(await ignored(path.join(root, 'new'))))) throw new Error("This bot's folder is one that git ignores, so a worktree would not keep its work. Turn Worktree off, or pick another folder.");
 		await git(root, ['worktree', 'add', '--detach', tree]);
 		io.emit({ type: 'text-delta', delta: `Working in a git worktree of its own: ${tree}\n\n` });
 	}
@@ -127,9 +131,9 @@ const runCline: SdkAdapter = async (run, io) => {
 	const ids = signedIn(manager);
 	if (!ids.length) throw new Error('Sign in to Cline in Settings > Coding.');
 	const [chosen, ...rest] = (run.modelId ?? '').split('/');
-	const providerId = ids.includes(chosen) ? chosen : ids[0];
-	const modelId =
-		providerId === chosen && rest.length ? rest.join('/') : (await Llms.getProvider(providerId))?.defaultModelId;
+	if (run.modelId && !(ids.includes(chosen) && rest.length)) throw new Error(`The model ${run.modelId} is not available. Pick another for this bot.`);
+	const providerId = run.modelId ? chosen : ids[0];
+	const modelId = rest.join('/') || (await Llms.getProvider(providerId))?.defaultModelId;
 	if (!modelId) throw new Error(`Cline has no model for ${providerId}.`);
 	const token = await new RuntimeOAuthTokenManager({ providerSettingsManager: manager }).resolveProviderApiKey({
 		providerId,
@@ -143,10 +147,12 @@ const runCline: SdkAdapter = async (run, io) => {
 				.catch(() => [])
 		: [];
 	const cwd = run.worktree && !run.readOnly ? await worktree(run.home, sessionId, run.cwd, io) : run.cwd;
+	await mkdir(cwd, { recursive: true });
+	process.chdir(cwd);
 	const skills = run.skills ?? [];
 	// Cline's plan mode: it reads and edits nothing. Without the runtime's guard against commands that write, it runs none.
 	const edits = !run.readOnly && !run.plan;
-	const system = [run.system, run.plan ? PLAN : ''].filter(Boolean).join('\n\n');
+	const system = [run.system, `You work in the folder ${cwd}. Give paths in full.`, run.plan ? PLAN : ''].filter(Boolean).join('\n\n');
 	const tools = createDefaultTools({
 		executors: { ...createDefaultExecutors(), skills: skillsExecutor(skills) },
 		cwd,
@@ -171,13 +177,18 @@ const runCline: SdkAdapter = async (run, io) => {
 		openAiCodex: { accessToken: token.apiKey, ...(token.accountId ? { accountId: token.accountId } : {}) },
 	});
 	const steering: string[] = [];
+	const info = (await Llms.getModelsForProvider(providerId))[modelId];
+	const efforts = EFFORTS.filter(
+		(effort) => effort !== 'none' && info?.reasoningOptions?.some((option) => option.type === 'effort' && option.values.some((value) => value === effort))
+	);
 	const agent = new Agent({
 		providerId,
 		modelId,
 		apiKey: token.apiKey,
-		...(run.thinking === 'off' ? {} : { reasoningEffort: run.thinking }),
-		// Cline's --retries: the mistakes in a row it makes before it stops.
-		...(run.retries ? { execution: { maxConsecutiveMistakes: run.retries } } : {}),
+		prepareTurn: shorten(info?.maxInputTokens ?? info?.contextWindow ?? 128_000),
+		...(info?.capabilities?.includes('reasoning')
+			? { modelOptions: run.thinking === 'off' ? { thinking: false } : { reasoningEffort: nearest(run.thinking, efforts) ?? run.thinking } }
+			: {}),
 		...(headers ? { headers } : {}),
 		tools: [...tools, ...own],
 		toolPolicies: Object.fromEntries([
@@ -186,7 +197,7 @@ const runCline: SdkAdapter = async (run, io) => {
 		]),
 		requestToolApproval: async (request) => {
 			if (READ_ONLY.includes(request.toolName))
-				return hidden(run, request.input) ? { approved: false, reason: 'Kucedr keeps keys and sign-ins there.' } : { approved: true };
+				return hidden({ ...run, cwd }, request.input) ? { approved: false, reason: 'Kucedr keeps keys and sign-ins there.' } : { approved: true };
 			const input = (request.input ?? {}) as Record<string, unknown>;
 			const commands = input.commands;
 			const summary =
@@ -201,7 +212,8 @@ const runCline: SdkAdapter = async (run, io) => {
 			return approved ? { approved } : { approved, reason: 'The user declined this.' };
 		},
 		consumePendingUserMessage: () => steering.splice(0).join('\n\n') || undefined,
-		...(system ? { systemPrompt: system } : {}),
+		systemPrompt: system,
+		toolContextMetadata: { modelSupportsImages: !info?.capabilities || info.capabilities.includes('images') },
 		...(history.length ? { initialMessages: history } : {}),
 	});
 	io.saveSession(sessionId);
@@ -224,9 +236,16 @@ const runCline: SdkAdapter = async (run, io) => {
 	// Each turn of the loop starts a new paragraph of the session's text.
 	let spoke = false;
 	let gap = false;
+	const retries = run.retries ?? 6;
+	let mistakes = 0;
+	let worked = false;
 	agent.subscribe((event) => {
 		if (event.type === 'turn-started') gap = spoke;
-		else if (event.type === 'assistant-text-delta') {
+		else if (event.type === 'turn-finished' && event.toolCallCount) {
+			mistakes = worked ? 0 : mistakes + 1;
+			worked = false;
+			if (mistakes === retries) agent.abort();
+		} else if (event.type === 'assistant-text-delta') {
 			if (gap) io.emit({ type: 'text-delta', delta: '\n\n' });
 			gap = false;
 			spoke = true;
@@ -246,6 +265,7 @@ const runCline: SdkAdapter = async (run, io) => {
 		} else if (event.type === 'tool-finished') {
 			const { toolCallId, toolName, input } = event.toolCall;
 			const failed = JSON.stringify(event.message.content).includes('"isError":true');
+			if (!failed) worked = true;
 			if (toolName === 'run_commands') {
 				const result = event.message.content.find((part) => part.type === 'tool-result');
 				const output = result?.type === 'tool-result' ? result.output : undefined;
@@ -305,6 +325,7 @@ const runCline: SdkAdapter = async (run, io) => {
 	await mkdir(path.dirname(file), { recursive: true });
 	await writeFile(`${file}.tmp`, JSON.stringify(result.messages), { mode: 0o600 });
 	await rename(`${file}.tmp`, file);
+	if (mistakes >= retries) throw new Error(`Cline stopped after ${mistakes} mistakes in a row.`);
 	if (io.signal.aborted || result.status === 'aborted') throw new Error('Cline run cancelled.');
 	if (result.error) throw result.error;
 	return result.outputText;
@@ -312,9 +333,13 @@ const runCline: SdkAdapter = async (run, io) => {
 
 const deleteSession: AgentModule['deleteSession'] = async (home, id) => {
 	await rm(path.join(home, 'sessions', `${id.replace(/[^\w-]/g, '')}.json`), { force: true });
-	// The session's worktree goes with it, its changes included.
+	// The session's worktree goes with it, unless it holds work that is nowhere else: changes not committed, or commits on no branch.
 	const tree = path.join(home, 'worktrees', id.replace(/[^\w-]/g, ''));
-	if (existsSync(tree)) await git(tree, ['worktree', 'remove', '--force', tree]);
+	if (!existsSync(tree)) return;
+	const work = await git(tree, ['status', '--porcelain'])
+		.then((changes) => changes || git(tree, ['rev-list', '-n', '1', 'HEAD', '--not', '--branches', '--tags', '--remotes']))
+		.catch(() => 'unknown');
+	if (!work) await git(tree, ['worktree', 'remove', '--force', tree]).catch(() => undefined);
 };
 
 export default { run: runCline, login, logout, catalog, deleteSession } satisfies AgentModule;

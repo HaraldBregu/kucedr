@@ -105,6 +105,7 @@ export interface MessageContentBlock {
 export type MessageContent = string | MessageContentBlock[];
 
 export interface Message {
+	id?: string;
 	compaction?: { summary: string };
 	runId?: string;
 	role: MessageRole;

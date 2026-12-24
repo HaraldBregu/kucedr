@@ -1,12 +1,12 @@
-import OpenAI from 'openai';
-import { sdkFetch } from '../../../shared/sdk_fetch';
+import type OpenAI from 'openai';
+import { openaiClient } from '../../../shared/openai_client';
 import { ImageProviderAuthError, ImageProviderRequestError } from './tti_errors';
 import { detectMimeType, fetchImageAsBase64 } from './tti_shared';
 import type { ImageAdapter, ImageProviderSpec } from './tti_types';
 
 export function createSdkImageAdapter(spec: ImageProviderSpec): ImageAdapter {
 	if (!spec.apiKey) throw new ImageProviderAuthError(`${spec.name} API key not configured.`);
-	const client = new OpenAI({ apiKey: spec.apiKey, baseURL: spec.baseURL, maxRetries: 0, fetch: sdkFetch });
+	const client = openaiClient({ apiKey: spec.apiKey, baseURL: spec.baseURL, maxRetries: 0 });
 
 	return {
 		async generate(request) {

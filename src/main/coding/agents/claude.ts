@@ -4,7 +4,6 @@ import { readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
-import Anthropic from '@anthropic-ai/sdk';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import {
@@ -20,7 +19,7 @@ import type { CodingFile, CodingModel, CodingUsage } from '../../../shared/codin
 import { TOOLS_SERVER } from '../../../shared/hook';
 import type { AgentModule, HostIO, HostTools, SdkAdapter } from '../host/protocol';
 import { callTool } from '../host/tools';
-import { sdkFetch } from '../../shared/sdk_fetch';
+import { anthropicClient } from '../../shared/anthropic_client';
 import { mountSkills } from '../skills/mount';
 import { installed } from './installed';
 import { hidden } from './hidden';
@@ -107,7 +106,7 @@ const inquire = async <T>(home: string, env: NodeJS.ProcessEnv, question: (conve
 const catalog: AgentModule['catalog'] = async (home, apiKey, terminal) => {
 	const models: CodingModel[] = [];
 	if (apiKey && !terminal) {
-		for await (const model of new Anthropic({ apiKey, fetch: sdkFetch }).models.list())
+		for await (const model of anthropicClient({ apiKey }).models.list())
 			models.push({ id: model.id, name: model.display_name, reasoning: true, contextWindow: model.max_input_tokens ?? 0 });
 		return { account: 'api_key', models };
 	}
@@ -294,11 +293,11 @@ const runClaude: SdkAdapter = async (run, io) => {
 			// inline in a skill would run on load, before Kucedr could ask, so none does.
 			plugins: [{ type: 'local', path: path.dirname(skills) }],
 			skills: (run.skills ?? []).map((skill) => `${path.basename(path.dirname(skills))}:${skill.name}`),
-			settings: { disableSkillShellExecution: true, ...(run.ultra ? { ultracode: true } : {}) },
+			settings: { disableSkillShellExecution: true, cleanupPeriodDays: 3650, ...(run.ultra ? { ultracode: true } : {}) },
 			includePartialMessages: true,
 			permissionMode: run.plan ? 'plan' : 'default',
 			tools: run.readOnly ? READ_ONLY : run.ultra ? [...TOOLS, 'Workflow'] : TOOLS,
-			...(run.modelId ? { model: run.modelId } : {}),
+			...(run.modelId || run.defaultModel ? { model: run.modelId ?? 'default' } : {}),
 			effort: run.thinking === 'off' || run.thinking === 'minimal' ? 'low' : run.thinking,
 			...(run.sessionId ? { resume: run.sessionId } : {}),
 			...(run.tools ? { mcpServers: offer(run.tools) } : {}),
@@ -338,7 +337,8 @@ const runClaude: SdkAdapter = async (run, io) => {
 					};
 				}
 				if (run.readOnly) return { behavior: 'deny', message: 'This session is read only.' };
-				const command = input.command ?? input.file_path ?? input.path ?? toolName;
+				if (run.plan && (toolName === 'Bash' || EDITS.includes(toolName))) return { behavior: 'deny', message: 'Plan mode is on: nothing is changed. Put it in your plan.' };
+				const command = input.command ?? input.file_path ?? input.notebook_path ?? input.path ?? input.url ?? input.query ?? JSON.stringify(input);
 				const approved = await io.approve(toolName, { command: typeof command === 'string' ? command : toolName });
 				return approved ? { behavior: 'allow', updatedInput: input } : { behavior: 'deny', message: 'The user declined this.' };
 			},
