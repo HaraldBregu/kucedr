@@ -85,7 +85,7 @@ const DEFAULT_APP_SETTINGS: AppSettingsState = {
 	trayEnabled: true,
 	lastWorkspace: '',
 	keepAwake: false,
-	notificationsEnabled: true,
+	notificationsEnabled: process.platform !== 'darwin',
 	agentCursor: true,
 	reopenTabs: true,
 	agentMessaging: false,

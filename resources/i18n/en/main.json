@@ -2740,7 +2740,7 @@
 			"reopenTitle": "Allowed it in System Settings?",
 			"reopenDescription": "Reopen Kucedr so that it takes effect.",
 			"reopen": "Reopen Kucedr",
-			"later": "If you skip one, macOS asks when Kucedr first needs it. It also asks when Kucedr, or a program you run in it, first opens a folder such as Documents or controls another app.",
+			"later": "Notifications you skip stay off. If you skip another one, macOS asks when Kucedr first needs it. It also asks when Kucedr, or a program you run in it, first opens a folder such as Documents or controls another app.",
 			"items": {
 				"microphone": {
 					"title": "Microphone",

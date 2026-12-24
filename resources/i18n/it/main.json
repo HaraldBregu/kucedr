@@ -2740,7 +2740,7 @@
 			"reopenTitle": "L'hai consentito in Impostazioni di Sistema?",
 			"reopenDescription": "Riapri Kucedr perché abbia effetto.",
 			"reopen": "Riapri Kucedr",
-			"later": "Se ne salti uno, macOS lo chiede quando Kucedr ne ha bisogno per la prima volta. Lo chiede anche quando Kucedr, o un programma che esegui al suo interno, apre per la prima volta una cartella come Documenti o controlla un'altra app.",
+			"later": "Se salti le notifiche, restano disattivate. Se salti un altro permesso, macOS lo chiede quando Kucedr ne ha bisogno per la prima volta. Lo chiede anche quando Kucedr, o un programma che esegui al suo interno, apre per la prima volta una cartella come Documenti o controlla un'altra app.",
 			"items": {
 				"microphone": {
 					"title": "Microfono",
