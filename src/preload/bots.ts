@@ -13,6 +13,7 @@ export const bots: BotsApi = {
 	start: (id, sessionId, program) => typedInvokeUnwrap(BotChannels.start, id, sessionId, program),
 	sessions: (id) => typedInvokeUnwrap(BotChannels.sessions, id),
 	run: (id, task) => typedInvokeUnwrap(BotChannels.run, id, task),
+	pause: (id, paused, sessionId) => typedInvokeUnwrap(BotChannels.pause, id, paused, sessionId),
 	hook: (id, task) => typedInvokeUnwrap(BotChannels.hook, id, task),
 	folder: (root) => typedInvokeUnwrap(BotChannels.folder, root),
 	directory: (root) => typedInvokeUnwrap(BotChannels.directory, root),

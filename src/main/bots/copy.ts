@@ -17,7 +17,7 @@ export function copyBot(id: string, target: string): Bot {
 	const bots = botStore().get('bots');
 	const bot = bots.find((item) => item.id === id);
 	if (!bot) throw new Error(phrase('botNotFound'));
-	const { status: _status, runs: _runs, tasks, ...rest } = bot;
+	const { status: _status, paused: _paused, runs: _runs, tasks, ...rest } = bot;
 	const workspace = resolveWorkspace(target).id;
 	const { folder } = bot;
 	if (folder) withinWorkspace(workspace, () => checkFolder(folder));

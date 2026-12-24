@@ -60,7 +60,7 @@ function listenerKey(bot: Bot, task: BotTask, trigger: BotTrigger): string {
 	return JSON.stringify([bot.id, task.id, workspace, trigger, task.hook ?? '', files, zone]);
 }
 
-// Listens for every background task of every bot, in every workspace; called again whenever the bots change.
+// Listens for every background task of every bot, in every workspace, but for those the user paused; called again whenever the bots change.
 // Without run and leads it keeps those from the last call, for callers that cannot reach the agent.
 export function listenBots(run = runner, leads = led): void {
 	runner = run;
@@ -75,7 +75,7 @@ export function listenBots(run = runner, leads = led): void {
 	const first = !listened;
 	listened = true;
 	const wanted = new Map<string, { bot: Bot; task: BotTask; trigger: BotTrigger }>();
-	for (const bot of listBots())
+	for (const bot of listBots().filter((item) => !item.paused))
 		for (const task of bot.tasks ?? []) if (task.trigger) wanted.set(listenerKey(bot, task, task.trigger), { bot, task, trigger: task.trigger });
 	for (const [key, close] of open)
 		if (!wanted.has(key)) {

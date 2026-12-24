@@ -204,6 +204,20 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 		return false;
 	}
 
+	// Whether a run stays in the queue until the user lets go on what they paused.
+	protected paused(_record: AgentRunRecord<T>): boolean {
+		return false;
+	}
+
+	private stays(record: AgentRunRecord<T>): boolean {
+		return record.lifecycle.status === 'queued' && this.paused(record);
+	}
+
+	// The runs at work and those that start once there is a place for them.
+	private get due(): AgentRunRecord<T>[] {
+		return [...this.runs.values()].filter((record) => !this.stays(record));
+	}
+
 	// What a chat waits on the user for beside its own runs and approvals.
 	protected asked(_sessionId: string): string | undefined {
 		return undefined;
@@ -273,7 +287,7 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 		const scheduled = this.scheduler.run(
 			sessionId,
 			() => workspaceScope.run(folder ? { ...workspace, files: folder } : workspace, () => this.process(record)),
-			{ priority: RUN_PRIORITIES[category], signal: record.controller.signal, coding: category === 'main' && this.coded(sessionId) }
+			{ priority: RUN_PRIORITIES[category], signal: record.controller.signal, coding: category === 'main' && this.coded(sessionId), held: () => this.paused(record) }
 		);
 		const completion = scheduled.catch((error): AgentRunOutcome => {
 			if (record.lifecycle.status === 'cancelling' && !record.lifecycle.session) {
@@ -549,7 +563,7 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 
 	listActivity(): Record<string, { running: number; waiting: number }> {
 		const activity: Record<string, { running: number; waiting: number }> = {};
-		for (const record of this.runs.values()) {
+		for (const record of this.due) {
 			if (record.request.category !== 'main' && record.request.category !== 'task') continue;
 			const entry = (activity[record.request.workspaceId] ??= { running: 0, waiting: 0 });
 			if (record.waiting) entry.waiting += 1;
@@ -560,7 +574,7 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 
 	// Whether a run is at work; one that waits for the user does not count.
 	get busy(): boolean {
-		return [...this.runs.values()].some((run) => !run.waiting);
+		return this.due.some((run) => !run.waiting);
 	}
 
 	get unfinishedChatRuns(): number {
@@ -575,7 +589,7 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 	getSessionSnapshot(sessionId: string, anywhere = false): AgentSessionSnapshot {
 		const { id, sessions } = currentWorkspace();
 		const delegatedBy = sessionStarter(sessions, sessionId);
-		const active = [...this.runs.values()].find(
+		const active = this.due.find(
 			(record) =>
 				record.request.category === 'main' &&
 				record.request.sessionId === sessionId &&
@@ -644,7 +658,8 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 	): AgentSessionSummary[] {
 		const workspace = currentWorkspace();
 		const byId = new Map(stored.map((session) => [session.id, session]));
-		for (const { request, lifecycle } of this.runs.values()) {
+		for (const record of this.runs.values()) {
+			const { request, lifecycle } = record;
 			if (request.category !== category || request.workspaceId !== workspace.id) continue;
 			const known = byId.get(request.sessionId) ?? fresh(request.sessionId);
 			if (!known) continue;
@@ -656,7 +671,7 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 				lastMessageAtMs: Math.max(known.lastMessageAtMs ?? 0, request.queuedAt),
 				title: known.title ?? request.message.slice(0, 80),
 				category,
-				runStatus: lifecycle.status,
+				...(this.stays(record) ? { paused: true as const } : { runStatus: lifecycle.status }),
 			});
 		}
 		return [...byId.values()]
@@ -912,7 +927,7 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 
 	// Whether a window has a chat at work: one it sent, or one no window sent, which it can show with a message that waits for its end.
 	runsIn(windowId: number): boolean {
-		return [...this.runs.values()].some(
+		return this.due.some(
 			({ request }) => request.windowId === windowId || (request.windowId === undefined && request.category === 'main')
 		);
 	}
