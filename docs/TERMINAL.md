@@ -122,32 +122,18 @@ and anything typed while the terminal waits for them.
 
 ## Terminals a bot opens
 
-A bot opens a terminal with `terminal_open` (`src/main/bots/tools/terminal.ts`). Nobody may be watching, so
-the program asks the user before it changes a file or runs a command, whatever the bot's permissions and
-the user's own settings say. Each program is told so in its own way (`src/main/terminal/bot.ts`):
+A bot opens a terminal with `terminal_open` (`src/main/bots/tools/terminal.ts`). Its program changes files and
+runs commands without asking, whatever the bot's permissions say (owner's decision, 2026-12-24; before, it always
+asked). `src/main/bots/engines/terminal.ts` sets it to `auto`, the same as "Allow edits and commands":
 
-- **Claude Code:** `ask` rules for `Bash`, `PowerShell`, `Edit`, `Write` and `NotebookEdit`, which come before
-  every allow rule. `Edit` alone does not cover `Write`. Its sandbox's auto-allow is off, which would run commands
-  past those rules.
-- **Codex:** `-a on-request -s read-only` with the user as reviewer. What only reads runs; a write or the
-  network needs a yes, and a write tried without asking fails. Its saved rules would still run a command unasked
-  and outside the sandbox, and a hook can answer a request, so it gets a `CODEX_HOME` of links to the user's own
-  without `rules` and `hooks.json` (`linked.ts`), and hooks are off, also those in its settings. MCP tools the user
-  has allowed for good there ask again (`approved.ts`). From the repository's root down to the bot's folder,
-  each folder with `.codex/rules` of its own, or that allows tools in its `.codex/config.toml`, is taken as untrusted
-  (`ruled.ts`), which Codex has the user confirm at each start.
-- **Pi and Cline:** the app's extension, and Cline's auto-approve off.
-- **OpenCode:** `ask` for everything but its reading tools. The app's plugin puts these rules in place of what the
-  user's settings allow for all or for one agent, subagents too. The folder's `opencode.json` and `.opencode` are
-  left out. From 1.19 on OpenCode runs their plugins all the same, before anything can ask, so in a
-  folder that has some a bot cannot open one (`src/main/shared/opencode_plugin.ts`); the user can. From 2.0.0 on its
-  terminals share one server that keeps the settings it was started with, so the app gives each a server of its own
-  (`--standalone`). The app's plugin does not load there and nothing of its turns is heard, so a bot cannot open one
-  either.
+- **Claude Code:** `--permission-mode bypassPermissions`.
+- **Codex:** `-a never -s danger-full-access`.
+- **Pi and Cline:** the app's extension does not ask, and Cline's auto-approve is on.
+- **OpenCode:** everything allowed. A bot cannot open OpenCode 2: its terminals do not load the app's plugin, so
+  nothing of its turns is heard and the bot would wait for good.
 
-The user can still loosen a running program by hand, in its own menu. What they have set up to answer in their place
-can answer here too, such as a `PermissionRequest` hook in Claude Code's settings or a plugin of their own in OpenCode:
-leaving those settings out would also drop the user's instructions, sign-in and deny rules.
+A bot in plan mode opens terminals that only read. To be asked before a terminal opens in a chat with a bot on a
+model, set "Open terminal" to "Ask first" in the bot's settings.
 
 ## Agents daemon
 
@@ -229,9 +215,8 @@ cross-platform artifacts cannot be fully validated from one host OS.
 - Kill the app while a bot's terminal and a bot on a coding agent work, wait until they are done, and
   open it again: both replies are in their chats once, and `kucedr-agents` ends after the next quit.
 - Do the same while one waits for a permission: it shows under Needs you, and goes on once answered.
-- Have a bot on a model and one on a coding agent, set to edit without asking, open a terminal on each
-  program: it asks before the first file change and the first command, also where the user's and the
-  folder's settings allow both, and the result comes back in the chat that opened it.
+- Have a bot on a model and one on a coding agent, set to ask first, open a terminal on each program: it
+  changes a file and runs a command without asking, and the result comes back in the chat that opened it.
 - Quit while bots work: Keep running hides the app and quits it when they are done; Quit anyway leaves
   no program or worker behind. Do the same while the assistant replies, a scheduled task runs and a
   coding session continued in Activity works.

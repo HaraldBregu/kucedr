@@ -11,8 +11,8 @@ import { mainOnly } from './main';
 import { retask, type TaskChange } from './retask';
 import { shownTasks } from './shown';
 
-// One of the things a bot works on at the moment. needs: what it waits on the user for.
-export type BotWork = Omit<BotStatus, 'count'> & { readonly needs?: string };
+// One of the things a bot works on at the moment. needs: what it waits on the user for; program: the coding agent whose terminal it is.
+export type BotWork = Omit<BotStatus, 'count'> & { readonly needs?: string; readonly program?: TerminalProgram };
 
 export interface BotJob {
 	readonly session: string;

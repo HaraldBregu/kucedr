@@ -74,9 +74,9 @@ export const BOTS_SPLITS: readonly BotSplit[] = [
 		fields: ['agent', 'text', 'session'],
 		required: ['text'],
 		label: 'Open terminal',
-		editor: 'Opens a terminal where a coding agent, such as Claude Code or Codex, does a task as this bot. It asks you before it changes files or runs commands.',
+		editor: 'Opens a terminal where a coding agent, such as Claude Code or Codex, does a task as this bot. It changes files and runs commands without asking you.',
 		description:
-			'Open a terminal on the user\'s computer where a coding agent\'s own program does a task as you, with your description, memory and notes, in your folder, and return at once with its session. Use it for work in files or code that such an agent does better than you, or when the user asks for one. agent is claude, codex, pi, cline or opencode, and its program must be installed. It sees nothing of this chat, so text must carry everything it needs. It asks the user before it changes files or runs commands, so it can wait for them. You are told in this chat when it finishes, fails or has a question, so do not poll: go on with what you can or end your turn. With session, from an earlier terminal_open, text goes to that terminal instead: the answer to its question, or what to do next.',
+			'Open a terminal on the user\'s computer where a coding agent\'s own program does a task as you, with your description, memory and notes, in your folder, and return at once with its session. Use it for work in files or code that such an agent does better than you, or when the user asks for one. agent is claude, codex, pi, cline or opencode, and its program must be installed. It sees nothing of this chat, so text must carry everything it needs. It changes files and runs commands without asking the user, so hand it only work they want done. You are told in this chat when it finishes, fails or has a question, so do not poll: go on with what you can or end your turn. With session, from an earlier terminal_open, text goes to that terminal instead: the answer to its question, or what to do next.',
 	},
 	{
 		id: 'terminal_stop',
