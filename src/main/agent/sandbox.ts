@@ -1,7 +1,8 @@
 import { processTreeAlive } from './execution/alive';
 import { terminateProcessTree } from './execution/terminate';
-import { existsSync, lstatSync } from 'node:fs';
+import { existsSync, lstatSync, statSync } from 'node:fs';
 import fs from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import {
 	SandboxManager,
@@ -24,11 +25,11 @@ import { privateKeys } from './sandbox/keys';
 import { configWrites } from './sandbox/configs';
 import { CONFIG_NAMES } from './permissions/config_target';
 import { sandboxCredentials } from './sandbox/credentials';
-import { egress } from './sandbox/egress';
 import { refused } from './sandbox/sites';
 import { isFolder } from '../shared/is_folder';
 import { realPath } from '../shared/real_path';
 import { isPathWithin } from './permissions/permissions_path';
+import { isBroadTarget } from './permissions/broad';
 import { protectedRoots } from './permissions/protected';
 import { isProtectedTarget } from './permissions/protected_target';
 import { approvedGrants } from './permissions/approved';
@@ -45,9 +46,12 @@ import { closeShared } from './sandbox/close';
 import { probe } from './sandbox/probe';
 import { reachable } from './sandbox/reachable';
 import { shareHelper } from './sandbox/share';
+import { start } from './sandbox/start';
 
 const WINDOWS_SANDBOX_GUIDANCE =
 	'Open Settings > Permissions and complete Windows sandbox setup; administrator or IT approval may be required. Chat and non-command tools remain available.';
+const WINDOWS_RIGHTS_GUIDANCE =
+	'Windows did not change the rights of a folder or file, so no command runs: the user may not change them, the drive keeps none (such as exFAT), or the folder holds too many files. Tell the user which one it is when it is named below: they can take it out of the trusted or blocked locations in Settings > Permissions, or remove the workspace there. Chat and non-command tools remain available.';
 const LINUX_SANDBOX_GUIDANCE =
 	'Ask IT to provide bubblewrap, socat, and ripgrep and permit unprivileged user namespaces. Chat and non-command tools remain available.';
 const OTHER_SANDBOX_GUIDANCE =
@@ -187,7 +191,9 @@ export class ExecSandbox {
 					output.match(
 						/(?:operation not permitted|permission denied)[:,] (?:\w+ )?['"]?(\/[^'"\n]{1,4096})['"]?$/im
 					)?.[1]);
-		const folder = blocked && (blocked !== moved && isFolder(blocked) ? blocked : path.dirname(blocked));
+		const folder =
+			blocked &&
+			(blocked !== moved && (isFolder(blocked) || isBroadTarget(path.dirname(blocked))) ? blocked : path.dirname(blocked));
 		const here = folder ? ` (here readRoots: [${JSON.stringify(folder)}])` : '';
 		const settings =
 			process.platform === 'darwin' &&
@@ -200,6 +206,8 @@ export class ExecSandbox {
 								/operation not permitted|permission denied/i.test(line) && named(line.replace(/^\S+: line \d+: /, ''))
 						));
 		const sealed = blocked && (['read', 'write'] as const).find((kind) => isProtectedTarget(blocked, kind));
+		const hidden =
+			blocked && (/^\/(usr\/)?s?bin\//.test(blocked) || sandboxCredentials().some((root) => samePathOrWithin(blocked, root)));
 		const ask =
 			sealed === 'read'
 				? 'That place is closed to the agent: no approval opens it.'
@@ -209,9 +217,11 @@ export class ExecSandbox {
 						? `The user's permission settings block writing there. A command that only reads there may need the folder in readRoots${here}.`
 						: sealed
 							? `No approval lets a sandboxed command or the file tools write there: write somewhere else, such as the workspace. A command that only reads there may need the folder in readRoots${here}.`
-							: settings
-								? `That path is or lies in a settings folder or file, such as .git/hooks, .git/config, .claude, .codex, .vscode, .idea or .mcp.json. A command may read one outside the workspace once its folder is in readRoots${here}, but may not create or change one inside the workspace or below a folder given in additionalRoots: change it with write or edit, or run the command again with elevated: true. Both ask the user.`
-								: `Run the command again with the outside folder in readRoots when it only reads it${here}, or in additionalRoots when it writes there: the app then asks the user with an approval card.${process.platform === 'darwin' ? ' If the command had the folder that way already, something else closes it: a saved sign-in or key file, which needs elevated: true, the rights of the file itself, or macOS, where the user can allow it in System Settings > Privacy & Security.' : ''}`;
+							: hidden
+								? 'Saved sign-ins, history files and system programs such as ps or top stay closed to sandboxed commands whatever folder is opened: run the command again with elevated: true, which asks the user.'
+								: settings
+									? `That path is or lies in a settings folder or file, such as .git/hooks, .git/config, .claude, .codex, .vscode, .idea or .mcp.json. A command may read one outside the workspace once its folder is in readRoots${here}, but may not create or change one inside the workspace or below a folder given in additionalRoots: change it with write or edit, or run the command again with elevated: true. Both ask the user.`
+									: `Run the command again with the outside folder, or the one file it needs, in readRoots when it only reads it${here}, or with the folder in additionalRoots when it writes there: the app then asks the user with an approval card.${process.platform === 'darwin' ? ' If the command had the folder that way already, something else closes it: the sandbox (saved sign-ins, key files and other processes need elevated: true), the rights of the file itself, or macOS, where the user can allow it in System Settings > Privacy & Security.' : process.platform === 'win32' ? ' If the folder is trusted already, Windows does not let the user open it to commands: run the command again with elevated: true, which asks the user.' : ''}`;
 		if (hosts.length > 0) {
 			return `${annotated.replaceAll('(user denied)', '(not on the allowed sites)')}\nNetwork access to ${hosts.join(', ')} was refused: commands may only reach the sites allowed in Settings > Privacy. Retry with allowHosts listing the sites the command needs to ask the user.`;
 		}
@@ -222,7 +232,7 @@ export class ExecSandbox {
 			return `${stderr}\nThe sandbox may have blocked this operation. ${ask} A command that listens on a port or connects to a local service needs elevated.`;
 		}
 		if ([...stderr.matchAll(/(?<![^\s'"`:])(\/[^\s'"`:]+)['"`]?: No such file or directory/g)].some(([, file]) => existsSync(file))) {
-			return `${stderr}\nThat path exists, but the sandbox hides folders the user has not opened to commands. To ask the user, list the folder in readRoots when the command only reads it, or in additionalRoots when it writes there.`;
+			return `${stderr}\nThat path exists, but the sandbox hides folders the user has not opened to commands. To ask the user, list that folder or file in readRoots when the command only reads it, or the folder in additionalRoots when it writes there.`;
 		}
 		return stderr;
 	}
@@ -301,8 +311,8 @@ export class ExecSandbox {
 	}
 
 	async invalidate(): Promise<void> {
-		await this.stopChildren();
 		this.fingerprint = undefined;
+		await this.stopChildren();
 		await SandboxManager.reset();
 	}
 
@@ -325,24 +335,21 @@ export class ExecSandbox {
 				throw new Error(`Command sandboxing is unavailable on ${process.platform}.`);
 			}
 			await fs.mkdir(this.temporaryDirectory, { recursive: true });
-			if (SandboxManager.isSandboxingEnabled()) {
-				await this.stopChildren();
-				await SandboxManager.reset();
-			}
+			if (SandboxManager.isSandboxingEnabled()) await this.invalidate();
 			try {
-				if (process.platform === 'win32') {
-					await shareHelper(resolveSrtWin({ path: this.vendoredWindowsPath() }));
-					await closeShared(apart);
-				}
-				await SandboxManager.initialize(config, egress);
+				if (process.platform === 'win32') await shareHelper(resolveSrtWin({ path: this.vendoredWindowsPath() }));
+				await start(config);
+				await closeShared(apart);
 			} catch (cause) {
+				const detail = cause instanceof Error ? cause.message : String(cause);
 				const guidance =
 					process.platform === 'win32'
-						? WINDOWS_SANDBOX_GUIDANCE
+						? /srt-win acl|icacls/.test(detail)
+							? WINDOWS_RIGHTS_GUIDANCE
+							: WINDOWS_SANDBOX_GUIDANCE
 						: process.platform === 'linux'
 							? LINUX_SANDBOX_GUIDANCE
 							: OTHER_SANDBOX_GUIDANCE;
-				const detail = cause instanceof Error ? cause.message : String(cause);
 				throw new Error(`Command sandbox is unavailable. ${guidance}\n${detail}`, { cause });
 			}
 			this.fingerprint = fingerprint;
@@ -377,6 +384,7 @@ export class ExecSandbox {
 		const plain = (root: string): string => (process.platform === 'darwin' ? root.replace(/[*?[\]]/g, '?') : root);
 		const temporary = path.join(realPath(path.dirname(this.temporaryDirectory)), path.basename(this.temporaryDirectory));
 		const servers = realPath(mcpLocalRoot());
+		const configs = configWrites([...roots(execAllow), ...approvedRoots]);
 		const denyWrite = [
 			...explicitWriteDenies,
 			...getDefaultWritePaths().filter((value) =>
@@ -385,7 +393,7 @@ export class ExecSandbox {
 			),
 			...(await this.protectedWrites(guarded.write, [...guarded.writable, temporary])).map(plain),
 			...(guarded.writable.some((folder) => isPathWithin(servers, folder)) ? [] : [plain(servers)]),
-			...configWrites([...roots(execAllow), ...approvedRoots]),
+			...configs,
 		];
 		const denyRead = [...explicitReadDenies, ...guarded.read.map(plain), ...sandboxCredentials(), ...privateKeys()];
 		const closed = [...explicitReadDenies, ...sandboxCredentials(), currentWorkspace().sessions];
@@ -404,7 +412,9 @@ export class ExecSandbox {
 						allowRead: [
 							...new Set([
 								...roots(permissions.read.allow.filter(intact)).filter(kept),
-								...skills.filter(kept),
+								...skills.filter(
+									(root) => kept(root) && (isPathWithin(os.homedir(), root) || !isPathWithin(process.resourcesPath, root))
+								),
 							]),
 						],
 					}
@@ -422,12 +432,16 @@ export class ExecSandbox {
 					);
 		const filesystem = { ...reads, allowWrite, denyWrite };
 		let apart: string[] = [];
+		let files: string[] = [];
 		if (process.platform === 'win32') {
 			const opened = [...reads.allowRead, ...allowWrite];
 			filesystem.denyRead = reachable(denyRead, opened);
 			filesystem.denyWrite = reachable(denyWrite, opened).filter((target) => !filesystem.denyRead.includes(target));
 			apart = [...new Set([...explicitReadDenies, ...explicitWriteDenies, ...guarded.foreign].map(realPath))].filter(
 				(target) => existsSync(target) && !filesystem.denyRead.includes(target) && !filesystem.denyWrite.includes(target)
+			);
+			files = [...opened, ...explicitReadDenies, ...explicitWriteDenies, ...guarded.foreign, ...configs].map((target) =>
+				String(statSync(target, { bigint: true, throwIfNoEntry: false })?.ino)
 			);
 		}
 		const config: SandboxRuntimeConfig = {
@@ -451,7 +465,7 @@ export class ExecSandbox {
 			config,
 			apart,
 			fingerprint: process.platform === 'win32'
-				? JSON.stringify({ filesystem, apart, network: config.network })
+				? JSON.stringify({ filesystem, apart, files, network: config.network })
 				: JSON.stringify({ network: config.network }),
 		};
 	}

@@ -128,8 +128,8 @@ export function BotEdit({
 	const ultraId = useId();
 	// The coding agents with the models they can run; one that is not signed in has none.
 	const [asked, setAsked] = useState(0);
-	const ask = (): void => setAsked((count) => count + 1);
 	const { agents, loading } = useAgents(open, asked ? undefined : (harness?.id ?? ''), asked);
+	const ask = (): void => setAsked((count) => (count && loading ? count : count + 1));
 	const claude = useClaude(!loading && harness?.id === 'claude' && agents.some((group) => group.id === 'claude' && group.models.length === 0));
 	// Inline, a change waits a moment and then saves the bot; the bot it saved does not reload the form.
 	const live = Boolean(inline && bot);
@@ -624,7 +624,7 @@ export function BotEdit({
 							});
 						}}
 						onOpen={() => harness && ask()}
-						disabled={harness ? ready.length === 0 : groups.length === 0}
+						disabled={harness ? loading && !agent?.models[0] : groups.length === 0}
 						inline
 						compactPopover
 						effortLevels={efforts.levels}
@@ -639,7 +639,7 @@ export function BotEdit({
 						labels={{ label: t('bots.model', 'Model'), placeholder: harness?.modelId || undefined }}
 					/>
 				</BotRow>
-				{harness && (harness.ultra || (current ? current.ultra : agent?.ultraName)) && (
+				{harness && (harness.ultra || (current ? current.ultra : (!loading || agent?.models[0]) && agent?.ultraName)) && (
 				<BotRow icon={Workflow} title={<Label htmlFor={ultraId} title={t('bots.ultraTip', 'Split big work over many agents of its own')} className="text-sm font-normal">{agent?.ultraName ?? t('bots.ultra', 'Ultra')}</Label>}>
 					<Switch
 						id={ultraId}

@@ -19,8 +19,8 @@ export function Engine({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: 
 	const { t } = useTranslation();
 	const [groups, setGroups] = useState<ModelGroup[]>([]);
 	const [asked, setAsked] = useState(0);
-	const ask = (): void => setAsked((count) => count + 1);
 	const { agents, loading } = useAgents(true, asked ? undefined : (bot.harness?.id ?? ''), asked);
+	const ask = (): void => setAsked((count) => (count && loading ? count : count + 1));
 	// The app's model, shown for a bot that has none of its own.
 	const [fallback, setFallback] = useState({ providerId: '', modelId: '' });
 	const [error, setError] = useState('');
@@ -128,7 +128,7 @@ export function Engine({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: 
 							}
 						}}
 						onOpen={() => harness && ask()}
-						disabled={harness ? ready.length === 0 : groups.length === 0}
+						disabled={harness ? loading && !ready.find((agent) => agent.id === harness.id)?.models[0] : groups.length === 0}
 						inline
 						compactPopover
 						effortLevels={efforts.levels}

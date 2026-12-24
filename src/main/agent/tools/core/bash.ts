@@ -67,7 +67,7 @@ const execInputSchema = z.object({
 		.array(z.string().min(1))
 		.optional()
 		.describe(
-			'Directories outside the workspace the command only reads or lists, workdir excepted. Relative to workdir. The user is asked unless they trust them.'
+			'Directories or single files outside the workspace the command only reads or lists, workdir excepted. Relative to workdir. The user is asked unless they trust them, so give the file when one is enough.'
 		),
 	allowHosts: z
 		.array(z.string().trim().toLowerCase().regex(SITE_HOST))

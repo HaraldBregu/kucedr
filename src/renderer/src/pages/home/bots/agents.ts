@@ -13,18 +13,19 @@ export function useAgents(open: boolean, only: string | undefined, asked: number
 		let active = true;
 		void window.coding
 			.listHarnesses()
-			.then((list) =>
-				Promise.all(
-					list.map(async ({ id, name, icon, iconDark, features, ultraName }) => {
-						const agent = { id, name, icon, iconDark, features, ultraName };
-						if (!active || (only !== undefined && id !== only)) return { ...agent, fallback: '', models: [] };
-						const providers = (await window.coding.listModels(id).catch(() => undefined))?.providers ?? [];
-						const fallback = (await window.coding.getSettings(id).catch(() => undefined))?.modelId ?? '';
+			.then((list) => {
+				const agents = list.map(({ id, name, icon, iconDark, features, ultraName }): Agent => ({ id, name, icon, iconDark, features, ultraName, fallback: '', models: [] }));
+				if (active) setListed((before) => (before.agents.length ? before : { ...before, agents }));
+				return Promise.all(
+					agents.map(async (agent) => {
+						if (!active || (only !== undefined && agent.id !== only)) return agent;
+						const providers = (await window.coding.listModels(agent.id).catch(() => undefined))?.providers ?? [];
+						const fallback = (await window.coding.getSettings(agent.id).catch(() => undefined))?.modelId ?? '';
 						const models = providers.some((provider) => provider.configured) ? providers.flatMap((provider) => provider.models) : [];
 						return { ...agent, fallback, models: [...new Map(models.map((item) => [item.id, item])).values()] };
 					})
-				)
-			)
+				);
+			})
 			.catch(() => [])
 			.then((agents) => active && setListed({ only, asked, agents }));
 		return () => {
