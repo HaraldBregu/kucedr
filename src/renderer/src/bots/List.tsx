@@ -16,6 +16,8 @@ import { BotRow } from '@/pages/home/bots/Row';
 import { ago } from '@/pages/home/bots/ago';
 import { running } from '@/pages/home/bots/running';
 import { newChat } from '@/pages/home/bots/start';
+import { readDraftAttachments } from '@/pages/home/attachments/read';
+import { readDraft } from '@/pages/home/draft/read';
 import { describeSchedule } from '@/pages/settings/pages/tasks/schedule';
 import { active } from '@/spaces/active';
 import { useWorkspaces } from './spaces';
@@ -55,6 +57,13 @@ export function List({
 	const [items, setItems] = useState<BotChats[]>([]);
 	const [query, setQuery] = useState('');
 	const [editing, setEditing] = useState(false);
+	// The window is not closed for good while a new bot's form is open, so what was written in it stays.
+	useEffect(() => {
+		if (!editing) return;
+		const keep = (event: BeforeUnloadEvent): void => event.preventDefault();
+		window.addEventListener('beforeunload', keep);
+		return () => window.removeEventListener('beforeunload', keep);
+	}, [editing]);
 	const workspaces = useWorkspaces();
 	// The workspace a new bot goes to.
 	const [space, setSpace] = useState(DEFAULT_WORKSPACE);
@@ -73,7 +82,13 @@ export function List({
 				const workspace = item.bot.workspace ?? DEFAULT_WORKSPACE;
 				await window.workspaces.select(workspace);
 				active.id = workspace;
-				const sessionId = chat ?? newest(item)?.id ?? (await newChat(item.bot));
+				let sessionId = chat ?? newest(item)?.id;
+				// The chat the window was closed on: one never sent is in no list, and opens again when something waits in it.
+				if (chat && !item.chats.some(({ id }) => id === chat)) {
+					if (readDraft(chat) || readDraftAttachments(chat).length > 0) await window.bots.start(item.bot.id, chat);
+					else sessionId = newest(item)?.id;
+				}
+				sessionId ??= await newChat(item.bot);
 				localStorage.setItem('bots-window-bot', item.bot.id);
 				setError('');
 				onSelect(item.bot, sessionId);
@@ -95,7 +110,7 @@ export function List({
 				if (restored.current) return;
 				restored.current = true;
 				const last = list.find((item) => item.bot.id === localStorage.getItem('bots-window-bot'));
-				if (last) void open(last);
+				if (last) void open(last, localStorage.getItem('bots-window-chat') ?? undefined);
 			})
 			.catch(() => setError(t('bots.errors.load', 'Bots could not be loaded.')));
 	}, [open, onLoaded, t]);

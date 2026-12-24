@@ -1,12 +1,12 @@
 import type { AgentToolPermission } from '../../shared/agent_tools';
 import { getMcpServers } from './mcp_store';
 import { mcpCatalogIdentity } from './mcp_catalog_identity';
-import { mcpCatalogStore } from './mcp_catalog_store';
+import { mcpCatalogs } from './mcp_catalogs';
 import { mcpToolHash } from './mcp_catalog_tool_hash';
 
 export function getMcpToolPermission(id: string, toolName: string): AgentToolPermission | undefined {
 	const data = getMcpServers()[id];
-	const catalog = mcpCatalogStore.get('catalogs')[id];
+	const catalog = mcpCatalogs()[id];
 	if (!data || catalog?.identity !== mcpCatalogIdentity(data)) return undefined;
 	const tool = catalog.tools.find((entry) => entry.name === toolName);
 	if (!tool) return undefined;

@@ -343,15 +343,12 @@ export class Coder {
 			run.controller.abort();
 			this.runs.delete(runId);
 			for (const { taken } of run.queued?.splice(0) ?? []) taken(false);
-			if (session) {
-				const snapshot = this.sessions.snapshot(session);
+			if (session)
 				this.sessions.save({
 					...session,
 					...(former ? { settings: { ...session.settings, modelId: former } } : {}),
 					updatedAt: new Date().toISOString(),
-					messageCount: snapshot.session.messageCount,
 				});
-			}
 		}
 	}
 	respond(

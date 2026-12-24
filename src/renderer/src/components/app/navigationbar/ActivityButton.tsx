@@ -19,6 +19,7 @@ import { ActivityAgent } from './ActivityAgent';
 import { ActivityRun } from './ActivityRun';
 import { ActivityTask } from './ActivityTask';
 import { APP_EVENTS } from '@/lib/events';
+import { cn } from '@/lib/utils';
 
 // Loaded when first opened: it brings the session log's Markdown renderer with it.
 const ActivityDetails = lazy(() => import('./ActivityDetails').then((module) => ({ default: module.ActivityDetails })));
@@ -32,8 +33,8 @@ export function ActivityButton(): React.JSX.Element {
 	const { sessions, approvals } = useActivity();
 	const runs = useRuns();
 	const board = useBoard();
-	const tasks = useTasks();
 	const [open, setOpen] = useState(false);
+	const tasks = useTasks(open);
 	const [shown, setShown] = useState<string>();
 	const title = t('activity.title');
 	const live = (session: CodingActivitySession): boolean =>
@@ -41,6 +42,7 @@ export function ActivityButton(): React.JSX.Element {
 	// Queued sessions first: ending a running one would start the next in its queue.
 	const stoppable = [...sessions.filter((session) => session.status === 'queued'), ...sessions.filter(live)];
 	const busy = sessions.some(live) || board.some((entry) => entry.state === 'running');
+	const working = sessions.some((session) => session.status === 'running') || board.some((entry) => entry.state === 'running' && entry.kind !== 'script');
 	const unread = tasks.flatMap((task) => task.runs ?? []).filter((run) => run.read === false).length;
 	// One list, newest first: sessions by their last event while live, runs by start, tasks by last run.
 	const items = [
@@ -129,7 +131,7 @@ export function ActivityButton(): React.JSX.Element {
 								{busy && (
 									<span
 										aria-hidden="true"
-										className="pointer-events-none absolute inset-1 animate-spin rounded-full border-[1.5px] border-foreground/15 border-t-foreground/70"
+										className={cn('pointer-events-none absolute inset-1 rounded-full border-[1.5px]', working ? 'animate-spin border-foreground/15 border-t-foreground/70' : 'border-foreground/40')}
 									/>
 								)}
 								{approvals.length > 0 && (

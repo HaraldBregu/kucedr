@@ -1,4 +1,4 @@
-import { useState, type ReactElement } from 'react';
+import { memo, useState, type ReactElement } from 'react';
 import { Check, ChevronRight, CircleCheck, CircleX, LoaderCircle } from 'lucide-react';
 import { useNow } from '@/components/hooks/use-now';
 import { Tool } from '@/components/prompt-kit/tool';
@@ -26,7 +26,7 @@ function clock(ms: number): string {
 	return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
-function Step({ tool }: { readonly tool: AgentToolPart }): ReactElement {
+const Step = memo(function Step({ tool }: { readonly tool: AgentToolPart }): ReactElement {
 	const result = toolResult(tool);
 	return (
 		<Tool
@@ -58,7 +58,7 @@ function Step({ tool }: { readonly tool: AgentToolPart }): ReactElement {
 			className="mt-0"
 		/>
 	);
-}
+});
 
 export function ToolActivityGroup({
 	tools,

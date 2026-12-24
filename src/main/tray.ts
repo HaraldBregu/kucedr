@@ -50,7 +50,6 @@ export class Tray {
 		this.tray.on('right-click', () => this.showContextMenu());
 
 		this.buildContextMenu();
-		void this.refreshMicrophoneInputs();
 	}
 
 	destroy(): void {

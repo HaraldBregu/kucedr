@@ -64,7 +64,7 @@ Example (`bootstrap/scripts/chart/manifest.json`, abridged):
 - expects a complete HTML document on **stdout** and exit code 0
 - on a non-zero exit, rejects with stderr (or `exited with code N`). Scripts validate their input and write a clear message to stderr; the agent sees it and can fix the input.
 - 10 s timeout, 2 MB output cap
-- results are cached in memory by `(directory, name, input, theme)`. Failures are not cached.
+- the last 30 results are cached in memory by `(directory, name, input, theme)`. Failures are not cached.
 
 Minimal entry:
 

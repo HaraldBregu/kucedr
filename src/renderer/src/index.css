@@ -343,12 +343,10 @@ input:focus-visible {
 	box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--app-window-border) 70%, transparent);
 	isolation: isolate;
 	overflow: hidden;
-	-webkit-backdrop-filter: blur(28px) saturate(140%);
-	backdrop-filter: blur(28px) saturate(140%);
 }
 
 .native-window-corners {
-	--app-window-radius: 0px;
+	--app-window-radius: 0px !important;
 }
 
 .app-translucent-window.app-sidebar-window {
@@ -375,19 +373,6 @@ input:focus-visible {
 
 .app-translucent-surface {
 	background-color: var(--app-surface-background);
-	-webkit-backdrop-filter: blur(20px) saturate(135%);
-	backdrop-filter: blur(20px) saturate(135%);
-}
-
-[data-slot='card'],
-[data-slot='dialog-content'],
-[data-slot='sheet-content'],
-[data-slot='dropdown-menu-content'],
-[data-slot='dropdown-menu-sub-content'],
-[data-slot='select-content'],
-[data-sidebar='sidebar'] {
-	-webkit-backdrop-filter: blur(18px) saturate(130%);
-	backdrop-filter: blur(18px) saturate(130%);
 }
 
 [data-slot='card'] {

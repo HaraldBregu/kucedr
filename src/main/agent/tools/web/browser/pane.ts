@@ -40,6 +40,9 @@ export interface BrowserTab {
 	error?: string;
 	refused?: boolean;
 	touched?: number;
+	// When it was last shown or used by the agent; a resting tab is treated like a background tab.
+	used: number;
+	resting: boolean;
 	popup?: BrowserWindow;
 	opener?: string;
 	readonly guest?: boolean;

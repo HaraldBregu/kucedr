@@ -147,8 +147,9 @@ const start = (id: string, message: Message): void => {
 			program.printed = Date.now();
 			program.buffer += data;
 			if (program.buffer.length > MAXIMUM_BUFFER) {
-				const line = program.buffer.indexOf('\n', program.buffer.length - MAXIMUM_BUFFER);
-				program.buffer = program.buffer.slice(line === -1 ? -MAXIMUM_BUFFER : line + 1);
+				const cut = program.buffer.length - MAXIMUM_BUFFER * 0.75;
+				const line = program.buffer.indexOf('\n', cut);
+				program.buffer = program.buffer.slice(line === -1 ? cut : line + 1);
 			}
 			send({ t: 'data', id, data });
 		});
@@ -257,6 +258,7 @@ const server = net.createServer((socket) => {
 	socket.setEncoding('utf8');
 	socket.on('data', (chunk: string) => {
 		rest += chunk;
+		if (!chunk.includes('\n')) return;
 		for (let at = rest.indexOf('\n'); at !== -1; at = rest.indexOf('\n')) {
 			const line = rest.slice(0, at);
 			rest = rest.slice(at + 1);

@@ -15,6 +15,7 @@ export function render(canvas: HTMLCanvasElement, state: RefObject<OrbState>): (
 	const geometry = new CircleGeometry(1, 96);
 	let stopped = false;
 	let frame = 0;
+	let timer = 0;
 	let last = 0;
 	let speed = 0.1;
 	let bins = new Uint8Array(0);
@@ -68,11 +69,13 @@ export function render(canvas: HTMLCanvasElement, state: RefObject<OrbState>): (
 		uniforms.uTime.value += delta * 0.5;
 		uniforms.uInverted.value = Number(document.documentElement.classList.contains('dark'));
 		renderer.render(orb, camera);
-		if (!reduced.matches) frame = requestAnimationFrame(draw);
+		// About 35 pictures a second in a call, two once it has failed.
+		if (!reduced.matches) timer = window.setTimeout(() => (frame = requestAnimationFrame(draw)), status === 'error' ? 500 : 25);
 	};
 	return () => {
 		stopped = true;
 		cancelAnimationFrame(frame);
+		clearTimeout(timer);
 		texture.dispose();
 		material.dispose();
 		geometry.dispose();

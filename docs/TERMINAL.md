@@ -20,7 +20,7 @@ exposes `ipcRenderer`, `require`, `fs`, `child_process`, or `node-pty`. Callers 
 executable: a window can only name one of the shells found on the computer or one of the coding agents
 the app knows. A shell belongs to the approved `webContents` that created it. A bot chat's terminal is
 known by the chat id and its program is started by a window or by main with no window; a
-window that creates it while it runs becomes one more viewer and gets the output so far (the last
+window that creates it while it runs becomes one more viewer and gets the output so far (at most the last
 MiB, cut at a line or an escape sequence) to replay, after the DEC private modes that output left
 set. A window that stops showing the chat detaches and is no longer a viewer; showing it again
 creates it again. A create while main is closing the chat's program waits for it to exit and starts it
@@ -165,7 +165,7 @@ again at the next start.
   are numbered and kept until the app confirms them. After a start the app sets up its chats, says
   `ready`, and gets what is left in order. A program's last prompt, and that it waits for a
   permission or that its turn was stopped, are kept until they are out of date, for an app that starts
-  in the middle of a turn. Of a program's output the last MiB is kept. At most 32 MiB are kept in all;
+  in the middle of a turn. Of a program's output at most the last MiB is kept. At most 32 MiB are kept in all;
   a turn's oldest words go first.
 - **Hooks.** The programs' hooks post to the daemon, on a loopback port it picks, with a token for each
   program.

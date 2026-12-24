@@ -1,4 +1,5 @@
 import {
+	memo,
 	useCallback,
 	useEffect,
 	useState,
@@ -20,6 +21,7 @@ import { Input } from '@/components/ui/input';
 import { useChatSession } from '@/contexts/chat-session';
 import { useNarrow } from '@/hooks/narrow';
 import { cn } from '@/lib/utils';
+import { Rows } from '../Rows';
 import { BotEdit } from './Edit';
 import { BotRow } from './Row';
 import { BotSection } from './Section';
@@ -38,7 +40,7 @@ const NARROW_MIN_WIDTH = 200;
 const MAX_WIDTH = 640;
 
 // The right sidebar of a bot's chat: what the bot is working on, its chats, and how it is set up.
-export function BotPanel({
+export const BotPanel = memo(function BotPanel({
 	botId,
 	fold = false,
 }: {
@@ -84,9 +86,8 @@ export function BotPanel({
 		void window.bots
 			.list()
 			.then(async (list) => {
-				const entries = await Promise.all(
-					list.map(async (bot) => ({ bot, chats: await window.bots.sessions(bot.id) }))
-				);
+				const sessions = await window.bots.sessions();
+				const entries = list.map((bot) => ({ bot, chats: sessions.filter((chat) => chat.bot === bot.id) }));
 				const entry =
 					entries.find((item) => item.chats.some((chat) => chat.id === sessionId)) ??
 					(pending?.sessionId === sessionId
@@ -404,7 +405,7 @@ export function BotPanel({
 						)}
 						{chats.length === 0 && <p className="px-3 py-1 text-xs text-muted-foreground">{t('bots.noChats', 'No chats yet')}</p>}
 						<nav aria-label={sessionsTitle}>
-								<ul className="flex min-w-0 flex-col gap-1">{chats.map((item) => chat(item, true))}</ul>
+								<Rows items={chats} row={(item) => chat(item, true)} />
 							</nav>
 					</BotSection>
 					</>
@@ -432,4 +433,4 @@ export function BotPanel({
 			</BotEdit>
 		</aside>
 	);
-}
+});

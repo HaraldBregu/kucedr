@@ -57,7 +57,6 @@ import type { KeyedMutex } from '../mutex';
 import type { ExecSandbox } from '../sandbox';
 import { builtinTools } from './run_builtin_tools';
 import { knowledgeCard } from '../knowledge/rag/card';
-import { warmRag } from '../knowledge/rag/warm';
 import { projectMcpImages, projectPromptAttachments, resolvePromptInputCapabilities } from '../attachments';
 import { createBackgroundBrowser } from '../tools/web/browser/background';
 import { ChatRunBudget } from '../execution/chat_budget';
@@ -299,7 +298,7 @@ async function* loop(
 		closeMcp = mcp.close;
 		mcpDiscovery = mcp.diagnostics;
 		search?.replaceMcpEntries(mcpEntries);
-		search?.replaceEligible(filterEligibleTools(tools));
+		search?.replaceEligible(tools);
 	};
 	try {
 		if (!options.tools) {
@@ -485,7 +484,6 @@ async function* loop(
 			held && storedMemory && usable.some((tool) => tool.id === 'memory' || tool.id === 'memory_search')
 				? newerMemory(storedMemory, held.at, session.id)
 				: '';
-		if (knowledge) warmRag();
 		const loaded = new Set(search?.active().map((tool) => tool.id));
 		const waiting = (search?.eligible() ?? []).filter((tool) => tool.policy?.kind !== 'mcp' && !loaded.has(tool.id));
 		const runContext = await buildRunContext(

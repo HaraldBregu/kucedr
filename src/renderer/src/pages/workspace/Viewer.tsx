@@ -207,14 +207,14 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, r
 			<div className="flex min-h-0 min-w-0 flex-1 flex-col">
 			{searchable ? <div className="pointer-events-none absolute inset-x-2 top-14 z-20 flex flex-row-reverse flex-wrap items-start gap-1 sm:inset-x-3">
 			{file && !loading ? (
-				<div className={`pointer-events-auto flex items-start gap-2 rounded-lg border bg-background/70 p-1 shadow-sm backdrop-blur-md ${toolbarVisible ? 'w-full' : ''}`}>
+				<div className={`pointer-events-auto flex items-start gap-2 rounded-lg border bg-background/95 p-1 shadow-sm ${toolbarVisible ? 'w-full' : ''}`}>
 					{toolbarVisible ? <div ref={setToolbarTarget} className="min-w-0 flex-1" /> : null}
 					<WorkspaceViewActions wide={wide} onWideChange={onWideChange} onFind={openFind} name={file.name} path={file.path} content={content} markdown={kind === 'markdown'} toolbar={toolbarVisible} onToolbarChange={toolbarAvailable ? (next) => { setToolbar(next); localStorage.setItem('workspace-toolbar', String(next)); } : undefined} />
 				</div>
 			) : null}
 			{findOpen ? (
 				<div role="search" className="pointer-events-none w-80 max-w-[calc(100%-8rem)]">
-					<div className="pointer-events-auto space-y-1 rounded-lg border bg-background/70 p-1.5 shadow-sm backdrop-blur-md">
+					<div className="pointer-events-auto space-y-1 rounded-lg border bg-background/95 p-1.5 shadow-sm">
 					<div className="flex min-w-0 items-center gap-1">
 						{kind === 'markdown' ? <Button type="button" variant="ghost" size="icon-sm" className="size-5 shrink-0 rounded-sm" aria-label="Toggle replace" aria-expanded={replaceOpen} onClick={() => setReplaceOpen(!replaceOpen)}>{replaceOpen ? <ChevronDown className="size-3.5" /> : <ChevronRight className="size-3.5" />}</Button> : null}
 						<Input ref={findInputRef} autoFocus aria-label="Find in file" placeholder="Find" value={findQuery} className="h-7 min-w-0 flex-1 rounded-sm bg-muted/40 px-2 text-xs" onChange={(event) => {

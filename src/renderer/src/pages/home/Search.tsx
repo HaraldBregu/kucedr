@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useReducer, useRef, useState, type RefObject } from 'react';
 import { Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Input } from '@/components/ui/input';
@@ -15,7 +15,8 @@ export function ChatSearch({ scroll, active, refreshKey, initialQuery, initialPo
 	const [query, setQuery] = useState(initialQuery);
 	const [index, setIndex] = useState(0);
 	const [count, setCount] = useState(0);
-	const [first, setFirst] = useState<Node>();
+	const [hit, setHit] = useState<Node>();
+	const [drawn, redrawn] = useReducer((times: number) => times + 1, 0);
 	const ranges = useRef<Range[]>([]);
 	const target = useRef(initialPosition);
 	const needle = active ? query.trim() : '';
@@ -37,28 +38,54 @@ export function ChatSearch({ scroll, active, refreshKey, initialQuery, initialPo
 			}
 		}
 		const position = target.current;
+		let at = -1;
 		if (content && position !== undefined) {
 			const message = Array.from(content.querySelectorAll<HTMLElement>('[data-chat-turn],[data-chat-response]')).findLast(({ dataset }) => Number(dataset.chatPosition ?? dataset.chatResponse?.split('-history-')[1]) <= position);
-			const at = message ? found.findIndex((range) => message.contains(range.startContainer)) : -1;
+			at = message ? found.findIndex((range) => message.contains(range.startContainer)) : -1;
 			if (at >= 0) setIndex(at);
 		}
 		ranges.current = found;
 		setCount(found.length);
-		setFirst(found[0]?.startContainer);
+		setHit(found[Math.max(at, 0)]?.startContainer);
 		CSS.highlights.set('chat-search', new Highlight(...found));
 		return () => { CSS.highlights.delete('chat-search'); };
-	}, [scroll, needle, refreshKey]);
+	}, [scroll, needle, refreshKey, drawn]);
 	useEffect(() => {
 		const viewport = scroll.current?.scrollRef.current;
+		const content = scroll.current?.contentRef.current;
 		const range = ranges.current[index];
-		if (!viewport || !range) return;
+		if (!viewport || !content || !range) return;
 		const current = new Highlight(range);
 		current.priority = 1;
 		CSS.highlights.set('chat-search-current', current);
 		scroll.current?.stopScroll();
-		viewport.scrollTo({ top: viewport.scrollTop + range.getBoundingClientRect().top - viewport.getBoundingClientRect().top - viewport.clientHeight / 3, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
-		return () => { CSS.highlights.delete('chat-search-current'); };
-	}, [scroll, needle, index, first]);
+		// Pictures that were only drawn now get their size late, so for a moment, until the user moves, the place is found again each time.
+		const observer = new ResizeObserver(() => {
+			if (!range.collapsed) viewport.scrollTo({ top: viewport.scrollTop + range.getBoundingClientRect().top - viewport.getBoundingClientRect().top - viewport.clientHeight / 3, behavior: 'instant' });
+		});
+		observer.observe(content);
+		// What was found is gone once its text is drawn anew, as code is when it gets its colours.
+		const changes = new MutationObserver(redrawn);
+		changes.observe(content, { childList: true, subtree: true });
+		const stop = (): void => {
+			observer.disconnect();
+			changes.disconnect();
+		};
+		const timer = window.setTimeout(stop, 2000);
+		// The key or click that opened the hit may still be on its way here.
+		const since = performance.now();
+		const settle = (event: Event): void => {
+			if (event.timeStamp > since) stop();
+		};
+		const moves = new AbortController();
+		for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown']) window.addEventListener(type, settle, { passive: true, signal: moves.signal });
+		return () => {
+			stop();
+			window.clearTimeout(timer);
+			moves.abort();
+			CSS.highlights.delete('chat-search-current');
+		};
+	}, [scroll, needle, index, hit]);
 	return (
 		<div className="relative mx-3 mb-3">
 			<Search className="pointer-events-none absolute top-1/2 left-2.5 z-10 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />

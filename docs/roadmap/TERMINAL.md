@@ -25,7 +25,7 @@ Checked in the built app through the preload API, with `/bin/sh`.
   still ends them; keeping them across reloads needs a reattach API, which belongs with 14.2.
 - `node-pty` loads on the first terminal, not at start-up, so a broken native module can no longer
   stop the app from starting.
-- Output is sent in batches (every 16 ms or 64 KB): 1.5 MB of output arrived in 23 messages.
+- Output is sent in batches (every 16 ms, every 32 ms while it keeps coming, or 64 KB): 1.5 MB of output arrived in 23 messages.
 - Stopping sends a forced kill after 3 s if the shell has not exited; at most 32 terminals.
 - The login-environment read (`shell-env`) gives up after 5 s and falls back to the inherited
   environment. Before, a shell whose startup files never finish made every terminal hang.

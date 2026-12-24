@@ -10,6 +10,8 @@ type Selectors = Map<string, Set<string>>;
 
 let rules: { generic: string[]; css: string; specific: Selectors; except: Selectors } | undefined;
 
+const copy = (text: string): string => Buffer.from(text).toString();
+
 const hide = (selectors: Iterable<string>): string =>
 	[...selectors].map((selector) => `${selector}{display:none!important}`).join('\n');
 
@@ -22,7 +24,7 @@ function load(): NonNullable<typeof rules> {
 		.map((name) => readFileSync(path.join(resourceRoot(), 'resources/shield', name), 'utf8'))
 		.join('\n');
 	for (const line of text.split(/\r?\n/)) {
-		const rule = RULE.exec(line.trim());
+		const rule = RULE.exec(copy(line.trim()));
 		if (!rule) continue;
 		const [, domains, exception, selector] = rule;
 		// A brace or comment would let a selector break out of its own CSS rule.

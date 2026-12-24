@@ -3,11 +3,10 @@ import https from 'node:https';
 import { syncBuiltinESMExports } from 'node:module';
 import { SocksProxyAgent } from 'socks-proxy-agent';
 import { Agent, setGlobalDispatcher, Socks5ProxyAgent } from 'undici';
+import { privacyTransport } from './installed';
 import { loopback } from './loopback';
 
 const BLOCKED = 'The network is blocked by Privacy Mode.';
-
-export let privacyTransportInstalled = false;
 
 export function installPrivacyTransport(proxy: string | undefined): void {
 	if (proxy) {
@@ -46,5 +45,5 @@ export function installPrivacyTransport(proxy: string | undefined): void {
 		setGlobalDispatcher(new Agent({ connect: (_options, callback) => callback(new Error(BLOCKED), null) }));
 	}
 	syncBuiltinESMExports();
-	privacyTransportInstalled = true;
+	privacyTransport.installed = true;
 }

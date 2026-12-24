@@ -365,8 +365,7 @@ function applyResponseEvent(
 	const tools = applyAgentResponseEventToTools(
 		ensured.message.tools,
 		event,
-		ensured.state.pendingTurnOutputTokens,
-		receivedAtMs
+		ensured.state.pendingTurnOutputTokens
 	);
 	if (!tools) return ensured.state;
 	const loaded =
@@ -412,8 +411,7 @@ function addToolResultToMessages(
 	toolUseId: string | undefined,
 	content: string | null | undefined,
 	isError: boolean | undefined,
-	status: AgentToolCallStatus | undefined,
-	output: unknown
+	status: AgentToolCallStatus | undefined
 ): HomeChatMessage[] {
 	if (!toolUseId) return [...messages];
 	const resolvedStatus: AgentToolCallStatus = status ?? (isError ? 'error' : 'ok');
@@ -436,7 +434,7 @@ function addToolResultToMessages(
 			...message,
 			tools: updateAgentToolPart(message.tools, toolUseId, {
 				state: hasError ? 'output-error' : 'output-available',
-				output: output ?? content ?? '',
+				output: content ?? '',
 				outputText: content ?? '',
 				errorText,
 				status: resolvedStatus,
@@ -461,8 +459,7 @@ export function historyToChatMessages(history: AgentHistoryMessage[]): HomeChatM
 				message.toolUseId,
 				message.content,
 				message.isError,
-				message.status,
-				message.output
+				message.status
 			);
 			out.splice(0, out.length, ...next);
 			return;

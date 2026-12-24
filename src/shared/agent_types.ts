@@ -281,7 +281,6 @@ export interface AgentHistoryMessage {
 	toolUseId?: string;
 	isError?: boolean;
 	status?: AgentToolResultStatus;
-	output?: unknown;
 	usage?: AgentTokenUsage;
 	model?: string;
 	skillIds?: readonly string[];
@@ -310,6 +309,7 @@ export interface AgentSessionSummary {
 	// Who started this bot chat when it was not the user: "main", a bot id, "remote:" and an account, or what started the bot's own run.
 	// Such chats show only in the bot's history and cannot be written in, unless they run in a terminal.
 	delegatedBy?: string;
+	bot?: string;
 	channel?: string;
 	// The coding agent's program a bot's terminal chat runs.
 	program?: import('./terminal').TerminalProgram;

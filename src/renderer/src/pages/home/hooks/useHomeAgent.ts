@@ -645,7 +645,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 				}
 				if (sentRunIdsRef.current.has(active.runId)) return;
 				applyLive = (event) => {
-					if (event.runId !== active.runId || (event.seq ?? -1) < active.events.length || stoppedRunIdsRef.current.has(active.runId)) return;
+					if (event.runId !== active.runId || (event.seq ?? -1) <= (active.events.at(-1)?.seq ?? -1) || stoppedRunIdsRef.current.has(active.runId)) return;
 					dispatchChat({ type: 'apply_response_event', event, receivedAtMs: Date.now() });
 					if (event.type === 'follow_up')
 						updateFollowUps(followUpsRef.current.filter((followUp) => followUp.id !== event.id));

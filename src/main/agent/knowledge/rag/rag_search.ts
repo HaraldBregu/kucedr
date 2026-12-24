@@ -6,6 +6,7 @@ import { SelectedEmbeddingProvider } from './embedding';
 import { normalizeRagIndexName } from './rag_index_name';
 import { ragVectorStore } from './vector';
 import { validateVector } from './validate';
+import { warmRag } from './warm';
 import { readRagManifest } from './rag_manifest';
 import { ragRecipient } from './recipient';
 import { assertRagCurrent } from './current';
@@ -79,6 +80,7 @@ export async function searchRag(
 			);
 		const key = (text: string): string => `${index.providerId}\0${index.modelId}\0${text}`;
 		const missing = texts.filter((text) => !cache.has(key(text)));
+		if (!dependencies.vectors) warmRag();
 		const embedding =
 			missing.length > 0
 				? embeddingProvider.embed(

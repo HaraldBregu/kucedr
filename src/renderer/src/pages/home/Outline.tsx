@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useStickToBottomContext } from '@/hooks/use-stick-to-bottom';
-import { cn } from '@/lib/utils';
 import type { HomeChatMessage } from './context/state';
+import { Mark } from './Mark';
 
-export function ChatOutline({ messages }: { readonly messages: readonly HomeChatMessage[] }): React.JSX.Element | null {
+const PREVIEW_CHARS = 400;
+
+export function ChatOutline({ messages, onAll }: { readonly messages: readonly HomeChatMessage[]; readonly onAll: () => void }): React.JSX.Element | null {
 	const { scrollRef, contentRef, stopScroll } = useStickToBottomContext();
 	const [active, setActive] = useState<string>();
 	const [hovered, setHovered] = useState<number | null>(null);
@@ -24,13 +26,13 @@ export function ChatOutline({ messages }: { readonly messages: readonly HomeChat
 			};
 			found.push(current);
 		}
-		return found.map(({ responses, ...turn }) => ({ ...turn, response: responses.join('\n').trim() }));
+		return found.map(({ responses, ...turn }) => ({ ...turn, response: responses.join('\n').trim().slice(0, PREVIEW_CHARS) }));
 	}, [messages]);
-	const first = turns[0]?.id;
 	const ids = turns.map((turn) => turn.id).join();
 	useEffect(() => {
 		const viewport = scrollRef.current;
 		if (!viewport) return;
+		const order = ids.split(',');
 		const update = (): void => {
 			if (clicked.current && viewport.scrollTop + viewport.clientHeight >= viewport.scrollHeight - 2) {
 				setActive(clicked.current);
@@ -38,7 +40,9 @@ export function ChatOutline({ messages }: { readonly messages: readonly HomeChat
 			}
 			const top = viewport.getBoundingClientRect().top + 48;
 			const anchors = Array.from(contentRef.current?.querySelectorAll<HTMLElement>('[data-chat-turn]') ?? []);
-			setActive(anchors.findLast((anchor) => anchor.getBoundingClientRect().top <= top)?.dataset.chatTurn ?? first);
+			// With no question drawn above, what is seen answers the one before the first that is drawn.
+			const next = anchors[0] ? order.indexOf(anchors[0].dataset.chatTurn ?? '') : order.length;
+			setActive(anchors.findLast((anchor) => anchor.getBoundingClientRect().top <= top)?.dataset.chatTurn ?? order[Math.max(0, next - 1)]);
 		};
 		const release = (): void => { clicked.current = null; };
 		update();
@@ -52,37 +56,40 @@ export function ChatOutline({ messages }: { readonly messages: readonly HomeChat
 			viewport.removeEventListener('touchstart', release);
 			viewport.removeEventListener('keydown', release);
 		};
-	}, [scrollRef, contentRef, first, ids]);
+	}, [scrollRef, contentRef, ids]);
+	const open = useCallback((id: string): void => {
+		const viewport = scrollRef.current;
+		if (!viewport) return;
+		const place = (): number | undefined => {
+			const anchor = Array.from(contentRef.current?.querySelectorAll<HTMLElement>('[data-chat-turn]') ?? []).find((element) => element.dataset.chatTurn === id);
+			return anchor && viewport.scrollTop + anchor.getBoundingClientRect().top - viewport.getBoundingClientRect().top - 24;
+		};
+		stopScroll();
+		const before = viewport.scrollHeight;
+		// So near the beginning of what is drawn, older messages would be drawn on the way and move the place.
+		if ((place() ?? 0) < 1100) flushSync(onAll);
+		const top = place();
+		if (top === undefined) return;
+		clicked.current = id;
+		setActive(id);
+		// Pictures that were only drawn now get their size late: on the way they would move the place, once there the browser keeps it.
+		viewport.scrollTo({ top, behavior: viewport.scrollHeight !== before || window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+	}, [scrollRef, contentRef, stopScroll, onAll]);
 	if (turns.length < 2) return null;
 	return (
 		<nav aria-label="Conversation outline" onMouseLeave={() => setHovered(null)} className="absolute left-1 top-1/2 z-10 max-h-[50%] -translate-y-1/2 overflow-y-auto py-2">
 			{turns.map((turn, index) => (
-				<Tooltip key={turn.id}>
-					<TooltipTrigger delay={0} render={
-						<button
-							type="button"
-							aria-label={turn.title}
-							aria-current={active === turn.id ? 'location' : undefined}
-							onMouseEnter={() => setHovered(index)}
-							className="group flex h-2 w-11 items-center rounded-sm px-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-							onClick={() => {
-								const viewport = scrollRef.current;
-								const anchor = Array.from(contentRef.current?.querySelectorAll<HTMLElement>('[data-chat-turn]') ?? []).find((element) => element.dataset.chatTurn === turn.id);
-								if (!viewport || !anchor) return;
-								stopScroll();
-								clicked.current = turn.id;
-								setActive(turn.id);
-								viewport.scrollTo({ top: viewport.scrollTop + anchor.getBoundingClientRect().top - viewport.getBoundingClientRect().top - 24, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
-							}}
-						>
-							<span aria-hidden className={cn('h-0.5 shrink-0 rounded-full transition-[width,background-color] duration-150 motion-reduce:transition-none group-hover:bg-foreground group-focus-visible:bg-foreground', active === turn.id ? 'bg-foreground' : 'bg-muted-foreground/30', hovered === index ? 'w-7' : hovered !== null && Math.abs(hovered - index) === 1 ? 'w-5' : 'w-3')} />
-						</button>
-					} />
-					<TooltipContent side="right" sideOffset={8} showArrow={false} className="block w-80 max-w-[calc(100vw-4rem)] rounded-xl border bg-popover p-3 text-sm text-popover-foreground shadow-lg">
-						<p className="line-clamp-2 font-medium">{turn.title}</p>
-						{turn.response && <p className="mt-1 line-clamp-3 text-muted-foreground">{turn.response}</p>}
-					</TooltipContent>
-				</Tooltip>
+				<Mark
+					key={turn.id}
+					id={turn.id}
+					title={turn.title}
+					response={turn.response}
+					index={index}
+					active={active === turn.id}
+					width={hovered === index ? 'w-7' : hovered !== null && Math.abs(hovered - index) === 1 ? 'w-5' : 'w-3'}
+					onHover={setHovered}
+					onOpen={open}
+				/>
 			))}
 		</nav>
 	);

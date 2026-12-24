@@ -102,6 +102,8 @@ const AGENT_CATEGORIES: Record<string, SessionCategory> = {
 	tasks: 'task',
 };
 
+const MAXIMUM_HISTORIES = 10;
+
 const AGENT_TOOL_PROFILES: Record<string, AgentToolProfileId> = {
 	main: 'chat',
 	tasks: 'tasks',
@@ -364,9 +366,11 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 		const session = createSessionState();
 		if (!beginRun(record, session)) return { text: '', stopReason: 'cancelled' };
 		if (request.category === 'main') {
-			const history = this.histories.get(request.sessionId);
-			if (history) session.runContext.fileHistory = history;
-			else this.histories.set(request.sessionId, session.runContext.fileHistory);
+			const history = this.histories.get(request.sessionId) ?? session.runContext.fileHistory;
+			session.runContext.fileHistory = history;
+			this.histories.delete(request.sessionId);
+			this.histories.set(request.sessionId, history);
+			if (this.histories.size > MAXIMUM_HISTORIES) this.histories.delete([...this.histories.keys()][0]);
 		}
 
 		let response = '';
@@ -471,8 +475,12 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 	}
 
 	private emit(record: AgentRunRecord<T>, event: AgentResponseEvent): void {
-		const stamped = { ...scrub(event), seq: record.responseEvents.length };
-		record.responseEvents.push(stamped);
+		const { responseEvents } = record;
+		const last = responseEvents.at(-1);
+		const stamped = { ...scrub(event), seq: (last?.seq ?? -1) + 1 };
+		if (stamped.type === 'text_delta' && last?.type === 'text_delta' && last.agentId === stamped.agentId)
+			responseEvents[responseEvents.length - 1] = { ...stamped, delta: last.delta + stamped.delta };
+		else responseEvents.push(stamped);
 		record.request.options.streamEvent?.(stamped);
 		const waiting =
 			event.type === 'tool_permission_request'
@@ -845,6 +853,13 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 		for (const record of this.runs.values()) {
 			cancelRun(record, new DOMException('Application shutting down.', 'AbortError'));
 		}
+	}
+
+	// Whether a window has a chat at work: one it sent, or one no window sent, which it can show with a message that waits for its end.
+	runsIn(windowId: number): boolean {
+		return [...this.runs.values()].some(
+			({ request }) => request.windowId === windowId || (request.windowId === undefined && request.category === 'main')
+		);
 	}
 
 	cancelWindow(windowId: number): void {

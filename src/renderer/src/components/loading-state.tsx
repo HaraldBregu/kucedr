@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { LoaderIcon } from 'lucide-react';
+import { useNow } from '@/components/hooks/use-now';
 import { cn } from '@/lib/utils';
 
 export function LoadingState({ label = 'Thinking', startedAtMs, className }: {
@@ -8,13 +9,9 @@ export function LoadingState({ label = 'Thinking', startedAtMs, className }: {
   className?: string;
 }) {
   const [start] = useState(() => startedAtMs ?? Date.now());
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 100);
-    return () => clearInterval(timer);
-  }, []);
-  const total = Math.floor(Math.max(0, now - start) / 100) / 10;
-  const elapsed = total < 60 ? `${total.toFixed(1)}s` : `${Math.floor(total / 60)}m ${(total % 60).toFixed(1)}s`;
+  const now = useNow(true, 1000);
+  const total = Math.floor(Math.max(0, now - start) / 1000);
+  const elapsed = total < 60 ? `${total}s` : `${Math.floor(total / 60)}m ${total % 60}s`;
 
   return (
     <span className={cn('flex w-fit items-center gap-2.5 text-foreground', className)}>

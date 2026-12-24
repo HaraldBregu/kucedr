@@ -1,6 +1,6 @@
 import https from 'node:https';
 import { OpenAIRealtimeWS } from 'openai/realtime/ws';
-import { privacyTransportInstalled } from '../../../privacy/transport';
+import { privacyTransport } from '../../../privacy/installed';
 import { openaiClient } from '../../../shared/openai_client';
 import type {
 	RealtimeVoiceModelSpec,
@@ -19,7 +19,7 @@ export function createRealtimeSocket(
 	return new OpenAIRealtimeWS(
 		{
 			model: model.id,
-			...(privacyTransportInstalled ? { options: { agent: https.globalAgent } } : {}),
+			...(privacyTransport.installed ? { options: { agent: https.globalAgent } } : {}),
 		},
 		client
 	) as unknown as RealtimeVoiceSocket;

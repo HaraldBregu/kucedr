@@ -13,6 +13,8 @@ import {
 } from '../../components';
 import Summary from './Summary';
 
+const RELOAD_MS = 10_000;
+
 function formatCost(value: number, locale: string): string {
 	return value.toLocaleString(locale, {
 		style: 'currency',
@@ -56,9 +58,16 @@ export default function UsagePage(): React.JSX.Element {
 			);
 		};
 		load();
-		const unsubscribe = window.agent.onSessionsChanged(load);
+		let timer = 0;
+		const unsubscribe = window.agent.onSessionsChanged(() => {
+			timer ||= window.setTimeout(() => {
+				timer = 0;
+				load();
+			}, RELOAD_MS);
+		});
 		return () => {
 			mounted = false;
+			window.clearTimeout(timer);
 			unsubscribe();
 		};
 	}, []);

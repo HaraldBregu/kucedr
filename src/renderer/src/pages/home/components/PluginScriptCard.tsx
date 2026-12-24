@@ -9,6 +9,8 @@ export function PluginScriptCard({ tool }: { tool: AgentToolPart }): ReactElemen
 	const { loaded, byName } = usePluginScripts();
 	if (tool.state === 'output-error') return <ToolActivityGroup tools={[tool]} />;
 	const call = tool.input as { name?: unknown; input?: unknown } | undefined;
+	if (tool.state === 'output-available' && !call?.input)
+		return <ToolActivityGroup tools={[tool]} />;
 	if (tool.state !== 'output-available' || !loaded || !call?.input)
 		return <Skeleton className="h-64 w-full rounded-xl" />;
 	const script = typeof call.name === 'string' ? byName.get(call.name) : undefined;

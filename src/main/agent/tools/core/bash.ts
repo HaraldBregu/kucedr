@@ -254,7 +254,7 @@ async function runExec(
 			const follow = (chunk: string): void => {
 				registry.append(session, chunk);
 				emitOutput(`script/${sessionId}`, chunk);
-				noteOutput(sessionId, chunk);
+				noteOutput(sessionId);
 			};
 			child.stdout.on('data', follow);
 			child.stderr.on('data', follow);

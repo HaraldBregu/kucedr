@@ -75,6 +75,10 @@ export class EveryChat {
 		return activity;
 	}
 
+	runsIn(windowId: number): boolean {
+		return this.both.some((chats) => chats.runsIn(windowId));
+	}
+
 	cancelWindow(windowId: number): void {
 		for (const chats of this.both) chats.cancelWindow(windowId);
 	}

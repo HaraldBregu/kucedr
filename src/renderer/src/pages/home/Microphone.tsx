@@ -16,6 +16,7 @@ import { DICTATION_LANGUAGE_KEY, dictationLanguage } from './hooks/language';
 
 export function Microphone({ disabled }: { readonly disabled?: boolean }): ReactElement {
 	const { t } = useTranslation();
+	const [open, setOpen] = useState(false);
 	const [inputs, setInputs] = useState<MediaDeviceInfo[]>([]);
 	const [currentInput, setCurrentInput] = useState<MediaDeviceInfo | null>(null);
 	const [inputId, setInputId] = useState('default');
@@ -28,11 +29,12 @@ export function Microphone({ disabled }: { readonly disabled?: boolean }): React
 	}, []);
 
 	useEffect(() => {
+		if (!open) return;
 		void refresh().catch(() => undefined);
 		const onChange = (): void => void refresh().catch(() => undefined);
 		navigator.mediaDevices?.addEventListener('devicechange', onChange);
 		return () => navigator.mediaDevices?.removeEventListener('devicechange', onChange);
-	}, [refresh]);
+	}, [open, refresh]);
 
 	const select = (id: string): void => {
 		void window.app
@@ -49,7 +51,7 @@ export function Microphone({ disabled }: { readonly disabled?: boolean }): React
 	const defaultLabel = t('settings.system.media.microphone.systemDefault');
 
 	return (
-		<DropdownMenu onOpenChange={(open) => open && void refresh().catch(() => undefined)}>
+		<DropdownMenu open={open} onOpenChange={setOpen}>
 			<PromptInputAction tooltip={label}>
 				<DropdownMenuTrigger asChild>
 					<Button

@@ -101,7 +101,7 @@ Today's 846 ms comes on top of the embedding network call, and it blocks the mai
    - The main process sends the query vector and gets back ids and scores, so the 123 MB stays off the main heap and the UI stays responsive.
 2. **Fetch text only for the hits.** The worker returns the top ids, and one `SELECT … WHERE id IN (…)` reads their text and line ranges. Nothing else is read per query.
 3. **Warm up early.**
-   - Start loading the worker at run start whenever Knowledge is enabled. The model's first turn takes longer than the 182 ms load.
+   - Start loading the worker when a search begins, while its query is being embedded. (Until 2026-12-24 it was loaded at the start of each run and never ended, so its memory was held also in chats that did not search.)
    - Cache the configuration and manifest checks per generation instead of reading files on every query.
 4. **Cache query embeddings.** Keep the last 256 embeddings in a map keyed by provider, model and text. Repeated searches in a chat then skip the network.
 5. **Smaller results.**
@@ -209,7 +209,7 @@ Today's 846 ms comes on top of the embedding network call, and it blocks the mai
   - The worker is unref'd.
   - A request aborts with its signal.
   - A crash rejects the waiting requests, and the next search starts a new worker.
-- `warmRag()` starts the load at run start.
+- `warmRag()` starts the load when a search begins, while its query is being embedded. The worker ends after five minutes without a search.
 - `searchRag` caches up to 256 query embeddings, keyed by provider, model and text.
 - The tool result is `{ results: [{ chunkId, path, section?, lines, excerpt }], limitations, abstain }`. The path header is cut from the excerpt.
 
@@ -245,7 +245,7 @@ Today's 846 ms comes on top of the embedding network call, and it blocks the mai
 | What | Before | After |
 | --- | --- | --- |
 | Vector search, 20,000 × 1,536 | 846 ms on the main process | 18 ms in the worker; the main thread never paused more than 0.5 ms |
-| Worker warm-up at that size | — | 187 ms, once per index generation |
+| Worker warm-up at that size | — | 187 ms, once per index generation and again after five minutes without a search |
 | Keyword search, 20,000 chunks | — | 10 ms (exact code ranked first); 26 ms for four common words |
 | Text for 5 hits | Every row read | 1.8 ms |
 | Reindex, 2,000 files, nothing changed | Every file re-read and re-extracted, every row rewritten | 184 ms, no file read, no embedding request |

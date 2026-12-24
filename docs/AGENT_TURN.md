@@ -80,7 +80,7 @@ Landed on 2026-11-11:
 - **MCP hint.** A named server's tools are preloaded next to the built-ins; the hint no longer removes or hides anything, and the "<word> mcp" branch is gone.
 - **Context budget.** Results of the current turn are omitted oldest first and only while that turn does not fit. `resolveContextWindow` reads the window from the provider's live model list when the catalog has none (one lookup per provider per app run).
 - **Timeout.** Ten minutes without any event, paused while waiting on `ask`, MCP authorization or a permission prompt, and reported as `timeout`.
-- **Small ones.** Undo history is kept per main chat in memory; effort is sent to deepseek as `reasoning_effort`; provider errors with status 429 or 5xx are no longer classified as context overflow; a hook whose required boolean is off is not spawned.
+- **Small ones.** Undo history is kept in memory for the ten main chats used last; effort is sent to deepseek as `reasoning_effort`; provider errors with status 429 or 5xx are no longer classified as context overflow; a hook whose required boolean is off is not spawned.
 
 - **MCP output.** A result with no text block keeps its structure, but its base64 `data` and `blob` fields are replaced by a length note, so an image no longer fills the context.
 

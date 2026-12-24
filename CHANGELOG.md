@@ -4,6 +4,19 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Changed
+
+- Kucedr takes far less of your processor and memory. While it waits for a reply or a command runs it takes about a tenth of the processor time it did, while it writes a reply about a third, and a command left running in the background costs next to nothing. It needs about half the memory, and with many chats that no longer grows while it waits. For this a reply appears in 15 small steps a second and spinners move 8 times a second, and code gets its colours once the model pauses.
+- A long chat opens with its last 30 messages and the sidebar with its first 60 chats, and more come as you scroll. Search and the outline still reach everything. Large sheets and the charts in chats and notes load as you come near them.
+- A browser tab that nobody has looked at or used for a minute rests, as background tabs do in other browsers, until you or the assistant go back to it.
+- The bots window is closed for good a minute after you close it, unless a bot still answers in it, a terminal runs in it, something plays in it or the form of a new bot is open. Opened again, it shows the same chat and what you had not sent.
+- Undo of file changes is kept for the ten chats used last.
+
+### Fixed
+
+- While a reply is written, the chat stays exactly at its end and no longer runs a little behind.
+- After you open a search hit in the chat you are in, the next chat you open no longer marks the same words or jumps to them.
+
 ## [1.4.0] - 2026-12-24
 
 Changes since 1.3.0 (2026-12-21). On Windows, the Update button of 1.3.0 cannot install this version: download the installer from the [release page](https://github.com/HaraldBregu/kucedr/releases) and run it.

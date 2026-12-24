@@ -224,6 +224,8 @@ function PageContent(): ReactElement {
 	const [libraryPickerOpen, setLibraryPickerOpen] = useState(false);
 	const [previewsFor, setPreviewsFor] = useState<string | null>(null);
 	const { t } = useTranslation();
+	const [wholeChat, setWholeChat] = useState<string>();
+	const showWholeChat = useCallback(() => setWholeChat(chatSessionId), [chatSessionId]);
 	const [chatSearch, setChatSearch] = useState<{ query: string; position?: number; session?: string }>({ query: '' });
 	const browser = useBrowserTabs();
 	const [browserHidden, setBrowserHidden] = useState(false);
@@ -354,7 +356,7 @@ function PageContent(): ReactElement {
 			updateMode('chat');
 		};
 		const search = (event: Event): void => {
-			setChatSearch((event as CustomEvent<{ query: string; position: number }>).detail);
+			setChatSearch((event as CustomEvent<{ query: string; position: number; session: string }>).detail);
 		};
 		window.addEventListener(APP_EVENTS.openExtension, open);
 		window.addEventListener(APP_EVENTS.focusChatInput, close);
@@ -398,10 +400,23 @@ function PageContent(): ReactElement {
 	const showEmptyConversation =
 		visibleMessages.length === 0 && !agent.isLoading && !agent.historyLoading && !agent.opening;
 	const [workspaceIndex, setWorkspaceIndex] = useState<WorkspaceIndex>();
+	const staleIndexRef = useRef(true);
 	useEffect(() => {
-		if (agent.isLoading) return;
-		let active = true;
-		// ponytail: lists the whole workspace tree after every run; watch workspace changes instead if large trees get slow
+		const stale = (): void => {
+			staleIndexRef.current = true;
+		};
+		const offFiles = window.agent.onWorkspaceChanged(stale);
+		const offFolder = window.workspaces.onChanged(stale);
+		return () => {
+			offFiles();
+			offFolder();
+		};
+	}, []);
+	useEffect(() => {
+		// Read again after every run, as not every change is told, such as those in a folder that was moved.
+		if (agent.isLoading) staleIndexRef.current = true;
+		if (agent.isLoading || !staleIndexRef.current) return;
+		staleIndexRef.current = false;
 		void Promise.all([window.agent.getWorkspaceLocation(), window.agent.listWorkspaceFiles()]).then(([root, entries]) => {
 			const kinds = new Map<string, 'file' | 'directory'>();
 			const walk = (items: readonly WorkspaceTreeEntry[]): void => items.forEach((entry) => {
@@ -409,17 +424,16 @@ function PageContent(): ReactElement {
 				walk(entry.children ?? []);
 			});
 			walk(entries);
-			if (active) setWorkspaceIndex({ root, kinds });
-		}).catch(() => undefined);
-		return () => {
-			active = false;
-		};
+			setWorkspaceIndex({ root, kinds });
+		}).catch(() => {
+			staleIndexRef.current = true;
+		});
 	}, [agent.isLoading, chatSessionId]);
 	const links = useMemo(() => chatLinks(visibleMessages, workspaceIndex), [visibleMessages, workspaceIndex]);
 	useEffect(() => {
-		setChatSearch((current) => (!current.query || current.session === chatSessionId ? current : current.session === undefined ? { ...current, session: chatSessionId } : { query: '' }));
+		setChatSearch((current) => (!current.query || current.session === chatSessionId ? current : { query: '' }));
 	}, [chatSessionId]);
-	const activity = useActivity();
+	const activity = useActivity(chatSessionId);
 	const codingSessions = useMemo(() => activity.sessions.filter((session) => session.chatId === chatSessionId), [activity.sessions, chatSessionId]);
 	const sources = (links.length > 0 || codingSessions.length > 0) && !showEmptyConversation;
 	const [sourcesPopover, setSourcesPopover] = useState(false);
@@ -759,10 +773,11 @@ function PageContent(): ReactElement {
 										readOnly={agent.readOnly}
 										coding={Boolean(agent.harness)}
 										bot={agent.bot ?? startedBot}
+										all={wholeChat === chatSessionId || Boolean(chatSearch.query)}
 									/>
 									<ChatContainerScrollAnchor className="h-[calc(var(--composer-height,7rem)+3rem)]" />
 								</ChatContainerContent>
-								{chatOutline && <ChatOutline key={chatSessionId} messages={visibleMessages} />}
+								{chatOutline && <ChatOutline key={chatSessionId} messages={visibleMessages} onAll={showWholeChat} />}
 								<div className="pointer-events-none absolute inset-x-0 bottom-[calc(var(--composer-height,7rem)+0.75rem)] z-30 px-4">
 									<div className="mx-auto flex w-full max-w-4xl justify-center">
 										<ScrollButton

@@ -101,7 +101,9 @@ keeps tasks by id on update, and rejects task ids on create and unknown ids on u
   harness model or chat model (voice model for a voice bot) with its effort, and for a harness bot its permissions (Ask first, or Allow edits and commands), saving each change to the bot at once (`bots/Engine.tsx`). A new bot is made in the workspace picked in its form. Its prompt has the attachment, dictation, model and usage buttons of the main chat; files are
   attached from the Library or the computer, not by drop or paste. Typing `/` opens the slash menu
   of the main chat; a settings page chosen there opens in the main window. Choosing a bot moves
-  the window to that bot's workspace. Closing the window hides it, so a running reply goes on.
+  the window to that bot's workspace. Closing the window hides it, so a running reply goes on. A minute
+  later it is closed for good, unless a chat or a terminal runs in it, something plays in it or a new bot's
+  form is open; opened again, it shows the same chat with what was not sent.
 - **Running sessions.** A bot item in the bots window and in the main window's bot list shows how
   many sessions the bot has at work next to its spinner (`status.count`, set by `markBot`; see
   `pages/home/bots/running.ts`). A chat at work shimmers in the bots window's details sidebar, as in

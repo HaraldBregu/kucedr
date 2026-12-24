@@ -14,7 +14,7 @@ export interface HeldPty {
 	readonly pid: number;
 	readonly cols: number;
 	readonly rows: number;
-	readonly buffer: string;
+	buffer: string;
 	readonly meta: unknown;
 }
 
@@ -88,6 +88,16 @@ export class AgentsDaemon {
 			throw error;
 		});
 		return this.connecting;
+	}
+
+	runs(): Promise<boolean> {
+		return this.reach(path.join(this.folder, `${this.name}.sock`)).then(
+			(socket) => {
+				socket.destroy();
+				return true;
+			},
+			() => false
+		);
 	}
 
 	// Everything that hears the daemon's programs is set up: what it kept for the app comes now, in order; done once it all has.
@@ -223,6 +233,7 @@ export class AgentsDaemon {
 			socket.on('data', (chunk: string) => {
 				if (this.closed) return;
 				rest += chunk;
+				if (!chunk.includes('\n')) return;
 				for (let end = rest.indexOf('\n'); end !== -1; end = rest.indexOf('\n')) {
 					const message = JSON.parse(rest.slice(0, end)) as Message;
 					rest = rest.slice(end + 1);

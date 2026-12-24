@@ -34,12 +34,14 @@ import { useSpaces } from '@/spaces/context';
 import { ChatFinder } from './Finder';
 import { Spaces } from './Spaces';
 import { Bots } from './bots/Bots';
+import { Rows } from './Rows';
 import { ChatIcon } from './bots/Kind';
 import { stored } from './stored';
 import { transcript } from './transcript';
 import { APP_EVENTS } from '@/lib/events';
 
 const SESSION_MIME = 'application/x-chat-session';
+const syncedCategories = new Map<string, string | null>();
 
 interface ChatCategory {
 	readonly id: string;
@@ -121,15 +123,15 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 		if (categoriesLoaded) void window.agent.setCategories({ categories, assignments, collapsed }).catch(() => undefined);
 	}, [categoriesLoaded, categories, assignments, collapsed]);
 	useEffect(() => localStorage.setItem(scoped('chat-hidden-groups'), JSON.stringify(hidden)), [hidden]);
-	const syncedCategories = useRef<Record<string, string | null>>({});
 	useEffect(() => {
+		if (!categoriesLoaded) return;
 		for (const session of sessions) {
 			const name = categories.find((category) => category.id === assignments[session.id])?.name ?? null;
-			if (syncedCategories.current[session.id] === name) continue;
-			syncedCategories.current[session.id] = name;
-			void window.agent.categorizeSession(session.id, name).catch(() => delete syncedCategories.current[session.id]);
+			if (syncedCategories.get(session.id) === name) continue;
+			syncedCategories.set(session.id, name);
+			void window.agent.categorizeSession(session.id, name).catch(() => syncedCategories.delete(session.id));
 		}
-	}, [sessions, categories, assignments]);
+	}, [categoriesLoaded, sessions, categories, assignments]);
 
 	useEffect(() => {
 		let active = true;
@@ -357,7 +359,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 		setSessionTitle?.(result.title.trim() || t('settings.chatHistory.untitled'), result.id);
 		navigate('/home');
 		window.dispatchEvent(new Event(APP_EVENTS.showChat));
-		window.dispatchEvent(new CustomEvent(APP_EVENTS.searchChat, { detail: { query: search.trim(), position: result.position } }));
+		window.dispatchEvent(new CustomEvent(APP_EVENTS.searchChat, { detail: { query: search.trim(), position: result.position, session: result.id } }));
 	};
 
 	const pinnedSessions = activeSessions.filter((session) => session.pinned);
@@ -725,6 +727,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 							variant="ghost"
 							size="icon-xs"
 							aria-label={session.pinned ? t('common.unpin', 'Unpin') : t('common.pin', 'Pin')}
+							title={session.pinned ? t('common.unpin', 'Unpin') : t('common.pin', 'Pin')}
 							onClick={() => togglePin([session])}
 						>
 							{session.pinned ? <PinOff /> : <Pin />}
@@ -734,6 +737,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 							variant="ghost"
 							size="icon-xs"
 							aria-label={t('common.more', 'More')}
+							title={t('common.more', 'More')}
 							onClick={openMenu}
 						>
 							<MoreVertical />
@@ -881,7 +885,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 						'pinned',
 						t('settings.chatHistory.pinned', 'Pinned'),
 						<nav aria-label={t('settings.chatHistory.pinned', 'Pinned')}>
-							<ul className="flex min-w-0 flex-col gap-1">{pinnedSessions.map(renderSession)}</ul>
+							<Rows items={pinnedSessions} row={renderSession} />
 						</nav>,
 						{ sessions: pinnedSessions }
 					)}
@@ -896,7 +900,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 									{t('settings.chatHistory.emptyCategory', 'Drag chats here')}
 								</p>
 							) : (
-								<ul className="flex min-w-0 flex-col gap-1">{categorySessions.map(renderSession)}</ul>
+								<Rows items={categorySessions} row={renderSession} />
 							)}
 						</nav>,
 						{ drop: category.id, sessions: categorySessions }
@@ -930,9 +934,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 					</p>
 				) : (
 					<nav aria-label={t('settings.chatHistory.title')}>
-						<ul className="flex min-w-0 flex-col gap-1">
-							{recentSessions.map(renderSession)}
-						</ul>
+						<Rows items={recentSessions} row={renderSession} />
 					</nav>
 				)}
 					</>,

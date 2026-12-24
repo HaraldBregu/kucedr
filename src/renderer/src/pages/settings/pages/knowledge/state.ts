@@ -58,34 +58,37 @@ export default function useKnowledge() {
 			mounted.current = false;
 		};
 	}, [load]);
+	const running = indexing || status?.running === true;
 	useEffect(() => {
 		if (!configuration) return;
 		let cancelled = false;
-		const timer = window.setInterval(() => {
-			if (savingRef.current) return;
-			const currentRevision = revision.current;
-			void Promise.all([window.agent.ragGetConfiguration(), window.agent.ragGetStatus()]).then(
-				([nextConfiguration, nextStatus]) => {
-					if (cancelled || currentRevision !== revision.current) return;
-					setStatus(nextStatus);
-					setStatusError(null);
-					if (JSON.stringify(nextConfiguration) !== JSON.stringify(configuration)) {
-						setConfiguration(nextConfiguration);
-						setMatches(null);
+		const timer = window.setInterval(
+			() => {
+				if (savingRef.current) return;
+				const currentRevision = revision.current;
+				void Promise.all([window.agent.ragGetConfiguration(), window.agent.ragGetStatus()]).then(
+					([nextConfiguration, nextStatus]) => {
+						if (cancelled || currentRevision !== revision.current) return;
+						setStatus(nextStatus);
+						setStatusError(null);
+						if (JSON.stringify(nextConfiguration) !== JSON.stringify(configuration)) {
+							setConfiguration(nextConfiguration);
+							setMatches(null);
+						}
+					},
+					(failure) => {
+						if (!cancelled && currentRevision === revision.current)
+							setStatusError(getErrorMessage(failure, t('settings.knowledge.loadError')));
 					}
-				},
-				(failure) => {
-					if (!cancelled && currentRevision === revision.current)
-						setStatusError(getErrorMessage(failure, t('settings.knowledge.loadError')));
-				}
-			);
-		}, 2_000);
+				);
+			},
+			running ? 2_000 : 10_000
+		);
 		return () => {
 			cancelled = true;
 			window.clearInterval(timer);
 		};
-	}, [configuration, t]);
-	const running = indexing || status?.running === true;
+	}, [configuration, running, t]);
 	const disabled = loading || saving || running || searching;
 	const selectedEmbeddingModel = embeddingModels.find(
 		(model) =>

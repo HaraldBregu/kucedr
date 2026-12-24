@@ -1589,9 +1589,10 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		const { id, sessions } = currentWorkspace();
 		const working = new Set([...botLoops.values()].flat().map((loop) => loop.session));
 		return this.listed('main', listSessions(sessions, 'main', id, bot ?? true, this.ids()), (session) => {
-			if (bot && sessionBot(sessions, session)?.id !== bot) return undefined;
+			const owner = sessionBot(sessions, session)?.id;
+			if (bot && owner !== bot) return undefined;
 			const delegatedBy = delegatedSessions.get(session);
-			return delegatedBy ? { delegatedBy } : {};
+			return { ...(owner ? { bot: owner } : {}), ...(delegatedBy ? { delegatedBy } : {}) };
 		}).map((chat) => (working.has(chat.id) ? { runStatus: 'running', ...chat } : chat));
 	}
 

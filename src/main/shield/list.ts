@@ -25,6 +25,7 @@ export function list(): { block: Hosts; allow: Hosts } {
 	if (hosts) return hosts;
 	const block: Hosts = new Map();
 	const allow: Hosts = new Map();
+	const sets = new Map<string, Set<string>>();
 	const text = ['easyprivacy.txt', 'easylist.txt', 'easylist-cookie.txt']
 		.map((name) => readFileSync(path.join(resourceRoot(), 'resources/shield', name), 'utf8'))
 		.join('\n');
@@ -37,7 +38,10 @@ export function list(): { block: Hosts; allow: Hosts } {
 		if (kinds.length + without.length !== options.length || (kinds.length && without.length)) continue;
 		const applies = kinds.length ? kinds : KINDS.filter((kind) => !without.includes(`~${kind}`));
 		const target = rule[1] ? allow : block;
-		target.set(rule[2], new Set([...(target.get(rule[2]) ?? []), ...applies]));
+		const all = [...new Set([...(target.get(rule[2]) ?? []), ...applies])].sort();
+		const set = sets.get(all.join()) ?? new Set(all);
+		sets.set(all.join(), set);
+		target.set(rule[2], set);
 	}
 	if (block.size === 0) throw new Error('The tracker list is empty.');
 	hosts = { block, allow };

@@ -155,7 +155,7 @@ export interface BotsApi {
 	// Marks a chat that has not started yet as belonging to the bot; with program, a terminal chat run by that coding agent's
 	// program, listed at once.
 	start(id: string, sessionId: string, program?: TerminalProgram): Promise<void>;
-	sessions(id: string): Promise<AgentSessionSummary[]>;
+	sessions(id?: string): Promise<AgentSessionSummary[]>;
 	// Starts one of the bot's background tasks now.
 	run(id: string, task: string): Promise<void>;
 	// Where a saved webhook task takes its requests on this computer, with its secret.

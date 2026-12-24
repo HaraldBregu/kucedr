@@ -75,6 +75,7 @@ import { browserSources, foundApps, foundProfiles } from '../browser/sources';
 import { importSignIns } from '../browser/signins';
 import { carryOver, oldAgentProfile } from '../browser/carry';
 import { suggest } from '../browser/suggest';
+import { restTabs } from '../browser/rest';
 import { wake } from '../browser/wake';
 import type { AppRegistry } from '../apps/app_registry';
 import type { EventBus } from '../event_bus';
@@ -155,6 +156,7 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 				if (tab.route === 'direct' && tab.host === focused && !tab.view.webContents.isDestroyed() && !(tab.chat && acting.has(tab.chat)))
 					void workspaceScope.run(tab.workspace, () => pollAutofill(tab));
 		}, 250).unref();
+		setInterval(restTabs, 30_000).unref();
 
 		let pending: NodeJS.Timeout | undefined;
 		const broadcast = (): void => {

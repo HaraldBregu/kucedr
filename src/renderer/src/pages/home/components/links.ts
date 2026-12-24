@@ -1,5 +1,5 @@
 import type { BrowserRoute } from '../../../../../shared/browser';
-import type { HomeChatMessage } from '../context/state';
+import type { AgentToolPart, HomeChatMessage } from '../context/state';
 import { generatedMedia } from './media';
 
 type Route = Exclude<BrowserRoute, 'direct'>;
@@ -15,6 +15,8 @@ type Tabs = Map<unknown, Route | undefined>;
 
 const none: Tabs = new Map();
 const cache = new WeakMap<HomeChatMessage, { workspace: WorkspaceIndex | undefined; before: Tabs; tabs: Tabs; links: ChatLink[] }>();
+// What was found in a tool call; the browser's depends on the tabs before it, so it is not kept.
+const scanned = new WeakMap<AgentToolPart, { workspace: WorkspaceIndex | undefined; links: Map<string, ChatLink> }>();
 const LINK =/\[([^\]]+)\]\((https?:\/\/[^\s)\\]+)\)|https?:\/\/[^\s<>()[\]"'`\\]+/g;
 const MENTION = /`([^`\n]+)`|\]\(([^)\s]+)\)/g;
 
@@ -100,15 +102,21 @@ export function chatLinks(messages: readonly HomeChatMessage[], workspace?: Work
 			if (message.role === 'agent') {
 				for (const { paths } of generatedMedia(message.tools)) for (const path of paths) add(links, asset(path));
 				for (const tool of message.tools) {
+					const kept = scanned.get(tool);
+					if (kept && kept.workspace === workspace) {
+						for (const link of kept.links.values()) add(links, link);
+						continue;
+					}
+					const own = new Map<string, ChatLink>();
 					const input = tool.input as { path?: unknown; action?: unknown; targetId?: unknown; route?: unknown } | undefined;
 					const result = output(tool.output) as { path?: unknown; targetId?: unknown; route?: unknown; tabs?: unknown } | undefined;
-					add(links, item(input?.path, workspace) ?? item(result?.path, workspace));
+					add(own, item(input?.path, workspace) ?? item(result?.path, workspace));
 					let route: Route | undefined;
 					if (tool.type === 'use_web_browser') {
 						if (Array.isArray(result?.tabs))
 							for (const tab of result.tabs as { targetId?: unknown; url?: unknown; route?: unknown }[]) {
 								tabs.set(tab.targetId, named(tab.route));
-								if (typeof tab.url === 'string') for (const match of tab.url.matchAll(LINK)) add(links, web(match, '', true, named(tab.route)));
+								if (typeof tab.url === 'string') for (const match of tab.url.matchAll(LINK)) add(own, web(match, '', true, named(tab.route)));
 							}
 						else {
 							const seen = named(result?.route);
@@ -119,8 +127,10 @@ export function chatLinks(messages: readonly HomeChatMessage[], workspace?: Work
 					}
 					for (const value of [tool.input, tool.output ?? tool.outputText]) {
 						const text = typeof value === 'string' ? value : (JSON.stringify(value) ?? '');
-						for (const match of text.matchAll(LINK)) add(links, web(match, '', true, route));
+						for (const match of text.matchAll(LINK)) add(own, web(match, '', true, route));
 					}
+					if (tool.type !== 'use_web_browser') scanned.set(tool, { workspace, links: own });
+					for (const link of own.values()) add(links, link);
 				}
 			}
 			for (const line of message.content.split('\n')) {

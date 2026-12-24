@@ -138,7 +138,6 @@ import { deleteWorkspaceDirectory } from './directory';
 import { writeWorkspaceMarkdown } from './markdown';
 import { writeWorkspaceFile } from './write';
 import { duplicateWorkspaceFile } from './duplicate';
-import { archiveWorkspaceEntry } from './archive';
 import { readWorkspaceTextFile } from './text';
 import { moveWorkspaceEntry } from './move';
 import { transferWorkspaceEntry } from './transfer';
@@ -1131,6 +1130,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 				async (entryPath: unknown, action: unknown): Promise<string> => {
 					const normalizedEntryPath = optionalTrimmedString(entryPath);
 					if (!normalizedEntryPath) throw new Error('Invalid workspace file path.');
+					const { archiveWorkspaceEntry } = await import('./archive');
 					if (action === 'export-downloads' || action === 'export-choose') {
 						let exportDirectory = app.getPath('downloads');
 						if (action === 'export-choose') {

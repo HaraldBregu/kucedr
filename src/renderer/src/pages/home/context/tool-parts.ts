@@ -11,7 +11,6 @@ export type AgentToolPart = ToolPart & {
 	toolCallId: string;
 	status?: AgentToolCallStatus;
 	outputTokens?: number;
-	startedAtMs?: number;
 	sent?: readonly string[];
 	grant?: 'timed' | 'standing';
 };
@@ -32,7 +31,6 @@ function createAgentToolPart(toolCallId: string, patch: AgentToolPartPatch): Age
 		errorText: patch.errorText,
 		status: patch.status,
 		outputTokens: patch.outputTokens,
-		startedAtMs: patch.startedAtMs,
 		sent: patch.sent,
 		grant: patch.grant,
 	};
@@ -57,8 +55,7 @@ export function updateAgentToolPart(
 export function applyAgentResponseEventToTools(
 	tools: readonly AgentToolPart[],
 	event: AgentResponseEvent,
-	outputTokens?: number,
-	receivedAtMs?: number
+	outputTokens?: number
 ): AgentToolPart[] | undefined {
 	switch (event.type) {
 		case 'capability_resolution_start':
@@ -103,7 +100,6 @@ export function applyAgentResponseEventToTools(
 				iteration: event.iteration,
 				input: mainCall(event.toolName, event.input).input,
 				inputText: event.argsText,
-				startedAtMs: receivedAtMs,
 			});
 		case 'tool_call_result': {
 			if (event.toolName === TOOL_SEARCH_ID) return undefined;

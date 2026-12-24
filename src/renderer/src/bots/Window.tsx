@@ -37,6 +37,7 @@ export function Window(): ReactElement {
 
 	useEffect(() => {
 		void window.agent.viewSession(sessionId ?? null).catch(() => undefined);
+		if (sessionId) localStorage.setItem('bots-window-chat', sessionId);
 	}, [sessionId]);
 
 	return (

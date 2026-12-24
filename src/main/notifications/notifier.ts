@@ -51,13 +51,11 @@ export function createNotifier(deps: {
 			// ponytail: a click does nothing when every window is closed; reopen through the window factory if that matters
 			notification.on('click', () => {
 				const main = (window: BrowserWindow | null): boolean =>
-					!transientContents.has(window?.webContents.id ?? -1);
+					window !== null && !transientContents.has(window.webContents.id);
 				const window =
-					BrowserWindow.fromId(
-						signal.windowId ??
-							[...views.keys()].findLast((id) => main(BrowserWindow.fromId(id))) ??
-							-1
-					) ?? BrowserWindow.getAllWindows().find(main);
+					BrowserWindow.fromId(signal.windowId ?? -1) ??
+					BrowserWindow.fromId([...views.keys()].findLast((id) => main(BrowserWindow.fromId(id))) ?? -1) ??
+					BrowserWindow.getAllWindows().find(main);
 				if (!window) return;
 				window.show();
 				window.focus();

@@ -2,6 +2,7 @@ import { existsSync, realpathSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { BrowserWindow, dialog, shell } from 'electron';
+import type { AgentSessionSummary } from '../../shared/agent_types';
 import type { BotChange, BotInput } from '../../shared/bot';
 import { AgentChannels, BotChannels } from '../../shared/ipc_channels_definitions';
 import { terminalPrograms, type TerminalProgram } from '../../shared/terminal';
@@ -59,11 +60,13 @@ export class BotsIpc {
 		});
 		registerQueryWithEvent(BotChannels.all, (event) => {
 			trusted.assert(event);
+			const listed = new Map<string, AgentSessionSummary[]>();
 			return listBots().flatMap((bot) => {
 				try {
 					const workspace = resolveWorkspace(bot.workspace ?? DEFAULT_WORKSPACE);
-					const chats = workspaceScope.run(workspace, () => bots.listSessions(bot.id));
-					return [{ bot, chats: chats.filter((chat) => !chat.delegatedBy) }];
+					const chats = listed.get(workspace.id) ?? workspaceScope.run(workspace, () => bots.listSessions());
+					listed.set(workspace.id, chats);
+					return [{ bot, chats: chats.filter((chat) => chat.bot === bot.id && !chat.delegatedBy) }];
 				} catch {
 					// Its workspace is gone, so the bot cannot be talked to.
 					return [];
@@ -153,7 +156,7 @@ export class BotsIpc {
 			const result = await (window ? dialog.showOpenDialog(window, options) : dialog.showOpenDialog(options));
 			return result.canceled ? undefined : result.filePaths[0];
 		});
-		registerQueryWithEvent(BotChannels.sessions, (event, id: string) => {
+		registerQueryWithEvent(BotChannels.sessions, (event, id?: string) => {
 			trusted.assert(event);
 			return bots.listSessions(id);
 		});

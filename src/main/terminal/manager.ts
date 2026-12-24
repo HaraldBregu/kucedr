@@ -37,12 +37,13 @@ export type PtySpawn = (
 
 const maximumSessions = 32;
 const outputInterval = 16;
+const outputPause = 50;
 const outputFlushLength = 64 * 1024;
 const forceKillDelay = 3000;
 const redrawDelay = 300;
 // How much of the end of its output is told of a program that failed.
 const lastOutput = 300;
-// ponytail: a bot chat replays only its last MiB of output (string length, not bytes), so a window that opens it later misses
+// ponytail: a bot chat replays at most its last MiB of output (string length, not bytes), so a window that opens it later misses
 // what came before; a full-screen program shows its screen again from the redraw on attach.
 const maximumBuffer = 1024 * 1024;
 
@@ -210,6 +211,10 @@ export class PtyManager {
 		if (!session.viewers.size) this.left?.(id);
 	}
 
+	shells(ownerId: number): boolean {
+		return [...this.sessions.values()].some((session) => !session.session && this.viewer(session, ownerId));
+	}
+
 	// Whether a window shows the session: any, or the one given.
 	watched(id: string, viewerId?: number): boolean {
 		return [...(this.sessions.get(id)?.viewers ?? [])].some((viewer) => !viewer.isDestroyed() && (viewerId ?? viewer.id) === viewer.id);
@@ -246,6 +251,7 @@ export class PtyManager {
 	}
 
 	private async takeOn(daemon: AgentsDaemon, locked: boolean): Promise<void> {
+		if (!(await daemon.runs())) return;
 		const ptys = await daemon.connect();
 		// Heard from now on, so none is missed while another is set up.
 		const held = ptys.map((item) => ({ item, kept: item.meta as Kept, process: daemon.pty(item.id, item.pid) }));
@@ -266,6 +272,7 @@ export class PtyManager {
 				held: true,
 				buffer: scrub(item.buffer),
 			});
+			item.buffer = '';
 			// The daemon tells again what is not answered, and an exit nobody hears.
 			if (untold) {
 				runners.set(untold.id, () => new Promise(() => undefined));
@@ -427,7 +434,12 @@ export class PtyManager {
 			if (pending.data.length >= outputFlushLength) this.flush(session);
 			return;
 		}
-		this.output.set(session.id, { data, timer: setTimeout(() => this.flush(session), outputInterval) });
+		const wait = Date.now() - (session.flushed ?? 0) < outputPause ? outputInterval * 2 : outputInterval;
+		const timer = setTimeout(() => {
+			session.flushed = Date.now();
+			this.flush(session);
+		}, wait);
+		this.output.set(session.id, { data, timer });
 	}
 
 	private flush(session: TerminalSession): void {
@@ -439,7 +451,7 @@ export class PtyManager {
 		if (this.sessions.get(session.id) !== session) return;
 		if (session.buffer !== undefined) {
 			session.buffer += data;
-			const cut = session.buffer.length - maximumBuffer;
+			const cut = session.buffer.length > maximumBuffer ? session.buffer.length - maximumBuffer * 0.75 : 0;
 			if (cut > 0) {
 				// At a line, or else at a sequence, so the replay does not start inside one; the modes set in what goes are kept.
 				// ponytail: with neither after the cut, it cuts where it is.

@@ -11,6 +11,8 @@ const cloudEnv = { ...loadEnv('production', __dirname, 'SUPABASE_'), ...process.
 
 export default defineConfig({
 	main: {
+		// V8 keeps a file with any other character at two bytes each.
+		esbuild: { charset: 'ascii' },
 		// Inline cloud config from the build environment, falling back to the root
 		// .env file so packaged builds (which never read .env) stay configured.
 		define: {
@@ -72,6 +74,7 @@ export default defineConfig({
 		},
 	},
 	renderer: {
+		esbuild: { charset: 'ascii' },
 		// Keep Vite's dep pre-bundling cache outside the OneDrive-synced project
 		// tree, otherwise OneDrive locks node_modules/.vite/deps files and Vite
 		// fails to unlink them on startup (EBUSY: resource busy or locked).
@@ -122,12 +125,15 @@ export default defineConfig({
 			},
 		],
 		build: {
+			minify: 'esbuild',
 			rollupOptions: {
 				input: {
 					index: resolve(__dirname, 'src/renderer/index.html'),
 					app: resolve(__dirname, 'src/renderer/app.html'),
 					bots: resolve(__dirname, 'src/renderer/bots.html'),
 				},
+				// Its regular expressions hold characters that would keep the large file it lands in at two bytes each.
+				output: { manualChunks: (id) => (id.includes('/@tiptap/') ? 'tiptap' : undefined) },
 			},
 		},
 	},

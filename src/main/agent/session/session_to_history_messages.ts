@@ -43,7 +43,6 @@ export function toHistoryMessages(message: Message): AgentHistoryMessage[] {
 				toolUseId: toolCall.id,
 				isError,
 				status: isError ? 'error' : 'ok',
-				output,
 			});
 		}
 		return messages;

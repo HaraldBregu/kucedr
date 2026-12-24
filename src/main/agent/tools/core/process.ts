@@ -42,9 +42,11 @@ class SessionRegistry {
 	private readonly children = new Map<ChildProcess, ExecutionScope>();
 
 	register(session: ProcessSession): ProcessSession {
-		const finished = [...this.sessions.values()].filter((existing) => existing.exited &&
-			existing.scope.sessionId === session.scope.sessionId);
-		for (const stale of finished.slice(0, -MAX_FINISHED_SESSIONS)) this.sessions.delete(stale.id);
+		const finished = [...this.sessions.values()].filter((existing) => existing.exited);
+		const own = finished.filter((existing) => existing.scope.sessionId === session.scope.sessionId);
+		const seen = finished.filter((existing) => existing.seen);
+		for (const stale of [...own.slice(0, -MAX_FINISHED_SESSIONS), ...seen.slice(0, -MAX_FINISHED_SESSIONS)])
+			this.sessions.delete(stale.id);
 		this.sessions.set(session.id, session);
 		return session;
 	}

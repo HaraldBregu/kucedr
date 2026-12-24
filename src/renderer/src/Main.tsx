@@ -5,8 +5,10 @@ import { loadModels } from './lib/providers';
 import './i18n';
 import './index.css';
 import { IS_MAC } from '@/lib/platform';
+import { stepAnimations } from '@/lib/motion';
 
 document.documentElement.classList.toggle('native-window-corners', IS_MAC);
+stepAnimations();
 
 const rootElement = document.getElementById('root');
 

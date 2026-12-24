@@ -40,7 +40,6 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { useNow } from '@/components/hooks/use-now';
 import { cn } from '@/lib/utils';
 import { formatDuration } from './duration';
 import { McpIcon } from './mcp';
@@ -62,7 +61,6 @@ export type ToolPart = {
 	toolCallId?: string;
 	errorText?: string;
 	outputTokens?: number;
-	startedAtMs?: number;
 };
 
 export type ToolProps = {
@@ -302,16 +300,6 @@ function Tool({
 	const output = toolPart.output ?? toolPart.outputText;
 	const triggerLabel = label ?? toolPart.type;
 	const kindIcon = toolIcon(toolPart);
-	const isExecuting =
-		toolPart.durationMs === undefined &&
-		toolPart.startedAtMs !== undefined &&
-		(state === 'input-streaming' || state === 'input-available');
-	const now = useNow(isExecuting);
-	const displayDurationMs =
-		toolPart.durationMs ??
-		(isExecuting && toolPart.startedAtMs !== undefined
-			? Math.max(0, now - toolPart.startedAtMs)
-			: undefined);
 	const streamingTokens =
 		state === 'input-streaming' ? estimateTokens(toolPart.inputText?.length ?? 0) : 0;
 	const displayTokens = streamingTokens > 0 ? streamingTokens : toolPart.outputTokens;
@@ -359,7 +347,7 @@ function Tool({
 											<StatusIcon state={state} />
 											{state === 'input-streaming' || state === 'input-available'
 												? verb
-												: displayDurationMs !== undefined && formatDuration(displayDurationMs)}
+												: toolPart.durationMs !== undefined && formatDuration(toolPart.durationMs)}
 										</>
 									)}
 								</span>

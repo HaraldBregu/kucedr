@@ -22,6 +22,7 @@ import { prepare, VPN_DOWN, vpnBroken } from './prepare';
 import { answerDownload } from './release';
 import { disguise } from './disguise';
 import { attachFrames } from './frames';
+import { focus } from './focus';
 import { free } from './free';
 import { gesture } from './gesture';
 import { kin } from './kin';
@@ -95,6 +96,8 @@ export function createTab(
 		order: ++pane.order,
 		position: ++pane.position,
 		workspace,
+		used: Date.now(),
+		resting: false,
 		guest: guest !== undefined,
 	};
 	// Saved passwords and form history are offered in direct tabs only, frames included.
@@ -109,12 +112,8 @@ export function createTab(
 	});
 	const routed = (): boolean => isPrivacyEnabled() || route === 'tor' || route === 'proxy' || route === 'vpn';
 	contents.setWebRTCIPHandlingPolicy(webrtc(routed()));
-	const emulateFocus = (): void =>
-		void contents.debugger
-			.sendCommand('Emulation.setFocusEmulationEnabled', { enabled: true })
-			.catch(() => undefined);
-	emulateFocus();
-	contents.on('devtools-closed', emulateFocus);
+	focus(tab);
+	contents.on('devtools-closed', () => focus(tab));
 	contents.setVisualZoomLevelLimits(1, PINCH_MAX).catch(() => undefined);
 	const crowded = (): boolean => workspaceScope.run(workspace, workspaceTabs).length >= TABS_MAX;
 	contents.setWindowOpenHandler(({ url, disposition, referrer }) => {

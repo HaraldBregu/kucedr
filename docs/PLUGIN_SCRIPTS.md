@@ -102,7 +102,7 @@ Rules:
 - **`src/main/plugins/scripts/`** (one function per file):
   - `plugin_script_read.ts`: zod validation of `manifest.json` and checking that its entry and instructions exist.
   - `plugin_script_list.ts`: `pluginScripts()` reads every enabled plugin's scripts through `pluginDirs('scripts')`, skipping duplicate names.
-  - `plugin_script_render.ts`: `renderPluginScript(name, input, theme)` spawns the script as described above and caches results in memory by name, input and theme.
+  - `plugin_script_render.ts`: `renderPluginScript(name, input, theme)` spawns the script as described above and caches the last 30 results in memory by name, input and theme.
 - **`plugins_validate_contents.ts`**: for each `scripts/<id>`, `manifest.json` must be valid and `metadata.entry` and `metadata.instructions` must exist.
 - **IPC** (channel definitions, preload and `src/main/ipc/plugins.ts`):
   - `plugins:scripts` returns `{ name, title, author?, version, category, fence?, height, plugin }[]`.

@@ -12,7 +12,7 @@ export function claimsOf(markdown: string): Claim[] {
 	return markdown
 		.split('\n')
 		.filter((line) => !/^\s*(#|```|\|?\s*-{3,})/.test(line))
-		.flatMap((line) => line.replace(/^\s*([-*+]|\d+\.)\s+/, '').split(/(?<=[.!?](?:\s*\[capture:[\w-]+\])*)\s+(?=[A-Z0-9"“(])/))
+		.flatMap((line) => line.replace(/^\s*([-*+]|\d+\.)\s+/, '').split(/(?<=[.!?](?:\s*\[capture:[\w-]+\])*)\s+(?=[A-Z0-9"\u201c(])/))
 		.map((sentence) => ({
 			text: sentence.replace(CITE, '').replace(/[*_`|]/g, '').replace(/\s+([.!?,;:])/g, '$1').replace(/\s+/g, ' ').trim(),
 			captures: [...sentence.matchAll(CITE)].map((match) => match[1]),

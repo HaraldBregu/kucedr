@@ -64,6 +64,9 @@ export const watchers = new Set<() => void>();
 // After how long a command's end is worth a notice, and until when a shell that ends has not really started.
 const attention = 30_000;
 const settling = 2_000;
+// Output that asks the terminal something: the program waits for the answer.
+// eslint-disable-next-line no-control-regex
+const asks = /\x1b(?:\[[?>=]?[\d;]*\$?[cnpqtu]|\][\d;]*\?|P\$q)/;
 
 // The terminal of a chat, shown in host and known by the chat id. A bot chat's program runs in main: it keeps running when
 // the window stops showing it or closes, unless it was opened only to read, and a window that opens it while it runs draws
@@ -336,10 +339,30 @@ export function liveTerminal(
 	});
 	// Output that comes before the create answers waits, so a running program's replay is drawn before it.
 	let held: string | undefined = '';
+	let seen = false;
+	let unseen = '';
+	let later: ReturnType<typeof setTimeout> | undefined;
+	const catchUp = (): void => {
+		clearTimeout(later);
+		later = undefined;
+		const text = unseen;
+		unseen = '';
+		try {
+			// eslint-disable-next-line no-control-regex
+			term.write(text.replace(/\x1b\[\?2026h([^]*?)\x1b\[\?2026l/g, '$1'));
+		} catch {
+			// Too much waits to be drawn already, so the terminal refuses this.
+		}
+	};
 	const offData = window.terminalAPI.onData((event) => {
 		if (event.id !== id) return;
-		if (held === undefined) term.write(event.data);
-		else held += event.data;
+		if (held !== undefined) {
+			held += event.data;
+			return;
+		}
+		unseen += event.data;
+		if (seen || unseen.length > 65_536 || asks.test(event.data)) catchUp();
+		else later ??= setTimeout(catchUp, 500);
 	});
 	// What is known of the shell once it runs.
 	const settled = (created: TerminalSessionInfo): void => {
@@ -349,6 +372,7 @@ export function liveTerminal(
 	};
 	const offExit = window.terminalAPI.onExit((event) => {
 		if (event.id !== id) return;
+		catchUp();
 		if (start.program && id === start.session && !event.signal) {
 			id = crypto.randomUUID();
 			const shell = id;
@@ -389,13 +413,15 @@ export function liveTerminal(
 	let started = false;
 	let settle: ReturnType<typeof setTimeout> | undefined;
 	const sized = (): void => {
-		if (element.clientWidth === 0 || element.clientHeight === 0) return;
+		seen = element.clientWidth > 0 && element.clientHeight > 0;
+		if (!seen) return;
+		catchUp();
 		if (started) {
 			// One resize once the size settles, so a sliding panel does not redraw the program at every width it passes. It is
 			// sent even when the size is the same, so the program takes this window's size again after another window's.
 			clearTimeout(settle);
 			settle = setTimeout(() => {
-				if (replaying) return;
+				if (replaying || !seen) return;
 				room(term, fit.proposeDimensions()?.cols ?? term.cols, () => fit.fit());
 				window.terminalAPI.resize({ id, cols: term.cols, rows: term.rows });
 			}, 100);
@@ -446,6 +472,7 @@ export function liveTerminal(
 		closed = kill;
 		if (shown.get(start.session) === live) shown.delete(start.session);
 		clearTimeout(settle);
+		clearTimeout(later);
 		observer.disconnect();
 		retheme.disconnect();
 		input.dispose();

@@ -114,7 +114,12 @@ try {
 const services = bootstrapServices();
 const { eventBus, appState, windowFactory, logger, windowContextManager, agentService, botHarness, chats, realtimeVoiceManager } = services;
 const mainWindow = new Main(appState, windowFactory, windowContextManager);
-const botsWindow = new BotsWindow(appState, windowFactory, windowContextManager);
+const botsWindow = new BotsWindow(
+	appState,
+	windowFactory,
+	windowContextManager,
+	(win) => win.webContents.isCurrentlyAudible() || chats.runsIn(win.id) || services.terminalManager.shells(win.webContents.id)
+);
 const openBots = (): void => (isLocked() ? mainWindow.showOrCreate() : botsWindow.show());
 privacyChanged.on('change', (state) => eventBus.broadcast(AppChannels.privacyChanged, state));
 lockChanged.on('change', (state: LockState) => {

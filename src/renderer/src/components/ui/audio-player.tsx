@@ -361,7 +361,7 @@ export const AudioPlayerSeek = ({
 
 	useFrameSource(player.time, (next) => {
 		if (dragValue === null) {
-			setTime(next);
+			setTime(Math.round(next * 10) / 10);
 		}
 	});
 

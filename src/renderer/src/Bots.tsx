@@ -10,8 +10,10 @@ import './i18n';
 import './index.css';
 import './palette';
 import { IS_MAC } from '@/lib/platform';
+import { stepAnimations } from '@/lib/motion';
 
 document.documentElement.classList.toggle('native-window-corners', IS_MAC);
+stepAnimations();
 
 const rootElement = document.getElementById('root');
 if (!rootElement) throw new Error('Impossible to find the bots window root element');

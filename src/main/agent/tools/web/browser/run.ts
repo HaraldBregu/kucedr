@@ -1,3 +1,4 @@
+import { setTimeout as sleep } from 'node:timers/promises';
 import type { Rectangle } from 'electron';
 import type { BrowserRoute } from '../../../../../shared/browser';
 import { wake } from '../../../../browser/wake';
@@ -109,7 +110,11 @@ export async function run(params: BrowserRun, signal?: AbortSignal, watch?: (tab
 		tab.passed = undefined;
 		tab.order = ++pane.order;
 		answerLogin(tab, null);
+		const rested = tab.resting;
 		await wake(tab);
+		// A page often brings itself up to date, or loads again, once it counts as seen; a screenshot sent just before that is never
+		// answered. The page of a dev server that is starting tries again every second, so this ends between two tries.
+		if (rested) await sleep(1500, undefined, { signal });
 		return tab;
 	};
 	const page = async (): Promise<BrowserTab> => {

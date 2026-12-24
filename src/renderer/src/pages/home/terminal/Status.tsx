@@ -18,6 +18,6 @@ export function Status({ live }: { readonly live: Live }): ReactElement | null {
 				className={cn('mx-[3px] size-1.5 shrink-0 rounded-full', mark === 'failed' ? 'bg-destructive' : 'bg-emerald-600 dark:bg-emerald-400')}
 			/>
 		);
-	if (busy || track.current?.output) return <span role="img" aria-label={t('terminal.running', 'Running')} className="mx-[3px] size-1.5 shrink-0 animate-pulse rounded-full bg-current" />;
+	if (busy || track.current?.output) return <span role="img" aria-label={t('terminal.running', 'Running')} className="mx-[3px] size-1.5 shrink-0 rounded-full bg-current" />;
 	return null;
 }

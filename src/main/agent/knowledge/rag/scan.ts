@@ -9,7 +9,12 @@ interface Waiting {
 	reject(error: unknown): void;
 }
 
-const workers = new Map<string, { worker: Worker; waiting: Map<number, Waiting> }>();
+const IDLE_MS = 5 * 60_000;
+
+const workers = new Map<
+	string,
+	{ worker: Worker; waiting: Map<number, Waiting>; idle?: NodeJS.Timeout }
+>();
 let next = 0;
 
 export function scanRag(
@@ -42,6 +47,12 @@ export function scanRag(
 		workers.set(file, current);
 	}
 	const { worker, waiting } = current;
+	clearTimeout(current.idle);
+	current.idle = setTimeout(() => {
+		if (waiting.size) return;
+		workers.delete(file);
+		void worker.terminate();
+	}, IDLE_MS).unref();
 	const id = next++;
 	return new Promise<VectorHit[]>((resolve, reject) => {
 		const abort = (): void => {

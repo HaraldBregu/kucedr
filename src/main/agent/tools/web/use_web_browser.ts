@@ -1,4 +1,4 @@
-import { chromium, type BrowserContext, type Page } from 'playwright-core';
+import type { BrowserContext, Page } from 'playwright-core';
 import { z } from 'zod';
 import { BROWSER_ROUTES } from '../../../../shared/browser';
 import { dangerous } from '../../../shield/dangerous';
@@ -120,7 +120,7 @@ async function ensureStarted(signal?: AbortSignal): Promise<BrowserContext> {
 	if (session.closed) throw new Error('Browser run has ended.');
 	if (session.context) return session.context;
 	if (!session.starting) {
-		session.starting = chromium.launchPersistentContext('', {
+		session.starting = import('playwright-core').then(({ chromium }) => chromium.launchPersistentContext('', {
 			channel: 'chrome',
 			headless: true,
 			viewport: null,
@@ -132,7 +132,7 @@ async function ensureStarted(signal?: AbortSignal): Promise<BrowserContext> {
 				`--disable-features=${DISABLED_FEATURES.join(',')}`,
 				'--disable-blink-features=WebBluetooth,Serial',
 			],
-		}).then(async (launched) => {
+		})).then(async (launched) => {
 			if (session.closed || signal?.aborted) {
 				await launched.close();
 				signal?.throwIfAborted();
