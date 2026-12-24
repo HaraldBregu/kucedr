@@ -176,7 +176,7 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 							{workspace === DEFAULT_WORKSPACE ? t('spaces.personal') : (workspaces.find((item) => item.id === workspace)?.name ?? workspace)}
 						</div>
 					</div>
-					<Engine key={bot.id} bot={bot} onSaved={onSaved} />
+					<Engine bot={bot} onSaved={onSaved} />
 					<Folder bot={bot} onSaved={onSaved} />
 				</div>
 				<BotSection

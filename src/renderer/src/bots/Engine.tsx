@@ -25,6 +25,8 @@ export function Engine({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: 
 	const [fallback, setFallback] = useState({ providerId: '', modelId: '' });
 	const [error, setError] = useState('');
 
+	useEffect(() => setAsked(0), [bot.id]);
+
 	useEffect(() => {
 		let active = true;
 		void (window.provider?.list('models').catch(() => []) ?? Promise.resolve([]))

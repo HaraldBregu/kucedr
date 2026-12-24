@@ -146,6 +146,7 @@ All notable changes to this project are documented in this file.
 - The assistant can run commands on Ubuntu 26.04 when Kucedr is installed from the .deb. A new security setting there stopped every command.
 - The assistant can run commands on Windows. The account that runs them could not open Kucedr's folder when it was installed for you alone, as the installer does unless you choose otherwise. No command ran either when it was installed for everyone who uses the PC, or once you had trusted a folder that only an administrator may change, such as one in `C:\Program Files`; one that holds a settings folder such as `.git` still stops them. In a home folder with many files the app also froze for minutes and then gave up. When a folder you blocked cannot be closed to commands, the assistant now knows which one and can tell you, unless closing it took more than a minute.
 - On Windows the assistant tells you when the system blocks the microphone or the camera for a recording you asked for, and where to allow it.
+- On Windows a message no longer fails when you blocked a folder that Windows does not let you open, such as one of another person who uses the PC.
 - On Linux a command no longer fails because the app itself is in your home folder.
 - On Linux, Settings › Permissions calls the command sandbox ready only when a command can really start in it.
 - A recording on a Linux desktop with Wayland takes the screen or window you pick in the system's window, and closing that window shows no error.
