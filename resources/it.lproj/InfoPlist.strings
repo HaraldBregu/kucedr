@@ -10,3 +10,6 @@ NSDownloadsFolderUsageDescription = "Kucedr salva qui i file che scarichi. Anche
 NSRemovableVolumesUsageDescription = "Kucedr, o un programma che esegui al suo interno, ha bisogno di file su un disco rimovibile.";
 NSNetworkVolumesUsageDescription = "Kucedr, o un programma che esegui al suo interno, ha bisogno di file su un disco di rete.";
 NSFileProviderDomainUsageDescription = "Kucedr, o un programma che esegui al suo interno, ha bisogno di file in una cartella di un servizio cloud.";
+NSAppDataUsageDescription = "Kucedr, o un programma che esegui al suo interno, ha bisogno di file che appartengono a un'altra app.";
+NSPhotoLibraryUsageDescription = "Un programma che esegui in Kucedr vuole aprire la tua libreria di foto. Kucedr non la usa.";
+NSAppleMusicUsageDescription = "Un programma che esegui in Kucedr vuole aprire la tua libreria di musica e contenuti multimediali. Kucedr non la usa.";

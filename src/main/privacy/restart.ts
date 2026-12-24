@@ -1,6 +1,7 @@
 import { app } from 'electron';
+import { quitHold } from '../quit/held';
 
 export function restart(): void {
-	app.relaunch();
+	quitHold.reopen = true;
 	app.quit();
 }

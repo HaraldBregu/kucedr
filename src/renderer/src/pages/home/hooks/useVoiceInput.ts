@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Editor } from '@tiptap/react';
+import { useTranslation } from 'react-i18next';
 import { useAudioRecorder, useRealtimeDictation, useVoiceButtonMode } from '.';
 import { dictationLanguage } from './language';
 import { voiceButtonMode as readVoiceButtonMode } from './mode';
@@ -26,6 +27,7 @@ export function useVoiceInput({
 	// The speech-to-text model of the chat's bot; without it the one in Settings writes.
 	readonly model?: { providerId: string; modelId: string };
 }) {
+	const { t } = useTranslation();
 	const { mode, setMode, voiceMode, setVoiceMode, activeDictationMode, setActiveDictationMode, updateMode } = voice;
 	const insertion = useInsertion(editor);
 	const dictation = useRealtimeDictation({ onTranscript: insertion.write });
@@ -57,7 +59,7 @@ export function useVoiceInput({
 		transcriptionErrorMessage ?? recorder.errorMessage ?? dictation.errorMessage;
 	const voiceErrorAction = onSettings && voiceErrorMessage?.toLowerCase().includes('microphone')
 		? {
-				label: 'Open Microphone settings',
+				label: t('settings.access.openMicrophone'),
 				action: onSettings,
 			}
 		: undefined;

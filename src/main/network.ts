@@ -1,11 +1,9 @@
 import { createSocket } from 'node:dgram';
-import { networkInterfaces, release } from 'node:os';
+import { networkInterfaces } from 'node:os';
 
-const MACOS_15 = 24;
 const DISCARD_PORT = 9;
 
-export async function askForLocalNetwork(): Promise<'granted' | 'unknown'> {
-	if (Number.parseInt(release(), 10) < MACOS_15) return 'granted';
+export async function askForLocalNetwork(): Promise<'unknown'> {
 	for (const [name, addresses] of Object.entries(networkInterfaces())) {
 		if (!addresses?.some(({ address, internal }) => !internal && address.startsWith('fe80:'))) continue;
 		const socket = createSocket('udp6');

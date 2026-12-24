@@ -14,8 +14,8 @@
 			"chat": { "title": "Configura la chat", "description": "Scegli il modello di chat. Gli agenti di coding sono facoltativi." },
 			"extras": { "title": "Installa i plugin", "description": "Installa almeno un provider di modelli, come OpenAI, Anthropic o Ollama, per iniziare a chattare. Gli altri plugin sono facoltativi; potrai aggiungerli più tardi nelle Impostazioni." },
 			"permissions": {
-				"title": "Scegli i permessi",
-				"description": "Il sistema ti lascia decidere cosa può usare Kucedr. Qui è tutto facoltativo: puoi continuare senza e consentirlo più tardi in Impostazioni › Permessi."
+				"title": "Controlla i permessi",
+				"description": "Guarda cosa il sistema lascia usare a Kucedr e consenti ciò che vuoi. Qui è tutto facoltativo: puoi cambiarlo più tardi in Impostazioni › Permessi."
 			}
 		},
 		"plugins": { "progress": "{{received}} di {{total}}", "builtIn": "Integrato", "offline": "Impossibile caricare i plugin. Controlla la connessione e riprova.", "failed": "Installazione non riuscita: {{message}}" },
@@ -1246,7 +1246,7 @@
 			"browse": "Scegli cartella",
 			"add": "Aggiungi",
 			"sandboxTitle": "Sandbox dei comandi",
-			"sandboxDescription": "L'isolamento a livello di sistema operativo limita le scritture dei comandi alle cartelle approvate.",
+			"sandboxDescription": "I comandi che l'agente esegue possono modificare file solo nelle cartelle che approvi.",
 			"sandboxChecking": "Verifica in corso…",
 			"sandboxUnavailable": "Non disponibile",
 			"sandboxSetup": "Configura sandbox",
@@ -1321,7 +1321,8 @@
 				"setup": "L'agente può eseguire comandi solo dopo questa configurazione. Aggiunge un account Windows nascosto, srt-sandbox, che li esegue separatamente dal tuo e non ha accesso diretto alla rete.",
 				"missing": "L'agente non può ancora eseguire comandi, perché mancano dei programmi. Installali, poi verifica di nuovo:\n\nsudo apt install bubblewrap socat ripgrep\n\nSu Fedora: sudo dnf install bubblewrap socat ripgrep",
 				"blocked": "Questo sistema non permette a Kucedr di avviare la sandbox, quindi l'agente non può eseguire comandi. Su Ubuntu installa Kucedr dal pacchetto .deb, che porta il permesso necessario. Tutto il resto funziona.\n\n{{detail}}"
-			}
+			},
+			"sandboxDescriptionWindows": "I comandi che l'agente esegue possono modificare file solo nelle cartelle che approvi e nei posti aperti a ogni utente di questo PC, come un secondo disco."
 		},
 		"coding": {
 			"title": "Coding",
@@ -1373,7 +1374,9 @@
 			"notFound": "Questo agente di programmazione non è installato.",
 			"approvals": "Approvazioni",
 			"ask": "Chiedi prima di agire",
-			"askDescription": "Un agente di coding chiede prima di eseguire un comando o modificare un file che non può modificare da solo. La richiesta ti aspetta sotto il pulsante Attività nella barra in alto. Nella pagina di ogni agente puoi invece dargli accesso completo."
+			"askDescription": "Un agente di coding chiede prima di eseguire un comando o modificare un file che non può modificare da solo. La richiesta ti aspetta sotto il pulsante Attività nella barra in alto. Nella pagina di ogni agente puoi invece dargli accesso completo.",
+			"check": "Verifica",
+			"checkDescription": "La verifica avvia {{name}} per vedere se hai effettuato l'accesso."
 		},
 		"privacy": {
 			"title": "Privacy",
@@ -2728,14 +2731,14 @@
 			"allow": "Consenti…",
 			"allowed": "Consentito",
 			"blocked": "Bloccato",
-			"restricted": "Limitato",
+			"restricted": "Lo blocca l'amministratore di questo Mac o il controllo parentale. Kucedr non può chiederlo.",
 			"openMac": "Apri Impostazioni di Sistema",
 			"openWindows": "Apri Impostazioni di Windows",
-			"notificationsAsked": "macOS lo chiede in alto a destra sullo schermo. Appena consenti, compare una notifica di prova.",
+			"notificationsAsked": "macOS lo chiede in alto a destra sullo schermo. Se non compare nulla, attiva le notifiche di Kucedr in Impostazioni di Sistema.",
 			"reopenTitle": "L'hai consentito in Impostazioni di Sistema?",
 			"reopenDescription": "Riapri Kucedr perché abbia effetto.",
 			"reopen": "Riapri Kucedr",
-			"later": "macOS chiede da solo quando Kucedr, o un programma che esegui al suo interno, apre per la prima volta una cartella come Documenti o controlla un'altra app.",
+			"later": "Se ne salti uno, macOS lo chiede quando Kucedr ne ha bisogno per la prima volta. Lo chiede anche quando Kucedr, o un programma che esegui al suo interno, apre per la prima volta una cartella come Documenti o controlla un'altra app.",
 			"items": {
 				"microphone": {
 					"title": "Microfono",
@@ -2756,6 +2759,10 @@
 				"network": {
 					"title": "Rete locale",
 					"description": "Per un server di modelli, un archivio o un sito nella tua rete."
+				},
+				"folders": {
+					"title": "File e cartelle",
+					"description": "Per i file in Documenti, sulla Scrivania, in Download, nelle cartelle cloud o su un altro disco. macOS lo chiede quando uno di questi posti viene aperto per la prima volta."
 				}
 			},
 			"openMicrophone": "Apri le impostazioni del microfono"

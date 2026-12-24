@@ -45,14 +45,6 @@ const DEVICES: readonly SystemGrant[] = [
 
 const MAC_ONLY: readonly SystemGrant[] = [
 	{
-		id: 'screen',
-		icon: MonitorUp,
-		pane: 'ScreenCapture',
-		tellsRefusal: false,
-		read: async () => (await window.app.getScreenCapturePermission()).systemStatus,
-		ask: async () => (await window.app.requestScreenCapturePermission()).systemStatus,
-	},
-	{
 		id: 'notifications',
 		icon: Bell,
 		pane: 'Notifications',
@@ -68,7 +60,19 @@ const MAC_ONLY: readonly SystemGrant[] = [
 		read: () => Promise.resolve(network),
 		ask: async () => (network = await window.app.requestLocalNetworkPermission()),
 	},
+	{
+		id: 'screen',
+		icon: MonitorUp,
+		pane: 'ScreenCapture',
+		tellsRefusal: false,
+		read: async () => (await window.app.getScreenCapturePermission()).systemStatus,
+		ask: async () => (await window.app.requestScreenCapturePermission()).systemStatus,
+	},
 ];
 
 export const SYSTEM_GRANTS: readonly SystemGrant[] =
-	platform === 'mac' ? [...DEVICES, ...MAC_ONLY] : platform === 'win' ? DEVICES : [];
+	platform === 'mac'
+		? [...DEVICES, ...MAC_ONLY].filter(({ id }) => id !== 'network' || window.app.asksForLocalNetwork)
+		: platform === 'win'
+			? DEVICES
+			: [];
