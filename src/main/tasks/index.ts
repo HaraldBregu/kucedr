@@ -23,6 +23,7 @@ export { resolveRuntime } from './tasks_resolve_runtime';
 export { allowance } from './tasks_allowance';
 export { runScheduleNow } from './tasks_run_schedule_now';
 export { isRunning } from './tasks_is_running';
+export { unfinishedTasks } from './tasks_unfinished';
 export { stopRun } from './tasks_stop_run';
 export { markRead } from './tasks_mark_read';
 export { inbox } from './tasks_inbox';

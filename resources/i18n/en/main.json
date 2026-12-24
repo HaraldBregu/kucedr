@@ -3510,8 +3510,8 @@
 			"task": "{{bot}} got a task from another user's bot"
 		},
 		"quit": {
-			"message": "Bots still working: {{count}}",
-			"detail": "Keep running hides Kucedr until they finish, then it quits. Quit anyway stops them; all but the work in terminals goes on where it left off when you open Kucedr again.",
+			"message": "Agents still working: {{count}}",
+			"detail": "Keep running hides Kucedr until they finish, then it quits. Quit anyway stops them. When you open Kucedr again, bots go on where they left off, except for their work in terminals.",
 			"background": "Keep running in the background",
 			"quit": "Quit anyway",
 			"cancel": "Cancel"

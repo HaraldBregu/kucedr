@@ -517,6 +517,15 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 		return [...this.runs.values()].some((run) => !run.waiting);
 	}
 
+	get unfinishedChatRuns(): number {
+		return [...this.runs.values()].filter(
+			({ request, lifecycle, responseEvents }) =>
+				request.category === 'main' &&
+				lifecycle.status !== 'cancelling' &&
+				!responseEvents.some((event) => event.type === 'run_finished')
+		).length;
+	}
+
 	getSessionSnapshot(sessionId: string, anywhere = false): AgentSessionSnapshot {
 		const { id, sessions } = currentWorkspace();
 		const delegatedBy = sessionStarter(sessions, sessionId);

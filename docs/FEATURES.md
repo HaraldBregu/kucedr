@@ -472,7 +472,7 @@ There are no bundled app source folders in this checkout. The built-in Workspace
 - macOS uses vibrancy and native traffic-light controls; Windows and Linux use custom window controls.
 - The tray toggles visibility and provides localized Show/Hide and Quit actions.
 - Native menus include New Window, standard editing commands, the browser pane's commands, reload, window controls, English/Italian selection, developer console, and refresh. On Windows and Linux the Quit item uses Ctrl+Q.
-- Quitting while bots work asks whether to keep them running, hidden until they are done, to stop them, or to cancel. What bots do on a coding agent or in a terminal also survives a crash of the app; see [Agents daemon](TERMINAL.md#agents-daemon).
+- Quitting while bots or the assistant work asks whether to keep them running, hidden until they are done, to stop them, or to cancel. For the assistant that covers its replies, its scheduled tasks and the coding sessions continued in Activity. What bots do on a coding agent or in a terminal also survives a crash of the app; see [Agents daemon](TERMINAL.md#agents-daemon).
 - The app can open additional launcher windows.
 - Workspaces: the default workspace plus any folder the user picks, each with its own files, chats, Library, memory, knowledge, browser data, tasks and file rules. Each window shows one workspace; the switcher in the Home sidebar creates, switches, edits and opens a workspace in a new window. See [Multiple workspaces](WORKSPACES.md).
 

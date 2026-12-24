@@ -68,6 +68,7 @@ import { paneEvents, paneTabs } from './agent/tools/web/browser/pane';
 import { history } from './browser/history';
 import { configurePrivacy } from './privacy/configure';
 import { isPrivacyEnabled, privacyChanged } from './privacy/state';
+import { unfinishedTasks } from './tasks';
 import { rewriteTaskPrompts } from './tasks/tasks_rewrite';
 import { checkHelloAvailability } from './lock/hello';
 import { enableVaultOnFreshInstall } from './vault/fresh';
@@ -112,7 +113,7 @@ try {
 
 // Bootstrap new architecture - FULL INTEGRATION ENABLED
 const services = bootstrapServices();
-const { eventBus, appState, windowFactory, logger, windowContextManager, agentService, botHarness, chats, realtimeVoiceManager } = services;
+const { eventBus, appState, windowFactory, logger, windowContextManager, agentService, botHarness, chats, codingSessions, realtimeVoiceManager } = services;
 const mainWindow = new Main(appState, windowFactory, windowContextManager);
 const botsWindow = new BotsWindow(appState, windowFactory, windowContextManager);
 const openBots = (): void => (isLocked() ? mainWindow.showOrCreate() : botsWindow.show());
@@ -156,7 +157,16 @@ registerIpcHandlers(services, eventBus, {
 	onWorkspacesChanged: () => menuManager.create(),
 });
 setupAppLifecycle(appState, logger);
-guardQuit(appState, botHarness, () => agentService.busy || botHarness.busy, realtimeVoiceManager, () => mainWindow.getWindow());
+guardQuit(
+	appState,
+	botHarness,
+	{
+		unfinished: () => agentService.unfinishedChatRuns + unfinishedTasks() + codingSessions.unfinishedSessions,
+		busy: () => agentService.busy || unfinishedTasks() > 0 || codingSessions.busy,
+	},
+	realtimeVoiceManager,
+	() => mainWindow.getWindow()
+);
 setupEventLogging(logger);
 
 const shortcutManager = new ShortcutManager();
