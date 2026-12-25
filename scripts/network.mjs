@@ -111,7 +111,7 @@ try {
 		await page.getByTestId('setup-assistant').getByRole('button', { name: 'Chat model' }).click();
 		await page.getByRole('menuitemradio', { name: new RegExp(MODEL, 'i') }).first().click();
 		await page.getByRole('button', { name: 'Continue', exact: true }).click();
-		await page.getByRole('heading', { name: 'Choose permissions' }).waitFor();
+		await page.getByRole('heading', { name: 'Check permissions' }).waitFor();
 		const [chat] = await Promise.all([
 			app.waitForEvent('window'),
 			page.getByRole('button', { name: 'Finish', exact: true }).click(),
