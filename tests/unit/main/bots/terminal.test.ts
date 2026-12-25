@@ -2,7 +2,9 @@ import { randomUUID } from 'node:crypto';
 import type { Bot, BotStatus } from '../../../../src/shared/bot';
 import type { TerminalProgram } from '../../../../src/shared/terminal';
 import { SessionCoordinator } from '../../../../src/main/agent/session/coordinator';
+import { loadMessagesBySessionId } from '../../../../src/main/agent/session/session_load_messages_by_session_id';
 import { startInfo } from '../../../../src/main/agent/session/session_start_info';
+import { toTextContent } from '../../../../src/main/agent/session/session_to_text_content';
 import { TerminalChats, type TerminalHost } from '../../../../src/main/bots/engines/terminal';
 import { botLoops } from '../../../../src/main/bots/loops';
 import { botNeeds } from '../../../../src/main/bots/needs';
@@ -37,6 +39,8 @@ interface Setup {
 
 const bot = (more: Partial<Bot> = {}): Bot => ({ id: BOT, name: 'Brunel', description: 'Fixes bugs.', createdAt: '2026-01-01T00:00:00.000Z', ...more }) as Bot;
 const seconds = (count: number): Promise<void> => jest.advanceTimersByTimeAsync(count * 1000);
+// What the chat keeps: who said what.
+const kept = (session: string): string[] => loadMessagesBySessionId(session, resolveWorkspace('default').sessions, false).map(({ role, content }) => `${role}: ${toTextContent(content)}`);
 const working = (): string[] => (botLoops.get(BOT) ?? []).map(({ task }) => task);
 
 async function setup(name: TerminalProgram = 'claude', { open = true, escapes = 1, stored = bot() } = {}): Promise<Setup> {
@@ -152,6 +156,7 @@ describe('a turn of the user', () => {
 		expect(working()).toEqual([]);
 		expect(chat.host.ended).toHaveBeenCalledTimes(1);
 		expect(chat.host.ended).toHaveBeenCalledWith(BOT, 'default', chat.session, expect.objectContaining({ reply: 'Fixed.' }));
+		expect(kept(chat.session)).toEqual(['user: Fix the login form', 'assistant: Fixed.']);
 	});
 
 	it('is told its own message again when it is paused a second time', async () => {
@@ -214,6 +219,9 @@ describe('a turn of the user', () => {
 		expect(chat.program.opened).toBe(2);
 		expect(chat.program.turn).toContain('Fix the login form');
 		expect(working()).toEqual(['Fix the login form']);
+		end(chat, 'Fixed.');
+		await seconds(5);
+		expect(kept(chat.session)).toEqual(['user: Fix the login form', 'assistant: Fixed.']);
 	});
 
 	it('is known after a restart of the app', async () => {
@@ -227,6 +235,9 @@ describe('a turn of the user', () => {
 		await seconds(5);
 		expect(chat.program.turn).toContain('Fix the login form');
 		expect(working()).toEqual(['Fix the login form']);
+		end(chat, 'Fixed.');
+		await seconds(5);
+		expect(kept(chat.session)).toEqual(['user: Fix the login form', 'assistant: Fixed.']);
 	});
 });
 
@@ -246,6 +257,9 @@ it.each([
 	chat.chats.play(chat.session);
 	await seconds(5);
 	expect(chat.program.turn).toBe(GO_ON);
+	end(chat, 'Fixed.');
+	await seconds(5);
+	expect(kept(chat.session)).toEqual(['user: Fix the login form', 'assistant: Fixed.']);
 });
 
 it('stops a turn the program starts by itself while it is paused', async () => {

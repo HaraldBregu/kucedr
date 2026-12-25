@@ -281,7 +281,7 @@ export class TerminalChats {
 				if (theirs && !given?.taken) chat.used = true;
 				const starts = chat.at === undefined;
 				// What the user has begun to write since then, or while the program went on by itself, is still there.
-				Object.assign(chat, { at, quietly, message: asked.startsWith(GO_ON) || (given?.paused && !writes) ? chat.message : asked, wrote: theirs, stopped: undefined, answered: undefined, ...(sent && chat.touched <= wrote! ? { draft: false, touched: 0 } : {}) });
+				Object.assign(chat, { at, quietly, message: asked.startsWith(GO_ON) ? (chat.message ?? asked.split('\n\n').slice(1).join('\n\n')) : given?.paused && !writes ? chat.message : asked, wrote: theirs, stopped: undefined, answered: undefined, ...(sent && chat.touched <= wrote! ? { draft: false, touched: 0 } : {}) });
 				const mark: BotStatus = { session: sessionId, kind: 'chat', task: asked.slice(0, 300), since: new Date(at).toISOString() };
 				// The mark of the work is there since the chat got it.
 				if (starts && !given) this.host.mark(bot.id, sessionId, mark);
@@ -307,9 +307,11 @@ export class TerminalChats {
 			ran: (command) => {
 				if (live()) this.host.ran(bot.id, workspace.id, sessionId, command);
 			},
-			ended: (turn) => {
+			ended: (told) => {
 				// What the turn ends is settled at once, or by a stop, a close or a deletion of the chat that comes before it is.
 				if (!live()) return;
+				// The chat keeps what was asked, not that the program was told to go on with it after a pause.
+				const turn = told.asked.startsWith(GO_ON) ? { ...told, asked: chat.message || told.asked } : told;
 				const open = this.work.get(sessionId);
 				const given = open?.taken;
 				// Codex may end the turn in which it asked the user something before they have answered: the work goes on with their answer,
@@ -421,9 +423,9 @@ export class TerminalChats {
 			if (!this.programs) throw new Error(phrase('terminalsUnavailable'));
 			if (bot.folder) checkFolder(bot.folder);
 			await this.programs.open(sessionId, program, bot.folder ?? path.resolve(workspace.files));
-			// The work was stopped while its program started.
+			// The work was stopped while its program started, or is a turn of the user's that goes on, which is no work any more.
 			if (this.work.get(sessionId) !== work) {
-				if (!this.work.has(sessionId)) this.close(sessionId);
+				if (!this.work.has(sessionId) && !(work.own && work.taken)) this.close(sessionId);
 				return;
 			}
 			const started = this.open.get(sessionId);
@@ -754,6 +756,7 @@ export class TerminalChats {
 		const work = this.work.get(sessionId);
 		if (!work?.paused) return;
 		const last = (chat?.message ?? work.text) || work.paused.task;
+		if (chat) chat.message = last;
 		// Claude Code takes a message back that it had not begun to answer, and one that has closed since may not have kept it.
 		const told = chat && chat.program !== 'claude' ? GO_ON : `${GO_ON} If you do not know it yet, this is the last message you were given:\n\n${last}`;
 		this.goes(sessionId, { ...work, again: work.taken ? told : work.again, typed: false, taken: false, hushed: false, reply: undefined });
