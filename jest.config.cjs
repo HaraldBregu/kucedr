@@ -7,6 +7,7 @@ const esmPackages = [
 	'@exodus[\\\\/]bytes',
 	'bcp-47',
 	'bcp-47-match',
+	'character-entities',
 	'is-alphabetical',
 	'is-alphanumerical',
 	'is-decimal',
