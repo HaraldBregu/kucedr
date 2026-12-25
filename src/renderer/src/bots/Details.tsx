@@ -118,7 +118,7 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 		<aside
 			id="bot-details"
 			aria-label={bot.name}
-			className="relative flex shrink-0 flex-col max-[999px]:hidden"
+			className="relative my-2 mr-2 flex shrink-0 flex-col rounded-xl border border-sidebar-border/60 bg-background max-[999px]:hidden"
 			style={{ width }}
 		>
 			{/* Drag the left edge to resize; it sits over the gap next to the chat card. */}
@@ -131,7 +131,7 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 				aria-valuemax={MAX_WIDTH}
 				aria-valuenow={width}
 				title={t('bots.resizePanel', 'Resize bot sidebar')}
-				className="absolute inset-y-0 -left-1.5 z-20 w-3 cursor-col-resize touch-none outline-none after:absolute after:inset-y-0 after:left-1/2 after:w-px after:-translate-x-1/2 hover:after:bg-sidebar-border focus-visible:after:bg-ring"
+				className="absolute inset-y-0 -left-2.5 z-20 w-3 cursor-col-resize touch-none outline-none after:absolute after:inset-y-0 after:left-1/2 after:w-px after:-translate-x-1/2 hover:after:bg-sidebar-border focus-visible:after:bg-ring"
 				onKeyDown={(event) => {
 					// The handle is on the left edge, so ArrowLeft makes the sidebar wider.
 					const step = { ArrowLeft: 8, ArrowRight: -8 }[event.key];
@@ -168,7 +168,7 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 				<h2 className="text-sm font-medium">{bot.name}</h2>
 				{bot.detail?.trim() && <p className="text-sm text-muted-foreground">{bot.detail.trim()}</p>}
 			</div>
-			<div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-3 py-3 pt-1">
+			<div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto rounded-b-xl px-3 py-3 pt-1">
 				{/* Label over value: side by side they overlap in a sidebar this narrow. */}
 				<div className="grid shrink-0 gap-3">
 					<div className="min-w-0">

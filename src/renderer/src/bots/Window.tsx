@@ -42,7 +42,7 @@ export function Window(): ReactElement {
 
 	return (
 		<div className="app-translucent-window app-sidebar-window h-screen overflow-clip text-foreground">
-			{/* The whole window is sidebar surface; the chat sits on it as a card. */}
+			{/* The whole window is sidebar surface; the chat and the details sit on it as cards. */}
 			<div data-slot="split-pane-sidebar" data-state="expanded" className="flex h-full bg-sidebar text-sidebar-foreground">
 				<aside
 					aria-label={t('bots.title', 'Bots')}
@@ -54,10 +54,7 @@ export function Window(): ReactElement {
 					value={{ sessionId: open?.sessionId ?? '', setSessionId: (id) => setOpen((current) => current && { bot: current.bot, sessionId: id }) }}
 				>
 					<main
-						className={cn(
-							'flex min-w-0 flex-1 flex-col overflow-clip rounded-l-xl border border-sidebar-border/60 bg-background text-foreground',
-							open && details && 'min-[1000px]:rounded-r-xl'
-						)}
+						className="my-2 mr-2 flex min-w-0 flex-1 flex-col overflow-clip rounded-xl border border-sidebar-border/60 bg-background text-foreground"
 					>
 						<header data-slot="navigationbar" className={cn('flex h-12 shrink-0 items-center gap-3 border-b border-border/60 pl-4', IS_MAC && 'pr-4')} style={{ WebkitAppRegion: 'drag' } as CSSProperties}>
 							{open && (
