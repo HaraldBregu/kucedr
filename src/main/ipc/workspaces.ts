@@ -202,7 +202,7 @@ export class WorkspacesIpc implements IpcModule<WorkspacesIpcDeps> {
 			const workspaceId = identifier.parse(id);
 			if (workspaceId === DEFAULT_WORKSPACE) throw new Error(phrase('personalKept'));
 			const activity = chats.listActivity()[workspaceId];
-			if (activity?.running || activity?.waiting)
+			if (activity?.running || activity?.waiting || workspaceBots(workspaceId).some((bot) => bot.status))
 				throw new Error(phrase('stopChats'));
 			if (workspaceScope.run(sealedWorkspace(workspaceId), ragJob).running)
 				throw new Error(phrase('deleteWhileIndexing'));
@@ -295,7 +295,7 @@ export class WorkspacesIpc implements IpcModule<WorkspacesIpcDeps> {
 			const workspace = resolveWorkspace(workspaceId);
 			if (!next && workspace.case) {
 				const activity = chats.listActivity()[workspaceId];
-				if (activity?.running || activity?.waiting)
+				if (activity?.running || activity?.waiting || workspaceBots(workspaceId).some((bot) => bot.status))
 					throw new Error(phrase('stopChats'));
 				await leaveCase(workspace, resolveWorkspace(DEFAULT_WORKSPACE));
 			}

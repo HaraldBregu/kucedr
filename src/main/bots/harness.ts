@@ -1064,6 +1064,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 	atWork(botId: string): boolean {
 		return (
 			this.runsOf(botId).length > 0 ||
+			Boolean(botLoops.get(botId)?.length) ||
 			[...this.left.values()].some((item) => item.bot === botId) ||
 			[...this.jobs.values()].some((job) => (job.bot === botId || (job.callers.at(-1) === botId && !job.silent)) && this.unfinished(job)) ||
 			this.heldStarts(botId).length > 0
