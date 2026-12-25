@@ -8,6 +8,9 @@ jest.mock('../../../../src/main/agent/knowledge/rag/rag_store', () => ({
 jest.mock('../../../../src/main/agent/knowledge/rag/recipient', () => ({
 	ragRecipient: recipient,
 }));
+jest.mock('../../../../src/main/models/embedding/endpoint', () => ({
+	embeddingEndpoint: () => ({ url: 'https://embeddings.example/v1' }),
+}));
 import type {
 	EmbeddingProvider,
 	VectorStore,

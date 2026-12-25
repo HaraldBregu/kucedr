@@ -5,7 +5,12 @@ import { TextEditor } from '@/components/text-editor';
 jest.mock('@tiptap/extensions', () => ({
 	Placeholder: { configure: jest.fn(() => ({})) },
 }));
-jest.mock('@tiptap/markdown', () => ({ Markdown: {} }));
+jest.mock('@tiptap/markdown', () => ({
+	Markdown: { configure: () => ({}) },
+	MarkdownManager: class {
+		instance = { use: () => undefined };
+	},
+}));
 jest.mock('@tiptap/starter-kit', () => ({ __esModule: true, default: {} }));
 jest.mock('@tiptap/react', () => ({
 	EditorContent: () => null,

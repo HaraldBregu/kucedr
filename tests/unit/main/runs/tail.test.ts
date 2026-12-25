@@ -39,16 +39,18 @@ afterEach(() => jest.useRealTimers());
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
 describe('run output tail', () => {
-	it('saves the tail after two seconds, or at once past 16 KB', () => {
+	it('saves the tail two seconds after output, however much there is', () => {
 		const runs = load();
 		let output = 'first';
 		start(runs, 'a', () => output);
-		runs.noteOutput('a', output);
+		runs.noteOutput('a');
 		expect(existsSync(logFile('a'))).toBe(false);
 		jest.advanceTimersByTime(2_000);
 		expect(readFileSync(logFile('a'), 'utf8')).toBe('first');
 		output = 'x'.repeat(16_384);
-		runs.noteOutput('a', output);
+		runs.noteOutput('a');
+		expect(readFileSync(logFile('a'), 'utf8')).toBe('first');
+		jest.advanceTimersByTime(2_000);
 		expect(readFileSync(logFile('a'), 'utf8')).toBe(output);
 	});
 
@@ -56,14 +58,15 @@ describe('run output tail', () => {
 		const runs = load();
 		const output = `${'a'.repeat(10)}${'b'.repeat(200_000)}`;
 		start(runs, 'b', () => output);
-		runs.noteOutput('b', output);
+		runs.noteOutput('b');
+		jest.advanceTimersByTime(2_000);
 		expect(readFileSync(logFile('b'), 'utf8')).toBe('b'.repeat(200_000));
 	});
 
 	it('keeps the output of a run cut off without a quit', () => {
 		const before = load();
 		start(before, 'c', () => 'built 3 of 5');
-		before.noteOutput('c', 'built 3 of 5');
+		before.noteOutput('c');
 		jest.advanceTimersByTime(2_000);
 		const after = load();
 		expect(after.listRuns().find((run) => run.id === 'c')?.state).toBe('interrupted');

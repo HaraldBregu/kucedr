@@ -162,13 +162,19 @@ it('rejects the insecure Linux basic_text backend', () => {
 });
 
 it('preserves encrypted records when decryption fails', () => {
-	providers.save(input);
-	const encrypted = persistence.get('storage');
+	const saved = providers.save(input);
+	const [encrypted] = persistence.get('storage');
 	encryption.decryptString.mockImplementation(() => {
 		throw new Error('Keychain failure');
 	});
-	expect(() => providers.save(input)).toThrow('Saved storage providers could not be opened');
-	expect(persistence.get('storage')).toBe(encrypted);
+	expect(providers.list()).toEqual([{ ...saved, hasSecretAccessKey: false, secretHint: undefined }]);
+	expect(() => providers.resolve(saved.id)).toThrow();
+	expect(() =>
+		providers.save({ ...input, id: saved.id, name: 'Changed', secretAccessKey: undefined })
+	).toThrow('required');
+	expect(persistence.get('storage')).toEqual([encrypted]);
+	providers.save({ ...input, name: 'Second' });
+	expect(persistence.get('storage')).toEqual([encrypted, expect.objectContaining({ name: 'Second' })]);
 });
 
 it('does not overwrite records if encrypting an edit fails', () => {

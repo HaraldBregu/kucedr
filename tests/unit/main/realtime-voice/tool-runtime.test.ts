@@ -431,13 +431,14 @@ it('denies the next action before execution after its output budget is exhausted
 	expect(results[3]).toContain('budget exhausted');
 });
 
-it('invalidates pending response approvals on interruption', async () => {
+it('keeps an approval open while the user speaks and invalidates it when the call ends', async () => {
 	const run = jest.fn(() => 'unexpected');
 	let requested = (_event: Record<string, unknown>): void => undefined;
 	const permission = new Promise<Record<string, unknown>>((resolve) => {
 		requested = resolve;
 	});
 	const completed: unknown[] = [];
+	const call = new AbortController();
 	const runtime = new RealtimeVoiceToolRuntime({
 		sessionId: 'voice-cancel-approval',
 		windowId: 7,
@@ -454,7 +455,7 @@ it('invalidates pending response approvals on interruption', async () => {
 				run,
 			},
 		],
-		signal: new AbortController().signal,
+		signal: call.signal,
 		resources: new KeyedMutex(),
 		conversation: {
 			addToolCall: () => undefined,
@@ -486,6 +487,9 @@ it('invalidates pending response approvals on interruption', async () => {
 	});
 	const event = await permission;
 	runtime.interrupt();
+	await new Promise((resolve) => setImmediate(resolve));
+	expect(completed).toEqual([]);
+	call.abort();
 	await new Promise((resolve) => setImmediate(resolve));
 	expect(run).not.toHaveBeenCalled();
 	expect(completed).toEqual([expect.objectContaining({ isError: true })]);

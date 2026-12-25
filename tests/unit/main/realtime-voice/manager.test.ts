@@ -74,7 +74,7 @@ describe('RealtimeVoiceManager', () => {
 			emit: () => undefined,
 		});
 		await manager.start(1, { chatSessionId: 'memory-session' });
-		expect(memoryContext).toHaveBeenCalledWith('How should we write the report?');
+		expect(memoryContext).toHaveBeenCalledWith('How should we write the report?', 'memory-session');
 		expect(connect.mock.calls[0][0]).toMatchObject({
 			instructions: configuration.instructions,
 			history: [

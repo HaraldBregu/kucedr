@@ -1,3 +1,4 @@
+import '@/i18n';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { AssistantMessage } from '../../../src/renderer/src/pages/home/components/AssistantMessage';
 import type { AgentMessage } from '../../../src/renderer/src/pages/home/context';

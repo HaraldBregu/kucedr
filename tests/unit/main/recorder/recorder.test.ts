@@ -23,6 +23,8 @@ describe('recorder capture ownership', () => {
 			getURL: () =>
 				pathToFileURL(path.join(app.getAppPath(), 'out/renderer/index.html')).toString(),
 			isDestroyed: () => false,
+			once: jest.fn().mockReturnThis(),
+			off: jest.fn().mockReturnThis(),
 			send: jest.fn(),
 		};
 		const secondContents = { ...firstContents, id: 12, send: jest.fn() };
@@ -62,6 +64,8 @@ describe('recorder capture ownership', () => {
 			getURL: () =>
 				pathToFileURL(path.join(app.getAppPath(), 'out/renderer/index.html')).toString(),
 			isDestroyed: () => false,
+			once: jest.fn().mockReturnThis(),
+			off: jest.fn().mockReturnThis(),
 			send: jest.fn(),
 		};
 		jest
@@ -89,6 +93,8 @@ describe('recorder capture ownership', () => {
 			getURL: () =>
 				pathToFileURL(path.join(app.getAppPath(), 'out/renderer/index.html')).toString(),
 			isDestroyed: () => false,
+			once: jest.fn().mockReturnThis(),
+			off: jest.fn().mockReturnThis(),
 			send: jest.fn(),
 		};
 		jest
@@ -122,6 +128,8 @@ describe('recorder capture ownership', () => {
 			getURL: () =>
 				pathToFileURL(path.join(app.getAppPath(), 'out/renderer/index.html')).toString(),
 			isDestroyed: () => false,
+			once: jest.fn().mockReturnThis(),
+			off: jest.fn().mockReturnThis(),
 			send: jest.fn(),
 		};
 		jest

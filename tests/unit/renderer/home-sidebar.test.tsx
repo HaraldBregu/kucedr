@@ -87,6 +87,7 @@ beforeEach(() => {
 			compactSession,
 			clearMessages,
 			openSessionFolder,
+			holdPromptFiles: jest.fn(),
 			categorizeSession: jest.fn().mockResolvedValue(undefined),
 			getCategories: jest.fn().mockResolvedValue(null),
 			setCategories: jest.fn().mockResolvedValue(undefined),
@@ -272,7 +273,7 @@ it('renames a chat from its context menu without item action buttons', async () 
 	);
 
 	const chat = await screen.findByRole('button', { name: 'Latest chat' });
-	expect(screen.queryByRole('button', { name: 'Rename Latest chat' })).not.toBeInTheDocument();
+	expect(screen.queryByRole('button', { name: 'settings.chatHistory.renameTitle' })).not.toBeInTheDocument();
 	fireEvent.contextMenu(chat);
 	expect(showContextMenu).toHaveBeenCalledWith([
 		{ id: 'new-chat', label: 'navigationBar.newChat' },
@@ -291,7 +292,7 @@ it('renames a chat from its context menu without item action buttons', async () 
 		{ id: 'archive', label: 'settings.chatHistory.archive' },
 		{ id: 'delete', label: 'common.delete' },
 	]);
-	const input = await screen.findByRole('textbox', { name: 'Rename Latest chat' });
+	const input = await screen.findByRole('textbox', { name: 'settings.chatHistory.renameTitle' });
 	await user.clear(input);
 	await user.type(input, 'Named chat{Enter}');
 	await waitFor(() => expect(renameSession).toHaveBeenCalledWith('session-latest', 'Named chat'));
@@ -508,8 +509,8 @@ it('resizes the sidebar with keyboard and pointer input and persists the width',
 			</ChatSessionContext.Provider>
 		</MemoryRouter>
 	);
-	const resizer = screen.getByRole('separator', { name: 'Resize sidebar' });
-	const toggle = screen.getByRole('button', { name: 'Toggle Sidebar' });
+	const resizer = screen.getByRole('separator', { name: 'navigationBar.resizeSidebar' });
+	const toggle = screen.getByRole('button', { name: 'navigationBar.toggleSidebarTitle' });
 	const wrapper = container.querySelector('[data-slot="split-pane"]');
 	const sidebar = container.querySelector('[data-slot="split-pane-sidebar"]');
 	await screen.findByText('settings.chatHistory.empty');

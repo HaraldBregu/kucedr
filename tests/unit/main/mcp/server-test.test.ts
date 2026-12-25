@@ -29,7 +29,7 @@ describe('MCP connection test', () => {
 			toolCount: 2,
 		});
 		expect(connect).toHaveBeenCalledWith('remote', expect.any(Object), 15_000);
-		expect(listTools).toHaveBeenCalledWith(expect.any(Object), 15_000, undefined, undefined);
+		expect(listTools).toHaveBeenCalledWith(expect.any(Object), 15_000, expect.any(AbortSignal), undefined);
 		expect(close).toHaveBeenCalledTimes(1);
 		expect(saveMcpToolCatalog).toHaveBeenCalledWith(
 			'remote',
@@ -46,8 +46,8 @@ describe('MCP connection test', () => {
 			.mockResolvedValueOnce({ tools: [second] });
 
 		await expect(testMcpServer('remote')).resolves.toMatchObject({ ok: true, toolCount: 2 });
-		expect(listTools).toHaveBeenNthCalledWith(1, expect.any(Object), 15_000, undefined, undefined);
-		expect(listTools).toHaveBeenNthCalledWith(2, expect.any(Object), 15_000, undefined, 'page-2');
+		expect(listTools).toHaveBeenNthCalledWith(1, expect.any(Object), 15_000, expect.any(AbortSignal), undefined);
+		expect(listTools).toHaveBeenNthCalledWith(2, expect.any(Object), 15_000, expect.any(AbortSignal), 'page-2');
 		expect(saveMcpToolCatalog).toHaveBeenCalledWith('remote', [first, second], 'Read first.');
 	});
 

@@ -697,7 +697,7 @@ it('refreshes status for an indexing run started while the page is open', async 
 		await screen.findByText('Not indexed');
 		status = { ...status, running: true, outcome: 'running', trigger: 'scheduled' };
 		await act(async () => {
-			jest.advanceTimersByTime(2_000);
+			jest.advanceTimersByTime(10_000);
 		});
 		expect(screen.getByText('Indexing in progress')).toBeInTheDocument();
 		expect(screen.getByRole('button', { name: 'Cancel' })).toBeEnabled();
@@ -775,7 +775,7 @@ it('refreshes the authoritative configuration when another window changes Knowle
 			embeddingModelId: 'voyage-3',
 		};
 		await act(async () => {
-			jest.advanceTimersByTime(2_000);
+			jest.advanceTimersByTime(10_000);
 		});
 		expect(selector).toHaveTextContent('Voyage / Voyage 3');
 		expect(agentApi.ragSaveConfiguration).not.toHaveBeenCalled();
@@ -795,11 +795,11 @@ it('reports a polling failure and clears it when current status can be read agai
 		await screen.findByRole('combobox', { name: 'Embedding model' });
 		agentApi.ragGetStatus.mockRejectedValueOnce(new Error('Cannot read indexing status'));
 		await act(async () => {
-			jest.advanceTimersByTime(2_000);
+			jest.advanceTimersByTime(10_000);
 		});
 		expect(screen.getByRole('alert')).toHaveTextContent('Cannot read indexing status');
 		await act(async () => {
-			jest.advanceTimersByTime(2_000);
+			jest.advanceTimersByTime(10_000);
 		});
 		expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 	} finally {

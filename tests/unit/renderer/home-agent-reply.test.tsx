@@ -51,7 +51,10 @@ beforeEach(() => {
 	mockDispatch.mockClear();
 	mockSetMode.mockClear();
 	mockSetSessionId.mockClear();
-	send.mockResolvedValue('Assistant response');
+	send.mockImplementation(async (_message, { runId, sessionId }, onEvent) => {
+		onEvent({ type: 'run_started', agentId: 'main', runId, sessionId });
+		return 'Assistant response';
+	});
 	editUserMessage.mockResolvedValue(true);
 	Object.defineProperty(window, 'agent', {
 		configurable: true,

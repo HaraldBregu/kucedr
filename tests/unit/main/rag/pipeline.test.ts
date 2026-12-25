@@ -9,6 +9,9 @@ jest.mock('../../../../src/main/agent/knowledge/rag/rag_store', () => ({ getRagC
 jest.mock('../../../../src/main/agent/knowledge/rag/recipient', () => ({
 	ragRecipient: () => 'fixture-recipient',
 }));
+jest.mock('../../../../src/main/models/embedding/endpoint', () => ({
+	embeddingEndpoint: () => ({ url: 'https://embeddings.example/v1' }),
+}));
 jest.mock('../../../../src/main/settings_store', () => ({ getProvider: jest.fn() }));
 jest.mock('../../../../src/main/agent/knowledge/rag/embedding', () => ({
 	SelectedEmbeddingProvider: jest.fn(() => ({ embed })),

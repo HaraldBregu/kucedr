@@ -60,8 +60,8 @@ it('lists microphone inputs and checks the persisted selection', async () => {
 	});
 
 	tray.create();
-	await Promise.resolve();
-	tray.updateContextMenu();
+	trayHandler('right-click')();
+	await new Promise(setImmediate);
 
 	const template = buildFromTemplate.mock.calls.at(-1)?.[0] as MenuEntry[];
 	const microphone = template.find((entry) => entry.label === 'Microphone');

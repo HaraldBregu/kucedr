@@ -185,7 +185,7 @@ describe('app window settings IPC', () => {
 	it('reads and saves settings for a trusted renderer and installed app', () => {
 		expect(read(event, app.id)).toEqual(APP_WINDOW_DEFAULTS);
 		expect(save(event, app.id, { width: 960 })).toEqual({ ...APP_WINDOW_DEFAULTS, width: 960 });
-		expect(set).toHaveBeenCalledWith(app.id, { width: 960 });
+		expect(set).toHaveBeenCalledWith(app, { width: 960 });
 	});
 
 	it('rejects missing app identifiers before accessing preferences', () => {

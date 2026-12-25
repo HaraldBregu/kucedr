@@ -1,4 +1,4 @@
-import { expect, test, type ElectronApplication, type Page } from '@playwright/test';
+import { expect, test, type ElectronApplication, type Locator, type Page } from '@playwright/test';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -545,6 +545,21 @@ test('Workspace editor options share the file container and control its styles',
 	await expect(page.getByRole('button', { name: 'Search sidebar', exact: true })).toHaveCount(0);
 });
 
+async function startNewParagraph(editor: Locator): Promise<void> {
+	const paragraph = editor.locator('p').first();
+	await expect(paragraph).not.toBeEmpty();
+	const { length } = (await paragraph.textContent())!;
+	await paragraph.click();
+	await expect(async () => {
+		await page.keyboard.press(process.platform === 'darwin' ? 'Meta+ArrowRight' : 'End');
+		const offset = await page.evaluate(
+			() => new Promise((resolve) => requestAnimationFrame(() => resolve(window.getSelection()?.anchorOffset)))
+		);
+		expect(offset).toBe(length);
+	}).toPass();
+	await page.keyboard.press('Enter');
+}
+
 test('Workspace slash AI opens a Home-style composer inline', async () => {
 	await app.evaluate(({ ipcMain }) => {
 		ipcMain.removeHandler('text:stream-text');
@@ -564,8 +579,7 @@ test('Workspace slash AI opens a Home-style composer inline', async () => {
 	});
 	await page.getByRole('navigation', { name: 'Workspace files' }).getByRole('button', { name: 'inline-ai.md' }).click();
 	const editor = page.getByRole('textbox', { name: 'Markdown preview editor' });
-	await editor.click();
-	await page.keyboard.press('End');
+	await startNewParagraph(editor);
 	await page.keyboard.type('/ai');
 	await page.getByRole('option', { name: 'Edit with AI', exact: true }).click();
 	const composer = editor.locator('[data-slot="inline-ai-composer"]');
@@ -631,8 +645,7 @@ test('Workspace AI captures text selected after opening the prompt', async () =>
 	});
 	await page.getByRole('navigation', { name: 'Workspace files' }).getByRole('button', { name: 'selection-after-prompt.md' }).click();
 	const editor = page.getByRole('textbox', { name: 'Markdown preview editor' });
-	await editor.click();
-	await page.keyboard.press('End');
+	await startNewParagraph(editor);
 	await page.keyboard.type('/ai');
 	await page.getByRole('option', { name: 'Edit with AI', exact: true }).click();
 	const composer = editor.locator('[data-slot="inline-ai-composer"]');
@@ -676,8 +689,7 @@ test('Workspace AI generates and inserts an image using its image model', async 
 	});
 	await page.getByRole('navigation', { name: 'Workspace files' }).getByRole('button', { name: 'generated-image-test.md' }).click();
 	const editor = page.getByRole('textbox', { name: 'Markdown preview editor' });
-	await editor.click();
-	await page.keyboard.press('End');
+	await startNewParagraph(editor);
 	await page.keyboard.type('/ai');
 	await page.getByRole('option', { name: 'Edit with AI', exact: true }).click();
 	const composer = editor.locator('[data-slot="inline-ai-composer"]');
@@ -728,15 +740,7 @@ test('Workspace shows a slash hint in the focused empty paragraph', async () => 
 	await page.getByRole('navigation', { name: 'Workspace files' }).getByRole('button', { name: 'paragraph-hint.md' }).click();
 	const editor = page.getByRole('textbox', { name: 'Markdown preview editor' });
 	await expect(editor.locator('p').first()).toHaveText('First paragraph');
-	await editor.locator('p').first().click();
-	await expect(async () => {
-		await page.keyboard.press(process.platform === 'darwin' ? 'Meta+ArrowRight' : 'End');
-		const offset = await page.evaluate(
-			() => new Promise((resolve) => requestAnimationFrame(() => resolve(window.getSelection()?.anchorOffset)))
-		);
-		expect(offset).toBe('First paragraph'.length);
-	}).toPass();
-	await page.keyboard.press('Enter');
+	await startNewParagraph(editor);
 	const paragraph = editor.locator('p.is-empty');
 	await expect(paragraph).toHaveAttribute('data-placeholder', 'Type / for options…');
 	await expect.poll(() => paragraph.evaluate((element) => getComputedStyle(element, '::before').content)).toContain('Type / for options');
@@ -804,7 +808,7 @@ test('Markdown editor offers selection formatting and searchable slash commands'
 	await formatting.getByRole('button', { name: 'Task list' }).click();
 	await expect(editor.getByRole('checkbox')).toHaveCount(0);
 	await page.keyboard.press('End');
-	await page.keyboard.type('/heading 2');
+	await page.keyboard.type(' /heading 2');
 	await expect(page.getByRole('option', { name: 'Heading 2' })).toBeVisible();
 	await page.keyboard.press('Enter');
 	await expect(editor.locator('h2')).toContainText('Hello world');
@@ -812,13 +816,13 @@ test('Markdown editor offers selection formatting and searchable slash commands'
 	await expect(page.getByRole('toolbar', { name: 'Formatting', exact: true })).toHaveCount(0);
 	await page.keyboard.press('Home');
 	await page.keyboard.press('ArrowRight');
-	await page.keyboard.type('/quotex');
+	await page.keyboard.type(' /quotex');
 	await expect(page.getByRole('listbox', { name: 'Editor commands' })).toHaveCount(0);
 	await page.keyboard.press('Backspace');
 	await expect(page.getByRole('option', { name: 'Quote', exact: true })).toBeVisible();
 	await page.keyboard.press('Escape');
 	await expect(page.getByRole('listbox', { name: 'Editor commands' })).toHaveCount(0);
-	await expect(editor).toContainText('H/quoteello world');
+	await expect(editor).toContainText('H /quoteello world');
 });
 
 test('Markdown comments stay in Source editing mode', async () => {
@@ -832,7 +836,7 @@ test('Markdown comments stay in Source editing mode', async () => {
 		.getByRole('button', { name: 'comments.md' })
 		.click();
 	await expect(
-		page.getByText('This file contains Markdown comments. Edit it in Source to preserve them.')
+		page.getByText('The Text view would change or remove some formatting in this file, such as front matter, HTML or comments. Edit it in Raw.')
 	).toBeVisible();
 	await expect(page.getByRole('textbox', { name: 'Markdown preview editor' })).toHaveCount(0);
 	await page

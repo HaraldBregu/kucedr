@@ -52,6 +52,7 @@ export const dialog = {
 export const Menu = {
 	buildFromTemplate: jest.fn(() => ({})),
 	setApplicationMenu: jest.fn(),
+	getApplicationMenu: jest.fn(() => null),
 };
 
 export const Tray = jest.fn();

@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -167,6 +167,6 @@ describe('backup-s3 with two folders of one name', () => {
 		expect(restored.result?.downloaded).toEqual([]);
 		expect(restored.result?.failed[0]?.error).toContain('Documents/');
 		expect(restored.result?.failed[0]?.error).toContain('Documents~bbbbbbbb/');
-		expect(readdirSync(first)).toEqual([]);
+		expect(existsSync(first)).toBe(false);
 	});
 });

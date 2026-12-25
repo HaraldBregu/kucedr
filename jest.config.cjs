@@ -1,5 +1,6 @@
 // Pure ESM packages the main tests load for real, compiled to CJS instead of mocked:
-// socks-proxy-agent v10 (with its own agent-base) and what jsdom v31 requires.
+// socks-proxy-agent v10 (with its own agent-base) and what jsdom v31 requires,
+// and marked.
 const esmPackages = [
 	'socks-proxy-agent',
 	'jsdom[\\\\/]node_modules[\\\\/][^\\\\/]+',
@@ -11,6 +12,7 @@ const esmPackages = [
 	'is-alphabetical',
 	'is-alphanumerical',
 	'is-decimal',
+	'marked',
 ].join('|');
 
 /**

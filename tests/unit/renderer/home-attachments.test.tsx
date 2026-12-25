@@ -22,13 +22,6 @@ let messages: { id: string; role: string; content: string; tools?: [] }[] = [
 	{ id: 'agent-welcome', role: 'agent', content: '', tools: [] },
 ];
 
-jest.mock('react-i18next', () => ({
-	useTranslation: () => ({
-		t: (key: string) => key,
-	}),
-	initReactI18next: { type: '3rdParty', init: () => undefined },
-}));
-
 jest.mock('@/lib/html', () => ({ html: jest.fn() }));
 
 jest.mock('../../../src/renderer/src/pages/home/hooks', () => ({
@@ -239,6 +232,7 @@ describe('Home prompt attachments', () => {
 				getPromptInputCapabilities: jest.fn(() => new Promise(() => undefined)),
 				getWorkspaceLocation: jest.fn(async () => '/tmp/workspace'),
 				listWorkspaceFiles: jest.fn(async () => []),
+				onWorkspaceChanged: jest.fn(() => () => undefined),
 				listSessions: jest.fn(async () => [
 					{
 						id: 'session-1',
@@ -249,6 +243,10 @@ describe('Home prompt attachments', () => {
 					},
 				]),
 			},
+		});
+		Object.defineProperty(window, 'workspaces', {
+			configurable: true,
+			value: { onChanged: jest.fn(() => () => undefined) },
 		});
 		Object.defineProperty(window, 'coder', {
 			configurable: true,

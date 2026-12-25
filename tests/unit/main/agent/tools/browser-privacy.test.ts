@@ -40,6 +40,7 @@ jest.mock('../../../../../src/main/browser/tor', () => ({ findTor: () => mockFin
 jest.mock('../../../../../src/main/privacy/state', () => ({
 	isPrivacyEnabled: () => mockPrivacy.enabled,
 	getPrivacyRoute: () => mockPrivacy.proxy,
+	privacyChanged: { on: jest.fn() },
 	requireUnrestrictedNetwork: () => {
 		if (mockPrivacy.enabled) throw new Error('Unavailable while Privacy Mode is on.');
 	},
@@ -117,9 +118,12 @@ it('passes only image data to the renderer after fetching HTTPS in the tab sessi
 		})
 	);
 	await expect(
-		favicon({ fetch } as unknown as Session, 'https://example.com/icon.png')
+		favicon({ fetch } as unknown as Session, 'https://example.com/icon.png', 'https://example.com')
 	).resolves.toBe('data:image/png;base64,AQID');
 	expect(fetch).toHaveBeenCalledWith('https://example.com/icon.png', {
+		headers: { origin: 'https://example.com' },
+		credentials: 'same-origin',
+		mode: 'no-cors',
 		signal: expect.any(AbortSignal),
 	});
 });
@@ -131,7 +135,7 @@ it('cancels a favicon response once its byte limit is exceeded', async () => {
 		cancel,
 	});
 	const fetch = jest.fn().mockResolvedValue(new Response(body, { headers: { 'content-type': 'image/png' } }));
-	await expect(favicon({ fetch } as unknown as Session, 'https://example.com/icon.png')).resolves.toBeUndefined();
+	await expect(favicon({ fetch } as unknown as Session, 'https://example.com/icon.png', 'https://example.com')).resolves.toBeUndefined();
 	expect(cancel).toHaveBeenCalledTimes(1);
 });
 

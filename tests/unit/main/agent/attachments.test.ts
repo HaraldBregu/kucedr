@@ -142,10 +142,6 @@ describe('prompt attachment preflight', () => {
 			},
 		],
 		[
-			'spoofed extension',
-			{ name: 'pixel.jpg', mimeType: 'image/jpeg', data: png.toString('base64') },
-		],
-		[
 			'unknown binary',
 			{
 				name: 'archive.zip',
@@ -153,17 +149,26 @@ describe('prompt attachment preflight', () => {
 				data: Buffer.from('PK\u0003\u0004').toString('base64'),
 			},
 		],
-	] as const)('skips %s while keeping supported files', (_case, file) => {
-		expect(
+	] as const)('refuses %s and names the file', (_case, file) => {
+		expect(() =>
 			preflightPromptAttachments(
 				[file, { name: 'note.txt', mimeType: 'text/plain', data: 'b2s=' }],
 				capabilities
 			)
-		).toEqual([expect.objectContaining({ type: 'text_file', name: 'note.txt', text: 'ok' })]);
+		).toThrow(`The model cannot read "${file.name}"`);
 	});
 
-	it('skips native files unsupported by the model while keeping supported text', () => {
+	it('sends an image with another image extension as the type its content has', () => {
 		expect(
+			preflightPromptAttachments(
+				[{ name: 'pixel.jpg', mimeType: 'image/jpeg', data: png.toString('base64') }],
+				capabilities
+			)
+		).toEqual([expect.objectContaining({ type: 'image', name: 'pixel.jpg', mimeType: 'image/png' })]);
+	});
+
+	it('refuses native files unsupported by the model and names them', () => {
+		expect(() =>
 			preflightPromptAttachments(
 				[
 					{ name: 'pixel.png', mimeType: 'image/png', data: png.toString('base64') },
@@ -171,7 +176,7 @@ describe('prompt attachment preflight', () => {
 				],
 				{ ...capabilities, rules: [] }
 			)
-		).toEqual([expect.objectContaining({ type: 'text_file', name: 'note.txt', text: 'ok' })]);
+		).toThrow('The model does not take "pixel.png" (image/png)');
 	});
 });
 

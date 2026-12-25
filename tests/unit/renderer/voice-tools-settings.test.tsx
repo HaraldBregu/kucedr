@@ -3,7 +3,10 @@ import userEvent from '@testing-library/user-event';
 import ToolsPage from '../../../src/renderer/src/pages/settings/pages/assistant/tools/Page';
 
 jest.mock('react-i18next', () => ({
-	useTranslation: () => ({ t: (key: string) => key }),
+	useTranslation: () => ({
+		t: (key: string, fallback?: string | { defaultValue?: string }) =>
+			(typeof fallback === 'string' ? fallback : fallback?.defaultValue) ?? key,
+	}),
 }));
 
 it('loads and changes Voice tools independently of Chat and its search configuration', async () => {

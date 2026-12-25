@@ -26,6 +26,9 @@ jest.mock('electron-store', () => {
 			fs.writeFileSync(this.path, JSON.stringify(value));
 			this.value = value;
 		}
+		get(key: string): unknown {
+			return this.value[key];
+		}
 	};
 });
 jest.mock('../../../../src/main/mcp/mcp_store_state', () => ({

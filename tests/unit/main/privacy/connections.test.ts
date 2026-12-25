@@ -32,6 +32,8 @@ const OUTBOUND = new RegExp(
 );
 const TRANSPORT = 'src/main/privacy/transport.ts';
 const INBOUND = 'src/main/tasks/tasks_hook_serve.ts';
+// Its fetch serves only the app's own local-resource scheme to the PDF window.
+const LOCAL = 'src/main/export.ts';
 const LISTED: Record<string, string> = {
 	'src/main/models/adapters/': 'chat',
 	'src/main/agent/runner/run_is_transient_model_error.ts': 'chat',
@@ -76,10 +78,17 @@ test('every file that makes an outbound call maps to a row of the Privacy destin
 	const files = ['src/main', 'src/preload', 'src/shared', 'src/renderer'].flatMap((directory) =>
 		readdirSync(path.join(ROOT, directory), { recursive: true, encoding: 'utf8' })
 			.map((file) => `${directory}/${file.split(path.sep).join('/')}`)
-			.filter((file) => /\.tsx?$/.test(file) && file !== TRANSPORT && file !== INBOUND && OUTBOUND.test(read(file)))
+			.filter((file) => /\.tsx?$/.test(file) && file !== TRANSPORT && file !== INBOUND && file !== LOCAL && OUTBOUND.test(read(file)))
 	);
 	expect(files.length).toBeGreaterThan(0);
 	expect(files.filter((file) => !Object.keys(LISTED).some((prefix) => file.startsWith(prefix)))).toEqual([]);
+});
+
+test('the PDF export serves only local files and cancels every network request', () => {
+	const source = read(LOCAL);
+	expect(source.match(/fetch\(/g)).toHaveLength(1);
+	expect(source).toContain('session.protocol.handle(LOCAL_RESOURCE_SCHEME, ({ url }) => net.fetch(url))');
+	expect(source).toContain("cancel: url !== PAGE_URL && !url.startsWith('data:') && !url.startsWith(`${LOCAL_RESOURCE_SCHEME}:`)");
 });
 
 test('every mapped row is on the page and has its text in both languages', () => {

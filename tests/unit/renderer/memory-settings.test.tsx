@@ -94,7 +94,7 @@ it('shows the selected model and keeps its options on the model page', async () 
 			<MemoryModelPage />
 		</MemoryRouter>
 	);
-	expect(await screen.findByText('Advanced properties')).toBeInTheDocument();
+	expect(await screen.findByText('settings.models.details.advancedProperties')).toBeInTheDocument();
 	expect(screen.getByRole('spinbutton', { name: 'Creativity' })).toHaveValue(0.7);
 	expect(
 		screen.queryByRole('button', { name: 'settings.memory.saveSettings' })

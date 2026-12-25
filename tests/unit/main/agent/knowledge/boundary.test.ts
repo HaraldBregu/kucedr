@@ -1,6 +1,7 @@
-import { mkdir, mkdtemp, open, realpath, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, open, realpath, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
+import type { RagSkipped } from '../../../../../src/shared/rag_status';
 import { listKnowledgeFiles } from '../../../../../src/main/agent/knowledge/list';
 import { readFileBounded } from '../../../../../src/main/agent/files/read';
 import {
@@ -35,7 +36,11 @@ it('honors cancellation while reading the knowledge corpus', async () => {
 
 it('bounds depth and cumulative traversal across source folders', async () => {
 	await mkdir(path.join(root, ...Array(13).fill('nested')), { recursive: true });
-	await expect(listKnowledgeFiles(root)).rejects.toThrow('depth limit');
+	await writeFile(path.join(root, 'page.md'), 'page');
+	await writeFile(path.join(root, ...Array(13).fill('nested'), 'deep.md'), 'deep');
+	const skipped: RagSkipped[] = [];
+	await expect(listKnowledgeFiles(root, undefined, undefined, skipped)).resolves.toEqual(['page.md']);
+	expect(skipped).toEqual([expect.objectContaining({ reason: 'limit' })]);
 	await expect(
 		listKnowledgeFiles(root, undefined, { entries: KNOWLEDGE_MAX_ENTRIES })
 	).rejects.toThrow('entry limit');

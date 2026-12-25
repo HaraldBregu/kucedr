@@ -230,7 +230,7 @@ test('a conversion stopped partway leaves every file whole and finishes at the n
 	const rename = fs.renameSync;
 	let renamed = 0;
 	jest.spyOn(fs, 'renameSync').mockImplementation((from, to) => {
-		if (path.basename(String(to)) !== 'vault.json' && ++renamed === 4) throw new Error('Interrupted.');
+		if (path.basename(String(to)) !== 'vault.json' && ++renamed >= 4) throw new Error('Interrupted.');
 		rename(from, to);
 	});
 

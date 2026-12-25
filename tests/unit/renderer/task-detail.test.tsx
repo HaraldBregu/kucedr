@@ -93,7 +93,7 @@ beforeEach(() => {
 	});
 	Object.defineProperty(window, 'agent', {
 		configurable: true,
-		value: { openSessionFolder, deleteSession },
+		value: { openSessionFolder, deleteSession, holdPromptFiles: jest.fn() },
 	});
 });
 

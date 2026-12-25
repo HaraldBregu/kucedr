@@ -37,7 +37,7 @@ beforeEach(() => {
 	jest.resetAllMocks();
 	localStorage.clear();
 	Element.prototype.scrollIntoView = scrollIntoView;
-	Object.defineProperty(window, 'agent', { configurable: true, value: { readWorkspaceAsset } });
+	Object.defineProperty(window, 'agent', { configurable: true, value: { readWorkspaceAsset, onWorkspaceChanged: () => () => undefined } });
 	Object.defineProperty(window, 'app', { configurable: true, value: { onShortcut: () => () => undefined } });
 	readWorkspaceAsset.mockResolvedValue({ data: workbook() });
 });

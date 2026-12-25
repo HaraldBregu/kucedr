@@ -115,7 +115,7 @@ it('loads media defaults, hides request content, and replaces options when the m
 
 	await user.click(await screen.findByRole('button', { name: /Image.*Image defaults/ }));
 	expect(screen.queryByText('prompt')).not.toBeInTheDocument();
-	await user.click(screen.getByRole('button', { name: 'Advanced' }));
+	await user.click(screen.getByRole('button', { name: 'settings.models.details.advanced' }));
 	expect(screen.getByText('aspectRatio')).toBeInTheDocument();
 
 	await user.click(screen.getByRole('button', { name: 'Image' }));
@@ -128,6 +128,6 @@ it('loads media defaults, hides request content, and replaces options when the m
 		expect(api.setOptions).toHaveBeenCalledWith({});
 	});
 	expect(screen.queryByText('aspectRatio')).not.toBeInTheDocument();
-	await user.click(screen.getByRole('button', { name: 'Advanced' }));
+	await user.click(screen.getByRole('button', { name: 'settings.models.details.advanced' }));
 	expect(screen.getByText('resolution')).toBeInTheDocument();
 });

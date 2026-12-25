@@ -158,9 +158,10 @@ jest.mock('react-i18next', () => {
 		'settings.knowledge.title': 'Knowledge',
 		'settings.overview.descriptions.knowledge': 'Document search and index',
 	};
-	const t = (key: string, options?: Record<string, unknown>): string => {
-		const value = translations[key] ?? key;
-		return Object.entries(options ?? {}).reduce(
+	const t = (key: string, options?: string | Record<string, unknown>): string => {
+		const values = typeof options === 'string' ? { defaultValue: options } : (options ?? {});
+		const value = translations[key] ?? String(values.defaultValue ?? key);
+		return Object.entries(values).reduce(
 			(result, [name, replacement]) => result.replaceAll(`{{${name}}}`, String(replacement)),
 			value
 		);

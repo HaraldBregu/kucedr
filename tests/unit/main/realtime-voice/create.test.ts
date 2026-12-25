@@ -62,7 +62,7 @@ import type { ResolvedRealtimeVoiceConfiguration } from '../../../../src/main/ag
 it('starts voice with every eligible built-in tool', async () => {
 	const manager = createRealtimeVoiceManager(
 		{
-			config: { location: '/workspace' },
+			config: { location: '/workspace', workspace: { sessions: '/workspace/sessions' } },
 			sandbox: {},
 			resources: {},
 			sessions: {},
@@ -71,10 +71,10 @@ it('starts voice with every eligible built-in tool', async () => {
 	);
 	const dependencies = (
 		manager as unknown as {
-			dependencies: { resolveConfiguration(): Promise<ResolvedRealtimeVoiceConfiguration> };
+			dependencies: { resolveConfiguration(chatSessionId: string): Promise<ResolvedRealtimeVoiceConfiguration> };
 		}
 	).dependencies;
-	const configuration = await dependencies.resolveConfiguration();
+	const configuration = await dependencies.resolveConfiguration('chat');
 
 	expect(configuration.tools.map((tool) => tool.id)).toEqual(['read', 'write', 'confirm_action']);
 	expect(configuration.instructions).toContain('read, write');

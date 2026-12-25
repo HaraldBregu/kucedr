@@ -9,7 +9,6 @@ jest.mock('react-router-dom', () => ({
 jest.mock('@/contexts/AuthContext', () => ({
 	useAuth: () => ({ state: { status: 'signedOut', persistence: 'encrypted' }, localOnly: false }),
 }));
-jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 
 it('saves, edits, cancels and resets the API key using model controls', async () => {
 	let saved: Record<string, string> = {};
@@ -72,7 +71,7 @@ it('saves, edits, cancels and resets the API key using model controls', async ()
 	const user = userEvent.setup();
 	render(<PluginPage />);
 	await user.click(await screen.findByRole('link', { name: 'settings.integrations.plugin.website' }));
-	expect(openExternalUrl).toHaveBeenCalledWith('https://openai.com/');
+	expect(openExternalUrl).toHaveBeenCalledWith('https://openai.com');
 	await user.click(await screen.findByRole('button', { name: 'Connect' }));
 	const input = screen.getByLabelText('API key');
 	expect(input).toHaveAttribute('type', 'password');
@@ -85,24 +84,24 @@ it('saves, edits, cancels and resets the API key using model controls', async ()
 	await waitFor(() =>
 		expect(saveSettings).toHaveBeenCalledWith('openai', 'apiKey', 'example-key')
 	);
-	await user.click(await screen.findByRole('button', { name: 'Options for API key' }));
+	await user.click(await screen.findByRole('button', { name: 'settings.providers.options' }));
 	await user.click(await screen.findByRole('menuitem', { name: 'Edit API key' }));
 	expect(screen.getByLabelText('API key')).toHaveValue('');
 	await user.type(screen.getByLabelText('API key'), 'discarded');
 	await user.click(screen.getByRole('button', { name: 'common.cancel' }));
 	expect(saveSettings).toHaveBeenCalledTimes(1);
-	await user.click(screen.getByRole('button', { name: 'Options for API key' }));
+	await user.click(screen.getByRole('button', { name: 'settings.providers.options' }));
 	await user.click(await screen.findByRole('menuitem', { name: 'Edit API key' }));
 	const replacement = screen.getByLabelText('API key');
 	expect(replacement).toHaveValue('');
 	await user.click(screen.getByRole('button', { name: 'common.save' }));
 	expect(saveSettings).toHaveBeenCalledTimes(1);
-	await user.click(screen.getByRole('button', { name: 'Options for API key' }));
+	await user.click(screen.getByRole('button', { name: 'settings.providers.options' }));
 	await user.click(await screen.findByRole('menuitem', { name: 'Edit API key' }));
 	await user.type(screen.getByLabelText('API key'), 'replacement');
 	await user.click(screen.getByRole('button', { name: 'common.save' }));
 	await waitFor(() => expect(saveSettings).toHaveBeenLastCalledWith('openai', 'apiKey', 'replacement'));
-	await user.click(await screen.findByRole('button', { name: 'Options for API key' }));
+	await user.click(await screen.findByRole('button', { name: 'settings.providers.options' }));
 	await user.click(await screen.findByRole('menuitem', { name: 'Reset' }));
 	await waitFor(() => expect(saveSettings).toHaveBeenLastCalledWith('openai', 'apiKey', null));
 	expect(screen.queryByLabelText('API key')).not.toBeInTheDocument();

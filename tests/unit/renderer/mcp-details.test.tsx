@@ -150,6 +150,7 @@ describe('MCP details', () => {
 		const url = screen.getByLabelText('Server URL');
 		await user.clear(url);
 		await user.type(url, 'https://new.test');
+		await user.tab();
 		await waitFor(() =>
 			expect(mcpApi.upsert).toHaveBeenCalledWith(
 				'remote',

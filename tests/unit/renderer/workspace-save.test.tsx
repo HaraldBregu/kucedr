@@ -103,7 +103,7 @@ it('keeps a failed edit, fails the flush and saves it on retry without another e
 	fireEvent.click(screen.getByRole('button', { name: 'Save now' }));
 	await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
 	expect(writeWorkspaceFile).toHaveBeenCalledTimes(3);
-	expect(writeWorkspaceFile).toHaveBeenLastCalledWith('notes.txt', 'edited');
+	expect(writeWorkspaceFile).toHaveBeenLastCalledWith('notes.txt', 'edited', 'default');
 
 	await act(async () => {
 		await expect(flush.current?.()).resolves.toBeUndefined();
@@ -119,15 +119,16 @@ it('does not treat newer edits as saved when an older write finishes late', asyn
 
 	fireEvent.change(editor, { target: { value: 'one' } });
 	fireEvent.click(screen.getByRole('button', { name: 'Save now' }));
-	await waitFor(() => expect(writeWorkspaceFile).toHaveBeenCalledWith('notes.txt', 'one'));
+	await waitFor(() => expect(writeWorkspaceFile).toHaveBeenCalledWith('notes.txt', 'one', 'default'));
 	fireEvent.change(editor, { target: { value: 'two' } });
+	readWorkspaceFile.mockResolvedValue('one');
 	await act(async () => { finishFirst(); });
 
 	await act(async () => {
 		await expect(flush.current?.()).resolves.toBeUndefined();
 	});
 	expect(writeWorkspaceFile).toHaveBeenCalledTimes(2);
-	expect(writeWorkspaceFile).toHaveBeenLastCalledWith('notes.txt', 'two');
+	expect(writeWorkspaceFile).toHaveBeenLastCalledWith('notes.txt', 'two', 'default');
 });
 
 it('does not rename or switch away from a file whose save failed', async () => {
@@ -143,7 +144,7 @@ it('does not rename or switch away from a file whose save failed', async () => {
 	await user.click(await screen.findByRole('button', { name: 'other.txt' }));
 	expect(await screen.findByText('disk full')).toBeInTheDocument();
 	expect(screen.getByRole('textbox', { name: 'Editor' })).toHaveValue('edited');
-	expect(readWorkspaceFile).not.toHaveBeenCalledWith('other.txt');
+	expect(readWorkspaceFile).not.toHaveBeenCalledWith('other.txt', 'default');
 
 	fireEvent.contextMenu(screen.getByRole('button', { name: 'notes.txt' }));
 	const name = await screen.findByRole('textbox', { name: 'Name' });
@@ -157,6 +158,6 @@ it('does not rename or switch away from a file whose save failed', async () => {
 	writeWorkspaceFile.mockResolvedValue(undefined);
 	await user.keyboard('{Escape}');
 	await user.click(screen.getByRole('button', { name: 'other.txt' }));
-	await waitFor(() => expect(readWorkspaceFile).toHaveBeenCalledWith('other.txt'));
-	expect(writeWorkspaceFile).toHaveBeenLastCalledWith('notes.txt', 'edited');
+	await waitFor(() => expect(readWorkspaceFile).toHaveBeenCalledWith('other.txt', 'default'));
+	expect(writeWorkspaceFile).toHaveBeenLastCalledWith('notes.txt', 'edited', 'default');
 });
