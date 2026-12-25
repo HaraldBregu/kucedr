@@ -82,6 +82,7 @@ export const session = {
 };
 
 export const net = {
+	isOnline: jest.fn(() => true),
 	fetch: jest.fn(),
 };
 

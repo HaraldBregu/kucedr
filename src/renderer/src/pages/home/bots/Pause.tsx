@@ -42,7 +42,7 @@ export function BotPause({ bot, chats, dense }: { readonly bot: Bot; readonly ch
 						{error}
 					</span>
 				) : (
-					hint && <span className="line-clamp-2">{hint}</span>
+					hint && <span className="line-clamp-3">{hint}</span>
 				)
 			}
 		>
