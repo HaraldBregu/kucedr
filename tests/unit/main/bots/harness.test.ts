@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { AgentSessionSummary } from '../../../../src/shared/agent_types';
 import type { Bot } from '../../../../src/shared/bot';
+import { executionScope } from '../../../../src/main/agent/execution/scope';
 import { KeyedMutex } from '../../../../src/main/agent/mutex';
 import type { SessionState } from '../../../../src/main/agent/session';
 import { SessionCoordinator } from '../../../../src/main/agent/session/coordinator';
@@ -9,6 +10,7 @@ import type { RuntimeEvent, RuntimeInput } from '../../../../src/main/agent/type
 import { BotHarness } from '../../../../src/main/bots/harness';
 import { botLoops } from '../../../../src/main/bots/loops';
 import { botStore } from '../../../../src/main/bots/store';
+import type { BotJobs } from '../../../../src/main/bots/tools/delegate';
 import { withinWorkspace } from '../../../../src/main/workspaces/within';
 
 interface Turn {
@@ -164,6 +166,21 @@ describe('a turn in a chat with the user', () => {
 		await flush();
 		expect(at(session)).toEqual(['Write about the market', PLAYED]);
 	});
+
+	it('is over when its chat is cleared', async () => {
+		const bots = harness();
+		const session = write(bots, 'Write about the market');
+		await flush();
+		bots.pause(BOT, true);
+		await flush();
+		await bots.clearMessages(session);
+		expect(chat(bots, session)).not.toHaveProperty('paused');
+		expect(bots.atWork(BOT)).toBe(false);
+
+		bots.pause(BOT, false);
+		await flush();
+		expect(at(session)).toHaveLength(1);
+	});
 });
 
 describe('a task the assistant handed over', () => {
@@ -221,6 +238,57 @@ describe('a task the assistant handed over', () => {
 		expect(at(session)).toEqual(['Compare the prices']);
 	});
 
+	it('comes after a restart of the app when it waited for the bot', async () => {
+		const before = harness();
+		before.pause(BOT, true);
+		const { session } = await hand(before, 'Compare the prices');
+		await flush();
+		before.leave();
+
+		const bots = harness();
+		bots.start();
+		await bots.restored;
+		await flush();
+		expect(at(session)).toEqual([]);
+		expect(chat(bots, session)).toMatchObject({ paused: true });
+
+		bots.pause(BOT, false);
+		await flush();
+		expect(at(session)).toEqual(['Compare the prices']);
+		last().end('Cheaper.');
+		await flush();
+		expect(reports).toEqual([expect.stringContaining('Cheaper.')]);
+	});
+
+	it('goes on with what another bot found out for it meanwhile', async () => {
+		botStore().set('bots', [bot(), bot({ id: 'bot-2', name: 'Ada' })]);
+		const bots = harness();
+		const { session } = await hand(bots, 'Compare the prices');
+		await flush();
+		// What the bot's own tool does in its turn.
+		const { jobs } = (bots as unknown as { calls: (...args: unknown[]) => { jobs: BotJobs } }).calls(BOT, ['main'], session, true, Date.now());
+		const asked = jobs.send('bot-2', 'Look up the prices', undefined);
+		await flush();
+		const [own, others] = [session, asked.session].map((id) => mockTurns.find((turn) => turn.session === id)!);
+		own.end('Ada looks them up.');
+		await flush();
+
+		bots.pause(BOT, true);
+		await flush();
+		expect(others.signal.aborted).toBe(false);
+		others.end('Ten and twelve.');
+		await flush();
+		expect(at(session)).toHaveLength(1);
+
+		bots.pause(BOT, false);
+		await flush();
+		expect(at(session)[1]).toContain('Ten and twelve.');
+		last().end('Ten is cheaper.');
+		await flush();
+		expect(reports.at(-1)).toContain('Ten is cheaper.');
+		expect(bots.atWork(BOT)).toBe(false);
+	});
+
 	it('is over for the assistant when it stops the paused bot', async () => {
 		const bots = harness();
 		const { session } = await hand(bots, 'Compare the prices');
@@ -255,6 +323,20 @@ describe('a background task of its own', () => {
 		await flush();
 		expect(stored().runs).toEqual([expect.objectContaining({ task: 'daily', trigger: 'schedule' })]);
 		expect(stored().runs?.[0]).not.toHaveProperty('error');
+	});
+
+	it('waits when the assistant starts it while the bot is paused', async () => {
+		botStore().set('bots', [bot({ tasks })]);
+		const bots = harness();
+		bots.pause(BOT, true);
+		const run = () => bots.tool(MAIN, true, Date.now()).run({ action: 'run', name: 'Engel', task: { id: 'daily' } });
+		expect(await executionScope.run({ source: 'interactive', sessionId: MAIN } as never, run)).toEqual({ session: expect.any(String), paused: true });
+		await flush();
+		expect(mockTurns).toEqual([]);
+
+		bots.pause(BOT, false);
+		await flush();
+		expect(mockTurns.map(({ text }) => text)).toEqual(['Look at the news']);
 	});
 
 	it('still runs when the user starts it while the bot is paused', async () => {

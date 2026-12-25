@@ -90,7 +90,7 @@ interface OpenChat {
 	// which itself tells apart from what the main agent typed.
 	wrote?: number;
 	itself?: boolean;
-	// What its last turn was asked, as its program tells it.
+	// What its last turn was asked, as its program tells it; not one that was stopped at once because the chat is paused.
 	message?: string;
 	// When its program printed last, the end of that, in which a notification may be cut off, and what waits for it to go quiet.
 	printed: number;
@@ -281,7 +281,7 @@ export class TerminalChats {
 				if (theirs && !given?.taken) chat.used = true;
 				const starts = chat.at === undefined;
 				// What the user has begun to write since then, or while the program went on by itself, is still there.
-				Object.assign(chat, { at, quietly, message: asked.startsWith(GO_ON) ? chat.message : asked, wrote: theirs, stopped: undefined, answered: undefined, ...(sent && chat.touched <= wrote! ? { draft: false, touched: 0 } : {}) });
+				Object.assign(chat, { at, quietly, message: asked.startsWith(GO_ON) || (given?.paused && !writes) ? chat.message : asked, wrote: theirs, stopped: undefined, answered: undefined, ...(sent && chat.touched <= wrote! ? { draft: false, touched: 0 } : {}) });
 				const mark: BotStatus = { session: sessionId, kind: 'chat', task: asked.slice(0, 300), since: new Date(at).toISOString() };
 				// The mark of the work is there since the chat got it.
 				if (starts && !given) this.host.mark(bot.id, sessionId, mark);

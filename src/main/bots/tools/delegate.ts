@@ -154,9 +154,10 @@ export async function delegate(
 	if (input.action === 'status') return { jobs: jobs.status(bot.id), ...work(bot) };
 	if (input.action === 'read') return jobs.read(bot, input.session);
 	if (input.action === 'task') return { tasks: shownTasks(retask(bot.id, input.task ?? {}).tasks) };
+	const paused = bot.paused ? { paused: bot.paused } : {};
 	if (input.action === 'run') {
 		if (!input.task?.id) throw new Error('bot run: task with the id of the background task is required.');
-		return { session: jobs.run(bot.id, input.task.id) };
+		return { session: jobs.run(bot.id, input.task.id), ...paused };
 	}
 	if (input.action === 'type') {
 		if (!input.session || (!input.text && !input.keys?.length)) throw new Error('bot type: session and text or keys are required.');
@@ -169,5 +170,5 @@ export async function delegate(
 	}
 	if (!input.text) throw new Error('bot send: text is required.');
 	const { session, status } = jobs.send(bot.id, input.text, input.session);
-	return { session, status, ...(bot.paused ? { paused: bot.paused } : {}) };
+	return { session, status, ...paused };
 }

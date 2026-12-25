@@ -260,6 +260,31 @@ it('stops a turn the program starts by itself while it is paused', async () => {
 	expect(chat.program.turn).toBeUndefined();
 	expect(working()).toEqual([]);
 	expect(chat.chats.paused()).toMatchObject([{ status: { task: 'Fix the login form' } }]);
+
+	chat.chats.play(chat.session);
+	await seconds(5);
+	expect(chat.program.turn).toContain('Fix the login form');
+	expect(chat.program.turn).not.toContain('A command ended.');
+});
+
+// From before anything is typed until the program has just had it.
+it.each([600, 1300, 1900, 2600, 3200])('loses nothing when it is paused again %i ms after it was told to go on', async (ms) => {
+	const chat = await setup();
+	chat.write('Fix the login form');
+	chat.chats.pause(chat.session);
+	await seconds(5);
+	chat.chats.play(chat.session);
+	await jest.advanceTimersByTimeAsync(ms);
+	chat.chats.pause(chat.session);
+	await seconds(8);
+	expect(await chat.program.screen(chat.session)).toBe('> ');
+	expect(chat.chats.paused()).toHaveLength(1);
+	expect(working()).toEqual([]);
+
+	chat.chats.play(chat.session);
+	await seconds(12);
+	expect(chat.program.turn).toBe(`${GO_ON} If you do not know it yet, this is the last message you were given:\n\nFix the login form`);
+	expect(working()).toEqual(['Fix the login form']);
 });
 
 it('leaves a program that waits for the user as it is', async () => {
@@ -319,6 +344,49 @@ describe('work the app gave the chat', () => {
 		expect(chat.program.opened).toBe(1);
 		expect(chat.program.turn).toBe('Check the tests');
 		expect(working()).toEqual(['Check the tests']);
+	});
+
+	it('is given as it is when it was paused before its program had opened', async () => {
+		const chat = await setup('claude', { open: false });
+		const { open } = chat.program;
+		chat.program.open = async (...args) => {
+			await new Promise((done) => setTimeout(done, 3000));
+			return open(...args);
+		};
+		chat.chats.start(bot(), chat.session, 'Check the tests', 'main', jest.fn());
+		await seconds(1);
+		chat.chats.pause(chat.session);
+		await seconds(8);
+		expect(chat.program.turn).toBeUndefined();
+		expect(chat.program.keys).toEqual([]);
+
+		chat.chats.play(chat.session);
+		await seconds(8);
+		expect(chat.program.turn).toBe('Check the tests');
+	});
+
+	it('is stopped when its program tells of the turn only after the pause', async () => {
+		const chat = await setup();
+		const { submit } = chat.program;
+		const done = jest.fn();
+		chat.program.submit = (text) => {
+			chat.program.turn = text;
+			setTimeout(() => submit(text), 700);
+		};
+		chat.chats.start(bot(), chat.session, 'Check the tests', 'main', done);
+		while (!chat.program.turn) await jest.advanceTimersByTimeAsync(100);
+		chat.chats.pause(chat.session);
+		await seconds(8);
+		expect(chat.program.turn).toBeUndefined();
+		expect(chat.chats.paused()).toHaveLength(1);
+
+		chat.program.submit = submit;
+		chat.chats.play(chat.session);
+		await seconds(8);
+		end(chat, 'All green.');
+		await seconds(5);
+		expect(done).toHaveBeenCalledTimes(1);
+		expect(done).toHaveBeenCalledWith('All green.', undefined, false, expect.any(Number), true);
 	});
 
 	it('that waits behind a turn of the user still comes after it', async () => {

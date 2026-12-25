@@ -360,6 +360,11 @@ A bot can have background tasks, each in a chat of its own. A task starts by han
 workspace folder changes, when the app starts, on a webhook, when another bot ends its work, or when the computer wakes,
 unlocks, comes online, or switches to battery. The last 20 runs of a bot are kept.
 
+The user can pause a bot, in its sidebar or from its menu. What it works on stops where it is, its background tasks do not start
+by themselves, and work from the main agent or another bot waits, until the user resumes it. What the user writes to it, and
+**Run now**, still go ahead. One terminal can be paused by itself, in its header or in the bot's list of chats, and goes on when
+it is resumed or written in.
+
 **Settings › Bot network** can offer a bot to other users and use theirs. It is off by default and needs a Kucedr account. No bot can be found there yet: the public registry it reads did not exist on 2026-12-23.
 
 ### Channels

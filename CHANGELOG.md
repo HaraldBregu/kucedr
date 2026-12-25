@@ -10,6 +10,8 @@ All notable changes to this project are documented in this file.
 - A new backup passphrase is typed twice, and a saved one can be removed.
 - The shortcuts for a new chat and for dictation work from every page.
 - A workspace can exclude folders of its own folder: choose them when you create the workspace, or later in Settings > Workspaces. Files does not show them, and the assistant and bots neither read nor change them. A bot on a coding agent is told to stay out and its file tools refuse them; what its own commands reach depends on that agent.
+- A bot can be paused and resumed with a button at the top of its sidebar, beside what it is working on, or from its menu. While it is paused its work stands still, none of its background tasks starts by itself, and what the assistant or another bot hands it waits. Resume lets all of that go on where it left off, also after a restart of Kucedr. What you write to a paused bot still goes ahead.
+- One terminal of a bot can be paused by itself, in its header or in the bot's list of chats. It goes on when you resume it or write in it.
 
 ### Changed
 
@@ -34,6 +36,7 @@ All notable changes to this project are documented in this file.
 
 ### Fixed
 
+- Messages you queued behind a reply go back into the message field when that reply is stopped in another window or by the assistant. They were sent as if the reply had ended.
 - While a reply is written, the chat stays exactly at its end and no longer runs a little behind.
 - After you open a search hit in the chat you are in, the next chat you open no longer marks the same words or jumps to them.
 - Cmd/Ctrl+F and the Search button open the command menu in the Library too, and the menu lists the Library as a page to go to. With an image, sound, video, PDF, Word document or another file open that has no find of its own, Cmd/Ctrl+F opens it as well; it did nothing there.
