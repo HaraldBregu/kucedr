@@ -15,7 +15,7 @@ export async function sweepChats(sessions: Sessions, now = Date.now()): Promise<
 	pruneUses(cutoff);
 	const expired = sessions
 		.listSessions('all')
-		.filter((session) => !session.pinned && !session.runStatus && (session.lastMessageAtMs ?? session.createdAtMs) < cutoff);
+		.filter((session) => !session.pinned && !session.runStatus && !session.paused && (session.lastMessageAtMs ?? session.createdAtMs) < cutoff);
 	for (const session of expired) await sessions.deleteSession(session.id);
 	return expired.length;
 }

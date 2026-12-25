@@ -202,6 +202,18 @@ describe('a task the assistant handed over', () => {
 		expect(bots.atWork(BOT)).toBe(false);
 	});
 
+	it('is shown as paused to the assistant', async () => {
+		const bots = harness();
+		const { session } = await hand(bots, 'Compare the prices');
+		await flush();
+		bots.pause(BOT, true);
+		await flush();
+		const ask = (action: string) => executionScope.run({ source: 'interactive', sessionId: MAIN } as never, () => bots.tool(MAIN, true, Date.now()).run({ action, name: 'Engel' }));
+		expect(await ask('status')).toMatchObject({ paused: true, jobs: [{ session, status: 'running' }] });
+		expect(await ask('read')).toMatchObject({ chats: expect.arrayContaining([expect.objectContaining({ session, paused: true })]) });
+		expect(bots.note()).toContain('Engel, paused by the user:');
+	});
+
 	it('is stopped a second time as well', async () => {
 		const bots = harness();
 		const { session } = await hand(bots, 'Compare the prices');
