@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { useConfirmation } from '@/components/ui/confirmation';
 import { Input } from '@/components/ui/input';
 import { useChatSession } from '@/contexts/chat-session';
+import { cn } from '@/lib/utils';
 import { BotRow } from '@/pages/home/bots/Row';
 import { BotSection } from '@/pages/home/bots/Section';
 import { ago } from '@/pages/home/bots/ago';
@@ -18,7 +19,10 @@ import { openBotChatMenu } from '@/pages/home/bots/chatMenu';
 import { discardBotChats } from '@/pages/home/bots/discard';
 import { openBotListMenu } from '@/pages/home/bots/listMenu';
 import { ChatIcon } from '@/pages/home/bots/Kind';
+import { BotPause } from '@/pages/home/bots/Pause';
 import { Programs } from '@/pages/home/bots/Programs';
+import { PauseToggle } from '@/pages/home/bots/Toggle';
+import { pausable } from '@/pages/home/bots/pausable';
 import { useChatSelection } from '@/pages/home/bots/selection';
 import { newChat } from '@/pages/home/bots/start';
 import { describeTrigger } from '@/pages/home/bots/triggers/describe';
@@ -169,6 +173,9 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 				{bot.detail?.trim() && <p className="text-sm text-muted-foreground">{bot.detail.trim()}</p>}
 			</div>
 			<div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto rounded-b-xl px-3 py-3 pt-1">
+				<div className="shrink-0">
+					<BotPause dense bot={bot} chats={chats} />
+				</div>
 				{/* Label over value: side by side they overlap in a sidebar this narrow. */}
 				<div className="grid shrink-0 gap-3">
 					<div className="min-w-0">
@@ -298,23 +305,18 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 										</span>
 									)}
 									{chat.program && (
-										<span className="shrink-0 text-xs text-muted-foreground">{agents.find((agent) => agent.id === chat.program)?.name ?? chat.program}</span>
+										<span className={cn('shrink-0 text-xs text-muted-foreground', pausable(chat) && 'group-focus-within/chat:invisible group-hover/chat:invisible')}>{agents.find((agent) => agent.id === chat.program)?.name ?? chat.program}</span>
 									)}
 									<span className="shrink-0 text-xs text-muted-foreground group-focus-within/chat:invisible group-hover/chat:invisible">
-										{ago(chat.lastMessageAtMs ?? chat.updatedAtMs ?? chat.createdAtMs, i18n.language)}
+										{chat.paused ? t('bots.paused', 'Paused') : ago(chat.lastMessageAtMs ?? chat.updatedAtMs ?? chat.createdAtMs, i18n.language)}
 									</span>
 								</BotRow>
-								<Button
-									type="button"
-									variant="ghost"
-									size="icon-xs"
-									aria-label={t('common.more', 'More')}
-									title={t('common.more', 'More')}
-									className="absolute top-1/2 right-0 -translate-y-1/2 opacity-0 group-hover/chat:opacity-100 focus-visible:opacity-100 group-focus-within/chat:opacity-100"
-									onClick={openMenu}
-								>
-									<MoreVertical />
-								</Button>
+								<div className="absolute top-1/2 right-0 flex -translate-y-1/2 opacity-0 group-hover/chat:opacity-100 group-focus-within/chat:opacity-100">
+									{pausable(chat) && <PauseToggle bot={bot.id} session={chat.id} paused={chat.paused} onError={setError} variant="ghost" size="icon-xs" />}
+									<Button type="button" variant="ghost" size="icon-xs" aria-label={t('common.more', 'More')} title={t('common.more', 'More')} onClick={openMenu}>
+										<MoreVertical />
+									</Button>
+								</div>
 							</div>
 						);
 					})}

@@ -744,6 +744,7 @@ export const BotChannels = {
 	start: 'bots:start',
 	sessions: 'bots:sessions',
 	run: 'bots:run',
+	pause: 'bots:pause',
 	hook: 'bots:hook',
 	folder: 'bots:folder',
 	directory: 'bots:directory',

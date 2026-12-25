@@ -22,7 +22,7 @@ const SHADOWS = ['none', 'soft', 'hard', 'glow'];
 const COLOR = /^#[0-9a-f]{6}$/i;
 const IMAGE = /^[a-z]{1,40}$/;
 
-export function checkBot(input: BotInput): Omit<Bot, 'id' | 'createdAt' | 'workspace' | 'status' | 'runs'> {
+export function checkBot(input: BotInput): Omit<Bot, 'id' | 'createdAt' | 'workspace' | 'status' | 'paused' | 'runs'> {
 	const name = typeof input?.name === 'string' ? input.name.trim() : '';
 	if (!name || name.length > BOT_NAME_MAX) throw new Error(phrase('botNameRule'));
 	const detail = input.detail === undefined ? '' : typeof input.detail === 'string' ? input.detail.trim() : undefined;

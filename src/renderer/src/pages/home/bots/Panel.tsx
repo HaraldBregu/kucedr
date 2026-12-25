@@ -29,10 +29,13 @@ import { openBotChatMenu } from './chatMenu';
 import { discardBotChats } from './discard';
 import { openBotListMenu } from './listMenu';
 import { ChatIcon } from './Kind';
+import { BotPause } from './Pause';
 import { Programs } from './Programs';
 import { useChatSelection } from './selection';
 import { newChat } from './start';
 import { describeStarter } from './starter';
+import { PauseToggle } from './Toggle';
+import { pausable } from './pausable';
 import { APP_EVENTS } from '@/lib/events';
 
 const MIN_WIDTH = 240;
@@ -96,7 +99,7 @@ export const BotPanel = memo(function BotPanel({
 				setFound(entry && { ...entry, chats: entry.chats.filter((chat) => !chat.archived || chat.id === sessionId), bots: list });
 				setSetup((current) =>
 					current?.id === entry?.bot.id &&
-					(JSON.stringify({ ...current, status: undefined, runs: undefined }) === JSON.stringify({ ...entry?.bot, status: undefined, runs: undefined }))
+					(JSON.stringify({ ...current, status: undefined, paused: undefined, runs: undefined }) === JSON.stringify({ ...entry?.bot, status: undefined, paused: undefined, runs: undefined }))
 						? current
 						: entry?.bot
 				);
@@ -250,18 +253,21 @@ export const BotPanel = memo(function BotPanel({
 						<span className="ml-auto min-w-0 pl-2 text-xs text-amber-500" title={item.needs}>
 							{item.needs}
 						</span>
+					) : item.paused ? (
+						<span className="ml-auto shrink-0 pl-2 text-xs text-muted-foreground">{t('bots.paused', 'Paused')}</span>
 					) : item.delegatedBy && item.delegatedBy !== bot.id && (
 						<span className="ml-auto shrink-0 pl-2 text-xs text-muted-foreground">
 							{describeStarter(item.delegatedBy, bots, t)}
 						</span>
 					)}
 					{item.program && (
-						<span className={cn('shrink-0 pl-2 text-xs text-muted-foreground', !item.needs && (!item.delegatedBy || item.delegatedBy === bot.id) && 'ml-auto')}>
+						<span className={cn('shrink-0 pl-2 text-xs text-muted-foreground', !item.needs && !item.paused && (!item.delegatedBy || item.delegatedBy === bot.id) && 'ml-auto')}>
 							{agents.find((agent) => agent.id === item.program)?.name ?? item.program}
 						</span>
 					)}
 				</button>
 				<div className="absolute right-1 flex bg-sidebar-accent opacity-0 group-hover/item:opacity-100 focus-within:opacity-100 before:pointer-events-none before:absolute before:inset-y-0 before:right-full before:w-6 before:bg-linear-to-l before:from-sidebar-accent before:to-transparent">
+					{pausable(item) && <PauseToggle bot={bot.id} session={item.id} paused={item.paused} onError={setError} variant="ghost" size="icon-xs" />}
 					<Button type="button" variant="ghost" size="icon-xs" aria-label={t('common.more', 'More')} onClick={menu}>
 						<MoreVertical />
 					</Button>
@@ -361,6 +367,9 @@ export const BotPanel = memo(function BotPanel({
 				toolbar={toggle}
 				top={
 					<>
+					<div className="overflow-hidden rounded-xl bg-muted/50">
+						<BotPause bot={bot} chats={chats} />
+					</div>
 					{waiting.length > 0 && (
 						<BotSection id="needs" bare title={t('bots.needsYou', 'Needs you')}>
 							<ul className="flex min-w-0 flex-col gap-1">{waiting.map((item) => chat(item))}</ul>

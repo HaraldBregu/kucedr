@@ -307,6 +307,8 @@ export interface AgentSessionSummary {
 	archived?: boolean;
 	category: AgentSessionCategory;
 	runStatus?: 'queued' | 'running' | 'cancelling';
+	// Work the user paused in a bot's chat, until they let it go on.
+	paused?: true;
 	// Who started this bot chat when it was not the user: "main", a bot id, "remote:" and an account, or what started the bot's own run.
 	// Such chats show only in the bot's history and cannot be written in, unless they run in a terminal.
 	delegatedBy?: string;

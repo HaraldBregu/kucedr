@@ -23,6 +23,7 @@ import { memoryPath } from '../memory/path';
 import { mergeBot } from '../bots/merge';
 import { moveBot } from '../bots/move';
 import { removeBot } from '../bots/remove';
+import { sessionBot } from '../bots/session';
 import { hookOpen } from '../tasks/tasks_hook_open';
 import { hookRun } from '../tasks/tasks_hook_run';
 import { serveHooks } from '../tasks/tasks_hook_serve';
@@ -48,7 +49,7 @@ export class BotsIpc {
 	}: {
 		windows: WindowContextManager;
 		apps: AppRegistry;
-		bots: Pick<BotHarness, 'atWork' | 'listSessions' | 'moveSession' | 'runTask' | 'stopBot' | 'terminals'>;
+		bots: Pick<BotHarness, 'atWork' | 'listSessions' | 'moveSession' | 'pause' | 'runTask' | 'stopBot' | 'terminals'>;
 	}): void {
 		const trusted = new TrustedRenderer(windows, apps);
 		const changed = (...workspaces: string[]): void => {
@@ -129,6 +130,13 @@ export class BotsIpc {
 			trusted.assert(event);
 			if (!workspaceBots(currentWorkspace().id).some((bot) => bot.id === id)) throw new Error(phrase('botNotFound'));
 			bots.runTask(id, task, 'manual');
+		});
+		registerCommandWithEvent(BotChannels.pause, (event, id: string, paused: boolean, sessionId?: string) => {
+			trusted.assert(event);
+			const workspace = currentWorkspace();
+			if (!workspaceBots(workspace.id).some((bot) => bot.id === id)) throw new Error(phrase('botNotFound'));
+			if (sessionId !== undefined && sessionBot(workspace.sessions, String(sessionId))?.id !== id) throw new Error('Invalid chat id.');
+			bots.pause(id, paused === true, sessionId);
 		});
 		registerCommandWithEvent(BotChannels.hook, async (event, id: string, task: string) => {
 			trusted.assert(event);

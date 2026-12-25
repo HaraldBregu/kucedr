@@ -23,13 +23,14 @@ export async function readBot(
 	session: string | undefined,
 	{ chats, screen, memory }: { chats: readonly AgentSessionSummary[]; screen: (session: string) => Promise<string | undefined>; memory?: MemoryService }
 ): Promise<unknown> {
-	const view = ({ id, title, delegatedBy, program, lastMessageAtMs, createdAtMs, runStatus, needs }: AgentSessionSummary): object => ({
+	const view = ({ id, title, delegatedBy, program, lastMessageAtMs, createdAtMs, runStatus, paused, needs }: AgentSessionSummary): object => ({
 		session: id,
 		title,
 		at: new Date(lastMessageAtMs ?? createdAtMs).toISOString(),
 		startedBy: delegatedBy ? (listBots().find((item) => item.id === delegatedBy)?.name ?? delegatedBy) : 'user',
 		...(program ? { program } : {}),
 		...(runStatus ? { runStatus } : {}),
+		...(paused ? { paused } : {}),
 		...(needs ? { waitsOnUserFor: needs } : {}),
 	});
 	if (session) {

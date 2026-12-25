@@ -164,3 +164,58 @@ it('releases the session key and global slot after failure', async () => {
 	await next;
 	expect(order).toEqual(['failed', 'next']);
 });
+
+it('keeps a held run in the queue until it is let go, without holding up its session', async () => {
+	const scheduler = new AgentRunScheduler(1);
+	const order: string[] = [];
+	let held = true;
+	const waiting = scheduler.run('session', async () => void order.push('held'), { held: () => held });
+	await scheduler.run('session', async () => void order.push('free'));
+	await scheduler.run('other', async () => void order.push('other'));
+	scheduler.pump();
+	await flush();
+	expect(order).toEqual(['free', 'other']);
+
+	held = false;
+	scheduler.pump();
+	await waiting;
+	expect(order).toEqual(['free', 'other', 'held']);
+});
+
+it('starts held runs of a session one after the other once they are let go', async () => {
+	const scheduler = new AgentRunScheduler(3);
+	const gate = deferred();
+	const order: string[] = [];
+	let held = true;
+	const first = scheduler.run(
+		'session',
+		async () => {
+			order.push('first');
+			await gate.promise;
+		},
+		{ held: () => held }
+	);
+	const second = scheduler.run('session', async () => void order.push('second'), { held: () => held });
+
+	held = false;
+	scheduler.pump();
+	scheduler.pump();
+	await flush();
+	expect(order).toEqual(['first']);
+	gate.resolve();
+	await Promise.all([first, second]);
+	expect(order).toEqual(['first', 'second']);
+});
+
+it('removes a held run that is aborted', async () => {
+	const scheduler = new AgentRunScheduler(1);
+	const controller = new AbortController();
+	const task = jest.fn(async () => undefined);
+	const waiting = scheduler.run('session', task, { held: () => true, signal: controller.signal });
+
+	controller.abort(new Error('cancel held'));
+	await expect(waiting).rejects.toThrow('cancel held');
+	scheduler.pump();
+	await flush();
+	expect(task).not.toHaveBeenCalled();
+});

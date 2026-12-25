@@ -19,7 +19,7 @@ import { useShown } from './useShown';
 // replay; one already running, such as work handed to the bot, is shown as it is.
 // Once the program exits, the pane is the user's shell until the program is started again. act runs the commands that are the
 // panes', false when one does not apply; a closable pane closes when its shell exits. bar: the pane has a bar over it, which
-// shows it alone when alone.
+// shows it alone when alone. paused: the user paused what its program works on, which goes on with onResume.
 export function Pane({
 	program,
 	cwd,
@@ -29,6 +29,8 @@ export function Pane({
 	closable,
 	bar,
 	alone,
+	paused,
+	onResume,
 }: {
 	readonly program?: TerminalProgram;
 	readonly cwd?: string;
@@ -38,6 +40,8 @@ export function Pane({
 	readonly closable: boolean;
 	readonly bar: boolean;
 	readonly alone: boolean;
+	readonly paused?: boolean;
+	readonly onResume: () => void;
 }): ReactElement {
 	const { t } = useTranslation();
 	const host = useRef<HTMLDivElement>(null);
@@ -81,6 +85,12 @@ export function Pane({
 		setRun((count) => count + 1);
 	};
 	const again = t('terminal.startAgain', { name: program, defaultValue: 'Start {{name}} again' });
+	const exited = live?.ended ?? (program && live?.shell ? t('terminal.left', { name: program, defaultValue: '{{name}} exited, this is your shell' }) : undefined);
+	const resume = (): void => {
+		// Its program is opened again for what it is to go on with, which this pane then shows.
+		if (exited) restart();
+		onResume();
+	};
 
 	return (
 		<div
@@ -117,11 +127,11 @@ export function Pane({
 				{live && (!program || live.shell) && <Blocks live={live} />}
 				{live?.find.open && <Find live={live} />}
 			</div>
-			{(live?.ended || (program && live?.shell)) && (
+			{(paused || exited) && (
 				<div className="flex items-center gap-3 border-t px-4 py-1.5 text-xs text-muted-foreground">
-					<span className="min-w-0 flex-1 truncate">{live.ended ?? t('terminal.left', { name: program, defaultValue: '{{name}} exited, this is your shell' })}</span>
-					<Button type="button" variant="outline" size="xs" onClick={restart}>
-						{live.ended ? t('terminal.restart', 'Restart') : again}
+					<span className="min-w-0 flex-1 truncate">{paused ? t('bots.pausedTerminal', 'Paused. It goes on where it left off when you resume it.') : exited}</span>
+					<Button type="button" variant="outline" size="xs" onClick={paused ? resume : restart}>
+						{paused ? t('bots.resume', 'Resume') : live?.ended ? t('terminal.restart', 'Restart') : again}
 					</Button>
 				</div>
 			)}
