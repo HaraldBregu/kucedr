@@ -1026,7 +1026,10 @@
 				"envValue": "Valore",
 				"addVariable": "Aggiungi variabile d'ambiente",
 				"cwdOptional": "Directory di lavoro (facoltativa)",
-				"localWarning": "I comandi MCP locali salvati vengono eseguiti con i privilegi del tuo account sul computer. Le approvazioni degli strumenti valgono dopo l'avvio del server."
+				"localWarning": "I comandi MCP locali salvati vengono eseguiti con i privilegi del tuo account sul computer. Le approvazioni degli strumenti valgono dopo l'avvio del server.",
+				"clearValuesTitle": "Cancellare i valori d'ambiente salvati?",
+				"clearValuesDescription": "Kucedr non passa i valori salvati a un comando modificato. Se salvi questa modifica, i valori d'ambiente vuoti vengono cancellati e dovrai inserirli di nuovo.",
+				"clearValuesConfirm": "Salva e cancella"
 			},
 			"transport": {
 				"stdio": "stdio",

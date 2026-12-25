@@ -1026,7 +1026,10 @@
 				"envValue": "Value",
 				"addVariable": "Add environment variable",
 				"cwdOptional": "Working directory (optional)",
-				"localWarning": "Saved local MCP commands run with your desktop account's privileges. Tool approvals apply after the server launches."
+				"localWarning": "Saved local MCP commands run with your desktop account's privileges. Tool approvals apply after the server launches.",
+				"clearValuesTitle": "Clear the saved environment values?",
+				"clearValuesDescription": "Kucedr doesn't pass saved values to a changed command. If you save this change, the empty environment values are cleared and you need to enter them again.",
+				"clearValuesConfirm": "Save and clear"
 			},
 			"transport": {
 				"stdio": "stdio",

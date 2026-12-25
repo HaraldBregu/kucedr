@@ -18,6 +18,7 @@ import {
 	SelectValue,
 } from '@/components/ui/select';
 import { SettingsRow } from '../../../components';
+import { McpConfirm } from './Confirm';
 import { McpOAuthButton } from './McpOAuthButton';
 import { McpSecretInput } from './Secret';
 
@@ -129,6 +130,9 @@ export function McpServerForm({
 	const submitRef = useRef(onSubmit);
 	const pending = useRef<(() => void) | null>(null);
 	const sentUrl = useRef(url);
+	const typing = useRef(false);
+	const confirmed = useRef(false);
+	const [asking, setAsking] = useState(false);
 
 	useEffect(() => {
 		submitRef.current = onSubmit;
@@ -147,7 +151,7 @@ export function McpServerForm({
 			name: name.trim() || undefined,
 			require_approval: approval === 'default' ? undefined : approval,
 			defer_loading: initial?.entry.defer_loading ?? true,
-			enabled: initial?.entry.enabled ?? true,
+			enabled: initial ? (initial.entry.enabled ?? true) : type === 'http',
 			created_at: initial?.entry.created_at ?? now,
 			updated_at: now,
 		};
@@ -213,6 +217,14 @@ export function McpServerForm({
 		}
 	};
 
+	const clearsValues = (): boolean =>
+		entry?.type === 'stdio' &&
+		!confirmed.current &&
+		(command.trim() !== entry.command ||
+			args !== (entry.args?.join(' ') ?? '') ||
+			cwd.trim() !== (entry.cwd ?? '')) &&
+		env.some(({ key, value }) => !value.trim() && Object.hasOwn(entry.env ?? {}, key.trim()));
+
 	useEffect(() => {
 		pending.current = null;
 		if (!initialized.current) {
@@ -222,10 +234,15 @@ export function McpServerForm({
 		if (!isValid) return;
 		const run = (): void => {
 			pending.current = null;
+			if (clearsValues()) {
+				setAsking(true);
+				return;
+			}
 			sentUrl.current = url;
 			void save();
 		};
 		pending.current = run;
+		if (typing.current) return;
 		const timeout = window.setTimeout(run, url === sentUrl.current ? 500 : 0);
 		return () => window.clearTimeout(timeout);
 	}, [
@@ -522,7 +539,17 @@ export function McpServerForm({
 					)}
 				</>
 			) : (
-				<>
+				<div
+					onFocus={(event) => {
+						typing.current = event.target instanceof HTMLInputElement;
+					}}
+					onBlur={(event) => {
+						const { activeElement } = document;
+						if (event.currentTarget.contains(event.relatedTarget) || event.currentTarget.contains(activeElement)) return;
+						typing.current = false;
+						pending.current?.();
+					}}
+				>
 					<McpFormItem
 						title={<Label htmlFor="mcp-command">{t('settings.mcp.form.command', 'Command')}</Label>}
 					>
@@ -645,8 +672,23 @@ export function McpServerForm({
 							className={CONTROL_CLASS}
 						/>
 					</McpFormItem>
-				</>
+				</div>
 			)}
+			<McpConfirm
+				open={asking}
+				onCancel={() => {
+					setAsking(false);
+					if (entry?.type !== 'stdio') return;
+					setCommand(entry.command);
+					setArgs(entry.args?.join(' ') ?? '');
+					setCwd(entry.cwd ?? '');
+				}}
+				onConfirm={() => {
+					confirmed.current = true;
+					setAsking(false);
+					void save();
+				}}
+			/>
 
 			{type === 'stdio' && (
 				<p className="text-13 text-muted-foreground">
