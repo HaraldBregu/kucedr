@@ -130,7 +130,7 @@ export function useAttachments({
 				attachmentLimitError(
 					[...attachments.map((attachment) => attachment.file), ...accepted],
 					capabilities?.rules ?? [],
-					(key, values) => i18next.t(`mainProcess.${key}`, values)
+					(key, values) => i18next.t(`mainProcess.${key}`, values ?? {})
 				) ?? largeAttachmentError(accepted, capabilities?.rules ?? []);
 			if (sessionRef.current === movedDraft(sessionId, moves))
 				setAttachmentError(
@@ -195,7 +195,7 @@ export function useAttachments({
 			attachmentLimitError(
 				attachments.map((attachment) => attachment.file),
 				capabilities?.rules ?? [],
-				(key, values) => i18next.t(`mainProcess.${key}`, values)
+				(key, values) => i18next.t(`mainProcess.${key}`, values ?? {})
 			) ?? largeAttachmentError(
 				attachments.map((attachment) => attachment.file),
 				capabilities?.rules ?? []

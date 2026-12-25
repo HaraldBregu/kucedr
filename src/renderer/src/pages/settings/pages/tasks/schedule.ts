@@ -1,6 +1,6 @@
-type Translate = (key: string, options?: Record<string, unknown>) => string;
+import type { TFunction } from 'i18next';
 
-export function describeSchedule(expression: string | undefined, t: Translate): string {
+export function describeSchedule(expression: string | undefined, t: TFunction): string {
 	if (!expression) return t('settings.cron.schedule.notScheduled');
 	const fields = expression.trim().split(/\s+/);
 	if (fields.length === 6 && fields[0] === '0') fields.shift();
@@ -18,7 +18,7 @@ export function describeSchedule(expression: string | undefined, t: Translate): 
 		month === '*' &&
 		dayOfWeek === '*'
 	) {
-		return t('settings.cron.schedule.everyMinutes', { count: minute.slice(2) });
+		return t('settings.cron.schedule.everyMinutes', { count: Number(minute.slice(2)) });
 	}
 	if (minute === '0' && hour === '*' && dayOfMonth === '*' && month === '*' && dayOfWeek === '*') {
 		return t('settings.cron.schedule.everyHour');

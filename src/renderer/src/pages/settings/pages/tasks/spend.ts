@@ -1,10 +1,9 @@
+import type { TFunction } from 'i18next';
 import { describeCost } from './cost';
-
-type Translate = (key: string, options?: Record<string, unknown>) => string;
 
 export function describeSpend(
 	usage: { tokens: number; costMicros: number; unknownCalls: number },
-	t: Translate,
+	t: TFunction,
 	locale: string
 ): string {
 	const cost = describeCost(usage.costMicros, locale);
