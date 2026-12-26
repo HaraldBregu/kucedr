@@ -130,7 +130,7 @@ export class SupabaseAccountProvider implements AccountProvider {
 	}
 
 	async exchangeCode(code: string): Promise<AccountSession> {
-		const key = `sb-${new URL(this.config.url).hostname.split('.')[0]}-auth-token-code-verifier`;
+		const key = `${this.key}-code-verifier`;
 		const verifier = this.storage.getItem(key);
 		const { data, error } = await this.client.auth.exchangeCodeForSession(code);
 		if (error) {
