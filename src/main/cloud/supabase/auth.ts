@@ -144,6 +144,15 @@ export class SupabaseAccountProvider implements AccountProvider {
 		this.client.auth.stopAutoRefresh();
 	}
 
+	private get key(): string {
+		return `sb-${new URL(this.config.url).hostname.split('.')[0]}-auth-token`;
+	}
+
+	private saved(): AccountSession | null {
+		const session = JSON.parse(this.storage.getItem(this.key) ?? 'null') as Session | null;
+		return session ? this.session(session) : null;
+	}
+
 	private event(event: AuthChangeEvent): AccountSessionEvent {
 		return event === 'PASSWORD_RECOVERY' ? 'recovery' : 'session';
 	}
