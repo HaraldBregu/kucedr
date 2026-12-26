@@ -32,6 +32,7 @@ export class SupabaseAccountProvider implements AccountProvider {
 		listener: (event: AccountSessionEvent, session: AccountSession | null) => void
 	): () => void {
 		const subscription = this.client.auth.onAuthStateChange((event, session) => {
+			if (event === 'INITIAL_SESSION') return;
 			listener(this.event(event), session ? this.session(session) : null);
 		}).data.subscription;
 		return () => subscription.unsubscribe();
@@ -43,11 +44,10 @@ export class SupabaseAccountProvider implements AccountProvider {
 			const result = await Promise.race([
 				this.client.auth.getSession(),
 				new Promise<null>((resolve) => {
-					timeout = setTimeout(() => resolve(null), 10_000);
+					timeout = setTimeout(() => resolve(null), RESTORE_MS);
 				}),
 			]);
-			if (!result || result.error || !result.data.session) return null;
-			return this.session(result.data.session);
+			return result?.data.session ? this.session(result.data.session) : this.saved();
 		} finally {
 			if (timeout) clearTimeout(timeout);
 		}
