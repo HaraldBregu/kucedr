@@ -12,6 +12,7 @@ import type { AuthStorage } from '../session';
 import { phrase } from '../../phrase';
 
 export const SIGN_OUT_MS = 5_000;
+const RESTORE_MS = 3_000;
 
 export class SupabaseAccountProvider implements AccountProvider {
 	constructor(
