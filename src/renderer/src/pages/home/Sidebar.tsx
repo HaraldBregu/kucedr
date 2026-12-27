@@ -21,6 +21,7 @@ import {
 	SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { DEFAULT_CHAT_SESSION_ID, useChatSession } from '@/contexts/chat-session';
 import type { AgentSessionSummary } from '@/lib/compat';
 import { html } from '@/lib/html';
@@ -851,20 +852,26 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 							</Avatar>
 							<span className="truncate group-data-[collapsible=icon]:hidden">{t('navigationBar.backgroundTasks', 'Background tasks')}</span>
 						</SidebarMenuButton>
-						<Button
-							type="button"
-							variant="ghost"
-							size="icon-sm"
-							className="absolute inset-y-0 right-1 my-auto text-muted-foreground group-data-[collapsible=icon]:hidden"
-							aria-label={t('settings.cron.form.newTitle')}
-							title={t('settings.cron.form.newTitle')}
-							onClick={() => {
-								playSound('navigate');
-								navigate('/tasks/new');
-							}}
-						>
-							<Plus className="size-4" />
-						</Button>
+						<Tooltip>
+							<TooltipTrigger
+								render={
+									<Button
+										type="button"
+										variant="ghost"
+										size="icon-sm"
+										className="absolute inset-y-0 right-1 my-auto text-muted-foreground group-data-[collapsible=icon]:hidden"
+										aria-label={t('settings.cron.form.newTitle')}
+										onClick={() => {
+											playSound('navigate');
+											navigate('/tasks/new');
+										}}
+									>
+										<Plus className="size-4" />
+									</Button>
+								}
+							/>
+							<TooltipContent>{t('settings.cron.form.newTitle')}</TooltipContent>
+						</Tooltip>
 					</SidebarMenuItem>
 					{openExtension && (
 						<SidebarMenuItem>
