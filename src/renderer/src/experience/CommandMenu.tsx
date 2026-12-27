@@ -288,6 +288,7 @@ export function CommandMenu({
 		location.pathname.startsWith('/home/') ||
 		location.pathname === '/workspace' ||
 		location.pathname === '/library' ||
+		location.pathname === '/tasks' ||
 		location.pathname === '/code' ||
 		location.pathname.startsWith('/code/') ||
 		location.pathname === '/settings' ||

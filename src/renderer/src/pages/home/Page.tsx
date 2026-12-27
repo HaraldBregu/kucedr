@@ -111,6 +111,7 @@ import { useSpaces } from '@/spaces/context';
 import { workspaceFileType } from '@shared/workspace';
 
 const LibraryPage = lazy(() => import('@/pages/library/Page'));
+const TasksPage = lazy(() => import('@/pages/tasks/Page'));
 const StableHomeSidebar = memo(HomeSidebar);
 const StableModel = memo(Model);
 
@@ -338,6 +339,8 @@ function PageContent(): ReactElement {
 		navigate(location.pathname, { replace: true, state: null });
 	}, [location.state, location.pathname, navigate, setShellOpen]);
 	const libraryOpen = location.pathname === '/library';
+	const tasksOpen = location.pathname === '/tasks';
+	const pageOpen = libraryOpen || tasksOpen;
 	const [openExtension, setOpenExtension] = useState<OpenExtension | null>(
 		(location.state as { openExtension?: OpenExtension } | null)?.openExtension ?? null
 	);
@@ -678,9 +681,9 @@ function PageContent(): ReactElement {
 			<div className="flex h-full min-w-0">
 			<Split
 				className="min-w-0 flex-1"
-				navigationTitle={libraryOpen ? undefined : (agent.bot ?? startedBot)?.name}
+				navigationTitle={pageOpen ? undefined : (agent.bot ?? startedBot)?.name}
 				navigationActions={
-					libraryOpen ? undefined : (
+					pageOpen ? undefined : (
 						<>
 							{browserCovers ? sourcesPopoverButton : undefined}
 							<div id="terminal-slot" className="contents" />
@@ -705,10 +708,19 @@ function PageContent(): ReactElement {
 						</ErrorBoundary>
 					</div>
 				)}
-				{openExtension && !libraryOpen && (
+				{tasksOpen && (
+					<div className="min-h-0 flex-1 overflow-y-auto">
+						<ErrorBoundary level="route">
+							<Suspense fallback={<PageLoadingSkeleton />}>
+								<TasksPage />
+							</Suspense>
+						</ErrorBoundary>
+					</div>
+				)}
+				{openExtension && !pageOpen && (
 					<ExtensionPage extension={openExtension} onClose={() => setOpenExtension(null)} />
 				)}
-				<div className={cn('flex min-h-0 min-w-0 flex-1 flex-col', (openExtension || libraryOpen) && 'hidden')}>
+				<div className={cn('flex min-h-0 min-w-0 flex-1 flex-col', (openExtension || pageOpen) && 'hidden')}>
 				<Group orientation="vertical" defaultLayout={shellLayout.defaultLayout} onLayoutChanged={shellLayout.onLayoutChanged}>
 				<Panel id="home-chat-body" minSize={200} collapsible collapsedSize={0} panelRef={chatBody} className="flex min-h-0 min-w-0 flex-col">
 				<div
@@ -825,7 +837,7 @@ function PageContent(): ReactElement {
 				) : null}
 				</Group>
 				</div>
-				{browserOpen && browserCovers && !libraryOpen ? (
+				{browserOpen && browserCovers && !pageOpen ? (
 					<div className="absolute inset-x-0 bottom-0 top-0 z-40 bg-background">
 						<BrowserPane
 							{...browser}
@@ -836,10 +848,10 @@ function PageContent(): ReactElement {
 					</div>
 				) : null}
 			</Split>
-			{!libraryOpen && <BotPanel botId={(agent.bot ?? startedBot)?.id} fold={shellFull} />}
+			{!pageOpen && <BotPanel botId={(agent.bot ?? startedBot)?.id} fold={shellFull} />}
 			</div>
 			</Panel>
-			{browserOpen && !browserCovers && !libraryOpen ? (
+			{browserOpen && !browserCovers && !pageOpen ? (
 				<>
 					<Separator
 						aria-label={t('browserPane.resize', 'Resize browser')}
