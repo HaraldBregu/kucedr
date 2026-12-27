@@ -13,7 +13,6 @@ import { useChatSession } from '@/contexts/chat-session';
 import type { StickToBottomContext } from '@/hooks/use-stick-to-bottom';
 import { Failed } from '@/pages/home/Failed';
 import { Messages } from '@/pages/home/Messages';
-import { Microphone } from '@/pages/home/Microphone';
 import { Model } from '@/pages/home/Model';
 import { Usage } from '@/pages/home/Usage';
 import { AttachmentButton } from '@/pages/home/attachments/Button';
@@ -133,18 +132,13 @@ export function Chat({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: (b
 								{files.attachments.length > 0 ? <AttachmentTray attachments={files.attachments} onRemove={files.remove} /> : null}
 							</>
 						) : undefined}
-						leadingAction={
-							<div className="flex items-center gap-1.5">
-								{dictating ? null : (
-									<AttachmentButton
-										disabled={speech.busy || files.accept === ''}
-										disabledReason={files.accept === '' ? t('slash.noFiles', "This model doesn't accept files.") : undefined}
-										onLibrarySelect={() => setLibrary(true)}
-									/>
-								)}
-								<Microphone disabled={speech.busy} />
-							</div>
-						}
+						leadingAction={dictating ? null : (
+							<AttachmentButton
+								disabled={speech.busy || files.accept === ''}
+								disabledReason={files.accept === '' ? t('slash.noFiles', "This model doesn't accept files.") : undefined}
+								onLibrarySelect={() => setLibrary(true)}
+							/>
+						)}
 						footerContent={
 							<div className="flex min-w-0 items-center gap-1">
 								<div className="flex min-w-0 items-center text-xs text-muted-foreground">

@@ -97,7 +97,6 @@ import { Usage } from './Usage';
 import { Announcer } from './Announcer';
 import { EncryptedNotice } from './Encrypted';
 import { Failed } from './Failed';
-import { Microphone } from './Microphone';
 import { AttachmentButton } from './attachments/Button';
 import { AttachmentTray } from './attachments/Tray';
 import { RecorderError } from './components/RecorderError';
@@ -583,12 +582,7 @@ function PageContent(): ReactElement {
 								{attachments.length > 0 ? <AttachmentTray attachments={attachments} onRemove={removeAttachment} /> : null}
 							</>
 						) : undefined}
-						leadingAction={
-							<div className="flex items-center gap-1.5">
-								{attachmentButton}
-								<Microphone disabled={voiceBusy} />
-							</div>
-						}
+						leadingAction={attachmentButton}
 						footerContent={
 							<div className="flex min-w-0 items-center gap-1">
 								{modelSelect}

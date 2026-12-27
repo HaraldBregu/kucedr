@@ -11,7 +11,6 @@ const triggerFileUpload = jest.fn();
 jest.mock('../../../src/renderer/src/pages/home/Outline', () => ({ ChatOutline: () => null }));
 jest.mock('@/contexts', () => ({ useApp: () => ({ chatOutline: false }) }));
 jest.mock('../../../src/renderer/src/pages/home/Details', () => ({ ChatDetails: ({ open }: { open: boolean }) => <aside id="chat-information" aria-label="Chat information" hidden={!open}><input aria-label="Details search" /></aside> }));
-jest.mock('../../../src/renderer/src/pages/home/Microphone', () => ({ Microphone: () => null }));
 jest.mock('../../../src/renderer/src/pages/home/Model', () => ({ Model: () => null }));
 jest.mock('../../../src/renderer/src/pages/home/Voice', () => ({ VoicePanel: () => null }));
 jest.mock('../../../src/renderer/src/pages/home/bots/Panel', () => ({ BotPanel: () => null }));

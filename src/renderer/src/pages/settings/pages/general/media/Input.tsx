@@ -8,6 +8,7 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from '@/components/ui/select';
+import { DICTATION_LANGUAGE_KEY, dictationLanguage } from '@/pages/home/hooks/language';
 import { getMicrophoneInputs } from '@/lib/microphone/inputs';
 import { SettingsNotice, SettingsPanel, SettingsRow } from '../../../components';
 
@@ -21,6 +22,7 @@ export function MicrophoneInput({
 	const { t } = useTranslation();
 	const [inputs, setInputs] = useState<MediaDeviceInfo[]>([]);
 	const [currentInput, setCurrentInput] = useState<MediaDeviceInfo | null>(null);
+	const [language, setLanguage] = useState(dictationLanguage);
 	const [inputId, setInputId] = useState('default');
 	const [loading, setLoading] = useState(true);
 	const [saving, setSaving] = useState(false);
@@ -136,6 +138,27 @@ export function MicrophoneInput({
 									{t('settings.system.media.microphone.unavailable')}
 								</SelectItem>
 							)}
+						</SelectContent>
+					</Select>
+				</SettingsRow>
+				<SettingsRow title={t('settings.system.media.microphone.language')} actionClassName="sm:max-w-72">
+					<Select
+						value={language ?? 'auto'}
+						onValueChange={(value) => {
+							if (!value) return;
+							const next = value === 'en' || value === 'it' ? value : undefined;
+							if (next) localStorage.setItem(DICTATION_LANGUAGE_KEY, next);
+							else localStorage.removeItem(DICTATION_LANGUAGE_KEY);
+							setLanguage(next);
+						}}
+					>
+						<SelectTrigger className="w-full min-w-0 sm:w-64" aria-label={t('settings.system.media.microphone.language')}>
+							<SelectValue>{language ? t(`settings.language.${language}`) : t('settings.system.media.microphone.languageAuto')}</SelectValue>
+						</SelectTrigger>
+						<SelectContent align="end">
+							<SelectItem value="auto">{t('settings.system.media.microphone.languageAuto')}</SelectItem>
+							<SelectItem value="en">{t('settings.language.en')}</SelectItem>
+							<SelectItem value="it">{t('settings.language.it')}</SelectItem>
 						</SelectContent>
 					</Select>
 				</SettingsRow>
