@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Briefcase, Check, ChevronRight, FolderPlus, LayoutPanelLeft, Library, ListFilter, MoreVertical, Pin, PinOff, Plus } from 'lucide-react';
+import { Briefcase, Check, ChevronRight, FolderPlus, LayoutPanelLeft, Library, ListChecks, ListFilter, MoreVertical, Pin, PinOff, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { SPLIT_ITEM_ACTIVE_CLASS, SPLIT_ITEM_CLASS } from '@/components/app/base/page';
 import { AppSidebarFooter } from '@/components/app/SidebarFooter';
@@ -58,7 +58,9 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 	const { t } = useTranslation();
 	const { confirm, dialog } = useConfirmation();
 	const navigate = useNavigate();
-	const libraryOpen = useLocation().pathname === '/library';
+	const { pathname } = useLocation();
+	const libraryOpen = pathname === '/library';
+	const tasksOpen = pathname === '/tasks';
 	const { sessionId, setSessionId, setSessionTitle } = useChatSession();
 	const [sessions, setSessions] = useState<AgentSessionSummary[]>([]);
 	const [loading, setLoading] = useState(true);
@@ -827,6 +829,27 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 								</AvatarFallback>
 							</Avatar>
 							<span className="truncate group-data-[collapsible=icon]:hidden">{t('library.title')}</span>
+						</SidebarMenuButton>
+					</SidebarMenuItem>
+					<SidebarMenuItem>
+						<SidebarMenuButton
+							type="button"
+							size="lg"
+							tooltip={t('navigationBar.backgroundTasks', 'Background tasks')}
+							className={cn('h-9 py-1.5 pl-2.5 text-sm group-data-[collapsible=icon]:justify-center', tasksOpen && SPLIT_ITEM_ACTIVE_CLASS)}
+							aria-label={t('navigationBar.backgroundTasks', 'Background tasks')}
+							aria-current={tasksOpen ? 'page' : undefined}
+							onClick={() => {
+								playSound('navigate');
+								navigate('/tasks');
+							}}
+						>
+							<Avatar className="size-5.5 shrink-0 rounded-full">
+								<AvatarFallback className="rounded-full bg-transparent">
+									<ListChecks className="size-3.5" />
+								</AvatarFallback>
+							</Avatar>
+							<span className="truncate group-data-[collapsible=icon]:hidden">{t('navigationBar.backgroundTasks', 'Background tasks')}</span>
 						</SidebarMenuButton>
 					</SidebarMenuItem>
 					{openExtension && (
