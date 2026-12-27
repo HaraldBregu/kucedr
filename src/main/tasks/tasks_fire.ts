@@ -7,12 +7,13 @@ import { held } from './tasks_held';
 import { DISARM_AFTER_FAILURES, MAX_RUNNING_TASKS, MAX_TRIGGER_PATHS } from './tasks_limits';
 import { propose } from './tasks_propose';
 import { requireSchedule } from './tasks_require_schedule';
-import { ended as endedAt, runner, running, waiting } from './tasks_module_state';
+import { chains, ended as endedAt, runner, running, waiting } from './tasks_module_state';
 import { settleQueue } from './tasks_settle_queue';
 import { strike } from './tasks_strike';
 import { unscheduleJob } from './tasks_unschedule_job';
 import { update } from './tasks_update';
 import { withBody } from './tasks_with_body';
+import { withDetail } from './tasks_with_detail';
 import { withItem } from './tasks_with_item';
 import { withPaths } from './tasks_with_paths';
 import type { TaskRunResult, TaskTrigger } from './tasks_types';
@@ -23,7 +24,9 @@ export function fire(
 	scheduleId: string,
 	by: TaskTrigger = 'schedule',
 	changed?: string[],
-	body?: string
+	body?: string,
+	detail?: string,
+	chain: readonly string[] = []
 ): TaskFired {
 	if (!exists(scheduleId)) {
 		console.warn('[Task]', `Orphaned tasks job removed: schedule ${scheduleId} no longer exists.`);
@@ -61,12 +64,15 @@ export function fire(
 	} else {
 		const controller = new AbortController();
 		running.set(scheduleId, controller);
+		const led = [...chain, scheduleId];
+		chains.set(scheduleId, led);
 		const startedAt = Date.now();
 		let failed = false;
 		let ended: TaskRunResult = {};
 		emit('task.started', `task/${scheduleId}`, {
 			workspaceId: schedule.workspaceId ?? DEFAULT_WORKSPACE,
 			...(schedule.originChatId ? { originChatId: schedule.originChatId } : {}),
+			chain: led,
 		});
 		const before = schedule.sessionIds.at(-1);
 		const item = schedule.queue?.items[0];
@@ -116,7 +122,7 @@ export function fire(
 		void Promise.resolve()
 			.then(() => {
 				update(scheduleId, { lastRun: { at: new Date().toISOString() } });
-				const target = withBody(withPaths(withItem(schedule, item?.text), changed), body);
+				const target = withDetail(withBody(withPaths(withItem(schedule, item?.text), changed), body), detail);
 				return proposalId
 					? propose(run, target, controller.signal, proposalId)
 					: run(target, controller.signal);
@@ -134,9 +140,11 @@ export function fire(
 			)
 			.finally(() => {
 				running.delete(scheduleId);
+				chains.delete(scheduleId);
 				endedAt.set(scheduleId, Date.now());
 				emit(ended.cancelled ? 'task.stopped' : failed ? 'task.failed' : 'task.finished', `task/${scheduleId}`, {
 					durationMs: Date.now() - startedAt,
+					chain: led,
 					...(schedule.originChatId
 						? {
 								originChatId: schedule.originChatId,

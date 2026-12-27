@@ -463,6 +463,7 @@ export interface TaskInvokeChannelMap {
 	};
 	[TaskChannels.webhookRemove]: { args: [scheduleId: string]; result: void };
 	[TaskChannels.webhookPort]: { args: []; result: number | undefined };
+	[TaskChannels.webhookRead]: { args: [scheduleId: string]; result: { port: number; token: string } };
 }
 
 export interface SkillsInvokeChannelMap {

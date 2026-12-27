@@ -9,14 +9,16 @@ import { normalizeQueue } from './tasks_normalize_queue';
 import { normalizeTrigger } from './tasks_normalize_trigger';
 import { normalizeModel } from './tasks_normalize_model';
 import { normalizeTools } from './tasks_normalize_tools';
+import { starts } from './tasks_starts';
 import type { TaskSchedule, TaskScheduleCreateRequest } from './tasks_types';
 
 export function createSchedule(request: TaskScheduleCreateRequest): TaskSchedule {
 	const { id: workspaceId, files } = currentWorkspace();
 	const now = new Date();
 	const nowIso = now.toISOString();
+	const id = randomUUID();
 	const schedule: TaskSchedule = {
-		id: randomUUID(),
+		id,
 		name: request.name.trim(),
 		description: request.description?.trim(),
 		cronExpression:
@@ -31,6 +33,8 @@ export function createSchedule(request: TaskScheduleCreateRequest): TaskSchedule
 		...(request.propose ? { propose: true } : {}),
 		...(request.catchUp ? { catchUp: true } : {}),
 		...(request.fileTrigger ? { fileTrigger: normalizeTrigger(request.fileTrigger, files) } : {}),
+		...(request.effort && request.model ? { effort: request.effort } : {}),
+		...(request.trigger ? starts(request.trigger, id, files) : {}),
 		sessionIds: [],
 		...(workspaceId === DEFAULT_WORKSPACE ? {} : { workspaceId }),
 		createdAt: nowIso,

@@ -113,7 +113,7 @@ import { useSpaces } from '@/spaces/context';
 import { workspaceFileType } from '@shared/workspace';
 
 const LibraryPage = lazy(() => import('@/pages/library/Page'));
-const TaskEditPage = lazy(() => import('@/pages/settings/pages/tasks/edit/Page'));
+const TaskForm = lazy(() => import('@/pages/tasks/Form'));
 const StableHomeSidebar = memo(HomeSidebar);
 const StableModel = memo(Model);
 
@@ -341,7 +341,8 @@ function PageContent(): ReactElement {
 		navigate(location.pathname, { replace: true, state: null });
 	}, [location.state, location.pathname, navigate, setShellOpen]);
 	const libraryOpen = location.pathname === '/library';
-	const taskForm = location.pathname === '/tasks/new';
+	const taskEdit = /^\/tasks\/([^/]+)\/edit$/.exec(location.pathname)?.[1];
+	const taskForm = location.pathname === '/tasks/new' || taskEdit !== undefined;
 	const tasksOpen = location.pathname === '/tasks' || taskForm;
 	const pageOpen = libraryOpen || tasksOpen;
 	const [taskThread, setTaskThread] = useState<string>();
@@ -722,7 +723,7 @@ function PageContent(): ReactElement {
 					<div className="min-h-0 flex-1 overflow-y-auto">
 						<ErrorBoundary level="route">
 							<Suspense fallback={<PageLoadingSkeleton />}>
-								<TaskEditPage onClose={showTask} />
+								<TaskForm key={taskEdit ?? 'new'} id={taskEdit && decodeURIComponent(taskEdit)} onClose={showTask} />
 							</Suspense>
 						</ErrorBoundary>
 					</div>

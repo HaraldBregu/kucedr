@@ -27,6 +27,7 @@ export async function startTask(): Promise<void> {
 			console.info('[Task]', `Schedule ${schedule.id} missed a run while the app was closed; running it once.`);
 			fire(schedule.id);
 		}
+		if (schedule.trigger?.kind === 'start') fire(schedule.id, 'start');
 	}
 	console.info('[Task]', 'Task service started.');
 }

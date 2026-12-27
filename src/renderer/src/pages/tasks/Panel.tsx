@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type CSSProperties, type ReactElement } from 'react';
 import { ChevronRight, Play, Plus, Square, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import type { Bot } from '@shared/bot';
 import { useNavigate } from 'react-router-dom';
 import { SPLIT_ITEM_CLASS } from '@/components/app/base/page';
 import { Resize } from '@/components/app/Resize';
@@ -14,8 +15,9 @@ import { useWidth } from '@/hooks/width';
 import { cn } from '@/lib/utils';
 import { BotRow } from '@/pages/home/bots/Row';
 import { BotSection } from '@/pages/home/bots/Section';
+import { describeTrigger } from '@/pages/home/bots/triggers/describe';
 import { Rows } from '@/pages/home/Rows';
-import { describeSchedule } from '@/pages/settings/pages/tasks/schedule';
+import { taskStart } from './start';
 
 export function TasksPanel({
 	picked,
@@ -32,11 +34,18 @@ export function TasksPanel({
 	const { sessionId, setSessionId } = useChatSession();
 	const size = useWidth('tasks-panel-width');
 	const [tasks, setTasks] = useState<Task[]>();
+	const [bots, setBots] = useState<Bot[]>([]);
 	const [error, setError] = useState('');
 	const title = t('navigationBar.backgroundTasks', 'Background tasks');
 	const shimmer = { '--foreground': 'var(--sidebar-foreground)' } as CSSProperties;
 
 	const load = useCallback((): Promise<void> => window.tasks.status().then(setTasks), []);
+	useEffect(() => {
+		void window.bots
+			.list()
+			.then(setBots)
+			.catch(() => undefined);
+	}, []);
 	useEffect(() => {
 		const poll = (): void =>
 			void load().catch((caught: unknown) => {
@@ -75,6 +84,8 @@ export function TasksPanel({
 					: task.enabled
 						? ''
 						: t('settings.cron.status.disabled');
+	const own = (tasks ?? []).map((task) => ({ id: task.id, text: task.prompt }));
+	const starts = (task: Task): string => describeTrigger(taskStart(task), bots, t, own);
 	const runLabel = (task: Task): string => (task.running ? t('settings.cron.actions.stop') : t('settings.cron.actions.run'));
 	const chevron = <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />;
 
@@ -139,7 +150,7 @@ export function TasksPanel({
 												<span className="truncate">{task.name}</span>
 											)}
 											<span className="ml-auto shrink-0 pl-2 text-xs font-normal text-muted-foreground">
-												{state(task) || describeSchedule(task.cronExpression, t)}
+												{state(task) || starts(task)}
 											</span>
 										</button>
 										<div className="absolute right-1 flex bg-sidebar-accent opacity-0 group-hover/item:opacity-100 focus-within:opacity-100 before:pointer-events-none before:absolute before:inset-y-0 before:right-full before:w-6 before:bg-linear-to-l before:from-sidebar-accent before:to-transparent">
@@ -176,7 +187,7 @@ export function TasksPanel({
 								hint={
 									<span className="line-clamp-3">
 										{[
-											describeSchedule(selected.cronExpression, t),
+											starts(selected),
 											selected.nextRun ? t('activity.tasks.nextRun', { time: new Date(selected.nextRun).toLocaleString() }) : '',
 											selected.lastRun
 												? t('activity.tasks.lastRun', { time: new Date(selected.lastRun.at).toLocaleString() })
@@ -210,7 +221,7 @@ export function TasksPanel({
 							<BotRow title={t('settings.cron.detailsTitle')} onClick={() => navigate(`/settings/tasks/${encodeURIComponent(selected.id)}/detail`)}>
 								{chevron}
 							</BotRow>
-							<BotRow title={t('settings.cron.form.editTitle')} onClick={() => navigate(`/settings/tasks/${encodeURIComponent(selected.id)}/edit`)}>
+							<BotRow title={t('settings.cron.form.editTitle')} onClick={() => navigate(`/tasks/${encodeURIComponent(selected.id)}/edit`)}>
 								{chevron}
 							</BotRow>
 						</BotSection>

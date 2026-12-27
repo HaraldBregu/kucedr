@@ -1,3 +1,6 @@
+import type { ModelReasoningEffort } from '../../shared/agent_types';
+import type { BotTrigger } from '../../shared/bot';
+
 export interface TaskJobInfo {
 	readonly id: string;
 	readonly name: string;
@@ -43,6 +46,8 @@ export interface TaskSchedule {
 	fileTrigger?: TaskFileTrigger;
 	/** Run on a loopback webhook; the token is sealed with the OS keystore. */
 	webhook?: { token: string };
+	trigger?: TaskStart;
+	effort?: ModelReasoningEffort;
 	createdAt: string;
 	updatedAt: string;
 }
@@ -116,7 +121,9 @@ export interface TaskQueueRequest {
 	clearDead?: boolean;
 }
 
-export type TaskTrigger = 'schedule' | 'manual' | 'files' | 'webhook';
+export type TaskStart = Extract<BotTrigger, { kind: 'start' | 'page' | 'event' | 'task' | 'device' }>;
+
+export type TaskTrigger = 'schedule' | 'manual' | 'files' | 'webhook' | TaskStart['kind'];
 
 export interface TaskCeilings {
 	runTokens?: number;
@@ -166,9 +173,11 @@ export type TaskScheduleCreateRequest = Omit<
 	| 'failures'
 	| 'queue'
 	| 'webhook'
+	| 'trigger'
 > & {
 	enabled?: boolean;
 	queue?: TaskQueueRequest;
+	trigger?: BotTrigger | null;
 };
 
 export type TaskScheduleUpdateRequest = Partial<
@@ -187,11 +196,15 @@ export type TaskScheduleUpdateRequest = Partial<
 		| 'queue'
 		| 'fileTrigger'
 		| 'webhook'
+		| 'trigger'
+		| 'effort'
 	>
 > & {
 	model?: TaskModel | null;
 	queue?: TaskQueueRequest | null;
 	fileTrigger?: TaskFileTrigger | null;
+	trigger?: BotTrigger | null;
+	effort?: ModelReasoningEffort | null;
 };
 
 export interface TaskRuntime {

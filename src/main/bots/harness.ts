@@ -741,6 +741,10 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		for (const job of this.jobs.values()) if (matches(job.callerSession, job.workspaceId)) job.callerSession = to;
 	}
 
+	lead(session: string, chain: readonly string[]): void {
+		this.chains.set(session, chain);
+	}
+
 	// What a bot works on now, whoever started it, oldest first.
 	private working(botId: string): BotWork[] {
 		return (botLoops.get(botId) ?? []).map(({ session, kind, task, since }) => {

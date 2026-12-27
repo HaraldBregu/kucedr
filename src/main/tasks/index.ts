@@ -10,6 +10,7 @@ export { createSchedule } from './tasks_create_schedule';
 export { generateHook } from './tasks_hook_generate';
 export { removeHook } from './tasks_hook_remove';
 export { hookPort } from './tasks_hook_port';
+export { readHook } from './tasks_hook_read';
 export { updateSchedule } from './tasks_update_schedule';
 export { pauseSchedule } from './tasks_pause_schedule';
 export { resumeSchedule } from './tasks_resume_schedule';

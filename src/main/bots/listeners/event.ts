@@ -8,7 +8,7 @@ import { listBots } from '../list';
 // or, for a trigger on commands, a command its coding agent ran in its terminal ended.
 // The event's chain holds the bots whose runs led to that work,
 // and a bot in it is not started again: A can start B and B can start C, but nothing comes back around and no bot starts itself.
-export function eventListener(bot: Bot, trigger: BotTrigger, fire: (detail?: string, chain?: readonly string[]) => void): (() => void) | undefined {
+export function eventListener(bot: Pick<Bot, 'id' | 'workspace'>, trigger: BotTrigger, fire: (detail?: string, chain?: readonly string[]) => void): (() => void) | undefined {
 	if (trigger.kind !== 'event') return undefined;
 	const wanted = trigger.command?.toLowerCase() ?? '';
 	const heard = (event: WorkEvent): void => {

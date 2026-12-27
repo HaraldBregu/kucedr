@@ -342,6 +342,10 @@ const routes: RouteObject[] = [
 				element: null,
 			},
 			{
+				path: 'tasks/:taskId/edit',
+				element: null,
+			},
+			{
 				path: 'code/*',
 				element: <Navigate to="/workspace" replace />,
 			},

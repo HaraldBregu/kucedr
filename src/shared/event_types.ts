@@ -1,5 +1,6 @@
 export interface TaskEnded {
 	durationMs: number;
+	chain?: string[];
 	originChatId?: string;
 	workspaceId?: string;
 	name?: string;
@@ -40,7 +41,7 @@ export interface BotCommand {
 }
 
 export interface WorkEventPayloads {
-	'task.started': { workspaceId: string; originChatId?: string };
+	'task.started': { workspaceId: string; originChatId?: string; chain?: string[] };
 	'task.progress': { step: number; skipped?: number };
 	'task.finished': TaskEnded;
 	'task.failed': TaskEnded;

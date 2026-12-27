@@ -12,6 +12,7 @@ import {
 	setTaskRunner,
 	startTask,
 } from '../tasks';
+import { chains } from '../tasks/tasks_module_state';
 import type { AgentSessionSnapshot, AgentSessionSummary } from '../../shared/agent_types';
 import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
 import { channelNote } from '../channels/note';
@@ -87,6 +88,7 @@ export class Agent extends Chats {
 			let calls = 0;
 			let steps = 0;
 			associateSession(schedule.id, sessionId);
+			this.staff?.lead(sessionId, chains.get(schedule.id) ?? [schedule.id]);
 			signal.addEventListener('abort', () => this.cancel(runId), { once: true });
 			await withinWorkspace(workspaceId, () =>
 				relocate(options?.files, () => this.dispatch(schedule.prompt, 'tasks', {
@@ -94,6 +96,7 @@ export class Agent extends Chats {
 					sessionId,
 					runId,
 					...(schedule.toolsAllow ? { toolsAllow: schedule.toolsAllow } : {}),
+					...(schedule.effort ? { effort: schedule.effort } : {}),
 					...(budget ? { budget } : {}),
 					streamEvent: (event) => {
 						if (event.type === 'model_usage') calls += 1;

@@ -3,7 +3,6 @@ import i18next from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
 import { AlertTriangle, Copy } from 'lucide-react';
-import { isAgentToolAllowedForProfile } from '@shared/agent_tools';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -21,23 +20,13 @@ import {
 	SettingsRow,
 	SettingsSection,
 } from '../../../components';
-import { ORDERED_AGENT_TOOL_GROUPS } from '../../assistant/tools/groups';
 import { describeSchedule } from '../schedule';
 import { DEFAULT_MONTH_COST, DEFAULT_RUN_TOKENS } from '../defaults';
+import { TASK_TOOLS as TOOLS } from '../tools';
 import { unfinished } from './unfinished';
 import { hookUrl } from '@shared/hook';
 
-const TOOLS = ORDERED_AGENT_TOOL_GROUPS.filter((group) => group.titleKey !== 'tasks').flatMap(
-	(group) =>
-		[
-			...(group.titleKey === 'web' ? [['Search web', 'search_web', 'Searches the web.'] as const] : []),
-			...group.tools,
-		]
-			.filter(([, id]) => isAgentToolAllowedForProfile('tasks', { kind: 'builtin', id }))
-			.map(([name, id, description]) => ({ name, id, description, icon: group.icon }))
-);
-
-const TaskEditPage: React.FC<{ readonly onClose?: (id?: string) => void }> = ({ onClose }) => {
+const TaskEditPage: React.FC = () => {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const { taskId } = useParams<{ taskId: string }>();
@@ -145,8 +134,7 @@ const TaskEditPage: React.FC<{ readonly onClose?: (id?: string) => void }> = ({ 
 			const task = id
 				? await window.tasks.update(id, { ...request, model: model ?? null, queue, fileTrigger: fileTrigger ?? null })
 				: await window.tasks.create({ ...request, queue: queue ?? undefined });
-			if (onClose) onClose(task.id);
-			else navigate(`/settings/tasks/${encodeURIComponent(task.id)}/detail`);
+			navigate(`/settings/tasks/${encodeURIComponent(task.id)}/detail`);
 		} catch (caught) {
 			setError(caught instanceof Error ? caught.message : t('settings.cron.form.saveError'));
 			setSaving(false);
@@ -525,7 +513,7 @@ const TaskEditPage: React.FC<{ readonly onClose?: (id?: string) => void }> = ({ 
 						</SettingsSection>
 					</fieldset>
 					<div className="flex justify-end gap-2">
-						<Button type="button" variant="outline" size="sm" disabled={saving} onClick={() => (onClose ? onClose() : navigate(-1))}>
+						<Button type="button" variant="outline" size="sm" disabled={saving} onClick={() => navigate(-1)}>
 							{t('common.cancel')}
 						</Button>
 						<Button type="submit" size="sm" disabled={saving || !name.trim() || !prompt.trim()}>

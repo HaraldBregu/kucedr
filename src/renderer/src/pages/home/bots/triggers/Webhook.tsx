@@ -8,26 +8,33 @@ import { BotRow } from '../Row';
 
 // A background task that starts on a web request: its address on this computer and its secret, once the task is saved.
 // Nothing here changes the task, so it stays usable while the bot's settings are not being edited.
-export function WebhookTrigger({ botId, taskId, sealed }: { readonly botId?: string; readonly taskId?: string; readonly sealed?: string }): ReactElement {
+export function WebhookTrigger({ botId, taskId, sealed, main }: { readonly botId?: string; readonly taskId?: string; readonly sealed?: string; readonly main?: boolean }): ReactElement {
 	const { t } = useTranslation();
 	const [hook, setHook] = useState<{ port: number; token: string }>();
 	const [copied, setCopied] = useState('');
 
 	useEffect(() => {
 		setHook(undefined);
-		if (!botId || !taskId) return;
+		if (!taskId || (!botId && !main)) return;
 		let current = true;
-		void window.bots
-			.hook(botId, taskId)
+		void (botId ? window.bots.hook(botId, taskId) : window.tasks.webhookRead(taskId))
 			.then((found) => current && setHook(found))
 			.catch(() => undefined);
 		return () => {
 			current = false;
 		};
-	}, [botId, taskId, sealed]);
+	}, [botId, taskId, sealed, main]);
 
-	const explain = t('bots.triggerWebhookHint', 'A request to this address starts the task, and the bot gets what it sends. It works from this computer while the app is open, at most every 5 minutes.');
-	if (!hook) return <BotRow title={t('bots.webhook.address', 'Address')} hint={`${explain} ${t('bots.triggerWebhookSave', 'Save the bot to get the address and its secret.')}`} />;
+	const explain = main
+		? t('bots.assistant.webhookHint', 'A request to this address starts the task, and the assistant gets what it sends. It works from this computer while the app is open, at most every 5 minutes.')
+		: t('bots.triggerWebhookHint', 'A request to this address starts the task, and the bot gets what it sends. It works from this computer while the app is open, at most every 5 minutes.');
+	if (!hook)
+		return (
+			<BotRow
+				title={t('bots.webhook.address', 'Address')}
+				hint={`${explain} ${main ? t('bots.assistant.webhookSave', 'Save the task to get the address and its secret.') : t('bots.triggerWebhookSave', 'Save the bot to get the address and its secret.')}`}
+			/>
+		);
 
 	const address = hookUrl(hook.port, taskId!);
 	const copy = (name: string, text: string): void =>

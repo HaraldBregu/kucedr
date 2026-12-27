@@ -1,4 +1,7 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { getSchedule } from './tasks_get_schedule';
+import { pageDir } from './tasks_page_dir';
 import { remove } from './tasks_remove';
 import { removeProposals } from './tasks_proposal_remove';
 import { stopRun } from './tasks_stop_run';
@@ -9,6 +12,7 @@ export function deleteSchedule(scheduleId: string): void {
 	unscheduleJob(scheduleId);
 	stopRun(scheduleId);
 	remove(scheduleId);
+	fs.rmSync(path.join(pageDir(), `${scheduleId}.json`), { force: true });
 	void removeProposals(scheduleId).catch((error) =>
 		console.warn('[Task]', `The proposals of schedule ${scheduleId} could not be deleted.`, error)
 	);

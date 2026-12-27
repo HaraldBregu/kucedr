@@ -51,6 +51,7 @@ export function BotTaskRow({
 	models,
 	onPick,
 	paused,
+	main,
 	onChange,
 	onRemove,
 	onOpen,
@@ -64,6 +65,7 @@ export function BotTaskRow({
 	readonly models?: readonly ModelGroup[];
 	readonly onPick?: () => void;
 	readonly paused?: boolean;
+	readonly main?: boolean;
 	readonly onChange: (task: BotTaskInput) => void;
 	readonly onRemove?: () => void;
 	readonly onOpen?: () => void;
@@ -84,7 +86,7 @@ export function BotTaskRow({
 		</Button>
 	);
 	const waitable: TaskGroup[] = [
-		{ id: 'own', name: t('bots.waits.own', 'This bot'), tasks: tasks.flatMap(({ id, text }) => (id && id !== task.id && text.trim() ? [{ id, text }] : [])) },
+		{ id: 'own', name: main ? t('bots.assistant.own', 'The assistant') : t('bots.waits.own', 'This bot'), tasks: tasks.flatMap(({ id, text }) => (id && id !== task.id && text.trim() ? [{ id, text }] : [])) },
 		...bots.map((bot) => ({ id: bot.id, name: bot.name, tasks: bot.tasks ?? [] })),
 	].filter((group) => group.tasks.length);
 	const first = waitable[0]?.tasks[0]?.id;
@@ -189,7 +191,7 @@ export function BotTaskRow({
 							</BotRow>
 						)}
 						{models && (
-							<BotRow title={t('bots.model', 'Model')} hint={model ? undefined : t('bots.taskModelHint', "Runs on the bot's model.")}>
+							<BotRow title={t('bots.model', 'Model')} hint={model ? undefined : main ? t('bots.assistant.modelHint', 'Runs on the model chosen for tasks.') : t('bots.taskModelHint', "Runs on the bot's model.")}>
 								<ModelProviderSelect
 									idPrefix="bot-task"
 									providerGroups={models}
@@ -205,9 +207,9 @@ export function BotTaskRow({
 									onEffortChange={(next) => model && onChange({ ...bare, model, ...(next ? { effort: next } : {}) })}
 									showFieldLabel={false}
 									buttonClassName={select}
-									labels={{ label: t('bots.model', 'Model'), placeholder: t('bots.taskAgentBot', "The bot's") }}
+									labels={{ label: t('bots.model', 'Model'), placeholder: main ? t('bots.harnessModel', 'Default') : t('bots.taskAgentBot', "The bot's") }}
 								/>
-								{model && clear(t('bots.taskModelClear', "Use the bot's model"))}
+								{model && clear(main ? t('bots.assistant.modelClear', 'Use the default model') : t('bots.taskModelClear', "Use the bot's model"))}
 							</BotRow>
 						)}
 						{agents && harness && (
@@ -234,7 +236,7 @@ export function BotTaskRow({
 							</BotRow>
 						)}
 					</fieldset>
-					{trigger?.kind === 'webhook' && <WebhookTrigger botId={botId} taskId={task.id} sealed={task.hook} />}
+					{trigger?.kind === 'webhook' && <WebhookTrigger botId={botId} taskId={task.id} sealed={task.hook} main={main} />}
 					{onRemove && (
 						<BotRow title={t('bots.removeTask', 'Remove task')} onClick={onRemove}>
 							<X className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />

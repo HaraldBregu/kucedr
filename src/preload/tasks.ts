@@ -66,4 +66,7 @@ export const tasks: TaskApi = {
 	webhookPort: () => {
 		return typedInvokeUnwrap(TaskChannels.webhookPort);
 	},
+	webhookRead: (scheduleId: string) => {
+		return typedInvokeUnwrap(TaskChannels.webhookRead, scheduleId);
+	},
 };

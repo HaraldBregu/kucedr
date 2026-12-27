@@ -18,7 +18,7 @@ const ONLINE_CHECK_MS = 30_000;
 
 // Something the computer reports: waking, unlocking, switching to battery, or the network coming back.
 // ponytail: a signal within 5 minutes of the task's last run is dropped, not queued, so a lid opened twice starts one run.
-export function deviceListener(bot: Bot, trigger: BotTrigger, fire: (detail?: string) => void, _first: boolean, task: BotTask): (() => void) | undefined {
+export function deviceListener(bot: Pick<Bot, 'id'>, trigger: BotTrigger, fire: (detail?: string) => void, _first: boolean, task: Pick<BotTask, 'id'>): (() => void) | undefined {
 	if (trigger.kind !== 'device') return undefined;
 	const { on } = trigger;
 	const start = (): void => {

@@ -2,6 +2,8 @@ import type { EventBus } from '../event_bus';
 import type { Agent } from '../agent/agent';
 import type { AppRegistry } from '../apps/app_registry';
 import type { WindowContextManager } from '../window_context';
+import { MODEL_REASONING_EFFORTS, type ModelReasoningEffort } from '../../shared/agent_types';
+import type { BotTrigger } from '../../shared/bot';
 import { TaskChannels } from '../../shared/ipc_channels_definitions';
 import {
 	acceptProposal,
@@ -13,6 +15,7 @@ import {
 	getSchedule,
 	getRuntime,
 	hookPort,
+	readHook,
 	inbox,
 	inspectProposal,
 	isRunning,
@@ -48,11 +51,13 @@ export class TaskIpc implements IpcModule<TaskIpcDependencies> {
 		const trusted = new TrustedRenderer(windows, apps);
 		const parseRequest = (
 			request: unknown
-		): Omit<TaskScheduleCreateRequest, 'model' | 'queue' | 'fileTrigger' | 'toolsAllow'> & {
+		): Omit<TaskScheduleCreateRequest, 'model' | 'queue' | 'fileTrigger' | 'toolsAllow' | 'trigger' | 'effort'> & {
 			toolsAllow?: string[];
 			model?: TaskModel | null;
 			queue?: TaskQueueRequest | null;
 			fileTrigger?: TaskFileTrigger | null;
+			trigger?: BotTrigger | null;
+			effort?: ModelReasoningEffort | null;
 		} => {
 			const {
 				name,
@@ -66,8 +71,12 @@ export class TaskIpc implements IpcModule<TaskIpcDependencies> {
 				queue,
 				propose,
 				fileTrigger,
+				trigger,
+				effort,
 			} = (request ?? {}) as Record<string, unknown>;
 			if (
+				(trigger !== undefined && trigger !== null && (typeof trigger !== 'object' || typeof (trigger as BotTrigger).kind !== 'string')) ||
+				(effort !== undefined && effort !== null && !MODEL_REASONING_EFFORTS.includes(effort as ModelReasoningEffort)) ||
 				(propose !== undefined && typeof propose !== 'boolean') ||
 				(fileTrigger !== undefined &&
 					fileTrigger !== null &&
@@ -105,6 +114,8 @@ export class TaskIpc implements IpcModule<TaskIpcDependencies> {
 					? {}
 					: { fileTrigger: fileTrigger as TaskFileTrigger | null }),
 				...(model === undefined ? {} : { model: model as TaskModel | null }),
+				...(trigger === undefined ? {} : { trigger: trigger as BotTrigger | null }),
+				...(effort === undefined ? {} : { effort: effort as ModelReasoningEffort | null }),
 			};
 		};
 		registerQueryWithEvent(TaskChannels.list, (event) => {
@@ -124,6 +135,7 @@ export class TaskIpc implements IpcModule<TaskIpcDependencies> {
 				model: parsed.model ?? undefined,
 				queue: parsed.queue ?? undefined,
 				fileTrigger: parsed.fileTrigger ?? undefined,
+				effort: parsed.effort ?? undefined,
 			});
 		});
 		registerCommandWithEvent(TaskChannels.update, (event, scheduleId: string, request: unknown) => {
@@ -236,6 +248,11 @@ export class TaskIpc implements IpcModule<TaskIpcDependencies> {
 			trusted.assert(event);
 			if (typeof scheduleId !== 'string') throw new Error('Invalid task schedule id.');
 			return removeHook(scheduleId);
+		});
+		registerQueryWithEvent(TaskChannels.webhookRead, (event, scheduleId: string) => {
+			trusted.assert(event);
+			if (typeof scheduleId !== 'string') throw new Error('Invalid task schedule id.');
+			return readHook(scheduleId);
 		});
 		registerQueryWithEvent(TaskChannels.webhookPort, (event) => {
 			trusted.assert(event);

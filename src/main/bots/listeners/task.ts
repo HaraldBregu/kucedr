@@ -4,7 +4,7 @@ import { DEFAULT_WORKSPACE } from '../../../shared/workspaces_types';
 import { eventListeners } from '../../events/state';
 import { listBots } from '../list';
 
-export function taskListener(bot: Bot, trigger: BotTrigger, fire: (detail?: string, chain?: readonly string[]) => void, _first: boolean, task: BotTask): (() => void) | undefined {
+export function taskListener(bot: Pick<Bot, 'id' | 'workspace'>, trigger: BotTrigger, fire: (detail?: string, chain?: readonly string[]) => void, _first: boolean, task: Pick<BotTask, 'id'>): (() => void) | undefined {
 	if (trigger.kind !== 'task') return undefined;
 	const heard = (event: WorkEvent): void => {
 		if (event.type !== 'bot.started' && event.type !== 'bot.finished' && event.type !== 'bot.failed') return;

@@ -7,6 +7,7 @@ import { normalizeQueue } from './tasks_normalize_queue';
 import { normalizeTrigger } from './tasks_normalize_trigger';
 import { normalizeModel } from './tasks_normalize_model';
 import { normalizeTools } from './tasks_normalize_tools';
+import { starts } from './tasks_starts';
 import { stopRun } from './tasks_stop_run';
 import { unscheduleJob } from './tasks_unschedule_job';
 import { update } from './tasks_update';
@@ -45,6 +46,10 @@ export function updateSchedule(
 			request.fileTrigger === null
 				? undefined
 				: normalizeTrigger(request.fileTrigger, currentWorkspace().files);
+	if (request.effort !== undefined) patch.effort = request.effort ?? undefined;
+	if ('model' in patch && !patch.model) patch.effort = undefined;
+	if (request.trigger !== undefined)
+		Object.assign(patch, starts(request.trigger, scheduleId, currentWorkspace().files, getSchedule(scheduleId)));
 	unscheduleJob(scheduleId);
 	if (request.enabled === false) stopRun(scheduleId);
 	return activate(update(scheduleId, patch));

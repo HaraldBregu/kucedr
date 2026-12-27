@@ -6,6 +6,8 @@ export const running = new Map<string, AbortController>();
 export const ended = new Map<string, number>();
 export const waiting = new Map<string, { by: TaskTrigger; changed?: string[] }>();
 export const watchers = new Map<string, { close(): void }>();
+export const listeners = new Map<string, () => void>();
+export const chains = new Map<string, readonly string[]>();
 export let enabled = true;
 export let runner: TaskRunner | undefined;
 

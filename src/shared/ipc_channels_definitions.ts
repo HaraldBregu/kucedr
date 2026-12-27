@@ -171,6 +171,7 @@ export const TaskChannels = {
 	webhookGenerate: 'tasks:webhook:generate',
 	webhookRemove: 'tasks:webhook:remove',
 	webhookPort: 'tasks:webhook:port',
+	webhookRead: 'tasks:webhook:read',
 } as const;
 
 export const SkillsChannels = {

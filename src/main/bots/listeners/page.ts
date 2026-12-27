@@ -14,9 +14,9 @@ const FIRST_MS = 5000;
 const PAGE_MAX = 200_000;
 
 // ponytail: a full GET and the whole text compared; add a part-of-page filter when noisy pages start runs, If-None-Match when traffic matters.
-export function pageListener(bot: Bot, trigger: BotTrigger, fire: (detail: string) => boolean, _first: boolean, task: BotTask): (() => void) | undefined {
+export function pageListener(bot: Pick<Bot, 'id' | 'name' | 'workspace'> & { readonly pages?: string }, trigger: BotTrigger, fire: (detail: string) => boolean, _first: boolean, task: Pick<BotTask, 'id'>): (() => void) | undefined {
 	if (trigger.kind !== 'page') return undefined;
-	const file = path.join(botMemory(resolveWorkspace(bot.workspace ?? DEFAULT_WORKSPACE), bot.id).memory, 'pages', `${task.id}.json`);
+	const file = path.join(bot.pages ?? path.join(botMemory(resolveWorkspace(bot.workspace ?? DEFAULT_WORKSPACE), bot.id).memory, 'pages'), `${task.id}.json`);
 	const stop = new AbortController();
 	const check = async (): Promise<void> => {
 		if (!net.isOnline()) return;
