@@ -167,7 +167,6 @@ export function Chat({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: (b
 							</PromptInputActions>
 						}
 					/>
-
 					{model?.modelId ? (
 						<Usage
 							className="absolute bottom-0 right-4"
@@ -178,7 +177,8 @@ export function Chat({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: (b
 							draft={agent.input}
 							hasAttachments={files.attachments.length > 0}
 						/>
-					) : null}					<LibraryPicker open={library} onOpenChange={setLibrary} onSelect={files.addLibrary} />
+					) : null}
+					<LibraryPicker open={library} onOpenChange={setLibrary} onSelect={files.addLibrary} />
 				</div>
 			)}
 		</>

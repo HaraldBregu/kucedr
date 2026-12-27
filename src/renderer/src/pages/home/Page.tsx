@@ -610,7 +610,6 @@ function PageContent(): ReactElement {
 							</PromptInputActions>
 						}
 					/>
-
 					{modelContext?.modelId && !modelContext.harness ? (
 						<Usage
 							className="absolute top-full right-0"
@@ -621,7 +620,8 @@ function PageContent(): ReactElement {
 							draft={agent.input}
 							hasAttachments={attachments.length > 0}
 						/>
-					) : null}				</div>
+					) : null}
+				</div>
 			</div>
 		</div>
 	);
