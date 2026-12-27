@@ -1,4 +1,5 @@
 import { PLACEHOLDERS } from './placeholders';
+import { RULES } from './rules';
 
 export function addBasePrompt(prompt: string, profile = ''): string {
 	prompt +=
