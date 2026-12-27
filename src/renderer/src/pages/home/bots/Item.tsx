@@ -14,12 +14,15 @@ export function BotItem({
 	bot,
 	chats,
 	latest,
+	at,
 	waiting,
 	active,
 	onClick,
 	onContextMenu,
 }: BotChats & {
 	readonly latest?: AgentSessionSummary;
+	// When the bot's last message was, in a chat or in its background work; left out, the time of the latest chat.
+	readonly at?: number;
 	readonly waiting?: string;
 	readonly active: boolean;
 	readonly onClick: () => void;
@@ -29,6 +32,7 @@ export function BotItem({
 	const count = running(bot, chats);
 	const working = count > 0;
 	const failure = working ? undefined : bot.runs?.[0]?.error;
+	const time = at ?? (latest && (latest.lastMessageAtMs ?? latest.updatedAtMs ?? latest.createdAtMs));
 	const scheduled = bot.tasks?.flatMap((task) => (task.trigger?.kind === 'schedule' ? [task.trigger.cron] : []))[0];
 	return (
 		<SidebarMenuButton
@@ -45,11 +49,7 @@ export function BotItem({
 			<span className="grid min-w-0 flex-1 gap-0.5 group-data-[collapsible=icon]:hidden">
 				<span className="flex min-w-0 items-baseline gap-2">
 					<span className="truncate text-xs font-medium text-sidebar-foreground">{bot.name}</span>
-					{latest && (
-						<span className="ml-auto shrink-0 text-xs text-muted-foreground">
-							{ago(latest.lastMessageAtMs ?? latest.updatedAtMs ?? latest.createdAtMs, i18n.language)}
-						</span>
-					)}
+					{time !== undefined && <span className="ml-auto shrink-0 text-xs text-muted-foreground">{ago(time, i18n.language)}</span>}
 				</span>
 				{waiting ? (
 					<span className="flex min-w-0 items-center gap-1 text-xs text-amber-500" title={waiting}>

@@ -44,6 +44,8 @@ export function Bots(): ReactElement {
 	const [chats, setChats] = useState<Record<string, AgentSessionSummary[]>>({});
 	// The first chat of each bot, its background ones too, that waits for the user.
 	const [needs, setNeeds] = useState<Record<string, AgentSessionSummary | undefined>>({});
+	// When each bot was last written to or wrote, in a chat or in its background work.
+	const [recent, setRecent] = useState<Record<string, number>>({});
 	const [editing, setEditing] = useState(false);
 	const [copying, setCopying] = useState<Bot>();
 	const [error, setError] = useState('');
@@ -52,7 +54,7 @@ export function Bots(): ReactElement {
 	const [dismissed, setDismissed] = useState(() => localStorage.getItem('bots-intro-dismissed') === '1');
 	// Undefined while the search field is closed.
 	const [query, setQuery] = useState<string>();
-	const [sort, setSort] = useState(() => localStorage.getItem('bots-sort') ?? 'created');
+	const [sort, setSort] = useState(() => localStorage.getItem('bots-sort') ?? 'recent');
 	const [height, setHeight] = useState(() => Number(localStorage.getItem('bots-height')) || 3 * ROW - 2);
 	// The context hands a new setter on every render; a ref keeps it out of load's dependencies.
 	const titleRef = useRef(setSessionTitle);
@@ -72,6 +74,11 @@ export function Bots(): ReactElement {
 				const entries = all.map(([id, items]) => [id, items.filter((chat) => !chat.delegatedBy && (!chat.archived || chat.id === sessionId))] as const);
 				setChats(Object.fromEntries(entries));
 				setNeeds(Object.fromEntries(all.map(([id, items]) => [id, items.find((chat) => chat.needs)])));
+				setRecent(
+					Object.fromEntries(
+						all.map(([id, items]) => [id, Math.max(0, ...items.filter((chat) => !chat.archived).map((chat) => chat.lastMessageAtMs ?? chat.updatedAtMs ?? chat.createdAtMs))])
+					)
+				);
 				// The open chat keeps its title, also after switching workspace and back.
 				const chat = entries.flatMap(([, list]) => list).find((item) => item.id === sessionId);
 				if (chat?.title?.trim()) titleRef.current?.(chat.title.trim(), chat.id);
@@ -289,10 +296,7 @@ export function Bots(): ReactElement {
 		);
 	}
 
-	const latest = (bot: Bot): number => {
-		const chat = chats[bot.id]?.[0];
-		return chat ? (chat.lastMessageAtMs ?? chat.updatedAtMs ?? chat.createdAtMs) : 0;
-	};
+	const latest = (bot: Bot): number => recent[bot.id] ?? 0;
 	const search = bots.length > 3 ? query?.trim().toLowerCase() : undefined;
 	const shown = bots.filter((bot) => !search || bot.name.toLowerCase().includes(search));
 	if (sort === 'name') shown.sort((a, b) => a.name.localeCompare(b.name));
@@ -317,6 +321,7 @@ export function Bots(): ReactElement {
 									bot={bot}
 									chats={list}
 									latest={list[0]}
+									at={latest(bot) || undefined}
 									waiting={needs[bot.id]?.needs}
 									active={list.some((chat) => chat.id === sessionId)}
 									onClick={() => openBot(bot)}
