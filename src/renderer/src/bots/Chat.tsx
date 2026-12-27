@@ -181,11 +181,11 @@ export function Chat({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: (b
 									disabled={speech.busy || agent.isLoading}
 									disabledReason={speech.disabledReason}
 									mode={speech.buttonMode}
-									className="size-8 rounded-full [&_svg]:size-4"
+									className="size-8 rounded-lg [&_svg]:size-4"
 								/>
 								{agent.isLoading && (
 									<PromptInputAction tooltip={t('composer.stop', 'Stop generation')}>
-										<Button type="button" variant="ghost" size="icon" className="size-8 rounded-full" aria-label={t('composer.stop', 'Stop generation')} onClick={agent.stopResponse}>
+										<Button type="button" variant="ghost" size="icon" aria-label={t('composer.stop', 'Stop generation')} onClick={agent.stopResponse}>
 											<Square className="size-4 fill-current" />
 										</Button>
 									</PromptInputAction>
@@ -196,7 +196,6 @@ export function Chat({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: (b
 											type="button"
 											variant="ghost"
 											size="icon"
-											className="size-8 rounded-full"
 											aria-label={t('composer.send', 'Send message')}
 											onClick={submit}
 										>

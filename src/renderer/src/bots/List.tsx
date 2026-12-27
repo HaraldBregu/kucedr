@@ -7,7 +7,8 @@ import { BotAvatarView } from '@/components/app/bots/avatar';
 import { TextShimmer } from '@/components/prompt-kit/text-shimmer';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { Input } from '@/components/ui/input';
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
+import { SidebarMenuButton } from '@/components/ui/sidebar';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
@@ -159,24 +160,25 @@ export function List({
 				className={cn('flex shrink-0 items-center gap-2 px-2 pb-2', IS_MAC ? 'pt-10' : 'pt-2')}
 				style={{ WebkitAppRegion: 'drag' } as CSSProperties}
 			>
-				<div className="relative min-w-0 flex-1" style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}>
-					<Search className="pointer-events-none absolute top-1/2 left-2.5 z-10 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-					<Input
+				<InputGroup className="flex-1" style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}>
+					<InputGroupInput
 						type="search"
 						value={query}
 						placeholder={t('common.search', 'Search')}
 						aria-label={t('common.search', 'Search')}
-						className="h-9 rounded-full border-transparent bg-sidebar-accent pl-8 focus-visible:ring-2 focus-visible:ring-sidebar-ring [&::-webkit-search-cancel-button]:hidden"
+						className="h-full [&::-webkit-search-cancel-button]:hidden"
 						onChange={(event) => setQuery(event.target.value)}
 					/>
-				</div>
+					<InputGroupAddon>
+						<Search aria-hidden="true" />
+					</InputGroupAddon>
+				</InputGroup>
 				<Tooltip>
 					<TooltipTrigger
 						render={
 							<Button
 								type="button"
 								size="icon"
-								className="h-9 w-16 shrink-0 rounded-full hover:bg-primary/90"
 								style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}
 								aria-label={t('bots.new', 'New bot')}
 								onClick={() => {
@@ -184,7 +186,7 @@ export function List({
 									setEditing(true);
 								}}
 							>
-								<Plus className="size-5" strokeWidth={1.8} />
+								<Plus />
 							</Button>
 						}
 					/>
@@ -222,13 +224,12 @@ export function List({
 							const scheduled = bot.tasks?.flatMap((task) => (task.trigger?.kind === 'schedule' ? [task.trigger.cron] : []))[0];
 							return (
 								<li key={bot.id}>
-									<button
+									<SidebarMenuButton
 										type="button"
+										size="lg"
+										isActive={bot.id === selected}
 										aria-current={bot.id === selected}
-										className={cn(
-											'flex w-full min-w-0 items-center gap-3 rounded-xl px-2 py-1.5 text-left outline-none transition-colors hover:bg-sidebar-accent/60 focus-visible:ring-2 focus-visible:ring-sidebar-ring',
-											bot.id === selected && 'bg-sidebar-accent hover:bg-sidebar-accent'
-										)}
+										className="h-auto min-w-0"
 										onClick={() => void open(item)}
 									>
 										<BotAvatarView avatar={bot.avatar} className="size-9 shrink-0" />
@@ -262,7 +263,7 @@ export function List({
 												<LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
 											</span>
 										)}
-									</button>
+									</SidebarMenuButton>
 								</li>
 							);
 						})}

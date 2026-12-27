@@ -58,7 +58,7 @@ export function Window(): ReactElement {
 			<div data-slot="split-pane-sidebar" data-state="expanded" className="flex h-full gap-2 bg-sidebar text-sidebar-foreground" style={{ padding: inset }}>
 				<aside
 					aria-label={t('bots.title', 'Bots')}
-					className="flex w-[17rem] shrink-0 flex-col overflow-clip rounded-[var(--bot-panel-radius)] border border-sidebar-border/60 bg-background/50 shadow-sm"
+					className="flex w-[17rem] shrink-0 flex-col overflow-clip rounded-[var(--bot-panel-radius)] border border-sidebar-border/60 bg-sidebar"
 				>
 					<List selected={open?.bot.id} onSelect={select} onLoaded={loaded} />
 				</aside>
@@ -84,7 +84,7 @@ export function Window(): ReactElement {
 													aria-label={t('bots.togglePanel', 'Toggle bot sidebar')}
 													aria-controls="bot-details"
 													aria-expanded={details}
-													className="size-8 shrink-0 rounded-full max-[999px]:hidden"
+													className="max-[999px]:hidden"
 													style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}
 													onClick={() => {
 														setDetails(!details);
