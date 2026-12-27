@@ -14,7 +14,6 @@ export function Usage({
 	draft,
 	hasAttachments,
 	className,
-	ringOnly = false,
 }: {
 	providerId: string;
 	modelId: string;
@@ -23,7 +22,6 @@ export function Usage({
 	draft: string;
 	hasAttachments: boolean;
 	className?: string;
-	ringOnly?: boolean;
 }): ReactElement {
 	const { t } = useTranslation();
 	const usage = contextTokens(messages, providerId, modelId, draft);
@@ -43,12 +41,12 @@ export function Usage({
 		<Tooltip>
 			<TooltipTrigger
 				render={<button type="button" aria-label={label} />}
-				className={cn('flex h-9 shrink-0 items-center gap-1.5 rounded-full px-2 text-xs text-muted-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring', className)}
+				className={cn('flex h-4 items-center gap-1 rounded-full px-1 text-[10px] leading-none tabular-nums text-muted-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring', className)}
 			>
 				<svg
 					viewBox="0 0 24 24"
 					className={cn(
-						'size-5 -rotate-90',
+						'size-3 -rotate-90',
 						percent !== undefined && percent >= 95
 							? 'text-destructive'
 							: percent !== undefined && percent >= 80
@@ -83,7 +81,7 @@ export function Usage({
 						strokeLinecap="round"
 					/>
 				</svg>
-				{ringOnly ? null : <span>{percent === undefined ? '—' : `${percent}%`}</span>}
+				<span>{percent === undefined ? '—' : `${percent}%`}</span>
 			</TooltipTrigger>
 			<TooltipContent className="flex-col items-start gap-1">
 				<span>{label}</span>

@@ -583,23 +583,7 @@ function PageContent(): ReactElement {
 							</>
 						) : undefined}
 						leadingAction={attachmentButton}
-						footerContent={
-							<div className="flex min-w-0 items-center gap-1">
-								{modelSelect}
-								{modelContext?.modelId && !modelContext.harness ? (
-									<Usage
-										className="h-7 rounded-md hover:bg-transparent"
-										ringOnly
-										providerId={modelContext.providerId}
-										modelId={modelContext.modelId}
-										contextWindow={modelContext.contextWindow}
-										messages={agent.chatState.messages}
-										draft={agent.input}
-										hasAttachments={attachments.length > 0}
-									/>
-								) : null}
-							</div>
-						}
+						footerContent={modelSelect}
 						voiceMode={voiceMode === 'dictation' ? voiceMode : null}
 						voiceElapsedMs={activeVoiceElapsedMs}
 						voiceMuted={activeVoiceMuted}
@@ -626,7 +610,18 @@ function PageContent(): ReactElement {
 							</PromptInputActions>
 						}
 					/>
-				</div>
+
+					{modelContext?.modelId && !modelContext.harness ? (
+						<Usage
+							className="absolute top-full right-0"
+							providerId={modelContext.providerId}
+							modelId={modelContext.modelId}
+							contextWindow={modelContext.contextWindow}
+							messages={agent.chatState.messages}
+							draft={agent.input}
+							hasAttachments={attachments.length > 0}
+						/>
+					) : null}				</div>
 			</div>
 		</div>
 	);

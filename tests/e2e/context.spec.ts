@@ -44,6 +44,10 @@ test('context ring keeps custom limits unavailable and resolves catalog limits',
 		await page.evaluate(() => window.plugins.setEnabled('context-fixture', true));
 		const ring = page.getByRole('progressbar', { name: 'Context window used' });
 		const editor = page.locator('[data-slot="home-composer-shell"] [role="textbox"]');
+		await expect(ring).toHaveCSS('width', '12px');
+		const field = editor.locator('xpath=ancestor::*[@data-slot="input-group"][1]');
+		const bounds = await field.boundingBox();
+		expect((await ring.boundingBox())!.y).toBeGreaterThanOrEqual(bounds!.y + bounds!.height);
 		await editor.fill('Please say hello.');
 		await editor.press('Enter');
 		await expect(page.getByText('Context tracking verified.', { exact: true })).toBeVisible();

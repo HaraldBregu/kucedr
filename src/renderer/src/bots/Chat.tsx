@@ -91,7 +91,7 @@ export function Chat({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: (b
 			</div>
 			{/* A bot-to-bot or background-task chat has no prompt and nothing below it, nor one that may open as a terminal. */}
 			{agent.readOnly || agent.opening ? null : (
-				<div className="mx-auto w-full max-w-3xl px-4 pb-4">
+				<div className="relative mx-auto w-full max-w-3xl px-4 pb-4">
 					{files.error && (
 						<p role="alert" className="mb-2 text-xs text-destructive">
 							{files.error}
@@ -140,26 +140,12 @@ export function Chat({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: (b
 							/>
 						)}
 						footerContent={
-							<div className="flex min-w-0 items-center gap-1">
-								<div className="flex min-w-0 items-center text-xs text-muted-foreground">
-									{bot.harness ? (
-										<Controls bot={bot} harness={bot.harness} onSaved={onSaved} input={agent.input} onInput={agent.setInput} />
-									) : (
-										<Model sessionId={sessionId} onContext={setModel} compact />
-									)}
-								</div>
-								{model?.modelId ? (
-									<Usage
-										className="h-7 rounded-md hover:bg-transparent"
-										ringOnly
-										providerId={model.providerId}
-										modelId={model.modelId}
-										contextWindow={model.contextWindow}
-										messages={agent.chatState.messages}
-										draft={agent.input}
-										hasAttachments={files.attachments.length > 0}
-									/>
-								) : null}
+							<div className="flex min-w-0 items-center text-xs text-muted-foreground">
+								{bot.harness ? (
+									<Controls bot={bot} harness={bot.harness} onSaved={onSaved} input={agent.input} onInput={agent.setInput} />
+								) : (
+									<Model sessionId={sessionId} onContext={setModel} compact />
+								)}
 							</div>
 						}
 						wrapperClassName="max-w-none"
@@ -181,7 +167,18 @@ export function Chat({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: (b
 							</PromptInputActions>
 						}
 					/>
-					<LibraryPicker open={library} onOpenChange={setLibrary} onSelect={files.addLibrary} />
+
+					{model?.modelId ? (
+						<Usage
+							className="absolute bottom-0 right-4"
+							providerId={model.providerId}
+							modelId={model.modelId}
+							contextWindow={model.contextWindow}
+							messages={agent.chatState.messages}
+							draft={agent.input}
+							hasAttachments={files.attachments.length > 0}
+						/>
+					) : null}					<LibraryPicker open={library} onOpenChange={setLibrary} onSelect={files.addLibrary} />
 				</div>
 			)}
 		</>
