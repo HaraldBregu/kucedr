@@ -639,6 +639,7 @@ export interface ModelsApi {
 }
 
 export interface AppApi extends AppStorageApi {
+	readonly nativeWindowRadius: number | null;
 	onShortcut: (callback: (shortcut: import('./app_types').ShortcutId) => void) => () => void;
 	models: () => Promise<CatalogModel[]>;
 	vectorDatabases: () => Promise<CatalogService[]>;

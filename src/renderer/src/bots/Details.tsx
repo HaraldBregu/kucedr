@@ -122,7 +122,7 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 		<aside
 			id="bot-details"
 			aria-label={bot.name}
-			className="relative my-2 mr-2 flex shrink-0 flex-col rounded-xl border border-sidebar-border/60 bg-background max-[999px]:hidden"
+			className="relative my-2 mr-2 flex shrink-0 flex-col rounded-[var(--bot-panel-radius)] border border-sidebar-border/60 bg-background max-[999px]:hidden"
 			style={{ width }}
 		>
 			{/* Drag the left edge to resize; it sits over the gap next to the chat card. */}
@@ -172,7 +172,7 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 				<h2 className="text-sm font-medium">{bot.name}</h2>
 				{bot.detail?.trim() && <p className="text-sm text-muted-foreground">{bot.detail.trim()}</p>}
 			</div>
-			<div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto rounded-b-xl px-3 py-3 pt-1">
+			<div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto rounded-b-[inherit] px-3 py-3 pt-1">
 				<div className="shrink-0">
 					<BotPause dense bot={bot} chats={chats} />
 				</div>

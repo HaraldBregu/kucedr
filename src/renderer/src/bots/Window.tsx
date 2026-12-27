@@ -22,7 +22,9 @@ export function Window(): ReactElement {
 	const [open, setOpen] = useState<{ bot: Bot; sessionId: string }>();
 	const sessionId = open?.sessionId;
 	const [mode, setMode] = useState<ChatMode>('chat');
-	const { isMaximized } = useWindowState();
+	const { isMaximized, isFullScreen } = useWindowState();
+	const square = isFullScreen || (!IS_MAC && isMaximized);
+	const radius = IS_MAC ? `${window.app.nativeWindowRadius}px` : 'var(--app-window-radius)';
 	const [details, setDetails] = useState(() => localStorage.getItem('bots-window-details') !== '0');
 	const saved = (bot: Bot): void => setOpen((current) => (current && current.bot.id === bot.id ? { ...current, bot } : current));
 	const select = useCallback((bot: Bot, id: string): void => setOpen({ bot, sessionId: id }), []);
@@ -41,12 +43,18 @@ export function Window(): ReactElement {
 	}, [sessionId]);
 
 	return (
-		<div className="app-translucent-window app-sidebar-window h-screen overflow-clip text-foreground">
+		<div
+			className="app-translucent-window app-sidebar-window h-screen overflow-clip text-foreground"
+			style={{
+				borderRadius: square ? 0 : undefined,
+				'--bot-panel-radius': square ? '0px' : `max(0px, calc(${radius} - 0.5rem))`,
+			} as CSSProperties}
+		>
 			{/* The whole window is sidebar surface; the chat and the details sit on it as cards. */}
 			<div data-slot="split-pane-sidebar" data-state="expanded" className="flex h-full bg-sidebar text-sidebar-foreground">
 				<aside
 					aria-label={t('bots.title', 'Bots')}
-					className="m-2 flex w-[17rem] shrink-0 flex-col overflow-clip rounded-2xl border border-sidebar-border/60 bg-background/50 shadow-sm"
+					className="m-2 flex w-[17rem] shrink-0 flex-col overflow-clip rounded-[var(--bot-panel-radius)] border border-sidebar-border/60 bg-background/50 shadow-sm"
 				>
 					<List selected={open?.bot.id} onSelect={select} onLoaded={loaded} />
 				</aside>
@@ -54,7 +62,7 @@ export function Window(): ReactElement {
 					value={{ sessionId: open?.sessionId ?? '', setSessionId: (id) => setOpen((current) => current && { bot: current.bot, sessionId: id }) }}
 				>
 					<main
-						className="my-2 mr-2 flex min-w-0 flex-1 flex-col overflow-clip rounded-xl border border-sidebar-border/60 bg-background text-foreground"
+						className="my-2 mr-2 flex min-w-0 flex-1 flex-col overflow-clip rounded-[var(--bot-panel-radius)] border border-sidebar-border/60 bg-background text-foreground"
 					>
 						<header data-slot="navigationbar" className={cn('flex h-12 shrink-0 items-center gap-3 border-b border-border/60 pl-4', IS_MAC && 'pr-4')} style={{ WebkitAppRegion: 'drag' } as CSSProperties}>
 							{open && (
