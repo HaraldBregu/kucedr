@@ -3516,7 +3516,7 @@
 			"context": "Contesto: {{used}} / {{limit}} token ({{percent}}% usato)",
 			"cached": "In cache il {{last}}% dell'input nell'ultimo turno, il {{session}}% in questa chat",
 			"unavailable": "Finestra di contesto non disponibile",
-			"used": "Finestra di contesto usata",
+			"label": "Contesto",
 			"estimateNote": "Stima di conversazione e bozza; istruzioni e strumenti vengono inclusi quando parte una richiesta.",
 			"attachmentsNote": "I token degli allegati vengono contati dopo che il provider li ha elaborati.",
 			"noLimit": "Il provider non ha indicato un limite di contesto per questo modello."

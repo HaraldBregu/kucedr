@@ -5,7 +5,7 @@ import path from 'node:path';
 import { launchMain } from './helpers';
 import { closeApp } from './close';
 
-test('context ring keeps custom limits unavailable and resolves catalog limits', async () => {
+test('context label keeps custom limits unavailable and resolves catalog limits', async () => {
 	const server = createServer((request, response) => {
 		if (request.url === '/v1/models') {
 			response.setHeader('content-type', 'application/json');
@@ -42,44 +42,44 @@ test('context ring keeps custom limits unavailable and resolves catalog limits',
 			metadata: { protocol: 'chat-completions', contextWindow: 400_000, promptAttachments: [] },
 		}));
 		await page.evaluate(() => window.plugins.setEnabled('context-fixture', true));
-		const ring = page.getByRole('progressbar', { name: 'Context window used' });
+		const usage = page.locator('[data-slot="home-composer-shell"]').getByRole('button', { name: /^(Estimated context|Context)/ });
 		const editor = page.locator('[data-slot="home-composer-shell"] [role="textbox"]');
-		await expect(ring).toHaveCSS('width', '12px');
+		await expect(usage).toHaveCSS('font-size', '10px');
 		const field = editor.locator('xpath=ancestor::*[@data-slot="input-group"][1]');
 		const bounds = await field.boundingBox();
-		expect((await ring.boundingBox())!.y).toBeGreaterThanOrEqual(bounds!.y + bounds!.height);
+		expect((await usage.boundingBox())!.y).toBeGreaterThanOrEqual(bounds!.y + bounds!.height);
 		await editor.fill('Please say hello.');
 		await editor.press('Enter');
 		await expect(page.getByText('Context tracking verified.', { exact: true })).toBeVisible();
-		await expect(ring).not.toHaveAttribute('aria-valuenow');
-		await expect(ring).toHaveAttribute('aria-valuetext', 'Context window unavailable');
+		await expect(usage).toHaveText('Context —');
+		await expect(usage).toHaveAttribute('aria-label', 'Context window unavailable');
 		await expect(page.getByRole('button', { name: 'Stop generation' })).toHaveCount(0);
 		await editor.focus();
 		for (
 			let index = 0;
 			index < 12 &&
-			!(await ring.locator('..').evaluate((element) => element === document.activeElement));
+			!(await usage.evaluate((element) => element === document.activeElement));
 			index += 1
 		)
 			await page.keyboard.press('Tab');
-		await expect(ring.locator('..')).toBeFocused();
+		await expect(usage).toBeFocused();
 		await expect(
 			page.locator('[data-slot="tooltip-content"]').filter({ hasText: 'The provider has not reported a context limit for this model.' })
 		).toBeVisible();
 		await editor.fill('x'.repeat(3000));
-		await expect(ring).toHaveAttribute('aria-valuetext', 'Context window unavailable');
+		await expect(usage).toHaveAttribute('aria-label', 'Context window unavailable');
 		await editor.fill('');
 		await page.reload();
-		await expect(ring).not.toHaveAttribute('aria-valuenow');
-		await expect(ring).toHaveAttribute('aria-valuetext', 'Context window unavailable');
+		await expect(usage).toHaveText('Context —');
+		await expect(usage).toHaveAttribute('aria-label', 'Context window unavailable');
 		await page.getByRole('button', { name: 'Change model' }).click();
 		await page.getByRole('button', { name: 'Context fixture' }).click();
 		await page.getByRole('menuitemradio', { name: 'Fixture' }).click();
-		await expect(ring).toHaveAttribute('aria-valuetext', /400[,.]000 tokens/);
-		await expect(ring).toHaveAttribute('aria-valuetext', /^Estimated context/);
-		await expect(ring).toHaveAttribute('aria-valuenow', '0');
+		await expect(usage).toHaveAttribute('aria-label', /400[,.]000 tokens/);
+		await expect(usage).toHaveAttribute('aria-label', /^Estimated context/);
+		await expect(usage).toHaveText('Context 0%');
 		await editor.fill('x'.repeat(3000));
-		await expect(ring).toHaveAttribute('aria-valuetext', /^Estimated context: 1[,.]?0\d{2} \/ 400[,.]000 tokens/);
+		await expect(usage).toHaveAttribute('aria-label', /^Estimated context: 1[,.]?0\d{2} \/ 400[,.]000 tokens/);
 		await expect(page.getByText('This page crashed')).toHaveCount(0);
 	} finally {
 		await closeApp(app, userDataDir);

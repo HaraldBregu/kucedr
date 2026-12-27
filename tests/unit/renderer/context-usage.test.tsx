@@ -89,7 +89,7 @@ it('stores estimated context even if provider output usage is unavailable', () =
 	expect(contextTokens(next.messages, 'openai', 'small', '').tokens).toBe(900);
 });
 
-it('shows accessible progress and gives the current limit priority over historical local settings', () => {
+it('shows accessible usage and gives the current limit priority over historical local settings', () => {
 	const { rerender } = render(
 		<Usage
 			providerId="openai"
@@ -100,7 +100,7 @@ it('shows accessible progress and gives the current limit priority over historic
 			contextWindow={2000}
 		/>
 	);
-	expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '25');
+	expect(screen.getByRole('button')).toHaveTextContent('Context 25%');
 	fireEvent.focus(screen.getByRole('button'));
 	expect(screen.getByRole('button')).toHaveAccessibleName('Context: 500 / 2,000 tokens (25% used)');
 	rerender(
@@ -112,11 +112,11 @@ it('shows accessible progress and gives the current limit priority over historic
 			hasAttachments={false}
 		/>
 	);
-	expect(screen.getByRole('progressbar')).not.toHaveAttribute('aria-valuenow');
+	expect(screen.getByRole('button')).toHaveTextContent('Context —');
 	expect(screen.getByRole('button')).toHaveAccessibleName('Context window unavailable');
 });
 
-it('caps the visual ring at 100 percent while retaining the full token count', () => {
+it('caps the percentage at 100 percent while retaining the full token count', () => {
 	render(
 		<Usage
 			providerId="openai"
@@ -127,7 +127,7 @@ it('caps the visual ring at 100 percent while retaining the full token count', (
 			contextWindow={400}
 		/>
 	);
-	expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '100');
+	expect(screen.getByRole('button')).toHaveTextContent('Context 100%');
 	expect(screen.getByRole('button')).toHaveAccessibleName('Context: 500 / 400 tokens (100% used)');
 });
 

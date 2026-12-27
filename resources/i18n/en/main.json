@@ -3516,7 +3516,7 @@
 			"context": "Context: {{used}} / {{limit}} tokens ({{percent}}% used)",
 			"cached": "Cached {{last}}% of input last turn, {{session}}% this chat",
 			"unavailable": "Context window unavailable",
-			"used": "Context window used",
+			"label": "Context",
 			"estimateNote": "Estimate of conversation and draft; instructions and tools are included when a request starts.",
 			"attachmentsNote": "Attachment tokens are counted after the provider processes them.",
 			"noLimit": "The provider has not reported a context limit for this model."
