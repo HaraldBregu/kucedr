@@ -541,7 +541,7 @@ function PageContent(): ReactElement {
 				}
 				void droppedLibraryFiles(event.dataTransfer.getData(LIBRARY_DRAG_TYPE)).then(addLibraryFiles).catch(() => setAttachmentError(t('attachments.libraryFailed', 'Could not attach Library files. Please try again.')));
 			}}
-			className="absolute inset-x-0 bottom-0 z-20 flex justify-center pb-2 pt-3"
+			className="absolute inset-x-0 bottom-0 z-20 flex justify-center pb-4 pt-3"
 		>
 			<div className="pointer-events-none absolute inset-x-0 bottom-0 mx-auto h-10 max-w-4xl bg-background px-4 bg-clip-content" />
 			<div className="mx-auto w-full max-w-4xl px-4">

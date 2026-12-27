@@ -92,7 +92,7 @@ export function Chat({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: (b
 			</div>
 			{/* A bot-to-bot or background-task chat has no prompt and nothing below it, nor one that may open as a terminal. */}
 			{agent.readOnly || agent.opening ? null : (
-				<div className="mx-auto w-full max-w-3xl px-4 pb-3">
+				<div className="mx-auto w-full max-w-3xl px-4 pb-4">
 					{files.error && (
 						<p role="alert" className="mb-2 text-xs text-destructive">
 							{files.error}
