@@ -169,7 +169,6 @@ export function Chat({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: (b
 					/>
 					{model?.modelId ? (
 						<Usage
-							className="absolute bottom-0 right-4"
 							providerId={model.providerId}
 							modelId={model.modelId}
 							contextWindow={model.contextWindow}

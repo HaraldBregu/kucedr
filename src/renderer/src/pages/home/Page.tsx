@@ -612,7 +612,6 @@ function PageContent(): ReactElement {
 					/>
 					{modelContext?.modelId && !modelContext.harness ? (
 						<Usage
-							className="absolute top-full right-0"
 							providerId={modelContext.providerId}
 							modelId={modelContext.modelId}
 							contextWindow={modelContext.contextWindow}

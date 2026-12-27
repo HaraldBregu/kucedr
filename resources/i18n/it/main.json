@@ -3512,6 +3512,9 @@
 		},
 		"offline": "Sei offline. I modelli locali funzionano ancora; i modelli cloud, la ricerca web e i servizi collegati richiedono una connessione.",
 		"usage": {
+			"turns_one": "{{count}} turno",
+			"turns_other": "{{count}} turni",
+			"hit": "Cache utilizzata",
 			"estimated": "Contesto stimato: {{used}} / {{limit}} token ({{percent}}% usato)",
 			"context": "Contesto: {{used}} / {{limit}} token ({{percent}}% usato)",
 			"cached": "In cache il {{last}}% dell'input nell'ultimo turno, il {{session}}% in questa chat",

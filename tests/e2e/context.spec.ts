@@ -14,7 +14,7 @@ test('context label keeps custom limits unavailable and resolves catalog limits'
 			response.setHeader('content-type', 'text/event-stream');
 			for (const chunk of [
 				{ choices: [{ index: 0, delta: { role: 'assistant', content: 'Context tracking verified.' }, finish_reason: null }] },
-				{ choices: [{ index: 0, delta: {}, finish_reason: 'stop' }], usage: { prompt_tokens: 16000, completion_tokens: 384 } },
+				{ choices: [{ index: 0, delta: {}, finish_reason: 'stop' }], usage: { prompt_tokens: 16000, completion_tokens: 384, prompt_tokens_details: { cached_tokens: 8000 } } },
 			]) response.write(`data: ${JSON.stringify(chunk)}\n\n`);
 			response.end('data: [DONE]\n\n');
 		} else {
@@ -51,6 +51,11 @@ test('context label keeps custom limits unavailable and resolves catalog limits'
 		await editor.fill('Please say hello.');
 		await editor.press('Enter');
 		await expect(page.getByText('Context tracking verified.', { exact: true })).toBeVisible();
+		const stats = usage.locator('..');
+		await expect(stats).toContainText('1 turn');
+		await expect(stats).toContainText('0 steps');
+		await expect(stats).toContainText('16.4K tok');
+		await expect(stats).toContainText('Cache hit 50%');
 		await expect(usage).toHaveText('Context —');
 		await expect(usage).toHaveAttribute('aria-label', 'Context window unavailable');
 		await expect(page.getByRole('button', { name: 'Stop generation' })).toHaveCount(0);

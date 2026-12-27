@@ -89,6 +89,27 @@ it('stores estimated context even if provider output usage is unavailable', () =
 	expect(contextTokens(next.messages, 'openai', 'small', '').tokens).toBe(900);
 });
 
+it('summarizes chat activity, latest reply speed, token volume and weighted cache hits', () => {
+	render(
+		<Usage
+			providerId="openai"
+			modelId="small"
+			messages={[
+				{ id: 'u1', role: 'user', type: 'user', content: 'First' },
+				{ ...message, cachedTokens: 200, tools: [{ type: 'tool', state: 'input-streaming', toolCallId: 'one' }] },
+				{ id: 'u2', role: 'user', type: 'user', content: 'Next' },
+				{ ...message, id: 'b', inputTokens: 100, cachedTokens: 0, startedAtMs: 1000, completedAtMs: 3000 },
+			]}
+			draft=""
+			hasAttachments={false}
+		/>
+	);
+	expect(screen.getByText(/2 turns/)).toHaveTextContent('1 step');
+	expect(screen.getByText(/50 tok\/s/)).toBeVisible();
+	expect(screen.getByText(/700 tok/)).toHaveTextContent('Cache hit 40%');
+	expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+});
+
 it('shows accessible usage and gives the current limit priority over historical local settings', () => {
 	const { rerender } = render(
 		<Usage
