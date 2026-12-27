@@ -70,7 +70,7 @@ export const NavigationBar = React.memo(function NavigationBar({
 	const isHomeRoute = isHome;
 	const isWorkspace = location.pathname === '/workspace';
 	const isLibrary = location.pathname === '/library';
-	const isTasks = location.pathname === '/tasks';
+	const isTasks = location.pathname.startsWith('/tasks');
 	const isCode = location.pathname === '/code' || location.pathname.startsWith('/code/');
 	const isOnboarding = ['/start', '/auth', '/setup', '/config'].includes(location.pathname);
 	const isSettings = location.pathname.startsWith('/settings');

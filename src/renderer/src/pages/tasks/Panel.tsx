@@ -17,14 +17,21 @@ import { BotSection } from '@/pages/home/bots/Section';
 import { Rows } from '@/pages/home/Rows';
 import { describeSchedule } from '@/pages/settings/pages/tasks/schedule';
 
-export function TasksPanel({ onThread }: { readonly onThread: (sessionId: string | undefined) => void }): ReactElement {
+export function TasksPanel({
+	picked,
+	onPick,
+	onThread,
+}: {
+	readonly picked: string | undefined;
+	readonly onPick: (id: string) => void;
+	readonly onThread: (sessionId: string | undefined) => void;
+}): ReactElement {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const { confirm, dialog } = useConfirmation();
 	const { sessionId, setSessionId } = useChatSession();
 	const size = useWidth('tasks-panel-width');
 	const [tasks, setTasks] = useState<Task[]>();
-	const [picked, setPicked] = useState<string>();
 	const [error, setError] = useState('');
 	const title = t('navigationBar.backgroundTasks', 'Background tasks');
 	const shimmer = { '--foreground': 'var(--sidebar-foreground)' } as CSSProperties;
@@ -39,7 +46,7 @@ export function TasksPanel({ onThread }: { readonly onThread: (sessionId: string
 		poll();
 		const timer = window.setInterval(poll, 2000);
 		return () => window.clearInterval(timer);
-	}, [load]);
+	}, [load, picked]);
 
 	const selected = tasks?.find((task) => (picked ? task.id === picked : task.sessionIds.includes(sessionId)));
 	const thread = selected?.sessionIds.at(-1);
@@ -55,7 +62,7 @@ export function TasksPanel({ onThread }: { readonly onThread: (sessionId: string
 			.catch((caught: unknown) => setError(caught instanceof Error ? caught.message : String(caught)));
 	};
 	const toggle = (task: Task): void => {
-		if (!task.running) setPicked(task.id);
+		if (!task.running) onPick(task.id);
 		act(() => (task.running ? window.tasks.stop(task.id) : window.tasks.runNow(task.id)));
 	};
 	const state = (task: Task): string =>
@@ -95,7 +102,7 @@ export function TasksPanel({ onThread }: { readonly onThread: (sessionId: string
 							size="icon-sm"
 							aria-label={t('settings.cron.form.newTitle')}
 							title={t('settings.cron.form.newTitle')}
-							onClick={() => navigate('/settings/tasks/new')}
+							onClick={() => navigate('/tasks/new')}
 						>
 							<Plus />
 						</Button>
@@ -122,7 +129,7 @@ export function TasksPanel({ onThread }: { readonly onThread: (sessionId: string
 												'h-7 min-w-0 flex-1 px-3 text-sidebar-foreground/70 group-hover/item:bg-sidebar-accent',
 												current && 'font-medium text-sidebar-foreground'
 											)}
-											onClick={() => setPicked(task.id)}
+											onClick={() => onPick(task.id)}
 										>
 											{task.running ? (
 												<TextShimmer duration={2} className="truncate" style={shimmer}>

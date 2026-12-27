@@ -60,7 +60,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 	const navigate = useNavigate();
 	const { pathname } = useLocation();
 	const libraryOpen = pathname === '/library';
-	const tasksOpen = pathname === '/tasks';
+	const tasksOpen = pathname.startsWith('/tasks');
 	const { sessionId, setSessionId, setSessionTitle } = useChatSession();
 	const [sessions, setSessions] = useState<AgentSessionSummary[]>([]);
 	const [loading, setLoading] = useState(true);

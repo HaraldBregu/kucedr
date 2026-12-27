@@ -37,7 +37,7 @@ const TOOLS = ORDERED_AGENT_TOOL_GROUPS.filter((group) => group.titleKey !== 'ta
 			.map(([name, id, description]) => ({ name, id, description, icon: group.icon }))
 );
 
-const TaskEditPage: React.FC = () => {
+const TaskEditPage: React.FC<{ readonly onClose?: (id?: string) => void }> = ({ onClose }) => {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const { taskId } = useParams<{ taskId: string }>();
@@ -145,7 +145,8 @@ const TaskEditPage: React.FC = () => {
 			const task = id
 				? await window.tasks.update(id, { ...request, model: model ?? null, queue, fileTrigger: fileTrigger ?? null })
 				: await window.tasks.create({ ...request, queue: queue ?? undefined });
-			navigate(`/settings/tasks/${encodeURIComponent(task.id)}/detail`);
+			if (onClose) onClose(task.id);
+			else navigate(`/settings/tasks/${encodeURIComponent(task.id)}/detail`);
 		} catch (caught) {
 			setError(caught instanceof Error ? caught.message : t('settings.cron.form.saveError'));
 			setSaving(false);
@@ -524,7 +525,7 @@ const TaskEditPage: React.FC = () => {
 						</SettingsSection>
 					</fieldset>
 					<div className="flex justify-end gap-2">
-						<Button type="button" variant="outline" size="sm" disabled={saving} onClick={() => navigate(-1)}>
+						<Button type="button" variant="outline" size="sm" disabled={saving} onClick={() => (onClose ? onClose() : navigate(-1))}>
 							{t('common.cancel')}
 						</Button>
 						<Button type="submit" size="sm" disabled={saving || !name.trim() || !prompt.trim()}>

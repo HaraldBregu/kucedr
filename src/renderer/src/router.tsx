@@ -191,7 +191,7 @@ function RootRouteComponent(): React.JSX.Element {
 		isWorkspace ||
 		isSettings ||
 		location.pathname === '/library' ||
-		location.pathname === '/tasks' ||
+		location.pathname.startsWith('/tasks') ||
 		location.pathname === '/code' ||
 		location.pathname.startsWith('/code/');
 	const [background, setBackground] = useState(location);
@@ -335,6 +335,10 @@ const routes: RouteObject[] = [
 			},
 			{
 				path: 'tasks',
+				element: null,
+			},
+			{
+				path: 'tasks/new',
 				element: null,
 			},
 			{
