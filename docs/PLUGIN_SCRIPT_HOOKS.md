@@ -21,8 +21,9 @@ These agents run tools through one function, `runToolCall` (`src/main/agent/runn
 | subagents    | `tools/core/subagents.ts` → `run_stream.ts` → same path                    |
 | MCP recovery | `run_mcp_recovery.ts` → `runToolCalls`                                     |
 | voice        | `realtime_voice/tool_runtime.ts` → `runToolCall` (`toolProfile: 'voice'`)  |
+| coding agent | `coded.ts` → `runToolCall`, for the main agent's own tools only            |
 
-So the hooks are added in `runToolCall` and nowhere else. A bot that runs on a coding agent, such as Claude Code or Codex, makes its tool calls and model turns in that agent, so they run no hooks. Neither do the Kucedr tools it is given (`src/main/bots/tools/serve.ts`).
+So the hooks are added in `runToolCall` and nowhere else. A coding agent that answers in a chat, such as Claude Code or Codex, makes its own tool calls and model turns itself, so they run no hooks. Neither do the Kucedr tools a bot on one is given (`src/main/bots/tools/serve.ts`). The main agent's own tools do when the coding agent of its chat calls them (`src/main/agent/coded.ts`).
 
 ## Manifest
 

@@ -1,3 +1,3 @@
-import type { MemoryRoute } from '../../../shared/memory_types';
+import type { ChatModel } from '../../../shared/coding_types';
 
-export const pendingModels = new Map<string, MemoryRoute>();
+export const pendingModels = new Map<string, ChatModel>();

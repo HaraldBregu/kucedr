@@ -18,6 +18,8 @@ import { getModelId, getProviderId } from '../agent/agent_store';
 import { harnessPromptCapabilities } from '../agent/attachments';
 import { Chats, type RunOptions, type RunPlan } from '../agent/chats';
 import { ExecutionBudget } from '../agent/execution/budget';
+import { codingRun } from '../agent/runner/coding';
+import { withTools } from '../agent/runner/offer';
 import { settle } from '../agent/runner/settle';
 import { UNTRUSTED_TAG } from '../agent/runner/untrusted';
 import { listSessions } from '../agent/session';
@@ -56,7 +58,6 @@ import type { Workspace } from '../workspaces/types';
 import { withinWorkspace } from '../workspaces/within';
 import { botToolOn } from './allowed';
 import { stayAwake } from './awake';
-import { codingRun } from './engines/coding';
 import { modelParts } from './engines/model';
 import { TerminalChats, type WorkEnd } from './engines/terminal';
 import { checkFolder } from './folder';
@@ -70,6 +71,7 @@ import { botMemory } from './memory';
 import { botNeeds } from './needs';
 import { botNotes } from './notes';
 import { whenOnline } from './online';
+import { botOthers } from './others';
 import { pairSession } from './pair';
 import { pauseBot } from './pause';
 import { botPeers } from './peers';
@@ -84,7 +86,6 @@ import { botStore, type OpenWork, type TaskRun } from './store';
 import { taskedBot } from './tasked';
 import { botTool } from './tools/bot';
 import type { BotJob, BotJobs, BotWork } from './tools/delegate';
-import { withTools } from './tools/host';
 import { ownTools } from './tools/own';
 import { readBot } from './tools/read';
 import { serveTools, type BotTools } from './tools/serve';
@@ -164,7 +165,7 @@ const selfOpened = (job: JobRecord): boolean => job.callers.at(-1) === job.bot;
 
 // The harness of the bots, apart from the main agent's: their runs, with a queue of their own, their chats, memory and skills, the
 // tools and MCP tools picked for each, the work handed to them and between them, their own tasks and what starts those, and the
-// three ways a bot runs: through a model (engines/model), on a coding agent (engines/coding) or in a coding agent's own terminal
+// three ways a bot runs: through a model (engines/model), on a coding agent (agent/runner/coding) or in a coding agent's own terminal
 // program (engines/terminal). It shares with the main agent only what both write to: the locks on files and chats, and the sandbox.
 export class BotHarness extends Chats<BotRunOptions> implements Staff {
 	private isStarted = false;
@@ -399,13 +400,15 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 								withTools(sessionId, this.offered(bot, sessionId, () => ({ user: options.windowId !== undefined && !options.internal, at: queuedAt })), (tools) =>
 									codingRun(session, input, signal, {
 										harness,
+										of: 'bot',
 										system: role,
 										tools,
 										coding: this.coding,
 										memory,
 										permit: calls.jobs.permit,
 										attach: options.attach,
-										remote,
+										...(remote ? {} : { note: () => (this.coding ? botOthers(this.coding, workspace.sessions, sessionId) : '') }),
+										log: logSession,
 									})
 								)
 							),

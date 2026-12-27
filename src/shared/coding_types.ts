@@ -49,6 +49,16 @@ export interface CodingModes {
 	readonly retries?: number;
 }
 
+/** A coding agent that answers in a chat in place of a model, by its id, with the model and effort it runs at and whether it asks before it changes files and runs commands (coding) or not (auto); left out, they are the agent's own in Settings > Coding. */
+export type ChatHarness = { readonly id: string; readonly modelId?: string; readonly effort?: CodingThinkingLevel; readonly toolMode?: 'coding' | 'auto' } & CodingModes;
+
+/** What answers in a chat: a model, or with harness a coding agent in its place. The model stays for what only a model does there, such as the chat's title; its ids are empty when the chat started on a coding agent with no model set up. */
+export interface ChatModel {
+	readonly providerId: string;
+	readonly modelId: string;
+	readonly harness?: ChatHarness;
+}
+
 export interface CodingHarnessInfo {
 	readonly id: string;
 	readonly name: string;

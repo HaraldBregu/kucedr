@@ -55,10 +55,10 @@ work and messages. The bots run on a harness of their own (`src/main/bots/harnes
   2026-12-13, not run in the app). The form has a "Type" menu with Agent, Harness and Terminal
   (`pages/home/bots/Edit.tsx`; in the bots window `bots/Engine.tsx`); the Model row then lists
   that agent's models and efforts only. The bot's chat is then one coding session with the chat's
-  id (`CodingSessions.turn`, `bots/engines/coding.ts`): it works in the workspace's files with
+  id (`CodingSessions.turn`, `agent/runner/coding.ts`): it works in the workspace's files with
   the agent's own tools and skills, shows in Activity. With the user in the chat, what the agent asks is put to them there: an
   approval as the chat's approval card, a question as its question card
-  (`bots/engines/interaction.ts`, since 2026-12-13); in a background run that no bot or channel chat handed over, approvals wait in
+  (`agent/runner/interaction.ts`, since 2026-12-13); in a background run that no bot or channel chat handed over, approvals wait in
   Activity and questions are declined. Which actions ask at all is set in the bot's Permissions row (since 2026-12-14), else in Settings › Coding. The bot's name, prompt and "This session" part are added to the agent's own system prompt on
   every turn (since 2026-12-14): Claude's preset gets them appended, Codex takes them as
   developer instructions, Pi as an appended system prompt and Cline as its system prompt. The

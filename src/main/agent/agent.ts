@@ -14,6 +14,7 @@ import {
 } from '../tasks';
 import { chains } from '../tasks/tasks_module_state';
 import type { AgentSessionSnapshot, AgentSessionSummary } from '../../shared/agent_types';
+import type { ChatHarness } from '../../shared/coding_types';
 import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
 import { channelNote } from '../channels/note';
 import { channelReader } from '../channels/reader';
@@ -27,7 +28,10 @@ import { relocate } from '../workspaces/relocate';
 import { resolveWorkspace } from '../workspaces/resolve';
 import type { Workspace } from '../workspaces/types';
 import { withinWorkspace } from '../workspaces/within';
+import { getHarness, getModelId, getProviderId, setHarness } from './agent_store';
+import { harnessPromptCapabilities } from './attachments/harness';
 import { Chats, type RunOptions, type RunPlan } from './chats';
+import { codedRun } from './coded';
 import { ExecutionBudget } from './execution/budget';
 import type { ExecSandbox } from './sandbox';
 import { lastReply } from './session/last_reply';
@@ -36,7 +40,7 @@ import type { Staff } from './staff';
 import type { AgentRunRecord } from './state';
 import { IDENTITY_FILE, SOUL_FILE, USER_FILE, workspacePath } from './system';
 import { registry } from './tools/core/process';
-import type { RuntimeInput } from './types';
+import type { RuntimeInput, Tool } from './types';
 import { pluginTool } from './tools/plugins/plugin';
 import { workspaceTool } from './tools/system/workspace';
 import { phrase } from '../phrase';
@@ -178,31 +182,48 @@ export class Agent extends Chats {
 		const linked = channel && channelReader(sessionId) ? channel : undefined;
 		const sender = linked !== undefined && options.writtenAt !== undefined;
 		const anonymous = main && isAnonymous(currentWorkspace().sessions, sessionId);
+		const harness = main ? this.harness(sessionId) : undefined;
 		const input: RuntimeInput = {
 			...this.input(record, {
 				effort: options.effort,
 				toolsDeny: options.toolsDeny,
 				toolsAllow: options.toolsAllow,
+				...(harness ? { capabilities: harnessPromptCapabilities(harness.id), persist: true } : {}),
 				...(linked && !sender && options.internal ? { internal: channelReport(linked.id, options.internal) } : {}),
 			}),
 			...(channel ? { type: 'background' as const } : {}),
 		};
 		const { providerId, model } = input;
 		const route = providerId && model ? { providerId, modelId: model } : undefined;
+		const own = (on: (id: string) => boolean): Tool[] => [
+			pluginTool,
+			...(this.staff && on('bot') && !anonymous
+				? [this.staff.tool(sessionId, sender || (options.windowId !== undefined && !options.internal), options.writtenAt ?? queuedAt)]
+				: []),
+			workspaceTool(sessionId, linked && { id: linked.id, sender }),
+		];
 		return {
 			input,
 			...(memory ? { memory } : {}),
 			...(options.budget ? { budget: options.budget } : {}),
-			...(main
+			...(harness
+				? {
+						unlimited: true,
+						events: (session, signal) =>
+							codedRun(session, input, signal, {
+								harness,
+								tools: own(() => true),
+								note: () => this.staff?.note() ?? '',
+								coding: this.coding,
+								memory,
+								resources: this.resources,
+							}),
+					}
+				: {}),
+			...(main && !harness
 				? {
 						parts: {
-							own: (on) => [
-								pluginTool,
-								...(this.staff && on('bot') && !anonymous
-									? [this.staff.tool(sessionId, sender || (options.windowId !== undefined && !options.internal), options.writtenAt ?? queuedAt)]
-									: []),
-								workspaceTool(sessionId, linked && { id: linked.id, sender }),
-							],
+							own,
 							profile: [IDENTITY_FILE, SOUL_FILE, USER_FILE],
 							// What the bots are at holds words of other chats, and what they are sent stays in theirs, so an anonymous one has none.
 							note: (on) =>
@@ -231,6 +252,41 @@ export class Agent extends Chats {
 
 	protected override asked(sessionId: string): string | undefined {
 		return this.staff?.asked(sessionId);
+	}
+
+	// Whether a coding agent may answer in a chat. A chat from a chat app, an anonymous chat and a sealed case stay on a model:
+	// nobody could answer the agent there, and what it keeps of a session and the calls it makes are out of the app's hands.
+	private codable(sessionId: string): boolean {
+		const { sessions, case: sealed } = currentWorkspace();
+		return !sealed && !channelSession(sessionId) && !isAnonymous(sessions, sessionId);
+	}
+
+	// The coding agent that answers in a chat of the user's: the one picked for it, and in a new chat the one new chats start on.
+	protected override harness(sessionId: string): ChatHarness | undefined {
+		if (!this.codable(sessionId)) return undefined;
+		const chosen = this.getSessionModel(sessionId);
+		return chosen ? chosen.harness : getHarness();
+	}
+
+	// What the prompt shows for a chat: its model, the coding agent that answers in its place, and whether one can be picked.
+	override shownModel(sessionId: string): NonNullable<ReturnType<Chats['shownModel']>> & { agents?: boolean } {
+		const chosen = this.getSessionModel(sessionId);
+		const harness = this.harness(sessionId);
+		return {
+			providerId: chosen?.providerId || getProviderId() || '',
+			modelId: chosen?.modelId || getModelId() || '',
+			...(harness ? { harness } : {}),
+			...(this.codable(sessionId) ? { agents: true } : {}),
+		};
+	}
+
+	// Picks the coding agent that answers in a chat, and in new chats from now on; false where none may answer.
+	setSessionHarness(sessionId: string, harness: ChatHarness): boolean {
+		if (!this.codable(sessionId)) return false;
+		const { providerId, modelId } = this.shownModel(sessionId);
+		this.setSessionModel(sessionId, { providerId, modelId, harness });
+		setHarness(harness);
+		return true;
 	}
 
 	override getSessionSnapshot(sessionId: string, anywhere = false): AgentSessionSnapshot {

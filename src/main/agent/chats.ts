@@ -58,6 +58,7 @@ import type {
 	ModelReasoningEffort,
 } from '../../shared/agent_types';
 import type { AgentToolProfileId } from '../../shared/agent_tools';
+import type { ChatHarness, ChatModel } from '../../shared/coding_types';
 import { AgentChannels } from '../../shared/ipc_channels_definitions';
 import { formatReplyMessage } from '../../shared/reply';
 import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
@@ -199,9 +200,14 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 		return undefined;
 	}
 
+	// The coding agent that answers in a chat in place of a model.
+	protected harness(_sessionId: string): ChatHarness | undefined {
+		return undefined;
+	}
+
 	// Whether a coding agent answers in a chat. Its turns have no time limit, so they have places of their own in the queue.
-	protected coded(_sessionId: string): boolean {
-		return false;
+	protected coded(sessionId: string): boolean {
+		return this.harness(sessionId) !== undefined;
 	}
 
 	// Whether a run stays in the queue until the user lets go on what they paused.
@@ -273,8 +279,10 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 			workspaceId: workspace.id,
 			...(options.windowId === undefined ? {} : { windowId: options.windowId }),
 		});
-		if (category === 'main' && pinnedProviderId && pinnedModelId && (options.providerId?.trim() || (options.pickModel && !chosen && !channelSession(sessionId)))) {
-			const model = { providerId: pinnedProviderId, modelId: pinnedModelId };
+		// A new chat keeps what it started on, the coding agent that answers in it included, and that one also where no model is set up.
+		const harness = category === 'main' && !options.providerId?.trim() ? this.harness(sessionId) : undefined;
+		if (category === 'main' && ((pinnedProviderId && pinnedModelId) || harness) && (options.providerId?.trim() || (options.pickModel && !chosen && !channelSession(sessionId)))) {
+			const model = { providerId: pinnedProviderId ?? '', modelId: pinnedModelId ?? '', ...(harness ? { harness } : {}) };
 			try {
 				if (!setSessionModel(sessionId, workspace.sessions, model)) pendingModels.set(sessionId, model);
 			} catch {
@@ -745,7 +753,7 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 		return resolvePromptInputCapabilities(route?.providerId, route?.modelId);
 	}
 
-	getSessionModel(sessionId: string): MemoryRoute | undefined {
+	getSessionModel(sessionId: string): ChatModel | undefined {
 		const { sessions } = currentWorkspace();
 		return (
 			sessionModel(sessions, sessionId) ??
@@ -754,11 +762,11 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 		);
 	}
 
-	shownModel(sessionId: string): (MemoryRoute & { effort?: ModelReasoningEffort }) | undefined {
+	shownModel(sessionId: string): (ChatModel & { effort?: ModelReasoningEffort }) | undefined {
 		return this.getSessionModel(sessionId);
 	}
 
-	setSessionModel(sessionId: string, model: MemoryRoute): boolean {
+	setSessionModel(sessionId: string, model: ChatModel): boolean {
 		return setSessionModel(sessionId, currentWorkspace().sessions, model);
 	}
 

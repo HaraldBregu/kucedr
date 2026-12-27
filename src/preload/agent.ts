@@ -25,6 +25,7 @@ import type {
 	PermissionsSchema,
 	PermissionsView,
 } from '../main/agent/permissions/permissions_types';
+import type { ChatHarness } from '../shared/coding_types';
 import { optionalStringList, optionalTrimmedString } from './normalize';
 
 function isModelReasoningEffort(value: unknown): value is ModelReasoningEffort {
@@ -182,7 +183,7 @@ export const agent: AgentApi = {
 	getSessionModel: (sessionId: string) => {
 		return typedInvokeUnwrap(AgentChannels.getSessionModel, sessionId);
 	},
-	setSessionModel: (sessionId: string, model: { providerId: string; modelId: string }): Promise<boolean> => {
+	setSessionModel: (sessionId: string, model: { providerId: string; modelId: string } | { harness: ChatHarness }): Promise<boolean> => {
 		return typedInvokeUnwrap(AgentChannels.setSessionModel, sessionId, model);
 	},
 	moveSession: (sessionId: string, workspaceId: string): Promise<void> => {

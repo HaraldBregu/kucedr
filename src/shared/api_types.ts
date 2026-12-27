@@ -134,6 +134,8 @@ import type { WorkspaceAsset } from './workspace';
 import type { AppStorageApi, AppStoreValue } from './app_store_types';
 import type { SandboxStatus } from './sandbox';
 import type {
+	ChatHarness,
+	ChatModel,
 	CoderHarness,
 	CodingAuthEvent,
 	CodingAuthStatus,
@@ -217,8 +219,9 @@ export interface AgentApi {
 	openSessionFolder: (sessionId: string) => Promise<void>;
 	renameSession: (sessionId: string, title: string) => Promise<void>;
 	pinSession: (sessionId: string, pinned: boolean) => Promise<void>;
-	getSessionModel: (sessionId: string) => Promise<{ providerId: string; modelId: string; effort?: ModelReasoningEffort } | undefined>;
-	setSessionModel: (sessionId: string, model: { providerId: string; modelId: string }) => Promise<boolean>;
+	// harness: the coding agent that answers in the chat in place of the model; agents: one can be picked for it.
+	getSessionModel: (sessionId: string) => Promise<(ChatModel & { effort?: ModelReasoningEffort; agents?: boolean }) | undefined>;
+	setSessionModel: (sessionId: string, model: { providerId: string; modelId: string } | { harness: ChatHarness }) => Promise<boolean>;
 	moveSession: (sessionId: string, workspaceId: string) => Promise<void>;
 	categorizeSession: (sessionId: string, category: string | null) => Promise<void>;
 	getCategories: (workspaceId?: string) => Promise<ChatCategories | null>;

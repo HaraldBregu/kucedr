@@ -13,6 +13,7 @@ All notable changes to this project are documented in this file.
 - A workspace can exclude folders of its own folder: choose them when you create the workspace, or later in Settings > Workspaces. Files does not show them, and the assistant and bots neither read nor change them. A bot on a coding agent is told to stay out and its file tools refuse them; what its own commands reach depends on that agent.
 - A bot can be paused and resumed with a button at the top of its sidebar, beside what it is working on, or from its menu. While it is paused its work stands still, none of its background tasks starts by itself, and what the assistant or another bot hands it waits. Resume lets all of that go on where it left off, also after a restart of Kucedr. What you write to a paused bot still goes ahead.
 - One terminal of a bot can be paused by itself, in its header or in the bot's list of chats. It goes on when you resume it or write in it.
+- The assistant can answer on a coding agent from Settings > Coding in place of a model, as bots can: choose it in the model list of the prompt, where each coding agent you are signed in to has a tab of its own. It works in the workspace's files with its own tools and has the assistant's bots, plugins and workspaces beside them; a call of those that needs your yes asks in the chat. The choice stays with the chat, and new chats start on it until you choose a model again. Chats from a chat app, anonymous chats, sealed cases, scheduled tasks and voice stay on a model.
 
 ### Changed
 

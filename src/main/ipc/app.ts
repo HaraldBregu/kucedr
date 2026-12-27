@@ -91,7 +91,7 @@ import {
 	getLaunchState as getStoredLaunchState,
 } from '../settings_store';
 import { getWorkspaceImageModel, setWorkspaceImageModel, getWorkspaceModel, setWorkspaceModel, getWorkspaceVoiceModel, setWorkspaceVoiceModel, getWorkspaceModelOptions, setWorkspaceModelOption } from '../editor/store';
-import { AppChannels } from '../../shared/ipc_channels_definitions';
+import { AgentChannels, AppChannels } from '../../shared/ipc_channels_definitions';
 import {
 	loadMcps,
 	loadModels,
@@ -715,6 +715,8 @@ export class AppIpc implements IpcModule {
 			wrapTrustedHandler(async (sessionId: string, enabled: boolean) => {
 				if (!isUuid(sessionId) || typeof enabled !== 'boolean') throw new Error('Invalid anonymous mode setting.');
 				setAnonymous(sessionId, currentWorkspace().sessions, enabled);
+				// What may answer in the chat changes with it, so the windows read that again.
+				eventBus.broadcastToWindows(AgentChannels.sessionsChanged);
 				if (enabled) await memoryFor(currentWorkspace()).remove(sessionId);
 			}, AppChannels.setAnonymousMode)
 		);

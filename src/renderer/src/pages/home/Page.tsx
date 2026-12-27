@@ -316,8 +316,10 @@ function PageContent(): ReactElement {
 			window.removeEventListener('keydown', key, true);
 		};
 	}, [setShellOpen]);
-	const [modelContext, setModelContext] = useState<{ providerId: string; modelId: string; contextWindow?: number }>();
-	const files = useAttachments({ sessionId: chatSessionId, harnessId: agent.harness?.id, model: modelContext });
+	const [modelContext, setModelContext] = useState<{ providerId: string; modelId: string; contextWindow?: number; harness?: { id: string; name: string } }>();
+	// The coding agent that answers in the chat: a bot's own, or the one picked in the prompt of a chat of the main agent.
+	const coder = agent.harness ?? modelContext?.harness;
+	const files = useAttachments({ sessionId: chatSessionId, harnessId: coder?.id, model: modelContext });
 	const { attachments, error: attachmentError, setError: setAttachmentError, accept: filesAccept, add: addFiles, addLibrary: addLibraryFiles, remove: removeAttachment } = files;
 	const {
 		busy: voiceBusy,
@@ -556,7 +558,7 @@ function PageContent(): ReactElement {
 					actionLabel={voiceErrorAction?.label}
 					onAction={voiceErrorAction?.action}
 				/>
-				{agent.harness ? null : <ActiveSkills skillIds={activeSkillIds} disabled={agent.isLoading} onRemove={agent.unloadSkill} />}
+				{coder ? null : <ActiveSkills skillIds={activeSkillIds} disabled={agent.isLoading} onRemove={agent.unloadSkill} />}
 				<FollowUps followUps={agent.followUps} onRemove={agent.removeFollowUp} />
 				{attachments.length > 0 ? (
 					<div className="mb-2">
@@ -574,7 +576,7 @@ function PageContent(): ReactElement {
 						onValueChange={agent.setInput}
 						skillIds={activeSkillIds}
 						skills={(agent.bot ?? startedBot)?.skills}
-						harness={agent.harness}
+						harness={coder}
 						history={promptHistory}
 						isLoading={agent.isLoading}
 						maxHeight={360}
@@ -594,7 +596,7 @@ function PageContent(): ReactElement {
 									</div>
 									<div className="flex min-w-0 items-center gap-1">
 										{modelSelect}
-										{modelContext?.modelId ? (
+										{modelContext?.modelId && !modelContext.harness ? (
 											<Usage
 												className="h-7 rounded-md hover:bg-transparent"
 												ringOnly
@@ -800,7 +802,7 @@ function PageContent(): ReactElement {
 										onRegenerate={agent.regenerate}
 										onContinue={agent.continueReply}
 										readOnly={agent.readOnly}
-										coding={Boolean(agent.harness)}
+										coding={Boolean(coder)}
 										bot={agent.bot ?? startedBot}
 										all={wholeChat === chatSessionId || Boolean(chatSearch.query)}
 									/>

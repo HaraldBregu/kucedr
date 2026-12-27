@@ -5,6 +5,9 @@ import { cn } from '@/lib/utils';
 import { providerIdsFor, providerModels, providers } from '@/lib/providers';
 import { modelContextWindow } from '@shared/model_context';
 import type { ModelReasoningEffort } from '@shared/agent_types';
+import type { ChatHarness, CodingThinkingLevel } from '@shared/coding_types';
+import { useAgents } from './bots/agents';
+import { codingLevels } from './effort/coding';
 import { effortLevels as effortLevelsOf } from './effort/levels';
 import { readEffort } from './effort/read';
 import { saveEffort } from './effort/save';
@@ -13,6 +16,9 @@ import { modelGroups } from './groups';
 import { savePick } from './pick/save';
 import type { ProviderModel } from '@shared/model_types';
 import { CUSTOM_PROVIDER_ID } from '@shared/providers/custom';
+
+// What the group of a coding agent is called among the providers', which may share its id.
+const AGENT = 'agent:';
 
 export function Model({
 	onContext,
@@ -23,7 +29,7 @@ export function Model({
 	sessionId?: string;
 	workspace?: boolean;
 	compact?: boolean;
-	onContext?: (context: { providerId: string; modelId: string; contextWindow?: number }) => void;
+	onContext?: (context: { providerId: string; modelId: string; contextWindow?: number; harness?: { id: string; name: string } }) => void;
 }): ReactElement {
 	const { t } = useTranslation();
 	const [groups, setGroups] = useState<{ id: string; discoveryLabel?: string; models: ProviderModel[] }[]>([]);
@@ -31,6 +37,11 @@ export function Model({
 	const [modelId, setModelId] = useState('');
 	const [effort, setEffort] = useState<ModelReasoningEffort>();
 	const [fixed, setFixed] = useState(false);
+	// The coding agent that answers in the chat in place of the model, and whether one can be picked there.
+	const [harness, setHarness] = useState<ChatHarness>();
+	const [codable, setCodable] = useState(false);
+	const [asked, setAsked] = useState(0);
+	const { agents, loading } = useAgents(codable, asked ? undefined : (harness?.id ?? ''), asked);
 	const [localProvider, setLocalProvider] =
 		useState<Awaited<ReturnType<NonNullable<typeof window.provider>['list']>>[number]>();
 	const [saving, setSaving] = useState(false);
@@ -55,7 +66,7 @@ export function Model({
 	useEffect(() => {
 		let active = true;
 		const select = async (): Promise<void> => {
-			const selection: { providerId: string; modelId: string; effort?: ModelReasoningEffort } = await (workspace
+			const selection: { providerId: string; modelId: string; effort?: ModelReasoningEffort; harness?: ChatHarness; agents?: boolean } = await (workspace
 				? window.app.getWorkspaceModel()
 				: Promise.all([window.agent.getProvider(), window.agent.getModelId(), sessionId ? window.agent.getSessionModel(sessionId) : undefined]).then(
 						([provider, modelId, saved]) => (sessionId ? readPick(sessionId) : undefined) ?? saved ?? { providerId: provider?.id ?? '', modelId: modelId ?? '' }
@@ -65,6 +76,8 @@ export function Model({
 			setModelId(selection.modelId);
 			setEffort(selection.effort ?? readEffort(selection.providerId, selection.modelId));
 			setFixed(selection.effort !== undefined);
+			setHarness(selection.harness);
+			setCodable(selection.agents === true);
 		};
 		const refresh = async (): Promise<void> => {
 			try {
@@ -133,6 +146,7 @@ export function Model({
 			setModelId(nextModelId);
 			setEffort(own ?? readEffort(nextProviderId, nextModelId));
 			setFixed(own !== undefined);
+			setHarness(undefined);
 		} catch {
 			setError(true);
 		} finally {
@@ -140,8 +154,30 @@ export function Model({
 		}
 	};
 
-	const { levels: effortLevels, fallback } = effortLevelsOf(groups, providerId, modelId);
-	const selectedEffort = effort && effortLevels.includes(effort) ? effort : undefined;
+	// The coding agents that can answer in place of a model: signed in, or the one the chat runs on already.
+	const ready = codable ? agents.filter((agent) => agent.models.length > 0 || agent.id === harness?.id) : [];
+	const running = ready.find((agent) => agent.id === harness?.id);
+	const levelsOf = (id: string, picked: string): ReturnType<typeof codingLevels> => {
+		const agent = ready.find((item) => item.id === id);
+		return codingLevels(id, agent?.models, picked || agent?.fallback);
+	};
+	const changeAgent = async (next: ChatHarness): Promise<void> => {
+		if (!sessionId) return;
+		setSaving(true);
+		setError(false);
+		try {
+			await window.agent.setSessionModel(sessionId, { harness: next });
+			setHarness(next);
+		} catch {
+			setError(true);
+		} finally {
+			setSaving(false);
+		}
+	};
+
+	const { levels: effortLevels, fallback } = harness ? { levels: levelsOf(harness.id, harness.modelId ?? ''), fallback: undefined } : effortLevelsOf(groups, providerId, modelId);
+	const picked = harness ? harness.effort : effort;
+	const selectedEffort = picked && picked !== 'off' && effortLevels.includes(picked) ? picked : undefined;
 	const defaultEffort = workspace ? undefined : fallback;
 
 	const contextWindow =
@@ -150,26 +186,41 @@ export function Model({
 			groups.find((group) => group.id === providerId)?.models.find((model) => model.id === modelId)
 				?.metadata
 		);
+	const harnessId = harness?.id;
+	const harnessName = running?.name ?? harnessId;
 	useEffect(() => {
-		onContext?.({ providerId, modelId, contextWindow });
-	}, [onContext, providerId, modelId, contextWindow]);
+		onContext?.({ providerId, modelId, contextWindow, ...(harnessId && harnessName ? { harness: { id: harnessId, name: harnessName } } : {}) });
+	}, [onContext, providerId, modelId, contextWindow, harnessId, harnessName]);
 
 	return (
 		<div className="flex min-w-0 items-center gap-1" onClick={(event) => event.stopPropagation()}>
 			<ModelProviderSelect
 				idPrefix="home"
-				providerGroups={groups}
-				providerId={providerId}
-				modelId={modelId}
-				onChange={(nextProviderId, nextModelId) => void changeModel(nextProviderId, nextModelId)}
-				disabled={saving || groups.length === 0}
+				providerGroups={[
+					...groups,
+					// A coding agent's empty model is the one set in Settings > Coding.
+					...ready.map((agent) => ({ ...agent, id: AGENT + agent.id, models: [{ id: '', name: t('bots.harnessModel', 'Default') }, ...agent.models] })),
+				]}
+				providerId={harness ? AGENT + harness.id : providerId}
+				modelId={harness ? (harness.modelId ?? '') : modelId}
+				onChange={(nextProviderId, nextModelId) => {
+					if (!nextProviderId.startsWith(AGENT)) return void changeModel(nextProviderId, nextModelId);
+					const id = nextProviderId.slice(AGENT.length);
+					// An effort stays only if the new model has it.
+					const kept = levelsOf(id, nextModelId).find((level) => level === harness?.effort);
+					void changeAgent({ id, ...(nextModelId ? { modelId: nextModelId } : {}), ...(kept ? { effort: kept } : {}) });
+				}}
+				onOpen={() => codable && setAsked((count) => (count && loading ? count : count + 1))}
+				disabled={saving || groups.length + ready.length === 0}
 				inline
 				compactPopover
 				effortLevels={effortLevels}
 				effort={selectedEffort}
 				defaultEffort={defaultEffort}
 				onEffortChange={
-					fixed
+					harness
+						? (nextEffort) => void changeAgent({ ...harness, effort: nextEffort as CodingThinkingLevel | undefined })
+						: fixed
 						? undefined
 						: (nextEffort) => {
 								try {
@@ -185,7 +236,11 @@ export function Model({
 					'h-9 min-w-0 rounded-full px-2 text-sm text-foreground shadow-none hover:text-foreground dark:hover:bg-accent',
 					compact && 'h-7 rounded-md text-xs'
 				)}
-				labels={{ label: t('composer.changeModel', 'Change model') }}
+				labels={{
+					label: t('composer.changeModel', 'Change model'),
+					// A coding agent is named with its model, so the chat shows that no model of a provider answers in it.
+					selected: harness ? `${harnessName} · ${running?.models.find((item) => item.id === harness.modelId)?.name ?? harness.modelId ?? t('bots.harnessModel', 'Default')}` : undefined,
+				}}
 			/>
 			{error ? (
 				<span role="alert" className="text-xs text-destructive">

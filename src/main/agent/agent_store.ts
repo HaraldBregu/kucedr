@@ -16,6 +16,8 @@ import type {
 	AgentToolScope,
 } from '../../shared/agent_tools';
 import { isAgentToolConfigurable } from '../../shared/agent_tools';
+import type { ChatHarness } from '../../shared/coding_types';
+import { chatHarness } from '../../shared/harness';
 import type { MemoryRoute } from '../../shared/memory_types';
 import { agentLocation } from '../shared/agent_location';
 import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
@@ -92,7 +94,25 @@ function setChatModel(change: Partial<AgentMediaModelSettings>): void {
 	if (store) store.set('llm', { ...chatModel(), ...change });
 	else setAgentProfileModel('chat', 'textToText', { ...chatModel(), ...change });
 }
+// The coding agent new chats of the main agent start on in place of the model; a workspace with a model of its own has its own.
+export function getHarness(): ChatHarness | undefined {
+	const store = chatOverride();
+	return chatHarness(store?.has('llm') ? store.get('harness') : getAgentProfileDocument('chat').harness);
+}
+export function setHarness(harness?: ChatHarness): void {
+	if (!harness && !getHarness()) return;
+	const store = chatOverride();
+	if (store) {
+		if (!store.has('llm')) store.set('llm', chatModel());
+		if (harness) store.set('harness', harness);
+		else store.delete('harness');
+		return;
+	}
+	const { harness: _harness, ...document } = getAgentProfileDocument('chat');
+	setAgentProfileDocument('chat', harness ? { ...document, harness } : document);
+}
 export function setDefaultModel({ providerId, modelId }: MemoryRoute): void {
+	setHarness();
 	const current = chatModel();
 	if (current.providerId !== providerId || current.modelId !== modelId) setChatModel({ providerId, modelId, options: {} });
 }
@@ -101,17 +121,20 @@ export function isModelOverridden(): boolean {
 }
 export function clearModelOverride(): void {
 	chatOverride()?.delete('llm');
+	chatOverride()?.delete('harness');
 }
 export function getProviderId(): string | undefined {
 	return chatModel().providerId || undefined;
 }
 export function setProviderId(providerId: string): void {
+	setHarness();
 	setChatModel({ providerId, ...(providerId !== chatModel().providerId ? { options: {} } : {}) });
 }
 export function getModelId(): string | undefined {
 	return chatModel().modelId || undefined;
 }
 export function setModelId(modelId: string): void {
+	setHarness();
 	setChatModel({ modelId, ...(modelId !== chatModel().modelId ? { options: {} } : {}) });
 }
 export function getModelOptions(): Record<string, unknown> {

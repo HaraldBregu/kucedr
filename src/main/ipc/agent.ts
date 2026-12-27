@@ -1,4 +1,6 @@
 import { harnessPromptCapabilities } from '../agent/attachments/harness';
+import { chatHarness } from '../../shared/harness';
+import { codingHarnesses } from '../coding/harnesses';
 import { authorizeRagDisclosure } from '../agent/knowledge/rag/disclosure';
 import { app, BrowserWindow, dialog, ipcMain, shell, type IpcMainInvokeEvent } from 'electron';
 import { readRunInsights } from '../agent/session/insights';
@@ -758,7 +760,19 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			wrapAgentHandler(
 				mainAccess,
 				(sessionId: unknown, model: unknown): boolean => {
-					const route = model as { providerId?: unknown; modelId?: unknown } | null;
+					const route = model as { providerId?: unknown; modelId?: unknown; harness?: unknown } | null;
+					// A coding agent in place of a model, for a chat of the main agent; a bot has its own in its settings.
+					const harness = chatHarness(route?.harness);
+					if (harness) {
+						if (
+							chat(sessionId) !== agent ||
+							!codingHarnesses().some(({ info }) => info.id === harness.id) ||
+							!agent.setSessionHarness(requireUuidSessionId(sessionId), harness)
+						)
+							throw new Error('Invalid chat model.');
+						modelChanged();
+						return true;
+					}
 					if (
 						typeof route?.providerId !== 'string' ||
 						!route.providerId.trim() ||

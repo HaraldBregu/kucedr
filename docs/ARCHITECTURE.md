@@ -40,6 +40,15 @@ embedding, and realtime adapters live under `src/main/models`. MCP servers provi
 tools and skills contribute reusable instructions.
 Coding has a separate service under `src/main/coding`.
 
+A chat of the main agent can run on a coding agent in place of a model: `harness` beside the chat's
+model in its `info.json`, and beside the default model for new chats. `src/main/agent/coded.ts`
+builds such a run on the engine the bots use, `src/main/agent/runner/coding.ts`. The agent answers
+with its own tools in the workspace's files, and the main agent's own tools (`bot`, `plugin_tool`,
+`workspace`) reach it over the app's loopback hook server. A call of one of those goes through
+`runToolCall` as a model's does, so the tool settings, the approval in the chat and the plugin hooks
+apply. Chats from a channel, anonymous chats, sealed cases, scheduled tasks, subagents and voice stay
+on a model.
+
 Permissions and command sandboxing are enforced by `src/main/agent/permissions` and
 `src/main/agent/sandbox.ts`. A tool being installed does not imply unrestricted filesystem or
 command access. The terminal service is a separate typed IPC capability; see
@@ -53,12 +62,13 @@ tools and skills picked for each bot, the work handed to them and between them, 
 tasks and the listeners that start those (`src/main/bots/listeners`). There are two types of bot, on a
 model and on a coding agent (`Bot.harness`), and either can have terminals. The chat decides, not the
 bot: one whose `info.json` names a program is a terminal, every other runs on what the bot runs on.
-Each way is an engine in `src/main/bots/engines`:
+Each way is an engine, `model` and `terminal` in `src/main/bots/engines` and `coding` in
+`src/main/agent/runner/coding.ts`, which the main agent runs on too:
 
 | Engine     | The chat runs on                                                 | Tools                                                                           |
 | ---------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------- |
 | `model`    | A model, through the shared run loop                             | Those picked for the bot, one tool per action                                   |
-| `coding`   | A coding agent through its SDK, one turn at a time               | The agent's own, and the app's bot tools (`src/main/bots/tools/host.ts`)        |
+| `coding`   | A coding agent through its SDK, one turn at a time               | The agent's own, and the app's bot tools (`src/main/agent/runner/offer.ts`)     |
 | `terminal` | A coding agent's own program in a terminal, one program per chat | The program's own, and the app's bot tools through an MCP server or a plugin     |
 
 - **The app's bot tools** are one set for all three (`src/main/bots/tools/own.ts`): the other bots

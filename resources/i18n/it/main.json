@@ -5292,6 +5292,8 @@
 		"botNotFound": "Bot non trovato.",
 		"botNameTaken": "In questo spazio di lavoro esiste già un bot di nome \"{{name}}\".",
 		"botHarnessSignedOut": "Questo bot usa l'agente di coding \"{{id}}\", a cui non è stato fatto l'accesso. Accedi in Impostazioni > Coding.",
+		"chatHarnessUnusable": "Questa chat usa l'agente di coding \"{{id}}\", che non può essere usato: {{failure}}",
+		"chatHarnessSignedOut": "Questa chat usa l'agente di coding \"{{id}}\", a cui non è stato fatto l'accesso. Accedi in Impostazioni > Coding, oppure scegli un modello per questa chat.",
 		"botStartsOver": "{{title}} riparte con un contesto vuoto dal tuo prossimo messaggio.",
 		"botEngineFailed": "{{title}} non è riuscito a completare il lavoro.",
 		"terminalNoProgram": "Questa chat non ha un programma da terminale.",

@@ -78,6 +78,8 @@ function ProviderIcon({ group }: { readonly group: ModelProviderGroup }): React.
 interface ModelProviderSelectLabels {
 	readonly label?: string;
 	readonly placeholder?: string;
+	// Shown on the button in place of the selected model's name.
+	readonly selected?: string;
 	readonly description?: ReactNode;
 }
 
@@ -125,7 +127,9 @@ export function ModelProviderSelect({
 	const selectedGroup = providerGroups.find((group) => group.id === providerId);
 	const selectedModel = selectedGroup?.models.find((model) => model.id === modelId);
 	const accessibleLabel = labels?.label ?? t('settings.modelServices.model');
-	const buttonLabel = selectedModel
+	const buttonLabel = labels?.selected
+		? labels.selected
+		: selectedModel
 		? compactPopover
 			? modelName(selectedModel).replace(/^[^:]+:\s+/, '').replace(/\s+high$/i, '')
 			: modelName(selectedModel)

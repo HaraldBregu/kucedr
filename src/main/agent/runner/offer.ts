@@ -6,7 +6,7 @@ import { hookRun } from '../../tasks/tasks_hook_run';
 import { serveHooks } from '../../tasks/tasks_hook_serve';
 import { hooks, runners } from '../../tasks/tasks_hook_state';
 import { vaultKey } from '../../vault/key';
-import type { BotTools } from './serve';
+import type { ServedTools } from './serve';
 
 const fallback = randomBytes(32);
 const secret = (): Buffer => {
@@ -18,9 +18,9 @@ const secret = (): Buffer => {
 	}
 };
 
-// Runs a turn of a bot's coding agent with the app's tools for it in reach: through the server Tasks uses for its webhooks, under
+// Runs a turn of a chat's coding agent with the app's tools for it in reach: through the server Tasks uses for its webhooks, under
 // an id and a token that stay the chat's, since a turn that goes on in the agents daemon while the app restarts keeps asking there.
-export async function* withTools<T>(session: string, tools: BotTools, run: (tools: HostTools) => AsyncGenerator<T>): AsyncGenerator<T> {
+export async function* withTools<T>(session: string, tools: ServedTools, run: (tools: HostTools) => AsyncGenerator<T>): AsyncGenerator<T> {
 	const id = `${TERMINAL_HOOK_PREFIX}${session}`;
 	const token = createHmac('sha256', secret()).update(id).digest('hex');
 	hooks.set(id, hookDigest(token));

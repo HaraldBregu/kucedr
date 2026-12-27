@@ -5292,6 +5292,8 @@
 		"botNotFound": "Bot not found.",
 		"botNameTaken": "A bot named \"{{name}}\" already exists in this workspace.",
 		"botHarnessSignedOut": "This bot runs on the coding agent \"{{id}}\", which is not signed in. Sign in under Settings > Coding.",
+		"chatHarnessUnusable": "This chat runs on the coding agent \"{{id}}\", which cannot be used: {{failure}}",
+		"chatHarnessSignedOut": "This chat runs on the coding agent \"{{id}}\", which is not signed in. Sign in under Settings > Coding, or pick a model for this chat.",
 		"botStartsOver": "{{title}} starts over with an empty context from your next message.",
 		"botEngineFailed": "{{title}} failed.",
 		"terminalNoProgram": "This chat has no terminal program.",

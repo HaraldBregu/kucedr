@@ -237,7 +237,7 @@ export class CodingSessions {
 		);
 	}
 
-	// One turn of a bot that runs on a coding agent, in the session that carries its chat's id; returns once the turn has ended.
+	// One turn of a chat that runs on a coding agent, a bot's or the main agent's, in the session that carries its chat's id; returns once the turn has ended.
 	// No chat is woken: the caller has the result. system joins the agent's system prompt on every turn; the instructions go whole ahead
 	// of the first task and after that only their new lines, the note ahead of every task.
 	// A task that starts with a slash is one of the agent's own commands and goes as it is, since anything ahead of it would make it plain text.
@@ -421,7 +421,7 @@ export class CodingSessions {
 		if (!entry) return false;
 		this.checkHeld(entry);
 		if (!entry.bot) await this.send(entry.chatId, entry.workspaceId, id, text);
-		else if (!this.active(entry) || !(await this.steer(entry, text))) throw new Error("This bot's turn is over. Write to it in its chat.");
+		else if (!this.active(entry) || !(await this.steer(entry, text))) throw new Error('This turn is over. Write in the chat it belongs to.');
 		return true;
 	}
 
