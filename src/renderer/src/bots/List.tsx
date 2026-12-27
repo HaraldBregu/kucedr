@@ -7,8 +7,7 @@ import { BotAvatarView } from '@/components/app/bots/avatar';
 import { TextShimmer } from '@/components/prompt-kit/text-shimmer';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
-import { SidebarMenuButton } from '@/components/ui/sidebar';
+import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
@@ -157,28 +156,17 @@ export function List({
 	return (
 		<>
 			<header
-				className={cn('flex shrink-0 items-center gap-2 px-2 pb-2', IS_MAC ? 'pt-10' : 'pt-2')}
+				className={cn('flex h-12 shrink-0 items-center justify-end pr-2', IS_MAC ? 'pl-20' : 'pl-3')}
 				style={{ WebkitAppRegion: 'drag' } as CSSProperties}
 			>
-				<InputGroup className="flex-1" style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}>
-					<InputGroupInput
-						type="search"
-						value={query}
-						placeholder={t('common.search', 'Search')}
-						aria-label={t('common.search', 'Search')}
-						className="h-full [&::-webkit-search-cancel-button]:hidden"
-						onChange={(event) => setQuery(event.target.value)}
-					/>
-					<InputGroupAddon>
-						<Search aria-hidden="true" />
-					</InputGroupAddon>
-				</InputGroup>
 				<Tooltip>
 					<TooltipTrigger
 						render={
 							<Button
 								type="button"
+								variant="ghost"
 								size="icon"
+								className="size-8 rounded-full"
 								style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}
 								aria-label={t('bots.new', 'New bot')}
 								onClick={() => {
@@ -186,13 +174,24 @@ export function List({
 									setEditing(true);
 								}}
 							>
-								<Plus />
+								<Plus className="size-4" strokeWidth={1.8} />
 							</Button>
 						}
 					/>
 					<TooltipContent side="bottom">{t('bots.new', 'New bot')}</TooltipContent>
 				</Tooltip>
 			</header>
+			<div className="relative mx-2 mb-2">
+				<Search className="pointer-events-none absolute top-1/2 left-2.5 z-10 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+				<Input
+					type="search"
+					value={query}
+					placeholder={t('common.search', 'Search')}
+					aria-label={t('common.search', 'Search')}
+					className="h-9 pl-8 [&::-webkit-search-cancel-button]:hidden"
+					onChange={(event) => setQuery(event.target.value)}
+				/>
+			</div>
 			{error && (
 				<p role="alert" className="px-4 pb-1 text-xs text-destructive">
 					{error}
@@ -215,7 +214,7 @@ export function List({
 							<ChevronRight className="ml-auto size-3.5 shrink-0 transition-transform group-data-[panel-open]/workspace:rotate-90" aria-hidden="true" />
 						</CollapsibleTrigger>
 						<CollapsibleContent>
-						<ul className="flex flex-col gap-1">
+						<ul className="flex flex-col gap-0.5">
 						{group.map((item) => {
 							const { bot, chats } = item;
 							const count = running(bot, chats);
@@ -224,17 +223,18 @@ export function List({
 							const scheduled = bot.tasks?.flatMap((task) => (task.trigger?.kind === 'schedule' ? [task.trigger.cron] : []))[0];
 							return (
 								<li key={bot.id}>
-									<SidebarMenuButton
+									<button
 										type="button"
-										size="lg"
-										isActive={bot.id === selected}
 										aria-current={bot.id === selected}
-										className="h-auto min-w-0"
+										className={cn(
+											'flex w-full min-w-0 items-center gap-2.5 rounded-lg p-2 text-left outline-none transition-colors hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring',
+											bot.id === selected && 'bg-sidebar-accent'
+										)}
 										onClick={() => void open(item)}
 									>
-										<BotAvatarView avatar={bot.avatar} className="size-9 shrink-0" />
+										<BotAvatarView avatar={bot.avatar} className="size-10 shrink-0" />
 										<span className="grid min-w-0 flex-1 gap-0.5">
-											<span className="flex min-w-0 items-baseline gap-2">
+											<span className="flex items-baseline gap-2">
 												<span className="truncate text-sm font-medium">{bot.name}</span>
 												{newest(item) && <span className="ml-auto shrink-0 text-xs text-muted-foreground">{ago(latest(item), i18n.language)}</span>}
 											</span>
@@ -263,7 +263,7 @@ export function List({
 												<LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
 											</span>
 										)}
-									</SidebarMenuButton>
+									</button>
 								</li>
 							);
 						})}

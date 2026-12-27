@@ -135,7 +135,7 @@ export function Chat({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: (b
 						filesAccept={files.accept}
 						header={agent.replyTo ? <ReplyPreview name={bot.name} content={agent.replyTo.content} onCancel={agent.clearReply} /> : undefined}
 						belowContent={
-							<div className="flex items-center justify-between px-2 pb-2">
+							<div className="flex items-center justify-between pt-0.5">
 								<div className="flex items-center gap-1.5">
 									{dictating ? null : (
 										<AttachmentButton
@@ -170,10 +170,10 @@ export function Chat({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: (b
 								</div>
 							</div>
 						}
-						wrapperClassName="max-w-none rounded-xl border bg-card focus-within:ring-1 focus-within:ring-ring/25"
+						wrapperClassName="max-w-none"
 						detachedControls
 						className="w-full"
-						inputClassName="min-h-14 rounded-xl border-0 bg-transparent px-2 shadow-none focus-within:ring-0"
+						inputClassName="min-h-14 rounded-xl px-2"
 						trailingAction={
 							<PromptInputActions className="justify-end gap-1.5">
 								<VoiceButton
@@ -181,11 +181,11 @@ export function Chat({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: (b
 									disabled={speech.busy || agent.isLoading}
 									disabledReason={speech.disabledReason}
 									mode={speech.buttonMode}
-									className="size-8 rounded-lg [&_svg]:size-4"
+									className="size-8 rounded-full [&_svg]:size-4"
 								/>
 								{agent.isLoading && (
 									<PromptInputAction tooltip={t('composer.stop', 'Stop generation')}>
-										<Button type="button" variant="ghost" size="icon" aria-label={t('composer.stop', 'Stop generation')} onClick={agent.stopResponse}>
+										<Button type="button" variant="ghost" size="icon" className="size-8 rounded-full" aria-label={t('composer.stop', 'Stop generation')} onClick={agent.stopResponse}>
 											<Square className="size-4 fill-current" />
 										</Button>
 									</PromptInputAction>
@@ -196,6 +196,7 @@ export function Chat({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: (b
 											type="button"
 											variant="ghost"
 											size="icon"
+											className="size-8 rounded-full"
 											aria-label={t('composer.send', 'Send message')}
 											onClick={submit}
 										>

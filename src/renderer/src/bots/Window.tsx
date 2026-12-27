@@ -14,7 +14,7 @@ import { Provider } from '@/pages/home/context';
 import { Chat } from './Chat';
 import { Details } from './Details';
 import { List } from './List';
-import { IS_MAC, platform } from '@/lib/platform';
+import { IS_MAC } from '@/lib/platform';
 
 // The bots window: every bot on the left, the chat with the chosen one in the middle, a few details of it on the right.
 export function Window(): ReactElement {
@@ -22,13 +22,7 @@ export function Window(): ReactElement {
 	const [open, setOpen] = useState<{ bot: Bot; sessionId: string }>();
 	const sessionId = open?.sessionId;
 	const [mode, setMode] = useState<ChatMode>('chat');
-	const { isMaximized, isFullScreen } = useWindowState();
-	const square = isFullScreen || (!IS_MAC && isMaximized);
-	const { radius, inset } = {
-		mac: { radius: window.app.nativeWindowRadius ?? 26, inset: 8 },
-		win: { radius: 12, inset: 6 },
-		linux: { radius: 16, inset: 8 },
-	}[platform];
+	const { isMaximized } = useWindowState();
 	const [details, setDetails] = useState(() => localStorage.getItem('bots-window-details') !== '0');
 	const saved = (bot: Bot): void => setOpen((current) => (current && current.bot.id === bot.id ? { ...current, bot } : current));
 	const select = useCallback((bot: Bot, id: string): void => setOpen({ bot, sessionId: id }), []);
@@ -47,18 +41,11 @@ export function Window(): ReactElement {
 	}, [sessionId]);
 
 	return (
-		<div
-			className="app-translucent-window app-sidebar-window h-screen overflow-clip text-foreground"
-			style={{
-				borderRadius: square ? 0 : IS_MAC ? undefined : radius,
-				'--bot-panel-radius': square ? '0px' : `${radius - inset}px`,
-			} as CSSProperties}
-		>
-			{/* The whole window is sidebar surface; the chat and the details sit on it as cards. */}
-			<div data-slot="split-pane-sidebar" data-state="expanded" className="flex h-full gap-2 bg-sidebar text-sidebar-foreground" style={{ padding: inset }}>
+		<div className="app-translucent-window app-sidebar-window h-screen overflow-clip text-foreground">
+			<div data-slot="split-pane-sidebar" data-state="expanded" className="flex h-full bg-sidebar text-sidebar-foreground">
 				<aside
 					aria-label={t('bots.title', 'Bots')}
-					className="flex w-[17rem] shrink-0 flex-col overflow-clip rounded-[var(--bot-panel-radius)] border border-sidebar-border/60 bg-sidebar"
+					className="flex w-72 shrink-0 flex-col"
 				>
 					<List selected={open?.bot.id} onSelect={select} onLoaded={loaded} />
 				</aside>
@@ -66,7 +53,7 @@ export function Window(): ReactElement {
 					value={{ sessionId: open?.sessionId ?? '', setSessionId: (id) => setOpen((current) => current && { bot: current.bot, sessionId: id }) }}
 				>
 					<main
-						className="flex min-w-0 flex-1 flex-col overflow-clip rounded-[var(--bot-panel-radius)] border border-sidebar-border/60 bg-background text-foreground"
+						className="flex min-w-0 flex-1 flex-col overflow-clip border-x border-sidebar-border/60 bg-background text-foreground"
 					>
 						<header data-slot="navigationbar" className={cn('flex h-12 shrink-0 items-center gap-3 border-b border-border/60 pl-4', IS_MAC && 'pr-4')} style={{ WebkitAppRegion: 'drag' } as CSSProperties}>
 							{open && (
@@ -84,7 +71,7 @@ export function Window(): ReactElement {
 													aria-label={t('bots.togglePanel', 'Toggle bot sidebar')}
 													aria-controls="bot-details"
 													aria-expanded={details}
-													className="max-[999px]:hidden"
+													className="size-8 shrink-0 rounded-full max-[999px]:hidden"
 													style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}
 													onClick={() => {
 														setDetails(!details);

@@ -7,7 +7,6 @@ import { optionalTrimmedString } from './normalize';
 import type { AppStoreValue } from '../shared/app_store_types';
 
 export const app: AppApi = {
-	nativeWindowRadius: process.platform === 'darwin' ? (Number.parseInt(process.getSystemVersion(), 10) >= 26 ? 26 : 12) : null,
 	onShortcut: (callback) => typedOn(AppChannels.shortcut, callback),
 	getPrivacy: () => typedInvokeUnwrap(AppChannels.getPrivacy),
 	messagingStatus: () => typedInvokeUnwrap(AppChannels.messagingStatus),
