@@ -57,7 +57,7 @@ export function ModelEffort({
 				{at > 0 && (
 					<div
 						aria-hidden="true"
-						className="pointer-events-none absolute inset-y-0 left-0 bg-[radial-gradient(circle,currentColor_1px,transparent_1.5px)] bg-size-[5px_5px] [mask-image:linear-gradient(to_right,transparent,black_70%)]"
+						className="pointer-events-none absolute inset-y-0 left-0 animate-dither bg-[radial-gradient(circle,currentColor_1px,transparent_1.5px)] bg-size-[5px_5px] [mask-composite:intersect] [mask-image:repeating-linear-gradient(120deg,#000_0,rgb(0_0_0/0.3)_15px,#000_30px),linear-gradient(to_right,transparent,#000_70%)] [mask-repeat:no-repeat] [mask-size:200%_100%,100%_100%]"
 						style={{ width: `calc(1.5rem + ${at / levels.length} * (100% - 3rem))` }}
 					/>
 				)}

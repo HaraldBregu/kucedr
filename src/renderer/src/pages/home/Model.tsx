@@ -215,6 +215,7 @@ export function Model({
 				disabled={saving || groups.length + ready.length === 0}
 				inline
 				compactPopover
+				align="end"
 				effortLevels={effortLevels}
 				effort={selectedEffort}
 				defaultEffort={defaultEffort}

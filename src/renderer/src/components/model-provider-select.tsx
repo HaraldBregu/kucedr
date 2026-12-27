@@ -97,6 +97,7 @@ interface ModelProviderSelectProps {
 	readonly disabled?: boolean;
 	readonly inline?: boolean;
 	readonly compactPopover?: boolean;
+	readonly align?: 'start' | 'end';
 	readonly buttonClassName?: string;
 	readonly showFieldLabel?: boolean;
 	readonly labels?: ModelProviderSelectLabels;
@@ -116,6 +117,7 @@ export function ModelProviderSelect({
 	disabled = false,
 	inline = false,
 	compactPopover = false,
+	align = 'start',
 	buttonClassName,
 	showFieldLabel = true,
 	labels,
@@ -243,9 +245,9 @@ export function ModelProviderSelect({
 				</Button>
 			</PopoverTrigger>
 			<PopoverContent
-				align="start"
+				align={align}
 				collisionPadding={idPrefix === 'home' ? { top: 60, right: 12, bottom: 12, left: 12 } : 12}
-				className="flex max-h-[min(32rem,var(--radix-popover-content-available-height))] w-96 max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-xl p-0"
+				className="flex max-h-[min(32rem,var(--radix-popover-content-available-height))] w-96 flex-col overflow-hidden rounded-xl p-0"
 			>
 				{kinds.length > 1 && (
 					<ToggleGroup
