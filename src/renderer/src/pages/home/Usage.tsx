@@ -41,47 +41,13 @@ export function Usage({
 		<Tooltip>
 			<TooltipTrigger
 				render={<button type="button" aria-label={label} />}
-				className={cn('flex h-4 items-center gap-1 rounded-full px-1 text-[10px] leading-none tabular-nums text-muted-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring', className)}
+				className={cn(
+					'flex h-4 items-center rounded-full px-1 text-[10px] leading-none tabular-nums text-muted-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring',
+					percent !== undefined && percent >= 95 && 'text-destructive',
+					className
+				)}
 			>
-				<svg
-					viewBox="0 0 24 24"
-					className={cn(
-						'size-3 -rotate-90',
-						percent !== undefined && percent >= 95
-							? 'text-destructive'
-							: percent !== undefined && percent >= 80
-								? 'text-muted-foreground'
-								: 'text-muted-foreground'
-					)}
-					role="progressbar"
-					aria-label={t('chat.usage.used', 'Context window used')}
-					aria-valuemin={0}
-					aria-valuemax={100}
-					aria-valuenow={percent}
-					aria-valuetext={label}
-				>
-					<circle
-						cx="12"
-						cy="12"
-						r="9"
-						fill="none"
-						stroke="currentColor"
-						strokeWidth="2.5"
-						className="opacity-20"
-					/>
-					<circle
-						cx="12"
-						cy="12"
-						r="9"
-						fill="none"
-						stroke="currentColor"
-						strokeWidth="2.5"
-						pathLength="100"
-						strokeDasharray={`${limit ? Math.min(100, (usage.tokens / limit) * 100) : 0} 100`}
-						strokeLinecap="round"
-					/>
-				</svg>
-				<span>{percent === undefined ? '—' : `${percent}%`}</span>
+				{t('chat.usage.label', 'Context')} {percent === undefined ? '—' : `${percent}%`}
 			</TooltipTrigger>
 			<TooltipContent className="flex-col items-start gap-1">
 				<span>{label}</span>
