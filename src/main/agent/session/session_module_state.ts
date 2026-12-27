@@ -9,7 +9,7 @@ export function createSessionState(): SessionState {
 		messages: [],
 		toolCalls: [],
 		usage: { inputTokens: 0, outputTokens: 0 },
-		maxTurns: 32,
+		maxTurns: 100,
 		model: 'default',
 		numTurns: 0,
 		finalText: '',
