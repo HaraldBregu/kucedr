@@ -54,7 +54,9 @@ const TasksPage: React.FC = () => {
 		if (!(await confirm({ title: task.name, description: t('settings.cron.actions.confirmRemove', { id: task.id }) }))) return;
 		await act(task.id, () => window.tasks.delete(task.id));
 	};
-	const open = (taskId: string): void => navigate(`/settings/tasks/${encodeURIComponent(taskId)}/detail`);
+	const open = (taskId: string): void => {
+		navigate(`/settings/tasks/${encodeURIComponent(taskId)}/detail`);
+	};
 
 	return (
 		<SettingsPageShell>
