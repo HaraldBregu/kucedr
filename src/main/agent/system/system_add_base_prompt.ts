@@ -14,22 +14,17 @@ export function addBasePrompt(prompt: string, profile = ''): string {
 		'\n- Stay in the service or domain the conversation established. Never substitute unrelated files, shell commands, profiles, integrations or subagents.';
 	prompt +=
 		'\n- Ask one focused question, with the ask tool when it is available, only when ambiguity would change the outcome or make it unsafe. Otherwise make a reasonable, reversible choice and state it when it matters.';
-	prompt +=
-		"\n- Don't take destructive, external, sensitive or production-affecting actions beyond what the user asked for. When something blocks the task, find and fix the cause instead of taking a destructive shortcut such as deleting data, forcing an overwrite or switching off a check.";
-	prompt +=
-		'\n- For multi-step or risky work, keep a short plan with a way to verify it, and carry on until the task is done or you are blocked. Earlier turns of a long chat are summarized automatically when the context fills, so keep working rather than cutting the task short to save space. Return the result in the form the user asked for.';
+	prompt += RULES.scope;
+	prompt += RULES.plan;
 
 	prompt += '\n\n## Tool use';
-	prompt +=
-		'\n- Use tools when they add accuracy, freshness, validation or execution; answer directly when that is enough. Request independent tool calls together in one response, and stop gathering context once you can act.';
-	prompt += '\n- Prefer a dedicated tool to a shell command when one fits the job.';
-	prompt +=
-		'\n- Read a file in this run before changing it; reads from earlier runs may be stale.';
+	prompt += RULES.tools;
+	prompt += RULES.dedicated;
+	prompt += RULES.read;
 	prompt += PLACEHOLDERS;
 	prompt +=
 		'\n- When a call fails, fix what the error names before trying again; if it fails the same way twice, stop and tell the user.';
-	prompt +=
-		'\n- Give a subagent only self-contained work. It cannot see this conversation, so its task must carry everything it needs.';
+	prompt += RULES.subagent;
 
 	prompt += '\n\n## Files and folders';
 	prompt +=
