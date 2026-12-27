@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactElement } from 'react';
-import { ChevronRight, Folder, Plus, Search } from 'lucide-react';
+import { ChevronRight, Folder, Plus, Search, Settings, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot, BotChats } from '@shared/bot';
 import { DEFAULT_WORKSPACE } from '@shared/workspaces_types';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { Input } from '@/components/ui/input';
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group';
+import { SidebarFooter, SidebarMenuButton } from '@/components/ui/sidebar';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { playSound } from '@/lib/sounds/play';
 import { cn } from '@/lib/utils';
 import { BotEdit } from '@/pages/home/bots/Edit';
 import { BotRow } from '@/pages/home/bots/Row';
@@ -52,6 +54,7 @@ export function List({
 	const { t } = useTranslation();
 	const [items, setItems] = useState<BotChats[]>([]);
 	const [query, setQuery] = useState('');
+	const searchInput = useRef<HTMLInputElement>(null);
 	const [editing, setEditing] = useState(false);
 	// The window is not closed for good while a new bot's form is open, so what was written in it stays.
 	useEffect(() => {
@@ -152,9 +155,10 @@ export function List({
 	return (
 		<>
 			<header
-				className={cn('flex h-12 shrink-0 items-center justify-end pr-2', IS_MAC ? 'pl-20' : 'pl-3')}
+				className={cn('flex h-12 shrink-0 items-center gap-2 pr-2', IS_MAC ? 'pl-20' : 'pl-4')}
 				style={{ WebkitAppRegion: 'drag' } as CSSProperties}
 			>
+				<h1 className="min-w-0 flex-1 truncate text-sm font-semibold">{t('bots.title', 'Bots')}</h1>
 				<Tooltip>
 					<TooltipTrigger
 						render={
@@ -162,7 +166,6 @@ export function List({
 								type="button"
 								variant="ghost"
 								size="icon"
-								className="size-8 rounded-full"
 								style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}
 								aria-label={t('bots.new', 'New bot')}
 								onClick={() => {
@@ -177,16 +180,35 @@ export function List({
 					<TooltipContent side="bottom">{t('bots.new', 'New bot')}</TooltipContent>
 				</Tooltip>
 			</header>
-			<div className="relative mx-2 mb-2">
-				<Search className="pointer-events-none absolute top-1/2 left-2.5 z-10 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-				<Input
-					type="search"
-					value={query}
-					placeholder={t('common.search', 'Search')}
-					aria-label={t('common.search', 'Search')}
-					className="h-9 pl-8 [&::-webkit-search-cancel-button]:hidden"
-					onChange={(event) => setQuery(event.target.value)}
-				/>
+			<div className="px-2 pb-2">
+				<InputGroup>
+					<InputGroupInput
+						ref={searchInput}
+						type="search"
+						value={query}
+						placeholder={t('common.search', 'Search')}
+						aria-label={t('common.search', 'Search')}
+						className="h-full [&::-webkit-search-cancel-button]:hidden"
+						onChange={(event) => setQuery(event.target.value)}
+					/>
+					<InputGroupAddon>
+						<Search aria-hidden="true" />
+					</InputGroupAddon>
+					{query && (
+						<InputGroupAddon align="inline-end">
+							<InputGroupButton
+								size="icon-xs"
+								aria-label={t('common.clear', 'Clear')}
+								onClick={() => {
+									setQuery('');
+									searchInput.current?.focus();
+								}}
+							>
+								<X />
+							</InputGroupButton>
+						</InputGroupAddon>
+					)}
+				</InputGroup>
 			</div>
 			{error && (
 				<p role="alert" className="px-4 pb-1 text-xs text-destructive">
@@ -228,6 +250,18 @@ export function List({
 					</Collapsible>
 				))}
 			</div>
+			<SidebarFooter className="shrink-0">
+				<SidebarMenuButton
+					type="button"
+					onClick={() => {
+						playSound('navigate');
+						window.win.showRoute('settings/general');
+					}}
+				>
+					<Settings className="size-4" strokeWidth={1.8} />
+					{t('settings.title', 'Settings')}
+				</SidebarMenuButton>
+			</SidebarFooter>
 			<BotEdit
 				open={editing}
 				workspace={workspaces.find((item) => item.id === space)}
