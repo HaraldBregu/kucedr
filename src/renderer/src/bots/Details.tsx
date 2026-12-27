@@ -122,7 +122,7 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 		<aside
 			id="bot-details"
 			aria-label={bot.name}
-			className="relative my-2 mr-2 flex shrink-0 flex-col rounded-[var(--bot-panel-radius)] border border-sidebar-border/60 bg-background max-[999px]:hidden"
+			className="relative flex shrink-0 flex-col rounded-[var(--bot-panel-radius)] border border-sidebar-border/60 bg-background max-[999px]:hidden"
 			style={{ width }}
 		>
 			{/* Drag the left edge to resize; it sits over the gap next to the chat card. */}

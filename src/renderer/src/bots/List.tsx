@@ -176,7 +176,7 @@ export function List({
 							<Button
 								type="button"
 								size="icon"
-								className="h-9 w-16 shrink-0 rounded-full bg-blue-600 text-white hover:bg-blue-700"
+								className="h-9 w-16 shrink-0 rounded-full hover:bg-primary/90"
 								style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}
 								aria-label={t('bots.new', 'New bot')}
 								onClick={() => {

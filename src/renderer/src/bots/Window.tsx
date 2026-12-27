@@ -14,7 +14,7 @@ import { Provider } from '@/pages/home/context';
 import { Chat } from './Chat';
 import { Details } from './Details';
 import { List } from './List';
-import { IS_MAC } from '@/lib/platform';
+import { IS_MAC, platform } from '@/lib/platform';
 
 // The bots window: every bot on the left, the chat with the chosen one in the middle, a few details of it on the right.
 export function Window(): ReactElement {
@@ -24,7 +24,11 @@ export function Window(): ReactElement {
 	const [mode, setMode] = useState<ChatMode>('chat');
 	const { isMaximized, isFullScreen } = useWindowState();
 	const square = isFullScreen || (!IS_MAC && isMaximized);
-	const radius = IS_MAC ? `${window.app.nativeWindowRadius}px` : 'var(--app-window-radius)';
+	const { radius, inset } = {
+		mac: { radius: window.app.nativeWindowRadius ?? 26, inset: 8 },
+		win: { radius: 12, inset: 6 },
+		linux: { radius: 16, inset: 8 },
+	}[platform];
 	const [details, setDetails] = useState(() => localStorage.getItem('bots-window-details') !== '0');
 	const saved = (bot: Bot): void => setOpen((current) => (current && current.bot.id === bot.id ? { ...current, bot } : current));
 	const select = useCallback((bot: Bot, id: string): void => setOpen({ bot, sessionId: id }), []);
@@ -46,15 +50,15 @@ export function Window(): ReactElement {
 		<div
 			className="app-translucent-window app-sidebar-window h-screen overflow-clip text-foreground"
 			style={{
-				borderRadius: square ? 0 : undefined,
-				'--bot-panel-radius': square ? '0px' : `max(0px, calc(${radius} - 0.5rem))`,
+				borderRadius: square ? 0 : IS_MAC ? undefined : radius,
+				'--bot-panel-radius': square ? '0px' : `${radius - inset}px`,
 			} as CSSProperties}
 		>
 			{/* The whole window is sidebar surface; the chat and the details sit on it as cards. */}
-			<div data-slot="split-pane-sidebar" data-state="expanded" className="flex h-full bg-sidebar text-sidebar-foreground">
+			<div data-slot="split-pane-sidebar" data-state="expanded" className="flex h-full gap-2 bg-sidebar text-sidebar-foreground" style={{ padding: inset }}>
 				<aside
 					aria-label={t('bots.title', 'Bots')}
-					className="m-2 flex w-[17rem] shrink-0 flex-col overflow-clip rounded-[var(--bot-panel-radius)] border border-sidebar-border/60 bg-background/50 shadow-sm"
+					className="flex w-[17rem] shrink-0 flex-col overflow-clip rounded-[var(--bot-panel-radius)] border border-sidebar-border/60 bg-background/50 shadow-sm"
 				>
 					<List selected={open?.bot.id} onSelect={select} onLoaded={loaded} />
 				</aside>
@@ -62,7 +66,7 @@ export function Window(): ReactElement {
 					value={{ sessionId: open?.sessionId ?? '', setSessionId: (id) => setOpen((current) => current && { bot: current.bot, sessionId: id }) }}
 				>
 					<main
-						className="my-2 mr-2 flex min-w-0 flex-1 flex-col overflow-clip rounded-[var(--bot-panel-radius)] border border-sidebar-border/60 bg-background text-foreground"
+						className="flex min-w-0 flex-1 flex-col overflow-clip rounded-[var(--bot-panel-radius)] border border-sidebar-border/60 bg-background text-foreground"
 					>
 						<header data-slot="navigationbar" className={cn('flex h-12 shrink-0 items-center gap-3 border-b border-border/60 pl-4', IS_MAC && 'pr-4')} style={{ WebkitAppRegion: 'drag' } as CSSProperties}>
 							{open && (
