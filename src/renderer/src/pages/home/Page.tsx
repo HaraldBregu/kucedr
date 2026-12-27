@@ -621,7 +621,6 @@ function PageContent(): ReactElement {
 						wrapperClassName="max-w-none"
 						detachedControls
 						className="w-full"
-
 						trailingAction={
 							<PromptInputActions className="justify-end gap-1.5">
 								<Talk disabled={voiceBusy} />

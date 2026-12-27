@@ -171,7 +171,6 @@ export function Chat({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: (b
 						wrapperClassName="max-w-none"
 						detachedControls
 						className="w-full"
-
 						trailingAction={
 							<PromptInputActions className="justify-end gap-1.5">
 								<VoiceButton
