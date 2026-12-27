@@ -38,13 +38,13 @@ export function Usage({
 			})
 		: t('chat.usage.unavailable', 'Context window unavailable');
 	return (
-		<div className="-mb-4 flex min-h-4 flex-wrap items-center justify-end gap-x-5 gap-y-0.5 px-1 text-[10px] leading-4 tabular-nums text-muted-foreground">
+		<div className="-mb-4 flex min-h-4 flex-wrap items-center justify-end gap-x-2 gap-y-0.5 px-1 sm:gap-x-5 text-[10px] leading-4 tabular-nums text-muted-foreground">
 			{turns > 0 && (
 				<span className="inline-flex items-center gap-1 whitespace-nowrap">
 					<Gauge aria-hidden className="size-3" />
 					{t('chat.usage.turns', { count: turns, defaultValue: '{{count}} turns' })}
 					{' '}{t('toolActivity.steps', { count: steps, defaultValue: '{{count}} steps' })}
-					{speed !== undefined && <span>· {speed.toLocaleString(locale, { maximumFractionDigits: 1 })} tok/s</span>}
+					{speed !== undefined && <span>· {speed.toLocaleString(locale, { maximumFractionDigits: speed < 1 ? 1 : 0 })} tok/s</span>}
 				</span>
 			)}
 			{tokens > 0 && (

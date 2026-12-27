@@ -96,9 +96,9 @@ it('summarizes chat activity, latest reply speed, token volume and weighted cach
 			modelId="small"
 			messages={[
 				{ id: 'u1', role: 'user', type: 'user', content: 'First' },
-				{ ...message, cachedTokens: 200, tools: [{ type: 'tool', state: 'input-streaming', toolCallId: 'one' }] },
+				{ ...message, inputTokens: 400, outputTokens: 100, cachedTokens: 200, tools: [{ type: 'tool', state: 'input-streaming', toolCallId: 'one' }] },
 				{ id: 'u2', role: 'user', type: 'user', content: 'Next' },
-				{ ...message, id: 'b', inputTokens: 100, cachedTokens: 0, startedAtMs: 1000, completedAtMs: 3000 },
+				{ ...message, id: 'b', inputTokens: 100, outputTokens: 100, cachedTokens: 0, startedAtMs: 1000, completedAtMs: 3000 },
 			]}
 			draft=""
 			hasAttachments={false}
