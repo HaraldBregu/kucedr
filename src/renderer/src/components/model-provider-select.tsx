@@ -5,6 +5,7 @@ import { providerIdsFor, providerModels } from '@/lib/providers';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { SettingsField } from '@pages/settings/components';
 import { getProviderCatalogItem } from '@pages/start/setupConstants';
@@ -19,6 +20,8 @@ export interface ModelProviderGroup {
 	// Shown in place of the catalog provider's icon, for groups that are not catalog providers.
 	readonly icon?: string;
 	readonly iconDark?: string;
+	// What the group offers, such as a model or a harness. Groups of more than one kind are kept apart by a switch that carries these names.
+	readonly kind?: string;
 	readonly models: readonly { readonly id: string; readonly name: string; readonly discovered?: boolean }[];
 }
 
@@ -88,6 +91,8 @@ interface ModelProviderSelectProps {
 	readonly providerGroups: readonly ModelProviderGroup[];
 	readonly providerId: string;
 	readonly modelId: string;
+	// The group the switch opens on, on the side the selection is not on.
+	readonly fallbackProviderId?: string;
 	readonly onChange: (nextProviderId: string, nextModelId: string) => void;
 	readonly onOpen?: () => void;
 	readonly disabled?: boolean;
@@ -107,6 +112,7 @@ export function ModelProviderSelect({
 	providerGroups,
 	providerId,
 	modelId,
+	fallbackProviderId,
 	onChange,
 	onOpen,
 	disabled = false,
@@ -135,6 +141,9 @@ export function ModelProviderSelect({
 			: modelName(selectedModel)
 		: (labels?.placeholder ?? t('settings.modelServices.modelPlaceholder'));
 	const tabs = providerGroups.filter((group) => group.models.length > 0);
+	const kinds = [...new Set(tabs.flatMap((group) => group.kind ?? []))];
+	const activeKind = tabs.find((group) => group.id === activeProviderId)?.kind ?? kinds[0];
+	const shownTabs = kinds.length > 1 ? tabs.filter((group) => group.kind === activeKind) : tabs;
 	const normalizedModelSearch = modelSearch.trim().toLocaleLowerCase();
 	const matchingModels = providerGroups.flatMap((group) =>
 		(tabs.length > 1 && group.id !== activeProviderId ? [] : group.models)
@@ -189,12 +198,34 @@ export function ModelProviderSelect({
 				collisionPadding={idPrefix === 'home' ? { top: 60, right: 12, bottom: 12, left: 12 } : 12}
 				className="flex max-h-[min(26rem,var(--radix-popover-content-available-height))] w-96 max-w-[calc(100vw-2rem)] flex-col gap-1 overflow-hidden rounded-xl p-2 data-[side=top]:flex-col-reverse"
 			>
-				{tabs.length > 1 && (
+				{kinds.length > 1 && (
+					<ToggleGroup
+						type="single"
+						value={activeKind}
+						aria-label={t('bots.type', 'Type')}
+						className="w-full shrink-0 gap-0.5 rounded-lg bg-muted p-0.5"
+						onValueChange={(kind) => {
+							const of = tabs.filter((group) => group.kind === kind);
+							if (of.length) setActiveProviderId((of.find((group) => group.id === providerId) ?? of.find((group) => group.id === fallbackProviderId) ?? of[0]).id);
+						}}
+					>
+						{kinds.map((kind) => (
+							<ToggleGroupItem
+								key={kind}
+								value={kind}
+								className="h-7 flex-1 rounded-md text-sm text-muted-foreground hover:text-foreground data-[pressed]:bg-background data-[pressed]:text-foreground data-[pressed]:shadow-sm"
+							>
+								{kind}
+							</ToggleGroupItem>
+						))}
+					</ToggleGroup>
+				)}
+				{(tabs.length > 1 || kinds.length > 1) && (
 					<div
 						className="flex shrink-0 items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-						aria-label={t('settings.providers.title', 'Providers')}
+						aria-label={kinds.length > 1 ? activeKind : t('settings.providers.title', 'Providers')}
 					>
-						{tabs.map((group) => {
+						{shownTabs.map((group) => {
 							const active = activeProviderId === group.id;
 							const icon = <ProviderIcon group={group} />;
 							return (

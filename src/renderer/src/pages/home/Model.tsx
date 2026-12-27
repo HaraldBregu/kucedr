@@ -197,11 +197,13 @@ export function Model({
 			<ModelProviderSelect
 				idPrefix="home"
 				providerGroups={[
-					...groups,
+					// The models of the providers and the coding agents are two kinds, which the list keeps apart.
+					...groups.map((group) => ({ ...group, kind: t('bots.typeModel', 'Model') })),
 					// A coding agent's empty model is the one set in Settings > Coding.
-					...ready.map((agent) => ({ ...agent, id: AGENT + agent.id, models: [{ id: '', name: t('bots.harnessModel', 'Default') }, ...agent.models] })),
+					...ready.map((agent) => ({ ...agent, id: AGENT + agent.id, kind: t('bots.typeHarness', 'Harness'), models: [{ id: '', name: t('bots.harnessModel', 'Default') }, ...agent.models] })),
 				]}
 				providerId={harness ? AGENT + harness.id : providerId}
+				fallbackProviderId={harness ? providerId : undefined}
 				modelId={harness ? (harness.modelId ?? '') : modelId}
 				onChange={(nextProviderId, nextModelId) => {
 					if (!nextProviderId.startsWith(AGENT)) return void changeModel(nextProviderId, nextModelId);
