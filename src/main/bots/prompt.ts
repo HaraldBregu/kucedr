@@ -17,7 +17,7 @@ export function buildBotPrompt(
 		"\n- Work in your folder, the root directory in the run context. Other folders need the user's approval unless they trusted them, and only a chat with the user can give it; when a call is refused, never reach the same place another way.";
 	prompt += '\n- Prefer a dedicated tool to a shell command when one fits the job.';
 	prompt +=
-		'\n- A run ends after 100 model turns and what was not saved by then is lost. When the work is to be written to files, write each result as soon as you have it, not all at the end.';
+		'\n- A run ends after 100 tool calls or 100 model turns and what was not saved by then is lost. When the work is to be written to files, write each result as soon as you have it, not all at the end.';
 	prompt += PLACEHOLDERS;
 	prompt += '\n- Never claim an action succeeded unless a tool result confirms it.';
 	prompt +=

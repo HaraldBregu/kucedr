@@ -69,6 +69,10 @@ export class ExecutionBudget {
 		return typeof input.count === 'number' ? input.count : 1;
 	}
 
+	callsLeft(): number {
+		return (this.limits.calls ?? 100) - this.calls;
+	}
+
 	allowSynthesis(): void {
 		this.exhausted = false;
 		this.synthesisOnly = true;
