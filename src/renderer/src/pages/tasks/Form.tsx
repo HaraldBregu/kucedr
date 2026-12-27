@@ -98,7 +98,7 @@ export default function TaskForm({ id, onClose }: { readonly id?: string; readon
 	};
 
 	return (
-		<SettingsPageShell className="max-w-2xl">
+		<SettingsPageShell>
 			<SettingsPageHeader title={t(id ? 'settings.cron.form.editTitle' : 'settings.cron.form.newTitle')} description={t('settings.cron.form.description')} />
 			{!loading && (!id || stored) && (
 				<>
