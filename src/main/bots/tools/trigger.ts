@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { BOT_COMMAND_MAX, BOT_FOLDER_MAX } from '../../../shared/bot';
+import { BOT_COMMAND_MAX, BOT_FOLDER_MAX, BOT_URL_MAX } from '../../../shared/bot';
 
 // What starts a bot's background task, as the bot tools take it.
 export const triggerSchema = z.discriminatedUnion('kind', [
@@ -9,6 +9,13 @@ export const triggerSchema = z.discriminatedUnion('kind', [
 	z
 		.strictObject({ kind: z.literal('webhook') })
 		.describe("The task starts when a request reaches the app's address on this computer, and gets the request's body as untrusted data. The user copies the ready command from the task in the bot's settings; you cannot read the address or its secret."),
+	z
+		.strictObject({
+			kind: z.literal('page'),
+			url: z.string().url().max(BOT_URL_MAX).describe('The public HTTP(S) address to watch: a page, an RSS or Atom feed, or a JSON address.'),
+			minutes: z.number().int().min(5).max(1440).describe('How often it is read, in minutes: 5 to 1440.'),
+		})
+		.describe('The task starts when the text at a web address changed since it was last read, and gets the lines that were added and removed as untrusted data. The first read only keeps a copy. It is read the way fetch_web_page reads, so a page built by JavaScript or behind a sign-in never shows a change.'),
 	z
 		.strictObject({
 			kind: z.literal('event'),

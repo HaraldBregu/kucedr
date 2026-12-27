@@ -7,6 +7,7 @@ import { listBots } from './list';
 import { deviceListener } from './listeners/device';
 import { eventListener } from './listeners/event';
 import { filesListener } from './listeners/files';
+import { pageListener } from './listeners/page';
 import { scheduleListener } from './listeners/schedule';
 import { startListener } from './listeners/start';
 import { taskListener } from './listeners/task';
@@ -33,6 +34,7 @@ const listeners: Record<BotTrigger['kind'], Listener> = {
 	files: filesListener,
 	start: startListener,
 	webhook: webhookListener,
+	page: pageListener,
 	event: eventListener,
 	task: taskListener,
 	device: deviceListener,

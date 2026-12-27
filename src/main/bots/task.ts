@@ -1,13 +1,14 @@
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { BOT_COMMAND_MAX, BOT_FOLDER_MAX, BOT_TASK_MAX, type BotTask, type BotTaskInput } from '../../shared/bot';
+import { BOT_COMMAND_MAX, BOT_FOLDER_MAX, BOT_TASK_MAX, BOT_URL_MAX, type BotTask, type BotTaskInput } from '../../shared/bot';
 import { MODEL_REASONING_EFFORTS } from '../../shared/agent_types';
 import { CODING_THINKING_LEVELS } from '../../shared/coding_types';
 import { codingHarnesses } from '../coding/harnesses';
 import { hookOpen } from '../tasks/tasks_hook_open';
 import { hookSeal } from '../tasks/tasks_hook_seal';
 import { hookToken } from '../tasks/tasks_hook_token';
+import { MIN_TASK_INTERVAL_MINUTES } from '../tasks/tasks_limits';
 import { normalizeCron } from '../tasks/tasks_normalize_cron';
 import { triggerFolder } from '../tasks/tasks_trigger_folder';
 import { currentWorkspace } from '../workspaces/current';
@@ -50,6 +51,12 @@ export function checkTask(input: BotTaskInput, folder?: string): BotTask {
 	if (trigger.kind === 'webhook') {
 		// The secret is the app's to set: the one the task was saved with stays while it can still be read, and one that comes in is not taken.
 		return { id, text, ...own, trigger: { kind: 'webhook' }, hook: stored?.hook && hookOpen(stored.hook) ? stored.hook : hookSeal(hookToken()) };
+	}
+	if (trigger.kind === 'page') {
+		const url = typeof trigger.url === 'string' && trigger.url.length <= BOT_URL_MAX && URL.canParse(trigger.url) ? new URL(trigger.url) : undefined;
+		if ((url?.protocol !== 'http:' && url?.protocol !== 'https:') || !Number.isInteger(trigger.minutes) || trigger.minutes < MIN_TASK_INTERVAL_MINUTES || trigger.minutes > 1440)
+			throw new Error(phrase('taskPage'));
+		return { id, text, ...own, trigger: { kind: 'page', url: url.toString(), minutes: trigger.minutes } };
 	}
 	if (trigger.kind === 'event') {
 		const { outcome, bot: wanted } = trigger;

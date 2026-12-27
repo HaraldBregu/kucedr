@@ -31,6 +31,8 @@ export function describeTrigger(trigger: BotTrigger | undefined, bots: readonly 
 	}
 	if (trigger.kind === 'start') return t('bots.watch.start', 'When the app starts');
 	if (trigger.kind === 'webhook') return t('bots.watch.webhook', 'When a web request arrives');
+	if (trigger.kind === 'page')
+		return t('bots.summary.page', { host: URL.canParse(trigger.url) ? new URL(trigger.url).host : t('bots.category.page', 'Web page'), defaultValue: 'When {{host}} changes' });
 	if (trigger.kind === 'files')
 		return trigger.folder.trim()
 			? t('bots.summary.files', { folder: trigger.folder.trim(), defaultValue: 'When files change in {{folder}}' })

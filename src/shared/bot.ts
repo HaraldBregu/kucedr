@@ -11,6 +11,7 @@ export const BOT_PICTURE = /\.(png|jpe?g|gif|webp|avif)$/i;
 export const BOT_TASK_MAX = 4000;
 export const BOT_FOLDER_MAX = 500;
 export const BOT_COMMAND_MAX = 200;
+export const BOT_URL_MAX = 2048;
 
 // The Kucedr mark drawn over a gradient with a shadow; a recipe, not an image.
 export interface BotAvatar {
@@ -44,6 +45,8 @@ export type BotTrigger =
 	| { readonly kind: 'start' }
 	// A request to the app's address on this computer.
 	| { readonly kind: 'webhook' }
+	// A web address read every so many minutes: the task starts when the text of what it gives changed since the last look.
+	| { readonly kind: 'page'; readonly url: string; readonly minutes: number }
 	// Another bot of the workspace ended a piece of work: one of its own tasks, a task handed to it or a turn in a chat with the user.
 	// bot: its id, any bot when left out; outcome: only then, either when left out. With command it starts instead each time a command
 	// ends that a coding agent ran in a bot's terminal; command: only one that holds this text.

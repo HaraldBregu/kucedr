@@ -1,5 +1,5 @@
 import { useState, type ReactElement } from 'react';
-import { Bot as BotIcon, ChevronDown, ChevronRight, Clock, Folder, Hand, Laptop, ListTodo, Webhook, X } from 'lucide-react';
+import { Bot as BotIcon, ChevronDown, ChevronRight, Clock, Folder, Globe, Hand, Laptop, ListTodo, Webhook, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { BOT_TASK_MAX, type Bot, type BotTaskInput, type BotTrigger } from '@shared/bot';
 import { BOT_PAUSE_AFTER } from '@shared/bot_paused';
@@ -17,19 +17,21 @@ import { BotRow } from './Row';
 import { DeviceTrigger } from './triggers/Device';
 import { EventTrigger } from './triggers/Event';
 import { FilesTrigger } from './triggers/Files';
+import { PageTrigger } from './triggers/Page';
 import { TaskTrigger, type TaskGroup } from './triggers/Task';
 import { TimeTrigger } from './triggers/Time';
 import { WebhookTrigger } from './triggers/Webhook';
 import { describeTrigger } from './triggers/describe';
 
 // The kinds of thing that start a task; each has settings of its own in triggers.
-type Category = 'manual' | 'time' | 'files' | 'webhook' | 'event' | 'task' | 'device';
+type Category = 'manual' | 'time' | 'files' | 'webhook' | 'page' | 'event' | 'task' | 'device';
 
 // What a category starts from when it is picked.
 const STARTS: Record<Exclude<Category, 'manual' | 'task'>, BotTrigger> = {
 	time: { kind: 'schedule', cron: '0 9 * * *' },
 	files: { kind: 'files', folder: '' },
 	webhook: { kind: 'webhook' },
+	page: { kind: 'page', url: '', minutes: 60 },
 	event: { kind: 'event' },
 	device: { kind: 'device', on: 'wake' },
 };
@@ -91,6 +93,7 @@ export function BotTaskRow({
 		{ id: 'time', icon: Clock, label: t('bots.category.time', 'Time') },
 		{ id: 'files', icon: Folder, label: t('bots.category.files', 'Files') },
 		{ id: 'webhook', icon: Webhook, label: t('bots.category.webhook', 'Web request') },
+		{ id: 'page', icon: Globe, label: t('bots.category.page', 'Web page') },
 		{ id: 'event', icon: BotIcon, label: t('bots.category.event', 'Another bot') },
 		{ id: 'task', icon: ListTodo, label: t('bots.category.task', 'Another task') },
 		{ id: 'device', icon: Laptop, label: t('bots.category.device', 'Computer') },
@@ -159,6 +162,7 @@ export function BotTaskRow({
 						</BotRow>
 						{(trigger?.kind === 'schedule' || trigger?.kind === 'start') && <TimeTrigger trigger={trigger} onChange={set} />}
 						{trigger?.kind === 'files' && <FilesTrigger trigger={trigger} root={folder} onChange={set} />}
+						{trigger?.kind === 'page' && <PageTrigger trigger={trigger} onChange={set} />}
 						{trigger?.kind === 'event' && <EventTrigger trigger={trigger} bots={bots} onChange={set} />}
 						{trigger?.kind === 'task' && <TaskTrigger trigger={trigger} groups={waitable} onChange={set} />}
 						{trigger?.kind === 'device' && <DeviceTrigger trigger={trigger} onChange={set} />}

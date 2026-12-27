@@ -44,7 +44,7 @@ export function pageListener(bot: Bot, trigger: BotTrigger, fire: (detail: strin
 			fs.mkdirSync(path.dirname(file), { recursive: true });
 			fs.writeFileSync(file, JSON.stringify({ url: trigger.url, text }));
 		} catch (error) {
-			if (!stop.signal.aborted) console.warn('[Bot]', `${bot.name}: the page it watches could not be read.`, error);
+			if (!stop.signal.aborted) console.warn('[Bot]', `${bot.name}: ${trigger.url} could not be read.`, error instanceof Error ? error.message : error);
 		}
 	};
 	const first = setTimeout(() => void check(), FIRST_MS);
