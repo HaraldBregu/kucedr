@@ -203,7 +203,6 @@ export function Model({
 					...ready.map((agent) => ({ ...agent, id: AGENT + agent.id, kind: t('bots.typeHarness', 'Harness'), models: [{ id: '', name: t('bots.harnessModel', 'Default') }, ...agent.models] })),
 				]}
 				providerId={harness ? AGENT + harness.id : providerId}
-				fallbackProviderId={harness ? providerId : undefined}
 				modelId={harness ? (harness.modelId ?? '') : modelId}
 				onChange={(nextProviderId, nextModelId) => {
 					if (!nextProviderId.startsWith(AGENT)) return void changeModel(nextProviderId, nextModelId);

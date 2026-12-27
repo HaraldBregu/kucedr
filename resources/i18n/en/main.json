@@ -2468,6 +2468,9 @@
 			"saveError": "Unable to save model service settings.",
 			"effortAutomatic": "Automatic",
 			"effortUnavailable": "Effort unavailable for this model",
+			"favorites": "Favorites",
+			"favoriteAdd": "Add to favorites",
+			"favoriteRemove": "Remove from favorites",
 			"saveModelError": "Unable to save model"
 		},
 		"workspaces": {

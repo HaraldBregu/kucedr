@@ -2468,6 +2468,9 @@
 			"saveError": "Impossibile salvare le impostazioni dei servizi modello.",
 			"effortAutomatic": "Automatico",
 			"effortUnavailable": "Impegno non disponibile per questo modello",
+			"favorites": "Preferiti",
+			"favoriteAdd": "Aggiungi ai preferiti",
+			"favoriteRemove": "Rimuovi dai preferiti",
 			"saveModelError": "Impossibile salvare il modello"
 		},
 		"workspaces": {

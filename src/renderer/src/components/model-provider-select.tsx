@@ -1,17 +1,18 @@
 import React, { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, ChevronDown, Search } from 'lucide-react';
+import { ChevronDown, Search, Star } from 'lucide-react';
 import { providerIdsFor, providerModels } from '@/lib/providers';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { ModelEffort } from '@/components/model-effort';
 import { SettingsField } from '@pages/settings/components';
 import { getProviderCatalogItem } from '@pages/start/setupConstants';
 import { cn } from '@/lib/utils';
 import type { ModelReasoningEffort } from '@shared/agent_types';
 import { VALUE_SEPARATOR } from '@/lib/separator';
+import { useFavorites } from '@/hooks/favorites';
 
 export interface ModelProviderGroup {
 	readonly id: string;
@@ -91,8 +92,6 @@ interface ModelProviderSelectProps {
 	readonly providerGroups: readonly ModelProviderGroup[];
 	readonly providerId: string;
 	readonly modelId: string;
-	// The group the switch opens on, on the side the selection is not on.
-	readonly fallbackProviderId?: string;
 	readonly onChange: (nextProviderId: string, nextModelId: string) => void;
 	readonly onOpen?: () => void;
 	readonly disabled?: boolean;
@@ -112,7 +111,6 @@ export function ModelProviderSelect({
 	providerGroups,
 	providerId,
 	modelId,
-	fallbackProviderId,
 	onChange,
 	onOpen,
 	disabled = false,
@@ -129,7 +127,8 @@ export function ModelProviderSelect({
 	const { t } = useTranslation();
 	const [open, setOpen] = useState(false);
 	const [modelSearch, setModelSearch] = useState('');
-	const [activeProviderId, setActiveProviderId] = useState(providerId);
+	const [kind, setKind] = useState<string>();
+	const { favorites, reload, toggle } = useFavorites();
 	const selectedGroup = providerGroups.find((group) => group.id === providerId);
 	const selectedModel = selectedGroup?.models.find((model) => model.id === modelId);
 	const accessibleLabel = labels?.label ?? t('settings.modelServices.model');
@@ -140,21 +139,70 @@ export function ModelProviderSelect({
 			? modelName(selectedModel).replace(/^[^:]+:\s+/, '').replace(/\s+high$/i, '')
 			: modelName(selectedModel)
 		: (labels?.placeholder ?? t('settings.modelServices.modelPlaceholder'));
-	const tabs = providerGroups.filter((group) => group.models.length > 0);
-	const kinds = [...new Set(tabs.flatMap((group) => group.kind ?? []))];
-	const activeKind = tabs.find((group) => group.id === activeProviderId)?.kind ?? kinds[0];
-	const shownTabs = kinds.length > 1 ? tabs.filter((group) => group.kind === activeKind) : tabs;
+	const kinds = [...new Set(providerGroups.flatMap((group) => (group.models.length > 0 && group.kind) || []))];
+	const activeKind = kinds.find((item) => item === kind) ?? kinds[0];
 	const normalizedModelSearch = modelSearch.trim().toLocaleLowerCase();
 	const matchingModels = providerGroups.flatMap((group) =>
-		(tabs.length > 1 && group.id !== activeProviderId ? [] : group.models)
+		(kinds.length > 1 && group.kind !== activeKind ? [] : group.models)
 			.filter((model) => {
 				if (!normalizedModelSearch) return true;
 				return [model.id, model.name, providerName(group)].some((value) =>
 					value.toLocaleLowerCase().includes(normalizedModelSearch)
 				);
 			})
-			.map((model) => ({ group, model }))
+			.map((model) => ({ group, model, value: `${group.id}${VALUE_SEPARATOR}${model.id}` }))
 	);
+	const starred = matchingModels.filter((item) => favorites.includes(item.value));
+	const row = ({ group, model, value }: (typeof matchingModels)[number]): React.JSX.Element => {
+		const favorite = favorites.includes(value);
+		return (
+			<div className="group flex items-center rounded-lg [contain-intrinsic-size:auto_3rem] [content-visibility:auto] hover:bg-accent/60 has-[[aria-checked=true]]:bg-accent has-[[aria-checked=true]]:text-accent-foreground">
+				<button
+					type="button"
+					role="menuitemradio"
+					aria-checked={group.id === providerId && model.id === modelId}
+					title={modelName(model)}
+					onClick={() => {
+						onChange(group.id, model.id);
+						if (!onEffortChange) {
+							setOpen(false);
+							setModelSearch('');
+						}
+					}}
+					className="flex min-w-0 flex-1 items-center gap-3 rounded-lg py-1.5 pl-3 text-left outline-none focus-visible:bg-accent"
+				>
+					<span className="flex size-5 shrink-0 items-center justify-center">
+						<ProviderIcon group={group} />
+					</span>
+					<span className="min-w-0 flex-1">
+						<span className="block truncate text-sm font-medium capitalize">{modelName(model)}</span>
+						<span className="block truncate text-xs text-muted-foreground">{providerName(group)}</span>
+					</span>
+				</button>
+				<button
+					type="button"
+					aria-pressed={favorite}
+					aria-label={
+						favorite
+							? t('settings.modelServices.favoriteRemove', 'Remove from favorites')
+							: t('settings.modelServices.favoriteAdd', 'Add to favorites')
+					}
+					onClick={() => toggle(value)}
+					className="flex size-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground outline-none hover:text-foreground focus-visible:bg-accent"
+				>
+					<Star
+						className={cn(
+							'size-4',
+							favorite
+								? 'fill-amber-400 text-amber-400'
+								: 'opacity-0 group-focus-within:opacity-100 group-hover:opacity-100'
+						)}
+						aria-hidden="true"
+					/>
+				</button>
+			</div>
+		);
+	};
 
 	const select = (
 		<Popover
@@ -162,7 +210,8 @@ export function ModelProviderSelect({
 			onOpenChange={(next) => {
 				setOpen(next);
 				if (next) {
-					setActiveProviderId(providerId || tabs[0]?.id || '');
+					setKind(selectedGroup?.kind);
+					reload();
 					onOpen?.();
 				}
 				if (!next) setModelSearch('');
@@ -186,28 +235,25 @@ export function ModelProviderSelect({
 					{selectedGroup && <ProviderIcon group={selectedGroup} />}
 					<span className={cn('min-w-0 truncate', selectedModel && 'capitalize')}>{buttonLabel}</span>
 					{(effort ?? defaultEffort) && (
-						<span className="shrink-0 text-muted-foreground capitalize">{effort ?? defaultEffort}</span>
+						<span className="shrink-0 text-muted-foreground first-letter:uppercase">
+							{t(`settings.modelServices.effortOptions.${effort ?? defaultEffort}`, effort ?? defaultEffort ?? '')}
+						</span>
 					)}
-					{!compactPopover && (
-						<ChevronDown className="ml-auto size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-					)}
+					<ChevronDown className="ml-auto size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
 				</Button>
 			</PopoverTrigger>
 			<PopoverContent
 				align="start"
 				collisionPadding={idPrefix === 'home' ? { top: 60, right: 12, bottom: 12, left: 12 } : 12}
-				className="flex max-h-[min(26rem,var(--radix-popover-content-available-height))] w-96 max-w-[calc(100vw-2rem)] flex-col gap-1 overflow-hidden rounded-xl p-2 data-[side=top]:flex-col-reverse"
+				className="flex max-h-[min(32rem,var(--radix-popover-content-available-height))] w-96 max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-xl p-0"
 			>
 				{kinds.length > 1 && (
 					<ToggleGroup
 						type="single"
 						value={activeKind}
 						aria-label={t('bots.type', 'Type')}
-						className="w-full shrink-0 gap-0.5 rounded-lg bg-muted p-0.5"
-						onValueChange={(kind) => {
-							const of = tabs.filter((group) => group.kind === kind);
-							if (of.length) setActiveProviderId((of.find((group) => group.id === providerId) ?? of.find((group) => group.id === fallbackProviderId) ?? of[0]).id);
-						}}
+						className="m-2 mb-0 shrink-0 gap-0.5 rounded-lg bg-muted p-0.5"
+						onValueChange={(next) => next && setKind(next)}
 					>
 						{kinds.map((kind) => (
 							<ToggleGroupItem
@@ -220,121 +266,49 @@ export function ModelProviderSelect({
 						))}
 					</ToggleGroup>
 				)}
-				{(tabs.length > 1 || kinds.length > 1) && (
-					<div
-						className="flex shrink-0 items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-						aria-label={kinds.length > 1 ? activeKind : t('settings.providers.title', 'Providers')}
-					>
-						{shownTabs.map((group) => {
-							const active = activeProviderId === group.id;
-							const icon = <ProviderIcon group={group} />;
-							return (
-								<Tooltip key={group.id}>
-									<TooltipTrigger
-										type="button"
-										aria-label={providerName(group)}
-										aria-pressed={active}
-										onClick={() => setActiveProviderId(group.id)}
-										className="flex h-9 min-w-9 shrink-0 items-center justify-center gap-2 rounded-lg px-2.5 text-muted-foreground outline-none hover:bg-accent/60 hover:text-foreground focus-visible:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground"
-									>
-										{icon ?? (!active && <span className="text-xs font-medium">{providerName(group).slice(0, 2).toUpperCase()}</span>)}
-										{active && <span className="whitespace-nowrap text-sm font-medium">{providerName(group)}</span>}
-									</TooltipTrigger>
-									<TooltipContent side="bottom">{providerName(group)}</TooltipContent>
-								</Tooltip>
-							);
-						})}
-					</div>
-				)}
-				<div className="shrink-0">
-					<div className="relative">
-						<Search
-							className="pointer-events-none absolute top-1/2 left-3 z-10 size-4 -translate-y-1/2 text-muted-foreground"
-							aria-hidden="true"
-						/>
-						<Input
-							aria-label={t('settings.modelServices.searchModels')}
-							className="h-10 rounded-none border-0 bg-transparent pl-9 text-sm shadow-none focus-visible:outline-none! focus-visible:ring-0 focus-visible:ring-offset-0 dark:bg-transparent"
-							placeholder={t('settings.modelServices.searchModels')}
-							value={modelSearch}
-							onChange={(event) => setModelSearch(event.target.value)}
-						/>
-					</div>
-					{onEffortChange && (
-						<div className="flex shrink-0 items-center gap-3 px-1 pt-1 pb-2">
-							<div className="relative flex h-8 min-w-0 flex-1 items-center rounded-full bg-muted px-3">
-								<div
-									className="pointer-events-none absolute inset-x-[26px] flex items-center justify-between"
-									aria-hidden="true"
-								>
-									{Array.from({ length: Math.max(2, effortLevels.length + 1) }, (_, index) => (
-										<span key={index} className="size-1 rounded-full bg-muted-foreground/60" />
-									))}
-								</div>
-								<input
-									type="range"
-									aria-label={t('settings.modelServices.effort', 'Reasoning effort')}
-									aria-valuetext={effort ?? defaultEffort ?? t('settings.modelServices.effortAutomatic', 'Automatic')}
-									min={0}
-									max={Math.max(1, effortLevels.length)}
-									disabled={effortLevels.length === 0}
-									step={1}
-									value={effort ? Math.max(0, effortLevels.indexOf(effort) + 1) : 0}
-									onChange={(event) => onEffortChange(effortLevels[Number(event.target.value) - 1])}
-									className="relative h-8 w-full cursor-pointer appearance-none bg-transparent focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40 [&::-webkit-slider-thumb]:size-7 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-foreground [&::-webkit-slider-thumb]:shadow-sm focus-visible:[&::-webkit-slider-thumb]:ring-2 focus-visible:[&::-webkit-slider-thumb]:ring-ring focus-visible:[&::-webkit-slider-thumb]:ring-offset-2"
-								/>
-							</div>
-							<span
-								title={effortLevels.length ? undefined : t('settings.modelServices.effortUnavailable', 'Effort unavailable for this model')}
-								className="w-16 shrink-0 truncate text-xs font-medium capitalize text-foreground"
-							>
-								{effortLevels.length ? (effort ?? defaultEffort ?? t('settings.modelServices.effortAutomatic', 'Automatic')) : t('settings.modelServices.effortUnavailable', 'Effort unavailable for this model')}
-							</span>
-						</div>
-					)}
+				<div className="flex shrink-0 items-center gap-2 border-b px-3">
+					<Search className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+					<Input
+						autoFocus
+						aria-label={t('settings.modelServices.searchModels')}
+						className="h-11 flex-1 rounded-none border-0 bg-transparent px-0 text-sm shadow-none focus-visible:outline-none! focus-visible:ring-0 focus-visible:ring-offset-0 dark:bg-transparent"
+						placeholder={t('settings.modelServices.searchModels')}
+						value={modelSearch}
+						onChange={(event) => setModelSearch(event.target.value)}
+					/>
 				</div>
 				<div
 					role="menu"
 					aria-label={accessibleLabel}
-					className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto"
+					className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto p-2"
 				>
-					{matchingModels.map(({ group, model }, index) => {
-						const value = `${group.id}${VALUE_SEPARATOR}${model.id}`;
-						const isSelected = group.id === providerId && model.id === modelId;
-						return (
-							<React.Fragment key={value}>
-							{group.discoveryLabel && model.discovered && (!matchingModels[index - 1]?.model.discovered || matchingModels[index - 1]?.group.id !== group.id) && (
-								<div role="presentation" className="px-3 pt-2 pb-1 text-xs text-muted-foreground">{group.discoveryLabel}</div>
+					{starred.length > 0 && (
+						<>
+							<div role="presentation" className="flex items-center gap-1.5 px-3 pt-1 pb-1 text-xs text-muted-foreground">
+								<Star className="size-3 fill-amber-400 text-amber-400" aria-hidden="true" />
+								{t('settings.modelServices.favorites', 'Favorites')}
+							</div>
+							{starred.map((item) => (
+								<React.Fragment key={item.value}>{row(item)}</React.Fragment>
+							))}
+							<div role="separator" className="my-2 border-t" />
+						</>
+					)}
+					{matchingModels.map((item, index) => (
+						<React.Fragment key={item.value}>
+							{item.group.discoveryLabel && item.model.discovered && (!matchingModels[index - 1]?.model.discovered || matchingModels[index - 1]?.group.id !== item.group.id) && (
+								<div role="presentation" className="px-3 pt-2 pb-1 text-xs text-muted-foreground">{item.group.discoveryLabel}</div>
 							)}
-							<button
-								type="button"
-								role="menuitemradio"
-								aria-checked={isSelected}
-								title={modelName(model)}
-								onClick={() => {
-									onChange(group.id, model.id);
-									if (!onEffortChange) {
-										setOpen(false);
-										setModelSearch('');
-									}
-								}}
-								className="flex w-full min-w-0 items-center gap-2 rounded-lg px-3 py-2 text-left text-sm outline-none hover:bg-accent/60 focus-visible:bg-accent aria-checked:bg-accent aria-checked:text-accent-foreground"
-							>
-								<span className="min-w-0 flex-1 truncate capitalize">{modelName(model)}</span>
-								<Check
-									className={cn('size-4 shrink-0', isSelected ? 'opacity-100' : 'opacity-0')}
-									aria-hidden="true"
-								/>
-							</button>
-							</React.Fragment>
-						);
-					})}
+							{row(item)}
+						</React.Fragment>
+					))}
 					{matchingModels.length === 0 && (
 						<p className="px-3 py-3 text-xs text-muted-foreground">
 							{t('settings.modelServices.noMatchingModels')}
 						</p>
 					)}
 				</div>
+				{onEffortChange && <ModelEffort levels={effortLevels} effort={effort} onChange={onEffortChange} />}
 			</PopoverContent>
 		</Popover>
 	);

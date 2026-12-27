@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import type { ModelReasoningEffort } from '@shared/agent_types';
 
-// The colour of each effort, from the lightest to the heaviest.
 const TONES: Record<ModelReasoningEffort, string> = {
 	none: 'text-muted-foreground',
 	instant: 'text-sky-500',
@@ -15,7 +14,6 @@ const TONES: Record<ModelReasoningEffort, string> = {
 	max: 'text-violet-500',
 };
 
-// The efforts of a model as a slider under their names; the first place is the model's own choice.
 export function ModelEffort({
 	levels,
 	effort,
@@ -43,7 +41,7 @@ export function ModelEffort({
 								type="button"
 								tabIndex={-1}
 								onClick={() => onChange(level)}
-								className={cn('min-w-0 truncate capitalize hover:text-foreground', index === at && 'text-foreground')}
+								className={cn('min-w-0 truncate first-letter:uppercase hover:text-foreground', index === at && 'text-foreground')}
 							>
 								{name(level)}
 							</button>
@@ -56,11 +54,13 @@ export function ModelEffort({
 					levels.length === 0 && 'opacity-40'
 				)}
 			>
-				<div
-					aria-hidden="true"
-					className="pointer-events-none absolute inset-y-0 left-0 bg-[radial-gradient(circle,currentColor_1px,transparent_1.5px)] bg-size-[5px_5px] [mask-image:linear-gradient(to_right,transparent,black_70%)]"
-					style={{ width: `calc(1.5rem + ${at / Math.max(1, levels.length)} * (100% - 3rem))` }}
-				/>
+				{at > 0 && (
+					<div
+						aria-hidden="true"
+						className="pointer-events-none absolute inset-y-0 left-0 bg-[radial-gradient(circle,currentColor_1px,transparent_1.5px)] bg-size-[5px_5px] [mask-image:linear-gradient(to_right,transparent,black_70%)]"
+						style={{ width: `calc(1.5rem + ${at / levels.length} * (100% - 3rem))` }}
+					/>
+				)}
 				<input
 					type="range"
 					aria-label={t('settings.modelServices.effort', 'Reasoning effort')}
@@ -71,7 +71,7 @@ export function ModelEffort({
 					disabled={levels.length === 0}
 					value={at}
 					onChange={(event) => onChange(levels[Number(event.target.value) - 1])}
-					className="relative block h-9 w-full cursor-pointer appearance-none bg-transparent focus-visible:outline-none disabled:cursor-not-allowed [&::-webkit-slider-thumb]:h-7 [&::-webkit-slider-thumb]:w-10 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-[radial-gradient(circle,currentColor_3px,var(--foreground)_3.5px)] [&::-webkit-slider-thumb]:shadow-sm focus-visible:[&::-webkit-slider-thumb]:ring-2 focus-visible:[&::-webkit-slider-thumb]:ring-ring"
+					className="relative block h-9 w-full focus-visible:outline-none disabled:cursor-not-allowed [&::-webkit-slider-runnable-track]:bg-transparent! [&::-webkit-slider-thumb]:-mt-3! [&::-webkit-slider-thumb]:h-7! [&::-webkit-slider-thumb]:w-10! [&::-webkit-slider-thumb]:rounded-full! [&::-webkit-slider-thumb]:bg-[radial-gradient(circle,currentColor_3px,transparent_3.5px)]"
 				/>
 			</div>
 		</div>

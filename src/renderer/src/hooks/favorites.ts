@@ -2,7 +2,6 @@ import { useState } from 'react';
 
 const KEY = 'model-favorites';
 
-// The models the user starred, as the values of the model lists, shared by every list of the app and read anew when one opens.
 export function useFavorites(): {
 	readonly favorites: readonly string[];
 	readonly reload: () => void;
