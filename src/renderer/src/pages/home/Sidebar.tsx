@@ -831,12 +831,12 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 							<span className="truncate group-data-[collapsible=icon]:hidden">{t('library.title')}</span>
 						</SidebarMenuButton>
 					</SidebarMenuItem>
-					<SidebarMenuItem>
+					<SidebarMenuItem className="relative">
 						<SidebarMenuButton
 							type="button"
 							size="lg"
 							tooltip={t('navigationBar.backgroundTasks', 'Background tasks')}
-							className={cn('h-9 py-1.5 pl-2.5 text-sm group-data-[collapsible=icon]:justify-center', tasksOpen && SPLIT_ITEM_ACTIVE_CLASS)}
+							className={cn('h-9 py-1.5 pl-2.5 pr-10 text-sm group-data-[collapsible=icon]:justify-center', tasksOpen && SPLIT_ITEM_ACTIVE_CLASS)}
 							aria-label={t('navigationBar.backgroundTasks', 'Background tasks')}
 							aria-current={tasksOpen ? 'page' : undefined}
 							onClick={() => {
@@ -851,6 +851,20 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 							</Avatar>
 							<span className="truncate group-data-[collapsible=icon]:hidden">{t('navigationBar.backgroundTasks', 'Background tasks')}</span>
 						</SidebarMenuButton>
+						<Button
+							type="button"
+							variant="ghost"
+							size="icon-sm"
+							className="absolute inset-y-0 right-1 my-auto text-muted-foreground group-data-[collapsible=icon]:hidden"
+							aria-label={t('settings.cron.form.newTitle')}
+							title={t('settings.cron.form.newTitle')}
+							onClick={() => {
+								playSound('navigate');
+								navigate('/tasks/new');
+							}}
+						>
+							<Plus className="size-4" />
+						</Button>
 					</SidebarMenuItem>
 					{openExtension && (
 						<SidebarMenuItem>
