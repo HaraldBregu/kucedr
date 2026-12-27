@@ -7,12 +7,19 @@ export interface TaskEnded {
 	report?: string;
 }
 
+export interface BotStarted {
+	bot: string;
+	task: string;
+	workspaceId: string;
+	chain: string[];
+}
+
 export interface BotEnded {
 	bot: string;
 	// The background task that ended; none when the bot ended a task handed to it or a turn in a chat with the user.
 	task?: string;
 	workspaceId: string;
-	// The bots whose runs led to this one, this bot last.
+	// The bots whose runs led to this one and the background tasks among those runs, this bot and its task last.
 	chain: string[];
 	durationMs: number;
 	error?: string;
@@ -38,6 +45,7 @@ export interface WorkEventPayloads {
 	'task.finished': TaskEnded;
 	'task.failed': TaskEnded;
 	'task.stopped': TaskEnded;
+	'bot.started': BotStarted;
 	'bot.finished': BotEnded;
 	'bot.failed': BotEnded;
 	'bot.command': BotCommand;

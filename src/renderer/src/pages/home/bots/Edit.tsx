@@ -858,6 +858,7 @@ export function BotEdit({
 								botId={bot?.id}
 								folder={folder || workspace?.folder}
 								bots={others}
+								tasks={tasks}
 								agents={offered(task.harness?.id)} models={harness ? undefined : groups}
 								onPick={ask}
 								paused={Boolean(task.id && task.trigger && taskPaused(runs, task.id))}
@@ -881,7 +882,7 @@ export function BotEdit({
 						</DialogHeader>
 						{draft && (
 							<div className="-ml-3">
-								<BotTaskRow task={draft} folder={folder || workspace?.folder} bots={others} agents={offered(draft.harness?.id)} models={harness ? undefined : groups} onPick={ask} onChange={setDraft} />
+								<BotTaskRow task={draft} folder={folder || workspace?.folder} bots={others} tasks={tasks} agents={offered(draft.harness?.id)} models={harness ? undefined : groups} onPick={ask} onChange={setDraft} />
 							</div>
 						)}
 						<DialogFooter>
@@ -946,7 +947,7 @@ export function BotEdit({
 					<div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-2.5 pt-2 pb-4">
 						<p className="px-3 text-sm text-muted-foreground">{ownHint}</p>
 						<div className="overflow-hidden rounded-xl bg-muted/50">
-							<BotTaskRow task={draft} folder={folder || workspace?.folder} bots={others} agents={offered(draft.harness?.id)} models={harness ? undefined : groups} onPick={ask} onChange={setDraft} />
+							<BotTaskRow task={draft} folder={folder || workspace?.folder} bots={others} tasks={tasks} agents={offered(draft.harness?.id)} models={harness ? undefined : groups} onPick={ask} onChange={setDraft} />
 						</div>
 						<div className="flex justify-end gap-2">
 							<Button
@@ -966,7 +967,7 @@ export function BotEdit({
 					<div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-2.5 pt-2 pb-4">
 						<p className="px-3 text-sm text-muted-foreground">{ownHint}</p>
 						<div className="overflow-hidden rounded-xl bg-muted/50">
-							<BotTaskRow key={opened.id} task={opened} botId={bot?.id} folder={folder || workspace?.folder} bots={others} agents={offered(opened.harness?.id)} models={harness ? undefined : groups} onPick={ask} onChange={changeTask} />
+							<BotTaskRow key={opened.id} task={opened} botId={bot?.id} folder={folder || workspace?.folder} bots={others} tasks={tasks} agents={offered(opened.harness?.id)} models={harness ? undefined : groups} onPick={ask} onChange={changeTask} />
 						</div>
 						<div className="overflow-hidden rounded-xl bg-muted/50">
 							<BotRow

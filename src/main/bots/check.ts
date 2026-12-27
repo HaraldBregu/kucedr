@@ -14,8 +14,10 @@ import { botTools } from '../../shared/bot_tools';
 import { CODING_THINKING_LEVELS } from '../../shared/coding_types';
 import { codingHarnesses } from '../coding/harnesses';
 import { realPath } from '../shared/real_path';
+import { currentWorkspace } from '../workspaces/current';
 import { checkFolder } from './folder';
 import { checkTask } from './task';
+import { workspaceBots } from './workspace';
 import { phrase } from '../phrase';
 
 const SHADOWS = ['none', 'soft', 'hard', 'glow'];
@@ -72,9 +74,17 @@ export function checkBot(input: BotInput): Omit<Bot, 'id' | 'createdAt' | 'works
 	if (folder) checkFolder(folder);
 	if (input.tasks !== undefined && (!Array.isArray(input.tasks) || input.tasks.length > 20))
 		throw new Error(phrase('botTaskLimit'));
-	const tasks = (input.tasks ?? []).map((task) => checkTask(task, folder));
+	const listed = (input.tasks ?? []).map((task) => checkTask(task, folder));
+	const tasks = listed.map((task) => {
+		const { trigger } = task;
+		const placed = trigger?.kind === 'task' && /^\d+$/.test(trigger.task) ? listed[Number(trigger.task) - 1] : undefined;
+		if (placed === task) throw new Error(phrase('taskWaitsSelf'));
+		return trigger?.kind === 'task' && placed ? { ...task, trigger: { ...trigger, task: placed.id } } : task;
+	});
 	const skills = botSkills(input);
 	if (new Set(tasks.map((task) => task.id)).size !== tasks.length) throw new Error('Invalid background tasks.');
+	const known = new Set([...tasks, ...workspaceBots(currentWorkspace().id).flatMap((bot) => bot.tasks ?? [])].map((task) => task.id));
+	if (tasks.some((task) => task.trigger?.kind === 'task' && !known.has(task.trigger.task))) throw new Error(phrase('taskTaskMissing'));
 	// A task picks within the bot's kind: a model on a bot on a model, a coding agent on one on an agent.
 	if (tasks.some((task) => (task.model && harness) || (task.harness && !harness)))
 		throw new Error(harness ? phrase('botHarnessTasks') : phrase('botModelTasks'));

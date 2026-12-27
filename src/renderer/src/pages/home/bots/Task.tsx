@@ -1,5 +1,5 @@
 import { useState, type ReactElement } from 'react';
-import { Bot as BotIcon, ChevronDown, ChevronRight, Clock, Folder, Hand, Laptop, Webhook, X } from 'lucide-react';
+import { Bot as BotIcon, ChevronDown, ChevronRight, Clock, Folder, Hand, Laptop, ListTodo, Webhook, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { BOT_TASK_MAX, type Bot, type BotTaskInput, type BotTrigger } from '@shared/bot';
 import { BOT_PAUSE_AFTER } from '@shared/bot_paused';
@@ -17,15 +17,16 @@ import { BotRow } from './Row';
 import { DeviceTrigger } from './triggers/Device';
 import { EventTrigger } from './triggers/Event';
 import { FilesTrigger } from './triggers/Files';
+import { TaskTrigger, type TaskGroup } from './triggers/Task';
 import { TimeTrigger } from './triggers/Time';
 import { WebhookTrigger } from './triggers/Webhook';
 import { describeTrigger } from './triggers/describe';
 
 // The kinds of thing that start a task; each has settings of its own in triggers.
-type Category = 'manual' | 'time' | 'files' | 'webhook' | 'event' | 'device';
+type Category = 'manual' | 'time' | 'files' | 'webhook' | 'event' | 'task' | 'device';
 
 // What a category starts from when it is picked.
-const STARTS: Record<Exclude<Category, 'manual'>, BotTrigger> = {
+const STARTS: Record<Exclude<Category, 'manual' | 'task'>, BotTrigger> = {
 	time: { kind: 'schedule', cron: '0 9 * * *' },
 	files: { kind: 'files', folder: '' },
 	webhook: { kind: 'webhook' },
@@ -43,6 +44,7 @@ export function BotTaskRow({
 	botId,
 	folder,
 	bots = [],
+	tasks = [],
 	agents,
 	models,
 	onPick,
@@ -55,6 +57,7 @@ export function BotTaskRow({
 	readonly botId?: string;
 	readonly folder?: string;
 	readonly bots?: readonly Bot[];
+	readonly tasks?: readonly BotTaskInput[];
 	readonly agents?: readonly (Omit<ModelProviderGroup, 'models'> & { readonly fallback?: string; readonly models: readonly { readonly id: string; readonly name: string; readonly thinkingLevels?: readonly CodingThinkingLevel[] }[] })[];
 	readonly models?: readonly ModelGroup[];
 	readonly onPick?: () => void;
@@ -78,12 +81,18 @@ export function BotTaskRow({
 			<X />
 		</Button>
 	);
+	const waitable: TaskGroup[] = [
+		{ id: 'own', name: t('bots.waits.own', 'This bot'), tasks: tasks.flatMap(({ id, text }) => (id && id !== task.id && text.trim() ? [{ id, text }] : [])) },
+		...bots.map((bot) => ({ id: bot.id, name: bot.name, tasks: bot.tasks ?? [] })),
+	].filter((group) => group.tasks.length);
+	const first = waitable[0]?.tasks[0]?.id;
 	const categories = [
 		{ id: 'manual', icon: Hand, label: t('bots.category.manual', 'By hand') },
 		{ id: 'time', icon: Clock, label: t('bots.category.time', 'Time') },
 		{ id: 'files', icon: Folder, label: t('bots.category.files', 'Files') },
 		{ id: 'webhook', icon: Webhook, label: t('bots.category.webhook', 'Web request') },
 		{ id: 'event', icon: BotIcon, label: t('bots.category.event', 'Another bot') },
+		{ id: 'task', icon: ListTodo, label: t('bots.category.task', 'Another task') },
 		{ id: 'device', icon: Laptop, label: t('bots.category.device', 'Computer') },
 	] as const;
 	return (
@@ -94,7 +103,7 @@ export function BotTaskRow({
 					hint={
 						paused
 							? t('bots.taskPaused', { count: BOT_PAUSE_AFTER, defaultValue: 'Paused after {{count}} failed runs in a row. Run it now from the bot to start it again.' })
-							: describeTrigger(trigger, bots, t)
+							: describeTrigger(trigger, bots, t, tasks)
 					}
 					onClick={onOpen ?? (() => setOpen(!open))}
 					expanded={onOpen ? undefined : open}
@@ -130,13 +139,16 @@ export function BotTaskRow({
 								onValueChange={(value) => {
 									if (!value || value === category) return;
 									if (value === 'manual') onChange(rest);
-									else set(STARTS[value as Exclude<Category, 'manual'>]);
+									else if (value !== 'task') set(STARTS[value as Exclude<Category, 'manual' | 'task'>]);
+									else if (first) set({ kind: 'task', task: first, on: 'end' });
 								}}
 							>
 								{categories.map(({ id, icon: Icon, label }) => (
 									<ToggleGroupItem
 										key={id}
 										value={id}
+										disabled={id === 'task' && !first}
+										title={id === 'task' && !first ? t('bots.waits.none', 'No other background task to wait for yet.') : undefined}
 										className="h-7 gap-1.5 rounded-full px-3 text-xs text-muted-foreground data-[pressed]:border-primary data-[pressed]:bg-primary data-[pressed]:text-primary-foreground"
 									>
 										<Icon aria-hidden="true" />
@@ -148,6 +160,7 @@ export function BotTaskRow({
 						{(trigger?.kind === 'schedule' || trigger?.kind === 'start') && <TimeTrigger trigger={trigger} onChange={set} />}
 						{trigger?.kind === 'files' && <FilesTrigger trigger={trigger} root={folder} onChange={set} />}
 						{trigger?.kind === 'event' && <EventTrigger trigger={trigger} bots={bots} onChange={set} />}
+						{trigger?.kind === 'task' && <TaskTrigger trigger={trigger} groups={waitable} onChange={set} />}
 						{trigger?.kind === 'device' && <DeviceTrigger trigger={trigger} onChange={set} />}
 						{agents && (
 							<BotRow title={t('bots.taskAgent', 'Agent')} hint={harness ? undefined : t('bots.taskAgentHint', "Runs on the bot's agent and settings.")}>

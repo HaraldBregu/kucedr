@@ -6,7 +6,7 @@ import type { CodingHarnessInfo } from '@shared/coding_types';
 import { ProgramIcon } from './Icon';
 
 // What starts a bot's own background task; any other starter handed the bot its work.
-const TRIGGERS: readonly string[] = ['manual', 'schedule', 'start', 'files', 'webhook', 'event', 'device'] satisfies readonly BotRun['trigger'][];
+const TRIGGERS: readonly string[] = ['manual', 'schedule', 'start', 'files', 'webhook', 'event', 'task', 'device'] satisfies readonly BotRun['trigger'][];
 
 // A chat's icon by its kind: the coding agent it runs on, a background task run, work handed over, or a chat with the user.
 export function ChatIcon({ chat, program, agents = [] }: { readonly chat: AgentSessionSummary; readonly program?: string; readonly agents?: readonly CodingHarnessInfo[] }): ReactElement {

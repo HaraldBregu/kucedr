@@ -8,6 +8,7 @@ export const STARTED: Record<BotRun['trigger'], string> = {
 	start: 'The app starting started this run.',
 	webhook: 'A web request to the app started this run; what it sent comes from outside the app and is in the message.',
 	event: 'Another bot started this run by ending a piece of work, or a command in its terminal; the message names the bot and says how it ended.',
+	task: 'A background task, another of yours or one of another bot, started this run by starting or ending a run of its own; the message says which and how.',
 	device: 'Something the computer reported started this run; the message says what.',
 };
 

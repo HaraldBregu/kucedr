@@ -9,6 +9,7 @@ export function describeStarter(starter: string, bots: readonly Bot[], t: TFunct
 	if (starter === 'start') return t('bots.startedBy.start', 'App start');
 	if (starter === 'webhook') return t('bots.startedBy.webhook', 'Web request');
 	if (starter === 'event') return t('bots.startedBy.event', 'After another bot');
+	if (starter === 'task') return t('bots.startedBy.task', 'After another task');
 	if (starter === 'device') return t('bots.startedBy.device', 'Computer signal');
 	if (starter === 'main') return t('bots.startedBy.main', 'From the assistant');
 	if (starter.startsWith('remote:')) return t('bots.startedBy.remote', 'From another user');

@@ -1,7 +1,7 @@
 ---
 name: bot-creator
 description: Create, change, try out or delete a Kucedr bot - a named helper in the current workspace's Bots sidebar with its own instructions, avatar, model or coding agent, tools, skills, folder and background tasks. Use when the user asks to make a bot, set one up for a job or a schedule, give a bot tools, skills, a folder or a coding agent such as Claude Code or Codex, change what a bot does or when it runs by itself, rename or remove a bot, even if they call it an assistant, agent or helper. Not for handing an existing bot a piece of work, nor for working out which bots a goal needs (mvp-creator).
-version: 3.3.1
+version: 3.4.0
 harnesses: [kucedr]
 license: MIT
 metadata:
@@ -67,7 +67,7 @@ Read `references/description.md` and write it yourself from the job, in the seco
 
 ### Step 5: Add background tasks, if any
 
-When the bot should work by itself, read `references/tasks.md` and write each task in `tasks`, with its trigger. Without tasks the bot works only when asked. A task whose `event` trigger waits for a bot made in the same call is refused, because that bot does not exist yet: keep it for an `update` after the create.
+When the bot should work by itself, read `references/tasks.md` and write each task in `tasks`, with its trigger. Without tasks the bot works only when asked. A task whose `event` trigger waits for a bot made in the same call is refused, because that bot does not exist yet: keep it for an `update` after the create. The same holds for a `task` trigger that waits for a task of another bot made in the same call; one that waits for another task of its own bot names it by its place in `tasks` and goes in the create.
 
 ### Step 6: Pick the avatar
 

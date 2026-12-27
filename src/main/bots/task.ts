@@ -67,6 +67,11 @@ export function checkTask(input: BotTaskInput, folder?: string): BotTask {
 		if (wanted && !bot) throw new Error(phrase('taskBotMissing'));
 		return { id, text, ...own, trigger: { kind: 'event', ...(bot ? { bot } : {}), ...(outcome ? { outcome } : {}), ...(command ? { command } : {}) } };
 	}
+	if (trigger.kind === 'task') {
+		if (typeof trigger.task !== 'string' || !trigger.task || (trigger.on !== 'start' && trigger.on !== 'end')) throw new Error('Invalid background task trigger.');
+		if (trigger.task === id) throw new Error(phrase('taskWaitsSelf'));
+		return { id, text, ...own, trigger: { kind: 'task', task: trigger.task, on: trigger.on } };
+	}
 	if (trigger.kind === 'device') {
 		if (!['wake', 'unlock', 'online', 'battery'].includes(trigger.on)) throw new Error('Invalid background task trigger.');
 		return { id, text, ...own, trigger: { kind: 'device', on: trigger.on } };

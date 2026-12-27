@@ -357,8 +357,8 @@ In a terminal, a bot on Claude Code can run on any model that the user's own Cla
 split big work over many agents of its own.
 
 A bot can have background tasks, each in a chat of its own. A task starts by hand, on a cron schedule, when a file in a
-workspace folder changes, when the app starts, on a webhook, when another bot ends its work, or when the computer wakes,
-unlocks, comes online, or switches to battery. The last 20 runs of a bot are kept.
+workspace folder changes, when the app starts, on a webhook, when another bot ends its work, when another background task
+of the same bot or of another bot starts or ends, or when the computer wakes, unlocks, comes online, or switches to battery. The last 20 runs of a bot are kept.
 
 The user can pause a bot, in its sidebar or from its menu. What it works on stops where it is, its background tasks do not start
 by themselves, and work from the main agent or another bot waits, until the user resumes it. What the user writes to it, and

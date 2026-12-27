@@ -17,7 +17,7 @@ export const readSchedule = (cron: string): { repeat: Repeat; time: string; week
 };
 
 // What starts a background task, as the line under it in the bot form.
-export function describeTrigger(trigger: BotTrigger | undefined, bots: readonly Bot[], t: TFunction): string {
+export function describeTrigger(trigger: BotTrigger | undefined, bots: readonly Bot[], t: TFunction, own: readonly { readonly id?: string; readonly text: string }[] = []): string {
 	if (!trigger) return t('bots.every.none', 'Only when I start it');
 	if (trigger.kind === 'schedule') {
 		const cron = trigger.cron.trim();
@@ -44,6 +44,11 @@ export function describeTrigger(trigger: BotTrigger | undefined, bots: readonly 
 		if (trigger.outcome === 'done') return t('bots.summary.eventDone', { name, defaultValue: 'When {{name}} finishes a task' });
 		if (trigger.outcome === 'failed') return t('bots.summary.eventFailed', { name, defaultValue: 'When {{name}} fails at a task' });
 		return t('bots.summary.event', { name, defaultValue: 'When {{name}} ends a task' });
+	}
+	if (trigger.kind === 'task') {
+		const text = [...own, ...bots.flatMap((bot) => bot.tasks ?? [])].find((item) => item.id === trigger.task)?.text.trim().split('\n')[0];
+		const task = text ? `"${text.length > 60 ? `${text.slice(0, 60)}…` : text}"` : t('bots.summary.anyTask', 'another task');
+		return trigger.on === 'start' ? t('bots.summary.taskStart', { task, defaultValue: 'When {{task}} starts' }) : t('bots.summary.taskEnd', { task, defaultValue: 'When {{task}} ends' });
 	}
 	if (trigger.on === 'wake') return t('bots.watch.wake', 'When the computer wakes');
 	if (trigger.on === 'unlock') return t('bots.watch.unlock', 'When the screen is unlocked');

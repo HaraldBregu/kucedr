@@ -34,6 +34,7 @@ checked with typecheck, lint, scripts or a faked run, not walked through in the 
 | `start`    | The app starts                                                                                                       |                                                                                                                                                                                                                                                                                          |
 | `webhook`  | `POST /hook/<task id>` reaches the loopback server Tasks uses, with the task's secret as bearer token                | The secret is sealed in `BotTask.hook`. The body reaches the bot cut short and marked untrusted. At most every 5 minutes. The form copies a ready command (`bots.hook()`). The port changes at each app start (since 2026-12-16 it stays the same while it is free).                     |
 | `event`    | Another bot of the workspace finishes any work: a background task, a task handed to it, or a chat turn with the user | Optionally a given bot and outcome (`done` or `failed`), from the `bot.finished` and `bot.failed` work events. Each event carries the chain of bots that led to the work, and a bot already in the chain is not started again. Until 14:00 on 2026-12-14 only background tasks fired it. |
+| `task`     | A background task of the workspace, of the same bot or another, begins a run (`start`) or ends one (`end`)           | From the `bot.started`, `bot.finished` and `bot.failed` work events, matched on the task id. The chain of each event also holds the tasks whose runs led to it, and a task already in it is not started again, so tasks of one bot can follow each other. A trigger whose task is deleted, or moves to another workspace with its bot, is dropped. The bot tools can name a task of the same bot by its place in `tasks`. |
 | `device`   | The computer wakes, unlocks, gets the network back or goes on battery                                                | From Electron's `powerMonitor` and `net`. Unlock and battery are not reported on Linux. At most every 5 minutes.                                                                                                                                                                         |
 
 Copied bots get fresh task ids and new webhook secrets. The bot setup tool hides hook secrets,
@@ -83,7 +84,7 @@ keeps tasks by id on update, and rejects task ids on create and unknown ids on u
   the bot's `MEMORY.md` in its folder. The network switch and registry entry row were removed
   from the form.
 - **Task rows** fold open and are grouped by trigger category, with an editor per kind: time,
-  folder, event, device and webhook. Locked rows can still be opened.
+  folder, event, task, device and webhook. Locked rows can still be opened.
 - **Bot chats.** Replies carry the bot's avatar and name. The prompt input shows the coding agent's
   logo and model and offers its slash commands. File upload and skill badges are hidden for a
   harness bot. Images and PDFs are sent on to the coding agent.

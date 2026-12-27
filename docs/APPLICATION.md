@@ -68,7 +68,7 @@ A workspace can be a **Sealed case**. It then has a Library, memory, and knowled
 
 A bot is an agent with its own prompt, model, tools, and chats. Create one with **New bot** in an empty chat or in the **Bots** section of the sidebar. Give it a name and say what it does; then choose its model, its folder, its skills and tools, and which tools ask you first. In place of a model, a bot can run on a coding agent such as Claude or Codex, in a chat or in the agent's own terminal program. Sign in to coding agents in **Settings → Coding**.
 
-A bot can also have background tasks. A task runs when you start it, on a schedule, when files change, when the app starts, on a web request, when another bot ends its work, or when the computer wakes, is unlocked, comes online, or switches to battery. The assistant and other bots can hand work to a bot too. Deleting a bot moves its chats to the main chat list and deletes its memory.
+A bot can also have background tasks. A task runs when you start it, on a schedule, when files change, when the app starts, on a web request, when another bot ends its work, when another task of the same bot or of another bot starts or ends, or when the computer wakes, is unlocked, comes online, or switches to battery. The assistant and other bots can hand work to a bot too. Deleting a bot moves its chats to the main chat list and deletes its memory.
 
 **Settings → Bot network** lets your bots exchange tasks with the bots of other users. It is off by default and needs a Kucedr account, and no bot is listed there yet. See [Bots](FEATURES.md#bots).
 

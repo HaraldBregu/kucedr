@@ -7,6 +7,7 @@ import { freeName } from './free';
 import { botMemory } from './memory';
 import { placeBot } from './place';
 import { botStore } from './store';
+import { untask } from './untask';
 import { unwaitBot } from './unwait';
 import { phrase } from '../phrase';
 
@@ -29,6 +30,6 @@ export async function moveBot(id: string, target: string): Promise<void> {
 	const place = new Map(moved.map((item) => [item.id, item.workspace ?? DEFAULT_WORKSPACE]));
 	botStore().set(
 		'bots',
-		moved.map((item) => unwaitBot(item, (other) => (item.id === id || other === id) && place.get(other) !== place.get(item.id)))
+		untask(moved.map((item) => unwaitBot(item, (other) => (item.id === id || other === id) && place.get(other) !== place.get(item.id))))
 	);
 }

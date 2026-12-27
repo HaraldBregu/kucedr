@@ -3,6 +3,7 @@ import { checkBot } from './check';
 import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
 import { botStore } from './store';
 import { nameTaken } from './taken';
+import { untask } from './untask';
 import { phrase } from '../phrase';
 
 export function updateBot(id: string, input: BotInput): Bot {
@@ -22,6 +23,7 @@ export function updateBot(id: string, input: BotInput): Bot {
 		throw new Error(phrase('botWaitsSelf'));
 	if (nameTaken(bots, current.workspace ?? DEFAULT_WORKSPACE, bot.name, id))
 		throw new Error(phrase('botNameTaken', { name: bot.name }));
-	botStore().set('bots', bots.map((item) => (item.id === id ? bot : item)));
-	return bot;
+	const saved = untask(bots.map((item) => (item.id === id ? bot : item)));
+	botStore().set('bots', saved);
+	return saved.find((item) => item.id === id) ?? bot;
 }

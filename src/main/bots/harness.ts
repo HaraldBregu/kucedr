@@ -186,7 +186,8 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 	// The task each chat of a bot's own task runs, so a later turn in that chat, woken by a result it waited for, ends as that task.
 	// ponytail: kept for as long as the app runs, like chains.
 	private readonly taskChats = new Map<string, string>();
-	// The bots whose runs led to the work in a bot chat, by chat, so the end of that work does not start one of them again.
+	// The bots whose runs led to the work in a bot chat, and the background tasks among those runs, by chat, so the end of that work
+	// does not start one of them again.
 	// ponytail: kept for as long as the app runs, one short list per bot chat; drop them with the chat if they ever add up.
 	private readonly chains = new Map<string, readonly string[]>();
 	// How often in a row the end of a command has woken a chat, with no other message in between.
@@ -1375,7 +1376,8 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 	}
 
 	// Tells the bots that wait for this one that it ended a piece of work: one of its own tasks, a task handed to it or a turn in a chat with the user.
-	// chain: the bots whose runs led to that work; a bot in it is not started by its end.
+	// chain: the bots whose runs led to that work and the background tasks among those runs; a bot in it is not started by its end, nor
+	// is a task in it by the end of this bot's task.
 	private ended(botId: string, workspaceId: string, session: string, chain: readonly string[], startedAt: number, reply?: string, failure?: string, task?: string, endedAt = Date.now()): void {
 		// Its own tasks record their runs where they settle; any other work ends a run here, so a later success clears an earlier failure.
 		const at = new Date(endedAt).toISOString();
@@ -1388,7 +1390,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 			bot: botId,
 			...(task ? { task } : {}),
 			workspaceId,
-			chain: [...chain, botId],
+			chain: [...chain, botId, ...(task ? [task] : [])],
 			durationMs: endedAt - startedAt,
 			...(failure ? { error: failure } : {}),
 			...(reply ? { report: `${reply.slice(0, REPORTED)}${reply.length > REPORTED ? `\n[cut: ${reply.length - REPORTED} more characters are not shown]` : ''}` } : {}),
@@ -1445,7 +1447,8 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 
 	// A bot starts on one of its background tasks in a new chat of its own. detail: what set it off, as the listener put it.
 	// ponytail: a task that comes due while its last run still works is skipped, not queued; queue them if runs go missing.
-	// chain: the bots whose runs led to this one, when another bot's run set it off; the end of this run is told on with this bot added.
+	// chain: the bots and tasks whose runs led to this one, when another run set it off; the start and the end of this run are told on
+	// with this bot and task added.
 	// from: the main chat that started it, whose handed over task it is then, whether the user's message there did, and when that came.
 	runTask(botId: string, taskId: string, trigger: BotRun['trigger'], detail?: string, chain: readonly string[] = [], from?: { readonly session: string; readonly user: boolean; readonly written: number }): boolean {
 		// What starts while the app closes would be cut off and not kept, and without the vault key no chat can be written.
@@ -1486,6 +1489,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 			this.jobs.delete(sessionId);
 			throw error;
 		}
+		emit('bot.started', `bot/${botId}`, { bot: botId, task: taskId, workspaceId, chain: [...chain, botId, taskId] });
 		return true;
 	}
 

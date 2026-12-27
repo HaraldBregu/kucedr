@@ -48,6 +48,7 @@ export type BotTrigger =
 	// bot: its id, any bot when left out; outcome: only then, either when left out. With command it starts instead each time a command
 	// ends that a coding agent ran in a bot's terminal; command: only one that holds this text.
 	| { readonly kind: 'event'; readonly bot?: string; readonly outcome?: 'done' | 'failed' | 'command'; readonly command?: string }
+	| { readonly kind: 'task'; readonly task: string; readonly on: 'start' | 'end' }
 	// Something the computer reports; unlock and battery are not reported on Linux.
 	| { readonly kind: 'device'; readonly on: 'wake' | 'unlock' | 'online' | 'battery' };
 

@@ -330,7 +330,7 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 					<BotSection id="tasks" dense title={t('bots.backgroundTasks', 'Background tasks')}>
 						{/* ponytail: no bot list here, so a task started by another bot reads "another bot", not its name */}
 						{bot.tasks.map((task) => (
-							<BotRow dense key={task.id} title={<span className="line-clamp-2">{task.text}</span>} hint={describeTrigger(task.trigger, [], t)} />
+							<BotRow dense key={task.id} title={<span className="line-clamp-2">{task.text}</span>} hint={describeTrigger(task.trigger, [], t, bot.tasks)} />
 						))}
 					</BotSection>
 				)}

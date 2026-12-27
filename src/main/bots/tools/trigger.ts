@@ -20,6 +20,17 @@ export const triggerSchema = z.discriminatedUnion('kind', [
 			command: z.string().max(BOT_COMMAND_MAX).optional().describe('With outcome command: only commands that hold this text, such as npm test. An agent runs many commands, so give it unless every one matters.'),
 		})
 		.describe("The task starts each time another bot of the workspace ends a piece of work: a reply in a chat with the user, a task handed to it or one of its own background tasks. It gets that bot's last reply, or for a command the command, its exit code and the end of its output. A bot is never started by work it led to itself."),
+	z
+		.strictObject({
+			kind: z.literal('task'),
+			task: z
+				.string()
+				.min(1)
+				.max(100)
+				.describe("The background task to wait for, by its id: another one of this bot's, or one of another bot of the workspace. Another task of the same bot can be given by its place among the bot's tasks instead, counted from 1, which is how a task made in the same call is named, since it has no id yet."),
+			on: z.enum(['start', 'end']).describe('start: each time a run of that task begins; end: each time one finishes or fails.'),
+		})
+		.describe("The task starts each time that one background task begins a run or ends one, however that run was started. It is told which task and, at an end, gets that run's last reply. A task is never started by a run it led to itself."),
 	z.strictObject({
 		kind: z.literal('device'),
 		on: z

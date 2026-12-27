@@ -6,6 +6,7 @@ All notable changes to this project are documented in this file.
 
 ### Added
 
+- A bot's background task can start when another background task starts or ends, one of the same bot or of another bot in the workspace: choose Another task under Starts. Tasks can follow each other in a row this way, and a task never starts from a run it led to itself. The assistant and the bots can set it up too.
 - Every screen is in Italian too when you choose Italian, with its dialogs, menus and error messages. What the operating system or an online service answers stays in its own words.
 - A new backup passphrase is typed twice, and a saved one can be removed.
 - The shortcuts for a new chat and for dictation work from every page.

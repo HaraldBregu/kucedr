@@ -9,6 +9,7 @@ import { checkFolder } from './folder';
 import { freeName } from './free';
 import { placeBot } from './place';
 import { botStore } from './store';
+import { untask } from './untask';
 import { unwaitBot } from './unwait';
 import { phrase } from '../phrase';
 
@@ -20,6 +21,7 @@ export function copyBot(id: string, target: string): Bot {
 	const { status: _status, paused: _paused, runs: _runs, tasks, ...rest } = bot;
 	const workspace = resolveWorkspace(target).id;
 	const { folder } = bot;
+	const ids = new Map((tasks ?? []).map((task) => [task.id, randomUUID()]));
 	if (folder) withinWorkspace(workspace, () => checkFolder(folder));
 	const copy: Bot = unwaitBot(
 		placeBot(
@@ -27,7 +29,16 @@ export function copyBot(id: string, target: string): Bot {
 				...rest,
 				name: freeName(bots, workspace, bot.name),
 				// Its tasks get ids of their own and a webhook a secret of its own, because a web request finds its task by the id.
-				...(tasks ? { tasks: tasks.map((task) => ({ ...task, id: randomUUID(), ...(task.hook ? { hook: hookSeal(hookToken()) } : {}) })) } : {}),
+				...(tasks
+					? {
+							tasks: tasks.map((task) => ({
+								...task,
+								id: ids.get(task.id)!,
+								...(task.trigger?.kind === 'task' && ids.has(task.trigger.task) ? { trigger: { ...task.trigger, task: ids.get(task.trigger.task)! } } : {}),
+								...(task.hook ? { hook: hookSeal(hookToken()) } : {}),
+							})),
+						}
+					: {}),
 				id: randomUUID(),
 				workspace,
 				createdAt: new Date().toISOString(),
@@ -37,6 +48,7 @@ export function copyBot(id: string, target: string): Bot {
 		// A task that waits for a bot of another workspace would never start.
 		(other) => (bots.find((item) => item.id === other)?.workspace ?? DEFAULT_WORKSPACE) !== workspace
 	);
-	botStore().set('bots', [...bots, copy]);
-	return copy;
+	const saved = untask([...bots, copy]);
+	botStore().set('bots', saved);
+	return saved.at(-1)!;
 }
