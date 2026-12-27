@@ -6,6 +6,8 @@ import { workspaceScope } from '../../workspaces/scope';
 export interface ToolCapability {
 	readonly effects: readonly AgentToolEffect[];
 	readonly approval?: boolean;
+	// The user can allow the tool for good from the prompt, and is then not asked for this again.
+	readonly liftable?: boolean;
 	// What the user is told with the call they approve, besides its input.
 	readonly asks?: Readonly<Record<string, unknown>>;
 }
@@ -52,8 +54,8 @@ export function builtinCapability(
 	}
 	if (id === 'setup') return { effects: action === 'show' ? ['read'] : ['write', 'persistence'] };
 	if (id === 'bot') {
-		// A made or changed bot runs on its own with its tools, so each change asks first.
-		if (['create', 'update', 'delete', 'task'].includes(action)) return { effects: ['write', 'persistence'], approval: true };
+		// A made or changed bot runs on its own with its tools, so each change asks first, until the user allows the tool for good.
+		if (['create', 'update', 'delete', 'task'].includes(action)) return { effects: ['write', 'persistence'], approval: true, liftable: true };
 		// Text that starts so is a command of the program itself in its terminal, which may run a shell or change what it asks for;
 		// so may a key that picks, switches or repeats something there. Enter only sends the text before it, and these two stop it.
 		if (action === 'type') {
