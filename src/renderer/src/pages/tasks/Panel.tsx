@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState, type CSSProperties, type ReactElement } from 'react';
+import { createPortal } from 'react-dom';
 import { ChevronRight, Play, Plus, Square, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot } from '@shared/bot';
 import { useNavigate } from 'react-router-dom';
 import { SPLIT_ITEM_CLASS } from '@/components/app/base/page';
+import { Collapse } from '@/components/app/Collapse';
 import { Resize } from '@/components/app/Resize';
 import { TextShimmer } from '@/components/prompt-kit/text-shimmer';
 import { Button } from '@/components/ui/button';
@@ -27,12 +29,13 @@ export function TasksPanel({
 	readonly picked: string | undefined;
 	readonly onPick: (id: string) => void;
 	readonly onThread: (sessionId: string | undefined) => void;
-}): ReactElement {
+}): ReactElement | null {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const { confirm, dialog } = useConfirmation();
 	const { sessionId, setSessionId } = useChatSession();
 	const size = useWidth('tasks-panel-width');
+	const [hidden, setHidden] = useState(() => localStorage.getItem('tasks-panel-hidden') === '1');
 	const [tasks, setTasks] = useState<Task[]>();
 	const [bots, setBots] = useState<Bot[]>([]);
 	const [error, setError] = useState('');
@@ -88,6 +91,22 @@ export function TasksPanel({
 	const starts = (task: Task): string => describeTrigger(taskStart(task), bots, t, own);
 	const runLabel = (task: Task): string => (task.running ? t('settings.cron.actions.stop') : t('settings.cron.actions.run'));
 	const chevron = <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />;
+	const collapse = (
+		<Collapse
+			label={t('navigationBar.backgroundTasksToggle', 'Toggle tasks sidebar')}
+			controls="tasks-panel"
+			hidden={hidden}
+			onToggle={() => {
+				setHidden(!hidden);
+				localStorage.setItem('tasks-panel-hidden', hidden ? '0' : '1');
+			}}
+		/>
+	);
+
+	if (hidden) {
+		const slot = document.getElementById('tasks-panel-slot');
+		return slot && createPortal(collapse, slot);
+	}
 
 	return (
 		<aside
@@ -98,8 +117,9 @@ export function TasksPanel({
 		>
 			<Resize label={t('navigationBar.backgroundTasksResize', 'Resize tasks sidebar')} {...size} />
 			{dialog}
-			<div className="flex h-12 shrink-0 items-center px-2.5" style={{ WebkitAppRegion: 'drag' } as CSSProperties}>
+			<div className="flex h-12 shrink-0 items-center justify-between gap-2 px-2.5" style={{ WebkitAppRegion: 'drag' } as CSSProperties}>
 				<span className="min-w-0 truncate px-1.5 text-xs font-medium text-foreground">{title}</span>
+				{collapse}
 			</div>
 			<div className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-2.5 pb-4 [&>*]:shrink-0">
 				<BotSection

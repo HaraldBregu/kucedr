@@ -3818,6 +3818,7 @@
 		"backgroundTasks": "Attività in background",
 		"backgroundTasksPick": "Ancora nessuna conversazione da mostrare",
 		"backgroundTasksResize": "Ridimensiona la barra delle attività",
+		"backgroundTasksToggle": "Mostra/nascondi barra laterale delle attività",
 		"backgroundTasksDescription": "Scegli un'attività a destra: qui compare la conversazione della sua ultima esecuzione, dopo che è stata eseguita. Queste sono le attività dell'assistente; ogni bot ha le proprie attività in background nelle sue impostazioni.",
 		"openLocation": "Apri posizione",
 		"search": "Cerca",

@@ -7,13 +7,14 @@ import {
 	type ReactElement,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { CircleAlert, MoreVertical, PanelRight, Plus, Trash2 } from 'lucide-react';
+import { CircleAlert, MoreVertical, Plus, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot } from '@shared/bot';
 import { CHAT_TITLE_MAX, type AgentSessionSummary } from '@shared/agent_types';
 import type { CodingHarnessInfo } from '@shared/coding_types';
 import type { TerminalProgram } from '@shared/terminal';
 import { SPLIT_ITEM_CLASS } from '@/components/app/base/page';
+import { Collapse } from '@/components/app/Collapse';
 import { Resize } from '@/components/app/Resize';
 import { TextShimmer } from '@/components/prompt-kit/text-shimmer';
 import { Button } from '@/components/ui/button';
@@ -278,27 +279,16 @@ export const BotPanel = memo(function BotPanel({
 			})
 			.catch(() => setError(t('bots.errors.start', 'The chat could not be started.')));
 	const toggle = (
-		<Button
-			type="button"
-			variant="ghost"
-			size="icon"
-			aria-label={t('bots.togglePanel', 'Toggle bot sidebar')}
-			aria-controls="bot-panel"
-			aria-expanded={!hidden}
-			title={t('bots.togglePanel', 'Toggle bot sidebar')}
-			className={
-				hidden
-					? 'size-8 rounded-full max-[999px]:hidden'
-					: 'size-8 shrink-0 rounded-full text-muted-foreground hover:text-foreground aria-expanded:bg-transparent aria-expanded:text-muted-foreground aria-expanded:hover:bg-muted aria-expanded:hover:text-foreground max-[999px]:hidden dark:aria-expanded:hover:bg-muted/50'
-			}
-			style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}
-			onClick={() => {
+		<Collapse
+			label={t('bots.togglePanel', 'Toggle bot sidebar')}
+			controls="bot-panel"
+			hidden={hidden}
+			className="max-[999px]:hidden"
+			onToggle={() => {
 				setHidden(!hidden);
 				localStorage.setItem('bot-panel-hidden', hidden ? '0' : '1');
 			}}
-		>
-			<PanelRight className="size-4" strokeWidth={1.8} />
-		</Button>
+		/>
 	);
 
 	if (hidden) {

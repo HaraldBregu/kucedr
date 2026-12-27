@@ -696,7 +696,9 @@ function PageContent(): ReactElement {
 				className="min-w-0 flex-1"
 				navigationTitle={pageOpen ? undefined : (agent.bot ?? startedBot)?.name}
 				navigationActions={
-					pageOpen ? undefined : (
+					tasksOpen ? (
+						<div id="tasks-panel-slot" className="contents" />
+					) : pageOpen ? undefined : (
 						<>
 							{browserCovers ? sourcesPopoverButton : undefined}
 							<div id="terminal-slot" className="contents" />

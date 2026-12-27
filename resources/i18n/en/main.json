@@ -3818,6 +3818,7 @@
 		"backgroundTasks": "Background tasks",
 		"backgroundTasksPick": "No thread to show yet",
 		"backgroundTasksResize": "Resize tasks sidebar",
+		"backgroundTasksToggle": "Toggle tasks sidebar",
 		"backgroundTasksDescription": "Pick a task on the right: the thread of its last run shows here once it has run. These are the assistant's own tasks; each bot keeps its background tasks in its settings.",
 		"openLocation": "Open location",
 		"search": "Search",
