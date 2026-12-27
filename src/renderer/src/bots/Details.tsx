@@ -10,6 +10,7 @@ import { TextShimmer } from '@/components/prompt-kit/text-shimmer';
 import { Button } from '@/components/ui/button';
 import { useConfirmation } from '@/components/ui/confirmation';
 import { Input } from '@/components/ui/input';
+import { SidebarMenuButton } from '@/components/ui/sidebar';
 import { useChatSession } from '@/contexts/chat-session';
 import { cn } from '@/lib/utils';
 import { BotRow } from '@/pages/home/bots/Row';
@@ -271,14 +272,13 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 								</div>
 							);
 						return (
-							<div
-								key={chat.id}
-								aria-current={chat.id === sessionId}
-								className="group/chat relative -mx-1.5 rounded-lg px-1.5 hover:bg-sidebar-accent aria-current:bg-sidebar-accent"
-							>
-								<BotRow
-									dense
-									selected={selection.selected.has(chat.id)}
+							<div key={chat.id} className="group/chat relative -mx-1.5">
+								<SidebarMenuButton
+									type="button"
+									isActive={chat.id === sessionId}
+									aria-current={chat.id === sessionId}
+									aria-pressed={selection.selected.has(chat.id) || undefined}
+									className="h-auto min-h-9 rounded-lg p-1.5 text-xs aria-pressed:ring-1 aria-pressed:ring-inset aria-pressed:ring-ring"
 									onClick={(event) => {
 										if (!selection.click(event, chat)) setSessionId(chat.id);
 									}}
@@ -287,36 +287,30 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 										event.preventDefault();
 										openMenu();
 									}}
-									title={
-										<span className="flex min-w-0 items-center gap-2 text-xs">
-											{chat.needs ? <CircleAlert className="size-4 shrink-0 text-amber-500" aria-hidden="true" /> : <ChatIcon chat={chat} program={program} agents={agents} />}
-											{/* A chat at work shimmers, as in the main window's sidebar. */}
-											{chat.runStatus ? (
-												<TextShimmer
-													duration={2}
-													className={chat.id === sessionId ? 'block truncate font-medium' : 'block truncate'}
-													style={{ '--foreground': 'var(--sidebar-foreground)' } as CSSProperties}
-												>
-													{title}
-												</TextShimmer>
-											) : (
-												<span className={chat.id === sessionId ? 'block truncate font-medium' : 'block truncate'}>{title}</span>
-											)}
-										</span>
-									}
 								>
-									{chat.needs && (
-										<span className="min-w-0 truncate text-xs text-amber-500" title={chat.needs}>
-											{chat.needs}
-										</span>
-									)}
-									{chat.program && (
-										<span className={cn('max-w-[30%] truncate text-xs text-muted-foreground', pausable(chat) && 'group-focus-within/chat:invisible group-hover/chat:invisible')}>{agents.find((agent) => agent.id === chat.program)?.name ?? chat.program}</span>
-									)}
-									<span className="shrink-0 text-xs text-muted-foreground group-focus-within/chat:invisible group-hover/chat:invisible">
+									{chat.needs ? <CircleAlert className="size-4 shrink-0 text-amber-500" aria-hidden="true" /> : <ChatIcon chat={chat} program={program} agents={agents} />}
+									<span className="grid min-w-0 flex-1 gap-0.5">
+										{chat.runStatus ? (
+											<TextShimmer duration={2} className="truncate" style={{ '--foreground': 'var(--sidebar-foreground)' } as CSSProperties}>
+												{title}
+											</TextShimmer>
+										) : (
+											<span className="truncate">{title}</span>
+										)}
+										{(chat.needs || chat.program) && (
+											<span className="flex min-w-0 gap-2 font-normal text-muted-foreground">
+												{chat.needs && <span className="truncate text-amber-500" title={chat.needs}>{chat.needs}</span>}
+												{chat.program && <span className="truncate">{agents.find((agent) => agent.id === chat.program)?.name ?? chat.program}</span>}
+											</span>
+										)}
+									</span>
+									<span className={cn(
+										'shrink-0 text-right font-normal text-muted-foreground group-focus-within/chat:invisible group-hover/chat:invisible',
+										pausable(chat) ? 'min-w-12' : 'min-w-6'
+									)}>
 										{chat.paused ? t('bots.paused', 'Paused') : ago(chat.lastMessageAtMs ?? chat.updatedAtMs ?? chat.createdAtMs, i18n.language)}
 									</span>
-								</BotRow>
+								</SidebarMenuButton>
 								<div className="absolute top-1/2 right-0 flex -translate-y-1/2 opacity-0 group-hover/chat:opacity-100 group-focus-within/chat:opacity-100">
 									{pausable(chat) && <PauseToggle bot={bot.id} session={chat.id} paused={chat.paused} onError={setError} variant="ghost" size="icon-xs" />}
 									<Button type="button" variant="ghost" size="icon-xs" aria-label={t('common.more', 'More')} title={t('common.more', 'More')} onClick={openMenu}>
