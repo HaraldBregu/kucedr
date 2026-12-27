@@ -71,6 +71,8 @@ import { Terminal } from './terminal/Terminal';
 import { ChatOutline } from './Outline';
 import { ChatDetails } from './Details';
 import { BotPanel } from './bots/Panel';
+import { TasksEmpty } from '@/pages/tasks/Empty';
+import { TasksPanel } from '@/pages/tasks/Panel';
 import { useStartedBot } from './bots/current';
 import { ChatAnonymous } from './Anonymous';
 import { ChatCoding } from './Coding';
@@ -111,7 +113,6 @@ import { useSpaces } from '@/spaces/context';
 import { workspaceFileType } from '@shared/workspace';
 
 const LibraryPage = lazy(() => import('@/pages/library/Page'));
-const TasksPage = lazy(() => import('@/pages/tasks/Page'));
 const StableHomeSidebar = memo(HomeSidebar);
 const StableModel = memo(Model);
 
@@ -341,6 +342,7 @@ function PageContent(): ReactElement {
 	const libraryOpen = location.pathname === '/library';
 	const tasksOpen = location.pathname === '/tasks';
 	const pageOpen = libraryOpen || tasksOpen;
+	const [taskThread, setTaskThread] = useState<string>();
 	const [openExtension, setOpenExtension] = useState<OpenExtension | null>(
 		(location.state as { openExtension?: OpenExtension } | null)?.openExtension ?? null
 	);
@@ -419,6 +421,7 @@ function PageContent(): ReactElement {
 	const lastMessage = agent.chatState.messages.at(-1);
 	const showEmptyConversation =
 		visibleMessages.length === 0 && !agent.isLoading && !agent.historyLoading && !agent.opening;
+	const threadShown = tasksOpen && taskThread === chatSessionId && !showEmptyConversation;
 	const [workspaceIndex, setWorkspaceIndex] = useState<WorkspaceIndex>();
 	const staleIndexRef = useRef(true);
 	useEffect(() => {
@@ -708,19 +711,11 @@ function PageContent(): ReactElement {
 						</ErrorBoundary>
 					</div>
 				)}
-				{tasksOpen && (
-					<div className="min-h-0 flex-1 overflow-y-auto">
-						<ErrorBoundary level="route">
-							<Suspense fallback={<PageLoadingSkeleton />}>
-								<TasksPage />
-							</Suspense>
-						</ErrorBoundary>
-					</div>
-				)}
+				{tasksOpen && !threadShown && <TasksEmpty />}
 				{openExtension && !pageOpen && (
 					<ExtensionPage extension={openExtension} onClose={() => setOpenExtension(null)} />
 				)}
-				<div className={cn('flex min-h-0 min-w-0 flex-1 flex-col', (openExtension || pageOpen) && 'hidden')}>
+				<div className={cn('flex min-h-0 min-w-0 flex-1 flex-col', (libraryOpen || (tasksOpen ? !threadShown : openExtension)) && 'hidden')}>
 				<Group orientation="vertical" defaultLayout={shellLayout.defaultLayout} onLayoutChanged={shellLayout.onLayoutChanged}>
 				<Panel id="home-chat-body" minSize={200} collapsible collapsedSize={0} panelRef={chatBody} className="flex min-h-0 min-w-0 flex-col">
 				<div
@@ -849,6 +844,7 @@ function PageContent(): ReactElement {
 				) : null}
 			</Split>
 			{!pageOpen && <BotPanel botId={(agent.bot ?? startedBot)?.id} fold={shellFull} />}
+			{tasksOpen && <TasksPanel onThread={setTaskThread} />}
 			</div>
 			</Panel>
 			{browserOpen && !browserCovers && !pageOpen ? (

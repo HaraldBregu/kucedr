@@ -14,12 +14,13 @@ import { CHAT_TITLE_MAX, type AgentSessionSummary } from '@shared/agent_types';
 import type { CodingHarnessInfo } from '@shared/coding_types';
 import type { TerminalProgram } from '@shared/terminal';
 import { SPLIT_ITEM_CLASS } from '@/components/app/base/page';
+import { Resize } from '@/components/app/Resize';
 import { TextShimmer } from '@/components/prompt-kit/text-shimmer';
 import { Button } from '@/components/ui/button';
 import { useConfirmation } from '@/components/ui/confirmation';
 import { Input } from '@/components/ui/input';
 import { useChatSession } from '@/contexts/chat-session';
-import { useNarrow } from '@/hooks/narrow';
+import { useWidth } from '@/hooks/width';
 import { cn } from '@/lib/utils';
 import { Rows } from '../Rows';
 import { BotEdit } from './Edit';
@@ -37,10 +38,6 @@ import { describeStarter } from './starter';
 import { PauseToggle } from './Toggle';
 import { pausable } from './pausable';
 import { APP_EVENTS } from '@/lib/events';
-
-const MIN_WIDTH = 240;
-const NARROW_MIN_WIDTH = 200;
-const MAX_WIDTH = 640;
 
 // The right sidebar of a bot's chat: what the bot is working on, its chats, and how it is set up.
 export const BotPanel = memo(function BotPanel({
@@ -73,15 +70,8 @@ export const BotPanel = memo(function BotPanel({
 		if (!fold && folded && hidden) setHidden(false);
 		setFolded(fold && !hidden);
 	}
-	const [storedWidth, setWidth] = useState(() => Number(localStorage.getItem('bot-panel-width')) || 384);
-	const minWidth = useNarrow() ? NARROW_MIN_WIDTH : MIN_WIDTH;
-	const width = Math.max(minWidth, storedWidth);
+	const size = useWidth('bot-panel-width');
 	const selection = useChatSelection(found?.chats ?? [], sessionId);
-	const resize = (next: number): void => {
-		const clamped = Math.min(MAX_WIDTH, Math.max(minWidth, next));
-		setWidth(clamped);
-		localStorage.setItem('bot-panel-width', String(clamped));
-	};
 
 	const [changes, setChanges] = useState(0);
 	const reload = (): void => setChanges((count) => count + 1);
@@ -322,40 +312,9 @@ export const BotPanel = memo(function BotPanel({
 			id="bot-panel"
 			aria-label={bot.name}
 			className="relative flex shrink-0 flex-col border-l border-sidebar-border/60 bg-sidebar text-sidebar-foreground max-[999px]:hidden"
-			style={{ width }}
+			style={{ width: size.width }}
 		>
-			<button
-				type="button"
-				role="separator"
-				aria-label={t('bots.resizePanel', 'Resize bot sidebar')}
-				aria-orientation="vertical"
-				aria-valuemin={minWidth}
-				aria-valuemax={MAX_WIDTH}
-				aria-valuenow={width}
-				className="absolute inset-y-0 -left-1.5 z-20 w-3 cursor-col-resize touch-none outline-none after:absolute after:inset-y-0 after:left-1/2 after:w-px after:-translate-x-1/2 hover:after:bg-sidebar-border focus-visible:after:bg-ring"
-				onKeyDown={(event) => {
-					if (event.key === 'ArrowLeft') resize(width + 8);
-					if (event.key === 'ArrowRight') resize(width - 8);
-				}}
-				onPointerDown={(event) => {
-					if (event.button !== 0) return;
-					event.preventDefault();
-					const startX = event.clientX;
-					const move = (moved: PointerEvent): void => resize(width + startX - moved.clientX);
-					const stop = (): void => {
-						window.removeEventListener('pointermove', move);
-						window.removeEventListener('pointerup', stop);
-						window.removeEventListener('pointercancel', stop);
-						document.body.style.cursor = '';
-						document.body.style.userSelect = '';
-					};
-					document.body.style.cursor = 'col-resize';
-					document.body.style.userSelect = 'none';
-					window.addEventListener('pointermove', move);
-					window.addEventListener('pointerup', stop);
-					window.addEventListener('pointercancel', stop);
-				}}
-			/>
+			<Resize label={t('bots.resizePanel', 'Resize bot sidebar')} {...size} />
 			{dialog}
 			<BotEdit
 				key={setup?.id}
