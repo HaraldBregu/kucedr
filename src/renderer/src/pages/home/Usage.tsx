@@ -38,7 +38,7 @@ export function Usage({
 			})
 		: t('chat.usage.unavailable', 'Context window unavailable');
 	return (
-		<div className="flex min-h-4 flex-wrap items-center justify-end gap-x-2 gap-y-0.5 px-1 sm:gap-x-5 text-[10px] leading-4 tabular-nums text-muted-foreground">
+		<div className="flex min-h-4 flex-wrap items-center justify-end gap-x-2 gap-y-0.5 px-1 pt-4 sm:gap-x-5 text-[10px] leading-4 tabular-nums text-muted-foreground">
 			{turns > 0 && (
 				<span className="inline-flex items-center gap-1 whitespace-nowrap">
 					<Gauge aria-hidden className="size-3" />
