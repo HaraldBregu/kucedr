@@ -219,6 +219,7 @@ export const app: AppApi = {
 	onThemeModeChanged: (callback: (theme: AppThemeData) => void): (() => void) => {
 		return typedOn(AppChannels.themeModeChanged, callback);
 	},
+	onMicrophoneInputChanged: (callback) => typedOn(AppChannels.microphoneInputChanged, callback),
 	getMicrophoneInputId: () => {
 		return typedInvokeUnwrap(AppChannels.getMicrophoneInputId);
 	},

@@ -365,6 +365,8 @@ export const AppChannels = {
 	themeModeChanged: 'app:theme-mode-changed',
 	getSandboxStatus: 'app:sandbox:status:get',
 	setupSandbox: 'app:sandbox:setup',
+	refreshMicrophones: 'app:refresh-microphones',
+	microphoneInputChanged: 'app:microphone-input-changed',
 	getMicrophoneInputId: 'app:get-microphone-input-id',
 	setMicrophoneInputId: 'app:set-microphone-input-id',
 	getMicrophonePermission: 'app:get-microphone-permission',

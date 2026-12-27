@@ -882,6 +882,7 @@ export class AppIpc implements IpcModule {
 			AppChannels.setMicrophoneInputId,
 			wrapTrustedHandler((inputId: string) => {
 				setStoredMicrophoneInputId(inputId);
+				eventBus.emit('microphone:changed', { inputId });
 			}, AppChannels.setMicrophoneInputId)
 		);
 

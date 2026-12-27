@@ -84,7 +84,7 @@ export class Tray {
 		});
 	}
 
-	private async refreshMicrophoneInputs(): Promise<void> {
+	async refreshMicrophoneInputs(): Promise<void> {
 		if (!this.callbacks.getMicrophoneInputs) return;
 		try {
 			this.microphoneInputs = await this.callbacks.getMicrophoneInputs();
@@ -93,44 +93,38 @@ export class Tray {
 		}
 	}
 
+	microphoneMenu(language: string): Electron.MenuItemConstructorOptions {
+		const m = loadTranslations(language, 'tray');
+		const selected = this.callbacks.getMicrophoneInputId?.() ?? 'default';
+		const inputs = [{ id: 'default', label: m.microphoneDefault || 'System default' }, ...this.microphoneInputs];
+		return {
+			id: 'microphone',
+			label: m.microphone || 'Microphone',
+			submenu: inputs.map(({ id, label }) => ({
+				label,
+				type: 'radio' as const,
+				checked: selected === id,
+				click: (): void => {
+					this.callbacks.onMicrophoneInputChange?.(id);
+					this.buildContextMenu();
+				},
+			})),
+		};
+	}
+
 	private buildContextMenu(): void {
 		if (!this.tray) {
 			this.contextMenu = null;
 			return;
 		}
 		const m = loadTranslations(this.currentLanguage, 'tray');
-		const selectedMicrophoneId = this.callbacks.getMicrophoneInputId?.() ?? 'default';
-		const microphoneItems: Electron.MenuItemConstructorOptions[] = [
-			{
-				label: m.microphoneDefault || 'System default',
-				type: 'radio',
-				checked: selectedMicrophoneId === 'default',
-				click: (): void => {
-					this.callbacks.onMicrophoneInputChange?.('default');
-					this.buildContextMenu();
-				},
-			},
-			...this.microphoneInputs.map((input) => ({
-				label: input.label,
-				type: 'radio' as const,
-				checked: selectedMicrophoneId === input.id,
-				click: (): void => {
-					this.callbacks.onMicrophoneInputChange?.(input.id);
-					this.buildContextMenu();
-				},
-			})),
-		];
-
 		this.contextMenu = Menu.buildFromTemplate([
 			{
 				label: m.bots || 'Bots',
 				click: () => this.callbacks.onOpenBots(),
 			},
 			{ type: 'separator' },
-			{
-				label: m.microphone || 'Microphone',
-				submenu: microphoneItems,
-			},
+			this.microphoneMenu(this.currentLanguage),
 			{ type: 'separator' },
 			{
 				label: m.quit,

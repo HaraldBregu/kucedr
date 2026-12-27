@@ -1750,9 +1750,12 @@ export interface AgentSendChannelMap {
 	};
 }
 
-export interface SendChannelMap extends WindowSendChannelMap, TerminalSendChannelMap, AgentSendChannelMap {}
+export interface SendChannelMap extends WindowSendChannelMap, TerminalSendChannelMap, AgentSendChannelMap {
+	[AppChannels.refreshMicrophones]: { args: [] };
+}
 
 export interface AppEventChannelMap {
+	[AppChannels.microphoneInputChanged]: { data: string };
 	[AppChannels.shortcut]: { data: import('./app_types').ShortcutId };
 	[AppChannels.modelsChanged]: { data: void };
 	[AppChannels.trayEnabledChanged]: { data: boolean };

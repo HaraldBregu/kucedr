@@ -20,6 +20,7 @@ const systemDefault = {
 	...builtIn, deviceId: 'default', label: 'Default - MacBook Microphone',
 } as MediaDeviceInfo;
 const api = {
+	onMicrophoneInputChanged: jest.fn(),
 	getMicrophoneInputId: jest.fn(),
 	setMicrophoneInputId: jest.fn(),
 };

@@ -46,6 +46,7 @@ export function MicrophoneInput({
 				setError(t('settings.system.media.microphone.loadInputsError'));
 			})
 			.finally(() => setLoading(false));
+		return window.app.onMicrophoneInputChanged(setInputId);
 	}, [t]);
 
 	useEffect(() => {

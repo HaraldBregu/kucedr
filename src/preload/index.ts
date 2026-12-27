@@ -2,6 +2,8 @@ import { memory } from './memory';
 import { bots } from './bots';
 export { memory } from './memory';
 import { contextBridge } from 'electron';
+import { AppChannels } from '../shared/ipc_channels_definitions';
+import { typedSend } from '../shared/ipc_types';
 import { agent } from './agent';
 import { coding } from './coding';
 import { app } from './app';
@@ -28,6 +30,12 @@ import { browserPane } from './browser';
 import { auth } from './auth';
 import { cloud } from './cloud';
 import { workspaces } from './workspaces';
+
+window.addEventListener('DOMContentLoaded', () => {
+	const refresh = (): void => typedSend(AppChannels.refreshMicrophones);
+	navigator.mediaDevices?.addEventListener('devicechange', refresh);
+	refresh();
+});
 
 export { agent } from './agent';
 export { coding, coder } from './coding';

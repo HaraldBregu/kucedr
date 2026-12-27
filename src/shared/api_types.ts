@@ -764,6 +764,7 @@ export interface AppApi extends AppStorageApi {
 	 * Returns a cleanup function to remove the listener.
 	 */
 	onThemeModeChanged: (callback: (theme: AppThemeData) => void) => () => void;
+	onMicrophoneInputChanged: (callback: (inputId: string) => void) => () => void;
 	getMicrophoneInputId: () => Promise<string>;
 	setMicrophoneInputId: (inputId: string) => Promise<void>;
 	getMicrophonePermission: () => Promise<MicrophonePermissionSettings>;

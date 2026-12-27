@@ -37,6 +37,7 @@ interface MenuManagerCallbacks {
 	onTrayEnabledChange?: (enabled: boolean) => void;
 	getKeepAwake?: () => boolean;
 	onKeepAwakeChange?: (enabled: boolean) => void;
+	getMicrophoneMenu?: (language: string) => Electron.MenuItemConstructorOptions;
 	getSoundFeedbackEnabled?: () => boolean;
 	onSoundFeedbackEnabledChange?: (enabled: boolean) => void;
 	getFont?: () => AppFont;
@@ -291,6 +292,7 @@ export class Menu {
 						checked: this.callbacks.getSoundFeedbackEnabled?.() ?? false,
 						click: switchSoundFeedback,
 					},
+					...(this.callbacks.getMicrophoneMenu ? [this.callbacks.getMicrophoneMenu(this.currentLanguage)] : []),
 					{
 						label: m.theme,
 						submenu: [

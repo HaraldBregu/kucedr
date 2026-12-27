@@ -1,4 +1,4 @@
-import { app, crashReporter, dialog, nativeTheme, shell } from 'electron';
+import { app, crashReporter, dialog, ipcMain, nativeTheme, shell } from 'electron';
 import { interruptRuns, removeOutputs } from './runs';
 import { guardQuit } from './bots/guard';
 import { quitHold } from './quit/held';
@@ -198,7 +198,7 @@ const trayManager = new Tray({
 					if (!navigator.mediaDevices?.enumerateDevices) return [];
 					const devices = await navigator.mediaDevices.enumerateDevices();
 					return devices
-						.filter((device) => device.kind === 'audioinput' && device.deviceId !== 'default' && device.deviceId !== 'communications')
+						.filter((device) => device.kind === 'audioinput' && device.deviceId && device.deviceId !== 'default' && device.deviceId !== 'communications')
 						.map((device, index) => ({ id: device.deviceId, label: device.label || 'Microphone ' + (index + 1) }));
 				})()`,
 				true
@@ -210,11 +210,12 @@ const trayManager = new Tray({
 	getMicrophoneInputId: () => getMicrophoneInputId(),
 	onMicrophoneInputChange: (inputId) => {
 		setMicrophoneInputId(inputId);
-		trayManager.updateContextMenu();
+		eventBus.emit('microphone:changed', { inputId });
 	},
 });
 
 const menuManager = new Menu({
+	getMicrophoneMenu: (language) => trayManager.microphoneMenu(language),
 	onLanguageChange: (lng) => {
 		setStoredLanguage(lng as AppLanguage);
 		trayManager.updateLanguage(lng);
@@ -286,6 +287,16 @@ const menuManager = new Menu({
 		nativeTheme.themeSource = theme;
 		eventBus.emit('theme:changed', {});
 	},
+});
+ipcMain.on(AppChannels.refreshMicrophones, async (event) => {
+	if (event.sender !== mainWindow.getWindow()?.webContents) return;
+	await trayManager.refreshMicrophoneInputs();
+	menuManager.create();
+});
+eventBus.on('microphone:changed', () => {
+	menuManager.create();
+	trayManager.updateContextMenu();
+	eventBus.broadcast(AppChannels.microphoneInputChanged, getMicrophoneInputId());
 });
 lockChanged.on('change', () => menuManager.create());
 app.on('browser-window-focus', () => menuManager.create());

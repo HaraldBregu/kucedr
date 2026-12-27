@@ -33,6 +33,21 @@ describe('application menu', () => {
 		jest.clearAllMocks();
 	});
 
+	it('provides microphone selection under Settings even without a visible tray', () => {
+		const build = ElectronMenu.buildFromTemplate as jest.Mock;
+		build.mockImplementation((template: MenuEntry[]) => template);
+		const click = jest.fn();
+		new Menu({
+			onLanguageChange: jest.fn(),
+			onNewWindow: jest.fn(),
+			getMicrophoneMenu: () => ({ id: 'microphone', submenu: [{ label: 'USB', click }] }),
+		}).create();
+		const template = build.mock.calls.at(-1)?.[0] as MenuEntry[];
+		const settings = template.find((entry) => entry.label === 'Settings');
+		settings?.submenu?.find((entry) => entry.id === 'microphone')?.submenu?.[0].click?.();
+		expect(click).toHaveBeenCalledTimes(1);
+	});
+
 	it('avoids duplicating the native macOS full screen toggle', () => {
 		const buildFromTemplate = ElectronMenu.buildFromTemplate as jest.Mock;
 		buildFromTemplate.mockImplementation((template: MenuEntry[]) => template);
