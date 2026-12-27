@@ -46,7 +46,7 @@ export function Window(): ReactElement {
 			<div data-slot="split-pane-sidebar" data-state="expanded" className="flex h-full bg-sidebar text-sidebar-foreground">
 				<aside
 					aria-label={t('bots.title', 'Bots')}
-					className="flex w-72 shrink-0 flex-col"
+					className="m-2 flex w-[17rem] shrink-0 flex-col overflow-clip rounded-2xl border border-sidebar-border/60 bg-background/50 shadow-sm"
 				>
 					<List selected={open?.bot.id} onSelect={select} onLoaded={loaded} />
 				</aside>

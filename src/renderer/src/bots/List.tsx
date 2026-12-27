@@ -156,17 +156,27 @@ export function List({
 	return (
 		<>
 			<header
-				className={cn('flex h-12 shrink-0 items-center justify-end pr-2', IS_MAC ? 'pl-20' : 'pl-3')}
+				className={cn('flex shrink-0 items-center gap-2 px-2 pb-2', IS_MAC ? 'pt-10' : 'pt-2')}
 				style={{ WebkitAppRegion: 'drag' } as CSSProperties}
 			>
+				<div className="relative min-w-0 flex-1" style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}>
+					<Search className="pointer-events-none absolute top-1/2 left-2.5 z-10 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+					<Input
+						type="search"
+						value={query}
+						placeholder={t('common.search', 'Search')}
+						aria-label={t('common.search', 'Search')}
+						className="h-9 rounded-full border-transparent bg-sidebar-accent pl-8 focus-visible:ring-2 focus-visible:ring-sidebar-ring [&::-webkit-search-cancel-button]:hidden"
+						onChange={(event) => setQuery(event.target.value)}
+					/>
+				</div>
 				<Tooltip>
 					<TooltipTrigger
 						render={
 							<Button
 								type="button"
-								variant="ghost"
 								size="icon"
-								className="size-8 rounded-full"
+								className="h-9 w-16 shrink-0 rounded-full bg-blue-600 text-white hover:bg-blue-700"
 								style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}
 								aria-label={t('bots.new', 'New bot')}
 								onClick={() => {
@@ -174,24 +184,13 @@ export function List({
 									setEditing(true);
 								}}
 							>
-								<Plus className="size-4" strokeWidth={1.8} />
+								<Plus className="size-5" strokeWidth={1.8} />
 							</Button>
 						}
 					/>
 					<TooltipContent side="bottom">{t('bots.new', 'New bot')}</TooltipContent>
 				</Tooltip>
 			</header>
-			<div className="relative mx-2 mb-2">
-				<Search className="pointer-events-none absolute top-1/2 left-2.5 z-10 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-				<Input
-					type="search"
-					value={query}
-					placeholder={t('common.search', 'Search')}
-					aria-label={t('common.search', 'Search')}
-					className="h-9 pl-8 [&::-webkit-search-cancel-button]:hidden"
-					onChange={(event) => setQuery(event.target.value)}
-				/>
-			</div>
 			{error && (
 				<p role="alert" className="px-4 pb-1 text-xs text-destructive">
 					{error}
@@ -214,7 +213,7 @@ export function List({
 							<ChevronRight className="ml-auto size-3.5 shrink-0 transition-transform group-data-[panel-open]/workspace:rotate-90" aria-hidden="true" />
 						</CollapsibleTrigger>
 						<CollapsibleContent>
-						<ul className="flex flex-col gap-0.5">
+						<ul className="flex flex-col gap-1">
 						{group.map((item) => {
 							const { bot, chats } = item;
 							const count = running(bot, chats);
@@ -227,14 +226,14 @@ export function List({
 										type="button"
 										aria-current={bot.id === selected}
 										className={cn(
-											'flex w-full min-w-0 items-center gap-2.5 rounded-lg p-2 text-left outline-none transition-colors hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring',
-											bot.id === selected && 'bg-sidebar-accent'
+											'flex w-full min-w-0 items-center gap-3 rounded-xl px-2 py-1.5 text-left outline-none transition-colors hover:bg-sidebar-accent/60 focus-visible:ring-2 focus-visible:ring-sidebar-ring',
+											bot.id === selected && 'bg-sidebar-accent hover:bg-sidebar-accent'
 										)}
 										onClick={() => void open(item)}
 									>
-										<BotAvatarView avatar={bot.avatar} className="size-10 shrink-0" />
+										<BotAvatarView avatar={bot.avatar} className="size-9 shrink-0" />
 										<span className="grid min-w-0 flex-1 gap-0.5">
-											<span className="flex items-baseline gap-2">
+											<span className="flex min-w-0 items-baseline gap-2">
 												<span className="truncate text-sm font-medium">{bot.name}</span>
 												{newest(item) && <span className="ml-auto shrink-0 text-xs text-muted-foreground">{ago(latest(item), i18n.language)}</span>}
 											</span>
