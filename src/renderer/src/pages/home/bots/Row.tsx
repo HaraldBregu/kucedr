@@ -14,6 +14,7 @@ export function BotRow({
 	onKeyDown,
 	expanded,
 	selected,
+	current,
 	dense,
 }: {
 	readonly icon?: LucideIcon;
@@ -26,6 +27,7 @@ export function BotRow({
 	readonly onKeyDown?: (event: KeyboardEvent) => void;
 	readonly expanded?: boolean;
 	readonly selected?: boolean;
+	readonly current?: boolean;
 	// No side padding of its own, for the bots window sidebar, whose container pads it.
 	readonly dense?: boolean;
 }): ReactElement {
@@ -39,7 +41,8 @@ export function BotRow({
 			onKeyDown={onKeyDown}
 			aria-expanded={expanded}
 			aria-pressed={selected || undefined}
-			className={cn('group/row flex w-full gap-3 text-left', dense ? 'rounded-md' : 'pl-3', onClick && 'outline-none hover:bg-muted focus-visible:bg-muted', selected && 'bg-muted ring-1 ring-inset ring-ring')}
+			aria-current={current || undefined}
+			className={cn('group/row flex w-full gap-3 text-left', dense ? 'rounded-md' : 'pl-3', onClick && 'outline-none hover:bg-muted focus-visible:bg-muted', selected && 'bg-muted ring-1 ring-inset ring-ring', current && 'bg-sidebar-accent hover:bg-sidebar-accent')}
 		>
 			{Icon && <Icon className="mt-3.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
 			{below ? (

@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useState, type CSSProperties, type ReactElement } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronRight, Play, Plus, Square, Trash2 } from 'lucide-react';
+import { ChevronRight, CircleAlert, Play, Plus, Square, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot } from '@shared/bot';
 import { useNavigate } from 'react-router-dom';
-import { SPLIT_ITEM_CLASS } from '@/components/app/base/page';
 import { Collapse } from '@/components/app/Collapse';
 import { Resize } from '@/components/app/Resize';
 import { TextShimmer } from '@/components/prompt-kit/text-shimmer';
@@ -15,10 +14,11 @@ import { useChatSession } from '@/contexts/chat-session';
 import type { Task } from '@/hooks/tasks';
 import { useWidth } from '@/hooks/width';
 import { cn } from '@/lib/utils';
+import { ago } from '@/pages/home/bots/ago';
 import { BotRow } from '@/pages/home/bots/Row';
 import { BotSection } from '@/pages/home/bots/Section';
 import { describeTrigger } from '@/pages/home/bots/triggers/describe';
-import { Rows } from '@/pages/home/Rows';
+import { taskIcon } from './icon';
 import { taskStart } from './start';
 
 export function TasksPanel({
@@ -30,7 +30,7 @@ export function TasksPanel({
 	readonly onPick: (id: string) => void;
 	readonly onThread: (sessionId: string | undefined) => void;
 }): ReactElement | null {
-	const { t } = useTranslation();
+	const { t, i18n } = useTranslation();
 	const navigate = useNavigate();
 	const { confirm, dialog } = useConfirmation();
 	const { sessionId, setSessionId } = useChatSession();
@@ -91,6 +91,31 @@ export function TasksPanel({
 	const starts = (task: Task): string => describeTrigger(taskStart(task), bots, t, own);
 	const runLabel = (task: Task): string => (task.running ? t('settings.cron.actions.stop') : t('settings.cron.actions.run'));
 	const chevron = <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />;
+	const failed = (task: Task): boolean => !task.running && Boolean(task.disarmed || task.lastRun?.error);
+	const note = (task: Task): string =>
+		state(task) || (task.lastRun ? t('activity.tasks.lastRun', { time: ago(Date.parse(task.lastRun.at), i18n.language) }) : t('activity.tasks.neverRun'));
+	const remove = (task: Task): void =>
+		void confirm({ title: task.name, description: t('settings.cron.actions.confirmRemove', { id: task.id }) }).then((confirmed) => {
+			if (confirmed) act(() => window.tasks.delete(task.id));
+		});
+	const menu = (task: Task): void =>
+		void window.win
+			.showContextMenu([
+				{ id: 'run', label: runLabel(task) },
+				{ id: 'enable', label: task.enabled ? t('settings.cron.actions.disable') : t('settings.cron.actions.enable') },
+				{ type: 'separator' },
+				{ id: 'edit', label: t('settings.cron.form.editTitle') },
+				{ id: 'details', label: t('settings.cron.detailsTitle') },
+				{ type: 'separator' },
+				{ id: 'delete', label: t('settings.cron.actions.remove') },
+			])
+			.then((action) => {
+				if (action === 'run') toggle(task);
+				if (action === 'enable') act(() => window.tasks.setEnabled(task.id, !task.enabled));
+				if (action === 'edit') navigate(`/tasks/${encodeURIComponent(task.id)}/edit`);
+				if (action === 'details') navigate(`/settings/tasks/${encodeURIComponent(task.id)}/detail`);
+				if (action === 'delete') remove(task);
+			});
 	const collapse = (
 		<Collapse
 			label={t('navigationBar.backgroundTasksToggle', 'Toggle tasks sidebar')}
@@ -124,7 +149,7 @@ export function TasksPanel({
 			<div className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-2.5 pb-4 [&>*]:shrink-0">
 				<BotSection
 					id="task-list"
-					bare
+					bare={!tasks?.length}
 					title={t('settings.tabs.taskScheduler')}
 					action={
 						<Button
@@ -146,49 +171,34 @@ export function TasksPanel({
 					)}
 					{tasks?.length === 0 && <p className="px-3 py-1 text-xs text-muted-foreground">{t('settings.cron.emptyDescription')}</p>}
 					<nav aria-label={t('settings.tabs.taskScheduler')}>
-						<Rows
-							items={tasks ?? []}
-							row={(task) => {
-								const current = task.id === selected?.id;
-								return (
-									<li key={task.id} className="group/item relative flex min-w-0 items-center">
-										<button
-											type="button"
-											aria-current={current ? 'true' : undefined}
-											className={cn(
-												SPLIT_ITEM_CLASS,
-												'h-7 min-w-0 flex-1 px-3 text-sidebar-foreground/70 group-hover/item:bg-sidebar-accent',
-												current && 'font-medium text-sidebar-foreground'
-											)}
-											onClick={() => onPick(task.id)}
-										>
-											{task.running ? (
-												<TextShimmer duration={2} className="truncate" style={shimmer}>
-													{task.name}
-												</TextShimmer>
-											) : (
-												<span className="truncate">{task.name}</span>
-											)}
-											<span className="ml-auto shrink-0 pl-2 text-xs font-normal text-muted-foreground">
-												{state(task) || starts(task)}
-											</span>
-										</button>
-										<div className="absolute right-1 flex bg-sidebar-accent opacity-0 group-hover/item:opacity-100 focus-within:opacity-100 before:pointer-events-none before:absolute before:inset-y-0 before:right-full before:w-6 before:bg-linear-to-l before:from-sidebar-accent before:to-transparent">
-											<Button
-												type="button"
-												variant="ghost"
-												size="icon-xs"
-												aria-label={`${runLabel(task)} ${task.name}`}
-												title={runLabel(task)}
-												onClick={() => toggle(task)}
-											>
-												{task.running ? <Square /> : <Play />}
-											</Button>
-										</div>
-									</li>
-								);
-							}}
-						/>
+						{(tasks ?? []).map((task) => (
+							<BotRow
+								key={task.id}
+								icon={taskIcon(taskStart(task))}
+								current={task.id === selected?.id}
+								title={
+									task.running ? (
+										<TextShimmer duration={2} className="line-clamp-1" style={shimmer}>
+											{task.name}
+										</TextShimmer>
+									) : (
+										<span className={cn('line-clamp-1', !task.enabled && 'text-muted-foreground')}>{task.name}</span>
+									)
+								}
+								hint={
+									<span className="line-clamp-1">
+										{starts(task)} · <span className={cn(failed(task) && 'text-destructive')}>{note(task)}</span>
+									</span>
+								}
+								onClick={() => onPick(task.id)}
+								onContextMenu={(event) => {
+									event.preventDefault();
+									menu(task);
+								}}
+							>
+								{failed(task) && <CircleAlert className="size-4 shrink-0 text-destructive" aria-hidden="true" />}
+							</BotRow>
+						))}
 					</nav>
 				</BotSection>
 				{selected && (
@@ -248,11 +258,7 @@ export function TasksPanel({
 						<div className="overflow-hidden rounded-xl bg-muted/50">
 							<BotRow
 								title={<span className="text-destructive">{t('settings.cron.actions.remove')}</span>}
-								onClick={() =>
-									void confirm({ title: selected.name, description: t('settings.cron.actions.confirmRemove', { id: selected.id }) }).then((confirmed) => {
-										if (confirmed) act(() => window.tasks.delete(selected.id));
-									})
-								}
+								onClick={() => remove(selected)}
 							>
 								<Trash2 className="size-4 shrink-0 text-destructive" aria-hidden="true" />
 							</BotRow>
