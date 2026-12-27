@@ -3807,6 +3807,8 @@
 		"home": "Home",
 		"workspace": "Workspace",
 		"newChat": "Nuova Chat",
+		"backgroundTasks": "Attività in background",
+		"backgroundTasksDescription": "Le attività che l'assistente esegue da solo, a orari stabiliti o quando le avvii. Ogni bot ha le proprie attività in background nelle sue impostazioni.",
 		"openLocation": "Apri posizione",
 		"search": "Cerca",
 		"find": "Trova",
