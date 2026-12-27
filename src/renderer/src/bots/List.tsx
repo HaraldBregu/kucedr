@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactElement } from 'react';
-import { ChevronRight, Folder, LoaderCircle, Pause, Plus, Search } from 'lucide-react';
+import { ChevronRight, Folder, Plus, Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot, BotChats } from '@shared/bot';
 import { DEFAULT_WORKSPACE } from '@shared/workspaces_types';
-import { BotAvatarView } from '@/components/app/bots/avatar';
-import { TextShimmer } from '@/components/prompt-kit/text-shimmer';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Input } from '@/components/ui/input';
@@ -13,12 +11,10 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { cn } from '@/lib/utils';
 import { BotEdit } from '@/pages/home/bots/Edit';
 import { BotRow } from '@/pages/home/bots/Row';
-import { ago } from '@/pages/home/bots/ago';
-import { running } from '@/pages/home/bots/running';
+import { BotItem } from '@/pages/home/bots/Item';
 import { newChat } from '@/pages/home/bots/start';
 import { readDraftAttachments } from '@/pages/home/attachments/read';
 import { readDraft } from '@/pages/home/draft/read';
-import { describeSchedule } from '@/pages/settings/pages/tasks/schedule';
 import { active } from '@/spaces/active';
 import { useWorkspaces } from './spaces';
 import { APP_EVENTS } from '@/lib/events';
@@ -53,7 +49,7 @@ export function List({
 	readonly onSelect: (bot: Bot, sessionId: string) => void;
 	readonly onLoaded: (list: BotChats[]) => void;
 }): ReactElement {
-	const { t, i18n } = useTranslation();
+	const { t } = useTranslation();
 	const [items, setItems] = useState<BotChats[]>([]);
 	const [query, setQuery] = useState('');
 	const [editing, setEditing] = useState(false);
@@ -214,60 +210,20 @@ export function List({
 							<ChevronRight className="ml-auto size-3.5 shrink-0 transition-transform group-data-[panel-open]/workspace:rotate-90" aria-hidden="true" />
 						</CollapsibleTrigger>
 						<CollapsibleContent>
-						<ul className="flex flex-col gap-0.5">
-						{group.map((item) => {
-							const { bot, chats } = item;
-							const count = running(bot, chats);
-							const working = count > 0;
-							const failure = working ? undefined : bot.runs?.[0]?.error;
-							const scheduled = bot.tasks?.flatMap((task) => (task.trigger?.kind === 'schedule' ? [task.trigger.cron] : []))[0];
-							return (
-								<li key={bot.id}>
-									<button
-										type="button"
-										aria-current={bot.id === selected}
-										className={cn(
-											'flex w-full min-w-0 items-center gap-2.5 rounded-lg p-2 text-left outline-none transition-colors hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring',
-											bot.id === selected && 'bg-sidebar-accent'
-										)}
-										onClick={() => void open(item)}
-									>
-										<BotAvatarView avatar={bot.avatar} className="size-10 shrink-0" />
-										<span className="grid min-w-0 flex-1 gap-0.5">
-											<span className="flex items-baseline gap-2">
-												<span className="truncate text-sm font-medium">{bot.name}</span>
-												{newest(item) && <span className="ml-auto shrink-0 text-xs text-muted-foreground">{ago(latest(item), i18n.language)}</span>}
-											</span>
-											{working ? (
-												<TextShimmer duration={2} className="truncate text-sm" style={{ '--foreground': 'var(--sidebar-foreground)' } as CSSProperties}>
-													{bot.status?.task ?? t('bots.working', 'Working')}
-												</TextShimmer>
-											) : bot.paused ? (
-												<span className="flex min-w-0 items-center gap-1 text-sm text-muted-foreground">
-													<Pause className="size-3 shrink-0 fill-current" aria-hidden="true" />
-													<span className="truncate">{t('bots.paused', 'Paused')}</span>
-												</span>
-											) : failure ? (
-												<span className="truncate text-sm text-destructive" title={failure}>
-													{t('bots.failedShort', 'Last run failed')}
-												</span>
-											) : (
-												<span className="truncate text-sm text-muted-foreground">
-													{bot.detail?.trim() || newest(item)?.title?.trim() || (scheduled ? describeSchedule(scheduled, t) : t('bots.noChats', 'No chats yet'))}
-												</span>
-											)}
-										</span>
-										{working && (
-											<span className="flex shrink-0 items-center gap-1 text-xs tabular-nums text-amber-500" title={t('bots.sessionsRunning', '{{count}} sessions running', { count })}>
-												{count}
-												<LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
-											</span>
-										)}
-									</button>
-								</li>
-							);
-						})}
-						</ul>
+							<ul className="flex min-w-0 flex-col gap-0.5">
+								{group.map((item) => (
+									<li key={item.bot.id}>
+										<BotItem
+											bot={item.bot}
+											chats={item.chats}
+											latest={newest(item)}
+											waiting={item.chats.find((chat) => !chat.archived && chat.needs)?.needs}
+											active={item.bot.id === selected}
+											onClick={() => void open(item)}
+										/>
+									</li>
+								))}
+							</ul>
 						</CollapsibleContent>
 					</Collapsible>
 				))}

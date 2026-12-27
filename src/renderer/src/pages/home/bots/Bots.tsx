@@ -1,13 +1,12 @@
 import { useCallback, useContext, useEffect, useRef, useState, type ReactElement } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Check, ChevronRight, CircleAlert, LoaderCircle, Pause, Plus, Search, SlidersHorizontal, X } from 'lucide-react';
+import { Check, LoaderCircle, Plus, Search, SlidersHorizontal, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot, BotAvatar } from '@shared/bot';
 import type { AgentSessionSummary } from '@shared/agent_types';
 import { DEFAULT_WORKSPACE } from '@shared/workspaces_types';
 import { BotAvatarView } from '@/components/app/bots/avatar';
-import { TextShimmer } from '@/components/prompt-kit/text-shimmer';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { useConfirmation } from '@/components/ui/confirmation';
@@ -20,10 +19,9 @@ import { playSound } from '@/lib/sounds/play';
 import { useSpaces } from '@/spaces/context';
 import { cn } from '@/lib/utils';
 import { BotEdit } from './Edit';
-import { ago } from './ago';
+import { BotItem } from './Item';
 import { running } from './running';
 import { newChat } from './start';
-import { describeSchedule } from '../../settings/pages/tasks/schedule';
 import { APP_EVENTS } from '@/lib/events';
 
 const PREVIEWS: BotAvatar[] = [
@@ -35,7 +33,7 @@ const PREVIEWS: BotAvatar[] = [
 const ROW = 48;
 // The Bots section of the home sidebar: a row per bot, each opening its latest chat.
 export function Bots(): ReactElement {
-	const { t, i18n } = useTranslation();
+	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const location = useLocation();
 	const { confirm, dialog } = useConfirmation();
@@ -313,78 +311,20 @@ export function Bots(): ReactElement {
 			<ul className={cn('flex min-w-0 flex-col gap-0.5', shown.length > 3 && 'overflow-y-auto')} style={shown.length > 3 ? { maxHeight: height } : undefined}>
 					{shown.map((bot) => {
 						const list = chats[bot.id] ?? [];
-						const count = running(bot, list);
-						const working = count > 0;
-						const failure = working ? undefined : bot.runs?.[0]?.error;
-						const waiting = needs[bot.id];
-						const scheduled = bot.tasks?.flatMap((task) => (task.trigger?.kind === 'schedule' ? [task.trigger.cron] : []))[0];
 						return (
 							<li key={bot.id}>
-								<div
-									className={cn(
-										'group/item relative flex min-w-0 items-center rounded-lg transition-colors hover:bg-sidebar-accent',
-										list.some((chat) => chat.id === sessionId) && 'bg-sidebar-accent'
-									)}
-								>
-									<SidebarMenuButton
-										type="button"
-										size="lg"
-										tooltip={bot.name}
-										className="relative h-auto min-w-0 flex-1 gap-2 rounded-lg p-1.5 hover:bg-transparent hover:text-inherit group-data-[collapsible=icon]:justify-center"
-										onClick={() => openBot(bot)}
-										onContextMenu={(event) => {
-											event.preventDefault();
-											menu(bot);
-										}}
-									>
-										<BotAvatarView avatar={bot.avatar} className="size-8 shrink-0" />
-										<span className="grid min-w-0 flex-1 gap-0.5 group-data-[collapsible=icon]:hidden">
-											<span className="flex items-baseline gap-2">
-												<span className="truncate text-xs font-medium text-sidebar-foreground">{bot.name}</span>
-												{list[0] && (
-													<span className="ml-auto shrink-0 text-xs text-muted-foreground">
-														{ago(list[0].lastMessageAtMs ?? list[0].updatedAtMs ?? list[0].createdAtMs, i18n.language)}
-													</span>
-												)}
-											</span>
-											{/* What the bot is doing, that it is paused, how its last own run ended, its detail, its latest chat, or when it runs next. */}
-											{waiting ? (
-												<span className="flex min-w-0 items-center gap-1 text-xs text-amber-500" title={waiting.needs}>
-													<CircleAlert className="size-3 shrink-0" aria-hidden="true" />
-													<span className="truncate">{t('bots.needsYou', 'Needs you')}</span>
-												</span>
-											) : working ? (
-												<TextShimmer
-													duration={2}
-													className="truncate text-xs"
-													style={{ '--foreground': 'var(--muted-foreground)' } as React.CSSProperties}
-												>
-													{bot.status?.task ?? t('bots.working', 'Working')}
-												</TextShimmer>
-											) : bot.paused ? (
-												<span className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
-													<Pause className="size-3 shrink-0 fill-current" aria-hidden="true" />
-													<span className="truncate">{t('bots.paused', 'Paused')}</span>
-												</span>
-											) : failure ? (
-												<span className="truncate text-xs text-destructive" title={failure}>
-													{t('bots.failedShort', 'Last run failed')}
-												</span>
-											) : (
-												<span className="truncate text-xs text-muted-foreground">
-													{bot.detail?.trim() || list[0]?.title?.trim() || (scheduled ? describeSchedule(scheduled, t) : t('bots.noChats', 'No chats yet'))}
-												</span>
-											)}
-										</span>
-										{working && (
-											<span className="flex shrink-0 items-center gap-1 text-xs tabular-nums text-amber-500 group-data-[collapsible=icon]:absolute group-data-[collapsible=icon]:top-0 group-data-[collapsible=icon]:right-0 group-data-[collapsible=icon]:rounded-full group-data-[collapsible=icon]:bg-background" title={t('bots.sessionsRunning', '{{count}} sessions running', { count })}>
-												<span className="group-data-[collapsible=icon]:hidden">{count}</span>
-												<LoaderCircle className="size-4 animate-spin motion-reduce:animate-none group-data-[collapsible=icon]:size-3" aria-hidden="true" />
-											</span>
-										)}
-										<ChevronRight className="size-4 shrink-0 text-sidebar-foreground group-data-[collapsible=icon]:hidden" />
-									</SidebarMenuButton>
-									</div>
+								<BotItem
+									bot={bot}
+									chats={list}
+									latest={list[0]}
+									waiting={needs[bot.id]?.needs}
+									active={list.some((chat) => chat.id === sessionId)}
+									onClick={() => openBot(bot)}
+									onContextMenu={(event) => {
+										event.preventDefault();
+										menu(bot);
+									}}
+								/>
 							</li>
 						);
 					})}

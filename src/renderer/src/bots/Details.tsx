@@ -167,12 +167,14 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 					window.addEventListener('pointercancel', stop);
 				}}
 			/>
-			<div className="flex shrink-0 flex-col items-center gap-2 px-3 py-3 pt-12 text-center">
-				<BotAvatarView avatar={bot.avatar} className="size-16" />
-				<h2 className="text-sm font-medium">{bot.name}</h2>
-				{bot.detail?.trim() && <p className="text-sm text-muted-foreground">{bot.detail.trim()}</p>}
-			</div>
-			<div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-3 py-3 pt-1">
+			<div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-3 py-3">
+				<div className="flex items-start gap-2">
+					<BotAvatarView avatar={bot.avatar} className="size-8 shrink-0" />
+					<div className="min-w-0 flex-1 space-y-0.5 break-words">
+						<h2 className="text-xs font-medium text-sidebar-foreground">{bot.name}</h2>
+						{bot.detail?.trim() && <p className="text-xs text-muted-foreground">{bot.detail.trim()}</p>}
+					</div>
+				</div>
 				<div className="shrink-0">
 					<BotPause dense bot={bot} chats={chats} />
 				</div>
@@ -269,7 +271,11 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 								</div>
 							);
 						return (
-							<div key={chat.id} className="group/chat relative">
+							<div
+								key={chat.id}
+								aria-current={chat.id === sessionId}
+								className="group/chat relative -mx-1.5 rounded-lg px-1.5 hover:bg-sidebar-accent aria-current:bg-sidebar-accent"
+							>
 								<BotRow
 									dense
 									selected={selection.selected.has(chat.id)}
@@ -282,7 +288,7 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 										openMenu();
 									}}
 									title={
-										<span className="flex min-w-0 items-center gap-2">
+										<span className="flex min-w-0 items-center gap-2 text-xs">
 											{chat.needs ? <CircleAlert className="size-4 shrink-0 text-amber-500" aria-hidden="true" /> : <ChatIcon chat={chat} program={program} agents={agents} />}
 											{/* A chat at work shimmers, as in the main window's sidebar. */}
 											{chat.runStatus ? (
@@ -305,7 +311,7 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 										</span>
 									)}
 									{chat.program && (
-										<span className={cn('shrink-0 text-xs text-muted-foreground', pausable(chat) && 'group-focus-within/chat:invisible group-hover/chat:invisible')}>{agents.find((agent) => agent.id === chat.program)?.name ?? chat.program}</span>
+										<span className={cn('max-w-[30%] truncate text-xs text-muted-foreground', pausable(chat) && 'group-focus-within/chat:invisible group-hover/chat:invisible')}>{agents.find((agent) => agent.id === chat.program)?.name ?? chat.program}</span>
 									)}
 									<span className="shrink-0 text-xs text-muted-foreground group-focus-within/chat:invisible group-hover/chat:invisible">
 										{chat.paused ? t('bots.paused', 'Paused') : ago(chat.lastMessageAtMs ?? chat.updatedAtMs ?? chat.createdAtMs, i18n.language)}
