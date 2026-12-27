@@ -1,14 +1,13 @@
 import { useMemo, useRef, useState, type ReactElement } from 'react';
 import type { Editor } from '@tiptap/react';
-import { ArrowUp, Square } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import type { Bot } from '@shared/bot';
 import type { TerminalProgram } from '@shared/terminal';
 import { PromptEditor } from '@/components/prompt-editor';
-import { Button } from '@/components/ui/button';
+import { PromptSubmit } from '@/components/prompt-submit';
 import { ChatContainerContent, ChatContainerRoot, ChatContainerScrollAnchor } from '@/components/ui/chat-container';
-import { PromptInputAction, PromptInputActions } from '@/components/ui/prompt-input';
+import { PromptInputActions } from '@/components/ui/prompt-input';
 import { ScrollButton } from '@/components/ui/scroll-button';
 import { useChatSession } from '@/contexts/chat-session';
 import type { StickToBottomContext } from '@/hooks/use-stick-to-bottom';
@@ -102,11 +101,6 @@ export function Chat({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: (b
 					<RecorderError message={speech.error} actionLabel={speech.errorAction?.label} onAction={speech.errorAction?.action} />
 					{agent.harness ? null : <ActiveSkills skillIds={skillIds} disabled={agent.isLoading} onRemove={agent.unloadSkill} />}
 					<FollowUps followUps={agent.followUps} onRemove={agent.removeFollowUp} />
-					{files.attachments.length > 0 ? (
-						<div className="mb-2">
-							<AttachmentTray attachments={files.attachments} onRemove={files.remove} />
-						</div>
-					) : null}
 					<PromptEditor
 						placeholder={t('bots.message', { name: bot.name, defaultValue: 'Message {{name}}' })}
 						ariaLabel={t('bots.message', { name: bot.name, defaultValue: 'Message {{name}}' })}
@@ -133,47 +127,51 @@ export function Chat({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: (b
 						onVoiceConfirm={() => void speech.confirm()}
 						onFilesChange={files.add}
 						filesAccept={files.accept}
-						header={agent.replyTo ? <ReplyPreview name={bot.name} content={agent.replyTo.content} onCancel={agent.clearReply} /> : undefined}
-						belowContent={
-							<div className="flex items-center justify-between pt-0.5">
-								<div className="flex items-center gap-1.5">
-									{dictating ? null : (
-										<AttachmentButton
-											disabled={speech.busy || files.accept === ''}
-											disabledReason={files.accept === '' ? t('slash.noFiles', "This model doesn't accept files.") : undefined}
-											onLibrarySelect={() => setLibrary(true)}
-											className="size-7 rounded-md"
-										/>
+						header={agent.replyTo || files.attachments.length > 0 ? (
+							<>
+								{agent.replyTo ? <ReplyPreview name={bot.name} content={agent.replyTo.content} onCancel={agent.clearReply} /> : null}
+								{files.attachments.length > 0 ? <AttachmentTray attachments={files.attachments} onRemove={files.remove} /> : null}
+							</>
+						) : undefined}
+						leadingAction={
+							<div className="flex items-center gap-1.5">
+								{dictating ? null : (
+									<AttachmentButton
+										disabled={speech.busy || files.accept === ''}
+										disabledReason={files.accept === '' ? t('slash.noFiles', "This model doesn't accept files.") : undefined}
+										onLibrarySelect={() => setLibrary(true)}
+									/>
+								)}
+								<Microphone disabled={speech.busy} />
+							</div>
+						}
+						footerContent={
+							<div className="flex min-w-0 items-center gap-1">
+								<div className="flex min-w-0 items-center text-xs text-muted-foreground">
+									{bot.harness ? (
+										<Controls bot={bot} harness={bot.harness} onSaved={onSaved} input={agent.input} onInput={agent.setInput} />
+									) : (
+										<Model sessionId={sessionId} onContext={setModel} compact />
 									)}
-									<Microphone disabled={speech.busy} />
 								</div>
-								<div className="flex min-w-0 items-center gap-1">
-									<div className="flex min-w-0 items-center text-xs text-muted-foreground">
-										{bot.harness ? (
-											<Controls bot={bot} harness={bot.harness} onSaved={onSaved} input={agent.input} onInput={agent.setInput} />
-										) : (
-											<Model sessionId={sessionId} onContext={setModel} compact />
-										)}
-									</div>
-									{model?.modelId ? (
-										<Usage
-											className="h-7 rounded-md hover:bg-transparent"
-											ringOnly
-											providerId={model.providerId}
-											modelId={model.modelId}
-											contextWindow={model.contextWindow}
-											messages={agent.chatState.messages}
-											draft={agent.input}
-											hasAttachments={files.attachments.length > 0}
-										/>
-									) : null}
-								</div>
+								{model?.modelId ? (
+									<Usage
+										className="h-7 rounded-md hover:bg-transparent"
+										ringOnly
+										providerId={model.providerId}
+										modelId={model.modelId}
+										contextWindow={model.contextWindow}
+										messages={agent.chatState.messages}
+										draft={agent.input}
+										hasAttachments={files.attachments.length > 0}
+									/>
+								) : null}
 							</div>
 						}
 						wrapperClassName="max-w-none"
 						detachedControls
 						className="w-full"
-						inputClassName="min-h-14 rounded-xl px-2"
+
 						trailingAction={
 							<PromptInputActions className="justify-end gap-1.5">
 								<VoiceButton
@@ -183,27 +181,10 @@ export function Chat({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: (b
 									mode={speech.buttonMode}
 									className="size-8 rounded-full [&_svg]:size-4"
 								/>
-								{agent.isLoading && (
-									<PromptInputAction tooltip={t('composer.stop', 'Stop generation')}>
-										<Button type="button" variant="ghost" size="icon" className="size-8 rounded-full" aria-label={t('composer.stop', 'Stop generation')} onClick={agent.stopResponse}>
-											<Square className="size-4 fill-current" />
-										</Button>
-									</PromptInputAction>
-								)}
-								{(agent.input.trim() || (!agent.isLoading && files.attachments.length > 0)) && (
-									<PromptInputAction tooltip={t('composer.send', 'Send message')} showTooltipWhenDisabled>
-										<Button
-											type="button"
-											variant="ghost"
-											size="icon"
-											className="size-8 rounded-full"
-											aria-label={t('composer.send', 'Send message')}
-											onClick={submit}
-										>
-											<ArrowUp className="size-5" />
-										</Button>
-									</PromptInputAction>
-								)}
+								{agent.isLoading ? <PromptSubmit isLoading onAction={agent.stopResponse} /> : null}
+								{!agent.isLoading || agent.input.trim() ? (
+									<PromptSubmit isLoading={false} disabled={!agent.input.trim() && !files.attachments.length} onAction={submit} />
+								) : null}
 							</PromptInputActions>
 						}
 					/>

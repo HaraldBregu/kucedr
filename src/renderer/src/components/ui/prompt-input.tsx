@@ -66,8 +66,6 @@ export type PromptInputProps = {
 	actions?: React.ReactNode;
 	trailingAction?: React.ReactNode;
 	footerContent?: React.ReactNode;
-	belowContent?: React.ReactNode;
-	singleLine?: boolean;
 	detachedControls?: boolean;
 	disabled?: boolean;
 	textareaRef?: React.RefObject<HTMLTextAreaElement | null>;
@@ -323,8 +321,6 @@ function PromptInput({
 	actions,
 	trailingAction,
 	footerContent,
-	belowContent,
-	singleLine = false,
 	detachedControls = false,
 	disabled = false,
 	textareaRef: externalTextareaRef,
@@ -382,7 +378,7 @@ function PromptInput({
 
 	const handleClick: React.MouseEventHandler<HTMLDivElement> = (e) => {
 		onClick?.(e);
-		if (!e.defaultPrevented) {
+		if (!e.defaultPrevented && !(e.target as Element).closest('button, input, [role="menu"]')) {
 			textareaRef.current?.focus();
 		}
 	};
@@ -480,8 +476,7 @@ function PromptInput({
 											{detached ? (
 												<PromptInputField
 													header={header}
-													className={cn(!singleLine && 'min-h-[98px]', inputClassName)}
-													singleLine={singleLine}
+													className={inputClassName}
 													controls={
 														<PromptInputControls
 														leadingAction={isDictationMode ? undefined : leadingAction}
@@ -505,7 +500,6 @@ function PromptInput({
 														fillActions={isDictationMode}
 													/>
 											}
-												expanded={!detached && isPromptExpanded}
 												>
 													{children}
 												</PromptInputField>
@@ -599,7 +593,6 @@ function PromptInput({
 								</div>
 							</div>
 						</motion.div>
-						{belowContent}
 					</div>
 				) : (
 					<div

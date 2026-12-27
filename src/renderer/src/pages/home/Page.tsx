@@ -492,7 +492,6 @@ function PageContent(): ReactElement {
 				disabled={attachmentDisabled || filesAccept === ''}
 				disabledReason={filesAccept === '' ? t('slash.noFiles', "This model doesn't accept files.") : undefined}
 				onLibrarySelect={() => setLibraryPickerOpen(true)}
-				className="size-7 rounded-md"
 			/>
 		);
 
@@ -560,11 +559,6 @@ function PageContent(): ReactElement {
 				/>
 				{coder ? null : <ActiveSkills skillIds={activeSkillIds} disabled={agent.isLoading} onRemove={agent.unloadSkill} />}
 				<FollowUps followUps={agent.followUps} onRemove={agent.removeFollowUp} />
-				{attachments.length > 0 ? (
-					<div className="mb-2">
-						<AttachmentTray attachments={attachments} onRemove={removeAttachment} />
-					</div>
-				) : null}
 				<div data-slot="home-composer-container" className="relative flex flex-col bg-background">
 					<div className="pointer-events-none absolute inset-x-0 bottom-full h-12 bg-gradient-to-b from-transparent to-background" />
 					<PromptEditor
@@ -583,33 +577,34 @@ function PageContent(): ReactElement {
 						onSubmit={() => void submitPrompt()}
 						textareaRef={agent.inputRef}
 						onEditorReady={setEditor}
-						header={
-							agent.replyTo ? (
-								<ReplyPreview name={(agent.bot ?? startedBot)?.name} content={agent.replyTo.content} onCancel={agent.clearReply} />
-							) : undefined
+						header={agent.replyTo || attachments.length > 0 ? (
+							<>
+								{agent.replyTo ? <ReplyPreview name={(agent.bot ?? startedBot)?.name} content={agent.replyTo.content} onCancel={agent.clearReply} /> : null}
+								{attachments.length > 0 ? <AttachmentTray attachments={attachments} onRemove={removeAttachment} /> : null}
+							</>
+						) : undefined}
+						leadingAction={
+							<div className="flex items-center gap-1.5">
+								{attachmentButton}
+								<Microphone disabled={voiceBusy} />
+							</div>
 						}
-						belowContent={
-								<div className="flex items-center justify-between pt-0.5">
-									<div className="flex items-center gap-1.5">
-										{attachmentButton}
-										<Microphone disabled={voiceBusy} />
-									</div>
-									<div className="flex min-w-0 items-center gap-1">
-										{modelSelect}
-										{modelContext?.modelId && !modelContext.harness ? (
-											<Usage
-												className="h-7 rounded-md hover:bg-transparent"
-												ringOnly
-												providerId={modelContext.providerId}
-												modelId={modelContext.modelId}
-												contextWindow={modelContext.contextWindow}
-												messages={agent.chatState.messages}
-												draft={agent.input}
-												hasAttachments={attachments.length > 0}
-											/>
-										) : null}
-									</div>
-								</div>
+						footerContent={
+							<div className="flex min-w-0 items-center gap-1">
+								{modelSelect}
+								{modelContext?.modelId && !modelContext.harness ? (
+									<Usage
+										className="h-7 rounded-md hover:bg-transparent"
+										ringOnly
+										providerId={modelContext.providerId}
+										modelId={modelContext.modelId}
+										contextWindow={modelContext.contextWindow}
+										messages={agent.chatState.messages}
+										draft={agent.input}
+										hasAttachments={attachments.length > 0}
+									/>
+								) : null}
+							</div>
 						}
 						voiceMode={voiceMode === 'dictation' ? voiceMode : null}
 						voiceElapsedMs={activeVoiceElapsedMs}
@@ -626,14 +621,15 @@ function PageContent(): ReactElement {
 						wrapperClassName="max-w-none"
 						detachedControls
 						className="w-full"
-						inputClassName="rounded-xl px-2"
+
 						trailingAction={
 							<PromptInputActions className="justify-end gap-1.5">
-								{agent.input.trim() ? <Talk disabled={voiceBusy} /> : null}
+								<Talk disabled={voiceBusy} />
 								{voiceButton}
-								{agent.input.trim() ? null : <Talk disabled={voiceBusy} />}
-								{agent.isLoading && agent.input.trim() ? <PromptSubmit isLoading onAction={agent.stopResponse} /> : null}
-								{agent.isLoading || agent.input.trim() || attachments.length > 0 ? <PromptSubmit isLoading={agent.isLoading && !agent.input.trim()} onAction={() => void submitPrompt()} /> : null}
+								{agent.isLoading ? <PromptSubmit isLoading onAction={agent.stopResponse} /> : null}
+								{!agent.isLoading || agent.input.trim() ? (
+									<PromptSubmit isLoading={false} disabled={!agent.input.trim() && !attachments.length} onAction={() => void submitPrompt()} />
+								) : null}
 							</PromptInputActions>
 						}
 					/>

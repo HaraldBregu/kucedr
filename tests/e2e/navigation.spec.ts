@@ -916,7 +916,7 @@ test('the empty home state and composer use the intended spacing', async () => {
 	const editor = page.getByRole('textbox', { name: 'Message your assistant' });
 	const editorArea = editor.locator('xpath=..');
 	const composer = editor.locator('xpath=ancestor::*[@data-expanded][1]');
-	const field = page.locator('[data-slot="prompt-input-field"]');
+	const field = composer.locator('[data-slot="input-group"]');
 	const controls = page.locator('[data-slot="prompt-input-controls"]');
 	const controlButtons = page.locator('[data-slot="prompt-input-control-buttons"]');
 	const attachmentButton = page.getByRole('button', { name: 'Add attachment' });
@@ -925,19 +925,17 @@ test('the empty home state and composer use the intended spacing', async () => {
 	const modelButton = page.getByRole('button', { name: 'Change model' });
 
 	await expect(field).toHaveCSS('min-height', '98px');
-	await expect(field).toHaveCSS('padding-right', '8px');
 	await expect(editorArea).toHaveCSS('min-height', '24px');
-	await expect(field).toHaveCSS('border-radius', '16px');
 	await expect(composer).toHaveCSS('border-radius', '24px');
 	await expect(controls).toBeVisible();
 	await expect(controlButtons).toHaveCSS('display', 'flex');
 	await expect(controls.getByRole('status', { name: 'Kucedr is responding' })).toHaveCount(0);
 	expect(await controls.evaluate((element) => element.parentElement?.dataset.slot)).toBe(
-		'prompt-input-field'
+		'input-group-addon'
 	);
-	await expect(controls.getByRole('button', { name: 'Add attachment' })).toHaveCount(0);
-	await expect(attachmentButton).toHaveCSS('width', '28px');
-	await expect(attachmentButton).toHaveCSS('height', '28px');
+	await expect(controls.getByRole('button', { name: 'Add attachment' })).toBeVisible();
+	await expect(attachmentButton).toHaveCSS('width', '32px');
+	await expect(attachmentButton).toHaveCSS('height', '32px');
 	await expect(attachmentButton.locator('svg')).toHaveCSS('width', '16px');
 	await expect(controls.getByText('Auto', { exact: true })).toHaveCount(0);
 	await expect(modelButton).toContainText('test-model');
@@ -945,7 +943,7 @@ test('the empty home state and composer use the intended spacing', async () => {
 	await expect(modelButton).toHaveCSS('height', '28px');
 	await expect(modelButton).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
 	await expect(composer).toHaveAttribute('data-expanded', 'false');
-	await expect(sendButton).toHaveCount(0);
+	await expect(sendButton).toBeDisabled();
 	await expect(field.getByRole('button', { name: 'Start Voice' })).toHaveCount(0);
 	await expect(transcriptionButton).toHaveCSS('width', '32px');
 	await expect(transcriptionButton).toHaveCSS('height', '32px');
@@ -955,8 +953,14 @@ test('the empty home state and composer use the intended spacing', async () => {
 	expect(fieldBounds && transcriptionBounds && attachmentBounds).toBeTruthy();
 	expect(transcriptionBounds!.y).toBeGreaterThanOrEqual(fieldBounds!.y);
 	expect(transcriptionBounds!.y).toBeGreaterThan(fieldBounds!.y + fieldBounds!.height / 2);
-	expect(attachmentBounds!.y).toBeGreaterThanOrEqual(fieldBounds!.y + fieldBounds!.height);
+	expect(attachmentBounds!.y).toBeCloseTo(transcriptionBounds!.y, 0);
 	expect((await modelButton.boundingBox())!.x).toBeGreaterThan(attachmentBounds!.x);
+	await editor.pressSequentially('/create_t');
+	await expect(page.getByRole('option', { name: /create_task/ })).toBeVisible();
+	await editor.press('Enter');
+	await expect(editor).toContainText('/create_task');
+	await expect(editor).toBeFocused();
+	await editor.fill('');
 	await editor.pressSequentially('Hello');
 	await expect(editor).toContainText('Hello');
 	// The composer keeps its fixed height — typing must not resize or reflow it.
@@ -970,10 +974,6 @@ test('the empty home state and composer use the intended spacing', async () => {
 	expect(sendBounds!.y).toBeGreaterThanOrEqual(fieldBounds!.y);
 	expect(filledTranscriptionBounds!.x).toBeLessThan(sendBounds!.x);
 	await expect(field).toHaveCSS('min-height', '98px');
-	await expect(field).toHaveCSS('padding-top', '16px');
-	await expect(field).toHaveCSS('padding-bottom', '8px');
-	await expect(field).toHaveCSS('padding-right', '8px');
-	await expect(field).toHaveCSS('border-radius', '16px');
 	const filledFieldBounds = await field.boundingBox();
 	const filledEditorBounds = await editor.boundingBox();
 	expect(filledFieldBounds && filledEditorBounds).toBeTruthy();
@@ -981,9 +981,8 @@ test('the empty home state and composer use the intended spacing', async () => {
 	expect(filledEditorBounds!.y - filledFieldBounds!.y).toBeLessThan(20);
 	await editor.fill('');
 	await expect(composer).toHaveAttribute('data-expanded', 'false');
-	await expect(sendButton).toHaveCount(0);
+	await expect(sendButton).toBeDisabled();
 	await expect(field).toHaveCSS('min-height', '98px');
-	await expect(field).toHaveCSS('padding-right', '8px');
 	await modelButton.click();
 	const modelMenu = page.getByRole('menu', { name: 'Change model' });
 	const modelPopover = modelMenu.locator('xpath=..');

@@ -2,7 +2,7 @@ import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowUp, Square } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Button } from '@/components/ui/button';
+import { InputGroupButton } from '@/components/ui/input-group';
 import { PromptInputAction } from '@/components/ui/prompt-input';
 
 export function PromptSubmit({
@@ -25,11 +25,11 @@ export function PromptSubmit({
 
 	return (
 		<PromptInputAction tooltip={label}>
-			<Button
+			<InputGroupButton
 				type="button"
 				variant="default"
-				size="icon"
-				className="size-8 overflow-hidden rounded-full bg-foreground text-background hover:bg-foreground/90"
+				size="icon-sm"
+				className="overflow-hidden rounded-full"
 				aria-label={label}
 				disabled={disabled}
 				onClick={onAction}
@@ -46,7 +46,7 @@ export function PromptSubmit({
 						{icon}
 					</motion.span>
 				</AnimatePresence>
-			</Button>
+			</InputGroupButton>
 		</PromptInputAction>
 	);
 }

@@ -15,7 +15,7 @@ export function PromptInputControls({
 	return (
 		<div
 			data-slot="prompt-input-controls"
-			className="mt-auto flex min-h-10 w-full items-center justify-between gap-2"
+			className="flex w-full min-w-0 flex-wrap items-center justify-between gap-2"
 		>
 			<div data-slot="prompt-input-control-buttons" className="flex shrink-0 items-center">
 				{leadingAction}
@@ -23,7 +23,7 @@ export function PromptInputControls({
 			<div
 				data-slot="prompt-input-control-actions"
 				className={cn(
-					'flex min-w-0 items-center justify-end gap-1.5',
+					'ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1.5',
 					fillActions && 'flex-1'
 				)}
 			>

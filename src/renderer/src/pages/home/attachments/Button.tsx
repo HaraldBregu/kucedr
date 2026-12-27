@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Library, MonitorUp, Plus } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { InputGroupButton } from '@/components/ui/input-group';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { PromptInputAction, usePromptInput } from '@/components/ui/prompt-input';
 import { cn } from '@/lib/utils';
@@ -23,16 +23,16 @@ export function AttachmentButton({
 		<DropdownMenu>
 			<PromptInputAction tooltip={disabledReason ?? t('attachments.add', 'Add attachment')} showTooltipWhenDisabled={disabled}>
 				<DropdownMenuTrigger asChild>
-					<Button
+					<InputGroupButton
 						type="button"
-						variant="ghost"
-						size="icon"
-						className={cn('size-9 rounded-full text-foreground hover:bg-accent', className)}
+						variant="outline"
+						size="icon-sm"
+						className={cn('rounded-full text-foreground', className)}
 						aria-label={t('attachments.add', 'Add attachment')}
 						disabled={disabled}
 					>
 						<Plus className="size-4" />
-					</Button>
+					</InputGroupButton>
 				</DropdownMenuTrigger>
 			</PromptInputAction>
 			<DropdownMenuContent align="start" side="top" className="w-52">

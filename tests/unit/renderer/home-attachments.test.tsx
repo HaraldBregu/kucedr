@@ -152,7 +152,8 @@ jest.mock('@/components/prompt-editor', () => ({
 		value,
 		onValueChange,
 		header,
-		belowContent,
+		leadingAction,
+		footerContent,
 		trailingAction,
 		onFilesChange,
 		filesAccept,
@@ -160,7 +161,8 @@ jest.mock('@/components/prompt-editor', () => ({
 		value: string;
 		onValueChange: (value: string) => void;
 		header?: React.ReactNode;
-		belowContent?: React.ReactNode;
+		leadingAction?: React.ReactNode;
+		footerContent?: React.ReactNode;
 		trailingAction?: React.ReactNode;
 		onFilesChange?: (files: File[]) => void;
 		filesAccept?: string;
@@ -175,7 +177,8 @@ jest.mock('@/components/prompt-editor', () => ({
 				onChange={(event) => onFilesChange?.(Array.from(event.target.files ?? []))}
 			/>
 			<textarea value={value} onChange={(event) => onValueChange(event.target.value)} />
-			{belowContent}
+			{leadingAction}
+			{footerContent}
 			{trailingAction}
 		</div>
 	),
@@ -306,13 +309,13 @@ describe('Home prompt attachments', () => {
 		);
 	});
 
-	it('keeps the picker available and hides Send with an empty prompt', async () => {
+	it('keeps the picker available and disables Send with an empty prompt', async () => {
 		renderPage();
 		await waitFor(() =>
 			expect(screen.getByRole('button', { name: 'Add attachment' })).toBeEnabled()
 		);
 		expect(screen.getByRole('button', { name: 'Add attachment' })).toBeEnabled();
-		expect(screen.queryByRole('button', { name: 'Send message' })).not.toBeInTheDocument();
+		expect(screen.getByRole('button', { name: 'Send message' })).toBeDisabled();
 	});
 
 	it('offers Library and computer sources from the attachment button', async () => {
