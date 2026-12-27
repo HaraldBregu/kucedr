@@ -1,3 +1,4 @@
+import { BOT_FUNCTIONS } from '../../shared/bot_functions';
 import { z } from 'zod';
 import path from 'node:path';
 import type {
@@ -190,7 +191,7 @@ export function setToolProfileTool(
 	settings: AgentToolConfiguration
 ): AgentToolProfile {
 	if (tool.kind === 'builtin') {
-		if (!(tool.id in RUNTIME_TOOL_KEYS) && !tool.id.startsWith('mdl__'))
+		if (!(tool.id in RUNTIME_TOOL_KEYS) && !tool.id.startsWith('mdl__') && !BOT_FUNCTIONS.includes(tool.id))
 			throw new Error('Unknown built-in tool.');
 		if (!isAgentToolConfigurable(tool) && settings.permission !== 'allow') {
 			throw new Error('Required system tools cannot be disabled.');

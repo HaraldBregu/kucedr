@@ -36,7 +36,6 @@ import { getSites, listed, setSites } from '../sandbox/sites';
 import { makeParents } from '../sandbox/parents';
 import { getToolConfiguration, setToolProfileTool } from '../agent_store';
 import { getAgentProfileGrant, getAgentToolDefault, setAgentProfileTool } from '../agent_profiles';
-import { applies } from '../permissions/applies';
 import { inUse } from '../permissions/inuse';
 import { needsApproval } from '../permissions/approval';
 import { pluginTool } from '../permissions/plugin';
@@ -349,12 +348,14 @@ export async function* runToolCall(
 		// A command cannot be checked path by path, so one run where a coding session is writing always asks.
 		const sharedShell = tool.id === 'bash' && Boolean(holder(accessTargets));
 		usedScope = capabilityScope(capability);
-		const toolReference = tool.policy ?? { kind: 'builtin' as const, id: tool.id };
-		const configured = plugged?.changed
-			? 'ask'
-			: getToolConfiguration(security.toolProfile ?? 'chat', toolReference, usedScope).permission;
-		const standing = getAgentProfileGrant(security.toolProfile ?? 'chat', toolReference);
-		const lifted = capability?.liftable === true && standing?.permission === 'allow' && standing.expiresAt === undefined && applies(standing, currentWorkspace().id);
+		const wholeTool = tool.policy ?? { kind: 'builtin' as const, id: tool.id };
+		// Each function of the bot tool has a permission of its own; the one of the whole tool still counts when it is stricter.
+		const botFunction = wholeTool.kind === 'builtin' && main.name === 'bot';
+		const toolReference = botFunction ? { kind: 'builtin' as const, id: `bot_${String(main.input.action)}` } : wholeTool;
+		const own = getToolConfiguration(security.toolProfile ?? 'chat', toolReference, usedScope).permission;
+		const whole = botFunction ? getToolConfiguration(security.toolProfile ?? 'chat', wholeTool, usedScope).permission : 'allow';
+		const configured = plugged?.changed ? 'ask' : whole === 'allow' || own === 'deny' ? own : whole;
+		const lifted = capability?.liftable === true && configured === 'allow';
 		const hardApproval = (needsApproval(tool, capability) && !lifted) || spokenPageAction || sharedShell;
 		const asksFirst = named(security.askFirst ?? [], tool);
 		const checkPermission = (
@@ -374,8 +375,6 @@ export async function* runToolCall(
 		if (!capability) resolution = { ...resolution, mode: 'deny', persistable: false };
 		const mcpPolicy = tool.policy?.kind === 'mcp' && !hardApproval && !asksFirst ? tool.policy : undefined;
 		const lasting = main.name === 'bot' && (toolAccess.exec?.length ?? 0) > 0;
-		const liftable = capability?.liftable === true && !lasting;
-		const persistable = resolution.persistable || Boolean(mcpPolicy) || Boolean(plugged?.changed) || lasting || liftable;
 		const spoken =
 			security.toolProfile === 'voice' &&
 			usedScope === 'write' &&
@@ -405,6 +404,9 @@ export async function* runToolCall(
 			!plugged?.changed &&
 			isAgentToolConfigurable(toolReference) &&
 			checkPermission('allow').mode === 'allow';
+		// A bot function that asks only because of its setting can be allowed for good from the prompt.
+		const liftable = botFunction && !lasting && !plugged?.changed && whole === 'allow' && (capability?.liftable === true || timed);
+		const persistable = resolution.persistable || Boolean(mcpPolicy) || Boolean(plugged?.changed) || lasting || liftable;
 
 		if (permission === 'ask') {
 			const releasePrompt = await resources

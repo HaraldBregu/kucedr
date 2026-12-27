@@ -4737,6 +4737,13 @@
 	"agentTools": {
 		"names": {
 			"Bot": "Bot",
+			"Create bot": "Create bot",
+			"Change bot": "Change bot",
+			"Delete bot": "Delete bot",
+			"Change bot task": "Change bot task",
+			"Read bot chats": "Read bot chats",
+			"Run bot task": "Run bot task",
+			"Type in bot terminal": "Type in bot terminal",
 			"Read file": "Read file",
 			"Write file": "Write file",
 			"Edit file": "Edit file",
@@ -4842,6 +4849,13 @@
 		},
 		"descriptions": {
 			"bot": "Leads the user's bots: creates, changes and deletes them, hands them work, runs their background tasks, reads their chats and types into their terminals.",
+			"bot_create": "Makes new bots.",
+			"bot_update": "Changes a bot: its description, model, tools and background tasks.",
+			"bot_delete": "Deletes bots with their memory.",
+			"bot_task": "Adds, changes or deletes one background task of a bot.",
+			"bot_read": "Reads what a bot has done: its chats, last runs and what it remembers.",
+			"bot_run": "Starts one of a bot's background tasks now.",
+			"bot_type": "Types into the terminal a bot's coding agent runs in.",
 			"read": "Reads file contents from the workspace.",
 			"write": "Creates or replaces a file in the workspace.",
 			"edit": "Makes a targeted text edit to an existing file, or undoes and redoes file changes.",

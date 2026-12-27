@@ -4737,6 +4737,13 @@
 	"agentTools": {
 		"names": {
 			"Bot": "Bot",
+			"Create bot": "Crea bot",
+			"Change bot": "Modifica bot",
+			"Delete bot": "Elimina bot",
+			"Change bot task": "Modifica attività del bot",
+			"Read bot chats": "Leggi chat del bot",
+			"Run bot task": "Esegui attività del bot",
+			"Type in bot terminal": "Scrivi nel terminale del bot",
 			"Read file": "Leggi file",
 			"Write file": "Scrivi file",
 			"Edit file": "Modifica file",
@@ -4842,6 +4849,13 @@
 		},
 		"descriptions": {
 			"bot": "Guida i bot dell'utente: li crea, li modifica e li elimina, affida loro lavoro, esegue le loro attività in background, legge le loro chat e scrive nei loro terminali.",
+			"bot_create": "Crea nuovi bot.",
+			"bot_update": "Modifica un bot: descrizione, modello, strumenti e attività in background.",
+			"bot_delete": "Elimina i bot con la loro memoria.",
+			"bot_task": "Aggiunge, modifica o elimina un'attività in background di un bot.",
+			"bot_read": "Legge ciò che un bot ha fatto: le sue chat, le ultime esecuzioni e ciò che ricorda.",
+			"bot_run": "Avvia subito una delle attività in background di un bot.",
+			"bot_type": "Scrive nel terminale in cui lavora l'agente di coding di un bot.",
 			"read": "Legge il contenuto dei file dello spazio di lavoro.",
 			"write": "Crea o sostituisce un file nello spazio di lavoro.",
 			"edit": "Modifica un testo preciso in un file esistente, oppure annulla e ripristina le modifiche ai file.",

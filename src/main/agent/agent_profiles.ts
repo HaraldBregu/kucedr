@@ -45,6 +45,10 @@ const EMPTY_MODEL: AgentMediaModelSettings = { providerId: '', modelId: '', opti
 const DEFAULT_TOOL: AgentToolConfiguration = { permission: 'allow' };
 const DEFAULT_TOOL_SETTINGS: Record<string, AgentToolConfiguration> = {
 	memory: { permission: 'ask' },
+	bot_create: { permission: 'ask' },
+	bot_update: { permission: 'ask' },
+	bot_delete: { permission: 'ask' },
+	bot_task: { permission: 'ask' },
 };
 const settingsDirectory = settingsLocation();
 const SHARED_PROFILE_IDS = new Set<AgentToolProfileId>(['chat', 'voice', 'tasks']);
