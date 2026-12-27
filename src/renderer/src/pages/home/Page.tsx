@@ -470,7 +470,7 @@ function PageContent(): ReactElement {
 	const codingSessions = useMemo(() => activity.sessions.filter((session) => session.chatId === chatSessionId), [activity.sessions, chatSessionId]);
 	const sources = (links.length > 0 || codingSessions.length > 0) && !showEmptyConversation;
 	const [sourcesPopover, setSourcesPopover] = useState(false);
-	const composerShown = !(agent.readOnly || terminal || agent.opening);
+	const composerShown = !(agent.readOnly || terminal || agent.opening || tasksOpen);
 	useLayoutEffect(() => {
 		const composer = composerRef.current;
 		if (!composer) return;
@@ -803,7 +803,7 @@ function PageContent(): ReactElement {
 										onReply={agent.replyToMessage}
 										onRegenerate={agent.regenerate}
 										onContinue={agent.continueReply}
-										readOnly={agent.readOnly}
+										readOnly={agent.readOnly || tasksOpen}
 										coding={Boolean(coder)}
 										bot={agent.bot ?? startedBot}
 										all={wholeChat === chatSessionId || Boolean(chatSearch.query)}
