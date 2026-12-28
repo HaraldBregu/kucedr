@@ -5,6 +5,7 @@ import type { WorkspaceTreeEntry } from '@shared/agent_types';
 import type { WorkspaceReader } from '@shared/app_types';
 import { Resize } from '@/components/app/Resize';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import { useWidth } from '@/hooks/width';
 import { WorkspaceViewer } from '@/pages/workspace/Viewer';
 
@@ -31,7 +32,7 @@ export function ChatDoc({
 			ref={ref}
 			id="chat-doc"
 			aria-label={file.name}
-			className="relative flex flex-col border-l border-sidebar-border/60 bg-background max-[999px]:hidden"
+			className={cn('relative flex flex-col border-l border-sidebar-border/60 bg-sidebar text-sidebar-foreground max-[999px]:hidden', reader.theme === 'system' && '[&_[data-slot=workspace-content]]:[--bg:var(--sidebar)]!')}
 			style={{ width: size.width, minWidth: size.min }}
 		>
 			<Resize
@@ -40,7 +41,7 @@ export function ChatDoc({
 				resize={(next) => size.resize(Math.min(next, ref.current?.getBoundingClientRect().right ?? next))}
 			/>
 			<div
-				className="absolute inset-x-0 top-0 z-30 flex h-12 items-center justify-between gap-2 border-b border-sidebar-border/60 bg-background px-2.5"
+				className="absolute inset-x-0 top-0 z-30 flex h-12 items-center justify-between gap-2 bg-sidebar px-2.5"
 				style={{ WebkitAppRegion: 'drag' } as CSSProperties}
 			>
 				<span className="min-w-0 truncate px-1.5 text-xs font-medium" title={file.path}>
