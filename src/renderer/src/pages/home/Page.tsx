@@ -854,9 +854,6 @@ function PageContent(): ReactElement {
 				) : null}
 			</Split>
 			{!pageOpen && <BotPanel botId={(agent.bot ?? startedBot)?.id} fold={shellFull} />}
-			{!pageOpen && !(agent.bot ?? startedBot) && !showEmptyConversation && doc?.chat === chatSessionId && (
-				<ChatDoc file={doc.file} onOpen={(file) => setDoc({ chat: chatSessionId, file })} onClose={() => setDoc(undefined)} />
-			)}
 			{!pageOpen && !browserCovers && mainChat && (
 				<ChatPanel
 					links={links}
@@ -867,6 +864,9 @@ function PageContent(): ReactElement {
 					onPreviews={loadPreviews}
 					onOpen={openPanelLink}
 				/>
+			)}
+			{!pageOpen && !(agent.bot ?? startedBot) && !showEmptyConversation && doc?.chat === chatSessionId && (
+				<ChatDoc file={doc.file} onOpen={(file) => setDoc({ chat: chatSessionId, file })} onClose={() => setDoc(undefined)} />
 			)}
 			{taskRoute?.taskId && (
 				<TasksPanel
