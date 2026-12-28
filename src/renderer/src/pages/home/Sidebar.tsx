@@ -471,7 +471,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 							onContextMenu={(event: React.MouseEvent) => {
 								event.preventDefault();
 								const list = options.sessions ?? [];
-								const picked = activeSessions.filter((session) => selectedIds.has(session.id));
+								const picked = visibleSessions.filter((session) => selectedIds.has(session.id));
 								void window.win
 									.showContextMenu([
 										{ id: 'new-chat', label: t('navigationBar.newChat', 'New chat') },
