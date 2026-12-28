@@ -23,6 +23,7 @@ import { confirmTask } from '@/pages/home/bots/confirmTask';
 import { BotEdit } from '@/pages/home/bots/Edit';
 import { ChatIcon } from '@/pages/home/bots/Kind';
 import { CreateChat } from '@/pages/home/bots/Create';
+import { Description } from '@/pages/home/bots/Description';
 import { Programs } from '@/pages/home/bots/Programs';
 import { PauseToggle } from '@/pages/home/bots/Toggle';
 import { pausable } from '@/pages/home/bots/pausable';
@@ -230,7 +231,7 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 						<Pencil />
 					</Button>
 				</div>
-				{bot.description?.trim() && <p className="line-clamp-3 wrap-anywhere whitespace-pre-line text-xs text-muted-foreground">{bot.description.trim()}</p>}
+				{bot.description?.trim() && <Description key={bot.id} text={bot.description.trim()} />}
 				{/* Label over value: side by side they overlap in a sidebar this narrow. */}
 				<div className="grid shrink-0 gap-2 border-y border-sidebar-border/60 py-3">
 					<div className="min-w-0">

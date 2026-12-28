@@ -46,6 +46,7 @@ import { useAgents } from './agents';
 import { Picker, type PickerGroup } from './Picker';
 import { BOT_TOOL_GROUPS } from './tools';
 import { BotMemory } from './Memory';
+import { Description } from './Description';
 import { BotRow } from './Row';
 import { BotSection } from './Section';
 import { BotTaskRow } from './Task';
@@ -490,7 +491,7 @@ export function BotEdit({
 							touch(['description']);
 						}}
 						placeholder={t('bots.aboutPlaceholder', 'Reads the news every morning and writes a short brief.')}
-						className={cn('max-h-64 focus-visible:outline-none! focus-visible:border-input focus-visible:ring-0', inline ? 'min-h-32' : 'min-h-16')}
+						className={cn('focus-visible:outline-none! focus-visible:border-input focus-visible:ring-0', inline ? 'min-h-32' : 'min-h-16')}
 					/>
 				</PromptFolders>
 			</div>
@@ -788,7 +789,7 @@ export function BotEdit({
 							<Pencil />
 						</Button>
 					</div>
-					{description && <p className="line-clamp-3 wrap-anywhere whitespace-pre-line text-xs text-muted-foreground">{description}</p>}
+					{description && <Description text={description} />}
 				</div>
 			) : (
 				<div className="flex flex-col gap-2 rounded-xl bg-muted/50 p-3">

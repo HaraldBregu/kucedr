@@ -32,6 +32,8 @@
 		"deleteSelected_other": "Elimina {{count}} selezionate",
 		"about": "Nome e descrizione",
 		"editAbout": "Modifica nome e descrizione",
+		"showMore": "Mostra di più",
+		"showLess": "Mostra di meno",
 		"detail": "Dettaglio",
 		"detailPlaceholder": "La sua specializzazione, come Sviluppatore o Social media",
 		"editAvatar": "Modifica avatar",
