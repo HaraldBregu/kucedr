@@ -1139,33 +1139,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 							</SidebarMenuButton>
 							<CollapsibleContent className="group-data-[collapsible=icon]:hidden">
 								<nav aria-label={t('settings.channels.title', 'Channels')} className="pt-1">
-									<Rows
-										items={[...channels]}
-										row={(channel) => {
-											const path = `/channels/${encodeURIComponent(channel.id)}`;
-											return (
-												<li key={channel.id} className="flex min-w-0">
-													<button
-														type="button"
-														className={cn(
-															SPLIT_ITEM_CLASS,
-															'h-auto min-w-0 flex-1 px-3.5 py-1 text-sidebar-foreground/70 hover:bg-sidebar-accent',
-															(pathname === path || pathname.startsWith(`${path}/`)) && SPLIT_ITEM_ACTIVE_CLASS
-														)}
-														onClick={() => {
-															playSound('navigate');
-															navigate(path);
-														}}
-													>
-														<div className="flex min-w-0 flex-col">
-															<span className="truncate">{channel.title}</span>
-															{channel.account && <span className="truncate text-xs text-muted-foreground">{channel.account}</span>}
-														</div>
-													</button>
-												</li>
-											);
-										}}
-									/>
+									<Rows items={[...channels]} row={channelRow} />
 								</nav>
 							</CollapsibleContent>
 						</Collapsible>
