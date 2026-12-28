@@ -614,7 +614,7 @@
 			"tools": "Tools",
 			"themes": "Themes",
 			"editor": "Editor",
-			"taskScheduler": "Tasks",
+			"taskScheduler": "Background tasks",
 			"voice": "Voice",
 			"heartbeat": "Heartbeat",
 			"permissions": "Permissions",

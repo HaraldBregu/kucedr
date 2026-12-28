@@ -42,6 +42,9 @@ import { forgetDraft } from './draft/forget';
 import { stored } from './stored';
 import { transcript } from './transcript';
 import { APP_EVENTS } from '@/lib/events';
+import { useTasks } from '@/hooks/tasks';
+import { taskIcon } from '@/pages/tasks/icon';
+import { taskStart } from '@/pages/tasks/start';
 
 const SESSION_MIME = 'application/x-chat-session';
 const syncedCategories = new Map<string, string | null>();
@@ -76,6 +79,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 	const [categories, setCategories] = useState<ChatCategory[]>([]);
 	const [assignments, setAssignments] = useState<Record<string, string>>({});
 	const [collapsed, setCollapsed] = useState<string[]>([]);
+	const tasks = useTasks(!collapsed.includes('tasks'));
 	const [categoriesLoaded, setCategoriesLoaded] = useState(false);
 	const savedCategories = useRef<string>(undefined);
 	const [hidden, setHidden] = useState<string[]>(() => stored('chat-hidden-groups', []));
@@ -233,7 +237,6 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 
 	const visibleSessions = sessions.filter((session) => !session.archived && !deleted.includes(session.id));
 	const activeSessions = visibleSessions.filter((session) => !session.channel && session.category !== 'task');
-	const taskSessions = visibleSessions.filter((session) => session.category === 'task');
 	const channelSessions = visibleSessions.filter((session) => session.channel);
 	const currentSessionId = sessionId === DEFAULT_CHAT_SESSION_ID ? activeSessions[0]?.id : sessionId;
 	const clearSelection = (): void => {
@@ -1036,10 +1039,36 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 							/>
 							<TooltipContent>{t('settings.cron.form.newTitle')}</TooltipContent>
 						</Tooltip>
-						{taskSessions.length > 0 && (
+						{tasks.length > 0 && (
 							<CollapsibleContent className="group-data-[collapsible=icon]:hidden">
 								<nav aria-label={t('navigationBar.backgroundTasks', 'Background tasks')} className="pt-1">
-									<Rows items={taskSessions} row={renderSession} />
+									<Rows
+										items={tasks}
+										row={(task) => {
+											const Icon = taskIcon(taskStart(task));
+											return (
+												<li key={task.id} className="flex min-w-0">
+													<button
+														type="button"
+														className={cn(SPLIT_ITEM_CLASS, 'h-7 min-w-0 flex-1 px-3.5 text-sidebar-foreground/70 hover:bg-sidebar-accent')}
+														onClick={() => {
+															playSound('navigate');
+															navigate('/tasks', { state: { task: task.id } });
+														}}
+													>
+														<Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+														{task.running ? (
+															<TextShimmer duration={2} className="truncate" style={{ '--foreground': 'var(--sidebar-foreground)' } as React.CSSProperties}>
+																{task.name}
+															</TextShimmer>
+														) : (
+															<span className="truncate">{task.name}</span>
+														)}
+													</button>
+												</li>
+											);
+										}}
+									/>
 								</nav>
 							</CollapsibleContent>
 						)}
