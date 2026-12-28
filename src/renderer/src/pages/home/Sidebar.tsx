@@ -32,6 +32,7 @@ import { DEFAULT_WORKSPACE } from '@shared/workspaces_types';
 import type { OpenExtension } from './components/ExtensionPage';
 import { scoped } from '@/spaces/scoped';
 import { useSpaces } from '@/spaces/context';
+import { listChats } from './chats';
 import { ChatFinder } from './Finder';
 import { Spaces } from './Spaces';
 import { Bots } from './bots/Bots';
@@ -149,8 +150,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 	useEffect(() => {
 		let active = true;
 		const load = (): void => {
-			void window.agent
-				.listSessions()
+			void listChats()
 				.then((nextSessions) => {
 					if (!active) return;
 					setError(false);
@@ -185,8 +185,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 	const retrySessions = (): void => {
 		setLoading(true);
 		setError(false);
-		void window.agent
-			.listSessions()
+		void listChats()
 			.then((nextSessions) => {
 				setSessions(nextSessions);
 				setLoading(false);
@@ -227,13 +226,14 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 		setDeleted((current) => current.filter((id) => !undo.ids.includes(id)));
 		if (undo.action === 'archive')
 			void Promise.all(undo.ids.map((id) => window.agent.archiveSession(id, false)))
-				.then(() => window.agent.listSessions())
+				.then(listChats)
 				.then(setSessions)
 				.catch(() => setActionError(t('settings.chatHistory.errors.archive')));
 	};
 
 	const visibleSessions = sessions.filter((session) => !session.archived && !deleted.includes(session.id));
-	const activeSessions = visibleSessions.filter((session) => !session.channel);
+	const activeSessions = visibleSessions.filter((session) => !session.channel && session.category !== 'task');
+	const taskSessions = visibleSessions.filter((session) => session.category === 'task');
 	const channelSessions = visibleSessions.filter((session) => session.channel);
 	const currentSessionId = sessionId === DEFAULT_CHAT_SESSION_ID ? activeSessions[0]?.id : sessionId;
 	const clearSelection = (): void => {
@@ -535,6 +535,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 	const renderSession = (session: AgentSessionSummary, index: number, group: AgentSessionSummary[]): ReactElement => {
 		const title = session.title.trim() || t('settings.chatHistory.untitled');
 		const isActive = session.id === currentSessionId;
+		const isTask = session.category === 'task';
 		const isCompacting = compactingSessionId === session.id;
 		const isSelected = selectedIds.has(session.id);
 		const select = (event: React.MouseEvent): boolean => {
@@ -581,7 +582,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 								{ id: 'export:html', label: t('settings.chatHistory.exportHtml'), enabled: !session.runStatus },
 								{ id: 'export:pdf', label: t('settings.chatHistory.exportPdf'), enabled: !session.runStatus },
 							]),
-					...(targets.some((item) => item.channel)
+					...(targets.some((item) => item.channel || item.category === 'task')
 						? []
 						: [
 								{ id: 'pin', label: allPinned ? t('common.unpin', 'Unpin') : t('common.pin', 'Pin') },
@@ -705,12 +706,12 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 						className={cn(
 							SPLIT_ITEM_CLASS,
 							'h-7 min-w-0 flex-1 text-sidebar-foreground/70 group-hover/item:bg-sidebar-accent',
-							isActive && pathname === '/home' && !openExtension && SPLIT_ITEM_ACTIVE_CLASS,
+							isActive && (isTask ? tasksOpen : pathname === '/home') && !openExtension && SPLIT_ITEM_ACTIVE_CLASS,
 							isSelected && 'bg-sidebar-accent text-sidebar-accent-foreground ring-1 ring-inset ring-sidebar-ring'
 						)}
 						aria-pressed={isSelected ? true : undefined}
 						data-run-status={session.runStatus}
-						draggable={!session.channel}
+						draggable={!session.channel && !isTask}
 						onDragStart={(event) => {
 							event.dataTransfer.setData(SESSION_MIME, selectionTargets(session).map((item) => item.id).join('\n'));
 							event.dataTransfer.effectAllowed = 'move';
@@ -720,6 +721,10 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 							if (select(event)) return;
 							setSessionId(session.id);
 							setSessionTitle?.(title, session.id);
+							if (isTask) {
+								navigate('/tasks', { state: { thread: session.id } });
+								return;
+							}
 							navigate('/home');
 							window.dispatchEvent(new Event(APP_EVENTS.showChat));
 						}}
@@ -756,7 +761,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 				)}
 				{editingSessionId !== session.id && (
 					<div className="absolute right-1 flex bg-sidebar-accent opacity-0 group-hover/item:opacity-100 focus-within:opacity-100 before:pointer-events-none before:absolute before:inset-y-0 before:right-full before:w-6 before:bg-linear-to-l before:from-sidebar-accent before:to-transparent">
-						{!session.channel && (
+						{!session.channel && !isTask && (
 							<Button
 								type="button"
 								variant="ghost"
@@ -979,12 +984,12 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 			</section>
 			<div className={cn('shrink-0 p-2', search.trim() && 'hidden')}>
 				<SidebarMenu className="gap-1">
-					<SidebarMenuItem className="relative">
+					<Collapsible open={taskSessions.length > 0 && !collapsed.includes('tasks')} render={<SidebarMenuItem className="relative" />}>
 						<SidebarMenuButton
 							type="button"
 							size="lg"
 							tooltip={t('navigationBar.backgroundTasks', 'Background tasks')}
-							className={cn('h-9 py-1.5 pl-2.5 pr-10 text-sm group-data-[collapsible=icon]:justify-center', tasksOpen && SPLIT_ITEM_ACTIVE_CLASS)}
+							className={cn('h-9 py-1.5 pl-2.5 text-sm group-data-[collapsible=icon]:justify-center', taskSessions.length > 0 ? 'pr-16' : 'pr-10', tasksOpen && SPLIT_ITEM_ACTIVE_CLASS)}
 							aria-label={t('navigationBar.backgroundTasks', 'Background tasks')}
 							aria-current={tasksOpen ? 'page' : undefined}
 							onClick={() => {
@@ -999,6 +1004,21 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 							</Avatar>
 							<span className="truncate group-data-[collapsible=icon]:hidden">{t('navigationBar.backgroundTasks', 'Background tasks')}</span>
 						</SidebarMenuButton>
+						{taskSessions.length > 0 && (
+							<Button
+								type="button"
+								variant="ghost"
+								size="icon-sm"
+								className="absolute top-1 right-8 text-muted-foreground group-data-[collapsible=icon]:hidden"
+								aria-label={t('navigationBar.backgroundTasks', 'Background tasks')}
+								aria-expanded={!collapsed.includes('tasks')}
+								onClick={() =>
+									setCollapsed((current) => (current.includes('tasks') ? current.filter((item) => item !== 'tasks') : [...current, 'tasks']))
+								}
+							>
+								<ChevronRight className={cn('size-4 transition-transform', !collapsed.includes('tasks') && 'rotate-90')} />
+							</Button>
+						)}
 						<Tooltip>
 							<TooltipTrigger
 								render={
@@ -1006,7 +1026,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 										type="button"
 										variant="ghost"
 										size="icon-sm"
-										className="absolute inset-y-0 right-1 my-auto text-muted-foreground group-data-[collapsible=icon]:hidden"
+										className="absolute top-1 right-1 text-muted-foreground group-data-[collapsible=icon]:hidden"
 										aria-label={t('settings.cron.form.newTitle')}
 										onClick={() => {
 											playSound('navigate');
@@ -1019,7 +1039,12 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 							/>
 							<TooltipContent>{t('settings.cron.form.newTitle')}</TooltipContent>
 						</Tooltip>
-					</SidebarMenuItem>
+						<CollapsibleContent className="group-data-[collapsible=icon]:hidden">
+							<nav aria-label={t('navigationBar.backgroundTasks', 'Background tasks')} className="pl-6 pt-1">
+								<Rows items={taskSessions} row={renderSession} />
+							</nav>
+						</CollapsibleContent>
+					</Collapsible>
 					{channelSessions.length > 0 && (
 						<Collapsible open={!collapsed.includes('channels')} render={<SidebarMenuItem />}>
 							<SidebarMenuButton

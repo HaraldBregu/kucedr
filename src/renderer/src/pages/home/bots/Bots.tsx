@@ -20,6 +20,7 @@ import { useSpaces } from '@/spaces/context';
 import { cn } from '@/lib/utils';
 import { BotEdit } from './Edit';
 import { BotItem } from './Item';
+import { useStartedBot } from './current';
 import { running } from './running';
 import { newChat } from './start';
 import { APP_EVENTS } from '@/lib/events';
@@ -46,6 +47,9 @@ export function Bots(): ReactElement {
 	const [needs, setNeeds] = useState<Record<string, AgentSessionSummary | undefined>>({});
 	// When each bot was last written to or wrote, in a chat or in its background work.
 	const [recent, setRecent] = useState<Record<string, number>>({});
+	// The bot whose chat is open, its background ones too.
+	const [owner, setOwner] = useState<string>();
+	const started = useStartedBot(sessionId);
 	const [editing, setEditing] = useState(false);
 	const [copying, setCopying] = useState<Bot>();
 	const [error, setError] = useState('');
@@ -73,6 +77,7 @@ export function Bots(): ReactElement {
 				const all = list.map((bot) => [bot.id, sessions.filter((chat) => chat.bot === bot.id)] as const);
 				const entries = all.map(([id, items]) => [id, items.filter((chat) => !chat.delegatedBy && (!chat.archived || chat.id === sessionId))] as const);
 				setChats(Object.fromEntries(entries));
+				setOwner(all.find(([, items]) => items.some((chat) => chat.id === sessionId))?.[0]);
 				setNeeds(Object.fromEntries(all.map(([id, items]) => [id, items.find((chat) => chat.needs)])));
 				setRecent(
 					Object.fromEntries(
@@ -318,7 +323,7 @@ export function Bots(): ReactElement {
 									latest={list[0]}
 									at={latest(bot) || undefined}
 									waiting={needs[bot.id]?.needs}
-									active={list.some((chat) => chat.id === sessionId)}
+									active={location.pathname === '/home' && (owner ?? started?.id) === bot.id}
 									onClick={() => openBot(bot)}
 									onContextMenu={(event) => {
 										event.preventDefault();
