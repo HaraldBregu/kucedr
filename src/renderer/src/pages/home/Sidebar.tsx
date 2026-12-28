@@ -881,6 +881,35 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 							<TooltipContent>{t('settings.cron.form.newTitle')}</TooltipContent>
 						</Tooltip>
 					</SidebarMenuItem>
+					{channelSessions.length > 0 && (
+						<Collapsible open={!collapsed.includes('channels')} render={<SidebarMenuItem />}>
+							<SidebarMenuButton
+								type="button"
+								size="lg"
+								tooltip={t('settings.channels.title', 'Channels')}
+								className="h-9 py-1.5 pl-2.5 text-sm group-data-[collapsible=icon]:justify-center"
+								aria-expanded={!collapsed.includes('channels')}
+								onClick={() =>
+									setCollapsed((current) => (current.includes('channels') ? current.filter((item) => item !== 'channels') : [...current, 'channels']))
+								}
+							>
+								<Avatar className="size-5.5 shrink-0 rounded-full">
+									<AvatarFallback className="rounded-full bg-transparent">
+										<Radio className="size-3.5" />
+									</AvatarFallback>
+								</Avatar>
+								<span className="truncate group-data-[collapsible=icon]:hidden">{t('settings.channels.title', 'Channels')}</span>
+								<ChevronRight
+									className={cn('ml-auto size-4 text-muted-foreground transition-transform group-data-[collapsible=icon]:hidden', !collapsed.includes('channels') && 'rotate-90')}
+								/>
+							</SidebarMenuButton>
+							<CollapsibleContent className="group-data-[collapsible=icon]:hidden">
+								<nav aria-label={t('settings.channels.title', 'Channels')} className="pl-6 pt-1">
+									<Rows items={channelSessions} row={renderSession} />
+								</nav>
+							</CollapsibleContent>
+						</Collapsible>
+					)}
 					{openExtension && (
 						<SidebarMenuItem>
 							<SidebarMenuButton
