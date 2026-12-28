@@ -1113,26 +1113,17 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 					</Collapsible>
 					{channels.length > 0 && (
 						<Collapsible open={!collapsed.includes('channels')} render={<SidebarMenuItem />}>
-							<SidebarMenuButton
-								type="button"
-								size="lg"
-								tooltip={t('settings.channels.title', 'Channels')}
-								className="h-9 py-1.5 pl-2.5 text-sm group-data-[collapsible=icon]:justify-center"
-								aria-expanded={!collapsed.includes('channels')}
-								onClick={() =>
-									setCollapsed((current) => (current.includes('channels') ? current.filter((item) => item !== 'channels') : [...current, 'channels']))
-								}
-							>
-								<Avatar className="size-5.5 shrink-0 rounded-full">
-									<AvatarFallback className="rounded-full bg-transparent">
-										<Radio className="size-4.5" />
-									</AvatarFallback>
-								</Avatar>
-								<span className="truncate group-data-[collapsible=icon]:hidden">{t('settings.channels.title', 'Channels')}</span>
-								<ChevronRight
-									className={cn('ml-auto size-4 text-muted-foreground transition-transform group-data-[collapsible=icon]:hidden', !collapsed.includes('channels') && 'rotate-90')}
-								/>
-							</SidebarMenuButton>
+							{rail ? (
+								<HoverCard>
+									<HoverCardTrigger render={channelsHeader} />
+									<HoverCardContent side="right" align="end" className="w-64 p-1">
+										<p className="px-2.5 py-1.5 text-xs font-medium text-muted-foreground">{t('settings.channels.title', 'Channels')}</p>
+										<Rows items={[...channels]} row={channelRow} />
+									</HoverCardContent>
+								</HoverCard>
+							) : (
+								channelsHeader
+							)}
 							<CollapsibleContent className="group-data-[collapsible=icon]:hidden">
 								<nav aria-label={t('settings.channels.title', 'Channels')} className="pt-1">
 									<Rows items={[...channels]} row={channelRow} />
