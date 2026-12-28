@@ -14,7 +14,7 @@ import { describeCost } from '@/pages/settings/pages/tasks/cost';
 import { describeSpend } from '@/pages/settings/pages/tasks/spend';
 import { TASK_TOOLS } from '@/pages/settings/pages/tasks/tools';
 
-// The right sidebar body of the tasks page: how the picked task runs, what it does, and its past runs.
+// The centre of the tasks page for a picked task: how it runs, what it does, and its past runs.
 export function TaskDetails({
 	task,
 	starts,
@@ -31,7 +31,7 @@ export function TaskDetails({
 	readonly onRun: () => void;
 	readonly onEnable: (enabled: boolean) => void;
 	readonly onOpen: (sessionId: string) => void;
-	// The run whose conversation is shown in the centre.
+	// The run whose result the right sidebar shows.
 	readonly open?: string;
 	readonly onRemove: () => void;
 }): ReactElement {

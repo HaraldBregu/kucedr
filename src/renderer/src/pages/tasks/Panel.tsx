@@ -15,6 +15,7 @@ import { TaskActions } from './Actions';
 import { TaskCrumbs } from './Crumbs';
 import { TaskDetails } from './Details';
 import { TaskList } from './List';
+import { TaskResult } from './Result';
 import { taskStart } from './start';
 
 export function TasksPanel({
@@ -38,12 +39,13 @@ export function TasksPanel({
 	const { t, i18n } = useTranslation();
 	const navigate = useNavigate();
 	const { confirm, dialog } = useConfirmation();
-	const { sessionId, setSessionId } = useChatSession();
+	const { setSessionId } = useChatSession();
 	const size = useWidth('tasks-panel-width');
 	const [hidden, setHidden] = useState(() => localStorage.getItem('tasks-panel-hidden') === '1');
 	const [tasks, setTasks] = useState<Task[]>();
 	const [bots, setBots] = useState<Bot[]>([]);
 	const [error, setError] = useState('');
+	const [chosen, setChosen] = useState<string>();
 
 	const load = useCallback((): Promise<void> => window.tasks.status().then(setTasks), []);
 	useEffect(() => {
@@ -63,7 +65,10 @@ export function TasksPanel({
 		return () => window.clearInterval(timer);
 	}, [load, picked]);
 
-	const selected = tasks?.find((task) => (picked ? task.id === picked : task.sessionIds.includes(sessionId)));
+	const selected = tasks?.find((task) => task.id === picked);
+	// The run whose result the right sidebar shows: the one picked in the details, else the newest finished one.
+	const shown = selected && (chosen && selected.sessionIds.includes(chosen) ? chosen : selected.runs?.find((run) => run.sessionId)?.sessionId);
+	const result = selected?.runs?.find((run) => run.sessionId === shown);
 	const show = (next: boolean): void => {
 		setHidden(!next);
 		localStorage.setItem('tasks-panel-hidden', next ? '0' : '1');
@@ -126,7 +131,7 @@ export function TasksPanel({
 		onThread(thread);
 	};
 	const form = view === 'new' || view === 'edit';
-	const collapse = selected && !form && (
+	const collapse = shown && !form && (
 		<Collapse label={t('navigationBar.backgroundTasksToggle', 'Toggle tasks sidebar')} controls="tasks-panel" hidden={hidden} onToggle={() => show(hidden)} />
 	);
 
@@ -137,13 +142,35 @@ export function TasksPanel({
 				createPortal(
 					<TaskCrumbs
 						name={form ? t(view === 'new' ? 'settings.cron.form.newTitle' : 'settings.cron.form.editTitle') : selected?.name}
-						onBack={view === 'list' ? undefined : () => onPick()}
+						onBack={view === 'list' && !selected ? undefined : () => onPick()}
 					/>,
 					title
 				)}
 			{actions && createPortal(<TaskActions create={view !== 'new'}>{hidden && collapse}</TaskActions>, actions)}
 			{list &&
 				createPortal(
+					selected ? (
+						<div className="mx-auto flex max-w-3xl flex-col gap-1 p-4">
+							{error && (
+								<p role="alert" className="px-3 text-xs text-destructive">
+									{error}
+								</p>
+							)}
+							<TaskDetails
+								task={selected}
+								starts={starts(selected)}
+								state={state(selected)}
+								onRun={() => toggle(selected)}
+								onEnable={(enabled) => act(() => window.tasks.setEnabled(selected.id, enabled))}
+								onOpen={(run) => {
+									setChosen(run);
+									show(true);
+								}}
+								open={shown}
+								onRemove={() => remove(selected)}
+							/>
+						</div>
+					) : (
 					<TaskList
 						tasks={tasks}
 						bots={bots}
@@ -152,37 +179,27 @@ export function TasksPanel({
 						summary={(task) => [starts(task), note(task)].filter(Boolean).join(' · ')}
 						onPick={pick}
 						onMenu={menu}
-					/>,
+					/>
+					),
 					list
 				)}
-			{selected && !form && !hidden && (
+			{selected && shown && !form && !hidden && (
 				<aside
 					id="tasks-panel"
-					aria-label={selected.name}
+					aria-label={t('navigationBar.taskResult')}
 					className="relative flex shrink-0 flex-col border-l border-sidebar-border/60 bg-sidebar text-sidebar-foreground"
 					style={{ width: size.width, maxWidth: '42%' }}
 				>
 					<Resize label={t('navigationBar.backgroundTasksResize', 'Resize tasks sidebar')} {...size} />
 					<div className="flex h-12 shrink-0 items-center justify-between gap-2 px-2.5" style={{ WebkitAppRegion: 'drag' } as CSSProperties}>
-						<span className="min-w-0 truncate px-1.5 text-xs font-medium text-foreground">{selected.name}</span>
+						<span className="min-w-0 truncate px-1.5 text-xs font-medium text-foreground">
+							{t('navigationBar.taskResult')}
+							{result && ` · ${new Date(result.at).toLocaleString()}`}
+						</span>
 						{collapse}
 					</div>
-					<div className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-2.5 pb-4 [&>*]:shrink-0">
-						{error && !list && (
-							<p role="alert" className="px-3 text-xs text-destructive">
-								{error}
-							</p>
-						)}
-						<TaskDetails
-							task={selected}
-							starts={starts(selected)}
-							state={state(selected)}
-							onRun={() => toggle(selected)}
-							onEnable={(enabled) => act(() => window.tasks.setEnabled(selected.id, enabled))}
-							onOpen={open}
-							open={view === 'thread' ? sessionId : undefined}
-							onRemove={() => remove(selected)}
-						/>
+					<div className="min-h-0 flex-1 overflow-y-auto px-2.5 pb-4">
+						<TaskResult key={shown} sessionId={shown} error={result?.error} onOpen={() => open(shown)} />
 					</div>
 				</aside>
 			)}

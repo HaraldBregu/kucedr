@@ -355,7 +355,7 @@ function PageContent(): ReactElement {
 	const [taskPicked, setTaskPicked] = useState<string>();
 	const showTask = (id?: string): void => {
 		setTaskThread(undefined);
-		if (id) setTaskPicked(id);
+		setTaskPicked(id);
 		if (taskForm) navigate('/tasks', { replace: true });
 	};
 	useEffect(() => {
@@ -735,7 +735,7 @@ function PageContent(): ReactElement {
 					<div className="min-h-0 flex-1 overflow-y-auto">
 						<ErrorBoundary level="route">
 							<Suspense fallback={<PageLoadingSkeleton />}>
-								<TaskForm key={taskEdit ?? 'new'} id={taskEdit && decodeURIComponent(taskEdit)} onClose={showTask} />
+								<TaskForm key={taskEdit ?? 'new'} id={taskEdit && decodeURIComponent(taskEdit)} onClose={(id) => showTask(id ?? (taskEdit && decodeURIComponent(taskEdit)))} />
 							</Suspense>
 						</ErrorBoundary>
 					</div>
