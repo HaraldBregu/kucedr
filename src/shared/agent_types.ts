@@ -566,6 +566,7 @@ export type AgentRunStreamEvent =
 			grant?: 'timed' | 'standing';
 			errorText?: string;
 	  } & AgentToolCapabilitySummary)
+	| ({ type: 'subagent_progress' } & AgentSubagentUpdate)
 	| {
 			type: 'run_finished';
 			stopReason: AgentRunStopReason;
