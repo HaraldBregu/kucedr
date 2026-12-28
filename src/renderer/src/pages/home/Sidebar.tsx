@@ -849,6 +849,48 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 		);
 	};
 
+	const tasksHeader = (
+		<SidebarMenuButton
+			type="button"
+			size="lg"
+			className="h-9 py-1.5 pl-2.5 pr-16 text-sm group-data-[collapsible=icon]:justify-center"
+			aria-label={t('navigationBar.backgroundTasks', 'Background tasks')}
+			aria-expanded={!collapsed.includes('tasks')}
+			onClick={() => setCollapsed((current) => (current.includes('tasks') ? current.filter((item) => item !== 'tasks') : [...current, 'tasks']))}
+		>
+			<Avatar className="size-5.5 shrink-0 rounded-full">
+				<AvatarFallback className="rounded-full bg-transparent">
+					<ListChecks className="size-4.5" />
+				</AvatarFallback>
+			</Avatar>
+			<span className="truncate group-data-[collapsible=icon]:hidden">{t('navigationBar.backgroundTasks', 'Background tasks')}</span>
+			<ChevronRight
+				className={cn('pointer-events-none absolute top-2.5 right-2.5 size-4 text-muted-foreground transition-transform group-data-[collapsible=icon]:hidden', !collapsed.includes('tasks') && 'rotate-90')}
+			/>
+		</SidebarMenuButton>
+	);
+
+	const channelsHeader = (
+		<SidebarMenuButton
+			type="button"
+			size="lg"
+			className="h-9 py-1.5 pl-2.5 text-sm group-data-[collapsible=icon]:justify-center"
+			aria-label={t('settings.channels.title', 'Channels')}
+			aria-expanded={!collapsed.includes('channels')}
+			onClick={() => setCollapsed((current) => (current.includes('channels') ? current.filter((item) => item !== 'channels') : [...current, 'channels']))}
+		>
+			<Avatar className="size-5.5 shrink-0 rounded-full">
+				<AvatarFallback className="rounded-full bg-transparent">
+					<Radio className="size-4.5" />
+				</AvatarFallback>
+			</Avatar>
+			<span className="truncate group-data-[collapsible=icon]:hidden">{t('settings.channels.title', 'Channels')}</span>
+			<ChevronRight
+				className={cn('ml-auto size-4 text-muted-foreground transition-transform group-data-[collapsible=icon]:hidden', !collapsed.includes('channels') && 'rotate-90')}
+			/>
+		</SidebarMenuButton>
+	);
+
 	const channelRow = (channel: ChannelInfo): ReactElement => {
 		const path = `/channels/${encodeURIComponent(channel.id)}`;
 		return (
