@@ -485,9 +485,10 @@ export function BotEdit({
 							touch(['description']);
 						}}
 						placeholder={t('bots.aboutPlaceholder', 'Reads the news every morning and writes a short brief.')}
-						className="max-h-64 min-h-16 focus-visible:outline-none! focus-visible:border-input focus-visible:ring-0"
+						className={cn('max-h-64 focus-visible:outline-none! focus-visible:border-input focus-visible:ring-0', inline ? 'min-h-32' : 'min-h-16')}
 					/>
 				</PromptFolders>
+			</div>
 		</>
 	);
 	const modelButton = inline
