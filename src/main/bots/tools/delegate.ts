@@ -100,6 +100,7 @@ export async function delegate(
 			return [
 				...others.map((bot) => ({
 					name: bot.name,
+					...(bot.disabled ? { disabled: true } : {}),
 					...(bot.detail ? { detail: bot.detail } : {}),
 					about: bot.description.slice(0, 300),
 					// What the bot does by itself and what starts each.
