@@ -92,7 +92,7 @@ export const ChatPanel = memo(function ChatPanel({
 					<ChatFacts messages={messages} />
 				</BotSection>
 				{SECTIONS.map(({ id, kinds }) => {
-					const shown = links.filter((link) => (kinds as readonly ChatLink['kind'][]).includes(link.kind));
+					const shown = links.filter((link) => kinds.includes(link.kind));
 					if (shown.length === 0) return null;
 					return (
 						<BotSection key={id} id={`chat-${id}`} bare count={shown.length} title={t(`chat.panel.${id}`)}>
