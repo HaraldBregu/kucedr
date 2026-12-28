@@ -36,6 +36,14 @@ export interface ChannelInfo {
 	readonly account?: string;
 	readonly error?: string;
 	readonly links: readonly ChannelLink[];
+	readonly picks: ChannelPicks;
+}
+
+/** What a channel's chat runs with: the built-in tools it goes without, the skills it may load and the MCP tools it may use; unset, all. */
+export interface ChannelPicks {
+	readonly without?: readonly string[];
+	readonly skills?: readonly string[];
+	readonly mcp?: readonly string[];
 }
 
 export interface ChannelsState {

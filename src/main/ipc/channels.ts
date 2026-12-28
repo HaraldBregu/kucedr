@@ -89,5 +89,15 @@ export class ChannelsIpc implements IpcModule<Dependencies> {
 			for (const chat of removeChannel(known(id))) agent.cancelUnattended(chat);
 			return channelsState();
 		});
+		const names = z.array(z.string().max(512)).max(10_000).optional();
+		trusted.command(AppChannels.channelsPicks, (id, picks) => {
+			const { without, skills, mcp } = z.object({ without: names, skills: names, mcp: names }).strict().parse(picks);
+			channelRecord(known(id), (record) => {
+				record.without = without;
+				record.skills = skills;
+				record.mcp = mcp;
+			});
+			return channelsState();
+		});
 	}
 }

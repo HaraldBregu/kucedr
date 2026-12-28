@@ -17,6 +17,7 @@ import type { AgentSessionSnapshot, AgentSessionSummary } from '../../shared/age
 import type { ChatHarness } from '../../shared/coding_types';
 import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
 import { channelNote } from '../channels/note';
+import { channelPicks } from '../channels/picks';
 import { channelReader } from '../channels/reader';
 import { channelReport } from '../channels/report';
 import { channelSession } from '../channels/session';
@@ -243,6 +244,7 @@ export class Agent extends Chats {
 									!on('bot') ? '' : anonymous ? "This chat is anonymous, so the user's bots cannot be used in it: they keep what they are sent. Say so when they are asked for." : this.staff?.note(),
 								].filter(Boolean).join('\n\n'),
 							...(linked ? { ending: channelNote(linked.id), unattended: true, security: { granted: true } } : {}),
+							...(channel ? channelPicks(channel.id) : {}),
 						},
 					}
 				: {}),

@@ -341,7 +341,11 @@
 			"anotherDescription": "Aggiungi un canale per un altro account {{name}}, per esempio un secondo bot. Ha impostazioni proprie, telefoni collegati propri e una chat propria con il tuo assistente.",
 			"add": "Aggiungi",
 			"historyEmpty": "Ancora nessuna chat",
-			"historyEmptyDescription": "Qui compaiono le chat che le persone fanno con il tuo assistente tramite questo canale."
+			"historyEmptyDescription": "Qui compaiono le chat che le persone fanno con il tuo assistente tramite questo canale.",
+			"toolsTitle": "Strumenti",
+			"skillsDescription": "Le skill che la sua chat può caricare. Se non ne scegli nessuna, non ha lo strumento delle skill.",
+			"toolsDescription": "Gli strumenti integrati che la sua chat può usare. Quelli disattivati in Impostazioni › Chat restano disattivati.",
+			"mcpDescription": "Gli strumenti MCP che la sua chat può usare."
 		},
 		"messaging": {
 			"title": "Rete dei bot",

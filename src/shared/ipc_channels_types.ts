@@ -697,6 +697,7 @@ export interface AppInvokeChannelMap {
 	[AppChannels.channelsUnlink]: { args: [id: string, sender: string]; result: import('./channel').ChannelsState };
 	[AppChannels.channelsAdd]: { args: [plugin: string]; result: import('./channel').ChannelsState };
 	[AppChannels.channelsRemove]: { args: [id: string]; result: import('./channel').ChannelsState };
+	[AppChannels.channelsPicks]: { args: [id: string, picks: import('./channel').ChannelPicks]; result: import('./channel').ChannelsState };
 	[AppChannels.setPrivacy]: { args: [enabled: boolean]; result: import('./privacy').PrivacyState };
 	[AppChannels.restart]: { args: []; result: void };
 	[AppChannels.getVault]: { args: []; result: import('./vault').VaultState };

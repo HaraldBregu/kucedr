@@ -341,7 +341,11 @@
 			"anotherDescription": "Add a channel for another {{name}} account, such as a second bot. It has its own settings, its own linked phones and its own chat with your assistant.",
 			"add": "Add",
 			"historyEmpty": "No chats yet",
-			"historyEmptyDescription": "The chats people have with your assistant through this channel appear here."
+			"historyEmptyDescription": "The chats people have with your assistant through this channel appear here.",
+			"toolsTitle": "Tools",
+			"skillsDescription": "The skills its chat may load. With none picked it has no skill tool.",
+			"toolsDescription": "The built-in tools its chat may use. Tools turned off in Settings › Chat stay off.",
+			"mcpDescription": "The MCP tools its chat may use."
 		},
 		"messaging": {
 			"title": "Bot network",

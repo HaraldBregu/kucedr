@@ -20,6 +20,10 @@ export interface ChannelRecord {
 	sessions?: Record<string, string>;
 	// The last message ids handled, so one delivered twice is answered once.
 	seen: string[];
+	// What its chat runs with: the built-in tools it goes without, the skills it may load and the MCP tools it may use; unset, all.
+	without?: string[];
+	skills?: string[];
+	mcp?: string[];
 }
 
 type Channels = { channels: Record<string, ChannelRecord> };

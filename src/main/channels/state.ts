@@ -33,6 +33,11 @@ export function channelsState(): ChannelsState {
 				...(live?.account || record.account ? { account: live?.account || record.account } : {}),
 				...(live?.error ? { error: live.error } : {}),
 				links: Object.entries(record.links).map(([sender, link]) => ({ sender, ...link })),
+				picks: {
+					...(record.without ? { without: record.without } : {}),
+					...(record.skills ? { skills: record.skills } : {}),
+					...(record.mcp ? { mcp: record.mcp } : {}),
+				},
 			};
 		}),
 	};

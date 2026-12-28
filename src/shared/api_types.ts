@@ -673,6 +673,7 @@ export interface AppApi extends AppStorageApi {
 	// Another channel of the plugin's chat app, for another account; only such an added one can be removed.
 	channelsAdd: (plugin: string) => Promise<import('./channel').ChannelsState>;
 	channelsRemove: (id: string) => Promise<import('./channel').ChannelsState>;
+	channelsPicks: (id: string, picks: import('./channel').ChannelPicks) => Promise<import('./channel').ChannelsState>;
 	onChannelsChanged: (callback: () => void) => () => void;
 	setPrivacy: (enabled: boolean) => Promise<import('./privacy').PrivacyState>;
 	onPrivacyChanged: (callback: (state: import('./privacy').PrivacyState) => void) => () => void;

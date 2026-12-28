@@ -17,6 +17,7 @@ export const app: AppApi = {
 	channelsUnlink: (id, sender) => typedInvokeUnwrap(AppChannels.channelsUnlink, id, sender),
 	channelsAdd: (plugin) => typedInvokeUnwrap(AppChannels.channelsAdd, plugin),
 	channelsRemove: (id) => typedInvokeUnwrap(AppChannels.channelsRemove, id),
+	channelsPicks: (id, picks) => typedInvokeUnwrap(AppChannels.channelsPicks, id, picks),
 	onChannelsChanged: (callback) => typedOn(AppChannels.channelsChanged, callback),
 	setPrivacy: (enabled) => typedInvokeUnwrap(AppChannels.setPrivacy, enabled),
 	onPrivacyChanged: (callback) => typedOn(AppChannels.privacyChanged, callback),

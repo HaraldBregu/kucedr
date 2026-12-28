@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { ChannelInfo, ChannelsState } from '@shared/channel';
 import { Switch } from '@/components/ui/switch';
 import { SettingsSection } from '@/pages/settings/components';
+import { ChannelPicks } from './Picks';
 import { ChannelRows } from './Rows';
 
 export function ChannelDetails({
@@ -37,6 +38,11 @@ export function ChannelDetails({
 			<SettingsSection title={t('settings.title')}>
 				<div>
 					<ChannelRows key={channel.id} channel={channel} last={last} run={run} />
+				</div>
+			</SettingsSection>
+			<SettingsSection title={t('settings.channels.toolsTitle')}>
+				<div>
+					<ChannelPicks channel={channel} run={run} />
 				</div>
 			</SettingsSection>
 		</>
