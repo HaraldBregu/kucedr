@@ -1585,6 +1585,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		const refuse = (body: string): void => answer('error', body);
 		// Without a word the sender's side takes the bot as not reachable, as when the app is closed.
 		if (!bot || this.leaving) return;
+		if (bot.disabled) return refuse('That bot is disabled by its owner.');
 		// Another user's task is taken only by a bot that is free, so strangers cannot run it many times at once.
 		if (bot.status || this.jobsOf(bot.id).some((job) => job.status === 'running'))
 			return refuse('That bot is busy with another task; try again later.');
