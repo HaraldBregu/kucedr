@@ -865,7 +865,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 							type="button"
 							variant="ghost"
 							size="icon-sm"
-							className="absolute inset-y-0 right-1 my-auto text-muted-foreground group-data-[collapsible=icon]:static group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:text-sidebar-foreground group-data-[collapsible=icon]:hover:bg-sidebar-accent! group-data-[collapsible=icon]:hover:text-sidebar-accent-foreground!"
+							className="absolute inset-y-0 right-1 my-auto text-muted-foreground group-data-[collapsible=icon]:static group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground dark:hover:bg-sidebar-accent"
 							aria-label={t('settings.workspace.title', 'Workspace')}
 							onClick={() => {
 								playSound('navigate');
@@ -902,7 +902,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 						<>
 							<DropdownMenu>
 								<DropdownMenuTrigger asChild>
-									<Button type="button" variant="ghost" size="icon-sm" className="text-muted-foreground" aria-label={t('settings.chatHistory.filter', 'Filter')}>
+									<Button type="button" variant="ghost" size="icon-sm" className="text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground dark:hover:bg-sidebar-accent" aria-label={t('settings.chatHistory.filter', 'Filter')}>
 										<ListFilter className="size-4" />
 									</Button>
 								</DropdownMenuTrigger>
@@ -930,7 +930,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 								type="button"
 								variant="ghost"
 								size="icon-sm"
-								className="text-muted-foreground"
+								className="text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground dark:hover:bg-sidebar-accent"
 								aria-label={t('settings.chatHistory.newCategory', 'New category')}
 								onClick={() => {
 									setHidden((current) => current.filter((item) => item !== 'categories'));
@@ -1042,7 +1042,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 										type="button"
 										variant="ghost"
 										size="icon-sm"
-										className="absolute top-1 right-7 text-muted-foreground group-data-[collapsible=icon]:hidden"
+										className="absolute top-1 right-7 text-muted-foreground group-data-[collapsible=icon]:hidden hover:bg-sidebar-accent hover:text-sidebar-accent-foreground dark:hover:bg-sidebar-accent"
 										aria-label={t('settings.cron.form.newTitle')}
 										onClick={() => setNewTask(true)}
 									>

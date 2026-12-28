@@ -26,7 +26,7 @@ export function LibraryHeaderActions({
 }): React.JSX.Element {
 	const { t } = useTranslation();
 	return (
-		<TooltipProvider delay={400}>
+		<TooltipProvider>
 			<div className="flex items-center gap-2">
 				{view === 'list' && (
 					<Tooltip>

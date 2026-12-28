@@ -24,7 +24,6 @@ export const Mark = memo(function Mark({
 	return (
 		<Tooltip>
 			<TooltipTrigger
-				delay={0}
 				render={
 					<button
 						type="button"

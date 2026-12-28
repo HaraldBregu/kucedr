@@ -472,6 +472,7 @@ export function Bots(): ReactElement {
 								type="button"
 								variant="ghost"
 								size="icon-sm"
+								className="hover:bg-sidebar-accent hover:text-sidebar-accent-foreground dark:hover:bg-sidebar-accent"
 								aria-label={t('common.search', 'Search')}
 								aria-pressed={query !== undefined}
 								onClick={() => setQuery(query === undefined ? '' : undefined)}
@@ -480,7 +481,7 @@ export function Bots(): ReactElement {
 							</Button>
 							<DropdownMenu>
 								<DropdownMenuTrigger asChild>
-									<Button type="button" variant="ghost" size="icon-sm" aria-label={t('bots.sort', 'Sort')}>
+									<Button type="button" variant="ghost" size="icon-sm" className="hover:bg-sidebar-accent hover:text-sidebar-accent-foreground dark:hover:bg-sidebar-accent" aria-label={t('bots.sort', 'Sort')}>
 										<SlidersHorizontal className="size-4" />
 									</Button>
 								</DropdownMenuTrigger>
@@ -505,7 +506,7 @@ export function Bots(): ReactElement {
 							</DropdownMenu>
 						</>
 					)}
-					<Button type="button" variant="ghost" size="icon-sm" aria-label={t('bots.new', 'New bot')} onClick={() => setEditing(true)}>
+					<Button type="button" variant="ghost" size="icon-sm" className="hover:bg-sidebar-accent hover:text-sidebar-accent-foreground dark:hover:bg-sidebar-accent" aria-label={t('bots.new', 'New bot')} onClick={() => setEditing(true)}>
 						<Plus className="size-4" />
 					</Button>
 				</div>

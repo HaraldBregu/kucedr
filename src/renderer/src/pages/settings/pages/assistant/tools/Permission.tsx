@@ -48,7 +48,7 @@ export function ToolPermissionControl({
 	];
 
 	return (
-		<TooltipProvider delay={400}>
+		<TooltipProvider>
 			<ToggleGroup
 				type="single"
 				value={timed && onAllowFor ? 'hour' : value}
