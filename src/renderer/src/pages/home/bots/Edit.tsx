@@ -427,14 +427,17 @@ export function BotEdit({
 		</BotRow>
 	);
 	const unnamed = live && !name.trim();
+	// Inline the fields have their labels over them; in the dialog the placeholders say what they are.
+	const label = cn(!inline && 'sr-only');
 	const about = (
 		<>
+			<div className="grid gap-1.5">
+				<Label htmlFor="bot-name" className={label}>{t('bots.name', 'Name')}</Label>
 				<Input
 					id="bot-name"
 					autoFocus
 					value={name}
 					maxLength={BOT_NAME_MAX}
-					aria-label={t('bots.name', 'Name')}
 					aria-invalid={unnamed}
 					aria-describedby={unnamed ? 'bot-name-error' : undefined}
 					onChange={(event) => {
@@ -449,11 +452,13 @@ export function BotEdit({
 						{t('bots.nameMissing', { name: bot?.name, defaultValue: 'A bot needs a name. Until you type one, it stays {{name}}.' })}
 					</p>
 				)}
+			</div>
+			<div className="grid gap-1.5">
+				<Label htmlFor="bot-detail" className={label}>{t('bots.detail', 'Detail')}</Label>
 				<Input
 					id="bot-detail"
 					value={detail}
 					maxLength={BOT_DETAIL_MAX}
-					aria-label={t('bots.detail', 'Detail')}
 					onChange={(event) => {
 						setDetail(event.target.value);
 						touch(['detail']);
@@ -461,6 +466,9 @@ export function BotEdit({
 					placeholder={t('bots.detailPlaceholder', 'Its specialization, such as Developer or Social media')}
 					className="h-8 min-w-0 rounded-lg bg-transparent px-2.5 text-sm text-muted-foreground focus-visible:outline-none! dark:bg-input/30"
 				/>
+			</div>
+			<div className="grid gap-1.5">
+				<Label htmlFor="bot-description" className={label}>{t('bots.prompt', 'What it does')}</Label>
 				<PromptFolders
 					value={description}
 					onValueChange={(next) => {
@@ -469,7 +477,7 @@ export function BotEdit({
 					}}
 				>
 					<Textarea
-						aria-label={t('bots.prompt', 'What it does')}
+						id="bot-description"
 						value={description}
 						maxLength={BOT_DESCRIPTION_MAX}
 						onChange={(event) => {
