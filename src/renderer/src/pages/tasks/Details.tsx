@@ -13,12 +13,14 @@ import TaskForm from './Form';
 // The left side of the tasks page for a picked task: its state, every setting to change in place, and what it cost.
 export function TaskDetails({
 	task,
+	starts,
 	state,
 	onRun,
 	onEnable,
 	onRemove,
 }: {
 	readonly task: Task;
+	readonly starts: string;
 	readonly state: string;
 	readonly onRun: () => void;
 	readonly onEnable: (enabled: boolean) => void;
@@ -29,6 +31,15 @@ export function TaskDetails({
 
 	return (
 		<>
+			<header className="px-3">
+				<div className="min-w-0 space-y-0.5">
+					<h1 className="truncate text-lg font-medium leading-7 text-foreground">{task.name}</h1>
+					{task.description && <p className="text-sm text-muted-foreground">{task.description}</p>}
+					<p className="text-xs text-muted-foreground">
+						{[starts, `${t('settings.cron.detail.createdAt')} ${new Date(task.createdAt).toLocaleDateString(i18n.language)}`].join(' · ')}
+					</p>
+				</div>
+			</header>
 			<SettingsSection title={t('settings.cron.detail.status')}>
 				<SettingsPanel>
 					<SettingsRow

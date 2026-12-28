@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type CSSProperties, type ReactElement } from 'react';
+import type { Bot } from '@shared/bot';
 import { ChevronLeft } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
@@ -9,11 +10,13 @@ import { Button } from '@/components/ui/button';
 import { useConfirmation } from '@/components/ui/confirmation';
 import type { Task } from '@/hooks/tasks';
 import { useWidth } from '@/hooks/width';
+import { describeTrigger } from '@/pages/home/bots/triggers/describe';
 import { SettingsPageShell } from '@/pages/settings/components';
 import { TaskCrumbs } from './Crumbs';
 import { TaskDetails } from './Details';
 import { TaskSession } from './Session';
 import { TaskSessions } from './Sessions';
+import { taskStart } from './start';
 
 export function TasksPanel({
 	list,
@@ -33,9 +36,16 @@ export function TasksPanel({
 	const size = useWidth('tasks-panel-width');
 	const [hidden, setHidden] = useState(() => localStorage.getItem('tasks-panel-hidden') === '1');
 	const [tasks, setTasks] = useState<Task[]>();
+	const [bots, setBots] = useState<Bot[]>([]);
 	const [error, setError] = useState('');
 	const [session, setSession] = useState<{ task: string; id: string }>();
 
+	useEffect(() => {
+		void window.bots
+			.list()
+			.then(setBots)
+			.catch(() => undefined);
+	}, []);
 	const load = useCallback((): Promise<void> => window.tasks.status().then(setTasks), []);
 	useEffect(() => {
 		const poll = (): void =>
@@ -60,6 +70,8 @@ export function TasksPanel({
 		localStorage.setItem('tasks-panel-hidden', next ? '0' : '1');
 	};
 
+	const own = (tasks ?? []).map((task) => ({ id: task.id, text: task.prompt }));
+	const starts = (task: Task): string => describeTrigger(taskStart(task), bots, t, own);
 	const act = (action: () => Promise<unknown>): void => {
 		setError('');
 		void action()
@@ -105,6 +117,7 @@ export function TasksPanel({
 							)}
 							<TaskDetails
 								task={selected}
+								starts={starts(selected)}
 								state={state(selected)}
 								onRun={() => toggle(selected)}
 								onEnable={(enabled) => act(() => window.tasks.setEnabled(selected.id, enabled))}
