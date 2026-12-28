@@ -984,7 +984,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 							type="button"
 							size="lg"
 							tooltip={t('navigationBar.backgroundTasks', 'Background tasks')}
-							className="h-9 py-1.5 pl-2.5 pr-10 text-sm group-data-[collapsible=icon]:justify-center"
+							className="h-9 py-1.5 pl-2.5 pr-16 text-sm group-data-[collapsible=icon]:justify-center"
 							aria-expanded={!collapsed.includes('tasks')}
 							onClick={() =>
 								setCollapsed((current) => (current.includes('tasks') ? current.filter((item) => item !== 'tasks') : [...current, 'tasks']))
@@ -997,7 +997,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 							</Avatar>
 							<span className="truncate group-data-[collapsible=icon]:hidden">{t('navigationBar.backgroundTasks', 'Background tasks')}</span>
 							<ChevronRight
-								className={cn('ml-auto size-4 text-muted-foreground transition-transform group-data-[collapsible=icon]:hidden', !collapsed.includes('tasks') && 'rotate-90')}
+								className={cn('pointer-events-none absolute top-2.5 right-2.5 size-4 text-muted-foreground transition-transform group-data-[collapsible=icon]:hidden', !collapsed.includes('tasks') && 'rotate-90')}
 							/>
 						</SidebarMenuButton>
 						<Tooltip>
@@ -1007,7 +1007,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 										type="button"
 										variant="ghost"
 										size="icon-sm"
-										className="absolute top-1 right-1 text-muted-foreground group-data-[collapsible=icon]:hidden"
+										className="absolute top-1 right-7 text-muted-foreground group-data-[collapsible=icon]:hidden"
 										aria-label={t('settings.cron.form.newTitle')}
 										onClick={() => {
 											playSound('navigate');
