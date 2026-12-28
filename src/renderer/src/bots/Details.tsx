@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties, type MouseEvent, type ReactElement } from 'react';
-import { CircleAlert, MoreVertical } from 'lucide-react';
+import { CircleAlert, MoreVertical, Pencil } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { CHAT_TITLE_MAX, type AgentSessionSummary } from '@shared/agent_types';
 import type { Bot } from '@shared/bot';
@@ -47,8 +47,8 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 	const { sessionId, setSessionId } = useChatSession();
 	const [listed, setChats] = useState<AgentSessionSummary[]>([]);
 	const [editingId, setEditingId] = useState<string>();
-	// The background task whose page is open, with the bot as it was then: a reload while it works must not reset what is being typed.
-	const [opened, setOpened] = useState<{ readonly bot: Bot; readonly task: string }>();
+	// The editor page that is open, name and description or a background task's, with the bot as it was then: a reload while it works must not reset what is being typed.
+	const [opened, setOpened] = useState<{ readonly bot: Bot; readonly page: 'about' | { readonly task: string } }>();
 	const [error, setError] = useState('');
 	const { confirm, dialog } = useConfirmation();
 	const workspaces = useWorkspaces();
@@ -114,7 +114,8 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 			.then(() => leave(targets.map((chat) => chat.id)))
 			.catch(() => setError(t('settings.chatHistory.errors.archive')));
 	};
-	const editing = opened?.bot.id === bot.id && bot.tasks?.some((task) => task.id === opened.task) ? opened : undefined;
+	const shown = opened?.page;
+	const editing = opened?.bot.id === bot.id && (shown === 'about' || bot.tasks?.some((task) => task.id === shown?.task)) ? opened : undefined;
 	const runTask = (id: string): void =>
 		void confirmTask('run', t, confirm).then((confirmed) => {
 			if (!confirmed) return;
@@ -194,12 +195,12 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 			/>
 			{editing && (
 				<BotEdit
-					key={editing.task}
+					key={editing.page === 'about' ? 'about' : editing.page.task}
 					inline
 					open
 					bot={editing.bot}
 					runs={bot.runs}
-					task={editing.task}
+					page={editing.page}
 					onBack={() => setOpened(undefined)}
 					onSaved={(saved) => {
 						setOpened((current) => current && current.bot.id === saved.id ? { ...current, bot: saved } : current);
@@ -214,7 +215,19 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 						<h2 className="text-sm font-medium text-sidebar-foreground">{bot.name}</h2>
 						{bot.detail?.trim() && <p className="text-xs text-muted-foreground">{bot.detail.trim()}</p>}
 					</div>
+					<Button
+						type="button"
+						variant="ghost"
+						size="icon-xs"
+						className="shrink-0 text-muted-foreground"
+						aria-label={t('bots.editAbout', 'Edit name and description')}
+						title={t('bots.editAbout', 'Edit name and description')}
+						onClick={() => setOpened({ bot, page: 'about' })}
+					>
+						<Pencil />
+					</Button>
 				</div>
+				{bot.description?.trim() && <p className="line-clamp-3 wrap-anywhere whitespace-pre-line text-xs text-muted-foreground">{bot.description.trim()}</p>}
 				<div className="shrink-0">
 					<BotPause dense bot={bot} chats={chats} />
 				</div>
@@ -367,12 +380,12 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 								task={task}
 								tasks={bot.tasks ?? []}
 								paused={Boolean(task.trigger && taskPaused(bot.runs, task.id))}
-								onOpen={() => setOpened({ bot, task: task.id })}
+								onOpen={() => setOpened({ bot, page: { task: task.id } })}
 								onMenu={() =>
 									openTaskMenu({
 										canRun: true,
 										t,
-										onOpen: () => setOpened({ bot, task: task.id }),
+										onOpen: () => setOpened({ bot, page: { task: task.id } }),
 										onRun: () => runTask(task.id),
 										onRemove: () => removeTask(task.id),
 									})

@@ -29,7 +29,7 @@ import { useConfirmation } from '@/components/ui/confirmation';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { loadable } from '@/lib/loadable';
@@ -74,7 +74,7 @@ export function BotEdit({
 	from,
 	workspace,
 	inline,
-	task: only,
+	page: only,
 	onBack,
 	onOpenChange,
 	onSaved,
@@ -88,8 +88,8 @@ export function BotEdit({
 	readonly from?: Bot;
 	readonly workspace?: Pick<WorkspaceInfo, 'id' | 'folder'>;
 	readonly inline?: boolean;
-	// Inline, the background task whose page is all that is shown; onBack leaves it.
-	readonly task?: string;
+	// Inline, the page that is all that is shown, name and description or a background task's; onBack leaves it.
+	readonly page?: 'about' | { readonly task: string };
 	readonly onBack?: () => void;
 	readonly onOpenChange?: (open: boolean) => void;
 	readonly onSaved: (bot: Bot, created: boolean) => void;
@@ -129,7 +129,7 @@ export function BotEdit({
 	// The other bots of the workspace, which a background task can wait for.
 	const [others, setOthers] = useState<Bot[]>([]);
 	// Inline, the page shown in place of the settings, named in the breadcrumb; { task } is a saved background task's page.
-	const [page, setPage] = useState<'task' | 'about' | { readonly task: string } | undefined>(only ? { task: only } : undefined);
+	const [page, setPage] = useState<'task' | 'about' | { readonly task: string } | undefined>(only);
 	// The background task started with Run now and when, until a run of it after that is recorded.
 	const [run, setRun] = useState<{ readonly task: string; readonly since: number }>();
 	const [installed, setInstalled] = useState<SkillInfo[]>([]);
@@ -464,7 +464,7 @@ export function BotEdit({
 						touch(['detail']);
 					}}
 					placeholder={t('bots.detailPlaceholder', 'Its specialization, such as Developer or Social media')}
-					className="h-8 min-w-0 rounded-lg bg-transparent px-2.5 text-sm text-muted-foreground focus-visible:outline-none! dark:bg-input/30"
+					className={cn('h-8 min-w-0 rounded-lg bg-transparent px-2.5 text-sm focus-visible:outline-none! dark:bg-input/30', !inline && 'text-muted-foreground')}
 				/>
 			</div>
 			<div className="grid gap-1.5">
@@ -636,19 +636,24 @@ export function BotEdit({
 	);
 	const avatarPicker = (
 					<Popover>
-						<PopoverTrigger asChild>
-							<button
-								type="button"
-								aria-label={t('bots.editAvatar', 'Edit avatar')}
-								title={t('bots.editAvatar', 'Edit avatar')}
-								className="group/avatar relative flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl outline-none transition-shadow hover:ring-2 hover:ring-foreground/20 focus-visible:ring-2 focus-visible:ring-ring"
-							>
-								{avatar && <BotAvatarView avatar={avatar} className="size-full" />}
-								<span className="absolute inset-0 flex items-center justify-center bg-black/50 text-white opacity-0 transition-opacity group-hover/avatar:opacity-100 group-focus-visible/avatar:opacity-100">
-									{drawing ? <Loader2 className="size-4 animate-spin motion-reduce:animate-none" /> : <Pencil className="size-4" />}
+						<PopoverAnchor asChild>
+							<div className="flex items-center gap-3">
+								<span className="relative size-16 shrink-0 overflow-hidden rounded-xl">
+									{avatar && <BotAvatarView avatar={avatar} className="size-full" />}
+									{drawing && (
+										<span className="absolute inset-0 flex items-center justify-center bg-black/50 text-white">
+											<Loader2 className="size-4 animate-spin motion-reduce:animate-none" />
+										</span>
+									)}
 								</span>
-							</button>
-						</PopoverTrigger>
+								<PopoverTrigger asChild>
+									<Button type="button" variant="outline" size="sm">
+										<Pencil />
+										{t('bots.editAvatar', 'Edit avatar')}
+									</Button>
+								</PopoverTrigger>
+							</div>
+						</PopoverAnchor>
 						<PopoverContent align="start" className="flex w-80 flex-col gap-3">
 							<div className="relative mx-auto size-28 shrink-0 overflow-hidden rounded-2xl">
 								{avatar && <BotAvatarView avatar={avatar} className="size-full rounded-none" />}
