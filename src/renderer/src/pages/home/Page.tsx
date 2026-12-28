@@ -876,7 +876,7 @@ function PageContent(): ReactElement {
 					coding={codingSessions}
 					previews={Boolean(chatSessionId) && previewsFor === chatSessionId}
 					busy={agent.isLoading}
-					fold={shellFull}
+					fold={shellFull || browserOpen}
 					onPreviews={loadPreviews}
 					onOpen={openPanelLink}
 				/>
