@@ -359,6 +359,9 @@ function PageContent(): ReactElement {
 		if (taskForm) navigate('/tasks', { replace: true });
 	};
 	useEffect(() => {
+		if (taskEdit) setTaskPicked(decodeURIComponent(taskEdit));
+	}, [taskEdit]);
+	useEffect(() => {
 		const requested = (location.state as { task?: string } | null)?.task;
 		if (!requested) return;
 		setTaskThread(undefined);

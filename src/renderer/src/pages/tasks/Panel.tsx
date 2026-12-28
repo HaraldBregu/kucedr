@@ -131,7 +131,7 @@ export function TasksPanel({
 		onThread(thread);
 	};
 	const form = view === 'new' || view === 'edit';
-	const collapse = shown && !form && (
+	const collapse = shown && view !== 'new' && (
 		<Collapse label={t('navigationBar.backgroundTasksToggle', 'Toggle tasks sidebar')} controls="tasks-panel" hidden={hidden} onToggle={() => show(hidden)} />
 	);
 
@@ -141,7 +141,7 @@ export function TasksPanel({
 			{title &&
 				createPortal(
 					<TaskCrumbs
-						name={form ? t(view === 'new' ? 'settings.cron.form.newTitle' : 'settings.cron.form.editTitle') : selected?.name}
+						name={view === 'new' ? t('settings.cron.form.newTitle') : (selected?.name ?? (form ? t('settings.cron.form.editTitle') : undefined))}
 						onBack={view === 'list' && !selected ? undefined : () => onPick()}
 					/>,
 					title
@@ -183,7 +183,7 @@ export function TasksPanel({
 					),
 					list
 				)}
-			{selected && shown && !form && !hidden && (
+			{selected && shown && view !== 'new' && !hidden && (
 				<aside
 					id="tasks-panel"
 					aria-label={t('navigationBar.taskResult')}
@@ -199,7 +199,7 @@ export function TasksPanel({
 						{collapse}
 					</div>
 					<div className="min-h-0 flex-1 overflow-y-auto px-2.5 pb-4">
-						<TaskResult key={shown} sessionId={shown} error={result?.error} onOpen={() => open(shown)} />
+						<TaskResult key={shown} sessionId={shown} error={result?.error} onOpen={form ? undefined : () => open(shown)} />
 					</div>
 				</aside>
 			)}

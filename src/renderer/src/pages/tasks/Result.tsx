@@ -12,7 +12,7 @@ export function TaskResult({
 }: {
 	readonly sessionId: string;
 	readonly error?: string;
-	readonly onOpen: () => void;
+	readonly onOpen?: () => void;
 }): ReactElement {
 	const { t } = useTranslation();
 	const [text, setText] = useState<string | null>(null);
@@ -40,9 +40,11 @@ export function TaskResult({
 			) : (
 				<p className="text-xs text-muted-foreground">{text === null ? t('chat.coding.loading') : t('settings.cron.inbox.noReport')}</p>
 			)}
-			<Button type="button" variant="outline" size="sm" className="self-start" onClick={onOpen}>
-				{t('settings.cron.history.openChat')}
-			</Button>
+			{onOpen && (
+				<Button type="button" variant="outline" size="sm" className="self-start" onClick={onOpen}>
+					{t('settings.cron.history.openChat')}
+				</Button>
+			)}
 		</div>
 	);
 }
