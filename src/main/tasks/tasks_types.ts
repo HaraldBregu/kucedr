@@ -6,7 +6,6 @@ export interface TaskJobInfo {
 	readonly name: string;
 	readonly description?: string;
 	readonly expression: string;
-	readonly enabled: boolean;
 	readonly createdAt: string;
 	readonly updatedAt: string;
 }
@@ -24,7 +23,8 @@ export interface TaskSchedule {
 	name: string;
 	description?: string;
 	cronExpression?: string;
-	enabled: boolean;
+	/** Waits for the user's approval before it runs: set when the agent creates the task or changes what it does or may use. */
+	pending?: true;
 	prompt: string;
 	toolsAllow?: string[];
 	/** Skills the task may load, by name; left out, every skill when its tools have the skill tool. */
@@ -164,7 +164,6 @@ export type TaskStatus = TaskSchedule & {
 	running: boolean;
 	nextRun?: string;
 	held?: TaskHold;
-	disarmed: boolean;
 };
 
 export type TaskScheduleCreateRequest = Omit<
@@ -172,7 +171,6 @@ export type TaskScheduleCreateRequest = Omit<
 	| 'id'
 	| 'createdAt'
 	| 'updatedAt'
-	| 'enabled'
 	| 'sessionIds'
 	| 'lastRun'
 	| 'runs'
@@ -183,7 +181,6 @@ export type TaskScheduleCreateRequest = Omit<
 	| 'webhook'
 	| 'trigger'
 > & {
-	enabled?: boolean;
 	queue?: TaskQueueRequest;
 	trigger?: BotTrigger | null;
 };
@@ -236,8 +233,6 @@ export const DEFAULT_TASK_STATE: PersistedTaskState = { schedules: [] };
 export type TaskFunctionId =
 	| 'create_schedule'
 	| 'update_schedule'
-	| 'pause_schedule'
-	| 'resume_schedule'
 	| 'delete_schedule'
 	| 'get_schedule'
 	| 'list_schedules'
@@ -246,8 +241,6 @@ export type TaskFunctionId =
 export interface TaskFunctionInput {
 	create_schedule: { request: TaskScheduleCreateRequest };
 	update_schedule: { scheduleId: string; request: TaskScheduleUpdateRequest };
-	pause_schedule: { scheduleId: string };
-	resume_schedule: { scheduleId: string };
 	delete_schedule: { scheduleId: string };
 	get_schedule: { scheduleId: string };
 	list_schedules: Record<string, never>;
@@ -257,8 +250,6 @@ export interface TaskFunctionInput {
 export interface TaskFunctionResult {
 	create_schedule: TaskSchedule;
 	update_schedule: TaskSchedule;
-	pause_schedule: void;
-	resume_schedule: void;
 	delete_schedule: void;
 	get_schedule: TaskSchedule;
 	list_schedules: TaskSchedule[];

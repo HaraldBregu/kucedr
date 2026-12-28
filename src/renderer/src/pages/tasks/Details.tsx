@@ -3,7 +3,6 @@ import { Play, Square, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { TextShimmer } from '@/components/prompt-kit/text-shimmer';
 import { Button } from '@/components/ui/button';
-import { Switch } from '@/components/ui/switch';
 import type { Task } from '@/hooks/tasks';
 import { cn } from '@/lib/utils';
 import { SettingsPanel, SettingsRow, SettingsSection } from '@/pages/settings/components';
@@ -16,14 +15,14 @@ export function TaskDetails({
 	starts,
 	state,
 	onRun,
-	onEnable,
+	onApprove,
 	onRemove,
 }: {
 	readonly task: Task;
 	readonly starts: string;
 	readonly state: string;
 	readonly onRun: () => void;
-	readonly onEnable: (enabled: boolean) => void;
+	readonly onApprove: () => void;
 	readonly onRemove: () => void;
 }): ReactElement {
 	const { t, i18n } = useTranslation();
@@ -47,12 +46,12 @@ export function TaskDetails({
 							task.running ? (
 								<TextShimmer duration={2}>{state}</TextShimmer>
 							) : (
-								<span className={cn((task.lastRun?.error || task.disarmed) && 'text-destructive')}>{state || t('settings.cron.status.active')}</span>
+								<span className={cn(task.lastRun?.error && 'text-destructive')}>{state || t('settings.cron.status.active')}</span>
 							)
 						}
 						description={
 							<span className="line-clamp-3">
-								{[
+								{task.pending ? t('settings.cron.detail.pendingDescription') : [
 									task.nextRun ? t('activity.tasks.nextRun', { time: new Date(task.nextRun).toLocaleString() }) : '',
 									task.lastRun ? t('activity.tasks.lastRun', { time: new Date(task.lastRun.at).toLocaleString() }) : t('activity.tasks.neverRun'),
 									task.lastRun?.error ?? '',
@@ -63,15 +62,17 @@ export function TaskDetails({
 							</span>
 						}
 						actions={
-							<Button type="button" variant="outline" size="icon" className="rounded-full" aria-label={runLabel} title={runLabel} onClick={onRun}>
-								{task.running ? <Square className="fill-current" /> : <Play className="fill-current" />}
-							</Button>
+							<div className="flex items-center gap-2">
+								{task.pending && (
+									<Button type="button" size="sm" onClick={onApprove}>
+										{t('settings.cron.actions.approve')}
+									</Button>
+								)}
+								<Button type="button" variant="outline" size="icon" className="rounded-full" aria-label={runLabel} title={runLabel} onClick={onRun}>
+									{task.running ? <Square className="fill-current" /> : <Play className="fill-current" />}
+								</Button>
+							</div>
 						}
-					/>
-					<SettingsRow
-						title={t('settings.cron.detail.enabled')}
-						description={t('settings.cron.detail.enabledDescription')}
-						actions={<Switch checked={task.enabled} aria-label={t('settings.cron.detail.enabled')} onCheckedChange={onEnable} />}
 					/>
 					<SettingsRow title={t('settings.cron.ceilings.spent')} description={describeSpend(task.spend, t, i18n.language)} />
 				</SettingsPanel>

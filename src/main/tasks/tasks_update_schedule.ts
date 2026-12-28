@@ -28,8 +28,7 @@ export function updateSchedule(
 	if (typeof request.cronExpression === 'string') {
 		patch.cronExpression = normalizeCron(request.cronExpression);
 	}
-	if (typeof request.enabled === 'boolean') patch.enabled = request.enabled;
-	if (request.enabled === true) patch.failures = 0;
+	if (request.pending) patch.pending = true;
 	if (typeof request.prompt === 'string') patch.prompt = request.prompt.trim();
 	if (request.toolsAllow) patch.toolsAllow = normalizeTools(request.toolsAllow);
 	if (request.skills) patch.skills = normalizeNames(request.skills, 'skills');
@@ -61,6 +60,6 @@ export function updateSchedule(
 	if (request.trigger !== undefined)
 		Object.assign(patch, starts(request.trigger, scheduleId, files, current));
 	unscheduleJob(scheduleId);
-	if (request.enabled === false) stopRun(scheduleId);
+	if (request.pending) stopRun(scheduleId);
 	return activate(update(scheduleId, patch));
 }

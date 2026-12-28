@@ -449,8 +449,8 @@ export interface TaskInvokeChannelMap {
 	[TaskChannels.isRunning]: { args: [scheduleId: string]; result: boolean };
 	[TaskChannels.stop]: { args: [scheduleId: string]; result: void };
 	[TaskChannels.delete]: { args: [scheduleId: string]; result: void };
-	[TaskChannels.setEnabled]: {
-		args: [scheduleId: string, enabled: boolean];
+	[TaskChannels.approve]: {
+		args: [scheduleId: string];
 		result: import('../main/tasks').TaskSchedule;
 	};
 	[TaskChannels.getRuntime]: {
@@ -460,10 +460,6 @@ export interface TaskInvokeChannelMap {
 	[TaskChannels.setRuntime]: {
 		args: [providerId: string, modelId: string, options?: Record<string, unknown>];
 		result: import('../main/tasks').TaskRuntime;
-	};
-	[TaskChannels.configureCapabilities]: {
-		args: [scheduleId: string, enabled: boolean, toolsAllow: string[]];
-		result: import('../main/tasks').TaskSchedule;
 	};
 	[TaskChannels.webhookGenerate]: {
 		args: [scheduleId: string];

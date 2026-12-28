@@ -357,18 +357,13 @@ export interface TaskApi {
 	isRunning: (scheduleId: string) => Promise<boolean>;
 	stop: (scheduleId: string) => Promise<void>;
 	delete: (scheduleId: string) => Promise<void>;
-	setEnabled: (scheduleId: string, enabled: boolean) => Promise<TaskSchedule>;
+	approve: (scheduleId: string) => Promise<TaskSchedule>;
 	getRuntime: () => Promise<TaskRuntime | undefined>;
 	setRuntime: (
 		providerId: string,
 		modelId: string,
 		options?: Record<string, unknown>
 	) => Promise<TaskRuntime>;
-	configureCapabilities: (
-		scheduleId: string,
-		enabled: boolean,
-		toolsAllow: string[]
-	) => Promise<TaskSchedule>;
 	webhookGenerate: (scheduleId: string) => Promise<{ token: string; port?: number }>;
 	webhookRemove: (scheduleId: string) => Promise<void>;
 	webhookPort: () => Promise<number | undefined>;

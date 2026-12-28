@@ -73,10 +73,6 @@ const requestSchema = z.object({
 		.boolean()
 		.optional()
 		.describe('Run on a copy of the files and let the user accept or discard the changes, instead of changing them directly.'),
-	enabled: z
-		.literal(false)
-		.optional()
-		.describe('False to switch the task off. Only the user can switch a task on.'),
 });
 
 export const taskTool = tool({
@@ -84,7 +80,7 @@ export const taskTool = tool({
 	category: 'task',
 	name: 'Task',
 	description:
-		'Manage persisted background tasks of this workspace that run by themselves or on demand. action list returns every task with its id and settings: call it first whenever a task is named but its id is not already known in the conversation. action create saves a new task from request (name and prompt required, every other field optional) when the user asks to create, schedule, automate or regularly repeat work. A task you create is saved switched off, and only the user can switch it on, in the task\'s page under Background tasks, after seeing its settings. action update changes task taskId with only the request fields the user asked to change; changing its prompt, start, toolsAllow, skills, mcp or folder switches it off until the user switches it on again. action delete permanently removes task taskId, only on an explicit deletion request. action run starts one immediate run of the switched-on task taskId without changing it; a task that is off cannot be run. Never use workspace files, profiles, skills, integrations or subagents as substitutes for task management.',
+		'Manage persisted background tasks of this workspace that run by themselves or on demand. action list returns every task with its id and settings: call it first whenever a task is named but its id is not already known in the conversation. action create saves a new task from request (name and prompt required, every other field optional) when the user asks to create, schedule, automate or regularly repeat work. A task you create waits for the user\'s approval, given in the task\'s page under Background tasks after seeing its settings, and does not run before. action update changes task taskId with only the request fields the user asked to change; changing its prompt, start, toolsAllow, skills, mcp or folder makes it wait for the user\'s approval again. action delete permanently removes task taskId, only on an explicit deletion request. action run starts one immediate run of task taskId without changing it; a task waiting for approval cannot be run. Never use workspace files, profiles, skills, integrations or subagents as substitutes for task management.',
 	inputSchema: z.object({
 		action: z.enum(['list', 'create', 'update', 'delete', 'run']),
 		taskId: z
@@ -126,19 +122,19 @@ export const taskTool = tool({
 				skills: request.skills ?? [],
 				...(model ? { model, ...(effort ? { effort } : {}) } : {}),
 				...(folder ? { folder } : {}),
-				enabled: false,
+				pending: true,
 				...(scope?.source === 'interactive' ? { originChatId: scope.sessionId } : {}),
 			});
 		}
 		if (!taskId) throw new Error(`${action} needs taskId; use action list to find it.`);
 		if (action === 'delete') return void deleteTask(taskId);
 		if (action === 'run') {
-			if (!getTask(taskId).enabled)
-				throw new Error('Task is switched off. Ask the user to switch it on in its page under Background tasks first.');
+			if (getTask(taskId).pending)
+				throw new Error('Task waits for the user\'s approval. Ask the user to approve it in its page under Background tasks first.');
 			return runTaskNow(taskId);
 		}
 		if (!request || Object.keys(request).length === 0) throw new Error('update needs at least one field in request.');
 		const powers = ['prompt', 'start', 'toolsAllow', 'skills', 'mcp', 'folder'] as const;
-		return updateTask(taskId, powers.some((key) => request[key] !== undefined) ? { ...settings, enabled: false } : settings);
+		return updateTask(taskId, powers.some((key) => request[key] !== undefined) ? { ...settings, pending: true } : settings);
 	},
 });

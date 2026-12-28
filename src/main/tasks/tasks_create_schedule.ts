@@ -27,7 +27,7 @@ export function createSchedule(request: TaskScheduleCreateRequest): TaskSchedule
 		description: request.description?.trim(),
 		cronExpression:
 			request.cronExpression === undefined ? undefined : normalizeCron(request.cronExpression),
-		enabled: request.enabled ?? true,
+		...(request.pending ? { pending: true } : {}),
 		prompt: request.prompt.trim(),
 		toolsAllow: request.toolsAllow && normalizeTools(request.toolsAllow),
 		...(request.skills ? { skills: normalizeNames(request.skills, 'skills') } : {}),

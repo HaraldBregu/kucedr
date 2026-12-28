@@ -7,7 +7,7 @@ import type { BotTrigger } from '../../shared/bot';
 import { TaskChannels } from '../../shared/ipc_channels_definitions';
 import {
 	acceptProposal,
-	configureScheduleCapabilities,
+	approveSchedule,
 	createSchedule,
 	deleteSchedule,
 	discardProposal,
@@ -22,9 +22,7 @@ import {
 	listSchedules,
 	listStatus,
 	markRead,
-	pauseSchedule,
 	removeHook,
-	resumeSchedule,
 	runScheduleNow,
 	setRuntime,
 	stopRun,
@@ -225,16 +223,11 @@ export class TaskIpc implements IpcModule<TaskIpcDependencies> {
 			if (typeof scheduleId !== 'string') throw new Error('Invalid task schedule id.');
 			return deleteSchedule(scheduleId);
 		});
-		registerCommandWithEvent(
-			TaskChannels.setEnabled,
-			(event, scheduleId: string, enabled: boolean) => {
-				trusted.assert(event);
-				if (typeof scheduleId !== 'string' || typeof enabled !== 'boolean') {
-					throw new Error('Invalid task schedule configuration.');
-				}
-				return enabled ? resumeSchedule(scheduleId) : pauseSchedule(scheduleId);
-			}
-		);
+		registerCommandWithEvent(TaskChannels.approve, (event, scheduleId: string) => {
+			trusted.assert(event);
+			if (typeof scheduleId !== 'string') throw new Error('Invalid task schedule id.');
+			return approveSchedule(scheduleId);
+		});
 		registerQueryWithEvent(TaskChannels.getRuntime, (event) => {
 			trusted.assert(event);
 			return getRuntime();
@@ -268,18 +261,5 @@ export class TaskIpc implements IpcModule<TaskIpcDependencies> {
 			trusted.assert(event);
 			return hookPort();
 		});
-		registerCommandWithEvent(
-			TaskChannels.configureCapabilities,
-			(event, scheduleId: string, enabled: boolean, toolsAllow: string[]) => {
-				trusted.assert(event);
-				if (
-					typeof scheduleId !== 'string' ||
-					typeof enabled !== 'boolean' ||
-					!Array.isArray(toolsAllow)
-				)
-					throw new Error('Invalid schedule capability configuration.');
-				return configureScheduleCapabilities(scheduleId, enabled, toolsAllow);
-			}
-		);
 	}
 }

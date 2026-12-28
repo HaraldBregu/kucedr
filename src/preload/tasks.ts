@@ -45,17 +45,14 @@ export const tasks: TaskApi = {
 	delete: (scheduleId: string) => {
 		return typedInvokeUnwrap(TaskChannels.delete, scheduleId);
 	},
-	setEnabled: (scheduleId: string, enabled: boolean) => {
-		return typedInvokeUnwrap(TaskChannels.setEnabled, scheduleId, enabled);
+	approve: (scheduleId: string) => {
+		return typedInvokeUnwrap(TaskChannels.approve, scheduleId);
 	},
 	getRuntime: () => {
 		return typedInvokeUnwrap(TaskChannels.getRuntime);
 	},
 	setRuntime: (providerId: string, modelId: string, options?: Record<string, unknown>) => {
 		return typedInvokeUnwrap(TaskChannels.setRuntime, providerId, modelId, options);
-	},
-	configureCapabilities: (scheduleId: string, enabled: boolean, toolsAllow: string[]) => {
-		return typedInvokeUnwrap(TaskChannels.configureCapabilities, scheduleId, enabled, toolsAllow);
 	},
 	webhookGenerate: (scheduleId: string) => {
 		return typedInvokeUnwrap(TaskChannels.webhookGenerate, scheduleId);

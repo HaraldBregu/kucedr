@@ -1116,8 +1116,6 @@
 				"runTokensHint": "L'esecuzione si ferma prima di una chiamata al modello che potrebbe superare questo numero di token. Lascia vuoto per non mettere un tetto.",
 				"monthCostLabel": "Tetto di costo al mese (USD)",
 				"monthCostHint": "Quando il costo del mese raggiunge questa cifra, l'attività aspetta il mese successivo. Aspetta anche quando un modello non riporta il costo, perché il tetto non si può verificare. Lascia vuoto per non mettere un tetto.",
-				"disarmedBadge": "In pausa dopo errori",
-				"disarmed": "In pausa dopo {{count}} errori di fila. Risolvi la causa, poi riattiva l'attività.",
 				"heldMonthBadge": "Tetto raggiunto",
 				"heldMonth": "Il tetto di costo mensile è stato raggiunto. L'attività riparte il mese prossimo, o dopo che alzi il tetto.",
 				"heldUnknownBadge": "Costo sconosciuto",
@@ -1219,6 +1217,7 @@
 				"actions": "Azioni"
 			},
 			"actions": {
+				"approve": "Approva",
 				"placeholder": "Nessuna azione",
 				"expand": "Espandi",
 				"expandLabel": "Espandi attivita programmata {{id}}",
@@ -1229,8 +1228,6 @@
 				"run": "Esegui ora",
 				"running": "Esecuzione...",
 				"stop": "Interrompi",
-				"enable": "Abilita",
-				"disable": "Disabilita",
 				"updating": "Aggiornamento...",
 				"remove": "Elimina",
 				"removeLabel": "Elimina attivita programmata {{id}}",
@@ -1292,9 +1289,9 @@
 			"jobsTitle": "Job registrati",
 			"jobsDescription": "Job node-cron locali al processo registrati dall'app.",
 			"status": {
+				"pending": "Richiede la tua approvazione",
 				"active": "Attiva",
 				"paused": "In pausa",
-				"disabled": "Disattivata",
 				"expired": "Scaduta",
 				"completed": "Completata",
 				"failed": "Errore",
@@ -1302,6 +1299,7 @@
 			},
 			"detailsTitle": "Dettagli attivita",
 			"detail": {
+				"pendingDescription": "L'assistente ha impostato o cambiato cosa fa questa attività o cosa può usare. Controlla le impostazioni, poi approvala perché possa essere eseguita.",
 				"title": "Dettaglio",
 				"id": "ID",
 				"status": "Stato",
@@ -1313,8 +1311,6 @@
 				"noDescription": "Nessuna descrizione",
 				"notSet": "Non impostata",
 				"promptInput": "Prompt di input",
-				"enabled": "Abilita attività",
-				"enabledDescription": "Consenti l'esecuzione dell'attività all'orario configurato.",
 				"lastRunFailed": "L'ultima esecuzione non è riuscita ({{time}}): {{error}}",
 				"noTools": "Nessuno strumento. L'attività può solo rispondere con testo finché non scegli i suoi strumenti in Modifica.",
 				"allTools": "Tutti gli strumenti attivi per le attività. Questa attività è stata salvata prima che le scelte degli strumenti fossero registrate; modificala per scegliere."

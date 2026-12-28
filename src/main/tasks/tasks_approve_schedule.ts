@@ -3,14 +3,7 @@ import { getSchedule } from './tasks_get_schedule';
 import { update } from './tasks_update';
 import type { TaskSchedule } from './tasks_types';
 
-export function resumeSchedule(scheduleId: string): TaskSchedule {
+export function approveSchedule(scheduleId: string): TaskSchedule {
 	getSchedule(scheduleId);
-	const now = new Date().toISOString();
-	return activate(
-		update(scheduleId, {
-			enabled: true,
-			failures: 0,
-			updatedAt: now,
-		})
-	);
+	return activate(update(scheduleId, { pending: undefined, updatedAt: new Date().toISOString() }));
 }

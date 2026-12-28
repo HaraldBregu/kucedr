@@ -4,7 +4,7 @@ import { emit } from '../events/emit';
 import { charge } from './tasks_charge';
 import { exists } from './tasks_exists';
 import { held } from './tasks_held';
-import { DISARM_AFTER_FAILURES, MAX_RUNNING_TASKS, MAX_TRIGGER_PATHS } from './tasks_limits';
+import { MAX_RUNNING_TASKS, MAX_TRIGGER_PATHS } from './tasks_limits';
 import { propose } from './tasks_propose';
 import { requireSchedule } from './tasks_require_schedule';
 import { chains, ended as endedAt, runner, running, waiting } from './tasks_module_state';
@@ -91,11 +91,6 @@ export function fire(
 			const failures = retried ? (current.failures ?? 0) : strike(current.failures, Boolean(error));
 			const raised =
 				stopped === 'month' && current.ceilings?.monthMicros !== schedule.ceilings?.monthMicros;
-			const disarm = current.enabled && failures >= DISARM_AFTER_FAILURES;
-			if (disarm) {
-				console.warn('[Task]', `Schedule ${scheduleId} paused after ${failures} failed runs in a row.`);
-				unscheduleJob(scheduleId);
-			}
 			update(scheduleId, {
 				lastRun: { at, ...(error ? { error } : {}) },
 				runs: [
@@ -116,7 +111,6 @@ export function fire(
 				spend: charge(current, usage),
 				...(cancelled ? {} : { failures }),
 				...(queue ? { queue } : {}),
-				...(disarm ? { enabled: false } : {}),
 			});
 		};
 		void Promise.resolve()

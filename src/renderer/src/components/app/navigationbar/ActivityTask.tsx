@@ -39,13 +39,9 @@ export function ActivityTask({
 				</Button>
 			}
 		>
-			{(task.disarmed || !task.enabled || held) && (
+			{(task.pending || held) && (
 				<div className="mt-1 flex flex-wrap gap-1">
-					{task.disarmed ? (
-						<Badge variant="destructive">{t('settings.cron.ceilings.disarmedBadge')}</Badge>
-					) : (
-						!task.enabled && <Badge variant="outline">{t('settings.cron.status.disabled')}</Badge>
-					)}
+					{task.pending && <Badge variant="outline">{t('settings.cron.status.pending')}</Badge>}
 					{held && <Badge variant="outline">{held}</Badge>}
 				</div>
 			)}

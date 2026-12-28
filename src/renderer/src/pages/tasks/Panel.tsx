@@ -82,13 +82,11 @@ export function TasksPanel({
 	const state = (task: Task): string =>
 		task.running
 			? t('settings.cron.actions.running')
-			: task.disarmed
-				? t('settings.cron.ceilings.disarmedBadge')
+			: task.pending
+				? t('settings.cron.status.pending')
 				: task.lastRun?.error
 					? t('settings.cron.status.failed')
-					: task.enabled
-						? ''
-						: t('settings.cron.status.disabled');
+					: '';
 	const remove = (task: Task): void =>
 		void confirm({ title: task.name, description: t('settings.cron.actions.confirmRemove', { id: task.id }) }).then((confirmed) => {
 			if (confirmed) act(() => window.tasks.delete(task.id));
@@ -120,7 +118,7 @@ export function TasksPanel({
 								starts={starts(selected)}
 								state={state(selected)}
 								onRun={() => toggle(selected)}
-								onEnable={(enabled) => act(() => window.tasks.setEnabled(selected.id, enabled))}
+								onApprove={() => act(() => window.tasks.approve(selected.id))}
 								onRemove={() => remove(selected)}
 							/>
 						</SettingsPageShell>,

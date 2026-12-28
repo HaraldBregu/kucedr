@@ -118,8 +118,8 @@ export default function TaskForm({ id, onClose }: { readonly id?: string; readon
 					effort,
 					...(JSON.stringify(trigger) === JSON.stringify(taskStart(stored) ?? null) ? {} : { trigger }),
 				});
-				const { spend, running, nextRun, held, disarmed } = stored;
-				setStored({ ...saved, spend, running, disarmed, ...(nextRun ? { nextRun } : {}), ...(held ? { held } : {}) });
+				const { spend, running, nextRun, held } = stored;
+				setStored({ ...saved, spend, running, ...(nextRun ? { nextRun } : {}), ...(held ? { held } : {}) });
 				return;
 			}
 			const made = await window.tasks.create({

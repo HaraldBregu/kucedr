@@ -3,7 +3,7 @@ import {
 	getAgentProfileDocument,
 	setAgentProfileDocument,
 } from '../agent/agent_profiles';
-import { DEFAULT_TASK_STATE, type PersistedTaskState } from './tasks_types';
+import { DEFAULT_TASK_STATE, type PersistedTaskState, type TaskSchedule } from './tasks_types';
 
 export const taskStorePath = agentProfileStorePath('tasks');
 
@@ -24,7 +24,10 @@ export function getTaskState(): PersistedTaskState {
 	return {
 		...DEFAULT_TASK_STATE,
 		...stored,
-		schedules: [...(stored.schedules ?? [])],
+		// A task saved switched off, before tasks had no switch, waits for the user's approval instead of starting to run.
+		schedules: (stored.schedules ?? []).map(({ enabled, ...schedule }: TaskSchedule & { enabled?: boolean }) =>
+			enabled === false ? { ...schedule, pending: true as const } : schedule
+		),
 	};
 }
 

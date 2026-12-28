@@ -1116,8 +1116,6 @@
 				"runTokensHint": "The run stops before a model call that could pass this number of tokens. Leave it empty for no ceiling.",
 				"monthCostLabel": "Cost ceiling per month (USD)",
 				"monthCostHint": "When the cost of the month reaches this amount, the task waits for the next month. It also waits when a model reports no cost, because the ceiling cannot be checked. Leave it empty for no ceiling.",
-				"disarmedBadge": "Paused after failures",
-				"disarmed": "Paused after {{count}} failures in a row. Fix the cause, then turn the task on again.",
 				"heldMonthBadge": "Ceiling reached",
 				"heldMonth": "The monthly cost ceiling is reached. The task runs again next month, or after you raise the ceiling.",
 				"heldUnknownBadge": "Cost unknown",
@@ -1219,6 +1217,7 @@
 				"actions": "Actions"
 			},
 			"actions": {
+				"approve": "Approve",
 				"placeholder": "No actions",
 				"expand": "Expand",
 				"expandLabel": "Expand scheduled task {{id}}",
@@ -1229,8 +1228,6 @@
 				"run": "Run now",
 				"running": "Running...",
 				"stop": "Stop",
-				"enable": "Enable",
-				"disable": "Disable",
 				"updating": "Updating...",
 				"remove": "Delete",
 				"removeLabel": "Delete scheduled task {{id}}",
@@ -1292,9 +1289,9 @@
 			"jobsTitle": "Registered jobs",
 			"jobsDescription": "Process-local node-cron jobs registered by the app.",
 			"status": {
+				"pending": "Needs your approval",
 				"active": "Active",
 				"paused": "Paused",
-				"disabled": "Disabled",
 				"expired": "Expired",
 				"completed": "Completed",
 				"failed": "Failed",
@@ -1302,6 +1299,7 @@
 			},
 			"detailsTitle": "Task details",
 			"detail": {
+				"pendingDescription": "The assistant set or changed what this task does or may use. Check its settings, then approve it so it can run.",
 				"title": "Detail",
 				"id": "ID",
 				"status": "Status",
@@ -1313,8 +1311,6 @@
 				"noDescription": "No description",
 				"notSet": "Not set",
 				"promptInput": "Prompt input",
-				"enabled": "Enable schedule",
-				"enabledDescription": "Allow this schedule to run at its configured time.",
 				"lastRunFailed": "The last run failed ({{time}}): {{error}}",
 				"noTools": "No tools. The task can only answer in text until you choose its tools in Edit.",
 				"allTools": "Every tool that is on for tasks. This task was saved before tool choices were recorded; edit it to choose."
