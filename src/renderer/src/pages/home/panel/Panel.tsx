@@ -37,7 +37,6 @@ export const ChatPanel = memo(function ChatPanel({
 	readonly coding: readonly CodingActivitySession[];
 	readonly previews: boolean;
 	readonly busy: boolean;
-	// Hides the panel while true when it was shown, and shows it again after; the stored choice stays as it is.
 	readonly fold?: boolean;
 	readonly onPreviews: () => void;
 	readonly onOpen: (link: ChatLink) => void;
