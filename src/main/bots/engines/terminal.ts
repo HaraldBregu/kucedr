@@ -182,6 +182,8 @@ export class TerminalChats {
 		const config = { location: path.resolve(workspace.files), workspace };
 		const bot = sessionBot(workspace.sessions, sessionId);
 		if (!bot) return undefined;
+		// ponytail: a program adopted after a restart runs on; switching the bot off closed all of its, so one left is from a crash.
+		if (bot.disabled && !adopted) throw new Error(phrase('botDisabled'));
 		// One the bot opened by itself changes files and runs commands without asking, whatever the bot is set to; in plan it only reads.
 		const starter = sessionStarter(workspace.sessions, sessionId);
 		const opened = starter === bot.id;
