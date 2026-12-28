@@ -5,6 +5,7 @@ import { readLoginEnvironment } from './login';
 type ShellEnvironmentReader = (shell: string) => Promise<Readonly<Record<string, string>>>;
 
 const loginEnvironmentTimeout = 5000;
+const loginEnvironmentRetry = 60_000;
 // Set by Electron, Node, the dev server or the app itself, not by the user.
 const APP_INTERNAL =
 	/^(?:ELECTRON_.*|CHROME_.*|VITE_.*|KUCEDR_.*|npm_.*|NODE_OPTIONS|NODE_PATH|NODE_ENV|NODE_CHANNEL_FD|INIT_CWD|ORIGINAL_XDG_CURRENT_DESKTOP)$/i;
@@ -15,7 +16,9 @@ const LAUNCHER = /^(?:VSCODE_.*|CLAUDE_CODE_SSE_PORT|CLAUDECODE|ENABLE_IDE_INTEG
 const TERMINAL = /^(?:KITTY_.*|GHOSTTY_.*|WEZTERM_.*|ITERM_.*|LC_TERMINAL(?:_VERSION)?|ALACRITTY_.*|KONSOLE_.*|WARP_.*|WT_SESSION|WT_PROFILE_ID|VTE_VERSION|TMUX|TMUX_PANE)$/;
 
 export class EnvironmentManager {
-	private loginEnvironment?: Promise<Readonly<Record<string, string>>>;
+	private login: Readonly<Record<string, string>> = {};
+	private first?: Promise<void>;
+	private pause = loginEnvironmentRetry;
 
 	constructor(
 		private readonly logger: Pick<LoggerService, 'warn'>,
@@ -26,33 +29,38 @@ export class EnvironmentManager {
 
 	async get(shell: string): Promise<Record<string, string>> {
 		const inherited = this.toStringRecord(this.environment);
-		let login: Readonly<Record<string, string>> = {};
 
-		if (this.platform === 'darwin') {
-			this.loginEnvironment ??= Promise.race([
-				this.readShellEnvironment(shell),
-				new Promise<never>((_, reject) => {
-					setTimeout(
-						() => reject(new Error(`No answer from ${shell} within ${loginEnvironmentTimeout / 1000}s`)),
-						loginEnvironmentTimeout
-					).unref();
-				}),
-			]).catch((error: unknown) => {
-				this.logger.warn('EnvironmentManager', 'Unable to read the login-shell environment', {
-					error: error instanceof Error ? error.message : String(error),
-				});
-				this.loginEnvironment = undefined;
-				return {};
-			});
-			login = await this.loginEnvironment;
-		}
+		if (this.platform === 'darwin') await (this.first ??= this.read(shell));
 
 		return {
-			...Object.fromEntries(Object.entries({ ...inherited, ...login }).filter(([name]) => !LAUNCHER.test(name) && !TERMINAL.test(name))),
+			...Object.fromEntries(Object.entries({ ...inherited, ...this.login }).filter(([name]) => !LAUNCHER.test(name) && !TERMINAL.test(name))),
 			TERM: 'xterm-256color',
 			COLORTERM: 'truecolor',
 			TERM_PROGRAM: app.getName(),
 		};
+	}
+
+	private read(shell: string): Promise<void> {
+		return Promise.race([
+			this.readShellEnvironment(shell),
+			new Promise<never>((_, reject) => {
+				setTimeout(
+					() => reject(new Error(`No answer from ${shell} within ${loginEnvironmentTimeout / 1000}s`)),
+					loginEnvironmentTimeout
+				).unref();
+			}),
+		]).then(
+			(login) => {
+				this.login = login;
+			},
+			(error: unknown) => {
+				this.logger.warn('EnvironmentManager', 'Unable to read the login-shell environment', {
+					error: error instanceof Error ? error.message : String(error),
+				});
+				setTimeout(() => void this.read(shell), this.pause).unref();
+				this.pause *= 2;
+			}
+		);
 	}
 
 	private toStringRecord(environment: NodeJS.ProcessEnv): Record<string, string> {

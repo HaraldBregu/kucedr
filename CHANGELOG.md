@@ -38,6 +38,7 @@ All notable changes to this project are documented in this file.
 
 ### Fixed
 
+- Coding agents answer without a five-second wait, and the Harness side of the model list is there as the list opens. On a Mac whose shell takes long to start, Kucedr waited five seconds for it before every turn of a coding agent, every list of an agent's models, every new terminal and every start of a local MCP server. It now waits once, and asks the shell again by itself in the background. The model list also keeps the coding agents it has read and reads them again behind the list, so an agent that is slow to answer no longer holds back the others.
 - Messages you queued behind a reply go back into the message field when that reply is stopped in another window or by the assistant. They were sent as if the reply had ended.
 - While a reply is written, the chat stays exactly at its end and no longer runs a little behind.
 - After you open a search hit in the chat you are in, the next chat you open no longer marks the same words or jumps to them.

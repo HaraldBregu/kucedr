@@ -32,6 +32,9 @@ terminal; see [What a bot's terminal tells](#what-a-bots-terminal-tells).
 
 macOS sessions merge the Finder/Dock environment with the user's login-shell environment
 (`src/main/terminal/login.ts`), then set only terminal-specific variables (`TERM`, `COLORTERM`, and `TERM_PROGRAM`).
+The login shell gets five seconds to answer and is waited for once (`EnvironmentManager`): one that does not answer is
+asked again by itself a minute later, then after twice as long each time, and until it answers terminals, coding agents
+and local MCP servers start at once with the Finder/Dock environment alone.
 Windows prefers PowerShell 7, then Windows PowerShell, then Command Prompt. Unix systems prefer
 `$SHELL`, then zsh, bash, and sh. The drawer offers the others that are installed too.
 
