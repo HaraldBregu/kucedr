@@ -393,6 +393,18 @@ export interface AgentToolCapabilitySummary {
 	serviceId?: string;
 }
 
+// Where one subagent of a running subagent call is: its status, how many tool calls it made and the tool it uses now.
+export interface AgentSubagentProgress {
+	status: 'working' | 'completed' | 'cancelled' | 'failed' | 'exhausted';
+	toolCalls: number;
+	tool?: string;
+}
+
+export interface AgentSubagentUpdate extends AgentSubagentProgress {
+	toolCallId: string;
+	taskId: string;
+}
+
 export interface AgentSelectedSkillSummary {
 	name: string;
 	reason: string;
