@@ -336,7 +336,7 @@ export function Bots(): ReactElement {
 				</ul>
 	);
 
-	if (sidebar?.state === 'collapsed' && !sidebar.isMobile && bots.length > 3) {
+	if (sidebar?.state === 'collapsed' && !sidebar.isMobile && (bots.length > 3 || (collapsed && bots.length > 1))) {
 		// The bot whose chat is open, or else the one used last.
 		const front =
 			bots.find((bot) => chats[bot.id]?.some((chat) => chat.id === sessionId)) ??
@@ -356,6 +356,12 @@ export function Bots(): ReactElement {
 						)}
 					</HoverCardTrigger>
 					<HoverCardContent side="right" align="end" className="w-72 p-1">
+						<div className="flex items-center justify-between py-0.5 pr-0.5 pl-2.5">
+							<span className="text-xs font-medium text-muted-foreground">{t('bots.title', 'Bots')}</span>
+							<Button type="button" variant="ghost" size="icon-xs" className="text-muted-foreground" aria-label={t('bots.new', 'New bot')} onClick={() => setEditing(true)}>
+								<Plus />
+							</Button>
+						</div>
 						{rows(most)}
 					</HoverCardContent>
 				</HoverCard>
