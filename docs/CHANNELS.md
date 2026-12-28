@@ -19,7 +19,7 @@ The code is in `src/main/channels/`. A channel's script only moves text; everyth
 - **Replies.** The answer of any run in such a chat that nobody started from a window is sent back: the answer to a message, and the agent's answer when a bot it handed work to finishes later. Text is split to the chat app's limit. It is sent as plain text, with saved keys as stars. An answer sent while the channel is connected raises no desktop notification; any other does. An answer that was cut short says so, and so does a run that ended without one.
 - **Privacy Mode**, switched off since 2026-12-04, would stop every channel. The app lock does not: it covers the windows, and a linked phone still reaches the agent.
 
-When the owner continues such a chat in the app, it is an ordinary chat with the main chat's permissions, and its answers are not sent to the phone. While a message from the phone is being answered there, a window can stop that run but not add to it.
+The app shows such a chat read-only, like a bot chat the owner did not start: it has no prompt input, and its messages cannot be edited, answered or asked again. It is written in from the chat app only.
 
 ## The plugin
 
