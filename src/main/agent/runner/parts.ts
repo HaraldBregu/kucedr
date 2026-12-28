@@ -16,6 +16,8 @@ export interface RunParts {
 	readonly shape?: (tools: Tool[]) => Tool[];
 	// Whether a tool goes to the agent's subagents too.
 	readonly shared?: (tool: Tool) => boolean;
+	// The model its subagents run on, when the user picked one other than the run's own.
+	readonly subagentModel?: () => AgentMediaModelSettings | undefined;
 	// With no window to ask in, the tools that may ask are kept: security decides on each call.
 	readonly unattended?: boolean;
 	// The profile files that are part of every turn.
