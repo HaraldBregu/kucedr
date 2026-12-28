@@ -814,14 +814,19 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 
 	const taskRow = (task: (typeof tasks)[number]): ReactElement => {
 		const Icon = taskIcon(taskStart(task));
+		const path = `/tasks/${task.id}`;
 		return (
 			<li key={task.id} className="flex min-w-0">
 				<button
 					type="button"
-					className={cn(SPLIT_ITEM_CLASS, 'h-7 min-w-0 flex-1 px-3.5 text-sidebar-foreground/70 hover:bg-sidebar-accent [&_svg]:size-3.5')}
+					className={cn(
+						SPLIT_ITEM_CLASS,
+						'h-7 min-w-0 flex-1 px-3.5 text-sidebar-foreground/70 hover:bg-sidebar-accent [&_svg]:size-3.5',
+						(pathname === path || pathname.startsWith(`${path}/`)) && SPLIT_ITEM_ACTIVE_CLASS
+					)}
 					onClick={() => {
 						playSound('navigate');
-						navigate(`/tasks/${task.id}`);
+						navigate(path);
 					}}
 				>
 					<Icon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
