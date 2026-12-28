@@ -63,7 +63,6 @@ export function ChannelsPanel({
 				<ChannelDetails
 					channel={selected}
 					name={name}
-					last={state.channels.findLast((item) => item.plugin === selected.plugin) === selected}
 					run={run}
 				/>
 			}

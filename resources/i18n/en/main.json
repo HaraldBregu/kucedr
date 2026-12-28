@@ -28,6 +28,8 @@
 		"startTerminal": "Start terminal",
 		"noPrograms": "No coding agent is installed",
 		"selectAll": "Select all",
+		"pickAll": "Select all",
+		"pickNone": "Unselect all",
 		"archiveSelected_one": "Archive {{count}} selected",
 		"archiveSelected_other": "Archive {{count}} selected",
 		"archiveAll": "Archive all",
@@ -4585,7 +4587,9 @@
 			"failures_one": "{{count}} failed run",
 			"failures_other": "{{count}} failed runs",
 			"reports": "Reports",
-			"open": "Open task"
+			"open": "Open task",
+			"moreLinks_one": "{{count}} more link",
+			"moreLinks_other": "{{count}} more links"
 		},
 		"status": {
 			"running": "Running",

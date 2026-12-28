@@ -7,11 +7,9 @@ import { BotRow } from '@/pages/home/bots/Row';
 
 export function ChannelRows({
 	channel,
-	last,
 	run,
 }: {
 	readonly channel: ChannelInfo;
-	readonly last: boolean;
 	readonly run: (action: () => Promise<ChannelsState | void>) => void;
 }): ReactElement {
 	const { t } = useTranslation();
@@ -115,13 +113,6 @@ export function ChannelRows({
 				<BotRow title={t('settings.channels.remove')} hint={t('settings.channels.removeDescription')}>
 					<Button variant="outline" size="sm" onClick={() => run(() => window.app.channelsRemove(channel.id))}>
 						{t('settings.channels.removeButton')}
-					</Button>
-				</BotRow>
-			) : null}
-			{last ? (
-				<BotRow title={t('settings.channels.another', { name: channel.title })} hint={t('settings.channels.anotherDescription', { name: channel.title })}>
-					<Button variant="outline" size="sm" onClick={() => run(() => window.app.channelsAdd(channel.plugin))}>
-						{t('settings.channels.add')}
 					</Button>
 				</BotRow>
 			) : null}

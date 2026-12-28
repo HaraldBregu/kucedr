@@ -1,5 +1,5 @@
 import { useState, type ReactElement } from 'react';
-import { Check, type LucideIcon } from 'lucide-react';
+import { Check, CheckCheck, X, type LucideIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -50,6 +50,8 @@ export function Picker({
 	// Name matches come first; descriptions only fill the rest.
 	const ranked = needle ? [...items.filter(named), ...items.filter(described)] : items;
 	const found = ranked.length;
+	const matching = ranked.map((item) => item.id);
+	const picked = matching.filter((id) => selected.includes(id));
 	const kept = ranked.slice(0, search ?? items.length).map((item) => item.id);
 	const shown = groups
 		.map((group) => ({
@@ -112,6 +114,31 @@ export function Picker({
 							className="h-8 focus-visible:outline-none!"
 						/>
 					</div>
+				)}
+				{found > 1 && (
+					<>
+						<DropdownMenuItem
+							disabled={picked.length === found}
+							onSelect={(event) => {
+								event.preventDefault();
+								onToggle(matching.filter((id) => !selected.includes(id)), true);
+							}}
+						>
+							<CheckCheck />
+							{t('bots.pickAll', 'Select all')}
+						</DropdownMenuItem>
+						<DropdownMenuItem
+							disabled={picked.length === 0}
+							onSelect={(event) => {
+								event.preventDefault();
+								onToggle(picked, false);
+							}}
+						>
+							<X />
+							{t('bots.pickNone', 'Unselect all')}
+						</DropdownMenuItem>
+						<DropdownMenuSeparator />
+					</>
 				)}
 				{shown.length === 0 && (
 					<p className="px-2 py-1.5 text-sm text-muted-foreground">

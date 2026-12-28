@@ -14,6 +14,7 @@ import {
 	SettingsSection,
 } from '../../components';
 import { ChannelRows } from '@/pages/channels/Rows';
+import { BotRow } from '@/pages/home/bots/Row';
 
 export default function ChannelsSettingsPage(): React.JSX.Element {
 	const { t } = useTranslation();
@@ -66,7 +67,14 @@ export default function ChannelsSettingsPage(): React.JSX.Element {
 						}
 					>
 						<SettingsPanel>
-							<ChannelRows channel={channel} last={state.channels.findLast((item) => item.plugin === channel.plugin) === channel} run={run} />
+							<ChannelRows channel={channel} run={run} />
+							{state.channels.findLast((item) => item.plugin === channel.plugin) === channel && (
+								<BotRow title={t('settings.channels.another', { name: channel.title })} hint={t('settings.channels.anotherDescription', { name: channel.title })}>
+									<Button variant="outline" size="sm" onClick={() => run(() => window.app.channelsAdd(channel.plugin))}>
+										{t('settings.channels.add')}
+									</Button>
+								</BotRow>
+							)}
 						</SettingsPanel>
 					</SettingsSection>
 				);

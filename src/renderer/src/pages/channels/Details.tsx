@@ -1,7 +1,10 @@
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
 import type { ChannelInfo, ChannelsState } from '@shared/channel';
+import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
+import { BotRow } from '@/pages/home/bots/Row';
 import { SettingsSection } from '@/pages/settings/components';
 import { ChannelPicks } from './Picks';
 import { ChannelRows } from './Rows';
@@ -9,15 +12,14 @@ import { ChannelRows } from './Rows';
 export function ChannelDetails({
 	channel,
 	name,
-	last,
 	run,
 }: {
 	readonly channel: ChannelInfo;
 	readonly name: string;
-	readonly last: boolean;
 	readonly run: (action: () => Promise<ChannelsState | void>) => void;
 }): ReactElement {
 	const { t } = useTranslation();
+	const navigate = useNavigate();
 	const ready = channel.settings.every((setting) => setting.set || !setting.required);
 
 	return (
@@ -37,7 +39,12 @@ export function ChannelDetails({
 			</header>
 			<SettingsSection title={t('settings.title')}>
 				<div>
-					<ChannelRows key={channel.id} channel={channel} last={last} run={run} />
+					<ChannelRows key={channel.id} channel={channel} run={run} />
+					<BotRow title={t('settings.channels.another', { name: channel.title })} hint={t('settings.channels.anotherDescription', { name: channel.title })}>
+						<Button variant="outline" size="sm" onClick={() => navigate('/settings/channels')}>
+							{t('settings.channels.open')}
+						</Button>
+					</BotRow>
 				</div>
 			</SettingsSection>
 			<SettingsSection title={t('settings.channels.toolsTitle')}>

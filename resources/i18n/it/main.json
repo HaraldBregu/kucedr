@@ -28,6 +28,8 @@
 		"startTerminal": "Avvia terminale",
 		"noPrograms": "Nessun agente di coding installato",
 		"selectAll": "Seleziona tutte",
+		"pickAll": "Seleziona tutto",
+		"pickNone": "Deseleziona tutto",
 		"archiveSelected_one": "Archivia {{count}} selezionata",
 		"archiveSelected_other": "Archivia {{count}} selezionate",
 		"archiveAll": "Archivia tutte",
@@ -4585,7 +4587,9 @@
 			"failures_one": "{{count}} esecuzione non riuscita",
 			"failures_other": "{{count}} esecuzioni non riuscite",
 			"reports": "Resoconti",
-			"open": "Apri attività"
+			"open": "Apri attività",
+			"moreLinks_one": "Ancora {{count}} link",
+			"moreLinks_other": "Ancora {{count}} link"
 		},
 		"status": {
 			"running": "In corso",
