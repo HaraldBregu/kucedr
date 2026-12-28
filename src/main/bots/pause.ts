@@ -1,17 +1,25 @@
 import { botStore } from './store';
 
-// The user pauses a bot or lets it go on. Its schedules count from then: a time that came while it was paused is not caught up at the next start.
-export function pauseBot(id: string, paused: boolean): void {
+// The user pauses one of a bot's background tasks or lets it go on. Its schedule counts from then: a time that came while it was
+// paused is not caught up at the next start.
+export function pauseTask(id: string, task: string, paused: boolean): void {
 	const since = new Date().toISOString();
 	botStore().set(
 		'bots',
 		botStore()
 			.get('bots')
-			.map((bot) => {
-				if (bot.id !== id || Boolean(bot.paused) === paused) return bot;
-				const { paused: _paused, tasks, ...rest } = bot;
-				if (paused) return { ...bot, paused };
-				return { ...rest, ...(tasks ? { tasks: tasks.map((task) => (task.trigger?.kind === 'schedule' ? { ...task, trigger: { ...task.trigger, since } } : task)) } : {}) };
-			})
+			.map((bot) =>
+				bot.id !== id
+					? bot
+					: {
+							...bot,
+							tasks: bot.tasks?.map((item) => {
+								if (item.id !== task || Boolean(item.paused) === paused) return item;
+								const { paused: _paused, ...rest } = item;
+								if (paused) return { ...item, paused };
+								return rest.trigger?.kind === 'schedule' ? { ...rest, trigger: { ...rest.trigger, since } } : rest;
+							}),
+						}
+			)
 	);
 }
