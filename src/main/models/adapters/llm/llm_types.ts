@@ -9,7 +9,7 @@ export interface LlmRequest {
 	model: string;
 	effort?: ModelReasoningEffort;
 	options?: Record<string, unknown>;
-	maxTokens: number;
+	maxTokens?: number;
 	tools?: Tool[];
 	signal?: AbortSignal;
 	streaming?: boolean;
@@ -180,7 +180,7 @@ export interface LlmStreamRequest {
 	inputItems?: unknown[];
 	previousResponseId?: string;
 	tools: LlmToolSpec[];
-	maxTokens: number;
+	maxTokens?: number;
 	signal?: AbortSignal;
 	streaming?: boolean;
 	sessionId?: string;

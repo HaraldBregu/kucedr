@@ -57,6 +57,7 @@ import {
 	llmToTranscriptEntry,
 } from './llm_shared';
 import { phrase } from '../../../phrase';
+import { DEFAULT_MODEL_OUTPUT_TOKENS } from '../../../agent/runner/run_model_output_limit';
 
 const FIRST_TOKEN_TIMEOUT_MS = 20_000;
 const UPLOAD_BYTES_PER_MS = 100;
@@ -614,7 +615,7 @@ export class LlmModel implements LlmAdapter {
 					...req.options,
 					model: req.model,
 					system: breakpoint(req.system, cache?.breakpoints?.includes('system')),
-					max_tokens: req.maxTokens,
+					max_tokens: req.maxTokens ?? DEFAULT_MODEL_OUTPUT_TOKENS,
 					tools: tools.length > 0 ? tools : undefined,
 					messages: llmBuildMessages(
 						req.messages,

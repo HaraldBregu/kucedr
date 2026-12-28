@@ -118,7 +118,7 @@ A script declares what the user must set up in its manifest, under `settings.inp
 
 - **PRE** is awaited once per turn, after the context is fitted and before the first attempt. The event has `agent`, `agentId`, `runId`, `sessionId`, `model`, `estimatedInputTokens`, `messageCount` and `toolCount`.
 - **POST** isn't awaited, and runs once a turn succeeds. It has the same ids and `model`, and `stopReason`, `usage`, `retryCount`, `durationMs`, `firstTokenLatencyMs`, `content` and `toolCalls` (`id` and `name`). A turn that fails after its retries sends no POST event.
-- `model` is `{ id, provider, effort, contextWindow, maxTokens, options }`. In POST, `id` is the model the provider answered with.
+- `model` is `{ id, provider, effort, contextWindow, maxTokens, options }`. `maxTokens` is absent when the app sends no output limit. In POST, `id` is the model the provider answered with.
 
 ## Skipped
 

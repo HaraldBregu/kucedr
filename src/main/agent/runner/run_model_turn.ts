@@ -63,9 +63,10 @@ export async function* runModelTurn(
 			? undefined
 			: (await liveModelLimits(provider.id, modelId))?.maxOutputTokens
 	);
+	const reserve = outputLimit ?? DEFAULT_MODEL_OUTPUT_TOKENS;
 	const maxTokens = contextWindow
-		? Math.min(outputLimit, Math.max(1, contextWindow - MODEL_CONTEXT_SAFETY_TOKENS - 2_048))
-		: outputLimit;
+		? Math.min(reserve, Math.max(1, contextWindow - MODEL_CONTEXT_SAFETY_TOKENS - 2_048))
+		: reserve;
 	const inputLimit = modelInputLimit(provider.id, modelId, maxTokens, contextWindow);
 	const maxInputTokens = compactHistory ? Math.min(inputLimit, 200_000) : inputLimit;
 	const contextInput = {
@@ -120,7 +121,7 @@ export async function* runModelTurn(
 		provider: provider.id,
 		effort: input.effort,
 		contextWindow,
-		maxTokens,
+		maxTokens: outputLimit === undefined ? undefined : maxTokens,
 		options: modelOptions,
 	};
 	await runPluginHooks('PRE_MODEL_TURN', {
@@ -181,7 +182,7 @@ export async function* runModelTurn(
 				systemPrompt: context.systemPrompt,
 				messages: context.messages,
 				tools: context.tools,
-				maxTokens: outputTokens,
+				maxTokens: outputLimit === undefined && outputTokens === maxTokens ? undefined : outputTokens,
 				options: modelOptions,
 				signal,
 				streaming,

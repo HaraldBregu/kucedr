@@ -4,6 +4,7 @@ import { tokens } from './tokens';
 import type { ModelCache } from '../../../../shared/model_types';
 import type { LlmProviderEvent, LlmStreamRequest } from './llm_types';
 import { llmBuildMessages } from './llm_shared';
+import { DEFAULT_MODEL_OUTPUT_TOKENS } from '../../../agent/runner/run_model_output_limit';
 
 export async function* messages(
 	client: Anthropic,
@@ -24,7 +25,7 @@ export async function* messages(
 				...req.options,
 				model: req.model,
 				system: breakpoint(req.system, cache?.breakpoints?.includes('system')),
-				max_tokens: req.maxTokens,
+				max_tokens: req.maxTokens ?? DEFAULT_MODEL_OUTPUT_TOKENS,
 				tools: tools.length > 0 ? tools : undefined,
 				messages: llmBuildMessages(
 					req.messages,
