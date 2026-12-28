@@ -297,7 +297,7 @@ export function Bots(): ReactElement {
 	}
 
 	const latest = (bot: Bot): number => recent[bot.id] ?? 0;
-	const search = bots.length > 3 ? query?.trim().toLowerCase() : undefined;
+	const search = bots.length > 10 ? query?.trim().toLowerCase() : undefined;
 	const shown = bots.filter((bot) => !search || bot.name.toLowerCase().includes(search));
 	if (sort === 'name') shown.sort((a, b) => a.name.localeCompare(b.name));
 	if (sort === 'recent') shown.sort((a, b) => latest(b) - latest(a));
@@ -425,7 +425,7 @@ export function Bots(): ReactElement {
 							...(bots.length > 1
 								? [
 										{ type: 'separator' as const },
-										...(bots.length > 3 ? [{ id: 'search', label: t('common.search', 'Search') }] : []),
+										...(bots.length > 10 ? [{ id: 'search', label: t('common.search', 'Search') }] : []),
 										{ id: 'fold', label: folded ? t('bots.expand', 'Expand') : t('bots.collapse', 'Collapse') },
 									]
 								: []),
@@ -459,7 +459,7 @@ export function Bots(): ReactElement {
 					)}
 				</CollapsibleTrigger>
 				<div className={cn('absolute right-1 flex items-center -space-x-2 text-sidebar-foreground group-data-[collapsible=icon]:hidden', folded ? 'inset-y-0' : 'top-0')}>
-					{!folded && bots.length > 3 && (
+					{!folded && bots.length > 10 && (
 						<>
 							<Button
 								type="button"
@@ -514,7 +514,7 @@ export function Bots(): ReactElement {
 				</p>
 			)}
 			<CollapsibleContent>
-				{query !== undefined && bots.length > 3 && (
+				{query !== undefined && bots.length > 10 && (
 					<div className="relative mb-1 group-data-[collapsible=icon]:hidden">
 						<Search className="pointer-events-none absolute top-1/2 left-2.5 z-10 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
 						<Input
