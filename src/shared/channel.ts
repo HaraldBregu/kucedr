@@ -32,7 +32,7 @@ export interface ChannelInfo {
 	readonly settings: readonly ChannelSetting[];
 	readonly enabled: boolean;
 	readonly state: 'off' | 'starting' | 'ready' | 'error';
-	/** The account the channel is connected as. */
+	/** The account the channel is connected as, or last was. */
 	readonly account?: string;
 	readonly error?: string;
 	readonly links: readonly ChannelLink[];
