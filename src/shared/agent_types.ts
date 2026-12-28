@@ -314,6 +314,8 @@ export interface AgentSessionSummary {
 	delegatedBy?: string;
 	bot?: string;
 	channel?: string;
+	// Set on a chat listed from a workspace other than the window's: that workspace's id.
+	workspace?: string;
 	// The coding agent's program a bot's terminal chat runs.
 	program?: import('./terminal').TerminalProgram;
 	// The coding agent that answers in the chat in place of a model, by its id.
