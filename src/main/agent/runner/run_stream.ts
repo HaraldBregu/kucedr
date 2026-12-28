@@ -483,7 +483,6 @@ async function* loop(
 		const waiting = (search?.eligible() ?? []).filter((tool) => tool.policy?.kind !== 'mcp' && !loaded.has(tool.id));
 		const runContext = await buildRunContext(
 			config,
-			options.instructions === undefined,
 			[knowledge ? knowledgeCard() : '', waitingPrompt(waiting), newer].filter(Boolean).join('\n\n'),
 			parts.note?.(toolIdEnabled) ?? ''
 		);
