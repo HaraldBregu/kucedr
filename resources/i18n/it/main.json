@@ -5311,6 +5311,7 @@
 		"botFolderRule": "La cartella di un bot deve essere il percorso assoluto di una cartella esistente.",
 		"botTaskLimit": "Un bot può avere al massimo 20 attività in background.",
 		"botNotFound": "Bot non trovato.",
+		"botDisabled": "Questo bot è disattivato. Prima attivalo nelle sue impostazioni.",
 		"botNameTaken": "In questo spazio di lavoro esiste già un bot di nome \"{{name}}\".",
 		"botHarnessSignedOut": "Questo bot usa l'agente di coding \"{{id}}\", a cui non è stato fatto l'accesso. Accedi in Impostazioni > Coding.",
 		"chatHarnessUnusable": "Questa chat usa l'agente di coding \"{{id}}\", che non può essere usato: {{failure}}",
