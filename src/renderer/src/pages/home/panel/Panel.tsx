@@ -16,11 +16,11 @@ import { Source } from '../components/Source';
 import type { HomeChatMessage } from '../context';
 import { ChatFacts } from './Facts';
 
-const SECTIONS = [
+const SECTIONS: readonly { readonly id: string; readonly kinds: readonly ChatLink['kind'][] }[] = [
 	{ id: 'items', kinds: ['file', 'folder'] },
 	{ id: 'library', kinds: ['asset'] },
 	{ id: 'links', kinds: ['web'] },
-] as const satisfies readonly { id: string; kinds: readonly ChatLink['kind'][] }[];
+];
 
 // The right sidebar of a chat that is not a bot's: what the chat is, and the workspace items, library files, links and coding sessions in it.
 export const ChatPanel = memo(function ChatPanel({
