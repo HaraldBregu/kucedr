@@ -28,6 +28,8 @@ import { relocate } from '../workspaces/relocate';
 import { resolveWorkspace } from '../workspaces/resolve';
 import type { Workspace } from '../workspaces/types';
 import { withinWorkspace } from '../workspaces/within';
+import { deniedTools } from '../tasks/tasks_denied';
+import { runFolder } from '../tasks/tasks_run_folder';
 import { getHarness, getModelId, getProviderId, getSubagentModel, setHarness } from './agent_store';
 import { harnessPromptCapabilities } from './attachments/harness';
 import { Chats, type RunOptions, type RunPlan } from './chats';
@@ -94,12 +96,18 @@ export class Agent extends Chats {
 			associateSession(schedule.id, sessionId);
 			this.staff?.lead(sessionId, chains.get(schedule.id) ?? [schedule.id]);
 			signal.addEventListener('abort', () => this.cancel(runId), { once: true });
-			await withinWorkspace(workspaceId, () =>
-				relocate(options?.files, () => this.dispatch(schedule.prompt, 'tasks', {
+			// A task with a folder of its own works there in place of the workspace files; a run on a copy works on the copy.
+			await withinWorkspace(workspaceId, async () => {
+				const folder = schedule.folder && runFolder(schedule.folder);
+				return relocate(options?.files ?? folder, () => this.dispatch(schedule.prompt, 'tasks', {
 					type: 'background',
 					sessionId,
 					runId,
-					...(schedule.toolsAllow ? { toolsAllow: schedule.toolsAllow } : {}),
+					toolsDeny: deniedTools(schedule),
+					picks: {
+						...(schedule.skills ? { skills: schedule.skills } : {}),
+						...(schedule.mcp || schedule.toolsAllow ? { mcp: schedule.mcp ?? [] } : {}),
+					},
 					...(schedule.effort ? { effort: schedule.effort } : {}),
 					...(budget ? { budget } : {}),
 					streamEvent: (event) => {
@@ -120,8 +128,8 @@ export class Agent extends Chats {
 								modelOptions: runtime.options,
 							}
 						: {}),
-				}))
-			).then(
+				}));
+			}).then(
 				({ stopReason }) => {
 					cancelled = stopReason === 'cancelled';
 				},
@@ -220,6 +228,7 @@ export class Agent extends Chats {
 							}),
 					}
 				: {}),
+			...(category === 'task' && options.picks ? { parts: options.picks } : {}),
 			...(main && !harness
 				? {
 						parts: {

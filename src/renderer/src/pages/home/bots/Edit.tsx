@@ -46,6 +46,7 @@ import { MediaModel } from '../../workspace/MediaModel';
 import { useAgents } from './agents';
 import { Picker, type PickerGroup } from './Picker';
 import { BOT_TOOL_GROUPS } from './tools';
+import { mcpGroups } from './servers';
 import { BotMemory } from './Memory';
 import { Description } from './Description';
 import { BotRow } from './Row';
@@ -173,24 +174,8 @@ export function BotEdit({
 		if (free('tools')) setTools(source ? botTools(source) : [...BOT_DEFAULT_TOOLS]);
 		if (free('toolsAsk')) setToolsAsk(functions(source?.toolsAsk));
 		if (free('mcp')) setMcp([...(source?.mcp ?? [])]);
-		void window.mcp
-			.registry()
-			.then((registry) =>
-				Promise.all(
-					registry.servers
-						.filter((server) => server.data.enabled !== false)
-						.map(async (server) => {
-							const listed = await window.mcp.catalog(server.id).catch(() => undefined);
-							const tools = listed?.toolDetails ?? listed?.tools.map((name) => ({ name, description: undefined })) ?? [];
-							return {
-								title: server.data.name || server.id,
-								icon: Network,
-								items: tools.map((tool) => ({ id: `mcp__${server.id}__${tool.name}`, label: tool.name, description: tool.description })),
-							};
-						})
-				)
-			)
-			.then((listed) => setServers(listed.filter((server) => server.items.length > 0)))
+		void mcpGroups()
+			.then(setServers)
 			.catch(() => setServers([]));
 		setTasks((current) => mergeTasks((source?.tasks ?? []).map((task) => (bot ? task : { ...task, id: crypto.randomUUID() })), current, [...ids]));
 		if (free('skills')) setSkills(source ? botSkills(source) : []);

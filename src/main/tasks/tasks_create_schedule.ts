@@ -5,6 +5,8 @@ import { activate } from './tasks_activate';
 import { create } from './tasks_create';
 import { normalizeCeilings } from './tasks_normalize_ceilings';
 import { normalizeCron } from './tasks_normalize_cron';
+import { normalizeFolder } from './tasks_normalize_folder';
+import { normalizeNames } from './tasks_normalize_names';
 import { normalizeQueue } from './tasks_normalize_queue';
 import { normalizeTrigger } from './tasks_normalize_trigger';
 import { normalizeModel } from './tasks_normalize_model';
@@ -13,7 +15,9 @@ import { starts } from './tasks_starts';
 import type { TaskSchedule, TaskScheduleCreateRequest } from './tasks_types';
 
 export function createSchedule(request: TaskScheduleCreateRequest): TaskSchedule {
-	const { id: workspaceId, files } = currentWorkspace();
+	const { id: workspaceId, files: workspaceFiles } = currentWorkspace();
+	const folder = request.folder ? normalizeFolder(request.folder) : undefined;
+	const files = folder ?? workspaceFiles;
 	const now = new Date();
 	const nowIso = now.toISOString();
 	const id = randomUUID();
@@ -26,6 +30,9 @@ export function createSchedule(request: TaskScheduleCreateRequest): TaskSchedule
 		enabled: request.enabled ?? true,
 		prompt: request.prompt.trim(),
 		toolsAllow: request.toolsAllow && normalizeTools(request.toolsAllow),
+		...(request.skills ? { skills: normalizeNames(request.skills, 'skills') } : {}),
+		...(request.mcp ? { mcp: normalizeNames(request.mcp, 'MCP tools') } : {}),
+		...(folder ? { folder } : {}),
 		...(request.model ? { model: normalizeModel(request.model) } : {}),
 		...(request.originChatId ? { originChatId: request.originChatId } : {}),
 		...(request.ceilings ? { ceilings: normalizeCeilings(request.ceilings) } : {}),

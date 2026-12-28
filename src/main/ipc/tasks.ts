@@ -51,8 +51,9 @@ export class TaskIpc implements IpcModule<TaskIpcDependencies> {
 		const trusted = new TrustedRenderer(windows, apps);
 		const parseRequest = (
 			request: unknown
-		): Omit<TaskScheduleCreateRequest, 'model' | 'queue' | 'fileTrigger' | 'toolsAllow' | 'trigger' | 'effort'> & {
+		): Omit<TaskScheduleCreateRequest, 'model' | 'queue' | 'fileTrigger' | 'toolsAllow' | 'trigger' | 'effort' | 'folder'> & {
 			toolsAllow?: string[];
+			folder?: string | null;
 			model?: TaskModel | null;
 			queue?: TaskQueueRequest | null;
 			fileTrigger?: TaskFileTrigger | null;
@@ -65,6 +66,9 @@ export class TaskIpc implements IpcModule<TaskIpcDependencies> {
 				cronExpression,
 				prompt,
 				toolsAllow,
+				skills,
+				mcp,
+				folder,
 				catchUp,
 				ceilings,
 				model,
@@ -96,8 +100,10 @@ export class TaskIpc implements IpcModule<TaskIpcDependencies> {
 				!prompt.trim() ||
 				(description !== undefined && typeof description !== 'string') ||
 				(cronExpression !== undefined && typeof cronExpression !== 'string') ||
-				(toolsAllow !== undefined &&
-					(!Array.isArray(toolsAllow) || toolsAllow.some((tool) => typeof tool !== 'string')))
+				[toolsAllow, skills, mcp].some(
+					(names) => names !== undefined && (!Array.isArray(names) || names.some((name) => typeof name !== 'string'))
+				) ||
+				(folder !== undefined && folder !== null && typeof folder !== 'string')
 			)
 				throw new Error('Invalid task.');
 			return {
@@ -105,7 +111,10 @@ export class TaskIpc implements IpcModule<TaskIpcDependencies> {
 				description,
 				cronExpression,
 				prompt,
-				toolsAllow,
+				toolsAllow: toolsAllow as string[] | undefined,
+				...(skills === undefined ? {} : { skills: skills as string[] }),
+				...(mcp === undefined ? {} : { mcp: mcp as string[] }),
+				...(folder === undefined ? {} : { folder: folder as string | null }),
 				catchUp: catchUp === true,
 				propose: propose === true,
 				...(queue === undefined ? {} : { queue: queue as TaskQueueRequest | null }),
@@ -134,6 +143,7 @@ export class TaskIpc implements IpcModule<TaskIpcDependencies> {
 				...parsed,
 				model: parsed.model ?? undefined,
 				queue: parsed.queue ?? undefined,
+				folder: parsed.folder ?? undefined,
 				fileTrigger: parsed.fileTrigger ?? undefined,
 				effort: parsed.effort ?? undefined,
 			});

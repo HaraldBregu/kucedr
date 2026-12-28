@@ -126,6 +126,8 @@ type AgentSendBaseOptions = Omit<AgentRunOptions, 'toolsAllow'> & {
 	// When the user wrote the message, in a chat that came from a channel; a run nothing of theirs started has none.
 	writtenAt?: number;
 	budget?: ExecutionBudget;
+	// A background task's own picks: the skills it may load and the MCP tools it may use.
+	picks?: Pick<RunParts, 'skills' | 'mcp'>;
 };
 
 export type AgentSendOptions =

@@ -27,6 +27,12 @@ export interface TaskSchedule {
 	enabled: boolean;
 	prompt: string;
 	toolsAllow?: string[];
+	/** Skills the task may load, by name; left out, every skill when its tools have the skill tool. */
+	skills?: string[];
+	/** MCP tools the task may use, each as mcp__<server id>__<tool name>; left out, none when toolsAllow is set. */
+	mcp?: string[];
+	/** Absolute path of the folder the task works in, in place of the workspace files. */
+	folder?: string;
 	model?: TaskModel;
 	/** Chat the agent created this task from; a finished run reports back into it. */
 	originChatId?: string;
@@ -97,6 +103,8 @@ export interface TaskProposal {
 	truncated?: boolean;
 	/** Hash of the file list and the proposed contents. An approval names the one it reviewed. */
 	digest?: string;
+	/** The folder the run worked on a copy of; left out, the workspace files. */
+	folder?: string;
 	applied?: number;
 	skipped?: number;
 }
@@ -198,9 +206,11 @@ export type TaskScheduleUpdateRequest = Partial<
 		| 'webhook'
 		| 'trigger'
 		| 'effort'
+		| 'folder'
 	>
 > & {
 	model?: TaskModel | null;
+	folder?: string | null;
 	queue?: TaskQueueRequest | null;
 	fileTrigger?: TaskFileTrigger | null;
 	trigger?: BotTrigger | null;

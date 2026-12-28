@@ -25,7 +25,7 @@ export async function acceptProposal(
 	if (proposal?.state !== 'pending' || accepting.has(proposalId)) {
 		throw new Error(phrase('proposalDone'));
 	}
-	const root = resolveWorkspace(schedule.workspaceId ?? DEFAULT_WORKSPACE).files;
+	const root = proposal.folder ?? resolveWorkspace(schedule.workspaceId ?? DEFAULT_WORKSPACE).files;
 	const dir = proposalDir(scheduleId, proposalId);
 	accepting.add(proposalId);
 	try {

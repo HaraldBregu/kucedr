@@ -7,11 +7,10 @@ import { phrase } from '../phrase';
 
 export async function inspectProposal(scheduleId: string, proposalId: string, file: string): Promise<string> {
 	const schedule = getSchedule(scheduleId);
-	const listed = schedule.runs
-		?.find((run) => run.proposal?.id === proposalId)
-		?.proposal?.files.find((candidate) => candidate.path === file);
+	const proposal = schedule.runs?.find((run) => run.proposal?.id === proposalId)?.proposal;
+	const listed = proposal?.files.find((candidate) => candidate.path === file);
 	if (!listed) throw new Error('Invalid task proposal.');
-	const root = resolveWorkspace(schedule.workspaceId ?? DEFAULT_WORKSPACE).files;
+	const root = proposal?.folder ?? resolveWorkspace(schedule.workspaceId ?? DEFAULT_WORKSPACE).files;
 	const found = await diff(proposalDir(scheduleId, proposalId), root, [listed], Infinity).catch(() => {
 		throw new Error(phrase('proposalExpired'));
 	});

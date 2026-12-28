@@ -11,6 +11,7 @@ export async function collect(id: string, dir: string, source: string): Promise<
 			return {
 				id,
 				state: 'pending',
+				folder: source,
 				files: found,
 				...(await diff(dir, source, found)),
 				digest: (await digest(dir, found)).digest,

@@ -1,8 +1,8 @@
 import fs from 'node:fs/promises';
 import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
 import { excludedFolders } from '../workspaces/excluded';
-import { resolveWorkspace } from '../workspaces/resolve';
 import { collect } from './tasks_collect';
+import { taskFiles } from './tasks_files';
 import { prepare } from './tasks_prepare';
 import { proposalDir } from './tasks_proposal_dir';
 import { pruneProposals } from './tasks_prune';
@@ -16,7 +16,7 @@ export async function propose(
 ): Promise<TaskRunResult> {
 	await pruneProposals();
 	const workspace = schedule.workspaceId ?? DEFAULT_WORKSPACE;
-	const source = resolveWorkspace(workspace).files;
+	const source = taskFiles(schedule);
 	const dir = proposalDir(schedule.id, id);
 	const free = { tokens: 0, costMicros: 0, unknownCalls: 0 };
 	let files: string;

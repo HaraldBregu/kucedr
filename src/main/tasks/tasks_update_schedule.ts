@@ -3,6 +3,8 @@ import { currentWorkspace } from '../workspaces/current';
 import { getSchedule } from './tasks_get_schedule';
 import { normalizeCeilings } from './tasks_normalize_ceilings';
 import { normalizeCron } from './tasks_normalize_cron';
+import { normalizeFolder } from './tasks_normalize_folder';
+import { normalizeNames } from './tasks_normalize_names';
 import { normalizeQueue } from './tasks_normalize_queue';
 import { normalizeTrigger } from './tasks_normalize_trigger';
 import { normalizeModel } from './tasks_normalize_model';
@@ -17,7 +19,8 @@ export function updateSchedule(
 	scheduleId: string,
 	request: TaskScheduleUpdateRequest
 ): TaskSchedule {
-	const { ceilings, runs } = getSchedule(scheduleId);
+	const current = getSchedule(scheduleId);
+	const { ceilings, runs } = current;
 	const now = new Date().toISOString();
 	const patch: Partial<TaskSchedule> = { updatedAt: now };
 	if (typeof request.name === 'string') patch.name = request.name.trim();
@@ -29,6 +32,13 @@ export function updateSchedule(
 	if (request.enabled === true) patch.failures = 0;
 	if (typeof request.prompt === 'string') patch.prompt = request.prompt.trim();
 	if (request.toolsAllow) patch.toolsAllow = normalizeTools(request.toolsAllow);
+	if (request.skills) patch.skills = normalizeNames(request.skills, 'skills');
+	if (request.mcp) patch.mcp = normalizeNames(request.mcp, 'MCP tools');
+	if (request.folder !== undefined) patch.folder = request.folder === null ? undefined : normalizeFolder(request.folder);
+	// A files trigger is relative to the folder the task works in, so a new folder must hold it too.
+	const files = ('folder' in patch ? patch.folder : current.folder) ?? currentWorkspace().files;
+	if ('folder' in patch && current.fileTrigger && request.fileTrigger === undefined && request.trigger === undefined)
+		patch.fileTrigger = normalizeTrigger(current.fileTrigger, files);
 	if (request.model !== undefined)
 		patch.model = request.model === null ? undefined : normalizeModel(request.model);
 	if (request.queue !== undefined) patch.queue = normalizeQueue(request.queue, getSchedule(scheduleId).queue);
@@ -45,11 +55,11 @@ export function updateSchedule(
 		patch.fileTrigger =
 			request.fileTrigger === null
 				? undefined
-				: normalizeTrigger(request.fileTrigger, currentWorkspace().files);
+				: normalizeTrigger(request.fileTrigger, files);
 	if (request.effort !== undefined) patch.effort = request.effort ?? undefined;
 	if ('model' in patch && !patch.model) patch.effort = undefined;
 	if (request.trigger !== undefined)
-		Object.assign(patch, starts(request.trigger, scheduleId, currentWorkspace().files, getSchedule(scheduleId)));
+		Object.assign(patch, starts(request.trigger, scheduleId, files, current));
 	unscheduleJob(scheduleId);
 	if (request.enabled === false) stopRun(scheduleId);
 	return activate(update(scheduleId, patch));

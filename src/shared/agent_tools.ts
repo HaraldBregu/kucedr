@@ -56,7 +56,7 @@ export function isAgentToolConfigurable(tool: AgentToolReference): boolean {
 	return tool.kind !== 'builtin' || !REQUIRED_SYSTEM_TOOL_IDS.has(tool.id);
 }
 
-const TASKS_BUILTIN_TOOL_IDS = new Set([
+export const TASKS_BUILTIN_TOOL_IDS = new Set([
 	'read',
 	'write',
 	'edit',

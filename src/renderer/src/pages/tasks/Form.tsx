@@ -1,14 +1,18 @@
 import { useEffect, useEffectEvent, useRef, useState, type ReactElement } from 'react';
 import i18next from 'i18next';
 import { useTranslation } from 'react-i18next';
+import { X } from 'lucide-react';
 import type { Bot, BotTaskInput } from '@shared/bot';
+import type { SkillInfo } from '@shared/skills_types';
 import { CUSTOM_PROVIDER_ID } from '@shared/providers/custom';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import type { Task } from '@/hooks/tasks';
+import { loadable } from '@/lib/loadable';
 import { providerIdsFor, providerModels } from '@/lib/providers';
-import { Picker } from '@/pages/home/bots/Picker';
+import { Picker, type PickerGroup } from '@/pages/home/bots/Picker';
+import { mcpGroups } from '@/pages/home/bots/servers';
 import { BotTaskRow } from '@/pages/home/bots/Task';
 import { modelGroups, type ModelGroup } from '@/pages/home/groups';
 import { SettingsPanel, SettingsRow, SettingsSection } from '@/pages/settings/components';
@@ -24,6 +28,13 @@ export default function TaskForm({ id, onClose }: { readonly id?: string; readon
 	const [name, setName] = useState('');
 	const [task, setTask] = useState<BotTaskInput>({ text: '' });
 	const [tools, setTools] = useState<string[]>([]);
+	// The skills it may load; undefined is every skill, as on a task saved before skills could be picked.
+	const [skills, setSkills] = useState<string[] | undefined>(id ? undefined : []);
+	const [mcp, setMcp] = useState<string[]>([]);
+	// The folder the task works in; empty is the workspace files.
+	const [folder, setFolder] = useState('');
+	const [installed, setInstalled] = useState<SkillInfo[]>([]);
+	const [servers, setServers] = useState<PickerGroup[]>([]);
 	const [runTokens, setRunTokens] = useState(id ? '' : DEFAULT_RUN_TOKENS);
 	const [monthCost, setMonthCost] = useState(id ? '' : DEFAULT_MONTH_COST);
 	const [stored, setStored] = useState<Task>();
@@ -41,6 +52,13 @@ export default function TaskForm({ id, onClose }: { readonly id?: string; readon
 			.list()
 			.then(setBots)
 			.catch(() => undefined);
+		void window.skills
+			.list()
+			.then((items) => setInstalled(loadable(items).filter((skill, index, all) => all.findIndex((other) => other.name === skill.name) === index)))
+			.catch(() => setInstalled([]));
+		void mcpGroups()
+			.then(setServers)
+			.catch(() => setServers([]));
 		void (window.provider?.list('models').catch(() => []) ?? Promise.resolve([]))
 			.then((configured) => modelGroups(configured.find((provider) => provider.id === CUSTOM_PROVIDER_ID)))
 			.then(setGroups)
@@ -56,6 +74,9 @@ export default function TaskForm({ id, onClose }: { readonly id?: string; readon
 				setStored(found);
 				setName(found.name);
 				setTools(found.toolsAllow ?? TASK_TOOLS.map((tool) => tool.id));
+				setSkills(found.skills ?? (found.toolsAllow && !found.toolsAllow.includes('skill') ? [] : undefined));
+				setMcp(found.mcp ?? []);
+				setFolder(found.folder ?? '');
 				setRunTokens(found.ceilings?.runTokens?.toString() ?? '');
 				setMonthCost(found.ceilings?.monthMicros === undefined ? '' : String(found.ceilings.monthMicros / 1_000_000));
 				setTask({
@@ -89,18 +110,25 @@ export default function TaskForm({ id, onClose }: { readonly id?: string; readon
 					name: name.trim() || taskTitle(prompt),
 					prompt,
 					toolsAllow: tools,
+					...(skills ? { skills } : {}),
+					mcp,
+					...(folder === (stored.folder ?? '') ? {} : { folder: folder || null }),
 					ceilings,
 					model,
 					effort,
 					...(JSON.stringify(trigger) === JSON.stringify(taskStart(stored) ?? null) ? {} : { trigger }),
 				});
-				setStored({ ...stored, ...saved });
+				const { spend, running, nextRun, held, disarmed } = stored;
+				setStored({ ...saved, spend, running, disarmed, ...(nextRun ? { nextRun } : {}), ...(held ? { held } : {}) });
 				return;
 			}
 			const made = await window.tasks.create({
 				name: name.trim() || taskTitle(prompt),
 				prompt,
 				toolsAllow: tools,
+				skills: skills ?? [],
+				mcp,
+				...(folder ? { folder } : {}),
 				ceilings,
 				trigger,
 				...(model ? { model, ...(effort ? { effort } : {}) } : {}),
@@ -153,9 +181,60 @@ export default function TaskForm({ id, onClose }: { readonly id?: string; readon
 				/>
 			</SettingsPanel>
 			<SettingsPanel>
-				<BotTaskRow main task={task} bots={bots} tasks={others} models={groups} onChange={edit(setTask)} />
+				<BotTaskRow main task={task} folder={folder || undefined} bots={bots} tasks={others} models={groups} onChange={edit(setTask)} />
 			</SettingsPanel>
 			<SettingsPanel>
+				<SettingsRow
+					title={t('settings.cron.form.folder')}
+					description={t('settings.cron.form.folderDescription')}
+					actions={
+						<div className="flex min-w-0 items-center gap-1">
+							<Button
+								type="button"
+								variant="ghost"
+								size="sm"
+								title={folder || undefined}
+								className="min-w-0 max-w-56 font-normal text-muted-foreground"
+								onClick={() =>
+									void window.bots
+										.directory()
+										.then((picked) => picked && edit(setFolder)(picked))
+										.catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)))
+								}
+							>
+								<span className="truncate">{folder ? (folder.split(/[\\/]/).filter(Boolean).pop() ?? folder) : t('settings.cron.form.folderWorkspace')}</span>
+							</Button>
+							{folder && (
+								<Button
+									type="button"
+									variant="ghost"
+									size="icon-sm"
+									aria-label={t('settings.cron.form.folderClear')}
+									title={t('settings.cron.form.folderClear')}
+									onClick={() => edit(setFolder)('')}
+								>
+									<X />
+								</Button>
+							)}
+						</div>
+					}
+				/>
+				<SettingsRow
+					title={t('settings.cron.form.skills')}
+					description={t('settings.cron.form.skillsDescription')}
+					actions={
+						<Picker
+							label={t('settings.cron.form.skills')}
+							search={8}
+							groups={[{ title: t('settings.cron.form.skills'), items: installed.map((skill) => ({ id: skill.name, label: skill.name, description: skill.description })) }]}
+							selected={skills ?? installed.map((skill) => skill.name)}
+							onToggle={(names, on) => {
+								const current = skills ?? installed.map((skill) => skill.name);
+								edit(setSkills)(on ? [...new Set([...current, ...names])] : current.filter((name) => !names.includes(name)));
+							}}
+						/>
+					}
+				/>
 				<SettingsRow
 					title={t('settings.cron.form.tools')}
 					description={t('settings.cron.form.toolsDescription')}
@@ -165,7 +244,7 @@ export default function TaskForm({ id, onClose }: { readonly id?: string; readon
 							groups={[
 								{
 									title: t('settings.cron.form.tools'),
-									items: TASK_TOOLS.map((tool) => ({
+									items: TASK_TOOLS.filter((tool) => tool.id !== 'skill').map((tool) => ({
 										id: tool.id,
 										label: t(`agentTools.names.${tool.name}`, { defaultValue: tool.name }),
 										description: t(tool.id === 'search_web' ? 'agentTools.searchesWeb' : `agentTools.descriptions.${tool.id}`, { defaultValue: tool.description }),
@@ -177,6 +256,20 @@ export default function TaskForm({ id, onClose }: { readonly id?: string; readon
 						/>
 					}
 				/>
+				{servers.length > 0 && (
+					<SettingsRow
+						title={t('settings.cron.form.mcp')}
+						description={t('settings.cron.form.mcpDescription')}
+						actions={
+							<Picker
+								label={t('settings.cron.form.mcp')}
+								groups={servers}
+								selected={mcp}
+								onToggle={(ids, on) => edit(setMcp)(on ? [...new Set([...mcp, ...ids])] : mcp.filter((tool) => !ids.includes(tool)))}
+							/>
+						}
+					/>
+				)}
 			</SettingsPanel>
 			<SettingsSection title={t('settings.cron.ceilings.title')}>
 				<SettingsPanel>

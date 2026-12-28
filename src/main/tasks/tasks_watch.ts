@@ -2,9 +2,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { isPathWithin } from '../agent/permissions/permissions_path';
 import { excludedFolders } from '../workspaces/excluded';
-import { resolveWorkspace } from '../workspaces/resolve';
 import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
 import { exists } from './tasks_exists';
+import { taskFiles } from './tasks_files';
 import { fire } from './tasks_fire';
 import { DEFAULT_QUIET_SECONDS, MAX_TRIGGER_PATHS } from './tasks_limits';
 import { ended, running, watchers } from './tasks_module_state';
@@ -21,10 +21,7 @@ export function watch(schedule: TaskSchedule): void {
 	if (!trigger) return;
 	const id = schedule.id;
 	try {
-		const folder = triggerFolder(
-			resolveWorkspace(schedule.workspaceId ?? DEFAULT_WORKSPACE).files,
-			trigger.folder
-		);
+		const folder = triggerFolder(taskFiles(schedule), trigger.folder);
 		const excluded = excludedFolders(schedule.workspaceId ?? DEFAULT_WORKSPACE);
 		const changed = new Set<string>();
 		let timer: NodeJS.Timeout | undefined;
