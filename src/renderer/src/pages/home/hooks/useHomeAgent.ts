@@ -585,8 +585,8 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 		[input, isLoading, replyTo, sendPrompt, stopResponse, updateFollowUps]
 	);
 
-	const [started, setStarted] = useState<{ sessionId: string; by?: string; harness?: AgentSessionSnapshot['harness']; bot?: AgentSessionSnapshot['bot'] }>();
-	const readOnly = started?.sessionId === sessionId && Boolean(started.by);
+	const [started, setStarted] = useState<{ sessionId: string; by?: string; channel?: boolean; harness?: AgentSessionSnapshot['harness']; bot?: AgentSessionSnapshot['bot'] }>();
+	const readOnly = started?.sessionId === sessionId && Boolean(started.by || started.channel);
 	// The chat whose snapshot has been read; until then it is not known whether it shows a chat or a terminal.
 	const [opened, setOpened] = useState<string>();
 	const resetChat = useCallback((): void => {
@@ -629,7 +629,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 			.then((snapshot) => {
 				if (!snapshot || cancelled || localInteractionRef.current) return;
 				unreadRunRef.current = false;
-				setStarted({ sessionId, by: snapshot.asking ? undefined : snapshot.delegatedBy, harness: snapshot.harness, bot: snapshot.bot });
+				setStarted({ sessionId, by: snapshot.asking ? undefined : snapshot.delegatedBy, channel: snapshot.channel, harness: snapshot.harness, bot: snapshot.bot });
 				const users = snapshot.messages.flatMap((message, index) =>
 					message.role === 'user' ? [index] : []
 				);
@@ -823,7 +823,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 		isLoading,
 		// Its chat is still being read, so it shows neither a chat nor a terminal yet.
 		opening: sessionId !== DEFAULT_CHAT_SESSION_ID && opened !== sessionId,
-		// A bot chat the user did not start: its background work, shown without a way to write in it.
+		// A bot chat the user did not start, or a chat of a channel, which is written in from the chat app: shown without a way to write in it.
 		readOnly,
 		// The coding agent that answers in this chat in place of a model.
 		harness: started?.sessionId === sessionId ? started.harness : undefined,
