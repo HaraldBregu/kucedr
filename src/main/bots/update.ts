@@ -10,11 +10,14 @@ export function updateBot(id: string, input: BotInput): Bot {
 	const bots = botStore().get('bots');
 	const current = bots.find((bot) => bot.id === id);
 	if (!current) throw new Error(phrase('botNotFound'));
+	const checked = checkBot(input);
+	// Only the user's pause and resume change which tasks are paused, not a save of the bot.
+	const paused = new Set(current.tasks?.filter((task) => task.paused).map((task) => task.id));
 	const bot: Bot = {
-		...checkBot(input),
+		...checked,
+		...(checked.tasks ? { tasks: checked.tasks.map((task) => (paused.has(task.id) ? { ...task, paused: true as const } : task)) } : {}),
 		id,
 		...(current.status ? { status: current.status } : {}),
-		...(current.paused ? { paused: current.paused } : {}),
 		...(current.runs ? { runs: current.runs } : {}),
 		...(current.workspace ? { workspace: current.workspace } : {}),
 		createdAt: current.createdAt,
