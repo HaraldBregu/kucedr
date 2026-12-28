@@ -691,6 +691,7 @@ function PageContent(): ReactElement {
 							{browserCovers ? sourcesPopoverButton : undefined}
 							<div id="terminal-slot" className="contents" />
 							<div id="bot-panel-slot" className="contents" />
+							<div id="chat-panel-slot" className="contents" />
 						</>
 					)
 				}
