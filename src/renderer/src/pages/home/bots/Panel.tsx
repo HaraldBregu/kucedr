@@ -338,10 +338,12 @@ export const BotPanel = memo(function BotPanel({
 						count={chats.length}
 						title={sessionsTitle}
 						action={
-							<>
-								<CreateChat onStart={(harness) => start(undefined, harness)} />
-								<Programs agents={agents} onPick={start} />
-							</>
+							bot.disabled ? undefined : (
+								<>
+									<CreateChat onStart={(harness) => start(undefined, harness)} />
+									<Programs agents={agents} onPick={start} />
+								</>
+							)
 						}
 					>
 						{error && (
