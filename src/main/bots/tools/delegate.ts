@@ -156,6 +156,7 @@ export async function delegate(
 			toolsAsk: botIds(bot.toolsAsk),
 			mcp: bot.mcp,
 			online: bot.online,
+			...(bot.disabled ? { disabled: true } : {}),
 			...(bot.transcription ? { transcription: bot.transcription } : {}),
 			...(bot.folder ? { folder: bot.folder } : {}),
 			tasks: shownTasks(bot.tasks),
