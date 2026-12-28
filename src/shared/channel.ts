@@ -34,6 +34,8 @@ export interface ChannelInfo {
 	readonly state: 'off' | 'starting' | 'ready' | 'error';
 	/** The account the channel is connected as, or last was. */
 	readonly account?: string;
+	/** While connected: the chat app's page that adds the account to a group or server. */
+	readonly invite?: string;
 	readonly error?: string;
 	readonly links: readonly ChannelLink[];
 	readonly picks: ChannelPicks;
@@ -52,7 +54,7 @@ export interface ChannelsState {
 
 /** What a channel's script tells the app. */
 export type ChannelEvent =
-	| { type: 'ready'; account?: string }
+	| { type: 'ready'; account?: string; invite?: string }
 	| { type: 'status'; state: 'starting' | 'error'; error?: string }
 	| {
 			type: 'message';
@@ -67,7 +69,10 @@ export type ChannelEvent =
 /** What the app tells a channel's script. */
 export type ChannelCommand =
 	| { type: 'start'; settings: Record<string, string> }
-	| { type: 'send'; conversation: string; text: string }
+	/** reply: the id of the message it answers. */
+	| { type: 'send'; conversation: string; text: string; reply?: string }
+	/** Shows that an answer is being written; sent again every few seconds while it is. */
+	| { type: 'typing'; conversation: string }
 	/** The commands a conversation's menu shows in the chat app; none takes the menu away. */
 	| { type: 'menu'; conversation: string; commands: { command: string; description: string }[] }
 	| { type: 'stop' };

@@ -43,7 +43,7 @@ export class ChannelsIpc implements IpcModule<Dependencies> {
 					streamEvent: announce(eventBus, sessionId, workspace),
 				})
 			);
-		const io: Omit<ChannelIo, 'send'> = { run, stop: (sessionId) => agent.cancelUnattended(sessionId) };
+		const io: Omit<ChannelIo, 'send' | 'typing'> = { run, stop: (sessionId) => agent.cancelUnattended(sessionId) };
 		const known = (id: unknown): string => {
 			const channel = listChannels().find((item) => item.id === id);
 			if (!channel) throw new Error('Unknown channel.');

@@ -14,7 +14,7 @@ import { running, type RunningChannel } from './running';
 import { phrase } from '../phrase';
 
 /** Starts a channel's script in a process of its own; one that exits is started again, later each time, until the channel is stopped. */
-export function startChannel(id: string, agent: Omit<ChannelIo, 'send'>, attempt = 0): void {
+export function startChannel(id: string, agent: Omit<ChannelIo, 'send' | 'typing'>, attempt = 0): void {
 	const entry: RunningChannel = { state: 'starting', limit: 4000, attempt };
 	running.set(id, entry);
 	try {
@@ -37,7 +37,12 @@ export function startChannel(id: string, agent: Omit<ChannelIo, 'send'>, attempt
 		child.on('message', (event: ChannelEvent) => {
 			if (running.get(id) !== entry) return;
 			if (event?.type === 'message') {
-				receive(id, event, { ...agent, send: (conversation, text) => deliver(id, conversation, text) }).catch((error) =>
+				const io = {
+					...agent,
+					send: (conversation: string, text: string, reply?: string) => deliver(id, conversation, text, reply),
+					typing: (conversation: string) => running.get(id)?.post?.({ type: 'typing', conversation }),
+				};
+				receive(id, event, io).catch((error) =>
 					console.warn('[channels]', `A message to ${id} could not be handled.`, error)
 				);
 				return;
@@ -48,6 +53,7 @@ export function startChannel(id: string, agent: Omit<ChannelIo, 'send'>, attempt
 					attempt: 0,
 					error: undefined,
 					account: typeof event.account === 'string' ? event.account.slice(0, 100) : undefined,
+					invite: typeof event.invite === 'string' && event.invite.startsWith('https://') ? event.invite.slice(0, 2000) : undefined,
 				});
 				if (entry.account && channelRecord(id).account !== entry.account)
 					channelRecord(id, (record) => {

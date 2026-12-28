@@ -328,6 +328,8 @@
 			"change": "Change",
 			"setup": "How to get these",
 			"open": "Open",
+			"invite": "Add to a group or server",
+			"inviteHint": "Opens the chat app's page that adds this account to a group or server of yours. There, only linked people are answered, and everyone in it reads the answers.",
 			"link": "Link a phone",
 			"linkDescription": "No phone is linked yet, so {{account}} answers nobody. Press Get a code, then send /link and the code to {{account}} from your phone.",
 			"linkOff": "Once the channel is connected, get a code here to link your phone.",

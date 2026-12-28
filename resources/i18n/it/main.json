@@ -328,6 +328,8 @@
 			"change": "Cambia",
 			"setup": "Come ottenerli",
 			"open": "Apri",
+			"invite": "Aggiungi a un gruppo o server",
+			"inviteHint": "Apre la pagina dell'app di chat che aggiunge questo account a un tuo gruppo o server. Lì risponde solo alle persone collegate, e tutti i presenti leggono le risposte.",
 			"link": "Collega un telefono",
 			"linkDescription": "Nessun telefono è ancora collegato, quindi {{account}} non risponde a nessuno. Premi Ottieni un codice, poi invia /link e il codice a {{account}} dal tuo telefono.",
 			"linkOff": "Quando il canale è connesso, ottieni qui un codice per collegare il tuo telefono.",

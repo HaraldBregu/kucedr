@@ -68,6 +68,13 @@ export function ChannelRows({
 					</BotRow>
 				);
 			})}
+			{channel.invite ? (
+				<BotRow title={t('settings.channels.invite')} hint={t('settings.channels.inviteHint')}>
+					<Button variant="outline" size="sm" onClick={() => void window.app.openExternalUrl(channel.invite!)}>
+						{t('settings.channels.open')}
+					</Button>
+				</BotRow>
+			) : null}
 			{channel.setup ? (
 				<BotRow title={t('settings.channels.setup')} hint={channel.setup}>
 					<Button variant="outline" size="sm" onClick={() => void window.app.openExternalUrl(channel.setup!)}>

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
+import { answering } from './answering';
 import { channelsChanged } from './changed';
 import { linkCodes } from './code';
 import { channelCommands } from './commands';
@@ -23,6 +24,8 @@ const inbound = z.object({
 const LATE_MS = 15 * 60_000;
 const MAX_TEXT = 8000;
 const PER_MINUTE = 20;
+// Chat apps show typing for five to ten seconds.
+const TYPING_MS = 4000;
 const recent = new Map<string, number[]>();
 const lags = new Map<string, number>();
 const told = new Set<string>();
@@ -32,16 +35,17 @@ const stopped = new Set<string>();
 
 export interface ChannelIo {
 	run(sessionId: string, text: string, turn: { workspace: string; at: number; note?: string }): Promise<unknown>;
-	send(conversation: string, text: string): void;
+	/** reply: the id of the message the text answers. */
+	send(conversation: string, text: string, reply?: string): void;
+	typing(conversation: string): void;
 	/** Stops the runs no window started in a chat; false when there were none. */
 	stop(sessionId: string): boolean;
 }
 
-/** Handles one message a channel's script passed on: only a linked sender's direct message becomes a turn of the main agent. */
+/** Handles one message a channel's script passed on: only a linked sender's message, direct or in a group, becomes a turn of the main agent. */
 export async function receive(channelId: string, raw: unknown, io: ChannelIo, now = Date.now()): Promise<void> {
 	const parsed = inbound.safeParse(raw);
-	// ponytail: groups are ignored; a group needs a rule for who in it may write.
-	if (!parsed.success || parsed.data.conversation.kind !== 'direct') return;
+	if (!parsed.success) return;
 	const { id: messageId, conversation, sender, at } = parsed.data;
 	const text = parsed.data.text.trim();
 	const record = channelRecord(channelId);
@@ -61,7 +65,7 @@ export async function receive(channelId: string, raw: unknown, io: ChannelIo, no
 			next.links[sender.id] = { name: sender.name?.trim() || sender.id, since: new Date(now).toISOString(), conversation: conversation.id };
 		});
 		channelsChanged();
-		io.send(conversation.id, phrase('channelLinked', { hello: hello(channelId) }));
+		io.send(conversation.id, phrase('channelLinked', { hello: hello(channelId) }), messageId);
 		channelMenu(channelId, conversation.id, true);
 		return;
 	}
@@ -76,7 +80,7 @@ export async function receive(channelId: string, raw: unknown, io: ChannelIo, no
 	if (times.length >= PER_MINUTE) {
 		if (times.length === PER_MINUTE) {
 			recent.set(from, [...times, now]);
-			io.send(conversation.id, phrase('channelTooMany'));
+			io.send(conversation.id, phrase('channelTooMany'), messageId);
 		}
 		return;
 	}
@@ -84,7 +88,7 @@ export async function receive(channelId: string, raw: unknown, io: ChannelIo, no
 	const place = `${channelId}\n${conversation.id}`;
 	if (at !== undefined && now - at > LATE_MS) {
 		// Said once for a run of late messages, not for each.
-		if (!told.has(place)) io.send(conversation.id, phrase('channelLate'));
+		if (!told.has(place)) io.send(conversation.id, phrase('channelLate'), messageId);
 		told.add(place);
 		return;
 	}
@@ -97,11 +101,11 @@ export async function receive(channelId: string, raw: unknown, io: ChannelIo, no
 				delete next.workspace;
 				delete next.cases;
 			});
-		io.send(conversation.id, text === '/new' ? phrase('channelNewChat') : hello(channelId));
+		io.send(conversation.id, text === '/new' ? phrase('channelNewChat') : hello(channelId), messageId);
 		return;
 	}
 	if (text === '/help') {
-		io.send(conversation.id, [hello(channelId), ...channelCommands().map((item) => `/${item.command}: ${item.description}`)].join('\n'));
+		io.send(conversation.id, [hello(channelId), ...channelCommands().map((item) => `/${item.command}: ${item.description}`)].join('\n'), messageId);
 		return;
 	}
 	if (text === '/stop') {
@@ -110,11 +114,11 @@ export async function receive(channelId: string, raw: unknown, io: ChannelIo, no
 		const chats = [session, ...Object.values(cases)].filter((chat) => chat !== undefined);
 		const ended = chats.map((chat) => io.stop(chat)).includes(true);
 		if (ended) stopped.add(channelId);
-		io.send(conversation.id, phrase(ended ? 'channelRunStopped' : 'channelNothingRunning'));
+		io.send(conversation.id, phrase(ended ? 'channelRunStopped' : 'channelNothingRunning'), messageId);
 		return;
 	}
 	if (text.length > MAX_TEXT) {
-		io.send(conversation.id, phrase('channelTooLong', { length: text.length, limit: MAX_TEXT }));
+		io.send(conversation.id, phrase('channelTooLong', { length: text.length, limit: MAX_TEXT }), messageId);
 		return;
 	}
 	const { session } = channelRecord(channelId, (next) => {
@@ -122,17 +126,28 @@ export async function receive(channelId: string, raw: unknown, io: ChannelIo, no
 	});
 	const release = await lines.acquire([session!]);
 	stopped.delete(channelId);
+	let typing: ReturnType<typeof setInterval> | undefined;
 	try {
 		const current = channelRecord(channelId);
 		if (!Object.hasOwn(current.links, sender.id)) return;
 		if (current.session !== session) throw new Error(phrase('channelChatChanged'));
+		// Answers and later reports go where the sender wrote last, which can be a group too.
+		channelRecord(channelId, (next) => {
+			const link = next.links[sender.id];
+			if (link) link.conversation = conversation.id;
+		});
+		answering.set(place, messageId);
+		io.typing(conversation.id);
+		typing = setInterval(() => io.typing(conversation.id), TYPING_MS);
 		const run: ChannelIo['run'] = (chat, words, turn) => (stopped.has(channelId) ? Promise.resolve('') : io.run(chat, words, turn));
 		const reply = await converse(channelId, { sender: sender.id, conversation: conversation.id }, text, now - lag + usual, run);
-		if (reply === '' && !stopped.has(channelId)) io.send(conversation.id, phrase('channelNoAnswer'));
+		if (reply === '' && !stopped.has(channelId)) io.send(conversation.id, phrase('channelNoAnswer'), messageId);
 	} catch (error) {
 		if (!stopped.has(channelId))
-			io.send(conversation.id, phrase('channelFailed', { error: error instanceof Error ? error.message : String(error) }));
+			io.send(conversation.id, phrase('channelFailed', { error: error instanceof Error ? error.message : String(error) }), messageId);
 	} finally {
+		clearInterval(typing);
+		if (answering.get(place) === messageId) answering.delete(place);
 		release();
 	}
 }

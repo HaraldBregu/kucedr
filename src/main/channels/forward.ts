@@ -1,4 +1,5 @@
 import type { RunSignal } from '../agent/types';
+import { answering } from './answering';
 import { deliver } from './deliver';
 import { channelReader } from './reader';
 import { phrase } from '../phrase';
@@ -10,5 +11,5 @@ export function forwardRun(signal: RunSignal): boolean {
 	if (!signal.text) return false;
 	const origin = channelReader(signal.sessionId);
 	const cut = signal.stopReason === 'end_turn' ? '' : `\n\n${phrase('channelIncomplete')}`;
-	return origin !== undefined && deliver(origin.id, origin.conversation, signal.text + cut);
+	return origin !== undefined && deliver(origin.id, origin.conversation, signal.text + cut, answering.get(`${origin.id}\n${origin.conversation}`));
 }
