@@ -16,6 +16,7 @@ import {
 	CommandShortcut,
 } from '@/components/ui/command';
 import { cn } from '@/lib/utils';
+import { isChatPath } from '@/lib/chat-path';
 import { Empty, EmptyDescription, EmptyHeader } from '@/components/ui/empty';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
@@ -284,7 +285,7 @@ export function CommandMenu({
 		...(isSearching ? searchOnlyItems : []),
 	];
 	const searchEnabled =
-		location.pathname === '/home' ||
+		isChatPath(location.pathname) ||
 		location.pathname.startsWith('/home/') ||
 		location.pathname === '/workspace' ||
 		location.pathname === '/library' ||
@@ -436,7 +437,7 @@ export function CommandMenu({
 			if (document.activeElement?.closest('[data-browser-pane="page"]') && (shortcut === 'commandMenu' || shortcut === 'chatHistory'))
 				return;
 			if (shortcut.startsWith('browser')) {
-				if (location.pathname !== '/home') navigateTo('/home');
+				if (!isChatPath(location.pathname)) navigateTo('/home');
 				if (document.querySelector('[data-browser-pane]')) return;
 				const reopened =
 					shortcut === 'browserReopenTab' ? window.browserPane.command({ command: 'reopen', focus: true }) : Promise.resolve();
@@ -470,7 +471,7 @@ export function CommandMenu({
 					focusComposer: APP_EVENTS.focusComposer,
 					dictate: APP_EVENTS.dictate,
 				}[shortcut];
-				if (location.pathname !== '/home') {
+				if (!isChatPath(location.pathname)) {
 					if (shortcut === 'newChat') setSessionId(crypto.randomUUID());
 					setOpen(false);
 					navigate('/home', {

@@ -26,6 +26,7 @@ import { DEFAULT_CHAT_SESSION_ID, useChatSession } from '@/contexts/chat-session
 import type { AgentSessionSummary } from '@/lib/compat';
 import { html } from '@/lib/html';
 import { cn } from '@/lib/utils';
+import { isChatPath } from '@/lib/chat-path';
 import { playSound } from '@/lib/sounds/play';
 import { CHAT_TITLE_MAX, type AgentSessionSearchResult, type ChatCategories } from '@shared/agent_types';
 import { DEFAULT_WORKSPACE } from '@shared/workspaces_types';
@@ -723,7 +724,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 							SPLIT_ITEM_CLASS,
 							'min-w-0 flex-1 px-3.5 text-sidebar-foreground/70 group-hover/item:bg-sidebar-accent',
 							session.channel ? 'h-auto py-1' : 'h-7',
-							isActive && pathname === '/home' && !openExtension && SPLIT_ITEM_ACTIVE_CLASS,
+							isActive && isChatPath(pathname) && !openExtension && SPLIT_ITEM_ACTIVE_CLASS,
 							isSelected && 'bg-sidebar-accent text-sidebar-accent-foreground ring-1 ring-inset ring-sidebar-ring'
 						)}
 						aria-pressed={isSelected ? true : undefined}
@@ -740,9 +741,9 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 								return;
 							}
 							if (!session.workspace && select(event)) return;
-							setSessionId(session.id);
+							if (!session.channel) setSessionId(session.id);
 							setSessionTitle?.(title, session.id);
-							navigate('/home');
+							navigate(session.channel ? `/channels/${session.id}` : '/home');
 							window.dispatchEvent(new Event(APP_EVENTS.showChat));
 						}}
 						onKeyDown={(event) => {
@@ -1056,7 +1057,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 														className={cn(SPLIT_ITEM_CLASS, 'h-7 min-w-0 flex-1 px-3.5 text-sidebar-foreground/70 hover:bg-sidebar-accent')}
 														onClick={() => {
 															playSound('navigate');
-															navigate('/tasks', { state: { task: task.id } });
+															navigate(`/tasks/${task.id}`);
 														}}
 													>
 														<Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -1113,7 +1114,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 					<TaskForm
 						onClose={(id) => {
 							setNewTask(false);
-							if (id) navigate('/tasks', { state: { task: id } });
+							if (id) navigate(`/tasks/${id}`);
 						}}
 					/>
 				</Suspense>

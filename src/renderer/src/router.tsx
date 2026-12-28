@@ -1,9 +1,10 @@
-import React, { Suspense, lazy, useCallback, useEffect, useState, type ReactNode } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
 	Navigate,
 	Outlet,
 	UNSAFE_LocationContext,
 	createHashRouter,
+	matchPath,
 	useLocation,
 	useNavigate,
 	useNavigationType,
@@ -35,6 +36,7 @@ import { StartupGate } from './auth/Gate';
 import { OpenRoute } from './OpenRoute';
 import { active } from './spaces/active';
 import { SpacesGate } from './spaces/Gate';
+import { isChatPath } from '@/lib/chat-path';
 import { APP_EVENTS } from '@/lib/events';
 import { IS_MAC } from '@/lib/platform';
 
@@ -183,7 +185,7 @@ function RootRouteComponent(): React.JSX.Element {
 	const [chatSessionTitleSessionId, setChatSessionTitleSessionId] = useState<string>();
 	const [commandMenuOpen, setCommandMenuOpen] = useState(false);
 
-	const isHome = location.pathname === '/home';
+	const isHome = isChatPath(location.pathname);
 	const isWorkspace = location.pathname === '/workspace';
 	const isSettings = location.pathname.startsWith('/settings');
 	const hasSidebar =
@@ -197,6 +199,8 @@ function RootRouteComponent(): React.JSX.Element {
 	const [background, setBackground] = useState(location);
 	if (!isSettings && background !== location) setBackground(location);
 	const page = isSettings ? background : location;
+	const channelChat = matchPath('/channels/:sessionId', page.pathname)?.params.sessionId;
+	const shownSessionId = channelChat ?? chatSessionId;
 	const navigate = useNavigate();
 	const selectSession = useCallback((sessionId: string): void => {
 		setChatSessionId(sessionId);
@@ -215,7 +219,13 @@ function RootRouteComponent(): React.JSX.Element {
 			})
 			.catch(() => undefined);
 	}, [selectSession]);
-	const visibleSessionId = isHome ? chatSessionId : null;
+	const lastSessionId = useRef(chatSessionId);
+	useEffect(() => {
+		if (lastSessionId.current === chatSessionId) return;
+		lastSessionId.current = chatSessionId;
+		if (channelChat && channelChat !== chatSessionId && matchPath('/channels/:sessionId', router.state.location.pathname)) navigate('/home');
+	}, [chatSessionId, channelChat, navigate]);
+	const visibleSessionId = isHome ? shownSessionId : null;
 	useEffect(() => {
 		void window.agent.viewSession(visibleSessionId).catch(() => undefined);
 	}, [visibleSessionId]);
@@ -234,7 +244,7 @@ function RootRouteComponent(): React.JSX.Element {
 			<ChatModeContext.Provider value={{ mode: chatMode, setMode: setChatMode }}>
 				<ChatSessionContext.Provider
 					value={{
-						sessionId: chatSessionId,
+						sessionId: shownSessionId,
 						sessionTitle: chatSessionTitle,
 						sessionTitleSessionId: chatSessionTitleSessionId,
 						setSessionTitle: (title, sessionId) => {
@@ -334,7 +344,11 @@ const routes: RouteObject[] = [
 				element: null,
 			},
 			{
-				path: 'tasks',
+				path: 'tasks/:taskId',
+				element: null,
+			},
+			{
+				path: 'channels/:sessionId',
 				element: null,
 			},
 			{

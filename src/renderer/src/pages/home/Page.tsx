@@ -20,7 +20,7 @@ import {
 	Settings,
 	SquareTerminal,
 } from 'lucide-react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { matchPath, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { TerminalProgram } from '@shared/terminal';
 import type { Editor } from '@tiptap/react';
@@ -345,19 +345,13 @@ function PageContent(): ReactElement {
 		navigate(location.pathname, { replace: true, state: null });
 	}, [location.state, location.pathname, navigate, setShellOpen]);
 	const libraryOpen = location.pathname === '/library';
-	const tasksOpen = location.pathname === '/tasks';
+	const taskPicked = matchPath('/tasks/:taskId', location.pathname)?.params.taskId;
+	const tasksOpen = taskPicked !== undefined;
 	const pageOpen = libraryOpen || tasksOpen;
 	const [taskList, setTaskList] = useState<HTMLDivElement | null>(null);
 	const taskWidth = useWidth('tasks-list-width', 1200, 672);
 	const [taskTitle, setTaskTitle] = useState<HTMLDivElement | null>(null);
 	const [taskActions, setTaskActions] = useState<HTMLDivElement | null>(null);
-	const [taskPicked, setTaskPicked] = useState<string>();
-	useEffect(() => {
-		const requested = (location.state as { task?: string } | null)?.task;
-		if (!requested) return;
-		setTaskPicked(requested);
-		navigate(location, { replace: true, state: null });
-	}, [location, navigate]);
 	const [openExtension, setOpenExtension] = useState<OpenExtension | null>(
 		(location.state as { openExtension?: OpenExtension } | null)?.openExtension ?? null
 	);

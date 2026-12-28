@@ -21,6 +21,7 @@ import type { AgentSessionSummary } from '@/lib/compat';
 import { revealSelection } from '@/lib/selection';
 import { playSound } from '@/lib/sounds/play';
 import { cn } from '@/lib/utils';
+import { isChatPath } from '@/lib/chat-path';
 // import { NavigationButtons } from './components/NavigationButtons';
 import { WindowControls } from './components/WindowControls';
 import { useWindowState } from './hooks/useWindowState';
@@ -66,7 +67,7 @@ export const NavigationBar = React.memo(function NavigationBar({
 	const [chatSessionsLoadError, setChatSessionsLoadError] = useState(false);
 	const chatSessionsRef = useRef<HTMLDivElement>(null);
 
-	const isHome = location.pathname === '/home';
+	const isHome = isChatPath(location.pathname);
 	const isHomeRoute = isHome;
 	const isWorkspace = location.pathname === '/workspace';
 	const isLibrary = location.pathname === '/library';
