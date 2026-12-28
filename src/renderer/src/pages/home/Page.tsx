@@ -495,7 +495,7 @@ function PageContent(): ReactElement {
 		);
 
 	const modelSelect = (
-		<div className="flex min-w-0 items-center text-xs text-muted-foreground">
+		<div className="flex min-w-0 items-center gap-0.5 text-xs text-muted-foreground">
 			{agent.bot ? <Controls sessionId={chatSessionId} input={agent.input} onInput={agent.setInput} /> : null}
 			<StableModel sessionId={chatSessionId} onContext={setModelContext} compact />
 		</div>

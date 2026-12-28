@@ -140,7 +140,7 @@ export function Chat({ bot }: { readonly bot: Bot }): ReactElement {
 							/>
 						)}
 						footerContent={
-							<div className="flex min-w-0 items-center text-xs text-muted-foreground">
+							<div className="flex min-w-0 items-center gap-0.5 text-xs text-muted-foreground">
 								<Controls sessionId={sessionId} input={agent.input} onInput={agent.setInput} />
 								<Model sessionId={sessionId} onContext={setModel} compact />
 							</div>
