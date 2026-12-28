@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactElement, type ReactNode } from 'react';
-import { ChevronRight, Cpu, Folder, ImageUp, Library, ListTodo, Loader2, Mic, Network, Pencil, Play, Plus, Puzzle, Shield, Sparkles, Wrench, X } from 'lucide-react';
+import { ChevronRight, Cpu, Folder, ImageUp, Library, ListTodo, Loader2, Mic, Network, Pencil, Play, Plus, Power, Puzzle, Shield, Sparkles, Wrench, X } from 'lucide-react';
 import i18next from 'i18next';
 import { useTranslation } from 'react-i18next';
 import {
@@ -31,6 +31,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { loadable } from '@/lib/loadable';
 import { cn } from '@/lib/utils';
@@ -118,6 +119,7 @@ export function BotEdit({
 	const [transcription, setTranscription] = useState({ providerId: '', modelId: '' });
 	// The folder the bot works in; empty is the workspace files.
 	const [folder, setFolder] = useState('');
+	const [disabled, setDisabled] = useState(false);
 	const [tools, setTools] = useState<string[]>([]);
 	const [toolsAsk, setToolsAsk] = useState<string[]>([]);
 	const [mcp, setMcp] = useState<string[]>([]);
@@ -167,6 +169,7 @@ export function BotEdit({
 		if (free('description')) setDescription(source?.description ?? '');
 		if (free('transcription')) setTranscription(source?.transcription ?? { providerId: '', modelId: '' });
 		if (free('folder')) setFolder(source?.folder ?? '');
+		if (free('disabled')) setDisabled(Boolean(source?.disabled));
 		if (free('tools')) setTools(source ? botTools(source) : [...BOT_DEFAULT_TOOLS]);
 		if (free('toolsAsk')) setToolsAsk(functions(source?.toolsAsk));
 		if (free('mcp')) setMcp([...(source?.mcp ?? [])]);
@@ -290,6 +293,7 @@ export function BotEdit({
 			...(folder ? { folder } : {}),
 			...(skills ? { skills } : {}),
 			...((bot ?? from)?.online ? { online: true } : {}),
+			...(disabled ? { disabled: true } : {}),
 			tools,
 			toolsAsk: toolsAsk.filter((id) => on(id) || !BOT_TOOL_IDS.includes(id)),
 			mcp,
@@ -635,6 +639,16 @@ export function BotEdit({
 					onToggle={(ids, ask) => {
 						setToolsAsk((current) => (ask ? [...new Set([...current, ...ids])] : current.filter((id) => !ids.includes(id))));
 						touch(['toolsAsk']);
+					}}
+				/>
+			</BotRow>
+			<BotRow icon={Power} title={<span title={t('bots.enabledHint', 'Switched off, the bot starts none of its tasks, takes no messages and no work, and what it works on stops.')}>{t('bots.enabled', 'Enabled')}</span>}>
+				<Switch
+					aria-label={t('bots.enabled', 'Enabled')}
+					checked={!disabled}
+					onCheckedChange={(checked) => {
+						setDisabled(!checked);
+						touch(['disabled']);
 					}}
 				/>
 			</BotRow>
