@@ -454,6 +454,8 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 						providerLimiter: this.providerLimiter,
 						subagentLimiter: this.subagentLimiter,
 						alive: startTimeout,
+						progress: (update) =>
+							this.emit(record, { type: 'subagent_progress', ...update, agentId: request.agentId, runId: request.id }),
 						compactionFailed: this.compactionFailed,
 						heldMemory: this.heldMemory,
 						...(budget ? { budget } : {}),
