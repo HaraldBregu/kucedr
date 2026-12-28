@@ -204,7 +204,8 @@ export interface AgentApi {
 	) => Promise<boolean>;
 	getPromptInputCapabilities: (model?: { providerId: string; modelId: string } | { harness: string }) => Promise<AgentPromptInputCapabilities | null>;
 	getContextWindow: () => Promise<{ providerId: string; modelId: string; contextWindow?: number }>;
-	listSessions: (includeAll?: boolean) => Promise<AgentSessionSummary[]>;
+	// elsewhere: the channel and background task chats of every other workspace that is not a sealed case.
+	listSessions: (includeAll?: boolean, elsewhere?: boolean) => Promise<AgentSessionSummary[]>;
 	getRunInsights: (sessionId: string, run: string | number) => Promise<AgentRunInsights | null>;
 	getSpendReport: () => Promise<import('./agent_types').AgentSpendReport>;
 	getSpendSummary: () => Promise<import('./agent_types').AgentSpendSummary>;
