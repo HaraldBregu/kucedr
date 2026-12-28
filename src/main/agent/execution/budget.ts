@@ -108,9 +108,11 @@ export class ExecutionBudget {
 	observeOutput(bytes: number): void {
 		this.outputBytes += bytes;
 		if (this.outputBytes >= (this.limits.output ?? 2_000_000)) this.exhausted = true;
+		this.owner?.observeOutput(bytes);
 	}
 
 	left(inputTokens: number): number {
+		if (this.owner) return this.owner.left(inputTokens);
 		const { inputTokens: read, outputTokens: written } = this.usage;
 		return (this.limits.tokens ?? Number.POSITIVE_INFINITY) - read - written - this.estimatedTokens - this.reservedTokens - Math.ceil(inputTokens);
 	}
