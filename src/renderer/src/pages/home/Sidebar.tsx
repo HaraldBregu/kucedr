@@ -840,76 +840,6 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 							<span className="truncate group-data-[collapsible=icon]:hidden">{t('library.title')}</span>
 						</SidebarMenuButton>
 					</SidebarMenuItem>
-					<SidebarMenuItem className="relative">
-						<SidebarMenuButton
-							type="button"
-							size="lg"
-							tooltip={t('navigationBar.backgroundTasks', 'Background tasks')}
-							className={cn('h-9 py-1.5 pl-2.5 pr-10 text-sm group-data-[collapsible=icon]:justify-center', tasksOpen && SPLIT_ITEM_ACTIVE_CLASS)}
-							aria-label={t('navigationBar.backgroundTasks', 'Background tasks')}
-							aria-current={tasksOpen ? 'page' : undefined}
-							onClick={() => {
-								playSound('navigate');
-								navigate('/tasks');
-							}}
-						>
-							<Avatar className="size-5.5 shrink-0 rounded-full">
-								<AvatarFallback className="rounded-full bg-transparent">
-									<ListChecks className="size-3.5" />
-								</AvatarFallback>
-							</Avatar>
-							<span className="truncate group-data-[collapsible=icon]:hidden">{t('navigationBar.backgroundTasks', 'Background tasks')}</span>
-						</SidebarMenuButton>
-						<Tooltip>
-							<TooltipTrigger
-								render={
-									<Button
-										type="button"
-										variant="ghost"
-										size="icon-sm"
-										className="absolute inset-y-0 right-1 my-auto text-muted-foreground group-data-[collapsible=icon]:hidden"
-										aria-label={t('settings.cron.form.newTitle')}
-										onClick={() => {
-											playSound('navigate');
-											navigate('/tasks/new');
-										}}
-									>
-										<Plus className="size-4" />
-									</Button>
-								}
-							/>
-							<TooltipContent>{t('settings.cron.form.newTitle')}</TooltipContent>
-						</Tooltip>
-					</SidebarMenuItem>
-					{channelSessions.length > 0 && (
-						<Collapsible open={!collapsed.includes('channels')} render={<SidebarMenuItem />}>
-							<SidebarMenuButton
-								type="button"
-								size="lg"
-								tooltip={t('settings.channels.title', 'Channels')}
-								className="h-9 py-1.5 pl-2.5 text-sm group-data-[collapsible=icon]:justify-center"
-								aria-expanded={!collapsed.includes('channels')}
-								onClick={() =>
-									setCollapsed((current) => (current.includes('channels') ? current.filter((item) => item !== 'channels') : [...current, 'channels']))
-								}
-							>
-								<Avatar className="size-5.5 shrink-0 rounded-full">
-									<AvatarFallback className="rounded-full bg-transparent">
-										<Radio className="size-3.5" />
-									</AvatarFallback>
-								</Avatar>
-								<span className="truncate group-data-[collapsible=icon]:hidden">{t('settings.channels.title', 'Channels')}</span>
-								<ChevronRight
-									className={cn('ml-auto size-4 text-muted-foreground transition-transform group-data-[collapsible=icon]:hidden', !collapsed.includes('channels') && 'rotate-90')}
-								/>
-							</SidebarMenuButton>
-							<CollapsibleContent className="group-data-[collapsible=icon]:hidden">
-								<nav aria-label={t('settings.channels.title', 'Channels')} className="pl-6 pt-1">
-									<Rows items={channelSessions} row={renderSession} />
-								</nav>
-							</CollapsibleContent>
-						</Collapsible>
-					)}
 					{openExtension && (
 						<SidebarMenuItem>
 							<SidebarMenuButton
@@ -1049,6 +979,78 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 			</section>
 			<div className={cn('shrink-0 p-2', search.trim() && 'hidden')}>
 				<Bots />
+				<SidebarMenu className="gap-1">
+					<SidebarMenuItem className="relative">
+						<SidebarMenuButton
+							type="button"
+							size="lg"
+							tooltip={t('navigationBar.backgroundTasks', 'Background tasks')}
+							className={cn('h-9 py-1.5 pl-2.5 pr-10 text-sm group-data-[collapsible=icon]:justify-center', tasksOpen && SPLIT_ITEM_ACTIVE_CLASS)}
+							aria-label={t('navigationBar.backgroundTasks', 'Background tasks')}
+							aria-current={tasksOpen ? 'page' : undefined}
+							onClick={() => {
+								playSound('navigate');
+								navigate('/tasks');
+							}}
+						>
+							<Avatar className="size-5.5 shrink-0 rounded-full">
+								<AvatarFallback className="rounded-full bg-transparent">
+									<ListChecks className="size-3.5" />
+								</AvatarFallback>
+							</Avatar>
+							<span className="truncate group-data-[collapsible=icon]:hidden">{t('navigationBar.backgroundTasks', 'Background tasks')}</span>
+						</SidebarMenuButton>
+						<Tooltip>
+							<TooltipTrigger
+								render={
+									<Button
+										type="button"
+										variant="ghost"
+										size="icon-sm"
+										className="absolute inset-y-0 right-1 my-auto text-muted-foreground group-data-[collapsible=icon]:hidden"
+										aria-label={t('settings.cron.form.newTitle')}
+										onClick={() => {
+											playSound('navigate');
+											navigate('/tasks/new');
+										}}
+									>
+										<Plus className="size-4" />
+									</Button>
+								}
+							/>
+							<TooltipContent>{t('settings.cron.form.newTitle')}</TooltipContent>
+						</Tooltip>
+					</SidebarMenuItem>
+					{channelSessions.length > 0 && (
+						<Collapsible open={!collapsed.includes('channels')} render={<SidebarMenuItem />}>
+							<SidebarMenuButton
+								type="button"
+								size="lg"
+								tooltip={t('settings.channels.title', 'Channels')}
+								className="h-9 py-1.5 pl-2.5 text-sm group-data-[collapsible=icon]:justify-center"
+								aria-expanded={!collapsed.includes('channels')}
+								onClick={() =>
+									setCollapsed((current) => (current.includes('channels') ? current.filter((item) => item !== 'channels') : [...current, 'channels']))
+								}
+							>
+								<Avatar className="size-5.5 shrink-0 rounded-full">
+									<AvatarFallback className="rounded-full bg-transparent">
+										<Radio className="size-3.5" />
+									</AvatarFallback>
+								</Avatar>
+								<span className="truncate group-data-[collapsible=icon]:hidden">{t('settings.channels.title', 'Channels')}</span>
+								<ChevronRight
+									className={cn('ml-auto size-4 text-muted-foreground transition-transform group-data-[collapsible=icon]:hidden', !collapsed.includes('channels') && 'rotate-90')}
+								/>
+							</SidebarMenuButton>
+							<CollapsibleContent className="group-data-[collapsible=icon]:hidden">
+								<nav aria-label={t('settings.channels.title', 'Channels')} className="pl-6 pt-1">
+									<Rows items={channelSessions} row={renderSession} />
+								</nav>
+							</CollapsibleContent>
+						</Collapsible>
+					)}
+				</SidebarMenu>
 			</div>
 			<Dialog open={!!pendingAction} onOpenChange={(open) => { if (!open) setPendingAction(undefined); }}>
 				<DialogContent showCloseButton={false}>
