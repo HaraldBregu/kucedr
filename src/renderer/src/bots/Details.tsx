@@ -250,10 +250,12 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 					onContextMenu={openListMenu}
 					title={t('bots.chatList', 'Chats')}
 					action={
-						<>
-							<CreateChat onStart={start} />
-							<Programs agents={agents} onPick={(program) => void newChat(bot, program).then(setSessionId).catch(() => undefined)} />
-						</>
+						bot.disabled ? undefined : (
+							<>
+								<CreateChat onStart={start} />
+								<Programs agents={agents} onPick={(program) => void newChat(bot, program).then(setSessionId).catch(() => undefined)} />
+							</>
+						)
 					}
 				>
 					{chats.length === 0 && (
