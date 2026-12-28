@@ -37,7 +37,9 @@ export function ChannelChat({ channel }: { readonly channel: string }): ReactEle
 		);
 	return (
 		<>
-			<TaskSession key={`${chat.id}:${chat.lastMessageAtMs ?? 0}`} sessionId={chat.id} />
+			<div className="flex min-h-64 flex-1 flex-col">
+				<TaskSession key={`${chat.id}:${chat.lastMessageAtMs ?? 0}`} sessionId={chat.id} />
+			</div>
 			{older.map((session) => (
 				<Collapsible key={session.id} className="flex min-h-0 shrink-0 flex-col data-open:min-h-64 data-open:flex-1">
 					<CollapsibleTrigger className="group/chat flex min-h-8 shrink-0 items-center gap-1.5 rounded-md px-3 text-left text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
