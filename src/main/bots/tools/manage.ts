@@ -100,6 +100,10 @@ export const botProperties = z.strictObject({
 	mcp: z.array(z.string()).optional().describe('The MCP tools the bot may use, each as mcp__<server id>__<tool name>, the id the tool has in your own tool list; none when left out.'),
 	toolsAsk: z.array(z.string()).optional().describe('Tool ids that ask the user first in a chat with them; in background work they run without asking.'),
 	online: z.boolean().optional().describe("Other users' bots may hand it tasks."),
+	disabled: z
+		.boolean()
+		.optional()
+		.describe('Switches the bot off: none of its background tasks start, and nobody, you included, can write to it, start it or hand it work. On update true also stops all it works on, and false switches it on again. Set it only when the user asks.'),
 	folder: z
 		.string()
 		.min(1)
