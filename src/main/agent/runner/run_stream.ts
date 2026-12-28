@@ -315,19 +315,32 @@ async function* loop(
 			}
 			const childTools = (): Tool[] =>
 				(search?.eligible() ?? tools).filter((tool) => parts.shared?.(tool) !== false);
+			// A model picked for subagents whose provider is gone leaves them on the run's own.
+			const picked = parts.subagentModel?.();
+			const worker =
+				picked &&
+				getResolvedProvider(picked.providerId) &&
+				!(picked.providerId === provider.id && picked.modelId === modelId)
+					? picked
+					: undefined;
 			const childRuntime = {
 				type: input.type,
 				...(options.resources ? { resources: options.resources } : {}),
 				...(options.providerLimiter ? { providerLimiter: options.providerLimiter } : {}),
 				...(options.subagentLimiter ? { subagentLimiter: options.subagentLimiter } : {}),
 				...(options.alive ? { alive: options.alive } : {}),
+				...(options.progress ? { progress: options.progress } : {}),
 				...(options.coding ? { coding: options.coding } : {}),
 				budget,
-				modelOptions,
-				providerId: provider.id,
-				model: modelId,
-				...(input.effort ? { effort: input.effort } : {}),
-				...(promptCapabilities ? { promptCapabilities } : {}),
+				...(worker
+					? { providerId: worker.providerId, model: worker.modelId, modelOptions: worker.options }
+					: {
+							modelOptions,
+							providerId: provider.id,
+							model: modelId,
+							...(input.effort ? { effort: input.effort } : {}),
+							...(promptCapabilities ? { promptCapabilities } : {}),
+						}),
 				...(input.scope ? { scope: input.scope } : {}),
 				toolProfile,
 				...(parts.security?.granted ? { parts: { unattended: true, security: { granted: true } } } : {}),
