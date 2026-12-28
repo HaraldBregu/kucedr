@@ -79,7 +79,7 @@ export function ChatOutline({ messages, onAll }: { readonly messages: readonly H
 	}, [scrollRef, contentRef, stopScroll, onAll]);
 	if (turns.length < 2) return null;
 	return (
-		<nav aria-label={t('chat.outline', 'Conversation outline')} onMouseLeave={() => setHovered(null)} className="absolute left-1 top-1/2 z-10 max-h-[50%] -translate-y-1/2 overflow-y-auto py-2">
+		<nav aria-label={t('chat.outline', 'Conversation outline')} onMouseLeave={() => setHovered(null)} className="no-scrollbar absolute left-1 top-1/2 z-10 max-h-[50%] -translate-y-1/2 overflow-y-auto py-2">
 			{turns.map((turn, index) => (
 				<Mark
 					key={turn.id}
