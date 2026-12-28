@@ -13,9 +13,10 @@ import { loadable } from '@/lib/loadable';
 import { providerIdsFor, providerModels } from '@/lib/providers';
 import { Picker, type PickerGroup } from '@/pages/home/bots/Picker';
 import { mcpGroups } from '@/pages/home/bots/servers';
+import { BotRow } from '@/pages/home/bots/Row';
 import { BotTaskRow } from '@/pages/home/bots/Task';
 import { modelGroups, type ModelGroup } from '@/pages/home/groups';
-import { SettingsPanel, SettingsRow, SettingsSection } from '@/pages/settings/components';
+import { SettingsSection } from '@/pages/settings/components';
 import { DEFAULT_MONTH_COST, DEFAULT_RUN_TOKENS } from '@/pages/settings/pages/tasks/defaults';
 import { TASK_TOOLS } from '@/pages/settings/pages/tasks/tools';
 import { taskStart } from './start';
@@ -166,10 +167,9 @@ export default function TaskForm({ id, onClose }: { readonly id?: string; readon
 	const ready = !loading && (!id || stored);
 	const fields = ready && (
 		<>
-			<SettingsPanel>
-				<SettingsRow
-					title={t('settings.cron.form.name')}
-					actions={
+			<SettingsSection title={t('settings.title')} hideTitle={!id}>
+				<div>
+					<BotRow title={t('settings.cron.form.name')}>
 						<Input
 							aria-label={t('settings.cron.form.name')}
 							className="w-56"
@@ -177,17 +177,9 @@ export default function TaskForm({ id, onClose }: { readonly id?: string; readon
 							placeholder={taskTitle(task.text)}
 							onChange={(event) => edit(setName)(event.target.value)}
 						/>
-					}
-				/>
-			</SettingsPanel>
-			<SettingsPanel>
-				<BotTaskRow main task={task} folder={folder || undefined} bots={bots} tasks={others} models={groups} onChange={edit(setTask)} />
-			</SettingsPanel>
-			<SettingsPanel>
-				<SettingsRow
-					title={t('settings.cron.form.folder')}
-					description={t('settings.cron.form.folderDescription')}
-					actions={
+					</BotRow>
+					<BotTaskRow main task={task} folder={folder || undefined} bots={bots} tasks={others} models={groups} onChange={edit(setTask)} />
+					<BotRow title={t('settings.cron.form.folder')} hint={t('settings.cron.form.folderDescription')}>
 						<div className="flex min-w-0 items-center gap-1">
 							<Button
 								type="button"
@@ -217,12 +209,8 @@ export default function TaskForm({ id, onClose }: { readonly id?: string; readon
 								</Button>
 							)}
 						</div>
-					}
-				/>
-				<SettingsRow
-					title={t('settings.cron.form.skills')}
-					description={t('settings.cron.form.skillsDescription')}
-					actions={
+					</BotRow>
+					<BotRow title={t('settings.cron.form.skills')} hint={t('settings.cron.form.skillsDescription')}>
 						<Picker
 							label={t('settings.cron.form.skills')}
 							search={8}
@@ -233,12 +221,8 @@ export default function TaskForm({ id, onClose }: { readonly id?: string; readon
 								edit(setSkills)(on ? [...new Set([...current, ...names])] : current.filter((name) => !names.includes(name)));
 							}}
 						/>
-					}
-				/>
-				<SettingsRow
-					title={t('settings.cron.form.tools')}
-					description={t('settings.cron.form.toolsDescription')}
-					actions={
+					</BotRow>
+					<BotRow title={t('settings.cron.form.tools')} hint={t('settings.cron.form.toolsDescription')}>
 						<Picker
 							label={t('settings.cron.form.tools')}
 							groups={[
@@ -254,56 +238,44 @@ export default function TaskForm({ id, onClose }: { readonly id?: string; readon
 							selected={tools}
 							onToggle={(ids, on) => edit(setTools)(on ? [...new Set([...tools, ...ids])] : tools.filter((tool) => !ids.includes(tool)))}
 						/>
-					}
-				/>
-				{servers.length > 0 && (
-					<SettingsRow
-						title={t('settings.cron.form.mcp')}
-						description={t('settings.cron.form.mcpDescription')}
-						actions={
+					</BotRow>
+					{servers.length > 0 && (
+						<BotRow title={t('settings.cron.form.mcp')} hint={t('settings.cron.form.mcpDescription')}>
 							<Picker
 								label={t('settings.cron.form.mcp')}
 								groups={servers}
 								selected={mcp}
 								onToggle={(ids, on) => edit(setMcp)(on ? [...new Set([...mcp, ...ids])] : mcp.filter((tool) => !ids.includes(tool)))}
 							/>
-						}
-					/>
-				)}
-			</SettingsPanel>
+						</BotRow>
+					)}
+				</div>
+			</SettingsSection>
 			<SettingsSection title={t('settings.cron.ceilings.title')}>
-				<SettingsPanel>
-					<SettingsRow
-						title={t('settings.cron.ceilings.runTokensLabel')}
-						description={t('settings.cron.ceilings.runTokensHint')}
-						actions={
-							<Input
-								aria-label={t('settings.cron.ceilings.runTokensLabel')}
-								className="w-32"
-								type="number"
-								min={1}
-								step={1}
-								value={runTokens}
-								onChange={(event) => edit(setRunTokens)(event.target.value)}
-							/>
-						}
-					/>
-					<SettingsRow
-						title={t('settings.cron.ceilings.monthCostLabel')}
-						description={t('settings.cron.ceilings.monthCostHint')}
-						actions={
-							<Input
-								aria-label={t('settings.cron.ceilings.monthCostLabel')}
-								className="w-32"
-								type="number"
-								min={0.01}
-								step={0.01}
-								value={monthCost}
-								onChange={(event) => edit(setMonthCost)(event.target.value)}
-							/>
-						}
-					/>
-				</SettingsPanel>
+				<div>
+					<BotRow title={t('settings.cron.ceilings.runTokensLabel')} hint={t('settings.cron.ceilings.runTokensHint')}>
+						<Input
+							aria-label={t('settings.cron.ceilings.runTokensLabel')}
+							className="w-32"
+							type="number"
+							min={1}
+							step={1}
+							value={runTokens}
+							onChange={(event) => edit(setRunTokens)(event.target.value)}
+						/>
+					</BotRow>
+					<BotRow title={t('settings.cron.ceilings.monthCostLabel')} hint={t('settings.cron.ceilings.monthCostHint')}>
+						<Input
+							aria-label={t('settings.cron.ceilings.monthCostLabel')}
+							className="w-32"
+							type="number"
+							min={0.01}
+							step={0.01}
+							value={monthCost}
+							onChange={(event) => edit(setMonthCost)(event.target.value)}
+						/>
+					</BotRow>
+				</div>
 			</SettingsSection>
 		</>
 	);

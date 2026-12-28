@@ -5,7 +5,8 @@ import { TextShimmer } from '@/components/prompt-kit/text-shimmer';
 import { Button } from '@/components/ui/button';
 import type { Task } from '@/hooks/tasks';
 import { cn } from '@/lib/utils';
-import { SettingsPanel, SettingsRow, SettingsSection } from '@/pages/settings/components';
+import { BotRow } from '@/pages/home/bots/Row';
+import { SettingsSection } from '@/pages/settings/components';
 import { describeSpend } from '@/pages/settings/pages/tasks/spend';
 import TaskForm from './Form';
 
@@ -40,8 +41,8 @@ export function TaskDetails({
 				</div>
 			</header>
 			<SettingsSection title={t('settings.cron.detail.status')}>
-				<SettingsPanel>
-					<SettingsRow
+				<div>
+					<BotRow
 						title={
 							task.running ? (
 								<TextShimmer duration={2}>{state}</TextShimmer>
@@ -49,7 +50,7 @@ export function TaskDetails({
 								<span className={cn(task.lastRun?.error && 'text-destructive')}>{state || t('settings.cron.status.active')}</span>
 							)
 						}
-						description={
+						hint={
 							<span className="line-clamp-3">
 								{task.pending ? t('settings.cron.detail.pendingDescription') : [
 									task.nextRun ? t('activity.tasks.nextRun', { time: new Date(task.nextRun).toLocaleString() }) : '',
@@ -61,30 +62,25 @@ export function TaskDetails({
 									.join(' · ')}
 							</span>
 						}
-						actions={
-							<div className="flex items-center gap-2">
-								{task.pending && (
-									<Button type="button" size="sm" onClick={onApprove}>
-										{t('settings.cron.actions.approve')}
-									</Button>
-								)}
-								<Button type="button" variant="outline" size="icon" className="rounded-full" aria-label={runLabel} title={runLabel} onClick={onRun}>
-									{task.running ? <Square className="fill-current" /> : <Play className="fill-current" />}
-								</Button>
-							</div>
-						}
-					/>
-					<SettingsRow title={t('settings.cron.ceilings.spent')} description={describeSpend(task.spend, t, i18n.language)} />
-				</SettingsPanel>
+					>
+						{task.pending && (
+							<Button type="button" size="sm" onClick={onApprove}>
+								{t('settings.cron.actions.approve')}
+							</Button>
+						)}
+						<Button type="button" variant="outline" size="icon" className="rounded-full" aria-label={runLabel} title={runLabel} onClick={onRun}>
+							{task.running ? <Square className="fill-current" /> : <Play className="fill-current" />}
+						</Button>
+					</BotRow>
+					<BotRow title={t('settings.cron.ceilings.spent')} hint={describeSpend(task.spend, t, i18n.language)} />
+				</div>
 			</SettingsSection>
 			<TaskForm key={task.id} id={task.id} />
-			<SettingsPanel>
-				<SettingsRow
-					title={<span className="text-destructive">{t('settings.cron.actions.remove')}</span>}
-					actions={<Trash2 className="size-4 shrink-0 text-destructive" aria-hidden="true" />}
-					onClick={onRemove}
-				/>
-			</SettingsPanel>
+			<div>
+				<BotRow title={<span className="text-destructive">{t('settings.cron.actions.remove')}</span>} onClick={onRemove}>
+					<Trash2 className="size-4 shrink-0 text-destructive" aria-hidden="true" />
+				</BotRow>
+			</div>
 		</>
 	);
 }

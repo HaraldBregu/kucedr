@@ -125,7 +125,7 @@ export function BotTaskRow({
 			{open && (
 				<>
 					{/* The border stands in for the one a last row leaves out, when rows follow the fieldset. */}
-					<fieldset className={cn((onRemove || trigger?.kind === 'webhook') && 'border-b border-border/60')}>
+					<fieldset className={cn((onRemove || main || trigger?.kind === 'webhook') && 'relative after:absolute after:bottom-0 after:left-3 after:right-0 after:h-px after:bg-border/60')}>
 						<BotRow title={t('bots.taskText', 'What to do')} below>
 							<Textarea
 								value={task.text}
