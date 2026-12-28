@@ -358,6 +358,13 @@ function PageContent(): ReactElement {
 		if (id) setTaskPicked(id);
 		if (taskForm) navigate('/tasks', { replace: true });
 	};
+	useEffect(() => {
+		const requested = (location.state as { task?: string } | null)?.task;
+		if (!requested) return;
+		setTaskThread(undefined);
+		setTaskPicked(requested);
+		navigate(location, { replace: true, state: null });
+	}, [location, navigate]);
 	const [openExtension, setOpenExtension] = useState<OpenExtension | null>(
 		(location.state as { openExtension?: OpenExtension } | null)?.openExtension ?? null
 	);
