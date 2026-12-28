@@ -39,6 +39,7 @@ Names are matched ignoring case. Every entry is checked before any is saved.
 | `folder` | Optional | The absolute path of an existing folder the bot works in, in place of the workspace files. Not the home folder or one above it, not Kucedr's data, not inside or around another workspace's folder. | `null` puts it back on the workspace files. |
 | `tasks` | Optional | Up to 20 background tasks. See `tasks.md`. On create, no task has an `id`. | Replaces the whole list: every task that stays keeps its `id`; a new one has none; `[]` removes them all. |
 | `online` | Optional | `true` lets other users' bots hand it tasks, and it may hand tasks to the bots in the online registry. Only when the user asks. | Replaces it. |
+| `disabled` | Optional | `true` switches the bot off: none of its background tasks start, and nobody can write to it, run its tasks or hand it work. Only when the user asks. | `true` also stops all it works on; `false` switches it on again. |
 
 ## Update in practice
 
