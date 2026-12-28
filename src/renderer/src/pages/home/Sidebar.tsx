@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useContext, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Briefcase, Check, ChevronRight, FolderPlus, LayoutPanelLeft, Library, ListChecks, ListFilter, MoreVertical, Pin, PinOff, Plus, Radio } from 'lucide-react';
+import { Briefcase, ChevronRight, LayoutPanelLeft, Library, ListChecks, MoreVertical, Pin, PinOff, Plus, Radio } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { SPLIT_ITEM_ACTIVE_CLASS, SPLIT_ITEM_CLASS } from '@/components/app/base/page';
 import { AppSidebarFooter } from '@/components/app/SidebarFooter';
@@ -9,7 +9,6 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { useConfirmation } from '@/components/ui/confirmation';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card';
 import { Input } from '@/components/ui/input';
@@ -29,14 +28,13 @@ import type { AgentSessionSummary } from '@/lib/compat';
 import { html } from '@/lib/html';
 import { cn } from '@/lib/utils';
 import { playSound } from '@/lib/sounds/play';
-import { CHAT_TITLE_MAX, type AgentSessionSearchResult, type ChatCategories } from '@shared/agent_types';
+import { CHAT_TITLE_MAX, type ChatCategories } from '@shared/agent_types';
 import { DEFAULT_WORKSPACE } from '@shared/workspaces_types';
 import type { ChannelInfo } from '@shared/channel';
 import type { OpenExtension } from './components/ExtensionPage';
 import { scoped } from '@/spaces/scoped';
 import { useSpaces } from '@/spaces/context';
 import { listChats } from './chats';
-import { ChatFinder } from './Finder';
 import { Spaces } from './Spaces';
 import { Bots } from './bots/Bots';
 import { Rows } from './Rows';
@@ -101,10 +99,8 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 	}, []);
 	const [categoriesLoaded, setCategoriesLoaded] = useState(false);
 	const savedCategories = useRef<string>(undefined);
-	const [hidden, setHidden] = useState<string[]>(() => stored('chat-hidden-groups', []));
 	const [editingCategoryId, setEditingCategoryId] = useState<string>();
 	const [dropTarget, setDropTarget] = useState<string>();
-	const [search, setSearch] = useState('');
 	const [undo, setUndo] = useState<{ action: 'archive' | 'delete'; ids: string[]; workspace?: string }>();
 	const undone = useRef(false);
 	const [deleted, setDeleted] = useState<string[]>([]);
@@ -158,7 +154,6 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 		savedCategories.current = next;
 		void window.agent.setCategories({ categories, assignments, collapsed }).catch(() => undefined);
 	}, [categoriesLoaded, categories, assignments, collapsed]);
-	useEffect(() => localStorage.setItem(scoped('chat-hidden-groups'), JSON.stringify(hidden)), [hidden]);
 	useEffect(() => {
 		if (!categoriesLoaded) return;
 		for (const session of sessions) {
@@ -414,15 +409,6 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 		void selectWorkspace(workspaceId);
 	};
 
-	const openResult = (result: AgentSessionSearchResult): void => {
-		clearSelection();
-		setSessionId(result.id);
-		setSessionTitle?.(result.title.trim() || t('settings.chatHistory.untitled'), result.id);
-		navigate('/home');
-		window.dispatchEvent(new Event(APP_EVENTS.showChat));
-		window.dispatchEvent(new CustomEvent(APP_EVENTS.searchChat, { detail: { query: search.trim(), position: result.position, session: result.id } }));
-	};
-
 	const pinnedSessions = activeSessions.filter((session) => session.pinned);
 	const categoryIds = new Set(categories.map((category) => category.id));
 	const recentSessions = activeSessions.filter((session) => !session.pinned && !categoryIds.has(assignments[session.id]));
@@ -506,6 +492,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 								void window.win
 									.showContextMenu([
 										{ id: 'new-chat', label: t('navigationBar.newChat', 'New chat') },
+										{ id: 'new-category', label: t('settings.chatHistory.newCategory', 'New category') },
 										...(category ? [{ id: 'rename', label: t('common.rename', 'Rename') }] : []),
 										{ type: 'separator' as const },
 										{ id: 'select-all', label: t('bots.selectAll', 'Select all'), enabled: list.length > 0 },
@@ -534,6 +521,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 												category
 											);
 										if (action === 'new-chat') startChat(category?.id);
+										if (action === 'new-category') createCategory([]);
 										if (category && action === 'rename') setEditingCategoryId(category.id);
 										if (category && action === 'delete') deleteCategory(category.id);
 										if (action === 'select-all') setSelectedIds(new Set(list.map((session) => session.id)));
@@ -919,7 +907,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 	return (
 		<div data-slot="home-sidebar" className="flex h-full min-h-0 flex-col">
 			{dialog}
-			<header className={cn('flex shrink-0 flex-col px-2 pb-2', search.trim() && 'min-h-0 flex-1')}>
+			<header className="flex shrink-0 flex-col px-2 pb-2">
 				<SidebarMenu className="gap-1">
 					<Spaces />
 					<SidebarMenuItem>
@@ -990,65 +978,15 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 						</SidebarMenuItem>
 					)}
 				</SidebarMenu>
-				<div className="contents group-data-[collapsible=icon]:hidden">
-				<ChatFinder
-					query={search}
-					onQueryChange={setSearch}
-					onOpen={openResult}
-					actions={
-						<>
-							<DropdownMenu>
-								<DropdownMenuTrigger asChild>
-									<Button type="button" variant="ghost" size="icon-sm" className="text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground dark:hover:bg-sidebar-accent" aria-label={t('settings.chatHistory.filter', 'Filter')}>
-										<ListFilter className="size-4.5" />
-									</Button>
-								</DropdownMenuTrigger>
-								<DropdownMenuContent align="end" className="w-44">
-									<DropdownMenuLabel className="text-xs text-muted-foreground">{t('settings.chatHistory.show', 'Show')}</DropdownMenuLabel>
-									{[
-										['pinned', t('settings.chatHistory.pinned', 'Pinned')],
-										['categories', t('settings.chatHistory.categories', 'Categories')],
-										['history', t('settings.chatHistory.history', 'Chat history')],
-									].map(([key, label]) => (
-										<DropdownMenuItem
-											key={key}
-											onSelect={(event) => {
-												event.preventDefault();
-												setHidden((current) => (current.includes(key) ? current.filter((item) => item !== key) : [...current, key]));
-											}}
-										>
-											<span className="flex-1">{label}</span>
-											{!hidden.includes(key) && <Check />}
-										</DropdownMenuItem>
-									))}
-								</DropdownMenuContent>
-							</DropdownMenu>
-							<Button
-								type="button"
-								variant="ghost"
-								size="icon-sm"
-								className="text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground dark:hover:bg-sidebar-accent"
-								aria-label={t('settings.chatHistory.newCategory', 'New category')}
-								onClick={() => {
-									setHidden((current) => current.filter((item) => item !== 'categories'));
-									createCategory([]);
-								}}
-							>
-								<FolderPlus className="size-4.5" />
-							</Button>
-						</>
-					}
-				/>
-				</div>
 			</header>
 			<section
-				className={cn('no-scrollbar min-h-0 flex-1 overflow-y-auto p-2 pt-3 group-data-[collapsible=icon]:invisible group-data-[collapsible=icon]:overflow-hidden', search.trim() && 'hidden')}
+				className="no-scrollbar min-h-0 flex-1 overflow-y-auto p-2 pt-3 group-data-[collapsible=icon]:invisible group-data-[collapsible=icon]:overflow-hidden"
 				aria-busy={loading}
 				onKeyDown={(event) => {
 					if (event.key === 'Escape') clearSelection();
 				}}
 			>
-				{pinnedSessions.length > 0 && !hidden.includes('pinned') &&
+				{pinnedSessions.length > 0 &&
 					renderGroup(
 						'pinned',
 						t('settings.chatHistory.pinned', 'Pinned'),
@@ -1057,7 +995,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 						</nav>,
 						{ sessions: pinnedSessions }
 					)}
-				{!hidden.includes('categories') && categories.map((category) => {
+				{categories.map((category) => {
 					const categorySessions = activeSessions.filter((session) => !session.pinned && assignments[session.id] === category.id);
 					return renderGroup(
 						category.id,
@@ -1074,7 +1012,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 						{ drop: category.id, sessions: categorySessions }
 					);
 				})}
-				{!hidden.includes('history') && renderGroup(
+				{renderGroup(
 					'history',
 					t('settings.chatHistory.history', 'Chat history'),
 					<>
@@ -1109,7 +1047,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 					{ drop: null, sessions: recentSessions }
 				)}
 			</section>
-			<div className={cn('shrink-0 p-2', search.trim() && 'hidden')}>
+			<div className="shrink-0 p-2">
 				<SidebarMenu className="gap-1">
 					<Collapsible open={!collapsed.includes('tasks')} render={<SidebarMenuItem className="relative" />}>
 						{rail ? (
