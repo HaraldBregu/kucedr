@@ -89,7 +89,7 @@ export const NavigationBar = React.memo(function NavigationBar({
 						setChatSessionsLoading(true);
 						setChatSessionsLoadError(false);
 						void window.agent.listSessions().then(
-							(sessions) => setChatSessions(sessions.filter((session) => !session.archived)),
+							(sessions) => setChatSessions(sessions.filter((session) => !session.archived && !session.channel)),
 							() => setChatSessionsLoadError(true)
 						).finally(() => setChatSessionsLoading(false));
 					}}
