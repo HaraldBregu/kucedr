@@ -1018,6 +1018,15 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 					</>,
 					{ drop: null, sessions: recentSessions }
 				)}
+				{channelSessions.length > 0 && !hidden.includes('channels') &&
+					renderGroup(
+						'channels',
+						t('settings.channels.title', 'Channels'),
+						<nav aria-label={t('settings.channels.title', 'Channels')}>
+							<Rows items={channelSessions} row={renderSession} />
+						</nav>,
+						{ sessions: channelSessions }
+					)}
 			</section>
 			<div className={cn('shrink-0 p-2', search.trim() && 'hidden')}>
 				<Bots />
