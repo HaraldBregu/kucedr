@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactElement } from 'react';
+import type { ReactElement } from 'react';
 import { ChevronRight, Play, Square, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
@@ -7,8 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import type { Task } from '@/hooks/tasks';
 import { cn } from '@/lib/utils';
-import { BotRow } from '@/pages/home/bots/Row';
-import { BotSection } from '@/pages/home/bots/Section';
+import { SettingsPanel, SettingsRow, SettingsSection } from '@/pages/settings/components';
 import { describeCost } from '@/pages/settings/pages/tasks/cost';
 import { describeSpend } from '@/pages/settings/pages/tasks/spend';
 import { TASK_TOOLS } from '@/pages/settings/pages/tasks/tools';
@@ -32,8 +31,6 @@ export function TaskDetails({
 	const { t, i18n } = useTranslation();
 	const navigate = useNavigate();
 	const runLabel = task.running ? t('settings.cron.actions.stop') : t('settings.cron.actions.run');
-	const shimmer = { '--foreground': 'var(--sidebar-foreground)' } as CSSProperties;
-	const chevron = <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />;
 	const tools =
 		task.toolsAllow === undefined
 			? t('settings.cron.detail.allTools')
@@ -65,54 +62,65 @@ export function TaskDetails({
 
 	return (
 		<>
-			<BotSection id="task-status" bare title={t('settings.cron.detail.status')}>
-				<BotRow
-					title={
-						task.running ? (
-							<TextShimmer duration={2} style={shimmer}>
-								{state}
-							</TextShimmer>
-						) : (
-							<span className={cn((task.lastRun?.error || task.disarmed) && 'text-destructive')}>{state || t('settings.cron.status.active')}</span>
-						)
-					}
-					hint={
-						<span className="line-clamp-3">
-							{[
-								task.nextRun ? t('activity.tasks.nextRun', { time: new Date(task.nextRun).toLocaleString() }) : '',
-								task.lastRun ? t('activity.tasks.lastRun', { time: new Date(task.lastRun.at).toLocaleString() }) : t('activity.tasks.neverRun'),
-								task.lastRun?.error ?? '',
-								task.held ? t(task.held === 'month' ? 'settings.cron.ceilings.heldMonthBadge' : 'settings.cron.ceilings.heldUnknownBadge') : '',
-							]
-								.filter(Boolean)
-								.join(' · ')}
-						</span>
-					}
-				>
-					<Button type="button" variant="outline" size="icon" className="rounded-full" aria-label={runLabel} title={runLabel} onClick={onRun}>
-						{task.running ? <Square className="fill-current" /> : <Play className="fill-current" />}
-					</Button>
-				</BotRow>
-				<BotRow title={t('settings.cron.detail.enabled')} hint={t('settings.cron.detail.enabledDescription')}>
-					<Switch checked={task.enabled} aria-label={t('settings.cron.detail.enabled')} onCheckedChange={onEnable} />
-				</BotRow>
-			</BotSection>
-			<BotSection id="task-prompt" bare title={t('settings.cron.details.prompt')}>
-				<p className="px-3 pb-3 text-sm whitespace-pre-wrap wrap-anywhere">{task.prompt}</p>
-			</BotSection>
-			<BotSection id="task-details" bare title={t('settings.cron.detailsTitle')}>
-				{rows.map((row) => (
-					<BotRow key={row.title} title={row.title} hint={<span className="wrap-anywhere">{row.hint}</span>} />
-				))}
-			</BotSection>
-			<div className="border-t">
-				<BotRow title={t('settings.cron.form.editTitle')} onClick={() => navigate(`/tasks/${encodeURIComponent(task.id)}/edit`)}>
-					{chevron}
-				</BotRow>
-				<BotRow title={<span className="text-destructive">{t('settings.cron.actions.remove')}</span>} onClick={onRemove}>
-					<Trash2 className="size-4 shrink-0 text-destructive" aria-hidden="true" />
-				</BotRow>
-			</div>
+			<SettingsSection title={t('settings.cron.detail.status')}>
+				<SettingsPanel>
+					<SettingsRow
+						title={
+							task.running ? (
+								<TextShimmer duration={2}>{state}</TextShimmer>
+							) : (
+								<span className={cn((task.lastRun?.error || task.disarmed) && 'text-destructive')}>{state || t('settings.cron.status.active')}</span>
+							)
+						}
+						description={
+							<span className="line-clamp-3">
+								{[
+									task.nextRun ? t('activity.tasks.nextRun', { time: new Date(task.nextRun).toLocaleString() }) : '',
+									task.lastRun ? t('activity.tasks.lastRun', { time: new Date(task.lastRun.at).toLocaleString() }) : t('activity.tasks.neverRun'),
+									task.lastRun?.error ?? '',
+									task.held ? t(task.held === 'month' ? 'settings.cron.ceilings.heldMonthBadge' : 'settings.cron.ceilings.heldUnknownBadge') : '',
+								]
+									.filter(Boolean)
+									.join(' · ')}
+							</span>
+						}
+						actions={
+							<Button type="button" variant="outline" size="icon" className="rounded-full" aria-label={runLabel} title={runLabel} onClick={onRun}>
+								{task.running ? <Square className="fill-current" /> : <Play className="fill-current" />}
+							</Button>
+						}
+					/>
+					<SettingsRow
+						title={t('settings.cron.detail.enabled')}
+						description={t('settings.cron.detail.enabledDescription')}
+						actions={<Switch checked={task.enabled} aria-label={t('settings.cron.detail.enabled')} onCheckedChange={onEnable} />}
+					/>
+				</SettingsPanel>
+			</SettingsSection>
+			<SettingsSection title={t('settings.cron.details.prompt')}>
+				<SettingsPanel>
+					<p className="px-4 py-3 text-sm whitespace-pre-wrap wrap-anywhere">{task.prompt}</p>
+				</SettingsPanel>
+			</SettingsSection>
+			<SettingsSection title={t('settings.cron.detailsTitle')}>
+				<SettingsPanel>
+					{rows.map((row) => (
+						<SettingsRow key={row.title} title={row.title} description={<span className="wrap-anywhere">{row.hint}</span>} />
+					))}
+				</SettingsPanel>
+			</SettingsSection>
+			<SettingsPanel>
+				<SettingsRow
+					title={t('settings.cron.form.editTitle')}
+					actions={<ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
+					onClick={() => navigate(`/tasks/${encodeURIComponent(task.id)}/edit`)}
+				/>
+				<SettingsRow
+					title={<span className="text-destructive">{t('settings.cron.actions.remove')}</span>}
+					actions={<Trash2 className="size-4 shrink-0 text-destructive" aria-hidden="true" />}
+					onClick={onRemove}
+				/>
+			</SettingsPanel>
 		</>
 	);
 }

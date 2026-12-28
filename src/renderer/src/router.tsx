@@ -338,10 +338,6 @@ const routes: RouteObject[] = [
 				element: null,
 			},
 			{
-				path: 'tasks/new',
-				element: null,
-			},
-			{
 				path: 'tasks/:taskId/edit',
 				element: null,
 			},

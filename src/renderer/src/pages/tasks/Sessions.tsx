@@ -10,12 +10,9 @@ import { BotRow } from '@/pages/home/bots/Row';
 // The right side of the tasks page for a picked task: the sessions its runs made, newest first.
 export function TaskSessions({
 	task,
-	open,
 	onOpen,
 }: {
 	readonly task: Task;
-	// The session shown in the centre.
-	readonly open?: string;
 	readonly onOpen: (sessionId: string) => void;
 }): ReactElement {
 	const { t } = useTranslation();
@@ -59,7 +56,6 @@ export function TaskSessions({
 						key={session.id}
 						title={new Date(session.createdAtMs).toLocaleString()}
 						hint={result && <span className={cn(run?.error && 'text-destructive')} title={run?.error}>{result}</span>}
-						current={session.id === open}
 						onClick={() => onOpen(session.id)}
 					>
 						<ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />

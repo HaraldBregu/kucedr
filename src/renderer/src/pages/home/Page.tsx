@@ -345,26 +345,19 @@ function PageContent(): ReactElement {
 	}, [location.state, location.pathname, navigate, setShellOpen]);
 	const libraryOpen = location.pathname === '/library';
 	const taskEdit = /^\/tasks\/([^/]+)\/edit$/.exec(location.pathname)?.[1];
-	const taskForm = location.pathname === '/tasks/new' || taskEdit !== undefined;
+	const taskForm = taskEdit !== undefined;
 	const tasksOpen = location.pathname === '/tasks' || taskForm;
 	const pageOpen = libraryOpen || tasksOpen;
 	const [taskList, setTaskList] = useState<HTMLDivElement | null>(null);
 	const [taskTitle, setTaskTitle] = useState<HTMLDivElement | null>(null);
 	const [taskActions, setTaskActions] = useState<HTMLDivElement | null>(null);
-	const [taskThread, setTaskThread] = useState<string>();
 	const [taskPicked, setTaskPicked] = useState<string>();
-	const showTask = (id?: string): void => {
-		setTaskThread(undefined);
-		setTaskPicked(id);
-		if (taskForm) navigate('/tasks', { replace: true });
-	};
 	useEffect(() => {
 		if (taskEdit) setTaskPicked(decodeURIComponent(taskEdit));
 	}, [taskEdit]);
 	useEffect(() => {
 		const requested = (location.state as { task?: string } | null)?.task;
 		if (!requested) return;
-		setTaskThread(undefined);
 		setTaskPicked(requested);
 		navigate(location, { replace: true, state: null });
 	}, [location, navigate]);
@@ -446,7 +439,6 @@ function PageContent(): ReactElement {
 	const lastMessage = agent.chatState.messages.at(-1);
 	const showEmptyConversation =
 		visibleMessages.length === 0 && !agent.isLoading && !agent.historyLoading && !agent.opening;
-	const threadShown = tasksOpen && !taskForm && taskThread === chatSessionId && !showEmptyConversation;
 	const [workspaceIndex, setWorkspaceIndex] = useState<WorkspaceIndex>();
 	const staleIndexRef = useRef(true);
 	useEffect(() => {
@@ -734,20 +726,20 @@ function PageContent(): ReactElement {
 						</ErrorBoundary>
 					</div>
 				)}
-				{taskForm && (
+				{taskEdit !== undefined && (
 					<div className="min-h-0 flex-1 overflow-y-auto">
 						<ErrorBoundary level="route">
 							<Suspense fallback={<PageLoadingSkeleton />}>
-								<TaskForm key={taskEdit ?? 'new'} id={taskEdit && decodeURIComponent(taskEdit)} onClose={(id) => showTask(id ?? (taskEdit && decodeURIComponent(taskEdit)))} />
+								<TaskForm key={taskEdit} id={decodeURIComponent(taskEdit)} onClose={() => navigate('/tasks', { replace: true })} />
 							</Suspense>
 						</ErrorBoundary>
 					</div>
 				)}
-				{tasksOpen && !taskForm && !threadShown && <div ref={setTaskList} className="min-h-0 flex-1 overflow-y-auto" />}
+				{tasksOpen && !taskForm && <div ref={setTaskList} className="min-h-0 flex-1 overflow-y-auto" />}
 				{openExtension && !pageOpen && (
 					<ExtensionPage extension={openExtension} onClose={() => setOpenExtension(null)} />
 				)}
-				<div className={cn('flex min-h-0 min-w-0 flex-1 flex-col', (libraryOpen || (tasksOpen ? !threadShown : openExtension)) && 'hidden')}>
+				<div className={cn('flex min-h-0 min-w-0 flex-1 flex-col', (libraryOpen || tasksOpen || openExtension) && 'hidden')}>
 				<Group orientation="vertical" defaultLayout={shellLayout.defaultLayout} onLayoutChanged={shellLayout.onLayoutChanged}>
 				<Panel id="home-chat-body" minSize={200} collapsible collapsedSize={0} panelRef={chatBody} className="flex min-h-0 min-w-0 flex-col">
 				<div
@@ -896,10 +888,8 @@ function PageContent(): ReactElement {
 					list={taskList}
 					title={taskTitle}
 					actions={taskActions}
-					view={taskForm ? (taskEdit ? 'edit' : 'new') : threadShown ? 'thread' : 'list'}
+					editing={taskForm}
 					picked={taskPicked}
-					onPick={showTask}
-					onThread={setTaskThread}
 				/>
 			)}
 			</div>

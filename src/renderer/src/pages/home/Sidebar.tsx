@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Briefcase, Check, ChevronRight, FolderPlus, LayoutPanelLeft, Library, ListChecks, ListFilter, MoreVertical, Pin, PinOff, Plus, Radio } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -46,6 +46,8 @@ import { useTasks } from '@/hooks/tasks';
 import { taskIcon } from '@/pages/tasks/icon';
 import { taskStart } from '@/pages/tasks/start';
 
+const TaskForm = lazy(() => import('@/pages/tasks/Form'));
+
 const SESSION_MIME = 'application/x-chat-session';
 const syncedCategories = new Map<string, string | null>();
 
@@ -80,6 +82,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 	const [assignments, setAssignments] = useState<Record<string, string>>({});
 	const [collapsed, setCollapsed] = useState<string[]>([]);
 	const tasks = useTasks(!collapsed.includes('tasks'));
+	const [newTask, setNewTask] = useState(false);
 	const [categoriesLoaded, setCategoriesLoaded] = useState(false);
 	const savedCategories = useRef<string>(undefined);
 	const [hidden, setHidden] = useState<string[]>(() => stored('chat-hidden-groups', []));
@@ -1027,10 +1030,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 										size="icon-sm"
 										className="absolute top-1 right-7 text-muted-foreground group-data-[collapsible=icon]:hidden"
 										aria-label={t('settings.cron.form.newTitle')}
-										onClick={() => {
-											playSound('navigate');
-											navigate('/tasks/new');
-										}}
+										onClick={() => setNewTask(true)}
 									>
 										<Plus className="size-4" />
 									</Button>
@@ -1104,6 +1104,16 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 				</SidebarMenu>
 				<Bots />
 			</div>
+			{newTask && (
+				<Suspense fallback={null}>
+					<TaskForm
+						onClose={(id) => {
+							setNewTask(false);
+							if (id) navigate('/tasks', { state: { task: id } });
+						}}
+					/>
+				</Suspense>
+			)}
 			<Dialog open={!!pendingAction} onOpenChange={(open) => { if (!open) setPendingAction(undefined); }}>
 				<DialogContent showCloseButton={false}>
 					<DialogHeader>

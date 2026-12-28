@@ -1,11 +1,11 @@
 import { useEffect, useState, type ReactElement } from 'react';
-import { useLocation } from 'react-router-dom';
 import i18next from 'i18next';
 import { Wrench } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot, BotTaskInput } from '@shared/bot';
 import { CUSTOM_PROVIDER_ID } from '@shared/providers/custom';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import type { Task } from '@/hooks/tasks';
 import { providerIdsFor, providerModels } from '@/lib/providers';
 import { Picker } from '@/pages/home/bots/Picker';
@@ -20,8 +20,7 @@ import { taskTitle } from './title';
 
 export default function TaskForm({ id, onClose }: { readonly id?: string; readonly onClose: (id?: string) => void }): ReactElement {
 	const { t } = useTranslation();
-	const { state } = useLocation();
-	const [task, setTask] = useState<BotTaskInput>(() => (!id && state?.demo) || { text: '' });
+	const [task, setTask] = useState<BotTaskInput>({ text: '' });
 	const [stored, setStored] = useState<Task>();
 	const [others, setOthers] = useState<BotTaskInput[]>([]);
 	const [bots, setBots] = useState<Bot[]>([]);
@@ -99,9 +98,8 @@ export default function TaskForm({ id, onClose }: { readonly id?: string; readon
 		}
 	};
 
-	return (
-		<SettingsPageShell className="max-w-3xl p-4 sm:p-4">
-			<SettingsPageHeader title={t(id ? 'settings.cron.form.editTitle' : 'settings.cron.form.newTitle')} description={t('settings.cron.form.description')} />
+	const fields = (
+		<>
 			{!loading && (!id || stored) && (
 				<>
 					<div className="overflow-hidden rounded-xl bg-muted/50">
@@ -133,13 +131,40 @@ export default function TaskForm({ id, onClose }: { readonly id?: string; readon
 					{error}
 				</p>
 			)}
+		</>
+	);
+	const saveButton = (
+		<Button type="button" disabled={saving || loading || (id !== undefined && !stored) || !task.text.trim()} onClick={() => void save()}>
+			{saving ? t('settings.cron.form.saving') : t('common.save')}
+		</Button>
+	);
+
+	// A new task opens as a dialog, as a new bot does; an existing one is edited in its own page.
+	if (!id)
+		return (
+			<Dialog open onOpenChange={(open) => !open && onClose()}>
+				<DialogContent className="flex max-h-[90vh] flex-col overflow-hidden sm:max-w-xl">
+					<DialogHeader>
+						<DialogTitle>{t('settings.cron.form.newTitle')}</DialogTitle>
+						<DialogDescription>{t('settings.cron.form.description')}</DialogDescription>
+					</DialogHeader>
+					<div className="-mx-4 flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-4 py-1">{fields}</div>
+					<DialogFooter>
+						<DialogClose render={<Button variant="outline">{t('common.cancel')}</Button>} />
+						{saveButton}
+					</DialogFooter>
+				</DialogContent>
+			</Dialog>
+		);
+	return (
+		<SettingsPageShell className="max-w-3xl p-4 sm:p-4">
+			<SettingsPageHeader title={t('settings.cron.form.editTitle')} description={t('settings.cron.form.description')} />
+			{fields}
 			<div className="flex justify-end gap-2">
 				<Button type="button" variant="outline" disabled={saving} onClick={() => onClose()}>
 					{t('common.cancel')}
 				</Button>
-				<Button type="button" disabled={saving || loading || (id !== undefined && !stored) || !task.text.trim()} onClick={() => void save()}>
-					{saving ? t('settings.cron.form.saving') : t('common.save')}
-				</Button>
+				{saveButton}
 			</div>
 		</SettingsPageShell>
 	);
