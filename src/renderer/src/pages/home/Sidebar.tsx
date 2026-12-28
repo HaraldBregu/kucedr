@@ -1070,26 +1070,22 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 			<div className={cn('shrink-0 p-2', search.trim() && 'hidden')}>
 				<SidebarMenu className="gap-1">
 					<Collapsible open={!collapsed.includes('tasks')} render={<SidebarMenuItem className="relative" />}>
-						<SidebarMenuButton
-							type="button"
-							size="lg"
-							tooltip={t('navigationBar.backgroundTasks', 'Background tasks')}
-							className="h-9 py-1.5 pl-2.5 pr-16 text-sm group-data-[collapsible=icon]:justify-center"
-							aria-expanded={!collapsed.includes('tasks')}
-							onClick={() =>
-								setCollapsed((current) => (current.includes('tasks') ? current.filter((item) => item !== 'tasks') : [...current, 'tasks']))
-							}
-						>
-							<Avatar className="size-5.5 shrink-0 rounded-full">
-								<AvatarFallback className="rounded-full bg-transparent">
-									<ListChecks className="size-4.5" />
-								</AvatarFallback>
-							</Avatar>
-							<span className="truncate group-data-[collapsible=icon]:hidden">{t('navigationBar.backgroundTasks', 'Background tasks')}</span>
-							<ChevronRight
-								className={cn('pointer-events-none absolute top-2.5 right-2.5 size-4 text-muted-foreground transition-transform group-data-[collapsible=icon]:hidden', !collapsed.includes('tasks') && 'rotate-90')}
-							/>
-						</SidebarMenuButton>
+						{rail ? (
+							<HoverCard>
+								<HoverCardTrigger render={tasksHeader} />
+								<HoverCardContent side="right" align="end" className="w-64 p-1">
+									<div className="flex items-center justify-between py-0.5 pr-0.5 pl-2.5">
+										<span className="text-xs font-medium text-muted-foreground">{t('navigationBar.backgroundTasks', 'Background tasks')}</span>
+										<Button type="button" variant="ghost" size="icon-xs" className="text-muted-foreground" aria-label={t('settings.cron.form.newTitle')} onClick={() => setNewTask(true)}>
+											<Plus />
+										</Button>
+									</div>
+									{tasks.length > 0 && <Rows items={tasks} row={taskRow} />}
+								</HoverCardContent>
+							</HoverCard>
+						) : (
+							tasksHeader
+						)}
 						<Tooltip>
 							<TooltipTrigger
 								render={
