@@ -20,7 +20,6 @@
 		"pausedChats_other": "{{count}} chats go on where they left off when you resume it.",
 		"pausedTerminal": "Paused. It goes on where it left off when you resume it.",
 		"ready": "Ready",
-		"readyHint": "Pausing it stops its work and its background tasks until you resume it.",
 		"chatList": "Chats",
 		"noChats": "No chats yet",
 		"terminalSessions": "Terminal sessions",
