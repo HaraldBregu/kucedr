@@ -71,6 +71,7 @@ import { ChatOutline } from './Outline';
 import { ChatDetails } from './Details';
 import { BotPanel } from './bots/Panel';
 import { ChatPanel } from './panel/Panel';
+import { ChatDoc } from './panel/Doc';
 import { TasksPanel } from '@/pages/tasks/Panel';
 import { useStartedBot } from './bots/current';
 import { ChatAnonymous } from './Anonymous';
@@ -647,6 +648,11 @@ function PageContent(): ReactElement {
 			navigate({ pathname: '/workspace', search: `?${new URLSearchParams({ file: link.path })}` });
 		}
 	}, [images, chatSessionId, navigate]);
+	const [doc, setDoc] = useState<{ readonly chat: string; readonly file: WorkspaceTreeEntry }>();
+	const openPanelLink = useCallback((link: ChatLink): void => {
+		if (link.kind === 'file') setDoc({ chat: chatSessionId, file: { type: 'file', path: link.path, name: link.name } });
+		else openLink(link);
+	}, [chatSessionId, openLink]);
 	const loadPreviews = useCallback(() => setPreviewsFor(chatSessionId), [chatSessionId]);
 	const sourcesPopoverButton = sources && links.length > 0 && !(agent.bot ?? startedBot) ? (
 		<Popover open={sourcesPopover} onOpenChange={setSourcesPopover}>
@@ -856,6 +862,9 @@ function PageContent(): ReactElement {
 				) : null}
 			</Split>
 			{!pageOpen && <BotPanel botId={(agent.bot ?? startedBot)?.id} fold={shellFull} />}
+			{!pageOpen && !(agent.bot ?? startedBot) && !showEmptyConversation && doc?.chat === chatSessionId && (
+				<ChatDoc file={doc.file} onOpen={(file) => setDoc({ chat: chatSessionId, file })} onClose={() => setDoc(undefined)} />
+			)}
 			{!pageOpen && !(agent.bot ?? startedBot) && !showEmptyConversation && (
 				<ChatPanel
 					messages={visibleMessages}
@@ -865,7 +874,7 @@ function PageContent(): ReactElement {
 					busy={agent.isLoading}
 					fold={shellFull}
 					onPreviews={loadPreviews}
-					onOpen={openLink}
+					onOpen={openPanelLink}
 				/>
 			)}
 			{tasksOpen && (
