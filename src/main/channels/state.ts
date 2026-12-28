@@ -30,7 +30,7 @@ export function channelsState(): ChannelsState {
 				})),
 				enabled: record.enabled,
 				state: live?.state ?? 'off',
-				...(live?.account ? { account: live.account } : {}),
+				...(live?.account || record.account ? { account: live?.account || record.account } : {}),
 				...(live?.error ? { error: live.error } : {}),
 				links: Object.entries(record.links).map(([sender, link]) => ({ sender, ...link })),
 			};
