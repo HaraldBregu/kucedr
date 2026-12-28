@@ -35,11 +35,13 @@ export function CreateChat({ onStart }: { readonly onStart: (harness?: string) =
 			</DropdownMenuTrigger>
 			<DropdownMenuContent align="end" className="w-52">
 				<DropdownMenuItem onSelect={() => onStart()}>
-					<Cpu className="size-5 p-0.5" aria-hidden="true" />
+					<span className="flex size-5 shrink-0 items-center justify-center">
+						<Cpu aria-hidden="true" />
+					</span>
 					<span className="flex-1 truncate">{t('bots.typeModel', 'Model')}</span>
 				</DropdownMenuItem>
 				<DropdownMenuSeparator />
-				<DropdownMenuLabel>{t('bots.typeHarness', 'Harness')}</DropdownMenuLabel>
+				<DropdownMenuLabel className="text-xs text-muted-foreground">{t('bots.typeHarness', 'Harness')}</DropdownMenuLabel>
 				{ready.map((agent) => (
 					<DropdownMenuItem key={agent.id} onSelect={() => onStart(agent.id)}>
 						<ProviderAvatar providerId={agent.id} name={agent.name} iconLightUrl={agent.icon} iconDarkUrl={agent.iconDark ?? agent.icon} className="size-5 p-0.5" />
