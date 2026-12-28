@@ -8,6 +8,7 @@ import { channelsChanged } from './changed';
 import { deliver } from './deliver';
 import { listChannels } from './list';
 import { receive, type ChannelIo } from './receive';
+import { channelRecord } from './record';
 import { running, type RunningChannel } from './running';
 import { phrase } from '../phrase';
 
