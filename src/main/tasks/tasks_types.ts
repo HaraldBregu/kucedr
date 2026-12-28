@@ -158,7 +158,12 @@ export interface TaskRunResult {
 	usage?: TaskUsage;
 }
 
-export type TaskReport = TaskRun & { taskId: string; name: string; report: string };
+export interface TaskLink {
+	url: string;
+	title?: string;
+}
+
+export type TaskReport = TaskRun & { taskId: string; name: string; report: string; links: TaskLink[] };
 
 export type TaskStatus = TaskSchedule & {
 	spend: TaskSpend;

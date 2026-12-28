@@ -1,6 +1,7 @@
 import { loadMessagesBySessionId } from '../agent/session/session_load_messages_by_session_id';
 import { toTextContent } from '../agent/session/session_to_text_content';
 import { currentWorkspace } from '../workspaces/current';
+import { links } from './tasks_links';
 import { listSchedules } from './tasks_list_schedules';
 import type { TaskReport } from './tasks_types';
 
@@ -21,6 +22,7 @@ export function inbox(): TaskReport[] {
 						(message) => message.role === 'assistant'
 					)
 				: undefined;
-			return { ...run, report: reply ? toTextContent(reply.content).slice(0, MAX_REPORT_CHARS) : '' };
+			const text = reply ? toTextContent(reply.content) : '';
+			return { ...run, report: text.slice(0, MAX_REPORT_CHARS), links: links(text) };
 		});
 }

@@ -35,6 +35,8 @@ export function ActivityButton(): React.JSX.Element {
 	const board = useBoard();
 	const [open, setOpen] = useState(false);
 	const tasks = useTasks(open);
+	const [reports, setReports] = useState<Awaited<ReturnType<typeof window.tasks.inbox>>>([]);
+	const finished = tasks.map((task) => task.runs?.[0]?.at ?? '').join();
 	const [shown, setShown] = useState<string>();
 	const title = t('activity.title');
 	const live = (session: CodingActivitySession): boolean =>
@@ -75,14 +77,25 @@ export function ActivityButton(): React.JSX.Element {
 				<ActivityTask
 					key={`task:${task.id}`}
 					task={task}
+					report={reports.find((report) => report.taskId === task.id && report.at === task.runs?.[0]?.at)}
 					onOpen={(taskId) => {
 						setOpen(false);
 						navigate(`/settings/tasks/${encodeURIComponent(taskId)}/detail`);
+					}}
+					onOpenRun={(taskId, sessionId) => {
+						setOpen(false);
+						navigate(`/tasks/${encodeURIComponent(taskId)}/${encodeURIComponent(sessionId)}`);
 					}}
 				/>
 			),
 		})),
 	].sort((a, b) => b.at.localeCompare(a.at));
+
+	// Reports load again only when a task ends a run, not on every poll.
+	useEffect(() => {
+		if (!open || !finished.replace(/,/g, '')) return;
+		void window.tasks.inbox().then(setReports).catch(() => undefined);
+	}, [open, finished]);
 
 	useEffect(() => {
 		const show = (): void => setOpen(true);
