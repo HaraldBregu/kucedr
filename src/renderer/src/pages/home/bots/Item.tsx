@@ -51,7 +51,12 @@ export function BotItem({
 					<span className="truncate text-xs font-medium text-sidebar-foreground">{bot.name}</span>
 					{time !== undefined && <span className="ml-auto shrink-0 text-xs text-muted-foreground">{ago(time, i18n.language)}</span>}
 				</span>
-				{waiting ? (
+				{bot.disabled ? (
+					<span className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
+						<Power className="size-3 shrink-0" aria-hidden="true" />
+						<span className="truncate">{t('bots.disabled', 'Disabled')}</span>
+					</span>
+				) : waiting ? (
 					<span className="flex min-w-0 items-center gap-1 text-xs text-amber-500" title={waiting}>
 						<CircleAlert className="size-3 shrink-0" aria-hidden="true" />
 						<span className="truncate">{t('bots.needsYou', 'Needs you')}</span>
