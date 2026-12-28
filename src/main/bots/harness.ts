@@ -779,6 +779,12 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		});
 	}
 
+	// Nobody writes in a chat of a bot that is switched off.
+	override async send(message: string, agentId: string, options: BotRunOptions): Promise<string> {
+		if (options.sessionId && sessionBot(currentWorkspace().sessions, options.sessionId)?.disabled) throw new Error(phrase('botDisabled'));
+		return super.send(message, agentId, options);
+	}
+
 	// What a chat waits on the user for because of a bot: its own program, or the coding agent of a bot it handed a task to.
 	override asked(sessionId: string): string | undefined {
 		return botNeeds.get(sessionId) ?? [...this.jobs.values()].find((job) => job.callerSession === sessionId && job.open?.length)?.open?.[0]?.text;
