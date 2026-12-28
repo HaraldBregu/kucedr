@@ -113,7 +113,6 @@ import { useSpaces } from '@/spaces/context';
 import { workspaceFileType } from '@shared/workspace';
 
 const LibraryPage = lazy(() => import('@/pages/library/Page'));
-const TaskForm = lazy(() => import('@/pages/tasks/Form'));
 const StableHomeSidebar = memo(HomeSidebar);
 const StableModel = memo(Model);
 
@@ -344,17 +343,12 @@ function PageContent(): ReactElement {
 		navigate(location.pathname, { replace: true, state: null });
 	}, [location.state, location.pathname, navigate, setShellOpen]);
 	const libraryOpen = location.pathname === '/library';
-	const taskEdit = /^\/tasks\/([^/]+)\/edit$/.exec(location.pathname)?.[1];
-	const taskForm = taskEdit !== undefined;
-	const tasksOpen = location.pathname === '/tasks' || taskForm;
+	const tasksOpen = location.pathname === '/tasks';
 	const pageOpen = libraryOpen || tasksOpen;
 	const [taskList, setTaskList] = useState<HTMLDivElement | null>(null);
 	const [taskTitle, setTaskTitle] = useState<HTMLDivElement | null>(null);
 	const [taskActions, setTaskActions] = useState<HTMLDivElement | null>(null);
 	const [taskPicked, setTaskPicked] = useState<string>();
-	useEffect(() => {
-		if (taskEdit) setTaskPicked(decodeURIComponent(taskEdit));
-	}, [taskEdit]);
 	useEffect(() => {
 		const requested = (location.state as { task?: string } | null)?.task;
 		if (!requested) return;
@@ -726,16 +720,7 @@ function PageContent(): ReactElement {
 						</ErrorBoundary>
 					</div>
 				)}
-				{taskEdit !== undefined && (
-					<div className="min-h-0 flex-1 overflow-y-auto">
-						<ErrorBoundary level="route">
-							<Suspense fallback={<PageLoadingSkeleton />}>
-								<TaskForm key={taskEdit} id={decodeURIComponent(taskEdit)} onClose={() => navigate('/tasks', { replace: true })} />
-							</Suspense>
-						</ErrorBoundary>
-					</div>
-				)}
-				{tasksOpen && !taskForm && <div ref={setTaskList} className="min-h-0 flex-1 overflow-y-auto" />}
+				{tasksOpen && <div ref={setTaskList} className="min-h-0 flex-1 overflow-y-auto" />}
 				{openExtension && !pageOpen && (
 					<ExtensionPage extension={openExtension} onClose={() => setOpenExtension(null)} />
 				)}
@@ -888,7 +873,6 @@ function PageContent(): ReactElement {
 					list={taskList}
 					title={taskTitle}
 					actions={taskActions}
-					editing={taskForm}
 					picked={taskPicked}
 				/>
 			)}

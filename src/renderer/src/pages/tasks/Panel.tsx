@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState, type CSSProperties, type ReactElement
 import { ChevronLeft } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import type { Bot } from '@shared/bot';
 import { useNavigate } from 'react-router-dom';
 import { Collapse } from '@/components/app/Collapse';
 import { Resize } from '@/components/app/Resize';
@@ -10,26 +9,22 @@ import { Button } from '@/components/ui/button';
 import { useConfirmation } from '@/components/ui/confirmation';
 import type { Task } from '@/hooks/tasks';
 import { useWidth } from '@/hooks/width';
-import { describeTrigger } from '@/pages/home/bots/triggers/describe';
 import { SettingsPageShell } from '@/pages/settings/components';
 import { TaskCrumbs } from './Crumbs';
 import { TaskDetails } from './Details';
 import { TaskSession } from './Session';
 import { TaskSessions } from './Sessions';
-import { taskStart } from './start';
 
 export function TasksPanel({
 	list,
 	title,
 	actions,
-	editing,
 	picked,
 }: {
 	readonly list: HTMLDivElement | null;
 	// Navigation bar slots: the title on the left, the buttons on the right.
 	readonly title: HTMLDivElement | null;
 	readonly actions: HTMLDivElement | null;
-	readonly editing: boolean;
 	readonly picked: string | undefined;
 }): ReactElement | null {
 	const { t } = useTranslation();
@@ -38,17 +33,10 @@ export function TasksPanel({
 	const size = useWidth('tasks-panel-width');
 	const [hidden, setHidden] = useState(() => localStorage.getItem('tasks-panel-hidden') === '1');
 	const [tasks, setTasks] = useState<Task[]>();
-	const [bots, setBots] = useState<Bot[]>([]);
 	const [error, setError] = useState('');
 	const [session, setSession] = useState<{ task: string; id: string }>();
 
 	const load = useCallback((): Promise<void> => window.tasks.status().then(setTasks), []);
-	useEffect(() => {
-		void window.bots
-			.list()
-			.then(setBots)
-			.catch(() => undefined);
-	}, []);
 	useEffect(() => {
 		const poll = (): void =>
 			void load().catch((caught: unknown) => {
@@ -89,8 +77,6 @@ export function TasksPanel({
 					: task.enabled
 						? ''
 						: t('settings.cron.status.disabled');
-	const own = (tasks ?? []).map((task) => ({ id: task.id, text: task.prompt }));
-	const starts = (task: Task): string => describeTrigger(taskStart(task), bots, t, own);
 	const remove = (task: Task): void =>
 		void confirm({ title: task.name, description: t('settings.cron.actions.confirmRemove', { id: task.id }) }).then((confirmed) => {
 			if (confirmed) act(() => window.tasks.delete(task.id));
@@ -104,7 +90,7 @@ export function TasksPanel({
 			{dialog}
 			{title &&
 				createPortal(
-					<TaskCrumbs name={selected?.name ?? (editing ? t('settings.cron.form.editTitle') : undefined)} />,
+					<TaskCrumbs name={selected?.name} />,
 					title
 				)}
 			{actions && hidden && collapse && createPortal(collapse, actions)}
@@ -119,7 +105,6 @@ export function TasksPanel({
 							)}
 							<TaskDetails
 								task={selected}
-								starts={starts(selected)}
 								state={state(selected)}
 								onRun={() => toggle(selected)}
 								onEnable={(enabled) => act(() => window.tasks.setEnabled(selected.id, enabled))}

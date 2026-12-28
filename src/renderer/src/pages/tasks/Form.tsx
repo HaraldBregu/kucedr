@@ -117,7 +117,7 @@ export default function TaskForm({ id, onClose }: { readonly id?: string; readon
 	const persist = useEffectEvent(() => void save());
 	useEffect(() => {
 		if (!changed) return;
-		const timer = setTimeout(persist, 400);
+		const timer = setTimeout(() => persist(), 400);
 		return () => clearTimeout(timer);
 	}, [changed]);
 	useEffect(
