@@ -14,6 +14,7 @@ export function channelsState(): ChannelsState {
 			const schema = channel.settings?.inputSchema;
 			return {
 				id: channel.id,
+				plugin: channel.plugin.id,
 				title: channel.title,
 				description: channel.description,
 				version: channel.version,
