@@ -45,7 +45,7 @@ export function Spaces({ className }: { readonly className?: string } = {}): Rea
 						aria-label={t('spaces.switch')}
 					>
 						<Space workspace={shown} large showAvatarLabel={false} />
-						<ChevronsUpDown className="size-4 shrink-0 text-muted-foreground group-data-[collapsible=icon]:hidden" />
+						<ChevronsUpDown className="size-4.5 shrink-0 text-muted-foreground group-data-[collapsible=icon]:hidden" />
 					</SidebarMenuButton>
 				</DropdownMenuTrigger>
 				<DropdownMenuContent

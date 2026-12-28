@@ -266,7 +266,7 @@ export function Bots(): ReactElement {
 									localStorage.setItem('bots-intro-dismissed', '1');
 								}}
 							>
-								<X />
+								<X className="size-4.5" />
 							</Button>
 							{error && (
 								<p role="alert" className="text-xs text-destructive">
@@ -285,7 +285,7 @@ export function Bots(): ReactElement {
 								</div>
 							</div>
 							<Button type="button" size="sm" variant="outline" className="w-full" onClick={() => setEditing(true)}>
-								<Plus />
+								<Plus className="size-4.5" />
 								{t('bots.new', 'New bot')}
 							</Button>
 						</div>,
@@ -359,7 +359,7 @@ export function Bots(): ReactElement {
 						<div className="flex items-center justify-between py-0.5 pr-0.5 pl-2.5">
 							<span className="text-xs font-medium text-muted-foreground">{t('bots.title', 'Bots')}</span>
 							<Button type="button" variant="ghost" size="icon-xs" className="text-muted-foreground" aria-label={t('bots.new', 'New bot')} onClick={() => setEditing(true)}>
-								<Plus />
+								<Plus className="size-4.5" />
 							</Button>
 						</div>
 						{rows(most)}
@@ -467,7 +467,7 @@ export function Bots(): ReactElement {
 					<span className="truncate group-data-[collapsible=icon]:hidden">{t('bots.title', 'Bots')}</span>
 					{bots.length > 1 && (
 						<ChevronRight
-							className={cn('pointer-events-none absolute top-2.5 right-2.5 size-4 text-muted-foreground transition-transform group-data-[collapsible=icon]:hidden', !folded && 'rotate-90')}
+							className={cn('pointer-events-none absolute top-2.5 right-2.5 size-4.5 text-muted-foreground transition-transform group-data-[collapsible=icon]:hidden', !folded && 'rotate-90')}
 						/>
 					)}
 				</SidebarMenuButton>
@@ -483,12 +483,12 @@ export function Bots(): ReactElement {
 								aria-pressed={query !== undefined}
 								onClick={() => setQuery(query === undefined ? '' : undefined)}
 							>
-								<Search className="size-4" />
+								<Search className="size-4.5" />
 							</Button>
 							<DropdownMenu>
 								<DropdownMenuTrigger asChild>
 									<Button type="button" variant="ghost" size="icon-sm" className="hover:bg-sidebar-accent hover:text-sidebar-accent-foreground dark:hover:bg-sidebar-accent" aria-label={t('bots.sort', 'Sort')}>
-										<SlidersHorizontal className="size-4" />
+										<SlidersHorizontal className="size-4.5" />
 									</Button>
 								</DropdownMenuTrigger>
 								<DropdownMenuContent align="end" className="w-44">
@@ -513,7 +513,7 @@ export function Bots(): ReactElement {
 						</>
 					)}
 					<Button type="button" variant="ghost" size="icon-sm" className="hover:bg-sidebar-accent hover:text-sidebar-accent-foreground dark:hover:bg-sidebar-accent" aria-label={t('bots.new', 'New bot')} onClick={() => setEditing(true)}>
-						<Plus className="size-4" />
+						<Plus className="size-4.5" />
 					</Button>
 				</div>
 			</div>
@@ -525,7 +525,7 @@ export function Bots(): ReactElement {
 			<CollapsibleContent className="pt-1 group-data-[collapsible=icon]:pt-0">
 				{query !== undefined && bots.length > 10 && (
 					<div className="relative mb-1 group-data-[collapsible=icon]:hidden">
-						<Search className="pointer-events-none absolute top-1/2 left-2.5 z-10 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+						<Search className="pointer-events-none absolute top-1/2 left-2.5 z-10 size-4.5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
 						<Input
 							autoFocus
 							type="search"

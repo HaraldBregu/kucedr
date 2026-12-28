@@ -805,7 +805,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 								title={session.pinned ? t('common.unpin', 'Unpin') : t('common.pin', 'Pin')}
 								onClick={() => togglePin([session])}
 							>
-								{session.pinned ? <PinOff /> : <Pin />}
+								{session.pinned ? <PinOff className="size-4.5" /> : <Pin className="size-4.5" />}
 							</Button>
 						)}
 						<Button
@@ -816,7 +816,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 							title={t('common.more', 'More')}
 							onClick={openMenu}
 						>
-							<MoreVertical />
+							<MoreVertical className="size-4.5" />
 						</Button>
 					</div>
 				)}
@@ -836,7 +836,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 						navigate(`/tasks/${task.id}`);
 					}}
 				>
-					<Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+					<Icon className="size-4.5 shrink-0 text-muted-foreground" aria-hidden="true" />
 					{task.running ? (
 						<TextShimmer duration={2} className="truncate" style={{ '--foreground': 'var(--sidebar-foreground)' } as React.CSSProperties}>
 							{task.name}
@@ -865,7 +865,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 			</Avatar>
 			<span className="truncate group-data-[collapsible=icon]:hidden">{t('navigationBar.backgroundTasks', 'Background tasks')}</span>
 			<ChevronRight
-				className={cn('pointer-events-none absolute top-2.5 right-2.5 size-4 text-muted-foreground transition-transform group-data-[collapsible=icon]:hidden', !collapsed.includes('tasks') && 'rotate-90')}
+				className={cn('pointer-events-none absolute top-2.5 right-2.5 size-4.5 text-muted-foreground transition-transform group-data-[collapsible=icon]:hidden', !collapsed.includes('tasks') && 'rotate-90')}
 			/>
 		</SidebarMenuButton>
 	);
@@ -886,7 +886,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 			</Avatar>
 			<span className="truncate group-data-[collapsible=icon]:hidden">{t('settings.channels.title', 'Channels')}</span>
 			<ChevronRight
-				className={cn('ml-auto size-4 text-muted-foreground transition-transform group-data-[collapsible=icon]:hidden', !collapsed.includes('channels') && 'rotate-90')}
+				className={cn('ml-auto size-4.5 text-muted-foreground transition-transform group-data-[collapsible=icon]:hidden', !collapsed.includes('channels') && 'rotate-90')}
 			/>
 		</SidebarMenuButton>
 	);
@@ -936,7 +936,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 						>
 							<Avatar className="size-5.5 shrink-0 rounded-full">
 								<AvatarFallback className="rounded-full bg-transparent">
-									<Library className="size-3.5" />
+									<Library className="size-4.5" />
 								</AvatarFallback>
 							</Avatar>
 							<span className="truncate group-data-[collapsible=icon]:hidden">{t('library.title')}</span>
@@ -953,7 +953,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 						>
 							<Avatar className="size-5.5 shrink-0 rounded-full">
 								<AvatarFallback className="rounded-full bg-sidebar-accent text-sidebar-accent-foreground">
-									<Plus className="size-3.5" />
+									<Plus className="size-4.5" />
 								</AvatarFallback>
 							</Avatar>
 							<span className="truncate group-data-[collapsible=icon]:hidden">{t('navigationBar.newChat', 'New Chat')}</span>
@@ -969,7 +969,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 								navigate('/workspace');
 							}}
 						>
-							<Briefcase className="size-4" />
+							<Briefcase className="size-4.5" />
 						</Button>
 					</SidebarMenuItem>
 					{openExtension && (
@@ -981,9 +981,9 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 								aria-current="page"
 							>
 								{openExtension.icon ? (
-									<img src={openExtension.icon} alt="" className="size-4 shrink-0 object-contain" />
+									<img src={openExtension.icon} alt="" className="size-4.5 shrink-0 object-contain" />
 								) : (
-									<LayoutPanelLeft className="size-4 shrink-0" />
+									<LayoutPanelLeft className="size-4.5 shrink-0" />
 								)}
 								<span className="truncate">{openExtension.title}</span>
 							</SidebarMenuButton>
@@ -1000,7 +1000,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 							<DropdownMenu>
 								<DropdownMenuTrigger asChild>
 									<Button type="button" variant="ghost" size="icon-sm" className="text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground dark:hover:bg-sidebar-accent" aria-label={t('settings.chatHistory.filter', 'Filter')}>
-										<ListFilter className="size-4" />
+										<ListFilter className="size-4.5" />
 									</Button>
 								</DropdownMenuTrigger>
 								<DropdownMenuContent align="end" className="w-44">
@@ -1034,7 +1034,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 									createCategory([]);
 								}}
 							>
-								<FolderPlus className="size-4" />
+								<FolderPlus className="size-4.5" />
 							</Button>
 						</>
 					}
@@ -1119,7 +1119,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 									<div className="flex items-center justify-between py-0.5 pr-0.5 pl-2.5">
 										<span className="text-xs font-medium text-muted-foreground">{t('navigationBar.backgroundTasks', 'Background tasks')}</span>
 										<Button type="button" variant="ghost" size="icon-xs" className="text-muted-foreground" aria-label={t('settings.cron.form.newTitle')} onClick={() => setNewTask(true)}>
-											<Plus />
+											<Plus className="size-4.5" />
 										</Button>
 									</div>
 									{tasks.length > 0 && <Rows items={tasks} row={taskRow} />}
@@ -1139,7 +1139,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 										aria-label={t('settings.cron.form.newTitle')}
 										onClick={() => setNewTask(true)}
 									>
-										<Plus className="size-4" />
+										<Plus className="size-4.5" />
 									</Button>
 								}
 							/>

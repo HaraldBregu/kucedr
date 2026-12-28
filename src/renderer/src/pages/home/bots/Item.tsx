@@ -82,10 +82,10 @@ export function BotItem({
 			{working && (
 				<span className="flex shrink-0 items-center gap-1 text-xs tabular-nums text-amber-500 group-data-[collapsible=icon]:absolute group-data-[collapsible=icon]:top-0 group-data-[collapsible=icon]:right-0 group-data-[collapsible=icon]:rounded-full group-data-[collapsible=icon]:bg-background" title={t('bots.sessionsRunning', '{{count}} sessions running', { count })}>
 					<span className="group-data-[collapsible=icon]:hidden">{count}</span>
-					<LoaderCircle className="size-4 animate-spin motion-reduce:animate-none group-data-[collapsible=icon]:size-3" aria-hidden="true" />
+					<LoaderCircle className="size-4.5 animate-spin motion-reduce:animate-none group-data-[collapsible=icon]:size-3" aria-hidden="true" />
 				</span>
 			)}
-			<ChevronRight className="size-4 shrink-0 text-sidebar-foreground group-data-[collapsible=icon]:hidden" />
+			<ChevronRight className="size-4.5 shrink-0 text-sidebar-foreground group-data-[collapsible=icon]:hidden" />
 		</SidebarMenuButton>
 	);
 }

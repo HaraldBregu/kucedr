@@ -102,7 +102,7 @@ export function AppSidebarFooter(): React.JSX.Element {
 								void window.app.installUpdate().catch(() => setUpdateFailed(true)).finally(() => setUpdating(false));
 							}}
 						>
-							<Download />
+							<Download className="size-4.5" />
 							<span className="group-data-[collapsible=icon]:hidden">
 								{updating
 									? t('settings.sidebar.updating')
@@ -125,7 +125,7 @@ export function AppSidebarFooter(): React.JSX.Element {
 								aria-label={t('settings.sidebar.accountMenu', { name: accountItem.title })}
 								className="h-10 pr-20 data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground group-data-[collapsible=icon]:justify-center"
 							>
-								<accountItem.icon className="size-4 shrink-0" strokeWidth={1.8} />
+								<accountItem.icon className="size-4.5 shrink-0" strokeWidth={1.8} />
 								<span className="min-w-0 flex-1 truncate text-left text-sm font-medium group-data-[collapsible=icon]:hidden">
 									{accountItem.title}
 								</span>
@@ -144,7 +144,7 @@ export function AppSidebarFooter(): React.JSX.Element {
 								navigate('/settings/general');
 							}}
 						>
-							<Settings className="size-4" strokeWidth={1.8} />
+							<Settings className="size-4.5" strokeWidth={1.8} />
 						</Button>
 						} />
 						<TooltipContent>{t('settings.title')}</TooltipContent>
@@ -162,7 +162,7 @@ export function AppSidebarFooter(): React.JSX.Element {
 								else navigate('/home', { state: { terminal: true } });
 							}}
 						>
-							<SquareTerminal className="size-4" strokeWidth={1.8} />
+							<SquareTerminal className="size-4.5" strokeWidth={1.8} />
 						</Button>
 						} />
 						<TooltipContent>{t('terminal.title', 'Terminal')} (Ctrl+`)</TooltipContent>
@@ -185,7 +185,7 @@ export function AppSidebarFooter(): React.JSX.Element {
 										navigate('/settings/account');
 									}}
 								>
-									<Gauge className="size-4" strokeWidth={1.8} />
+									<Gauge className="size-4.5" strokeWidth={1.8} />
 								</Button>
 								} />
 								<TooltipContent className="block w-56 space-y-1.5">
@@ -237,7 +237,7 @@ export function AppSidebarFooter(): React.JSX.Element {
 								navigate('/home', { state: { newBot: true } });
 							}}
 						>
-							<Bot className="size-4" strokeWidth={1.8} />
+							<Bot className="size-4.5" strokeWidth={1.8} />
 						</Button>
 						} />
 						<TooltipContent>{t('bots.new', 'New bot')}</TooltipContent>

@@ -335,7 +335,7 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 										openMenu();
 									}}
 								>
-									{chat.needs ? <CircleAlert className="size-4 shrink-0 text-amber-500" aria-hidden="true" /> : <ChatIcon chat={chat} program={program} agents={agents} />}
+									{chat.needs ? <CircleAlert className="size-4.5 shrink-0 text-amber-500" aria-hidden="true" /> : <ChatIcon chat={chat} program={program} agents={agents} />}
 									<span className="grid min-w-0 flex-1 gap-0.5">
 										{chat.runStatus ? (
 											<TextShimmer duration={2} className="truncate" style={{ '--foreground': 'var(--sidebar-foreground)' } as CSSProperties}>
@@ -361,7 +361,7 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 								<div className="absolute top-1/2 right-0 flex -translate-y-1/2 opacity-0 group-hover/chat:opacity-100 group-focus-within/chat:opacity-100">
 									{pausable(chat) && <PauseToggle bot={bot.id} session={chat.id} paused={chat.paused} onError={setError} variant="ghost" size="icon-xs" />}
 									<Button type="button" variant="ghost" size="icon-xs" aria-label={t('common.more', 'More')} title={t('common.more', 'More')} onClick={openMenu}>
-										<MoreVertical />
+										<MoreVertical className="size-4.5" />
 									</Button>
 								</div>
 							</div>
