@@ -581,7 +581,6 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 								{ id: 'export:html', label: t('settings.chatHistory.exportHtml'), enabled: !session.runStatus },
 								{ id: 'export:pdf', label: t('settings.chatHistory.exportPdf'), enabled: !session.runStatus },
 							]),
-					// The channel keeps its chat in the workspace it chose and outside pins and categories.
 					...(targets.some((item) => item.channel)
 						? []
 						: [
