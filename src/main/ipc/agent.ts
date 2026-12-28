@@ -628,10 +628,14 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 				mainAccess,
 				(includeAll: boolean = false) => {
 					const channels = channelSessions();
-					const titles = new Map(listChannels().map((channel) => [channel.id, channel.title]));
+					const titles = new Map(listChannels().map((channel) => [channel.plugin.id, channel.title]));
 					return (includeAll ? chats.listSessions() : agent.listSessions()).map((session) => {
 						const id = channels.get(session.id)?.id;
-						return id ? { ...session, channel: titles.get(id) ?? id } : session;
+						if (!id) return session;
+						// A chat app can have several channels, so the account tells them apart.
+						const { plugin = id, account } = channelRecord(id);
+						const title = titles.get(plugin) ?? plugin;
+						return { ...session, channel: account ? `${title} ${account}` : title };
 					});
 				},
 				AgentChannels.listSessions
