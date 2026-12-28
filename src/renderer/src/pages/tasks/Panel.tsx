@@ -11,7 +11,6 @@ import type { Task } from '@/hooks/tasks';
 import { useWidth } from '@/hooks/width';
 import { ago } from '@/pages/home/bots/ago';
 import { describeTrigger } from '@/pages/home/bots/triggers/describe';
-import { TaskActions } from './Actions';
 import { TaskCrumbs } from './Crumbs';
 import { TaskDetails } from './Details';
 import { TaskList } from './List';
@@ -146,7 +145,7 @@ export function TasksPanel({
 					/>,
 					title
 				)}
-			{actions && createPortal(<TaskActions create={view !== 'new'}>{hidden && collapse}</TaskActions>, actions)}
+			{actions && hidden && collapse && createPortal(collapse, actions)}
 			{list &&
 				createPortal(
 					selected ? (
