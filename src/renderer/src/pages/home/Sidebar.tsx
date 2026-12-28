@@ -824,6 +824,56 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 		);
 	};
 
+	const taskRow = (task: (typeof tasks)[number]): ReactElement => {
+		const Icon = taskIcon(taskStart(task));
+		return (
+			<li key={task.id} className="flex min-w-0">
+				<button
+					type="button"
+					className={cn(SPLIT_ITEM_CLASS, 'h-7 min-w-0 flex-1 px-3.5 text-sidebar-foreground/70 hover:bg-sidebar-accent')}
+					onClick={() => {
+						playSound('navigate');
+						navigate(`/tasks/${task.id}`);
+					}}
+				>
+					<Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+					{task.running ? (
+						<TextShimmer duration={2} className="truncate" style={{ '--foreground': 'var(--sidebar-foreground)' } as React.CSSProperties}>
+							{task.name}
+						</TextShimmer>
+					) : (
+						<span className="truncate">{task.name}</span>
+					)}
+				</button>
+			</li>
+		);
+	};
+
+	const channelRow = (channel: ChannelInfo): ReactElement => {
+		const path = `/channels/${encodeURIComponent(channel.id)}`;
+		return (
+			<li key={channel.id} className="flex min-w-0">
+				<button
+					type="button"
+					className={cn(
+						SPLIT_ITEM_CLASS,
+						'h-auto min-w-0 flex-1 px-3.5 py-1 text-sidebar-foreground/70 hover:bg-sidebar-accent',
+						(pathname === path || pathname.startsWith(`${path}/`)) && SPLIT_ITEM_ACTIVE_CLASS
+					)}
+					onClick={() => {
+						playSound('navigate');
+						navigate(path);
+					}}
+				>
+					<div className="flex min-w-0 flex-col">
+						<span className="truncate">{channel.title}</span>
+						{channel.account && <span className="truncate text-xs text-muted-foreground">{channel.account}</span>}
+					</div>
+				</button>
+			</li>
+		);
+	};
+
 	return (
 		<div data-slot="home-sidebar" className="flex h-full min-h-0 flex-col">
 			{dialog}
