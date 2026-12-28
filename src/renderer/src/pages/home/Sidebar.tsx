@@ -729,11 +729,11 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 						}}
 						onDragEnd={() => setDropTarget(undefined)}
 						onClick={(event) => {
-							if (session.workspace) {
+							if (session.workspace && !session.channel) {
 								void openElsewhere(session.id, session.workspace);
 								return;
 							}
-							if (select(event)) return;
+							if (!session.workspace && select(event)) return;
 							setSessionId(session.id);
 							setSessionTitle?.(title, session.id);
 							navigate('/home');
