@@ -548,7 +548,6 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 	const renderSession = (session: AgentSessionSummary, index: number, group: AgentSessionSummary[]): ReactElement => {
 		const title = session.title.trim() || t('settings.chatHistory.untitled');
 		const isActive = session.id === currentSessionId;
-		const isTask = session.category === 'task';
 		const isCompacting = compactingSessionId === session.id;
 		const isSelected = selectedIds.has(session.id);
 		const select = (event: React.MouseEvent): boolean => {
@@ -596,7 +595,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 								{ id: 'export:html', label: t('settings.chatHistory.exportHtml'), enabled: !session.runStatus },
 								{ id: 'export:pdf', label: t('settings.chatHistory.exportPdf'), enabled: !session.runStatus },
 							]),
-					...(targets.some((item) => item.channel || item.category === 'task')
+					...(targets.some((item) => item.channel)
 						? []
 						: [
 								{ id: 'pin', label: allPinned ? t('common.unpin', 'Unpin') : t('common.pin', 'Pin') },
@@ -725,7 +724,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 						)}
 						aria-pressed={isSelected ? true : undefined}
 						data-run-status={session.runStatus}
-						draggable={!session.channel && !isTask}
+						draggable={!session.channel}
 						onDragStart={(event) => {
 							event.dataTransfer.setData(SESSION_MIME, selectionTargets(session).map((item) => item.id).join('\n'));
 							event.dataTransfer.effectAllowed = 'move';
@@ -775,7 +774,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 				)}
 				{editingSessionId !== session.id && !session.workspace && (
 					<div className="absolute right-1 flex bg-sidebar-accent opacity-0 group-hover/item:opacity-100 focus-within:opacity-100 before:pointer-events-none before:absolute before:inset-y-0 before:right-full before:w-6 before:bg-linear-to-l before:from-sidebar-accent before:to-transparent">
-						{!session.channel && !isTask && (
+						{!session.channel && (
 							<Button
 								type="button"
 								variant="ghost"

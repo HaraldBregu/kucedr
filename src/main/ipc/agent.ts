@@ -642,7 +642,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 								.filter((workspace) => workspace.id !== here && !workspace.sealed && !workspace.missing)
 								.flatMap((workspace) =>
 									withinWorkspace(workspace.id, () => agent.listSessions('all'))
-										.filter((session) => session.category === 'task' || channels.has(session.id))
+										.filter((session) => channels.has(session.id))
 										.map((session) => ({ ...session, workspace: workspace.id }))
 								)
 						: includeAll
