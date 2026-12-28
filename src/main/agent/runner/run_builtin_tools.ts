@@ -13,6 +13,7 @@ import { getKnowledgeTools } from '../tools/knowledge';
 import { modelTools } from '../tools/model/tools';
 import { mediaTool } from '../tools/media/media';
 import { applicationTool } from '../tools/application/application';
+import { channelsTool } from '../tools/system/channels';
 import { taskTool } from '../tools/tasks/task';
 import { fetchWebPageTool } from '../tools/web/fetch_web_page';
 import { getSearchWebTools } from '../tools/web/search_web';
@@ -36,6 +37,7 @@ export function builtinTools(
 		...modelTools(),
 		mediaTool(limits.trace),
 		applicationTool(),
+		channelsTool,
 		...getKnowledgeTools(),
 		profileTool,
 		taskTool,

@@ -52,6 +52,7 @@ export function builtinCapability(
 		if (action === 'record_stop') return { effects: ['sensor'] };
 		return { effects: ['read'] };
 	}
+	if (id === 'channels') return { effects: action === 'list' || action === 'state' ? ['read'] : ['external'] };
 	if (id === 'setup') return { effects: action === 'show' ? ['read'] : ['write', 'persistence'] };
 	if (id === 'bot') {
 		// A made or changed bot runs on its own with its tools, so each change asks first, until the user allows the tool for good.

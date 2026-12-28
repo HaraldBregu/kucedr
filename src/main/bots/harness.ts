@@ -36,6 +36,7 @@ import { wentOn } from '../agent/session/went_on';
 import type { Staff } from '../agent/staff';
 import type { AgentRunRecord } from '../agent/state';
 import { registry, SPECIAL_KEYS } from '../agent/tools/core/process';
+import { channelsTool } from '../agent/tools/system/channels';
 import type { RuntimeInput, Tool } from '../agent/types';
 import { channelReady } from '../channels/ready';
 import { channelSession } from '../channels/session';
@@ -1060,16 +1061,17 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 			const { jobs, chain } = this.calls(bot.id, handed?.callers ?? [], session, handed ? !handed.reported && handed.user !== false : user, handed?.written ?? at);
 			// A coding agent has no more of the app's tools than were picked for the bot.
 			const off = this.off(current());
-			return botToolset(
-				ownTools(bot, {
+			return botToolset([
+				...ownTools(bot, {
 					jobs,
 					chain: all ? ['main', bot.id] : chain,
 					windowed: all || (user && !handed),
 					peers: !isRemote(chain) && botToolOn(),
 					terminals: !isRemote(chain) && !this.isTerminal(session),
 					coding: this.coding,
-				})
-			).filter((tool) => !off.includes(tool.id));
+				}),
+				channelsTool,
+			]).filter((tool) => !off.includes(tool.id));
 		}, () => botIds(current().toolsAsk));
 	}
 

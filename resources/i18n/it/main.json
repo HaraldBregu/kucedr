@@ -4786,6 +4786,10 @@
 	},
 	"agentTools": {
 		"names": {
+			"Channels": "Canali",
+			"List channels": "Elenca canali",
+			"Channel state": "Stato del canale",
+			"Send to channel": "Invia al canale",
 			"Bot": "Bot",
 			"Create bot": "Crea bot",
 			"Change bot": "Modifica bot",
@@ -4898,6 +4902,10 @@
 			"Workspace": "Spazio di lavoro"
 		},
 		"descriptions": {
+			"channels": "Elenca le app di chat da cui l'utente raggiunge l'app, ne mostra lo stato e invia messaggi alle persone collegate.",
+			"channel_list": "Elenca le app di chat da cui l'utente raggiunge l'app, con il loro stato.",
+			"channel_state": "Mostra un canale: il suo stato e le persone collegate.",
+			"channel_send": "Invia un messaggio a una persona collegata a un canale.",
 			"bot": "Guida i bot dell'utente: li crea, li modifica e li elimina, affida loro lavoro, esegue le loro attività in background, legge le loro chat e scrive nei loro terminali.",
 			"bot_create": "Crea nuovi bot.",
 			"bot_update": "Modifica un bot: descrizione, modello, strumenti e attività in background.",
@@ -4984,6 +4992,7 @@
 		},
 		"searchesWeb": "Cerca sul web.",
 		"groups": {
+			"channels": "Canali",
 			"coordination": "Coordinamento",
 			"core": "Base",
 			"web": "Web",

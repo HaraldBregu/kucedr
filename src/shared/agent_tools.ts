@@ -67,6 +67,7 @@ export const TASKS_BUILTIN_TOOL_IDS = new Set([
 	'fetch_web_page',
 	'use_web_browser',
 	'application',
+	'channels',
 	'knowledge',
 	'skill',
 	TOOL_SEARCH_ID,

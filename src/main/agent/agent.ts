@@ -44,6 +44,7 @@ import { IDENTITY_FILE, SOUL_FILE, USER_FILE, workspacePath } from './system';
 import { registry } from './tools/core/process';
 import type { RuntimeInput, Tool } from './types';
 import { pluginTool } from './tools/plugins/plugin';
+import { channelsTool } from './tools/system/channels';
 import { workspaceTool } from './tools/system/workspace';
 import { phrase } from '../phrase';
 
@@ -220,7 +221,7 @@ export class Agent extends Chats {
 						events: (session, signal) =>
 							codedRun(session, input, signal, {
 								harness,
-								tools: own(() => true),
+								tools: [...own(() => true), channelsTool],
 								note: () => this.staff?.note() ?? '',
 								coding: this.coding,
 								memory,

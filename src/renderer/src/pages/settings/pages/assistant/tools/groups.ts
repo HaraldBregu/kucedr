@@ -5,6 +5,7 @@ import {
 	Image as ImageIcon,
 	ListTodo,
 	Network,
+	Radio,
 	Settings,
 	Sparkles,
 } from 'lucide-react';
@@ -88,6 +89,11 @@ const AGENT_TOOL_GROUPS: readonly AgentToolGroup[] = [
 		tools: [['Task', 'task', 'Lists, creates, changes, deletes and runs scheduled background tasks.']],
 	},
 	{
+		titleKey: 'channels',
+		icon: Radio,
+		tools: [['Channels', 'channels', 'Lists the chat apps the user reaches the app from, shows their state and sends messages to the people linked to them.']],
+	},
+	{
 		titleKey: 'skills',
 		icon: Sparkles,
 		tools: [['Skill', 'skill', 'Lists skills, loads one into the chat and unloads it when its task is done.']],
@@ -113,5 +119,6 @@ export const ORDERED_AGENT_TOOL_GROUPS = [
 	'knowledge',
 	'skills',
 	'tasks',
+	'channels',
 	'coordination',
 ].map((titleKey) => AGENT_TOOL_GROUPS.find((group) => group.titleKey === titleKey)!);

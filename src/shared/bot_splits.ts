@@ -1,6 +1,7 @@
 import { APP_SPLITS } from './splits/app';
 import { BOTS_SPLITS } from './splits/bots';
 import { BROWSER_SPLITS } from './splits/browser';
+import { CHANNELS_SPLITS } from './splits/channels';
 import { CORE_SPLITS } from './splits/core';
 
 // One function of a main agent tool, given to bots as a tool of its own.
@@ -20,4 +21,4 @@ export interface BotSplit {
 	readonly description: string;
 }
 
-export const BOT_SPLITS: readonly BotSplit[] = [...CORE_SPLITS, ...BROWSER_SPLITS, ...BOTS_SPLITS, ...APP_SPLITS];
+export const BOT_SPLITS: readonly BotSplit[] = [...CORE_SPLITS, ...BROWSER_SPLITS, ...BOTS_SPLITS, ...APP_SPLITS, ...CHANNELS_SPLITS];
