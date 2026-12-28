@@ -82,12 +82,13 @@ export class BotsIpc {
 			changed(workspace.id);
 			return bot;
 		});
-		registerCommandWithEvent(BotChannels.update, (event, id: string, input: BotInput, change?: BotChange) => {
+		registerCommandWithEvent(BotChannels.update, async (event, id: string, input: BotInput, change?: BotChange) => {
 			trusted.assert(event);
 			const current = listBots().find((item) => item.id === id);
 			const workspace = resolveWorkspace(current?.workspace ?? DEFAULT_WORKSPACE);
 			const bot = workspaceScope.run(workspace, () => updateBot(id, current && change ? mergeBot(current, input, change) : input));
 			changed(workspace.id);
+			if (bot.disabled && !current?.disabled) await workspaceScope.run(workspace, () => bots.stopBot(id));
 			return bot;
 		});
 		registerCommandWithEvent(BotChannels.remove, async (event, id: string) => {
