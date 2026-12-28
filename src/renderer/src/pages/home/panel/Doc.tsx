@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties, type ReactElement } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactElement } from 'react';
 import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { WorkspaceTreeEntry } from '@shared/agent_types';
@@ -18,7 +18,8 @@ export function ChatDoc({
 	readonly onClose: () => void;
 }): ReactElement {
 	const { t } = useTranslation();
-	const size = useWidth('chat-doc-width');
+	const ref = useRef<HTMLElement>(null);
+	const size = useWidth('chat-doc-width', window.innerWidth);
 	const [wide, setWide] = useState(false);
 	const [reader, setReader] = useState<WorkspaceReader>({ theme: 'system', font: 'system', headingFont: 'body', size: 13 });
 	useEffect(() => {
@@ -27,12 +28,17 @@ export function ChatDoc({
 	}, []);
 	return (
 		<aside
+			ref={ref}
 			id="chat-doc"
 			aria-label={file.name}
-			className="relative flex shrink-0 flex-col border-l border-sidebar-border/60 bg-background max-[999px]:hidden"
-			style={{ width: size.width }}
+			className="relative flex flex-col border-l border-sidebar-border/60 bg-background max-[999px]:hidden"
+			style={{ width: size.width, minWidth: size.min }}
 		>
-			<Resize label={t('chat.panel.docResize', 'Resize document sidebar')} {...size} />
+			<Resize
+				label={t('chat.panel.docResize', 'Resize document sidebar')}
+				{...size}
+				resize={(next) => size.resize(Math.min(next, ref.current?.getBoundingClientRect().right ?? next))}
+			/>
 			<div
 				className="absolute inset-x-0 top-0 z-30 flex h-12 items-center justify-between gap-2 border-b border-sidebar-border/60 bg-background px-2.5"
 				style={{ WebkitAppRegion: 'drag' } as CSSProperties}
