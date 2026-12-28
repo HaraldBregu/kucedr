@@ -72,5 +72,13 @@ export class ChannelsIpc implements IpcModule<Dependencies> {
 			for (const chat of unlinkSender(known(id), z.string().parse(sender))) agent.cancelUnattended(chat);
 			return channelsState();
 		});
+		trusted.command(AppChannels.channelsAdd, (plugin) => {
+			addChannel(known(plugin));
+			return channelsState();
+		});
+		trusted.command(AppChannels.channelsRemove, (id) => {
+			for (const chat of removeChannel(known(id))) agent.cancelUnattended(chat);
+			return channelsState();
+		});
 	}
 }
