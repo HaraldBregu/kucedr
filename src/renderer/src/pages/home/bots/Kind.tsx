@@ -12,5 +12,5 @@ const TRIGGERS: readonly string[] = ['manual', 'schedule', 'start', 'files', 'we
 export function ChatIcon({ chat, program, agents = [] }: { readonly chat: AgentSessionSummary; readonly program?: string; readonly agents?: readonly CodingHarnessInfo[] }): ReactElement {
 	if (program) return <ProgramIcon program={program} agents={agents} />;
 	const Icon = !chat.delegatedBy ? MessageSquare : TRIGGERS.includes(chat.delegatedBy) ? ListTodo : BotIcon;
-	return <Icon className="size-4.5 shrink-0 text-muted-foreground" aria-hidden="true" />;
+	return <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />;
 }

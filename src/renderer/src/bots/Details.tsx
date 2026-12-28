@@ -335,7 +335,7 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 										openMenu();
 									}}
 								>
-									{chat.needs ? <CircleAlert className="size-4.5 shrink-0 text-amber-500" aria-hidden="true" /> : <ChatIcon chat={chat} program={program} agents={agents} />}
+									{chat.needs ? <CircleAlert className="size-4 shrink-0 text-amber-500" aria-hidden="true" /> : <ChatIcon chat={chat} program={program} agents={agents} />}
 									<span className="grid min-w-0 flex-1 gap-0.5">
 										{chat.runStatus ? (
 											<TextShimmer duration={2} className="truncate" style={{ '--foreground': 'var(--sidebar-foreground)' } as CSSProperties}>
