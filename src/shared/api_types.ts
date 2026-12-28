@@ -209,6 +209,7 @@ export interface AgentApi {
 	getRunInsights: (sessionId: string, run: string | number) => Promise<AgentRunInsights | null>;
 	getSpendReport: () => Promise<import('./agent_types').AgentSpendReport>;
 	getSpendSummary: () => Promise<import('./agent_types').AgentSpendSummary>;
+	getCredits: (sessionId: string) => Promise<number>;
 	searchSessions: (query: string) => Promise<AgentSessionSearchResult[]>;
 	viewSession: (sessionId: string | null) => Promise<void>;
 	onOpenSession: (

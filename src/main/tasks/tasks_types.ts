@@ -142,6 +142,7 @@ export interface TaskUsage {
 	tokens: number;
 	costMicros: number;
 	unknownCalls: number;
+	credits?: number;
 }
 
 export type TaskSpend = TaskUsage & { month: string };

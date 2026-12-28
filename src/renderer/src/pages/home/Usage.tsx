@@ -1,4 +1,4 @@
-import { useMemo, type ReactElement } from 'react';
+import { useEffect, useMemo, useState, type ReactElement } from 'react';
 import { Database, Gauge } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -8,6 +8,7 @@ import { contextTokens } from './tokens';
 import { chatMetrics } from './metrics';
 
 export function Usage({
+	sessionId,
 	providerId,
 	modelId,
 	contextWindow,
@@ -15,6 +16,7 @@ export function Usage({
 	draft,
 	hasAttachments,
 }: {
+	sessionId: string;
 	providerId: string;
 	modelId: string;
 	contextWindow?: number;
@@ -26,6 +28,17 @@ export function Usage({
 	const usage = contextTokens(messages, providerId, modelId, draft);
 	const { turns, steps, speed, tokens, last, session } = useMemo(() => chatMetrics(messages), [messages]);
 	const locale = i18n?.language;
+	const [credits, setCredits] = useState(0);
+	useEffect(() => {
+		let active = true;
+		void window.agent.getCredits(sessionId).then(
+			(value) => active && setCredits(value),
+			() => active && setCredits(0)
+		);
+		return () => {
+			active = false;
+		};
+	}, [sessionId, tokens]);
 	const limit = contextWindow ?? usage.contextWindow;
 	const percent = limit ? Math.min(100, Math.round((usage.tokens / limit) * 100)) : undefined;
 	const estimated = usage.estimated || hasAttachments;
@@ -52,6 +65,7 @@ export function Usage({
 					<Database aria-hidden className="size-3" />
 					{tokens.toLocaleString(locale, { notation: 'compact', maximumFractionDigits: 1 })} tok
 					{session !== undefined && <span>· {t('chat.usage.hit', 'Cache hit')} {session}%</span>}
+					{credits > 0 && <span>· {t('chat.usage.credits', { count: credits, amount: credits.toLocaleString(locale) })}</span>}
 				</span>
 			)}
 			<Tooltip>

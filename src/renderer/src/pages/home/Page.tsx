@@ -619,6 +619,7 @@ function PageContent(): ReactElement {
 					/>
 					{modelContext?.modelId && !modelContext.harness ? (
 						<Usage
+							sessionId={chatSessionId}
 							providerId={modelContext.providerId}
 							modelId={modelContext.modelId}
 							contextWindow={modelContext.contextWindow}

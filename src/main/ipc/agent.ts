@@ -7,6 +7,7 @@ import { readRunInsights } from '../agent/session/insights';
 import { readSpendReport } from '../agent/session/spend_report';
 import { readUsageEvents } from '../agent/session/events';
 import { summary } from '../agent/session/summary';
+import { credits } from '../agent/session/credits';
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
 import { watch, type FSWatcher } from 'node:fs';
@@ -685,6 +686,16 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 					);
 				},
 				AgentChannels.getSpendSummary
+			)
+		);
+
+		ipcMain.handle(
+			AgentChannels.getCredits,
+			wrapAgentHandler(
+				mainAccess,
+				async (sessionId: unknown) =>
+					credits(await readUsageEvents(agent.config.workspace.sessions, [requireUuidSessionId(sessionId)])),
+				AgentChannels.getCredits
 			)
 		);
 

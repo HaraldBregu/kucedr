@@ -131,6 +131,7 @@ export interface AgentInvokeChannelMap {
 		args: [];
 		result: import('./agent_types').AgentSpendSummary;
 	};
+	[AgentChannels.getCredits]: { args: [sessionId: string]; result: number };
 	[AgentChannels.getRunInsights]: {
 		args: [sessionId: string, run: string | number];
 		result: import('./agent_types').AgentRunInsights | null;

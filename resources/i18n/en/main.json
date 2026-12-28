@@ -1104,6 +1104,8 @@
 			"spend": {
 				"unknown": "Cost unknown, at least {{cost}}",
 				"tokens": "{{tokens}} tokens",
+				"credits_one": "{{amount}} Kucedr token",
+				"credits_other": "{{amount}} Kucedr tokens",
 				"thisMonth": "This month: {{spend}}"
 			},
 			"ceilings": {
@@ -3546,6 +3548,8 @@
 			"turns_one": "{{count}} turn",
 			"turns_other": "{{count}} turns",
 			"hit": "Cache hit",
+			"credits_one": "{{amount}} Kucedr token",
+			"credits_other": "{{amount}} Kucedr tokens",
 			"estimated": "Estimated context: {{used}} / {{limit}} tokens ({{percent}}% used)",
 			"context": "Context: {{used}} / {{limit}} tokens ({{percent}}% used)",
 			"cached": "Cached {{last}}% of input last turn, {{session}}% this chat",

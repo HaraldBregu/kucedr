@@ -170,6 +170,7 @@ export function Chat({ bot }: { readonly bot: Bot }): ReactElement {
 					/>
 					{model?.modelId && !agent.harness ? (
 						<Usage
+							sessionId={sessionId}
 							providerId={model.providerId}
 							modelId={model.modelId}
 							contextWindow={model.contextWindow}

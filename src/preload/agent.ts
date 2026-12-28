@@ -150,6 +150,7 @@ export const agent: AgentApi = {
 	getRunInsights: (sessionId, run) => typedInvokeUnwrap(AgentChannels.getRunInsights, sessionId, run),
 	getSpendReport: () => typedInvokeUnwrap(AgentChannels.getSpendReport),
 	getSpendSummary: () => typedInvokeUnwrap(AgentChannels.getSpendSummary),
+	getCredits: (sessionId) => typedInvokeUnwrap(AgentChannels.getCredits, sessionId),
 	searchSessions: (query: string): Promise<AgentSessionSearchResult[]> => {
 		return typedInvokeUnwrap(AgentChannels.searchSessions, query);
 	},
