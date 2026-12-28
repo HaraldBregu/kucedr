@@ -80,7 +80,7 @@ export function TaskList({
 										<button
 											type="button"
 											aria-current={current || undefined}
-											className={cn(row, current && 'bg-muted')}
+											className={cn(row, current && 'bg-sidebar-accent text-sidebar-accent-foreground hover:bg-sidebar-accent')}
 											onContextMenu={(event) => {
 												event.preventDefault();
 												onMenu(task);
