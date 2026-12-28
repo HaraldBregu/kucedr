@@ -1,7 +1,7 @@
 import { useCallback, useContext, useEffect, useRef, useState, type ReactElement } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Check, LoaderCircle, Plus, Search, SlidersHorizontal, X } from 'lucide-react';
+import { Check, ChevronRight, LoaderCircle, Plus, Search, SlidersHorizontal, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot, BotAvatar } from '@shared/bot';
 import type { AgentSessionSummary } from '@shared/agent_types';
@@ -447,7 +447,7 @@ export function Bots(): ReactElement {
 			>
 				<CollapsibleTrigger
 					nativeButton={folded}
-					render={folded ? <SidebarMenuButton size="lg" className="h-10 pr-9" /> : <SidebarGroupLabel className="mb-1 text-sm font-semibold" />}
+					render={folded ? <SidebarMenuButton size="lg" className="h-10 pr-16" /> : <SidebarGroupLabel className="mb-1 text-sm font-semibold" />}
 				>
 					{folded ? (
 						<>
@@ -501,6 +501,11 @@ export function Bots(): ReactElement {
 					<Button type="button" variant="ghost" size="icon" className="size-8 rounded-full" aria-label={t('bots.new', 'New bot')} onClick={() => setEditing(true)}>
 						<Plus className="size-4" strokeWidth={1.8} />
 					</Button>
+					{bots.length > 1 && (
+						<span className="pointer-events-none flex size-8 items-center justify-center" aria-hidden="true">
+							<ChevronRight className={cn('size-4 text-muted-foreground transition-transform', !folded && 'rotate-90')} />
+						</span>
+					)}
 				</div>
 			</div>
 			{error && (
