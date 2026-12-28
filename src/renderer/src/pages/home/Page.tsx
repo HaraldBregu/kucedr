@@ -201,7 +201,8 @@ function PageContent(): ReactElement {
 	const { voiceMode, updateMode } = voice;
 	const { sessionId: chatSessionId } = useChatSession();
 	const startedBot = useStartedBot(chatSessionId);
-	const { chatOutline } = useApp();
+	const { chatOutline, chatFullWidth } = useApp();
+	const chatWidth = !chatFullWidth && 'max-w-4xl';
 	const navigate = useNavigate();
 	const workspaceRef = useRef<HTMLDivElement>(null);
 	const composerRef = useRef<HTMLDivElement>(null);
@@ -544,8 +545,8 @@ function PageContent(): ReactElement {
 			}}
 			className="absolute inset-x-0 bottom-0 z-20 flex justify-center pb-4 pt-3"
 		>
-			<div className="pointer-events-none absolute inset-x-0 bottom-0 mx-auto h-10 max-w-4xl bg-background px-4 bg-clip-content" />
-			<div className="mx-auto w-full max-w-4xl px-4">
+			<div className={cn('pointer-events-none absolute inset-x-0 bottom-0 mx-auto h-10 bg-background px-4 bg-clip-content', chatWidth)} />
+			<div className={cn('mx-auto w-full px-4', chatWidth)}>
 				{online ? null : (
 					<p role="status" className="mb-2 text-xs text-muted-foreground">
 						{t('chat.offline', "You're offline. Local models still work; cloud models, web search and connected services need a connection.")}
@@ -786,7 +787,7 @@ function PageContent(): ReactElement {
 								className="min-h-0 p-0 [scrollbar-gutter:auto]"
 								contextRef={chatScrollRef}
 							>
-								<ChatContainerContent className={cn('mx-auto min-h-full w-full max-w-4xl gap-5 pt-6', chatOutline ? 'px-12' : 'px-8')}>
+								<ChatContainerContent className={cn('mx-auto min-h-full w-full gap-5 pt-6', chatWidth, chatOutline ? 'px-12' : 'px-8')}>
 									<Messages
 										sessionId={voiceMode === null ? chatSessionId : undefined}
 										messages={visibleMessages}
@@ -806,7 +807,7 @@ function PageContent(): ReactElement {
 								</ChatContainerContent>
 								{chatOutline && <ChatOutline key={chatSessionId} messages={visibleMessages} onAll={showWholeChat} />}
 								<div className="pointer-events-none absolute inset-x-0 bottom-[calc(var(--composer-height,7rem)+0.75rem)] z-30 px-4">
-									<div className="mx-auto flex w-full max-w-4xl justify-center">
+									<div className={cn('mx-auto flex w-full justify-center', chatWidth)}>
 										<ScrollButton
 											type="button"
 											aria-label={t('chat.scrollToLatest', 'Scroll to latest')}

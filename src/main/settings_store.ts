@@ -57,6 +57,7 @@ export type AppSettingsState = {
 	keepAwake: boolean;
 	soundFeedbackEnabled: boolean;
 	notificationsEnabled: boolean;
+	chatFullWidth: boolean;
 	chatOutline: boolean;
 	agentCursor: boolean;
 	reopenTabs: boolean;
@@ -215,6 +216,15 @@ export function getNotificationsEnabled(): boolean {
 export function setNotificationsEnabled(enabled: boolean): void {
 	if (typeof enabled !== 'boolean') throw new Error('Invalid notifications setting.');
 	store.set('notificationsEnabled', enabled);
+}
+
+export function getChatFullWidth(): boolean {
+	return store.get('chatFullWidth');
+}
+
+export function setChatFullWidth(enabled: boolean): void {
+	if (typeof enabled !== 'boolean') throw new Error('Invalid chat width setting.');
+	store.set('chatFullWidth', enabled);
 }
 
 export function getChatOutline(): boolean {

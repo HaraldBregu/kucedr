@@ -9,6 +9,8 @@ import { PromptSubmit } from '@/components/prompt-submit';
 import { ChatContainerContent, ChatContainerRoot, ChatContainerScrollAnchor } from '@/components/ui/chat-container';
 import { PromptInputActions } from '@/components/ui/prompt-input';
 import { ScrollButton } from '@/components/ui/scroll-button';
+import { useApp } from '@/contexts';
+import { cn } from '@/lib/utils';
 import { useChatSession } from '@/contexts/chat-session';
 import type { StickToBottomContext } from '@/hooks/use-stick-to-bottom';
 import { Failed } from '@/pages/home/Failed';
@@ -37,6 +39,8 @@ import { Controls } from './Controls';
 export function Chat({ bot }: { readonly bot: Bot }): ReactElement {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
+	const { chatFullWidth } = useApp();
+	const chatWidth = !chatFullWidth && 'max-w-3xl';
 	const { sessionId } = useChatSession();
 	const voice = useVoiceMode();
 	const agent = useHomeAgent({ setMode: voice.updateMode });
@@ -66,7 +70,7 @@ export function Chat({ bot }: { readonly bot: Bot }): ReactElement {
 		<>
 			<div className="relative flex min-h-0 flex-1 flex-col">
 				<ChatContainerRoot className="min-h-0 flex-1 p-0 [scrollbar-gutter:auto]" contextRef={scroll}>
-					<ChatContainerContent className="mx-auto min-h-full w-full max-w-3xl gap-5 px-6 pt-6">
+					<ChatContainerContent className={cn('mx-auto min-h-full w-full gap-5 px-6 pt-6', chatWidth)}>
 						{agent.historyError && messages.length === 0 && <Failed onRetry={agent.retryHistory} />}
 						<Messages
 							sessionId={sessionId}
@@ -91,7 +95,7 @@ export function Chat({ bot }: { readonly bot: Bot }): ReactElement {
 			</div>
 			{/* A bot-to-bot or background-task chat has no prompt and nothing below it, nor one that may open as a terminal. */}
 			{agent.readOnly || agent.opening ? null : (
-				<div className="relative mx-auto w-full max-w-3xl px-4 pb-4">
+				<div className={cn('relative mx-auto w-full px-4 pb-4', chatWidth)}>
 					{files.error && (
 						<p role="alert" className="mb-2 text-xs text-destructive">
 							{files.error}

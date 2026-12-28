@@ -50,6 +50,7 @@ export interface AppContextValue {
 	setSoundFeedbackEnabled: (enabled: boolean) => void;
 	chatTextSize: ChatTextSize;
 	setChatTextSize: (size: ChatTextSize) => void;
+	chatFullWidth: boolean;
 	chatOutline: boolean;
 	setChatOutline: (enabled: boolean) => void;
 	font: AppFont;
@@ -115,6 +116,7 @@ export function AppProvider({ children, initialState }: AppProviderProps): React
 		initialState?.theme ?? readPersistedTheme()
 	);
 	const [chatTextSize, setChatTextSizeState] = useState<ChatTextSize>(readPersistedChatTextSize);
+	const [chatFullWidth, setChatFullWidth] = useState(APP_SETTING_DEFAULTS.chatFullWidth);
 	const [chatOutline, setChatOutlineState] = useState(APP_SETTING_DEFAULTS.chatOutline);
 	const [font, setFontState] = useState<AppFont>(readPersistedFont);
 
@@ -223,6 +225,11 @@ export function AppProvider({ children, initialState }: AppProviderProps): React
 	}, []);
 
 	useEffect(() => {
+		void window.app.getChatFullWidth().then(setChatFullWidth);
+		return window.app.onChatFullWidthChanged(setChatFullWidth);
+	}, []);
+
+	useEffect(() => {
 		void window.app.getChatOutline().then(setChatOutlineState);
 	}, []);
 
@@ -254,6 +261,7 @@ export function AppProvider({ children, initialState }: AppProviderProps): React
 			setSoundFeedbackEnabled,
 			chatTextSize,
 			setChatTextSize,
+			chatFullWidth,
 			chatOutline,
 			setChatOutline,
 			font,
@@ -269,6 +277,7 @@ export function AppProvider({ children, initialState }: AppProviderProps): React
 			setSoundFeedbackEnabled,
 			chatTextSize,
 			setChatTextSize,
+			chatFullWidth,
 			chatOutline,
 			setChatOutline,
 			font,

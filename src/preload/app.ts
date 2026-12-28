@@ -102,6 +102,15 @@ export const app: AppApi = {
 	},
 	setUpdateChannel: (channel) => typedInvokeUnwrap(AppChannels.setUpdateChannel, channel),
 	getUpdateChannel: () => typedInvokeUnwrap(AppChannels.getUpdateChannel),
+	setChatFullWidth: (enabled: boolean): Promise<void> => {
+		return typedInvokeUnwrap(AppChannels.setChatFullWidth, enabled);
+	},
+	getChatFullWidth: (): Promise<boolean> => {
+		return typedInvokeUnwrap(AppChannels.getChatFullWidth);
+	},
+	onChatFullWidthChanged: (callback: (enabled: boolean) => void): (() => void) => {
+		return typedOn(AppChannels.chatFullWidthChanged, callback);
+	},
 	setKeepAwake: (enabled: boolean): Promise<void> => {
 		return typedInvokeUnwrap(AppChannels.setKeepAwake, enabled);
 	},

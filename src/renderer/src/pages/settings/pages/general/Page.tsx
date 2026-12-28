@@ -20,6 +20,7 @@ import {
 	AppWindow,
 	Layers,
 	ListTree,
+	MoveHorizontal,
 	ZoomIn,
 } from 'lucide-react';
 import { DEFAULT_WINDOW_SIZE, WINDOW_SIZES, type WindowSize } from '../../../../../../shared/window_size';
@@ -81,6 +82,7 @@ const GeneralPage: React.FC = () => {
 		setSoundFeedbackEnabled,
 		chatTextSize,
 		setChatTextSize,
+		chatFullWidth,
 		chatOutline,
 		setChatOutline,
 		font,
@@ -442,6 +444,20 @@ const GeneralPage: React.FC = () => {
 									))}
 								</SelectContent>
 							</Select>
+						}
+					/>
+					<SettingsRow
+						title={t('settings.application.chatFullWidth')}
+						id="settings-chat-full-width"
+						description={t('settings.application.chatFullWidthDescription')}
+						media={<MoveHorizontal className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />}
+						actionClassName="w-auto justify-end"
+						actions={
+							<Switch
+								checked={chatFullWidth}
+								onCheckedChange={window.app.setChatFullWidth}
+								aria-label={t('settings.application.chatFullWidth')}
+							/>
 						}
 					/>
 					<SettingsRow

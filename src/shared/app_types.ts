@@ -95,6 +95,7 @@ export const APP_SETTING_DEFAULTS: {
 	readonly font: AppFont;
 	readonly updateChannel: UpdateChannel;
 	readonly soundFeedbackEnabled: boolean;
+	readonly chatFullWidth: boolean;
 	readonly chatOutline: boolean;
 } = {
 	language: 'en',
@@ -103,6 +104,7 @@ export const APP_SETTING_DEFAULTS: {
 	font: 'inter',
 	updateChannel: 'stable',
 	soundFeedbackEnabled: false,
+	chatFullWidth: false,
 	chatOutline: true,
 };
 

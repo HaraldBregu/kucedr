@@ -14,6 +14,8 @@ import {
 	setKeepAwake as setStoredKeepAwake,
 	getSoundFeedbackEnabled,
 	setSoundFeedbackEnabled,
+	getChatFullWidth,
+	setChatFullWidth,
 	getChatTextSize,
 	setChatTextSize,
 	getFont,
@@ -270,6 +272,11 @@ const menuManager = new Menu({
 	onFontChange: (font) => {
 		setFont(font);
 		eventBus.broadcast(AppChannels.fontChanged, font);
+	},
+	getChatFullWidth,
+	onChatFullWidthChange: (enabled) => {
+		setChatFullWidth(enabled);
+		eventBus.broadcast(AppChannels.chatFullWidthChanged, enabled);
 	},
 	getChatTextSize,
 	onChatTextSizeChange: (size) => {

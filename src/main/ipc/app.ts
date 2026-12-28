@@ -60,6 +60,8 @@ import {
 	setSoundFeedbackEnabled as setStoredSoundFeedbackEnabled,
 	getNotificationsEnabled as getStoredNotificationsEnabled,
 	setNotificationsEnabled as setStoredNotificationsEnabled,
+	getChatFullWidth as getStoredChatFullWidth,
+	setChatFullWidth as setStoredChatFullWidth,
 	getChatOutline as getStoredChatOutline,
 	setChatOutline as setStoredChatOutline,
 	getKeepLess,
@@ -694,6 +696,23 @@ export class AppIpc implements IpcModule {
 			wrapSimpleHandler(() => {
 				return getStoredNotificationsEnabled();
 			}, AppChannels.getNotificationsEnabled)
+		);
+
+		ipcMain.handle(
+			AppChannels.setChatFullWidth,
+			wrapTrustedHandler((enabled: boolean) => {
+				setStoredChatFullWidth(enabled);
+				const menuItem = Menu.getApplicationMenu()?.getMenuItemById('chat-full-width');
+				if (menuItem) menuItem.checked = enabled;
+				eventBus.broadcast(AppChannels.chatFullWidthChanged, enabled);
+			}, AppChannels.setChatFullWidth)
+		);
+
+		ipcMain.handle(
+			AppChannels.getChatFullWidth,
+			wrapSimpleHandler(() => {
+				return getStoredChatFullWidth();
+			}, AppChannels.getChatFullWidth)
 		);
 
 		ipcMain.handle(

@@ -153,6 +153,13 @@ export const SETTINGS_DETAIL_ITEMS: readonly SettingsDetailItem[] = [
 	},
 	{
 		path: '/settings/general',
+		labelKey: 'settings.application.chatFullWidth',
+		descriptionKey: 'settings.application.chatFullWidthDescription',
+		keywords: 'chat width full width layout prompt messages',
+		targetId: 'settings-chat-full-width',
+	},
+	{
+		path: '/settings/general',
 		labelKey: 'settings.application.chatOutline',
 		descriptionKey: 'settings.application.chatOutlineDescription',
 		keywords: 'chat outline table of contents navigation messages',

@@ -42,6 +42,8 @@ interface MenuManagerCallbacks {
 	onSoundFeedbackEnabledChange?: (enabled: boolean) => void;
 	getFont?: () => AppFont;
 	onFontChange?: (font: AppFont) => void;
+	getChatFullWidth?: () => boolean;
+	onChatFullWidthChange?: (enabled: boolean) => void;
 	getChatTextSize?: () => ChatTextSize;
 	onChatTextSizeChange?: (size: ChatTextSize) => void;
 	getZoomFactor?: () => ZoomFactor;
@@ -324,6 +326,13 @@ export class Menu {
 							checked: (this.callbacks.getChatTextSize?.() ?? APP_SETTING_DEFAULTS.chatTextSize) === size,
 							click: (): void => this.callbacks.onChatTextSizeChange?.(size),
 						})),
+					},
+					{
+						id: 'chat-full-width',
+						label: m.chatFullWidth,
+						type: 'checkbox' as const,
+						checked: this.callbacks.getChatFullWidth?.() ?? APP_SETTING_DEFAULTS.chatFullWidth,
+						click: (item: Electron.MenuItem): void => this.callbacks.onChatFullWidthChange?.(item.checked),
 					},
 					{
 						label: m.windowSize,

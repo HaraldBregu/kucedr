@@ -765,6 +765,14 @@ export interface AppInvokeChannelMap {
 		args: [];
 		result: boolean;
 	};
+	[AppChannels.setChatFullWidth]: {
+		args: [enabled: boolean];
+		result: void;
+	};
+	[AppChannels.getChatFullWidth]: {
+		args: [];
+		result: boolean;
+	};
 	[AppChannels.setChatOutline]: {
 		args: [enabled: boolean];
 		result: void;
@@ -1761,6 +1769,7 @@ export interface AppEventChannelMap {
 	[AppChannels.trayEnabledChanged]: { data: boolean };
 	[AppChannels.updateAvailable]: { data: string | null };
 	[AppChannels.privacyChanged]: { data: import('./privacy').PrivacyState };
+	[AppChannels.chatFullWidthChanged]: { data: boolean };
 	[AppChannels.keepAwakeChanged]: { data: boolean };
 	[AppChannels.lockChanged]: { data: import('./lock').LockState };
 	[AppChannels.soundFeedbackEnabledChanged]: { data: boolean };
