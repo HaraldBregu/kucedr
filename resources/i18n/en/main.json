@@ -5311,6 +5311,7 @@
 		"botFolderRule": "A bot's folder must be the absolute path of an existing folder.",
 		"botTaskLimit": "A bot can have at most 20 background tasks.",
 		"botNotFound": "Bot not found.",
+		"botDisabled": "This bot is disabled. Enable it in its settings first.",
 		"botNameTaken": "A bot named \"{{name}}\" already exists in this workspace.",
 		"botHarnessSignedOut": "This bot runs on the coding agent \"{{id}}\", which is not signed in. Sign in under Settings > Coding.",
 		"chatHarnessUnusable": "This chat runs on the coding agent \"{{id}}\", which cannot be used: {{failure}}",
