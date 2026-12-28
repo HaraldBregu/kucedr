@@ -167,7 +167,6 @@ export function Bots(): ReactElement {
 					id: `run:${task.id}`,
 					label: t('bots.runTask', { task: task.text.split('\n')[0].slice(0, 40), defaultValue: 'Run now: {{task}}' }),
 				})),
-				{ id: 'pause', label: bot.paused ? t('bots.resume', 'Resume') : t('bots.pause', 'Pause') },
 				{ id: 'edit', label: t('bots.edit', 'Edit bot') },
 				{ id: 'copy', label: t('bots.copy', 'Copy bot') },
 				...(others.length
@@ -186,10 +185,6 @@ export function Bots(): ReactElement {
 					void window.bots
 						.run(bot.id, action.slice(4))
 						.then(load)
-						.catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)));
-				if (action === 'pause')
-					void window.bots
-						.pause(bot.id, !bot.paused)
 						.catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)));
 				if (action === 'edit') {
 					const chat = chats[bot.id]?.[0];

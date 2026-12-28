@@ -76,7 +76,6 @@ import { botNotes } from './notes';
 import { whenOnline } from './online';
 import { botOthers } from './others';
 import { pairSession } from './pair';
-import { pauseBot } from './pause';
 import { botPeers } from './peers';
 import { recordRun } from './ran';
 import { botRegistry } from './registry';
@@ -144,7 +143,6 @@ const REMOTE_LATE_MS = 60 * 60_000;
 const RETRIES = 3;
 const RETRY_WITHIN_MS = 60 * 60_000;
 const GO_ON = 'The app closed while you were working here. Continue where you left off.';
-const PLAYED = 'You were paused while you were working here. Continue where you left off.';
 
 // ponytail: at most this many bots answer at once through a model, and as many more on a coding agent; the rest wait their turn.
 // Make it a setting when someone runs more. Terminals are not counted: their programs run by themselves.
@@ -177,10 +175,8 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 	private readonly jobs = new Map<string, JobRecord>();
 	// The bots' own tasks at work, by task.
 	private readonly tasks = new Map<string, TaskRun>();
-	// What the bots had open when the app closed, and what a bot was cut off in when the user paused it, by chat, until it goes on.
+	// What the bots had open when the app closed, by chat, until it goes on.
 	private readonly left = new Map<string, OpenWork>();
-	// The chats whose task was cut off so: the end of the run that had it is not that of the task.
-	private readonly cut = new Set<string>();
 	// The same as saved, when this start could not read it: it is saved again as it is.
 	private unread: OpenWork[] = [];
 	private readonly tries = new Map<string, NonNullable<OpenWork['tries']>>();
@@ -330,12 +326,6 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		return id ? { id, terminal: program !== undefined } : undefined;
 	}
 
-	// While a bot is paused only what the user asks of it themselves starts; the rest waits until it goes on.
-	protected override paused({ request: { sessionId, workspaceId, options } }: AgentRunRecord<BotRunOptions>): boolean {
-		if (!options.internal && !options.chain?.length && (options.trigger ?? 'manual') === 'manual') return false;
-		return listBots().some((bot) => bot.paused) && sessionBot(resolveWorkspace(presentWorkspace(workspaceId)).sessions, sessionId)?.paused === true;
-	}
-
 	// A bot with a folder of its own works there in place of the workspace files.
 	protected override folder(sessionId: string): string | undefined {
 		const folder = sessionBot(currentWorkspace().sessions, sessionId)?.folder;
@@ -370,11 +360,9 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		// The bots whose runs led to this turn; a chat another user's bot started keeps that user as its chain when it is woken.
 		const chain = starter?.startsWith('remote:') ? [starter] : options.chain;
 		const remote = isRemote(chain);
-		const open = this.left.get(sessionId);
-		// What the user writes while the bot is paused takes the place of the turn it was cut off in, not of a task.
-		const left = open?.paused ? undefined : open;
+		const left = this.left.get(sessionId);
 		const startedAt = Date.parse(left?.status?.since ?? '') || Date.now();
-		if (!open?.paused || !(open.own || this.running(sessionId))) this.left.delete(sessionId);
+		this.left.delete(sessionId);
 		this.mark(
 			bot.id,
 			sessionId,
@@ -631,7 +619,6 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 						else this.drop(session);
 					}
 				}
-				else if (paused && bot.paused) continue;
 				else if (this.harnessIn(sessions, session) && this.coding?.holds(session)) {
 					followed.push(session);
 					this.follow(session, workspaceId, { attach: true }, fail);
@@ -687,7 +674,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		// A coding agent may have been cut off before it had the message it was to work on.
 		const { sessions } = resolveWorkspace(workspaceId);
 		const coded = this.harnessIn(sessions, session) !== undefined;
-		const asked = coded && lastAsked(sessions, session, [GO_ON, PLAYED]);
+		const asked = coded && lastAsked(sessions, session, [GO_ON]);
 		const start = text && end ? { text } : { internal: asked ? `${why} If you do not know it yet, this is the last message you were given:\n\n${asked}` : why };
 		whenOnline(bot, task, session, () => {
 			if (this.left.has(session) || this.running(session) || this.ownRun(session)) this.follow(session, workspaceId, start, fail);
@@ -709,7 +696,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		else {
 			const item = this.left.get(session);
 			void this.onSettled?.(session, workspaceId, start.internal).then((outcome) => {
-				// The user has paused the bot again since, so what is kept there now is not over.
+				// Other work is kept there since, so that is not over.
 				if (this.left.has(session) && this.left.get(session) !== item) return;
 				// Without an outcome the run never started: the folder it works in is gone.
 				if (outcome === undefined && this.left.has(session)) fail(phrase('botNotResumed'));
@@ -1216,41 +1203,10 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		if (this.terminals.has(session) || this.terminals.working(session)) this.terminals.stop(session, true);
 	}
 
-	// The user pauses a bot: all it works on stops where it is, but for what waits for them, and nothing starts by itself. Once they let
-	// it go on, what was stopped and what came meanwhile does. session: only the terminal of that chat.
-	pause(botId: string, paused: boolean, session?: string): void {
-		if (session) {
-			if (paused) this.terminals.pause(session);
-			else this.terminals.play(session);
-			return;
-		}
-		pauseBot(botId, paused);
-		listenBots();
-		if (paused) {
-			for (const loop of botLoops.get(botId) ?? []) this.terminals.pause(loop.session);
-			for (const record of this.runsOf(botId)) this.cutOff(botId, record);
-		} else {
-			for (const item of [...this.left.values()]) if (item.bot === botId && item.paused) this.again(item, PLAYED);
-			this.scheduler.pump();
-			for (const { bot, status } of this.terminals.paused()) if (bot === botId) this.terminals.play(status.session);
-		}
-		this.saveWork();
-		sendToWorkspace(listBots().find((item) => item.id === botId)?.workspace ?? DEFAULT_WORKSPACE, AgentChannels.sessionsChanged);
-	}
-
-	// Stops a run of a bot the user paused and keeps what it was at. A turn with a task waiting behind it in its chat only ends: the
-	// chat goes on with that.
-	private cutOff(bot: string, { request: { id, sessionId: session }, lifecycle, responseEvents, waiting }: AgentRunRecord<BotRunOptions>): void {
-		const status = botLoops.get(bot)?.find((loop) => loop.session === session);
-		if (!status || lifecycle.status !== 'running' || responseEvents.some((event) => event.type === 'run_finished')) return;
-		if (waiting || this.jobs.get(session)?.open?.length || this.coding?.activity().approvals.some((approval) => approval.session === session)) return;
-		const job = this.running(session);
-		if (!job || job.runId === id) {
-			const own = this.ownRun(session);
-			this.left.set(session, { bot, session, status, paused: true, ...(own ? { own } : {}) });
-			if (job || own) this.cut.add(session);
-		}
-		this.cancel(id);
+	// The user pauses the terminal of a bot's chat where it is, or lets it go on.
+	pause(session: string, paused: boolean): void {
+		if (paused) this.terminals.pause(session);
+		else this.terminals.play(session);
 	}
 
 	// Ends all a bot works on, as it goes. by: the chat that wants it, which is not told; quiet: nobody is.
@@ -1343,7 +1299,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		const run = job.own ? this.ownRun(job.session) : undefined;
 		return (reply, failure, stopped = false, endedAt = Date.now()) => {
 			for (const ask of job.open?.splice(0) ?? []) ask.resolve({ approved: false });
-			if (this.leaving || (this.cut.delete(job.session) && stopped)) return;
+			if (this.leaving) return;
 			this.drop(job.session);
 			const open = this.jobs.get(job.session) === job && job.status === 'running';
 			// Results from bots this one handed work to wake it again in the same chat, also when its run failed; a question it has goes first.
@@ -1586,7 +1542,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 	private taskEnd(run: TaskRun): WorkEnd {
 		return (reply, error, stopped = false, endedAt = Date.now()) => {
 			const { bot, task, session, workspaceId, startedAt } = run;
-			if (this.leaving || (this.cut.delete(session) && stopped)) return;
+			if (this.leaving) return;
 			// A stop is the user's choice, not a failure; the run is kept without an error.
 			this.drop(session);
 			if (stopped) this.hush(session);
@@ -1625,7 +1581,6 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		// Another user's task is taken only by a bot that is free, so strangers cannot run it many times at once.
 		if (bot.status || this.jobsOf(bot.id).some((job) => job.status === 'running'))
 			return refuse('That bot is busy with another task; try again later.');
-		if (bot.paused) return refuse('That bot is paused; try again later.');
 		try {
 			withinWorkspace(bot.workspace ?? DEFAULT_WORKSPACE, () => {
 				const sessionId = remoteSession(from, threadId);
@@ -1741,7 +1696,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 	listSessions(bot?: string): AgentSessionSummary[] {
 		const { id, sessions } = currentWorkspace();
 		const working = new Set([...botLoops.values()].flat().map((loop) => loop.session));
-		const paused = new Set([...[...this.left.values()].filter((item) => item.paused), ...this.terminals.paused().map(({ status }) => status)].map((item) => item.session));
+		const paused = new Set(this.terminals.paused().map(({ status }) => status.session));
 		return this.listed('main', listSessions(sessions, 'main', id, bot ?? true, this.ids()), (session) => {
 			const owner = sessionBot(sessions, session)?.id;
 			if (bot && owner !== bot) return undefined;
@@ -1753,16 +1708,6 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 	override async archiveSession(sessionId: string, archived: boolean): Promise<void> {
 		await super.archiveSession(sessionId, archived);
 		if (archived) this.terminals.archive(sessionId);
-	}
-
-	override clearMessages(sessionId: string): Promise<void> {
-		// Nothing is left of what the user paused there to go on from, so it ends as stopped.
-		const open = this.left.get(sessionId);
-		if (open?.paused) {
-			this.workOf(open).end?.(undefined, undefined, true);
-			this.drop(sessionId);
-		}
-		return super.clearMessages(sessionId);
 	}
 
 	override deleteSession(sessionId: string): Promise<void> {

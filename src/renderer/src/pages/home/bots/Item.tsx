@@ -1,5 +1,5 @@
 import type { CSSProperties, MouseEventHandler, ReactElement } from 'react';
-import { ChevronRight, CircleAlert, LoaderCircle, Pause } from 'lucide-react';
+import { ChevronRight, CircleAlert, LoaderCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { AgentSessionSummary } from '@shared/agent_types';
 import type { BotChats } from '@shared/bot';
@@ -64,11 +64,6 @@ export function BotItem({
 					>
 						{bot.status?.task ?? t('bots.working', 'Working')}
 					</TextShimmer>
-				) : bot.paused ? (
-					<span className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
-						<Pause className="size-3 shrink-0 fill-current" aria-hidden="true" />
-						<span className="truncate">{t('bots.paused', 'Paused')}</span>
-					</span>
 				) : failure ? (
 					<span className="truncate text-xs text-destructive" title={failure}>
 						{t('bots.failedShort', 'Last run failed')}

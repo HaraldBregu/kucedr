@@ -210,18 +210,9 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 		return this.harness(sessionId) !== undefined;
 	}
 
-	// Whether a run stays in the queue until the user lets go on what they paused.
-	protected paused(_record: AgentRunRecord<T>): boolean {
-		return false;
-	}
-
-	private stays(record: AgentRunRecord<T>): boolean {
-		return record.lifecycle.status === 'queued' && this.paused(record);
-	}
-
 	// The runs at work and those that start once there is a place for them.
 	private get due(): AgentRunRecord<T>[] {
-		return [...this.runs.values()].filter((record) => !this.stays(record));
+		return [...this.runs.values()];
 	}
 
 	// What a chat waits on the user for beside its own runs and approvals.
@@ -295,7 +286,7 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 		const scheduled = this.scheduler.run(
 			sessionId,
 			() => workspaceScope.run(folder ? { ...workspace, files: folder } : workspace, () => this.process(record)),
-			{ priority: RUN_PRIORITIES[category], signal: record.controller.signal, coding: category === 'main' && this.coded(sessionId), held: () => this.paused(record) }
+			{ priority: RUN_PRIORITIES[category], signal: record.controller.signal, coding: category === 'main' && this.coded(sessionId) }
 		);
 		const completion = scheduled.catch((error): AgentRunOutcome => {
 			if (record.lifecycle.status === 'cancelling' && !record.lifecycle.session) {
@@ -679,7 +670,7 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 				lastMessageAtMs: Math.max(known.lastMessageAtMs ?? 0, request.queuedAt),
 				title: known.title ?? request.message.slice(0, 80),
 				category,
-				...(this.stays(record) ? { paused: true as const } : { runStatus: lifecycle.status }),
+				runStatus: lifecycle.status,
 			});
 		}
 		return [...byId.values()]

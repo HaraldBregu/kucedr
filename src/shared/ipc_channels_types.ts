@@ -1894,7 +1894,7 @@ export interface MemoryInvokeChannelMap {
 	[BotChannels.start]: { args: [id: string, sessionId: string, program?: import('./terminal').TerminalProgram]; result: void };
 	[BotChannels.sessions]: { args: [id?: string]; result: import('./agent_types').AgentSessionSummary[] };
 	[BotChannels.run]: { args: [id: string, task: string]; result: void };
-	[BotChannels.pause]: { args: [id: string, paused: boolean, sessionId?: string]; result: void };
+	[BotChannels.pause]: { args: [id: string, paused: boolean, target: import('./bot').BotPauseTarget]; result: void };
 	[BotChannels.hook]: { args: [id: string, task: string]; result: { port: number; token: string } };
 	[BotChannels.folder]: { args: [root?: string]; result: string | undefined };
 	[BotChannels.directory]: { args: [root?: string]; result: string | undefined };

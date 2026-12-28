@@ -139,7 +139,7 @@ export function Terminal({
 	const live = useShown(current);
 	const chats = useChats(bot);
 	const pause = (id: string, paused: boolean): void => {
-		if (bot) void window.bots.pause(bot, paused, id).catch(() => undefined);
+		if (bot) void window.bots.pause(bot, paused, { session: id }).catch(() => undefined);
 	};
 	// The page's header comes with this or after it, and anew after a visit to the library.
 	const [slot, setSlot] = useState<HTMLElement | null>(null);

@@ -87,9 +87,9 @@ export async function delegate(
 	if (['read', 'task', 'run', 'type'].includes(input.action)) mainOnly(input.action);
 	const others = workspaceBots(currentWorkspace().id).filter((bot) => !chain.includes(bot.id));
 	const states = (id: string) => jobs.status(id).map(({ session, status }) => ({ session, status }));
-	const work = ({ id, paused }: Bot) => {
+	const work = ({ id }: Bot) => {
 		const working = jobs.working(id);
-		return { ...(paused ? { paused } : {}), ...(working.length ? { working } : {}) };
+		return working.length ? { working } : {};
 	};
 	if (input.action === 'list' || (input.action === 'status' && !input.name)) {
 		const query = input.action === 'list' ? input.query?.toLowerCase() : undefined;
@@ -165,10 +165,9 @@ export async function delegate(
 	if (input.action === 'status') return { jobs: jobs.status(bot.id), ...work(bot) };
 	if (input.action === 'read') return jobs.read(bot, input.session);
 	if (input.action === 'task') return { tasks: shownTasks(retask(bot.id, input.task ?? {}).tasks) };
-	const paused = bot.paused ? { paused: bot.paused } : {};
 	if (input.action === 'run') {
 		if (!input.task?.id) throw new Error('bot run: task with the id of the background task is required.');
-		return { session: jobs.run(bot.id, input.task.id), ...paused };
+		return { session: jobs.run(bot.id, input.task.id) };
 	}
 	if (input.action === 'type') {
 		if (!input.session || (!input.text && !input.keys?.length)) throw new Error('bot type: session and text or keys are required.');
@@ -181,5 +180,5 @@ export async function delegate(
 	}
 	if (!input.text) throw new Error('bot send: text is required.');
 	const { session, status } = jobs.send(bot.id, input.text, input.session, input.harness);
-	return { session, status, ...paused };
+	return { session, status };
 }

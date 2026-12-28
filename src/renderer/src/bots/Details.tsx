@@ -22,7 +22,6 @@ import { openBotListMenu } from '@/pages/home/bots/listMenu';
 import { confirmTask } from '@/pages/home/bots/confirmTask';
 import { BotEdit } from '@/pages/home/bots/Edit';
 import { ChatIcon } from '@/pages/home/bots/Kind';
-import { BotPause } from '@/pages/home/bots/Pause';
 import { CreateChat } from '@/pages/home/bots/Create';
 import { Programs } from '@/pages/home/bots/Programs';
 import { PauseToggle } from '@/pages/home/bots/Toggle';
@@ -122,6 +121,10 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 			setError('');
 			void window.bots.run(bot.id, id).catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)));
 		});
+	const pauseTask = (id: string, paused: boolean): void => {
+		setError('');
+		void window.bots.pause(bot.id, paused, { task: id }).catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)));
+	};
 	const removeTask = (id: string): void =>
 		void confirmTask('remove', t, confirm).then((confirmed) => {
 			if (!confirmed) return;
@@ -228,9 +231,6 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 					</Button>
 				</div>
 				{bot.description?.trim() && <p className="line-clamp-3 wrap-anywhere whitespace-pre-line text-xs text-muted-foreground">{bot.description.trim()}</p>}
-				<div className="shrink-0">
-					<BotPause dense bot={bot} chats={chats} />
-				</div>
 				{/* Label over value: side by side they overlap in a sidebar this narrow. */}
 				<div className="grid shrink-0 gap-2 border-y border-sidebar-border/60 py-3">
 					<div className="min-w-0">
@@ -384,9 +384,11 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 								onMenu={() =>
 									openTaskMenu({
 										canRun: true,
+										paused: task.paused,
 										t,
 										onOpen: () => setOpened({ bot, page: { task: task.id } }),
 										onRun: () => runTask(task.id),
+										onPause: task.trigger ? () => pauseTask(task.id, !task.paused) : undefined,
 										onRemove: () => removeTask(task.id),
 									})
 								}

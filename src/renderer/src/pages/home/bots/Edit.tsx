@@ -361,6 +361,11 @@ export function BotEdit({
 		setTasks((current) => current.filter((item) => item.id !== id));
 		touch([], [id]);
 	};
+	const pauseTask = (id: string, paused: boolean): void => {
+		if (!bot) return;
+		setError('');
+		void window.bots.pause(bot.id, paused, { task: id }).catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)));
+	};
 	const runTask = (id?: string): void => {
 		if (!bot || !id || run?.task === id) return;
 		void confirmTask('run', t, confirm).then((confirmed) => {
@@ -824,9 +829,11 @@ export function BotEdit({
 								onMenu={() =>
 									openTaskMenu({
 										canRun: Boolean(bot) && run?.task !== task.id,
+										paused: task.paused,
 										t,
 										onOpen: () => setPage({ task: task.id! }),
 										onRun: () => runTask(task.id),
+										onPause: bot && task.id && task.trigger ? () => pauseTask(task.id!, !task.paused) : undefined,
 										onRemove: () => discardTask(task.id),
 									})
 								}

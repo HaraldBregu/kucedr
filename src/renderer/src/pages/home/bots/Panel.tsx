@@ -31,7 +31,6 @@ import { openBotChatMenu } from './chatMenu';
 import { discardBotChats } from './discard';
 import { openBotListMenu } from './listMenu';
 import { ChatIcon } from './Kind';
-import { BotPause } from './Pause';
 import { Programs } from './Programs';
 import { useChatSelection } from './selection';
 import { newChat } from './start';
@@ -90,7 +89,7 @@ export const BotPanel = memo(function BotPanel({
 				setFound(entry && { ...entry, chats: entry.chats.filter((chat) => !chat.archived || chat.id === sessionId), bots: list });
 				setSetup((current) =>
 					current?.id === entry?.bot.id &&
-					(JSON.stringify({ ...current, status: undefined, paused: undefined, runs: undefined }) === JSON.stringify({ ...entry?.bot, status: undefined, paused: undefined, runs: undefined }))
+					(JSON.stringify({ ...current, status: undefined, runs: undefined }) === JSON.stringify({ ...entry?.bot, status: undefined, runs: undefined }))
 						? current
 						: entry?.bot
 				);
@@ -316,9 +315,6 @@ export const BotPanel = memo(function BotPanel({
 				toolbar={toggle}
 				top={
 					<>
-					<div className="border-b border-sidebar-border/60">
-						<BotPause bot={bot} chats={chats} />
-					</div>
 					{waiting.length > 0 && (
 						<BotSection id="needs" bare title={t('bots.needsYou', 'Needs you')}>
 							<ul className="flex min-w-0 flex-col gap-1">{waiting.map((item) => chat(item))}</ul>

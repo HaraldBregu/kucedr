@@ -7,15 +7,12 @@ interface SchedulerOptions {
 	signal?: AbortSignal;
 	coding?: boolean;
 	free?: boolean;
-	// Keeps the run in the queue for as long as it says so; pump() has it looked at again.
-	held?: () => boolean;
 }
 
 interface QueuedRun<T> {
 	key: string;
 	coding: boolean;
 	free: boolean;
-	held?: () => boolean;
 	priority: AgentRunPriority;
 	sequence: number;
 	signal?: AbortSignal;
@@ -56,7 +53,6 @@ export class AgentRunScheduler {
 				key,
 				coding: options.coding === true,
 				free: options.free === true,
-				held: options.held,
 				priority: options.priority ?? 'normal',
 				sequence: this.sequence++,
 				signal: options.signal,
@@ -116,7 +112,7 @@ export class AgentRunScheduler {
 	}
 
 	private next(): QueuedRun<unknown> | undefined {
-		const ready = this.queue.filter((entry) => !entry.held?.());
+		const ready = this.queue;
 		const eligible = ready.filter(
 			(entry, index) =>
 				!this.active.has(entry.key) &&

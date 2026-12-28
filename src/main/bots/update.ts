@@ -11,11 +11,11 @@ export function updateBot(id: string, input: BotInput): Bot {
 	const current = bots.find((bot) => bot.id === id);
 	if (!current) throw new Error(phrase('botNotFound'));
 	const checked = checkBot(input);
-	// Only the user's pause and resume change which tasks are paused, not a save of the bot.
+	// Only the user's pause and resume change which tasks are paused, not a save of the bot; one that no longer starts by itself is not.
 	const paused = new Set(current.tasks?.filter((task) => task.paused).map((task) => task.id));
 	const bot: Bot = {
 		...checked,
-		...(checked.tasks ? { tasks: checked.tasks.map((task) => (paused.has(task.id) ? { ...task, paused: true as const } : task)) } : {}),
+		...(checked.tasks ? { tasks: checked.tasks.map((task) => (paused.has(task.id) && task.trigger ? { ...task, paused: true as const } : task)) } : {}),
 		id,
 		...(current.status ? { status: current.status } : {}),
 		...(current.runs ? { runs: current.runs } : {}),

@@ -20,7 +20,8 @@ export function TaskSummary({ task, tasks, bots = [], paused, dense, onOpen, onM
 	readonly onMenu: () => void;
 }): ReactElement {
 	const { t } = useTranslation();
-	const Icon = paused ? PauseCircle : taskIcon(task.trigger);
+	const failed = paused && !task.paused;
+	const Icon = paused || task.paused ? PauseCircle : taskIcon(task.trigger);
 	const trigger = describeTrigger(task.trigger, bots, t, tasks);
 	return (
 		<div
@@ -35,11 +36,12 @@ export function TaskSummary({ task, tasks, bots = [], paused, dense, onOpen, onM
 				onClick={onOpen}
 				className={cn('flex min-w-0 flex-1 items-start gap-2 rounded-md py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring', dense ? 'px-1.5' : 'px-3')}
 			>
-				<Icon className={cn('mt-0.5 size-4 shrink-0', paused ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground')} aria-hidden="true" />
+				<Icon className={cn('mt-0.5 size-4 shrink-0', failed ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground')} aria-hidden="true" />
 				<span className="grid min-w-0 flex-1 gap-0.5 wrap-anywhere">
 					<span className="line-clamp-2 text-sm leading-5">{task.text.trim() || t('bots.task', 'Task')}</span>
 					<span title={trigger} className="line-clamp-2 text-xs text-muted-foreground">{trigger}</span>
-					{paused && <span className="text-xs text-amber-700 dark:text-amber-400">{t('bots.taskPaused', { count: BOT_PAUSE_AFTER, defaultValue: 'Paused after {{count}} failed runs in a row. Run it now from the bot to start it again.' })}</span>}
+					{task.paused && <span className="text-xs text-muted-foreground">{t('bots.taskPausedByYou', 'Paused. It starts only when you run it.')}</span>}
+					{failed && <span className="text-xs text-amber-700 dark:text-amber-400">{t('bots.taskPaused', { count: BOT_PAUSE_AFTER, defaultValue: 'Paused after {{count}} failed runs in a row. Run it now from the bot to start it again.' })}</span>}
 				</span>
 			</button>
 			<Button type="button" variant="ghost" size="icon-xs" className={cn('mt-1.5 shrink-0 text-muted-foreground', !dense && 'mr-1')} aria-label={t('common.more', 'More')} title={t('common.more', 'More')} onClick={onMenu}>

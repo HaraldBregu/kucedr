@@ -71,6 +71,8 @@ export interface BotTask {
 	readonly effort?: ModelReasoningEffort;
 	// The secret of a webhook trigger, sealed with the OS keystore; set by the app.
 	readonly hook?: string;
+	// The user paused it: it does not start by itself until they resume it, but it still runs when started by hand; set by the app.
+	readonly paused?: true;
 }
 
 // One run a bot made: of one of its background tasks, a task handed to it or a turn in a chat.
@@ -93,8 +95,6 @@ export interface Bot {
 	readonly description: string;
 	// Set by the app while the bot works, gone when it is free.
 	readonly status?: BotStatus;
-	// The user paused it: what it worked on is stopped until they let it go on, and until then nothing but the user sets it to work.
-	readonly paused?: true;
 	// What the bot works on by itself in the background.
 	readonly tasks?: readonly BotTask[];
 	// Its own runs, newest first, at most 20; written by the app.
@@ -131,7 +131,9 @@ export interface Bot {
 // A task that is new has no id yet; saving gives it one.
 export type BotTaskInput = Omit<BotTask, 'id'> & { readonly id?: string };
 
-export type BotInput = Omit<Bot, 'id' | 'createdAt' | 'workspace' | 'status' | 'paused' | 'runs' | 'tasks'> & { readonly tasks?: readonly BotTaskInput[] };
+export type BotInput = Omit<Bot, 'id' | 'createdAt' | 'workspace' | 'status' | 'runs' | 'tasks'> & { readonly tasks?: readonly BotTaskInput[] };
+
+export type BotPauseTarget = { readonly session: string } | { readonly task: string };
 
 export interface BotChange {
 	readonly fields: readonly Exclude<keyof BotInput, 'tasks'>[];
@@ -160,8 +162,8 @@ export interface BotsApi {
 	sessions(id?: string): Promise<AgentSessionSummary[]>;
 	// Starts one of the bot's background tasks now.
 	run(id: string, task: string): Promise<void>;
-	// Pauses the bot, or only its terminal in a chat, or lets it go on.
-	pause(id: string, paused: boolean, sessionId?: string): Promise<void>;
+	// Pauses one of the bot's background tasks or its terminal in a chat, or lets it go on.
+	pause(id: string, paused: boolean, target: BotPauseTarget): Promise<void>;
 	// Where a saved webhook task takes its requests on this computer, with its secret.
 	hook(id: string, task: string): Promise<{ port: number; token: string }>;
 	// Lets the user pick a folder for a files trigger inside root, the bot's own folder, or the workspace files without one; the answer is relative to it, and nothing when they cancel.

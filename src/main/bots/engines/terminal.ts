@@ -300,7 +300,7 @@ export class TerminalChats {
 					// Work goes on with what the user writes there; any other turn, such as one a command it left running woke it for, is stopped too.
 					if (writes) this.goes(sessionId, given);
 					else this.interrupt(sessionId, chat);
-				} else if (starts && !given && began === 0 && listBots().find((item) => item.id === bot.id)?.paused) this.pause(sessionId);
+				}
 			},
 			rested: () => {
 				if (!live()) return;
@@ -403,12 +403,6 @@ export class TerminalChats {
 		const work: Work = { bot: bot.id, text, report, end, next: [], ...(this.open.get(sessionId)?.hear ? { typed: true } : {}) };
 		const mark: BotStatus = { session: sessionId, kind: delegatedBy ? 'task' : 'chat', task: text.slice(0, 300), since: new Date().toISOString() };
 		this.work.set(sessionId, work);
-		// What comes for a bot the user paused waits until it goes on.
-		if (listBots().find((item) => item.id === bot.id)?.paused) {
-			work.paused = mark;
-			this.host.mark(bot.id, sessionId);
-			return;
-		}
 		this.host.mark(bot.id, sessionId, mark);
 		this.give(bot, sessionId, work);
 	}
