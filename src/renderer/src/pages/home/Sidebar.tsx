@@ -760,6 +760,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 						}}
 					>
 						<ChatIcon chat={session} program={session.program} />
+						{session.channel && <span className="max-w-1/2 shrink-0 text-muted-foreground">{session.account ?? session.channel}</span>}
 					{session.runStatus || isCompacting ? (
 							<TextShimmer
 								duration={2}
