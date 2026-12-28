@@ -53,7 +53,6 @@ export const ChatPanel = memo(function ChatPanel({
 		setFolded(fold && !hidden);
 	}
 	const size = useWidth('chat-panel-width');
-	// The navigation bar's slot for the toggle while the panel is hidden; it is in the page once the panel has mounted.
 	const [slot, setSlot] = useState<HTMLElement | null>(null);
 	useEffect(() => setSlot(document.getElementById('chat-panel-slot')), []);
 
