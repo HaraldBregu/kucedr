@@ -44,7 +44,7 @@ export const ChatPanel = memo(function ChatPanel({
 	const { t } = useTranslation();
 	const { sessionId, sessionTitle, sessionTitleSessionId } = useChatSession();
 	const [hidden, setHidden] = useState(() => localStorage.getItem('chat-panel-hidden') === '1');
-	const [foldSeen, setFoldSeen] = useState(fold);
+	const [foldSeen, setFoldSeen] = useState(false);
 	const [folded, setFolded] = useState(false);
 	if (fold !== foldSeen) {
 		setFoldSeen(fold);
