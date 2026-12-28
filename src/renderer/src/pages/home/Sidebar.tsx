@@ -978,7 +978,6 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 				)}
 			</section>
 			<div className={cn('shrink-0 p-2', search.trim() && 'hidden')}>
-				<Bots />
 				<SidebarMenu className="gap-1">
 					<SidebarMenuItem className="relative">
 						<SidebarMenuButton
@@ -1051,6 +1050,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 						</Collapsible>
 					)}
 				</SidebarMenu>
+				<Bots />
 			</div>
 			<Dialog open={!!pendingAction} onOpenChange={(open) => { if (!open) setPendingAction(undefined); }}>
 				<DialogContent showCloseButton={false}>
