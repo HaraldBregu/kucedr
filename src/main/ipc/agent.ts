@@ -41,6 +41,7 @@ import { getLanguage, getNotificationsEnabled, getProvider } from '../settings_s
 import { loadTranslations } from '../i18n';
 import { forwardRun } from '../channels/forward';
 import { listChannels } from '../channels/list';
+import { channelRecord } from '../channels/record';
 import { channelSessions } from '../channels/sessions';
 import { createNotifier } from '../notifications/notifier';
 import { isLocked } from '../lock/state';
