@@ -1,8 +1,7 @@
-import { useEffect, useState, type CSSProperties, type ReactElement } from 'react';
+import type { CSSProperties, ReactElement } from 'react';
 import { ChevronRight, Play, Square, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import type { AgentSessionSummary } from '@shared/agent_types';
 import { TextShimmer } from '@/components/prompt-kit/text-shimmer';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
@@ -14,15 +13,13 @@ import { describeCost } from '@/pages/settings/pages/tasks/cost';
 import { describeSpend } from '@/pages/settings/pages/tasks/spend';
 import { TASK_TOOLS } from '@/pages/settings/pages/tasks/tools';
 
-// The centre of the tasks page for a picked task: how it runs, what it does, and its past runs.
+// The left side of the tasks page for a picked task: how it runs and what it does.
 export function TaskDetails({
 	task,
 	starts,
 	state,
 	onRun,
 	onEnable,
-	onOpen,
-	open,
 	onRemove,
 }: {
 	readonly task: Task;
@@ -30,24 +27,11 @@ export function TaskDetails({
 	readonly state: string;
 	readonly onRun: () => void;
 	readonly onEnable: (enabled: boolean) => void;
-	readonly onOpen: (sessionId: string) => void;
-	// The run whose result the right sidebar shows.
-	readonly open?: string;
 	readonly onRemove: () => void;
 }): ReactElement {
 	const { t, i18n } = useTranslation();
 	const navigate = useNavigate();
-	const [history, setHistory] = useState<AgentSessionSummary[]>([]);
-	const runCount = task.runs?.length ?? 0;
-	useEffect(() => {
-		void window.tasks
-			.history(task.id)
-			.then((sessions) => setHistory([...sessions].sort((a, b) => b.createdAtMs - a.createdAtMs)))
-			.catch(() => setHistory([]));
-	}, [task.id, task.running, runCount]);
-
 	const runLabel = task.running ? t('settings.cron.actions.stop') : t('settings.cron.actions.run');
-	const runs = new Map((task.runs ?? []).flatMap((run) => (run.sessionId ? [[run.sessionId, run] as const] : [])));
 	const shimmer = { '--foreground': 'var(--sidebar-foreground)' } as CSSProperties;
 	const chevron = <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />;
 	const tools =
@@ -120,35 +104,6 @@ export function TaskDetails({
 				{rows.map((row) => (
 					<BotRow key={row.title} title={row.title} hint={<span className="wrap-anywhere">{row.hint}</span>} />
 				))}
-			</BotSection>
-			<BotSection id="task-runs" bare title={t('settings.cron.details.runCount')} count={history.length}>
-				{history.length === 0 ? (
-					<p className="px-3 pb-3 text-xs text-muted-foreground">{t('settings.cron.history.emptyDescription')}</p>
-				) : (
-					history.map((session, index) => {
-						const run = runs.get(session.id);
-						const result = run?.error
-							? t('settings.cron.history.failed')
-							: run?.cancelled
-								? t('settings.cron.history.stopped')
-								: run
-									? t('settings.cron.history.succeeded')
-									: task.running && index === 0
-										? t('settings.cron.actions.running')
-										: '';
-						return (
-							<BotRow
-								key={session.id}
-								title={new Date(session.createdAtMs).toLocaleString()}
-								hint={result && <span className={cn(run?.error && 'text-destructive')} title={run?.error}>{result}</span>}
-								current={session.id === open}
-								onClick={() => onOpen(session.id)}
-							>
-								{chevron}
-							</BotRow>
-						);
-					})
-				)}
 			</BotSection>
 			<div className="border-t">
 				<BotRow title={t('settings.cron.form.editTitle')} onClick={() => navigate(`/tasks/${encodeURIComponent(task.id)}/edit`)}>

@@ -14,7 +14,7 @@ import { describeTrigger } from '@/pages/home/bots/triggers/describe';
 import { TaskCrumbs } from './Crumbs';
 import { TaskDetails } from './Details';
 import { TaskList } from './List';
-import { TaskResult } from './Result';
+import { TaskSessions } from './Sessions';
 import { taskStart } from './start';
 
 export function TasksPanel({
@@ -38,13 +38,12 @@ export function TasksPanel({
 	const { t, i18n } = useTranslation();
 	const navigate = useNavigate();
 	const { confirm, dialog } = useConfirmation();
-	const { setSessionId } = useChatSession();
+	const { sessionId, setSessionId } = useChatSession();
 	const size = useWidth('tasks-panel-width');
 	const [hidden, setHidden] = useState(() => localStorage.getItem('tasks-panel-hidden') === '1');
 	const [tasks, setTasks] = useState<Task[]>();
 	const [bots, setBots] = useState<Bot[]>([]);
 	const [error, setError] = useState('');
-	const [chosen, setChosen] = useState<string>();
 
 	const load = useCallback((): Promise<void> => window.tasks.status().then(setTasks), []);
 	useEffect(() => {
@@ -65,9 +64,6 @@ export function TasksPanel({
 	}, [load, picked]);
 
 	const selected = tasks?.find((task) => task.id === picked);
-	// The run whose result the right sidebar shows: the one picked in the details, else the newest finished one.
-	const shown = selected && (chosen && selected.sessionIds.includes(chosen) ? chosen : selected.runs?.find((run) => run.sessionId)?.sessionId);
-	const result = selected?.runs?.find((run) => run.sessionId === shown);
 	const show = (next: boolean): void => {
 		setHidden(!next);
 		localStorage.setItem('tasks-panel-hidden', next ? '0' : '1');
@@ -125,12 +121,13 @@ export function TasksPanel({
 				if (action === 'details') pick(task.id);
 				if (action === 'delete') remove(task);
 			});
+	const form = view === 'new' || view === 'edit';
 	const open = (thread: string): void => {
 		setSessionId(thread);
 		onThread(thread);
+		if (form) navigate('/tasks', { replace: true });
 	};
-	const form = view === 'new' || view === 'edit';
-	const collapse = shown && view !== 'new' && (
+	const collapse = selected && view !== 'new' && (
 		<Collapse label={t('navigationBar.backgroundTasksToggle', 'Toggle tasks sidebar')} controls="tasks-panel" hidden={hidden} onToggle={() => show(hidden)} />
 	);
 
@@ -161,11 +158,6 @@ export function TasksPanel({
 								state={state(selected)}
 								onRun={() => toggle(selected)}
 								onEnable={(enabled) => act(() => window.tasks.setEnabled(selected.id, enabled))}
-								onOpen={(run) => {
-									setChosen(run);
-									show(true);
-								}}
-								open={shown}
 								onRemove={() => remove(selected)}
 							/>
 						</div>
@@ -182,23 +174,22 @@ export function TasksPanel({
 					),
 					list
 				)}
-			{selected && shown && view !== 'new' && !hidden && (
+			{selected && view !== 'new' && !hidden && (
 				<aside
 					id="tasks-panel"
-					aria-label={t('navigationBar.taskResult')}
+					aria-label={t('settings.cron.history.title')}
 					className="relative flex shrink-0 flex-col border-l border-sidebar-border/60 bg-sidebar text-sidebar-foreground"
 					style={{ width: size.width, maxWidth: '42%' }}
 				>
 					<Resize label={t('navigationBar.backgroundTasksResize', 'Resize tasks sidebar')} {...size} />
 					<div className="flex h-12 shrink-0 items-center justify-between gap-2 px-2.5" style={{ WebkitAppRegion: 'drag' } as CSSProperties}>
 						<span className="min-w-0 truncate px-1.5 text-xs font-medium text-foreground">
-							{t('navigationBar.taskResult')}
-							{result && ` · ${new Date(result.at).toLocaleString()}`}
+							{t('settings.cron.history.title')}
 						</span>
 						{collapse}
 					</div>
-					<div className="min-h-0 flex-1 overflow-y-auto px-2.5 pb-4">
-						<TaskResult key={shown} sessionId={shown} error={result?.error} onOpen={form ? undefined : () => open(shown)} />
+					<div className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-2.5 pb-4">
+						<TaskSessions task={selected} open={view === 'thread' ? sessionId : undefined} onOpen={open} />
 					</div>
 				</aside>
 			)}
