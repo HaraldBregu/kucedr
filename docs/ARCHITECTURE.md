@@ -59,10 +59,12 @@ command access. The terminal service is a separate typed IPC capability; see
 The bots have a harness of their own, `src/main/bots/harness.ts`, apart from the main agent's. It
 holds everything a bot runs with: its chats and memory, a queue of the bots' own, the tools, MCP
 tools and skills picked for each bot, the work handed to them and between them, their background
-tasks and the listeners that start those (`src/main/bots/listeners`). There are two types of bot, on a
-model and on a coding agent (`Bot.harness`), and either can have terminals. The chat decides, not the
-bot: one whose `info.json` names a program is a terminal, every other runs on what the bot runs on.
-Each way is an engine, `model` and `terminal` in `src/main/bots/engines` and `coding` in
+tasks and the listeners that start those (`src/main/bots/listeners`). A bot has no type (since
+2026-12-28): it has a default model, and each chat keeps what answers in it. A chat whose `info.json`
+names a program is a terminal; one whose saved model names a coding agent (`model.harness`) runs on
+that agent; every other runs on the bot's model. Whoever starts the chat decides: the main agent or a
+bot with `harness` in a send, a background task with its own `harness`, or the user in the chat's
+model list. Each way is an engine, `model` and `terminal` in `src/main/bots/engines` and `coding` in
 `src/main/agent/runner/coding.ts`, which the main agent runs on too:
 
 | Engine     | The chat runs on                                                 | Tools                                                                           |

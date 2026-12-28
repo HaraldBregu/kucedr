@@ -31,10 +31,10 @@ export function TaskList({
 }): ReactElement {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
-	const demos: { text: string; trigger?: BotTrigger }[] = [
-		{ text: t('navigationBar.demoNews'), trigger: { kind: 'schedule', cron: '0 8 * * 1-5' } },
-		{ text: t('navigationBar.demoWeek'), trigger: { kind: 'schedule', cron: '0 16 * * 5' } },
-		{ text: t('navigationBar.demoNotes') },
+	const demos: { name: string; text: string; trigger?: BotTrigger; task?: Task }[] = [
+		{ name: t('navigationBar.demoNewsTitle'), text: t('navigationBar.demoNews'), trigger: { kind: 'schedule', cron: '0 8 * * 1-5' } },
+		{ name: t('navigationBar.demoWeekTitle'), text: t('navigationBar.demoWeek'), trigger: { kind: 'schedule', cron: '0 16 * * 5' } },
+		{ name: t('navigationBar.demoNotesTitle'), text: t('navigationBar.demoNotes') },
 	];
 	return (
 		<div className="mx-auto flex max-w-3xl flex-col gap-4 p-4">
@@ -55,24 +55,18 @@ export function TaskList({
 				{
 					id: 'task-list',
 					title: t('settings.tabs.taskScheduler'),
-					items: (tasks ?? []).map((task) => ({ task, text: task.prompt, trigger: taskStart(task) })),
+					items: (tasks ?? []).map((task) => ({ task, name: task.name, text: task.prompt, trigger: taskStart(task) })),
 				},
-				{ id: 'task-demos', title: t('navigationBar.taskDemos'), items: demos.map((demo) => ({ ...demo, task: undefined })) },
+				{ id: 'task-demos', title: t('navigationBar.taskDemos'), items: demos },
 			].map(
 				({ id, title, items }) =>
 					items.length > 0 && (
 						<BotSection key={id} id={id} title={title} dense>
-							{items.map(({ task, text, trigger }, index) => {
+							{items.map(({ name, task, text, trigger }, index) => {
 								const Icon = taskIcon(trigger);
 								const current = task && selected?.id === task.id;
 								return (
-									<Collapsible
-										key={task?.id ?? index}
-										className="border-b border-border/60 last:border-0"
-										onOpenChange={(open) => {
-											if (task && open) onPick(task.id);
-										}}
-									>
+									<Collapsible key={task?.id ?? index} className="border-b border-border/60 last:border-0">
 										<CollapsibleTrigger
 											aria-current={current || undefined}
 											className={cn(
@@ -90,7 +84,7 @@ export function TaskList({
 										>
 											<Icon className="size-4 shrink-0 text-muted-foreground" />
 											<span className="min-w-0 flex-1">
-												<span className="block truncate text-sm font-medium">{task?.name ?? text}</span>
+												<span className="block truncate text-sm font-medium">{name}</span>
 												<span
 													className={cn(
 														'block truncate text-xs text-muted-foreground',

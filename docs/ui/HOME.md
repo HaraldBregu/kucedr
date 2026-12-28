@@ -210,8 +210,10 @@ the workspace and shows which one works, needs the user, or failed its last run.
 its chat.
 
 In a window of 1000 pixels or more, a panel to the right of that chat shows what waits for the user, the
-chats of the bot, and its setup. A bot on a coding agent can run in a terminal, and then the program of
-the agent takes the place of the chat. Chats for background work are read-only and have no composer.
+chats of the bot, and its setup. The model list of a bot's chat has a Model / Harness switch: a coding
+agent picked there answers in that chat in place of the bot's model, and its switches (Auto, Plan, Goal
+and the like) show beside the list. A chat can also be a terminal, and then the program of a coding
+agent takes the place of the chat. Chats for background work are read-only and have no composer.
 
 ## Voice input and playback
 

@@ -1,8 +1,7 @@
 # Terminal IPC Architecture
 
 Kucedr shows terminals backed by real operating-system pseudoterminals in two places: the user's own
-shells, in the drawer under the chat, and a coding agent's own program, in the chats of bots of type
-Terminal. One set of components draws both; see [In the window](#in-the-window).
+shells, in the drawer under the chat, and a coding agent's own program, in the terminal chats of bots. One set of components draws both; see [In the window](#in-the-window).
 
 ## Data flow
 
