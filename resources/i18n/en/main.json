@@ -349,6 +349,8 @@
 			"toolsTitle": "Tools",
 			"skillsDescription": "The skills its chat may load. With none picked it has no skill tool.",
 			"toolsDescription": "The built-in tools its chat may use. Tools turned off in Settings › Chat stay off.",
+			"agentHint": "Pick a coding agent to answer in this chat in place of the model.",
+			"modelHint": "Answers on the default model.",
 			"mcpDescription": "The MCP tools its chat may use."
 		},
 		"messaging": {

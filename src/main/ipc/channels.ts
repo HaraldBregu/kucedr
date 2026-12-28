@@ -1,6 +1,7 @@
 import { app } from 'electron';
 import { z } from 'zod';
 import { whenQuitting } from '../quit/when';
+import { chatHarness } from '../../shared/harness';
 import { AppChannels } from '../../shared/ipc_channels_definitions';
 import type { Agent } from '../agent/agent';
 import { announce } from '../announce';
@@ -90,12 +91,20 @@ export class ChannelsIpc implements IpcModule<Dependencies> {
 			return channelsState();
 		});
 		const names = z.array(z.string().max(512)).max(10_000).optional();
-		trusted.command(AppChannels.channelsPicks, (id, picks) => {
-			const { without, skills, mcp } = z.object({ without: names, skills: names, mcp: names }).strict().parse(picks);
-			channelRecord(known(id), (record) => {
+		const id = z.string().trim().min(1).max(512);
+		trusted.command(AppChannels.channelsPicks, (channel, picks) => {
+			const { without, skills, mcp, model, harness } = z
+				.object({ without: names, skills: names, mcp: names, model: z.object({ providerId: id, modelId: id }).strict().optional(), harness: z.unknown() })
+				.strict()
+				.parse(picks);
+			// Its chat answers on a coding agent or on a model, never both.
+			const agent = chatHarness(harness);
+			channelRecord(known(channel), (record) => {
 				record.without = without;
 				record.skills = skills;
 				record.mcp = mcp;
+				record.model = agent ? undefined : model;
+				record.harness = agent;
 			});
 			return channelsState();
 		});

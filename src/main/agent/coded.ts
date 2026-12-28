@@ -18,11 +18,14 @@ import { buildProfileContext, IDENTITY_FILE, SOUL_FILE, USER_FILE } from './syst
 import type { RuntimeEvent, RuntimeInput, Tool, ToolCall } from './types';
 
 // What the main agent brings to a chat a coding agent answers in. tools: its own, beside the agent's; note: what the run context
-// of a model ends with, told ahead of each message.
+// of a model ends with, told ahead of each message; opening: who answers and where, in place of the main chat's; unattended:
+// nobody is at a window to approve a call, so its tools run without asking, as on a model in a chat from a channel.
 export interface CodedRun {
 	readonly harness: ChatHarness;
 	readonly tools: Tool[];
 	readonly note?: () => string;
+	readonly opening?: string;
+	readonly unattended?: boolean;
 	readonly coding?: CodingSessions;
 	readonly memory?: MemoryService;
 	readonly resources: KeyedMutex;
@@ -34,7 +37,7 @@ export interface CodedRun {
 // ponytail: the app's built-in tools stay with the models, since a coding agent brings its own for files, commands and the web.
 export function codedRun(session: SessionState, input: RuntimeInput, signal: AbortSignal, own: CodedRun): AsyncGenerator<RuntimeEvent> {
 	const workspace = currentWorkspace();
-	const offered = filterProfileTools(own.tools, 'chat', input.approvalWindowId !== undefined);
+	const offered = filterProfileTools(own.tools, 'chat', input.approvalWindowId !== undefined || own.unattended === true);
 	const port: CodingPort = {};
 	const served = serve(workspace.id, offered, async (name, args) => {
 		const call: ToolCall = { id: randomUUID(), name: String(name), args: (args ?? {}) as Record<string, unknown> };
@@ -51,6 +54,7 @@ export function codedRun(session: SessionState, input: RuntimeInput, signal: Abo
 					toolProfile: 'chat',
 					...(input.approvalWindowId === undefined ? {} : { windowId: input.approvalWindowId }),
 					...(own.coding ? { coding: own.coding } : {}),
+					...(own.unattended ? { granted: true } : {}),
 				},
 				own.resources,
 				session.runContext.fileHistory
@@ -67,7 +71,8 @@ export function codedRun(session: SessionState, input: RuntimeInput, signal: Abo
 			const profile = await buildProfileContext([IDENTITY_FILE, SOUL_FILE, USER_FILE]);
 			const excluded = excludedFolders(workspace.id);
 			const system = [
-				"You answer as the user's personal assistant in the main chat of Kucedr, a desktop app on their own computer. They read your replies as you write them; ask them when something is theirs to decide.",
+				own.opening ??
+					"You answer as the user's personal assistant in the main chat of Kucedr, a desktop app on their own computer. They read your replies as you write them; ask them when something is theirs to decide.",
 				profile.trim(),
 				offered.length
 					? `Beside your own tools you have Kucedr's: ${offered.map((tool) => tool.id).join(', ')}. In your own list their names may start with that of its server, ${TOOLS_SERVER}. When a call of one needs the user's yes, the app asks them in the chat itself, so make the call instead of asking for permission in your reply.`

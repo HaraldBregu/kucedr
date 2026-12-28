@@ -349,6 +349,8 @@
 			"toolsTitle": "Strumenti",
 			"skillsDescription": "Le skill che la sua chat può caricare. Se non ne scegli nessuna, non ha lo strumento delle skill.",
 			"toolsDescription": "Gli strumenti integrati che la sua chat può usare. Quelli disattivati in Impostazioni › Chat restano disattivati.",
+			"agentHint": "Scegli un agente di programmazione che risponda in questa chat al posto del modello.",
+			"modelHint": "Risponde con il modello predefinito.",
 			"mcpDescription": "Gli strumenti MCP che la sua chat può usare."
 		},
 		"messaging": {

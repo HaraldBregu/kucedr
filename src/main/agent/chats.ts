@@ -128,6 +128,8 @@ type AgentSendBaseOptions = Omit<AgentRunOptions, 'toolsAllow'> & {
 	budget?: ExecutionBudget;
 	// A background task's own picks: the skills it may load and the MCP tools it may use.
 	picks?: Pick<RunParts, 'skills' | 'mcp'>;
+	// The coding agent a background task runs on in place of a model.
+	harness?: ChatHarness;
 };
 
 export type AgentSendOptions =
@@ -288,7 +290,7 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 		const scheduled = this.scheduler.run(
 			sessionId,
 			() => workspaceScope.run(folder ? { ...workspace, files: folder } : workspace, () => this.process(record)),
-			{ priority: RUN_PRIORITIES[category], signal: record.controller.signal, coding: category === 'main' && this.coded(sessionId) }
+			{ priority: RUN_PRIORITIES[category], signal: record.controller.signal, coding: category === 'main' ? this.coded(sessionId) : options.harness !== undefined }
 		);
 		const completion = scheduled.catch((error): AgentRunOutcome => {
 			if (record.lifecycle.status === 'cancelling' && !record.lifecycle.session) {

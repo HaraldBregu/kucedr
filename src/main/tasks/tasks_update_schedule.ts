@@ -1,3 +1,4 @@
+import { chatHarness } from '../../shared/harness';
 import { activate } from './tasks_activate';
 import { currentWorkspace } from '../workspaces/current';
 import { getSchedule } from './tasks_get_schedule';
@@ -56,6 +57,9 @@ export function updateSchedule(
 				? undefined
 				: normalizeTrigger(request.fileTrigger, files);
 	if (request.effort !== undefined) patch.effort = request.effort ?? undefined;
+	if (request.harness !== undefined) patch.harness = chatHarness(request.harness);
+	if (patch.harness) patch.model = undefined;
+	else if (patch.model) patch.harness = undefined;
 	if ('model' in patch && !patch.model) patch.effort = undefined;
 	if (request.trigger !== undefined)
 		Object.assign(patch, starts(request.trigger, scheduleId, files, current));

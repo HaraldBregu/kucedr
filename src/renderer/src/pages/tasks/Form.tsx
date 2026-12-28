@@ -12,6 +12,7 @@ import type { Task } from '@/hooks/tasks';
 import { loadable } from '@/lib/loadable';
 import { providerIdsFor, providerModels } from '@/lib/providers';
 import { Picker, type PickerGroup } from '@/pages/home/bots/Picker';
+import { useAgents } from '@/pages/home/bots/agents';
 import { mcpGroups } from '@/pages/home/bots/servers';
 import { BotRow } from '@/pages/home/bots/Row';
 import { BotTaskRow } from '@/pages/home/bots/Task';
@@ -47,6 +48,9 @@ export default function TaskForm({ id, onClose }: { readonly id?: string; readon
 	const [error, setError] = useState('');
 	const [changed, setChanged] = useState(0);
 	const pending = useRef(false);
+	const [asked, setAsked] = useState(0);
+	const { agents, loading: listing } = useAgents(true, asked ? undefined : '', asked);
+	const ask = (): void => setAsked((count) => (count && listing ? count : count + 1));
 
 	useEffect(() => {
 		void window.bots
@@ -84,7 +88,7 @@ export default function TaskForm({ id, onClose }: { readonly id?: string; readon
 					id,
 					text: found.prompt,
 					...(trigger ? { trigger } : {}),
-					...(found.model ? { model: found.model, ...(found.effort ? { effort: found.effort } : {}) } : {}),
+					...(found.harness ? { harness: found.harness } : found.model ? { model: found.model, ...(found.effort ? { effort: found.effort } : {}) } : {}),
 					...(found.webhook ? { hook: found.webhook.token } : {}),
 				});
 			})
@@ -100,6 +104,7 @@ export default function TaskForm({ id, onClose }: { readonly id?: string; readon
 		setError('');
 		const trigger = task.trigger ?? null;
 		const model = task.model ?? null;
+		const harness = task.harness ?? null;
 		const effort = (task.model && task.effort) || null;
 		const ceilings = {
 			...(runTokens.trim() ? { runTokens: Number(runTokens) } : {}),
@@ -117,6 +122,7 @@ export default function TaskForm({ id, onClose }: { readonly id?: string; readon
 					ceilings,
 					model,
 					effort,
+					harness,
 					...(JSON.stringify(trigger) === JSON.stringify(taskStart(stored) ?? null) ? {} : { trigger }),
 				});
 				const { spend, running, nextRun, held } = stored;
@@ -133,6 +139,7 @@ export default function TaskForm({ id, onClose }: { readonly id?: string; readon
 				ceilings,
 				trigger,
 				...(model ? { model, ...(effort ? { effort } : {}) } : {}),
+				...(harness ? { harness } : {}),
 			});
 			onClose?.(made.id);
 		} catch (caught) {
@@ -178,7 +185,17 @@ export default function TaskForm({ id, onClose }: { readonly id?: string; readon
 							onChange={(event) => edit(setName)(event.target.value)}
 						/>
 					</BotRow>
-					<BotTaskRow main task={task} folder={folder || undefined} bots={bots} tasks={others} models={groups} onChange={edit(setTask)} />
+					<BotTaskRow
+						main
+						task={task}
+						folder={folder || undefined}
+						bots={bots}
+						tasks={others}
+						agents={agents.filter((agent) => agent.models.length > 0 || agent.id === task.harness?.id)}
+						models={groups}
+						onPick={ask}
+						onChange={edit(setTask)}
+					/>
 					<BotRow title={t('settings.cron.form.folder')} hint={t('settings.cron.form.folderDescription')}>
 						<div className="flex min-w-0 items-center gap-1">
 							<Button

@@ -8,6 +8,7 @@ import { BotRow } from '@/pages/home/bots/Row';
 import { SettingsSection } from '@/pages/settings/components';
 import { ChannelPicks } from './Picks';
 import { ChannelRows } from './Rows';
+import { ChannelRunner } from './Runner';
 
 export function ChannelDetails({
 	channel,
@@ -40,6 +41,7 @@ export function ChannelDetails({
 			<SettingsSection title={t('settings.title')}>
 				<div>
 					<ChannelRows key={channel.id} channel={channel} run={run} />
+					<ChannelRunner key={`${channel.id}-runner`} channel={channel} run={run} />
 					<BotRow title={t('settings.channels.another', { name: channel.title })} hint={t('settings.channels.anotherDescription', { name: channel.title })}>
 						<Button variant="outline" size="sm" onClick={() => navigate('/settings/channels')}>
 							{t('settings.channels.open')}

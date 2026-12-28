@@ -4,6 +4,8 @@ import type { AppRegistry } from '../apps/app_registry';
 import type { WindowContextManager } from '../window_context';
 import { MODEL_REASONING_EFFORTS, type ModelReasoningEffort } from '../../shared/agent_types';
 import type { BotTrigger } from '../../shared/bot';
+import type { ChatHarness } from '../../shared/coding_types';
+import { chatHarness } from '../../shared/harness';
 import { TaskChannels } from '../../shared/ipc_channels_definitions';
 import {
 	acceptProposal,
@@ -49,10 +51,11 @@ export class TaskIpc implements IpcModule<TaskIpcDependencies> {
 		const trusted = new TrustedRenderer(windows, apps);
 		const parseRequest = (
 			request: unknown
-		): Omit<TaskScheduleCreateRequest, 'model' | 'queue' | 'fileTrigger' | 'toolsAllow' | 'trigger' | 'effort' | 'folder'> & {
+		): Omit<TaskScheduleCreateRequest, 'model' | 'harness' | 'queue' | 'fileTrigger' | 'toolsAllow' | 'trigger' | 'effort' | 'folder'> & {
 			toolsAllow?: string[];
 			folder?: string | null;
 			model?: TaskModel | null;
+			harness?: ChatHarness | null;
 			queue?: TaskQueueRequest | null;
 			fileTrigger?: TaskFileTrigger | null;
 			trigger?: BotTrigger | null;
@@ -70,6 +73,7 @@ export class TaskIpc implements IpcModule<TaskIpcDependencies> {
 				catchUp,
 				ceilings,
 				model,
+				harness,
 				queue,
 				propose,
 				fileTrigger,
@@ -121,6 +125,7 @@ export class TaskIpc implements IpcModule<TaskIpcDependencies> {
 					? {}
 					: { fileTrigger: fileTrigger as TaskFileTrigger | null }),
 				...(model === undefined ? {} : { model: model as TaskModel | null }),
+				...(harness === undefined ? {} : { harness: harness === null ? null : (chatHarness(harness) ?? null) }),
 				...(trigger === undefined ? {} : { trigger: trigger as BotTrigger | null }),
 				...(effort === undefined ? {} : { effort: effort as ModelReasoningEffort | null }),
 			};
@@ -140,6 +145,7 @@ export class TaskIpc implements IpcModule<TaskIpcDependencies> {
 			return createSchedule({
 				...parsed,
 				model: parsed.model ?? undefined,
+				harness: parsed.harness ?? undefined,
 				queue: parsed.queue ?? undefined,
 				folder: parsed.folder ?? undefined,
 				fileTrigger: parsed.fileTrigger ?? undefined,

@@ -38,6 +38,8 @@ export function channelsState(): ChannelsState {
 					...(record.without ? { without: record.without } : {}),
 					...(record.skills ? { skills: record.skills } : {}),
 					...(record.mcp ? { mcp: record.mcp } : {}),
+					...(record.model ? { model: record.model } : {}),
+					...(record.harness ? { harness: record.harness } : {}),
 				},
 			};
 		}),

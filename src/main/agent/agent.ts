@@ -1,4 +1,4 @@
-import type { MemoryService } from '../../shared/memory_types';
+import type { MemoryRoute, MemoryService } from '../../shared/memory_types';
 import type { CodingSessions } from '../coding/background';
 import { randomUUID } from 'node:crypto';
 import { listSessions, type SessionCategory } from './session';
@@ -18,6 +18,7 @@ import type { ChatHarness } from '../../shared/coding_types';
 import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
 import { channelNote } from '../channels/note';
 import { channelPicks } from '../channels/picks';
+import { channelRecord } from '../channels/record';
 import { channelReader } from '../channels/reader';
 import { channelReport } from '../channels/report';
 import { channelSession } from '../channels/session';
@@ -51,6 +52,11 @@ import { phrase } from '../phrase';
 
 export type { AgentSendOptions } from './chats';
 
+const TASK_OPENING =
+	"You run a background task of the user's personal assistant in Kucedr, a desktop app on their own computer. Nobody reads along and nobody can answer a question while you work: do the task to its end, then reply with a short report of what you did and what is left.";
+const CHANNEL_OPENING =
+	"You answer as the user's personal assistant in Kucedr, a desktop app on their own computer, in a chat that reaches them through a chat app.";
+
 // The main agent: its chats, those that come from a channel, and the app's scheduled tasks. The bots have a harness of their own.
 export class Agent extends Chats {
 	private isStarted = false;
@@ -72,7 +78,7 @@ export class Agent extends Chats {
 		setTaskRunner(async (schedule, signal, options) => {
 			let runtime: ReturnType<typeof resolveRuntime>;
 			try {
-				runtime = resolveRuntime(schedule);
+				runtime = schedule.harness ? undefined : resolveRuntime(schedule);
 			} catch (error) {
 				return {
 					error: error instanceof Error ? error.message : String(error),
@@ -111,6 +117,7 @@ export class Agent extends Chats {
 						...(schedule.mcp || schedule.toolsAllow ? { mcp: schedule.mcp ?? [] } : {}),
 					},
 					...(schedule.effort ? { effort: schedule.effort } : {}),
+					...(schedule.harness ? { harness: schedule.harness } : {}),
 					...(budget ? { budget } : {}),
 					streamEvent: (event) => {
 						if (event.type === 'model_usage') calls += 1;
@@ -192,7 +199,7 @@ export class Agent extends Chats {
 		const linked = channel && channelReader(sessionId) ? channel : undefined;
 		const sender = linked !== undefined && options.writtenAt !== undefined;
 		const anonymous = main && isAnonymous(currentWorkspace().sessions, sessionId);
-		const harness = main ? this.harness(sessionId) : undefined;
+		const harness = main ? this.harness(sessionId) : category === 'task' ? options.harness : undefined;
 		const input: RuntimeInput = {
 			...this.input(record, {
 				effort: options.effort,
@@ -222,8 +229,11 @@ export class Agent extends Chats {
 						events: (session, signal) =>
 							codedRun(session, input, signal, {
 								harness,
-								tools: [...own(() => true), channelsTool],
-								note: () => this.staff?.note() ?? '',
+								// A task has none of the main agent's own tools on a model either.
+								tools: main ? [...own(() => true), channelsTool] : [],
+								...(main ? {} : { opening: TASK_OPENING }),
+								...(linked ? { opening: `${CHANNEL_OPENING}\n\n${channelNote(linked.id)}`, unattended: true } : {}),
+								note: () => (main ? (this.staff?.note() ?? '') : ''),
 								coding: this.coding,
 								memory,
 								resources: this.resources,
@@ -275,10 +285,19 @@ export class Agent extends Chats {
 	}
 
 	// The coding agent that answers in a chat of the user's: the one picked for it, and in a new chat the one new chats start on.
+	// A chat from a channel runs on the one set for the channel, outside a sealed case.
 	protected override harness(sessionId: string): ChatHarness | undefined {
+		const channel = channelSession(sessionId);
+		if (channel) return currentWorkspace().case ? undefined : channelRecord(channel.id).harness;
 		if (!this.codable(sessionId)) return undefined;
 		const chosen = this.getSessionModel(sessionId);
 		return chosen ? chosen.harness : getHarness();
+	}
+
+	// A chat from a channel runs on the model set for the channel; with none set, on the default one.
+	protected override model(sessionId: string): MemoryRoute | undefined {
+		const channel = channelSession(sessionId);
+		return channel ? channelRecord(channel.id).model : undefined;
 	}
 
 	// What the prompt shows for a chat: its model, the coding agent that answers in its place, and whether one can be picked.

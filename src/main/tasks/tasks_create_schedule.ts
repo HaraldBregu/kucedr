@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { chatHarness } from '../../shared/harness';
 import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
 import { currentWorkspace } from '../workspaces/current';
 import { activate } from './tasks_activate';
@@ -18,6 +19,8 @@ export function createSchedule(request: TaskScheduleCreateRequest): TaskSchedule
 	const { id: workspaceId, files: workspaceFiles } = currentWorkspace();
 	const folder = request.folder ? normalizeFolder(request.folder) : undefined;
 	const files = folder ?? workspaceFiles;
+	// A task runs on a coding agent or on a model, never both.
+	const harness = chatHarness(request.harness);
 	const now = new Date();
 	const nowIso = now.toISOString();
 	const id = randomUUID();
@@ -33,14 +36,15 @@ export function createSchedule(request: TaskScheduleCreateRequest): TaskSchedule
 		...(request.skills ? { skills: normalizeNames(request.skills, 'skills') } : {}),
 		...(request.mcp ? { mcp: normalizeNames(request.mcp, 'MCP tools') } : {}),
 		...(folder ? { folder } : {}),
-		...(request.model ? { model: normalizeModel(request.model) } : {}),
+		...(request.model && !harness ? { model: normalizeModel(request.model) } : {}),
+		...(harness ? { harness } : {}),
 		...(request.originChatId ? { originChatId: request.originChatId } : {}),
 		...(request.ceilings ? { ceilings: normalizeCeilings(request.ceilings) } : {}),
 		...(request.queue ? { queue: normalizeQueue(request.queue) } : {}),
 		...(request.propose ? { propose: true } : {}),
 		...(request.catchUp ? { catchUp: true } : {}),
 		...(request.fileTrigger ? { fileTrigger: normalizeTrigger(request.fileTrigger, files) } : {}),
-		...(request.effort && request.model ? { effort: request.effort } : {}),
+		...(request.effort && request.model && !harness ? { effort: request.effort } : {}),
 		...(request.trigger ? starts(request.trigger, id, files) : {}),
 		sessionIds: [],
 		...(workspaceId === DEFAULT_WORKSPACE ? {} : { workspaceId }),

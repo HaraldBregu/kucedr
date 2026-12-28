@@ -1,5 +1,6 @@
 import type { ModelReasoningEffort } from '../../shared/agent_types';
 import type { BotTrigger } from '../../shared/bot';
+import type { ChatHarness } from '../../shared/coding_types';
 
 export interface TaskJobInfo {
 	readonly id: string;
@@ -34,6 +35,8 @@ export interface TaskSchedule {
 	/** Absolute path of the folder the task works in, in place of the workspace files. */
 	folder?: string;
 	model?: TaskModel;
+	/** The coding agent the task runs on in place of a model. */
+	harness?: ChatHarness;
 	/** Chat the agent created this task from; a finished run reports back into it. */
 	originChatId?: string;
 	sessionIds: string[];
@@ -203,6 +206,7 @@ export type TaskScheduleUpdateRequest = Partial<
 		| 'spend'
 		| 'failures'
 		| 'model'
+		| 'harness'
 		| 'originChatId'
 		| 'queue'
 		| 'fileTrigger'
@@ -213,6 +217,7 @@ export type TaskScheduleUpdateRequest = Partial<
 	>
 > & {
 	model?: TaskModel | null;
+	harness?: ChatHarness | null;
 	folder?: string | null;
 	queue?: TaskQueueRequest | null;
 	fileTrigger?: TaskFileTrigger | null;

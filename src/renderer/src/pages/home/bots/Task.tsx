@@ -3,18 +3,13 @@ import { Bot as BotIcon, ChevronDown, Clock, Folder, Globe, Hand, Laptop, ListTo
 import { useTranslation } from 'react-i18next';
 import { BOT_TASK_MAX, type Bot, type BotTaskInput, type BotTrigger } from '@shared/bot';
 import { BOT_PAUSE_AFTER } from '@shared/bot_paused';
-import type { CodingThinkingLevel } from '@shared/coding_types';
-import { ModelProviderSelect, type ModelProviderGroup } from '@/components/model-provider-select';
-import { Button } from '@/components/ui/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { cn } from '@/lib/utils';
-import { codingLevels } from '../effort/coding';
-import { effortLevels } from '../effort/levels';
 import type { ModelGroup } from '../groups';
 import { TaskSummary } from './Summary';
 import { BotRow } from './Row';
+import { RunnerRows, type RunnerAgent } from './Runner';
 import { DeviceTrigger } from './triggers/Device';
 import { EventTrigger } from './triggers/Event';
 import { FilesTrigger } from './triggers/Files';
@@ -63,7 +58,7 @@ export function BotTaskRow({
 	readonly folder?: string;
 	readonly bots?: readonly Bot[];
 	readonly tasks?: readonly BotTaskInput[];
-	readonly agents?: readonly (Omit<ModelProviderGroup, 'models'> & { readonly fallback?: string; readonly models: readonly { readonly id: string; readonly name: string; readonly thinkingLevels?: readonly CodingThinkingLevel[] }[] })[];
+	readonly agents?: readonly RunnerAgent[];
 	readonly models?: readonly ModelGroup[];
 	readonly onPick?: () => void;
 	readonly paused?: boolean;
@@ -79,15 +74,6 @@ export function BotTaskRow({
 	const category: Category = !trigger ? 'manual' : trigger.kind === 'schedule' || trigger.kind === 'start' ? 'time' : trigger.kind;
 	const set = (next: BotTrigger): void => onChange({ ...rest, trigger: next });
 	const { harness, model, effort, ...bare } = task;
-	const efforts = model ? effortLevels(models ?? [], model.providerId, model.modelId) : { levels: [] };
-	const agent = agents?.find((item) => item.id === harness?.id);
-	const thinking = codingLevels(harness?.id, agent?.models, harness?.modelId || agent?.fallback);
-	const select = 'h-8 max-w-56 gap-1.5 px-2 text-sm font-normal text-muted-foreground shadow-none hover:text-foreground [&>svg:last-child]:hidden';
-	const clear = (label: string): ReactElement => (
-		<Button type="button" variant="ghost" size="icon-sm" aria-label={label} title={label} onClick={() => onChange(bare)}>
-			<X />
-		</Button>
-	);
 	const waitable: TaskGroup[] = [
 		{ id: 'own', name: main ? t('bots.assistant.own', 'The assistant') : t('bots.waits.own', 'This bot'), tasks: tasks.flatMap(({ id, text }) => (id && id !== task.id && text.trim() ? [{ id, text }] : [])) },
 		...bots.map((bot) => ({ id: bot.id, name: bot.name, tasks: bot.tasks ?? [] })),
@@ -170,73 +156,7 @@ export function BotTaskRow({
 						{trigger?.kind === 'event' && <EventTrigger trigger={trigger} bots={bots} onChange={set} />}
 						{trigger?.kind === 'task' && <TaskTrigger trigger={trigger} groups={waitable} onChange={set} />}
 						{trigger?.kind === 'device' && <DeviceTrigger trigger={trigger} onChange={set} />}
-						{agents && (
-							<BotRow title={t('bots.taskAgent', 'Agent')} hint={harness ? undefined : t('bots.taskAgentHint', 'Pick a coding agent to run this task on it in place of the model.')}>
-								<ModelProviderSelect
-									idPrefix="bot-task"
-									providerGroups={agents.map((agent) => ({ ...agent, models: [{ id: '', name: t('bots.harnessModel', 'Default') }, ...agent.models] }))}
-									providerId={harness?.id ?? ''}
-									modelId={harness?.modelId ?? ''}
-									onChange={(id, modelId) => onChange({ ...bare, harness: { id, ...(modelId ? { modelId } : {}), ...(harness?.toolMode ? { toolMode: harness.toolMode } : {}) } })}
-									onOpen={onPick}
-									disabled={agents.length === 0}
-									inline
-									compactPopover
-									effortLevels={harness ? thinking : []}
-									effort={thinking.find((level) => level === harness?.effort)}
-									onEffortChange={(next) => harness && onChange({ ...task, harness: { ...harness, effort: thinking.find((level) => level === next) } })}
-									showFieldLabel={false}
-									buttonClassName={select}
-									labels={{ label: t('bots.taskAgent', 'Agent'), placeholder: harness?.modelId || t('bots.taskAgentNone', 'None') }}
-								/>
-								{harness && clear(t('bots.taskAgentClear', 'Remove the coding agent'))}
-							</BotRow>
-						)}
-						{models && !harness && (
-							<BotRow title={t('bots.model', 'Model')} hint={model ? undefined : main ? t('bots.assistant.modelHint', 'Runs on the model chosen for tasks.') : t('bots.taskModelHint', "Runs on the bot's model.")}>
-								<ModelProviderSelect
-									idPrefix="bot-task"
-									providerGroups={models}
-									providerId={model?.providerId ?? ''}
-									modelId={model?.modelId ?? ''}
-									onChange={(providerId, modelId) => onChange({ ...bare, ...(providerId && modelId ? { model: { providerId, modelId } } : {}) })}
-									disabled={models.length === 0}
-									inline
-									compactPopover
-									effortLevels={efforts.levels}
-									effort={effort && efforts.levels.includes(effort) ? effort : undefined}
-									defaultEffort={efforts.fallback}
-									onEffortChange={(next) => model && onChange({ ...bare, model, ...(next ? { effort: next } : {}) })}
-									showFieldLabel={false}
-									buttonClassName={select}
-									labels={{ label: t('bots.model', 'Model'), placeholder: main ? t('bots.harnessModel', 'Default') : t('bots.taskAgentBot', "The bot's") }}
-								/>
-								{model && clear(main ? t('bots.assistant.modelClear', 'Use the default model') : t('bots.taskModelClear', "Use the bot's model"))}
-							</BotRow>
-						)}
-						{agents && harness && (
-							<BotRow title={t('bots.harnessPermissions', 'Permissions')}>
-								<Select
-									value={harness.toolMode ?? 'own'}
-									onValueChange={(value) => {
-										if (!value) return;
-										const { toolMode: _toolMode, ...kept } = harness;
-										onChange({ ...task, harness: value === 'own' ? kept : { ...kept, toolMode: value as 'coding' | 'auto' } });
-									}}
-								>
-									<SelectTrigger className="w-auto" aria-label={t('bots.harnessPermissions', 'Permissions')}>
-										<SelectValue>
-											{harness.toolMode === 'auto' ? t('bots.harnessAllow', 'Allow edits and commands') : harness.toolMode === 'coding' ? t('bots.harnessAsk', 'Ask first') : t('bots.taskAgentOwn', "The agent's own")}
-										</SelectValue>
-									</SelectTrigger>
-									<SelectContent>
-										<SelectItem value="own">{t('bots.taskAgentOwn', "The agent's own")}</SelectItem>
-										<SelectItem value="coding">{t('bots.harnessAsk', 'Ask first')}</SelectItem>
-										<SelectItem value="auto">{t('bots.harnessAllow', 'Allow edits and commands')}</SelectItem>
-									</SelectContent>
-								</Select>
-							</BotRow>
-						)}
+						<RunnerRows value={{ harness, model, effort }} agents={agents} models={models} onPick={onPick} of={main ? 'assistant' : 'bot'} onChange={(next) => onChange({ ...bare, ...next })} />
 					</fieldset>
 					{trigger?.kind === 'webhook' && <WebhookTrigger botId={botId} taskId={task.id} sealed={task.hook} main={main} />}
 					{onRemove && (

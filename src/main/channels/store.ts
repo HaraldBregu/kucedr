@@ -1,4 +1,5 @@
 import type Store from 'electron-store';
+import type { ChatHarness } from '../../shared/coding_types';
 import { openStore } from '../shared/open_store';
 import { settingsLocation } from '../shared/settings_location';
 
@@ -24,6 +25,9 @@ export interface ChannelRecord {
 	without?: string[];
 	skills?: string[];
 	mcp?: string[];
+	// What answers in its chat: a model, unset the default one, or a coding agent in its place.
+	model?: { providerId: string; modelId: string };
+	harness?: ChatHarness;
 }
 
 type Channels = { channels: Record<string, ChannelRecord> };

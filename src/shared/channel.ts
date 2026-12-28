@@ -1,3 +1,5 @@
+import type { ChatHarness } from './coding_types';
+
 /** How long a link code works. */
 export const LINK_CODE_MS = 10 * 60_000;
 
@@ -41,11 +43,14 @@ export interface ChannelInfo {
 	readonly picks: ChannelPicks;
 }
 
-/** What a channel's chat runs with: the built-in tools it goes without, the skills it may load and the MCP tools it may use; unset, all. */
+/** What a channel's chat runs with: the built-in tools it goes without, the skills it may load and the MCP tools it may use; unset, all.
+ * model: the model it answers on, unset the default one; harness: the coding agent that answers in place of a model. */
 export interface ChannelPicks {
 	readonly without?: readonly string[];
 	readonly skills?: readonly string[];
 	readonly mcp?: readonly string[];
+	readonly model?: { readonly providerId: string; readonly modelId: string };
+	readonly harness?: ChatHarness;
 }
 
 export interface ChannelsState {
