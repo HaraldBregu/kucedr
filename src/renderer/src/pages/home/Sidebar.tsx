@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Briefcase, Check, ChevronRight, FolderPlus, LayoutPanelLeft, Library, ListChecks, ListFilter, MoreVertical, Pin, PinOff, Plus } from 'lucide-react';
+import { Briefcase, Check, ChevronRight, FolderPlus, LayoutPanelLeft, Library, ListChecks, ListFilter, MoreVertical, Pin, PinOff, Plus, Radio } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { SPLIT_ITEM_ACTIVE_CLASS, SPLIT_ITEM_CLASS } from '@/components/app/base/page';
 import { AppSidebarFooter } from '@/components/app/SidebarFooter';
