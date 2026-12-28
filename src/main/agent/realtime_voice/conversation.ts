@@ -1,5 +1,6 @@
 import {
 	addAssistantMessage,
+	appendRun,
 	addToolResults,
 	createSessionState,
 	init,
@@ -27,6 +28,7 @@ export interface RealtimeVoiceConversation {
 	addAssistantTranscript(transcript: string): void;
 	addToolCall(toolCall: ToolCall): void;
 	addToolResult(toolCall: ToolCall): void;
+	addUsage(providerId: string, model: string, usage: Record<string, unknown>): void;
 }
 
 interface PendingUserTurn {
@@ -125,6 +127,8 @@ export function realtimeVoiceConversationFactory(
 					if (pending.index >= turn.index) pending.index += 1;
 				}
 			},
+			addUsage: (providerId, model, usage) =>
+				appendRun(state, { type: 'model_call_end', purpose: 'voice', providerId, model, usage }),
 			addAssistantTranscript: (transcript) => {
 				addAssistantMessage(state, transcript, []);
 				capture();

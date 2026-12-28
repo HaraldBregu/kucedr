@@ -81,7 +81,7 @@ export async function readSpendReport(
 					continue;
 				}
 				if (event.type === 'model_call_end' && event.usage && typeof event.usage === 'object') {
-					const extra = event.purpose === 'compaction' || event.purpose === 'subagent' || event.purpose === 'memory' || event.purpose === 'media';
+					const extra = event.purpose === 'compaction' || event.purpose === 'subagent' || event.purpose === 'memory' || event.purpose === 'media' || event.purpose === 'voice';
 					const call: Run | undefined = extra
 						? {
 								providerId: typeof event.providerId === 'string' ? event.providerId : (run?.providerId ?? 'unknown'),

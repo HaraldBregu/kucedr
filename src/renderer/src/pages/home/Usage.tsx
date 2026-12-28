@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactElement } from 'react';
-import { Database, Gauge } from 'lucide-react';
+import { Coins, Database, Gauge } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
@@ -65,7 +65,12 @@ export function Usage({
 					<Database aria-hidden className="size-3" />
 					{tokens.toLocaleString(locale, { notation: 'compact', maximumFractionDigits: 1 })} tok
 					{session !== undefined && <span>· {t('chat.usage.hit', 'Cache hit')} {session}%</span>}
-					{credits > 0 && <span>· {t('chat.usage.credits', { count: credits, amount: credits.toLocaleString(locale) })}</span>}
+				</span>
+			)}
+			{credits > 0 && (
+				<span className="inline-flex items-center gap-1 whitespace-nowrap">
+					<Coins aria-hidden className="size-3" />
+					{t('chat.usage.credits', { count: credits, amount: credits.toLocaleString(locale) })}
 				</span>
 			)}
 			<Tooltip>

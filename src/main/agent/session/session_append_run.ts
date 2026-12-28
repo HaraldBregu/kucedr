@@ -22,7 +22,8 @@ export function appendRun(state: SessionState, entry: unknown): void {
 		entry !== null &&
 		typeof entry === 'object' &&
 		!Array.isArray(entry) &&
-		['run_finished', 'run_error'].includes(String((entry as Record<string, unknown>).type));
+		(['run_finished', 'run_error'].includes(String((entry as Record<string, unknown>).type)) ||
+			(entry as Record<string, unknown>).purpose === 'voice');
 	if (!terminal && state.runTraceBuffer.length < TRACE_BUFFER_SIZE) return;
 	ensureSession(state);
 	appendFileSync(runFilePath(state), `${state.runTraceBuffer.map(sealLine).join('\n')}\n`, 'utf8');

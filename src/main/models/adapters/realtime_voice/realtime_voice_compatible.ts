@@ -251,6 +251,7 @@ class CompatibleRealtimeVoiceConnection implements RealtimeVoiceConnection {
 			return;
 		}
 		if (event.type === 'response.done') {
+			if (event.response?.usage) this.emit({ type: 'usage', usage: event.response.usage });
 			this.responseActive = false;
 			const responseId = event.response?.id ?? this.activeResponseId;
 			this.activeResponseId = undefined;

@@ -29,6 +29,7 @@ export interface RealtimeVoiceAdapterRequest {
 export type RealtimeVoiceAdapterEvent =
 	| { type: 'response_started'; responseId: string }
 	| { type: 'response_done'; responseId: string }
+	| { type: 'usage'; usage: unknown }
 	| { type: 'input_speech_started'; itemId: string }
 	| { type: 'input_speech_stopped'; itemId: string }
 	| { type: 'user_transcript_update'; itemId: string; transcript: string }

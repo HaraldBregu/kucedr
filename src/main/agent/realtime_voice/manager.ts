@@ -21,6 +21,7 @@ import type {
 	RealtimeVoiceProviderSpec,
 } from '../../models/adapters/realtime_voice';
 import type { RealtimeVoiceConversation, RealtimeVoiceConversationFactory } from './conversation';
+import { voiceUsage } from './cost';
 import { RealtimeVoiceToolRuntime } from './tool_runtime';
 import { phrase } from '../../phrase';
 
@@ -169,7 +170,12 @@ export class RealtimeVoiceManager {
 						...active.conversation.history,
 					],
 				},
-				(event) => scoped(() => this.handleAdapterEvent(active, event)),
+				(event) =>
+					scoped(() =>
+						event.type === 'usage'
+							? active.conversation.addUsage(provider.id, model.id, voiceUsage(event.usage, model.metadata?.pricing))
+							: this.handleAdapterEvent(active, event)
+					),
 				controller.signal
 			);
 			if (
