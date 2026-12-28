@@ -85,7 +85,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 	const [undo, setUndo] = useState<{ action: 'archive' | 'delete'; ids: string[]; workspace?: string }>();
 	const undone = useRef(false);
 	const [deleted, setDeleted] = useState<string[]>([]);
-	const { current: currentWorkspace, workspaces } = useSpaces();
+	const { current: currentWorkspace, workspaces, select: selectWorkspace } = useSpaces();
 	const otherWorkspaces = workspaces.filter((workspace) => workspace.id !== currentWorkspace && !workspace.missing);
 	const workspaceItems = otherWorkspaces.map((workspace) => ({
 		id: `workspace:${workspace.id}`,
@@ -139,6 +139,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 	useEffect(() => {
 		if (!categoriesLoaded) return;
 		for (const session of sessions) {
+			if (session.workspace) continue;
 			const name = categories.find((category) => category.id === assignments[session.id])?.name ?? null;
 			if (syncedCategories.get(session.id) === name) continue;
 			syncedCategories.set(session.id, name);
@@ -382,6 +383,16 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 		window.dispatchEvent(new Event(APP_EVENTS.focusChatInput));
 	};
 
+	// A chat of another workspace opens there, so what is written in it runs in its own workspace.
+	const openElsewhere = async (id: string, workspaceId: string): Promise<void> => {
+		const workspace = workspaces.find((item) => item.id === workspaceId);
+		const name = workspaceId === DEFAULT_WORKSPACE ? t('spaces.personal') : (workspace?.name ?? workspaceId);
+		if (!(await window.win.confirmSwitch(t('activity.switchTitle', { name }), t('activity.switchDetail')))) return;
+		localStorage.setItem(scoped('chat-session-id', workspaceId), id);
+		navigate('/home');
+		void selectWorkspace(workspaceId);
+	};
+
 	const openResult = (result: AgentSessionSearchResult): void => {
 		clearSelection();
 		setSessionId(result.id);
@@ -555,6 +566,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 			return false;
 		};
 		const openMenu = (): void => {
+			if (session.workspace) return;
 			const targets = selectionTargets(session);
 			if (!isSelected) clearSelection();
 			const isBulk = targets.length > 1;
@@ -717,6 +729,10 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 						}}
 						onDragEnd={() => setDropTarget(undefined)}
 						onClick={(event) => {
+							if (session.workspace) {
+								void openElsewhere(session.id, session.workspace);
+								return;
+							}
 							if (select(event)) return;
 							setSessionId(session.id);
 							setSessionTitle?.(title, session.id);
@@ -729,7 +745,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 								openMenu();
 								return;
 							}
-							if (event.key !== 'Delete' && event.key !== 'Backspace') return;
+							if (session.workspace || (event.key !== 'Delete' && event.key !== 'Backspace')) return;
 							event.preventDefault();
 							deleteSessions(selectionTargets(session));
 						}}
@@ -754,7 +770,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 						)}
 					</button>
 				)}
-				{editingSessionId !== session.id && (
+				{editingSessionId !== session.id && !session.workspace && (
 					<div className="absolute right-1 flex bg-sidebar-accent opacity-0 group-hover/item:opacity-100 focus-within:opacity-100 before:pointer-events-none before:absolute before:inset-y-0 before:right-full before:w-6 before:bg-linear-to-l before:from-sidebar-accent before:to-transparent">
 						{!session.channel && !isTask && (
 							<Button
