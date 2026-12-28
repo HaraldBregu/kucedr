@@ -859,7 +859,6 @@ function PageContent(): ReactElement {
 			)}
 			{!pageOpen && !browserCovers && mainChat && (
 				<ChatPanel
-					messages={visibleMessages}
 					links={links}
 					coding={codingSessions}
 					previews={Boolean(chatSessionId) && previewsFor === chatSessionId}

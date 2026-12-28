@@ -13,8 +13,6 @@ import { Asset } from '../components/Asset';
 import { Entry } from '../components/Entry';
 import type { ChatLink } from '../components/links';
 import { Source } from '../components/Source';
-import type { HomeChatMessage } from '../context';
-import { ChatFacts } from './Facts';
 
 const SECTIONS: readonly { readonly id: string; readonly kinds: readonly ChatLink['kind'][] }[] = [
 	{ id: 'items', kinds: ['file', 'folder'] },
@@ -23,7 +21,6 @@ const SECTIONS: readonly { readonly id: string; readonly kinds: readonly ChatLin
 ];
 
 export const ChatPanel = memo(function ChatPanel({
-	messages,
 	links,
 	coding,
 	previews,
@@ -32,7 +29,6 @@ export const ChatPanel = memo(function ChatPanel({
 	onPreviews,
 	onOpen,
 }: {
-	readonly messages: readonly HomeChatMessage[];
 	readonly links: readonly ChatLink[];
 	readonly coding: readonly CodingActivitySession[];
 	readonly previews: boolean;
@@ -69,6 +65,7 @@ export const ChatPanel = memo(function ChatPanel({
 			}}
 		/>
 	);
+	if (links.length === 0) return null;
 	if (hidden) return slot && createPortal(toggle, slot);
 
 	const title = (sessionTitleSessionId === sessionId && sessionTitle?.trim()) || t('settings.chatHistory.untitled', 'Untitled chat');
@@ -86,9 +83,6 @@ export const ChatPanel = memo(function ChatPanel({
 				{toggle}
 			</div>
 			<div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-2.5 pb-4 [&>*]:shrink-0">
-				<BotSection id="chat-details" bare title={t('chat.panel.details', 'Details')}>
-					<ChatFacts messages={messages} />
-				</BotSection>
 				{SECTIONS.map(({ id, kinds }) => {
 					const shown = links.filter((link) => kinds.includes(link.kind));
 					if (shown.length === 0) return null;
