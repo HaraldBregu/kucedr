@@ -41,7 +41,7 @@ export function BotItem({
 			tooltip={bot.name}
 			isActive={active}
 			aria-current={active}
-			className="relative h-auto min-w-0 gap-2 rounded-lg p-1.5 data-[active=true]:font-normal group-data-[collapsible=icon]:justify-center"
+			className="relative h-auto min-w-0 gap-2 rounded-lg px-2.5 py-1.5 data-[active=true]:font-normal group-data-[collapsible=icon]:justify-center"
 			onClick={onClick}
 			onContextMenu={onContextMenu}
 		>

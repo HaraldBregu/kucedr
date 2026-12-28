@@ -1022,7 +1022,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 						</Tooltip>
 						{taskSessions.length > 0 && (
 							<CollapsibleContent className="group-data-[collapsible=icon]:hidden">
-								<nav aria-label={t('navigationBar.backgroundTasks', 'Background tasks')} className="pl-6 pt-1">
+								<nav aria-label={t('navigationBar.backgroundTasks', 'Background tasks')} className="pt-1">
 									<Rows items={taskSessions} row={renderSession} />
 								</nav>
 							</CollapsibleContent>
@@ -1051,7 +1051,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 								/>
 							</SidebarMenuButton>
 							<CollapsibleContent className="group-data-[collapsible=icon]:hidden">
-								<nav aria-label={t('settings.channels.title', 'Channels')} className="pl-6 pt-1">
+								<nav aria-label={t('settings.channels.title', 'Channels')} className="pt-1">
 									<Rows items={channelSessions} row={renderSession} />
 								</nav>
 							</CollapsibleContent>
