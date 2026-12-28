@@ -8,6 +8,7 @@ export function BotRow({
 	title,
 	hint,
 	below,
+	stack,
 	children,
 	onClick,
 	onContextMenu,
@@ -21,6 +22,7 @@ export function BotRow({
 	readonly title: ReactNode;
 	readonly hint?: ReactNode;
 	readonly below?: boolean;
+	readonly stack?: boolean;
 	readonly children?: ReactNode;
 	readonly onClick?: (event: MouseEvent) => void;
 	readonly onContextMenu?: (event: MouseEvent) => void;
@@ -55,8 +57,8 @@ export function BotRow({
 				</div>
 			) : (
 				<div className={cn('min-w-0 flex-1 border-b border-border/60 py-1.5 group-last/row:border-b-0', !dense && 'pr-3', hint && 'pb-3')}>
-					<div className="flex min-h-8 items-center gap-3">
-						<div className="min-w-0 flex-1 text-sm">{title}</div>
+					<div className={cn('flex min-h-8 items-center gap-3', stack && '@max-[320px]:flex-wrap @max-[320px]:gap-0')}>
+						<div className={cn('min-w-0 flex-1 wrap-anywhere text-sm', stack && '@max-[320px]:flex-none @max-[320px]:basis-full @max-[320px]:pt-1.5')}>{title}</div>
 						{children}
 					</div>
 					{note}

@@ -1,5 +1,5 @@
 import { useState, type ReactElement } from 'react';
-import { X } from 'lucide-react';
+import { FolderOpen, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot } from '@shared/bot';
 import { Button } from '@/components/ui/button';
@@ -36,6 +36,7 @@ export function Folder({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: 
 							.catch(fail)
 					}
 				>
+					<FolderOpen aria-hidden="true" />
 					<span className="truncate">{bot.folder ? (bot.folder.split(/[\\/]/).filter(Boolean).pop() ?? bot.folder) : t('bots.folderWorkspace', 'Workspace')}</span>
 				</Button>
 				{bot.folder && (

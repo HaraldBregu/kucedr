@@ -14,7 +14,7 @@ export function BotMemory({ id }: { readonly id: string }): ReactElement {
 	};
 	return (
 		<>
-			<div className="overflow-hidden rounded-xl bg-muted/50">
+			<div className="border-t border-sidebar-border/60">
 				<BotRow
 					icon={Brain}
 					title={<span title={t('bots.memoryHint', 'What the bot remembers from its own chats and tasks, kept apart from your main memory.')}>{t('bots.memory', 'Memory')}</span>}

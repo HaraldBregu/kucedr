@@ -7,7 +7,7 @@ import { effortLevels } from '@/pages/home/effort/levels';
 import { modelGroups, type ModelGroup } from '@/pages/home/groups';
 import { CUSTOM_PROVIDER_ID } from '@shared/providers/custom';
 
-const BUTTON = 'h-8 max-w-full gap-1.5 px-2 text-sm font-normal text-muted-foreground shadow-none hover:text-foreground [&>svg:last-child]:hidden';
+const BUTTON = 'h-8 w-full max-w-full gap-1.5 px-2 text-sm font-normal text-muted-foreground shadow-none hover:text-foreground';
 
 // The model the bot answers through, with its effort, changed in place and saved at once. A coding agent is picked per chat,
 // in the chat's own list, not here.

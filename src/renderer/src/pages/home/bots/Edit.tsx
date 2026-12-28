@@ -452,9 +452,149 @@ export function BotEdit({
 				</PromptFolders>
 		</>
 	);
+	const settings = (
+		<div className={inline ? '@container' : 'shrink-0 overflow-hidden rounded-xl bg-muted/50'}>
+			<BotRow stack={inline} icon={Cpu} title={t('bots.model', 'Model')}>
+				<ModelProviderSelect
+					idPrefix="bot"
+					providerGroups={groups}
+					providerId={model.providerId}
+					modelId={model.modelId}
+					onChange={(providerId, modelId) => {
+						touch(ENGINE);
+						setChosen(true);
+						setModel({ providerId, modelId });
+					}}
+					disabled={groups.length === 0}
+					inline
+					compactPopover
+					effortLevels={efforts.levels}
+					effort={effort && efforts.levels.includes(effort) ? effort : undefined}
+					defaultEffort={efforts.fallback}
+					onEffortChange={(next) => {
+						setEffort(next);
+						touch(['effort']);
+					}}
+					showFieldLabel={false}
+					buttonClassName={inline ? 'h-8 min-w-0 max-w-full gap-1.5 px-2 text-sm font-normal text-muted-foreground hover:text-foreground @[320px]:max-w-[55%]' : 'h-8 max-w-56 gap-1.5 px-2 text-sm font-normal text-muted-foreground shadow-none hover:text-foreground [&>svg:last-child]:hidden'}
+					labels={{ label: t('bots.model', 'Model') }}
+				/>
+			</BotRow>
+			<BotRow stack={inline} icon={Mic} title={<span title={t('bots.transcriptionHint', "Writes down what you dictate in the bot's chats.")}>{t('bots.transcription', 'Transcription model')}</span>}>
+				<ModelProviderSelect
+					idPrefix="bot-transcription"
+					providerGroups={speech}
+					providerId={transcription.providerId}
+					modelId={transcription.modelId}
+					onChange={(providerId, modelId) => {
+						setTranscription({ providerId, modelId });
+						touch(['transcription']);
+					}}
+					disabled={speech.length === 0}
+					inline
+					compactPopover
+					showFieldLabel={false}
+					buttonClassName={inline ? 'h-8 min-w-0 max-w-full gap-1.5 px-2 text-sm font-normal text-muted-foreground hover:text-foreground @[320px]:max-w-[55%]' : 'h-8 max-w-56 gap-1.5 px-2 text-sm font-normal text-muted-foreground shadow-none hover:text-foreground [&>svg:last-child]:hidden'}
+					labels={{ label: t('bots.transcription', 'Transcription model'), placeholder: t('bots.harnessModel', 'Default') }}
+				/>
+			</BotRow>
+			<BotRow stack={inline} icon={Folder} title={<span title={t('bots.folderHint', 'The folder the bot works in. Without one it works in the workspace files.')}>{t('bots.folder', 'Folder')}</span>}>
+				<Button
+					type="button"
+					variant="ghost"
+					size="sm"
+					title={folder || undefined}
+					className={cn('min-w-0 font-normal text-muted-foreground', inline ? 'max-w-full @[320px]:max-w-[55%]' : 'max-w-56')}
+					onClick={() =>
+						void window.bots
+							.directory(workspace?.folder)
+							.then((picked) => {
+								if (!picked) return;
+								setFolder(picked);
+								touch(['folder']);
+							})
+							.catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)))
+					}
+				>
+					<span className="truncate">{folder ? folder.split(/[\\/]/).filter(Boolean).pop() ?? folder : t('bots.folderWorkspace', 'Workspace')}</span>
+				</Button>
+				{folder && (
+					<Button type="button" variant="ghost" size="icon-sm" aria-label={t('bots.folderClear', 'Use the workspace')} title={t('bots.folderClear', 'Use the workspace')} onClick={() => {
+						setFolder('');
+						touch(['folder']);
+					}}>
+						<X />
+					</Button>
+				)}
+			</BotRow>
+			<BotRow icon={Puzzle} title={t('bots.skills', 'Skills')}>
+				<Picker
+					label={t('bots.skills', 'Skills')}
+					search={8}
+					groups={[{ title: t('bots.skills', 'Skills'), items: installed.map((skill) => ({ id: skill.name, label: skill.name, description: skill.description })) }]}
+					selected={skills ?? installed.map((skill) => skill.name)}
+					onToggle={(names, on) => {
+						setSkills((current = installed.map((skill) => skill.name)) => (on ? [...new Set([...current, ...names])] : current.filter((name) => !names.includes(name))));
+						touch(['skills']);
+					}}
+				/>
+			</BotRow>
+			<BotRow icon={Wrench} title={t('bots.tools', 'Tools')}>
+				<Picker
+					label={t('bots.tools', 'Tools')}
+					groups={BOT_TOOL_GROUPS.map((group) => ({
+						title: t(`agentTools.groups.${group.titleKey}`, { defaultValue: group.titleKey.charAt(0).toUpperCase() + group.titleKey.slice(1) }),
+						icon: group.icon,
+						items: group.tools.map(([label, id, description]) => ({
+							id,
+							label: t(`agentTools.names.${label}`, { defaultValue: label }),
+							description: description && t(`agentTools.descriptions.${id}`, { defaultValue: description }),
+						})),
+					}))}
+					selected={BOT_TOOL_GROUPS.flatMap((group) => group.tools.map(([, id]) => id)).filter(on)}
+					onToggle={(ids, enabled) => {
+						toggle(ids, enabled);
+						touch(['tools', 'toolsAsk']);
+					}}
+				/>
+			</BotRow>
+			{servers.length > 0 && (
+				<BotRow icon={Network} title={<span title={t('bots.mcpHint', 'The MCP tools the bot may use. It has none unless you pick them here.')}>{t('bots.mcp', 'MCP tools')}</span>}>
+					<Picker
+						label={t('bots.mcp', 'MCP tools')}
+						groups={servers}
+						selected={mcp}
+						onToggle={(ids, enabled) => {
+							setMcp((current) => (enabled ? [...new Set([...current, ...ids])] : current.filter((id) => !ids.includes(id))));
+							touch(['mcp']);
+						}}
+					/>
+				</BotRow>
+			)}
+			<BotRow icon={Shield} title={<span title={t('bots.toolsAskHint', 'In a chat with you the bot asks before using these. When it works in the background nobody can answer, so it uses them without asking.')}>{t('bots.toolsAsk', 'Ask first')}</span>}>
+				<Picker
+					label={t('bots.toolsAsk', 'Ask first')}
+					groups={BOT_TOOL_GROUPS.map((group) => ({
+						title: t(`agentTools.groups.${group.titleKey}`, { defaultValue: group.titleKey.charAt(0).toUpperCase() + group.titleKey.slice(1) }),
+						icon: group.icon,
+						items: group.tools.filter(([, id]) => on(id)).map(([label, id, description]) => ({
+							id,
+							label: t(`agentTools.names.${label}`, { defaultValue: label }),
+							description: description && t(`agentTools.descriptions.${id}`, { defaultValue: description }),
+						})),
+					})).filter((group) => group.items.length > 0)}
+					selected={toolsAsk.filter(on)}
+					onToggle={(ids, ask) => {
+						setToolsAsk((current) => (ask ? [...new Set([...current, ...ids])] : current.filter((id) => !ids.includes(id))));
+						touch(['toolsAsk']);
+					}}
+				/>
+			</BotRow>
+		</div>
+	);
 	const form = (
-		<div className={inline ? 'flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-2.5 pb-4 [&>*]:shrink-0' : '-mx-4 flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-4 py-1'}>
-			<div className="flex flex-col gap-2 rounded-xl bg-muted/50 p-3">
+		<div className={inline ? 'flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-2.5 pb-4 [&>*]:shrink-0' : '-mx-4 flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-4 py-1'}>
+			<div className={cn('flex flex-col gap-2', inline ? 'px-2' : 'rounded-xl bg-muted/50 p-3')}>
 				<div className={inline ? 'flex items-center gap-3' : 'mb-2 flex items-start justify-between gap-3'}>
 					<Popover>
 						<PopoverTrigger asChild>
@@ -462,7 +602,7 @@ export function BotEdit({
 								type="button"
 								aria-label={t('bots.editAvatar', 'Edit avatar')}
 								title={t('bots.editAvatar', 'Edit avatar')}
-								className="group/avatar relative flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl outline-none transition-shadow hover:ring-2 hover:ring-foreground/20 focus-visible:ring-2 focus-visible:ring-ring"
+								className={cn(inline ? 'size-10' : 'size-16', 'group/avatar relative flex shrink-0 items-center justify-center overflow-hidden rounded-xl outline-none transition-shadow hover:ring-2 hover:ring-foreground/20 focus-visible:ring-2 focus-visible:ring-ring')}
 							>
 								{avatar && <BotAvatarView avatar={avatar} className="size-full" />}
 								<span className="absolute inset-0 flex items-center justify-center bg-black/50 text-white opacity-0 transition-opacity group-hover/avatar:opacity-100 group-focus-visible/avatar:opacity-100">
@@ -584,8 +724,8 @@ export function BotEdit({
 							className="flex min-w-0 flex-1 items-center gap-2 rounded-lg p-1 text-left outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
 						>
 							<span className="flex min-w-0 flex-1 flex-col gap-1">
-								<span className="truncate text-lg font-medium">{unnamed ? bot?.name : name}</span>
-								{detail && <span className="truncate text-base text-muted-foreground">{detail}</span>}
+								<span className="truncate text-sm font-medium">{unnamed ? bot?.name : name}</span>
+								{detail && <span className="truncate text-xs text-muted-foreground">{detail}</span>}
 							</span>
 							<ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
 						</button>
@@ -599,7 +739,7 @@ export function BotEdit({
 							onClick={() => setPage('about')}
 							className="-m-1 rounded-lg p-1 text-left outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
 						>
-							<span className="line-clamp-4 whitespace-pre-line text-sm text-muted-foreground">{description}</span>
+							<span className="line-clamp-2 wrap-anywhere whitespace-pre-line text-xs text-muted-foreground">{description}</span>
 						</button>
 					)
 				) : (
@@ -607,147 +747,21 @@ export function BotEdit({
 				)}
 			</div>
 			{top}
-			<div className="shrink-0 overflow-hidden rounded-xl bg-muted/50">
-				<BotRow icon={Cpu} title={t('bots.model', 'Model')}>
-					<ModelProviderSelect
-						idPrefix="bot"
-						providerGroups={groups}
-						providerId={model.providerId}
-						modelId={model.modelId}
-						onChange={(providerId, modelId) => {
-							touch(ENGINE);
-							setChosen(true);
-							setModel({ providerId, modelId });
-						}}
-						disabled={groups.length === 0}
-						inline
-						compactPopover
-						effortLevels={efforts.levels}
-						effort={effort && efforts.levels.includes(effort) ? effort : undefined}
-						defaultEffort={efforts.fallback}
-						onEffortChange={(next) => {
-							setEffort(next);
-							touch(['effort']);
-						}}
-						showFieldLabel={false}
-						buttonClassName="h-8 max-w-56 gap-1.5 px-2 text-sm font-normal text-muted-foreground shadow-none hover:text-foreground [&>svg:last-child]:hidden"
-						labels={{ label: t('bots.model', 'Model') }}
-					/>
-				</BotRow>
-				<BotRow icon={Mic} title={<span title={t('bots.transcriptionHint', "Writes down what you dictate in the bot's chats.")}>{t('bots.transcription', 'Transcription model')}</span>}>
-					<ModelProviderSelect
-						idPrefix="bot-transcription"
-						providerGroups={speech}
-						providerId={transcription.providerId}
-						modelId={transcription.modelId}
-						onChange={(providerId, modelId) => {
-							setTranscription({ providerId, modelId });
-							touch(['transcription']);
-						}}
-						disabled={speech.length === 0}
-						inline
-						compactPopover
-						showFieldLabel={false}
-						buttonClassName="h-8 max-w-56 gap-1.5 px-2 text-sm font-normal text-muted-foreground shadow-none hover:text-foreground [&>svg:last-child]:hidden"
-						labels={{ label: t('bots.transcription', 'Transcription model'), placeholder: t('bots.harnessModel', 'Default') }}
-					/>
-				</BotRow>
-				<BotRow icon={Folder} title={<span title={t('bots.folderHint', 'The folder the bot works in. Without one it works in the workspace files.')}>{t('bots.folder', 'Folder')}</span>}>
-					<Button
-						type="button"
-						variant="ghost"
-						size="sm"
-						title={folder || undefined}
-						className="max-w-56 font-normal text-muted-foreground"
-						onClick={() =>
-							void window.bots
-								.directory(workspace?.folder)
-								.then((picked) => {
-									if (!picked) return;
-									setFolder(picked);
-									touch(['folder']);
-								})
-								.catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)))
-						}
-					>
-						<span className="truncate">{folder ? folder.split(/[\\/]/).filter(Boolean).pop() ?? folder : t('bots.folderWorkspace', 'Workspace')}</span>
-					</Button>
-					{folder && (
-						<Button type="button" variant="ghost" size="icon-sm" aria-label={t('bots.folderClear', 'Use the workspace')} title={t('bots.folderClear', 'Use the workspace')} onClick={() => {
-							setFolder('');
-							touch(['folder']);
-						}}>
-							<X />
+			{!inline && settings}
+			{tasks.length ? (
+				<BotSection
+					id="tasks"
+					dense={inline}
+					count={inline ? tasks.length : undefined}
+					onContextMenu={tasksMenu}
+					title={t('bots.backgroundTasks', 'Background tasks')}
+					action={inline && (
+						<Button type="button" variant="ghost" size="icon-sm" aria-label={t('bots.addTask', 'Add a background task')} title={t('bots.addTask', 'Add a background task')} onClick={newTask}>
+							<Plus />
 						</Button>
 					)}
-				</BotRow>
-				<BotRow icon={Puzzle} title={t('bots.skills', 'Skills')}>
-					<Picker
-						label={t('bots.skills', 'Skills')}
-						search={8}
-						groups={[{ title: t('bots.skills', 'Skills'), items: installed.map((skill) => ({ id: skill.name, label: skill.name, description: skill.description })) }]}
-						selected={skills ?? installed.map((skill) => skill.name)}
-						onToggle={(names, on) => {
-							setSkills((current = installed.map((skill) => skill.name)) => (on ? [...new Set([...current, ...names])] : current.filter((name) => !names.includes(name))));
-							touch(['skills']);
-						}}
-					/>
-				</BotRow>
-				<BotRow icon={Wrench} title={t('bots.tools', 'Tools')}>
-					<Picker
-						label={t('bots.tools', 'Tools')}
-						groups={BOT_TOOL_GROUPS.map((group) => ({
-							title: t(`agentTools.groups.${group.titleKey}`, { defaultValue: group.titleKey.charAt(0).toUpperCase() + group.titleKey.slice(1) }),
-							icon: group.icon,
-							items: group.tools.map(([label, id, description]) => ({
-								id,
-								label: t(`agentTools.names.${label}`, { defaultValue: label }),
-								description: description && t(`agentTools.descriptions.${id}`, { defaultValue: description }),
-							})),
-						}))}
-						selected={BOT_TOOL_GROUPS.flatMap((group) => group.tools.map(([, id]) => id)).filter(on)}
-						onToggle={(ids, enabled) => {
-							toggle(ids, enabled);
-							touch(['tools', 'toolsAsk']);
-						}}
-					/>
-				</BotRow>
-				{servers.length > 0 && (
-					<BotRow icon={Network} title={<span title={t('bots.mcpHint', 'The MCP tools the bot may use. It has none unless you pick them here.')}>{t('bots.mcp', 'MCP tools')}</span>}>
-						<Picker
-							label={t('bots.mcp', 'MCP tools')}
-							groups={servers}
-							selected={mcp}
-							onToggle={(ids, enabled) => {
-								setMcp((current) => (enabled ? [...new Set([...current, ...ids])] : current.filter((id) => !ids.includes(id))));
-								touch(['mcp']);
-							}}
-						/>
-					</BotRow>
-				)}
-				<BotRow icon={Shield} title={<span title={t('bots.toolsAskHint', 'In a chat with you the bot asks before using these. When it works in the background nobody can answer, so it uses them without asking.')}>{t('bots.toolsAsk', 'Ask first')}</span>}>
-					<Picker
-						label={t('bots.toolsAsk', 'Ask first')}
-						groups={BOT_TOOL_GROUPS.map((group) => ({
-							title: t(`agentTools.groups.${group.titleKey}`, { defaultValue: group.titleKey.charAt(0).toUpperCase() + group.titleKey.slice(1) }),
-							icon: group.icon,
-							items: group.tools.filter(([, id]) => on(id)).map(([label, id, description]) => ({
-								id,
-								label: t(`agentTools.names.${label}`, { defaultValue: label }),
-								description: description && t(`agentTools.descriptions.${id}`, { defaultValue: description }),
-							})),
-						})).filter((group) => group.items.length > 0)}
-						selected={toolsAsk.filter(on)}
-						onToggle={(ids, ask) => {
-							setToolsAsk((current) => (ask ? [...new Set([...current, ...ids])] : current.filter((id) => !ids.includes(id))));
-							touch(['toolsAsk']);
-						}}
-					/>
-				</BotRow>
-			</div>
-			{tasks.length ? (
-				<BotSection id="tasks" onContextMenu={tasksMenu} title={t('bots.backgroundTasks', 'Background tasks')}>
-					<div className="border-b border-border/60">
+				>
+					<div className={inline ? 'divide-y divide-sidebar-border/60' : 'border-b border-border/60'}>
 						{tasks.map((task) => (
 							<BotTaskRow
 								key={task.id}
@@ -765,8 +779,12 @@ export function BotEdit({
 							/>
 						))}
 					</div>
-					{addRow}
+					{!inline && addRow}
 				</BotSection>
+			) : inline ? (
+				<Button type="button" variant="ghost" className="h-auto justify-start whitespace-normal text-left" onClick={newTask}>
+					<Plus />{t('bots.addTask', 'Add a background task')}
+				</Button>
 			) : (
 				<div className="overflow-hidden rounded-xl bg-muted/50">{addRow}</div>
 			)}
@@ -789,7 +807,12 @@ export function BotEdit({
 					</DialogContent>
 				</Dialog>
 			)}
-			{inline && bot && <BotMemory id={bot.id} />}
+			{inline && (
+				<BotSection id="bot-settings" dense title={t('settings.title', 'Settings')}>
+					{settings}
+					{bot && <BotMemory id={bot.id} />}
+				</BotSection>
+			)}
 			{children}
 			{error && (
 				<p role="alert" className="text-sm text-destructive">
@@ -843,7 +866,7 @@ export function BotEdit({
 				{page === 'task' && draft ? (
 					<div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-2.5 pt-2 pb-4">
 						<p className="px-3 text-sm text-muted-foreground">{ownHint}</p>
-						<div className="overflow-hidden rounded-xl bg-muted/50">
+						<div className="shrink-0">
 							<BotTaskRow task={draft} folder={folder || workspace?.folder} bots={others} tasks={tasks} agents={offered(draft.harness?.id)} models={groups} onPick={ask} onChange={setDraft} />
 						</div>
 						<div className="flex justify-end gap-2">
@@ -863,7 +886,7 @@ export function BotEdit({
 				) : opened ? (
 					<div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-2.5 pt-2 pb-4">
 						<p className="px-3 text-sm text-muted-foreground">{ownHint}</p>
-						<div className="overflow-hidden rounded-xl bg-muted/50">
+						<div className="shrink-0">
 							<BotTaskRow key={opened.id} task={opened} botId={bot?.id} folder={folder || workspace?.folder} bots={others} tasks={tasks} agents={offered(opened.harness?.id)} models={groups} onPick={ask} onChange={changeTask} />
 						</div>
 						<div className="overflow-hidden rounded-xl bg-muted/50">

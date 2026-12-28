@@ -316,7 +316,7 @@ export const BotPanel = memo(function BotPanel({
 				toolbar={toggle}
 				top={
 					<>
-					<div className="overflow-hidden rounded-xl bg-muted/50">
+					<div className="border-b border-sidebar-border/60">
 						<BotPause bot={bot} chats={chats} />
 					</div>
 					{waiting.length > 0 && (
@@ -326,7 +326,7 @@ export const BotPanel = memo(function BotPanel({
 					)}
 					<BotSection
 						id="chats"
-						bare
+						dense
 						onContextMenu={(event) => {
 							event.preventDefault();
 							openBotListMenu({
@@ -339,6 +339,7 @@ export const BotPanel = memo(function BotPanel({
 								onDelete: remove,
 							});
 						}}
+						count={chats.length}
 						title={sessionsTitle}
 						action={
 							<>
@@ -369,7 +370,7 @@ export const BotPanel = memo(function BotPanel({
 					</>
 				}
 			>
-				<div className="overflow-hidden rounded-xl bg-muted/50">
+				<div className="border-t border-sidebar-border/60">
 					<BotRow
 						title={<span className="text-destructive">{t('bots.delete', 'Delete bot')}</span>}
 						onClick={() =>

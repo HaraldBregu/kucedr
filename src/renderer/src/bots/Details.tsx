@@ -26,7 +26,8 @@ import { PauseToggle } from '@/pages/home/bots/Toggle';
 import { pausable } from '@/pages/home/bots/pausable';
 import { useChatSelection } from '@/pages/home/bots/selection';
 import { newChat } from '@/pages/home/bots/start';
-import { describeTrigger } from '@/pages/home/bots/triggers/describe';
+import { TaskSummary } from '@/pages/home/bots/Summary';
+import { taskPaused } from '@shared/bot_paused';
 import { Engine } from './Engine';
 import { Folder } from './Folder';
 import { useWorkspaces } from './spaces';
@@ -168,11 +169,11 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 					window.addEventListener('pointercancel', stop);
 				}}
 			/>
-			<div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-3 py-3">
+			<div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 py-3 [&>*]:shrink-0">
 				<div className="flex items-start gap-2">
 					<BotAvatarView avatar={bot.avatar} className="size-8 shrink-0" />
-					<div className="min-w-0 flex-1 space-y-0.5 break-words">
-						<h2 className="text-xs font-medium text-sidebar-foreground">{bot.name}</h2>
+					<div className="min-w-0 flex-1 space-y-0.5 wrap-anywhere">
+						<h2 className="text-sm font-medium text-sidebar-foreground">{bot.name}</h2>
 						{bot.detail?.trim() && <p className="text-xs text-muted-foreground">{bot.detail.trim()}</p>}
 					</div>
 				</div>
@@ -180,10 +181,10 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 					<BotPause dense bot={bot} chats={chats} />
 				</div>
 				{/* Label over value: side by side they overlap in a sidebar this narrow. */}
-				<div className="grid shrink-0 gap-3">
+				<div className="grid shrink-0 gap-2 border-y border-sidebar-border/60 py-3">
 					<div className="min-w-0">
 						<div className="text-xs text-muted-foreground">{t('bots.workspace', 'Workspace')}</div>
-						<div className="text-sm break-words">
+						<div className="text-sm wrap-anywhere">
 							{workspace === DEFAULT_WORKSPACE ? t('spaces.personal') : (workspaces.find((item) => item.id === workspace)?.name ?? workspace)}
 						</div>
 					</div>
@@ -192,6 +193,7 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 				</div>
 				<BotSection
 					id="chats"
+					count={chats.length}
 					dense
 					onContextMenu={openListMenu}
 					title={t('bots.chatList', 'Chats')}
@@ -327,10 +329,10 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 					)}
 				</BotSection>
 				{bot.tasks && bot.tasks.length > 0 && (
-					<BotSection id="tasks" dense title={t('bots.backgroundTasks', 'Background tasks')}>
+					<BotSection id="tasks" count={bot.tasks.length} dense title={t('bots.backgroundTasks', 'Background tasks')}>
 						{/* ponytail: no bot list here, so a task started by another bot reads "another bot", not its name */}
 						{bot.tasks.map((task) => (
-							<BotRow dense key={task.id} title={<span className="line-clamp-2">{task.text}</span>} hint={describeTrigger(task.trigger, [], t, bot.tasks)} />
+							<TaskSummary key={task.id} task={task} tasks={bot.tasks ?? []} paused={Boolean(task.trigger && taskPaused(bot.runs, task.id))} />
 						))}
 					</BotSection>
 				)}

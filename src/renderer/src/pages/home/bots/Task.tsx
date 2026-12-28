@@ -1,5 +1,5 @@
 import { useState, type ReactElement } from 'react';
-import { Bot as BotIcon, ChevronDown, ChevronRight, Clock, Folder, Globe, Hand, Laptop, ListTodo, Webhook, X } from 'lucide-react';
+import { Bot as BotIcon, ChevronDown, Clock, Folder, Globe, Hand, Laptop, ListTodo, Webhook, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { BOT_TASK_MAX, type Bot, type BotTaskInput, type BotTrigger } from '@shared/bot';
 import { BOT_PAUSE_AFTER } from '@shared/bot_paused';
@@ -13,6 +13,7 @@ import { cn } from '@/lib/utils';
 import { codingLevels } from '../effort/coding';
 import { effortLevels } from '../effort/levels';
 import type { ModelGroup } from '../groups';
+import { TaskSummary } from './Summary';
 import { BotRow } from './Row';
 import { DeviceTrigger } from './triggers/Device';
 import { EventTrigger } from './triggers/Event';
@@ -100,6 +101,7 @@ export function BotTaskRow({
 		{ id: 'task', icon: ListTodo, label: t('bots.category.task', 'Another task') },
 		{ id: 'device', icon: Laptop, label: t('bots.category.device', 'Computer') },
 	] as const;
+	if (onOpen) return <TaskSummary task={task} tasks={tasks} bots={bots} paused={paused} onOpen={onOpen} />;
 	return (
 		<>
 			{onRemove && (
@@ -110,17 +112,13 @@ export function BotTaskRow({
 							? t('bots.taskPaused', { count: BOT_PAUSE_AFTER, defaultValue: 'Paused after {{count}} failed runs in a row. Run it now from the bot to start it again.' })
 							: describeTrigger(trigger, bots, t, tasks)
 					}
-					onClick={onOpen ?? (() => setOpen(!open))}
-					expanded={onOpen ? undefined : open}
+					onClick={() => setOpen(!open)}
+					expanded={open}
 				>
-					{onOpen ? (
-						<ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-					) : (
-						<ChevronDown className={cn('size-4 shrink-0 text-muted-foreground transition-transform', !open && '-rotate-90')} aria-hidden="true" />
-					)}
+					<ChevronDown className={cn('size-4 shrink-0 text-muted-foreground transition-transform', !open && '-rotate-90')} aria-hidden="true" />
 				</BotRow>
 			)}
-			{open && !onOpen && (
+			{open && (
 				<>
 					{/* The border stands in for the one a last row leaves out, when rows follow the fieldset. */}
 					<fieldset className={cn((onRemove || trigger?.kind === 'webhook') && 'border-b border-border/60')}>

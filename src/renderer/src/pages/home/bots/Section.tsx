@@ -4,30 +4,25 @@ import { cn } from '@/lib/utils';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 
 // A titled card of bot settings rows; the title folds it away, remembered by id. Dense: no card and no side padding, for the bots window sidebar.
-export function BotSection({ id, title, action, dense, bare, onContextMenu, children }: { readonly id: string; readonly title: ReactNode; readonly action?: ReactNode; readonly dense?: boolean; readonly bare?: boolean; readonly onContextMenu?: (event: MouseEvent) => void; readonly children: ReactNode }): ReactElement {
+export function BotSection({ id, title, count, action, dense, bare, onContextMenu, children }: { readonly id: string; readonly title: ReactNode; readonly count?: number; readonly action?: ReactNode; readonly dense?: boolean; readonly bare?: boolean; readonly onContextMenu?: (event: MouseEvent) => void; readonly children: ReactNode }): ReactElement {
 	return (
 		<Collapsible
 			defaultOpen={localStorage.getItem(`bot-section-${id}`) !== '0'}
 			onOpenChange={(open) => localStorage.setItem(`bot-section-${id}`, open ? '1' : '0')}
 			render={<section className="flex flex-col" />}
 		>
-			{/* ponytail: not a native button, so the form's disabled fieldset does not stop folding. */}
-			<CollapsibleTrigger
-				nativeButton={false}
-				render={<h3 />}
-				onContextMenu={onContextMenu}
-				className={cn('group/section flex h-8 cursor-default items-center justify-between rounded-md text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring', !dense && 'px-3')}
-			>
-				{title}
-				<span className="flex items-center gap-1">
-					{action && (
-						<span onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
-							{action}
-						</span>
-					)}
-					<ChevronDown className="size-4 -rotate-90 transition-transform group-data-[panel-open]/section:rotate-0" aria-hidden="true" />
-				</span>
-			</CollapsibleTrigger>
+			<div className={cn('flex items-center gap-1', !dense && 'px-3')} onContextMenu={onContextMenu}>
+				<CollapsibleTrigger
+					nativeButton={false}
+					render={<h3 />}
+					className="group/section flex min-h-8 min-w-0 flex-1 cursor-default items-center gap-1.5 rounded-md text-left text-sm font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+				>
+					<ChevronDown className="size-3.5 shrink-0 -rotate-90 transition-transform group-data-[panel-open]/section:rotate-0" aria-hidden="true" />
+					{title}
+					{count !== undefined && <span className="text-xs font-normal tabular-nums">{count}</span>}
+				</CollapsibleTrigger>
+				{action}
+			</div>
 			<CollapsibleContent>
 				<div className={cn(!dense && !bare && 'overflow-hidden rounded-xl bg-muted/50')}>{children}</div>
 			</CollapsibleContent>
