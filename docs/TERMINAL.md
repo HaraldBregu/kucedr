@@ -214,10 +214,10 @@ cross-platform artifacts cannot be fully validated from one host OS.
   replay in its modes (alternate screen, cursor, mouse), and takes this window's size.
 - Open an old terminal of a bot, which starts its program again, type nothing and leave it: the
   program ends.
-- Kill the app while a bot's terminal and a bot on a coding agent work, wait until they are done, and
+- Kill the app while a bot's terminal and a bot's chat on a coding agent work, wait until they are done, and
   open it again: both replies are in their chats once, and `kucedr-agents` ends after the next quit.
 - Do the same while one waits for a permission: it shows under Needs you, and goes on once answered.
-- Have a bot on a model and one on a coding agent, set to ask first, open a terminal on each program: it
+- Have a bot open a terminal on each program, from a chat on its model and from one on a coding agent set to ask first: it
   changes a file and runs a command without asking, and the result comes back in the chat that opened it.
 - Quit while bots work: Keep running hides the app and quits it when they are done; Quit anyway leaves
   no program or worker behind. Do the same while the assistant replies, a scheduled task runs and a

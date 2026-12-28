@@ -22,7 +22,7 @@ Kucedr provides:
 
 - Persistent, streaming conversations with multiple local chat sessions.
 - An agent loop that can use files, patches, commands, long-running processes, the web, a browser, the desktop, skills, MCP tools, media generation, schedules, and one-level subagents, with relevant memory supplied automatically to chat and voice.
-- Bots with their own instructions, tools, memory and background tasks, on a model or on a coding agent.
+- Bots with their own instructions, tools, memory and background tasks. Each chat of a bot answers through the bot's model, or through a coding agent named when the chat starts.
 - Image and PDF attachments for multimodal requests, live or recorded dictation, realtime voice, and text-to-speech playback.
 - Independent provider and model selection for chat, transcription, speech, image, video, audio, memory, compaction, and scheduled work.
 - Plugins that add model providers, search services, MCP servers, skills, apps, scripts, themes, and channels.
@@ -348,9 +348,11 @@ The standalone memory module stores `settings.json`, consolidated `MEMORY.md`, a
 
 ### Bots
 
-A bot is an assistant with its own name, instructions, tools, skills, and memory. It answers with a model, a realtime voice
-model, or a coding agent (Claude Code, Codex, Cline, OpenCode, or Pi, set up in **Settings › Coding**), in a chat or in the
-agent's own program in a terminal. The user chats with it from the Home sidebar, and the main agent and other bots can hand it
+A bot is an assistant with its own name, instructions, tools, skills, and memory. Bots have no type: a bot answers with its
+model or a realtime voice model, and any one chat of it can run on a coding agent instead (Claude Code, Codex, Cline, OpenCode,
+or Pi, set up in **Settings › Coding**), in a chat or in the agent's own program in a terminal. The main agent starts such a chat
+when asked to ("start adam on this task with Cline"), a background task can name a coding agent, and the user picks one in the
+model list of the chat. A plain message runs on the bot's model. The user chats with it from the Home sidebar, and the main agent and other bots can hand it
 work. By default it works in the workspace; it can be given another folder.
 
 In a terminal, a bot on Claude Code can run on any model that the user's own Claude Code offers. Its **Ultracode** switch lets it
