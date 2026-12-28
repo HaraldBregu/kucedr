@@ -3364,6 +3364,7 @@
 		},
 		"sources": { "title": "Sources", "show": "Show sources", "loadPreviews": "Load previews", "search": "Search sources", "filter": "Filter", "web": "Web", "files": "Files" },
 		"coding": { "title": "Coding", "loading": "Loading…", "empty": "No messages yet.", "instruction": "Instruction", "running": "running", "succeeded": "done", "failed": "failed", "approved": "allowed", "denied": "denied", "cancelled": "cancelled", "pause": "Pause", "resume": "Continue", "usage": "{{tokens}} tokens, billed externally", "usageCost": "{{tokens}} tokens, about {{cost}} by its own estimate, billed externally" },
+		"panel": { "toggle": "Toggle chat sidebar", "resize": "Resize chat sidebar", "details": "Details", "items": "Items", "library": "Library", "links": "Links", "started": "Started", "updated": "Last message", "messages": "Messages", "models_one": "Model", "models_other": "Models" },
 		"hidden": {
 			"label": "Hidden from the model",
 			"description": "The model sees placeholders for these values when this chat is sent:",

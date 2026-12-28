@@ -3364,6 +3364,7 @@
 		},
 		"sources": { "title": "Fonti", "show": "Mostra fonti", "loadPreviews": "Carica anteprime", "search": "Cerca fonti", "filter": "Filtra", "web": "Web", "files": "File" },
 		"coding": { "title": "Coding", "loading": "Caricamento…", "empty": "Ancora nessun messaggio.", "instruction": "Istruzione", "running": "in corso", "succeeded": "fatto", "failed": "non riuscito", "approved": "consentito", "denied": "negato", "cancelled": "annullato", "pause": "Pausa", "resume": "Continua", "usage": "{{tokens}} token, fatturati esternamente", "usageCost": "{{tokens}} token, circa {{cost}} secondo la sua stima, fatturati esternamente" },
+		"panel": { "toggle": "Mostra/nascondi barra laterale della chat", "resize": "Ridimensiona barra laterale della chat", "details": "Dettagli", "items": "Elementi", "library": "Libreria", "links": "Link", "started": "Iniziata", "updated": "Ultimo messaggio", "messages": "Messaggi", "models_one": "Modello", "models_other": "Modelli" },
 		"hidden": {
 			"label": "Nascosto al modello",
 			"description": "Il modello vede segnaposto per questi valori quando la chat viene inviata:",
