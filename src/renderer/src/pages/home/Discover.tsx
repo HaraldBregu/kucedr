@@ -35,7 +35,7 @@ export function Discover(): ReactElement {
 				if (!active) return;
 				setSessions(
 					items
-						.filter((item) => !item.archived)
+						.filter((item) => !item.archived && !item.channel)
 						.sort((a, b) => (b.updatedAtMs ?? b.createdAtMs) - (a.updatedAtMs ?? a.createdAtMs))
 						.slice(0, 8)
 				);
