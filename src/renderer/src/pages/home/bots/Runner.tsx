@@ -51,7 +51,7 @@ export function RunnerRows({
 		<>
 			{agents && (
 				<BotRow
-					title={t('bots.taskAgent', 'Agent')}
+					title={t('bots.typeHarness', 'Harness')}
 					hint={harness ? undefined : of === 'channel' ? t('settings.channels.agentHint', 'Pick a coding agent to answer in this chat in place of the model.') : t('bots.taskAgentHint', 'Pick a coding agent to run this task on it in place of the model.')}
 				>
 					<ModelProviderSelect
@@ -69,7 +69,7 @@ export function RunnerRows({
 						onEffortChange={(next) => harness && onChange({ ...value, harness: { ...harness, effort: thinking.find((level) => level === next) } })}
 						showFieldLabel={false}
 						buttonClassName={select}
-						labels={{ label: t('bots.taskAgent', 'Agent'), placeholder: harness?.modelId || t('bots.taskAgentNone', 'None') }}
+						labels={{ label: t('bots.typeHarness', 'Harness'), placeholder: harness?.modelId || t('bots.taskAgentNone', 'None') }}
 					/>
 					{harness && clear(t('bots.taskAgentClear', 'Remove the coding agent'))}
 				</BotRow>
