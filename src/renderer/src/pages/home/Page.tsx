@@ -348,6 +348,8 @@ function PageContent(): ReactElement {
 	const tasksOpen = location.pathname === '/tasks' || taskForm;
 	const pageOpen = libraryOpen || tasksOpen;
 	const [taskList, setTaskList] = useState<HTMLDivElement | null>(null);
+	const [taskTitle, setTaskTitle] = useState<HTMLDivElement | null>(null);
+	const [taskActions, setTaskActions] = useState<HTMLDivElement | null>(null);
 	const [taskThread, setTaskThread] = useState<string>();
 	const [taskPicked, setTaskPicked] = useState<string>();
 	const showTask = (id?: string): void => {
@@ -682,9 +684,10 @@ function PageContent(): ReactElement {
 			<Split
 				className="min-w-0 flex-1"
 				navigationTitle={pageOpen ? undefined : (agent.bot ?? startedBot)?.name}
+				navigationContent={tasksOpen ? <div ref={setTaskTitle} className="contents" /> : undefined}
 				navigationActions={
 					tasksOpen ? (
-						<div id="tasks-panel-slot" className="contents" />
+						<div ref={setTaskActions} className="contents" />
 					) : pageOpen ? undefined : (
 						<>
 							{browserCovers ? sourcesPopoverButton : undefined}
@@ -720,16 +723,7 @@ function PageContent(): ReactElement {
 						</ErrorBoundary>
 					</div>
 				)}
-				{tasksOpen && !taskForm && (
-					<>
-						{taskThread && (
-							<Button variant="ghost" size="sm" className="mx-3 self-start" onClick={() => setTaskThread(undefined)}>
-								← {t('navigationBar.backgroundTasks')}
-							</Button>
-						)}
-						{!threadShown && <div ref={setTaskList} className="min-h-0 flex-1 overflow-y-auto" />}
-					</>
-				)}
+				{tasksOpen && !taskForm && !threadShown && <div ref={setTaskList} className="min-h-0 flex-1 overflow-y-auto" />}
 				{openExtension && !pageOpen && (
 					<ExtensionPage extension={openExtension} onClose={() => setOpenExtension(null)} />
 				)}
@@ -874,7 +868,17 @@ function PageContent(): ReactElement {
 					onOpen={openLink}
 				/>
 			)}
-			{tasksOpen && <TasksPanel list={taskList} picked={taskPicked} onPick={showTask} onThread={setTaskThread} />}
+			{tasksOpen && (
+				<TasksPanel
+					list={taskList}
+					title={taskTitle}
+					actions={taskActions}
+					view={taskForm ? (taskEdit ? 'edit' : 'new') : threadShown ? 'thread' : 'list'}
+					picked={taskPicked}
+					onPick={showTask}
+					onThread={setTaskThread}
+				/>
+			)}
 			</div>
 			</Panel>
 			{browserOpen && !browserCovers && !pageOpen ? (

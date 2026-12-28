@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties, type ReactElement } from 'react';
-import { ChevronRight, Pencil, Play, Square, Trash2 } from 'lucide-react';
+import { ChevronRight, Play, Square, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import type { AgentSessionSummary } from '@shared/agent_types';
@@ -22,6 +22,7 @@ export function TaskDetails({
 	onRun,
 	onEnable,
 	onOpen,
+	open,
 	onRemove,
 }: {
 	readonly task: Task;
@@ -29,7 +30,9 @@ export function TaskDetails({
 	readonly state: string;
 	readonly onRun: () => void;
 	readonly onEnable: (enabled: boolean) => void;
-	readonly onOpen?: (sessionId: string) => void;
+	readonly onOpen: (sessionId: string) => void;
+	// The run whose conversation is shown in the centre.
+	readonly open?: string;
 	readonly onRemove: () => void;
 }): ReactElement {
 	const { t, i18n } = useTranslation();
@@ -138,16 +141,17 @@ export function TaskDetails({
 								key={session.id}
 								title={new Date(session.createdAtMs).toLocaleString()}
 								hint={result && <span className={cn(run?.error && 'text-destructive')} title={run?.error}>{result}</span>}
-								onClick={onOpen && (() => onOpen(session.id))}
+								current={session.id === open}
+								onClick={() => onOpen(session.id)}
 							>
-								{onOpen && chevron}
+								{chevron}
 							</BotRow>
 						);
 					})
 				)}
 			</BotSection>
 			<div className="border-t">
-				<BotRow icon={Pencil} title={t('settings.cron.form.editTitle')} onClick={() => navigate(`/tasks/${encodeURIComponent(task.id)}/edit`)}>
+				<BotRow title={t('settings.cron.form.editTitle')} onClick={() => navigate(`/tasks/${encodeURIComponent(task.id)}/edit`)}>
 					{chevron}
 				</BotRow>
 				<BotRow title={<span className="text-destructive">{t('settings.cron.actions.remove')}</span>} onClick={onRemove}>

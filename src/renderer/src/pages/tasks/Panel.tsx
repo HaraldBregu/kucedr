@@ -179,7 +179,8 @@ export function TasksPanel({
 							state={state(selected)}
 							onRun={() => toggle(selected)}
 							onEnable={(enabled) => act(() => window.tasks.setEnabled(selected.id, enabled))}
-							onOpen={view === 'list' || view === 'thread' ? open : undefined}
+							onOpen={open}
+							open={view === 'thread' ? sessionId : undefined}
 							onRemove={() => remove(selected)}
 						/>
 					</div>
