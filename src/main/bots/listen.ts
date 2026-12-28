@@ -64,7 +64,8 @@ function listenerKey(bot: Bot, task: BotTask, trigger: BotTrigger): string {
 	return JSON.stringify([bot.id, task.id, workspace, trigger, task.hook ?? '', files, zone]);
 }
 
-// Listens for every background task of every bot, in every workspace, but for the tasks the user paused; called again whenever the bots change.
+// Listens for every background task of every bot, in every workspace, but for the tasks the user paused and the bots switched off;
+// called again whenever the bots change.
 // Without run and leads it keeps those from the last call, for callers that cannot reach the agent.
 export function listenBots(run = runner, leads = led): void {
 	runner = run;
