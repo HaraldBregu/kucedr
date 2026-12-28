@@ -863,6 +863,18 @@ function PageContent(): ReactElement {
 				) : null}
 			</Split>
 			{!pageOpen && <BotPanel botId={(agent.bot ?? startedBot)?.id} fold={shellFull} />}
+			{!pageOpen && !(agent.bot ?? startedBot) && !showEmptyConversation && (
+				<ChatPanel
+					messages={visibleMessages}
+					links={links}
+					coding={codingSessions}
+					previews={Boolean(chatSessionId) && previewsFor === chatSessionId}
+					busy={agent.isLoading}
+					fold={shellFull}
+					onPreviews={loadPreviews}
+					onOpen={openLink}
+				/>
+			)}
 			{tasksOpen && <TasksPanel list={taskList} picked={taskPicked} onPick={showTask} onThread={setTaskThread} />}
 			</div>
 			</Panel>
