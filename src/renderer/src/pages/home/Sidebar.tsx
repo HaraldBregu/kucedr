@@ -760,7 +760,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 							openMenu();
 						}}
 					>
-						<ChatIcon chat={session} program={session.program} />
+						{!session.channel && <ChatIcon chat={session} program={session.program} />}
 						<div className="flex min-w-0 flex-col">
 						{session.runStatus || isCompacting ? (
 							<TextShimmer
