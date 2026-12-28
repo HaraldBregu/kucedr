@@ -8,7 +8,6 @@ import {
 	useMemo,
 	useRef,
 	useState,
-	type CSSProperties,
 	type ReactElement,
 } from 'react';
 import { resize } from 'motion/react';
@@ -82,7 +81,6 @@ import { ChatAnonymous } from './Anonymous';
 import { ChatCoding } from './Coding';
 import { ChatBackground } from './Background';
 import { useActivity } from '@/hooks/activity';
-import { useWidth } from '@/hooks/width';
 import { ImageViewer } from '@/components/image-viewer';
 import { libraryFileUrl } from '@/pages/library/url';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -348,7 +346,6 @@ function PageContent(): ReactElement {
 	const historyOpen = Boolean(taskRoute ?? channelRoute);
 	const pageOpen = libraryOpen || historyOpen;
 	const [historyList, setHistoryList] = useState<HTMLDivElement | null>(null);
-	const historyWidth = useWidth('tasks-list-width', 1200, 672, 400);
 	const [historyTitle, setHistoryTitle] = useState<HTMLDivElement | null>(null);
 	const [historyActions, setHistoryActions] = useState<HTMLDivElement | null>(null);
 	const [openExtension, setOpenExtension] = useState<OpenExtension | null>(
@@ -693,10 +690,10 @@ function PageContent(): ReactElement {
 		<PageContainer className="overflow-hidden text-foreground">
 			<ResizablePanelGroup orientation="horizontal" defaultLayout={browserLayout.defaultLayout} onLayoutChanged={browserLayout.onLayoutChanged}>
 			<ResizablePanel id="home-chat" minSize={browserSide ? 600 : 0} className="min-w-0">
-			<div className="flex h-full min-w-0">
+			<ResizablePanelGroup orientation="horizontal" className="min-w-0">
+			<ResizablePanel id="home-main" minSize={historyOpen ? 400 : 0} className="min-w-0">
 			<Split
-				className={cn('min-w-0', historyOpen ? 'w-auto flex-auto [&>main]:w-(--history-width) [&>main]:min-w-100' : 'flex-1')}
-				style={historyOpen ? ({ '--history-width': `${historyWidth.width}px` } as CSSProperties) : undefined}
+				className="min-w-0"
 				navigationTitle={pageOpen ? undefined : (agent.bot ?? startedBot)?.name}
 				navigationContent={historyOpen ? <div ref={setHistoryTitle} className="contents" /> : undefined}
 				navigationActions={
@@ -860,7 +857,8 @@ function PageContent(): ReactElement {
 					</div>
 				) : null}
 			</Split>
-			{!pageOpen && <BotPanel botId={(agent.bot ?? startedBot)?.id} fold={shellFull} />}
+			</ResizablePanel>
+			{!pageOpen && !browserCovers && <BotPanel botId={(agent.bot ?? startedBot)?.id} fold={shellFull} />}
 			{taskRoute?.taskId && (
 				<TasksPanel
 					list={historyList}
@@ -868,7 +866,6 @@ function PageContent(): ReactElement {
 					actions={historyActions}
 					picked={taskRoute.taskId}
 					session={taskRoute.sessionId}
-					width={historyWidth}
 				/>
 			)}
 			{channelRoute?.channelId && (
@@ -877,10 +874,9 @@ function PageContent(): ReactElement {
 					title={historyTitle}
 					actions={historyActions}
 					picked={decodeURIComponent(channelRoute.channelId)}
-					width={historyWidth}
 				/>
 			)}
-			</div>
+			</ResizablePanelGroup>
 			</ResizablePanel>
 			{panelShown && (
 				<ChatPanel

@@ -15,13 +15,12 @@ import type { CodingHarnessInfo } from '@shared/coding_types';
 import type { TerminalProgram } from '@shared/terminal';
 import { SPLIT_ITEM_ACTIVE_CLASS, SPLIT_ITEM_CLASS } from '@/components/app/base/page';
 import { Collapse } from '@/components/app/Collapse';
-import { Resize } from '@/components/app/Resize';
 import { TextShimmer } from '@/components/prompt-kit/text-shimmer';
 import { Button } from '@/components/ui/button';
+import { ResizableHandle, ResizablePanel } from '@/components/ui/resizable';
 import { useConfirmation } from '@/components/ui/confirmation';
 import { Input } from '@/components/ui/input';
 import { useChatSession } from '@/contexts/chat-session';
-import { useWidth } from '@/hooks/width';
 import { cn } from '@/lib/utils';
 import { Rows } from '../Rows';
 import { CreateChat } from './Create';
@@ -70,7 +69,6 @@ export const BotPanel = memo(function BotPanel({
 		if (!fold && folded && hidden) setHidden(false);
 		setFolded(fold && !hidden);
 	}
-	const size = useWidth('bot-panel-width');
 	const selection = useChatSelection(found?.chats ?? [], sessionId);
 
 	const [changes, setChanges] = useState(0);
@@ -297,13 +295,22 @@ export const BotPanel = memo(function BotPanel({
 	}
 
 	return (
+		<>
+		<ResizableHandle aria-label={t('bots.resizePanel', 'Resize bot sidebar')} />
+		<ResizablePanel
+			id="home-bot-panel"
+			defaultSize={Number(localStorage.getItem('bot-panel-width')) || 384}
+			minSize={240}
+			maxSize={640}
+			groupResizeBehavior="preserve-pixel-size"
+			onResize={(size) => localStorage.setItem('bot-panel-width', String(Math.round(size.inPixels)))}
+			className="min-w-0"
+		>
 		<aside
 			id="bot-panel"
 			aria-label={bot.name}
-			className="relative flex shrink-0 flex-col border-l border-sidebar-border/60 bg-sidebar text-sidebar-foreground max-[999px]:hidden"
-			style={{ width: size.width }}
+			className="relative flex h-full flex-col bg-sidebar text-sidebar-foreground"
 		>
-			<Resize label={t('bots.resizePanel', 'Resize bot sidebar')} {...size} />
 			{dialog}
 			<BotEdit
 				key={setup?.id}
@@ -383,5 +390,7 @@ export const BotPanel = memo(function BotPanel({
 				</div>
 			</BotEdit>
 		</aside>
+		</ResizablePanel>
+		</>
 	);
 });

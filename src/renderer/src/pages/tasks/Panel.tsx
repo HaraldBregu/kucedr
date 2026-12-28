@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { useConfirmation } from '@/components/ui/confirmation';
 import type { Task } from '@/hooks/tasks';
-import type { useWidth } from '@/hooks/width';
 import { describeTrigger } from '@/pages/home/bots/triggers/describe';
 import { HistoryPage } from '@/pages/home/History';
 import { TaskDetails } from './Details';
@@ -18,7 +17,6 @@ export function TasksPanel({
 	actions,
 	picked,
 	session,
-	width,
 }: {
 	readonly list: HTMLDivElement | null;
 	// Navigation bar slots: the title on the left, the buttons on the right.
@@ -26,7 +24,6 @@ export function TasksPanel({
 	readonly actions: HTMLDivElement | null;
 	readonly picked: string;
 	readonly session: string | undefined;
-	readonly width: ReturnType<typeof useWidth>;
 }): ReactElement | null {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
@@ -88,7 +85,6 @@ export function TasksPanel({
 					list={list}
 					title={title}
 					actions={actions}
-					width={width}
 					root={t('navigationBar.backgroundTasks')}
 					name={selected.name}
 					error={error}

@@ -3,17 +3,15 @@ import { ChevronLeft } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { Collapse } from '@/components/app/Collapse';
-import { Resize } from '@/components/app/Resize';
 import { Button } from '@/components/ui/button';
 import { Item, ItemTitle } from '@/components/ui/item';
-import type { useWidth } from '@/hooks/width';
+import { ResizableHandle, ResizablePanel } from '@/components/ui/resizable';
 import { SettingsPageShell } from '@/pages/settings/components';
 
 export function HistoryPage({
 	list,
 	title,
 	actions,
-	width,
 	root,
 	name,
 	error,
@@ -25,7 +23,6 @@ export function HistoryPage({
 	// Navigation bar slots: the title on the left, the buttons on the right.
 	readonly title: HTMLDivElement | null;
 	readonly actions: HTMLDivElement | null;
-	readonly width: ReturnType<typeof useWidth>;
 	readonly root: string;
 	readonly name: string;
 	readonly error: string;
@@ -72,12 +69,20 @@ export function HistoryPage({
 					list
 				)}
 			{!hidden && (
+				<>
+				<ResizableHandle aria-label={t('navigationBar.historyResize')} />
+				<ResizablePanel
+					id="home-history"
+					defaultSize={Number(localStorage.getItem('history-panel-width')) || '35%'}
+					minSize={320}
+					onResize={(size) => localStorage.setItem('history-panel-width', String(Math.round(size.inPixels)))}
+					className="min-w-0"
+				>
 				<aside
 					id="history-panel"
 					aria-label={t('settings.cron.history.title')}
-					className="relative flex min-w-80 grow-[999] basis-0 flex-col border-l border-sidebar-border/60 bg-background text-foreground"
+					className="relative flex h-full flex-col bg-background text-foreground"
 				>
-					<Resize label={t('navigationBar.historyResize')} {...width} resize={(next) => width.resize(2 * width.width - next)} />
 					<div className="flex h-12 shrink-0 items-center gap-1 px-2.5" style={{ WebkitAppRegion: 'drag' } as CSSProperties}>
 						{onBack && (
 							<Button
@@ -96,6 +101,8 @@ export function HistoryPage({
 					</div>
 					<div className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-2.5 pb-4">{children}</div>
 				</aside>
+				</ResizablePanel>
+				</>
 			)}
 		</>
 	);

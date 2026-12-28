@@ -2,7 +2,6 @@ import { useEffect, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import type { ChannelsState } from '@shared/channel';
-import type { useWidth } from '@/hooks/width';
 import { HistoryPage } from '@/pages/home/History';
 import { ChannelDetails } from './Details';
 import { ChannelChat } from './Chat';
@@ -12,13 +11,11 @@ export function ChannelsPanel({
 	title,
 	actions,
 	picked,
-	width,
 }: {
 	readonly list: HTMLDivElement | null;
 	readonly title: HTMLDivElement | null;
 	readonly actions: HTMLDivElement | null;
 	readonly picked: string;
-	readonly width: ReturnType<typeof useWidth>;
 }): ReactElement | null {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
@@ -55,7 +52,6 @@ export function ChannelsPanel({
 			list={list}
 			title={title}
 			actions={actions}
-			width={width}
 			root={t('settings.channels.title')}
 			name={name}
 			error={error}
