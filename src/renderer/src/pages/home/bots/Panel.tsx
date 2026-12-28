@@ -7,7 +7,7 @@ import {
 	type ReactElement,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { CircleAlert, MoreVertical, Plus, Trash2 } from 'lucide-react';
+import { CircleAlert, MoreVertical, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot } from '@shared/bot';
 import { CHAT_TITLE_MAX, type AgentSessionSummary } from '@shared/agent_types';
@@ -24,6 +24,7 @@ import { useChatSession } from '@/contexts/chat-session';
 import { useWidth } from '@/hooks/width';
 import { cn } from '@/lib/utils';
 import { Rows } from '../Rows';
+import { CreateChat } from './Create';
 import { BotEdit } from './Edit';
 import { BotRow } from './Row';
 import { BotSection } from './Section';
@@ -269,9 +270,9 @@ export const BotPanel = memo(function BotPanel({
 	// The chats that wait for the user, background ones too, first.
 	const waiting = chats.filter((item) => item.needs);
 	const sessionsTitle = t('bots.chatList', 'Chats');
-	// Starts a new chat with the bot, with program a terminal on it, and opens it.
-	const start = (program?: TerminalProgram): void =>
-		void newChat(bot, program)
+	// Starts a new chat with the bot, with program a terminal on it, with harness on that coding agent, and opens it.
+	const start = (program?: TerminalProgram, harness?: string): void =>
+		void newChat(bot, program, harness)
 			.then((id) => {
 				setSessionId(id);
 				setSessionTitle?.(bot.name, id);
@@ -343,16 +344,7 @@ export const BotPanel = memo(function BotPanel({
 						title={sessionsTitle}
 						action={
 							<>
-								<Button
-									type="button"
-									variant="ghost"
-									size="icon-sm"
-									aria-label={t('navigationBar.newChat', 'New chat')}
-									title={t('navigationBar.newChat', 'New chat')}
-									onClick={() => start()}
-								>
-									<Plus />
-								</Button>
+								<CreateChat onStart={(harness) => start(undefined, harness)} />
 								<Programs agents={agents} onPick={start} />
 							</>
 						}

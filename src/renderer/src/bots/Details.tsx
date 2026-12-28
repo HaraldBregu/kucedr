@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties, type MouseEvent, type ReactElement } from 'react';
-import { CircleAlert, MoreVertical, Plus } from 'lucide-react';
+import { CircleAlert, MoreVertical } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { CHAT_TITLE_MAX, type AgentSessionSummary } from '@shared/agent_types';
 import type { Bot } from '@shared/bot';
@@ -21,6 +21,7 @@ import { discardBotChats } from '@/pages/home/bots/discard';
 import { openBotListMenu } from '@/pages/home/bots/listMenu';
 import { ChatIcon } from '@/pages/home/bots/Kind';
 import { BotPause } from '@/pages/home/bots/Pause';
+import { CreateChat } from '@/pages/home/bots/Create';
 import { Programs } from '@/pages/home/bots/Programs';
 import { PauseToggle } from '@/pages/home/bots/Toggle';
 import { pausable } from '@/pages/home/bots/pausable';
@@ -82,7 +83,7 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 	const workspace = bot.workspace ?? DEFAULT_WORKSPACE;
 	const chats = listed.filter((chat) => !chat.archived || chat.id === sessionId);
 	const selection = useChatSelection(chats, sessionId);
-	const start = (): void => void newChat(bot).then(setSessionId).catch(() => undefined);
+	const start = (harness?: string): void => void newChat(bot, undefined, harness).then(setSessionId).catch(() => setError(t('bots.errors.start', 'The chat could not be started.')));
 	// The chats with ids were archived or deleted.
 	const leave = (ids: string[]): void => {
 		selection.clear();
@@ -113,7 +114,7 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 			chats,
 			picked: chats.filter((chat) => selection.selected.has(chat.id)),
 			t,
-			onNew: start,
+			onNew: () => start(),
 			onSelectAll: selection.all,
 			onArchive: archive,
 			onDelete: remove,
@@ -199,16 +200,7 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 					title={t('bots.chatList', 'Chats')}
 					action={
 						<>
-							<Button
-								type="button"
-								variant="ghost"
-								size="icon-sm"
-								aria-label={t('navigationBar.newChat', 'New chat')}
-								title={t('navigationBar.newChat', 'New chat')}
-								onClick={start}
-							>
-								<Plus />
-							</Button>
+							<CreateChat onStart={start} />
 							<Programs agents={agents} onPick={(program) => void newChat(bot, program).then(setSessionId).catch(() => undefined)} />
 						</>
 					}
@@ -234,7 +226,7 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 								count: targets.length,
 								t,
 								confirm,
-								onNew: start,
+								onNew: () => start(),
 								onRename: () => setEditingId(chat.id),
 								onLeave: () => leave([chat.id]),
 								onDelete: () => remove(targets),
