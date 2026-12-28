@@ -62,7 +62,6 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 	const navigate = useNavigate();
 	const { pathname } = useLocation();
 	const libraryOpen = pathname === '/library';
-	const tasksOpen = pathname.startsWith('/tasks');
 	const { sessionId, setSessionId, setSessionTitle } = useChatSession();
 	const [sessions, setSessions] = useState<AgentSessionSummary[]>([]);
 	const [loading, setLoading] = useState(true);
@@ -706,7 +705,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 						className={cn(
 							SPLIT_ITEM_CLASS,
 							'h-7 min-w-0 flex-1 text-sidebar-foreground/70 group-hover/item:bg-sidebar-accent',
-							isActive && (isTask ? tasksOpen : pathname === '/home') && !openExtension && SPLIT_ITEM_ACTIVE_CLASS,
+							isActive && pathname === '/home' && !openExtension && SPLIT_ITEM_ACTIVE_CLASS,
 							isSelected && 'bg-sidebar-accent text-sidebar-accent-foreground ring-1 ring-inset ring-sidebar-ring'
 						)}
 						aria-pressed={isSelected ? true : undefined}
@@ -721,10 +720,6 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 							if (select(event)) return;
 							setSessionId(session.id);
 							setSessionTitle?.(title, session.id);
-							if (isTask) {
-								navigate('/tasks', { state: { thread: session.id } });
-								return;
-							}
 							navigate('/home');
 							window.dispatchEvent(new Event(APP_EVENTS.showChat));
 						}}
@@ -984,18 +979,16 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 			</section>
 			<div className={cn('shrink-0 p-2', search.trim() && 'hidden')}>
 				<SidebarMenu className="gap-1">
-					<Collapsible open={taskSessions.length > 0 && !collapsed.includes('tasks')} render={<SidebarMenuItem className="relative" />}>
+					<Collapsible open={!collapsed.includes('tasks')} render={<SidebarMenuItem className="relative" />}>
 						<SidebarMenuButton
 							type="button"
 							size="lg"
 							tooltip={t('navigationBar.backgroundTasks', 'Background tasks')}
-							className={cn('h-9 py-1.5 pl-2.5 text-sm group-data-[collapsible=icon]:justify-center', taskSessions.length > 0 ? 'pr-16' : 'pr-10', tasksOpen && SPLIT_ITEM_ACTIVE_CLASS)}
-							aria-label={t('navigationBar.backgroundTasks', 'Background tasks')}
-							aria-current={tasksOpen ? 'page' : undefined}
-							onClick={() => {
-								playSound('navigate');
-								navigate('/tasks');
-							}}
+							className="h-9 py-1.5 pl-2.5 pr-10 text-sm group-data-[collapsible=icon]:justify-center"
+							aria-expanded={!collapsed.includes('tasks')}
+							onClick={() =>
+								setCollapsed((current) => (current.includes('tasks') ? current.filter((item) => item !== 'tasks') : [...current, 'tasks']))
+							}
 						>
 							<Avatar className="size-5.5 shrink-0 rounded-full">
 								<AvatarFallback className="rounded-full bg-transparent">
@@ -1003,22 +996,10 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 								</AvatarFallback>
 							</Avatar>
 							<span className="truncate group-data-[collapsible=icon]:hidden">{t('navigationBar.backgroundTasks', 'Background tasks')}</span>
+							<ChevronRight
+								className={cn('ml-auto size-4 text-muted-foreground transition-transform group-data-[collapsible=icon]:hidden', !collapsed.includes('tasks') && 'rotate-90')}
+							/>
 						</SidebarMenuButton>
-						{taskSessions.length > 0 && (
-							<Button
-								type="button"
-								variant="ghost"
-								size="icon-sm"
-								className="absolute top-1 right-8 text-muted-foreground group-data-[collapsible=icon]:hidden"
-								aria-label={t('navigationBar.backgroundTasks', 'Background tasks')}
-								aria-expanded={!collapsed.includes('tasks')}
-								onClick={() =>
-									setCollapsed((current) => (current.includes('tasks') ? current.filter((item) => item !== 'tasks') : [...current, 'tasks']))
-								}
-							>
-								<ChevronRight className={cn('size-4 transition-transform', !collapsed.includes('tasks') && 'rotate-90')} />
-							</Button>
-						)}
 						<Tooltip>
 							<TooltipTrigger
 								render={
@@ -1039,11 +1020,13 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 							/>
 							<TooltipContent>{t('settings.cron.form.newTitle')}</TooltipContent>
 						</Tooltip>
-						<CollapsibleContent className="group-data-[collapsible=icon]:hidden">
-							<nav aria-label={t('navigationBar.backgroundTasks', 'Background tasks')} className="pl-6 pt-1">
-								<Rows items={taskSessions} row={renderSession} />
-							</nav>
-						</CollapsibleContent>
+						{taskSessions.length > 0 && (
+							<CollapsibleContent className="group-data-[collapsible=icon]:hidden">
+								<nav aria-label={t('navigationBar.backgroundTasks', 'Background tasks')} className="pl-6 pt-1">
+									<Rows items={taskSessions} row={renderSession} />
+								</nav>
+							</CollapsibleContent>
+						)}
 					</Collapsible>
 					{channelSessions.length > 0 && (
 						<Collapsible open={!collapsed.includes('channels')} render={<SidebarMenuItem />}>
