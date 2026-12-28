@@ -95,6 +95,8 @@ export interface StreamOptions {
 	providerLimiter?: KeyedLimiter;
 	subagentLimiter?: KeyedLimiter;
 	alive?: () => void;
+	// Where subagents of the run are, for whoever shows it.
+	progress?: (update: AgentSubagentUpdate) => void;
 	budget?: ExecutionBudget;
 	modelOptions?: Record<string, unknown>;
 	sandbox?: ExecSandbox;
