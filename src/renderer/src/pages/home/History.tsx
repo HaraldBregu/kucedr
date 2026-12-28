@@ -75,7 +75,7 @@ export function HistoryPage({
 				<aside
 					id="history-panel"
 					aria-label={t('settings.cron.history.title')}
-					className="relative flex min-w-80 grow-[999] basis-0 flex-col border-l border-sidebar-border/60 bg-sidebar text-sidebar-foreground"
+					className="relative flex min-w-80 grow-[999] basis-0 flex-col border-l border-sidebar-border/60 bg-background text-foreground"
 				>
 					<Resize label={t('navigationBar.historyResize')} {...width} resize={(next) => width.resize(2 * width.width - next)} />
 					<div className="flex h-12 shrink-0 items-center gap-1 px-2.5" style={{ WebkitAppRegion: 'drag' } as CSSProperties}>

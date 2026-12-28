@@ -339,7 +339,7 @@ const routes: RouteObject[] = [
 				element: null,
 			},
 			{
-				path: 'channels/:channelId/:sessionId?',
+				path: 'channels/:channelId',
 				element: null,
 			},
 			{

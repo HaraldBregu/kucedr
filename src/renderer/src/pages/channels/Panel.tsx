@@ -4,23 +4,20 @@ import { useNavigate } from 'react-router-dom';
 import type { ChannelsState } from '@shared/channel';
 import type { useWidth } from '@/hooks/width';
 import { HistoryPage } from '@/pages/home/History';
-import { TaskSession } from '@/pages/tasks/Session';
 import { ChannelDetails } from './Details';
-import { ChannelSessions } from './Sessions';
+import { ChannelChat } from './Chat';
 
 export function ChannelsPanel({
 	list,
 	title,
 	actions,
 	picked,
-	session,
 	width,
 }: {
 	readonly list: HTMLDivElement | null;
 	readonly title: HTMLDivElement | null;
 	readonly actions: HTMLDivElement | null;
 	readonly picked: string;
-	readonly session: string | undefined;
 	readonly width: ReturnType<typeof useWidth>;
 }): ReactElement | null {
 	const { t } = useTranslation();
@@ -52,7 +49,6 @@ export function ChannelsPanel({
 			.then((next) => next && setState(next))
 			.catch((caught: unknown) => setError(caught instanceof Error ? caught.message : String(caught)));
 	};
-	const path = `/channels/${encodeURIComponent(selected.id)}`;
 	const name = selected.account ? `${selected.title} ${selected.account}` : selected.title;
 	return (
 		<HistoryPage
@@ -63,7 +59,6 @@ export function ChannelsPanel({
 			root={t('settings.channels.title')}
 			name={name}
 			error={error}
-			onBack={session ? () => navigate(path) : undefined}
 			detail={
 				<ChannelDetails
 					channel={selected}
@@ -73,7 +68,7 @@ export function ChannelsPanel({
 				/>
 			}
 		>
-			{session ? <TaskSession key={session} sessionId={session} /> : <ChannelSessions channel={selected.id} onOpen={(id) => navigate(`${path}/${id}`)} />}
+			<ChannelChat channel={selected.id} />
 		</HistoryPage>
 	);
 }

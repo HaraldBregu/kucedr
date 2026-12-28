@@ -347,7 +347,7 @@ function PageContent(): ReactElement {
 	}, [location.state, location.pathname, navigate, setShellOpen]);
 	const libraryOpen = location.pathname === '/library';
 	const taskRoute = matchPath('/tasks/:taskId/:sessionId?', location.pathname)?.params;
-	const channelRoute = matchPath('/channels/:channelId/:sessionId?', location.pathname)?.params;
+	const channelRoute = matchPath('/channels/:channelId', location.pathname)?.params;
 	const historyOpen = Boolean(taskRoute ?? channelRoute);
 	const pageOpen = libraryOpen || historyOpen;
 	const [historyList, setHistoryList] = useState<HTMLDivElement | null>(null);
@@ -885,7 +885,6 @@ function PageContent(): ReactElement {
 					title={historyTitle}
 					actions={historyActions}
 					picked={decodeURIComponent(channelRoute.channelId)}
-					session={channelRoute.sessionId}
 					width={historyWidth}
 				/>
 			)}
