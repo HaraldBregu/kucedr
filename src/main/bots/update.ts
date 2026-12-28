@@ -13,9 +13,18 @@ export function updateBot(id: string, input: BotInput): Bot {
 	const checked = checkBot(input);
 	// Only the user's pause and resume change which tasks are paused, not a save of the bot; one that no longer starts by itself is not.
 	const paused = new Set(current.tasks?.filter((task) => task.paused).map((task) => task.id));
+	// Switched on again, its schedules count from now: a time that came while it was off is not caught up at the next start.
+	const since = current.disabled && !checked.disabled ? new Date().toISOString() : undefined;
 	const bot: Bot = {
 		...checked,
-		...(checked.tasks ? { tasks: checked.tasks.map((task) => (paused.has(task.id) && task.trigger ? { ...task, paused: true as const } : task)) } : {}),
+		...(checked.tasks
+			? {
+					tasks: checked.tasks.map((task) => {
+						const kept = paused.has(task.id) && task.trigger ? { ...task, paused: true as const } : task;
+						return since && kept.trigger?.kind === 'schedule' ? { ...kept, trigger: { ...kept.trigger, since } } : kept;
+					}),
+				}
+			: {}),
 		id,
 		...(current.status ? { status: current.status } : {}),
 		...(current.runs ? { runs: current.runs } : {}),
