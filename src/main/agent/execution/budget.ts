@@ -27,8 +27,23 @@ export class ExecutionBudget {
 			images?: boolean;
 			output?: number;
 			micros?: () => number | undefined;
-		} = {}
+		} = {},
+		// The run this is a share of: what is spent here is spent there too, and its tokens, money and paid calls stay its own.
+		private readonly owner?: ExecutionBudget
 	) {}
+
+	// One subagent's part of what is left, a tenth of the limits kept for the run itself, so one cannot use up its siblings'.
+	share(parts: number): ExecutionBudget {
+		const calls = this.limits.calls ?? 100;
+		const output = this.limits.output ?? 2_000_000;
+		return new ExecutionBudget(
+			{
+				calls: Math.max(1, Math.floor((calls - this.calls - calls / 10) / parts)),
+				output: Math.max(1, Math.floor((output - this.outputBytes - output / 10) / parts)),
+			},
+			this
+		);
+	}
 
 	wouldExceed(calls: Array<{ tool: Tool | undefined; input: Record<string, unknown> }>): boolean {
 		if (this.synthesisOnly) return true;
@@ -39,7 +54,10 @@ export class ExecutionBudget {
 			paid += this.paid(tool, input);
 		}
 		return (
-			this.exhausted || total > (this.limits.calls ?? 100) || paid > (this.limits.paid ?? 3)
+			this.exhausted ||
+			total > (this.limits.calls ?? 100) ||
+			paid > (this.limits.paid ?? 3) ||
+			this.owner?.wouldExceed(calls) === true
 		);
 	}
 
@@ -53,6 +71,11 @@ export class ExecutionBudget {
 		) {
 			this.exhausted = true;
 			return 'Execution budget exhausted; this action was not executed.';
+		}
+		const refused = this.owner?.admit(tool, input);
+		if (refused) {
+			this.exhausted = true;
+			return refused;
 		}
 		this.calls += 1;
 		this.paidCalls += paid;
