@@ -1,6 +1,7 @@
 import type { MemoryService } from '../../../shared/memory_types';
 import { accountRestored } from '../../cloud/token';
 import { getResolvedProvider } from '../../settings_store';
+import type { AgentSubagentUpdate } from '../../../shared/agent_types';
 import { isAnonymous } from '../session/session_is_anonymous';
 import { getModelId, getModelOptions, getProviderId, getRunBudget, getToolConfiguration } from '../agent_store';
 import { getAgentProfileModel } from '../agent_profiles';
