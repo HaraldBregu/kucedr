@@ -56,6 +56,8 @@ export interface ChannelsState {
 export type ChannelEvent =
 	| { type: 'ready'; account?: string; invite?: string }
 	| { type: 'status'; state: 'starting' | 'error'; error?: string }
+	/** Where the account can post without anyone writing there first, such as Discord server channels; sent again when it changes. */
+	| { type: 'places'; places: { id: string; name: string; group?: string }[] }
 	| {
 			type: 'message';
 			id: string;

@@ -5,6 +5,8 @@ export interface RunningChannel {
 	version?: string;
 	account?: string;
 	invite?: string;
+	// Where it can post without anyone writing there first.
+	places?: { id: string; name: string; group?: string }[];
 	error?: string;
 	// Longest text the chat app takes in one message.
 	limit: number;

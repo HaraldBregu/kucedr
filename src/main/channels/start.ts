@@ -7,6 +7,7 @@ import { requireUnrestrictedNetwork } from '../privacy/state';
 import { channelsChanged } from './changed';
 import { deliver } from './deliver';
 import { listChannels } from './list';
+import { placesSchema } from './places';
 import { channelMenu } from './menu';
 import { receive, type ChannelIo } from './receive';
 import { channelRecord } from './record';
@@ -61,6 +62,10 @@ export function startChannel(id: string, agent: Omit<ChannelIo, 'send' | 'typing
 					});
 				// Each time it connects, so a changed list or language reaches the menus too.
 				for (const [sender, link] of Object.entries(channelRecord(id).links)) channelMenu(id, link.conversation ?? sender, true);
+			} else if (event?.type === 'places') {
+				const places = placesSchema.safeParse(event.places);
+				if (places.success) entry.places = places.data;
+				return;
 			} else if (event?.type === 'status') {
 				entry.state = event.state === 'error' ? 'error' : 'starting';
 				entry.error = typeof event.error === 'string' ? event.error.slice(0, 500) : undefined;
