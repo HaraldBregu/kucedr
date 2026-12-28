@@ -721,7 +721,8 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 						aria-current={isActive ? 'page' : undefined}
 						className={cn(
 							SPLIT_ITEM_CLASS,
-							'h-7 min-w-0 flex-1 px-3.5 text-sidebar-foreground/70 group-hover/item:bg-sidebar-accent',
+							'min-w-0 flex-1 px-3.5 text-sidebar-foreground/70 group-hover/item:bg-sidebar-accent',
+							session.channel ? 'h-auto py-1' : 'h-7',
 							isActive && pathname === '/home' && !openExtension && SPLIT_ITEM_ACTIVE_CLASS,
 							isSelected && 'bg-sidebar-accent text-sidebar-accent-foreground ring-1 ring-inset ring-sidebar-ring'
 						)}
@@ -760,8 +761,8 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 						}}
 					>
 						<ChatIcon chat={session} program={session.program} />
-						{session.channel && <span className="max-w-1/2 shrink-0 text-muted-foreground">{session.account ?? session.channel}</span>}
-					{session.runStatus || isCompacting ? (
+						<div className="flex min-w-0 flex-col">
+						{session.runStatus || isCompacting ? (
 							<TextShimmer
 								duration={2}
 								className="truncate"
@@ -774,6 +775,8 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 						) : (
 							<span className="truncate">{title}</span>
 						)}
+							{session.channel && <span className="text-xs text-muted-foreground">{session.account ?? session.channel}</span>}
+						</div>
 					</button>
 				)}
 				{editingSessionId !== session.id && !session.workspace && (

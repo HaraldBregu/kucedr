@@ -314,6 +314,8 @@ export interface AgentSessionSummary {
 	delegatedBy?: string;
 	bot?: string;
 	channel?: string;
+	// The account a channel's chat runs on, such as a Telegram bot's @name.
+	account?: string;
 	// Set on a chat listed from a workspace other than the window's: that workspace's id.
 	workspace?: string;
 	// The coding agent's program a bot's terminal chat runs.
