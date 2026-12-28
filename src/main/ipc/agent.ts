@@ -629,10 +629,22 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			AgentChannels.listSessions,
 			wrapAgentHandler(
 				mainAccess,
-				(includeAll: boolean = false) => {
+				(includeAll: boolean = false, elsewhere: boolean = false) => {
 					const channels = channelSessions();
 					const titles = new Map(listChannels().map((channel) => [channel.plugin.id, channel.title]));
-					return (includeAll ? chats.listSessions() : agent.listSessions()).map((session) => {
+					const here = currentWorkspace().id;
+					const listed = elsewhere
+						? listWorkspaces()
+								.filter((workspace) => workspace.id !== here && !workspace.sealed && !workspace.missing)
+								.flatMap((workspace) =>
+									withinWorkspace(workspace.id, () => agent.listSessions('all'))
+										.filter((session) => session.category === 'task' || channels.has(session.id))
+										.map((session) => ({ ...session, workspace: workspace.id }))
+								)
+						: includeAll
+							? chats.listSessions()
+							: agent.listSessions();
+					return listed.map((session) => {
 						const id = channels.get(session.id)?.id;
 						if (!id) return session;
 						// A chat app can have several channels, so the account tells them apart.
