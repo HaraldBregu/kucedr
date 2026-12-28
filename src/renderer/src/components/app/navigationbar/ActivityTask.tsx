@@ -89,7 +89,10 @@ export function ActivityTask({
 			)}
 			{run && report?.report && (
 				<p className="line-clamp-4 text-xs leading-5 whitespace-pre-wrap break-words text-foreground/90">
-					{report.report.replace(/\[([^\][]+)\]\([^()\s]+\)/g, '$1')}
+					{report.report
+						.replace(/\[([^\][]+)\]\([^()\s]+\)/g, '$1')
+						.replace(/\*\*/g, '')
+						.replace(/\n{2,}/g, '\n')}
 				</p>
 			)}
 			{run && links.length > 0 && (
