@@ -95,7 +95,7 @@ export const ChatPanel = memo(function ChatPanel({
 					return (
 						<BotSection key={id} id={`chat-${id}`} bare count={shown.length} title={t(`chat.panel.${id}`)}>
 							{id === 'links' && previewable && !previews ? (
-								<div className="px-2 pb-1">
+								<div className="px-3 pb-1">
 									<Button type="button" variant="outline" size="sm" className="w-full" onClick={onPreviews}>
 										{t('chat.sources.loadPreviews')}
 									</Button>
