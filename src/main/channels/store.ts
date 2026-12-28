@@ -3,6 +3,11 @@ import { openStore } from '../shared/open_store';
 import { settingsLocation } from '../shared/settings_location';
 
 export interface ChannelRecord {
+	// The plugin of a channel added after its first one, whose record is kept under the plugin's id; a removed one keeps its chats.
+	plugin?: string;
+	removed?: boolean;
+	// The account it last connected as.
+	account?: string;
 	enabled: boolean;
 	// Who may write: sender id to the name it had when it was linked, and the conversation it wrote the code in.
 	links: Record<string, { name: string; since: string; conversation?: string }>;
