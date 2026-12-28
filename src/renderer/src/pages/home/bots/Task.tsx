@@ -133,7 +133,7 @@ export function BotTaskRow({
 								onChange={(event) => onChange({ ...task, text: event.target.value })}
 								placeholder={t('bots.taskPlaceholder', 'Check the inbox folder, file what is new and write a summary…')}
 								aria-label={t('bots.taskText', 'What to do')}
-								className="max-h-40 min-h-16 focus-visible:outline-none! focus-visible:border-input focus-visible:ring-0"
+								className="min-h-16 focus-visible:outline-none! focus-visible:border-input focus-visible:ring-0"
 							/>
 						</BotRow>
 						<BotRow title={t('bots.starts', 'Starts')} hint={category === 'manual' ? t('bots.manualHint', 'It runs only when you or the assistant start it.') : undefined} below>
