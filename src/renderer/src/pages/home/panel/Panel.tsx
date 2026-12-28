@@ -64,6 +64,7 @@ export const ChatPanel = memo(function ChatPanel({
 			className="max-[999px]:hidden"
 			onToggle={() => {
 				setHidden(!hidden);
+				setFolded(false);
 				localStorage.setItem('chat-panel-hidden', hidden ? '0' : '1');
 			}}
 		/>
