@@ -1121,7 +1121,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 														className={cn(
 															SPLIT_ITEM_CLASS,
 															'h-auto min-w-0 flex-1 px-3.5 py-1 text-sidebar-foreground/70 hover:bg-sidebar-accent',
-															pathname.startsWith(path) && SPLIT_ITEM_ACTIVE_CLASS
+															(pathname === path || pathname.startsWith(`${path}/`)) && SPLIT_ITEM_ACTIVE_CLASS
 														)}
 														onClick={() => {
 															playSound('navigate');

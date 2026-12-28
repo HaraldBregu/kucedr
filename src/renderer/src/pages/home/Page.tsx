@@ -884,7 +884,7 @@ function PageContent(): ReactElement {
 					list={historyList}
 					title={historyTitle}
 					actions={historyActions}
-					picked={channelRoute.channelId}
+					picked={decodeURIComponent(channelRoute.channelId)}
 					session={channelRoute.sessionId}
 					width={historyWidth}
 				/>
