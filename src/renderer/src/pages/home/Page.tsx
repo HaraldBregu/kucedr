@@ -869,7 +869,7 @@ function PageContent(): ReactElement {
 			{!pageOpen && !(agent.bot ?? startedBot) && !showEmptyConversation && doc?.chat === chatSessionId && (
 				<ChatDoc file={doc.file} onOpen={(file) => setDoc({ chat: chatSessionId, file })} onClose={() => setDoc(undefined)} />
 			)}
-			{!pageOpen && !(agent.bot ?? startedBot) && !showEmptyConversation && (
+			{!pageOpen && !browserCovers && mainChat && (
 				<ChatPanel
 					messages={visibleMessages}
 					links={links}
