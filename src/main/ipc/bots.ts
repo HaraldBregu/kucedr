@@ -130,12 +130,19 @@ export class BotsIpc {
 			if (!workspaceBots(currentWorkspace().id).some((bot) => bot.id === id)) throw new Error(phrase('botNotFound'));
 			bots.runTask(id, task, 'manual');
 		});
-		registerCommandWithEvent(BotChannels.pause, (event, id: string, paused: boolean, sessionId?: string) => {
+		registerCommandWithEvent(BotChannels.pause, (event, id: string, paused: boolean, target: BotPauseTarget) => {
 			trusted.assert(event);
 			const workspace = currentWorkspace();
-			if (!workspaceBots(workspace.id).some((bot) => bot.id === id)) throw new Error(phrase('botNotFound'));
-			if (sessionId !== undefined && sessionBot(workspace.sessions, String(sessionId))?.id !== id) throw new Error('Invalid chat id.');
-			bots.pause(id, paused === true, sessionId);
+			const bot = workspaceBots(workspace.id).find((item) => item.id === id);
+			if (!bot) throw new Error(phrase('botNotFound'));
+			if (target && 'task' in target) {
+				if (!bot.tasks?.some((task) => task.id === target.task)) throw new Error(phrase('botTaskGone'));
+				pauseTask(id, target.task, paused === true);
+				changed(workspace.id);
+				return;
+			}
+			if (typeof target?.session !== 'string' || sessionBot(workspace.sessions, target.session)?.id !== id) throw new Error('Invalid chat id.');
+			bots.pause(target.session, paused === true);
 		});
 		registerCommandWithEvent(BotChannels.hook, async (event, id: string, task: string) => {
 			trusted.assert(event);
