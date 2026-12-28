@@ -216,6 +216,7 @@ export async function manage(
 			transcription: current.transcription,
 			skills: botSkills(current),
 			online: current.online,
+			disabled: current.disabled,
 			tasks: current.tasks,
 			...rest,
 			mcp: rest.mcp ? mcpIds(rest.mcp, current.mcp) : current.mcp,
