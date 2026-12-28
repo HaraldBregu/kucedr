@@ -47,6 +47,10 @@ export function startChannel(id: string, run: ChannelIo['run'], attempt = 0): vo
 					error: undefined,
 					account: typeof event.account === 'string' ? event.account.slice(0, 100) : undefined,
 				});
+				if (entry.account && channelRecord(id).account !== entry.account)
+					channelRecord(id, (record) => {
+						record.account = entry.account;
+					});
 			} else if (event?.type === 'status') {
 				entry.state = event.state === 'error' ? 'error' : 'starting';
 				entry.error = typeof event.error === 'string' ? event.error.slice(0, 500) : undefined;
