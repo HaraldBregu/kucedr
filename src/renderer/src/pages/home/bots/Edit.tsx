@@ -784,7 +784,7 @@ export function BotEdit({
 			{tasks.length ? (
 				<BotSection
 					id="tasks"
-					dense={inline}
+					bare={inline}
 					count={inline ? tasks.length : undefined}
 					onContextMenu={tasksMenu}
 					title={t('bots.backgroundTasks', 'Background tasks')}
@@ -850,7 +850,7 @@ export function BotEdit({
 				</Dialog>
 			)}
 			{inline && (
-				<BotSection id="bot-settings" dense title={t('settings.title', 'Settings')}>
+				<BotSection id="bot-settings" bare title={t('settings.title', 'Settings')}>
 					{settings}
 					{bot && <BotMemory id={bot.id} />}
 					{children}

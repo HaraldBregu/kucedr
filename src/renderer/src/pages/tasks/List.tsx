@@ -61,7 +61,7 @@ export function TaskList({
 			].map(
 				({ id, title, items }) =>
 					items.length > 0 && (
-						<BotSection key={id} id={id} title={title} dense>
+						<BotSection key={id} id={id} title={title} bare>
 							{items.map(({ name, task, text, trigger }, index) => {
 								const Icon = taskIcon(trigger);
 								const current = task && selected?.id === task.id;
@@ -70,7 +70,7 @@ export function TaskList({
 										<CollapsibleTrigger
 											aria-current={current || undefined}
 											className={cn(
-												'group flex w-full items-center gap-3 rounded-md px-2 py-3 text-left outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring',
+												'group flex w-full items-center gap-3 rounded-md px-3 py-3 text-left outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring',
 												current && 'bg-muted'
 											)}
 											onContextMenu={(event) => {
@@ -97,7 +97,7 @@ export function TaskList({
 											<ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-data-[panel-open]:rotate-90" />
 										</CollapsibleTrigger>
 										<CollapsibleContent>
-											<div className="space-y-2 py-3 pr-2 pl-9">
+											<div className="space-y-2 py-3 pr-3 pl-10">
 												<p className="text-sm whitespace-pre-wrap wrap-anywhere">{text}</p>
 												{!task && (
 													<Button variant="outline" size="sm" onClick={() => navigate('/tasks/new', { state: { demo: { text, trigger } } })}>

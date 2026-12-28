@@ -363,6 +363,7 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 						{bot.tasks.map((task) => (
 							<TaskSummary
 								key={task.id}
+								dense
 								task={task}
 								tasks={bot.tasks ?? []}
 								paused={Boolean(task.trigger && taskPaused(bot.runs, task.id))}

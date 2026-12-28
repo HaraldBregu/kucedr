@@ -326,7 +326,7 @@ export const BotPanel = memo(function BotPanel({
 					)}
 					<BotSection
 						id="chats"
-						dense
+						bare
 						onContextMenu={(event) => {
 							event.preventDefault();
 							openBotListMenu({

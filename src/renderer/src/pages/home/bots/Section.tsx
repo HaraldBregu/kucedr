@@ -11,7 +11,7 @@ export function BotSection({ id, title, count, action, dense, bare, onContextMen
 			onOpenChange={(open) => localStorage.setItem(`bot-section-${id}`, open ? '1' : '0')}
 			render={<section className="flex flex-col" />}
 		>
-			<div className={cn('relative flex items-center gap-1', dense ? 'pr-7' : 'pr-8 pl-3')} onContextMenu={onContextMenu}>
+			<div className={cn('relative flex items-center gap-1', dense ? 'pr-5' : 'pr-8 pl-3')} onContextMenu={onContextMenu}>
 				<CollapsibleTrigger
 					nativeButton={false}
 					render={<h3 />}
@@ -19,7 +19,7 @@ export function BotSection({ id, title, count, action, dense, bare, onContextMen
 				>
 					{title}
 					{count !== undefined && <span className="text-xs font-normal tabular-nums">{count}</span>}
-					<ChevronDown className={cn('absolute top-1/2 size-3.5 -translate-y-1/2 -rotate-90 transition-transform group-data-[panel-open]/section:rotate-0', dense ? 'right-2' : 'right-3')} aria-hidden="true" />
+					<ChevronDown className={cn('absolute top-1/2 size-3.5 -translate-y-1/2 -rotate-90 transition-transform group-data-[panel-open]/section:rotate-0', dense ? 'right-0' : 'right-3')} aria-hidden="true" />
 				</CollapsibleTrigger>
 				{action}
 			</div>
