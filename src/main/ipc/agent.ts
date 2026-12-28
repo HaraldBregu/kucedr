@@ -85,6 +85,7 @@ import { existsSync } from 'node:fs';
 import { workspaceContents } from '../workspaces/contents';
 import { sendToWorkspace } from '../workspaces/send';
 import { withinWorkspace } from '../workspaces/within';
+import { listWorkspaces } from '../workspaces/list';
 import { CUSTOM_PROVIDER_ID } from '../../shared/providers/custom';
 import {
 	getPermissions,
