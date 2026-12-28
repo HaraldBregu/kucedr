@@ -3,10 +3,9 @@ import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import type { CodingActivitySession } from '@shared/coding_types';
 import { Collapse } from '@/components/app/Collapse';
-import { Resize } from '@/components/app/Resize';
 import { Button } from '@/components/ui/button';
+import { ResizableHandle, ResizablePanel } from '@/components/ui/resizable';
 import { useChatSession } from '@/contexts/chat-session';
-import { useWidth } from '@/hooks/width';
 import { BotSection } from '../bots/Section';
 import { ChatCoding } from '../Coding';
 import { Asset } from '../components/Asset';
@@ -25,7 +24,8 @@ export const ChatPanel = memo(function ChatPanel({
 	coding,
 	previews,
 	busy,
-	fold = false,
+	hidden,
+	onToggle,
 	onPreviews,
 	onOpen,
 }: {
@@ -33,22 +33,13 @@ export const ChatPanel = memo(function ChatPanel({
 	readonly coding: readonly CodingActivitySession[];
 	readonly previews: boolean;
 	readonly busy: boolean;
-	readonly fold?: boolean;
+	readonly hidden: boolean;
+	readonly onToggle: () => void;
 	readonly onPreviews: () => void;
 	readonly onOpen: (link: ChatLink) => void;
 }): ReactElement | null {
 	const { t } = useTranslation();
 	const { sessionId, sessionTitle, sessionTitleSessionId } = useChatSession();
-	const [hidden, setHidden] = useState(() => localStorage.getItem('chat-panel-hidden') === '1');
-	const [foldSeen, setFoldSeen] = useState(false);
-	const [folded, setFolded] = useState(false);
-	if (fold !== foldSeen) {
-		setFoldSeen(fold);
-		if (fold && !hidden) setHidden(true);
-		if (!fold && folded && hidden) setHidden(false);
-		setFolded(fold && !hidden);
-	}
-	const size = useWidth('chat-panel-width');
 	const [slot, setSlot] = useState<HTMLElement | null>(null);
 	useEffect(() => setSlot(document.getElementById('chat-panel-slot')), []);
 
@@ -58,26 +49,22 @@ export const ChatPanel = memo(function ChatPanel({
 			controls="chat-panel"
 			hidden={hidden}
 			className="max-[999px]:hidden"
-			onToggle={() => {
-				setHidden(!hidden);
-				setFolded(false);
-				localStorage.setItem('chat-panel-hidden', hidden ? '0' : '1');
-			}}
+			onToggle={onToggle}
 		/>
 	);
-	if (links.length === 0) return null;
 	if (hidden) return slot && createPortal(toggle, slot);
 
 	const title = (sessionTitleSessionId === sessionId && sessionTitle?.trim()) || t('settings.chatHistory.untitled', 'Untitled chat');
 	const previewable = links.some((link) => link.kind === 'web' && !link.tool && link.route !== 'tor' && link.route !== 'proxy' && link.route !== 'vpn');
 	return (
+		<>
+		<ResizableHandle aria-label={t('chat.panel.resize', 'Resize chat sidebar')} />
+		<ResizablePanel id="home-chat-panel" defaultSize={384} minSize={240} maxSize={640} groupResizeBehavior="preserve-pixel-size" className="min-w-0">
 		<aside
 			id="chat-panel"
 			aria-label={title}
-			className="relative flex shrink-0 flex-col border-l border-sidebar-border/60 bg-sidebar text-sidebar-foreground max-[999px]:hidden"
-			style={{ width: size.width }}
+			className="relative flex h-full flex-col bg-sidebar text-sidebar-foreground"
 		>
-			<Resize label={t('chat.panel.resize', 'Resize chat sidebar')} {...size} />
 			<div className="flex h-12 shrink-0 items-center justify-between gap-2 px-2.5" style={{ WebkitAppRegion: 'drag' } as CSSProperties}>
 				<span className="min-w-0 truncate px-1.5 text-xs font-medium">{title}</span>
 				{toggle}
@@ -118,5 +105,7 @@ export const ChatPanel = memo(function ChatPanel({
 				)}
 			</div>
 		</aside>
+		</ResizablePanel>
+		</>
 	);
 });

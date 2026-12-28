@@ -25,6 +25,7 @@ import { useTranslation } from 'react-i18next';
 import type { TerminalProgram } from '@shared/terminal';
 import type { Editor } from '@tiptap/react';
 import { Group, Panel, Separator, useDefaultLayout, usePanelRef } from 'react-resizable-panels';
+import { ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable';
 import { PageContainer, Split } from '@/components/app/base/page';
 import { ErrorBoundary } from '@/components/app/base/ErrorBoundary';
 import { PageLoadingSkeleton } from '@/components/app/base/PageLoadingSkeleton';
@@ -71,6 +72,7 @@ import { Terminal } from './terminal/Terminal';
 import { ChatOutline } from './Outline';
 import { ChatDetails } from './Details';
 import { BotPanel } from './bots/Panel';
+import { usePanelHidden } from './panel/hidden';
 import { ChatPanel } from './panel/Panel';
 import { ChatDoc } from './panel/Doc';
 import { TasksPanel } from '@/pages/tasks/Panel';
@@ -239,11 +241,6 @@ function PageContent(): ReactElement {
 	const browserAlive = browser.tabs.length > 0;
 	const browserOpen = browserAlive && !browserHidden;
 	const browserCovers = useIsMobile('(max-width: 999px)');
-	const browserLayout = useDefaultLayout({
-		id: 'home-browser',
-		onlySaveAfterUserInteractions: true,
-		panelIds: browserOpen && !browserCovers ? ['home-chat', 'home-browser'] : ['home-chat'],
-	});
 	useEffect(() => {
 		if (!browserAlive) setBrowserHidden(false);
 	}, [browserAlive]);
@@ -654,6 +651,16 @@ function PageContent(): ReactElement {
 		else openLink(link);
 	}, [chatSessionId, openLink]);
 	const loadPreviews = useCallback(() => setPreviewsFor(chatSessionId), [chatSessionId]);
+	const chatPanel = usePanelHidden(shellFull || browserOpen);
+	const panelShown = !pageOpen && !browserCovers && mainChat && links.length > 0;
+	const panelOpen = panelShown && !chatPanel.hidden;
+	const docShown = !pageOpen && !browserCovers && !(agent.bot ?? startedBot) && !showEmptyConversation && doc?.chat === chatSessionId;
+	const browserSide = browserOpen && !browserCovers;
+	const panelIds = useMemo(
+		() => ['home-chat', ...(panelOpen ? ['home-chat-panel'] : []), ...(docShown ? ['home-chat-doc'] : []), ...(browserSide ? ['home-browser'] : [])],
+		[panelOpen, docShown, browserSide]
+	);
+	const browserLayout = useDefaultLayout({ id: 'home-browser', onlySaveAfterUserInteractions: true, panelIds });
 	const sourcesPopoverButton = sources && links.length > 0 && !(agent.bot ?? startedBot) ? (
 		<Popover open={sourcesPopover} onOpenChange={setSourcesPopover}>
 			<Tooltip>
@@ -684,8 +691,8 @@ function PageContent(): ReactElement {
 
 	return (
 		<PageContainer className="overflow-hidden text-foreground">
-			<Group orientation="horizontal" defaultLayout={browserLayout.defaultLayout} onLayoutChanged={browserLayout.onLayoutChanged}>
-			<Panel id="home-chat" minSize={600} className="min-w-0">
+			<ResizablePanelGroup orientation="horizontal" defaultLayout={browserLayout.defaultLayout} onLayoutChanged={browserLayout.onLayoutChanged}>
+			<ResizablePanel id="home-chat" minSize={browserSide ? 600 : 0} className="min-w-0">
 			<div className="flex h-full min-w-0">
 			<Split
 				className={cn('min-w-0', historyOpen ? 'w-auto flex-auto [&>main]:w-(--history-width) [&>main]:min-w-100' : 'flex-1')}
@@ -854,20 +861,6 @@ function PageContent(): ReactElement {
 				) : null}
 			</Split>
 			{!pageOpen && <BotPanel botId={(agent.bot ?? startedBot)?.id} fold={shellFull} />}
-			{!pageOpen && !browserCovers && mainChat && (
-				<ChatPanel
-					links={links}
-					coding={codingSessions}
-					previews={Boolean(chatSessionId) && previewsFor === chatSessionId}
-					busy={agent.isLoading}
-					fold={shellFull || browserOpen}
-					onPreviews={loadPreviews}
-					onOpen={openPanelLink}
-				/>
-			)}
-			{!pageOpen && !(agent.bot ?? startedBot) && !showEmptyConversation && doc?.chat === chatSessionId && (
-				<ChatDoc file={doc.file} onOpen={(file) => setDoc({ chat: chatSessionId, file })} onClose={() => setDoc(undefined)} />
-			)}
 			{taskRoute?.taskId && (
 				<TasksPanel
 					list={historyList}
@@ -888,7 +881,22 @@ function PageContent(): ReactElement {
 				/>
 			)}
 			</div>
-			</Panel>
+			</ResizablePanel>
+			{panelShown && (
+				<ChatPanel
+					links={links}
+					coding={codingSessions}
+					previews={Boolean(chatSessionId) && previewsFor === chatSessionId}
+					busy={agent.isLoading}
+					hidden={chatPanel.hidden}
+					onToggle={chatPanel.toggle}
+					onPreviews={loadPreviews}
+					onOpen={openPanelLink}
+				/>
+			)}
+			{docShown && doc && (
+				<ChatDoc file={doc.file} onOpen={(file) => setDoc({ chat: chatSessionId, file })} onClose={() => setDoc(undefined)} />
+			)}
 			{browserOpen && !browserCovers && !pageOpen ? (
 				<>
 					<Separator
@@ -905,7 +913,7 @@ function PageContent(): ReactElement {
 					</Panel>
 				</>
 			) : null}
-			</Group>
+			</ResizablePanelGroup>
 			<LibraryPicker
 				open={libraryPickerOpen}
 				onOpenChange={setLibraryPickerOpen}

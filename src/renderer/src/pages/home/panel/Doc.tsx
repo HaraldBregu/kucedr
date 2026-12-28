@@ -1,12 +1,11 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactElement } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactElement } from 'react';
 import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { WorkspaceTreeEntry } from '@shared/agent_types';
 import type { WorkspaceReader } from '@shared/app_types';
-import { Resize } from '@/components/app/Resize';
 import { Button } from '@/components/ui/button';
+import { ResizableHandle, ResizablePanel } from '@/components/ui/resizable';
 import { cn } from '@/lib/utils';
-import { useWidth } from '@/hooks/width';
 import { WorkspaceViewer } from '@/pages/workspace/Viewer';
 
 export function ChatDoc({
@@ -19,8 +18,6 @@ export function ChatDoc({
 	readonly onClose: () => void;
 }): ReactElement {
 	const { t } = useTranslation();
-	const ref = useRef<HTMLElement>(null);
-	const size = useWidth('chat-doc-width', window.innerWidth);
 	const [wide, setWide] = useState(false);
 	const [reader, setReader] = useState<WorkspaceReader>({ theme: 'system', font: 'system', headingFont: 'body', size: 13 });
 	useEffect(() => {
@@ -28,18 +25,14 @@ export function ChatDoc({
 		void window.app.getWorkspaceReader().then(setReader);
 	}, []);
 	return (
+		<>
+		<ResizableHandle aria-label={t('chat.panel.docResize', 'Resize document sidebar')} />
+		<ResizablePanel id="home-chat-doc" defaultSize={384} minSize={240} groupResizeBehavior="preserve-pixel-size" className="min-w-0">
 		<aside
-			ref={ref}
 			id="chat-doc"
 			aria-label={file.name}
-			className={cn('relative flex flex-col border-l border-sidebar-border/60 bg-sidebar text-sidebar-foreground max-[999px]:hidden', reader.theme === 'system' && '[&_[data-slot=workspace-content]]:[--bg:var(--sidebar)]!')}
-			style={{ width: size.width, minWidth: size.min }}
+			className={cn('relative flex h-full flex-col bg-sidebar text-sidebar-foreground', reader.theme === 'system' && '[&_[data-slot=workspace-content]]:[--bg:var(--sidebar)]!')}
 		>
-			<Resize
-				label={t('chat.panel.docResize', 'Resize document sidebar')}
-				{...size}
-				resize={(next) => size.resize(Math.min(next, ref.current?.getBoundingClientRect().right ?? next))}
-			/>
 			<div
 				className="absolute inset-x-0 top-0 z-30 flex h-12 items-center justify-between gap-2 bg-sidebar px-2.5"
 				style={{ WebkitAppRegion: 'drag' } as CSSProperties}
@@ -76,5 +69,7 @@ export function ChatDoc({
 				}}
 			/>
 		</aside>
+		</ResizablePanel>
+		</>
 	);
 }
