@@ -108,6 +108,7 @@ import {
 	getRunBudget,
 	setRunBudget,
 	getCompactModel,
+	getSubagentModel,
 	getProviderId,
 	getToolConfiguration,
 	getToolModel,
@@ -115,6 +116,7 @@ import {
 	setModelId,
 	setModelOptions,
 	setCompactModel,
+	setSubagentModel,
 	setDefaultModel,
 	setProviderId,
 	setToolProfileTool,
@@ -1468,6 +1470,27 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 				mainAccess,
 				(settings: unknown) => setCompactModel(toAgentMediaModelSettings(settings)),
 				AgentChannels.setCompactModel
+			)
+		);
+		ipcMain.handle(
+			AgentChannels.getSubagentModel,
+			wrapAgentHandler(
+				mainAccess,
+				() =>
+					getSubagentModel() ?? {
+						providerId: '',
+						modelId: '',
+						options: {},
+					},
+				AgentChannels.getSubagentModel
+			)
+		);
+		ipcMain.handle(
+			AgentChannels.setSubagentModel,
+			wrapAgentHandler(
+				mainAccess,
+				(settings: unknown) => setSubagentModel(toAgentMediaModelSettings(settings)),
+				AgentChannels.setSubagentModel
 			)
 		);
 

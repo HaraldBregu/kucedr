@@ -297,6 +297,14 @@ export interface AgentInvokeChannelMap {
 		args: [settings: import('./agent_types').AgentMediaModelSettings];
 		result: import('./agent_types').AgentMediaModelSettings;
 	};
+	[AgentChannels.getSubagentModel]: {
+		args: [];
+		result: import('./agent_types').AgentMediaModelSettings;
+	};
+	[AgentChannels.setSubagentModel]: {
+		args: [settings: import('./agent_types').AgentMediaModelSettings];
+		result: import('./agent_types').AgentMediaModelSettings;
+	};
 	[AgentChannels.getToolModel]: {
 		args: [
 			kind: import('./agent_types').AgentToolModelKind,

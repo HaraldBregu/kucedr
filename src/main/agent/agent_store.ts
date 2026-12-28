@@ -43,12 +43,14 @@ import { withoutDefaultPermissions } from './permissions/without_default_permiss
 import {
 	getAgentProfileDocument,
 	getCompactChatModel,
+	getSubagentChatModel,
 	getAgentProfileModel,
 	getAgentProfileGrant,
 	getAgentProfileTools,
 	getAgentToolDefault,
 	setAgentProfileDocument,
 	setCompactChatModel,
+	setSubagentChatModel,
 	setAgentProfileModel,
 	setAgentProfileTool,
 } from './agent_profiles';
@@ -176,6 +178,15 @@ export function getCompactModel(): AgentMediaModelSettings | undefined {
 
 export function setCompactModel(settings: AgentMediaModelSettings): AgentMediaModelSettings {
 	return setCompactChatModel(settings);
+}
+
+export function getSubagentModel(): AgentMediaModelSettings | undefined {
+	const model = getSubagentChatModel();
+	return model.providerId && model.modelId ? model : undefined;
+}
+
+export function setSubagentModel(settings: AgentMediaModelSettings): AgentMediaModelSettings {
+	return setSubagentChatModel(settings);
 }
 
 export function getVoiceModel(kind: AgentVoiceModelKind): AgentMediaModelSettings {

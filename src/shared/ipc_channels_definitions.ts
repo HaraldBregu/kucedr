@@ -72,6 +72,8 @@ export const AgentChannels = {
 	setRunBudget: 'agent:run-budget:set',
 	getCompactModel: 'agent:compact-model:get',
 	setCompactModel: 'agent:compact-model:set',
+	getSubagentModel: 'agent:subagent-model:get',
+	setSubagentModel: 'agent:subagent-model:set',
 	getToolModel: 'agent:tool-model:get',
 	setToolModel: 'agent:tool-model:set',
 	getToolProfile: 'agent:tool-profile:get',

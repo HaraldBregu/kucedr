@@ -1,7 +1,8 @@
 import type { Tool } from '../types';
 import { mainCall } from '../../../shared/main_call';
+import { UNTRUSTED_TAG } from '../../../shared/untrusted';
 
-export const UNTRUSTED_TAG = 'untrusted_content';
+export { UNTRUSTED_TAG };
 
 const BOT_ACTIONS = new Set(['list', 'show', 'read', 'task', 'send', 'answer', 'status', 'type', 'stop']);
 

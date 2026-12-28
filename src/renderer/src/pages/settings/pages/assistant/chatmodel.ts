@@ -81,6 +81,10 @@ export function useChatModel() {
 		providerId: '',
 		modelId: '',
 	});
+	const [subagentModel, setSubagentModel] = useState<{ providerId: string; modelId: string }>({
+		providerId: '',
+		modelId: '',
+	});
 	const { current } = useSpaces();
 	const [overridden, setOverridden] = useState(false);
 	const [revision, setRevision] = useState(0);
@@ -117,6 +121,11 @@ export function useChatModel() {
 	useEffect(() => {
 		void window.agent.getCompactModel().then((model) => {
 			setCompactModel({ providerId: model.providerId, modelId: model.modelId });
+		});
+	}, []);
+	useEffect(() => {
+		void window.agent.getSubagentModel().then((model) => {
+			setSubagentModel({ providerId: model.providerId, modelId: model.modelId });
 		});
 	}, []);
 	const saveModelOptions = (next: Record<string, unknown>): void => {
@@ -236,6 +245,17 @@ export function useChatModel() {
 			}));
 		});
 	};
+	const handleSubagentModelChange = (providerId: string, modelId: string): void => {
+		const next = { providerId, modelId, options: {} };
+		setSubagentModel({ providerId, modelId });
+		void window.agent.setSubagentModel(next).catch((error) => {
+			setState((current) => ({
+				...current,
+				error: firstErrorMessage(error, t('settings.modelServices.saveError')),
+			}));
+		});
+	};
+	const handleSubagentModelClear = (): void => handleSubagentModelChange('', '');
 	return {
 		state,
 		current,
@@ -247,5 +267,8 @@ export function useChatModel() {
 		handleChange,
 		compactModel,
 		handleCompactModelChange,
+		subagentModel,
+		handleSubagentModelChange,
+		handleSubagentModelClear,
 	};
 }

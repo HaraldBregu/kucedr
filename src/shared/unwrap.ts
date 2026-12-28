@@ -1,4 +1,4 @@
-import { UNTRUSTED_TAG } from '../runner/untrusted';
+import { UNTRUSTED_TAG } from './untrusted';
 
 const ENVELOPE = new RegExp(`^<${UNTRUSTED_TAG} source="[^"]*">\\n([\\s\\S]*)\\n</${UNTRUSTED_TAG}>$`);
 

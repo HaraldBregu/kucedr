@@ -571,7 +571,7 @@ export async function* runToolCall(
 					const run = (): Promise<unknown> =>
 						executionScope.run(scope, () =>
 							authorizedPaths.run(access, () =>
-								Promise.resolve(tool.run(canonicalInput, toolSignal))
+								Promise.resolve(tool.run(canonicalInput, toolSignal, { id: toolCall.id }))
 							)
 						);
 					const approved = permissionOutcome === 'approve' || security.granted ? resolution.grants : [];

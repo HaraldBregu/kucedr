@@ -9,6 +9,7 @@ import {
 	Layers,
 	Mic,
 	Network,
+	Workflow,
 	Wrench,
 } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
@@ -26,6 +27,7 @@ import { AgentMediaModelConfiguration } from './media';
 import { CHAT_MEDIA_MODELS, type ChatMediaModel } from './mediamodels';
 import { useChatModel } from './chatmodel';
 import { CompactSelect } from './compact';
+import { SubagentSelect } from './subagent';
 import { Budgets } from './budgets';
 
 const AssistantPage: React.FC = () => {
@@ -108,6 +110,13 @@ const AssistantPage: React.FC = () => {
 							<ChevronRight className="size-4 text-muted-foreground" />
 						</>
 					}
+				/>
+
+				<SettingsRow
+					title={t('settings.modelServices.subagentModel')}
+					icon={Workflow}
+					description={t('settings.modelServices.subagentModelDescription')}
+					actions={<SubagentSelect model={model} />}
 				/>
 
 				{mediaRow('voice')}

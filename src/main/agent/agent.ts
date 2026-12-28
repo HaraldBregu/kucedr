@@ -28,7 +28,7 @@ import { relocate } from '../workspaces/relocate';
 import { resolveWorkspace } from '../workspaces/resolve';
 import type { Workspace } from '../workspaces/types';
 import { withinWorkspace } from '../workspaces/within';
-import { getHarness, getModelId, getProviderId, setHarness } from './agent_store';
+import { getHarness, getModelId, getProviderId, getSubagentModel, setHarness } from './agent_store';
 import { harnessPromptCapabilities } from './attachments/harness';
 import { Chats, type RunOptions, type RunPlan } from './chats';
 import { codedRun } from './coded';
@@ -225,6 +225,7 @@ export class Agent extends Chats {
 						parts: {
 							own,
 							profile: [IDENTITY_FILE, SOUL_FILE, USER_FILE],
+							subagentModel: getSubagentModel,
 							// What the bots are at holds words of other chats, and what they are sent stays in theirs, so an anonymous one has none.
 							note: (on) =>
 								[

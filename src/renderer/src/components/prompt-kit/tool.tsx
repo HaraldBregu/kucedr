@@ -45,6 +45,10 @@ import { cn } from '@/lib/utils';
 import { formatDuration } from './duration';
 import { McpIcon } from './mcp';
 import { estimateTokens } from './tokens';
+import { mainCall } from '@shared/main_call';
+import { unwrap } from '@shared/unwrap';
+import type { AgentSubagentProgress } from '@shared/agent_types';
+import { toolActivityLabel } from '@/pages/home/components/tool-label';
 
 export type ToolPart = {
 	type: string;
@@ -62,6 +66,8 @@ export type ToolPart = {
 	toolCallId?: string;
 	errorText?: string;
 	outputTokens?: number;
+	// Each subagent of a running subagent call, by task id.
+	progress?: Readonly<Record<string, AgentSubagentProgress>>;
 };
 
 export type ToolProps = {
@@ -198,7 +204,7 @@ function DelegationOutput({ output }: { readonly output: unknown }) {
 		return summary;
 	}, {});
 	const text = outcomes
-		.map((outcome) => (isRecord(outcome) && typeof outcome.text === 'string' ? outcome.text : ''))
+		.map((outcome) => (isRecord(outcome) && typeof outcome.text === 'string' ? unwrap(outcome.text) : ''))
 		.filter(Boolean)
 		.join('\n\n');
 
@@ -221,7 +227,15 @@ function DelegationOutput({ output }: { readonly output: unknown }) {
 	);
 }
 
-function DelegationTasks({ input, output }: { readonly input: unknown; readonly output: unknown }) {
+function DelegationTasks({
+	input,
+	output,
+	progress,
+}: {
+	readonly input: unknown;
+	readonly output: unknown;
+	readonly progress?: ToolPart['progress'];
+}) {
 	const { t } = useTranslation();
 	if (!isRecord(input) || !Array.isArray(input.tasks)) return null;
 	const result = delegationResult(output);
@@ -240,12 +254,24 @@ function DelegationTasks({ input, output }: { readonly input: unknown; readonly 
 				const id = typeof record.id === 'string' ? record.id : t('chat.tool.subagentNumber', { number: index + 1, defaultValue: 'Subagent {{number}}' });
 				const taskText = typeof record.task === 'string' ? record.task : '';
 				const outcome = byId.get(id);
+				const live: AgentSubagentProgress | undefined = progress?.[id];
 				const status = rejected
 					? 'failed'
 					: isRecord(outcome) && typeof outcome.status === 'string'
 						? outcome.status
-						: 'working';
+						: (live?.status ?? 'working');
 				const label = t(`chat.tool.statuses.${status}`, { defaultValue: status });
+				// While it works, what it is doing now and how many tool calls it made so far.
+				const activity =
+					status === 'working' && live
+						? [
+								live.tool &&
+									toolActivityLabel({ toolCallId: '', type: mainCall(live.tool, {}).name, state: 'input-available' }, t),
+								live.toolCalls > 0 && t('chat.tool.subagentCalls', { count: live.toolCalls }),
+							]
+								.filter(Boolean)
+								.join(' · ')
+						: '';
 				const failed = status === 'failed' || status === 'cancelled' || status === 'exhausted';
 				return (
 					<div key={id} className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
@@ -263,8 +289,8 @@ function DelegationTasks({ input, output }: { readonly input: unknown; readonly 
 						<span className="truncate" title={taskText}>
 							{taskText || label}
 						</span>
-						<span className="ml-auto shrink-0 text-xs capitalize text-muted-foreground/70">
-							{label}
+						<span className="ml-auto shrink-0 text-xs text-muted-foreground/70">
+							{activity || <span className="capitalize">{label}</span>}
 						</span>
 					</div>
 				);
@@ -400,7 +426,7 @@ function Tool({
 				</CollapsibleContent>
 			</Collapsible>
 			{(toolPart.type === 'subagent' || toolPart.type === 'subagents') && (
-				<DelegationTasks input={input} output={output} />
+				<DelegationTasks input={input} output={output} progress={toolPart.progress} />
 			)}
 		</div>
 	);

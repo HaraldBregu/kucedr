@@ -276,6 +276,10 @@ export interface AgentApi {
 	setCompactModel: (
 		settings: import('./agent_types').AgentMediaModelSettings
 	) => Promise<import('./agent_types').AgentMediaModelSettings>;
+	getSubagentModel: () => Promise<import('./agent_types').AgentMediaModelSettings>;
+	setSubagentModel: (
+		settings: import('./agent_types').AgentMediaModelSettings
+	) => Promise<import('./agent_types').AgentMediaModelSettings>;
 	getToolModel: (
 		kind: import('./agent_types').AgentToolModelKind,
 		profileId?: AgentToolProfileId

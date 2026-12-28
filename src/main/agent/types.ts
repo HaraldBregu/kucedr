@@ -62,7 +62,12 @@ export interface Tool {
 	readonly deferred?: boolean;
 	readonly upfront?: boolean;
 	parseInput(input: unknown): Record<string, unknown>;
-	run(input: Record<string, unknown>, signal?: AbortSignal): Promise<unknown> | unknown;
+	// call: the model's call this run answers.
+	run(input: Record<string, unknown>, signal?: AbortSignal, call?: ToolCallInfo): Promise<unknown> | unknown;
+}
+
+export interface ToolCallInfo {
+	readonly id: string;
 }
 
 export type ToolConfig<T extends z.ZodType> = {
@@ -78,7 +83,7 @@ export type ToolConfig<T extends z.ZodType> = {
 	access?: (input: z.infer<T>) => import('./permissions').ToolAccess;
 	policy?: AgentToolReference;
 	inputSchema: T;
-	execute: (input: z.infer<T>, signal?: AbortSignal) => Promise<unknown> | unknown;
+	execute: (input: z.infer<T>, signal?: AbortSignal, call?: ToolCallInfo) => Promise<unknown> | unknown;
 };
 
 export type JsonToolConfig = {
@@ -94,7 +99,7 @@ export type JsonToolConfig = {
 	policy?: AgentToolReference;
 	parseInput?: (input: unknown) => Record<string, unknown>;
 	schema: JSONSchema;
-	execute: (input: Record<string, unknown>, signal?: AbortSignal) => Promise<unknown> | unknown;
+	execute: (input: Record<string, unknown>, signal?: AbortSignal, call?: ToolCallInfo) => Promise<unknown> | unknown;
 };
 
 export interface MessageContentBlock {

@@ -34,6 +34,7 @@ function createAgentToolPart(toolCallId: string, patch: AgentToolPartPatch): Age
 		outputTokens: patch.outputTokens,
 		sent: patch.sent,
 		grant: patch.grant,
+		progress: patch.progress,
 	};
 }
 
@@ -120,6 +121,14 @@ export function applyAgentResponseEventToTools(
 				status: event.status,
 				sent: event.sent,
 				grant: event.grant,
+			});
+		}
+		case 'subagent_progress': {
+			const part = tools.find((tool) => tool.toolCallId === event.toolCallId);
+			if (!part) return undefined;
+			const { status, toolCalls, tool } = event;
+			return updateAgentToolPart(tools, event.toolCallId, {
+				progress: { ...part.progress, [event.taskId]: { status, toolCalls, ...(tool ? { tool } : {}) } },
 			});
 		}
 		default:

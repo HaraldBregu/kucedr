@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { JSONSchema, JsonToolConfig, Tool, ToolConfig } from '../types';
+import type { JSONSchema, JsonToolConfig, Tool, ToolCallInfo, ToolConfig } from '../types';
 import { builtinCapability } from '../execution/capability';
 
 function toJsonSchema(schema: z.ZodType): JSONSchema {
@@ -45,8 +45,8 @@ export function tool<T extends z.ZodType>({
 		parseInput(input: unknown) {
 			return inputSchema.parse(input) as Record<string, unknown>;
 		},
-		async run(input: Record<string, unknown>, signal?: AbortSignal) {
-			return execute(inputSchema.parse(input), signal);
+		async run(input: Record<string, unknown>, signal?: AbortSignal, call?: ToolCallInfo) {
+			return execute(inputSchema.parse(input), signal, call);
 		},
 	};
 }
@@ -88,8 +88,8 @@ export function jsonTool({
 		parseInput(input: unknown) {
 			return validate(input);
 		},
-		async run(input: Record<string, unknown>, signal?: AbortSignal) {
-			return execute(parseInput ? parseInput(input) : input, signal);
+		async run(input: Record<string, unknown>, signal?: AbortSignal, call?: ToolCallInfo) {
+			return execute(parseInput ? parseInput(input) : input, signal, call);
 		},
 	};
 }

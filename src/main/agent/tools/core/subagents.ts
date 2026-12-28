@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { KeyedLimiter } from '../../limiter';
 import { stream, type StreamOptions } from '../../runner/run_stream';
+import { filterProfileTools } from '../../runner/run_tools';
 import { untrusted } from '../../runner/untrusted';
 import { TOOL_SEARCH_ID } from '../../../../shared/agent_tools';
 import { createSessionState } from '../../session';
@@ -250,7 +251,7 @@ export function subagentTool(config: Config, tools: () => Tool[], runtime: Child
 			const parentSignal = signal ?? new AbortController().signal;
 			const deadline = AbortSignal.any([parentSignal, AbortSignal.timeout(CHILD_TIME_MS)]);
 			const parallel = tasks.length > 1;
-			const childTools = tools()
+			const eligible = tools()
 				.filter(
 					(candidate) => {
 						// A bot's one-function tools count as the tool they come from; the edit history stays the parent's.
@@ -265,6 +266,8 @@ export function subagentTool(config: Config, tools: () => Tool[], runtime: Child
 				.map((candidate) =>
 					candidate.id === 'edit' ? editTool() : candidate
 				);
+			// What a subagent is left with once tools that would ask are dropped, as its own run drops them.
+			const childTools = filterProfileTools(eligible, runtime.toolProfile ?? 'chat', runtime.parts?.unattended === true);
 			// A task's tools can only narrow what it would get; a name it would not get is refused before any subagent starts.
 			const toolLists = tasks.map(({ tools: names }) => {
 				if (!names) return childTools;
@@ -279,7 +282,8 @@ export function subagentTool(config: Config, tools: () => Tool[], runtime: Child
 			// Taken before any of them starts, so each share is cut from the same remainder.
 			const shares = tasks.map(() => runtime.budget?.share(tasks.length));
 			const report = (taskId: string, progress: AgentSubagentProgress): void => {
-				if (call) runtime.progress?.({ toolCallId: call.id, taskId, ...progress });
+				// After the call was stopped its answer is given; later reports would show it running again.
+				if (call && !parentSignal.aborted) runtime.progress?.({ toolCallId: call.id, taskId, ...progress });
 			};
 			const pool = runtime.subagentLimiter ?? fallbackPool;
 			const settled = await Promise.allSettled(
@@ -306,15 +310,18 @@ export function subagentTool(config: Config, tools: () => Tool[], runtime: Child
 					}
 				})
 			);
+			const late = deadline.reason instanceof DOMException && deadline.reason.name === 'TimeoutError';
 			const results = settled.map((result, index) =>
 				result.status === 'fulfilled'
 					? { id: tasks[index].id, ...result.value }
-					: {
-							id: tasks[index].id,
-							status: 'failed' as const,
-							text: '',
-							error: result.reason instanceof Error ? result.reason.message : String(result.reason),
-						}
+					: late
+						? { id: tasks[index].id, status: 'cancelled' as const, text: '', stopReason: 'timeout' }
+						: {
+								id: tasks[index].id,
+								status: 'failed' as const,
+								text: '',
+								error: result.reason instanceof Error ? result.reason.message : String(result.reason),
+							}
 			);
 			return parallel ? results : results[0];
 		},

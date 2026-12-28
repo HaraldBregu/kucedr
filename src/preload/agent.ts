@@ -407,6 +407,8 @@ export const agent: AgentApi = {
 	setRunBudget: (budget) => typedInvokeUnwrap(AgentChannels.setRunBudget, budget),
 	getCompactModel: () => typedInvokeUnwrap(AgentChannels.getCompactModel),
 	setCompactModel: (settings) => typedInvokeUnwrap(AgentChannels.setCompactModel, settings),
+	getSubagentModel: () => typedInvokeUnwrap(AgentChannels.getSubagentModel),
+	setSubagentModel: (settings) => typedInvokeUnwrap(AgentChannels.setSubagentModel, settings),
 	getToolModel: (kind, profileId) => {
 		return typedInvokeUnwrap(AgentChannels.getToolModel, kind, profileId);
 	},

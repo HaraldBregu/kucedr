@@ -106,9 +106,12 @@ export class ExecutionBudget {
 	}
 
 	observeOutput(bytes: number): void {
+		const limit = this.limits.output ?? 2_000_000;
+		// Calls that ran together can end past a share; only what fit in it counts against the run, so siblings keep theirs.
+		const counted = Math.min(bytes, Math.max(0, limit - this.outputBytes));
 		this.outputBytes += bytes;
-		if (this.outputBytes >= (this.limits.output ?? 2_000_000)) this.exhausted = true;
-		this.owner?.observeOutput(bytes);
+		if (this.outputBytes >= limit) this.exhausted = true;
+		this.owner?.observeOutput(counted);
 	}
 
 	left(inputTokens: number): number {

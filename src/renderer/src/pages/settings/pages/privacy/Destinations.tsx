@@ -43,6 +43,7 @@ export function Destinations(): React.JSX.Element {
 			window.auth.getState(),
 			window.drive.status(),
 			window.agent.getCompactModel(),
+			window.agent.getSubagentModel(),
 			window.browserPane.library(),
 			window.workspaces.list().then((state) =>
 				Promise.all(
@@ -55,7 +56,7 @@ export function Destinations(): React.JSX.Element {
 				)
 			),
 		]).then(
-			([chat, search, searchProviders, embeddingId, modelProviders, database, databases, sync, storage, media, mcp, traffic, updates, memory, taskModel, account, drive, compact, browser, cases]) => {
+			([chat, search, searchProviders, embeddingId, modelProviders, database, databases, sync, storage, media, mcp, traffic, updates, memory, taskModel, account, drive, compact, subagents, browser, cases]) => {
 				if (!active) return;
 				const next: Destination[] = [];
 				const retention = (id: string): string | undefined =>
@@ -74,6 +75,14 @@ export function Destinations(): React.JSX.Element {
 						name: modelProviders.find((provider) => provider.id === compact.providerId)?.name ?? compact.providerId,
 						description: t('settings.privacy.destinations.compactionDescription'),
 						retention: retention(compact.providerId),
+					});
+				}
+				if (subagents.providerId && subagents.providerId !== chat?.id) {
+					next.push({
+						title: t('settings.privacy.destinations.subagents'),
+						name: modelProviders.find((provider) => provider.id === subagents.providerId)?.name ?? subagents.providerId,
+						description: t('settings.privacy.destinations.subagentsDescription'),
+						retention: retention(subagents.providerId),
 					});
 				}
 				if (search.engineId) {
