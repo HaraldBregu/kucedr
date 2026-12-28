@@ -98,6 +98,7 @@ export function checkBot(input: BotInput): Omit<Bot, 'id' | 'createdAt' | 'works
 		...(input.toolsAsk?.length ? { toolsAsk: [...new Set(input.toolsAsk)] } : {}),
 		...(folder ? { folder } : {}),
 		...(input.online === true ? { online: true } : {}),
+		...(input.disabled === true ? { disabled: true as const } : {}),
 		...(tasks.length ? { tasks } : {}),
 	};
 }
