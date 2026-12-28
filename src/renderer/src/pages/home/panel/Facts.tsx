@@ -2,6 +2,7 @@ import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DEFAULT_WORKSPACE } from '@shared/workspaces_types';
 import { useSpaces } from '@/spaces/context';
+import { BotRow } from '../bots/Row';
 import type { HomeChatMessage } from '../context';
 
 export function ChatFacts({ messages }: { readonly messages: readonly HomeChatMessage[] }): ReactElement {
@@ -35,13 +36,12 @@ export function ChatFacts({ messages }: { readonly messages: readonly HomeChatMe
 		[t('chat.insights.output', 'Output tokens'), output ? output.toLocaleString(locale) : undefined],
 	] as const).filter((fact): fact is readonly [string, string] => fact[1] !== undefined);
 	return (
-		<dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 px-3 pb-1 text-sm">
+		<div>
 			{facts.map(([label, value]) => (
-				<div className="contents" key={label}>
-					<dt className="text-muted-foreground">{label}</dt>
-					<dd className="text-right tabular-nums [overflow-wrap:anywhere]">{value}</dd>
-				</div>
+				<BotRow key={label} title={<span className="text-muted-foreground">{label}</span>}>
+					<span className="max-w-[65%] text-right text-sm tabular-nums wrap-anywhere">{value}</span>
+				</BotRow>
 			))}
-		</dl>
+		</div>
 	);
 }
