@@ -10,8 +10,8 @@ Work a bot does by itself, each task in a chat of its own. Set them in `tasks` o
 
 - `text`: at most 4,000 characters. Write it in full: nobody is there to explain it, and the bot gets nothing from this chat. Say what to do, where the input is, where the result goes, and what to do when something is missing.
 - `trigger`: what starts it. Left out, it runs when the user starts it from the bot's settings, or when you do with action `run`.
-- `harness`: only for a bot on a coding agent, and only when the user names another agent or setting for this task: `id`, and if given `modelId`, `effort`, `toolMode`.
-- `model`, `effort`: only for a bot on a model, and only when the user names another model for this task.
+- `harness`: the coding agent the task runs on in place of the bot's model, only when the user names one for it: `id`, and if given `modelId`, `effort`, `toolMode`. See `harness.md`.
+- `model`, `effort`: only when the user names another model for this task. Never beside `harness`.
 - `id`: only on update, for a task that stays, from `show`. Never on create.
 - At most 20 tasks per bot.
 

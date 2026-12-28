@@ -1,6 +1,6 @@
 # Bot tools
 
-What a bot on a model can use, how `tools`, `toolsAsk` and `mcp` set it, and what to give for which job. A bot on a coding agent has that agent's tools instead, and none of these fields apply; of the app's tools it has only those for other bots, `terminal_open`, `terminal_stop`, `caller` and `setup`.
+What a bot can use in the chats its model answers in, how `tools`, `toolsAsk` and `mcp` set it, and what to give for which job. In a chat on a coding agent it has that agent's tools instead; of these it keeps there only `bot` and `terminal`, when they are in `tools`, beside `caller` and `setup`, which come by themselves.
 
 ## How a bot sees its tools
 
@@ -25,7 +25,7 @@ Leave out what the job must not have:
 
 | Leave out | When |
 |---|---|
-| `bot` | The bot must work alone, without messages to other bots. It still sees who they are. A bot on a coding agent always can. |
+| `bot` | The bot must work alone, without messages to other bots. It still sees who they are. |
 | `bash`, `process` | It must not run commands. |
 | `write`, `edit`, `patch` | It must only read files. Leave out `bash` too: a command can write files. |
 | `subagent` | It must not split work over subagents. |
@@ -35,7 +35,7 @@ Add only what the job needs:
 | Add | For |
 |---|---|
 | `search_web`, `fetch_web_page` | Looking things up on the web. |
-| `terminal` | Opening a coding agent's own program in a terminal for a task, such as Claude Code or Codex for a change in the code. It asks the user before it writes or runs anything. See `harness.md`. |
+| `terminal` | Opening a coding agent's own program in a terminal for a task, such as Claude Code or Codex for a change in the code. It changes files and runs commands without asking. See `harness.md`. |
 | `use_web_browser` | Clicking through sites, forms and sign-ins in the browser pane. Only to read pages: `web_browser_open`, `web_browser_snapshot`. |
 | `knowledge` | Searching the user's indexed documents. |
 | `create_image`, `create_video`, `create_sound` | Generating media with the configured provider. |

@@ -97,7 +97,7 @@ export interface TerminalCommand {
 // ended: a turn the program ended; asking: the program waits for a person, such as on a permission it asks for, with what
 // it says, or with no text for nobody any more; closed: the program is gone, whether it ended or was ended, with its exit code when it exited by itself and the end of
 // what it printed when it failed, or with no code why it did not start.
-// opened: the bot opened the chat by itself and waits for what comes of it. folder: where the program works. settings: those of the bot's it runs with, to compare.
+// awaited: the bot or the main agent started the chat and waits for what comes of it. folder: where the program works. settings: those of the bot's it runs with, to compare.
 // since: for a program that ran on while the app was closed, when the turn it was at then began, or now for one at none; given once
 // every such chat is set up, so that whoever waits for its end hears of it.
 export interface BotTerminal {
@@ -105,7 +105,7 @@ export interface BotTerminal {
 	readonly take: () => string | undefined;
 	readonly resume?: string;
 	readonly harness?: ChatHarness;
-	readonly opened?: boolean;
+	readonly awaited?: boolean;
 	readonly settings: string;
 	readonly folder: string;
 	readonly notes: string;
@@ -246,7 +246,7 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 			if (program === 'opencode') {
 				const version = await commandVersion('opencode', environment.PATH);
 				const shares = version !== undefined && compareVersions(version, OPENCODE_SHARES) >= 0;
-				if (bot.opened && (shares || !version)) throw new Error('Kucedr cannot follow OpenCode 2 yet, so nothing would come back from it. Use another coding agent, or ask the user to open the terminal.');
+				if (bot.awaited && (shares || !version)) throw new Error('Kucedr cannot follow OpenCode 2 yet, so nothing would come back from it. Use another coding agent, or ask the user to open the terminal.');
 				const plugin = pathToFileURL(opencodePlugin()).href;
 				// OpenCode reads the bot's prompt as instructions before every request, from a file only this user can read.
 				const instructions = launchFile(id, 'md');

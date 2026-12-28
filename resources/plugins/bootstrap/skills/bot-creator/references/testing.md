@@ -13,7 +13,7 @@ Run `bot` action `send` with `name` and `text`. The bot sees nothing of this cha
 
 The call returns at once. You are told in this chat when the bot finishes, fails or has a question: do not poll. `bot` action `status` shows where it is. A bot waiting on a question gets your answer through `send` with the job's `session`.
 
-A bot on a coding agent may stop for a permission. A permission is always the user's to give: put it to them, and after they reply run `bot` action `answer` with the bot's name, the `session` and `allow`.
+To try the bot on a coding agent, add `harness`, such as `{ "id": "claude" }`: it does the task in a new chat on that agent, which may stop for a permission. A permission is always the user's to give: put it to them, and after they reply run `bot` action `answer` with the bot's name, the `session` and `allow`.
 
 To try a background task, run `bot` action `run` with the bot's name and the task's `id` from `show`: it runs as it will by itself, in a chat of its own, with nobody to explain the text. You are told how it ended; `read` with its `session` shows the steps.
 

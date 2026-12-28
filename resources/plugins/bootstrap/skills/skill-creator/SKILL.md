@@ -1,7 +1,7 @@
 ---
 name: skill-creator
 description: Create, test, fix, improve or remove a Kucedr skill - a folder with a SKILL.md and optional references, scripts and assets, installed in ~/.kucedr/skills, whose steps use only the tools of the Kucedr agent and its bots. Use when the user asks to make a new skill, turn a repeated workflow, a task just done or a set of instructions into a skill, give a bot a skill, test or improve an existing skill, delete one, or find out why a skill is missing from Settings or fails to load. Not for skills meant for Claude Code, Codex or another coding agent.
-version: 5.1.2
+version: 5.1.3
 harnesses: [kucedr]
 license: MIT
 metadata:
@@ -20,7 +20,7 @@ Every skill you make here is for Kucedr only: the main agent, its bots, or both.
 - **Build in `~/.kucedr/skills`.** Create and change the skill's files there with `write` and `edit`; the app asks the user to approve each write. Sandboxed `bash` can read there but not write, so never create skill files with shell commands. Reading `~/.kucedr/skills` needs no approval.
 - **What the agent sees.** In every chat, only skill names, as the choices of its `skill` tool; descriptions only after `skill` action `list`. The body arrives when the skill loads: the user sends `/skill <name> <request>` or asks for it, or the agent runs `skill` action `load`. Reference files arrive only when opened.
 - **A loaded skill is pinned** until the agent unloads it with `skill` action `unload`, which it does when the skill's task is finished, or the user sends `/skill off <name>`: until then its whole body goes with every request, so every line costs tokens.
-- **Bots** load only the skills picked for them, with `skill_load`. They have the agent's tools under other ids, one tool per action (`web_browser_snapshot` for `use_web_browser` action `snapshot`), and lack some. A bot on a coding agent uses that agent's skills.
+- **Bots** load only the skills picked for them, with `skill_load`. They have the agent's tools under other ids, one tool per action (`web_browser_snapshot` for `use_web_browser` action `snapshot`), and lack some. This holds in the chats the bot's model answers in; a chat on a coding agent uses that agent's skills.
 - **Subagents** never see skill text: the skill must say what to put in the subagent prompt.
 - `allowed-tools` is display-only in Kucedr. Leave it out.
 
@@ -60,7 +60,7 @@ Do not write a skill for something the reader already does correctly without one
 ### Step 2: Scope it and decide who runs it
 
 - One coherent job: "check supplier invoices against orders", not "invoices" (too broad, and paid for on every request) nor "parse invoice dates" (too narrow: real tasks would need several skills). Unrelated jobs are separate skills.
-- For bots, note which ones: each must have the skill picked, and a bot on a coding agent cannot use it.
+- For bots, note which ones: each must have the skill picked, and it works in the chats the bot's model answers in, not in one on a coding agent.
 
 ### Step 3: Name it
 

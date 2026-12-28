@@ -853,10 +853,16 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 					throw new Error('terminal open: that terminal waits for the answer of another chat of yours; leave session out to open a new one.');
 				if (this.jobsOf(self).filter((job) => selfOpened(job) && job.status === 'running').length >= TERMINALS)
 					throw new Error(`terminal open: ${TERMINALS} terminals you opened are at work already; wait for one to end or stop one.`);
+				// The terminal takes the settings of the chat that opens it when that runs on the same coding agent, and from a chat that
+				// only plans it only plans, whichever program it is.
+				const from = this.harness(callerSession);
+				if (session && from?.plan && !this.harness(session)?.plan)
+					throw new Error('terminal open: this chat only plans, and that terminal changes files; leave session out to open one that only plans too.');
 				const target = session ?? randomUUID();
 				if (!session) {
 					if (!program) throw new Error('terminal open: agent is needed for a new terminal.');
-					startInfo(sessions, target, { workspace: workspaceId, bot: self, delegatedBy: self, program, task: text });
+					const harness = from?.id === program ? from : from?.plan ? { id: program, plan: true } : undefined;
+					startInfo(sessions, target, { workspace: workspaceId, bot: self, delegatedBy: self, program, task: text, ...(harness ? { harness } : {}) });
 				}
 				return this.runJob(self, text, target, chain, callerSession, { user, written });
 			},

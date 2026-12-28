@@ -1,7 +1,7 @@
 ---
 name: mvp-creator
 description: Plan a minimum viable product of any kind with the user - an app, a service, a content series, a physical product, an event, a business or market test - and set up the team of Kucedr bots that builds it. Keeps asking questions, turn after turn, until the idea is clear and the user confirms it, searching the web for competitors, prices, rules and options as it goes, then writes a brief, breaks the build into tasks, gives each task to a bot (reusing the user's bots where they fit, making new ones with bot-creator), and runs the build by handing each bot its tasks and checking the results. Use when the user wants to build, make, launch or prototype an MVP, a first version, a proof of concept, or turn an idea into something real, even if they never say "MVP". Not for making or changing one bot the user has already described (bot-creator).
-version: 3.4.1
+version: 4.0.0
 harnesses: [kucedr]
 license: MIT
 compatibility: Searching online needs a search engine set up in Settings (search_web); without one, research reads only pages whose address is known, with fetch_web_page.
@@ -118,9 +118,9 @@ Leave out a kind the MVP does not need: a newsletter has no code, an app may nee
 
 ### Step 5: Give each task to a bot
 
-1. Run `bot` action `list`. A bot that already does a kind of task, such as a developer on a coding agent, gets it: change it with bot-creator if it needs a folder or a rule, instead of making another.
+1. Run `bot` action `list`. A bot that already does a kind of task, such as a developer, gets it: change it with bot-creator if it needs a folder or a rule, instead of making another.
 2. Group the remaining tasks into as few new bots as work. Give a group a bot of its own only for one of these reasons, written into the brief:
-   - **Engine**: code goes to a bot on a coding agent; research, content, design and testing go to bots on a model, with Kucedr's tools.
+   - **Kind of work**: code goes to a developer bot, whose tasks you send on the coding agent the user named (`harness` in `bot` action `send`); research, content, design and testing go to other bots, sent without `harness`, so their model does them with Kucedr's tools.
    - **Privilege**: a task needs a tool the others must not have: the browser pane, `bash`, image generation, an MCP service.
    - **Independent check**: testing and review go to a bot that did not build the thing, so it does not share the builder's assumptions.
    - **Size**: the tasks do not fit one description under 300 words.

@@ -47,7 +47,7 @@ trigger → Lead → bot_send → Helper 1, Helper 2 → replies → Lead → re
 ```
 
 - **Fits:** only when the coordination must run with nobody there, such as a webhook or schedule that needs several specialists, and the parts vary from run to run. When the user is there, the main chat is the lead: it hands work to bots with `bot` action `send`.
-- **Wiring:** the lead runs on a model, where its description and tools can keep it from doing the work itself, and keeps `bot_send` on. Its description says which helper gets what kind of part, and what to put in the text, since a helper sees nothing else. Helpers need no triggers: they work when handed something. A helper on a model switches `bot` off, so it cannot start more bots; one on a coding agent has it always, so its description says not to.
+- **Wiring:** the lead works on its model, where its description and tools can keep it from doing the work itself, and keeps `bot_send` on. Its description says which helper gets what kind of part, and what to put in the text, since a helper sees nothing else. Helpers need no triggers: they work when handed something. A helper leaves `bot` out of its `tools`, so it cannot start more bots. For code the lead passes `harness` in `bot_send`: say in its description for which parts, and which agent.
 - **Limits:** a helper cannot hand work back to the lead; it answers in its reply or asks with `caller`.
 - **Fails when:** the lead does the work itself or sends vague text. Say in its description that it does not do the helpers' jobs, and give a template for each hand-off.
 

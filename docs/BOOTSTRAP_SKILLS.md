@@ -8,7 +8,7 @@ A skill marked **Kucedr** has `harnesses: [kucedr]`: its steps use Kucedr's own 
 
 | Skill | Loads in | What it does |
 |---|---|---|
-| `bot-creator` | Kucedr | Creates, changes, tries out or deletes a bot: its instructions, avatar, model or coding agent, tools, skills, folder and background tasks |
+| `bot-creator` | Kucedr | Creates, changes, tries out or deletes a bot: its instructions, avatar, model, tools, skills, folder and background tasks |
 | `mvp-creator` | Kucedr | Plans the first version of an app, service, product, event or market test with the user, writes a brief, and sets up the bots that build it |
 | `skill-creator` | Kucedr | Creates, tests, improves or removes a skill in `~/.kucedr/skills` |
 | `plugin-creator` | Everywhere | Writes a plugin with scripts, apps and themes |

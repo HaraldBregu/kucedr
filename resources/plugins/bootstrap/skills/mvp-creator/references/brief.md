@@ -79,9 +79,9 @@ From "I want to build an MVP for my yoga studio", after the rounds of questions 
 ## Team
 | Bot | New or existing | Role | Runs on | Gets work by | Why its own bot |
 |---|---|---|---|---|---|
-| Forge | new | Developer | Claude Code, in `mvp/yoga-booking/` | you hand each code task | Engine: code needs a coding agent |
-| Quill | new | Writer | model | you hand the content task | Engine: no coding agent needed for texts |
-| Probe | new | Tester | model, in `mvp/yoga-booking/` | event: each time Forge finishes | Independent check, with the browser pane |
+| Forge | new | Developer | code tasks on Claude Code, in `mvp/yoga-booking/` | you hand each code task | Kind of work: code, on a coding agent |
+| Quill | new | Writer | its model | you hand the content task | Kind of work: texts need no coding agent |
+| Probe | new | Tester | its model, in `mvp/yoga-booking/` | event: each time Forge finishes | Independent check, with the browser pane |
 
 **Needs your approval for:** Forge's `npm install` and commands, which Claude Code asks for; Probe opening http://localhost:3000 in the browser pane.
 

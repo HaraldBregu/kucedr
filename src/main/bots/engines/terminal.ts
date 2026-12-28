@@ -183,7 +183,8 @@ export class TerminalChats {
 		const bot = sessionBot(workspace.sessions, sessionId);
 		if (!bot) return undefined;
 		// One the bot opened by itself changes files and runs commands without asking, whatever the bot is set to; in plan it only reads.
-		const opened = sessionStarter(workspace.sessions, sessionId) === bot.id;
+		const starter = sessionStarter(workspace.sessions, sessionId);
+		const opened = starter === bot.id;
 		// What whoever started the chat picked for its program, such as its model or whether it asks first.
 		const picked = sessionModel(workspace.sessions, sessionId)?.harness;
 		const own = picked?.id === program ? picked : undefined;
@@ -248,7 +249,8 @@ export class TerminalChats {
 				return handed(work.again ?? work.text);
 			},
 			...(resume ? { resume } : {}),
-			...(opened ? { opened, harness: { ...(own ?? { id: program }), toolMode: 'auto' } } : own ? { harness: own } : {}),
+			...(starter ? { awaited: true } : {}),
+			...(opened ? { harness: { ...(own ?? { id: program }), toolMode: 'auto' } } : own ? { harness: own } : {}),
 			settings: chat.settings,
 			folder: bot.folder ?? path.resolve(workspace.files),
 			notes,

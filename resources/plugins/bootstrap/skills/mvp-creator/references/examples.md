@@ -26,7 +26,7 @@ Then one `create`, without Probe's event task:
       "description": "You are Forge, the developer of the yoga studio's booking web app in this folder. You build the code tasks the main chat hands you, from BRIEF.md.\n\n## How you work\n\n1. Read BRIEF.md and the task you were sent.\n2. Build only that task, in Node with Express and plain HTML.\n3. Run npm test, and start the app with npm start to see it works.\n\n## What you hand back\n\nEnd your reply with the files you changed and the page to open, such as http://localhost:3000/book.\n\n## Rules\n\n- Never push, deploy or sign up anywhere: the user does.\n- Never build features from the Later list.",
       "image": "developer",
       "color": "#7a3fd1",
-      "harness": { "id": "claude", "toolMode": "coding" },
+      "tools": ["read", "write", "edit", "patch", "bash", "process", "subagent"],
       "folder": "/Users/<user>/.kucedr/workspace/mvp/yoga-booking"
     },
     {
@@ -74,9 +74,15 @@ Then start the build with task 1, `bot` action `send`:
 { "action": "send", "name": "Quill", "text": "Task 1 of mvp/yoga-booking/BRIEF.md: write the page texts for the core flow (timetable, booking form, confirmation, /admin) to mvp/yoga-booking/content/texts.md, and six sample classes for this week to mvp/yoga-booking/classes.json as a list of { id, name, teacher, day, time }. Check: every page of the core flow has its text. End your reply with what you made and where." }
 ```
 
-When Quill finishes, check the files with `read`, tick task 1 in the brief, and send task 2 to Forge, naming `content/texts.md` and `classes.json`.
+When Quill finishes, check the files with `read`, tick task 1 in the brief, and send task 2 to Forge, naming `content/texts.md` and `classes.json`, on the coding agent of the brief:
 
-Why: Forge leaves out `tools` because it runs on a coding agent, and keeps `toolMode` `coding`, so the user approves its commands. Forge and Probe share the project folder, which they may. The event task brings Probe in each time Forge has finished. Quill and Probe have no `bot`: neither hands work on, so the main chat sends Forge each fix and sees every round.
+```json
+{ "action": "send", "name": "Forge", "text": "Task 2 of BRIEF.md: build the timetable page from classes.json, with the texts in content/texts.md. Check: the page lists the six classes. End your reply with what you made and where.", "harness": { "id": "claude", "toolMode": "coding" } }
+```
+
+To have Forge fix something in that task, send with the job's `session` and no `harness`; the next code task gets `harness` again.
+
+Why: no bot has a coding agent of its own, so `harness` stands in each code task sent to Forge, with `toolMode` `coding`, so the user approves its commands. Forge and Probe share the project folder, which they may. The event task brings Probe in each time Forge has finished. None of the three has `bot`: none hands work on, so the main chat sends Forge each fix and sees every round.
 
 ## 2. One bot is enough
 

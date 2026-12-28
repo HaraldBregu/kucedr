@@ -14,10 +14,10 @@ Steps 7-9 of the skill, after the user approved the brief.
 
 Hand out the tasks in the brief's order, one at a time unless two do not depend on each other:
 
-1. Send the task with `bot` action `send`. The text carries the brief's path, the task, its output, its check, and "End your reply with what you made and where". The bot sees nothing of this chat.
+1. Send the task with `bot` action `send`. The text carries the brief's path, the task, its output, its check, and "End your reply with what you made and where". The bot sees nothing of this chat. For a task that writes code, add `harness` with the coding agent of the brief and `toolMode` `coding`, or `auto` only when the user asked for that; leave it out for every other task.
 2. Do not poll: you are told in this chat when the bot finishes, fails or asks something. A question you can answer from the brief, answer with `send` and the job's `session`; anything else goes to the user.
 3. A coding agent may stop for a permission. That is always the user's to give: put it to them, and after they reply run `bot` action `answer` with `allow`.
-4. Check the result against the task's check: read its files with `read`, or the checking bot's report. When it fails, send the bot the failure and the check with the job's `session`. After two failed rounds, stop and tell the user what fails.
+4. Check the result against the task's check: read its files with `read`, or the checking bot's report. When it fails, send the bot the failure and the check with the job's `session` and no `harness`: the chat stays on what it started on. After two failed rounds, stop and tell the user what fails.
 5. Tick the task off in `BRIEF.md` with `edit`, and tell the user in two lines what is done and who works next.
 
 When the user changes a requirement, update `BRIEF.md` first, say which tasks change, and go on only after they agree.
@@ -28,7 +28,7 @@ When every task is done, have the checking bot run the brief's "Done when" check
 
 ## Gotchas
 
-- Every bot, one on a coding agent too, knows the others from their descriptions and can send them work with `bot_send`. You still hand out the brief's tasks, so the user can follow the build; say in a description when a bot may go to another by itself, such as the tester to the developer with a failed check, and when it must not.
+- Every bot knows the others from their descriptions, and one with `bot` in its `tools` can send them work with `bot_send`. You still hand out the brief's tasks, so the user can follow the build; say in a description when a bot may go to another by itself, such as the tester to the developer with a failed check, and when it must not.
 - To see how a bot got to its result, or why it failed, read its chat with `bot` action `read` and the job's `session`.
 - An `event` task fires on every piece of work its bot ends, chats included. The tester's task says what to do when the developer's reply names no changed files: nothing.
 - Event chains never come back around: the tester's report cannot start the developer again. You send the fix, or the tester does with `bot_send` when its description says so.

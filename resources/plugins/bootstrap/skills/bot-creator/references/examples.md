@@ -31,7 +31,7 @@ Sections: 1. A researcher with web tools and a morning task · 2. A developer on
 
 Why: `search_web` and `fetch_web_page` are added to the starting list because the job needs them; `bash` and `process` are left out because it never runs commands; the task text stands on its own.
 
-## 2. A developer on Claude Code
+## 2. A developer that works on Claude Code
 
 ```json
 {
@@ -43,14 +43,20 @@ Why: `search_web` and `fetch_web_page` are added to the starting list because th
       "description": "You are Forge, the developer of the user's website in this folder. You fix bugs and build small features the user describes.\n\n## Rules\n\n- Run the tests with npm test before saying a change is done, because the user deploys straight from main.\n- Never push; the user reviews and pushes.",
       "image": "developer",
       "color": "#7a3fd1",
-      "harness": { "id": "claude", "toolMode": "coding" },
+      "tools": ["read", "write", "edit", "patch", "bash", "process", "subagent", "bot"],
       "folder": "/Users/jane/Projects/website"
     }
   ]
 }
 ```
 
-Why: on a coding agent, `tools`, `skills` and `model` are left out; `toolMode` `coding` keeps the user asked before changes; the `folder` exists and belongs to no other workspace.
+Then hand it work on the agent the user named:
+
+```json
+{ "action": "send", "name": "Forge", "text": "The contact form on /contact sends no email since the last release. Find the cause, fix it and run npm test. End your reply with the files you changed.", "harness": { "id": "claude", "toolMode": "coding" } }
+```
+
+Why: the bot itself names no coding agent, so it has `tools` like every bot and its model answers a plain question; `harness` in the `send` puts this task on Claude, and `toolMode` `coding` keeps the user asked before changes; the `folder` exists and belongs to no other workspace.
 
 ## 3. A designer with image tools, a skill and a watched folder
 
