@@ -631,7 +631,7 @@ function PageContent(): ReactElement {
 
 	const [viewerIndex, setViewerIndex] = useState<number | null>(null);
 	const images = useMemo(() => links.flatMap((link) => (link.kind === 'asset' && workspaceFileType(link.name).kind === 'image' ? [{ src: libraryFileUrl(link.path), alt: link.name }] : [])), [links]);
-	const openLink = (link: ChatLink): void => {
+	const openLink = useCallback((link: ChatLink): void => {
 		setSourcesPopover(false);
 		if (link.kind === 'asset') {
 			if (workspaceFileType(link.name).kind === 'image') setViewerIndex(images.findIndex((image) => image.alt === link.name && image.src === libraryFileUrl(link.path)));
@@ -644,7 +644,8 @@ function PageContent(): ReactElement {
 		} else {
 			navigate({ pathname: '/workspace', search: `?${new URLSearchParams({ file: link.path })}` });
 		}
-	};
+	}, [images, chatSessionId, navigate]);
+	const loadPreviews = useCallback(() => setPreviewsFor(chatSessionId), [chatSessionId]);
 	const sourcesPopoverButton = sources && links.length > 0 && !(agent.bot ?? startedBot) ? (
 		<Popover open={sourcesPopover} onOpenChange={setSourcesPopover}>
 			<Tooltip>
