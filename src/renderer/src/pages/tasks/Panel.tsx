@@ -1,18 +1,12 @@
-import { useCallback, useEffect, useState, type CSSProperties, type ReactElement } from 'react';
+import { useCallback, useEffect, useState, type ReactElement } from 'react';
 import type { Bot } from '@shared/bot';
-import { ChevronLeft } from 'lucide-react';
-import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { Collapse } from '@/components/app/Collapse';
-import { Resize } from '@/components/app/Resize';
-import { Button } from '@/components/ui/button';
 import { useConfirmation } from '@/components/ui/confirmation';
 import type { Task } from '@/hooks/tasks';
 import type { useWidth } from '@/hooks/width';
 import { describeTrigger } from '@/pages/home/bots/triggers/describe';
-import { SettingsPageShell } from '@/pages/settings/components';
-import { TaskCrumbs } from './Crumbs';
+import { HistoryPage } from '@/pages/home/History';
 import { TaskDetails } from './Details';
 import { TaskSession } from './Session';
 import { TaskSessions } from './Sessions';
@@ -23,23 +17,23 @@ export function TasksPanel({
 	title,
 	actions,
 	picked,
+	session,
 	width,
 }: {
 	readonly list: HTMLDivElement | null;
 	// Navigation bar slots: the title on the left, the buttons on the right.
 	readonly title: HTMLDivElement | null;
 	readonly actions: HTMLDivElement | null;
-	readonly picked: string | undefined;
+	readonly picked: string;
+	readonly session: string | undefined;
 	readonly width: ReturnType<typeof useWidth>;
 }): ReactElement | null {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const { confirm, dialog } = useConfirmation();
-	const [hidden, setHidden] = useState(() => localStorage.getItem('tasks-panel-hidden') === '1');
 	const [tasks, setTasks] = useState<Task[]>();
 	const [bots, setBots] = useState<Bot[]>([]);
 	const [error, setError] = useState('');
-	const [session, setSession] = useState<{ task: string; id: string }>();
 
 	useEffect(() => {
 		void window.bots
@@ -64,12 +58,6 @@ export function TasksPanel({
 	useEffect(() => {
 		if (tasks && !selected) navigate('/home', { replace: true });
 	}, [tasks, selected, navigate]);
-	// The session open on the right side, else its list.
-	const opened = selected && session?.task === selected.id ? session.id : undefined;
-	const show = (next: boolean): void => {
-		setHidden(!next);
-		localStorage.setItem('tasks-panel-hidden', next ? '0' : '1');
-	};
 
 	const own = (tasks ?? []).map((task) => ({ id: task.id, text: task.prompt }));
 	const starts = (task: Task): string => describeTrigger(taskStart(task), bots, t, own);
@@ -92,72 +80,36 @@ export function TasksPanel({
 		void confirm({ title: task.name, description: t('settings.cron.actions.confirmRemove', { id: task.id }) }).then((confirmed) => {
 			if (confirmed) act(() => window.tasks.delete(task.id));
 		});
-	const collapse = selected && (
-		<Collapse label={t('navigationBar.backgroundTasksToggle', 'Toggle tasks sidebar')} controls="tasks-panel" hidden={hidden} onToggle={() => show(hidden)} />
-	);
-
 	return (
 		<>
 			{dialog}
-			{title &&
-				createPortal(
-					<TaskCrumbs name={selected?.name} />,
-					title
-				)}
-			{actions && hidden && collapse && createPortal(collapse, actions)}
-			{list &&
-				selected &&
-				createPortal(
-						<SettingsPageShell className="max-w-none p-6 sm:p-6">
-							{error && (
-								<p role="alert" className="px-3 text-xs text-destructive">
-									{error}
-								</p>
-							)}
-							<TaskDetails
-								task={selected}
-								starts={starts(selected)}
-								state={state(selected)}
-								onRun={() => toggle(selected)}
-								onApprove={() => act(() => window.tasks.approve(selected.id))}
-								onRemove={() => remove(selected)}
-							/>
-						</SettingsPageShell>,
-					list
-				)}
-			{selected && !hidden && (
-				<aside
-					id="tasks-panel"
-					aria-label={t('settings.cron.history.title')}
-					className="relative flex min-w-80 grow-[999] basis-0 flex-col border-l border-sidebar-border/60 bg-sidebar text-sidebar-foreground"
+			{selected && (
+				<HistoryPage
+					list={list}
+					title={title}
+					actions={actions}
+					width={width}
+					root={t('navigationBar.backgroundTasks')}
+					name={selected.name}
+					error={error}
+					onBack={session ? () => navigate(`/tasks/${selected.id}`) : undefined}
+					detail={
+						<TaskDetails
+							task={selected}
+							starts={starts(selected)}
+							state={state(selected)}
+							onRun={() => toggle(selected)}
+							onApprove={() => act(() => window.tasks.approve(selected.id))}
+							onRemove={() => remove(selected)}
+						/>
+					}
 				>
-					<Resize label={t('navigationBar.backgroundTasksResize', 'Resize tasks sidebar')} {...width} resize={(next) => width.resize(2 * width.width - next)} />
-					<div className="flex h-12 shrink-0 items-center gap-1 px-2.5" style={{ WebkitAppRegion: 'drag' } as CSSProperties}>
-						{opened && (
-							<Button
-								type="button"
-								variant="ghost"
-								size="icon-sm"
-								aria-label={t('start.back')}
-								style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}
-								onClick={() => setSession(undefined)}
-							>
-								<ChevronLeft />
-							</Button>
-						)}
-						<span className="min-w-0 flex-1 truncate px-1.5 text-xs font-medium text-foreground">
-							{t('settings.cron.history.title')}
-						</span>
-						{collapse}
-					</div>
-					<div className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-2.5 pb-4">
-						{opened ? (
-							<TaskSession key={`${opened}:${selected.running}`} sessionId={opened} />
-						) : (
-							<TaskSessions task={selected} onOpen={(id) => setSession({ task: selected.id, id })} />
-						)}
-					</div>
-				</aside>
+					{session ? (
+						<TaskSession key={`${session}:${selected.running}`} sessionId={session} />
+					) : (
+						<TaskSessions task={selected} onOpen={(id) => navigate(`/tasks/${selected.id}/${id}`)} />
+					)}
+				</HistoryPage>
 			)}
 		</>
 	);

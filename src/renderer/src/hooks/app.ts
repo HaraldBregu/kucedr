@@ -2,7 +2,6 @@ import { useCallback } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { App } from '@shared/installed_app_types';
 import type { OpenExtension } from '@/pages/home/components/ExtensionPage';
-import { isChatPath } from '@/lib/chat-path';
 import { APP_EVENTS } from '@/lib/events';
 
 /** Opens an app in its manifest mode (extension by default). */
@@ -20,7 +19,7 @@ export function useOpenApp(): (app: App) => Promise<void> {
 				entry: app.metadata.entry,
 				icon: app.imageUrl,
 			};
-			if (isChatPath(location.pathname)) {
+			if (location.pathname === '/home') {
 				window.dispatchEvent(new CustomEvent<OpenExtension>(APP_EVENTS.openExtension, { detail }));
 				return;
 			}

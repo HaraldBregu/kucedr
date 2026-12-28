@@ -74,6 +74,7 @@ import { BotPanel } from './bots/Panel';
 import { ChatPanel } from './panel/Panel';
 import { ChatDoc } from './panel/Doc';
 import { TasksPanel } from '@/pages/tasks/Panel';
+import { ChannelsPanel } from '@/pages/channels/Panel';
 import { useStartedBot } from './bots/current';
 import { ChatAnonymous } from './Anonymous';
 import { ChatCoding } from './Coding';
@@ -345,13 +346,14 @@ function PageContent(): ReactElement {
 		navigate(location.pathname, { replace: true, state: null });
 	}, [location.state, location.pathname, navigate, setShellOpen]);
 	const libraryOpen = location.pathname === '/library';
-	const taskPicked = matchPath('/tasks/:taskId', location.pathname)?.params.taskId;
-	const tasksOpen = taskPicked !== undefined;
-	const pageOpen = libraryOpen || tasksOpen;
-	const [taskList, setTaskList] = useState<HTMLDivElement | null>(null);
-	const taskWidth = useWidth('tasks-list-width', 1200, 672);
-	const [taskTitle, setTaskTitle] = useState<HTMLDivElement | null>(null);
-	const [taskActions, setTaskActions] = useState<HTMLDivElement | null>(null);
+	const taskRoute = matchPath('/tasks/:taskId/:sessionId?', location.pathname)?.params;
+	const channelRoute = matchPath('/channels/:channelId/:sessionId?', location.pathname)?.params;
+	const historyOpen = Boolean(taskRoute ?? channelRoute);
+	const pageOpen = libraryOpen || historyOpen;
+	const [historyList, setHistoryList] = useState<HTMLDivElement | null>(null);
+	const historyWidth = useWidth('tasks-list-width', 1200, 672, 400);
+	const [historyTitle, setHistoryTitle] = useState<HTMLDivElement | null>(null);
+	const [historyActions, setHistoryActions] = useState<HTMLDivElement | null>(null);
 	const [openExtension, setOpenExtension] = useState<OpenExtension | null>(
 		(location.state as { openExtension?: OpenExtension } | null)?.openExtension ?? null
 	);
@@ -472,7 +474,7 @@ function PageContent(): ReactElement {
 	const [mainChat, setMainChat] = useState(false);
 	const nextMainChat = !(agent.bot ?? startedBot) && !showEmptyConversation;
 	if (!agent.opening && !agent.historyLoading && mainChat !== nextMainChat) setMainChat(nextMainChat);
-	const composerShown = !(agent.readOnly || terminal || agent.opening || tasksOpen);
+	const composerShown = !(agent.readOnly || terminal || agent.opening || historyOpen);
 	useLayoutEffect(() => {
 		const composer = composerRef.current;
 		if (!composer) return;
@@ -686,13 +688,13 @@ function PageContent(): ReactElement {
 			<Panel id="home-chat" minSize={600} className="min-w-0">
 			<div className="flex h-full min-w-0">
 			<Split
-				className={cn('min-w-0', tasksOpen ? 'w-auto flex-auto [&>main]:w-(--tasks-width)' : 'flex-1')}
-				style={tasksOpen ? ({ '--tasks-width': `${taskWidth.width}px` } as CSSProperties) : undefined}
+				className={cn('min-w-0', historyOpen ? 'w-auto flex-auto [&>main]:w-(--history-width) [&>main]:min-w-100' : 'flex-1')}
+				style={historyOpen ? ({ '--history-width': `${historyWidth.width}px` } as CSSProperties) : undefined}
 				navigationTitle={pageOpen ? undefined : (agent.bot ?? startedBot)?.name}
-				navigationContent={tasksOpen ? <div ref={setTaskTitle} className="contents" /> : undefined}
+				navigationContent={historyOpen ? <div ref={setHistoryTitle} className="contents" /> : undefined}
 				navigationActions={
-					tasksOpen ? (
-						<div ref={setTaskActions} className="contents" />
+					historyOpen ? (
+						<div ref={setHistoryActions} className="contents" />
 					) : pageOpen ? undefined : (
 						<>
 							{browserCovers ? sourcesPopoverButton : undefined}
@@ -719,11 +721,11 @@ function PageContent(): ReactElement {
 						</ErrorBoundary>
 					</div>
 				)}
-				{tasksOpen && <div ref={setTaskList} className="min-h-0 flex-1 overflow-y-auto" />}
+				{historyOpen && <div ref={setHistoryList} className="min-h-0 flex-1 overflow-y-auto" />}
 				{openExtension && !pageOpen && (
 					<ExtensionPage extension={openExtension} onClose={() => setOpenExtension(null)} />
 				)}
-				<div className={cn('flex min-h-0 min-w-0 flex-1 flex-col', (libraryOpen || tasksOpen || openExtension) && 'hidden')}>
+				<div className={cn('flex min-h-0 min-w-0 flex-1 flex-col', (libraryOpen || historyOpen || openExtension) && 'hidden')}>
 				<Group orientation="vertical" defaultLayout={shellLayout.defaultLayout} onLayoutChanged={shellLayout.onLayoutChanged}>
 				<Panel id="home-chat-body" minSize={200} collapsible collapsedSize={0} panelRef={chatBody} className="flex min-h-0 min-w-0 flex-col">
 				<div
@@ -790,7 +792,7 @@ function PageContent(): ReactElement {
 										onReply={agent.replyToMessage}
 										onRegenerate={agent.regenerate}
 										onContinue={agent.continueReply}
-										readOnly={agent.readOnly || tasksOpen}
+										readOnly={agent.readOnly || historyOpen}
 										coding={Boolean(coder)}
 										bot={agent.bot ?? startedBot}
 										all={wholeChat === chatSessionId || Boolean(chatSearch.query)}
@@ -867,13 +869,24 @@ function PageContent(): ReactElement {
 					onOpen={openPanelLink}
 				/>
 			)}
-			{tasksOpen && (
+			{taskRoute?.taskId && (
 				<TasksPanel
-					list={taskList}
-					title={taskTitle}
-					actions={taskActions}
-					picked={taskPicked}
-					width={taskWidth}
+					list={historyList}
+					title={historyTitle}
+					actions={historyActions}
+					picked={taskRoute.taskId}
+					session={taskRoute.sessionId}
+					width={historyWidth}
+				/>
+			)}
+			{channelRoute?.channelId && (
+				<ChannelsPanel
+					list={historyList}
+					title={historyTitle}
+					actions={historyActions}
+					picked={channelRoute.channelId}
+					session={channelRoute.sessionId}
+					width={historyWidth}
 				/>
 			)}
 			</div>

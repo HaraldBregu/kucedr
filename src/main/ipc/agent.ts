@@ -655,7 +655,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 						// A chat app can have several channels, so the account tells them apart.
 						const { plugin = id, account } = channelRecord(id);
 						const title = titles.get(plugin) ?? plugin;
-						return { ...session, channel: account ? `${title} ${account}` : title, ...(account ? { account } : {}) };
+						return { ...session, channel: account ? `${title} ${account}` : title, channelId: id, ...(account ? { account } : {}) };
 					});
 				},
 				AgentChannels.listSessions

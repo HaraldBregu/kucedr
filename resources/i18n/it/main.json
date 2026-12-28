@@ -339,7 +339,9 @@
 			"removeButton": "Rimuovi",
 			"another": "Un altro account {{name}}",
 			"anotherDescription": "Aggiungi un canale per un altro account {{name}}, per esempio un secondo bot. Ha impostazioni proprie, telefoni collegati propri e una chat propria con il tuo assistente.",
-			"add": "Aggiungi"
+			"add": "Aggiungi",
+			"historyEmpty": "Ancora nessuna chat",
+			"historyEmptyDescription": "Qui compaiono le chat che le persone fanno con il tuo assistente tramite questo canale."
 		},
 		"messaging": {
 			"title": "Rete dei bot",
@@ -3855,8 +3857,8 @@
 		"newChat": "Nuova Chat",
 		"backgroundTasks": "Attività in background",
 		"taskThread": "Apri ultima conversazione",
-		"backgroundTasksResize": "Ridimensiona la barra delle attività",
-		"backgroundTasksToggle": "Mostra/nascondi barra laterale delle attività",
+		"historyResize": "Ridimensiona la cronologia delle sessioni",
+		"historyToggle": "Mostra/nascondi la cronologia delle sessioni",
 		"openLocation": "Apri posizione",
 		"search": "Cerca",
 		"find": "Trova",

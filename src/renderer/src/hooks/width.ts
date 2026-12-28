@@ -5,9 +5,10 @@ const MIN_WIDTH = 240;
 const NARROW_MIN_WIDTH = 200;
 const MAX_WIDTH = 640;
 
-export function useWidth(key: string, max = MAX_WIDTH, initial = 384): { width: number; min: number; max: number; resize: (next: number) => void } {
+export function useWidth(key: string, max = MAX_WIDTH, initial = 384, least?: number): { width: number; min: number; max: number; resize: (next: number) => void } {
 	const [stored, setStored] = useState(() => Number(localStorage.getItem(key)) || initial);
-	const min = useNarrow() ? NARROW_MIN_WIDTH : MIN_WIDTH;
+	const narrow = useNarrow();
+	const min = least ?? (narrow ? NARROW_MIN_WIDTH : MIN_WIDTH);
 	return {
 		width: Math.max(min, stored),
 		min,

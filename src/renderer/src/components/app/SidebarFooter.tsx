@@ -15,7 +15,6 @@ import {
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { isChatPath } from '@/lib/chat-path';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ThemeSwitcher } from '@/components/kibo-ui/theme-switcher';
 import { Button } from '@/components/ui/button';
@@ -159,7 +158,7 @@ export function AppSidebarFooter(): React.JSX.Element {
 							className={`absolute ${showUsage ? 'right-20' : 'right-11'} top-1 z-10 shrink-0 rounded-md hover:bg-sidebar-primary hover:text-sidebar-primary-foreground group-data-[collapsible=icon]:static group-data-[collapsible=icon]:size-8 dark:hover:bg-sidebar-primary`}
 							aria-label={t('terminal.title', 'Terminal')}
 							onClick={() => {
-								if (isChatPath(location.pathname)) window.dispatchEvent(new Event(APP_EVENTS.toggleTerminal));
+								if (location.pathname === '/home') window.dispatchEvent(new Event(APP_EVENTS.toggleTerminal));
 								else navigate('/home', { state: { terminal: true } });
 							}}
 						>

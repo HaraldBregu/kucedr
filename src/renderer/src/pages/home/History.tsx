@@ -9,7 +9,6 @@ import { Item, ItemTitle } from '@/components/ui/item';
 import type { useWidth } from '@/hooks/width';
 import { SettingsPageShell } from '@/pages/settings/components';
 
-// The page of one background task or channel: what it is on the left, the sessions it made on the right.
 export function HistoryPage({
 	list,
 	title,

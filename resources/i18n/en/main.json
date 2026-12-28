@@ -339,7 +339,9 @@
 			"removeButton": "Remove",
 			"another": "Another {{name}} account",
 			"anotherDescription": "Add a channel for another {{name}} account, such as a second bot. It has its own settings, its own linked phones and its own chat with your assistant.",
-			"add": "Add"
+			"add": "Add",
+			"historyEmpty": "No chats yet",
+			"historyEmptyDescription": "The chats people have with your assistant through this channel appear here."
 		},
 		"messaging": {
 			"title": "Bot network",
@@ -3855,8 +3857,8 @@
 		"newChat": "New Chat",
 		"backgroundTasks": "Background tasks",
 		"taskThread": "View latest conversation",
-		"backgroundTasksResize": "Resize tasks sidebar",
-		"backgroundTasksToggle": "Toggle tasks sidebar",
+		"historyResize": "Resize session history",
+		"historyToggle": "Toggle session history",
 		"openLocation": "Open location",
 		"search": "Search",
 		"find": "Find",

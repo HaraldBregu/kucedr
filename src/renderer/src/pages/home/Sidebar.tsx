@@ -26,10 +26,10 @@ import { DEFAULT_CHAT_SESSION_ID, useChatSession } from '@/contexts/chat-session
 import type { AgentSessionSummary } from '@/lib/compat';
 import { html } from '@/lib/html';
 import { cn } from '@/lib/utils';
-import { isChatPath } from '@/lib/chat-path';
 import { playSound } from '@/lib/sounds/play';
 import { CHAT_TITLE_MAX, type AgentSessionSearchResult, type ChatCategories } from '@shared/agent_types';
 import { DEFAULT_WORKSPACE } from '@shared/workspaces_types';
+import type { ChannelInfo } from '@shared/channel';
 import type { OpenExtension } from './components/ExtensionPage';
 import { scoped } from '@/spaces/scoped';
 import { useSpaces } from '@/spaces/context';
@@ -84,6 +84,16 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 	const [collapsed, setCollapsed] = useState<string[]>([]);
 	const tasks = useTasks(!collapsed.includes('tasks'));
 	const [newTask, setNewTask] = useState(false);
+	const [channels, setChannels] = useState<readonly ChannelInfo[]>([]);
+	useEffect(() => {
+		const load = (): void =>
+			void window.app
+				.channelsState()
+				.then((state) => setChannels(state.channels))
+				.catch(() => undefined);
+		load();
+		return window.app.onChannelsChanged(load);
+	}, []);
 	const [categoriesLoaded, setCategoriesLoaded] = useState(false);
 	const savedCategories = useRef<string>(undefined);
 	const [hidden, setHidden] = useState<string[]>(() => stored('chat-hidden-groups', []));
@@ -241,7 +251,6 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 
 	const visibleSessions = sessions.filter((session) => !session.archived && !deleted.includes(session.id));
 	const activeSessions = visibleSessions.filter((session) => !session.channel && session.category !== 'task');
-	const channelSessions = visibleSessions.filter((session) => session.channel);
 	const currentSessionId = sessionId === DEFAULT_CHAT_SESSION_ID ? activeSessions[0]?.id : sessionId;
 	const clearSelection = (): void => {
 		setSelectedIds(new Set());
@@ -724,7 +733,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 							SPLIT_ITEM_CLASS,
 							'min-w-0 flex-1 px-3.5 text-sidebar-foreground/70 group-hover/item:bg-sidebar-accent',
 							session.channel ? 'h-auto py-1' : 'h-7',
-							isActive && isChatPath(pathname) && !openExtension && SPLIT_ITEM_ACTIVE_CLASS,
+							isActive && pathname === '/home' && !openExtension && SPLIT_ITEM_ACTIVE_CLASS,
 							isSelected && 'bg-sidebar-accent text-sidebar-accent-foreground ring-1 ring-inset ring-sidebar-ring'
 						)}
 						aria-pressed={isSelected ? true : undefined}
@@ -741,9 +750,9 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 								return;
 							}
 							if (!session.workspace && select(event)) return;
-							if (!session.channel) setSessionId(session.id);
+							setSessionId(session.id);
 							setSessionTitle?.(title, session.id);
-							navigate(session.channel ? `/channels/${session.id}` : '/home');
+							navigate('/home');
 							window.dispatchEvent(new Event(APP_EVENTS.showChat));
 						}}
 						onKeyDown={(event) => {
@@ -1077,7 +1086,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 							</CollapsibleContent>
 						)}
 					</Collapsible>
-					{channelSessions.length > 0 && (
+					{channels.length > 0 && (
 						<Collapsible open={!collapsed.includes('channels')} render={<SidebarMenuItem />}>
 							<SidebarMenuButton
 								type="button"
@@ -1101,7 +1110,33 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 							</SidebarMenuButton>
 							<CollapsibleContent className="group-data-[collapsible=icon]:hidden">
 								<nav aria-label={t('settings.channels.title', 'Channels')} className="pt-1">
-									<Rows items={channelSessions} row={renderSession} />
+									<Rows
+										items={[...channels]}
+										row={(channel) => {
+											const path = `/channels/${encodeURIComponent(channel.id)}`;
+											return (
+												<li key={channel.id} className="flex min-w-0">
+													<button
+														type="button"
+														className={cn(
+															SPLIT_ITEM_CLASS,
+															'h-auto min-w-0 flex-1 px-3.5 py-1 text-sidebar-foreground/70 hover:bg-sidebar-accent',
+															pathname.startsWith(path) && SPLIT_ITEM_ACTIVE_CLASS
+														)}
+														onClick={() => {
+															playSound('navigate');
+															navigate(path);
+														}}
+													>
+														<div className="flex min-w-0 flex-col">
+															<span className="truncate">{channel.title}</span>
+															{channel.account && <span className="truncate text-xs text-muted-foreground">{channel.account}</span>}
+														</div>
+													</button>
+												</li>
+											);
+										}}
+									/>
 								</nav>
 							</CollapsibleContent>
 						</Collapsible>
