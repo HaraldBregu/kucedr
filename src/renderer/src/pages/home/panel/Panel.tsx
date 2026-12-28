@@ -22,7 +22,6 @@ const SECTIONS: readonly { readonly id: string; readonly kinds: readonly ChatLin
 	{ id: 'links', kinds: ['web'] },
 ];
 
-// The right sidebar of a chat that is not a bot's: what the chat is, and the workspace items, library files, links and coding sessions in it.
 export const ChatPanel = memo(function ChatPanel({
 	messages,
 	links,
