@@ -918,6 +918,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 										['pinned', t('settings.chatHistory.pinned', 'Pinned')],
 										['categories', t('settings.chatHistory.categories', 'Categories')],
 										['history', t('settings.chatHistory.history', 'Chat history')],
+										['channels', t('settings.channels.title', 'Channels')],
 									].map(([key, label]) => (
 										<DropdownMenuItem
 											key={key}
