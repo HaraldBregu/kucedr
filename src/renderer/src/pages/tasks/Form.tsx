@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactElement } from 'react';
+import { useLocation } from 'react-router-dom';
 import i18next from 'i18next';
 import { Wrench } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -19,7 +20,8 @@ import { taskTitle } from './title';
 
 export default function TaskForm({ id, onClose }: { readonly id?: string; readonly onClose: (id?: string) => void }): ReactElement {
 	const { t } = useTranslation();
-	const [task, setTask] = useState<BotTaskInput>({ text: '' });
+	const { state } = useLocation();
+	const [task, setTask] = useState<BotTaskInput>(() => (!id && state?.demo) || { text: '' });
 	const [stored, setStored] = useState<Task>();
 	const [others, setOthers] = useState<BotTaskInput[]>([]);
 	const [bots, setBots] = useState<Bot[]>([]);

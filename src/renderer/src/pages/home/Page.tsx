@@ -70,7 +70,6 @@ import { Terminal } from './terminal/Terminal';
 import { ChatOutline } from './Outline';
 import { ChatDetails } from './Details';
 import { BotPanel } from './bots/Panel';
-import { TasksEmpty } from '@/pages/tasks/Empty';
 import { TasksPanel } from '@/pages/tasks/Panel';
 import { useStartedBot } from './bots/current';
 import { ChatAnonymous } from './Anonymous';
@@ -346,9 +345,11 @@ function PageContent(): ReactElement {
 	const taskForm = location.pathname === '/tasks/new' || taskEdit !== undefined;
 	const tasksOpen = location.pathname === '/tasks' || taskForm;
 	const pageOpen = libraryOpen || tasksOpen;
+	const [taskList, setTaskList] = useState<HTMLDivElement | null>(null);
 	const [taskThread, setTaskThread] = useState<string>();
 	const [taskPicked, setTaskPicked] = useState<string>();
 	const showTask = (id?: string): void => {
+		setTaskThread(undefined);
 		if (id) setTaskPicked(id);
 		if (taskForm) navigate('/tasks', { replace: true });
 	};
@@ -716,7 +717,16 @@ function PageContent(): ReactElement {
 						</ErrorBoundary>
 					</div>
 				)}
-				{tasksOpen && !taskForm && !threadShown && <TasksEmpty />}
+				{tasksOpen && !taskForm && (
+					<>
+						{taskThread && (
+							<Button variant="ghost" size="sm" className="mx-3 self-start" onClick={() => setTaskThread(undefined)}>
+								← {t('navigationBar.backgroundTasks')}
+							</Button>
+						)}
+						{!threadShown && <div ref={setTaskList} className="min-h-0 flex-1 overflow-y-auto" />}
+					</>
+				)}
 				{openExtension && !pageOpen && (
 					<ExtensionPage extension={openExtension} onClose={() => setOpenExtension(null)} />
 				)}
@@ -849,7 +859,7 @@ function PageContent(): ReactElement {
 				) : null}
 			</Split>
 			{!pageOpen && <BotPanel botId={(agent.bot ?? startedBot)?.id} fold={shellFull} />}
-			{tasksOpen && <TasksPanel picked={taskPicked} onPick={showTask} onThread={setTaskThread} />}
+			{tasksOpen && <TasksPanel list={taskList} picked={taskPicked} onPick={showTask} onThread={setTaskThread} />}
 			</div>
 			</Panel>
 			{browserOpen && !browserCovers && !pageOpen ? (
