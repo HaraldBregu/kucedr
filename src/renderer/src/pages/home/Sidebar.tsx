@@ -790,6 +790,26 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 			<header className={cn('flex shrink-0 flex-col px-2 pb-2', search.trim() && 'min-h-0 flex-1')}>
 				<SidebarMenu className="gap-1">
 					<Spaces />
+					<SidebarMenuItem>
+						<SidebarMenuButton
+							type="button"
+							size="lg"
+							tooltip={t('library.title')}
+							className={cn('h-9 py-1.5 pl-2.5 text-sm group-data-[collapsible=icon]:justify-center', libraryOpen && SPLIT_ITEM_ACTIVE_CLASS)}
+							aria-current={libraryOpen ? 'page' : undefined}
+							onClick={() => {
+								playSound('navigate');
+								navigate('/library');
+							}}
+						>
+							<Avatar className="size-5.5 shrink-0 rounded-full">
+								<AvatarFallback className="rounded-full bg-transparent">
+									<Library className="size-3.5" />
+								</AvatarFallback>
+							</Avatar>
+							<span className="truncate group-data-[collapsible=icon]:hidden">{t('library.title')}</span>
+						</SidebarMenuButton>
+					</SidebarMenuItem>
 					<SidebarMenuItem className="relative group-data-[collapsible=icon]:flex group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:gap-1">
 						<SidebarMenuButton
 							type="button"
@@ -819,26 +839,6 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 						>
 							<Briefcase className="size-4" />
 						</Button>
-					</SidebarMenuItem>
-					<SidebarMenuItem>
-						<SidebarMenuButton
-							type="button"
-							size="lg"
-							tooltip={t('library.title')}
-							className={cn('h-9 py-1.5 pl-2.5 text-sm group-data-[collapsible=icon]:justify-center', libraryOpen && SPLIT_ITEM_ACTIVE_CLASS)}
-							aria-current={libraryOpen ? 'page' : undefined}
-							onClick={() => {
-								playSound('navigate');
-								navigate('/library');
-							}}
-						>
-							<Avatar className="size-5.5 shrink-0 rounded-full">
-								<AvatarFallback className="rounded-full bg-transparent">
-									<Library className="size-3.5" />
-								</AvatarFallback>
-							</Avatar>
-							<span className="truncate group-data-[collapsible=icon]:hidden">{t('library.title')}</span>
-						</SidebarMenuButton>
 					</SidebarMenuItem>
 					{openExtension && (
 						<SidebarMenuItem>
