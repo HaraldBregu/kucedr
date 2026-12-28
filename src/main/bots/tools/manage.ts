@@ -242,5 +242,6 @@ export async function manage(
 	if (new Set(edits.map((edit) => edit.input.name.toLowerCase())).size !== edits.length) throw new Error('update: two bots in updates get the same name.');
 	const saved = edits.map(({ id, input }) => updateBot(id, input));
 	changed();
-	return saved.map(({ name, id }) => ({ name, id }));
+	for (const bot of saved) if (bot.disabled && !bots.find((item) => item.id === bot.id)?.disabled) await stopBot(bot.id);
+	return saved.map(({ name, id, disabled }) => ({ name, id, ...(disabled ? { disabled } : {}) }));
 }
