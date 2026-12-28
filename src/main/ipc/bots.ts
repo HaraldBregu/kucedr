@@ -88,7 +88,7 @@ export class BotsIpc {
 			const workspace = resolveWorkspace(current?.workspace ?? DEFAULT_WORKSPACE);
 			const bot = workspaceScope.run(workspace, () => updateBot(id, current && change ? mergeBot(current, input, change) : input));
 			changed(workspace.id);
-			if (bot.disabled && !current?.disabled) await workspaceScope.run(workspace, () => bots.stopBot(id));
+			if (bot.disabled && !current?.disabled) await bots.stopBot(id);
 			return bot;
 		});
 		registerCommandWithEvent(BotChannels.remove, async (event, id: string) => {
