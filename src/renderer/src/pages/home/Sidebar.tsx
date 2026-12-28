@@ -756,16 +756,18 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 				)}
 				{editingSessionId !== session.id && (
 					<div className="absolute right-1 flex bg-sidebar-accent opacity-0 group-hover/item:opacity-100 focus-within:opacity-100 before:pointer-events-none before:absolute before:inset-y-0 before:right-full before:w-6 before:bg-linear-to-l before:from-sidebar-accent before:to-transparent">
-						<Button
-							type="button"
-							variant="ghost"
-							size="icon-xs"
-							aria-label={session.pinned ? t('common.unpin', 'Unpin') : t('common.pin', 'Pin')}
-							title={session.pinned ? t('common.unpin', 'Unpin') : t('common.pin', 'Pin')}
-							onClick={() => togglePin([session])}
-						>
-							{session.pinned ? <PinOff /> : <Pin />}
-						</Button>
+						{!session.channel && (
+							<Button
+								type="button"
+								variant="ghost"
+								size="icon-xs"
+								aria-label={session.pinned ? t('common.unpin', 'Unpin') : t('common.pin', 'Pin')}
+								title={session.pinned ? t('common.unpin', 'Unpin') : t('common.pin', 'Pin')}
+								onClick={() => togglePin([session])}
+							>
+								{session.pinned ? <PinOff /> : <Pin />}
+							</Button>
+						)}
 						<Button
 							type="button"
 							variant="ghost"
