@@ -107,7 +107,7 @@ export function TasksPanel({
 			{list &&
 				selected &&
 				createPortal(
-						<SettingsPageShell className="max-w-none p-6 sm:p-6">
+						<SettingsPageShell className="max-w-2xl p-6 sm:p-6">
 							{error && (
 								<p role="alert" className="px-3 text-xs text-destructive">
 									{error}
