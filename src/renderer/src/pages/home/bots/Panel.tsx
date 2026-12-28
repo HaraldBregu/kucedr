@@ -26,7 +26,6 @@ import { cn } from '@/lib/utils';
 import { Rows } from '../Rows';
 import { CreateChat } from './Create';
 import { BotEdit } from './Edit';
-import { BotRow } from './Row';
 import { BotSection } from './Section';
 import { openBotChatMenu } from './chatMenu';
 import { discardBotChats } from './discard';
@@ -362,9 +361,11 @@ export const BotPanel = memo(function BotPanel({
 					</>
 				}
 			>
-				<div className="border-t border-sidebar-border/60">
-					<BotRow
-						title={<span className="text-destructive">{t('bots.delete', 'Delete bot')}</span>}
+				<div className="px-3 py-2">
+					<Button
+						type="button"
+						variant="destructive"
+						className="w-full"
 						onClick={() =>
 							void confirm({
 								title: t('bots.delete', 'Delete bot'),
@@ -378,8 +379,9 @@ export const BotPanel = memo(function BotPanel({
 							})
 						}
 					>
-						<Trash2 className="size-4 shrink-0 text-destructive" aria-hidden="true" />
-					</BotRow>
+						<Trash2 aria-hidden="true" />
+						{t('bots.delete', 'Delete bot')}
+					</Button>
 				</div>
 			</BotEdit>
 		</aside>

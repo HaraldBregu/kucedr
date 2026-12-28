@@ -814,9 +814,9 @@ export function BotEdit({
 				<BotSection id="bot-settings" dense title={t('settings.title', 'Settings')}>
 					{settings}
 					{bot && <BotMemory id={bot.id} />}
+					{children}
 				</BotSection>
 			)}
-			{children}
 			{error && (
 				<p role="alert" className="text-sm text-destructive">
 					{error}
