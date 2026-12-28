@@ -634,17 +634,14 @@ export function BotEdit({
 			</BotRow>
 		</div>
 	);
-	const form = (
-		<div className={inline ? 'flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-2.5 pb-4 [&>*]:shrink-0' : '-mx-4 flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-4 py-1'}>
-			<div className={cn('flex flex-col gap-2', inline ? 'px-2' : 'rounded-xl bg-muted/50 p-3')}>
-				<div className={inline ? 'flex items-center gap-3' : 'mb-2 flex items-start justify-between gap-3'}>
+	const avatarPicker = (
 					<Popover>
 						<PopoverTrigger asChild>
 							<button
 								type="button"
 								aria-label={t('bots.editAvatar', 'Edit avatar')}
 								title={t('bots.editAvatar', 'Edit avatar')}
-								className={cn(inline ? 'size-10' : 'size-16', 'group/avatar relative flex shrink-0 items-center justify-center overflow-hidden rounded-xl outline-none transition-shadow hover:ring-2 hover:ring-foreground/20 focus-visible:ring-2 focus-visible:ring-ring')}
+								className="group/avatar relative flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl outline-none transition-shadow hover:ring-2 hover:ring-foreground/20 focus-visible:ring-2 focus-visible:ring-ring"
 							>
 								{avatar && <BotAvatarView avatar={avatar} className="size-full" />}
 								<span className="absolute inset-0 flex items-center justify-center bg-black/50 text-white opacity-0 transition-opacity group-hover/avatar:opacity-100 group-focus-visible/avatar:opacity-100">
