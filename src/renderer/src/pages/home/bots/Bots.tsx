@@ -8,12 +8,12 @@ import type { AgentSessionSummary } from '@shared/agent_types';
 import { DEFAULT_WORKSPACE } from '@shared/workspaces_types';
 import { BotAvatarView } from '@/components/app/bots/avatar';
 import { Button } from '@/components/ui/button';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { Collapsible, CollapsibleContent } from '@/components/ui/collapsible';
 import { useConfirmation } from '@/components/ui/confirmation';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card';
 import { Input } from '@/components/ui/input';
-import { SidebarContext, SidebarGroup, SidebarGroupLabel, SidebarMenuButton } from '@/components/ui/sidebar';
+import { SidebarContext, SidebarGroup, SidebarMenuButton } from '@/components/ui/sidebar';
 import { useChatSession } from '@/contexts/chat-session';
 import { playSound } from '@/lib/sounds/play';
 import { useSpaces } from '@/spaces/context';
@@ -388,7 +388,7 @@ export function Bots(): ReactElement {
 					aria-valuemin={least}
 					aria-valuemax={most}
 					aria-valuenow={visible}
-					className="relative h-2 w-full cursor-row-resize touch-none outline-none group-data-[collapsible=icon]:hidden after:absolute after:inset-x-2 after:top-1/2 after:h-px after:-translate-y-1/2 hover:after:bg-sidebar-border focus-visible:after:bg-ring"
+					className="absolute inset-x-0 -top-1 z-10 h-2 cursor-row-resize touch-none outline-none group-data-[collapsible=icon]:hidden after:absolute after:inset-x-2 after:top-1/2 after:h-px after:-translate-y-1/2 hover:after:bg-sidebar-border focus-visible:after:bg-ring"
 					onKeyDown={(event) => {
 						if (event.key === 'ArrowUp') resize(visible + ROW);
 						if (event.key === 'ArrowDown') resize(visible - ROW);
@@ -445,36 +445,43 @@ export function Bots(): ReactElement {
 						});
 				}}
 			>
-				<CollapsibleTrigger
-					nativeButton={folded}
-					render={folded ? <SidebarMenuButton size="lg" className="h-10 pr-16" /> : <SidebarGroupLabel className="mb-1 text-sm font-semibold hover:bg-sidebar-accent hover:text-sidebar-accent-foreground" />}
+				<SidebarMenuButton
+					type="button"
+					size="lg"
+					tooltip={t('bots.title', 'Bots')}
+					className={cn('h-9 py-1.5 pl-2.5 text-sm group-data-[collapsible=icon]:justify-center', !folded && bots.length > 10 ? 'pr-30' : 'pr-16')}
+					aria-expanded={!folded}
+					onClick={() => {
+						if (bots.length === 1) return;
+						setCollapsed(!folded);
+						localStorage.setItem('bots-collapsed', folded ? '0' : '1');
+					}}
 				>
-					{folded ? (
-						<>
-							<BotAvatarView avatar={bots.reduce((last, bot) => (latest(bot) > latest(last) ? bot : last)).avatar} className="size-6 shrink-0" />
-							<span className="min-w-0 flex-1 truncate text-left text-sm font-medium group-data-[collapsible=icon]:hidden">{t('bots.title', 'Bots')}</span>
-						</>
-					) : (
-						<span className="truncate">{t('bots.title', 'Bots')}</span>
+					{folded && <BotAvatarView avatar={bots.reduce((last, bot) => (latest(bot) > latest(last) ? bot : last)).avatar} className="size-5.5 shrink-0" />}
+					<span className="truncate group-data-[collapsible=icon]:hidden">{t('bots.title', 'Bots')}</span>
+					{bots.length > 1 && (
+						<ChevronRight
+							className={cn('pointer-events-none absolute top-2.5 right-2.5 size-4 text-muted-foreground transition-transform group-data-[collapsible=icon]:hidden', !folded && 'rotate-90')}
+						/>
 					)}
-				</CollapsibleTrigger>
-				<div className={cn('absolute right-1 flex items-center -space-x-2 text-sidebar-foreground group-data-[collapsible=icon]:hidden', folded ? 'inset-y-0' : 'top-0')}>
+				</SidebarMenuButton>
+				<div className={cn('absolute top-1 flex items-center text-muted-foreground group-data-[collapsible=icon]:hidden', bots.length > 1 ? 'right-7' : 'right-1')}>
 					{!folded && bots.length > 10 && (
 						<>
 							<Button
 								type="button"
 								variant="ghost"
-								size="icon" className="size-8 rounded-full"
+								size="icon-sm"
 								aria-label={t('common.search', 'Search')}
 								aria-pressed={query !== undefined}
 								onClick={() => setQuery(query === undefined ? '' : undefined)}
 							>
-								<Search className="size-4" strokeWidth={1.8} />
+								<Search className="size-4" />
 							</Button>
 							<DropdownMenu>
 								<DropdownMenuTrigger asChild>
-									<Button type="button" variant="ghost" size="icon" className="size-8 rounded-full" aria-label={t('bots.sort', 'Sort')}>
-										<SlidersHorizontal className="size-4" strokeWidth={1.8} />
+									<Button type="button" variant="ghost" size="icon-sm" aria-label={t('bots.sort', 'Sort')}>
+										<SlidersHorizontal className="size-4" />
 									</Button>
 								</DropdownMenuTrigger>
 								<DropdownMenuContent align="end" className="w-44">
@@ -498,14 +505,9 @@ export function Bots(): ReactElement {
 							</DropdownMenu>
 						</>
 					)}
-					<Button type="button" variant="ghost" size="icon" className="size-8 rounded-full" aria-label={t('bots.new', 'New bot')} onClick={() => setEditing(true)}>
-						<Plus className="size-4" strokeWidth={1.8} />
+					<Button type="button" variant="ghost" size="icon-sm" aria-label={t('bots.new', 'New bot')} onClick={() => setEditing(true)}>
+						<Plus className="size-4" />
 					</Button>
-					{bots.length > 1 && (
-						<span className="pointer-events-none flex size-8 items-center justify-center" aria-hidden="true">
-							<ChevronRight className={cn('size-4 text-muted-foreground transition-transform', !folded && 'rotate-90')} />
-						</span>
-					)}
 				</div>
 			</div>
 			{error && (
@@ -513,7 +515,7 @@ export function Bots(): ReactElement {
 					{error}
 				</p>
 			)}
-			<CollapsibleContent>
+			<CollapsibleContent className="pt-1">
 				{query !== undefined && bots.length > 10 && (
 					<div className="relative mb-1 group-data-[collapsible=icon]:hidden">
 						<Search className="pointer-events-none absolute top-1/2 left-2.5 z-10 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
