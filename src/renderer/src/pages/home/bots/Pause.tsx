@@ -31,7 +31,7 @@ export function BotPause({ bot, chats, dense }: { readonly bot: Bot; readonly ch
 						),
 						hint: count > 1 ? t('bots.sessionsRunning', '{{count}} sessions running', { count }) : bot.status?.task,
 					}
-				: { title: t('bots.ready', 'Ready'), hint: t('bots.readyHint', 'Pausing it stops its work and its background tasks until you resume it.') };
+				: { title: t('bots.ready', 'Ready'), hint: undefined };
 	return (
 		<BotRow
 			dense={dense}
