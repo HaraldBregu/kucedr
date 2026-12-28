@@ -95,6 +95,8 @@ export interface Bot {
 	readonly description: string;
 	// Set by the app while the bot works, gone when it is free.
 	readonly status?: BotStatus;
+	// Switched off: none of its tasks start, nobody can write to it or hand it work, and what it worked on was stopped when it was set.
+	readonly disabled?: true;
 	// What the bot works on by itself in the background.
 	readonly tasks?: readonly BotTask[];
 	// Its own runs, newest first, at most 20; written by the app.
