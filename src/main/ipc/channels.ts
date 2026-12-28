@@ -94,7 +94,7 @@ export class ChannelsIpc implements IpcModule<Dependencies> {
 		const id = z.string().trim().min(1).max(512);
 		trusted.command(AppChannels.channelsPicks, (channel, picks) => {
 			const { without, skills, mcp, model, harness } = z
-				.object({ without: names, skills: names, mcp: names, model: z.object({ providerId: id, modelId: id }).strict().optional(), harness: z.unknown() })
+				.object({ without: names, skills: names, mcp: names, model: z.object({ providerId: id, modelId: id }).strict().optional(), harness: z.unknown().optional() })
 				.strict()
 				.parse(picks);
 			// Its chat answers on a coding agent or on a model, never both.
