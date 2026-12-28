@@ -755,36 +755,37 @@ export function BotEdit({
 							</div>
 						</PopoverContent>
 					</Popover>
-					{inline && (
-						<button
+	);
+	const form = (
+		<div className={inline ? 'flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-2.5 pb-4 [&>*]:shrink-0' : '-mx-4 flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-4 py-1'}>
+			{inline ? (
+				<div className="flex flex-col gap-2 px-2">
+					<div className="flex items-center gap-3">
+						{avatar && <BotAvatarView avatar={avatar} className="size-10 rounded-xl" />}
+						<div className="flex min-w-0 flex-1 flex-col gap-0.5">
+							<h2 className="truncate text-sm font-medium">{unnamed ? bot?.name : name}</h2>
+							{detail && <p className="truncate text-xs text-muted-foreground">{detail}</p>}
+						</div>
+						<Button
 							type="button"
+							variant="ghost"
+							size="icon-sm"
+							className="shrink-0 text-muted-foreground"
+							aria-label={t('bots.editAbout', 'Edit name and description')}
 							title={t('bots.editAbout', 'Edit name and description')}
 							onClick={() => setPage('about')}
-							className="flex min-w-0 flex-1 items-center gap-2 rounded-lg p-1 text-left outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
 						>
-							<span className="flex min-w-0 flex-1 flex-col gap-1">
-								<span className="truncate text-sm font-medium">{unnamed ? bot?.name : name}</span>
-								{detail && <span className="truncate text-xs text-muted-foreground">{detail}</span>}
-							</span>
-							<ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-						</button>
-					)}
+							<Pencil />
+						</Button>
+					</div>
+					{description && <p className="line-clamp-3 wrap-anywhere whitespace-pre-line text-xs text-muted-foreground">{description}</p>}
 				</div>
-				{inline ? (
-					description && (
-						<button
-							type="button"
-							title={t('bots.editAbout', 'Edit name and description')}
-							onClick={() => setPage('about')}
-							className="-m-1 rounded-lg p-1 text-left outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
-						>
-							<span className="line-clamp-2 wrap-anywhere whitespace-pre-line text-xs text-muted-foreground">{description}</span>
-						</button>
-					)
-				) : (
-					about
-				)}
-			</div>
+			) : (
+				<div className="flex flex-col gap-2 rounded-xl bg-muted/50 p-3">
+					<div className="mb-2 flex items-start justify-between gap-3">{avatarPicker}</div>
+					{about}
+				</div>
+			)}
 			{top}
 			{!inline && settings}
 			{tasks.length ? (
@@ -962,13 +963,19 @@ export function BotEdit({
 						)}
 					</div>
 				) : page === 'about' ? (
-					<div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-2.5 pt-2 pb-4">
+					<div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-2.5 pt-2 pb-4 [&>*]:shrink-0">
+						{avatarPicker}
 						{about}
 						{error && (
 							<p role="alert" className="text-sm text-destructive">
 								{error}
 							</p>
 						)}
+						<div className="flex justify-end">
+							<Button type="button" onClick={() => setPage(undefined)}>
+								{t('common.done', 'Done')}
+							</Button>
+						</div>
 					</div>
 				) : (
 					!onBack && form
