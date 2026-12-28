@@ -447,7 +447,7 @@ export function Bots(): ReactElement {
 			>
 				<CollapsibleTrigger
 					nativeButton={folded}
-					render={folded ? <SidebarMenuButton size="lg" className="h-10 pr-16" /> : <SidebarGroupLabel className="mb-1 text-sm font-semibold" />}
+					render={folded ? <SidebarMenuButton size="lg" className="h-10 pr-16" /> : <SidebarGroupLabel className="mb-1 text-sm font-semibold hover:bg-sidebar-accent hover:text-sidebar-accent-foreground" />}
 				>
 					{folded ? (
 						<>
