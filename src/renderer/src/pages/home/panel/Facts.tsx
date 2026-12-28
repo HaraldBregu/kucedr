@@ -4,7 +4,6 @@ import { DEFAULT_WORKSPACE } from '@shared/workspaces_types';
 import { useSpaces } from '@/spaces/context';
 import type { HomeChatMessage } from '../context';
 
-// What the chat is: the workspace it lives in, when it was written in, how long it is and what answered in it.
 export function ChatFacts({ messages }: { readonly messages: readonly HomeChatMessage[] }): ReactElement {
 	const { t, i18n } = useTranslation();
 	const { current, workspaces } = useSpaces();
