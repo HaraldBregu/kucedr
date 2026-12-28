@@ -1482,6 +1482,10 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 			if (trigger === 'manual') throw new Error(phrase('botTaskGone'));
 			return false;
 		}
+		if (bot.disabled) {
+			if (trigger === 'manual') throw new Error(phrase('botDisabled'));
+			return false;
+		}
 		if (this.tasks.has(taskId)) {
 			if (trigger === 'manual') throw new Error(phrase('botTaskRunning'));
 			return false;
