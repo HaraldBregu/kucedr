@@ -8,6 +8,7 @@ import {
 	useMemo,
 	useRef,
 	useState,
+	type CSSProperties,
 	type ReactElement,
 } from 'react';
 import { resize } from 'motion/react';
@@ -78,6 +79,7 @@ import { ChatAnonymous } from './Anonymous';
 import { ChatCoding } from './Coding';
 import { ChatBackground } from './Background';
 import { useActivity } from '@/hooks/activity';
+import { useWidth } from '@/hooks/width';
 import { ImageViewer } from '@/components/image-viewer';
 import { libraryFileUrl } from '@/pages/library/url';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -346,6 +348,7 @@ function PageContent(): ReactElement {
 	const tasksOpen = location.pathname === '/tasks';
 	const pageOpen = libraryOpen || tasksOpen;
 	const [taskList, setTaskList] = useState<HTMLDivElement | null>(null);
+	const taskWidth = useWidth('tasks-list-width', 1200, 672);
 	const [taskTitle, setTaskTitle] = useState<HTMLDivElement | null>(null);
 	const [taskActions, setTaskActions] = useState<HTMLDivElement | null>(null);
 	const [taskPicked, setTaskPicked] = useState<string>();
@@ -689,7 +692,8 @@ function PageContent(): ReactElement {
 			<Panel id="home-chat" minSize={600} className="min-w-0">
 			<div className="flex h-full min-w-0">
 			<Split
-				className="min-w-0 flex-1"
+				className={cn('min-w-0', tasksOpen ? 'w-auto flex-auto [&>main]:w-(--tasks-width)' : 'flex-1')}
+				style={tasksOpen ? ({ '--tasks-width': `${taskWidth.width}px` } as CSSProperties) : undefined}
 				navigationTitle={pageOpen ? undefined : (agent.bot ?? startedBot)?.name}
 				navigationContent={tasksOpen ? <div ref={setTaskTitle} className="contents" /> : undefined}
 				navigationActions={
@@ -875,6 +879,7 @@ function PageContent(): ReactElement {
 					title={taskTitle}
 					actions={taskActions}
 					picked={taskPicked}
+					width={taskWidth}
 				/>
 			)}
 			</div>

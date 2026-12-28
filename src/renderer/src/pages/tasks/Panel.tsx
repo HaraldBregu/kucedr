@@ -9,7 +9,7 @@ import { Resize } from '@/components/app/Resize';
 import { Button } from '@/components/ui/button';
 import { useConfirmation } from '@/components/ui/confirmation';
 import type { Task } from '@/hooks/tasks';
-import { useWidth } from '@/hooks/width';
+import type { useWidth } from '@/hooks/width';
 import { describeTrigger } from '@/pages/home/bots/triggers/describe';
 import { SettingsPageShell } from '@/pages/settings/components';
 import { TaskCrumbs } from './Crumbs';
@@ -23,17 +23,18 @@ export function TasksPanel({
 	title,
 	actions,
 	picked,
+	width,
 }: {
 	readonly list: HTMLDivElement | null;
 	// Navigation bar slots: the title on the left, the buttons on the right.
 	readonly title: HTMLDivElement | null;
 	readonly actions: HTMLDivElement | null;
 	readonly picked: string | undefined;
+	readonly width: ReturnType<typeof useWidth>;
 }): ReactElement | null {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const { confirm, dialog } = useConfirmation();
-	const size = useWidth('tasks-panel-width');
 	const [hidden, setHidden] = useState(() => localStorage.getItem('tasks-panel-hidden') === '1');
 	const [tasks, setTasks] = useState<Task[]>();
 	const [bots, setBots] = useState<Bot[]>([]);
@@ -107,7 +108,7 @@ export function TasksPanel({
 			{list &&
 				selected &&
 				createPortal(
-						<SettingsPageShell className="max-w-2xl p-6 sm:p-6">
+						<SettingsPageShell className="max-w-none p-6 sm:p-6">
 							{error && (
 								<p role="alert" className="px-3 text-xs text-destructive">
 									{error}
@@ -128,10 +129,9 @@ export function TasksPanel({
 				<aside
 					id="tasks-panel"
 					aria-label={t('settings.cron.history.title')}
-					className="relative flex shrink-0 flex-col border-l border-sidebar-border/60 bg-sidebar text-sidebar-foreground"
-					style={{ width: size.width, maxWidth: '42%' }}
+					className="relative flex min-w-80 grow-[999] basis-0 flex-col border-l border-sidebar-border/60 bg-sidebar text-sidebar-foreground"
 				>
-					<Resize label={t('navigationBar.backgroundTasksResize', 'Resize tasks sidebar')} {...size} />
+					<Resize label={t('navigationBar.backgroundTasksResize', 'Resize tasks sidebar')} {...width} resize={(next) => width.resize(2 * width.width - next)} />
 					<div className="flex h-12 shrink-0 items-center gap-1 px-2.5" style={{ WebkitAppRegion: 'drag' } as CSSProperties}>
 						{opened && (
 							<Button
