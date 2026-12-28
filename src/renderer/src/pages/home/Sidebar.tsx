@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useContext, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Briefcase, Check, ChevronRight, FolderPlus, LayoutPanelLeft, Library, ListChecks, ListFilter, MoreVertical, Pin, PinOff, Plus, Radio } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
