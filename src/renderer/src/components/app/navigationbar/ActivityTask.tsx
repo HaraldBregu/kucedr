@@ -1,24 +1,37 @@
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight, Link2, MessageSquare } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { formatDuration } from '@/components/prompt-kit/duration';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import type { Task } from '@/hooks/tasks';
+import { handleExternalLinkClick } from '@/lib/external-links';
 import { describeSchedule } from '@/pages/settings/pages/tasks/schedule';
+import { describeSpend } from '@/pages/settings/pages/tasks/spend';
 import { ActivityRow } from './ActivityRow';
+
+type Report = Awaited<ReturnType<typeof window.tasks.inbox>>[number];
+
+const SHOWN_LINKS = 5;
 
 export function ActivityTask({
 	task,
+	report,
 	onOpen,
+	onOpenRun,
 }: {
 	readonly task: Task;
+	readonly report?: Report;
 	readonly onOpen: (taskId: string) => void;
+	readonly onOpenRun: (taskId: string, sessionId: string) => void;
 }): React.JSX.Element {
-	const { t } = useTranslation();
+	const { t, i18n } = useTranslation();
 	const failures = (task.runs ?? []).filter((run) => run.error).length;
 	const status = task.running ? 'running' : task.lastRun?.error ? 'failed' : 'idle';
 	const held = task.held
 		? t(task.held === 'month' ? 'settings.cron.ceilings.heldMonthBadge' : 'settings.cron.ceilings.heldUnknownBadge')
 		: undefined;
+	const run = task.running ? undefined : task.runs?.[0];
+	const links = report?.links ?? [];
 	return (
 		<ActivityRow
 			status={status}
@@ -34,9 +47,22 @@ export function ActivityTask({
 				.filter(Boolean)
 				.join(' · ')}
 			actions={
-				<Button type="button" variant="ghost" size="icon-xs" aria-label={t('activity.tasks.open')} onClick={() => onOpen(task.id)}>
-					<ArrowUpRight />
-				</Button>
+				<>
+					<Button type="button" variant="ghost" size="icon-xs" aria-label={t('activity.tasks.open')} onClick={() => onOpen(task.id)}>
+						<ArrowUpRight />
+					</Button>
+					{run?.sessionId && (
+						<Button
+							type="button"
+							variant="ghost"
+							size="icon-xs"
+							aria-label={t('settings.cron.history.openChat')}
+							onClick={() => run.sessionId && onOpenRun(task.id, run.sessionId)}
+						>
+							<MessageSquare />
+						</Button>
+					)}
+				</>
 			}
 		>
 			{(task.pending || held) && (
@@ -46,6 +72,48 @@ export function ActivityTask({
 				</div>
 			)}
 			{task.lastRun?.error && <p className="line-clamp-2 text-xs break-words text-destructive">{task.lastRun.error}</p>}
+			{run && (
+				<p className="text-xs text-muted-foreground">
+					{[
+						run.stopped
+							? t(run.stopped === 'month' ? 'settings.cron.inbox.stoppedMonth' : 'settings.cron.inbox.stopped')
+							: run.cancelled
+								? t('settings.cron.history.stopped')
+								: '',
+						run.durationMs === undefined ? '' : t('settings.cron.inbox.took', { duration: formatDuration(run.durationMs) }),
+						run.usage ? describeSpend(run.usage, t, i18n.language) : '',
+					]
+						.filter(Boolean)
+						.join(' · ')}
+				</p>
+			)}
+			{run && report?.report && (
+				<p className="line-clamp-4 text-xs leading-5 whitespace-pre-wrap break-words text-foreground/90">
+					{report.report.replace(/\[([^\][]+)\]\([^()\s]+\)/g, '$1')}
+				</p>
+			)}
+			{run && links.length > 0 && (
+				<ul className="mt-0.5 flex min-w-0 flex-col gap-0.5">
+					{links.slice(0, SHOWN_LINKS).map((link) => (
+						<li key={link.url} className="min-w-0">
+							<a
+								href={link.url}
+								title={link.url}
+								className="flex min-w-0 items-center gap-1.5 rounded-sm text-xs text-foreground outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
+								onClick={handleExternalLinkClick}
+							>
+								<Link2 aria-hidden="true" className="size-3 shrink-0 text-muted-foreground" />
+								<span className="truncate">{link.title ?? link.url.replace(/^https?:\/\//, '')}</span>
+							</a>
+						</li>
+					))}
+					{links.length > SHOWN_LINKS && (
+						<li className="text-xs text-muted-foreground">
+							{t('activity.tasks.moreLinks', { count: links.length - SHOWN_LINKS })}
+						</li>
+					)}
+				</ul>
+			)}
 		</ActivityRow>
 	);
 }
