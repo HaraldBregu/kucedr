@@ -23,7 +23,7 @@ export function TaskCrumbs({ name, onBack }: { readonly name?: string; readonly 
 						/
 					</span>
 					<Item variant="ghost" className="w-auto min-w-0 flex-nowrap p-0">
-						<ItemTitle className="min-w-0 shrink text-sm">{name}</ItemTitle>
+						<ItemTitle className="block min-w-0 shrink truncate text-sm">{name}</ItemTitle>
 					</Item>
 				</>
 			)}
