@@ -452,6 +452,9 @@ export function BotEdit({
 				</PromptFolders>
 		</>
 	);
+	const modelButton = inline
+		? 'h-8 min-w-0 max-w-full gap-1.5 px-2 text-sm font-normal text-muted-foreground hover:text-foreground @[320px]:max-w-[55%]'
+		: 'h-8 max-w-56 gap-1.5 px-2 text-sm font-normal text-muted-foreground shadow-none hover:text-foreground [&>svg:last-child]:hidden';
 	const settings = (
 		<div className={inline ? '@container' : 'shrink-0 overflow-hidden rounded-xl bg-muted/50'}>
 			<BotRow stack={inline} icon={Cpu} title={t('bots.model', 'Model')}>
@@ -476,7 +479,7 @@ export function BotEdit({
 						touch(['effort']);
 					}}
 					showFieldLabel={false}
-					buttonClassName={inline ? 'h-8 min-w-0 max-w-full gap-1.5 px-2 text-sm font-normal text-muted-foreground hover:text-foreground @[320px]:max-w-[55%]' : 'h-8 max-w-56 gap-1.5 px-2 text-sm font-normal text-muted-foreground shadow-none hover:text-foreground [&>svg:last-child]:hidden'}
+					buttonClassName={modelButton}
 					labels={{ label: t('bots.model', 'Model') }}
 				/>
 			</BotRow>
@@ -494,7 +497,7 @@ export function BotEdit({
 					inline
 					compactPopover
 					showFieldLabel={false}
-					buttonClassName={inline ? 'h-8 min-w-0 max-w-full gap-1.5 px-2 text-sm font-normal text-muted-foreground hover:text-foreground @[320px]:max-w-[55%]' : 'h-8 max-w-56 gap-1.5 px-2 text-sm font-normal text-muted-foreground shadow-none hover:text-foreground [&>svg:last-child]:hidden'}
+					buttonClassName={modelButton}
 					labels={{ label: t('bots.transcription', 'Transcription model'), placeholder: t('bots.harnessModel', 'Default') }}
 				/>
 			</BotRow>
@@ -504,7 +507,7 @@ export function BotEdit({
 					variant="ghost"
 					size="sm"
 					title={folder || undefined}
-					className={cn('min-w-0 font-normal text-muted-foreground', inline ? 'max-w-full @[320px]:max-w-[55%]' : 'max-w-56')}
+					className={cn('min-w-0 font-normal text-muted-foreground', inline ? 'max-w-full @[320px]:max-w-[55%]' : 'max-w-56', inline && folder && '@max-[320px]:max-w-[calc(100%-2rem)]')}
 					onClick={() =>
 						void window.bots
 							.directory(workspace?.folder)
@@ -761,7 +764,7 @@ export function BotEdit({
 						</Button>
 					)}
 				>
-					<div className={inline ? 'divide-y divide-sidebar-border/60' : 'border-b border-border/60'}>
+					<div className={inline ? 'space-y-0.5' : 'border-b border-border/60'}>
 						{tasks.map((task) => (
 							<BotTaskRow
 								key={task.id}

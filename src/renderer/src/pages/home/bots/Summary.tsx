@@ -1,12 +1,11 @@
 import { useState, type ReactElement } from 'react';
-import { Bot as BotIcon, ChevronDown, ChevronRight, Clock, Folder, Globe, Hand, Laptop, ListTodo, PauseCircle, Webhook } from 'lucide-react';
+import { ChevronDown, ChevronRight, PauseCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot, BotTaskInput } from '@shared/bot';
 import { BOT_PAUSE_AFTER } from '@shared/bot_paused';
 import { cn } from '@/lib/utils';
+import { taskIcon } from '@/pages/tasks/icon';
 import { describeTrigger } from './triggers/describe';
-
-const icons = { schedule: Clock, start: Clock, files: Folder, webhook: Webhook, page: Globe, event: BotIcon, task: ListTodo, device: Laptop, manual: Hand };
 
 export function TaskSummary({ task, tasks, bots = [], paused, onOpen }: {
 	readonly task: BotTaskInput;
@@ -17,7 +16,7 @@ export function TaskSummary({ task, tasks, bots = [], paused, onOpen }: {
 }): ReactElement {
 	const { t } = useTranslation();
 	const [expanded, setExpanded] = useState(false);
-	const Icon = paused ? PauseCircle : icons[task.trigger?.kind ?? 'manual'];
+	const Icon = paused ? PauseCircle : taskIcon(task.trigger);
 	const trigger = describeTrigger(task.trigger, bots, t, tasks);
 	return (
 		<button
