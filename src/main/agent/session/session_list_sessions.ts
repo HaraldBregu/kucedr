@@ -80,6 +80,7 @@ export function listSessions(
 				const runAt = statSync(path.join(folder, SESSION_RUN_FILE), { throwIfNoEntry: false })?.mtimeMs;
 				const terminal: Record<string, unknown> = isRecord(info.terminal) ? info.terminal : {};
 				const program = terminalPrograms.find((name) => name === terminal.program);
+				const picked = isRecord(info.model) && isRecord(info.model.harness) ? info.model.harness.id : undefined;
 				return [
 					{
 						id: entry.name,
@@ -92,7 +93,7 @@ export function listSessions(
 						category,
 						...(typeof info.delegatedBy === 'string' ? { delegatedBy: info.delegatedBy } : {}),
 						...(bot && typeof info.bot === 'string' ? { bot: info.bot } : {}),
-						...(program ? { program } : {}),
+						...(program ? { program } : typeof picked === 'string' && picked ? { harness: picked } : {}),
 					},
 				];
 			})

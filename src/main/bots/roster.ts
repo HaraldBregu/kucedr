@@ -17,7 +17,7 @@ export function roster(bots: readonly Bot[], working: (botId: string) => readonl
 			return [
 				`- ${about(bot, 160)}${tasks.length ? ` Background tasks: ${tasks.length}${paused ? `, ${paused} of them paused after failed runs` : ''}.` : ''}`,
 				...working(bot.id).map(
-					({ session, task, since, needs, program }) => `  - works since ${since} in ${program ? `its ${program} terminal, ` : ''}session ${session} on "${line(task)}"${needs ? `, and waits on the user: ${line(needs)}` : ''}`
+					({ session, task, since, needs, harness, program }) => `  - works since ${since} in ${program ? `its ${program} terminal, ` : harness ? `a chat on the coding agent ${harness}, ` : ''}session ${session} on "${line(task)}"${needs ? `, and waits on the user: ${line(needs)}` : ''}`
 				),
 			];
 		}),

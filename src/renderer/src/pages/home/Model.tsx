@@ -69,7 +69,11 @@ export function Model({
 			const selection: { providerId: string; modelId: string; effort?: ModelReasoningEffort; harness?: ChatHarness; agents?: boolean } = await (workspace
 				? window.app.getWorkspaceModel()
 				: Promise.all([window.agent.getProvider(), window.agent.getModelId(), sessionId ? window.agent.getSessionModel(sessionId) : undefined]).then(
-						([provider, modelId, saved]) => (sessionId ? readPick(sessionId) : undefined) ?? saved ?? { providerId: provider?.id ?? '', modelId: modelId ?? '' }
+						([provider, modelId, saved]) => {
+							// A model picked here for a chat that has not started yet; whether a coding agent can be picked stays the chat's.
+							const pick = sessionId ? readPick(sessionId) : undefined;
+							return pick ? { ...pick, agents: saved?.agents } : (saved ?? { providerId: provider?.id ?? '', modelId: modelId ?? '' });
+						}
 					));
 			if (!active) return;
 			setProviderId(selection.providerId);
@@ -167,6 +171,7 @@ export function Model({
 		setError(false);
 		try {
 			await window.agent.setSessionModel(sessionId, { harness: next });
+			savePick(sessionId);
 			setHarness(next);
 		} catch {
 			setError(true);
@@ -209,7 +214,8 @@ export function Model({
 					const id = nextProviderId.slice(AGENT.length);
 					// An effort stays only if the new model has it.
 					const kept = levelsOf(id, nextModelId).find((level) => level === harness?.effort);
-					void changeAgent({ id, ...(nextModelId ? { modelId: nextModelId } : {}), ...(kept ? { effort: kept } : {}) });
+					const { modelId: _modelId, effort: _effort, ...modes } = harness?.id === id ? harness : { id };
+					void changeAgent({ ...modes, ...(nextModelId ? { modelId: nextModelId } : {}), ...(kept ? { effort: kept } : {}) });
 				}}
 				onOpen={() => codable && setAsked((count) => (count && loading ? count : count + 1))}
 				disabled={saving || groups.length + ready.length === 0}

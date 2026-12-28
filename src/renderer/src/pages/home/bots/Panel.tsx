@@ -153,7 +153,7 @@ export const BotPanel = memo(function BotPanel({
 	const chat = (item: AgentSessionSummary, list = false): ReactElement => {
 		const title = item.title?.trim() || untitled;
 		const current = item.id === sessionId;
-		const program = item.program ?? bot.harness?.id;
+		const program = item.program ?? item.harness;
 		const isSelected = selection.selected.has(item.id);
 		const fail = (key: string) => (): void => setError(t(`settings.chatHistory.errors.${key}`));
 		const menu = (): void => {
@@ -163,7 +163,7 @@ export const BotPanel = memo(function BotPanel({
 			openBotChatMenu({
 				chat: item,
 				title,
-				coding: Boolean(bot.harness),
+				coding: Boolean(program),
 				count: targets.length,
 				t,
 				confirm,
@@ -352,7 +352,7 @@ export const BotPanel = memo(function BotPanel({
 								>
 									<Plus />
 								</Button>
-								<Programs fallback={bot.harness?.id ?? ''} agents={agents} onPick={start} />
+								<Programs agents={agents} onPick={start} />
 							</>
 						}
 					>

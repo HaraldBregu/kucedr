@@ -7,8 +7,8 @@ import { ProviderAvatar } from '@/components/provider-avatar';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
-// The terminal button of a bot's chats: the coding agents' programs installed here, the bot's own first, each starting a new terminal chat on it.
-export function Programs({ fallback, agents, onPick }: { readonly fallback: string; readonly agents: readonly CodingHarnessInfo[]; readonly onPick: (program: TerminalProgram) => void }): ReactElement {
+// The terminal button of a bot's chats: the coding agents' programs installed here, each starting a new terminal chat on it.
+export function Programs({ agents, onPick }: { readonly agents: readonly CodingHarnessInfo[]; readonly onPick: (program: TerminalProgram) => void }): ReactElement {
 	const { t } = useTranslation();
 	const [programs, setPrograms] = useState<TerminalProgram[]>([]);
 
@@ -38,19 +38,16 @@ export function Programs({ fallback, agents, onPick }: { readonly fallback: stri
 			</DropdownMenuTrigger>
 			<DropdownMenuContent align="end" className="w-52">
 				{programs.length === 0 && <DropdownMenuItem disabled>{t('bots.noPrograms', 'No coding agent is installed')}</DropdownMenuItem>}
-				{[...programs]
-					.sort((a, b) => Number(b === fallback) - Number(a === fallback))
-					.map((program) => {
-						const agent = agents.find((item) => item.id === program);
-						const name = agent?.name ?? program;
-						return (
-							<DropdownMenuItem key={program} onSelect={() => onPick(program)}>
-								<ProviderAvatar providerId={program} name={name} iconLightUrl={agent?.icon} iconDarkUrl={agent?.iconDark ?? agent?.icon} className="size-5 p-0.5" />
-								<span className="flex-1 truncate">{name}</span>
-								{program === fallback && <span className="text-xs text-muted-foreground">{t('bots.defaultProgram', 'Default')}</span>}
-							</DropdownMenuItem>
-						);
-					})}
+				{programs.map((program) => {
+					const agent = agents.find((item) => item.id === program);
+					const name = agent?.name ?? program;
+					return (
+						<DropdownMenuItem key={program} onSelect={() => onPick(program)}>
+							<ProviderAvatar providerId={program} name={name} iconLightUrl={agent?.icon} iconDarkUrl={agent?.iconDark ?? agent?.icon} className="size-5 p-0.5" />
+							<span className="flex-1 truncate">{name}</span>
+						</DropdownMenuItem>
+					);
+				})}
 			</DropdownMenuContent>
 		</DropdownMenu>
 	);

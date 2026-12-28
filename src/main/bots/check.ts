@@ -11,8 +11,6 @@ import {
 } from '../../shared/bot';
 import { botSkills } from '../../shared/bot_skills';
 import { botTools } from '../../shared/bot_tools';
-import { CODING_THINKING_LEVELS } from '../../shared/coding_types';
-import { codingHarnesses } from '../coding/harnesses';
 import { realPath } from '../shared/real_path';
 import { currentWorkspace } from '../workspaces/current';
 import { checkFolder } from './folder';
@@ -31,7 +29,7 @@ export function checkBot(input: BotInput): Omit<Bot, 'id' | 'createdAt' | 'works
 	if (detail === undefined || detail.length > BOT_DETAIL_MAX) throw new Error(phrase('botDetailRule'));
 	if (typeof input.description !== 'string' || input.description.length > BOT_DESCRIPTION_MAX)
 		throw new Error(phrase('botDescriptionRule'));
-	const { avatar, model, harness, voice, transcription } = input;
+	const { avatar, model, voice, transcription } = input;
 	if (
 		!avatar ||
 		!COLOR.test(avatar.from) ||
@@ -48,16 +46,6 @@ export function checkBot(input: BotInput): Omit<Bot, 'id' | 'createdAt' | 'works
 		throw new Error('Invalid bot voice model.');
 	if (transcription && (typeof transcription.providerId !== 'string' || typeof transcription.modelId !== 'string'))
 		throw new Error('Invalid bot transcription model.');
-	if (
-		harness &&
-		(!codingHarnesses().some((entry) => entry.info.id === harness.id) ||
-			(harness.modelId !== undefined && typeof harness.modelId !== 'string') ||
-			(harness.effort !== undefined && !CODING_THINKING_LEVELS.includes(harness.effort)) ||
-			(harness.toolMode !== undefined && harness.toolMode !== 'coding' && harness.toolMode !== 'auto') ||
-			[harness.plan, harness.fast, harness.ultra, harness.worktree].some((mode) => mode !== undefined && typeof mode !== 'boolean') ||
-			(harness.retries !== undefined && (!Number.isInteger(harness.retries) || harness.retries < 1 || harness.retries > 50)))
-	)
-		throw new Error('Invalid bot coding agent.');
 	if (input.effort !== undefined && !MODEL_REASONING_EFFORTS.includes(input.effort)) throw new Error('Invalid bot effort.');
 	if (input.skills !== undefined && (!Array.isArray(input.skills) || input.skills.some((name) => typeof name !== 'string')))
 		throw new Error('Invalid bot skills.');
@@ -85,9 +73,6 @@ export function checkBot(input: BotInput): Omit<Bot, 'id' | 'createdAt' | 'works
 	if (new Set(tasks.map((task) => task.id)).size !== tasks.length) throw new Error('Invalid background tasks.');
 	const known = new Set([...tasks, ...workspaceBots(currentWorkspace().id).flatMap((bot) => bot.tasks ?? [])].map((task) => task.id));
 	if (tasks.some((task) => task.trigger?.kind === 'task' && !known.has(task.trigger.task))) throw new Error(phrase('taskTaskMissing'));
-	// A task picks within the bot's kind: a model on a bot on a model, a coding agent on one on an agent.
-	if (tasks.some((task) => (task.model && harness) || (task.harness && !harness)))
-		throw new Error(harness ? phrase('botHarnessTasks') : phrase('botModelTasks'));
 	return {
 		name,
 		...(detail ? { detail } : {}),
@@ -100,21 +85,19 @@ export function checkBot(input: BotInput): Omit<Bot, 'id' | 'createdAt' | 'works
 			...(avatar.image ? { image: avatar.image } : {}),
 			...(avatar.file ? { file: avatar.file } : {}),
 		},
-		...(harness
-			? { harness: { id: harness.id, ...(harness.modelId ? { modelId: harness.modelId } : {}), ...(harness.effort ? { effort: harness.effort } : {}), ...(harness.toolMode ? { toolMode: harness.toolMode } : {}), ...(harness.plan ? { plan: true } : {}), ...(harness.fast ? { fast: true } : {}), ...(harness.ultra ? { ultra: true } : {}), ...(harness.worktree ? { worktree: true } : {}), ...(harness.retries ? { retries: harness.retries } : {}) } }
-			: voice?.providerId && voice.modelId
-				? { voice: { providerId: voice.providerId, modelId: voice.modelId } }
-				: {
-						...(model?.providerId && model.modelId ? { model: { providerId: model.providerId, modelId: model.modelId } } : {}),
-						...(input.effort ? { effort: input.effort } : {}),
-					}),
+		...(voice?.providerId && voice.modelId
+			? { voice: { providerId: voice.providerId, modelId: voice.modelId } }
+			: {
+					...(model?.providerId && model.modelId ? { model: { providerId: model.providerId, modelId: model.modelId } } : {}),
+					...(input.effort ? { effort: input.effort } : {}),
+				}),
 		...(transcription?.providerId && transcription.modelId ? { transcription: { providerId: transcription.providerId, modelId: transcription.modelId } } : {}),
 		...(skills ? { skills: [...new Set(skills)] } : {}),
 		tools: botTools(input),
 		...(input.mcp?.length ? { mcp: [...new Set(input.mcp)] } : {}),
 		...(input.toolsAsk?.length ? { toolsAsk: [...new Set(input.toolsAsk)] } : {}),
 		...(folder ? { folder } : {}),
-		...(input.online === true && !harness ? { online: true } : {}),
+		...(input.online === true ? { online: true } : {}),
 		...(tasks.length ? { tasks } : {}),
 	};
 }

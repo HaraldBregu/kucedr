@@ -761,15 +761,13 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 				mainAccess,
 				(sessionId: unknown, model: unknown): boolean => {
 					const route = model as { providerId?: unknown; modelId?: unknown; harness?: unknown } | null;
-					// A coding agent in place of a model, for a chat of the main agent; a bot has its own in its settings.
+					// A coding agent in place of a model, for the one chat; in the main agent's also for the chats it starts from now on.
 					const harness = chatHarness(route?.harness);
 					if (harness) {
-						if (
-							chat(sessionId) !== agent ||
-							!codingHarnesses().some(({ info }) => info.id === harness.id) ||
-							!agent.setSessionHarness(requireUuidSessionId(sessionId), harness)
-						)
-							throw new Error('Invalid chat model.');
+						const id = requireUuidSessionId(sessionId);
+						if (!codingHarnesses().some(({ info }) => info.id === harness.id)) throw new Error('Invalid chat model.');
+						if (chat(sessionId) === bots) bots.setSessionHarness(id, harness);
+						else if (!agent.setSessionHarness(id, harness)) throw new Error('Invalid chat model.');
 						modelChanged();
 						return true;
 					}
@@ -783,7 +781,11 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 					const picked = { providerId: route.providerId.trim(), modelId: route.modelId.trim() };
 					const target = chat(sessionId);
 					const saved = target.setSessionModel(requireUuidSessionId(sessionId), picked);
-					if (target !== agent) return saved;
+					if (target !== agent) {
+						// A bot's chat may have been on a coding agent, which the prompt of every window then still shows.
+						if (saved) modelChanged();
+						return saved;
+					}
 					setDefaultModel(picked);
 					modelChanged();
 					return true;

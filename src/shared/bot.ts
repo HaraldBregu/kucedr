@@ -1,5 +1,5 @@
 import type { AgentSessionSummary, ModelReasoningEffort } from './agent_types';
-import type { CodingModes, CodingThinkingLevel } from './coding_types';
+import type { CodingThinkingLevel } from './coding_types';
 import type { MemoryEntry } from './memory_types';
 import type { TerminalProgram } from './terminal';
 
@@ -62,11 +62,11 @@ export interface BotTask {
 	readonly text: string;
 	// Without it the task runs only when the user or the main agent starts it.
 	readonly trigger?: BotTrigger;
-	// A bot on a coding agent: the agent the task runs on, in place of the bot's. Its model and
-	// effort, left out, are the agent's own, or the bot's when it is the bot's agent; its permissions, left out, the bot's.
+	// The coding agent the task runs on, in place of the bot's model. Its model, effort and permissions, left out, are the agent's own
+	// in Settings > Coding.
 	readonly harness?: { readonly id: string; readonly modelId?: string; readonly effort?: CodingThinkingLevel; readonly toolMode?: 'coding' | 'auto' };
-	// A bot on a model: the model the task runs on, in place of the bot's, with its effort; left out, the model's own effort,
-	// or the bot's when it is the bot's model.
+	// The model the task runs on, in place of the bot's, with its effort; left out, the model's own effort, or the bot's when it is
+	// the bot's model. Never together with harness.
 	readonly model?: { readonly providerId: string; readonly modelId: string };
 	readonly effort?: ModelReasoningEffort;
 	// The secret of a webhook trigger, sealed with the OS keystore; set by the app.
@@ -100,16 +100,12 @@ export interface Bot {
 	// Its own runs, newest first, at most 20; written by the app.
 	readonly runs?: readonly BotRun[];
 	readonly avatar: BotAvatar;
+	// The model the bot answers through when nothing else was picked for a chat; left out, the app's. A bot has no type: what
+	// answers is kept by each chat. A chat can run on a coding agent from Settings > Coding in place of the model, picked when it
+	// starts (ChatHarness in the chat's own model), or be a terminal that runs a coding agent's own program as the bot.
 	readonly model?: { readonly providerId: string; readonly modelId: string };
 	readonly effort?: ModelReasoningEffort;
-	// A coding agent from Settings > Coding that answers in place of a model, by its id, with the model and effort it runs at and
-	// whether it asks before it changes files and runs commands (coding) or not (auto); left out, they are the agent's own in Settings > Coding. It works in the workspace's files with its own tools, skills and MCP servers,
-	// so model, effort, skills and the tool lists below do not apply, and it takes no tasks from other users.
-	// plan, fast and ultra are the agent's modes of those names, used where the agent and its model have them.
-	// A chat of any bot can be a terminal instead, which runs a coding agent's own program as the bot: the chat keeps which, and
-	// these settings are for a program of this agent.
-	readonly harness?: { readonly id: string; readonly modelId?: string; readonly effort?: CodingThinkingLevel; readonly toolMode?: 'coding' | 'auto' } & CodingModes;
-	// A voice-to-voice model that talks with the user in place of a chat model, so model and effort do not apply; never together with harness.
+	// A voice-to-voice model that talks with the user in place of a chat model, so model and effort do not apply.
 	readonly voice?: { readonly providerId: string; readonly modelId: string };
 	// The speech-to-text model that writes down what the user dictates in the bot's chats; left out, it is the one in Settings.
 	readonly transcription?: { readonly providerId: string; readonly modelId: string };

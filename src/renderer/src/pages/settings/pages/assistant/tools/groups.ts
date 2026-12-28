@@ -29,7 +29,7 @@ const AGENT_TOOL_GROUPS: readonly AgentToolGroup[] = [
 			['Delete bot', 'bot_delete', 'Deletes bots with their memory.'],
 			['Change bot task', 'bot_task', 'Adds, changes or deletes one background task of a bot.'],
 			['List bots', 'bot_list', 'Lists the bots with what they do, their background tasks and jobs.'],
-			['Show bot', 'bot_show', 'Shows one bot whole: description, avatar, model or coding agent, tools and tasks.'],
+			['Show bot', 'bot_show', 'Shows one bot whole: description, avatar, model, tools and tasks.'],
 			['Read bot chats', 'bot_read', 'Reads what a bot has done: its chats, last runs and what it remembers.'],
 			['Bot job status', 'bot_status', 'Shows where a bot\'s jobs are.'],
 			['Send task to bot', 'bot_send', 'Hands a bot a task, or answers a waiting bot.'],

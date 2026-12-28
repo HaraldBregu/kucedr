@@ -63,7 +63,6 @@ import { ActiveSkills } from './components/Skills';
 import { FollowUps } from './components/FollowUps';
 import { LibraryPicker } from './components/LibraryPicker';
 import { Messages } from './Messages';
-import { Harness } from './Harness';
 import { Fold } from './terminal/Fold';
 import { holder } from './terminal/holder';
 import { useShells } from './terminal/context';
@@ -92,6 +91,7 @@ import {
 } from './hooks';
 import { HomeSidebar } from './Sidebar';
 import { ExtensionPage, type OpenExtension } from './components/ExtensionPage';
+import { Controls } from '@/bots/Controls';
 import { Model } from './Model';
 import { Usage } from './Usage';
 import { Announcer } from './Announcer';
@@ -316,7 +316,7 @@ function PageContent(): ReactElement {
 		};
 	}, [setShellOpen]);
 	const [modelContext, setModelContext] = useState<{ providerId: string; modelId: string; contextWindow?: number; harness?: { id: string; name: string } }>();
-	// The coding agent that answers in the chat: a bot's own, or the one picked in the prompt of a chat of the main agent.
+	// The coding agent that answers in the chat: the one picked in its prompt, which a bot's chat also has from whoever started it.
 	const coder = agent.harness ?? modelContext?.harness;
 	const files = useAttachments({ sessionId: chatSessionId, harnessId: coder?.id, model: modelContext });
 	const { attachments, error: attachmentError, setError: setAttachmentError, accept: filesAccept, add: addFiles, addLibrary: addLibraryFiles, remove: removeAttachment } = files;
@@ -496,7 +496,8 @@ function PageContent(): ReactElement {
 
 	const modelSelect = (
 		<div className="flex min-w-0 items-center text-xs text-muted-foreground">
-			{agent.harness ? <Harness harness={agent.harness} /> : <StableModel sessionId={chatSessionId} onContext={setModelContext} compact />}
+			{agent.bot ? <Controls sessionId={chatSessionId} input={agent.input} onInput={agent.setInput} /> : null}
+			<StableModel sessionId={chatSessionId} onContext={setModelContext} compact />
 		</div>
 	);
 

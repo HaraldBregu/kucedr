@@ -1,5 +1,5 @@
 import type { Bot, BotStatus } from '../../../shared/bot';
-import type { CoderInteraction, CoderInteractionResponse } from '../../../shared/coding_types';
+import type { ChatHarness, CoderInteraction, CoderInteractionResponse } from '../../../shared/coding_types';
 import { NETWORK_BOT_ID, type RemoteBot } from '../../../shared/messaging';
 import type { TerminalProgram } from '../../../shared/terminal';
 import { botSkills } from '../../../shared/bot_skills';
@@ -11,8 +11,12 @@ import { mainOnly } from './main';
 import { retask, type TaskChange } from './retask';
 import { shownTasks } from './shown';
 
-// One of the things a bot works on at the moment. needs: what it waits on the user for; program: the coding agent whose terminal it is.
-export type BotWork = Omit<BotStatus, 'count'> & { readonly needs?: string; readonly program?: TerminalProgram };
+// One of the things a bot works on at the moment. needs: what it waits on the user for; harness: the coding agent that answers
+// there in place of the bot's model; program: the coding agent whose terminal it is.
+export type BotWork = Omit<BotStatus, 'count'> & { readonly needs?: string; readonly harness?: string; readonly program?: TerminalProgram };
+
+// What a send starts a new chat of a bot on in place of the bot's model: a coding agent, or with terminal its own program.
+export type BotStart = ChatHarness & { readonly terminal?: boolean };
 
 export interface BotJob {
 	readonly session: string;
@@ -29,7 +33,8 @@ export interface BotJob {
 }
 
 export interface BotJobs {
-	send(botId: string, text: string, session: string | undefined): BotJob;
+	// harness: what a new chat runs on in place of the bot's model.
+	send(botId: string, text: string, session: string | undefined, harness?: BotStart): BotJob;
 	// The running bot opens a terminal on a coding agent's program as itself, or goes on in one it opened, and stops the work of one.
 	open(program: TerminalProgram | undefined, text: string, session: string | undefined): BotJob;
 	close(session: string): boolean;
@@ -76,6 +81,7 @@ export async function delegate(
 		answers?: string[];
 		task?: TaskChange;
 		keys?: string[];
+		harness?: BotStart;
 	}
 ): Promise<unknown> {
 	if (['read', 'task', 'run', 'type'].includes(input.action)) mainOnly(input.action);
@@ -96,8 +102,6 @@ export async function delegate(
 					name: bot.name,
 					...(bot.detail ? { detail: bot.detail } : {}),
 					about: bot.description.slice(0, 300),
-					// The coding agent that answers as the bot in place of a model.
-					...(bot.harness ? { harness: bot.harness } : {}),
 					// What the bot does by itself and what starts each.
 					...(bot.tasks?.length ? { tasks: shownTasks(bot.tasks).map((task) => ({ ...task, text: task.text.slice(0, 300) })) } : {}),
 					jobs: states(bot.id),
@@ -129,6 +133,7 @@ export async function delegate(
 		if (input.action === 'stop') return { stopped: jobs.stop(name, input.session) };
 		if (input.action !== 'send') throw new Error(`bot ${input.action}: a network bot belongs to someone else and only takes tasks.`);
 		if (!input.text) throw new Error('bot send: text is required.');
+		if (input.harness) throw new Error('bot send: a network bot runs as its owner set it up; leave harness out.');
 		const { session, status } = await jobs.sendRemote(name, input.text, input.session);
 		return { session, status };
 	}
@@ -144,7 +149,13 @@ export async function delegate(
 			...(bot.avatar.file ? { picture: bot.avatar.file } : {}),
 			color: bot.avatar.from,
 			shadow: bot.avatar.shadow,
-			...(bot.harness ? { harness: bot.harness } : { model: bot.model, effort: bot.effort, skills: botSkills(bot), tools: botTools(bot), toolsAsk: botIds(bot.toolsAsk), mcp: bot.mcp, online: bot.online }),
+			model: bot.model,
+			effort: bot.effort,
+			skills: botSkills(bot),
+			tools: botTools(bot),
+			toolsAsk: botIds(bot.toolsAsk),
+			mcp: bot.mcp,
+			online: bot.online,
 			...(bot.transcription ? { transcription: bot.transcription } : {}),
 			...(bot.folder ? { folder: bot.folder } : {}),
 			tasks: shownTasks(bot.tasks),
@@ -169,6 +180,6 @@ export async function delegate(
 		return jobs.answer(bot.id, input.session, { allow: input.allow, answers: input.answers });
 	}
 	if (!input.text) throw new Error('bot send: text is required.');
-	const { session, status } = jobs.send(bot.id, input.text, input.session);
+	const { session, status } = jobs.send(bot.id, input.text, input.session, input.harness);
 	return { session, status, ...paused };
 }

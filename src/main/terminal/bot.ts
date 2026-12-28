@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import type { Bot } from '../../shared/bot';
+import type { ChatHarness } from '../../shared/coding_types';
 import type { TerminalProgram } from '../../shared/terminal';
 import type { BotTools } from '../bots/tools/serve';
 import { commandVersion } from '../coding/command';
@@ -104,7 +104,7 @@ export interface BotTerminal {
 	readonly prompt: string;
 	readonly take: () => string | undefined;
 	readonly resume?: string;
-	readonly harness?: Bot['harness'];
+	readonly harness?: ChatHarness;
 	readonly opened?: boolean;
 	readonly settings: string;
 	readonly folder: string;
@@ -137,8 +137,8 @@ export interface BotTerminals {
 	ready(): Promise<void>;
 }
 
-// A bot's terminal chat: its agent's own program starts as the bot, with the bot's prompt and, on the bot's own agent,
-// its model, effort, permissions and ultracode; when the chat was opened for a message of the app's, such as work handed to the bot, with
+// A bot's terminal chat: its agent's own program starts as the bot, with the bot's prompt and, where whoever started the chat
+// picked them, its model, effort, permissions and ultracode; when the chat was opened for a message of the app's, such as work handed to the bot, with
 // that as its first message, sent at once. Every session of the bot shares its notes folder, whatever program runs it: Claude Code
 // keeps its auto memory there, the others are told in their prompt to keep MEMORY.md. They all tell the app each turn they start
 // and end, or end on an error, and each command they ran, through the server Tasks uses for its webhooks, with a token of the

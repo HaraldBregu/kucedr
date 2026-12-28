@@ -7,8 +7,9 @@ import { metadata } from '../../models/adapters/llm/metadata';
 import { harnesses } from './harnesses';
 import type { botProperties, taskProperties } from './manage';
 
+// What a call names to answer for a bot: its model, and per task, or for the task of a send, a model or a coding agent.
 interface Given {
-	readonly properties: Pick<z.infer<typeof botProperties>, 'harness' | 'model' | 'transcription'> & {
+	readonly properties: Pick<z.infer<typeof botProperties>, 'model' | 'transcription'> & {
 		readonly tasks?: readonly Pick<z.infer<typeof taskProperties>, 'id' | 'harness' | 'model'>[];
 	};
 }
@@ -24,10 +25,7 @@ export async function checkEngines(action: string, coding: Pick<CodingSessions, 
 		if (transcription && !findModel(transcription.providerId, 'speech-to-text', transcription.modelId))
 			throw new Error(`${action}: ${transcription.providerId} has no speech-to-text model "${transcription.modelId}".`);
 	}
-	const picked = given.flatMap(({ properties: { harness, tasks = [] } }) => [
-		...(harness ? [{ ...harness, kept: false }] : []),
-		...tasks.flatMap((task) => (task.harness ? [{ ...task.harness, kept: task.id !== undefined }] : [])),
-	]);
+	const picked = given.flatMap(({ properties: { tasks = [] } }) => tasks.flatMap((task) => (task.harness ? [{ ...task.harness, kept: task.id !== undefined }] : [])));
 	if (!picked.length) return;
 	const known = await harnesses(picked.map(({ id }) => id), coding);
 	for (const { id, modelId, kept } of picked) {
@@ -36,7 +34,7 @@ export async function checkEngines(action: string, coding: Pick<CodingSessions, 
 			const all = codingHarnesses().map((entry) => entry.info.id);
 			if (!all.includes(id)) throw new Error(`${action}: no coding agent has the id "${id}". Coding agents: ${all.join(', ')}.`);
 			if (kept) continue;
-			throw new Error(`${action}: ${id} is not signed in. Ask the user to sign in under Settings > Coding, or use another coding agent or a model.`);
+			throw new Error(`${action}: ${id} is not signed in. Ask the user to sign in under Settings > Coding, or use another coding agent or the bot's model.`);
 		}
 		if (modelId && found.models.length && !found.models.some((model) => model.id === modelId))
 			throw new Error(`${action}: ${found.name} has no model "${modelId}". Its models: ${found.models.map((model) => model.id).join(', ')}.`);

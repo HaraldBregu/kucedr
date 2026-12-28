@@ -7,6 +7,7 @@ import { READS_OWN_MEMORY, type TerminalProgram } from '../../../shared/terminal
 import { DEFAULT_WORKSPACE } from '../../../shared/workspaces_types';
 import { addAssistantMessage, createSessionState, init } from '../../agent/session';
 import type { SessionCoordinator } from '../../agent/session/coordinator';
+import { sessionModel } from '../../agent/session/session_session_model';
 import { setSessionTerminal } from '../../agent/session/session_set_terminal';
 import { sessionStarter } from '../../agent/session/session_starter';
 import { sessionTerminal } from '../../agent/session/session_terminal';
@@ -148,7 +149,7 @@ const KEYS = /\x1b(?:\[[\d;?]*[A-Za-z~]|O.|.)/g;
 
 const delay = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms).unref());
 const squash = (text: string): string => text.replace(/[\s\p{Cc}]+/gu, '');
-const settingsOf = ({ description, harness, folder, tools, toolsOff }: Bot): string => JSON.stringify([description, harness, folder, harness ? undefined : botTools({ tools, toolsOff })]);
+const settingsOf = ({ description, folder, tools, toolsOff }: Bot): string => JSON.stringify([description, folder, botTools({ tools, toolsOff })]);
 // Whether a turn is about a message the app gave: the program may have put a file or its text in the place of an @name or a /command.
 const took = (asked: string, given: string): boolean =>
 	given
@@ -183,7 +184,9 @@ export class TerminalChats {
 		if (!bot) return undefined;
 		// One the bot opened by itself changes files and runs commands without asking, whatever the bot is set to; in plan it only reads.
 		const opened = sessionStarter(workspace.sessions, sessionId) === bot.id;
-		const own = program === bot.harness?.id ? bot.harness : undefined;
+		// What whoever started the chat picked for its program, such as its model or whether it asks first.
+		const picked = sessionModel(workspace.sessions, sessionId)?.harness;
+		const own = picked?.id === program ? picked : undefined;
 		const memory = this.host.memory(bot.id);
 		// Without the line this chat left in the memory about itself; later without any chat's, which change with each turn of theirs and
 		// would bring the whole memory again.
@@ -245,8 +248,7 @@ export class TerminalChats {
 				return handed(work.again ?? work.text);
 			},
 			...(resume ? { resume } : {}),
-			// A chat keeps the agent it started with; the bot's settings are for its own one.
-			...(opened ? { opened, harness: { ...(own ?? { id: program, plan: bot.harness?.plan }), toolMode: 'auto' } } : own ? { harness: own } : {}),
+			...(opened ? { opened, harness: { ...(own ?? { id: program }), toolMode: 'auto' } } : own ? { harness: own } : {}),
 			settings: chat.settings,
 			folder: bot.folder ?? path.resolve(workspace.files),
 			notes,

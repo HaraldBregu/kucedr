@@ -14,7 +14,6 @@ import type { MemoryService } from '../../shared/memory_types';
 import { botMemory } from '../bots/memory';
 import { copyBot } from '../bots/copy';
 import { createBot } from '../bots/create';
-import { fitTasks } from '../bots/fit';
 import type { BotHarness } from '../bots/harness';
 import { listBots } from '../bots/list';
 import { listenBots } from '../bots/listen';
@@ -78,7 +77,7 @@ export class BotsIpc {
 		registerCommandWithEvent(BotChannels.create, (event, input: BotInput, target?: string) => {
 			trusted.assert(event);
 			const workspace = target === undefined ? currentWorkspace() : resolveWorkspace(String(target));
-			const bot = workspaceScope.run(workspace, () => createBot(fitTasks(input)));
+			const bot = workspaceScope.run(workspace, () => createBot(input));
 			changed(workspace.id);
 			return bot;
 		});
@@ -86,7 +85,7 @@ export class BotsIpc {
 			trusted.assert(event);
 			const current = listBots().find((item) => item.id === id);
 			const workspace = resolveWorkspace(current?.workspace ?? DEFAULT_WORKSPACE);
-			const bot = workspaceScope.run(workspace, () => updateBot(id, fitTasks(current && change ? mergeBot(current, input, change) : input)));
+			const bot = workspaceScope.run(workspace, () => updateBot(id, current && change ? mergeBot(current, input, change) : input));
 			changed(workspace.id);
 			return bot;
 		});

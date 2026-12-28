@@ -96,7 +96,7 @@ export function Window(): ReactElement {
 						{open && (
 							<ChatModeContext.Provider value={{ mode, setMode }}>
 								<Provider key={open.sessionId}>
-									<Chat bot={open.bot} onSaved={saved} />
+									<Chat bot={open.bot} />
 								</Provider>
 							</ChatModeContext.Provider>
 						)}

@@ -207,7 +207,7 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 							>
 								<Plus />
 							</Button>
-							<Programs fallback={bot.harness?.id ?? ''} agents={agents} onPick={(program) => void newChat(bot, program).then(setSessionId).catch(() => undefined)} />
+							<Programs agents={agents} onPick={(program) => void newChat(bot, program).then(setSessionId).catch(() => undefined)} />
 						</>
 					}
 				>
@@ -219,7 +219,7 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 					)}
 					{chats.map((chat) => {
 						const title = chat.title?.trim() || t('settings.chatHistory.untitled', 'Untitled');
-						const program = chat.program ?? bot.harness?.id;
+						const program = chat.program ?? chat.harness;
 						// The same menu as the bot chats in the main window, from a right-click or the ⋮ button.
 						const openMenu = (): void => {
 							const targets = selection.targets(chat);
@@ -228,7 +228,7 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 							openBotChatMenu({
 								chat,
 								title,
-								coding: Boolean(bot.harness),
+								coding: Boolean(program),
 								count: targets.length,
 								t,
 								confirm,

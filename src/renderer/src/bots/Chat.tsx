@@ -32,9 +32,9 @@ import { useVoiceMode } from '@/pages/home/hooks/useVoiceMode';
 import { Terminal } from '@/pages/home/terminal/Terminal';
 import { Controls } from './Controls';
 
-// The chat with one bot: its replies and a prompt with the files, dictation and model buttons of the main chat; a bot on a
-// coding agent has that agent's controls in place of the model.
-export function Chat({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: (bot: Bot) => void }): ReactElement {
+// The chat with one bot: its replies and a prompt with the files, dictation and model buttons of the main chat. The model list
+// also picks a coding agent to answer in this chat in place of the bot's model, which then has that agent's controls beside it.
+export function Chat({ bot }: { readonly bot: Bot }): ReactElement {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const { sessionId } = useChatSession();
@@ -79,7 +79,7 @@ export function Chat({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: (b
 							onRegenerate={agent.regenerate}
 							onContinue={agent.continueReply}
 							readOnly={agent.readOnly}
-							coding={Boolean(bot.harness)}
+							coding={Boolean(agent.harness)}
 							bot={agent.bot ?? bot}
 						/>
 						<ChatContainerScrollAnchor className="h-6" />
@@ -141,11 +141,8 @@ export function Chat({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: (b
 						)}
 						footerContent={
 							<div className="flex min-w-0 items-center text-xs text-muted-foreground">
-								{bot.harness ? (
-									<Controls bot={bot} harness={bot.harness} onSaved={onSaved} input={agent.input} onInput={agent.setInput} />
-								) : (
-									<Model sessionId={sessionId} onContext={setModel} compact />
-								)}
+								<Controls sessionId={sessionId} input={agent.input} onInput={agent.setInput} />
+								<Model sessionId={sessionId} onContext={setModel} compact />
 							</div>
 						}
 						wrapperClassName="max-w-none"
@@ -167,7 +164,7 @@ export function Chat({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: (b
 							</PromptInputActions>
 						}
 					/>
-					{model?.modelId ? (
+					{model?.modelId && !agent.harness ? (
 						<Usage
 							providerId={model.providerId}
 							modelId={model.modelId}

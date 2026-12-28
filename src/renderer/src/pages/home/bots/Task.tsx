@@ -169,13 +169,13 @@ export function BotTaskRow({
 						{trigger?.kind === 'task' && <TaskTrigger trigger={trigger} groups={waitable} onChange={set} />}
 						{trigger?.kind === 'device' && <DeviceTrigger trigger={trigger} onChange={set} />}
 						{agents && (
-							<BotRow title={t('bots.taskAgent', 'Agent')} hint={harness ? undefined : t('bots.taskAgentHint', "Runs on the bot's agent and settings.")}>
+							<BotRow title={t('bots.taskAgent', 'Agent')} hint={harness ? undefined : t('bots.taskAgentHint', 'Pick a coding agent to run this task on it in place of the model.')}>
 								<ModelProviderSelect
 									idPrefix="bot-task"
 									providerGroups={agents.map((agent) => ({ ...agent, models: [{ id: '', name: t('bots.harnessModel', 'Default') }, ...agent.models] }))}
 									providerId={harness?.id ?? ''}
 									modelId={harness?.modelId ?? ''}
-									onChange={(id, modelId) => onChange({ ...task, harness: { id, ...(modelId ? { modelId } : {}), ...(harness?.toolMode ? { toolMode: harness.toolMode } : {}) } })}
+									onChange={(id, modelId) => onChange({ ...bare, harness: { id, ...(modelId ? { modelId } : {}), ...(harness?.toolMode ? { toolMode: harness.toolMode } : {}) } })}
 									onOpen={onPick}
 									disabled={agents.length === 0}
 									inline
@@ -185,12 +185,12 @@ export function BotTaskRow({
 									onEffortChange={(next) => harness && onChange({ ...task, harness: { ...harness, effort: thinking.find((level) => level === next) } })}
 									showFieldLabel={false}
 									buttonClassName={select}
-									labels={{ label: t('bots.taskAgent', 'Agent'), placeholder: harness?.modelId || t('bots.taskAgentBot', "The bot's") }}
+									labels={{ label: t('bots.taskAgent', 'Agent'), placeholder: harness?.modelId || t('bots.taskAgentNone', 'None') }}
 								/>
-								{harness && clear(t('bots.taskAgentClear', "Use the bot's agent"))}
+								{harness && clear(t('bots.taskAgentClear', 'Remove the coding agent'))}
 							</BotRow>
 						)}
-						{models && (
+						{models && !harness && (
 							<BotRow title={t('bots.model', 'Model')} hint={model ? undefined : main ? t('bots.assistant.modelHint', 'Runs on the model chosen for tasks.') : t('bots.taskModelHint', "Runs on the bot's model.")}>
 								<ModelProviderSelect
 									idPrefix="bot-task"
@@ -215,20 +215,20 @@ export function BotTaskRow({
 						{agents && harness && (
 							<BotRow title={t('bots.harnessPermissions', 'Permissions')}>
 								<Select
-									value={harness.toolMode ?? 'bot'}
+									value={harness.toolMode ?? 'own'}
 									onValueChange={(value) => {
 										if (!value) return;
 										const { toolMode: _toolMode, ...kept } = harness;
-										onChange({ ...task, harness: value === 'bot' ? kept : { ...kept, toolMode: value as 'coding' | 'auto' } });
+										onChange({ ...task, harness: value === 'own' ? kept : { ...kept, toolMode: value as 'coding' | 'auto' } });
 									}}
 								>
 									<SelectTrigger className="w-auto" aria-label={t('bots.harnessPermissions', 'Permissions')}>
 										<SelectValue>
-											{harness.toolMode === 'auto' ? t('bots.harnessAllow', 'Allow edits and commands') : harness.toolMode === 'coding' ? t('bots.harnessAsk', 'Ask first') : t('bots.taskAgentBot', "The bot's")}
+											{harness.toolMode === 'auto' ? t('bots.harnessAllow', 'Allow edits and commands') : harness.toolMode === 'coding' ? t('bots.harnessAsk', 'Ask first') : t('bots.taskAgentOwn', "The agent's own")}
 										</SelectValue>
 									</SelectTrigger>
 									<SelectContent>
-										<SelectItem value="bot">{t('bots.taskAgentBot', "The bot's")}</SelectItem>
+										<SelectItem value="own">{t('bots.taskAgentOwn', "The agent's own")}</SelectItem>
 										<SelectItem value="coding">{t('bots.harnessAsk', 'Ask first')}</SelectItem>
 										<SelectItem value="auto">{t('bots.harnessAllow', 'Allow edits and commands')}</SelectItem>
 									</SelectContent>

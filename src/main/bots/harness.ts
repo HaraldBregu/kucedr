@@ -7,12 +7,13 @@ import { botIds } from '../../shared/bot_ids';
 import { BOT_PAUSE_AFTER, taskPaused } from '../../shared/bot_paused';
 import { botSkills } from '../../shared/bot_skills';
 import { BOT_TOOL_IDS, botTools } from '../../shared/bot_tools';
-import type { CoderInteraction, CoderInteractionResponse } from '../../shared/coding_types';
+import type { ChatHarness, CoderInteraction, CoderInteractionResponse } from '../../shared/coding_types';
 import { TOOLS_SERVER } from '../../shared/hook';
 import { AgentChannels } from '../../shared/ipc_channels_definitions';
 import { mainCall } from '../../shared/main_call';
 import type { MemoryRoute, MemoryService } from '../../shared/memory_types';
 import type { BotMessage } from '../../shared/messaging';
+import { terminalPrograms, type TerminalProgram } from '../../shared/terminal';
 import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
 import { getModelId, getProviderId } from '../agent/agent_store';
 import { harnessPromptCapabilities } from '../agent/attachments';
@@ -26,6 +27,8 @@ import { listSessions } from '../agent/session';
 import { lastAsked } from '../agent/session/last_asked';
 import { delegatedSessions } from '../agent/session/session_delegated';
 import { pendingBots } from '../agent/session/session_pending_bots';
+import { pendingModels } from '../agent/session/session_pending_models';
+import { sessionModel } from '../agent/session/session_session_model';
 import { startInfo } from '../agent/session/session_start_info';
 import { sessionStarter } from '../agent/session/session_starter';
 import { sessionTerminal } from '../agent/session/session_terminal';
@@ -85,7 +88,7 @@ import { markBot } from './status';
 import { botStore, type OpenWork, type TaskRun } from './store';
 import { taskedBot } from './tasked';
 import { botTool } from './tools/bot';
-import type { BotJob, BotJobs, BotWork } from './tools/delegate';
+import type { BotJob, BotJobs, BotStart, BotWork } from './tools/delegate';
 import { ownTools } from './tools/own';
 import { readBot } from './tools/read';
 import { serveTools, type BotTools } from './tools/serve';
@@ -165,8 +168,9 @@ const selfOpened = (job: JobRecord): boolean => job.callers.at(-1) === job.bot;
 
 // The harness of the bots, apart from the main agent's: their runs, with a queue of their own, their chats, memory and skills, the
 // tools and MCP tools picked for each, the work handed to them and between them, their own tasks and what starts those, and the
-// three ways a bot runs: through a model (engines/model), on a coding agent (agent/runner/coding) or in a coding agent's own terminal
-// program (engines/terminal). It shares with the main agent only what both write to: the locks on files and chats, and the sandbox.
+// three ways a chat of a bot runs: through the bot's model (engines/model), on a coding agent picked for the chat
+// (agent/runner/coding) or in a coding agent's own terminal program (engines/terminal). A bot has no type: each chat keeps what
+// it runs on. It shares with the main agent only what both write to: the locks on files and chats, and the sandbox.
 export class BotHarness extends Chats<BotRunOptions> implements Staff {
 	private isStarted = false;
 	// Work handed over, by the chat it runs in, so a bot can work on several at once. A restart keeps those still open.
@@ -264,7 +268,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		return this.terminals.has(sessionId) || sessionTerminal(sessions, sessionId).program !== undefined;
 	}
 
-	// The bot of a chat as it runs there: in a background task's chat, on the model or coding agent the task picked.
+	// The bot of a chat as it runs there: in a background task's chat, on the model the task picked.
 	private botOf(sessions: string, sessionId: string): Bot | undefined {
 		const bot = sessionBot(sessions, sessionId);
 		const task = bot && this.taskOf(bot, sessionId);
@@ -288,15 +292,42 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		return modelId === (bot.model?.modelId ?? getModelId()) ? bot.effort : undefined;
 	}
 
-	override shownModel(sessionId: string): ReturnType<Chats<BotRunOptions>['shownModel']> {
+	// What the prompt shows for a chat: its model with the bot's effort, the coding agent that answers in its place, and that one can
+	// be picked.
+	override shownModel(sessionId: string): NonNullable<ReturnType<Chats<BotRunOptions>['shownModel']>> & { agents: true } {
+		const { sessions } = currentWorkspace();
 		const model = this.getSessionModel(sessionId);
-		const bot = this.botOf(currentWorkspace().sessions, sessionId);
-		const effort = bot && this.effortOf(bot, model?.modelId ?? getModelId());
-		return effort ? { providerId: getProviderId() ?? '', modelId: getModelId() ?? '', ...model, effort } : model;
+		const harness = this.harness(sessionId);
+		const bot = this.botOf(sessions, sessionId);
+		// A chat started on a coding agent has no model of its own: the bot's is what it goes back to.
+		const providerId = model?.providerId || bot?.model?.providerId || getProviderId() || '';
+		const modelId = model?.modelId || bot?.model?.modelId || getModelId() || '';
+		const effort = bot && !harness ? this.effortOf(bot, modelId) : undefined;
+		return { providerId, modelId, ...(harness ? { harness } : {}), ...(effort ? { effort } : {}), agents: true };
 	}
 
-	protected override coded(sessionId: string): boolean {
-		return this.botOf(currentWorkspace().sessions, sessionId)?.harness !== undefined;
+	// The coding agent that answers in a chat in place of the bot's model: the one the chat was started on, by a send or a background
+	// task that named it, or the one the user picked in it. Another user's task stays on the model, which runs no commands for it.
+	private harnessIn(sessions: string, sessionId: string): ChatHarness | undefined {
+		return sessionStarter(sessions, sessionId)?.startsWith('remote:') ? undefined : sessionModel(sessions, sessionId)?.harness;
+	}
+
+	protected override harness(sessionId: string): ChatHarness | undefined {
+		return this.harnessIn(currentWorkspace().sessions, sessionId);
+	}
+
+	// Picks the coding agent that answers in a chat of a bot, also one that has not started yet.
+	setSessionHarness(sessionId: string, harness: ChatHarness): void {
+		const { providerId, modelId } = this.shownModel(sessionId);
+		const model = { providerId, modelId, harness };
+		if (!this.setSessionModel(sessionId, model)) pendingModels.set(sessionId, model);
+	}
+
+	// What a chat runs on in place of the bot's model: a coding agent, or with terminal its own program.
+	private engine(sessionId: string): { id: string; terminal: boolean } | undefined {
+		const { program } = sessionTerminal(currentWorkspace().sessions, sessionId);
+		const id = program ?? this.harness(sessionId)?.id;
+		return id ? { id, terminal: program !== undefined } : undefined;
 	}
 
 	// While a bot is paused only what the user asks of it themselves starts; the rest waits until it goes on.
@@ -318,9 +349,10 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 	// Who a bot is, for its system prompt, and what kind of session it is in.
 	private role(bot: Bot, session: string, callers?: readonly string[], trigger?: BotRun['trigger'], windowed = true): string {
 		const terminal = this.isTerminal(session);
+		const coded = terminal || this.harness(session) !== undefined;
 		// A coding agent has tools of its own, which the app's rules do not all reach.
-		const excluded = bot.harness || terminal ? excludedFolders(currentWorkspace().id) : [];
-		return `Your name is ${bot.name}.${bot.description ? `\n\n${bot.description}` : ''}\n\n${botSituation(bot.id, session, callers, trigger, windowed)}${isRemote(callers) ? '' : botPeers(bot, callers)}${bot.harness || terminal ? `\n\nThe tools named above are Kucedr's. In your own list their names may start with that of its server, ${TOOLS_SERVER}.${terminal && !callers && !trigger ? '' : ' What you leave running in the background is stopped when your turn ends, so wait for it in the turn when your reply needs it.'}` : ''}${excluded.length ? `\n\nThe user excluded these folders from this workspace: ${JSON.stringify(excluded)}. Do not read, list, search or change anything in them, with any tool or command. When the work needs one of them, say so in your reply instead.` : ''}`;
+		const excluded = coded ? excludedFolders(currentWorkspace().id) : [];
+		return `Your name is ${bot.name}.${bot.description ? `\n\n${bot.description}` : ''}\n\n${botSituation(bot.id, session, callers, trigger, windowed)}${isRemote(callers) ? '' : botPeers(bot, callers)}${coded ? `\n\nThe tools named above are Kucedr's. In your own list their names may start with that of its server, ${TOOLS_SERVER}.${terminal && !callers && !trigger ? '' : ' What you leave running in the background is stopped when your turn ends, so wait for it in the turn when your reply needs it.'}` : ''}${excluded.length ? `\n\nThe user excluded these folders from this workspace: ${JSON.stringify(excluded)}. Do not read, list, search or change anything in them, with any tool or command. When the work needs one of them, say so in your reply instead.` : ''}`;
 	}
 
 	protected plan(record: AgentRunRecord<BotRunOptions>): RunPlan {
@@ -364,6 +396,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		const memory = remote ? undefined : this.memories?.(botMemory(workspace, bot.id));
 		const windowed = options.windowId !== undefined && options.streamEvent !== undefined;
 		const role = this.role(bot, sessionId, chain, trigger, windowed);
+		const harness = this.harness(sessionId);
 		const own = this.jobs.get(sessionId);
 		const calls = this.calls(
 			bot.id,
@@ -378,12 +411,11 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 				effort: this.effortOf(bot, modelId) ?? options.effort,
 				toolsAllow: options.toolsAllow,
 				toolsDeny: [...(options.toolsDeny ?? []), ...this.off(bot)],
-				...(bot.harness ? { capabilities: harnessPromptCapabilities(bot.harness.id), persist: true } : {}),
+				...(harness ? { capabilities: harnessPromptCapabilities(harness.id), persist: true } : {}),
 			}),
 			...(starter ? { type: 'background' as const } : {}),
 		};
 		const { providerId, model } = input;
-		const { harness } = bot;
 		return {
 			input,
 			...(memory ? { memory } : {}),
@@ -600,7 +632,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 					}
 				}
 				else if (paused && bot.paused) continue;
-				else if (bot.harness && this.coding?.holds(session)) {
+				else if (this.harnessIn(sessions, session) && this.coding?.holds(session)) {
 					followed.push(session);
 					this.follow(session, workspaceId, { attach: true }, fail);
 				} else {
@@ -653,12 +685,14 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		if (!bot) return fail(phrase('botDeleted'));
 		this.left.set(session, item);
 		// A coding agent may have been cut off before it had the message it was to work on.
-		const asked = bot.harness && lastAsked(resolveWorkspace(workspaceId).sessions, session, [GO_ON, PLAYED]);
+		const { sessions } = resolveWorkspace(workspaceId);
+		const coded = this.harnessIn(sessions, session) !== undefined;
+		const asked = coded && lastAsked(sessions, session, [GO_ON, PLAYED]);
 		const start = text && end ? { text } : { internal: asked ? `${why} If you do not know it yet, this is the last message you were given:\n\n${asked}` : why };
 		whenOnline(bot, task, session, () => {
 			if (this.left.has(session) || this.running(session) || this.ownRun(session)) this.follow(session, workspaceId, start, fail);
 			return true;
-		});
+		}, coded);
 	}
 
 	// Work of before the app closed goes on in its chat: attach, its coding agent's turn; internal, what the bot is told; text,
@@ -752,8 +786,8 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 	private working(botId: string): BotWork[] {
 		return (botLoops.get(botId) ?? []).map(({ session, kind, task, since }) => {
 			const needs = this.needs(session);
-			const { program } = sessionTerminal(currentWorkspace().sessions, session);
-			return { session, kind, task, since, ...(program ? { program } : {}), ...(needs ? { needs } : {}) };
+			const on = this.engine(session);
+			return { session, kind, task, since, ...(on ? { [on.terminal ? 'program' : 'harness']: on.id } : {}), ...(needs ? { needs } : {}) };
 		});
 	}
 
@@ -770,13 +804,24 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		const handed = this.jobs.get(callerSession);
 		const boss = listBots().find((bot) => bot.id === callers.at(-1));
 		const jobs: BotJobs = {
-			send: (botId, text, session) => {
+			send: (botId, text, session, harness) => {
 				if (chain.length >= 3) throw new Error('bot send: bots can only be nested two deep.');
+				if (harness?.terminal && self !== 'main') throw new Error('bot send: only the main chat starts another bot in a terminal; open one yourself with terminal_open, or leave terminal out.');
+				if (harness?.terminal && !terminalPrograms.some((program) => program === harness.id))
+					throw new Error(`bot send: ${harness.id} has no program that runs in a terminal. Those that have: ${terminalPrograms.join(', ')}.`);
 				// Two bots keep one lasting chat; the main chat starts a new one for each task.
 				const pair = self === 'main' ? undefined : pairSession(self, botId);
 				// An answer to a bot's question goes on in the chat it asked from.
 				const waiting = this.jobsOf(botId).find((job) => job.status === 'waiting' && job.callerSession === callerSession);
-				const target = session ?? waiting?.session ?? pair;
+				// A chat keeps what it started on, so a task for a coding agent starts a chat of its own on that agent, unless it answers
+				// what the bot asked from one.
+				const same = (chat: string): boolean => {
+					const on = this.engine(chat);
+					return on?.id === harness?.id && on?.terminal === (harness?.terminal === true);
+				};
+				if (session && harness && !same(session))
+					throw new Error('bot send: a conversation keeps what it started on. Leave harness out to go on in it, or session out to start a new one on that coding agent.');
+				const target = session ?? (harness ? (waiting && same(waiting.session) ? waiting.session : undefined) : (waiting?.session ?? pair));
 				const owner = target ? sessionBot(currentWorkspace().sessions, target) : undefined;
 				if (target && owner?.id !== botId && (owner || target !== pair))
 					throw new Error('bot send: that session belongs to another bot.');
@@ -794,7 +839,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 				const asks = held !== undefined && this.asksElsewhere(held, callerSession);
 				if (asks && session && self !== 'main')
 					throw new Error('bot send: that conversation waits for the answer of another chat of yours; send without session to start the task beside it.');
-				const job = this.runJob(botId, text, busy || (asks && !session) ? undefined : target, chain, callerSession, { user, written });
+				const job = this.runJob(botId, text, busy || (asks && !session) ? undefined : target, chain, callerSession, { user, written, harness });
 				if (held && asks && session) this.passed(held, listBots().find((bot) => bot.id === botId)?.name ?? botId);
 				return job;
 			},
@@ -962,7 +1007,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 			...(handed?.status === 'running'
 				? {
 						permit: (request: CoderInteraction) =>
-							!handed.silent && (boss ? boss.harness || botTools(boss).includes('bot_answer') : channelReady(handed.callerSession))
+							!handed.silent && (boss ? botTools(boss).includes('bot_answer') : channelReady(handed.callerSession))
 								? this.scheduler.waiting(callerSession, this.askCaller(handed, request))
 								: undefined,
 					}
@@ -1013,8 +1058,8 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 			const { user, at } = turn();
 			const handed = this.running(session);
 			const { jobs, chain } = this.calls(bot.id, handed?.callers ?? [], session, handed ? !handed.reported && handed.user !== false : user, handed?.written ?? at);
-			// In a terminal of a bot on a model the agent has no more of the app's tools than were picked for the bot.
-			const off = bot.harness ? [] : this.off(current());
+			// A coding agent has no more of the app's tools than were picked for the bot.
+			const off = this.off(current());
 			return botToolset(
 				ownTools(bot, {
 					jobs,
@@ -1025,7 +1070,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 					coding: this.coding,
 				})
 			).filter((tool) => !off.includes(tool.id));
-		}, () => (bot.harness ? [] : botIds(current().toolsAsk)));
+		}, () => botIds(current().toolsAsk));
 	}
 
 	// A bot's coding agent wants a permission or has a question in a task another bot or a chat from a channel handed it: that one
@@ -1229,10 +1274,16 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		this.saveWork();
 	}
 
-	// reported, user, written and own: as in the job.
-	private runJob(botId: string, text: string, session: string | undefined, callers: string[], callerSession: string, { reported = false, user = true, written, own }: { reported?: boolean; user?: boolean; written?: number; own?: string } = {}): BotJob {
+	// reported, user, written and own: as in the job. harness: the coding agent a new chat runs on in place of the bot's model, with
+	// terminal its own program; a chat that exists keeps what it has.
+	private runJob(botId: string, text: string, session: string | undefined, callers: string[], callerSession: string, { reported = false, user = true, written, own, harness }: { reported?: boolean; user?: boolean; written?: number; own?: string; harness?: BotStart } = {}): BotJob {
 		const { id: workspaceId, sessions } = currentWorkspace();
 		const sessionId = session ?? randomUUID();
+		if (harness && !session) {
+			const { terminal, ...picked } = harness;
+			if (terminal) startInfo(sessions, sessionId, { workspace: workspaceId, bot: botId, delegatedBy: callers.at(-1)!, program: picked.id as TerminalProgram, task: text, harness: picked });
+			else pendingModels.set(sessionId, { providerId: '', modelId: '', harness: picked });
+		}
 		if (sessionId !== session || !sessionBot(sessions, sessionId)) pendingBots.set(sessionId, botId);
 		const bot = this.botOf(sessions, sessionId);
 		delegatedSessions.set(sessionId, callers.at(-1)!);
@@ -1480,6 +1531,8 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		this.tasks.set(taskId, run);
 		this.chains.set(sessionId, chain);
 		this.taskChats.set(sessionId, taskId);
+		// A task on a coding agent starts its chat on that agent, as a send that names one does.
+		if (task.harness) pendingModels.set(sessionId, { providerId: '', modelId: '', harness: task.harness });
 		try {
 			withinWorkspace(workspaceId, () => {
 				if (from) {
@@ -1494,6 +1547,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		} catch (error) {
 			this.tasks.delete(taskId);
 			this.jobs.delete(sessionId);
+			pendingModels.delete(sessionId);
 			throw error;
 		}
 		emit('bot.started', `bot/${botId}`, { bot: botId, task: taskId, workspaceId, chain: [...chain, botId, taskId] });
@@ -1666,13 +1720,14 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		const snapshot = super.getSessionSnapshot(sessionId, anywhere);
 		const bot = this.botOf(sessions, sessionId);
 		const program = bot && sessionTerminal(sessions, sessionId).program;
-		// A bot on a model has a coding agent only in its terminals.
-		const harness = bot?.harness ?? (program ? { id: program } : undefined);
+		// The coding agent of the chat: the one that answers in it, or the one whose program its terminal runs.
+		const picked = bot && this.harness(sessionId);
+		const harness = picked ?? (program ? { id: program } : undefined);
 		return {
 			...snapshot,
 			...(snapshot.delegatedBy && this.asks(sessionId) ? { asking: true } : {}),
 			...(bot ? { bot: { id: bot.id, name: bot.name, avatar: bot.avatar, ...(bot.transcription ? { transcription: bot.transcription } : {}), ...(bot.skills ? { skills: bot.skills } : {}) } } : {}),
-			...(harness ? { harness: { id: harness.id, name: codingHarnesses().find((entry) => entry.info.id === harness.id)?.info.name ?? harness.id, ...(bot?.harness?.modelId ? { modelId: bot.harness.modelId } : {}), folder: bot?.folder ?? path.resolve(files), ...(program ? { terminal: true, program } : {}) } } : {}),
+			...(harness ? { harness: { id: harness.id, name: codingHarnesses().find((entry) => entry.info.id === harness.id)?.info.name ?? harness.id, ...(picked?.modelId ? { modelId: picked.modelId } : {}), folder: bot?.folder ?? path.resolve(files), ...(program ? { terminal: true, program } : {}) } } : {}),
 		};
 	}
 

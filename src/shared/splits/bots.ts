@@ -10,7 +10,7 @@ export const BOTS_SPLITS: readonly BotSplit[] = [
 		label: 'List bots',
 		editor: 'Lists the other bots with what they do, their background tasks and jobs.',
 		description:
-			'List the user\'s other bots with their detail (specialization), the start of what they do, their coding agent if any, their background tasks with what starts them, their jobs by session and what they are working on. Bots marked network belong to other people and come from the online registry; pass query to search them by name or description.',
+			'List the user\'s other bots with their detail (specialization), the start of what they do, their background tasks with what starts them, their jobs by session and what they are working on. Bots marked network belong to other people and come from the online registry; pass query to search them by name or description.',
 	},
 	{
 		id: 'bot_show',
@@ -19,20 +19,20 @@ export const BOTS_SPLITS: readonly BotSplit[] = [
 		fields: ['name'],
 		required: ['name'],
 		label: 'Show bot',
-		editor: 'Shows one bot whole: description, avatar, model or coding agent, tools and tasks.',
+		editor: 'Shows one bot whole: description, avatar, model, tools and tasks.',
 		description:
-			'Show one bot whole: its detail, full description, avatar, model or coding agent, skills, tools, MCP tools, folder and background tasks, plus its jobs. name is the bot name from bot_list, or the id of a network bot.',
+			'Show one bot whole: its detail, full description, avatar, model, skills, tools, MCP tools, folder and background tasks, plus its jobs. name is the bot name from bot_list, or the id of a network bot.',
 	},
 	{
 		id: 'bot_send',
 		of: 'bot',
 		fixed: { action: 'send' },
-		fields: ['name', 'text', 'session'],
+		fields: ['name', 'text', 'session', 'harness'],
 		required: ['name', 'text'],
 		label: 'Send task to bot',
 		editor: 'Hands a bot a task, or answers a waiting bot, and returns at once.',
 		description:
-			'Start a bot on a task and return at once with the job\'s session; the bot sees nothing of this chat, so text must carry everything it needs. You are told in this chat when it finishes, fails or has a question, so do not poll; a waiting bot gets your answer through send, with the job\'s session, and passing an ended job\'s session continues that conversation. name is the bot name from bot_list, or a network bot\'s id, whose task leaves this device and asks the user first.',
+			'Start a bot on a task and return at once with the job\'s session; the bot sees nothing of this chat, so text must carry everything it needs. Without harness it answers through its own model; with harness a coding agent, such as claude or codex, does the task as that bot in a new chat with its own tools for files and commands, so pass it for work in files or code or when you were told which agent to use, and leave it out with a session. You are told in this chat when it finishes, fails or has a question, so do not poll; a waiting bot gets your answer through send, with the job\'s session, and passing an ended job\'s session continues that conversation. name is the bot name from bot_list, or a network bot\'s id, whose task leaves this device and asks the user first.',
 	},
 	{
 		id: 'bot_answer',

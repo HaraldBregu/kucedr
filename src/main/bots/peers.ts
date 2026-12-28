@@ -9,8 +9,7 @@ import { workspaceBots } from './workspace';
 export function botPeers(bot: Bot, callers: readonly string[] = []): string {
 	const others = workspaceBots(bot.workspace ?? DEFAULT_WORKSPACE).filter((other) => other.id !== bot.id);
 	if (!others.length) return '';
-	// The list of tools is a model's; one that runs on a coding agent has all of the app's bot tools.
-	const has = (id: string): boolean => Boolean(bot.harness) || botTools(bot).includes(id);
+	const has = (id: string): boolean => botTools(bot).includes(id);
 	const sends = botToolOn() && has('bot_send') && callers.length < 2;
 	return [
 		'',
@@ -21,9 +20,9 @@ export function botPeers(bot: Bot, callers: readonly string[] = []): string {
 			(other) =>
 				`- ${about(other, 500)}${callers.at(-1) === other.id ? ' It handed you this task: ask it with the caller tool.' : callers.includes(other.id) ? ' It waits for this task, so you cannot ask it.' : ''}`
 		),
-		...(sends && has('bot_answer') && others.some((other) => other.harness)
+		...(sends && has('bot_answer')
 			? [
-					"A bot on a coding agent works in the workspace's files with that agent's own tools: ask it to read, write, run or fix code. When its agent needs a permission in a task you handed it, you are told; that is always the user's to give. Put the request to them in your reply, or in a task you were handed yourself to whoever handed it to you with the caller tool, and pass their answer on with bot_answer.",
+					"A bot you start on a coding agent, with harness in bot_send, works in the workspace's files with that agent's own tools: ask it so to read, write, run or fix code. When its agent needs a permission in a task you handed it, you are told; that is always the user's to give. Put the request to them in your reply, or in a task you were handed yourself to whoever handed it to you with the caller tool, and pass their answer on with bot_answer.",
 				]
 			: []),
 	].join('\n');

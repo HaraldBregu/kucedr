@@ -22,8 +22,9 @@ export function retask(botId: string, { remove, trigger, ...change }: TaskChange
 	const next: BotTaskInput = {
 		text: '',
 		...kept,
-		// Another model does not take over the effort picked for the one before it.
-		...(change.model ? { effort: undefined } : {}),
+		// Another model does not take over the effort picked for the one before it, and a task runs on a model or on a coding agent.
+		...(change.model ? { effort: undefined, harness: undefined } : {}),
+		...(change.harness ? { model: undefined, effort: undefined } : {}),
 		...change,
 		...(change.harness && task?.harness ? { harness: { toolMode: task.harness.toolMode, ...change.harness } } : {}),
 		...(starts && starts.kind !== 'none' ? { trigger: starts } : {}),
