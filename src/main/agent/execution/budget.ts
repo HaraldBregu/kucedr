@@ -122,6 +122,11 @@ export class ExecutionBudget {
 		outputTokens: number,
 		micros?: number
 	): (usage?: SessionUsage, cost?: number) => void {
+		if (this.owner) {
+			if (this.exhausted && !this.synthesisOnly)
+				throw new ModelCallRefused('Execution token budget exhausted before model invocation.');
+			return this.owner.reserveModel(inputTokens, outputTokens, micros);
+		}
 		const allowance = this.limits.micros?.();
 		if (
 			allowance !== undefined &&
