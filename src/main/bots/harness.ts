@@ -600,6 +600,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 			try {
 				const { sessions } = resolveWorkspace(workspaceId);
 				if (!bot) throw new Error(phrase('botDeleted'));
+				if (bot.disabled) throw new Error(phrase('botDisabled'));
 				const running = this.terminals.has(session);
 				if (this.isTerminal(session, sessions)) {
 					if (running || (paused && !text)) {
