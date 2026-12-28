@@ -705,7 +705,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 						className={cn(
 							SPLIT_ITEM_CLASS,
 							'h-7 min-w-0 flex-1 text-sidebar-foreground/70 group-hover/item:bg-sidebar-accent',
-							isActive && SPLIT_ITEM_ACTIVE_CLASS,
+							isActive && pathname === '/home' && !openExtension && SPLIT_ITEM_ACTIVE_CLASS,
 							isSelected && 'bg-sidebar-accent text-sidebar-accent-foreground ring-1 ring-inset ring-sidebar-ring'
 						)}
 						aria-pressed={isSelected ? true : undefined}
