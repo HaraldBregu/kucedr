@@ -333,7 +333,13 @@
 			"newCode": "Get a code",
 			"code": "Now send /link {{code}} to {{account}} from your phone within ten minutes. It answers \"Linked.\" when it worked.",
 			"linked": "Id {{id}}, linked on {{date}}.",
-			"unlink": "Unlink"
+			"unlink": "Unlink",
+			"remove": "Remove this channel",
+			"removeDescription": "Stops it and deletes its settings and linked phones. Its chats stay in Chat history.",
+			"removeButton": "Remove",
+			"another": "Another {{name}} account",
+			"anotherDescription": "Add a channel for another {{name}} account, such as a second bot. It has its own settings, its own linked phones and its own chat with your assistant.",
+			"add": "Add"
 		},
 		"messaging": {
 			"title": "Bot network",

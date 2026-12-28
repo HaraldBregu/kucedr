@@ -63,16 +63,18 @@ export default function ChannelsSettingsPage(): React.JSX.Element {
 				const account = channel.account ?? channel.title;
 				const shown = codes[channel.id];
 				const code = shown && channel.links.length <= shown.links ? shown.code : undefined;
+				const name = channel.account ? `${channel.title} ${channel.account}` : channel.title;
+				const last = state.channels.findLast((item) => item.plugin === channel.plugin) === channel;
 				return (
 					<SettingsSection
 						key={channel.id}
-						title={channel.title}
+						title={name}
 						description={channel.description}
 						action={
 							<Switch
 								checked={channel.enabled}
 								disabled={!ready && !channel.enabled}
-								aria-label={t('settings.channels.enable', { name: channel.title })}
+								aria-label={t('settings.channels.enable', { name })}
 								onCheckedChange={(checked) => run(() => window.app.channelsEnable(channel.id, checked))}
 							/>
 						}
@@ -186,6 +188,30 @@ export default function ChannelsSettingsPage(): React.JSX.Element {
 									}
 								/>
 							))}
+							{channel.id !== channel.plugin ? (
+								<SettingsRow
+									title={t('settings.channels.remove')}
+									description={t('settings.channels.removeDescription')}
+									actionClassName="w-auto justify-end"
+									actions={
+										<Button variant="outline" size="sm" onClick={() => run(() => window.app.channelsRemove(channel.id))}>
+											{t('settings.channels.removeButton')}
+										</Button>
+									}
+								/>
+							) : null}
+							{last ? (
+								<SettingsRow
+									title={t('settings.channels.another', { name: channel.title })}
+									description={t('settings.channels.anotherDescription', { name: channel.title })}
+									actionClassName="w-auto justify-end"
+									actions={
+										<Button variant="outline" size="sm" onClick={() => run(() => window.app.channelsAdd(channel.plugin))}>
+											{t('settings.channels.add')}
+										</Button>
+									}
+								/>
+							) : null}
 						</SettingsPanel>
 					</SettingsSection>
 				);

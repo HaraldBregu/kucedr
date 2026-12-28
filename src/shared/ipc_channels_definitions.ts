@@ -274,6 +274,8 @@ export const AppChannels = {
 	channelsEnable: 'app:channels-enable',
 	channelsCode: 'app:channels-code',
 	channelsUnlink: 'app:channels-unlink',
+	channelsAdd: 'app:channels-add',
+	channelsRemove: 'app:channels-remove',
 	channelsChanged: 'app:channels-changed',
 	setPrivacy: 'app:set-privacy',
 	privacyChanged: 'app:privacy-changed',

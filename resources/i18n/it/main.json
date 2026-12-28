@@ -333,7 +333,13 @@
 			"newCode": "Ottieni un codice",
 			"code": "Ora invia /link {{code}} a {{account}} dal tuo telefono entro dieci minuti. Risponde \"Linked.\" quando ha funzionato.",
 			"linked": "Id {{id}}, collegato il {{date}}.",
-			"unlink": "Scollega"
+			"unlink": "Scollega",
+			"remove": "Rimuovi questo canale",
+			"removeDescription": "Lo ferma ed elimina le sue impostazioni e i telefoni collegati. Le sue chat restano in Cronologia chat.",
+			"removeButton": "Rimuovi",
+			"another": "Un altro account {{name}}",
+			"anotherDescription": "Aggiungi un canale per un altro account {{name}}, per esempio un secondo bot. Ha impostazioni proprie, telefoni collegati propri e una chat propria con il tuo assistente.",
+			"add": "Aggiungi"
 		},
 		"messaging": {
 			"title": "Rete dei bot",
