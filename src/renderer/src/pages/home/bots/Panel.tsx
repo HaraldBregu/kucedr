@@ -13,7 +13,7 @@ import type { Bot } from '@shared/bot';
 import { CHAT_TITLE_MAX, type AgentSessionSummary } from '@shared/agent_types';
 import type { CodingHarnessInfo } from '@shared/coding_types';
 import type { TerminalProgram } from '@shared/terminal';
-import { SPLIT_ITEM_CLASS } from '@/components/app/base/page';
+import { SPLIT_ITEM_ACTIVE_CLASS, SPLIT_ITEM_CLASS } from '@/components/app/base/page';
 import { Collapse } from '@/components/app/Collapse';
 import { Resize } from '@/components/app/Resize';
 import { TextShimmer } from '@/components/prompt-kit/text-shimmer';
