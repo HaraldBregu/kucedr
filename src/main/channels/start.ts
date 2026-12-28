@@ -7,13 +7,14 @@ import { requireUnrestrictedNetwork } from '../privacy/state';
 import { channelsChanged } from './changed';
 import { deliver } from './deliver';
 import { listChannels } from './list';
+import { channelMenu } from './menu';
 import { receive, type ChannelIo } from './receive';
 import { channelRecord } from './record';
 import { running, type RunningChannel } from './running';
 import { phrase } from '../phrase';
 
 /** Starts a channel's script in a process of its own; one that exits is started again, later each time, until the channel is stopped. */
-export function startChannel(id: string, run: ChannelIo['run'], attempt = 0): void {
+export function startChannel(id: string, agent: Omit<ChannelIo, 'send'>, attempt = 0): void {
 	const entry: RunningChannel = { state: 'starting', limit: 4000, attempt };
 	running.set(id, entry);
 	try {
@@ -36,7 +37,7 @@ export function startChannel(id: string, run: ChannelIo['run'], attempt = 0): vo
 		child.on('message', (event: ChannelEvent) => {
 			if (running.get(id) !== entry) return;
 			if (event?.type === 'message') {
-				receive(id, event, { run, send: (conversation, text) => deliver(id, conversation, text) }).catch((error) =>
+				receive(id, event, { ...agent, send: (conversation, text) => deliver(id, conversation, text) }).catch((error) =>
 					console.warn('[channels]', `A message to ${id} could not be handled.`, error)
 				);
 				return;
@@ -52,6 +53,8 @@ export function startChannel(id: string, run: ChannelIo['run'], attempt = 0): vo
 					channelRecord(id, (record) => {
 						record.account = entry.account;
 					});
+				// Each time it connects, so a changed list or language reaches the menus too.
+				for (const [sender, link] of Object.entries(channelRecord(id).links)) channelMenu(id, link.conversation ?? sender, true);
 			} else if (event?.type === 'status') {
 				entry.state = event.state === 'error' ? 'error' : 'starting';
 				entry.error = typeof event.error === 'string' ? event.error.slice(0, 500) : undefined;
@@ -62,7 +65,7 @@ export function startChannel(id: string, run: ChannelIo['run'], attempt = 0): vo
 			if (running.get(id) !== entry) return;
 			Object.assign(entry, { state: 'error', post: undefined, kill: undefined });
 			entry.error ??= phrase('channelStopped', { code });
-			entry.retry = setTimeout(() => startChannel(id, run, entry.attempt + 1), Math.min(60_000, 2000 * 2 ** entry.attempt));
+			entry.retry = setTimeout(() => startChannel(id, agent, entry.attempt + 1), Math.min(60_000, 2000 * 2 ** entry.attempt));
 			channelsChanged();
 		});
 		child.postMessage({ type: 'start', settings });

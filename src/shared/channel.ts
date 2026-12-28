@@ -60,4 +60,6 @@ export type ChannelEvent =
 export type ChannelCommand =
 	| { type: 'start'; settings: Record<string, string> }
 	| { type: 'send'; conversation: string; text: string }
+	/** The commands a conversation's menu shows in the chat app; none takes the menu away. */
+	| { type: 'menu'; conversation: string; commands: { command: string; description: string }[] }
 	| { type: 'stop' };

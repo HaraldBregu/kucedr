@@ -939,13 +939,15 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 		}
 	}
 
-	cancelUnattended(sessionId: string): void {
+	cancelUnattended(sessionId: string): boolean {
+		let cancelled = false;
 		for (const record of this.runs.values()) {
 			const { id, options, windowId } = record.request;
 			if (record.request.sessionId !== sessionId || windowId !== undefined) continue;
 			record.silent = options.writtenAt !== undefined;
-			this.cancel(id);
+			cancelled = this.cancel(id) || cancelled;
 		}
+		return cancelled;
 	}
 
 	isBusy(agentId: string): boolean {

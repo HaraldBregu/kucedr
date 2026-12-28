@@ -2,9 +2,11 @@ import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { channelsChanged } from './changed';
 import { linkCodes } from './code';
+import { channelCommands } from './commands';
 import { KeyedMutex } from '../agent/mutex';
 import { converse } from './converse';
 import { hello } from './hello';
+import { channelMenu } from './menu';
 import { channelRecord } from './record';
 import { phrase } from '../phrase';
 
@@ -25,10 +27,14 @@ const recent = new Map<string, number[]>();
 const lags = new Map<string, number>();
 const told = new Set<string>();
 const lines = new KeyedMutex();
+// Channels whose work /stop ended: the message at work then gets no reply of its own and starts no further run.
+const stopped = new Set<string>();
 
 export interface ChannelIo {
 	run(sessionId: string, text: string, turn: { workspace: string; at: number; note?: string }): Promise<unknown>;
 	send(conversation: string, text: string): void;
+	/** Stops the runs no window started in a chat; false when there were none. */
+	stop(sessionId: string): boolean;
 }
 
 /** Handles one message a channel's script passed on: only a linked sender's direct message becomes a turn of the main agent. */
@@ -56,6 +62,7 @@ export async function receive(channelId: string, raw: unknown, io: ChannelIo, no
 		});
 		channelsChanged();
 		io.send(conversation.id, phrase('channelLinked', { hello: hello(channelId) }));
+		channelMenu(channelId, conversation.id, true);
 		return;
 	}
 	channelRecord(channelId, (next) => {
@@ -93,6 +100,19 @@ export async function receive(channelId: string, raw: unknown, io: ChannelIo, no
 		io.send(conversation.id, text === '/new' ? phrase('channelNewChat') : hello(channelId));
 		return;
 	}
+	if (text === '/help') {
+		io.send(conversation.id, [hello(channelId), ...channelCommands().map((item) => `/${item.command}: ${item.description}`)].join('\n'));
+		return;
+	}
+	if (text === '/stop') {
+		// Every chat of the channel, its sealed cases' too: a report can be at work in any of them.
+		const { session, cases = {} } = channelRecord(channelId);
+		const chats = [session, ...Object.values(cases)].filter((chat) => chat !== undefined);
+		const ended = chats.map((chat) => io.stop(chat)).includes(true);
+		if (ended) stopped.add(channelId);
+		io.send(conversation.id, phrase(ended ? 'channelRunStopped' : 'channelNothingRunning'));
+		return;
+	}
 	if (text.length > MAX_TEXT) {
 		io.send(conversation.id, phrase('channelTooLong', { length: text.length, limit: MAX_TEXT }));
 		return;
@@ -101,14 +121,17 @@ export async function receive(channelId: string, raw: unknown, io: ChannelIo, no
 		next.session ??= next.sessions && Object.hasOwn(next.sessions, conversation.id) ? next.sessions[conversation.id] : randomUUID();
 	});
 	const release = await lines.acquire([session!]);
+	stopped.delete(channelId);
 	try {
 		const current = channelRecord(channelId);
 		if (!Object.hasOwn(current.links, sender.id)) return;
 		if (current.session !== session) throw new Error(phrase('channelChatChanged'));
-		const reply = await converse(channelId, { sender: sender.id, conversation: conversation.id }, text, now - lag + usual, io.run);
-		if (reply === '') io.send(conversation.id, phrase('channelNoAnswer'));
+		const run: ChannelIo['run'] = (chat, words, turn) => (stopped.has(channelId) ? Promise.resolve('') : io.run(chat, words, turn));
+		const reply = await converse(channelId, { sender: sender.id, conversation: conversation.id }, text, now - lag + usual, run);
+		if (reply === '' && !stopped.has(channelId)) io.send(conversation.id, phrase('channelNoAnswer'));
 	} catch (error) {
-		io.send(conversation.id, phrase('channelFailed', { error: error instanceof Error ? error.message : String(error) }));
+		if (!stopped.has(channelId))
+			io.send(conversation.id, phrase('channelFailed', { error: error instanceof Error ? error.message : String(error) }));
 	} finally {
 		release();
 	}

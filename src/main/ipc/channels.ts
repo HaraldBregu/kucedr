@@ -9,6 +9,7 @@ import { addChannel } from '../channels/add';
 import { channelWatchers } from '../channels/changed';
 import { linkCode } from '../channels/code';
 import { listChannels } from '../channels/list';
+import { channelMenu } from '../channels/menu';
 import type { ChannelIo } from '../channels/receive';
 import { channelRecord } from '../channels/record';
 import { removeChannel } from '../channels/remove';
@@ -42,6 +43,7 @@ export class ChannelsIpc implements IpcModule<Dependencies> {
 					streamEvent: announce(eventBus, sessionId, workspace),
 				})
 			);
+		const io: Omit<ChannelIo, 'send'> = { run, stop: (sessionId) => agent.cancelUnattended(sessionId) };
 		const known = (id: unknown): string => {
 			const channel = listChannels().find((item) => item.id === id);
 			if (!channel) throw new Error('Unknown channel.');
@@ -49,12 +51,12 @@ export class ChannelsIpc implements IpcModule<Dependencies> {
 		};
 		const restart = (): void => {
 			for (const id of [...running.keys()]) stopChannel(id);
-			syncChannels(run);
+			syncChannels(io);
 		};
 		channelWatchers.add(() => eventBus.broadcastToWindows(AppChannels.channelsChanged));
-		eventBus.on('plugins:changed', () => syncChannels(run));
+		eventBus.on('plugins:changed', () => syncChannels(io));
 		privacyChanged.on('change', restart);
-		void app.whenReady().then(() => syncChannels(run));
+		void app.whenReady().then(() => syncChannels(io));
 		whenQuitting(() => {
 			for (const id of [...running.keys()]) stopChannel(id);
 		});
@@ -66,12 +68,17 @@ export class ChannelsIpc implements IpcModule<Dependencies> {
 				record.enabled = z.boolean().parse(enabled);
 			});
 			stopChannel(channel);
-			syncChannels(run);
+			syncChannels(io);
 			return channelsState();
 		});
 		trusted.command(AppChannels.channelsCode, (id) => linkCode(known(id)));
 		trusted.command(AppChannels.channelsUnlink, (id, sender) => {
-			for (const chat of unlinkSender(known(id), z.string().parse(sender))) agent.cancelUnattended(chat);
+			const channel = known(id);
+			const who = z.string().parse(sender);
+			const { links } = channelRecord(channel);
+			const conversation = Object.hasOwn(links, who) ? (links[who]!.conversation ?? who) : undefined;
+			for (const chat of unlinkSender(channel, who)) agent.cancelUnattended(chat);
+			if (conversation) channelMenu(channel, conversation, false);
 			return channelsState();
 		});
 		trusted.command(AppChannels.channelsAdd, (plugin) => {
