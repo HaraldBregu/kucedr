@@ -7,8 +7,14 @@ import { taskStorePath } from '../../../tasks/tasks_store';
 import { executionScope } from '../../execution/scope';
 import { tool } from '../tool';
 
+const [schedule, , appStart, , page, event, , device] = triggerSchema.options;
+
 const startSchema = z.discriminatedUnion('kind', [
-	...triggerSchema.options.filter((option) => !['files', 'webhook', 'task'].includes(option.shape.kind.value)),
+	schedule,
+	appStart,
+	page,
+	event,
+	device,
 	z.strictObject({ kind: z.literal('files'), folder: z.string().max(BOT_FOLDER_MAX).describe("A folder in the one the task works in (its folder, else the workspace files), relative to it, empty for all of it; the task starts when a file in it changes.") }),
 	z
 		.strictObject({ kind: z.literal('webhook') })
