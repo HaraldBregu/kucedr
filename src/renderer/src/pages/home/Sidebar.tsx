@@ -1027,7 +1027,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 						>
 							<Avatar className="size-5.5 shrink-0 rounded-full">
 								<AvatarFallback className="rounded-full bg-transparent">
-									<ListChecks className="size-3.5" />
+									<ListChecks className="size-4.5" />
 								</AvatarFallback>
 							</Avatar>
 							<span className="truncate group-data-[collapsible=icon]:hidden">{t('navigationBar.backgroundTasks', 'Background tasks')}</span>
@@ -1100,7 +1100,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 							>
 								<Avatar className="size-5.5 shrink-0 rounded-full">
 									<AvatarFallback className="rounded-full bg-transparent">
-										<Radio className="size-3.5" />
+										<Radio className="size-4.5" />
 									</AvatarFallback>
 								</Avatar>
 								<span className="truncate group-data-[collapsible=icon]:hidden">{t('settings.channels.title', 'Channels')}</span>
