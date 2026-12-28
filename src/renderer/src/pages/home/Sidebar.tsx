@@ -232,7 +232,9 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 				.catch(() => setActionError(t('settings.chatHistory.errors.archive')));
 	};
 
-	const activeSessions = sessions.filter((session) => !session.archived && !deleted.includes(session.id));
+	const visibleSessions = sessions.filter((session) => !session.archived && !deleted.includes(session.id));
+	const activeSessions = visibleSessions.filter((session) => !session.channel);
+	const channelSessions = visibleSessions.filter((session) => session.channel);
 	const currentSessionId = sessionId === DEFAULT_CHAT_SESSION_ID ? activeSessions[0]?.id : sessionId;
 	const clearSelection = (): void => {
 		setSelectedIds(new Set());
