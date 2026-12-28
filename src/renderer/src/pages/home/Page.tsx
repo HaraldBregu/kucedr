@@ -475,6 +475,10 @@ function PageContent(): ReactElement {
 	const codingSessions = useMemo(() => activity.sessions.filter((session) => session.chatId === chatSessionId), [activity.sessions, chatSessionId]);
 	const sources = (links.length > 0 || codingSessions.length > 0) && !showEmptyConversation;
 	const [sourcesPopover, setSourcesPopover] = useState(false);
+	if (sourcesPopover && !browserCovers) setSourcesPopover(false);
+	const [mainChat, setMainChat] = useState(false);
+	const nextMainChat = !(agent.bot ?? startedBot) && !showEmptyConversation;
+	if (!agent.opening && !agent.historyLoading && mainChat !== nextMainChat) setMainChat(nextMainChat);
 	const composerShown = !(agent.readOnly || terminal || agent.opening || tasksOpen);
 	useLayoutEffect(() => {
 		const composer = composerRef.current;
