@@ -144,8 +144,8 @@ export const agent: AgentApi = {
 	getPromptInputCapabilities: (model?: { providerId: string; modelId: string } | { harness: string }): Promise<AgentPromptInputCapabilities | null> => {
 		return typedInvokeUnwrap(AgentChannels.getPromptInputCapabilities, model);
 	},
-	listSessions: (includeAll = false): Promise<AgentSessionSummary[]> => {
-		return typedInvokeUnwrap(AgentChannels.listSessions, includeAll);
+	listSessions: (includeAll = false, elsewhere = false): Promise<AgentSessionSummary[]> => {
+		return typedInvokeUnwrap(AgentChannels.listSessions, includeAll, elsewhere);
 	},
 	getRunInsights: (sessionId, run) => typedInvokeUnwrap(AgentChannels.getRunInsights, sessionId, run),
 	getSpendReport: () => typedInvokeUnwrap(AgentChannels.getSpendReport),
