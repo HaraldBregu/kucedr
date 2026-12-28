@@ -41,15 +41,13 @@ export async function removePlugin(id: string): Promise<void> {
 	const dropped = scripts.filter(
 		(name) => !others.some((other) => other.manifest?.contributes.scripts.includes(name))
 	);
+	// Channels added to the plugin keep their settings under `<id>:<random>`.
+	const kept = ([key]: [string, unknown]): boolean => key !== id && !key.startsWith(`${id}:`);
 	pluginsStore.set({
 		enabled: pluginsStore.get('enabled').filter((item) => item !== id),
 		disabled: pluginsStore.get('disabled').filter((item) => item !== id),
-		settings: Object.fromEntries(
-			Object.entries(pluginsStore.get('settings')).filter(([key]) => key !== id)
-		),
-		secrets: Object.fromEntries(
-			Object.entries(pluginsStore.get('secrets') ?? {}).filter(([key]) => key !== id)
-		),
+		settings: Object.fromEntries(Object.entries(pluginsStore.get('settings')).filter(kept)),
+		secrets: Object.fromEntries(Object.entries(pluginsStore.get('secrets') ?? {}).filter(kept)),
 		scriptSettings: Object.fromEntries(
 			Object.entries(pluginsStore.get('scriptSettings')).filter(([name]) => !dropped.includes(name))
 		),
