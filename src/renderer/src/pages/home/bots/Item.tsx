@@ -41,11 +41,11 @@ export function BotItem({
 			tooltip={bot.name}
 			isActive={active}
 			aria-current={active}
-			className="relative h-auto min-w-0 gap-2 rounded-lg px-2.5 py-1.5 data-[active=true]:font-normal group-data-[collapsible=icon]:justify-center"
+			className="relative h-auto min-w-0 gap-2 rounded-lg px-2.5 py-1.5 data-[active=true]:font-normal group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:rounded-md"
 			onClick={onClick}
 			onContextMenu={onContextMenu}
 		>
-			<BotAvatarView avatar={bot.avatar} className="size-8 shrink-0" />
+			<BotAvatarView avatar={bot.avatar} className="size-8 shrink-0 group-data-[collapsible=icon]:size-5.5" />
 			<span className="grid min-w-0 flex-1 gap-0.5 group-data-[collapsible=icon]:hidden">
 				<span className="flex min-w-0 items-baseline gap-2">
 					<span className="truncate text-xs font-medium text-sidebar-foreground">{bot.name}</span>

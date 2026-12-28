@@ -312,7 +312,7 @@ export function Bots(): ReactElement {
 	};
 
 	const rows = (height: number): ReactElement => (
-			<ul className={cn('flex min-w-0 flex-col gap-0.5', shown.length > 3 && 'overflow-y-auto')} style={shown.length > 3 ? { maxHeight: height } : undefined}>
+			<ul className={cn('flex min-w-0 flex-col gap-0.5 group-data-[collapsible=icon]:gap-1', shown.length > 3 && 'overflow-y-auto')} style={shown.length > 3 ? { maxHeight: height } : undefined}>
 					{shown.map((bot) => {
 						const list = chats[bot.id] ?? [];
 						return (
@@ -342,13 +342,13 @@ export function Bots(): ReactElement {
 			bots.find((bot) => chats[bot.id]?.some((chat) => chat.id === sessionId)) ??
 			bots.reduce((last, bot) => (latest(bot) > latest(last) ? bot : last));
 		return (
-			<SidebarGroup>
+			<SidebarGroup className="mt-1">
 				{dialog}
 				<HoverCard>
 					<HoverCardTrigger
 						render={<SidebarMenuButton type="button" size="lg" aria-label={t('bots.title', 'Bots')} className="relative group-data-[collapsible=icon]:justify-center" />}
 					>
-						<BotAvatarView avatar={front.avatar} className="size-8 shrink-0" />
+						<BotAvatarView avatar={front.avatar} className="size-5.5 shrink-0" />
 						{bots.some((bot) => running(bot, chats[bot.id] ?? []) > 0) && (
 							<span className="absolute top-0 right-0 rounded-full bg-background text-amber-500">
 								<LoaderCircle className="size-3 animate-spin motion-reduce:animate-none" aria-hidden="true" />
@@ -374,7 +374,7 @@ export function Bots(): ReactElement {
 				setCollapsed(!next);
 				localStorage.setItem('bots-collapsed', next ? '0' : '1');
 			}}
-			className="group/collapsible"
+			className="group/collapsible group-data-[collapsible=icon]:mt-1"
 			render={<SidebarGroup />}
 		>
 			{dialog}
@@ -449,7 +449,7 @@ export function Bots(): ReactElement {
 					type="button"
 					size="lg"
 					tooltip={t('bots.title', 'Bots')}
-					className={cn('h-9 py-1.5 pl-2.5 text-sm group-data-[collapsible=icon]:justify-center', !folded && bots.length > 10 ? 'pr-30' : 'pr-16')}
+					className={cn('h-9 py-1.5 pl-2.5 text-sm group-data-[collapsible=icon]:justify-center', !folded && 'group-data-[collapsible=icon]:hidden', !folded && bots.length > 10 ? 'pr-30' : 'pr-16')}
 					aria-expanded={!folded}
 					onClick={() => {
 						if (bots.length === 1) return;
@@ -515,7 +515,7 @@ export function Bots(): ReactElement {
 					{error}
 				</p>
 			)}
-			<CollapsibleContent className="pt-1">
+			<CollapsibleContent className="pt-1 group-data-[collapsible=icon]:pt-0">
 				{query !== undefined && bots.length > 10 && (
 					<div className="relative mb-1 group-data-[collapsible=icon]:hidden">
 						<Search className="pointer-events-none absolute top-1/2 left-2.5 z-10 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
