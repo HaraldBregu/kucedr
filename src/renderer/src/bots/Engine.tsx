@@ -1,33 +1,23 @@
 import { useEffect, useState, type ReactElement } from 'react';
-import { Loader2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot, BotInput } from '@shared/bot';
-import type { CodingThinkingLevel } from '@shared/coding_types';
 import { ModelProviderSelect } from '@/components/model-provider-select';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { providerIdsFor, providerModels, providers } from '@/lib/providers';
-import { useAgents } from '@/pages/home/bots/agents';
-import { useClaude } from '@/pages/home/bots/claude';
-import { codingLevels } from '@/pages/home/effort/coding';
 import { effortLevels } from '@/pages/home/effort/levels';
 import { modelGroups, type ModelGroup } from '@/pages/home/groups';
 import { CUSTOM_PROVIDER_ID } from '@shared/providers/custom';
 
 const BUTTON = 'h-8 max-w-full gap-1.5 px-2 text-sm font-normal text-muted-foreground shadow-none hover:text-foreground [&>svg:last-child]:hidden';
 
-// What answers for the bot, changed in place: a coding agent (harness) with its permissions, or a model, each with its effort. Every change is saved at once.
+// The model the bot answers through, with its effort, changed in place and saved at once. A coding agent is picked per chat,
+// in the chat's own list, not here.
 export function Engine({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: (bot: Bot) => void }): ReactElement {
 	const { t } = useTranslation();
 	const [groups, setGroups] = useState<ModelGroup[]>([]);
-	const [asked, setAsked] = useState(0);
-	const { agents, loading } = useAgents(true, asked ? undefined : (bot.harness?.id ?? ''), asked);
-	const ask = (): void => setAsked((count) => (count && loading ? count : count + 1));
 	// The app's model, shown for a bot that has none of its own.
 	const [fallback, setFallback] = useState({ providerId: '', modelId: '' });
 	const [error, setError] = useState('');
 	const catalog = providers();
-
-	useEffect(() => setAsked(0), [bot.id]);
 
 	useEffect(() => {
 		let active = true;
@@ -54,138 +44,49 @@ export function Engine({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: 
 		};
 	}, [bot.workspace]);
 
-	const { harness } = bot;
-	const claude = useClaude(!loading && harness?.id === 'claude' && agents.some((agent) => agent.id === 'claude' && agent.models.length === 0));
 	const model = bot.model ?? fallback;
-	// The coding agents a bot can run on: signed in, or the one it runs on already.
-	const ready = agents
-		.filter((agent) => agent.models.length > 0 || agent.id === harness?.id)
-		.map((agent) => (agent.id === 'claude' && agent.models.length === 0 ? { ...agent, models: [...claude] } : agent));
-	const levelsFor = (id: string, modelId: string): ReturnType<typeof codingLevels> => {
-		const agent = ready.find((item) => item.id === id);
-		return codingLevels(id, agent?.models, modelId || agent?.fallback);
-	};
-	const efforts = harness ? { levels: levelsFor(harness.id, harness.modelId ?? ''), fallback: undefined } : effortLevels(groups, model.providerId, model.modelId);
-	const effort = harness ? (harness.effort === 'off' ? undefined : harness.effort) : bot.effort;
+	const efforts = effortLevels(groups, model.providerId, model.modelId);
 
-	// Saves the bot with what answers for it replaced; the rest of its setup stays as it is.
-	const save = (engine: Pick<BotInput, 'harness' | 'model' | 'effort'>): void => {
+	// Saves the bot with its model replaced; the rest of its setup stays as it is.
+	const save = (engine: Pick<BotInput, 'model' | 'effort'>): void => {
 		setError('');
 		void window.bots
-			.update(bot.id, { ...bot, harness: undefined, model: undefined, effort: undefined, voice: undefined, ...engine }, { fields: ['harness', 'model', 'effort', 'voice'] })
+			.update(bot.id, { ...bot, voice: undefined, ...engine }, { fields: ['model', 'effort', 'voice'] })
 			.then(onSaved)
 			.catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)));
 	};
-	const toolMode = harness?.toolMode ?? (ready.find((agent) => agent.id === harness?.id)?.toolMode === 'auto' ? 'auto' : 'coding');
-	const keepModel = (): Pick<BotInput, 'model' | 'effort'> => ({ model: bot.model, effort: bot.effort });
 
 	return (
-		<>
-			<div className="min-w-0">
-				<div className="text-xs text-muted-foreground">{t('bots.type', 'Type')}</div>
-				<div className="-ml-2 flex min-w-0 pt-0.5">
-					<Select
-						value={harness ? 'harness' : 'model'}
-						onOpenChange={(next) => next && ask()}
-						onValueChange={(value) => {
-							if (!value || value === (harness ? 'harness' : 'model')) return;
-							save(value === 'model' ? keepModel() : { harness: { id: ready[0].id, modelId: '', toolMode: 'coding' } });
-						}}
-					>
-						<SelectTrigger className="max-w-full border-0 bg-transparent px-2 text-sm font-normal text-muted-foreground shadow-none hover:text-foreground dark:bg-transparent" aria-label={t('bots.type', 'Type')}>
-							<SelectValue>{harness ? t('bots.typeHarness', 'Harness') : t('bots.typeModel', 'Model')}</SelectValue>
-						</SelectTrigger>
-						<SelectContent>
-							<SelectItem value="model">{t('bots.typeModel', 'Model')}</SelectItem>
-							<SelectItem value="harness" disabled={!harness && ready.length === 0}>
-								{t('bots.typeHarness', 'Harness')}
-								{loading && <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}
-							</SelectItem>
-						</SelectContent>
-					</Select>
-				</div>
+		<div className="min-w-0">
+			<div className="text-xs text-muted-foreground">{t('bots.model', 'Model')}</div>
+			<div className="-ml-2 flex min-w-0 pt-0.5">
+				<ModelProviderSelect
+					idPrefix="bot-details"
+					providerGroups={groups}
+					providerId={model.providerId}
+					modelId={model.modelId}
+					onChange={(providerId, modelId) => {
+						// An effort stays only if the new model has it.
+						const kept = effortLevels(groups, providerId, modelId).levels.find((level) => level === bot.effort);
+						save({ model: { providerId, modelId }, effort: kept });
+					}}
+					disabled={groups.length === 0}
+					inline
+					compactPopover
+					effortLevels={efforts.levels}
+					effort={bot.effort && efforts.levels.includes(bot.effort) ? bot.effort : undefined}
+					defaultEffort={efforts.fallback}
+					onEffortChange={(next) => save({ model: bot.model, effort: next })}
+					showFieldLabel={false}
+					buttonClassName={BUTTON}
+					labels={{ label: t('bots.model', 'Model') }}
+				/>
 			</div>
-			<div className="min-w-0">
-				<div className="text-xs text-muted-foreground">{harness ? t('bots.harness', 'Harness') : t('bots.model', 'Model')}</div>
-				<div className="-ml-2 flex min-w-0 pt-0.5">
-					<ModelProviderSelect
-						idPrefix="bot-details"
-						providerGroups={
-							harness
-								? // A coding agent answers in place of a model; its empty model is the one set in Settings > Coding.
-									ready.map((agent) => ({ ...agent, models: [{ id: '', name: t('bots.harnessModel', 'Default') }, ...agent.models] }))
-								: groups
-						}
-						providerId={harness ? harness.id : model.providerId}
-						modelId={harness ? (harness.modelId ?? '') : model.modelId}
-						onChange={(providerId, modelId) => {
-							if (harness) {
-								// A mode or effort stays only if the new model has it.
-								const kept = levelsFor(providerId, modelId).find((level) => level === effort) as CodingThinkingLevel | undefined;
-								const next = ready.find((agent) => agent.id === providerId);
-								const picked = next?.models.find((item) => item.id === (modelId || next.fallback));
-								save({
-									harness: {
-										...harness,
-										id: providerId,
-										modelId,
-										effort: kept,
-										plan: harness.plan && next?.features?.includes('plan'),
-										fast: harness.fast && picked?.fast,
-										ultra: Boolean(harness.ultra && (picked ? picked.ultra : next?.ultraName)),
-										...(providerId === harness.id ? {} : { worktree: undefined, retries: undefined }),
-									},
-								});
-							} else {
-								const kept = effortLevels(groups, providerId, modelId).levels.find((level) => level === bot.effort);
-								save({ model: { providerId, modelId }, effort: kept });
-							}
-						}}
-						onOpen={() => harness && ask()}
-						disabled={harness ? loading && ready.find((agent) => agent.id === harness.id)?.fallback === undefined : groups.length === 0}
-						inline
-						compactPopover
-						effortLevels={efforts.levels}
-						effort={effort && efforts.levels.includes(effort) ? effort : undefined}
-						defaultEffort={efforts.fallback}
-						onEffortChange={(next) =>
-							harness ? save({ harness: { ...harness, effort: next as CodingThinkingLevel | undefined } }) : save({ ...keepModel(), effort: next })
-						}
-						showFieldLabel={false}
-						buttonClassName={BUTTON}
-						labels={{ label: harness ? t('bots.harness', 'Harness') : t('bots.model', 'Model'), placeholder: harness?.modelId || undefined }}
-					/>
-				</div>
-				{error && !harness && (
-					<p role="alert" className="pt-1 text-xs text-destructive">
-						{error}
-					</p>
-				)}
-			</div>
-			{harness && (
-				<div className="min-w-0">
-					<div className="text-xs text-muted-foreground">{t('bots.harnessPermissions', 'Permissions')}</div>
-					<div className="-ml-2 flex min-w-0 pt-0.5">
-						<Select
-							value={toolMode}
-							onValueChange={(value) => value && value !== toolMode && save({ harness: { ...harness, toolMode: value as 'coding' | 'auto' } })}
-						>
-							<SelectTrigger className="max-w-full border-0 bg-transparent px-2 text-sm font-normal text-muted-foreground shadow-none hover:text-foreground dark:bg-transparent" aria-label={t('bots.harnessPermissions', 'Permissions')}>
-								<SelectValue>{toolMode === 'auto' ? t('bots.harnessAllow', 'Allow edits and commands') : t('bots.harnessAsk', 'Ask first')}</SelectValue>
-							</SelectTrigger>
-							<SelectContent>
-								<SelectItem value="coding">{t('bots.harnessAsk', 'Ask first')}</SelectItem>
-								<SelectItem value="auto">{t('bots.harnessAllow', 'Allow edits and commands')}</SelectItem>
-							</SelectContent>
-						</Select>
-					</div>
-					{error && (
-						<p role="alert" className="pt-1 text-xs text-destructive">
-							{error}
-						</p>
-					)}
-				</div>
+			{error && (
+				<p role="alert" className="pt-1 text-xs text-destructive">
+					{error}
+				</p>
 			)}
-		</>
+		</div>
 	);
 }
