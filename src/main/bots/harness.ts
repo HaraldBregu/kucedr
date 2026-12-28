@@ -1240,6 +1240,8 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 	// reported, user, written and own: as in the job. harness: the coding agent a new chat runs on in place of the bot's model, with
 	// terminal its own program; a chat that exists keeps what it has.
 	private runJob(botId: string, text: string, session: string | undefined, callers: string[], callerSession: string, { reported = false, user = true, written, own, harness }: { reported?: boolean; user?: boolean; written?: number; own?: string; harness?: BotStart } = {}): BotJob {
+		// Results of work it handed on find nothing open: switching it off stopped that work.
+		if (!reported && listBots().find((item) => item.id === botId)?.disabled) throw new Error(phrase('botDisabled'));
 		const { id: workspaceId, sessions } = currentWorkspace();
 		const sessionId = session ?? randomUUID();
 		if (harness && !session) {
