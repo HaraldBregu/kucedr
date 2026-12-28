@@ -101,7 +101,7 @@ export const ChatPanel = memo(function ChatPanel({
 									</Button>
 								</div>
 							) : null}
-							<ul className="flex min-w-0 flex-col gap-0.5">
+							<ul className="flex min-w-0 flex-col gap-0.5 px-1">
 								{shown.map((link) => (
 									<li key={link.key}>
 										{link.kind === 'web' ? (
