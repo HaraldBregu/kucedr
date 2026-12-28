@@ -11,15 +11,15 @@ export function BotSection({ id, title, count, action, dense, bare, onContextMen
 			onOpenChange={(open) => localStorage.setItem(`bot-section-${id}`, open ? '1' : '0')}
 			render={<section className="flex flex-col" />}
 		>
-			<div className={cn('flex items-center gap-1', !dense && 'px-3')} onContextMenu={onContextMenu}>
+			<div className={cn('relative flex items-center gap-1', dense ? 'pr-7' : 'pr-8 pl-3')} onContextMenu={onContextMenu}>
 				<CollapsibleTrigger
 					nativeButton={false}
 					render={<h3 />}
 					className="group/section flex min-h-8 min-w-0 flex-1 cursor-default items-center gap-1.5 rounded-md text-left text-sm font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
 				>
-					<ChevronDown className="size-3.5 shrink-0 -rotate-90 transition-transform group-data-[panel-open]/section:rotate-0" aria-hidden="true" />
 					{title}
 					{count !== undefined && <span className="text-xs font-normal tabular-nums">{count}</span>}
+					<ChevronDown className={cn('absolute top-1/2 size-3.5 -translate-y-1/2 -rotate-90 transition-transform group-data-[panel-open]/section:rotate-0', dense ? 'right-2' : 'right-3')} aria-hidden="true" />
 				</CollapsibleTrigger>
 				{action}
 			</div>

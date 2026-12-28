@@ -107,6 +107,7 @@
 		"taskPaused_one": "In pausa dopo {{count}} esecuzione non riuscita. Eseguila ora dal bot per riattivarla.",
 		"taskPaused_other": "In pausa dopo {{count}} esecuzioni non riuscite di fila. Eseguila ora dal bot per riattivarla.",
 		"run": "Esegui",
+		"openTask": "Apri attività",
 		"runNow": "Esegui ora",
 		"runTask": "Esegui ora: {{task}}",
 		"runAll": "Esegui tutte ora",

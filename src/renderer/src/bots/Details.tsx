@@ -19,6 +19,8 @@ import { ago } from '@/pages/home/bots/ago';
 import { openBotChatMenu } from '@/pages/home/bots/chatMenu';
 import { discardBotChats } from '@/pages/home/bots/discard';
 import { openBotListMenu } from '@/pages/home/bots/listMenu';
+import { confirmTask } from '@/pages/home/bots/confirmTask';
+import { BotEdit } from '@/pages/home/bots/Edit';
 import { ChatIcon } from '@/pages/home/bots/Kind';
 import { BotPause } from '@/pages/home/bots/Pause';
 import { CreateChat } from '@/pages/home/bots/Create';
@@ -28,6 +30,7 @@ import { pausable } from '@/pages/home/bots/pausable';
 import { useChatSelection } from '@/pages/home/bots/selection';
 import { newChat } from '@/pages/home/bots/start';
 import { TaskSummary } from '@/pages/home/bots/Summary';
+import { openTaskMenu } from '@/pages/home/bots/taskMenu';
 import { taskPaused } from '@shared/bot_paused';
 import { Engine } from './Engine';
 import { Folder } from './Folder';
@@ -44,6 +47,8 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 	const { sessionId, setSessionId } = useChatSession();
 	const [listed, setChats] = useState<AgentSessionSummary[]>([]);
 	const [editingId, setEditingId] = useState<string>();
+	// The background task whose page is open, with the bot as it was then: a reload while it works must not reset what is being typed.
+	const [opened, setOpened] = useState<{ readonly bot: Bot; readonly task: string }>();
 	const [error, setError] = useState('');
 	const { confirm, dialog } = useConfirmation();
 	const workspaces = useWorkspaces();
@@ -65,6 +70,7 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 				})
 				.catch(() => undefined);
 		setChats([]);
+		setOpened(undefined);
 		load();
 		const off = window.agent.onSessionsChanged(load);
 		return () => {
@@ -108,6 +114,22 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 			.then(() => leave(targets.map((chat) => chat.id)))
 			.catch(() => setError(t('settings.chatHistory.errors.archive')));
 	};
+	const editing = opened?.bot.id === bot.id && bot.tasks?.some((task) => task.id === opened.task) ? opened : undefined;
+	const runTask = (id: string): void =>
+		void confirmTask('run', t, confirm).then((confirmed) => {
+			if (!confirmed) return;
+			setError('');
+			void window.bots.run(bot.id, id).catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)));
+		});
+	const removeTask = (id: string): void =>
+		void confirmTask('remove', t, confirm).then((confirmed) => {
+			if (!confirmed) return;
+			setError('');
+			void window.bots
+				.update(bot.id, { ...bot, tasks: bot.tasks?.filter((task) => task.id !== id) }, { fields: [], tasks: [id] })
+				.then(onSaved)
+				.catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)));
+		});
 	const openListMenu = (event: MouseEvent): void => {
 		event.preventDefault();
 		openBotListMenu({
@@ -170,7 +192,22 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 					window.addEventListener('pointercancel', stop);
 				}}
 			/>
-			<div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 py-3 [&>*]:shrink-0">
+			{editing && (
+				<BotEdit
+					key={editing.task}
+					inline
+					open
+					bot={editing.bot}
+					runs={bot.runs}
+					task={editing.task}
+					onBack={() => setOpened(undefined)}
+					onSaved={(saved) => {
+						setOpened((current) => current && current.bot.id === saved.id ? { ...current, bot: saved } : current);
+						onSaved(saved);
+					}}
+				/>
+			)}
+			<div className={cn('flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 py-3 [&>*]:shrink-0', editing && 'hidden')}>
 				<div className="flex items-start gap-2">
 					<BotAvatarView avatar={bot.avatar} className="size-8 shrink-0" />
 					<div className="min-w-0 flex-1 space-y-0.5 wrap-anywhere">
@@ -324,7 +361,22 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 					<BotSection id="tasks" count={bot.tasks.length} dense title={t('bots.backgroundTasks', 'Background tasks')}>
 						{/* ponytail: no bot list here, so a task started by another bot reads "another bot", not its name */}
 						{bot.tasks.map((task) => (
-							<TaskSummary key={task.id} task={task} tasks={bot.tasks ?? []} paused={Boolean(task.trigger && taskPaused(bot.runs, task.id))} />
+							<TaskSummary
+								key={task.id}
+								task={task}
+								tasks={bot.tasks ?? []}
+								paused={Boolean(task.trigger && taskPaused(bot.runs, task.id))}
+								onOpen={() => setOpened({ bot, task: task.id })}
+								onMenu={() =>
+									openTaskMenu({
+										canRun: true,
+										t,
+										onOpen: () => setOpened({ bot, task: task.id }),
+										onRun: () => runTask(task.id),
+										onRemove: () => removeTask(task.id),
+									})
+								}
+							/>
 						))}
 					</BotSection>
 				)}

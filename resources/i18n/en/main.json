@@ -107,6 +107,7 @@
 		"taskPaused_one": "Paused after {{count}} failed run. Run it now from the bot to start it again.",
 		"taskPaused_other": "Paused after {{count}} failed runs in a row. Run it now from the bot to start it again.",
 		"run": "Run",
+		"openTask": "Open task",
 		"runNow": "Run now",
 		"runTask": "Run now: {{task}}",
 		"runAll": "Run all now",

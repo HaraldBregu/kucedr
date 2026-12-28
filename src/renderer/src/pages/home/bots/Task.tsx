@@ -40,7 +40,7 @@ const STARTS: Record<Exclude<Category, 'manual' | 'task'>, BotTrigger> = {
 // One background task in the bot form: what the bot does by itself, what kind of thing starts it and that kind's own settings.
 // With onRemove it is a task in the bot's list, shown as one line that opens; without, the task being added, open as it is.
 // botId: the saved bot the task belongs to; folder: the bot's own; bots: the other bots of the workspace, which the task can wait for;
-// paused: its last runs failed, so it no longer starts by itself; onOpen: the line opens the task on a page of its own instead.
+// paused: its last runs failed, so it no longer starts by itself; onOpen: the line opens the task on a page of its own instead, and onMenu its menu.
 // agents: the coding agents a bot on one can run the task on in place of its own, onPick when their list opens; models: the models a bot on a model can.
 export function BotTaskRow({
 	task,
@@ -56,6 +56,7 @@ export function BotTaskRow({
 	onChange,
 	onRemove,
 	onOpen,
+	onMenu,
 }: {
 	readonly task: BotTaskInput;
 	readonly botId?: string;
@@ -70,6 +71,7 @@ export function BotTaskRow({
 	readonly onChange: (task: BotTaskInput) => void;
 	readonly onRemove?: () => void;
 	readonly onOpen?: () => void;
+	readonly onMenu?: () => void;
 }): ReactElement {
 	const { t } = useTranslation();
 	const [open, setOpen] = useState(!onRemove);
@@ -101,7 +103,7 @@ export function BotTaskRow({
 		{ id: 'task', icon: ListTodo, label: t('bots.category.task', 'Another task') },
 		{ id: 'device', icon: Laptop, label: t('bots.category.device', 'Computer') },
 	] as const;
-	if (onOpen) return <TaskSummary task={task} tasks={tasks} bots={bots} paused={paused} onOpen={onOpen} />;
+	if (onOpen && onMenu) return <TaskSummary task={task} tasks={tasks} bots={bots} paused={paused} onOpen={onOpen} onMenu={onMenu} />;
 	return (
 		<>
 			{onRemove && (

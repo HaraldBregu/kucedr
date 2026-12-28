@@ -49,6 +49,8 @@ import { BotMemory } from './Memory';
 import { BotRow } from './Row';
 import { BotSection } from './Section';
 import { BotTaskRow } from './Task';
+import { confirmTask } from './confirmTask';
+import { openTaskMenu } from './taskMenu';
 import { openTasksMenu } from './tasksMenu';
 import { CUSTOM_PROVIDER_ID } from '@shared/providers/custom';
 import { DEFAULT_WORKSPACE, type WorkspaceInfo } from '@shared/workspaces_types';
@@ -72,6 +74,8 @@ export function BotEdit({
 	from,
 	workspace,
 	inline,
+	task: only,
+	onBack,
 	onOpenChange,
 	onSaved,
 	toolbar,
@@ -84,6 +88,9 @@ export function BotEdit({
 	readonly from?: Bot;
 	readonly workspace?: Pick<WorkspaceInfo, 'id' | 'folder'>;
 	readonly inline?: boolean;
+	// Inline, the background task whose page is all that is shown; onBack leaves it.
+	readonly task?: string;
+	readonly onBack?: () => void;
 	readonly onOpenChange?: (open: boolean) => void;
 	readonly onSaved: (bot: Bot, created: boolean) => void;
 	// Inline, shown in the top bar.
@@ -122,7 +129,7 @@ export function BotEdit({
 	// The other bots of the workspace, which a background task can wait for.
 	const [others, setOthers] = useState<Bot[]>([]);
 	// Inline, the page shown in place of the settings, named in the breadcrumb; { task } is a saved background task's page.
-	const [page, setPage] = useState<'task' | 'about' | { readonly task: string }>();
+	const [page, setPage] = useState<'task' | 'about' | { readonly task: string } | undefined>(only ? { task: only } : undefined);
 	// The background task started with Run now and when, until a run of it after that is recorded.
 	const [run, setRun] = useState<{ readonly task: string; readonly since: number }>();
 	const [installed, setInstalled] = useState<SkillInfo[]>([]);
@@ -331,6 +338,11 @@ export function BotEdit({
 			leave();
 		};
 	}, []);
+	// After the effect above, so a change made while leaving is saved when the form goes.
+	useEffect(() => {
+		if (!page) onBack?.();
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [page]);
 	const pick = (next: BotAvatar): void => {
 		setAvatar(next);
 		touch(['avatar']);
@@ -349,6 +361,24 @@ export function BotEdit({
 		setTasks((current) => current.filter((item) => item.id !== id));
 		touch([], [id]);
 	};
+	const runTask = (id?: string): void => {
+		if (!bot || !id || run?.task === id) return;
+		void confirmTask('run', t, confirm).then((confirmed) => {
+			if (!confirmed) return;
+			setError('');
+			setRun({ task: id, since: Date.now() });
+			void window.bots.run(bot.id, id).catch((reason: unknown) => {
+				setRun(undefined);
+				setError(reason instanceof Error ? reason.message : String(reason));
+			});
+		});
+	};
+	const discardTask = (id?: string): void =>
+		void confirmTask('remove', t, confirm).then((confirmed) => {
+			if (!confirmed) return;
+			removeTask(id);
+			setPage(undefined);
+		});
 	const opened = typeof page === 'object' ? tasks.find((task) => task.id === page.task) : undefined;
 	const ownHint = t('bots.ownHint', 'Work the bot does by itself in a chat of its own, on a schedule, on a trigger or when you start it. You can read that chat but not write in it.');
 	const addButton = (
@@ -779,6 +809,15 @@ export function BotEdit({
 								onChange={changeTask}
 								onRemove={() => removeTask(task.id)}
 								onOpen={inline && task.id ? () => setPage({ task: task.id! }) : undefined}
+								onMenu={() =>
+									openTaskMenu({
+										canRun: Boolean(bot) && run?.task !== task.id,
+										t,
+										onOpen: () => setPage({ task: task.id! }),
+										onRun: () => runTask(task.id),
+										onRemove: () => discardTask(task.id),
+									})
+								}
 							/>
 						))}
 					</div>
@@ -895,24 +934,7 @@ export function BotEdit({
 						<div className="overflow-hidden rounded-xl bg-muted/50">
 							<BotRow
 								title={t('bots.runNow', 'Run now')}
-								onClick={() => {
-									const id = opened.id;
-									if (!bot || !id || run?.task === id) return;
-									void confirm({
-										title: t('bots.runNow', 'Run now'),
-										description: t('bots.confirmRunTask', 'Run this background task now?'),
-										confirmLabel: t('bots.run', 'Run'),
-										confirmVariant: 'default',
-									}).then((confirmed) => {
-										if (!confirmed) return;
-										setError('');
-										setRun({ task: id, since: Date.now() });
-										void window.bots.run(bot.id, id).catch((reason: unknown) => {
-											setRun(undefined);
-											setError(reason instanceof Error ? reason.message : String(reason));
-										});
-									});
-								}}
+								onClick={() => runTask(opened.id)}
 							>
 								{run?.task === opened.id ? (
 									<Loader2 className="size-4 shrink-0 animate-spin text-muted-foreground" aria-label={t('bots.running', 'Running')} />
@@ -922,17 +944,7 @@ export function BotEdit({
 							</BotRow>
 							<BotRow
 								title={t('bots.removeTask', 'Remove task')}
-								onClick={() =>
-									void confirm({
-										title: t('bots.removeTask', 'Remove task'),
-										description: t('bots.confirmRemoveTask', 'Remove this background task? It will no longer run.'),
-										confirmLabel: t('common.remove', 'Remove'),
-									}).then((confirmed) => {
-										if (!confirmed) return;
-										removeTask(opened.id);
-										setPage(undefined);
-									})
-								}
+								onClick={() => discardTask(opened.id)}
 							>
 								<X className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
 							</BotRow>
@@ -953,7 +965,7 @@ export function BotEdit({
 						)}
 					</div>
 				) : (
-					form
+					!onBack && form
 				)}
 				{dialog}
 			</div>
