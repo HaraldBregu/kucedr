@@ -69,6 +69,9 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 	const { confirm, dialog } = useConfirmation();
 	const navigate = useNavigate();
 	const { pathname } = useLocation();
+	const sidebar = useContext(SidebarContext);
+	// The collapsed sidebar shows a section's items in a card on hover.
+	const rail = sidebar?.state === 'collapsed' && !sidebar.isMobile;
 	const libraryOpen = pathname === '/library';
 	const { sessionId, setSessionId, setSessionTitle } = useChatSession();
 	const [sessions, setSessions] = useState<AgentSessionSummary[]>([]);
