@@ -881,6 +881,34 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 							<TooltipContent>{t('settings.cron.form.newTitle')}</TooltipContent>
 						</Tooltip>
 					</SidebarMenuItem>
+					{channelSessions.map((session) => {
+						const active = session.id === currentSessionId && pathname.startsWith('/home');
+						return (
+							<SidebarMenuItem key={session.id}>
+								<SidebarMenuButton
+									type="button"
+									size="lg"
+									tooltip={session.channel}
+									className={cn('h-9 py-1.5 pl-2.5 text-sm group-data-[collapsible=icon]:justify-center', active && SPLIT_ITEM_ACTIVE_CLASS)}
+									aria-current={active ? 'page' : undefined}
+									onClick={() => {
+										playSound('navigate');
+										setSessionId(session.id);
+										setSessionTitle?.(session.title.trim() || t('settings.chatHistory.untitled'), session.id);
+										navigate('/home');
+										window.dispatchEvent(new Event(APP_EVENTS.showChat));
+									}}
+								>
+									<Avatar className="size-5.5 shrink-0 rounded-full">
+										<AvatarFallback className="rounded-full bg-transparent">
+											<Radio className="size-3.5" />
+										</AvatarFallback>
+									</Avatar>
+									<span className="truncate group-data-[collapsible=icon]:hidden">{session.channel}</span>
+								</SidebarMenuButton>
+							</SidebarMenuItem>
+						);
+					})}
 					{openExtension && (
 						<SidebarMenuItem>
 							<SidebarMenuButton
