@@ -657,10 +657,10 @@ function PageContent(): ReactElement {
 			</PopoverContent>
 		</Popover>
 	) : undefined;
+	// On a wide window a chat that is not a bot's shows its links and coding sessions in its sidebar.
 	const panelButtons = (
 		<>
-			{browserCovers ? null : sourcesPopoverButton}
-			{sources && !browserCovers && codingSessions.length > 0 ? (
+			{sources && !browserCovers && codingSessions.length > 0 && (agent.bot ?? startedBot) ? (
 				<Popover>
 					<Tooltip>
 						<TooltipTrigger render={<PopoverTrigger asChild><Button type="button" variant="ghost" size="icon" className="size-8 rounded-full dark:hover:bg-accent" aria-label={t('chat.coding.title')}><SquareTerminal className="size-4" strokeWidth={1.8} /></Button></PopoverTrigger>} />
