@@ -20,7 +20,6 @@
 		"pausedChats_other": "Quando lo riprendi, {{count}} chat ripartono da dove si erano fermate.",
 		"pausedTerminal": "In pausa. Quando lo riprendi, riparte da dove si era fermato.",
 		"ready": "Pronto",
-		"readyHint": "La pausa ferma il suo lavoro e le sue attività in background finché non lo riprendi.",
 		"chatList": "Chat",
 		"noChats": "Nessuna chat",
 		"terminalSessions": "Sessioni di terminale",
