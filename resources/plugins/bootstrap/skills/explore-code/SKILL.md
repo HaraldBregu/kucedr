@@ -1,6 +1,6 @@
 ---
 name: explore-code
-description: Map an unfamiliar codebase fast with Kucedr's tools - bash for structure, history and search, read for key files, and up to three read-only subagents in parallel for large repositories. Produces a short brief of what the project is, how to build, run and test it, where the main parts live, the conventions to follow, and the risky areas. Use before working in a repository you have not seen, when the user asks how a project works, where something is implemented, or for an onboarding summary.
+description: Map an unfamiliar codebase fast with Kucedr's tools - bash for structure, history and search, read for key files, and up to nine read-only subagents in parallel for large repositories. Produces a short brief of what the project is, how to build, run and test it, where the main parts live, the conventions to follow, and the risky areas. Use before working in a repository you have not seen, when the user asks how a project works, where something is implemented, or for an onboarding summary.
 version: 1.0.0
 harnesses: [kucedr]
 license: MIT
@@ -35,7 +35,7 @@ Then `read` the README, the main manifest (`package.json`, `pyproject.toml`, `Ca
 - The main modules and what each owns; how data flows between them for one typical request or command.
 - Conventions: naming, file layout, error handling, test style, lint and format config.
 
-For a large repository, send up to three `subagent` tasks in one call, each on one area (for example "the server in src/main", "the UI in src/renderer", "tests and CI"), asking for: purpose, key files with one line each, entry points, and anything surprising. Give each the repository path and the output format.
+For a large repository, send up to nine `subagent` tasks in one call, each on one area (for example "the server in src/main", "the UI in src/renderer", "tests and CI"), asking for: purpose, key files with one line each, entry points, and anything surprising. Give each the repository path and the output format.
 
 ## 3. Trace one path
 

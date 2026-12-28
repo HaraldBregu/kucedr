@@ -4914,7 +4914,7 @@
 			"patch": "Applica una patch strutturata a uno o più file.",
 			"bash": "Esegue un comando della shell nello spazio di lavoro.",
 			"process": "Controlla, attende o ferma i processi gestiti.",
-			"subagent": "Avvia fino a tre sottoagenti per attività mirate.",
+			"subagent": "Avvia fino a nove sottoagenti per attività mirate.",
 			"fetch_web_page": "Recupera e legge una pagina web dal suo URL.",
 			"use_web_browser": "Controlla un browser per navigare e interagire con i siti web.",
 			"media": "Genera immagini, video, musica ed effetti sonori a partire dalle istruzioni.",

@@ -49,7 +49,7 @@ const AGENT_TOOL_GROUPS: readonly AgentToolGroup[] = [
 			['Apply patch', 'patch', 'Applies a structured patch to one or more files.'],
 			['Execute command', 'bash', 'Runs a shell command in the workspace.'],
 			['Manage process', 'process', 'Inspects, waits for, or stops managed processes.'],
-			['Subagent', 'subagent', 'Starts up to three subagents for focused tasks.'],
+			['Subagent', 'subagent', 'Starts up to nine subagents for focused tasks.'],
 		],
 	},
 	{

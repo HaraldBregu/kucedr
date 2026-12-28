@@ -56,7 +56,7 @@ A candidate becomes a finding only after you have done all of these:
 
 Discard a candidate you cannot trace to a concrete failure. If it still looks risky but you could not prove it, list it under Questions, not under Findings.
 
-For a review of many files you may split the work with `subagent`. Two or three tasks in one call run in parallel with read-only tools, which is enough for reading code. Each subagent starts with no context, so put in its task: the absolute repository path, the files it covers, the stated purpose of the change, the checklist from Step 3, and the finding format below. Subagents cannot delegate further. Verify what they return yourself, as in this step, before reporting it.
+For a review of many files you may split the work with `subagent`. Two to nine tasks in one call run in parallel with read-only tools, which is enough for reading code. Each subagent starts with no context, so put in its task: the absolute repository path, the files it covers, the stated purpose of the change, the checklist from Step 3, and the finding format below. Subagents cannot delegate further. Verify what they return yourself, as in this step, before reporting it.
 
 ## Step 5: Look for simplification
 

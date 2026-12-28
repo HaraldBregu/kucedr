@@ -134,7 +134,7 @@ Kucedr uses an iterative tool-calling loop:
 
 A run is also limited to 100 tool calls, 2,000,000 bytes of tool output, and 3 paid tool calls other than images. It stops after 10 minutes without progress; waiting for an approval or an answer does not count. **Settings › Chat** can limit the turns and tokens of a run, with a warning at 80% and a question whether to go on at the limit.
 
-Three runs work at once, one per chat, and chats start before voice, tasks, and subagents. Bots have a limit of their own: eight answer at once through a model and eight more on a coding agent, and a bot in a terminal is not counted. The main agent and the bots each send at most three model calls to the same provider at a time.
+Three runs work at once, one per chat, and chats start before voice, tasks, and subagents. Bots have a limit of their own: eight answer at once through a model and eight more on a coding agent, and a bot in a terminal is not counted. The main agent and the bots each send at most nine model calls to the same provider at a time.
 
 The output limit of a model turn is the one set for the model, else the one of its manifest, up to a quarter of its context window. A model known only from its provider's live list gets the limit given there, up to 32,768 tokens, and one with no known limit gets 8,192. A temporary provider failure before any visible output is retried up to twice.
 
@@ -160,7 +160,7 @@ Home sends each prompt at the reasoning effort the user saved for the model, or 
 | Schedules  | `task` lists, creates, updates, deletes, and runs scheduled tasks. See [Scheduled tasks](#scheduled-tasks) for the limits.                                                                                           |
 | Memory     | `memory` searches, saves, and forgets facts in main chats. `profile` reads and writes the identity, soul, and user profiles, and ends the first-chat setup.                                                         |
 | Questions  | `ask` puts up to three questions, each with two or three options, to the user.                                                                                                                                      |
-| Subagents  | `subagent` runs one to three independent tasks with a fresh conversation. A single one gets the parent's tools without the ones that spawn agents or ask the user; two or three run at once with read-only tools.   |
+| Subagents  | `subagent` runs one to nine independent tasks with a fresh conversation. A single one gets the parent's tools without the ones that spawn agents or ask the user; two or more run at once with read-only tools.     |
 | Bots       | `bot` lists, creates, changes, runs, and messages bots. See [Bots](#bots).                                                                                                                                          |
 | Extensions | `plugin_tool` lists, installs, updates, and removes plugins. `workspace` lists workspaces, and in a channel chat switches between them.                                                                              |
 

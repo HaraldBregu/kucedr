@@ -45,6 +45,9 @@ export interface ChildOutcome {
 }
 
 const CHILD_SUMMARY_MAX_CHARS = 12_000;
+// All reports of one call together stay within three full ones, so the more subagents, the shorter each report.
+const REPORTS_MAX_CHARS = 36_000;
+const MAX_TASKS = 9;
 // How long one call may take. The tool's own limit comes a minute later, so subagents that finished are still reported.
 const CHILD_TIME_MS = 60 * 60_000;
 // How often a call waiting for a free subagent slot tells the chat it is still alive.
@@ -57,7 +60,7 @@ export async function runChild(
 	instructions: string,
 	signal: AbortSignal,
 	runtime: ChildRuntime,
-	limits: { maxTurns?: number; report?: (progress: AgentSubagentProgress) => void } = {}
+	limits: { maxTurns?: number; chars?: number; report?: (progress: AgentSubagentProgress) => void } = {}
 ): Promise<ChildOutcome> {
 	const runId = randomUUID();
 	const baseInput = {
@@ -117,7 +120,8 @@ export async function runChild(
 		error = cause instanceof Error ? cause.message : String(cause);
 	}
 	text = result?.text || text;
-	if (text.length > CHILD_SUMMARY_MAX_CHARS) text = `${text.slice(0, CHILD_SUMMARY_MAX_CHARS)}\n[cut at ${CHILD_SUMMARY_MAX_CHARS} characters]`;
+	const chars = limits.chars ?? CHILD_SUMMARY_MAX_CHARS;
+	if (text.length > chars) text = `${text.slice(0, chars)}\n[cut at ${chars} characters]`;
 	// What it read on the web or from a connector can speak through its report, so the report is marked as that content is.
 	if (text)
 		text =
@@ -201,7 +205,7 @@ const parallelInstructions = `${subagentInstructions}
 
 You run in parallel with sibling subagents, so your tools are read-only. Do not attempt file changes, commands, schedules, persistence, or external actions.`;
 
-const fallbackPool = new KeyedLimiter(3);
+const fallbackPool = new KeyedLimiter(MAX_TASKS);
 const PARENT_ONLY_TOOL_IDS = new Set(['subagent', 'bot', 'caller', 'setup', 'terminal', 'ask', 'skill', 'workspace']);
 
 export function subagentTool(config: Config, tools: () => Tool[], runtime: ChildRuntime): Tool {
@@ -213,7 +217,7 @@ export function subagentTool(config: Config, tools: () => Tool[], runtime: Child
 		id: 'subagent',
 		category: 'core',
 		name: 'Subagent',
-		description: `Delegate independent work to one to three subagents, each in its own context, and get back a summary from each. Use it only for separate work that takes many steps or produces large intermediate output, never to resolve a follow-up reference: a few quick lookups are faster as your own tool calls in one response. One subagent gets your tools except spawning subagents; two or three run concurrently with read-only tools. ${approvals} Give a task tools to narrow its set to the ids it needs, for example ["search_web", "fetch_web_page"] for web research, and maxTurns to cap how long it works. A subagent sees nothing of this chat or earlier tool results, so give each a clear objective that does not overlap its siblings', every needed detail and the expected output. Each gets its own share of this run's tool calls, and one failed subagent does not cancel the others. Results come back in input order.`,
+		description: `Delegate independent work to one to nine subagents, each in its own context, and get back a summary from each. Use it only for separate work that takes many steps or produces large intermediate output, never to resolve a follow-up reference: a few quick lookups are faster as your own tool calls in one response. One subagent gets your tools except spawning subagents; two or more run concurrently with read-only tools, so put all independent read-only tasks in one call; a task that must change files or run commands needs a call of its own. ${approvals} Give a task tools to narrow its set to the ids it needs, for example ["search_web", "fetch_web_page"] for web research, and maxTurns to cap how long it works. A subagent sees nothing of this chat or earlier tool results, so give each a clear objective that does not overlap its siblings', every needed detail and the expected output. The tool calls this run has left are split evenly between them, and one failed subagent does not cancel the others. Results come back in input order.`,
 		readOnly: true,
 		timeoutMs: CHILD_TIME_MS + 60_000,
 		inputSchema: z.object({
@@ -245,12 +249,13 @@ export function subagentTool(config: Config, tools: () => Tool[], runtime: Child
 					}
 				})
 				.min(1)
-				.max(3),
+				.max(MAX_TASKS),
 		}),
 		execute: async ({ tasks }, signal, call) => {
 			const parentSignal = signal ?? new AbortController().signal;
 			const deadline = AbortSignal.any([parentSignal, AbortSignal.timeout(CHILD_TIME_MS)]);
 			const parallel = tasks.length > 1;
+			const chars = Math.min(CHILD_SUMMARY_MAX_CHARS, Math.floor(REPORTS_MAX_CHARS / tasks.length));
 			const eligible = tools()
 				.filter(
 					(candidate) => {
@@ -295,11 +300,12 @@ export function subagentTool(config: Config, tools: () => Tool[], runtime: Child
 							config,
 							toolLists[index],
 							task.task,
-							parallel ? parallelInstructions : subagentInstructions,
+							`${parallel ? parallelInstructions : subagentInstructions}\n\nKeep your final response under ${chars} characters; anything longer is cut.${shares[index] ? ` You can make ${shares[index].callsLeft()} tool calls, so spend them on what the task needs most.` : ''}`,
 							deadline,
 							{ ...runtime, ...(shares[index] ? { budget: shares[index] } : {}) },
 							{
 								...(task.maxTurns ? { maxTurns: task.maxTurns } : {}),
+								chars,
 								report: (progress) => report(task.id, progress),
 							}
 						);

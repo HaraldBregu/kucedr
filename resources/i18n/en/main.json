@@ -4914,7 +4914,7 @@
 			"patch": "Applies a structured patch to one or more files.",
 			"bash": "Runs a shell command in the workspace.",
 			"process": "Inspects, waits for, or stops managed processes.",
-			"subagent": "Starts up to three subagents for focused tasks.",
+			"subagent": "Starts up to nine subagents for focused tasks.",
 			"fetch_web_page": "Retrieves and reads a web page by URL.",
 			"use_web_browser": "Controls a browser to navigate and interact with websites.",
 			"media": "Generates images, videos, music and sound effects from instructions.",

@@ -14,14 +14,14 @@ Give each part of a job to the right helper, with everything it needs, and bring
 
 | Work | Helper |
 |---|---|
-| Reading, searching or comparing many files; research that produces lots of output | `subagent` (one to three tasks) |
+| Reading, searching or comparing many files; research that produces lots of output | `subagent` (one to nine tasks) |
 | A check that should run again later or on a schedule | `task` (action `create`) (saved disabled; the user turns it on) |
 | A small edit, a single file, a quick read | Do it yourself |
 
 ## Subagents
 
 - They see nothing of this chat. Each `task` must state the objective, the paths, what is already known and the exact output wanted ("a list of file:line with one sentence each").
-- One subagent gets your tools except spawning more; two or three run at the same time with read-only tools. Tools that need approval are unavailable to all of them.
+- One subagent gets your tools except spawning more; two or more run at the same time with read-only tools. Tools that need approval are unavailable to all of them.
 - Give tasks stable `id`s; results come back in the same order, and one failure does not cancel the rest.
 
 ## Bring it back

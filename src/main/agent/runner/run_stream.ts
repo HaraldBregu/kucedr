@@ -721,11 +721,6 @@ async function* loop(
 				addToolResults(session, turn.toolCalls);
 				if (budgetExceeded) {
 					budget.exhausted = true;
-					if (input.agentId === 'subagent') {
-						session.stopReason = stopReason;
-						yield { type: 'run_finished', result: toResult(session, 'success') };
-						return;
-					}
 					budget.allowSynthesis();
 				}
 				finalization = { instruction, stopReason };
@@ -842,18 +837,14 @@ async function* loop(
 				!warned &&
 				last &&
 				typeof last.content === 'string' &&
-				(budget.callsLeft() <= 10 || session.maxTurns - session.numTurns <= 5)
+				(budget.callsLeft() <= Math.min(10, Math.floor((budget.limits.calls ?? 100) / 4)) ||
+					session.maxTurns - session.numTurns <= 5)
 			) {
 				warned = true;
 				last.content += `\n\n[This run ends in ${Math.max(budget.callsLeft(), 0)} tool calls or ${session.maxTurns - session.numTurns} turns, whichever comes first. Stop gathering and finish now: write what must be saved, then answer.]`;
 			}
 			if (!recovered) addToolResults(session, turn.toolCalls);
 			if (budget.exhausted) {
-				if (input.agentId === 'subagent') {
-					session.stopReason = 'budget_exhausted';
-					yield { type: 'run_finished', result: toResult(session, 'success') };
-					return;
-				}
 				budget.allowSynthesis();
 				finalization = {
 					instruction: 'Execution budget exhausted. Explain the available results and limitations.',

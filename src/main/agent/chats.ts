@@ -156,8 +156,8 @@ export interface RunPlan {
 export abstract class Chats<T extends RunOptions = RunOptions> {
 	protected readonly runs = createRunRegistry<T>();
 	protected readonly scheduler: AgentRunScheduler;
-	private readonly providerLimiter = new KeyedLimiter(3);
-	private readonly subagentLimiter = new KeyedLimiter(3);
+	private readonly providerLimiter = new KeyedLimiter(9);
+	private readonly subagentLimiter = new KeyedLimiter(9);
 	// ponytail: kept in memory per chat, so undo history is lost on restart; persist it if that matters
 	private readonly histories = new Map<string, FileHistory>();
 	private readonly compactionFailed = new Set<string>();

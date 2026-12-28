@@ -3,6 +3,8 @@ import type { SessionUsage, Tool } from '../types';
 import { phrase } from '../../phrase';
 
 export class ModelCallRefused extends Error {}
+// Refused only while other calls of the run hold their reservations: it can go once one of them settles.
+export class ModelCallBusy extends ModelCallRefused {}
 
 export class ExecutionBudget {
 	readonly usage = { inputTokens: 0, outputTokens: 0 };
@@ -17,6 +19,7 @@ export class ExecutionBudget {
 	private reservedTokens = 0;
 	private reservedMicros = 0;
 	private synthesisOnly = false;
+	private readonly waiting = new Set<() => void>();
 	exhausted = false;
 
 	constructor(
@@ -114,10 +117,30 @@ export class ExecutionBudget {
 		this.owner?.observeOutput(counted);
 	}
 
+	// Calls still running are left out: they make a call wait for them, not ask for less.
 	left(inputTokens: number): number {
 		if (this.owner) return this.owner.left(inputTokens);
 		const { inputTokens: read, outputTokens: written } = this.usage;
-		return (this.limits.tokens ?? Number.POSITIVE_INFINITY) - read - written - this.estimatedTokens - this.reservedTokens - Math.ceil(inputTokens);
+		return (this.limits.tokens ?? Number.POSITIVE_INFINITY) - read - written - this.estimatedTokens - Math.ceil(inputTokens);
+	}
+
+	// Ends when a call of the run settles, so one refused only for the calls still running can try again.
+	settled(signal: AbortSignal): Promise<void> {
+		if (this.owner) return this.owner.settled(signal);
+		if (signal.aborted) return Promise.reject(signal.reason);
+		return new Promise((resolve, reject) => {
+			const done = (): void => {
+				this.waiting.delete(done);
+				signal.removeEventListener('abort', stop);
+				resolve();
+			};
+			const stop = (): void => {
+				this.waiting.delete(done);
+				reject(signal.reason);
+			};
+			this.waiting.add(done);
+			signal.addEventListener('abort', stop, { once: true });
+		});
 	}
 
 	reserveModel(
@@ -131,24 +154,24 @@ export class ExecutionBudget {
 			return this.owner.reserveModel(inputTokens, outputTokens, micros);
 		}
 		const allowance = this.limits.micros?.();
-		if (
-			allowance !== undefined &&
-			(this.unknownCost || this.costMicros + this.reservedMicros + (micros ?? 0) > allowance)
-		) {
+		if (allowance !== undefined && (this.unknownCost || this.costMicros + (micros ?? 0) > allowance)) {
 			this.exhausted = true;
 			this.monthStopped = true;
 			throw new Error(phrase('monthCeilingReached'));
 		}
 		const reservation = Math.ceil(inputTokens + outputTokens);
 		const consumed = this.usage.inputTokens + this.usage.outputTokens + this.estimatedTokens;
-		if (
-			(this.exhausted && !this.synthesisOnly) ||
-			consumed + this.reservedTokens + reservation >
-				(this.limits.tokens ?? Number.POSITIVE_INFINITY)
-		) {
+		const tokens = this.limits.tokens ?? Number.POSITIVE_INFINITY;
+		if ((this.exhausted && !this.synthesisOnly) || consumed + reservation > tokens) {
 			this.exhausted = true;
 			throw new ModelCallRefused('Execution token budget exhausted before model invocation.');
 		}
+		// What is spent leaves room; only the calls still running fill it, so this one waits instead of ending the run.
+		if (
+			consumed + this.reservedTokens + reservation > tokens ||
+			(allowance !== undefined && this.costMicros + this.reservedMicros + (micros ?? 0) > allowance)
+		)
+			throw new ModelCallBusy('Waiting for running model calls to settle.');
 		this.reservedTokens += reservation;
 		const charge = this.charge(micros);
 		let settled = false;
@@ -169,6 +192,7 @@ export class ExecutionBudget {
 				(this.limits.tokens ?? Number.POSITIVE_INFINITY)
 			)
 				this.exhausted = true;
+			for (const done of [...this.waiting]) done();
 		};
 	}
 

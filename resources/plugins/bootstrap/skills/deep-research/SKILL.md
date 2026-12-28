@@ -32,12 +32,12 @@ Show the list to the user in one short message and proceed without waiting, unle
 
 ## Step 3: Fan out with subagents
 
-Call `subagent` with two or three tasks per call so they run concurrently; repeat the call for the remaining sub-questions. Facts that shape the prompts:
+Send every sub-question as a task of one `subagent` call (up to nine) so they all run concurrently. Facts that shape the prompts:
 
 - A subagent starts with an empty context. It does not see this skill, the conversation, or earlier results. Everything it needs must be in its `task` text.
-- Two or three tasks in one call run in parallel with read-only tools, which include `search_web`, `fetch_web_page` and `read`. They cannot write files or run commands.
+- Two or more tasks in one call run in parallel with read-only tools, which include `search_web`, `fetch_web_page` and `read`. They cannot write files or run commands.
 - A subagent cannot spawn its own subagents, and cannot ask the user anything.
-- Each returns one summary of at most 12,000 characters. Ask for a compact, structured answer.
+- Each returns one summary of at most 12,000 characters, less with more than three tasks (4,000 each with nine). Ask for a compact, structured answer.
 - One failed task does not cancel the others. Check each result's `status`; re-run a `failed` or `exhausted` task once with a narrower scope, then cover it yourself.
 
 Give each task a stable `id` (for example `q1-market-size`) and a `task` built from this template, with every bracket filled in:

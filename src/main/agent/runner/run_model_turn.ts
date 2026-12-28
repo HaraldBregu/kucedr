@@ -11,7 +11,7 @@ import { modelInputLimit, MODEL_CONTEXT_SAFETY_TOKENS } from './run_model_input_
 import { fitModelContext } from './run_model_context_budget';
 import type { KeyedLimiter } from '../limiter';
 import type { ChatRunBudget } from '../execution/chat_budget';
-import type { ExecutionBudget } from '../execution/budget';
+import { ModelCallBusy, type ExecutionBudget } from '../execution/budget';
 import { retryAfterMs } from './run_retry_after';
 import { resolveContextWindow } from '../../models/context';
 import { liveModelLimits } from '../../models/live';
@@ -140,17 +140,14 @@ export async function* runModelTurn(
 		let usage: ModelTurn['usage'];
 		const providerItems: MessageContentBlock[] = [];
 		const pending = new Map<string, { name: string; argsText: string; masked?: string }>();
-		const left = budget?.left(context.estimatedTokens) ?? Number.POSITIVE_INFINITY;
-		const outputTokens = chatBudget
-			? yield* chatBudget.beforeCall(context.estimatedTokens, maxTokens, signal)
-			: left < DEFAULT_MODEL_OUTPUT_TOKENS
-				? maxTokens
-				: Math.min(maxTokens, left);
+		const asked = chatBudget ? yield* chatBudget.beforeCall(context.estimatedTokens, maxTokens, signal) : undefined;
 		let invoked = false;
 		const lease = providerLimiter
 			? await providerLimiter.acquire(provider.id.trim().toLowerCase(), signal)
 			: undefined;
 		let retryDelay: number | undefined;
+		let busy = false;
+		let refused = false;
 		let overflow: LlmContextOverflowError | undefined;
 		let settleUsage: ((usage?: import('../types').SessionUsage, cost?: number) => void) | undefined;
 		if (lease) {
@@ -161,6 +158,10 @@ export async function* runModelTurn(
 				attempt,
 			};
 		}
+		// Sized only once the call may go, so what sibling subagents spent while it waited is counted.
+		const left = budget?.left(context.estimatedTokens) ?? Number.POSITIVE_INFINITY;
+		const outputTokens =
+			asked ?? (left < DEFAULT_MODEL_OUTPUT_TOKENS ? maxTokens : Math.min(maxTokens, left));
 
 		try {
 			signal.throwIfAborted();
@@ -321,8 +322,12 @@ export async function* runModelTurn(
 			}
 			return turn;
 		} catch (error) {
-			if (signal.aborted || budget?.exhausted || visibleOutput || attempt >= maxRetries) throw error;
-			if (compactHistory && error instanceof LlmContextOverflowError) overflow = error;
+			// A call the provider turned away for load was not billed, so its reservation is given back unspent.
+			const status = (error as { status?: unknown } | undefined)?.status;
+			refused = !visibleOutput && (status === 429 || status === 529);
+			if (error instanceof ModelCallBusy && !signal.aborted) busy = true;
+			else if (signal.aborted || budget?.exhausted || visibleOutput || attempt >= maxRetries) throw error;
+			else if (compactHistory && error instanceof LlmContextOverflowError) overflow = error;
 			else if (error instanceof LlmContextOverflowError || !isTransientModelError(error)) throw error;
 			else retryDelay = retryAfterMs(error) ?? 1_000 * 4 ** attempt * (0.75 + Math.random() / 2);
 		} finally {
@@ -332,11 +337,19 @@ export async function* runModelTurn(
 							inputTokens: usage.context?.inputTokens ?? usage.inputTokens ?? 0,
 							outputTokens: usage.context?.outputTokens ?? usage.outputTokens ?? 0,
 						}
-					: undefined,
-				free || usage?.local ? 0 : usage?.costMicros
+					: refused
+						? { inputTokens: 0, outputTokens: 0 }
+						: undefined,
+				free || usage?.local || refused ? 0 : usage?.costMicros
 			);
 			if (invoked && visibleOutput) chatBudget?.record(context.estimatedTokens + outputTokens);
 			lease?.release();
+		}
+		// Sibling subagents' calls fill the run's token room for now: wait for one to settle, without using up a retry.
+		if (busy) {
+			await budget?.settled(signal);
+			attempt -= 1;
+			continue;
 		}
 		if (overflow) {
 			const compacted = await compactHistory?.();
