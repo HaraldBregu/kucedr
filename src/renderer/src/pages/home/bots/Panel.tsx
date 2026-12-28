@@ -212,7 +212,7 @@ export const BotPanel = memo(function BotPanel({
 					aria-pressed={isSelected ? true : undefined}
 					className={cn(
 						SPLIT_ITEM_CLASS,
-						'h-7 min-w-0 flex-1 px-3 text-sidebar-foreground/70 group-hover/item:bg-sidebar-accent [&_svg]:size-4',
+						'h-7 min-w-0 flex-1 px-3 text-sidebar-foreground/70 group-hover/item:bg-sidebar-accent [&_svg]:size-3.5',
 						current && SPLIT_ITEM_ACTIVE_CLASS,
 						isSelected && 'bg-sidebar-accent text-sidebar-accent-foreground ring-1 ring-inset ring-sidebar-ring'
 					)}
@@ -259,7 +259,7 @@ export const BotPanel = memo(function BotPanel({
 				<div className="absolute right-1 flex bg-sidebar-accent opacity-0 group-hover/item:opacity-100 focus-within:opacity-100 before:pointer-events-none before:absolute before:inset-y-0 before:right-full before:w-6 before:bg-linear-to-l before:from-sidebar-accent before:to-transparent">
 					{pausable(item) && <PauseToggle bot={bot.id} session={item.id} paused={item.paused} onError={setError} variant="ghost" size="icon-xs" />}
 					<Button type="button" variant="ghost" size="icon-xs" aria-label={t('common.more', 'More')} onClick={menu}>
-						<MoreVertical className="size-4.5" />
+						<MoreVertical className="size-3.5" />
 					</Button>
 				</div>
 			</li>
