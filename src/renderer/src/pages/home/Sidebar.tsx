@@ -581,39 +581,44 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 								{ id: 'export:html', label: t('settings.chatHistory.exportHtml'), enabled: !session.runStatus },
 								{ id: 'export:pdf', label: t('settings.chatHistory.exportPdf'), enabled: !session.runStatus },
 							]),
-					{ id: 'pin', label: allPinned ? t('common.unpin', 'Unpin') : t('common.pin', 'Pin') },
-					{ type: 'separator' as const },
-					...(moveCategories.length > 1
-						? [
-								{
-									type: 'submenu' as const,
-									label: t('settings.chatHistory.moveToCategory', 'Move to category'),
-									items: moveCategories.map((category) => ({ id: `move:${category.id}`, label: category.name })),
-								},
-							]
-						: moveCategories.map((category) => ({
-								id: `move:${category.id}`,
-								label: t('settings.chatHistory.moveTo', { name: category.name, defaultValue: 'Move to {{name}}' }),
-							}))),
-					...(targets.some((item) => categoryIds.has(assignments[item.id]))
-						? [{ id: 'uncategorize', label: t('settings.chatHistory.removeFromCategory', 'Remove from category') }]
-						: []),
-					{ id: 'new-category', label: t('settings.chatHistory.moveToNewCategory', 'Move to new category') },
-					...(otherWorkspaces.length > 1
-						? [
+					// The channel keeps its chat in the workspace it chose and outside pins and categories.
+					...(targets.some((item) => item.channel)
+						? []
+						: [
+								{ id: 'pin', label: allPinned ? t('common.unpin', 'Unpin') : t('common.pin', 'Pin') },
 								{ type: 'separator' as const },
-								{
-									type: 'submenu' as const,
-									label: t('spaces.moveToWorkspace', 'Move to workspace'),
-									items: otherWorkspaces.map((workspace) => ({
-										id: `workspace:${workspace.id}`,
-										label: workspace.id === DEFAULT_WORKSPACE ? t('spaces.personal') : workspace.name,
-									})),
-								},
-							]
-						: workspaceItems.length
-							? [{ type: 'separator' as const }, ...workspaceItems]
-							: []),
+								...(moveCategories.length > 1
+									? [
+											{
+												type: 'submenu' as const,
+												label: t('settings.chatHistory.moveToCategory', 'Move to category'),
+												items: moveCategories.map((category) => ({ id: `move:${category.id}`, label: category.name })),
+											},
+										]
+									: moveCategories.map((category) => ({
+											id: `move:${category.id}`,
+											label: t('settings.chatHistory.moveTo', { name: category.name, defaultValue: 'Move to {{name}}' }),
+										}))),
+								...(targets.some((item) => categoryIds.has(assignments[item.id]))
+									? [{ id: 'uncategorize', label: t('settings.chatHistory.removeFromCategory', 'Remove from category') }]
+									: []),
+								{ id: 'new-category', label: t('settings.chatHistory.moveToNewCategory', 'Move to new category') },
+								...(otherWorkspaces.length > 1
+									? [
+											{ type: 'separator' as const },
+											{
+												type: 'submenu' as const,
+												label: t('spaces.moveToWorkspace', 'Move to workspace'),
+												items: otherWorkspaces.map((workspace) => ({
+													id: `workspace:${workspace.id}`,
+													label: workspace.id === DEFAULT_WORKSPACE ? t('spaces.personal') : workspace.name,
+												})),
+											},
+										]
+									: workspaceItems.length
+										? [{ type: 'separator' as const }, ...workspaceItems]
+										: []),
+							]),
 					{ type: 'separator' as const },
 					{ id: 'archive', label: t('settings.chatHistory.archive') },
 					{ id: 'delete', label: t('common.delete', 'Delete') },
