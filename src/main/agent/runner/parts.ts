@@ -1,6 +1,7 @@
 import type { WorkspaceFile } from '../system';
 import type { Tool } from '../types';
 import type { ToolCallSecurityContext } from './run_tool_call';
+import type { AgentMediaModelSettings } from '../../../shared/agent_types';
 
 // What the agent behind a run brings to the run loop. The loop is the same for every agent and knows none of them: each gives its
 // own tools, what it has of the rest, its prompt and its approval rules.
