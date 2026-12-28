@@ -120,7 +120,8 @@ export class BotsIpc {
 			const workspace = currentWorkspace();
 			const bot = workspaceBots(workspace.id).find((item) => item.id === id);
 			if (!bot) throw new Error(phrase('botNotFound'));
-			if (bot.disabled) throw new Error(phrase('botDisabled'));
+			// A chat of its own still opens, so its settings can be reached; what is written there is refused.
+			if (bot.disabled && program) throw new Error(phrase('botDisabled'));
 			if (typeof sessionId !== 'string' || !isUuid(sessionId)) throw new Error('Invalid chat id.');
 			if (program && !terminalPrograms.some((name) => name === program)) throw new Error('Invalid terminal program.');
 			pendingBots.set(sessionId, id);
