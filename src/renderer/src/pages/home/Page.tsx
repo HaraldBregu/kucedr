@@ -70,6 +70,7 @@ import { Terminal } from './terminal/Terminal';
 import { ChatOutline } from './Outline';
 import { ChatDetails } from './Details';
 import { BotPanel } from './bots/Panel';
+import { ChatPanel } from './panel/Panel';
 import { TasksPanel } from '@/pages/tasks/Panel';
 import { useStartedBot } from './bots/current';
 import { ChatAnonymous } from './Anonymous';
