@@ -534,7 +534,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 
 	const renderSession = (session: AgentSessionSummary, index: number, group: AgentSessionSummary[]): ReactElement => {
 		const title = session.title.trim() || t('settings.chatHistory.untitled');
-		const isActive = session.id === currentSessionId && pathname === '/home' && !openExtension;
+		const isActive = session.id === currentSessionId;
 		const isCompacting = compactingSessionId === session.id;
 		const isSelected = selectedIds.has(session.id);
 		const select = (event: React.MouseEvent): boolean => {
