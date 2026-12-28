@@ -61,9 +61,11 @@ The script runs in a utility process of its own, started when the channel is swi
 
 The Telegram plugin (`plugins/telegram` in the plugins registry) is the reference: long polling, no dependencies.
 
+The Discord plugin (`plugins/discord`) works the same way through direct messages, over Discord's gateway connection. It ignores `menu`: Discord shows a bot's "/" commands to everyone who writes to it, not to linked conversations only, so the commands are typed as text. Discord keeps nothing for a bot that is not connected, so what is written while the app is closed never arrives, and a message is never late.
+
 ## Not built
 
 - Opening these chats from Settings › Chat history.
 - Asking for an approval in the chat app, instead of running every call.
 - Voice notes, files, pictures, groups, formatted replies, a typing indicator.
-- Discord, WhatsApp, Signal, Slack.
+- WhatsApp, Signal, Slack.
