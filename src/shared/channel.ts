@@ -20,8 +20,9 @@ export interface ChannelSetting {
 
 /** A chat app that reaches the main agent, from `<plugin>/channels/manifest.json`. */
 export interface ChannelInfo {
-	/** The plugin's id. */
+	/** The plugin's id for its first channel, `<plugin>:<random>` for one added to it. */
 	readonly id: string;
+	readonly plugin: string;
 	readonly title: string;
 	readonly description: string;
 	readonly version: string;
