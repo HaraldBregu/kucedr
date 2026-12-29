@@ -4,10 +4,11 @@ import { cn } from '@/lib/utils';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 
 // A titled card of bot settings rows; the title folds it away, remembered by id. Dense: no card and no side padding, for the bots window sidebar.
-export function BotSection({ id, title, count, action, dense, bare, onContextMenu, children }: { readonly id: string; readonly title: ReactNode; readonly count?: number; readonly action?: ReactNode; readonly dense?: boolean; readonly bare?: boolean; readonly onContextMenu?: (event: MouseEvent) => void; readonly children: ReactNode }): ReactElement {
+// Closed: folded until first opened.
+export function BotSection({ id, title, count, action, dense, bare, closed, onContextMenu, children }: { readonly id: string; readonly title: ReactNode; readonly count?: number; readonly action?: ReactNode; readonly dense?: boolean; readonly bare?: boolean; readonly closed?: boolean; readonly onContextMenu?: (event: MouseEvent) => void; readonly children: ReactNode }): ReactElement {
 	return (
 		<Collapsible
-			defaultOpen={localStorage.getItem(`bot-section-${id}`) !== '0'}
+			defaultOpen={(localStorage.getItem(`bot-section-${id}`) ?? (closed ? '0' : '1')) !== '0'}
 			onOpenChange={(open) => localStorage.setItem(`bot-section-${id}`, open ? '1' : '0')}
 			render={<section className="flex flex-col" />}
 		>

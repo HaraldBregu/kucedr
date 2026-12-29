@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState, type ReactElement } from 'react';
+import { useEffect, useEffectEvent, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import i18next from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { X } from '@kucedr/icons';
@@ -15,6 +15,7 @@ import { Picker, type PickerGroup } from '@/pages/home/bots/Picker';
 import { useAgents } from '@/pages/home/bots/agents';
 import { mcpGroups } from '@/pages/home/bots/servers';
 import { BotRow } from '@/pages/home/bots/Row';
+import { BotSection } from '@/pages/home/bots/Section';
 import { BotTaskRow } from '@/pages/home/bots/Task';
 import { modelGroups, type ModelGroup } from '@/pages/home/groups';
 import { SettingsSection } from '@/pages/settings/components';
@@ -24,8 +25,8 @@ import { taskStart } from './start';
 import { taskTitle } from './title';
 
 // Every setting of a background task. A new one opens as a dialog with Save, as a new bot does; an existing one sits in its
-// page and saves itself 400 ms after each change.
-export default function TaskForm({ id, onClose }: { readonly id?: string; readonly onClose?: (id?: string) => void }): ReactElement {
+// page, each group folded until opened, and saves itself 400 ms after each change. Spent leads the ceilings on its page.
+export default function TaskForm({ id, spent, onClose }: { readonly id?: string; readonly spent?: ReactNode; readonly onClose?: (id?: string) => void }): ReactElement {
 	const { t } = useTranslation();
 	const [name, setName] = useState('');
 	const [task, setTask] = useState<BotTaskInput>({ text: '' });
@@ -172,9 +173,21 @@ export default function TaskForm({ id, onClose }: { readonly id?: string; readon
 		};
 
 	const ready = !loading && (!id || stored);
+	const group = (key: string, title: string, body: ReactNode, hideTitle = false): ReactElement =>
+		id ? (
+			<BotSection id={`task-${key}`} bare closed title={title}>
+				{body}
+			</BotSection>
+		) : (
+			<SettingsSection title={title} hideTitle={hideTitle}>
+				{body}
+			</SettingsSection>
+		);
 	const fields = ready && (
 		<>
-			<SettingsSection title={t('settings.cron.form.sectionTask', 'Task')} hideTitle={!id}>
+			{group(
+				'task',
+				t('settings.cron.form.sectionTask', 'Task'),
 				<div>
 					<BotRow title={t('settings.cron.form.name')}>
 						<Input
@@ -227,9 +240,12 @@ export default function TaskForm({ id, onClose }: { readonly id?: string; readon
 							)}
 						</div>
 					</BotRow>
-				</div>
-			</SettingsSection>
-			<SettingsSection title={t('settings.cron.form.sectionTools', 'Skills and tools')}>
+				</div>,
+				true
+			)}
+			{group(
+				'tools',
+				t('settings.cron.form.sectionTools', 'Skills and tools'),
 				<div>
 					<BotRow title={t('settings.cron.form.skills')} hint={t('settings.cron.form.skillsDescription')}>
 						<Picker
@@ -271,9 +287,12 @@ export default function TaskForm({ id, onClose }: { readonly id?: string; readon
 						</BotRow>
 					)}
 				</div>
-			</SettingsSection>
-			<SettingsSection title={t('settings.cron.ceilings.title')}>
+			)}
+			{group(
+				'ceilings',
+				t('settings.cron.ceilings.title'),
 				<div>
+					{spent}
 					<BotRow title={t('settings.cron.ceilings.runTokensLabel')} hint={t('settings.cron.ceilings.runTokensHint')}>
 						<Input
 							aria-label={t('settings.cron.ceilings.runTokensLabel')}
@@ -297,7 +316,7 @@ export default function TaskForm({ id, onClose }: { readonly id?: string; readon
 						/>
 					</BotRow>
 				</div>
-			</SettingsSection>
+			)}
 		</>
 	);
 	const problem = error && (

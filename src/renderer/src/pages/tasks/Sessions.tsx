@@ -5,9 +5,9 @@ import type { AgentSessionSummary } from '@shared/agent_types';
 import type { Task } from '@/hooks/tasks';
 import { cn } from '@/lib/utils';
 import { BotRow } from '@/pages/home/bots/Row';
-import { SettingsSection } from '@/pages/settings/components';
+import { BotSection } from '@/pages/home/bots/Section';
 
-// The sessions a picked task's runs made, newest first, among its settings; a click opens one on the right.
+// The sessions a picked task's runs made, newest first, in a section that folds; a click opens one on the right.
 export function TaskSessions({
 	task,
 	open,
@@ -29,7 +29,7 @@ export function TaskSessions({
 
 	const runs = new Map((task.runs ?? []).flatMap((run) => (run.sessionId ? [[run.sessionId, run] as const] : [])));
 	return (
-		<SettingsSection title={t('settings.cron.history.title')}>
+		<BotSection id="task-sessions" bare count={history.length} title={t('settings.cron.history.title')}>
 			{/* ponytail: a scrolling box, not paging; page it if tasks keep thousands of sessions */}
 			<div className="max-h-80 overflow-y-auto">
 				{history.length === 0 ? (
@@ -60,6 +60,6 @@ export function TaskSessions({
 					})
 				)}
 			</div>
-		</SettingsSection>
+		</BotSection>
 	);
 }
