@@ -8,7 +8,6 @@ import { useWhole } from '@/hooks/whole';
 import type { BotAvatar } from '@shared/bot';
 import type { HomeChatMessage } from './context/state';
 import { AssistantMessage } from './components/AssistantMessage';
-import { Fold } from './components/Fold';
 import { markdownComponents } from './components/markdown';
 import { Turn } from './components/Turn';
 
@@ -46,7 +45,7 @@ export const Messages = memo(function Messages({
 	// The bot the chat belongs to, shown on its replies.
 	readonly bot?: { readonly name: string; readonly avatar: BotAvatar };
 	readonly all?: boolean;
-	// Long messages fold to their first lines, each with a button that shows it whole.
+	// The user's long messages fold to their first lines, each with a button that shows it whole.
 	readonly fold?: boolean;
 }): ReactElement {
 	const last = Math.max(0, messages.length - BATCH);
@@ -103,20 +102,14 @@ export const Messages = memo(function Messages({
 				const groupedAssistantClassName = showAssistantHeader ? undefined : '-mt-5';
 
 				if (message.role === 'user') {
-					const turn = (
+					return (
 						<Turn
 							key={message.id}
 							message={message}
 							canEdit={!isLoading && !voiceMode && !readOnly && !coding}
+							fold={fold}
 							onEdit={edit}
 						/>
-					);
-					return fold ? (
-						<Fold key={message.id} end>
-							{turn}
-						</Fold>
-					) : (
-						turn
 					);
 				}
 
@@ -140,7 +133,7 @@ export const Messages = memo(function Messages({
 					);
 				}
 
-				const reply = (
+				return (
 					<AssistantMessage
 						sessionId={sessionId}
 						key={message.id}
@@ -148,20 +141,13 @@ export const Messages = memo(function Messages({
 						isStreaming={isLoading && message.id === activeAgentId}
 						showHeader={showAssistantHeader}
 						bot={bot}
-						className={fold ? undefined : groupedAssistantClassName}
+						className={groupedAssistantClassName}
 						onReply={readOnly ? undefined : onReply}
 						canRegenerate={!isLoading && !voiceMode}
 						onRegenerate={!readOnly && firstUser >= 0 && firstUser < index && (!coding || (message.state === 'error' && index === messages.length - 1)) ? regenerate : undefined}
 						canAct={index === messages.length - 1 && message.state === 'completed' && !isLoading}
 						onContinue={readOnly ? undefined : onContinue}
 					/>
-				);
-				return fold ? (
-					<Fold key={message.id} className={groupedAssistantClassName}>
-						{reply}
-					</Fold>
-				) : (
-					reply
 				);
 			})}
 		</>

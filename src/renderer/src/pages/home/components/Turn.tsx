@@ -6,10 +6,12 @@ import { UserMessage } from './UserMessage';
 export const Turn = memo(function Turn({
 	message,
 	canEdit,
+	fold,
 	onEdit,
 }: {
 	readonly message: Message;
 	readonly canEdit: boolean;
+	readonly fold?: boolean;
 	readonly onEdit: (messageId: string, content: string) => Promise<boolean>;
 }): ReactElement {
 	const { t } = useTranslation();
@@ -27,6 +29,7 @@ export const Turn = memo(function Turn({
 				followUp={message.followUp}
 				createdAtMs={message.createdAtMs}
 				canEdit={canEdit}
+				fold={fold}
 				onEdit={(content) => onEdit(message.id, content)}
 			/>
 		</div>

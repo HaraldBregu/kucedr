@@ -1,6 +1,7 @@
 import { useState, type FormEvent, type ReactElement } from 'react';
 import {
 	ArrowUp,
+	ChevronDown,
 	Copy,
 	CornerDownRight,
 	Pencil,
@@ -11,8 +12,10 @@ import { Button } from '@/components/ui/button';
 import { Markdown } from '@/components/prompt-kit/markdown';
 import { Message, MessageActions } from '@/components/prompt-kit/message';
 import { Textarea } from '@/components/ui/textarea';
+import { cn } from '@/lib/utils';
 import type { UserAttachment } from '../context/state';
 import { Attachments } from './Attachments';
+import { useFold } from './fold';
 import { Hidden } from './Hidden';
 import { userMarkdownComponents } from './markdown';
 import { messageTime } from './time';
@@ -23,6 +26,7 @@ export function UserMessage({
 	followUp = false,
 	createdAtMs,
 	canEdit = true,
+	fold = false,
 	onEdit,
 }: {
 	readonly content: string;
@@ -30,14 +34,19 @@ export function UserMessage({
 	readonly followUp?: boolean;
 	readonly createdAtMs?: number;
 	readonly canEdit?: boolean;
+	// A long message folds to its first lines inside its bubble, with a button that shows it whole.
+	readonly fold?: boolean;
 	readonly onEdit?: (content: string) => Promise<boolean>;
 }): ReactElement | null {
 	const [isEditing, setIsEditing] = useState(false);
 	const [isSaving, setIsSaving] = useState(false);
 	const [draft, setDraft] = useState(content);
 	const [editError, setEditError] = useState<string | null>(null);
+	const [open, setOpen] = useState(false);
+	const [text, long] = useFold(fold);
 	const { t } = useTranslation();
 	if (!content.trim() && attachments.length === 0) return null;
+	const folded = fold && long && !open;
 
 	const copyMessage = (): void => {
 		void (async () => {
@@ -151,13 +160,23 @@ export function UserMessage({
 						data-slot="user-message-content"
 						className="relative min-w-0 w-fit max-w-full overflow-hidden rounded-[18px] rounded-br-sm bg-primary"
 					>
-						<Markdown
-							className="min-w-0 max-w-full break-words px-[1em] py-[0.55em] text-(length:--chat-text-size) font-medium leading-[1.55] text-primary-foreground [overflow-wrap:anywhere] selection:bg-primary-foreground selection:text-primary"
-							components={userMarkdownComponents}
-						>
-							{content}
-						</Markdown>
+						<div className={cn(folded && 'max-h-40 overflow-hidden mask-b-from-40%')}>
+							<div ref={text}>
+								<Markdown
+									className="min-w-0 max-w-full break-words px-[1em] py-[0.55em] text-(length:--chat-text-size) font-medium leading-[1.55] text-primary-foreground [overflow-wrap:anywhere] selection:bg-primary-foreground selection:text-primary"
+									components={userMarkdownComponents}
+								>
+									{content}
+								</Markdown>
+							</div>
+						</div>
 					</div>
+				) : null}
+				{fold && long && !isEditing ? (
+					<Button type="button" variant="ghost" size="sm" className="text-muted-foreground" aria-expanded={open} onClick={() => setOpen(!open)}>
+						{open ? t('chat.message.showLess', 'Show less') : t('chat.message.showMore', 'Show more')}
+						<ChevronDown className={cn('transition-transform', open && 'rotate-180')} aria-hidden="true" />
+					</Button>
 				) : null}
 				{!isEditing ? (
 					<MessageActions className="gap-1">
