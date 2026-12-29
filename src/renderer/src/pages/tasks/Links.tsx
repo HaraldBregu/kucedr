@@ -7,7 +7,7 @@ import { ResizableHandle, ResizablePanel } from '@/components/ui/resizable';
 import type { ChatLink } from '@/pages/home/components/links';
 import { ChatLinks } from '@/pages/home/panel/Links';
 
-// The details of an open task session, in a resizable container of its own as the chat sidebar is: the workspace items
+// The details of an open task session, in a resizable container of its own that looks as the session's does: the workspace items
 // and links it names, each opened with a click.
 export function TaskLinks({
 	links,

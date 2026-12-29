@@ -357,6 +357,7 @@ function PageContent(): ReactElement {
 	const [historyList, setHistoryList] = useState<HTMLDivElement | null>(null);
 	const [historyTitle, setHistoryTitle] = useState<HTMLDivElement | null>(null);
 	// A task page has a container on the right only for the session open; a channel page always shows its chat there.
+	// Beside it, or beside a document or the browser, the page's settings keep a narrow width of their own.
 	const historySide = Boolean(channelRoute ?? taskRoute?.sessionId);
 	const [openExtension, setOpenExtension] = useState<OpenExtension | null>(
 		(location.state as { openExtension?: OpenExtension } | null)?.openExtension ?? null
@@ -681,8 +682,8 @@ function PageContent(): ReactElement {
 	}, [taskPage, setDoc]);
 	const browserSide = browserHere && !browserCovers;
 	const panelIds = useMemo(
-		() => ['home-chat', ...(panelOpen ? ['home-chat-panel'] : []), ...(taskLinksShown ? ['home-task-links'] : []), ...(docShown ? ['home-chat-doc'] : []), ...(browserSide ? ['home-browser'] : [])],
-		[panelOpen, taskLinksShown, docShown, browserSide]
+		() => ['home-chat', ...(historySide ? ['home-history'] : []), ...(panelOpen ? ['home-chat-panel'] : []), ...(taskLinksShown ? ['home-task-links'] : []), ...(docShown ? ['home-chat-doc'] : []), ...(browserSide ? ['home-browser'] : [])],
+		[historySide, panelOpen, taskLinksShown, docShown, browserSide]
 	);
 	const browserLayout = useDefaultLayout({ id: 'home-browser', onlySaveAfterUserInteractions: true, panelIds });
 	const sourcesPopoverButton = sources && links.length > 0 && !(agent.bot ?? startedBot) ? (
@@ -716,7 +717,12 @@ function PageContent(): ReactElement {
 	return (
 		<PageContainer className="overflow-hidden text-foreground">
 			<ResizablePanelGroup orientation="horizontal" defaultLayout={browserLayout.defaultLayout} onLayoutChanged={browserLayout.onLayoutChanged}>
-			<ResizablePanel id="home-chat" minSize={historyOpen ? appSidebar + (historySide ? 640 : 400) : browserSide ? 600 : 0} className="min-w-0">
+			<ResizablePanel
+				id="home-chat"
+				minSize={historyOpen ? appSidebar + 400 : browserSide ? 600 : 0}
+				maxSize={historyOpen && (historySide || docShown || browserSide) ? appSidebar + 400 : undefined}
+				className="min-w-0"
+			>
 			<ResizablePanelGroup orientation="horizontal" className="min-w-0">
 			<ResizablePanel id="home-main" minSize={historyOpen ? appSidebar + 400 : 0} className="min-w-0">
 			<Split
@@ -884,6 +890,8 @@ function PageContent(): ReactElement {
 			</Split>
 			</ResizablePanel>
 			{!pageOpen && !browserCovers && <BotPanel botId={(agent.bot ?? startedBot)?.id} fold={shellFull} />}
+			</ResizablePanelGroup>
+			</ResizablePanel>
 			{taskRoute?.taskId && (
 				<TasksPanel
 					list={historyList}
@@ -900,8 +908,6 @@ function PageContent(): ReactElement {
 					picked={decodeURIComponent(channelRoute.channelId)}
 				/>
 			)}
-			</ResizablePanelGroup>
-			</ResizablePanel>
 			{panelShown && (
 				<ChatPanel
 					links={links}
