@@ -107,7 +107,7 @@ export async function receive(channelId: string, raw: unknown, io: ChannelIo, no
 		return;
 	}
 	if (text === '/help') {
-		io.send(conversation.id, [hello(channelId), ...channelCommands().map((item) => `/${item.command}: ${item.description}`)].join('\n'), messageId);
+		io.send(conversation.id, [hello(channelId), ...channelCommands(channelId).map((item) => `/${item.command}: ${item.description}`)].join('\n'), messageId);
 		return;
 	}
 	if (text === '/stop') {
