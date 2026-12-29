@@ -103,7 +103,7 @@ export async function receive(channelId: string, raw: unknown, io: ChannelIo, no
 				delete next.workspace;
 				delete next.cases;
 			});
-		io.send(conversation.id, text === '/new' ? phrase('channelNewChat') : hello(channelId), messageId);
+		io.send(conversation.id, text === '/new' ? phrase(record.plugin ? 'channelStartedChat' : 'channelNewChat') : hello(channelId), messageId);
 		return;
 	}
 	if (text === '/help') {
