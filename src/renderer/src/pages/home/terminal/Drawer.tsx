@@ -38,6 +38,7 @@ export function Drawer({
 	cwd,
 	open,
 	adds,
+	menus,
 	onShow,
 	onClose,
 	onEmpty,
@@ -48,6 +49,8 @@ export function Drawer({
 	readonly open: boolean;
 	// How many new terminals were asked for from outside, each added as the count goes up.
 	readonly adds: number;
+	// How many times the sidebar asked for the terminals' menu, which opens as the count goes up.
+	readonly menus: number;
 	// Shows the drawer.
 	readonly onShow: () => void;
 	// Hides the drawer, its terminals running on.
@@ -221,6 +224,47 @@ export function Drawer({
 			.shells()
 			.then((names) => choose(names.map((name) => ({ label: name, run: () => add(name) }))))
 			.catch(() => undefined);
+	// The sidebar section's menu: a new terminal, on the user's shell or another, or all of them killed.
+	const section = useEffectEvent(
+		(): void =>
+			void window.terminalAPI
+				.shells()
+				.catch((): string[] => [])
+				.then((names) =>
+					choose([
+						{
+							label: t('terminal.new', 'New Terminal'),
+							run: () => {
+								onShow();
+								add();
+							},
+						},
+						...(names.length
+							? [
+									{
+										label: t('terminal.newWith', 'New Terminal on Another Shell'),
+										items: names.map((name) => ({
+											label: name,
+											run: () => {
+												onShow();
+												add(name);
+											},
+										})),
+									},
+								]
+							: []),
+						'separator',
+						{ label: t('terminal.killAll', 'Kill All Terminals'), run: killAll },
+					])
+				)
+				.catch(() => undefined)
+	);
+	const asked = useRef(menus);
+	useEffect(() => {
+		if (menus === asked.current) return;
+		asked.current = menus;
+		section();
+	}, [menus]);
 	const small = 'size-8 rounded-full text-muted-foreground dark:hover:bg-accent';
 
 	return (

@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useState, type ReactElement, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { DEFAULT_WORKSPACE } from '@shared/workspaces_types';
 import { useSpaces } from '@/spaces/context';
 import { scoped } from '@/spaces/scoped';
+import { choose } from '../browser/choose';
 import { stored } from '../stored';
 import { Drawer } from './Drawer';
 import { holder } from './holder';
@@ -15,6 +17,7 @@ import { APP_EVENTS } from '@/lib/events';
 // are open is kept, so a reloaded or restarted app opens them again.
 // ponytail: a removed workspace's drawer runs until the window closes.
 export function Shells({ children }: { readonly children: ReactNode }): ReactElement {
+	const { t } = useTranslation();
 	const { current, workspaces } = useSpaces();
 	const navigate = useNavigate();
 	const [open, setOpenAll] = useState(() => stored<Record<string, boolean>>('terminal-open', {}, DEFAULT_WORKSPACE));
@@ -45,7 +48,14 @@ export function Shells({ children }: { readonly children: ReactNode }): ReactEle
 		else start();
 		show();
 	}, [started, current, start, show]);
-	const value = useMemo(() => ({ open: Boolean(open[current]), setOpen, start, add }), [open, current, setOpen, start, add]);
+	// The menus asked for of each workspace's drawer that runs; with none running there is nothing to kill or split.
+	const [menus, setMenus] = useState<Record<string, number>>({});
+	const menu = useCallback((): void => {
+		if (started.includes(current)) setMenus((all) => ({ ...all, [current]: (all[current] ?? 0) + 1 }));
+		// ponytail: before a first terminal the menu offers one on the user's shell only, not on another.
+		else void choose([{ label: t('terminal.new', 'New Terminal'), run: add }]).catch(() => undefined);
+	}, [started, current, add, t]);
+	const value = useMemo(() => ({ open: Boolean(open[current]), setOpen, start, add, menu }), [open, current, setOpen, start, add, menu]);
 
 	return (
 		<ShellsContext.Provider value={value}>
@@ -57,6 +67,7 @@ export function Shells({ children }: { readonly children: ReactNode }): ReactEle
 						cwd={workspaces.find((space) => space.id === workspace)?.folder}
 						open={Boolean(open[workspace])}
 						adds={adds[workspace] ?? 0}
+						menus={menus[workspace] ?? 0}
 						onShow={show}
 						onClose={() => setOpenAll((all) => ({ ...all, [workspace]: false }))}
 						onEmpty={() => {

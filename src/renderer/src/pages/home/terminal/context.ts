@@ -8,9 +8,11 @@ interface ShellsValue {
 	readonly start: () => void;
 	// Opens the current workspace's drawer on a new terminal.
 	readonly add: () => void;
+	// Opens the menu of the current workspace's terminals at the pointer.
+	readonly menu: () => void;
 }
 
-export const ShellsContext = createContext<ShellsValue>({ open: false, setOpen: () => undefined, start: () => undefined, add: () => undefined });
+export const ShellsContext = createContext<ShellsValue>({ open: false, setOpen: () => undefined, start: () => undefined, add: () => undefined, menu: () => undefined });
 
 export function useShells(): ShellsValue {
 	return useContext(ShellsContext);

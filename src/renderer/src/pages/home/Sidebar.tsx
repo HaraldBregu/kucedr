@@ -45,6 +45,7 @@ import { APP_EVENTS } from '@/lib/events';
 import { useTasks } from '@/hooks/tasks';
 import { taskIcon } from '@/pages/tasks/icon';
 import { taskStart } from '@/pages/tasks/start';
+import { choose } from './browser/choose';
 import { useShells } from './terminal/context';
 import { slot } from './terminal/slot';
 
@@ -849,6 +850,25 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 			aria-label={t('navigationBar.backgroundTasks', 'Background tasks')}
 			aria-expanded={!collapsed.includes('tasks')}
 			onClick={() => setCollapsed((current) => (current.includes('tasks') ? current.filter((item) => item !== 'tasks') : [...current, 'tasks']))}
+			onKeyDown={(event: React.KeyboardEvent) => {
+				if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
+					event.preventDefault();
+					event.currentTarget.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true }));
+				}
+			}}
+			onContextMenu={(event) => {
+				event.preventDefault();
+				const running = tasks.filter((task) => task.running);
+				void choose([
+					{ label: t('settings.cron.form.newTitle'), run: () => setNewTask(true) },
+					'separator',
+					{
+						label: t('settings.cron.stopAll', 'Stop all running tasks'),
+						enabled: running.length > 0,
+						run: () => void Promise.all(running.map((task) => window.tasks.stop(task.id))).catch(() => undefined),
+					},
+				]).catch(() => undefined);
+			}}
 		>
 			<Avatar className="size-5.5 shrink-0 rounded-full">
 				<AvatarFallback className="rounded-full bg-transparent">
@@ -1004,45 +1024,6 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 					</>,
 					{ drop: null, sessions: recentSessions }
 				)}
-				<SidebarMenu>
-					<Collapsible open={!collapsed.includes('terminals')} render={<SidebarMenuItem className="relative" />}>
-						<SidebarMenuButton
-							type="button"
-							className="h-8 pl-2.5 pr-14 text-xs font-medium"
-							aria-label={t('terminal.sessions', 'Terminal sessions')}
-							aria-expanded={!collapsed.includes('terminals')}
-							onClick={() =>
-								setCollapsed((current) => (current.includes('terminals') ? current.filter((item) => item !== 'terminals') : [...current, 'terminals']))
-							}
-						>
-							<SquareTerminal className="size-3.5" />
-							<span className="truncate">{t('terminal.sessions', 'Terminal sessions')}</span>
-							<ChevronRight
-								className={cn('pointer-events-none absolute top-1.75 right-2.5 size-4.5 transition-transform', !collapsed.includes('terminals') && 'rotate-90')}
-							/>
-						</SidebarMenuButton>
-						<Tooltip>
-							<TooltipTrigger
-								render={
-									<Button
-										type="button"
-										variant="ghost"
-										size="icon-xs"
-										className="absolute top-1 right-7 text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground dark:hover:bg-sidebar-accent"
-										aria-label={t('terminal.new', 'New Terminal')}
-										onClick={shells.add}
-									>
-										<Plus className="size-3.5" />
-									</Button>
-								}
-							/>
-							<TooltipContent>{t('terminal.new', 'New Terminal')}</TooltipContent>
-						</Tooltip>
-						<CollapsibleContent>
-							<nav aria-label={t('terminal.sessions', 'Terminal sessions')} ref={holdTerminals} />
-						</CollapsibleContent>
-					</Collapsible>
-				</SidebarMenu>
 			</section>
 			<div className="shrink-0 p-2">
 				<SidebarMenu className="gap-1">
@@ -1089,6 +1070,62 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 								</nav>
 							</CollapsibleContent>
 						)}
+					</Collapsible>
+					{/* ponytail: no hover card on the folded sidebar, as the list's one element shows in one place. */}
+					<Collapsible open={!collapsed.includes('terminals')} render={<SidebarMenuItem className="relative" />}>
+						<SidebarMenuButton
+							type="button"
+							size="lg"
+							tooltip={t('terminal.sessions', 'Terminal sessions')}
+							className="h-9 py-1.5 pl-2.5 pr-16 text-sm group-data-[collapsible=icon]:justify-center"
+							aria-label={t('terminal.sessions', 'Terminal sessions')}
+							aria-expanded={!collapsed.includes('terminals')}
+							onClick={() =>
+								setCollapsed((current) => (current.includes('terminals') ? current.filter((item) => item !== 'terminals') : [...current, 'terminals']))
+							}
+					onKeyDown={(event: React.KeyboardEvent) => {
+						if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
+							event.preventDefault();
+							event.currentTarget.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true }));
+						}
+					}}
+							onContextMenu={(event) => {
+								event.preventDefault();
+								shells.menu();
+							}}
+						>
+							<Avatar className="size-5.5 shrink-0 rounded-full">
+								<AvatarFallback className="rounded-full bg-transparent">
+									<SquareTerminal className="size-4.5" />
+								</AvatarFallback>
+							</Avatar>
+							<span className="truncate group-data-[collapsible=icon]:hidden">{t('terminal.sessions', 'Terminal sessions')}</span>
+							<ChevronRight
+								className={cn('pointer-events-none absolute top-2.5 right-2.5 size-4.5 text-muted-foreground transition-transform group-data-[collapsible=icon]:hidden', !collapsed.includes('terminals') && 'rotate-90')}
+							/>
+						</SidebarMenuButton>
+						{!collapsed.includes('terminals') && (
+							<Tooltip>
+								<TooltipTrigger
+									render={
+										<Button
+											type="button"
+											variant="ghost"
+											size="icon-sm"
+											className="absolute top-1 right-7 text-muted-foreground group-data-[collapsible=icon]:hidden hover:bg-sidebar-accent hover:text-sidebar-accent-foreground dark:hover:bg-sidebar-accent"
+											aria-label={t('terminal.new', 'New Terminal')}
+											onClick={shells.add}
+										>
+											<Plus className="size-4.5" />
+										</Button>
+									}
+								/>
+								<TooltipContent>{t('terminal.new', 'New Terminal')}</TooltipContent>
+							</Tooltip>
+						)}
+						<CollapsibleContent className="group-data-[collapsible=icon]:hidden">
+							<nav aria-label={t('terminal.sessions', 'Terminal sessions')} className="has-[li]:pt-1" ref={holdTerminals} />
+						</CollapsibleContent>
 					</Collapsible>
 				</SidebarMenu>
 				<Bots />

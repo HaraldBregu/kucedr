@@ -1140,6 +1140,7 @@
 			"inputSchema": "Schema di input"
 		},
 		"cron": {
+			"stopAll": "Ferma tutti i task in esecuzione",
 			"spend": {
 				"unknown": "Costo sconosciuto, almeno {{cost}}",
 				"tokens": "{{tokens}} token",
