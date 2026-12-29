@@ -20,7 +20,7 @@ export interface ChannelSetting {
 	readonly set: boolean;
 }
 
-/** A chat app that reaches the main agent, from `<plugin>/channels/manifest.json`. */
+/** A chat app that reaches the main agent, or a bot, from `<plugin>/channels/manifest.json`. */
 export interface ChannelInfo {
 	/** The plugin's id for its first channel, `<plugin>:<random>` for one added to it. */
 	readonly id: string;
@@ -41,6 +41,15 @@ export interface ChannelInfo {
 	readonly error?: string;
 	readonly links: readonly ChannelLink[];
 	readonly picks: ChannelPicks;
+	/** A channel added to a chat app talks to this bot in place of the main agent; none picked, or deleted, it answers nobody. */
+	readonly bot?: ChannelBot;
+}
+
+/** A bot a channel can talk to, with the name of its workspace. */
+export interface ChannelBot {
+	readonly id: string;
+	readonly name: string;
+	readonly workspace: string;
 }
 
 /** What a channel's chat runs with: the built-in tools it goes without, the skills it may load and the MCP tools it may use; unset, all.
@@ -55,6 +64,8 @@ export interface ChannelPicks {
 
 export interface ChannelsState {
 	readonly channels: readonly ChannelInfo[];
+	/** Every bot an added channel can talk to. */
+	readonly bots: readonly ChannelBot[];
 }
 
 /** What a channel's script tells the app. */

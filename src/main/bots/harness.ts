@@ -38,6 +38,8 @@ import type { AgentRunRecord } from '../agent/state';
 import { registry, SPECIAL_KEYS } from '../agent/tools/core/process';
 import { channelsTool } from '../agent/tools/system/channels';
 import type { RuntimeInput, Tool } from '../agent/types';
+import { channelBrief } from '../channels/brief';
+import { channelReader } from '../channels/reader';
 import { channelReady } from '../channels/ready';
 import { channelSession } from '../channels/session';
 import { channelStarted } from '../channels/started';
@@ -337,13 +339,13 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		return folder;
 	}
 
-	// Who a bot is, for its system prompt, and what kind of session it is in.
-	private role(bot: Bot, session: string, callers?: readonly string[], trigger?: BotRun['trigger'], windowed = true): string {
+	// Who a bot is, for its system prompt, and what kind of session it is in. channel: the user writes from that channel's chat app.
+	private role(bot: Bot, session: string, callers?: readonly string[], trigger?: BotRun['trigger'], windowed = true, channel?: string): string {
 		const terminal = this.isTerminal(session);
 		const coded = terminal || this.harness(session) !== undefined;
 		// A coding agent has tools of its own, which the app's rules do not all reach.
 		const excluded = coded ? excludedFolders(currentWorkspace().id) : [];
-		return `Your name is ${bot.name}.${bot.description ? `\n\n${bot.description}` : ''}\n\n${botSituation(bot.id, session, callers, trigger, windowed)}${isRemote(callers) ? '' : botPeers(bot, callers)}${coded ? `\n\nThe tools named above are Kucedr's. In your own list their names may start with that of its server, ${TOOLS_SERVER}.${terminal && !callers && !trigger ? '' : ' What you leave running in the background is stopped when your turn ends, so wait for it in the turn when your reply needs it.'}` : ''}${excluded.length ? `\n\nThe user excluded these folders from this workspace: ${JSON.stringify(excluded)}. Do not read, list, search or change anything in them, with any tool or command. When the work needs one of them, say so in your reply instead.` : ''}`;
+		return `Your name is ${bot.name}.${bot.description ? `\n\n${bot.description}` : ''}\n\n${botSituation(bot.id, session, callers, trigger, windowed, channel !== undefined)}${channel ? `\n\n${channelBrief(channel)}` : ''}${isRemote(callers) ? '' : botPeers(bot, callers)}${coded ? `\n\nThe tools named above are Kucedr's. In your own list their names may start with that of its server, ${TOOLS_SERVER}.${terminal && !callers && !trigger ? '' : ' What you leave running in the background is stopped when your turn ends, so wait for it in the turn when your reply needs it.'}` : ''}${excluded.length ? `\n\nThe user excluded these folders from this workspace: ${JSON.stringify(excluded)}. Do not read, list, search or change anything in them, with any tool or command. When the work needs one of them, say so in your reply instead.` : ''}`;
 	}
 
 	protected plan(record: AgentRunRecord<BotRunOptions>): RunPlan {
@@ -361,6 +363,11 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		// The bots whose runs led to this turn; a chat another user's bot started keeps that user as its chain when it is woken.
 		const chain = starter?.startsWith('remote:') ? [starter] : options.chain;
 		const remote = isRemote(chain);
+		// The chat of a channel that talks to this bot, run with nobody at a window: the user writes from a chat app, where nobody can
+		// approve anything, so nothing asks. A report that woke it is not the user's word.
+		const channel = options.windowId === undefined && !chain ? channelSession(sessionId) : undefined;
+		const linked = channel && channelReader(sessionId) ? channel : undefined;
+		const sender = linked !== undefined && options.writtenAt !== undefined;
 		const left = this.left.get(sessionId);
 		const startedAt = Date.parse(left?.status?.since ?? '') || Date.now();
 		this.left.delete(sessionId);
@@ -384,15 +391,15 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		// What another user's bot sent is not kept: it could plant facts for every later run.
 		const memory = remote ? undefined : this.memories?.(botMemory(workspace, bot.id));
 		const windowed = options.windowId !== undefined && options.streamEvent !== undefined;
-		const role = this.role(bot, sessionId, chain, trigger, windowed);
+		const role = this.role(bot, sessionId, chain, trigger, windowed, linked?.id);
 		const harness = this.harness(sessionId);
 		const own = this.jobs.get(sessionId);
 		const calls = this.calls(
 			bot.id,
 			chain ?? [],
 			sessionId,
-			chain?.length ? !own?.reported && own?.user !== false : options.windowId !== undefined && !options.internal,
-			(chain?.length && own?.written) || queuedAt
+			chain?.length ? !own?.reported && own?.user !== false : sender || (options.windowId !== undefined && !options.internal),
+			(chain?.length && own?.written) || options.writtenAt || queuedAt
 		);
 		const modelId = options.model ?? options.modelId;
 		const input: RuntimeInput = {
@@ -402,7 +409,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 				toolsDeny: [...(options.toolsDeny ?? []), ...this.off(bot)],
 				...(harness ? { capabilities: harnessPromptCapabilities(harness.id), persist: true } : {}),
 			}),
-			...(starter ? { type: 'background' as const } : {}),
+			...(starter || channel ? { type: 'background' as const } : {}),
 		};
 		const { providerId, model } = input;
 		return {
@@ -418,7 +425,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 								session,
 								input,
 								signal,
-								withTools(sessionId, this.offered(bot, sessionId, () => ({ user: options.windowId !== undefined && !options.internal, at: queuedAt })), (tools) =>
+								withTools(sessionId, this.offered(bot, sessionId, () => ({ user: sender || (options.windowId !== undefined && !options.internal), at: options.writtenAt ?? queuedAt })), (tools) =>
 									codingRun(session, input, signal, {
 										harness,
 										of: 'bot',
@@ -435,8 +442,12 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 							),
 					}
 				: {
-						parts: modelParts(bot, { session: sessionId, role, jobs: calls.jobs, chain: calls.chain, windowed, talks: !options.chain && !starter, remote, coding: this.coding }),
+						parts: modelParts(bot, { session: sessionId, role, jobs: calls.jobs, chain: calls.chain, windowed, talks: !options.chain && !starter, phone: linked !== undefined, remote, coding: this.coding }),
 					}),
+			// After /new the channel goes on in another chat with the bot; what other bots still do for the one before it is told there.
+			...(sender
+				? { opened: () => this.moved((from) => from !== sessionId && channelSession(from)?.id === linked.id && sessionBot(workspace.sessions, from)?.id === bot.id, sessionId) }
+				: {}),
 			...(memory
 				? {
 						keep: async ({ id, messages, toolCalls }, reply) => {
@@ -820,6 +831,8 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 				const owner = target ? sessionBot(currentWorkspace().sessions, target) : undefined;
 				if (target && owner?.id !== botId && (owner || target !== pair))
 					throw new Error('bot send: that session belongs to another bot.');
+				// Its answers go to the user's phone.
+				if (session && channelSession(session)) throw new Error('bot send: that session is a chat the user has with that bot from a chat app; send without session.');
 				// Only the main agent goes on in a chat it did not start, such as one the user has with that bot.
 				if (session && self !== 'main' && session !== pair && sessionStarter(currentWorkspace().sessions, session) !== self)
 					throw new Error('bot send: that is no conversation you started with that bot; send without session.');
@@ -1709,6 +1722,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		return {
 			...snapshot,
 			...(snapshot.delegatedBy && this.asks(sessionId) ? { asking: true } : {}),
+			...(channelSession(sessionId) ? { channel: true } : {}),
 			...(bot ? { bot: { id: bot.id, name: bot.name, avatar: bot.avatar, ...(bot.transcription ? { transcription: bot.transcription } : {}), ...(bot.skills ? { skills: bot.skills } : {}) } } : {}),
 			...(harness ? { harness: { id: harness.id, name: codingHarnesses().find((entry) => entry.info.id === harness.id)?.info.name ?? harness.id, ...(picked?.modelId ? { modelId: picked.modelId } : {}), folder: bot?.folder ?? path.resolve(files), ...(program ? { terminal: true, program } : {}) } } : {}),
 		};

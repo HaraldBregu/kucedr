@@ -260,7 +260,7 @@ export function registerIpcHandlers(
 		new MessagingIpc().register({ windows: windowContextManager, apps: appRegistry }, eventBus)
 	);
 	safeRegister('channels', () =>
-		new ChannelsIpc().register({ windows: windowContextManager, apps: appRegistry, agent: agentService }, eventBus)
+		new ChannelsIpc().register({ windows: windowContextManager, apps: appRegistry, agent: agentService, bots: botHarness }, eventBus)
 	);
 
 	logger.info('Bootstrap', 'Registered IPC modules');

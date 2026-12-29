@@ -12,7 +12,8 @@ import { botToolset } from '../tools/tools';
 
 // What a bot that answers through a model brings to the run loop. role: who it is and what kind of session this is; chain: who
 // waits on this chat, the bot itself last; windowed: the user is in the chat; talks: it is one with the user, who can answer there also when
-// it goes on by itself; remote: the task is another user's.
+// it goes on by itself; phone: the user writes from a chat app, where nobody can approve a call, so every call runs; remote: the task is
+// another user's.
 export function modelParts(
 	bot: Bot,
 	{
@@ -22,9 +23,10 @@ export function modelParts(
 		chain,
 		windowed,
 		talks,
+		phone,
 		remote,
 		coding,
-	}: { session: string; role: string; jobs: BotJobs; chain: readonly string[]; windowed: boolean; talks: boolean; remote: boolean; coding?: CodingSessions }
+	}: { session: string; role: string; jobs: BotJobs; chain: readonly string[]; windowed: boolean; talks: boolean; phone: boolean; remote: boolean; coding?: CodingSessions }
 ): RunParts {
 	const askFirst = botIds(bot.toolsAsk);
 	return {
@@ -40,6 +42,6 @@ export function modelParts(
 		profile: remote ? [SOUL_FILE] : [SOUL_FILE, USER_FILE],
 		prompt: (tools, listed, profile) => buildBotPrompt(role, tools, listed, profile),
 		note: () => (remote ? '' : botNow(bot.id, session)),
-		security: { ...(remote ? {} : { fullAccess: true }), askFirst, ...(talks ? { answerable: true } : {}) },
+		security: { ...(remote ? {} : { fullAccess: true }), askFirst, ...(phone ? { granted: true } : talks ? { answerable: true } : {}) },
 	};
 }

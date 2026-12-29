@@ -2,6 +2,7 @@ import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
 import { channelPlace } from './place';
 import type { ChannelIo } from './receive';
 import { channelRecord } from './record';
+import { talk } from './talk';
 import { phrase } from '../phrase';
 
 const MOVES = 10;
@@ -13,6 +14,8 @@ export async function converse(
 	at: number,
 	run: ChannelIo['run']
 ): Promise<unknown> {
+	// Only a chat app's first channel talks to the main agent; each one added to it talks to a bot of its own.
+	if (channelRecord(id).plugin) return talk(id, from.conversation, text, at, run);
 	let place = channelPlace(id, from.conversation);
 	for (let moves = 0; moves <= MOVES; moves += 1) {
 		const reply = await run(place.session, text, {

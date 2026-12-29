@@ -666,13 +666,14 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 						? listWorkspaces()
 								.filter((workspace) => workspace.id !== here && !workspace.sealed && !workspace.missing)
 								.flatMap((workspace) =>
-									withinWorkspace(workspace.id, () => agent.listSessions('all'))
+									withinWorkspace(workspace.id, () => [...agent.listSessions('all'), ...bots.listSessions()])
 										.filter((session) => channels.has(session.id))
 										.map((session) => ({ ...session, workspace: workspace.id }))
 								)
 						: includeAll
 							? chats.listSessions()
-							: agent.listSessions();
+							: // The chats of a channel added to a chat app are its bot's.
+								[...agent.listSessions(), ...bots.listSessions().filter((session) => channels.has(session.id))];
 					return listed.map((session) => {
 						const id = channels.get(session.id)?.id;
 						if (!id) return session;

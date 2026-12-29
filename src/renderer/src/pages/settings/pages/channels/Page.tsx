@@ -13,6 +13,7 @@ import {
 	SettingsPanel,
 	SettingsSection,
 } from '../../components';
+import { ChannelBot } from '@/pages/channels/Bot';
 import { ChannelRows } from '@/pages/channels/Rows';
 import { BotRow } from '@/pages/home/bots/Row';
 
@@ -68,6 +69,7 @@ export default function ChannelsSettingsPage(): React.JSX.Element {
 					>
 						<SettingsPanel>
 							<ChannelRows channel={channel} run={run} />
+							{channel.id !== channel.plugin ? <ChannelBot channel={channel} state={state} run={run} /> : null}
 							{state.channels.findLast((item) => item.plugin === channel.plugin) === channel && (
 								<BotRow title={t('settings.channels.another', { name: channel.title })} hint={t('settings.channels.anotherDescription', { name: channel.title })}>
 									<Button variant="outline" size="sm" onClick={() => run(() => window.app.channelsAdd(channel.plugin))}>

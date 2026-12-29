@@ -25,7 +25,7 @@ export function ChannelsPanel({
 				.channelsState()
 				.then(setState)
 				.catch((caught: unknown) => {
-					setState((current) => current ?? { channels: [] });
+					setState((current) => current ?? { channels: [], bots: [] });
 					setError(caught instanceof Error ? caught.message : String(caught));
 				});
 		load();
@@ -54,6 +54,7 @@ export function ChannelsPanel({
 			detail={
 				<ChannelDetails
 					channel={selected}
+					state={state}
 					name={name}
 					run={run}
 				/>

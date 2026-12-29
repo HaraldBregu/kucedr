@@ -1,11 +1,16 @@
+import { randomUUID } from 'node:crypto';
 import { app } from 'electron';
 import { z } from 'zod';
 import { whenQuitting } from '../quit/when';
 import { chatHarness } from '../../shared/harness';
 import { AppChannels } from '../../shared/ipc_channels_definitions';
 import type { Agent } from '../agent/agent';
+import { pendingBots } from '../agent/session/session_pending_bots';
 import { announce } from '../announce';
 import type { AppRegistry } from '../apps/app_registry';
+import type { BotHarness } from '../bots/harness';
+import { listBots } from '../bots/list';
+import { sessionBot } from '../bots/session';
 import { addChannel } from '../channels/add';
 import { channelWatchers } from '../channels/changed';
 import { linkCode } from '../channels/code';
@@ -17,34 +22,43 @@ import { removeChannel } from '../channels/remove';
 import { running } from '../channels/running';
 import { channelsState } from '../channels/state';
 import { stopChannel } from '../channels/stop';
+import { channelStore } from '../channels/store';
 import { syncChannels } from '../channels/sync';
 import { unlinkSender } from '../channels/unlink';
 import type { EventBus } from '../event_bus';
 import { privacyChanged } from '../privacy/state';
 import type { WindowContextManager } from '../window_context';
+import { currentWorkspace } from '../workspaces/current';
 import { withinWorkspace } from '../workspaces/within';
 import type { IpcModule } from './core/module';
 import { TrustedRenderer } from './core/trusted';
 
-type Dependencies = { windows: WindowContextManager; apps: AppRegistry; agent: Agent };
+type Dependencies = { windows: WindowContextManager; apps: AppRegistry; agent: Agent; bots: BotHarness };
 
 export class ChannelsIpc implements IpcModule<Dependencies> {
 	readonly name = 'channels';
 
-	register({ windows, apps, agent }: Dependencies, eventBus: EventBus): void {
+	register({ windows, apps, agent, bots }: Dependencies, eventBus: EventBus): void {
 		const trusted = new TrustedRenderer(windows, apps);
 		// A message from a channel is a turn of the main agent in the workspace its chat works in; with a note, that turn goes on there.
-		const run: ChannelIo['run'] = (sessionId, text, { workspace, at, note }) =>
-			withinWorkspace(workspace, () =>
-				agent.send(text, 'main', {
-					type: 'background',
+		// From a channel added to a chat app it is a turn of that channel's bot, in its chat with the bot.
+		const run: ChannelIo['run'] = (sessionId, text, { workspace, at, note, bot }) =>
+			withinWorkspace(workspace, async () => {
+				const options = {
+					type: 'background' as const,
 					sessionId,
 					writtenAt: at,
 					...(note ? { reuseLastUserMessage: true, internal: note } : {}),
 					streamEvent: announce(eventBus, sessionId, workspace),
-				})
-			);
-		const io: Omit<ChannelIo, 'send' | 'typing'> = { run, stop: (sessionId) => agent.cancelUnattended(sessionId) };
+				};
+				if (!bot) return agent.send(text, 'main', options);
+				await bots.restored;
+				if (!sessionBot(currentWorkspace().sessions, sessionId)) pendingBots.set(sessionId, bot);
+				return bots.send(text, 'main', options);
+			});
+		// The runs of a channel's chat, the main agent's or a bot's.
+		const cancel = (sessionId: string): boolean => [agent, bots].map((chats) => chats.cancelUnattended(sessionId)).includes(true);
+		const io: Omit<ChannelIo, 'send' | 'typing'> = { run, stop: cancel };
 		const known = (id: unknown): string => {
 			const channel = listChannels().find((item) => item.id === id);
 			if (!channel) throw new Error('Unknown channel.');
@@ -78,7 +92,7 @@ export class ChannelsIpc implements IpcModule<Dependencies> {
 			const who = z.string().parse(sender);
 			const { links } = channelRecord(channel);
 			const conversation = Object.hasOwn(links, who) ? (links[who]!.conversation ?? who) : undefined;
-			for (const chat of unlinkSender(channel, who)) agent.cancelUnattended(chat);
+			for (const chat of unlinkSender(channel, who)) cancel(chat);
 			if (conversation) channelMenu(channel, conversation, false);
 			return channelsState();
 		});
@@ -87,7 +101,29 @@ export class ChannelsIpc implements IpcModule<Dependencies> {
 			return channelsState();
 		});
 		trusted.command(AppChannels.channelsRemove, (id) => {
-			for (const chat of removeChannel(known(id))) agent.cancelUnattended(chat);
+			for (const chat of removeChannel(known(id))) cancel(chat);
+			return channelsState();
+		});
+		// The bot a channel added to a chat app talks to, one channel of a chat app for each bot; a new pick starts a new chat.
+		trusted.command(AppChannels.channelsBot, (id, picked) => {
+			const channel = known(id);
+			const bot = z.string().min(1).max(512).nullable().parse(picked);
+			const { plugin, bot: before, session } = channelRecord(channel);
+			if (!plugin) throw new Error("A chat app's first channel talks to the main agent.");
+			if (bot !== null && !listBots().some((item) => item.id === bot)) throw new Error('Unknown bot.');
+			const taken = Object.entries(channelStore().get('channels')).some(
+				([other, record]) => other !== channel && record.plugin === plugin && !record.removed && record.bot === bot
+			);
+			if (bot !== null && taken) throw new Error('Another channel of this chat app talks to that bot.');
+			if (bot === (before ?? null)) return channelsState();
+			if (session) cancel(session);
+			channelRecord(channel, (record) => {
+				if (bot === null) delete record.bot;
+				else record.bot = bot;
+				record.session = randomUUID();
+				delete record.workspace;
+				delete record.cases;
+			});
 			return channelsState();
 		});
 		const names = z.array(z.string().max(512)).max(10_000).optional();

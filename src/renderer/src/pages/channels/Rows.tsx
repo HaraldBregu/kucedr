@@ -90,7 +90,11 @@ export function ChannelRows({
 						: code
 							? t('settings.channels.code', { code, account })
 							: channel.links.length
-								? t('settings.channels.linkMore', { account })
+								? channel.id === channel.plugin
+									? t('settings.channels.linkMore', { account })
+									: channel.bot
+										? t('settings.channels.linkMoreBot', { account, bot: channel.bot.name })
+										: t('settings.channels.botMissing')
 								: t('settings.channels.linkDescription', { account })
 				}
 			>

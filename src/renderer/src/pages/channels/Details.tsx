@@ -6,22 +6,27 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { BotRow } from '@/pages/home/bots/Row';
 import { SettingsSection } from '@/pages/settings/components';
+import { ChannelBot } from './Bot';
 import { ChannelPicks } from './Picks';
 import { ChannelRows } from './Rows';
 import { ChannelRunner } from './Runner';
 
 export function ChannelDetails({
 	channel,
+	state,
 	name,
 	run,
 }: {
 	readonly channel: ChannelInfo;
+	readonly state: ChannelsState;
 	readonly name: string;
 	readonly run: (action: () => Promise<ChannelsState | void>) => void;
 }): ReactElement {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const ready = channel.settings.every((setting) => setting.set || !setting.required);
+	// A channel added to a chat app talks to a bot, which answers with its own model, tools and skills.
+	const added = channel.id !== channel.plugin;
 
 	return (
 		<>
@@ -41,7 +46,7 @@ export function ChannelDetails({
 			<SettingsSection title={t('settings.title')}>
 				<div>
 					<ChannelRows key={channel.id} channel={channel} run={run} />
-					<ChannelRunner key={`${channel.id}-runner`} channel={channel} run={run} />
+					{added ? <ChannelBot channel={channel} state={state} run={run} /> : <ChannelRunner key={`${channel.id}-runner`} channel={channel} run={run} />}
 					<BotRow title={t('settings.channels.another', { name: channel.title })} hint={t('settings.channels.anotherDescription', { name: channel.title })}>
 						<Button variant="outline" size="sm" onClick={() => navigate('/settings/channels')}>
 							{t('settings.channels.open')}
@@ -49,11 +54,13 @@ export function ChannelDetails({
 					</BotRow>
 				</div>
 			</SettingsSection>
-			<SettingsSection title={t('settings.channels.toolsTitle')}>
-				<div>
-					<ChannelPicks channel={channel} run={run} />
-				</div>
-			</SettingsSection>
+			{added ? null : (
+				<SettingsSection title={t('settings.channels.toolsTitle')}>
+					<div>
+						<ChannelPicks channel={channel} run={run} />
+					</div>
+				</SettingsSection>
+			)}
 		</>
 	);
 }
