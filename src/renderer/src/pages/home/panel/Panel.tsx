@@ -3,21 +3,12 @@ import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import type { CodingActivitySession } from '@shared/coding_types';
 import { Collapse } from '@/components/app/Collapse';
-import { Button } from '@/components/ui/button';
 import { ResizableHandle, ResizablePanel } from '@/components/ui/resizable';
 import { useChatSession } from '@/contexts/chat-session';
 import { BotSection } from '../bots/Section';
 import { ChatCoding } from '../Coding';
-import { Asset } from '../components/Asset';
-import { Entry } from '../components/Entry';
 import type { ChatLink } from '../components/links';
-import { Source } from '../components/Source';
-
-const SECTIONS: readonly { readonly id: string; readonly kinds: readonly ChatLink['kind'][] }[] = [
-	{ id: 'items', kinds: ['file', 'folder'] },
-	{ id: 'library', kinds: ['asset'] },
-	{ id: 'links', kinds: ['web'] },
-];
+import { ChatLinks } from './Links';
 
 export const ChatPanel = memo(function ChatPanel({
 	links,
@@ -55,7 +46,6 @@ export const ChatPanel = memo(function ChatPanel({
 	if (hidden) return slot && createPortal(toggle, slot);
 
 	const title = (sessionTitleSessionId === sessionId && sessionTitle?.trim()) || t('settings.chatHistory.untitled', 'Untitled chat');
-	const previewable = links.some((link) => link.kind === 'web' && !link.tool && link.route !== 'tor' && link.route !== 'proxy' && link.route !== 'vpn');
 	return (
 		<>
 		<ResizableHandle aria-label={t('chat.panel.resize', 'Resize chat sidebar')} />
@@ -70,34 +60,7 @@ export const ChatPanel = memo(function ChatPanel({
 				{toggle}
 			</div>
 			<div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-2.5 pb-4 [&>*]:shrink-0">
-				{SECTIONS.map(({ id, kinds }) => {
-					const shown = links.filter((link) => kinds.includes(link.kind));
-					if (shown.length === 0) return null;
-					return (
-						<BotSection key={id} id={`chat-${id}`} bare count={shown.length} title={t(`chat.panel.${id}`)}>
-							{id === 'links' && previewable && !previews ? (
-								<div className="px-3 pb-1">
-									<Button type="button" variant="outline" size="sm" className="w-full" onClick={onPreviews}>
-										{t('chat.sources.loadPreviews')}
-									</Button>
-								</div>
-							) : null}
-							<ul className="flex min-w-0 flex-col gap-0.5 px-1">
-								{shown.map((link) => (
-									<li key={link.key}>
-										{link.kind === 'web' ? (
-											<Source link={link} load={previews && !busy} onOpen={() => onOpen(link)} />
-										) : link.kind === 'asset' ? (
-											<Asset link={link} onOpen={() => onOpen(link)} />
-										) : (
-											<Entry link={link} onOpen={() => onOpen(link)} />
-										)}
-									</li>
-								))}
-							</ul>
-						</BotSection>
-					);
-				})}
+				<ChatLinks links={links} previews={previews} busy={busy} onPreviews={onPreviews} onOpen={onOpen} />
 				{coding.length > 0 && (
 					<BotSection id="chat-coding" bare count={coding.length} title={t('chat.coding.title')}>
 						<ChatCoding sessions={coding} />

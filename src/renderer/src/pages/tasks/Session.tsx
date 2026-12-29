@@ -2,10 +2,9 @@ import { useEffect, useMemo, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChatContainerContent, ChatContainerRoot, ChatContainerScrollAnchor } from '@/components/ui/chat-container';
 import { ScrollButton } from '@/components/ui/scroll-button';
-import { Entry } from '@/pages/home/components/Entry';
 import { chatLinks, type ChatLink, type WorkspaceIndex } from '@/pages/home/components/links';
-import { Source } from '@/pages/home/components/Source';
 import { workspaceIndex } from '@/pages/home/components/workspace';
+import { ChatLinks } from '@/pages/home/panel/Links';
 import { historyToChatMessages, type HomeChatMessage } from '@/pages/home/context';
 import { Messages } from '@/pages/home/Messages';
 
@@ -15,6 +14,7 @@ export function TaskSession({ sessionId, onOpen }: { readonly sessionId: string;
 	const { t } = useTranslation();
 	const [messages, setMessages] = useState<HomeChatMessage[]>();
 	const [workspace, setWorkspace] = useState<WorkspaceIndex>();
+	const [previews, setPreviews] = useState(false);
 	const listed = Boolean(onOpen);
 	useEffect(() => {
 		if (listed) void workspaceIndex().then(setWorkspace).catch(() => undefined);
@@ -42,13 +42,9 @@ export function TaskSession({ sessionId, onOpen }: { readonly sessionId: string;
 	return (
 		<>
 		{onOpen && links.length > 0 && (
-			<ul aria-label={t('chat.sources.title')} className="flex max-h-48 shrink-0 flex-col gap-0.5 overflow-y-auto border-b border-border pb-1">
-				{links.map((link) => (
-					<li key={link.key}>
-						{link.kind === 'web' ? <Source link={link} load={false} onOpen={() => onOpen(link)} /> : <Entry link={link} onOpen={() => onOpen(link)} />}
-					</li>
-				))}
-			</ul>
+			<div aria-label={t('chat.sources.title')} className="flex max-h-[40%] shrink-0 flex-col gap-3 overflow-y-auto border-b border-border pb-3 [&>*]:shrink-0">
+				<ChatLinks links={links} previews={previews} busy={false} onPreviews={() => setPreviews(true)} onOpen={onOpen} />
+			</div>
 		)}
 		<ChatContainerRoot className="min-h-0 p-0 [scrollbar-gutter:auto]">
 			<ChatContainerContent className="mx-auto min-h-full w-full max-w-4xl gap-5 px-4 pt-4">
