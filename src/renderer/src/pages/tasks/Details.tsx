@@ -32,7 +32,7 @@ export function TaskDetails({
 	const runLabel = task.running ? t('settings.cron.actions.stop') : t('settings.cron.actions.run');
 
 	return (
-		<>
+		<div className="flex flex-col gap-2">
 			<header className="px-3">
 				<div className="min-w-0 space-y-0.5">
 					<h1 className="truncate text-lg font-medium leading-7 text-foreground">{task.name}</h1>
@@ -75,12 +75,10 @@ export function TaskDetails({
 				</BotRow>
 			</div>
 			{sessions}
-			<div className="flex flex-col gap-2">
-				<TaskForm key={task.id} id={task.id} spent={<BotRow title={t('settings.cron.ceilings.spent')} hint={describeSpend(task.spend, t, i18n.language)} />} />
-				<BotRow title={<span className="text-destructive">{t('settings.cron.actions.remove')}</span>} onClick={onRemove}>
-					<Trash2 className="size-4 shrink-0 text-destructive" aria-hidden="true" />
-				</BotRow>
-			</div>
-		</>
+			<TaskForm key={task.id} id={task.id} spent={<BotRow title={t('settings.cron.ceilings.spent')} hint={describeSpend(task.spend, t, i18n.language)} />} />
+			<BotRow title={<span className="text-destructive">{t('settings.cron.actions.remove')}</span>} onClick={onRemove}>
+				<Trash2 className="size-4 shrink-0 text-destructive" aria-hidden="true" />
+			</BotRow>
+		</div>
 	);
 }

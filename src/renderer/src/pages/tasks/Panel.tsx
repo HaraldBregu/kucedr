@@ -76,7 +76,7 @@ export function TasksPanel({
 					? t('settings.cron.status.failed')
 					: '';
 	const remove = (task: Task): void =>
-		void confirm({ title: task.name, description: t('settings.cron.actions.confirmRemove', { id: task.id }) }).then((confirmed) => {
+		void confirm({ title: task.name, description: t('settings.cron.actions.confirmRemove', { id: task.id }), phrase: task.name }).then((confirmed) => {
 			if (confirmed) act(() => window.tasks.delete(task.id));
 		});
 	return (

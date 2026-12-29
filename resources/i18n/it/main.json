@@ -3256,6 +3256,7 @@
 		"feature4": "Informazioni sulla piattaforma e monitoraggio del tempo di attività"
 	},
 	"common": {
+		"typeToConfirm": "Scrivi o incolla il nome per confermare:",
 		"close": "Chiudi",
 		"cancel": "Annulla",
 		"save": "Salva",

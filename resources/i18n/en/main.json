@@ -3256,6 +3256,7 @@
 		"feature4": "Platform information and uptime monitoring"
 	},
 	"common": {
+		"typeToConfirm": "Type or paste the name to confirm:",
 		"close": "Close",
 		"cancel": "Cancel",
 		"save": "Save",
