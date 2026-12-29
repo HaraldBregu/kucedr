@@ -7,9 +7,11 @@ import { ChannelChat } from './Chat';
 
 export function ChannelsPanel({
 	list,
+	title,
 	picked,
 }: {
 	readonly list: HTMLDivElement | null;
+	readonly title: HTMLDivElement | null;
 	readonly picked: string;
 }): ReactElement | null {
 	const navigate = useNavigate();
@@ -44,6 +46,8 @@ export function ChannelsPanel({
 	return (
 		<HistoryPage
 			list={list}
+			title={title}
+			name={name}
 			error={error}
 			detail={
 				<ChannelDetails

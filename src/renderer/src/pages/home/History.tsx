@@ -11,12 +11,17 @@ import { SettingsPageShell } from '@/pages/settings/components';
 // its own with its own navigation bar.
 export function HistoryPage({
 	list,
+	title,
+	name,
 	error,
 	onBack,
 	detail,
 	children,
 }: {
 	readonly list: HTMLDivElement | null;
+	// The settings container's navigation bar slot for its title, and that title.
+	readonly title: HTMLDivElement | null;
+	readonly name: string;
 	readonly error: string;
 	readonly onBack?: () => void;
 	readonly detail: ReactNode;
@@ -25,6 +30,7 @@ export function HistoryPage({
 	const { t } = useTranslation();
 	return (
 		<>
+			{title && createPortal(<span className="min-w-0 truncate font-medium">{name}</span>, title)}
 			{list &&
 				createPortal(
 					<SettingsPageShell className="max-w-none p-6 sm:p-6">

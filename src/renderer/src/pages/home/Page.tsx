@@ -351,6 +351,7 @@ function PageContent(): ReactElement {
 	const historyOpen = Boolean(taskRoute ?? channelRoute);
 	const pageOpen = libraryOpen || historyOpen;
 	const [historyList, setHistoryList] = useState<HTMLDivElement | null>(null);
+	const [historyTitle, setHistoryTitle] = useState<HTMLDivElement | null>(null);
 	const [openExtension, setOpenExtension] = useState<OpenExtension | null>(
 		(location.state as { openExtension?: OpenExtension } | null)?.openExtension ?? null
 	);
@@ -658,7 +659,11 @@ function PageContent(): ReactElement {
 	// The documents and links of the open task session, shown in a details container as the chat sidebar shows a chat's.
 	const [taskLinks, setTaskLinks] = useState<{ readonly session: string; readonly links: readonly ChatLink[] }>();
 	const showTaskLinks = useCallback((session: string, links: readonly ChatLink[]): void => setTaskLinks({ session, links }), []);
-	const taskLinksShown = !browserCovers && Boolean(taskRoute?.sessionId) && taskLinks?.session === taskRoute?.sessionId && Boolean(taskLinks?.links.length);
+	// The session whose details were closed; they show again for the next session opened.
+	const [linksClosed, setLinksClosed] = useState<string>();
+	if (linksClosed && linksClosed !== taskRoute?.sessionId) setLinksClosed(undefined);
+	const taskLinksShown =
+		!browserCovers && Boolean(taskRoute?.sessionId) && taskLinks?.session === taskRoute?.sessionId && Boolean(taskLinks?.links.length) && linksClosed !== taskRoute?.sessionId;
 	const docShown = !browserCovers && doc?.chat === docKey && (taskPage || (!pageOpen && !(agent.bot ?? startedBot) && !showEmptyConversation));
 	const browserHere = browserOpen && (!pageOpen || taskPage);
 	const browserSide = browserHere && !browserCovers;
@@ -704,6 +709,7 @@ function PageContent(): ReactElement {
 			<Split
 				className="min-w-0"
 				navigationTitle={pageOpen ? undefined : (agent.bot ?? startedBot)?.name}
+				navigationContent={historyOpen ? <div ref={setHistoryTitle} className="contents" /> : undefined}
 				navigationActions={
 					pageOpen ? undefined : (
 						<>
@@ -868,6 +874,7 @@ function PageContent(): ReactElement {
 			{taskRoute?.taskId && (
 				<TasksPanel
 					list={historyList}
+					title={historyTitle}
 					picked={taskRoute.taskId}
 					session={taskRoute.sessionId}
 					onLinks={showTaskLinks}
@@ -876,6 +883,7 @@ function PageContent(): ReactElement {
 			{channelRoute?.channelId && (
 				<ChannelsPanel
 					list={historyList}
+					title={historyTitle}
 					picked={decodeURIComponent(channelRoute.channelId)}
 				/>
 			)}
@@ -893,7 +901,7 @@ function PageContent(): ReactElement {
 					onOpen={openPanelLink}
 				/>
 			)}
-			{taskLinksShown && taskLinks && <TaskLinks key={taskLinks.session} links={taskLinks.links} onOpen={openPanelLink} />}
+			{taskLinksShown && taskLinks && <TaskLinks key={taskLinks.session} links={taskLinks.links} onOpen={openPanelLink} onClose={() => setLinksClosed(taskLinks.session)} />}
 			{docShown && doc && (
 				<ChatDoc file={doc.file} onOpen={(file) => setDoc({ chat: docKey, file })} onClose={() => setDoc(undefined)} />
 			)}

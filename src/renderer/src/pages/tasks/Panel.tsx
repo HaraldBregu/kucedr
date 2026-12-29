@@ -14,11 +14,13 @@ import { taskStart } from './start';
 
 export function TasksPanel({
 	list,
+	title,
 	picked,
 	session,
 	onLinks,
 }: {
 	readonly list: HTMLDivElement | null;
+	readonly title: HTMLDivElement | null;
 	readonly picked: string;
 	readonly session: string | undefined;
 	// Told the documents and links of the open session, for its details container.
@@ -82,6 +84,8 @@ export function TasksPanel({
 			{selected && (
 				<HistoryPage
 					list={list}
+					title={title}
+					name={selected.name}
 					error={error}
 					onBack={session ? () => navigate(`/tasks/${selected.id}`) : undefined}
 					detail={
