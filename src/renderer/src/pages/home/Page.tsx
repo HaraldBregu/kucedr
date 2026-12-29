@@ -55,6 +55,7 @@ import { useApp } from '@/contexts';
 import { DEFAULT_CHAT_SESSION_ID, useChatSession } from '@/contexts/chat-session';
 import { cn } from '@/lib/utils';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { useKept } from '@/hooks/kept';
 import { usePageContext } from '@/components/app/base/page/hooks/use-page-context';
 import type { StickToBottomContext } from '@/hooks/use-stick-to-bottom';
 import { openBrowser } from './browser/open';
@@ -238,15 +239,18 @@ function PageContent(): ReactElement {
 	const showWholeChat = useCallback(() => setWholeChat(chatSessionId), [chatSessionId]);
 	const [chatSearch, setChatSearch] = useState<{ query: string; position?: number; session?: string }>({ query: '' });
 	const browser = useBrowserTabs();
-	const [browserHidden, setBrowserHidden] = useState(false);
+	const [browserHidden, setBrowserHidden] = useKept('home-browser-hidden', false);
 	const browserAlive = browser.tabs.length > 0;
 	const browserOpen = browserAlive && !browserHidden;
 	const browserCovers = useIsMobile('(max-width: 999px)');
 	const page = usePageContext();
 	const appSidebar = !page.isMobile && page.state.sidebarOpen ? page.sidebarWidth : 0;
+	// The tabs load after a reload, so only their closing shows the browser again.
+	const browserWasAlive = useRef(false);
 	useEffect(() => {
-		if (!browserAlive) setBrowserHidden(false);
-	}, [browserAlive]);
+		if (browserWasAlive.current && !browserAlive) setBrowserHidden(false);
+		browserWasAlive.current = browserAlive;
+	}, [browserAlive, setBrowserHidden]);
 	useEffect(() => {
 		const show = (event: Event): void => {
 			setBrowserHidden(false);
@@ -256,7 +260,7 @@ function PageContent(): ReactElement {
 		};
 		window.addEventListener(APP_EVENTS.showBrowser, show);
 		return () => window.removeEventListener(APP_EVENTS.showBrowser, show);
-	}, [chatSessionId]);
+	}, [chatSessionId, setBrowserHidden]);
 	const { current: space, workspaces } = useSpaces();
 	const spaceFolder = workspaces.find((workspace) => workspace.id === space)?.folder;
 	useEffect(() => {
@@ -639,8 +643,8 @@ function PageContent(): ReactElement {
 		} else {
 			navigate({ pathname: '/workspace', search: `?${new URLSearchParams({ file: link.path })}` });
 		}
-	}, [images, chatSessionId, navigate]);
-	const [doc, setDoc] = useState<{ readonly chat: string; readonly file: WorkspaceTreeEntry }>();
+	}, [images, chatSessionId, navigate, setBrowserHidden]);
+	const [doc, setDoc] = useKept<{ readonly chat: string; readonly file: WorkspaceTreeEntry } | undefined>('home-doc', undefined);
 	// A task page keeps its own document, beside its sessions.
 	const docKey = taskRoute?.taskId ? `task:${taskRoute.taskId}` : chatSessionId;
 	// On a task page the right sidebar shows one of them: the document or the browser.
@@ -653,7 +657,7 @@ function PageContent(): ReactElement {
 		}
 		if (taskPage && link.kind === 'web') setDoc(undefined);
 		openLink(link);
-	}, [docKey, browserCovers, taskPage, openLink]);
+	}, [docKey, browserCovers, taskPage, openLink, setDoc, setBrowserHidden]);
 	const loadPreviews = useCallback(() => setPreviewsFor(chatSessionId), [chatSessionId]);
 	const chatPanel = usePanelHidden(shellFull || browserOpen);
 	const panelShown = !pageOpen && !browserCovers && mainChat && links.length > 0;
@@ -662,12 +666,19 @@ function PageContent(): ReactElement {
 	const [taskLinks, setTaskLinks] = useState<{ readonly session: string; readonly links: readonly ChatLink[] }>();
 	const showTaskLinks = useCallback((session: string, links: readonly ChatLink[]): void => setTaskLinks({ session, links }), []);
 	// The session whose details were closed; they show again for the next session opened.
-	const [linksClosed, setLinksClosed] = useState<string>();
+	const [linksClosed, setLinksClosed] = useKept<string | undefined>('home-details-closed', undefined);
 	if (linksClosed && linksClosed !== taskRoute?.sessionId) setLinksClosed(undefined);
 	const taskLinksShown =
 		!browserCovers && Boolean(taskRoute?.sessionId) && taskLinks?.session === taskRoute?.sessionId && Boolean(taskLinks?.links.length) && linksClosed !== taskRoute?.sessionId;
 	const docShown = !browserCovers && doc?.chat === docKey && (taskPage || (!pageOpen && !(agent.bot ?? startedBot) && !showEmptyConversation));
-	const browserHere = browserOpen && (!pageOpen || taskPage);
+	const browserHere = browserOpen && (!pageOpen || historyOpen);
+	useEffect(() => {
+		// The browser takes the document's place on a task page, as a link opened from its details does.
+		if (!taskPage) return;
+		const close = (): void => setDoc(undefined);
+		window.addEventListener(APP_EVENTS.showBrowser, close);
+		return () => window.removeEventListener(APP_EVENTS.showBrowser, close);
+	}, [taskPage, setDoc]);
 	const browserSide = browserHere && !browserCovers;
 	const panelIds = useMemo(
 		() => ['home-chat', ...(panelOpen ? ['home-chat-panel'] : []), ...(taskLinksShown ? ['home-task-links'] : []), ...(docShown ? ['home-chat-doc'] : []), ...(browserSide ? ['home-browser'] : [])],
@@ -705,7 +716,7 @@ function PageContent(): ReactElement {
 	return (
 		<PageContainer className="overflow-hidden text-foreground">
 			<ResizablePanelGroup orientation="horizontal" defaultLayout={browserLayout.defaultLayout} onLayoutChanged={browserLayout.onLayoutChanged}>
-			<ResizablePanel id="home-chat" minSize={historyOpen ? appSidebar + (historySide ? 720 : 400) : browserSide ? 600 : 0} className="min-w-0">
+			<ResizablePanel id="home-chat" minSize={historyOpen ? appSidebar + (historySide ? 640 : 400) : browserSide ? 600 : 0} className="min-w-0">
 			<ResizablePanelGroup orientation="horizontal" className="min-w-0">
 			<ResizablePanel id="home-main" minSize={historyOpen ? appSidebar + 400 : 0} className="min-w-0">
 			<Split

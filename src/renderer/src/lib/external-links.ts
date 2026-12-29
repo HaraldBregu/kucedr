@@ -8,6 +8,7 @@ export function openExternalUrl(url: string): Promise<void> {
 }
 
 import type { MouseEvent } from 'react';
+import { openWebLink } from './weblink';
 
 export function handleExternalLinkClick(
 	event: MouseEvent<HTMLElement>,
@@ -32,5 +33,5 @@ export function handleExternalLinkClick(
 	}
 	if (!isExternalHref(href)) return;
 	event.preventDefault();
-	void openExternalUrl(href);
+	openWebLink(href);
 }

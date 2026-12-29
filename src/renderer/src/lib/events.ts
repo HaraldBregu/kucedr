@@ -17,6 +17,7 @@ export const APP_EVENTS = {
 	sessionCompacted: 'kucedr:session-compacted',
 	sessionHistoryCleared: 'kucedr:session-history-cleared',
 	showBrowser: 'kucedr:show-browser',
+	openLink: 'kucedr:open-link',
 	showChat: 'kucedr:show-chat',
 	showTerminal: 'kucedr:show-terminal',
 	toggleTerminal: 'kucedr:toggle-terminal',

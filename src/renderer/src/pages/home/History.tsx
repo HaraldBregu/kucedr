@@ -47,7 +47,8 @@ export function HistoryPage({
 					<ResizablePanel
 						id="home-history"
 						defaultSize={Number(localStorage.getItem('history-panel-width')) || '35%'}
-						minSize={320}
+						minSize={240}
+						groupResizeBehavior="preserve-pixel-size"
 						onResize={(size) => localStorage.setItem('history-panel-width', String(Math.round(size.inPixels)))}
 						className="min-w-0"
 					>

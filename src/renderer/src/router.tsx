@@ -30,6 +30,7 @@ import {
 } from './contexts/chat-session';
 import { cn } from './lib/utils';
 import HomePage from './pages/home/Page';
+import { openBrowser } from './pages/home/browser/open';
 import StartPage from './pages/start/StartPage';
 import { StartupGate } from './auth/Gate';
 import { OpenRoute } from './OpenRoute';
@@ -216,6 +217,24 @@ function RootRouteComponent(): React.JSX.Element {
 			})
 			.catch(() => undefined);
 	}, [selectSession]);
+	useEffect(() => {
+		// A web link clicked in the app opens in its browser: beside the chat, task or channel page, or on the chat page from
+		// the files and library pages. Settings and the start pages leave it to the system browser.
+		if (!hasSidebar || isSettings) return;
+		const open = (event: Event): void => {
+			const url = (event as CustomEvent<string>).detail;
+			event.preventDefault();
+			if (isWorkspace) {
+				navigate('/home');
+				void openBrowser(chatSessionId, url).catch(() => undefined);
+				return;
+			}
+			if (location.pathname === '/library') navigate('/home');
+			window.dispatchEvent(new CustomEvent(APP_EVENTS.showBrowser, { detail: url, cancelable: true }));
+		};
+		window.addEventListener(APP_EVENTS.openLink, open);
+		return () => window.removeEventListener(APP_EVENTS.openLink, open);
+	}, [hasSidebar, isSettings, isWorkspace, location.pathname, navigate, chatSessionId]);
 	const visibleSessionId = isHome ? chatSessionId : null;
 	useEffect(() => {
 		void window.agent.viewSession(visibleSessionId).catch(() => undefined);

@@ -28,6 +28,7 @@ import { rawOnly } from './Raw';
 import { ReaderOption } from './Reader';
 import { workspaceResourceUrl } from './Resource';
 import { workspaceMarkdownUrl } from './Url';
+import { openWebLink } from '@/lib/weblink';
 
 const CodeMirrorEditor = lazy(async () => {
 	const module = await import('./Editor');
@@ -121,8 +122,8 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, r
 	};
 	const openLink = (href: string): void => {
 		if (!file) return;
-		if (/^[a-z][a-z\d+.-]*:/i.test(href)) void window.app.openExternalUrl(href);
-		else if (/^(www\.|\/\/)/i.test(href)) void window.app.openExternalUrl(`https://${href.replace(/^\/\//, '')}`);
+		if (/^[a-z][a-z\d+.-]*:/i.test(href)) openWebLink(href);
+		else if (/^(www\.|\/\/)/i.test(href)) openWebLink(`https://${href.replace(/^\/\//, '')}`);
 		else {
 			const path = decodeURIComponent(new URL(workspaceResourceUrl(file.path, href)).pathname.slice(1));
 			onFileSelect({ type: 'file', path, name: path.split('/').pop() ?? path });
