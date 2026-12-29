@@ -56,6 +56,7 @@ import { DEFAULT_CHAT_SESSION_ID, useChatSession } from '@/contexts/chat-session
 import { cn } from '@/lib/utils';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { usePageContext } from '@/components/app/base/page/hooks/use-page-context';
+import { Collapse } from '@/components/app/Collapse';
 import type { StickToBottomContext } from '@/hooks/use-stick-to-bottom';
 import { openBrowser } from './browser/open';
 import { BrowserPane } from './browser/Pane';
@@ -352,6 +353,11 @@ function PageContent(): ReactElement {
 	const pageOpen = libraryOpen || historyOpen;
 	const [historyList, setHistoryList] = useState<HTMLDivElement | null>(null);
 	const [historyTitle, setHistoryTitle] = useState<HTMLDivElement | null>(null);
+	const [historyClosed, setHistoryClosed] = useState(() => localStorage.getItem('history-panel-closed') === '1');
+	const closeHistory = useCallback((closed: boolean): void => {
+		setHistoryClosed(closed);
+		localStorage.setItem('history-panel-closed', closed ? '1' : '0');
+	}, []);
 	const [openExtension, setOpenExtension] = useState<OpenExtension | null>(
 		(location.state as { openExtension?: OpenExtension } | null)?.openExtension ?? null
 	);
@@ -703,7 +709,7 @@ function PageContent(): ReactElement {
 	return (
 		<PageContainer className="overflow-hidden text-foreground">
 			<ResizablePanelGroup orientation="horizontal" defaultLayout={browserLayout.defaultLayout} onLayoutChanged={browserLayout.onLayoutChanged}>
-			<ResizablePanel id="home-chat" minSize={historyOpen ? appSidebar + 720 : browserSide ? 600 : 0} className="min-w-0">
+			<ResizablePanel id="home-chat" minSize={historyOpen ? appSidebar + (historyClosed ? 400 : 720) : browserSide ? 600 : 0} className="min-w-0">
 			<ResizablePanelGroup orientation="horizontal" className="min-w-0">
 			<ResizablePanel id="home-main" minSize={historyOpen ? appSidebar + 400 : 0} className="min-w-0">
 			<Split
@@ -711,7 +717,11 @@ function PageContent(): ReactElement {
 				navigationTitle={pageOpen ? undefined : (agent.bot ?? startedBot)?.name}
 				navigationContent={historyOpen ? <div ref={setHistoryTitle} className="contents" /> : undefined}
 				navigationActions={
-					pageOpen ? undefined : (
+					historyOpen ? (
+						historyClosed ? (
+							<Collapse label={t('navigationBar.historyShow', 'Show session history')} controls="history-panel" hidden onToggle={() => closeHistory(false)} />
+						) : undefined
+					) : pageOpen ? undefined : (
 						<>
 							{browserCovers ? sourcesPopoverButton : undefined}
 							<div id="terminal-slot" className="contents" />
@@ -875,6 +885,8 @@ function PageContent(): ReactElement {
 				<TasksPanel
 					list={historyList}
 					title={historyTitle}
+					closed={historyClosed}
+					onClose={() => closeHistory(true)}
 					picked={taskRoute.taskId}
 					session={taskRoute.sessionId}
 					onLinks={showTaskLinks}
@@ -884,6 +896,8 @@ function PageContent(): ReactElement {
 				<ChannelsPanel
 					list={historyList}
 					title={historyTitle}
+					closed={historyClosed}
+					onClose={() => closeHistory(true)}
 					picked={decodeURIComponent(channelRoute.channelId)}
 				/>
 			)}

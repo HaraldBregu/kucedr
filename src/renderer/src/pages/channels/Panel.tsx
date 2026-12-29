@@ -8,10 +8,15 @@ import { ChannelChat } from './Chat';
 export function ChannelsPanel({
 	list,
 	title,
+	closed,
+	onClose,
 	picked,
 }: {
 	readonly list: HTMLDivElement | null;
 	readonly title: HTMLDivElement | null;
+	// The session history container is closed; onClose closes it.
+	readonly closed: boolean;
+	readonly onClose: () => void;
 	readonly picked: string;
 }): ReactElement | null {
 	const navigate = useNavigate();
@@ -47,6 +52,8 @@ export function ChannelsPanel({
 		<HistoryPage
 			list={list}
 			title={title}
+			closed={closed}
+			onClose={onClose}
 			name={name}
 			error={error}
 			detail={

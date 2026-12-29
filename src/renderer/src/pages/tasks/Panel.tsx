@@ -15,12 +15,17 @@ import { taskStart } from './start';
 export function TasksPanel({
 	list,
 	title,
+	closed,
+	onClose,
 	picked,
 	session,
 	onLinks,
 }: {
 	readonly list: HTMLDivElement | null;
 	readonly title: HTMLDivElement | null;
+	// The session history container is closed; onClose closes it.
+	readonly closed: boolean;
+	readonly onClose: () => void;
 	readonly picked: string;
 	readonly session: string | undefined;
 	// Told the documents and links of the open session, for its details container.
@@ -85,6 +90,8 @@ export function TasksPanel({
 				<HistoryPage
 					list={list}
 					title={title}
+					closed={closed}
+					onClose={onClose}
 					name={selected.name}
 					error={error}
 					onBack={session ? () => navigate(`/tasks/${selected.id}`) : undefined}

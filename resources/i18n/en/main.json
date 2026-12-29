@@ -3872,6 +3872,7 @@
 		"backgroundTasks": "Background tasks",
 		"taskThread": "View latest conversation",
 		"historyResize": "Resize session history",
+		"historyShow": "Show session history",
 		"openLocation": "Open location",
 		"search": "Search",
 		"find": "Find",
