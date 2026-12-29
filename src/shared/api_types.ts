@@ -674,6 +674,8 @@ export interface AppApi extends AppStorageApi {
 	channelsAdd: (plugin: string) => Promise<import('./channel').ChannelsState>;
 	channelsRemove: (id: string) => Promise<import('./channel').ChannelsState>;
 	channelsPicks: (id: string, picks: import('./channel').ChannelPicks) => Promise<import('./channel').ChannelsState>;
+	// The bot an added channel talks to in place of the main agent, or none; another bot starts a new chat.
+	channelsBot: (id: string, bot: string | null) => Promise<import('./channel').ChannelsState>;
 	onChannelsChanged: (callback: () => void) => () => void;
 	setPrivacy: (enabled: boolean) => Promise<import('./privacy').PrivacyState>;
 	onPrivacyChanged: (callback: (state: import('./privacy').PrivacyState) => void) => () => void;
