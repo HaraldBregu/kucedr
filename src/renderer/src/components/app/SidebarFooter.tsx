@@ -1,8 +1,12 @@
 import {
 	Bot,
+	Boxes,
+	ChartNoAxesColumnIncreasing,
+	CircleHelp,
 	Download,
 	Gauge,
 	HardDrive,
+	Keyboard,
 	Layers,
 	Lock,
 	LogOut,
@@ -79,7 +83,9 @@ export function AppSidebarFooter(): React.JSX.Element {
 	};
 	const menuItems = [
 		{ path: '/settings/account', label: t('settings.tabs.account'), icon: UserRound },
+		{ path: '/settings/usage', label: t('settings.usage.title'), icon: ChartNoAxesColumnIncreasing },
 		{ path: '/settings/cloud', label: t('settings.tabs.storage'), icon: HardDrive },
+		{ path: '/settings/models', label: t('settings.tabs.models'), icon: Boxes },
 		{ path: '/settings/apps', label: t('settings.tabs.apps'), icon: Layers },
 		{ path: '/settings/plugins', label: t('settings.tabs.plugins'), icon: Plug },
 	];
@@ -300,6 +306,19 @@ export function AppSidebarFooter(): React.JSX.Element {
 									{t('settings.theme.title')}
 									<ThemeSwitcher value={theme} onChange={setTheme} />
 								</div>
+							</DropdownMenuGroup>
+							<DropdownMenuSeparator />
+							<DropdownMenuGroup>
+								<DropdownMenuItem asChild>
+									<Link to="/settings/shortcuts">
+										<Keyboard />
+										{t('settings.shortcuts.title')}
+									</Link>
+								</DropdownMenuItem>
+								<DropdownMenuItem onSelect={() => void window.app.openExternalUrl(__APP_LINKS__.help)}>
+									<CircleHelp />
+									{t('settings.sidebar.getHelp')}
+								</DropdownMenuItem>
 							</DropdownMenuGroup>
 							{authenticatedUser ? (
 								<>
