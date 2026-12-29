@@ -50,7 +50,7 @@ export function ChannelsModal({ open, onOpenChange }: { readonly open: boolean; 
 							onClick={() => setPicked(channel.id)}
 						>
 							<span className="truncate">{channel.title}</span>
-							<span className="truncate text-xs text-muted-foreground">{channel.bot?.name ?? channel.account ?? t('settings.channels.off')}</span>
+							{channel.bot?.name || channel.account ? <span className="truncate text-xs text-muted-foreground">{channel.bot?.name ?? channel.account}</span> : null}
 						</button>
 					))}
 				</aside>

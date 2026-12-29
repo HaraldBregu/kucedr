@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useContext, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Briefcase, ChevronRight, LayoutPanelLeft, Library, ListChecks, MoreVertical, Pin, PinOff, Plus, Radio } from '@kucedr/icons';
+import { Briefcase, ChevronRight, LayoutPanelLeft, Library, ListChecks, MoreVertical, Pin, PinOff, Plus } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import { SPLIT_ITEM_ACTIVE_CLASS, SPLIT_ITEM_CLASS } from '@/components/app/base/page';
 import { AppSidebarFooter } from '@/components/app/SidebarFooter';
@@ -30,7 +30,6 @@ import { cn } from '@/lib/utils';
 import { playSound } from '@/lib/sounds/play';
 import { CHAT_TITLE_MAX, type ChatCategories } from '@shared/agent_types';
 import { DEFAULT_WORKSPACE } from '@shared/workspaces_types';
-import type { ChannelInfo } from '@shared/channel';
 import type { OpenExtension } from './components/ExtensionPage';
 import { scoped } from '@/spaces/scoped';
 import { useSpaces } from '@/spaces/context';
@@ -87,16 +86,6 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 	const [collapsed, setCollapsed] = useState<string[]>([]);
 	const tasks = useTasks(!collapsed.includes('tasks'));
 	const [newTask, setNewTask] = useState(false);
-	const [channels, setChannels] = useState<readonly ChannelInfo[]>([]);
-	useEffect(() => {
-		const load = (): void =>
-			void window.app
-				.channelsState()
-				.then((state) => setChannels(state.channels))
-				.catch(() => undefined);
-		load();
-		return window.app.onChannelsChanged(load);
-	}, []);
 	const [categoriesLoaded, setCategoriesLoaded] = useState(false);
 	const savedCategories = useRef<string>(undefined);
 	const [editingCategoryId, setEditingCategoryId] = useState<string>();
@@ -863,52 +852,6 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 		</SidebarMenuButton>
 	);
 
-	const channelsHeader = (
-		<SidebarMenuButton
-			type="button"
-			size="lg"
-			className="h-9 py-1.5 pl-2.5 text-sm group-data-[collapsible=icon]:justify-center"
-			aria-label={t('settings.channels.title', 'Channels')}
-			aria-expanded={!collapsed.includes('channels')}
-			onClick={() => setCollapsed((current) => (current.includes('channels') ? current.filter((item) => item !== 'channels') : [...current, 'channels']))}
-		>
-			<Avatar className="size-5.5 shrink-0 rounded-full">
-				<AvatarFallback className="rounded-full bg-transparent">
-					<Radio className="size-4.5" />
-				</AvatarFallback>
-			</Avatar>
-			<span className="truncate group-data-[collapsible=icon]:hidden">{t('settings.channels.title', 'Channels')}</span>
-			<ChevronRight
-				className={cn('ml-auto size-4.5 text-muted-foreground transition-transform group-data-[collapsible=icon]:hidden', !collapsed.includes('channels') && 'rotate-90')}
-			/>
-		</SidebarMenuButton>
-	);
-
-	const channelRow = (channel: ChannelInfo): ReactElement => {
-		const path = `/channels/${encodeURIComponent(channel.id)}`;
-		return (
-			<li key={channel.id} className="flex min-w-0">
-				<button
-					type="button"
-					className={cn(
-						SPLIT_ITEM_CLASS,
-						'h-auto min-w-0 flex-1 px-3.5 py-1 text-sidebar-foreground/70 hover:bg-sidebar-accent',
-						(pathname === path || pathname.startsWith(`${path}/`)) && SPLIT_ITEM_ACTIVE_CLASS
-					)}
-					onClick={() => {
-						playSound('navigate');
-						navigate(path);
-					}}
-				>
-					<div className="flex min-w-0 flex-col">
-						<span className="truncate">{channel.title}</span>
-						{channel.account && <span className="truncate text-xs text-muted-foreground">{channel.account}</span>}
-					</div>
-				</button>
-			</li>
-		);
-	};
-
 	return (
 		<div data-slot="home-sidebar" className="flex h-full min-h-0 flex-col">
 			{dialog}
@@ -1096,26 +1039,6 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 							</CollapsibleContent>
 						)}
 					</Collapsible>
-					{channels.length > 0 && (
-						<Collapsible open={!collapsed.includes('channels')} render={<SidebarMenuItem />}>
-							{rail ? (
-								<HoverCard>
-									<HoverCardTrigger render={channelsHeader} />
-									<HoverCardContent side="right" align="end" className="w-64 p-1">
-										<p className="px-2.5 py-1.5 text-xs font-medium text-muted-foreground">{t('settings.channels.title', 'Channels')}</p>
-										<Rows items={[...channels]} row={channelRow} />
-									</HoverCardContent>
-								</HoverCard>
-							) : (
-								channelsHeader
-							)}
-							<CollapsibleContent className="group-data-[collapsible=icon]:hidden">
-								<nav aria-label={t('settings.channels.title', 'Channels')} className="pt-1">
-									<Rows items={[...channels]} row={channelRow} />
-								</nav>
-							</CollapsibleContent>
-						</Collapsible>
-					)}
 				</SidebarMenu>
 				<Bots />
 			</div>

@@ -7,6 +7,7 @@ import {
 	Lock,
 	LogOut,
 	Plug,
+	Radio,
 	Search,
 	Settings,
 	SquareTerminal,
@@ -43,6 +44,7 @@ import { playSound } from '@/lib/sounds/play';
 import { getShortcutLabel } from '@shared/app_types';
 import type { AccountUsage } from '@shared/auth_types';
 import { platform } from '@/lib/platform';
+import { ChannelsModal } from '@/pages/channels/Modal';
 import { useSpaces } from '@/spaces/context';
 
 export function AppSidebarFooter(): React.JSX.Element {
@@ -60,6 +62,7 @@ export function AppSidebarFooter(): React.JSX.Element {
 	const { current } = useSpaces();
 	// ponytail: refreshed on session changes, which creating or deleting a bot sets off
 	const [hasBots, setHasBots] = useState(true);
+	const [channels, setChannels] = useState(false);
 	useEffect(() => {
 		const check = (): void => void window.bots.list().then((list) => setHasBots(list.length > 0)).catch(() => undefined);
 		check();
@@ -123,7 +126,7 @@ export function AppSidebarFooter(): React.JSX.Element {
 								size="lg"
 								tooltip={accountItem.title}
 								aria-label={t('settings.sidebar.accountMenu', { name: accountItem.title })}
-								className="h-10 pr-20 data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground group-data-[collapsible=icon]:justify-center"
+								className="h-10 pr-28 data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground group-data-[collapsible=icon]:justify-center"
 							>
 								<accountItem.icon className="size-4.5 shrink-0" />
 								<span className="min-w-0 flex-1 truncate text-left text-sm font-medium group-data-[collapsible=icon]:hidden">
@@ -166,6 +169,24 @@ export function AppSidebarFooter(): React.JSX.Element {
 						</Button>
 						} />
 						<TooltipContent>{t('terminal.title', 'Terminal')} (Ctrl+`)</TooltipContent>
+						</Tooltip>
+						<Tooltip>
+						<TooltipTrigger render={
+						<Button
+							type="button"
+							variant="ghost"
+							size="icon"
+							className={`absolute ${showUsage ? 'right-29' : 'right-20'} top-1 z-10 shrink-0 rounded-md group-data-[collapsible=icon]:static group-data-[collapsible=icon]:size-8 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground dark:hover:bg-sidebar-accent`}
+							aria-label={t('settings.channels.title')}
+							onClick={() => {
+								playSound('navigate');
+								setChannels(true);
+							}}
+						>
+							<Radio className="size-4.5" />
+						</Button>
+						} />
+						<TooltipContent>{t('settings.channels.title')}</TooltipContent>
 						</Tooltip>
 						{showUsage ? (
 							<Tooltip
@@ -230,7 +251,7 @@ export function AppSidebarFooter(): React.JSX.Element {
 							type="button"
 							variant="ghost"
 							size="icon"
-							className={`absolute ${showUsage ? 'right-29' : 'right-20'} top-1 z-10 shrink-0 rounded-md group-has-[#sidebar-footer-slot:not(:empty)]/footer:hidden  group-data-[collapsible=icon]:static group-data-[collapsible=icon]:size-8 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground dark:hover:bg-sidebar-accent`}
+							className={`absolute ${showUsage ? 'right-38' : 'right-29'} top-1 z-10 shrink-0 rounded-md group-has-[#sidebar-footer-slot:not(:empty)]/footer:hidden  group-data-[collapsible=icon]:static group-data-[collapsible=icon]:size-8 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground dark:hover:bg-sidebar-accent`}
 							aria-label={t('bots.new', 'New bot')}
 							onClick={() => {
 								playSound('navigate');
@@ -319,6 +340,7 @@ export function AppSidebarFooter(): React.JSX.Element {
 					</DropdownMenu>
 				</SidebarMenuItem>
 			</SidebarMenu>
+			<ChannelsModal open={channels} onOpenChange={setChannels} />
 		</SidebarFooter>
 	);
 }
