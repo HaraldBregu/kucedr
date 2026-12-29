@@ -7,8 +7,8 @@ import { Button } from '@/components/ui/button';
 import { ResizableHandle, ResizablePanel } from '@/components/ui/resizable';
 import { SettingsPageShell } from '@/pages/settings/components';
 
-// A task or channel page: its settings in the page's own container and, with panel, a resizable container of its own on
-// the right with its own navigation bar, such as the session open.
+// A task or channel page: its settings in the page's own container, kept narrow, and, with panel, a container of its own
+// on the right with its own navigation bar, such as the session open, taking the width the containers beside it leave.
 export function HistoryPage({
 	list,
 	title,
