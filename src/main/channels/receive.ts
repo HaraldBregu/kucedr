@@ -34,7 +34,8 @@ const lines = new KeyedMutex();
 const stopped = new Set<string>();
 
 export interface ChannelIo {
-	run(sessionId: string, text: string, turn: { workspace: string; at: number; note?: string }): Promise<unknown>;
+	/** bot: the bot whose chat it is, which answers in place of the main agent. */
+	run(sessionId: string, text: string, turn: { workspace: string; at: number; note?: string; bot?: string }): Promise<unknown>;
 	/** reply: the id of the message the text answers. */
 	send(conversation: string, text: string, reply?: string): void;
 	typing(conversation: string): void;
