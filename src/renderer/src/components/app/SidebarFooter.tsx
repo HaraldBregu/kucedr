@@ -266,8 +266,9 @@ export function AppSidebarFooter(): React.JSX.Element {
 						)}
 						<DropdownMenuContent
 							className="w-(--radix-dropdown-menu-trigger-width) min-w-56"
-							side="top"
-							align="start"
+							side="right"
+							align="end"
+							sideOffset={4}
 						>
 							<DropdownMenuLabel className="p-0 font-normal">
 								<div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
