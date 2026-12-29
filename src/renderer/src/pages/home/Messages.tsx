@@ -28,7 +28,6 @@ export const Messages = memo(function Messages({
 	coding,
 	bot,
 	all,
-	fold,
 }: {
 	readonly sessionId?: string;
 	readonly messages: readonly HomeChatMessage[];
@@ -45,8 +44,6 @@ export const Messages = memo(function Messages({
 	// The bot the chat belongs to, shown on its replies.
 	readonly bot?: { readonly name: string; readonly avatar: BotAvatar };
 	readonly all?: boolean;
-	// The user's long messages fold to their first lines, each with a button that shows it whole.
-	readonly fold?: boolean;
 }): ReactElement {
 	const last = Math.max(0, messages.length - BATCH);
 	const [drawn, setDrawn] = useState({ first: messages[0], from: last });
@@ -107,7 +104,6 @@ export const Messages = memo(function Messages({
 							key={message.id}
 							message={message}
 							canEdit={!isLoading && !voiceMode && !readOnly && !coding}
-							fold={fold}
 							onEdit={edit}
 						/>
 					);

@@ -26,7 +26,6 @@ export function UserMessage({
 	followUp = false,
 	createdAtMs,
 	canEdit = true,
-	fold = false,
 	onEdit,
 }: {
 	readonly content: string;
@@ -34,8 +33,6 @@ export function UserMessage({
 	readonly followUp?: boolean;
 	readonly createdAtMs?: number;
 	readonly canEdit?: boolean;
-	// A long message folds to its first lines inside its bubble, with a button that shows it whole.
-	readonly fold?: boolean;
 	readonly onEdit?: (content: string) => Promise<boolean>;
 }): ReactElement | null {
 	const [isEditing, setIsEditing] = useState(false);
@@ -43,10 +40,11 @@ export function UserMessage({
 	const [draft, setDraft] = useState(content);
 	const [editError, setEditError] = useState<string | null>(null);
 	const [open, setOpen] = useState(false);
-	const [text, long] = useFold(fold);
+	// A long message folds to its first lines inside its bubble, with a button that shows it whole; measured again once an edit closes.
+	const [text, long] = useFold(!isEditing);
 	const { t } = useTranslation();
 	if (!content.trim() && attachments.length === 0) return null;
-	const folded = fold && long && !open;
+	const folded = long && !open;
 
 	const copyMessage = (): void => {
 		void (async () => {
@@ -172,7 +170,7 @@ export function UserMessage({
 						</div>
 					</div>
 				) : null}
-				{fold && long && !isEditing ? (
+				{long && !isEditing ? (
 					<Button type="button" variant="ghost" size="sm" className="text-muted-foreground" aria-expanded={open} onClick={() => setOpen(!open)}>
 						{open ? t('chat.message.showLess', 'Show less') : t('chat.message.showMore', 'Show more')}
 						<ChevronDown className={cn('transition-transform', open && 'rotate-180')} aria-hidden="true" />
