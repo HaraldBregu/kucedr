@@ -695,7 +695,7 @@ function PageContent(): ReactElement {
 			<ResizablePanelGroup orientation="horizontal" defaultLayout={browserLayout.defaultLayout} onLayoutChanged={browserLayout.onLayoutChanged}>
 			<ResizablePanel id="home-chat" minSize={historyOpen ? appSidebar + 720 : browserSide ? 600 : 0} className="min-w-0">
 			<ResizablePanelGroup orientation="horizontal" className="min-w-0">
-			<ResizablePanel id="home-main" minSize={historyOpen ? appSidebar + 720 : 0} className="min-w-0">
+			<ResizablePanel id="home-main" minSize={historyOpen ? appSidebar + 400 : 0} className="min-w-0">
 			<Split
 				className="min-w-0"
 				navigationTitle={pageOpen ? undefined : (agent.bot ?? startedBot)?.name}
@@ -726,7 +726,7 @@ function PageContent(): ReactElement {
 						</ErrorBoundary>
 					</div>
 				)}
-				{historyOpen && <div ref={setHistoryList} className="flex min-h-0 flex-1" />}
+				{historyOpen && <div ref={setHistoryList} className="min-h-0 flex-1 overflow-y-auto" />}
 				{openExtension && !pageOpen && (
 					<ExtensionPage extension={openExtension} onClose={() => setOpenExtension(null)} />
 				)}
