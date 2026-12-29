@@ -1,6 +1,7 @@
 import {
 	AudioLines,
 	ChartNoAxesColumnIncreasing,
+	ClipboardList,
 	BookOpenText,
 	Brain,
 	Bot,
@@ -492,6 +493,12 @@ export const SETTINGS_NAVIGATION: readonly SettingsNavigationItem[] = [
 		labelKey: 'settings.tabs.taskScheduler',
 		descriptionKey: 'settings.overview.descriptions.cron',
 		icon: ListChecks,
+	},
+	{
+		path: '/settings/board',
+		labelKey: 'settings.board.title',
+		descriptionKey: 'settings.board.description',
+		icon: ClipboardList,
 	},
 	{
 		path: '/settings/mcp',

@@ -358,6 +358,24 @@
 			"modelHint": "Risponde con il modello predefinito.",
 			"mcpDescription": "Gli strumenti MCP che la sua chat può usare."
 		},
+		"board": {
+			"title": "Lavagna degli agenti",
+			"description": "Le note che i tuoi bot e l'assistente principale si lasciano a vicenda. Ogni bot nominato in una nota la legge una volta e decide da solo se occuparsene.",
+			"from": "Da {{name}}, {{time}}",
+			"main": "Assistente principale",
+			"deleted": "Bot eliminato",
+			"delete": "Elimina nota",
+			"empty": "Ancora nessuna nota",
+			"emptyDescription": "Quando un bot o l'assistente principale lascia del lavoro ad altri bot, compare qui.",
+			"states": {
+				"unread": "In attesa",
+				"read": "Sta decidendo",
+				"skipped": "Saltata",
+				"working": "Al lavoro",
+				"done": "Fatta",
+				"failed": "Non riuscita"
+			}
+		},
 		"messaging": {
 			"title": "Rete dei bot",
 			"description": "Permetti ai tuoi bot di scambiare attività con i bot di altre persone tramite il tuo account Kucedr.",

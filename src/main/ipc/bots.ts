@@ -11,6 +11,8 @@ import { pendingBots } from '../agent/session/session_pending_bots';
 import { startInfo } from '../agent/session/session_start_info';
 import type { AppRegistry } from '../apps/app_registry';
 import type { MemoryService } from '../../shared/memory_types';
+import { loadNotes } from '../bots/board/load';
+import { unpostNote } from '../bots/board/unpost';
 import { botMemory } from '../bots/memory';
 import { copyBot } from '../bots/copy';
 import { createBot } from '../bots/create';
@@ -200,6 +202,17 @@ export class BotsIpc {
 		registerCommandWithEvent(BotChannels.forget, async (event, id: string, match: string) => {
 			trusted.assert(event);
 			await memory(id).forget(match);
+		});
+		registerQueryWithEvent(BotChannels.board, (event) => {
+			trusted.assert(event);
+			const workspace = currentWorkspace().id;
+			return loadNotes()
+				.filter((note) => note.workspace === workspace)
+				.reverse();
+		});
+		registerCommandWithEvent(BotChannels.unpost, (event, id: string) => {
+			trusted.assert(event);
+			unpostNote(currentWorkspace().id, id);
 		});
 	}
 }

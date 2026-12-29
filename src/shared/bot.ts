@@ -1,4 +1,5 @@
 import type { AgentSessionSummary, ModelReasoningEffort } from './agent_types';
+import type { BoardNote } from './board';
 import type { CodingThinkingLevel } from './coding_types';
 import type { MemoryEntry } from './memory_types';
 import type { TerminalProgram } from './terminal';
@@ -178,4 +179,7 @@ export interface BotsApi {
 	// What the bot remembers, and taking one item out of it by its id.
 	memories(id: string): Promise<MemoryEntry[]>;
 	forget(id: string, match: string): Promise<void>;
+	// The notes on the workspace board, newest first, and taking one off it.
+	board(): Promise<BoardNote[]>;
+	unpost(id: string): Promise<void>;
 }

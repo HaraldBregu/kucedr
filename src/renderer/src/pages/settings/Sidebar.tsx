@@ -30,7 +30,7 @@ const SETTINGS_SIDEBAR_GROUPS = [
 		titleKey: 'settings.overview.groups.assistant',
 		items: [
 			...SETTINGS_MODEL_SERVICE_ITEMS.filter((item) => item.id === AGENTS.assistant),
-			...byPath(['/settings/voice', '/settings/editor', '/settings/coding', '/settings/tasks']),
+			...byPath(['/settings/voice', '/settings/editor', '/settings/coding', '/settings/tasks', '/settings/board']),
 		],
 	},
 	{

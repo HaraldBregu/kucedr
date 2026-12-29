@@ -48,6 +48,7 @@ const BrowserBookmarksPage = lazy(() => import('./pages/settings/pages/browser/b
 const BrowserHistoryPage = lazy(() => import('./pages/settings/pages/browser/history/Page'));
 const PrivacyPage = lazy(() => import('./pages/settings/pages/privacy/Page'));
 const UsagePage = lazy(() => import('./pages/settings/pages/usage/Page'));
+const BoardPage = lazy(() => import('./pages/settings/pages/board/Page'));
 const AccountPage = lazy(() => import('./pages/settings/pages/account/Page'));
 const CloudPage = lazy(() => import('./pages/settings/pages/cloud/Page'));
 const TasksPage = lazy(() => import('./pages/settings/pages/tasks/Page'));
@@ -434,6 +435,14 @@ const routes: RouteObject[] = [
 						element: (
 							<SettingsRouteWrapper>
 								<UsagePage />
+							</SettingsRouteWrapper>
+						),
+					},
+					{
+						path: 'board',
+						element: (
+							<SettingsRouteWrapper>
+								<BoardPage />
 							</SettingsRouteWrapper>
 						),
 					},

@@ -358,6 +358,24 @@
 			"modelHint": "Answers on the default model.",
 			"mcpDescription": "The MCP tools its chat may use."
 		},
+		"board": {
+			"title": "Agent white board",
+			"description": "Notes your bots and the main assistant leave for each other. Each bot named on a note reads it once and decides by itself whether to take it on.",
+			"from": "From {{name}}, {{time}}",
+			"main": "Main assistant",
+			"deleted": "Deleted bot",
+			"delete": "Delete note",
+			"empty": "No notes yet",
+			"emptyDescription": "When a bot or the main assistant leaves work for other bots, it shows here.",
+			"states": {
+				"unread": "Waiting",
+				"read": "Deciding",
+				"skipped": "Skipped",
+				"working": "Working",
+				"done": "Done",
+				"failed": "Failed"
+			}
+		},
 		"messaging": {
 			"title": "Bot network",
 			"description": "Let your bots exchange tasks with other people's bots through your Kucedr account.",

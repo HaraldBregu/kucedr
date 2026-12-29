@@ -1920,4 +1920,6 @@ export interface MemoryInvokeChannelMap {
 	[BotChannels.openMemory]: { args: [id: string]; result: void };
 	[BotChannels.memories]: { args: [id: string]; result: MemoryEntry[] };
 	[BotChannels.forget]: { args: [id: string, match: string]; result: void };
+	[BotChannels.board]: { args: []; result: import('./board').BoardNote[] };
+	[BotChannels.unpost]: { args: [id: string]; result: void };
 }
