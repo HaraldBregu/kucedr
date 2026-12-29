@@ -54,6 +54,7 @@ export function TaskSession({
 					voiceMode={false}
 					readOnly
 					all
+					fold
 					onEdit={async () => false}
 					onReply={() => undefined}
 					onRegenerate={async () => false}

@@ -3405,7 +3405,7 @@
 		},
 		"sources": { "title": "Fonti", "show": "Mostra fonti", "loadPreviews": "Carica anteprime", "search": "Cerca fonti", "filter": "Filtra", "web": "Web", "files": "File" },
 		"coding": { "title": "Coding", "loading": "Caricamento…", "empty": "Ancora nessun messaggio.", "instruction": "Istruzione", "running": "in corso", "succeeded": "fatto", "failed": "non riuscito", "approved": "consentito", "denied": "negato", "cancelled": "annullato", "pause": "Pausa", "resume": "Continua", "usage": "{{tokens}} token, fatturati esternamente", "usageCost": "{{tokens}} token, circa {{cost}} secondo la sua stima, fatturati esternamente" },
-		"panel": { "toggle": "Mostra/nascondi barra laterale della chat", "resize": "Ridimensiona barra laterale della chat", "docResize": "Ridimensiona barra laterale del documento", "items": "Elementi", "library": "Libreria", "links": "Link", "details": "Dettagli", "detailsResize": "Ridimensiona i dettagli" },
+		"panel": { "toggle": "Mostra/nascondi barra laterale della chat", "resize": "Ridimensiona barra laterale della chat", "docResize": "Ridimensiona barra laterale del documento", "items": "Elementi", "library": "Libreria", "links": "Link", "details": "Dettagli", "detailsResize": "Ridimensiona i dettagli", "search": "Cerca nei dettagli", "noMatches": "Nessun risultato." },
 		"hidden": {
 			"label": "Nascosto al modello",
 			"description": "Il modello vede segnaposto per questi valori quando la chat viene inviata:",
@@ -3551,6 +3551,8 @@
 			"thoughtMoment": "Ha pensato un momento"
 		},
 		"message": {
+			"showMore": "Mostra di più",
+			"showLess": "Mostra meno",
 			"readingAloud": "Lettura del messaggio ad alta voce",
 			"readAloud": "Leggi il messaggio ad alta voce",
 			"copy": "Copia messaggio",
