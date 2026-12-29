@@ -117,6 +117,8 @@ export class ChannelsIpc implements IpcModule<Dependencies> {
 			if (bot !== null && taken) throw new Error('Another channel of this chat app talks to that bot.');
 			if (bot === (before ?? null)) return channelsState();
 			if (session) cancel(session);
+			// What the bots still do for its earlier chats reports to nobody, and what they ask there is declined: nothing writes there any more.
+			for (const chat of Object.keys(channelRecord(channel).chats ?? {})) bots.hush(chat);
 			channelRecord(channel, (record) => {
 				if (bot === null) delete record.bot;
 				else record.bot = bot;

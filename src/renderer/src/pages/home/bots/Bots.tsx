@@ -75,7 +75,7 @@ export function Bots(): ReactElement {
 				// Only the chats the user has with the bot; its background work shows in the bot's history.
 				const sessions = await window.bots.sessions();
 				const all = list.map((bot) => [bot.id, sessions.filter((chat) => chat.bot === bot.id)] as const);
-				const entries = all.map(([id, items]) => [id, items.filter((chat) => !chat.delegatedBy && (!chat.archived || chat.id === sessionId))] as const);
+				const entries = all.map(([id, items]) => [id, items.filter((chat) => !chat.delegatedBy && !chat.channelId && (!chat.archived || chat.id === sessionId))] as const);
 				setChats(Object.fromEntries(entries));
 				setOwner(all.find(([, items]) => items.some((chat) => chat.id === sessionId))?.[0]);
 				setNeeds(Object.fromEntries(all.map(([id, items]) => [id, items.find((chat) => chat.needs)])));

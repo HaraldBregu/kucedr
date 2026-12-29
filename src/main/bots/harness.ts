@@ -42,6 +42,7 @@ import { channelBrief } from '../channels/brief';
 import { channelReader } from '../channels/reader';
 import { channelReady } from '../channels/ready';
 import { channelSession } from '../channels/session';
+import { channelSessions } from '../channels/sessions';
 import { channelStarted } from '../channels/started';
 import type { CodingSessions } from '../coding/background';
 import { codingHarnesses } from '../coding/harnesses';
@@ -442,7 +443,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 							),
 					}
 				: {
-						parts: modelParts(bot, { session: sessionId, role, jobs: calls.jobs, chain: calls.chain, windowed, talks: !options.chain && !starter, phone: linked !== undefined, remote, coding: this.coding }),
+						parts: modelParts(bot, { session: sessionId, role, jobs: calls.jobs, chain: calls.chain, windowed, talks: !options.chain && !starter, phone: linked !== undefined, user: !linked || sender, remote, coding: this.coding }),
 					}),
 			// After /new the channel goes on in another chat with the bot; what other bots still do for the one before it is told there.
 			...(sender
@@ -1733,11 +1734,14 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		const { id, sessions } = currentWorkspace();
 		const working = new Set([...botLoops.values()].flat().map((loop) => loop.session));
 		const paused = new Set(this.terminals.paused().map(({ status }) => status.session));
+		const channels = channelSessions();
 		return this.listed('main', listSessions(sessions, 'main', id, bot ?? true, this.ids()), (session) => {
 			const owner = sessionBot(sessions, session)?.id;
 			if (bot && owner !== bot) return undefined;
 			const delegatedBy = delegatedSessions.get(session);
-			return { ...(owner ? { bot: owner } : {}), ...(delegatedBy ? { delegatedBy } : {}) };
+			// A chat with the bot from a chat app: the channel's page shows it, read-only.
+			const channelId = channels.get(session)?.id;
+			return { ...(owner ? { bot: owner } : {}), ...(delegatedBy ? { delegatedBy } : {}), ...(channelId ? { channelId } : {}) };
 		}).map((chat) => (working.has(chat.id) ? { runStatus: 'running', ...chat } : paused.has(chat.id) ? { ...chat, paused: true } : chat));
 	}
 

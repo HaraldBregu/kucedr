@@ -456,12 +456,14 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 				),
 			beside: (window, sessionId) => bots.terminals.programs?.watched(sessionId, window.webContents.id) ?? false,
 		});
-		// A bot's work that nobody typed and that ended well tells nobody: it is listed under Activity. Failures and questions still do.
+		// A bot's work that nobody typed and that ended well tells nobody: it is listed under Activity. Failures and questions still do, and
+		// so does an answer in a chat from a chat app that did not reach the phone.
 		const quiet = (signal: RunSignal): boolean =>
 			signal.phase === 'finished' &&
 			signal.windowId === undefined &&
 			signal.stopReason !== 'error' &&
 			signal.stopReason !== 'timeout' &&
+			!channelSessions().has(signal.sessionId) &&
 			sessionBot(resolveWorkspace(signal.workspaceId).sessions, signal.sessionId) !== undefined;
 		chats.onRun = (signal) => {
 			if (forwardRun(signal)) notifier.clear(signal.sessionId);
