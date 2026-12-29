@@ -1,6 +1,7 @@
 import { useState, type CSSProperties, type ReactElement } from 'react';
 import { X } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
+import { NavigationBarContainer } from '@/components/app/navigationbar/NavigationBarContainer';
 import { Button } from '@/components/ui/button';
 import { ResizableHandle, ResizablePanel } from '@/components/ui/resizable';
 import type { ChatLink } from '@/pages/home/components/links';
