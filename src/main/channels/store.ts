@@ -28,6 +28,8 @@ export interface ChannelRecord {
 	// What answers in its chat: a model, unset the default one, or a coding agent in its place.
 	model?: { providerId: string; modelId: string };
 	harness?: ChatHarness;
+	// An added channel's bot: its chat is a chat of that bot, which answers in place of the main agent.
+	bot?: string;
 }
 
 type Channels = { channels: Record<string, ChannelRecord> };
