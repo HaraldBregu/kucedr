@@ -34,6 +34,31 @@ export function Window(): ReactElement {
 			}),
 		[]
 	);
+	const toggle = (
+		<Tooltip>
+			<TooltipTrigger
+				render={
+					<Button
+						type="button"
+						variant="ghost"
+						size="icon"
+						aria-label={t('bots.togglePanel', 'Toggle bot sidebar')}
+						aria-controls="bot-details"
+						aria-expanded={details}
+						className="size-8 shrink-0 rounded-full max-[999px]:hidden"
+						style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}
+						onClick={() => {
+							setDetails(!details);
+							localStorage.setItem('bots-window-details', details ? '0' : '1');
+						}}
+					>
+						<PanelRight className="size-4" />
+					</Button>
+				}
+			/>
+			<TooltipContent side="bottom">{t('bots.togglePanel', 'Toggle bot sidebar')}</TooltipContent>
+		</Tooltip>
+	);
 
 	useEffect(() => {
 		void window.agent.viewSession(sessionId ?? null).catch(() => undefined);
@@ -61,29 +86,7 @@ export function Window(): ReactElement {
 									<BotAvatarView avatar={open.bot.avatar} className="size-7 shrink-0" />
 									<h1 className="min-w-0 flex-1 truncate text-sm font-medium">{open.bot.name}</h1>
 									<div id="terminal-slot" className="contents" />
-									<Tooltip>
-										<TooltipTrigger
-											render={
-												<Button
-													type="button"
-													variant="ghost"
-													size="icon"
-													aria-label={t('bots.togglePanel', 'Toggle bot sidebar')}
-													aria-controls="bot-details"
-													aria-expanded={details}
-													className="size-8 shrink-0 rounded-full max-[999px]:hidden"
-													style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}
-													onClick={() => {
-														setDetails(!details);
-														localStorage.setItem('bots-window-details', details ? '0' : '1');
-													}}
-												>
-													<PanelRight className="size-4" />
-												</Button>
-											}
-										/>
-										<TooltipContent side="bottom">{t('bots.togglePanel', 'Toggle bot sidebar')}</TooltipContent>
-									</Tooltip>
+									{!details && toggle}
 								</>
 							)}
 							{/* Windows and Linux have no native buttons on a frameless window. */}
@@ -102,7 +105,7 @@ export function Window(): ReactElement {
 						)}
 					</main>
 					{open && details && (
-						<Details bot={open.bot} onSaved={saved} />
+						<Details bot={open.bot} onSaved={saved} toolbar={toggle} />
 					)}
 				</ChatSessionContext.Provider>
 			</div>

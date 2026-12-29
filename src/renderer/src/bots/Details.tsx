@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties, type MouseEvent, type ReactElement } from 'react';
+import { useEffect, useState, type CSSProperties, type MouseEvent, type ReactElement, type ReactNode } from 'react';
 import { CircleAlert, MoreVertical, Pencil } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import { CHAT_TITLE_MAX, type AgentSessionSummary } from '@shared/agent_types';
@@ -42,7 +42,7 @@ const WIDTH_KEY = 'bots-window-details-width';
 const clampWidth = (width: number): number => Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, Math.round(width)));
 
 // The right sidebar of the bots window: who the bot is, where it lives, what answers for it, its chats and what it does on its own.
-export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: (bot: Bot) => void }): ReactElement {
+export function Details({ bot, onSaved, toolbar }: { readonly bot: Bot; readonly onSaved: (bot: Bot) => void; readonly toolbar?: ReactNode }): ReactElement {
 	const { t, i18n } = useTranslation();
 	const { sessionId, setSessionId } = useChatSession();
 	const [listed, setChats] = useState<AgentSessionSummary[]>([]);
@@ -205,6 +205,7 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 					bot={editing.bot}
 					runs={bot.runs}
 					page={editing.page}
+					toolbar={toolbar}
 					onBack={() => setOpened(undefined)}
 					onSaved={(saved) => {
 						setOpened((current) => current && current.bot.id === saved.id ? { ...current, bot: saved } : current);
@@ -212,7 +213,12 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 					}}
 				/>
 			)}
-			<div className={cn('flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 py-3 [&>*]:shrink-0', editing && 'hidden')}>
+			{!editing && (
+				<div className="flex h-12 shrink-0 items-center justify-end px-2.5" style={{ WebkitAppRegion: 'drag' } as CSSProperties}>
+					{toolbar}
+				</div>
+			)}
+			<div className={cn('flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 pb-3 [&>*]:shrink-0', editing && 'hidden')}>
 				<div className="flex items-start gap-2">
 					<BotAvatarView avatar={bot.avatar} className="size-8 shrink-0" />
 					<div className="min-w-0 flex-1 space-y-0.5 wrap-anywhere">
