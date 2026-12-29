@@ -23,7 +23,7 @@ import { matchPath, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { TerminalProgram } from '@shared/terminal';
 import type { Editor } from '@tiptap/react';
-import { Group, Panel, Separator, useDefaultLayout, usePanelRef } from 'react-resizable-panels';
+import { Panel, Separator, useDefaultLayout } from 'react-resizable-panels';
 import { ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable';
 import { PageContainer, Split } from '@/components/app/base/page';
 import { ErrorBoundary } from '@/components/app/base/ErrorBoundary';
@@ -66,8 +66,8 @@ import { ActiveSkills } from './components/Skills';
 import { FollowUps } from './components/FollowUps';
 import { LibraryPicker } from './components/LibraryPicker';
 import { Messages } from './Messages';
-import { Fold } from './terminal/Fold';
 import { holder } from './terminal/holder';
+import { slot } from './terminal/slot';
 import { useShells } from './terminal/context';
 import { Terminal } from './terminal/Terminal';
 import { ChatOutline } from './Outline';
@@ -274,18 +274,10 @@ function PageContent(): ReactElement {
 		window.addEventListener(APP_EVENTS.openFile, open);
 		return () => window.removeEventListener(APP_EVENTS.openFile, open);
 	}, [navigate, spaceFolder]);
-	const { open: shellOpen, setOpen: setShellOpen, start: startShell, full: shellWide } = useShells();
+	const { open: shellShown, setOpen: setShellOpen, start: startShell } = useShells();
 	const terminal = agent.harness?.terminal && (!agent.readOnly || agent.harness.program) ? agent.harness : undefined;
-	const shellShown = shellOpen && !terminal;
-	// A full drawer folds the chat above it to nothing, keeping it as it is, and folds the sidebars that are open.
-	const shellFull = shellWide && shellShown;
-	const chatBody = usePanelRef();
-	useEffect(() => {
-		if (shellFull) chatBody.current?.collapse();
-		else chatBody.current?.expand();
-	}, [shellFull, chatBody]);
-	// The workspace's drawer runs in its holder, which the terminal panel takes in while shown; closed, or in another
-	// workspace, its terminals run on and keep what they showed.
+	// The workspace's drawer runs in its holder, which the page takes in over the chat while shown, the chat kept as it is and its
+	// sidebars folded; closed, or in another workspace, its terminals run on and keep what they showed.
 	const shellHolder = holder(space);
 	useEffect(() => {
 		if (shellShown) startShell();
@@ -301,11 +293,12 @@ function PageContent(): ReactElement {
 		},
 		[shellHolder]
 	);
-	const shellLayout = useDefaultLayout({
-		id: 'home-terminal',
-		onlySaveAfterUserInteractions: true,
-		panelIds: shellShown ? ['home-chat-body', 'home-terminal'] : ['home-chat-body'],
-	});
+	const holdBar = useCallback(
+		(node: HTMLDivElement | null): void => {
+			if (node) node.appendChild(slot(space, 'bar'));
+		},
+		[space]
+	);
 	useEffect(() => {
 		const show = (): void => setShellOpen(true);
 		const toggle = (): void => setShellOpen((open) => !open);
@@ -342,6 +335,13 @@ function PageContent(): ReactElement {
 		status: voiceStatus,
 	} = useVoiceInput({ voice, editor, loading: agent.isLoading, onSettings: () => navigate('/settings/general/media/microphone'), model: (agent.bot ?? startedBot)?.transcription });
 	const location = useLocation();
+	// A navigation that asks for the terminal shows it; any other, to a chat or another page, gives the chat back.
+	const navigated = useRef(location.key);
+	useEffect(() => {
+		if (navigated.current === location.key) return;
+		navigated.current = location.key;
+		setShellOpen(Boolean((location.state as { terminal?: boolean } | null)?.terminal));
+	}, [location.key, location.state, setShellOpen]);
 	const libraryOpen = location.pathname === '/library';
 	const taskRoute = matchPath('/tasks/:taskId/:sessionId?', location.pathname)?.params;
 	const channelRoute = matchPath('/channels/:channelId', location.pathname)?.params;
@@ -355,6 +355,8 @@ function PageContent(): ReactElement {
 	const [openExtension, setOpenExtension] = useState<OpenExtension | null>(
 		(location.state as { openExtension?: OpenExtension } | null)?.openExtension ?? null
 	);
+	// The terminal fills the page where the chat would show, and the navigation bar names it and holds its actions.
+	const shellPage = shellShown && !pageOpen && !openExtension;
 	const voiceCall = (location.state as { voice?: string } | null)?.voice === chatSessionId;
 	useEffect(() => {
 		const requested = (location.state as { openExtension?: OpenExtension } | null)?.openExtension;
@@ -653,7 +655,7 @@ function PageContent(): ReactElement {
 		openLink(link);
 	}, [docKey, browserCovers, taskPage, openLink, setDoc, setBrowserHidden]);
 	const loadPreviews = useCallback(() => setPreviewsFor(chatSessionId), [chatSessionId]);
-	const chatPanel = usePanelHidden(shellFull || browserOpen);
+	const chatPanel = usePanelHidden(shellShown || browserOpen);
 	const panelShown = !pageOpen && !browserCovers && mainChat && links.length > 0;
 	const panelOpen = panelShown && !chatPanel.hidden;
 	// The documents and links of the open task session, shown in a details container as the chat sidebar shows a chat's.
@@ -724,20 +726,24 @@ function PageContent(): ReactElement {
 				className="min-w-0"
 				navigationTitle={pageOpen ? undefined : (agent.bot ?? startedBot)?.name}
 				navigationContent={historyOpen ? <div ref={setHistoryTitle} className="contents" /> : undefined}
+				navigationPage={shellPage ? t('terminal.title', 'Terminal') : undefined}
 				navigationActions={
 					pageOpen ? undefined : (
 						<>
-							{browserCovers ? sourcesPopoverButton : undefined}
-							<div id="terminal-slot" className="contents" />
+							{shellPage && <div ref={holdBar} className="contents" />}
+							<div className={shellPage ? 'hidden' : 'contents'}>
+								{browserCovers ? sourcesPopoverButton : undefined}
+								<div id="terminal-slot" className="contents" />
+							</div>
 						</>
 					)
 				}
 				navigationEnd={
 					pageOpen ? undefined : (
-						<>
+						<div className={shellPage ? 'hidden' : 'contents'}>
 							<div id="bot-panel-slot" className="contents" />
 							<div id="chat-panel-slot" className="contents" />
-						</>
+						</div>
 					)
 				}
 				sidebar={
@@ -747,7 +753,6 @@ function PageContent(): ReactElement {
 					/>
 				}
 			>
-				<Fold when={shellFull} />
 				{libraryOpen && (
 					<div className="min-h-0 flex-1 overflow-y-auto">
 						<ErrorBoundary level="route">
@@ -761,12 +766,11 @@ function PageContent(): ReactElement {
 				{openExtension && !pageOpen && (
 					<ExtensionPage extension={openExtension} onClose={() => setOpenExtension(null)} />
 				)}
-				<div className={cn('flex min-h-0 min-w-0 flex-1 flex-col', (libraryOpen || historyOpen || openExtension) && 'hidden')}>
-				<Group orientation="vertical" defaultLayout={shellLayout.defaultLayout} onLayoutChanged={shellLayout.onLayoutChanged}>
-				<Panel id="home-chat-body" minSize={200} collapsible collapsedSize={0} panelRef={chatBody} className="flex min-h-0 min-w-0 flex-col">
+				<div className={cn('relative flex min-h-0 min-w-0 flex-1 flex-col', (libraryOpen || historyOpen || openExtension) && 'hidden')}>
 				<div
 					ref={workspaceRef}
 					data-slot="home-workspace"
+					inert={shellShown}
 					className="@container/chat relative isolate flex min-h-0 min-w-0 flex-1 flex-col bg-background text-foreground"
 				>
 					<Announcer key={chatSessionId} message={lastMessage} loading={agent.isLoading} />
@@ -867,19 +871,7 @@ function PageContent(): ReactElement {
 						<div hidden><ChatSearch key={`${chatSearch.query}:${chatSearch.position}`} scroll={chatScrollRef} active refreshKey={visibleMessages} initialQuery={chatSearch.query} initialPosition={chatSearch.position} /></div>
 					) : null}
 				</div>
-				</Panel>
-				{shellShown ? (
-					<>
-						<Separator
-							aria-label={t('terminal.resize', 'Resize terminal')}
-							className="relative h-px shrink-0 bg-border outline-none after:absolute after:inset-x-0 after:-top-1 after:h-2 hover:bg-ring focus-visible:bg-ring"
-						/>
-						<Panel id="home-terminal" defaultSize="35%" minSize={120} className="flex min-h-0 min-w-0 flex-col">
-							<div ref={holdShell} className="flex min-h-0 min-w-0 flex-1" />
-						</Panel>
-					</>
-				) : null}
-				</Group>
+				{shellShown ? <div ref={holdShell} className="absolute inset-0 z-30 flex min-h-0 min-w-0 bg-background" /> : null}
 				</div>
 				{browserHere && browserCovers ? (
 					<div className="absolute inset-x-0 bottom-0 top-0 z-40 bg-background">
@@ -893,7 +885,7 @@ function PageContent(): ReactElement {
 				) : null}
 			</Split>
 			</ResizablePanel>
-			{!pageOpen && !browserCovers && <BotPanel botId={(agent.bot ?? startedBot)?.id} fold={shellFull} />}
+			{!pageOpen && !browserCovers && <BotPanel botId={(agent.bot ?? startedBot)?.id} fold={shellShown} />}
 			</ResizablePanelGroup>
 			</ResizablePanel>
 			{taskRoute?.taskId && (

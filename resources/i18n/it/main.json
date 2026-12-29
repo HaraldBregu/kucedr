@@ -4647,9 +4647,7 @@
 		"newWith": "Nuovo terminale con un'altra shell",
 		"more": "Altre azioni",
 		"hide": "Nascondi pannello",
-		"maximizeSize": "Ingrandisci pannello",
-		"restoreSize": "Ripristina pannello",
-		"resizeList": "Ridimensiona elenco dei terminali",
+		"sessions": "Sessioni del terminale",
 		"split": "Dividi terminale",
 		"unsplit": "Separa terminale",
 		"kill": "Termina terminale",
@@ -4706,8 +4704,7 @@
 		"commands": "Comandi",
 		"folders": "Cartelle",
 		"searchRecent": "Cerca comandi e cartelle recenti",
-		"programExited": "{{program}} è terminato con codice {{code}}",
-		"resize": "Ridimensiona terminale"
+		"programExited": "{{program}} è terminato con codice {{code}}"
 	},
 	"composer": {
 		"stop": "Interrompi generazione",

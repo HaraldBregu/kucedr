@@ -4647,9 +4647,7 @@
 		"newWith": "New Terminal on Another Shell",
 		"more": "More Actions",
 		"hide": "Hide Panel",
-		"maximizeSize": "Maximize Panel Size",
-		"restoreSize": "Restore Panel Size",
-		"resizeList": "Resize terminal list",
+		"sessions": "Terminal sessions",
 		"split": "Split Terminal",
 		"unsplit": "Unsplit Terminal",
 		"kill": "Kill Terminal",
@@ -4706,8 +4704,7 @@
 		"commands": "Commands",
 		"folders": "Folders",
 		"searchRecent": "Search recent commands and folders",
-		"programExited": "{{program}} exited with code {{code}}",
-		"resize": "Resize terminal"
+		"programExited": "{{program}} exited with code {{code}}"
 	},
 	"composer": {
 		"stop": "Stop generation",

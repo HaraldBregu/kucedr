@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState, type ReactElement } from 'react';
-import { ChevronDown, Ellipsis, Maximize2, Minimize2, Plus, X } from '@kucedr/icons';
+import { ChevronDown, Ellipsis, Plus, X } from '@kucedr/icons';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { Group, Panel, Separator, useDefaultLayout } from 'react-resizable-panels';
 import { Button } from '@/components/ui/button';
 import { useConfirmation } from '@/components/ui/confirmation';
 import { cn } from '@/lib/utils';
@@ -12,6 +12,7 @@ import { accelerator } from './accelerator';
 import { frames } from './frames';
 import type { Command } from './keys';
 import { layout, type Layout } from './layout';
+import { slot } from './slot';
 import { shown, watchers } from './live';
 import { move } from './move';
 import { named } from './named';
@@ -25,19 +26,19 @@ interface Saved {
 	readonly titles?: Record<string, string>;
 }
 
-// The home chat's terminal drawer, laid out as in VS Code: the shown terminal, and at its right the list of terminals, a
-// terminal's split panes bracketed together, each with its Split and Kill, and more on a right click. Each terminal is a shell in
-// cwd, the user's own or one picked with the arrow beside New; those not shown keep running, and a pane moved out by Unsplit
-// keeps its shell. Killing the last one calls onEmpty. The terminals, their panes and names are kept for the workspace, so a
-// reloaded window, or the app started again, lays them out again and shows the shells, which ran on; after a restart of the
-// computer they start anew, each on its shell and in the folder it was in.
+// The home page's terminal drawer, filling the page in the chat's place, laid out as in VS Code: the shown terminal, its
+// actions in the navigation bar, and in the home sidebar the list of terminals, a terminal's split panes bracketed together, each with more on a right
+// click; picking one there shows the drawer. Each terminal is a shell in cwd, the user's own or one picked with the arrow beside
+// New; those not shown keep running, and a pane moved out by Unsplit keeps its shell. Killing the last one calls onEmpty. The terminals, their panes and names are
+// kept for the workspace, so a reloaded window, or the app started again, lays them out again and shows the shells, which ran
+// on; after a restart of the computer they start anew, each on its shell and in the folder it was in.
 // ponytail: a terminal not shown since a reload is not listened to, so its row says what it was before.
 export function Drawer({
 	workspace,
 	cwd,
 	open,
-	full,
-	onFull,
+	adds,
+	onShow,
 	onClose,
 	onEmpty,
 }: {
@@ -45,9 +46,10 @@ export function Drawer({
 	readonly cwd?: string;
 	// Whether the drawer shows in its workspace, which gives it the focus.
 	readonly open: boolean;
-	// Whether the drawer fills the page; onFull switches it.
-	readonly full: boolean;
-	readonly onFull: () => void;
+	// How many new terminals were asked for from outside, each added as the count goes up.
+	readonly adds: number;
+	// Shows the drawer.
+	readonly onShow: () => void;
 	// Hides the drawer, its terminals running on.
 	readonly onClose: () => void;
 	readonly onEmpty: () => void;
@@ -60,7 +62,6 @@ export function Drawer({
 	const active = activated && groups.includes(activated) ? activated : groups[0];
 	const [panes, setPanes] = useState<Record<string, string[]>>({});
 	const [layouts, setLayouts] = useState<Record<string, Layout>>(saved?.layouts ?? {});
-	const listLayout = useDefaultLayout({ id: 'terminal-list', onlySaveAfterUserInteractions: true, panelIds: ['terminal-panes', 'terminal-list'] });
 	// The names the user gave.
 	const [titles, setTitles] = useState<Record<string, string>>(saved?.titles ?? {});
 	const [last] = useState(() => new Map(Object.entries(stored<Record<string, Last>>('terminal-last', {}, workspace))));
@@ -113,6 +114,13 @@ export function Drawer({
 		setGroups((current) => [...current, id]);
 		pick(id, id);
 	};
+	const added = useEffectEvent(() => add());
+	const handled = useRef(adds);
+	useEffect(() => {
+		if (adds === handled.current) return;
+		handled.current = adds;
+		added();
+	}, [adds]);
 	const marked = selected && (panes[active] ?? [active]).includes(selected) ? selected : active;
 	const enter = useEffectEvent(() => shown.get(marked)?.focus());
 	useEffect(() => {
@@ -160,6 +168,7 @@ export function Drawer({
 		setGroups([]);
 	};
 	const split = (group: string, id: string): void => {
+		onShow();
 		setActive(group);
 		changes.current[group]?.(id, false);
 	};
@@ -168,6 +177,7 @@ export function Drawer({
 	const unsplit = (group: string, id: string): void => {
 		const rest = layout(layouts[group] ?? group, id);
 		if (rest === undefined) return;
+		onShow();
 		const moving = id === group ? frames(rest).map((frame) => frame.id) : [id];
 		const key = moving[0];
 		for (const pane of moving) changes.current[group]?.(pane);
@@ -181,7 +191,6 @@ export function Drawer({
 		if (step) pick(groups[(groups.indexOf(group) + step + groups.length) % groups.length]);
 		else if (command === 'new') add();
 		else if (command === 'close') void kill(group, id, Boolean(document.activeElement?.closest(`[data-pane="${id}"]`)));
-		else if (command === 'maximize') onFull();
 		else return false;
 		return true;
 	};
@@ -212,17 +221,33 @@ export function Drawer({
 			.shells()
 			.then((names) => choose(names.map((name) => ({ label: name, run: () => add(name) }))))
 			.catch(() => undefined);
-	const small = 'text-muted-foreground hover:bg-accent hover:text-foreground dark:hover:bg-accent';
-	const size = full ? t('terminal.restoreSize', 'Restore Panel Size') : t('terminal.maximizeSize', 'Maximize Panel Size');
+	const small = 'size-8 rounded-full text-muted-foreground dark:hover:bg-accent';
 
 	return (
-		<Group orientation="horizontal" defaultLayout={listLayout.defaultLayout} onLayoutChanged={listLayout.onLayoutChanged}>
-			<Panel id="terminal-panes" minSize={200} className="flex min-h-0 min-w-0">
-				{dialog}
+		<div className="flex min-h-0 min-w-0 flex-1 flex-col">
+			{dialog}
+			{createPortal(
+				<div className="flex items-center" onMouseDown={(event) => document.activeElement?.closest('[data-pane]') && event.preventDefault()}>
+					<Button type="button" variant="ghost" size="icon" aria-label={t('terminal.new', 'New Terminal')} className={small} onClick={() => add()}>
+						<Plus />
+					</Button>
+					<Button type="button" variant="ghost" size="icon" aria-label={t('terminal.newWith', 'New Terminal on Another Shell')} className={cn(small, 'w-5')} onClick={shells}>
+						<ChevronDown />
+					</Button>
+					<Button type="button" variant="ghost" size="icon" aria-label={t('terminal.more', 'More Actions')} className={small} onClick={more}>
+						<Ellipsis />
+					</Button>
+					<Button type="button" variant="ghost" size="icon" aria-label={t('terminal.hide', 'Hide Panel')} className={small} onClick={onClose}>
+						<X />
+					</Button>
+				</div>,
+				slot(workspace, 'bar')
+			)}
+			<div className="flex min-h-0 min-w-0 flex-1">
 				{groups.map((group) => (
 					<div
 						key={group}
-						className={cn('flex min-h-0 min-w-0 flex-1 flex-col', group !== active && 'hidden')}
+						className={cn('flex min-h-0 min-w-0 flex-1 flex-col border-t border-l', group !== active && 'hidden')}
 						onFocus={(event) => {
 							const pane = (event.target as HTMLElement).closest('[data-pane]')?.getAttribute('data-pane');
 							if (pane) setSelected(pane);
@@ -239,30 +264,9 @@ export function Drawer({
 						/>
 					</div>
 				))}
-			</Panel>
-			<Separator
-				aria-label={t('terminal.resizeList', 'Resize terminal list')}
-				className="relative w-px shrink-0 bg-border outline-none after:absolute after:inset-y-0 after:-left-1 after:w-2 hover:bg-ring focus-visible:bg-ring"
-			/>
-			<Panel id="terminal-list" defaultSize={208} minSize={120} maxSize={480} className="flex min-h-0 min-w-0 flex-col bg-background text-foreground select-none">
-				<div className="flex items-center justify-end p-1" onMouseDown={(event) => document.activeElement?.closest('[data-pane]') && event.preventDefault()}>
-					<Button type="button" variant="ghost" size="icon-xs" aria-label={t('terminal.new', 'New Terminal')} className={small} onClick={() => add()}>
-						<Plus />
-					</Button>
-					<Button type="button" variant="ghost" size="icon-xs" aria-label={t('terminal.newWith', 'New Terminal on Another Shell')} className={cn(small, 'w-4')} onClick={shells}>
-						<ChevronDown />
-					</Button>
-					<Button type="button" variant="ghost" size="icon-xs" aria-label={t('terminal.more', 'More Actions')} className={small} onClick={more}>
-						<Ellipsis />
-					</Button>
-					<Button type="button" variant="ghost" size="icon-xs" aria-label={size} aria-pressed={full} className={small} onClick={onFull}>
-						{full ? <Minimize2 /> : <Maximize2 />}
-					</Button>
-					<Button type="button" variant="ghost" size="icon-xs" aria-label={t('terminal.hide', 'Hide Panel')} className={small} onClick={onClose}>
-						<X />
-					</Button>
-				</div>
-				<div className="min-h-0 flex-1 overflow-y-auto px-1 pb-1" onDoubleClick={(event) => event.target === event.currentTarget && add()}>
+			</div>
+			{createPortal(
+				<ul className="flex min-w-0 flex-col gap-1">
 					{groups.map((group) =>
 						(panes[group] ?? [group]).map((id, index, all) => (
 							<Row
@@ -270,27 +274,31 @@ export function Drawer({
 								id={id}
 								group={group}
 								branch={all.length < 2 ? undefined : index === 0 ? '┌' : index === all.length - 1 ? '└' : '├'}
-								marked={id === marked}
+								marked={open && id === marked}
 								title={titles[id]}
 								last={last.get(id)}
 								cwd={cwd}
 								renaming={renaming === id}
 								// The keys that end a rename go back to the terminal shown.
-								onPick={() => (renaming === id ? pick(active, marked) : pick(group, id))}
+								onPick={() => {
+									if (renaming === id) return pick(active, marked);
+									onShow();
+									pick(group, id);
+								}}
 								onRename={() => setRenaming(id)}
 								onRenamed={(name) => {
 									setRenaming(undefined);
 									setTitles(({ [id]: _previous, ...others }) => (name ? { ...others, [id]: name } : others));
 								}}
-								onSplit={() => split(group, id)}
 								onKill={() => void kill(group, id)}
 								onMenu={() => menu(group, id)}
 								onMove={(dragged) => setGroups((current) => move(current, dragged, group))}
 							/>
 						))
 					)}
-				</div>
-			</Panel>
-		</Group>
+				</ul>,
+				slot(workspace, 'list')
+			)}
+		</div>
 	);
 }

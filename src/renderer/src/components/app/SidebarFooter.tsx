@@ -10,12 +10,11 @@ import {
 	Radio,
 	Search,
 	Settings,
-	SquareTerminal,
 	UserRound,
 } from '@kucedr/icons';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ThemeSwitcher } from '@/components/kibo-ui/theme-switcher';
 import { Button } from '@/components/ui/button';
@@ -39,7 +38,6 @@ import { useApp } from '@/contexts';
 import { useAuth } from '@/contexts/AuthContext';
 import { useCommandMenu } from '@/contexts/command-menu';
 import { useLock } from '@/hooks/lock';
-import { APP_EVENTS } from '@/lib/events';
 import { playSound } from '@/lib/sounds/play';
 import { getShortcutLabel } from '@shared/app_types';
 import type { AccountUsage } from '@shared/auth_types';
@@ -52,7 +50,6 @@ export function AppSidebarFooter(): React.JSX.Element {
 	const { state: authState, localOnly } = useAuth();
 	const { open: openCommandMenu } = useCommandMenu();
 	const navigate = useNavigate();
-	const location = useLocation();
 	const { theme, setTheme } = useApp();
 	const { state: lockState } = useLock();
 	const [updateVersion, setUpdateVersion] = useState<string | null>(null);
@@ -126,7 +123,7 @@ export function AppSidebarFooter(): React.JSX.Element {
 								size="lg"
 								tooltip={accountItem.title}
 								aria-label={t('settings.sidebar.accountMenu', { name: accountItem.title })}
-								className="h-10 pr-28 data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground group-data-[collapsible=icon]:justify-center"
+								className="h-10 pr-20 data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground group-data-[collapsible=icon]:justify-center"
 							>
 								<accountItem.icon className="size-4.5 shrink-0" />
 								<span className="min-w-0 flex-1 truncate text-left text-sm font-medium group-data-[collapsible=icon]:hidden">
@@ -159,24 +156,6 @@ export function AppSidebarFooter(): React.JSX.Element {
 							variant="ghost"
 							size="icon"
 							className={`absolute ${showUsage ? 'right-20' : 'right-11'} top-1 z-10 shrink-0 rounded-md group-data-[collapsible=icon]:static group-data-[collapsible=icon]:size-8 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground dark:hover:bg-sidebar-accent`}
-							aria-label={t('terminal.title', 'Terminal')}
-							onClick={() => {
-								if (location.pathname === '/home') window.dispatchEvent(new Event(APP_EVENTS.toggleTerminal));
-								else navigate('/home', { state: { terminal: true } });
-							}}
-						>
-							<SquareTerminal className="size-4.5" />
-						</Button>
-						} />
-						<TooltipContent>{t('terminal.title', 'Terminal')} (Ctrl+`)</TooltipContent>
-						</Tooltip>
-						<Tooltip>
-						<TooltipTrigger render={
-						<Button
-							type="button"
-							variant="ghost"
-							size="icon"
-							className={`absolute ${showUsage ? 'right-29' : 'right-20'} top-1 z-10 shrink-0 rounded-md group-data-[collapsible=icon]:static group-data-[collapsible=icon]:size-8 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground dark:hover:bg-sidebar-accent`}
 							aria-label={t('settings.channels.title')}
 							onClick={() => {
 								playSound('navigate');
@@ -251,7 +230,7 @@ export function AppSidebarFooter(): React.JSX.Element {
 							type="button"
 							variant="ghost"
 							size="icon"
-							className={`absolute ${showUsage ? 'right-38' : 'right-29'} top-1 z-10 shrink-0 rounded-md group-has-[#sidebar-footer-slot:not(:empty)]/footer:hidden  group-data-[collapsible=icon]:static group-data-[collapsible=icon]:size-8 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground dark:hover:bg-sidebar-accent`}
+							className={`absolute ${showUsage ? 'right-29' : 'right-20'} top-1 z-10 shrink-0 rounded-md group-has-[#sidebar-footer-slot:not(:empty)]/footer:hidden  group-data-[collapsible=icon]:static group-data-[collapsible=icon]:size-8 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground dark:hover:bg-sidebar-accent`}
 							aria-label={t('bots.new', 'New bot')}
 							onClick={() => {
 								playSound('navigate');

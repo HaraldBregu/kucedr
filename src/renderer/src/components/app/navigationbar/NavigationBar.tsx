@@ -46,6 +46,8 @@ export interface NavigationBarProps {
 	showWorkspace?: boolean;
 	/** Replaces "Chat" before the chat title, such as the name of the bot the chat belongs to */
 	title?: string;
+	/** Names what fills the home page in the chat's place, shown alone in place of the chat's crumbs */
+	page?: string;
 }
 
 export const NavigationBar = React.memo(function NavigationBar({
@@ -56,6 +58,7 @@ export const NavigationBar = React.memo(function NavigationBar({
 	endContent,
 	showWorkspace,
 	title,
+	page,
 }: NavigationBarProps) {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
@@ -214,9 +217,15 @@ export const NavigationBar = React.memo(function NavigationBar({
 
 					{showWorkspace && (
 						<div data-slot="navigationbar-context" className="flex min-w-0 items-center gap-3 px-3 text-sm">
-							{!(isWorkspace && (isMobile ? state.sidebarOpenMobile : state.sidebarOpen)) && (isHome && !(isMobile ? state.sidebarOpenMobile : state.sidebarOpen) ? chatHistoryDropdown(<button type="button" className="inline-flex shrink-0 items-center gap-1 font-medium text-muted-foreground" aria-label={chatHistoryLabel}>{homeLabel}<ChevronDown className="size-3.5" /></button>, "start") : isWorkspace || isLibrary || isTasks || location.pathname.startsWith('/settings') ? null : <span className="shrink-0 font-medium text-muted-foreground">{isHome ? homeLabel : t('settings.title')}</span>)}
-							{contextContent}
-							{isHome && <><span aria-hidden="true" className="text-muted-foreground/50">/</span><span className="truncate font-medium">{sessionTitle || newChatLabel}</span></>}
+							{page && isHome ? (
+								<span className="truncate font-medium">{page}</span>
+							) : (
+								<>
+									{!(isWorkspace && (isMobile ? state.sidebarOpenMobile : state.sidebarOpen)) && (isHome && !(isMobile ? state.sidebarOpenMobile : state.sidebarOpen) ? chatHistoryDropdown(<button type="button" className="inline-flex shrink-0 items-center gap-1 font-medium text-muted-foreground" aria-label={chatHistoryLabel}>{homeLabel}<ChevronDown className="size-3.5" /></button>, "start") : isWorkspace || isLibrary || isTasks || location.pathname.startsWith('/settings') ? null : <span className="shrink-0 font-medium text-muted-foreground">{isHome ? homeLabel : t('settings.title')}</span>)}
+									{contextContent}
+									{isHome && <><span aria-hidden="true" className="text-muted-foreground/50">/</span><span className="truncate font-medium">{sessionTitle || newChatLabel}</span></>}
+								</>
+							)}
 						</div>
 					)}
 				</NavigationBarLeftContainer>

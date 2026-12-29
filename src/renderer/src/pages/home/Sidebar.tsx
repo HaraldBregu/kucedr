@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useContext, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Briefcase, ChevronRight, LayoutPanelLeft, Library, ListChecks, MoreVertical, Pin, PinOff, Plus } from '@kucedr/icons';
+import { Briefcase, ChevronRight, LayoutPanelLeft, Library, ListChecks, MoreVertical, Pin, PinOff, Plus, SquareTerminal } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import { SPLIT_ITEM_ACTIVE_CLASS, SPLIT_ITEM_CLASS } from '@/components/app/base/page';
 import { AppSidebarFooter } from '@/components/app/SidebarFooter';
@@ -45,6 +45,8 @@ import { APP_EVENTS } from '@/lib/events';
 import { useTasks } from '@/hooks/tasks';
 import { taskIcon } from '@/pages/tasks/icon';
 import { taskStart } from '@/pages/tasks/start';
+import { useShells } from './terminal/context';
+import { slot } from './terminal/slot';
 
 const TaskForm = lazy(() => import('@/pages/tasks/Form'));
 
@@ -94,6 +96,14 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 	const undone = useRef(false);
 	const [deleted, setDeleted] = useState<string[]>([]);
 	const { current: currentWorkspace, workspaces, select: selectWorkspace } = useSpaces();
+	const shells = useShells();
+	const terminalShown = shells.open && pathname === '/home';
+	const holdTerminals = useCallback(
+		(node: HTMLDivElement | null): void => {
+			if (node) node.appendChild(slot(currentWorkspace, 'list'));
+		},
+		[currentWorkspace]
+	);
 	const otherWorkspaces = workspaces.filter((workspace) => workspace.id !== currentWorkspace && !workspace.missing);
 	const workspaceItems = otherWorkspaces.map((workspace) => ({
 		id: `workspace:${workspace.id}`,
@@ -715,7 +725,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 							SPLIT_ITEM_CLASS,
 							'min-w-0 flex-1 px-3.5 text-sidebar-foreground/70 group-hover/item:bg-sidebar-accent [&_svg]:size-3.5',
 							session.channel ? 'h-auto py-1' : 'h-7',
-							isActive && pathname === '/home' && !openExtension && SPLIT_ITEM_ACTIVE_CLASS,
+							isActive && pathname === '/home' && !openExtension && !terminalShown && SPLIT_ITEM_ACTIVE_CLASS,
 							isSelected && 'bg-sidebar-accent text-sidebar-accent-foreground ring-1 ring-inset ring-sidebar-ring'
 						)}
 						aria-pressed={isSelected ? true : undefined}
@@ -994,6 +1004,45 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 					</>,
 					{ drop: null, sessions: recentSessions }
 				)}
+				<SidebarMenu>
+					<Collapsible open={!collapsed.includes('terminals')} render={<SidebarMenuItem className="relative" />}>
+						<SidebarMenuButton
+							type="button"
+							className="h-8 pl-2.5 pr-14 text-xs font-medium"
+							aria-label={t('terminal.sessions', 'Terminal sessions')}
+							aria-expanded={!collapsed.includes('terminals')}
+							onClick={() =>
+								setCollapsed((current) => (current.includes('terminals') ? current.filter((item) => item !== 'terminals') : [...current, 'terminals']))
+							}
+						>
+							<SquareTerminal className="size-3.5" />
+							<span className="truncate">{t('terminal.sessions', 'Terminal sessions')}</span>
+							<ChevronRight
+								className={cn('pointer-events-none absolute top-1.75 right-2.5 size-4.5 transition-transform', !collapsed.includes('terminals') && 'rotate-90')}
+							/>
+						</SidebarMenuButton>
+						<Tooltip>
+							<TooltipTrigger
+								render={
+									<Button
+										type="button"
+										variant="ghost"
+										size="icon-xs"
+										className="absolute top-1 right-7 text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground dark:hover:bg-sidebar-accent"
+										aria-label={t('terminal.new', 'New Terminal')}
+										onClick={shells.add}
+									>
+										<Plus className="size-3.5" />
+									</Button>
+								}
+							/>
+							<TooltipContent>{t('terminal.new', 'New Terminal')}</TooltipContent>
+						</Tooltip>
+						<CollapsibleContent>
+							<nav aria-label={t('terminal.sessions', 'Terminal sessions')} ref={holdTerminals} />
+						</CollapsibleContent>
+					</Collapsible>
+				</SidebarMenu>
 			</section>
 			<div className="shrink-0 p-2">
 				<SidebarMenu className="gap-1">

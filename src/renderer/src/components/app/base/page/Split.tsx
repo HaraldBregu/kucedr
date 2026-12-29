@@ -23,6 +23,7 @@ interface SplitProps extends Omit<React.ComponentProps<'div'>, 'children'> {
 	readonly sidebarLabel?: string;
 	readonly navigationContent?: ReactNode;
 	readonly navigationTitle?: string;
+	readonly navigationPage?: string;
 	readonly navigationActions?: ReactNode;
 	readonly navigationEnd?: ReactNode;
 	readonly overlayNavigation?: boolean;
@@ -35,6 +36,7 @@ export function Split({
 	sidebarLabel,
 	navigationContent,
 	navigationTitle,
+	navigationPage,
 	navigationActions,
 	navigationEnd,
 	overlayNavigation = false,
@@ -187,7 +189,7 @@ export function Split({
 				data-slot="split-pane-content"
 				className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background"
 			>
-				<NavigationBar className={cn(overlayNavigation && 'absolute inset-x-0 top-0 bg-background border-b border-sidebar-border/60', navigationClassName)} showWorkspace title={navigationTitle} contextContent={navigationContent} rightContent={navigationActions} endContent={navigationEnd} startContent={(isMobile || !state.sidebarOpen) ? <Toggle middleContent={isMobile && !state.sidebarOpenMobile ? <WorkspaceSwitcher /> : undefined} /> : undefined} />
+				<NavigationBar className={cn(overlayNavigation && 'absolute inset-x-0 top-0 bg-background border-b border-sidebar-border/60', navigationClassName)} showWorkspace title={navigationTitle} page={navigationPage} contextContent={navigationContent} rightContent={navigationActions} endContent={navigationEnd} startContent={(isMobile || !state.sidebarOpen) ? <Toggle middleContent={isMobile && !state.sidebarOpenMobile ? <WorkspaceSwitcher /> : undefined} /> : undefined} />
 				<div id="split-pane-main" tabIndex={-1} className="relative flex min-h-0 flex-1 flex-col overflow-hidden outline-none">{children}</div>
 			</main>
 		</div>
