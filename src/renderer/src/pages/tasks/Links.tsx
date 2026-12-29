@@ -6,11 +6,13 @@ import { Button } from '@/components/ui/button';
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group';
 import { ResizableHandle, ResizablePanel } from '@/components/ui/resizable';
 import type { ChatLink } from '@/pages/home/components/links';
+import { Asset } from '@/pages/home/components/Asset';
+import { Entry } from '@/pages/home/components/Entry';
 import { linkMatches } from '@/pages/home/components/match';
-import { ChatLinks } from '@/pages/home/panel/Links';
+import { Source } from '@/pages/home/components/Source';
 
 // The details of an open task session, in a resizable container of its own that looks as the session's does: the workspace items
-// and links it names, narrowed by a search, each opened with a click.
+// and links it names in one list, in the order the session names them, narrowed by a search, each opened with a click.
 export function TaskLinks({
 	links,
 	onOpen,
@@ -26,6 +28,7 @@ export function TaskLinks({
 	const input = useRef<HTMLInputElement>(null);
 	const search = query.trim().toLowerCase();
 	const shown = search ? links.filter((link) => linkMatches(link, search)) : links;
+	const previewable = shown.some((link) => link.kind === 'web' && !link.tool && link.route !== 'tor' && link.route !== 'proxy' && link.route !== 'vpn');
 	return (
 		<>
 			<ResizableHandle aria-label={t('chat.panel.detailsResize', 'Resize details')} />
@@ -46,7 +49,7 @@ export function TaskLinks({
 							<X className="size-4" />
 						</Button>
 					</NavigationBarContainer>
-					<div className="shrink-0 px-5.5 pb-2">
+					<div className="shrink-0 px-3.5 pb-2">
 						<InputGroup>
 							<InputGroupInput
 								ref={input}
@@ -77,9 +80,26 @@ export function TaskLinks({
 							)}
 						</InputGroup>
 					</div>
-					<div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-2.5 pb-4 [&>*]:shrink-0">
+					<div className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-3.5 pb-4 [&>*]:shrink-0">
+						{previewable && !previews && (
+							<Button type="button" variant="outline" size="sm" className="w-full" onClick={() => setPreviews(true)}>
+								{t('chat.sources.loadPreviews')}
+							</Button>
+						)}
 						{shown.length > 0 ? (
-							<ChatLinks links={shown} previews={previews} busy={false} onPreviews={() => setPreviews(true)} onOpen={onOpen} />
+							<ul className="flex min-w-0 flex-col gap-0.5">
+								{shown.map((link) => (
+									<li key={link.key}>
+										{link.kind === 'web' ? (
+											<Source link={link} load={previews} onOpen={() => onOpen(link)} />
+										) : link.kind === 'asset' ? (
+											<Asset link={link} onOpen={() => onOpen(link)} />
+										) : (
+											<Entry link={link} onOpen={() => onOpen(link)} />
+										)}
+									</li>
+								))}
+							</ul>
 						) : (
 							<p className="px-3 py-6 text-center text-sm text-muted-foreground">{t('chat.panel.noMatches', 'Nothing matches.')}</p>
 						)}
