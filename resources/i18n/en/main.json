@@ -3819,6 +3819,8 @@
 		"stopAssistant": "Stop the assistant",
 		"fillPassword": "Fill a saved password",
 		"hide": "Hide browser",
+		"detach": "Open in a new window",
+		"attach": "Move back beside the chat",
 		"addressPlaceholder": "Search or enter an address",
 		"suggestions": "Address suggestions",
 		"bookmark": {
@@ -5407,6 +5409,7 @@
 		"taskFolderMissing": "The trigger folder was not found in {{root}}.",
 		"botWaitsSelf": "A bot cannot wait for itself: its own work never starts its tasks.",
 		"botsWindow": "Bots",
+		"browserWindow": "Browser",
 		"addressGone": "That address is no longer saved.",
 		"addressSecureOnly": "Addresses are only filled on secure pages.",
 		"addressEmpty": "Fill in at least one field.",

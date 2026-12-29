@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactElement, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+	AppWindow,
 	ArrowLeft,
 	ArrowRight,
 	Download,
@@ -9,6 +10,7 @@ import {
 	KeyRound,
 	Lock,
 	LockOpen,
+	PanelRight,
 	PanelRightClose,
 	RotateCw,
 	Search,
@@ -60,6 +62,8 @@ export function BrowserToolbar({
 	onDownload,
 	onMenu,
 	onStopAgent,
+	detached,
+	onDetach,
 	onClose,
 	onSuggestionsOpen,
 	onError,
@@ -73,6 +77,8 @@ export function BrowserToolbar({
 	readonly onDownload: (id: string, answer: 'save' | 'cancel' | 'show') => void;
 	readonly onMenu: () => void;
 	readonly onStopAgent?: () => void;
+	readonly detached?: boolean;
+	readonly onDetach: () => void;
 	readonly onClose: () => void;
 	readonly onSuggestionsOpen: (open: boolean) => void;
 	readonly onError: (message: string) => void;
@@ -188,7 +194,10 @@ export function BrowserToolbar({
 			run: () => void choose(downloadChoices(downloads, t, onDownload)),
 		},
 		{ label: t('browserPane.menu.title'), icon: EllipsisVertical, show: true, run: onMenu },
-		{ label: t('browserPane.hide', 'Hide browser'), icon: PanelRightClose, show: true, run: onClose },
+		{ label: t('browserPane.detach', 'Open in a new window'), icon: AppWindow, show: !detached, run: onDetach },
+		detached
+			? { label: t('browserPane.attach', 'Move back beside the chat'), icon: PanelRight, show: true, run: onClose }
+			: { label: t('browserPane.hide', 'Hide browser'), icon: PanelRightClose, show: true, run: onClose },
 	];
 
 	return (

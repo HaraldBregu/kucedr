@@ -114,6 +114,8 @@ export interface BrowserPaneState {
 	readonly acting: readonly string[];
 	readonly downloads: readonly BrowserDownload[];
 	readonly reopen: boolean;
+	// The browser shows in its own window instead of beside the chat.
+	readonly detached?: boolean;
 }
 
 export interface BrowserPaneCommand {
@@ -204,6 +206,8 @@ export interface BrowserPaneApi {
 	loginAnswer(targetId: string, request: number, credentials: { username: string; password: string } | null): Promise<void>;
 	permissionAnswer(targetId: string, answer: 'allow' | 'block' | 'dismiss'): Promise<void>;
 	dangerContinue(targetId: string): Promise<void>;
+	// Moves the browser into its own window, or brings that window forward.
+	detach(): Promise<void>;
 	connections(): Promise<BrowserConnections>;
 	connectionsSet(connections: BrowserConnections): Promise<void>;
 	// The Tor address that answers now, or null.

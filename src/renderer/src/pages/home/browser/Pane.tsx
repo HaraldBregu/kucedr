@@ -41,11 +41,12 @@ export function BrowserPane({
 	downloads,
 	reopen,
 	chat,
+	detached,
 	onStop,
 	onClose,
 }: BrowserPaneState & {
 	readonly chat?: string;
-	readonly onStop: () => void;
+	readonly onStop?: () => void;
 	readonly onClose: () => void;
 }): ReactElement {
 	const active = tabs.reduce((latest, tab) => (tab.order > latest.order ? tab : latest));
@@ -224,6 +225,7 @@ export function BrowserPane({
 			<BrowserTabs
 				tabs={tabs}
 				active={active.targetId}
+				detached={detached}
 				onSelect={(targetId, focus) => run(targetId, 'focus', { focus })}
 				onClose={(targetId) => run(targetId, 'close', { focus: targetId === active.targetId })}
 				onNew={(route) => run(active.targetId, 'new', { route })}
@@ -251,6 +253,8 @@ export function BrowserPane({
 					}).catch(fail)
 				}
 				onStopAgent={busy && active.chat === chat ? onStop : undefined}
+				detached={detached}
+				onDetach={() => void window.browserPane.detach().catch(fail)}
 				onClose={onClose}
 				onSuggestionsOpen={setSuggesting}
 				onError={setError}

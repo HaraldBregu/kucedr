@@ -103,3 +103,5 @@ export const acting = new Map<string, number>();
 export const acted = new Map<string, number>();
 // The tab each app window currently shows in its pane, keyed by that window's renderer.
 export const paneShown = new Map<WebContents, BrowserTab>();
+// The browser's own window of each workspace, while the browser is moved out of the chat.
+export const paneWindows = new Map<string, BrowserWindow>();

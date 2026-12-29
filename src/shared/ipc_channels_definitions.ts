@@ -730,6 +730,7 @@ export const BrowserChannels = {
 	loginAnswer: 'browser:login:answer',
 	permissionAnswer: 'browser:permission:answer',
 	dangerContinue: 'browser:danger:continue',
+	detach: 'browser:detach',
 	connections: 'browser:connections',
 	connectionsSet: 'browser:connections:set',
 	torFind: 'browser:tor:find',

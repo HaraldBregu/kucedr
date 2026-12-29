@@ -11,7 +11,7 @@ import { findTab } from '../agent/tools/web/browser/find';
 import { forget } from '../agent/tools/web/browser/forget';
 import { leaveFullScreen } from '../agent/tools/web/browser/leave';
 import { answerLogin } from '../agent/tools/web/browser/login';
-import { acting, pane, paneDownloads, paneEvents, paneShown, paneTabs } from '../agent/tools/web/browser/pane';
+import { acting, pane, paneDownloads, paneEvents, paneShown, paneTabs, paneWindows } from '../agent/tools/web/browser/pane';
 import { currentWorkspace } from '../workspaces/current';
 import { workspaceScope } from '../workspaces/scope';
 import { tabs } from '../agent/tools/web/browser/tabs';
@@ -81,6 +81,7 @@ import { suggest } from '../browser/suggest';
 import { restTabs } from '../browser/rest';
 import { wake } from '../browser/wake';
 import type { AppRegistry } from '../apps/app_registry';
+import type { DetachedBrowser } from '../browser_window';
 import type { EventBus } from '../event_bus';
 import type { WindowContextManager } from '../window_context';
 import type { IpcModule } from './core/module';
@@ -140,12 +141,13 @@ const loginChangeSchema = z.object({
 export interface BrowserIpcDeps {
 	windows: WindowContextManager;
 	apps: AppRegistry;
+	detached: DetachedBrowser;
 }
 
 export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 	readonly name = 'browser';
 
-	register({ windows, apps }: BrowserIpcDeps, _eventBus: EventBus): void {
+	register({ windows, apps, detached }: BrowserIpcDeps, _eventBus: EventBus): void {
 		const trusted = new TrustedRenderer(windows, apps);
 		const text = (): Record<string, string> =>
 			(loadTranslations(getLanguage(), 'main') as unknown as { settings: { browser: Record<string, string> } })
@@ -175,8 +177,11 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 		const wishes = new WeakMap<WebContents, number>();
 		trusted.commandWithEvent(BrowserChannels.command, async ({ sender }, request) => {
 			const parsed = commandSchema.parse(request);
+			const workspace = currentWorkspace().id;
 			await command(parsed);
 			broadcast();
+			// A page opened from a chat shows where the browser is, in its own window when it has one.
+			if (parsed.command === 'new' && paneWindows.has(workspace)) detached.open(workspace);
 			if (!parsed.focus) return;
 			const current = paneShown.get(sender);
 			const opens = ['new', 'reopen', 'duplicate'].includes(parsed.command);
@@ -480,6 +485,15 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 		trusted.command(BrowserChannels.dangerContinue, (id) => {
 			const tab = findTab(targetId.parse(id));
 			if (tab) pass(tab);
+		});
+		// The new window takes the place the browser had beside the chat.
+		trusted.commandWithEvent(BrowserChannels.detach, ({ sender }) => {
+			const content = BrowserWindow.fromWebContents(sender)?.getContentBounds();
+			const page = paneShown.get(sender)?.view.getBounds();
+			detached.open(
+				currentWorkspace().id,
+				content && page ? { x: content.x + page.x, y: content.y, width: page.width, height: content.height } : undefined
+			);
 		});
 		trusted.query(BrowserChannels.connections, () => connections());
 		trusted.command(BrowserChannels.connectionsSet, (value) => {

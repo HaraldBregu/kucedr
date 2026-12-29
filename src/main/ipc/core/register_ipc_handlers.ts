@@ -24,6 +24,7 @@ import { RealtimeVoiceIpc } from '../realtime_voice';
 import { CoderIpc } from '../coder';
 import { TerminalIpc } from '../terminal';
 import { BrowserIpc } from '../browser';
+import { DetachedBrowser } from '../../browser_window';
 import { MessagingIpc } from '../messaging';
 import { ChannelsIpc } from '../channels';
 import { AuthIpc } from '../auth';
@@ -246,7 +247,14 @@ export function registerIpcHandlers(
 		)
 	);
 	safeRegister('browser', () =>
-		new BrowserIpc().register({ windows: windowContextManager, apps: appRegistry }, eventBus)
+		new BrowserIpc().register(
+			{
+				windows: windowContextManager,
+				apps: appRegistry,
+				detached: new DetachedBrowser(services.appState, windowFactory, windowContextManager),
+			},
+			eventBus
+		)
 	);
 	safeRegister('messaging', () =>
 		new MessagingIpc().register({ windows: windowContextManager, apps: appRegistry }, eventBus)

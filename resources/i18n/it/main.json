@@ -3819,6 +3819,8 @@
 		"stopAssistant": "Ferma l'assistente",
 		"fillPassword": "Inserisci una password salvata",
 		"hide": "Nascondi browser",
+		"detach": "Apri in una nuova finestra",
+		"attach": "Riporta accanto alla chat",
 		"addressPlaceholder": "Cerca o inserisci un indirizzo",
 		"suggestions": "Suggerimenti per l'indirizzo",
 		"bookmark": {
@@ -5407,6 +5409,7 @@
 		"taskFolderMissing": "La cartella da osservare non è stata trovata in {{root}}.",
 		"botWaitsSelf": "Un bot non può attendere se stesso: il suo stesso lavoro non avvia mai le sue attività.",
 		"botsWindow": "Bot",
+		"browserWindow": "Browser",
 		"addressGone": "Questo indirizzo non è più salvato.",
 		"addressSecureOnly": "Gli indirizzi vengono compilati solo nelle pagine sicure.",
 		"addressEmpty": "Compila almeno un campo.",

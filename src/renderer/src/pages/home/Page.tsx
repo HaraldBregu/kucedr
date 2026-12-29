@@ -241,7 +241,7 @@ function PageContent(): ReactElement {
 	const browser = useBrowserTabs();
 	const [browserHidden, setBrowserHidden] = useKept('home-browser-hidden', false);
 	const browserAlive = browser.tabs.length > 0;
-	const browserOpen = browserAlive && !browserHidden;
+	const browserOpen = browserAlive && !browserHidden && !browser.detached;
 	const browserCovers = useIsMobile('(max-width: 999px)');
 	const page = usePageContext();
 	const appSidebar = !page.isMobile && page.state.sidebarOpen ? page.sidebarWidth : 0;
@@ -782,7 +782,10 @@ function PageContent(): ReactElement {
 												size="icon"
 												className="rounded-full"
 												aria-label={t('browserPane.show', 'Show browser')}
-												onClick={() => setBrowserHidden(false)}
+												onClick={() => {
+													if (browser.detached) void window.browserPane.detach().catch(() => undefined);
+													else setBrowserHidden(false);
+												}}
 											>
 												<Globe className="size-4" />
 											</Button>

@@ -1,4 +1,4 @@
-import type { BrowserWindow, Rectangle } from 'electron';
+import type { Rectangle } from 'electron';
 import type { AppState } from './app_state';
 import type { WindowFactory } from './window_factory';
 import type { WindowContextManager } from './window_context';
@@ -6,6 +6,7 @@ import { paneEvents, paneTabs, paneWindows } from './agent/tools/web/browser/pan
 import { attachWindowHandlers } from './window_events';
 import { reloadAfterCrash } from './reload_after_crash';
 import { bindWorkspace } from './workspaces/bind';
+import { transientContents } from './workspaces/transient';
 import { getPlatformTranslucencyOptions } from './translucency';
 import { phrase } from './phrase';
 
@@ -49,6 +50,7 @@ export class DetachedBrowser {
 		);
 		paneWindows.set(workspaceId, win);
 		this.windowContextManager.create(win);
+		transientContents.add(win.webContents.id);
 		bindWorkspace(win.webContents, workspaceId);
 		attachWindowHandlers(win);
 		reloadAfterCrash(win, () => this.appState.isQuitting);

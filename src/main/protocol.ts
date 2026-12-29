@@ -398,7 +398,7 @@ export function isAppRendererPage(url?: string): boolean {
 		if (devOrigin && parsed.origin === devOrigin) return true;
 		if (parsed.protocol !== 'file:') return false;
 		const page = path.resolve(fileURLToPath(parsed));
-		return ['index.html', 'app.html', 'bots.html'].some(
+		return ['index.html', 'app.html', 'bots.html', 'browser.html'].some(
 			(html) => page === path.resolve(app.getAppPath(), 'out/renderer', html)
 		);
 	} catch {

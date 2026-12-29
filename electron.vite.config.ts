@@ -131,6 +131,7 @@ export default defineConfig({
 					index: resolve(__dirname, 'src/renderer/index.html'),
 					app: resolve(__dirname, 'src/renderer/app.html'),
 					bots: resolve(__dirname, 'src/renderer/bots.html'),
+					browser: resolve(__dirname, 'src/renderer/browser.html'),
 				},
 				// Its regular expressions hold characters that would keep the large file it lands in at two bytes each.
 				output: { manualChunks: (id) => (id.includes('/@tiptap/') ? 'tiptap' : undefined) },

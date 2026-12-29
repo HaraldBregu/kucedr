@@ -74,6 +74,7 @@ export const browserPane: BrowserPaneApi = {
 		typedInvokeUnwrap(BrowserChannels.loginAnswer, targetId, request, credentials),
 	permissionAnswer: (targetId, answer) => typedInvokeUnwrap(BrowserChannels.permissionAnswer, targetId, answer),
 	dangerContinue: (targetId) => typedInvokeUnwrap(BrowserChannels.dangerContinue, targetId),
+	detach: () => typedInvokeUnwrap(BrowserChannels.detach),
 	connections: () => typedInvokeUnwrap(BrowserChannels.connections),
 	connectionsSet: (connections) => typedInvokeUnwrap(BrowserChannels.connectionsSet, connections),
 	torFind: () => typedInvokeUnwrap(BrowserChannels.torFind),

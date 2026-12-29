@@ -2,7 +2,7 @@ import type { BrowserPaneState, BrowserPaneTab } from '../../../../../shared/bro
 import { currentWorkspace } from '../../../../workspaces/current';
 import { closedTabs } from './closed';
 import { dismissed } from './dismissed';
-import { acting, paneDownloads, paneTabs } from './pane';
+import { acting, paneDownloads, paneTabs, paneWindows } from './pane';
 import { signin } from './signin';
 import { strip } from './strip';
 
@@ -72,5 +72,6 @@ export function tabs(): BrowserPaneState {
 					: {}),
 			})),
 		reopen: closedTabs.some((closed) => closed.workspace === id),
+		...(paneWindows.has(id) ? { detached: true } : {}),
 	};
 }

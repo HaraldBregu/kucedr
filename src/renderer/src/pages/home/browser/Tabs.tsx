@@ -5,6 +5,7 @@ import type { BrowserPaneTab, BrowserRoute } from '../../../../../shared/browser
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { blank } from './blank';
+import { BrowserFrame } from './Frame';
 import { ROUTE_LOOKS } from './routes';
 import { SHORTCUTS } from '@shared/app_types';
 import { IS_MAC } from '@/lib/platform';
@@ -18,6 +19,7 @@ const SCROLL_STEP = 12;
 export function BrowserTabs({
 	tabs,
 	active,
+	detached,
 	onSelect,
 	onClose,
 	onNew,
@@ -27,6 +29,7 @@ export function BrowserTabs({
 }: {
 	readonly tabs: readonly BrowserPaneTab[];
 	readonly active: string;
+	readonly detached?: boolean;
 	readonly onSelect: (targetId: string, focus?: boolean) => void;
 	readonly onClose: (targetId: string) => void;
 	readonly onNew: (route?: BrowserRoute) => void;
@@ -51,7 +54,7 @@ export function BrowserTabs({
 		blank(tab) ? t('settings.shortcuts.keys.browserNewTab') : tab.title || tab.url;
 
 	return (
-		<div className="flex h-12 shrink-0 items-center gap-1 bg-muted px-2" style={DRAG}>
+		<div className={cn('flex h-12 shrink-0 items-center gap-1 bg-muted px-2', detached && IS_MAC && 'pl-20')} style={DRAG}>
 			<div
 				ref={list}
 				role="tablist"
@@ -262,6 +265,7 @@ export function BrowserTabs({
 					<ChevronDown />
 				</Button>
 			) : null}
+			{detached && !IS_MAC ? <BrowserFrame className={crowded ? undefined : 'ml-auto'} /> : null}
 		</div>
 	);
 }
