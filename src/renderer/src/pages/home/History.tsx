@@ -31,7 +31,7 @@ export function HistoryPage({
 			{title && createPortal(<span className="min-w-0 truncate font-medium">{name}</span>, title)}
 			{list &&
 				createPortal(
-					<SettingsPageShell className="max-w-none p-6 sm:p-6">
+					<SettingsPageShell className="max-w-none p-6 sm:p-6 [&_[data-slot=bot-row]]:rounded-lg">
 						{error && (
 							<p role="alert" className="px-3 text-xs text-destructive">
 								{error}

@@ -38,6 +38,7 @@ export function BotRow({
 	return (
 		<Root
 			type={onClick ? 'button' : undefined}
+			data-slot="bot-row"
 			onClick={onClick}
 			onContextMenu={onContextMenu}
 			onKeyDown={onKeyDown}
