@@ -4095,7 +4095,8 @@
 			"approval": "Needs your approval",
 			"question": "Has a question",
 			"taskFinished": "Task finished",
-			"taskFailed": "Task failed"
+			"taskFailed": "Task failed",
+			"notice": "A bot has something for you"
 		},
 		"message": {
 			"task": "{{bot}} got a task from another user's bot"
@@ -4597,6 +4598,9 @@
 			"open": "Open task",
 			"moreLinks_one": "{{count}} more link",
 			"moreLinks_other": "{{count}} more links"
+		},
+		"bots": {
+			"notice": "Notice"
 		},
 		"status": {
 			"running": "Running",

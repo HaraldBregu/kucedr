@@ -4095,7 +4095,8 @@
 			"approval": "Richiede la tua approvazione",
 			"question": "Ha una domanda",
 			"taskFinished": "Attività completata",
-			"taskFailed": "Attività non riuscita"
+			"taskFailed": "Attività non riuscita",
+			"notice": "Un bot ha qualcosa per te"
 		},
 		"message": {
 			"task": "{{bot}} ha ricevuto un'attività dal bot di un altro utente"
@@ -4597,6 +4598,9 @@
 			"open": "Apri attività",
 			"moreLinks_one": "Ancora {{count}} link",
 			"moreLinks_other": "Ancora {{count}} link"
+		},
+		"bots": {
+			"notice": "Avviso"
 		},
 		"status": {
 			"running": "In corso",

@@ -13,6 +13,7 @@ export function createNotifier(deps: {
 	beside: (window: BrowserWindow, sessionId: string) => boolean;
 }): {
 	run: (signal: RunSignal) => void;
+	notice: (signal: Pick<RunSignal, 'sessionId' | 'workspaceId' | 'windowId'>, title: string, body: string) => void;
 	view: (windowId: number, sessionId: string | null, workspaceId: string) => void;
 	clear: (sessionId: string) => void;
 } {
@@ -31,6 +32,29 @@ export function createNotifier(deps: {
 		for (const sessionId of [...shown.keys()]) if (shows(window, sessionId)) clear(sessionId);
 	};
 	app.on('browser-window-focus', (_event, window) => look(window));
+	// Tells of a chat unless a focused window shows it, in place of what it told before.
+	const pop = (signal: Pick<RunSignal, 'sessionId' | 'workspaceId' | 'windowId'>, title: string, body: string): void => {
+		const focused = BrowserWindow.getFocusedWindow();
+		if (focused && views.get(focused.id)?.workspaceId === signal.workspaceId && shows(focused, signal.sessionId)) return;
+		shown.get(signal.sessionId)?.close();
+		const notification = new Notification({ title, body });
+		// ponytail: a click does nothing when every window is closed; reopen through the window factory if that matters
+		notification.on('click', () => {
+			const main = (window: BrowserWindow | null): boolean =>
+				window !== null && !transientContents.has(window.webContents.id);
+			const window =
+				BrowserWindow.fromId(signal.windowId ?? -1) ??
+				BrowserWindow.fromId([...views.keys()].findLast((id) => main(BrowserWindow.fromId(id))) ?? -1) ??
+				BrowserWindow.getAllWindows().find(main);
+			if (!window) return;
+			window.show();
+			window.focus();
+			deps.open(window.id, signal.sessionId, signal.workspaceId);
+		});
+		shown.set(signal.sessionId, notification);
+		app.setBadgeCount(shown.size);
+		notification.show();
+	};
 	return {
 		clear,
 		view(windowId, sessionId, workspaceId) {
@@ -41,29 +65,11 @@ export function createNotifier(deps: {
 		run(signal) {
 			const line = notificationLine(signal);
 			if (!line || !deps.enabled()) return;
-			const focused = BrowserWindow.getFocusedWindow();
-			if (focused && views.get(focused.id)?.workspaceId === signal.workspaceId && shows(focused, signal.sessionId)) return;
-			shown.get(signal.sessionId)?.close();
-			const notification = new Notification({
-				title: deps.title(signal),
-				body: deps.line(line),
-			});
-			// ponytail: a click does nothing when every window is closed; reopen through the window factory if that matters
-			notification.on('click', () => {
-				const main = (window: BrowserWindow | null): boolean =>
-					window !== null && !transientContents.has(window.webContents.id);
-				const window =
-					BrowserWindow.fromId(signal.windowId ?? -1) ??
-					BrowserWindow.fromId([...views.keys()].findLast((id) => main(BrowserWindow.fromId(id))) ?? -1) ??
-					BrowserWindow.getAllWindows().find(main);
-				if (!window) return;
-				window.show();
-				window.focus();
-				deps.open(window.id, signal.sessionId, signal.workspaceId);
-			});
-			shown.set(signal.sessionId, notification);
-			app.setBadgeCount(shown.size);
-			notification.show();
+			pop(signal, deps.title(signal), deps.line(line));
+		},
+		// What a bot asked to tell the user.
+		notice(signal, title, body) {
+			if (deps.enabled()) pop(signal, title, body);
 		},
 	};
 }

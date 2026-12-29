@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Bell, Square } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
@@ -16,10 +16,14 @@ import { useSpaces } from '@/spaces/context';
 import { scoped } from '@/spaces/scoped';
 import { useTasks } from '@/hooks/tasks';
 import { ActivityAgent } from './ActivityAgent';
+import { ActivityBot } from './ActivityBot';
 import { ActivityRun } from './ActivityRun';
 import { ActivityTask } from './ActivityTask';
 import { APP_EVENTS } from '@/lib/events';
 import { cn } from '@/lib/utils';
+
+// When the list was last closed: bot outcomes after it are new.
+const SEEN_KEY = 'activity-seen-at';
 
 // Loaded when first opened: it brings the session log's Markdown renderer with it.
 const ActivityDetails = lazy(() => import('./ActivityDetails').then((module) => ({ default: module.ActivityDetails })));
@@ -38,6 +42,13 @@ export function ActivityButton(): React.JSX.Element {
 	const [reports, setReports] = useState<Awaited<ReturnType<typeof window.tasks.inbox>>>([]);
 	const finished = tasks.map((task) => task.runs?.[0]?.at ?? '').join();
 	const [shown, setShown] = useState<string>();
+	const [seenAt, setSeenAt] = useState(() => localStorage.getItem(SEEN_KEY) ?? '');
+	const wasOpen = useRef(false);
+	// What bots ended with or told; a sealed workspace's only while it is open.
+	const bots = board.filter(
+		(entry) => entry.kind === 'bot' && (entry.workspaceId === current || !workspaces.find((item) => item.id === entry.workspaceId)?.sealed)
+	);
+	const unseen = bots.some((entry) => (entry.endedAt ?? '') > seenAt);
 	const title = t('activity.title');
 	const live = (session: CodingActivitySession): boolean =>
 		session.status === 'running' || session.status === 'waiting';
@@ -71,6 +82,17 @@ export function ActivityButton(): React.JSX.Element {
 			at: run.startedAt,
 			node: <ActivityRun key={`run:${run.id}`} run={run} onOpenChat={(item) => void openChat(item)} />,
 		})),
+		...bots.map((entry) => ({
+			at: entry.endedAt ?? entry.startedAt,
+			node: (
+				<ActivityBot
+					key={`bot:${entry.endedAt}:${entry.id}:${entry.notice ? 'notice' : entry.state}`}
+					entry={entry}
+					unseen={(entry.endedAt ?? '') > seenAt}
+					onOpenChat={(item) => void openChat(item)}
+				/>
+			),
+		})),
 		...tasks.map((task) => ({
 			at: task.lastRun?.at ?? '',
 			node: (
@@ -96,6 +118,15 @@ export function ActivityButton(): React.JSX.Element {
 		if (!open || !finished.replace(/,/g, '')) return;
 		void window.tasks.inbox().then(setReports).catch(() => undefined);
 	}, [open, finished]);
+
+	useEffect(() => {
+		if (wasOpen.current && !open) {
+			const now = new Date().toISOString();
+			localStorage.setItem(SEEN_KEY, now);
+			setSeenAt(now);
+		}
+		wasOpen.current = open;
+	}, [open]);
 
 	useEffect(() => {
 		const show = (): void => setOpen(true);
@@ -147,10 +178,10 @@ export function ActivityButton(): React.JSX.Element {
 										className={cn('pointer-events-none absolute inset-1 rounded-full border-[1.5px]', working ? 'animate-spin border-foreground/15 border-t-foreground/70' : 'border-foreground/40')}
 									/>
 								)}
-								{approvals.length > 0 && (
+								{(approvals.length > 0 || unseen) && (
 									<span
 										aria-hidden="true"
-										className="absolute right-1 top-1 size-2 rounded-full bg-amber-500"
+										className={cn('absolute right-1 top-1 size-2 rounded-full', approvals.length > 0 ? 'bg-amber-500' : 'bg-primary')}
 									/>
 								)}
 							</Button>

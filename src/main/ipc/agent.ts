@@ -45,6 +45,9 @@ import { listChannels } from '../channels/list';
 import { channelRecord } from '../channels/record';
 import { channelSessions } from '../channels/sessions';
 import { createNotifier } from '../notifications/notifier';
+import { eventListeners } from '../events';
+import { sessionBot } from '../bots/session';
+import type { RunSignal } from '../agent/types';
 import { isLocked } from '../lock/state';
 import { listSchedules } from '../tasks';
 import type {
@@ -453,15 +456,36 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 				),
 			beside: (window, sessionId) => bots.terminals.programs?.watched(sessionId, window.webContents.id) ?? false,
 		});
+		// A bot's work that nobody typed and that ended well tells nobody: it is listed under Activity. Failures and questions still do.
+		const quiet = (signal: RunSignal): boolean =>
+			signal.phase === 'finished' &&
+			signal.windowId === undefined &&
+			signal.stopReason !== 'error' &&
+			signal.stopReason !== 'timeout' &&
+			sessionBot(resolveWorkspace(signal.workspaceId).sessions, signal.sessionId) !== undefined;
 		chats.onRun = (signal) => {
 			if (forwardRun(signal)) notifier.clear(signal.sessionId);
-			else notifier.run(signal);
+			else if (!quiet(signal)) notifier.run(signal);
 			// The chat lists show which chats are at work, so they reload when a chat starts and ends.
 			// A channel's chat is listed in every workspace, so every window hears of it.
 			if (signal.category !== 'main') return;
 			if (channelSessions().has(signal.sessionId)) eventBus.broadcastToWindows(AgentChannels.sessionsChanged);
 			else sendToWorkspace(signal.workspaceId, AgentChannels.sessionsChanged);
 		};
+		// What a bot asked to tell the user; only its name in a locked app or a sealed workspace.
+		eventListeners.add((event) => {
+			if (event.type !== 'bot.notified') return;
+			const { name, session, workspaceId, message } = event.payload;
+			const hidden = withinWorkspace(workspaceId, () => isLocked() || Boolean(currentWorkspace().case));
+			const workspace = readWorkspaces().find((record) => record.id === workspaceId);
+			notifier.notice(
+				{ sessionId: session, workspaceId },
+				hidden ? app.name : [name, ...(workspace ? [workspace.name] : [])].join(' · '),
+				hidden
+					? (loadTranslations(getLanguage(), 'main') as unknown as { notifications: { run: Record<string, string> } }).notifications.run.notice
+					: message
+			);
+		});
 		ipcMain.handle(
 			AgentChannels.viewSession,
 			wrapIpcHandler((event, sessionId: unknown): void => {

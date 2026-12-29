@@ -1069,6 +1069,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 					peers: !isRemote(chain) && botToolOn(),
 					terminals: !isRemote(chain) && !this.isTerminal(session),
 					coding: this.coding,
+					...(isRemote(chain) ? {} : { notifies: session }),
 				}),
 				channelsTool,
 			]).filter((tool) => !off.includes(tool.id));
@@ -1412,14 +1413,19 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 	private ended(botId: string, workspaceId: string, session: string, chain: readonly string[], startedAt: number, reply?: string, failure?: string, task?: string, endedAt = Date.now()): void {
 		// Its own tasks record their runs where they settle; any other work ends a run here, so a later success clears an earlier failure.
 		const at = new Date(endedAt).toISOString();
-		const run = task ? listBots().find((bot) => bot.id === botId)?.runs?.find((item) => item.task === task && item.session === session) : undefined;
+		const owner = listBots().find((bot) => bot.id === botId);
+		const run = task ? owner?.runs?.find((item) => item.task === task && item.session === session) : undefined;
+		const taskName = task ? owner?.tasks?.find((item) => item.id === task)?.text.split('\n')[0].trim().slice(0, 60) : undefined;
 		if (run?.at !== at) {
 			recordRun(botId, { at, session, ...(run ? { task, trigger: run.trigger } : { trigger: 'manual' }), durationMs: endedAt - startedAt, ...(failure ? { error: failure } : {}) });
 			sendToWorkspace(workspaceId, AgentChannels.sessionsChanged);
 		}
 		emit(failure ? 'bot.failed' : 'bot.finished', `bot/${botId}`, {
 			bot: botId,
+			...(owner ? { name: owner.name } : {}),
+			session,
 			...(task ? { task } : {}),
+			...(taskName ? { taskName } : {}),
 			workspaceId,
 			chain: [...chain, botId, ...(task ? [task] : [])],
 			durationMs: endedAt - startedAt,
