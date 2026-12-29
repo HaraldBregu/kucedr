@@ -43,7 +43,8 @@ export interface ChannelIo {
 	stop(sessionId: string): boolean;
 }
 
-/** Handles one message a channel's script passed on: only a linked sender's message, direct or in a group, becomes a turn of the main agent. */
+/** Handles one message a channel's script passed on: only a linked sender's message, direct or in a group, becomes a turn of the main
+ * agent, or of the bot of a channel added to a chat app. */
 export async function receive(channelId: string, raw: unknown, io: ChannelIo, now = Date.now()): Promise<void> {
 	const parsed = inbound.safeParse(raw);
 	if (!parsed.success) return;
