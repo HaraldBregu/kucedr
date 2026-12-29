@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { CaseSensitive, Copy, Download, MoreHorizontal, MoveHorizontal, Search } from 'lucide-react';
+import { CaseSensitive, Copy, Download, MoreHorizontal, MoveHorizontal, Search } from '@kucedr/icons';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';

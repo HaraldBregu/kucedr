@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
-import { KeyRound, LoaderCircle } from 'lucide-react';
+import { KeyRound, LoaderCircle } from '@kucedr/icons';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import type { AgentToolPart, PendingUserInput } from '../context';

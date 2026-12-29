@@ -1,5 +1,5 @@
 import React from 'react';
-import { Folder, Play, Video, Volume2 } from 'lucide-react';
+import { Folder, Play, Video, Volume2 } from '@kucedr/icons';
 import { AudioPlayer } from '@/components/audio-player';
 import type { LibraryFile } from '@shared/library_types';
 import { libraryFileIcon } from './icon';

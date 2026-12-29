@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { File, Folder, FolderOpen } from 'lucide-react';
+import { File, Folder, FolderOpen } from '@kucedr/icons';
 import type { WorkspaceTreeEntry } from '@shared/agent_types';
 import { WorkspaceRenameInput } from './RenameInput';
 import { fileIcon } from './icon';

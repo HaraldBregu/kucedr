@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Sparkles, X } from 'lucide-react';
+import { Sparkles, X } from '@kucedr/icons';
 import { Badge } from '@/components/ui/badge';
 
 export function ActiveSkills({

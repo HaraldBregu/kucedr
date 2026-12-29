@@ -1,5 +1,5 @@
 import { useState, type ReactElement } from 'react';
-import { Brain, FolderOpen } from 'lucide-react';
+import { Brain, FolderOpen } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { BotRow } from './Row';

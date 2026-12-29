@@ -615,13 +615,13 @@ it('shows media previews in both library views', async () => {
 	expect(screen.getByRole('img', { name: 'photo.png' })).toHaveClass('size-full', 'object-cover');
 	expect(screen.getByRole('img', { name: 'photo.png' })).not.toHaveClass('border');
 	expect(
-		screen.getByRole('article', { name: 'movie.mp4' }).querySelector('.lucide-play')
+		screen.getByRole('article', { name: 'movie.mp4' }).querySelector('.kucedr-icon-play')
 	).toBeInTheDocument();
 	expect(
-		screen.getByRole('article', { name: 'movie.mp4' }).querySelector('.lucide-video')
+		screen.getByRole('article', { name: 'movie.mp4' }).querySelector('.kucedr-icon-video')
 	).toBeInTheDocument();
 	expect(
-		screen.getByRole('article', { name: 'song.mp3' }).querySelector('.lucide-volume-2')
+		screen.getByRole('article', { name: 'song.mp3' }).querySelector('.kucedr-icon-volume-2')
 	).toBeInTheDocument();
 	expect(
 		screen.queryByRole('button', { name: 'settings.library.previewFile' })
@@ -640,7 +640,7 @@ it('shows media previews in both library views', async () => {
 	await user.click(screen.getByRole('button', { name: 'settings.library.list' }));
 	expect(screen.getByRole('img', { name: 'photo.png' })).toHaveClass('size-8', 'object-cover');
 	expect(
-		screen.getByText('movie.mp4').closest('tr')!.querySelector('.lucide-video')
+		screen.getByText('movie.mp4').closest('tr')!.querySelector('.kucedr-icon-video')
 	).toBeInTheDocument();
 	showContextMenu.mockResolvedValueOnce('preview');
 	fireEvent.contextMenu(screen.getByText('song.mp3').closest('tr')!);

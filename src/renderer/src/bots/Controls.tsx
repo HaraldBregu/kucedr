@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactElement } from 'react';
-import { GitBranch, ListChecks, RotateCcw, ShieldOff, Target, Workflow, Zap, type LucideIcon } from 'lucide-react';
+import { GitBranch, ListChecks, RotateCcw, ShieldOff, Target, Workflow, Zap, type IconComponent } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import type { ChatHarness, CodingHarnessInfo, CodingModel, CodingToolMode } from '@shared/coding_types';
 import { PromptInputAction } from '@/components/ui/prompt-input';
@@ -65,7 +65,7 @@ export function Controls({ sessionId, input, onInput }: { readonly sessionId: st
 	};
 
 	const goal = input.startsWith(GOAL);
-	const toggles: { key: string; on: boolean; icon: LucideIcon; label: string; tip: string; change: (on: boolean) => void }[] = [
+	const toggles: { key: string; on: boolean; icon: IconComponent; label: string; tip: string; change: (on: boolean) => void }[] = [
 		{
 			key: 'auto',
 			on: (harness.toolMode ?? fallback.toolMode) === 'auto',

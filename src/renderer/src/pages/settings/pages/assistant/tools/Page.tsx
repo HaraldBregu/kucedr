@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, Image as ImageIcon, Search as SearchIcon, Sparkles } from 'lucide-react';
+import { AlertTriangle, Image as ImageIcon, Search as SearchIcon, Sparkles } from '@kucedr/icons';
 import { Input } from '@/components/ui/input';
 import {
 	SettingsNotice,

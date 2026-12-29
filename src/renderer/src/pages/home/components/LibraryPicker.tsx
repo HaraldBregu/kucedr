@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Library } from 'lucide-react';
+import { Library } from '@kucedr/icons';
 import type { LibraryFile } from '../../../../../shared/library_types';
 import { Button } from '@/components/ui/button';
 import {

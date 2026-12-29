@@ -1,5 +1,5 @@
 import { useState, type ReactElement } from 'react';
-import { FolderOpen, X } from 'lucide-react';
+import { FolderOpen, X } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import type { Bot } from '@shared/bot';
 import { Button } from '@/components/ui/button';

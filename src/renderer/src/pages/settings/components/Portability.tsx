@@ -1,4 +1,4 @@
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import { SettingsNotice } from './index';
 

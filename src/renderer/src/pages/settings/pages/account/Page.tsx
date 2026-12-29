@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import i18next from 'i18next';
 import { useTranslation } from 'react-i18next';
 import type { AccountUsage } from '@shared/auth_types';
-import { AlertCircle, LoaderCircle } from 'lucide-react';
+import { AlertCircle, LoaderCircle } from '@kucedr/icons';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
 import { SignIn } from '@/components/app/SignIn';

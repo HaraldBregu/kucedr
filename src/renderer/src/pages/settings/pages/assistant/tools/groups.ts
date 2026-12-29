@@ -8,14 +8,14 @@ import {
 	Radio,
 	Settings,
 	Sparkles,
-} from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
+} from '@kucedr/icons';
+import type { IconComponent } from '@kucedr/icons';
 
 type AgentTool = readonly [name: string, id: string, description: string];
 
 type AgentToolGroup = {
 	readonly titleKey: string;
-	readonly icon: LucideIcon;
+	readonly icon: IconComponent;
 	readonly tools: readonly AgentTool[];
 };
 

@@ -1,5 +1,5 @@
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { Copy, Minus, Square, X } from 'lucide-react';
+import { Copy, Minus, Square, X } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import { NavigationBarRightContainer } from '../NavigationBarRightContainer';
 

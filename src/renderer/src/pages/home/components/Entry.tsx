@@ -1,5 +1,5 @@
 import { createElement } from 'react';
-import { Folder } from 'lucide-react';
+import { Folder } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import { fileIcon } from '@/pages/workspace/icon';
 import type { ChatLink } from './links';

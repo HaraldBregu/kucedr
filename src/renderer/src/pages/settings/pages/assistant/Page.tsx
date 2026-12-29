@@ -11,7 +11,7 @@ import {
 	Network,
 	Workflow,
 	Wrench,
-} from 'lucide-react';
+} from '@kucedr/icons';
 import { Switch } from '@/components/ui/switch';
 import { DEFAULT_WORKSPACE } from '@shared/workspaces_types';
 import {

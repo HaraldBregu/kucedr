@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactElement } from 'react';
-import { X } from 'lucide-react';
+import { X } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import { APP_RESOURCE_SCHEME } from '@shared/schemes';
 import { Button } from '@/components/ui/button';

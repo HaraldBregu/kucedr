@@ -1,6 +1,6 @@
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FolderOpen, Plus, Trash2 } from 'lucide-react';
+import { FolderOpen, Plus, Trash2 } from '@kucedr/icons';
 import { Button } from '@/components/ui/button';
 import { SettingsPanel, SettingsRow, SettingsSection } from '../../components';
 import type { KnowledgeState } from './state';

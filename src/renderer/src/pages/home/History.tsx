@@ -1,5 +1,5 @@
 import { useState, type CSSProperties, type ReactElement, type ReactNode } from 'react';
-import { ChevronLeft } from 'lucide-react';
+import { ChevronLeft } from '@kucedr/icons';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { Collapse } from '@/components/app/Collapse';

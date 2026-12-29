@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties, type MouseEvent, type ReactElement } from 'react';
-import { CircleAlert, MoreVertical, Pencil } from 'lucide-react';
+import { CircleAlert, MoreVertical, Pencil } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import { CHAT_TITLE_MAX, type AgentSessionSummary } from '@shared/agent_types';
 import type { Bot } from '@shared/bot';

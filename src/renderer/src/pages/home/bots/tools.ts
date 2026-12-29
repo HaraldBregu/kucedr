@@ -1,4 +1,4 @@
-import { AppWindow, SquareTerminal } from 'lucide-react';
+import { AppWindow, SquareTerminal } from '@kucedr/icons';
 import { BOT_SPLITS } from '@shared/bot_splits';
 import { ORDERED_AGENT_TOOL_GROUPS } from '../../settings/pages/assistant/tools/groups';
 

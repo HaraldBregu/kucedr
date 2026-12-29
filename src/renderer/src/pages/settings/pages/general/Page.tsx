@@ -22,7 +22,7 @@ import {
 	ListTree,
 	MoveHorizontal,
 	ZoomIn,
-} from 'lucide-react';
+} from '@kucedr/icons';
 import { DEFAULT_WINDOW_SIZE, WINDOW_SIZES, type WindowSize } from '../../../../../../shared/window_size';
 import type { PluginTheme } from '@shared/plugin_types';
 import {

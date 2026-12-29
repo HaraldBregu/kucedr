@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, ArchiveRestore, FolderOpen, LoaderCircle, MoreHorizontal, Trash2 } from 'lucide-react';
+import { AlertTriangle, ArchiveRestore, FolderOpen, LoaderCircle, MoreHorizontal, Trash2 } from '@kucedr/icons';
 import { Button } from '@/components/ui/button';
 import { useConfirmation } from '@/components/ui/confirmation';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';

@@ -12,7 +12,7 @@ import {
 	Tag,
 	Trash2,
 	User,
-} from 'lucide-react';
+} from '@kucedr/icons';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle } from '@/components/ui/card';
 import { Item, ItemActions, ItemContent, ItemTitle } from '@/components/ui/item';

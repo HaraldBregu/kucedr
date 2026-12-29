@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactElement } from 'react';
-import { ChartNoAxesColumn, Cpu, Wrench } from 'lucide-react';
+import { ChartNoAxesColumn, Cpu, Wrench } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import type { AgentRunInsights } from '@shared/agent_types';
 import { Button } from '@/components/ui/button';

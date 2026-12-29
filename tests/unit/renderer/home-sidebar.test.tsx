@@ -228,7 +228,7 @@ it.each<[AuthState, string]>([
 	const footer = accountMenu.closest('[data-slot="sidebar-footer"]');
 	expect(footer).not.toBeNull();
 	expect(within(accountMenu).getByText(accountName)).toBeInTheDocument();
-	expect(accountMenu.querySelector('.lucide-more-vertical')).not.toBeInTheDocument();
+	expect(accountMenu.querySelector('.kucedr-icon-ellipsis-vertical')).not.toBeInTheDocument();
 	if (state.status === 'signedIn') {
 		expect(within(accountMenu).queryByText(state.user.email)).not.toBeInTheDocument();
 	}
@@ -426,7 +426,7 @@ it('starts a new chat from the sidebar', async () => {
 	const newChat = screen.getByRole('button', { name: 'navigationBar.newChat' });
 	expect(newChat).toHaveAttribute('data-sidebar', 'menu-button');
 	expect(newChat.parentElement).toHaveAttribute('data-sidebar', 'menu-item');
-	expect(newChat.querySelector('.lucide-plus')).toBeInTheDocument();
+	expect(newChat.querySelector('.kucedr-icon-plus')).toBeInTheDocument();
 	expect(newChat).toHaveTextContent('navigationBar.newChat');
 	expect(newChat.querySelector('kbd')).not.toBeInTheDocument();
 	expect(screen.queryByText('navigationBar.space')).not.toBeInTheDocument();
@@ -472,7 +472,7 @@ it('shows Settings as a sidebar footer button', async () => {
 	expect(screen.queryByRole('menuitem', { name: 'navigationBar.search' })).not.toBeInTheDocument();
 	expect(screen.queryByRole('menuitem', { name: 'settings.sidebar.getHelp' })).not.toBeInTheDocument();
 	expect(screen.queryByRole('menuitem', { name: 'settings.tabs.general' })).not.toBeInTheDocument();
-	expect(screen.getByRole('menuitem', { name: 'settings.tabs.storage' }).querySelector('.lucide-hard-drive')).toBeInTheDocument();
+	expect(screen.getByRole('menuitem', { name: 'settings.tabs.storage' }).querySelector('.kucedr-icon-hard-drive')).toBeInTheDocument();
 	await user.keyboard('{Escape}');
 	await user.click(screen.getByRole('button', { name: 'settings.title', exact: true }));
 	expect(screen.getByText('Settings page')).toBeInTheDocument();

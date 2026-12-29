@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ReactNode } from 'react';
-import type { LucideIcon } from 'lucide-react';
+import type { IconComponent } from '@kucedr/icons';
 import { ModelOptions } from '@/components/model-options';
 import { modelsFor, providerModels, providers } from '@/lib/providers';
 import { updateModelOptions } from '@/lib/options';
@@ -21,7 +21,7 @@ interface VoiceConfigurationProps {
 	readonly buttonDropdown?: boolean;
 	readonly buttonClassName?: string;
 	readonly showContentSeparator?: boolean;
-	readonly icon?: LucideIcon;
+	readonly icon?: IconComponent;
 	readonly pluginItemStyle?: boolean;
 	readonly title?: ReactNode;
 	readonly collapsible?: boolean;

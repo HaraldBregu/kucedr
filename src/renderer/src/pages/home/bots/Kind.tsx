@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import { Bot as BotIcon, ListTodo, MessageSquare } from 'lucide-react';
+import { Bot as BotIcon, ListTodo, MessageSquare } from '@kucedr/icons';
 import type { AgentSessionSummary } from '@shared/agent_types';
 import type { BotRun } from '@shared/bot';
 import type { CodingHarnessInfo } from '@shared/coding_types';

@@ -1,5 +1,5 @@
 import { useState, type ReactElement } from 'react';
-import { Check, CheckCheck, X, type LucideIcon } from 'lucide-react';
+import { Check, CheckCheck, X, type IconComponent } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -14,7 +14,7 @@ import {
 
 export interface PickerGroup {
 	readonly title: string;
-	readonly icon?: LucideIcon;
+	readonly icon?: IconComponent;
 	readonly items: readonly {
 		readonly id: string;
 		readonly label: string;

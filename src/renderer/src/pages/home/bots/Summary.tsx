@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import { MoreVertical, PauseCircle } from 'lucide-react';
+import { MoreVertical, PauseCircle } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import type { Bot, BotTaskInput } from '@shared/bot';
 import { BOT_PAUSE_AFTER } from '@shared/bot_paused';

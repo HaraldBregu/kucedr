@@ -6,7 +6,7 @@ import {
 	RefreshCw,
 	Search,
 	Settings,
-} from 'lucide-react';
+} from '@kucedr/icons';
 import type { AppNavigationBarButtonIcon } from '@shared/window_types';
 
 interface AppNavigationBarIconProps {

@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactElement } from 'react';
-import { SquareTerminal } from 'lucide-react';
+import { SquareTerminal } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import type { CodingHarnessInfo } from '@shared/coding_types';
 import type { TerminalProgram } from '@shared/terminal';

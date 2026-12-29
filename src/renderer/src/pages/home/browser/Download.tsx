@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
-import { Download, X } from 'lucide-react';
+import { Download, X } from '@kucedr/icons';
 import type { BrowserDownload } from '../../../../../shared/browser';
 import { Button } from '@/components/ui/button';
 

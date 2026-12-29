@@ -1,5 +1,5 @@
 import type { KeyboardEvent, MouseEvent, ReactElement, ReactNode } from 'react';
-import type { LucideIcon } from 'lucide-react';
+import type { IconComponent } from '@kucedr/icons';
 import { cn } from '@/lib/utils';
 
 // A bot settings row: icon, title and hint, with the control on the right or, when below, under the title.
@@ -18,7 +18,7 @@ export function BotRow({
 	current,
 	dense,
 }: {
-	readonly icon?: LucideIcon;
+	readonly icon?: IconComponent;
 	readonly title: ReactNode;
 	readonly hint?: ReactNode;
 	readonly below?: boolean;

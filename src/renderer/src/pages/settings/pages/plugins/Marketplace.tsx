@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { AppWindow, Boxes, Folder, Hash, LoaderCircle, Plug, Tag, User } from 'lucide-react';
+import { AppWindow, Boxes, Folder, Hash, LoaderCircle, Plug, Tag, User } from '@kucedr/icons';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { AvailablePlugin } from '@shared/plugin_types';

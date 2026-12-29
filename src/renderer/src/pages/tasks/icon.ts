@@ -1,7 +1,7 @@
-import { Bot, Clock, Folder, Globe, Hand, Laptop, ListTodo, Webhook, type LucideIcon } from 'lucide-react';
+import { Bot, Clock, Folder, Globe, Hand, Laptop, ListTodo, Webhook, type IconComponent } from '@kucedr/icons';
 import type { BotTrigger } from '@shared/bot';
 
-const ICONS: Record<BotTrigger['kind'], LucideIcon> = {
+const ICONS: Record<BotTrigger['kind'], IconComponent> = {
 	schedule: Clock,
 	start: Clock,
 	files: Folder,
@@ -12,6 +12,6 @@ const ICONS: Record<BotTrigger['kind'], LucideIcon> = {
 	device: Laptop,
 };
 
-export function taskIcon(trigger?: BotTrigger): LucideIcon {
+export function taskIcon(trigger?: BotTrigger): IconComponent {
 	return trigger ? ICONS[trigger.kind] : Hand;
 }

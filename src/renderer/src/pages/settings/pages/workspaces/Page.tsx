@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { AlertTriangle, Check, ChevronRight, FolderPlus } from 'lucide-react';
+import { AlertTriangle, Check, ChevronRight, FolderPlus } from '@kucedr/icons';
 import { Button } from '@/components/ui/button';
 import { useSpaces } from '@/spaces/context';
 import { Create } from '@/spaces/Create';

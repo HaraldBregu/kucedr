@@ -68,6 +68,6 @@ it('uses catalog service icons, provider theme icons, and the default for custom
 			/>
 		);
 		expect(container.querySelector('img')).not.toBeInTheDocument();
-		expect(container.querySelector('svg.lucide-plug')).toBeInTheDocument();
+		expect(container.querySelector('svg.kucedr-icon-plug')).toBeInTheDocument();
 	}
 });

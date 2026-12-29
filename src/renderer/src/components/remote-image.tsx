@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ImageIcon } from 'lucide-react';
+import { ImageIcon } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import { REMOTE_IMAGES_OFF } from '@shared/remote';
 import { Button } from '@/components/ui/button';

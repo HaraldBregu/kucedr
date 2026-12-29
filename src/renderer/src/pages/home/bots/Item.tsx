@@ -1,5 +1,5 @@
 import type { CSSProperties, MouseEventHandler, ReactElement } from 'react';
-import { ChevronRight, CircleAlert, LoaderCircle, Power } from 'lucide-react';
+import { ChevronRight, CircleAlert, LoaderCircle, Power } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import type { AgentSessionSummary } from '@shared/agent_types';
 import type { BotChats } from '@shared/bot';

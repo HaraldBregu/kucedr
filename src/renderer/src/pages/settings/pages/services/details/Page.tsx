@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
-import { AlertTriangle, Globe, Layers, LoaderCircle, Plug, ServerCog } from 'lucide-react';
+import { AlertTriangle, Globe, Layers, LoaderCircle, Plug, ServerCog } from '@kucedr/icons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import type { CatalogWebSearch } from '@shared/provider_types';

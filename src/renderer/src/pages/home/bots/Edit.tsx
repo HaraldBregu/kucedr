@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactElement, type ReactNode } from 'react';
-import { ChevronRight, Cpu, Folder, ImageUp, Library, ListTodo, Loader2, Mic, Network, Pencil, Play, Plus, Power, Puzzle, Shield, Sparkles, Wrench, X } from 'lucide-react';
+import { ChevronRight, Cpu, Folder, ImageUp, Library, ListTodo, Loader2, Mic, Network, Pencil, Play, Plus, Power, Puzzle, Shield, Sparkles, Wrench, X } from '@kucedr/icons';
 import i18next from 'i18next';
 import { useTranslation } from 'react-i18next';
 import {

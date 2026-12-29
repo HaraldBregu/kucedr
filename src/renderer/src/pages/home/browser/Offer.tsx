@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
-import { KeyRound, X } from 'lucide-react';
+import { KeyRound, X } from '@kucedr/icons';
 import type { BrowserPaneTab } from '../../../../../shared/browser';
 import { Button } from '@/components/ui/button';
 

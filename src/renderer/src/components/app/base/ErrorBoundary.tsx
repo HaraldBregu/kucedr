@@ -1,5 +1,5 @@
 import React from 'react';
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle } from '@kucedr/icons';
 import i18next from 'i18next';
 import { isRouteErrorResponse, useRouteError } from 'react-router-dom';
 import {

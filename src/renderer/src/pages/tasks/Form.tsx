@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState, type ReactElement } from 'react';
 import i18next from 'i18next';
 import { useTranslation } from 'react-i18next';
-import { X } from 'lucide-react';
+import { X } from '@kucedr/icons';
 import type { Bot, BotTaskInput } from '@shared/bot';
 import type { SkillInfo } from '@shared/skills_types';
 import { CUSTOM_PROVIDER_ID } from '@shared/providers/custom';

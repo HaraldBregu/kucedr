@@ -1,5 +1,5 @@
 import React, { useReducer, useState } from 'react';
-import { AlertCircle, ArrowRight, LoaderCircle } from 'lucide-react';
+import { AlertCircle, ArrowRight, LoaderCircle } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import { WindowControls } from '@/components/app/navigationbar/components/WindowControls';
 import { Button } from '@/components/ui/button';

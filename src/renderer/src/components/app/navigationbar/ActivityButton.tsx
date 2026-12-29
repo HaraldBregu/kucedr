@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
-import { Bell, Square } from 'lucide-react';
+import { Bell, Square } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import type { CodingActivitySession } from '@shared/coding_types';

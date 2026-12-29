@@ -16,7 +16,7 @@ import {
 	Square,
 	Star,
 	X,
-} from 'lucide-react';
+} from '@kucedr/icons';
 import type {
 	BrowserBlocked,
 	BrowserDownload,

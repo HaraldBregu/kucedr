@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Mic, MicOff } from 'lucide-react';
+import { Mic, MicOff } from '@kucedr/icons';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { TypingLoader } from '@/components/ui/loader';

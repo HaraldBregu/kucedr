@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactElement } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowUpRight, MessageCircle } from 'lucide-react';
+import { ArrowUpRight, MessageCircle } from '@kucedr/icons';
 import { ProviderAvatar } from '@/components/provider-avatar';
 import { Card } from '@/components/ui/card';
 import { useChatSession } from '@/contexts/chat-session';

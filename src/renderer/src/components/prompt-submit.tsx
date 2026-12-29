@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowUp, Square } from 'lucide-react';
+import { ArrowUp, Square } from '@kucedr/icons';
 import { AnimatePresence, motion } from 'motion/react';
 import { InputGroupButton } from '@/components/ui/input-group';
 import { PromptInputAction } from '@/components/ui/prompt-input';

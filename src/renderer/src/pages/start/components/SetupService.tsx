@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { BrainCircuit, ImageIcon, Mic, Music, Video, Volume2 } from 'lucide-react';
+import { BrainCircuit, ImageIcon, Mic, Music, Video, Volume2 } from '@kucedr/icons';
 import { Item, ItemActions, ItemContent, ItemMedia, ItemTitle } from '@/components/ui/item';
 import { ModelProviderSelect, toModelProviderGroups } from '@/components/model-provider-select';
 import type {

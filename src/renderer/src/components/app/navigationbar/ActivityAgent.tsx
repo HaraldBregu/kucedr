@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Maximize2, MessageSquare, Play, Square, Trash2 } from 'lucide-react';
+import { Maximize2, MessageSquare, Play, Square, Trash2 } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import type { CodingActivitySession } from '@shared/coding_types';
 import { Button } from '@/components/ui/button';

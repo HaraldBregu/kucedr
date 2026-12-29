@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import { Maximize2, Minimize2, SquareTerminal, X } from 'lucide-react';
+import { Maximize2, Minimize2, SquareTerminal, X } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { paneDrag } from './drag';

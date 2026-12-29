@@ -1,7 +1,7 @@
 import { useEffect, useId, useState, type KeyboardEvent, type ReactElement, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useEditorState, type Editor } from '@tiptap/react';
-import { Bot as BotIcon, Folder } from 'lucide-react';
+import { Bot as BotIcon, Folder } from '@kucedr/icons';
 import type { WorkspaceTreeEntry } from '@shared/agent_types';
 import type { Bot } from '@shared/bot';
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover';

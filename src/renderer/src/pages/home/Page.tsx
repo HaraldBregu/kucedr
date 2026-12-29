@@ -18,7 +18,7 @@ import {
 	Puzzle,
 	Settings,
 	SquareTerminal,
-} from 'lucide-react';
+} from '@kucedr/icons';
 import { matchPath, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { TerminalProgram } from '@shared/terminal';

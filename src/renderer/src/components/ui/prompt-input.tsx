@@ -6,7 +6,7 @@ import { TypingLoader } from './loader';
 import { PromptInputControls } from './controls';
 import { PromptInputField } from './composer-field';
 import { cn } from '@/lib/utils';
-import { Check, LoaderCircle, Mic, MicOff, X } from 'lucide-react';
+import { Check, LoaderCircle, Mic, MicOff, X } from '@kucedr/icons';
 import { resize } from 'motion';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import React, { createContext, useContext, useLayoutEffect, useRef, useState } from 'react';

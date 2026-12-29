@@ -1,5 +1,5 @@
 import { useState, type ReactElement } from 'react';
-import { Columns2, SquareTerminal, Trash2 } from 'lucide-react';
+import { Columns2, SquareTerminal, Trash2 } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';

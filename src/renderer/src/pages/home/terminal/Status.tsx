@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import { Bell } from 'lucide-react';
+import { Bell } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import type { Live } from './live';

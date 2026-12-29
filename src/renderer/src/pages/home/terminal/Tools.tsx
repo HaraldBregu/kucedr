@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactElement } from 'react';
-import { Copy, MessageSquarePlus, MoreHorizontal, RotateCcw } from 'lucide-react';
+import { Copy, MessageSquarePlus, MoreHorizontal, RotateCcw } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { ask } from './ask';

@@ -7,7 +7,7 @@ import {
 	MoreHorizontal,
 	Plug,
 	Plus,
-} from 'lucide-react';
+} from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import { ProviderAvatar } from '@/components/provider-avatar';
 import { SignIn } from '@/components/app/SignIn';

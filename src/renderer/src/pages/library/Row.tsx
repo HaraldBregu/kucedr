@@ -1,5 +1,5 @@
 import React from 'react';
-import { MoreHorizontal } from 'lucide-react';
+import { MoreHorizontal } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import type { LibraryFile } from '@shared/library_types';
 import { Button } from '@/components/ui/button';

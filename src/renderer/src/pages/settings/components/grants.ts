@@ -1,4 +1,4 @@
-import { Bell, Camera, Mic, MonitorUp, Network, type LucideIcon } from 'lucide-react';
+import { Bell, Camera, Mic, MonitorUp, Network, type IconComponent } from '@kucedr/icons';
 import { openDevice } from '@/lib/device';
 import { platform } from '@/lib/platform';
 import type { MicrophoneSystemPermissionStatus, SystemPreferencePaneId } from '@shared/app_types';
@@ -8,7 +8,7 @@ export type GrantStatus = MicrophoneSystemPermissionStatus;
 
 export interface SystemGrant {
 	readonly id: GrantId;
-	readonly icon: LucideIcon;
+	readonly icon: IconComponent;
 	readonly pane: SystemPreferencePaneId;
 	readonly tellsRefusal: boolean;
 	readonly read: () => Promise<GrantStatus>;

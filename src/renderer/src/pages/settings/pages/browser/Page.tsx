@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router-dom';
-import { ChevronRight, Globe } from 'lucide-react';
+import { ChevronRight, Globe } from '@kucedr/icons';
 import type { BrowserConnections } from '@shared/browser';
 import type {
 	BrowserImportSummary,

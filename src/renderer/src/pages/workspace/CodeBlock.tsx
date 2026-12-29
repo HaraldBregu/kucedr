@@ -6,7 +6,7 @@ import {
 	useEditorState,
 	type NodeViewProps,
 } from '@tiptap/react';
-import { Settings2 } from 'lucide-react';
+import { Settings2 } from '@kucedr/icons';
 import { PluginScriptFrame } from '@/components/plugin-script/Frame';
 import { Button } from '@/components/ui/button';
 import { usePluginScripts } from '@/hooks/use-plugin-scripts';

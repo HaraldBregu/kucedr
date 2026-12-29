@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Camera, Mic, X } from 'lucide-react';
+import { Camera, Mic, X } from '@kucedr/icons';
 import type { BrowserPermissionRequest } from '../../../../../shared/browser';
 import { Button } from '@/components/ui/button';
 

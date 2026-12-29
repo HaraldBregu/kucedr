@@ -366,9 +366,9 @@ it('keeps chat, speech, and transcription configuration on the Chat page and lin
 	expect(screen.getByRole('link', { name: /^Speech synthesis/ })).toBeInTheDocument();
 	expect(screen.getByText('Transcription')).toBeInTheDocument();
 	expect(document.querySelector('[data-slot="collapsible-trigger"]')).not.toBeInTheDocument();
-	expect(document.querySelector('.lucide-music-2')).toBeInTheDocument();
-	expect(document.querySelector('.lucide-image')).toBeInTheDocument();
-	expect(document.querySelector('.lucide-video')).toBeInTheDocument();
+	expect(document.querySelector('.kucedr-icon-eighth-note')).toBeInTheDocument();
+	expect(document.querySelector('.kucedr-icon-image')).toBeInTheDocument();
+	expect(document.querySelector('.kucedr-icon-video')).toBeInTheDocument();
 	expect(screen.queryByRole('link', { name: 'settings.tabs.skills' })).not.toBeInTheDocument();
 	expect(screen.queryByRole('link', { name: 'settings.tabs.mcp' })).not.toBeInTheDocument();
 
@@ -393,7 +393,7 @@ it('keeps media permissions and search configuration on Tools without model sele
 		expect(screen.queryByRole('combobox', { name })).not.toBeInTheDocument();
 	const permission = await screen.findByRole('button', { name: 'Create media: Always Allow' });
 	await waitFor(() => expect(permission).toBeEnabled());
-	expect(document.querySelector('.lucide-image')).toHaveClass('size-5', 'text-muted-foreground');
+	expect(document.querySelector('.kucedr-icon-image')).toHaveClass('size-5', 'text-muted-foreground');
 	expect(
 		screen.queryByRole('link', { name: /settings\.permissions\.toolsTitle/ })
 	).not.toBeInTheDocument();

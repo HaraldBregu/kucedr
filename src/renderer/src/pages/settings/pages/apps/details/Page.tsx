@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
-import { AlertTriangle, Blocks, Folder, Hash, Tag, Trash2, Unlink, User, Plug } from 'lucide-react';
+import { AlertTriangle, Blocks, Folder, Hash, Tag, Trash2, Unlink, User, Plug } from '@kucedr/icons';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useOpenApp } from '@/hooks/app';

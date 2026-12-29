@@ -1,4 +1,4 @@
-import { Network } from 'lucide-react';
+import { Network } from '@kucedr/icons';
 import type { PickerGroup } from './Picker';
 
 // The tools of every enabled MCP server that lists some, one group per server, each as mcp__<server id>__<tool name>.

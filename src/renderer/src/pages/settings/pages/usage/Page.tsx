@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ChartNoAxesColumnIncreasing } from 'lucide-react';
+import { ChartNoAxesColumnIncreasing } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import type { AgentSpendReport, AgentSpendSummary } from '@shared/agent_types';
 import {

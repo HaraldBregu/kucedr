@@ -1,7 +1,7 @@
 import { useEffect, useState, type JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { Database } from 'lucide-react';
+import { Database } from '@kucedr/icons';
 import { LOCAL_RAG_DATABASE_PROVIDER_ID, RAG_INDEX_NAME_MAX } from '@shared/rag_types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';

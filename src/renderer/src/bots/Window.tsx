@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type CSSProperties, type ReactElement } from 'react';
-import { PanelRight } from 'lucide-react';
+import { PanelRight } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import type { Bot, BotChats } from '@shared/bot';
 import { BotAvatarView } from '@/components/app/bots/avatar';

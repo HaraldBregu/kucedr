@@ -1,5 +1,5 @@
 import { useState, type ReactElement } from 'react';
-import { FolderOpen } from 'lucide-react';
+import { FolderOpen } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import { BOT_FOLDER_MAX, type BotTrigger } from '@shared/bot';
 import { Button } from '@/components/ui/button';

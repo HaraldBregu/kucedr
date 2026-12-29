@@ -1,4 +1,4 @@
-import { Loader2, SquareTerminal } from 'lucide-react';
+import { Loader2, SquareTerminal } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import { useBoard } from '@/hooks/board';
 

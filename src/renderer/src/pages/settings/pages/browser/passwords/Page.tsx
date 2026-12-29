@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Copy, Eye, EyeOff, KeyRound, Pencil, Trash2, X } from 'lucide-react';
+import { Copy, Eye, EyeOff, KeyRound, Pencil, Trash2, X } from '@kucedr/icons';
 import type { BrowserLogin, BrowserPasswordStatus } from '@shared/browser_import';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';

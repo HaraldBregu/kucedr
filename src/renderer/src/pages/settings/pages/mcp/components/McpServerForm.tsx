@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus, Trash2 } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import type { McpData } from '@shared/mcp_types';
 import { findCatalogMcpService } from '@shared/mcp_catalog';

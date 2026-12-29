@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, LoaderCircle, Volume2 } from 'lucide-react';
+import { AlertTriangle, LoaderCircle, Volume2 } from '@kucedr/icons';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useReadMessageAloud } from '@/pages/home/hooks';

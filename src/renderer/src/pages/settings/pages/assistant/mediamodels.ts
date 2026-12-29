@@ -1,4 +1,4 @@
-import { Image, Music2, Video, Volume2 } from 'lucide-react';
+import { Image, Music2, Video, Volume2 } from '@kucedr/icons';
 import { toolModelApi } from './toolmodel';
 
 const music = toolModelApi('audio');

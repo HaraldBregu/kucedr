@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import { Send } from 'lucide-react';
+import { Send } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';

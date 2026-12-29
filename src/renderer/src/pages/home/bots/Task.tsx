@@ -1,5 +1,5 @@
 import { useState, type ReactElement } from 'react';
-import { Bot as BotIcon, ChevronDown, Clock, Folder, Globe, Hand, Laptop, ListTodo, Webhook, X } from 'lucide-react';
+import { Bot as BotIcon, ChevronDown, Clock, Folder, Globe, Hand, Laptop, ListTodo, Webhook, X } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import { BOT_TASK_MAX, type Bot, type BotTaskInput, type BotTrigger } from '@shared/bot';
 import { BOT_PAUSE_AFTER } from '@shared/bot_paused';

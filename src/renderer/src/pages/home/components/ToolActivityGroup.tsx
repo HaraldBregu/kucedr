@@ -1,6 +1,6 @@
 import { memo, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, ChevronRight, CircleCheck, CircleX, LoaderCircle } from 'lucide-react';
+import { Check, ChevronRight, CircleCheck, CircleX, LoaderCircle } from '@kucedr/icons';
 import { useNow } from '@/components/hooks/use-now';
 import { Tool } from '@/components/prompt-kit/tool';
 import { Button } from '@/components/ui/button';

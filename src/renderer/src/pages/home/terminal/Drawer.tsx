@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState, type ReactElement } from 'react';
-import { ChevronDown, Ellipsis, Maximize2, Minimize2, Plus, X } from 'lucide-react';
+import { ChevronDown, Ellipsis, Maximize2, Minimize2, Plus, X } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import { Group, Panel, Separator, useDefaultLayout } from 'react-resizable-panels';
 import { Button } from '@/components/ui/button';

@@ -5,7 +5,7 @@ import {
 	CornerDownRight,
 	Pencil,
 	X,
-} from 'lucide-react';
+} from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Markdown } from '@/components/prompt-kit/markdown';

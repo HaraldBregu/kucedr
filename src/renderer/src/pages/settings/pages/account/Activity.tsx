@@ -3,7 +3,7 @@ import { CalendarHeatmap, calendarPeriods } from '@thilakbhat/heatmap-ui';
 import '@thilakbhat/heatmap-ui/styles.css';
 import './Activity.css';
 import { useTranslation } from 'react-i18next';
-import { ChartNoAxesColumnIncreasing } from 'lucide-react';
+import { ChartNoAxesColumnIncreasing } from '@kucedr/icons';
 import { SettingsEmptyState, SettingsLoadingRows } from '../../components';
 
 export type ActivityRange = 'untilToday' | 'currentYear' | 'lastYear';

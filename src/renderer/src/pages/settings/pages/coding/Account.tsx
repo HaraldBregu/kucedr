@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Loader2 } from 'lucide-react';
+import { Loader2 } from '@kucedr/icons';
 import type { CodingHarnessInfo, CodingProvider } from '@shared/coding_types';
 import { Button } from '@/components/ui/button';
 import { SettingsRow } from '../../components';

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { Radio } from 'lucide-react';
+import { Radio } from '@kucedr/icons';
 import type { ChannelsState } from '@shared/channel';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';

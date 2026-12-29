@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactElement } from 'react';
-import { PanelRight } from 'lucide-react';
+import { PanelRight } from '@kucedr/icons';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 

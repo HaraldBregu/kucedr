@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kucedr Icons</title>
+<meta name="claude:search" content="A browsable catalog of Kucedr Icons, the complete Lucide outline icon set packaged as React components. Search every Lucide outline icon plus an original set of robot and bot icons by name, tag or category, change color, stroke width and size, and copy any icon as SVG or as a React component. A white page with a vermilion header band and a dense grid of black line icons.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Sofia+Sans+Condensed:wght@800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#120d0b);--ink:light-dark(#0b0b0b,#f6efe9);--muted:light-dark(#5e5e5e,#a8988f);--line:light-dark(#e6e6e6,#2c211c);--hover:light-dark(#fff1ec,#22150f);--accent:#ff4a1c;--hero:light-dark(#ff4a1c,#1c120e);--hero-ink:light-dark(#0b0b0b,#f6efe9);--art:light-dark(#0b0b0b,#ff4a1c);--icon:var(--ink);--sw:2;--size:24px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif;font-weight:800;line-height:1.05;margin:0}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+code,pre{font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}
+pre{overflow-x:auto;margin:0}
+.band{padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+
+.hero{position:relative;overflow:hidden;background:var(--hero);color:var(--hero-ink);padding-block:clamp(32px,5vw,64px)}
+.hero .copy{position:relative;z-index:1;max-width:560px}
+.hero h1{font-size:52px}
+.hero p{font-size:17px;margin:12px 0 20px}
+.hero a{color:inherit}
+.hero .total{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;margin:20px 0 4px;font-weight:600}
+.total b{font:800 clamp(72px,12vw,120px)/.85 "Sofia Sans Condensed","Arial Narrow",sans-serif;font-variant-numeric:tabular-nums}
+.usage{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:light-dark(#0b0b0b,#2a1a13);color:#f6efe9;border-radius:12px;padding:6px 6px 6px 16px;width:fit-content;max-width:100%}
+.usage code{overflow-wrap:anywhere}
+.usage button,.btn{border:0;border-radius:8px;min-height:44px;padding:0 16px;background:var(--accent);color:#0b0b0b;font-weight:600}
+.art{position:absolute;right:-56px;top:-40px;display:grid;grid-template-columns:repeat(4,150px);gap:8px;color:var(--art);opacity:.9}
+.art svg{width:150px;height:150px;stroke-width:1.25}
+@media(max-width:1000px){.art{opacity:.18}}
+
+.app{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;max-width:1400px;margin:0 auto;padding-block:24px 48px}
+@media(min-width:900px){.app{grid-template-columns:240px minmax(0,1fr)}nav{position:sticky;top:96px;align-self:start;flex-direction:column}}
+nav{display:flex;gap:2px;overflow-x:auto}
+nav button{display:flex;justify-content:space-between;gap:12px;flex:none;border:0;background:none;border-radius:8px;min-height:40px;padding:0 12px;text-align:left;white-space:nowrap}
+nav button span{color:var(--muted);font-variant-numeric:tabular-nums}
+nav button:hover{background:var(--hover)}
+nav button[aria-current=true]{background:var(--ink);color:var(--bg)}
+nav button[aria-current=true] span{color:inherit;opacity:.7}
+
+.tools{position:sticky;top:0;z-index:2;background:var(--bg);display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding-block:12px;border-bottom:1px solid var(--line)}
+.search{flex:1 1 260px;display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:0 12px;min-height:44px}
+.search:focus-within{border-color:var(--accent)}
+.search svg{width:18px;height:18px;color:var(--muted);flex:none}
+.search input{border:0;background:none;outline:0;width:100%;font-size:16px;min-height:42px}
+.tools label{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)}
+.tools output{color:var(--ink);font-variant-numeric:tabular-nums;min-width:3ch}
+input[type=range]{accent-color:var(--accent);width:96px}
+input[type=color]{width:44px;height:32px;border:1px solid var(--line);border-radius:8px;background:none;padding:2px}
+.link{border:0;background:none;text-decoration:underline;color:var(--muted);min-height:44px;padding:0 4px;font-size:14px}
+.count{color:var(--muted);font-size:14px;margin:12px 0}
+
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:4px;color:var(--icon)}
+.tile{display:grid;grid-template-rows:72px auto;place-items:center;gap:4px;border:1px solid transparent;border-radius:12px;background:none;padding:8px 6px 12px;color:inherit}
+.tile{content-visibility:auto;contain-intrinsic-size:auto 120px}
+.tile:hover{background:var(--hover);border-color:var(--line)}
+.tile svg,.art svg{display:block}
+.tile svg{width:var(--size);height:var(--size);stroke-width:var(--sw)}
+.tile span{font-size:13px;line-height:1.25;color:var(--muted);text-align:center}
+.empty{padding:48px 0;text-align:center;color:var(--muted)}
+
+dialog{border:0;padding:0;border-radius:16px;background:var(--bg);color:var(--ink);width:min(560px,calc(100vw - 32px));box-shadow:0 24px 80px rgb(0 0 0/.35)}
+dialog::backdrop{background:rgb(18 13 11/.55)}
+.sheet{padding:24px;display:grid;gap:16px}
+.sheet header{display:flex;justify-content:space-between;align-items:start;gap:12px}
+.sheet h2{font-size:32px;overflow-wrap:anywhere}
+.sheet header p{margin:4px 0 0;color:var(--muted);font-size:14px}
+.close{border:0;background:none;width:44px;height:44px;border-radius:8px;display:grid;place-items:center;flex:none}
+.close:hover{background:var(--hover)}
+.prev{aspect-ratio:1;width:min(100%,264px);margin:0 auto;color:var(--icon);background-color:var(--hover);background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:calc(100%/24) calc(100%/24);border-radius:12px}
+.prev svg{width:100%;height:100%;stroke-width:var(--sw)}
+.sizes{display:flex;justify-content:center;align-items:end;gap:20px;color:var(--icon)}
+.sizes svg{stroke-width:var(--sw)}
+.meta{margin:0;color:var(--muted);font-size:14px}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+.actions .btn:not(:first-child){background:none;border:1px solid var(--line);color:var(--ink)}
+.sheet pre{background:light-dark(#f5f5f5,#1d1511);border-radius:10px;padding:14px 16px}
+footer{border-top:1px solid var(--line);padding-block:24px;color:var(--muted);font-size:14px}
+footer a{color:inherit}
+footer summary{cursor:pointer;min-height:44px;display:flex;align-items:center;width:fit-content}
+footer pre{white-space:pre-wrap;font-size:13px;max-width:72ch}
+@media(prefers-reduced-motion:no-preference){.tile{transition:background .12s}}
+</style>
+</head>
+<body>
+<header class="band hero">
+  <div class="copy">
+    <h1>Kucedr Icons</h1>
+    <p class="total"><b id="total">2212</b> <span>icons in <span id="ncat">45</span> categories</span></p>
+    <p>Every <a href="https://lucide.dev/icons/">Lucide</a> icon plus an original <a href="#bots">Bots</a> set, as tree-shakable React components. Drawn on a 24px grid with a 2px round stroke, styled with plain props.</p>
+    <div class="usage"><code id="snippet">import { Camera } from '@kucedr/icons'</code><button id="copy-snippet" type="button">Copy</button></div>
+  </div>
+  <div class="art" id="art" aria-hidden="true"></div>
+</header>
+
+<main class="band app">
+  <nav id="cats" aria-label="Categories"></nav>
+  <section>
+    <div class="tools">
+      <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="q" type="search" placeholder="Search icons (press /)" autocomplete="off" aria-label="Search icons"></label>
+      <label>Color <input id="color" type="color" value="#ff4a1c"></label>
+      <label>Stroke <input id="sw" type="range" min="0.5" max="3" step="0.25" value="2"><output id="sw-out">2</output></label>
+      <label>Size <input id="size" type="range" min="16" max="48" step="4" value="24"><output id="size-out">24</output></label>
+      <button id="reset" class="link" type="button">Reset</button>
+    </div>
+    <p class="count" id="count" aria-live="polite">Loading icons…</p>
+    <div id="grid"></div>
+    <div class="empty" id="empty" hidden><p>No icons match that search.</p><button class="btn" id="clear" type="button">Clear search</button></div>
+  </section>
+</main>
+
+<footer class="band">
+  <p>Icons by <a href="https://lucide.dev">Lucide</a> and its contributors, ISC license; some derived from Feather (MIT). The Bots category adds icons drawn for Kucedr in the same style. Kucedr Icons packages everything as React components.</p>
+  <details><summary>License</summary><pre>ISC License
+
+Copyright (c) 2026 Lucide Icons and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED &quot;AS IS&quot; AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+---
+
+The following Lucide icons are derived from the Feather project:
+
+airplay, alert-circle, alert-octagon, alert-triangle, aperture, arrow-down-circle, arrow-down-left, arrow-down-right, arrow-down, arrow-left-circle, arrow-left, arrow-right-circle, arrow-right, arrow-up-circle, arrow-up-left, arrow-up-right, arrow-up, at-sign, calendar, cast, check, chevron-down, chevron-left, chevron-right, chevron-up, chevrons-down, chevrons-left, chevrons-right, chevrons-up, circle, clipboard, clock, code, columns, command, compass, corner-down-left, corner-down-right, corner-left-down, corner-left-up, corner-right-down, corner-right-up, corner-up-left, corner-up-right, crosshair, database, divide-circle, divide-square, dollar-sign, download, external-link, feather, frown, hash, headphones, help-circle, info, italic, key, layout, life-buoy, link-2, link, loader, lock, log-in, log-out, maximize, meh, minimize, minimize-2, minus-circle, minus-square, minus, monitor, moon, more-horizontal, more-vertical, move, music, navigation-2, navigation, octagon, pause-circle, percent, plus-circle, plus-square, plus, power, radio, rss, search, server, share, shopping-bag, sidebar, smartphone, smile, square, table-2, tablet, target, terminal, trash-2, trash, triangle, tv, type, upload, x-circle, x-octagon, x-square, x, zoom-in, zoom-out
+
+The MIT License (MIT) (for the icons listed above)
+
+Copyright (c) 2013-present Cole Bemis
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the &quot;Software&quot;), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED &quot;AS IS&quot;, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+</footer>
+
+<dialog id="dlg" aria-labelledby="d-name">
+  <div class="sheet">
+    <header><div><h2 id="d-name"></h2><p id="d-cat"></p></div>
+      <button class="close" id="d-close" type="button" aria-label="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></header>
+    <div class="prev" id="d-prev"></div>
+    <div class="sizes" id="d-sizes"></div>
+    <p class="meta" id="d-meta"></p>
+    <div class="actions">
+      <button class="btn" type="button" data-copy="jsx">Copy JSX</button>
+      <button class="btn" type="button" data-copy="svg">Copy SVG</button>
+      <button class="btn" type="button" data-copy="import">Copy import</button>
+    </div>
+    <pre><code id="d-code"></code></pre>
+  </div>
+</dialog>
+
+<script type="module">
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const pascal = n => n.replace(/(^|-)(\w)/g, (_, __, c) => c.toUpperCase());
+const svg = (body, size = 24) => `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+const def = { q: '', cat: '', color: '', sw: 2, size: 24 };
+const st = { ...def };
+let all = [], cats = {}, cur, frame;
+
+// Streams icons.json so the wait shows bytes received.
+async function load() {
+  const res = await fetch('dist/icons.json');
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const reader = res.body.getReader(), parts = [];
+  for (let got = 0; ;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    parts.push(value);
+    got += value.length;
+    $('count').textContent = `Loading icons… ${Math.round(got / 1024)} KB`;
+  }
+  const data = JSON.parse(await new Blob(parts).text());
+  cats = data.categories;
+  const words = (...s) => s.join(' ').toLowerCase().split(/[\s-]+/);
+  all = data.icons.map(i => ({ ...i, nameW: words(i.name, ...i.aliases), tagW: words(...i.tags), catW: words(...i.categories) }));
+}
+
+function save() {
+  try { localStorage.setItem('kucedr-icons', JSON.stringify(st)); } catch {}
+}
+
+function apply() {
+  const r = document.documentElement.style;
+  r.setProperty('--sw', st.sw);
+  r.setProperty('--size', st.size + 'px');
+  st.color ? r.setProperty('--icon', st.color) : r.removeProperty('--icon');
+  $('q').value = st.q;
+  $('sw').value = $('sw-out').value = st.sw;
+  $('size').value = $('size-out').value = st.size;
+  if (st.color) $('color').value = st.color;
+}
+
+function render() {
+  // Each query word must start a word of the icon's name, alias, tag or category ("edit" finds pen, not credit-card).
+  const q = st.q.toLowerCase().split(/[\s-]+/).filter(Boolean);
+  const has = ws => q.every(w => ws.some(x => x.startsWith(w)));
+  // Name or alias matches first, then tags, then anything; stable sort keeps A to Z within each tier.
+  const rank = i => (has(i.nameW) ? 0 : has(i.tagW) ? 1 : has([...i.nameW, ...i.tagW, ...i.catW]) ? 2 : 3);
+  const list = all.filter(i => !st.cat || i.categories.includes(st.cat))
+    .map(i => [rank(i), i]).filter(([r]) => r < 3).sort((a, b) => a[0] - b[0]).map(([, i]) => i);
+  $('grid').innerHTML = list.map(i => `<button class="tile" type="button" data-n="${esc(i.name)}" title="${esc(i.name)}">${svg(i.svg)}<span>${esc(i.name).replace(/-/g, '-<wbr>')}</span></button>`).join('');
+  $('count').textContent = `${list.length} ${list.length === 1 ? 'icon' : 'icons'}${st.cat ? ' in ' + cats[st.cat] : ''}${st.q ? ` matching “${st.q}”` : ''}`;
+  $('empty').hidden = list.length > 0;
+  for (const b of $('cats').children) b.setAttribute('aria-current', b.dataset.c === st.cat);
+}
+
+function update(patch) {
+  Object.assign(st, patch);
+  apply(); save();
+  cancelAnimationFrame(frame);
+  frame = requestAnimationFrame(render); // one render per frame while typing or dragging
+  if (cur && $('dlg').open) fill();
+}
+
+const props = () => [st.size != 24 && `size={${st.size}}`, st.color && `color="${st.color}"`, st.sw != 2 && `strokeWidth={${st.sw}}`].filter(Boolean).join(' ');
+const out = {
+  jsx: () => `<${pascal(cur.name)}${props() ? ' ' + props() : ''} />`,
+  import: () => `import { ${pascal(cur.name)} } from '@kucedr/icons';`,
+  svg: () => svg(cur.svg, st.size).replace('stroke="currentColor"', `stroke="${st.color || 'currentColor'}"`).replace('stroke-width="2"', `stroke-width="${st.sw}"`),
+};
+
+function fill() {
+  $('d-name').textContent = cur.name;
+  $('d-cat').textContent = cur.categories.map(c => cats[c]).join(' · ');
+  $('d-prev').innerHTML = svg(cur.svg);
+  $('d-sizes').innerHTML = [16, 24, 32, 48].map(s => svg(cur.svg, s)).join('');
+  $('d-meta').textContent = [cur.tags.length && `Tags: ${cur.tags.join(', ')}`, cur.aliases.length && `Also exported as ${cur.aliases.map(pascal).join(', ')}`].filter(Boolean).join('. ');
+  $('d-code').textContent = `${out.import()}\n\n${out.jsx()}`;
+}
+
+async function copy(btn, text) {
+  const was = btn.textContent;
+  try { await navigator.clipboard.writeText(text); btn.textContent = 'Copied'; }
+  catch { btn.textContent = 'Copy blocked'; }
+  setTimeout(() => (btn.textContent = was), 1200);
+}
+
+function fromHash() {
+  const c = location.hash.slice(1);
+  return { cat: c in cats ? c : '' };
+}
+
+async function start(saved = {}) {
+  try { await load(); }
+  catch { $('count').textContent = 'Could not load dist/icons.json. Run npm run build, then serve this folder over HTTP, for example with npm run dev.'; return; }
+  const counts = {};
+  for (const i of all) for (const c of i.categories) counts[c] = (counts[c] || 0) + 1;
+  $('total').textContent = all.length;
+  $('ncat').textContent = Object.keys(cats).length;
+  $('art').innerHTML = ['sparkles', 'rocket', 'compass', 'camera', 'heart', 'zap', 'music', 'leaf'].map(n => svg(all.find(i => i.name === n)?.svg ?? '')).join('');
+  $('cats').innerHTML = [['', 'All', all.length], ...Object.entries(cats).sort((a, b) => a[1].localeCompare(b[1])).map(([c, t]) => [c, t, counts[c] || 0])]
+    .map(([c, t, n]) => `<button type="button" data-c="${esc(c)}">${esc(t)} <span>${n}</span></button>`).join('');
+  let stored = {};
+  try { stored = JSON.parse(localStorage.getItem('kucedr-icons') || '{}'); } catch {}
+  for (const k in def) if (k in stored) st[k] = stored[k];
+  for (const k in def) if (k in saved) st[k] = saved[k];
+  if (!(st.cat in cats)) st.cat = '';
+  if (location.hash) Object.assign(st, fromHash());
+  apply(); render();
+}
+
+$('q').addEventListener('input', e => update({ q: e.target.value }));
+$('q').addEventListener('keydown', e => e.key === 'Escape' && update({ q: '' }));
+$('color').addEventListener('input', e => update({ color: e.target.value }));
+$('sw').addEventListener('input', e => update({ sw: +e.target.value }));
+$('size').addEventListener('input', e => update({ size: +e.target.value }));
+$('reset').addEventListener('click', () => update({ color: '', sw: 2, size: 24 }));
+$('clear').addEventListener('click', () => { update({ q: '' }); $('q').focus(); });
+$('cats').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  update({ cat: b.dataset.c });
+  location.hash = b.dataset.c;
+});
+addEventListener('hashchange', () => update(fromHash()));
+$('grid').addEventListener('click', e => {
+  const b = e.target.closest('.tile');
+  if (!b) return;
+  cur = all.find(i => i.name === b.dataset.n);
+  fill();
+  $('dlg').showModal();
+});
+$('dlg').addEventListener('click', e => {
+  if (e.target === $('dlg')) $('dlg').close();
+  const b = e.target.closest('[data-copy]');
+  if (b) copy(b, out[b.dataset.copy]());
+});
+$('d-close').addEventListener('click', () => $('dlg').close());
+$('copy-snippet').addEventListener('click', e => copy(e.target, $('snippet').textContent));
+addEventListener('keydown', e => {
+  if (e.key === '/' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); $('q').focus(); }
+});
+
+const hot = self.claude?.hot;
+hot?.snapshot(() => st);
+hot ? hot.ready(start) : start();
+</script>
+</body>
+</html>

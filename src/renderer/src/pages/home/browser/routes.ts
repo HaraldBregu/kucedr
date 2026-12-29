@@ -1,7 +1,7 @@
-import { Network, ShieldCheck, VenetianMask, Waypoints, type LucideIcon } from 'lucide-react';
+import { Network, ShieldCheck, VenetianMask, Waypoints, type IconComponent } from '@kucedr/icons';
 import type { BrowserRoute } from '../../../../../shared/browser';
 
-export const ROUTE_LOOKS: Record<Exclude<BrowserRoute, 'direct'>, { label: string; icon: LucideIcon; hint: string }> = {
+export const ROUTE_LOOKS: Record<Exclude<BrowserRoute, 'direct'>, { label: string; icon: IconComponent; hint: string }> = {
 	private: {
 		label: 'browserPane.routes.private.label',
 		icon: VenetianMask,

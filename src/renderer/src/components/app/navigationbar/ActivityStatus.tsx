@@ -1,5 +1,5 @@
 import React from 'react';
-import { CircleAlert, CircleCheck, CircleSlash, CircleX, Clock, Loader2 } from 'lucide-react';
+import { CircleAlert, CircleCheck, CircleSlash, CircleX, Clock, Loader2 } from '@kucedr/icons';
 import type { CodingActivityStatus } from '@shared/coding_types';
 import { cn } from '@/lib/utils';
 

@@ -38,7 +38,7 @@ import {
 	UserRound,
 	Video,
 	Wrench,
-} from 'lucide-react';
+} from '@kucedr/icons';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { cn } from '@/lib/utils';

@@ -1,5 +1,5 @@
 import type { ComponentProps, ReactElement } from 'react';
-import { Pause, Play } from 'lucide-react';
+import { Pause, Play } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 

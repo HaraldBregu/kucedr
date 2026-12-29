@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { BrainCircuit } from 'lucide-react';
+import { BrainCircuit } from '@kucedr/icons';
 import type { MemoryConfig } from '@shared/memory_types';
 import { Switch } from '@/components/ui/switch';
 import {

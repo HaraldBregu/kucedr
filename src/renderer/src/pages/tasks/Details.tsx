@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import { Play, Square, Trash2 } from 'lucide-react';
+import { Play, Square, Trash2 } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import { TextShimmer } from '@/components/prompt-kit/text-shimmer';
 import { Button } from '@/components/ui/button';

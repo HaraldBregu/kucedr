@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { HatGlasses } from 'lucide-react';
+import { HatGlasses } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import { Toggle } from '@/components/ui/toggle';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';

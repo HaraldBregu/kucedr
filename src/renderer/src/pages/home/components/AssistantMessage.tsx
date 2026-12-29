@@ -4,7 +4,7 @@ import { defaultUrlTransform } from 'react-markdown';
 import { AudioPlayer } from '@/components/audio-player';
 import { VideoPlayer } from '@/components/video-player';
 import { ImageViewer, type ViewerImage } from '@/components/image-viewer';
-import { ChevronRight, Copy, RefreshCw, Reply, ThumbsDown, ThumbsUp, Volume2 } from 'lucide-react';
+import { ChevronRight, Copy, RefreshCw, Reply, ThumbsDown, ThumbsUp, Volume2 } from '@kucedr/icons';
 import { Markdown } from '@/components/prompt-kit/markdown';
 import { Message, MessageActions } from '@/components/prompt-kit/message';
 import { LoadingState } from '@/components/loading-state';

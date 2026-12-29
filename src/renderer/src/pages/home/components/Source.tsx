@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Globe } from 'lucide-react';
+import { Globe } from '@kucedr/icons';
 import type { ChatLink } from './links';
 import { linkPreview, type LinkPreview } from './preview';
 

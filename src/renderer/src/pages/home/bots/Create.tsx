@@ -1,5 +1,5 @@
 import { useState, type ReactElement } from 'react';
-import { Cpu, Plus } from 'lucide-react';
+import { Cpu, Plus } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import { ProviderAvatar } from '@/components/provider-avatar';
 import { Button } from '@/components/ui/button';

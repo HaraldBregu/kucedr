@@ -25,9 +25,9 @@ import {
 	ShieldCheck,
 	Sparkles,
 	UserRound,
-	type LucideIcon,
+	type IconComponent,
 	Globe,
-} from 'lucide-react';
+} from '@kucedr/icons';
 import { AGENTS, type AgentId } from '@/lib/compat';
 
 export interface SettingsNavigationItem {
@@ -35,7 +35,7 @@ export interface SettingsNavigationItem {
 	readonly labelKey: string;
 	readonly sidebarLabelKey?: string;
 	readonly descriptionKey: string;
-	readonly icon: LucideIcon;
+	readonly icon: IconComponent;
 	readonly badge?: string;
 	readonly comingSoon?: boolean;
 }
@@ -45,7 +45,7 @@ export interface SettingsDetailItem {
 	readonly labelKey: string;
 	readonly descriptionKey?: string;
 	readonly keywords?: string;
-	readonly icon?: LucideIcon;
+	readonly icon?: IconComponent;
 	readonly targetId?: string;
 }
 
@@ -55,7 +55,7 @@ export interface SettingsModelServiceItem {
 	readonly labelKey: string;
 	readonly descriptionKey: string;
 	readonly keywords: string;
-	readonly icon: LucideIcon;
+	readonly icon: IconComponent;
 	readonly comingSoon?: boolean;
 }
 
@@ -74,7 +74,7 @@ export interface SettingsProviderConfigItem {
 	readonly path: string;
 	readonly labelKey: string;
 	readonly descriptionKey: string;
-	readonly icon: LucideIcon;
+	readonly icon: IconComponent;
 	readonly comingSoon?: boolean;
 }
 

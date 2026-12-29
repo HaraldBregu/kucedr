@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
-import { AlertTriangle, FlaskConical, Globe, HardDrive, Hash, Plug, RefreshCw } from 'lucide-react';
+import { AlertTriangle, FlaskConical, Globe, HardDrive, Hash, Plug, RefreshCw } from '@kucedr/icons';
 import type { McpData, McpServerInfo, McpTestResult, McpToolDetail } from '@shared/mcp_types';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';

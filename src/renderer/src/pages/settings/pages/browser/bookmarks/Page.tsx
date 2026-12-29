@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronDown, ChevronRight, Folder, Pencil, Star, Trash2 } from 'lucide-react';
+import { ChevronDown, ChevronRight, Folder, Pencil, Star, Trash2 } from '@kucedr/icons';
 import type { BrowserPlace } from '@shared/browser_import';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';

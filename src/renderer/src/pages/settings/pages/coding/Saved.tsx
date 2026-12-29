@@ -1,5 +1,5 @@
 import React from 'react';
-import { KeyRound } from 'lucide-react';
+import { KeyRound } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import type { CodingAccount } from '@shared/coding_types';
 import { Button } from '@/components/ui/button';

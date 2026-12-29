@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, type ReactElement, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronDown, ChevronUp, Search, X } from 'lucide-react';
+import { ChevronDown, ChevronUp, Search, X } from '@kucedr/icons';
 import type { BrowserPaneTab } from '../../../../../shared/browser';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';

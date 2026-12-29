@@ -93,6 +93,8 @@ module.exports = {
 				// `import.meta.env.*` references (Vite-only syntax unsupported by ts-jest CJS).
 				'^.+[\\\\/]src[\\\\/]renderer[\\\\/].+\\.tsx?$':
 					'<rootDir>/tests/transforms/vite-env-transform.cjs',
+				// @kucedr/icons is a workspace package that ships ESM only.
+				'[\\\\/]packages[\\\\/]icons[\\\\/]dist[\\\\/].+\\.js$': '<rootDir>/tests/transforms/esm-transform.cjs',
 				// All other TypeScript files (tests, shared utilities) use vanilla ts-jest.
 				'^.+\\.tsx?$': [
 					'ts-jest',

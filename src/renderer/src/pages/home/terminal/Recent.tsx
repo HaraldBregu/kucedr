@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
 import { defaultFilter } from 'cmdk';
-import { Folder, SquareChevronRight } from 'lucide-react';
+import { Folder, SquareChevronRight } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { shown } from './live';

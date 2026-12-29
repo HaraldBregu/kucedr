@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { Menu } from 'lucide-react';
+import { Menu } from '@kucedr/icons';
 import type { AppNavigationBarButton as AppNavigationBarButtonDescriptor } from '@shared/window_types';
 import { Button } from '@/components/ui/button';
 import { NavigationBarContainer } from './NavigationBarContainer';

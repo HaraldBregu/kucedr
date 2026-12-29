@@ -1,4 +1,4 @@
-import { ArrowUpRight, Link2, MessageSquare } from 'lucide-react';
+import { ArrowUpRight, Link2, MessageSquare } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import { formatDuration } from '@/components/prompt-kit/duration';
 import { Badge } from '@/components/ui/badge';

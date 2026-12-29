@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { X } from 'lucide-react';
+import { X } from '@kucedr/icons';
 import { Button } from '@/components/ui/button';
 import { ModelProviderSelect, toModelProviderGroups } from '@/components/model-provider-select';
 import type { useChatModel } from './chatmodel';

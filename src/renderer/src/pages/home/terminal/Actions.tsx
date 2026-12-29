@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactElement } from 'react';
 import { createPortal } from 'react-dom';
-import { Columns2, MoreHorizontal, Pause, Play, Search } from 'lucide-react';
+import { Columns2, MoreHorizontal, Pause, Play, Search } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import type { AgentSessionSummary } from '@shared/agent_types';
 import { Button } from '@/components/ui/button';

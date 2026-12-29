@@ -11,7 +11,7 @@ import { Switch } from '@/components/ui/switch';
 import { JsonOption } from '@/components/json';
 import type { ModelInputSchema } from '@shared/model_types';
 import { SettingsRow } from '@pages/settings/components';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown } from '@kucedr/icons';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';

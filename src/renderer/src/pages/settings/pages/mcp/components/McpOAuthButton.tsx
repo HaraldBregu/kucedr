@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, KeyRound } from 'lucide-react';
+import { Check, KeyRound } from '@kucedr/icons';
 import { Button } from '@/components/ui/button';
 
 type Phase = 'idle' | 'busy' | 'done';

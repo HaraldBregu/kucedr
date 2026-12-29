@@ -1,5 +1,5 @@
 import React, { type HTMLAttributes, type ReactNode } from 'react';
-import type { LucideIcon } from 'lucide-react';
+import type { IconComponent } from '@kucedr/icons';
 import { cn } from '@/lib/utils';
 
 interface ItemProps extends HTMLAttributes<HTMLElement> {
@@ -111,7 +111,7 @@ function ItemActions({ children, className }: ItemActionsProps): React.JSX.Eleme
 }
 
 interface ItemIconProps {
-	readonly icon: LucideIcon;
+	readonly icon: IconComponent;
 	readonly className?: string;
 }
 

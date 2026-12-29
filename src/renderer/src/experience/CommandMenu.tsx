@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { AppWindow, FileText, Home, Library, Puzzle, Settings, type LucideIcon } from 'lucide-react';
+import { AppWindow, FileText, Home, Library, Puzzle, Settings, type IconComponent } from '@kucedr/icons';
 import type { WorkspaceTreeEntry } from '@shared/agent_types';
 import {
 	CommandDialog,
@@ -39,7 +39,7 @@ interface AppRouteItem {
 	readonly id: string;
 	readonly label: string;
 	readonly description?: string;
-	readonly icon: LucideIcon;
+	readonly icon: IconComponent;
 	readonly path: string;
 	readonly targetId?: string;
 	readonly searchValue: string;
@@ -50,7 +50,7 @@ interface StaticRouteDefinition {
 	readonly id: string;
 	readonly labelKey: string;
 	readonly descriptionKey: string;
-	readonly icon: LucideIcon;
+	readonly icon: IconComponent;
 	readonly path: string;
 	readonly keywords: string;
 }
@@ -123,7 +123,7 @@ function createCommandItem({
 	};
 }
 
-function getSettingsRouteIcon(path: string): LucideIcon {
+function getSettingsRouteIcon(path: string): IconComponent {
 	return (
 		SETTINGS_NAVIGATION.find((item) => path === item.path || path.startsWith(`${item.path}/`))
 			?.icon ?? Settings
@@ -218,7 +218,7 @@ function ImageMenuItem({
 	readonly description?: string;
 	readonly icon?: string;
 	readonly iconDark?: string;
-	readonly fallbackIcon: LucideIcon;
+	readonly fallbackIcon: IconComponent;
 	readonly folder?: string;
 	readonly onSelect: () => void;
 }): React.JSX.Element {

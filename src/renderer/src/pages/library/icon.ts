@@ -7,10 +7,10 @@ import {
 	FileSpreadsheet,
 	FileText,
 	FileVideo,
-	type LucideIcon,
-} from 'lucide-react';
+	type IconComponent,
+} from '@kucedr/icons';
 
-export function libraryFileIcon(name: string): LucideIcon {
+export function libraryFileIcon(name: string): IconComponent {
 	if (/\.(png|jpe?g|gif|webp|bmp|svg|ico|heic|avif)$/i.test(name)) return FileImage;
 	if (/\.(mp3|wav|ogg|flac|m4a|aac|opus)$/i.test(name)) return FileAudio;
 	if (/\.(mp4|mov|mkv|webm|avi|m4v)$/i.test(name)) return FileVideo;

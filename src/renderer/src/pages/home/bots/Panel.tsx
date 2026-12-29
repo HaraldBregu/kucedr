@@ -7,7 +7,7 @@ import {
 	type ReactElement,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { CircleAlert, MoreVertical, Trash2 } from 'lucide-react';
+import { CircleAlert, MoreVertical, Trash2 } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import type { Bot } from '@shared/bot';
 import { CHAT_TITLE_MAX, type AgentSessionSummary } from '@shared/agent_types';

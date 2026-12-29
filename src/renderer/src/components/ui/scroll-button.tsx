@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown } from '@kucedr/icons';
 
 import { Button } from '@/components/ui/button';
 import { useStickToBottomContext } from '@/hooks/use-stick-to-bottom';

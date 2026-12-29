@@ -1,6 +1,6 @@
 import React, { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { LucideIcon } from 'lucide-react';
+import type { IconComponent } from '@kucedr/icons';
 import { ModelOptions } from '@/components/model-options';
 import { modelsFor, providerIdsFor, providerModels, providers } from '@/lib/providers';
 import { updateModelOptions } from '@/lib/options';
@@ -44,7 +44,7 @@ interface AgentMediaModelConfigurationProps {
 	readonly inlineAdvanced?: boolean;
 	readonly showOptions?: boolean;
 	readonly padded?: boolean;
-	readonly icon?: LucideIcon;
+	readonly icon?: IconComponent;
 	readonly action?: ReactNode;
 	readonly onOpen?: () => void;
 }

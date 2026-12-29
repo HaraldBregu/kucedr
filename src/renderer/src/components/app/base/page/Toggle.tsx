@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactElement, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronLeft, ChevronRight, PanelLeft, Search } from 'lucide-react';
+import { ChevronLeft, ChevronRight, PanelLeft, Search } from '@kucedr/icons';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { useCommandMenu } from '@/contexts/command-menu';

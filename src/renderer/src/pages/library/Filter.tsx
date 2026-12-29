@@ -1,5 +1,5 @@
 import React from 'react';
-import { Check, FileAudio, FileCode2, FileImage, FileSpreadsheet, FileText, FileVideo, ListFilter, Search, Shapes, X } from 'lucide-react';
+import { Check, FileAudio, FileCode2, FileImage, FileSpreadsheet, FileText, FileVideo, ListFilter, Search, Shapes, X } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { ButtonGroup } from '@/components/ui/button-group';

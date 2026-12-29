@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import { X } from 'lucide-react';
+import { X } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import type { BotTaskInput } from '@shared/bot';
 import type { CodingThinkingLevel } from '@shared/coding_types';

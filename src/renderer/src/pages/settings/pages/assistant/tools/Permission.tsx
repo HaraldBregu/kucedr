@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Ban, CircleCheck, Clock, Hand } from 'lucide-react';
+import { Ban, CircleCheck, Clock, Hand } from '@kucedr/icons';
 import type { AgentToolConfiguration } from '../../../../../../../shared/agent_tools';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';

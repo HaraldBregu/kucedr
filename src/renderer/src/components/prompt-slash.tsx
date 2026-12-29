@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactElement, type ReactNode } from 'react';
-import { AppWindow, Bot as BotIcon, Check, Globe, Layers, ListTodo, MonitorUp, Palette, Sparkles, SquareTerminal, type LucideIcon } from 'lucide-react';
+import { AppWindow, Bot as BotIcon, Check, Globe, Layers, ListTodo, MonitorUp, Palette, Sparkles, SquareTerminal, type IconComponent } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { Bot } from '@shared/bot';
@@ -33,7 +33,7 @@ type SlashItem = {
 	readonly label: string;
 	readonly hint?: string;
 	readonly description?: string;
-	readonly icon: LucideIcon;
+	readonly icon: IconComponent;
 	readonly disabled?: boolean;
 	readonly checked?: boolean;
 	readonly run?: () => void;

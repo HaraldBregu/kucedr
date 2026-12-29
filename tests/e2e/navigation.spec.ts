@@ -171,7 +171,7 @@ test('the navbar opens Search and Workspace keeps its sidebar footer', async () 
 		expect(toggleBox).not.toBeNull();
 		expect(toggleBox?.x).toBe(80);
 	}
-	await expect(searchButton.locator('.lucide-search')).toBeVisible();
+	await expect(searchButton.locator('.kucedr-icon-search')).toBeVisible();
 	await searchButton.click();
 	await expect(page.getByPlaceholder('Search routes and settings...')).toBeVisible();
 	await page.keyboard.press('Escape');
@@ -185,7 +185,7 @@ test('the navbar opens Search and Workspace keeps its sidebar footer', async () 
 	const footerSettingsButton = sidebarFooter.getByRole('button', { name: 'Settings', exact: true });
 	await expect(sidebarFooter).toBeVisible();
 	await expect(footerSettingsButton).toBeVisible();
-	await expect(sidebarFooter.locator('.lucide-more-vertical')).toHaveCount(0);
+	await expect(sidebarFooter.locator('.kucedr-icon-ellipsis-vertical')).toHaveCount(0);
 	await accountMenuButton.hover();
 	await page.waitForTimeout(200);
 	const itemHoverColor = await accountMenuButton.evaluate(
@@ -1033,7 +1033,7 @@ test('Agent resources have icons and open their nested settings pages', async ({
 		const sidebarLink = page.locator('[data-slot="settings-sidebar"]').getByRole('link', { name });
 		await expect(sidebarLink).toHaveCount(resource.current === 'Chat' ? 0 : 1);
 		const pageLink = page.locator('[data-slot="settings-workspace"]').getByRole('link', { name });
-		await expect(pageLink.locator(`svg.lucide-${resource.icon}`)).toBeVisible();
+		await expect(pageLink.locator(`svg.kucedr-icon-${resource.icon}`)).toBeVisible();
 		await pageLink.click();
 		await expect(page).toHaveURL(new RegExp(`#/settings/agent/${resource.path}$`));
 		await expect(

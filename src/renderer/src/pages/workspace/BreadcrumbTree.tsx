@@ -1,6 +1,6 @@
 import { useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronRight, File, Folder, FolderOpen } from 'lucide-react';
+import { ChevronRight, File, Folder, FolderOpen } from '@kucedr/icons';
 import type { WorkspaceTreeEntry } from '@shared/agent_types';
 
 interface WorkspaceBreadcrumbTreeProps {

@@ -1,6 +1,6 @@
 import { SettingsItemMedia } from './item-media';
 import React, { type ReactNode, useEffect, useState } from 'react';
-import type { LucideIcon } from 'lucide-react';
+import type { IconComponent } from '@kucedr/icons';
 import { Card, CardContent } from '@/components/ui/card';
 import {
 	Empty,
@@ -39,7 +39,7 @@ export function SettingsPageShell({
 interface SettingsPageHeaderProps {
 	readonly title: ReactNode;
 	readonly description?: ReactNode;
-	readonly icon?: LucideIcon;
+	readonly icon?: IconComponent;
 	readonly iconNode?: ReactNode;
 	readonly iconPosition?: 'inline' | 'top';
 	readonly action?: ReactNode;
@@ -148,7 +148,7 @@ interface SettingsRowProps {
 	readonly id?: string;
 	readonly title: ReactNode;
 	readonly description?: ReactNode;
-	readonly icon?: LucideIcon;
+	readonly icon?: IconComponent;
 	readonly media?: ReactNode;
 	readonly actions?: ReactNode;
 	readonly children?: ReactNode;
@@ -251,7 +251,7 @@ export function SettingsValue({
 
 interface SettingsNoticeProps {
 	readonly children: ReactNode;
-	readonly icon?: LucideIcon;
+	readonly icon?: IconComponent;
 	readonly variant?: 'default' | 'destructive';
 	readonly className?: string;
 	readonly autoDismiss?: boolean;
@@ -311,7 +311,7 @@ export function SettingsAutoDismiss({
 }
 
 interface SettingsEmptyStateProps {
-	readonly icon?: LucideIcon;
+	readonly icon?: IconComponent;
 	readonly title: ReactNode;
 	readonly description?: ReactNode;
 	readonly children?: ReactNode;

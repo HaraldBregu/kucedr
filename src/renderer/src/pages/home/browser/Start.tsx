@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
-import { Globe } from 'lucide-react';
+import { Globe } from '@kucedr/icons';
 import type { BrowserRoute } from '../../../../../shared/browser';
 import type { BrowserPlace } from '../../../../../shared/browser_import';
 import { Button } from '@/components/ui/button';

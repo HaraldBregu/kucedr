@@ -1,4 +1,4 @@
-import { AudioLines } from 'lucide-react';
+import { AudioLines } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';

@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import { BatteryMedium, LockOpen, Sunrise, Wifi } from 'lucide-react';
+import { BatteryMedium, LockOpen, Sunrise, Wifi } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import type { BotTrigger } from '@shared/bot';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';

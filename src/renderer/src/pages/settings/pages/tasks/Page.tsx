@@ -10,7 +10,7 @@ import {
 	ListChecks,
 	Plus,
 	Wrench,
-} from 'lucide-react';
+} from '@kucedr/icons';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Item, ItemContent, ItemTitle } from '@/components/ui/item';

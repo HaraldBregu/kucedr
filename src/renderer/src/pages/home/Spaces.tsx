@@ -1,5 +1,5 @@
 import { useState, type ReactElement } from 'react';
-import { AppWindow, Check, ChevronsUpDown, FolderPlus, Pencil } from 'lucide-react';
+import { AppWindow, Check, ChevronsUpDown, FolderPlus, Pencil } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import {
 	DropdownMenu,

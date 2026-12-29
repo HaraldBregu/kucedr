@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { usePageContext } from '@/components/app/base/page/hooks/use-page-context';
-import { ChevronRight, Folders } from 'lucide-react';
+import { ChevronRight, Folders } from '@kucedr/icons';
 import type { WorkspaceTreeEntry } from '@shared/agent_types';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';

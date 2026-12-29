@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, useSyncExternalStore, type CSSProperties, type ReactElement } from 'react';
-import { ArrowDown } from 'lucide-react';
+import { ArrowDown } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';

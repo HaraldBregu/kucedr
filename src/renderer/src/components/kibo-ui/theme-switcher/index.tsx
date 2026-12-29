@@ -1,7 +1,7 @@
 'use client';
 
 import { useControllableState } from '@radix-ui/react-use-controllable-state';
-import { Monitor, Moon, Sun } from 'lucide-react';
+import { Monitor, Moon, Sun } from '@kucedr/icons';
 import { motion } from 'motion/react';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';

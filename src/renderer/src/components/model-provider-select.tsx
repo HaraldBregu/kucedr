@@ -1,6 +1,6 @@
 import React, { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronDown, Search, Star } from 'lucide-react';
+import { ChevronDown, Search, Star } from '@kucedr/icons';
 import { providerIdsFor, providerModels } from '@/lib/providers';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';

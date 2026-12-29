@@ -11,7 +11,7 @@ import {
 	Settings,
 	SquareTerminal,
 	UserRound,
-} from 'lucide-react';
+} from '@kucedr/icons';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate } from 'react-router-dom';

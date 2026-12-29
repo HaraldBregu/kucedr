@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { AlertTriangle, Inbox } from 'lucide-react';
+import { AlertTriangle, Inbox } from '@kucedr/icons';
 import { formatDuration } from '@/components/prompt-kit/duration';
 import { useChatSession } from '@/contexts/chat-session';
 import { Badge } from '@/components/ui/badge';

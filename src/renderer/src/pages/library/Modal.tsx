@@ -1,5 +1,5 @@
 import React from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import type { LibraryFile } from '@shared/library_types';
 import { Button } from '@/components/ui/button';

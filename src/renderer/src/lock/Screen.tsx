@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Fingerprint } from 'lucide-react';
+import { Fingerprint } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import { LogoView } from '@/components/app/base/logo-view';
 import { WindowControls } from '@/components/app/navigationbar/components/WindowControls';

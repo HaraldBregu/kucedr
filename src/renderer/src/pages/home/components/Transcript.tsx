@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import type { CodingActivitySession, CodingSessionBlock } from '@shared/coding_types';
 import { Markdown } from '@/components/prompt-kit/markdown';

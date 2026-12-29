@@ -1,6 +1,6 @@
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BrainCircuit } from 'lucide-react';
+import { BrainCircuit } from '@kucedr/icons';
 import { Switch } from '@/components/ui/switch';
 import {
 	Select,

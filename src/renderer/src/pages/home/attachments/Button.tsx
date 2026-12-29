@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Library, MonitorUp, Plus } from 'lucide-react';
+import { Library, MonitorUp, Plus } from '@kucedr/icons';
 import { InputGroupButton } from '@/components/ui/input-group';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { PromptInputAction, usePromptInput } from '@/components/ui/prompt-input';

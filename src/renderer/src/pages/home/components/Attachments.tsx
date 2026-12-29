@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { FileCodeIcon, FileImageIcon, FileTextIcon, TableIcon } from 'lucide-react';
+import { FileCodeIcon, FileImageIcon, FileTextIcon, TableIcon } from '@kucedr/icons';
 import {
 	Attachment,
 	AttachmentContent,

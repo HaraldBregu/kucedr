@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, Folder, RotateCcw } from 'lucide-react';
+import { AlertTriangle, Folder, RotateCcw } from '@kucedr/icons';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { IS_MAC } from '@/lib/platform';

@@ -15,7 +15,7 @@ import {
 	Tag,
 	Trash2,
 	User,
-} from 'lucide-react';
+} from '@kucedr/icons';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { CatalogModel } from '@shared/model_types';

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import type { StorageProvider } from '@shared/storage_types';
 import { getErrorMessage } from '../../../../start/setupConstants';

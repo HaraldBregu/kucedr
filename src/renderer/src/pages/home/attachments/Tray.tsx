@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FileAudioIcon, FileCodeIcon, FileImageIcon, FileTextIcon, TableIcon, X } from 'lucide-react';
+import { FileAudioIcon, FileCodeIcon, FileImageIcon, FileTextIcon, TableIcon, X } from '@kucedr/icons';
 import { AudioPlayer } from '@/components/audio-player';
 import {
 	Attachment,

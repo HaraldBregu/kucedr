@@ -1,6 +1,6 @@
 import { type ComponentProps, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Maximize } from 'lucide-react';
+import { Maximize } from '@kucedr/icons';
 import {
 	VideoPlayer as VideoPlayerRoot,
 	VideoPlayerContent,

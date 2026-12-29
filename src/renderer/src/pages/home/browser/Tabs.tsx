@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronDown, Globe, Loader2, Plus, VenetianMask, Volume2, VolumeX, X } from 'lucide-react';
+import { ChevronDown, Globe, Loader2, Plus, VenetianMask, Volume2, VolumeX, X } from '@kucedr/icons';
 import type { BrowserPaneTab, BrowserRoute } from '../../../../../shared/browser';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';

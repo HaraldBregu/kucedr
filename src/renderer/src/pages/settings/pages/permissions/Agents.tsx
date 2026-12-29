@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, Bot, History } from 'lucide-react';
+import { AlertTriangle, Bot, History } from '@kucedr/icons';
 import { AGENT_TOOL_PROFILE_IDS, type AgentToolProfileId } from '@shared/agent_tools';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';

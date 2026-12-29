@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
-import { AlertTriangle, FileImage, FileVideo, Folder, Library, Upload } from 'lucide-react';
+import { AlertTriangle, FileImage, FileVideo, Folder, Library, Upload } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import type { LibraryFile } from '@shared/library_types';

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, Boxes } from 'lucide-react';
+import { AlertTriangle, Boxes } from '@kucedr/icons';
 import { ProviderAvatar } from '@/components/provider-avatar';
 import type { CatalogModel } from '@shared/model_types';
 import {

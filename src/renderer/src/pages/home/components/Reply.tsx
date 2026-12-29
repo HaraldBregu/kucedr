@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Reply, X } from 'lucide-react';
+import { Reply, X } from '@kucedr/icons';
 import { Button } from '@/components/ui/button';
 
 export function ReplyPreview({

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, Download, Trash2 } from 'lucide-react';
+import { AlertTriangle, Download, Trash2 } from '@kucedr/icons';
 import { Button } from '@/components/ui/button';
 import type { DataScope } from '../../../../../shared/data_types';
 import { SettingsNotice, SettingsPanel, SettingsRow } from './index';

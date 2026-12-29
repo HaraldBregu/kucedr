@@ -1,0 +1,25 @@
+{
+	"name": "@kucedr/icons",
+	"version": "0.1.0",
+	"description": "Kucedr icons: every Lucide icon plus Kucedr bot icons as tree-shakable React components, 24x24, 2px round stroke.",
+	"type": "module",
+	"main": "dist/index.js",
+	"module": "dist/index.js",
+	"types": "dist/index.d.ts",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"default": "./dist/index.js"
+		},
+		"./icons": "./dist/icons.json"
+	},
+	"sideEffects": false,
+	"license": "ISC",
+	"scripts": {
+		"prepare": "node build.js",
+		"build": "node build.js",
+		"dev": "node build.js && python3 -m http.server 4321",
+		"import": "node import-lucide.js"
+	},
+	"private": true
+}

@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactElement } from 'react';
-import { EyeOff } from 'lucide-react';
+import { EyeOff } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import type { HiddenValue } from '@shared/mask';
 import { Badge } from '@/components/ui/badge';
