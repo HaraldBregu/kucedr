@@ -47,6 +47,7 @@ import { channelSessions } from '../channels/sessions';
 import { createNotifier } from '../notifications/notifier';
 import { eventListeners } from '../events';
 import { sessionBot } from '../bots/session';
+import { sessionFolder } from '../folder';
 import type { RunSignal } from '../agent/types';
 import { isLocked } from '../lock/state';
 import { listSchedules } from '../tasks';
@@ -723,6 +724,24 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 				async (sessionId: unknown) =>
 					credits(await readUsageEvents(agent.config.workspace.sessions, [requireUuidSessionId(sessionId)])),
 				AgentChannels.getCredits
+			)
+		);
+
+		ipcMain.handle(
+			AgentChannels.getFolder,
+			wrapAgentHandler(mainAccess, (sessionId: unknown) => sessionFolder(String(sessionId)), AgentChannels.getFolder)
+		);
+
+		ipcMain.handle(
+			AgentChannels.openFolder,
+			wrapAgentHandler(
+				mainAccess,
+				async (sessionId: unknown): Promise<void> => {
+					const folder = sessionFolder(String(sessionId));
+					const error = folder && (await shell.openPath(folder));
+					if (error) throw new Error(error);
+				},
+				AgentChannels.openFolder
 			)
 		);
 

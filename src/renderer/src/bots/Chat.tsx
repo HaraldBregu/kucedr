@@ -19,6 +19,7 @@ import { Model } from '@/pages/home/Model';
 import { Usage } from '@/pages/home/Usage';
 import { AttachmentButton } from '@/pages/home/attachments/Button';
 import { AttachmentTray } from '@/pages/home/attachments/Tray';
+import { Folder } from '@/pages/home/components/Folder';
 import { FollowUps } from '@/pages/home/components/FollowUps';
 import { LibraryPicker } from '@/pages/home/components/LibraryPicker';
 import { RecorderError } from '@/pages/home/components/RecorderError';
@@ -168,17 +169,20 @@ export function Chat({ bot }: { readonly bot: Bot }): ReactElement {
 							</PromptInputActions>
 						}
 					/>
-					{model?.modelId && !agent.harness ? (
-						<Usage
-							sessionId={sessionId}
-							providerId={model.providerId}
-							modelId={model.modelId}
-							contextWindow={model.contextWindow}
-							messages={agent.chatState.messages}
-							draft={agent.input}
-							hasAttachments={files.attachments.length > 0}
-						/>
-					) : null}
+					<div className="flex items-start justify-end gap-2">
+						<Folder sessionId={sessionId} />
+						{model?.modelId && !agent.harness ? (
+							<Usage
+								sessionId={sessionId}
+								providerId={model.providerId}
+								modelId={model.modelId}
+								contextWindow={model.contextWindow}
+								messages={agent.chatState.messages}
+								draft={agent.input}
+								hasAttachments={files.attachments.length > 0}
+							/>
+						) : null}
+					</div>
 					<LibraryPicker open={library} onOpenChange={setLibrary} onSelect={files.addLibrary} />
 				</div>
 			)}

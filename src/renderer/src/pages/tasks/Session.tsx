@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ChatContainerContent, ChatContainerRoot, ChatContainerScrollAnchor } from '@/components/ui/chat-container';
 import { ScrollButton } from '@/components/ui/scroll-button';
 import { chatLinks, type ChatLink, type WorkspaceIndex } from '@/pages/home/components/links';
+import { Folder } from '@/pages/home/components/Folder';
 import { workspaceIndex } from '@/pages/home/components/workspace';
 import { historyToChatMessages, type HomeChatMessage } from '@/pages/home/context';
 import { Messages } from '@/pages/home/Messages';
@@ -45,25 +46,30 @@ export function TaskSession({
 	if (!messages?.length)
 		return <p className="px-3 text-xs text-muted-foreground">{t(messages ? 'settings.cron.inbox.noReport' : 'chat.coding.loading')}</p>;
 	return (
-		<ChatContainerRoot className="min-h-0 p-0 [scrollbar-gutter:auto]">
-			<ChatContainerContent className="mx-auto min-h-full w-full max-w-4xl gap-5 px-4 pt-4">
-				<Messages
-					sessionId={sessionId}
-					messages={messages}
-					isLoading={false}
-					voiceMode={false}
-					readOnly
-					all
-					onEdit={async () => false}
-					onReply={() => undefined}
-					onRegenerate={async () => false}
-					onContinue={() => undefined}
-				/>
-				<ChatContainerScrollAnchor className="h-16" />
-			</ChatContainerContent>
-			<div className="pointer-events-none absolute inset-x-0 bottom-4 z-30 flex justify-center px-4">
-				<ScrollButton type="button" aria-label={t('chat.scrollToLatest', 'Scroll to latest')} className="pointer-events-auto dark:bg-muted dark:hover:bg-accent" />
+		<>
+			<ChatContainerRoot className="min-h-0 p-0 [scrollbar-gutter:auto]">
+				<ChatContainerContent className="mx-auto min-h-full w-full max-w-4xl gap-5 px-4 pt-4">
+					<Messages
+						sessionId={sessionId}
+						messages={messages}
+						isLoading={false}
+						voiceMode={false}
+						readOnly
+						all
+						onEdit={async () => false}
+						onReply={() => undefined}
+						onRegenerate={async () => false}
+						onContinue={() => undefined}
+					/>
+					<ChatContainerScrollAnchor className="h-16" />
+				</ChatContainerContent>
+				<div className="pointer-events-none absolute inset-x-0 bottom-4 z-30 flex justify-center px-4">
+					<ScrollButton type="button" aria-label={t('chat.scrollToLatest', 'Scroll to latest')} className="pointer-events-auto dark:bg-muted dark:hover:bg-accent" />
+				</div>
+			</ChatContainerRoot>
+			<div className="mx-auto flex w-full max-w-4xl shrink-0 px-4">
+				<Folder sessionId={sessionId} />
 			</div>
-		</ChatContainerRoot>
+		</>
 	);
 }

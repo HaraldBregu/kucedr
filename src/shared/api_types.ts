@@ -210,6 +210,8 @@ export interface AgentApi {
 	getSpendReport: () => Promise<import('./agent_types').AgentSpendReport>;
 	getSpendSummary: () => Promise<import('./agent_types').AgentSpendSummary>;
 	getCredits: (sessionId: string) => Promise<number>;
+	getFolder: (sessionId: string) => Promise<string | undefined>;
+	openFolder: (sessionId: string) => Promise<void>;
 	searchSessions: (query: string) => Promise<AgentSessionSearchResult[]>;
 	viewSession: (sessionId: string | null) => Promise<void>;
 	onOpenSession: (

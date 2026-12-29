@@ -132,6 +132,8 @@ export interface AgentInvokeChannelMap {
 		result: import('./agent_types').AgentSpendSummary;
 	};
 	[AgentChannels.getCredits]: { args: [sessionId: string]; result: number };
+	[AgentChannels.getFolder]: { args: [sessionId: string]; result: string | undefined };
+	[AgentChannels.openFolder]: { args: [sessionId: string]; result: void };
 	[AgentChannels.getRunInsights]: {
 		args: [sessionId: string, run: string | number];
 		result: import('./agent_types').AgentRunInsights | null;

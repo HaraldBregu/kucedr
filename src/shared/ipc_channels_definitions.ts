@@ -15,6 +15,8 @@ export const AgentChannels = {
 	getSpendReport: 'agent:get-spend-report',
 	getSpendSummary: 'agent:get-spend-summary',
 	getCredits: 'agent:get-credits',
+	getFolder: 'agent:get-folder',
+	openFolder: 'agent:open-folder',
 	searchSessions: 'agent:search-sessions',
 	viewSession: 'agent:view-session',
 	openSession: 'agent:open-session',

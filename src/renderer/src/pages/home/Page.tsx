@@ -13,7 +13,6 @@ import {
 import { resize } from 'motion/react';
 import {
 	Bot,
-	FolderOpen,
 	Globe,
 	Link,
 	Puzzle,
@@ -64,6 +63,7 @@ import { BrowserPane } from './browser/Pane';
 import { useBrowserTabs } from './browser/state';
 import { ReplyPreview } from './components/Reply';
 import { ActiveSkills } from './components/Skills';
+import { Folder } from './components/Folder';
 import { FollowUps } from './components/FollowUps';
 import { LibraryPicker } from './components/LibraryPicker';
 import { Messages } from './Messages';
@@ -264,7 +264,6 @@ function PageContent(): ReactElement {
 	}, [chatSessionId, setBrowserHidden]);
 	const { current: space, workspaces } = useSpaces();
 	const spaceFolder = workspaces.find((workspace) => workspace.id === space)?.folder;
-	const spaceMissing = workspaces.find((workspace) => workspace.id === space)?.missing;
 	useEffect(() => {
 		// A file of the workspace opens in its viewer, when that can show it.
 		const open = (event: Event): void => {
@@ -611,28 +610,7 @@ function PageContent(): ReactElement {
 						}
 					/>
 					<div className="flex items-start justify-end gap-2">
-						{spaceMissing ? null : (
-							<Tooltip>
-								<TooltipTrigger
-									render={
-										<Button
-											type="button"
-											variant="ghost"
-											size="icon-xs"
-											className="-mb-2 mr-auto mt-1 text-muted-foreground"
-											aria-label={t('settings.workspaces.reveal')}
-											onClick={() => {
-												setAttachmentError(null);
-												void window.workspaces.reveal(space).catch((reason: unknown) => setAttachmentError(reason instanceof Error ? reason.message : String(reason)));
-											}}
-										/>
-									}
-								>
-									<FolderOpen />
-								</TooltipTrigger>
-								<TooltipContent>{t('settings.workspaces.reveal')}</TooltipContent>
-							</Tooltip>
-						)}
+						<Folder sessionId={chatSessionId} />
 						{modelContext?.modelId && !modelContext.harness ? (
 							<Usage
 								sessionId={chatSessionId}
