@@ -357,7 +357,7 @@ function PageContent(): ReactElement {
 	const [historyList, setHistoryList] = useState<HTMLDivElement | null>(null);
 	const [historyTitle, setHistoryTitle] = useState<HTMLDivElement | null>(null);
 	// A task page has a container on the right only for the session open; a channel page always shows its chat there.
-	// Beside it, or beside a document or the browser, the page's settings keep a narrow width of their own.
+	// Beside it, or beside a document or the browser, the page's settings start narrow and keep their width as the window changes.
 	const historySide = Boolean(channelRoute ?? taskRoute?.sessionId);
 	const [openExtension, setOpenExtension] = useState<OpenExtension | null>(
 		(location.state as { openExtension?: OpenExtension } | null)?.openExtension ?? null
@@ -681,6 +681,7 @@ function PageContent(): ReactElement {
 		return () => window.removeEventListener(APP_EVENTS.showBrowser, close);
 	}, [taskPage, setDoc]);
 	const browserSide = browserHere && !browserCovers;
+	const historyBeside = historyOpen && (historySide || docShown || browserSide);
 	const panelIds = useMemo(
 		() => ['home-chat', ...(historySide ? ['home-history'] : []), ...(panelOpen ? ['home-chat-panel'] : []), ...(taskLinksShown ? ['home-task-links'] : []), ...(docShown ? ['home-chat-doc'] : []), ...(browserSide ? ['home-browser'] : [])],
 		[historySide, panelOpen, taskLinksShown, docShown, browserSide]
@@ -720,7 +721,8 @@ function PageContent(): ReactElement {
 			<ResizablePanel
 				id="home-chat"
 				minSize={historyOpen ? appSidebar + 400 : browserSide ? 600 : 0}
-				maxSize={historyOpen && (historySide || docShown || browserSide) ? appSidebar + 400 : undefined}
+				defaultSize={historyBeside ? appSidebar + 400 : undefined}
+				groupResizeBehavior={historyBeside ? 'preserve-pixel-size' : undefined}
 				className="min-w-0"
 			>
 			<ResizablePanelGroup orientation="horizontal" className="min-w-0">
