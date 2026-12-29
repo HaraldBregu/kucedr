@@ -1,5 +1,4 @@
 import { useEffect, useState, type ReactElement } from 'react';
-import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import type { ChannelsState } from '@shared/channel';
 import { HistoryPage } from '@/pages/home/History';
@@ -8,16 +7,11 @@ import { ChannelChat } from './Chat';
 
 export function ChannelsPanel({
 	list,
-	title,
-	actions,
 	picked,
 }: {
 	readonly list: HTMLDivElement | null;
-	readonly title: HTMLDivElement | null;
-	readonly actions: HTMLDivElement | null;
 	readonly picked: string;
 }): ReactElement | null {
-	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const [state, setState] = useState<ChannelsState>();
 	const [error, setError] = useState('');
@@ -50,10 +44,6 @@ export function ChannelsPanel({
 	return (
 		<HistoryPage
 			list={list}
-			title={title}
-			actions={actions}
-			root={t('settings.channels.title')}
-			name={name}
 			error={error}
 			detail={
 				<ChannelDetails

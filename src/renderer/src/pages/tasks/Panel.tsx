@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { useConfirmation } from '@/components/ui/confirmation';
 import type { Task } from '@/hooks/tasks';
 import { describeTrigger } from '@/pages/home/bots/triggers/describe';
+import type { ChatLink } from '@/pages/home/components/links';
 import { HistoryPage } from '@/pages/home/History';
 import { TaskDetails } from './Details';
 import { TaskSession } from './Session';
@@ -13,17 +14,15 @@ import { taskStart } from './start';
 
 export function TasksPanel({
 	list,
-	title,
-	actions,
 	picked,
 	session,
+	onOpen,
 }: {
 	readonly list: HTMLDivElement | null;
-	// Navigation bar slots: the title on the left, the buttons on the right.
-	readonly title: HTMLDivElement | null;
-	readonly actions: HTMLDivElement | null;
 	readonly picked: string;
 	readonly session: string | undefined;
+	// Opens a document or link of a session in the editor or browser on the right.
+	readonly onOpen: (link: ChatLink) => void;
 }): ReactElement | null {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
@@ -83,10 +82,6 @@ export function TasksPanel({
 			{selected && (
 				<HistoryPage
 					list={list}
-					title={title}
-					actions={actions}
-					root={t('navigationBar.backgroundTasks')}
-					name={selected.name}
 					error={error}
 					onBack={session ? () => navigate(`/tasks/${selected.id}`) : undefined}
 					detail={
@@ -101,7 +96,7 @@ export function TasksPanel({
 					}
 				>
 					{session ? (
-						<TaskSession key={`${session}:${selected.running}`} sessionId={session} />
+						<TaskSession key={`${session}:${selected.running}`} sessionId={session} onOpen={onOpen} />
 					) : (
 						<TaskSessions task={selected} onOpen={(id) => navigate(`/tasks/${selected.id}/${id}`)} />
 					)}

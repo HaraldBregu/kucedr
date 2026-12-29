@@ -55,6 +55,7 @@ import { useApp } from '@/contexts';
 import { DEFAULT_CHAT_SESSION_ID, useChatSession } from '@/contexts/chat-session';
 import { cn } from '@/lib/utils';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { usePageContext } from '@/components/app/base/page/hooks/use-page-context';
 import type { StickToBottomContext } from '@/hooks/use-stick-to-bottom';
 import { openBrowser } from './browser/open';
 import { BrowserPane } from './browser/Pane';
@@ -86,6 +87,7 @@ import { libraryFileUrl } from '@/pages/library/url';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { ChatSearch } from './Search';
 import { chatLinks, type ChatLink, type WorkspaceIndex } from './components/links';
+import { workspaceIndex as readWorkspaceIndex } from './components/workspace';
 import type { WorkspaceTreeEntry } from '@shared/agent_types';
 import { LIBRARY_DRAG_TYPE } from '@/pages/library/drag';
 import { droppedLibraryFiles } from './attachments/library';
@@ -239,6 +241,8 @@ function PageContent(): ReactElement {
 	const browserAlive = browser.tabs.length > 0;
 	const browserOpen = browserAlive && !browserHidden;
 	const browserCovers = useIsMobile('(max-width: 999px)');
+	const page = usePageContext();
+	const appSidebar = !page.isMobile && page.state.sidebarOpen ? page.sidebarWidth : 0;
 	useEffect(() => {
 		if (!browserAlive) setBrowserHidden(false);
 	}, [browserAlive]);
@@ -346,8 +350,6 @@ function PageContent(): ReactElement {
 	const historyOpen = Boolean(taskRoute ?? channelRoute);
 	const pageOpen = libraryOpen || historyOpen;
 	const [historyList, setHistoryList] = useState<HTMLDivElement | null>(null);
-	const [historyTitle, setHistoryTitle] = useState<HTMLDivElement | null>(null);
-	const [historyActions, setHistoryActions] = useState<HTMLDivElement | null>(null);
 	const [openExtension, setOpenExtension] = useState<OpenExtension | null>(
 		(location.state as { openExtension?: OpenExtension } | null)?.openExtension ?? null
 	);
@@ -444,15 +446,7 @@ function PageContent(): ReactElement {
 		if (agent.isLoading) staleIndexRef.current = true;
 		if (agent.isLoading || !staleIndexRef.current) return;
 		staleIndexRef.current = false;
-		void Promise.all([window.agent.getWorkspaceLocation(), window.agent.listWorkspaceFiles()]).then(([root, entries]) => {
-			const kinds = new Map<string, 'file' | 'directory'>();
-			const walk = (items: readonly WorkspaceTreeEntry[]): void => items.forEach((entry) => {
-				kinds.set(entry.path.replace(/\\/g, '/'), entry.type);
-				walk(entry.children ?? []);
-			});
-			walk(entries);
-			setWorkspaceIndex({ root, kinds });
-		}).catch(() => {
+		void readWorkspaceIndex().then(setWorkspaceIndex).catch(() => {
 			staleIndexRef.current = true;
 		});
 	}, [agent.isLoading, chatSessionId]);
@@ -643,16 +637,26 @@ function PageContent(): ReactElement {
 		}
 	}, [images, chatSessionId, navigate]);
 	const [doc, setDoc] = useState<{ readonly chat: string; readonly file: WorkspaceTreeEntry }>();
+	// A task page keeps its own document, beside its sessions.
+	const docKey = taskRoute?.taskId ? `task:${taskRoute.taskId}` : chatSessionId;
+	// On a task page the right sidebar shows one of them: the document or the browser.
+	const taskPage = Boolean(taskRoute);
 	const openPanelLink = useCallback((link: ChatLink): void => {
-		if (link.kind === 'file') setDoc({ chat: chatSessionId, file: { type: 'file', path: link.path, name: link.name } });
-		else openLink(link);
-	}, [chatSessionId, openLink]);
+		if (link.kind === 'file' && !browserCovers) {
+			setDoc({ chat: docKey, file: { type: 'file', path: link.path, name: link.name } });
+			if (taskPage) setBrowserHidden(true);
+			return;
+		}
+		if (taskPage && link.kind === 'web') setDoc(undefined);
+		openLink(link);
+	}, [docKey, browserCovers, taskPage, openLink]);
 	const loadPreviews = useCallback(() => setPreviewsFor(chatSessionId), [chatSessionId]);
 	const chatPanel = usePanelHidden(shellFull || browserOpen);
 	const panelShown = !pageOpen && !browserCovers && mainChat && links.length > 0;
 	const panelOpen = panelShown && !chatPanel.hidden;
-	const docShown = !pageOpen && !browserCovers && !(agent.bot ?? startedBot) && !showEmptyConversation && doc?.chat === chatSessionId;
-	const browserSide = browserOpen && !browserCovers;
+	const docShown = !browserCovers && doc?.chat === docKey && (taskPage || (!pageOpen && !(agent.bot ?? startedBot) && !showEmptyConversation));
+	const browserHere = browserOpen && (!pageOpen || taskPage);
+	const browserSide = browserHere && !browserCovers;
 	const panelIds = useMemo(
 		() => ['home-chat', ...(panelOpen ? ['home-chat-panel'] : []), ...(docShown ? ['home-chat-doc'] : []), ...(browserSide ? ['home-browser'] : [])],
 		[panelOpen, docShown, browserSide]
@@ -689,17 +693,14 @@ function PageContent(): ReactElement {
 	return (
 		<PageContainer className="overflow-hidden text-foreground">
 			<ResizablePanelGroup orientation="horizontal" defaultLayout={browserLayout.defaultLayout} onLayoutChanged={browserLayout.onLayoutChanged}>
-			<ResizablePanel id="home-chat" minSize={browserSide ? 600 : 0} className="min-w-0">
+			<ResizablePanel id="home-chat" minSize={historyOpen ? appSidebar + 720 : browserSide ? 600 : 0} className="min-w-0">
 			<ResizablePanelGroup orientation="horizontal" className="min-w-0">
-			<ResizablePanel id="home-main" minSize={historyOpen ? 400 : 0} className="min-w-0">
+			<ResizablePanel id="home-main" minSize={historyOpen ? appSidebar + 400 : 0} className="min-w-0">
 			<Split
 				className="min-w-0"
 				navigationTitle={pageOpen ? undefined : (agent.bot ?? startedBot)?.name}
-				navigationContent={historyOpen ? <div ref={setHistoryTitle} className="contents" /> : undefined}
 				navigationActions={
-					historyOpen ? (
-						<div ref={setHistoryActions} className="contents" />
-					) : pageOpen ? undefined : (
+					pageOpen ? undefined : (
 						<>
 							{browserCovers ? sourcesPopoverButton : undefined}
 							<div id="terminal-slot" className="contents" />
@@ -846,7 +847,7 @@ function PageContent(): ReactElement {
 				) : null}
 				</Group>
 				</div>
-				{browserOpen && browserCovers && !pageOpen ? (
+				{browserHere && browserCovers ? (
 					<div className="absolute inset-x-0 bottom-0 top-0 z-40 bg-background">
 						<BrowserPane
 							{...browser}
@@ -862,17 +863,14 @@ function PageContent(): ReactElement {
 			{taskRoute?.taskId && (
 				<TasksPanel
 					list={historyList}
-					title={historyTitle}
-					actions={historyActions}
 					picked={taskRoute.taskId}
 					session={taskRoute.sessionId}
+					onOpen={openPanelLink}
 				/>
 			)}
 			{channelRoute?.channelId && (
 				<ChannelsPanel
 					list={historyList}
-					title={historyTitle}
-					actions={historyActions}
 					picked={decodeURIComponent(channelRoute.channelId)}
 				/>
 			)}
@@ -891,9 +889,9 @@ function PageContent(): ReactElement {
 				/>
 			)}
 			{docShown && doc && (
-				<ChatDoc file={doc.file} onOpen={(file) => setDoc({ chat: chatSessionId, file })} onClose={() => setDoc(undefined)} />
+				<ChatDoc file={doc.file} onOpen={(file) => setDoc({ chat: docKey, file })} onClose={() => setDoc(undefined)} />
 			)}
-			{browserOpen && !browserCovers && !pageOpen ? (
+			{browserSide ? (
 				<>
 					<Separator
 						aria-label={t('browserPane.resize', 'Resize browser')}
