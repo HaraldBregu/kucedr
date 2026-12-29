@@ -847,6 +847,10 @@
 				"atkinson": "Atkinson",
 				"system": "System"
 			},
+			"iconStroke": {
+				"title": "Icon stroke",
+				"description": "Line width of every icon in the app."
+			},
 			"interfaceSize": {
 				"title": "Interface size",
 				"description": "Make text, icons and controls bigger across the app."

@@ -23,6 +23,7 @@ import {
 const THEME_STORAGE_KEY = 'app-theme';
 const CHAT_TEXT_SIZE_STORAGE_KEY = 'chat-text-size';
 const FONT_STORAGE_KEY = 'app-font';
+const ICON_STROKE_STORAGE_KEY = 'icon-stroke';
 
 export const CHAT_TEXT_SIZES: Record<ChatTextSize, string> = {
 	'extra-small': '13px',
@@ -55,6 +56,8 @@ export interface AppContextValue {
 	setChatOutline: (enabled: boolean) => void;
 	font: AppFont;
 	setFont: (font: AppFont) => void;
+	iconStroke: number;
+	setIconStroke: (stroke: number) => void;
 	resetState: () => void;
 }
 
@@ -96,6 +99,16 @@ function readPersistedFont(): AppFont {
 	return APP_SETTING_DEFAULTS.font;
 }
 
+function readPersistedIconStroke(): number {
+	try {
+		const stored = Number(localStorage.getItem(ICON_STROKE_STORAGE_KEY));
+		if (stored) return stored;
+	} catch {
+		/* empty */
+	}
+	return APP_SETTING_DEFAULTS.iconStroke;
+}
+
 function applyTheme(theme: AppTheme): void {
 	const dark =
 		theme === 'dark' ||
@@ -119,6 +132,7 @@ export function AppProvider({ children, initialState }: AppProviderProps): React
 	const [chatFullWidth, setChatFullWidth] = useState(APP_SETTING_DEFAULTS.chatFullWidth);
 	const [chatOutline, setChatOutlineState] = useState(APP_SETTING_DEFAULTS.chatOutline);
 	const [font, setFontState] = useState<AppFont>(readPersistedFont);
+	const [iconStroke, setIconStrokeState] = useState(readPersistedIconStroke);
 
 	// localStorage is the synchronous paint cache (avoids a theme/language flash);
 	// the app settings store is the durable source of truth, hydrated on mount.
@@ -149,6 +163,10 @@ export function AppProvider({ children, initialState }: AppProviderProps): React
 	const setFont = useCallback((next: AppFont) => {
 		setFontState(next);
 		void window.app.setFont(next);
+	}, []);
+	const setIconStroke = useCallback((next: number) => {
+		setIconStrokeState(next);
+		void window.app.setIconStroke(next);
 	}, []);
 	const resetState = useCallback(() => {
 		setLanguageState(getInitialLanguage());
@@ -247,6 +265,20 @@ export function AppProvider({ children, initialState }: AppProviderProps): React
 		return window.app.onFontChanged(setFontState);
 	}, []);
 
+	useEffect(() => {
+		document.documentElement.style.setProperty('--icon-stroke', String(iconStroke));
+		try {
+			localStorage.setItem(ICON_STROKE_STORAGE_KEY, String(iconStroke));
+		} catch {
+			/* empty */
+		}
+	}, [iconStroke]);
+
+	useEffect(() => {
+		void window.app.getIconStroke().then(setIconStrokeState);
+		return window.app.onIconStrokeChanged(setIconStrokeState);
+	}, []);
+
 	useEffect(() => window.app.onLanguageChanged(setLanguageState), []);
 
 	useEffect(() => window.app.onThemeModeChanged((data) => setThemeState(data.themeMode)), []);
@@ -266,6 +298,8 @@ export function AppProvider({ children, initialState }: AppProviderProps): React
 			setChatOutline,
 			font,
 			setFont,
+			iconStroke,
+			setIconStroke,
 			resetState,
 		}),
 		[
@@ -282,6 +316,8 @@ export function AppProvider({ children, initialState }: AppProviderProps): React
 			setChatOutline,
 			font,
 			setFont,
+			iconStroke,
+			setIconStroke,
 			resetState,
 		]
 	);

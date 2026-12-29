@@ -97,6 +97,7 @@ export const APP_SETTING_DEFAULTS: {
 	readonly soundFeedbackEnabled: boolean;
 	readonly chatFullWidth: boolean;
 	readonly chatOutline: boolean;
+	readonly iconStroke: number;
 } = {
 	language: 'en',
 	theme: 'dark',
@@ -106,7 +107,11 @@ export const APP_SETTING_DEFAULTS: {
 	soundFeedbackEnabled: false,
 	chatFullWidth: false,
 	chatOutline: true,
+	iconStroke: 1,
 };
+
+// The Stroke slider of the @kucedr/icons catalogue.
+export const ICON_STROKE = { min: 0.5, max: 3, step: 0.25 } as const;
 
 export type AppThemeColors = Record<string, string>;
 

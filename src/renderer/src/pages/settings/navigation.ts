@@ -173,6 +173,13 @@ export const SETTINGS_DETAIL_ITEMS: readonly SettingsDetailItem[] = [
 		targetId: 'settings-font',
 	},
 	{
+		path: '/settings/general',
+		labelKey: 'settings.application.iconStroke.title',
+		descriptionKey: 'settings.application.iconStroke.description',
+		keywords: 'icon icons stroke line width thickness weight',
+		targetId: 'settings-icon-stroke',
+	},
+	{
 		path: '/settings/browser/passwords',
 		labelKey: 'settings.browser.passwordsPage.title',
 		descriptionKey: 'settings.browser.passwordsPage.description',

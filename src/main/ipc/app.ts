@@ -74,6 +74,8 @@ import {
 	setChatTextSize as setStoredChatTextSize,
 	getFont,
 	setFont,
+	getIconStroke,
+	setIconStroke,
 	getZoomFactor as getStoredZoomFactor,
 	setZoomFactor as setStoredZoomFactor,
 	getWorkspaceWideContent as getStoredWorkspaceWideContent,
@@ -789,6 +791,16 @@ export class AppIpc implements IpcModule {
 		);
 
 		ipcMain.handle(AppChannels.getFont, wrapSimpleHandler(getFont, AppChannels.getFont));
+
+		ipcMain.handle(
+			AppChannels.setIconStroke,
+			wrapTrustedHandler((stroke: number) => {
+				setIconStroke(stroke);
+				eventBus.broadcast(AppChannels.iconStrokeChanged, stroke);
+			}, AppChannels.setIconStroke)
+		);
+
+		ipcMain.handle(AppChannels.getIconStroke, wrapSimpleHandler(getIconStroke, AppChannels.getIconStroke));
 
 		ipcMain.handle(
 			AppChannels.setZoomFactor,

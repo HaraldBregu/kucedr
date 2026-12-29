@@ -735,6 +735,9 @@ export interface AppApi extends AppStorageApi {
 	setFont: (font: import('./app_types').AppFont) => Promise<void>;
 	getFont: () => Promise<import('./app_types').AppFont>;
 	onFontChanged: (callback: (font: import('./app_types').AppFont) => void) => () => void;
+	setIconStroke: (stroke: number) => Promise<void>;
+	getIconStroke: () => Promise<number>;
+	onIconStrokeChanged: (callback: (stroke: number) => void) => () => void;
 	setZoomFactor: (factor: import('./app_types').ZoomFactor) => Promise<void>;
 	getZoomFactor: () => Promise<import('./app_types').ZoomFactor>;
 	onZoomFactorChanged: (

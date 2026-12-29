@@ -31,6 +31,7 @@ import {
 	APP_FONTS,
 	APP_SETTING_DEFAULTS,
 	type AppFont,
+	ICON_STROKE,
 	ZOOM_FACTORS,
 	type ZoomFactor,
 } from '../shared/app_types';
@@ -66,6 +67,7 @@ export type AppSettingsState = {
 	updateChannel: UpdateChannel;
 	chatTextSize: ChatTextSize;
 	font: AppFont;
+	iconStroke: number;
 	zoomFactor: ZoomFactor;
 	workspaceWideContent: boolean;
 	sidebarTranslucency: boolean;
@@ -301,6 +303,19 @@ export function getFont(): AppFont {
 export function setFont(font: AppFont): void {
 	if (!APP_FONTS.includes(font)) throw new Error('Invalid font setting.');
 	store.set('font', font);
+}
+
+const validIconStroke = (stroke: unknown): stroke is number =>
+	typeof stroke === 'number' && stroke >= ICON_STROKE.min && stroke <= ICON_STROKE.max && Number.isInteger((stroke - ICON_STROKE.min) / ICON_STROKE.step);
+
+export function getIconStroke(): number {
+	const stroke = store.get('iconStroke');
+	return validIconStroke(stroke) ? stroke : DEFAULT_APP_SETTINGS.iconStroke;
+}
+
+export function setIconStroke(stroke: number): void {
+	if (!validIconStroke(stroke)) throw new Error('Invalid icon stroke setting.');
+	store.set('iconStroke', stroke);
 }
 
 export function getZoomFactor(): ZoomFactor {

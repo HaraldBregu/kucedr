@@ -21,6 +21,7 @@ import {
 	Layers,
 	ListTree,
 	MoveHorizontal,
+	PenLine,
 	ZoomIn,
 } from '@kucedr/icons';
 import { DEFAULT_WINDOW_SIZE, WINDOW_SIZES, type WindowSize } from '../../../../../../shared/window_size';
@@ -29,6 +30,7 @@ import {
 	APP_FONTS,
 	APP_LANGUAGES,
 	APP_SETTING_DEFAULTS,
+	ICON_STROKE,
 	UPDATE_CHANNELS,
 	ZOOM_FACTORS,
 	type AppFont,
@@ -87,6 +89,8 @@ const GeneralPage: React.FC = () => {
 		setChatOutline,
 		font,
 		setFont,
+		iconStroke,
+		setIconStroke,
 	} = useApp();
 	const [themes, setThemes] = useState<PluginTheme[]>([]);
 	const [selectedTheme, setSelectedTheme] = useState<{ pluginId: string; themeId: string } | null>(
@@ -497,6 +501,19 @@ const GeneralPage: React.FC = () => {
 									))}
 								</SelectContent>
 							</Select>
+						}
+					/>
+					<SettingsRow
+						title={t('settings.application.iconStroke.title')}
+						id="settings-icon-stroke"
+						description={t('settings.application.iconStroke.description')}
+						media={<PenLine className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />}
+						actionClassName="w-auto justify-end"
+						actions={
+							<div className="flex items-center gap-2">
+								<input type="range" min={ICON_STROKE.min} max={ICON_STROKE.max} step={ICON_STROKE.step} value={iconStroke} aria-label={t('settings.application.iconStroke.title')} className="w-40 accent-primary" onChange={(event) => setIconStroke(Number(event.target.value))} />
+								<span className="w-9 text-right text-xs tabular-nums text-muted-foreground">{iconStroke}</span>
+							</div>
 						}
 					/>
 					<SettingsRow

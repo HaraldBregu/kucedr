@@ -821,6 +821,14 @@ export interface AppInvokeChannelMap {
 		args: [];
 		result: import('./app_types').AppFont;
 	};
+	[AppChannels.setIconStroke]: {
+		args: [stroke: number];
+		result: void;
+	};
+	[AppChannels.getIconStroke]: {
+		args: [];
+		result: number;
+	};
 	[AppChannels.setZoomFactor]: {
 		args: [factor: import('./app_types').ZoomFactor];
 		result: void;
@@ -1783,6 +1791,7 @@ export interface AppEventChannelMap {
 	[AppChannels.soundFeedbackEnabledChanged]: { data: boolean };
 	[AppChannels.chatTextSizeChanged]: { data: import('./app_types').ChatTextSize };
 	[AppChannels.fontChanged]: { data: import('./app_types').AppFont };
+	[AppChannels.iconStrokeChanged]: { data: number };
 	[AppChannels.languageChanged]: { data: import('./app_types').AppLanguage };
 	[AppChannels.zoomFactorChanged]: { data: import('./app_types').ZoomFactor };
 	[AppChannels.themesChanged]: { data: void };

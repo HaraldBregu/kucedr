@@ -847,6 +847,10 @@
 				"atkinson": "Atkinson",
 				"system": "Sistema"
 			},
+			"iconStroke": {
+				"title": "Tratto icone",
+				"description": "Spessore della linea di tutte le icone dell'app."
+			},
 			"interfaceSize": {
 				"title": "Dimensione interfaccia",
 				"description": "Ingrandisci testo, icone e controlli in tutta l'app."
