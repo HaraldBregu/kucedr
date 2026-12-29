@@ -65,9 +65,11 @@ The Telegram plugin (`plugins/telegram` in the plugins registry) is the referenc
 
 The Discord plugin (`plugins/discord`) holds Discord's gateway connection. It passes on direct messages and, in a server, only messages that mention the bot, without the mention, so it needs no privileged intent. Its slash commands are `/link` and the commands of `menu`, registered for everyone, because Discord cannot show them to linked conversations only; one is passed on as its text, such as `/link 123456`, and the app's answer fills in a reply only whoever used it sees, or "No answer." after ten seconds. Answers mention nobody but the person they reply to. Its `invite` adds the bot to a server with the rights to read, write and reply there. Its `places` are the text and announcement channels of its servers that its roles let it see and write in. Discord keeps nothing for a bot that is not connected, so what is written while the app is closed never arrives, and a message is never late.
 
+The WhatsApp plugin (`plugins/whatsapp`) uses the owner's own account as a linked device, through the unofficial Baileys library. All its channels, and its MCP server, share one account and one connection: the first process to run holds it and the others go through it. It passes on direct messages and what the owner writes in the chat with themselves, never groups, pictures or anything it sent itself. The account is linked with the code that the channel's status shows once the owner's number is saved, or from a chat with the MCP server's `link_device`. It ignores `menu` and `reply`.
+
 ## Not built
 
 - Opening these chats from Settings › Chat history.
 - Asking for an approval in the chat app, instead of running every call.
 - Voice notes, files, pictures, formatted replies.
-- WhatsApp, Signal, Slack.
+- Signal, Slack.
