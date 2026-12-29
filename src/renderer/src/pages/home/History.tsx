@@ -43,15 +43,8 @@ export function HistoryPage({
 				)}
 			{panel && (
 				<>
-					<ResizableHandle aria-label={t('navigationBar.historyResize')} />
-					<ResizablePanel
-						id="home-history"
-						defaultSize={Number(localStorage.getItem('history-panel-width')) || '35%'}
-						minSize={240}
-						groupResizeBehavior="preserve-pixel-size"
-						onResize={(size) => localStorage.setItem('history-panel-width', String(Math.round(size.inPixels)))}
-						className="min-w-0"
-					>
+					<ResizableHandle disabled aria-label={t('navigationBar.historyResize')} />
+					<ResizablePanel id="home-history" minSize={240} className="min-w-0">
 						<section id="history-panel" aria-label={panel.title} className="relative flex h-full flex-col bg-background text-foreground">
 							<NavigationBarContainer className="gap-1 px-2.5">
 								<span className="min-w-0 flex-1 truncate px-1.5 text-sm font-medium">{panel.title}</span>
