@@ -15,6 +15,7 @@ import { BROWSER_FILES } from '../browser/stores';
 import { IDENTITY_FILE, SOUL_FILE, USER_FILE } from '../agent/system/system_types';
 import { maskFile } from '../mask/settings';
 import { pickedStore } from '../attachments/store';
+import { boardFile } from '../bots/board/file';
 import { usesFile } from '../agent/permissions/uses';
 
 export function convertVault(): void {
@@ -113,7 +114,7 @@ export function convertVault(): void {
 	);
 	memory(path.join(data, 'memory'));
 	convert(path.join(data, 'system'), false, named(IDENTITY_FILE, SOUL_FILE, USER_FILE));
-	convert(settingsLocation(), false, named(path.basename(maskFile), path.basename(pickedStore())));
+	convert(settingsLocation(), false, named(path.basename(maskFile), path.basename(pickedStore()), path.basename(boardFile())));
 	convert(settingsLocation(), false, (file) =>
 		path.basename(file) === path.basename(usesFile()) ? 'lines' : undefined
 	);

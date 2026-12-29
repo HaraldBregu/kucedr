@@ -2,12 +2,14 @@ import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import type { AgentResponseEvent, AgentSessionSnapshot, AgentSessionSummary, ModelReasoningEffort } from '../../shared/agent_types';
+import type { BoardNote, BoardRead } from '../../shared/board';
 import type { Bot, BotRun, BotStatus } from '../../shared/bot';
 import { botIds } from '../../shared/bot_ids';
 import { BOT_PAUSE_AFTER, taskPaused } from '../../shared/bot_paused';
 import { botSkills } from '../../shared/bot_skills';
 import { BOT_TOOL_IDS, botTools } from '../../shared/bot_tools';
 import type { ChatHarness, CoderInteraction, CoderInteractionResponse } from '../../shared/coding_types';
+import type { WorkEvent } from '../../shared/event_types';
 import { TOOLS_SERVER } from '../../shared/hook';
 import { AgentChannels } from '../../shared/ipc_channels_definitions';
 import { mainCall } from '../../shared/main_call';
@@ -47,6 +49,7 @@ import { channelStarted } from '../channels/started';
 import type { CodingSessions } from '../coding/background';
 import { codingHarnesses } from '../coding/harnesses';
 import { emit } from '../events';
+import { eventListeners } from '../events/state';
 import { toError } from '../ipc/core/error';
 import { getMessaging } from '../messaging/current';
 import { notifyMessage } from '../notifications/message';
@@ -65,6 +68,11 @@ import type { Workspace } from '../workspaces/types';
 import { withinWorkspace } from '../workspaces/within';
 import { botToolOn } from './allowed';
 import { stayAwake } from './awake';
+import { loadNotes } from './board/load';
+import { markRead } from './board/mark';
+import { posted } from './board/posted';
+import { relevant } from './board/relevant';
+import { boardTools } from './board/tools';
 import { modelParts } from './engines/model';
 import { TerminalChats, type WorkEnd } from './engines/terminal';
 import { checkFolder } from './folder';
@@ -160,6 +168,9 @@ const ASKED = 1000;
 
 const REPORTED = 4000;
 
+// How much of a bot's last reply on a note the board keeps.
+const BOARD_REPORT = 1000;
+
 // ponytail: a bot that starts a command again each time it ends is woken at most this often in a row; the next message starts anew.
 const WAKES = 20;
 
@@ -250,12 +261,17 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		this.isStarted = true;
 		// Before the listeners, which start no task that is still open.
 		this.restore();
+		this.boardCut();
+		posted.add((note) => this.pickUp([note]));
+		eventListeners.add((event) => this.boardEnded(event));
+		void this.restored.then(() => this.pickUp());
 		registerVaultHook(() => this.saveWork());
 		botStore().onDidChange('bots', () => this.terminals.changed());
 		// What the bots wait on comes and goes without a mark.
 		setInterval(() => {
 			this.keepAwake();
 			listenBots();
+			this.pickUp();
 		}, 60_000).unref();
 		listenBots(
 			(id, task, kind, detail, chain) => this.runTask(id, task, kind, detail, chain),
@@ -443,7 +459,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 							),
 					}
 				: {
-						parts: modelParts(bot, { session: sessionId, role, jobs: calls.jobs, chain: calls.chain, windowed, talks: !options.chain && !starter, phone: linked !== undefined, user: !linked || sender, remote, coding: this.coding }),
+						parts: modelParts(bot, { session: sessionId, role, jobs: calls.jobs, chain: calls.chain, windowed, talks: !options.chain && !starter, phone: linked !== undefined, user: !linked || sender, remote, coding: this.coding, led: () => [...(this.chains.get(sessionId) ?? []), bot.id] }),
 					}),
 			// After /new the channel goes on in another chat with the bot; what other bots still do for the one before it is told there.
 			...(sender
@@ -767,6 +783,10 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		return botTool(jobs, chain, this.coding, user);
 	}
 
+	board(): Tool[] {
+		return boardTools('main', currentWorkspace().id, () => []);
+	}
+
 	ids(): ReadonlySet<string> {
 		return new Set(listBots().map((bot) => bot.id));
 	}
@@ -1083,7 +1103,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 					peers: !isRemote(chain) && botToolOn(),
 					terminals: !isRemote(chain) && !this.isTerminal(session),
 					coding: this.coding,
-					...(isRemote(chain) ? {} : { notifies: session }),
+					...(isRemote(chain) ? {} : { notifies: session, led: () => [...(this.chains.get(session) ?? []), bot.id] }),
 				}),
 				channelsTool,
 			]).filter((tool) => !off.includes(tool.id));
@@ -1424,14 +1444,14 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 	// Tells the bots that wait for this one that it ended a piece of work: one of its own tasks, a task handed to it or a turn in a chat with the user.
 	// chain: the bots whose runs led to that work and the background tasks among those runs; a bot in it is not started by its end, nor
 	// is a task in it by the end of this bot's task.
-	private ended(botId: string, workspaceId: string, session: string, chain: readonly string[], startedAt: number, reply?: string, failure?: string, task?: string, endedAt = Date.now()): void {
+	private ended(botId: string, workspaceId: string, session: string, chain: readonly string[], startedAt: number, reply?: string, failure?: string, task?: string, endedAt = Date.now(), trigger: BotRun['trigger'] = 'manual'): void {
 		// Its own tasks record their runs where they settle; any other work ends a run here, so a later success clears an earlier failure.
 		const at = new Date(endedAt).toISOString();
 		const owner = listBots().find((bot) => bot.id === botId);
 		const run = task ? owner?.runs?.find((item) => item.task === task && item.session === session) : undefined;
 		const taskName = task ? owner?.tasks?.find((item) => item.id === task)?.text.split('\n')[0].trim().slice(0, 60) : undefined;
 		if (run?.at !== at) {
-			recordRun(botId, { at, session, ...(run ? { task, trigger: run.trigger } : { trigger: 'manual' }), durationMs: endedAt - startedAt, ...(failure ? { error: failure } : {}) });
+			recordRun(botId, { at, session, ...(run ? { task, trigger: run.trigger } : { trigger }), durationMs: endedAt - startedAt, ...(failure ? { error: failure } : {}) });
 			sendToWorkspace(workspaceId, AgentChannels.sessionsChanged);
 		}
 		emit(failure ? 'bot.failed' : 'bot.finished', `bot/${botId}`, {
@@ -1494,6 +1514,137 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 					if (callerSession === job.session && open?.[0] && !job.inbox.includes(open[0].notice)) open[0].put = Math.min(open[0].put, Date.now());
 				this.saveWork();
 			});
+	}
+
+	// The board when the app starts: a bot that was deciding on a note never decided, and one whose chat on a note does not go on
+	// never ends it. One that goes on is marked when that ends.
+	private boardCut(): void {
+		if (isVaultLocked()) return;
+		try {
+			for (const note of loadNotes())
+				for (const [bot, read] of Object.entries(note.reads))
+					if (read.state === 'read' || (read.state === 'working' && (!read.session || !this.left.has(read.session))))
+						markRead(note.id, bot, { ...read, state: 'failed', why: 'The app closed before it ended.' });
+		} catch (error) {
+			console.warn('[Bot]', 'The board could not be read.', error);
+		}
+	}
+
+	private boardMark(noteId: string, botId: string, read: Omit<BoardRead, 'at'>): void {
+		try {
+			markRead(noteId, botId, read);
+		} catch (error) {
+			console.warn('[Bot]', 'The board could not be written.', error);
+		}
+	}
+
+	// Each bot named on a note reads it once: the board notes it before the bot decides. Without notes, every note on the board, for
+	// those that came while a bot was switched off, the network down or the vault locked.
+	private pickUp(notes?: readonly BoardNote[]): void {
+		if (this.leaving || isVaultLocked()) return;
+		let all: readonly BoardNote[];
+		try {
+			all = notes ?? loadNotes();
+		} catch (error) {
+			console.warn('[Bot]', 'The board could not be read.', error);
+			return;
+		}
+		for (const note of all)
+			for (const id of note.bots) {
+				if (note.reads[id]) continue;
+				const bot = listBots().find((item) => item.id === id);
+				if (bot?.disabled) continue;
+				if (!bot || (bot.workspace ?? DEFAULT_WORKSPACE) !== note.workspace) {
+					this.boardMark(note.id, id, { state: 'skipped', why: bot ? 'The bot was moved to another workspace.' : 'The bot was deleted.' });
+					continue;
+				}
+				whenOnline(bot, undefined, `board:${note.id}:${id}`, () => {
+					this.takeNote(bot, note.id);
+					return true;
+				});
+			}
+	}
+
+	// A bot reads a note named it on and decides with its model whether it is work for it; it starts on it only if so.
+	private takeNote(bot: Bot, noteId: string): void {
+		if (this.leaving || isVaultLocked()) return;
+		let note: BoardNote | undefined;
+		try {
+			note = loadNotes().find((item) => item.id === noteId);
+			if (!note || note.reads[bot.id]) return;
+			markRead(note.id, bot.id, { state: 'read' });
+		} catch (error) {
+			console.warn('[Bot]', 'The board could not be read.', error);
+			return;
+		}
+		const from = note.from === 'main' ? 'The main assistant' : (listBots().find((item) => item.id === note.from)?.name ?? 'A deleted bot');
+		void relevant(bot, note, from)
+			.then(({ take, why }) => {
+				if (take) this.runBoard(bot, note, from, why);
+				else this.boardMark(note.id, bot.id, { state: 'skipped', why });
+			})
+			.catch((error: unknown) => this.boardMark(note.id, bot.id, { state: 'failed', why: toError(error, phrase('runFailed')).message }));
+	}
+
+	// A bot starts on a note it took, in a new chat of its own, on its model, as on a background task. The bots whose work led to the
+	// note stay its chain, so what the bot posts does not come back to them.
+	// ponytail: a run that waits for its turn when the app closes is lost and marked failed at the next start; keep it like a task's if
+	// that comes up.
+	private runBoard(bot: Bot, note: BoardNote, from: string, why: string): void {
+		if (this.leaving) return;
+		const { workspace: workspaceId, chain } = note;
+		const sessionId = randomUUID();
+		const startedAt = Date.now();
+		this.chains.set(sessionId, chain);
+		let failure: string | undefined;
+		const end = (reply?: string, error?: string, stopped = false): void => {
+			if (this.leaving) return;
+			this.drop(sessionId);
+			if (stopped) {
+				this.hush(sessionId);
+				this.boardMark(note.id, bot.id, { state: 'failed', session: sessionId, why: 'It was stopped.' });
+			} else if (!this.handing(sessionId)) this.ended(bot.id, workspaceId, sessionId, chain, startedAt, reply, error, undefined, Date.now(), 'board');
+		};
+		withinWorkspace(workspaceId, () => {
+			pendingBots.set(sessionId, bot.id);
+			delegatedSessions.set(sessionId, 'board');
+			const show = this.onStarted?.(sessionId, workspaceId);
+			void this.dispatch(`Note on the board from ${from}:\n${note.text}\n\nYou took it because: ${why}`, 'main', {
+				type: 'background',
+				sessionId,
+				chain: [],
+				trigger: 'board',
+				streamEvent: (event) => {
+					show?.(event);
+					if (event.type === 'run_state' && event.state === 'error') failure = event.label;
+					if (event.type === 'run_finished' && event.stopReason === 'timeout') failure = phrase('runTimedOut');
+					if (event.type === 'run_finished' && event.stopReason === 'error') failure ??= phrase('runFailed');
+				},
+			}).then(
+				({ text: reply, stopReason }) => end(reply, failure, stopReason === 'cancelled'),
+				(error: unknown) => end(undefined, toError(error, phrase('runFailed')).message)
+			);
+		});
+		this.boardMark(note.id, bot.id, { state: 'working', session: sessionId, why });
+		this.saveWork();
+	}
+
+	// A bot's chat on a note ended, also one that went on after a restart: the board keeps how, and the start of its last reply.
+	private boardEnded(event: WorkEvent): void {
+		if ((event.type !== 'bot.finished' && event.type !== 'bot.failed') || !event.payload.session || isVaultLocked()) return;
+		const { bot, session, error, report } = event.payload;
+		try {
+			const note = loadNotes().find((item) => item.reads[bot]?.state === 'working' && item.reads[bot]?.session === session);
+			if (!note) return;
+			markRead(note.id, bot, {
+				...note.reads[bot],
+				state: event.type === 'bot.failed' ? 'failed' : 'done',
+				...(error ? { why: error } : {}),
+				...(report ? { report: report.slice(0, BOARD_REPORT) } : {}),
+			});
+		} catch (error) {
+			console.warn('[Bot]', 'The board could not be written.', error);
+		}
 	}
 
 	// A bot starts on one of its background tasks in a new chat of its own. detail: what set it off, as the listener put it.

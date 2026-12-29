@@ -13,7 +13,8 @@ import { botToolset } from '../tools/tools';
 // What a bot that answers through a model brings to the run loop. role: who it is and what kind of session this is; chain: who
 // waits on this chat, the bot itself last; windowed: the user is in the chat; talks: it is one with the user, who can answer there also when
 // it goes on by itself; phone: the user writes from a chat app, where nobody can approve a call, so every call runs; user: false in such a
-// chat when no message of the user started the turn; remote: the task is another user's.
+// chat when no message of the user started the turn; remote: the task is another user's; led: the bots whose work led to this run, the
+// bot itself last.
 export function modelParts(
 	bot: Bot,
 	{
@@ -27,11 +28,12 @@ export function modelParts(
 		user,
 		remote,
 		coding,
-	}: { session: string; role: string; jobs: BotJobs; chain: readonly string[]; windowed: boolean; talks: boolean; phone: boolean; user: boolean; remote: boolean; coding?: CodingSessions }
+		led,
+	}: { session: string; role: string; jobs: BotJobs; chain: readonly string[]; windowed: boolean; talks: boolean; phone: boolean; user: boolean; remote: boolean; coding?: CodingSessions; led: () => readonly string[] }
 ): RunParts {
 	const askFirst = botIds(bot.toolsAsk);
 	return {
-		own: (on) => ownTools(bot, { jobs, chain, windowed, peers: on('bot') && !remote, terminals: !remote, coding, user, ...(remote ? {} : { notifies: session }) }),
+		own: (on) => ownTools(bot, { jobs, chain, windowed, peers: on('bot') && !remote, terminals: !remote, coding, user, ...(remote ? {} : { notifies: session, led }) }),
 		// Another user's task runs no commands: the sandbox reads files outside the workspace, where its file tools are refused.
 		...(remote ? { without: ['bash', 'process'] } : {}),
 		...(bot.skills ? { skills: bot.skills } : {}),

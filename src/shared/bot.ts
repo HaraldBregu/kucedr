@@ -81,7 +81,8 @@ export interface BotRun {
 	readonly session: string;
 	// The background task's id; other runs, and runs kept from before bots had several tasks, have none.
 	readonly task?: string;
-	readonly trigger: 'manual' | BotTrigger['kind'];
+	// board: a note on the workspace board named the bot and it took the note.
+	readonly trigger: 'manual' | 'board' | BotTrigger['kind'];
 	readonly durationMs: number;
 	readonly error?: string;
 }

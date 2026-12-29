@@ -217,6 +217,7 @@ export class Agent extends Chats {
 			...(this.staff && on('bot') && !anonymous
 				? [this.staff.tool(sessionId, sender || (options.windowId !== undefined && !options.internal), options.writtenAt ?? queuedAt)]
 				: []),
+			...(this.staff && on('bot') && !anonymous ? this.staff.board() : []),
 			workspaceTool(sessionId, linked && { id: linked.id, sender }),
 		];
 		return {
