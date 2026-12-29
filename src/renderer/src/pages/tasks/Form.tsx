@@ -189,10 +189,10 @@ export default function TaskForm({ id, spent, onClose }: { readonly id?: string;
 				'task',
 				t('settings.cron.form.sectionTask', 'Task'),
 				<div>
-					<BotRow title={t('settings.cron.form.name')}>
+					<BotRow title={t('settings.cron.form.name')} below>
 						<Input
 							aria-label={t('settings.cron.form.name')}
-							className="w-56"
+							className="w-full"
 							value={name}
 							placeholder={taskTitle(task.text)}
 							onChange={(event) => edit(setName)(event.target.value)}
