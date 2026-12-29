@@ -23,9 +23,9 @@ export function TaskLinks({
 		<>
 			<ResizableHandle aria-label={t('chat.panel.detailsResize', 'Resize details')} />
 			<ResizablePanel id="home-task-links" defaultSize={384} minSize={240} maxSize={640} groupResizeBehavior="preserve-pixel-size" className="min-w-0">
-				<aside id="task-links" aria-label={t('chat.panel.details', 'Details')} className="relative flex h-full flex-col bg-sidebar text-sidebar-foreground">
-					<div className="flex h-12 shrink-0 items-center justify-between gap-2 px-2.5" style={{ WebkitAppRegion: 'drag' } as CSSProperties}>
-						<span className="min-w-0 truncate px-1.5 text-xs font-medium">{t('chat.panel.details', 'Details')}</span>
+				<aside id="task-links" aria-label={t('chat.panel.details', 'Details')} className="relative flex h-full flex-col bg-background text-foreground">
+					<NavigationBarContainer className="gap-1 px-2.5">
+						<span className="min-w-0 flex-1 truncate px-1.5 text-sm font-medium">{t('chat.panel.details', 'Details')}</span>
 						<Button
 							type="button"
 							variant="ghost"
