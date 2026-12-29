@@ -174,7 +174,7 @@ export default function TaskForm({ id, onClose }: { readonly id?: string; readon
 	const ready = !loading && (!id || stored);
 	const fields = ready && (
 		<>
-			<SettingsSection title={t('settings.title')} hideTitle={!id}>
+			<SettingsSection title={t('settings.cron.form.sectionTask', 'Task')} hideTitle={!id}>
 				<div>
 					<BotRow title={t('settings.cron.form.name')}>
 						<Input
@@ -227,6 +227,10 @@ export default function TaskForm({ id, onClose }: { readonly id?: string; readon
 							)}
 						</div>
 					</BotRow>
+				</div>
+			</SettingsSection>
+			<SettingsSection title={t('settings.cron.form.sectionTools', 'Skills and tools')}>
+				<div>
 					<BotRow title={t('settings.cron.form.skills')} hint={t('settings.cron.form.skillsDescription')}>
 						<Picker
 							label={t('settings.cron.form.skills')}

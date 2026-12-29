@@ -1335,6 +1335,8 @@
 			},
 			"form": {
 				"newTitle": "New task",
+				"sectionTask": "Task",
+				"sectionTools": "Skills and tools",
 				"editTitle": "Edit task",
 				"description": "Tell the task what to do, when to run, and which tools it may use.",
 				"name": "Name",
@@ -3872,7 +3874,6 @@
 		"backgroundTasks": "Background tasks",
 		"taskThread": "View latest conversation",
 		"historyResize": "Resize session history",
-		"historyShow": "Show session history",
 		"openLocation": "Open location",
 		"search": "Search",
 		"find": "Find",

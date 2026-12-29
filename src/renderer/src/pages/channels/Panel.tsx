@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactElement } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import type { ChannelsState } from '@shared/channel';
 import { HistoryPage } from '@/pages/home/History';
@@ -8,17 +9,13 @@ import { ChannelChat } from './Chat';
 export function ChannelsPanel({
 	list,
 	title,
-	closed,
-	onClose,
 	picked,
 }: {
 	readonly list: HTMLDivElement | null;
 	readonly title: HTMLDivElement | null;
-	// The session history container is closed; onClose closes it.
-	readonly closed: boolean;
-	readonly onClose: () => void;
 	readonly picked: string;
 }): ReactElement | null {
+	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const [state, setState] = useState<ChannelsState>();
 	const [error, setError] = useState('');
@@ -52,8 +49,6 @@ export function ChannelsPanel({
 		<HistoryPage
 			list={list}
 			title={title}
-			closed={closed}
-			onClose={onClose}
 			name={name}
 			error={error}
 			detail={
@@ -63,8 +58,7 @@ export function ChannelsPanel({
 					run={run}
 				/>
 			}
-		>
-			<ChannelChat channel={selected.id} />
-		</HistoryPage>
+			panel={{ title: t('settings.cron.history.title'), children: <ChannelChat channel={selected.id} /> }}
+		/>
 	);
 }

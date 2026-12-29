@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { Play, Square, Trash2 } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import { TextShimmer } from '@/components/prompt-kit/text-shimmer';
@@ -10,11 +10,12 @@ import { SettingsSection } from '@/pages/settings/components';
 import { describeSpend } from '@/pages/settings/pages/tasks/spend';
 import TaskForm from './Form';
 
-// The left side of the tasks page for a picked task: its state, every setting to change in place, and what it cost.
+// The left side of the tasks page for a picked task: its state, its sessions, every setting to change in place, and what it cost.
 export function TaskDetails({
 	task,
 	starts,
 	state,
+	sessions,
 	onRun,
 	onApprove,
 	onRemove,
@@ -22,6 +23,7 @@ export function TaskDetails({
 	readonly task: Task;
 	readonly starts: string;
 	readonly state: string;
+	readonly sessions: ReactNode;
 	readonly onRun: () => void;
 	readonly onApprove: () => void;
 	readonly onRemove: () => void;
@@ -75,6 +77,7 @@ export function TaskDetails({
 					<BotRow title={t('settings.cron.ceilings.spent')} hint={describeSpend(task.spend, t, i18n.language)} />
 				</div>
 			</SettingsSection>
+			{sessions}
 			<TaskForm key={task.id} id={task.id} />
 			<div>
 				<BotRow title={<span className="text-destructive">{t('settings.cron.actions.remove')}</span>} onClick={onRemove}>

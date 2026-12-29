@@ -1335,6 +1335,8 @@
 			},
 			"form": {
 				"newTitle": "Nuova attività",
+				"sectionTask": "Attività",
+				"sectionTools": "Skill e strumenti",
 				"editTitle": "Modifica attività",
 				"description": "Indica cosa deve fare l'attività, quando eseguirla e quali strumenti può usare.",
 				"name": "Nome",
@@ -3872,7 +3874,6 @@
 		"backgroundTasks": "Attività in background",
 		"taskThread": "Apri ultima conversazione",
 		"historyResize": "Ridimensiona la cronologia delle sessioni",
-		"historyShow": "Mostra la cronologia delle sessioni",
 		"openLocation": "Apri posizione",
 		"search": "Cerca",
 		"find": "Trova",

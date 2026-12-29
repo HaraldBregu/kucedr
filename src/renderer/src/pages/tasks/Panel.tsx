@@ -15,17 +15,12 @@ import { taskStart } from './start';
 export function TasksPanel({
 	list,
 	title,
-	closed,
-	onClose,
 	picked,
 	session,
 	onLinks,
 }: {
 	readonly list: HTMLDivElement | null;
 	readonly title: HTMLDivElement | null;
-	// The session history container is closed; onClose closes it.
-	readonly closed: boolean;
-	readonly onClose: () => void;
 	readonly picked: string;
 	readonly session: string | undefined;
 	// Told the documents and links of the open session, for its details container.
@@ -62,6 +57,7 @@ export function TasksPanel({
 		if (tasks && !selected) navigate('/home', { replace: true });
 	}, [tasks, selected, navigate]);
 
+	const opened = selected?.runs?.find((run) => run.sessionId === session);
 	const own = (tasks ?? []).map((task) => ({ id: task.id, text: task.prompt }));
 	const starts = (task: Task): string => describeTrigger(taskStart(task), bots, t, own);
 	const act = (action: () => Promise<unknown>): void => {
@@ -90,28 +86,29 @@ export function TasksPanel({
 				<HistoryPage
 					list={list}
 					title={title}
-					closed={closed}
-					onClose={onClose}
 					name={selected.name}
 					error={error}
-					onBack={session ? () => navigate(`/tasks/${selected.id}`) : undefined}
 					detail={
 						<TaskDetails
 							task={selected}
 							starts={starts(selected)}
 							state={state(selected)}
+							sessions={<TaskSessions task={selected} open={session} onOpen={(id) => navigate(`/tasks/${selected.id}/${id}`)} />}
 							onRun={() => toggle(selected)}
 							onApprove={() => act(() => window.tasks.approve(selected.id))}
 							onRemove={() => remove(selected)}
 						/>
 					}
-				>
-					{session ? (
-						<TaskSession key={`${session}:${selected.running}`} sessionId={session} onLinks={onLinks} />
-					) : (
-						<TaskSessions task={selected} onOpen={(id) => navigate(`/tasks/${selected.id}/${id}`)} />
-					)}
-				</HistoryPage>
+					panel={
+						session
+							? {
+									title: opened ? new Date(opened.at).toLocaleString() : t('settings.cron.history.title'),
+									onClose: () => navigate(`/tasks/${selected.id}`),
+									children: <TaskSession key={`${session}:${selected.running}`} sessionId={session} onLinks={onLinks} />,
+								}
+							: undefined
+					}
+				/>
 			)}
 		</>
 	);
