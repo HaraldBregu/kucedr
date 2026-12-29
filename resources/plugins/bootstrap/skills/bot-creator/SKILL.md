@@ -73,7 +73,7 @@ When the bot should work by itself, read `references/tasks.md` and write each ta
 
 Choose the picture whose role fits the job best, plus a colour and a shadow:
 
-`architect`, `artist`, `astronomer`, `baker`, `closeup`, `developer`, `dragon`, `gardener`, `horned`, `lamplighter`, `mentor`, `musician`, `navigator`, `promoter`, `researcher`, `secretary`, `storyteller`, `student`, `thinker`.
+`architect`, `archivist`, `artist`, `astronomer`, `baker`, `beekeeper`, `cartographer`, `closeup`, `developer`, `dragon`, `filmmaker`, `gardener`, `geologist`, `horned`, `lamplighter`, `mentor`, `musician`, `navigator`, `promoter`, `researcher`, `roboticist`, `secretary`, `soundengineer`, `storyteller`, `student`, `tailor`, `thinker`.
 
 They are dragon mascots dressed for a role: a coding helper is `developer`, a news digest `researcher`, an inbox or calendar helper `secretary`, a marketing writer `promoter`, a tutor `mentor`, a travel planner `navigator`. `dragon`, `closeup` and `horned` are plain mascots for a bot with no clear role. Any other name is refused.
 
