@@ -38,7 +38,7 @@ export function TaskLinks({
 						>
 							<X className="size-4" />
 						</Button>
-					</div>
+					</NavigationBarContainer>
 					<div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-2.5 pb-4 [&>*]:shrink-0">
 						<ChatLinks links={links} previews={previews} busy={false} onPreviews={() => setPreviews(true)} onOpen={onOpen} />
 					</div>
