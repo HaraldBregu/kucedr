@@ -56,6 +56,7 @@ interface StaticRouteDefinition {
 }
 
 const MIN_SEARCH_LENGTH = 2;
+const MAX_FILE_ITEMS = 50;
 
 const WORD_SEPARATOR = /[\s/._:·-]+/;
 
@@ -275,6 +276,15 @@ export function CommandMenu({
 	const listRef = useRef<HTMLDivElement>(null);
 	const { visibleItems, searchOnlyItems } = useMemo(() => buildCommandItems(t), [t]);
 	const isSearching = search.trim().length >= MIN_SEARCH_LENGTH;
+	const fileItems = useMemo(() => {
+		if (!isSearching) return category === 'files' ? files.slice(0, MAX_FILE_ITEMS) : [];
+		return files
+			.map((file) => ({ file, score: filterCommandItem(file.name, search, [file.name, file.path]) }))
+			.filter(({ score }) => score > 0)
+			.sort((left, right) => right.score - left.score)
+			.slice(0, MAX_FILE_ITEMS)
+			.map(({ file }) => file);
+	}, [category, files, isSearching, search]);
 	const routeItems = visibleItems.slice(
 		0,
 		TOP_LEVEL_ROUTES.length + SETTINGS_NAVIGATION.filter((item) => !item.comingSoon).length
@@ -364,7 +374,7 @@ export function CommandMenu({
 		},
 		{
 			category: 'files',
-			items: (isSearching || category === 'files' ? files : []).map((file) => (
+			items: fileItems.map((file) => (
 				<ImageMenuItem
 					key={`file:${file.path}`}
 					title={file.name}
@@ -515,7 +525,9 @@ export function CommandMenu({
 				{sections.length === 0 ? (
 					<Empty className="border-0 py-6">
 						<EmptyHeader>
-							<EmptyDescription className="text-xs">{t('command.emptyCategory')}</EmptyDescription>
+							<EmptyDescription className="text-xs">
+								{t(isSearching ? 'command.empty' : 'command.emptyCategory')}
+							</EmptyDescription>
 						</EmptyHeader>
 					</Empty>
 				) : (
