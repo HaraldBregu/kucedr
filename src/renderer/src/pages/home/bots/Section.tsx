@@ -24,7 +24,7 @@ export function BotSection({ id, title, count, action, dense, bare, closed, onCo
 				</CollapsibleTrigger>
 				{action}
 			</div>
-			<CollapsibleContent>
+			<CollapsibleContent className={cn(dense && '-mx-1.5 px-1.5')}>
 				<div className={cn(!dense && !bare && 'overflow-hidden rounded-xl bg-muted/50')}>{children}</div>
 			</CollapsibleContent>
 		</Collapsible>

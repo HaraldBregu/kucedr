@@ -847,7 +847,7 @@ export function BotEdit({
 					<Plus />{t('bots.addTask', 'Add a background task')}
 				</Button>
 			) : (
-				<div className="overflow-hidden rounded-xl bg-muted/50">{addRow}</div>
+				<div className="shrink-0 overflow-hidden rounded-xl bg-muted/50">{addRow}</div>
 			)}
 			{!inline && (
 				<Dialog open={draft !== undefined} onOpenChange={(open) => !open && setDraft(undefined)}>

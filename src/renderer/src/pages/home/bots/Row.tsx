@@ -45,7 +45,7 @@ export function BotRow({
 			aria-expanded={expanded}
 			aria-pressed={selected || undefined}
 			aria-current={current || undefined}
-			className={cn('group/row flex w-full gap-3 text-left', dense ? 'rounded-md' : 'pl-3', onClick && 'outline-none hover:bg-muted focus-visible:bg-muted', selected && 'bg-muted ring-1 ring-inset ring-ring', current && 'bg-sidebar-accent hover:bg-sidebar-accent')}
+			className={cn('group/row flex w-full gap-3 text-left', dense ? 'rounded-md' : 'pl-3', onClick && 'rounded-lg outline-none hover:bg-muted focus-visible:bg-muted', selected && 'bg-muted ring-1 ring-inset ring-ring', current && 'bg-sidebar-accent hover:bg-sidebar-accent')}
 		>
 			{Icon && <Icon className="mt-3.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
 			{below ? (
