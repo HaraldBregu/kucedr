@@ -2,7 +2,7 @@ import type { AgentSessionSummary, ModelReasoningEffort } from './agent_types';
 import type { BoardNote } from './board';
 import type { CodingThinkingLevel } from './coding_types';
 import type { MemoryEntry } from './memory_types';
-import type { TerminalProgram } from './terminal';
+import type { ChatProgram } from './terminal';
 
 export const BOT_NAME_MAX = 60;
 export const BOT_DETAIL_MAX = 60;
@@ -161,8 +161,8 @@ export interface BotsApi {
 	move(id: string, workspace: string): Promise<void>;
 	copy(id: string, workspace: string): Promise<void>;
 	// Marks a chat that has not started yet as belonging to the bot; with program, a terminal chat run by that coding agent's
-	// program, listed at once.
-	start(id: string, sessionId: string, program?: TerminalProgram): Promise<void>;
+	// program or the user's own shell, listed at once.
+	start(id: string, sessionId: string, program?: ChatProgram): Promise<void>;
 	sessions(id?: string): Promise<AgentSessionSummary[]>;
 	// Starts one of the bot's background tasks now.
 	run(id: string, task: string): Promise<void>;

@@ -12,7 +12,7 @@ import { useTranslation } from 'react-i18next';
 import type { Bot } from '@shared/bot';
 import { CHAT_TITLE_MAX, type AgentSessionSummary } from '@shared/agent_types';
 import type { CodingHarnessInfo } from '@shared/coding_types';
-import type { TerminalProgram } from '@shared/terminal';
+import type { ChatProgram } from '@shared/terminal';
 import { SPLIT_ITEM_ACTIVE_CLASS, SPLIT_ITEM_CLASS } from '@/components/app/base/page';
 import { Collapse } from '@/components/app/Collapse';
 import { TextShimmer } from '@/components/prompt-kit/text-shimmer';
@@ -250,7 +250,7 @@ export const BotPanel = memo(function BotPanel({
 					)}
 					{item.program && (
 						<span className={cn('shrink-0 pl-2 text-xs text-muted-foreground', !item.needs && !item.paused && (!item.delegatedBy || item.delegatedBy === bot.id) && 'ml-auto')}>
-							{agents.find((agent) => agent.id === item.program)?.name ?? item.program}
+							{item.program === 'shell' ? t('bots.typeTerminal', 'Terminal') : (agents.find((agent) => agent.id === item.program)?.name ?? item.program)}
 						</span>
 					)}
 				</button>
@@ -267,7 +267,7 @@ export const BotPanel = memo(function BotPanel({
 	const waiting = chats.filter((item) => item.needs);
 	const sessionsTitle = t('bots.chatList', 'Chats');
 	// Starts a new chat with the bot, with program a terminal on it, with harness on that coding agent, and opens it.
-	const start = (program?: TerminalProgram, harness?: string): void =>
+	const start = (program?: ChatProgram, harness?: string): void =>
 		void newChat(bot, program, harness)
 			.then((id) => {
 				setSessionId(id);

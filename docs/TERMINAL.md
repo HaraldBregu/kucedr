@@ -1,7 +1,7 @@
 # Terminal IPC Architecture
 
 Kucedr shows terminals backed by real operating-system pseudoterminals in two places: the user's own
-shells, in the drawer under the chat, and a coding agent's own program, in the terminal chats of bots. One set of components draws both; see [In the window](#in-the-window).
+shells, in the drawer under the chat, and a coding agent's own program or the user's shell, in the terminal chats of bots. One set of components draws both; see [In the window](#in-the-window).
 
 ## Data flow
 
@@ -11,7 +11,7 @@ node-pty output -> viewer-only Electron IPC -> terminalAPI event -> main rendere
 Main renderer resize -> terminalAPI -> node-pty resize
 ```
 
-A bot chat's program, and a shell of the drawer, run in the [agents daemon](#agents-daemon) in
+A bot chat's program or shell, and a shell of the drawer, run in the [agents daemon](#agents-daemon) in
 place of the main process, except on Windows; `PtyManager` talks to it as to `node-pty`.
 
 `node-pty` runs only in the Electron main process and that daemon. The preload exposes a narrow typed API and never
@@ -57,7 +57,8 @@ On Windows a folder that names a network share is left out, as looking it up sig
 
 ## What a bot's terminal tells
 
-The program in a bot chat's terminal is a coding agent's own. It tells the app what it does through
+The program in a bot chat's terminal is a coding agent's own, unless the user started their shell there: that
+one tells the bot and the main agent nothing, and takes no messages. The program tells the app what it does through
 its hooks, a plugin, or its session file (`src/main/terminal/listen.ts`):
 
 | Program     | Turns and commands                                              | Waits for the user            | The app's bot tools |
@@ -117,7 +118,7 @@ refused there: a task for another user's bot, and on a bot on a model the tools 
 (`src/main/bots/tools/serve.ts`). The agent is told to say in its reply what it wanted to do; in the bot's own
 chat the same call asks.
 
-The main agent can read what a terminal shows (`PtyManager.screen`) and type there for what only a
+The main agent can read what a coding agent's terminal shows (`PtyManager.screen`) and type there for what only a
 keyboard can do (`bot` action `type`). A text is sent or dropped before any other key. The user is
 asked before a command of the program (text that starts with `!` or `/`), a key that picks something,
 and anything typed while the terminal waits for them.
@@ -141,7 +142,7 @@ model, set "Open terminal" to "Ask first" in the bot's settings.
 
 `kucedr-agents` is a process of its own, so what bots do goes on when the app quits, crashes or
 updates (`src/main/daemon/agents.ts`; the app's side is `client.ts`). It runs the programs of bot
-chats, the shells of the drawer and the turns of bots on a coding agent, each turn in a worker process
+chats, the user's shells and the turns of bots on a coding agent, each turn in a worker process
 (`src/main/coding/host/worker.ts`). The app starts it with Electron as Node, detached, and connects
 again at the next start.
 
@@ -260,8 +261,8 @@ terminal: xterm, its link to the pty, and what the interface shows of it.
 
 App views cannot consume this layer. SSH backends, images in the terminal and marks for PowerShell are
 not part of the current scope. While a screen reader runs, xterm leaves out text that comes without a key
-press, such as an emoji from the system's picker. A drawer's shell runs on when its window is reloaded or closed and when
-the application quits, except on Windows, until it is closed or exits. A shell that took over from a bot's program ends with its
+press, such as an emoji from the system's picker. A drawer's shell, and one started in a bot's chat, runs on when its window is reloaded or closed and when
+the application quits, except on Windows, until it is closed or exits; a bot's ends too when its chat or the bot is deleted. A shell that took over from a bot's program ends with its
 window. A bot chat's program ends when a viewer restarts it, main closes it, or it exits; when the
 application quits it goes on in the agents daemon, unless the user chose to stop the bots that work, and
 on Windows it ends too. No terminal starts once the application quits.

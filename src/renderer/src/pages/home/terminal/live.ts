@@ -4,7 +4,7 @@ import { Unicode11Addon } from '@xterm/addon-unicode11';
 import { WebLinksAddon } from '@xterm/addon-web-links';
 import { Terminal as XTerm } from '@xterm/xterm';
 import i18next from 'i18next';
-import type { TerminalProgram, TerminalSessionInfo } from '@shared/terminal';
+import type { ChatProgram, TerminalProgram, TerminalSessionInfo } from '@shared/terminal';
 import { APP_EVENTS } from '@/lib/events';
 import { IS_MAC, platform } from '@/lib/platform';
 import { agent } from './agent';
@@ -30,7 +30,7 @@ export type Mark = 'bell' | 'done' | 'failed';
 export interface Live {
 	readonly element: HTMLDivElement;
 	readonly term: XTerm;
-	readonly program?: TerminalProgram;
+	readonly program?: ChatProgram;
 	readonly track: Track;
 	readonly find: Finding;
 	ended?: string;
@@ -79,7 +79,7 @@ const asks = /\x1b(?:\[[?>=]?[\d;]*\$?[cnpqtu]|\][\d;]*\?|P\$q)/;
 // when a shell exits; sure asks before several lines are pasted into a shell that runs each at once.
 export function liveTerminal(
 	start: {
-		readonly program?: TerminalProgram;
+		readonly program?: ChatProgram;
 		readonly cwd?: string;
 		readonly folder?: string;
 		readonly shell?: string;
@@ -90,6 +90,7 @@ export function liveTerminal(
 	},
 	host: HTMLElement
 ): Live {
+	const program = start.program === 'shell' ? undefined : start.program;
 	const element = document.createElement('div');
 	// Clipped, as until it is fitted it can be taller than its place, which the browser would scroll to show the cursor.
 	element.className = 'h-full w-full overflow-clip';
@@ -187,7 +188,7 @@ export function liveTerminal(
 		bell: () => mark('bell'),
 		// Main reads what a bot's program tells its terminal, and tells the user.
 		notice: () =>
-			mark('bell', start.program && !live.shell ? undefined : i18next.t('terminal.callNotice', { name: name(marks.current?.text), defaultValue: '{{name}} calls for you.' })),
+			mark('bell', program && !live.shell ? undefined : i18next.t('terminal.callNotice', { name: name(marks.current?.text), defaultValue: '{{name}} calls for you.' })),
 		progress: (percent) => {
 			live.progress = percent;
 			notify();
@@ -209,7 +210,7 @@ export function liveTerminal(
 	});
 	retheme.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style'] });
 	// The coding agent that runs in it, a bot's or one started in the shell.
-	const running = (): TerminalProgram | undefined => (start.program && !live.shell ? start.program : marks.current?.output && agent(marks.current.text));
+	const running = (): TerminalProgram | undefined => (program && !live.shell ? program : marks.current?.output && agent(marks.current.text));
 	term.registerLinkProvider(links(term, () => live.folder(), open));
 	const find = finding(term, finder, notify);
 	const normal = (): boolean => term.buffer.active.type === 'normal';
@@ -373,11 +374,11 @@ export function liveTerminal(
 	const offExit = window.terminalAPI.onExit((event) => {
 		if (event.id !== id) return;
 		catchUp();
-		if (start.program && id === start.session && !event.signal) {
+		if (program && id === start.session && !event.signal) {
 			id = crypto.randomUUID();
 			const shell = id;
 			Object.assign(live, { title: undefined, busy: false, progress: undefined });
-			term.write(`\r\n\x1b[2m[${i18next.t('terminal.programExited', { program: start.program, code: event.exitCode, defaultValue: '{{program}} exited with code {{code}}' })}]\x1b[0m\r\n`);
+			term.write(`\r\n\x1b[2m[${i18next.t('terminal.programExited', { program, code: event.exitCode, defaultValue: '{{program}} exited with code {{code}}' })}]\x1b[0m\r\n`);
 			window.terminalAPI
 				.create({ id, cwd: start.cwd, cols: term.cols, rows: term.rows })
 				.then((created) => {
@@ -436,7 +437,7 @@ export function liveTerminal(
 				cols: term.cols,
 				rows: term.rows,
 				session: start.session,
-				...(start.program ? { program: start.program } : {}),
+				...(program ? { program } : {}),
 				...(start.shell ? { shell: start.shell } : {}),
 			});
 		create(start.folder ?? start.cwd)
@@ -445,7 +446,7 @@ export function liveTerminal(
 			.then(async (created) => {
 				// Closed while it was being created, which showed it in this window, unless a newer terminal shows the chat now.
 				if (closed !== undefined) return shown.has(start.session) ? undefined : leave(closed);
-				if (start.program) info = created;
+				if (program) info = created;
 				else settled(created);
 				// ponytail: xterm then leaves out text that comes without a key, such as the emoji picker's.
 				term.options.screenReaderMode = Boolean(created.reader);

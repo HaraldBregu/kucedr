@@ -45,6 +45,7 @@ export interface BotJobs {
 	// Stops the bot's open jobs, or only the one in the session; for the main agent, all the bot works on.
 	stop(botId: string, session: string | undefined): boolean;
 	stopBot(botId: string): Promise<void>;
+	dropShells(botId: string): Promise<void>;
 	// For the main agent only. Starts one of the bot's background tasks now, and gives its session; the chat that asked is told how
 	// it ended.
 	run(botId: string, taskId: string): string;

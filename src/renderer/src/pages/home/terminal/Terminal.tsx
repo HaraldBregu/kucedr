@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { TerminalProgram } from '@shared/terminal';
+import type { ChatProgram } from '@shared/terminal';
 import { useConfirmation } from '@/components/ui/confirmation';
 import { cn } from '@/lib/utils';
 import { Actions } from './Actions';
@@ -36,7 +36,7 @@ export function Terminal({
 	onPanes,
 	onAct,
 }: {
-	readonly program?: TerminalProgram;
+	readonly program?: ChatProgram;
 	readonly cwd?: string;
 	readonly session: string;
 	// The bot's id, which a split starts a session of.
@@ -70,7 +70,7 @@ export function Terminal({
 			if (down === undefined) return setPanes((current) => layout(current, id) ?? current);
 			const added = crypto.randomUUID();
 			const live = shown.get(id);
-			if (!bot) starts.current[added] = live?.shell ? { folder: live.folder(), shell: live.shell } : (first?.(id) ?? {});
+			if (!bot || program === 'shell') starts.current[added] = live?.shell ? { folder: live.folder(), shell: live.shell } : (first?.(id) ?? {});
 			const split = (): void => setPanes((current) => layout(current, id, { id: added, down }) ?? current);
 			if (!bot || !program) return split();
 			void window.bots

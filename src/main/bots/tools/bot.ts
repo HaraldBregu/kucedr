@@ -138,7 +138,7 @@ export function botTool(jobs: BotJobs, chain: readonly string[], coding?: Pick<C
 				const made = bots ?? (action === 'create' && properties ? [properties] : []);
 				const edits = updates ?? (action === 'update' && name ? [{ name, properties: properties ?? {} }] : []);
 				await checkEngines(action, coding, [...made.map((item) => ({ properties: item })), ...edits]);
-				return manage(action, { bots: made, updates: edits, names }, jobs.stopBot);
+				return manage(action, { bots: made, updates: edits, names }, jobs);
 			}
 			if (action === 'task' && task) await checkEngines(action, coding, [{ properties: { tasks: [{ ...task, id: undefined }] } }]);
 			// A terminal runs the user's own program, which keeps its own sign-in.

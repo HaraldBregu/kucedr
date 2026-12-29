@@ -5,7 +5,7 @@ import { BrowserWindow, dialog, shell } from 'electron';
 import type { AgentSessionSummary } from '../../shared/agent_types';
 import type { BotChange, BotInput, BotPauseTarget } from '../../shared/bot';
 import { AgentChannels, BotChannels } from '../../shared/ipc_channels_definitions';
-import { terminalPrograms, type TerminalProgram } from '../../shared/terminal';
+import { chatPrograms, type ChatProgram } from '../../shared/terminal';
 import { isUuid } from '../agent/session/session_is_uuid';
 import { pendingBots } from '../agent/session/session_pending_bots';
 import { startInfo } from '../agent/session/session_start_info';
@@ -30,6 +30,7 @@ import { hookOpen } from '../tasks/tasks_hook_open';
 import { hookRun } from '../tasks/tasks_hook_run';
 import { serveHooks } from '../tasks/tasks_hook_serve';
 import { triggerFolder } from '../tasks/tasks_trigger_folder';
+import { ShellDetector } from '../terminal/shell';
 import { updateBot } from '../bots/update';
 import { workspaceBots } from '../bots/workspace';
 import { currentWorkspace } from '../workspaces/current';
@@ -51,7 +52,7 @@ export class BotsIpc {
 	}: {
 		windows: WindowContextManager;
 		apps: AppRegistry;
-		bots: Pick<BotHarness, 'atWork' | 'listSessions' | 'moveSession' | 'pause' | 'runTask' | 'stopBot' | 'terminals'>;
+		bots: Pick<BotHarness, 'atWork' | 'dropShells' | 'listSessions' | 'moveSession' | 'pause' | 'runTask' | 'stopBot' | 'terminals'>;
 	}): void {
 		const trusted = new TrustedRenderer(windows, apps);
 		const changed = (...workspaces: string[]): void => {
@@ -96,6 +97,7 @@ export class BotsIpc {
 		registerCommandWithEvent(BotChannels.remove, async (event, id: string) => {
 			trusted.assert(event);
 			await bots.stopBot(id);
+			await bots.dropShells(id);
 			await removeBot(id);
 			changed(currentWorkspace().id);
 		});
@@ -117,7 +119,7 @@ export class BotsIpc {
 			changed(currentWorkspace().id, String(workspace));
 		});
 		// With program, a terminal chat: it is written at once, so its list shows it.
-		registerCommandWithEvent(BotChannels.start, (event, id: string, sessionId: string, program?: TerminalProgram) => {
+		registerCommandWithEvent(BotChannels.start, (event, id: string, sessionId: string, program?: ChatProgram) => {
 			trusted.assert(event);
 			const workspace = currentWorkspace();
 			const bot = workspaceBots(workspace.id).find((item) => item.id === id);
@@ -125,10 +127,11 @@ export class BotsIpc {
 			// A chat of its own still opens, so its settings can be reached; what is written there is refused.
 			if (bot.disabled && program) throw new Error(phrase('botDisabled'));
 			if (typeof sessionId !== 'string' || !isUuid(sessionId)) throw new Error('Invalid chat id.');
-			if (program && !terminalPrograms.some((name) => name === program)) throw new Error('Invalid terminal program.');
+			if (program && !chatPrograms.some((name) => name === program)) throw new Error('Invalid terminal program.');
 			pendingBots.set(sessionId, id);
 			if (!program) return;
-			startInfo(workspace.sessions, sessionId, { workspace: workspace.id, bot: id, program });
+			const shells = new ShellDetector();
+			startInfo(workspace.sessions, sessionId, { workspace: workspace.id, bot: id, program, ...(program === 'shell' ? { task: shells.name(shells.detect()) } : {}) });
 			sendToWorkspace(workspace.id, AgentChannels.sessionsChanged);
 		});
 		registerCommandWithEvent(BotChannels.run, (event, id: string, task: string) => {

@@ -279,7 +279,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		);
 	}
 
-	// Whether a chat is a coding agent's program in a terminal, which the chat keeps from its start.
+	// Whether a chat is a coding agent's program or the user's shell in a terminal, which the chat keeps from its start.
 	private isTerminal(sessionId: string, sessions = currentWorkspace().sessions): boolean {
 		return this.terminals.has(sessionId) || sessionTerminal(sessions, sessionId).program !== undefined;
 	}
@@ -846,6 +846,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 					const on = this.engine(chat);
 					return on?.id === harness?.id && on?.terminal === (harness?.terminal === true);
 				};
+				if (session && this.engine(session)?.id === 'shell') throw new Error('bot send: that session is a terminal of the user, which takes no messages; send without session.');
 				if (session && harness && !same(session))
 					throw new Error('bot send: a conversation keeps what it started on. Leave harness out to go on in it, or session out to start a new one on that coding agent.');
 				const target = session ?? (harness ? (waiting && same(waiting.session) ? waiting.session : undefined) : (waiting?.session ?? pair));
@@ -936,6 +937,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 				return chosen.length + starts.length > 0;
 			},
 			stopBot: (botId) => this.stopBot(botId, callerSession),
+			dropShells: (botId) => this.dropShells(botId),
 			run: (botId, taskId) => {
 				const started = this.runTask(botId, taskId, 'manual', undefined, [], { session: callerSession, user, written }) && this.tasks.get(taskId);
 				if (!started) throw new Error('bot run: the app is closing.');
@@ -944,7 +946,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 			read: (bot, session) =>
 				readBot(bot, session, {
 					chats: this.listSessions(bot.id),
-					screen: (item) => this.terminals.screen(item),
+					screen: async (item) => (this.terminals.has(item) ? this.terminals.screen(item) : undefined),
 					memory: this.memories?.(botMemory(currentWorkspace(), bot.id)),
 				}),
 			type: async (botId, session, text, keys) => {
@@ -1268,6 +1270,10 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 			for (const record of runs) this.cancel(record.request.id);
 			await Promise.allSettled(runs.map((record) => record.completion));
 		}
+	}
+
+	async dropShells(botId: string): Promise<void> {
+		await Promise.all(this.listSessions(botId).flatMap(({ id, program }) => (program === 'shell' ? [this.deleteSession(id)] : [])));
 	}
 
 	// ponytail: a bot keeps its four latest ended jobs for status, and as many of the terminals it opened; older ones are in its

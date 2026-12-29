@@ -50,9 +50,13 @@ export function openBotChatMenu({
 									...(coding ? [] : [{ id: 'compact', label: t('settings.chatHistory.compact') }]),
 								]),
 						{ id: 'open-location', label: t('navigationBar.openLocation', 'Open location') },
-						{ id: 'export:md', label: t('settings.chatHistory.exportMarkdown'), enabled: !chat.runStatus },
-						{ id: 'export:html', label: t('settings.chatHistory.exportHtml'), enabled: !chat.runStatus },
-						{ id: 'export:pdf', label: t('settings.chatHistory.exportPdf'), enabled: !chat.runStatus },
+						...(chat.program === 'shell'
+							? []
+							: [
+									{ id: 'export:md', label: t('settings.chatHistory.exportMarkdown'), enabled: !chat.runStatus },
+									{ id: 'export:html', label: t('settings.chatHistory.exportHtml'), enabled: !chat.runStatus },
+									{ id: 'export:pdf', label: t('settings.chatHistory.exportPdf'), enabled: !chat.runStatus },
+								]),
 					]),
 			{ type: 'separator' as const },
 			...(count > 1 ? [] : [{ id: 'archive', label: t('settings.chatHistory.archive') }]),

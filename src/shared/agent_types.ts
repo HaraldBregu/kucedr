@@ -319,8 +319,8 @@ export interface AgentSessionSummary {
 	account?: string;
 	// Set on a chat listed from a workspace other than the window's: that workspace's id.
 	workspace?: string;
-	// The coding agent's program a bot's terminal chat runs.
-	program?: import('./terminal').TerminalProgram;
+	// The coding agent's program a bot's terminal chat runs, or the user's own shell.
+	program?: import('./terminal').ChatProgram;
 	// The coding agent that answers in the chat in place of a model, by its id.
 	harness?: string;
 	// What the chat waits on the user for: a permission or a question of its coding agent, or of a bot it handed work to.

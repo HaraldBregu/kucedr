@@ -3,7 +3,7 @@ import type { Editor } from '@tiptap/react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import type { Bot } from '@shared/bot';
-import type { TerminalProgram } from '@shared/terminal';
+import type { ChatProgram } from '@shared/terminal';
 import { PromptEditor } from '@/components/prompt-editor';
 import { PromptSubmit } from '@/components/prompt-submit';
 import { ChatContainerContent, ChatContainerRoot, ChatContainerScrollAnchor } from '@/components/ui/chat-container';
@@ -63,9 +63,9 @@ export function Chat({ bot }: { readonly bot: Bot }): ReactElement {
 	}, [agent.chatState.messages]);
 	const messages = useMemo(() => (agent.opening ? [] : agent.chatState.messages.filter((message) => message.id !== welcomeMessage.id)), [agent.chatState.messages, agent.opening]);
 
-	// A terminal chat shows its coding agent's own program; a read-only one from before chats kept their program stays a chat.
+	// A terminal chat shows its coding agent's own program or the user's shell; a read-only one from before chats kept their program stays a chat.
 	if (agent.harness?.terminal && agent.harness.folder && (!agent.readOnly || agent.harness.program))
-		return <Terminal key={sessionId} program={(agent.harness.program ?? agent.harness.id) as TerminalProgram} cwd={bot.folder ?? agent.harness.folder} session={sessionId} bot={bot.id} />;
+		return <Terminal key={sessionId} program={(agent.harness.program ?? agent.harness.id) as ChatProgram} cwd={bot.folder ?? agent.harness.folder} session={sessionId} bot={bot.id} />;
 
 	return (
 		<>

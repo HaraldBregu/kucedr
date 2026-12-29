@@ -11,7 +11,7 @@ import { isUuid } from './session_is_uuid';
 import { loadMessagesBySessionId } from './session_load_messages_by_session_id';
 import { messagesTitle } from './session_title';
 import { DEFAULT_WORKSPACE } from '../../../shared/workspaces_types';
-import { terminalPrograms } from '../../../shared/terminal';
+import { chatPrograms } from '../../../shared/terminal';
 
 const titles = new Map<string, { at: number; title: string }>();
 const infos = new Map<string, { stamp: string; info: Record<string, unknown> }>();
@@ -79,7 +79,7 @@ export function listSessions(
 				const messagesAt = statSync(messagesPath, { throwIfNoEntry: false })?.mtimeMs;
 				const runAt = statSync(path.join(folder, SESSION_RUN_FILE), { throwIfNoEntry: false })?.mtimeMs;
 				const terminal: Record<string, unknown> = isRecord(info.terminal) ? info.terminal : {};
-				const program = terminalPrograms.find((name) => name === terminal.program);
+				const program = chatPrograms.find((name) => name === terminal.program);
 				const picked = isRecord(info.model) && isRecord(info.model.harness) ? info.model.harness.id : undefined;
 				return [
 					{

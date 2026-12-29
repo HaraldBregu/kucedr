@@ -353,7 +353,7 @@ export function Details({ bot, onSaved, toolbar }: { readonly bot: Bot; readonly
 										{(chat.needs || chat.program) && (
 											<span className="flex min-w-0 gap-2 font-normal text-muted-foreground">
 												{chat.needs && <span className="truncate text-amber-500" title={chat.needs}>{chat.needs}</span>}
-												{chat.program && <span className="truncate">{agents.find((agent) => agent.id === chat.program)?.name ?? chat.program}</span>}
+												{chat.program && <span className="truncate">{chat.program === 'shell' ? t('bots.typeTerminal', 'Terminal') : (agents.find((agent) => agent.id === chat.program)?.name ?? chat.program)}</span>}
 											</span>
 										)}
 									</span>

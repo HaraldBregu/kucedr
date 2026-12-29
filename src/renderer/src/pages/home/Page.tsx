@@ -21,7 +21,7 @@ import {
 } from '@kucedr/icons';
 import { matchPath, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import type { TerminalProgram } from '@shared/terminal';
+import type { ChatProgram } from '@shared/terminal';
 import type { Editor } from '@tiptap/react';
 import { Panel, Separator, useDefaultLayout } from 'react-resizable-panels';
 import { ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable';
@@ -810,7 +810,7 @@ function PageContent(): ReactElement {
 					)}
 					{terminal ? (
 						<div className="flex min-h-0 flex-1 flex-col">
-							<Terminal key={chatSessionId} program={(terminal.program ?? terminal.id) as TerminalProgram} cwd={terminal.folder} session={chatSessionId} bot={(agent.bot ?? startedBot)?.id} />
+							<Terminal key={chatSessionId} program={(terminal.program ?? terminal.id) as ChatProgram} cwd={terminal.folder} session={chatSessionId} bot={(agent.bot ?? startedBot)?.id} />
 						</div>
 					) : showEmptyConversation ? (
 						<div className="flex min-h-0 flex-1 overflow-y-auto pb-[var(--composer-height,7rem)]">

@@ -28,6 +28,7 @@ import { resourceRoot } from '../../shared/resource_root';
 import { currentWorkspace } from '../../workspaces/current';
 import { sendToWorkspace } from '../../workspaces/send';
 import { createSkillRegistrySnapshot } from '../../agent/skills';
+import type { BotJobs } from './delegate';
 import { mainOnly } from './main';
 import { mcpIds } from './mcp';
 import { triggerSchema } from './trigger';
@@ -130,7 +131,7 @@ export async function manage(
 		updates = [],
 		names = [],
 	}: { bots?: readonly z.infer<typeof botProperties>[]; updates?: readonly z.infer<typeof botUpdate>[]; names?: readonly string[] },
-	stopBot: (botId: string) => Promise<void>
+	{ stopBot, dropShells }: Pick<BotJobs, 'dropShells' | 'stopBot'>
 ): Promise<unknown> {
 	mainOnly(action);
 	const workspace = currentWorkspace();
@@ -192,6 +193,7 @@ export async function manage(
 		const doomed = [...new Set(names.map(find))];
 		for (const item of doomed) {
 			await stopBot(item.id);
+			await dropShells(item.id);
 			await removeBot(item.id);
 		}
 		changed();

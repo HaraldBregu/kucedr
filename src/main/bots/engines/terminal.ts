@@ -418,7 +418,7 @@ export class TerminalChats {
 		const workspace = resolveWorkspace(bot.workspace ?? DEFAULT_WORKSPACE);
 		void withinWorkspace(workspace.id, async () => {
 			const { program } = sessionTerminal(workspace.sessions, sessionId);
-			if (!program) throw new Error(phrase('terminalNoProgram'));
+			if (!program || program === 'shell') throw new Error(phrase('terminalNoProgram'));
 			sendToWorkspace(workspace.id, AgentChannels.sessionsChanged);
 			if (!this.programs) throw new Error(phrase('terminalsUnavailable'));
 			if (bot.folder) checkFolder(bot.folder);

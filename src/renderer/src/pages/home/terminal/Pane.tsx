@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState, type ReactElement } from 'react';
 import '@xterm/xterm/css/xterm.css';
 import { useTranslation } from 'react-i18next';
-import type { TerminalProgram } from '@shared/terminal';
+import type { ChatProgram } from '@shared/terminal';
 import { Button } from '@/components/ui/button';
 import { useConfirmation } from '@/components/ui/confirmation';
 import { at } from './at';
@@ -13,8 +13,8 @@ import { liveTerminal } from './live';
 import { menu } from './menu';
 import { useShown } from './useShown';
 
-// One pane of a chat's terminal: the chat's coding agent's own program, answering as the chat's bot, or a shell when program
-// is left out, in the given folder; first tells the folder and the shell one starts with anew. A program that was typed in, or
+// One pane of a chat's terminal: the chat's coding agent's own program, answering as the chat's bot, or a shell when program is
+// shell or left out, in the given folder; first tells the folder and the shell one starts with anew. A program that was typed in, or
 // has work, keeps running while another chat is shown and when the window closes, and showing the chat again draws it from its
 // replay; one already running, such as work handed to the bot, is shown as it is.
 // Once the program exits, the pane is the user's shell until the program is started again. act runs the commands that are the
@@ -32,7 +32,7 @@ export function Pane({
 	paused,
 	onResume,
 }: {
-	readonly program?: TerminalProgram;
+	readonly program?: ChatProgram;
 	readonly cwd?: string;
 	readonly session: string;
 	readonly first?: (id: string) => { readonly folder?: string; readonly shell?: string } | undefined;
@@ -85,7 +85,7 @@ export function Pane({
 		setRun((count) => count + 1);
 	};
 	const again = t('terminal.startAgain', { name: program, defaultValue: 'Start {{name}} again' });
-	const exited = live?.ended ?? (program && live?.shell ? t('terminal.left', { name: program, defaultValue: '{{name}} exited, this is your shell' }) : undefined);
+	const exited = live?.ended ?? (program && program !== 'shell' && live?.shell ? t('terminal.left', { name: program, defaultValue: '{{name}} exited, this is your shell' }) : undefined);
 	const resume = (): void => {
 		// Its program is opened again for what it is to go on with, which this pane then shows.
 		if (exited) restart();

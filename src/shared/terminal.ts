@@ -1,6 +1,9 @@
 export const terminalPrograms = ['claude', 'codex', 'pi', 'cline', 'opencode'] as const;
 export type TerminalProgram = (typeof terminalPrograms)[number];
 
+export const chatPrograms = [...terminalPrograms, 'shell'] as const;
+export type ChatProgram = (typeof chatPrograms)[number];
+
 // Programs that load the notes folder's MEMORY.md themselves, so a bot's prompt need not carry it.
 export const READS_OWN_MEMORY: ReadonlySet<TerminalProgram> = new Set(['claude']);
 

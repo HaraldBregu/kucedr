@@ -1,10 +1,10 @@
-import { terminalPrograms, type TerminalProgram } from '../../../shared/terminal';
+import { chatPrograms, type ChatProgram } from '../../../shared/terminal';
 import { readSealed } from '../../vault/read';
 import { infoFile } from './session_info_file';
 
 export interface SessionTerminal {
-	// The coding agent's program the chat was started with; the chat keeps it when its bot moves to another agent.
-	readonly program?: TerminalProgram;
+	// The coding agent's program, or the user's own shell, the chat was started with; it stays when its bot moves to another agent.
+	readonly program?: ChatProgram;
 	// The id of that agent's own session, which its program resumes when the chat opens again.
 	readonly resume?: string;
 }
@@ -17,7 +17,7 @@ export function sessionTerminal(sessionsPath: string, sessionId: string): Sessio
 		if (typeof terminal === 'string') return { resume: terminal };
 		if (!terminal || typeof terminal !== 'object') return {};
 		const { program: stored, resume } = terminal as Record<string, unknown>;
-		const program = terminalPrograms.find((name) => name === stored);
+		const program = chatPrograms.find((name) => name === stored);
 		return {
 			...(program ? { program } : {}),
 			...(typeof resume === 'string' && resume ? { resume } : {}),

@@ -206,7 +206,10 @@ export class WorkspacesIpc implements IpcModule<WorkspacesIpcDeps> {
 				throw new Error(phrase('stopChats'));
 			if (workspaceScope.run(sealedWorkspace(workspaceId), ragJob).running)
 				throw new Error(phrase('deleteWhileIndexing'));
-			for (const bot of workspaceBots(workspaceId)) await bots.stopBot(bot.id, undefined, true);
+			for (const bot of workspaceBots(workspaceId)) {
+				await bots.stopBot(bot.id, undefined, true);
+				await withinWorkspace(workspaceId, () => bots.dropShells(bot.id));
+			}
 			const { chats: kept } = contents(workspaceId);
 			await withinWorkspace(workspaceId, () =>
 				Promise.all(
