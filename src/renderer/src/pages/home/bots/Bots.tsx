@@ -512,9 +512,11 @@ export function Bots(): ReactElement {
 							</DropdownMenu>
 						</>
 					)}
-					<Button type="button" variant="ghost" size="icon-sm" className="hover:bg-sidebar-accent hover:text-sidebar-accent-foreground dark:hover:bg-sidebar-accent" aria-label={t('bots.new', 'New bot')} onClick={() => setEditing(true)}>
-						<Plus className="size-4.5" />
-					</Button>
+					{!folded && (
+						<Button type="button" variant="ghost" size="icon-sm" className="hover:bg-sidebar-accent hover:text-sidebar-accent-foreground dark:hover:bg-sidebar-accent" aria-label={t('bots.new', 'New bot')} onClick={() => setEditing(true)}>
+							<Plus className="size-4.5" />
+						</Button>
+					)}
 				</div>
 			</div>
 			{error && (

@@ -1063,23 +1063,25 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 						) : (
 							tasksHeader
 						)}
-						<Tooltip>
-							<TooltipTrigger
-								render={
-									<Button
-										type="button"
-										variant="ghost"
-										size="icon-sm"
-										className="absolute top-1 right-7 text-muted-foreground group-data-[collapsible=icon]:hidden hover:bg-sidebar-accent hover:text-sidebar-accent-foreground dark:hover:bg-sidebar-accent"
-										aria-label={t('settings.cron.form.newTitle')}
-										onClick={() => setNewTask(true)}
-									>
-										<Plus className="size-4.5" />
-									</Button>
-								}
-							/>
-							<TooltipContent>{t('settings.cron.form.newTitle')}</TooltipContent>
-						</Tooltip>
+						{!collapsed.includes('tasks') && (
+							<Tooltip>
+								<TooltipTrigger
+									render={
+										<Button
+											type="button"
+											variant="ghost"
+											size="icon-sm"
+											className="absolute top-1 right-7 text-muted-foreground group-data-[collapsible=icon]:hidden hover:bg-sidebar-accent hover:text-sidebar-accent-foreground dark:hover:bg-sidebar-accent"
+											aria-label={t('settings.cron.form.newTitle')}
+											onClick={() => setNewTask(true)}
+										>
+											<Plus className="size-4.5" />
+										</Button>
+									}
+								/>
+								<TooltipContent>{t('settings.cron.form.newTitle')}</TooltipContent>
+							</Tooltip>
+						)}
 						{tasks.length > 0 && (
 							<CollapsibleContent className="group-data-[collapsible=icon]:hidden">
 								<nav aria-label={t('navigationBar.backgroundTasks', 'Background tasks')} className="pt-1">
