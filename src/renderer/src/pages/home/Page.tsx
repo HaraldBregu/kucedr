@@ -315,11 +315,9 @@ function PageContent(): ReactElement {
 			toggle();
 		};
 		window.addEventListener(APP_EVENTS.showTerminal, show);
-		window.addEventListener(APP_EVENTS.toggleTerminal, toggle);
 		window.addEventListener('keydown', key, true);
 		return () => {
 			window.removeEventListener(APP_EVENTS.showTerminal, show);
-			window.removeEventListener(APP_EVENTS.toggleTerminal, toggle);
 			window.removeEventListener('keydown', key, true);
 		};
 	}, [setShellOpen]);
@@ -344,11 +342,6 @@ function PageContent(): ReactElement {
 		status: voiceStatus,
 	} = useVoiceInput({ voice, editor, loading: agent.isLoading, onSettings: () => navigate('/settings/general/media/microphone'), model: (agent.bot ?? startedBot)?.transcription });
 	const location = useLocation();
-	useEffect(() => {
-		if (!(location.state as { terminal?: boolean } | null)?.terminal) return;
-		setShellOpen(true);
-		navigate(location.pathname, { replace: true, state: null });
-	}, [location.state, location.pathname, navigate, setShellOpen]);
 	const libraryOpen = location.pathname === '/library';
 	const taskRoute = matchPath('/tasks/:taskId/:sessionId?', location.pathname)?.params;
 	const channelRoute = matchPath('/channels/:channelId', location.pathname)?.params;
@@ -736,6 +729,12 @@ function PageContent(): ReactElement {
 						<>
 							{browserCovers ? sourcesPopoverButton : undefined}
 							<div id="terminal-slot" className="contents" />
+						</>
+					)
+				}
+				navigationEnd={
+					pageOpen ? undefined : (
+						<>
 							<div id="bot-panel-slot" className="contents" />
 							<div id="chat-panel-slot" className="contents" />
 						</>

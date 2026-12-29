@@ -40,6 +40,8 @@ export interface NavigationBarProps {
 	contextContent?: ReactNode;
 	/** Custom content rendered on the right before window controls */
 	rightContent?: ReactNode;
+	/** Sidebar toggles, rendered last, after the activity bell */
+	endContent?: ReactNode;
 	/** Shows the Workspace entry on app routes with a sidebar */
 	showWorkspace?: boolean;
 	/** Replaces "Chat" before the chat title, such as the name of the bot the chat belongs to */
@@ -51,6 +53,7 @@ export const NavigationBar = React.memo(function NavigationBar({
 	startContent,
 	contextContent,
 	rightContent,
+	endContent,
 	showWorkspace,
 	title,
 }: NavigationBarProps) {
@@ -231,6 +234,7 @@ export const NavigationBar = React.memo(function NavigationBar({
 						</div>
 					)}
 					<ActivityButton />
+					{endContent}
 				</div>
 
 				{!IS_MAC && <WindowControls isMaximized={isMaximized} />}
