@@ -17,7 +17,7 @@ export function ChatDetails({ links, previews, busy, onPreviews, onOpen }: { rea
 	const [hidden, setHidden] = useState<string[]>([]);
 	const previewable = links.some((link) => link.kind === 'web' && !link.tool && link.route !== 'tor' && link.route !== 'proxy' && link.route !== 'vpn');
 	const search = query.trim().toLowerCase();
-	const shown = links.length > 5 ? links.filter((link) => !hidden.includes(link.kind === 'web' ? 'web' : 'file') && (!search || (link.kind === 'web' ? [link.title, link.site, link.url, link.description] : [link.name, link.path]).some((text) => text?.toLowerCase().includes(search)))) : links;
+	const shown = links.length > 5 ? links.filter((link) => !hidden.includes(link.kind === 'web' ? 'web' : 'file') && (!search || linkMatches(link, search))) : links;
 	return (
 		<Card id="chat-information" aria-label={t('chat.sources.title')} className="max-h-full min-h-0 gap-0 border border-border py-0 shadow-sm ring-0">
 			{links.length > 0 ? <Collapsible defaultOpen className="flex min-h-0 flex-col">
