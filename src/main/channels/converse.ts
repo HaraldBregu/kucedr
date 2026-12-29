@@ -15,7 +15,7 @@ export async function converse(
 	run: ChannelIo['run']
 ): Promise<unknown> {
 	// Only a chat app's first channel talks to the main agent; each one added to it talks to a bot of its own.
-	if (channelRecord(id).plugin) return talk(id, from.conversation, text, at, run);
+	if (channelRecord(id).plugin) return talk(id, from, text, at, run);
 	let place = channelPlace(id, from.conversation);
 	for (let moves = 0; moves <= MOVES; moves += 1) {
 		const reply = await run(place.session, text, {
