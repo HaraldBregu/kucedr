@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import type { ChatLink } from './components/links';
+import { linkMatches } from './components/match';
 import { Source } from './components/Source';
 import { Entry } from './components/Entry';
 import { Asset } from './components/Asset';
