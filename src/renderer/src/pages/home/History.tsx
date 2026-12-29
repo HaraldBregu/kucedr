@@ -1,13 +1,14 @@
-import type { ReactElement, ReactNode } from 'react';
+import type { CSSProperties, ReactElement, ReactNode } from 'react';
 import { ChevronLeft } from '@kucedr/icons';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
+import { NavigationBarContainer } from '@/components/app/navigationbar/NavigationBarContainer';
 import { Button } from '@/components/ui/button';
-import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable';
+import { ResizableHandle, ResizablePanel } from '@/components/ui/resizable';
 import { SettingsPageShell } from '@/pages/settings/components';
 
-// A task or channel page: its settings and its session history side by side in the page, so the right sidebars are left
-// to the editor and the browser.
+// A task or channel page: its settings in the page's own container, its session history in a resizable container of
+// its own with its own navigation bar.
 export function HistoryPage({
 	list,
 	error,
@@ -20,21 +21,22 @@ export function HistoryPage({
 	readonly onBack?: () => void;
 	readonly detail: ReactNode;
 	readonly children: ReactNode;
-}): ReactElement | null {
+}): ReactElement {
 	const { t } = useTranslation();
-	if (!list) return null;
-	return createPortal(
-		<ResizablePanelGroup orientation="horizontal" className="min-h-0 flex-1">
-			<ResizablePanel id="history-detail" minSize={400} className="min-w-0 overflow-y-auto">
-				<SettingsPageShell className="max-w-none p-6 sm:p-6">
-					{error && (
-						<p role="alert" className="px-3 text-xs text-destructive">
-							{error}
-						</p>
-					)}
-					{detail}
-				</SettingsPageShell>
-			</ResizablePanel>
+	return (
+		<>
+			{list &&
+				createPortal(
+					<SettingsPageShell className="max-w-none p-6 sm:p-6">
+						{error && (
+							<p role="alert" className="px-3 text-xs text-destructive">
+								{error}
+							</p>
+						)}
+						{detail}
+					</SettingsPageShell>,
+					list
+				)}
 			<ResizableHandle aria-label={t('navigationBar.historyResize')} />
 			<ResizablePanel
 				id="home-history"
@@ -43,19 +45,25 @@ export function HistoryPage({
 				onResize={(size) => localStorage.setItem('history-panel-width', String(Math.round(size.inPixels)))}
 				className="min-w-0"
 			>
-				<section id="history-panel" aria-label={t('settings.cron.history.title')} className="relative flex h-full flex-col">
-					<div className="flex h-12 shrink-0 items-center gap-1 px-2.5">
+				<section id="history-panel" aria-label={t('settings.cron.history.title')} className="relative flex h-full flex-col bg-background text-foreground">
+					<NavigationBarContainer className="gap-1 px-2.5">
 						{onBack && (
-							<Button type="button" variant="ghost" size="icon-sm" aria-label={t('start.back')} onClick={onBack}>
+							<Button
+								type="button"
+								variant="ghost"
+								size="icon-sm"
+								aria-label={t('start.back')}
+								style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}
+								onClick={onBack}
+							>
 								<ChevronLeft />
 							</Button>
 						)}
-						<span className="min-w-0 flex-1 truncate px-1.5 text-xs font-medium text-foreground">{t('settings.cron.history.title')}</span>
-					</div>
+						<span className="min-w-0 flex-1 truncate px-1.5 text-sm font-medium">{t('settings.cron.history.title')}</span>
+					</NavigationBarContainer>
 					<div className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-2.5 pb-4">{children}</div>
 				</section>
 			</ResizablePanel>
-		</ResizablePanelGroup>,
-		list
+		</>
 	);
 }
