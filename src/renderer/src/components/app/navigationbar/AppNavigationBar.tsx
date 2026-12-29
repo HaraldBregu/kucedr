@@ -37,7 +37,7 @@ export function AppNavigationBar({
 								onClick={() => window.win.popupMenu()}
 								aria-label={t('navigationBar.applicationMenu', 'Application menu')}
 							>
-								<Menu strokeWidth={1.5} />
+								<Menu />
 							</Button>
 						} />
 						<TooltipContent side="bottom">{t('navigationBar.applicationMenu', 'Application menu')}</TooltipContent>

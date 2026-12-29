@@ -34,7 +34,7 @@ export function Collapse({
 			style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}
 			onClick={onToggle}
 		>
-			<PanelRight className="size-4" strokeWidth={1.8} />
+			<PanelRight className="size-4" />
 		</Button>
 	);
 }

@@ -173,7 +173,7 @@ export function List({
 									setEditing(true);
 								}}
 							>
-								<Plus className="size-4" strokeWidth={1.8} />
+								<Plus className="size-4" />
 							</Button>
 						}
 					/>
@@ -258,7 +258,7 @@ export function List({
 						window.win.showRoute('settings/general');
 					}}
 				>
-					<Settings className="size-4" strokeWidth={1.8} />
+					<Settings className="size-4" />
 					{t('settings.title', 'Settings')}
 				</SidebarMenuButton>
 			</SidebarFooter>

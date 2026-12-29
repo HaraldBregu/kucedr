@@ -78,7 +78,7 @@ export function Window(): ReactElement {
 														localStorage.setItem('bots-window-details', details ? '0' : '1');
 													}}
 												>
-													<PanelRight className="size-4" strokeWidth={1.8} />
+													<PanelRight className="size-4" />
 												</Button>
 											}
 										/>

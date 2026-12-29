@@ -49,7 +49,7 @@ export function WorkspaceTree({ entries, parentPath = '', creating, onCreate, on
 		<ul className="flex min-w-0 flex-col gap-1">
 			{creating?.parentPath === parentPath ? (
 				<li className="flex min-h-8 min-w-0 items-center gap-2 rounded-md px-2.5 text-sm">
-					{creating.kind === 'create-folder' ? <Folder className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.8} /> : <File className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.8} />}
+					{creating.kind === 'create-folder' ? <Folder className="size-4 shrink-0 text-muted-foreground" /> : <File className="size-4 shrink-0 text-muted-foreground" />}
 					<WorkspaceRenameInput name="" busy={renameBusy} onCancel={onCreateCancel} onConfirm={onCreate} />
 				</li>
 			) : null}
@@ -59,7 +59,7 @@ export function WorkspaceTree({ entries, parentPath = '', creating, onCreate, on
 						<div className="flex min-h-8 items-center gap-2 rounded-md px-2.5 text-sm">
 							{entry.type === 'directory' ? <span aria-hidden="true" className="flex size-5 shrink-0 items-center justify-center rounded bg-border/50 text-xs font-medium uppercase text-muted-foreground dark:bg-sidebar-accent/50">{Array.from(entry.name)[0]}</span> : (() => {
 									const Icon = fileIcon(entry.path);
-									return <Icon className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.8} />;
+									return <Icon className="size-4 shrink-0 text-muted-foreground" />;
 								})()}
 							<WorkspaceRenameInput name={entry.name} busy={renameBusy} onCancel={onRenameCancel} onConfirm={onRename} />
 						</div>
@@ -104,8 +104,8 @@ export function WorkspaceTree({ entries, parentPath = '', creating, onCreate, on
 							onEntryContextMenu(entry);
 						}}>
 								{expanded || openDirectories.has(entry.path)
-									? <FolderOpen aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.8} />
-									: <Folder aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.8} />}
+									? <FolderOpen aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+									: <Folder aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />}
 								<span className="truncate" title={entry.path}>{entry.name}</span>
 							</summary>
 							{creating?.parentPath === entry.path || ((expanded || openDirectories.has(entry.path)) && entry.children?.length) ? (
@@ -140,7 +140,7 @@ export function WorkspaceTree({ entries, parentPath = '', creating, onCreate, on
 						>
 							{(() => {
 								const Icon = fileIcon(entry.path);
-								return <Icon className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.8} />;
+								return <Icon className="size-4 shrink-0 text-muted-foreground" />;
 							})()}
 							<span className="truncate">{entry.name}</span>
 						</button>

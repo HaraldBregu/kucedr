@@ -17,7 +17,6 @@ export function ActivityStatus({ status }: { readonly status: CodingActivityStat
 	return (
 		<Icon
 			aria-hidden="true"
-			strokeWidth={1.8}
 			className={cn(
 				'size-4 shrink-0',
 				status === 'running' && 'animate-spin',

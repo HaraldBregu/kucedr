@@ -16,13 +16,13 @@ export function Toggle({ showTitle = false, middleContent }: { showTitle?: boole
 			onClick={() => navigate(-1)}
 			className="size-8 shrink-0 rounded-full text-muted-foreground hover:text-foreground"
 			style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}>
-			<ChevronLeft className="size-4" strokeWidth={1.8} />
+			<ChevronLeft className="size-4" />
 		</Button>
 		<Button type="button" variant="ghost" size="icon" aria-label={t('settings.shortcuts.keys.forward', 'Go forward')} title={t('settings.shortcuts.keys.forward', 'Go forward')}
 			onClick={() => navigate(1)}
 			className="size-8 shrink-0 rounded-full text-muted-foreground hover:text-foreground"
 			style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}>
-			<ChevronRight className="size-4" strokeWidth={1.8} />
+			<ChevronRight className="size-4" />
 		</Button>
 	</>;
 	return (
@@ -34,13 +34,13 @@ export function Toggle({ showTitle = false, middleContent }: { showTitle?: boole
 			title={t('navigationBar.toggleSidebarTitle', 'Toggle Sidebar')} onClick={toggleSidebar}
 			className={`size-8 shrink-0 rounded-full text-muted-foreground hover:text-foreground aria-expanded:bg-transparent aria-expanded:text-muted-foreground aria-expanded:hover:bg-muted aria-expanded:hover:text-foreground dark:aria-expanded:hover:bg-muted/50`}
 			style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}>
-			<PanelLeft className="size-4" strokeWidth={1.8} />
+			<PanelLeft className="size-4" />
 		</Button>
 		<Button type="button" variant="ghost" size="icon" aria-label={t('common.search', 'Search')} title={t('common.search', 'Search')}
 			onClick={openCommandMenu}
 			className="size-8 shrink-0 rounded-full text-muted-foreground hover:text-foreground"
 			style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}>
-			<Search className="size-4" strokeWidth={1.8} />
+			<Search className="size-4" />
 		</Button>
 		</div>
 		{showTitle && <span className="min-w-0 flex-1" />}

@@ -39,7 +39,7 @@ export function Group({
 						return (
 							<SidebarMenuItem key={item.path}>
 								<button type="button" disabled className={cn(SPLIT_ITEM_CLASS, 'h-7 w-full opacity-50')}>
-									<Icon className="size-4.5 shrink-0" strokeWidth={1.8} />
+									<Icon className="size-4.5 shrink-0" />
 									<span>{t(item.sidebarLabelKey ?? item.labelKey)}</span>
 									<Badge variant="outline" className="ml-auto">{t('appLayout.comingSoon', 'Soon')}</Badge>
 								</button>
@@ -60,7 +60,7 @@ export function Group({
 									isActive ? SPLIT_ITEM_ACTIVE_CLASS : 'text-muted-foreground'
 								)}
 							>
-								<Icon className="size-4.5 shrink-0" strokeWidth={1.8} />
+								<Icon className="size-4.5 shrink-0" />
 								<span>{t(item.sidebarLabelKey ?? item.labelKey)}</span>
 								{item.badge && (
 									<Badge variant="outline" className="ml-auto">

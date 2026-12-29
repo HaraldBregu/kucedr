@@ -49,7 +49,7 @@ export function Actions({
 								size="icon"
 								aria-label={label}
 								disabled={!live}
-								className="size-8 rounded-full [&_svg]:stroke-[1.8]"
+								className="size-8 rounded-full"
 								style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}
 								onMouseDown={(event) => event.preventDefault()}
 								onClick={run}

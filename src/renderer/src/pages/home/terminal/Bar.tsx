@@ -24,7 +24,7 @@ export function Bar({ session, live, alone, closable, act }: { readonly session:
 			onClick={() => live?.focus()}
 			onDoubleClick={() => act('maximize')}
 		>
-			<SquareTerminal className="size-3.5 shrink-0" strokeWidth={1.6} />
+			<SquareTerminal className="size-3.5 shrink-0" />
 			<span className="min-w-0 flex-1 truncate">{live && label(live)}</span>
 			{live && <Status live={live} />}
 			<Button type="button" variant="ghost" size="icon-xs" aria-label={size} className="size-5 text-muted-foreground" onClick={() => act('maximize')}>

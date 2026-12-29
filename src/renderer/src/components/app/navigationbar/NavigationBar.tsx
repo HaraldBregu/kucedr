@@ -183,7 +183,7 @@ export const NavigationBar = React.memo(function NavigationBar({
 										onClick={() => window.win?.popupMenu()}
 										className="ml-2 rounded-full dark:hover:bg-accent"
 									>
-										<Menu className="size-4" strokeWidth={1.5} />
+										<Menu className="size-4" />
 									</Button>
 								} />
 								<TooltipContent side="bottom">{t('navigationBar.applicationMenu')}</TooltipContent>

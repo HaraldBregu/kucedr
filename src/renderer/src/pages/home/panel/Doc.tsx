@@ -50,7 +50,7 @@ export function ChatDoc({
 					style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}
 					onClick={onClose}
 				>
-					<X className="size-4" strokeWidth={1.8} />
+					<X className="size-4" />
 				</Button>
 			</div>
 			<WorkspaceViewer

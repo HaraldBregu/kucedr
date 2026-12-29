@@ -911,7 +911,7 @@ export function BotEdit({
 						)}
 						{page && (
 							<>
-								<ChevronRight aria-hidden="true" className="mx-0.5 size-3 shrink-0 text-muted-foreground/60" strokeWidth={1.8} />
+								<ChevronRight aria-hidden="true" className="mx-0.5 size-3 shrink-0 text-muted-foreground/60" />
 								<span aria-current="page" className="min-w-0 truncate px-1.5 font-medium text-foreground">
 									{page === 'task'
 										? t('bots.addTask', 'Add a background task')

@@ -114,7 +114,7 @@ export function PrivacyButton(): React.JSX.Element {
 									className="size-8 rounded-full"
 									aria-label={title}
 								>
-									<ShieldCheck strokeWidth={1.8} />
+									<ShieldCheck />
 								</Button>
 							</PopoverTrigger>
 						}

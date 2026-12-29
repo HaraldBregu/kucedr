@@ -127,7 +127,7 @@ export function Row({
 					}}
 				>
 					{branch && <span className="w-3 shrink-0 font-code text-xs opacity-60">{branch}</span>}
-					<SquareTerminal className="size-3.5 shrink-0" strokeWidth={1.6} />
+					<SquareTerminal className="size-3.5 shrink-0" />
 					<span className="truncate">{name}</span>
 					{place && <span className="min-w-0 shrink-[2] truncate text-xs font-normal opacity-60">{place}</span>}
 				</button>

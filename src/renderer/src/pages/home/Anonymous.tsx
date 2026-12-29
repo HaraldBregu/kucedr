@@ -41,7 +41,7 @@ export function ChatAnonymous({ sessionId, empty }: { readonly sessionId: string
 							});
 						}}
 					>
-						<HatGlasses className="size-4" strokeWidth={1.8} />
+						<HatGlasses className="size-4" />
 					</Toggle>
 				}
 			/>

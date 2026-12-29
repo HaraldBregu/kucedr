@@ -140,7 +140,7 @@ export function ActivityButton(): React.JSX.Element {
 								className="relative size-8 rounded-full"
 								aria-label={title}
 							>
-								<Bell strokeWidth={1.8} />
+								<Bell />
 								{busy && (
 									<span
 										aria-hidden="true"

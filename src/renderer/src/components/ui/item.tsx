@@ -118,7 +118,7 @@ interface ItemIconProps {
 function ItemIcon({ icon: Icon, className }: ItemIconProps): React.JSX.Element {
 	return (
 		<ItemMedia variant="icon" className={className}>
-			<Icon className="size-3" strokeWidth={1.8} />
+			<Icon className="size-3" />
 		</ItemMedia>
 	);
 }

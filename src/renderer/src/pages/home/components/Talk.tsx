@@ -24,7 +24,7 @@ export function Talk({ disabled }: { readonly disabled?: boolean }): React.JSX.E
 						aria-label={label}
 						onClick={() => navigate('/home', { state: { voice: sessionId } })}
 					>
-						<AudioLines className="size-4" strokeWidth={1.8} />
+						<AudioLines className="size-4" />
 					</Button>
 				}
 			/>

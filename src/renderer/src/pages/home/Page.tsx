@@ -661,7 +661,7 @@ function PageContent(): ReactElement {
 	const sourcesPopoverButton = sources && links.length > 0 && !(agent.bot ?? startedBot) ? (
 		<Popover open={sourcesPopover} onOpenChange={setSourcesPopover}>
 			<Tooltip>
-				<TooltipTrigger render={<PopoverTrigger asChild><Button type="button" variant="ghost" size="sm" className="h-8 gap-1 rounded-full px-2 text-xs tabular-nums dark:hover:bg-accent" aria-label={t('chat.sources.title')}><Link className="size-4" strokeWidth={1.8} />{links.length}</Button></PopoverTrigger>} />
+				<TooltipTrigger render={<PopoverTrigger asChild><Button type="button" variant="ghost" size="sm" className="h-8 gap-1 rounded-full px-2 text-xs tabular-nums dark:hover:bg-accent" aria-label={t('chat.sources.title')}><Link className="size-4" />{links.length}</Button></PopoverTrigger>} />
 				<TooltipContent side="bottom">{t('chat.sources.title')}</TooltipContent>
 			</Tooltip>
 			<PopoverContent align="end" className="flex max-h-[min(70vh,36rem)] w-80 flex-col border-0 bg-transparent p-0 shadow-lg">
@@ -674,7 +674,7 @@ function PageContent(): ReactElement {
 			{sources && !browserCovers && codingSessions.length > 0 && (agent.bot ?? startedBot) ? (
 				<Popover>
 					<Tooltip>
-						<TooltipTrigger render={<PopoverTrigger asChild><Button type="button" variant="ghost" size="icon" className="size-8 rounded-full dark:hover:bg-accent" aria-label={t('chat.coding.title')}><SquareTerminal className="size-4" strokeWidth={1.8} /></Button></PopoverTrigger>} />
+						<TooltipTrigger render={<PopoverTrigger asChild><Button type="button" variant="ghost" size="icon" className="size-8 rounded-full dark:hover:bg-accent" aria-label={t('chat.coding.title')}><SquareTerminal className="size-4" /></Button></PopoverTrigger>} />
 						<TooltipContent side="bottom">{t('chat.coding.title')}</TooltipContent>
 					</Tooltip>
 					<PopoverContent align="end" className="flex max-h-[min(70vh,36rem)] w-80 flex-col border-0 bg-transparent p-0 shadow-lg">
@@ -753,7 +753,7 @@ function PageContent(): ReactElement {
 												aria-label={t('browserPane.show', 'Show browser')}
 												onClick={() => setBrowserHidden(false)}
 											>
-												<Globe className="size-4" strokeWidth={1.8} />
+												<Globe className="size-4" />
 											</Button>
 										}
 									/>

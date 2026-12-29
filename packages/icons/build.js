@@ -36,7 +36,7 @@ const js = [
   `import { createElement, forwardRef } from 'react';`,
   ``,
   `export function createIcon(name, nodes) {`,
-  `  const Icon = forwardRef(({ size = 24, color = 'currentColor', strokeWidth = 2, absoluteStrokeWidth, className, children, ...rest }, ref) =>`,
+  `  const Icon = forwardRef(({ size = 24, color = 'currentColor', strokeWidth = 0.5, absoluteStrokeWidth, className, children, ...rest }, ref) =>`,
   `    createElement('svg', {`,
   `      ref, xmlns: 'http://www.w3.org/2000/svg', width: size, height: size, viewBox: '0 0 24 24',`,
   `      fill: 'none', stroke: color, strokeLinecap: 'round', strokeLinejoin: 'round',`,

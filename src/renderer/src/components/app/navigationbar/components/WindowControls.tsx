@@ -24,7 +24,7 @@ export function WindowControls({ isMaximized }: WindowControlsProps) {
 						className={btnBase}
 						aria-label={t('navigationBar.minimize')}
 					>
-						<Minus className="h-[13px] w-[13px]" strokeWidth={1.5} />
+						<Minus className="h-[13px] w-[13px]" />
 					</button>
 				} />
 				<TooltipContent side="bottom">{t('navigationBar.minimize')}</TooltipContent>
@@ -40,9 +40,9 @@ export function WindowControls({ isMaximized }: WindowControlsProps) {
 							aria-label={maximizeLabel}
 						>
 							{isMaximized ? (
-								<Copy className="h-[11px] w-[11px]" strokeWidth={1.5} />
+								<Copy className="h-[11px] w-[11px]" />
 							) : (
-								<Square className="h-[11px] w-[11px]" strokeWidth={1.5} />
+								<Square className="h-[11px] w-[11px]" />
 							)}
 						</button>
 					} />
@@ -58,7 +58,7 @@ export function WindowControls({ isMaximized }: WindowControlsProps) {
 						className="flex items-center justify-center h-full w-[46px] text-foreground hover:bg-[#e81123] hover:text-white active:bg-[#c42b1c] active:text-white transition-colors duration-100"
 						aria-label={t('navigationBar.close')}
 					>
-						<X className="h-[13px] w-[13px]" strokeWidth={1.5} />
+						<X className="h-[13px] w-[13px]" />
 					</button>
 				} />
 				<TooltipContent side="bottom">{t('navigationBar.close')}</TooltipContent>
