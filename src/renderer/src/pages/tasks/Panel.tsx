@@ -16,13 +16,13 @@ export function TasksPanel({
 	list,
 	picked,
 	session,
-	onOpen,
+	onLinks,
 }: {
 	readonly list: HTMLDivElement | null;
 	readonly picked: string;
 	readonly session: string | undefined;
-	// Opens a document or link of a session in the editor or browser on the right.
-	readonly onOpen: (link: ChatLink) => void;
+	// Told the documents and links of the open session, for its details container.
+	readonly onLinks: (sessionId: string, links: readonly ChatLink[]) => void;
 }): ReactElement | null {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
@@ -96,7 +96,7 @@ export function TasksPanel({
 					}
 				>
 					{session ? (
-						<TaskSession key={`${session}:${selected.running}`} sessionId={session} onOpen={onOpen} />
+						<TaskSession key={`${session}:${selected.running}`} sessionId={session} onLinks={onLinks} />
 					) : (
 						<TaskSessions task={selected} onOpen={(id) => navigate(`/tasks/${selected.id}/${id}`)} />
 					)}

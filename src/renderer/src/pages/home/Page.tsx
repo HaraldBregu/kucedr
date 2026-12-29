@@ -76,6 +76,7 @@ import { usePanelHidden } from './panel/hidden';
 import { ChatPanel } from './panel/Panel';
 import { ChatDoc } from './panel/Doc';
 import { TasksPanel } from '@/pages/tasks/Panel';
+import { TaskLinks } from '@/pages/tasks/Links';
 import { ChannelsPanel } from '@/pages/channels/Panel';
 import { useStartedBot } from './bots/current';
 import { ChatAnonymous } from './Anonymous';
@@ -654,12 +655,16 @@ function PageContent(): ReactElement {
 	const chatPanel = usePanelHidden(shellFull || browserOpen);
 	const panelShown = !pageOpen && !browserCovers && mainChat && links.length > 0;
 	const panelOpen = panelShown && !chatPanel.hidden;
+	// The documents and links of the open task session, shown in a details container as the chat sidebar shows a chat's.
+	const [taskLinks, setTaskLinks] = useState<{ readonly session: string; readonly links: readonly ChatLink[] }>();
+	const showTaskLinks = useCallback((session: string, links: readonly ChatLink[]): void => setTaskLinks({ session, links }), []);
+	const taskLinksShown = !browserCovers && Boolean(taskRoute?.sessionId) && taskLinks?.session === taskRoute?.sessionId && Boolean(taskLinks?.links.length);
 	const docShown = !browserCovers && doc?.chat === docKey && (taskPage || (!pageOpen && !(agent.bot ?? startedBot) && !showEmptyConversation));
 	const browserHere = browserOpen && (!pageOpen || taskPage);
 	const browserSide = browserHere && !browserCovers;
 	const panelIds = useMemo(
-		() => ['home-chat', ...(panelOpen ? ['home-chat-panel'] : []), ...(docShown ? ['home-chat-doc'] : []), ...(browserSide ? ['home-browser'] : [])],
-		[panelOpen, docShown, browserSide]
+		() => ['home-chat', ...(panelOpen ? ['home-chat-panel'] : []), ...(taskLinksShown ? ['home-task-links'] : []), ...(docShown ? ['home-chat-doc'] : []), ...(browserSide ? ['home-browser'] : [])],
+		[panelOpen, taskLinksShown, docShown, browserSide]
 	);
 	const browserLayout = useDefaultLayout({ id: 'home-browser', onlySaveAfterUserInteractions: true, panelIds });
 	const sourcesPopoverButton = sources && links.length > 0 && !(agent.bot ?? startedBot) ? (
@@ -865,7 +870,7 @@ function PageContent(): ReactElement {
 					list={historyList}
 					picked={taskRoute.taskId}
 					session={taskRoute.sessionId}
-					onOpen={openPanelLink}
+					onLinks={showTaskLinks}
 				/>
 			)}
 			{channelRoute?.channelId && (
@@ -888,6 +893,7 @@ function PageContent(): ReactElement {
 					onOpen={openPanelLink}
 				/>
 			)}
+			{taskLinksShown && taskLinks && <TaskLinks key={taskLinks.session} links={taskLinks.links} onOpen={openPanelLink} />}
 			{docShown && doc && (
 				<ChatDoc file={doc.file} onOpen={(file) => setDoc({ chat: docKey, file })} onClose={() => setDoc(undefined)} />
 			)}
