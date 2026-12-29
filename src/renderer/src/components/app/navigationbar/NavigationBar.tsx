@@ -236,12 +236,13 @@ export const NavigationBar = React.memo(function NavigationBar({
 				<div
 					className={`z-10 mr-3 ${actionGroupClassName}`}
 				>
-					{!isTasks && <PrivacyButton />}
+					{!isTasks && !page && <PrivacyButton />}
 					{rightContent && (
 						<div className="flex h-full items-center">
 							{rightContent}
 						</div>
 					)}
+					{!isTasks && page && <PrivacyButton />}
 					<ActivityButton />
 					{endContent}
 				</div>
