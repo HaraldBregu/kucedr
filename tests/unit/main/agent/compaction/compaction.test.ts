@@ -126,6 +126,19 @@ describe('compacting a chat by hand', () => {
 		await expect(compact()).rejects.toThrow(/model/i);
 	});
 
+	it.each([
+		['a local chat on its own model when the one picked is hosted', 'http://127.0.0.1:11434', 'https://api.example', 'small'],
+		['a local chat on the one picked when that is local too', 'http://127.0.0.1:11434', 'http://localhost:1234', 'cheap'],
+		['a hosted chat on the one picked', 'https://api.example', 'https://other.example', 'cheap'],
+	])('summarises %s', async (_name, own, picked, used) => {
+		mockProvider.mockImplementation((provider: string) => ({ id: provider, apiKey: '', baseURL: provider === 'test' ? own : picked }));
+		setCompactModel({ providerId: 'other', modelId: 'cheap', options: {} });
+		store(talk(10));
+		await compact();
+		expect(requests.map((request) => request.model)).toEqual([used]);
+		setCompactModel({ providerId: '', modelId: '', options: {} });
+	});
+
 	it('leaves the attachments it keeps out of the transcript', async () => {
 		const state = createSessionState();
 		init(state, config, { task: 'chat', message: 'Look', sessionId: id, files: [{ type: 'image', name: 'a.png', mimeType: 'image/png', bytes: 5, base64: 'MTIzNDU=' }] } as never);

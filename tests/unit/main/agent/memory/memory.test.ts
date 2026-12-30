@@ -1,4 +1,6 @@
 import { fingerprint } from '../../../../../src/main/memory/fingerprint';
+import { parseMemories } from '../../../../../src/main/memory/parse';
+import { retireMemories } from '../../../../../src/main/memory/retire';
 import { Memory } from '../../../../../src/main/memory/service';
 import type { MemoryDependencies, MemoryState, SourceSession } from '../../../../../src/main/memory/types';
 
@@ -301,6 +303,56 @@ it('serializes manual edits and forgets IDs or matching content while retaining 
  expect(h.markdown()).not.toContain('schedule');
  expect(h.markdown()).toContain('- retained');
  await expect(h.memory.forget(records[0].id)).resolves.toEqual({ removed: 0, facts: [] });
+});
+
+describe('a record that replaced others', () => {
+	const id = (fact: string): string => parseMemories(`- ${fact}`)[0].id;
+	const store = retireMemories(
+		'## Facts\n- Lives in Rome.\n- Lives in Milan.\n- Lives in Turin.\n- Has a cat.\n- Has a dog.\n## Plans\n- Visits Rome in May.\n',
+		new Map([
+			[id('Lives in Rome.'), `superseded:${id('Lives in Milan.')}`],
+			[id('Lives in Milan.'), `superseded:${id('Lives in Turin.')}`],
+			[id('Has a cat.'), `superseded:${id('Has a dog.')}`],
+			[id('Visits Rome in May.'), `superseded:${id('Lives in Turin.')}`],
+		])
+	);
+	const start = async () => {
+		const h = setup();
+		h.setMarkdown(store);
+		await h.dependencies.writeCopy(store);
+		return h;
+	};
+	const facts = (markdown: string): string[] => parseMemories(markdown).map((entry) => entry.fact);
+	const others = ['Has a cat.', 'Has a dog.', 'Visits Rome in May.'];
+
+	it('takes them with it when it is deleted, also from the copy, but nothing of another section', async () => {
+		const h = await start();
+		await expect(h.memory.forget(id('Lives in Turin.'))).resolves.toEqual({ removed: 1, facts: ['Lives in Turin.'] });
+		expect(facts(h.markdown())).toEqual(others);
+		expect(facts(await h.dependencies.readCopy())).toEqual(others);
+	});
+
+	it('still does after it was edited', async () => {
+		const h = await start();
+		await h.memory.update(id('Lives in Turin.'), 'Lives in Genoa.');
+		expect(facts(h.markdown())).toEqual(['Lives in Rome.', 'Lives in Milan.', 'Lives in Genoa.', ...others]);
+		await h.memory.forget('Genoa');
+		expect(facts(h.markdown())).toEqual(others);
+	});
+
+	it('does when the memory model removes it', async () => {
+		const h = await start();
+		h.infer.mockResolvedValueOnce(JSON.stringify({ add: [], remove: [id('Lives in Turin.')] }));
+		await h.memory.refresh();
+		expect(facts(h.markdown())).toEqual(others);
+		expect(facts(await h.dependencies.readCopy())).toEqual(others);
+	});
+
+	it('leaves the rest when only an older one is deleted', async () => {
+		const h = await start();
+		await h.memory.forget(id('Lives in Rome.'));
+		expect(facts(h.markdown())).toEqual(['Lives in Milan.', 'Lives in Turin.', ...others]);
+	});
 });
 
 it('leaves processing checkpoints intact when a manual edit cannot be written', async () => {

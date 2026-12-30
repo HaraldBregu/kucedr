@@ -19,7 +19,13 @@ import { scheduleListener } from '../../../../src/main/bots/listeners/schedule';
 import { botStore } from '../../../../src/main/bots/store';
 import { emit } from '../../../../src/main/events/emit';
 import { hooks, runners } from '../../../../src/main/tasks/tasks_hook_state';
+import { settingsLocation } from '../../../../src/main/shared/settings_location';
+import { getVault, setVault } from '../../../../src/main/vault/state';
 import { createWorkspace } from '../../../../src/main/workspaces/create';
+import { setWorkspaceRoute } from '../../../../src/main/workspaces/route';
+import { workspaceScope } from '../../../../src/main/workspaces/scope';
+import { setSealed } from '../../../../src/main/workspaces/seal';
+import { withinWorkspace } from '../../../../src/main/workspaces/within';
 
 const root = process.env.KUCEDR_E2E_DATA_ROOT;
 const NOW = new Date(2026, 5, 10, 8, 30);
@@ -326,6 +332,59 @@ describe('a web page', () => {
 		page('https://example.com/other');
 		await pass(1);
 		expect(run).not.toHaveBeenCalled();
+	});
+
+	it('is kept encrypted, also where the copy was plain before, and is still compared', async () => {
+		const copy = path.join(folder, 'data', 'memory', 'bots', 'one', 'pages', 'watch.json');
+		fs.mkdirSync(path.dirname(copy), { recursive: true });
+		fs.writeFileSync(copy, JSON.stringify({ url: URL_, text: 'One' }));
+		fs.mkdirSync(path.join(root!, 'settings'), { recursive: true });
+		setVault(true);
+		try {
+			reads('Two');
+			page();
+			await pass(1);
+			expect(run).toHaveBeenCalledTimes(1);
+			expect(getVault().enabled).toBe(true);
+			expect(fs.readFileSync(copy, 'latin1')).not.toMatch(/Two|example\.com/u);
+			await pass(5);
+			expect(mockFetch).toHaveBeenCalledTimes(2);
+			expect(run).toHaveBeenCalledTimes(1);
+		} finally {
+			setVault(false);
+		}
+	});
+
+	it.each(['tor', 'proxy', 'vpn'] as const)('is not read while its workspace connects through %s, and goes on from its copy after that', async (route) => {
+		const warned = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+		fs.mkdirSync(settingsLocation(), { recursive: true });
+		reads('One');
+		page();
+		await pass(1);
+		setWorkspaceRoute('default', route);
+		reads('Two');
+		await pass(10);
+		expect(mockFetch).toHaveBeenCalledTimes(1);
+		expect(warned).toHaveBeenCalledWith('[Bot]', expect.stringContaining(`${URL_} is not read`));
+		setWorkspaceRoute('default', 'direct');
+		await pass(5);
+		expect(run).toHaveBeenCalledTimes(1);
+	});
+
+	it('is looked at outside the sealed case that watches it, so no look is kept as evidence', async () => {
+		fs.mkdirSync(path.join(folder, 'case'));
+		const { id } = createWorkspace(path.join(folder, 'case'));
+		setSealed(id, true);
+		const inside: unknown[] = [];
+		mockFetch.mockImplementation(async () => {
+			inside.push(workspaceScope.getStore()?.id);
+			return JSON.stringify({ text: 'One' });
+		});
+		await withinWorkspace(id, async () => {
+			listen(bot([task({ kind: 'page', url: URL_, minutes: 5 })], { workspace: id }));
+			await pass(6);
+		});
+		expect(inside).toEqual([undefined, undefined]);
 	});
 
 	it('is not read while the network is down or the task is gone', async () => {

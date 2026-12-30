@@ -260,6 +260,17 @@ describe('changing saved logins', () => {
 		expect(secret(passwords, second.id)).toBe('two');
 	});
 
+	it('leaves a deleted login in no copy of the store, and still brings it back', () => {
+		const passwords = start();
+		for (const name of ['ann', 'bob', 'cara']) passwords.saveLogin('https://example.com', name, Buffer.from(name));
+		expect(fs.readFileSync(`${store()}.bak`, 'utf8')).toContain('bob');
+		passwords.deleteLogin(passwords.listLogins().find(({ username }) => username === 'bob')!.id);
+		for (const file of fs.readdirSync(folder)) expect(fs.readFileSync(path.join(folder, file), 'utf8')).not.toContain('bob');
+		expect(passwords.listLogins().map(({ username }) => username).sort()).toEqual(['ann', 'cara']);
+		passwords.restoreLogin();
+		expect(passwords.listLogins().map(({ username }) => username).sort()).toEqual(['ann', 'bob', 'cara']);
+	});
+
 	it('does not bring a login back in another workspace', () => {
 		jest.isolateModules(() => {
 			const here = attach(folder, 'default');

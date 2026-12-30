@@ -11,6 +11,7 @@ import { moveDraft } from '../../../src/renderer/src/pages/home/draft/move';
 import { readDraft } from '../../../src/renderer/src/pages/home/draft/read';
 import { saveDraft } from '../../../src/renderer/src/pages/home/draft/save';
 import { active } from '../../../src/renderer/src/spaces/active';
+import { forgetSpace } from '../../../src/renderer/src/spaces/forget';
 
 const DAY = 24 * 60 * 60 * 1000;
 const holdPromptFiles = jest.fn();
@@ -110,6 +111,29 @@ it('tells the app which files drafts still need, those of every workspace', () =
 	expect(holdPromptFiles).toHaveBeenLastCalledWith({ a: ['/files/one.txt'] }, {});
 	forgetDraft('a', 'default');
 	expect(holdPromptFiles).toHaveBeenLastCalledWith({}, {});
+});
+
+it('takes the drafts of chats kept from a deleted workspace to Personal, their files too, and no others', () => {
+	saveDraft('mine', 'In Personal');
+	active.id = 'work';
+	for (const id of ['kept', 'gone']) {
+		saveDraft(id, `For ${id}`);
+		saveDraftAttachments(id, [file(`${id}.txt`)]);
+	}
+	active.id = 'default';
+	forgetSpace('work', ['kept']);
+	expect(['mine', 'kept', 'gone'].map((id) => readDraft(id))).toEqual(['In Personal', 'For kept', '']);
+	expect(names('kept')).toEqual(['kept.txt']);
+	expect(onDisk()).not.toMatch(/@work|For gone|gone\.txt/);
+	expect(holdPromptFiles).toHaveBeenLastCalledWith({ kept: ['/files/kept.txt'] }, {});
+});
+
+it.each(['{broken', 'null', '[]'])('deletes a workspace whose stored drafts are damaged: %s', (value) => {
+	saveDraft('mine', 'In Personal');
+	for (const key of [DRAFTS_STORAGE_KEY, DRAFT_STORAGE_KEY]) localStorage.setItem(`${key}@work`, value);
+	forgetSpace('work', ['kept']);
+	expect(readDraft('mine')).toBe('In Personal');
+	expect(onDisk()).not.toContain('@work');
 });
 
 it('forgets only the chat that is deleted', () => {

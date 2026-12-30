@@ -1,10 +1,17 @@
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { BrowserWindow, dialog, ipcMain, session, shell } from 'electron';
+import { paneTabs, type BrowserTab } from '../../../../src/main/agent/tools/web/browser/pane';
 import { infoFile } from '../../../../src/main/agent/session/session_info_file';
+import { loadNotes } from '../../../../src/main/bots/board/load';
+import { saveNotes } from '../../../../src/main/bots/board/save';
 import { botStore } from '../../../../src/main/bots/store';
+import { saveTabs } from '../../../../src/main/browser/snapshot';
+import { visit } from '../../../../src/main/browser/visit';
 import { logCase } from '../../../../src/main/case/log';
+import { board, emit } from '../../../../src/main/events';
+import { readEvents } from '../../../../src/main/events/read';
 import { WorkspacesIpc } from '../../../../src/main/ipc/workspaces';
 import { memories } from '../../../../src/main/memory/all';
 import { dropMemory } from '../../../../src/main/memory/drop';
@@ -12,9 +19,11 @@ import { memoryFor } from '../../../../src/main/memory/for';
 import { boundWorkspaces } from '../../../../src/main/workspaces/bound';
 import { createWorkspace } from '../../../../src/main/workspaces/create';
 import { excludedFolders } from '../../../../src/main/workspaces/excluded';
+import { workspacesFile } from '../../../../src/main/workspaces/file';
 import { listWorkspaces } from '../../../../src/main/workspaces/list';
 import { readWorkspaces } from '../../../../src/main/workspaces/read';
 import { resolveWorkspace } from '../../../../src/main/workspaces/resolve';
+import { workspaceScope } from '../../../../src/main/workspaces/scope';
 import { setSealed } from '../../../../src/main/workspaces/seal';
 import { AgentChannels, WorkspacesChannels } from '../../../../src/shared/ipc_channels_definitions';
 import { DEFAULT_WORKSPACE, type WorkspaceInfo } from '../../../../src/shared/workspaces_types';
@@ -122,7 +131,7 @@ it('deletes a workspace without touching its folder and moves its chats to Perso
 	saveChat(CHAT, id);
 	botStore().set('bots', [{ id: 'ada', name: 'Ada', workspace: id }, { id: 'bob', name: 'Bob' }] as never);
 	mkdirSync(resolveWorkspace(id).browser, { recursive: true });
-	await expect(call(WorkspacesChannels.contents, id)).resolves.toEqual({ chats: [{ id: CHAT, title: 'Invoices', archived: false }], tasks: [], browser: true, case: false });
+	await expect(call(WorkspacesChannels.contents, id)).resolves.toEqual({ chats: [{ id: CHAT, title: 'Invoices', archived: false }], tasks: [], bots: ['Ada'], browser: true, case: false });
 	await call(WorkspacesChannels.remove, id, false);
 	expect(moveSession).toHaveBeenCalledWith(CHAT, DEFAULT_WORKSPACE);
 	expect(chats.deleteSession).not.toHaveBeenCalled();
@@ -132,6 +141,53 @@ it('deletes a workspace without touching its folder and moves its chats to Perso
 	expect(readdirSync(at('shop', 'docs'))).toEqual(['work.txt']);
 	expect(existsSync(path.join(at('data'), 'browser', id))).toBe(false);
 	expect(readdirSync(at('partition'))).toEqual(['kucedr-removed']);
+});
+
+it('leaves no name, note or event of a deleted workspace behind', async () => {
+	const { id } = createWorkspace(at('shop'));
+	const other = createWorkspace(at('other'));
+	const note = { from: 'main' as const, text: 'Look at it.', at: '2026-01-01T00:00:00.000Z', bots: [], chain: [], reads: {} };
+	saveNotes([{ ...note, id: 'theirs', workspace: id }, { ...note, id: 'ours', workspace: other.id }]);
+	for (const [source, workspaceId] of [['task/theirs', id], ['task/ours', other.id]]) {
+		emit('task.started', source, { workspaceId });
+		emit('task.finished', source, { workspaceId, name: source, durationMs: 1 });
+	}
+	await call(WorkspacesChannels.remove, id, false);
+	for (const file of [workspacesFile(), `${workspacesFile()}.bak`]) {
+		expect(readFileSync(file, 'utf8')).toContain(other.id);
+		expect(readFileSync(file, 'utf8')).not.toContain(id);
+	}
+	expect(loadNotes().map((entry) => entry.id)).toEqual(['ours']);
+	expect(readEvents().map((entry) => entry.source)).toEqual(['task/ours', 'task/ours']);
+	expect([...board().keys()]).toEqual(['task/ours']);
+});
+
+it('is not undone by a visit or a tab list that still waits to be saved', async () => {
+	const { id } = createWorkspace(at('shop'));
+	const workspace = resolveWorkspace(id);
+	const contents = {
+		isDestroyed: () => false,
+		close: jest.fn(),
+		getURL: () => 'https://shop.example/',
+		navigationHistory: { getAllEntries: () => [{ url: 'https://shop.example/', title: 'Shop' }], getActiveIndex: () => 0 },
+	};
+	jest.useFakeTimers({ advanceTimers: true, doNotFake: ['nextTick', 'queueMicrotask', 'setImmediate'] });
+	try {
+		mkdirSync(workspace.browser, { recursive: true });
+		paneTabs.set('tab', { id: 'tab', chat: CHAT, position: 0, order: 0, route: 'direct', workspace, view: { webContents: contents } } as unknown as BrowserTab);
+		saveTabs();
+		jest.advanceTimersByTime(5_000);
+		expect(readdirSync(workspace.browser)).toContain('tabs.json');
+		workspaceScope.run(workspace, () => visit('https://shop.example/'));
+		await call(WorkspacesChannels.remove, id, false);
+		saveTabs();
+		jest.advanceTimersByTime(120_000);
+		expect(paneTabs.size).toBe(0);
+		expect(existsSync(workspace.browser)).toBe(false);
+	} finally {
+		paneTabs.clear();
+		jest.useRealTimers();
+	}
 });
 
 it('deletes the chats of a workspace only when asked to', async () => {

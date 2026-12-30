@@ -428,6 +428,7 @@ describe('the agent channels', () => {
 			chats.listSessions.mockReturnValue([]);
 			chats.has.mockReturnValue(true);
 			chats.send.mockResolvedValue('reply');
+			for (const gone of [chats.clearMessages, chats.deleteSession]) gone.mockResolvedValue(undefined);
 		}
 		broadcast = jest.fn();
 		sendTo = jest.fn();
@@ -561,6 +562,15 @@ describe('the agent channels', () => {
 		expect(agent.pinSession).toHaveBeenCalledWith(SESSION, false);
 		expect(team.deleteSession).toHaveBeenCalledWith(chat);
 		expect(agent.deleteSession).not.toHaveBeenCalled();
+	});
+
+	it('clear a chat together with what is kept of it outside its own folder', async () => {
+		const transcript = path.join(data, 'memory', `${SESSION}.md`);
+		fs.mkdirSync(path.dirname(transcript), { recursive: true });
+		fs.writeFileSync(transcript, 'My illness');
+		await call(AgentChannels.clearMessages, SESSION);
+		expect(agent.clearMessages.mock.calls).toEqual([[SESSION]]);
+		expect(fs.existsSync(transcript)).toBe(false);
 	});
 
 	describe('for the model of a chat', () => {

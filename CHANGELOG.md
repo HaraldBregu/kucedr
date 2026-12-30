@@ -81,12 +81,6 @@ Changes since 1.3.0 (2026-12-21). On Windows, the Update button of 1.3.0 cannot 
 
 ### Changed
 
-- The browser asks before it fills a saved login or address into a frame, a part of the page that can come from another site. The question names the site of the frame and that of the page.
-- `/share` in the chat of a bot on Pi asks before it puts the session on GitHub as a secret gist.
-- Uninstalling a plugin also stops its channels and MCP servers, switches those channels off and unlinks everyone from them, and deletes the keys saved for its scripts. The chats stay.
-- A backup no longer holds the settings files that can contain keys: those of MCP servers, of plugins and of Settings › Coding. The next complete backup removes them from the bucket, and after a restore on another computer you set these up again.
-- Settings › Cloud and the page of the Backup S3 script warn whenever no backup passphrase is saved, also with data encryption off, that files are stored readable for anyone who can open the bucket.
-- Moving a bot out of a sealed case asks first, and says that its chats and what it remembers from the case go with it.
 - Bots no longer have a type. Each has a model, and a coding agent or a terminal is chosen for a chat, not for the bot. The bots you made as Harness or Terminal answer on their model from now on, in their old chats too, unless you pick the coding agent there again; the terminals they have stay terminals. Permissions, plan mode and the other settings of a coding agent are set in the chat as well.
 - Kucedr takes far less of your processor and memory. While it waits for a reply or a command runs it takes about a tenth of the processor time it did, while it writes a reply about a third, and a command left running in the background costs next to nothing. It needs about half the memory, and with many chats that no longer grows while it waits. For this a reply appears in 15 small steps a second and spinners move 8 times a second, and code gets its colours once the model pauses.
 - The assistant and bots on a model ask before they read a file or list a folder outside the workspace and the folders you trust. In 1.3.0 only files that may hold passwords or keys asked. A background task cannot ask and is refused there, so trust the folders it needs in Settings › Permissions. On macOS and Linux their commands no longer see the rest of your home folder and of connected drives, apart from the folders of programming tools.
@@ -136,7 +130,7 @@ Changes since 1.3.0 (2026-12-21). On Windows, the Update button of 1.3.0 cannot 
 - An MCP tool you always allow asks again when its server changes what the tool does or takes.
 - Local MCP servers get the PATH of your terminal, so `node`, `npx` and other programs are found when Kucedr is opened from the Finder or the Dock. No other variable of your terminal reaches them.
 - The assistant reads your local MCP servers in `~/.kucedr/mcp/servers` without asking, and a command can run one there to test it. It still cannot change them, and the app's own MCP settings stay closed.
-- Uninstalling a plugin also removes its provider key and its sign-in and closes its app windows.
+- Uninstalling a plugin also removes its provider key, its sign-in and the keys saved for its scripts, closes its app windows, and stops its channels and MCP servers. Those channels are switched off and everyone is unlinked from them; the chats stay.
 - A built-in skill or MCP server keeps its name: one of the same name from an installed plugin is not used.
 - Killing a terminal in which a command still runs asks first, and so do closing a bot's pane while its agent works and pasting several lines into a shell that would run each of them at once.
 - While a terminal has the keyboard, the keys it shares with the app are the terminal's: Cmd+D splits it and Cmd+K clears it on a Mac, and on Windows and Linux Ctrl with a letter goes to the program that runs. The terminal has the keyboard when it opens, and the chat gets it back when the terminal hides.
@@ -168,9 +162,20 @@ Changes since 1.3.0 (2026-12-21). On Windows, the Update button of 1.3.0 cannot 
 - A chat on OpenCode that asks first or plans does not work in a folder that has OpenCode plugins of its own, and says so, because OpenCode runs them without asking.
 - A chat on OpenCode with no model picked offers no effort, since OpenCode takes one only together with a model.
 - Retry and Regenerate ask you first whenever more goes than that reply, such as the answer to a bot's result that came after it, and say what happens. They leave the chat alone, and show you what is new, when it changes while they ask, when it holds a message from another window that this one has not shown yet, or when a bot's result waits there for its turn.
+- The browser asks before it fills a saved login or address into a frame, a part of the page that can come from another site. The question names the site of the frame and that of the page.
+- `/share` in the chat of a bot on Pi asks before it puts the session on GitHub as a secret gist.
+- A backup no longer holds the settings files that can contain keys: those of MCP servers, of plugins and of Settings › Coding. The next complete backup removes them from the bucket, and after a restore on another computer you set these up again.
+- Settings › Cloud and the page of the Backup S3 script warn whenever no backup passphrase is saved, also with data encryption off, that files are stored readable for anyone who can open the bucket.
+- Moving a bot out of a sealed case asks first, and says that its chats and what it remembers from the case go with it.
+- Leaving a remote vector database in Settings › Knowledge asks first and says that the text already copied there stays until you purge it.
+- The dialog that deletes a workspace names the bots that go with it.
 
 ### Fixed
 
+- Clearing a chat also removes the commands that ended in it from Activity, with their saved output. One that still runs stays, so you can stop it.
+- Deleting a memory also deletes the older entries under Retired that it had replaced.
+- Unsent messages of chats that move to Personal when their workspace is deleted move there with them. They were lost from view.
+- A list of earlier commands that cannot be read is no longer written over. A damaged one is set aside, and one that cannot be decrypted now is read again later.
 - Disconnecting a coding agent removes its saved API key also when the agent cannot sign out, for example because its program is not installed. When Codex cannot sign out, Kucedr says so.
 - Removing a search key in Settings also deletes the copy that version 1.2 had kept.
 - A place you blocked in Settings › Permissions stays blocked when you rename or move it, or a folder above it, in Files. The block stayed on the old path, and the assistant could read the folder at its new one.
@@ -399,6 +404,16 @@ Changes since 1.3.0 (2026-12-21). On Windows, the Update button of 1.3.0 cannot 
 
 ### Security
 
+- Activity shows the coding sessions and commands of a sealed case only while that case is open, and Stop all ends only what is shown.
+- A chat moved into a sealed case takes its text out of the shared memory's folder and its entries out of the event log. Its commands and coding sessions move with it.
+- The replies of background tasks are no longer written to the event log, where they stayed after the chat was deleted.
+- Deleting a workspace also removes its entries in the event log, its name in the backup copy of the workspace list and what the window kept for it. Its browsing history can no longer come back from a visit that was still to be saved.
+- Deleting a saved login also deletes it from the backup copy of your passwords.
+- The message a bot is working on is no longer written to its settings file, which is not encrypted.
+- Text from outside in a chat, such as the body of a web request or the report of another bot, is no longer kept for memory. Only what the assistant or the bot says about it is.
+- A chat on a local model is no longer summarised by an online model chosen for compaction. Its own model does it.
+- Switching encryption on or off also covers browser files and a list of coding sessions that were set aside as damaged, and copies left over beside them.
+- When the knowledge index gets another name, the text kept under the old one is deleted with the next run. When no files are left, the copy in the remote vector database is deleted too.
 - The browser's suggestions for logins and addresses take a click only after the list has stood in plain sight in one place for a moment, so a page can no longer cover or move it to make you pick something unseen.
 - A command in the sandbox connects only to the address Kucedr checked, so a site's name can no longer be switched to this computer or your network in between. If you start Kucedr with `HTTP_PROXY` or `HTTPS_PROXY`, that proxy still looks up the names itself.
 - Approval cards of coding agents show what a call really touches: the file for a change of a file, and for Codex also the folders, the site and the other access it asks for. Codex gets no access that its card cannot name.

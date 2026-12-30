@@ -491,6 +491,18 @@ describe('a chat that runs on a coding agent', () => {
 		expect(turns).toHaveLength(4);
 	});
 
+	it('goes on in the workspace its chat was moved to, as what that chat started does', async () => {
+		const { run, sessions, coder, folder, open } = setup();
+		await run('One');
+		await sessions.start('chat-1', { folder: folder('b'), task: 'Two', workspaceId: 'w' });
+		await sessions.start('chat-2', { folder: folder('c'), task: 'Three', workspaceId: 'w' });
+		sessions.moveChat('chat-1', 'elsewhere');
+		for (const of of [sessions, open()])
+			expect(Object.fromEntries(of.activity().sessions.map(({ task, workspaceId }) => [task, workspaceId]))).toEqual({ One: 'elsewhere', Two: 'elsewhere', Three: 'w' });
+		expect((await run('Four', { workspaceId: 'elsewhere' })).projectId).toBe('project');
+		expect(coder.deleteSession).not.toHaveBeenCalled();
+	});
+
 	it('works beside another session in its folder and holds the folder from none', async () => {
 		const { ask, sessions, folder, turns, status } = setup();
 		await sessions.start('chat', { folder: folder('a'), task: 'one', workspaceId: 'w' });

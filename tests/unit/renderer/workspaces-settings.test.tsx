@@ -17,6 +17,7 @@ const contents = {
 		{ id: 'c2', title: '', archived: true },
 	],
 	tasks: ['Morning mail'],
+	bots: ['Ada', 'Bob'],
 	browser: true,
 	case: false,
 };
@@ -69,7 +70,8 @@ beforeEach(() => {
 	for (const call of Object.values(calls)) call.mockReset().mockResolvedValue(undefined);
 	calls.contents.mockResolvedValue(contents);
 	calls.remove.mockResolvedValue(null);
-	Object.assign(window, { workspaces: calls });
+	localStorage.clear();
+	Object.assign(window, { workspaces: calls, agent: { holdPromptFiles: jest.fn() } });
 });
 
 describe('deleting a workspace', () => {
@@ -79,6 +81,7 @@ describe('deleting a workspace', () => {
 		expect(dialog).toHaveTextContent('BudgetUntitled chat · archived');
 		expect(dialog).toHaveTextContent('They will be moved to Personal.');
 		expect(dialog).toHaveTextContent('1 scheduled task: Morning mail');
+		expect(dialog).toHaveTextContent('2 bots, with their notes on the white board: Ada, Bob');
 		expect(dialog).toHaveTextContent('Browser tabs, history, passwords, bookmarks and sign-ins');
 		const confirm = within(dialog).getByRole('button', { name: 'Delete workspace' });
 		await user.type(within(dialog).getByLabelText('Type Work to confirm.'), 'work{Enter}');
@@ -98,6 +101,23 @@ describe('deleting a workspace', () => {
 		expect(dialog).toHaveTextContent("They will be deleted and can't be recovered.");
 		await user.type(within(dialog).getByLabelText('Type Work to confirm.'), 'Work{Enter}');
 		expect(calls.remove.mock.calls).toEqual([['w1', true]]);
+	});
+
+	it.each([
+		[false, { p: { text: 'Mine', at: 1 }, c1: { text: 'Unsent', at: 2 } }],
+		[true, { p: { text: 'Mine', at: 1 } }],
+	])('takes what the window kept of it along, but not what is unsent in chats that stay (chats deleted: %s)', async (deleteChats, drafts) => {
+		localStorage.setItem('kucedr-prompt-drafts', JSON.stringify({ p: { text: 'Mine', at: 1 } }));
+		localStorage.setItem('kucedr-prompt-drafts@w1', JSON.stringify({ c1: { text: 'Unsent', at: 2 }, never: { text: 'Never sent', at: 3 } }));
+		localStorage.setItem('chat-session-id@w1', 'c1');
+		localStorage.setItem('chat-session-id@w10', 'other');
+		const user = show('/settings/workspaces/w1', personal, work);
+		const dialog = await askDelete(user);
+		if (deleteChats) await user.click(within(dialog).getByRole('checkbox'));
+		await user.type(within(dialog).getByLabelText('Type Work to confirm.'), 'Work{Enter}');
+		await waitFor(() => expect(screen.getByTestId('place')).toHaveTextContent(/workspaces$/));
+		expect(JSON.parse(localStorage.getItem('kucedr-prompt-drafts')!)).toEqual(drafts);
+		expect(Object.keys(localStorage).filter((key) => key.includes('@'))).toEqual(['chat-session-id@w10']);
 	});
 
 	it('offers the evidence of a sealed case first', async () => {

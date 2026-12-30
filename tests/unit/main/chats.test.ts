@@ -13,13 +13,28 @@ jest.mock('../../../src/main/providers/restrict', () => ({ restrictProviderPermi
 import { Agent } from '../../../src/main/agent/agent';
 import { setDefaultModel } from '../../../src/main/agent/agent_store';
 import type { ExecSandbox } from '../../../src/main/agent/sandbox';
+import { registry } from '../../../src/main/agent/tools/core/process';
+import { infoFile } from '../../../src/main/agent/session/session_info_file';
 import { pendingBots } from '../../../src/main/agent/session/session_pending_bots';
 import type { RunSignal, RuntimeInput, SessionState } from '../../../src/main/agent/types';
+import { loadNotes } from '../../../src/main/bots/board/load';
+import { saveNotes } from '../../../src/main/bots/board/save';
 import { createBot } from '../../../src/main/bots/create';
 import { BotHarness } from '../../../src/main/bots/harness';
+import { noteSession } from '../../../src/main/bots/handoff';
+import { botMemory } from '../../../src/main/bots/memory';
+import { botNotes } from '../../../src/main/bots/notes';
+import { sessionBot } from '../../../src/main/bots/session';
 import { EveryChat } from '../../../src/main/chats';
+import { board, emit } from '../../../src/main/events';
+import { memories } from '../../../src/main/memory/all';
+import { dropMemory } from '../../../src/main/memory/drop';
+import { memoryFor } from '../../../src/main/memory/for';
+import { finishRun, forgetRuns, listRuns, startRun } from '../../../src/main/runs';
 import { setProvider } from '../../../src/main/settings_store';
 import { resolveWorkspace } from '../../../src/main/workspaces/resolve';
+import { setSealed } from '../../../src/main/workspaces/seal';
+import { sealedWorkspace } from '../../../src/main/workspaces/sealed';
 import { withinWorkspace } from '../../../src/main/workspaces/within';
 import { writeWorkspaces } from '../../../src/main/workspaces/write';
 
@@ -123,6 +138,106 @@ it('deletes a chat of the main agent or of a bot, in whichever workspace it is, 
 	await chats.deleteSession(own.session);
 	expect([main, own, kept].map(({ session }) => folder(session))).toEqual([false, false, true]);
 	expect(chats.listSessions().map(({ id }) => id)).toEqual([kept.session]);
+});
+
+describe('what is kept of a chat outside its own folder', () => {
+	const command = (id: string, chatId: string, running = false, workspaceId = PROJECT): void => {
+		startRun({ id, command: 'npm test', workdir: root, workspaceId, chatId, source: 'interactive', startedAt: new Date().toISOString() }, { stop: jest.fn(), output: () => 'passed' });
+		if (running) registry.register({ id, scope: { ownerId: 'main', source: 'interactive', sessionId: chatId }, exited: false, child: { kill: jest.fn() } } as never);
+		else finishRun(id, 0, null);
+	};
+	const commands = (): string[] => listRuns().map(({ id, workspaceId }) => `${id} in ${workspaceId}`).sort();
+	const ended = async (kind: 'main' | 'bot'): Promise<string> => {
+		const { session, done } = await start(kind, 1, PROJECT);
+		turnIn(session).end();
+		await done;
+		return session;
+	};
+	const transcripts = (session: string): string[] => {
+		const bot = sessionBot(sessions, session)?.id;
+		return [resolveWorkspace(PROJECT), sealedWorkspace(PROJECT)].map((workspace) => path.join((bot ? botMemory(workspace, bot) : workspace).memory, `${session}.md`));
+	};
+	const write = (files: string[]): void => {
+		for (const file of files) {
+			fs.mkdirSync(path.dirname(file), { recursive: true });
+			fs.writeFileSync(file, 'What was said.');
+		}
+	};
+
+	beforeEach(() => {
+		agent = new Agent({ reset: jest.fn() } as unknown as ExecSandbox, memoryFor, undefined);
+		bots = new BotHarness(agent, memoryFor);
+		agent.staff = bots;
+		chats = new EveryChat(agent, bots);
+	});
+	afterEach(async () => {
+		for (const { id, chatId } of listRuns()) {
+			registry.remove(id);
+			forgetRuns(chatId);
+		}
+		for (const place of [...memories.keys()]) await dropMemory(place);
+	});
+
+	it.each([
+		['main', 'deleteSession'],
+		['main', 'clearMessages'],
+		['bot', 'deleteSession'],
+		['bot', 'clearMessages'],
+	] as const)('goes with it (a chat of %s, %s)', async (kind, way) => {
+		const session = await ended(kind);
+		const other = await ended(kind);
+		const [gone, kept] = [transcripts(session), transcripts(other)];
+		write([...gone, ...kept]);
+		saveNotes([session, other].map((chat) => ({ id: chat, workspace: PROJECT, from: 'main', text: 'Look.', at: '', bots: ['x'], chain: [], reads: { x: { state: 'done', session: chat, report: 'It is Rossi.', at: '' } } })));
+		for (const chat of [session, other]) {
+			emit('bot.finished', 'bot/x', { bot: 'x', session: chat, workspaceId: PROJECT, chain: [], durationMs: 1, report: 'It is Rossi.' });
+			command(`over-${chat}`, chat);
+		}
+		await withinWorkspace(PROJECT, () => chats[way](session));
+		expect([...gone, ...kept].map((file) => fs.existsSync(file))).toEqual([false, false, true, true]);
+		expect(loadNotes().map(({ reads }) => reads.x.report)).toEqual([undefined, 'It is Rossi.']);
+		const told = [...board().values()].map(({ chatId }) => chatId);
+		expect(told).toContain(other);
+		expect(told).not.toContain(session);
+		expect(commands()).toEqual([`over-${other} in ${PROJECT}`]);
+	});
+
+	it('leaves a command that still runs to be stopped when the chat is cleared', async () => {
+		const session = await ended('main');
+		command('over', session);
+		command('live', session, true);
+		await withinWorkspace(PROJECT, () => chats.clearMessages(session));
+		expect(commands()).toEqual([`live in ${PROJECT}`]);
+		await withinWorkspace(PROJECT, () => chats.deleteSession(session));
+		expect(commands()).toEqual([]);
+	});
+
+	it.each(['into', 'out of'])('leaves the memory it leaves, and its commands go along, when it moves %s a sealed case', async (way) => {
+		setSealed(PROJECT, true);
+		const [from, to] = way === 'into' ? ['default', PROJECT] : [PROJECT, 'default'];
+		const { session, done } = await start('main', 1, from);
+		turnIn(session).end();
+		await done;
+		const [shared, sealed] = [resolveWorkspace('default'), resolveWorkspace(PROJECT)].map(({ memory }) => path.join(memory, `${session}.md`));
+		write([shared, sealed]);
+		command('over', session, false, from);
+		await withinWorkspace(from, () => chats.of(session).moveSession(session, to));
+		expect([shared, sealed].map((file) => fs.existsSync(file))).toEqual(way === 'into' ? [false, true] : [true, false]);
+		expect(commands()).toEqual([`over in ${to}`]);
+		expect([...board().values()].some(({ chatId }) => chatId === session)).toBe(way === 'out of');
+	});
+
+	it('takes the line of a cleared terminal chat out of the notes of its bot', async () => {
+		const [session, other] = [await ended('bot'), await ended('bot')];
+		const owner = sessionBot(sessions, session)!;
+		const info = infoFile(sessions, session);
+		fs.writeFileSync(info, JSON.stringify({ ...JSON.parse(fs.readFileSync(info, 'utf8')), terminal: { program: 'claude' } }));
+		for (const chat of [session, other]) noteSession(botNotes(owner), chat, { program: 'claude', asked: 'Fix it.', reply: 'Fixed.', closed: true });
+		await withinWorkspace(PROJECT, () => chats.clearMessages(session));
+		const notes = fs.readFileSync(path.join(botNotes(owner), 'sessions.md'), 'utf8');
+		expect(notes).toContain(other);
+		expect(notes).not.toContain(session);
+	});
 });
 
 it('tells the bot side of a deleted chat, so work it handed on wakes nobody', async () => {

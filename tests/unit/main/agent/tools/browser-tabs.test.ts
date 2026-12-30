@@ -128,6 +128,11 @@ describe('history', () => {
 		['a private tab', () => open('https://a.example/', { route: 'private' })],
 		['a Tor tab', () => open('https://a.example/', { route: 'tor' })],
 		['a page the assistant opens', () => (acting.set('chat', 1), open('https://a.example/', { owner: 'run' }))],
+		['a tab that was just closed', () => {
+			const tab = createTab('chat');
+			closeTab(tab);
+			contents(tab).emit('did-navigate', {}, 'https://a.example/', 200);
+		}],
 		['a chat that leaves no trace', () => (pendingAnonymous.add('quiet'), open('https://a.example/', { chat: 'quiet', route: 'direct' }))],
 	])('does not keep the pages of %s', (_name, visit) => {
 		visit();

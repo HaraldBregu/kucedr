@@ -2,17 +2,20 @@ import { appendFileSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSy
 import os from 'node:os';
 import path from 'node:path';
 import type * as Events from '../../../../src/main/events';
+import type { forgetEvents as ForgetEvents } from '../../../../src/main/events/forget';
 import type { readEvents as ReadEvents } from '../../../../src/main/events/read';
 
 const root = process.env.KUCEDR_E2E_DATA_ROOT;
 let folder: string;
 let events: typeof Events;
 let readEvents: typeof ReadEvents;
+let forgetEvents: typeof ForgetEvents;
 const file = (): string => path.join(folder, 'logs', 'events', 'events.jsonl');
 const open = async (): Promise<void> => {
 	jest.resetModules();
 	events = await import('../../../../src/main/events');
 	({ readEvents } = await import('../../../../src/main/events/read'));
+	({ forgetEvents } = await import('../../../../src/main/events/forget'));
 };
 
 beforeEach(async () => {
@@ -40,15 +43,47 @@ it('shows what was still at work when the app closed as failed after the next st
 	if (process.platform !== 'win32') expect(statSync(file()).mode & 0o077).toBe(0);
 });
 
-it('keeps the log from growing without end and keeps the newest', () => {
+it('keeps the log from growing without end and keeps the newest, in a new file put in its place', () => {
 	events.emit('script.started', 'script/first', { workspaceId: 'default', chatId: 'chat' });
 	const [first] = readFileSync(file(), 'utf8').split('\n');
 	appendFileSync(file(), `${Array.from({ length: 6_000 }, (_, index) => first.replace('script/first', `script/${index}`)).join('\n')}\n`);
+	const before = statSync(file(), { bigint: true }).ino;
 	events.emit('script.started', 'script/last', { workspaceId: 'default', chatId: 'chat' });
+	expect(statSync(file(), { bigint: true }).ino).not.toBe(before);
 	const kept = readEvents().map((event) => event.source);
 	expect(kept).toHaveLength(2_001);
 	expect(kept[0]).toBe('script/4000');
 	expect(kept.at(-1)).toBe('script/last');
+});
+
+it.each(['chat', 'shop'])('forgets what it keeps of %s, but what still runs only once it ended', async (id) => {
+	const bot = (session: string, workspaceId: string): void => events.emit('bot.finished', 'bot/ada', { bot: 'ada', session, workspaceId, chain: [], durationMs: 1, report: `Reply in ${session}.` });
+	for (const [name, chatId, workspaceId] of [['theirs', 'chat', 'shop'], ['open', 'chat', 'shop'], ['ours', 'other', 'default']]) {
+		events.emit('script.started', `script/${name}`, { workspaceId, chatId });
+		events.emit('task.started', `task/${name}`, { workspaceId, originChatId: chatId });
+		bot(chatId, workspaceId);
+	}
+	for (const name of ['theirs', 'ours']) {
+		events.emit('script.exited', `script/${name}`, { durationMs: 1, exitCode: 0 });
+		events.emit('task.finished', `task/${name}`, { durationMs: 1 });
+	}
+	appendFileSync(file(), 'half a line\n');
+	forgetEvents(id);
+	expect(readFileSync(file(), 'utf8')).not.toMatch(/"chat"|"shop"|Reply in chat/);
+	expect(readFileSync(file(), 'utf8')).toContain('half a line\n');
+	const names = (): string[] => [...events.board().values()].map((entry) => `${entry.kind} ${entry.kind === 'bot' ? entry.chatId : entry.id}`).sort();
+	expect(names()).toEqual(['bot other', 'script open', 'script ours', 'task open', 'task ours']);
+	await open();
+	expect(names()).toEqual(['bot other', 'script ours', 'task ours']);
+});
+
+it('keeps the reply of a task out of the log and hands it on', () => {
+	const listener = jest.fn();
+	events.eventListeners.add(listener);
+	events.emit('task.finished', 'task/a', { workspaceId: 'default', durationMs: 1, report: 'The case is about Rossi.' });
+	expect(listener).toHaveBeenCalledWith(expect.objectContaining({ payload: expect.objectContaining({ report: 'The case is about Rossi.' }) }));
+	expect(readEvents()).toHaveLength(1);
+	expect(readFileSync(file(), 'utf8')).not.toContain('Rossi');
 });
 
 it('hears of an event wherever it listens', () => {

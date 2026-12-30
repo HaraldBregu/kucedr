@@ -193,6 +193,18 @@ describe('what bots ended with', () => {
 		await waitFor(() => expect(dot()).toBeInTheDocument());
 	});
 
+	it('is read again when the list is opened, as deleted chats go without a word', async () => {
+		board.mockResolvedValue([ended]);
+		const user = userEvent.setup();
+		show();
+		await waitFor(() => expect(dot()).toBeInTheDocument());
+		board.mockResolvedValue([]);
+		await user.click(bell());
+		await screen.findByRole('heading', { name: 'Activity' });
+		await waitFor(() => expect(dot()).not.toBeInTheDocument());
+		expect(screen.queryByText('Nothing changed.')).not.toBeInTheDocument();
+	});
+
 	it('stays seen after the window opens again', async () => {
 		localStorage.setItem('activity-seen-at', '2026-12-29T09:30:00.000Z');
 		board.mockResolvedValue([ended]);
@@ -218,6 +230,29 @@ describe('what bots ended with', () => {
 		expect(screen.queryByText('Secret')).not.toBeInTheDocument();
 		expect(screen.queryByText('The witness is Rossi.')).not.toBeInTheDocument();
 	});
+});
+
+it('shows and stops the work of a sealed or a deleted workspace only where it belongs', async () => {
+	const run = { id: 'run-1', command: 'npm test', workdir: '/work/site', chatId: 'chat-1', source: 'interactive', startedAt: '2026-12-29T10:00:00.000Z', state: 'running' };
+	coder.activity.mockResolvedValue({
+		sessions: [
+			{ ...session, workspaceId: 'work' },
+			{ ...session, id: 'code-2', task: 'Read the witness file', workspaceId: 'case' },
+			{ ...session, id: 'code-3', task: 'Left over', workspaceId: 'deleted' },
+		],
+		approvals: [],
+	});
+	scripts.runs.mockResolvedValue([
+		{ ...run, workspaceId: 'work' },
+		{ ...run, id: 'run-2', command: 'grep Rossi', workspaceId: 'case' },
+		{ ...run, id: 'run-3', command: 'ls old', workspaceId: 'deleted' },
+	]);
+	const user = await open();
+	expect(await screen.findByText('Fix the login page')).toBeInTheDocument();
+	expect(screen.getByText('npm test')).toBeInTheDocument();
+	for (const hidden of ['Read the witness file', 'Left over', 'grep Rossi', 'ls old']) expect(screen.queryByText(hidden)).not.toBeInTheDocument();
+	await user.click(screen.getByRole('button', { name: 'Stop all' }));
+	expect(coder.stopActivity.mock.calls).toEqual([['code-1']]);
 });
 
 describe('opening the chat of some work', () => {

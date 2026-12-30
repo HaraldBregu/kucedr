@@ -547,6 +547,8 @@ test('the last words typed in a workspace file are saved when the window reloads
 	const editor = page.getByRole('textbox', { name: 'Markdown preview editor' });
 	await expect(editor).toHaveText('Before');
 	await editor.click();
+	// The editor sets its selection once more 20 ms after it gets the focus, over any that came before.
+	await page.waitForTimeout(100);
 	await page.keyboard.press(process.platform === 'darwin' ? 'Meta+ArrowDown' : 'Control+End');
 	await page.keyboard.type(' and after');
 	await expect(editor).toHaveText('Before and after');
@@ -840,6 +842,8 @@ test('Markdown editor offers selection formatting and searchable slash commands'
 	const editor = page.getByRole('textbox', { name: 'Markdown preview editor' });
 	await expect(editor).toHaveText('Hello world');
 	await editor.click();
+	// The editor sets its selection once more 20 ms after it gets the focus, over any that came before.
+	await page.waitForTimeout(100);
 	await page.keyboard.press('Home');
 	await page.keyboard.press('Shift+ArrowRight');
 	await page.keyboard.press('Shift+ArrowRight');

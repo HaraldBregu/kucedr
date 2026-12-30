@@ -343,6 +343,7 @@ describe('a chat and its workspace', () => {
 			expect(agent.listSessions()).toMatchObject([{ id: sessionId, title: 'Traveller' }]);
 			expect(texts(sessionId)).toEqual(['Take me along', 'Done.']);
 		});
+		expect(coding.activity().sessions.map(({ id, workspaceId }) => [id, workspaceId])).toEqual([[sessionId, PROJECT]]);
 	});
 
 	it('is not moved from another workspace, nor to one that is gone', async () => {
