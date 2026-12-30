@@ -26,7 +26,7 @@ import type {
 	PermissionsView,
 } from '../main/agent/permissions/permissions_types';
 import type { ChatHarness } from '../shared/coding_types';
-import { optionalStringList, optionalTrimmedString } from './normalize';
+import { optionalPath, optionalStringList, optionalTrimmedString } from './normalize';
 
 function isModelReasoningEffort(value: unknown): value is ModelReasoningEffort {
 	return MODEL_REASONING_EFFORTS.includes(value as ModelReasoningEffort);
@@ -270,12 +270,12 @@ export const agent: AgentApi = {
 		return typedOn(AgentChannels.workspaceChanged, callback);
 	},
 	readWorkspaceFile: (filePath: string, workspaceId?: string): Promise<string> => {
-		const normalizedFilePath = optionalTrimmedString(filePath);
+		const normalizedFilePath = optionalPath(filePath);
 		if (!normalizedFilePath) throw new Error('Invalid workspace file path.');
 		return typedInvokeUnwrap(AgentChannels.readWorkspaceFile, normalizedFilePath, workspaceId);
 	},
 	readPromptFile: (filePath: string): Promise<Uint8Array> => {
-		const normalizedFilePath = optionalTrimmedString(filePath);
+		const normalizedFilePath = optionalPath(filePath);
 		if (!normalizedFilePath) throw new Error('Invalid prompt file path.');
 		return typedInvokeUnwrap(AgentChannels.readPromptFile, normalizedFilePath);
 	},
@@ -284,24 +284,24 @@ export const agent: AgentApi = {
 	dropPromptFile: (filePath) => typedInvokeUnwrap(AgentChannels.dropPromptFile, filePath),
 	holdPromptFiles: (drafts, anonymous) => typedSend(AgentChannels.holdPromptFiles, drafts, anonymous),
 	readWorkspaceAsset: (filePath) => {
-		const normalizedFilePath = optionalTrimmedString(filePath);
+		const normalizedFilePath = optionalPath(filePath);
 		if (!normalizedFilePath) throw new Error('Invalid workspace file path.');
 		return typedInvokeUnwrap(AgentChannels.readWorkspaceAsset, normalizedFilePath);
 	},
 	writeWorkspaceFile: (filePath, content, workspaceId) => {
-		const normalizedFilePath = optionalTrimmedString(filePath);
+		const normalizedFilePath = optionalPath(filePath);
 		if (!normalizedFilePath) throw new Error('Invalid workspace file path.');
 		if (typeof content !== 'string') throw new Error('Invalid workspace file content.');
 		return typedInvokeUnwrap(AgentChannels.writeWorkspaceFile, normalizedFilePath, content, workspaceId);
 	},
 	writeWorkspaceMarkdown: (filePath, content) => {
-		const normalizedFilePath = optionalTrimmedString(filePath);
+		const normalizedFilePath = optionalPath(filePath);
 		if (!normalizedFilePath) throw new Error('Invalid workspace file path.');
 		if (typeof content !== 'string') throw new Error('Invalid workspace file content.');
 		return typedInvokeUnwrap(AgentChannels.writeWorkspaceMarkdown, normalizedFilePath, content);
 	},
 	importWorkspaceAsset: (documentPath, name, data) => {
-		const normalizedDocumentPath = optionalTrimmedString(documentPath);
+		const normalizedDocumentPath = optionalPath(documentPath);
 		if (!normalizedDocumentPath) throw new Error('Invalid workspace file path.');
 		const normalizedName = optionalTrimmedString(name);
 		if (!normalizedName) throw new Error('Invalid workspace file name.');
@@ -309,7 +309,7 @@ export const agent: AgentApi = {
 		return typedInvokeUnwrap(AgentChannels.importWorkspaceAsset, normalizedDocumentPath, normalizedName, data);
 	},
 	cleanWorkspaceAssets: (documentPath) => {
-		const normalizedDocumentPath = optionalTrimmedString(documentPath);
+		const normalizedDocumentPath = optionalPath(documentPath);
 		if (!normalizedDocumentPath) throw new Error('Invalid workspace file path.');
 		return typedInvokeUnwrap(AgentChannels.cleanWorkspaceAssets, normalizedDocumentPath);
 	},
@@ -317,15 +317,15 @@ export const agent: AgentApi = {
 		if (typeof parentPath !== 'string') throw new Error('Invalid workspace parent path.');
 		const normalizedName = optionalTrimmedString(name);
 		if (!normalizedName) throw new Error('Invalid workspace file name.');
-		return typedInvokeUnwrap(AgentChannels.createWorkspaceFile, parentPath.trim(), normalizedName);
+		return typedInvokeUnwrap(AgentChannels.createWorkspaceFile, parentPath, normalizedName);
 	},
 	duplicateWorkspaceFile: (filePath) => {
-		const normalizedFilePath = optionalTrimmedString(filePath);
+		const normalizedFilePath = optionalPath(filePath);
 		if (!normalizedFilePath) throw new Error('Invalid workspace file path.');
 		return typedInvokeUnwrap(AgentChannels.duplicateWorkspaceFile, normalizedFilePath);
 	},
 	archiveWorkspaceEntry: (entryPath, action) => {
-		const normalizedEntryPath = optionalTrimmedString(entryPath);
+		const normalizedEntryPath = optionalPath(entryPath);
 		if (!normalizedEntryPath) throw new Error('Invalid workspace file path.');
 		if (action !== 'compress' && action !== 'extract' && action !== 'export-downloads' && action !== 'export-choose')
 			throw new Error('Invalid workspace archive action.');
@@ -337,19 +337,19 @@ export const agent: AgentApi = {
 		if (!normalizedName) throw new Error('Invalid workspace folder name.');
 		return typedInvokeUnwrap(
 			AgentChannels.createWorkspaceDirectory,
-			parentPath.trim(),
+			parentPath,
 			normalizedName
 		);
 	},
 	importWorkspaceEntries: (destinationDirectoryPath, sourcePaths) =>
-		typedInvokeUnwrap(AgentChannels.importWorkspaceEntries, destinationDirectoryPath.trim(), sourcePaths),
+		typedInvokeUnwrap(AgentChannels.importWorkspaceEntries, destinationDirectoryPath, sourcePaths),
 	transferWorkspaceEntry: (sourcePath, workspaceId, mode, collision) => {
-		const normalizedSourcePath = optionalTrimmedString(sourcePath);
+		const normalizedSourcePath = optionalPath(sourcePath);
 		if (!normalizedSourcePath) throw new Error('Invalid workspace source path.');
 		return typedInvokeUnwrap(AgentChannels.transferWorkspaceEntry, normalizedSourcePath, workspaceId, mode, collision);
 	},
 	moveWorkspaceEntry: (sourcePath, destinationDirectoryPath) => {
-		const normalizedSourcePath = optionalTrimmedString(sourcePath);
+		const normalizedSourcePath = optionalPath(sourcePath);
 		if (!normalizedSourcePath) throw new Error('Invalid workspace source path.');
 		if (typeof destinationDirectoryPath !== 'string') {
 			throw new Error('Invalid workspace destination path.');
@@ -357,11 +357,11 @@ export const agent: AgentApi = {
 		return typedInvokeUnwrap(
 			AgentChannels.moveWorkspaceEntry,
 			normalizedSourcePath,
-			destinationDirectoryPath.trim()
+			destinationDirectoryPath
 		);
 	},
 	renameWorkspaceEntry: (sourcePath, name) => {
-		const normalizedSourcePath = optionalTrimmedString(sourcePath);
+		const normalizedSourcePath = optionalPath(sourcePath);
 		if (!normalizedSourcePath) throw new Error('Invalid workspace source path.');
 		const normalizedName = optionalTrimmedString(name);
 		if (!normalizedName) throw new Error('Invalid workspace entry name.');
@@ -372,17 +372,17 @@ export const agent: AgentApi = {
 		);
 	},
 	revealWorkspaceEntry: (entryPath) => {
-		const normalizedEntryPath = optionalTrimmedString(entryPath);
+		const normalizedEntryPath = optionalPath(entryPath);
 		if (!normalizedEntryPath) throw new Error('Invalid workspace entry path.');
 		return typedInvokeUnwrap(AgentChannels.revealWorkspaceEntry, normalizedEntryPath);
 	},
 	deleteWorkspaceFile: (filePath) => {
-		const normalizedFilePath = optionalTrimmedString(filePath);
+		const normalizedFilePath = optionalPath(filePath);
 		if (!normalizedFilePath) throw new Error('Invalid workspace file path.');
 		return typedInvokeUnwrap(AgentChannels.deleteWorkspaceFile, normalizedFilePath);
 	},
 	deleteWorkspaceDirectory: (directoryPath) => {
-		const normalizedDirectoryPath = optionalTrimmedString(directoryPath);
+		const normalizedDirectoryPath = optionalPath(directoryPath);
 		if (!normalizedDirectoryPath) throw new Error('Invalid workspace folder path.');
 		return typedInvokeUnwrap(AgentChannels.deleteWorkspaceDirectory, normalizedDirectoryPath);
 	},

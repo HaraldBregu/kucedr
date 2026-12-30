@@ -245,6 +245,11 @@ function optionalTrimmedString(value: unknown): string | undefined {
 	return trimmed || undefined;
 }
 
+// A file is named by its path to the last character: a name may start or end with a space.
+function optionalPath(value: unknown): string | undefined {
+	return typeof value === 'string' && value ? value : undefined;
+}
+
 function toToolModelKind(value: unknown): AgentToolModelKind {
 	if (value === 'image' || value === 'audio' || value === 'video') {
 		return value;
@@ -1053,7 +1058,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			wrapAgentHandler(
 				workspaceAccess,
 				async (filePath: unknown, workspaceId: unknown): Promise<string> => {
-					const normalizedFilePath = optionalTrimmedString(filePath);
+					const normalizedFilePath = optionalPath(filePath);
 					if (!normalizedFilePath) throw new Error('Invalid workspace file path.');
 					return withinWorkspace(optionalTrimmedString(workspaceId) ?? currentWorkspace().id, () =>
 						readWorkspaceTextFile(workspacePath(agent.config), normalizedFilePath)
@@ -1134,7 +1139,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			wrapAgentHandler(
 				workspaceAccess,
 				async (filePath: unknown): Promise<WorkspaceAsset> => {
-					const normalizedFilePath = optionalTrimmedString(filePath);
+					const normalizedFilePath = optionalPath(filePath);
 					if (!normalizedFilePath) throw new Error('Invalid workspace file path.');
 					return readWorkspaceAsset(workspacePath(agent.config), normalizedFilePath);
 				},
@@ -1147,7 +1152,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			wrapAgentHandler(
 				workspaceAccess,
 				async (filePath: unknown, content: unknown, workspaceId: unknown): Promise<void> => {
-					const normalizedFilePath = optionalTrimmedString(filePath);
+					const normalizedFilePath = optionalPath(filePath);
 					if (!normalizedFilePath) throw new Error('Invalid workspace file path.');
 					if (typeof content !== 'string') throw new Error('Invalid workspace file content.');
 					await withinWorkspace(optionalTrimmedString(workspaceId) ?? currentWorkspace().id, () =>
@@ -1163,7 +1168,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			wrapAgentHandler(
 				workspaceAccess,
 				async (filePath: unknown, content: unknown): Promise<void> => {
-					const normalizedFilePath = optionalTrimmedString(filePath);
+					const normalizedFilePath = optionalPath(filePath);
 					if (!normalizedFilePath) throw new Error('Invalid workspace file path.');
 					if (typeof content !== 'string') throw new Error('Invalid workspace file content.');
 					await writeWorkspaceMarkdown(workspacePath(agent.config), normalizedFilePath, content);
@@ -1177,7 +1182,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			wrapAgentHandler(
 				workspaceAccess,
 				async (documentPath: unknown, name: unknown, data: unknown): Promise<string> => {
-					const normalizedDocumentPath = optionalTrimmedString(documentPath);
+					const normalizedDocumentPath = optionalPath(documentPath);
 					if (!normalizedDocumentPath) throw new Error('Invalid workspace file path.');
 					const normalizedName = optionalTrimmedString(name);
 					if (!normalizedName) throw new Error('Invalid workspace file name.');
@@ -1198,7 +1203,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			wrapAgentHandler(
 				workspaceAccess,
 				async (documentPath: unknown): Promise<number> => {
-					const normalizedDocumentPath = optionalTrimmedString(documentPath);
+					const normalizedDocumentPath = optionalPath(documentPath);
 					if (!normalizedDocumentPath) throw new Error('Invalid workspace file path.');
 					return cleanWorkspaceAssets(
 						workspacePath(agent.config),
@@ -1220,7 +1225,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 					if (!normalizedName) throw new Error('Invalid workspace file name.');
 					return createWorkspaceEntry(
 						workspacePath(agent.config),
-						parentPath.trim(),
+						parentPath,
 						normalizedName,
 						'file'
 					);
@@ -1239,7 +1244,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 					if (!normalizedName) throw new Error('Invalid workspace folder name.');
 					return createWorkspaceEntry(
 						workspacePath(agent.config),
-						parentPath.trim(),
+						parentPath,
 						normalizedName,
 						'directory'
 					);
@@ -1253,7 +1258,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			wrapAgentHandler(
 				workspaceAccess,
 				async (filePath: unknown): Promise<string> => {
-					const normalizedFilePath = optionalTrimmedString(filePath);
+					const normalizedFilePath = optionalPath(filePath);
 					if (!normalizedFilePath) throw new Error('Invalid workspace file path.');
 					return duplicateWorkspaceFile(workspacePath(agent.config), normalizedFilePath);
 				},
@@ -1266,7 +1271,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			wrapAgentHandler(
 				workspaceAccess,
 				async (entryPath: unknown, action: unknown): Promise<string> => {
-					const normalizedEntryPath = optionalTrimmedString(entryPath);
+					const normalizedEntryPath = optionalPath(entryPath);
 					if (!normalizedEntryPath) throw new Error('Invalid workspace file path.');
 					const { archiveWorkspaceEntry } = await import('./archive');
 					if (action === 'export-downloads' || action === 'export-choose') {
@@ -1310,7 +1315,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 						}
 						return copyIntoWorkspace(
 							workspacePath(agent.config),
-							destinationDirectoryPath.trim(),
+							destinationDirectoryPath,
 							sourcePaths
 						);
 					}
@@ -1324,7 +1329,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 					if (result.canceled) return [];
 					return copyIntoWorkspace(
 						workspacePath(agent.config),
-						destinationDirectoryPath.trim(),
+						destinationDirectoryPath,
 						result.filePaths
 					);
 				},
@@ -1337,7 +1342,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			wrapAgentHandler(
 				workspaceAccess,
 				async (sourcePath: unknown, workspaceId: unknown, mode: unknown, collision?: unknown): Promise<'done' | 'exists'> => {
-					const normalizedSourcePath = optionalTrimmedString(sourcePath);
+					const normalizedSourcePath = optionalPath(sourcePath);
 					if (!normalizedSourcePath) throw new Error('Invalid workspace source path.');
 					if (mode !== 'move' && mode !== 'copy') throw new Error('Invalid workspace transfer mode.');
 					if (collision !== undefined && collision !== 'keep' && collision !== 'replace') {
@@ -1357,7 +1362,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			wrapAgentHandler(
 				workspaceAccess,
 				async (sourcePath: unknown, destinationDirectoryPath: unknown): Promise<string> => {
-					const normalizedSourcePath = optionalTrimmedString(sourcePath);
+					const normalizedSourcePath = optionalPath(sourcePath);
 					if (!normalizedSourcePath) throw new Error('Invalid workspace source path.');
 					if (typeof destinationDirectoryPath !== 'string') {
 						throw new Error('Invalid workspace destination path.');
@@ -1365,7 +1370,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 					return moveWorkspaceEntry(
 						workspacePath(agent.config),
 						normalizedSourcePath,
-						destinationDirectoryPath.trim()
+						destinationDirectoryPath
 					);
 				},
 				AgentChannels.moveWorkspaceEntry
@@ -1377,7 +1382,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			wrapAgentHandler(
 				workspaceAccess,
 				async (filePath: unknown): Promise<void> => {
-					const normalizedFilePath = optionalTrimmedString(filePath);
+					const normalizedFilePath = optionalPath(filePath);
 					if (!normalizedFilePath) throw new Error('Invalid workspace file path.');
 					await deleteWorkspaceFile(workspacePath(agent.config), normalizedFilePath);
 				},
@@ -1390,7 +1395,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			wrapAgentHandler(
 				workspaceAccess,
 				async (sourcePath: unknown, name: unknown): Promise<string> => {
-					const normalizedSourcePath = optionalTrimmedString(sourcePath);
+					const normalizedSourcePath = optionalPath(sourcePath);
 					if (!normalizedSourcePath) throw new Error('Invalid workspace source path.');
 					const normalizedName = optionalTrimmedString(name);
 					if (!normalizedName) throw new Error('Invalid workspace entry name.');
@@ -1409,7 +1414,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			wrapAgentHandler(
 				workspaceAccess,
 				async (entryPath: unknown): Promise<void> => {
-					const normalizedEntryPath = optionalTrimmedString(entryPath);
+					const normalizedEntryPath = optionalPath(entryPath);
 					if (!normalizedEntryPath) throw new Error('Invalid workspace entry path.');
 					await revealWorkspaceEntry(workspacePath(agent.config), normalizedEntryPath);
 				},
@@ -1422,7 +1427,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			wrapAgentHandler(
 				workspaceAccess,
 				async (directoryPath: unknown): Promise<void> => {
-					const normalizedDirectoryPath = optionalTrimmedString(directoryPath);
+					const normalizedDirectoryPath = optionalPath(directoryPath);
 					if (!normalizedDirectoryPath) throw new Error('Invalid workspace folder path.');
 					await deleteWorkspaceDirectory(workspacePath(agent.config), normalizedDirectoryPath);
 				},
