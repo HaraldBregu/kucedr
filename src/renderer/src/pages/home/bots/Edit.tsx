@@ -355,7 +355,16 @@ export function BotEdit({
 		touch([], [next.id]);
 	};
 	const removeTask = (id?: string): void => {
-		setTasks((current) => current.filter((item) => item.id !== id));
+		setTasks((current) =>
+			current
+				.filter((item) => item.id !== id)
+				.map((item) => {
+					// A task that waited for it is then started by hand, as it is saved.
+					if (item.trigger?.kind !== 'task' || item.trigger.task !== id) return item;
+					const { trigger: _trigger, ...rest } = item;
+					return rest;
+				})
+		);
 		touch([], [id]);
 	};
 	const pauseTask = (id: string, paused: boolean): void => {
