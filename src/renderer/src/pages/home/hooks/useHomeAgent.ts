@@ -38,12 +38,28 @@ type WindowWithOptionalAgent = Window & {
 
 type FollowUp = AgentFollowUp & { readonly held?: boolean };
 
-const sentRuns = new Map<string, { sessionId: string; followUps: FollowUp[] }>();
+type SentRun = {
+	sessionId: string;
+	followUps: FollowUp[];
+	waiting: boolean;
+	giveBack: (sessionId: string, text: string) => boolean;
+};
+
+const sentRuns = new Map<string, SentRun>();
 
 const DRAFT_DELAY_MS = 400;
 
 function getAgentApi(): Window['agent'] | undefined {
 	return (window as WindowWithOptionalAgent).agent;
+}
+
+function isWaiting(sessionId: string): boolean {
+	return [...sentRuns.values()].some((run) => run.sessionId === sessionId && run.waiting);
+}
+
+// A message stays the draft of its chat until its run starts, but the prompt no longer shows it.
+function openDraft(sessionId: string): string {
+	return isWaiting(sessionId) ? '' : readDraft(sessionId);
 }
 
 function messageId(prefix: string): string {
@@ -54,10 +70,9 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 	const { chatState, dispatchChat } = useHomeAgentContext();
 	const { sessionId, setSessionId } = useChatSession();
 	const adoptedSessionIdRef = useRef<string | undefined>(undefined);
-	const [input, setInput] = useState(() => readDraft(sessionId));
+	const [input, setInput] = useState(() => openDraft(sessionId));
 	const draftRef = useRef({ sessionId, text: input, dirty: false });
 	const workspaceRef = useRef(active.id);
-	const unsentRef = useRef<{ runId: string; sessionId: string } | undefined>(undefined);
 	const flushDraft = useCallback((): void => {
 		const draft = draftRef.current;
 		if (!draft.dirty) return;
@@ -110,6 +125,11 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 			0
 		);
 	}, [updateFollowUps]);
+	const giveBack = useCallback((id: string, text: string): boolean => {
+		if (currentSessionIdRef.current !== id) return false;
+		setInput((current) => [text, current].filter(Boolean).join('\n\n'));
+		return true;
+	}, []);
 	const leaveFollowUps = useCallback((): void => {
 		const left = followUpsRef.current.filter((followUp) => !followUp.held);
 		const run = [...sentRuns.values()].findLast((item) => item.sessionId === draftRef.current.sessionId);
@@ -124,15 +144,16 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 		setReplyTo(null);
 		flushDraft();
 		workspaceRef.current = active.id;
-		if (adoptedSessionIdRef.current !== sessionId) setInput(readDraft(sessionId));
+		for (const run of sentRuns.values()) if (run.sessionId === sessionId) run.giveBack = giveBack;
+		if (adoptedSessionIdRef.current !== sessionId) setInput(openDraft(sessionId));
 		adoptedSessionIdRef.current = undefined;
-	}, [flushDraft, leaveFollowUps, sessionId, updateFollowUps]);
+	}, [flushDraft, giveBack, leaveFollowUps, sessionId, updateFollowUps]);
 	useEffect(() => {
 		const text = [...followUpsRef.current.flatMap((followUp) => (followUp.held ? [escapeMarkdown(followUp.text)] : [])), input].filter(Boolean).join('\n\n');
 		draftRef.current = {
 			sessionId: resolvedSessionRef.current?.sessionId ?? sessionId,
 			text,
-			dirty: Boolean(text) || unsentRef.current?.sessionId !== sessionId,
+			dirty: Boolean(text) || !isWaiting(sessionId),
 		};
 		const timer = window.setTimeout(flushDraft, DRAFT_DELAY_MS);
 		return () => window.clearTimeout(timer);
@@ -212,33 +233,28 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 			requestActiveRef.current = true;
 			activeRunIdRef.current = runId;
 			sentRunIdsRef.current.add(runId);
-			const run = { sessionId, followUps: [] as FollowUp[] };
+			const run: SentRun = { sessionId, followUps: [], waiting: !sendOptions.preserveInput, giveBack };
 			sentRuns.set(runId, run);
 			localInteractionRef.current = true;
 			const submittedAtMs = Date.now();
 			const held = draftRef.current.text;
 			let ran = false;
-			let stored = !sendOptions.preserveInput;
 			// A run can also fail before it saved a message with files, after the draft was cleared.
 			const restoreDraft = (): void => {
-				if (sendOptions.preserveInput || (ran && !stored)) return;
-				if (unsentRef.current?.runId === runId) unsentRef.current = undefined;
-				if (!stored) saveDraft(sessionId, [held, readDraft(sessionId, workspaceId)].filter(Boolean).join('\n\n'), workspaceId);
-				const shown = currentSessionIdRef.current === sessionId;
-				if (shown) setInput((current) => [held, current].filter(Boolean).join('\n\n'));
-				sendOptions.onUnsent?.(shown);
+				if (sendOptions.preserveInput || (ran && !run.waiting)) return;
+				run.waiting = false;
+				const kept = readDraft(sessionId, workspaceId);
+				if (kept !== held) saveDraft(sessionId, [held, kept].filter(Boolean).join('\n\n'), workspaceId);
+				sendOptions.onUnsent?.(run.giveBack(sessionId, held));
 			};
 			const clearDraft = (): void => {
-				if (!stored) return;
-				stored = false;
-				if (unsentRef.current?.runId === runId) unsentRef.current = undefined;
-				if (draftRef.current.sessionId !== sessionId || !draftRef.current.text)
-					saveDraft(sessionId, '', workspaceId);
+				if (!run.waiting) return;
+				run.waiting = false;
+				if (held.startsWith(readDraft(sessionId, workspaceId))) saveDraft(sessionId, '', workspaceId);
 			};
 
 			if (!sendOptions.preserveInput) {
 				flushDraft();
-				unsentRef.current = { runId, sessionId };
 				draftRef.current = { sessionId, text: '', dirty: false };
 				setInput('');
 				setReplyTo(null);
@@ -446,7 +462,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 				}
 			}
 		},
-		[dispatchChat, flushDraft, restoreFollowUps, retryHistory, sendFollowUps, sessionId, setSessionId, updateFollowUps]
+		[dispatchChat, flushDraft, giveBack, restoreFollowUps, retryHistory, sendFollowUps, sessionId, setSessionId, updateFollowUps]
 	);
 	useEffect(() => {
 		sendPromptRef.current = sendPrompt;
