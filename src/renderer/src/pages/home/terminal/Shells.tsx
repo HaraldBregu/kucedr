@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ReactElement, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -21,7 +21,7 @@ export function Shells({ children }: { readonly children: ReactNode }): ReactEle
 	const { t } = useTranslation();
 	const { current, workspaces } = useSpaces();
 	const navigate = useNavigate();
-	const { pathname } = useLocation();
+	const { key, pathname, state } = useLocation();
 	const [open, setOpenAll] = useState(() => stored<Record<string, boolean>>('terminal-open', {}, DEFAULT_WORKSPACE));
 	useEffect(() => localStorage.setItem(scoped('terminal-open', DEFAULT_WORKSPACE), JSON.stringify(open)), [open]);
 	const [started, setStarted] = useState<string[]>([]);
@@ -30,6 +30,15 @@ export function Shells({ children }: { readonly children: ReactNode }): ReactEle
 			setOpenAll((all) => ({ ...all, [current]: typeof next === 'function' ? next(Boolean(all[current])) : next })),
 		[current]
 	);
+	// A navigation that asks for the terminal shows it; any other, to a chat or another page, gives the chat back, also in the
+	// workspace it goes on to, when it names one. Settings opens over the page and leaves it as it is.
+	const navigated = useRef(key);
+	useEffect(() => {
+		if (navigated.current === key || pathname.startsWith('/settings')) return;
+		navigated.current = key;
+		const { terminal = false, workspace } = (state ?? {}) as { terminal?: boolean; workspace?: string };
+		setOpenAll((all) => ({ ...all, [current]: terminal, ...(workspace ? { [workspace]: false } : {}) }));
+	}, [key, pathname, state, current]);
 	useEffect(() => {
 		// What a command printed is asked about in the chat, which the drawer hides.
 		const ask = (): void => setOpen(false);

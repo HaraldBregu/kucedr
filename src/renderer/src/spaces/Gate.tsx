@@ -29,7 +29,7 @@ export function SpacesGate({ children }: { readonly children: ReactNode }): Reac
 			window.agent.onOpenSession(({ sessionId, workspaceId }) => {
 				if (workspaceId === active.id) return;
 				localStorage.setItem(scoped('chat-session-id', workspaceId), sessionId);
-				navigate('/home');
+				navigate('/home', { state: { workspace: workspaceId } });
 				void select(workspaceId);
 			}),
 		[navigate, select]

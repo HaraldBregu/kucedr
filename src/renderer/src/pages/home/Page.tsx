@@ -337,13 +337,6 @@ function PageContent(): ReactElement {
 		status: voiceStatus,
 	} = useVoiceInput({ voice, editor, loading: agent.isLoading, onSettings: () => navigate('/settings/general/media/microphone'), model: (agent.bot ?? startedBot)?.transcription });
 	const location = useLocation();
-	// A navigation that asks for the terminal shows it; any other, to a chat or another page, gives the chat back.
-	const navigated = useRef(location.key);
-	useEffect(() => {
-		if (navigated.current === location.key) return;
-		navigated.current = location.key;
-		setShellOpen(Boolean((location.state as { terminal?: boolean } | null)?.terminal));
-	}, [location.key, location.state, setShellOpen]);
 	const libraryOpen = location.pathname === '/library';
 	const taskRoute = matchPath('/tasks/:taskId/:sessionId?', location.pathname)?.params;
 	const channelRoute = matchPath('/channels/:channelId', location.pathname)?.params;

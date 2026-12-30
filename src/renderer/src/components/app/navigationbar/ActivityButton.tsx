@@ -147,7 +147,7 @@ export function ActivityButton(): React.JSX.Element {
 			)
 				return;
 			localStorage.setItem(scoped('chat-session-id', session.workspaceId), session.chatId);
-			navigate('/home');
+			navigate('/home', { state: { workspace: session.workspaceId } });
 			void select(session.workspaceId);
 			return;
 		}

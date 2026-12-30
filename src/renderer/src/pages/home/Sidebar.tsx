@@ -408,7 +408,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 		const name = workspaceId === DEFAULT_WORKSPACE ? t('spaces.personal') : (workspace?.name ?? workspaceId);
 		if (!(await window.win.confirmSwitch(t('activity.switchTitle', { name }), t('activity.switchDetail')))) return;
 		localStorage.setItem(scoped('chat-session-id', workspaceId), id);
-		navigate('/home');
+		navigate('/home', { state: { workspace: workspaceId } });
 		void selectWorkspace(workspaceId);
 	};
 
