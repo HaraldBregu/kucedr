@@ -81,8 +81,8 @@ const routes = [
 	'/settings/tasks/new',
 	'/settings/tasks/history',
 	'/settings/tasks/inbox',
-	'/settings/tools',
-	'/settings/permissions',
+	'/settings/agent/tools',
+	'/settings/agent/mcp-tools',
 	'/settings/apps',
 	'/settings/agent/compaction',
 	'/tasks/missing',
@@ -577,7 +577,9 @@ test('Workspace editor options share the file container and control its styles',
 	await expect(page.getByRole('button', { name: 'Search sidebar', exact: true })).toHaveCount(0);
 });
 
-async function startNewParagraph(editor: Locator): Promise<void> {
+async function startNewParagraph(editor: Locator, text: string): Promise<void> {
+	// The editor shows the file opened before until the new one is read.
+	await expect(editor).toHaveText(text);
 	const paragraph = editor.locator('p').first();
 	await expect(paragraph).not.toBeEmpty();
 	const { length } = (await paragraph.textContent())!;
@@ -611,7 +613,7 @@ test('Workspace slash AI opens a Home-style composer inline', async () => {
 	});
 	await page.getByRole('navigation', { name: 'Workspace files' }).getByRole('button', { name: 'inline-ai.md' }).click();
 	const editor = page.getByRole('textbox', { name: 'Markdown preview editor' });
-	await startNewParagraph(editor);
+	await startNewParagraph(editor, 'Original text');
 	await page.keyboard.type('/ai');
 	await page.getByRole('option', { name: 'Edit with AI', exact: true }).click();
 	const composer = editor.locator('[data-slot="inline-ai-composer"]');
@@ -677,7 +679,7 @@ test('Workspace AI captures text selected after opening the prompt', async () =>
 	});
 	await page.getByRole('navigation', { name: 'Workspace files' }).getByRole('button', { name: 'selection-after-prompt.md' }).click();
 	const editor = page.getByRole('textbox', { name: 'Markdown preview editor' });
-	await startNewParagraph(editor);
+	await startNewParagraph(editor, 'Hello world today');
 	await page.keyboard.type('/ai');
 	await page.getByRole('option', { name: 'Edit with AI', exact: true }).click();
 	const composer = editor.locator('[data-slot="inline-ai-composer"]');
@@ -721,7 +723,7 @@ test('Workspace AI generates and inserts an image using its image model', async 
 	});
 	await page.getByRole('navigation', { name: 'Workspace files' }).getByRole('button', { name: 'generated-image-test.md' }).click();
 	const editor = page.getByRole('textbox', { name: 'Markdown preview editor' });
-	await startNewParagraph(editor);
+	await startNewParagraph(editor, 'Notes');
 	await page.keyboard.type('/ai');
 	await page.getByRole('option', { name: 'Edit with AI', exact: true }).click();
 	const composer = editor.locator('[data-slot="inline-ai-composer"]');
@@ -772,7 +774,7 @@ test('Workspace shows a slash hint in the focused empty paragraph', async () => 
 	await page.getByRole('navigation', { name: 'Workspace files' }).getByRole('button', { name: 'paragraph-hint.md' }).click();
 	const editor = page.getByRole('textbox', { name: 'Markdown preview editor' });
 	await expect(editor.locator('p').first()).toHaveText('First paragraph');
-	await startNewParagraph(editor);
+	await startNewParagraph(editor, 'First paragraph');
 	const paragraph = editor.locator('p.is-empty');
 	await expect(paragraph).toHaveAttribute('data-placeholder', 'Type / for options…');
 	await expect.poll(() => paragraph.evaluate((element) => getComputedStyle(element, '::before').content)).toContain('Type / for options');
