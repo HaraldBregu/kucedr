@@ -235,7 +235,7 @@ export function List({
 											bot={item.bot}
 											chats={item.chats}
 											latest={newest(item)}
-											waiting={item.chats.find((chat) => !chat.archived && chat.needs)?.needs}
+											waiting={item.needs}
 											active={item.bot.id === selected}
 											onClick={() => void open(item)}
 										/>
