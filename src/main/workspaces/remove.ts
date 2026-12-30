@@ -9,6 +9,7 @@ import { workspaceBots } from '../bots/workspace';
 import { removeCase } from '../case/remove';
 import type { LeftIndex } from '../../shared/workspaces_types';
 import { workspaceTabs } from '../agent/tools/web/browser/local';
+import { paneWindows } from '../agent/tools/web/browser/pane';
 import { deleteSchedule } from '../tasks/tasks_delete_schedule';
 import { listSchedules } from '../tasks/tasks_list_schedules';
 import { workspaceImages } from './images';
@@ -31,6 +32,7 @@ export async function removeWorkspace(id: string): Promise<LeftIndex | null> {
 		for (const schedule of listSchedules()) deleteSchedule(schedule.id);
 		for (const tab of workspaceTabs()) closeTab(tab);
 	});
+	paneWindows.get(id)?.close();
 	for (const bot of workspaceBots(id)) await removeBot(bot.id);
 	listenBots();
 	// A sealed case's memory, knowledge and Library leave with it.
