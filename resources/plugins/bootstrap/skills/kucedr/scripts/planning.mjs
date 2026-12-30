@@ -24,7 +24,7 @@ without a detail entry.
 
 Example: node planning.mjs ~/work/planning --stale 14`;
 
-const ITEM = /^- \[([ xX])\] \*\*([A-Z]+-\d+)\*\*(.*?)(?:`([^`]+)`)?\s*$/;
+const ITEM = /^- \[([ xX])\] \*\*([A-Z]+-\d+)\*\*(.*?)(?:`([Oo]pen|[Ii]n progress|[Bb]locked|[Dd]one)`)?\s*$/;
 const STEP = /^\s+(?:[-*+]|\d+[.)])\s+\[([ xX])\]/;
 const BLOCK = /^\s*(?:#{1,6}\s|>|<|```|~~~|[-*+]\s|\d+[.)]\s|([-*_])(?:\s*\1){2})/;
 
@@ -77,10 +77,13 @@ show('Without a detail entry', missing);
 
 if (values.write && toMove.length) {
 	const moved = new Set(toMove.flatMap((item) => Array.from({ length: item.end - item.start }, (_, offset) => item.start + offset)));
-	const block = toMove.flatMap((item) => [
-		lines[item.start].replace('- [ ]', '- [x]').replace(/`[^`]+`\s*$/, '`done`'),
-		...lines.slice(item.start + 1, item.end),
-	]);
+	const block = toMove.flatMap((item) => {
+		const [line, ...rest] = lines.slice(item.start, item.end);
+		const first = line.replace(/^- \[ \]/, '- [x]');
+		if (line.match(ITEM)[4]) return [first.replace(/`[^`]+`(\s*)$/, '`done`$1'), ...rest];
+		const wrapped = rest[0]?.trim() && !BLOCK.test(rest[0]);
+		return [wrapped ? first : first.replace(/\s*$/, ' `done`$&'), ...rest];
+	});
 	const kept = lines.filter((_, index) => !moved.has(index));
 	const heading = kept.findIndex((line) => /^## Done\s*$/i.test(line));
 	const next =
