@@ -296,8 +296,9 @@ const runPi: SdkAdapter = async (run, io) => {
 			}
 		}
 	});
-	// Corrections reach Pi while it works; one that comes between its turns waits for the next turn.
-	let accepting = true;
+	const command = /^\/(compact|export|fork|tree|share)(?:\s+([\s\S]*))?$/.exec(run.input);
+	// Corrections reach Pi while it works; one that comes between its turns waits for the next turn. A command has no next turn, so it takes none.
+	let accepting = !command;
 	const later: string[] = [];
 	const steers = new Set<Promise<unknown>>();
 	io.onSteer((text) => {
@@ -311,7 +312,6 @@ const runPi: SdkAdapter = async (run, io) => {
 	});
 	io.signal.addEventListener('abort', () => void session.abort().catch(() => undefined), { once: true });
 	try {
-		const command = /^\/(compact|export|fork|tree|share)(?:\s+([\s\S]*))?$/.exec(run.input);
 		if (command) {
 			const done = await act(session, sessionManager, command[1], command[2]?.trim() ?? '', run.cwd);
 			io.emit({ type: 'text-delta', delta: done });
