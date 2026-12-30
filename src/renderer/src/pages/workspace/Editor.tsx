@@ -252,7 +252,10 @@ export const CodeMirrorEditor = forwardRef<CodeMirrorEditorHandle, CodeMirrorEdi
 				find(query, direction) {
 					const view = viewRef.current;
 					if (!view || !query) return;
-					view.dispatch({ effects: setSearchQuery.of(new SearchQuery({ search: query, literal: true })) });
+					view.dispatch({
+						effects: setSearchQuery.of(new SearchQuery({ search: query, literal: true })),
+						selection: getSearchQuery(view.state).search === query ? undefined : { anchor: view.state.selection.main.from },
+					});
 					if (direction === 'next') findNext(view);
 					else findPrevious(view);
 					view.dispatch({
