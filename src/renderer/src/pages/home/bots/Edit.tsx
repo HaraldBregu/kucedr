@@ -238,6 +238,7 @@ export function BotEdit({
 		opening.current += 1;
 		setAsked(0);
 		setDrawing(false);
+		setLook('');
 	}, [open]);
 
 	const picture = (file: string): void => {
