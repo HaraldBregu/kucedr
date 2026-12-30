@@ -199,6 +199,8 @@ const TaskDetailsPage: React.FC = () => {
 					title: t('settings.cron.form.model'),
 					value: model ? `${model.providerId} · ${model.modelId}` : t('settings.cron.form.modelDefault'),
 				},
+		{ title: t('settings.cron.proposal.label'), value: t(task.propose ? 'settings.cron.enabled' : 'settings.cron.disabled') },
+		...(task.cronExpression ? [{ title: t('settings.cron.form.catchUp'), value: t(task.catchUp ? 'settings.cron.enabled' : 'settings.cron.disabled') }] : []),
 	];
 	const lists = [
 		{ title: t('settings.cron.form.skills'), names: taskSettings(task).skills, every: t('settings.cron.detail.allSkills') },
