@@ -135,7 +135,8 @@ function TextEditor({
 					const nodeName = $from.node(depth).type.name;
 					if (nodeName === 'listItem' || nodeName === 'codeBlock') return false;
 				}
-				onSubmitRef.current?.();
+				// A key held down sends once: the prompt is empty by the next repeat, which would stop the reply.
+				if (!event.repeat) onSubmitRef.current?.();
 				return true;
 			},
 		},
