@@ -12,7 +12,7 @@ export function taskSettings(task: SavedTask) {
 		prompt: task.prompt,
 		toolsAllow: task.toolsAllow ?? TASK_TOOLS.map((tool) => tool.id),
 		skills: task.skills ?? (task.toolsAllow && !task.toolsAllow.includes('skill') ? [] : undefined),
-		mcp: task.mcp ?? [],
+		mcp: task.mcp ?? (task.toolsAllow && []),
 		folder: task.folder ?? null,
 		propose: task.propose === true,
 		ceilings: task.ceilings ?? {},

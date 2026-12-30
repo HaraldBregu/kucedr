@@ -47,7 +47,8 @@ export default function TaskForm({
 	const [tools, setTools] = useState<string[]>([]);
 	// The skills it may load; undefined is every skill, as on a task saved before skills could be picked.
 	const [skills, setSkills] = useState<string[] | undefined>(id ? undefined : []);
-	const [mcp, setMcp] = useState<string[]>([]);
+	// The MCP tools it may use; undefined is every one, as on a task saved before its tools could be picked.
+	const [mcp, setMcp] = useState<string[] | undefined>(id ? undefined : []);
 	// The folder the task works in; empty is the workspace files.
 	const [folder, setFolder] = useState('');
 	const [propose, setPropose] = useState(false);
@@ -165,7 +166,7 @@ export default function TaskForm({
 				prompt,
 				toolsAllow: tools,
 				skills: skills ?? [],
-				mcp,
+				mcp: mcp ?? [],
 				...(folder ? { folder } : {}),
 				propose,
 				ceilings,
@@ -222,6 +223,7 @@ export default function TaskForm({
 		};
 
 	const ready = !loading && (!id || stored);
+	const everyMcp = servers.flatMap(({ items }) => items.map((item) => item.id));
 	const group = (key: string, title: string, body: ReactNode, hideTitle = false): ReactElement =>
 		id ? (
 			<BotSection id={`task-${key}`} bare closed title={title}>
@@ -333,8 +335,11 @@ export default function TaskForm({
 							<Picker
 								label={t('settings.cron.form.mcp')}
 								groups={servers}
-								selected={mcp}
-								onToggle={(ids, on) => edit(setMcp)(on ? [...new Set([...mcp, ...ids])] : mcp.filter((tool) => !ids.includes(tool)))}
+								selected={mcp ?? everyMcp}
+								onToggle={(ids, on) => {
+									const current = mcp ?? everyMcp;
+									edit(setMcp)(on ? [...new Set([...current, ...ids])] : current.filter((tool) => !ids.includes(tool)));
+								}}
 							/>
 						</BotRow>
 					)}
