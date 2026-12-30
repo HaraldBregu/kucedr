@@ -243,8 +243,8 @@ const LibraryPage: React.FC = () => {
 			setFiles((current) => current.filter((file) => !selectedPaths.has(file.relativePath)));
 			setSelectedPaths(new Set());
 		} catch {
-			setErrorMessage(t('settings.library.deleteError'));
 			await loadFiles();
+			setErrorMessage(t('settings.library.deleteError'));
 		} finally {
 			setSelectionBusy(false);
 		}
