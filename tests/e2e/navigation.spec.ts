@@ -582,6 +582,8 @@ test('Workspace editor options share the file container and control its styles',
 	await expect(details.getByRole('heading', { name: 'View', exact: true })).toHaveCount(0);
 	const editor = content.getByRole('textbox', { name: 'Markdown preview editor' });
 	await editor.click();
+	// The editor sets its selection once more 20 ms after it gets the focus, over any that came before.
+	await page.waitForTimeout(100);
 	await page.keyboard.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A');
 	await content.getByRole('toolbar', { name: 'Editor actions' }).getByRole('button', { name: 'Bold', exact: true }).click();
 	await expect(editor.locator('strong')).toHaveText('Workspace details test');
@@ -669,6 +671,8 @@ test('Workspace AI uses and replaces selected text', async () => {
 	await page.getByRole('navigation', { name: 'Workspace files' }).getByRole('button', { name: 'selection-ai.md' }).click();
 	const editor = page.getByRole('textbox', { name: 'Markdown preview editor' });
 	await editor.click();
+	// The editor sets its selection once more 20 ms after it gets the focus, over any that came before.
+	await page.waitForTimeout(100);
 	await page.keyboard.press('Home');
 	for (let index = 0; index < 6; index++) await page.keyboard.press('ArrowRight');
 	for (let index = 0; index < 5; index++) await page.keyboard.press('Shift+ArrowRight', { delay: 30 });
@@ -705,6 +709,8 @@ test('Workspace AI captures text selected after opening the prompt', async () =>
 	const composer = editor.locator('[data-slot="inline-ai-composer"]');
 	await expect(composer).toBeVisible();
 	await editor.locator('p').first().click();
+	// The editor sets its selection once more 20 ms after it gets the focus, over any that came before.
+	await page.waitForTimeout(100);
 	await editor.locator('p').first().evaluate((paragraph) => {
 		const range = document.createRange();
 		range.setStart(paragraph.firstChild!, 6);
@@ -755,6 +761,8 @@ test('Workspace AI generates and inserts an image using its image model', async 
 	await expect(mode).toHaveText('Image');
 	await expect(composer.getByRole('button', { name: 'Change image model' })).toBeVisible();
 	await editor.locator('p').first().click();
+	// The editor sets its selection once more 20 ms after it gets the focus, over any that came before.
+	await page.waitForTimeout(100);
 	await editor.locator('p').first().evaluate((paragraph) => {
 		const range = document.createRange();
 		range.selectNodeContents(paragraph);
