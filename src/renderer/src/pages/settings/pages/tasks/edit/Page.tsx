@@ -77,6 +77,7 @@ const TaskEditPage: React.FC = () => {
 					ceilings: task.ceilings ?? {},
 					model: task.model ?? null,
 					fileTrigger: task.fileTrigger ?? null,
+					skills: task.skills,
 				});
 				setName(task.name);
 				setPrompt(task.prompt);
@@ -505,7 +506,7 @@ const TaskEditPage: React.FC = () => {
 							description={t('settings.cron.form.toolsDescription')}
 						>
 							<SettingsPanel>
-								{TOOLS.map((tool) => (
+								{TOOLS.filter((tool) => tool.id !== 'skill' || !loaded.skills).map((tool) => (
 									<SettingsRow
 										key={tool.id}
 										icon={tool.icon}
