@@ -10,6 +10,7 @@ import { normalizeQueue } from './tasks_normalize_queue';
 import { normalizeTrigger } from './tasks_normalize_trigger';
 import { normalizeModel } from './tasks_normalize_model';
 import { normalizeTools } from './tasks_normalize_tools';
+import { sameStart } from './tasks_same_start';
 import { starts } from './tasks_starts';
 import { stopRun } from './tasks_stop_run';
 import { unscheduleJob } from './tasks_unschedule_job';
@@ -63,7 +64,8 @@ export function updateSchedule(
 	if (request.trigger !== undefined)
 		Object.assign(patch, starts(request.trigger, scheduleId, files, current));
 	if (typeof request.catchUp === 'boolean') patch.catchUp = request.catchUp;
-	unscheduleJob(scheduleId);
 	if (request.pending) stopRun(scheduleId);
+	if (sameStart(current, { ...current, ...patch })) return update(scheduleId, patch);
+	unscheduleJob(scheduleId);
 	return activate(update(scheduleId, patch));
 }
