@@ -88,6 +88,7 @@ import {
 	writeCategories,
 } from '../agent/session';
 import { workspacePath } from '../agent/system';
+import { presentWorkspace } from '../workspaces/present';
 import { readWorkspaces } from '../workspaces/read';
 import { resolveWorkspace } from '../workspaces/resolve';
 import { existsSync } from 'node:fs';
@@ -495,7 +496,8 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			if (event.type !== 'task.finished' && event.type !== 'task.failed') return;
 			const id = event.source.slice('task/'.length);
 			if (!exists(id)) return;
-			const { workspaceId = DEFAULT_WORKSPACE, runs } = requireSchedule(id);
+			const { workspaceId: works = DEFAULT_WORKSPACE, runs } = requireSchedule(id);
+			const workspaceId = presentWorkspace(works);
 			const session = runs?.[0]?.sessionId;
 			notifier.run({
 				sessionId: session && existsSync(infoFile(resolveWorkspace(workspaceId).sessions, session)) ? session : id,
