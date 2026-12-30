@@ -21,7 +21,7 @@ export async function compactConversation(
 ): Promise<AgentCompactSessionResult> {
 	const root = config.workspace.sessions;
 	const resolvedSessionId = resolveStoredSessionId(sessionId, root, 'main', config.workspace.id);
-	const messages = loadMessages(config, resolvedSessionId);
+	const messages = loadMessages(config, resolvedSessionId, false);
 	const retainFrom = turnStart(messages, retainedUser(messages, false));
 	if (retainFrom === 0)
 		return { status: 'not_needed', retainedMessages: messages.length, removedMessages: 0 };
