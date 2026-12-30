@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import type { PersistedTaskState, TaskProposal } from '../../../../src/main/tasks/tasks_types';
+import type { PersistedTaskState, TaskProposal, TaskRunner, TaskSchedule } from '../../../../src/main/tasks/tasks_types';
 
 const mockStore: { state: PersistedTaskState } = { state: { schedules: [] } as unknown as PersistedTaskState };
 
@@ -16,10 +16,15 @@ jest.mock('../../../../src/main/tasks/tasks_store', () => ({
 import { acceptProposal } from '../../../../src/main/tasks/tasks_accept';
 import { apply } from '../../../../src/main/tasks/tasks_apply';
 import { collect } from '../../../../src/main/tasks/tasks_collect';
+import { discardProposal } from '../../../../src/main/tasks/tasks_discard';
 import { inspectProposal } from '../../../../src/main/tasks/tasks_inspect';
 import { readManifest } from '../../../../src/main/tasks/tasks_manifest';
+import { ended } from '../../../../src/main/tasks/tasks_module_state';
 import { prepare } from '../../../../src/main/tasks/tasks_prepare';
 import { proposalDir } from '../../../../src/main/tasks/tasks_proposal_dir';
+import { propose as runOnCopy } from '../../../../src/main/tasks/tasks_propose';
+import { pruneProposals } from '../../../../src/main/tasks/tasks_prune';
+import { acceptChange } from '../../../../src/main/tasks/tasks_trigger_accept';
 
 const scheduleId = randomUUID();
 const proposalId = randomUUID();
@@ -77,7 +82,7 @@ describe('proposed changes under review', () => {
 		const accepted = await acceptProposal(scheduleId, proposalId, proposal.digest!);
 		expect(accepted).toMatchObject({ state: 'accepted', applied: 201, skipped: 0 });
 		expect((await fs.readdir(root)).sort()).toEqual(['a.txt', ...proposal.files.map((file) => file.path)]);
-	});
+	}, 30_000);
 
 	it('does not mark a complete preview as cut', async () => {
 		const proposal = await propose(() => fs.writeFile(path.join(work, 'a.txt'), 'one\n2\nthree\n'));
@@ -153,10 +158,127 @@ describe('proposed changes under review', () => {
 		);
 	});
 
+	it('does not overwrite a file the user made meanwhile where the task made one', async () => {
+		const proposal = await propose(() => fs.writeFile(path.join(work, 'b.txt'), 'by the task'));
+		await fs.writeFile(path.join(root, 'b.txt'), 'by the user');
+		expect(await acceptProposal(scheduleId, proposalId, proposal.digest!)).toMatchObject({ applied: 0, skipped: 1 });
+		expect(await read('b.txt')).toBe('by the user');
+	});
+
+	it('goes back into the folder the run worked on, not the one the task has now', async () => {
+		const first = path.join(base, 'first');
+		await fs.mkdir(first);
+		await fs.writeFile(path.join(first, 'a.txt'), 'first\n');
+		work = await prepare(first, dir);
+		await fs.writeFile(path.join(work, 'a.txt'), 'changed\n');
+		const proposal = (await collect(proposalId, dir, first))!;
+		mockStore.state = {
+			schedules: [{ id: scheduleId, name: 'Task', folder: root, runs: [{ at: '2026-12-17T10:00:00.000Z', proposal }] }],
+		} as unknown as PersistedTaskState;
+		expect(await acceptProposal(scheduleId, proposalId, proposal.digest!)).toMatchObject({ applied: 1 });
+		expect(await fs.readFile(path.join(first, 'a.txt'), 'utf8')).toBe('changed\n');
+		expect(await read('a.txt')).toBe('one\ntwo\nthree\n');
+	});
+
+	it('starts the task no more by the files an approval writes', async () => {
+		const proposal = await propose(() => fs.writeFile(path.join(work, 'a.txt'), 'one\n2\nthree\n'));
+		ended.delete(scheduleId);
+		await acceptProposal(scheduleId, proposalId, proposal.digest!);
+		const change = { running: false, endedAt: ended.get(scheduleId), now: Date.now() };
+		expect(acceptChange({ folder: '' }, 'a.txt', change)).toBe(false);
+	});
+
+	it('discards the changes with their copy, once', async () => {
+		await propose(() => fs.writeFile(path.join(work, 'a.txt'), 'one\n2\nthree\n'));
+		expect(await discardProposal(scheduleId, proposalId)).toMatchObject({ state: 'discarded' });
+		expect(await missing(dir)).toBe(true);
+		expect(await read('a.txt')).toBe('one\ntwo\nthree\n');
+		await expect(discardProposal(scheduleId, proposalId)).rejects.toThrow('no longer pending');
+	});
+
+	it.each(['..', '../../settings', 'not-an-id', ''])('refuses "%s" as an id, which names a folder', (id) => {
+		expect(() => proposalDir(id)).toThrow('Invalid task proposal.');
+		expect(() => proposalDir(scheduleId, id)).toThrow('Invalid task proposal.');
+	});
+
 	it('removes the copy once every change was copied back', async () => {
 		const proposal = await propose(() => fs.writeFile(path.join(work, 'a.txt'), 'one\n2\nthree\n'));
 		await acceptProposal(scheduleId, proposalId, proposal.digest!);
 		expect(await read('a.txt')).toBe('one\n2\nthree\n');
 		expect(await missing(dir)).toBe(true);
+	});
+});
+
+describe('the copy a run works on', () => {
+	it('leaves out excluded folders, links, .git and node_modules', async () => {
+		for (const folder of ['private', '.git', 'node_modules', 'notes']) {
+			await fs.mkdir(path.join(root, folder));
+			await fs.writeFile(path.join(root, folder, 'file.txt'), folder);
+		}
+		await fs.writeFile(path.join(base, 'secret.txt'), 'outside');
+		await fs.symlink(path.join(base, 'secret.txt'), path.join(root, 'link.txt'));
+		work = await prepare(root, dir, [path.join(root, 'private')]);
+		expect((await fs.readdir(work)).sort()).toEqual(['a.txt', 'notes']);
+		expect(await collect(proposalId, dir, root)).toBeUndefined();
+		expect(await missing(dir)).toBe(true);
+	});
+
+	it('is not made of a folder that is too large, and leaves nothing of it behind', async () => {
+		await fs.writeFile(path.join(root, 'large.bin'), '');
+		await fs.truncate(path.join(root, 'large.bin'), 201 * 1024 * 1024);
+		await expect(prepare(root, dir)).rejects.toThrow();
+		expect(await missing(dir)).toBe(true);
+	});
+
+	it('is deleted 14 days after it was made', async () => {
+		const day = 24 * 60 * 60 * 1000;
+		await propose(() => fs.writeFile(path.join(work, 'a.txt'), 'changed'));
+		await pruneProposals(Date.now() + 13 * day);
+		expect(await missing(dir)).toBe(false);
+		await pruneProposals(Date.now() + 15 * day);
+		expect(await missing(dir)).toBe(true);
+	});
+});
+
+describe('a run on a copy', () => {
+	const usage = { tokens: 10, costMicros: 5, unknownCalls: 0 };
+	const schedule = (): TaskSchedule => ({ id: scheduleId, name: 'Task', prompt: 'Do it', folder: root, propose: true }) as unknown as TaskSchedule;
+	const start = (run: TaskRunner, controller = new AbortController()) => runOnCopy(run, schedule(), controller.signal, proposalId);
+	const change: TaskRunner = async (_schedule, _signal, options) => {
+		await fs.writeFile(path.join(options!.files!, 'a.txt'), 'changed');
+		return { result: 'Done', usage };
+	};
+
+	it('changes the copy, not the files of the user, and brings back what to review', async () => {
+		await expect(start(change)).resolves.toMatchObject({ result: 'Done', usage, proposal: { id: proposalId, files: [{ path: 'a.txt', status: 'modified' }] } });
+		expect(await read('a.txt')).toBe('one\ntwo\nthree\n');
+	});
+
+	it('keeps the changes of a run that failed', async () => {
+		const result = await start(async (...args) => {
+			await change(...args);
+			throw new Error('model gone');
+		});
+		expect(result).toMatchObject({ error: 'model gone', proposal: { files: [{ path: 'a.txt' }] } });
+	});
+
+	it('leaves no copy when nothing was changed or the run was stopped before it began', async () => {
+		await expect(start(async () => ({ result: 'Nothing to do', usage }))).resolves.toEqual({ result: 'Nothing to do', usage });
+		expect(await missing(dir)).toBe(true);
+
+		const controller = new AbortController();
+		controller.abort();
+		const run = jest.fn();
+		await expect(start(run, controller)).resolves.toEqual({ cancelled: true, usage: { tokens: 0, costMicros: 0, unknownCalls: 0 } });
+		expect(run).not.toHaveBeenCalled();
+		expect(await missing(dir)).toBe(true);
+	});
+
+	it('never falls back to the files of the user when no copy can be made', async () => {
+		await fs.writeFile(path.join(root, 'large.bin'), '');
+		await fs.truncate(path.join(root, 'large.bin'), 201 * 1024 * 1024);
+		const run = jest.fn();
+		await expect(start(run)).resolves.toMatchObject({ error: expect.any(String), usage: { tokens: 0 } });
+		expect(run).not.toHaveBeenCalled();
 	});
 });

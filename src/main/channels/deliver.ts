@@ -8,7 +8,7 @@ export function deliver(id: string, conversation: string, text: string, reply?: 
 	let rest = scrub(text).trim();
 	while (rest) {
 		const cut = rest.length <= channel.limit ? rest.length : rest.lastIndexOf('\n', channel.limit);
-		const end = cut > 0 ? cut : channel.limit;
+		const end = cut > 0 ? cut : channel.limit - (channel.limit > 1 && /[\uD800-\uDBFF]/.test(rest[channel.limit - 1]) ? 1 : 0);
 		channel.post({ type: 'send', conversation, text: rest.slice(0, end), ...(reply ? { reply } : {}) });
 		rest = rest.slice(end).trim();
 	}

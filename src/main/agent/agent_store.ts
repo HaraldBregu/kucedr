@@ -277,6 +277,18 @@ export function setPermissions(permissions: PermissionsSchema): PermissionsSchem
 	for (const kind of ['read', 'write', 'exec'] as const)
 		if ([given, before].every((rules) => rules[kind].allow.some((rule) => rule.root === own.root && rule.recursive)))
 			stored[kind].allow.push(own);
+	const excluded = excludedFolders(workspace.id);
+	for (const kind of ['read', 'write', 'exec'] as const)
+		stored[kind].deny.push(
+			...before[kind].deny.filter(
+				({ root, recursive }) =>
+					recursive && excluded.includes(root) && !stored[kind].deny.some((rule) => rule.recursive && rule.root === root)
+			)
+		);
+	return savePermissions(stored);
+}
+function savePermissions(stored: PermissionsSchema): PermissionsSchema {
+	const workspace = currentWorkspace();
 	if (workspace.id === DEFAULT_WORKSPACE) {
 		const { droppedRules: _droppedRules, ...document } = getAgentProfileDocument('chat');
 		setAgentProfileDocument('chat', { ...document, permissions: stored });
@@ -302,5 +314,5 @@ export function addPermissionRule(
 	});
 }
 export function resetPermissions(): PermissionsSchema {
-	return setPermissions(EMPTY_PERMISSIONS);
+	return savePermissions(EMPTY_PERMISSIONS);
 }

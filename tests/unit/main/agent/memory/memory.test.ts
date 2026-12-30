@@ -480,3 +480,70 @@ it('merges concurrent configuration patches instead of losing either update', as
  await Promise.all([h.memory.configure({ enabled: false }), h.memory.configure({ memoryType: 'facts' })]);
  expect(h.memory.getConfig()).toMatchObject({ enabled: false, memoryType: 'facts' });
 });
+
+it('learns only from what is said after memory is turned on', async () => {
+	const h = setup();
+	await h.memory.configure({ enabled: false });
+	await h.memory.configure({ enabled: true });
+	await h.memory.refresh();
+	expect(h.infer).not.toHaveBeenCalled();
+	h.sessions[0].messages.push({ fingerprint: 'second', role: 'user', text: 'I use Rust.' });
+	await h.memory.refresh();
+	expect(h.infer).toHaveBeenCalledTimes(1);
+	expect(h.infer.mock.calls[0][2]).toContain('I use Rust.');
+	expect(h.infer.mock.calls[0][2]).not.toContain('I prefer concise answers.');
+	expect(h.state().withheld).toEqual({ chat: ['first'] });
+});
+
+it('sends nothing said with a local model to a memory model in the cloud', async () => {
+	const h = setup();
+	(h.dependencies.local as jest.Mock).mockImplementation((provider: string) => provider === 'ollama');
+	h.sessions[0].route = { providerId: 'ollama', modelId: 'small' };
+	await h.memory.start();
+	await h.memory.capture('chat', [{ role: 'user', content: 'I prefer concise answers.' }], h.sessions[0].route, true);
+	await h.memory.refresh();
+	expect(h.infer).not.toHaveBeenCalled();
+	h.sessions[0].route = { providerId: 'provider', modelId: 'model' };
+	h.sessions[0].messages.push({ fingerprint: 'second', role: 'user', text: 'I use Rust.' });
+	await h.memory.refresh();
+	expect(h.infer).toHaveBeenCalledTimes(1);
+	expect(h.infer.mock.calls[0][2]).not.toContain('I prefer concise answers.');
+	await h.memory.stop();
+});
+
+it('takes in nothing of a chat it was told to disregard', async () => {
+	const h = setup();
+	const messages = [{ role: 'user', content: 'The case is about Rossi.' }];
+	await h.memory.disregard([{ id: 'CHAT', messages }]);
+	h.sessions[0].messages = [{ fingerprint: h.state().checkpoints.chat[0], role: 'user', text: 'The case is about Rossi.' }];
+	await h.memory.refresh();
+	expect(h.infer).not.toHaveBeenCalled();
+});
+
+it('gives chats neither memory nor search while the user has it switched off there', async () => {
+	const h = setup();
+	h.setMarkdown('## Facts\n- Uses Rust.\n');
+	await expect(h.memory.search('rust')).resolves.toBe('- Uses Rust.');
+	await h.memory.configure({ includeInPrompt: false });
+	await expect(h.memory.context('rust')).resolves.toBe('');
+	await expect(h.memory.search('rust')).rejects.toThrow('switched off');
+});
+
+it('forgets the log of a deleted chat and keeps the facts learned in it', async () => {
+	const h = setup();
+	h.setMarkdown('## Facts\n- Uses Rust. <!-- kucedr:source:chat -->\n- Session on 2026-12-01: chose Rust. <!-- kucedr:source:chat -->\n- Session on 2026-12-02: chose Go. <!-- kucedr:source:other -->\n');
+	await h.memory.remove('CHAT');
+	expect(h.markdown()).toContain('Uses Rust.');
+	expect(h.markdown()).not.toContain('chose Rust');
+	expect(h.markdown()).toContain('chose Go');
+});
+
+it('retires what is past when the app starts and stops recalling it', async () => {
+	const h = setup();
+	h.setMarkdown('## Plans\n- Trip to Porto on 2026-01-10.\n- Trip to Porto on 2999-01-10.\n');
+	await h.memory.start();
+	expect(h.markdown()).toMatch(/2026-01-10\. <!-- kucedr:retired:\S+ --> <!-- kucedr:reason:expired -->/);
+	expect(await h.memory.search('porto trip')).toBe('- Trip to Porto on 2999-01-10.');
+	expect((await h.memory.list())[0]).toMatchObject({ reason: 'expired' });
+	await h.memory.stop();
+});

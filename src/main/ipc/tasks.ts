@@ -117,8 +117,8 @@ export class TaskIpc implements IpcModule<TaskIpcDependencies> {
 				...(skills === undefined ? {} : { skills: skills as string[] }),
 				...(mcp === undefined ? {} : { mcp: mcp as string[] }),
 				...(folder === undefined ? {} : { folder: folder as string | null }),
-				catchUp: catchUp === true,
-				propose: propose === true,
+				...(catchUp === undefined ? {} : { catchUp: catchUp as boolean }),
+				...(propose === undefined ? {} : { propose: propose as boolean }),
 				...(queue === undefined ? {} : { queue: queue as TaskQueueRequest | null }),
 				...(ceilings === undefined ? {} : { ceilings }),
 				...(fileTrigger === undefined

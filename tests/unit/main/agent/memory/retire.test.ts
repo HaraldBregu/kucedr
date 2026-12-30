@@ -37,6 +37,19 @@ it('expires dated plans and old awaiting items only', () => {
 	]);
 });
 
+it('keeps a plan through its last day and never expires chat logs or what the user asked to remember', () => {
+	const store = [
+		'## Plans',
+		'- Fair from 2026-03-01 to 2026-03-05.',
+		'- Session on 2026-01-01 about plans.',
+		'- Dentist on 2026-03-05. <!-- kucedr:retired:2026-03-01T00:00:00.000Z --> <!-- kucedr:reason:expired -->',
+		'## Remembered',
+		'- Waiting for the passport of 2026-01-01.',
+	].join('\n');
+	expect(expiredMemories(store, new Date('2026-03-05T23:59:59.000Z'))).toEqual([]);
+	expect(expiredMemories(store, new Date('2026-03-06T00:00:00.000Z'))).toEqual([id('Fair from 2026-03-01 to 2026-03-05.')]);
+});
+
 it('flags two values for the same statement', () => {
 	const entries = parseMemories('## Facts\n- Lives in Rome.\n- Lives in Lisbon.\n- Has a cat.');
 	expect([...conflictingMemories(entries).keys()]).toHaveLength(2);
