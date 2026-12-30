@@ -22,6 +22,7 @@ import { rates } from './rates';
 import { tokens } from './tokens';
 import { torn } from './torn';
 import { url } from './url';
+import { whole } from './whole';
 import type OpenAI from 'openai';
 import type {
 	FunctionTool,
@@ -42,13 +43,10 @@ import type {
 	LlmUsage,
 } from './llm_types';
 import { LlmContextOverflowError, LlmProviderAuthError } from './llm_types';
-import { chat as completeChat } from './chat';
 import { cut } from './cut';
 import { dsml } from './dsml';
 import { ended } from './ended';
 import { first } from './first';
-import { messages as completeMessages } from './messages';
-import { responses as completeResponses } from './responses';
 import {
 	llmBuildChatMessages,
 	llmBuildMessages,
@@ -197,6 +195,7 @@ export class LlmModel implements LlmAdapter {
 			maxTokens: request.maxTokens,
 			signal: request.signal,
 			streaming: request.streaming,
+			alive: request.alive,
 		});
 		const text = restore(masked.values);
 		const args = new Map<string, ReturnType<typeof restore>>();
@@ -305,7 +304,8 @@ export class LlmModel implements LlmAdapter {
 					: phrase('modelRetired', { model: req.model, provider: providerName(provider) })
 			);
 		}
-		yield* ended(model?.dsml ? dsml(stream()) : stream(), req.signal);
+		const events = ended(model?.dsml ? dsml(stream()) : stream(), req.signal);
+		yield* req.streaming === false ? whole(events, req.signal) : events;
 	}
 
 	private async *streamResponses(
@@ -314,14 +314,6 @@ export class LlmModel implements LlmAdapter {
 		cache: ModelCache | undefined
 	): AsyncIterable<LlmProviderEvent> {
 		const client = this.createChatClient(provider, req.model);
-		if (req.streaming === false) {
-			try {
-				yield* completeResponses(client, req, providerName(provider), cache);
-			} catch (error) {
-				this.throwProviderError(error, req.model);
-			}
-			return;
-		}
 		const tools: FunctionTool[] = req.tools.map((tool) => ({
 			type: 'function',
 			name: tool.name,
@@ -393,6 +385,7 @@ export class LlmModel implements LlmAdapter {
 			const until = options.timeout && Date.now() + options.timeout;
 			const stream = await client.responses.create(params, options);
 			for await (const event of first(stream, until)) {
+				req.alive?.();
 				for (const providerEvent of this.adaptResponseEvent(
 					event,
 					usage,
@@ -584,14 +577,6 @@ export class LlmModel implements LlmAdapter {
 		cache: ModelCache | undefined
 	): AsyncIterable<LlmProviderEvent> {
 		const client = this.createMessagesClient(provider, req.model);
-		if (req.streaming === false) {
-			try {
-				yield* completeMessages(client, req, cache);
-			} catch (error) {
-				this.throwProviderError(error, req.model);
-			}
-			return;
-		}
 		const tools: Anthropic.Messages.Tool[] = req.tools.map((t) => ({
 			name: t.name,
 			description: t.description,
@@ -630,6 +615,7 @@ export class LlmModel implements LlmAdapter {
 			const until = options.timeout && Date.now() + options.timeout;
 
 			for await (const rawEvent of first(stream, until)) {
+				req.alive?.();
 				if (!rawEvent || typeof rawEvent !== 'object') continue;
 				const event = rawEvent as Anthropic.Messages.RawMessageStreamEvent;
 				if (event.type === 'content_block_start') {
@@ -699,19 +685,6 @@ export class LlmModel implements LlmAdapter {
 		const reasoningContentEnabled =
 			this.reasoningContentEnabled || model?.reasoningContent === 'roundtrip';
 		const sessionId = req.sessionId && cacheKey(provider.id, req.sessionId);
-		if (req.streaming === false) {
-			try {
-				yield* completeChat(client, { ...req, sessionId }, {
-					reasoningContentEnabled,
-					reasoningEffortEnabled: this.reasoningEffortEnabled,
-					thinkingModeEnabled: this.thinkingModeEnabled,
-					model,
-				});
-			} catch (error) {
-				this.throwProviderError(error, req.model);
-			}
-			return;
-		}
 		const tools: OpenAI.ChatCompletionTool[] = req.tools.map((t) => ({
 			type: 'function' as const,
 			function: {
@@ -771,6 +744,7 @@ export class LlmModel implements LlmAdapter {
 			);
 
 			for await (const chunk of stream) {
+				req.alive?.();
 				if (chunk.usage) {
 					usage.inputTokens = chunk.usage.prompt_tokens ?? usage.inputTokens;
 					usage.outputTokens = chunk.usage.completion_tokens ?? usage.outputTokens;
@@ -898,7 +872,7 @@ export class LlmModel implements LlmAdapter {
 	): { signal?: AbortSignal; timeout?: number } {
 		return {
 			signal: req.signal,
-			...(provider.authentication === 'none'
+			...(provider.authentication === 'none' || req.streaming === false
 				? {}
 				: {
 						timeout:

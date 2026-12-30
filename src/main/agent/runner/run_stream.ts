@@ -619,7 +619,8 @@ async function* loop(
 				},
 				budget,
 				compactable ? compactHistory : undefined,
-				chatBudget
+				chatBudget,
+				options.alive
 			));
 			if (!turn) continue;
 

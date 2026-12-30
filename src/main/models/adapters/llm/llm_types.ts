@@ -13,6 +13,8 @@ export interface LlmRequest {
 	tools?: Tool[];
 	signal?: AbortSignal;
 	streaming?: boolean;
+	/** Called for every piece the provider sends, also the ones no event is made of. */
+	alive?: () => void;
 	sessionId?: string;
 }
 
@@ -183,6 +185,8 @@ export interface LlmStreamRequest {
 	maxTokens?: number;
 	signal?: AbortSignal;
 	streaming?: boolean;
+	/** Called for every piece the provider sends, also the ones no event is made of. */
+	alive?: () => void;
 	sessionId?: string;
 }
 

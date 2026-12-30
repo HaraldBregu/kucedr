@@ -50,7 +50,8 @@ export async function* runModelTurn(
 	compactHistory?: () => Promise<
 		{ summary: string; userIndex: number; messages: Message[] } | undefined
 	>,
-	chatBudget?: ChatRunBudget
+	chatBudget?: ChatRunBudget,
+	alive?: () => void
 ): AsyncGenerator<RuntimeEvent, ModelTurn> {
 	const maxRetries = 2;
 	const free = local(provider.id, modelId);
@@ -197,6 +198,7 @@ export async function* runModelTurn(
 				options: modelOptions,
 				signal,
 				streaming,
+				...(alive ? { alive } : {}),
 				...(input.sessionId ? { sessionId: input.sessionId } : {}),
 			})) {
 				if (event.type === 'model_call_start') {
