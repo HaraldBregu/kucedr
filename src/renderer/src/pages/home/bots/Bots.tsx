@@ -228,6 +228,7 @@ export function Bots(): ReactElement {
 		return () => window.removeEventListener(APP_EVENTS.botMenu, open);
 	});
 
+	// Second in a fragment in every branch below, so what is typed in it stays when the sidebar folds or the first bot comes.
 	const edit = (
 		<BotEdit
 			open={editing || Boolean(copying)}
@@ -353,7 +354,7 @@ export function Bots(): ReactElement {
 		const front =
 			bots.find((bot) => chats[bot.id]?.some((chat) => chat.id === sessionId)) ??
 			bots.reduce((last, bot) => (latest(bot) > latest(last) ? bot : last));
-		return (
+		const group = (
 			<SidebarGroup className="mt-1">
 				{dialog}
 				<HoverCard>
@@ -377,14 +378,19 @@ export function Bots(): ReactElement {
 						{rows(most)}
 					</HoverCardContent>
 				</HoverCard>
-				{edit}
 			</SidebarGroup>
+		);
+		return (
+			<>
+				{group}
+				{edit}
+			</>
 		);
 	}
 
 	// A single bot always shows; there is nothing to fold away.
 	const folded = collapsed && bots.length > 1;
-	return (
+	const group = (
 		<Collapsible
 			open={!folded}
 			disabled={bots.length === 1}
@@ -554,7 +560,12 @@ export function Bots(): ReactElement {
 				)}
 				{rows(visible)}
 			</CollapsibleContent>
-			{edit}
 		</Collapsible>
+	);
+	return (
+		<>
+			{group}
+			{edit}
+		</>
 	);
 }
