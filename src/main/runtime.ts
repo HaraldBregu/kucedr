@@ -2,7 +2,7 @@ import { app, crashReporter, dialog, ipcMain, nativeTheme, shell } from 'electro
 import { interruptRuns, removeOutputs } from './runs';
 import { guardQuit } from './bots/guard';
 import { quitHold } from './quit/held';
-import { whenQuitting } from './quit/when';
+import { quitWork, whenQuitting } from './quit/when';
 import { mkdirSync } from 'node:fs';
 import { Main } from './create_window';
 import { Tray } from './tray';
@@ -448,7 +448,7 @@ app.on('before-quit', (event) => {
 		interruptRuns();
 		stopStorageSync();
 		stopRagSchedule();
-		await cleanup(services);
+		await cleanup(services).finally(() => Promise.allSettled(quitWork));
 	});
 	void shutdownPromise
 		.catch((error) => {

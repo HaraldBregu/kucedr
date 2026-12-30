@@ -10,7 +10,7 @@ export async function copies(): Promise<string | undefined> {
 		'JavaScript',
 		'-e',
 		"ObjC.import('AppKit'); $.NSPasteboard.generalPasteboard.changeCount",
-	]).then(
+	], { timeout: 3_000 }).then(
 		({ stdout }) => stdout.trim() || undefined,
 		() => undefined
 	);
