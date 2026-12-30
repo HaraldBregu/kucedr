@@ -721,6 +721,7 @@ export class AppIpc implements IpcModule {
 			AppChannels.setChatOutline,
 			wrapTrustedHandler((enabled: boolean) => {
 				setStoredChatOutline(enabled);
+				eventBus.broadcast(AppChannels.chatOutlineChanged, enabled);
 			}, AppChannels.setChatOutline)
 		);
 

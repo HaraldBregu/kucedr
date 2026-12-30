@@ -248,6 +248,7 @@ export function AppProvider({ children, initialState }: AppProviderProps): React
 
 	useEffect(() => {
 		void window.app.getChatOutline().then(setChatOutlineState);
+		return window.app.onChatOutlineChanged(setChatOutlineState);
 	}, []);
 
 	useEffect(() => {

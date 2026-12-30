@@ -169,6 +169,9 @@ export const app: AppApi = {
 	getChatOutline: (): Promise<boolean> => {
 		return typedInvokeUnwrap(AppChannels.getChatOutline);
 	},
+	onChatOutlineChanged: (callback: (enabled: boolean) => void): (() => void) => {
+		return typedOn(AppChannels.chatOutlineChanged, callback);
+	},
 	setAnonymousMode: (sessionId, enabled) => typedInvokeUnwrap(AppChannels.setAnonymousMode, sessionId, enabled),
 	getAnonymousMode: (sessionId) => typedInvokeUnwrap(AppChannels.getAnonymousMode, sessionId),
 	setChatTextSize: (size) => typedInvokeUnwrap(AppChannels.setChatTextSize, size),

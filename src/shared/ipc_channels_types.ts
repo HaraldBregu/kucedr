@@ -1790,6 +1790,7 @@ export interface AppEventChannelMap {
 	[AppChannels.updateAvailable]: { data: string | null };
 	[AppChannels.privacyChanged]: { data: import('./privacy').PrivacyState };
 	[AppChannels.chatFullWidthChanged]: { data: boolean };
+	[AppChannels.chatOutlineChanged]: { data: boolean };
 	[AppChannels.keepAwakeChanged]: { data: boolean };
 	[AppChannels.lockChanged]: { data: import('./lock').LockState };
 	[AppChannels.soundFeedbackEnabledChanged]: { data: boolean };

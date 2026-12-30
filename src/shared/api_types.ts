@@ -729,6 +729,7 @@ export interface AppApi extends AppStorageApi {
 	getNotificationsEnabled: () => Promise<boolean>;
 	setChatOutline: (enabled: boolean) => Promise<void>;
 	getChatOutline: () => Promise<boolean>;
+	onChatOutlineChanged: (callback: (enabled: boolean) => void) => () => void;
 	setAnonymousMode: (sessionId: string, enabled: boolean) => Promise<void>;
 	getAnonymousMode: (sessionId: string) => Promise<boolean>;
 	setChatTextSize: (size: import('./app_types').ChatTextSize) => Promise<void>;
