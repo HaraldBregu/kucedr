@@ -152,6 +152,8 @@ export async function startRealtime(
 		if (event.type !== 'closed') {
 			if (event.type === 'error') failed = true;
 			onEvent(event);
+			if (event.type === 'error' && realtimeSessions.get(session.id)?.finishing)
+				void cancelRealtime(session.id).catch(() => undefined);
 			return;
 		}
 		const active = realtimeSessions.get(session.id);
