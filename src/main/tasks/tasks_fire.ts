@@ -66,6 +66,14 @@ export function fire(
 	} else if (schedule.queue && schedule.queue.items.length === 0) {
 		console.warn('[Task]', `Schedule ${scheduleId} skipped: its queue is empty.`);
 		return 'empty';
+	} else if (waiting.has(scheduleId)) {
+		// A task moved to the other kind of place starts while a run of it still waits: one run does both.
+		const owed = waiting.get(scheduleId);
+		waiting.delete(scheduleId);
+		const names = owed?.changed && [...new Set([...owed.changed, ...(changed ?? [])])].slice(0, MAX_TRIGGER_PATHS);
+		return detail === undefined
+			? fire(scheduleId, by, names ?? changed, body, owed?.detail, owed?.chain)
+			: fire(scheduleId, by, names ?? changed, body, detail, chain);
 	} else {
 		const controller = new AbortController();
 		running.set(scheduleId, controller);
