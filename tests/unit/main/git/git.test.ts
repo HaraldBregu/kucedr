@@ -7,6 +7,8 @@ import { pendingWorktrees } from '../../../../src/main/agent/session/session_pen
 import { botStore } from '../../../../src/main/bots/store';
 import { treeWorkspace } from '../../../../src/main/git/place';
 import { pullRequest } from '../../../../src/main/git/pull';
+import { keptTrees } from '../../../../src/main/git/kept';
+import { restoreTrees } from '../../../../src/main/git/restore';
 import { startTree } from '../../../../src/main/git/start';
 import { gitState } from '../../../../src/main/git/state';
 import { switchBranch } from '../../../../src/main/git/switch';
@@ -245,6 +247,21 @@ describe('a chat in a worktree', () => {
 			expect(treeWorkspace(sessionId)).toEqual({ ...currentWorkspace(), files: tree, git: at('.git') });
 			rmSync(tree, { recursive: true });
 			expect(() => treeWorkspace(sessionId)).toThrow(tree);
+		});
+	});
+
+	it('works in it after a restart too when nothing was sent in it yet', async () => {
+		const { id } = createWorkspace(site);
+		await withinWorkspace(id, async () => {
+			const { sessionId } = await startTree(CHAT, 'idea');
+			pendingWorktrees.clear();
+			expect(treeWorkspace(sessionId)).toBeUndefined();
+			restoreTrees();
+			expect(treeWorkspace(sessionId)?.files).toBe(path.join(folder, 'site-worktrees', 'idea'));
+
+			keptTrees().set('trees', { [CHAT]: { folder: site } as never });
+			restoreTrees();
+			expect(pendingWorktrees.has(CHAT)).toBe(false);
 		});
 	});
 });

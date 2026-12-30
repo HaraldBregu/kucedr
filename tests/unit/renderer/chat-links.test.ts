@@ -72,3 +72,13 @@ it('links only files that are in the workspace', () => {
 	expect(chatLinks([agent('`src/app.ts`')])).toEqual([]);
 	expect(links.filter((link) => linkMatches(link, 'app'))).toHaveLength(1);
 });
+
+it.each([
+	['/work/ada', ['ada/notes.md']],
+	['C:\\work\\ada\\', []],
+	['/work-worktrees/idea', []],
+])('reads a relative path from the folder the chat works in, not as the file of that name in the workspace: %s', (folder, paths) => {
+	const workspace = { root: '/work', folder, kinds: new Map([['notes.md', 'file'], ['ada/notes.md', 'file']] as const) };
+	expect(chatLinks([agent('Changed `./notes.md`.')], workspace).map((link) => link.kind === 'file' && link.path)).toEqual(paths);
+	expect(chatLinks([agent('Changed `/work/notes.md`.')], workspace)).toHaveLength(1);
+});
