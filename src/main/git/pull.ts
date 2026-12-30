@@ -5,6 +5,7 @@ import { installed } from '../coding/agents/installed';
 import { isPrivacyEnabled } from '../privacy/state';
 import { currentWorkspace } from '../workspaces/current';
 import { gitEnv } from './env';
+import { gitKeys } from './keys';
 import { gitRoot } from './root';
 
 interface Check {
@@ -20,7 +21,7 @@ export async function pullRequest(folder: string): Promise<GitPullRequest | unde
 	try {
 		const { stdout } = await promisify(execFile)(installed('gh'), ['pr', 'view', '--json', 'number,title,url,state,isDraft,statusCheckRollup'], {
 			cwd: root,
-			env: { ...gitEnv(), GH_PROMPT_DISABLED: '1', GH_NO_UPDATE_NOTIFIER: '1' },
+			env: { ...gitEnv(await gitKeys(root, '^(filter|hook)\\.')), GH_PROMPT_DISABLED: '1', GH_NO_UPDATE_NOTIFIER: '1' },
 			timeout: 15_000,
 			maxBuffer: 8 * 1024 * 1024,
 			windowsHide: true,

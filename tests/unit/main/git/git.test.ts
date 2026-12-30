@@ -21,6 +21,7 @@ import { setSealed } from '../../../../src/main/workspaces/seal';
 import { withinWorkspace } from '../../../../src/main/workspaces/within';
 
 const CHAT = '11111111-1111-4111-8111-111111111111';
+const EVENTS = ['pre-commit', 'post-checkout', 'reference-transaction', 'post-index-change'];
 const environment = { ...process.env };
 let folder: string;
 let site: string;
@@ -218,6 +219,40 @@ describe('switching a folder to a branch', () => {
 		await expect(branchTree(site, 'next')).rejects.toThrow('filters');
 		expect(branch()).toBe('idea');
 		expect(existsSync(path.join(folder, 'ran'))).toBe(false);
+	});
+
+	it('runs no hook that its config names, in the checkout or in a new worktree', async () => {
+		git('branch', 'idea');
+		for (const event of EVENTS) {
+			git('config', `hook.${event}.event`, event);
+			git('config', `hook.${event}.command`, `touch "${path.join(folder, 'ran')}"`);
+		}
+		await gitState(site);
+		await switchBranch(site, 'idea', []);
+		await branchTree(site, 'next');
+		expect(branch()).toBe('idea');
+		expect(existsSync(path.join(folder, 'ran'))).toBe(false);
+	});
+
+	it('is refused when its config loads another one only on some branch, whose hooks would run', async () => {
+		git('branch', 'idea');
+		git('config', 'includeIf.onbranch:idea.path', path.join(folder, 'more'));
+		for (const event of EVENTS) {
+			git('config', '--file', path.join(folder, 'more'), `hook.${event}.event`, event);
+			git('config', '--file', path.join(folder, 'more'), `hook.${event}.command`, `touch "${path.join(folder, 'ran')}"`);
+		}
+		await expect(branchTree(site, 'idea')).rejects.toThrow('condition');
+		await expect(switchBranch(site, 'idea', [])).rejects.toThrow('condition');
+		expect(branch()).toBe('main');
+		expect(existsSync(path.join(folder, 'ran'))).toBe(false);
+	});
+
+	it('takes no notice of such a condition in the settings of the user', async () => {
+		git('branch', 'idea');
+		writeFileSync(path.join(folder, 'gitconfig'), `[includeIf "gitdir:${folder}/"]\n\tpath = ${path.join(folder, 'more')}\n`);
+		writeFileSync(path.join(folder, 'more'), '[user]\n\tname = Grace\n');
+		await switchBranch(site, 'idea', []);
+		expect(branch()).toBe('idea');
 	});
 });
 

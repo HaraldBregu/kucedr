@@ -1,10 +1,10 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { gitEnv } from './env';
-import { repositoryFilters } from './filters';
+import { gitKeys } from './keys';
 
 export async function git(folder: string, args: readonly string[], timeout = 10_000): Promise<string> {
-	const env = gitEnv(await repositoryFilters(folder));
+	const env = gitEnv(await gitKeys(folder, '^(filter|hook)\\.'));
 	try {
 		return (await promisify(execFile)('git', ['-C', folder, ...args], { env, timeout, maxBuffer: 32 * 1024 * 1024, windowsHide: true })).stdout;
 	} catch (error) {

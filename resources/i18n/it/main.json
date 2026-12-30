@@ -5451,6 +5451,7 @@
 		"botDescriptionRule": "La descrizione di ciò che fa il bot può avere al massimo 20.000 caratteri.",
 		"branchBusy": "Una chat, un bot o un'attività sta lavorando in questa cartella. Cambia ramo quando ha finito, oppure apri il ramo in una nuova chat.",
 		"gitFilters": "Questo repository modifica i suoi file con filtri propri, come git-crypt, che Kucedr non esegue. Cambia ramo o aggiungi il worktree in un terminale.",
+		"gitIncludes": "Le impostazioni di questo repository ne caricano altre solo a una condizione, come su un certo ramo, e queste potrebbero avviare programmi. Cambia ramo o aggiungi il worktree in un terminale.",
 		"worktreeFolderLink": "Una chat non può lavorare in {{folder}}: ci si arriva tramite un link che i comandi potrebbero aver creato, quindi potrebbe puntare ovunque.",
 		"worktreeFolderForbidden": "Una chat non può lavorare nel worktree {{folder}}: non può essere la cartella home o una che la contiene, né contenere i dati di Kucedr o sovrapporsi a un altro spazio di lavoro.",
 		"worktreeFolderExcluded": "Una chat non può lavorare nel worktree {{folder}}: la cartella è esclusa da questo spazio di lavoro.",
