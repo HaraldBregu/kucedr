@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState, type ReactElement } from 'react';
 import { ChevronDown, Ellipsis, Plus, X } from '@kucedr/icons';
-import { createPortal } from 'react-dom';
+import { createPortal, flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { useConfirmation } from '@/components/ui/confirmation';
@@ -105,6 +105,79 @@ export function Drawer({
 		changes.current[group] = change;
 		setLayouts((current) => (current[group] === layout ? current : { ...current, [group]: layout }));
 		setPanes((current) => (current[group]?.join() === ids.join() ? current : { ...current, [group]: ids }));
+	}, []);
+	// The panes listed here, and those another window on the workspace is known to list too.
+	const known = useRef(new Set<string>());
+	const shared = useRef(new Set(saved ? kept : []));
+	useEffect(() => ids.split(',').forEach((id) => known.current.add(id)), [ids]);
+	// What another window saved: its new terminals are listed here too, and those it killed no longer, except one whose shell shows
+	// here, which tells of its end itself.
+	const sync = useEffectEvent(({ key, newValue }: StorageEvent): void => {
+		if (!newValue) return;
+		if (key === scoped('terminal-last', workspace)) {
+			for (const [id, state] of Object.entries(JSON.parse(newValue) as Record<string, Last>)) if (!shown.get(id)?.shell) last.set(id, state);
+			return;
+		}
+		if (key !== scoped('terminal-drawer', workspace)) return;
+		const other = JSON.parse(newValue) as Saved;
+		const listed = new Set<string>();
+		const added: Record<string, Layout> = {};
+		for (const group of other.groups) {
+			const panes = other.layouts[group] ?? group;
+			const all = frames(panes).map(({ id }) => id);
+			const fresh = all.filter((id) => !known.current.has(id));
+			// A pane split off a terminal that is here too comes as a terminal of its own.
+			const parts: [string, Layout][] = fresh.length === all.length ? [[group, panes]] : fresh.map((id) => [id, id]);
+			for (const [name, part] of parts) added[groups.includes(name) ? crypto.randomUUID() : name] = part;
+			for (const id of all) listed.add(id);
+		}
+		const missing = kept.filter((id) => !listed.has(id));
+		const gone = missing.filter((id) => shared.current.has(id) && !shown.get(id)?.shell);
+		for (const id of listed) shared.current.add(id);
+		for (const id of gone) {
+			known.current.delete(id);
+			shared.current.delete(id);
+		}
+		const left = groups.filter((group) => {
+			const own = panes[group] ?? frames(layouts[group] ?? group).map(({ id }) => id);
+			const closed = own.filter((id) => gone.includes(id));
+			if (closed.length === own.length) return false;
+			for (const id of closed) changes.current[group]?.(id);
+			return true;
+		});
+		const names = [...listed].filter((id) => titles[id] !== other.titles?.[id]);
+		if (names.length)
+			setTitles((current) => {
+				const next = { ...current };
+				for (const id of names) {
+					const name = other.titles?.[id];
+					if (name) next[id] = name;
+					else delete next[id];
+				}
+				return next;
+			});
+		if (gone.length || Object.keys(added).length) {
+			setLayouts((current) => ({ ...current, ...added }));
+			setGroups([...left, ...Object.keys(added)]);
+		} else if (missing.length) {
+			// It saved its list before it knew of these.
+			const own = Object.fromEntries(missing.map((id) => [other.groups.includes(id) ? crypto.randomUUID() : id, id]));
+			localStorage.setItem(
+				key,
+				JSON.stringify({
+					...other,
+					groups: [...other.groups, ...Object.keys(own)],
+					layouts: { ...other.layouts, ...own },
+					titles: { ...other.titles, ...Object.fromEntries(missing.flatMap((id) => (titles[id] ? [[id, titles[id]]] : []))) },
+				})
+			);
+		}
+	});
+	useEffect(() => {
+		// The next one is measured against what this one changed.
+		const hear = (event: StorageEvent): void => flushSync(() => sync(event));
+		window.addEventListener('storage', hear);
+		return () => window.removeEventListener('storage', hear);
 	}, []);
 	const pick = (group: string, id = (panes[group] ?? [group])[0], focus = true): void => {
 		setActive(group);
