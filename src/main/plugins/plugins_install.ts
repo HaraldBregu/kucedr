@@ -8,6 +8,7 @@ import { isAppId } from '../apps/app_id';
 import { pluginApps } from '../apps/app_plugins';
 import { listLocalMcpServers } from '../mcp/mcp_local_list';
 import { pluginMcpAddresses } from '../mcp/mcp_plugin_addresses';
+import { dropPluginMcpServers } from '../mcp/mcp_plugin_drop';
 import { enablePluginMcpServers } from '../mcp/mcp_plugin_enable';
 import { movePluginMcpServers } from '../mcp/mcp_plugin_move';
 import { refreshPluginMcpServers } from '../mcp/mcp_plugin_refresh';
@@ -75,6 +76,7 @@ export async function installPlugin(
 		}
 		refreshPlugins();
 		movePluginMcpServers(addresses, destination);
+		dropPluginMcpServers(addresses, destination);
 		enablePluginMcpServers(destination);
 		refreshPluginMcpServers(destination);
 		for (const { id } of listLocalMcpServers(path.join(destination, 'mcp')).servers) mcpPool.forget(id);

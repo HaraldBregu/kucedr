@@ -8,7 +8,7 @@ import { getMcpServersState, setMcpServersState } from './mcp_store_state';
  * Points the saved remote servers of an updated plugin at their new addresses, where they still had the old one.
  * The sign-in goes along on the same host only; another host gets none, and its tools ask.
  */
-export function movePluginMcpServers(before: ReadonlyMap<string, string>, directory: string): void {
+export function movePluginMcpServers(before: ReadonlyMap<string, string | undefined>, directory: string): void {
 	const after = pluginMcpAddresses(directory);
 	for (const record of getMcpServersState()) {
 		const old = before.get(record.id);
