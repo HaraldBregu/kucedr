@@ -77,8 +77,8 @@ export function DataControls({ kinds }: DataControlsProps): React.JSX.Element {
 		};
 	}, [t]);
 
-	const scopeFor = (kind: DataControlKind): DataScope | undefined => {
-		return scopes?.find((scope) => {
+	const scopeFor = (kind: DataControlKind, listed = scopes): DataScope | undefined => {
+		return listed?.find((scope) => {
 				if (kind === 'memory' || kind === 'sessions') {
 				return scope.kind === kind;
 			}
@@ -90,11 +90,13 @@ export function DataControls({ kinds }: DataControlsProps): React.JSX.Element {
 		kind: DataControlKind,
 		nextAction: 'export' | 'purge'
 	): Promise<void> => {
-		const scope = scopeFor(kind);
-		if (!scope) return;
 		setAction(`${kind}:${nextAction}`);
 		setError(null);
 		try {
+			const listed = await window.dataControls.listScopes();
+			setScopes(listed);
+			const scope = scopeFor(kind, listed);
+			if (!scope) return;
 			if (nextAction === 'export') await window.dataControls.export(scope);
 			else {
 				const preview = await window.dataControls.previewPurge(scope);
