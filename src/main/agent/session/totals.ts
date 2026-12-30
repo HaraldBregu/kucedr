@@ -52,7 +52,10 @@ export function totals(
 				? 'unknown'
 				: priced.length
 					? SOURCES[
-							Math.max(...priced.map((call) => SOURCES.indexOf(call.reportedBy ?? 'estimated')))
+							priced.reduce(
+								(highest, call) => Math.max(highest, SOURCES.indexOf(call.reportedBy ?? 'estimated')),
+								-1
+							)
 						]
 					: 'local',
 		};
