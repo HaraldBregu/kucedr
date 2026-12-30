@@ -26,6 +26,7 @@ import { unseal } from '../vault/unseal';
 import { currentWorkspace } from '../workspaces/current';
 import { excludedFolders } from '../workspaces/excluded';
 import { sessionStarter } from '../agent/session/session_starter';
+import { infoFile } from '../agent/session/session_info_file';
 import { isAnonymous } from '../agent/session/session_is_anonymous';
 import type { IpcModule } from './core/module';
 import type { EventBus } from '../event_bus';
@@ -52,6 +53,8 @@ import { relist } from '../relist';
 import type { RunSignal } from '../agent/types';
 import { isLocked } from '../lock/state';
 import { listSchedules } from '../tasks';
+import { exists } from '../tasks/tasks_exists';
+import { requireSchedule } from '../tasks/tasks_require_schedule';
 import type {
 	AgentContextMode,
 	AgentMediaModelSettings,
@@ -92,6 +95,7 @@ import { workspaceContents } from '../workspaces/contents';
 import { sendToWorkspace } from '../workspaces/send';
 import { withinWorkspace } from '../workspaces/within';
 import { listWorkspaces } from '../workspaces/list';
+import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
 import { CUSTOM_PROVIDER_ID } from '../../shared/providers/custom';
 import {
 	getPermissions,
@@ -146,6 +150,7 @@ import {
 	type RagMatch,
 } from '../agent/knowledge/rag';
 import type { RagConfiguration } from '../../shared/rag_types';
+import { trimMessage } from '../../shared/trim';
 import type { WorkspaceAsset } from '../../shared/workspace';
 import { readWorkspaceAsset } from './asset';
 import { createWorkspaceEntry } from './create';
@@ -181,6 +186,7 @@ export interface AgentIpcDeps {
 	chats: EveryChat;
 	windows: WindowContextManager;
 	apps: AppRegistry;
+	showRoute?: (route: string, workspaceId?: string) => void;
 }
 
 const TOOL_PERMISSION_DECISIONS: readonly AgentToolPermissionDecision[] = [
@@ -426,7 +432,7 @@ export function normalizeAgentSendRuntimeOptions(options: unknown): AgentRunOpti
 export class AgentIpc implements IpcModule<AgentIpcDeps> {
 	readonly name = 'agent';
 
-	register({ logger, agent, bots, chats, windows, apps }: AgentIpcDeps, eventBus: EventBus): void {
+	register({ logger, agent, bots, chats, windows, apps, showRoute }: AgentIpcDeps, eventBus: EventBus): void {
 		const renderer = new AgentRenderer(windows, apps);
 		const mainAccess = renderer.assert.bind(renderer);
 		const workspaceAccess = renderer.assertWorkspace.bind(renderer);
@@ -440,8 +446,8 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 					if (isLocked() || scoped.case || isAnonymous(scoped.sessions, signal.sessionId)) return app.name;
 					const title =
 						signal.category === 'task'
-							? listSchedules().find((schedule) =>
-									schedule.sessionIds.includes(signal.sessionId)
+							? listSchedules().find(
+									(schedule) => schedule.id === signal.sessionId || schedule.sessionIds.includes(signal.sessionId)
 								)?.name
 							: chats.listSessions().find((session) => session.id === signal.sessionId)?.title;
 					const workspace = readWorkspaces().find((record) => record.id === signal.workspaceId);
@@ -453,8 +459,10 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 						notifications: { run: Record<string, string> };
 					}
 				).notifications.run[key],
-			open: (windowId, sessionId, workspaceId) =>
-				eventBus.sendTo(windowId, AgentChannels.openSession, { sessionId, workspaceId }),
+			open: (windowId, sessionId, workspaceId) => {
+				if (exists(sessionId)) showRoute?.(`tasks/${sessionId}`, workspaceId);
+				else eventBus.sendTo(windowId, AgentChannels.openSession, { sessionId, workspaceId });
+			},
 			resolve: (sessionId, workspaceId) =>
 				resolveStoredSessionId(
 					sessionId,
@@ -475,13 +483,29 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			sessionBot(resolveWorkspace(signal.workspaceId).sessions, signal.sessionId) !== undefined;
 		chats.onRun = (signal) => {
 			if (forwardRun(signal)) notifier.clear(signal.sessionId);
-			else if (!quiet(signal)) notifier.run(signal);
+			else if (signal.category !== 'task' && !quiet(signal)) notifier.run(signal);
 			// The chat lists show which chats are at work, so they reload when a chat starts and ends.
 			// A channel's chat is listed in every workspace, so every window hears of it.
 			if (signal.category !== 'main') return;
 			if (channelSessions().has(signal.sessionId)) eventBus.broadcastToWindows(AgentChannels.sessionsChanged);
 			else sendToWorkspace(signal.workspaceId, AgentChannels.sessionsChanged);
 		};
+		// A background task tells how it ended from its record, since a run can fail before it has a chat; the task's id then stands for one.
+		eventListeners.add((event) => {
+			if (event.type !== 'task.finished' && event.type !== 'task.failed') return;
+			const id = event.source.slice('task/'.length);
+			if (!exists(id)) return;
+			const { workspaceId = DEFAULT_WORKSPACE, runs } = requireSchedule(id);
+			const session = runs?.[0]?.sessionId;
+			notifier.run({
+				sessionId: session && existsSync(infoFile(resolveWorkspace(workspaceId).sessions, session)) ? session : id,
+				category: 'task',
+				workspaceId,
+				phase: 'finished',
+				stopReason: event.type === 'task.failed' ? 'error' : 'end_turn',
+				text: '',
+			});
+		});
 		// What a bot asked to tell the user; only its name in a locked app or a sealed workspace.
 		eventListeners.add((event) => {
 			if (event.type !== 'bot.notified') return;
@@ -633,7 +657,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 				const runId = optionalTrimmedString(value);
 				const { id, text } = (followUp ?? {}) as { id?: unknown; text?: unknown };
 				const followUpId = optionalTrimmedString(id);
-				const followUpText = optionalTrimmedString(text);
+				const followUpText = typeof text === 'string' ? trimMessage(text) : undefined;
 				if (!runId) throw new Error('Invalid assistant run id.');
 				if (!followUpId || !followUpText) throw new Error('Invalid follow-up.');
 				return chats.run(runId)?.followUp(runId, { id: followUpId, text: followUpText }, window.id) ?? false;
@@ -980,7 +1004,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 				(sessionId: unknown, userOffsetFromEnd: unknown, content: unknown): Promise<boolean> => {
 					if (!Number.isSafeInteger(userOffsetFromEnd) || Number(userOffsetFromEnd) < 0)
 						throw new Error('Invalid user message offset.');
-					const normalizedContent = optionalTrimmedString(content);
+					const normalizedContent = typeof content === 'string' ? trimMessage(content) : undefined;
 					if (content !== undefined && !normalizedContent)
 						throw new Error('Invalid user message content.');
 					return chat(sessionId).editUserMessage(

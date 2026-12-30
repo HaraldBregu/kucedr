@@ -121,6 +121,7 @@ export function registerIpcHandlers(
 				chats,
 				windows: windowContextManager,
 				apps: appRegistry,
+				showRoute: options.showRoute,
 			},
 			eventBus
 		)
