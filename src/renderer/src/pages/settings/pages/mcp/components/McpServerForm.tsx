@@ -237,11 +237,11 @@ export function McpServerForm({
 		}
 		if (!isValid) return;
 		const run = (): void => {
-			pending.current = null;
 			if (clearsValues()) {
 				setAsking(true);
 				return;
 			}
+			pending.current = null;
 			sentUrl.current = url;
 			void save();
 		};
@@ -681,21 +681,24 @@ export function McpServerForm({
 					</McpFormItem>
 				</div>
 			)}
-			<McpConfirm
-				open={asking}
-				onCancel={() => {
-					setAsking(false);
-					if (entry?.type !== 'stdio') return;
-					setCommand(entry.command);
-					setArgs(entry.args?.join(' ') ?? '');
-					setCwd(entry.cwd ?? '');
-				}}
-				onConfirm={() => {
-					confirmed.current = true;
-					setAsking(false);
-					void save();
-				}}
-			/>
+			{entry?.type === 'stdio' && Object.values(entry.env ?? {}).includes('') && (
+				<McpConfirm
+					open={asking}
+					waits={() => pending.current !== null && clearsValues()}
+					onCancel={() => {
+						setAsking(false);
+						setCommand(entry.command);
+						setArgs(entry.args?.join(' ') ?? '');
+						setCwd(entry.cwd ?? '');
+					}}
+					onConfirm={() => {
+						confirmed.current = true;
+						pending.current = null;
+						setAsking(false);
+						void save();
+					}}
+				/>
+			)}
 
 			{type === 'stdio' && (
 				<p className="text-13 text-muted-foreground">
