@@ -62,8 +62,8 @@ function isWaiting(sessionId: string, draft: string): boolean {
 	return [...sentRuns.values()].some((run) => run.sessionId === sessionId && run.waiting === draft);
 }
 
-function openDraft(sessionId: string): string {
-	const draft = readDraft(sessionId);
+export function openDraft(sessionId: string, workspace?: string): string {
+	const draft = readDraft(sessionId, workspace);
 	return isWaiting(sessionId, draft) ? '' : draft;
 }
 
