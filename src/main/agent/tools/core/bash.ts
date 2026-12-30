@@ -171,8 +171,6 @@ async function runExec(
 	const spawnArgs = wrapped?.args ?? [];
 	const shell = !wrapped;
 	Object.assign(env, wrapped?.env);
-	// Runs only after the permission check, so these hosts are listed or were approved for this call.
-	if (wrapped && input.allowHosts?.length) opened.set(commandId, input.allowHosts);
 	let sandboxCleaned = false;
 	const cleanupSandbox = (): void => {
 		if (executionMode !== 'sandbox' || sandboxCleaned) return;
@@ -200,6 +198,9 @@ async function runExec(
 	if (executionMode === 'sandbox') sandbox.track(child);
 	registry.track(scope, child);
 	child.stdin.on('error', () => undefined);
+	// Runs only after the permission check, so these hosts are listed or were approved for this call. A command without its pipes
+	// was not started, and ends here.
+	if (wrapped && input.allowHosts?.length) opened.set(commandId, input.allowHosts);
 	if (!pty) child.stdin.end();
 	child.stdout.setEncoding('utf8');
 	child.stderr.setEncoding('utf8');
