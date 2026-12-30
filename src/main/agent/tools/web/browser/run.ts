@@ -328,7 +328,9 @@ export async function run(params: BrowserRun, signal?: AbortSignal, watch?: (tab
 				username: login.username,
 				filled: !tab.pendingFill,
 				note: tab.pendingFill
-					? 'The saved passwords are locked; the user was asked for the primary password, and the login is filled once they enter it.'
+					? tab.pendingFill.asked
+						? 'The saved passwords are locked; the user was asked for the primary password, and the login is filled once they enter it.'
+						: 'The saved passwords are locked, and no window shows this tab now. The user is asked for the primary password as soon as the browser shows it, so tell them to open the browser on this tab; the login is filled once they enter the password.'
 					: 'Filled by Kucedr. Submit the form with act (click the sign-in button or press Enter).',
 			});
 		}

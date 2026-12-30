@@ -574,6 +574,8 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 				return;
 			}
 			void wake(tab).catch(() => undefined);
+			const { pendingFill } = tab;
+			if (pendingFill && !pendingFill.asked) void fillOrUnlock(tab, pendingFill.id, pendingFill.frame).catch(() => undefined);
 			const wished = Date.now() - (wishes.get(sender) ?? 0) <= WISH_MS;
 			wishes.delete(sender);
 			if (wished || tab.keyboard || lost || tab.full) void tab.ready.then(() => tab.view.webContents.focus()).catch(() => undefined);
