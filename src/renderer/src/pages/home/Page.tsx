@@ -76,6 +76,7 @@ import { ChatDetails } from './Details';
 import { BotPanel } from './bots/Panel';
 import { usePanelHidden } from './panel/hidden';
 import { ChatPanel } from './panel/Panel';
+import { HoverLinks } from './panel/Hover';
 import { ChatDoc } from './panel/Doc';
 import { TasksPanel } from '@/pages/tasks/Panel';
 import { TaskLinks } from '@/pages/tasks/Links';
@@ -691,7 +692,7 @@ function PageContent(): ReactElement {
 	if (linksClosed && linksClosed !== taskRoute?.sessionId) setLinksClosed(undefined);
 	const taskLinksShown =
 		!browserCovers && Boolean(taskRoute?.sessionId) && taskLinks?.session === taskRoute?.sessionId && Boolean(taskLinks?.links.length) && linksClosed !== taskRoute?.sessionId;
-	const docShown = !browserCovers && doc?.chat === docKey && (taskPage || (!pageOpen && !(agent.bot ?? startedBot) && !showEmptyConversation));
+	const docShown = !browserCovers && doc?.chat === docKey && (taskPage || (!pageOpen && !showEmptyConversation));
 	const browserHere = browserOpen && (!pageOpen || historyOpen);
 	useEffect(() => {
 		// The browser takes the document's place on a task page, as a link opened from its details does.
@@ -878,6 +879,18 @@ function PageContent(): ReactElement {
 									</div>
 								</div>
 							</ChatContainerRoot>
+							{(agent.bot ?? startedBot) && links.length > 0 && (
+								<HoverLinks
+									key={chatSessionId}
+									area={workspaceRef}
+									composer={composerRef}
+									links={links}
+									previews={Boolean(chatSessionId) && previewsFor === chatSessionId}
+									busy={agent.isLoading}
+									onPreviews={loadPreviews}
+									onOpen={openPanelLink}
+								/>
+							)}
 						</>
 					)}
 					{/* A bot-to-bot or background-task chat has no prompt and nothing below it. */}
