@@ -178,7 +178,7 @@ export function BrowserToolbar({
 							: await window.win.showContextMenu(
 									logins.map(({ id, username, url, savedFor }) => ({
 										id,
-										label: `${username || url}${savedFor ? ` · ${t('mainProcess.loginSavedFor', { savedFor })}` : ''}`,
+										label: `${(username.trim() || url).slice(0, 60)}${savedFor ? ` · ${t('mainProcess.loginSavedFor', { savedFor })}` : ''}`.slice(0, 120),
 									}))
 								);
 					if (choice)
