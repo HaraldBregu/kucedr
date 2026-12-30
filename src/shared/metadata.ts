@@ -6,7 +6,11 @@ export function resolveModelMetadata(
 	provider: PublicProvider | undefined,
 	modelId: string
 ): ModelMetadata | undefined {
-	if (model?.metadata && !model.discovered) return model.metadata;
+	if (model?.metadata && !model.discovered)
+		// A model that takes reasoning_effort but does not say how it is written is sent only a level it lists.
+		return model.metadata.inputs?.reasoning_effort?.enum && !model.metadata.effort
+			? { ...model.metadata, clampEffort: true, effort: { path: 'reasoning_effort', strict: true } }
+			: model.metadata;
 	const discovery = provider?.discoveryMetadata;
 	const family = discovery?.families?.find((item) =>
 		modelId.toLowerCase().includes(item.match.toLowerCase())
