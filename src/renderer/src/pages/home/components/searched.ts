@@ -1,7 +1,7 @@
 import type { HomeChatMessage } from '../context/state';
 
-// The addresses a web search of this chat found or a page fetch already loaded, one per line. Only these get a preview unasked: any
-// other address in a reply could be made up to carry something out of the chat.
+// The addresses a web search of this chat found or a page fetch already loaded, one per line. Only these are loaded
+// unasked as written: any other address in a reply could be made up to carry something out of the chat.
 export function searched(messages: readonly HomeChatMessage[]): string {
 	const urls = new Set<string>();
 	for (const message of messages) {

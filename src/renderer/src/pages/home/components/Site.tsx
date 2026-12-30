@@ -5,7 +5,8 @@ import type { WebLink } from './links';
 import { linkPreview, type LinkPreview } from './preview';
 
 // A website as a card in a reply; a click opens it in the app's browser. preview: the address to load its title, text and picture from.
-export function Site({ link, preview }: { readonly link: WebLink; readonly preview?: string }): ReactElement {
+// pictureOnly: that address is another page of the site, so the title and text stay those of the reply.
+export function Site({ link, preview, pictureOnly }: { readonly link: WebLink; readonly preview?: string; readonly pictureOnly: boolean }): ReactElement {
 	const [data, setData] = useState<LinkPreview>();
 	const [image, setImage] = useState<string>();
 	useEffect(() => {
@@ -21,7 +22,10 @@ export function Site({ link, preview }: { readonly link: WebLink; readonly previ
 			active = false;
 		};
 	}, [preview]);
-	const description = data?.description ?? link.description;
+	const text = pictureOnly ? undefined : data;
+	// The reply's line begins with the link's own words, which are the title here.
+	const line = link.description?.startsWith(link.title) ? link.description.slice(link.title.length).replace(/^[\s:,.\-–—]+/, '') : link.description;
+	const description = text?.description ?? line;
 	return (
 		<button
 			type="button"
@@ -38,7 +42,7 @@ export function Site({ link, preview }: { readonly link: WebLink; readonly previ
 			</span>
 			<span className="grid w-full min-w-0 gap-0.5 p-3">
 				<span className="truncate text-xs text-muted-foreground">{link.site}</span>
-				<span className="line-clamp-2 font-medium wrap-anywhere">{data?.title ?? link.title}</span>
+				<span className="line-clamp-2 font-medium wrap-anywhere">{text?.title ?? link.title}</span>
 				{description && <span className="line-clamp-2 text-xs leading-5 text-muted-foreground wrap-anywhere">{description}</span>}
 			</span>
 		</button>
