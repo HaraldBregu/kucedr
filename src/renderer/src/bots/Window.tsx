@@ -10,6 +10,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { ChatModeContext, type ChatMode } from '@/contexts/chat-mode';
 import { useZoom } from '@/hooks/zoom';
 import { cn } from '@/lib/utils';
+import { openChat } from '@/chat/open';
 import { ChatSessionContext } from '@/contexts/chat-session';
 import { Provider } from '@/pages/home/context';
 import { Chat } from './Chat';
@@ -63,6 +64,7 @@ export function Window(): ReactElement {
 	);
 
 	useEffect(() => {
+		openChat.id = sessionId;
 		void window.agent.viewSession(sessionId ?? null).catch(() => undefined);
 		if (sessionId) localStorage.setItem('bots-window-chat', sessionId);
 	}, [sessionId]);

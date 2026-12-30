@@ -38,6 +38,7 @@ import { StartupGate } from './auth/Gate';
 import { OpenRoute } from './OpenRoute';
 import { active } from './spaces/active';
 import { SpacesGate } from './spaces/Gate';
+import { openChat } from './chat/open';
 import { isChatPath } from './chat/path';
 import { useChatRoute } from './chat/route';
 import { APP_EVENTS } from '@/lib/events';
@@ -217,7 +218,10 @@ function RootRouteComponent(): React.JSX.Element {
 		setChatSessionTitle(undefined);
 		setChatSessionTitleSessionId(undefined);
 	});
-	useEffect(() => persistChatSessionId(chatSessionId), [chatSessionId]);
+	useEffect(() => {
+		openChat.id = chatSessionId;
+		persistChatSessionId(chatSessionId);
+	}, [chatSessionId]);
 	useEffect(() => {
 		if (startChecked) return;
 		startChecked = true;

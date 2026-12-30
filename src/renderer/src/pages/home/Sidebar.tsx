@@ -42,6 +42,7 @@ import { forgetDraft } from './draft/forget';
 import { stored } from './stored';
 import { transcript } from './transcript';
 import { useFreshChat } from '@/chat/fresh';
+import { openChat } from '@/chat/open';
 import { isChatPath } from '@/chat/path';
 import { APP_EVENTS } from '@/lib/events';
 import { useTasks } from '@/hooks/tasks';
@@ -294,7 +295,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 		void Promise.all(targets.map((item) => window.agent.archiveSession(item.id, true)))
 			.then(() => {
 				setSessions((current) => current.filter((item) => !ids.has(item.id)));
-				if (currentSessionId && ids.has(currentSessionId)) freshChat();
+				if (openChat.id && ids.has(openChat.id)) freshChat();
 				setUndo({ action: 'archive', ids: [...ids] });
 			})
 			.catch(() => setActionError(t('settings.chatHistory.errors.archive')));
@@ -371,7 +372,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 					setAssignments((current) => Object.fromEntries(Object.entries(current).filter(([id]) => !moved.has(id))));
 				}
 				setSessions((current) => current.filter((item) => !moved.has(item.id)));
-				if (currentSessionId && moved.has(currentSessionId)) freshChat();
+				if (openChat.id && moved.has(openChat.id)) freshChat();
 			})
 			.catch(() => setActionError(t('spaces.errors.move', 'The chat could not be moved.')));
 	};

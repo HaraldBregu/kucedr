@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { useConfirmation } from '@/components/ui/confirmation';
 import { Input } from '@/components/ui/input';
 import { SidebarMenuButton } from '@/components/ui/sidebar';
+import { openChat } from '@/chat/open';
 import { useChatSession } from '@/contexts/chat-session';
 import { cn } from '@/lib/utils';
 import { BotRow } from '@/pages/home/bots/Row';
@@ -93,10 +94,9 @@ export function Details({ bot, onSaved, toolbar }: { readonly bot: Bot; readonly
 	// The chats with ids were archived or deleted.
 	const leave = (ids: string[]): void => {
 		selection.clear();
-		const rest = chats.filter((item) => !ids.includes(item.id));
-		setChats(rest);
-		if (!ids.includes(sessionId)) return;
-		const next = rest.find((item) => !item.delegatedBy && !item.channelId);
+		setChats((current) => current.filter((item) => !ids.includes(item.id)));
+		if (!openChat.id || !ids.includes(openChat.id)) return;
+		const next = chats.find((item) => !ids.includes(item.id) && !item.delegatedBy && !item.channelId);
 		if (next) setSessionId(next.id);
 		else start();
 	};

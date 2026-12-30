@@ -38,6 +38,7 @@ import { describeStarter } from './starter';
 import { PauseToggle } from './Toggle';
 import { pausable } from './pausable';
 import { useFreshChat } from '@/chat/fresh';
+import { openChat } from '@/chat/open';
 import { botPath } from '@/chat/path';
 import { APP_EVENTS } from '@/lib/events';
 
@@ -134,10 +135,9 @@ export const BotPanel = memo(function BotPanel({
 	// The chats with ids were archived or deleted.
 	const leave = (ids: string[]): void => {
 		selection.clear();
-		if (ids.includes(sessionId)) {
+		if (openChat.id && ids.includes(openChat.id)) {
 			const next = chats.find((other) => !ids.includes(other.id) && !other.channelId);
-			if (next) navigate(botPath(bot.id, next.id), { replace: true });
-			else freshChat();
+			freshChat(next && { bot: bot.id, session: next.id });
 		}
 		reload();
 	};
