@@ -1,10 +1,11 @@
 const invoke = jest.fn();
 const send = jest.fn();
+const sendSync = send;
 const on = jest.fn();
 const removeListener = jest.fn();
 
 jest.mock('electron', () => ({
-	ipcRenderer: { invoke, send, on, removeListener },
+	ipcRenderer: { invoke, send, sendSync, on, removeListener },
 	webFrame: { getZoomFactor: () => 1, setZoomFactor: jest.fn() },
 	webUtils: { getPathForFile: jest.fn() },
 }));

@@ -6,6 +6,7 @@ jest.mock('../../../../../src/main/mcp', () => ({
 	getMcpServers: () => getMcpServers(),
 	getMcpOauth: (id: string) => getMcpOauth(id),
 }));
+jest.mock('../../../../../src/main/mcp/mcp_tool_permission', () => ({ getMcpToolPermission: () => 'allow' }));
 jest.mock('../../../../../src/main/mcp/manifest', () => ({ findMcpService: () => undefined }));
 jest.mock('../../../../../src/main/agent/session/session_session_dir', () => ({
 	sessionDir: () => '/nonexistent-session',
