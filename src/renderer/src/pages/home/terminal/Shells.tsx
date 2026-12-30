@@ -11,6 +11,7 @@ import { Drawer } from './Drawer';
 import { holder } from './holder';
 import { ShellsContext } from './context';
 import { isChatPath } from '@/chat/path';
+import { placeOf } from '@/chat/place';
 import { APP_EVENTS } from '@/lib/events';
 
 // The terminal drawers of the window, one per workspace that started one, kept above the pages a workspace switch remounts:
@@ -21,7 +22,9 @@ export function Shells({ children }: { readonly children: ReactNode }): ReactEle
 	const { t } = useTranslation();
 	const { current, workspaces } = useSpaces();
 	const navigate = useNavigate();
-	const { key, pathname, state } = useLocation();
+	const location = useLocation();
+	const { pathname, state } = location;
+	const place = placeOf(location);
 	const [open, setOpenAll] = useState(() => stored<Record<string, boolean>>('terminal-open', {}, DEFAULT_WORKSPACE));
 	useEffect(() => localStorage.setItem(scoped('terminal-open', DEFAULT_WORKSPACE), JSON.stringify(open)), [open]);
 	const [started, setStarted] = useState<string[]>([]);
@@ -32,13 +35,13 @@ export function Shells({ children }: { readonly children: ReactNode }): ReactEle
 	);
 	// A navigation that asks for the terminal shows it; any other, to a chat or another page, gives the chat back, also in the
 	// workspace it goes on to, when it names one. Settings opens over the page and leaves it as it is.
-	const navigated = useRef(key);
+	const navigated = useRef(place);
 	useEffect(() => {
-		if (navigated.current === key || pathname.startsWith('/settings')) return;
-		navigated.current = key;
+		if (navigated.current === place || pathname.startsWith('/settings')) return;
+		navigated.current = place;
 		const { terminal = false, workspace } = (state ?? {}) as { terminal?: boolean; workspace?: string };
 		setOpenAll((all) => ({ ...all, [current]: terminal, ...(workspace ? { [workspace]: false } : {}) }));
-	}, [key, pathname, state, current]);
+	}, [place, pathname, state, current]);
 	useEffect(() => {
 		// What is asked for in the chat, such as its prompt or what a command printed, is hidden by the drawer.
 		const events = [APP_EVENTS.askChat, APP_EVENTS.dictate, APP_EVENTS.focusChatInput, APP_EVENTS.showChat];

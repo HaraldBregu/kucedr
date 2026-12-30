@@ -117,6 +117,7 @@ import { useVoiceInput } from './hooks/useVoiceInput';
 import { useLatest } from './hooks/useLatest';
 import { useVoiceMode } from './hooks/useVoiceMode';
 import { botPath, botPathSession, isChatPath } from '@/chat/path';
+import { placeOf } from '@/chat/place';
 import { APP_EVENTS } from '@/lib/events';
 import { useSpaces } from '@/spaces/context';
 import { workspaceFileType } from '@shared/workspace';
@@ -354,7 +355,8 @@ function PageContent(): ReactElement {
 	const shellPage = shellShown && !pageOpen && !openExtension;
 	// The call in the chat, which ends when the page goes anywhere else. The history keeps nothing of it, so only Voice starts one.
 	const [call, setCall] = useState<{ readonly chat: string; readonly place: string }>();
-	const voiceCall = call?.chat === chatSessionId && call.place === location.key;
+	const place = placeOf(location);
+	const voiceCall = call?.chat === chatSessionId && call.place === place;
 	if (call && !voiceCall) setCall(undefined);
 	useEffect(() => {
 		const requested = (location.state as { openExtension?: OpenExtension } | null)?.openExtension;
@@ -398,8 +400,8 @@ function PageContent(): ReactElement {
 		const state = location.state as { event?: string; newBot?: boolean; openExtension?: OpenExtension } | null;
 		if (state?.event || state?.newBot || state?.openExtension) return;
 		const path = botId ? botPath(botId, chatSessionId) : '/home';
-		if (path !== location.pathname) navigate(path, { replace: true, state });
-	}, [botId, botKnown, chatSessionId, location.pathname, location.state, navigate]);
+		if (path !== location.pathname) navigate(path, { replace: true, state: { ...state, place } });
+	}, [botId, botKnown, chatSessionId, location.pathname, location.state, place, navigate]);
 	useEffect(() => {
 		// A chat that cannot be written in hands what is asked to a new one, which opens at /home.
 		if (!agent.readOnly) return;
@@ -621,7 +623,7 @@ function PageContent(): ReactElement {
 						className="w-full"
 						trailingAction={
 							<PromptInputActions className="justify-end gap-1.5">
-								<Talk disabled={voiceBusy} onStart={() => setCall({ chat: chatSessionId, place: location.key })} />
+								<Talk disabled={voiceBusy} onStart={() => setCall({ chat: chatSessionId, place })} />
 								{voiceButton}
 								{agent.isLoading ? <PromptSubmit isLoading onAction={agent.stopResponse} /> : null}
 								{!agent.isLoading || agent.input.trim() ? (

@@ -1,15 +1,18 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Outlet, useNavigate, useOutletContext, type To } from 'react-router-dom';
+import { Outlet, useNavigate, useOutletContext, type Location } from 'react-router-dom';
+import { placeOf } from '@/chat/place';
 import { PageContainer } from '@/components/app/base/page';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { useShells } from '@/pages/home/terminal/context';
 import { SettingsBreadcrumb } from './Breadcrumb';
 import { SettingsSidebar } from './Sidebar';
 
 export function Layout(): React.JSX.Element {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
-	const background = useOutletContext<To>();
+	const background = useOutletContext<Location | string>();
+	const { open: terminal } = useShells();
 	const popup = React.useRef<HTMLDivElement>(null);
 	return (
 		<Dialog
@@ -18,7 +21,7 @@ export function Layout(): React.JSX.Element {
 				if (open) return;
 				const owner = (details.event?.target as Element | null)?.closest?.('[role="dialog"]');
 				if (details.reason === 'escape-key' && owner && owner !== popup.current) return details.cancel();
-				navigate(background);
+				navigate(background, { state: { terminal, place: typeof background === 'string' ? undefined : placeOf(background) } });
 			}}
 		>
 			<DialogContent ref={popup} className="flex h-[calc(100%-2rem)] w-[calc(100%-2rem)] max-w-6xl gap-0 overflow-hidden p-0 sm:h-[calc(100%-6rem)] sm:w-[calc(100%-6rem)] sm:max-w-6xl">
