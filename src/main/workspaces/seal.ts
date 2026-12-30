@@ -2,7 +2,9 @@ import {
 	rescheduleRagIndexing,
 	unscheduleRagIndexing,
 } from '../agent/knowledge/rag/rag_schedule';
+import { paneDownloads, paneTabs } from '../agent/tools/web/browser/pane';
 import { readWorkspaces } from './read';
+import { resolveWorkspace } from './resolve';
 import { withinWorkspace } from './within';
 import { writeWorkspaces } from './write';
 import { phrase } from '../phrase';
@@ -17,5 +19,7 @@ export function setSealed(id: string, sealed: boolean): void {
 	if (sealed) record.sealed = true;
 	else delete record.sealed;
 	writeWorkspaces(records);
+	const workspace = resolveWorkspace(id);
+	for (const open of [...paneTabs.values(), ...paneDownloads]) if (open.workspace.id === id) open.workspace = workspace;
 	if (sealed) withinWorkspace(id, rescheduleRagIndexing);
 }
