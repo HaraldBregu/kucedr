@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactElement } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { useZoom } from '@/hooks/zoom';
 import { BrowserPane } from './Pane';
 import { useBrowserTabs } from './state';
 
@@ -10,6 +11,7 @@ export function BrowserWindow(): ReactElement {
 	const { pathname } = useLocation();
 	const navigate = useNavigate();
 	const had = useRef(false);
+	useZoom();
 	useEffect(() => {
 		if (pathname === '/') return;
 		window.win.showRoute(pathname.slice(1));
