@@ -195,6 +195,7 @@ export function Bots(): ReactElement {
 						.then(load)
 						.catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)));
 				if (action === 'edit') {
+					localStorage.setItem('bot-panel-hidden', '0');
 					const chat = chats[bot.id]?.[0];
 					if (chat) show(bot, chat.id, chat.title?.trim() || t('settings.chatHistory.untitled', 'Untitled'));
 					else startChat(bot);
