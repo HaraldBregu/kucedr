@@ -235,7 +235,7 @@ export async function manage(
 				...(picture ? { file: picture } : {}),
 			},
 		};
-		if (checkBot(input).tasks?.some((task) => task.trigger?.kind === 'event' && task.trigger.bot === current.id))
+		if (checkBot(input, current.folder).tasks?.some((task) => task.trigger?.kind === 'event' && task.trigger.bot === current.id))
 			throw new Error(`update: the bot "${current.name}" cannot wait for itself: its own work never starts its tasks.`);
 		if (nameTaken(bots, workspace.id, input.name, current.id)) throw new Error(`update: a bot named "${input.name}" already exists.`);
 		return { id: current.id, input };
