@@ -449,7 +449,7 @@ export function CommandMenu({
 			if (document.activeElement?.closest('[data-browser-pane="page"]') && (shortcut === 'commandMenu' || shortcut === 'chatHistory'))
 				return;
 			if (shortcut.startsWith('browser')) {
-				if (!isChatPath(location.pathname)) navigateTo('/home');
+				if (!isChatPath(location.pathname) && location.pathname !== '/workspace') navigateTo('/home');
 				if (document.querySelector('[data-browser-pane]')) return;
 				const reopened =
 					shortcut === 'browserReopenTab' ? window.browserPane.command({ command: 'reopen', focus: true }) : Promise.resolve();
