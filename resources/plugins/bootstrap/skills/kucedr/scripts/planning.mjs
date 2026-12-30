@@ -11,7 +11,8 @@ which are stale, and which have no detail entry. Reads only unless --write is gi
   folder          the planning folder, with a todo.md (default: ./planning, else the current folder)
   --stale <days>  an item in progress or blocked is stale once todo.md has not changed for this
                   many days (default: 30)
-  --write         move the finished items, with their sub-items, under "## Done" in todo.md
+  --write         move the finished items, with their sub-items and notes, under "## Done" in
+                  todo.md
 
 An item is a top-level line "- [ ] **F-002** Text. \`open\`": a checkbox, an id in bold and a
 status in backticks (open, in progress, blocked, done). It is finished when it is checked, when
@@ -24,6 +25,8 @@ without a detail entry.
 Example: node planning.mjs ~/work/planning --stale 14`;
 
 const ITEM = /^- \[([ xX])\] \*\*([A-Z]+-\d+)\*\*(.*?)(?:`([^`]+)`)?\s*$/;
+const STEP = /^\s+(?:[-*+]|\d+[.)])\s+\[([ xX])\]/;
+const BLOCK = /^\s*(?:#{1,6}\s|>|<|```|~~~|[-*+]\s|\d+[.)]\s|([-*_])(?:\s*\1){2})/;
 
 const { values, positionals } = options(USAGE, { stale: { type: 'string', default: '30' }, write: { type: 'boolean' } });
 const root = path.resolve(positionals[0] ?? (existsSync('planning/todo.md') ? 'planning' : '.'));
@@ -35,14 +38,20 @@ if (!existsSync(file)) {
 const lines = readFileSync(file, 'utf8').split('\n');
 const done = lines.findIndex((line) => /^## Done\s*$/i.test(line));
 const items = [];
+let item;
 lines.forEach((line, index) => {
 	const match = line.match(ITEM);
 	if (match) {
-		const [, box, id, text, status = 'open'] = match;
-		items.push({ id, text: text.trim(), status, checked: box !== ' ', start: index, end: index + 1, steps: [], filed: done >= 0 && index > done });
-	} else if (items.length && items.at(-1).end === index && /^\s+- \[[ xX]\]/.test(line)) {
-		items.at(-1).end = index + 1;
-		items.at(-1).steps.push(/\[[xX]\]/.test(line));
+		const [, box, id, text, status] = match;
+		item = { id, text: text.trim(), status: status ?? 'open', checked: box !== ' ', start: index, end: index + 1, steps: [], filed: done >= 0 && index > done };
+		items.push(item);
+	} else if (item && line.trim()) {
+		const follows = item.end === index && !BLOCK.test(line);
+		if (follows || /^\s/.test(line)) {
+			const step = line.match(STEP);
+			if (step) item.steps.push(step[1] !== ' ');
+			item.end = index + 1;
+		} else item = undefined;
 	}
 });
 const finished = (item) => item.checked || item.status === 'done' || (item.steps.length > 0 && item.steps.every(Boolean));
