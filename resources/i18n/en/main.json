@@ -1390,7 +1390,8 @@
 				"mcp": "MCP tools",
 				"mcpDescription": "The MCP tools the task may use. It has none unless you pick them here.",
 				"saving": "Saving...",
-				"saveError": "The task was not saved."
+				"saveError": "The task was not saved.",
+				"promptMissing": "A task needs a text under What to do. Until you type one, the saved text stays."
 			},
 			"history": {
 				"pageTitle": "Task history",

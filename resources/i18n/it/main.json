@@ -1390,7 +1390,8 @@
 				"mcp": "Strumenti MCP",
 				"mcpDescription": "Gli strumenti MCP che l'attività può usare. Non ne ha nessuno finché non li scegli qui.",
 				"saving": "Salvataggio...",
-				"saveError": "L'attività non è stata salvata."
+				"saveError": "L'attività non è stata salvata.",
+				"promptMissing": "Un'attività ha bisogno di un testo sotto Cosa fare. Finché non lo scrivi, resta quello salvato."
 			},
 			"history": {
 				"pageTitle": "Cronologia attività",

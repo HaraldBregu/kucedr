@@ -116,8 +116,7 @@ export default function TaskForm({
 
 	const save = async (): Promise<void> => {
 		pending.current = false;
-		const prompt = task.text.trim();
-		if (stored && !prompt) return;
+		const prompt = task.text.trim() || (kept.current.prompt ?? '');
 		setSaving(true);
 		setError('');
 		const trigger = task.trigger ?? null;
@@ -352,9 +351,10 @@ export default function TaskForm({
 			)}
 		</>
 	);
-	const problem = error && (
+	const notice = error || (stored && !task.text.trim() ? t('settings.cron.form.promptMissing') : '');
+	const problem = notice && (
 		<p role="alert" className="px-3 text-sm text-destructive">
-			{error}
+			{notice}
 		</p>
 	);
 
