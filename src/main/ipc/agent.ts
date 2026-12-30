@@ -179,6 +179,7 @@ import type { IpcResult } from '../../shared/ipc_types';
 import type { AgentInvokeChannelMap } from '../../shared/ipc_channels_types';
 import { AgentRenderer } from './core/agent_renderer';
 import { phrase } from '../phrase';
+import { isAppRendererPage } from '../protocol';
 
 type AgentSendResult = AgentInvokeChannelMap[typeof AgentChannels.send]['result'];
 
@@ -1201,6 +1202,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			)
 		);
 
+		let written: Promise<void> = Promise.resolve();
 		ipcMain.handle(
 			AgentChannels.writeWorkspaceFile,
 			wrapAgentHandler(
@@ -1209,12 +1211,50 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 					const normalizedFilePath = optionalTrimmedString(filePath);
 					if (!normalizedFilePath) throw new Error('Invalid workspace file path.');
 					if (typeof content !== 'string') throw new Error('Invalid workspace file content.');
-					await withinWorkspace(optionalTrimmedString(workspaceId) ?? currentWorkspace().id, () =>
+					written = withinWorkspace(optionalTrimmedString(workspaceId) ?? currentWorkspace().id, () =>
 						writeWorkspaceFile(workspacePath(agent.config), normalizedFilePath, content)
 					);
+					await written;
 				},
 				AgentChannels.writeWorkspaceFile
 			)
+		);
+
+		// The page waits for the answer while it closes, as anything it sends without waiting can be cut off by a quit.
+		// A quit has dropped the window contexts by then, so this checks the sender without them.
+		ipcMain.on(
+			AgentChannels.leaveWorkspaceFile,
+			(event, filePath: unknown, content: unknown, expected: unknown, workspaceId: unknown) => {
+				const leave = async (): Promise<void> => {
+					if (
+						event.senderFrame !== event.sender.mainFrame ||
+						!isAppRendererPage(event.senderFrame?.url) ||
+						!renderer.seesWorkspace(event.sender)
+					) {
+						throw new Error('Workspace IPC is unavailable to this renderer.');
+					}
+					const normalizedFilePath = optionalPath(filePath);
+					if (!normalizedFilePath) throw new Error('Invalid workspace file path.');
+					if (typeof content !== 'string') throw new Error('Invalid workspace file content.');
+					await written.catch(() => undefined);
+					await withinWorkspace(optionalTrimmedString(workspaceId) ?? currentWorkspace().id, async () => {
+						const root = workspacePath(agent.config);
+						if ((await readWorkspaceTextFile(root, normalizedFilePath)) !== expected) {
+							throw new Error('The file changed on disk.');
+						}
+						await writeWorkspaceFile(root, normalizedFilePath, content);
+					});
+				};
+				void leave().then(
+					() => {
+						event.returnValue = true;
+					},
+					(error: unknown) => {
+						event.returnValue = false;
+						logger.warn('AgentIpc', 'Workspace file not saved on leaving', error);
+					}
+				);
+			}
 		);
 
 		ipcMain.handle(

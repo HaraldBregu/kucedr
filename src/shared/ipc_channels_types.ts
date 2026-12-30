@@ -1780,6 +1780,9 @@ export interface AgentSendChannelMap {
 	[AgentChannels.holdPromptFiles]: {
 		args: [drafts: Record<string, string[]>, anonymous: Record<string, string[]>];
 	};
+	[AgentChannels.leaveWorkspaceFile]: {
+		args: [filePath: string, content: string, expected: string, workspaceId?: string];
+	};
 }
 
 export interface SendChannelMap extends WindowSendChannelMap, TerminalSendChannelMap, AgentSendChannelMap {

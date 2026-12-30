@@ -53,6 +53,7 @@ export const AgentChannels = {
 	holdPromptFiles: 'agent:prompt:files:hold',
 	readWorkspaceAsset: 'agent:workspace:asset:read',
 	writeWorkspaceFile: 'agent:workspace:file:write',
+	leaveWorkspaceFile: 'agent:workspace:file:leave',
 	writeWorkspaceMarkdown: 'agent:workspace:markdown:write',
 	importWorkspaceAsset: 'agent:workspace:asset:import',
 	cleanWorkspaceAssets: 'agent:workspace:asset:clean',
