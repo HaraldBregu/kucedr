@@ -7,7 +7,9 @@ import { mcpPool } from '../agent/tools/mcp/pool';
 import { isAppId } from '../apps/app_id';
 import { pluginApps } from '../apps/app_plugins';
 import { listLocalMcpServers } from '../mcp/mcp_local_list';
+import { pluginMcpAddresses } from '../mcp/mcp_plugin_addresses';
 import { enablePluginMcpServers } from '../mcp/mcp_plugin_enable';
+import { movePluginMcpServers } from '../mcp/mcp_plugin_move';
 import { refreshPluginMcpServers } from '../mcp/mcp_plugin_refresh';
 import { approvedCapabilities, approveCapabilities } from './plugins_capabilities';
 import { listPlugins } from './plugins_list';
@@ -52,6 +54,7 @@ export async function installPlugin(
 		}
 		const destination = path.join(root, manifest.id);
 		signal?.throwIfAborted();
+		const addresses = pluginMcpAddresses(destination);
 		if (existsSync(destination)) {
 			approvedCapabilities(manifest.id);
 			backup = path.join(root, `.backup-${manifest.id}.${randomUUID()}`);
@@ -68,6 +71,7 @@ export async function installPlugin(
 			throw error;
 		}
 		refreshPlugins();
+		movePluginMcpServers(addresses, destination);
 		enablePluginMcpServers(destination);
 		refreshPluginMcpServers(destination);
 		for (const { id } of listLocalMcpServers(path.join(destination, 'mcp')).servers) mcpPool.forget(id);

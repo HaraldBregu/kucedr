@@ -78,7 +78,7 @@ The description, tags, `contains` and checksum come from the entry. For each ent
 5. If `~/.kucedr/plugins/<id>` exists, renames it to `.backup-<id>.<uuid>`. Otherwise the plugin is new: it is switched on and its `capabilities` are approved (see [mcp.md](mcp.md)).
 6. Renames staging to `<id>`. If that fails, the backup is restored.
 7. A new plugin starts enabled; an update keeps its on or off state.
-7. Clears the scan cache and saves the plugin's MCP servers (see [mcp.md](mcp.md)), then returns the new `PluginInfo`.
+7. Clears the scan cache and saves the plugin's MCP servers (see [mcp.md](mcp.md)), then returns the new `PluginInfo`. A saved remote server that still has the address of the replaced version moves to the new one; its sign-in goes along only when the host stays the same.
 8. Always deletes staging and backup folders.
 
 Installing the same id again is an in-place upgrade or downgrade. It keeps the on or off state, and settings and secrets are keyed by id, so they carry over. If the app quits during an install, `recoverPluginInstalls()` puts the backup back or clears the leftovers at the next start.
