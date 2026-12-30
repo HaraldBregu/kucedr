@@ -68,6 +68,15 @@ const randomAvatar = (): BotAvatar => {
 
 const ENGINE: BotChange['fields'] = ['model', 'effort', 'voice'];
 
+// A change apart: the name, the folder and each task, which can be refused, and the rest.
+const parts = ({ fields, tasks = [] }: BotChange): BotChange[] =>
+	[
+		{ fields: fields.filter((field) => field !== 'name' && field !== 'folder') },
+		{ fields: fields.filter((field) => field === 'name') },
+		{ fields: fields.filter((field) => field === 'folder') },
+		...tasks.map((id) => ({ fields: [], tasks: [id] })),
+	].filter((part) => part.fields.length > 0 || 'tasks' in part);
+
 // Creates a bot, or edits one when bot is given, or creates a copy of from; inline, the form sits in the page instead of a dialog
 // and every change to the bot is saved as it is made.
 export function BotEdit({
@@ -291,10 +300,24 @@ export function BotEdit({
 			mcp,
 			tasks,
 		};
+		const send = (part?: BotChange): Promise<Bot> => (bot ? window.bots.update(bot.id, input, part) : window.bots.create(input, space));
+		const keep = (part: BotChange, reason: unknown): undefined => {
+			for (const field of part.fields) pending.current.fields.add(field);
+			for (const id of part.tasks ?? []) pending.current.tasks.add(id);
+			setError(reason instanceof Error ? reason.message : String(reason));
+		};
 		setSaving(true);
 		setError('');
-		void (bot ? window.bots.update(bot.id, input, live ? change : undefined) : window.bots.create(input, space))
+		void send(live ? change : undefined)
+			.catch(async (reason: unknown) => {
+				// What is refused, such as a task not filled in yet, waits for the next change; the rest is saved without it.
+				const rest = live ? parts(change) : [];
+				if (rest.length < 2) return keep(change, reason);
+				const sent = await Promise.all(rest.map((part) => send(part).catch((refused: unknown) => keep(part, refused))));
+				return sent.findLast(Boolean);
+			})
 			.then((saved) => {
+				if (!saved) return;
 				if (live) {
 					own.current = saved;
 					setTasks((current) =>
@@ -305,11 +328,6 @@ export function BotEdit({
 					);
 				}
 				onSaved(saved, !bot);
-			})
-			.catch((reason: unknown) => {
-				for (const field of change.fields) pending.current.fields.add(field);
-				for (const id of change.tasks ?? []) pending.current.tasks.add(id);
-				setError(reason instanceof Error ? reason.message : String(reason));
 			})
 			.finally(() => setSaving(false));
 	};
