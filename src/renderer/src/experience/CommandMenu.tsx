@@ -32,6 +32,7 @@ import { isChatPath } from '@/chat/path';
 import { APP_EVENTS } from '@/lib/events';
 import { useChatSession } from '@/contexts/chat-session';
 import { openBrowser } from '@/pages/home/browser/open';
+import { revealBrowser } from '@/pages/home/browser/reveal';
 
 const CATEGORIES = ['all', 'files', 'plugins', 'apps', 'models', 'other'] as const;
 type Category = (typeof CATEGORIES)[number];
@@ -449,7 +450,10 @@ export function CommandMenu({
 			if (document.activeElement?.closest('[data-browser-pane="page"]') && (shortcut === 'commandMenu' || shortcut === 'chatHistory'))
 				return;
 			if (shortcut.startsWith('browser')) {
-				if (!isChatPath(location.pathname)) navigateTo('/home');
+				if (!isChatPath(location.pathname)) {
+					revealBrowser();
+					navigateTo('/home');
+				}
 				if (document.querySelector('[data-browser-pane]')) return;
 				const reopened =
 					shortcut === 'browserReopenTab' ? window.browserPane.command({ command: 'reopen', focus: true }) : Promise.resolve();

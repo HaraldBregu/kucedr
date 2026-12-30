@@ -32,6 +32,7 @@ import { cn } from './lib/utils';
 import HomePage from './pages/home/Page';
 import { useShells } from './pages/home/terminal/context';
 import { openBrowser } from './pages/home/browser/open';
+import { revealBrowser } from './pages/home/browser/reveal';
 import StartPage from './pages/start/StartPage';
 import { StartupGate } from './auth/Gate';
 import { OpenRoute } from './OpenRoute';
@@ -236,6 +237,7 @@ function RootRouteComponent(): React.JSX.Element {
 			const url = (event as CustomEvent<string>).detail;
 			event.preventDefault();
 			if (isWorkspace) {
+				revealBrowser();
 				navigate('/home');
 				void openBrowser(chatSessionId, url).catch(() => undefined);
 				return;
