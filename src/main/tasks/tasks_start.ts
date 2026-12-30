@@ -21,7 +21,7 @@ export async function startTask(): Promise<void> {
 			schedule.cronExpression &&
 			missed(
 				schedule.cronExpression,
-				new Date(Math.max(Date.parse(schedule.updatedAt), Date.parse(schedule.lastRun?.at ?? schedule.createdAt)))
+				new Date(Math.max(Date.parse(schedule.since ?? schedule.updatedAt), Date.parse(schedule.lastRun?.at ?? schedule.createdAt)))
 			)
 		) {
 			console.info('[Task]', `Schedule ${schedule.id} missed a run while the app was closed; running it once.`);

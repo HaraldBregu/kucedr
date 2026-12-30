@@ -52,6 +52,8 @@ export interface TaskSchedule {
 	propose?: boolean;
 	/** Run once at start when a scheduled time passed while the app was closed. */
 	catchUp?: boolean;
+	/** When its times last changed; one before that is not made up. Left out, updatedAt. */
+	since?: string;
 	fileTrigger?: TaskFileTrigger;
 	/** Run on a loopback webhook; the token is sealed with the OS keystore. */
 	webhook?: { token: string };
@@ -180,6 +182,7 @@ export type TaskScheduleCreateRequest = Omit<
 	| 'id'
 	| 'createdAt'
 	| 'updatedAt'
+	| 'since'
 	| 'sessionIds'
 	| 'lastRun'
 	| 'runs'
@@ -200,6 +203,7 @@ export type TaskScheduleUpdateRequest = Partial<
 		| 'id'
 		| 'createdAt'
 		| 'updatedAt'
+		| 'since'
 		| 'lastRun'
 		| 'runs'
 		| 'workspaceId'
