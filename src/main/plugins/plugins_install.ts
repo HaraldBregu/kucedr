@@ -78,8 +78,8 @@ export async function installPlugin(
 		}
 		refreshPlugins();
 		movePluginMcpServers(addresses, destination);
-		dropPluginMcpServers(addresses, destination);
-		enablePluginMcpServers(destination);
+		const off = dropPluginMcpServers(addresses, destination);
+		enablePluginMcpServers(destination, off);
 		refreshPluginMcpServers(destination);
 		for (const { id } of listLocalMcpServers(path.join(destination, 'mcp')).servers) mcpPool.forget(id);
 		const installed = listPlugins().find((plugin) => plugin.id === manifest.id);
