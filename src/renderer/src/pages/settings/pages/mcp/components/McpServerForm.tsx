@@ -469,13 +469,13 @@ export function McpServerForm({
 									{t('settings.mcp.form.githubTokenCreate', 'Create GitHub token')}
 								</Button>
 								{isEdit && isValid && clientId.trim() && (
-									<McpOAuthButton id={serverId} beforeStart={persist} onDone={signedIn} />
+									<McpOAuthButton id={serverId} saved={entry} beforeStart={persist} onDone={signedIn} />
 								)}
 							</div>
 						</McpFormItem>
 					) : catalogService?.authentication === 'api-key' ? null : isEdit && isValid ? (
 						<McpFormItem title={t('settings.integrations.authentication', 'Authentication')} description={t('settings.mcp.form.oauthDescription', 'Connect this server with OAuth.')}>
-							<McpOAuthButton id={serverId} beforeStart={persist} onDone={signedIn} />
+							<McpOAuthButton id={serverId} saved={entry} beforeStart={persist} onDone={signedIn} />
 						</McpFormItem>
 					) : (
 						<McpFormItem
