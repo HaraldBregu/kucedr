@@ -2,6 +2,7 @@ import { app, BrowserWindow, dialog } from 'electron';
 import path from 'node:path';
 import { APP_SCHEME } from '../shared/schemes';
 import { authLinks } from './cloud/links';
+import { mainWindows } from './mains';
 import { pluginLinks } from './plugins/plugins_link';
 import { recoverRestoredCode } from './backup/recover';
 import { recoverPluginInstalls } from './plugins/plugins_recover';
@@ -58,7 +59,7 @@ if (!app.requestSingleInstanceLock()) {
 	if (process.defaultApp) app.on('will-quit', () => app.removeAsDefaultProtocolClient(APP_SCHEME));
 	app.on('second-instance', (_event, commandLine) => {
 		if (authLinks.pushArguments(commandLine) || pluginLinks.pushArguments(commandLine)) return;
-		const existingWindow = BrowserWindow.getAllWindows().find((win) => !win.isDestroyed());
+		const existingWindow = BrowserWindow.getAllWindows().find((win) => !win.isDestroyed() && mainWindows.has(win));
 		if (!existingWindow) return;
 		if (existingWindow.isMinimized()) existingWindow.restore();
 		if (!existingWindow.isVisible()) existingWindow.show();
