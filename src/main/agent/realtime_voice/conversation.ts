@@ -58,10 +58,13 @@ export function realtimeVoiceConversationFactory(
 		init(
 			state,
 			config,
-			{ task: 'voice', message: '', sessionId: voiceSessionId, model: modelId },
+			{ task: 'voice', message: '', sessionId: voiceSessionId, model: modelId, deferPersist: true },
 			'voice',
 			coordinator
 		);
+		// Nothing is written until something is said, and then in the messages themselves, not as pending ones.
+		state.pendingMessages = undefined;
+		if (state.lease) state.messages = state.lease.messages;
 		const contextMessages = loadMessagesBySessionId(chatSessionId, config.workspace.sessions, false);
 		const toolCalls = new Map<string, ToolCall>();
 		const completedToolCalls = new Set<string>();
