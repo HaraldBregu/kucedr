@@ -9,13 +9,16 @@ export function mergeMcpRecord(
 ): McpRecord {
 	const sameAddress =
 		existing?.type === 'http' && data.type === 'http' && existing.url === data.url;
-	// No client ID keeps the one a sign-in registered, which a page opened before it does not know; an emptied field sends ''.
+	const registered = existing?.redirect_uris ? existing.client_id : undefined;
+	// No client ID keeps the one a sign-in registered, which a page opened before it does not know; an emptied field sends ''. Another address does not know it.
 	const clientId =
 		data.type !== 'http'
 			? undefined
-			: sameAddress && existing.redirect_uris && data.client_id === undefined
-				? existing.client_id
-				: data.client_id || undefined;
+			: sameAddress
+				? (data.client_id ?? registered) || undefined
+				: data.client_id === registered
+					? undefined
+					: data.client_id || undefined;
 	const preserveHttpSecrets =
 		sameAddress &&
 		existing.client_id === clientId &&
