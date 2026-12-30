@@ -21,7 +21,7 @@ export function awaitTask(
 		if (chain.includes(id) || !exists(trigger.task)) return;
 		const other = requireSchedule(trigger.task);
 		const session = event.type === 'task.started' ? undefined : other.sessionIds.at(-1);
-		const reply = session ? lastReply(resolveWorkspace(other.workspaceId ?? DEFAULT_WORKSPACE).sessions, session) : '';
+		const reply = session ? lastReply(resolveWorkspace(other.workspaceId ?? DEFAULT_WORKSPACE).sessions, session, Infinity) : '';
 		const how =
 			event.type === 'task.started'
 				? 'started'
