@@ -7,6 +7,7 @@ import { isTransientModelError } from '../../agent/runner/run_is_transient_model
 import { modelOutputLimit } from '../../agent/runner/run_model_output_limit';
 import { retryAfterMs } from '../../agent/runner/run_retry_after';
 import { LlmModel, type LlmResponse } from '../../models/adapters/llm';
+import { phrase } from '../../phrase';
 import { getResolvedProvider } from '../../settings_store';
 import { withinWorkspace } from '../../workspaces/within';
 
@@ -20,7 +21,7 @@ export async function relevant(bot: Bot, note: BoardNote, from: string): Promise
 	// A note picked up later comes from a timer, outside its workspace, whose model may differ from Personal's.
 	const { providerId, modelId } = withinWorkspace(note.workspace, () => ({ providerId: getProviderId(), modelId: getModelId(), ...bot.model }));
 	const provider = getResolvedProvider(providerId);
-	if (!providerId || !provider || !modelId) throw new Error('The bot has no model to decide with.');
+	if (!providerId || !provider || !modelId) throw new Error(phrase('boardNoModel'));
 	const ask = (signal: AbortSignal): Promise<LlmResponse> => new LlmModel().generate({
 		provider,
 		model: modelId,
@@ -51,6 +52,6 @@ export async function relevant(bot: Bot, note: BoardNote, from: string): Promise
 	try {
 		return answer.parse(JSON.parse(text));
 	} catch {
-		throw new Error('The bot gave no answer that could be read on whether to take the note.');
+		throw new Error(phrase('boardNoAnswer'));
 	}
 }

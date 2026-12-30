@@ -182,8 +182,8 @@ const selfOpened = (job: JobRecord): boolean => job.callers.at(-1) === job.bot;
 
 // Why a bot named on a note of the board starts nothing on it.
 const notStarted = (bot: Bot | undefined, note: BoardNote): string | undefined => {
-	if (!bot) return 'The bot was deleted.';
-	if ((bot.workspace ?? DEFAULT_WORKSPACE) !== note.workspace) return 'The bot was moved to another workspace.';
+	if (!bot) return phrase('botDeleted');
+	if ((bot.workspace ?? DEFAULT_WORKSPACE) !== note.workspace) return phrase('boardBotMoved');
 	return bot.disabled ? phrase('botSwitchedOff') : undefined;
 };
 
@@ -1559,7 +1559,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 			for (const note of loadNotes())
 				for (const [bot, read] of Object.entries(note.reads))
 					if (read.state === 'read' || (read.state === 'working' && (!read.session || !goesOn(read.session))))
-						markRead(note.id, bot, { ...read, state: 'failed', why: 'The app closed before it ended.' });
+						markRead(note.id, bot, { ...read, state: 'failed', why: phrase('boardAppClosed') });
 		} catch (error) {
 			console.warn('[Bot]', 'The board could not be read.', error);
 		}
@@ -1571,7 +1571,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		try {
 			for (const note of loadNotes())
 				for (const [bot, read] of Object.entries(note.reads))
-					if (read.state === 'working' && stopped(bot, read.session)) markRead(note.id, bot, { ...read, state: 'failed', why: 'It was stopped.' });
+					if (read.state === 'working' && stopped(bot, read.session)) markRead(note.id, bot, { ...read, state: 'failed', why: phrase('runStopped') });
 		} catch (error) {
 			console.warn('[Bot]', 'The board could not be written.', error);
 		}
@@ -1690,7 +1690,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 			markRead(note.id, bot, {
 				...note.reads[bot],
 				state: event.type === 'bot.failed' ? 'failed' : 'done',
-				...(error ? { why: error } : incomplete ? { why: 'Its last reply was cut off before its end.' } : {}),
+				...(error ? { why: error } : incomplete ? { why: phrase('boardCutOff') } : {}),
 				...(report ? { report: report.slice(0, BOARD_REPORT) } : {}),
 			});
 		} catch (error) {
