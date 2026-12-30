@@ -25,6 +25,7 @@ export interface BotJob {
 	readonly startedAt: string;
 	readonly finishedAt?: string;
 	readonly reply?: string;
+	readonly incomplete?: true;
 	readonly error?: string;
 	// waiting: what the bot asked its caller.
 	readonly question?: string;

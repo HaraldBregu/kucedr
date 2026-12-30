@@ -30,6 +30,7 @@ export interface BotEnded {
 	durationMs: number;
 	error?: string;
 	report?: string;
+	incomplete?: true;
 }
 
 // A bot told the user something they need to know.
