@@ -49,7 +49,7 @@ for (const document of documents) {
 				claim(span, 'no such path');
 		}
 		if (!scripts || /--workspaces?\b|\s-w\s/.test(text)) return;
-		for (const [, name] of text.matchAll(/\bnpm run ([\w:.-]+)/g))
+		for (const [, name] of text.matchAll(/\bnpm run ([\w:.-]*\w)/g))
 			if (!scripts[name]) claim(`npm run ${name}`, 'no such script in package.json');
 	});
 }
