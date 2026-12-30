@@ -791,8 +791,8 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		return new Set(listBots().map((bot) => bot.id));
 	}
 
-	note(): string {
-		return botToolOn() ? roster(workspaceBots(currentWorkspace().id), (botId) => this.working(botId)) : '';
+	note(cards?: boolean): string {
+		return botToolOn() ? roster(workspaceBots(currentWorkspace().id), (botId) => this.working(botId), cards) : '';
 	}
 
 	moved(matches: (session: string, workspace: string) => boolean, to: string): void {

@@ -8,8 +8,8 @@ export interface Staff {
 	board(): Tool[];
 	// The bots that exist, by id: a chat of any other is the main agent's.
 	ids(): ReadonlySet<string>;
-	// The workspace's bots, for the run context.
-	note(): string;
+	// The workspace's bots, for the run context. cards: the chat can show bots as cards.
+	note(cards?: boolean): string;
 	// What a bot waits on from a chat of the main agent.
 	asked(session: string): string | undefined;
 	// The conversations of the chats that match go on in another chat: what the bots still do for them is told there. workspace: the

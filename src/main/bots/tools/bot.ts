@@ -53,6 +53,10 @@ export function botTool(jobs: BotJobs, chain: readonly string[], coding?: Pick<C
 				.min(1)
 				.optional()
 				.describe('list: words to find network bots by, in their name or description.'),
+			cards: z
+				.boolean()
+				.optional()
+				.describe('list, show: true shows the user these bots as cards in this chat, each with its picture, name, what it does and its background tasks. Pass it only where your instructions say this chat shows cards, and only when the user asked to see the bots, not when you look something up for yourself.'),
 			name: z
 				.string()
 				.optional()

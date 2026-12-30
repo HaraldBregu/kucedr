@@ -252,7 +252,7 @@ export class Agent extends Chats {
 							note: (on) =>
 								[
 									digest(sessionId, currentWorkspace().id),
-									!on('bot') ? '' : anonymous ? "This chat is anonymous, so the user's bots cannot be used in it: they keep what they are sent. Say so when they are asked for." : this.staff?.note(),
+									!on('bot') ? '' : anonymous ? "This chat is anonymous, so the user's bots cannot be used in it: they keep what they are sent. Say so when they are asked for." : this.staff?.note(!channel),
 								].filter(Boolean).join('\n\n'),
 							...(linked ? { ending: channelNote(linked.id), unattended: true, security: { granted: true } } : {}),
 							...(channel ? channelPicks(channel.id) : {}),

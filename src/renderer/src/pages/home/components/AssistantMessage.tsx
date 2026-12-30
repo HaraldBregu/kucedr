@@ -32,6 +32,8 @@ import { Hidden } from './Hidden';
 import { Granted } from './Granted';
 import { Sent } from './Sent';
 import { ImageGallery } from './ImageGallery';
+import { BotCards } from '../bots/Cards';
+import { cardedBots } from '../bots/carded';
 import { generatedMedia } from './media';
 import { messageTime } from './time';
 import { useTranslation } from 'react-i18next';
@@ -192,6 +194,7 @@ export const AssistantMessage = memo(function AssistantMessage({
 	const cardTools = message.tools.filter(isCardTool);
 	const activityTools = message.tools.filter((tool) => !isCardTool(tool));
 	const generated = useMemo(() => generatedMedia(message.tools), [message.tools]);
+	const carded = bot ? undefined : cardedBots(message.tools);
 	const mediaPaths = useMemo(() => generated.flatMap(({ paths }) => paths), [generated]);
 	const generatedImagePaths = generated
 		.filter(({ kind }) => kind === 'image')
@@ -394,6 +397,7 @@ export const AssistantMessage = memo(function AssistantMessage({
 					permission={message.pendingPermission}
 				/>
 			)}
+			{carded && <BotCards all={carded.all} names={carded.names} />}
 			{standaloneImagePaths.length > 0 && (
 				<ImageGallery
 					paths={standaloneImagePaths}
