@@ -1186,7 +1186,7 @@
 				"remove": "Remove",
 				"urlLabel": "URL",
 				"urlHint": "Send a POST with the header Authorization: Bearer followed by the token, and a JSON or text body up to 64 KB. The answer is 202 when the run starts. 429 means the task cannot run yet: ask again later, after the seconds in the Retry-After header when the answer has one. 503 means the app is not ready, and 409 that the task's queue is empty.",
-				"stopped": "The listener is not running. Enable the task to start it.",
+				"stopped": "The listener is not running. It starts once the task is approved.",
 				"tokenLabel": "Token",
 				"tokenHint": "Shown only now. Copy it and keep it secret; a new token replaces this one.",
 				"copy": "Copy token"
@@ -1252,7 +1252,7 @@
 				"device": "Computer",
 				"took": "Took {{duration}}"
 			},
-			"description": "View, run, pause, and delete scheduled agent tasks.",
+			"description": "View, run, change and delete background tasks.",
 			"columns": {
 				"id": "Id",
 				"message": "Message",
@@ -1629,7 +1629,7 @@
 		},
 		"coding": {
 			"title": "Coding",
-			"description": "Coding agents a bot can run on in place of a model. They work in the background, and you follow them from the Activity button in the top bar.",
+			"description": "Coding agents that chats, bots, background tasks and channels can run on in place of a model. They work in the background, and you follow them from the Activity button in the top bar.",
 			"descriptions": {
 				"cline": "Cline coding agent, run through its SDK. Sign in with a Cline account, a ChatGPT subscription or Oracle Code Assist in Settings > Coding.",
 				"pi": "Pi coding agent, run through its SDK. Sign in with a subscription account or a provider API key in Settings > Coding.",

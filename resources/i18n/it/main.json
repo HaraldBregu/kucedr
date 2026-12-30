@@ -1186,7 +1186,7 @@
 				"remove": "Rimuovi",
 				"urlLabel": "URL",
 				"urlHint": "Invia una POST con l'intestazione Authorization: Bearer seguita dal token e un corpo JSON o testo fino a 64 KB. La risposta è 202 quando l'esecuzione parte. 429 significa che l'attività non può ancora partire: riprova più tardi, dopo i secondi indicati nell'intestazione Retry-After quando la risposta la contiene. 503 significa che l'app non è pronta e 409 che la coda dell'attività è vuota.",
-				"stopped": "L'ascolto non è attivo. Abilita l'attività per avviarlo.",
+				"stopped": "L'ascolto non è attivo. Si avvia quando l'attività è approvata.",
 				"tokenLabel": "Token",
 				"tokenHint": "Mostrato solo ora. Copialo e tienilo segreto; un nuovo token sostituisce questo.",
 				"copy": "Copia token"
@@ -1252,7 +1252,7 @@
 				"device": "Computer",
 				"took": "Durata {{duration}}"
 			},
-			"description": "Visualizza, esegui, metti in pausa ed elimina le attività agente pianificate.",
+			"description": "Visualizza, esegui, modifica ed elimina le attività in background.",
 			"columns": {
 				"id": "Id",
 				"message": "Messaggio",
@@ -1629,7 +1629,7 @@
 		},
 		"coding": {
 			"title": "Coding",
-			"description": "Agenti di coding su cui un bot può girare al posto di un modello. Lavorano in background e li segui dal pulsante Attività nella barra in alto.",
+			"description": "Agenti di coding su cui chat, bot, attività in background e canali possono girare al posto di un modello. Lavorano in background e li segui dal pulsante Attività nella barra in alto.",
 			"descriptions": {
 				"cline": "Agente di coding Cline, eseguito tramite il suo SDK. Accedi con un account Cline, un abbonamento ChatGPT o Oracle Code Assist in Impostazioni > Coding.",
 				"pi": "Agente di coding Pi, eseguito tramite il suo SDK. Accedi con un account in abbonamento o la chiave API di un provider in Impostazioni > Coding.",
