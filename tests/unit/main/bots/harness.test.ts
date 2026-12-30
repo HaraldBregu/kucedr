@@ -1744,6 +1744,12 @@ describe('a bot whose folder', () => {
 			change(BOT, { folder });
 			createWorkspace(folder);
 			await expect(refused()).rejects.toThrow(`A bot cannot work in ${folder}`);
+			const open = jest.fn(() => new Promise(() => undefined));
+			bots.terminals.programs = { open, close: () => undefined } as never;
+			await hand(bots, 'Hello', { harness: { id: 'claude', terminal: true } });
+			await flush();
+			expect(reports).toEqual([expect.stringContaining(`A bot cannot work in ${folder}`)]);
+			expect(open).not.toHaveBeenCalled();
 			rmSync(folder, { recursive: true });
 			await expect(refused()).rejects.toThrow(`This bot's folder was not found: ${folder}.`);
 			expect(mockTurns).toEqual([]);

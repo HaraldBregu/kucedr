@@ -156,7 +156,7 @@ describe('an anonymous chat', () => {
 		deleteAnonymousSessions(workspace);
 		expect(fs.readdirSync(root)).toEqual([other]);
 		expect(fs.readdirSync(workspace.memory)).toEqual([path.basename(sessionMemoryPath(workspace, other))]);
-		expect([...runRecords().keys()]).toEqual([other]);
+		expect([id, other].map((chatId) => runRecords().has(chatId))).toEqual([false, true]);
 		setAnonymous(id, root, false);
 	});
 });

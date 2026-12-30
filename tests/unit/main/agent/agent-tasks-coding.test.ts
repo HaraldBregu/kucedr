@@ -17,6 +17,8 @@ jest.mock('../../../../src/main/tasks', () => ({
 import { Agent } from '../../../../src/main/agent/agent';
 import { setHarness } from '../../../../src/main/agent/agent_store';
 import type { ExecSandbox } from '../../../../src/main/agent/sandbox';
+import type { Staff } from '../../../../src/main/agent/staff';
+import { registry } from '../../../../src/main/agent/tools/core/process';
 import { CodingSessions } from '../../../../src/main/coding/background';
 import { updateProfile } from '../../../../src/main/profile';
 import type { TaskRunner, TaskSchedule } from '../../../../src/main/tasks';
@@ -35,8 +37,8 @@ const memory = {
 let coder: FakeCoder;
 let coding: CodingSessions;
 let agent: Agent;
-const start = (more: Partial<TaskSchedule> = {}, signal = new AbortController().signal) =>
-	mockRunner({ id: 'daily', name: 'Daily', enabled: true, prompt: 'Tidy up', harness: { id: 'claude', modelId: 'opus' }, createdAt: '', updatedAt: '', ...more } as TaskSchedule, signal);
+const start = (more: Partial<TaskSchedule> = {}, signal = new AbortController().signal, options?: Parameters<TaskRunner>[2]) =>
+	mockRunner({ id: 'daily', name: 'Daily', enabled: true, prompt: 'Tidy up', harness: { id: 'claude', modelId: 'opus' }, createdAt: '', updatedAt: '', ...more } as TaskSchedule, signal, options);
 
 beforeEach(() => {
 	fs.mkdirSync(resolveWorkspace('default').files, { recursive: true });
@@ -65,6 +67,29 @@ it('works in the folder of the task, on the model picked for it, and keeps its c
 	expect(coder.turns[0].request).toMatchObject({ input: 'Tidy up', modelId: 'opus', workingDirectory: folder, system: expect.stringContaining('Nobody reads along') });
 	expect(agent.listSessions()).toEqual([]);
 	expect(agent.listSessions('task')).toHaveLength(1);
+});
+
+it('works on the copy it is given and not in its folder', async () => {
+	const [folder, files] = ['shop', 'copy'].map((name) => path.join(root, name));
+	for (const dir of [folder, files]) fs.mkdirSync(dir, { recursive: true });
+	await start({ folder }, undefined, { files });
+	expect(coder.turns[0].request.workingDirectory).toBe(files);
+});
+
+it('runs in its own workspace, leads to no run of itself and leaves no command running', async () => {
+	const folder = path.join(root, 'project');
+	const workspaceId = randomUUID();
+	fs.mkdirSync(folder, { recursive: true });
+	writeWorkspaces([{ id: workspaceId, name: 'Project', folder }]);
+	agent.staff = { ids: () => new Set(), asked: () => undefined, lead: jest.fn() } as unknown as Staff;
+	const terminate = jest.spyOn(registry, 'terminate');
+	await start({ workspaceId });
+	expect(coder.turns[0].request.workingDirectory).toBe(folder);
+	const [{ id }] = withinWorkspace(workspaceId, () => agent.listSessions('task'));
+	expect(agent.staff.lead).toHaveBeenCalledWith(id, ['daily']);
+	expect(terminate).toHaveBeenCalledWith(id);
+	terminate.mockRestore();
+	writeWorkspaces([]);
 });
 
 it('has none of the tools of the assistant, nobody being there to answer for them', async () => {

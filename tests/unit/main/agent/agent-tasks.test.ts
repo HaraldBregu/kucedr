@@ -54,12 +54,14 @@ it('runs scheduled agents while honoring saved tool restrictions', async () => {
 	await runner(schedule(), signal);
 	await runner(schedule([]), signal);
 	await runner(schedule(['read', 'bash']), signal);
+	await runner({ ...schedule(), skills: ['reports'], mcp: ['notes'] }, signal);
 
 	const every = [...TASKS_BUILTIN_TOOL_IDS];
 	const restrictions = [
 		{ toolsDeny: [], picks: {} },
 		{ toolsDeny: every, picks: { mcp: [] } },
 		{ toolsDeny: every.filter((id) => id !== 'read' && id !== 'bash'), picks: { mcp: [] } },
+		{ toolsDeny: [], picks: { skills: ['reports'], mcp: ['notes'] } },
 	];
 	for (const [index, call] of send.mock.calls.entries()) {
 		expect(call).toEqual([
@@ -79,12 +81,12 @@ it('runs scheduled agents while honoring saved tool restrictions', async () => {
 			},
 		]);
 	}
-	expect(mockAssociateSession.mock.calls).toHaveLength(3);
+	expect(mockAssociateSession.mock.calls).toHaveLength(4);
 	for (const [taskId, sessionId] of mockAssociateSession.mock.calls) {
 		expect(taskId).toBe('schedule-1');
 		expect(sessionId).toMatch(/^[0-9a-f-]{36}$/);
 	}
-	expect(new Set(mockAssociateSession.mock.calls.map((call) => call[1])).size).toBe(3);
+	expect(new Set(mockAssociateSession.mock.calls.map((call) => call[1])).size).toBe(4);
 
 	agent.destroy();
 });

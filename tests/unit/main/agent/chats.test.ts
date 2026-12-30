@@ -11,9 +11,12 @@ jest.mock('../../../../src/main/agent/runner/run_stream', () => ({ stream: (...a
 import { Agent } from '../../../../src/main/agent/agent';
 import { getHarness, setDefaultModel, setHarness } from '../../../../src/main/agent/agent_store';
 import type { AgentSendOptions } from '../../../../src/main/agent/chats';
+import type { RunParts } from '../../../../src/main/agent/runner/parts';
 import type { ExecSandbox } from '../../../../src/main/agent/sandbox';
 import { messagesFile } from '../../../../src/main/agent/session/session_messages_file';
 import { setAnonymous } from '../../../../src/main/agent/session/session_set_anonymous';
+import { startInfo } from '../../../../src/main/agent/session/session_start_info';
+import type { Staff } from '../../../../src/main/agent/staff';
 import { registry } from '../../../../src/main/agent/tools/core/process';
 import type { RuntimeEvent, RunSignal } from '../../../../src/main/agent/types';
 import { channelRecord } from '../../../../src/main/channels/record';
@@ -487,6 +490,13 @@ describe('what answers in a chat', () => {
 		}
 	});
 
+	it('leaves no command running once the app closes', () => {
+		const terminate = jest.spyOn(registry, 'terminate');
+		agent.destroy();
+		expect(terminate).toHaveBeenCalledWith();
+		terminate.mockRestore();
+	});
+
 	it('changes with a pick in the chat, and for new chats too', async () => {
 		setHarness();
 		const sessionId = randomUUID();
@@ -538,6 +548,91 @@ describe('what answers in a chat', () => {
 		await withinWorkspace(CASE, () => send('From my phone', { sessionId: channel, writtenAt: 1 }));
 		expect(coder.turns).toEqual([]);
 		channelRecord('telegram', (record) => Object.assign(record, { session: undefined, chats: {}, harness: undefined }));
+	});
+});
+
+describe('what a run on a model is given', () => {
+	const PHONE = randomUUID();
+	const staff = { tool: jest.fn(() => ({ id: 'bot' })), board: () => [{ id: 'board_post' }], ids: () => new Set(['bot-1']), note: () => 'Engel is at work.', asked: () => undefined, moved: jest.fn(), lead: jest.fn() };
+	const linked = { session: PHONE, chats: { [PHONE]: '42' }, links: { 42: { name: 'Ann', since: '' } } };
+	const channel = (more: Record<string, unknown>): unknown => channelRecord('telegram', (record) => Object.assign(record, more));
+	const given = (): RunParts => (mockStream.mock.calls.at(-1)![4] as { parts: RunParts }).parts;
+	const bots = (): string[] => given().own!(() => true).map(({ id }) => id).filter((id) => id.startsWith('bo'));
+	const words = (): unknown => (staff.tool.mock.calls.at(-1) as unknown[])[1];
+
+	beforeEach(() => {
+		setHarness();
+		agent.staff = staff as unknown as Staff;
+		model(async function* () {
+			yield { type: 'model_call_delta', delta: 'From a model' };
+		});
+	});
+	afterEach(() => channel({ session: undefined, chats: {}, links: {}, skills: undefined, mcp: undefined }));
+
+	it('has the bots, but not in an anonymous chat', async () => {
+		await send('Hello');
+		expect(bots()).toEqual(['bot', 'board_post']);
+		expect(given().note!(() => true)).toContain('Engel is at work.');
+
+		const anonymous = randomUUID();
+		setAnonymous(anonymous, sessions, true);
+		await send('Hello', { sessionId: anonymous });
+		expect(bots()).toEqual([]);
+		expect(given().note!(() => true)).not.toContain('Engel is at work.');
+		expect(given().note!(() => true)).toContain('This chat is anonymous');
+	});
+
+	it('takes only what the user wrote at a window as their word', async () => {
+		fs.mkdirSync(path.dirname(providersStorePath), { recursive: true });
+		fs.writeFileSync(providersStorePath, '{}');
+		setProvider({ id: 'custom', name: 'Example', apiKey: 'key', baseUrl: 'https://models.example' }, 'models');
+		const heard = async (options: Partial<AgentSendOptions>): Promise<unknown> => {
+			await send('Hello', { providerId: 'custom', modelId: 'example', ...options });
+			bots();
+			return words();
+		};
+		expect(await heard({ windowId: 1 })).toBe(true);
+		expect(await heard({ windowId: 1, internal: 'The build is done.' })).toBe(false);
+		expect(await heard({})).toBe(false);
+	});
+
+	it('asks nothing in a chat from a chat app, as long as its sender is linked', async () => {
+		channel({ ...linked, skills: [], mcp: ['notes'] });
+		await send('Hello', { sessionId: PHONE, writtenAt: 1 });
+		expect(given()).toMatchObject({ unattended: true, security: { granted: true }, without: ['skill'], skills: [], mcp: ['notes'] });
+		bots();
+		expect(words()).toBe(true);
+
+		channel({ links: {} });
+		await send('Hello', { sessionId: PHONE, writtenAt: 1 });
+		expect(given()).not.toHaveProperty('security');
+		expect(given()).not.toHaveProperty('unattended');
+		bots();
+		expect(words()).toBe(false);
+	});
+
+	it('takes no report for the word of the user, and says which workspace it is about', async () => {
+		channel(linked);
+		await withinWorkspace(PROJECT, () => send('', { sessionId: PHONE, internal: 'The build is done.' }));
+		bots();
+		expect(words()).toBe(false);
+		expect(staff.moved).not.toHaveBeenCalled();
+		expect(JSON.stringify(mockStream.mock.calls.at(-1)![2])).toContain('This is about work in the workspace \\"Project\\"');
+	});
+
+	it('tells the next chat of a channel what the bots still do for the last one, but nothing of a sealed case', async () => {
+		channel({ ...linked, chats: { [PHONE]: '42', before: '42' } });
+		await send('Hello', { sessionId: PHONE, writtenAt: 1 });
+		expect(staff.moved).toHaveBeenCalledWith(expect.any(Function), PHONE);
+		const moves = staff.moved.mock.calls[0][0] as (from: string, workspace: string) => boolean;
+		expect([moves('before', PROJECT), moves('before', CASE), moves('of-the-desk', PROJECT)]).toEqual([true, false, false]);
+	});
+
+	it('lists the chats a deleted bot was handed only among all', () => {
+		const session = randomUUID();
+		startInfo(sessions, session, { workspace: 'default', bot: 'gone', program: 'claude', delegatedBy: 'main' });
+		expect(agent.listSessions()).toEqual([]);
+		expect(agent.listSessions('all').map(({ id }) => id)).toEqual([session]);
 	});
 });
 
