@@ -936,9 +936,11 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 					...this.jobsOf(botId)
 						.filter((job) => (self === 'main' || !selfOpened(job)) && this.unfinished(job))
 						.map((job) => job.session),
-					// The main agent stops a bot's own tasks and its chats with the user too, those included that wait for another bot.
+					// The main agent stops a bot's own tasks and its chats with the user too, those included that wait for their turn or for
+					// another bot.
 					...(self === 'main'
 						? [
+								...this.runsOf(botId).map(({ request }) => request.sessionId),
 								...[...(botLoops.get(botId) ?? []), ...[...this.left.values()].filter((item) => item.bot === botId)].map((item) => item.session),
 								...this.terminals.paused().filter(({ bot }) => bot === botId).map(({ status }) => status.session),
 								...[...this.jobs.values()].filter((job) => job.callers.at(-1) === botId && !job.silent && (selfOpened(job) ? this.unfinished(job) : this.active(job))).map((job) => job.callerSession),
@@ -954,8 +956,10 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 				for (const item of chosen) this.halt(item, callerSession);
 				const starts = self === 'main' && !session ? this.heldStarts(botId) : [];
 				for (const key of starts) held.delete(key);
+				// A bot that still decides on a note of the board has no chat for it yet.
+				const undecided = self === 'main' && !session && this.boardStopped((bot, chat) => bot === botId && !chat);
 				this.saveWork();
-				return chosen.length + starts.length > 0;
+				return chosen.length + starts.length > 0 || undecided;
 			},
 			stopBot: (botId) => this.stopBot(botId, callerSession),
 			dropShells: (botId) => this.dropShells(botId),
@@ -1577,16 +1581,22 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		}
 	}
 
-	// Work on notes of the board was stopped, so no end comes that marks them.
-	private boardStopped(stopped: (bot: string, session?: string) => boolean): void {
-		if (this.leaving || isVaultLocked()) return;
+	// Work on notes of the board was stopped, so no end comes that marks them, or a bot while it decided on one. Returns whether any was.
+	private boardStopped(stopped: (bot: string, session?: string) => boolean): boolean {
+		if (this.leaving || isVaultLocked()) return false;
+		let any = false;
 		try {
 			for (const note of loadNotes())
-				for (const [bot, read] of Object.entries(note.reads))
-					if (read.state === 'working' && stopped(bot, read.session)) markRead(note.id, bot, { ...read, state: 'failed', why: phrase('runStopped') });
+				for (const [bot, read] of Object.entries(note.reads)) {
+					if ((read.state !== 'working' && read.state !== 'read') || !stopped(bot, read.session)) continue;
+					const off = read.state === 'read' ? notStarted(listBots().find((item) => item.id === bot), note) : undefined;
+					markRead(note.id, bot, { ...read, state: off ? 'skipped' : 'failed', why: off ?? phrase('runStopped') });
+					any = true;
+				}
 		} catch (error) {
 			console.warn('[Bot]', 'The board could not be written.', error);
 		}
+		return any;
 	}
 
 	private boardMark(noteId: string, botId: string, read: Omit<BoardRead, 'at'>): void {
@@ -1643,10 +1653,23 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		const from = note.from === 'main' ? 'The main assistant' : (listBots().find((item) => item.id === note.from)?.name ?? 'A deleted bot');
 		void relevant(bot, note, from)
 			.then(({ take, why }) => {
+				if (!this.deciding(note.id, bot.id)) return;
 				if (take) this.runBoard(bot, note, from, why);
 				else this.boardMark(note.id, bot.id, { state: 'skipped', why });
 			})
-			.catch((error: unknown) => this.boardMark(note.id, bot.id, { state: 'failed', why: toError(error, phrase('runFailed')).message }));
+			.catch((error: unknown) => {
+				if (this.deciding(note.id, bot.id)) this.boardMark(note.id, bot.id, { state: 'failed', why: toError(error, phrase('runFailed')).message });
+			});
+	}
+
+	// Whether a bot still decides on a note: meanwhile it may have been stopped, or the note deleted.
+	private deciding(noteId: string, botId: string): boolean {
+		try {
+			return loadNotes().find((item) => item.id === noteId)?.reads[botId]?.state === 'read';
+		} catch (error) {
+			console.warn('[Bot]', 'The board could not be read.', error);
+			return false;
+		}
 	}
 
 	// A bot starts on a note it took, in a new chat of its own, on its model, as on a background task. The bots whose work led to the
