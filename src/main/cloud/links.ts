@@ -1,3 +1,4 @@
+import { APP_SCHEME, CREDITS_HOST } from '../../shared/schemes';
 import { isAuthCallback } from './callback';
 
 export class LinkBroker {
@@ -43,3 +44,6 @@ export class LinkBroker {
 }
 
 export const authLinks = new LinkBroker(isAuthCallback);
+export const creditLinks = new LinkBroker(
+	({ protocol, hostname }) => protocol === `${APP_SCHEME}:` && hostname === CREDITS_HOST
+);

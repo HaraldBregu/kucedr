@@ -2,6 +2,8 @@ import type { AuthCredentials, SignUpInput } from '../../shared/auth_types';
 import { AuthChannels } from '../../shared/ipc_channels_definitions';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { AuthService } from '../cloud/service';
+import { checkout } from '../cloud/supabase/checkout';
+import { accountCredits } from '../cloud/supabase/credits';
 import { accountUsage } from '../cloud/supabase/usage';
 import type { AppRegistry } from '../apps/app_registry';
 import type { EventBus } from '../event_bus';
@@ -62,6 +64,16 @@ export class AuthIpc implements IpcModule<AuthIpcDeps> {
 		registerQueryWithEvent(AuthChannels.usage, (event) => {
 			trusted.assert(event);
 			return client && auth.getSignedInUserId() ? accountUsage(client) : null;
+		});
+		registerQueryWithEvent(AuthChannels.credits, (event) => {
+			trusted.assert(event);
+			return client && auth.getSignedInUserId() ? accountCredits(client) : null;
+		});
+		registerCommandWithEvent(AuthChannels.buyCredits, async (event, pack) => {
+			trusted.assert(event);
+			requireUnrestrictedNetwork();
+			if (!client || !auth.getSignedInUserId()) throw new Error(phrase('accountUnavailable'));
+			await openExternal(await checkout(client, pack));
 		});
 	}
 

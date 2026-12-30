@@ -78,6 +78,8 @@ it('shows account session data and switches to local use after sign-out', async 
 			return signedOut;
 		}),
 		usage: jest.fn(async () => null),
+		credits: jest.fn(async () => null),
+		buyCredits: jest.fn(),
 		onStateChanged: jest.fn((callback) => {
 			listener = callback;
 			return jest.fn();

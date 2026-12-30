@@ -62,7 +62,7 @@ import { senderWorkspace } from './workspaces/sender';
 import { sweepPartitions } from './workspaces/sweep';
 import { switchWorkspace } from './workspaces/switch';
 import { withinWorkspace } from './workspaces/within';
-import { authLinks } from './cloud/links';
+import { authLinks, creditLinks } from './cloud/links';
 import { pluginLinkId, pluginLinks } from './plugins/plugins_link';
 import { loadLocalEnvironment } from './cloud/environment';
 import { BotsWindow } from './bots_window';
@@ -366,6 +366,9 @@ app.whenReady().then(async () => {
 	});
 	whenQuitting(unsubscribePluginLinks);
 	void pluginLinks.flush();
+	const unsubscribeCreditLinks = creditLinks.subscribe(async () => mainWindow.showRoute('settings/account'));
+	whenQuitting(unsubscribeCreditLinks);
+	void creditLinks.flush();
 	setKeepAwake(getKeepAwake());
 	registerLocalResourceProtocolHandler(logger);
 	setupMediaPermissionHandlers(services.appRegistry);

@@ -221,6 +221,9 @@ export function AppSidebarFooter(): React.JSX.Element {
 													total: usage.monthlyTokens.toLocaleString(),
 												})}
 											</div>
+											{usage.purchased > 0 ? (
+												<div>{t('settings.sidebar.usageCredits', { credits: usage.purchased.toLocaleString() })}</div>
+											) : null}
 											<div className="opacity-70">
 												{t('settings.sidebar.usageResets', {
 													date: new Date(usage.periodEnd).toLocaleDateString(),

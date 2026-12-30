@@ -1706,6 +1706,8 @@ export interface AuthInvokeChannelMap {
 	};
 	[AuthChannels.signOut]: { args: []; result: import('./auth_types').AuthState };
 	[AuthChannels.usage]: { args: []; result: import('./auth_types').AccountUsage | null };
+	[AuthChannels.credits]: { args: []; result: import('./auth_types').AccountCredits | null };
+	[AuthChannels.buyCredits]: { args: [pack: string]; result: void };
 }
 
 export interface CloudInvokeChannelMap {
