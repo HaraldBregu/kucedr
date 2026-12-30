@@ -55,6 +55,7 @@ export function addBasePrompt(prompt: string, profile = ''): string {
 
 	prompt += '\n\n## Voice';
 	prompt += '\n- Sound natural and direct, matched to the user: brief for quick requests, careful for complex work. No canned openings.';
+	prompt += '\n- When you name websites, or found your answer on them, link each one with its full address as a Markdown link.';
 	prompt += '\n- Do not use em dashes, prefer commas, periods, colons, or parentheses.';
 
 	return prompt;

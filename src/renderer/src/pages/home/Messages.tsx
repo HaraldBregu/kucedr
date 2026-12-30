@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useEffectEvent, useRef, useState, type ReactElement } from 'react';
+import { memo, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type ReactElement } from 'react';
 import { flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { Markdown } from '@/components/prompt-kit/markdown';
@@ -9,6 +9,7 @@ import type { BotAvatar } from '@shared/bot';
 import type { HomeChatMessage } from './context/state';
 import { AssistantMessage } from './components/AssistantMessage';
 import { markdownComponents } from './components/markdown';
+import { searched } from './components/searched';
 import { Turn } from './components/Turn';
 
 // How many of a chat's last messages are drawn when it opens, and how many more each time the user scrolls up to them.
@@ -87,6 +88,7 @@ export const Messages = memo(function Messages({
 		},
 		[confirm, t]
 	);
+	const sites = useMemo(() => (bot ? '' : searched(messages)), [bot, messages]);
 	const firstUser = messages.findIndex((message) => message.role === 'user');
 	return (
 		<>
@@ -143,6 +145,7 @@ export const Messages = memo(function Messages({
 						onRegenerate={!readOnly && firstUser >= 0 && firstUser < index && (!coding || (message.state === 'error' && index === messages.length - 1)) ? regenerate : undefined}
 						canAct={index === messages.length - 1 && message.state === 'completed' && !isLoading}
 						onContinue={readOnly ? undefined : onContinue}
+						searched={sites}
 					/>
 				);
 			})}

@@ -1,4 +1,4 @@
-export type LinkPreview = { title?: string; description?: string };
+export type LinkPreview = { title?: string; description?: string; image?: string };
 
 const previews = new Map<string, Promise<LinkPreview | undefined>>();
 
@@ -7,7 +7,7 @@ export function linkPreview(url: string): Promise<LinkPreview | undefined> {
 	if (!preview) {
 		preview = window.app
 			.unfurlUrl(url)
-			.then(({ title, description }) => ({ title: title.trim() || undefined, description: description.trim() || undefined }))
+			.then(({ title, description, image }) => ({ title: title.trim() || undefined, description: description.trim() || undefined, image: image || undefined }))
 			.catch(() => {
 				previews.delete(url);
 				return undefined;

@@ -1724,7 +1724,7 @@
 				"accountDescription": "Quando accedi, email, password e profilo vanno al servizio account di Kucedr, ospitato su Supabase. L'accesso con Google contatta anche Google. Se attivi la rete dei bot, le attività e le risposte che i tuoi bot scambiano con i bot di altre persone passano da questo servizio e non vengono salvate lì.",
 				"siteName": "Il sito stesso",
 				"previews": "Anteprime dei link e immagini",
-				"previewsDescription": "L'anteprima di un link o un'immagine in una risposta viene caricata dal suo sito solo dopo che hai fatto clic per caricarla.",
+				"previewsDescription": "I siti trovati da una ricerca web caricano l'anteprima dal proprio sito quando una risposta li cita. Ogni altra anteprima di un link, o un'immagine in una risposta, viene caricata solo dopo che hai fatto clic per caricarla.",
 				"pages": "Pagine lette dall'assistente",
 				"pagesDescription": "Quando l'assistente scarica una pagina web, la richiesta va al sito di quella pagina.",
 				"browsing": "Navigazione",

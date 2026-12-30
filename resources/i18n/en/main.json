@@ -1724,7 +1724,7 @@
 				"accountDescription": "When you sign in, your email, password and profile go to Kucedr's account service, hosted on Supabase. Signing in with Google also contacts Google. If you turn on the bot network, the tasks and replies your bots exchange with other people's bots pass through this service and are not stored there.",
 				"siteName": "The site itself",
 				"previews": "Link previews and images",
-				"previewsDescription": "A link preview or an image in a reply loads from its site only after you click to load it.",
+				"previewsDescription": "Websites that a web search found load their preview from their site when a reply names them. Any other link preview, or an image in a reply, loads only after you click to load it.",
 				"pages": "Pages the assistant reads",
 				"pagesDescription": "When the assistant fetches a web page, the request goes to that page's site.",
 				"browsing": "Browsing",

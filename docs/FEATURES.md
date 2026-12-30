@@ -100,9 +100,10 @@ agent answers, the menu lists that agent's commands and `/clear` in place of ski
 - Assistant output streams into the current response.
 - GitHub-flavored Markdown, headings, lists, tables, blockquotes, line breaks, inline code, and syntax-highlighted code blocks are rendered.
 - Web links in chats, documents and Activity open in the app's browser, except in the bots window. Mail links and other addresses open outside the application.
+- Websites that a reply of the main agent links to are also shown as cards under it, with picture, title and description; a click opens the site in the app's browser. Sites that a web search found or the agent already read load their preview by themselves, except in a sealed case; the others after a click on Load previews.
 - Assistant messages can be copied, read aloud, replied to, regenerated, and rated, and show their timing, tokens, and cost. User messages can be copied and edited.
 - Tool calls are shown in a single activity section per response. While the response runs, its header shows the live status (Thinking…, Reading file…) and its steps; afterwards it is closed, and opening it shows each call's state, input, output, and duration.
-- The files, media, and links that a chat names are listed in a sidebar at its right, which the title bar shows and hides; in a chat with a bot they show when the pointer is at the right side. A workspace file opens from there in the document editor beside the chat. Link previews, and images from other sites, load only after a click.
+- The files, media, and links that a chat names are listed in a sidebar at its right, which the title bar shows and hides; in a chat with a bot they show when the pointer is at the right side. A workspace file opens from there in the document editor beside the chat. Link previews there, and images from other sites, load only after a click.
 - Generated images, video, and audio appear inline. Local media can be played without leaving the conversation.
 - Image context menus can open the file, open its location, copy the image, copy its path, or save a copy. Video and audio menus can do the same except copy the content.
 - User messages include their submitted attachments, including after transcript restoration.
