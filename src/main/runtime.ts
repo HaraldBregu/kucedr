@@ -397,6 +397,7 @@ app.whenReady().then(async () => {
 		const { language } = event.payload as { language: AppLanguage };
 		menuManager.updateLanguage(language);
 		trayManager.updateLanguage(language);
+		eventBus.broadcast(AppChannels.languageChanged, language);
 	});
 
 	openWorkspace(resolveWorkspace(DEFAULT_WORKSPACE));
