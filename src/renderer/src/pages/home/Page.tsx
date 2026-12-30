@@ -373,11 +373,13 @@ function PageContent(): ReactElement {
 		};
 		window.addEventListener(APP_EVENTS.openExtension, open);
 		window.addEventListener(APP_EVENTS.focusChatInput, close);
+		window.addEventListener(APP_EVENTS.dictate, close);
 		window.addEventListener(APP_EVENTS.showChat, show);
 		window.addEventListener(APP_EVENTS.searchChat, search);
 		return () => {
 			window.removeEventListener(APP_EVENTS.openExtension, open);
 			window.removeEventListener(APP_EVENTS.focusChatInput, close);
+			window.removeEventListener(APP_EVENTS.dictate, close);
 			window.removeEventListener(APP_EVENTS.showChat, show);
 			window.removeEventListener(APP_EVENTS.searchChat, search);
 		};

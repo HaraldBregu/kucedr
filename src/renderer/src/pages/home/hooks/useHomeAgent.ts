@@ -787,7 +787,10 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 			switchToTyping();
 			window.dispatchEvent(new Event(APP_EVENTS.focusChatInput));
 		};
-		const focusComposer = (): void => switchToTyping();
+		const focusComposer = (): void => {
+			switchToTyping();
+			window.dispatchEvent(new Event(APP_EVENTS.focusChatInput));
+		};
 		const askChat = (event: Event): void => {
 			const { detail } = event as CustomEvent<string>;
 			if (readOnly) {

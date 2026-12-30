@@ -40,10 +40,13 @@ export function Shells({ children }: { readonly children: ReactNode }): ReactEle
 		setOpenAll((all) => ({ ...all, [current]: terminal, ...(workspace ? { [workspace]: false } : {}) }));
 	}, [key, pathname, state, current]);
 	useEffect(() => {
-		// What a command printed is asked about in the chat, which the drawer hides.
-		const ask = (): void => setOpen(false);
-		window.addEventListener(APP_EVENTS.askChat, ask);
-		return () => window.removeEventListener(APP_EVENTS.askChat, ask);
+		// What is asked for in the chat, such as its prompt or what a command printed, is hidden by the drawer.
+		const events = [APP_EVENTS.askChat, APP_EVENTS.dictate, APP_EVENTS.focusChatInput, APP_EVENTS.showChat];
+		const close = (): void => setOpen(false);
+		for (const event of events) window.addEventListener(event, close);
+		return () => {
+			for (const event of events) window.removeEventListener(event, close);
+		};
 	}, [setOpen]);
 	// The drawer fills the chat page in the chat's place, which a navigation asking for it brings it to.
 	const show = useCallback(() => navigate(isChatPath(pathname) ? pathname : '/home', { state: { terminal: true } }), [navigate, pathname]);
