@@ -113,13 +113,10 @@ Deno.serve(async (request) => {
 			await charge(reported);
 			return json({ recorded: true });
 		}
-		if (quota.remaining + quota.purchased <= 0) return usedUp();
-		if (route.kind !== 'realtime') {
-			const { data: held, error: holdError } = await record(HOLD_USD, undefined, true);
-			if (holdError) throw holdError;
-			if (held === null) return usedUp();
-			hold = held;
-		}
+		const { data: held, error: holdError } = await record(route.kind === 'realtime' ? 0 : HOLD_USD, undefined, true);
+		if (holdError) throw holdError;
+		if (held === null) return usedUp();
+		hold = held;
 
 		let upstream: Response;
 		try {
@@ -137,7 +134,10 @@ Deno.serve(async (request) => {
 			return new Response(upstream.body, { status: upstream.status, headers: responseHeaders });
 		}
 
-		if (path === 'realtime/client_secrets') return new Response(upstream.body, { status: upstream.status, headers: responseHeaders });
+		if (path === 'realtime/client_secrets') {
+			await release();
+			return new Response(upstream.body, { status: upstream.status, headers: responseHeaders });
+		}
 		if (route.kind === 'tts') {
 			EdgeRuntime.waitUntil(charge(undefined));
 			return new Response(upstream.body, { status: upstream.status, headers: responseHeaders });

@@ -47,8 +47,12 @@ first, and turn off "Allow public access" under Realtime settings so only privat
 
 ### Applying the migrations
 
-Run from the repository root; the CLI is a dev dependency. `db push` applies every migration the project's
-history does not list, in order, so read the dry run before the real one.
+Run from the repository root; the CLI is a dev dependency. `db push` applies the migrations that are newer
+than the last one in the project's history, in order, so read the dry run before the real one. It stops
+when an older file was never applied, or when the history has a version this folder does not. Do not answer
+that with `--include-all`, which applies all the older files too. To apply one migration alone, push with
+`--workdir` from a separate folder whose `supabase/migrations` holds the applied files, named as in the
+project's history, and the new one.
 
 ```sh
 npx supabase login
@@ -121,7 +125,13 @@ allowance and the credits. Both steps hold the account's row, so parallel calls 
 credits twice. A call can cost more than it reserved, at most $0.78 with the chat models of
 2026-12-30, and what goes past the balance is not charged. If the function is stopped before a reply
 ends, for example at the time limit of the Supabase plan, the reservation ends with the account's first
-call after 10 minutes, and at most 30,000 tokens of it stay as the charge.
+call after 10 minutes, and at most 30,000 tokens of it stay as the charge. Only this version of
+`kucedr-ai` ends them, so after going back to an older one, run this once in the SQL editor:
+
+```sql
+select public.record_usage(owner_id, kind, model, least(credits, 30000), cost_micros, id)
+from public.usage where held;
+```
 
 ### Set up Stripe
 
@@ -132,13 +142,11 @@ call after 10 minutes, and at most 30,000 tokens of it stay as the charge.
    `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `refund.created`,
    `refund.updated`, `refund.failed`, `charge.dispute.created`, `charge.dispute.funds_withdrawn`,
    `charge.dispute.funds_reinstated` and `charge.dispute.closed`.
-3. Apply the migration (`db push` takes every migration the project does not have; look at them first with
-   `--dry-run`), save `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` as Edge Function secrets,
+3. Apply the migration as in [Applying the migrations](#applying-the-migrations), save `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` as Edge Function secrets,
    and deploy the functions in this order. `stripe-webhook` runs without JWT verification because Stripe
    and the browser send no account token; the signature protects it.
 
    ```sh
-   npx supabase db push --remote
    npx supabase functions deploy stripe-webhook --no-verify-jwt
    npx supabase functions deploy credits
    npx supabase functions deploy kucedr-ai
