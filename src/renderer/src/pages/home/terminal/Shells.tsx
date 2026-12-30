@@ -16,8 +16,7 @@ import { APP_EVENTS } from '@/lib/events';
 
 // The terminal drawers of the window, one per workspace that started one, kept above the pages a workspace switch remounts:
 // each runs in its workspace's holder and folder, so its terminals live on while another workspace is shown. Which drawers
-// are open is kept, so a reloaded or restarted app opens them again.
-// ponytail: a removed workspace's drawer runs until the window closes.
+// are open is kept, so a reloaded or restarted app opens them again. A deleted workspace's drawer goes with it.
 export function Shells({ children }: { readonly children: ReactNode }): ReactElement {
 	const { t } = useTranslation();
 	const { current, workspaces } = useSpaces();
@@ -77,7 +76,7 @@ export function Shells({ children }: { readonly children: ReactNode }): ReactEle
 	return (
 		<ShellsContext.Provider value={value}>
 			{children}
-			{started.map((workspace) =>
+			{started.filter((id) => id === DEFAULT_WORKSPACE || workspaces.some((space) => space.id === id)).map((workspace) =>
 				createPortal(
 					<Drawer
 						workspace={workspace}
