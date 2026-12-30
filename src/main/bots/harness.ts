@@ -829,6 +829,14 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		return super.send(message, agentId, options);
 	}
 
+	// A chat stopped in a later turn is over, unless what it handed on wakes it again.
+	override cancel(runId: string, windowId?: number): boolean {
+		const record = this.runs.get(runId);
+		const cancelled = super.cancel(runId, windowId);
+		if (cancelled && record && !this.handing(record.request.sessionId, record)) this.boardStopped((_bot, session) => session === record.request.sessionId);
+		return cancelled;
+	}
+
 	// What a chat waits on the user for because of a bot: its own program, or the coding agent of a bot it handed a task to.
 	override asked(sessionId: string): string | undefined {
 		return botNeeds.get(sessionId) ?? [...this.jobs.values()].find((job) => job.callerSession === sessionId && job.open?.length)?.open?.[0]?.text;
@@ -1247,6 +1255,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		}
 		if (handed.length) this.saveWork();
 		registry.hush(session);
+		this.boardStopped((_bot, chat) => chat === session);
 	}
 
 	// Stops what a chat of a bot works on, whoever started it. by: the chat that wants it.
@@ -1275,6 +1284,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 			for (const job of [...this.jobs.values()]) if (job.callers.at(-1) === botId && !job.silent) this.hush(job.callerSession);
 			// Its terminal chats end too, the work they were opened for as stopped.
 			this.terminals.stopBot(botId);
+			this.boardStopped((bot) => bot === botId);
 			this.saveWork();
 			const runs = this.runsOf(botId);
 			if (runs.length === 0) return;
@@ -1552,6 +1562,18 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		}
 	}
 
+	// Work on notes of the board was stopped, so no end comes that marks them.
+	private boardStopped(stopped: (bot: string, session?: string) => boolean): void {
+		if (this.leaving || isVaultLocked()) return;
+		try {
+			for (const note of loadNotes())
+				for (const [bot, read] of Object.entries(note.reads))
+					if (read.state === 'working' && stopped(bot, read.session)) markRead(note.id, bot, { ...read, state: 'failed', why: 'It was stopped.' });
+		} catch (error) {
+			console.warn('[Bot]', 'The board could not be written.', error);
+		}
+	}
+
 	private boardMark(noteId: string, botId: string, read: Omit<BoardRead, 'at'>): void {
 		try {
 			markRead(noteId, botId, read);
@@ -1628,10 +1650,8 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		const end = (reply?: string, error?: string, stopped = false): void => {
 			if (this.leaving) return;
 			this.drop(sessionId);
-			if (stopped) {
-				this.hush(sessionId);
-				this.boardMark(note.id, bot.id, { state: 'failed', session: sessionId, why: 'It was stopped.' });
-			} else if (!this.handing(sessionId)) this.ended(bot.id, workspaceId, sessionId, chain, startedAt, reply, error, undefined, Date.now(), 'board');
+			if (stopped) this.hush(sessionId);
+			else if (!this.handing(sessionId)) this.ended(bot.id, workspaceId, sessionId, chain, startedAt, reply, error, undefined, Date.now(), 'board');
 		};
 		withinWorkspace(workspaceId, () => {
 			pendingBots.set(sessionId, bot.id);
