@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import en from '../../../resources/i18n/en/main.json';
 import { Forward } from '../../../src/renderer/src/bots/Forward';
 import { Window } from '../../../src/renderer/src/bots/Window';
+import { openWebLink } from '../../../src/renderer/src/lib/weblink';
 import { saveDraft } from '../../../src/renderer/src/pages/home/draft/save';
 import { active } from '../../../src/renderer/src/spaces/active';
 import type { AgentSessionSummary } from '../../../src/shared/agent_types';
@@ -358,4 +359,13 @@ it('opens pages and web addresses asked for in the bots window in the main one',
 	act(() => void window.dispatchEvent(new CustomEvent('kucedr:show-browser', { detail: 'https://example.com/' })));
 	expect(command.mock.calls).toEqual([[{ command: 'new', chat: 'main-chat', url: 'https://example.com/' }]]);
 	expect(win.showRoute).toHaveBeenLastCalledWith('home');
+
+	const openExternalUrl = jest.fn();
+	Object.defineProperty(window, 'app', { configurable: true, value: { openExternalUrl } });
+	openWebLink('https://example.org/');
+	expect(command).toHaveBeenLastCalledWith({ command: 'new', chat: 'main-chat', url: 'https://example.org/' });
+	expect(win.showRoute).toHaveBeenCalledTimes(3);
+	expect(openExternalUrl).not.toHaveBeenCalled();
+	openWebLink('mailto:a@example.org');
+	expect(openExternalUrl.mock.calls).toEqual([['mailto:a@example.org']]);
 });

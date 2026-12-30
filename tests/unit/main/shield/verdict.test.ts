@@ -3,6 +3,7 @@ import { rebound } from '../../../../src/main/shield/rebound';
 import { outbound } from '../../../../src/main/shield/outbound';
 import { verdict, type ShieldRequest } from '../../../../src/main/shield/verdict';
 import { webrtc } from '../../../../src/main/shield/webrtc';
+import { mainCall } from '../../../../src/shared/main_call';
 
 jest.mock('../../../../src/main/shield/hosts', () => ({ hosts: () => new Set(['bad.example']) }));
 jest.mock('../../../../src/main/shield/list', () => ({
@@ -69,9 +70,11 @@ it('hides the local address in calls of routed tabs', () => {
 });
 
 it('counts the tools that can carry text off this computer', () => {
-	for (const id of ['bash', 'fetch_web_page', 'mcp__mail__send', 'mdl__image']) expect(outbound(id)).toBe(true);
+	for (const id of ['bash', 'fetch_web_page', 'mcp__mail__send', 'mdl__image', 'channels', 'setup', 'board_post']) expect(outbound(id)).toBe(true);
 	expect(outbound('bot', 'send')).toBe(true);
 	expect(outbound('bot', 'list')).toBe(false);
+	expect(outbound(mainCall('channel_send', {}).name)).toBe(true);
+	expect(outbound('board_read')).toBe(false);
 	expect(outbound('read')).toBe(false);
 });
 

@@ -212,10 +212,10 @@ describe('a chat at work', () => {
 	it('goes silent on a stop from the chat app it was written in, and says so for one a report started', async () => {
 		const signals: RunSignal[] = [];
 		agent.onRun = (signal) => void (signal.phase === 'finished' && signals.push(signal));
-		for (const writtenAt of [1, undefined]) {
+		for (const phone of [true, undefined]) {
 			const sessionId = randomUUID();
 			const held = hold();
-			const answer = send('From the phone', { sessionId, writtenAt });
+			const answer = send('From the phone', { sessionId, phone });
 			await until(held.started);
 			await until(() => agent.getSessionSnapshot(sessionId).activeRun?.events.some((event) => event.type === 'text_delta'));
 			expect(agent.cancelUnattended(sessionId)).toBe(true);

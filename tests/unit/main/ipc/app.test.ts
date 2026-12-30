@@ -19,6 +19,7 @@ import * as electron from 'electron';
 import { isAnonymous } from '../../../../src/main/agent/session/session_is_anonymous';
 import { AppIpc } from '../../../../src/main/ipc/app';
 import { providersDir } from '../../../../src/main/models';
+import { setProvider } from '../../../../src/main/settings_store';
 import { currentWorkspace } from '../../../../src/main/workspaces/current';
 import { AgentChannels, AppChannels } from '../../../../src/shared/ipc_channels_definitions';
 import { APP_FONTS } from '../../../../src/shared/app_types';
@@ -112,6 +113,13 @@ describe('links to other programs', () => {
 		await call(AppChannels.openExternalUrl, 'https://example.com/a');
 		await call(AppChannels.openExternalUrl, 'mailto:a@example.com');
 		expect(jest.mocked(electron.shell.openExternal).mock.calls.map(([url]) => url)).toEqual(['https://example.com/a', 'mailto:a@example.com']);
+	});
+
+	it('hands over no address that carries a stored key', async () => {
+		setProvider({ id: 'custom', name: 'Custom', apiKey: 'sk-provider-0123456789', baseUrl: 'https://models.example' });
+		for (const url of ['https://example.com/?k=sk-provider-0123456789', 'mailto:a@example.com?body=sk-provider-0123456789'])
+			await expect(call(AppChannels.openExternalUrl, url)).rejects.toThrow('stored key');
+		expect(electron.shell.openExternal).not.toHaveBeenCalled();
 	});
 
 	it('opens only the pages of the system settings it knows', async () => {

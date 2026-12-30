@@ -75,6 +75,7 @@ beforeEach(() => {
 		configurable: true,
 		value: {
 			getSessionSnapshot,
+			holdPromptFiles: jest.fn(),
 			onSessionsChanged: (listener: () => void) => {
 				changed = listener;
 				return () => undefined;

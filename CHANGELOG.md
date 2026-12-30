@@ -81,6 +81,9 @@ Changes since 1.3.0 (2026-12-21). On Windows, the Update button of 1.3.0 cannot 
 
 ### Changed
 
+- Uninstalling a plugin also stops its channels and MCP servers, switches those channels off and unlinks everyone from them, and deletes the keys saved for its scripts. The chats stay.
+- A backup no longer holds the settings files that can contain keys: those of MCP servers, of plugins and of Settings › Coding. The next complete backup removes them from the bucket, and after a restore on another computer you set these up again.
+- Settings › Cloud and the page of the Backup S3 script warn whenever no backup passphrase is saved, also with data encryption off, that files are stored readable for anyone who can open the bucket.
 - Moving a bot out of a sealed case asks first, and says that its chats and what it remembers from the case go with it.
 - Bots no longer have a type. Each has a model, and a coding agent or a terminal is chosen for a chat, not for the bot. The bots you made as Harness or Terminal answer on their model from now on, in their old chats too, unless you pick the coding agent there again; the terminals they have stay terminals. Permissions, plan mode and the other settings of a coding agent are set in the chat as well.
 - Kucedr takes far less of your processor and memory. While it waits for a reply or a command runs it takes about a tenth of the processor time it did, while it writes a reply about a third, and a command left running in the background costs next to nothing. It needs about half the memory, and with many chats that no longer grows while it waits. For this a reply appears in 15 small steps a second and spinners move 8 times a second, and code gets its colours once the model pauses.
@@ -92,7 +95,7 @@ Changes since 1.3.0 (2026-12-21). On Windows, the Update button of 1.3.0 cannot 
 - A right-click on a bot's card in the chat opens the bot's menu.
 - The command menu finds a file by its full path too.
 - In the home sidebar, Bots, Background tasks and Terminal sessions can each be folded. With the sidebar collapsed, bots and background tasks open beside it as you point at them. New category is in the right-click menu of the chats. The menu in the sidebar footer also leads to Usage, Models, Shortcuts and Get help.
-- Web links in chats, documents and Activity open in Kucedr's own browser. Those in Settings, in the bots window and on the start page still open in your system's browser.
+- Web links in chats, documents, Activity and the bots window open in Kucedr's own browser. Those in Settings and on the start page still open in your system's browser.
 - The assistant and the bots start with only the core tools (files, commands, web search and web pages, subagents, skills and questions) and load the others when a task needs them, as Claude Code does. A tool stays loaded for the rest of the chat.
 - Beside its memory, its own tasks, its notifications and the board, a bot has exactly the tools you pick for it. A tool added to Kucedr later stays off in the bots you already have until you pick it; the bots you have keep the tools they had. Picking a tool also picks the ones it cannot work without, such as reading a page for clicking on it. Bots can now make several replacements in one file in one step too.
 - The assistant's command tool returns less and says what it left out. The output of a command comes as one stream in the order it was printed, cut to its last 2,000 lines or 50 KB, with a note that names the file holding all of it. Checking on a running command returns only what is new since the last check. The tool that manages running commands has five actions in place of ten: list, check, read the log, send keys or text, and stop; bots lose the five tools that repeated them. A command gets no colours, no pager and no input unless it asks for a terminal.
@@ -166,6 +169,8 @@ Changes since 1.3.0 (2026-12-21). On Windows, the Update button of 1.3.0 cannot 
 
 ### Fixed
 
+- Disconnecting a coding agent removes its saved API key also when the agent cannot sign out, for example because its program is not installed. When Codex cannot sign out, Kucedr says so.
+- Removing a search key in Settings also deletes the copy that version 1.2 had kept.
 - A place you blocked in Settings › Permissions stays blocked when you rename or move it, or a folder above it, in Files. The block stayed on the old path, and the assistant could read the folder at its new one.
 - A folder whose name begins or ends with a space can be trusted or blocked in Settings › Permissions. The rule was saved for the name without the space, so it did not hold.
 - The message field sends what you typed. File names such as readme.md and addresses are no longer turned into links, and names such as `__init__` and sums such as 2 * 3 * 4 keep their signs.
@@ -392,6 +397,13 @@ Changes since 1.3.0 (2026-12-21). On Windows, the Update button of 1.3.0 cannot 
 
 ### Security
 
+- A call of an MCP tool that names a file in a protected place, such as your SSH keys or Kucedr's own keys, or in a folder you blocked, is refused before it reaches the server, from a chat app too.
+- A task from another person's bot can no longer change files in your workspace. It can still read them and answer with what it finds.
+- Prompts for images, sounds and videos made from a window, and a voice made in the Files editor, no longer send keys, passwords and personal details that are hidden from the model. The voice says "email 1" or "secret 1" in their place.
+- Keys you entered in a connector's own fields, such as Composio's API key, are hidden from the model too.
+- A link that carries a key or token saved in Kucedr is no longer opened in your system's browser or mail app.
+- A restored file can be changed only by you, whatever permissions the bucket has for it.
+- Only a plugin that comes with Kucedr can use your Kucedr account. Another one that asks for it is refused with the reason.
 - The assistant and its commands can no longer read the attachments of chats in other workspaces, the copies in which background tasks propose their changes, or the saved sessions of coding agents.
 - On macOS, Open folder in Settings › Workspaces shows a folder that has been made into an app in Finder instead of starting it.
 - A document exported from Files as HTML runs no scripts, also when its text contains some.

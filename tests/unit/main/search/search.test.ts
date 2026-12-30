@@ -27,9 +27,13 @@ const mockServices = [
 const mockPluginSettings = jest.fn<Record<string, string>, [string]>();
 jest.mock('../../../../src/main/models', () => ({ loadWebSearches: () => mockServices }));
 jest.mock('../../../../src/main/plugins/plugins_settings', () => ({ pluginSettings: mockPluginSettings }));
+const mockSavePluginSettings = jest.fn();
+jest.mock('../../../../src/main/plugins/plugins_save_settings', () => ({ savePluginSettings: mockSavePluginSettings }));
 
 import { getSearchWebTools } from '../../../../src/main/agent/tools/web/search_web';
 import { getSearchSettings } from '../../../../src/main/search/search_get_settings';
+import { removeSearchEngine } from '../../../../src/main/search/search_remove_engine';
+import { getSearchProviders, setSearchProviders } from '../../../../src/main/search/search_store';
 import { searchWeb } from '../../../../src/main/search/search_web';
 
 const originalFetch = global.fetch;
@@ -102,4 +106,13 @@ describe('search engine choice', () => {
 		expect(String((global.fetch as jest.Mock).mock.calls[0][0])).toBe('https://other.example/search');
 		await expect(searchWeb({ query: 'latest', engine: 'missing/search' })).rejects.toThrow('not configured');
 	});
+});
+
+it('removes the key of a service with the copy version 1.2 kept of it, and no other key', () => {
+	const saved = (id: string) => ({ id, name: id, apiKey: `${id}-key`, baseUrl: '' });
+	setSearchProviders([saved('custom'), saved('other')]);
+	removeSearchEngine('custom');
+	expect(mockSavePluginSettings).toHaveBeenCalledWith('custom', { apiKey: null });
+	expect(getSearchProviders().map(({ id }) => id)).toEqual(['other']);
+	expect(() => removeSearchEngine('unknown')).toThrow('Unknown search service');
 });

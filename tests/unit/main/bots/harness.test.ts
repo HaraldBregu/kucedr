@@ -28,6 +28,7 @@ import { posted } from '../../../../src/main/bots/board/posted';
 import { saveNotes } from '../../../../src/main/bots/board/save';
 import { BotHarness } from '../../../../src/main/bots/harness';
 import { held } from '../../../../src/main/bots/hold';
+import { listBots } from '../../../../src/main/bots/list';
 import { listenBots } from '../../../../src/main/bots/listen';
 import { botLoops } from '../../../../src/main/bots/loops';
 import { botNeeds } from '../../../../src/main/bots/needs';
@@ -211,7 +212,8 @@ describe('a turn in a chat with the user', () => {
 		expect(working()).toEqual(['Write about the market']);
 		expect(chat(bots, session)).toMatchObject({ runStatus: 'running' });
 		expect(bots.atWork(BOT)).toBe(true);
-		expect(stored().status).toMatchObject({ session, kind: 'chat', task: 'Write about the market' });
+		expect(stored().status).toMatchObject({ session, kind: 'chat', task: '' });
+		expect(listBots().find((item) => item.id === BOT)?.status?.task).toBe('Write about the market');
 
 		last().end('Done.');
 		await flush();
@@ -1054,14 +1056,14 @@ describe("a task from another user's bot", () => {
 		]);
 	});
 
-	it('runs without the commands, the other bots and the profile of the user, and its reply goes back', async () => {
+	it('runs without the commands, changes of files, chat apps, the other bots and the profile of the user, and its reply goes back', async () => {
 		change(BOT, { toolsAsk: ['read'] });
 		const bots = harness();
 		bots.remoteMessage(message());
 		await flush();
 		expect(last().text).toBe(`From the bot Rex of another Kucedr user (${OTHER_USER}):\n\nCompare the prices`);
 		expect([...toolsOf(last()).keys()]).toEqual(['caller']);
-		expect(last().parts).toMatchObject({ without: ['bash', 'process'], unattended: false, profile: ['SOUL.md'] });
+		expect(last().parts).toMatchObject({ without: ['bash', 'process', 'write', 'edit', 'patch', 'channels'], unattended: false, profile: ['SOUL.md'] });
 		expect(last().parts?.security).not.toHaveProperty('fullAccess');
 		expect(last().parts?.note?.(() => true)).toBe('');
 		last().end('Cheaper.');

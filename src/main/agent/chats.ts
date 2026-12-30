@@ -129,6 +129,8 @@ type AgentSendBaseOptions = Omit<AgentRunOptions, 'toolsAllow'> & {
 	internal?: string;
 	// When the user wrote the message, in a chat that came from a channel; a run nothing of theirs started has none.
 	writtenAt?: number;
+	// A message someone sent from a chat app started it, a forwarded one too.
+	phone?: boolean;
 	budget?: ExecutionBudget;
 	// A background task's own picks: the skills it may load and the MCP tools it may use.
 	picks?: Pick<RunParts, 'skills' | 'mcp'>;
@@ -963,7 +965,7 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 		for (const record of this.runs.values()) {
 			const { id, options, windowId } = record.request;
 			if (record.request.sessionId !== sessionId || windowId !== undefined) continue;
-			record.silent = options.writtenAt !== undefined;
+			record.silent = options.phone === true;
 			cancelled = this.cancel(id) || cancelled;
 		}
 		return cancelled;

@@ -49,7 +49,7 @@ it('says that the next message reaches another chat when a sealed case is on eit
 
 it('tells the agent where it works and which workspaces are sealed or lost', () => {
 	rmSync(path.join(folder, 'shop'), { recursive: true });
-	const note = withinWorkspace(CASE, () => channelNote('phone'));
+	const note = withinWorkspace(CASE, () => channelNote('phone', '1'));
 	expect(note).toContain('You are working in the workspace "Case".');
 	expect(note).toMatch(/- Personal \(the root workspace/);
 	expect(note).toMatch(/- Shop \(its folder was not found, so it cannot be used\)/);

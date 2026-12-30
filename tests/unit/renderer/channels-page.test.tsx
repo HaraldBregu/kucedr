@@ -237,6 +237,15 @@ describe('what the chat of the assistant may use', () => {
 		expect(app.channelsPicks).toHaveBeenLastCalledWith('telegram', { without: [] });
 	});
 
+	it('offers the bot tool whole, since its single functions belong to bots', async () => {
+		const user = await open();
+		await user.click(await screen.findByRole('button', { name: 'Allowed tools' }));
+		await user.type(await screen.findByRole('textbox', { name: 'Search' }), 'bot');
+		await user.click(await screen.findByRole('menuitem', { name: 'Bot' }));
+		expect(app.channelsPicks).toHaveBeenLastCalledWith('telegram', { without: ['bot'] });
+		for (const name of ['Create bot', 'Change bot', 'Delete bot', 'Send task to bot']) expect(screen.queryByRole('menuitem', { name })).not.toBeInTheDocument();
+	});
+
 	it('leaves out one MCP tool of all', async () => {
 		const user = await open();
 		await user.click(await screen.findByRole('button', { name: 'MCP tools' }));

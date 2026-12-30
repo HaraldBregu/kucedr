@@ -224,6 +224,23 @@ it('leaves keys, sign-ins and settings of Kucedr out of a backup and a restore',
 	expect(readFileSync(path.join(data, 'coder', 'codex', 'auth.json'), 'utf8')).toBe('the sign-in');
 });
 
+it('leaves the settings files that can hold keys out of a backup and a restore, with their copies', async () => {
+	const closed = ['mcp/settings.json', 'mcp/settings.json.corrupt', 'mcp/tools.json', 'plugins/settings.json', 'plugins/settings.json.tmp-1', 'coder/settings.json'];
+	const kept = ['coder/projects.json', 'mcp/servers/mine/index.js', 'plugins/mine/settings.json'];
+	for (const file of [...closed, ...kept]) write(path.join(data, file), 'mine');
+	const roots = [{ path: data, prefix: 'data/', prune: true }];
+	store('data/mcp/settings.json', 'stored by an earlier version');
+
+	expect((await run('backup', undefined, { roots })).result?.failed).toEqual([]);
+	expect([...objects.keys()].sort()).toEqual(kept.map((file) => `data/${file}`));
+
+	for (const file of closed) store(`data/${file}`, 'planted');
+	const { result } = await run('restore', undefined, { roots });
+
+	expect(result?.skipped?.sort()).toEqual(closed.map((file) => `data/${file}`).sort());
+	for (const file of closed) expect(readFileSync(path.join(data, file), 'utf8')).toBe('mine');
+});
+
 it('writes restored plugins, connectors and skills into the held folder and nowhere else', async () => {
 	write(path.join(data, 'plugins', 'mine', 'index.js'), 'installed');
 	write(path.join(data, 'memory', 'MEMORY.md'), 'facts');
@@ -275,6 +292,15 @@ if (process.platform !== 'win32') {
 		expect((await run('restore', 'correct horse')).result?.failed).toEqual([]);
 
 		expect(statSync(path.join(notes, 'run.sh')).mode & 0o777).toBe(0o750);
+	});
+
+	it('lets nobody else write to a restored file, whatever the bucket says', async () => {
+		expect((await run('backup')).result?.failed).toEqual([]);
+		modes.set('notes/plan.md', '777');
+
+		expect((await run('restore')).result?.failed).toEqual([]);
+
+		expect(statSync(path.join(notes, 'plan.md')).mode & 0o777).toBe(0o755);
 	});
 }
 

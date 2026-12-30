@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import en from '../../../resources/i18n/en/main.json';
+import Configuration from '../../../src/renderer/src/pages/settings/pages/scripts/details/Configuration';
 import StorageForm from '../../../src/renderer/src/pages/settings/pages/scripts/details/StorageForm';
 import type { StorageProvider } from '../../../src/shared/storage_types';
 
@@ -83,4 +84,15 @@ it('needs a secret for a new connection, keeps the form when it fails and says w
 	expect(await screen.findByText('The bucket does not exist.')).toBeInTheDocument();
 	expect(screen.getByLabelText('Bucket')).toHaveValue('b');
 	expect(onSaved).not.toHaveBeenCalled();
+});
+
+it.each([
+	['a first connection', [], true],
+	['one without a passphrase', [{ ...saved, hasPassphrase: false }], true],
+	['one with a passphrase', [saved], false],
+])('warns on the page of the script that files are stored readable for %s', async (_name, providers, warned) => {
+	Object.assign(window, { storage: { saveProvider, listProviders: async () => providers, getSettings: async () => ({ providerId: 's1' }) } });
+	render(<Configuration />);
+	await screen.findByLabelText('Bucket');
+	expect(screen.queryByText(/files are stored readable for anyone who can open the bucket/) !== null).toBe(warned);
 });

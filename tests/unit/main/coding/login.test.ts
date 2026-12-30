@@ -133,3 +133,12 @@ test('an account sign-in replaces the key, a failed one keeps it, and sign-out o
 	await coding.disconnect('codex');
 	expect(keys['codex:openai']).toBe('');
 });
+
+test('sign-out of the agent removes the key also when the agent could not sign out, and says so', async () => {
+	const { coding, keys, disconnect } = signIn(undefined, 'sk-old');
+	disconnect.mockRejectedValue(new Error('Codex is not installed'));
+	await expect(coding.disconnect('codex', 'openai')).rejects.toThrow('not installed');
+	expect(keys['codex:openai']).toBe('sk-old');
+	await expect(coding.disconnect('codex')).rejects.toThrow('not installed');
+	expect(keys['codex:openai']).toBe('');
+});

@@ -45,13 +45,16 @@ jest.mock('../../../../src/main/models/adapters/stt', () => ({
 	transcribe: jest.fn(),
 }));
 jest.mock('../../../../src/main/models/text/stream', () => ({ streamText }));
+jest.mock('../../../../src/main/shared/media', () => ({ saveMedia: jest.fn(async () => '/media/made') }));
 jest.mock('../../../../src/main/models/realtime', () => ({
 	getRealtimeVoiceSetup,
 	setRealtimeVoiceSetup,
 }));
 
 import { ModelsIpc } from '../../../../src/main/ipc/models';
-import { RealtimeVoiceChannels, SttChannels, TextChannels } from '../../../../src/shared/ipc_channels_definitions';
+import { setMask } from '../../../../src/main/mask/settings';
+import { image, sound, video, voice } from '../../../../src/main/models/index';
+import { ImageChannels, RealtimeVoiceChannels, SoundChannels, SpeechChannels, SttChannels, TextChannels, VideoChannels } from '../../../../src/shared/ipc_channels_definitions';
 import { BrowserWindow } from 'electron';
 
 let event: Record<string, unknown>;
@@ -209,4 +212,27 @@ it('ends a dictation whose window closed while it was starting', async () => {
 
 	await command(SttChannels.startRealtime)({});
 	expect(cancelRealtime).toHaveBeenCalledWith('dictation');
+});
+
+it('sends prompts of pictures, sounds and videos with placeholders in place of keys and personal details', async () => {
+	setMask({ personal: true, terms: [] });
+	const made = [
+		[ImageChannels.createImage, jest.mocked(image.createImage), { mimeType: 'image/png', base64: '' }],
+		[SoundChannels.createSound, jest.mocked(sound.createSound), {}],
+		[VideoChannels.createVideo, jest.mocked(video.createVideo), {}],
+	] as const;
+	for (const [channel, create, result] of made) {
+		create.mockResolvedValue(result as never);
+		await command(channel)({ prompt: 'A card for anna@example.com, password: hunter2hunter2', size: '1x1' });
+		expect(create).toHaveBeenCalledWith({ prompt: 'A card for [EMAIL_1], password: [SECRET_1]', size: '1x1' });
+	}
+});
+
+it('names what is hidden in a voice made from a document, and keeps the lines of the text', async () => {
+	setMask({ personal: true, terms: [] });
+	jest.mocked(voice.synthesize).mockResolvedValue({ mimeType: 'audio/mpeg', audio: '' } as never);
+	await command(SpeechChannels.createVoice)({ text: '# Notes\n\n    call anna@example.com\n', voice: 'marin' });
+	const [{ text, ...rest }] = jest.mocked(voice.synthesize).mock.calls[0];
+	expect(text).toBe('# Notes\n\n    call email 1\n');
+	expect(rest).toEqual({ voice: 'marin' });
 });

@@ -60,6 +60,7 @@ it('knows every kind of key and token the app stores', () => {
 			url: 'https://mcp.example',
 			token: 'connector-token-0123456789',
 			tokens: { access_token: 'connector-access-0123456789', token_type: 'Bearer' },
+			settings: { apiKey: 'connector-setting-0123456789', region: 'eu' },
 		} as never,
 	]);
 	providersStore.set('storage', [
@@ -75,6 +76,7 @@ it('knows every kind of key and token the app stores', () => {
 			'account-refresh-0123456789',
 			'coder-key-0123456789',
 			'connector-access-0123456789',
+			'connector-setting-0123456789',
 			'connector-token-0123456789',
 			'database-key-0123456789',
 			'plugin-secret-0123456789',

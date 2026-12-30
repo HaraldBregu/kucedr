@@ -15,7 +15,7 @@ let base: string;
 
 const run = (input: Record<string, unknown>) => channelsTool.run(input);
 const channel = (id: string, title: string) => ({ id, title, description: '', version: '1.0.0', hosts: [], plugin: { id }, settings: {} });
-const link = (id: string, links: Record<string, { name: string; conversation?: string }>): void =>
+const link = (id: string, links: Record<string, { name: string; conversation?: string; group?: boolean; direct?: string }>): void =>
 	void channelRecord(id, (record) => Object.assign(record, { enabled: true, links }));
 const live = (id: string, more: object = {}): void =>
 	void running.set(id, { state: 'ready', limit: 4000, post, attempt: 0, ...more });
@@ -95,4 +95,22 @@ it('says that a message may not have arrived when the channel is off or lost its
 	expect(post).not.toHaveBeenCalled();
 	live('telegram', { post: undefined });
 	await expect(run({ action: 'send', channel: 'telegram', text: 'Hi' })).rejects.toThrow('lost its connection');
+});
+
+it('writes to a person directly also when they wrote in a group last', async () => {
+	link('telegram', { u1: { name: 'Anna', conversation: 'g1', group: true, direct: 'c1' } });
+	await expect(run({ action: 'state', channel: 'telegram' })).resolves.toMatchObject({ linked: [{ name: 'Anna', conversation: 'c1' }] });
+	await expect(run({ action: 'send', channel: 'telegram', text: 'Hi' })).resolves.toBe('Sent to c1 on telegram.');
+});
+
+it.each([
+	['a group', { u1: { name: 'Anna', conversation: 'g1', group: true } }, []],
+	['a server channel, linked before the app kept that', { u1: { name: 'Anna', conversation: 'g1' } }, [{ id: 'g1', name: 'general' }]],
+])('writes where others read it only when told to, for a person known from %s alone', async (_what, links, places) => {
+	live('telegram', { places });
+	link('telegram', links);
+	await expect(run({ action: 'state', channel: 'telegram' })).resolves.toMatchObject({ linked: [{ name: 'Anna', conversation: 'g1', shared: true }] });
+	await expect(run({ action: 'send', channel: 'telegram', text: 'Hi' })).rejects.toThrow('everyone reads what is sent');
+	expect(post).not.toHaveBeenCalled();
+	await expect(run({ action: 'send', channel: 'telegram', conversation: 'g1', text: 'Hi' })).resolves.toBe('Sent to g1 on telegram.');
 });

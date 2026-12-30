@@ -17,6 +17,11 @@ const modules = () => ({
 	...(jest.requireActual<typeof import('../../../../src/main/mcp/mcp_local_list')>('../../../../src/main/mcp/mcp_local_list')),
 	...(jest.requireActual<typeof import('../../../../src/main/mcp/mcp_server_upsert')>('../../../../src/main/mcp/mcp_server_upsert')),
 	...(jest.requireActual<typeof import('../../../../src/main/models')>('../../../../src/main/models')),
+	...(jest.requireActual<typeof import('../../../../src/main/agent/tools/mcp/pool')>('../../../../src/main/agent/tools/mcp/pool')),
+	...(jest.requireActual<typeof import('../../../../src/main/channels/store')>('../../../../src/main/channels/store')),
+	...(jest.requireActual<typeof import('../../../../src/main/channels/running')>('../../../../src/main/channels/running')),
+	...(jest.requireActual<typeof import('../../../../src/main/database/vector_keys')>('../../../../src/main/database/vector_keys')),
+	...(jest.requireActual<typeof import('../../../../src/main/search/search_store')>('../../../../src/main/search/search_store')),
 });
 let app: ReturnType<typeof modules>;
 
@@ -58,6 +63,15 @@ const plugin = (id: string, version = '1.0.0', command = 'server'): string => {
 	});
 	write(path.join(folder, 'mcp', `${id}-local`, 'mcp.json'), { name: 'Local', command, args: ['run'] });
 	return folder;
+};
+const script = (folder: string, name: string): void => {
+	write(path.join(folder, 'scripts', name, 'manifest.json'), {
+		title: name,
+		description: 'A vector database.',
+		metadata: { version: '1.0.0', category: 'data', entry: 'index.mjs', instructions: 'instructions.md' },
+	});
+	write(path.join(folder, 'scripts', name, 'index.mjs'), '');
+	write(path.join(folder, 'scripts', name, 'instructions.md'), 'Store vectors.');
 };
 const servers = (): { remote: string[]; local: string[] } => ({
 	remote: app.getMcpServersState().map((server) => server.id),
@@ -167,4 +181,75 @@ it('refuses a plugin that takes the name of one that comes with the app', async 
 	await expect(app.installPlugin(plugin('kucedr', '9.0.0'))).rejects.toThrow('reserved');
 	await expect(app.installPlugin(plugin('bootstrap', '9.0.0'))).rejects.toThrow('reserved');
 	expect(existsSync(path.join(data, 'plugins', 'kucedr'))).toBe(false);
+});
+
+it('stops the channels and servers of a plugin while its folder is there, then switches its channels off and unlinks everyone', async () => {
+	await app.installPlugin(plugin('acme'));
+	await app.installPlugin(plugin('other'));
+	const installed = path.join(data, 'plugins', 'acme');
+	const chat = { enabled: true, links: { '1': { name: 'Owner', since: '', conversation: '1' } }, seen: [], session: 'chat', chats: { chat: '1' } };
+	app.channelStore().set('channels', { acme: chat, 'acme:x1': { ...chat, plugin: 'acme', bot: 'ada' }, other: chat });
+	const ended: [string, boolean][] = [];
+	const end = (id: string) => (): void => void ended.push([id, existsSync(installed)]);
+	for (const id of ['acme', 'acme:x1', 'other']) app.running.set(id, { state: 'ready', limit: 4000, attempt: 0, kill: end(id) });
+	jest.spyOn(app.mcpPool, 'forget').mockImplementation((id) => end(id)());
+
+	await app.uninstallPlugin('acme');
+
+	expect(ended).toEqual([['acme', true], ['acme:x1', true], ['acme-remote', true], ['acme-local', true]]);
+	expect([...app.running.keys()]).toEqual(['other']);
+	expect(app.channelStore().get('channels')).toEqual({
+		acme: { ...chat, enabled: false, links: {} },
+		'acme:x1': { ...chat, plugin: 'acme', bot: 'ada', enabled: false, links: {} },
+		other: chat,
+	});
+});
+
+it('deletes the keys saved for the scripts of a plugin, but not one of a name another plugin uses', async () => {
+	const [acme, other] = [plugin('acme'), plugin('other')];
+	for (const name of ['acme-db', 'shared-db']) script(acme, name);
+	script(other, 'shared-db');
+	await app.installPlugin(acme);
+	await app.installPlugin(other);
+	for (const name of ['acme-db', 'shared-db', 'vector-db']) app.saveVectorScriptKey(name, `${name}-key`);
+
+	await app.uninstallPlugin('acme');
+
+	expect(app.vectorScriptKey('acme-db')).toBeUndefined();
+	expect(app.vectorScriptKey('shared-db')).toBe('shared-db-key');
+	expect(app.vectorScriptKey('vector-db')).toBe('vector-db-key');
+});
+
+it('deletes the search key version 1.2 kept for a plugin, and no other', async () => {
+	await app.installPlugin(plugin('acme'));
+	const saved = (id: string) => ({ id, name: id, apiKey: `${id}-key`, baseUrl: '' });
+	app.setSearchProviders([saved('acme'), saved('brave')]);
+
+	await app.uninstallPlugin('acme');
+
+	expect(app.getSearchProviders().map(({ id }) => id)).toEqual(['brave']);
+});
+
+it.each(['manifest.json', 'models/chatty/manifest.json'])('refuses a plugin whose %s asks for the Kucedr account', async (file) => {
+	const source = plugin('acme');
+	const manifest = JSON.parse(readFileSync(path.join(source, file), 'utf8'));
+	write(path.join(source, file), { ...manifest, authentication: 'account' });
+
+	await expect(app.installPlugin(source)).rejects.toThrow('Only a plugin that comes with Kucedr');
+
+	expect(existsSync(path.join(data, 'plugins', 'acme'))).toBe(false);
+});
+
+it('lists a plugin found on disk that asks for the Kucedr account with the reason, without its models, and uninstalls it', async () => {
+	await app.installPlugin(plugin('acme'));
+	const model = path.join(data, 'plugins', 'acme', 'models', 'chatty', 'manifest.json');
+	write(model, { ...JSON.parse(readFileSync(model, 'utf8')), authentication: 'account' });
+	app.refreshPlugins();
+	app.refreshProviderCatalog();
+
+	expect(app.listPlugins().find((entry) => entry.id === 'acme')).toMatchObject({ error: expect.stringContaining('Only a plugin that comes with Kucedr') });
+	expect(app.loadModels().map(({ id }) => id)).not.toContain('chatty');
+	await app.uninstallPlugin('acme');
+	expect(app.listPlugins().some((entry) => entry.id === 'acme')).toBe(false);
+	expect(app.listPlugins().find((entry) => entry.id === 'kucedr')).toMatchObject({ enabled: true });
 });
