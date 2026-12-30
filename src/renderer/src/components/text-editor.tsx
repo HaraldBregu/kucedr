@@ -2,6 +2,7 @@ import { useEffect, useRef, type ReactElement } from 'react';
 import { Placeholder } from '@tiptap/extensions';
 import { Markdown } from '@tiptap/markdown';
 import { Fragment, Slice } from '@tiptap/pm/model';
+import { TextSelection } from '@tiptap/pm/state';
 import { EditorContent, useEditor, type Editor } from '@tiptap/react';
 import { composerKit } from '@/lib/composer';
 import { lines } from '@/lib/lines';
@@ -99,7 +100,14 @@ function TextEditor({
 			},
 			handleDrop: (view, event) => {
 				const files = Array.from(event.dataTransfer?.files ?? []);
-				if (files.length === 0) return false;
+				if (files.length === 0) {
+					const text = plainText(event.dataTransfer);
+					const target = text ? view.posAtCoords({ left: event.clientX, top: event.clientY }) : null;
+					if (!target) return false;
+					view.dispatch(view.state.tr.setSelection(TextSelection.near(view.state.doc.resolve(target.pos))));
+					view.focus();
+					return view.pasteText(text);
+				}
 				const paths = files
 					.map((file) => window.app.getPathForFile(file))
 					.filter((path) => path.length > 0);
