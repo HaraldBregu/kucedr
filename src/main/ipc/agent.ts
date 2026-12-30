@@ -1233,7 +1233,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 					) {
 						throw new Error('Workspace IPC is unavailable to this renderer.');
 					}
-					const normalizedFilePath = optionalPath(filePath);
+					const normalizedFilePath = optionalTrimmedString(filePath);
 					if (!normalizedFilePath) throw new Error('Invalid workspace file path.');
 					if (typeof content !== 'string') throw new Error('Invalid workspace file content.');
 					await written.catch(() => undefined);
