@@ -108,10 +108,18 @@ export function useVoiceInput({
 		if (activeDictationMode === 'dictate') updateMode('chat');
 	}, [activeDictationMode, sessionId, updateMode]);
 
-	useEffect(() => () => setMode('chat'), [setMode]);
+	// The mode is shared, so a transcription that ends after its page was left must not end a dictation started on the next one.
+	const leftRef = useRef(false);
+	useEffect(() => {
+		leftRef.current = false;
+		return () => {
+			leftRef.current = true;
+			setMode('chat');
+		};
+	}, [setMode]);
 
 	const returnToChat = (): void => {
-		updateMode('chat');
+		if (!leftRef.current) updateMode('chat');
 	};
 
 	const startDictation = async (): Promise<void> => {

@@ -819,8 +819,13 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 			switchToTyping();
 			window.dispatchEvent(new Event(APP_EVENTS.focusChatInput));
 		};
-		const askChat = (event: Event): void => {
+		const giveText = (event: Event): void => {
+			if (readOnly) return;
 			event.preventDefault();
+			const { detail } = event as CustomEvent<string>;
+			setInput((current) => [current, detail].filter(Boolean).join('\n\n'));
+		};
+		const askChat = (event: Event): void => {
 			const { detail } = event as CustomEvent<string>;
 			if (readOnly) {
 				const id = crypto.randomUUID();
@@ -833,10 +838,12 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 		};
 		window.addEventListener(APP_EVENTS.newChat, newChat);
 		window.addEventListener(APP_EVENTS.focusComposer, focusComposer);
+		window.addEventListener(APP_EVENTS.giveText, giveText);
 		window.addEventListener(APP_EVENTS.askChat, askChat);
 		return () => {
 			window.removeEventListener(APP_EVENTS.newChat, newChat);
 			window.removeEventListener(APP_EVENTS.focusComposer, focusComposer);
+			window.removeEventListener(APP_EVENTS.giveText, giveText);
 			window.removeEventListener(APP_EVENTS.askChat, askChat);
 		};
 	}, [readOnly, setSessionId, switchToTyping]);

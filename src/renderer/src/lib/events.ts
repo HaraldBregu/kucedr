@@ -9,6 +9,7 @@ export const APP_EVENTS = {
 	findInFile: 'kucedr:find-in-file',
 	focusChatInput: 'kucedr:focus-chat-input',
 	focusComposer: 'kucedr:focus-composer',
+	giveText: 'kucedr:give-text',
 	newBot: 'kucedr:new-bot',
 	newChat: 'kucedr:new-chat',
 	openActivity: 'kucedr:open-activity',
