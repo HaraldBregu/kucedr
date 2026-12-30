@@ -444,8 +444,8 @@ app.on('before-quit', (event) => {
 	event.preventDefault();
 	if (shutdownPromise) return;
 	shutdownPromise = Promise.resolve().then(async () => {
+		await destroyAllApps();
 		interruptRuns();
-		destroyAllApps();
 		stopStorageSync();
 		stopRagSchedule();
 		await cleanup(services);
