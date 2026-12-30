@@ -168,6 +168,11 @@ export class Coder {
 			}
 		return this.sessions.delete(id);
 	}
+	// Deletes a session by its id alone, for one whose place in the list of sessions was lost.
+	async dropSession(id: string) {
+		const session = this.sessions.read(id);
+		return session !== undefined && this.deleteSession(session.projectId, id);
+	}
 	private canonicalDirectory(directory: string): string {
 		if (!path.isAbsolute(directory)) throw new Error('Working directory must be absolute.');
 		const canonical = realpathSync(directory);

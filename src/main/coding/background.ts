@@ -255,6 +255,8 @@ export class CodingSessions {
 			(known.harness !== request.name || known.workspaceId !== request.workspaceId || known.folder !== this.folder(request.folder))
 		)
 			await this.delete(known.workspaceId, known.id);
+		// A record that lost its entry here, as when the saved list was damaged, would refuse the new session.
+		if (!known && this.loaded) await this.coder.dropSession(request.id);
 		this.taps.set(request.id, chat);
 		try {
 			const { note, attach, ...start } = request;
@@ -427,7 +429,7 @@ export class CodingSessions {
 
 	async remove(id: string): Promise<boolean> {
 		const entry = this.live.get(id);
-		if (!entry) return false;
+		if (!entry) return this.loaded !== undefined && this.coder.dropSession(id);
 		await this.delete(entry.workspaceId, id);
 		return true;
 	}
