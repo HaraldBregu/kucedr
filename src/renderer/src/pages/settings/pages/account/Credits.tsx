@@ -14,7 +14,7 @@ interface CreditsProps {
 }
 
 export function Credits({ balance, onRefresh }: CreditsProps): React.JSX.Element | null {
-	const { t, i18n } = useTranslation();
+	const { t } = useTranslation();
 	const [credits, setCredits] = useState<AccountCredits | null>(null);
 	const [opening, setOpening] = useState('');
 	const [waiting, setWaiting] = useState(false);
@@ -52,7 +52,7 @@ export function Credits({ balance, onRefresh }: CreditsProps): React.JSX.Element
 	}, [waiting, load]);
 
 	const price = (amount: number, currency: string): string =>
-		(amount / 100).toLocaleString(i18n.language, { style: 'currency', currency });
+		(amount / 100).toLocaleString(undefined, { style: 'currency', currency });
 
 	const buy = (pack: string): void => {
 		setError('');
