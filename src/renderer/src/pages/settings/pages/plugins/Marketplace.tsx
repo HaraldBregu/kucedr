@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { AppWindow, Boxes, Folder, Hash, LoaderCircle, Plug, Tag, User } from '@kucedr/icons';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -22,9 +22,11 @@ export default function MarketplacePage(): React.JSX.Element {
 	const [plugin, setPlugin] = useState<AvailablePlugin | null | undefined>(undefined);
 	const [installing, setInstalling] = useState(false);
 	const [error, setError] = useState('');
+	const shown = useRef<string | undefined>(undefined);
 
 	useEffect(() => {
 		let active = true;
+		shown.current = pluginId;
 		window.plugins
 			.available()
 			.then((plugins) => {
@@ -41,6 +43,7 @@ export default function MarketplacePage(): React.JSX.Element {
 			});
 		return () => {
 			active = false;
+			shown.current = undefined;
 		};
 	}, [navigate, pluginId]);
 
@@ -49,9 +52,10 @@ export default function MarketplacePage(): React.JSX.Element {
 		setError('');
 		try {
 			await window.plugins.installCatalog(id);
-			navigate(`/settings/plugins/${id}`, { replace: true });
+			if (shown.current === id) navigate(`/settings/plugins/${id}`, { replace: true });
+			else setInstalling(false);
 		} catch (caught) {
-			setError(caught instanceof Error ? caught.message : String(caught));
+			if (shown.current === id) setError(caught instanceof Error ? caught.message : String(caught));
 			setInstalling(false);
 		}
 	};

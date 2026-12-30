@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
 	ChevronRight,
 	CircleAlert,
@@ -85,6 +85,13 @@ export default function PluginPage(): React.JSX.Element {
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState('');
 	const [confirming, setConfirming] = useState(false);
+	const shown = useRef<string | undefined>(undefined);
+	useEffect(() => {
+		shown.current = pluginId;
+		return () => {
+			shown.current = undefined;
+		};
+	}, [pluginId]);
 	const [settingDraft, setSettingDraft] = useState('');
 	const [editingSetting, setEditingSetting] = useState<string | null>(null);
 	const [savedSettings, setSavedSettings] = useState<Record<string, string>>({});
@@ -753,7 +760,9 @@ export default function PluginPage(): React.JSX.Element {
 					setConfirming(false);
 					void run(
 						() => window.plugins.remove(plugin.id),
-						() => navigate('/settings/plugins')
+						() => {
+							if (shown.current === plugin.id) navigate('/settings/plugins');
+						}
 					);
 				}}
 			/>
