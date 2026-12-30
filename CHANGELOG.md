@@ -49,7 +49,7 @@ Changes since 1.3.0 (2026-12-21). On Windows, the Update button of 1.3.0 cannot 
 - One background task of a bot can be paused from its menu. It then starts only when you run it, until you choose Resume task.
 - One terminal of a bot can be paused by itself, in its header or in the bot's list of chats. It goes on when you resume it or write in it.
 - Ask the assistant which bots you have, or about one of them, and it shows them as cards with their picture, name, what they do and how many background tasks they have; the card of a single bot lists its tasks. A click opens the bot's chat.
-- A workspace can exclude folders of its own folder: choose them when you create the workspace, or later in Settings › Workspaces. Files does not show them, and the assistant and bots neither read nor change them. A coding agent is told to stay out and its file tools refuse them; what its own commands reach depends on that agent.
+- A workspace can exclude folders of its own folder: choose them when you create the workspace, or later in Settings › Workspaces. Files does not show them, and the assistant and bots neither read nor change them. A coding agent is told to stay out, and its tools that read and change files refuse them. What its commands and its search of a folder above reach depends on that agent.
 - Ask the assistant which workspaces you have, in any chat: it knows their names and folders, which one the chat works in, and which are sealed or have lost their folder.
 - Kucedr hears what goes on in a bot's terminal, with Cline too: when a turn starts, ends or is stopped, which command ended and how, and when it waits for you, which shows under Needs you.
 - Bots on a coding agent keep working when Kucedr crashes or is closed by force, as bots in terminals do, in the same separate background process. At the next start the chat goes on from where the agent is, with everything it wrote meanwhile, and a permission or an answer it asked for still waits for you. Not on Windows, and an AppImage runs these chats in the app.
@@ -267,6 +267,8 @@ Changes since 1.3.0 (2026-12-21). On Windows, the Update button of 1.3.0 cannot 
 - The chat app is told when an answer was cut short, or when a message got none.
 - A long message to a chat app is no longer cut in the middle of an emoji.
 - The chat of a coding agent opens again when Kucedr stopped in the middle of saving it.
+- A new time for a background task keeps your choice whether a missed start is caught up on.
+- A background task saved before 1.3.0 shows that it may use every MCP tool, lets you take them away, and keeps them when you change its other tools.
 - Settings › Usage counts what a reply cost when Kucedr was closed before it ended.
 - Compacting a chat by hand no longer writes the pictures and files of its last messages into the chat's text file, which made it grow.
 - A picture that a provider refuses for its content ends at once, no longer after about four minutes with a message about a timeout.

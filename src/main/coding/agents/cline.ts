@@ -149,8 +149,8 @@ const runCline: SdkAdapter = async (run, io) => {
 				.catch(() => [])
 		: [];
 	const cwd = run.worktree && !run.readOnly ? await worktree(run.home, sessionId, run.cwd, io) : run.cwd;
-	// A worktree holds copies of the excluded folders of its repository.
-	const closed = [...new Set((run.excluded ?? []).flatMap((folder) => [folder, path.resolve(cwd, path.relative(run.cwd, folder))]))];
+	// A worktree holds copies of the excluded folders of its repository, and those of earlier turns are still there.
+	const closed = (run.excluded ?? []).flatMap((folder) => [folder, cwd === run.cwd ? path.join(run.home, 'worktrees') : path.resolve(cwd, path.relative(run.cwd, folder))]);
 	await mkdir(cwd, { recursive: true });
 	process.chdir(cwd);
 	const skills = run.skills ?? [];

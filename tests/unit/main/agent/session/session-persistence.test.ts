@@ -239,6 +239,15 @@ describe('session persistence', () => {
 		expect(state.runTraceBuffer).toEqual([]);
 	});
 
+	it('writes what a model call cost at once, so a crash does not lose it', () => {
+		const state = createSessionState();
+		state.id = SESSION_ID;
+		state.folderName = SESSION_ID;
+		state.sessionsPath = path.join(temporaryRoot, 'sessions');
+		appendRun(state, { type: 'model_call_end', providerId: 'openai', model: 'gpt', usage: { input: 10, output: 5 } });
+		expect(fs.readFileSync(runFilePath(state), 'utf8')).toContain('"type":"model_call_end"');
+	});
+
 	it('records privacy-safe MCP discovery counts and failure phases', () => {
 		const state = createSessionState();
 		state.id = SESSION_ID;

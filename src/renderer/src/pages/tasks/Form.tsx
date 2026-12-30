@@ -25,6 +25,7 @@ import { taskStart } from './start';
 import { taskTitle } from './title';
 
 const ALL_TOOLS = TASK_TOOLS.map((tool) => tool.id);
+const toolIds = (groups: readonly PickerGroup[]): string[] => groups.flatMap((group) => group.items.map((item) => item.id));
 
 // Every setting of a background task. A new one opens as a dialog with Save, as a new bot does; an existing one sits in its
 // page, each group folded until opened, and saves itself 400 ms after each change. Spent leads the ceilings on its page.
@@ -35,7 +36,8 @@ export default function TaskForm({ id, spent, onClose }: { readonly id?: string;
 	const [tools, setTools] = useState<string[]>([]);
 	// The skills it may load; undefined is every skill, as on a task saved before skills could be picked.
 	const [skills, setSkills] = useState<string[] | undefined>(id ? undefined : []);
-	const [mcp, setMcp] = useState<string[]>([]);
+	// Its MCP tools; undefined is every one, as on a task saved before tools could be picked.
+	const [mcp, setMcp] = useState<string[] | undefined>(id ? undefined : []);
 	// The folder the task works in; empty is the workspace files.
 	const [folder, setFolder] = useState('');
 	const [installed, setInstalled] = useState<SkillInfo[]>([]);
@@ -83,7 +85,7 @@ export default function TaskForm({ id, spent, onClose }: { readonly id?: string;
 				setName(found.name);
 				setTools(found.toolsAllow ?? ALL_TOOLS);
 				setSkills(found.skills ?? (found.toolsAllow && !found.toolsAllow.includes('skill') ? [] : undefined));
-				setMcp(found.mcp ?? []);
+				setMcp(found.mcp ?? (found.toolsAllow ? [] : undefined));
 				setFolder(found.folder ?? '');
 				setRunTokens(found.ceilings?.runTokens?.toString() ?? '');
 				setMonthCost(found.ceilings?.monthMicros === undefined ? '' : String(found.ceilings.monthMicros / 1_000_000));
@@ -115,12 +117,13 @@ export default function TaskForm({ id, spent, onClose }: { readonly id?: string;
 		};
 		try {
 			if (stored) {
+				const picked = stored.toolsAllow || tools.join() !== ALL_TOOLS.join();
 				const saved = await window.tasks.update(stored.id, {
 					name: name.trim() || taskTitle(prompt),
 					prompt,
-					...(stored.toolsAllow || tools.join() !== ALL_TOOLS.join() ? { toolsAllow: tools } : {}),
+					...(picked ? { toolsAllow: tools } : {}),
 					...(skills ? { skills } : {}),
-					...(stored.mcp || mcp.length ? { mcp } : {}),
+					...(mcp ? { mcp } : picked ? { mcp: toolIds(await mcpGroups()) } : {}),
 					...(folder === (stored.folder ?? '') ? {} : { folder: folder || null }),
 					ceilings,
 					model,
@@ -137,7 +140,7 @@ export default function TaskForm({ id, spent, onClose }: { readonly id?: string;
 				prompt,
 				toolsAllow: tools,
 				skills: skills ?? [],
-				mcp,
+				mcp: mcp ?? [],
 				...(folder ? { folder } : {}),
 				ceilings,
 				trigger,
@@ -283,8 +286,8 @@ export default function TaskForm({ id, spent, onClose }: { readonly id?: string;
 							<Picker
 								label={t('settings.cron.form.mcp')}
 								groups={servers}
-								selected={mcp}
-								onToggle={(ids, on) => edit(setMcp)(on ? [...new Set([...mcp, ...ids])] : mcp.filter((tool) => !ids.includes(tool)))}
+								selected={mcp ?? toolIds(servers)}
+								onToggle={(ids, on) => edit(setMcp)(on ? [...new Set([...(mcp ?? toolIds(servers)), ...ids])] : (mcp ?? toolIds(servers)).filter((tool) => !ids.includes(tool)))}
 							/>
 						</BotRow>
 					)}

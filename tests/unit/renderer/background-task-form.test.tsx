@@ -242,6 +242,22 @@ describe('a saved task', () => {
 		expect(saved()).not.toHaveProperty('mcp');
 		expect(saved()).not.toHaveProperty('toolsAllow');
 	});
+
+	it('shows such a task with every MCP tool, keeps them when a tool of the app is taken away, and lets them be taken away', async () => {
+		const { toolsAllow: _toolsAllow, mcp: _mcp, ...old } = stored;
+		const { user } = await edit(old);
+		expect(screen.getByRole('button', { name: 'MCP tools' })).toHaveTextContent('2 of 2');
+		await user.click(screen.getByRole('button', { name: 'Allowed tools' }));
+		await user.click(screen.getAllByRole('menuitem')[0]);
+		await act(async () => void (await jest.advanceTimersByTimeAsync(400)));
+		expect(saved()).toMatchObject({ mcp: ['mcp__mail__list', 'mcp__mail__send'] });
+		await user.keyboard('{Escape}');
+		await user.click(screen.getByRole('button', { name: 'MCP tools' }));
+		await user.click(await screen.findByRole('menuitem', { name: 'list' }));
+		await user.click(await screen.findByRole('menuitem', { name: 'send' }));
+		await act(async () => void (await jest.advanceTimersByTimeAsync(400)));
+		expect(saved()).toMatchObject({ mcp: [] });
+	});
 });
 
 it('says that a deleted task is gone', async () => {

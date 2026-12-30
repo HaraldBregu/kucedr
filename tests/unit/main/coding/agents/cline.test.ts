@@ -288,4 +288,13 @@ describe('in a worktree of its own', () => {
 		await expect(decide('read_files', { files: [{ path: 'private/plan.md' }] })).resolves.toMatchObject({ approved: false });
 		await expect(decide('read_files', { files: [{ path: copy }] })).resolves.toMatchObject({ approved: false });
 	});
+
+	it('keeps that copy closed to a turn that works outside of it', async () => {
+		const { decide, home } = await begin({}, (made) => {
+			repository(made);
+			Object.assign(made.run, { excluded: [path.join(made.cwd, 'private')] });
+		});
+		const copy = path.join(home, 'worktrees', 'earlier', 'private', 'plan.md');
+		await expect(decide('read_files', { files: [{ path: copy }] })).resolves.toMatchObject({ approved: false });
+	});
 });

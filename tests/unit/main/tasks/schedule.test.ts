@@ -146,6 +146,8 @@ describe('the start of a task', () => {
 		const { id } = create();
 		updateSchedule(id, { trigger, catchUp: false });
 		expect(stored(id).catchUp).not.toBe(true);
+		updateSchedule(id, { trigger: { kind: 'schedule', cron: '0 10 * * *' } });
+		expect(stored(id)).toMatchObject({ cronExpression: '0 10 * * *', catchUp: false });
 	});
 
 	it('replaces the start before it, and null takes it away', () => {
