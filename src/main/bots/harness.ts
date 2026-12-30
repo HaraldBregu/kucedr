@@ -264,9 +264,6 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 		coding?: CodingSessions
 	) {
 		super(sandbox, memories, coding, resources, sessions, AT_ONCE);
-		this.scheduler.rests = (session) =>
-			[...this.runs.values()].some((run) => run.waiting !== undefined && run.request.sessionId === session) ||
-			coding?.activity().approvals.some((approval) => approval.session === session) === true;
 	}
 
 	start(): void {

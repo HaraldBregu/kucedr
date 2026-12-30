@@ -134,7 +134,7 @@ Kucedr uses an iterative tool-calling loop:
 
 A run is also limited to 100 tool calls, 2,000,000 bytes of tool output, and 3 paid tool calls other than images. It stops after 10 minutes without progress; waiting for an approval or an answer does not count. **Settings › Chat** can limit the turns and tokens of a run, with a warning at 80% and a question whether to go on at the limit.
 
-Three runs work at once, one per chat, and chats start before voice, tasks, and subagents. Bots have a limit of their own: eight answer at once through a model and eight more on a coding agent, and a bot in a terminal is not counted. The main agent and the bots each send at most nine model calls to the same provider at a time.
+Three runs work at once, one per chat, and chats start before voice, tasks, and subagents. A run that waits for the user's approval or answer takes no place meanwhile. Bots have a limit of their own: eight answer at once through a model and eight more on a coding agent, and a bot in a terminal is not counted. The main agent and the bots each send at most nine model calls to the same provider at a time.
 
 The output limit of a model turn is the one set for the model, else the one of its manifest, up to a quarter of its context window. A model known only from its provider's live list gets the limit given there, up to 32,768 tokens, and one with no known limit gets 8,192. A temporary provider failure before any visible output is retried up to twice.
 

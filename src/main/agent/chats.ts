@@ -181,6 +181,9 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 		concurrency = 3
 	) {
 		this.scheduler = new AgentRunScheduler(concurrency);
+		this.scheduler.rests = (session) =>
+			[...this.runs.values()].some((run) => run.waiting !== undefined && run.request.sessionId === session) ||
+			coding?.activity().approvals.some((approval) => approval.session === session) === true;
 	}
 
 	get config(): Config {
