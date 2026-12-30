@@ -252,8 +252,9 @@ The dictation panel shows its state (Connecting…, Listening, Finishing…, or 
 for batch models), a recording indicator, the waveform, the elapsed time, **Cancel**, and **Confirm**.
 Cancel (or Escape) discards the dictation. Confirm keeps the transcript at the cursor and returns to
 the chat. `Cmd/Ctrl+Shift+D` starts dictation and confirms it; it also confirms itself after about 2.5
-seconds of silence, and cancels if nothing is heard for 10 seconds. Capture respects both Kucedr's
-microphone setting and system permission.
+seconds of silence, and cancels if nothing is heard for 10 seconds. **Reply**, a shortcut, and opening
+another chat or page end it as Confirm does, and what was said goes to the prompt of the chat it was
+said in. Capture respects both Kucedr's microphone setting and system permission.
 
 ### Realtime Voice
 
