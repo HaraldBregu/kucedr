@@ -302,9 +302,17 @@ function PageContent(): ReactElement {
 		},
 		[space]
 	);
+	const location = useLocation();
+	const [openExtension, setOpenExtension] = useState<OpenExtension | null>(
+		(location.state as { openExtension?: OpenExtension } | null)?.openExtension ?? null
+	);
 	useEffect(() => {
-		const show = (): void => setShellOpen(true);
-		const toggle = (): void => setShellOpen((open) => !open);
+		// The terminal shows in the place of an app's page, never under it.
+		const show = (): void => {
+			setOpenExtension(null);
+			setShellOpen(true);
+		};
+		const toggle = (): void => (openExtension && isChatPath(location.pathname) ? show() : setShellOpen((open) => !open));
 		const key = (event: KeyboardEvent): void => {
 			if (!event.ctrlKey || event.key !== '`') return;
 			event.preventDefault();
@@ -316,7 +324,7 @@ function PageContent(): ReactElement {
 			window.removeEventListener(APP_EVENTS.showTerminal, show);
 			window.removeEventListener('keydown', key, true);
 		};
-	}, [setShellOpen]);
+	}, [openExtension, location.pathname, setShellOpen]);
 	const [modelContext, setModelContext] = useState<{ providerId: string; modelId: string; contextWindow?: number; harness?: { id: string; name: string } }>();
 	// The coding agent that answers in the chat: the one picked in its prompt, which a bot's chat also has from whoever started it.
 	const coder = agent.harness ?? modelContext?.harness;
@@ -337,7 +345,6 @@ function PageContent(): ReactElement {
 		setMuted: activeVoiceSetMuted,
 		status: voiceStatus,
 	} = useVoiceInput({ voice, editor, sessionId: chatSessionId, loading: agent.isLoading, onSettings: () => navigate('/settings/general/media/microphone'), model: (agent.bot ?? startedBot)?.transcription });
-	const location = useLocation();
 	const libraryOpen = location.pathname === '/library';
 	const taskRoute = matchPath('/tasks/:taskId/:sessionId?', location.pathname)?.params;
 	const channelRoute = matchPath('/channels/:channelId', location.pathname)?.params;
@@ -348,9 +355,6 @@ function PageContent(): ReactElement {
 	// A task page has a container on the right only for the session open; a channel page always shows its chat there.
 	// Beside it, or beside a document or the browser, the page's settings start narrow and keep their width as the window changes.
 	const historySide = Boolean(channelRoute ?? taskRoute?.sessionId);
-	const [openExtension, setOpenExtension] = useState<OpenExtension | null>(
-		(location.state as { openExtension?: OpenExtension } | null)?.openExtension ?? null
-	);
 	// The terminal fills the page where the chat would show, and the navigation bar names it and holds its actions.
 	const shellPage = shellShown && !pageOpen && !openExtension;
 	// The call in the chat, which ends when the page goes anywhere else. The history keeps nothing of it, so only Voice starts one.
@@ -358,12 +362,15 @@ function PageContent(): ReactElement {
 	const place = placeOf(location);
 	const voiceCall = call?.chat === chatSessionId && call.place === place;
 	if (call && !voiceCall) setCall(undefined);
+	const shown = useRef(place);
 	useEffect(() => {
-		const requested = (location.state as { openExtension?: OpenExtension } | null)?.openExtension;
+		const { openExtension: requested, terminal } = (location.state ?? {}) as { openExtension?: OpenExtension; terminal?: boolean };
+		if (terminal && shown.current !== place) setOpenExtension(null);
+		shown.current = place;
 		if (!requested) return;
 		setOpenExtension(requested);
 		navigate(location, { replace: true, state: null });
-	}, [location, navigate]);
+	}, [location, navigate, place]);
 
 	useEffect(() => {
 		const open = (event: Event): void =>
