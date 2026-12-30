@@ -120,7 +120,8 @@ reply ends, `record_usage` replaces the reservation with the real cost and split
 allowance and the credits. Both steps hold the account's row, so parallel calls cannot spend the same
 credits twice. A call can cost more than it reserved, at most $0.78 with the chat models of
 2026-12-30, and what goes past the balance is not charged. If the function is stopped before a reply
-ends, for example at the time limit of the Supabase plan, the reservation stays as the charge.
+ends, for example at the time limit of the Supabase plan, the reservation ends with the account's first
+call after 10 minutes, and at most 30,000 tokens of it stay as the charge.
 
 ### Set up Stripe
 
@@ -131,7 +132,8 @@ ends, for example at the time limit of the Supabase plan, the reservation stays 
    `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `refund.created`,
    `refund.updated`, `refund.failed`, `charge.dispute.created`, `charge.dispute.funds_withdrawn`,
    `charge.dispute.funds_reinstated` and `charge.dispute.closed`.
-3. Apply the migration, save `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` as Edge Function secrets,
+3. Apply the migration (`db push` takes every migration the project does not have; look at them first with
+   `--dry-run`), save `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` as Edge Function secrets,
    and deploy the functions in this order. `stripe-webhook` runs without JWT verification because Stripe
    and the browser send no account token; the signature protects it.
 

@@ -24,6 +24,7 @@ alter table public.usage add column paid bigint not null default 0;
 alter table public.usage add column held boolean not null default false;
 alter table public.usage add constraint usage_paid_check check (paid between 0 and credits);
 
+create index usage_owner_held on public.usage(owner_id) where held;
 create index usage_owner_paid on public.usage(owner_id) include (paid, held) where paid > 0;
 
 create function public.purchased_of(p_owner_id uuid)
@@ -86,6 +87,10 @@ begin
   select monthly_tokens into strict v_monthly from public.accounts where owner_id = p_owner_id for update;
 
   if p_id is null then
+    perform public.record_usage(u.owner_id, u.kind, u.model, least(u.credits, 30000), u.cost_micros, u.id)
+    from public.usage u
+    where u.owner_id = p_owner_id and u.held and u.created_at < now() - interval '10 minutes';
+
     insert into public.usage(owner_id, kind, model, credits, cost_micros, held)
     values (p_owner_id, p_kind, p_model, 0, 0, p_hold)
     returning id, created_at into v_id, v_at;
