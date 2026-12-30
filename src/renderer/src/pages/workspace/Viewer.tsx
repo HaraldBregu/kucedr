@@ -261,6 +261,7 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, r
 		};
 		const handler = (event: KeyboardEvent): void => {
 			if (!(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== 'f') return;
+			if (event.target instanceof Element && event.target.closest('.xterm')) return;
 			event.preventDefault();
 			event.stopPropagation();
 			if (!event.repeat) find();
