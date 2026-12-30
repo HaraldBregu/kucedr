@@ -327,6 +327,7 @@ export const BotPanel = memo(function BotPanel({
 				bot={setup}
 				runs={bot.runs}
 				onSaved={(saved) => setSetup((current) => (current?.id === saved.id ? saved : current))}
+				onRefused={setError}
 				toolbar={toggle}
 				top={
 					<>

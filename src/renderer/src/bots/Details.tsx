@@ -114,6 +114,10 @@ export function Details({ bot, onSaved, toolbar }: { readonly bot: Bot; readonly
 			.then(() => leave(targets.map((chat) => chat.id)))
 			.catch(() => setError(t('settings.chatHistory.errors.archive')));
 	};
+	const edit = (page: 'about' | { readonly task: string }): void => {
+		setError('');
+		setOpened({ bot, page });
+	};
 	const shown = opened?.page;
 	const editing = opened?.bot.id === bot.id && (shown === 'about' || bot.tasks?.some((task) => task.id === shown?.task)) ? opened : undefined;
 	const runTask = (id: string): void =>
@@ -211,6 +215,7 @@ export function Details({ bot, onSaved, toolbar }: { readonly bot: Bot; readonly
 						setOpened((current) => current && current.bot.id === saved.id ? { ...current, bot: saved } : current);
 						onSaved(saved);
 					}}
+					onRefused={setError}
 				/>
 			)}
 			{!editing && (
@@ -232,7 +237,7 @@ export function Details({ bot, onSaved, toolbar }: { readonly bot: Bot; readonly
 						className="shrink-0 text-muted-foreground"
 						aria-label={t('bots.editAbout', 'Edit name and description')}
 						title={t('bots.editAbout', 'Edit name and description')}
-						onClick={() => setOpened({ bot, page: 'about' })}
+						onClick={() => edit('about')}
 					>
 						<Pencil />
 					</Button>
@@ -389,13 +394,13 @@ export function Details({ bot, onSaved, toolbar }: { readonly bot: Bot; readonly
 								task={task}
 								tasks={bot.tasks ?? []}
 								paused={Boolean(task.trigger && taskPaused(bot.runs, task.id))}
-								onOpen={() => setOpened({ bot, page: { task: task.id } })}
+								onOpen={() => edit({ task: task.id })}
 								onMenu={() =>
 									openTaskMenu({
 										canRun: true,
 										paused: task.paused,
 										t,
-										onOpen: () => setOpened({ bot, page: { task: task.id } }),
+										onOpen: () => edit({ task: task.id }),
 										onRun: () => runTask(task.id),
 										onPause: task.trigger ? () => pauseTask(task.id, !task.paused) : undefined,
 										onRemove: () => removeTask(task.id),

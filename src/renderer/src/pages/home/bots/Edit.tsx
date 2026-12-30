@@ -89,6 +89,7 @@ export function BotEdit({
 	onBack,
 	onOpenChange,
 	onSaved,
+	onRefused,
 	toolbar,
 	top,
 	children,
@@ -104,6 +105,8 @@ export function BotEdit({
 	readonly onBack?: () => void;
 	readonly onOpenChange?: (open: boolean) => void;
 	readonly onSaved: (bot: Bot, created: boolean) => void;
+	// Inline, why a change saved as the form closed was refused, with the bot's name, since the form is gone by then.
+	readonly onRefused?: (reason: string) => void;
 	// Inline, shown in the top bar.
 	readonly toolbar?: ReactNode;
 	// Shown before the settings.
@@ -312,7 +315,9 @@ export function BotEdit({
 		const keep = (part: BotChange, reason: unknown): undefined => {
 			for (const field of part.fields) pending.current.fields.add(field);
 			for (const id of part.tasks ?? []) pending.current.tasks.add(id);
-			setError(reason instanceof Error ? reason.message : String(reason));
+			const message = reason instanceof Error ? reason.message : String(reason);
+			setError(message);
+			if (closed.current && bot) onRefused?.(`${bot.name}: ${message}`);
 		};
 		setSaving(true);
 		setError('');
