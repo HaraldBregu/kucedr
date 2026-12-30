@@ -79,9 +79,11 @@ function McpFormItem({
 export function McpServerForm({
 	initial,
 	onSubmit,
+	onSignedIn,
 }: {
 	readonly initial?: { readonly id: string; readonly entry: McpData };
 	readonly onSubmit: (id: string, entry: McpData) => Promise<void>;
+	readonly onSignedIn?: () => void;
 	readonly onCancel?: () => void;
 }): React.JSX.Element {
 	const { t } = useTranslation();
@@ -98,7 +100,9 @@ export function McpServerForm({
 	const [settings, setSettings] = useState<Record<string, string>>(savedSettings);
 	const setSetting = (key: string, value: string): void =>
 		setSettings((current) => ({ ...current, [key]: value }));
-	const [clientId, setClientId] = useState(entry?.type === 'http' ? (entry.client_id ?? '') : '');
+	const savedClientId = entry?.type === 'http' ? (entry.client_id ?? '') : '';
+	const [typedClientId, setClientId] = useState<string>();
+	const clientId = typedClientId ?? savedClientId;
 	const [clientSecret, setClientSecret] = useState(
 		entry?.type === 'http' ? (entry.client_secret ?? '') : ''
 	);
@@ -163,7 +167,7 @@ export function McpServerForm({
 					url: address.trim(),
 					token: google ? undefined : token.trim() || (cleared.token ? '' : undefined),
 					settings: service?.settings ? settings : undefined,
-					client_id: google ? undefined : clientId.trim() || undefined,
+					client_id: google ? undefined : clientId.trim() || (savedClientId ? '' : undefined),
 					client_secret: google
 						? undefined
 						: clientSecret.trim() || (cleared.client_secret ? '' : undefined),
@@ -249,7 +253,7 @@ export function McpServerForm({
 		approval,
 		args,
 		cleared,
-		clientId,
+		typedClientId,
 		clientSecret,
 		command,
 		cwd,
@@ -269,8 +273,11 @@ export function McpServerForm({
 	useEffect(() => () => leave.current(), []);
 
 	// ponytail: OAuth needs the server in the store first, so persist before starting
-	const persist = async (): Promise<void> => {
-		await window.mcp.upsert(serverId, buildEntry());
+	const persist = (): Promise<void> => submitRef.current(serverId, buildEntry());
+	const signedIn = (): void => {
+		setClientId((typed) => typed || undefined);
+		setCleared((current) => (Object.keys(current).length > 0 ? {} : current));
+		onSignedIn?.();
 	};
 
 	return (
@@ -462,13 +469,13 @@ export function McpServerForm({
 									{t('settings.mcp.form.githubTokenCreate', 'Create GitHub token')}
 								</Button>
 								{isEdit && isValid && clientId.trim() && (
-									<McpOAuthButton id={serverId} beforeStart={persist} />
+									<McpOAuthButton id={serverId} beforeStart={persist} onDone={signedIn} />
 								)}
 							</div>
 						</McpFormItem>
 					) : catalogService?.authentication === 'api-key' ? null : isEdit && isValid ? (
 						<McpFormItem title={t('settings.integrations.authentication', 'Authentication')} description={t('settings.mcp.form.oauthDescription', 'Connect this server with OAuth.')}>
-							<McpOAuthButton id={serverId} beforeStart={persist} />
+							<McpOAuthButton id={serverId} beforeStart={persist} onDone={signedIn} />
 						</McpFormItem>
 					) : (
 						<McpFormItem

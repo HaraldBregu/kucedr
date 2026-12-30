@@ -8,9 +8,11 @@ type Phase = 'idle' | 'busy' | 'done';
 export function McpOAuthButton({
 	id,
 	beforeStart,
+	onDone,
 }: {
 	readonly id: string;
 	readonly beforeStart?: () => Promise<void>;
+	readonly onDone?: () => void;
 }): React.JSX.Element {
 	const { t } = useTranslation();
 	const [phase, setPhase] = useState<Phase>('idle');
@@ -41,6 +43,7 @@ export function McpOAuthButton({
 			await (again ? window.mcp.oauthStart(id, true) : window.mcp.oauthStart(id));
 			setAuthenticated(true);
 			setPhase('done');
+			onDone?.();
 		} catch (err) {
 			setError(err instanceof Error ? err.message : String(err));
 			setPhase('idle');
