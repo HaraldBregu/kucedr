@@ -15,6 +15,7 @@ export default tseslint.config(
 			'.claude/worktrees/**',
 			'project/**',
 			'resources/plugins/**',
+			'packages/icons/*.js',
 		],
 	},
 	tseslint.configs.recommended,

@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import { createElement, type ReactElement } from 'react';
 import { MoreVertical, PauseCircle } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import type { Bot, BotTaskInput } from '@shared/bot';
@@ -21,7 +21,6 @@ export function TaskSummary({ task, tasks, bots = [], paused, dense, onOpen, onM
 }): ReactElement {
 	const { t } = useTranslation();
 	const failed = paused && !task.paused;
-	const Icon = paused || task.paused ? PauseCircle : taskIcon(task.trigger);
 	const trigger = describeTrigger(task.trigger, bots, t, tasks);
 	return (
 		<div
@@ -36,7 +35,10 @@ export function TaskSummary({ task, tasks, bots = [], paused, dense, onOpen, onM
 				onClick={onOpen}
 				className={cn('flex min-w-0 flex-1 items-start gap-2 rounded-md py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring', dense ? 'px-1.5' : 'px-3')}
 			>
-				<Icon className={cn('mt-0.5 size-4 shrink-0', failed ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground')} aria-hidden="true" />
+				{createElement(paused || task.paused ? PauseCircle : taskIcon(task.trigger), {
+					className: cn('mt-0.5 size-4 shrink-0', failed ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground'),
+					'aria-hidden': true,
+				})}
 				<span className="grid min-w-0 flex-1 gap-0.5 wrap-anywhere">
 					<span className="line-clamp-2 text-sm leading-5">{task.text.trim() || t('bots.task', 'Task')}</span>
 					<span title={trigger} className="line-clamp-2 text-xs text-muted-foreground">{trigger}</span>

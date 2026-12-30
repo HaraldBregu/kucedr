@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { BOT_COMMAND_MAX, BOT_FOLDER_MAX, BOT_URL_MAX } from '../../../shared/bot';
+import { BOT_COMMAND_MAX, BOT_FOLDER_MAX, BOT_URL_MAX } from '../../shared/bot';
 
 // What starts a bot's background task, as the bot tools take it.
 export const triggerSchema = z.discriminatedUnion('kind', [
