@@ -350,7 +350,10 @@ async function runAct(params: {
 		case 'drag':
 			if (!params.startRef || !params.endRef)
 				throw new Error('act "drag" requires startRef and endRef.');
-			await locator(params.startRef).dragTo(locator(params.endRef), { timeout });
+			await locator(params.startRef).dragTo(locator(params.endRef), { timeout }).catch(async (error: unknown) => {
+				await page.mouse.move(-1, -1).then(() => page.mouse.up()).catch(() => undefined);
+				throw error;
+			});
 			return 'dragged';
 		case 'select': {
 			if (!params.values?.length) throw new Error('act "select" requires values.');
