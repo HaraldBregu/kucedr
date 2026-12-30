@@ -3431,21 +3431,21 @@
 			"ahead_other": "{{count}} commits to push",
 			"behind_one": "{{count}} commit to pull",
 			"behind_other": "{{count}} commits to pull",
-			"find": "Find or name a branch",
-			"worktrees": "Worktrees",
-			"branches": "Branches",
-			"current": "This chat",
+			"find": "Find a branch",
+			"worktrees": "Open a worktree in a new chat",
+			"branches": "Switch to a branch",
 			"create": {
-				"switch": "Create and switch to \"{{branch}}\"",
-				"chat": "New branch \"{{branch}}\" in a new chat"
+				"branch": "Create branch \"{{branch}}\" and switch",
+				"worktree": "Create worktree \"{{branch}}\" in a new chat"
 			},
 			"hint": {
-				"switch": "Switches this folder for every chat that works in it. Changes you have not committed come along.",
-				"chat": "Opens a new chat in the branch's own worktree. Changes you have not committed stay here."
+				"switch": "Switching changes this folder for every chat that works in it. Changes you have not committed come along.",
+				"branch": "Starts at the current commit and switches this folder to it. Changes you have not committed come along.",
+				"worktree": "Opens a new chat in a folder of the branch's own. Changes you have not committed stay here."
 			},
 			"starting": {
-				"switch": "Switching…",
-				"chat": "Preparing the worktree…"
+				"branch": "Switching…",
+				"worktree": "Preparing the worktree…"
 			},
 			"failed": "That did not work. Try again.",
 			"pull": {
@@ -3459,11 +3459,17 @@
 				"failed": "checks failed",
 				"pending": "checks running"
 			},
-			"mode": {
-				"switch": "Switch here",
-				"chat": "New chat"
+			"existing": "Or use an existing branch",
+			"back": "Back",
+			"exists": "There is already a branch with this name.",
+			"new": {
+				"branch": "New branch…",
+				"worktree": "New worktree in a new chat…"
 			},
-			"elsewhere": "open in a worktree"
+			"name": {
+				"branch": "Name the new branch",
+				"worktree": "Name a new branch or pick one"
+			}
 		},
 		"claims": {
 			"summary_one": "{{count}} claim, {{unverified}} unverified",

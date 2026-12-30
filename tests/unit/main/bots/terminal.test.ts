@@ -31,7 +31,7 @@ interface Setup {
 	readonly chats: TerminalChats;
 	readonly program: Program;
 	readonly session: string;
-	readonly host: jest.Mocked<Pick<TerminalHost, 'ended' | 'save' | 'asking' | 'tools'>>;
+	readonly host: jest.Mocked<Pick<TerminalHost, 'ended' | 'save' | 'asking' | 'tools'>> & { memory?: TerminalHost['memory']; leaving?: TerminalHost['leaving'] };
 	// What the user types and sends there.
 	readonly write: (text: string) => void;
 	readonly escapes: () => number;
@@ -363,6 +363,17 @@ describe('work the app gave the chat', () => {
 		expect(chat.program.turn).toBe('Check the tests');
 	});
 
+	it('is not over because its program closes with the app', async () => {
+		const chat = await setup();
+		const done = jest.fn();
+		chat.chats.start(bot(), chat.session, 'Check the tests', 'main', done);
+		await seconds(5);
+		chat.host.leaving = () => true;
+		chat.program.close(chat.session);
+		await seconds(5);
+		expect(done).not.toHaveBeenCalled();
+	});
+
 	it('is stopped when its program tells of the turn only after the pause', async () => {
 		const chat = await setup();
 		const { submit } = chat.program;
@@ -449,6 +460,33 @@ describe('what the app types into a program', () => {
 		expect(chat.program.turn).toBe('Check the tests');
 	});
 
+	it('waits half a minute after the last key of the user', async () => {
+		const chat = await setup();
+		chat.chats.typed(chat.session, '\x1b[B');
+		chat.chats.start(bot(), chat.session, 'Check the tests', 'main', jest.fn());
+		await seconds(28);
+		expect(chat.program.keys).toEqual([]);
+		await seconds(10);
+		expect(chat.program.turn).toBe('Check the tests');
+	});
+
+	it('is one message at a time, the next once that has ended', async () => {
+		const chat = await setup();
+		const [first, second] = [jest.fn(), jest.fn()];
+		chat.chats.start(bot(), chat.session, 'Check the tests', 'main', first);
+		chat.chats.start(bot(), chat.session, 'Fix the form', 'main', second);
+		await seconds(5);
+		expect(chat.program.turn).toBe('Check the tests');
+		end(chat, 'All green.');
+		await seconds(10);
+		expect(first).toHaveBeenCalledWith('All green.', undefined, false, expect.any(Number), true);
+		expect(chat.program.turn).toBe('Fix the form');
+		expect(second).not.toHaveBeenCalled();
+		end(chat, 'Fixed.');
+		await seconds(5);
+		expect(second).toHaveBeenCalledWith('Fixed.', undefined, false, expect.any(Number), true);
+	});
+
 	it('is not sent into a question of the program that hides it', async () => {
 		const chat = await setup();
 		chat.program.screen = async () => 'Do you trust this folder? 1. Yes';
@@ -515,6 +553,12 @@ it("counts only what the user wrote there as the user's word for the tools of th
 	await seconds(5);
 	expect(chat.program.turn).toBe('Check the tests');
 	expect(turn()).toMatchObject({ user: false });
+
+	const given = await setup();
+	given.chats.start(bot(), given.session, 'Check the tests', 'main', jest.fn());
+	await seconds(5);
+	expect(given.program.turn).toBe('Check the tests');
+	expect(given.host.tools.mock.calls[0][2]()).toMatchObject({ user: false });
 });
 
 describe('a program that waits for the user', () => {
@@ -555,6 +599,19 @@ describe('a program that waits for the user', () => {
 		end(chat, 'All green.');
 		await seconds(5);
 		expect(done).toHaveBeenCalledWith('All green.', undefined, false, expect.any(Number), true);
+	});
+
+	it('can be answered only once it was put to the user', async () => {
+		const chat = await setup();
+		let put = (): void => undefined;
+		chat.host.asking.mockReturnValue(new Promise((resolve) => (put = () => resolve(undefined))));
+		chat.write('Fix the login form');
+		chat.program.terminal?.asking('May I delete the build?');
+		await seconds(1);
+		expect(chat.chats.asked(chat.session)).toBe(Infinity);
+		put();
+		await seconds(1);
+		expect(chat.chats.asked(chat.session)).toBeLessThanOrEqual(Date.now());
 	});
 });
 
@@ -663,5 +720,40 @@ describe('the program of a bot', () => {
 		chat.chats.stop(chat.session, true);
 		expect(close).toHaveBeenCalledTimes(1);
 		expect(working()).toEqual([]);
+	});
+
+	it('that tells an end after it was stopped ends nothing for the bot', async () => {
+		const chat = await setup('codex', { escapes: 9 });
+		chat.write('Fix the login form');
+		chat.chats.stop(chat.session, true);
+		end(chat, 'Half of it.');
+		await seconds(5);
+		expect(chat.host.ended).not.toHaveBeenCalled();
+	});
+
+	it('is closed when its work was stopped while it started', async () => {
+		const chat = await setup('claude', { open: false });
+		const close = jest.spyOn(chat.program, 'close');
+		const { open } = chat.program;
+		chat.program.open = async (...args) => {
+			await new Promise((done) => setTimeout(done, 3000));
+			return open(...args);
+		};
+		chat.chats.start(bot(), chat.session, 'Check the tests', 'main', jest.fn());
+		await seconds(1);
+		chat.chats.stop(chat.session);
+		close.mockClear();
+		await seconds(5);
+		expect(close).toHaveBeenCalledTimes(1);
+	});
+
+	it('is told what the bot remembers of its other sessions, not what it left there itself', async () => {
+		const chat = await setup('claude', { open: false });
+		const other = randomUUID();
+		const line = (session: string, text: string): string => `- Session on 2026-01-01: asked "${text}". <!-- kucedr:source:${session} -->`;
+		chat.host.memory = () => ({ getConfig: () => ({ includeInPrompt: true }), read: async () => [line(chat.session, 'Paint the fence'), line(other, 'Write the page')].join('\n') }) as never;
+		const { prompt } = (await chat.chats.chat(chat.session, 'claude'))!;
+		expect(prompt).toContain('Write the page');
+		expect(prompt).not.toContain('Paint the fence');
 	});
 });

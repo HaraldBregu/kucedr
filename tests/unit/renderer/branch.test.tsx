@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { GitRepository } from '../../../src/shared/git';
 import { APP_EVENTS } from '../../../src/renderer/src/lib/events';
@@ -62,11 +62,12 @@ it('shows the pull request and its checks, and offers no branches where the chat
 	expect(screen.queryByRole('option')).toBeNull();
 });
 
-it('switches the folder to the branch that was picked, but not to one that is open in a worktree', async () => {
+it('switches the folder to the branch that was picked, and offers the worktrees apart, without its own', async () => {
 	const onStart = jest.fn();
 	render(<Branch sessionId="one" onStart={onStart} />);
 	const user = await open();
-	expect(option(/login/)).toHaveAttribute('aria-disabled', 'true');
+	expect(within(screen.getByRole('group', { name: 'chat.git.worktrees' })).getAllByRole('option').map((row) => row.textContent)).toEqual(['loginlogin']);
+	expect(within(screen.getByRole('group', { name: 'chat.git.branches' })).getAllByRole('option').map((row) => row.textContent)).toEqual(['idea', 'theirsorigin']);
 	expect(screen.queryByRole('option', { name: /^main/ })).toBeNull();
 	await user.click(option(/idea/));
 	expect(agent.switchBranch).toHaveBeenCalledWith('one', 'idea');
@@ -81,17 +82,51 @@ it('says why a switch was refused and stays open', async () => {
 	await user.click(option(/idea/));
 	expect(await screen.findByRole('alert')).toHaveTextContent('A chat is working in this folder.');
 	expect(option(/idea/)).toBeInTheDocument();
+	expect(agent.switchBranch).toHaveBeenCalledTimes(1);
 });
 
-it('offers to create a branch only for a name none has', async () => {
+it('offers to create a branch or a worktree only for a name none has', async () => {
 	render(<Branch sessionId="one" onStart={jest.fn()} />);
 	const user = await open();
 	const field = screen.getByRole('combobox');
-	await user.type(field, 'idea');
-	expect(screen.queryByRole('option', { name: /chat\.git\.create/ })).toBeNull();
-	await user.type(field, ' two');
-	await user.click(option(/chat\.git\.create\.switch idea two/));
+	for (const taken of ['idea', 'login', 'main']) {
+		await user.clear(field);
+		await user.type(field, taken);
+		expect(screen.queryByRole('option', { name: /chat\.git\.create/ })).toBeNull();
+	}
+	await user.clear(field);
+	await user.type(field, 'idea two');
+	expect(option(/chat\.git\.create\.worktree idea two/)).toBeInTheDocument();
+	await user.click(option(/chat\.git\.create\.branch idea two/));
 	expect(agent.switchBranch).toHaveBeenCalledWith('one', 'idea two');
+	expect(agent.startWorktree).not.toHaveBeenCalled();
+});
+
+it.each([
+	['branch', 'switchBranch', 'startWorktree', false],
+	['worktree', 'startWorktree', 'switchBranch', true],
+] as const)('asks for the name of a new %s, says when one has it, and leads back', async (kind, called, other, existing) => {
+	agent.startWorktree.mockResolvedValue({ sessionId: 'new' });
+	render(<Branch sessionId="one" onStart={jest.fn()} />);
+	const user = await open();
+	await user.click(option(new RegExp(`chat\\.git\\.new\\.${kind}`)));
+	const field = screen.getByPlaceholderText(`chat.git.name.${kind}`);
+	expect(field).toHaveFocus();
+	expect(screen.queryByRole('option', { name: /chat\.git\.create/ })).toBeNull();
+	expect(Boolean(screen.queryByRole('option', { name: /idea/ }))).toBe(existing);
+
+	await user.type(field, 'login');
+	expect(screen.queryByRole('option', { name: /chat\.git\.create/ })).toBeNull();
+	expect(screen.getByText('chat.git.exists')).toBeInTheDocument();
+	await user.click(option(/chat\.git\.back/));
+	expect(screen.getByPlaceholderText('chat.git.find')).toHaveFocus();
+
+	await user.clear(screen.getByRole('combobox'));
+	await user.click(option(new RegExp(`chat\\.git\\.new\\.${kind}`)));
+	await user.type(screen.getByRole('combobox'), ' menu ');
+	await user.click(option(new RegExp(`chat\\.git\\.create\\.${kind} menu`)));
+	expect(agent[called]).toHaveBeenCalledWith('one', 'menu');
+	expect(agent[other]).not.toHaveBeenCalled();
 });
 
 it('starts a chat in a worktree with the same bot, and leads there only from the chat it was asked in', async () => {
@@ -102,7 +137,6 @@ it('starts a chat in a worktree with the same bot, and leads there only from the
 	window.addEventListener(APP_EVENTS.botChat, told);
 	const { rerender } = render(<Branch sessionId="one" onStart={onStart} />);
 	const user = await open();
-	await user.click(screen.getByRole('tab', { name: 'chat.git.mode.chat' }));
 	await user.click(option(/login/));
 	expect(agent.startWorktree).toHaveBeenCalledWith('one', 'login');
 	await act(async () => answers[0]({ sessionId: 'new', botId: 'ada' }));
@@ -111,7 +145,6 @@ it('starts a chat in a worktree with the same bot, and leads there only from the
 
 	onStart.mockClear();
 	await open();
-	await user.click(screen.getByRole('tab', { name: 'chat.git.mode.chat' }));
 	await user.click(option(/login/));
 	rerender(<Branch sessionId="two" onStart={onStart} />);
 	await act(async () => answers[1]({ sessionId: 'newer' }));
