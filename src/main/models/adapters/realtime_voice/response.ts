@@ -7,7 +7,7 @@ export function realtimeVoiceResponseError(response: {
 		readonly reason?: string;
 	} | null;
 }): string | null {
-	if (response.status !== 'failed' && response.status !== 'incomplete') return null;
+	if (response.status !== 'failed') return null;
 	return (
 		response.status_details?.error?.message?.trim() ||
 		response.status_details?.reason?.trim() ||
