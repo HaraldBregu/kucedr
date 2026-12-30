@@ -333,6 +333,7 @@ test('the navbar opens Search and Workspace keeps its sidebar footer', async () 
 	await expect(notesFolder).toHaveAttribute('aria-expanded', 'true');
 	// Wait for the children to render and focus to land, or ArrowDown races them.
 	await expect(breadcrumbTree.getByRole('treeitem', { name: 'config.json' })).toBeVisible();
+	await expect(breadcrumbTree.getByRole('treeitem', { name: 'plan.md' })).toBeFocused();
 	await notesFolder.focus();
 	await expect(notesFolder).toBeFocused();
 	await notesFolder.press('ArrowDown');
