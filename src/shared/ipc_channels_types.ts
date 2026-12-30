@@ -134,6 +134,10 @@ export interface AgentInvokeChannelMap {
 	[AgentChannels.getCredits]: { args: [sessionId: string]; result: number };
 	[AgentChannels.getFolder]: { args: [sessionId: string]; result: string | undefined };
 	[AgentChannels.openFolder]: { args: [sessionId: string]; result: void };
+	[AgentChannels.getRepository]: { args: [sessionId: string]; result: import('./git').GitRepository | undefined };
+	[AgentChannels.getPullRequest]: { args: [sessionId: string]; result: import('./git').GitPullRequest | undefined };
+	[AgentChannels.switchBranch]: { args: [sessionId: string, branch: string]; result: void };
+	[AgentChannels.startWorktree]: { args: [sessionId: string, branch: string]; result: { sessionId: string; botId?: string } };
 	[AgentChannels.getRunInsights]: {
 		args: [sessionId: string, run: string | number];
 		result: import('./agent_types').AgentRunInsights | null;

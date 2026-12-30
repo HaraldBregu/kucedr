@@ -3414,6 +3414,51 @@
 		"charactersAndWords": "{{chars}} caratteri · {{words}} parole"
 	},
 	"chat": {
+		"git": {
+			"open": "Ramo {{branch}}: dettagli, cambia o crea",
+			"detached": "Nessun ramo",
+			"changed_one": "{{count}} file modificato",
+			"changed_other": "{{count}} file modificati",
+			"clean": "Nessuna modifica",
+			"more": "e altri {{count}}",
+			"ahead_one": "{{count}} commit da inviare",
+			"ahead_other": "{{count}} commit da inviare",
+			"behind_one": "{{count}} commit da scaricare",
+			"behind_other": "{{count}} commit da scaricare",
+			"find": "Cerca o scrivi il nome di un ramo",
+			"worktrees": "Worktree",
+			"branches": "Rami",
+			"current": "Questa chat",
+			"create": {
+				"switch": "Crea \"{{branch}}\" e passa al ramo",
+				"chat": "Nuovo ramo \"{{branch}}\" in una nuova chat"
+			},
+			"hint": {
+				"switch": "Cambia ramo in questa cartella per ogni chat che ci lavora. Le modifiche senza commit restano nella cartella.",
+				"chat": "Apre una nuova chat nel worktree del ramo. Le modifiche senza commit restano qui."
+			},
+			"starting": {
+				"switch": "Cambio del ramo…",
+				"chat": "Preparazione del worktree…"
+			},
+			"failed": "Non ha funzionato. Riprova.",
+			"pull": {
+				"open": "Aperta",
+				"draft": "Bozza",
+				"merged": "Unita",
+				"closed": "Chiusa"
+			},
+			"checks": {
+				"passed": "controlli superati",
+				"failed": "controlli falliti",
+				"pending": "controlli in corso"
+			},
+			"mode": {
+				"switch": "Passa qui",
+				"chat": "Nuova chat"
+			},
+			"elsewhere": "aperto in un worktree"
+		},
 		"claims": {
 			"summary_one": "{{count}} affermazione, non verificate: {{unverified}}",
 			"summary_other": "{{count}} affermazioni, non verificate: {{unverified}}",
@@ -5381,6 +5426,16 @@
 		"botNameRule": "Un bot deve avere un nome di massimo 60 caratteri.",
 		"botDetailRule": "Il dettaglio di un bot può avere al massimo 60 caratteri.",
 		"botDescriptionRule": "La descrizione di ciò che fa il bot può avere al massimo 20.000 caratteri.",
+		"branchBusy": "Una chat, un bot o un'attività sta lavorando in questa cartella. Cambia ramo quando ha finito, oppure apri il ramo in una nuova chat.",
+		"gitFilters": "Questo repository modifica i suoi file con filtri propri, come git-crypt, che Kucedr non esegue. Cambia ramo o aggiungi il worktree in un terminale.",
+		"worktreeFolderLink": "Una chat non può lavorare in {{folder}}: ci si arriva tramite un link che i comandi potrebbero aver creato, quindi potrebbe puntare ovunque.",
+		"worktreeFolderForbidden": "Una chat non può lavorare nel worktree {{folder}}: non può essere la cartella home o una che la contiene, né contenere i dati di Kucedr o sovrapporsi a un altro spazio di lavoro.",
+		"worktreeFolderExcluded": "Una chat non può lavorare nel worktree {{folder}}: la cartella è esclusa da questo spazio di lavoro.",
+		"worktreeExcluded": "Questo spazio di lavoro esclude una cartella del repository, e un worktree la mostrerebbe di nuovo. Per usare i worktree modifica le cartelle escluse in Impostazioni > Spazi di lavoro.",
+		"worktreeMissing": "Il worktree in cui lavora questa chat non è stato trovato: {{folder}}. Inizia una nuova chat dal pulsante del ramo di un'altra chat.",
+		"worktreeNoRepository": "La cartella di questa chat non è in un repository git.",
+		"worktreeName": "\"{{branch}}\" non può essere il nome di un ramo.",
+		"worktreeNoCommit": "Il repository non ha ancora commit. Fai il primo, poi crea un worktree.",
 		"botFolderRule": "La cartella di un bot deve essere il percorso assoluto di una cartella esistente.",
 		"botTaskLimit": "Un bot può avere al massimo 20 attività in background.",
 		"botNotFound": "Bot non trovato.",

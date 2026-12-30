@@ -236,6 +236,7 @@ describe('Home prompt attachments', () => {
 		Object.defineProperty(window, 'agent', {
 			configurable: true,
 			value: {
+				getRepository: jest.fn(async () => undefined),
 				readPromptFile: jest.fn(async () => new Uint8Array([112, 110, 103])),
 				dropPromptFile: jest.fn(async () => undefined),
 				getPromptInputCapabilities: jest.fn(() => new Promise(() => undefined)),

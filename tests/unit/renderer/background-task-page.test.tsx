@@ -85,7 +85,7 @@ beforeEach(() => {
 	Object.assign(window, {
 		tasks,
 		bots: { list: jest.fn().mockResolvedValue([]) },
-		agent: { getLastMessages, getFolder: jest.fn().mockResolvedValue(undefined), onSessionsChanged: () => () => undefined, listWorkspaceFiles: jest.fn().mockResolvedValue([]) },
+		agent: { getLastMessages, getRepository: jest.fn().mockResolvedValue(undefined), getFolder: jest.fn().mockResolvedValue(undefined), onSessionsChanged: () => () => undefined, listWorkspaceFiles: jest.fn().mockResolvedValue([]) },
 		workspaces: { onChanged: () => () => undefined },
 	});
 });

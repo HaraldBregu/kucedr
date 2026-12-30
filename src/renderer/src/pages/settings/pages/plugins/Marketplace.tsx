@@ -28,7 +28,8 @@ export default function MarketplacePage(): React.JSX.Element {
 		window.plugins
 			.available()
 			.then((plugins) => {
-				if (!active) return;
+				// The address changes before the page does: the user may be on another page already.
+				if (!active || !window.location.hash.endsWith(`/marketplace/${pluginId}`)) return;
 				const found = plugins.find((item) => item.id === pluginId);
 				// Already installed and up to date: its own page shows it.
 				if (!found) navigate(`/settings/plugins/${pluginId}`, { replace: true });

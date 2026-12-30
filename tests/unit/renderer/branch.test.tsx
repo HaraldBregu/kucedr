@@ -1,0 +1,120 @@
+import { act, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import type { GitRepository } from '../../../src/shared/git';
+import { APP_EVENTS } from '../../../src/renderer/src/lib/events';
+import { Branch } from '../../../src/renderer/src/pages/home/components/Branch';
+
+jest.mock('react-i18next', () => ({
+	useTranslation: () => ({
+		t: (key: string, values?: Record<string, unknown>) => (values ? `${key} ${Object.values(values).join(' ')}` : key),
+		i18n: { language: 'en' },
+	}),
+}));
+
+const repository: GitRepository = {
+	name: 'site',
+	branch: 'main',
+	commit: { id: 'abc1234', title: 'First page', at: Date.now() },
+	upstream: 'origin/main',
+	ahead: 2,
+	behind: 1,
+	changed: 1,
+	files: ['page.txt'],
+	branches: [{ name: 'main' }, { name: 'idea' }, { name: 'login' }, { name: 'theirs', remote: 'origin' }],
+	worktrees: [
+		{ folder: '/work/site', branch: 'main', current: true },
+		{ folder: '/work/site-worktrees/login', branch: 'login', current: false },
+	],
+};
+const agent = { getRepository: jest.fn(), getPullRequest: jest.fn(), switchBranch: jest.fn(), startWorktree: jest.fn() };
+
+beforeEach(() => {
+	jest.resetAllMocks();
+	agent.getRepository.mockResolvedValue(repository);
+	agent.getPullRequest.mockResolvedValue(undefined);
+	agent.switchBranch.mockResolvedValue(undefined);
+	Object.defineProperty(window, 'agent', { configurable: true, value: agent });
+});
+
+const open = async (): Promise<ReturnType<typeof userEvent.setup>> => {
+	const user = userEvent.setup();
+	await user.click(await screen.findByRole('button', { name: /chat\.git\.open main/ }));
+	return user;
+};
+const option = (name: RegExp): HTMLElement => screen.getByRole('option', { name });
+
+it('is not there outside a repository, nor when git cannot be asked', async () => {
+	agent.getRepository.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('git was not found'));
+	const { container, rerender } = render(<Branch sessionId="one" />);
+	await act(async () => undefined);
+	expect(container).toBeEmptyDOMElement();
+	rerender(<Branch sessionId="two" />);
+	await act(async () => undefined);
+	expect(agent.getRepository).toHaveBeenLastCalledWith('two');
+	expect(container).toBeEmptyDOMElement();
+});
+
+it('shows the pull request and its checks, and offers no branches where the chat cannot be led on', async () => {
+	agent.getPullRequest.mockResolvedValue({ number: 7, title: 'Login', url: 'https://github.com/a/b/pull/7', state: 'draft', checks: 'failed' });
+	render(<Branch sessionId="one" />);
+	await open();
+	expect(await screen.findByRole('button', { name: /#7 Login.*pull\.draft.*checks\.failed/ })).toBeInTheDocument();
+	expect(screen.queryByRole('option')).toBeNull();
+});
+
+it('switches the folder to the branch that was picked, but not to one that is open in a worktree', async () => {
+	const onStart = jest.fn();
+	render(<Branch sessionId="one" onStart={onStart} />);
+	const user = await open();
+	expect(option(/login/)).toHaveAttribute('aria-disabled', 'true');
+	expect(screen.queryByRole('option', { name: /^main/ })).toBeNull();
+	await user.click(option(/idea/));
+	expect(agent.switchBranch).toHaveBeenCalledWith('one', 'idea');
+	await waitFor(() => expect(screen.queryByRole('option')).toBeNull());
+	expect(onStart).not.toHaveBeenCalled();
+});
+
+it('says why a switch was refused and stays open', async () => {
+	agent.switchBranch.mockRejectedValue(new Error('A chat is working in this folder.'));
+	render(<Branch sessionId="one" onStart={jest.fn()} />);
+	const user = await open();
+	await user.click(option(/idea/));
+	expect(await screen.findByRole('alert')).toHaveTextContent('A chat is working in this folder.');
+	expect(option(/idea/)).toBeInTheDocument();
+});
+
+it('offers to create a branch only for a name none has', async () => {
+	render(<Branch sessionId="one" onStart={jest.fn()} />);
+	const user = await open();
+	const field = screen.getByRole('combobox');
+	await user.type(field, 'idea');
+	expect(screen.queryByRole('option', { name: /chat\.git\.create/ })).toBeNull();
+	await user.type(field, ' two');
+	await user.click(option(/chat\.git\.create\.switch idea two/));
+	expect(agent.switchBranch).toHaveBeenCalledWith('one', 'idea two');
+});
+
+it('starts a chat in a worktree with the same bot, and leads there only from the chat it was asked in', async () => {
+	const answers: Array<(chat: { sessionId: string; botId?: string }) => void> = [];
+	agent.startWorktree.mockImplementation(() => new Promise((resolve) => answers.push(resolve)));
+	const onStart = jest.fn();
+	const told = jest.fn();
+	window.addEventListener(APP_EVENTS.botChat, told);
+	const { rerender } = render(<Branch sessionId="one" onStart={onStart} />);
+	const user = await open();
+	await user.click(screen.getByRole('tab', { name: 'chat.git.mode.chat' }));
+	await user.click(option(/login/));
+	expect(agent.startWorktree).toHaveBeenCalledWith('one', 'login');
+	await act(async () => answers[0]({ sessionId: 'new', botId: 'ada' }));
+	expect(onStart).toHaveBeenCalledWith('new', 'ada');
+	expect(told).toHaveBeenCalledTimes(1);
+
+	onStart.mockClear();
+	await open();
+	await user.click(screen.getByRole('tab', { name: 'chat.git.mode.chat' }));
+	await user.click(option(/login/));
+	rerender(<Branch sessionId="two" onStart={onStart} />);
+	await act(async () => answers[1]({ sessionId: 'newer' }));
+	expect(onStart).not.toHaveBeenCalled();
+	window.removeEventListener(APP_EVENTS.botChat, told);
+});

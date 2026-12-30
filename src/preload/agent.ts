@@ -153,6 +153,10 @@ export const agent: AgentApi = {
 	getCredits: (sessionId) => typedInvokeUnwrap(AgentChannels.getCredits, sessionId),
 	getFolder: (sessionId) => typedInvokeUnwrap(AgentChannels.getFolder, sessionId),
 	openFolder: (sessionId) => typedInvokeUnwrap(AgentChannels.openFolder, sessionId),
+	getRepository: (sessionId) => typedInvokeUnwrap(AgentChannels.getRepository, sessionId),
+	getPullRequest: (sessionId) => typedInvokeUnwrap(AgentChannels.getPullRequest, sessionId),
+	startWorktree: (sessionId, branch) => typedInvokeUnwrap(AgentChannels.startWorktree, sessionId, branch),
+	switchBranch: (sessionId, branch) => typedInvokeUnwrap(AgentChannels.switchBranch, sessionId, branch),
 	searchSessions: (query: string): Promise<AgentSessionSearchResult[]> => {
 		return typedInvokeUnwrap(AgentChannels.searchSessions, query);
 	},

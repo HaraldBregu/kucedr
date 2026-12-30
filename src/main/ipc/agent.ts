@@ -26,6 +26,7 @@ import { unseal } from '../vault/unseal';
 import { currentWorkspace } from '../workspaces/current';
 import { excludedFolders } from '../workspaces/excluded';
 import { sessionStarter } from '../agent/session/session_starter';
+import { sessionWorkspace } from '../agent/session/session_session_workspace';
 import { isAnonymous } from '../agent/session/session_is_anonymous';
 import type { IpcModule } from './core/module';
 import type { EventBus } from '../event_bus';
@@ -48,6 +49,10 @@ import { createNotifier } from '../notifications/notifier';
 import { eventListeners } from '../events';
 import { sessionBot } from '../bots/session';
 import { sessionFolder } from '../folder';
+import { pullRequest } from '../git/pull';
+import { startTree } from '../git/start';
+import { gitState } from '../git/state';
+import { switchBranch } from '../git/switch';
 import type { RunSignal } from '../agent/types';
 import { isLocked } from '../lock/state';
 import { listSchedules } from '../tasks';
@@ -742,6 +747,56 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 					if (error) throw new Error(error);
 				},
 				AgentChannels.openFolder
+			)
+		);
+
+		ipcMain.handle(
+			AgentChannels.getRepository,
+			wrapAgentHandler(
+				mainAccess,
+				async (sessionId: unknown) => {
+					const folder = sessionFolder(String(sessionId));
+					return folder ? gitState(folder) : undefined;
+				},
+				AgentChannels.getRepository
+			)
+		);
+
+		ipcMain.handle(
+			AgentChannels.getPullRequest,
+			wrapAgentHandler(
+				mainAccess,
+				async (sessionId: unknown) => {
+					const folder = sessionFolder(String(sessionId));
+					return folder ? pullRequest(folder) : undefined;
+				},
+				AgentChannels.getPullRequest
+			)
+		);
+
+		ipcMain.handle(
+			AgentChannels.startWorktree,
+			wrapAgentHandler(
+				mainAccess,
+				(sessionId: unknown, branch: unknown) => startTree(requireUuidSessionId(sessionId), String(branch)),
+				AgentChannels.startWorktree
+			)
+		);
+
+		ipcMain.handle(
+			AgentChannels.switchBranch,
+			wrapAgentHandler(
+				mainAccess,
+				async (sessionId: unknown, branch: unknown): Promise<void> => {
+					const folder = sessionFolder(requireUuidSessionId(sessionId));
+					if (!folder) throw new Error(phrase('worktreeNoRepository'));
+					const { sessions } = currentWorkspace();
+					const terminals = bots.terminals
+						.atWork()
+						.flatMap((session) => withinWorkspace(sessionWorkspace(sessions, session), () => sessionFolder(session)) ?? []);
+					await switchBranch(folder, String(branch).trim(), terminals);
+				},
+				AgentChannels.switchBranch
 			)
 		);
 

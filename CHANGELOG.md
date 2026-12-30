@@ -86,6 +86,10 @@ Changes since 1.3.0 (2026-12-21). On Windows, the Update button of 1.3.0 cannot 
 - The assistant and bots on a model ask before they read a file or list a folder outside the workspace and the folders you trust. In 1.3.0 only files that may hold passwords or keys asked. A background task cannot ask and is refused there, so trust the folders it needs in Settings › Permissions. On macOS and Linux their commands no longer see the rest of your home folder and of connected drives, apart from the folders of programming tools.
 - Settings › Tasks is called Background tasks. A task has no on/off switch any more: one you had switched off waits until you approve it on its page, and a task goes on starting after three failed runs in a row, where it was paused. Deleting one on its page asks for its name.
 - Your terminals are in the home sidebar, under Terminal sessions, and the one you pick takes the place of the chat. A right-click on that title starts one on another shell or closes them all. The Terminal button in the sidebar footer and the panel under the chat are gone; Ctrl+` still shows and hides the terminal.
+- A chat whose folder is in a git repository shows its branch under the prompt, with the number of changed files and of commits to push and to pull. Click it for the last commit, the changed files, the pull request (with GitHub's `gh` command signed in), and the repository's worktrees and branches. Switch here switches the folder to the branch you pick, or to a new one you name; it waits until no chat works in the folder, and never overwrites changes you have not committed. New chat opens a chat with the same bot or the assistant that works in the branch's own worktree instead, so chats can work on several branches at once.
+- Back and forward go from chat to chat: each chat with a bot has an address of its own.
+- A right-click on a bot's card in the chat opens the bot's menu.
+- The command menu finds a file by its full path too.
 - In the home sidebar, Bots, Background tasks and Terminal sessions can each be folded. With the sidebar collapsed, bots and background tasks open beside it as you point at them. New category is in the right-click menu of the chats. The menu in the sidebar footer also leads to Usage, Models, Shortcuts and Get help.
 - Web links in chats, documents and Activity open in Kucedr's own browser. Those in Settings, in the bots window and on the start page still open in your system's browser.
 - The assistant and the bots start with only the core tools (files, commands, web search and web pages, subagents, skills and questions) and load the others when a task needs them, as Claude Code does. A tool stays loaded for the rest of the chat.
@@ -161,6 +165,7 @@ Changes since 1.3.0 (2026-12-21). On Windows, the Update button of 1.3.0 cannot 
 
 ### Fixed
 
+- A link to a plugin, opened while the page of another plugin was still loading, stays on the plugin you asked for. It could jump back to the first one.
 - Coding agents answer without a five-second wait. On a Mac whose shell takes long to start, Kucedr waited five seconds for it before every turn of a coding agent, every list of an agent's models, every new terminal and every start of a local MCP server. It now waits once, and asks the shell again by itself in the background.
 - Messages you queued behind a reply go back into the message field when that reply is stopped in another window or by the assistant. They were sent as if the reply had ended.
 - While a reply is written, the chat stays exactly at its end and no longer runs a little behind.
