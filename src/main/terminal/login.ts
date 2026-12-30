@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import { APP_INTERNAL } from './internal';
 
 const DELIMITER = '_SHELL_ENV_DELIMITER_';
 
@@ -8,7 +9,7 @@ export function readLoginEnvironment(shell: string, timeout = 5000): Promise<Rec
 			detached: true,
 			stdio: ['ignore', 'pipe', 'ignore'],
 			env: {
-				...process.env,
+				...Object.fromEntries(Object.entries(process.env).filter(([name]) => !APP_INTERNAL.test(name))),
 				DISABLE_AUTO_UPDATE: 'true',
 				ZSH_TMUX_AUTOSTARTED: 'true',
 				ZSH_TMUX_AUTOSTART: 'false',
