@@ -89,7 +89,7 @@ export const BotPanel = memo(function BotPanel({
 					(pending?.sessionId === sessionId
 						? entries.find((item) => item.bot.id === pending.botId)
 						: entries.find((item) => item.bot.id === botId));
-				setFound(entry && { ...entry, chats: entry.chats.filter((chat) => !chat.archived || chat.id === sessionId), bots: list });
+				setFound(entry && { ...entry, chats: entry.chats.filter((chat) => chat.id === sessionId || (!chat.archived && (!chat.channelId || chat.needs))), bots: list });
 				setSetup((current) =>
 					current?.id === entry?.bot.id &&
 					(JSON.stringify({ ...current, status: undefined, runs: undefined }) === JSON.stringify({ ...entry?.bot, status: undefined, runs: undefined }))
@@ -135,7 +135,7 @@ export const BotPanel = memo(function BotPanel({
 	const leave = (ids: string[]): void => {
 		selection.clear();
 		if (ids.includes(sessionId)) {
-			const next = chats.find((other) => !ids.includes(other.id));
+			const next = chats.find((other) => !ids.includes(other.id) && !other.channelId);
 			if (next) navigate(botPath(bot.id, next.id), { replace: true });
 			else freshChat();
 		}

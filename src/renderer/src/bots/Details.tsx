@@ -87,7 +87,7 @@ export function Details({ bot, onSaved, toolbar }: { readonly bot: Bot; readonly
 	}, []);
 
 	const workspace = bot.workspace ?? DEFAULT_WORKSPACE;
-	const chats = listed.filter((chat) => !chat.archived || chat.id === sessionId);
+	const chats = listed.filter((chat) => chat.id === sessionId || (!chat.archived && (!chat.channelId || chat.needs)));
 	const selection = useChatSelection(chats, sessionId);
 	const start = (harness?: string): void => void newChat(bot, undefined, harness).then(setSessionId).catch(() => setError(t('bots.errors.start', 'The chat could not be started.')));
 	// The chats with ids were archived or deleted.
@@ -96,7 +96,7 @@ export function Details({ bot, onSaved, toolbar }: { readonly bot: Bot; readonly
 		const rest = chats.filter((item) => !ids.includes(item.id));
 		setChats(rest);
 		if (!ids.includes(sessionId)) return;
-		const next = rest.find((item) => !item.delegatedBy);
+		const next = rest.find((item) => !item.delegatedBy && !item.channelId);
 		if (next) setSessionId(next.id);
 		else start();
 	};
