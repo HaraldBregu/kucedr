@@ -299,12 +299,17 @@ export async function* runModelTurn(
 				yield event;
 			}
 
-			if (budget && ceiling !== undefined && stopReason === 'max_tokens') budget.exhausted = true;
+			// A reply can also stop at the model's own maximum, long before the run's ceiling.
+			const spent =
+				ceiling !== undefined &&
+				stopReason === 'max_tokens' &&
+				(usage?.context?.outputTokens ?? 0) >= Math.floor(left);
+			if (budget && spent) budget.exhausted = true;
 			const turn: ModelTurn = {
 				content,
 				model,
 				stopReason,
-				...(outputTokens < maxTokens || ceiling !== undefined ? { budgetCapped: true } : {}),
+				...(outputTokens < maxTokens || spent ? { budgetCapped: true } : {}),
 				usage,
 				providerItems: mergeProviderItems(providerItems),
 				toolCalls: [...pending].map(([id, toolCall]) => ({
