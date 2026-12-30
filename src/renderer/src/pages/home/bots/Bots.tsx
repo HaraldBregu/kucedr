@@ -216,6 +216,15 @@ export function Bots(): ReactElement {
 			});
 	};
 
+	useEffect(() => {
+		const open = (event: Event): void => {
+			const bot = bots.find((item) => item.id === (event as CustomEvent<string>).detail);
+			if (bot) menu(bot);
+		};
+		window.addEventListener(APP_EVENTS.botMenu, open);
+		return () => window.removeEventListener(APP_EVENTS.botMenu, open);
+	});
+
 	const edit = (
 		<BotEdit
 			open={editing || Boolean(copying)}

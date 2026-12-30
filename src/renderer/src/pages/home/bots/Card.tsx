@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils';
 import { taskIcon } from '@/pages/tasks/icon';
 import { describeTrigger } from './triggers/describe';
 
-// A bot as a card in a reply; a click opens its chat. full: the card of one bot, with its model and background tasks.
+// A bot as a card in a reply; a click opens its chat, a right-click the menu it has in the sidebar. full: the card of one bot, with its model and background tasks.
 export function BotCard({ bot, bots, full }: { readonly bot: Bot; readonly bots: readonly Bot[]; readonly full: boolean }): ReactElement {
 	const { t } = useTranslation();
 	const tasks = bot.tasks ?? [];
@@ -20,6 +20,10 @@ export function BotCard({ bot, bots, full }: { readonly bot: Bot; readonly bots:
 			title={t('bots.message', { name: bot.name, defaultValue: 'Message {{name}}' })}
 			className="flex size-full min-w-0 flex-col gap-2.5 rounded-xl bg-card p-3 text-left text-sm text-card-foreground ring-1 ring-foreground/10 transition-colors outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring [&_img]:cursor-pointer!"
 			onClick={() => window.dispatchEvent(new CustomEvent(APP_EVENTS.openBot, { detail: bot.id }))}
+			onContextMenu={(event) => {
+				event.preventDefault();
+				window.dispatchEvent(new CustomEvent(APP_EVENTS.botMenu, { detail: bot.id }));
+			}}
 		>
 			<span className="flex w-full min-w-0 items-center gap-2.5">
 				<BotAvatarView avatar={bot.avatar} className={full ? 'size-12' : 'size-9'} />
