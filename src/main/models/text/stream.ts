@@ -1,4 +1,5 @@
 import { LlmModel } from '../adapters/llm';
+import { cut } from '../adapters/llm/cut';
 import type { TextRequest } from '../../../shared/text_types';
 import { getResolvedProvider } from '../../settings_store';
 import { modelOutputLimit } from '../../agent/runner/run_model_output_limit';
@@ -20,5 +21,6 @@ export async function streamText(request: TextRequest, signal: AbortSignal, onDe
 		if (event.type === 'model_call_delta') onDelta(event.delta);
 		if (event.type === 'model_call_end') stopReason = event.stopReason;
 	}
+	if (stopReason === 'cut') throw cut();
 	return { stopReason };
 }

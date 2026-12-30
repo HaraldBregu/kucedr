@@ -3463,7 +3463,7 @@
 			"signIn": "Accedi e riprova"
 		},
 		"cut": {
-			"notice": "Questa risposta è stata interrotta al limite di output.",
+			"notice": "Questa risposta è stata interrotta: il modello ha raggiunto il limite di output o la connessione si è chiusa.",
 			"continue": "Continua",
 			"prompt": "Continua da dove ti sei fermato."
 		},
@@ -5257,6 +5257,7 @@
 		"skillTooLarge": "La skill \"{{name}}\" è di circa {{tokens}} token, più di un quarto della finestra di contesto di questo modello, quindi non è stata caricata.",
 		"mcpNoTools": "{{serverName}} non ha fornito alcuno strumento MCP dopo l'autorizzazione.",
 		"outputLimitReached": "Il modello ha raggiunto il limite di output prima di scrivere una risposta. Riduci l'impegno di ragionamento o scegli un modello con un limite di output più alto.",
+		"replyCut": "La connessione con il modello si è chiusa prima che la risposta fosse completa. Riprova.",
 		"noFinalAnswer": "L'agente non ha prodotto una risposta finale senza chiamate a strumenti.",
 		"screenQuestion": "Scegli lo schermo o la finestra da registrare.",
 		"budgetExhausted": "Limite di esecuzione esaurito; il modello non è stato chiamato di nuovo.",

@@ -43,6 +43,7 @@ import type {
 import { LlmContextOverflowError, LlmProviderAuthError } from './llm_types';
 import { chat as completeChat } from './chat';
 import { dsml } from './dsml';
+import { ended } from './ended';
 import { first } from './first';
 import { messages as completeMessages } from './messages';
 import { responses as completeResponses } from './responses';
@@ -302,7 +303,7 @@ export class LlmModel implements LlmAdapter {
 					: phrase('modelRetired', { model: req.model, provider: providerName(provider) })
 			);
 		}
-		yield* model?.dsml ? dsml(stream()) : stream();
+		yield* ended(model?.dsml ? dsml(stream()) : stream(), req.signal);
 	}
 
 	private async *streamResponses(
@@ -347,7 +348,7 @@ export class LlmModel implements LlmAdapter {
 		yield { type: 'message_start' };
 
 		const usage: LlmUsage = { inputTokens: 0, outputTokens: 0 };
-		let stopReason = 'end_turn';
+		let stopReason: string | undefined;
 		const callsByOutputIndex = new Map<number, ResponseToolCallState>();
 
 		const emitToolStart = function* (state: ResponseToolCallState): Iterable<LlmProviderEvent> {
@@ -600,7 +601,7 @@ export class LlmModel implements LlmAdapter {
 		yield { type: 'message_start' };
 
 		const usage: LlmUsage = { inputTokens: 0, outputTokens: 0 };
-		let stopReason = 'end_turn';
+		let stopReason: string | undefined;
 		const blockIndexToToolUseId = new Map<number, string>();
 		const thinkingBlocks = new Map<
 			number,
@@ -664,6 +665,8 @@ export class LlmModel implements LlmAdapter {
 				} else if (event.type === 'message_delta') {
 					if (event.delta.stop_reason) stopReason = event.delta.stop_reason;
 					if (event.usage) usage.outputTokens = event.usage.output_tokens ?? usage.outputTokens;
+				} else if (event.type === 'message_stop') {
+					stopReason ??= 'end_turn';
 				} else if (event.type === 'message_start') {
 					if (event.message.usage) {
 						usage.inputTokens =
@@ -719,7 +722,7 @@ export class LlmModel implements LlmAdapter {
 		yield { type: 'message_start' };
 
 		const usage: LlmUsage = { inputTokens: 0, outputTokens: 0 };
-		let stopReason = 'end_turn';
+		let stopReason: string | undefined;
 		const pending = new Map<number, ChatToolCallState>();
 
 		try {
@@ -776,7 +779,11 @@ export class LlmModel implements LlmAdapter {
 				}
 
 				const choice = chunk.choices?.[0];
-				if (!choice) continue;
+				if (!choice) {
+					// The usage chunk comes after the whole reply.
+					if (chunk.usage) stopReason ??= 'end_turn';
+					continue;
+				}
 
 				const delta = choice.delta;
 

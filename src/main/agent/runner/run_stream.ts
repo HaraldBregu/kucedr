@@ -674,7 +674,7 @@ async function* loop(
 					outputTokens: turn.usage?.outputTokens ?? 0,
 					cachedTokens: turn.usage?.cachedTokens,
 					cacheWriteTokens: turn.usage?.cacheWriteTokens,
-				}, input.runId, turn.stopReason === 'max_tokens');
+				}, input.runId, turn.stopReason === 'max_tokens' || turn.stopReason === 'cut');
 				if (signal.aborted) return;
 				if (
 					!synthesisOnly &&

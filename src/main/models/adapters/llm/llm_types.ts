@@ -117,7 +117,7 @@ export type LlmProviderEvent =
 			status?: string;
 			item?: unknown;
 	  }
-	| { type: 'message_end'; stopReason: string; usage: LlmUsage };
+	| { type: 'message_end'; stopReason?: string; usage: LlmUsage };
 
 export type LlmContentBlock =
 	| { type: 'text'; text: string }

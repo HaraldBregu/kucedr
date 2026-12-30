@@ -3463,7 +3463,7 @@
 			"signIn": "Sign in and retry"
 		},
 		"cut": {
-			"notice": "This reply was cut off at the output limit.",
+			"notice": "This reply was cut off: the model reached its output limit or the connection ended.",
 			"continue": "Continue",
 			"prompt": "Continue from where you stopped."
 		},
@@ -5257,6 +5257,7 @@
 		"skillTooLarge": "Skill \"{{name}}\" is about {{tokens}} tokens, more than a quarter of this model's context window, so it was not loaded.",
 		"mcpNoTools": "{{serverName}} did not provide any MCP tools after authorization.",
 		"outputLimitReached": "The model reached its output limit before writing an answer. Lower the effort or choose a model with a larger output limit.",
+		"replyCut": "The connection to the model ended before the reply was complete. Try again.",
 		"noFinalAnswer": "Agent did not produce a non-empty final answer without tool calls.",
 		"screenQuestion": "Choose the display or window to record.",
 		"budgetExhausted": "Execution budget exhausted; the model was not called again.",

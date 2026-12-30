@@ -125,8 +125,8 @@ running agent takes it up or the reply ends. Stop and a failure put the queued t
 composer. See [Agent follow-up messages](../AGENT_FOLLOW_UP.md).
 
 A failed reply offers **Retry**. When the provider key is missing or refused, a card asks for the key
-or for a new sign-in and then sends the message again. A reply that was cut off at the output limit
-offers **Continue**. A run that reaches a budget from Settings → Chat pauses, and the user stops it or
+or for a new sign-in and then sends the message again. A reply that was cut off, at the output limit or
+because the connection ended, offers **Continue**. A run that reaches a budget from Settings → Chat pauses, and the user stops it or
 lets it go on for one model call.
 
 ## Messages and generated media
