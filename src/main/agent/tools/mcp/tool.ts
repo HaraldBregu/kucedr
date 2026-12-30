@@ -7,6 +7,7 @@ import { jsonTool } from '../tool';
 import type { JSONSchema } from '../../types';
 import type { McpApprovalPolicy } from '../../../../shared/mcp_types';
 import { ImageOutput } from '../image_output';
+import { closed } from './closed';
 import { mcpOutputImages } from './images';
 import { MCP_CONNECT_TIMEOUT_MS, MCP_MAX_OUTPUT_BYTES, MCP_TOOL_TIMEOUT_MS } from './limits';
 import { mcpToolName } from './name';
@@ -26,7 +27,7 @@ export function mcpTool(
 	resetConnection?: () => Promise<void>
 ) {
 	const parseInput = mcpInputParser(schema);
-	return jsonTool({
+	const built = jsonTool({
 		id: runtimeName,
 		category: 'integration',
 		name: toolName.charAt(0).toUpperCase() + toolName.slice(1).replaceAll('_', ' '),
@@ -87,4 +88,5 @@ export function mcpTool(
 			}
 		},
 	});
+	return { ...built, access: (input: Record<string, unknown>) => closed(input, readOnly) };
 }

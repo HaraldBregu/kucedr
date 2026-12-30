@@ -24,6 +24,15 @@ const cached = new Map<string, Visit[]>();
 const timers = new Map<string, NodeJS.Timeout>();
 const slow = new Set<string>();
 
+// What waits to be saved would bring back the folder of a workspace that was deleted.
+export function dropHistory(directory: string): void {
+	const file = path.join(directory, BROWSER_FILES.history);
+	clearTimeout(timers.get(file));
+	timers.delete(file);
+	slow.delete(file);
+	cached.delete(file);
+}
+
 export function history(next?: Visit[], now = false): Visit[] {
 	const file = path.join(currentWorkspace().browser, BROWSER_FILES.history);
 	const write = (): void => {

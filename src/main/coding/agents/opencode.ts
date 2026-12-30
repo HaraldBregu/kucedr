@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { realPath } from '../../shared/real_path';
 import {
 	createOpencodeClient,
 	type Config,
@@ -231,7 +232,11 @@ const rules = (run: HostRun): PermissionRuleset => {
 		...deny(['read', 'list'], run.hidden),
 		...deny(
 			['read', 'list', 'edit'],
-			(run.excluded ?? []).flatMap((folder) => [folder, folder.replace(/^[\\/]+/, ''), path.relative(run.cwd, folder)])
+			(run.excluded ?? []).flatMap((folder) => {
+				const inside = path.relative(realPath(run.cwd), realPath(folder));
+				const own = path.join(run.cwd, inside);
+				return [folder, own, ...[folder, own].map((place) => place.replace(/^[\\/]+/, '')), inside];
+			})
 		),
 	];
 	if (run.fullAccess && !run.plan) return [{ permission: '*', pattern: '*', action: 'allow' }, ...closed];

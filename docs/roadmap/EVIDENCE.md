@@ -60,12 +60,13 @@ its own folder, so its captures already stay in the case.
   with a sequence number, the previous entry's SHA-256 (`prev`) and its own (`hash`, over the
   entry's JSON without it), sealed line by line when the vault is on (`src/main/case/log.ts`). It
   records every capture and every tool call in the case with its input (cut at 2,000 characters),
-  its approval and whether it failed. Settings shows whether the chain is intact. An entry that
+  its approval and whether it failed. What a bot does on a coding agent or in a terminal is not in it. Settings shows whether the chain is intact. An entry that
   cannot be written stops the chat's run with a message, after the tool's result; for a download the
   app says that the log does not record it.
 - **25.5 Capture what the agent reads.** In a case, every page the agent snapshots in the pane is
   saved as a text capture, and every page fetch_web_page reads is saved as received, each with its
-  record and log entry. Always on in cases, with no switch yet; off elsewhere.
+  record and log entry. Always on in cases, with no switch yet; off elsewhere. The checks of a task
+  that starts when a web page changes are not kept: they only compare its text with the last copy.
 - **25.7 Evidence bundle.** Export evidence… writes a folder: `captures/` (files and records),
   `evidence.csv`, `case-log.jsonl` and `case-log.txt`, `integrity.md` (the method, in the words of
   the rules below) and `manifest.json` with the SHA-256 of every file (`bundle.ts`). In

@@ -10,8 +10,9 @@ export interface ChannelRecord {
 	// The account it last connected as.
 	account?: string;
 	enabled: boolean;
-	// Who may write: sender id to the name it had when it was linked, and the conversation it wrote the code in.
-	links: Record<string, { name: string; since: string; conversation?: string }>;
+	// Who may write: sender id to the name it had when it was linked, the conversation it wrote in last, whether that is a group, and
+	// the direct one it wrote in last. A link saved before the last two has neither until its next message.
+	links: Record<string, { name: string; since: string; conversation?: string; group?: boolean; direct?: string }>;
 	// The one chat everyone linked writes into, the workspace it works in, its chats in sealed cases by workspace, and every chat
 	// it wrote into with the conversation that wrote last. sessions: the chats up to 1.3.0, by conversation.
 	session?: string;

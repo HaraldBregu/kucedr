@@ -457,7 +457,7 @@ export interface TaskInvokeChannelMap {
 	[TaskChannels.stop]: { args: [scheduleId: string]; result: void };
 	[TaskChannels.delete]: { args: [scheduleId: string]; result: void };
 	[TaskChannels.approve]: {
-		args: [scheduleId: string];
+		args: [scheduleId: string, seen: string];
 		result: import('../main/tasks').TaskSchedule;
 	};
 	[TaskChannels.getRuntime]: {

@@ -50,7 +50,6 @@ const TaskDetailsPage: React.FC = () => {
 	const [running, setRunning] = useState(false);
 	const [deleting, setDeleting] = useState(false);
 	const [deletingHistoryId, setDeletingHistoryId] = useState<string | null>(null);
-	const [approving, setApproving] = useState(false);
 	const [openingSessionId, setOpeningSessionId] = useState<string | null>(null);
 
 	useEffect(() => {
@@ -157,18 +156,6 @@ const TaskDetailsPage: React.FC = () => {
 			setDeleting(false);
 		}
 	};
-	const approve = async (): Promise<void> => {
-		setApproving(true);
-		setError(null);
-		try {
-			await window.tasks.approve(task.id);
-			setTasks(await window.tasks.status());
-		} catch (caught) {
-			setError(caught instanceof Error ? caught.message : String(caught));
-		} finally {
-			setApproving(false);
-		}
-	};
 	const openSessionFolder = async (sessionId: string): Promise<void> => {
 		setOpeningSessionId(sessionId);
 		setError(null);
@@ -245,8 +232,8 @@ const TaskDetailsPage: React.FC = () => {
 							</Badge>
 						)}
 						{task.pending && (
-							<Button type="button" size="sm" disabled={approving} onClick={() => void approve()}>
-								{t('settings.cron.actions.approve')}
+							<Button type="button" size="sm" onClick={() => navigate(`/tasks/${encodeURIComponent(task.id)}`)}>
+								{t('settings.cron.actions.review')}
 							</Button>
 						)}
 					</div>
@@ -529,14 +516,14 @@ const TaskDetailsPage: React.FC = () => {
 						{t('settings.cron.actions.stop')}
 					</Button>
 				) : (
-					<Button size="sm" disabled={deleting || approving} onClick={() => void runNow()}>
+					<Button size="sm" disabled={deleting || task.pending} onClick={() => void runNow()}>
 						{t('settings.cron.actions.run')}
 					</Button>
 				)}
 				<Button
 					variant="destructive"
 					size="sm"
-					disabled={running || deleting || approving}
+					disabled={running || deleting}
 					onClick={() => void deleteTask()}
 				>
 					{deleting ? t('settings.cron.actions.removing') : t('settings.cron.actions.remove')}

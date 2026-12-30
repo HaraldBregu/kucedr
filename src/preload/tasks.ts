@@ -42,8 +42,8 @@ export const tasks: TaskApi = {
 	delete: (scheduleId: string) => {
 		return typedInvokeUnwrap(TaskChannels.delete, scheduleId);
 	},
-	approve: (scheduleId: string) => {
-		return typedInvokeUnwrap(TaskChannels.approve, scheduleId);
+	approve: (scheduleId: string, seen: string) => {
+		return typedInvokeUnwrap(TaskChannels.approve, scheduleId, seen);
 	},
 	getRuntime: () => {
 		return typedInvokeUnwrap(TaskChannels.getRuntime);

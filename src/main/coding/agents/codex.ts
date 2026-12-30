@@ -111,7 +111,8 @@ const login: AgentModule['login'] = async (home, _apiKey, io) => {
 };
 
 const logout: AgentModule['logout'] = async (home) => {
-	await cli(home, ['logout']);
+	const { code, output } = await cli(home, ['logout']);
+	if (code !== 0) throw new Error(output.trim() || phrase('codexNotSignedOut'));
 };
 
 // Codex's app server, the protocol its own apps use: approvals, steering and interrupts go through it.
@@ -227,6 +228,29 @@ const dropGoal = async (home: string, id: string): Promise<void> => {
 	} finally {
 		connection.close();
 	}
+};
+
+type Access = {
+	readonly network?: { readonly enabled?: boolean | null } | null;
+	readonly fileSystem?: {
+		readonly read?: readonly string[] | null;
+		readonly write?: readonly string[] | null;
+		readonly entries?: readonly { readonly access: string; readonly path: { readonly path?: string; readonly pattern?: string; readonly value?: unknown } }[] | null;
+	} | null;
+};
+
+// What a request asks for beyond Codex's sandbox, in words for its approval card. Older versions list the places as read and write,
+// newer ones as entries.
+const asks = ({ network, fileSystem }: Access): string[] => {
+	const places = (access: 'read' | 'write'): string => {
+		const entries = (fileSystem?.entries ?? []).filter((entry) => entry.access === access);
+		return [...new Set([...(fileSystem?.[access] ?? []), ...entries.map(({ path: place }) => place.path ?? place.pattern ?? JSON.stringify(place.value ?? place))])].join(', ');
+	};
+	return [
+		network?.enabled ? phrase('agentNetwork') : '',
+		places('write') && phrase('agentWrite', { paths: places('write') }),
+		places('read') && phrase('agentRead', { paths: places('read') }),
+	].filter(Boolean);
 };
 
 const projectFolders = (cwd: string): string[] => {
@@ -515,11 +539,13 @@ const runCodex: SdkAdapter = async (run, io) => {
 			if (still && method.endsWith('/requestApproval'))
 				return method === 'item/permissions/requestApproval' ? { permissions: {}, scope: 'turn' } : { decision: 'decline' };
 			if (method === 'item/commandExecution/requestApproval') {
-				const extra = params.additionalPermissions as { network?: { enabled?: boolean } | null; fileSystem?: { write?: string[] | null } | null } | null;
+				const host = (params.networkApprovalContext as { host?: string } | null | undefined)?.host;
 				const reason = [
+					params.kind === 'writeStdin' && phrase('agentTypes'),
 					params.reason,
-					extra?.network?.enabled && phrase('agentNetwork'),
-					extra?.fileSystem?.write?.length && phrase('agentWrite', { paths: extra.fileSystem.write.join(', ') }),
+					...asks((params.additionalPermissions ?? {}) as Access),
+					host && `${phrase('agentNetwork')}: ${host}`,
+					typeof params.cwd === 'string' && path.resolve(params.cwd) !== run.cwd && phrase('agentFolder', { folder: params.cwd }),
 				]
 					.filter(Boolean)
 					.join(' · ');
@@ -528,12 +554,18 @@ const runCodex: SdkAdapter = async (run, io) => {
 			}
 			if (method === 'item/fileChange/requestApproval') {
 				const files = (changes.get(String(params.itemId)) ?? []).map((file) => path.relative(run.cwd, file));
-				const approved = await io.approve('edit', { path: files.join(', ') || String(params.reason ?? phrase('agentFileChange')) });
+				const approved = await io.approve('edit', {
+					path: files.join(', ') || String(params.reason ?? phrase('agentFileChange')),
+					...(params.grantRoot ? { reason: phrase('agentWrite', { paths: String(params.grantRoot) }) } : {}),
+				});
 				return { decision: approved ? 'accept' : 'decline' };
 			}
 			if (method === 'item/permissions/requestApproval') {
-				const approved = await io.approve('permissions', { reason: String(params.reason ?? phrase('agentMoreAccess')) });
-				return { permissions: approved ? params.permissions : {}, scope: 'turn' };
+				const { network, fileSystem } = (params.permissions ?? {}) as Access;
+				const wanted = asks({ network, fileSystem });
+				// Only what the card names is granted.
+				const approved = wanted.length > 0 && (await io.approve('permissions', { reason: [params.reason, ...wanted].filter(Boolean).join(' · ') }));
+				return { permissions: approved ? { ...(network ? { network } : {}), ...(fileSystem ? { fileSystem } : {}) } : {}, scope: 'turn' };
 			}
 			if (method === 'item/tool/requestUserInput') {
 				const questions = (params.questions ?? []) as { id: string; question: string; options?: { label: string }[] | null }[];

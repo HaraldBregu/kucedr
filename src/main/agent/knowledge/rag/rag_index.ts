@@ -9,6 +9,7 @@ import { ragRecipient } from './recipient';
 import { ragService } from './service';
 import { identifyRagSource } from './identify';
 import { purgeRagManifest } from './rag_manifest_purge';
+import { dropRenamedIndexes } from './renamed';
 import { isLocalRagDatabase } from '../../../../shared/rag_database';
 import type { RagSkipped } from '../../../../shared/rag_status';
 import {
@@ -255,8 +256,11 @@ export async function indexRag(
 			signal.throwIfAborted();
 			assertRagCurrent(configuration);
 			assertRagConsent(getRagConfiguration(), providerId, modelId, selectedIndexName, true);
+			// First, as only the local index and the manifest say where the copy is: a run that cannot delete it leaves them for the next.
+			if (mirror && active) await mirror.discard(selectedIndexName, active.generation, AbortSignal.timeout(15_000));
 			vectorStore.purge(selectedIndexName);
 			purgeRagManifest(selectedIndexName);
+			dropRenamedIndexes(vectorStore, selectedIndexName);
 			return result(0);
 		}
 		signal.throwIfAborted();
@@ -284,6 +288,7 @@ export async function indexRag(
 			const completedAt = new Date().toISOString();
 			vectorStore.touch(selectedIndexName, completedAt);
 			writeRagManifest({ ...manifest, completedAt });
+			dropRenamedIndexes(vectorStore, selectedIndexName);
 			return result(reusedChunks);
 		}
 		if (mirror) {
@@ -332,6 +337,7 @@ export async function indexRag(
 				.catch((error: unknown) =>
 					console.warn('RAG', `Could not delete the previous mirrored namespace ${active.generation}`, error)
 				);
+		dropRenamedIndexes(vectorStore, selectedIndexName);
 		return result(records.length + reusedChunks);
 	} catch (error) {
 		if (mirror && uploadStarted && !published) {

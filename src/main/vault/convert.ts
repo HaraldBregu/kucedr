@@ -17,6 +17,7 @@ import { maskFile } from '../mask/settings';
 import { pickedStore } from '../attachments/store';
 import { boardFile } from '../bots/board/file';
 import { usesFile } from '../agent/permissions/uses';
+import { pageDir } from '../tasks/tasks_page_dir';
 
 export function convertVault(): void {
 	const failures: unknown[] = [];
@@ -106,13 +107,19 @@ export function convertVault(): void {
 		}
 	};
 	const memory = (directory: string): void => {
-		for (const folder of [directory, ...folders(path.join(directory, 'bots'))])
+		const bots = folders(path.join(directory, 'bots'));
+		// A moved bot keeps what was in its new place under earlier-<time>. Its notes stay plain: coding programs read and write them.
+		const earlier = bots.flatMap(folders).filter((folder) => path.basename(folder).startsWith('earlier-'));
+		for (const folder of [directory, ...bots, ...earlier]) {
 			convert(folder, false, (file) => (file.endsWith('.md') ? 'file' : undefined));
+			convert(path.join(folder, 'pages'), false, () => 'file');
+		}
 	};
 	convert(path.join(data, 'sessions'), true, (file) =>
 		path.basename(file) === SESSION_RUN_FILE ? 'lines' : 'file'
 	);
 	memory(path.join(data, 'memory'));
+	convert(pageDir(), false, () => 'file');
 	convert(path.join(data, 'system'), false, named(IDENTITY_FILE, SOUL_FILE, USER_FILE));
 	convert(settingsLocation(), false, named(path.basename(maskFile), path.basename(pickedStore()), path.basename(boardFile())));
 	convert(settingsLocation(), false, (file) =>
@@ -121,8 +128,10 @@ export function convertVault(): void {
 	convert(path.join(data, 'attachments'), true, () => 'file', true);
 	convert(path.join(data, 'logs', 'runs'), false, () => 'file');
 	convert(path.join(data, 'logs', 'events'), false, () => 'lines');
-	convert(path.join(data, 'browser'), true, named(...Object.values(BROWSER_FILES), `${BROWSER_FILES.library}.bak`, `${BROWSER_FILES.passwords}.bak`));
-	convert(path.join(data, 'coder', 'sessions'), false, named('activity.json'));
+	convert(path.join(data, 'browser'), true, (file) =>
+		Object.values(BROWSER_FILES).some((name) => path.basename(file).startsWith(name)) ? 'file' : undefined
+	);
+	convert(path.join(data, 'coder', 'sessions'), false, named('activity.json', 'activity.json.corrupt'));
 	convert(path.join(data, 'coder', 'sessions', 'records'), false, coder);
 	convert(path.join(data, 'coder', 'workspaces'), true, (file) =>
 		path.basename(path.dirname(file)) === 'sessions' ? coder(file) : undefined

@@ -1,4 +1,8 @@
 import type { MemoryMessage, MemoryRoute } from '../../shared/memory_types';
+import { UNTRUSTED_TAG } from '../../shared/untrusted';
+
+// What set a bot's task off stands in the user's own message: a page or a request must not pass for the user's words.
+const OUTSIDE = new RegExp(`<(${UNTRUSTED_TAG}|bot_(?:task|result|command|output))\\b[^>]*>[\\s\\S]*</\\1>`, 'g');
 
 export function snapshotMarkdown(
 	sessionId: string,
@@ -33,7 +37,7 @@ export function snapshotMarkdown(
 		sections.push(
 			'',
 			`**${message.role === 'user' ? 'User' : 'Assistant'}:**`,
-			...text.split('\n').map((line) => (line ? `> ${line}` : '>'))
+			...text.replace(OUTSIDE, '[text from outside, not kept]').split('\n').map((line) => (line ? `> ${line}` : '>'))
 		);
 	}
 	return `${sections.join('\n')}\n`;

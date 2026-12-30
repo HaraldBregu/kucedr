@@ -15,7 +15,7 @@ export const triggerSchema = z.discriminatedUnion('kind', [
 			url: z.string().url().max(BOT_URL_MAX).describe('The public HTTP(S) address to watch: a page, an RSS or Atom feed, or a JSON address.'),
 			minutes: z.number().int().min(5).max(1440).describe('How often it is read, in minutes: 5 to 1440.'),
 		})
-		.describe('The task starts when the text at a web address changed since it was last read, and gets the lines that were added and removed as untrusted data. The first read only keeps a copy. It is read the way fetch_web_page reads, so a page built by JavaScript or behind a sign-in never shows a change.'),
+		.describe('The task starts when the text at a web address changed since it was last read, and gets the lines that were added and removed as untrusted data. The first read only keeps a copy. It is read the way fetch_web_page reads, so a page built by JavaScript or behind a sign-in never shows a change. In a workspace that connects through Tor, a proxy or a VPN it is not read at all.'),
 	z
 		.strictObject({
 			kind: z.literal('event'),

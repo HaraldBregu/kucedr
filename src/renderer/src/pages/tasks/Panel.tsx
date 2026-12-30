@@ -101,7 +101,7 @@ export function TasksPanel({
 							state={state(selected)}
 							sessions={<TaskSessions task={selected} open={session} onOpen={(id) => navigate(`/tasks/${selected.id}/${id}`)} />}
 							onRun={() => toggle(selected)}
-							onApprove={() => act(() => window.tasks.approve(selected.id))}
+							onApprove={(seen) => act(() => window.tasks.approve(selected.id, seen))}
 							onRemove={() => remove(selected)}
 						/>
 					}

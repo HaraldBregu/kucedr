@@ -59,6 +59,8 @@ export function readPlugin(
 		...readPluginServices(directory),
 		...readPluginMcpServers(directory),
 	});
+	if (!builtIn && [provider, ...(provider?.models ?? [])].some((entry) => entry?.authentication === 'account'))
+		throw new Error('Only a plugin that comes with Kucedr can use "authentication": "account".');
 	const contributes = { ...pluginContents(directory), providers: provider ? [manifest.id] : [] };
 	if (Object.values(contributes).every((ids) => ids.length === 0)) {
 		throw new Error('A plugin must contain at least one contribution.');

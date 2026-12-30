@@ -33,6 +33,7 @@ import { DEFAULT_WORKSPACE } from '@shared/workspaces_types';
 import type { OpenExtension } from './components/ExtensionPage';
 import { scoped } from '@/spaces/scoped';
 import { useSpaces } from '@/spaces/context';
+import { moveDrafts } from '@/spaces/drafts';
 import { listChats } from './chats';
 import { Spaces } from './Spaces';
 import { Bots } from './bots/Bots';
@@ -351,7 +352,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 		const moved = new Set(ids);
 		setActionError('');
 		clearSelection();
-		void Promise.all(ids.map((id) => window.agent.moveSession(id, workspaceId)))
+		void Promise.all(ids.map((id) => window.agent.moveSession(id, workspaceId).then(() => moveDrafts([id], currentWorkspace, workspaceId))))
 			.then(async () => {
 				if (category) {
 					const target = (await window.agent.getCategories(workspaceId)) ?? {

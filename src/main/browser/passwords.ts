@@ -295,6 +295,7 @@ export function deleteLogin(id: string): void {
 	if (!entry) throw new Error(phrase('passwordGone'));
 	deleted = { file: file(), entry };
 	save({ ...store, logins: store.logins.filter((login) => login.id !== id) });
+	rmSync(`${file()}.bak`, { force: true });
 }
 
 export function restoreLogin(): void {

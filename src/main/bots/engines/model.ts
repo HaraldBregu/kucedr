@@ -34,8 +34,9 @@ export function modelParts(
 	const askFirst = botIds(bot.toolsAsk);
 	return {
 		own: (on) => ownTools(bot, { jobs, chain, windowed, peers: on('bot') && !remote, terminals: !remote, coding, user, ...(remote ? {} : { notifies: session, led }) }),
-		// Another user's task runs no commands: the sandbox reads files outside the workspace, where its file tools are refused.
-		...(remote ? { without: ['bash', 'process'] } : {}),
+		// Another user's task runs no commands: the sandbox reads files outside the workspace, where its file tools are refused. It changes
+		// no files either, since coding agents follow some of them as instructions, and writes to no chat app.
+		...(remote ? { without: ['bash', 'process', 'write', 'edit', 'patch', 'channels'] } : {}),
 		...(bot.skills ? { skills: bot.skills } : {}),
 		mcp: bot.mcp ?? [],
 		// A bot has one tool per function of each main tool, split from the tools built for this run.

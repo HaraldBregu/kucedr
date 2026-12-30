@@ -15,6 +15,7 @@ import { setupPdfContextMenu } from './pdf';
 import type { AppRegistry } from './apps/app_registry';
 import { externalUrl } from './external';
 import { openExternal } from './handoff';
+import { leaks } from './shield/leaks';
 import {
 	APP_RESOURCE_SCHEME,
 	APP_SESSION_PARTITION,
@@ -74,7 +75,7 @@ export class WindowFactory {
 		webContents.setWindowOpenHandler(({ url }) => {
 			if (fileRoot || appId) {
 				const target = externalUrl(url);
-				if (target) {
+				if (target && !leaks(target)) {
 					void openExternal(target).catch((error) => {
 						this.logger?.warn('WindowFactory', 'Failed to open external URL', {
 							url: target,
@@ -108,7 +109,7 @@ export class WindowFactory {
 			}
 			event.preventDefault();
 			const externalTarget = fileRoot || appId ? externalUrl(url) : null;
-			if (externalTarget) {
+			if (externalTarget && !leaks(externalTarget)) {
 				void openExternal(externalTarget).catch((error) => {
 					this.logger?.warn('WindowFactory', 'Failed to open external URL', {
 						url: externalTarget,

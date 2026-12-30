@@ -22,6 +22,7 @@ import type { AgentModule, HostIO, SdkAdapter } from '../host/protocol';
 import { callTool } from '../host/tools';
 import { EXCLUDED, excluded } from './excluded';
 import { hidden } from './hidden';
+import { shown } from './shown';
 import { phrase } from '../../phrase';
 
 const READ_ONLY = ['read', 'grep', 'find', 'ls'];
@@ -204,10 +205,7 @@ const runPi: SdkAdapter = async (run, io) => {
 			if (READ_ONLY.includes(event.toolName))
 				return hidden(run, event.input) ? { block: true, reason: 'Kucedr keeps keys and sign-ins there.' } : undefined;
 			if (run.readOnly) return { block: true, reason: 'This session is read only.' };
-			const input = event.input as Record<string, unknown>;
-			const approved = await io.approve(event.toolName, {
-				command: typeof input.command === 'string' ? input.command : input.path ?? event.toolName,
-			});
+			const approved = await io.approve(event.toolName, { command: shown(event.toolName, event.input) });
 			return approved ? undefined : { block: true, reason: 'The user declined this.' };
 		});
 	};
@@ -313,7 +311,16 @@ const runPi: SdkAdapter = async (run, io) => {
 	io.signal.addEventListener('abort', () => void session.abort().catch(() => undefined), { once: true });
 	try {
 		if (command) {
-			const done = await act(session, sessionManager, command[1], command[2]?.trim() ?? '', run.cwd);
+			// What is said while a command waits for an answer starts the next turn.
+			accepting = false;
+			// Sharing sends the whole session off this computer, so it asks as a command does, and is refused where nothing may change and
+			// nobody would be asked.
+			const shares =
+				command[1] !== 'share' ||
+				(!run.readOnly &&
+					!(run.plan && run.fullAccess) &&
+					(await io.approve('share', { command: 'gh gist create --public=false session.html', reason: phrase('piShareCommand') })));
+			const done = shares ? await act(session, sessionManager, command[1], command[2]?.trim() ?? '', run.cwd) : phrase('piShareDeclined');
 			io.emit({ type: 'text-delta', delta: done });
 			return done;
 		}

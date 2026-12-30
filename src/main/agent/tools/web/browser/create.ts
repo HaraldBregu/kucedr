@@ -249,7 +249,7 @@ export function createTab(
 		contents.on(name as 'did-stop-loading', changed);
 	// History keeps the user's own browsing in direct tabs only.
 	const record = (url: string, title?: string): void => {
-		if (route !== 'direct' || (tab.chat && isAnonymous(workspace.sessions, tab.chat))) return;
+		if (route !== 'direct' || !paneTabs.has(tab.id) || (tab.chat && isAnonymous(workspace.sessions, tab.chat))) return;
 		try {
 			workspaceScope.run(workspace, () => visit(url, title));
 		} catch (error) {

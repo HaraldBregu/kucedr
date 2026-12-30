@@ -12,7 +12,10 @@ Several named workspaces, each with an optional picture, used side by side:
   file-access grants stay inside it. Memory, knowledge and the Library are shared by all workspaces,
   so a fact learned in one is used in every other. Setup is shared too.
 - **A sealed case keeps those three as well.** With **Sealed case** on, a workspace has its own
-  memory, knowledge and Library, which start empty, and neither reads nor fills the shared ones.
+  memory, knowledge and Library, which start empty, and neither reads nor fills the shared ones. The
+  assistant and its background tasks run there on a model only, so that the case log names what they
+  do. Bots can still run on a coding agent or in a terminal: what they do there is not in the case
+  log, and the agent's own session files stay outside the case.
 - **A new workspace is a folder the user picks.** The default workspace stays at
   `~/.kucedr/workspace`, unchanged. Creating a workspace means choosing a folder anywhere on disk;
   Kucedr keeps a reference to it. Its files stay where they are, and Kucedr keeps the workspace's
@@ -97,7 +100,8 @@ The registry lives in `~/.kucedr/settings/workspaces.json`:
   file is created with the first workspace.
 - **Damaged file:** a registry that cannot be parsed is renamed aside
   (`workspaces.json.damaged-<time>`) and the copy taken before the last change
-  (`workspaces.json.bak`) is used. The workspaces' data folders are not touched.
+  (`workspaces.json.bak`) is used; deleting a workspace takes it out of that copy too. The
+  workspaces' data folders are not touched.
 
 ## How code finds its workspace
 
@@ -237,10 +241,12 @@ approval, since 2026-12-21), so separate folders alone would be cosmetic. `prote
 computed for the run's workspace:
 
 - **read** adds every other workspace's picked folder (and the default's `workspace`), the chats of
-  every other workspace, the folders of every other sealed case, every `browser` folder, the whole
-  Electron `Partitions` directory, `~/.kucedr/agent-browser`, `~/.kucedr/settings` and
-  `~/.kucedr/logs`. The shared `memory` and `rag` folders are closed in every workspace, because only
-  the memory and knowledge tools read them. The shared `library` is closed to a sealed case only.
+  every other workspace with their attachments, the folders of every other sealed case, the copies in
+  `~/.kucedr/proposals` that tasks propose their changes in (a proposing task keeps its own), the
+  coding sessions in `~/.kucedr/coder`, every `browser` folder, the whole Electron `Partitions`
+  directory, `~/.kucedr/agent-browser`, `~/.kucedr/settings` and `~/.kucedr/logs`. The shared
+  `memory` and `rag` folders are closed in every workspace, because only the memory and knowledge
+  tools read them. The shared `library` is closed to a sealed case only.
 - **write** is unchanged: all of `~/.kucedr` stays write-protected.
 - **writable** is the workspace's files and Library, plus the app's skills folder, where each write
   asks first.

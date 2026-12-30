@@ -263,7 +263,9 @@ terminal: xterm, its link to the pty, and what the interface shows of it.
 App views cannot consume this layer. SSH backends, images in the terminal and marks for PowerShell are
 not part of the current scope. While a screen reader runs, xterm leaves out text that comes without a key
 press, such as an emoji from the system's picker. A drawer's shell, and one started in a bot's chat, runs on when its window is reloaded or closed and when
-the application quits, except on Windows, until it is closed or exits; a bot's ends too when its chat or the bot is deleted. A shell that took over from a bot's program ends with its
+the application quits, except on Windows, until it is closed or exits; a bot's ends too when its chat or the bot is deleted. The program keeps
+such a chat among its own sessions too, in the data of the user's own Claude Code, Codex, OpenCode, Pi or Cline, and that copy stays when
+the chat, the bot or the workspace is deleted in Kucedr. A shell that took over from a bot's program ends with its
 window. A bot chat's program ends when a viewer restarts it, main closes it, or it exits; when the
 application quits it goes on in the agents daemon, unless the user chose to stop the bots that work, and
 on Windows it ends too. No terminal starts once the application quits.

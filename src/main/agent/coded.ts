@@ -19,7 +19,8 @@ import type { RuntimeEvent, RuntimeInput, Tool, ToolCall } from './types';
 
 // What the main agent brings to a chat a coding agent answers in. tools: its own, beside the agent's; note: what the run context
 // of a model ends with, told ahead of each message; opening: who answers and where, in place of the main chat's; unattended:
-// nobody is at a window to approve a call, so its tools run without asking, as on a model in a chat from a channel.
+// nobody is at a window to approve a call, so its tools run without asking, as on a model in a chat from a channel; profile: the
+// user's profiles go into its instructions.
 export interface CodedRun {
 	readonly harness: ChatHarness;
 	readonly tools: Tool[];
@@ -28,6 +29,7 @@ export interface CodedRun {
 	readonly unattended?: boolean;
 	readonly coding?: CodingSessions;
 	readonly memory?: MemoryService;
+	readonly profile?: boolean;
 	readonly resources: KeyedMutex;
 }
 
@@ -68,7 +70,7 @@ export function codedRun(session: SessionState, input: RuntimeInput, signal: Abo
 		input,
 		signal,
 		withTools(session.id, served, async function* (tools) {
-			const profile = await buildProfileContext([IDENTITY_FILE, SOUL_FILE, USER_FILE]);
+			const profile = own.profile ? await buildProfileContext([IDENTITY_FILE, SOUL_FILE, USER_FILE]) : '';
 			const excluded = excludedFolders(workspace.id);
 			const system = [
 				own.opening ??

@@ -16,6 +16,7 @@ import {
 	VideoChannels,
 } from '../../shared/ipc_channels_definitions';
 import { embedding, image, sound, text, video, voice } from '../models/index';
+import { session } from '../mask/session';
 import { spoken } from '../mask/spoken';
 import { saveMedia } from '../shared/media';
 import { SPEECH_MAX_TEXT_LENGTH } from '../../shared/speech_types';
@@ -40,6 +41,9 @@ import {
 } from '../models/adapters/stt';
 import { getRealtimeVoiceSetup, setRealtimeVoiceSetup } from '../models/realtime';
 
+const hidden = <T extends { prompt: string }>(request: T): T =>
+	typeof request?.prompt === 'string' ? { ...request, prompt: session().hide(request.prompt) } : request;
+
 export interface ModelsIpcDependencies {
 	windows: WindowContextManager;
 	apps: AppRegistry;
@@ -62,7 +66,7 @@ export class ModelsIpc implements IpcModule<ModelsIpcDependencies> {
 		settings.command(EmbeddingChannels.setModelId, (modelId) => setModelId('embedding', modelId));
 
 		trusted.command(ImageChannels.createImage, async (request) => {
-			const result = await image.createImage(request);
+			const result = await image.createImage(hidden(request));
 			const extension = result.mimeType.split('/')[1]?.split('+')[0] || 'png';
 			return { ...result, path: await saveMedia('image', extension, result.base64) };
 		});
@@ -79,7 +83,7 @@ export class ModelsIpc implements IpcModule<ModelsIpcDependencies> {
 		});
 
 		trusted.command(SoundChannels.createSound, async (request) => {
-			const result = await sound.createSound(request);
+			const result = await sound.createSound(hidden(request));
 			await sound.saveSoundFile(result);
 			return result;
 		});
@@ -115,7 +119,7 @@ export class ModelsIpc implements IpcModule<ModelsIpcDependencies> {
 		settings.command(TextChannels.setModelId, (modelId) => setModelId('text', modelId));
 
 		trusted.command(VideoChannels.createVideo, async (request) => {
-			const result = await video.createVideo(request);
+			const result = await video.createVideo(hidden(request));
 			const path = await video.saveVideoFile(result);
 			return { ...result, path };
 		});
@@ -135,7 +139,7 @@ export class ModelsIpc implements IpcModule<ModelsIpcDependencies> {
 			voice.synthesize({ ...request, text: spoken(request?.text).slice(0, SPEECH_MAX_TEXT_LENGTH) })
 		);
 		trusted.command(SpeechChannels.createVoice, async (request) => {
-			const result = await voice.synthesize(request);
+			const result = await voice.synthesize({ ...request, text: spoken(request?.text, true) });
 			const extension = result.mimeType === 'audio/mpeg' ? 'mp3' : result.mimeType.split('/')[1]?.split('+')[0] || 'mp3';
 			return { ...result, path: await saveMedia('voice', extension, result.audio) };
 		});

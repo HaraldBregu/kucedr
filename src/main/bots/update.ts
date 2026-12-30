@@ -1,6 +1,9 @@
+import { rmSync } from 'node:fs';
+import path from 'node:path';
 import type { Bot, BotInput } from '../../shared/bot';
 import { checkBot } from './check';
 import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
+import { botPages } from './pages';
 import { botStore } from './store';
 import { nameTaken } from './taken';
 import { untask } from './untask';
@@ -37,5 +40,8 @@ export function updateBot(id: string, input: BotInput): Bot {
 		throw new Error(phrase('botNameTaken', { name: bot.name }));
 	const saved = untask(bots.map((item) => (item.id === id ? bot : item)));
 	botStore().set('bots', saved);
+	for (const { id: task, trigger } of current.tasks ?? [])
+		if (trigger?.kind === 'page' && bot.tasks?.find((item) => item.id === task)?.trigger?.kind !== 'page')
+			rmSync(path.join(botPages(current), `${task}.json`), { force: true });
 	return saved.find((item) => item.id === id) ?? bot;
 }

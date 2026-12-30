@@ -14,6 +14,7 @@ export function taskSettings(task: SavedTask) {
 		skills: task.skills ?? (task.toolsAllow && !task.toolsAllow.includes('skill') ? [] : undefined),
 		mcp: task.mcp ?? [],
 		folder: task.folder ?? null,
+		propose: task.propose === true,
 		ceilings: task.ceilings ?? {},
 		model,
 		effort: (model && task.effort) || null,

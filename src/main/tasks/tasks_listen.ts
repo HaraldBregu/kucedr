@@ -30,7 +30,7 @@ export function listen(schedule: TaskSchedule): void {
 				? [deviceListener(owner, trigger, start, false, task)]
 				: trigger.kind === 'page'
 					? [pageListener({ ...owner, name: schedule.name, pages: pageDir() }, trigger, start, false, task)]
-					: [taskListener(owner, trigger, start, false, task), awaitTask(id, trigger, start)];
+					: [taskListener(owner, trigger, start, false, task), awaitTask(owner, trigger, start)];
 	listeners.set(id, () => {
 		for (const close of closes) close?.();
 	});

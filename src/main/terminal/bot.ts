@@ -7,6 +7,7 @@ import type { ChatHarness } from '../../shared/coding_types';
 import type { TerminalProgram } from '../../shared/terminal';
 import type { BotTools } from '../bots/tools/serve';
 import { commandVersion } from '../coding/command';
+import { stores } from '../coding/stores';
 import { toError } from '../ipc/core/error';
 import { compareVersions } from '../plugins/plugins_version_compare';
 import { hookRun } from '../tasks/tasks_hook_run';
@@ -152,7 +153,8 @@ export interface BotTerminals {
 // have changed, and a resumed Claude Code session before its first. All resume the chat's own session of their agent;
 // Pi keeps one session per chat, under the chat's id.
 // ponytail: Codex runs a project's hooks only once they are trusted, so its chats get the notes when they start or resume.
-// ponytail: the prompt, with the bot's memory and notes in it, is still on the command line, where other processes can read it.
+// ponytail: the prompt of Codex and Cline, with the bot's memory and notes in it, and the first message of every program are still on
+// the command line, where other processes can read them.
 export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 	return async (program, session, environment, port): ReturnType<BotLaunch> => {
 		const bot = await terminal(session, program);
@@ -225,10 +227,16 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 					launch,
 				};
 			}
+			// The others read the bot's prompt from a file only this user can read, OpenCode as instructions before every request.
+			const instructions = launchFile(id, 'md');
+			if (program !== 'codex') {
+				mkdirSync(path.dirname(instructions), { recursive: true });
+				writeFileSync(instructions, bot.prompt, { mode: 0o600 });
+			}
 			if (program === 'pi')
 				return {
 					args: [
-						'--append-system-prompt', bot.prompt,
+						'--append-system-prompt', instructions,
 						...piSession(bot.resume ?? session, bot.folder, environment),
 						...(modelId ? ['--model', modelId] : []),
 						// Pi takes every effort and fits it to the model.
@@ -248,9 +256,6 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 				const shares = version !== undefined && compareVersions(version, OPENCODE_SHARES) >= 0;
 				if (bot.awaited && (shares || !version)) throw new Error('Kucedr cannot follow OpenCode 2 yet, so nothing would come back from it. Use another coding agent, or ask the user to open the terminal.');
 				const plugin = pathToFileURL(opencodePlugin()).href;
-				// OpenCode reads the bot's prompt as instructions before every request, from a file only this user can read.
-				const instructions = launchFile(id, 'md');
-				writeFileSync(instructions, bot.prompt, { mode: 0o600 });
 				// Without --agent a plan is kept by the permissions below alone.
 				const agent = plan && !shares ? 'plan' : 'build';
 				// OpenCode asks only before folders outside the project unless told: short of auto it asks before what
@@ -342,7 +347,7 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 					...(effort ? ['--effort', effort === 'off' || effort === 'minimal' ? 'low' : effort] : []),
 					// Left out, Claude Code starts in auto mode, in which it asks about little.
 					'--permission-mode', plan ? 'plan' : bypass ? 'bypassPermissions' : 'default',
-					'--append-system-prompt', bot.prompt,
+					'--append-system-prompt-file', instructions,
 					// With a space it would take the message after it for another file.
 					`--mcp-config=${tools}`,
 					'--settings', JSON.stringify({
@@ -350,7 +355,7 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 						// What asks comes before what any settings file allows.
 						permissions: {
 							allow: [`mcp__${TOOLS_SERVER}__*`],
-							deny: claudeDenies(excludedFolders(launch.workspace)),
+							deny: claudeDenies(excludedFolders(launch.workspace), [...stores(''), path.join(config, '.credentials.json')]),
 							...(bypass ? {} : { ask: allowed(config, bot.folder) }),
 						},
 						// A command in Claude Code's sandbox would run without being asked for, where the user has that on.

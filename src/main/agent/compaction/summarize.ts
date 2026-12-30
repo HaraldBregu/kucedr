@@ -1,4 +1,5 @@
 import type { MemoryRoute } from '../../../shared/memory_types';
+import { localProvider } from '../../memory/local';
 import { resolveContextWindow } from '../../models/context';
 import { getResolvedProvider } from '../../settings_store';
 import { getCompactModel, getModelId, getModelOptions, getProviderId } from '../agent_store';
@@ -23,7 +24,10 @@ export async function summarize(
 	const seeded = messages[0]?.role === 'summary';
 	let summary = seeded ? textContent(messages[0].content).trim() : '';
 	const route = chatRoute(model);
-	const profile = getCompactModel() ?? {
+	const picked = getCompactModel();
+	// A chat on a local model is not sent to a hosted one, as for memory.
+	const away = picked && route && localProvider(route.providerId) && !localProvider(picked.providerId);
+	const profile = (away ? undefined : picked) ?? {
 		providerId: route?.providerId ?? '',
 		modelId: route?.modelId ?? '',
 		options: route?.providerId === getProviderId() && route?.modelId === getModelId() ? getModelOptions() : {},

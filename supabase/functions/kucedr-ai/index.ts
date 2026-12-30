@@ -78,8 +78,11 @@ Deno.serve(async (request) => {
 			if (error) console.error('kucedr-ai: usage not recorded', error.message);
 		};
 		if (request.headers.get('content-type')?.includes('multipart/form-data')) {
+			if (route.kind !== 'stt' && route.kind !== 'image') return json({ error: 'Invalid request body' }, 400);
 			const form = await request.formData();
 			model = form.get('model');
+			// Any further model field would go upstream unchecked.
+			if (typeof model === 'string') form.set('model', model);
 			form.delete('n');
 			// The meter reads usage from a JSON body; text, srt and vtt replies carry none.
 			if (route.kind === 'stt') form.set('response_format', 'json');
@@ -129,7 +132,7 @@ Deno.serve(async (request) => {
 			await release();
 			console.error('kucedr-ai: upstream', route.upstream.url, upstream.status);
 			// The upstream key's own refusals and limits are the operator's, not the user's.
-			if ([401, 402, 403].includes(upstream.status)) return json({ error: 'Kucedr models are not available right now' }, 503);
+			if ([401, 402, 403, 429].includes(upstream.status)) return json({ error: 'Kucedr models are not available right now' }, 503);
 			return new Response(upstream.body, { status: upstream.status, headers: responseHeaders });
 		}
 

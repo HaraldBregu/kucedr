@@ -8,6 +8,7 @@ import { CUSTOM_PROVIDER_ID } from '@shared/providers/custom';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { Switch } from '@/components/ui/switch';
 import { loadable } from '@/lib/loadable';
 import { providerIdsFor, providerModels } from '@/lib/providers';
 import { Picker, type PickerGroup } from '@/pages/home/bots/Picker';
@@ -25,16 +26,19 @@ import { taskTitle } from './title';
 
 // Every setting of a background task. A new one opens as a dialog with Save, as a new bot does; an existing one sits in its
 // page, each group folded until opened, and saves itself 400 ms after each change. Spent leads the ceilings on its page; latest is
-// the task as it is now, which another window or the assistant can change while its page is open.
+// the task as it is now, which another window or the assistant can change while its page is open;
+// onShown is told the version of it on screen, or nothing while the user has changes that are not saved.
 export default function TaskForm({
 	id,
 	latest,
 	spent,
+	onShown,
 	onClose,
 }: {
 	readonly id?: string;
 	readonly latest?: SavedTask;
 	readonly spent?: ReactNode;
+	readonly onShown?: (version: string) => void;
 	readonly onClose?: (id?: string) => void;
 }): ReactElement {
 	const { t } = useTranslation();
@@ -46,6 +50,7 @@ export default function TaskForm({
 	const [mcp, setMcp] = useState<string[]>([]);
 	// The folder the task works in; empty is the workspace files.
 	const [folder, setFolder] = useState('');
+	const [propose, setPropose] = useState(false);
 	const [installed, setInstalled] = useState<SkillInfo[]>([]);
 	const [servers, setServers] = useState<PickerGroup[]>([]);
 	const [runTokens, setRunTokens] = useState(id ? '' : DEFAULT_RUN_TOKENS);
@@ -74,6 +79,7 @@ export default function TaskForm({
 		setSkills(settings.skills);
 		setMcp(settings.mcp);
 		setFolder(settings.folder ?? '');
+		setPropose(settings.propose);
 		setRunTokens(ceilings.runTokens?.toString() ?? '');
 		setMonthCost(ceilings.monthMicros === undefined ? '' : String(ceilings.monthMicros / 1_000_000));
 		setTask({
@@ -129,11 +135,15 @@ export default function TaskForm({
 		};
 		try {
 			if (stored) {
-				const settings = { name: name.trim() || taskTitle(prompt), prompt, toolsAllow: tools, skills, mcp, folder: folder || null, ceilings, model, effort, harness, trigger };
+				const settings = { name: name.trim() || taskTitle(prompt), prompt, toolsAllow: tools, skills, mcp, folder: folder || null, propose, ceilings, model, effort, harness, trigger };
 				const keys = Object.keys(settings) as (keyof typeof settings)[];
 				const last = kept.current;
 				const changed = keys.filter((key) => JSON.stringify(settings[key]) !== JSON.stringify(last[key]));
-				if (!changed.length) return;
+				if (!changed.length) {
+					if (latest && latest.updatedAt > stored.updatedAt) show(latest);
+					else setStored({ ...stored });
+					return;
+				}
 				const own = Object.fromEntries(changed.map((key) => [key, settings[key]]));
 				kept.current = { ...last, ...own };
 				const saved = await window.tasks.update(stored.id, own).catch((reason: unknown) => {
@@ -157,6 +167,7 @@ export default function TaskForm({
 				skills: skills ?? [],
 				mcp,
 				...(folder ? { folder } : {}),
+				propose,
 				ceilings,
 				trigger,
 				...(model ? { model, ...(effort ? { effort } : {}) } : {}),
@@ -164,11 +175,18 @@ export default function TaskForm({
 			});
 			onClose?.(made.id);
 		} catch (caught) {
+			if (id) pending.current = true;
 			setError(caught instanceof Error ? caught.message : t('settings.cron.form.saveError'));
 		} finally {
 			setSaving(false);
 		}
 	};
+
+	// Approve on the page approves the version told here, so it is one whose every setting is on screen.
+	const tell = useEffectEvent((): void => {
+		if (stored && !pending.current && task.text.trim()) onShown?.(stored.updatedAt);
+	});
+	useEffect(() => tell(), [stored]);
 
 	// An existing task saves 400 ms after the last change, and at once when its page or the window closes.
 	const persist = useEffectEvent(() => void save());
@@ -192,13 +210,14 @@ export default function TaskForm({
 	});
 	useEffect(() => {
 		if (latest) refresh(latest);
-	}, [latest]);
+	}, [latest, saving, stored]);
 	const edit =
 		<T,>(set: (value: T) => void) =>
 		(value: T): void => {
 			set(value);
 			if (!id) return;
 			pending.current = true;
+			onShown?.('');
 			setChanged((count) => count + 1);
 		};
 
@@ -269,6 +288,9 @@ export default function TaskForm({
 								</Button>
 							)}
 						</div>
+					</BotRow>
+					<BotRow title={t('settings.cron.proposal.label')} hint={t('settings.cron.proposal.description')}>
+						<Switch aria-label={t('settings.cron.proposal.label')} checked={propose} onCheckedChange={edit(setPropose)} />
 					</BotRow>
 				</div>,
 				true

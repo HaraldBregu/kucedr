@@ -53,6 +53,12 @@ const PermissionsPage: React.FC = () => {
 	const [error, setError] = useState<string | null>(null);
 	const [saving, setSaving] = useState(false);
 	const savingRef = useRef(false);
+	const loaded = useRef('');
+
+	const show = (rules: Permissions): void => {
+		loaded.current = JSON.stringify(rules);
+		setPermissions(rules);
+	};
 
 	const apply = (operation: () => Promise<Permissions>): void => {
 		if (savingRef.current) return;
@@ -60,7 +66,7 @@ const PermissionsPage: React.FC = () => {
 		setSaving(true);
 		setError(null);
 		operation()
-			.then(setPermissions)
+			.then(show)
 			.catch((cause: unknown) => {
 				setError(cause instanceof Error ? cause.message : t('settings.permissions.saveFailed'));
 			})
@@ -71,14 +77,18 @@ const PermissionsPage: React.FC = () => {
 	};
 
 	useEffect(() => {
-		Promise.all([window.agent.policyGet(), window.agent.getWorkspaceLocation()])
-			.then(([rules, location]) => {
-				setPermissions(rules);
-				setWorkspace(location);
-			})
-			.catch((cause: unknown) => {
-				setError(cause instanceof Error ? cause.message : String(cause));
-			});
+		const load = (): void =>
+			void Promise.all([window.agent.policyGet(), window.agent.getWorkspaceLocation()])
+				.then(([rules, location]) => {
+					// The event comes with every chat too: rows that are not saved yet stay while the saved rules are the same.
+					if (JSON.stringify(rules) !== loaded.current) show(rules);
+					setWorkspace(location);
+				})
+				.catch((cause: unknown) => {
+					setError(cause instanceof Error ? cause.message : String(cause));
+				});
+		load();
+		return window.workspaces.onChanged(load);
 	}, []);
 
 	const rows = permissions

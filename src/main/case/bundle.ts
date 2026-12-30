@@ -37,7 +37,7 @@ compares each capture and its record with what the log recorded for it, checks t
 where it ends, and says which entries a timestamp token names. It does not check who signed a token:
 the OpenSSL command above does, and then a token for entry N fixes entries 1 to N in time. When a
 hosted model was used, page text the assistant read was sent to that provider; the log names each
-tool call.
+tool call, except what a bot did on a coding agent or in a terminal.
 `;
 
 // Writes the case's evidence bundle into a new folder inside `destination` and returns its path.

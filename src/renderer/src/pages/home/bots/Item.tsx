@@ -67,7 +67,7 @@ export function BotItem({
 						className="truncate text-xs"
 						style={{ '--foreground': 'var(--muted-foreground)' } as CSSProperties}
 					>
-						{bot.status?.task ?? t('bots.working', 'Working')}
+						{bot.status?.task || t('bots.working', 'Working')}
 					</TextShimmer>
 				) : failure ? (
 					<span className="truncate text-xs text-destructive" title={failure}>

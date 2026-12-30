@@ -1,6 +1,8 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import path from 'node:path';
+import { mcpPool } from '../agent/tools/mcp/pool';
+import { deleteVectorScriptKeys } from '../database/vector_keys';
 import { deleteLocalMcpServer } from '../mcp/mcp_local_delete';
 import { listLocalMcpServers } from '../mcp/mcp_local_list';
 import { mcpLocalRoot } from '../mcp/mcp_local_root';
@@ -39,7 +41,9 @@ export async function removePlugin(id: string): Promise<void> {
 	} catch {
 		scripts.length = 0;
 	}
-	await rm(plugin.directory, { recursive: true, force: true });
+	for (const serverId of [...servers.keys(), ...local]) mcpPool.forget(serverId);
+	// Windows keeps the folder until the stopped servers and channels are gone.
+	await rm(plugin.directory, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 	refreshPlugins();
 	const others = scanPlugins();
 	const dropped = scripts.filter(
@@ -56,6 +60,7 @@ export async function removePlugin(id: string): Promise<void> {
 			Object.entries(pluginsStore.get('scriptSettings')).filter(([name]) => !dropped.includes(name))
 		),
 	});
+	if (dropped.length) deleteVectorScriptKeys(dropped);
 	for (const server of listLocalMcpServers(mcpLocalRoot()).servers)
 		if (
 			local.has(server.id) &&

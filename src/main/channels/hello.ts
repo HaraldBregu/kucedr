@@ -4,7 +4,8 @@ import { channelBot } from './bot';
 import { channelRecord } from './record';
 import { phrase } from '../phrase';
 
-export function hello(id: string): string {
+/** group: others read it too, so it names no workspace but the one the chat works in. */
+export function hello(id: string, group = false): string {
 	const { plugin, workspace = DEFAULT_WORKSPACE } = channelRecord(id);
 	if (plugin) {
 		const bot = channelBot(id);
@@ -15,6 +16,6 @@ export function hello(id: string): string {
 	const shown = (entry: WorkspaceInfo): string => (entry.id === DEFAULT_WORKSPACE ? name : entry.name);
 	const current = workspaces.find((entry) => entry.id === workspace);
 	const here = current ? shown(current) : name;
-	const others = workspaces.filter((entry) => shown(entry) !== here && !entry.missing).map(shown).join(', ');
+	const others = group ? '' : workspaces.filter((entry) => shown(entry) !== here && !entry.missing).map(shown).join(', ');
 	return phrase(others ? 'channelHelloOthers' : 'channelHello', { here, others, name });
 }

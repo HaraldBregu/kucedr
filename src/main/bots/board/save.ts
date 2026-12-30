@@ -1,6 +1,5 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
-import path from 'node:path';
 import type { BoardNote } from '../../../shared/board';
+import { writeFileAtomic } from '../../browser/write';
 import { seal } from '../../vault/seal';
 import { boardFile } from './file';
 
@@ -17,6 +16,5 @@ export function saveNotes(notes: readonly BoardNote[]): void {
 			return count <= KEPT;
 		})
 		.reverse();
-	mkdirSync(path.dirname(boardFile()), { recursive: true, mode: 0o700 });
-	writeFileSync(boardFile(), seal(JSON.stringify(kept)), { mode: 0o600 });
+	writeFileAtomic(boardFile(), seal(JSON.stringify(kept)));
 }

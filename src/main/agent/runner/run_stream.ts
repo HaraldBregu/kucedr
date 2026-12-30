@@ -1,5 +1,6 @@
 import type { MemoryService } from '../../../shared/memory_types';
 import { accountRestored } from '../../cloud/token';
+import { localProvider } from '../../memory/local';
 import { getResolvedProvider } from '../../settings_store';
 import type { AgentSubagentUpdate } from '../../../shared/agent_types';
 import { isAnonymous } from '../session/session_is_anonymous';
@@ -318,12 +319,13 @@ async function* loop(
 			}
 			const childTools = (): Tool[] =>
 				(search?.eligible() ?? tools).filter((tool) => parts.shared?.(tool) !== false);
-			// A model picked for subagents whose provider is gone leaves them on the run's own.
+			// A model picked for subagents whose provider is gone, or hosted while the run's is local, leaves them on the run's own.
 			const picked = parts.subagentModel?.();
 			const worker =
 				picked &&
 				getResolvedProvider(picked.providerId) &&
-				!(picked.providerId === provider.id && picked.modelId === modelId)
+				!(picked.providerId === provider.id && picked.modelId === modelId) &&
+				!(localProvider(provider.id) && !localProvider(picked.providerId))
 					? picked
 					: undefined;
 			const childRuntime = {

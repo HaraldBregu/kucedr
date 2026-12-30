@@ -1,6 +1,7 @@
 import { frames } from '@/pages/home/terminal/frames';
 import type { Layout } from '@/pages/home/terminal/layout';
 import { stored } from '@/pages/home/stored';
+import { holdAttachments } from '@/pages/home/attachments/hold';
 
 // Takes out what the windows kept for a workspace that was deleted, such as its terminals, drafts and open chat.
 export function forgetSpace(id: string): void {
@@ -9,4 +10,5 @@ export function forgetSpace(id: string): void {
 	for (const group of terminals?.groups ?? [])
 		for (const pane of frames(terminals?.layouts[group] ?? group)) void window.terminalAPI.kill({ id: pane.id }).catch(() => undefined);
 	for (const key of Object.keys(localStorage)) if (key.endsWith(`@${id}`)) localStorage.removeItem(key);
+	holdAttachments();
 }

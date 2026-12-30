@@ -359,6 +359,15 @@ export class CodingSessions {
 		this.onChange?.();
 	}
 
+	// A chat's sessions go with it to its new workspace.
+	moveChat(chatId: string, workspaceId: string): void {
+		const moved = [...this.live.values()].filter((entry) => entry.id === chatId || entry.chatId === chatId);
+		if (!moved.length) return;
+		for (const entry of moved) entry.workspaceId = workspaceId;
+		this.save();
+		this.onChange?.();
+	}
+
 	activity(): CodingActivity {
 		return {
 			sessions: [...this.live.values()]
@@ -810,9 +819,9 @@ export class CodingSessions {
 function describe(input: unknown): string {
 	if (input && typeof input === 'object') {
 		const value = input as Record<string, unknown>;
-		const command = value.command ?? value.reason ?? value.path;
-		if (typeof command === 'string') return command;
-		if (Array.isArray(command)) return command.join(' ');
+		const command = value.command ?? value.path;
+		const said = [Array.isArray(command) ? command.join(' ') : command, value.reason].filter((part) => typeof part === 'string');
+		if (said.length) return said.join(' · ');
 	}
 	return JSON.stringify(input ?? {});
 }

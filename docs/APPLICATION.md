@@ -62,7 +62,7 @@ Memory is captured and updated asynchronously from saved conversations. You can 
 
 The switcher at the top of the sidebar creates workspaces and changes the one this window shows. A new workspace is a folder you pick. Each workspace has its own files, chats, browser data, scheduled tasks, and trusted locations. The Library, memory, knowledge, plugins, and keys are shared. Work goes on in a workspace when its window shows another one. The default workspace, **Personal**, keeps its files in `~/.kucedr/workspace`.
 
-A workspace can be a **Sealed case**. It then has a Library, memory, and knowledge of its own, and a case log with the pages and screenshots captured in it, which can be exported as evidence. See [Workspaces in Settings](ui/SETTINGS.md#workspaces).
+A workspace can be a **Sealed case**. It then has a Library, memory, and knowledge of its own, and a case log with the pages and screenshots captured in it, which can be exported as evidence. The log does not record what a bot does on a coding agent or in a terminal. See [Workspaces in Settings](ui/SETTINGS.md#workspaces).
 
 ## Bots
 
@@ -93,7 +93,7 @@ The microphone, camera and screen tests live under **Settings → General → Mi
 
 ## Scheduled tasks
 
-Create a task under **Background tasks** in the sidebar or in **Settings → Background tasks**, or ask the assistant to create one with a clear prompt and schedule. A task that the assistant creates waits for you, and so does one whose instructions, start, folder or tools it changes: open it, check what it does and the tools it may use, and choose **Approve**. A task can start on a schedule, when files or a web page change, when the app starts, on a webhook, when a bot ends its work, when another task starts or ends, or when the computer wakes, is unlocked, comes online, or switches to battery. It runs on a model, with limits on tokens and cost, or on a coding agent. Its page runs it now, shows its history, changes its settings, and deletes it. Finished runs leave their results in **Reports**.
+Create a task under **Background tasks** in the sidebar or in **Settings → Background tasks**, or ask the assistant to create one with a clear prompt and schedule. A task that the assistant creates waits for you, and so does one it changes in what it may do, such as its instructions, start, folder, tools, model or limits: open it, check its settings, and choose **Approve**. A task can start on a schedule, when files or a web page change, when the app starts, on a webhook, when a bot ends its work, when another task starts or ends, or when the computer wakes, is unlocked, comes online, or switches to battery. It runs on a model, with limits on tokens and cost, or on a coding agent. Its page runs it now, shows its history, changes its settings, and deletes it. Finished runs leave their results in **Reports**.
 
 Keep Kucedr running: tasks start only while the app is open, and a run missed meanwhile can be made up at the next start. A failed run shows on the task and raises a notification, and the task goes on starting: delete it, or set it to start only by hand, when it should stop. Verify an automation with **Run now** and inspect its result before relying on it unattended.
 
