@@ -307,8 +307,8 @@
 		"feature5": "Accesso in sola lettura (non può modificare le impostazioni di rete)"
 	},
 	"workspace": {
-		"deletedBanner": "La cartella del tuo workspace e stata eliminata o spostata. Seleziona un nuovo workspace.",
-		"inaccessibleBanner": "La cartella del tuo workspace non e piu accessibile. Seleziona un nuovo workspace."
+		"deletedBanner": "La cartella del tuo workspace è stata eliminata o spostata. Seleziona un nuovo workspace.",
+		"inaccessibleBanner": "La cartella del tuo workspace non è più accessibile. Seleziona un nuovo workspace."
 	},
 	"settings": {
 		"channels": {
@@ -508,7 +508,7 @@
 				"skills": "Abilità",
 				"general": "Configurazione generale",
 				"aiAgents": "Agenti AI",
-				"aiFeatures": "Funzionalita AI",
+				"aiFeatures": "Funzionalità AI",
 				"automations": "Automazioni",
 				"services": "Applicazione",
 				"assistant": "Agenti",
@@ -804,7 +804,7 @@
 			"application": "Applicazione",
 			"profile": "Profilo",
 			"editor": "Editor",
-			"taskScheduler": "Attivita",
+			"taskScheduler": "Attività",
 			"heartbeat": "Heartbeat",
 			"developer": "Sviluppatore"
 		},
@@ -896,14 +896,14 @@
 			"events": "eventi",
 			"day_one": "{{count}} evento il {{date}}",
 			"day_other": "{{count}} eventi il {{date}}",
-			"empty": "Non e stata ancora registrata alcuna attivita.",
-			"error": "Impossibile caricare l'attivita dai log dell'applicazione."
+			"empty": "Non è stata ancora registrata alcuna attività.",
+			"error": "Impossibile caricare l'attività dai log dell'applicazione."
 		},
 		"system": {
 			"actionsDescription": "Apri i pannelli richiesti del sistema operativo e controlla il comportamento energetico in background.",
 			"mediaPermissions": {
 				"title": "Microfono, fotocamera e schermo",
-				"description": "Controlla l'accesso a fotocamera e microfono usato dalle funzionalita di Kucedr."
+				"description": "Controlla l'accesso a fotocamera e microfono usato dalle funzionalità di Kucedr."
 			},
 			"media": {
 				"open": "Apri dettagli",
@@ -980,11 +980,11 @@
 			"compacting": "Compattazione conversazione...",
 			"summary": "Riepilogo conversazione",
 			"automaticallySummarized": "Messaggi precedenti riepilogati automaticamente",
-			"confirmCompact": "Compattare la sessione chat \"{{title}}\"? I messaggi meno recenti verranno sostituiti definitivamente da un riepilogo. Questa azione non puo essere annullata.",
+			"confirmCompact": "Compattare la sessione chat \"{{title}}\"? I messaggi meno recenti verranno sostituiti definitivamente da un riepilogo. Questa azione non può essere annullata.",
 			"delete": "Elimina tutta la cronologia chat",
 			"deleteSession": "Elimina {{title}}",
 			"deleting": "Eliminazione...",
-			"confirmDelete": "Eliminare tutta la cronologia chat salvata? Questa azione elimina definitivamente ogni sessione salvata e cancella la chat corrente. Non puo essere annullata.",
+			"confirmDelete": "Eliminare tutta la cronologia chat salvata? Questa azione elimina definitivamente ogni sessione salvata e cancella la chat corrente. Non può essere annullata.",
 			"confirmDeleteSession": "Eliminare la sessione chat \"{{title}}\"?",
 			"confirmDeleteSessions": "Eliminare {{total}} sessioni chat?",
 			"selectedCount": "{{total}} chat selezionate",
@@ -1249,7 +1249,7 @@
 				"device": "Computer",
 				"took": "Durata {{duration}}"
 			},
-			"description": "Visualizza, esegui, metti in pausa ed elimina le attivita agente pianificate.",
+			"description": "Visualizza, esegui, metti in pausa ed elimina le attività agente pianificate.",
 			"columns": {
 				"id": "Id",
 				"message": "Messaggio",
@@ -1262,9 +1262,9 @@
 				"approve": "Approva",
 				"placeholder": "Nessuna azione",
 				"expand": "Espandi",
-				"expandLabel": "Espandi attivita programmata {{id}}",
+				"expandLabel": "Espandi attività programmata {{id}}",
 				"collapse": "Comprimi",
-				"collapseLabel": "Comprimi attivita programmata {{id}}",
+				"collapseLabel": "Comprimi attività programmata {{id}}",
 				"pause": "Pausa",
 				"resume": "Riprendi",
 				"run": "Esegui ora",
@@ -1272,9 +1272,9 @@
 				"stop": "Interrompi",
 				"updating": "Aggiornamento...",
 				"remove": "Elimina",
-				"removeLabel": "Elimina attivita programmata {{id}}",
+				"removeLabel": "Elimina attività programmata {{id}}",
 				"removeJobLabel": "Elimina job cron registrato {{id}}",
-				"confirmRemove": "Eliminare l'attivita programmata {{id}}?",
+				"confirmRemove": "Eliminare l'attività programmata {{id}}?",
 				"confirmRemoveJob": "Eliminare il job cron registrato {{id}}?",
 				"removing": "Eliminazione..."
 			},
@@ -1297,7 +1297,7 @@
 			},
 			"runtime": {
 				"title": "Runtime agente",
-				"description": "Provider e modello usati all'avvio delle attivita agente programmate.",
+				"description": "Provider e modello usati all'avvio delle attività agente programmate.",
 				"provider": "Provider",
 				"model": "Modello",
 				"providerPlaceholder": "Seleziona provider",
@@ -1326,7 +1326,7 @@
 			},
 			"nextRun": "Prossima",
 			"noTools": "Risponde solo con testo finché non scegli gli strumenti.",
-			"schedulesTitle": "Attivita programmate",
+			"schedulesTitle": "Attività programmate",
 			"schedulesDescription": "Pianificazioni cron persistenti salvate da Kucedr.",
 			"jobsTitle": "Job registrati",
 			"jobsDescription": "Job node-cron locali al processo registrati dall'app.",
@@ -1339,7 +1339,7 @@
 				"failed": "Errore",
 				"deleted": "Eliminata"
 			},
-			"detailsTitle": "Dettagli attivita",
+			"detailsTitle": "Dettagli attività",
 			"detail": {
 				"pendingDescription": "L'assistente ha impostato o cambiato cosa fa questa attività o cosa può usare. Controlla le impostazioni, poi approvala perché possa essere eseguita.",
 				"title": "Dettaglio",
@@ -1404,10 +1404,10 @@
 				"failedTitle": "Non riuscita: {{error}}",
 				"stopped": "Fermata"
 			},
-			"notFoundTitle": "Attivita programmata non trovata",
-			"notFoundDescription": "L'attivita programmata potrebbe essere stata rimossa.",
-			"emptyTitle": "Nessuna attivita",
-			"emptyDescription": "Le attivita agente pianificate per dopo o ricorrenti appariranno qui."
+			"notFoundTitle": "Attività programmata non trovata",
+			"notFoundDescription": "L'attività programmata potrebbe essere stata rimossa.",
+			"emptyTitle": "Nessuna attività",
+			"emptyDescription": "Le attività agente pianificate per dopo o ricorrenti appariranno qui."
 		},
 		"heartbeat": {
 			"description": "Runner heartbeat e controlli manuali.",
@@ -1418,7 +1418,7 @@
 				"enabledDescription": "Sospendi o riprendi i controlli.",
 				"toggleLabel": "Attiva o disattiva heartbeat",
 				"runner": "Runner",
-				"runnerDescription": "Indica se lo scheduler del control-plane e attivo.",
+				"runnerDescription": "Indica se lo scheduler del control-plane è attivo.",
 				"agents": "Agenti Configurati",
 				"agentsDescription": "Agenti con cadenza heartbeat positiva.",
 				"agentCount": "{{count}} agenti",
@@ -2377,7 +2377,7 @@
 			"detailsTitle": "Dettagli servizio modello",
 			"history": "Cronologia",
 			"allModelServices": "Tutti i servizi modello",
-			"identity": "Identita",
+			"identity": "Identità",
 			"configuration": "Configurazione",
 			"tools": "Strumenti",
 			"toolModels": "Modelli degli strumenti",
@@ -2446,7 +2446,7 @@
 			"mediaToolName": "Crea media",
 			"mediaToolDescription": "Immagini, video, musica ed effetti sonori generati dai prompt.",
 			"imageAssistantDescription": "Crea immagini dai prompt",
-			"imageConfigurationSubtitle": "Scegli provider e modello con capacita immagini.",
+			"imageConfigurationSubtitle": "Scegli provider e modello con capacità immagini.",
 			"imageProviderDescription": "Provider usato per la generazione immagini.",
 			"imageModel": "Modello immagine",
 			"imageModelDescription": "Modello usato per generare o modificare immagini.",
@@ -2477,7 +2477,7 @@
 					"all": { "allow": "Consenti sempre tutti", "ask": "Chiedi per tutti", "deny": "Nega tutti" }
 				},
 				"title": "Strumenti dell'agente",
-				"description": "Funzionalita integrate disponibili agli agenti. La disponibilita puo variare in base a modalita di esecuzione, autorizzazioni e configurazione. I server MCP installati aggiungono dinamicamente i propri strumenti.",
+				"description": "Funzionalità integrate disponibili agli agenti. La disponibilità può variare in base a modalità di esecuzione, autorizzazioni e configurazione. I server MCP installati aggiungono dinamicamente i propri strumenti.",
 				"searchPlaceholder": "Cerca strumenti",
 				"clearSearch": "Cancella ricerca",
 				"filePermissionLabel": "Autorizzazione strumenti file",
@@ -2496,7 +2496,7 @@
 			"musicProviderDescription": "Provider usato per la musica.",
 			"musicModel": "Modello musica",
 			"musicModelDescription": "Modello usato per creare musica.",
-			"configurationPending": "Questo servizio e disponibile nella configurazione iniziale, ma le impostazioni modello non vengono ancora salvate dalle Impostazioni.",
+			"configurationPending": "Questo servizio è disponibile nella configurazione iniziale, ma le impostazioni modello non vengono ancora salvate dalle Impostazioni.",
 			"modelUnavailable": "Non ancora disponibile",
 			"provider": "Provider",
 			"providerDescription": "Provider AI usato da questo servizio.",
@@ -2531,7 +2531,7 @@
 			"saving": "Salvataggio...",
 			"saved": "Salvato",
 			"notFoundTitle": "Servizio modello non trovato",
-			"notFoundDescription": "Il servizio modello richiesto non e disponibile.",
+			"notFoundDescription": "Il servizio modello richiesto non è disponibile.",
 			"loadError": "Impossibile caricare le impostazioni dei servizi modello.",
 			"saveError": "Impossibile salvare le impostazioni dei servizi modello.",
 			"effortAutomatic": "Automatico",
