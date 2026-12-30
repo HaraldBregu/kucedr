@@ -109,7 +109,7 @@ chosen later in [Settings](SETTINGS.md).
 
 The last stage lists what the operating system lets the user decide, each entry with its
 reason, its state and its own button. It asks for nothing before a click, and **Finish** is
-always available. [Settings › Permissions](SETTINGS.md#permissions-and-sandbox) shows the same list
+always available. [Settings › Permissions](SETTINGS.md#permissions) shows the same list
 later.
 
 | System  | Entries                                                            |

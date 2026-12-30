@@ -18,18 +18,18 @@ Setup checks whether a chat provider and model are stored; it does not prove tha
 
 ## Find your way around
 
-Home contains the conversation, the composer, tool activity, and a sidebar with the workspaces, chats, and bots. Settings opens as a dialog over the current page; close it to return. Use the title-bar search to find pages, settings, files, apps, and models.
+Home contains the conversation, the composer, tool activity, and a sidebar with the workspaces, chats, background tasks, terminal sessions, and bots. Settings opens as a dialog over the current page; close it to return. Use the title-bar search to find pages, settings, files, apps, and models.
 
 | Area                              | What to configure or inspect                                                                         |
 | --------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Home sidebar                      | Switch workspaces; start, search, group, pin, and archive chats; open bots                           |
+| Home sidebar                      | Switch workspaces; start, group, pin, and archive chats; open background tasks, terminals, and bots  |
 | Workspace                         | Browse the files of the workspace; create, rename, and delete entries; edit Markdown, text, and code |
 | Library                           | Collections or list view, upload, preview, move, download, and delete local files                    |
 | Activity, in the title bar        | Coding agents, scripts, and tasks at work, and requests that wait for an answer                      |
 | Privacy, in the title bar         | The main privacy switches                                                                            |
 | Settings: Account, Usage, Privacy | Sign-in and token allowance, model costs, app lock, encryption, and data destinations                |
 | Settings: App                     | Language, theme, notifications, updates, device tests, shortcuts, and workspaces                     |
-| Settings: Agents                  | Chat, voice, and media models, tools, run budgets, the editor, coding agents, and scheduled tasks    |
+| Settings: Agents                  | Chat, voice, and media models, tools, budgets, the editor, coding agents, tasks, and white board     |
 | Settings: Brain                   | Memory, folder retrieval (Knowledge), and backup (Cloud)                                             |
 | Settings: Access                  | Permissions, browser data and connections, the bot network, and channels                             |
 | Settings: Extensions              | Plugins, models, skills, MCP servers, scripts, web search services, and apps                         |
@@ -66,9 +66,9 @@ A workspace can be a **Sealed case**. It then has a Library, memory, and knowled
 
 ## Bots
 
-A bot is an agent with its own prompt, model, tools, and chats. Create one with **New bot** in an empty chat or in the **Bots** section of the sidebar. Give it a name and say what it does; then choose its model, its folder, its skills and tools, and which tools ask you first. In place of a model, a bot can run on a coding agent such as Claude or Codex, in a chat or in the agent's own terminal program. Sign in to coding agents in **Settings → Coding**.
+A bot is an agent with its own prompt, model, tools, and chats. Create one with **New bot** in an empty chat or in the **Bots** section of the sidebar. Give it a name and say what it does; then choose its model, its folder, its skills and tools, and which tools ask you first. In place of the bot's model, a coding agent such as Claude or Codex can answer in a chat of the bot, or work there in its own terminal program. Sign in to coding agents in **Settings → Coding**.
 
-A bot can also have background tasks. A task runs when you start it, on a schedule, when files change, when the app starts, on a web request, when another bot ends its work, when another task of the same bot or of another bot starts or ends, or when the computer wakes, is unlocked, comes online, or switches to battery. The assistant and other bots can hand work to a bot too. Deleting a bot moves its chats to the main chat list and deletes its memory.
+A bot can also have background tasks. A task runs when you start it, on a schedule, when files or a web page change, when the app starts, on a web request, when another bot ends its work, when another task of the same bot or of another bot starts or ends, or when the computer wakes, is unlocked, comes online, or switches to battery. The assistant and other bots can hand work to a bot too. Deleting a bot moves its chats to the main chat list and deletes its memory.
 
 **Settings → Bot network** lets your bots exchange tasks with the bots of other users. It is off by default and needs a Kucedr account, and no bot is listed there yet. See [Bots](FEATURES.md#bots).
 
@@ -76,7 +76,7 @@ A bot can also have background tasks. A task runs when you start it, on a schedu
 
 The browser pane opens next to the chat, with tabs, bookmarks, history, downloads, and saved passwords. A tab can be private or use a Tor or proxy connection, or a VPN when a plugin provides one; none does yet. **Settings → Browser** sets up those connections and imports data from other browsers. The assistant can open pages and act on them in this pane; a colored border shows when it does, and Stop ends it.
 
-`` Ctrl+` `` opens the terminal below the chat, in the folder of the workspace. Its shells keep running while it is closed.
+`` Ctrl+` `` opens the terminal in the place of the chat, in the folder of the workspace; **Terminal sessions** in the sidebar lists its shells. Its shells keep running while it is closed.
 
 ## Voice and generated media
 
@@ -93,9 +93,9 @@ The microphone, camera and screen tests live under **Settings → General → Mi
 
 ## Scheduled tasks
 
-Create a task in **Settings → Tasks**, or ask the assistant to create one with a clear prompt and schedule. A task that the assistant creates is saved switched off and without tools: open it, choose the tools it may use, and switch it on. A task can start on a schedule, when files change, or on a webhook, and its form sets limits on tokens and cost. Its page runs it now, shows its history, and opens the form or deletes it. Finished runs leave their results in **Reports**.
+Create a task under **Background tasks** in the sidebar or in **Settings → Background tasks**, or ask the assistant to create one with a clear prompt and schedule. A task that the assistant creates waits for you, and so does one whose instructions, start, folder or tools it changes: open it, check what it does and the tools it may use, and choose **Approve**. A task can start on a schedule, when files or a web page change, when the app starts, on a webhook, when a bot ends its work, when another task starts or ends, or when the computer wakes, is unlocked, comes online, or switches to battery. It runs on a model, with limits on tokens and cost, or on a coding agent. Its page runs it now, shows its history, changes its settings, and deletes it. Finished runs leave their results in **Reports**.
 
-Keep Kucedr running: tasks start only while the app is open, and a run missed meanwhile can be made up at the next start. A task pauses after three failed runs in a row. Verify an automation with **Run now** and inspect its result before relying on it unattended.
+Keep Kucedr running: tasks start only while the app is open, and a run missed meanwhile can be made up at the next start. A failed run shows on the task and raises a notification, and the task goes on starting: delete it, or set it to start only by hand, when it should stop. Verify an automation with **Run now** and inspect its result before relying on it unattended.
 
 ## Knowledge and folder retrieval
 
@@ -124,7 +124,7 @@ Model Context Protocol (MCP) servers expose tools through remote HTTP or local c
 
 ### Channels
 
-A channel plugin, such as Telegram, lets you write to the assistant from a chat app while Kucedr runs. Switch it on in **Settings → Channels**, choose **Get a code**, and send `/link` with the code to the channel's bot. Nobody can approve a request there, so in these chats the assistant does without asking what it would ask about in Home. Link only accounts of your own. See [Channels](CHANNELS.md).
+A channel plugin, such as Telegram, lets you write to the assistant from a chat app while Kucedr runs. Switch it on in **Settings → Channels**, choose **Get a code**, and send `/link` with the code to the channel's account. A channel you add there for a second account talks to one of your bots instead. Nobody can approve a request there, so in these chats the assistant or the bot does without asking what it would ask about in Home. Link only accounts of your own. See [Channels](CHANNELS.md).
 
 ## Data, backup, and privacy
 
@@ -149,7 +149,7 @@ Kucedr checks for updates when it opens and every four hours. A button in the si
 | Indexing is disabled               | Enabled state, database, embedding model, folders, index name, and matching disclosures                                       |
 | Backup controls are unavailable    | Selected storage service, chosen folders, and current operation/loading status                                                |
 | An app is missing or will not open | Its plugin is on, valid manifest, built entry file, and the Apps error; see [Apps](APPS.md)                                   |
-| Scheduled work does not run        | Kucedr is running, the task is on, its tools, schedule, and ceilings, model access, and trusted locations                     |
+| Scheduled work does not run        | Kucedr is running, the task is approved, its tools, schedule, and ceilings, model access, and trusted locations               |
 | A channel does not answer          | Kucedr is running, the channel is on, and the sender is linked                                                                |
 
 For development failures, follow [Development](DEVELOPMENT.md). For a security issue, follow [Security](../SECURITY.md).

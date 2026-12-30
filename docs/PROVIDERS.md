@@ -27,7 +27,7 @@ See [Settings UI](ui/SETTINGS.md) for the complete Settings navigation.
 
 1. Open **Settings → Plugins** and install the provider's plugin.
 2. Open the plugin and save its API key under **Configuration**. A provider with EU Login shows a sign-in instead, and the built-in Kucedr provider uses the Kucedr account. A local provider such as Ollama needs no key. xAI's plugin has no key field, so save its key on the **Providers** page.
-3. Choose the models. **Settings → Chat** has the chat, compaction, speech synthesis, transcription, music, image and video models. Realtime voice is in **Settings → Voice**, scheduled work in **Settings → Tasks**, memory in **Settings → Memory** and embeddings in **Settings → Knowledge**.
+3. Choose the models. **Settings → Chat** has the chat, compaction, speech synthesis, transcription, music, image and video models. Realtime voice is in **Settings → Voice**, scheduled work in **Settings → Background tasks**, memory in **Settings → Memory** and embeddings in **Settings → Knowledge**.
 4. Save a web search key in **Settings → Services**.
 
 The **Providers** page shows the same model and search keys on one page, together with the custom provider and the default MCP servers. Open it from the command menu. When a chat model has no key, or the provider refuses the saved one, the chat shows a card to enter it and try again.

@@ -38,48 +38,49 @@ sidebar footer, the **Settings** button of an empty chat, the command menu, and 
 The sidebar groups the pages as below. Routes are relative to `/settings`, and some differ from the label.
 Providers is not in the sidebar; the command menu opens it.
 
-| Sidebar group | Page         | Route               | Pages below it                                                                               |
-| ------------- | ------------ | ------------------- | -------------------------------------------------------------------------------------------- |
-| (untitled)    | Account      | `account`           |                                                                                              |
-|               | Usage        | `usage`             |                                                                                              |
-|               | Privacy      | `privacy`           |                                                                                              |
-| App           | General      | `general`           | `media/microphone`, `media/camera`, `media/screen`                                           |
-|               | Shortcuts    | `shortcuts`         |                                                                                              |
-|               | Workspaces   | `workspaces`        | `:workspaceId`                                                                               |
-| Agents        | Chat         | `agent`             | `llm`, `compaction`, `voice`, `music`, `image`, `video`, `tools`, `mcp-tools`, `chathistory` |
-|               | Voice        | `voice`             | `model`, `tools`, `history`                                                                  |
-|               | Editor       | `editor`            |                                                                                              |
-|               | Coding       | `coding`            | `:harnessId`                                                                                 |
-|               | Tasks        | `tasks`             | `new`, `:taskId/detail`, `:taskId/edit`, `llm`, `tools`, `history`, `inbox` (Reports)        |
-| Brain         | Memory       | `memory`            | `model`                                                                                      |
-|               | Knowledge    | `knowledge`         | `skipped`                                                                                    |
-|               | Cloud        | `cloud`             |                                                                                              |
-| Access        | Permissions  | `agent/permissions` |                                                                                              |
-|               | Browser      | `browser`           | `passwords`, `addresses`, `bookmarks`, `history`                                             |
-|               | Bot network  | `messaging`         |                                                                                              |
-|               | Channels     | `channels`          |                                                                                              |
-| Extensions    | Plugins      | `plugins`           | `:pluginId`, `marketplace/:pluginId`, `:kind/:providerId/:entryId`                           |
-|               | Models       | `models`            | `:type/:providerId/:modelId`                                                                 |
-|               | Skills       | `skills`            | `skilldetails/:skillId`                                                                      |
-|               | MCP Servers  | `mcp`               | `:mcpServerId`                                                                               |
-|               | Scripts      | `scripts`           | `:scriptName`                                                                                |
-|               | Services     | `services`          | `:providerId/:serviceId`                                                                     |
-|               | Apps         | `apps`              | `:appId`                                                                                     |
-| Not listed    | Providers    | `providers`         |                                                                                              |
+| Sidebar group | Page              | Route               | Pages below it                                                                               |
+| ------------- | ----------------- | ------------------- | -------------------------------------------------------------------------------------------- |
+| (untitled)    | Account           | `account`           |                                                                                              |
+|               | Usage             | `usage`             |                                                                                              |
+|               | Privacy           | `privacy`           |                                                                                              |
+| App           | General           | `general`           | `media/microphone`, `media/camera`, `media/screen`                                           |
+|               | Shortcuts         | `shortcuts`         |                                                                                              |
+|               | Workspaces        | `workspaces`        | `:workspaceId`                                                                               |
+| Agents        | Chat              | `agent`             | `llm`, `compaction`, `voice`, `music`, `image`, `video`, `tools`, `mcp-tools`, `chathistory` |
+|               | Voice             | `voice`             | `model`, `tools`, `history`                                                                  |
+|               | Editor            | `editor`            |                                                                                              |
+|               | Coding            | `coding`            | `:harnessId`                                                                                 |
+|               | Background tasks  | `tasks`             | `new`, `:taskId/detail`, `:taskId/edit`, `llm`, `tools`, `history`, `inbox` (Reports)        |
+|               | Agent white board | `board`             |                                                                                              |
+| Brain         | Memory            | `memory`            | `model`                                                                                      |
+|               | Knowledge         | `knowledge`         | `skipped`                                                                                    |
+|               | Cloud             | `cloud`             |                                                                                              |
+| Access        | Permissions       | `agent/permissions` |                                                                                              |
+|               | Browser           | `browser`           | `passwords`, `addresses`, `bookmarks`, `history`                                             |
+|               | Bot network       | `messaging`         |                                                                                              |
+|               | Channels          | `channels`          |                                                                                              |
+| Extensions    | Plugins           | `plugins`           | `:pluginId`, `marketplace/:pluginId`, `:kind/:providerId/:entryId`                           |
+|               | Models            | `models`            | `:type/:providerId/:modelId`                                                                 |
+|               | Skills            | `skills`            | `skilldetails/:skillId`                                                                      |
+|               | MCP Servers       | `mcp`               | `:mcpServerId`                                                                               |
+|               | Scripts           | `scripts`           | `:scriptName`                                                                                |
+|               | Services          | `services`          | `:providerId/:serviceId`                                                                     |
+|               | Apps              | `apps`              | `:appId`                                                                                     |
+| Not listed    | Providers         | `providers`         |                                                                                              |
 
 These older routes redirect:
 
-| Old route                                                  | Opens                              |
-| ---------------------------------------------------------- | ---------------------------------- |
-| `/settings`                                                | General                            |
-| `storage`                                                  | Cloud                              |
-| `knowledge-base`, `agent/rag`, `agent/knowledge-base`      | Knowledge                          |
-| `agent/policies`, `voice/permissions`, `tasks/permissions` | Permissions                        |
-| `agent/skills`, `agent/tasks`, `agent/mcp`                 | Skills, Tasks, MCP Servers         |
-| `transcribe`, `speech-to-text`                             | Chat                               |
-| `apps/appdetails/:appId`                                   | The app's page                     |
-| `model-services/:serviceId/details/*`                      | Chat for the assistant, or General |
-| `workspace`, `/code/*`                                     | Workspace                          |
+| Old route                                                  | Opens                                 |
+| ---------------------------------------------------------- | ------------------------------------- |
+| `/settings`                                                | General                               |
+| `storage`                                                  | Cloud                                 |
+| `knowledge-base`, `agent/rag`, `agent/knowledge-base`      | Knowledge                             |
+| `agent/policies`, `voice/permissions`, `tasks/permissions` | Permissions                           |
+| `agent/skills`, `agent/tasks`, `agent/mcp`                 | Skills, Background tasks, MCP Servers |
+| `transcribe`, `speech-to-text`                             | Chat                                  |
+| `apps/appdetails/:appId`                                   | The app's page                        |
+| `model-services/:serviceId/details/*`                      | Chat for the assistant, or General    |
+| `workspace`, `/code/*`                                     | Workspace                             |
 
 An unknown Settings route shows the app's 404 page.
 
@@ -101,8 +102,9 @@ keyboard in the browser pane, `Cmd/Ctrl+F` finds in the page.
 Settings uses both immediate and explicit persistence:
 
 - Model selectors, switches, application preferences, and most service choices save when changed.
-- Forms with several values have a **Save** action: Permissions, run budgets, tasks, MCP servers,
+- Forms with several values have a **Save** action: Permissions, run budgets, tasks,
   storage and vector database scripts, channels, browser connections, and your own prices.
+- An MCP server's configuration saves as it changes, and so does a task opened from the Home sidebar.
 - API keys use password fields that start empty and show a masked hint once a key is saved. Saved keys
   never reach the renderer.
 - Pages disable conflicting controls while loading, saving, testing, running, or deleting.
@@ -154,12 +156,12 @@ General provides:
 - the application name, version, and update channel: **Stable**, **Beta**, or **Off**;
 - sound feedback, notifications, the tray icon, and **Keep Computer Active**;
 - window size;
-- English or Italian, interface size, chat text size, chat outline, and font;
+- English or Italian, interface size, chat text size, full-width chat, chat outline, font, and icon stroke;
 - an appearance theme from an installed plugin, and light, dark, or system mode;
 - sidebar translucency on macOS;
 - the media permission pages;
 - buttons that open the application-data and data folders;
-- links to the legal documents.
+- links to help and to the legal documents.
 
 Microphone, Camera, and Screen each have a page:
 
@@ -198,6 +200,7 @@ Chat sets the defaults for new chats:
 
 - **LLM Model**, with the model's own options, and **Compaction model**. A workspace other than
   Personal has a **Use default model** switch and otherwise keeps its own model.
+- **Subagent model**, which runs the subagents. Without one they use the chat's model.
 - **Speech synthesis** and **Transcription** models.
 - **Run budgets**.
 - Music, image, and video models.
@@ -206,7 +209,7 @@ Chat sets the defaults for new chats:
 - **Chat history**, which lists stored and archived chats, deletes them after confirmation, and opens
   their folder.
 
-Run budgets set optional turn and token limits for each new main chat run. Leave either field empty to disable that limit. Token checks use estimated input before sending and provider usage when available afterward. When the next call exceeds the allowance, the user can stop or continue for one call. Compaction and subagent calls made during the run count toward both limits when each call ends; the run pauses only before its next main call. Memory updates run after the reply and are not limited. Background runs have no run budget; a scheduled task sets its own ceilings in its form: tokens per run, which stops the run before a model call that could pass it, and cost per month, which holds the next run once reached or while a call of the month has no known cost.
+Run budgets set optional turn and token limits for each new main chat run. Leave either field empty to disable that limit. Token checks use estimated input before sending and provider usage when available afterward. When the next call exceeds the allowance, the user can stop or continue for one call. Compaction and subagent calls made during the run count toward both limits when each call ends; the run pauses only before its next main call. Memory updates run after the reply and are not limited. Background runs have no run budget; a background task on a model sets its own ceilings: tokens per run, which stops the run before a model call that could pass it, and cost per month, which holds the next run once reached or while a call of the month has no known cost.
 
 ### Voice
 
@@ -221,17 +224,17 @@ default aspect ratio, and the voice model with its default voice.
 
 ### Coding
 
-Coding lists the coding agents a bot can run on in place of a model. Each has a page with its account
-or API key, default model, effort, and **Full access**. Without full access, a coding agent asks before
-it runs a command or changes a file it may not change on its own; the request waits under **Activity**
-in the title bar.
+Coding lists the coding agents that a chat, a bot, a background task, or the assistant's channel can run
+on in place of a model. Each has a page with its account or API key, default model, effort, and **Full
+access**. Without full access, a coding agent asks before it runs a command or changes a file it may not
+change on its own; the request waits under **Activity** in the title bar.
 
-### Tasks
+### Background tasks
 
-Tasks lists the scheduled tasks of this workspace with their schedule, switch, and cost of the month.
-A badge marks a task that is paused after failures or held by its ceiling. The page also links to the
-default task model, the task tools, the run history, and **Reports**, where finished runs leave their
-results.
+Background tasks lists the tasks of this workspace with what starts them and their cost of the month.
+A badge marks a task that waits for your approval, failed its last run, or is held by its ceiling. The page
+also links to the default task model, the task tools, the run history, and **Reports**, where finished runs
+leave their results.
 
 The task form has:
 
@@ -247,7 +250,17 @@ The task form has:
 - ceilings on tokens per run and cost per month.
 
 A task's page runs or stops it, opens the form, shows its history, and deletes it after confirmation.
-The assistant can also create and change tasks in a chat.
+The assistant can also create and change tasks in a chat. A task it creates, or whose instructions, start,
+folder or tools it changes, waits until you choose **Approve** on its page.
+
+The **Background tasks** of the Home sidebar open the same tasks on a page of their own. It has settings the
+form leaves out: the other starts, such as a web page that changes or another task that ends, a coding agent
+in place of the model, a folder, skills, and MCP tools. They save as they change.
+
+### Agent white board
+
+The page lists the notes that the bots and the assistant leave for each other, with what each bot named on a
+note did with it, and deletes them.
 
 ## Brain
 
@@ -335,9 +348,9 @@ there yet. The page shows the address of your account.
 
 ### Channels
 
-A channel plugin connects the assistant to a chat app such as Telegram. Each channel has a switch, a
-status, and its settings. **Get a code** links a phone: send `/link` and the code from it within ten
-minutes. See [Channels](../CHANNELS.md).
+A channel plugin connects the assistant to a chat app such as Telegram. **Add** connects another account of
+the chat app to one of your bots. Each channel has a switch, a status, and its settings. **Get a code**
+links a phone: send `/link` and the code from it within ten minutes. See [Channels](../CHANNELS.md).
 
 ## Extensions
 
@@ -395,8 +408,6 @@ sign-in, connects a custom provider by URL, and lists the MCP services that plug
   are saved to the Library by default.
 - **Purge** and app deletion ask first with a native confirmation, where **Cancel** is the default.
 - Permissions **Reset** is immediate.
-- The command menu opens Cloud for its **Search providers**, **Agent runtime**, and **Scheduled tasks**
-  entries. Those settings are in Services and Tasks.
 - MCP Servers has no control to add a custom server or to remove a saved one.
 - A model selector shows no model as chosen when none is saved, or when the saved one is gone.
 - Pages with a **Save** action do not warn before navigation with unsaved changes.
