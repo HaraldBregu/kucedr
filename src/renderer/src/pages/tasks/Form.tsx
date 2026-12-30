@@ -145,8 +145,10 @@ export default function TaskForm({
 				const after = taskSettings(saved);
 				// A setting not sent from here that is another one now was changed elsewhere meanwhile.
 				const elsewhere = keys.some((key) => !changed.includes(key) && JSON.stringify(before[key]) !== JSON.stringify(after[key]));
-				if (!elsewhere) setStored(saved);
-				else if (!pending.current) show(saved);
+				if (!elsewhere) {
+					setStored(saved);
+					setTask((current) => ({ ...current, hook: saved.webhook?.token }));
+				} else if (!pending.current) show(saved);
 				return;
 			}
 			const made = await window.tasks.create({
