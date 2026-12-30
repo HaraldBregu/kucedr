@@ -18,8 +18,8 @@ import { useShown } from './useShown';
 // has work, keeps running while another chat is shown and when the window closes, and showing the chat again draws it from its
 // replay; one already running, such as work handed to the bot, is shown as it is.
 // Once the program exits, the pane is the user's shell until the program is started again. act runs the commands that are the
-// panes', false when one does not apply; a closable pane closes when its shell exits. bar: the pane has a bar over it, which
-// shows it alone when alone. paused: the user paused what its program works on, which goes on with onResume.
+// panes', false when one does not apply; a closable pane closes when its shell exits. several: it is not the only pane. bar: the
+// pane has a bar over it, which shows it alone when alone. paused: the user paused what its program works on, which goes on with onResume.
 export function Pane({
 	program,
 	cwd,
@@ -27,6 +27,7 @@ export function Pane({
 	first,
 	act,
 	closable,
+	several,
 	bar,
 	alone,
 	paused,
@@ -38,6 +39,7 @@ export function Pane({
 	readonly first?: (id: string) => { readonly folder?: string; readonly shell?: string } | undefined;
 	readonly act: (id: string, command: Command) => boolean;
 	readonly closable: boolean;
+	readonly several: boolean;
 	readonly bar: boolean;
 	readonly alone: boolean;
 	readonly paused?: boolean;
@@ -108,7 +110,7 @@ export function Pane({
 				onContextMenu={(event) => {
 					if (!live || !live.element.contains(event.target as Node)) return;
 					event.preventDefault();
-					menu(live, t, at(live, event.clientY), { several: bar || !program, closable });
+					menu(live, t, at(live, event.clientY), { several, closable });
 				}}
 				onDragOver={(event) => {
 					if (!event.dataTransfer.types.includes('Files')) return;
