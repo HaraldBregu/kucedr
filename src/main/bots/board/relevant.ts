@@ -5,6 +5,7 @@ import { getModelId, getProviderId } from '../../agent/agent_store';
 import { modelOutputLimit } from '../../agent/runner/run_model_output_limit';
 import { LlmModel } from '../../models/adapters/llm';
 import { getResolvedProvider } from '../../settings_store';
+import { withinWorkspace } from '../../workspaces/within';
 
 const answer = z.object({ take: z.boolean(), why: z.string().trim().min(1).max(500) });
 
@@ -12,8 +13,8 @@ const WAIT_MS = 60_000;
 
 // A bot named on a note decides, with one call to its own model and nothing else, whether the note is work for it. from: who posted it.
 export async function relevant(bot: Bot, note: BoardNote, from: string): Promise<z.infer<typeof answer>> {
-	const providerId = bot.model?.providerId ?? getProviderId();
-	const modelId = bot.model?.modelId ?? getModelId();
+	// A note picked up later comes from a timer, outside its workspace, whose model may differ from Personal's.
+	const { providerId, modelId } = withinWorkspace(note.workspace, () => ({ providerId: getProviderId(), modelId: getModelId(), ...bot.model }));
 	const provider = getResolvedProvider(providerId);
 	if (!providerId || !provider || !modelId) throw new Error('The bot has no model to decide with.');
 	const response = await new LlmModel().generate({
