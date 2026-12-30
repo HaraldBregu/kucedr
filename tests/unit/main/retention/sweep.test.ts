@@ -31,6 +31,20 @@ it('deletes only old chats that nobody works in or has paused or pinned', async 
 	expect(deleteSession.mock.calls).toEqual([['old']]);
 });
 
+it('takes the last use of a terminal chat for its age, and keeps one whose program tells of no turn', async () => {
+	const deleteSession = jest.fn(async (_id: string) => undefined);
+	const old = NOW - 31 * DAY;
+	const listSessions = () => [
+		chat('unused program', { program: 'claude', lastMessageAtMs: old, updatedAtMs: old }),
+		chat('running program', { program: 'claude', lastMessageAtMs: old, updatedAtMs: NOW - DAY }),
+		chat('program without turns', { program: 'opencode', updatedAtMs: old }),
+		chat('renamed chat', { lastMessageAtMs: old, updatedAtMs: NOW - DAY }),
+	];
+
+	expect(await sweepChats({ listSessions, deleteSession }, NOW)).toBe(2);
+	expect(deleteSession.mock.calls).toEqual([['unused program'], ['renamed chat']]);
+});
+
 it('deletes nothing when chats are kept for good', async () => {
 	jest.mocked(getChatRetention).mockReturnValueOnce(0);
 	const deleteSession = jest.fn();

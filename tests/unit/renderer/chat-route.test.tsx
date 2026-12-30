@@ -1,11 +1,12 @@
 import { act, render, screen } from '@testing-library/react';
 import { useEffect, useState } from 'react';
-import { MemoryRouter, useLocation, useNavigate, type NavigateFunction } from 'react-router-dom';
+import { HashRouter, useLocation, useNavigate, type NavigateFunction } from 'react-router-dom';
 import { useFreshChat } from '../../../src/renderer/src/chat/fresh';
 import { botPath, botPathSession, isChatPath } from '../../../src/renderer/src/chat/path';
 import { useChatRoute } from '../../../src/renderer/src/chat/route';
 import { ChatSessionContext } from '../../../src/renderer/src/contexts/chat-session';
 import { active } from '../../../src/renderer/src/spaces/active';
+import { flush } from './flush';
 
 let navigate: NavigateFunction;
 let fresh: () => void;
@@ -35,8 +36,14 @@ function Window() {
 }
 
 const shown = (): string | null => screen.getByTestId('shown').textContent;
-const go = (...to: unknown[]): Promise<void> => act(async () => void (navigate as (...to: unknown[]) => void)(...to));
-const open = (): void => void render(<MemoryRouter initialEntries={[{ pathname: '/home', key: crypto.randomUUID() }]}><Window /></MemoryRouter>);
+const go = async (...to: unknown[]): Promise<void> => {
+	await act(async () => void (navigate as (...to: unknown[]) => void)(...to));
+	await flush();
+};
+const open = (): void => {
+	window.history.replaceState({ key: crypto.randomUUID(), idx: 0, usr: null }, '', '#/home');
+	render(<HashRouter><Window /></HashRouter>);
+};
 
 afterEach(() => {
 	active.id = 'default';

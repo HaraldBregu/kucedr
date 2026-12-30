@@ -53,6 +53,8 @@ interface WorkspaceMarkdownEditorProps {
 	readonly ref?: React.Ref<Pick<CodeMirrorEditorHandle, 'find' | 'replace' | 'clearSearch'>>;
 }
 
+const blanks = (markdown: string): number => markdown.split('&nbsp;').length;
+
 export function WorkspaceMarkdownEditor({
 	toolbarTarget,
 	path,
@@ -154,7 +156,8 @@ export function WorkspaceMarkdownEditor({
 		content: separateImages(value),
 		contentType: 'markdown',
 		onCreate: ({ editor: created }) => {
-			if (markdownShape(separateImages(value)) !== markdownShape(separateImages(created.markdown!.serialize(linkAddresses(created.getJSON()))))) onLossy();
+			const written = created.markdown!.serialize(linkAddresses(created.getJSON()));
+			if (blanks(written) > blanks(value) || markdownShape(separateImages(value)) !== markdownShape(separateImages(written))) onLossy();
 		},
 		onUpdate: ({ editor: updatedEditor, transaction }) => {
 			if (transaction.docChanged && !transaction.getMeta(AI_DRAFT)) onChangeRef.current(() => updatedEditor.markdown!.serialize(linkAddresses(updatedEditor.getJSON())) + (value.endsWith('\n') ? '\n' : ''));

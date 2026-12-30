@@ -10,6 +10,7 @@ import { stopChannel } from '../../../../src/main/channels/stop';
 import { syncChannels } from '../../../../src/main/channels/sync';
 import { refreshPlugins } from '../../../../src/main/plugins/plugins_scan';
 import { pluginsStore } from '../../../../src/main/plugins/plugins_store';
+import { pluginWorkers } from '../../../../src/main/plugins/plugins_workers';
 import { channelManifest, installChannel } from './plugin';
 
 jest.mock('electron', () => ({
@@ -189,6 +190,21 @@ it('hears nothing more from a channel that was switched off and does not start i
 	expect(agent.run).not.toHaveBeenCalled();
 	expect(running.has('phone')).toBe(false);
 	expect(fork).toHaveBeenCalledTimes(2);
+});
+
+it('counts as running in the folder of its plugin until its script has ended', () => {
+	pluginWorkers.clear();
+	syncChannels(agent);
+	stopChannel('phone');
+	const [worker, ...others] = pluginWorkers;
+	expect(others).toEqual([]);
+	expect(worker!.folder).toBe(path.join(data, 'plugins', 'phone', 'channels'));
+	worker!.stop();
+	expect(scripts[0]!.kill).toHaveBeenCalledTimes(2);
+
+	scripts[0]!.emit('exit', 0);
+
+	expect(pluginWorkers.size).toBe(0);
 });
 
 it('starts a channel again when its plugin was updated and stops it when the plugin is gone', () => {

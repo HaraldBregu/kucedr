@@ -155,13 +155,18 @@ it('asks for the models of a provider with its own key, keeps the list and asks 
 	expect(readFileSync(path.join(data, 'cache', 'models', 'acme.json'), 'utf8')).not.toContain('acme-key');
 });
 
-it('leaves a provider alone for an hour after its list failed', async () => {
+it('leaves a provider alone for an hour after its list failed, unless it gets another key', async () => {
 	const ask = jest.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response('busy', { status: 503 }));
 	const now = jest.spyOn(Date, 'now').mockReturnValue(1_800_000_000_000);
 
 	await expect(app.call(ProviderChannels.listModels, 'acme')).rejects.toThrow('503');
 	await expect(app.call(ProviderChannels.listModels, 'acme')).resolves.toEqual([]);
 	expect(ask).toHaveBeenCalledTimes(1);
+	await app.call(ProviderChannels.set, { kind: 'models', id: 'acme', apiKey: 'other-key' });
+	await expect(app.call(ProviderChannels.listModels, 'acme')).rejects.toThrow('503');
+	expect(ask).toHaveBeenLastCalledWith('https://api.acme.example/v1/models', expect.objectContaining({ headers: { Authorization: 'Bearer other-key' } }));
+	await expect(app.call(ProviderChannels.listModels, 'acme')).resolves.toEqual([]);
+	expect(ask).toHaveBeenCalledTimes(2);
 	now.mockReturnValue(1_800_000_000_000 + 60 * 60 * 1000);
 	await expect(app.call(ProviderChannels.listModels, 'acme')).rejects.toThrow('503');
 	await expect(app.call(ProviderChannels.listModels, '../../settings/bots')).rejects.toThrow('identifier');

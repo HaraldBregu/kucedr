@@ -69,6 +69,7 @@ const cli = async (
 		child.stderr.on('data', read);
 		child.on('error', reject);
 		child.on('close', (code) => resolve({ code, output }));
+		child.stdin.on('error', () => undefined);
 		child.stdin.end(options.input ?? '');
 	});
 };

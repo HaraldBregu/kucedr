@@ -1,5 +1,6 @@
 import { executionScope } from '../../../../../src/main/agent/execution/scope';
 import { recordingOwners } from '../../../../../src/main/agent/recordings/store';
+import { mainWindows } from '../../../../../src/main/mains';
 import { BrowserWindow, desktopCapturer } from 'electron';
 import path from 'node:path';
 import os from 'node:os';
@@ -36,9 +37,9 @@ const sources = [
 beforeEach(() => {
 	jest.clearAllMocks();
 	jest.mocked(desktopCapturer.getSources).mockResolvedValue([{ id: 'screen:1', name: 'Screen 1' }] as never);
-	jest.mocked(BrowserWindow.getAllWindows).mockReturnValue([
-		{ webContents: { id: 1 }, getMediaSourceId: () => 'window:3' },
-	] as never);
+	const window = { webContents: { id: 1 }, getMediaSourceId: () => 'window:3' };
+	mainWindows.add(window as never);
+	jest.mocked(BrowserWindow.getAllWindows).mockReturnValue([window] as never);
 	for (const recorder of [microphone, camera, screen]) {
 		recordingOwners.delete(recorder as never);
 		recorder.start.mockImplementation(({ url }: { url: string }) => ({

@@ -2,6 +2,8 @@ import { execFileSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { ensureSession } from '../../../../src/main/agent/session/session_ensure_session';
+import { createSessionState } from '../../../../src/main/agent/session/session_module_state';
 import { pendingBots } from '../../../../src/main/agent/session/session_pending_bots';
 import { pendingWorktrees } from '../../../../src/main/agent/session/session_pending_worktrees';
 import { botStore } from '../../../../src/main/bots/store';
@@ -21,6 +23,7 @@ import { setSealed } from '../../../../src/main/workspaces/seal';
 import { withinWorkspace } from '../../../../src/main/workspaces/within';
 
 const CHAT = '11111111-1111-4111-8111-111111111111';
+const EVENTS = ['pre-commit', 'post-checkout', 'reference-transaction', 'post-index-change'];
 const environment = { ...process.env };
 let folder: string;
 let site: string;
@@ -223,6 +226,40 @@ describe('switching a folder to a branch', () => {
 		expect(branch()).toBe('idea');
 		expect(existsSync(path.join(folder, 'ran'))).toBe(false);
 	});
+
+	it('runs no hook that its config names, in the checkout or in a new worktree', async () => {
+		git('branch', 'idea');
+		for (const event of EVENTS) {
+			git('config', `hook.${event}.event`, event);
+			git('config', `hook.${event}.command`, `touch "${path.join(folder, 'ran')}"`);
+		}
+		await gitState(site);
+		await switchBranch(site, 'idea', []);
+		await branchTree(site, 'next');
+		expect(branch()).toBe('idea');
+		expect(existsSync(path.join(folder, 'ran'))).toBe(false);
+	});
+
+	it('is refused when its config loads another one only on some branch, whose hooks would run', async () => {
+		git('branch', 'idea');
+		git('config', 'includeIf.onbranch:idea.path', path.join(folder, 'more'));
+		for (const event of EVENTS) {
+			git('config', '--file', path.join(folder, 'more'), `hook.${event}.event`, event);
+			git('config', '--file', path.join(folder, 'more'), `hook.${event}.command`, `touch "${path.join(folder, 'ran')}"`);
+		}
+		await expect(branchTree(site, 'idea')).rejects.toThrow('condition');
+		await expect(switchBranch(site, 'idea', [])).rejects.toThrow('condition');
+		expect(branch()).toBe('main');
+		expect(existsSync(path.join(folder, 'ran'))).toBe(false);
+	});
+
+	it('takes no notice of such a condition in the settings of the user', async () => {
+		git('branch', 'idea');
+		writeFileSync(path.join(folder, 'gitconfig'), `[includeIf "gitdir:${folder}/"]\n\tpath = ${path.join(folder, 'more')}\n`);
+		writeFileSync(path.join(folder, 'more'), '[user]\n\tname = Grace\n');
+		await switchBranch(site, 'idea', []);
+		expect(branch()).toBe('idea');
+	});
 });
 
 describe('the worktree of a branch', () => {
@@ -317,6 +354,19 @@ describe('a chat in a worktree', () => {
 			keptTrees().set('trees', { [CHAT]: { folder: site } as never });
 			restoreTrees();
 			expect(pendingWorktrees.has(CHAT)).toBe(false);
+		});
+	});
+});
+
+describe('the worktree kept for a chat that was not sent yet', () => {
+	it('is forgotten once the first message is sent, and those of the other chats are kept', async () => {
+		const { id } = createWorkspace(site);
+		await withinWorkspace(id, async () => {
+			const sent = await startTree(CHAT, 'idea');
+			const open = await startTree(CHAT, 'other');
+			ensureSession(Object.assign(createSessionState(), { id: sent.sessionId, folderName: sent.sessionId, sessionsPath: currentWorkspace().sessions, workspace: id, category: 'main' }));
+			expect(Object.keys(keptTrees().get('trees'))).toEqual([open.sessionId]);
+			expect(treeWorkspace(sent.sessionId)?.files).toBe(path.join(folder, 'site-worktrees', 'idea'));
 		});
 	});
 });

@@ -168,6 +168,14 @@ describe('changing bots', () => {
 		expect(saved()[0]).not.toHaveProperty('voice');
 	});
 
+	it('changes and switches off a bot whose folder is gone', async () => {
+		const gone = path.join(folder, 'gone');
+		botStore().set('bots', [bot('one', { folder: gone })]);
+		await run({ action: 'update', name: 'one', properties: { description: 'New.', disabled: true } });
+		expect(saved()[0]).toMatchObject({ description: 'New.', disabled: true, folder: gone });
+		await expect(run({ action: 'update', name: 'one', properties: { folder: path.join(folder, 'nowhere') } })).rejects.toThrow('must be the absolute path of an existing folder');
+	});
+
 	it('changes none of them when one is wrong', async () => {
 		const before = saved();
 		for (const updates of [

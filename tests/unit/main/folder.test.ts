@@ -1,11 +1,14 @@
-import { mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { infoFile } from '../../../src/main/agent/session/session_info_file';
 import { pendingBots } from '../../../src/main/agent/session/session_pending_bots';
 import { announce } from '../../../src/main/announce';
 import { botStore } from '../../../src/main/bots/store';
+import { channelStore } from '../../../src/main/channels/store';
 import { sessionFolder } from '../../../src/main/folder';
 import { getTaskState, setTaskState } from '../../../src/main/tasks/tasks_store';
+import { resolveWorkspace } from '../../../src/main/workspaces/resolve';
 import { withinWorkspace } from '../../../src/main/workspaces/within';
 import { writeWorkspaces } from '../../../src/main/workspaces/write';
 import { AgentChannels } from '../../../src/shared/ipc_channels_definitions';
@@ -27,6 +30,7 @@ beforeEach(() => {
 
 afterEach(() => {
 	pendingBots.clear();
+	channelStore().set('channels', {});
 	process.env.KUCEDR_E2E_DATA_ROOT = root;
 	rmSync(folder, { recursive: true, force: true });
 });
@@ -56,6 +60,23 @@ it('is the own folder of a background task for its runs, or the one of its works
 	expect(withinWorkspace(SHOP, () => sessionFolder('run-2'))).toBe(at('shop'));
 	task({ workspaceId: SHOP });
 	expect(withinWorkspace(SHOP, () => sessionFolder('run-1'))).toBe(at('shop'));
+});
+
+it('is the folder of the workspace a chat from a chat app works in, not the one of the window', () => {
+	const phone = { enabled: true, links: {}, seen: [], chats: { [CHAT]: '1' }, workspace: SHOP };
+	const { sessions } = resolveWorkspace('default');
+	mkdirSync(path.dirname(infoFile(sessions, CHAT)), { recursive: true });
+	writeFileSync(infoFile(sessions, CHAT), JSON.stringify({ type: 'main', workspace: SHOP }));
+	channelStore().set('channels', { phone: { ...phone, session: CHAT } });
+	expect(sessionFolder(CHAT)).toBe(at('shop'));
+	channelStore().set('channels', { phone: { ...phone, session: CHAT, workspace: undefined } });
+	expect(withinWorkspace(SHOP, () => sessionFolder(CHAT))).toBe(at('data', 'workspace'));
+
+	channelStore().set('channels', { phone: { ...phone, session: 'another', workspace: undefined } });
+	expect(sessionFolder(CHAT)).toBe(at('shop'));
+	channelStore().set('channels', { phone: { ...phone, session: 'another' } });
+	rmSync(infoFile(sessions, CHAT));
+	expect(withinWorkspace(SHOP, () => sessionFolder(CHAT))).toBe(at('data', 'workspace'));
 });
 
 it('is none when the folder is not found', () => {

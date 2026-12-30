@@ -345,6 +345,21 @@ describe('a goal', () => {
 		expect(mockPrograms[1].close).toHaveBeenCalledTimes(1);
 	});
 
+	it('takes no correction while Codex only clears, pauses or tells it, but does while it is worked toward', async () => {
+		for (const [input, method, takes] of [['/goal clear', 'thread/goal/clear', false], ['/goal pause', 'thread/goal/set', false], ['/goal', 'thread/goal/get', false], ['/goal Ship it', 'thread/goal/set', true]] as const) {
+			mockPrograms = [];
+			let answer!: (value: unknown) => void;
+			mockAnswers[method] = () => new Promise((resolve) => (answer = resolve));
+			const { asked, done, steer, stop } = await begin({ input });
+			await until(() => asked(method).length === 1);
+			expect(steer('With tabs')).toBe(takes);
+			delete mockAnswers[method];
+			answer({ goal: { status: 'active', objective: 'Ship it' } });
+			stop.abort();
+			await done.catch(() => undefined);
+		}
+	});
+
 	it('is cleared or paused without a turn', async () => {
 		for (const [input, method] of [['/goal clear', 'thread/goal/clear'], ['/goal pause', 'thread/goal/set'], ['/goal', 'thread/goal/get']]) {
 			mockPrograms = [];

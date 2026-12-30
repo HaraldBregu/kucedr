@@ -227,6 +227,20 @@ it('does not send a later new chat the upload of one that got its id', async () 
 	expect(drafts()).toEqual({ home: [pasted] });
 });
 
+it.each(['', 'With this'])('does not stop the reply for files sent with %j, but tells that they wait for its end', async (input) => {
+	const hook = open('first');
+	await settle();
+	await act(() => hook.result.current.addLibrary([libraryFile]));
+	const handleSubmit = jest.fn().mockResolvedValue(true);
+	await act(() => hook.result.current.send({ isLoading: true, input, handleSubmit }));
+	expect(handleSubmit).not.toHaveBeenCalled();
+	expect(hook.result.current.error).toBeTruthy();
+	expect(names(hook)).toEqual(['notes.md']);
+	act(() => hook.result.current.remove(hook.result.current.attachments[0].id));
+	await act(() => hook.result.current.send({ isLoading: true, input, handleSubmit }));
+	expect(handleSubmit.mock.calls).toEqual([[]]);
+});
+
 it('gives the files of a refused message back to its chat, on screen only while that chat is open', async () => {
 	const hook = open('first');
 	readPromptFile.mockResolvedValue(new Uint8Array([1]));

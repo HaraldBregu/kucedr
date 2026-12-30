@@ -157,6 +157,8 @@ function agents() {
 		steer: jest.fn(async (..._args: unknown[]) => true),
 		respond: jest.fn((..._args: unknown[]) => true),
 		deleteSession: jest.fn(async () => true),
+		dropSession: jest.fn(async (_id: string) => false),
+		hasSession: jest.fn((_id: string) => true),
 		holds: jest.fn((_runId: string) => false),
 		endHeld: jest.fn(),
 	};
@@ -183,7 +185,7 @@ describe('starting a session', () => {
 		const { sessions, folder, turns, status } = agents();
 		const start = (more: object): Promise<unknown> => sessions.start('chat', { folder: folder('a'), task: 'one', ...more });
 		for (const wide of [os.homedir(), path.dirname(os.homedir()), path.parse(os.homedir()).root]) await expect(start({ folder: wide })).rejects.toThrow();
-		await expect(start({ model: 'gone' })).rejects.toThrow('Claude has no model gone');
+		await expect(start({ model: 'gone' })).rejects.toThrow('Claude does not offer the model gone. Pick another one.');
 		await expect(start({ name: 'pi' })).rejects.toThrow('No signed-in agent named pi');
 		expect(turns).toEqual([]);
 		expect(status()).toEqual({});
@@ -269,8 +271,11 @@ describe('what an agent asks', () => {
 		const { sessions, folder, turns, coder, status } = agents();
 		const asked = jest.fn();
 		sessions.onApproval = asked;
+		const rests: string[] = [];
+		sessions.waits.add(() => rests.push(...sessions.activity().approvals.map(({ requestId }) => requestId)));
 		const { session } = await sessions.start('chat', { folder: folder('a'), task: 'one', workspaceId: 'w' });
 		turns[0].tell(permission('q1', { command: 'rm -rf build' }));
+		expect(rests).toEqual(['q1']);
 		turns[0].tell(permission('q2', { command: ['git', 'push'] }));
 		expect(status()).toEqual({ one: 'waiting' });
 		expect(asked.mock.calls.map(([approval]) => approval.summary)).toEqual(['rm -rf build', 'git push']);
@@ -588,10 +593,10 @@ describe('a chat that runs on a coding agent', () => {
 		await settle();
 		await expect(sessions.message('chat-1', 'Use tabs')).resolves.toBe(true);
 		coder.steer.mockResolvedValueOnce(false);
-		await expect(sessions.message('chat-1', 'Use tabs')).rejects.toThrow('This turn is over.');
+		await expect(sessions.message('chat-1', 'Use tabs')).rejects.toThrow('This session cannot take a message now.');
 		turns[0].end();
 		await done;
-		await expect(sessions.message('chat-1', 'Use tabs')).rejects.toThrow('This turn is over.');
+		await expect(sessions.message('chat-1', 'Use tabs')).rejects.toThrow('This session cannot take a message now.');
 		await expect(sessions.resume('chat-1')).resolves.toBe(false);
 		expect(turns).toHaveLength(1);
 	});

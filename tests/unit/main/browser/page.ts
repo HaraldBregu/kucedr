@@ -84,7 +84,7 @@ export function openPage(url: string, html: string) {
 		chat: 'chat',
 		route: 'direct',
 		view: { webContents: contents },
-		host: { webContents: { send: sent } },
+		host: { isDestroyed: () => false, webContents: { send: sent } },
 		workspace: resolveWorkspace('default'),
 		blocked: [],
 		logs: [],

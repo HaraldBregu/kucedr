@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { openChat } from '../../../src/renderer/src/chat/open';
 import { PageContainer, Split } from '../../../src/renderer/src/components/app/base/page';
 import { ChatSessionContext } from '../../../src/renderer/src/contexts/chat-session';
 import { HomeSidebar } from '../../../src/renderer/src/pages/home/Sidebar';
@@ -566,7 +567,13 @@ describe('the chats of a workspace', () => {
 	const work = { categories: [{ id: 'work', name: 'Work' }], assignments: { two: 'work' }, collapsed: [] };
 	let made = 0;
 
+	let place: ReturnType<typeof useLocation>;
+	const Place = (): null => {
+		place = useLocation();
+		return null;
+	};
 	const show = async (sessionId = 'one') => {
+		openChat.id = sessionId;
 		const view = render(
 			<MemoryRouter>
 				<SpacesContext.Provider value={{ current: 'default', workspaces: spaces as never, select }}>
@@ -574,6 +581,7 @@ describe('the chats of a workspace', () => {
 						<PageContainer>
 							<HomeSidebar refreshKey="initial" openExtension={null} />
 						</PageContainer>
+						<Place />
 					</ChatSessionContext.Provider>
 				</SpacesContext.Provider>
 			</MemoryRouter>
@@ -720,6 +728,46 @@ describe('the chats of a workspace', () => {
 		expect(setSessionId).toHaveBeenCalledWith(expect.stringMatching(/^made-/));
 	});
 
+	it.each(['archive', 'workspace:shop'])('leave the user where they went while one that still answers was being put away with %s', async (action) => {
+		let done = (): void => undefined;
+		const put = new Promise<void>((resolve) => (done = resolve));
+		calls.archiveSession.mockReturnValue(put);
+		calls.moveSession.mockReturnValue(put);
+		confirmSwitch.mockResolvedValue(true);
+		await show();
+		await choose(chat('one'), action);
+		openChat.id = 'two';
+		done();
+		await gone('one');
+		expect(setSessionId).not.toHaveBeenCalled();
+		openChat.id = 'three';
+		await choose(chat('three'), action);
+		await gone('three');
+		expect(setSessionId).toHaveBeenCalledWith(expect.stringMatching(/^made-/));
+	});
+
+	it('leave the background tasks beside them, listed in the narrow sidebar and stopped together also while folded', async () => {
+		const daily = { id: 'daily', name: 'Daily news', running: true, status: 'running', sessions: [] };
+		const status = jest.fn().mockResolvedValue([]);
+		const stop = jest.fn().mockResolvedValue(true);
+		Object.assign(window.tasks, { status, stop });
+		calls.getCategories.mockResolvedValue({ ...work, collapsed: ['tasks'] });
+		await show();
+		await flush();
+		status.mockClear().mockResolvedValue([daily, { ...daily, id: 'weekly', running: false }]);
+		const tasks = (): HTMLElement => screen.getByRole('button', { name: 'navigationBar.backgroundTasks' });
+		expect(tasks()).toHaveAttribute('aria-expanded', 'false');
+		await choose(tasks());
+		const [menu] = showContextMenu.mock.calls[0];
+		const all = menu.find(({ label }: { label?: string }) => label === 'settings.cron.stopAll');
+		expect(all).toMatchObject({ enabled: true });
+		await choose(tasks(), all.id);
+		expect(stop.mock.calls).toEqual([['daily']]);
+		status.mockClear();
+		fireEvent.keyDown(window, { key: 'b', ctrlKey: true });
+		await waitFor(() => expect(status).toHaveBeenCalled());
+	});
+
 	it('stay with the reason when they could not be moved', async () => {
 		confirmSwitch.mockResolvedValue(true);
 		calls.moveSession.mockRejectedValue(new Error('busy'));
@@ -849,6 +897,7 @@ describe('the chats of a workspace', () => {
 		fireEvent.click(far);
 		await waitFor(() => expect(select).toHaveBeenCalledWith('shop'));
 		expect(localStorage.getItem('chat-session-id@shop')).toBe('far');
+		expect(place).toMatchObject({ pathname: '/home', state: { workspace: 'shop' } });
 		expect(calls.categorizeSession.mock.calls.map(([id]) => id)).not.toContain('far');
 		expect(setSessionId).not.toHaveBeenCalled();
 	});

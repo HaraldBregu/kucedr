@@ -1,4 +1,4 @@
-import { mkdtemp, mkdir, realpath, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import type { RagConfiguration } from '../../../../src/shared/rag_types';
@@ -30,13 +30,11 @@ jest.mock('../../../../src/main/agent/knowledge/rag/scan', () => ({
 }));
 
 import { indexRag } from '../../../../src/main/agent/knowledge/rag/rag_index';
+import { runRagIndexing } from '../../../../src/main/agent/knowledge/rag/run';
+import { getRagStatus } from '../../../../src/main/agent/knowledge/rag/status';
 import { knowledgeTool } from '../../../../src/main/agent/tools/knowledge/knowledge';
 
-it('indexes local files and serves evidence through Knowledge across persisted generations', async () => {
-	const root = await realpath(await mkdtemp(path.join(os.tmpdir(), 'kucedr-knowledge-pipeline-')));
-	const sources = path.join(root, 'sources');
-	const previousRoot = process.env.KUCEDR_E2E_DATA_ROOT;
-	process.env.KUCEDR_E2E_DATA_ROOT = root;
+function configure(folders: string[]): void {
 	const configuration: RagConfiguration = {
 		enabled: true,
 		indexName: 'fixture',
@@ -51,13 +49,13 @@ it('indexes local files and serves evidence through Knowledge across persisted g
 			recipient: 'fixture-recipient',
 		},
 		mirrorConsent: null,
-		folders: [sources],
+		folders,
 		scheduleEnabled: false,
 		cronExpression: '0 3 * * *',
 	};
 	getRagConfiguration.mockImplementation(() => ({
 		...configuration,
-		folders: [...configuration.folders],
+		folders: [...folders],
 	}));
 	embed.mockImplementation(async (input) => ({
 		providerId: input.providerId,
@@ -67,6 +65,14 @@ it('indexes local files and serves evidence through Knowledge across persisted g
 			text.toLowerCase().includes('refund') ? [1, 0] : [0, 1]
 		),
 	}));
+}
+
+it('indexes local files and serves evidence through Knowledge across persisted generations', async () => {
+	const root = await realpath(await mkdtemp(path.join(os.tmpdir(), 'kucedr-knowledge-pipeline-')));
+	const sources = path.join(root, 'sources');
+	const previousRoot = process.env.KUCEDR_E2E_DATA_ROOT;
+	process.env.KUCEDR_E2E_DATA_ROOT = root;
+	configure([sources]);
 	try {
 		await mkdir(sources);
 		await writeFile(
@@ -106,6 +112,30 @@ it('indexes local files and serves evidence through Knowledge across persisted g
 			JSON.parse((await knowledgeTool.run({ query: 'refund policy' })) as string)
 		).toMatchObject({ abstain: true, results: [] });
 		expect(embed).toHaveBeenCalledTimes(requests);
+	} finally {
+		if (previousRoot === undefined) delete process.env.KUCEDR_E2E_DATA_ROOT;
+		else process.env.KUCEDR_E2E_DATA_ROOT = previousRoot;
+		await rm(root, { recursive: true, force: true });
+	}
+});
+
+it('counts what two folders of the same name gave apart', async () => {
+	const root = await realpath(await mkdtemp(path.join(os.tmpdir(), 'kucedr-knowledge-names-')));
+	const previousRoot = process.env.KUCEDR_E2E_DATA_ROOT;
+	process.env.KUCEDR_E2E_DATA_ROOT = root;
+	const [mine, theirs] = ['mine', 'theirs'].map((name) => path.join(root, name, 'docs'));
+	configure([mine, theirs]);
+	try {
+		for (const file of [path.join(mine, 'same.md'), path.join(mine, 'other.md'), path.join(theirs, 'same.md')]) {
+			await mkdir(path.dirname(file), { recursive: true });
+			await writeFile(file, `Written in ${file}.`);
+		}
+		await symlink(path.join(mine, 'other.md'), path.join(theirs, 'link.md'));
+		await runRagIndexing();
+		expect(getRagStatus().sources).toMatchObject([
+			{ folder: mine, files: 2, chunks: 2, error: null },
+			{ folder: theirs, files: 1, chunks: 1, error: expect.stringContaining('1') },
+		]);
 	} finally {
 		if (previousRoot === undefined) delete process.env.KUCEDR_E2E_DATA_ROOT;
 		else process.env.KUCEDR_E2E_DATA_ROOT = previousRoot;

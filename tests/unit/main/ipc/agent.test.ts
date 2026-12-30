@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { BrowserWindow, dialog, ipcMain, shell } from 'electron';
+import { BrowserWindow, dialog, ipcMain, shell, webContents } from 'electron';
 import { AgentIpc, normalizeAgentSendRuntimeOptions } from '../../../../src/main/ipc/agent';
 import { AgentChannels } from '../../../../src/shared/ipc_channels_definitions';
 import type { Agent } from '../../../../src/main/agent/agent';
@@ -20,12 +20,14 @@ import * as ragCancel from '../../../../src/main/agent/knowledge/rag/cancel';
 import * as ragDisclosure from '../../../../src/main/agent/knowledge/rag/disclosure';
 
 import { getHarness, getModelId, getProviderId, getToolConfiguration, getToolProfile, setDefaultModel, setHarness } from '../../../../src/main/agent/agent_store';
+import { pendingWorktrees } from '../../../../src/main/agent/session/session_pending_worktrees';
 import { delegatedSessions } from '../../../../src/main/agent/session/session_delegated';
 import { pendingBots } from '../../../../src/main/agent/session/session_pending_bots';
 import { pickFile } from '../../../../src/main/attachments/pick';
 import { createBot } from '../../../../src/main/bots/create';
 import { botStore } from '../../../../src/main/bots/store';
 import { channelRecord } from '../../../../src/main/channels/record';
+import { keptTrees } from '../../../../src/main/git/kept';
 import { currentWorkspace } from '../../../../src/main/workspaces/current';
 import { resolveWorkspace } from '../../../../src/main/workspaces/resolve';
 import { writeWorkspaces } from '../../../../src/main/workspaces/write';
@@ -565,6 +567,12 @@ describe('the agent channels', () => {
 		expect(agent.deleteSession).not.toHaveBeenCalled();
 	});
 
+	it('keep the indentation of the first of several lines in a message that is changed', async () => {
+		await call(AgentChannels.editUserMessage, SESSION, 0, '\n    if (open)\n        close();\n');
+		expect(agent.editUserMessage).toHaveBeenCalledWith(SESSION, 0, '    if (open)\n        close();');
+		await expect(call(AgentChannels.editUserMessage, SESSION, 0, ' \n ')).rejects.toThrow('Invalid user message content.');
+	});
+
 	it('clear a chat together with what is kept of it outside its own folder', async () => {
 		const transcript = path.join(data, 'memory', `${SESSION}.md`);
 		fs.mkdirSync(path.dirname(transcript), { recursive: true });
@@ -635,6 +643,20 @@ describe('the agent channels', () => {
 			delegatedSessions.delete(chat);
 		});
 
+		it('refuse one written to a bot in a chat that is no longer the one of that bot, and hand it to no one', async () => {
+			const chat = botChat();
+			const [bot] = botStore().get('bots');
+			await call(AgentChannels.send, 'Hi', { sessionId: chat, bot: bot.id });
+			expect(team.send).toHaveBeenCalledTimes(1);
+			expect(team.send.mock.calls[0][2]).not.toHaveProperty('bot');
+			for (const [sessionId, to] of [[randomUUID(), bot.id], [chat, randomUUID()]])
+				await expect(call(AgentChannels.send, 'For Adam only', { sessionId, bot: to })).rejects.toThrow('This chat or its bot was deleted.');
+			botStore().set('bots', []);
+			await expect(call(AgentChannels.send, 'For Adam only', { sessionId: chat, bot: bot.id })).rejects.toThrow('This chat or its bot was deleted.');
+			expect(team.send).toHaveBeenCalledTimes(1);
+			expect(agent.send).not.toHaveBeenCalled();
+		});
+
 		it('wait for the turn a bot went on with while the app was closed', async () => {
 			const chat = botChat();
 			let restore = (): void => undefined;
@@ -666,6 +688,8 @@ describe('the agent channels', () => {
 			agent.cancelFollowUp.mockReturnValue(false);
 			expect(await call(AgentChannels.cancelFollowUp, 'run', 'f')).toBe(false);
 			expect(agent.cancelFollowUp).toHaveBeenCalledWith('run', 'f', 7);
+			await call(AgentChannels.followUp, 'run', { id: 'g', text: '\n\tif (open)\n\t\tclose();\n' });
+			expect(agent.followUp).toHaveBeenLastCalledWith('run', { id: 'g', text: '\tif (open)\n\t\tclose();' }, 7);
 			agent.has.mockReturnValue(false);
 			team.has.mockReturnValue(false);
 			expect(await call(AgentChannels.cancel, 'gone')).toBe(false);
@@ -770,6 +794,43 @@ describe('the agent channels', () => {
 		expect(fs.readFileSync(path.join(data, 'project', 'todo.md'), 'utf8')).toBe('new');
 	});
 
+	it('act on the very file or folder whose name ends with a space', async () => {
+		const folder = path.join(data, 'workspace', 'spaces');
+		const names = (inner = ''): string[] => fs.readdirSync(path.join(folder, inner)).sort();
+		for (const name of ['notes', 'notes ']) fs.mkdirSync(path.join(folder, name), { recursive: true });
+		for (const name of ['a.md', 'a.md ']) fs.writeFileSync(path.join(folder, name), name);
+
+		expect(await call(AgentChannels.readWorkspaceFile, 'spaces/a.md ')).toBe('a.md ');
+		await call(AgentChannels.writeWorkspaceFile, 'spaces/a.md ', 'new');
+		expect(fs.readFileSync(path.join(folder, 'a.md'), 'utf8')).toBe('a.md');
+		expect(await call(AgentChannels.createWorkspaceFile, 'spaces/notes ', 'b.md')).toBe('spaces/notes /b.md');
+		expect(await call(AgentChannels.moveWorkspaceEntry, 'spaces/a.md ', 'spaces/notes ')).toBe('spaces/notes /a.md ');
+		expect([names('notes'), names('notes ')]).toEqual([[], ['a.md ', 'b.md']]);
+		fs.writeFileSync(path.join(folder, 'a.md '), 'old');
+		await call(AgentChannels.renameWorkspaceEntry, 'spaces/a.md ', 'c.md');
+		expect(names()).toEqual(['a.md', 'c.md', 'notes', 'notes ']);
+		fs.writeFileSync(path.join(folder, 'c.md '), 'old');
+		await call(AgentChannels.deleteWorkspaceFile, 'spaces/c.md ');
+		await call(AgentChannels.deleteWorkspaceDirectory, 'spaces/notes ');
+		expect(names()).toEqual(['a.md', 'c.md', 'notes']);
+		await expect(call(AgentChannels.readWorkspaceFile, '')).rejects.toThrow('Invalid workspace file path.');
+		fs.rmSync(folder, { recursive: true });
+	});
+
+	it('tell of a change in the workspace with forward slashes also where the system uses others, and not of one in .git', async () => {
+		const watcher = { on: jest.fn(), close: jest.fn() };
+		const watch = jest.spyOn(fs, 'watch').mockReturnValue(Object.assign(watcher, { on: () => watcher }) as never);
+		const page = { ...sender, isDestroyed: () => false, send: jest.fn() };
+		(webContents.getAllWebContents as jest.Mock).mockReturnValueOnce([page]);
+		(BrowserWindow.fromWebContents as jest.Mock).mockImplementation((contents) => ({ id: 7, webContents: contents }));
+		await call(AgentChannels.listWorkspaceFiles);
+		const changed = watch.mock.calls[0].at(-1) as unknown as (type: string, file: string) => void;
+		jest.replaceProperty(path, 'sep', '\\' as never);
+		changed('rename', '.git\\index');
+		changed('rename', 'notes\\deep\\idea.md');
+		expect(page.send.mock.calls).toEqual([[AgentChannels.workspaceChanged, { type: 'rename', path: 'notes/deep/idea.md' }]]);
+	});
+
 	it('save what was typed last as a page closes, after what is still being written and not over a file changed since', async () => {
 		const file = path.join(data, 'project', 'todo.md');
 		const listener = (ipcMain.on as jest.Mock).mock.calls.filter(([name]) => name === AgentChannels.leaveWorkspaceFile).at(-1)[1];
@@ -793,6 +854,17 @@ describe('the agent channels', () => {
 		inApp = 'somebodys-app';
 		expect(await leave(own, 'todo.md', 'mine', 'typed last', PROJECT)).toBe(false);
 		expect(fs.readFileSync(file, 'utf8')).toBe('typed last');
+	});
+
+	it('go on in the worktree of a chat that was not sent before the app was closed', () => {
+		const [kept, broken] = [randomUUID(), randomUUID()];
+		const tree = { folder: path.join(data, 'site-worktrees', 'idea'), git: path.join(data, 'site', '.git') };
+		keptTrees().set('trees', { [kept]: tree, [broken]: { folder: 5 } as never });
+		new AgentIpc().register({ logger: { info: jest.fn() }, bots: team, chats: {}, windows: {}, apps: {} } as never, {} as never);
+		expect(pendingWorktrees.get(kept)).toEqual(tree);
+		expect(pendingWorktrees.has(broken)).toBe(false);
+		pendingWorktrees.clear();
+		keptTrees().set('trees', {});
 	});
 
 	it('switch the branch of the folder of a chat, but not under a terminal at work in it', async () => {

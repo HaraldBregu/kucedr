@@ -7,7 +7,7 @@
 		},
 		"tooling": {
 			"react-refresh/only-export-components": 85,
-			"@typescript-eslint/no-require-imports": 45
+			"@typescript-eslint/no-require-imports": 41
 		}
 	}
 }

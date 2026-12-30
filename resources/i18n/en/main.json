@@ -5468,6 +5468,7 @@
 		"botDescriptionRule": "What the bot does must be at most 20,000 characters.",
 		"branchBusy": "A chat, bot or task is working in this folder. Switch the branch once it is done, or open the branch in a new chat.",
 		"gitFilters": "This repository changes its files with filters of its own, such as git-crypt, which Kucedr does not run. Do this in a terminal.",
+		"gitIncludes": "This repository's own settings load more settings only under a condition, such as on one branch, and those could run programs. Do this in a terminal.",
 		"gitPrograms": "This repository sets {{setting}}, which can run a program of its choice, so Kucedr does not use it. Do this in a terminal.",
 		"gitLfs": "This repository uses Git LFS, whose files Kucedr does not upload. Push it in a terminal.",
 		"gitOffline": "This workspace does not go online, so it cannot pull or push.",

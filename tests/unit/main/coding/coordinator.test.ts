@@ -1,4 +1,4 @@
-import { realpathSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, realpathSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 
@@ -17,6 +17,7 @@ const recordUse = jest.fn();
 jest.mock('../../../../src/main/agent/permissions/record', () => ({ recordUse: (...args: unknown[]) => recordUse(...args) }));
 jest.mock('../../../../src/main/shield/secrets', () => ({ storedSecrets: () => ['sk-stored-key'] }));
 
+import { CodingSessions } from '../../../../src/main/coding/background';
 import { Coding } from '../../../../src/main/coding/coding';
 import { CoderSessions } from '../../../../src/main/coding/sessions';
 import type { CodingSettings, CodingResponseEvent } from '../../../../src/shared/coding_types';
@@ -25,6 +26,8 @@ import type { CodingProjectStore } from '../../../../src/main/coding/projects';
 import type { CodingStore } from '../../../../src/main/coding/store';
 import type { AgentsDaemon } from '../../../../src/main/daemon/client';
 import { userDataLocation } from '../../../../src/main/shared/user_data_location';
+import { VaultError } from '../../../../src/main/vault/error';
+import * as sealed from '../../../../src/main/vault/read';
 import { workspaceScope } from '../../../../src/main/workspaces/scope';
 
 const settings: CodingSettings = {
@@ -514,4 +517,74 @@ it('deletes a session also when the agent cannot delete its own copy, and none t
 	warn.mockRestore();
 	expect(f.sessions.read(id)).toBeUndefined();
 	await expect(f.coding.deleteSession('project', id)).resolves.toBe(false);
+});
+
+describe('a chat whose session was damaged on disk', () => {
+	const CHAT = '55555555-5555-4555-8555-555555555555';
+	const chat = async () => {
+		const own = jest.fn(async () => undefined);
+		const made: (string | undefined)[] = [];
+		const f = fixture(
+			async (_, context) => {
+				made.push(context.nativeSessionId);
+				await context.saveSession(`native-${made.length}`);
+				return 'Done.';
+			},
+			undefined,
+			own
+		);
+		jest.spyOn(f.coding, 'signedInHarnesses').mockReturnValue([{ id: 'codex', type: 'codex', name: 'Codex' }] as never);
+		const list = path.join(f.directory, 'saved', 'activity.json');
+		const record = path.join(f.directory, 'coder', 'workspaces', 'project', 'sessions', `${CHAT}.json`);
+		const open = (): CodingSessions => new CodingSessions(f.coding, list);
+		const ask = (sessions: CodingSessions, task: string) =>
+			sessions.turn({ id: CHAT, name: 'codex', workspaceId: 'w', folder: f.project.directory, task }, { text: jest.fn() }, new AbortController().signal);
+		const sessions = open();
+		await expect(ask(sessions, 'One')).resolves.toMatchObject({ status: 'idle', text: 'Done.' });
+		return { ...f, own, made, list, record, open, ask, sessions };
+	};
+	const warned = jest.spyOn(console, 'warn');
+	beforeEach(() => warned.mockImplementation(() => undefined));
+	afterAll(() => warned.mockRestore());
+
+	it('goes on in a new session, and can be cleared', async () => {
+		const { ask, sessions, record, made } = await chat();
+		writeFileSync(record, '{"id":');
+		await expect(ask(sessions, 'Two')).resolves.toMatchObject({ status: 'idle', text: 'Done.' });
+		expect(made).toEqual([undefined, undefined]);
+		expect(JSON.parse(readFileSync(record, 'utf8'))).toMatchObject({ id: CHAT, nativeSessionId: 'native-2' });
+		await expect(ask(sessions, 'Three')).resolves.toMatchObject({ status: 'idle' });
+		expect(made[2]).toBe('native-2');
+
+		writeFileSync(record, '');
+		await expect(sessions.remove(CHAT)).resolves.toBe(true);
+		expect(existsSync(record)).toBe(false);
+	});
+
+	it('goes on in a new session, and can be cleared, when only the list of sessions was lost', async () => {
+		const { ask, open, list, record, own, made } = await chat();
+		rmSync(list);
+		const second = open();
+		await expect(ask(second, 'Two')).resolves.toMatchObject({ status: 'idle', text: 'Done.' });
+		expect(own.mock.calls).toEqual([['native-1']]);
+		expect(made).toEqual([undefined, undefined]);
+
+		rmSync(list);
+		await expect(open().remove(CHAT)).resolves.toBe(true);
+		expect(own).toHaveBeenLastCalledWith('native-2');
+		expect(existsSync(record)).toBe(false);
+	});
+
+	it('is left alone while its record cannot be read for want of the key', async () => {
+		const { ask, sessions, record, made } = await chat();
+		const kept = readFileSync(record, 'utf8');
+		const read = jest.spyOn(sealed, 'readSealed').mockImplementation(() => {
+			throw new VaultError();
+		});
+		await expect(ask(sessions, 'Two')).rejects.toThrow();
+		read.mockRestore();
+		expect(readFileSync(record, 'utf8')).toBe(kept);
+		await expect(ask(sessions, 'Two')).resolves.toMatchObject({ status: 'idle' });
+		expect(made).toEqual([undefined, 'native-1']);
+	});
 });

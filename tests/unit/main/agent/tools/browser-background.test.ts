@@ -28,6 +28,7 @@ function browserContext() {
 		page,
 		pages: jest.fn(() => []),
 		newPage: jest.fn(async () => { events.emit('page', page); return page; }),
+		browser: () => ({ newBrowserCDPSession: async () => Object.assign(new EventEmitter(), { send: async () => undefined }) }),
 		setDefaultTimeout: jest.fn(),
 		route: jest.fn(async () => undefined),
 		routeWebSocket: jest.fn(async () => undefined),
@@ -73,6 +74,25 @@ it('isolates background browsers from one another', async () => {
 	} finally {
 		await first.close();
 		await second.close();
+	}
+});
+
+it('lets go of the mouse outside the page when a drag finds no target', async () => {
+	const browser = createBackgroundBrowser();
+	const context = browserContext();
+	const moves: unknown[] = [];
+	const mouse = { move: async (...at: number[]) => void moves.push(at), up: async () => void moves.push('up') };
+	const dragTo = async (): Promise<void> => {
+		throw new Error('The target is gone.');
+	};
+	Object.assign(context.page, { mouse, locator: () => ({ dragTo }) });
+	launchPersistentContext.mockResolvedValue(context);
+	try {
+		await browser.tool.run({ action: 'open', url: 'https://first.example/' });
+		await expect(browser.tool.run({ action: 'act', kind: 'drag', startRef: 'e1', endRef: 'e2' })).rejects.toThrow('The target is gone.');
+		expect(moves).toEqual([[-1, -1], 'up']);
+	} finally {
+		await browser.close();
 	}
 });
 

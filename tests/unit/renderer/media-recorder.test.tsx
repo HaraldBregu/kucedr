@@ -80,7 +80,7 @@ describe('useMediaRecorderTest', () => {
 		});
 		expect(result.current.state).toBe('starting');
 		expect(getUserMedia).toHaveBeenCalledTimes(1);
-		expect(getUserMedia).toHaveBeenCalledWith({ audio: { deviceId: { exact: 'usb-microphone' } } });
+		expect(getUserMedia).toHaveBeenCalledWith({ audio: { deviceId: 'usb-microphone' } });
 
 		await act(async () => {
 			resolveStream(stream);
@@ -134,7 +134,7 @@ describe('useMediaRecorderTest', () => {
 
 		expect(getUserMedia).toHaveBeenCalledWith({
 			audio: {
-				deviceId: { exact: 'usb-microphone' },
+				deviceId: 'usb-microphone',
 				echoCancellation: true,
 				noiseSuppression: true,
 			},

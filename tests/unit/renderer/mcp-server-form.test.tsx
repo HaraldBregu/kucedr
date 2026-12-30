@@ -5,6 +5,7 @@ import { initReactI18next } from 'react-i18next';
 import en from '../../../resources/i18n/en/main.json';
 import { McpServerForm } from '../../../src/renderer/src/pages/settings/pages/mcp/components/McpServerForm';
 import type { McpData } from '../../../src/shared/mcp_types';
+import { routed } from './routed';
 
 const onSubmit = jest.fn();
 const local = {
@@ -26,6 +27,11 @@ const remote = {
 } as McpData;
 const sent = (): McpData & Record<string, unknown> => onSubmit.mock.lastCall[1];
 const saved = (): Promise<void> => waitFor(() => expect(onSubmit).toHaveBeenCalled());
+const showLocal = (): ReturnType<typeof routed>['router'] => {
+	const { router, view } = routed('/settings/mcp/files', <McpServerForm initial={{ id: 'files', entry: local }} onSubmit={onSubmit} />);
+	render(view);
+	return router;
+};
 
 beforeAll(async () => {
 	Object.defineProperty(window, 'PointerEvent', { configurable: true, value: MouseEvent });
@@ -56,7 +62,7 @@ describe('a local server', () => {
 	});
 
 	it('keeps an argument with a space, its saved values and its switch when only its name changes', async () => {
-		render(<McpServerForm initial={{ id: 'files', entry: local }} onSubmit={onSubmit} />);
+		showLocal();
 		fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'My files' } });
 		await saved();
 		expect(sent()).toMatchObject({ name: 'My files', args: ['server.mjs', '/My Documents'], env: { API_KEY: '', MODE: 'fast' }, enabled: false, created_at: '2026-12-01T00:00:00.000Z' });
@@ -65,7 +71,7 @@ describe('a local server', () => {
 
 	it('asks before a changed command clears its saved values, and goes back when left', async () => {
 		const user = userEvent.setup();
-		render(<McpServerForm initial={{ id: 'files', entry: local }} onSubmit={onSubmit} />);
+		showLocal();
 		await user.clear(screen.getByLabelText('Command'));
 		await user.type(screen.getByLabelText('Command'), 'bun');
 		await user.click(document.body);
@@ -83,7 +89,7 @@ describe('a local server', () => {
 
 	it('asks nothing once the hidden value is typed again', async () => {
 		const user = userEvent.setup();
-		render(<McpServerForm initial={{ id: 'files', entry: local }} onSubmit={onSubmit} />);
+		showLocal();
 		await user.type(screen.getAllByLabelText('Value')[0], 'new-key');
 		await user.clear(screen.getByLabelText('Command'));
 		await user.type(screen.getByLabelText('Command'), 'bun');
@@ -93,9 +99,45 @@ describe('a local server', () => {
 		expect(sent()).toMatchObject({ command: 'bun', env: { API_KEY: 'new-key', MODE: 'fast' } });
 	});
 
+	it('asks about its saved values before the page closes on a command still being typed, and stores the change then', async () => {
+		const user = userEvent.setup();
+		const router = showLocal();
+		await user.clear(screen.getByLabelText('Command'));
+		await user.type(screen.getByLabelText('Command'), 'bun');
+		await act(() => router.navigate('/home'));
+		const dialog = await screen.findByRole('dialog', { name: 'Clear the saved environment values?' });
+		expect(screen.queryByText('Elsewhere')).not.toBeInTheDocument();
+		expect(onSubmit).not.toHaveBeenCalled();
+		await user.click(within(dialog).getByRole('button', { name: 'Save and clear' }));
+		expect(await screen.findByText('Elsewhere')).toBeInTheDocument();
+		expect(onSubmit).toHaveBeenCalledTimes(1);
+		expect(sent()).toMatchObject({ command: 'bun', env: { API_KEY: '', MODE: 'fast' } });
+	});
+
+	it('keeps its command and its saved values when that question is left, and lets the page close', async () => {
+		const user = userEvent.setup();
+		const router = showLocal();
+		await user.clear(screen.getByLabelText('Command'));
+		await user.type(screen.getByLabelText('Command'), 'bun');
+		await act(() => router.navigate('/home'));
+		await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Cancel' }));
+		expect(await screen.findByText('Elsewhere')).toBeInTheDocument();
+		expect(onSubmit.mock.calls.filter(([, entry]) => entry.command !== 'node')).toEqual([]);
+	});
+
+	it('lets the page close without a question when the change clears nothing, and stores it', async () => {
+		const router = showLocal();
+		fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'My files' } });
+		await act(() => router.navigate('/home'));
+		expect(screen.getByText('Elsewhere')).toBeInTheDocument();
+		expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+		expect(onSubmit).toHaveBeenCalledTimes(1);
+		expect(sent()).toMatchObject({ name: 'My files', command: 'node' });
+	});
+
 	it('removes one variable and keeps the others', async () => {
 		const user = userEvent.setup();
-		render(<McpServerForm initial={{ id: 'files', entry: local }} onSubmit={onSubmit} />);
+		showLocal();
 		await user.click(screen.getByRole('button', { name: 'Remove API_KEY variable' }));
 		await saved();
 		expect(sent().env).toEqual({ MODE: 'fast' });

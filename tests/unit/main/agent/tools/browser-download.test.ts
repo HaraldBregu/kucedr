@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -19,6 +19,7 @@ jest.mock('electron', () => {
 });
 
 jest.mock('../../../../../src/main/browser/tor', () => ({ findTor: async () => '127.0.0.1:9050' }));
+jest.mock('../../../../../src/main/agent/knowledge/rag/rag_schedule', () => ({ rescheduleRagIndexing: jest.fn(), unscheduleRagIndexing: jest.fn() }));
 
 import type { BrowserRoute } from '../../../../../src/shared/browser';
 import { closeTab } from '../../../../../src/main/agent/tools/web/browser/close';
@@ -27,7 +28,11 @@ import { holdDownload } from '../../../../../src/main/agent/tools/web/browser/ho
 import { paneDownloads, paneTabs, type BrowserTab } from '../../../../../src/main/agent/tools/web/browser/pane';
 import { answerDownload } from '../../../../../src/main/agent/tools/web/browser/release';
 import { tabs } from '../../../../../src/main/agent/tools/web/browser/tabs';
-import { flush, type Contents } from '../../browser/pane';
+import { removeWorkspace } from '../../../../../src/main/workspaces/remove';
+import { setSealed } from '../../../../../src/main/workspaces/seal';
+import { withinWorkspace } from '../../../../../src/main/workspaces/within';
+import { writeWorkspaces } from '../../../../../src/main/workspaces/write';
+import { flush, sessions, type Contents } from '../../browser/pane';
 
 class Item extends EventEmitter {
 	file = '';
@@ -227,6 +232,23 @@ describe('a download', () => {
 		expect(download.state).toBe('asking');
 	});
 
+	it('of a private tab goes on after the tab is closed, and only then is what the tab kept wiped', async () => {
+		const tab = open('https://a.example/', 'private');
+		const { item, download } = start(tab, 'x.pdf', 'https://files.example/x.pdf', 'private');
+		answerDownload(download, 'save');
+		closeTab(tab);
+		await flush();
+		const { clearData } = sessions.get(tab.partition)!;
+		expect(clearData).not.toHaveBeenCalled();
+		expect(tabs().downloads).toMatchObject([{ state: 'saving' }]);
+
+		item.arrive('x');
+		await flush();
+		expect(downloads()).toEqual(['x.pdf']);
+		expect(clearData).toHaveBeenCalledTimes(1);
+		expect(tabs().downloads).toEqual([]);
+	});
+
 	it('of a private tab is no longer listed once the tab is closed', () => {
 		const tab = open('https://a.example/', 'private');
 		const { item, download } = start(tab, 'x.pdf', 'https://files.example/x.pdf', 'private');
@@ -235,5 +257,42 @@ describe('a download', () => {
 		expect(tabs().downloads).toHaveLength(1);
 		closeTab(tab);
 		expect(tabs().downloads).toEqual([]);
+	});
+});
+
+describe('the workspace of open tabs and downloads', () => {
+	let id: string;
+	beforeEach(() => {
+		id = randomUUID();
+		const folder = path.join(root, id);
+		fs.mkdirSync(folder, { recursive: true });
+		writeWorkspaces([{ id, name: 'Case', folder }]);
+	});
+
+	it('is the case once it is sealed, and no case once it is not', () => {
+		const other = open();
+		const [tab, download] = withinWorkspace(id, () => {
+			const opened = open();
+			return [opened, start(opened).download] as const;
+		});
+		setSealed(id, true);
+		const place = path.join(root, 'data', 'sealed', id);
+		expect([tab.workspace.case, download.workspace.case, other.workspace.case]).toEqual([place, place, undefined]);
+		expect(tab.workspace.library).toBe(path.join(place, 'library'));
+		setSealed(id, false);
+		expect([tab.workspace.case, download.workspace.case]).toEqual([undefined, undefined]);
+	});
+
+	it('ends every download that still runs or could be tried again when it is deleted, and none of another one', async () => {
+		const [running, broken] = withinWorkspace(id, () => {
+			const tab = open('https://b.example/');
+			return [start(tab, 'one.zip'), start(tab, 'two.zip')];
+		});
+		const other = start(open(), 'three.zip');
+		for (const { download } of [running, broken, other]) answerDownload(download, 'save');
+		broken.item.emit('updated', {}, 'interrupted');
+		await removeWorkspace(id);
+		expect([running.item.cancelled, broken.item.cancelled, other.item.cancelled]).toEqual([1, 1, 0]);
+		expect(paneDownloads).toEqual([other.download]);
 	});
 });

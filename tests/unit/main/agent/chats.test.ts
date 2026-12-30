@@ -155,6 +155,20 @@ describe('the list of chats', () => {
 		expect(agent.listActivity()).toEqual({});
 		expect(signals.map(({ phase }) => phase)).toEqual(['started', 'waiting', 'finished']);
 	});
+
+	it('is not held up by chats that wait for the user', async () => {
+		coder.script = async (_request, emit, turn) => {
+			emit({ type: 'interaction', kind: 'approval', requestId: 'approval', toolName: 'Bash', input: { command: 'make' } });
+			await Promise.race([turn.answered('approval'), turn.cancelled]);
+		};
+		const asking = ['One', 'Two', 'Three'].map((text) => send(text, { windowId: 1, streamEvent: () => undefined }));
+		await until(() => agent.listActivity().default?.waiting === 3);
+		coder.script = say('At once.');
+		expect(await send('Meanwhile')).toBe('At once.');
+		expect(agent.listActivity()).toEqual({ default: { running: 0, waiting: 3 } });
+		agent.cancelWindow(1);
+		await Promise.all(asking);
+	});
 });
 
 describe('a chat at work', () => {
@@ -325,6 +339,13 @@ describe('deleting and clearing', () => {
 	});
 });
 
+it('compacts no chat a coding agent answers in, and keeps its messages', async () => {
+	const sessionId = randomUUID();
+	await send('Build it', { sessionId, pickModel: true });
+	await expect(agent.compactSession(sessionId)).rejects.toThrow(phrase('compactCoded'));
+	expect(texts(sessionId)).toEqual(['Build it', 'Done.']);
+});
+
 it('compacts no chat of a background task', async () => {
 	const task = randomUUID();
 	fs.mkdirSync(path.join(sessions, task), { recursive: true });
@@ -365,6 +386,42 @@ describe('changing what was written', () => {
 		await expect(agent.editUserMessage(anonymous, 0, 'Secret')).resolves.toBe(true);
 		expect(texts(anonymous)).toEqual(['Secret']);
 		expect(capture).not.toHaveBeenCalled();
+	});
+
+	it('has memory read a chat on a coding agent with the model set for it, not with the one of new chats', async () => {
+		const own = { providerId: 'openai', modelId: 'of-the-bot' };
+		class Bots extends Agent {
+			protected override model(): typeof own {
+				return own;
+			}
+		}
+		agent = new Bots({ reset: jest.fn() } as unknown as ExecSandbox, () => ({ capture, remove, getConfig: () => ({ includeInPrompt: false }) }) as unknown as MemoryService, coding);
+		const sessionId = randomUUID();
+		startInfo(sessions, sessionId, { workspace: 'default', bot: 'bot-1', program: 'claude', harness: { id: 'claude' } });
+		await send('I live in Rome', { sessionId });
+		await agent.editUserMessage(sessionId, 0, 'I live in Bozen');
+		expect(coder.turns).toHaveLength(1);
+		expect(capture.mock.calls.map((call: unknown[]) => call[2])).toEqual([own, own]);
+	});
+
+	it('gives memory nothing of a message that was refused before its run', async () => {
+		const sessionId = randomUUID();
+		setHarness();
+		mockStream.mockImplementation((_config, session: { pendingMessages?: unknown[] }) => {
+			session.pendingMessages = [{ role: 'user', content: 'My address is secret' }];
+			return (async function* () {
+				yield* [];
+				throw new Error('The key was refused.');
+			})();
+		});
+		await expect(send('My address is secret', { sessionId })).rejects.toThrow('The key was refused.');
+		expect(capture).not.toHaveBeenCalled();
+
+		model(async function* () {
+			yield { type: 'model_call_delta', delta: 'Noted.' };
+		});
+		await send('I live in Rome', { sessionId });
+		expect(capture).toHaveBeenCalledTimes(1);
 	});
 
 	it('forgets a chat that is cleared or deleted', async () => {

@@ -8,6 +8,7 @@ import ToolsPage from '../../../src/renderer/src/pages/settings/pages/assistant/
 import McpToolsPage from '../../../src/renderer/src/pages/settings/pages/assistant/mcptools/Page';
 import TasksPage from '../../../src/renderer/src/pages/settings/pages/tasks/Page';
 import TaskLlmPage from '../../../src/renderer/src/pages/settings/pages/tasks/llm/Page';
+import { SpacesContext } from '../../../src/renderer/src/spaces/context';
 
 const mockProviders = [
 	{ id: 'openai', name: 'OpenAI', baseUrl: 'https://openai.example' },
@@ -659,5 +660,31 @@ describe('models of the assistant', () => {
 		expect(await screen.findByText('Unable to save model')).toBeInTheDocument();
 		expect(window.agent.setModelId).toHaveBeenCalledWith('gpt');
 		expect(window.agent.setModelOptions).not.toHaveBeenCalled();
+	});
+
+	it('keep those of a custom provider in the lists when the workspace goes back to the default model', async () => {
+		const user = userEvent.setup();
+		jest.mocked(window.agent.getProvider).mockResolvedValue({ id: 'custom', name: 'Custom model provider', baseUrl: 'https://models.example/v1' } as never);
+		jest.mocked(window.agent.getModelId).mockResolvedValue('gemma3:4b' as never);
+		jest.mocked(window.agent.getModelScope).mockResolvedValue({ overridden: true } as never);
+		jest.mocked(window.agent.clearModel).mockImplementation(async () => {
+			jest.mocked(window.agent.getModelScope).mockResolvedValue({ overridden: false } as never);
+			jest.mocked(window.agent.getModelId).mockResolvedValue('llama3.2:1b' as never);
+			jest.mocked(window.provider.listCustomModels).mockResolvedValue(['llama3.2:1b', 'phi4'] as never);
+		});
+		render(
+			<SpacesContext.Provider value={{ current: 'w1', workspaces: [], select: jest.fn() }}>
+				<MemoryRouter>
+					<AssistantPage />
+				</MemoryRouter>
+			</SpacesContext.Provider>
+		);
+		const chosen = (): HTMLElement | undefined => screen.getAllByRole('button', { name: 'LLM Model' }).find((element) => element.getAttribute('aria-haspopup') === 'dialog');
+		await waitFor(() => expect(chosen()).toHaveTextContent('gemma3:4b'));
+		await user.click(await screen.findByRole('switch', { name: 'spaces.defaultModel', checked: false }));
+		expect(await screen.findByRole('switch', { name: 'spaces.defaultModel', checked: true })).toBeInTheDocument();
+		await waitFor(() => expect(chosen()).toHaveTextContent('llama3.2:1b'));
+		await pick(user, 'LLM Model', /^phi4/);
+		await waitFor(() => expect(window.agent.setModelId).toHaveBeenLastCalledWith('phi4'));
 	});
 });

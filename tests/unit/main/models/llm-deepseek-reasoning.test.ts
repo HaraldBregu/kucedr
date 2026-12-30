@@ -77,20 +77,18 @@ it('replays DeepSeek reasoning_content with the tool call after authorization', 
 	]);
 });
 
-it('captures reasoning_content in a non-streaming DeepSeek tool response', async () => {
-	const create = jest.fn().mockResolvedValue({
-		choices: [{
-			message: {
-				content: null,
-				reasoning_content: 'batch reasoning',
-				tool_calls: [{
-					id: 'call-2', type: 'function',
-					function: { name: 'lookup', arguments: '{}' },
-				}],
-			},
-			finish_reason: 'tool_calls',
-		}],
-	});
+it('captures reasoning_content in a DeepSeek tool response asked for as a whole', async () => {
+	const create = jest.fn().mockResolvedValue((async function* () {
+		yield { choices: [{ delta: { reasoning_content: 'batch reasoning' } }] };
+		yield {
+			choices: [{
+				delta: {
+					tool_calls: [{ index: 0, id: 'call-2', type: 'function', function: { name: 'lookup', arguments: '{}' } }],
+				},
+				finish_reason: 'tool_calls',
+			}],
+		};
+	})());
 	const model = new LlmModel({
 		chatClientFactory: () => ({ chat: { completions: { create } } }) as never,
 	});

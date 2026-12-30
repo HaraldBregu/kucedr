@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import type { WorkspaceChangeEvent } from '../../../src/shared/agent_types';
+import { workspacePathDrag } from '../../../src/renderer/src/pages/workspace/drag';
 import { WorkspaceSidebar } from '../../../src/renderer/src/pages/workspace/Sidebar';
 import { SpacesContext } from '../../../src/renderer/src/spaces/context';
 
@@ -331,5 +332,30 @@ describe('several entries', () => {
 		await act(async () => undefined);
 		fireEvent.drop(folder, { dataTransfer: { types: [], files: [], getData: () => 'a.md' } });
 		expect(await screen.findByRole('alert')).toHaveTextContent('docs/a.md already exists.');
+	});
+
+	it.each([
+		['moved', { files: [], getData: () => 'a.md' }, ['a.md', 'docs']],
+		['imported', { files: [new File(['x'], 'new.md')], getData: () => '' }, ['docs', ['/outside/new.md']]],
+	])('are %s into the folder of the file they are dropped on, not to the root', async (_how, dropped, asked) => {
+		const importWorkspaceEntries = jest.fn().mockResolvedValue([]);
+		Object.assign(window.agent, { importWorkspaceEntries });
+		Object.defineProperty(window, 'app', { configurable: true, value: { getPathForFile: () => '/outside/new.md' } });
+		moveWorkspaceEntry.mockImplementation(async (path: string, folder: string) => `${folder}/${path}`);
+		listWorkspaceFiles.mockResolvedValue([{ type: 'directory', name: 'docs', path: 'docs', children: [file('docs/plan.md')] }, file('a.md')]);
+		render(
+			<MemoryRouter>
+				<WorkspaceSidebar onFileSelect={jest.fn()} onEntryRenamed={jest.fn()} onEntryDeleted={onEntryDeleted} selectedPath="docs/plan.md" />
+			</MemoryRouter>
+		);
+		const inside = await screen.findByRole('button', { name: 'plan.md' });
+		const folder = screen.getByText('docs').closest('summary')!;
+		const dataTransfer = { types: ['Files', workspacePathDrag], ...dropped };
+		fireEvent.dragOver(inside, { dataTransfer });
+		expect(folder).toHaveAttribute('data-drop-target');
+		fireEvent.drop(inside, { dataTransfer });
+		expect(folder).not.toHaveAttribute('data-drop-target');
+		await act(async () => undefined);
+		expect([...moveWorkspaceEntry.mock.calls, ...importWorkspaceEntries.mock.calls]).toEqual([asked]);
 	});
 });

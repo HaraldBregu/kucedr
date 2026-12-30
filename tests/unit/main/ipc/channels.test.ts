@@ -117,6 +117,67 @@ it('stops the runs of an unlinked sender and takes the menu away', async () => {
 	expect(script.postMessage).toHaveBeenLastCalledWith({ type: 'menu', conversation: '1', commands: [] });
 });
 
+it('leaves the work and the menu of a shared group alone when one of its people is unlinked, and stops only what that one asked for', async () => {
+	await call(AppChannels.channelsEnable, 'phone', true);
+	channelRecord('phone', (record) => {
+		for (const id of ['1', '2', '3']) record.links[id] = { name: id, since: '', conversation: 'g1' };
+		record.chats = { older: 'g1' };
+	});
+	let end!: (reply: string) => void;
+	agent.send.mockImplementationOnce(() => new Promise((resolve) => (end = resolve)));
+	script.emit('message', { type: 'message', id: 'm1', conversation: { id: 'g1', kind: 'group' }, sender: { id: '1' }, text: 'hello' });
+	await settled();
+	const { session } = channelRecord('phone');
+	const menus = (): unknown[] => script.postMessage.mock.calls.map(([sent]) => sent).filter((sent) => sent.type === 'menu' && !sent.commands.length);
+
+	try {
+		await call(AppChannels.channelsUnlink, 'phone', '2');
+		expect(agent.cancelUnattended).not.toHaveBeenCalled();
+		await call(AppChannels.channelsUnlink, 'phone', '1');
+		expect(agent.cancelUnattended.mock.calls).toEqual([[session]]);
+		expect(bots.hush).not.toHaveBeenCalled();
+		expect(menus()).toEqual([]);
+		expect(channelRecord('phone').chats).toEqual({ older: 'g1', [session!]: 'g1' });
+	} finally {
+		end('');
+		await settled();
+	}
+
+	agent.cancelUnattended.mockClear();
+	await call(AppChannels.channelsUnlink, 'phone', '3');
+	expect(agent.cancelUnattended.mock.calls.flat().sort()).toEqual(['older', session].sort());
+	expect(menus()).toEqual([{ type: 'menu', conversation: 'g1', commands: [] }]);
+});
+
+it('declines what is asked in the chat of an unlinked sender once nobody reads it any more', async () => {
+	channelRecord('phone', (record) => {
+		record.links['2'] = { name: 'Other', since: '', conversation: '2' };
+		record.chats = { mine: '1' };
+	});
+	await call(AppChannels.channelsUnlink, 'phone', '1');
+	expect(bots.cancelUnattended.mock.calls).toEqual([['mine']]);
+	expect(bots.hush).not.toHaveBeenCalled();
+	await call(AppChannels.channelsUnlink, 'phone', '2');
+	expect(bots.hush.mock.calls).toEqual([['mine']]);
+});
+
+it('tells every window at once of a channel that was added, changed, unlinked or removed', async () => {
+	const told = jest.spyOn(bus, 'broadcastToWindows');
+	const added = await add();
+	expect(told.mock.calls).toEqual([[AppChannels.channelsChanged]]);
+	for (const change of [
+		() => call(AppChannels.channelsBot, added, 'ada'),
+		() => call(AppChannels.channelsPicks, added, { without: ['bash'] }),
+		() => call(AppChannels.channelsUnlink, 'phone', '1'),
+		() => call(AppChannels.channelsRemove, added),
+		async () => bus.emit('plugins:changed', {}),
+	]) {
+		told.mockClear();
+		await change();
+		expect(told).toHaveBeenCalledWith(AppChannels.channelsChanged);
+	}
+});
+
 it('gives each bot at most one channel of a chat app, and never the first channel', async () => {
 	const second = await add();
 	const third = await add();
@@ -142,7 +203,8 @@ it('starts a new chat for another bot and silences what goes on in the ones befo
 	expect(bots.hush).not.toHaveBeenCalled();
 
 	await call(AppChannels.channelsBot, added, 'bob');
-	expect(bots.cancelUnattended).toHaveBeenCalledWith(session);
+	expect(agent.cancelUnattended.mock.calls).toEqual([[session], ['older']]);
+	expect(bots.cancelUnattended.mock.calls).toEqual([[session], ['older']]);
 	expect(bots.hush.mock.calls).toEqual([[session], ['older']]);
 	expect(channelRecord(added)).toMatchObject({ bot: 'bob' });
 	expect(channelRecord(added).session).not.toBe(session);
@@ -157,6 +219,7 @@ it('stops the chats of a removed channel and keeps the first one', async () => {
 	});
 	await call(AppChannels.channelsRemove, added);
 	expect(agent.cancelUnattended.mock.calls).toEqual([['chat']]);
+	expect(bots.hush.mock.calls).toEqual([['chat']]);
 	expect(channelRecord(added).removed).toBe(true);
 	expect(await refused(AppChannels.channelsRemove, 'phone')).toContain('Only an added channel can be removed.');
 });

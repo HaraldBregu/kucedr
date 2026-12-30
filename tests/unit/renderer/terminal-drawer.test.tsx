@@ -1,37 +1,64 @@
 import { api, begins, exits, mark, prints, resized, settle, terminals } from './terminals';
+import { useLayoutEffect, useState } from 'react';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Outlet, Route, Routes, useLocation, useNavigate, type NavigateFunction } from 'react-router-dom';
+import { placeOf } from '../../../src/renderer/src/chat/place';
+import { ChatSessionContext } from '../../../src/renderer/src/contexts/chat-session';
 import { useShells } from '../../../src/renderer/src/pages/home/terminal/context';
 import { holder } from '../../../src/renderer/src/pages/home/terminal/holder';
+import { frames } from '../../../src/renderer/src/pages/home/terminal/frames';
 import { shown } from '../../../src/renderer/src/pages/home/terminal/live';
+import type { Layout as Panes } from '../../../src/renderer/src/pages/home/terminal/layout';
 import { Shells } from '../../../src/renderer/src/pages/home/terminal/Shells';
 import { slot } from '../../../src/renderer/src/pages/home/terminal/slot';
+import { Layout } from '../../../src/renderer/src/pages/settings/Layout';
 import { SpacesContext } from '../../../src/renderer/src/spaces/context';
 import type { WorkspaceInfo } from '../../../src/shared/workspaces_types';
 import type { ContextMenuDescriptor } from '../../../src/shared/apptypes';
+
+jest.mock('../../../src/renderer/src/pages/settings/Breadcrumb', () => ({ SettingsBreadcrumb: () => null }));
+jest.mock('../../../src/renderer/src/pages/settings/Sidebar', () => ({ SettingsSidebar: () => null }));
 
 const showContextMenu = jest.fn();
 const shells = jest.fn();
 const workspaces = [{ id: 'default', name: 'Personal', folder: '/home/me' }, { id: 'work', name: 'Work', folder: '/work' }] as WorkspaceInfo[];
 
+let navigate: NavigateFunction;
 function Page() {
 	const { open, setOpen, add } = useShells();
+	const location = useLocation();
+	const [below, setBelow] = useState(location);
+	if (below !== location && !location.pathname.startsWith('/settings')) setBelow(location);
+	const go = useNavigate();
+	useLayoutEffect(() => {
+		navigate = go;
+	}, [go]);
 	return (
 		<>
 			<output data-testid="open">{String(open)}</output>
+			<output data-testid="place">{location.pathname}</output>
+			<output data-testid="key">{placeOf(location)}</output>
+			<Routes>
+				<Route element={<Outlet context={below} />}>
+					<Route path="/settings/*" element={<Layout />} />
+					<Route path="*" element={null} />
+				</Route>
+			</Routes>
 			<button type="button" onClick={() => (setOpen(true), add())}>
 				Terminal
 			</button>
 		</>
 	);
 }
-const app = (current: string) => (
-	<MemoryRouter>
-		<SpacesContext.Provider value={{ current, workspaces, select: async () => undefined }}>
-			<Shells>
-				<Page />
-			</Shells>
+const app = (current: string, place = '/home', spaces = workspaces) => (
+	<MemoryRouter initialEntries={[place]}>
+		<SpacesContext.Provider value={{ current, workspaces: spaces, select: async () => undefined }}>
+			<ChatSessionContext.Provider value={{ sessionId: 'one', setSessionId: () => undefined }}>
+				<Shells>
+					<Page />
+				</Shells>
+			</ChatSessionContext.Provider>
 		</SpacesContext.Provider>
 	</MemoryRouter>
 );
@@ -41,13 +68,13 @@ const drawn = async (): Promise<void> => {
 	act(() => resized());
 	await tick();
 };
-async function show(current = 'default') {
-	const view = render(app(current));
+async function show(current = 'default', place?: string) {
+	const view = render(app(current, place));
 	await drawn();
 	return {
 		...view,
-		go: async (next: string) => {
-			view.rerender(app(next));
+		go: async (next: string, spaces = workspaces) => {
+			view.rerender(app(next, undefined, spaces));
 			await drawn();
 		},
 	};
@@ -58,7 +85,7 @@ const start = async (): Promise<void> => {
 };
 const list = (workspace = 'default') => within(slot(workspace, 'list'));
 const rows = (workspace?: string): string[] => list(workspace).queryAllByRole('listitem').map((row) => row.textContent ?? '');
-const bar = (name: string): Promise<void> => userEvent.click(within(slot('default', 'bar')).getByRole('button', { name })).then(drawn);
+const bar = (name: string, workspace = 'default'): Promise<void> => userEvent.click(within(slot(workspace, 'bar')).getByRole('button', { name })).then(drawn);
 const made = (): string[] => api.create.mock.calls.map(([{ id }]) => id);
 type Item = { id?: string; label?: string; items?: Item[] };
 const picks = (label: string): void => {
@@ -233,6 +260,125 @@ it('gives way to the chat when a command is asked about there', async () => {
 	act(() => void window.dispatchEvent(new CustomEvent('kucedr:ask-chat', { detail: 'x' })));
 	expect(screen.getByTestId('open')).toHaveTextContent('false');
 	expect(api.kill).not.toHaveBeenCalled();
+});
+
+it.each(['kucedr:ask-chat', 'kucedr:dictate', 'kucedr:focus-chat-input', 'kucedr:show-chat'])('gives way to the chat for what is asked for there with %s', async (event) => {
+	await show();
+	await start();
+	act(() => void window.dispatchEvent(new CustomEvent(event)));
+	expect(screen.getByTestId('open')).toHaveTextContent('false');
+	expect(rows()).toHaveLength(1);
+});
+
+it('gives way to any page gone to, not to the settings over it nor to a corrected address', async () => {
+	await show();
+	await start();
+	const at = (path: string, state?: Record<string, unknown>) => act(async () => navigate(path, { state }));
+	await at('/settings/general');
+	expect(screen.getByTestId('open')).toHaveTextContent('true');
+	await at('/home', { terminal: true });
+	expect(screen.getByTestId('open')).toHaveTextContent('true');
+	await at('/bots/ada/one');
+	expect(screen.getByTestId('open')).toHaveTextContent('false');
+	await userEvent.click(within(slot('default', 'list')).getAllByRole('button')[0]);
+	expect(screen.getByTestId('place')).toHaveTextContent('/bots/ada/one');
+	expect(screen.getByTestId('open')).toHaveTextContent('true');
+	await at('/home');
+	expect(screen.getByTestId('open')).toHaveTextContent('false');
+	expect(api.kill).not.toHaveBeenCalled();
+});
+
+it('stays open when the settings over it close, and when only the address of its page is corrected', async () => {
+	const place = (): string => screen.getByTestId('key').textContent!;
+	await show();
+	await start();
+	await act(async () => navigate('/bots/ada/one', { replace: true, state: { place: place() } }));
+	expect(screen.getByTestId('open')).toHaveTextContent('true');
+	const before = place();
+	await act(async () => navigate('/settings/general'));
+	fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+	await drawn();
+	expect(screen.getByTestId('place')).toHaveTextContent('/bots/ada/one');
+	expect(place()).toBe(before);
+	expect(screen.getByTestId('open')).toHaveTextContent('true');
+});
+
+it('gives the chat back also in the workspace a navigation goes on to', async () => {
+	const { go } = await show('work');
+	await start();
+	await go('default');
+	await act(async () => navigate('/home', { state: { workspace: 'work' } }));
+	await go('work');
+	expect(screen.getByTestId('open')).toHaveTextContent('false');
+	expect(rows('work')).toHaveLength(1);
+});
+
+it('starts a second window on the chat, and leaves the terminal of the first as it was kept', async () => {
+	localStorage.setItem('terminal-open', JSON.stringify({ default: true, work: true }));
+	const { go } = await show('default', '/');
+	expect(screen.getByTestId('open')).toHaveTextContent('false');
+	expect(JSON.parse(localStorage.getItem('terminal-open')!)).toEqual({ default: true, work: true });
+	await go('work');
+	await start();
+	await bar('Hide Panel', 'work');
+	expect(JSON.parse(localStorage.getItem('terminal-open')!)).toEqual({ default: true, work: false });
+});
+
+it('goes with its workspace once that is deleted', async () => {
+	const { go } = await show('work');
+	await start();
+	await go('default');
+	expect(rows('work')).toHaveLength(1);
+	await go('default', workspaces.slice(0, 1));
+	expect(rows('work')).toEqual([]);
+	expect(document.querySelectorAll('[data-pane]')).toHaveLength(0);
+});
+
+describe('two windows on one workspace', () => {
+	const key = 'terminal-drawer';
+	const saved = (): { groups: string[]; layouts: Record<string, Panes>; titles: Record<string, string> } => JSON.parse(localStorage.getItem(key)!);
+	const other = async (value: object): Promise<void> => {
+		const newValue = JSON.stringify({ active: 'x', layouts: {}, titles: {}, ...value });
+		localStorage.setItem(key, newValue);
+		await act(async () => void window.dispatchEvent(new StorageEvent('storage', { key, newValue })));
+	};
+
+	it('list the terminals of each other, with the names they are given', async () => {
+		await show();
+		await start();
+		const [mine] = made();
+		localStorage.setItem('terminal-last', JSON.stringify({ theirs: { name: 'vim', running: true } }));
+		await act(async () => void window.dispatchEvent(new StorageEvent('storage', { key: 'terminal-last', newValue: localStorage.getItem('terminal-last') })));
+		await other({ groups: [mine, 'theirs', 'named'], titles: { named: 'Server' } });
+		expect(rows()).toHaveLength(3);
+		expect(rows()[1]).toContain('vim');
+		expect(rows()[2]).toContain('Server');
+		expect(saved().groups).toEqual([mine, 'theirs', 'named']);
+		expect(list().getAllByRole('button').map((row) => row.getAttribute('aria-current'))).toContain('true');
+	});
+
+	it('take out a terminal the other one killed, but never one whose shell shows here', async () => {
+		await show();
+		await start();
+		const [mine] = made();
+		await other({ groups: [mine, 'theirs'] });
+		expect(rows()).toHaveLength(2);
+		await other({ groups: [] });
+		expect(rows()).toHaveLength(1);
+		expect(saved().groups).toEqual([mine]);
+		expect(shown.get(mine)?.shell).toBe('zsh');
+		expect(api.kill).not.toHaveBeenCalled();
+	});
+
+	it('do not lose a terminal the other one had not heard of when it saved', async () => {
+		await show();
+		await start();
+		const [mine] = made();
+		await other({ groups: ['theirs'] });
+		expect(rows()).toHaveLength(2);
+		await other({ groups: ['theirs'] });
+		expect(saved().groups.flatMap((group) => frames(saved().layouts[group] ?? group).map(({ id }) => id)).sort()).toEqual([mine, 'theirs'].sort());
+	});
 });
 
 it('closes a shell that ended by itself, and keeps one that could not start to tell why', async () => {

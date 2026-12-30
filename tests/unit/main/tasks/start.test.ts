@@ -1,6 +1,6 @@
 import { EventEmitter } from 'node:events';
 import cron from 'node-cron';
-import { initTask, setTaskRunner, startTask, stopTask } from '../../../../src/main/tasks';
+import { approveSchedule, initTask, setTaskRunner, startTask, stopTask, updateSchedule } from '../../../../src/main/tasks';
 import { missed } from '../../../../src/main/tasks/tasks_missed';
 import { running, setTaskEnabled, tasks } from '../../../../src/main/tasks/tasks_module_state';
 import { getTaskState, setTaskState } from '../../../../src/main/tasks/tasks_store';
@@ -68,6 +68,22 @@ describe('starting the app', () => {
 		await startTask();
 		await settle();
 		expect(ran()).toEqual(['missed']);
+	});
+
+	it('runs a missed task also when it was edited after the missed time, unless its times or whether it may start were changed', async () => {
+		const edits: Record<string, () => void> = {
+			renamed: () => void updateSchedule('renamed', { name: 'New name', prompt: 'Do it well', cronExpression: '0 9 * * *' }),
+			moved: () => void updateSchedule('moved', { cronExpression: '30 9 * * *' }),
+			approved: () => void approveSchedule('approved', at(28, 12)),
+		};
+		setTaskState({ schedules: [schedule('renamed'), schedule('moved'), schedule('approved', { pending: true })] });
+		jest.setSystemTime(new Date(2026, 11, 30, 9, 45));
+		for (const edit of Object.values(edits)) edit();
+		await stopTask();
+		jest.setSystemTime(now);
+		await startTask();
+		await settle();
+		expect(ran()).toEqual(['renamed']);
 	});
 
 	it('runs the tasks that start with the app, but none that waits for approval', async () => {

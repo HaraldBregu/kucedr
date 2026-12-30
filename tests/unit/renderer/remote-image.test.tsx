@@ -60,6 +60,14 @@ it.each(['javascript:alert(1)', 'file:///etc/passwd', 'ftp://example.com/a.png',
 	}
 );
 
+it.each([
+	['/Users/me/100%25%20done/a.png', 'local-resource://file/Users/me/100%25%20done/a.png'],
+	['/Users/me/what?#1.png', 'local-resource://file/Users/me/what%3F%231.png'],
+])('shows the picture on this computer that %s names', (src, address) => {
+	render(<RemoteImage src={src} alt="Local" />);
+	expect(screen.getByRole('img', { name: 'Local' })).toHaveAttribute('src', address);
+});
+
 it('shows an image of the library at once', () => {
 	render(<RemoteImage src="data:image/png;base64,AA==" alt="Local" />);
 	expect(screen.getByRole('img', { name: 'Local' })).toHaveAttribute('src', 'data:image/png;base64,AA==');

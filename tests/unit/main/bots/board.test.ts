@@ -5,6 +5,7 @@ import type { Bot } from '../../../../src/shared/bot';
 
 jest.mock('../../../../src/main/providers/restrict', () => ({ restrictProviderPermissions: jest.fn() }));
 
+import { setDefaultModel } from '../../../../src/main/agent/agent_store';
 import { clearNotes } from '../../../../src/main/bots/board/clear';
 import { boardFile } from '../../../../src/main/bots/board/file';
 import { forgetReports } from '../../../../src/main/bots/board/forget';
@@ -18,9 +19,12 @@ import { boardTools } from '../../../../src/main/bots/board/tools';
 import { unpostNote } from '../../../../src/main/bots/board/unpost';
 import { botStore } from '../../../../src/main/bots/store';
 import { LlmModel } from '../../../../src/main/models/adapters/llm';
-import { setProvider } from '../../../../src/main/settings_store';
+import { setLanguage, setProvider } from '../../../../src/main/settings_store';
 import * as vault from '../../../../src/main/vault/seal';
+import { withinWorkspace } from '../../../../src/main/workspaces/within';
+import { writeWorkspaces } from '../../../../src/main/workspaces/write';
 
+const SHOP = '11111111-1111-4111-8111-111111111111';
 const bot = (id: string, name: string, more: Partial<Bot> = {}): Bot => ({ id, name, description: `${name} works.`, createdAt: '2026-01-01T00:00:00.000Z', ...more }) as Bot;
 const note = (id: string, more: Partial<BoardNote> = {}): BoardNote => ({ id, workspace: 'default', from: 'main', text: id, at: '2026-01-01T00:00:00.000Z', bots: ['one'], chain: [], reads: {}, ...more });
 const post = (names: string[], more: Partial<Parameters<typeof postNote>[0]> = {}): BoardNote => postNote({ workspace: 'default', from: 'main', chain: [], text: 'The form is broken.', names, ...more });
@@ -182,7 +186,42 @@ describe('a bot that decides on a note', () => {
 		expect(await relevant(engel, note('n'), 'Ada')).toEqual({ take: false, why: 'Not mine.' });
 		for (const content of ['Yes, I take it.', '{"take": "yes", "why": "x"}', '{"take": true}']) {
 			answer(content);
-			await expect(relevant(engel, note('n'), 'Ada')).rejects.toThrow('The bot gave no answer that could be read on whether to take the note.');
+			await expect(relevant(engel, note('n'), 'Ada')).rejects.toThrow('The bot gave no readable answer on whether to take the note.');
+		}
+	});
+
+	it('is asked again when the call failed for a moment, three times at most, and never after an answer or another error', async () => {
+		const busy = (): Error => Object.assign(new Error('Too many requests.'), { status: 429, headers: { 'retry-after': '0' } });
+		generate.mockRejectedValueOnce(busy()).mockRejectedValueOnce(busy()).mockResolvedValueOnce({ content: '{"take": true, "why": "Mine."}' } as never);
+		expect(await relevant(engel, note('n'), 'Ada')).toEqual({ take: true, why: 'Mine.' });
+		expect(generate).toHaveBeenCalledTimes(3);
+
+		generate.mockReset().mockRejectedValue(busy());
+		await expect(relevant(engel, note('n'), 'Ada')).rejects.toThrow('Too many requests.');
+		expect(generate).toHaveBeenCalledTimes(3);
+
+		generate.mockReset().mockRejectedValue(Object.assign(new Error('The key was refused.'), { status: 401 }));
+		await expect(relevant(engel, note('n'), 'Ada')).rejects.toThrow('The key was refused.');
+		expect(generate).toHaveBeenCalledTimes(1);
+	});
+
+	it('decides with the model of the workspace the note is in, wherever it is picked up from', async () => {
+		answer('{"take": true, "why": "Mine."}');
+		setDefaultModel({ providerId: 'custom', modelId: 'personal' });
+		writeWorkspaces([{ id: SHOP, name: 'Shop', folder: path.join(path.dirname(boardFile()), 'shop') }]);
+		withinWorkspace(SHOP, () => setDefaultModel({ providerId: 'custom', modelId: 'shop' }));
+		await relevant(bot('one', 'Engel'), note('n', { workspace: SHOP }), 'Ada');
+		await relevant(bot('one', 'Engel'), note('n'), 'Ada');
+		expect(generate.mock.calls.map(([call]) => (call as unknown as { model: string }).model)).toEqual(['shop', 'personal']);
+	});
+
+	it('says in the language of the app why it could not decide', async () => {
+		answer('Yes, I take it.');
+		setLanguage('it');
+		try {
+			await expect(relevant(engel, note('n'), 'Ada')).rejects.toThrow('Il bot non ha dato una risposta leggibile');
+		} finally {
+			setLanguage('en');
 		}
 	});
 

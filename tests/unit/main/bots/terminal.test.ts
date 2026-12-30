@@ -1,4 +1,7 @@
 import { randomUUID } from 'node:crypto';
+import { statSync, utimesSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import type { Bot, BotStatus } from '../../../../src/shared/bot';
 import type { TerminalProgram } from '../../../../src/shared/terminal';
 import { SessionCoordinator } from '../../../../src/main/agent/session/coordinator';
@@ -319,6 +322,24 @@ it('has nothing to pause in a program at rest', async () => {
 	await seconds(5);
 	expect(chat.program.keys).toEqual([]);
 	expect(chat.chats.paused()).toEqual([]);
+});
+
+it('counts as used each time its program starts, also one that never tells of a turn', async () => {
+	const chat = await setup('opencode', { open: false });
+	jest.useRealTimers();
+	const kept = path.join(resolveWorkspace('default').sessions, chat.session);
+	const long = new Date('2026-01-01T00:00:00.000Z');
+	utimesSync(kept, long, long);
+	await chat.program.open(chat.session, 'opencode', '/tmp');
+	for (let round = 0; round < 1000 && statSync(kept).mtimeMs === long.getTime(); round += 1) await new Promise((resolve) => setImmediate(resolve));
+	expect(statSync(kept).mtimeMs).toBeGreaterThan(long.getTime());
+});
+
+it('starts no program in a folder its bot may not work in, but goes on with one that ran on', async () => {
+	const chat = await setup('claude', { open: false, stored: bot({ folder: os.homedir() }) });
+	await expect(chat.chats.chat(chat.session, 'claude')).rejects.toThrow('A bot cannot work in');
+	expect(chat.chats.has(chat.session)).toBe(false);
+	await expect(chat.chats.chat(chat.session, 'claude', true)).resolves.toBeDefined();
 });
 
 describe('work the app gave the chat', () => {

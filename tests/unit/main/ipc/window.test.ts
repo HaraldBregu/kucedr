@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { BrowserWindow, dialog, ipcMain, Menu } from 'electron';
 import type { IpcMainInvokeEvent, MenuItemConstructorOptions } from 'electron';
 
@@ -6,6 +9,9 @@ import { WindowIpc } from '../../../../src/main/ipc/window';
 import type { LoggerService } from '../../../../src/main/shared';
 import { openAppWindows } from '../../../../src/main/apps/app_render';
 import type { AppRegistry } from '../../../../src/main/apps/app_registry';
+import { paneWindows } from '../../../../src/main/agent/tools/web/browser/pane';
+import { boundWorkspaces } from '../../../../src/main/workspaces/bound';
+import { createWorkspace } from '../../../../src/main/workspaces/create';
 import { WindowChannels } from '../../../../src/shared/ipc_channels_definitions';
 import { getWindowSize, setWindowSize } from '../../../../src/main/settings_store';
 
@@ -267,9 +273,29 @@ describe('what a page may ask of a window', () => {
 		expect(main.showRoute).not.toHaveBeenCalled();
 
 		show(page, 'bots/one');
-		expect(main.showRoute).toHaveBeenCalledWith('bots/one');
+		expect(main.showRoute).toHaveBeenCalledWith('bots/one', undefined);
 		for (const channel of [WindowChannels.openMain, WindowChannels.openStart, WindowChannels.openBots]) heard(ipcMain.on, channel)(frame);
 		expect([main.openMain, main.openStart, main.openBots].some((open) => open.mock.calls.length)).toBe(false);
+	});
+
+	it('opens a page asked for in the own browser window for the workspace of that browser', () => {
+		const folder = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'kucedr-window-ipc-')));
+		const data = process.env.KUCEDR_E2E_DATA_ROOT;
+		process.env.KUCEDR_E2E_DATA_ROOT = path.join(folder, 'data');
+		fs.mkdirSync(path.join(folder, 'shop'));
+		try {
+			const { id } = createWorkspace(path.join(folder, 'shop'));
+			const sender = { id: 71, mainFrame };
+			paneWindows.set(id, { webContents: sender } as never);
+			boundWorkspaces.set(71, id);
+			heard(ipcMain.on, WindowChannels.showRoute)({ sender, senderFrame: mainFrame }, 'settings/browser');
+			expect(main.showRoute.mock.calls).toEqual([['settings/browser', id]]);
+		} finally {
+			paneWindows.clear();
+			boundWorkspaces.clear();
+			process.env.KUCEDR_E2E_DATA_ROOT = data;
+			fs.rmSync(folder, { recursive: true, force: true });
+		}
 	});
 
 	it('takes only the second button of a deletion for a yes, and asks nothing for a frame', async () => {

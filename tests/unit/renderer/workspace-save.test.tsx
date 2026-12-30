@@ -68,6 +68,7 @@ beforeEach(() => {
 	jest.resetAllMocks();
 	localStorage.clear();
 	sessionStorage.clear();
+	window.location.hash = '';
 	browserCommand.mockResolvedValue(undefined);
 	Object.defineProperty(window, 'browserPane', {
 		configurable: true,
@@ -320,7 +321,21 @@ it('opens a web link in the browser of the app and any other as the file it name
 	expect(onFileSelect.mock.calls).toEqual([[{ type: 'file', name: 'plan.md', path: 'docs/plan.md' }]]);
 });
 
+it('shows a picture whose name and folder have a percent sign', () => {
+	render(<WorkspaceViewer file={{ type: 'file', name: 'a%20b.png', path: '100% done/a%20b.png' }} onFileSelect={jest.fn()} wide={false} onWideChange={jest.fn()} reader={reader} onReaderChange={jest.fn()} />);
+	expect(screen.getByRole('img', { name: 'a%20b.png' })).toHaveAttribute('src', expect.stringMatching(/^local-resource:\/\/agent\/100%25%20done\/a%2520b\.png\?revision=\d+$/));
+});
+
+it('opens a file that is linked from a folder with a percent sign', async () => {
+	readWorkspaceFile.mockResolvedValue('---\ntitle: Notes\n---\n[Page](https://a.example/) [Plan](plan.md)');
+	const onFileSelect = jest.fn();
+	render(<WorkspaceViewer file={{ type: 'file', name: 'notes.md', path: '100% done/notes.md' }} onFileSelect={onFileSelect} wide={false} onWideChange={jest.fn()} reader={reader} onReaderChange={jest.fn()} />);
+	fireEvent.click(await screen.findByText('Plan'));
+	expect(onFileSelect.mock.calls).toEqual([[{ type: 'file', name: 'plan.md', path: '100% done/plan.md' }]]);
+});
+
 it('opens a link of the file in a browser beside it, and keeps it out of the chat', async () => {
+	window.location.hash = '#/workspace?file=notes.txt';
 	listWorkspaceFiles.mockResolvedValue([notes]);
 	Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1400 });
 	render(<MemoryRouter initialEntries={['/workspace?file=notes.txt']}><WorkspacePage /></MemoryRouter>);
@@ -338,4 +353,16 @@ it('opens a link of the file in a browser beside it, and keeps it out of the cha
 	expect(screen.getByRole('textbox', { name: 'Editor' })).toBeInTheDocument();
 	fireEvent.click(screen.getByRole('button', { name: 'Hide browser' }));
 	expect(screen.queryByRole('region', { name: 'Browser' })).not.toBeInTheDocument();
+});
+
+it('leaves the browser to the chat when it is asked for from Settings open over the files', async () => {
+	window.location.hash = '#/settings/browser';
+	listWorkspaceFiles.mockResolvedValue([notes]);
+	render(<MemoryRouter initialEntries={['/workspace?file=notes.txt']}><WorkspacePage /></MemoryRouter>);
+	await screen.findByRole('textbox', { name: 'Editor' });
+	const ask = new CustomEvent(APP_EVENTS.showBrowser, { cancelable: true });
+	await act(async () => void window.dispatchEvent(ask));
+	expect(ask.defaultPrevented).toBe(false);
+	expect(browserCommand).not.toHaveBeenCalled();
+	expect(sessionStorage.getItem('home-browser-hidden')).not.toBe('true');
 });

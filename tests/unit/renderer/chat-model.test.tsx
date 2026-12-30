@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import userEvent from '@testing-library/user-event';
 import { Engine } from '../../../src/renderer/src/bots/Engine';
 import { Model } from '../../../src/renderer/src/pages/home/Model';
+import { newChat } from '../../../src/renderer/src/pages/home/bots/start';
 import type { Bot } from '../../../src/shared/bot';
 import { flush } from './flush';
 
@@ -56,6 +57,7 @@ beforeEach(() => {
 			listHarnesses: async () => [claude],
 			listModels: async () => ({ providers: [{ id: 'acme', name: 'Acme', configured: true, models: [{ id: 'opus', name: 'Opus', thinkingLevels: ['low', 'max'] }, { id: 'haiku', name: 'Haiku', thinkingLevels: ['low'] }] }] }),
 			getSettings: async () => ({ modelId: 'opus' }),
+			onAccountChanged: () => () => undefined,
 		},
 	});
 	Object.defineProperty(window, 'agent', {
@@ -138,6 +140,35 @@ describe('a coding agent in place of the model', () => {
 		await pick('Small', 'Model');
 		expect(agent.setSessionModel).toHaveBeenLastCalledWith('chat', { providerId: 'acme', modelId: 'small' });
 		expect(trigger()).toHaveTextContent('Small');
+	});
+
+	it('is still what was picked in a new chat with a bot when the app starts again before the first message', async () => {
+		const start = jest.fn().mockResolvedValue(undefined);
+		Object.defineProperty(window, 'bots', { configurable: true, value: { start } });
+		const kept = (): unknown => JSON.parse(localStorage.getItem('unsent-bot-chats') ?? '{}');
+		const id = await newChat({ id: 'ada' }, undefined, 'claude');
+		expect(start.mock.calls).toEqual([['ada', id, undefined]]);
+		expect(kept()).toEqual({ [id]: { bot: 'ada', harness: { id: 'claude' } } });
+
+		agent.getSessionModel.mockResolvedValue({ harness: { id: 'claude' }, providerId: 'other', modelId: 'plain', agents: true });
+		const { unmount } = await show({ sessionId: id });
+		await pick('Opus', 'Harness');
+		expect(kept()).toEqual({ [id]: { bot: 'ada', harness: { id: 'claude', modelId: 'opus' } } });
+		await pick('Large', 'Model');
+		expect(kept()).toEqual({ [id]: { bot: 'ada' } });
+		unmount();
+
+		agent.getSessionModel.mockResolvedValue({ providerId: 'other', modelId: 'plain', agents: true });
+		const again = await show({ sessionId: id });
+		expect(trigger()).toHaveTextContent('Large');
+		await pick('Opus', 'Harness');
+		again.unmount();
+		agent.getSessionModel.mockResolvedValue({ providerId: 'other', modelId: 'plain', agents: true });
+		await show({ sessionId: id });
+		expect(trigger()).toHaveTextContent('Plain');
+
+		await newChat({ id: 'ada' }, 'shell');
+		expect(Object.keys(kept() as object)).toEqual([id]);
 	});
 
 	it('keeps its modes with another model, and its effort only where that has it', async () => {

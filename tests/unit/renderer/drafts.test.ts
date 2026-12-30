@@ -11,6 +11,7 @@ import { moveDraft } from '../../../src/renderer/src/pages/home/draft/move';
 import { readDraft } from '../../../src/renderer/src/pages/home/draft/read';
 import { MAX_DRAFTS, saveDraft } from '../../../src/renderer/src/pages/home/draft/save';
 import { active } from '../../../src/renderer/src/spaces/active';
+import { moveDrafts } from '../../../src/renderer/src/spaces/drafts';
 import { forgetSpace } from '../../../src/renderer/src/spaces/forget';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -71,9 +72,20 @@ it('keeps the files of the twenty chats changed last', () => {
 	expect(names(`chat-${MAX_DRAFTS}`)).toEqual([`${MAX_DRAFTS}.txt`]);
 });
 
-it('keeps no more than the first fifty thousand characters of a text', () => {
-	saveDraft('a', 'x'.repeat(60_000));
-	expect(readDraft('a')).toHaveLength(50_000);
+it('keeps the whole of a long text, and all texts together within a million characters, the oldest going first', () => {
+	jest.useFakeTimers({ now: DAY });
+	const write = (id: string, length: number): void => {
+		saveDraft(id, id.repeat(length));
+		jest.advanceTimersByTime(1);
+	};
+	const kept = (): number[] => ['a', 'b', 'c'].map((id) => readDraft(id).length);
+	write('a', 300_000);
+	write('b', 400_000);
+	expect(kept()).toEqual([300_000, 400_000, 0]);
+	write('c', 500_000);
+	expect(kept()).toEqual([0, 400_000, 500_000]);
+	write('a', 1_200_000);
+	expect(kept()).toEqual([1_000_000, 0, 0]);
 });
 
 it.each(['{broken', 'null', '[]', '{"a":null}', '{"a":{"text":7,"at":1}}'])('reads a damaged store as empty and writes to it again: %s', (value) => {
@@ -136,7 +148,8 @@ it('takes the drafts of chats kept from a deleted workspace to Personal, their f
 		saveDraftAttachments(id, [file(`${id}.txt`)]);
 	}
 	active.id = 'default';
-	forgetSpace('work', ['kept']);
+	moveDrafts(['kept'], 'work', 'default');
+	forgetSpace('work');
 	expect(['mine', 'kept', 'gone'].map((id) => readDraft(id))).toEqual(['In Personal', 'For kept', '']);
 	expect(names('kept')).toEqual(['kept.txt']);
 	expect(onDisk()).not.toMatch(/@work|For gone|gone\.txt/);
@@ -146,7 +159,8 @@ it('takes the drafts of chats kept from a deleted workspace to Personal, their f
 it.each(['{broken', 'null', '[]'])('deletes a workspace whose stored drafts are damaged: %s', (value) => {
 	saveDraft('mine', 'In Personal');
 	for (const key of [DRAFTS_STORAGE_KEY, DRAFT_STORAGE_KEY]) localStorage.setItem(`${key}@work`, value);
-	forgetSpace('work', ['kept']);
+	moveDrafts(['kept'], 'work', 'default');
+	forgetSpace('work');
 	expect(readDraft('mine')).toBe('In Personal');
 	expect(onDisk()).not.toContain('@work');
 });

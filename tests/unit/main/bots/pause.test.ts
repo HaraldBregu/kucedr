@@ -1,4 +1,5 @@
 import type { Bot, BotTask } from '../../../../src/shared/bot';
+import { createBot } from '../../../../src/main/bots/create';
 import { pauseTask } from '../../../../src/main/bots/pause';
 import { botStore } from '../../../../src/main/bots/store';
 
@@ -38,4 +39,11 @@ it('changes nothing when the task is that way already', () => {
 	pauseTask('one', 'daily', false);
 	pauseTask('one', 'files', true);
 	expect(botStore().get('bots')).toEqual(bots);
+});
+
+it('stays paused in a bot made from another one, unless the task no longer starts by itself', () => {
+	botStore().set('bots', []);
+	const avatar = { from: '#112233', to: '#445566', angle: 90, shadow: 'none' as const };
+	const { id } = createBot({ name: 'Copy', description: '', avatar, tasks: [{ ...DAILY, id: 'a', paused: true }, { ...DAILY, id: 'b' }, { id: 'c', text: 'By hand', paused: true }] });
+	expect(stored(id)?.tasks?.map(({ paused }) => paused)).toEqual([true, undefined, undefined]);
 });

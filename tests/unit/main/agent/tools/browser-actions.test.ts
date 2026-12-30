@@ -286,6 +286,13 @@ describe('acting on a page', () => {
 		expect(value('select')).toBe('fr');
 	});
 
+	it('lets go of a drag outside the page when its target is gone, so it is no click on what was dragged', async () => {
+		const { tab } = show('<div data-hit><button>One</button></div>');
+		await browse({ action: 'snapshot' });
+		await expect(act('drag', { startRef: 'e1', endRef: 'e9', timeoutMs: 1 })).rejects.toThrow('Element e9 was not found');
+		expect(sent(tab, 'Input.dispatchMouseEvent').slice(-2)).toMatchObject([{ type: 'mousePressed' }, { type: 'mouseReleased', x: -1, y: -1, button: 'left' }]);
+	});
+
 	it('drags, scrolls and hovers', async () => {
 		const { tab } = show('<div data-hit><button>One</button><button>Two</button></div>');
 		await browse({ action: 'snapshot' });

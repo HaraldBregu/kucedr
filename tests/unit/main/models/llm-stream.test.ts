@@ -4,6 +4,7 @@ import path from 'node:path';
 
 const data = mkdtempSync(path.join(tmpdir(), 'kucedr-llm-stream-'));
 process.env.KUCEDR_E2E_DATA_ROOT = data;
+jest.mock('electron-store', () => jest.requireActual('../shared/conf'));
 
 const model = (id: string, protocol: string, metadata: object = {}) => ({
 	id,
@@ -27,14 +28,22 @@ jest.mock('../../../../src/main/plugins/plugins_providers', () => ({
 					model('gpt', 'responses'),
 					model('chat', 'chat-completions', { pricing: { input: 1, output: 10, cachedInput: 0.1, date: '2026-01-01', url: 'https://example.com' } }),
 					model('leaky', 'chat-completions', { dsml: true }),
+					model(
+						'deepseek of the Kucedr account',
+						'chat-completions',
+						jest.requireActual<{ metadata: object }>('../../../../resources/plugins/kucedr/models/deepseek-v4.1-flash-1214/manifest.json').metadata
+					),
 				],
 			},
 		},
 	],
 }));
 
+import { isTransientModelError } from '../../../../src/main/agent/runner/run_is_transient_model_error';
 import { LlmModel } from '../../../../src/main/models/adapters/llm/llm_model';
 import type { LlmEvent, LlmRequest } from '../../../../src/main/models/adapters/llm/llm_types';
+import { streamText } from '../../../../src/main/models/text/stream';
+import { setProvider } from '../../../../src/main/settings_store';
 
 const fetchMock = jest.spyOn(globalThis, 'fetch');
 const sse = (events: unknown[], named = false): Response =>
@@ -50,6 +59,40 @@ const sse = (events: unknown[], named = false): Response =>
 	);
 const refuse = (status: number, message: string): void => {
 	fetchMock.mockImplementation(async () => Response.json({ error: { type: 'error', message } }, { status }));
+};
+const encode = (event: object): Uint8Array =>
+	new TextEncoder().encode(`${'type' in event ? `event: ${event.type}\n` : ''}data: ${JSON.stringify(event)}\n\n`);
+const served = (start: (stream: ReadableStreamDefaultController) => void, signal?: AbortSignal | null): Response =>
+	new Response(
+		new ReadableStream({
+			start(stream) {
+				signal?.addEventListener('abort', () => stream.error(new DOMException('Aborted', 'AbortError')));
+				start(stream);
+			},
+		}),
+		{ headers: { 'content-type': 'text/event-stream' } }
+	);
+const opening: Record<string, object[]> = {
+	claude: [{ type: 'message_start', message: { id: 'msg', role: 'assistant', content: [], usage: { input_tokens: 1, output_tokens: 1 } } }],
+	gpt: [{ type: 'response.created', response: { id: 'resp' } }],
+	chat: [{ choices: [{ delta: { role: 'assistant', content: '' } }] }],
+};
+const half: Record<string, object[]> = {
+	claude: [
+		{ type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } },
+		{ type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: 'Half' } },
+	],
+	gpt: [{ type: 'response.output_text.delta', output_index: 0, delta: 'Half' }],
+	chat: [{ choices: [{ delta: { content: 'Half' } }] }],
+};
+const closing: Record<string, object[]> = {
+	claude: [
+		{ type: 'content_block_stop', index: 0 },
+		{ type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage: { output_tokens: 1 } },
+		{ type: 'message_stop' },
+	],
+	gpt: [{ type: 'response.completed', response: { id: 'resp', output: [] } }],
+	chat: [{ choices: [{ delta: {}, finish_reason: 'stop' }] }],
 };
 const lookup = { id: 'lookup', description: 'Look up', schema: { type: 'object', properties: {} } };
 const run = async (id: string, extra: Partial<LlmRequest> = {}, events: LlmEvent[] = []): Promise<LlmEvent[]> => {
@@ -312,7 +355,7 @@ describe('the Chat Completions protocol', () => {
 		expect(events).toContainEqual({ type: 'model_tool_call_end', id: 'one', masked: '{"to":"[EMAIL_1]"}' });
 	});
 
-	it('turns tool calls a model wrote into its text into calls', async () => {
+	it.each(['leaky', 'deepseek of the Kucedr account'])('turns tool calls the model %s wrote into its text into calls', async (id) => {
 		const written =
 			'<｜DSML｜function_calls>\n<｜DSML｜invoke name="lookup">\n' +
 			'<｜DSML｜parameter name="q" string="true">cats</｜DSML｜parameter>\n' +
@@ -321,7 +364,7 @@ describe('the Chat Completions protocol', () => {
 		const chunks = `Let me look.${written}`.match(/[\s\S]{1,7}/g) as string[];
 		fetchMock.mockImplementation(async () => sse([...chunks.map((content) => chunk({ content })), chunk({}, 'stop'), '[DONE]']));
 
-		const events = await run('leaky');
+		const events = await run(id);
 
 		expect(text(events)).toBe('Let me look.');
 		expect(Object.values(calls(events))).toEqual([{ name: 'lookup', args: '{"q":"cats","limit":3}', ended: true }]);
@@ -354,23 +397,13 @@ it.each(['claude', 'gpt', 'chat'])('names what a refused request to %s means', a
 	expect(fetchMock).toHaveBeenCalledTimes(5);
 });
 
-it.each([
-	['claude', { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: 'Half' } }],
-	['gpt', { type: 'response.output_text.delta', output_index: 0, delta: 'Half' }],
-	['chat', { choices: [{ delta: { content: 'Half' } }] }],
-])('fails a reply of %s when the connection breaks', async (id, event) => {
-	const start = [
-		{ type: 'message_start', message: { id: 'msg', role: 'assistant', content: [], usage: { input_tokens: 1, output_tokens: 1 } } },
-		{ type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } },
-	];
-	const chunks = [...(id === 'claude' ? start : []), event].map(
-		(item) => `${'type' in item ? `event: ${item.type}\n` : ''}data: ${JSON.stringify(item)}\n\n`
-	);
+it.each(['claude', 'gpt', 'chat'])('lets %s be asked again when the connection breaks, and shows what came before', async (id) => {
+	const chunks = [...opening[id], ...half[id]];
 	fetchMock.mockImplementation(async () => {
 		const stream = new ReadableStream({
 			pull(controller) {
 				const chunk = chunks.shift();
-				if (chunk) controller.enqueue(new TextEncoder().encode(chunk));
+				if (chunk) controller.enqueue(encode(chunk));
 				else controller.error(new TypeError('terminated'));
 			},
 		});
@@ -378,10 +411,102 @@ it.each([
 	});
 	const seen: LlmEvent[] = [];
 
-	await expect(run(id, {}, seen)).rejects.toThrow();
+	const failure = await run(id, {}, seen).catch((error: Error) => error);
 
+	expect(failure).toMatchObject({ code: 'ECONNRESET', message: expect.stringContaining('ended before the reply was complete') });
+	expect(isTransientModelError(failure)).toBe(true);
 	expect(text(seen)).toBe('Half');
 	expect(seen.some((item) => item.type === 'model_call_end')).toBe(false);
+});
+
+it.each(['claude', 'gpt', 'chat'])('lets %s be asked again when it closes before the first word', async (id) => {
+	fetchMock.mockImplementation(async () => sse(opening[id], true));
+
+	const failure = await run(id).catch((error: Error) => error);
+
+	expect(failure).toMatchObject({ message: expect.stringContaining('ended before the reply was complete') });
+	expect(isTransientModelError(failure)).toBe(true);
+});
+
+it.each(['claude', 'gpt', 'chat'])('tells that a reply of %s was cut when it closes in the middle, and hands on no half of a whole one', async (id) => {
+	fetchMock.mockImplementation(async () => sse([...opening[id], ...half[id]], true));
+
+	const events = await run(id);
+	expect(text(events)).toBe('Half');
+	expect(end(events).stopReason).toBe('cut');
+
+	const seen: LlmEvent[] = [];
+	const failure = await run(id, { streaming: false }, seen).catch((error: Error) => error);
+	expect(isTransientModelError(failure)).toBe(true);
+	expect(seen.map((event) => event.type)).toEqual(['model_call_start']);
+});
+
+it.each(['claude', 'gpt', 'chat'])('takes a reply of %s the user stopped for ended, not for cut, and hands on nothing of a whole one', async (id) => {
+	let stop = new AbortController();
+	fetchMock.mockImplementation(async (_url, init) =>
+		served((stream) => [...opening[id], ...half[id]].forEach((event) => stream.enqueue(encode(event))), init?.signal)
+	);
+
+	const events: LlmEvent[] = [];
+	const request = { model: id, provider: { id: 'example', apiKey: 'example-key' }, messages: [{ role: 'user', content: 'Hello' }] };
+	for await (const event of new LlmModel().stream({ ...request, signal: stop.signal } as LlmRequest)) {
+		events.push(event);
+		if (event.type === 'model_call_delta') stop.abort();
+	}
+	expect(text(events)).toBe('Half');
+	expect(end(events).stopReason).toBe('end_turn');
+
+	stop = new AbortController();
+	const seen: LlmEvent[] = [];
+	let pieces = 0;
+	const alive = (): void => {
+		pieces += 1;
+		if (pieces === opening[id].length + half[id].length) stop.abort();
+	};
+	await expect(run(id, { streaming: false, signal: stop.signal, alive }, seen)).rejects.toMatchObject({ name: 'AbortError' });
+	expect(seen.map((event) => event.type)).toEqual(['model_call_start']);
+});
+
+it('takes the count of tokens that follows a chat reply for its end when no reason was sent', async () => {
+	fetchMock.mockImplementation(async () => sse([...half.chat, { choices: [], usage: { prompt_tokens: 3, completion_tokens: 1 } }, '[DONE]']));
+
+	expect(end(await run('chat'))).toMatchObject({ stopReason: 'end_turn', usage: { inputTokens: 3, outputTokens: 1 } });
+});
+
+it('says that a text written on request was cut, after the part that came', async () => {
+	setProvider({ id: 'example', name: 'Example', apiKey: 'example-key', baseUrl: 'https://api.example.com/v1' });
+	const deltas: string[] = [];
+	const write = (): Promise<{ stopReason?: string }> =>
+		streamText({ prompt: 'Hello', providerId: 'example', modelId: 'chat' }, new AbortController().signal, (delta) => deltas.push(delta));
+
+	fetchMock.mockImplementation(async () => sse(half.chat));
+	await expect(write()).rejects.toThrow('ended before the reply was complete');
+	fetchMock.mockImplementation(async () => sse([...half.chat, ...closing.chat, '[DONE]']));
+	await expect(write()).resolves.toEqual({ stopReason: 'end_turn' });
+
+	expect(deltas).toEqual(['Half', 'Half']);
+});
+
+it.each([
+	[502, 'Upstream failed', { status: 502, message: expect.stringContaining('Upstream failed') }, true],
+	[429, 'Slow down', { status: 429, message: expect.stringContaining('Slow down') }, true],
+	[401, 'Key revoked', { name: 'LlmProviderAuthError' }, false],
+	[400, 'maximum context length is 1000 tokens', { name: 'LlmContextOverflowError' }, false],
+	['server_error', 'It broke', { code: 'server_error', status: undefined }, true],
+])('reads the status %s of the provider from an error inside a 200 answer', async (code, message, failure, again) => {
+	fetchMock.mockImplementation(async () => sse([{ error: { code, message } }]));
+
+	const thrown = await run('chat').catch((error: Error) => error);
+
+	expect(thrown).toMatchObject(failure);
+	expect(isTransientModelError(thrown)).toBe(again);
+});
+
+it.each(['claude', 'gpt', 'chat'])('takes no refusal of %s for want of credit or for a big picture for a chat that is too long', async (id) => {
+	refuse(402, 'This request requires more credits: it exceeds what you can afford, or fewer max_tokens');
+	await expect(run(id)).rejects.toMatchObject({ status: 402, message: expect.stringContaining('more credits') });
+	refuse(400, 'messages.0.content.1.image.source.base64: image exceeds 5 MB maximum: 6000000 bytes');
+	await expect(run(id)).rejects.toMatchObject({ status: 400, message: expect.stringContaining('image exceeds 5 MB') });
 });
 
 it.each(['claude', 'gpt', 'chat'])('sends nothing to %s without a key', async (id) => {
@@ -405,6 +530,46 @@ it.each(['claude', 'gpt'])('gives up on %s when no first word comes in time', as
 		const failed = expect(run(id)).rejects.toThrow(/timed out/i);
 		await jest.advanceTimersByTimeAsync(60_000);
 		await failed;
+	} finally {
+		jest.useRealTimers();
+	}
+});
+
+it.each([
+	['claude', { type: 'message_delta', delta: { stop_reason: null }, usage: { output_tokens: 2 } }],
+	['gpt', { type: 'response.reasoning_summary_text.delta', output_index: 0, delta: 'Hm' }],
+	['chat', { choices: [{ delta: { reasoning_content: 'Hm' } }] }],
+])('waits as long as a whole reply of %s takes and tells of every piece of it', async (id, thought) => {
+	jest.useFakeTimers({ doNotFake: ['nextTick', 'queueMicrotask', 'setImmediate'] });
+	try {
+		const minutes = (count: number): Promise<void> => jest.advanceTimersByTimeAsync(count * 60_000);
+		let stream: ReadableStreamDefaultController | undefined;
+		fetchMock.mockImplementation(
+			(_url, init) =>
+				new Promise((resolve, reject) => {
+					init?.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
+					setTimeout(() => resolve(served((controller) => (stream = controller), init?.signal)), 5 * 60_000);
+				})
+		);
+		const send = async (...events: object[]): Promise<void> => {
+			for (const event of events) stream?.enqueue(encode(event));
+			await minutes(6);
+		};
+		const alive = jest.fn();
+		const seen: LlmEvent[] = [];
+		const reply = run(id, { streaming: false, alive }, seen);
+		await minutes(5);
+		await send(...opening[id], thought);
+		const before = alive.mock.calls.length;
+		expect(before).toBe(opening[id].length + 1);
+		await send(...half[id]);
+		expect(alive.mock.calls.length).toBe(before + half[id].length);
+		expect(seen.map((event) => event.type)).toEqual(['model_call_start']);
+		for (const event of closing[id]) stream?.enqueue(encode(event));
+		stream?.close();
+
+		expect(text(await reply)).toBe('Half');
+		expect(end(seen).stopReason).toBe('end_turn');
 	} finally {
 		jest.useRealTimers();
 	}

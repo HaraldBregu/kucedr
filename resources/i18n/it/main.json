@@ -5468,6 +5468,7 @@
 		"botDescriptionRule": "La descrizione di ciò che fa il bot può avere al massimo 20.000 caratteri.",
 		"branchBusy": "Una chat, un bot o un'attività sta lavorando in questa cartella. Cambia ramo quando ha finito, oppure apri il ramo in una nuova chat.",
 		"gitFilters": "Questo repository modifica i suoi file con filtri propri, come git-crypt, che Kucedr non esegue. Fallo in un terminale.",
+		"gitIncludes": "Le impostazioni di questo repository ne caricano altre solo a una condizione, come su un certo ramo, e queste potrebbero avviare programmi. Fallo in un terminale.",
 		"gitPrograms": "Questo repository imposta {{setting}}, che può avviare un programma a sua scelta, quindi Kucedr non lo usa. Fallo in un terminale.",
 		"gitLfs": "Questo repository usa Git LFS, i cui file non vengono caricati da Kucedr. Fai il push in un terminale.",
 		"gitOffline": "Questo spazio di lavoro non va online, quindi non può fare pull o push.",

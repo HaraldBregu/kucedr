@@ -21,6 +21,7 @@ import {
 	getProviderId,
 	getSubagentModel,
 	isModelOverridden,
+	resetPermissions,
 	setDefaultModel,
 	setHarness,
 	setModelId,
@@ -86,6 +87,14 @@ it('gives a workspace a model and a coding agent of its own, and the others thei
 	expect(inShop(model)).toEqual(['openai', 'gpt-5-mini', 'codex']);
 });
 
+it('leaves a workspace on the coding agent of the default when only the options of its model change', () => {
+	setHarness({ id: 'codex' });
+	inShop(() => setModelOptions({ effort: 'high' }));
+	expect(inShop(model)).toEqual(['openai', 'gpt-5', 'codex']);
+	expect(inShop(getModelOptions)).toEqual({ effort: 'high' });
+	expect(getModelOptions()).toEqual({});
+});
+
 it('goes back to the common model where the provider of a workspace is gone', () => {
 	inShop(() => setDefaultModel({ providerId: 'anthropic', modelId: 'claude-opus' }));
 	mockProviders.delete('anthropic');
@@ -121,6 +130,25 @@ describe('the places a workspace may use', () => {
 		fs.writeFileSync(saved, '{"read":{"allow":[');
 		expect(inShop(mode)).toBe('ask');
 		expect(inShop(getPermissions).read).toEqual({ allow: [{ root: path.join(root, shop), recursive: true }], deny: [] });
+	});
+
+	it('keep a folder the user blocked blocked when it is excluded, the rules are saved and it is no longer excluded, until they are reset', () => {
+		const secret = path.join(root, shop, 'secret');
+		const rule = { root: secret, recursive: true };
+		const exclude = (...excluded: string[]): void => writeWorkspaces([{ id: shop, name: shop, folder: path.join(root, shop), excluded }]);
+		inShop(() => {
+			addPermissionRule('read', 'deny', rule);
+			exclude('secret');
+			const shown = getPermissions();
+			setPermissions({ ...shown, read: { ...shown.read, deny: shown.read.deny.filter(({ root: denied }) => denied !== secret) } });
+			exclude();
+			expect(getPermissions().read.deny).toEqual([rule]);
+
+			exclude('secret');
+			resetPermissions();
+			exclude();
+			expect(getPermissions().read.deny).toEqual([]);
+		});
 	});
 
 	it('keep a blocked place inside an allowed one blocked when they are saved again', () => {

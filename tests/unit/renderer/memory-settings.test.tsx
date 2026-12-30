@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { within } from '@testing-library/dom';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
@@ -108,6 +108,24 @@ it('saves independent memory configuration automatically', async () => {
 	await waitFor(() => expect(api.configure).toHaveBeenCalledWith({ ...config, enabled: false }));
 });
 
+it('saves the last position of a switch that is turned back while it is being saved', async () => {
+	const user = userEvent.setup();
+	let finish: () => void = () => undefined;
+	api.configure.mockImplementationOnce((value) => new Promise((resolve) => (finish = () => resolve(value))));
+	renderPage();
+	const enabled = await screen.findByRole('switch', { name: 'settings.memory.enabled' });
+	try {
+		await user.click(enabled);
+		await waitFor(() => expect(api.configure).toHaveBeenCalledTimes(1));
+		await user.click(enabled);
+		await waitFor(() => expect(api.configure).toHaveBeenCalledTimes(2));
+	} finally {
+		await act(async () => finish());
+	}
+	expect(api.configure.mock.calls).toEqual([[{ ...config, enabled: false }], [config]]);
+	expect(enabled).toBeChecked();
+});
+
 it('does not show scheduling controls', async () => {
 	renderPage();
 	await screen.findByRole('button', { name: 'settings.memory.model' });
@@ -159,6 +177,32 @@ describe('what the assistant remembers', () => {
 		await waitFor(() => expect(screen.queryByText('Lives in Rome')).not.toBeInTheDocument());
 		expect(api.forget.mock.calls).toEqual([['rome']]);
 		expect(screen.getByText('Prefers tea')).toBeInTheDocument();
+	});
+
+	it('is gone from the page once the memory is purged there, and stays when the purge is called off', async () => {
+		const user = userEvent.setup();
+		const purge = jest.fn().mockResolvedValue(false);
+		Object.assign(window.dataControls, {
+			listScopes: jest.fn().mockResolvedValue([{ kind: 'memory' }]),
+			previewPurge: jest.fn().mockResolvedValue({ confirmationId: 'seen-1' }),
+			purge,
+		});
+		renderPage();
+		await screen.findByText('Prefers tea');
+		const button = screen.getByRole('button', { name: 'settings.dataControls.purge' });
+		await waitFor(() => expect(button).toBeEnabled());
+		await user.click(button);
+		await waitFor(() => expect(purge).toHaveBeenCalledWith({ kind: 'memory' }, 'seen-1'));
+		await waitFor(() => expect(button).toBeEnabled());
+		expect(screen.getByText('Prefers tea')).toBeInTheDocument();
+
+		purge.mockImplementation(async () => {
+			api.list.mockResolvedValue([]);
+			return true;
+		});
+		await user.click(button);
+		expect(await screen.findByText('settings.memory.rememberedEmpty')).toBeInTheDocument();
+		expect(screen.queryByText('Prefers tea')).not.toBeInTheDocument();
 	});
 
 	it('is corrected, and stays as it was when that is refused', async () => {

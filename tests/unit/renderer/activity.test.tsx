@@ -61,7 +61,8 @@ let boardChanged: () => void;
 
 function Place(): React.JSX.Element {
 	const { pathname, state } = useLocation();
-	return <p data-testid="place">{[pathname, (state as { chat?: string } | null)?.chat].filter(Boolean).join(' ')}</p>;
+	const { chat, workspace } = (state ?? {}) as { chat?: string; workspace?: string };
+	return <p data-testid="place">{[pathname, chat, workspace].filter(Boolean).join(' ')}</p>;
 }
 const place = (): string | null => screen.getByTestId('place').textContent;
 
@@ -336,6 +337,7 @@ describe('opening the chat of some work', () => {
 		await user.click(await screen.findByRole('button', { name: 'Open chat' }));
 		await waitFor(() => expect(select).toHaveBeenCalledWith('work'));
 		expect(localStorage.getItem('chat-session-id@work')).toBe('bot-chat');
+		expect(place()).toBe('/home work');
 		expect(setSessionId).not.toHaveBeenCalled();
 	});
 });

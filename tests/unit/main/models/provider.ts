@@ -25,6 +25,7 @@ export class FakeProvider {
 			const waiting = left.get(url);
 			if (!waiting?.length) throw new Error(`Nothing was expected at ${url}.`);
 			const answer = waiting.shift();
+			if (answer instanceof Error) throw answer;
 			if (answer instanceof Response) return answer;
 			return new Response(JSON.stringify(answer), { headers: { 'content-type': 'application/json' } });
 		});

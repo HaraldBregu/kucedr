@@ -31,6 +31,7 @@ export async function launchApp(
 				...process.env,
 				NODE_ENV: 'production',
 				ELECTRON_RENDERER_URL: '',
+				SHELL: '/bin/sh',
 				KUCEDR_E2E_DATA_ROOT: userDataDir,
 			},
 		});

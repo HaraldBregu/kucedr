@@ -1,19 +1,26 @@
-import { app, BrowserWindow, desktopCapturer, systemPreferences } from 'electron';
+import { BrowserWindow, desktopCapturer, systemPreferences } from 'electron';
 import { captureSource } from '../../../../../src/main/agent/tools/system/capture';
 import { askForRecording } from '../../../../../src/main/agent/tools/system/consent';
+import { mainWindows } from '../../../../../src/main/mains';
 import { boundWorkspaces } from '../../../../../src/main/workspaces/bound';
 
 const { platform } = process;
 const on = (name: string): void => void Object.defineProperty(process, 'platform', { value: name });
-const own = { id: 'window:7', name: 'Notes' };
+const own = { id: 'window:7:0', name: 'Notes' };
 const screen = { id: 'screen:1', name: 'Display' };
-const other = { id: 'window:8', name: '' };
+const other = { id: 'window:8:0', name: '' };
+const bots = { id: 'window:9:0', name: 'Bots' };
+const shown = (id: string, main: boolean): unknown => {
+	const window = { webContents: { id: 1 }, getMediaSourceId: () => id };
+	if (main) mainWindows.add(window as never);
+	return window;
+};
 const saved = { ...process.env };
 
 beforeEach(() => {
 	on('darwin');
-	jest.mocked(BrowserWindow.getAllWindows).mockReturnValue([{ webContents: { id: 1 }, getMediaSourceId: () => own.id }] as never);
-	jest.mocked(desktopCapturer.getSources).mockResolvedValue([screen, own, other] as never);
+	jest.mocked(BrowserWindow.getAllWindows).mockReturnValue([shown(bots.id, false), shown('window:7:1', true)] as never);
+	jest.mocked(desktopCapturer.getSources).mockResolvedValue([screen, bots, other, own] as never);
 	jest.mocked(systemPreferences.askForMediaAccess).mockResolvedValue(true);
 });
 
@@ -35,8 +42,9 @@ it('lets the user choose when nothing was named', async () => {
 		status: 'selection_required',
 		sources: [
 			{ id: screen.id, name: 'Display', type: 'screen' },
-			{ id: own.id, name: 'Notes', type: 'window' },
+			{ id: bots.id, name: 'Bots', type: 'window' },
 			{ id: other.id, name: 'Untitled source', type: 'window' },
+			{ id: own.id, name: 'Notes', type: 'window' },
 		],
 	});
 });
@@ -47,10 +55,14 @@ it('does not record the window of another workspace', async () => {
 	expect(desktopCapturer.getSources).not.toHaveBeenCalled();
 });
 
+it('does not take the Bots window for the one of the app', async () => {
+	jest.mocked(BrowserWindow.getAllWindows).mockReturnValue([shown(bots.id, false)] as never);
+	await expect(captureSource('workspace', undefined)).rejects.toThrow('No window shows this workspace');
+});
+
 it('records nothing else when the chosen source is gone', async () => {
 	await expect(captureSource(undefined, 'window:99')).rejects.toThrow('no longer available');
-	jest.spyOn(app, 'getName').mockReturnValue('Kucedr');
-	jest.mocked(desktopCapturer.getSources).mockResolvedValue([screen, other] as never);
+	jest.mocked(desktopCapturer.getSources).mockResolvedValue([screen, { id: 'window:5:0', name: 'Kucedr - Mozilla Firefox' }, bots] as never);
 	await expect(captureSource('application', undefined)).rejects.toThrow('No application source is available');
 });
 

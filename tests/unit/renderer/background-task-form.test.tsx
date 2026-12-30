@@ -3,8 +3,10 @@ import userEvent from '@testing-library/user-event';
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import en from '../../../resources/i18n/en/main.json';
+import { hookUrl } from '../../../src/shared/hook';
 import { loadCatalog } from '../../../src/renderer/src/lib/providers';
 import TaskForm from '../../../src/renderer/src/pages/tasks/Form';
+import type { SavedTask } from '../../../src/renderer/src/pages/tasks/settings';
 
 const openai = { id: 'openai', name: 'OpenAI', baseUrl: 'https://openai.example' };
 const stored = {
@@ -27,6 +29,7 @@ const directory = jest.fn();
 const onClose = jest.fn();
 const onShown = jest.fn();
 const newer = '2026-12-02T08:00:00.000Z';
+const newest = '2026-12-03T08:00:00.000Z';
 
 const saved = (): Record<string, unknown> => tasks.update.mock.lastCall[1];
 const instructions = (): Promise<HTMLElement> => screen.findByRole('textbox', { name: 'What to do' });
@@ -34,14 +37,14 @@ const later = (ms: number): void => act(() => void jest.advanceTimersByTime(ms))
 
 async function edit(task: Record<string, unknown> = stored) {
 	tasks.status.mockResolvedValue([task]);
-	const form = (version: string) => <TaskForm id="task-1" version={version} onShown={onShown} />;
-	const { unmount, rerender } = render(form(stored.updatedAt));
+	tasks.update.mockImplementation(async (id: string, change: object) => ({ ...task, ...change, id }));
+	const form = (latest: Record<string, unknown>) => <TaskForm id="task-1" latest={latest as unknown as SavedTask} onShown={onShown} />;
+	const { unmount, rerender } = render(form(task));
 	for (const title of ['Task', 'Skills and tools', 'Ceilings']) await userEvent.click(await screen.findByRole('button', { name: title }));
 	await instructions();
 	jest.useFakeTimers();
-	const changed = async (change: Record<string, unknown>): Promise<void> => {
-		tasks.status.mockResolvedValue([{ ...task, ...change, updatedAt: newer }]);
-		rerender(form(newer));
+	const changed = async (change: Record<string, unknown>, updatedAt = newer): Promise<void> => {
+		rerender(form({ ...task, ...change, updatedAt }));
 		await act(async () => undefined);
 	};
 	return { user: userEvent.setup({ advanceTimers: jest.advanceTimersByTime }), unmount, changed };
@@ -56,7 +59,7 @@ beforeEach(async () => {
 	localStorage.clear();
 	tasks.status.mockReset().mockResolvedValue([]);
 	tasks.create.mockReset().mockResolvedValue({ id: 'made' });
-	tasks.update.mockReset().mockImplementation(async (id: string, change: object) => ({ ...stored, ...change, id }));
+	tasks.update.mockReset();
 	tasks.webhookRead.mockReset().mockResolvedValue(undefined);
 	directory.mockReset();
 	onClose.mockReset();
@@ -73,6 +76,7 @@ beforeEach(async () => {
 			listHarnesses: jest.fn().mockResolvedValue([{ id: 'codex', name: 'Codex', features: {} }]),
 			listModels: jest.fn().mockResolvedValue({ providers: [{ configured: true, models: [{ id: 'fast', name: 'Fast' }] }] }),
 			getSettings: jest.fn().mockResolvedValue({ modelId: '' }),
+			onAccountChanged: () => () => undefined,
 		},
 		provider: { list: jest.fn().mockResolvedValue([]), getModelProviders: jest.fn().mockResolvedValue([openai]), listModels: jest.fn().mockResolvedValue([]) },
 		services: { list: jest.fn().mockResolvedValue([]) },
@@ -140,7 +144,7 @@ describe('a new task', () => {
 });
 
 describe('a saved task', () => {
-	it('is saved once, 400 ms after the last change, and sends only a changed start and folder', async () => {
+	it('is saved once, 400 ms after the last change, and sends only what was changed', async () => {
 		await edit();
 		fireEvent.change(await instructions(), { target: { value: 'Sort' } });
 		later(399);
@@ -149,18 +153,27 @@ describe('a saved task', () => {
 		expect(tasks.update).not.toHaveBeenCalled();
 		later(1);
 		expect(tasks.update).toHaveBeenCalledTimes(1);
-		expect(tasks.update).toHaveBeenCalledWith('task-1', {
-			name: 'Morning mail',
-			prompt: 'Sort the letters.',
-			toolsAllow: ['read'],
-			skills: ['writer'],
-			mcp: ['mcp__mail__list'],
-			propose: false,
-			ceilings: { runTokens: 1000, monthMicros: 2_500_000 },
-			model: null,
-			effort: null,
-			harness: null,
-		});
+		expect(tasks.update).toHaveBeenCalledWith('task-1', { prompt: 'Sort the letters.' });
+	});
+
+	it('sends the settings of the next change only, once the one before is saved', async () => {
+		await edit();
+		fireEvent.change(await instructions(), { target: { value: 'Sort the letters.' } });
+		later(400);
+		await act(async () => undefined);
+		fireEvent.change(screen.getByRole('textbox', { name: 'Name' }), { target: { value: 'Letters' } });
+		later(400);
+		expect(saved()).toEqual({ name: 'Letters' });
+	});
+
+	it('shows a setting changed elsewhere, and does not send it back when another one is changed here', async () => {
+		const { changed } = await edit();
+		await changed({ folder: '/data/letters', ceilings: { runTokens: 7 } });
+		expect(screen.getByRole('button', { name: 'letters' })).toBeInTheDocument();
+		expect(screen.getByRole('spinbutton', { name: 'Token ceiling per run' })).toHaveValue(7);
+		fireEvent.change(await instructions(), { target: { value: 'Sort the letters.' } });
+		later(400);
+		expect(tasks.update.mock.calls).toEqual([['task-1', { prompt: 'Sort the letters.' }]]);
 	});
 
 	it('is saved at once when its page closes before that', async () => {
@@ -171,25 +184,39 @@ describe('a saved task', () => {
 		expect(saved()).toMatchObject({ prompt: 'Sort the letters.' });
 	});
 
-	it('keeps what was typed while a newer version is being read', async () => {
-		tasks.status.mockResolvedValue([stored]);
-		const { rerender } = render(<TaskForm id="task-1" version={stored.updatedAt} />);
-		await userEvent.click(await screen.findByRole('button', { name: 'Task' }));
-		let answer: (list: object[]) => void = () => undefined;
-		tasks.status.mockReturnValue(new Promise((resolve) => (answer = resolve)));
-		rerender(<TaskForm id="task-1" version={newer} />);
+	it('keeps what was typed while its save is under way and another version comes in', async () => {
+		const { changed } = await edit();
+		let answer: (task: object) => void = () => undefined;
+		tasks.update.mockReturnValue(new Promise((resolve) => (answer = resolve)));
 		fireEvent.change(await instructions(), { target: { value: 'Sort the letters.' } });
-		await act(async () => answer([{ ...stored, prompt: 'Send the mail.', updatedAt: newer }]));
+		later(400);
+		await changed({ prompt: 'Send the mail.' });
+		expect(await instructions()).toHaveValue('Sort the letters.');
+		await act(async () => answer({ ...stored, prompt: 'Sort the letters.', updatedAt: newest }));
 		expect(await instructions()).toHaveValue('Sort the letters.');
 	});
 
-	it('is not saved without a text, nor filled again while it has none', async () => {
+	it('is not saved without a text, says that the saved one stays and shows it again once the task is changed elsewhere', async () => {
 		const { changed } = await edit();
 		fireEvent.change(await instructions(), { target: { value: ' ' } });
 		later(400);
+		await act(async () => undefined);
 		expect(tasks.update).not.toHaveBeenCalled();
-		await changed({ prompt: 'Send the mail.' });
 		expect(await instructions()).toHaveValue(' ');
+		expect(screen.getByRole('alert')).toHaveTextContent(en.settings.cron.form.promptMissing);
+		await changed({ prompt: 'Send the mail.' });
+		expect(await instructions()).toHaveValue('Send the mail.');
+		expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+	});
+
+	it('saves another setting while it has no text, and lets nothing be approved that is not on screen', async () => {
+		await edit();
+		fireEvent.change(await instructions(), { target: { value: '' } });
+		fireEvent.change(screen.getByRole('spinbutton', { name: 'Token ceiling per run' }), { target: { value: '500' } });
+		later(400);
+		await act(async () => undefined);
+		expect(tasks.update.mock.calls).toEqual([['task-1', { ceilings: { runTokens: 500, monthMicros: 2_500_000 } }]]);
+		expect(onShown).toHaveBeenLastCalledWith('');
 	});
 
 	it('is not saved again when its page closes after that', async () => {
@@ -260,7 +287,7 @@ describe('a saved task', () => {
 		expect(propose).toBeChecked();
 		fireEvent.change(await instructions(), { target: { value: 'Sort the letters.' } });
 		later(400);
-		expect(saved()).toHaveProperty('propose', true);
+		expect(saved()).not.toHaveProperty('propose');
 		await user.click(propose);
 		later(400);
 		expect(saved()).toHaveProperty('propose', false);
@@ -326,23 +353,48 @@ describe('a saved task', () => {
 		later(400);
 		await waitFor(() => expect(saved()).toMatchObject({ mcp: [] }));
 	});
+
+	it('is saved with the tools picked for a task that had all of them when the window closes right after the pick', async () => {
+		const { toolsAllow: _toolsAllow, mcp: _mcp, ...old } = stored;
+		const { user } = await edit(old);
+		await user.click(screen.getByRole('button', { name: 'Allowed tools' }));
+		await user.click(await screen.findByRole('menuitem', { name: 'Read file' }));
+		fireEvent(window, new Event('beforeunload'));
+		expect(tasks.update).toHaveBeenCalledTimes(1);
+		expect(saved()).toEqual({ toolsAllow: expect.not.arrayContaining(['read']), mcp: ['mcp__mail__list', 'mcp__mail__send'] });
+	});
+
+	it('shows its address and secret as soon as a start by web request is saved', async () => {
+		const { user } = await edit();
+		tasks.update.mockImplementation(async (id: string, change: object) => ({ ...stored, ...change, cronExpression: undefined, webhook: { token: 'sealed' }, id, updatedAt: newer }));
+		tasks.webhookRead.mockRejectedValueOnce(new Error('This task has no address.')).mockResolvedValue({ port: 4180, token: 'secret' });
+		await user.click(screen.getByRole('button', { name: 'Web request' }));
+		await act(async () => undefined);
+		expect(screen.queryByRole('textbox', { name: 'Address' })).not.toBeInTheDocument();
+		later(400);
+		await act(async () => undefined);
+		await act(async () => undefined);
+		expect(saved()).toEqual({ trigger: { kind: 'webhook' } });
+		expect(screen.getByRole('textbox', { name: 'Address' })).toHaveValue(hookUrl(4180, 'task-1'));
+		expect(screen.getByLabelText('Secret')).toHaveValue('secret');
+	});
 });
 
 describe('the version of a task its page shows', () => {
 	it.each([
 		['tools', { toolsAllow: ['read'] }, 'Allowed tools', '1 of 13'],
 		['MCP tools', { mcp: ['mcp__mail__list'] }, 'MCP tools', '1 of 2'],
-	])('stays the old one when a save brings back fewer %s for a task that had all of them', async (_what, change, name, count) => {
+	])('is the new one only with the fewer %s on screen that a save brought back for a task that had all of them', async (_what, change, name, count) => {
 		const { toolsAllow: _toolsAllow, mcp: _mcp, ...old } = stored;
-		const { changed } = await edit(old);
+		await edit(old);
+		const shown: (string | null)[] = [];
+		onShown.mockImplementation((version: string) => version === newer && shown.push(screen.getByRole('button', { name }).textContent));
 		tasks.update.mockImplementation(async (id: string, request: object) => ({ ...old, ...change, ...request, id, updatedAt: newer }));
 		fireEvent.change(await instructions(), { target: { value: 'Sort the letters.' } });
 		later(400);
 		await act(async () => undefined);
-		expect(onShown).toHaveBeenLastCalledWith(stored.updatedAt);
-		await changed({ ...change, prompt: 'Sort the letters.' });
-		expect(screen.getByRole('button', { name })).toHaveTextContent(count);
-		expect(onShown).toHaveBeenLastCalledWith(newer);
+		expect(shown).toEqual([expect.stringContaining(count)]);
+		expect(await instructions()).toHaveValue('Sort the letters.');
 	});
 
 	it('is the new one after the assistant changed the task', async () => {
@@ -362,7 +414,6 @@ describe('the version of a task its page shows', () => {
 		expect(await instructions()).toHaveValue('Sort the letters.');
 		expect(onShown).toHaveBeenLastCalledWith('');
 
-		const newest = '2026-12-03T08:00:00.000Z';
 		tasks.update.mockImplementation(async (id: string, change: object) => ({ ...stored, ...change, id, updatedAt: newest }));
 		later(400);
 		await act(async () => undefined);
@@ -373,18 +424,37 @@ describe('the version of a task its page shows', () => {
 	it.each([
 		['folder', { folder: '/data/letters' }, () => screen.getByRole('button', { name: 'letters' })],
 		['start', { cronExpression: undefined, webhook: { token: 'sealed' } }, () => screen.getByRole('button', { name: 'Web request', pressed: true })],
-	])('stays the old one when a save brings back another %s than the one on screen, until that one shows', async (_what, change, shown) => {
-		const { changed } = await edit();
+	])('is the new one only with the %s on screen that a save brought back changed elsewhere', async (_what, change, shown) => {
+		await edit();
 		tasks.update.mockImplementation(async (id: string, request: object) => ({ ...stored, ...change, ...request, id, updatedAt: newer }));
 		fireEvent.change(await instructions(), { target: { value: 'Sort the letters.' } });
+		expect(shown).toThrow();
+		const seen: HTMLElement[] = [];
+		onShown.mockImplementation((version: string) => version === newer && seen.push(shown()));
 		later(400);
 		await act(async () => undefined);
-		expect(shown).toThrow();
-		expect(onShown).toHaveBeenLastCalledWith(stored.updatedAt);
+		expect(seen).toEqual([shown()]);
+		expect(await instructions()).toHaveValue('Sort the letters.');
+	});
 
-		await changed({ ...change, prompt: 'Sort the letters.' });
-		expect(shown()).toBeInTheDocument();
-		expect(onShown).toHaveBeenLastCalledWith(newer);
+	it('is none after a save that brought back another folder while the user typed on, until that is saved and the folder shows', async () => {
+		await edit();
+		let answer: (task: object) => void = () => undefined;
+		tasks.update.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+		fireEvent.change(await instructions(), { target: { value: 'Sort' } });
+		later(400);
+		fireEvent.change(await instructions(), { target: { value: 'Sort the letters.' } });
+		await act(async () => answer({ ...stored, prompt: 'Sort', folder: '/data/letters', updatedAt: newer }));
+		expect(screen.queryByRole('button', { name: 'letters' })).not.toBeInTheDocument();
+		expect(await instructions()).toHaveValue('Sort the letters.');
+		expect(onShown).toHaveBeenLastCalledWith('');
+
+		tasks.update.mockImplementation(async (id: string, request: object) => ({ ...stored, folder: '/data/letters', ...request, id, updatedAt: newest }));
+		later(400);
+		await act(async () => undefined);
+		expect(saved()).toEqual({ prompt: 'Sort the letters.' });
+		expect(screen.getByRole('button', { name: 'letters' })).toBeInTheDocument();
+		expect(onShown).toHaveBeenLastCalledWith(newest);
 	});
 });
 

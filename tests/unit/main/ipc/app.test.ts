@@ -204,6 +204,14 @@ describe('settings', () => {
 		expect(bus.broadcast).not.toHaveBeenCalled();
 	});
 
+	it('tells every window whether chats show their outline', async () => {
+		await call(AppChannels.setChatOutline, true);
+		await expect(call(AppChannels.getChatOutline)).resolves.toBe(true);
+		await call(AppChannels.setChatOutline, false);
+		await expect(call(AppChannels.getChatOutline)).resolves.toBe(false);
+		expect(bus.broadcast.mock.calls).toEqual([[AppChannels.chatOutlineChanged, true], [AppChannels.chatOutlineChanged, false]]);
+	});
+
 	it('asks macOS for the camera and the microphone and tells how it stands', async () => {
 		on('darwin');
 		const status = jest.mocked(electron.systemPreferences.getMediaAccessStatus);

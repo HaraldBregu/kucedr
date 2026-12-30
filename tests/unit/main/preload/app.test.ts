@@ -59,3 +59,13 @@ it('subscribes to sound feedback changes and removes the listener on cleanup', (
 	unsubscribe();
 	expect(removeListener).toHaveBeenCalledWith(AppChannels.soundFeedbackEnabledChanged, handler);
 });
+
+it('hears that another window shows or hides the outline of chats', () => {
+	const callback = jest.fn();
+	const unsubscribe = app.onChatOutlineChanged(callback);
+	const handler = on.mock.calls.find(([channel]) => channel === AppChannels.chatOutlineChanged)?.[1];
+	handler({}, true);
+	expect(callback.mock.calls).toEqual([[true]]);
+	unsubscribe();
+	expect(removeListener).toHaveBeenCalledWith(AppChannels.chatOutlineChanged, handler);
+});

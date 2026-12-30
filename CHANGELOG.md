@@ -9,10 +9,6 @@ All notable changes to this project are documented in this file.
 - Credits: Kucedr tokens to buy for when the month's tokens are gone. Settings > Account shows the packs, the balance and past purchases, and the payment happens on Stripe's page in your browser. Credits do not expire. They appear once they are on sale.
 - The branch button under the prompt also adds, commits, pushes and pulls. Tick the files to add, or Add all, write a message and Commit them, then Push. Fetch looks for new commits on the remote, and Pull also moves the branch on when it has no commits of its own. The repository's own hooks do not run.
 
-### Security
-
-- Hooks that a repository sets in its git configuration, which git 2.54 and later start, no longer run when Kucedr reads or changes a repository for the branch button.
-
 ## [1.4.0] - 2026-12-30
 
 Changes since 1.3.0 (2026-12-21). On Windows, the Update button of 1.3.0 cannot install this version: download the installer from the [release page](https://github.com/HaraldBregu/kucedr/releases) and run it.
@@ -191,6 +187,7 @@ Changes since 1.3.0 (2026-12-21). On Windows, the Update button of 1.3.0 cannot 
 - Unsent messages of chats that move to Personal when their workspace is deleted move there with them. They were lost from view.
 - A list of earlier commands that cannot be read is no longer written over. A damaged one is set aside, and one that cannot be decrypted now is read again later.
 - Disconnecting a coding agent removes its saved API key also when the agent cannot sign out, for example because its program is not installed. When Codex cannot sign out, Kucedr says so.
+- Disconnecting Codex no longer fails when its program ends at once, which happened on Linux.
 - Removing a search key in Settings also deletes the copy that version 1.2 had kept.
 - A place you blocked in Settings › Permissions stays blocked when you rename or move it, or a folder above it, in Files. The block stayed on the old path, and the assistant could read the folder at its new one.
 - A folder whose name begins or ends with a space can be trusted or blocked in Settings › Permissions. The rule was saved for the name without the space, so it did not hold.
@@ -233,6 +230,7 @@ Changes since 1.3.0 (2026-12-21). On Windows, the Update button of 1.3.0 cannot 
 - The tray icon opens its menu on Linux, and the setup window and the lock screen have window buttons on Windows and Linux.
 - The check marks in the menu bar follow what you change in Settings.
 - Kucedr quits also when a restore waits for a storage server that no longer answers, and keeps what was recorded when you quit during a recording.
+- On a Mac, quitting Kucedr right after it opened no longer leaves a login shell running, for hours when the shell's profile does not finish.
 - Signing out takes at most five seconds without a connection, and always clears the saved session.
 - A chat whose encrypted file is damaged opens from its backup.
 - Deleting a chat also removes the files pasted into it, the full output of its commands and its unsent message.

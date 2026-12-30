@@ -34,7 +34,7 @@ it('gives a coding agent the words of another agent as words, and only those of 
 	setProvider({ id: 'custom', name: 'Example', apiKey: 'key', baseUrl: 'https://models.example' }, 'models');
 	setDefaultModel({ providerId: 'custom', modelId: 'example-model' });
 	botStore().set('bots', [{ id: 'bot-1', name: 'Engel', description: '', avatar: { from: '#112233', to: '#112233', angle: 0, shadow: 'none' }, createdAt: '2026-01-01T00:00:00.000Z' } as Bot]);
-	const coding = { agents: () => [{ name: 'claude', title: 'Claude' }], check: async () => undefined, models: async () => [], activity: () => ({ approvals: [], sessions: [] }), holds: () => false, endTurn: () => undefined, endHeld: () => undefined, detachChat: () => undefined };
+	const coding = { agents: () => [{ name: 'claude', title: 'Claude' }], check: async () => undefined, models: async () => [], activity: () => ({ approvals: [], sessions: [] }), waits: new Set<() => void>(), holds: () => false, endTurn: () => undefined, endHeld: () => undefined, detachChat: () => undefined };
 	const bots = new BotHarness({ sandbox: {} as never, resources: new KeyedMutex(), sessions: new SessionCoordinator() }, undefined, coding as never);
 	try {
 		await executionScope.run({ source: 'interactive', sessionId: 'main-chat' } as never, () =>

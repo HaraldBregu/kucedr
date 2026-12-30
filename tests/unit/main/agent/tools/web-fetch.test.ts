@@ -114,8 +114,21 @@ describe('what a fetch returns', () => {
 		'<p aria-hidden="false">seen</p>',
 		'<p data-hidden>seen</p>',
 		'<div hidden><svg><path d="x"/></svg></div>seen',
+		'<ul><li hidden>ORDER<li>seen</ul>',
+		'<p hidden>ORDER<div>seen</div>',
+		'<table><tr><td hidden>ORDER<td>seen</table>',
+		'<select><option hidden>ORDER<option>seen</select>',
+		'<div><span hidden>ORDER</div>seen',
+		'<svg><g aria-hidden="true"/></svg>seen',
 	])('keeps what a reader sees: %s', async (html) => {
 		await expect(text(html)).resolves.toBe('seen');
+	});
+
+	it('takes a hidden element that closes itself for empty in XHTML only, as a browser does', async () => {
+		const page = '<div><b hidden/>one</div>two';
+		serve(URL_A, page, 'application/xhtml+xml');
+		expect((await read()).text).toBe('one\ntwo');
+		await expect(text(page)).resolves.toBe('two');
 	});
 
 	it('is set out when it is JSON, and whole when that is broken', async () => {

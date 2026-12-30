@@ -1,13 +1,9 @@
 import { LlmModel } from '../../../../src/main/models/adapters/llm/llm_model';
 
 it.each([true, false])('preserves chat tool choice with streaming=%s', async (streaming) => {
-	const create = jest.fn().mockImplementation(async () =>
-		streaming
-			? (async function* () {
-					yield { choices: [{ delta: { content: 'answer' }, finish_reason: 'stop' }] };
-				})()
-			: { choices: [{ message: { content: 'answer' }, finish_reason: 'stop' }], usage: {} }
-	);
+	const create = jest.fn().mockImplementation(async () => (async function* () {
+		yield { choices: [{ delta: { content: 'answer' }, finish_reason: 'stop' }] };
+	})());
 	const model = new LlmModel({
 		chatClientFactory: () => ({ chat: { completions: { create } } }) as never,
 	});
@@ -27,6 +23,6 @@ it.each([true, false])('preserves chat tool choice with streaming=%s', async (st
 	expect(events).toContainEqual({ type: 'model_call_delta', delta: 'answer' });
 	expect(create.mock.calls[0][0]).toEqual(expect.objectContaining({
 		tool_choice: choice,
-		stream_options: streaming ? { include_usage: false, custom: true } : undefined,
+		stream_options: { include_usage: false, custom: true },
 	}));
 });

@@ -316,6 +316,51 @@ describe('dictation', () => {
 		expect(shown(events)).toBe('Ciao.');
 	});
 
+	it.each(['transcriptions', 'transcription-session'])('ends a %s session whose confirm is answered with an error, and says why', async (modelId) => {
+		const { connection, session, events, end, until } = await open(modelId);
+		const gone = new Promise((resolve) => connection.socket.once('close', resolve));
+		say(connection, { type: 'error', error: { message: 'A small fault' } });
+		await until(() => events.some((event) => event.type === 'error'));
+		await finishRealtime(session.id);
+		await connection.next();
+		await connection.next();
+		say(connection, { type: 'error', error: { message: 'Too little sound' } });
+		await Promise.all([end, gone]);
+
+		expect(events.slice(1).map((event) => (event.type === 'error' ? event.message : event.type))).toEqual(['A small fault', 'Too little sound', 'closed']);
+		await expect(appendRealtimeAudio(session.id, audio)).rejects.toThrow('Unknown');
+	});
+
+	it.each(['listen', 'speech-to-text', 'stt', 'stt-websocket', 'transcriptions', 'transcription-session', 'duplex-asr'])(
+		'says why the service of %s ended live dictation while the user spoke, once',
+		async (modelId) => {
+			greet = (socket) => modelId === 'duplex-asr' && socket.send(JSON.stringify({ header: { event: 'task-started' } }));
+			const { connection, session, events, end } = await open(modelId);
+			connection.socket.close(1011, 'Session too long');
+			await end;
+
+			expect(events.slice(1)).toEqual([
+				{ type: 'error', sessionId: session.id, message: expect.stringContaining('Session too long') },
+				{ type: 'closed', sessionId: session.id },
+			]);
+			await expect(appendRealtimeAudio(session.id, audio)).rejects.toThrow('Unknown');
+		}
+	);
+
+	it('gives one reason when the service said it before it closed, and none when it closed as usual', async () => {
+		const failing = await open('transcriptions');
+		say(failing.connection, { type: 'error', error: { message: 'Out of credit' } });
+		failing.connection.socket.close(1008, 'policy');
+		await failing.end;
+		expect(failing.events.slice(1).map((event) => (event.type === 'error' ? event.message : event.type))).toEqual(['Out of credit', 'closed']);
+
+		connections = [];
+		const ending = await open('transcriptions');
+		ending.connection.socket.close(1000);
+		await ending.end;
+		expect(ending.events.slice(1)).toEqual([{ type: 'closed', sessionId: ending.session.id }]);
+	});
+
 	it('ends a session whose transcription failed and says why', async () => {
 		for (const modelId of ['transcriptions', 'transcription-session']) {
 			connections = [];

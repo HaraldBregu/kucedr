@@ -1,7 +1,9 @@
 import { LlmModel } from '../../../../src/main/models/adapters/llm';
 
 it('uses an SDK placeholder for a no-auth local provider without storing a key', async () => {
-	const create = jest.fn().mockResolvedValue({ choices: [], usage: {} });
+	const create = jest.fn().mockResolvedValue((async function* () {
+		yield { choices: [{ delta: { content: 'answer' }, finish_reason: 'stop' }] };
+	})());
 	const factory = jest.fn(() => ({ chat: { completions: { create } } }) as never);
 	const model = new LlmModel({ chatClientFactory: factory });
 	for await (const _event of model.stream({

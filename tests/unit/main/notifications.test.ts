@@ -1,9 +1,9 @@
 import { app, BrowserWindow, Notification } from 'electron';
 import type { RunSignal } from '../../../src/main/agent/types';
+import { mainWindows } from '../../../src/main/mains';
 import { notifyMessage } from '../../../src/main/notifications/message';
 import { createNotifier } from '../../../src/main/notifications/notifier';
 import { setNotificationsEnabled } from '../../../src/main/settings_store';
-import { transientContents } from '../../../src/main/workspaces/transient';
 
 jest.mock('electron', () => {
 	const { EventEmitter } = jest.requireActual<typeof import('node:events')>('node:events');
@@ -46,9 +46,9 @@ const focus = (id: number): void => {
 beforeEach(() => {
 	enabled = true;
 	shown.length = 0;
-	transientContents.clear();
 	windows = [1, 2].map((id) => {
 		const window = { id, focused: false, isFocused: () => window.focused, show: jest.fn(), focus: jest.fn(), webContents: { id: id * 10 } };
+		mainWindows.add(window as never);
 		return window;
 	});
 	jest.mocked(BrowserWindow.fromId).mockImplementation((id) => (windows.find((window) => window.id === id) ?? null) as never);
@@ -133,18 +133,27 @@ it('keeps one notice for a chat, counts the chats on the badge and takes a notic
 	expect(app.setBadgeCount).toHaveBeenLastCalledWith(0);
 });
 
-it('opens the chat of a clicked notice in the window it ran in, else in a window with chats', () => {
+it('opens the chat of a clicked notice in the window it ran in, else in a main window', () => {
 	notifier.run(signal({ windowId: 2 }));
 	shown[0]!.emit('click');
 	expect(open).toHaveBeenLastCalledWith(2, 'chat', 'default');
 	expect(windows[1]!.show).toHaveBeenCalled();
 
-	transientContents.add(20);
+	mainWindows.delete(windows[1] as never);
 	notifier.view(1, 'x', 'default');
 	notifier.view(2, 'y', 'default');
 	notifier.run(signal({ sessionId: 'nobody', workspaceId: 'shop' }));
 	shown.at(-1)!.emit('click');
 	expect(open).toHaveBeenLastCalledWith(1, 'nobody', 'shop');
+
+	open.mockClear();
+	mainWindows.delete(windows[0] as never);
+	shown.at(-1)!.emit('click');
+	expect(open).not.toHaveBeenCalled();
+	windows.push({ ...windows[0]!, id: 3 });
+	mainWindows.add(windows[2] as never);
+	shown.at(-1)!.emit('click');
+	expect(open).toHaveBeenLastCalledWith(3, 'nobody', 'shop');
 
 	open.mockClear();
 	windows = [];

@@ -134,7 +134,7 @@ describe('workspace files', () => {
 				children: [
 					{
 						name: 'idea.md',
-						path: path.join('notes', 'idea.md'),
+						path: 'notes/idea.md',
 						type: 'file',
 						size: 6,
 						createdAt: (stats.birthtimeMs > 0 ? stats.birthtime : stats.mtime).toISOString(),
@@ -172,6 +172,22 @@ describe('workspace files', () => {
 			expect.objectContaining({ name: '.gitignore', path: '.gitignore' }),
 		]);
 		await fs.rm(root, { recursive: true });
+	});
+
+	it('names entries with forward slashes also where the system uses others', async () => {
+		const root = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'kucedr-workspace-')));
+		await fs.mkdir(path.join(root, 'notes', 'deep'), { recursive: true });
+		await fs.writeFile(path.join(root, 'notes', 'deep', 'idea.md'), '# Idea');
+		const { relative } = path;
+		jest.replaceProperty(path, 'sep', '\\');
+		jest.spyOn(path, 'relative').mockImplementation((from, to) => relative(from, to).replaceAll('/', '\\'));
+		try {
+			const [notes] = await readWorkspaceTree(root);
+			expect(notes).toMatchObject({ path: 'notes', children: [{ path: 'notes/deep', children: [{ path: 'notes/deep/idea.md' }] }] });
+		} finally {
+			jest.restoreAllMocks();
+			await fs.rm(root, { recursive: true });
+		}
 	});
 
 	it('rejects traversal and symlink escapes', async () => {

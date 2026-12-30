@@ -102,7 +102,7 @@ beforeEach(async () => {
 	});
 	Object.defineProperty(window, 'coding', {
 		configurable: true,
-		value: { listHarnesses: jest.fn().mockResolvedValue([]), listModels: jest.fn(), getSettings: jest.fn() },
+		value: { listHarnesses: jest.fn().mockResolvedValue([]), listModels: jest.fn(), getSettings: jest.fn(), onAccountChanged: () => () => undefined },
 	});
 	Object.defineProperty(window, 'app', { configurable: true, value: { getWorkspaceImageModel: jest.fn().mockResolvedValue({}), onModelsChanged: () => () => undefined, models: async () => [model('one', 'llm'), model('two', 'llm'), model('ear', 'speech-to-text')], vectorDatabases: async () => [], mcps: async () => [], storages: async () => [] } });
 	Object.defineProperty(window, 'models', { configurable: true, value: { image: { createImage } } });
@@ -319,6 +319,59 @@ describe('a bot in the sidebar', () => {
 		await settle();
 		expect(saved()).toMatchObject({ id: 'adam', input: { name: 'Adam', avatar: { file: 'pictures/adam.png' } }, fields: ['avatar'] });
 	});
+
+	it('is saved with its other settings when some of them are refused, which go again with the next change', async () => {
+		const onSaved = jest.fn();
+		const refused = new Set(['description']);
+		bots.update.mockImplementation(async (id: string, input: Partial<Bot>, { fields }: { fields: string[] }) => {
+			if (fields.some((name) => refused.has(name))) throw new Error('The description is too long.');
+			return bot({ ...input, id });
+		});
+		await show({ bot: bot(), inline: true, page: 'about', onSaved });
+		type('What it does', 'Counts.');
+		type('Detail', 'Economist');
+		await page('Done');
+		await user.click(screen.getByRole('switch', { name: 'Enabled' }));
+		await settle(400);
+		expect(bots.update.mock.calls.slice(1).map(([, , { fields }]) => fields).sort()).toEqual([['description'], ['detail'], ['disabled']]);
+		expect(onSaved).toHaveBeenCalledTimes(1);
+		expect(screen.getByRole('alert')).toHaveTextContent('The description is too long.');
+
+		refused.clear();
+		bots.update.mockClear();
+		await user.click(screen.getByRole('switch', { name: 'Enabled' }));
+		await settle(400);
+		expect(bots.update).toHaveBeenCalledTimes(1);
+		expect([...saved().fields].sort()).toEqual(['description', 'disabled']);
+		expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+	});
+
+	it('is saved with the model, the effort and the voice in one piece when something else is refused', async () => {
+		bots.update.mockImplementation(async (id: string, input: Partial<Bot>, { fields }: { fields: string[] }) => {
+			if (fields.includes('disabled')) throw new Error('The bot is at work.');
+			return bot({ ...input, id });
+		});
+		await show({ bot: bot({ effort: 'high' }), inline: true });
+		await user.click(screen.getByRole('switch', { name: 'Enabled' }));
+		await user.click(screen.getByRole('button', { name: 'Model' }));
+		await user.click(screen.getByRole('menuitemradio', { name: /two/ }));
+		await settle(400);
+		expect(bots.update.mock.calls.slice(1).map(([, , { fields }]) => [...fields].sort())).toEqual([['effort', 'model', 'voice'], ['disabled']]);
+	});
+
+	it('tells the page why the change made just before the form closed was refused, and nothing while it is open', async () => {
+		const onRefused = jest.fn();
+		bots.update.mockRejectedValue(new Error('The disk is full.'));
+		const { unmount } = await show({ bot: bot(), inline: true, page: 'about', onRefused });
+		type('Detail', 'Economist');
+		await settle(400);
+		expect(screen.getByRole('alert')).toHaveTextContent('The disk is full.');
+		expect(onRefused).not.toHaveBeenCalled();
+		type('Detail', 'Historian');
+		unmount();
+		await settle();
+		expect(onRefused.mock.calls).toEqual([['Adam: The disk is full.']]);
+	});
 });
 
 describe('the background tasks of a bot', () => {
@@ -472,6 +525,49 @@ describe('the background tasks of a bot', () => {
 		expect(saved()).toMatchObject({ input: { tasks: [] }, tasks: ['news', 'inbox'] });
 	});
 
+	it('leave the other settings to be saved while one of them is refused', async () => {
+		const onSaved = jest.fn();
+		bots.update.mockImplementation(async (id: string, input: Partial<Bot>, { tasks }: { tasks: string[] }) => {
+			if (tasks?.length) throw new Error('A web page start needs an address.');
+			return bot({ ...input, id });
+		});
+		await show({ bot: bot({ tasks: [news] }), inline: true, page: { task: 'news' }, onSaved });
+		await user.click(screen.getByRole('button', { name: 'Web page' }));
+		await page('Adam');
+		await user.click(screen.getByRole('switch', { name: 'Enabled' }));
+		await settle(400);
+		expect(bots.update.mock.calls.slice(1).map(([, , change]) => change)).toEqual([{ fields: ['disabled'] }, { fields: [], tasks: ['news'] }]);
+		expect(onSaved).toHaveBeenCalledWith(expect.objectContaining({ disabled: true }), false);
+		expect(screen.getByRole('alert')).toHaveTextContent('A web page start needs an address.');
+	});
+
+	it('are started by hand once the one they waited for is removed', async () => {
+		const brief = task('brief', 'Write the brief', { trigger: { kind: 'task', task: 'news', on: 'end' } });
+		const other = task('other', 'Send the mail', { trigger: { kind: 'task', task: 'inbox', on: 'end' } });
+		await show({ bot: bot({ tasks: [news, inbox, brief, other] }), inline: true });
+		await pickFromMenu(row('Read the news'), 'remove');
+		await confirm('Remove');
+		await settle(400);
+		expect(saved().input.tasks).toEqual([inbox, { id: 'brief', text: 'Write the brief' }, other]);
+		await user.click(screen.getByText('Write the brief'));
+		expect(screen.getByRole('button', { name: 'By hand' })).toHaveAttribute('aria-pressed', 'true');
+	});
+
+	it('are no longer paused once started by hand, also when they get a schedule again', async () => {
+		bots.update.mockImplementation(async (id: string, input: Bot) =>
+			bot({ ...input, id, tasks: input.tasks!.map(({ paused, ...item }) => ({ ...item, ...(paused && item.trigger ? { paused } : {}) })) })
+		);
+		await show({ bot: bot({ tasks: [{ ...news, paused: true }] }), inline: true, page: { task: 'news' } });
+		await user.click(screen.getByRole('button', { name: 'By hand' }));
+		await settle(400);
+		await user.click(screen.getByRole('button', { name: 'Time' }));
+		await settle(400);
+		expect(saved(1).input.tasks).toEqual([news]);
+		await page('Adam');
+		await pickFromMenu(row('Read the news'), '');
+		expect(showContextMenu.mock.calls[0][0]).toContainEqual({ id: 'pause', label: 'Pause task' });
+	});
+
 	it('tell when three failed runs in a row stopped one', async () => {
 		const runs = [1, 2, 3].map(() => ({ ...fails, task: 'news' }));
 		const { update } = await show({ bot: bot({ tasks: [news] }), runs: runs.slice(1), inline: true });
@@ -509,6 +605,38 @@ describe('the bot dialog', () => {
 		expect(input).toMatchObject({ name: 'Adam copy', detail: 'Developer', disabled: true, tools: ['read'], tasks: [{ text: 'Read the news', trigger: { kind: 'webhook' } }] });
 		expect(input.tasks[0].id).not.toBe('news');
 		expect(bots.update).not.toHaveBeenCalled();
+	});
+
+	it('lets the tasks of a copy wait for the ones of the copy, and for those of other bots as before', async () => {
+		const waits = (id: string, text: string, other: string): BotTask => task(id, text, { trigger: { kind: 'task', task: other, on: 'end' } });
+		await show({ from: bot({ tasks: [waits('brief', 'Write the brief', 'news'), task('news', 'Read the news'), waits('mail', 'Send the mail', 'of-eve')] }) });
+		await page('Create');
+		await settle();
+		const [brief, news, mail] = bots.create.mock.calls[0][0].tasks;
+		expect(news.id).not.toBe('news');
+		expect(brief.trigger).toEqual({ kind: 'task', task: news.id, on: 'end' });
+		expect(mail.trigger).toEqual({ kind: 'task', task: 'of-eve', on: 'end' });
+	});
+
+	it('begins anew each time it opens, without the picture that was still being drawn for the last one', async () => {
+		let drawn = (_result: { path: string }): void => undefined;
+		createImage.mockReturnValue(new Promise((resolve) => (drawn = resolve)));
+		const { update } = await show({});
+		await page('Edit avatar');
+		type('Character (optional)', 'Gandalf');
+		await user.click(screen.getByRole('button', { name: 'Generate' }));
+		await settle();
+		expect(screen.getByRole('button', { name: 'Generate' })).toBeDisabled();
+		await update({ open: false });
+		await update({ open: true });
+		await act(async () => drawn({ path: 'pictures/gandalf.png' }));
+		await page('Edit avatar');
+		expect(field('Character (optional)')).toHaveValue('');
+		expect(screen.getByRole('button', { name: 'Generate' })).toBeEnabled();
+		type('Name', 'Eve');
+		await page('Create');
+		await settle();
+		expect(bots.create.mock.calls[0][0].avatar).not.toHaveProperty('file');
 	});
 
 	it('keeps what was typed when the bot could not be made', async () => {

@@ -37,25 +37,33 @@ afterAll(() => {
 });
 
 it('rejects oversized streamed HTTP responses before the MCP SDK parses them', async () => {
-	global.fetch = jest.fn().mockResolvedValue(new Response('x'.repeat(1_000_001)));
+	global.fetch = jest.fn().mockResolvedValue(new Response('x'.repeat(21_000_001)));
 	buildTransport('remote', { type: 'http', url: 'https://mcp.example/rpc' });
 	const boundedFetch = mockHttpTransport.mock.calls[0]?.[1]?.fetch as typeof fetch;
 
 	const response = await boundedFetch('https://mcp.example/rpc');
-	await expect(response.text()).rejects.toThrow('1 MB wire limit');
+	await expect(response.text().then(({ length }) => length)).rejects.toThrow('21 MB wire limit');
 	expect((global.fetch as jest.Mock).mock.calls[0]?.[1]?.redirect).toBe('error');
+});
+
+it('takes a picture of several megabytes from a remote server', async () => {
+	global.fetch = jest.fn().mockResolvedValue(new Response('x'.repeat(20_000_000), { headers: { 'content-length': '20000000' } }));
+	buildTransport('remote', { type: 'http', url: 'https://mcp.example/rpc' });
+	const boundedFetch = mockHttpTransport.mock.calls[0]?.[1]?.fetch as typeof fetch;
+
+	expect((await (await boundedFetch('https://mcp.example/rpc')).text()).length).toBe(20_000_000);
 });
 
 it('rejects an oversized Content-Length without consuming the body', async () => {
 	const cancel = jest.fn();
 	global.fetch = jest.fn().mockResolvedValue({
-		headers: new Headers({ 'content-length': '1000001' }),
+		headers: new Headers({ 'content-length': '21000001' }),
 		body: { cancel },
 	});
 	buildTransport('remote', { type: 'http', url: 'https://mcp.example/rpc' });
 	const boundedFetch = mockHttpTransport.mock.calls[0]?.[1]?.fetch as typeof fetch;
 
-	await expect(boundedFetch('https://mcp.example/rpc')).rejects.toThrow('1 MB wire limit');
+	await expect(boundedFetch('https://mcp.example/rpc')).rejects.toThrow('21 MB wire limit');
 	expect(cancel).toHaveBeenCalledTimes(1);
 });
 
