@@ -3478,6 +3478,7 @@
 				"pending": "controlli in corso"
 			},
 			"existing": "Oppure usa un ramo esistente",
+			"fetchNow": "Fetch",
 			"pullNow": "Pull",
 			"pushNow": "Push",
 			"addAll": "Aggiungi tutti",

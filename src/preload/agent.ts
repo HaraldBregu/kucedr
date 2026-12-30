@@ -161,6 +161,7 @@ export const agent: AgentApi = {
 	switchBranch: (sessionId, branch) => typedInvokeUnwrap(AgentChannels.switchBranch, sessionId, branch),
 	stageFiles: (sessionId, staged, paths) => typedInvokeUnwrap(AgentChannels.stageFiles, sessionId, staged, paths),
 	commitFiles: (sessionId, message) => typedInvokeUnwrap(AgentChannels.commitFiles, sessionId, message),
+	fetchBranch: (sessionId) => typedInvokeUnwrap(AgentChannels.fetchBranch, sessionId),
 	pullBranch: (sessionId) => typedInvokeUnwrap(AgentChannels.pullBranch, sessionId),
 	pushBranch: (sessionId) => typedInvokeUnwrap(AgentChannels.pushBranch, sessionId),
 	searchSessions: (query: string): Promise<AgentSessionSearchResult[]> => {

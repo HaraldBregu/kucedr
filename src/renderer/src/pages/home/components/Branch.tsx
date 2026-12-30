@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactElement } from 'react';
-import { ArrowDown, ArrowLeft, ArrowUp, FolderPlus, GitBranch, GitBranchPlus, GitPullRequest, Loader2 } from '@kucedr/icons';
+import { ArrowDown, ArrowLeft, ArrowUp, FolderPlus, GitBranch, GitBranchPlus, GitPullRequest, Loader2, RefreshCw } from '@kucedr/icons';
 import { useTranslation } from 'react-i18next';
 import type { GitPullRequest as PullRequest, GitRepository } from '@shared/git';
 import { Button } from '@/components/ui/button';
@@ -17,7 +17,7 @@ import { Lines } from './Lines';
 const BRANCHES_MAX = 50;
 
 type Kind = 'branch' | 'worktree';
-type Action = 'add' | 'commit' | 'pull' | 'push';
+type Action = 'add' | 'commit' | 'fetch' | 'pull' | 'push';
 
 // The branch of the folder a chat works in, with its state in a popover. With onStart, that also adds, commits, pulls and pushes, switches the folder to another
 // branch, creates one, or starts a chat in a branch's worktree, which is made when there is none.
@@ -269,6 +269,9 @@ export function Branch({
 								{acting === 'push' ? <Loader2 aria-hidden="true" className="animate-spin" /> : <ArrowUp aria-hidden="true" />}
 								{t('chat.git.pushNow')}
 								{ahead > 0 && ` ${ahead}`}
+							</Button>
+							<Button type="button" variant="ghost" size="icon-xs" aria-label={t('chat.git.fetchNow')} disabled={Boolean(acting)} onClick={() => run('fetch', () => window.agent.fetchBranch(sessionId))}>
+								<RefreshCw aria-hidden="true" className={acting === 'fetch' ? 'animate-spin' : ''} />
 							</Button>
 						</div>
 					)}

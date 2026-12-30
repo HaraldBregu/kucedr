@@ -140,6 +140,7 @@ export interface AgentInvokeChannelMap {
 	[AgentChannels.switchBranch]: { args: [sessionId: string, branch: string]; result: void };
 	[AgentChannels.stageFiles]: { args: [sessionId: string, staged: boolean, paths?: readonly string[]]; result: void };
 	[AgentChannels.commitFiles]: { args: [sessionId: string, message: string]; result: void };
+	[AgentChannels.fetchBranch]: { args: [sessionId: string]; result: void };
 	[AgentChannels.pullBranch]: { args: [sessionId: string]; result: void };
 	[AgentChannels.pushBranch]: { args: [sessionId: string]; result: void };
 	[AgentChannels.startWorktree]: { args: [sessionId: string, branch: string]; result: { sessionId: string; botId?: string } };

@@ -3478,6 +3478,7 @@
 				"pending": "checks running"
 			},
 			"existing": "Or use an existing branch",
+			"fetchNow": "Fetch",
 			"pullNow": "Pull",
 			"pushNow": "Push",
 			"addAll": "Add all",

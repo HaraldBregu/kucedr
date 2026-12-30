@@ -222,6 +222,7 @@ export interface AgentApi {
 	// Adds files to the next commit or takes them out again; every changed file without paths.
 	stageFiles: (sessionId: string, staged: boolean, paths?: readonly string[]) => Promise<void>;
 	commitFiles: (sessionId: string, message: string) => Promise<void>;
+	fetchBranch: (sessionId: string) => Promise<void>;
 	// Fetches, then moves the branch on to its remote when it has no commits of its own.
 	pullBranch: (sessionId: string) => Promise<void>;
 	pushBranch: (sessionId: string) => Promise<void>;

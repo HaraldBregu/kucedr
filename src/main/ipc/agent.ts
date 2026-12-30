@@ -63,6 +63,7 @@ import { switchBranch } from '../git/switch';
 import { commitFiles } from '../git/commit';
 import { pullBranch } from '../git/fetch';
 import { pushBranch } from '../git/push';
+import { fetchBranch } from '../git/refresh';
 import { stageFiles } from '../git/stage';
 import type { RunSignal } from '../agent/types';
 import { isLocked } from '../lock/state';
@@ -868,6 +869,17 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 				mainAccess,
 				async (sessionId: unknown, message: unknown): Promise<void> => commitFiles(repositoryFolder(sessionId), String(message).trim()),
 				AgentChannels.commitFiles
+			)
+		);
+
+		ipcMain.handle(
+			AgentChannels.fetchBranch,
+			wrapAgentHandler(
+				mainAccess,
+				async (sessionId: unknown): Promise<void> => {
+					await fetchBranch(repositoryFolder(sessionId));
+				},
+				AgentChannels.fetchBranch
 			)
 		);
 

@@ -23,6 +23,7 @@ export const AgentChannels = {
 	switchBranch: 'agent:branch:switch',
 	stageFiles: 'agent:files:stage',
 	commitFiles: 'agent:files:commit',
+	fetchBranch: 'agent:branch:fetch',
 	pullBranch: 'agent:branch:pull',
 	pushBranch: 'agent:branch:push',
 	searchSessions: 'agent:search-sessions',
