@@ -959,10 +959,16 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 				for (const item of chosen) this.halt(item, callerSession);
 				const starts = self === 'main' && !session ? this.heldStarts(botId) : [];
 				for (const key of starts) held.delete(key);
+				// A note of the board that waits for the network counts as stopped too, or the next pick up would take it.
+				const notes = self === 'main' && !session ? [...held.keys()].filter((key) => key.startsWith('board:') && key.endsWith(`:${botId}`)) : [];
+				for (const key of notes) {
+					held.delete(key);
+					this.boardMark(key.slice('board:'.length, -botId.length - 1), botId, { state: 'failed', why: phrase('runStopped') });
+				}
 				// A bot that still decides on a note of the board has no chat for it yet.
 				const undecided = self === 'main' && !session && this.boardStopped((bot, chat) => bot === botId && !chat);
 				this.saveWork();
-				return chosen.length + starts.length > 0 || undecided;
+				return chosen.length + starts.length + notes.length > 0 || undecided;
 			},
 			stopBot: (botId) => this.stopBot(botId, callerSession),
 			dropShells: (botId) => this.dropShells(botId),
