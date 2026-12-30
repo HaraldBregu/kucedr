@@ -11,6 +11,7 @@ import { logDownload } from './log';
 import { tabFor } from './owner';
 import { paneDownloads, paneEvents, paneTabs, type PaneDownload } from './pane';
 import { answerDownload } from './release';
+import { wipe } from './wipe';
 
 const ASKING_MAX = 5;
 
@@ -51,6 +52,7 @@ export function holdDownload(event: Event, item: DownloadItem, contents: WebCont
 		id: randomUUID(),
 		targetId: tab.id,
 		route,
+		partition: tab.partition,
 		workspace: tab.workspace,
 		item,
 		site,
@@ -69,6 +71,7 @@ export function holdDownload(event: Event, item: DownloadItem, contents: WebCont
 		paneEvents.emit('change');
 	});
 	item.once('done', (_event, state) => {
+		if (route !== 'direct') setImmediate(wipe, tab.partition);
 		if (state !== 'completed') {
 			if (state === 'cancelled') paneDownloads.splice(paneDownloads.indexOf(download), 1);
 			else download.state = 'failed';

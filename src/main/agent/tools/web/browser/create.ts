@@ -1,4 +1,4 @@
-import { session, WebContentsView, type WebContents } from 'electron';
+import { WebContentsView, type WebContents } from 'electron';
 import type { BrowserRoute } from '../../../../../shared/browser';
 import { BrowserChannels } from '../../../../../shared/ipc_channels_definitions';
 import { visit } from '../../../../browser/visit';
@@ -36,6 +36,7 @@ import { popup } from './popup';
 import { raise } from './raise';
 import { top } from './top';
 import { spawn } from './spawn';
+import { wipe } from './wipe';
 import { words } from './words';
 import { zoom } from './zoom';
 import { currentWorkspace } from '../../../../workspaces/current';
@@ -291,8 +292,7 @@ export function createTab(
 		for (const download of [...paneDownloads])
 			if (download.targetId === tab.id && download.state === 'asking') answerDownload(download, 'cancel');
 		answerPermission(tab, 'dismiss');
-		if (route !== 'direct' && ![...paneTabs.values()].some((other) => other.partition === partition))
-			void session.fromPartition(partition).clearData().catch(() => undefined);
+		if (route !== 'direct') wipe(partition);
 		changed();
 	});
 	paneTabs.set(tab.id, tab);

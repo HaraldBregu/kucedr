@@ -13,7 +13,7 @@ Not in this pass: ad blocking (the ad part of 13.1, built separately 2026-11-27)
 | Route | Session | Connection | Saved |
 | --- | --- | --- | --- |
 | `direct` | The workspace's permanent session (`persist:agent-browser` in the default workspace), shared by its direct tabs | Direct | Logins, history, restored after restart |
-| `private` | Its own in-memory session per tab (popups share it) | Direct | Nothing. Wiped when its last tab closes |
+| `private` | Its own in-memory session per tab (popups share it) | Direct | Nothing. Wiped when its last tab closes, or once a download from it that you agreed to has ended |
 | `tor` | Same as private | `socks5://` to Tor, no fallback, loopback not bypassed | Nothing |
 | `proxy` | Same as private | The proxy from Settings, no fallback | Nothing |
 | `vpn` | Same as private | The connected VPN provider's local proxy, no fallback; blocked when the connection drops | Nothing |

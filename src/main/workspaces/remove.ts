@@ -9,7 +9,8 @@ import { workspaceBots } from '../bots/workspace';
 import { removeCase } from '../case/remove';
 import type { LeftIndex } from '../../shared/workspaces_types';
 import { workspaceTabs } from '../agent/tools/web/browser/local';
-import { paneWindows } from '../agent/tools/web/browser/pane';
+import { paneDownloads, paneWindows } from '../agent/tools/web/browser/pane';
+import { answerDownload } from '../agent/tools/web/browser/release';
 import { deleteSchedule } from '../tasks/tasks_delete_schedule';
 import { listSchedules } from '../tasks/tasks_list_schedules';
 import { workspaceImages } from './images';
@@ -32,6 +33,8 @@ export async function removeWorkspace(id: string): Promise<LeftIndex | null> {
 		for (const schedule of listSchedules()) deleteSchedule(schedule.id);
 		for (const tab of workspaceTabs()) closeTab(tab);
 	});
+	for (const download of [...paneDownloads])
+		if (download.workspace.id === id) answerDownload(download, download.retry ? 'dismiss' : 'cancel');
 	paneWindows.get(id)?.close();
 	for (const bot of workspaceBots(id)) await removeBot(bot.id);
 	listenBots();

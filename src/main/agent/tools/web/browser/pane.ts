@@ -83,6 +83,7 @@ export interface PaneDownload {
 	readonly id: string;
 	readonly targetId: string;
 	readonly route: BrowserRoute;
+	readonly partition: string;
 	workspace: Workspace;
 	readonly item: DownloadItem;
 	readonly site: string;
