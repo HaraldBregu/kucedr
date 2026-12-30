@@ -115,7 +115,7 @@ export class ChannelsIpc implements IpcModule<Dependencies> {
 		trusted.command(AppChannels.channelsBot, (id, picked) => {
 			const channel = known(id);
 			const bot = z.string().min(1).max(512).nullable().parse(picked);
-			const { plugin, bot: before, session } = channelRecord(channel);
+			const { plugin, bot: before, session, chats = {} } = channelRecord(channel);
 			if (!plugin) throw new Error("A chat app's first channel talks to the main agent.");
 			if (bot !== null && !listBots().some((item) => item.id === bot)) throw new Error('Unknown bot.');
 			const taken = Object.entries(channelStore().get('channels')).some(
@@ -123,9 +123,12 @@ export class ChannelsIpc implements IpcModule<Dependencies> {
 			);
 			if (bot !== null && taken) throw new Error('Another channel of this chat app talks to that bot.');
 			if (bot === (before ?? null)) return channelsState();
-			if (session) cancel(session);
-			// What the bots still do for its earlier chats reports to nobody, and what they ask there is declined: nothing writes there any more.
-			for (const chat of Object.keys(channelRecord(channel).chats ?? {})) bots.hush(chat);
+			// The runs of its earlier chats end, those /new left too. What the bots still do for them reports to nobody, and what they ask
+			// there is declined: nothing writes there any more.
+			for (const chat of new Set([...(session ? [session] : []), ...Object.keys(chats)])) {
+				cancel(chat);
+				bots.hush(chat);
+			}
 			channelRecord(channel, (record) => {
 				if (bot === null) delete record.bot;
 				else record.bot = bot;
