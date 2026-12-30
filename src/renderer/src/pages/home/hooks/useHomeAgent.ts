@@ -194,7 +194,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 			files: File[] = [],
 			sendOptions: {
 				preserveInput?: boolean;
-				onUnsent?: () => void;
+				onUnsent?: (shown: boolean) => void;
 				replyTo?: string;
 				replaceMessageId?: string;
 				resend?: boolean;
@@ -216,16 +216,21 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 			localInteractionRef.current = true;
 			const submittedAtMs = Date.now();
 			const held = draftRef.current.text;
+			let ran = false;
+			let stored = !sendOptions.preserveInput;
+			// A run can also fail before it saved a message with files, after the draft was cleared.
 			const restoreDraft = (): void => {
-				if (unsentRef.current?.runId !== runId) return;
-				unsentRef.current = undefined;
-				if (currentSessionIdRef.current !== sessionId) return;
-				setInput((current) => [held, current].filter(Boolean).join('\n\n'));
-				sendOptions.onUnsent?.();
+				if (sendOptions.preserveInput || (ran && !stored)) return;
+				if (unsentRef.current?.runId === runId) unsentRef.current = undefined;
+				if (!stored) saveDraft(sessionId, [held, readDraft(sessionId, workspaceId)].filter(Boolean).join('\n\n'), workspaceId);
+				const shown = currentSessionIdRef.current === sessionId;
+				if (shown) setInput((current) => [held, current].filter(Boolean).join('\n\n'));
+				sendOptions.onUnsent?.(shown);
 			};
 			const clearDraft = (): void => {
-				if (unsentRef.current?.runId !== runId) return;
-				unsentRef.current = undefined;
+				if (!stored) return;
+				stored = false;
+				if (unsentRef.current?.runId === runId) unsentRef.current = undefined;
 				if (draftRef.current.sessionId !== sessionId || !draftRef.current.text)
 					saveDraft(sessionId, '', workspaceId);
 			};
@@ -285,7 +290,6 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 				return false;
 			}
 
-			let ran = false;
 			try {
 				const inputFiles = files.length > 0 ? await filesToAgentInput(files) : [];
 				if (requestIdRef.current !== requestId) return false;
@@ -548,7 +552,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 	// }, [dispatchChat]);
 
 	const handleSubmit = useCallback(
-		(files?: File[], onUnsent?: () => void): Promise<boolean> => {
+		(files?: File[], onUnsent?: (shown: boolean) => void): Promise<boolean> => {
 			const prompt = unescapeMarkdown(input).trim();
 			if (isLoading) {
 				const runId = activeRunIdRef.current;
@@ -576,9 +580,9 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 			}
 			return sendPrompt(prompt, files, {
 				replyTo: replyTo?.content,
-				onUnsent: () => {
-					setReplyTo((current) => current ?? replyTo);
-					onUnsent?.();
+				onUnsent: (shown) => {
+					if (shown) setReplyTo((current) => current ?? replyTo);
+					onUnsent?.(shown);
 				},
 			});
 		},

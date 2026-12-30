@@ -6,7 +6,8 @@ import { MAX_DRAFTS } from '../draft/save';
 
 export function saveDraftAttachments(
 	sessionId: string,
-	attachments: readonly { readonly path?: string; readonly file: Pick<File, 'name' | 'type'> }[]
+	attachments: readonly { readonly path?: string; readonly file: Pick<File, 'name' | 'type'> }[],
+	workspace?: string
 ): void {
 	const entries = attachments.flatMap(({ path, file }) =>
 		path ? [{ path, name: file.name, mimeType: file.type }] : []
@@ -18,7 +19,7 @@ export function saveDraftAttachments(
 		return;
 	}
 	try {
-		const drafts = JSON.parse(localStorage.getItem(scoped(DRAFT_STORAGE_KEY)) ?? '{}') as Record<
+		const drafts = JSON.parse(localStorage.getItem(scoped(DRAFT_STORAGE_KEY, workspace)) ?? '{}') as Record<
 			string,
 			unknown
 		>;
@@ -26,7 +27,7 @@ export function saveDraftAttachments(
 		delete next[sessionId];
 		next[sessionId] = entries;
 		localStorage.setItem(
-			scoped(DRAFT_STORAGE_KEY),
+			scoped(DRAFT_STORAGE_KEY, workspace),
 			JSON.stringify(
 				Object.fromEntries(
 					Object.entries(next)
