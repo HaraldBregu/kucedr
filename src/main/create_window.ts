@@ -3,6 +3,7 @@ import type { AppState } from './app_state';
 import type { RendererContentOptions, WindowFactory } from './window_factory';
 import type { WindowContextManager } from './window_context';
 import { attachWindowHandlers } from './window_events';
+import { detachTabs } from './agent/tools/web/browser/detach';
 import { isLocked } from './lock/state';
 import { bindWorkspace } from './workspaces/bind';
 import { boundWorkspaces } from './workspaces/bound';
@@ -126,6 +127,7 @@ export class Main {
 		win.on('close', () => {
 			const { width, height } = win.getNormalBounds();
 			setWindowBounds(width, height, win.isMaximized());
+			if (!closeToTray && !this.appState.isQuitting) detachTabs(win);
 		});
 
 		attachWindowHandlers(win);
@@ -213,7 +215,10 @@ export class Main {
 		}
 
 		this.create();
-		this.getOpenAppWindows().forEach((win) => win.destroy());
+		this.getOpenAppWindows().forEach((win) => {
+			detachTabs(win);
+			win.destroy();
+		});
 	}
 
 	openMain(): void {

@@ -2,7 +2,8 @@ import { screen, type Rectangle } from 'electron';
 import type { AppState } from './app_state';
 import type { WindowFactory } from './window_factory';
 import type { WindowContextManager } from './window_context';
-import { paneEvents, paneTabs, paneWindows } from './agent/tools/web/browser/pane';
+import { detachTabs } from './agent/tools/web/browser/detach';
+import { paneEvents, paneWindows } from './agent/tools/web/browser/pane';
 import { attachRouteNavigation } from './attach_route_navigation';
 import { attachWindowHandlers } from './window_events';
 import { reloadAfterCrash } from './reload_after_crash';
@@ -67,15 +68,7 @@ export class DetachedBrowser {
 		attachWindowHandlers(win);
 		attachRouteNavigation(win);
 		reloadAfterCrash(win, () => this.appState.isQuitting);
-		// The pages are views of this window; they are taken off it first, so they live on for the chat's window.
-		win.on('close', () => {
-			for (const tab of paneTabs.values()) {
-				if (tab.host !== win) continue;
-				tab.view.setVisible(false);
-				win.contentView.removeChildView(tab.view);
-				tab.host = undefined;
-			}
-		});
+		win.on('close', () => detachTabs(win));
 		win.on('closed', () => {
 			if (paneWindows.get(workspaceId) === win) paneWindows.delete(workspaceId);
 			paneEvents.emit('change');
