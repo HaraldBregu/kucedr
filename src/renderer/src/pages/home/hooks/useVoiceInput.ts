@@ -100,6 +100,14 @@ export function useVoiceInput({
 		}
 	}, [cancelDictationSession, cancelRecordingSession, dictationStatus, mode, recorderStatus]);
 
+	// Live words cannot follow into another chat's prompt, so opening one ends the dictation; what was written stays in its chat.
+	const dictatedChatRef = useRef(sessionId);
+	useEffect(() => {
+		if (dictatedChatRef.current === sessionId) return;
+		dictatedChatRef.current = sessionId;
+		if (activeDictationMode === 'dictate') updateMode('chat');
+	}, [activeDictationMode, sessionId, updateMode]);
+
 	useEffect(() => () => setMode('chat'), [setMode]);
 
 	const returnToChat = (): void => {
