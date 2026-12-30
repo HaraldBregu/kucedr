@@ -1903,7 +1903,7 @@ export class BotHarness extends Chats<BotRunOptions> implements Staff {
 			...snapshot,
 			...(snapshot.delegatedBy && this.asks(sessionId) ? { asking: true } : {}),
 			...(channelSession(sessionId) ? { channel: true } : {}),
-			...(bot ? { bot: { id: bot.id, name: bot.name, avatar: bot.avatar, ...(bot.transcription ? { transcription: bot.transcription } : {}), ...(bot.skills ? { skills: bot.skills } : {}) } } : {}),
+			...(bot ? { bot: { id: bot.id, name: bot.name, avatar: bot.avatar, ...(bot.folder ? { folder: bot.folder } : {}), ...(bot.transcription ? { transcription: bot.transcription } : {}), ...(bot.skills ? { skills: bot.skills } : {}) } } : {}),
 			...(harness ? { harness: { id: harness.id, name: codingHarnesses().find((entry) => entry.info.id === harness.id)?.info.name ?? harness.id, ...(picked?.modelId ? { modelId: picked.modelId } : {}), folder: bot?.folder ?? path.resolve(files), ...(program ? { terminal: true, program } : {}) } } : {}),
 		};
 	}

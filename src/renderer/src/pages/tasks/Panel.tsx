@@ -106,7 +106,7 @@ export function TasksPanel({
 							? {
 									title: opened ? new Date(opened.at).toLocaleString() : t('settings.cron.history.title'),
 									onClose: () => navigate(`/tasks/${selected.id}`),
-									children: <TaskSession key={`${session}:${selected.running}`} sessionId={session} onLinks={onLinks} />,
+									children: <TaskSession key={`${session}:${selected.running}`} sessionId={session} folder={selected.folder} onLinks={onLinks} />,
 								}
 							: undefined
 					}

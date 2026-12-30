@@ -9,12 +9,14 @@ import { historyToChatMessages, type HomeChatMessage } from '@/pages/home/contex
 import { Messages } from '@/pages/home/Messages';
 
 // One session of a background task, read only, on the right side of the tasks page. With onLinks, it tells the documents
-// and links it names, for the details container beside it.
+// and links it names, for the details container beside it. folder: the task's own, when it has one.
 export function TaskSession({
 	sessionId,
+	folder,
 	onLinks,
 }: {
 	readonly sessionId: string;
+	readonly folder?: string;
 	readonly onLinks?: (sessionId: string, links: readonly ChatLink[]) => void;
 }): ReactElement {
 	const { t } = useTranslation();
@@ -22,8 +24,8 @@ export function TaskSession({
 	const [workspace, setWorkspace] = useState<WorkspaceIndex>();
 	const listed = Boolean(onLinks);
 	useEffect(() => {
-		if (listed) void workspaceIndex().then(setWorkspace).catch(() => undefined);
-	}, [listed, sessionId]);
+		if (listed) void workspaceIndex().then((index) => setWorkspace({ ...index, folder })).catch(() => undefined);
+	}, [listed, sessionId, folder]);
 	const links = useMemo(
 		() => (listed && messages ? chatLinks(messages, workspace) : []).flatMap((link) => (link.kind === 'asset' ? [] : [link])),
 		[listed, messages, workspace]
