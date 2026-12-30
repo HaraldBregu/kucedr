@@ -230,7 +230,7 @@ Rows fully built that day have left the list: 3.41-3.44, 16.9-16.12, 18.7-18.9, 
 | 9.2 | Plans and checkout | All | M |
 | 9.3 | Entitlements | All | M |
 | 9.4 | Manage subscription | All | S |
-| 9.5 | Further paid services | All but hosted models, which were built 2026-12-20 with a monthly allowance and no payment | L each |
+| 9.5 | Further paid services | All but hosted models (built 2026-12-20) and the credits that pay for them (built 2026-12-30; left: the Stripe account, tax, terms and the deployment) | L each |
 | 9.6 | Desk licence | All | M |
 
 ## 10 to 13. Workspaces, Tor, VPN, shield

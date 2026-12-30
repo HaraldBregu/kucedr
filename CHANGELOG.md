@@ -6,6 +6,7 @@ All notable changes to this project are documented in this file.
 
 ### Added
 
+- Credits: Kucedr tokens to buy for when the month's tokens are gone. Settings > Account shows the packs, the balance and past purchases, and the payment happens on Stripe's page in your browser. Credits do not expire. They appear once they are on sale.
 - A chat whose folder is in a git repository shows its branch under the prompt, with the number of changed files and of commits to push and to pull. Click it for the last commit, the commits to push and to pull, the changed files, the pull request (with GitHub's `gh` command signed in), and the repository's worktrees and branches. Pick a branch to switch the folder to it, or New branch to create one; that is refused while a chat works in the folder, and never overwrites changes you have not committed. New worktree opens a chat with the same bot or the assistant in the branch's own folder instead, so chats can work on several branches at once.
 - A bot's background task can start when another background task starts or ends, one of the same bot or of another bot in the workspace: choose Another task under Starts. Tasks can follow each other in a row this way, and a task never starts from a run it led to itself. The assistant and the bots can set it up too.
 - Every screen is in Italian too when you choose Italian, with its dialogs, menus and error messages. What the operating system or an online service answers stays in its own words.

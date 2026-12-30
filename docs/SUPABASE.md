@@ -4,14 +4,15 @@ This is the current infrastructure adapter for Kucedr accounts, the models that 
 and the bot network. Read [Account and Cloud Architecture](CLOUD.md) first. The client runs only in
 Electron's main process; shared contracts and renderer code remain provider-neutral.
 
-| Feature                                        | Client code                          | Backend                                                                                                                         | In this repository                                                               |
-| ---------------------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| Accounts                                       | `src/main/cloud/supabase/auth.ts`    | Supabase Auth                                                                                                                   | Project settings, described below                                                |
-| Account usage                                  | `src/main/cloud/supabase/usage.ts`   | Tables `accounts` and `usage`, database function `account()`                                                                    | Migrations `20261220120000` to `20261221120000`                                  |
-| Kucedr models                                  | `resources/plugins/kucedr`           | Edge Function `kucedr-ai`                                                                                                       | `supabase/functions/kucedr-ai`                                                   |
-| Bot network                                    | `src/main/messaging/relay.ts`        | Private Realtime channels `agent:<account ID>`                                                                                  | Migration `20261211180000`                                                       |
-| Conversation records, not used by any page yet | `src/main/cloud/supabase/records.ts` | Tables `chat_sessions`, `chat_messages` and `files`, private bucket `user-files`, private Realtime channels `chat:<session ID>` | Not included                                                                     |
-| Version history sync, not wired in yet         | `src/main/storage/cloud`             | `storage_*` tables, four `storage-*` Edge Functions                                                                             | Migrations `20260923000000` and `20260924140017`, `supabase/functions/storage-*` |
+| Feature                                        | Client code                                         | Backend                                                                                                                         | In this repository                                                               |
+| ---------------------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Accounts                                       | `src/main/cloud/supabase/auth.ts`                   | Supabase Auth                                                                                                                   | Project settings, described below                                                |
+| Account usage                                  | `src/main/cloud/supabase/usage.ts`                  | Tables `accounts` and `usage`, database function `account()`                                                                    | Migrations `20261220120000` to `20261221120000`                                  |
+| Kucedr models                                  | `resources/plugins/kucedr`                          | Edge Function `kucedr-ai`                                                                                                       | `supabase/functions/kucedr-ai`                                                   |
+| Credits                                        | `src/main/cloud/supabase/credits.ts`, `checkout.ts` | Table `purchases`, Edge Functions `credits` and `stripe-webhook`                                                                | Migration `20261230120000`, `supabase/functions/credits`, `stripe-webhook`       |
+| Bot network                                    | `src/main/messaging/relay.ts`                       | Private Realtime channels `agent:<account ID>`                                                                                  | Migration `20261211180000`                                                       |
+| Conversation records, not used by any page yet | `src/main/cloud/supabase/records.ts`                | Tables `chat_sessions`, `chat_messages` and `files`, private bucket `user-files`, private Realtime channels `chat:<session ID>` | Not included                                                                     |
+| Version history sync, not wired in yet         | `src/main/storage/cloud`                            | `storage_*` tables, four `storage-*` Edge Functions                                                                             | Migrations `20260923000000` and `20260924140017`, `supabase/functions/storage-*` |
 
 ## Configure development
 
@@ -100,13 +101,18 @@ The built-in Kucedr provider uses the signed-in account's access token as its ke
 `kucedr-ai` Edge Function. The function checks the token, refuses an account whose email is not
 confirmed, serves only the models on its own list, and forwards the call to OpenRouter or OpenAI with
 keys that stay on the server. It adds the cost of each call, counted in Kucedr tokens, to `usage` and
-refuses further calls once the monthly allowance in `accounts` is used up. Months start on the first
-day, UTC. For realtime voice it returns a short-lived OpenAI key: the app connects to OpenAI itself
-and reports the usage of each response.
+refuses further calls once the monthly allowance in `accounts` and the credits the user bought are
+used up. Months start on the first day, UTC. For realtime voice it returns a short-lived OpenAI key:
+the app connects to OpenAI itself and reports the usage of each response.
 
-Settings → Account and the usage button in the sidebar show the allowance. The address of the function
-is written in the manifests of `resources/plugins/kucedr`, so a build for another Supabase project has
-to change it there as well.
+Credits are bought in Settings → Account and paid on Stripe's own page in the system browser. The app
+never sees card details and cannot grant credits: only the signed message Stripe sends to
+`stripe-webhook` does. Stripe receives the account's email address and ID. See
+[Credits](../supabase/README.md#credits) for the setup.
+
+Settings → Account and the usage button in the sidebar show the allowance and the credits. The
+address of the function is written in the manifests of `resources/plugins/kucedr`, so a build for
+another Supabase project has to change it there as well.
 
 ## Required backend invariants
 
