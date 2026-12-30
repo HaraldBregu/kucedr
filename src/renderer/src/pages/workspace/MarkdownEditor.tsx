@@ -80,8 +80,19 @@ export function WorkspaceMarkdownEditor({
 	}, [onChange]);
 	const editor = useEditor({
 		extensions: [
-			StarterKit.configure({ codeBlock: false, link: { openOnClick: false } }),
-			CodeBlock.extend({ addNodeView: () => ReactNodeViewRenderer(WorkspaceCodeBlock) }),
+			StarterKit.configure({
+				codeBlock: false,
+				// A name such as readme.md or main.py:12 is a file, not an address.
+				link: { openOnClick: false, shouldAutoLink: (url) => /^(?:[a-z][a-z\d+.-]*:\/\/|mailto:|www\.)|@/i.test(url) },
+			}),
+			CodeBlock.extend({
+				addNodeView: () => ReactNodeViewRenderer(WorkspaceCodeBlock),
+				renderMarkdown: ({ attrs, content = [] }) => {
+					const code = content.map(({ text }) => text).join('');
+					const fence = '`'.repeat(Math.max(3, ...Array.from(code.matchAll(/^ {0,3}(`{3,})[ \t]*$/gm), ([, run]) => run.length + 1)));
+					return `${fence}${attrs?.language ?? ''}\n${code}\n${fence}`;
+				},
+			}),
 			TableKit.configure({ table: { resizable: true } }),
 			WorkspaceTableWidths.configure({ key: scoped(`workspace-table-widths:${path}`) }),
 			TaskList,
