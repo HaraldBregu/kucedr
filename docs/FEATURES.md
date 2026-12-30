@@ -316,7 +316,7 @@ Kucedr persists schedule records with:
 - Limits: tokens per run and cost per month. The form for a new task starts with 200,000 tokens and $5; a task the agent creates has no limits until the user sets them.
 - Enabled or paused state, created and updated timestamps, and its last 20 runs.
 
-A cron task runs at most once every 5 minutes, and at most 3 tasks run at once; a run that comes due meanwhile waits for a free place, except that a run by hand and a webhook are refused, and a watched page is looked at again at its next check. A folder task waits until the folder has been
+A cron task runs at most once every 5 minutes, and at most 3 tasks on a model and 3 on a coding agent run at once; a run that comes due meanwhile waits for a free place, except that a run by hand and a webhook are refused, and a watched page is looked at again at its next check. A folder task waits until the folder has been
 quiet for 5 to 3,600 seconds, 30 by default. A webhook accepts a `POST` with a bearer token and a JSON or text body of up to
 64 KB, at most 10 a minute. A task can also work through a queue of up to 100 items, with up to 5 retries for each.
 

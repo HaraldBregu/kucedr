@@ -3,6 +3,8 @@ import type { TaskRunner, TaskTrigger } from './tasks_types';
 
 export const tasks = new Map<string, TaskJobHandle>();
 export const running = new Map<string, AbortController>();
+// The running ones on a coding agent.
+export const coded = new Set<string>();
 export const ended = new Map<string, number>();
 export const waiting = new Map<string, { by: TaskTrigger; changed?: string[]; detail?: string; chain?: readonly string[] }>();
 export const watchers = new Map<string, { close(): void }>();
