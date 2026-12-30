@@ -182,6 +182,7 @@ Changes since 1.3.0 (2026-12-21). On Windows, the Update button of 1.3.0 cannot 
 - Unsent messages of chats that move to Personal when their workspace is deleted move there with them. They were lost from view.
 - A list of earlier commands that cannot be read is no longer written over. A damaged one is set aside, and one that cannot be decrypted now is read again later.
 - Disconnecting a coding agent removes its saved API key also when the agent cannot sign out, for example because its program is not installed. When Codex cannot sign out, Kucedr says so.
+- Disconnecting Codex no longer fails when its program ends at once, which happened on Linux.
 - Removing a search key in Settings also deletes the copy that version 1.2 had kept.
 - A place you blocked in Settings › Permissions stays blocked when you rename or move it, or a folder above it, in Files. The block stayed on the old path, and the assistant could read the folder at its new one.
 - A folder whose name begins or ends with a space can be trusted or blocked in Settings › Permissions. The rule was saved for the name without the space, so it did not hold.
