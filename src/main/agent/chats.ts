@@ -629,6 +629,8 @@ export abstract class Chats<T extends RunOptions = RunOptions> {
 		);
 		if (sessionType(config.workspace.sessions, resolvedSessionId) !== 'main')
 			return Promise.reject(new Error(phrase('compactMainOnly')));
+		// The agent keeps the conversation itself, so a summary here would only take the messages away from the reader.
+		if (this.coded(resolvedSessionId)) return Promise.reject(new Error('A chat that a coding agent answers in cannot be compacted.'));
 		const model = this.keepModel(resolvedSessionId);
 		return this.scheduler.run(
 			resolvedSessionId,

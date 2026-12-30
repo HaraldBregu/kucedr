@@ -598,7 +598,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 						: [
 								{ id: 'rename', label: t('common.rename', 'Rename') },
 								{ id: 'clear', label: t('settings.chatHistory.clear') },
-								{ id: 'compact', label: t('settings.chatHistory.compact') },
+								...(session.harness ? [] : [{ id: 'compact', label: t('settings.chatHistory.compact') }]),
 								{ id: 'open-location', label: t('navigationBar.openLocation', 'Open location') },
 								{ id: 'export:md', label: t('settings.chatHistory.exportMarkdown'), enabled: !session.runStatus },
 								{ id: 'export:html', label: t('settings.chatHistory.exportHtml'), enabled: !session.runStatus },
