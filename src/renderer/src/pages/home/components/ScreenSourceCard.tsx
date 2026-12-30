@@ -53,8 +53,10 @@ export function ScreenSourceCard({
 	const [submitting, setSubmitting] = useState(false);
 	const [error, setError] = useState('');
 	const resolvedRef = useRef<HTMLDivElement>(null);
+	const answeredRef = useRef(false);
 	useEffect(() => {
-		if (result) resolvedRef.current?.focus();
+		if (result && answeredRef.current) resolvedRef.current?.focus({ preventScroll: true });
+		if (result) answeredRef.current = false;
 	}, [result]);
 	if (sources.length === 0) return null;
 
@@ -79,12 +81,14 @@ export function ScreenSourceCard({
 	if (!pending) return null;
 
 	const select = async (sourceId: string): Promise<void> => {
+		answeredRef.current = true;
 		setSubmitting(true);
 		setError('');
 		try {
 			const accepted = await window.agent.respondUserInput(pending, [
 				{ questionId: 'screen-source', answer: sourceId },
 			]);
+			answeredRef.current &&= accepted;
 			if (!accepted) setError(t('chat.screenSource.expired', 'This selection is no longer active. Start screen recording again.'));
 		} catch (cause) {
 			setError(cause instanceof Error ? cause.message : t('chat.screenSource.failed', 'Could not select this screen source.'));
