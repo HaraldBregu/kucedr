@@ -1,13 +1,14 @@
 import { ImageProviderAuthError, ImageProviderRequestError } from './tti_errors';
 import type { ImageGenerationResult } from './tti_types';
 import { phrase } from '../../../phrase';
+import { check } from '../check';
 
 export async function requestJson<T>(
 	providerName: string,
 	url: string,
 	init: RequestInit
 ): Promise<T> {
-	const response = await fetch(url, init);
+	const response = await (init.method ? fetch : check)(url, init);
 	if (response.status === 401 || response.status === 403) {
 		throw new ImageProviderAuthError(phrase('authFailed', { name: providerName }));
 	}
@@ -24,7 +25,7 @@ export async function fetchImageAsBase64(
 	url: string,
 	signal?: AbortSignal
 ): Promise<ImageGenerationResult> {
-	const response = await fetch(url, { signal });
+	const response = await check(url, { signal });
 	if (!response.ok) {
 		throw new ImageProviderRequestError(phrase('imageNotDownloaded', { status: response.status }));
 	}
