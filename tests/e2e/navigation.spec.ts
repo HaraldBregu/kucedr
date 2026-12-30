@@ -537,6 +537,23 @@ test('clicking above workspace text keeps the cursor at the start', async () => 
 	await expect(content.locator('p').first()).toHaveText('Start Paragraph 0');
 });
 
+test('the last words typed in a workspace file are saved when the window reloads', async () => {
+	await page.evaluate(async () => {
+		await window.agent.createWorkspaceFile('', 'reload-test.md');
+		await window.agent.writeWorkspaceFile('reload-test.md', 'Before');
+		window.location.hash = '#/workspace';
+	});
+	await page.getByRole('navigation', { name: 'Workspace files' }).getByRole('button', { name: 'reload-test.md' }).click();
+	const editor = page.getByRole('textbox', { name: 'Markdown preview editor' });
+	await expect(editor).toHaveText('Before');
+	await editor.click();
+	await page.keyboard.press(process.platform === 'darwin' ? 'Meta+ArrowDown' : 'Control+End');
+	await page.keyboard.type(' and after');
+	await expect(editor).toHaveText('Before and after');
+	await page.reload();
+	expect((await page.evaluate(() => window.agent.readWorkspaceFile('reload-test.md')))?.trim()).toBe('Before and after');
+});
+
 test('Workspace editor options share the file container and control its styles', async () => {
 	await page.evaluate(async () => {
 		await window.agent.createWorkspaceFile('', 'details-test.md');

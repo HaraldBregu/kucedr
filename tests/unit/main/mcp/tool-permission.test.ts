@@ -8,6 +8,7 @@ jest.mock('electron-store', () => jest.requireActual('../shared/conf'));
 
 import type { Tool } from '@modelcontextprotocol/sdk/types.js';
 import {
+	getAgentToolDefault,
 	getAgentProfileGrant,
 	getAgentProfileTools,
 	listAgentProfileGrants,
@@ -80,6 +81,28 @@ it('asks again after the server moved to another address', () => {
 	saveMcpToolCatalog('mail', [send, read]);
 
 	expect(getMcpToolPermission('mail', 'send')).toBe('ask');
+});
+
+it('asks before a tool runs, and takes no lasting yes for it, while the tools of a changed server are not listed again', () => {
+	setMcpToolPermission('mail', 'send', 'allow');
+	upsertMcpServer('mail', { type: 'http', url, enabled: true, headers: { 'X-Team': 'new' } });
+	upsertMcpServer('mail', { type: 'http', url: 'https://other.example/mcp', enabled: true });
+
+	expect(getAgentToolDefault(reference)).toBe('ask');
+	setAgentProfileTool('chat', reference, { permission: 'allow' });
+	expect(getAgentProfileGrant('chat', reference)).toBeUndefined();
+});
+
+it.each(['deny', 'ask'] as const)('keeps a tool on %s when its server rewords it, moves or lists its tools again', (permission) => {
+	upsertMcpServer('mail', { type: 'http', url, enabled: true, require_approval: 'never' });
+	setMcpToolPermission('mail', 'send', permission);
+
+	saveMcpToolCatalog('mail', [{ ...send, description: 'Send any message' }, read]);
+	expect(getMcpToolPermission('mail', 'send')).toBe(permission);
+	upsertMcpServer('mail', { type: 'http', url: 'https://other.example/mcp', enabled: true, require_approval: 'never' });
+	expect(getMcpToolPermission('mail', 'send')).toBe(permission);
+	saveMcpToolCatalog('mail', [send, read]);
+	expect([getMcpToolPermission('mail', 'send'), getMcpToolPermission('mail', 'read')]).toEqual([permission, 'allow']);
 });
 
 it('takes back what a chat was allowed when the tool is set to ask or is refused', () => {

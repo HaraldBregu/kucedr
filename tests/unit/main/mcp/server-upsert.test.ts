@@ -132,3 +132,38 @@ it('keeps a redacted client secret when the settings form submits an undefined v
 	});
 	expect(setMcpServersState.mock.calls[1][0][0].client_secret).toBeUndefined();
 });
+
+describe('a server the user signed in to', () => {
+	const signedIn = {
+		id: 'remote',
+		type: 'http',
+		url: 'https://old.example/mcp',
+		client_id: 'registered',
+		redirect_uris: ['http://127.0.0.1/callback'],
+		tokens: { access_token: 'secret', token_type: 'bearer' },
+	};
+	const saved = (): Record<string, unknown> => setMcpServersState.mock.lastCall[0][0];
+
+	it('stays signed in when a page opened before that saves another setting', () => {
+		getMcpServersState.mockReturnValue([signedIn]);
+		upsertMcpServer('remote', { type: 'http', url: 'https://old.example/mcp', enabled: false });
+		expect(saved()).toMatchObject({ client_id: 'registered', tokens: signedIn.tokens, enabled: false });
+	});
+
+	it('stays signed in with the client of its plugin, which the page does not show', () => {
+		const { redirect_uris: _uris, ...google } = signedIn;
+		getMcpServersState.mockReturnValue([{ ...google, tokensClientId: 'registered' }]);
+		upsertMcpServer('remote', { type: 'http', url: 'https://old.example/mcp', name: 'Mail' });
+		expect(saved()).toMatchObject({ client_id: 'registered', tokens: signedIn.tokens, name: 'Mail' });
+	});
+
+	it('is signed out when its client ID is emptied, and registers again at another address', () => {
+		getMcpServersState.mockReturnValue([signedIn]);
+		upsertMcpServer('remote', { type: 'http', url: 'https://old.example/mcp', client_id: '' });
+		expect(saved().tokens).toBeUndefined();
+		expect(saved().client_id).toBeUndefined();
+		upsertMcpServer('remote', { type: 'http', url: 'https://new.example/mcp', client_id: 'registered' });
+		expect(saved().tokens).toBeUndefined();
+		expect(saved().client_id).toBeUndefined();
+	});
+});

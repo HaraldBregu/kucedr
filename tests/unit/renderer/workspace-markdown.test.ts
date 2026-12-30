@@ -47,6 +47,7 @@ describe('the shape of a document', () => {
 	it('is the same however the same content is written', () => {
 		expect(markdownShape('* one\n* two\n\n__bold__')).toBe(markdownShape('- one\n- two\n\n**bold**'));
 		expect(markdownShape('A line\nthat wraps')).toBe(markdownShape('A line that wraps'));
+		expect(markdownShape('|a|b|\n|-|-|\n|1|2 \\| 3|')).toBe(markdownShape('| a | b |\n| --- | --- |\n| 1 | 2 \\| 3 |'));
 	});
 
 	it.each([
@@ -56,6 +57,7 @@ describe('the shape of a document', () => {
 		['spaces in code', '`a  b`', '`a b`'],
 		['a changed block of code', '```\na\n  b\n```', '```\na\nb\n```'],
 		['two paragraphs made one', 'one\n\ntwo', 'one two'],
+		['a lost cell beyond the header of a table', '| a | b |\n| --- | --- |\n| 1 | 2 | 3 |', '| a | b |\n| --- | --- |\n| 1 | 2 |'],
 	])('differs for %s', (_name, before, after) => {
 		expect(markdownShape(before)).not.toBe(markdownShape(after));
 	});

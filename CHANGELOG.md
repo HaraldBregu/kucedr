@@ -165,6 +165,12 @@ Changes since 1.3.0 (2026-12-21). On Windows, the Update button of 1.3.0 cannot 
 
 ### Fixed
 
+- The message field sends what you typed. File names such as readme.md and addresses are no longer turned into links, and names such as `__init__` and sums such as 2 * 3 * 4 keep their signs.
+- Text pasted into the message field keeps its lines, blank lines and indentation, and a pasted table its rows and columns.
+- A message with files that is too large for the model comes back to the message field with its files, also when you have opened another chat meanwhile. It was lost.
+- The last words typed in a workspace file are saved when the window reloads or closes or Kucedr quits right after them.
+- A note with a table row longer than the header opens for reading only in the Text view, where an edit dropped the cells beyond it. A file name such as readme.md in a note is no longer linked to a web address.
+- Signing in to an MCP server in Settings lasts when you change something else on the same page. The next change deleted the sign-in, the tools and their permissions.
 - A link to a plugin, opened while the page of another plugin was still loading, stays on the plugin you asked for. It could jump back to the first one.
 - Coding agents answer without a five-second wait. On a Mac whose shell takes long to start, Kucedr waited five seconds for it before every turn of a coding agent, every list of an agent's models, every new terminal and every start of a local MCP server. It now waits once, and asks the shell again by itself in the background.
 - Messages you queued behind a reply go back into the message field when that reply is stopped in another window or by the assistant. They were sent as if the reply had ended.
@@ -383,6 +389,8 @@ Changes since 1.3.0 (2026-12-21). On Windows, the Update button of 1.3.0 cannot 
 
 ### Security
 
+- An MCP tool set to Deny or Ask stays so when its server rewords the tool or its connection is changed. When a server allowed all of its tools, such a tool ran without asking again.
+- After an MCP server's connection is changed during a chat, its tools ask before they run until the server has listed them again.
 - A saved sign-in the assistant wants to use names the site and the account on its approval card, and is filled only on that site and only in fields you can see.
 - An approval card shows the whole input of the call.
 - Commands in the sandbox can no longer change a repository's own Git settings or the project settings of OpenCode and Cline, and the read tools of coding agents stay out of the files that hold sign-ins.

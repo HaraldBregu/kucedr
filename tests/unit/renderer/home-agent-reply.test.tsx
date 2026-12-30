@@ -1,4 +1,5 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
+import { readDraft } from '../../../src/renderer/src/pages/home/draft/read';
 import { useHomeAgent } from '../../../src/renderer/src/pages/home/hooks/useHomeAgent';
 
 const mockDispatch = jest.fn();
@@ -232,4 +233,45 @@ it('does not send an outdated OpenRouter effort that the model no longer support
 	await act(async () => { await result.current.handleSubmit(); });
 	expect(send.mock.calls[0][1].effort).toBeUndefined();
 	localStorage.clear();
+});
+
+it('gives a message with a file back when its run failed before it was saved, to its own chat also when another one is open by then', async () => {
+	const file = Object.assign(new File(['notes'], 'notes.txt', { type: 'text/plain' }), { arrayBuffer: async () => new ArrayBuffer(3) });
+	let fail!: () => void;
+	send.mockImplementation((_message, { runId, sessionId }, onEvent) => {
+		onEvent({ type: 'run_started', agentId: 'main', runId, sessionId });
+		return new Promise((_resolve, reject) => {
+			fail = () => {
+				onEvent({ type: 'run_finished', agentId: 'main', runId, sessionId, stopReason: 'error', unsaved: true });
+				reject(new Error('Too large for the model'));
+			};
+		});
+	});
+	const { result, rerender } = renderHook(() => useHomeAgent({ setMode: mockSetMode }));
+	const onUnsent = jest.fn();
+	const submit = async (leave: boolean): Promise<void> => {
+		let sent!: Promise<boolean>;
+		await act(async () => void (sent = result.current.handleSubmit([file], onUnsent)));
+		await waitFor(() => expect(fail).toBeDefined());
+		expect(result.current.input).toBe('');
+		if (leave) {
+			mockSessionId = 'chat-two';
+			rerender();
+		}
+		await act(async () => {
+			fail();
+			await sent;
+		});
+	};
+
+	act(() => result.current.setInput('Read this'));
+	await submit(false);
+	expect(result.current.input).toBe('Read this');
+	expect(onUnsent).toHaveBeenLastCalledWith(true);
+
+	fail = undefined as never;
+	await submit(true);
+	expect(result.current.input).toBe('');
+	expect(onUnsent).toHaveBeenLastCalledWith(false);
+	expect(readDraft('chat-one')).toBe('Read this');
 });

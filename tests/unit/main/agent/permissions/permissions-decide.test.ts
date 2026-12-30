@@ -31,6 +31,8 @@ import {
 	revokeAgentProfileGrants,
 	setAgentProfileTool,
 } from '../../../../../src/main/agent/agent_profiles';
+import { saveMcpToolCatalog } from '../../../../../src/main/mcp/mcp_catalog_save';
+import { upsertMcpServer } from '../../../../../src/main/mcp/mcp_server_upsert';
 import { runToolCall } from '../../../../../src/main/agent/runner/run_tool_call';
 import { jsonTool } from '../../../../../src/main/agent/tools/tool';
 import type { AgentToolEffect } from '../../../../../src/shared/agent_types';
@@ -283,6 +285,8 @@ describe('agent grants', () => {
 	});
 
 	it('revokes every grant of one agent and keeps its restrictions', () => {
+		upsertMcpServer('mail', { type: 'http', url: 'https://mail.example/mcp', enabled: true });
+		saveMcpToolCatalog('mail', [{ name: 'send', inputSchema: { type: 'object' } }]);
 		setToolProfileTool('voice', { kind: 'builtin', id: 'write' }, { permission: 'allow' });
 		setToolProfileTool('voice', { kind: 'builtin', id: 'bash' }, { permission: 'deny' });
 		setToolProfileTool('voice', { kind: 'mcp', serverId: 'mail', toolName: 'send' }, { permission: 'allow' });

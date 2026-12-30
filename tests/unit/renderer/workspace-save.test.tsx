@@ -56,6 +56,7 @@ const browserCommand = jest.fn();
 let browserChanged: (state: object) => void;
 const readWorkspaceFile = jest.fn();
 const writeWorkspaceFile = jest.fn();
+const leaveWorkspaceFile = jest.fn();
 const listWorkspaceFiles = jest.fn();
 const renameWorkspaceEntry = jest.fn();
 const showContextMenu = jest.fn();
@@ -83,6 +84,7 @@ beforeEach(() => {
 		value: {
 			readWorkspaceFile,
 			writeWorkspaceFile,
+			leaveWorkspaceFile,
 			listWorkspaceFiles,
 			renameWorkspaceEntry,
 			onWorkspaceChanged: () => () => undefined,
@@ -101,6 +103,8 @@ beforeEach(() => {
 		value: { showContextMenu },
 	});
 	readWorkspaceFile.mockResolvedValue('before');
+	writeWorkspaceFile.mockResolvedValue(undefined);
+	leaveWorkspaceFile.mockReturnValue(true);
 });
 
 function renderViewer(): { current: (() => Promise<void>) | null } {
@@ -228,6 +232,28 @@ it('saves the last edit when the file is left, and tells about it later when tha
 	expect(writeWorkspaceFile).toHaveBeenCalledWith('notes.txt', 'edited', 'default');
 	render(view);
 	expect(await screen.findByRole('alert')).toHaveTextContent('disk full');
+});
+
+it('saves what was typed last when the window reloads or closes, and says when that failed', async () => {
+	const notify = jest.fn().mockResolvedValue(undefined);
+	Object.assign(window.app, { notify });
+	readWorkspaceFile.mockResolvedValue('one\r\ntwo');
+	renderViewer();
+	fireEvent(window, new Event('beforeunload'));
+	expect(leaveWorkspaceFile).not.toHaveBeenCalled();
+	const editor = await screen.findByRole('textbox', { name: 'Editor' });
+	fireEvent.change(editor, { target: { value: 'one\ntwo\nthree' } });
+	fireEvent(window, new Event('beforeunload'));
+	expect(leaveWorkspaceFile).toHaveBeenCalledWith('notes.txt', 'one\r\ntwo\r\nthree', 'one\r\ntwo', 'default');
+	expect(notify).not.toHaveBeenCalled();
+
+	leaveWorkspaceFile.mockReturnValue(false);
+	readWorkspaceFile.mockResolvedValue('one\r\ntwo\r\nthree');
+	fireEvent.change(editor, { target: { value: 'four' } });
+	fireEvent(window, new Event('beforeunload'));
+	expect(notify).toHaveBeenCalledTimes(1);
+	fireEvent.click(screen.getByRole('button', { name: 'Save now' }));
+	await waitFor(() => expect(writeWorkspaceFile).toHaveBeenCalledWith('notes.txt', 'four', 'default'));
 });
 
 it('shows a document the Text view would damage for reading only, and edits it in Raw', async () => {
