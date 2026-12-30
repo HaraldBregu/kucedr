@@ -45,8 +45,32 @@ export function WorkspaceTree({ entries, parentPath = '', creating, onCreate, on
 		revealed.current = selectedPath;
 		setOpenDirectories((current) => (ancestors.every((path) => current.has(path)) ? current : new Set([...current, ...ancestors])));
 	}, [entries, selectedPath]);
+	const dropInto = (folder: string): Pick<React.HTMLAttributes<HTMLElement>, 'onDragOver' | 'onDragLeave' | 'onDrop'> => {
+		const mark = (target: HTMLElement, over: boolean): void => {
+			target.closest('details')?.querySelector(':scope > summary')?.toggleAttribute('data-drop-target', over);
+		};
+		return {
+			onDragOver: (event) => {
+				if (!event.dataTransfer.types.includes(workspacePathDrag) && !event.dataTransfer.types.includes('Files')) return;
+				event.preventDefault();
+				event.stopPropagation();
+				mark(event.currentTarget, true);
+			},
+			onDragLeave: (event) => mark(event.currentTarget, false),
+			onDrop: (event) => {
+				mark(event.currentTarget, false);
+				const source = event.dataTransfer.getData(workspacePathDrag);
+				const files = Array.from(event.dataTransfer.files, (file) => window.app.getPathForFile(file)).filter(Boolean);
+				if (!source && files.length === 0) return;
+				event.preventDefault();
+				event.stopPropagation();
+				if (source) onMove(source.split('\n'), folder);
+				else onImport(files, folder);
+			},
+		};
+	};
 	return (
-		<ul className="flex min-w-0 flex-col gap-1">
+		<ul className="flex min-w-0 flex-col gap-1" {...(parentPath ? dropInto(parentPath) : {})}>
 			{creating?.parentPath === parentPath ? (
 				<li className="flex min-h-8 min-w-0 items-center gap-2 rounded-md px-2.5 text-sm">
 					{creating.kind === 'create-folder' ? <Folder className="size-4 shrink-0 text-muted-foreground" /> : <File className="size-4 shrink-0 text-muted-foreground" />}
@@ -79,23 +103,7 @@ export function WorkspaceTree({ entries, parentPath = '', creating, onCreate, on
 							event.stopPropagation();
 							if (performance.now() - pressedAt < dragHoldMs) return event.preventDefault();
 							event.dataTransfer.setData(workspacePathDrag, entry.path);
-						}} onDragOver={(event) => {
-							if (!event.dataTransfer.types.includes(workspacePathDrag) && !event.dataTransfer.types.includes('Files')) return;
-							event.preventDefault();
-							event.stopPropagation();
-							event.currentTarget.dataset.dropTarget = '';
-						}} onDragLeave={(event) => {
-							delete event.currentTarget.dataset.dropTarget;
-						}} onDrop={(event) => {
-							delete event.currentTarget.dataset.dropTarget;
-							const source = event.dataTransfer.getData(workspacePathDrag);
-							const files = Array.from(event.dataTransfer.files, (file) => window.app.getPathForFile(file)).filter(Boolean);
-							if (!source && files.length === 0) return;
-							event.preventDefault();
-							event.stopPropagation();
-							if (source) onMove(source.split('\n'), entry.path);
-							else onImport(files, entry.path);
-						}} onDoubleClick={(event) => {
+						}} {...dropInto(entry.path)} onDoubleClick={(event) => {
 							event.preventDefault();
 							onRenameStart(entry);
 						}} onContextMenu={(event) => {
