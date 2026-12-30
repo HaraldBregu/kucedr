@@ -17,6 +17,7 @@ import type {
 	CodingSessionSnapshot,
 } from '../../shared/coding_types';
 import { isCodingSettings } from '../../shared/coding_types';
+import { VaultError } from '../vault/error';
 import { readSealed } from '../vault/read';
 import { seal } from '../vault/seal';
 import { sealLine } from '../vault/seal_line';
@@ -54,7 +55,14 @@ export class CoderSessions {
 	read(id: string): CoderSession | undefined {
 		const file = this.file(id, '.json');
 		if (!existsSync(file)) return undefined;
-		const session = JSON.parse(readSealed(file)) as CoderSession;
+		let session: CoderSession;
+		try {
+			session = JSON.parse(readSealed(file)) as CoderSession;
+		} catch (error) {
+			if (!(error instanceof SyntaxError) && !(error instanceof VaultError && error.damaged)) throw error;
+			console.warn('[coding]', 'A damaged session record was left out.', error);
+			return undefined;
+		}
 		return isCodingSettings(session.settings) && session.runtime === session.settings.runtime
 			? session
 			: undefined;
@@ -126,7 +134,7 @@ export class CoderSessions {
 		};
 	}
 	delete(id: string): boolean {
-		if (!this.read(id)) return false;
+		if (!existsSync(this.file(id, '.json'))) return false;
 		const files = ['.json', '.jsonl'].map((extension) => this.file(id, extension));
 		for (const file of files) {
 			if (existsSync(file)) unlinkSync(file);

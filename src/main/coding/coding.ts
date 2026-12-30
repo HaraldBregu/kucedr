@@ -158,9 +158,8 @@ export class Coder {
 	async deleteSession(projectId: string, id: string) {
 		this.assertIdle(id);
 		const session = this.sessions.read(id);
-		if (!session) return false;
-		this.assertProject(session, projectId);
-		if (session.nativeSessionId)
+		if (session) this.assertProject(session, projectId);
+		if (session?.nativeSessionId)
 			try {
 				await this.requireHarness(session.runtime).deleteSession?.(session.nativeSessionId);
 			} catch (error) {
@@ -171,7 +170,10 @@ export class Coder {
 	// Deletes a session by its id alone, for one whose place in the list of sessions was lost.
 	async dropSession(id: string) {
 		const session = this.sessions.read(id);
-		return session !== undefined && this.deleteSession(session.projectId, id);
+		return this.deleteSession(session?.projectId ?? '', id);
+	}
+	hasSession(id: string): boolean {
+		return this.sessions.read(id) !== undefined;
 	}
 	private canonicalDirectory(directory: string): string {
 		if (!path.isAbsolute(directory)) throw new Error('Working directory must be absolute.');

@@ -254,7 +254,11 @@ export class CodingSessions {
 		if (
 			known &&
 			!request.attach &&
-			(known.harness !== request.name || known.workspaceId !== request.workspaceId || known.folder !== this.folder(request.folder))
+			(known.harness !== request.name ||
+				known.workspaceId !== request.workspaceId ||
+				known.folder !== this.folder(request.folder) ||
+				// Its record was damaged or lost, so it can only start over.
+				(known.projectId && !this.coder.hasSession(known.id)))
 		)
 			await this.delete(known.workspaceId, known.id);
 		// A record that lost its entry here, as when the saved list was damaged, would refuse the new session.
