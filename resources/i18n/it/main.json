@@ -5757,7 +5757,7 @@
 		"microsoftTenantId": "Tenant ID deve essere un ID directory (tenant) di Microsoft Entra diverso da zero.",
 		"mcpNoServer": "Nessun server MCP \"{{id}}\".",
 		"mcpServiceToken": "Il server MCP remoto di {{name}} richiede un token di accesso personale. {{name}} non supporta la registrazione dinamica dei client.",
-		"mcpWireLimit": "La risposta MCP ha superato il limite di 1 MB.",
+		"mcpWireLimit": "La risposta MCP ha superato il limite di 21 MB.",
 		"mcpStdioOnly": "I server MCP locali richiedono una configurazione stdio.",
 		"mcpCommand": "È necessario un comando non vuoto.",
 		"mcpArguments": "Gli argomenti devono essere un array di stringhe.",

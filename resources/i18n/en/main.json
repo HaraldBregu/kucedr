@@ -5757,7 +5757,7 @@
 		"microsoftTenantId": "Tenant ID must be a nonzero Microsoft Entra Directory (tenant) ID.",
 		"mcpNoServer": "No MCP server \"{{id}}\".",
 		"mcpServiceToken": "{{name}} remote MCP requires a personal access token. {{name}} does not support dynamic client registration.",
-		"mcpWireLimit": "MCP response exceeded the 1 MB wire limit.",
+		"mcpWireLimit": "MCP response exceeded the 21 MB wire limit.",
 		"mcpStdioOnly": "Local MCP servers require stdio configuration.",
 		"mcpCommand": "A non-empty command is required.",
 		"mcpArguments": "Arguments must be an array of strings.",
