@@ -351,6 +351,10 @@ const routes: RouteObject[] = [
 				element: <Navigate to="/home" replace />,
 			},
 			{
+				path: 'activity',
+				element: <Navigate to="/home" replace />,
+			},
+			{
 				path: 'home',
 				element: null,
 			},
