@@ -4,6 +4,7 @@ import type { ChatLink } from '../components/links';
 import { ChatLinks } from './Links';
 
 const EDGE = 32;
+const MAX_MARKS = 8;
 
 export function HoverLinks({
 	area,
@@ -21,7 +22,7 @@ export function HoverLinks({
 	readonly busy: boolean;
 	readonly onPreviews: () => void;
 	readonly onOpen: (link: ChatLink) => void;
-}): ReactElement | null {
+}): ReactElement {
 	const { t } = useTranslation();
 	const [open, setOpen] = useState(false);
 	const panel = useRef<HTMLElement>(null);
@@ -42,7 +43,14 @@ export function HoverLinks({
 			element.removeEventListener('mouseleave', leave);
 		};
 	}, [area, composer]);
-	if (!open) return null;
+	if (!open)
+		return (
+			<div aria-hidden="true" data-slot="hover-links-hint" className="pointer-events-none absolute right-3 top-1/2 z-10 flex -translate-y-1/2 flex-col gap-1.5">
+				{links.slice(0, MAX_MARKS).map((link) => (
+					<span key={link.key} className="h-0.5 w-3 rounded-full bg-muted-foreground/50" />
+				))}
+			</div>
+		);
 	return (
 		<aside
 			ref={panel}
