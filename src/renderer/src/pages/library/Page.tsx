@@ -186,6 +186,7 @@ const LibraryPage: React.FC = () => {
 			const uploaded = await window.library.select(currentFolder);
 			if (uploaded) await loadFiles();
 		} catch {
+			await loadFiles();
 			setErrorMessage(t('settings.library.uploadError'));
 		} finally {
 			setUploading(false);
@@ -287,6 +288,7 @@ const LibraryPage: React.FC = () => {
 				await window.library.add(paths, currentFolder);
 				await loadFiles();
 			} catch {
+				await loadFiles();
 				setErrorMessage(t('settings.library.uploadError'));
 			} finally {
 				setUploading(false);
@@ -322,12 +324,13 @@ const LibraryPage: React.FC = () => {
 					current && includesDeleted(current.relativePath) ? null : current
 				);
 			} catch {
+				await loadFiles();
 				setErrorMessage(t('settings.library.deleteError'));
 			} finally {
 				setDeletingPath(null);
 			}
 		},
-		[confirm, t]
+		[confirm, loadFiles, t]
 	);
 
 	const openFile = useCallback(
