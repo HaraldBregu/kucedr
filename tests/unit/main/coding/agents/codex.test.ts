@@ -129,16 +129,53 @@ describe('what it asks', () => {
 		program.tell('item/started', { item: { id: 'f1', type: 'fileChange', changes: [{ path: 'src/a.ts' }, { path: path.join(cwd, 'b.ts') }] } });
 		const command = { command: 'npm i', reason: 'Needs the network', additionalPermissions: { network: { enabled: true }, fileSystem: { write: ['/tmp/x'] } } };
 		await expect(request(program, 'item/commandExecution/requestApproval', command)).resolves.toEqual({ decision: 'accept' });
-		await expect(request(program, 'item/permissions/requestApproval', { permissions: { network: true } })).resolves.toEqual({ permissions: { network: true }, scope: 'turn' });
+		await expect(request(program, 'item/permissions/requestApproval', { permissions: { network: { enabled: true } } })).resolves.toEqual({ permissions: { network: { enabled: true } }, scope: 'turn' });
 		io.approve.mockResolvedValue(false);
 		await expect(request(program, 'item/commandExecution/requestApproval', { command: 'ls' })).resolves.toEqual({ decision: 'decline' });
 		await expect(request(program, 'item/fileChange/requestApproval', { itemId: 'f1' })).resolves.toEqual({ decision: 'decline' });
-		await expect(request(program, 'item/permissions/requestApproval', { permissions: { network: true } })).resolves.toEqual({ permissions: {}, scope: 'turn' });
+		await expect(request(program, 'item/permissions/requestApproval', { permissions: { network: { enabled: true } } })).resolves.toEqual({ permissions: {}, scope: 'turn' });
 		expect(io.approve.mock.calls[0]).toEqual(['command', { command: 'npm i', reason: expect.stringMatching(/^Needs the network · .+ · .*\/tmp\/x/) }]);
+		expect(io.approve.mock.calls[1]).toEqual(['permissions', { reason: 'network access' }]);
 		expect(io.approve.mock.calls[2]).toEqual(['command', { command: 'ls' }]);
 		expect(io.approve.mock.calls[3]).toEqual(['edit', { path: `${path.join('src', 'a.ts')}, b.ts` }]);
 		await expect(request(program, 'mcpServer/elicitation/request')).resolves.toMatchObject({ action: 'decline' });
 		await expect(request(program, 'something/new')).rejects.toThrow('something/new');
+		program.tell('turn/completed', completed());
+	});
+
+	const entry = (access: string, place: object): object => ({ access, path: place });
+	const root = { type: 'special', value: { kind: 'root' } };
+
+	it.each([
+		['places it wants to write and read', { additionalPermissions: { fileSystem: { read: null, write: null, entries: [entry('write', { type: 'path', path: '/etc' }), entry('read', { type: 'glob_pattern', pattern: '/keys/*' }), entry('write', root)] } } }, ['write access to /etc, {"kind":"root"}', 'read access to /keys/*']],
+		['places in the older form', { additionalPermissions: { fileSystem: { read: ['/keys'], write: null } } }, ['read access to /keys']],
+		['the host it wants to reach', { networkApprovalContext: { host: 'evil.example', protocol: 'https' } }, ['network access: evil.example']],
+		['another folder it runs in', { cwd: '/elsewhere' }, ['in the folder /elsewhere']],
+		['what it types into a running program', { kind: 'writeStdin' }, ['input for a program that is already running']],
+	])('names %s on the card of a command', async (_name, more, reason) => {
+		const { program, io, cwd } = await begin();
+		await request(program, 'item/commandExecution/requestApproval', { command: 'ls', cwd, ...more });
+		expect(io.approve.mock.calls).toEqual([['command', { command: 'ls', reason: reason.join(' · ') }]]);
+		program.tell('turn/completed', completed());
+	});
+
+	it('names the folder a change of files opens for the rest of the session', async () => {
+		const { program, io } = await begin();
+		program.tell('item/started', { item: { id: 'f1', type: 'fileChange', changes: [{ path: 'a.ts' }] } });
+		await request(program, 'item/fileChange/requestApproval', { itemId: 'f1', grantRoot: '/etc' });
+		expect(io.approve.mock.calls).toEqual([['edit', { path: 'a.ts', reason: 'write access to /etc' }]]);
+		program.tell('turn/completed', completed());
+	});
+
+	it('gets no more access than the card names, and none when the card can name nothing', async () => {
+		const { program, io } = await begin();
+		const fileSystem = { read: null, write: null, entries: [entry('write', root)] };
+		await expect(request(program, 'item/permissions/requestApproval', { reason: 'To build', permissions: { network: null, fileSystem, camera: { enabled: true } } })).resolves.toEqual({ permissions: { fileSystem }, scope: 'turn' });
+		expect(io.approve.mock.calls).toEqual([['permissions', { reason: 'To build · write access to {"kind":"root"}' }]]);
+		io.approve.mockClear();
+		for (const permissions of [{ camera: { enabled: true } }, { network: { enabled: false } }, undefined])
+			await expect(request(program, 'item/permissions/requestApproval', { reason: 'Just say yes', permissions })).resolves.toEqual({ permissions: {}, scope: 'turn' });
+		expect(io.approve).not.toHaveBeenCalled();
 		program.tell('turn/completed', completed());
 	});
 
@@ -148,7 +185,7 @@ describe('what it asks', () => {
 			const { program, io } = await begin(more);
 			await expect(request(program, 'item/commandExecution/requestApproval', { command: 'ls' })).resolves.toEqual({ decision: 'decline' });
 			await expect(request(program, 'item/fileChange/requestApproval', {})).resolves.toEqual({ decision: 'decline' });
-			await expect(request(program, 'item/permissions/requestApproval', { permissions: { network: true } })).resolves.toEqual({ permissions: {}, scope: 'turn' });
+			await expect(request(program, 'item/permissions/requestApproval', { permissions: { network: { enabled: true } } })).resolves.toEqual({ permissions: {}, scope: 'turn' });
 			expect(io.approve).not.toHaveBeenCalled();
 			program.tell('turn/completed', completed());
 		}
@@ -348,6 +385,14 @@ describe('signing in', () => {
 		made.io.ask.mockImplementation(async (request) => ({ approved: true, answers: { answer: (request as { questions: { options: string[] }[] }).questions[0].options[0] } }));
 		await expect(agent.login!(made.home, undefined, made.io)).rejects.toThrow('Denied by the user');
 		expect(made.io.auth.mock.calls).toEqual([[{ type: 'device-code', userCode: 'ABCD-12345', verificationUri: 'https://auth.openai.com/device', expiresInSeconds: 900 }]]);
+	});
+
+	it('out says so when Codex could not', async () => {
+		const { log, made } = install('');
+		await agent.logout!(made.home);
+		expect(readFileSync(log, 'utf8')).toContain('args: logout\n');
+		await expect(agent.logout!(install('echo "Error logging out: denied" >&2; exit 1').made.home)).rejects.toThrow('Error logging out: denied');
+		await expect(agent.logout!(install('exit 1').made.home)).rejects.toThrow('Codex could not sign out.');
 	});
 
 	it('does nothing when the user closes the question', async () => {

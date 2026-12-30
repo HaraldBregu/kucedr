@@ -3,6 +3,9 @@ import path from 'node:path';
 const initialize = jest.fn().mockResolvedValue(undefined);
 const wrapWithSandboxArgv = jest.fn().mockResolvedValue({ argv: ['/bin/sh', '-lc', 'pwd'], env: {} });
 const writeFile = jest.fn().mockResolvedValue(undefined);
+const mockClose = jest.fn();
+const mockOpenProxy = jest.fn(async () => ({ url: 'http://kucedr:secret@127.0.0.1:1', close: mockClose }));
+jest.mock('../../../../src/main/agent/sandbox/proxy', () => ({ openProxy: () => mockOpenProxy() }));
 
 jest.mock('node:fs/promises', () => ({
 	mkdir: jest.fn().mockResolvedValue(undefined),
@@ -38,6 +41,7 @@ jest.mock('../../../../src/main/agent/agent_store', () => ({
 }));
 
 import { ExecSandbox } from '../../../../src/main/agent/sandbox';
+import { upstream } from '../../../../src/main/agent/sandbox/upstream';
 import { agentLocation } from '../../../../src/main/shared/agent_location';
 import { realPath } from '../../../../src/main/shared/real_path';
 import { execTool } from '../../../../src/main/agent/tools/core/bash';
@@ -57,6 +61,18 @@ describe('ExecSandbox permissions', () => {
 		} finally {
 			Object.defineProperty(process, 'platform', platform);
 		}
+	});
+
+	it('reaches the network only through the app, by one way out that closes with the sandbox', async () => {
+		const sandbox = new ExecSandbox();
+		await sandbox.wrap('pwd', '/workspace', 'one');
+		await sandbox.wrap('pwd', '/workspace', 'two');
+		expect(initialize.mock.calls.at(-1)?.[0].network.parentProxy).toEqual(upstream('http://kucedr:secret@127.0.0.1:1'));
+		expect(mockOpenProxy).toHaveBeenCalledTimes(1);
+		await sandbox.invalidate();
+		expect(mockClose).toHaveBeenCalledTimes(1);
+		await sandbox.wrap('pwd', '/workspace', 'three');
+		expect(mockOpenProxy).toHaveBeenCalledTimes(2);
 	});
 
 	it('includes the cache ancestor in canonical command input before approval, preserving the working directory', () => {

@@ -114,7 +114,7 @@ describe('the token of a launch', () => {
 		expect(env.KUCEDR_TERMINAL_HOOK).toBe(hookUrl(listener.port!, launch.id));
 	});
 
-	it.each(['claude', 'codex', 'opencode'] as const)('of %s goes with its files when the program ends, and with it what it may tell', async (program) => {
+	it.each(['claude', 'codex', 'opencode', 'pi'] as const)('of %s goes with its files when the program ends, and with it what it may tell', async (program) => {
 		mockVersion.mockResolvedValue('1.19.0');
 		const { dispose, launch, bot } = await start(program);
 		expect(files().length).toBeGreaterThan(0);
@@ -137,6 +137,18 @@ describe('the token of a launch', () => {
 		expect(env.KUCEDR_TERMINAL_HOOK).toBe(hookUrl(4321, launch.id));
 		expect(env.KUCEDR_TERMINAL_APP).toBe(hookUrl(listener.port!, launch.id));
 	});
+});
+
+it.each([
+	['claude', '--append-system-prompt-file'],
+	['pi', '--append-system-prompt'],
+] as const)('%s reads the bot prompt from a file only the user can read, gone when the program ends', async (program, option) => {
+	const { args, env, launch, after, dispose } = await start(program, { task: 'Fix the form' });
+	expect(after(option)).toBe(path.join(data, 'terminal', `${launch.id}.md`));
+	expect(secret(`${launch.id}.md`)).toBe('You are Brunel.');
+	expect(JSON.stringify([args, env])).not.toContain('You are Brunel.');
+	dispose(0);
+	expect(files()).toEqual([]);
 });
 
 describe('Claude Code', () => {
@@ -168,7 +180,18 @@ describe('Claude Code', () => {
 		const { args, launch } = await withinWorkspace(WORKSPACE, () => start('claude', { harness }));
 		expect(launch.workspace).toBe(WORKSPACE);
 		const closed = path.join(folder, 'private');
-		expect(settings(args).permissions.deny).toEqual([`Read(/${closed}/**)`, `Edit(/${closed}/**)`]);
+		const { deny } = settings(args).permissions;
+		expect(deny.slice(0, 2)).toEqual([`Read(/${closed}/**)`, `Edit(/${closed}/**)`]);
+		expect(deny.at(-1)).toBe('Agent(isolation:worktree)');
+	});
+
+	it.each([{}, { toolMode: 'auto' as const }])('stays out of what holds keys and sign-ins with %j, but not of its notes and the MCP servers it may work on', async (harness) => {
+		const { deny } = settings((await start('claude', { harness })).args).permissions;
+		for (const place of [path.join(data, 'providers'), path.join(data, 'credentials'), path.join(data, 'terminal'), path.join(root, 'claude', '.credentials.json')])
+			expect(deny).toEqual(expect.arrayContaining([`Read(/${place})`, `Edit(/${place})`, `Read(/${place}/**)`, `Edit(/${place}/**)`]));
+		expect(deny).toContain(`Read(/${path.join(data, 'mcp', '*.json*')})`);
+		for (const place of [path.join(data, 'mcp'), path.join(root, 'notes'), path.join(root, 'claude')]) expect(deny.join()).not.toContain(`/${place}/**`);
+		expect(deny.join()).not.toContain('Agent(');
 	});
 
 	it('is told of a stop only from the version that knows the hook', async () => {
@@ -183,7 +206,7 @@ describe('Claude Code', () => {
 
 	it('takes the chosen model, effort and ultracode and the message as its last argument', async () => {
 		const { args, after } = await start('claude', { harness: { modelId: 'opus', effort: 'minimal', ultra: true }, task: 'Fix the form' });
-		expect([after('--model'), after('--effort'), after('--append-system-prompt')]).toEqual(['opus', 'low', 'You are Brunel.']);
+		expect([after('--model'), after('--effort')]).toEqual(['opus', 'low']);
 		expect(settings(args)).toMatchObject({ ultracode: true, autoMemoryDirectory: path.join(root, 'notes') });
 		expect(args.at(-1)).toBe('Fix the form');
 		expect((await start('claude')).args).not.toContain('--model');
@@ -328,7 +351,7 @@ describe('Pi', () => {
 		const { args, env, after } = await start('pi', { harness: { modelId: 'openai/gpt', effort: 'off' }, task: 'Fix the form' });
 		expect(env.KUCEDR_TERMINAL_ASK).toBe('1');
 		expect(JSON.parse(env.KUCEDR_TERMINAL_TOOLS)).toEqual([TOOL]);
-		expect([after('--append-system-prompt'), after('--session-id'), after('--model'), after('--thinking')]).toEqual(['You are Brunel.', SESSION, 'openai/gpt', 'off']);
+		expect([after('--session-id'), after('--model'), after('--thinking')]).toEqual([SESSION, 'openai/gpt', 'off']);
 		expect(existsSync(after('-e')!)).toBe(true);
 		expect(args).not.toContain('--tools');
 		expect(args.at(-1)).toBe('Fix the form');

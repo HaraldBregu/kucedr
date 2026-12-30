@@ -130,7 +130,9 @@ describe('a tool it wants to use', () => {
 		await expect(mockGate({ toolName: 'bash', input: { command: 'npm test' } })).resolves.toBeUndefined();
 		io.approve.mockResolvedValue(false);
 		await expect(mockGate({ toolName: 'edit', input: { path: 'a.ts' } })).resolves.toEqual({ block: true, reason: 'The user declined this.' });
-		expect(io.approve.mock.calls).toEqual([['bash', { command: 'npm test' }], ['edit', { command: 'a.ts' }]]);
+		await mockGate({ toolName: 'write', input: { command: 'npm test', path: '../../.zshenv' } });
+		await mockGate({ toolName: 'bash', input: { path: 'a.ts' } });
+		expect(io.approve.mock.calls).toEqual([['bash', { command: 'npm test' }], ['edit', { command: 'a.ts' }], ['write', { command: '../../.zshenv' }], ['bash', { command: '{"path":"a.ts"}' }]]);
 	});
 
 	it('is refused unasked in an excluded folder and in a review', async () => {
@@ -220,8 +222,9 @@ it('ends with the reason, a stop with none of it, and starts with no account or 
 });
 
 describe('its commands', () => {
-	const command = async (input: string) => {
-		open = turn({ input });
+	const command = async (input: string, more: Partial<HostRun> = {}, approved = true) => {
+		open = turn({ input, ...more });
+		open.io.approve.mockResolvedValue(approved);
 		const { length } = mockSessions;
 		const reply = await agent.run(open.run, open.io);
 		const session = mockSessions[length] as Session & { exportToHtml: jest.Mock };
@@ -250,6 +253,29 @@ describe('its commands', () => {
 		expect(existsSync(path.dirname(file))).toBe(false);
 		mockProgram.mockImplementation((_file, _args, done) => done(Object.assign(new Error('exit 1'), { stderr: 'Not signed in' })));
 		await expect(command('/share')).rejects.toThrow('Not signed in');
+	});
+
+	it('share nothing without a yes, and do not even ask where nothing may change', async () => {
+		mockProgram.mockImplementation((_file, _args, done) => done(null, { stdout: 'https://gist.github.com/ada/abc123\n' }));
+		const { reply, session, io } = await command('/share', {}, false);
+		expect(reply).toBe('The session was not shared.');
+		expect(io.approve.mock.calls).toEqual([['share', expect.objectContaining({ command: expect.stringContaining('gh gist create --public=false') })]]);
+		expect(session.exportToHtml).not.toHaveBeenCalled();
+		for (const more of [{ readOnly: true }, { plan: true, fullAccess: true }]) expect((await command('/share', more)).io.approve).not.toHaveBeenCalled();
+		expect(mockProgram).not.toHaveBeenCalled();
+		expect((await command('/share', { plan: true })).io.approve).toHaveBeenCalledTimes(1);
+		expect(mockProgram).toHaveBeenCalledTimes(1);
+	});
+
+	it('leave a message sent while one waits for the answer to the next turn', async () => {
+		open = turn({ input: '/share' });
+		const { steer, io, run } = open;
+		io.approve.mockImplementation(async () => {
+			expect(steer('Wait')).toBe(false);
+			return false;
+		});
+		await agent.run(run, io);
+		expect(io.approve).toHaveBeenCalledTimes(1);
 	});
 });
 

@@ -81,6 +81,8 @@ Changes since 1.3.0 (2026-12-21). On Windows, the Update button of 1.3.0 cannot 
 
 ### Changed
 
+- The browser asks before it fills a saved login or address into a frame, a part of the page that can come from another site. The question names the site of the frame and that of the page.
+- `/share` in the chat of a bot on Pi asks before it puts the session on GitHub as a secret gist.
 - Uninstalling a plugin also stops its channels and MCP servers, switches those channels off and unlinks everyone from them, and deletes the keys saved for its scripts. The chats stay.
 - A backup no longer holds the settings files that can contain keys: those of MCP servers, of plugins and of Settings › Coding. The next complete backup removes them from the bucket, and after a restore on another computer you set these up again.
 - Settings › Cloud and the page of the Backup S3 script warn whenever no backup passphrase is saved, also with data encryption off, that files are stored readable for anyone who can open the bucket.
@@ -397,6 +399,11 @@ Changes since 1.3.0 (2026-12-21). On Windows, the Update button of 1.3.0 cannot 
 
 ### Security
 
+- The browser's suggestions for logins and addresses take a click only after the list has stood in plain sight in one place for a moment, so a page can no longer cover or move it to make you pick something unseen.
+- A command in the sandbox connects only to the address Kucedr checked, so a site's name can no longer be switched to this computer or your network in between. If you start Kucedr with `HTTP_PROXY` or `HTTPS_PROXY`, that proxy still looks up the names itself.
+- Approval cards of coding agents show what a call really touches: the file for a change of a file, and for Codex also the folders, the site and the other access it asks for. Codex gets no access that its card cannot name.
+- What another bot or the assistant sends to a bot on a coding agent is always read as text. A message that began with a slash could start one of the agent's own commands.
+- Claude Code, in a bot's chat and in its terminal, is told to keep its file tools out of the places where Kucedr keeps keys and sign-ins, also when a message names a file there with `@`.
 - A call of an MCP tool that names a file in a protected place, such as your SSH keys or Kucedr's own keys, or in a folder you blocked, is refused before it reaches the server, from a chat app too.
 - A task from another person's bot can no longer change files in your workspace. It can still read them and answer with what it finds.
 - Prompts for images, sounds and videos made from a window, and a voice made in the Files editor, no longer send keys, passwords and personal details that are hidden from the model. The voice says "email 1" or "secret 1" in their place.

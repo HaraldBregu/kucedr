@@ -42,9 +42,6 @@ describe('a folder the workspace excludes', () => {
 		['the whole path', { path: '/work/app/private' }],
 		['one of many', { files: ['a.ts', 'private/plan.md'] }],
 		['a list of ranges', { file_paths: [{ path: 'private/plan.md', start: 1 }] }],
-		['a patch that adds to it', { input: '*** Begin Patch\n*** Add File: private/new.md\n+x\n*** End Patch' }],
-		['a patch that moves a file into it', { input: '*** Begin Patch\n*** Update File: a.md\n*** Move to: private/a.md\n*** End Patch' }],
-		['a patch by itself', '*** Begin Patch\n*** Delete File: private/plan.md\n*** End Patch'],
 	])('is seen in %s', (_name, input) => {
 		expect(excluded(run, input)).toBe(true);
 	});

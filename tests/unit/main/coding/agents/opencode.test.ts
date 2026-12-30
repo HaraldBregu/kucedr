@@ -1,5 +1,5 @@
 import { spawn, type ChildProcess } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type { HostRun } from '../../../../../src/main/coding/host/protocol';
 import { turn, until } from './turn';
@@ -140,9 +140,9 @@ it('keeps the token for the tools of the app out of what its commands can see', 
 });
 
 describe('its rules', () => {
-	const rules = async (more: Partial<HostRun>) => {
+	const rules = async (more: Partial<HostRun>, prepare?: Parameters<typeof begin>[1]) => {
 		mockClients = [];
-		const made = await begin(more);
+		const made = await begin(more, prepare);
 		made.client.say(idle);
 		await made.done;
 		const [{ permission }] = made.client.session.create.mock.calls[0] as [{ permission: { permission: string; pattern: string; action: string }[] }];
@@ -173,6 +173,16 @@ describe('its rules', () => {
 			expect(['read', 'list', 'edit'].map((name) => decide(name, '/work/private/a'))).toEqual(['deny', 'deny', 'deny']);
 			expect(decide('edit', 'work/private/a')).toBe('deny');
 		}
+	});
+
+	it('close an excluded folder also where the disk spells it in another way', async () => {
+		const { decide, cwd } = await rules({ fullAccess: true }, (made) => {
+			mkdirSync(path.join(made.cwd, 'private'));
+			symlinkSync(made.cwd, path.join(made.root, 'link'), 'junction');
+			Object.assign(made.run, { excluded: [path.join(made.root, 'link', 'private')] });
+		});
+		for (const place of [path.join(cwd, 'private', 'a'), path.join('private', 'a')]) expect([place, decide('edit', place)]).toEqual([place, 'deny']);
+		expect(decide('edit', path.join(cwd, 'a'))).toBe('allow');
 	});
 
 	it('are given again to an agent the settings of the user leave more', async () => {

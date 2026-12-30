@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type { HostRun } from '../../../../../src/main/coding/host/protocol';
 import { turn, until } from './turn';
@@ -147,10 +147,14 @@ describe('a tool it wants to use', () => {
 		io.approve.mockResolvedValue(false);
 		await expect(decide('editor', { path: 'a.ts' })).resolves.toEqual({ approved: false, reason: 'The user declined this.' });
 		await expect(decide('new_tool', { a: 1 })).resolves.toMatchObject({ approved: false });
+		await decide('editor', { commands: ['npm test'], path: '../../.zshenv' });
+		await decide('run_commands', { commands: [{ command: 'rm', args: ['-rf', 'a'] }], path: 'a.ts' });
 		expect(io.approve.mock.calls).toEqual([
 			['run_commands', { command: 'cd a && npm test' }],
 			['editor', { command: 'a.ts' }],
 			['new_tool', { command: '{"a":1}' }],
+			['editor', { command: '../../.zshenv' }],
+			['run_commands', { command: '{"commands":[{"command":"rm","args":["-rf","a"]}],"path":"a.ts"}' }],
 		]);
 	});
 
@@ -165,6 +169,27 @@ describe('a tool it wants to use', () => {
 		] as const)
 			await expect(decide(tool, input)).resolves.toMatchObject({ approved: false });
 		expect(io.approve).not.toHaveBeenCalled();
+	});
+
+	it.each([
+		['by itself', '*** Begin Patch\n*** Delete File: private/plan.md\n*** End Patch'],
+		['that moves a file into it', { input: '*** Begin Patch\n*** Update File: a.md\n*** Move to: private/a.md\n*** End Patch' }],
+		['in a shell wrapper', { input: "apply_patch <<'EOF'\n*** Begin Patch\n*** Add File: private/new.md\n+x\n*** End Patch\nEOF" }],
+		['in a fence', { input: '```\n*** Begin Patch\n*** Add File: private/new.md\n+x\n*** End Patch\n```' }],
+		['with no first line', { input: '*** Update File: private/plan.md\n+x' }],
+		['with the line ends of Windows', { input: '*** Begin Patch\r\n*** Add File: private/new.md\r\n+x\r\n*** End Patch\r\n' }],
+	])('is refused in an excluded folder for a patch %s', async (_name, input) => {
+		const { decide, io } = await begin({ fullAccess: true }, ({ cwd: at, run }) => Object.assign(run, { excluded: [path.join(at, 'private')] }));
+		await expect(decide('apply_patch', input)).resolves.toMatchObject({ approved: false, reason: expect.stringContaining('excluded that folder') });
+		expect(io.approve).not.toHaveBeenCalled();
+	});
+
+	it('still asks for a patch or a text that only mentions an excluded folder', async () => {
+		const { decide, io } = await begin({}, ({ cwd: at, run }) => Object.assign(run, { excluded: [path.join(at, 'private')] }));
+		const input = '*** Begin Patch\n*** Update File: a.md\n+see private/plan.md\n*** End Patch';
+		await expect(decide('apply_patch', { input })).resolves.toEqual({ approved: true });
+		await expect(decide('editor', { path: 'a.md', new_text: '*** Begin Patch\n*** Add File: private/new.md\n*** End Patch' })).resolves.toEqual({ approved: true });
+		expect(io.approve.mock.calls).toEqual([['apply_patch', { command: input }], ['editor', { command: 'a.md' }]]);
 	});
 
 	it('is none that changes something in a review or a plan', async () => {
@@ -187,7 +212,7 @@ it('shows its words, commands and edits', async () => {
 		{ type: 'assistant-text-delta', text: 'On it.' },
 		...call('c1', 'run_commands', { commands: ['npm test'] }, [{ query: 'npm test', success: false }]),
 		...call('e1', 'editor', { path: 'a.ts' }),
-		...call('p1', 'apply_patch', { input: '*** Begin Patch\n*** Update File: b.ts\n*** Add File: c.ts\n*** End Patch' }),
+		...call('p1', 'apply_patch', { input: '*** Begin Patch\n*** Update File: b.ts\n*** Move to: c.ts\n*** Add File: e.ts\n*** End Patch' }),
 		...call('e2', 'editor', { path: 'd.ts' }, 'no', { isError: true }),
 		{ type: 'turn-started' },
 		{ type: 'assistant-text-delta', text: 'Fixed.' },
@@ -199,7 +224,7 @@ it('shows its words, commands and edits', async () => {
 	expect(events.filter(({ type }) => ['command-end', 'tool-end'].includes(type))).toEqual([
 		{ type: 'command-end', commandId: 'c1', exitCode: 1, cancelled: false, truncated: false },
 		{ type: 'tool-end', toolCallId: 'e1', toolName: 'editor', isError: false, paths: [path.join(cwd, 'a.ts')] },
-		{ type: 'tool-end', toolCallId: 'p1', toolName: 'apply_patch', isError: false, paths: [path.join(cwd, 'b.ts'), path.join(cwd, 'c.ts')] },
+		{ type: 'tool-end', toolCallId: 'p1', toolName: 'apply_patch', isError: false, paths: ['b.ts', 'c.ts', 'e.ts'].map((file) => path.join(cwd, file)) },
 		{ type: 'tool-end', toolCallId: 'e2', toolName: 'editor', isError: true },
 	]);
 });
@@ -287,6 +312,18 @@ describe('in a worktree of its own', () => {
 		expect(readFileSync(copy, 'utf8')).toBe('secret');
 		await expect(decide('read_files', { files: [{ path: 'private/plan.md' }] })).resolves.toMatchObject({ approved: false });
 		await expect(decide('read_files', { files: [{ path: copy }] })).resolves.toMatchObject({ approved: false });
+		await expect(decide('read_files', { files: [{ path: path.join(home, 'worktrees', sessions[0], 'a.ts') }] })).resolves.toEqual({ approved: true });
+	});
+
+	it('finds that copy from a folder below the root, and where the disk spells the folder in another way', async () => {
+		const { decide, home, sessions, root } = await begin({ worktree: true }, (made) => {
+			repository(made);
+			mkdirSync(path.join(made.cwd, 'app'));
+			symlinkSync(made.cwd, path.join(made.root, 'link'), 'junction');
+			Object.assign(made.run, { cwd: path.join(made.cwd, 'app'), excluded: [path.join(made.root, 'link', 'private')] });
+		});
+		for (const file of ['../private/plan.md', path.join(home, 'worktrees', sessions[0], 'private', 'plan.md'), path.join(root, 'project', 'private', 'plan.md')])
+			await expect(decide('read_files', { files: [{ path: file }] })).resolves.toMatchObject({ approved: false });
 	});
 
 	it('keeps that copy closed to a turn that works outside of it', async () => {

@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { dialog } from 'electron';
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'kucedr-autofill-'));
 process.env.KUCEDR_E2E_DATA_ROOT = root;
@@ -68,6 +69,7 @@ describe('the list of saved logins under a field', () => {
 		const page = await ready('https://a.example/', SIGN_IN);
 		page.field('[name=user]').focus();
 		await pollAutofill(page.tab);
+		page.stand();
 		page.press('ArrowDown');
 		page.press('ArrowDown');
 		page.press('Enter');
@@ -81,10 +83,66 @@ describe('the list of saved logins under a field', () => {
 		const page = await ready('https://a.example/', SIGN_IN);
 		page.field('[name=user]').focus();
 		await pollAutofill(page.tab);
+		page.stand();
 		for (const key of ['ArrowDown', 'Enter'])
 			page.field('[name=user]').dispatchEvent(new page.window.KeyboardEvent('keydown', { key, bubbles: true }));
 		await pollAutofill(page.tab);
 		expect(page.field('[name=pass]').value).toBe('');
+	});
+
+	it('counts a pick only after it stood in plain sight in one place for a moment', async () => {
+		const page = await ready('https://a.example/', SIGN_IN);
+		const user = page.field('[name=user]');
+		user.focus();
+		await pollAutofill(page.tab);
+		const picked = async (): Promise<string> => {
+			page.press('Enter');
+			await pollAutofill(page.tab);
+			return page.field('[name=pass]').value;
+		};
+		page.press('ArrowDown');
+		expect(await picked()).toBe('');
+		page.look(true);
+		expect(await picked()).toBe('');
+		page.wait(1000);
+		page.look(false);
+		page.wait(1000);
+		expect(await picked()).toBe('');
+		page.look(true, 40);
+		page.wait(1000);
+		expect(await picked()).toBe('');
+		page.stand();
+		user.getBoundingClientRect = () => ({ left: 90, top: 50, right: 110, bottom: 70, width: 20, height: 20 }) as DOMRect;
+		page.fire(user, 'scroll');
+		expect(await picked()).toBe('');
+		expect(list(page).open).toBe(true);
+		page.wait(1000);
+		expect(await picked()).toBe('correct horse');
+	});
+
+	it('still takes a pick after the page was zoomed while it stood there', async () => {
+		const page = await ready('https://a.example/', SIGN_IN);
+		page.field('[name=user]').focus();
+		await pollAutofill(page.tab);
+		page.stand();
+		page.zoom(2);
+		page.wait(1000);
+		page.press('ArrowDown');
+		page.press('Enter');
+		await pollAutofill(page.tab);
+		expect(page.field('[name=pass]').value).toBe('correct horse');
+	});
+
+	it('goes with its field, so a pick never lands in another one', async () => {
+		const page = await ready('https://a.example/', `${SIGN_IN}<form><input name="note"></form>`);
+		page.field('[name=user]').focus();
+		await pollAutofill(page.tab);
+		page.stand();
+		page.field('[name=note]').focus();
+		expect(labels(page)).toEqual([]);
+		page.press('ArrowDown');
+		page.press('Enter');
+		expect(page.field('[name=note]').value).toBe('');
 	});
 
 	it('is narrowed by what the user types', async () => {
@@ -101,6 +159,7 @@ describe('the list of saved logins under a field', () => {
 		const page = await ready('https://a.example/', SIGN_IN);
 		page.field('[name=user]').focus();
 		await pollAutofill(page.tab);
+		page.stand();
 		page.press('ArrowUp');
 		page.press('Enter');
 		await pollAutofill(page.tab);
@@ -124,6 +183,7 @@ describe('the list of saved logins under a field', () => {
 		const page = await ready('https://a.example/', SIGN_IN);
 		page.field('[name=user]').focus();
 		await pollAutofill(page.tab);
+		page.stand();
 		page.press('ArrowDown');
 		page.press('Enter');
 		acting.set('chat', 1);
@@ -142,11 +202,50 @@ describe('the list of saved logins under a field', () => {
 		const page = await ready('https://a.example/', SIGN_IN);
 		page.field('[name=user]').focus();
 		await pollAutofill(page.tab);
+		page.stand();
 		page.press('ArrowDown');
 		page.press('Enter');
 		resetAutofill(page.tab);
 		await pollAutofill(page.tab);
 		expect(page.field('[name=pass]').value).toBe('');
+	});
+});
+
+describe('a list inside a frame', () => {
+	async function picked(html: string, field: string) {
+		const page = openPage('https://shop.example/', '<iframe></iframe>');
+		const frame = openPage('https://a.example/', html);
+		page.contents.debugger.sendCommand.mockImplementation((async (method: string, params: { expression: string }, session?: string) => {
+			if (method === 'Page.getFrameTree') return { frameTree: { frame: session ? { id: 'inner', url: 'https://a.example/', loaderId: 'l1' } : { id: 'top', url: 'https://shop.example/', loaderId: 'top' } } };
+			if (method === 'Page.createIsolatedWorld') return { executionContextId: 1 };
+			return { result: { value: await frame.contents.executeJavaScript(params.expression) } };
+		}) as never);
+		page.tab.frameSessions = new Set(['s1']);
+		page.field('iframe').focus();
+		await pollAutofill(page.tab);
+		frame.field(field).focus();
+		await pollAutofill(page.tab);
+		frame.stand();
+		frame.press('ArrowDown');
+		frame.press('Enter');
+		await pollAutofill(page.tab);
+		return frame;
+	}
+
+	beforeEach(() => {
+		addLogins([{ url: 'https://a.example/', username: 'sam', password: 'correct horse' }]);
+		saveAddress(null, { name: 'Ada Rossi', city: 'Milano', street: 'Via Roma 1' });
+	});
+
+	it.each([
+		['login', SIGN_IN, '[name=user]', '[name=pass]', 'correct horse', 'Fill in your saved login at a.example?'],
+		['address', '<form><input name="city"></form>', '[name=city]', '[name=city]', 'Milano', 'Fill in your address at a.example?'],
+	])('fills a %s only after a yes outside the page', async (_name, html, field, target, value, message) => {
+		const ask = jest.mocked(dialog.showMessageBox);
+		expect((await picked(html, field)).field(target).value).toBe('');
+		expect(ask.mock.calls).toEqual([[expect.anything(), expect.objectContaining({ message, detail: expect.stringContaining('shop.example'), defaultId: 0, cancelId: 0 })]]);
+		ask.mockResolvedValueOnce({ response: 1, checkboxChecked: false });
+		expect((await picked(html, field)).field(target).value).toBe(value);
 	});
 });
 
@@ -283,6 +382,7 @@ describe('ordinary form fields', () => {
 		page.press('Delete', { shiftKey: true });
 		await pollAutofill(page.tab);
 		expect(formValues('https://again.example', 'city')).toEqual(['Paris']);
+		page.stand();
 		page.press('ArrowDown');
 		page.press('Enter');
 		expect(page.field('[name=city]').value).toBe('Paris');
@@ -296,6 +396,7 @@ describe('ordinary form fields', () => {
 		page.field('[name=city]').focus();
 		await pollAutofill(page.tab);
 		expect(list(page).items).toEqual([{ label: 'Ada Rossi', detail: 'Via Roma 1, Milano' }]);
+		page.stand();
 		page.press('ArrowDown');
 		page.press('Enter');
 		await pollAutofill(page.tab);

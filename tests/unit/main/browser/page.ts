@@ -23,8 +23,27 @@ export function openPage(url: string, html: string) {
 		impl(target)._dispatch(impl(event));
 	};
 	const away = (element: Element): boolean => element.closest('[data-away]') !== null;
+	// jsdom draws nothing: the page tells its observers what they would see, at a time of its own.
+	let clock = 1000;
+	const watching = new Map<object, { told: (entries: object[]) => void; box?: string }>();
+	class Observer {
+		constructor(private readonly told: (entries: object[]) => void) {}
+		observe = (_target: Element, options?: { box?: string }): void => void watching.set(this, { told: this.told, box: options?.box });
+		disconnect = (): void => void watching.delete(this);
+	}
+	const look = (isVisible: boolean, width = 300): void => {
+		for (const { told } of [...watching.values()]) told([{ isVisible, time: clock, devicePixelContentBoxSize: [{ inlineSize: width }] }]);
+	};
+	// A zoom leaves the size in CSS pixels as it is, so only an observer of the painted size hears of it.
+	const zoom = (ratio: number): void => {
+		Object.defineProperty(window, 'devicePixelRatio', { configurable: true, value: ratio });
+		for (const { told, box } of [...watching.values()])
+			if (box === 'device-pixel-content-box') told([{ devicePixelContentBoxSize: [{ inlineSize: 300 * ratio }] }]);
+	};
 	Object.defineProperty(window, 'crypto', { value: webcrypto });
-	Object.assign(window, { TextEncoder });
+	Object.defineProperty(window, 'performance', { value: { now: () => clock } });
+	Object.assign(window, { TextEncoder, IntersectionObserver: Observer, ResizeObserver: Observer });
+	Object.assign(window.HTMLElement.prototype, { showPopover: () => undefined });
 	Object.assign(window.Element.prototype, {
 		getBoundingClientRect(this: Element) {
 			const size = away(this) ? 0 : 20;
@@ -79,6 +98,13 @@ export function openPage(url: string, html: string) {
 		scripts,
 		sent,
 		type,
+		look,
+		zoom,
+		wait: (ms: number): void => void (clock += ms),
+		stand: (): void => {
+			look(true);
+			clock += 1000;
+		},
 		at: (next: string): void => void (state.url = next),
 		field: <T extends HTMLElement = HTMLInputElement>(selector: string): T => document.querySelector<T>(selector)!,
 		press: (key: string, options: object = {}): void =>

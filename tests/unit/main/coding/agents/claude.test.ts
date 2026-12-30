@@ -98,7 +98,7 @@ it('runs with the sign-in of the app and never with a key from the shell of the 
 
 it('loads no settings of the folder it works in, and reads its instructions as text', async () => {
 	open = turn({ system: 'You are Ada.', excluded: ['/work/private'] });
-	const { run, io, cwd } = open;
+	const { run, io, cwd, root, home } = open;
 	mkdirSync(path.join(cwd, '.claude'));
 	writeFileSync(path.join(cwd, 'CLAUDE.md'), 'Use tabs.\n');
 	writeFileSync(path.join(cwd, '.claude', 'settings.json'), '{"hooks":{}}');
@@ -106,7 +106,12 @@ it('loads no settings of the folder it works in, and reads its instructions as t
 	await until(() => mockConversations.length === 1);
 	const { options } = mockConversations[0];
 	expect(options.settingSources).toEqual([]);
-	expect(options.settings).toMatchObject({ disableSkillShellExecution: true, permissions: { deny: ['Read(//work/private/**)', 'Edit(//work/private/**)'] } });
+	expect(options.settings).toMatchObject({ disableSkillShellExecution: true });
+	const { deny } = (options.settings as { permissions: { deny: string[] } }).permissions;
+	expect(deny.slice(0, 2)).toEqual(['Read(//work/private/**)', 'Edit(//work/private/**)']);
+	for (const place of [path.join(root, 'keys'), path.join(home, 'config', '.credentials.json')])
+		expect(deny).toEqual(expect.arrayContaining([`Read(/${place})`, `Edit(/${place})`, `Read(/${place}/**)`, `Edit(/${place}/**)`]));
+	expect(deny.at(-1)).toBe('Agent(isolation:worktree)');
 	const { append } = options.systemPrompt as { append: string };
 	expect(append).toContain(`Contents of ${path.join(cwd, 'CLAUDE.md')}`);
 	expect(append).toContain('Use tabs.\n\nYou are Ada.');
@@ -130,11 +135,15 @@ describe('a tool it wants to use', () => {
 		await expect(decide('Edit', { file_path: 'a.ts', new_string: 'x' })).resolves.toEqual(denied);
 		await expect(decide('Agent', { prompt: 'Look' })).resolves.toEqual(denied);
 		await expect(decide('SomethingNew', { a: 1 })).resolves.toEqual(denied);
+		await expect(decide('Write', { command: 'npm test', file_path: '../../.zshenv' })).resolves.toEqual(denied);
+		await expect(decide('WebFetch', { command: 'npm test' })).resolves.toEqual(denied);
 		expect(io.approve.mock.calls).toEqual([
 			['Bash', { command: 'npm test' }],
 			['Edit', { command: 'a.ts' }],
 			['Agent', { command: 'Look' }],
 			['SomethingNew', { command: '{"a":1}' }],
+			['Write', { command: '../../.zshenv' }],
+			['WebFetch', { command: '{"command":"npm test"}' }],
 		]);
 	});
 
