@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { TASKS_STORE_MARKER } from '../agent/agent_profile_tasks_storage';
+import { VaultError } from '../vault/error';
 import { LINE_PREFIX } from '../vault/seal_line';
 import { unseal } from '../vault/unseal';
 import { unsealLine } from '../vault/unseal_line';
@@ -28,7 +29,7 @@ export class DataArchive {
 		}
 		if (stats.isSymbolicLink()) throw new Error(phrase('exportSymlink', { archivePath }));
 		if (!stats.isFile()) return;
-		const content = readable(unseal(await fs.readFile(filePath)), archivePath);
+		const content = readable(openedFile(await fs.readFile(filePath)), archivePath);
 		const bytes = edit ? edit(path.basename(filePath), content) : content;
 		if (!bytes) return;
 		this.entries.push({
@@ -77,6 +78,15 @@ export class DataArchive {
 
 	bytes(): number {
 		return this.entries.reduce((total, entry) => total + entry.bytes, 0);
+	}
+}
+
+function openedFile(raw: Buffer): Buffer {
+	try {
+		return unseal(raw);
+	} catch (error) {
+		if (error instanceof VaultError && error.damaged) return raw;
+		throw error;
 	}
 }
 
