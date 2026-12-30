@@ -4,6 +4,8 @@ import { phrase } from '../phrase';
 import { realPath } from '../shared/real_path';
 import { gitBranches } from './branches';
 import { checkTree } from './check';
+import { checkBranchName } from './name';
+import { checkFilters } from './plain';
 import { gitRoot } from './root';
 import { git } from './run';
 import { gitTrees } from './trees';
@@ -13,10 +15,7 @@ import { gitTrees } from './trees';
 export async function branchTree(from: string, branch: string): Promise<{ readonly folder: string; readonly git: string }> {
 	const root = gitRoot(from);
 	if (!root) throw new Error(phrase('worktreeNoRepository'));
-	await git(root, ['check-ref-format', `refs/heads/${branch}`]).catch(() => {
-		throw new Error(phrase('worktreeName', { branch }));
-	});
-	if (branch.startsWith('-') || branch === 'HEAD') throw new Error(phrase('worktreeName', { branch }));
+	await checkBranchName(root, branch);
 	const shared = realPath(path.resolve(root, (await git(root, ['rev-parse', '--git-common-dir'])).trim()));
 	const { main, trees } = await gitTrees(root);
 	const within = path.relative(realPath(root), realPath(from));
@@ -28,6 +27,7 @@ export async function branchTree(from: string, branch: string): Promise<{ readon
 		return { folder, git: shared };
 	}
 	if (!(await git(root, ['rev-parse', '--verify', '--quiet', 'HEAD']).catch(() => ''))) throw new Error(phrase('worktreeNoCommit'));
+	await checkFilters(root);
 	const name = branch.replace(/[\\/:*?"<>|\s]+/g, '-');
 	const parent = `${realPath(main)}-worktrees`;
 	let tree = path.join(parent, name);

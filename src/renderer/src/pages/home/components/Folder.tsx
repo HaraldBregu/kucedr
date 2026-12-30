@@ -29,15 +29,15 @@ export function Folder({ sessionId }: { readonly sessionId: string }): ReactElem
 
 	if (!folder) return null;
 	return (
-		<div className="-mb-2 mt-1 flex min-w-6 shrink-[999] items-center gap-2">
+		<div className="-mb-2 mt-1 flex min-w-6 items-center gap-2">
 			<Tooltip>
 				<TooltipTrigger
 					render={
 						<Button
 							type="button"
 							variant="ghost"
-							size="xs"
-							className="min-w-0 shrink justify-start gap-1 px-1.5 text-[10px] font-normal text-muted-foreground"
+							size="icon-xs"
+							className="text-muted-foreground"
 							aria-label={`${t('settings.workspaces.reveal')}: ${folder}`}
 							onClick={() => {
 								setError('');
@@ -47,9 +47,6 @@ export function Folder({ sessionId }: { readonly sessionId: string }): ReactElem
 					}
 				>
 					<FolderOpen aria-hidden="true" />
-					<span dir="rtl" className="min-w-0 truncate">
-						<bdi dir="ltr">{folder}</bdi>
-					</span>
 				</TooltipTrigger>
 				<TooltipContent className="break-all">
 					{t('settings.workspaces.reveal')}: {folder}

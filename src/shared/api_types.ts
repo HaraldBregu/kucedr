@@ -217,6 +217,8 @@ export interface AgentApi {
 	getPullRequest: (sessionId: string) => Promise<import('./git').GitPullRequest | undefined>;
 	// A new chat, with the same bot, in the branch's worktree; a branch without one gets it, and a new name becomes a branch.
 	startWorktree: (sessionId: string, branch: string) => Promise<{ sessionId: string; botId?: string }>;
+	// Switches the chat's folder to the branch, for every chat that works there; a new name becomes a branch.
+	switchBranch: (sessionId: string, branch: string) => Promise<void>;
 	searchSessions: (query: string) => Promise<AgentSessionSearchResult[]>;
 	viewSession: (sessionId: string | null) => Promise<void>;
 	onOpenSession: (
