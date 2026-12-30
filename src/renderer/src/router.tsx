@@ -30,6 +30,7 @@ import {
 } from './contexts/chat-session';
 import { cn } from './lib/utils';
 import HomePage from './pages/home/Page';
+import { useShells } from './pages/home/terminal/context';
 import { openBrowser } from './pages/home/browser/open';
 import StartPage from './pages/start/StartPage';
 import { StartupGate } from './auth/Gate';
@@ -245,7 +246,8 @@ function RootRouteComponent(): React.JSX.Element {
 		window.addEventListener(APP_EVENTS.openLink, open);
 		return () => window.removeEventListener(APP_EVENTS.openLink, open);
 	}, [hasSidebar, isSettings, isWorkspace, location.pathname, navigate, chatSessionId]);
-	const visibleSessionId = isHome ? chatSessionId : null;
+	const { open: terminalOpen } = useShells();
+	const visibleSessionId = isHome && !terminalOpen ? chatSessionId : null;
 	useEffect(() => {
 		void window.agent.viewSession(visibleSessionId).catch(() => undefined);
 	}, [visibleSessionId]);
