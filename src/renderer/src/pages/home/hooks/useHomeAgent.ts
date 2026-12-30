@@ -600,7 +600,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 					.then((accepted) => {
 						if (accepted || !followUpsRef.current.includes(followUp)) return accepted;
 						updateFollowUps(followUpsRef.current.filter((item) => item !== followUp));
-						setInput((current) => current || escapeMarkdown(text));
+						setInput((current) => [escapeMarkdown(text), current].filter(Boolean).join('\n\n'));
 						return false;
 					});
 			}
